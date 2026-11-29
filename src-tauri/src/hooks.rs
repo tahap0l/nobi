@@ -423,10 +423,18 @@ fn with_events(existing: &Value, events: &[String]) -> Result<Value, String> {
     }
 
     // The status line is a single setting, not a list: take it only when nobody
-    // else has, and give back only our own.
+    // else has, and give back only our own. Ours keeps the user's own keys
+    // (Claude Code's `padding`…) where they are; only what runs is rewritten.
     match (status_line_owner(existing), wanted(STATUS_LINE)) {
-        (StatusLineOwner::None | StatusLineOwner::Ours, true) => {
+        (StatusLineOwner::None, true) => {
             root.insert("statusLine".into(), status_line_entry());
+        }
+        (StatusLineOwner::Ours, true) => {
+            // Ours is an object with a command (status_line_owner).
+            let mut line = existing["statusLine"].as_object().cloned().unwrap_or_default();
+            line.insert("type".into(), json!("command"));
+            line.insert("command".into(), json!(hook_command("statusline")));
+            root.insert("statusLine".into(), Value::Object(line));
         }
         (StatusLineOwner::Ours, false) => {
             root.shift_remove("statusLine");
@@ -494,7 +502,10 @@ fn installed_events(settings: &Value) -> (Vec<String>, bool) {
     }
     if status_line_owner(settings) == StatusLineOwner::Ours {
         events.push(STATUS_LINE.to_string());
-        stale |= settings.get("statusLine") != Some(&status_line_entry());
+        // Only what runs is Nobi's: Claude Code's `padding` and any other key are the user's.
+        let line = &settings["statusLine"];
+        stale |= line.get("type").and_then(Value::as_str) != Some("command")
+            || line.get("command").and_then(Value::as_str) != Some(hook_command("statusline").as_str());
     }
     (events, stale)
 }
@@ -1757,5 +1768,57 @@ mod tests {
         // Nor one that merely mentions the relay.
         let wrapper = json!({ "statusLine": { "type": "command", "command": "~/bin/wrap-nobi-hook.sh" } });
         assert_eq!(status_line_owner(&wrapper), StatusLineOwner::Theirs);
+    }
+
+    /// Claude Code's own `padding`, or any other key, on Nobi's status line is
+    /// the user's choice: it neither makes the line out of date nor goes in an
+    /// update. Only its type and command are Nobi's.
+    #[test]
+    fn the_status_line_keeps_the_users_own_keys() {
+        let _home = home_lock();
+        let events = vec![STATUS_LINE.to_string()];
+        let command = hook_command("statusline");
+        // Padding 2, or none at all: current, and an update changes nothing.
+        for line in [
+            json!({ "type": "command", "command": command, "padding": 2 }),
+            json!({ "type": "command", "command": command }),
+        ] {
+            let settings = json!({ "a": 1, "statusLine": line, "b": 2 });
+            assert_eq!(installed_events(&settings), (vec![STATUS_LINE.to_string()], false), "{settings}");
+            let next = merged(&settings, &events);
+            assert_eq!(next, settings, "an update leaves it as it is");
+            let before = serde_json::to_vec_pretty(&settings).unwrap();
+            let change = Change::new(PathBuf::from("settings.json"), Some(before), &settings, &next, true, true);
+            assert!(!change.changes(), "{}", change.diff);
+        }
+        // An older relay (Nöbetçi's) with the user's padding: out of date. The
+        // update puts in the current command and keeps the padding, the other
+        // keys and every key's place.
+        let old = json!({
+            "a": 1,
+            "statusLine": { "type": "command", "command": "'/old/nobetci-hook' statusline", "padding": 2, "x": true },
+            "b": 2
+        });
+        assert!(installed_events(&old).1);
+        let updated = merged(&old, &events);
+        let expected = json!({
+            "a": 1,
+            "statusLine": { "type": "command", "command": command, "padding": 2, "x": true },
+            "b": 2
+        });
+        assert_eq!(serde_json::to_string(&updated).unwrap(), serde_json::to_string(&expected).unwrap());
+        assert!(!installed_events(&updated).1);
+        // A line of ours that is not a command is out of date, and repaired in place.
+        let typed = json!({ "statusLine": { "type": "static", "command": command, "padding": 1 } });
+        assert!(installed_events(&typed).1);
+        assert_eq!(
+            serde_json::to_string(&merged(&typed, &events)["statusLine"]).unwrap(),
+            serde_json::to_string(&json!({ "type": "command", "command": command, "padding": 1 })).unwrap()
+        );
+        // A fresh install still writes the whole entry; a removal still takes ours out.
+        assert_eq!(merged(&json!({}), &events)["statusLine"], status_line_entry());
+        assert!(!installed_events(&merged(&json!({}), &events)).1);
+        assert!(without_ours(&old).unwrap().get("statusLine").is_none());
+        assert!(without_ours(&expected).unwrap().get("statusLine").is_none());
     }
 }

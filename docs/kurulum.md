@@ -98,7 +98,10 @@ kullandığı dosyayı **Ayarlar → Claude Code** gösterir.
 2. Nobi dosyada yapılacak değişikliği **fark (diff)** olarak gösterir: eklenen satırlar yeşil.
    Diğer ayarların ve başka araçların hook'ları olduğu gibi kalır. Fark dosyanın kendi metni
    üzerinden çıkarılır; yazma işlemi başka bir şeyin biçimini değiştirecekse onu da görürsün.
-   Önizleme açıkken sayfadaki başka hiçbir şey yazılacak olanı değiştiremez.
+   Önizleme açıkken sayfadaki başka hiçbir şey yazılacak olanı değiştiremez. Programı Nobi'nin
+   relay'i olan hook Nobi'nin sayılır: kendi komutunu relay'inkinin arkasına eklemek yerine ayrı
+   bir hook girdisine yaz, güncelleme ve kaldırma ona dokunmaz. Nobi'nin durum satırı, ona
+   eklediğin `padding` ve diğer ayarları korur.
 3. Değişikliğe göz at ve **Onayla ve yaz**'a tıkla. Yazmadan önce aynı klasöre tarihli bir yedek
    alınır (`settings.json.bak-YYYYMMDD-HHMMSS`; henüz dosya yoksa yedek de olmaz). Yalnızca
    önizlemede gördüğün değişiklik yazılır; dosya önizlemeden sonra değiştiyse Nobi yazmayı
