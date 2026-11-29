@@ -498,7 +498,9 @@ On Linux, HIGH and CRITICAL requests are approved in the terminal instead of wit
   `--env-file` (the program can print what it loads); known exfiltration services (paste sites,
   request catchers, tunnels, chat webhooks); overly broad permissions (`chmod 777`,
   `icacls … Everyone:F`, `takeown`); shutting down or rebooting; destructive database commands;
-  privileged or host-mounting Docker runs and Docker prunes; cloud deletions
+  containers that reach the host (Docker, Podman or nerdctl with `--privileged`, the root, a
+  system folder or the home folder mounted, the engine's socket, added capabilities or raw disks)
+  and Docker prunes; cloud deletions
   (`terraform destroy`, `kubectl delete`, `aws … delete-…` and friends); deletes through the
   GitHub API; invisible or direction-changing characters; content pushed out of view by long runs
   of blank lines or spaces.

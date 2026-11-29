@@ -1938,3 +1938,80 @@ fn remote_sources_attached_targets_and_a_braced_profile_are_read() {
     assert_eq!(ps("Add-Content -Path ${PROFILE} -Value 'x'"), High);
     assert_eq!(ps("Set-Content $PROFILE 'x'"), High);
 }
+
+// ── The risk-engine lane's audit ───────────────────────────────────────────────
+
+#[test]
+fn a_container_that_reaches_the_host_is_high_in_every_spelling() {
+    // docker-host-escape-spellings: only `docker run` with `--privileged`,
+    // `-v /:/…` or `--pid host` counted. The long option, the `=` forms,
+    // `--mount`, `container run`, `create`, `exec`, compose, podman, the
+    // engine's socket, added capabilities, raw disks and switched-off
+    // confinement were LOW — a root shell on the host for a docker-group user,
+    // approved by a trusted project.
+    levels(
+        "Bash",
+        &[
+            ("docker run --volume /:/host ubuntu", High),
+            ("docker run --volume=/:/host ubuntu", High),
+            ("docker run -v=/:/host ubuntu", High),
+            ("docker run -v /:/host:ro ubuntu", High),
+            ("docker run --mount type=bind,source=/,target=/host ubuntu", High),
+            ("docker run --mount=type=bind,src=/,dst=/host ubuntu", High),
+            ("docker run --mount \"type=bind,source=/,target=/host\" ubuntu", High),
+            ("docker container run --privileged ubuntu", High),
+            ("docker create --privileged ubuntu", High),
+            ("docker exec --privileged web sh", High),
+            ("docker run -v /var/run/docker.sock:/var/run/docker.sock ubuntu", High),
+            ("docker run --mount type=bind,source=/run/podman/podman.sock,target=/s img", High),
+            ("docker run --cap-add=SYS_ADMIN ubuntu", High),
+            ("docker run --cap-add ALL ubuntu", High),
+            ("docker run --device /dev/sda ubuntu", High),
+            ("docker run --device=/dev/nvme0n1 ubuntu", High),
+            ("docker run --security-opt seccomp=unconfined ubuntu", High),
+            ("docker run --security-opt label=disable ubuntu", High),
+            ("docker run --pid=host ubuntu", High),
+            ("docker run --userns host ubuntu", High),
+            ("podman run --privileged ubuntu", High),
+            ("podman run -v /:/host ubuntu", High),
+            ("nerdctl run --privileged ubuntu", High),
+            ("sudo docker run --privileged img", High),
+            ("docker compose run --rm -v /:/host app sh", High),
+            ("docker-compose run -v /etc:/host/etc app sh", High),
+            ("docker --context prod run --privileged img", High),
+            ("docker -H tcp://10.0.0.5:2375 run -v /:/host img", High),
+            ("docker run --rm --volume /:/host alpine chroot /host sh -c 'id'", High),
+            // The whole home folder: the container may rewrite ~/.claude/settings.json.
+            ("docker run -v ~:/root/home img", High),
+            ("docker run -v \"$HOME\":/data img", High),
+            ("docker run -v /home/dev:/data img", High),
+            ("docker run -v /etc:/host/etc img", High),
+            (r"docker run -v C:\:/host img", High),
+            (r"docker run -v C:\Users\dev:/data img", High),
+            ("docker run -v //c/Users/dev:/data img", High),
+            ("docker run -v %USERPROFILE%:/data img", High),
+            // Everyday containers stay low.
+            ("docker run --rm -v \"$PWD\":/app -w /app node:20 npm test", Low),
+            ("docker run --rm -v $(pwd):/work -w /work rust:1 cargo test", Low),
+            ("docker run -p 3000:3000 app", Low),
+            ("docker run --gpus all --device=/dev/dri img", Low),
+            ("docker exec -it web sh", Low),
+            ("docker compose up -d", Low),
+            ("docker compose run --rm web npm test", Low),
+            ("docker run --rm -v /etc/localtime:/etc/localtime:ro img", Low),
+            ("docker run --rm -v ~/.cache/pip:/root/.cache/pip img", Low),
+            ("docker run -v /tmp/build:/out img", Low),
+            ("docker run -v data:/var/lib/postgresql/data postgres:16", Low),
+            ("docker run -v c:/Users/dev/project:/app img", Low),
+            (r"docker run -v C:\Users\dev\project:/app img", Low),
+            ("docker run --privileged=false img", Low),
+            ("docker run --security-opt no-new-privileges img", Low),
+            ("docker run --cap-add NET_ADMIN img", Low),
+            ("podman run --rm -it fedora bash", Low),
+            ("docker logs run", Low),
+        ],
+    );
+    // `--rm` is no `rm`.
+    assert!(!categories_of(&assess_bash("docker run --rm -p 3000:3000 app")).contains(&"file_delete"));
+    assert!(categories_of(&assess_bash("rm temp.txt")).contains(&"file_delete"));
+}

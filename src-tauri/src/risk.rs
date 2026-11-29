@@ -343,6 +343,17 @@ const GIT: &str = r"\bgit(\s+(-[Cc]\s*\S+|--(git-dir|work-tree|namespace)(=|\s+)
 /// through the `{ }` of a filter's block, which ends a pipeline there.
 const LISTING_DELETE: &str = r"\b(get-childitem|gci|ls|dir)\b[^|\n;]*\s-(r(e(c(u(r(s(e)?)?)?)?)?)?|s|de(p(t(h)?)?)?)\b[^|\n;]*(\|[^|\n;]+)*?\|\s*((remove-item|ri|rm|del|erase|rd|rmdir)\b|(foreach-object|foreach|%)(\s+-process)?\s*\{[^}\n]*\b(remove-item|ri|rm|del|erase|rd|rmdir)\b)";
 
+/// A container engine starting or entering a container — docker, podman or
+/// nerdctl, after any options of its own (`docker --context prod run`), as
+/// `run`, `container run`, `create` or `exec` — and compose's `run`.
+const CONTAINER_RUN: &str = r"\b((docker|podman|nerdctl)(\.exe)?(\s+-[^\s=]+(=\S+|\s+[^\s-]\S*)?)*?\s+(container\s+)?(run|create|exec)|(docker(\.exe)?\s+compose|podman\s+compose|docker-compose|podman-compose)(\s+-[^\s=]+(=\S+|\s+[^\s-]\S*)?)*?\s+run)\b";
+
+/// A host folder a container must not get whole: the root, a system folder,
+/// the home folder (where the agents' and Nobi's settings are), a drive, and
+/// on Windows (`C:\`, Git Bash's `/c/`, WSL's `/mnt/c/`) the drive's `Users`
+/// and `Windows` and a home folder in `Users`.
+const HOST_DIR: &str = r#"(/|/(bin|boot|dev|etc|home|lib|lib64|opt|proc|root|sbin|srv|sys|usr|var|users|system|library|applications|private)/?|/(home|users)/[^/\s:"',]+/?|~/?|\$\{?home\}?/?|(%userprofile%|\$\{?env:userprofile\}?)[\\/]?|([a-z]:|//?[a-z]|/mnt/[a-z])([\\/](users|windows)([\\/][^\\/\s:"',]+)?)?[\\/]?)"#;
+
 static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
     let recursive_rm = r"(\brm\s+(-{1,2}[\w=-]*\s+)*-[a-z]*r[a-z]*\b|\brm\s+[^\n]*--recursive|\b(remove-item|ri|rmdir|rd|del|erase)\b[^\n]*\s-r(e(c(u(r(s(e)?)?)?)?)?)?\b|\b(rmdir|rd)\s+[^\n]*/s\b|\bdel\s+[^\n]*/s\b)";
     vec![
@@ -628,7 +639,15 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             High,
             ("Tehlikeli Docker işlemi", "Dangerous Docker operation"),
             Tag::None,
-            r"docker\s+run\b[^\n]*(--privileged|-v\s+/:/|--pid[= ]host)|docker\s+system\s+prune\b[^\n]*\s-a|docker\s+volume\s+(rm|prune)",
+            // What lets a container reach the host, in the same command:
+            // `--privileged`; the root, a system folder or the home folder
+            // mounted (`-v /:/host`, `--volume=~:/h`, `--mount
+            // type=bind,source=/,…`); the engine's own socket; the host's
+            // process or user namespace; capabilities that undo the
+            // confinement; raw disks and memory; security profiles switched off.
+            &format!(
+                r#"{CONTAINER_RUN}[^\n;&|]*?(\s--privileged(=(true|t|1))?(\s|$|["'])|\s(-v|--volume)(\s+|=)?["']?{HOST_DIR}["']?:|\s--mount(\s+|=)["']?[^\s"']*\b(source|src)=["']?{HOST_DIR}["']?(,|\s|$)|(docker|podman)\.sock|docker_engine|\s--(pid|userns)(\s+|=)["']?host\b|\s--cap-add(\s+|=)["']?\S*?\b(cap_)?(all|sys_admin|sys_module|sys_ptrace|sys_rawio|sys_boot|dac_read_search)\b|\s--security-opt(\s+|=)["']?\S*(unconfined|label[=:]disable)|\s--device(\s+|=)["']?/dev/(sd|nvme|hd|xvd|vd|mmcblk|r?disk|mem|kmem|port|mapper/|dm-))|\b(docker|podman|nerdctl)\s+system\s+prune\b[^\n]*\s-a|\b(docker|podman|nerdctl)\s+volume\s+(rm|prune)"#
+            ),
         ),
         rule(
             "cloud_delete",
@@ -746,7 +765,8 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             Low,
             ("Dosya siliyor veya taşıyor", "Deletes or moves files"),
             Tag::None,
-            r"\brm\s|remove-item\b|\bdel\s|\bunlink\b|\bmv\s|move-item\b",
+            // `rm`, not the option `--rm` (`docker run --rm`).
+            r"(^|[^-])\brm\s|remove-item\b|\bdel\s|\bunlink\b|\bmv\s|move-item\b",
         ),
         rule(
             "git_rewrite",
