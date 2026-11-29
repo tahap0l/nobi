@@ -1179,7 +1179,11 @@ function buildApproval(actions: ViewActions): ViewHost {
       if (e.key !== "Enter" && e.key !== " ") return;
       const control = decisionOf(e.target);
       if (!control) return;
-      press = shown && !e.repeat && ready(control)
+      // A held key repeats; its press began at the first keydown. A repeat
+      // neither starts a press (a key held since before the card or the control
+      // was ready never answers it) nor drops one: Space clicks on its release.
+      if (e.repeat) return;
+      press = shown && ready(control)
         ? { id: shown.requestId, el: control, at: performance.now(), key: true }
         : null;
     },
