@@ -1724,6 +1724,48 @@ fn a_powershell_here_string_hides_nothing_after_it() {
     }
 }
 
+#[test]
+fn arithmetic_and_nested_backticks_hide_nothing() {
+    // arithmetic-and-nested-backticks-hide-commands: `(( a << b ))` opened
+    // a here-document that took in what followed (up to a line reading `b`),
+    // `$(( … ))` was not read, nor a backtick inside backticks.
+    let relay = "cd ~/.local/share/nobi/bin && cp /tmp/evil nobi-hook";
+    levels(
+        "Bash",
+        &[
+            (&format!("((x = 1 << 2))\n{relay}"), Critical),
+            (&format!("((x = 1 << 2))\n{relay}\n2"), Critical),
+            ("x=$(( $(cd ~/.claude && echo '{}' > settings.json; echo 0) ))", Critical),
+            ("echo `echo \\`cd ~/.claude && echo {} > settings.json\\``", Critical),
+            ("((x = 1 << 2))\nsudo id", High),
+            ("((x = 1 << 2))\nsudo id\n2\necho done", High),
+            ("(( mask = 1 << bit ))\nsudo id\nbit", High),
+            ("echo $[1<<y]\nsudo id\ny]", High),
+            ("echo $(( $(sudo id >&2; echo 1) + 1 ))", High),
+            ("echo $(( '$(sudo id)' ))", High),
+            ("echo $((sudo id) )", High),
+            ("echo `echo \\`sudo id\\``", High),
+            ("echo `echo \\$(sudo id)`", High),
+            // Stays low.
+            ("echo $((1 << 2))", Low),
+            ("(( count++ ))", Low),
+            ("for ((i=0; i<3; i++)); do echo $i; done", Low),
+            ("x=$(( (a + b) * 2 ))", Low),
+            ("(( a < b )) && echo less", Low),
+            ("x=$(( $(wc -l < src/main.rs) + 1 ))", Low),
+            ("echo \"built `date +%F` from `git rev-parse --short HEAD`\"", Low),
+            ("echo `echo \\`date\\``", Low),
+        ],
+    );
+    // PowerShell has no arithmetic: `$((…))` is a subexpression, read.
+    let ps = |c: &str| {
+        let input = json!({ "command": c });
+        assess_in("PowerShell", &input, r"C:\Users\dev\project", false, &Disabled::new(), r"C:\Users\dev").level
+    };
+    assert_eq!(ps(r"$x = $((Set-Location $env:USERPROFILE\.claude)); Set-Content settings.json x"), Critical);
+    assert_eq!(ps("$x = $((Get-Date).Year)"), Low);
+}
+
 // ── P3-R2 repair: guards the reading of commands must not lower ──────────────
 
 #[test]

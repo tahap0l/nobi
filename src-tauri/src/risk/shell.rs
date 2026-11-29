@@ -148,6 +148,7 @@ fn parse_into(text: &str, dialect: Dialect, depth: usize, out: &mut Vec<Pipeline
         unclosed: Vec::new(),
         bash: st.bash,
         diverged: false,
+        scan: chars.len().saturating_mul(4).saturating_add(4096),
     };
     p.list(None, out);
     st.partial |= p.cut;
@@ -265,6 +266,8 @@ struct Parser<'a> {
     bash: bool,
     /// A backslash before an ordinary letter was kept.
     diverged: bool,
+    /// Characters still to scan looking for where arithmetic ends (`arith_end`).
+    scan: usize,
 }
 
 impl Parser<'_> {
@@ -347,6 +350,11 @@ impl Parser<'_> {
                     stage(&mut b, &mut stages);
                 }
                 '(' | ')' => {
+                    // `(( … ))` is arithmetic, which runs no program: nothing
+                    // in it is a here-document or a separator (`((x = 1 << 2))`).
+                    if ch == '(' && posix && next == Some('(') && !b.started && self.arith(out, 2, ')').is_some() {
+                        continue;
+                    }
                     self.i += 1;
                     if ch == '(' {
                         parens += 1;
@@ -380,7 +388,7 @@ impl Parser<'_> {
                     b.quoted = true;
                     self.double(&mut b, out);
                 }
-                '`' if posix => self.nested(&mut b, out, 1, '`'),
+                '`' if posix => self.backtick(&mut b, out, false),
                 '`' => {
                     // PowerShell's escape: the next character as it is; at the
                     // end of a line, a continuation.
@@ -395,6 +403,17 @@ impl Parser<'_> {
                     }
                 }
                 '$' if next == Some('(') => self.substitution(&mut b, out),
+                // `$[ … ]`, bash's old spelling of arithmetic.
+                '$' if posix && next == Some('[') => match self.arith(out, 2, ']') {
+                    Some(start) => {
+                        b.started = true;
+                        b.word.extend(self.c[start..self.i].iter());
+                    }
+                    None => {
+                        b.push('$');
+                        self.i += 1;
+                    }
+                },
                 // `$$` is the shell's process id: a quote after it is a quote.
                 '$' if posix && next == Some('$') => {
                     b.push('$');
@@ -518,7 +537,7 @@ impl Parser<'_> {
                         self.i += 1;
                     }
                 }
-                '`' => self.nested(b, out, 1, '`'),
+                '`' => self.backtick(b, out, true),
                 '$' if self.at(1) == Some('(') => self.substitution(b, out),
                 _ => {
                     b.word.push(c);
@@ -588,32 +607,162 @@ impl Parser<'_> {
         self.i = self.i.max(close.map_or(self.c.len(), |q| q + 2));
     }
 
-    /// `$( … )`, or `$(( … ))` arithmetic, which runs no command.
+    /// `$( … )`, or bash's `$(( … ))` arithmetic (`arith`). A `$((` that
+    /// does not close as arithmetic is a command substitution of a group
+    /// (`$((cmd) )`), as in bash, and PowerShell has no arithmetic.
     fn substitution(&mut self, b: &mut Builder, out: &mut Vec<Pipeline>) {
-        if self.at(2) != Some('(') {
-            return self.nested(b, out, 2, ')');
+        if self.dialect == Dialect::Posix && self.at(2) == Some('(') {
+            if let Some(start) = self.arith(out, 3, ')') {
+                b.started = true;
+                b.word.extend(self.c[start..self.i].iter());
+                return;
+            }
         }
-        let start = self.i;
-        self.i += 3;
-        let mut depth = 2usize;
-        while let Some(c) = self.at(0) {
-            self.i += 1;
-            match c {
-                '(' => depth += 1,
-                ')' => {
+        self.nested(b, out, 2, ')')
+    }
+
+    /// Where bash arithmetic opened at `from` (just past `((` or `$[`)
+    /// closes: the index of its last bracket. Quotes and escapes are
+    /// stepped over as bash steps over them. `((` is arithmetic only when the
+    /// group that closes first is followed at once by the closing `)`;
+    /// otherwise bash reads two groups (`$((cmd) )`, `((cmd); cmd)`) and
+    /// this is None. So is arithmetic never closed, and arithmetic past what
+    /// the reading may scan (`scan`), which is then cut short: a long line of
+    /// `((` opened again and again would cost its length each time.
+    fn arith_end(&mut self, from: usize, close: char) -> Option<usize> {
+        let (open, mut depth) = if close == ']' { ('[', 1usize) } else { ('(', 2) };
+        // No further than the reading may still scan.
+        let limit = from.saturating_add(self.scan).min(self.c.len());
+        let mut i = from;
+        let found = loop {
+            if i >= limit {
+                break None;
+            }
+            let ch = self.c[i];
+            match ch {
+                '\\' => i += 1,
+                '\'' | '"' | '`' => {
+                    i += 1;
+                    while i < limit && self.c[i] != ch {
+                        i += if self.c[i] == '\\' && ch != '\'' { 2 } else { 1 };
+                    }
+                }
+                c if c == open => depth += 1,
+                c if c == close => {
                     depth -= 1;
                     if depth == 0 {
-                        break;
+                        break Some(i);
+                    }
+                    if depth == 1 && close == ')' && self.c.get(i + 1) != Some(&')') {
+                        break None;
                     }
                 }
                 _ => {}
             }
+            i += 1;
+        };
+        self.scan -= i.min(limit).saturating_sub(from);
+        // Stopped by the budget, not by the end of the text: not read.
+        if found.is_none() && i >= limit && limit < self.c.len() {
+            self.cut = true;
         }
-        b.started = true;
-        b.word.extend(self.c[start..self.i.min(self.c.len())].iter());
+        found
     }
 
-    /// A command inside a word — `$( )`, backticks, `<( )` — opened by `skip`
+    /// Bash arithmetic — `$(( … ))`, `(( … ))` or `$[ … ]`, opened by `skip`
+    /// characters — to its closing bracket, if it closes as arithmetic: where
+    /// it started, with the reading past it. It runs no command itself, and
+    /// the `<<`, `<`, `>`, `&`, `|` and `;` in it are operators, never a
+    /// here-document, a redirection or the end of a command. The command
+    /// substitutions in it run, even between quotes, which arithmetic does
+    /// not honour (`$(( '$(cmd)' ))` runs cmd).
+    fn arith(&mut self, out: &mut Vec<Pipeline>, skip: usize, close: char) -> Option<usize> {
+        let start = self.i;
+        let end = self.arith_end(start + skip, close)?;
+        if self.nest < MAX_NEST {
+            let c = self.c;
+            let mut p = self.inner(&c[start + skip..end], 1);
+            let mut scratch = Builder::default();
+            while let Some(ch) = p.at(0) {
+                match ch {
+                    '\\' => p.i += 2,
+                    '$' if p.at(1) == Some('(') => p.substitution(&mut scratch, out),
+                    '$' if p.at(1) == Some('[') => {
+                        if p.arith(out, 2, ']').is_none() {
+                            p.i += 1;
+                        }
+                    }
+                    '`' => p.backtick(&mut scratch, out, false),
+                    _ => p.i += 1,
+                }
+            }
+            self.take_back(p);
+        } else {
+            self.cut = true;
+        }
+        self.i = end + 1;
+        Some(start)
+    }
+
+    /// An old-style command substitution, from its opening backtick to the
+    /// first one no backslash escapes. Bash takes a backslash off before
+    /// `$`, `` ` `` and `\` (and `"` between double quotes) and reads what
+    /// is left as commands, so `` `echo \`id\`` `` runs id. Its commands run
+    /// first; the word keeps the text.
+    fn backtick(&mut self, b: &mut Builder, out: &mut Vec<Pipeline>, in_double: bool) {
+        let start = self.i;
+        self.i += 1;
+        let mut body: Vec<char> = Vec::new();
+        while let Some(c) = self.at(0) {
+            self.i += 1;
+            match c {
+                '`' => break,
+                '\\' => match self.at(0) {
+                    Some(n) if matches!(n, '$' | '`' | '\\') || in_double && n == '"' => {
+                        body.push(n);
+                        self.i += 1;
+                    }
+                    _ => body.push('\\'),
+                },
+                c => body.push(c),
+            }
+        }
+        if self.nest < MAX_NEST {
+            let mut p = self.inner(&body, 1);
+            p.list(None, out);
+            self.take_back(p);
+        } else {
+            self.cut = true;
+        }
+        b.started = true;
+        b.word.extend(self.c[start..self.i].iter());
+    }
+
+    /// A reading of `text` inside this one, `deeper` levels down: arithmetic,
+    /// a backtick's body. It shares this reading's budget (`take_back`).
+    fn inner<'t>(&self, text: &'t [char], deeper: usize) -> Parser<'t> {
+        Parser {
+            c: text,
+            i: 0,
+            dialect: self.dialect,
+            nest: self.nest + deeper,
+            cut: false,
+            unclosed: Vec::new(),
+            bash: self.bash,
+            diverged: false,
+            scan: self.scan,
+        }
+    }
+
+    /// What a reading made by `inner` found and spent.
+    fn take_back(&mut self, mut p: Parser<'_>) {
+        self.cut |= p.cut;
+        self.diverged |= p.diverged;
+        self.unclosed.append(&mut p.unclosed);
+        self.scan = p.scan;
+    }
+
+    /// A command inside a word — `$( )`, `<( )` — opened by `skip`
     /// characters: its commands run first; the word keeps the text.
     fn nested(&mut self, b: &mut Builder, out: &mut Vec<Pipeline>, skip: usize, close: char) {
         let start = self.i;
@@ -4329,6 +4478,53 @@ mod tests {
         let all: Vec<Vec<String>> = p.into_iter().flat_map(|p| p.stages).map(|s| s.words).collect();
         assert_eq!(all[0], vec!["Set-Content", "-Path", r"$env:APPDATA\Nobi\a.json", "-Value", "it's"]);
         assert_eq!(all[1], vec!["echo", "a\"b"]);
+    }
+
+    #[test]
+    fn arithmetic_and_backticks_hide_no_command() {
+        let has = |text: &str, cmd: &[&str]| words(text).iter().any(|w| w == cmd);
+        // Substitutions inside arithmetic run, even between its quotes.
+        assert!(has("echo $(( $(id) ))", &["id"]));
+        assert!(has("echo $(( '$(id)' + 1 ))", &["id"]));
+        assert!(has("x=$(( `id` + 1 ))", &["id"]));
+        assert!(has("echo $(( 1 + $[ $(id) ] ))", &["id"]));
+        assert!(has("(( $(id) ))", &["id"]));
+        // `$((` and `((` that do not close as arithmetic are groups.
+        assert!(has("echo $((id) )", &["id"]));
+        assert!(has("((echo a); echo b)", &["echo", "a"]));
+        // `<<` in arithmetic is no here-document, so nothing after it is swallowed.
+        for text in ["((x = 1 << 2))\nsudo id", "(( x <<= 1 ))\nsudo id", "echo $[1<<2]\nsudo id"] {
+            assert!(has(text, &["sudo", "id"]), "{text:?}");
+        }
+        let all: Vec<Simple> =
+            parse("((x = 1 << 2))\nsudo id\n2\nls", Dialect::Posix).into_iter().flat_map(|p| p.stages).collect();
+        let shapes: Vec<(&[String], usize)> = all.iter().map(|s| (s.words.as_slice(), s.redirects.len())).collect();
+        assert_eq!(
+            shapes,
+            [(&["sudo".to_string(), "id".into()][..], 0), (&["2".into()][..], 0), (&["ls".into()][..], 0)]
+        );
+        // Arithmetic in a word stays in the word, with no redirection.
+        let p = parse("echo $((1 << 2)) $[3 > 1] x", Dialect::Posix);
+        assert_eq!(p[0].stages[0].words, ["echo", "$((1 << 2))", "$[3 > 1]", "x"]);
+        assert!(p[0].stages[0].redirects.is_empty());
+        let looped = parse("for ((i=0; i<3; i++)); do echo $i; done", Dialect::Posix);
+        assert!(looped.iter().flat_map(|p| &p.stages).all(|s| s.redirects.is_empty()));
+        assert_eq!(
+            words("for ((i=0; i<3; i++)); do echo $i; done"),
+            [vec!["for"], vec!["do", "echo", "$i"], vec!["done"]]
+        );
+        // A backtick's body loses a level of backslashes, then is read.
+        assert!(has("echo `echo \\`id\\``", &["id"]));
+        assert!(has("echo `echo \\$(id)`", &["id"]));
+        assert!(has("echo \"`echo \\\"hi\\\"`\"", &["echo", "hi"]));
+        assert!(has("echo `echo \\`echo \\\\\\`id\\\\\\`\\``", &["id"]));
+        // PowerShell has no arithmetic: `$((…))` is a subexpression.
+        let ps: Vec<Vec<String>> = parse("$x = $((Remove-Item a))", Dialect::PowerShell)
+            .into_iter()
+            .flat_map(|p| p.stages)
+            .map(|s| s.words)
+            .collect();
+        assert!(ps.contains(&vec!["Remove-Item".to_string(), "a".into()]), "{ps:?}");
     }
 
     #[test]
