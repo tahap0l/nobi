@@ -478,6 +478,95 @@ mod tests {
         assert!(merged(Provider::Cursor, &theirs, false).unwrap().get("version").is_none());
     }
 
+    /// Codex's and Cursor's files the way Claude Code's are tested: the file
+    /// each one uses, and a write of exactly the reviewed bytes, to that file
+    /// only, in its own layout, after a private backup. Everything
+    /// filesystem-shaped in one test: the home folder is process-wide.
+    #[test]
+    fn agent_files_follow_codex_home_and_take_only_the_reviewed_bytes() {
+        let home = hooks::TempHome::new("agent-files");
+        // Without the relay in place nothing is previewed.
+        let relay = settings::hook_exe_path();
+        assert!(relay.starts_with(&home.dir), "the test must not touch the real home");
+        assert_eq!(preview(Provider::Cursor, true).unwrap_err(), hooks::RELAY_MISSING);
+        std::fs::create_dir_all(relay.parent().unwrap()).unwrap();
+        std::fs::write(&relay, b"relay").unwrap();
+
+        // CODEX_HOME moves Codex's file when it is absolute; a relative one is
+        // ignored, and Cursor never follows it.
+        let default = home.dir.join(".codex").join("hooks.json");
+        assert_eq!(Provider::Codex.settings_path(), default);
+        let codex_home = home.dir.join("codex-home");
+        std::env::set_var("CODEX_HOME", "relative/codex");
+        assert_eq!(Provider::Codex.settings_path(), default);
+        std::env::set_var("CODEX_HOME", &codex_home);
+        let path = Provider::Codex.settings_path();
+        assert_eq!(path, codex_home.join("hooks.json"));
+        assert_eq!(Provider::Cursor.settings_path(), home.dir.join(".cursor").join("hooks.json"));
+
+        // A CRLF file with somebody else's hook. A Codex preview never applies
+        // to Cursor, nor in the other direction.
+        std::fs::create_dir_all(&codex_home).unwrap();
+        let original = b"{\r\n  \"hooks\": {\r\n    \"Stop\": [ { \"hooks\": [ { \"type\": \"command\", \"command\": \"other\" } ] } ]\r\n  }\r\n}\r\n".to_vec();
+        std::fs::write(&path, &original).unwrap();
+        let plan = preview(Provider::Codex, true).unwrap();
+        assert_eq!(plan.settings_path, path.to_string_lossy());
+        assert!(plan.backup.is_some());
+        assert_eq!(apply(Provider::Cursor, true, &plan.fingerprint).unwrap_err(), hooks::STALE);
+        assert_eq!(apply(Provider::Codex, false, &plan.fingerprint).unwrap_err(), hooks::STALE);
+        assert!(!Provider::Cursor.settings_path().exists(), "nothing written to Cursor's file");
+        // One byte more in between: refused, and the file is left as it is.
+        let mut edited = original.clone();
+        edited.push(b' ');
+        std::fs::write(&path, &edited).unwrap();
+        assert_eq!(apply(Provider::Codex, true, &plan.fingerprint).unwrap_err(), hooks::STALE);
+        assert_eq!(std::fs::read(&path).unwrap(), edited);
+
+        // A fresh preview is written once: CRLF and the other hook kept, the
+        // old bytes in a private backup, and every event connected.
+        let plan = preview(Provider::Codex, true).unwrap();
+        let backup = apply(Provider::Codex, true, &plan.fingerprint).unwrap().expect("a backup");
+        assert_eq!(Some(&backup), plan.backup.as_ref());
+        assert_eq!(std::fs::read(&backup).unwrap(), edited);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(std::fs::metadata(&backup).unwrap().permissions().mode() & 0o777, 0o600);
+        }
+        let written = String::from_utf8(std::fs::read(&path).unwrap()).unwrap();
+        assert_eq!(written.matches("\r\n").count(), written.matches('\n').count(), "CRLF throughout");
+        assert!(written.contains("\"other\""));
+        let now = status(Provider::Codex);
+        assert!(now.installed && !now.stale, "{:?}", now.events);
+        assert_eq!(now.events.len(), Provider::Codex.events().len());
+        assert_eq!(now.settings_path, path.to_string_lossy());
+        assert_eq!(apply(Provider::Codex, true, &plan.fingerprint).unwrap_err(), hooks::STALE, "written once");
+
+        // One event taken out by hand: still connected, but out of date.
+        let mut value: Value = serde_json::from_str(&written).unwrap();
+        value["hooks"].as_object_mut().unwrap().shift_remove("SubagentStop");
+        std::fs::write(&path, serde_json::to_vec_pretty(&value).unwrap()).unwrap();
+        let now = status(Provider::Codex);
+        assert!(now.installed && now.stale);
+
+        // The reviewed removal keeps the other hook.
+        let plan = preview(Provider::Codex, false).unwrap();
+        apply(Provider::Codex, false, &plan.fingerprint).unwrap();
+        let left: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        assert_eq!(left["hooks"]["Stop"][0]["hooks"][0]["command"], "other");
+        assert!(!status(Provider::Codex).installed);
+
+        // Cursor with no file yet: nothing to back up, and its schema version added.
+        let plan = preview(Provider::Cursor, true).unwrap();
+        assert_eq!(plan.backup, None);
+        assert_eq!(apply(Provider::Cursor, true, &plan.fingerprint).unwrap(), None);
+        let cursor: Value = serde_json::from_slice(&std::fs::read(Provider::Cursor.settings_path()).unwrap()).unwrap();
+        assert_eq!(cursor["version"], 1);
+        let now = status(Provider::Cursor);
+        assert!(now.installed && !now.stale);
+        drop(home);
+    }
+
     /// Sets a file's modification time, as if it had been written then.
     fn written_at(path: &Path, at: SystemTime) {
         std::fs::File::options().write(true).open(path).unwrap().set_modified(at).unwrap();

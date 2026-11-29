@@ -1495,6 +1495,8 @@ mod tests {
 
     #[test]
     fn claude_config_dir_moves_the_settings_file_when_absolute() {
+        // The home folder is read on both sides: no test may move it meanwhile.
+        let _home = home_lock();
         let abs = std::env::temp_dir().join("claude-config");
         assert_eq!(claude_dir(Some(abs.clone().into_os_string())), abs);
         assert_eq!(claude_dir(Some("relative/dir".into())), crate::sys::home().join(".claude"));
