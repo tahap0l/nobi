@@ -21,6 +21,7 @@ import { clear, h, icon } from "./dom";
 import { LEVEL_LABEL } from "./labels";
 import { SPARK_ICON, buildAssistant } from "./assistant";
 import { changeList, limitSummary, planView, questionForm, usageView, type QuestionForm } from "./interactive";
+import { findingMarks, prettyJson, type Shown } from "./target-box";
 import { buildWidgets, compactWidgetSummary, widgetHeight } from "./widgets";
 
 export interface ViewHost {
@@ -759,114 +760,12 @@ function appendRevealed(parent: Node, text: string) {
   parent.appendChild(document.createTextNode(text.slice(i)));
 }
 
-/** A target as its box shows it, and where each character of the original went. */
-interface Shown {
-  text: string;
-  /** Index in `text` of each character of the original; null when nothing moved. */
-  map: number[] | null;
-}
-
-/**
- * JSON arguments laid out one value per line, for reading. Only whitespace is
- * added: every token stays exactly as sent (a long number is never rounded
- * through JSON.parse), so what the box shows is still what runs.
- */
-function prettyJson(src: string): Shown | null {
-  if (!/^[[{]/.test(src) || src.length > 200_000) return null;
-  try {
-    JSON.parse(src);
-  } catch {
-    return null;
-  }
-  let out = "";
-  let depth = 0;
-  let inString = false;
-  const map: number[] = new Array(src.length + 1);
-  const newline = () => {
-    out += `\n${"  ".repeat(Math.max(0, depth))}`;
-  };
-  for (let i = 0; i < src.length; i++) {
-    const c = src[i];
-    if (inString) {
-      map[i] = out.length;
-      out += c;
-      if (c === "\\" && i + 1 < src.length) {
-        map[++i] = out.length;
-        out += src[i];
-      } else if (c === '"') {
-        inString = false;
-      }
-      continue;
-    }
-    if (c === " " || c === "\t" || c === "\n" || c === "\r") {
-      map[i] = out.length;
-      continue;
-    }
-    if (c === "}" || c === "]") {
-      depth--;
-      newline();
-    }
-    map[i] = out.length;
-    out += c;
-    if (c === '"') {
-      inString = true;
-    } else if (c === ":") {
-      out += " ";
-    } else if (c === ",") {
-      newline();
-    } else if (c === "{" || c === "[") {
-      let k = i + 1;
-      while (k < src.length && /\s/.test(src[k])) k++;
-      if (src[k] === (c === "{" ? "}" : "]")) {
-        // {} and [] stay on one line.
-        for (let s = i + 1; s < k; s++) map[s] = out.length;
-        map[k] = out.length;
-        out += src[k];
-        i = k;
-      } else {
-        depth++;
-        newline();
-      }
-    }
-  }
-  map[src.length] = out.length;
-  return { text: out, map };
-}
-
-const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-/**
- * Where a finding's excerpt is in `text`: case-insensitive, but matched on the
- * text itself, so the offsets are right even after a dotted İ (which lower-cases
- * to two characters). In JSON a string's quotes and backslashes are escaped.
- */
-function locate(text: string, needle: string, json: boolean): [number, number] | null {
-  const forms = json ? [needle, JSON.stringify(needle).slice(1, -1)] : [needle];
-  for (const form of forms) {
-    const m = new RegExp(escapeRe(form), "iu").exec(text);
-    if (m) return [m.index, m.index + m[0].length];
-  }
-  return null;
-}
-
 /** The target as its box shows it, with every finding's excerpt marked in its level's colour. */
 function highlighted(risk: RiskAssessment, shown: Shown): DocumentFragment {
-  const marks: { start: number; end: number; level: RiskLevel }[] = [];
-  for (const f of risk.findings) {
-    const needle = f.excerpt.replace(/…$/, "").trim();
-    if (needle.length < 2) continue;
-    const at = locate(risk.target, needle, shown.map !== null);
-    if (!at) continue;
-    const start = shown.map ? shown.map[at[0]] : at[0];
-    const end = shown.map ? shown.map[at[1] - 1] + 1 : at[1];
-    if (marks.some((m) => start < m.end && end > m.start)) continue;
-    marks.push({ start, end, level: f.level });
-  }
-  marks.sort((a, b) => a.start - b.start);
   const text = shown.text;
   const out = document.createDocumentFragment();
   let i = 0;
-  for (const m of marks) {
+  for (const m of findingMarks(risk.target, risk.findings, shown.map)) {
     appendRevealed(out, text.slice(i, m.start));
     const mark = h("mark", { class: `lvl-${m.level}` });
     appendRevealed(mark, text.slice(m.start, m.end));

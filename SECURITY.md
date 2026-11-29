@@ -109,11 +109,13 @@ It assumes the following can be hostile:
 ### What it helps with
 
 **Visibility and friction.** Every request gets a level (LOW, MEDIUM, HIGH or CRITICAL) and the
-reasons behind it, and the parts of the command that triggered a finding are highlighted. HIGH and
-CRITICAL requests need the Allow button to be held down: 1.2 s and 2.4 s by default. The holds can
-be changed, but Rust clamps them so they can't drop below 0.4 s, and the CRITICAL hold is never
-shorter than the HIGH one. On Linux, HIGH and CRITICAL requests can't be approved on the island
-at all: they are approved in the terminal (see the click guard below).
+reasons behind it, and the parts of the command that triggered a finding are highlighted — every
+copy of them, so a harmless copy earlier in the command (in an `echo`, a dry run) can't draw the
+mark away from the one that runs. HIGH and CRITICAL requests need the Allow button to be held
+down: 1.2 s and 2.4 s by default. The holds can be changed, but Rust clamps them so they can't
+drop below 0.4 s, and the CRITICAL hold is never shorter than the HIGH one. On Linux, HIGH and
+CRITICAL requests can't be approved on the island at all: they are approved in the terminal (see
+the click guard below).
 
 **The hold is enforced in Rust.** The decision handler in `src-tauri/src/pipe.rs` refuses a plain
 "allow" for a HIGH or CRITICAL request; the island sends the confirmed form only after a completed
