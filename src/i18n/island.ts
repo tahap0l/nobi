@@ -266,6 +266,9 @@ const tr = {
   // terminal, or the agent stopped waiting): it never arrived.
   "out.undelivered": "Ulaşmadı",
   "out.undeliveredTitle": "Cevap gönderildi ama istek çoktan bitmişti; ajana ulaşmadı.",
+  // The agent stopped waiting before anyone answered here: answered in the
+  // terminal, the turn interrupted, the session closed. Said as the history says it.
+  "out.gone": "Başka yerde yanıtlandı",
 
   // Greeting
   "greet.text": "Nöbetteyim!",
@@ -566,6 +569,7 @@ const en: { [K in keyof typeof tr]: string } = {
   "out.fellBack.app": "Fell back to the Claude app",
   "out.undelivered": "Not delivered",
   "out.undeliveredTitle": "The answer was sent, but the request was already over; it never reached the agent.",
+  "out.gone": "Answered elsewhere",
 
   "greet.text": "On watch!",
 

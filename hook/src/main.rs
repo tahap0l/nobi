@@ -874,6 +874,9 @@ fn talk(payload: &str, waits_for_answer: bool) -> Option<String> {
         return None;
     }
 
+    // Only read from here on, and never shut the sending half: the app watches
+    // the connection while the card waits, and end-of-file there means we are
+    // gone — the agent stopped waiting — so the card leaves the island.
     // The answer is one line. An answer to a question or a plan echoes the tool's
     // input and can be long, so each chunk is searched once, not the whole buffer.
     let mut buf = Vec::new();

@@ -6,10 +6,12 @@
 // island as a `hook` event. `PermissionRequest` is the only one
 // that keeps its connection open: it goes through the rules (`rules::evaluate`),
 // is answered on the spot when a rule, a trusted project or a session grant
-// decides, and otherwise waits for a person on the island. Every outcome lands in
-// the history (`audit`) — including the requests nobody here could answer: one
-// too large to read, a question or plan handed straight back, and an answer the
-// relay was no longer there to receive.
+// decides, and otherwise waits for a person on the island — and for the relay to
+// hang up, which it does when the agent stops waiting (`wait_or_gone`). Every
+// outcome lands in the history (`audit`) — including the requests nobody here
+// could answer: one too large to read, a question or plan handed straight back,
+// one the agent stopped waiting for, and an answer the relay was no longer there
+// to receive.
 //
 // Claude Code is never blocked by us. Three things guarantee it:
 //   * nobi-hook gives up on connecting within 300 ms (2 s for the whole
@@ -29,6 +31,7 @@ use std::collections::HashMap;
 use std::future::Future;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
+use std::task::Poll;
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
@@ -134,6 +137,18 @@ fn interactive_kind(tool: &str) -> Option<&'static str> {
 /// Permission requests the island has been told about.
 #[derive(Default)]
 pub struct Pending(Mutex<HashMap<String, Waiting>>);
+
+impl Pending {
+    /// Notes the island's acknowledgement of a card (the first one counts) and
+    /// hands back the request's channel — None when nothing waits for it any
+    /// more.
+    fn ack(&self, request_id: &str, now: Instant) -> Option<mpsc::Sender<Reply>> {
+        let mut map = self.0.lock().unwrap();
+        let waiting = map.get_mut(request_id)?;
+        waiting.acked_at.get_or_insert(now);
+        Some(waiting.tx.clone())
+    }
+}
 
 #[derive(Default)]
 pub struct Health {
@@ -471,8 +486,18 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     }
     let _ = app.emit_to(WINDOW_LABEL, "hook", payload);
 
-    let outcome = wait_for_decision(&id, &mut rx).await;
+    let outcome = wait_or_gone(&id, &mut pipe, &mut rx).await;
     forget(&app, &id);
+    // A decision that came in as the relay went was still given: it goes the
+    // way of any other, delivered if the relay can take it, else recorded as
+    // never delivered.
+    let outcome = match outcome {
+        Err(GONE) => match rx.try_recv() {
+            Ok(Reply::Decision(answer)) => Ok(answer),
+            _ => Err(GONE),
+        },
+        other => other,
+    };
 
     entry.ms = audit::now_ms().saturating_sub(started);
     match outcome {
@@ -487,7 +512,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
                 log::line(format!("id={id} {} could not be delivered: the relay was gone", answer.decision));
                 undelivered(&mut entry, answer.decision);
                 // The island already wrote the decision on its timeline (C-21).
-                let _ = app.emit_to(WINDOW_LABEL, UNDELIVERED_EVENT, undelivered_notice(&id));
+                let _ = app.emit_to(WINDOW_LABEL, UNDELIVERED_EVENT, request_notice(&id));
             }
         }
         // No decision: say nothing at all. nobi-hook then writes nothing to
@@ -496,6 +521,11 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         Err(reason) => {
             entry.decision = "none".into();
             entry.by = taken_by(reason, host).into();
+            if reason == GONE {
+                // The agent stopped waiting: nobody should be left looking at
+                // the card, let alone answering it.
+                let _ = app.emit_to(WINDOW_LABEL, GONE_EVENT, request_notice(&id));
+            }
         }
     }
     pipe.close().await;
@@ -504,8 +534,12 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
 
 /// What the island is told when an answer it sent never reached the relay.
 const UNDELIVERED_EVENT: &str = "approval-undelivered";
+/// What the island is told when the agent stopped waiting for a request, so
+/// its card goes.
+const GONE_EVENT: &str = "approval-gone";
 
-fn undelivered_notice(request_id: &str) -> Value {
+/// Which request an event to the island is about.
+fn request_notice(request_id: &str) -> Value {
     json!({ "requestId": request_id })
 }
 
@@ -523,13 +557,14 @@ fn host_of(agent: &str, entrypoint: &str) -> &'static str {
 }
 
 /// The history's `by` for a request that went without a decision: the reason
-/// — paused, busy, timed out, not seen, answered elsewhere — or, when it was
-/// handed back, what took it over (`host_of`).
+/// — paused, busy, timed out, not seen, answered elsewhere (the island saw the
+/// agent move on, or the agent stopped waiting) — or, when it was handed back,
+/// what took it over (`host_of`).
 fn taken_by(reason: &'static str, host: &'static str) -> &'static str {
-    if reason == "terminal" {
-        host
-    } else {
-        reason
+    match reason {
+        "terminal" => host,
+        GONE => "resolved",
+        _ => reason,
     }
 }
 
@@ -637,6 +672,47 @@ fn record(app: &AppHandle, settings: &crate::settings::Settings, mut entry: Entr
     let _ = app.emit("history-changed", ());
 }
 
+/// Why a wait ended when the relay hung up (`wait_or_gone`). The history calls
+/// it answered elsewhere (`taken_by`).
+const GONE: &str = "gone";
+
+/// `wait_for_decision`, watching the relay all along. The agent stops waiting
+/// when the request is answered in the terminal, the turn is interrupted or the
+/// session closes, and the relay goes with it: the wait then ends at once with
+/// `GONE`, rather than keep a card nobody can answer on the island until the
+/// timeout. A decision that is already there is taken first.
+async fn wait_or_gone(
+    id: &str,
+    pipe: &mut (impl AsyncRead + Unpin),
+    rx: &mut mpsc::Receiver<Reply>,
+) -> Result<Answer, &'static str> {
+    let mut decision = std::pin::pin!(wait_for_decision(id, rx));
+    let mut gone = std::pin::pin!(hung_up(pipe));
+    std::future::poll_fn(|cx| {
+        if let Poll::Ready(outcome) = decision.as_mut().poll(cx) {
+            return Poll::Ready(outcome);
+        }
+        gone.as_mut().poll(cx).map(|()| {
+            log::line(format!("id={id} the relay hung up — the agent stopped waiting"));
+            Err(GONE)
+        })
+    })
+    .await
+}
+
+/// Ends when the relay hangs up. After its line the relay only reads, and it
+/// never closes its sending half while it waits (`talk` in hook/src/main.rs):
+/// end-of-file or an error here means it is gone. Anything it does send is read
+/// and ignored, never taken for a hang-up.
+async fn hung_up(pipe: &mut (impl AsyncRead + Unpin)) {
+    let mut ignored = [0u8; 256];
+    while let Ok(n) = pipe.read(&mut ignored).await {
+        if n == 0 {
+            return;
+        }
+    }
+}
+
 /// Two waits: a short one for "the card is up", then the long one for a person.
 async fn wait_for_decision(id: &str, rx: &mut mpsc::Receiver<Reply>) -> Result<Answer, &'static str> {
     match tokio::time::timeout(ACK_TIMEOUT, rx.recv()).await {
@@ -717,12 +793,20 @@ fn send_or_note(app: &AppHandle, request_id: &str, reply: Reply, keep: bool) {
     }
 }
 
-/// The island has the card on screen or queued; the long wait may begin.
-pub fn acknowledge(app: &AppHandle, request_id: &str) {
-    if let Some(w) = app.state::<Pending>().0.lock().unwrap().get_mut(request_id) {
-        w.acked_at.get_or_insert_with(Instant::now);
+/// The island has the card on screen or queued; the long wait may begin. False
+/// when nothing waits for it any more — the acknowledgement came after
+/// `ACK_TIMEOUT`, or the request is over — and the island then drops the card.
+pub fn acknowledge(app: &AppHandle, request_id: &str) -> bool {
+    match app.state::<Pending>().ack(request_id, Instant::now()) {
+        Some(tx) => {
+            let _ = tx.try_send(Reply::Ack);
+            true
+        }
+        None => {
+            log::line(format!("ack for id={request_id} — it no longer waits; the island drops the card"));
+            false
+        }
     }
-    send_or_note(app, request_id, Reply::Ack, true);
 }
 
 /// The card became the island's front, interactive card. It can be approved
@@ -1529,6 +1613,10 @@ mod tests {
         for reason in ["timeout", "unseen", "paused", "busy", "resolved"] {
             assert_eq!(taken_by(reason, "cursor"), reason);
         }
+        // The agent stopped waiting: answered elsewhere, as when the island
+        // sees it move on.
+        assert_eq!(taken_by(GONE, "terminal"), "resolved");
+        assert_eq!(taken_by(GONE, "cursor"), "resolved");
         assert_eq!(who_asks("Cursor", "cursor").0, "Cursor asked the user itself");
         assert_eq!(who_asks("", "app").1, "Claude uygulaması sordu");
         assert_eq!(who_asks("Codex", "terminal").0, "Codex asked in the terminal");
@@ -1538,7 +1626,13 @@ mod tests {
     #[test]
     fn the_island_hears_of_an_answer_that_never_arrived() {
         assert_eq!(UNDELIVERED_EVENT, "approval-undelivered");
-        assert_eq!(undelivered_notice("123-4"), json!({ "requestId": "123-4" }));
+        assert_eq!(request_notice("123-4"), json!({ "requestId": "123-4" }));
+    }
+
+    #[test]
+    fn the_island_hears_of_a_request_the_agent_stopped_waiting_for() {
+        // src/island/island.ts listens for it.
+        assert_eq!(GONE_EVENT, "approval-gone");
     }
 
     #[test]
@@ -1634,6 +1728,84 @@ mod tests {
             }
             assert_eq!(wait_for_decision("t2", &mut rx).await.err(), Some("timeout"));
         });
+    }
+
+    fn runtime() -> tokio::runtime::Runtime {
+        tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap()
+    }
+
+    /// A relay that is still connected is waited on; once it hangs up the wait
+    /// ends at once — before the island's moment to acknowledge is even over.
+    async fn watches_the_relay(mut server: impl AsyncRead + Unpin, relay: impl Sized) {
+        let (tx, mut rx) = mpsc::channel(4);
+        assert!(tx.try_send(Reply::Ack).is_ok());
+        let live = tokio::time::timeout(Duration::from_millis(300), wait_or_gone("w", &mut server, &mut rx)).await;
+        assert!(live.is_err(), "a relay that is still there is waited on");
+        drop(relay);
+        let gone = tokio::time::timeout(ACK_TIMEOUT / 2, wait_or_gone("w", &mut server, &mut rx)).await;
+        assert_eq!(gone.map(|outcome| outcome.err()), Ok(Some(GONE)));
+    }
+
+    #[test]
+    fn a_relay_that_hangs_up_ends_the_wait_and_one_that_waits_does_not() {
+        runtime().block_on(async {
+            let (server, relay) = tokio::io::duplex(64);
+            watches_the_relay(server, relay).await;
+
+            // Whatever a relay that is still there sends is no hang-up.
+            let (mut server, mut relay) = tokio::io::duplex(64);
+            relay.write_all(b"more\n").await.unwrap();
+            let (tx, mut rx) = mpsc::channel(4);
+            assert!(tx.try_send(Reply::Ack).is_ok());
+            let live = tokio::time::timeout(Duration::from_millis(200), wait_or_gone("w2", &mut server, &mut rx)).await;
+            assert!(live.is_err());
+            // An answer that is already there comes first, hang-up or not: it
+            // was given, and goes on to be delivered or recorded as undelivered.
+            drop(relay);
+            assert!(tx.try_send(answer_of("allow")).is_ok());
+            let outcome = wait_or_gone("w2", &mut server, &mut rx).await;
+            assert_eq!(outcome.map(|a| a.decision).ok(), Some("allow"));
+
+            // The island's other words end the wait as before.
+            let (mut server, _relay) = tokio::io::duplex(64);
+            let (tx, mut rx) = mpsc::channel(4);
+            assert!(tx.try_send(Reply::Decline("busy")).is_ok());
+            assert_eq!(wait_or_gone("w3", &mut server, &mut rx).await.err(), Some("busy"));
+        });
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_relay_that_hangs_up_its_socket_ends_the_wait() {
+        runtime().block_on(async {
+            let (server, relay) = tokio::net::UnixStream::pair().unwrap();
+            watches_the_relay(server, relay).await;
+        });
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_relay_that_hangs_up_its_pipe_ends_the_wait() {
+        use tokio::net::windows::named_pipe::ServerOptions;
+        runtime().block_on(async {
+            let name = format!(r"\\.\pipe\nobi-test-{}", next_id());
+            let server = ServerOptions::new().first_pipe_instance(true).create(&name).unwrap();
+            // Opened the way the relay opens it (hook/src/win.rs): a plain file.
+            let relay = std::fs::OpenOptions::new().read(true).write(true).open(&name).unwrap();
+            server.connect().await.unwrap();
+            watches_the_relay(server, relay).await;
+        });
+    }
+
+    #[test]
+    fn an_acknowledgement_says_whether_the_request_still_waits() {
+        let pending = Pending::default();
+        let now = Instant::now();
+        assert!(pending.ack("1-1", now).is_none(), "given up on, or over: the island drops the card");
+        pending.0.lock().unwrap().insert("1-2".into(), waiting("permission", Level::Low, Level::Low));
+        assert!(pending.ack("1-2", now).is_some());
+        assert!(pending.ack("1-2", now + Duration::from_secs(1)).is_some(), "again, after a reload");
+        assert_eq!(pending.0.lock().unwrap()["1-2"].acked_at, Some(now), "the first one counts");
     }
 
     #[test]

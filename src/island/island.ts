@@ -140,6 +140,21 @@ export class Island {
     void onEvent<{ requestId?: string }>("approval-undelivered", (p) => {
       if (typeof p?.requestId === "string") this.markUndelivered(p.requestId);
     });
+    // The agent stopped waiting for a request (answered in the terminal, the
+    // turn interrupted, the session closed): nobody may answer its card now.
+    void onEvent<{ requestId?: string }>("approval-gone", (p) => {
+      if (typeof p?.requestId === "string") this.dropApproval(p.requestId, t("out.gone"));
+    });
+  }
+
+  /**
+   * Rust no longer waits for `requestId`, so its card goes, with `note` on the
+   * session's timeline. An answer given here meanwhile never reached the agent:
+   * its line says so instead (C-21).
+   */
+  dropApproval(requestId: string, note: string) {
+    if (State.approvals.some((a) => a.requestId === requestId)) this.finishApproval(requestId, note);
+    else this.markUndelivered(requestId);
   }
 
   /**

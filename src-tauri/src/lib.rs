@@ -752,9 +752,11 @@ fn approval_allow_low(app: AppHandle, anchor: Option<pipe::Anchor>, ids: Vec<Str
 }
 
 /// The card is on screen or queued, so the long wait for a person may begin.
+/// False when the request no longer waits — acknowledged too late, or already
+/// over — and the island drops the card.
 #[tauri::command]
-fn approval_ack(app: AppHandle, request_id: String) {
-    pipe::acknowledge(&app, &request_id);
+fn approval_ack(app: AppHandle, request_id: String) -> bool {
+    pipe::acknowledge(&app, &request_id)
 }
 
 /// The card became the island's front, interactive card: approvals for it count
