@@ -400,17 +400,11 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
 
     // A rule, a trusted project or a session grant decided: answer now.
     if eval.outcome != Outcome::Ask {
-        let (reply, decision) = if eval.outcome == Outcome::Allow {
-            (json!({ "behavior": "allow" }), "allow")
-        } else {
-            // Like a person's plain Deny: Claude reads why and carries on.
-            let message = eval.message.clone().unwrap_or_default();
-            (deny_reply(&message, false), "deny")
-        };
+        let (reply, decision, message) = rule_answer(eval.outcome, eval.message.as_deref());
         let delivered = deliver(&mut pipe, &reply).await;
         pipe.close().await;
 
-        entry.message = eval.message.clone().unwrap_or_default();
+        entry.message = message;
         if !delivered {
             log::line(format!("id={id} {decision} by rule could not be delivered: the relay was gone"));
             undelivered(&mut entry, decision);
@@ -1098,6 +1092,24 @@ fn deny_reply(message: &str, stop: bool) -> Value {
     json!({ "behavior": "deny", "message": message, "interrupt": stop, "stop": stop })
 }
 
+/// The answer to a request a rule, a trusted project or a session grant
+/// decided, and the message the history keeps with it. A deny is a plain Deny:
+/// the agent reads why and carries on. Its message goes as the relay passes it
+/// on (`clean_text`) — a rule's message has no length limit of its own — so
+/// the history holds exactly what the agent read.
+fn rule_answer(outcome: Outcome, message: Option<&str>) -> (Value, &'static str, String) {
+    if outcome == Outcome::Allow {
+        return (json!({ "behavior": "allow" }), "allow", String::new());
+    }
+    let mut message = clean_text(message.unwrap_or_default());
+    if message.is_empty() {
+        // Nothing of it would reach the agent (control characters alone): say
+        // who denied it rather than leave that to the relay's stock words.
+        message = pick("Denied by a Nobi rule.", "Nobi kuralı reddetti.").to_string();
+    }
+    (deny_reply(&message, false), "deny", message)
+}
+
 /// The user's answer to a question or a plan.
 pub enum Response {
     /// AskUserQuestion: question text → chosen label(s), or the user's own words.
@@ -1108,9 +1120,14 @@ pub enum Response {
     Revise(String),
 }
 
-/// Longest answer or feedback passed back to Claude.
+/// Longest answer, feedback or rule message passed back to the agent, in
+/// characters. The relay passes a deny message on up to its own `MAX_MESSAGE`
+/// (hook/src/main.rs), which must stay at least this: the history records
+/// what was sent here, and the agent has to read all of it.
 const MAX_ANSWER: usize = 2_000;
 
+/// Text as the relay passes it on: control characters but the newline dropped,
+/// at most `MAX_ANSWER` characters, trimmed.
 fn clean_text(text: &str) -> String {
     text.chars().filter(|c| !c.is_control() || *c == '\n').take(MAX_ANSWER).collect::<String>().trim().to_string()
 }
@@ -1278,6 +1295,52 @@ mod tests {
         assert_eq!(response_reply("plan", &input, Response::Revise("".into())).err(), Some("unanswered"));
         assert_eq!(response_reply("question", &input, Response::ApprovePlan).err(), Some("wrong_kind"));
         assert_eq!(response_reply("permission", &input, Response::ApprovePlan).err(), Some("wrong_kind"));
+    }
+
+    #[test]
+    fn a_long_plan_note_is_sent_whole_up_to_what_the_relay_passes_on() {
+        // The island's note box takes 2 000 characters (src/ui/views.ts).
+        assert_eq!(MAX_ANSWER, 2_000);
+        let input = json!({ "plan": "## Plan" });
+        let note = "ş".repeat(MAX_ANSWER);
+        let (reply, _, message) = response_reply("plan", &input, Response::Revise(note.clone())).unwrap();
+        assert_eq!((reply["message"].as_str(), message.as_str()), (Some(note.as_str()), note.as_str()));
+        let longer = "ş".repeat(MAX_ANSWER + 100);
+        let (reply, _, message) = response_reply("plan", &input, Response::Revise(longer)).unwrap();
+        assert_eq!(message.chars().count(), MAX_ANSWER);
+        assert_eq!(reply["message"].as_str(), Some(message.as_str()), "the history keeps what was sent");
+    }
+
+    #[test]
+    fn the_relay_passes_on_the_longest_message_the_app_sends() {
+        // Two crates, one limit: the relay cuts a deny message at its
+        // MAX_MESSAGE, and the history records what was sent from here.
+        let relay = include_str!("../../hook/src/main.rs");
+        let cap: usize = relay
+            .lines()
+            .find_map(|line| line.strip_prefix("const MAX_MESSAGE: usize = "))
+            .and_then(|value| value.trim_end_matches(';').replace('_', "").parse().ok())
+            .expect("the relay's MAX_MESSAGE");
+        assert!(cap >= MAX_ANSWER, "the relay cuts at {cap} characters, the app sends up to {MAX_ANSWER}");
+    }
+
+    #[test]
+    fn a_rule_s_deny_message_is_recorded_as_the_agent_reads_it() {
+        // A rule's message has no length limit of its own.
+        let long = format!("{}\u{7}", "r".repeat(MAX_ANSWER + 1_000));
+        let (reply, decision, message) = rule_answer(Outcome::Deny, Some(&long));
+        assert_eq!(decision, "deny");
+        assert_eq!(message, "r".repeat(MAX_ANSWER));
+        assert_eq!(reply, deny_reply(&message, false), "a plain deny, carrying what the history keeps");
+        // Control characters go, as the relay drops them; line breaks stay.
+        let (_, _, message) = rule_answer(Outcome::Deny, Some(" Use the safe script\u{7}\r\nplease "));
+        assert_eq!(message, "Use the safe script\nplease");
+        // Nothing of it would reach the agent: it still learns a rule said no.
+        let (reply, _, message) = rule_answer(Outcome::Deny, Some("\u{7}\u{1b}"));
+        assert!(!message.is_empty());
+        assert_eq!(reply["message"].as_str(), Some(message.as_str()));
+        // An allow carries no message.
+        assert_eq!(rule_answer(Outcome::Allow, None), (json!({ "behavior": "allow" }), "allow", String::new()));
     }
 
     #[test]
