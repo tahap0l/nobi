@@ -76,6 +76,22 @@ function fill(text: string, vars?: Vars): string {
   return text.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
 }
 
+export interface MessageTables {
+  readonly tr: Readonly<Record<string, string>>;
+  readonly en: Readonly<Record<string, string>>;
+}
+
+const registered: MessageTables[] = [];
+
+/**
+ * Every pair of tables handed to defineMessages so far. The front-end tests
+ * check that both languages have the same keys, variants and placeholders
+ * (tests/i18n.test.mjs); the types alone only make English cover Turkish.
+ */
+export function messageTables(): readonly MessageTables[] {
+  return registered;
+}
+
 /**
  * Builds a translator for one area. English must cover every Turkish key.
  *
@@ -83,6 +99,7 @@ function fill(text: string, vars?: Vars): string {
  *   t("hi", { name: "Ada" })
  */
 export function defineMessages<T extends Record<string, string>>(tr: T, en: { [K in keyof T]: string }) {
+  registered.push({ tr, en });
   return (key: keyof T & string, vars?: Vars): string => {
     const table: Record<string, string> = current === "tr" ? tr : en;
     const pick = (k: string): string | undefined =>

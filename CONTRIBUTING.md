@@ -85,6 +85,7 @@ The `pack` scripts build the app the same way before they bundle it.
 | `npx vite` | The same browser preview without building the relay: no Rust involved. |
 | `npm run tauri dev` | The real app (debug build) with live reload. |
 | `npm test` | Every Rust test: risk engine, rules, history, relay, hooks installer, redaction, quiet hours… |
+| `npm run test:ts` | The front-end tests in `tests/*.test.mjs`: Node's own test runner on the TypeScript sources, with no build step and no extra packages (Node 22.18 or newer). They cover the pure modules — the island's state machine, the history's day boundaries — and check that every message exists in Turkish and English with the same placeholders. |
 | `npm run lint` | `cargo clippy --workspace --all-targets -- -D warnings`, then `tsc --noEmit`. |
 | `npm run fmt` | `cargo fmt --all` (settings in `rustfmt.toml`: 120 columns). |
 | `npm run check:invisible` | Fails if any text file git tracks — source, scripts, `.nsi`, `.ps1`, `.xml`, `.plist` and the rest — contains zero-width, bidirectional or other invisible or control characters. |
@@ -100,14 +101,15 @@ Before you open a pull request, run what CI runs:
 ```powershell
 npm run check:invisible
 npx tsc --noEmit
+npm run test:ts
 cargo fmt --all --check
 npm run lint
 npm test
 ```
 
 CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the same checks as separate steps
-on `windows-latest` and, apart from formatting and the front-end checks, on `macos-latest` and
-`ubuntu-22.04`, then builds the Windows installer, the macOS disk image and the Linux packages and
+on `windows-latest` and, apart from formatting, the invisible-character check and the typecheck,
+on `macos-latest` and `ubuntu-22.04`, then builds the Windows installer, the macOS disk image and the Linux packages and
 keeps them as workflow artifacts; on Linux it also checks that the AppImage carries its audio
 plugins. Code that only one OS compiles is easy to break from the others: if you touch
 `#[cfg(windows)]`, `#[cfg(target_os = "macos")]` or `#[cfg(target_os = "linux")]` code, check CI's

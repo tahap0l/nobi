@@ -54,6 +54,9 @@ jobs:
       - name: Typecheck the front end
         run: npx tsc --noEmit
 
+      - name: Front-end tests
+        run: npm run test:ts
+
       - name: Check Rust formatting
         run: cargo fmt --all --check
 
@@ -109,6 +112,9 @@ jobs:
 
       - name: Install npm dependencies
         run: npm ci
+
+      - name: Front-end tests
+        run: npm run test:ts
 
       # The app's build script bundles target/release/nobi-hook as a
       # resource, so the relay has to exist before clippy and the tests compile it.
@@ -175,6 +181,9 @@ jobs:
 
       - name: Install npm dependencies
         run: npm ci
+
+      - name: Front-end tests
+        run: npm run test:ts
 
       - name: Build the relay
         run: cargo build --release --locked -p nobi-hook

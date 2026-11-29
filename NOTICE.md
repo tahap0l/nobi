@@ -10,7 +10,9 @@ Carried over and adapted from Coucou's MIT-licensed source:
 - the pipe server and the ack/decision timeouts (`src-tauri/src/pipe.rs`),
 - the reviewed-diff installer for `~/.claude/settings.json` (`src-tauri/src/hooks.rs`),
 - the transparent click-through island window and cursor poll (`src-tauri/src/island.rs`),
-- the open/close state machine and spring helpers (`src/island/fsm.ts`, `src/core/anim.ts`).
+- the open/close state machine and spring helpers (`src/island/fsm.ts`, `src/core/anim.ts`),
+- the way the front-end tests run the TypeScript sources under Node's own test
+  runner, with a resolve hook for extensionless imports (`tests/setup.mjs`).
 
 
 New in Nobi: the risk engine (`src-tauri/src/risk.rs`), hold-to-confirm
