@@ -363,8 +363,10 @@ pub fn lost_in_move(provider: Provider, moved_at: SystemTime) -> bool {
         .flatten()
         .filter(|entry| entry.file_name().to_str().is_some_and(|n| n.starts_with(&prefix)))
         .filter_map(|entry| {
-            // The entry itself: a link is not followed.
-            let meta = entry.metadata().ok().filter(|m| m.is_file() && m.len() <= MOVE_BACKUP_MAX)?;
+            // The file's own times (on Windows a listing's copy can lag behind),
+            // and a link is not followed.
+            let meta =
+                std::fs::symlink_metadata(entry.path()).ok().filter(|m| m.is_file() && m.len() <= MOVE_BACKUP_MAX)?;
             let at = meta.modified().ok()?;
             moved_at.duration_since(at).is_ok_and(|age| age <= MOVE_BACKUP_AGE).then(|| (at, entry.path()))
         })
