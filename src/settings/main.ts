@@ -253,8 +253,9 @@ function paintBadges() {
     cb.className = `nav-badge${warn ? " warn" : ""}`;
     cb.title = warn ? t("shell.hookWarn") : "";
   }
-  // Codex and Cursor: only a connection that is there and needs the user. After
-  // a move from Nöbetçi its entries still run the old relay until updated.
+  // Codex and Cursor: a connection that is there and needs the user (after a
+  // move from Nöbetçi its entries still run the old relay until updated), or
+  // one the move took out (Nöbetçi's uninstaller, which the Windows installer runs).
   for (const provider of AGENT_PROVIDERS) {
     const ab = navButtons.get(AGENT_TAB[provider])?.badge;
     if (!ab) continue;
@@ -471,6 +472,7 @@ async function start() {
   app.hookPath = boot?.hookPath ?? "";
   app.systemLang = boot?.systemLang ?? "en";
   app.hooksLost = boot?.hooksLost ?? false;
+  app.agentsLost = boot?.agentsLost ?? [];
   app.fullscreenSupported = boot?.fullscreenSupported ?? true;
   loadError = boot?.settingsLoadError ?? null;
   if (boot?.platform) setPlatform(boot.platform);

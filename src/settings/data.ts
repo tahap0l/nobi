@@ -2,9 +2,10 @@
 // come from Rust (outcome, who decided, policy, decision).
 
 import type { AgentHookStatus, AgentProvider, CategoryInfo, Evaluation } from "../core/bridge";
-import { needsAttention } from "./agent-state";
+import { lostInMove, needsAttention } from "./agent-state";
 import { api, type HookStatus } from "./api";
 import { t, type MsgKey } from "./i18n";
+import { app } from "./nav";
 
 export const cache: {
   hookStatus: HookStatus | null;
@@ -32,7 +33,12 @@ export async function loadAgentStatuses(): Promise<void> {
 
 /** The sidebar warns about this agent's connection (agent-state.ts). */
 export function agentNeedsAttention(provider: AgentProvider): boolean {
-  return needsAttention(cache.agentStatus[provider]);
+  return needsAttention(cache.agentStatus[provider], app.agentsLost.includes(provider));
+}
+
+/** The move from Nöbetçi took this agent's connection out, and it is not back yet. */
+export function agentLostInMove(provider: AgentProvider): boolean {
+  return lostInMove(cache.agentStatus[provider], app.agentsLost.includes(provider));
 }
 
 export async function loadCategories(): Promise<CategoryInfo[]> {

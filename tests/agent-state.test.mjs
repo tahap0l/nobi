@@ -2,7 +2,7 @@
 
 const { test } = await import("node:test");
 const assert = (await import("node:assert/strict")).default;
-const { needsAttention } = await import("../src/settings/agent-state.ts");
+const { lostInMove, needsAttention } = await import("../src/settings/agent-state.ts");
 
 const status = (patch = {}) => ({
   provider: "cursor",
@@ -25,4 +25,17 @@ test("a current connection, or none at all, is no warning", () => {
 test("entries that still run Nöbetçi's relay, or no relay where they point, are", () => {
   assert.equal(needsAttention(status({ stale: true })), true);
   assert.equal(needsAttention(status({ hookReady: false })), true);
+});
+
+test("a connection the move from Nöbetçi took out is, until it is back", () => {
+  const gone = status({ installed: false, events: [] });
+  assert.equal(lostInMove(gone, true), true);
+  assert.equal(needsAttention(gone, true), true);
+  // Connected again: nothing to point at, whatever the move did.
+  assert.equal(lostInMove(status(), true), false);
+  assert.equal(needsAttention(status(), true), false);
+  // The move took nothing, or the status could not be read.
+  assert.equal(lostInMove(gone, false), false);
+  assert.equal(lostInMove(null, true), false);
+  assert.equal(needsAttention(null, true), false);
 });

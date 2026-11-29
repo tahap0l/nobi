@@ -43,6 +43,12 @@ export interface BootInfo {
   systemLang: "tr" | "en";
   /** Hooks were installed before but are gone from ~/.claude/settings.json now. */
   hooksLost: boolean;
+  /**
+   * Codex and Cursor connections the move from Nöbetçi took out (its
+   * uninstaller, which the Windows installer runs, removed their entries), for
+   * two weeks after the move. Settings says so until they are connected again.
+   */
+  agentsLost: AgentProvider[];
   /** Logical screen rect of the monitor the island lives on. */
   screen: { x: number; y: number; width: number; height: number; scale: number };
   version: string;

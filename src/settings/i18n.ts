@@ -385,6 +385,10 @@ const M = {
   "agents.previewFailed": ["Önizleme açılamadı: ", "Couldn't create the preview: "],
   "agents.changed": ["Dosya önizlemeden sonra değişti. Yeniden incele.", "The file changed after the preview. Review it again."],
   "agents.empty": ["Kurulu olay yok.", "No events are installed."],
+  "agents.lostInMove": [
+    "Nöbetçi'den Nobi'ye geçerken eski kurulum bu bağlantıyı kaldırdı. Yeniden bağlamak için Bağla'ya tıkla; yazılacak değişiklik önce gösterilir.",
+    "Moving from Nöbetçi, the old install took this connection out. Click Connect to set it up again; you'll see the change before anything is written.",
+  ],
   // ── Prompt review ──────────────────────────────────────────────────────────
   "prompts.title": ["Mesaj Atölyesi", "Prompt Studio"],
   "prompts.subtitle": ["Yapay zekâ ajanına göndermeden önce mesajını netleştir", "Make your message clearer before sending it to an AI agent"],
@@ -618,6 +622,15 @@ const M = {
     "Hook'lar daha önce kuruluydu ama artık ~/.claude/settings.json'da yok — muhtemelen başka bir araç dosyayı yeniden yazdı. Nobi şu an izin isteklerini göremiyor.",
     "Your hooks were installed before but are gone from ~/.claude/settings.json — another tool probably rewrote the file. Nobi can't see permission requests right now.",
   ],
+  "claude.agentsLost#one": [
+    "Nöbetçi'den Nobi'ye geçerken eski kurulum aşağıdaki bağlantıyı da kaldırdı. Kendi sekmesinde yeniden bağla; yazılacak değişiklik önce gösterilir.",
+    "Moving from Nöbetçi, the old install also took out the connection below. Connect it again on its tab; you'll see the change before anything is written.",
+  ],
+  "claude.agentsLost": [
+    "Nöbetçi'den Nobi'ye geçerken eski kurulum aşağıdaki bağlantıları da kaldırdı. Her birini kendi sekmesinde yeniden bağla; yazılacak değişiklik önce gösterilir.",
+    "Moving from Nöbetçi, the old install also took out the connections below. Connect each again on its tab; you'll see the change before anything is written.",
+  ],
+  "claude.agentsLostGo": ["{tab} sekmesine git", "Go to {tab}"],
   "claude.eventsTitle": ["Dinlenecek olaylar", "Events to listen to"],
   "claude.eventsDesc": [
     "Claude Code hangi anlarda Nobi'yi çağırsın. Az olay = daha az ayrıntı. Onaylar için PermissionRequest; sorular, planlar ve masaüstü uygulamasının onayları için PreToolUse şart.",

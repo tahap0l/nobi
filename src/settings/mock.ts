@@ -21,8 +21,11 @@
 // `settings-warning` after changing autostart), ?importBad=1, ?gitBash=1
 // (Windows: hooks written for Git Bash only), ?agentStale=codex,cursor (those
 // agents' entries still run Nöbetçi's relay, as after a move from Nöbetçi:
-// out of date, with a warning on their tab in the sidebar). A hook preview
-// with nothing to change says "No change." and has no backup, as hooks.rs does.
+// out of date, with a warning on their tab in the sidebar), ?agentsLost=codex,cursor
+// (the move from Nöbetçi took those connections out, as its uninstaller does on
+// Windows: a notice on the Claude Code tab and on theirs until connected again).
+// A hook preview with nothing to change says "No change." and has no backup,
+// as hooks.rs does.
 // In the console: __mockStale() makes the next hook write fail as a stale preview;
 // __mockRemoveHooks() removes every hook connection behind the window's back.
 
@@ -1524,6 +1527,10 @@ export function createMockApi(): Api {
   let mockOpenAiKeyStored = false;
   /** ?agentStale=codex,cursor: these agents' entries still run Nöbetçi's relay. */
   const staleAgents = (q.get("agentStale") ?? "").split(",");
+  /** ?agentsLost=codex,cursor: the move from Nöbetçi took these connections out. */
+  const lostAgents = (q.get("agentsLost") ?? "")
+    .split(",")
+    .filter((p): p is AgentProvider => p === "codex" || p === "cursor");
   const agentStatuses = new Map<AgentProvider, AgentHookStatus>();
   const agentStatus = (provider: AgentProvider): AgentHookStatus => {
     const existing = agentStatuses.get(provider);
@@ -1751,6 +1758,7 @@ export function createMockApi(): Api {
       settings: clone(settings),
       systemLang,
       hooksLost: lost,
+      agentsLost: [...lostAgents],
       screen: { x: 0, y: 0, width: 1920, height: 1080, scale: 1.5 },
       version,
       hookPath: hookStatus.hookPath,

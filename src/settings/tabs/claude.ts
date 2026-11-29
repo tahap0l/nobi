@@ -5,13 +5,14 @@
 import { ALL_EVENTS } from "../../core/settings-model";
 import { h } from "../../ui/dom";
 import { api, errCode, errText, type HealthReport, type HookPreview, type HookStatus } from "../api";
-import { cache, loadHookStatus } from "../data";
+import { AGENT_PROVIDERS, agentLostInMove, cache, loadAgentStatuses, loadHookStatus } from "../data";
 import { t, type MsgKey } from "../i18n";
 import { icon } from "../icons";
-import { app, devParam, refreshBadges, rerender, type Tab } from "../nav";
+import { app, devParam, go, refreshBadges, rerender, type Tab } from "../nav";
 import { reviewDialog } from "../review";
 import { flush, onExternalChange, onLocalChange, same, settings, update } from "../store";
 import { button, card, checkbox, notice, pill, row, toggle } from "../ui";
+import { AGENT_TAB, agentTabTitle, providerIcon, providerTitle } from "./ajanlar";
 
 let health: HealthReport | null = null;
 let healthRunning = false;
@@ -33,7 +34,9 @@ function dropStale() {
 }
 
 async function refresh() {
-  await loadHookStatus();
+  // The agents too, while the move from Nöbetçi has taken one out: this tab
+  // opens after the move and points at them (agentsLostNotice).
+  await Promise.all([loadHookStatus(), app.agentsLost.length ? loadAgentStatuses() : null]);
   refreshBadges();
   rerender("claude");
 }
@@ -161,6 +164,35 @@ function lostWarning(): HTMLElement | null {
         disabled: relayMissing(),
         onClick: () => void openPreview(true),
       }),
+    ),
+  );
+}
+
+/**
+ * Moving from Nöbetçi took out Codex's or Cursor's connection too (on Windows
+ * the installer runs Nöbetçi's uninstaller, which removes every agent's
+ * entries). This tab is the one that opens after the move, so it says so, with
+ * a way to each tab; connecting again is the reviewed diff there, as always.
+ */
+function agentsLostNotice(): HTMLElement | null {
+  const lost = AGENT_PROVIDERS.filter(agentLostInMove);
+  if (!lost.length) return null;
+  return h(
+    "div",
+    { class: "lost" },
+    notice("warn", t("claude.agentsLost", { n: lost.length })),
+    h(
+      "div",
+      { class: "btn-row" },
+      ...lost.map((provider) =>
+        button(providerTitle(provider), {
+          kind: "ghost",
+          icon: providerIcon(provider),
+          title: t("claude.agentsLostGo", { tab: agentTabTitle(provider) }),
+          fk: `agents-lost:${provider}`,
+          onClick: () => go(AGENT_TAB[provider]),
+        }),
+      ),
     ),
   );
 }
@@ -465,6 +497,7 @@ function render(): HTMLElement {
     card(
       { title: t("claude.connection"), icon: "claude", desc: t("claude.connectionDesc") },
       lostWarning(),
+      agentsLostNotice(),
       statusBlock(),
       actions,
       message
