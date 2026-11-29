@@ -656,6 +656,11 @@ function buildEmpty(actions: ViewActions): ViewHost {
 const ARM_MS = 400;
 /** A decision is on its way to Rust: the card takes no second one meanwhile. */
 const SENDING_MS = 1500;
+/**
+ * How far past Allow's edge a held press may stray before the hold lets go —
+ * the slack Rust gives a press on the button's very edge (pipe.rs ANCHOR_SLACK).
+ */
+const HOLD_SLACK = 4;
 /** The card's tallest: the island's cap (layout.ts) less the header and the gap under the card. */
 const CARD_MAX_H = PANEL_H - 8 - HEADER_H - 12;
 /** The strip at the bottom of the card's body that its "there's more" cue and fade take. */
@@ -1357,6 +1362,19 @@ function buildApproval(actions: ViewActions): ViewHost {
       if (holdStart) holdReset();
     });
   }
+  // Sliding off the button lets go, as it does on any button: a hold ends on
+  // Allow or not at all. Under pointer capture no leave event comes before the
+  // release, so the pointer's place is checked as it moves. Coming back does
+  // not resume it: only a new press starts a hold.
+  allowBtn.addEventListener("pointermove", (e) => {
+    if (!holdStart || e.pointerId !== holdPointer) return;
+    const r = allowBtn.getBoundingClientRect();
+    const s = HOLD_SLACK;
+    if (e.clientX < r.left - s || e.clientX > r.right + s || e.clientY < r.top - s || e.clientY > r.bottom + s) {
+      holdReset();
+      setNote(t("ap.holdLeft"), "warn", 4000);
+    }
+  });
   allowBtn.addEventListener("click", (e) => {
     const v = verdict(e, allowBtn);
     if (v === "keys") {
