@@ -1534,8 +1534,8 @@ function buildApproval(actions: ViewActions): ViewHost {
         const isFront = a === State.approvals[0];
         const cmd = h("span", { class: "batch-cmd" });
         appendRevealed(cmd, a.risk.target);
-        // Which tool, as the card's head names it: a Read and a fetch of the
-        // same path are not the same request.
+        // Which tool asks, named as in the card's head: the target alone does
+        // not say (a Read and a Grep of one folder look the same).
         const mcp = mcpParts(a.tool);
         const item = h(
           "button",
