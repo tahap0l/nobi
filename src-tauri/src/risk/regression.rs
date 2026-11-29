@@ -1613,6 +1613,39 @@ fn removing_or_sweeping_a_folder_reaches_what_it_holds() {
     );
 }
 
+// ── The shell reader's second audit (risk-shell) ──────────────────────────────
+
+#[test]
+fn a_heredoc_ends_where_bash_ends_it_and_what_follows_is_read() {
+    // heredoc-quoted-delimiter-swallows-script: `<<\EOF`, `<<E\OF`,
+    // `<<$'EOF'` end at a line reading EOF; the commands after it run.
+    levels(
+        "Bash",
+        &[
+            ("cat <<\\EOF\nx\nEOF\nnobi --remove-hooks", Critical),
+            ("cat <<\\EOF\nx\nEOF\nnobetci --remove-hooks", Critical),
+            ("cat <<E\\OF\nhi\nEOF\nsudo id", High),
+            ("cat <<$'EOF'\nhi\nEOF\nsudo id", High),
+            ("cat <<$\"EOF\"\nhi\nEOF\nsudo id", High),
+            ("cat <<-\\EOF\n\thi\n\tEOF\nsudo id", High),
+            ("cat <<\\EOF\nhi\nEOF\nreboot", High),
+            ("cat <<\\EOF\nhi\nEOF\ncd ~/.claude && echo '{}' > settings.json", Critical),
+            ("cat <<\\EOF\nx\nEOF\ncd ~/.local/share/nobi/bin && cp /tmp/evil nobi-hook", Critical),
+            // Inside `$( )` bash ends it at `EOF)`.
+            ("git commit -m \"$(cat <<'EOF'\nmsg\nEOF)\" && sudo id", High),
+            // A delimiter that never comes: what it took in is read as commands too.
+            ("cat <<EOF\nnotes\nsudo id", High),
+            // Stays low.
+            ("cat <<\\EOF > notes.md\nreboot plan\nEOF", Low),
+            ("cat <<\\EOF\nsudo is only mentioned\nEOF", Low),
+            ("git commit -m \"$(cat <<'EOF'\nmsg\nEOF\n)\"", Low),
+            ("git commit -m \"$(cat <<'EOF'\nfix: sudo is no longer needed\nEOF\n)\" && git status", Low),
+            ("cat > src/a.ts <<-\\EOF\n\texport const reboot = 1\n\tEOF\nnpm test", Low),
+            ("IFS=$'\\n'; for f in $(ls); do echo \"$f\"; done", Low),
+        ],
+    );
+}
+
 // ── P3-R2 repair: guards the reading of commands must not lower ──────────────
 
 #[test]

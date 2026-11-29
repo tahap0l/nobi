@@ -106,18 +106,25 @@ fn parse_into(text: &str, dialect: Dialect, depth: usize, out: &mut Vec<Pipeline
     st.budget -= text.len();
     let chars: Vec<char> = text.chars().collect();
     let start = out.len();
-    let mut p = Parser { c: &chars, i: 0, dialect, nest: depth, cut: false };
+    let mut p = Parser { c: &chars, i: 0, dialect, nest: depth, cut: false, unclosed: Vec::new() };
     p.list(None, out);
     st.partial |= p.cut;
+    let unclosed = std::mem::take(&mut p.unclosed);
     for pipe in &mut out[start..] {
         feed_interpreters(pipe);
     }
     // Commands handed over as text run too: `bash -c "…"`, `eval …`,
     // `ssh host …`, a here-document fed to a shell, text printed into one
-    // (`echo … | sh`). Each text once.
-    let handed: Vec<(String, Dialect)> = out[start..]
-        .iter()
-        .flat_map(|pipe| pipe.stages.iter().flat_map(|s| handed_over(s, dialect)).chain(piped_over(pipe)))
+    // (`echo … | sh`). Each text once. So is what a here-document whose
+    // delimiter never came took in (`Parser::unclosed`).
+    let handed: Vec<(String, Dialect)> = unclosed
+        .into_iter()
+        .map(|t| (t, dialect))
+        .chain(
+            out[start..]
+                .iter()
+                .flat_map(|pipe| pipe.stages.iter().flat_map(|s| handed_over(s, dialect)).chain(piped_over(pipe))),
+        )
         .collect();
     for (text, d) in handed {
         if st.seen.insert((text.clone(), d)) {
@@ -206,6 +213,11 @@ struct Parser<'a> {
     nest: usize,
     /// Nesting went deeper than MAX_NEST: the rest was not read.
     cut: bool,
+    /// What here-documents whose delimiter never came took in, to the end of
+    /// the text. Bash runs it as their text (with a warning); it is read as
+    /// commands too, so a delimiter spelled in a way this reading does not
+    /// know cannot hide the commands after it.
+    unclosed: Vec<String>,
 }
 
 impl Parser<'_> {
@@ -239,7 +251,14 @@ impl Parser<'_> {
                     stage(&mut b, &mut stages);
                     let docs = std::mem::take(&mut b.heredocs);
                     if !docs.is_empty() {
-                        let body: String = docs.iter().map(|(delim, tabs)| self.heredoc(delim, *tabs)).collect();
+                        let mut body = String::new();
+                        for (delim, tabs) in &docs {
+                            let (text, more) = self.heredoc(delim, *tabs, close == Some(')'));
+                            body.push_str(&text);
+                            if !more {
+                                break;
+                            }
+                        }
                         give_heredoc(&mut stages, &mut out[line_start..], body);
                     }
                     end(&mut stages, out);
@@ -326,17 +345,43 @@ impl Parser<'_> {
                     }
                 }
                 '$' if next == Some('(') => self.substitution(&mut b, out),
-                '\\' if posix => match next {
-                    Some('\n') => self.i += 2,
-                    Some(c) if ESCAPABLE.contains(c) => {
-                        b.push(c);
-                        self.i += 2;
+                // `$$` is the shell's process id: a quote after it is a quote.
+                '$' if posix && next == Some('$') => {
+                    b.push('$');
+                    b.push('$');
+                    self.i += 2;
+                }
+                '$' if posix && next == Some('\'') => {
+                    self.i += 2;
+                    b.started = true;
+                    b.quoted = true;
+                    let text = ansi_c(self.c, &mut self.i);
+                    b.word.push_str(&text);
+                }
+                // `$"…"` is a double-quoted string (to translate).
+                '$' if posix && next == Some('"') => {
+                    self.i += 2;
+                    b.started = true;
+                    b.quoted = true;
+                    self.double(&mut b, out);
+                }
+                '\\' if posix => {
+                    // A here-document's delimiter has all its quoting taken
+                    // off, whatever the letter: `<<\EOF` and `<<E\OF` end at
+                    // a line reading EOF.
+                    let delimiter = matches!(b.redirect.as_deref(), Some("<<" | "<<-"));
+                    match next {
+                        Some('\n') => self.i += 2,
+                        Some(c) if delimiter || ESCAPABLE.contains(c) => {
+                            b.push(c);
+                            self.i += 2;
+                        }
+                        _ => {
+                            b.push('\\');
+                            self.i += 1;
+                        }
                     }
-                    _ => {
-                        b.push('\\');
-                        self.i += 1;
-                    }
-                },
+                }
                 '<' if next == Some('#') && !posix => {
                     // A PowerShell block comment.
                     self.i += 2;
@@ -508,8 +553,14 @@ impl Parser<'_> {
         Some(op)
     }
 
-    /// The lines of a here-document, up to its delimiter.
-    fn heredoc(&mut self, delim: &str, strip_tabs: bool) -> String {
+    /// The lines of a here-document, up to its delimiter, and whether the
+    /// line goes on to the next one's. Inside `$( )` bash also ends it at a
+    /// line that starts with the delimiter and has a `)` after it (`EOF)`):
+    /// the rest of that line is read on, and closes the substitution. One
+    /// whose delimiter never comes takes the rest of the text, which is read
+    /// as commands as well (`unclosed`).
+    fn heredoc(&mut self, delim: &str, strip_tabs: bool, in_sub: bool) -> (String, bool) {
+        let delim_chars: Vec<char> = delim.chars().collect();
         let mut body = String::new();
         while self.i < self.c.len() {
             let start = self.i;
@@ -517,21 +568,146 @@ impl Parser<'_> {
                 self.i += 1;
             }
             let line: String = self.c[start..self.i].iter().collect();
+            let end = self.i;
             if self.at(0) == Some('\n') {
                 self.i += 1;
             }
             let mut check = line.trim_end_matches('\r');
+            let mut from = start;
             if strip_tabs {
-                check = check.trim_start_matches('\t');
+                let tabs = check.len() - check.trim_start_matches('\t').len();
+                check = &check[tabs..];
+                from += tabs;
             }
             if check == delim {
-                break;
+                return (body, true);
+            }
+            if in_sub
+                && self.c[from..end].starts_with(&delim_chars)
+                && self.c[from + delim_chars.len()..end].contains(&')')
+            {
+                self.i = from + delim_chars.len();
+                return (body, false);
             }
             body.push_str(&line);
             body.push('\n');
         }
-        body
+        if !body.trim().is_empty() {
+            self.unclosed.push(body.clone());
+        }
+        (body, false)
     }
+}
+
+/// The text of bash's `$'…'` from just after its opening quote, which `i`
+/// leaves just past the closing one: `\n`, `\t`, `\e`, `\x73`, `\163`,
+/// `\u0073`, `\U00000073`, `\cA` read as what they stand for. An escape bash
+/// does not know stays as written, and a NUL ends the text, as in bash.
+fn ansi_c(c: &[char], i: &mut usize) -> String {
+    // Where it ends: the first quote no backslash escapes.
+    let start = *i;
+    let mut end = start;
+    while let Some(&ch) = c.get(end) {
+        if ch == '\'' {
+            break;
+        }
+        end += if ch == '\\' { 2 } else { 1 };
+    }
+    let end = end.min(c.len());
+    *i = (end + 1).min(c.len());
+    let text = &c[start..end];
+    let mut out: Vec<u8> = Vec::new();
+    let mut at = 0;
+    // Up to `most` digits in `radix`, and the value they spell.
+    let digits = |at: &mut usize, radix: u32, most: usize| -> Option<u32> {
+        let mut value = None;
+        for _ in 0..most {
+            let Some(d) = text.get(*at).and_then(|ch| ch.to_digit(radix)) else { break };
+            value = Some(value.unwrap_or(0) * radix + d);
+            *at += 1;
+        }
+        value
+    };
+    let put = |out: &mut Vec<u8>, ch: char| out.extend_from_slice(ch.encode_utf8(&mut [0u8; 4]).as_bytes());
+    while let Some(&ch) = text.get(at) {
+        at += 1;
+        if ch != '\\' {
+            put(&mut out, ch);
+            continue;
+        }
+        let Some(&e) = text.get(at) else {
+            out.push(b'\\');
+            break;
+        };
+        at += 1;
+        let byte = match e {
+            'a' => 0x07,
+            'b' => 0x08,
+            'e' | 'E' => 0x1b,
+            'f' => 0x0c,
+            'n' => b'\n',
+            'r' => b'\r',
+            't' => b'\t',
+            'v' => 0x0b,
+            '\\' | '\'' | '"' | '?' => e as u8,
+            '0'..='7' => {
+                at -= 1;
+                (digits(&mut at, 8, 3).unwrap_or(0) & 0xff) as u8
+            }
+            'x' => match digits(&mut at, 16, 2) {
+                Some(v) => v as u8,
+                None => {
+                    out.extend_from_slice(b"\\x");
+                    continue;
+                }
+            },
+            'u' | 'U' => {
+                let from = at;
+                match digits(&mut at, 16, if e == 'u' { 4 } else { 8 }).and_then(char::from_u32) {
+                    Some('\0') => 0,
+                    Some(ch) => {
+                        put(&mut out, ch);
+                        continue;
+                    }
+                    None => {
+                        out.push(b'\\');
+                        put(&mut out, e);
+                        text[from..at].iter().for_each(|&d| put(&mut out, d));
+                        continue;
+                    }
+                }
+            }
+            // A control character: `\cA` is 1, `\c?` is DEL, `\c\\` is 28.
+            'c' => match text.get(at) {
+                Some('?') => {
+                    at += 1;
+                    0x7f
+                }
+                Some('\\') => {
+                    at += if text.get(at + 1) == Some(&'\\') { 2 } else { 1 };
+                    0x1c
+                }
+                Some(&x) if x.is_ascii() => {
+                    at += 1;
+                    x.to_ascii_uppercase() as u8 & 0x1f
+                }
+                _ => {
+                    out.extend_from_slice(b"\\c");
+                    continue;
+                }
+            },
+            other => {
+                out.push(b'\\');
+                put(&mut out, other);
+                continue;
+            }
+        };
+        if byte == 0 {
+            break;
+        }
+        out.push(byte);
+    }
+    String::from_utf8_lossy(&out).into_owned()
 }
 
 // ── Programs ──────────────────────────────────────────────────────────────────
@@ -3935,6 +4111,66 @@ mod tests {
         // Deeply nested input is cut off, not followed into a stack overflow.
         let deep = format!("{}x{}", "$(".repeat(5000), ")".repeat(5000));
         let _ = parse(&deep, Dialect::Posix);
+    }
+
+    #[test]
+    fn a_heredoc_ends_where_bash_ends_it() {
+        let stages =
+            |text: &str| -> Vec<Simple> { parse(text, Dialect::Posix).into_iter().flat_map(|p| p.stages).collect() };
+        // Its delimiter with every kind of quoting taken off.
+        for text in [
+            "cat <<\\EOF\nhi\nEOF\nsudo id",
+            "cat <<E\\OF\nhi\nEOF\nsudo id",
+            "cat <<-\\EOF\n\thi\n\tEOF\nsudo id",
+            "cat <<$'EOF'\nhi\nEOF\nsudo id",
+            "cat <<$'E\\x4fF'\nhi\nEOF\nsudo id",
+            "cat <<$\"EOF\"\nhi\nEOF\nsudo id",
+            "cat <<\"E\"'O'F\nhi\nEOF\nsudo id",
+            // Inside `$( )`, a line that starts with it and closes the substitution.
+            "x=$(cat <<'EOF'\nhi\nEOF)\nsudo id",
+            "x=$(cat <<'EOF'\nhi\nEOFx )\nsudo id",
+        ] {
+            let all = stages(text);
+            assert!(all.iter().any(|s| s.words == ["sudo", "id"]), "{text:?}: {all:?}");
+            let cat = all.iter().find(|s| s.words.first().is_some_and(|w| w == "cat"));
+            assert!(cat.is_some_and(|s| s.heredoc.trim() == "hi"), "{text:?}: {cat:?}");
+        }
+        // Not outside a substitution, where `EOF)` is a line of text.
+        let all = stages("(cat <<EOF\nhi\nEOF)\nEOF\nls");
+        assert_eq!(all.iter().find(|s| s.words == ["cat"]).map(|s| s.heredoc.as_str()), Some("hi\nEOF)\n"));
+        assert!(all.iter().any(|s| s.words == ["ls"]));
+        // One whose delimiter never comes takes the rest, which is read as commands too.
+        let all = stages("cat <<EOF\nhi\nsudo id");
+        assert_eq!(all.iter().find(|s| s.words == ["cat"]).map(|s| s.heredoc.as_str()), Some("hi\nsudo id\n"));
+        assert!(all.iter().any(|s| s.words == ["sudo", "id"]), "{all:?}");
+    }
+
+    #[test]
+    fn ansi_c_quotes_are_read_as_bash_reads_them() {
+        let decoded = |text: &str| {
+            let c: Vec<char> = text.chars().collect();
+            let mut i = 0;
+            let out = ansi_c(&c, &mut i);
+            assert!(i <= c.len());
+            out
+        };
+        assert_eq!(decoded(r"\x73udo'"), "sudo");
+        assert_eq!(decoded(r"\u0073udo'"), "sudo");
+        assert_eq!(decoded(r"\U00000073udo' rest"), "sudo");
+        assert_eq!(decoded(r"\163udo'"), "sudo");
+        assert_eq!(decoded(r#"a\tb\n\e\\\'\"\?'"#), "a\tb\n\u{1b}\\'\"?");
+        assert_eq!(decoded(r"\x4f4\0101'"), "O4\u{8}1");
+        assert_eq!(decoded(r"\cA\c?\c\\x'"), "\u{1}\u{7f}\u{1c}x");
+        assert_eq!(decoded(r"\xc3\xa9'"), "\u{e9}");
+        // What bash does not know stays as written; a NUL ends the text.
+        assert_eq!(decoded(r"\q\x\u\c'"), r"\q\x\u\c");
+        assert_eq!(decoded(r"\uD800'"), r"\uD800");
+        assert_eq!(decoded(r"ab\0cd'"), "ab");
+        // Unclosed, or a backslash at the very end: no panic.
+        assert_eq!(decoded(r"abc"), "abc");
+        assert_eq!(decoded("\\"), "\\");
+        assert_eq!(decoded(r"\x"), r"\x");
+        assert_eq!(words("echo $'\\x73udo' x$'y'z \"$'q'\" $\"d\""), vec![vec!["echo", "sudo", "xyz", "$'q'", "d"]]);
     }
 
     #[test]
