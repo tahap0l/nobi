@@ -1221,6 +1221,11 @@ function buildApproval(actions: ViewActions): ViewHost {
   });
 
   // ── Deny menu ─────────────────────────────────────────────────────────────
+  /**
+   * The menu would hold nothing: Settings can drop every reason, and Codex and
+   * Cursor take no "Deny and stop". Then there is no chevron, only Deny.
+   */
+  const menuEmpty = (a: Approval | null) => !canStop(a) && !State.settings.denyReasons.length;
   const menuOpen = () => denyMenu.classList.contains("open");
   const closeMenu = (focusButton: boolean) => {
     if (!menuOpen()) return;
@@ -1245,6 +1250,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     return b;
   };
   const openMenu = () => {
+    if (menuEmpty(shown)) return;
     // "Deny and stop" only where it can be carried out: Claude Code ends its
     // turn on it, while Codex and Cursor can only be told "no" (their hook
     // answers have no stop; relay#1).
@@ -1269,6 +1275,16 @@ function buildApproval(actions: ViewActions): ViewHost {
     denyMenu.classList.add("open");
     denyMore.setAttribute("aria-expanded", "true");
     menuFade();
+  };
+  /**
+   * The chevron only while its menu has something in it. Looked at on every
+   * sync: the reasons can change in Settings while the card waits.
+   */
+  const paintDenyMore = (a: Approval) => {
+    const empty = menuEmpty(a);
+    denyMore.hidden = empty;
+    denyGroup.classList.toggle("solo", empty);
+    if (empty) closeMenu(false);
   };
   /** A menu taller than its room fades out at the bottom while more is below. */
   const menuFade = () =>
@@ -1871,6 +1887,7 @@ function buildApproval(actions: ViewActions): ViewHost {
         // the same card, laid out without Allow.
         render(a, false);
       }
+      paintDenyMore(a);
       // Answers kept for requests that are gone go with them.
       for (const id of [...forms.keys(), ...planNotes.keys()]) {
         if (!State.approvals.some((x) => x.requestId === id)) {

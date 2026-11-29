@@ -428,7 +428,8 @@ the animation loop stops and the cursor poll parks.
 - **Deny** refuses the request and tells Claude, which carries on another way. The arrow next to
   it opens ready-made reasons that are passed on to Claude (edit them in Settings → Rules) and
   **Deny and stop Claude**, which also ends Claude's turn so it waits for you. Codex and Cursor
-  can't be stopped from a hook, so their cards offer the reasons without it.
+  can't be stopped from a hook, so their cards offer the reasons without it, and no arrow at all
+  once every reason has been deleted.
 - **Don't ask again this session for …** is offered only where the auto-allow ceiling allows it:
   LOW with the default ceiling, LOW and MEDIUM with *LOW + MEDIUM*, never with the ceiling off. The
   box says what it covers — this exact command, changes to this file, this address, or this tool
