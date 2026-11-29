@@ -800,39 +800,84 @@ pub fn ensure_hook_exe(app: &AppHandle) {
         return;
     };
     install_relay(&src, &dest);
+    // Every start, not only the one that migrated: installs moved by 3.0.0
+    // still have Nöbetçi's relay in place.
+    if let Some(legacy) = crate::migrate::legacy_relay_path() {
+        refresh_legacy_relay(&src, &legacy);
+    }
 }
 
+/// Gives Nöbetçi's relay (before 3.0), where it is still in place, the current
+/// relay's bytes, and says whether it did. Hook entries written before the
+/// rename still run it until the user updates them through the reviewed diff,
+/// and the old relay talks only to Nöbetçi's socket, which nothing serves any
+/// more: Claude Code and Codex lose the island, and up to 2.4.1 every Cursor
+/// shell and MCP command is denied. The relay never looks at its own path, so
+/// the same program under the old name reaches Nobi.
+///
+/// Only a plain file of the user's own is replaced. A link is never followed,
+/// the folder is never made, and the file is never deleted: Cursor's
+/// fail-closed hooks would refuse every command whose program is missing.
+fn refresh_legacy_relay(src: &Path, legacy: &Path) -> bool {
+    let Ok(meta) = std::fs::symlink_metadata(legacy) else { return false };
+    if !meta.file_type().is_file() {
+        return false;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        // SAFETY: geteuid has no preconditions and cannot fail.
+        if meta.uid() != unsafe { libc::geteuid() } {
+            return false;
+        }
+    }
+    let replaced = install_relay(src, legacy);
+    if replaced {
+        crate::log::line(format!(
+            "gave Nöbetçi's relay at {} the current relay, so hooks that still run it reach Nobi",
+            legacy.display()
+        ));
+    }
+    replaced
+}
+
+/// Puts the relay `src` at `dest`; whether a new copy was written.
 #[cfg(windows)]
-fn install_relay(src: &Path, dest: &Path) {
+fn install_relay(src: &Path, dest: &Path) -> bool {
     let same = match (std::fs::metadata(src), std::fs::metadata(dest)) {
         (Ok(a), Ok(b)) => a.len() == b.len() && a.modified().ok() == b.modified().ok(),
         _ => false,
     };
     if same {
-        return;
+        return false;
     }
     // A hook may be running right now and hold the file open; keeping the old
     // copy is fine, it is the same relay.
-    if let Err(err) = std::fs::copy(src, dest) {
-        if !dest.exists() {
-            crate::log::line(format!("could not install nobi-hook.exe: {err}"));
+    match std::fs::copy(src, dest) {
+        Ok(_) => true,
+        Err(err) => {
+            if !dest.exists() {
+                crate::log::line(format!("could not install the relay at {}: {err}", dest.display()));
+            }
+            false
         }
     }
 }
 
+/// Puts the relay `src` at `dest`; whether a new copy was written.
 #[cfg(not(windows))]
-fn install_relay(src: &Path, dest: &Path) {
+fn install_relay(src: &Path, dest: &Path) -> bool {
     use std::os::unix::fs::PermissionsExt;
 
     let bytes = match std::fs::read(src) {
         Ok(b) => b,
         Err(err) => {
             crate::log::line(format!("could not read the relay at {}: {err}", src.display()));
-            return;
+            return false;
         }
     };
     if std::fs::read(dest).is_ok_and(|have| have == bytes) {
-        return;
+        return false;
     }
     // A fresh file renamed over the old one: a hook running right now keeps the
     // copy it started from (rewriting a running binary in place can get it
@@ -842,9 +887,13 @@ fn install_relay(src: &Path, dest: &Path) {
     let result = std::fs::write(&temp, &bytes)
         .and_then(|_| std::fs::set_permissions(&temp, std::fs::Permissions::from_mode(0o755)))
         .and_then(|_| std::fs::rename(&temp, dest));
-    if let Err(err) = result {
-        let _ = std::fs::remove_file(&temp);
-        crate::log::line(format!("could not install nobi-hook: {err}"));
+    match result {
+        Ok(()) => true,
+        Err(err) => {
+            let _ = std::fs::remove_file(&temp);
+            crate::log::line(format!("could not install the relay at {}: {err}", dest.display()));
+            false
+        }
     }
 }
 
@@ -1605,6 +1654,77 @@ mod tests {
         assert!(preview(true, &all_events()).is_err());
         assert!(remove_for_uninstall().is_err());
         assert_eq!(std::fs::read(&path).unwrap(), b"{ broken");
+        drop(home);
+    }
+
+    /// Nöbetçi's relay (up to 2.4.1) finds no socket of its own once Nobi
+    /// replaces it, and denies every Cursor shell and MCP command. Hooks that
+    /// still run it get the current relay's bytes in its place.
+    #[test]
+    fn the_old_relay_is_refreshed_in_place_and_never_created() {
+        // A home of its own: the refresh writes a line to the log there.
+        let home = TempHome::new("legacy-relay");
+        let dir = home.dir.clone();
+        let bin = dir.join("Nobetci").join("bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        // Different lengths: on Windows a copy is skipped for an equal length and time.
+        let src = dir.join(settings::HOOK_EXE);
+        std::fs::write(&src, b"the current relay").unwrap();
+        let legacy = bin.join(if cfg!(windows) { "nobetci-hook.exe" } else { "nobetci-hook" });
+
+        // Not there: nothing is made, not even its folder.
+        let gone = dir.join("Gone").join("bin").join("nobetci-hook");
+        assert!(!refresh_legacy_relay(&src, &gone));
+        assert!(!dir.join("Gone").exists());
+
+        // The old relay takes the current one's bytes, stays runnable, and
+        // nothing is left beside it.
+        std::fs::write(&legacy, b"old").unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&legacy, std::fs::Permissions::from_mode(0o700)).unwrap();
+        }
+        assert!(refresh_legacy_relay(&src, &legacy));
+        assert_eq!(std::fs::read(&legacy).unwrap(), b"the current relay");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(std::fs::metadata(&legacy).unwrap().permissions().mode() & 0o777, 0o755);
+        }
+        let names: Vec<_> = std::fs::read_dir(&bin).unwrap().flatten().map(|e| e.file_name()).collect();
+        assert_eq!(names.len(), 1, "no temporary file left: {names:?}");
+
+        // Already the same: not written again.
+        #[cfg(unix)]
+        let inode = {
+            use std::os::unix::fs::MetadataExt;
+            std::fs::metadata(&legacy).unwrap().ino()
+        };
+        assert!(!refresh_legacy_relay(&src, &legacy));
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            assert_eq!(std::fs::metadata(&legacy).unwrap().ino(), inode);
+        }
+
+        // A link is neither followed nor replaced.
+        #[cfg(unix)]
+        {
+            let elsewhere = dir.join("elsewhere");
+            std::fs::write(&elsewhere, b"somebody's file").unwrap();
+            std::fs::remove_file(&legacy).unwrap();
+            std::os::unix::fs::symlink(&elsewhere, &legacy).unwrap();
+            assert!(!refresh_legacy_relay(&src, &legacy));
+            assert!(std::fs::symlink_metadata(&legacy).unwrap().file_type().is_symlink());
+            assert_eq!(std::fs::read(&elsewhere).unwrap(), b"somebody's file");
+            std::fs::remove_file(&legacy).unwrap();
+        }
+        // Nor is a folder in its place.
+        let _ = std::fs::remove_file(&legacy);
+        std::fs::create_dir_all(&legacy).unwrap();
+        assert!(!refresh_legacy_relay(&src, &legacy));
+        assert!(legacy.is_dir());
         drop(home);
     }
 

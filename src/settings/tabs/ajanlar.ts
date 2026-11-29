@@ -6,11 +6,15 @@ import type { AgentHookStatus, AgentProvider } from "../../core/bridge";
 import { getPlatform, locale } from "../../i18n/core";
 import { h } from "../../ui/dom";
 import { api, errCode, errText, type HealthReport, type HookPreview } from "../api";
+import { cache } from "../data";
 import { t, type MsgKey } from "../i18n";
 import { icon } from "../icons";
-import { rerender, type Tab, type TabId } from "../nav";
+import { refreshBadges, rerender, type Tab, type TabId } from "../nav";
 import { reviewDialog } from "../review";
 import { button, card, notice, pill } from "../ui";
+
+/** The tab each agent's connection is on. */
+export const AGENT_TAB: Record<AgentProvider, TabId> = { codex: "chatgpt", cursor: "ajanlar" };
 
 /** A message for the card. Our own wording re-translates; Rust's (`rust`) is dropped on a language switch. */
 interface Message {
@@ -48,8 +52,8 @@ const fresh = (provider: AgentProvider, tab: TabId): ProviderState => ({
   seq: 0,
 });
 
-const desktop = fresh("codex", "chatgpt");
-const cursor = fresh("cursor", "ajanlar");
+const desktop = fresh("codex", AGENT_TAB.codex);
+const cursor = fresh("cursor", AGENT_TAB.cursor);
 
 function providerTitle(provider: AgentProvider): string {
   return t(provider === "codex" ? "agents.codex" : "agents.cursor");
@@ -77,6 +81,9 @@ async function refresh(state: ProviderState) {
   }
   state.status = status;
   state.loaded = true;
+  // The sidebar badge follows what was just read (an update, a removal, an edit by hand).
+  cache.agentStatus[state.provider] = status;
+  refreshBadges();
 }
 
 function errorMessage(prefix: MsgKey | null, err: unknown): Message {

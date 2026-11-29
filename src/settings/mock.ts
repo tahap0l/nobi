@@ -19,8 +19,10 @@
 // ?saveError=unreadable|failed (as in Rust, a save, reset or import takes
 // effect first and then fails to be written), ?autostartFail=1 (a
 // `settings-warning` after changing autostart), ?importBad=1, ?gitBash=1
-// (Windows: hooks written for Git Bash only). A hook preview with nothing to
-// change says "No change." and has no backup, as hooks.rs does.
+// (Windows: hooks written for Git Bash only), ?agentStale=codex,cursor (those
+// agents' entries still run Nöbetçi's relay, as after a move from Nöbetçi:
+// out of date, with a warning on their tab in the sidebar). A hook preview
+// with nothing to change says "No change." and has no backup, as hooks.rs does.
 // In the console: __mockStale() makes the next hook write fail as a stale preview;
 // __mockRemoveHooks() removes every hook connection behind the window's back.
 
@@ -1520,18 +1522,21 @@ export function createMockApi(): Api {
       .join(" ");
   };
   let mockOpenAiKeyStored = false;
+  /** ?agentStale=codex,cursor: these agents' entries still run Nöbetçi's relay. */
+  const staleAgents = (q.get("agentStale") ?? "").split(",");
   const agentStatuses = new Map<AgentProvider, AgentHookStatus>();
   const agentStatus = (provider: AgentProvider): AgentHookStatus => {
     const existing = agentStatuses.get(provider);
     if (existing) return existing;
+    const legacy = staleAgents.includes(provider);
     const status: AgentHookStatus = {
       provider,
-      installed: false,
+      installed: legacy,
       settingsPath: `${HOME}\\.${provider}\\hooks.json`,
       hookPath: `${HOME}\\AppData\\Local\\Nobi\\bin\\nobi-hook.exe`,
       hookReady: !relayMissing,
-      events: [],
-      stale: false,
+      events: legacy ? [...AGENT_EVENTS[provider]] : [],
+      stale: legacy,
     };
     agentStatuses.set(provider, status);
     return status;
@@ -1568,11 +1573,15 @@ export function createMockApi(): Api {
     const settingsPath = status.settingsPath;
     const lines = [`--- ${settingsPath}`, `+++ ${settingsPath} (Nobi)`, "@@ hooks @@", '   "hooks": {'];
     for (const ev of AGENT_EVENTS[provider]) {
-      const entry = `     "${ev}": [{ "command": "nobi-hook ${provider} ${ev}" }],`;
-      const has = status.installed && !status.stale;
-      if (install && !has) lines.push(`+${entry.slice(1)}`);
-      else if (!install && status.installed) lines.push(`-${entry.slice(1)}`);
-      else lines.push(entry);
+      const entry = (relay: string) => `     "${ev}": [{ "command": "${relay} ${provider} ${ev}" }],`;
+      // Out of date here means Nöbetçi's relay (?agentStale): its entry goes, ours comes.
+      const now = entry(status.installed && status.stale ? "nobetci-hook" : "nobi-hook");
+      if (status.installed && status.stale) {
+        lines.push(`-${now.slice(1)}`);
+        if (install) lines.push(`+${entry("nobi-hook").slice(1)}`);
+      } else if (install && !status.installed) lines.push(`+${now.slice(1)}`);
+      else if (!install && status.installed) lines.push(`-${now.slice(1)}`);
+      else lines.push(now);
     }
     lines.push("   }");
     return lines.join("\n");

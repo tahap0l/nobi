@@ -3,9 +3,13 @@
 //! OpenAI key moves to the new credential-store entry, and the old login entry
 //! is taken out (the new one is made when the copied settings ask for it).
 //!
-//! Nothing here touches `~/.claude/settings.json`: hooks that still run the old
-//! relay show as out of date in Settings and are replaced through the reviewed
-//! diff like any other update.
+//! Nothing here touches `~/.claude/settings.json` or Codex's and Cursor's
+//! hooks.json: hooks that still run the old relay show as out of date in
+//! Settings and are replaced through the reviewed diff like any other update.
+//! Until then they keep working: at every start the old relay, where it is
+//! still in place (macOS and Linux keep it), gets the current relay's bytes
+//! (`hooks::ensure_hook_exe`). Nöbetçi's own relay talks only to Nöbetçi's
+//! socket, and up to 2.4.1 it denies every Cursor command it cannot ask about.
 
 use std::path::{Path, PathBuf};
 
@@ -13,6 +17,8 @@ use crate::settings;
 
 /// The folder name before 3.0, next to the new one.
 const LEGACY_DIR: &str = if cfg!(target_os = "linux") { "nobetci" } else { "Nobetci" };
+/// The relay's file name before 3.0, in the old folder's `bin`.
+const LEGACY_RELAY: &str = if cfg!(windows) { "nobetci-hook.exe" } else { "nobetci-hook" };
 /// The product name before 3.0: what the old login entry is named after.
 const LEGACY_APP_NAME: &str = "Nobetci";
 /// Written into the new config folder once a migration has run (or was not
@@ -22,6 +28,12 @@ const MARKER: &str = ".migrated-from-nobetci";
 /// The old folder beside a new one: `…/Nobi` → `…/Nobetci`.
 fn legacy_of(new: &Path) -> Option<PathBuf> {
     new.parent().map(|p| p.join(LEGACY_DIR))
+}
+
+/// Where Nöbetçi kept its relay, beside Nobi's: the program that hook entries
+/// written before 3.0 still run.
+pub fn legacy_relay_path() -> Option<PathBuf> {
+    legacy_of(&settings::local_dir()).map(|dir| dir.join("bin").join(LEGACY_RELAY))
 }
 
 /// Files of the old install that are not data: the relay and its uninstaller
@@ -177,6 +189,23 @@ mod tests {
         assert_eq!(migrate_dirs(&cfg, &cfg).copied, 0);
         assert!(!cfg.exists());
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// Where Nöbetçi's relay was, so hooks written before 3.0 keep a relay that
+    /// reaches Nobi (`hooks::ensure_hook_exe`).
+    #[test]
+    fn the_old_relay_is_where_nobetci_kept_it() {
+        let home = crate::hooks::TempHome::new("legacy-relay-path");
+        let path = legacy_relay_path().unwrap();
+        #[cfg(target_os = "linux")]
+        assert_eq!(path, home.dir.join(".local/share/nobetci/bin/nobetci-hook"));
+        #[cfg(target_os = "macos")]
+        assert_eq!(path, home.dir.join("Library/Application Support/Nobetci/bin/nobetci-hook"));
+        #[cfg(windows)]
+        assert_eq!(path, home.dir.join("Nobetci").join("bin").join("nobetci-hook.exe"));
+        // Beside Nobi's own relay, under the old folder's name.
+        assert_eq!(path.parent(), legacy_of(&settings::local_dir()).map(|d| d.join("bin")).as_deref());
+        drop(home);
     }
 
     #[test]
