@@ -1486,6 +1486,76 @@ fn deleting_home_or_root_is_critical_however_it_is_reached() {
     assert_eq!(ps(r"Get-ChildItem .\dist | Remove-Item -Recurse -Force"), High);
 }
 
+/// Levels for (command, level) pairs run in C:\Users\dev\project by a user
+/// whose home is C:\Users\dev, every miss reported at once.
+fn windows_levels(tool_name: &str, cases: &[(&str, Level)]) {
+    let mut misses = Vec::new();
+    for (c, want) in cases {
+        let input = json!({ "command": c });
+        let a = assess_in(tool_name, &input, r"C:\Users\dev\project", false, &Disabled::new(), r"C:\Users\dev");
+        if a.level != *want {
+            let found: Vec<String> = a.findings.iter().map(|f| format!("{}:{:?}", f.category, f.level)).collect();
+            misses.push(format!("{c:?} → {:?}, want {want:?} [{}]", a.level, found.join(", ")));
+        }
+    }
+    assert!(misses.is_empty(), "{} case(s) off:\n{}", misses.len(), misses.join("\n"));
+}
+
+#[test]
+fn a_listing_that_recurses_piped_into_remove_item_deletes_everything_below() {
+    // ps-recursive-listing-delete: with the recursion on Get-ChildItem, not on
+    // Remove-Item, every file below the folder goes all the same. These were
+    // LOW, and a trusted project let `Get-ChildItem $HOME -Recurse -File |
+    // Remove-Item` through without a card.
+    windows_levels(
+        "PowerShell",
+        &[
+            ("Get-ChildItem $HOME -Recurse -File | Remove-Item", Critical),
+            ("gci -r ~ | ri -fo", Critical),
+            ("gci ~ -s | ri", Critical),
+            ("ls -r ~ | rm", Critical),
+            (r"Get-ChildItem -Path C:\ -Recurse -File | Remove-Item -Force", Critical),
+            (r"Get-ChildItem C:\Users\dev -Recurse | Remove-Item -Force", Critical),
+            (r"dir C:\Users\dev -Recurse | del", Critical),
+            (r"Get-ChildItem C:\Users\dev\* -Recurse | Remove-Item", Critical),
+            ("Get-ChildItem -LiteralPath $env:USERPROFILE -Depth 99 | Remove-Item -Force", Critical),
+            ("Get-ChildItem -Depth:5 -Path $HOME | Remove-Item", Critical),
+            ("Get-ChildItem $HOME -Recurse | Sort-Object FullName -Descending | Remove-Item -Force", Critical),
+            ("Get-ChildItem .. -Recurse -File | Remove-Item", Critical),
+            ("Set-Location ~; Get-ChildItem -Recurse -File | Remove-Item", Critical),
+            // A part of it: a filter, a narrower folder, a pattern, a block.
+            ("Get-ChildItem dist -Recurse | Remove-Item -Force", High),
+            (r"Get-ChildItem .\node_modules -Recurse -Force | Remove-Item -Force", High),
+            ("Get-ChildItem $HOME -Recurse -Include *.tmp | Remove-Item", High),
+            ("Get-ChildItem -Recurse -Filter *.log | Remove-Item", High),
+            ("Get-ChildItem $HOME *.log -Recurse | Remove-Item", High),
+            ("Get-ChildItem $HOME\\*.bak -Recurse | Remove-Item", High),
+            ("Get-ChildItem $HOME -Recurse | Remove-Item -Include *.tmp", High),
+            ("Get-ChildItem $HOME -Recurse | Select-Object -First 10 | Remove-Item", High),
+            ("Get-ChildItem $HOME -Recurse -File | Where-Object { $_.Length -gt 1GB } | Remove-Item", High),
+            ("Get-ChildItem $HOME -Recurse -File | ForEach-Object { Remove-Item $_.FullName }", High),
+            ("gci -r ~ | % { ri $_ }", High),
+            // Looking, not deleting.
+            ("Get-ChildItem -Recurse -Filter *.log | Select-Object -First 5", Low),
+            ("Get-ChildItem -Recurse src | Select-String TODO", Low),
+            ("gci -r *.ts | Measure-Object -Line", Low),
+            ("Get-ChildItem -Recurse | Where-Object Name -eq x", Low),
+            ("Get-ChildItem $HOME -Depth 0", Low),
+        ],
+    );
+    // The same from Bash, through pwsh; bash's own listings stay as they were.
+    windows_levels(
+        "Bash",
+        &[
+            ("pwsh -c 'Get-ChildItem ~ -Recurse -File | Remove-Item'", Critical),
+            ("powershell -Command \"gci -r $HOME | ri -fo\"", Critical),
+            ("ls -R src | grep TODO", Low),
+            ("ls -rt logs | tail -1", Low),
+            ("ls -r build || rm -f out.txt", Low),
+        ],
+    );
+}
+
 #[test]
 fn elevation_counts_as_a_command_not_as_a_word() {
     // risk-engine#18

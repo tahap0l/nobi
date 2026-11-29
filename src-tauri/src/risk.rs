@@ -335,6 +335,14 @@ const SHELL_NAMES: &str = "sh|bash|zsh|dash|ksh|mksh|ash|fish";
 /// `git` and its options before the subcommand: `git -C repo clean -fd`.
 const GIT: &str = r"\bgit(\s+(-[Cc]\s*\S+|--(git-dir|work-tree|namespace)(=|\s+)\S+|--no-pager|-P|--bare))*\s+";
 
+/// A listing that recurses (`-Recurse` or any start of it, its alias `-s`,
+/// `-Depth`) piped into PowerShell's Remove-Item by any of its names — perhaps
+/// through filters, or inside a `ForEach-Object` block: every file below the
+/// folder goes, as with `Remove-Item -Recurse`. The reading of the command
+/// tells where the folder is (`listing_deletes`); this pattern also sees
+/// through the `{ }` of a filter's block, which ends a pipeline there.
+const LISTING_DELETE: &str = r"\b(get-childitem|gci|ls|dir)\b[^|\n;]*\s-(r(e(c(u(r(s(e)?)?)?)?)?)?|s|de(p(t(h)?)?)?)\b[^|\n;]*(\|[^|\n;]+)*?\|\s*((remove-item|ri|rm|del|erase|rd|rmdir)\b|(foreach-object|foreach|%)(\s+-process)?\s*\{[^}\n]*\b(remove-item|ri|rm|del|erase|rd|rmdir)\b)";
+
 static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
     let recursive_rm = r"(\brm\s+(-{1,2}[\w=-]*\s+)*-[a-z]*r[a-z]*\b|\brm\s+[^\n]*--recursive|\b(remove-item|ri|rmdir|rd|del|erase)\b[^\n]*\s-r(e(c(u(r(s(e)?)?)?)?)?)?\b|\b(rmdir|rd)\s+[^\n]*/s\b|\bdel\s+[^\n]*/s\b)";
     vec![
@@ -480,7 +488,7 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             // `rimraf` counts when it runs (`shell::runs_rimraf`), not when it is
             // installed as a package.
             &format!(
-                r"{recursive_rm}|\bshred\b|\bfind\b[^\n]*\s-delete\b|\bfind\b[^\n]*\s-exec(dir)?\s+(rm|shred|unlink)\b|\bxargs\s+(-\S+\s+)*rm\b|shutil\.rmtree|\brm(sync)?\s*\([^\n]*\brecursive\s*:\s*true"
+                r"{recursive_rm}|{LISTING_DELETE}|\bshred\b|\bfind\b[^\n]*\s-delete\b|\bfind\b[^\n]*\s-exec(dir)?\s+(rm|shred|unlink)\b|\bxargs\s+(-\S+\s+)*rm\b|shutil\.rmtree|\brm(sync)?\s*\([^\n]*\brecursive\s*:\s*true"
             ),
         ),
         rule(
@@ -2326,6 +2334,178 @@ fn wipes_everything(path: &str, home: &str) -> bool {
     }
 }
 
+/// A PowerShell parameter as written — `-Recurse`, `-r`, `-Depth:2` — when it
+/// is `full` shortened to no fewer than `min` letters (PowerShell takes any
+/// start of a name that is not ambiguous): the value written onto it after a
+/// colon, if any.
+fn ps_named<'a>(arg: &'a str, full: &str, min: usize) -> Option<Option<&'a str>> {
+    let rest = arg.strip_prefix('-')?;
+    let (name, value) = match rest.split_once(':') {
+        Some((name, value)) => (name, Some(value)),
+        None => (rest, None),
+    };
+    let named = name.len() >= min && full.get(..name.len()).is_some_and(|f| f.eq_ignore_ascii_case(name));
+    named.then_some(value)
+}
+
+/// The first of `names` (full name, fewest letters) that `arg` is.
+fn ps_named_any<'a>(arg: &'a str, names: &[(&str, usize)]) -> Option<Option<&'a str>> {
+    names.iter().find_map(|(full, min)| ps_named(arg, full, *min))
+}
+
+/// The value of the option just read (`args[*i - 1]`): the one written onto
+/// it, or the next word, which is then stepped over.
+fn ps_value_of<'a>(args: &'a [String], i: &mut usize, attached: Option<&'a str>) -> Option<&'a str> {
+    attached.or_else(|| {
+        *i += 1;
+        args.get(*i - 1).map(String::as_str)
+    })
+}
+
+/// A pattern that stands for every name: `*`, `*.*`.
+fn takes_everything(pattern: &str) -> bool {
+    matches!(pattern.trim_matches(['\'', '"']), "*" | "*.*")
+}
+
+/// PowerShell's names for Remove-Item.
+const PS_REMOVERS: &[&str] = &["remove-item", "ri", "rm", "del", "erase", "rd", "rmdir"];
+
+/// A listing that recurses, piped into Remove-Item (`listing_deletes`).
+struct ListingDelete {
+    /// Where Remove-Item is: its pipeline, and its stage in it.
+    pipe: usize,
+    stage: usize,
+    /// What goes: everything below the folder listed, as `<folder>/*`.
+    contents: String,
+    /// The stages from the listing to Remove-Item, as written.
+    text: String,
+}
+
+/// Each listing that recurses piped into Remove-Item with no path of its own,
+/// directly or through `Sort-Object` or `Select-Object`, that deletes every
+/// file below its folder: `Get-ChildItem ~ -Recurse -File | Remove-Item`,
+/// `gci -r ~ | ri -fo`. Not when a filter picks some of them out — a
+/// `Where-Object`, `-First`, `-Filter`, `-Include`, `-Exclude`, a pattern —
+/// which the plain-text pattern (`LISTING_DELETE`) scores as a recursive
+/// delete. A Remove-Item that recurses itself is read by `shell::wipes`
+/// (`Get-ChildItem ~ | Remove-Item -Recurse`), and one handed a path deletes
+/// that path.
+fn listing_deletes(pipes: &[shell::Pipeline]) -> Vec<ListingDelete> {
+    let mut out = Vec::new();
+    for (p, pipe) in pipes.iter().enumerate() {
+        for (at, s) in pipe.stages.iter().enumerate() {
+            let Some(remover) = shell::command(&s.words).filter(|c| PS_REMOVERS.contains(&c.name.as_str())) else {
+                continue;
+            };
+            let Some(mut narrowed) = fed_remover(remover.args) else { continue };
+            // Back over the filters to the listing.
+            let mut from = at;
+            let listing = loop {
+                let Some(before) = from.checked_sub(1) else { break None };
+                from = before;
+                let Some(c) = shell::command(&pipe.stages[before].words) else { break None };
+                match c.name.as_str() {
+                    "get-childitem" | "gci" | "ls" | "dir" => break listed_folder(c.args),
+                    "sort-object" | "sort" => {}
+                    // `-First`, `-Last`, `-Skip`, `-Index`: some of what is listed.
+                    "select-object" | "select" => {
+                        narrowed |= c.args.iter().any(|a| {
+                            a.len() > 1
+                                && a.starts_with('-')
+                                && matches!(a.as_bytes()[1].to_ascii_lowercase(), b'f' | b'l' | b's' | b'i')
+                        });
+                    }
+                    "where-object" | "where" | "?" => narrowed = true,
+                    _ => break None,
+                }
+            };
+            let Some((contents, filtered)) = listing else { continue };
+            if narrowed || filtered {
+                continue;
+            }
+            let text = pipe.stages[from..=at].iter().map(shell::Simple::text).collect::<Vec<_>>().join(" | ");
+            out.push(ListingDelete { pipe: p, stage: at, contents, text });
+        }
+    }
+    out
+}
+
+/// Remove-Item taking what comes down the pipe — no path of its own, no
+/// `-Recurse` — and whether `-Filter`, `-Include` or `-Exclude` narrows what
+/// it takes. None for any other Remove-Item.
+fn fed_remover(args: &[String]) -> Option<bool> {
+    let mut narrowed = false;
+    let mut i = 0;
+    while let Some(a) = args.get(i) {
+        i += 1;
+        if !a.starts_with('-') || a.len() < 2 {
+            return None;
+        }
+        if ps_named_any(a, &[("recurse", 1), ("path", 1), ("literalpath", 1), ("lp", 2), ("pspath", 2)]).is_some() {
+            return None;
+        }
+        if let Some(attached) = ps_named_any(a, &[("filter", 2), ("include", 1), ("exclude", 1)]) {
+            narrowed |= !ps_value_of(args, &mut i, attached).is_some_and(takes_everything);
+        } else if let Some(attached) = ps_named_any(a, &[("credential", 2), ("stream", 2)]) {
+            ps_value_of(args, &mut i, attached);
+        }
+    }
+    Some(narrowed)
+}
+
+/// What a listing that recurses lists: everything below its folder (`-Path`,
+/// `-LiteralPath` or the first word that is no option's value; the current
+/// folder when there is none), as `<folder>/*`, and whether it picks only some
+/// of it — `-Filter`, `-Include`, `-Exclude`, a second word (the filter) or a
+/// pattern in the folder's last part (`~\*.bak`; `~\*` is all of `~`). None
+/// when it does not recurse (`-Recurse` or any start of it, `-s`, `-Depth`).
+fn listed_folder(args: &[String]) -> Option<(String, bool)> {
+    let (mut recurses, mut narrowed) = (false, false);
+    let mut folder: Option<&str> = None;
+    let mut words: Vec<&str> = Vec::new();
+    let mut i = 0;
+    while let Some(a) = args.get(i) {
+        i += 1;
+        if !a.starts_with('-') || a.len() < 2 {
+            words.push(a);
+        } else if let Some(attached) = ps_named(a, "recurse", 1) {
+            recurses |= !attached.is_some_and(|v| v.eq_ignore_ascii_case("$false"));
+        } else if a.eq_ignore_ascii_case("-s") {
+            recurses = true;
+        } else if let Some(attached) = ps_named(a, "depth", 2) {
+            recurses |= ps_value_of(args, &mut i, attached).is_some_and(|depth| depth != "0");
+        } else if let Some(attached) = ps_named_any(a, &[("path", 1), ("literalpath", 1), ("lp", 2), ("pspath", 2)]) {
+            folder = ps_value_of(args, &mut i, attached);
+        } else if let Some(attached) = ps_named_any(a, &[("filter", 4), ("include", 1), ("exclude", 1)]) {
+            narrowed |= !ps_value_of(args, &mut i, attached).is_some_and(takes_everything);
+        } else if let Some(attached) = ps_named(a, "attributes", 1) {
+            ps_value_of(args, &mut i, attached);
+        }
+    }
+    if !recurses {
+        return None;
+    }
+    // The filter is Get-ChildItem's second positional parameter, or its first
+    // when the folder is named.
+    narrowed |= words.get(usize::from(folder.is_none())).is_some_and(|w| !takes_everything(w));
+    let named = folder.or_else(|| words.first().copied()).filter(|f| !f.is_empty()).unwrap_or(".");
+    // `/` and `\` are the root, not nothing.
+    let folder = Some(named.trim_end_matches(['/', '\\'])).filter(|f| !f.is_empty()).unwrap_or("/");
+    let cut = folder.rfind(['/', '\\']);
+    let last = cut.map_or(folder, |at| &folder[at + 1..]);
+    let base = if takes_everything(last) {
+        match cut {
+            Some(0) => "/",
+            Some(at) => &folder[..at],
+            None => ".",
+        }
+    } else {
+        narrowed |= last.contains(['*', '?', '[']);
+        folder
+    };
+    Some((format!("{}/*", base.trim_end_matches(['/', '\\'])), narrowed))
+}
+
 /// A download kept in a variable and then run as code: `$s = irm …; iex $s`,
 /// `s=$(curl -fsSL …); eval "$s"`, `bash -c "$s"`, `echo "$s" | sh`.
 fn runs_fetched_variable(cmd: &str) -> Option<String> {
@@ -2536,6 +2716,28 @@ fn command_findings(cmd: &str, dialect: shell::Dialect, at: Place, off: &Disable
             let label = i18n::pick(L_ROOT_DELETE.1, L_ROOT_DELETE.0);
             let f = Finding { category: "root_delete", level: Critical, label, excerpt: excerpt(&text) };
             found.add(f, Tag::None, off);
+        }
+    }
+    // A listing that recurses piped into Remove-Item (`listing_deletes`) is
+    // `Remove-Item -Recurse` of everything the listing lists, read in the folder
+    // the commands before it moved to: `Set-Location ~; gci -r | ri`.
+    let listed = listing_deletes(&pipes);
+    if !listed.is_empty() {
+        let mut spelled = pipes.clone();
+        let mut texts = Vec::new();
+        for l in &listed {
+            let words = vec!["Remove-Item".to_string(), "-Recurse".to_string(), l.contents.clone()];
+            let stage = shell::Simple { words, ..shell::Simple::default() };
+            texts.push(stage.text());
+            spelled[l.pipe].stages[l.stage] = stage;
+        }
+        for (target, text) in shell::wipes(&spelled, cwd) {
+            let Some(n) = texts.iter().position(|t| *t == text) else { continue };
+            if wipes_everything(&target, home) {
+                let label = i18n::pick(L_ROOT_DELETE.1, L_ROOT_DELETE.0);
+                let f = Finding { category: "root_delete", level: Critical, label, excerpt: excerpt(&listed[n].text) };
+                found.add(f, Tag::None, off);
+            }
         }
     }
     // A program that is neither a known reader nor a known writer, handed one
