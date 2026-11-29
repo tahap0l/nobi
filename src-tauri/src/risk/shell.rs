@@ -54,8 +54,11 @@ pub struct Pipeline {
 /// says so (`Reading::partial`).
 const MAX_NEST: usize = 12;
 
-/// Characters a backslash escapes outside quotes. Before anything else the
-/// backslash is kept: `C:\Users` is a Windows path, not an escaped `U`.
+/// Characters a backslash escapes outside quotes in the first reading
+/// (`read`). Before anything else it keeps the backslash: `C:\Users` is a
+/// Windows path to cmd and to a Windows agent's shell, not an escaped `U`.
+/// Bash takes it off before every character (`s\udo` runs sudo), and a
+/// second reading does too (`readings`).
 const ESCAPABLE: &str = " \t\"'\\$`;&|<>(){}[]#!*?~";
 
 /// The commands of a command line, and whether all of it could be read.
@@ -67,7 +70,31 @@ pub struct Reading {
     pub partial: bool,
 }
 
+/// The first of `readings` alone, with a backslash before an ordinary
+/// letter kept (`ESCAPABLE`). The engine looks at every reading.
+#[cfg(test)]
 pub fn read(text: &str, dialect: Dialect) -> Reading {
+    read_as(text, dialect, false).0
+}
+
+/// Every way a shell may read the command line: `read`'s, and where a POSIX
+/// shell's text — the command's own, or one it hands over (`bash -c
+/// 's\udo id'`) — has a backslash before an ordinary letter, bash's, which
+/// takes the backslash off (`s\udo` runs sudo, `~/.cl\aude` is ~/.claude).
+/// Each is whole in itself (a `cd` followed once); what any of them finds
+/// counts.
+pub fn readings(text: &str, dialect: Dialect) -> Vec<Reading> {
+    let (first, diverged) = read_as(text, dialect, false);
+    let mut all = vec![first];
+    if diverged {
+        all.push(read_as(text, dialect, true).0);
+    }
+    all
+}
+
+/// A reading, with bash's backslashes (`bash`) or with those before an
+/// ordinary letter kept, and whether keeping them changed anything.
+fn read_as(text: &str, dialect: Dialect, bash: bool) -> (Reading, bool) {
     // Every text handed over (`bash -c`, `eval`) is read once, and all of
     // them together get a few times the command's own length: nesting
     // `bash -c "$(…)"` used to hand the same inner text over again at every
@@ -76,10 +103,12 @@ pub fn read(text: &str, dialect: Dialect) -> Reading {
         seen: std::collections::HashSet::new(),
         budget: text.len().saturating_mul(4).saturating_add(64 * 1024),
         partial: false,
+        bash,
+        diverged: false,
     };
     let mut out = Vec::new();
     parse_into(text, dialect, 0, &mut out, &mut st);
-    Reading { pipes: out, partial: st.partial }
+    (Reading { pipes: out, partial: st.partial }, st.diverged)
 }
 
 #[cfg(test)]
@@ -93,6 +122,10 @@ struct ReadState {
     /// Characters still to be read.
     budget: usize,
     partial: bool,
+    /// A backslash outside quotes escapes whatever follows it, as in bash.
+    bash: bool,
+    /// A backslash was kept that bash would have taken off.
+    diverged: bool,
 }
 
 fn parse_into(text: &str, dialect: Dialect, depth: usize, out: &mut Vec<Pipeline>, st: &mut ReadState) {
@@ -106,9 +139,19 @@ fn parse_into(text: &str, dialect: Dialect, depth: usize, out: &mut Vec<Pipeline
     st.budget -= text.len();
     let chars: Vec<char> = text.chars().collect();
     let start = out.len();
-    let mut p = Parser { c: &chars, i: 0, dialect, nest: depth, cut: false, unclosed: Vec::new() };
+    let mut p = Parser {
+        c: &chars,
+        i: 0,
+        dialect,
+        nest: depth,
+        cut: false,
+        unclosed: Vec::new(),
+        bash: st.bash,
+        diverged: false,
+    };
     p.list(None, out);
     st.partial |= p.cut;
+    st.diverged |= p.diverged;
     let unclosed = std::mem::take(&mut p.unclosed);
     for pipe in &mut out[start..] {
         feed_interpreters(pipe);
@@ -218,6 +261,10 @@ struct Parser<'a> {
     /// commands too, so a delimiter spelled in a way this reading does not
     /// know cannot hide the commands after it.
     unclosed: Vec<String>,
+    /// A backslash outside quotes escapes whatever follows it (`ReadState::bash`).
+    bash: bool,
+    /// A backslash before an ordinary letter was kept.
+    diverged: bool,
 }
 
 impl Parser<'_> {
@@ -372,11 +419,12 @@ impl Parser<'_> {
                     let delimiter = matches!(b.redirect.as_deref(), Some("<<" | "<<-"));
                     match next {
                         Some('\n') => self.i += 2,
-                        Some(c) if delimiter || ESCAPABLE.contains(c) => {
+                        Some(c) if self.bash || delimiter || ESCAPABLE.contains(c) => {
                             b.push(c);
                             self.i += 2;
                         }
                         _ => {
+                            self.diverged |= next.is_some();
                             b.push('\\');
                             self.i += 1;
                         }
@@ -3265,15 +3313,14 @@ fn records(s: &Simple, later: &[Simple], needle: &str) -> bool {
 /// Whether every mention of `needle` in a command line is text that is only
 /// printed, searched or recorded (`records`), and nothing in the line runs
 /// what it is handed (`runs_handed`). Read as a POSIX shell and as PowerShell
-/// would read it: something left unread, a variable set to it, a mention the
-/// reading cannot place, and the answer is no. risk.rs lets a plain-text rule
-/// pass over such a line, and no other.
+/// would read it, in every reading (`readings`): something left unread, a
+/// variable set to it, a mention the reading cannot place, and the answer is
+/// no. risk.rs lets a plain-text rule pass over such a line, and no other.
 pub fn only_mentions(text: &str, needle: &str) -> bool {
     let needle = needle.to_lowercase();
     let count = |t: &str| t.to_lowercase().matches(needle.as_str()).count();
     let total = count(text);
-    [Dialect::Posix, Dialect::PowerShell].into_iter().all(|dialect| {
-        let reading = read(text, dialect);
+    [Dialect::Posix, Dialect::PowerShell].into_iter().flat_map(|dialect| readings(text, dialect)).all(|reading| {
         if reading.partial {
             return false;
         }
@@ -4143,6 +4190,46 @@ mod tests {
         let all = stages("cat <<EOF\nhi\nsudo id");
         assert_eq!(all.iter().find(|s| s.words == ["cat"]).map(|s| s.heredoc.as_str()), Some("hi\nsudo id\n"));
         assert!(all.iter().any(|s| s.words == ["sudo", "id"]), "{all:?}");
+    }
+
+    #[test]
+    fn a_backslash_before_a_letter_is_read_both_ways() {
+        // The program each command of each reading starts with.
+        let programs = |text: &str| -> Vec<Vec<String>> {
+            readings(text, Dialect::Posix)
+                .iter()
+                .map(|r| {
+                    r.pipes
+                        .iter()
+                        .flat_map(|p| &p.stages)
+                        .filter_map(|s| s.words.first().map(|w| base_name(w)))
+                        .collect()
+                })
+                .collect()
+        };
+        // Kept, and taken off as bash does: one reading names sudo.
+        assert_eq!(programs("s\\udo id"), vec![vec!["udo"], vec!["sudo"]]);
+        // So in a text handed over in quotes, which keep it the first time.
+        assert!(programs("bash -c 's\\udo id'")[1].contains(&"sudo".to_string()));
+        // A Windows path keeps its backslashes in the first reading.
+        let both = readings(r"copy x C:\Users\dev\a.txt", Dialect::Posix);
+        let words: Vec<&Vec<String>> = both.iter().map(|r| &r.pipes[0].stages[0].words).collect();
+        assert_eq!(words, [&vec!["copy", "x", r"C:\Users\dev\a.txt"], &vec!["copy", "x", "C:Usersdeva.txt"]]);
+        // Each reading follows its own `cd`.
+        let read_at = |text: &str| -> Vec<Vec<String>> {
+            readings(text, Dialect::Posix)
+                .iter()
+                .map(|r| writes(&r.pipes, "/p").0.into_iter().map(|w| w.path).collect())
+                .collect()
+        };
+        assert_eq!(
+            read_at("cd sub\\dir && echo x > out.txt"),
+            vec![vec!["/p/sub/dir/out.txt"], vec!["/p/subdir/out.txt"]]
+        );
+        // Nothing to take off, one reading: quotes keep their backslashes,
+        // `\$` and `\ ` are escapes both ways, PowerShell has none.
+        assert_eq!(readings(r#"echo 'a\b' "c\d" \$HOME a\ b"#, Dialect::Posix).len(), 1);
+        assert_eq!(readings(r"Get-ChildItem C:\Users\dev", Dialect::PowerShell).len(), 1);
     }
 
     #[test]

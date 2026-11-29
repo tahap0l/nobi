@@ -974,7 +974,13 @@ fn dry_run(text: &str, at: Range<usize>) -> bool {
     let Some(tool) = what.split_whitespace().next().map(shell::base_name) else { return false };
     let clean = what.contains("clean");
     let release = what.contains("release");
-    let reading = shell::read(segment(text, at), shell::Dialect::Posix);
+    // In every way a shell may read it (`shell::readings`): to bash,
+    // `\--otp --dry-run` hands `--dry-run` to `--otp`.
+    shell::readings(segment(text, at), shell::Dialect::Posix).iter().all(|r| reads_dry(r, &tool, clean, release))
+}
+
+/// `dry_run` in one reading of the command.
+fn reads_dry(reading: &shell::Reading, tool: &str, clean: bool, release: bool) -> bool {
     if reading.partial {
         return false;
     }
@@ -2354,15 +2360,16 @@ fn runs_fetched_variable(cmd: &str) -> Option<String> {
             if let Some(pipe) = m.as_str().rfind('|') {
                 let from = m.start() + pipe + 1;
                 let end = rest[from..].find(['|', ';', '&', '\n']).map_or(rest.len(), |i| from + i);
-                let stage = shell::read(&rest[from..end], shell::Dialect::Posix);
-                let runs = stage
-                    .pipes
-                    .first()
-                    .and_then(|p| p.stages.first())
-                    .and_then(|s| shell::command(&s.words))
-                    .is_some_and(|c| {
-                        matches!(c.name.as_str(), "iex" | "invoke-expression") || shell::reads_program(&c)
-                    });
+                let runs = shell::readings(&rest[from..end], shell::Dialect::Posix).into_iter().any(|stage| {
+                    stage
+                        .pipes
+                        .first()
+                        .and_then(|p| p.stages.first())
+                        .and_then(|s| shell::command(&s.words))
+                        .is_some_and(|c| {
+                            matches!(c.name.as_str(), "iex" | "invoke-expression") || shell::reads_program(&c)
+                        })
+                });
                 if !runs {
                     continue;
                 }
@@ -2453,10 +2460,28 @@ fn protected_tail(tail: &str) -> bool {
 
 /// Reads a command as text and as commands; `at` is where it runs.
 fn command_findings(cmd: &str, dialect: shell::Dialect, at: Place, off: &Disabled, found: &mut Found) {
-    let Place { cwd, home, claude } = at;
+    let Place { home, claude, .. } = at;
     scan(&*COMMAND_RULES, cmd, off, found);
     config_dir_touch(cmd, home, claude, off, found);
-    let reading = shell::read(cmd, dialect);
+    // Each way a shell may read it (`s\udo` is sudo to bash, `C:\Users` a
+    // path to cmd): what any one finds counts.
+    for (n, reading) in shell::readings(cmd, dialect).into_iter().enumerate() {
+        reading_findings(cmd, dialect, reading, n == 0, at, off, found);
+    }
+}
+
+/// What one reading of a command finds; `first` for the plain-text checks
+/// that need doing once.
+fn reading_findings(
+    cmd: &str,
+    dialect: shell::Dialect,
+    reading: shell::Reading,
+    first: bool,
+    at: Place,
+    off: &Disabled,
+    found: &mut Found,
+) {
+    let Place { cwd, home, .. } = at;
     let pipes = reading.pipes;
     found.unread |= reading.partial;
     for d in DETECTORS {
@@ -2465,7 +2490,7 @@ fn command_findings(cmd: &str, dialect: shell::Dialect, at: Place, off: &Disable
             found.add(Finding { category: d.category, level: d.level, label, excerpt: excerpt(&text) }, Tag::None, off);
         }
     }
-    if let Some(text) = runs_fetched_variable(cmd) {
+    if let Some(text) = first.then(|| runs_fetched_variable(cmd)).flatten() {
         let label = i18n::pick(L_DOWNLOAD_EXEC.1, L_DOWNLOAD_EXEC.0);
         let f = Finding { category: "download_exec", level: Critical, label, excerpt: excerpt(&text) };
         found.add(f, Tag::None, off);
