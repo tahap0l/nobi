@@ -158,10 +158,21 @@ export function needsHold(level: RiskLevel): boolean {
 /**
  * Whether a waiting request is low risk in every sense: as the engine scored it
  * and as the rules left it. Only these may go through the allow hotkey or a
- * batch click (Rust checks the same, C-2).
+ * batch click (Rust checks the same, C-2); a batch takes fewer (`isBatchable`).
  */
 export function isPlainLow(a: Approval): boolean {
   return a.kind === "permission" && a.risk.level === "low" && (a.risk.engineLevel ?? a.risk.level) === "low";
+}
+
+/**
+ * Whether one batch click may allow a waiting request: low in every sense, and
+ * shown whole in the batch row. A file write is not — its row would show the
+ * path, never what goes into the file — so it is answered on its own card,
+ * which shows the content (Rust checks the same, `pipe::Waiting::batchable`).
+ * The allow hotkey still covers it: it answers the card on screen.
+ */
+export function isBatchable(a: Approval): boolean {
+  return isPlainLow(a) && a.risk.kind !== "write";
 }
 
 /**
@@ -336,10 +347,10 @@ class AppState {
   /**
    * Waiting low-risk permission requests: what one batch click may allow. Low
    * as the engine scored it too — a rule that re-scored a request down to low
-   * does not make it batchable.
+   * does not make it batchable — and never a file write (`isBatchable`).
    */
   get lowApprovals(): Approval[] {
-    return this.approvals.filter(isPlainLow);
+    return this.approvals.filter(isBatchable);
   }
 
   removeApproval(requestId: string) {

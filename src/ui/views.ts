@@ -12,7 +12,7 @@ import {
 } from "../core/bridge";
 import { Sound } from "../core/sound";
 import {
-  LEVEL_ORDER, SESSION_QUIET_MS, State, handBackTo, isPlainLow, needsHold, terminalOnly,
+  LEVEL_ORDER, SESSION_QUIET_MS, State, handBackTo, isBatchable, isPlainLow, needsHold, terminalOnly,
   type Approval, type FlashTone, type IslandView, type Session, type SessionState,
 } from "../core/state";
 import { placed, t } from "../i18n/island";
@@ -1579,7 +1579,7 @@ function buildApproval(actions: ViewActions): ViewHost {
   };
   batchList.addEventListener("scroll", lookAtBatch, { passive: true });
 
-  const renderBatch = (lows: Approval[], lowered: number) => {
+  const renderBatch = (lows: Approval[], lowered: number, writes: number) => {
     const ids = lows.map((a) => a.requestId);
     if (ids.join("|") !== batchIds.join("|")) {
       // What the click covers changed: it has to be seen again, and the button
@@ -1597,10 +1597,14 @@ function buildApproval(actions: ViewActions): ViewHost {
         const isFront = a === State.approvals[0];
         const cmd = h("span", { class: "batch-cmd" });
         appendRevealed(cmd, a.risk.target);
+        // Which tool, as the card's head names it: a Read and a fetch of the
+        // same path are not the same request.
+        const mcp = mcpParts(a.tool);
         const item = h(
           "button",
           { class: `batch-item${isFront ? " front" : ""}`, type: "button", title: isFront ? "" : t("ap.batchShow") },
           h("span", { class: "batch-who", text: State.session(a.sessionId)?.name ?? t("ap.session") }),
+          h("span", { class: "batch-tool", text: mcp ? `MCP · ${mcp.server}` : a.tool, title: a.tool }),
           cmd,
           isFront ? h("span", { class: "batch-here", text: t("ap.batchHere") }) : null,
         );
@@ -1608,7 +1612,11 @@ function buildApproval(actions: ViewActions): ViewHost {
         return item;
       }),
     );
-    batchNote.textContent = lowered ? t("ap.batchLowered", { n: lowered }) : "";
+    // What waits but is not part of it, and why.
+    batchNote.textContent = [
+      lowered ? t("ap.batchLowered", { n: lowered }) : "",
+      writes ? t("ap.batchWrites", { n: writes }) : "",
+    ].filter(Boolean).join(" ");
   };
 
   // ── Rendering ─────────────────────────────────────────────────────────────
@@ -1960,15 +1968,18 @@ function buildApproval(actions: ViewActions): ViewHost {
       nextBtn.disabled = pos >= list.length - 1;
 
       // The batch tray lists what its one click would allow — low by every
-      // count (C-2) — and says what a rule lowered is left out (Y-11).
+      // count (C-2), and shown whole on its row — and says what is left out:
+      // what a rule lowered (Y-11), and file writes, whose content only their
+      // own card shows.
       const lows = batchable();
       const lowered = State.approvals.filter((x) => x.kind === "permission" && x.risk.level === "low" && !isPlainLow(x)).length;
-      const key = `${lows.map((x) => x.requestId).join("|")}#${a.requestId}#${lowered}`;
+      const writes = State.approvals.filter((x) => isPlainLow(x) && !isBatchable(x)).length;
+      const key = `${lows.map((x) => x.requestId).join("|")}#${a.requestId}#${lowered}#${writes}`;
       batchRow.hidden = lows.length < 2;
       if (key !== batchKey) {
         if (sending === "batch") endSending();
         batchKey = key;
-        if (lows.length >= 2) renderBatch(lows, lowered);
+        if (lows.length >= 2) renderBatch(lows, lowered, writes);
         else batchIds = [];
       }
 

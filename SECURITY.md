@@ -249,7 +249,8 @@ for anything the engine itself scored above LOW, whatever a rule made of it. Rus
 hotkey approval only within 1.5 s of a press of the allow shortcut that it registered itself, so
 nothing inside a window can claim one. Batch approval (the row's **Allow all** button) covers only
 the requests the batch row lists, only those still LOW by both the engine's and the current level,
-and takes one physical click.
+never a file write or edit (the row would show its path, not what goes into the file, so each one
+is approved on its own card), and takes one physical click.
 
 **A channel only you can use.**
 

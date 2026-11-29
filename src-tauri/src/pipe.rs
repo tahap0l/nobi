@@ -42,7 +42,7 @@ use crate::i18n::{is_tr, pick};
 use crate::inputguard;
 use crate::island::WINDOW_LABEL;
 use crate::log;
-use crate::risk::Level;
+use crate::risk::{Kind, Level};
 use crate::rules::{self, Outcome, SessionGrants};
 use crate::Shared;
 
@@ -103,6 +103,9 @@ struct Waiting {
     resolved: String,
     /// "permission", or "question" / "plan" for Claude's own interactive tools.
     kind: &'static str,
+    /// A file write or edit. Its target is only the path: what goes into the
+    /// file is on its own card, never in the batch row, so no batch allows it.
+    writes: bool,
     /// What the island was sent, for an island that reloads while it waits. Its
     /// `tool_input` is echoed back with the answer to a question or a plan.
     payload: Value,
@@ -115,9 +118,10 @@ impl Waiting {
     }
 
     /// Batch approval material: a permission request that is low as scored now
-    /// and was low before any rule calmed it down.
+    /// and was low before any rule calmed it down, and that the batch row shows
+    /// whole — not a file write, whose content only its own card shows.
     fn batchable(&self) -> bool {
-        self.kind == "permission" && self.level == Level::Low && self.engine_level == Level::Low
+        self.kind == "permission" && !self.writes && self.level == Level::Low && self.engine_level == Level::Low
     }
 }
 
@@ -471,6 +475,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
                 target: a.target.clone(),
                 resolved: a.resolved_path().to_string(),
                 kind,
+                writes: a.kind == Kind::Write,
                 payload: payload.clone(),
             },
         );
@@ -1195,8 +1200,9 @@ pub fn respond(app: &AppHandle, request_id: &str, response: Response, anchor: Op
 /// Allows, with one click, the low-risk permission requests the island listed in
 /// its batch row — those of them still waiting. Low means low twice over: as
 /// scored now, and as the engine scored it before any rule calmed it down.
-/// Medium and above, questions and plans are never part of it: they stay on their
-/// cards. Returns how many were allowed.
+/// Medium and above, questions, plans and file writes (the row shows a write's
+/// path, not what it writes) are never part of it: they stay on their cards.
+/// Returns how many were allowed.
 pub fn allow_low(app: &AppHandle, anchor: Option<Anchor>, ids: &[String]) -> Result<usize, String> {
     let (chosen, newest) = {
         let pending = app.state::<Pending>();
@@ -1523,6 +1529,7 @@ mod tests {
             target: String::new(),
             resolved: String::new(),
             kind,
+            writes: false,
             payload: Value::Null,
         }
     }
@@ -1536,6 +1543,15 @@ mod tests {
         assert!(!waiting("permission", Medium, Medium).batchable());
         assert!(!waiting("question", Low, Low).batchable());
         assert!(!waiting("plan", Low, Low).batchable());
+    }
+
+    #[test]
+    fn a_batch_never_takes_a_file_write() {
+        // The batch row shows a write's path, not what it writes (a LOW write
+        // to tests/conftest.py may hold anything): it is allowed on its card.
+        let mut write = waiting("permission", Level::Low, Level::Low);
+        write.writes = true;
+        assert!(!write.batchable());
     }
 
     #[test]

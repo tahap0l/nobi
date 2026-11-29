@@ -2948,6 +2948,8 @@ mark.lvl-critical { background: #f4505e; }
 .batch-item:hover:not(.front) { background: rgba(255, 255, 255, 0.06); }
 .batch-item.front { cursor: default; }
 .batch-who { flex: none; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+/* The tool, as the card's head names it; a long one is cut here, whole on hover. */
+.batch-tool { flex: none; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 .batch-cmd {
   flex: 1 1 auto;
   min-width: 0;

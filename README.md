@@ -112,7 +112,7 @@ needs you, it folds away into the top edge of the screen.
 - **Deny with a reason.** Claude reads your reason and carries on another way; **Deny and stop
   Claude** also ends its turn. **Hand to terminal** gives the decision back to Claude Code's own
   prompt.
-- **Many small ones at once.** When two or more LOW requests wait, a row lists them, and its **Allow all** button clears exactly those with one real click. Anything above LOW, and anything the risk engine itself scored above LOW before a rule lowered it, keeps its own card.
+- **Many small ones at once.** When two or more LOW requests wait, a row lists them, each with its tool, and its **Allow all** button clears exactly those with one real click. Anything above LOW, anything the risk engine itself scored above LOW before a rule lowered it, and every file write or edit (a row could show its path, never its content) keeps its own card.
 - **A queue, not a pile-up.** Requests that arrive together line up, up to six at a time; any
   beyond that go to the terminal, so none are lost.
 
@@ -449,8 +449,9 @@ the animation loop stops and the cursor poll parks.
   to change and **Send back with note**: Claude reads the note and keeps planning. Turn both off
   under **Settings → Claude Code → Questions and plans**.
 - **Batches.** With two or more LOW requests waiting, a row lists them and offers **Allow all**:
-  one real click allows exactly the requests it lists. Questions, plans and anything above LOW are
-  never part of it. The history marks what it allowed as **Batch (low risk)**.
+  one real click allows exactly the requests it lists. Questions, plans, file writes and edits
+  (their content is on their own card) and anything above LOW are never part of it. The history
+  marks what it allowed as **Batch (low risk)**.
 
 <p align="center">
   <img src="docs/media/en/batch.png" width="49%" alt="A LOW approval card, and below it a row listing three waiting low-risk requests with an Allow all 3 button">
