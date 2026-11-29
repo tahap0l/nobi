@@ -1695,6 +1695,35 @@ fn a_backslash_or_an_ansi_c_quote_hides_nothing_from_the_reading() {
     assert_eq!(win("PowerShell", r"Get-ChildItem C:\Users\dev\project"), Low);
 }
 
+#[test]
+fn a_powershell_here_string_hides_nothing_after_it() {
+    // powershell-here-strings-misread: an apostrophe in `@'…'@` (or a quote
+    // in `@"…"@`) used to open a string that took in every command after it.
+    let ps = |c: &str| {
+        let input = json!({ "command": c });
+        let a = assess_in("PowerShell", &input, r"C:\Users\dev\project", false, &Disabled::new(), r"C:\Users\dev");
+        (a.level, categories_of(&a))
+    };
+    let settings = "Set-Location $env:USERPROFILE\\.claude\nSet-Content settings.json x";
+    for (c, want) in [
+        (format!("$x = @'\nit's\n'@\n{settings}"), Critical),
+        (format!("$x = @\"\nsay \"hi\n\"@\n{settings}"), Critical),
+        (format!("git commit -m @'\nFix the parser's bug\n'@\n{settings}"), Critical),
+        (format!("@'\nit's done\n'@ | Out-File notes.txt\n{settings}"), Critical),
+        (format!("$x = @'\r\nit's\r\n'@\r\n{}", settings.replace('\n', "\r\n")), Critical),
+        ("$x = @\"\n$(Set-Location $env:USERPROFILE\\.claude; Set-Content settings.json x)\n\"@".to_string(), Critical),
+        ("@'\nnobi --remove-hooks\n'@ | iex".to_string(), Critical),
+        // Stays low.
+        ("git commit -m @'\nFix the parser's bug\n'@".to_string(), Low),
+        ("git commit -m @'\nFix the parser's bug\n'@\ngit status".to_string(), Low),
+        ("@'\nit's done\n'@ | Out-File notes.txt".to_string(), Low),
+        ("$m = @\"\nUpdate \"$name\" it's done\n\"@\ngit commit -m $m".to_string(), Low),
+    ] {
+        let (level, found) = ps(&c);
+        assert_eq!(level, want, "{c:?} {found:?}");
+    }
+}
+
 // ── P3-R2 repair: guards the reading of commands must not lower ──────────────
 
 #[test]

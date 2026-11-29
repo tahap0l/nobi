@@ -370,6 +370,9 @@ impl Parser<'_> {
                         self.i += 1;
                     }
                 }
+                '@' if !posix && matches!(next, Some('\'' | '"')) && self.here_string_opens() => {
+                    self.here_string(&mut b, out)
+                }
                 '\'' => self.single(&mut b),
                 '"' => {
                     self.i += 1;
@@ -523,6 +526,66 @@ impl Parser<'_> {
                 }
             }
         }
+    }
+
+    /// Whether the `@'` or `@"` at hand opens a PowerShell here-string: only
+    /// blanks follow it on its line, and a line follows.
+    fn here_string_opens(&self) -> bool {
+        // Up to the first character that is not a blank: once per opening,
+        // never a whole line.
+        let rest = self.c.get(self.i + 2..).unwrap_or(&[]);
+        rest.iter().find(|&&c| c == '\n' || !c.is_whitespace()) == Some(&'\n')
+    }
+
+    /// A PowerShell here-string, from its `@`: the lines up to one that starts
+    /// with its quote and `@` (`'@`, `"@`), as one quoted word. Quotes inside
+    /// are text, so an apostrophe no longer opens a string that runs on over
+    /// the commands after it; `@"…"@` still escapes with backticks and runs
+    /// its `$( )`. What follows the closing quote on its line is read on
+    /// (`'@ | Out-File x`). One never closed takes the rest of the text, as
+    /// a quote does: PowerShell refuses to run it.
+    fn here_string(&mut self, b: &mut Builder, out: &mut Vec<Pipeline>) {
+        let quote = self.c[self.i + 1];
+        while self.at(0).is_some_and(|c| c != '\n') {
+            self.i += 1;
+        }
+        self.i += 1;
+        let body = self.i;
+        let mut line = body;
+        let close = loop {
+            if self.c.get(line) == Some(&quote) && self.c.get(line + 1) == Some(&'@') {
+                break Some(line);
+            }
+            match self.c[line..].iter().position(|&c| c == '\n') {
+                Some(k) => line += k + 1,
+                None => break None,
+            }
+        };
+        // The line break before the closing line belongs to it.
+        let body_end = match close {
+            Some(q) if q > body => q - 1 - usize::from(q - 1 > body && self.c[q - 2] == '\r'),
+            Some(q) => q,
+            None => self.c.len(),
+        };
+        b.started = true;
+        b.quoted = true;
+        while self.i < body_end {
+            match self.c[self.i] {
+                '`' if quote == '"' => {
+                    self.i += 1;
+                    if self.i < body_end {
+                        b.word.push(self.c[self.i]);
+                        self.i += 1;
+                    }
+                }
+                '$' if quote == '"' && self.at(1) == Some('(') => self.substitution(b, out),
+                c => {
+                    b.word.push(c);
+                    self.i += 1;
+                }
+            }
+        }
+        self.i = self.i.max(close.map_or(self.c.len(), |q| q + 2));
     }
 
     /// `$( … )`, or `$(( … ))` arithmetic, which runs no command.
@@ -4266,6 +4329,41 @@ mod tests {
         let all: Vec<Vec<String>> = p.into_iter().flat_map(|p| p.stages).map(|s| s.words).collect();
         assert_eq!(all[0], vec!["Set-Content", "-Path", r"$env:APPDATA\Nobi\a.json", "-Value", "it's"]);
         assert_eq!(all[1], vec!["echo", "a\"b"]);
+    }
+
+    #[test]
+    fn powershell_here_strings_are_one_word() {
+        let ps = |text: &str| -> Vec<Vec<String>> {
+            parse(text, Dialect::PowerShell).into_iter().flat_map(|p| p.stages).map(|s| s.words).collect()
+        };
+        let after = "\nSet-Location $env:USERPROFILE\\.claude\nSet-Content settings.json x";
+        let tail = [vec!["Set-Location", r"$env:USERPROFILE\.claude"], vec!["Set-Content", "settings.json", "x"]];
+        // Quotes inside are text: an apostrophe opens nothing.
+        for (text, value) in [
+            ("$x = @'\nit's\n'@", "it's"),
+            ("$x = @\"\nsay \"hi\n\"@", "say \"hi"),
+            ("$x = @\"\na`\"b\n\"@", "a\"b"),
+            ("$x = @'\r\nit's\r\n'@\r", "it's"),
+            ("$x = @' \t\nline 1\nline 2\n'@", "line 1\nline 2"),
+            ("$x = @'\n'@", ""),
+            ("$x = @'\n\n'@", ""),
+        ] {
+            let all = ps(&format!("{text}{after}"));
+            assert_eq!(all[0], ["$x", "=", value], "{text:?}");
+            assert_eq!(all[1..], tail, "{text:?}");
+        }
+        // What follows the closing quote is read on.
+        assert_eq!(ps("@'\nit's\n'@ | Out-File notes.txt"), vec![vec!["it's"], vec!["Out-File", "notes.txt"]]);
+        // `@"…"@` runs its subexpressions; `@'…'@` does not.
+        let all = ps("$x = @\"\n$(Remove-Item a)\n\"@\n$y = @'\n$(Remove-Item b)\n'@");
+        assert!(all.contains(&vec!["Remove-Item".to_string(), "a".into()]), "{all:?}");
+        assert!(!all.contains(&vec!["Remove-Item".to_string(), "b".into()]), "{all:?}");
+        // A closing quote not at the start of a line closes nothing; never
+        // closed, it takes the rest, as a quote does.
+        assert_eq!(ps("$x = @'\na\n '@\nls"), vec![vec!["$x", "=", "a\n '@\nls"]]);
+        // Not a here-string: something after the opening on its line, or bash.
+        assert_eq!(ps("echo @'x'"), vec![vec!["echo", "@x"]]);
+        assert_eq!(words("x=@'\nit'\nls"), vec![vec!["x=@\nit"], vec!["ls"]]);
     }
 
     #[test]
