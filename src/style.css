@@ -135,13 +135,21 @@ button {
 }
 
 .hdr-status {
+  min-width: 0;
+  overflow: hidden;
   color: var(--muted);
   font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.hdr-status.warn {
+.hdr-status.warn,
+.hdr-status[data-tone="warn"] {
   color: var(--medium);
 }
+.hdr-status[data-tone="ok"] { color: var(--low); }
+.hdr-status[data-tone="error"] { color: var(--critical); }
+.hdr-status[data-tone="info"] { color: var(--text); }
 
 .grow {
   flex: 1;

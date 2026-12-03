@@ -12,7 +12,7 @@ import {
 } from "../core/limits";
 import { Sound } from "../core/sound";
 import {
-  DECISION_WINDOW_MS, LEVEL_ORDER, MAX_QUEUE, State, handBackTo, lastPathComponent, needsHold, sessionName,
+  DECISION_WINDOW_MS, LEVEL_ORDER, MAX_QUEUE, State, handBackTo, lastPathComponent, needsHold, sessionName, showsSession,
   type CallSignature, type Session,
 } from "../core/state";
 import { placed, t } from "../i18n/island";
@@ -249,12 +249,15 @@ function releaseApprovals(sessionId: string, done?: HookPayload): boolean {
 }
 
 /**
- * A desktop notification. The island "already shows it" only while it is open:
- * the compact pill at the top edge does not count (D4), so with the default
- * "only when the island isn't showing it" a request still notifies.
+ * A desktop notification. `shown`: the island already shows this event, which
+ * the default "only when the island isn't showing it" leaves to the island.
+ * Only the open island can (the compact pill at the top edge does not count,
+ * D4): a request's card is about to take it over, and a session's news shows
+ * on the session list or that session's page (`showsSession`), not over the
+ * assistant, the agenda or another card.
  */
-function toast(kind: NotifyKind, title: string, body: string) {
-  void Bridge.notify(kind, title, body, State.mode === "expanded");
+function toast(kind: NotifyKind, title: string, body: string, shown = State.mode === "expanded") {
+  void Bridge.notify(kind, title, body, shown);
 }
 
 /**
@@ -445,7 +448,7 @@ function handle(island: Island, p: HookPayload) {
         State.setState(s, "question");
         if (!quiet) island.flash(t("fl.waiting", { name: s.name }), "warn");
         Sound.play("hoot");
-        toast("waiting", t("fl.waiting", { name: s.name }), msg || t("toast.waitingBody"));
+        toast("waiting", t("fl.waiting", { name: s.name }), msg || t("toast.waitingBody"), showsSession(State, s.id));
       }
       if (msg) State.step(s, msg);
       break;
@@ -458,7 +461,12 @@ function handle(island: Island, p: HookPayload) {
       State.setState(s, "question");
       State.step(s, t("step.asksElsewhere", { agent: s.agent || s.name, tool: p.tool_name ?? t("tool.generic") }));
       if (!quiet) island.flash(t("fl.waiting", { name: s.name }), "warn");
-      toast("waiting", t("fl.waiting", { name: s.name }), t("toast.asksElsewhere", { agent: s.agent || s.name }));
+      toast(
+        "waiting",
+        t("fl.waiting", { name: s.name }),
+        t("toast.asksElsewhere", { agent: s.agent || s.name }),
+        showsSession(State, s.id),
+      );
       break;
     }
 
@@ -468,7 +476,7 @@ function handle(island: Island, p: HookPayload) {
       State.step(s, t("step.turnDone"));
       island.react("happy");
       Sound.play("finish");
-      toast("finished", t("fl.finished", { name: s.name }), State.lastStep(s));
+      toast("finished", t("fl.finished", { name: s.name }), State.lastStep(s), showsSession(State, s.id));
       if (!quiet) {
         if (State.settings.expandOnFinish && !State.approvals.length) island.showSession(s.id);
         else island.flash(t("fl.finished", { name: s.name }), "ok");
@@ -482,7 +490,7 @@ function handle(island: Island, p: HookPayload) {
       State.step(s, p.error ? `✗ ${p.error}` : t("step.error"));
       if (!quiet) island.flash(t("fl.failed", { name: s.name }), "error");
       Sound.play("error");
-      toast("error", t("fl.failed", { name: s.name }), p.error ?? t("toast.errorBody"));
+      toast("error", t("fl.failed", { name: s.name }), p.error ?? t("toast.errorBody"), showsSession(State, s.id));
       island.afterApprovalChange();
       break;
 

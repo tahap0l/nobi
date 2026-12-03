@@ -232,6 +232,18 @@ export function sessionName(from: NameSource, generic: string): string {
   return from.agent ? `${from.agent} · ${folder}` : folder;
 }
 
+/**
+ * Whether the island shows session `id`'s news right now, so that a desktop
+ * notification about it would only say it twice. Only the open island counts
+ * — the compact pill never does (D4) — and only on the session list or that
+ * session's own page: the assistant, the agenda and widgets, the greeting,
+ * the recap and an approval card (it shows its own request alone) do not.
+ */
+export function showsSession(shown: { mode: IslandMode; view: IslandView; detailId: string | null }, id: string): boolean {
+  if (shown.mode !== "expanded") return false;
+  return shown.view === "overview" || (shown.view === "session" && shown.detailId === id);
+}
+
 type Listener = () => void;
 
 class AppState {

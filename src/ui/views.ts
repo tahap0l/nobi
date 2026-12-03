@@ -224,7 +224,15 @@ function buildHeader(actions: ViewActions): ViewHost {
       const waiting = State.approvals.length;
       const quiet = State.settings.dnd ? "dnd" : State.quiet;
       const limit = limitSummary(State.limits);
-      const next = `${n}|${waiting}|${State.paused}|${quiet}|${limit}`;
+      // A passing message (a session finished, failed or waits, a rate limit, a
+      // rule's deny) is the pill's to show: while the island is open, the header
+      // says it in place of the counts until it passes (the flash timer's
+      // notify brings them back). Not over a card, whose foot line shows its
+      // own refusals, nor over the greeting.
+      const f = State.flash;
+      const flash = f && f.until > Date.now() && State.view !== "approval" && State.view !== "greeting" ? f : null;
+      const said = flash ? `${flash.until}|${flash.tone}|${flash.text}` : "";
+      const next = `${n}|${waiting}|${State.paused}|${quiet}|${limit}|${said}`;
       if (next === key) return;
       key = next;
       const parts: string[] = [n === 0 ? t("hdr.noSessions") : t("hdr.sessions", { n })];
@@ -232,8 +240,11 @@ function buildHeader(actions: ViewActions): ViewHost {
       if (limit) parts.push(limit);
       if (State.paused) parts.push(t("hdr.paused"));
       if (quiet) parts.push(t("hdr.quiet", { why: quietLabel(quiet) }));
-      status.textContent = parts.join(" · ");
-      status.classList.toggle("warn", waiting > 0);
+      status.textContent = flash ? flash.text : parts.join(" · ");
+      status.title = flash ? flash.text : "";
+      if (flash) status.dataset.tone = flash.tone;
+      else delete status.dataset.tone;
+      status.classList.toggle("warn", !flash && waiting > 0);
       dndBtn.classList.toggle("on", State.settings.dnd);
       dndBtn.title = State.settings.dnd ? t("hdr.dndOn") : t("hdr.dnd");
       clear(pauseBtn);

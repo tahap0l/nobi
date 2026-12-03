@@ -192,6 +192,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   LOW) did nothing you could see or hear: the pill only said that a request was waiting. They now
   open the card, which says why the shortcut could not answer it. A new card still only peeks out
   while it is quiet.
+- **A session's news is no longer lost while the island is open.** A session that finished,
+  failed or waited for you, a rate limit or a rule's deny was said only on the pill, and with
+  **Only when the island isn't showing it** on (the default) its desktop notification was left
+  out whenever the island was open — though the assistant, the agenda, another session's page or
+  a card showed none of it. A notification is now left out only while the session list or that
+  session's own page is on screen, and while the island is open its header says the passing
+  message in place of the counts.
 - **Deleting Nobi's data deletes Nöbetçi's copy too, and it never comes back.** **Delete the
   application data** left the Nöbetçi folders Nobi had copied its data from (settings, rules and the
   whole history), and the next install copied them back. The uninstaller now removes them and the

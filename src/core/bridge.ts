@@ -523,8 +523,8 @@ export const Bridge = {
   // ── Notifications & hotkeys ───────────────────────────────────────────────
   /**
    * A desktop notification, if settings allow it right now. `islandVisible`:
-   * the island is open (expanded) and so already shows it; the compact pill
-   * does not count (D4).
+   * the open island already shows this event (the compact pill does not count,
+   * D4; see `showsSession` in state.ts).
    */
   notify: (kind: NotifyKind, title: string, body: string, islandVisible: boolean) =>
     call<boolean>("notify", { kind, title, body, islandVisible }),
