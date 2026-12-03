@@ -781,7 +781,8 @@ function assessment(a: ReturnType<typeof assessRaw>): RiskAssessment {
 // ── Rules (port of rules.rs) ──────────────────────────────────────────────────
 
 function toolMatches(spec: string, tool: string): boolean {
-  return spec
+  // settings.rs `sanitized`: a blank tool is every tool.
+  return (spec.trim() || "*")
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean)

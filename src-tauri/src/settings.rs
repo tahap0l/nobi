@@ -353,6 +353,12 @@ impl Settings {
         }
         for rule in &mut self.rules {
             rule.project = clean_path(&rule.project);
+            // A blank tool is every tool: what the list shows, what the editor
+            // saves and what a rule without the field gets. Read as written, it
+            // matched nothing, so a deny shown as "All tools" never denied.
+            if rule.tool.trim().is_empty() {
+                rule.tool = "*".into();
+            }
             // The "read-only git" template used to end at `\b`: it approved
             // `git log --output=~/.bashrc` and `git status > file`. A rule
             // still holding that exact pattern gets the shipped one.
@@ -1701,5 +1707,29 @@ mod tests {
         assert!(err.starts_with("Not a valid Nobi settings file") || err.starts_with("Geçerli bir Nobi"), "{err}");
         let err = parse_import(b"{ not json").unwrap_err();
         assert!(err.contains("Nobi"), "{err}");
+    }
+
+    /// empty-tool-means-all-in-ui-none-in-rust: the list shows a blank tool as
+    /// every tool, and now Rust reads it so — a deny shown as "All tools" denies.
+    #[test]
+    fn a_blank_tool_means_every_tool() {
+        use crate::rules::{evaluate, Outcome, Request, SessionGrants};
+        for blank in ["", "  "] {
+            let rule = UserRule {
+                tool: blank.into(),
+                pattern: "rm -rf".into(),
+                mode: "contains".into(),
+                action: "deny".into(),
+                ..UserRule::default()
+            };
+            let s = Settings { rules: vec![rule], ..Settings::default() }.sanitized();
+            assert_eq!(s.rules[0].tool, "*");
+            let input = serde_json::json!({ "command": "rm -rf build" });
+            let req = Request { tool: "Bash", input: &input, cwd: "/work/app", session: "s1", truncated: false };
+            assert_eq!(evaluate(&req, &s, &SessionGrants::default()).outcome, Outcome::Deny);
+        }
+        // A tool that is written stays as written.
+        let rule = UserRule { tool: " Bash ".into(), ..UserRule::default() };
+        assert_eq!(Settings { rules: vec![rule], ..Settings::default() }.sanitized().rules[0].tool, " Bash ");
     }
 }

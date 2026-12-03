@@ -161,6 +161,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   spelled as it was; a web address's grant still holds anywhere.
 
 ### Fixed
+- **A rule with an empty Tool applies to every tool, as its row says.** The list showed a blank
+  Tool as *All tools* and the editor saved it as `*`, but a rule imported or written by hand with
+  `"tool": ""` matched nothing — a deny shown as *All tools → Auto-deny* never denied — and the
+  editor's tester said the draft didn't match until it was saved. A blank Tool now reads as `*`
+  everywhere; an allow written that way is held to the auto-allow ceiling like any other.
 - **No "don't ask again" under a rule that always asks.** A request an *Always ask* rule decided
   still offered the session checkbox, though a grant is never looked at past such a rule — the
   *Always ask for MCP tools* template showed it on every LOW MCP request. It is no longer offered

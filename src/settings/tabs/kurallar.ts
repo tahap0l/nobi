@@ -813,7 +813,8 @@ function openEditor(original: UserRule, index: number) {
     const matched = probe.rule === PROBE;
     const why: string[] = [];
     if (!matched) {
-      if (!toolMatches(draft.tool, tool)) why.push(t("editor.whyTool", { tool }));
+      // A blank Tool is saved (and read by Rust) as every tool.
+      if (!toolMatches(draft.tool.trim() || "*", tool)) why.push(t("editor.whyTool", { tool }));
       const folder = cleanPath(draft.project);
       const exact = letsThrough(draft.action, probe.assessment.level);
       if (folder && !inside(cwd, folder, exact)) {
