@@ -175,9 +175,9 @@ Yeni sürümün kurulum programını indirip (parmak izini doğrulayarak) çalı
 sırasında Nobi kapanır; kurulum bitince yeniden aç.
 
 Kurulu sürümün üstüne başka bir sürüm kurmak kaldırma değil güncellemedir: ayarların, ajandan ve
-geçmişin, Claude Code, Codex ve Cursor hook'ların ve **Windows açılınca başlat** hangi sürümden
-güncellersen güncelle korunur. Çalıştırdığın kurulum programı 2.4.1'den yeniyse daha eski bir
-sürüme dönerken de böyledir. Bunları yalnızca, zaten kurulu olan sürümü yeniden çalıştırdığında
+geçmişin, Claude Code, Codex ve Cursor hook'ların ve **Windows açılınca başlat** Nobi'nin hangi
+sürümünden güncellersen güncelle korunur (Nöbetçi'den geçiyorsan [aşağıya](#from-nobetci) bak).
+Çalıştırdığın kurulum programı 2.4.1'den yeniyse daha eski bir sürüme dönerken de böyledir. Bunları yalnızca, zaten kurulu olan sürümü yeniden çalıştırdığında
 kurulum programının gösterdiği sayfada kaldırmayı seçmek siler.
 
 2.4.1 ve önceki sürümlerin kurulum programları bunu bilmez. Bunlardan birine dönüp her şeyi korumak
@@ -189,6 +189,44 @@ başlat**'ı yeniden aç.
 
 Yeni bir sürüm hook'ların ihtiyacını değiştirirse **Ayarlar → Claude Code** (ya da **ChatGPT**,
 **Diğer ajanlar**) bağlantının güncel olmadığını söyler; farkı inceleyip orada güncelle.
+
+<a id="from-nobetci"></a>
+
+### Nöbetçi'den (2.x) geçiş
+
+Nobi'nin 3.0'dan önceki adı Nöbetçi'ydi ve Windows için ikisi ayrı uygulamadır: Nöbetçi 2.x kurulum
+programı Nobi'nin yerine geçmez, yanına kurulur. Nobi'nin kurulum programı ise Nöbetçi'yi senin için
+kaldırır:
+
+1. Nöbetçi kurulumunu, onun için hangi klasörü seçtiysen orada bulur ve güncelleme olarak kaldırır:
+   uygulama, kaldırıcısı, kısayolları, **Windows açılınca başlat** girdisi ve ChatGPT Web köprüsünün
+   kaydı gider; Claude Code, Codex ve Cursor'daki hook girdileri ise olduğu gibi kalır, yani bu
+   dosyalara fark gösterilmeden hiçbir şey yazılmaz. Nöbetçi kaldırılamazsa kurulum programı bunu
+   ayrıntılarında söyler: sonra onu **Ayarlar → Uygulamalar**'dan kaldır (o zaman kendi kaldırıcısı
+   hook girdilerini, her dosyanın yanına tarihli bir yedek bırakarak çıkarır).
+2. Nobi ilk açılışta ayarlarını, kurallarını, geçmişini ve ajandanı `%APPDATA%\Nobetci` ve
+   `%LOCALAPPDATA%\Nobetci` klasörlerinden, kendi verisinin üstüne hiç yazmadan kopyalar; eski
+   klasörler yerinde kalır. **Windows açılınca başlat** açıktıysa kendiliğinden yeniden açılır.
+3. Eski hook girdileri hâlâ Nöbetçi'nin relay'ini çalıştırır; o da artık Nobi'ye ulaşır: kurulum
+   programı ve Nobi'nin her açılışı ona güncel relay'i verir. **Ayarlar → Claude Code** kendiliğinden
+   açılır; o, **ChatGPT** ve **Diğer ajanlar** sekmelerinin her biri bağlantının güncel olmadığını
+   söyler: farkı inceleyip orada güncelle, her biri tek tık.
+4. ChatGPT Web köprüsünün adı değişti: eklentiyi yeni `integrations\chatgpt-web\extension`
+   klasöründen yükle ve `register-windows.ps1` betiğini yeniden çalıştır
+   ([ayrıntılar](../integrations/chatgpt-web/README.tr.md)).
+
+Nobi 3.0.0'ın kurulum programı Nöbetçi'yi tam kaldırmayla kaldırıyordu; bu da hook girdilerini
+(tarihli yedekler bırakarak) çıkardı. Onunla geçtiysen her ajanı kendi sekmesinden yeniden bağla;
+geçişten sonraki iki hafta boyunca Ayarlar çıkarılan bağlantıları gösterir.
+
+Mac'te Nobi.app, Nobetci.app'in yerine geçmez: Nobi'yi Uygulamalar'a sürükle, sonra Nöbetçi'den
+çıkıp onu Çöp Sepeti'ne taşı. Linux'ta `.deb` paketi `nobetci` paketinin yerine geçer; eski bir
+AppImage'ı kendin sil. İkisinde de hook'lar, relay'leri ve verin
+ev klasöründe durur: Nobi veriyi ilk açılışta kopyalar, hook'lar da 3. adımdaki gibi çalışmaya devam
+eder ve güncel değil olarak görünür.
+
+Nöbetçi'nin verisi olduğu yerde kalır; onu Nobi'ninkiyle birlikte nasıl sileceğini
+[Kaldırma](#9-kaldırma) anlatır.
 
 ## 9. Kaldırma
 
@@ -220,7 +258,11 @@ girdi kalmadıysa 0. Kendin çalıştırıp bu kodu görmek istersen PowerShell'
 Ayarların ve ajandan (`%APPDATA%\Nobi`) ve geçmişin (`%LOCALAPPDATA%\Nobi\audit.jsonl`)
 kalır; yeniden kurarsan kaldığın yerden devam eder. `%APPDATA%\Nobi`, `%LOCALAPPDATA%\Nobi`
 ve WebView'ün kendi klasörlerini de silmek için kaldırıcıda **Uygulama verilerini sil** kutusunu
-işaretle.
+işaretle. Nöbetçi'den geçtiysen bu, Nobi'nin kendi verisini kopyaladığı Nöbetçi verisini de
+(`%APPDATA%\Nobetci`, `%LOCALAPPDATA%\Nobetci` ve eski WebView klasörleri) siler; yeter ki hâlâ
+kurulu bir Nöbetçi olmasın. Nobi o veriyi bir kez kopyaladıktan sonra, kendi klasörleri silinse bile
+bir daha kopyalamaz. Mesaj Atölyesi için kaydettiğin bir OpenAI anahtarı her durumda Windows Kimlik
+Bilgisi Yöneticisi'nde (`Nobi`) kalır: kaldırmadan önce Mesaj Atölyesi'ndeki **Anahtarı sil** ile sil.
 
 Her değişikliği incelemek istersen önce bağlantıları **Ayarlar → Claude Code → Kaldır…**,
 **Ayarlar → ChatGPT → Bağlantıyı kaldır…** ve **Ayarlar → Diğer ajanlar → Bağlantıyı kaldır…** ile
@@ -245,6 +287,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\unregister-windows.ps1
 | Ajanda | `%APPDATA%\Nobi\agenda.json` |
 | Geçmiş | `%LOCALAPPDATA%\Nobi\audit.jsonl` (+ `audit.1.jsonl`) |
 | Kayıt (log) | `%LOCALAPPDATA%\Nobi\nobi.log` |
+| Pencerenin WebView verisi | `%LOCALAPPDATA%\io.github.tahap0l.nobi\` |
 | Claude Code hook'ları | `%USERPROFILE%\.claude\settings.json` (yedekler: `settings.json.bak-*`) |
 | Codex hook'ları | `%CODEX_HOME%\hooks.json` ya da `%USERPROFILE%\.codex\hooks.json` (yedekler: `hooks.json.bak-*`) |
 | Cursor hook'ları | `%USERPROFILE%\.cursor\hooks.json` (yedekler: `hooks.json.bak-*`) |
@@ -511,7 +554,9 @@ Baykuş menü çubuğunun hemen altında selam verir ve kurulum sihirbazı açı
 ### Güncelleme
 
 Yeni disk görüntüsünü indirip doğrula, Nobi'den menü çubuğundan çık, yeni uygulamayı
-Uygulamalar'a sürükle ve **Değiştir**'i seç. **Yine de Aç**'ı bir kez daha onaylaman gerekebilir.
+Uygulamalar'a sürükle ve **Değiştir**'i seç (Nöbetçi'den geçiyorsan değiştirilecek bir şey yoktur:
+[Nöbetçi'den geçiş](#from-nobetci) bölümüne bak). **Yine de Aç**'ı bir kez daha onaylaman
+gerekebilir.
 Ayarların, ajandan, geçmişin ve hook'ların korunur. 2.4.1 ya da daha eski bir sürümden geliyorsan
 masaüstü maskotu bir kereliğine yer değiştirebilir ya da köşesine dönebilir: konumu artık nokta
 (point) cinsinden tutuluyor; bu, ölçeklemesi farklı ekranlarda da doğru kalır.
@@ -537,7 +582,11 @@ kabuk ve MCP komutunu engeller.
    kullan.
 2. **Oturum açınca başlat** açıksa **Ayarlar → Genel**'den kapat.
 3. Nobi'den menü çubuğundan çık ve uygulamayı Uygulamalar'dan Çöp Sepeti'ne taşı.
-4. Hiç iz kalmasın istiyorsan `~/Library/Application Support/Nobi` klasörünü de sil.
+4. Verinin de gitmesini istiyorsan `~/Library/Application Support/Nobi` klasörünü de sil;
+   Nöbetçi'den geçtiysen `~/Library/Application Support/Nobetci` klasörünü (1. adım Nöbetçi'nin eski
+   hook girdilerini de çıkardı) ve hâlâ Uygulamalar'daysa Nobetci.app'i de. Mesaj Atölyesi için
+   kaydettiğin OpenAI anahtarı, önce Mesaj Atölyesi'ndeki **Anahtarı sil** ile silmedikçe anahtar
+   zincirinde (`Nobi`) kalır.
 
 ### Dosyalar nerede?
 
@@ -674,6 +723,7 @@ açınca başlat** açıksa ve yeni AppImage'ın dosya adı farklıysa yenisini 
 oturum açılış kaydını başlatıldığı AppImage'a yönlendirir. Kaydın `Exec=` satırında yalnızca bu yol
 değişir; onun çevresine senin eklediklerin (`env …`, `--minimized`) kalır, oraya kendi yazdığın
 bir sarmalayıcı betik koyduysan ona dokunulmaz. Ayarlar, ajanda, geçmiş ve hook'lar korunur.
+Nöbetçi'den geçiyorsan [Nöbetçi'den geçiş](#from-nobetci) bölümüne bak.
 
 ### Kaldırma
 
@@ -697,8 +747,13 @@ hook hatası bildirir, Cursor da her kabuk ve MCP komutunu engeller.
 2. **Oturum açınca başlat** açıksa **Ayarlar → Genel**'den kapat
    (`~/.config/autostart/Nobi.desktop` dosyasıdır).
 3. Nobi'den tepsiden çık, sonra `sudo apt remove nobi` çalıştır ya da AppImage'ı sil.
-4. Hiç iz kalmasın istiyorsan `~/.config/nobi`, `~/.local/share/nobi` ve
-   `~/.local/state/nobi` klasörlerini de sil.
+4. Hiç iz kalmasın istiyorsan `~/.config/nobi`, `~/.local/share/nobi`, `~/.local/state/nobi` ve
+   `~/.local/share/io.github.tahap0l.nobi` (pencerenin WebView verisi ve önbelleği) klasörlerini de
+   sil. Nöbetçi'den geçtiysen onun klasörlerini de — `~/.config/nobetci`, `~/.local/share/nobetci`,
+   `~/.local/state/nobetci` ve `~/.local/share/io.github.tahap0l.nobetci` — 1. adımdan sonra sil;
+   o adım Nöbetçi'nin eski hook girdilerini de çıkardı. Mesaj Atölyesi için kaydettiğin OpenAI
+   anahtarı, önce Mesaj Atölyesi'ndeki **Anahtarı sil** ile silmedikçe Secret Service'te (`Nobi`)
+   kalır.
 
 ### Dosyalar nerede?
 
@@ -707,6 +762,7 @@ hook hatası bildirir, Cursor da her kabuk ve MCP komutunu engeller.
 | Ayarlar ve ajanda | `~/.config/nobi` (tanımlıysa `$XDG_CONFIG_HOME/nobi`) |
 | Geçmiş, günlük ve relay | `~/.local/share/nobi` (tanımlıysa `$XDG_DATA_HOME/nobi`) |
 | Relay soketi | `~/.local/state/nobi/nobi.sock` (yedek olarak `/tmp/nobi-<uid>/`) |
+| Pencerenin WebView verisi ve önbelleği | `~/.local/share/io.github.tahap0l.nobi` |
 | Oturum açınca başlat | `~/.config/autostart/Nobi.desktop` |
 | Uygulama (`.deb`) | `/usr/bin/nobi` |
 | Claude Code, Codex ve Cursor hook'ları | `~/.claude/settings.json`, `$CODEX_HOME/hooks.json` ya da `~/.codex/hooks.json`, `~/.cursor/hooks.json` |

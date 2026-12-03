@@ -9,7 +9,7 @@
 
 **Nobi — AI agent guard.** A watchful owl for Claude Code, Codex, Cursor and Gemini CLI.
 
-<sub>Formerly **Nöbetçi** (Turkish for “the one on watch”). Renamed in 3.0; an existing install moves over by itself.</sub>
+<sub>Formerly **Nöbetçi** (Turkish for “the one on watch”). Renamed in 3.0: an existing install’s data moves over by itself, and its connections are renewed with one reviewed click each ([details](docs/install.md#from-nobetci)).</sub>
 
 [![CI](https://github.com/tahap0l/nobi/actions/workflows/ci.yml/badge.svg)](https://github.com/tahap0l/nobi/actions/workflows/ci.yml)
 ![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)
@@ -856,9 +856,11 @@ Cursor and Gemini CLI keep working, and a message says which entries to delete b
 
 Your preferences and agenda (`%APPDATA%\Nobi`) and history (`%LOCALAPPDATA%\Nobi\audit.jsonl`)
 stay, so a reinstall picks up where you left off. Tick **Delete the application data** in the
-uninstaller to remove them too. Installing a newer version over the current one — or an older one
-with an installer newer than 2.4.1 — is an update, not an uninstall: hooks, **Start with Windows**
-and data all stay. To go back to 2.4.1 or earlier and keep them, choose **Do not uninstall** on the
+uninstaller to remove them too — and, coming from Nöbetçi, the copy of its data Nobi started from
+(`%APPDATA%\Nobetci`, `%LOCALAPPDATA%\Nobetci`), unless a Nöbetçi install is still there.
+Installing a newer version of Nobi (3.0 and later) over the current one — or an older one with an
+installer newer than 2.4.1 — is an update, not an uninstall: hooks, **Start with Windows** and
+data all stay. To go back to 2.4.1 or earlier and keep them, choose **Do not uninstall** on the
 page its installer shows ([details](docs/install.md#8-update)).
 
 ### macOS
@@ -869,7 +871,9 @@ page its installer shows ([details](docs/install.md#8-update)).
 3. Quit Nobi from the menu bar and move it from Applications to the Bin.
 
 Your preferences, agenda, history and the relay stay in `~/Library/Application Support/Nobi`;
-delete that folder to remove every trace.
+delete that folder to remove them. Coming from Nöbetçi, its data stays in
+`~/Library/Application Support/Nobetci`: delete that too, after step 1 (which takes Nöbetçi's old
+hook entries out as well).
 
 ### Linux
 
@@ -882,8 +886,10 @@ delete that folder to remove every trace.
    comes first.
 
 Settings and the agenda stay in `~/.config/nobi`, history, log and the relay in
-`~/.local/share/nobi`, the socket's folder in `~/.local/state/nobi`; delete all three to
-remove every trace.
+`~/.local/share/nobi`, the socket's folder in `~/.local/state/nobi`, the window's WebView data in
+`~/.local/share/io.github.tahap0l.nobi`; delete all four to remove every trace. Coming from
+Nöbetçi, delete its `nobetci` folders in the same places (and
+`~/.local/share/io.github.tahap0l.nobetci`) too, after step 1.
 
 ## Development
 

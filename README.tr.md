@@ -6,7 +6,7 @@
 
 **Nobi — AI agent guard.** Claude Code, Codex, Cursor ve Gemini CLI oturumlarını izleyen bir baykuş.
 
-<sub>Eski adıyla **Nöbetçi**. 3.0 ile adı değişti; mevcut kurulumun kendiliğinden taşınır.</sub>
+<sub>Eski adıyla **Nöbetçi**. 3.0 ile adı değişti: mevcut kurulumun verisi kendiliğinden taşınır, bağlantıları da her biri incelenen tek bir tıkla yenilenir ([ayrıntılar](docs/kurulum.md#from-nobetci)).</sub>
 
 [![CI](https://github.com/tahap0l/nobi/actions/workflows/ci.yml/badge.svg)](https://github.com/tahap0l/nobi/actions/workflows/ci.yml)
 ![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)
@@ -867,8 +867,10 @@ ve Gemini CLI çalışmaya devam eder ve bir mesaj hangi girdileri elle sileceğ
 
 Tercihlerin ve ajandan (`%APPDATA%\Nobi`) ve geçmişin (`%LOCALAPPDATA%\Nobi\audit.jsonl`)
 yerinde kalır; yeniden kurarsan kaldığın yerden devam edersin. Bunları da silmek için kaldırma
-programında **Uygulama verilerini sil** kutusunu işaretle. Kurulu sürümün üstüne daha yeni bir
-sürüm — ya da 2.4.1'den yeni bir kurulum programıyla daha eski bir sürüm — kurmak kaldırma değil
+programında **Uygulama verilerini sil** kutusunu işaretle — Nöbetçi'den geçtiysen bu, Nobi'nin
+başladığı Nöbetçi verisi kopyasını da (`%APPDATA%\Nobetci`, `%LOCALAPPDATA%\Nobetci`) siler; yeter ki
+hâlâ kurulu bir Nöbetçi olmasın. Kurulu sürümün üstüne Nobi'nin daha yeni bir sürümünü (3.0 ve
+sonrası) — ya da 2.4.1'den yeni bir kurulum programıyla daha eski bir sürümü — kurmak kaldırma değil
 güncellemedir: hook'lar, **Windows açılınca başlat** ve veriler kalır. 2.4.1'e ya da daha eskisine
 dönüp bunları korumak için onun kurulum programının gösterdiği sayfada **Kaldırma işlemini
 gerçekleştirme**'yi seç ([ayrıntılar](docs/kurulum.md#8-güncelleme)).
@@ -881,7 +883,9 @@ gerçekleştirme**'yi seç ([ayrıntılar](docs/kurulum.md#8-güncelleme)).
 3. Nobi'den menü çubuğundan çık ve onu Uygulamalar'dan Çöp Sepeti'ne taşı.
 
 Tercihlerin, ajandan, geçmişin ve relay `~/Library/Application Support/Nobi` klasöründe kalır;
-hiç iz kalmasın istiyorsan o klasörü de sil.
+bunların da gitmesini istiyorsan o klasörü de sil. Nöbetçi'den geçtiysen onun verisi
+`~/Library/Application Support/Nobetci` klasöründe kalır: 1. adımdan sonra (o adım Nöbetçi'nin eski
+hook girdilerini de çıkarır) onu da sil.
 
 ### Linux
 
@@ -894,7 +898,10 @@ hiç iz kalmasın istiyorsan o klasörü de sil.
    gelmesi bu yüzden.
 
 Ayarlar ve ajanda `~/.config/nobi`, geçmiş, kayıt dosyası ve relay `~/.local/share/nobi`,
-soketin klasörü `~/.local/state/nobi` altında kalır; hiç iz kalmasın istiyorsan üçünü de sil.
+soketin klasörü `~/.local/state/nobi`, pencerenin WebView verisi
+`~/.local/share/io.github.tahap0l.nobi` altında kalır; hiç iz kalmasın istiyorsan dördünü de sil.
+Nöbetçi'den geçtiysen 1. adımdan sonra onun aynı yerlerdeki `nobetci` klasörlerini (ve
+`~/.local/share/io.github.tahap0l.nobetci` klasörünü) de sil.
 
 ## Geliştirme
 

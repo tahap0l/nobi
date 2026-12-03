@@ -276,7 +276,7 @@ function providerCard(state: ProviderState): HTMLElement {
   const desc: MsgKey = codex ? "agents.codexDesc" : showOnly ? "agents.geminiDesc" : "agents.intro";
   return card(
     { title: providerTitle(state.provider), icon: providerIcon(state.provider), desc: t(desc) },
-    // Nöbetçi's uninstaller (the Windows installer runs it) took the entries out.
+    // Nöbetçi's uninstaller (3.0.0's Windows installer ran it) took the entries out.
     lostInMove(status, app.agentsLost.includes(state.provider))
       ? h("div", { class: "lost" }, notice("warn", t("agents.lostInMove")))
       : null,

@@ -170,8 +170,9 @@ function lostWarning(): HTMLElement | null {
 
 /**
  * Moving from Nöbetçi took out Codex's or Cursor's connection too (on Windows
- * the installer runs Nöbetçi's uninstaller, which removes every agent's
- * entries). This tab is the one that opens after the move, so it says so, with
+ * 3.0.0's installer ran Nöbetçi's uninstaller as a full uninstall, which
+ * removes every agent's entries; later ones run it as an update, which leaves
+ * them). This tab is the one that opens after the move, so it says so, with
  * a way to each tab; connecting again is the reviewed diff there, as always.
  */
 function agentsLostNotice(): HTMLElement | null {

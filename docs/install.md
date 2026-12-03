@@ -172,9 +172,10 @@ start it again when the installer is done.
 
 Installing another version over the current one is an update, not an uninstall: your settings,
 agenda and history, your Claude Code, Codex and Cursor hooks and **Start with Windows** are all
-kept, whichever version you update from. That holds for going back to an older version too, as
-long as the installer you run is newer than 2.4.1. Only choosing to uninstall, on the page the
-installer shows when you run the version you already have, removes them.
+kept, whichever version of Nobi you update from (coming from Nöbetçi, see
+[below](#from-nobetci)). That holds for going back to an older version too, as long as the
+installer you run is newer than 2.4.1. Only choosing to uninstall, on the page the installer shows
+when you run the version you already have, removes them.
 
 The installers of 2.4.1 and earlier don't know this. To go back to one of them and keep
 everything, choose **Do not uninstall** on the page it shows. Its preselected choice, **Uninstall
@@ -185,6 +186,44 @@ on.
 
 If a new version changes what the hooks need, **Settings → Claude Code** (or **ChatGPT**, **Other
 agents**) says the connection is out of date; review the diff and update it there.
+
+<a id="from-nobetci"></a>
+
+### Coming from Nöbetçi (2.x)
+
+Nobi was called Nöbetçi before 3.0, and to Windows the two are separate apps: a Nöbetçi 2.x
+installer installs next to Nobi instead of replacing it. Nobi's installer, though, removes Nöbetçi
+for you:
+
+1. It finds the Nöbetçi install, in whichever folder you chose for it, and removes it as an update:
+   the app, its uninstaller, its shortcuts, its **Start with Windows** entry and the ChatGPT Web
+   bridge's registration go, while its hook entries in Claude Code, Codex and Cursor stay as they
+   are, so nothing in those files is written without a diff. If Nöbetçi can't be removed, the
+   installer says so in its details: remove it in **Settings → Apps** afterwards (its uninstaller
+   then takes its hook entries out, keeping a dated backup next to each file).
+2. At its first start Nobi copies your settings, rules, history and agenda from `%APPDATA%\Nobetci`
+   and `%LOCALAPPDATA%\Nobetci`, never over data of its own; the old folders stay where they are.
+   **Start with Windows** comes back on by itself if it was on.
+3. The old hook entries still run Nöbetçi's relay, which now reaches Nobi: the installer, and every
+   start of Nobi, give it the current relay. **Settings → Claude Code** opens by itself, and it,
+   **ChatGPT** and **Other agents** each say their connection is out of date: review the diff and
+   update it there, one click each.
+4. The ChatGPT Web bridge has a new name: load the extension from the new
+   `integrations\chatgpt-web\extension` folder and run `register-windows.ps1` again
+   ([details](../integrations/chatgpt-web/README.md)).
+
+Nobi 3.0.0's installer removed Nöbetçi as a full uninstall, which took its hook entries out (with
+dated backups). If you moved with it, connect each agent again on its tab; for two weeks after the
+move, Settings points at the connections that were taken out.
+
+On a Mac, Nobi.app does not replace Nobetci.app: drag Nobi into Applications, then quit Nöbetçi
+and move it to the Bin. On Linux, the `.deb` replaces the `nobetci` package; delete an old AppImage
+yourself. On both, the hooks, their relay and your data live in your home folder: Nobi
+copies the data at its first start, and the hooks keep working and show as out of date, as in
+step 3.
+
+Nöbetçi's data stays where it was; [Uninstall](#9-uninstall) says how to remove it along with
+Nobi's.
 
 ## 9. Uninstall
 
@@ -215,7 +254,11 @@ yourself, start it from PowerShell like this:
 Your preferences and agenda (`%APPDATA%\Nobi`) and history (`%LOCALAPPDATA%\Nobi\audit.jsonl`)
 stay, so a reinstall picks up where you left off. Tick **Delete the application data** in the
 uninstaller to remove `%APPDATA%\Nobi`, `%LOCALAPPDATA%\Nobi` and the WebView's own folders
-too.
+too. Coming from Nöbetçi, that also removes the data Nobi copied its own from (`%APPDATA%\Nobetci`,
+`%LOCALAPPDATA%\Nobetci` and the old WebView folders), unless a Nöbetçi install is still there. Once
+Nobi has copied that data, it never copies it again, even after its own folders are gone. An OpenAI
+key saved for Prompt Studio stays in Windows Credential Manager (`Nobi`) either way: remove it with
+**Remove key** in Prompt Studio before you uninstall.
 
 To review each change instead, remove the connections first in **Settings → Claude Code →
 Remove…**, **Settings → ChatGPT → Remove connection…** and **Settings → Other agents → Remove
@@ -241,6 +284,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\unregister-windows.ps1
 | Agenda | `%APPDATA%\Nobi\agenda.json` |
 | History | `%LOCALAPPDATA%\Nobi\audit.jsonl` (+ `audit.1.jsonl`) |
 | Log | `%LOCALAPPDATA%\Nobi\nobi.log` |
+| The window's WebView data | `%LOCALAPPDATA%\io.github.tahap0l.nobi\` |
 | Claude Code hooks | `%USERPROFILE%\.claude\settings.json` (backups: `settings.json.bak-*`) |
 | Codex hooks | `%CODEX_HOME%\hooks.json`, or `%USERPROFILE%\.codex\hooks.json` (backups: `hooks.json.bak-*`) |
 | Cursor hooks | `%USERPROFILE%\.cursor\hooks.json` (backups: `hooks.json.bak-*`) |
@@ -506,7 +550,8 @@ The owl says hello just below the menu bar, and the setup wizard opens — carry
 ### Update
 
 Download the new disk image and check it, quit Nobi from the menu bar, drag the new app into
-Applications and choose **Replace**. You may have to confirm **Open Anyway** once more. Your
+Applications and choose **Replace** (coming from Nöbetçi, there is nothing to replace: see
+[Coming from Nöbetçi](#from-nobetci)). You may have to confirm **Open Anyway** once more. Your
 settings, agenda, history and hooks stay. Coming from 2.4.1 or earlier, the desktop mascot may move,
 or go back to its corner, once: its position is now kept in points, which stay right on displays
 with different scaling.
@@ -531,7 +576,11 @@ fail-closed — blocks every shell and MCP command.
    **Settings → Other agents → Remove connection…**.
 2. If **Start at login** is on, switch it off in **Settings → General**.
 3. Quit Nobi from the menu bar and move the app from Applications to the Bin.
-4. To remove every trace, also delete `~/Library/Application Support/Nobi`.
+4. To remove your data too, also delete `~/Library/Application Support/Nobi` — and, coming from
+   Nöbetçi, `~/Library/Application Support/Nobetci` (step 1 has taken Nöbetçi's old hook entries
+   out as well) and Nobetci.app, if it is still in Applications. An OpenAI key saved for Prompt
+   Studio stays in the keychain (`Nobi`) unless you remove it first with **Remove key** in Prompt
+   Studio.
 
 ### Where things live
 
@@ -666,7 +715,8 @@ Download the new files and check them as above. Quit Nobi from the tray, then in
 **Start at login** is on and the new AppImage has a different file name, start the new one once by
 hand: Nobi points its login entry at the AppImage it was started from. Only that path changes in
 the entry's `Exec=` line; what you added around it (`env …`, `--minimized`) stays, and a wrapper
-script of your own there is left alone. Settings, agenda, history and hooks stay.
+script of your own there is left alone. Settings, agenda, history and hooks stay. Coming from
+Nöbetçi, see [Coming from Nöbetçi](#from-nobetci).
 
 ### Uninstall
 
@@ -690,8 +740,13 @@ command.
 2. If **Start at login** is on, switch it off in **Settings → General** (it is
    `~/.config/autostart/Nobi.desktop`).
 3. Quit Nobi from the tray, then `sudo apt remove nobi`, or delete the AppImage.
-4. To remove every trace, also delete `~/.config/nobi`, `~/.local/share/nobi` and
-   `~/.local/state/nobi`.
+4. To remove every trace, also delete `~/.config/nobi`, `~/.local/share/nobi`,
+   `~/.local/state/nobi` and `~/.local/share/io.github.tahap0l.nobi` (the window's WebView data
+   and cache). Coming from Nöbetçi, delete its folders too — `~/.config/nobetci`,
+   `~/.local/share/nobetci`, `~/.local/state/nobetci` and `~/.local/share/io.github.tahap0l.nobetci`
+   — after step 1, which has taken Nöbetçi's old hook entries out as well. An OpenAI key saved for
+   Prompt Studio stays in the Secret Service (`Nobi`) unless you remove it first with **Remove key**
+   in Prompt Studio.
 
 ### Where things live
 
@@ -700,6 +755,7 @@ command.
 | Settings and agenda | `~/.config/nobi` (`$XDG_CONFIG_HOME/nobi` when that is set) |
 | History, log and the relay | `~/.local/share/nobi` (`$XDG_DATA_HOME/nobi` when that is set) |
 | The relay's socket | `~/.local/state/nobi/nobi.sock` (`/tmp/nobi-<uid>/` as a fallback) |
+| The window's WebView data and cache | `~/.local/share/io.github.tahap0l.nobi` |
 | Start at login | `~/.config/autostart/Nobi.desktop` |
 | The app (`.deb`) | `/usr/bin/nobi` |
 | Claude Code, Codex and Cursor hooks | `~/.claude/settings.json`, `$CODEX_HOME/hooks.json` or `~/.codex/hooks.json`, `~/.cursor/hooks.json` |

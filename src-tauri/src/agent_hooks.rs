@@ -371,9 +371,11 @@ const MOVE_BACKUPS_READ: usize = 8;
 const MOVE_BACKUP_MAX: u64 = 1024 * 1024;
 
 /// Whether moving from Nöbetçi took this agent's connection out. On Windows
-/// the installer runs Nöbetçi's uninstaller first, and its `--remove-hooks`
-/// takes the entries out of hooks.json, keeping only a dated backup beside it
-/// (`hooks.json.bak-…`); Nöbetçi never recorded the connection anywhere else.
+/// 3.0.0's installer ran Nöbetçi's uninstaller as a full uninstall first, and
+/// its `--remove-hooks` took the entries out of hooks.json, keeping only a
+/// dated backup beside it (`hooks.json.bak-…`); Nöbetçi never recorded the
+/// connection anywhere else. Later installers run it as an update, which
+/// leaves the entries alone (they show as out of date instead).
 /// So: no entry of ours in the file now, and one in a backup made in the two
 /// days before `moved_at` (`migrate::recent_move`). A later backup is Nobi's
 /// own reviewed removal, an older one the user's own uninstall. Only reads.
@@ -604,8 +606,8 @@ mod tests {
         std::fs::File::options().write(true).open(path).unwrap().set_modified(at).unwrap();
     }
 
-    /// On Windows the 3.0 installer runs Nöbetçi's uninstaller first, and its
-    /// `--remove-hooks` takes Codex's and Cursor's entries out, leaving only a
+    /// On Windows the 3.0.0 installer ran Nöbetçi's uninstaller first, and its
+    /// `--remove-hooks` took Codex's and Cursor's entries out, leaving only a
     /// dated backup beside each file: nothing else remembers the connection.
     #[test]
     fn a_connection_the_move_took_out_is_found_in_the_old_uninstallers_backup() {

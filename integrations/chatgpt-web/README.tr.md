@@ -20,8 +20,9 @@ yüzden onaylanacak bir şey de olmaz.
 ## Kurulum
 
 1. Nobi'nin son sürümünü kur ve bir kez aç: aktarıcısını `%LOCALAPPDATA%\Nobi\bin`
-   klasörüne koyar. Nobi 2.1.4 ile 2.4.1 arası köprünün mesajlarını düşürür; bu sürümlerle
-   adada hiçbir şey görünmez. Nobi 2.5.0 bunu düzeltiyor.
+   klasörüne koyar. Nöbetçi'nin (Nobi'nin 3.0'dan önceki adı) 2.1.4 ile 2.4.1 arası sürümleri
+   köprünün mesajlarını düşürür; bu sürümlerle adada hiçbir şey görünmez. Nöbetçi 2.5.0 bunu
+   düzeltiyor.
 2. Chrome'da `chrome://extensions`, Edge'de `edge://extensions` sayfasını aç. **Geliştirici
    modu**nu aç, **Paketlenmemiş öğe yükle**'yi seç ve buradaki `extension` klasörünü göster.
 3. Eklentinin kimliğini kopyala (a ile p arasındaki harflerden 32 karakter). Bu klasörde
@@ -54,7 +55,8 @@ Bu komut kaydı iki tarayıcı için de kaldırır; yalnız birini kaldırmak i�
 sayfasından kaldır.
 
 Nobi'yi kaldırmak da kaydı iki tarayıcı için siler; sana yalnızca eklentiyi kaldırmak kalır.
-Güncelleme kaydı korur. 2.4.1 ve önceki sürümlerin kaldırıcıları ise kaydı geride bırakır ve
+Güncelleme kaydı korur. Nöbetçi'den geçiş bunun istisnasıdır: onun köprüsünün adı başkaydı ve kurulum
+programı o kaydı kaldırır; eklentiyi bu klasörden yükleyip yeniden kaydet (2. ve 3. adımlar). 2.4.1 ve önceki sürümlerin kaldırıcıları ise kaydı geride bırakır ve
 tarayıcı artık orada olmayan bir aktarıcıyı gösterir: bunlardan birini kaldıracaksan önce
 yukarıdaki komutu çalıştır.
 

@@ -116,9 +116,10 @@ pub struct BootInfo {
 /// at start (`BootInfo::agents_lost`).
 struct AgentsLost(Vec<agent_hooks::Provider>);
 
-/// Which agents' connections the move took out: on Windows the installer runs
-/// Nöbetçi's uninstaller, whose `--remove-hooks` removes them, and nothing
-/// records them. Looked for only in the two weeks after a move.
+/// Which agents' connections the move took out: 3.0.0's Windows installer ran
+/// Nöbetçi's uninstaller as a full uninstall, whose `--remove-hooks` removed
+/// them, and nothing recorded them (later installers run it as an update,
+/// which leaves them alone). Looked for only in the two weeks after a move.
 fn agents_lost_in_move(migrated: bool) -> Vec<agent_hooks::Provider> {
     let Some(moved_at) = migrate::recent_move().or_else(|| migrated.then(SystemTime::now)) else {
         return Vec::new();
@@ -1443,7 +1444,8 @@ pub fn run() {
             let unreadable = settings::load_problem().is_some();
             if migrated && loaded.onboarded && !unreadable {
                 // Moved from Nöbetçi: its hooks still run the old relay and show
-                // as out of date on the Claude tab, one reviewed click away.
+                // as out of date on the Claude tab, one reviewed click away (or,
+                // moved by 3.0.0 on Windows, the tab says they were taken out).
                 let tab = handle.clone();
                 std::thread::spawn(move || {
                     std::thread::sleep(Duration::from_millis(4500));

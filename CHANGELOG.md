@@ -112,6 +112,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   risk engine flags. It now reads every tracked file but the images, reports one that is not
   UTF-8, lets an emoji keep its own presentation selector, and a test keeps its table in step with
   the engine's.
+- **Windows: installing Nobi over Nöbetçi no longer rewrites the agents' settings without a diff.**
+  The installer ran Nöbetçi's uninstaller as a full uninstall, whose `--remove-hooks` took every
+  hook entry out of Claude Code's, Codex's and Cursor's settings with no diff and no click. It now
+  runs it as an update: the entries stay, show as out of date on each agent's tab and are replaced
+  through the reviewed diff. What an update keeps for a version that never comes goes (the
+  shortcuts, **Start with Windows**, the old bridge registration), and the old relay, which
+  Nöbetçi's uninstallers up to 2.4.1 delete even in an update, is put back with the current relay,
+  so the old entries reach Nobi and Cursor does not block every command. A Nöbetçi installed in a
+  folder of your choosing is found too, and an uninstaller that fails stays in place instead of
+  being deleted.
 
 ### Fixed
 - **A long command no longer keeps the card waiting.** A `for … in` list of thousands of long
@@ -122,6 +132,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   interpreters is kept by the first one, which reads all of it (the next reads what that one
   prints), and the same text goes to each kind of program once; past what the reading may spend, a
   person decides.
+- **Deleting Nobi's data deletes Nöbetçi's copy too, and it never comes back.** **Delete the
+  application data** left the Nöbetçi folders Nobi had copied its data from (settings, rules and the
+  whole history), and the next install copied them back. The uninstaller now removes them and the
+  old WebView folders as well, unless a Nöbetçi install is still there, and on every platform a mark
+  in the old folders keeps Nobi from copying them a second time. The install guides walk through
+  the move from Nöbetçi, list the old folders on macOS and Linux and the WebView's own folder on
+  Linux, and say that an OpenAI key stays in the credential vault until **Remove key**.
 - **Linux: a `GDK_BACKEND` list no longer leaves the island on Wayland.** With
   `GDK_BACKEND=wayland,x11,*` (as some compositors' guides suggest) GTK put the island on Wayland,
   where it can't place itself and X11 never sees a click on it, so the click guard refused every

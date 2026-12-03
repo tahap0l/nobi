@@ -7,13 +7,21 @@
 //! hooks.json: hooks that still run the old relay show as out of date in
 //! Settings and are replaced through the reviewed diff like any other update.
 //! Until then they keep working: at every start the old relay, where it is
-//! still in place (macOS and Linux keep it), gets the current relay's bytes
-//! (`hooks::ensure_hook_exe`). Nöbetçi's own relay talks only to Nöbetçi's
-//! socket, and up to 2.4.1 it denies every Cursor command it cannot ask about.
-//! On Windows the installer runs Nöbetçi's uninstaller instead, which takes
-//! every agent's entries out: for two weeks after the move (`recent_move`)
-//! Settings points at the Codex and Cursor connections it took
+//! still in place, gets the current relay's bytes (`hooks::ensure_hook_exe`).
+//! Nöbetçi's own relay talks only to Nöbetçi's socket, and up to 2.4.1 it
+//! denies every Cursor command it cannot ask about. On Windows the installer
+//! runs Nöbetçi's uninstaller as an update, which leaves the hooks alone, and
+//! puts the relay back where an uninstaller up to 2.4.1 deleted it
+//! (src-tauri/nsis/hooks.nsh). 3.0.0's installer ran it as a full uninstall,
+//! which took every agent's entries out: for two weeks after such a move
+//! (`recent_move`) Settings points at the Codex and Cursor connections it took
 //! (`agent_hooks::lost_in_move`), to be connected again the reviewed way.
+//!
+//! The copy happens once. A marker in the new config folder says so, and one
+//! in the old folders too, so data deleted from Nobi's own folders later (by
+//! the uninstaller's "Delete the application data", or by hand) is never
+//! brought back from Nöbetçi's. The old folders are otherwise left as they are:
+//! a user may go back to Nöbetçi, and its hooks may still run its relay.
 
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
@@ -26,9 +34,12 @@ const LEGACY_DIR: &str = if cfg!(target_os = "linux") { "nobetci" } else { "Nobe
 const LEGACY_RELAY: &str = if cfg!(windows) { "nobetci-hook.exe" } else { "nobetci-hook" };
 /// The product name before 3.0: what the old login entry is named after.
 const LEGACY_APP_NAME: &str = "Nobetci";
-/// Written into the new config folder once a migration has run (or was not
-/// needed), so a later start never copies over the user's newer data.
+/// Written into the new config folder once a migration has run, so a later
+/// start never copies over the user's newer data.
 const MARKER: &str = ".migrated-from-nobetci";
+/// Written into the old folders once their data has come over, so it never
+/// comes over again, not even once Nobi's own folders are gone.
+const LEGACY_MARKER: &str = ".migrated-to-nobi";
 /// How long after the move Settings keeps pointing at agent connections the
 /// move took out (`agent_hooks::lost_in_move`).
 const RECENT: Duration = Duration::from_secs(14 * 24 * 60 * 60);
@@ -53,7 +64,8 @@ fn keep(name: &str) -> bool {
         || lower.ends_with(".sock")
         || lower.ends_with(".exe")
         || lower.ends_with(".tmp")
-        || lower == MARKER)
+        || lower == MARKER
+        || lower == LEGACY_MARKER)
 }
 
 /// Copies the top-level files of `old` that `keep` allows into `new`, never
@@ -99,24 +111,44 @@ pub fn run() -> Outcome {
 
 fn migrate_dirs(config: &Path, local: &Path) -> Outcome {
     let marker = config.join(MARKER);
-    if marker.exists() || config.join("settings.json").exists() {
+    let mut pairs = vec![(legacy_of(config), config)];
+    if local != config {
+        pairs.push((legacy_of(local), local));
+    }
+    let pairs: Vec<(PathBuf, &Path)> =
+        pairs.into_iter().filter_map(|(old, new)| old.filter(|o| o.is_dir()).map(|o| (o, new))).collect();
+    let olds: Vec<PathBuf> = pairs.iter().map(|(old, _)| old.clone()).collect();
+    if marker.exists() {
+        // Moved by an earlier start (3.0.0's included, which marked only the
+        // new folder).
+        mark_legacy(&olds);
         return Outcome { copied: 0 };
     }
-    let mut copied = 0;
-    let mut pairs = vec![(legacy_of(config), config.to_path_buf())];
-    if local != config {
-        pairs.push((legacy_of(local), local.to_path_buf()));
+    if config.join("settings.json").exists() || olds.iter().any(|old| old.join(LEGACY_MARKER).exists()) {
+        return Outcome { copied: 0 };
     }
-    let mut found_old = false;
-    for (old, new) in pairs {
-        let Some(old) = old.filter(|o| o.is_dir()) else { continue };
-        found_old = true;
-        copied += copy_files(&old, &new);
-    }
-    if found_old && std::fs::create_dir_all(config).is_ok() {
-        let _ = std::fs::write(&marker, b"");
+    let copied = pairs.iter().map(|(old, new)| copy_files(old, new)).sum();
+    if !olds.is_empty() {
+        if std::fs::create_dir_all(config).is_ok() {
+            let _ = std::fs::write(&marker, b"");
+        }
+        mark_legacy(&olds);
     }
     Outcome { copied }
+}
+
+/// Leaves `LEGACY_MARKER` in each old folder that lacks it. A folder that
+/// can't be written to only means the next start tries again: Nobi's own
+/// marker keeps the copy from happening twice while its folders are there.
+fn mark_legacy(olds: &[PathBuf]) {
+    for old in olds {
+        let path = old.join(LEGACY_MARKER);
+        if !path.exists() {
+            if let Err(err) = std::fs::write(&path, b"") {
+                crate::log::line(format!("could not mark {} as moved to Nobi: {err}", old.display()));
+            }
+        }
+    }
 }
 
 /// When this install's data came over from Nöbetçi (the marker's time), if
@@ -192,14 +224,41 @@ mod tests {
         assert!(cfg.join("agenda.json").exists() && local.join("audit.jsonl").exists());
         assert!(!local.join("nobetci.log").exists() && !local.join("uninstall.exe").exists());
         assert!(!cfg.join("bin").exists());
-        // The old folders stay: the old uninstaller (or the user) removes them.
+        // The old folders stay, marked as moved; the marks never come over.
         assert!(old_cfg.join("settings.json").exists());
+        assert!(old_cfg.join(LEGACY_MARKER).exists() && old_local.join(LEGACY_MARKER).exists());
+        assert!(!cfg.join(LEGACY_MARKER).exists() && !local.join(LEGACY_MARKER).exists());
 
         // A second start copies nothing, even once the new settings are gone.
         std::fs::write(cfg.join("settings.json"), "mine").unwrap();
         std::fs::remove_file(cfg.join("agenda.json")).unwrap();
         assert_eq!(migrate_dirs(&cfg, &local).copied, 0);
         assert!(!cfg.join("agenda.json").exists());
+
+        // Nor once Nobi's folders are gone altogether ("Delete the application
+        // data", or by hand): the history is not brought back.
+        std::fs::remove_dir_all(&cfg).unwrap();
+        std::fs::remove_dir_all(&local).unwrap();
+        assert_eq!(migrate_dirs(&cfg, &local).copied, 0);
+        assert!(!local.join("audit.jsonl").exists() && !cfg.exists());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// An install 3.0.0 moved marked only its own folder: the old ones get
+    /// their mark at the next start, before Nobi's folders could go.
+    #[test]
+    fn an_earlier_move_marks_the_old_folders_too() {
+        let root = temp("earlier");
+        let (old, cfg) = (root.join(LEGACY_DIR), root.join("Nobi"));
+        std::fs::create_dir_all(&old).unwrap();
+        std::fs::create_dir_all(&cfg).unwrap();
+        std::fs::write(old.join("audit.jsonl"), "old").unwrap();
+        std::fs::write(cfg.join(MARKER), "").unwrap();
+        assert_eq!(migrate_dirs(&cfg, &cfg).copied, 0);
+        assert!(old.join(LEGACY_MARKER).exists());
+        std::fs::remove_dir_all(&cfg).unwrap();
+        assert_eq!(migrate_dirs(&cfg, &cfg).copied, 0);
+        assert!(!cfg.exists());
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -259,6 +318,8 @@ mod tests {
         std::fs::write(cfg.join("settings.json"), "new").unwrap();
         assert_eq!(migrate_dirs(&cfg, &cfg).copied, 0);
         assert_eq!(std::fs::read_to_string(cfg.join("settings.json")).unwrap(), "new");
+        // Nothing moved, so the old folder is left exactly as it was.
+        assert!(!old.join(LEGACY_MARKER).exists());
         let _ = std::fs::remove_dir_all(&root);
     }
 }

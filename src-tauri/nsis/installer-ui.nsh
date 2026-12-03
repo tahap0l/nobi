@@ -37,9 +37,12 @@ LangString nobiFinishTitle ${LANG_TURKISH} "Nobi nöbette!"
 LangString nobiFinishTitle ${LANG_ENGLISH} "Nobi is on watch!"
 LangString nobiFinishText ${LANG_TURKISH} "Kurulum tamamlandı. Nobi açıldığında kısa bir sihirbaz Claude Code'u bağlamana yardım eder; ekranın üstündeki adaya fareyi götürmen yeterli."
 LangString nobiFinishText ${LANG_ENGLISH} "All set. When Nobi opens, a short wizard helps you connect Claude Code; just move the mouse to the island at the top of your screen."
-; The uninstaller, when `nobi.exe --remove-hooks` fails (hooks.nsh).
+; The installer, while it removes the Nöbetçi install (hooks.nsh).
 LangString nobiRemovingOld ${LANG_TURKISH} "Eski Nöbetçi kurulumu kaldırılıyor; ayarların Nobi'ye taşınacak."
 LangString nobiRemovingOld ${LANG_ENGLISH} "Removing the old Nöbetçi install; your settings move to Nobi."
+LangString nobiOldNotRemoved ${LANG_TURKISH} "Eski Nöbetçi kurulumu kaldırılamadı; Ayarlar > Uygulamalar'dan kaldırabilirsin."
+LangString nobiOldNotRemoved ${LANG_ENGLISH} "The old Nöbetçi install could not be removed; you can remove it in Settings > Apps."
+; The uninstaller, when `nobi.exe --remove-hooks` fails (hooks.nsh).
 LangString nobiHooksKeptDetail ${LANG_TURKISH} "Nobi'nin hook'ları kaldırılamadı; aktarıcı ve günlük yerinde kalıyor."
 LangString nobiHooksKeptDetail ${LANG_ENGLISH} "Nobi's hooks could not be removed; the relay and the log stay."
 LangString nobiHooksKept ${LANG_TURKISH} "Nobi, hook'larını Claude Code, Codex, Cursor ve Gemini CLI ayarlarından kaldıramadı. Bu araçlar çalışmaya devam etsin diye aktarıcısı %LOCALAPPDATA%\Nobi\bin klasöründe kalıyor; hangi dosyanın neden temizlenemediğini %LOCALAPPDATA%\Nobi\nobi.log dosyasında bulursun.$\r$\n$\r$\nElle bitirmek için o dosyadaki nobi-hook geçen hook girdilerini sil: Claude Code'un settings.json dosyası (CLAUDE_CONFIG_DIR tanımladıysan o klasörde, yoksa %USERPROFILE%\.claude içinde), Codex'in hooks.json dosyası (CODEX_HOME tanımladıysan orada, yoksa %USERPROFILE%\.codex içinde), %USERPROFILE%\.cursor\hooks.json ya da Gemini CLI'nin settings.json dosyası (GEMINI_CLI_HOME tanımladıysan onun içindeki .gemini klasöründe, yoksa %USERPROFILE%\.gemini içinde). Sonra yalnızca %LOCALAPPDATA%\Nobi\bin klasörünü ve nobi.log dosyasını sil: %LOCALAPPDATA%\Nobi içindeki geçmişin, uygulama verilerini silmeyi seçmediysen orada kalır."
