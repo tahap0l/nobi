@@ -59,6 +59,11 @@ the app, and the app's build script stops if the file isn't there — so on a fr
 `cargo clippy` fails until it exists. `npm test`, `npm run dev`, `npm run tauri dev`,
 `npm run build` and the `pack` scripts build it for you, which also means they all need Rust.
 
+`npm run build` also writes `public/THIRD-PARTY-NOTICES.txt` (`scripts/third-party-notices.mjs`):
+every crate the programs are built from on Windows, macOS and Linux, from `cargo metadata`, with
+its license text. The file is generated, not checked in. A build stops when a crate has no text
+the script can find; `npm run dev` only warns, and writes a stub when cargo can't list the crates.
+
 A custom `CARGO_TARGET_DIR` (or a `target-dir` in a cargo config) works: the relay still goes to
 `<repo>/target/release`, where the bundle configs look for it, and `scripts/pack.mjs` finds the
 bundles wherever cargo put them. On a Mac, every bundle — not just `npm run pack:mac` — makes the
@@ -71,7 +76,7 @@ app without an installer, run `npm run tauri build -- --no-bundle`, which builds
 `dist/` and turns the feature on, or do the same by hand:
 
 ```sh
-npm run build                                                      # the relay, then the pages into dist/
+npm run build                                                      # the relay, the license list, then the pages into dist/
 cargo build --release -p nobi --features tauri/custom-protocol  # → target/release/nobi
 ```
 
@@ -239,7 +244,7 @@ src/
   i18n/                i18n core and the island's strings
   settings/            the settings window, its tabs, strings and mock data
 website/               the website (GitHub Pages)
-scripts/               packaging, icons, screenshots, the invisible-character check
+scripts/               packaging, icons, screenshots, the license list, the invisible-character check
 ```
 
 ## The ground rules

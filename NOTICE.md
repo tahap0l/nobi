@@ -36,3 +36,11 @@ Later additions modelled on Coucou's features and written anew for Nobi:
 New in Nobi: the risk engine (`src-tauri/src/risk.rs`), hold-to-confirm
 approvals enforced in Rust, per-session tracking and the approval queue, the
 fix for truncated commands on approval cards, and the Turkish UI.
+
+## Third-party packages
+
+Nobi's programs are built from open-source Rust crates and npm packages, each
+under its own licence. `scripts/third-party-notices.mjs` lists them with their
+licence texts in `THIRD-PARTY-NOTICES.txt` before every build; the file ships
+inside the app on every platform, and **Settings → About → Third-party
+licenses** shows it.

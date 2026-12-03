@@ -995,4 +995,4 @@ Söz değil, fikir:
 
 ## Lisans
 
-[MIT](LICENSE). Üçüncü taraf bildirimleri için [NOTICE.md](NOTICE.md)'ye bak.
+[MIT](LICENSE). Coucou'dan gelenleri [NOTICE.md](NOTICE.md) anlatır; Nobi'nin derlendiği paketlerin lisansları uygulamayla birlikte gelir (**Ayarlar → Hakkında → Üçüncü taraf lisansları**).

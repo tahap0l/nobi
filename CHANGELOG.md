@@ -132,6 +132,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   interpreters is kept by the first one, which reads all of it (the next reads what that one
   prints), and the same text goes to each kind of program once; past what the reading may spend, a
   person decides.
+- **The licenses of the packages Nobi is built from ship with it.** Nobi's programs carry about
+  five hundred Rust crates and two npm packages whose licenses (MIT, Apache-2.0, BSD-3-Clause,
+  ISC, MPL-2.0, Unicode-3.0 and others) ask for their notices to go with every copy, and no build
+  had them. `scripts/third-party-notices.mjs` now lists every crate the programs are built from on
+  Windows, macOS and Linux, with each license text once, before every build; the file is part of
+  the app on every platform, **Settings → About → Third-party licenses** shows it, and the `.deb`
+  also installs it as `/usr/share/doc/nobi/copyright`.
 - **Deleting Nobi's data deletes Nöbetçi's copy too, and it never comes back.** **Delete the
   application data** left the Nöbetçi folders Nobi had copied its data from (settings, rules and the
   whole history), and the next install copied them back. The uninstaller now removes them and the

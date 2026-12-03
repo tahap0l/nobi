@@ -198,7 +198,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
     desc: "about.backupDesc",
     rows: [{ label: "about.export" }, { label: "about.import" }, { label: "about.reset" }],
   },
-  { tab: "hakkinda", title: "about.license" },
+  { tab: "hakkinda", title: "about.license", desc: "about.noticesDesc", rows: [{ label: "about.notices" }] },
 ];
 
 // ── Matching ──────────────────────────────────────────────────────────────────

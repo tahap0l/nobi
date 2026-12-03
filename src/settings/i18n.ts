@@ -1654,6 +1654,13 @@ const M = {
     "Baykuş, ikonlar, sentez sesler ve risk motoru Nobi'ye özgüdür; Coucou'nun adı, karakteri, ikonları ve sesleri kullanılmamıştır.",
     "The owl, icons, synthesised sounds and risk engine are Nobi's own; Coucou's name, character, icons and sounds are not used.",
   ],
+  "about.noticesDesc": [
+    "Nobi, kendi lisanslarıyla kullanılan açık kaynak paketlerle derlenir; listesi ve lisans metinleri uygulamanın içindedir.",
+    "Nobi is built with open-source packages used under their own licenses; the list and the license texts come with the app.",
+  ],
+  "about.notices": ["Üçüncü taraf lisansları", "Third-party licenses"],
+  "about.noticesHide": ["Lisansları gizle", "Hide the licenses"],
+  "about.noticesFailed": ["Lisans listesi okunamadı.", "The license list could not be read."],
   "about.heuristic": [
     "Risk analizi sezgiseldir: dikkat çekmesi gerekeni öne çıkarır ama bir sandbox değildir. DÜŞÜK “güvenli” demek değildir.",
     "The risk analysis is heuristic: it flags what deserves a second look, but it isn't a sandbox. LOW doesn't mean “safe”.",

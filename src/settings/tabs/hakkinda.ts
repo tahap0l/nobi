@@ -22,6 +22,34 @@ let message: { kind: "ok" | "error" | "info" | "warn"; key?: MsgKey; path?: stri
  * settings (and tells every window) before it writes them. Only a save error
  * means that; anything else (not a Nobi file, unreadable JSON) changed nothing.
  */
+/**
+ * The licences of the packages Nobi is built from (public/THIRD-PARTY-NOTICES.txt,
+ * written by scripts/third-party-notices.mjs and shipped in the app): read once,
+ * the first time they are shown, and shown as text.
+ */
+const notices: { open: boolean; text: string | null; failed: boolean } = { open: false, text: null, failed: false };
+
+async function toggleNotices(): Promise<void> {
+  notices.open = !notices.open;
+  if (notices.open && notices.text === null) {
+    try {
+      const res = await fetch("/THIRD-PARTY-NOTICES.txt");
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      notices.text = await res.text();
+      notices.failed = false;
+    } catch {
+      notices.failed = true;
+    }
+  }
+  rerender("hakkinda");
+}
+
+function noticesView(): HTMLElement | null {
+  if (!notices.open) return null;
+  if (notices.failed || notices.text === null) return notice("error", t("about.noticesFailed"));
+  return h("pre", { class: "notices", tabindex: 0, "aria-label": t("about.notices"), text: notices.text });
+}
+
 function appliedButUnsaved(err: unknown): boolean {
   const code = errCode(err)?.code;
   return code === "save_failed" || code === "settings_unreadable";
@@ -172,6 +200,14 @@ function render(): HTMLElement {
       { title: t("about.license"), icon: "file" },
       h("p", { class: "prose" }, t("about.lic1a"), h("strong", { text: "Coucou" }), t("about.lic1b")),
       h("p", { class: "prose", text: t("about.lic2") }),
+      h("p", { class: "prose", text: t("about.noticesDesc") }),
+      button(notices.open ? t("about.noticesHide") : t("about.notices"), {
+        icon: "file",
+        small: true,
+        fk: "about:notices",
+        onClick: () => void toggleNotices(),
+      }),
+      noticesView(),
       h("p", { class: "fine", text: t("about.heuristic") }),
     ),
   );
