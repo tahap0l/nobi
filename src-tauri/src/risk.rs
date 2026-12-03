@@ -94,7 +94,29 @@ pub struct Assessment {
     /// them as well as the path as written. Empty for anything else.
     #[serde(skip)]
     pub resolved: Vec<String>,
+    /// For an MCP tool, or a tool the engine does not know: each path its
+    /// arguments hand over (`mcp_arguments`), as written and where it leads.
+    /// The target stays the whole argument object; the user's rules check
+    /// these as well (rules.rs `covers`). Empty for anything else.
+    #[serde(skip)]
+    pub arg_paths: Vec<ArgPath>,
 }
+
+/// A path an MCP tool is handed (`Assessment::arg_paths`).
+#[derive(Debug, Clone, Default)]
+pub struct ArgPath {
+    /// As written in the arguments; a `file://` address as the path it names,
+    /// `%2e%2e` and all decoded.
+    pub written: String,
+    /// The names it goes by once resolved against the session's folder, where
+    /// it leads first (`resolved_names`).
+    pub names: Vec<String>,
+}
+
+/// Paths of an MCP tool's arguments the rules get to see one by one. No real
+/// call hands over more; past this a person decides (`unreadable`), as a
+/// loose rule could not be told where every one of them leads.
+const MAX_ARG_PATHS: usize = 256;
 
 impl Assessment {
     /// The path the target resolves to, "" when it is not a path.
@@ -1436,6 +1458,8 @@ struct Found {
     /// Work spent matching a find's patterns against protected names, which
     /// is pattern length × name length per match: bounded per request.
     glob_work: usize,
+    /// The paths an MCP tool's arguments hand over (`Assessment::arg_paths`).
+    arg_paths: Vec<ArgPath>,
 }
 
 /// Names a request may be checked for beyond those it spells out — what
@@ -3528,6 +3552,12 @@ fn mcp_arguments(value: &Value, key: &str, cx: &McpContext, off: &Disabled, foun
             }
             let path = path.or_else(|| MCP_PATH_KEYS.contains(&key).then(|| s.clone()));
             if let Some(path) = path {
+                if found.arg_paths.len() < MAX_ARG_PATHS {
+                    let names = resolved_names(at.cwd, &path, at.home);
+                    found.arg_paths.push(ArgPath { written: path.clone(), names });
+                } else {
+                    found.unread = true;
+                }
                 let resolved = leads_to(&resolve(at.cwd, &path), at.home);
                 let paths = if MCP_WRITE_KEYS.contains(&key) { PathUse::Write } else { cx.paths };
                 if paths != PathUse::Write {
@@ -3914,6 +3944,7 @@ pub(crate) fn assess_at(
         found.synthetic("unreadable", High, String::new(), off);
     }
 
+    let arg_paths = std::mem::take(&mut found.arg_paths);
     let manual_review = kind == Kind::Other || target.trim().is_empty() || found.unread;
     if manual_review {
         found.findings.push(Finding {
@@ -3945,6 +3976,7 @@ pub(crate) fn assess_at(
         truncated,
         manual_review,
         resolved: names,
+        arg_paths,
     }
 }
 
@@ -4469,6 +4501,41 @@ mod tests {
         let a = assess("mcp__http__get", &json!({ "url": "https://docs.rs/regex" }), CWD, false);
         assert_eq!((a.level, a.kind), (Low, Kind::Mcp));
         assert_eq!(assess("mcp__shell__list", &json!({ "command": "ls -la" }), CWD, false).level, Low);
+    }
+
+    #[test]
+    fn an_mcp_tools_paths_are_kept_for_the_rules_as_written_and_where_they_lead() {
+        let off = Disabled::new();
+        let at = |tool: &str, input: Value| assess_in(tool, &input, "/work/app", false, &off, "/home/dev");
+        let a = at("mcp__fs__move_file", json!({ "source": "src/a.rs", "destination": "/work/app/../other/b.rs" }));
+        let mut paths: Vec<(&str, &str)> =
+            a.arg_paths.iter().map(|p| (p.written.as_str(), p.names[0].as_str())).collect();
+        paths.sort();
+        assert_eq!(paths, [("/work/app/../other/b.rs", "/work/other/b.rs"), ("src/a.rs", "/work/app/src/a.rs")]);
+        // The target stays the whole argument object, and `resolved` is a file tool's.
+        assert!(a.target.starts_with(r#"{"destination":"#) && a.resolved.is_empty());
+        // A file address names its path, decoded; `~` is the home folder.
+        let a = at("mcp__fs__read_file", json!({ "uri": "file:///work/app/%2e%2e/other/x" }));
+        assert_eq!(a.arg_paths[0].written, "/work/app/../other/x");
+        assert_eq!(a.arg_paths[0].names[0], "/work/other/x");
+        let a = at("mcp__fs__read_file", json!({ "path": "~/notes/todo.md" }));
+        assert_eq!(a.arg_paths[0].names[0], "/home/dev/notes/todo.md");
+        // Deep in a list or an object, under any path key; a tool the engine
+        // does not know is read the same way.
+        let a = at("mcp__fs__read_multiple_files", json!({ "paths": ["a.txt", "b/c.txt"] }));
+        assert_eq!(a.arg_paths.len(), 2);
+        let a = at("FutureTool", json!({ "job": { "output_file": "/tmp/out.txt" } }));
+        assert_eq!(a.arg_paths[0].written, "/tmp/out.txt");
+        // Not a path: nothing kept. Not a tool with arguments: nothing either.
+        assert!(at("mcp__github__create_issue", json!({ "title": "x", "body": "y" })).arg_paths.is_empty());
+        assert!(at("Write", json!({ "file_path": "a.txt", "content": "x" })).arg_paths.is_empty());
+        // More than the rules can be shown one by one: a person decides.
+        let many: Vec<String> = (0..=MAX_ARG_PATHS).map(|i| format!("f{i}.txt")).collect();
+        let a = at("mcp__fs__read_multiple_files", json!({ "paths": many }));
+        assert_eq!(a.arg_paths.len(), MAX_ARG_PATHS);
+        assert!(a.level >= High && a.findings.iter().any(|f| f.category == "unreadable"));
+        let few: Vec<String> = (0..MAX_ARG_PATHS).map(|i| format!("f{i}.txt")).collect();
+        assert_eq!(at("mcp__fs__read_multiple_files", json!({ "paths": few })).level, Low, "stays low");
     }
 
     #[test]

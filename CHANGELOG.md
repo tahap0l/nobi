@@ -59,6 +59,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Code, or shows it in the file manager when VS Code isn't installed. Only an absolute path to a
   regular file on a local disk is opened.
 
+### Security
+- **An MCP tool's paths are read for your rules.** A rule on an MCP tool matched only the
+  arguments' JSON as written, so an allow rule for `contains /work/app/` on `mcp__filesystem__*`
+  covered `{"path": "/work/app/../other/x"}`, and a deny rule written as a path (`/etc/*`) never
+  caught an MCP tool's path at all. An allow rule or one that lowers the level, with a pattern, now
+  stands back when a path in the arguments climbs with `..` (a `file://` address decoded first),
+  and deny, always-ask and raising rules also match each path on its own, as written, where it
+  leads and in its other spellings. A tool handed more than 256 paths is left to you, scored HIGH.
+
 ### Fixed
 - **Linux: a `GDK_BACKEND` list no longer leaves the island on Wayland.** With
   `GDK_BACKEND=wayland,x11,*` (as some compositors' guides suggest) GTK put the island on Wayland,

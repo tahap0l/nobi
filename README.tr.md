@@ -610,9 +610,9 @@ sayfada, her araç için bir isteği motorun yapacağı gibi puanlayan bir test 
 
 Kurallar, kart gösterilmeden önce yukarıdan aşağı denenir; ilk eşleşen kazanır — bir yolun
 çözülmesi reddetme kuralını hiçbir zaman bir soruya çevirmesin diye tek bir istisnayla: eşleşen ilk
-kural bir dosya yolunu yalnızca vardığı yerle (yazıldığı hâliyle değil) yakalamışsa ve reddetmiyorsa,
-aşağıda isteği kapsayan bir reddetme kuralı karar verir (kural test alanındaki not ikisinin de adını
-verir).
+kural bir dosya yolunu yalnızca vardığı yerle (yazıldığı hâliyle değil) ya da bir MCP aracının
+argümanlarındaki bir yolu yalnızca tek başına yakalamışsa ve reddetmiyorsa, aşağıda isteği kapsayan
+bir reddetme kuralı karar verir (kural test alanındaki not ikisinin de adını verir).
 
 | Bir kural… | Nasıl davranır |
 | --- | --- |
@@ -661,6 +661,15 @@ Desenler nasıl eşleşir:
   için "tekrar sorma" izni yalnızca o dosyayı kapsar, başka bir klasördeki aynı adı değil; bir Glob
   isteği de klasörünün altına yazılmış deseniyle (`/work/app/src/**/*.rs`) gösterilir ve
   eşleştirilir.
+- **Bir MCP aracının yolları da sayılır.** Bir MCP aracına (ya da Nobi'nin tanımadığı bir araca)
+  yazılmış kural, argümanlarla yazıldıkları gibi, bütün olarak eşleşir. Deseni olan, izin veren ya
+  da seviyeyi düşüren bir kural, argümanlardaki bir yol `..` ile yukarı çıkıyorsa geri çekilir
+  (`file://` adresi gösterdiği yol olarak okunur, `%2e%2e` dahil): `mcp__filesystem__*` için
+  `/work/app/` içeren kuralı `{"path": "/work/app/../other/x"}` isteğini kapsamaz, o istek sana
+  gelir. Yasaklayan, her zaman sorduran ve seviyeyi yükselten kurallar argümanlardaki her yolla tek
+  başına da eşleşir — yazıldığı gibi, vardığı yerde ve yukarıdaki başka yazılışlarıyla — böylece
+  `/etc/*`, `{"path": "/work/app/../../etc/hosts"}` isteğini yakalar. Boş desenli bir kural,
+  eskisi gibi aracın her isteğini kapsar.
 
 Şablonlar iyi bir başlangıç: `npm test`'e ve salt okuyan git komutlarına izin ver, `git push --force`
 ve paket yayınlamayı yasakla, Claude'u `.env` dosyalarından uzak tut, `rm -rf`'yi her zaman

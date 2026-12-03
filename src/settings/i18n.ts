@@ -1021,8 +1021,8 @@ const M = {
   ],
   // The one exception to "first match wins" (rules.rs deciding_rule).
   "editor.below": [
-    "Aşağıdaki “{name}” reddetme kuralı karar veriyor: bu kural yalnızca yolun gittiği yerle eşleşti.",
-    "A deny rule further down, “{name}”, decides: this rule matched only where the path leads.",
+    "Aşağıdaki “{name}” reddetme kuralı karar veriyor: bu kural isteğin yazıldığı hâliyle değil, yalnızca bir yolun gittiği yerle eşleşti.",
+    "A deny rule further down, “{name}”, decides: this rule matched only where a path leads, not the request as written.",
   ],
   "editor.pathLoose": [
     "Bir dosya yolunda bu kural yalnızca yolun gerçekten gittiği yerde geçerli: önce “..”, “.”, “~”, $HOME, %USERPROFILE% ve göreli yazımlar çözülür. “Write /p/*”, /p/../etc/x'i kapsamaz; “~/*” de ~/../../etc/x'i kapsamaz. Projeye göre yazılmış bir desen (“src/*”) oradaki dosyaları göreli de tam yolla da yazılsa yakalar.",
@@ -1031,6 +1031,15 @@ const M = {
   "editor.pathCatch": [
     "Bir dosya yolunda bu kural, klasörüne giden yolu nasıl yazılırsa yazılsın yakalar: “..”, “~” ya da proje klasörüne göre. Oturum /work/app'te çalışırken “src/secrets/*”, /work/app/src/secrets/a'yı da yakalar.",
     "On a file path, this rule catches a path that leads into its folder however it is spelled: with “..”, “~” or relative to the project. While the session works in /work/app, “src/secrets/*” also catches /work/app/src/secrets/a.",
+  ],
+  // An MCP tool's arguments (rules.rs covers_arguments).
+  "editor.mcpPathLoose": [
+    "Bir MCP aracında bu kural argümanlarla yazıldıkları gibi eşleşir; argümanlardaki bir yol “..” ile yukarı çıkıyorsa kural geri çekilir ve kararı sen verirsin.",
+    "On an MCP tool, this rule matches the arguments as written, and stands back when a path in them climbs with “..”: that one is yours to decide.",
+  ],
+  "editor.mcpPathCatch": [
+    "Bir MCP aracında bu kural, argümanlardaki her yolu tek başına da yakalar: yazıldığı gibi ve gerçekten gittiği yerde. “/etc/*”, {\"path\": \"/work/app/../../etc/hosts\"} isteğini de yakalar.",
+    "On an MCP tool, this rule also catches each path in the arguments on its own, as written and where it really leads: “/etc/*” catches {\"path\": \"/work/app/../../etc/hosts\"} too.",
   ],
   "editor.result": ["Sonuç (tüm kurallarınla birlikte):", "Result (with all your rules):"],
   "editor.regexBad": [

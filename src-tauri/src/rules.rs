@@ -294,6 +294,9 @@ fn matches_any<'t>(mode: &str, pattern: &str, targets: impl IntoIterator<Item = 
 /// the path leads, so it never lets a request through.
 fn covers(rule: &UserRule, a: &Assessment, loosens: bool) -> bool {
     let written = pattern_matches(&rule.mode, &rule.pattern, &a.target);
+    if !a.arg_paths.is_empty() {
+        return covers_arguments(rule, a, written, loosens);
+    }
     if a.resolved.is_empty() {
         return written;
     }
@@ -301,17 +304,53 @@ fn covers(rule: &UserRule, a: &Assessment, loosens: bool) -> bool {
     if loosens {
         written && matches_any(&rule.mode, &rule.pattern, names.filter(|n| !risk::climbs(n)))
     } else {
-        let spelled: Vec<&str> = std::iter::once(a.target.as_str()).chain(names.clone()).collect();
-        let mut alike: Vec<String> = spelled.iter().copied().flat_map(os_spellings).collect();
-        let long: Vec<String> = spelled
-            .iter()
-            .copied()
-            .chain(alike.iter().map(String::as_str))
-            .flat_map(|p| long_name_spellings(p, &rule.pattern))
-            .collect();
-        alike.extend(long);
-        written || matches_any(&rule.mode, &rule.pattern, names.chain(alike.iter().map(String::as_str)))
+        let spelled: Vec<&str> = std::iter::once(a.target.as_str()).chain(names).collect();
+        written || matches_a_spelling(rule, &spelled)
     }
+}
+
+/// `covers` for an MCP tool, or a tool the engine does not know, handed paths
+/// (`Assessment::arg_paths`). Its pattern is written against the whole
+/// argument object, which stays the target. A rule that lets the request
+/// through matches the object as written, and stands back when a path in it
+/// may climb with `..` (`may_climb`): the object as written then says nothing
+/// about where that path leads. An empty pattern — every call of the tool —
+/// looks at no path. A rule that denies, asks or raises the risk also matches
+/// each path on its own: as written, where it leads, and by its other names
+/// (`matches_a_spelling`).
+fn covers_arguments(rule: &UserRule, a: &Assessment, written: bool, loosens: bool) -> bool {
+    if loosens {
+        return written && (rule.pattern.trim().is_empty() || !a.arg_paths.iter().any(|p| may_climb(&p.written)));
+    }
+    let spelled: Vec<&str> = a
+        .arg_paths
+        .iter()
+        .flat_map(|p| std::iter::once(p.written.as_str()).chain(p.names.iter().map(String::as_str)))
+        .collect();
+    written || matches_a_spelling(rule, &spelled)
+}
+
+/// `path` may climb out of a folder: a `..` in it, or a name of two or more
+/// dots followed by more dots or spaces (`...`, `.. `), which a Windows path
+/// comes too close to reading as one.
+fn may_climb(path: &str) -> bool {
+    path.split(['/', '\\']).any(|name| name.starts_with("..") && name.trim_end_matches(['.', ' ']).is_empty())
+}
+
+/// Whether the rule's pattern matches one of `spelled`, or another spelling
+/// of one (`os_spellings`, and `long_name_spellings` for a short 8.3 name):
+/// for a rule that denies, asks or raises the risk, never one that lets a
+/// request through.
+fn matches_a_spelling(rule: &UserRule, spelled: &[&str]) -> bool {
+    let mut alike: Vec<String> = spelled.iter().copied().flat_map(os_spellings).collect();
+    let long: Vec<String> = spelled
+        .iter()
+        .copied()
+        .chain(alike.iter().map(String::as_str))
+        .flat_map(|p| long_name_spellings(p, &rule.pattern))
+        .collect();
+    alike.extend(long);
+    matches_any(&rule.mode, &rule.pattern, spelled.iter().copied().chain(alike.iter().map(String::as_str)))
 }
 
 /// Other spellings of `path` that the OS reads as the same file, for the rules
@@ -566,11 +605,12 @@ fn trim_names(path: &str) -> String {
     out
 }
 
-/// A rule that matched a path only where it leads, not as written: before
-/// paths were resolved it did not match at all, so it must not hide a deny
-/// rule further down that did (`evaluate`).
+/// A rule that matched a path only where it leads, not as written — or, for
+/// an MCP tool, a path on its own, not the arguments it is in: before paths
+/// were resolved it did not match at all, so it must not hide a deny rule
+/// further down that did (`evaluate`).
 fn matched_where_it_leads(rule: &UserRule, a: &Assessment) -> bool {
-    !a.resolved.is_empty() && !pattern_matches(&rule.mode, &rule.pattern, &a.target)
+    (!a.resolved.is_empty() || !a.arg_paths.is_empty()) && !pattern_matches(&rule.mode, &rule.pattern, &a.target)
 }
 
 /// How many kinds `separators` counts.
@@ -849,11 +889,11 @@ fn evaluate_at(
                 if let Some(earlier) = passed.map(rule_name) {
                     let why = if is_tr() {
                         format!(
-                            "\"{earlier}\" kuralı yalnızca yolun gittiği yerle eşleşti; aşağıdaki \"{name}\" reddetme kuralı geçerli."
+                            "\"{earlier}\" kuralı isteğin yazıldığı hâliyle değil, yalnızca bir yolun gittiği yerle eşleşti; aşağıdaki \"{name}\" reddetme kuralı geçerli."
                         )
                     } else {
                         format!(
-                            "Rule \"{earlier}\" matched only where the path leads, so the deny rule \"{name}\" further down applies."
+                            "Rule \"{earlier}\" matched only where a path leads, not the request as written, so the deny rule \"{name}\" further down applies."
                         )
                     };
                     note = Some(match note {
@@ -1813,6 +1853,107 @@ mod tests {
         assert_eq!((e.assessment.level, e.rule.as_deref()), (Level::Low, Some("/shared/*")));
         let e = write_to(&s, "/shared/../etc/hosts", APP);
         assert_eq!((e.assessment.level, e.rule.as_deref()), (Level::High, None), "the engine's high stands");
+    }
+
+    fn mcp_at(settings: &Settings, tool: &str, input: &Value) -> Evaluation {
+        path_request(settings, tool, input.clone(), APP)
+    }
+
+    #[test]
+    fn an_allow_rule_on_an_mcp_tools_folder_does_not_reach_past_it() {
+        // `contains /work/app/` on a filesystem server's tools says nothing
+        // about `/work/app/../other`: the arguments as written don't say where
+        // a path that climbs leads.
+        let fs = |r: UserRule| Settings {
+            auto_allow_max: "medium".into(),
+            rules: vec![UserRule { tool: "mcp__filesystem__*".into(), ..r }],
+            ..Settings::default()
+        };
+        let s = fs(rule("/work/app/", "contains", "allow"));
+        let write = "mcp__filesystem__write_file";
+        let e = mcp_at(&s, write, &json!({ "path": "/work/app/src/x", "content": "x" }));
+        assert_eq!((e.outcome, e.by), (Outcome::Allow, Some("rule")));
+        for input in [
+            json!({ "path": "/work/app/../other/x", "content": "x" }),
+            json!({ "path": "src/../../other/x", "content": "x" }),
+            json!({ "uri": "file:///work/app/%2e%2e/other/x", "content": "x" }),
+            json!({ "path": "/work/app\\..\\other\\x", "content": "x" }),
+            json!({ "path": "/work/app/.. /other/x", "content": "x" }),
+            json!({ "files": [{ "path": "/work/app/a" }, { "path": "/work/app/../other/b" }] }),
+        ] {
+            let e = mcp_at(&s, write, &input);
+            assert_eq!((e.outcome, e.rule.as_deref()), (Outcome::Ask, None), "{input}");
+        }
+        let input = json!({ "source": "/work/app/a", "destination": "/work/app/../other/b" });
+        let e = mcp_at(&s, "mcp__filesystem__move_file", &input);
+        assert_eq!((e.outcome, e.rule.as_deref()), (Outcome::Ask, None));
+        // A rule that calms the request down stands back the same way.
+        let calm = fs(rule("/work/app/", "contains", "low"));
+        let e = mcp_at(&calm, write, &json!({ "path": "/work/app/../other/x", "content": "x" }));
+        assert_eq!((e.rule.as_deref(), e.assessment.level), (None, Level::Medium));
+        // Every call of the tool, and a pattern on what isn't a path, stay as they were.
+        let every = fs(rule("", "contains", "allow"));
+        let e = mcp_at(&every, write, &json!({ "path": "/work/app/../other/x", "content": "x" }));
+        assert_eq!((e.outcome, e.by), (Outcome::Allow, Some("rule")));
+        let repo = Settings {
+            auto_allow_max: "medium".into(),
+            rules: vec![UserRule { tool: "mcp__github__*".into(), ..rule(r#""repo":"myrepo""#, "contains", "allow") }],
+            ..Settings::default()
+        };
+        let e = mcp_at(
+            &repo,
+            "mcp__github__get_file_contents",
+            &json!({ "owner": "me", "repo": "myrepo", "path": "src/x.rs" }),
+        );
+        assert_eq!((e.outcome, e.by), (Outcome::Allow, Some("rule")));
+    }
+
+    #[test]
+    fn a_deny_rule_on_a_folder_catches_an_mcp_tools_path() {
+        // An anchored path glob never matched the arguments' JSON: it meets
+        // each path on its own now, as written and where it leads.
+        let s = with_rule(rule("/etc/*", "glob", "deny"));
+        let write = "mcp__filesystem__write_file";
+        for input in [
+            json!({ "path": "/etc/hosts", "content": "x" }),
+            json!({ "path": "/work/app/../../etc/hosts", "content": "x" }),
+            json!({ "path": "../../etc/hosts", "content": "x" }),
+            json!({ "path": "//etc/hosts", "content": "x" }),
+            json!({ "uri": "file:///etc/hosts" }),
+            json!({ "files": [{ "path": "/work/app/a" }, { "path": "/etc/hosts" }] }),
+        ] {
+            let e = mcp_at(&s, write, &input);
+            assert_eq!((e.outcome, e.by), (Outcome::Deny, Some("rule")), "{input}");
+        }
+        assert_eq!(write_to(&s, "/etc/hosts", APP).outcome, Outcome::Deny, "and Write, as before");
+        let e = mcp_at(&s, "FutureTool", &json!({ "output_file": "/etc/hosts" }));
+        assert_eq!(e.outcome, Outcome::Deny, "a tool the engine does not know");
+        // A repository's own etc/ folder is not /etc.
+        let e =
+            mcp_at(&s, "mcp__github__create_or_update_file", &json!({ "owner": "a", "repo": "b", "path": "etc/x" }));
+        assert_ne!(e.outcome, Outcome::Deny);
+        // A rule that matched only a path on its own, and does not deny, does
+        // not hide a deny rule further down that matched the arguments.
+        let s = Settings {
+            rules: vec![
+                rule("/etc/*", "glob", "ask"),
+                UserRule { tool: write.into(), ..rule("hosts", "contains", "deny") },
+            ],
+            ..Settings::default()
+        };
+        let e = mcp_at(&s, write, &json!({ "path": "/etc/hosts", "content": "x" }));
+        assert_eq!((e.outcome, e.rule.as_deref()), (Outcome::Deny, Some("hosts")));
+        assert!(e.note.is_some_and(|n| n.contains("/etc/*")));
+        // One that matched the arguments as written still decides first.
+        let s = Settings {
+            rules: vec![
+                rule("hosts", "contains", "ask"),
+                UserRule { tool: write.into(), ..rule("/etc/*", "glob", "deny") },
+            ],
+            ..Settings::default()
+        };
+        let e = mcp_at(&s, write, &json!({ "path": "/etc/hosts", "content": "x" }));
+        assert_eq!((e.outcome, e.rule.as_deref()), (Outcome::Ask, Some("hosts")));
     }
 
     #[test]

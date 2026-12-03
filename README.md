@@ -605,8 +605,9 @@ tester that scores a request for any tool the way the engine would.
 
 Rules are checked from top to bottom before a card is shown, and the first match wins — with one
 exception, so that resolving a path never turns your deny into a question: when the first rule
-that matches caught a file path only where it leads (not as written) and doesn't deny, a deny rule
-further down that covers the request decides (the rule tester's note names both).
+that matches caught a file path only where it leads (not as written), or only a path in an MCP
+tool's arguments on its own, and doesn't deny, a deny rule further down that covers the request
+decides (the rule tester's note names both).
 
 | A rule can… | How it behaves |
 | --- | --- |
@@ -652,6 +653,14 @@ How patterns match:
   text as written. A "don't ask again" grant for a relative path covers that one file, not the
   same name in another folder, and a Glob request is shown and matched as its pattern under its
   folder (`/work/app/src/**/*.rs`).
+- **An MCP tool's paths count too.** A rule on an MCP tool (or a tool Nobi doesn't know) matches
+  its arguments as written, whole. An allow rule or one that lowers the level, with a pattern,
+  stands back when a path in them climbs with `..` (a `file://` address read as the path it
+  names, `%2e%2e` included): `contains /work/app/` on `mcp__filesystem__*` doesn't cover
+  `{"path": "/work/app/../other/x"}`, and that request comes to you. Deny, always-ask and raising
+  rules also match each path in the arguments on its own — as written, where it leads and in the
+  other spellings above — so `/etc/*` catches `{"path": "/work/app/../../etc/hosts"}`. A rule with
+  an empty pattern covers every call of its tool, as before.
 
 The templates are a good start: allow `npm test` and read-only git commands, forbid
 `git push --force` and package publishing, keep Claude away from `.env` files, make `rm -rf`

@@ -157,9 +157,13 @@ shares (`\\localhost\C$\x`, `\\127.0.0.1\C$\x`), trailing dots, spaces and `::$D
 names (`C:\Windows.\x`), and an 8.3 short name of a folder or file the rule names (`C:\PROGRA~1\x`
 for `C:\Program Files\*`). Nothing else: links, junctions, mount points, substituted drives, a
 share reached by the computer's own name and short names of folders the rule doesn't name aren't
-followed, and a rule on a command matches the command's text as written. The first rule that
-matches decides, except that one which matched a path only where it leads, and doesn't deny, never
-hides a deny rule further down: resolving a path can't turn your deny into a question.
+followed, and a rule on a command matches the command's text as written. A rule on an MCP tool (or
+a tool Nobi doesn't know) matches its arguments as written, whole; one with a pattern that allows
+or lowers stands back when a path in them climbs with `..` (a `file://` address decoded), and deny,
+always-ask and raising rules also match each path in them on its own, as written, where it leads
+and in the spellings above. The first rule that matches decides, except that one which matched a
+path only where it leads (or only an MCP tool's path on its own), and doesn't deny, never hides a
+deny rule further down: resolving a path can't turn your deny into a question.
 
 **What you see is what runs.** The relay forwards every field of a permission request whole, up to
 64 KiB. Anything longer is cut, flagged and scored HIGH, with a finding telling you to review the

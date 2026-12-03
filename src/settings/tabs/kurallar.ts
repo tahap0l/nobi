@@ -541,6 +541,11 @@ function pathRule(tool: string, pattern: string): boolean {
   return anyTool && /^(~|\.{1,2}[\\/]|[a-z]:[\\/]|[\\/]|\$home\b|\$\{home\}|%userprofile%)/i.test(p);
 }
 
+/** The rule names an MCP tool and has a pattern: the paths in its arguments count (rules.rs `covers_arguments`). */
+function mcpRule(tool: string, pattern: string): boolean {
+  return pattern.trim() !== "" && toolSpecs(tool).some((s) => s.startsWith("mcp__"));
+}
+
 /** The rule names file-path tools only: it never sees a command, so the chain check (rules.rs) passes it by. */
 function pathToolsOnly(tool: string): boolean {
   const specs = toolSpecs(tool);
@@ -859,9 +864,13 @@ function openEditor(original: UserRule, index: number) {
     // On a file path the matching is lopsided (rules.rs `covers`): a rule that
     // lets a request through or lowers its risk applies only where the path
     // really leads; one that denies, asks or raises catches it however spelled.
+    // An MCP tool's arguments likewise (`covers_arguments`).
+    const loosens = a === "allow" || a === "low" || a === "medium";
     if (pathRule(draft.tool, draft.pattern)) {
-      const loosens = a === "allow" || a === "low" || a === "medium";
       actionNote.append(h("p", { class: "fine", text: t(loosens ? "editor.pathLoose" : "editor.pathCatch") }));
+    }
+    if (mcpRule(draft.tool, draft.pattern)) {
+      actionNote.append(h("p", { class: "fine", text: t(loosens ? "editor.mcpPathLoose" : "editor.mcpPathCatch") }));
     }
     msgField.hidden = a !== "deny";
     runTest();
