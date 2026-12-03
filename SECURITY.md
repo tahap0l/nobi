@@ -196,7 +196,12 @@ Write and edit requests show the whole content, and every edit of a multi-edit. 
   as `⟦12 blank lines⟧` — no-break, wide and ideographic spaces count as blanks too; in a command,
   twelve blank lines or 120 spaces with more text after them score HIGH as an attempt to push part
   of it out of view;
-- a command box that has to scroll says so.
+- a command box that has to scroll says so;
+- a question, its options and a plan are revealed too, as prose: direction overrides, controls and
+  invisible characters become markers, while the no-break spaces and blank runs prose is set with
+  stay as they are, and each piece of text is isolated so a right-to-left run can't reorder what
+  is around it. A plan's code, its link addresses and the diffs of a session's changed files are
+  revealed as a command is. The answer sent is still the option's exact label.
 
 For a tool it doesn't know, Nobi shows, scores and matches the whole argument object, not one
 field of it.

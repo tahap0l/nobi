@@ -896,7 +896,8 @@ const DETECTORS: &[Detector] = &[
 /// characters Unicode reserves as invisible (U+2065, U+FFF0–FFF8, the rest of
 /// U+E0000–E0FFF), which a renderer draws as nothing. The card's own marker
 /// list (src/ui/reveal.ts) reveals these and the blank-looking ones below, and
-/// lets through the same few with a job to do (`harmless_invisible`).
+/// lets through the same few with a job to do (`harmless_invisible`); a test
+/// (`the_card_marks_every_character_the_engine_scores`) holds it to that.
 const HIDDEN: &str = r"[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F\x{AD}\x{34F}\x{61C}\x{115F}\x{1160}\x{17B4}\x{17B5}\x{180B}-\x{180F}\x{200B}-\x{200F}\x{2028}-\x{202E}\x{2060}-\x{2064}\x{2065}-\x{206F}\x{3164}\x{FE00}-\x{FE0F}\x{FEFF}\x{FFA0}\x{FFF0}-\x{FFFB}\x{1BCA0}-\x{1BCA3}\x{1D173}-\x{1D17A}\x{E0000}-\x{E0FFF}]|\r";
 
 /// What looks like a space: spaces and tabs, the no-break and wide spaces,
@@ -4305,6 +4306,36 @@ mod tests {
         ] {
             let a = assess("Write", &json!({ "file_path": path, "content": text }), CWD, false);
             assert!(a.findings.iter().all(|f| f.category != "hidden_chars"), "{text:?}: {:?}", a.findings);
+        }
+    }
+
+    /// The approval card marks (src/ui/reveal.ts) at least what the engine
+    /// scores — a character scored here but drawn as nothing there would be
+    /// hidden in plain sight — and lets through the same emoji and joining
+    /// letters around a joiner.
+    #[test]
+    fn the_card_marks_every_character_the_engine_scores() {
+        const CARD: &str = include_str!("../../src/ui/reveal.ts");
+        let class = |name: &str| -> Regex {
+            let start = CARD.find(&format!("const {name} = ")).expect(name);
+            let line = &CARD[start..start + CARD[start..].find('\n').expect(name)];
+            let (open, close) = (line.find('[').expect(name), line.rfind(']').expect(name));
+            Regex::new(&format!("^{}$", &line[open..=close])).expect(name)
+        };
+        let (marked, pictograph, joining) = (class("INVISIBLE_CLASS"), class("PICTOGRAPH"), class("JOINING"));
+        let blank = Regex::new(&format!("^{BLANK}$")).unwrap();
+        for c in (0..=0x10FFFF).filter_map(char::from_u32) {
+            let (code, s) = (c as u32, c.to_string());
+            if c != '\r' && is_hidden(c) || c != ' ' && c != '\t' && blank.is_match(&s) {
+                assert!(marked.is_match(&s), "src/ui/reveal.ts does not mark U+{code:04X}, which risk.rs scores");
+            }
+            assert_eq!(
+                pictograph.is_match(&s),
+                is_pictograph(c),
+                "PICTOGRAPH and is_pictograph differ on U+{code:04X}"
+            );
+            let card_joins = pictograph.is_match(&s) || joining.is_match(&s);
+            assert_eq!(card_joins, joins(c), "src/ui/reveal.ts and joins() differ on U+{code:04X}");
         }
     }
 

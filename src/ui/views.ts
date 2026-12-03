@@ -20,10 +20,12 @@ import { getLang } from "../i18n/core";
 import { placed, t } from "../i18n/island";
 import { HEADER_H, PANEL_H } from "../island/layout";
 import { clear, h, icon } from "./dom";
-import { appendRevealed as revealInto, type RevealWords } from "./reveal";
+import { reveal as appendRevealed } from "./island-reveal";
 import { LEVEL_LABEL } from "./labels";
 import { SPARK_ICON, buildAssistant } from "./assistant";
-import { changeList, limitChip, limitSummary, planView, questionForm, usageView, type QuestionForm } from "./interactive";
+import { changeList, limitChip, limitSummary, usageView } from "./interactive";
+import { planView } from "./plan";
+import { questionForm, type QuestionForm } from "./questions";
 import { findingMarks, prettyJson, type Shown } from "./target-box";
 import { buildWidgets, compactWidgetSummary, widgetHeight } from "./widgets";
 
@@ -735,28 +737,6 @@ const BODY_CUE_ROOM = 32;
  * view. The command itself keeps its full height.
  */
 const MIN_BOX_H = 72;
-
-/** The island's words for revealed characters. */
-const REVEAL_WORDS: RevealWords = {
-  get hidden() {
-    return t("ap.hiddenChar");
-  },
-  get bidi() {
-    return t("ap.bidiChar");
-  },
-  get control() {
-    return t("ap.controlChar");
-  },
-  get oddSpace() {
-    return t("ap.oddSpace");
-  },
-  blankLines: (n) => t("ap.blankLines", { n }),
-  spaces: (n) => t("ap.spaces", { n }),
-};
-
-function appendRevealed(parent: Node, text: string) {
-  revealInto(parent, text, REVEAL_WORDS);
-}
 
 /** The target as its box shows it, with every finding's excerpt marked in its level's colour. */
 function highlighted(risk: RiskAssessment, shown: Shown): DocumentFragment {

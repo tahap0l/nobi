@@ -36,6 +36,17 @@ const INVISIBLE = new RegExp(`^${INVISIBLE_CLASS}$`, "u");
 const BIDI = /[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/;
 const CONTROL = /[\u0000-\u001F\u007F-\u009F]/;
 const ODD_SPACE = /[\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000]/;
+/** The spaces prose is set with (a no-break space before a French colon): not marked in prose. */
+const PROSE_SPACE = /^[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]$/;
+
+/**
+ * How text is revealed. `code` — a command, a path, a code block — marks every
+ * hidden thing, long runs of blanks and odd spaces included. `prose` — a
+ * question, an option, a plan's sentences — marks what hides or reorders text
+ * (controls, invisible and direction-changing characters) but leaves the spaces
+ * it is set with alone: prose collapses blank runs anyway.
+ */
+export type RevealMode = "code" | "prose";
 /**
  * Emoji, by block. Spelled out rather than \p{Extended_Pictographic}, which the
  * oldest WebKit the app runs on (Safari 14) may not know: a regex it cannot
@@ -141,9 +152,9 @@ export interface RevealPart {
 /**
  * `text` in pieces, with what would hide something made visible: every
  * invisible, direction-changing or control character becomes a ⟦U+XXXX⟧
- * marker, and long runs of blank lines or spaces a count.
+ * marker, and (as code) long runs of blank lines or spaces a count.
  */
-export function revealParts(text: string, words: RevealWords): RevealPart[] {
+export function revealParts(text: string, words: RevealWords, mode: RevealMode = "code"): RevealPart[] {
   const parts: RevealPart[] = [];
   const plain = (t: string) => {
     if (t) parts.push({ text: t });
@@ -153,6 +164,9 @@ export function revealParts(text: string, words: RevealWords): RevealPart[] {
     const run = m[0];
     const at = m.index;
     if (harmlessInvisible(text, at, run)) continue;
+    // Left in the plain text: a blank run (four characters or more, all blank)
+    // or a typographic space, in prose.
+    if (mode === "prose" && ((run.length >= 4 && /^[\r\n \t]+$/.test(run)) || PROSE_SPACE.test(run))) continue;
     plain(text.slice(i, at));
     i = at + run.length;
     if (run === "\r\n") {
@@ -187,18 +201,18 @@ export function revealParts(text: string, words: RevealWords): RevealPart[] {
 }
 
 /**
- * Appends `text` to `parent`, markers as boxes (they also lay text out strictly
- * left to right, so nothing can reorder it). Text nodes only: no HTML.
+ * Appends `text` to `parent`, markers as boxes that read left to right in any
+ * paragraph. Text nodes only: no HTML.
  */
-export function appendRevealed(parent: Node, text: string, words: RevealWords): void {
-  for (const part of revealParts(text, words)) {
+export function appendRevealed(parent: Node, text: string, words: RevealWords, mode: RevealMode = "code"): void {
+  for (const part of revealParts(text, words, mode)) {
     parent.appendChild(part.title === undefined ? document.createTextNode(part.text) : hiddenMarker(part.text, part.title));
   }
 }
 
 /** `text` with the same markers as plain text, for a tooltip or a copy. */
-export function revealedText(text: string, words: RevealWords): string {
-  return revealParts(text, words)
+export function revealedText(text: string, words: RevealWords, mode: RevealMode = "code"): string {
+  return revealParts(text, words, mode)
     .map((p) => p.text)
     .join("");
 }

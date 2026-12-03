@@ -781,8 +781,11 @@ mark.lvl-medium { background: rgba(242, 201, 76, 0.9); }
 mark.lvl-high { background: rgba(249, 122, 60, 0.92); }
 mark.lvl-critical { background: #f4505e; }
 
-/* A hidden character, drawn: white on a deep red reads at 7:1 (A-19). */
+/* A hidden character, drawn: white on a deep red reads at 7:1 (A-19). It reads
+   left to right inside a right-to-left sentence too. */
 .hidden-char {
+  direction: ltr;
+  unicode-bidi: isolate;
   padding: 0 2px;
   border-radius: 3px;
   background: #b0182c;
@@ -2844,6 +2847,17 @@ mark.lvl-critical { background: #f4505e; }
   overflow-wrap: anywhere;
 }
 .q-multi { font-size: 10.5px; color: var(--muted); }
+/* Text Claude chose: a right-to-left run in it stays inside its own box and
+   cannot reorder what is around it. Not bidi-override: that would draw an
+   Arabic or Hebrew question backwards. Direction marks are drawn as ⟦U+…⟧. */
+.q-tag,
+.q-text,
+.q-opt-label,
+.q-opt-desc,
+.plan code,
+.plan-link,
+.plan-url,
+.plan-code-info { unicode-bidi: isolate; }
 .q-text { font-size: 13px; font-weight: 600; line-height: 1.4; user-select: text; overflow-wrap: anywhere; }
 .q-text.q-empty { color: var(--muted); font-style: italic; font-weight: 500; }
 .q-opts { display: flex; flex-wrap: wrap; gap: 6px; }

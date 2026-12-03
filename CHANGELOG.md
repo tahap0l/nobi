@@ -60,6 +60,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   regular file on a local disk is opened.
 
 ### Security
+- **Questions and plans show what they hide.** The approval card's markers covered commands,
+  paths and content, but a question, its options and a plan were drawn raw: a direction override
+  in an option could make it read as a different answer from the exact label "Send answer" files,
+  and a plan could read in another order than the text "Approve plan" sends back. They are now
+  revealed as prose — overrides, controls and invisible characters marked, a French no-break
+  space or a Persian word left alone — and each is isolated so a right-to-left run stays in its
+  own box; the plan's code blocks, inline code and link addresses, and the diffs of a session's
+  changed files, are revealed as a command is. Lines of a plan lose only their spaces and tabs at
+  either end, so a byte-order mark or a line separator there is shown too. A test now holds the
+  card's marker list to every character the engine scores, and the plan and question views have
+  front-end tests on a small stand-in DOM.
 - **Every invisible character is marked, unassigned ones too.** The card's markers followed the
   format characters Unicode has assigned, so the code points it reserves as invisible without
   assigning them yet (U+2065, U+FFF0–FFF8, most of U+E0000–E0FFF) went through unmarked, though a
@@ -183,6 +194,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   which passes on those three alone.
 
 ### Fixed
+- **A long plan can no longer freeze the island.** The plan's Markdown reader searched again for
+  every opening `*`, `_`, `~~` or `[` that never closed, and a few of its patterns backtracked over
+  long runs of blanks: one 64 KiB plan — as long as the relay forwards — held the island's only
+  thread for about ten seconds each time the card was drawn, countdown, other cards and the deny
+  hotkey included. It now reads any plan in linear time (that plan: under 10 ms) and builds the
+  same elements for every ordinary one. A table wider than 64 columns is drawn ragged instead of
+  filling every short row out to its width.
 - **A focus length under 5 minutes is raised to 5.** The island, Settings and the assistant's
   `/focus` offer 5 to 180 minutes, but a settings file from an older version or a hand edit kept
   1 to 4.

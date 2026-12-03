@@ -89,8 +89,8 @@ The `pack` scripts build the app the same way before they bundle it.
 | `npm run dev` | Builds the relay (so it needs Rust), then serves the UI alone in a browser at `http://127.0.0.1:1420`, with demo data. |
 | `npx vite` | The same browser preview without building the relay: no Rust involved. |
 | `npm run tauri dev` | The real app (debug build) with live reload. |
-| `npm test` | Every Rust test: risk engine, rules, history, relay, hooks installer, redaction, quiet hours… |
-| `npm run test:ts` | The front-end tests in `tests/*.test.mjs`: Node's own test runner on the TypeScript sources, with no build step and no extra packages (Node 22.18 or newer). They cover the pure modules — the island's state machine, the history's day boundaries — and check that every message exists in Turkish and English with the same placeholders. |
+| `npm test` | Every Rust test: risk engine, rules, history, relay, hooks installer, redaction, quiet hours… It also holds the approval card's marker list (`src/ui/reveal.ts`) and the repository scan to every character the engine scores. |
+| `npm run test:ts` | The front-end tests in `tests/*.test.mjs`: Node's own test runner on the TypeScript sources, with no build step and no extra packages (Node 22.18 or newer). They cover the pure modules — the island's state machine, the history's day boundaries — the card's plan and question views on a small stand-in DOM (`tests/fake-dom.mjs`), and check that every message exists in Turkish and English with the same placeholders. |
 | `npm run lint` | `cargo clippy --workspace --all-targets -- -D warnings`, then `tsc --noEmit`. |
 | `npm run fmt` | `cargo fmt --all` (settings in `rustfmt.toml`: 120 columns). |
 | `npm run check:invisible` | Fails if any file git tracks — source, scripts, `.nsi`, `.ps1`, `.xml`, `.plist` and the rest; only images are skipped — contains zero-width, bidirectional, variation-selector or other invisible or control characters, or is not UTF-8. |

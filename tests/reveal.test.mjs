@@ -64,3 +64,15 @@ test("the invisible characters with a job are the engine's: keycaps, tag flags, 
   const tone = String.fromCodePoint(0x1f469, 0x1f3fd, 0x200d, 0x1f4bb);
   assert.equal(revealedText(tone, words), tone);
 });
+
+test("prose keeps its spaces and blank runs but still marks what hides or reorders text", () => {
+  const nbsp = String.fromCodePoint(0xa0);
+  const rlo = String.fromCodePoint(0x202e);
+  // A French colon's no-break space and a long run of blanks are how prose is set.
+  assert.equal(revealedText(`Café${nbsp}: oui`, words, "prose"), `Café${nbsp}: oui`);
+  assert.equal(revealedText(`a${" ".repeat(50)}b\n\n\n\n\nc`, words, "prose"), `a${" ".repeat(50)}b\n\n\n\n\nc`);
+  // As code they are marked; in prose a direction override, a control or a line separator still is.
+  assert.equal(revealedText(`Café${nbsp}:`, words), "Café⟦U+00A0⟧:");
+  assert.equal(revealedText(`${rlo}sey${String.fromCodePoint(0x7)}`, words, "prose"), "⟦U+202E⟧sey⟦U+0007⟧");
+  assert.equal(revealedText(`a${String.fromCodePoint(0x2028)}b`, words, "prose"), "a⟦U+2028⟧b");
+});
