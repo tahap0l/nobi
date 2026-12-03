@@ -67,6 +67,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   stands back when a path in the arguments climbs with `..` (a `file://` address decoded first),
   and deny, always-ask and raising rules also match each path on its own, as written, where it
   leads and in its other spellings. A tool handed more than 256 paths is left to you, scored HIGH.
+- **A download run by an inline program is CRITICAL.** `curl … | python3` was caught, but not an
+  inline program that runs what it reads — `python3 -c 'exec(sys.stdin.read())'`, `node -e
+  "eval(require('fs').readFileSync(0,'utf8'))"`, `perl -e 'eval join"",<STDIN>'`, `perl -ne 'eval'`,
+  `ruby -e 'eval STDIN.read'`, `php -r 'eval(stream_get_contents(STDIN));'` — which was MEDIUM or
+  even LOW. The same holds for a download kept in a variable and echoed into one. An inline program
+  that only parses its input (`json.load(sys.stdin)`, `JSON.parse(…)`) still doesn't count as
+  running it.
 - **A press the card ignored backs no approval.** For 400 ms after a card comes up, or after its
   Allow, Send, Approve or batch button moves, the island ignores presses, but the click guard
   still took such a press as the last real one for 3 seconds — and so did a press dragged off the

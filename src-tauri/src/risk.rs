@@ -2633,7 +2633,7 @@ fn runs_fetched_variable(cmd: &str) -> Option<String> {
     for (name, after) in names {
         let var = format!(r#"\$\{{?{name}\b"#);
         let pattern = format!(
-            r#"(?i)(?-u:\b)(iex|invoke-expression)(?-u:\b)[^\n;|]*{var}|\[scriptblock\]::create\(\s*{var}|(?-u:\b)eval\s+["']?{var}|(?-u:\b)({SHELL_NAMES}|python[\d.]*|node|perl|ruby|php|pwsh|powershell)(\.exe)?\s+(-\S+\s+)*-[a-z]*[ce][a-z]*\s+["']?{var}|{var}\}}?["']?(\.content)?\s*\|\s*((sudo|doas)\s+)?({SHELL_NAMES}|iex|invoke-expression|python[\d.]*|node|perl|ruby)(?-u:\b)|({SHELL_NAMES})\s+(-\S+\s+)*<<<\s*["']?{var}"#
+            r#"(?i)(?-u:\b)(iex|invoke-expression)(?-u:\b)[^\n;|]*{var}|\[scriptblock\]::create\(\s*{var}|(?-u:\b)eval\s+["']?{var}|(?-u:\b)({SHELL_NAMES}|python[\d.]*|node|perl|ruby|php|pwsh|powershell)(\.exe)?\s+(-\S+\s+)*-[a-z]*[ce][a-z]*\s+["']?{var}|{var}\}}?["']?(\.content)?\s*\|\s*((sudo|doas)\s+)?({SHELL_NAMES}|iex|invoke-expression|python[\d.]*|node|nodejs|bun|deno|perl|ruby|php)(?-u:\b)|({SHELL_NAMES})\s+(-\S+\s+)*<<<\s*["']?{var}"#
         );
         let Ok(re) = Regex::new(&pattern) else { continue };
         let rest = &cmd[after..];
@@ -2642,7 +2642,14 @@ fn runs_fetched_variable(cmd: &str) -> Option<String> {
             // its input: `| python3 -m json.tool` and `| node -e '…'` read data.
             if let Some(pipe) = m.as_str().rfind('|') {
                 let from = m.start() + pipe + 1;
-                let end = rest[from..].find(['|', ';', '&', '\n']).map_or(rest.len(), |i| from + i);
+                // The program it is piped into, read the way the shell reads
+                // it, so a `;` inside its quoted code does not cut it short
+                // (`| python3 -c 'import sys; exec(…)'`). A few kilobytes are
+                // plenty for one program's words.
+                let mut end = (from + 8 * 1024).min(rest.len());
+                while !rest.is_char_boundary(end) {
+                    end -= 1;
+                }
                 let runs = shell::readings(&rest[from..end], shell::Dialect::Posix).into_iter().any(|stage| {
                     stage
                         .pipes
@@ -2650,7 +2657,9 @@ fn runs_fetched_variable(cmd: &str) -> Option<String> {
                         .and_then(|p| p.stages.first())
                         .and_then(|s| shell::command(&s.words))
                         .is_some_and(|c| {
-                            matches!(c.name.as_str(), "iex" | "invoke-expression") || shell::reads_program(&c)
+                            matches!(c.name.as_str(), "iex" | "invoke-expression")
+                                || shell::reads_program(&c)
+                                || shell::evals_input(&c)
                         })
                 });
                 if !runs {

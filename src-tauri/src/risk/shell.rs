@@ -3441,6 +3441,85 @@ pub fn reads_program(cmd: &Cmd) -> bool {
     true
 }
 
+/// Whether `cmd` is an interpreter whose inline program (`python3 -c`, `node
+/// -e`, `perl -e`, `ruby -e`, `php -r`, `deno eval`) runs the text it reads from
+/// standard input as code: `curl … | python3 -c 'exec(sys.stdin.read())'` runs
+/// the download as surely as `curl … | python3` does. The code has to both
+/// run text (`exec(`, `eval(`, `new Function(`, `system(`) and read standard
+/// input (`sys.stdin`, `open(0`, `readFileSync(0`, `<STDIN>`, `$stdin`,
+/// `php://stdin`), each written as a call, never as part of a longer word or a
+/// key: `exec_time`, `d["exec"]` and `$h{eval}` count for nothing. Perl's and
+/// Ruby's `-n` and `-p` read the input themselves, into `$_` (`perl -ne
+/// 'eval'`, `ruby -ne 'eval $_'`). Never a shell: what a shell is handed is read
+/// as commands (`handed_over`).
+pub fn evals_input(cmd: &Cmd) -> bool {
+    use regex::Regex;
+    use std::sync::LazyLock;
+    fn re(pattern: &str) -> Regex {
+        Regex::new(pattern).expect("bad pattern")
+    }
+    static PY_RUNS: LazyLock<Regex> =
+        LazyLock::new(|| re(r"(?-u:\b)(exec|eval|compile)\s*\(|(?-u:\b)os\s*\.\s*(system|popen)\s*\("));
+    static PY_READS: LazyLock<Regex> = LazyLock::new(|| {
+        re(
+            r"(?-u:\b)sys\s*\.\s*(__)?stdin(?-u:\b)|(?-u:\b)open\s*\(\s*0\s*[,)]|/dev/stdin|(?-u:\b)(raw_)?input\s*\(|(?-u:\b)fileinput(?-u:\b)|(?-u:\b)os\s*\.\s*read\s*\(\s*0\s*,",
+        )
+    });
+    static JS_RUNS: LazyLock<Regex> = LazyLock::new(|| {
+        re(
+            r"(?-u:\b)(eval|Function|execSync|execFileSync|spawnSync|runInThisContext|runInNewContext|runInContext|compileFunction|Script)\s*\(",
+        )
+    });
+    static JS_READS: LazyLock<Regex> = LazyLock::new(|| {
+        re(
+            r#"(?-u:\b)readFileSync\s*\(\s*(0\s*[,)]|["'`]/dev/stdin["'`])|(?-u:\b)readSync\s*\(\s*0\s*,|(?-u:\b)(process|Bun|Deno)\s*\.\s*stdin(?-u:\b)|/dev/stdin"#,
+        )
+    });
+    // A call: brackets, or (Perl, Ruby) a word, a variable or a quote after a
+    // space — not a quote, a `}` or a `]` right after the name, which makes it
+    // a key. `eval {…}` is Perl's block, not text; a bare `eval;` evals `$_`.
+    static PERL_RUNS: LazyLock<Regex> =
+        LazyLock::new(|| re(r"(?:^|[^\w$@%&:'\x22])(eval|system|exec)(\s*\(|\s+[^\s{}=,;)\]]|\s*;|\s*$)"));
+    static PERL_READS: LazyLock<Regex> = LazyLock::new(|| re(r"<\s*STDIN\s*>|<<?>>?|(?-u:\b)STDIN(?-u:\b)|/dev/stdin"));
+    static RUBY_RUNS: LazyLock<Regex> = LazyLock::new(|| {
+        re(r"(?:^|[^\w$@:'\x22])(eval|instance_eval|class_eval|module_eval|system|exec|spawn)(\s*\(|\s+[^\s{}=,;)\]])")
+    });
+    static RUBY_READS: LazyLock<Regex> =
+        LazyLock::new(|| re(r"(?-u:\b)(STDIN|ARGF)(?-u:\b)|\$stdin(?-u:\b)|(?-u:\b)gets(?-u:\b)|\$<|/dev/stdin"));
+    static PHP_RUNS: LazyLock<Regex> = LazyLock::new(|| {
+        re(
+            r"(?i)(?-u:\b)(eval|assert|create_function|system|exec|shell_exec|passthru|popen|proc_open)\s*\(|(?-u:\b)(include|require)(_once)?\s*\(?\s*['\x22](php://stdin|/dev/stdin)",
+        )
+    });
+    static PHP_READS: LazyLock<Regex> = LazyLock::new(|| re(r"(?-u:\b)STDIN(?-u:\b)|(?i)php://stdin|/dev/stdin"));
+    static BARE_EVAL: LazyLock<Regex> = LazyLock::new(|| re(r"(?-u:\b)eval\s*(;|$|\})"));
+
+    let n = cmd.name.as_str();
+    let Some(code) = inline_code(cmd) else { return false };
+    // Perl's and Ruby's -n and -p put each line of the input in `$_`, which
+    // then runs if the code hands `$_` (or, in Perl, nothing at all) to eval.
+    let loops = || {
+        cmd.args
+            .iter()
+            .take_while(|a| !matches!(a.as_str(), "-e" | "-E" | "--"))
+            .any(|a| short_group_has(a, 'n') || short_group_has(a, 'p'))
+    };
+    let line_by_line = |bare_eval: bool| loops() && (code.contains("$_") || bare_eval && BARE_EVAL.is_match(&code));
+    if is_python(n) {
+        PY_RUNS.is_match(&code) && PY_READS.is_match(&code)
+    } else if matches!(n, "node" | "nodejs" | "bun" | "deno") {
+        JS_RUNS.is_match(&code) && JS_READS.is_match(&code)
+    } else if n == "perl" {
+        PERL_RUNS.is_match(&code) && (PERL_READS.is_match(&code) || line_by_line(true))
+    } else if n == "ruby" {
+        RUBY_RUNS.is_match(&code) && (RUBY_READS.is_match(&code) || line_by_line(false))
+    } else if n == "php" {
+        PHP_RUNS.is_match(&code) && PHP_READS.is_match(&code)
+    } else {
+        false
+    }
+}
+
 /// The text a shell's `-c` runs. sh, bash, dash, ksh and zsh take the first
 /// operand after all their options — `bash -c -- 'x'`, `sh -c -x 'x'`,
 /// `bash -co pipefail 'x'` (each `o`/`O` takes a value; `+` groups are options
@@ -3481,7 +3560,7 @@ pub fn piped(pipes: &[Pipeline], want: Source) -> Option<String> {
             let ran = as_run(s, &vars);
             for words in std::iter::once(&s.words).chain(ran.as_ref()) {
                 let Some(cmd) = command(words) else { continue };
-                if seen && reads_program(&cmd) {
+                if seen && (reads_program(&cmd) || evals_input(&cmd)) {
                     return Some(pipe.stages.iter().map(Simple::text).collect::<Vec<_>>().join(" | "));
                 }
                 seen |= source_of(&cmd) == Some(want);
