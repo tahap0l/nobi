@@ -426,6 +426,8 @@ export const Bridge = {
   /** Native folder picker; null when cancelled. */
   pickFolder: (start?: string) => call<string | null>("pick_folder", { start: start ?? null }),
   closeSettingsWindow: () => call<void>("close_settings_window"),
+  /** Whether the settings window is on screen (null outside the app). */
+  settingsVisible: () => call<boolean>("settings_visible"),
 
   /** Writes to nobi.log in Nobi's data folder, next to the Rust lines. */
   log: (message: string) => call<void>("log_line", { message }),

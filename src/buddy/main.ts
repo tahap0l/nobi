@@ -10,7 +10,8 @@
 // (two minutes of calm, or as soon as the island itself sleeps or Nobi is
 // paused) the frame loop stops and costs nothing until something stirs it. With
 // the system's "reduce motion" setting the engine keeps still, so the loop also
-// stops whenever nothing changes.
+// stops whenever nothing changes. Switched off, it draws nothing at all: Rust
+// only hides its window, and a hidden WebView2 page still gets frames.
 
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { OwlEngine, type OwlEmote, type OwlMood } from "../baykus/owl";
@@ -47,6 +48,8 @@ const owl = new OwlEngine();
 let body = 96;
 
 let islandMood: OwlMood = "idle";
+/** The `buddy` setting: off, the window is hidden and nothing is drawn. */
+let enabled = true;
 let lastStir = performance.now();
 let running = false;
 let last = 0;
@@ -91,7 +94,7 @@ function wake() {
     window.clearTimeout(dozeTimer);
     dozeTimer = null;
   }
-  if (running || document.hidden) return;
+  if (running || document.hidden || !enabled) return;
   running = true;
   last = performance.now();
   requestAnimationFrame(frame);
@@ -117,6 +120,10 @@ function scheduleDoze() {
 }
 
 function frame(now: number) {
+  if (!enabled) {
+    running = false;
+    return;
+  }
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   if (!asleep && mayDoze() && !carried && now - lastStir > DOZE_MS) {
@@ -247,7 +254,12 @@ function carriedAlong() {
 
 function applySettings(s: Settings) {
   owl.setSkin(s.mascotTheme as MascotTheme);
-  stir();
+  const was = enabled;
+  enabled = s.buddy;
+  if (!enabled) return;
+  // Back on while the island sleeps (or Nobi is paused): it nods off with it.
+  if (!was && islandMood === "sleeping") doze();
+  else stir();
 }
 
 let settle: number | null = null;

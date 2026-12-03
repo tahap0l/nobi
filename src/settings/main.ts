@@ -3,6 +3,7 @@
 // first-run wizard and event sync with Rust.
 
 import "./settings.css";
+import { setPageShown } from "../baykus/embed";
 import { IS_TAURI, type QuietReason } from "../core/bridge";
 import { DEFAULT_SETTINGS, type Settings } from "../core/settings-model";
 import { guardWebview } from "../core/webview";
@@ -669,8 +670,48 @@ if (IS_TAURI) {
 
 // ── Start ─────────────────────────────────────────────────────────────────────
 
+/**
+ * Whether the window is on screen: Rust's word (`settings-visible`, and the
+ * answer at start) or the page's own `visibilitychange`, whichever comes first.
+ * WebView2 goes on calling a hidden window visible, so Rust's word is what
+ * stops the live mascots there.
+ */
+let shown = true;
+
+function setShown(next: boolean) {
+  if (next === shown) return;
+  shown = next;
+  setPageShown(next);
+  if (!next) {
+    // Hidden from elsewhere (the tray, the title bar, minimised): save what is
+    // saved, but leave the tab as it is. A hidden window keeps its fields, so
+    // a folder path half typed is still there, unsaved, when it comes back:
+    // minimising to look up the rest of the path must not trust "C:\Users\".
+    // Esc and the Close button (closeWindow) do settle it.
+    void flush();
+    return;
+  }
+  // The window is hidden, not closed: refresh what may have changed meanwhile.
+  void refreshQuiet();
+  void loadHookStatus().then(paintBadges);
+  void loadAgentStatuses().then(paintBadges);
+  TABS[active].onShow?.();
+}
+
 async function start() {
   await initApi();
+  // Created hidden at launch, and possibly shown before this page listened:
+  // ask, before anything animates.
+  let told = false;
+  await api.onEvent<boolean>("settings-visible", (visible) => {
+    told = true;
+    setShown(visible);
+  });
+  const visible = await api.settingsVisible();
+  if (!told) {
+    shown = visible ?? document.visibilityState === "visible";
+    setPageShown(shown);
+  }
   const boot = await api.boot();
   initSettings(boot?.settings ?? DEFAULT_SETTINGS);
   applySettingsTheme(settings().mascotTheme);
@@ -745,24 +786,9 @@ async function start() {
   // for something specific: a tab, or "hosgeldin" for the wizard. Unknown ids are ignored.
   void api.onEvent<string>("settings-tab", (target) => openTarget(target));
 
-  // The window is hidden, not closed: refresh what may have changed meanwhile.
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState !== "visible") {
-      // Hidden from elsewhere (the tray, the title bar, minimised): save what is
-      // saved, but leave the tab as it is. A hidden window keeps its fields, so
-      // a folder path half typed is still there, unsaved, when it comes back:
-      // minimising to look up the rest of the path must not trust "C:\Users\".
-      // Esc and the Close button (closeWindow) do settle it.
-      void flush();
-      return;
-    }
-    void refreshQuiet();
-    void loadHookStatus().then(paintBadges);
-    void loadAgentStatuses().then(paintBadges);
-    TABS[active].onShow?.();
-  });
+  document.addEventListener("visibilitychange", () => setShown(document.visibilityState === "visible"));
   window.setInterval(() => {
-    if (document.visibilityState === "visible") void refreshQuiet();
+    if (shown) void refreshQuiet();
   }, 30_000);
 }
 

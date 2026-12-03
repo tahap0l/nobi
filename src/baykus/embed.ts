@@ -17,6 +17,21 @@ export interface EmbeddedMascot {
 /** How long the pose is given to settle when nothing may move (reduced motion). */
 const SETTLE_STEPS = 120;
 
+/**
+ * Whether the page is on screen, for a page that is told rather than trusting
+ * `document.visibilityState`: WebView2 goes on calling a hidden window's page
+ * visible. The settings window follows Rust's word (`settings-visible`).
+ */
+let pageShown = true;
+const shownListeners = new Set<() => void>();
+
+/** The page went off screen, or came back: every mascot on it stops or goes on. */
+export function setPageShown(shown: boolean): void {
+  if (shown === pageShown) return;
+  pageShown = shown;
+  for (const listener of shownListeners) listener();
+}
+
 /** Fills `host` with an animated mascot that follows the pointer. */
 export function mountMascot(host: HTMLElement, theme: MascotTheme = "owl"): EmbeddedMascot {
   const engine = new OwlEngine();
@@ -60,7 +75,7 @@ export function mountMascot(host: HTMLElement, theme: MascotTheme = "owl"): Embe
   }
 
   function schedule() {
-    if (!frame && alive && visible && !still.matches && document.visibilityState === "visible") {
+    if (!frame && alive && visible && pageShown && !still.matches && document.visibilityState === "visible") {
       frame = requestAnimationFrame(tick);
     }
   }
@@ -92,6 +107,7 @@ export function mountMascot(host: HTMLElement, theme: MascotTheme = "owl"): Embe
   window.addEventListener("pointermove", look, { passive: true });
   document.addEventListener("visibilitychange", refresh);
   still.addEventListener("change", refresh);
+  shownListeners.add(refresh);
   refresh();
 
   return {
@@ -123,6 +139,7 @@ export function mountMascot(host: HTMLElement, theme: MascotTheme = "owl"): Embe
       window.removeEventListener("pointermove", look);
       document.removeEventListener("visibilitychange", refresh);
       still.removeEventListener("change", refresh);
+      shownListeners.delete(refresh);
       canvas.remove();
     },
   };

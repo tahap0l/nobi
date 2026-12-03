@@ -158,6 +158,7 @@ type BridgeUsed = Pick<
   | "hotkeysStatus"
   | "deleteOpenAiKey"
   | "closeSettingsWindow"
+  | "settingsVisible"
   | "buddyResetPosition"
   | "auditClear"
   | "agentHooksStatus"

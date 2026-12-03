@@ -167,6 +167,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   window is only hidden when closed, and nothing there put its audio to sleep again, so one
   preview left an audio thread working on silence (a few percent of a core) for the rest of the
   session. A preview now suspends it a moment after the sound ends.
+- **Hidden windows stop drawing.** A desktop mascot switched off and the live mascot on the
+  settings window's General tab kept drawing about sixty frames a second whenever something
+  happened, though their windows were hidden — on Windows, WebView2 goes on calling a hidden
+  window's page visible. The desktop mascot now draws nothing while it is off, and the settings
+  window follows Rust's word on whether it is on screen: its mascots stop when it is hidden, and
+  what it refreshes on being shown again (quiet hours, the hook badges, the open tab) now also
+  happens on Windows.
 - **Deleting Nobi's data deletes Nöbetçi's copy too, and it never comes back.** **Delete the
   application data** left the Nöbetçi folders Nobi had copied its data from (settings, rules and the
   whole history), and the next install copied them back. The uninstaller now removes them and the

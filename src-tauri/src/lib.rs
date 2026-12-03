@@ -1182,6 +1182,7 @@ fn create_settings_window(app: &AppHandle) {
                 tauri::WindowEvent::CloseRequested { api, .. } => {
                     api.prevent_close();
                     let _ = hidden.hide();
+                    let _ = handle.emit_to("settings", "settings-visible", false);
                     handle.state::<audit::Log>().forget();
                 }
                 // The island is always on top and, open, covers the top-centre of
@@ -1212,6 +1213,17 @@ pub fn show_settings_window(app: &AppHandle, tab: Option<&str>) {
     let _ = win.unminimize();
     let _ = win.show();
     let _ = win.set_focus();
+    let _ = app.emit_to("settings", "settings-visible", true);
+}
+
+/// Whether the settings window is on screen. Its page asks once at start (the
+/// window may have been shown before the page listened) and then follows
+/// `settings-visible`, sent whenever Rust shows or hides the window: WebView2
+/// goes on reporting a hidden window's page as visible, so the page's own
+/// `visibilitychange` cannot be relied on to stop what it animates.
+#[tauri::command]
+fn settings_visible(app: AppHandle) -> bool {
+    settings_window(&app).and_then(|win| win.is_visible().ok()).unwrap_or(true)
 }
 
 #[tauri::command]
@@ -1225,6 +1237,7 @@ fn close_settings_window(app: AppHandle) {
     if let Some(win) = settings_window(&app) {
         let _ = win.hide();
     }
+    let _ = app.emit_to("settings", "settings-visible", false);
     // The History tab is the only reader of the parsed history.
     app.state::<audit::Log>().forget();
 }
@@ -1369,6 +1382,7 @@ pub fn run() {
             log_line,
             open_settings_window,
             close_settings_window,
+            settings_visible,
             buddy::buddy_reset_position,
             buddy::buddy_resize_by,
             buddy::buddy_ready,
@@ -1548,6 +1562,7 @@ mod tests {
             | "open_location"
             | "pick_folder"
             | "close_settings_window"
+            | "settings_visible"
             | "buddy_reset_position"
             | "hooks_status"
             | "hooks_preview"

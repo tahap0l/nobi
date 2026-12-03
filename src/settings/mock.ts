@@ -1816,6 +1816,7 @@ export function createMockApi(): Api {
       return picks[Math.floor(Math.random() * picks.length)];
     },
     closeSettingsWindow: async () => {},
+    settingsVisible: async () => true,
     hooksStatus: async () => clone(hookStatus),
     agentHooksStatus: async (provider: AgentProvider) => clone(agentStatus(provider)),
     agentHooksPreview: async (provider: AgentProvider, install: boolean): Promise<HookPreview> => {
