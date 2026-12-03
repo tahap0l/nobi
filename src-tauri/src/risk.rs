@@ -211,8 +211,8 @@ const L_PERSISTENCE: Label =
 const L_CLAUDE_SETTINGS: Label =
     ("Claude Code izin/hook ayarlarını değiştiriyor", "Changes Claude Code permission/hook settings");
 const L_CLAUDE_HOOKS: Label = (
-    "Claude Code hook/eklenti/agent dosyası (otomatik çalışabilir)",
-    "Claude Code hook, plugin or agent file (may run automatically)",
+    "Ajan hook/komut/beceri/eklenti dosyası (otomatik çalışabilir)",
+    "Agent hook, command, skill or plugin file (may run automatically)",
 );
 const L_SETTINGS_TOUCH: Label =
     ("Ajanın izin/hook ayarlarına dokunuyor", "Touches an agent's permission or hook settings");
@@ -220,6 +220,9 @@ const L_AGENT_HOOKS: Label =
     ("Codex veya Cursor hook/onay ayarlarını değiştiriyor", "Changes Codex or Cursor hook or approval settings");
 const L_MCP_CONFIG: Label =
     ("MCP sunucu yapılandırması (komut çalıştırır)", "MCP server configuration (runs commands)");
+const L_KILL: Label = ("Süreç sonlandırıyor", "Kills processes");
+const L_KILL_ALL: Label =
+    ("Sahip olduğun tüm süreçlere sinyal gönderiyor (Nobi dahil)", "Signals every process you own, Nobi included");
 const L_AGENT_UNGUARDED: Label = (
     "Onay sormayan bir ajan başlatıyor (Nobi ne yaptığını göremez)",
     "Starts an agent that won't ask for approval (Nobi can't see what it does)",
@@ -331,6 +334,10 @@ const ROOTISH: &str = r#"["']?(/|/\*|~|~/|~/\*|~/\.\*|~[a-z_][\w-]*/?|\$home"?/?
 /// `/usr/bin/nobi`.
 const SELF_DIRS: &str = r#"(?:(?:^|[\\/\s"'=:(])(?:appdata[\\/]+(?:local|roaming)|%(?:local)?appdata%|\$env:(?:local)?appdata|\$\{?(?:local)?appdata\}?|program files(?: \(x86\))?|library[\\/]+application(?: |\\ |%20)support|\.config|\$\{?xdg_(?:config|data|state)_home\}?|\.local[\\/]+(?:share|state)|/usr(?:/local)?/(?:bin|lib|lib64|libexec)|/opt)[\\/]+(?:nobi|nobetci)(?:-hook)?(?:\.exe)?|(?:^|[\\/\s"'=:(])applications[\\/]+(?:nobi|nobetci)\.app|(?:^|[\\/\s"'=:(])tmp[\\/]+(?:nobi|nobetci)-\d+|\[environment\]::getfolderpath\(\s*['"](?:local)?applicationdata['"]\s*\)\s*\+\s*['"][\\/]+(?:nobi|nobetci)|(?:join-path|\[(?:system\.)?io\.path\]::combine\()\s*(?:-path\s+)?["']?(?:\$env:(?:local)?appdata|%(?:local)?appdata%|\[environment\]::getfolderpath\(\s*['"](?:local)?applicationdata['"]\s*\))["']?\s*,?\s*(?:-childpath\s+)?["']?(?:nobi|nobetci))(?:[\\/\s"',;&|)]|$)"#;
 
+/// Paste sites, request catchers, tunnels and chat webhooks: where a command
+/// or a web request may send data out. One list for commands and WebFetch.
+const EXFIL_HOSTS: &str = r"pastebin\.com|transfer\.sh|webhook\.site|requestbin|pipedream\.net|discord(app)?\.com/api/webhooks|api\.telegram\.org|interact\.sh|oast\.(fun|me|site|live|pro|online)|oastify\.com|burpcollaborator|ngrok\.(io|app|dev)|ngrok-free\.(app|dev)|trycloudflare\.com|\bloca\.lt\b|\bserveo\.net\b|\blocalhost\.run\b|requestcatcher\.com|beeceptor\.com|hastebin\.com|\bpaste\.ee\b|\b0x0\.st\b";
+
 /// Ways of putting something in a file that a pattern can see in front of the
 /// path; the reading of the command knows many more.
 const WRITE_VERBS: &str = r"(>|\btee\b|set-content|out-file|add-content|\bcp\b|\bcopy\b|\bmv\b|\bmove\b|copy-item|move-item|\bsed\s+(-\w+\s+)*-i|\bperl\s+-\w*i|new-item|\bni\b|\bdel\b|\berase\b|\brm\b|\brmdir\b|\brd\b|remove-item|\bri\b|\bren\b|rename-item|\bmklink\b|\bln\b|\bchmod\b|\bchown\b|\bchgrp\b|\bchattr\b|\bicacls\b|\battrib\b|\btakeown\b|\btruncate\b|\bunlink\b|\bshred\b|\binstall\b|\bditto\b|\brsync\b|\bscp\b|\bxcopy\b|\brobocopy\b|\bdd\b[^\n;&|]*\bof=|\bcurl(\.exe)?\b[^\n;&|]*\s(-\w*o|--output)\b|\bgit(\.exe)?\b[^\n;&|]*\s--output(=|\s)|\bwget\b[^\n;&|]*\s(-\w*O|--output-document)|-outfile\b)";
@@ -418,6 +425,14 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             &format!(
                 r#"\b({SHELL_NAMES}|python[\d.]*|node|perl|ruby|php|pwsh|powershell|osascript)(\.exe)?\b[^\n]*?\s-[\w-]*[ce]\w*(\s+[^\s"'$`]+)*?\s+["']?(\$\(|`)\s*((sudo|env)\s+)?(curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod)\b|\beval\s+["']?(\$\(|`)\s*((sudo|env)\s+)?(curl|wget|iwr|irm)\b|(^|[\s;&|(`])({SHELL_NAMES}|source|\.|python[\d.]*|node|perl|ruby|php)(\s+-\S+)*\s+(<\s*)?<\(\s*((sudo|env)\s+)?(curl|wget)\b|\b({SHELL_NAMES}|python[\d.]*|node|perl|ruby|php)(\s+-\S+)*\s+<<<\s*["']?(\$\(|`)\s*(curl|wget)\b"#
             ),
+        ),
+        rule(
+            "download_exec",
+            Critical,
+            L_DOWNLOAD_EXEC,
+            Tag::None,
+            // A remote script run with permissions: `deno run -A https://…`.
+            r"\bdeno\s+(run|install)\s+((-n|--name|-c|--config|--root|--import-map|--lock)\s+\S+\s+|-\S+\s+)*(-\w*A\w*|--allow-[\w-]+(=\S*)?)\s+((-n|--name|-c|--config|--root|--import-map|--lock)\s+\S+\s+|-\S+\s+)*https?://",
         ),
         rule(
             "encoded",
@@ -570,7 +585,7 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             High,
             L_PERSISTENCE,
             Tag::None,
-            r"schtasks(\.exe)?\s+/create|register-scheduledtask|new-scheduledtask|\\currentversion\\run(once)?\b|\bnew-service\b|\bsc(\.exe)?\s+create\b|start menu\\programs\\startup|shell:startup|\bcrontab\s+(-u\s+\S+\s+)?(-e\b|-(\s|$|[;&|)])|[^-\s]\S*)|\bsystemctl\s+((--?[\w-]+(=\S+)?)\s+)*(enable|reenable|link|preset)\b|\bloginctl\s+enable-linger\b|launchctl\s+(load|bootstrap|enable|submit)\b|(>|\btee\b|\bcp\b|\bmv\b|\bln\b|\bditto\b|\binstall\b|\btouch\b)[^\n]*library[\\/]+launch(agents|daemons)[\\/]|\bsfltool\s+add|make\s+(new\s+)?login\s+item|com\.apple\.loginwindow\s+(login|logout)hook",
+            r#"schtasks(\.exe)?\s+/create|register-scheduledtask|new-scheduledtask|\\currentversion\\run(once)?\b|\bnew-service\b|\bsc(\.exe)?\s+create\b|start menu\\programs\\startup|shell:startup|\bcrontab\s+(-u\s+\S+\s+)?(-e\b|-(\s|$|[;&|)])|[^-\s]\S*)|\bsystemctl\s+((--?[\w-]+(=\S+)?)\s+)*(enable|reenable|link|preset)\b|\bloginctl\s+enable-linger\b|launchctl\s+(load|bootstrap|enable|submit)\b|(>|\btee\b|\bcp\b|\bmv\b|\bln\b|\bditto\b|\binstall\b|\btouch\b)[^\n]*library[\\/]+launch(agents|daemons)[\\/]|\bsfltool\s+add|make\s+(new\s+)?login\s+item|com\.apple\.loginwindow\s+(login|logout)hook|systemd-run\b[^\n;&|]*\s--on-(calendar|active|boot|startup|unit-active|unit-inactive)\b|(\bdefaults\s+write|\bplutil\s+(-\w+\s+)*-(create|insert|replace|convert)\b|plistbuddy\b[^\n]*-c\s*["']?(add|set|merge|import|copy)\b)[^\n;&|]*library[\\/]+launch(agents|daemons)[\\/]|getfolderpath\(\s*(\[environment\+specialfolder\]::|['"])(common)?startup\b[^\n]*(set-content|out-file|copy|writealltext|new-item)|(set-wmiinstance|new-ciminstance|register-wmievent|\[wmiclass\])[^\n]*(__eventfilter|__filtertoconsumerbinding|commandlineeventconsumer|activescripteventconsumer)|\bwmic\b[^\n]*root\\subscription[^\n]*\bcreate\b|(\breg(\.exe)?\s+add|set-itemproperty|new-itemproperty|new-item)\b[^\n]*(image file execution options|silentprocessexit|\\shell\\open\\command)|\bat\s+(now|noon|midnight|teatime|\d{1,2}(:\d\d)?\s*(am|pm)?)\b"#,
         ),
         // Settings that make git run a program: a hooks folder of one's own,
         // an fsmonitor, an ssh command, an alias that shells out.
@@ -600,7 +615,7 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             High,
             ("Betik güvenlik politikasını devre dışı bırakıyor", "Disables the script execution policy"),
             Tag::None,
-            r"set-executionpolicy\s+(-\w+\s+)*(bypass|unrestricted)|-executionpolicy\s+(bypass|unrestricted)",
+            r#"set-executionpolicy\b[^\n;|&]*?\s["']?(bypass|unrestricted)\b|\b(powershell|pwsh)(\.exe)?\b[^\n;|&]*[\s"'][-/](ep|ex(e(c(u(t(i(o(n(p(o(l(i(c(y)?)?)?)?)?)?)?)?)?)?)?)?)?)(\s+|:)["']?(bypass|unrestricted)\b|-executionpolicy(\s+|:)["']?(bypass|unrestricted)\b|psexecutionpolicypreference\s*=\s*["']?(bypass|unrestricted)\b"#,
         ),
         rule(
             "secrets",
@@ -608,7 +623,7 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             ("Gizli bilgi / kimlik dosyasına erişiyor", "Accesses secrets or credential files"),
             Tag::Secret,
             // `.env.example` and its kin hold placeholders, not secrets.
-            r#"((^|[\s'"=:/\\~(])\.(ssh|gnupg|azure|password-store)([\s'"\\/;&|)<>,]|$)|(^|[\s'"=:/\\~(])\.(aws|kube)([\s'";&|)<>,]|[\\/]?($|[\s'";&|)<>,]))|\bid_(rsa|dsa|ecdsa|ed25519)\b|\.aws[\\/]credentials|\.config[\\/]gcloud|\.kube[\\/]config|\.docker[\\/]config\.json|\.git-credentials|\.netrc\b|\.npmrc\b|\.pypirc\b|\.pgpass\b|(^|[\s\\/'"=@])\.env(\.[\w-]+)?\b|credentials\.json|\bsecrets?\.(json|ya?ml|toml)\b|\bcmdkey\b|\bvaultcmd\b|get-storedcredential|\bmimikatz\b|\blsass\b|reg(\.exe)?\s+save\s+hklm\\(sam|security|system)|login data|web data|network[\\/]cookies|cookies\.sqlite|wallet\.dat|\bsecurity\s+(find-(generic|internet)-password|dump-keychain|export)\b|library[\\/]+keychains[\\/]|library[\\/]+cookies[\\/])"#,
+            r#"((^|[\s'"=:/\\~(])\.(ssh|gnupg|azure|password-store)([\s'"\\/;&|)<>,]|$)|(^|[\s'"=:/\\~(])\.(aws|kube)([\s'";&|)<>,]|[\\/]?($|[\s'";&|)<>,]))|\bid_(rsa|dsa|ecdsa|ed25519)\b|\.aws[\\/]credentials|\.config[\\/]gcloud|\.kube[\\/]config|\.docker[\\/]config\.json|\.git-credentials|\.netrc\b|\.npmrc\b|\.pypirc\b|\.pgpass\b|(^|[\s\\/'"=@])\.env(\.[\w-]+)?\b|credentials\.json|\bsecrets?\.(json|ya?ml|toml)\b|\bcmdkey\b|\bvaultcmd\b|get-storedcredential|\bmimikatz\b|\blsass\b|reg(\.exe)?\s+save\s+hklm\\(sam|security|system)|login(\\?\s|%20| )data|web(\\?\s|%20| )data|network[\\/]cookies|\.codex[\\/]auth\.json|\bgh[\\/]hosts\.ya?ml|github cli[\\/]hosts\.ya?ml|(\.mozilla|mozilla|firefox|thunderbird|librewolf)[\\/][^\n]*(logins(-backup)?\.json|key[34]\.db|signons\.sqlite)|cookies\.sqlite|wallet\.dat|\bsecurity\s+(find-(generic|internet)-password|dump-keychain|export)\b|library[\\/]+keychains[\\/]|library[\\/]+cookies[\\/])"#,
         )
         .except(names_a_template),
         rule(
@@ -616,7 +631,7 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             High,
             ("Bilinen veri sızdırma servisine gönderiyor", "Sends to a known data-exfiltration service"),
             Tag::Exfil,
-            r"pastebin\.com|transfer\.sh|webhook\.site|requestbin|ngrok\.(io|app)|pipedream\.net|discord(app)?\.com/api/webhooks|api\.telegram\.org|interact\.sh|oast\.(fun|me|site)|burpcollaborator",
+            EXFIL_HOSTS,
         ),
         rule(
             "permissions",
@@ -722,9 +737,9 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
         rule(
             "kill",
             Medium,
-            ("Süreç sonlandırıyor", "Kills processes"),
+            L_KILL,
             Tag::None,
-            r"taskkill\b[^\n]*/f|stop-process\b|\bkill\s+-9\b|\bpkill\b|\bkillall\b",
+            r"taskkill\b[^\n]*(/f|/im)\b|stop-process\b|\bkill\s+-9\b|\bpkill\b|\bkillall\b",
         ),
         rule(
             "package_install",
@@ -733,7 +748,7 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             Tag::None,
             // A bare `npx tsc` runs what the project already installed; auto-confirm, a
             // pinned version or a create-* scaffolder means fetching new code.
-            r"\b(npm|pnpm|yarn|bun)\s+(i|install|add)\s+(-\S+\s+)*[@\w]|\bnpx\s+(-y|--yes)\b|\bnpx\s+(-\S+\s+)*(@[\w.-]+/)?[\w.-]+@|\bnpx\s+(-\S+\s+)*create-|\bnpm\s+(exec|init)\s|pnpm\s+dlx|\bbunx\s|\bpip3?\s+install\s+(-(U|q|-upgrade|-user|-quiet|-pre|-no-cache-dir)\s+)*[a-z0-9_\[]|\buv\s+(pip\s+install|add|tool\s+install)|\buvx\s|pipx\s+(install|run)|cargo\s+install|go\s+install|gem\s+install|winget\s+install|choco(latey)?\s+install|scoop\s+install|brew\s+install|apt(-get)?\s+install|install-module|install-package",
+            r"\b(npm|pnpm|yarn|bun)\s+(i|install|add)\s+(-\S+\s+)*[@\w]|\bnpx\s+(-y|--yes)\b|\bnpx\s+(-\S+\s+)*(@[\w.-]+/)?[\w.-]+@|\bnpx\s+(-\S+\s+)*create-|\bnpm\s+(exec|init)\s|pnpm\s+dlx|\bbunx\s|\bpip3?\s+install\s+(-(U|q|-upgrade|-user|-quiet|-pre|-no-cache-dir)\s+)*[a-z0-9_\[]|\buv\s+(pip\s+install|add|tool\s+install)|\buvx\s|pipx\s+(install|run)|cargo\s+install|go\s+install|gem\s+install|winget\s+install|choco(latey)?\s+install|scoop\s+install|brew\s+install|apt(-get)?\s+install|install-module|install-package|\bpip3?\s+install\b[^\n;&|]*\s(-i|--index-url|--extra-index-url|-f|--find-links|--trusted-host)(=|\s)|\bpip3?\s+install\s+(-\S+\s+)*(--break-system-packages|--no-deps|--force-reinstall|-I|--ignore-installed)\s+[a-z0-9_\[]|\bnpx\s+(-\S+\s+)*(https?://|github:|gitlab:|bitbucket:|gist:|git(\+\w+)?://)|\bnpx\s+(-\S+\s+)*(-p|--package)(=|\s)|\byarn\s+dlx\b|\bbun\s+x\s|\bgo\s+run\s+(-\S+\s+)*[^\s@./-][^\s@]*@\S+|\bdeno\s+(run|install)\s+((-n|--name|-c|--config|--root|--import-map|--lock)\s+\S+\s+|-\S+\s+)*(https?://|npm:|jsr:)",
         ),
         rule(
             "dynamic_exec",
@@ -829,6 +844,9 @@ const DETECTORS: &[Detector] = &[
         label: L_AGENT_UNGUARDED,
         find: shell::starts_unguarded_agent,
     },
+    // `kill -1` signals every process the user owns, Nobi and the agents too.
+    Detector { category: "kill", level: High, label: L_KILL_ALL, find: shell::kills_everything },
+    Detector { category: "kill", level: Medium, label: L_KILL, find: shell::kills_hard },
     // `claude mcp add …`, `codex mcp add …`: the agent's MCP configuration,
     // which runs the server's command.
     Detector { category: "mcp_config", level: High, label: L_MCP_CONFIG, find: shell::adds_mcp_server },
@@ -1207,7 +1225,7 @@ static WRITE_PATH_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             Critical,
             L_AGENT_HOOKS,
             Tag::None,
-            r"(^|[\\/])\.(codex|cursor)[\\/]hooks\.json$|(^|[\\/])\.codex[\\/]config\.toml$",
+            r"(^|[\\/])\.(codex|cursor)[\\/]hooks\.json$|(^|[\\/])\.codex[\\/]config\.toml$|(^|[\\/])\.cursor[\\/]cli(-config)?\.json$",
         ),
         rule(
             "ssh",
@@ -1221,7 +1239,7 @@ static WRITE_PATH_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             High,
             L_CLAUDE_HOOKS,
             Tag::None,
-            r"(^|[\\/])(\.claude|(\$\{?|\$env:|%)claude_config_dir[}%]?)[\\/](hooks|agents|commands|skills|plugins)([\\/]|$)",
+            r"(^|[\\/])(\.claude|(\$\{?|\$env:|%)claude_config_dir[}%]?)[\\/](hooks|agents|commands|skills|plugins)([\\/]|$)|(^|[\\/])\.codex[\\/](prompts|skills)([\\/]|$)|(^|[\\/])\.cursor[\\/]commands([\\/]|$)",
         ),
         rule(
             "mcp_config",
@@ -1290,9 +1308,9 @@ static WRITE_PATH_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
         rule(
             "claude_md",
             Medium,
-            ("Claude talimat dosyası", "Claude instructions file"),
+            ("Ajan talimat dosyası (CLAUDE.md, AGENTS.md, Cursor kuralları)", "Agent instructions file (CLAUDE.md, AGENTS.md, Cursor rules)"),
             Tag::None,
-            r"(^|[\\/])claude(\.local)?\.md$",
+            r"(^|[\\/])(claude(\.local)?|agents(\.override)?)\.md$|(^|[\\/])\.cursorrules$|(^|[\\/])\.cursor[\\/]rules[\\/]",
         ),
         rule(
             "build_files",
@@ -1342,7 +1360,7 @@ static READ_PATH_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
         Tag::Secret,
         // Browser stores by their real names (`Cookies`, `cookies.sqlite`,
         // `Login Data`), not every file with "cookies" in it.
-        r"(^|[\\/])\.ssh[\\/]|(^|[\\/])\.(ssh|aws|gnupg)[\\/]?$|\bid_(rsa|dsa|ecdsa|ed25519)\b|(^|[\\/])\.env(\.[\w-]+)?$|(^|[\\/_.-])credentials(\.(json|csv|xml|ya?ml|toml|ini|db|txt))?$|(^|[\\/])secrets?\.(json|ya?ml|toml)$|\.(pem|key|pfx|p12|ppk)$|(^|[\\/])\.(npmrc|pypirc|git-credentials|netrc|pgpass)$|[\\/]\.aws[\\/]|[\\/]\.kube[\\/]config$|[\\/]\.gnupg[\\/]|[\\/]library[\\/]keychains[\\/]|[\\/]\.config[\\/]gcloud[\\/]|(^|[\\/])(login data|web data)( for account)?$|(^|[\\/])cookies(\.(sqlite|binarycookies|txt|json|db))?$",
+        r"(^|[\\/])\.ssh[\\/]|(^|[\\/])\.(ssh|aws|gnupg)[\\/]?$|\bid_(rsa|dsa|ecdsa|ed25519)\b|(^|[\\/])\.env(\.[\w-]+)?$|(^|[\\/_.-])credentials(\.(json|csv|xml|ya?ml|toml|ini|db|txt))?$|(^|[\\/])secrets?\.(json|ya?ml|toml)$|\.(pem|key|pfx|p12|ppk)$|(^|[\\/])\.(npmrc|pypirc|git-credentials|netrc|pgpass)$|[\\/]\.aws[\\/]|[\\/]\.kube[\\/]config$|[\\/]\.gnupg[\\/]|[\\/]library[\\/]keychains[\\/]|[\\/]\.config[\\/]gcloud[\\/]|(^|[\\/])(login data|web data)( for account)?$|(^|[\\/])cookies(\.(sqlite|binarycookies|txt|json|db))?$|[\\/]\.docker[\\/]config\.json$|[\\/]\.azure[\\/]|[\\/]\.password-store[\\/]|(^|[\\/])wallet\.dat$|\.(jks|keystore)$|[\\/]\.codex[\\/]auth\.json$|[\\/](gh|github cli)[\\/]hosts\.ya?ml$|[\\/](\.mozilla|mozilla|firefox|thunderbird|librewolf)[\\/](.*[\\/])?(logins(-backup)?\.json|key[34]\.db|signons\.sqlite)$|(^|[\\/])\.vault-token$|[\\/]\.terraform\.d[\\/]credentials\.tfrc\.json$",
     )]
 });
 
@@ -1355,7 +1373,7 @@ static WEB_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             High,
             ("Bilinen veri sızdırma servisine gidiyor", "Goes to a known data-exfiltration service"),
             Tag::Exfil,
-            r"pastebin\.com|transfer\.sh|webhook\.site|requestbin|ngrok\.(io|app)|pipedream\.net|interact\.sh|oast\.(fun|me|site)|burpcollaborator",
+            EXFIL_HOSTS,
         ),
         rule(
             "raw_ip",

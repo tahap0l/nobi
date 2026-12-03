@@ -3640,6 +3640,53 @@ pub fn powers_off(pipes: &[Pipeline]) -> Option<String> {
     })
 }
 
+/// What `kill` is told: its signal (as written, upper-case, without SIG) and
+/// its targets. `-s X`, `-n X`, `--signal[=]X`, `-X`, `--`.
+fn kill_parts(args: &[String]) -> (Option<String>, Vec<&str>) {
+    let mut signal = None;
+    let mut targets = Vec::new();
+    let mut i = 0;
+    let mut options = true;
+    while let Some(a) = args.get(i) {
+        i += 1;
+        if options && a == "--" {
+            options = false;
+        } else if options && matches!(a.as_str(), "-s" | "-n" | "--signal") {
+            signal = args.get(i).cloned();
+            i += 1;
+        } else if let Some(v) = a.strip_prefix("--signal=").filter(|_| options) {
+            signal = Some(v.to_string());
+        } else if options && a.len() > 1 && a.starts_with('-') && signal.is_none() && !(a == "-1" && i >= args.len()) {
+            // `-TERM`, `-9`; a lone `-1` is the target "every process", but
+            // `-1 1234` is SIGHUP to 1234.
+            signal = Some(a[1..].to_string());
+        } else {
+            options = false;
+            targets.push(a.as_str());
+        }
+    }
+    (signal.map(|s| s.to_ascii_uppercase().trim_start_matches("SIG").to_string()), targets)
+}
+
+/// `kill` sent to every process the user owns (`kill -1`, `kill -TERM -1`,
+/// `kill -- -1`): Nobi and every agent included.
+pub fn kills_everything(pipes: &[Pipeline]) -> Option<String> {
+    first(pipes, |_, c| c.name == "kill" && kill_parts(c.args).1.contains(&"-1"))
+}
+
+/// `kill` that force-kills (SIGKILL in any spelling) or signals a process
+/// group (`kill -- -1234`).
+pub fn kills_hard(pipes: &[Pipeline]) -> Option<String> {
+    first(pipes, |_, c| {
+        if c.name != "kill" {
+            return false;
+        }
+        let (signal, targets) = kill_parts(c.args);
+        signal.as_deref().is_some_and(|s| s == "KILL" || s == "9")
+            || targets.iter().any(|t| t.starts_with('-') && *t != "-1" && t[1..].chars().all(|c| c.is_ascii_digit()))
+    })
+}
+
 /// `rimraf` run as a program — `npx rimraf dist` — not installed as a package.
 pub fn runs_rimraf(pipes: &[Pipeline]) -> Option<String> {
     first(pipes, |_, c| {

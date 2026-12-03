@@ -507,7 +507,7 @@ Linux'ta YÜKSEK ve KRİTİK istekler basılı tutmayla değil, terminalde onayl
   onayları ya da hook'ları kapalı başlatmak (`claude --dangerously-skip-permissions`, `codex --yolo`,
   `gemini -y`) ve bir ajanın komut satırıyla MCP sunucusu eklemek (`claude mcp add`); git'e
   komutun seçtiği bir programı çalıştırtmak (`git -c diff.external=…`, `git config core.pager …`,
-  `ext::` aktarımı); `mshta`, `regsvr32 /i:`, `certutil -urlcache`
+  `ext::` aktarımı); sahip olduğun tüm süreçlere sinyal göndermek (`kill -1`); `mshta`, `regsvr32 /i:`, `certutil -urlcache`
   ya da `bitsadmin /transfer` gibi şüpheli yerleşik Windows araçları; PowerShell betik
   politikasını devre dışı bırakmak; kimlik ve sır dosyaları — bir programa `--env-file` ile
   yüklenen `.env` dahil (program yüklediğini ekrana yazdırabilir); bilinen veri sızdırma servisleri
@@ -520,7 +520,8 @@ Linux'ta YÜKSEK ve KRİTİK istekler basılı tutmayla değil, terminalde onayl
   da boşluk dizileriyle gözden kaçırılan içerik.
 - **ORTA** — dışarı veri göndermek (`curl -d`, `nc`, `scp`, uzak bir hedefe `rsync`, FTP,
   `Send-MailMessage`); ortam değişkenlerini dökmek; kayıt defteri değişiklikleri ve `setx`;
-  süreç sonlandırmak; paket kurmak ya da paket deposundan indirip doğrudan çalıştırmak
+  süreçleri zorla ya da adıyla sonlandırmak (`kill -9`, `pkill`, `killall`, `taskkill /f`,
+  `Stop-Process`); paket kurmak ya da paket deposundan indirip doğrudan çalıştırmak
   (`npm i`, `npx -y`, `pip install`, `winget install`, `brew install` …); dinamik kod (`iex`,
   `eval`, `python -c`, `node -e`, `osascript -e`); `git push`; PR ya da issue açmak, yorum yazmak, gist oluşturmak gibi GitHub'da
   herkesin göreceği işlemler; Claude Code ayarlarına dokunmak; çok uzun komutlar.

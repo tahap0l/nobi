@@ -500,7 +500,8 @@ On Linux, HIGH and CRITICAL requests are approved in the terminal instead of wit
   a script that loads XTest or uinput); starting an agent with its approvals or hooks off
   (`claude --dangerously-skip-permissions`, `codex --yolo`, `gemini -y`) and adding MCP servers
   through an agent's CLI (`claude mcp add`); git told to run a program of the command's choosing
-  (`git -c diff.external=…`, `git config core.pager …`, the `ext::` transport); suspicious
+  (`git -c diff.external=…`, `git config core.pager …`, the `ext::` transport); signalling every
+  process you own (`kill -1`); suspicious
   built-in Windows tools such as `mshta`,
   `regsvr32 /i:`, `certutil -urlcache` or `bitsadmin /transfer`; bypassing the PowerShell
   execution policy; credential and secret files, including a `.env` loaded into a program with
@@ -514,8 +515,8 @@ On Linux, HIGH and CRITICAL requests are approved in the terminal instead of wit
   GitHub API; invisible or direction-changing characters; content pushed out of view by long runs
   of blank lines or spaces.
 - **MEDIUM** — sending data out (`curl -d`, `nc`, `scp`, `rsync` to a remote, FTP,
-  `Send-MailMessage`); dumping environment variables; registry changes and `setx`; killing
-  processes; installing packages or running them straight from a registry (`npm i`, `npx -y`,
+  `Send-MailMessage`); dumping environment variables; registry changes and `setx`; force-killing
+  processes or killing them by name (`kill -9`, `pkill`, `killall`, `taskkill /f`, `Stop-Process`); installing packages or running them straight from a registry (`npm i`, `npx -y`,
   `pip install`, `winget install`, `brew install` …); dynamic code (`iex`, `eval`, `python -c`,
   `node -e`, `osascript -e`);
   `git push`; public GitHub actions such as opening PRs or issues, commenting or creating gists;
