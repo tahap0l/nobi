@@ -2611,3 +2611,27 @@ fn a_program_named_at_run_time_is_read_or_left_to_a_person() {
         ],
     );
 }
+
+#[test]
+fn escapes_printf_and_echo_decode_are_read_when_piped_into_a_shell() {
+    // printf-escapes-not-decoded: only \n and \t were decoded, so hex, octal
+    // and unicode escapes piped into a shell read as no command at all.
+    levels(
+        "Bash",
+        &[
+            // printf '\x73\x75\x64\x6f id' | sh  → sudo id
+            ("printf '\\x73\\x75\\x64\\x6f id' | sh", High),
+            // octal: \163\165\144\157 → sudo
+            ("printf '\\163\\165\\144\\157 id\\n' | bash", High),
+            ("echo -e '\\x72\\x6d -rf ~' | sh", Critical),
+            ("printf '%b' '\\x72\\x6d -rf ~' | sh", Critical),
+            ("printf '%s -rf ~' rm | sh", Critical),
+            ("printf '\\u0073udo id' | sh", High),
+            // Everyday printf and $'…' stay low.
+            ("printf '%s\\n' hello", Low),
+            ("printf 'a\\tb\\n' | cut -f1", Low),
+            ("IFS=$'\\n' read -r line < file.txt", Low),
+            ("cut -d $'\\t' -f2 data.tsv", Low),
+        ],
+    );
+}

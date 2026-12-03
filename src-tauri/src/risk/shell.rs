@@ -4899,6 +4899,77 @@ fn tails(args: &[String]) -> Vec<String> {
 /// The text a command prints as it is written: `echo`'s words, `printf`'s
 /// format and arguments (`\n` read as a line break), what a here-document or
 /// here-string hands `cat` or `tee`, a PowerShell string standing alone.
+/// Text with printf's or `echo -e`'s escapes decoded: `\\n`, `\\t` and the
+/// other letters, `\\xHH`, octal (`\\NNN` for printf, `\\0NNN` for echo),
+/// `\\uHHHH`, `\\UHHHHHHHH`; `\\c` ends the output. At most 64 KiB.
+fn unescape(text: &str, printf: bool) -> String {
+    let mut out = String::new();
+    let mut chars = text.chars().peekable();
+    let digits = |chars: &mut std::iter::Peekable<std::str::Chars>, radix: u32, max: usize| -> Option<u32> {
+        let mut value: Option<u32> = None;
+        for _ in 0..max {
+            match chars.peek().and_then(|c| c.to_digit(radix)) {
+                Some(d) => {
+                    value = Some(value.unwrap_or(0) * radix + d);
+                    chars.next();
+                }
+                None => break,
+            }
+        }
+        value
+    };
+    while let Some(c) = chars.next() {
+        if out.len() > 64 * 1024 {
+            break;
+        }
+        if c != '\\' {
+            out.push(c);
+            continue;
+        }
+        let Some(e) = chars.next() else {
+            out.push('\\');
+            break;
+        };
+        let decoded = match e {
+            'n' => Some('\n'),
+            't' => Some('\t'),
+            'r' => Some('\r'),
+            'a' => Some('\u{7}'),
+            'b' => Some('\u{8}'),
+            'e' | 'E' => Some('\u{1b}'),
+            'f' => Some('\u{c}'),
+            'v' => Some('\u{b}'),
+            '\\' => Some('\\'),
+            '\'' => Some('\''),
+            '"' => Some('"'),
+            'c' => break,
+            'x' => digits(&mut chars, 16, 2).and_then(char::from_u32),
+            'u' => digits(&mut chars, 16, 4).and_then(char::from_u32),
+            'U' => digits(&mut chars, 16, 8).and_then(char::from_u32),
+            '0' if !printf => Some(char::from_u32(digits(&mut chars, 8, 3).unwrap_or(0)).unwrap_or('\0')),
+            d if printf && d.is_digit(8) => {
+                let mut value = d.to_digit(8).unwrap_or(0);
+                for _ in 0..2 {
+                    match chars.peek().and_then(|c| c.to_digit(8)) {
+                        Some(n) => {
+                            value = value * 8 + n;
+                            chars.next();
+                        }
+                        None => break,
+                    }
+                }
+                char::from_u32(value)
+            }
+            other => {
+                out.push('\\');
+                Some(other)
+            }
+        };
+        out.extend(decoded);
+    }
+    out
+}
+
 fn emitted(s: &Simple) -> Vec<String> {
     let mut v = Vec::new();
     let Some(cmd) = command(&s.words) else { return v };
@@ -4914,7 +4985,13 @@ fn emitted(s: &Simple) -> Vec<String> {
                 })
                 .collect();
             if !words.is_empty() {
-                v.push(lines(&words.join(" ")));
+                let text = words.join(" ");
+                v.push(lines(&text));
+                // bash's `echo -e` and zsh's echo decode escapes: read that too.
+                let decoded = unescape(&text, false);
+                if decoded != lines(&text) {
+                    v.push(decoded);
+                }
             }
         }
         "printf" => {
@@ -4929,7 +5006,31 @@ fn emitted(s: &Simple) -> Vec<String> {
                     _ => break,
                 }
             }
-            v.extend(cmd.args.iter().skip(i).map(|a| lines(a)));
+            let args = &cmd.args[i.min(cmd.args.len())..];
+            v.extend(args.iter().map(|a| lines(a)));
+            // The format with its escapes decoded and its %s/%b/%d filled in
+            // from the arguments in order.
+            if let Some((format, rest)) = args.split_first() {
+                let mut filled = String::new();
+                let mut values = rest.iter();
+                let mut chars = format.chars().peekable();
+                while let Some(c) = chars.next() {
+                    if c == '%' {
+                        match chars.next() {
+                            Some('%') => filled.push('%'),
+                            Some('b') => filled.push_str(&unescape(values.next().map_or("", String::as_str), false)),
+                            Some(_) => filled.push_str(values.next().map_or("", String::as_str)),
+                            None => filled.push('%'),
+                        }
+                    } else {
+                        filled.push(c);
+                    }
+                }
+                let decoded = unescape(&filled, true);
+                if decoded != lines(format) {
+                    v.push(decoded);
+                }
+            }
         }
         "cat" | "tee" => {
             if !s.heredoc.is_empty() {
