@@ -893,7 +893,10 @@ const M = {
   "tpl.cargo.title": ["cargo test'e izin ver", "Allow cargo test"],
   "tpl.cargo.hint": ["Bash · ile başlar “cargo test” → Otomatik izin", "Bash · starts with “cargo test” → Auto-allow"],
   "tpl.git.title": ["Git okuma komutları serbest", "Allow read-only git commands"],
-  "tpl.git.hint": ["status / diff / log / show → Otomatik izin", "status / diff / log / show → Auto-allow"],
+  "tpl.git.hint": [
+    "status / diff / log / show, yalnız düz seçeneklerle (çıktı dosyası ya da yönlendirme yok) → Otomatik izin",
+    "status / diff / log / show with plain options only (no output file, no redirect) → Auto-allow",
+  ],
   "tpl.git.name": ["Git okuma komutları", "Read-only git"],
   "tpl.force.title": ["Force push yasak", "Block force push"],
   "tpl.force.hint": ["içerir “git push --force” → Otomatik reddet", "contains “git push --force” → Auto-deny"],

@@ -2145,10 +2145,42 @@ fn written_by(s: &Simple, cmd: Option<&Cmd>) -> Vec<(String, How)> {
                 }
             }
             let rest = positional(args.get(i + 1..).unwrap_or(&[]), false);
-            match args.get(i).map(String::as_str) {
+            let sub = args.get(i).map(String::as_str);
+            match sub {
                 Some("clone") => content.extend(rest.get(1).map(|p| p.to_string())),
                 Some("init") => content.extend(rest.first().map(|p| p.to_string())),
                 _ => {}
+            }
+            // `git log/show/diff… --output=FILE` writes everything it prints
+            // into FILE, and `--format` can make that any text: a "read-only"
+            // git command that overwrites a profile, a hook or the relay.
+            let opts = args.get(i + 1..).unwrap_or(&[]);
+            let mut j = 0;
+            while let Some(a) = opts.get(j) {
+                let next = opts.get(j + 1).map(String::as_str);
+                if a == "--" {
+                    break;
+                } else if let Some(f) = a.strip_prefix("--output=") {
+                    content.push(f.to_string());
+                } else if a == "--output" {
+                    content.extend(next.map(str::to_string));
+                    j += 1;
+                } else if sub == Some("archive") && a == "-o" {
+                    content.extend(next.map(str::to_string));
+                    j += 1;
+                } else if let Some(f) = a.strip_prefix("-o").filter(|f| sub == Some("archive") && !f.is_empty()) {
+                    content.push(f.to_string());
+                } else if sub == Some("format-patch") {
+                    if let Some(d) = a.strip_prefix("--output-directory=") {
+                        v.push((d.to_string(), How::Into));
+                    } else if a == "-o" || a == "--output-directory" {
+                        v.extend(next.map(|d| (d.to_string(), How::Into)));
+                        j += 1;
+                    } else if let Some(d) = a.strip_prefix("-o").filter(|d| !d.is_empty()) {
+                        v.push((d.to_string(), How::Into));
+                    }
+                }
+                j += 1;
             }
         }
         _ => {

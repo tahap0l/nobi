@@ -79,7 +79,12 @@ function templates(): Template[] {
       name: t("tpl.git.name"),
       tool: "Bash, PowerShell",
       mode: "regex",
-      pattern: "^git (status|diff|log|show)\\b",
+      // Plain words and the listed options only: `--output=FILE` writes a
+      // file, `--format` any text into it, `>` redirects. Kept equal to
+      // GIT_READ_TEMPLATE in src-tauri/src/settings.rs, which also upgrades a
+      // rule still holding the old `^git (status|diff|log|show)\b`.
+      pattern:
+        "^git (status|diff|log|show)( +(-[A-Za-z0-9]+|--(oneline|stat|shortstat|name-only|name-status|cached|staged|short|porcelain|graph|decorate|no-color|patch|numstat|all|merges|no-merges|reverse|follow|summary)|--|[A-Za-z0-9_.~^@:/\\\\][A-Za-z0-9_.~^@:/\\\\-]*))* *$",
       action: "allow",
     }),
     tpl("force", {

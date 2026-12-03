@@ -327,7 +327,7 @@ const SELF_DIRS: &str = r#"(?:(?:^|[\\/\s"'=:(])(?:appdata[\\/]+(?:local|roaming
 
 /// Ways of putting something in a file that a pattern can see in front of the
 /// path; the reading of the command knows many more.
-const WRITE_VERBS: &str = r"(>|\btee\b|set-content|out-file|add-content|\bcp\b|\bcopy\b|\bmv\b|\bmove\b|copy-item|move-item|\bsed\s+(-\w+\s+)*-i|\bperl\s+-\w*i|new-item|\bni\b|\bdel\b|\berase\b|\brm\b|\brmdir\b|\brd\b|remove-item|\bri\b|\bren\b|rename-item|\bmklink\b|\bln\b|\bchmod\b|\bchown\b|\bchgrp\b|\bchattr\b|\bicacls\b|\battrib\b|\btakeown\b|\btruncate\b|\bunlink\b|\bshred\b|\binstall\b|\bditto\b|\brsync\b|\bscp\b|\bxcopy\b|\brobocopy\b|\bdd\b[^\n;&|]*\bof=|\bcurl(\.exe)?\b[^\n;&|]*\s(-\w*o|--output)\b|\bwget\b[^\n;&|]*\s(-\w*O|--output-document)|-outfile\b)";
+const WRITE_VERBS: &str = r"(>|\btee\b|set-content|out-file|add-content|\bcp\b|\bcopy\b|\bmv\b|\bmove\b|copy-item|move-item|\bsed\s+(-\w+\s+)*-i|\bperl\s+-\w*i|new-item|\bni\b|\bdel\b|\berase\b|\brm\b|\brmdir\b|\brd\b|remove-item|\bri\b|\bren\b|rename-item|\bmklink\b|\bln\b|\bchmod\b|\bchown\b|\bchgrp\b|\bchattr\b|\bicacls\b|\battrib\b|\btakeown\b|\btruncate\b|\bunlink\b|\bshred\b|\binstall\b|\bditto\b|\brsync\b|\bscp\b|\bxcopy\b|\brobocopy\b|\bdd\b[^\n;&|]*\bof=|\bcurl(\.exe)?\b[^\n;&|]*\s(-\w*o|--output)\b|\bgit(\.exe)?\b[^\n;&|]*\s--output(=|\s)|\bwget\b[^\n;&|]*\s(-\w*O|--output-document)|-outfile\b)";
 
 /// Interpreters that a downloaded or decoded script is fed to.
 const SHELL_NAMES: &str = "sh|bash|zsh|dash|ksh|mksh|ash|fish";

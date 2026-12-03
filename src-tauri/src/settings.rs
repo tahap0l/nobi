@@ -346,6 +346,12 @@ impl Settings {
         }
         for rule in &mut self.rules {
             rule.project = clean_path(&rule.project);
+            // The "read-only git" template used to end at `\b`: it approved
+            // `git log --output=~/.bashrc` and `git status > file`. A rule
+            // still holding that exact pattern gets the shipped one.
+            if rule.mode == "regex" && rule.action == "allow" && rule.pattern == LEGACY_GIT_READ_TEMPLATE {
+                rule.pattern = GIT_READ_TEMPLATE.into();
+            }
         }
         // The settings window finds a rule by its id, so every rule needs one of
         // its own: a hand-written or imported file may have none, or repeats.
@@ -366,6 +372,15 @@ impl Settings {
         self
     }
 }
+
+/// The pattern of the "Allow read-only git commands" template (kurallar.ts):
+/// status, diff, log or show followed only by plain words, short options and
+/// the long options listed — nothing that writes a file (`--output`), no
+/// redirection, no `--format`, no second command. Kept equal to the template.
+pub(crate) const GIT_READ_TEMPLATE: &str = r"^git (status|diff|log|show)( +(-[A-Za-z0-9]+|--(oneline|stat|shortstat|name-only|name-status|cached|staged|short|porcelain|graph|decorate|no-color|patch|numstat|all|merges|no-merges|reverse|follow|summary)|--|[A-Za-z0-9_.~^@:/\\][A-Za-z0-9_.~^@:/\\-]*))* *$";
+
+/// What that template held up to 3.0.0.
+pub(crate) const LEGACY_GIT_READ_TEMPLATE: &str = r"^git (status|diff|log|show)\b";
 
 /// A folder path without the whitespace and the matching quote pairs around it
 /// ("Copy as path" in Explorer quotes, a terminal may add spaces), as the

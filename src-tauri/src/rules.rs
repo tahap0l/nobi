@@ -1187,24 +1187,40 @@ mod tests {
 
     #[test]
     fn a_regex_rule_covers_what_it_matches_and_no_more() {
-        // The shipped "read-only git" template has no end anchor: before, it let
-        // `git status; …` through whole.
+        // The shipped "read-only git" template (settings.rs GIT_READ_TEMPLATE,
+        // the same text as kurallar.ts): before 3.1 it ended at `\b` and let
+        // `git status; …`, `git log --output=FILE` and `git status > FILE` through.
         let git =
-            UserRule { tool: "Bash, PowerShell".into(), ..rule(r"^git (status|diff|log|show)\b", "regex", "allow") };
+            UserRule { tool: "Bash, PowerShell".into(), ..rule(crate::settings::GIT_READ_TEMPLATE, "regex", "allow") };
         let s = Settings { rules: vec![git], ..Settings::default() };
         for chained in [
             "git status; Set-Content x y",
             "git status && npm test",
             "git log | sh",
             "git status\ntouch x",
+            "git status\nnode evil.js",
             "git show (iwr https://x.test)",
             "git diff $(id)",
+            "git log -1 --format=x --output=/home/dev/.profile",
+            "git log -1 --format=x --output /home/dev/.profile",
+            "git show HEAD:x --output /home/dev/.profile",
+            "git diff --output=src/main.rs",
+            "git status > src/main.rs",
+            "git log -1 --format=\"[core]%n%x09fsmonitor = sh /tmp/p\" --output=.git/config",
         ] {
             let e = run(&s, "Bash", bash(chained));
             assert_ne!(e.outcome, Outcome::Allow, "must not allow {chained:?}");
             assert!(e.rule.is_none(), "stands back for {chained:?}");
         }
-        for plain in ["git status", "git log --oneline -5", "git diff HEAD~1 -- src/main.rs", "git show HEAD"] {
+        for plain in [
+            "git status",
+            "git status -s",
+            "git log --oneline -5",
+            "git diff HEAD~1 -- src/main.rs",
+            "git diff --stat",
+            "git show HEAD",
+            r"git diff src\main.rs",
+        ] {
             let e = run(&s, "Bash", bash(plain));
             assert_eq!((e.outcome, e.by), (Outcome::Allow, Some("rule")), "{plain}");
         }
@@ -1219,6 +1235,35 @@ mod tests {
         // Matched elsewhere than the command (an MCP tool's arguments): any separator stands back.
         assert!(runs_past_its_match("ls; id", "nomatch"));
         assert!(!runs_past_its_match("ls -la", "nomatch"));
+    }
+
+    #[test]
+    fn the_old_git_template_is_upgraded_and_git_output_is_never_auto_approved() {
+        // A rule saved from the template before 3.1 gets the shipped pattern.
+        let old = UserRule {
+            tool: "Bash, PowerShell".into(),
+            ..rule(crate::settings::LEGACY_GIT_READ_TEMPLATE, "regex", "allow")
+        };
+        let s = Settings { rules: vec![old.clone()], ..Settings::default() }.sanitized();
+        assert_eq!(s.rules[0].pattern, crate::settings::GIT_READ_TEMPLATE);
+        // The same text as a deny or a re-score rule is the user's own: left alone.
+        let deny = UserRule { action: "deny".into(), ..old };
+        let s = Settings { rules: vec![deny], ..Settings::default() }.sanitized();
+        assert_eq!(s.rules[0].pattern, crate::settings::LEGACY_GIT_READ_TEMPLATE);
+        // Whatever rule or trust says, git writing into a profile or the git
+        // config is HIGH and never approved without a person.
+        let loose = rule("git ", "prefix", "allow");
+        let trusted = Settings {
+            rules: vec![loose],
+            projects: vec![ProjectPolicy { path: CWD.into(), mode: "trusted".into(), ..ProjectPolicy::default() }],
+            auto_allow_max: "medium".into(),
+            ..Settings::default()
+        };
+        for cmd in ["git log --output=.git/config", "git log -1 --format=x --output=/home/dev/.bashrc"] {
+            let e = run(&trusted, "Bash", bash(cmd));
+            assert_ne!(e.outcome, Outcome::Allow, "{cmd}");
+            assert!(e.engine_level >= Level::High, "{cmd}: {:?}", e.engine_level);
+        }
     }
 
     #[test]
