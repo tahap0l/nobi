@@ -659,6 +659,12 @@ export class Island {
           this.showApprovals(true);
           this.flash(t("fl.hotkeyLowOnly"), "error");
           Sound.play("error");
+        } else if (State.mode !== "expanded" || State.view !== "approval") {
+          // The shortcut allows the card in front of the user, never one they
+          // haven't seen (folded, quiet, another view): show it first, and the
+          // next press allows it. Rust refuses it as well (pipe.rs `hotkey_since`).
+          this.showApprovals(true);
+          this.flash(t("fl.hotkeyShowFirst"), "info");
         } else {
           this.decide(a.requestId, "allow", { via: "hotkey" });
         }
@@ -835,6 +841,12 @@ export class Island {
       case "too_soon":
         // The card had only just appeared: the click was meant for what was there
         // before (C-1). Nothing to say; the card stays.
+        return;
+      case "not_shown":
+        // Rust saw no card on screen for this approval: show it, and the next
+        // press can allow it. Not an error, so no error sound.
+        if (State.approvals.length) this.showApprovals(true);
+        this.flash(t("fl.hotkeyShowFirst"), "info");
         return;
       case "input_not_physical":
         // Something tried to approve without a real click. Keep the card, say

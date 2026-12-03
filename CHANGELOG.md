@@ -159,6 +159,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `./build.sh`, `make install` or `npm run deploy` runs other code in the next repository (a
   file's grant was already tied to the file). It now holds only in the folder it was given in,
   spelled as it was; a web address's grant still holds anywhere.
+- **The allow hotkey allows only a card you can see.** With the island folded to its pill (do
+  not disturb, quiet hours, quiet in full screen) or on another view, the allow hotkey approved a
+  LOW request that was never on screen, and Rust counted its time from when the island received
+  it. The first press now opens the card and says so, and the next one allows it; Rust refuses a
+  hotkey approval of a card the island never showed (`not_shown`), and one click on the batch row
+  counts only from when the approval view was last shown.
 
 ### Fixed
 - **A rule with an empty Tool applies to every tool, as its row says.** The list showed a blank

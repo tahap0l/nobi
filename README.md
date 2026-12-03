@@ -715,7 +715,9 @@ network shares), where Nobi uses the folder as it is and says so in its log.
 On a Mac, Ctrl is ⌃ Control and Alt is ⌥ Option. Hotkeys work from any window (on a Linux Wayland
 session, only while an X11 window has the focus). Any program can fake keystrokes, so the allow
 hotkey is off by default and — enforced in Rust — never approves anything the risk engine itself
-scored above LOW, whatever a rule made of it. Change them in **Settings → Notifications**. On
+scored above LOW, whatever a rule made of it, nor a card that isn't in front of you: with the
+island folded, quiet or on another view, the first press opens the card and the next one allows
+it. Change them in **Settings → Notifications**. On
 Windows and Linux a letter is the one your keyboard layout prints on the key; macOS ties a
 shortcut to the key's position, so there letters are named as on a US keyboard.
 

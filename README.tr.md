@@ -728,7 +728,8 @@ Mac'te Ctrl, ⌃ Control; Alt, ⌥ Option tuşudur. Kısayollar her pencerede ç
 Wayland oturumunda yalnız bir X11 penceresi odaktayken). Her program klavye vuruşu taklit edebilir;
 bu yüzden izin kısayolu varsayılan olarak kapalıdır ve — Rust tarafından zorlanarak — risk
 motorunun kendisinin DÜŞÜK'ün üstünde bulduğu hiçbir şeyi, bir kural onu ne yapmış olursa olsun,
-onaylamaz. **Ayarlar → Bildirimler**'den değiştirebilirsin. Windows'ta ve Linux'ta bir harf,
+ve önünde olmayan bir kartı onaylamaz: ada küçükken, sessizken ya da başka bir görünümdeyken ilk
+basış kartı açar, ikincisi izin verir. **Ayarlar → Bildirimler**'den değiştirebilirsin. Windows'ta ve Linux'ta bir harf,
 klavye düzeninin tuşun üstüne yazdığı harftir; macOS ise kısayolu tuşun yerine bağlar, bu yüzden
 orada harfler ABD klavyesindeki adlarıyla görünür.
 

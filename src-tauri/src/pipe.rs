@@ -1066,6 +1066,22 @@ fn too_soon(since: Instant, now: Instant) -> bool {
     now.saturating_duration_since(since) < MIN_VIEW
 }
 
+/// Since when the allow shortcut may back an approval of a card: from the
+/// moment the island showed it in front of the user. A card that never was —
+/// the island folded, quiet, on another view — waits for its first look
+/// (`not_shown`); the moment it was queued says nothing about being seen.
+fn hotkey_since(shown: Option<Instant>) -> Result<Instant, &'static str> {
+    shown.ok_or("not_shown")
+}
+
+/// Since when one press may allow the batch row's requests: the newest of them
+/// came up and the approval view, which holds the row, was on screen — the last
+/// time the island showed any waiting card. A row no card was ever shown with
+/// backs nothing.
+fn batch_since(newest: Instant, view_shown: Option<Instant>) -> Result<Instant, &'static str> {
+    view_shown.map(|v| v.max(newest)).ok_or("not_shown")
+}
+
 /// The allow shortcut backs an approval when it was really pressed (`hotkeys`
 /// records every press the OS reports), just now, while this card was in front.
 fn hotkey_backs(press: Option<Instant>, since: Instant) -> Result<(), &'static str> {
@@ -1146,7 +1162,7 @@ pub struct Choice<'a> {
 
 /// Called by the island's Allow / Deny controls and the global shortcuts.
 pub fn answer(app: &AppHandle, request_id: &str, c: Choice) -> Result<(), String> {
-    let (level, engine_level, grantable, since, session, tool, target, resolved, kind, agent, unsandboxed) = {
+    let (level, engine_level, grantable, since, shown_at, session, tool, target, resolved, kind, agent, unsandboxed) = {
         let pending = app.state::<Pending>();
         let map = pending.0.lock().unwrap();
         match map.get(request_id) {
@@ -1155,6 +1171,7 @@ pub fn answer(app: &AppHandle, request_id: &str, c: Choice) -> Result<(), String
                 w.engine_level,
                 w.grantable,
                 w.on_screen_since(),
+                w.shown_at,
                 w.session.clone(),
                 w.tool.clone(),
                 w.target.clone(),
@@ -1188,6 +1205,17 @@ pub fn answer(app: &AppHandle, request_id: &str, c: Choice) -> Result<(), String
     // UI Automation invoke, not a click elsewhere a moment ago. A click is fresh
     // within seconds; a hold takes its own time.
     if word == "allow" {
+        // The shortcut counts only from the card's first look (`hotkey_since`).
+        let since = if by == "hotkey" {
+            hotkey_since(shown_at).map_err(|why| {
+                log::line(format!(
+                    "decision id={request_id} via the allow hotkey: the card was never on screen — not allowed"
+                ));
+                why.to_string()
+            })?
+        } else {
+            since
+        };
         let backing = if by == "hotkey" {
             Backing::Hotkey
         } else {
@@ -1386,9 +1414,11 @@ pub fn respond(app: &AppHandle, request_id: &str, response: Response, anchor: Op
 /// path, not what it writes) are never part of it: they stay on their cards.
 /// Returns how many were allowed.
 pub fn allow_low(app: &AppHandle, anchor: Option<Anchor>, ids: &[String]) -> Result<usize, String> {
-    let (chosen, newest) = {
+    let (chosen, newest, view_shown) = {
         let pending = app.state::<Pending>();
         let map = pending.0.lock().unwrap();
+        // The row sits on the front card's view: shown when that card was.
+        let view_shown = map.values().filter_map(|w| w.shown_at).max();
         let mut chosen: Vec<String> = Vec::new();
         let mut newest: Option<Instant> = None;
         for id in ids.iter().take(64) {
@@ -1400,10 +1430,14 @@ pub fn allow_low(app: &AppHandle, anchor: Option<Anchor>, ids: &[String]) -> Res
                 chosen.push(id.clone());
             }
         }
-        (chosen, newest)
+        (chosen, newest, view_shown)
     };
-    let Some(since) = newest else { return Ok(0) };
-    // One press, after the newest of them came up.
+    let Some(newest) = newest else { return Ok(0) };
+    // One press, after the newest of them came up and while the row was shown.
+    let since = batch_since(newest, view_shown).map_err(|why| {
+        log::line("batch approval: the approval view was never on screen — not allowed");
+        why.to_string()
+    })?;
     let guard = app.state::<crate::Shared>().settings.lock().unwrap().input_guard;
     back_allow(app, "batch approval", since, Backing::Click { hold: Duration::ZERO, guard, anchor })?;
     for id in &chosen {
@@ -1762,6 +1796,39 @@ mod tests {
         assert_eq!(hotkey_backs(Some(shown + Duration::from_millis(500)), shown), Ok(()));
         if let Some(before) = shown.checked_sub(Duration::from_millis(10)) {
             assert_eq!(hotkey_backs(Some(before), shown), Err("too_soon"), "pressed for the card before");
+        }
+    }
+
+    /// unseen-card-counts-from-ack: a card the island never put in front of the
+    /// user (folded, quiet, another view) is not allowed by the shortcut, however
+    /// long ago it was queued; once shown, it counts from that moment.
+    #[test]
+    fn the_hotkey_allows_only_a_card_that_was_shown() {
+        assert_eq!(hotkey_since(None), Err("not_shown"));
+        let shown = Instant::now();
+        assert_eq!(hotkey_since(Some(shown)), Ok(shown));
+        let since = hotkey_since(Some(shown)).unwrap();
+        assert!(too_soon(since, shown + Duration::from_millis(100)));
+        assert_eq!(hotkey_backs(Some(shown + Duration::from_millis(400)), since), Ok(()));
+        if let Some(before) = shown.checked_sub(Duration::from_millis(10)) {
+            assert_eq!(hotkey_backs(Some(before), since), Err("too_soon"));
+        }
+        // A card queued long ago but never shown: its ack doesn't stand in.
+        let mut w = waiting("permission", Level::Low, Level::Low);
+        w.acked_at = Some(shown);
+        assert_eq!(hotkey_since(w.shown_at), Err("not_shown"));
+    }
+
+    /// The batch row's one press counts from the later of the newest request
+    /// it lists and the approval view's last showing; never without a showing.
+    #[test]
+    fn a_batch_counts_from_the_view_being_shown() {
+        let newest = Instant::now();
+        assert_eq!(batch_since(newest, None), Err("not_shown"));
+        let later = newest + Duration::from_millis(800);
+        assert_eq!(batch_since(newest, Some(later)), Ok(later), "never earlier than the view");
+        if let Some(earlier) = newest.checked_sub(Duration::from_millis(800)) {
+            assert_eq!(batch_since(newest, Some(earlier)), Ok(newest), "nor than the newest request");
         }
     }
 
