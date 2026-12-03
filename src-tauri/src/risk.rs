@@ -3102,7 +3102,51 @@ const MCP_COMMAND_KEYS: &[&str] =
 const MCP_ARGV_KEYS: &[&str] = &["args", "argv", "arguments"];
 /// Keys whose string is code to run: read as code and as the commands its
 /// string literals spell out (`os.system('curl x | sh')`).
-const MCP_CODE_KEYS: &[&str] = &["code", "source_code", "program"];
+const MCP_CODE_KEYS: &[&str] = &[
+    "code",
+    "source_code",
+    "program",
+    "python_code",
+    "python",
+    "js",
+    "javascript",
+    "typescript",
+    "cell_source",
+    "function",
+    "expression",
+    "snippet",
+    "cell",
+];
+/// Keys that carry what a tool types into a terminal, a process or a REPL
+/// (Desktop Commander's `interact_with_process {input}`, tmux's `send-keys
+/// {text}`): read as commands and as code only for such a tool, since chat and
+/// writing tools use the same keys for prose.
+const MCP_INPUT_KEYS: &[&str] = &["input", "stdin", "keys", "text", "data", "send_text", "send_keys", "chars", "line"];
+/// Words of a tool's name that say it types into a terminal, a process or a REPL.
+const MCP_TYPES_WORDS: &[&str] = &[
+    "process",
+    "processes",
+    "terminal",
+    "shell",
+    "bash",
+    "sh",
+    "zsh",
+    "pwsh",
+    "powershell",
+    "cmd",
+    "tmux",
+    "screen",
+    "pane",
+    "repl",
+    "pty",
+    "tty",
+    "console",
+    "keys",
+    "keystrokes",
+    "interact",
+    "stdin",
+    "ssh",
+];
 const MCP_SQL_KEYS: &[&str] = &["sql", "statement", "statements", "migration", "query"];
 const MCP_URL_KEYS: &[&str] = &["url", "uri", "href", "endpoint", "webhook"];
 /// Keys that name where something is put, whatever the tool's name says:
@@ -3216,6 +3260,11 @@ struct McpContext<'a> {
     /// …unless the tool is a query tool (`query`, `run_sql`) and the query
     /// starts the way SQL that changes data does.
     sql_tool: bool,
+    /// The tool types into a terminal, a process or a REPL: its `input`,
+    /// `keys` or `text` is read as commands and code.
+    types: bool,
+    /// The tool runs code (`run_cell`, `execute`): its `source` is code.
+    runs_code: bool,
     at: Place<'a>,
 }
 
@@ -3270,6 +3319,19 @@ fn code_literals(code: &str) -> Vec<&str> {
         .collect()
 }
 
+/// Code a tool runs: the command rules over it, the commands its string
+/// literals spell out (`os.system('curl x | sh')`), and the shell lines a
+/// notebook cell starts with `!`.
+fn code_findings(code: &str, at: Place, off: &Disabled, found: &mut Found) {
+    scan(&*COMMAND_RULES, code, off, found);
+    for text in code_literals(code) {
+        command_findings(text, shell::Dialect::Posix, at, off, found);
+    }
+    for line in code.lines().filter_map(|l| l.trim_start().strip_prefix('!')).take(64) {
+        command_findings(line, shell::Dialect::Posix, at, off, found);
+    }
+}
+
 /// Reads what an MCP tool — or a tool the engine does not know — is handed,
 /// the way it would be read for Bash, Write or WebFetch: a shell command (a
 /// string, or a program and its arguments), code, SQL, a URL, a path it
@@ -3280,11 +3342,12 @@ fn mcp_arguments(value: &Value, key: &str, cx: &McpContext, off: &Disabled, foun
         Value::String(s) if !s.trim().is_empty() => {
             if MCP_COMMAND_KEYS.contains(&key) {
                 command_findings(s, shell::Dialect::Posix, at, off, found);
-            } else if MCP_CODE_KEYS.contains(&key) {
-                scan(&*COMMAND_RULES, s, off, found);
-                for text in code_literals(s) {
-                    command_findings(text, shell::Dialect::Posix, at, off, found);
-                }
+            } else if MCP_CODE_KEYS.contains(&key) || key == "source" && cx.runs_code {
+                code_findings(s, at, off, found);
+            } else if cx.types && MCP_INPUT_KEYS.contains(&key) {
+                // Typed into a shell, or into a Python or Node REPL.
+                command_findings(s, shell::Dialect::Posix, at, off, found);
+                code_findings(s, at, off, found);
             } else if MCP_SQL_KEYS.contains(&key) && (key != "query" || !cx.reads || cx.sql_tool && starts_like_sql(s))
             {
                 scan(&*COMMAND_RULES, s, off, found);
@@ -3569,7 +3632,9 @@ pub(crate) fn assess_at(
         let words = action_words(tool);
         let reads = words.first().is_some_and(|w| MCP_READ.contains(&w.as_str()));
         let sql_tool = words.iter().any(|w| matches!(w.as_str(), "query" | "queries" | "sql"));
-        let cx = McpContext { paths: path_use(tool, level), reads, sql_tool, at };
+        let types = !reads && words.iter().any(|w| MCP_TYPES_WORDS.contains(&w.as_str()));
+        let runs_code = words.iter().any(|w| matches!(w.as_str(), "run" | "execute" | "exec" | "eval" | "cell"));
+        let cx = McpContext { paths: path_use(tool, level), reads, sql_tool, types, runs_code, at };
         mcp_arguments(input, "", &cx, off, &mut found, 0);
         // Every argument, whole: Allow authorises all of them, and a session
         // grant must match all of them.
@@ -3660,7 +3725,8 @@ pub(crate) fn assess_at(
         // Whole, like the MCP arguments: the card must show what Allow covers,
         // and deny rules match on all of it. What it is handed is read as an
         // MCP tool's would be: a command, a URL, a path.
-        let cx = McpContext { paths: PathUse::Unknown, reads: false, sql_tool: false, at };
+        let cx =
+            McpContext { paths: PathUse::Unknown, reads: false, sql_tool: false, types: false, runs_code: false, at };
         mcp_arguments(input, "", &cx, off, &mut found, 0);
         let target = if input.is_null() { String::new() } else { canonical(input) };
         (Kind::Other, target, None)
