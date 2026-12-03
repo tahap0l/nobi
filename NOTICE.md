@@ -14,6 +14,17 @@ Carried over and adapted from Coucou's MIT-licensed source:
 - the way the front-end tests run the TypeScript sources under Node's own test
   runner, with a resolve hook for extensionless imports (`tests/setup.mjs`).
 
+Later additions modelled on Coucou's features and written anew for Nobi:
+
+- naming a Claude Code session after its `/rename` title, else the title Claude
+  Code gave it, and the folder it started in — read from the two ends of its
+  transcript, the newest `custom-title` record winning over any `ai-title` one,
+  as the relay script in Coucou's `NotchBuddy/Sources/App/HookServer.swift`
+  (`add_session_name`) does (`hook/src/main.rs` `session_names`);
+- opening a changed file in the editor from its diff, showing another agent's
+  sessions on the island, the weekly recap, plan limits on the compact island,
+  search in Settings and setting a waiting card aside.
+
 
 New in Nobi: the risk engine (`src-tauri/src/risk.rs`), hold-to-confirm
 approvals enforced in Rust, per-session tracking and the approval queue, the

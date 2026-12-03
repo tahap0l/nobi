@@ -13,7 +13,10 @@ saved to history. Before request text is written to history or shown in a notifi
 masks recognized secrets such as API tokens, passwords, and private keys. The approval card shows
 the request in full so you can review what you are approving. The weekly recap is counted from that
 history on your computer, and the island keeps only the last plan-limit percentages Claude Code
-reported and which week's recap it last showed.
+reported and which week's recap it last showed. To name a Claude Code session, Nobi's relay reads
+the session's title (the one you gave it with `/rename`, or the one Claude Code made) and the folder
+it started in from the start and end of that session's transcript on your computer; nothing else
+from the transcript is kept or passed on, and the title is not written to history.
 
 ## Optional AI message review
 
@@ -97,7 +100,10 @@ ve kayıtlar bilgisayarında tutulur. Mesaj taslakları ve düzeltilmiş metinle
 İstek geçmişe yazılmadan veya bildirimde gösterilmeden önce API anahtarı, parola ve özel anahtar gibi
 tanınan sırlar maskelenir. Onay kartı, neye izin verdiğini inceleyebilmen için isteği eksiksiz
 gösterir. Haftalık özet bilgisayarındaki bu geçmişten sayılır; ada yalnızca Claude Code'un bildirdiği
-son plan limiti yüzdelerini ve en son hangi haftanın özetini gösterdiğini saklar.
+son plan limiti yüzdelerini ve en son hangi haftanın özetini gösterdiğini saklar. Bir Claude Code
+oturumuna ad vermek için Nobi'nin aktarıcısı, oturumun başlığını (`/rename` ile verdiğin ya da Claude
+Code'un verdiği) ve başladığı klasörü bilgisayarındaki oturum kaydının (transcript) başından ve
+sonundan okur; kayıttan başka hiçbir şey saklanmaz ya da aktarılmaz, başlık da geçmişe yazılmaz.
 
 ## İsteğe bağlı yapay zekâ ile mesaj inceleme
 

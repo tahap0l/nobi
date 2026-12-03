@@ -12,7 +12,7 @@ use std::ffi::CStr;
 use std::os::unix::fs::{FileTypeExt, MetadataExt};
 use std::os::unix::io::AsRawFd;
 use std::os::unix::net::UnixStream;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// The home folder of the account we run as, from the user database rather than
 /// `$HOME`: the app and every relay must agree on the socket even when a shell
@@ -112,6 +112,14 @@ fn name_of(pid: u32) -> Option<String> {
     let comm = std::fs::read_to_string(format!("/proc/{pid}/comm")).ok()?;
     let name = comm.trim_end_matches('\n');
     (!name.is_empty()).then(|| name.to_string())
+}
+
+/// Opens a file for reading as it is: a symbolic link is not followed, and a
+/// FIFO does not hold the open up (`O_NONBLOCK`, which reading a plain file
+/// ignores). The caller still checks that it got a plain file.
+pub fn open_plain_file(path: &Path) -> Option<std::fs::File> {
+    use std::os::unix::fs::OpenOptionsExt;
+    std::fs::OpenOptions::new().read(true).custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK).open(path).ok()
 }
 
 #[cfg(test)]

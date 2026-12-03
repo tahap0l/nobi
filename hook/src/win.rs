@@ -162,3 +162,14 @@ pub fn ancestors(max: usize) -> Vec<(u32, String)> {
     }
     out
 }
+
+/// `FILE_FLAG_OPEN_REPARSE_POINT`: a symbolic link or junction is opened as
+/// itself instead of being followed.
+const FILE_FLAG_OPEN_REPARSE_POINT: u32 = 0x0020_0000;
+
+/// Opens a file for reading as it is: a link is opened as itself, which the
+/// caller then refuses as no plain file. Read-only, sharing everything, so the
+/// writer is never in the way.
+pub fn open_plain_file(path: &std::path::Path) -> Option<std::fs::File> {
+    std::fs::OpenOptions::new().read(true).custom_flags(FILE_FLAG_OPEN_REPARSE_POINT).open(path).ok()
+}

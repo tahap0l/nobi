@@ -85,7 +85,8 @@ olmadığında ekranın üst kenarına çekilir.
 
 - **Her oturum ayrı satırda.** Paralel Claude Code oturumları — Windows Terminal'de,
   Terminal.app'te, iTerm2'de, VS Code'da, Cursor'da ya da başka bir yerde — kendi satırında görünür: ne yapıyor, ne zamandır, bitti mi,
-  hata mı verdi, seni mi bekliyor.
+  hata mı verdi, seni mi bekliyor. Satır, oturumun başlığıyla adlanır — `/rename` ile verdiğin, yoksa
+  Claude Code'un verdiği — başlık yoksa oturumun başladığı klasörle.
 - **Oturum detayı.** Son adımların zaman çizelgesi, etkin alt ajanlar, sayaçlar (araç, izin, ret, otomatik karar) ve
   oturumun terminalini ya da editörünü öne getiren **Pencereye git**.
 - **Sadece gerektiğinde açılır.** İzin isteği, hata ya da Claude'un bir sorusu adayı açar;

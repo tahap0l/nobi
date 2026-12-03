@@ -12,7 +12,7 @@ use std::ffi::CStr;
 use std::os::unix::fs::{FileTypeExt, MetadataExt};
 use std::os::unix::io::AsRawFd;
 use std::os::unix::net::UnixStream;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// The home folder of the account we run as, from the user database rather than
 /// `$HOME`: the app and every relay must agree on the socket even when a shell
@@ -122,4 +122,12 @@ fn bsd_info(pid: i32) -> Option<(i32, String)> {
 fn fixed_str(raw: &[libc::c_char]) -> String {
     let bytes: Vec<u8> = raw.iter().take_while(|c| **c != 0).map(|c| *c as u8).collect();
     String::from_utf8_lossy(&bytes).into_owned()
+}
+
+/// Opens a file for reading as it is: a symbolic link is not followed, and a
+/// FIFO does not hold the open up (`O_NONBLOCK`, which reading a plain file
+/// ignores). The caller still checks that it got a plain file.
+pub fn open_plain_file(path: &Path) -> Option<std::fs::File> {
+    use std::os::unix::fs::OpenOptionsExt;
+    std::fs::OpenOptions::new().read(true).custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK).open(path).ok()
 }

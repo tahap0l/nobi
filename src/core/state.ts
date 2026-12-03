@@ -37,6 +37,11 @@ export interface Step {
 export interface Session {
   id: string;
   name: string;
+  /**
+   * The title the name was taken from: the session's `/rename`, else the one
+   * Claude Code gave it (the relay reads it from the transcript), or "".
+   */
+  title: string;
   cwd: string;
   accent: string;
   state: SessionState;
@@ -197,6 +202,36 @@ export function handBackTo(s: Session | undefined): HandBackPlace {
   return "terminal";
 }
 
+/** A path's last part: the file or folder it names. */
+export function lastPathComponent(p: string): string {
+  const cleaned = p.replace(/[\\/]+$/, "");
+  const idx = Math.max(cleaned.lastIndexOf("\\"), cleaned.lastIndexOf("/"));
+  return idx >= 0 ? cleaned.slice(idx + 1) : cleaned;
+}
+
+/** What a session's name is made from: the relay's event. */
+export interface NameSource {
+  /** The session's `/rename` or Claude Code's title for it (the relay, from the transcript). */
+  title?: string;
+  /** The folder the session started in (the relay, from the transcript). */
+  root?: string;
+  cwd?: string;
+  /** An agent other than Claude Code. */
+  agent?: string;
+}
+
+/**
+ * A session's name: its title, else the folder it started in — the agent may
+ * have moved into a subfolder since — under the agent's own name for any agent
+ * but Claude Code.
+ */
+export function sessionName(from: NameSource, generic: string): string {
+  const title = from.title?.trim();
+  if (title) return title;
+  const folder = lastPathComponent(from.root || from.cwd || "") || generic;
+  return from.agent ? `${from.agent} · ${folder}` : folder;
+}
+
 type Listener = () => void;
 
 class AppState {
@@ -263,6 +298,7 @@ class AppState {
       s = {
         id,
         name,
+        title: "",
         cwd,
         accent: this.nextAccent(cwd),
         state: "idle",

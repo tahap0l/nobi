@@ -8,6 +8,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **Sessions named after their title.** A Claude Code session's row, card and notifications use
+  the title you gave it with `/rename`, else the one Claude Code made for it, and follow a later
+  rename; without one, the folder the session started in rather than the one it is in now. The
+  relay reads them from the two ends of the session's transcript (at most 16 KB and 256 KB, only a
+  plain `.jsonl` file, never through a link, given up after 200 ms) and drops controls and
+  characters that draw nothing or turn text around; the transcript itself still never leaves the
+  relay. Hovering the name shows the whole title and the folder.
 - **Gemini CLI on the island.** Settings → Other agents connects Gemini CLI through its own
   `settings.json` (`~/.gemini`, or `.gemini` inside `$GEMINI_CLI_HOME`) with the same reviewed
   diff, dated backup and exact write as the other agents; every other setting stays as it is, and

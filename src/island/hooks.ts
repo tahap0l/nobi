@@ -12,7 +12,8 @@ import {
 } from "../core/limits";
 import { Sound } from "../core/sound";
 import {
-  DECISION_WINDOW_MS, LEVEL_ORDER, MAX_QUEUE, State, handBackTo, needsHold, type CallSignature, type Session,
+  DECISION_WINDOW_MS, LEVEL_ORDER, MAX_QUEUE, State, handBackTo, lastPathComponent, needsHold, sessionName,
+  type CallSignature, type Session,
 } from "../core/state";
 import { placed, t } from "../i18n/island";
 import type { Island } from "./island";
@@ -54,6 +55,13 @@ interface HookPayload {
   nobi_quiet?: QuietReason;
   /** The relay had to cut a field of this event. */
   nobi_truncated?: boolean;
+  /**
+   * Claude Code only: the session's `/rename` title, else the one Claude Code
+   * gave it, and the folder it started in — both read by the relay from the
+   * transcript, cleaned and capped there.
+   */
+  nobi_title?: string;
+  nobi_root?: string;
   /** Set by Rust on a waiting request: a permission, or Claude's question or plan. */
   nobi_kind?: "permission" | "question" | "plan";
   /** PostToolUse of a file edit: what changed (the relay's summary). */
@@ -130,11 +138,7 @@ export function sameCall(request: CallSignature, done: CallSignature, doneWasCut
   return doneWasCut ? request.prefix === done.prefix : request.content === done.content;
 }
 
-export function lastPathComponent(p: string): string {
-  const cleaned = p.replace(/[\\/]+$/, "");
-  const idx = Math.max(cleaned.lastIndexOf("\\"), cleaned.lastIndexOf("/"));
-  return idx >= 0 ? cleaned.slice(idx + 1) : cleaned;
-}
+export { lastPathComponent };
 
 /** Tool name → message key for the step line. */
 const TOOL_KEYS: Record<string, Parameters<typeof t>[0]> = {
@@ -213,9 +217,16 @@ function sessionFor(p: HookPayload): Session {
   const cwd = p.cwd ?? "";
   const id = p.session_id || cwd || "oturum";
   const existing = State.session(id);
-  const base = lastPathComponent(cwd) || t("session.generic");
-  const name = existing?.name ?? uniqueName(id, p.agent_name ? `${p.agent_name} · ${base}` : base);
+  const title = p.nobi_title?.trim() ?? "";
+  const named = { title, root: p.nobi_root, cwd, agent: p.agent_name };
+  const name = existing?.name ?? uniqueName(id, sessionName(named, t("session.generic")));
   const s = State.touch(id, cwd, name);
+  // A title that comes later — a `/rename`, or the one Claude Code makes after
+  // the first prompts — renames the session. An event without one changes nothing.
+  if (title && title !== s.title) {
+    if (existing) s.name = uniqueName(id, title);
+    s.title = title;
+  }
   if (p.nobi_parents?.length) s.parents = p.nobi_parents.map((x) => x.pid);
   const term = terminalName(p);
   if (term) s.terminal = term;

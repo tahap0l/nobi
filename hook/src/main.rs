@@ -33,7 +33,8 @@
 //! Usage: `nobi-hook <EventName>`, `nobi-hook codex|cursor <EventName>`,
 //! `nobi-hook statusline` (the event name is also read from the JSON).
 
-use std::io::{Read, Write};
+use std::io::{Read, Seek, SeekFrom, Write};
+use std::path::Path;
 use std::sync::mpsc;
 use std::time::Duration;
 
@@ -467,6 +468,9 @@ struct Context {
     entrypoint: String,
     /// The working folder, for an event that names none.
     cwd: Option<String>,
+    /// Reads a session's transcript (`read_transcript`). Tests leave it out, or
+    /// hand in their own.
+    transcript: Option<fn(&str) -> Option<Transcript>>,
 }
 
 impl Context {
@@ -478,6 +482,7 @@ impl Context {
             vscode_pid: var("VSCODE_PID"),
             entrypoint: var("CLAUDE_CODE_ENTRYPOINT"),
             cwd: std::env::current_dir().ok().map(|dir| dir.to_string_lossy().to_string()),
+            transcript: Some(read_transcript),
         }
     }
 }
@@ -521,6 +526,151 @@ fn read_event(provider: &str, arg_event: String, context: &Context) -> Option<(S
         || (context.entrypoint == DESKTOP_ENTRYPOINT && (arg_event == "PreToolUse" || peek.contains("\"PreToolUse\"")));
     let parents = wants_parents.then(|| os::ancestors(12));
     prepare(&raw, provider, arg_event, parents, context)
+}
+
+/// How much of a transcript the relay reads: its start, for the folder the
+/// session began in, and its end, for its title — Claude Code writes the title
+/// again every 40–80 KB, so the newest one is always in the last 256 KB.
+const TRANSCRIPT_HEAD: u64 = 16 * 1024;
+const TRANSCRIPT_TAIL: u64 = 256 * 1024;
+/// How long the relay waits for a transcript before going on without it.
+const TRANSCRIPT_WAIT: Duration = Duration::from_millis(200);
+/// Longest session title and start folder passed on, in characters.
+const MAX_TITLE: usize = 120;
+const MAX_ROOT: usize = 4_096;
+
+/// Claude Code's events that may name a session: those that open it, ask
+/// something or end a turn. After a `/rename` the next one carries the new title.
+const NAMING_EVENTS: &[&str] = &["SessionStart", "UserPromptSubmit", "PermissionRequest", "Notification", "Stop"];
+
+/// The two ends of a session's transcript.
+struct Transcript {
+    head: Vec<u8>,
+    tail: Vec<u8>,
+    /// The tail starts inside the file: its first line is a fragment.
+    tail_cut: bool,
+}
+
+/// Reads the ends of the transcript Claude Code names, on a thread of its own:
+/// past `TRANSCRIPT_WAIT` (a slow disk, a path that is no plain file) the event
+/// goes without it, so it never holds Claude Code up.
+fn read_transcript(path: &str) -> Option<Transcript> {
+    let path = std::path::PathBuf::from(path);
+    let (tx, rx) = mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = tx.send(transcript_ends(&path));
+    });
+    rx.recv_timeout(TRANSCRIPT_WAIT).ok().flatten()
+}
+
+/// Only an absolute path to a `.jsonl` plain file is read, never through a link.
+fn transcript_ends(path: &Path) -> Option<Transcript> {
+    if !path.is_absolute() || path.extension().and_then(|e| e.to_str()) != Some("jsonl") {
+        return None;
+    }
+    if !std::fs::symlink_metadata(path).ok()?.is_file() {
+        return None;
+    }
+    let mut file = os::open_plain_file(path)?;
+    let len = file.metadata().ok().filter(std::fs::Metadata::is_file)?.len();
+    let mut head = Vec::new();
+    (&mut file).take(TRANSCRIPT_HEAD).read_to_end(&mut head).ok()?;
+    let start = len.saturating_sub(TRANSCRIPT_TAIL);
+    file.seek(SeekFrom::Start(start)).ok()?;
+    let mut tail = Vec::new();
+    file.take(TRANSCRIPT_TAIL).read_to_end(&mut tail).ok()?;
+    Some(Transcript { head, tail, tail_cut: start > 0 })
+}
+
+/// What a transcript says about its session: its title — the newest `/rename`
+/// (`custom-title`), else the newest one Claude Code gave it (`ai-title`) — and
+/// the folder it started in (the first record's `cwd`). A record counts by its
+/// own type only: a message that quotes one is not a title.
+fn session_names(transcript: &Transcript) -> (Option<String>, Option<String>) {
+    let root = transcript.head.split(|b| *b == b'\n').find_map(|line| {
+        let record = serde_json::from_slice::<serde_json::Value>(line).ok()?;
+        Some(clean_name(record.get("cwd")?.as_str()?, MAX_ROOT)).filter(|cwd| !cwd.is_empty())
+    });
+    let lines = transcript.tail.split(|b| *b == b'\n').skip(usize::from(transcript.tail_cut));
+    let lines: Vec<&[u8]> = lines.collect();
+    let mut made = None;
+    for line in lines.into_iter().rev() {
+        let mentions = |marker: &[u8]| line.windows(marker.len()).any(|w| w == marker);
+        if !mentions(b"custom-title") && !mentions(b"ai-title") {
+            continue;
+        }
+        let Ok(record) = serde_json::from_slice::<serde_json::Value>(line) else { continue };
+        let text = |key: &str| {
+            let title = clean_name(record.get(key)?.as_str()?, MAX_TITLE);
+            (!title.is_empty()).then_some(title)
+        };
+        match record.get("type").and_then(|v| v.as_str()) {
+            Some("custom-title") => {
+                if let Some(title) = text("customTitle") {
+                    return (Some(title), root);
+                }
+            }
+            Some("ai-title") if made.is_none() => made = text("aiTitle"),
+            _ => {}
+        }
+    }
+    (made, root)
+}
+
+/// Text a person or a model chose, made fit to show as a name: controls and
+/// characters that draw nothing or turn the text around are dropped, any run of
+/// spaces becomes one, and it is cut to `max` characters.
+fn clean_name(text: &str, max: usize) -> String {
+    let mut out = String::new();
+    let (mut count, mut space) = (0, false);
+    for c in text.chars() {
+        if c.is_whitespace() {
+            space = count > 0;
+            continue;
+        }
+        if c.is_control() || draws_nothing(c) {
+            continue;
+        }
+        if count + usize::from(space) + 1 > max {
+            break;
+        }
+        if space {
+            out.push(' ');
+            count += 1;
+            space = false;
+        }
+        out.push(c);
+        count += 1;
+    }
+    out
+}
+
+/// Characters that draw nothing or turn the text around: bidi controls,
+/// zero-width spaces and joiners, the soft hyphen, blank-looking letters,
+/// variation selectors and tag characters.
+fn draws_nothing(c: char) -> bool {
+    matches!(
+        c,
+        '\u{00AD}'
+            | '\u{034F}'
+            | '\u{061C}'
+            | '\u{115F}'
+            | '\u{1160}'
+            | '\u{17B4}'
+            | '\u{17B5}'
+            | '\u{180B}'..='\u{180F}'
+            | '\u{200B}'..='\u{200F}'
+            | '\u{202A}'..='\u{202E}'
+            | '\u{2060}'..='\u{206F}'
+            | '\u{2800}'
+            | '\u{3164}'
+            | '\u{FE00}'..='\u{FE0F}'
+            | '\u{FEFF}'
+            | '\u{FFA0}'
+            | '\u{FFF9}'..='\u{FFFB}'
+            | '\u{E0000}'..='\u{E007F}'
+            | '\u{E0100}'..='\u{E01EF}'
+    )
 }
 
 /// Turns the raw hook JSON into the line sent over the pipe. Split from
@@ -615,6 +765,21 @@ fn prepare(
     }
 
     let change = (event == "PostToolUse").then(|| file_change(map)).flatten();
+
+    // Claude Code's session title and the folder it started in, from its
+    // transcript, which itself is never passed on (`DROPPED_FIELDS`).
+    if provider == "claude" && NAMING_EVENTS.contains(&event.as_str()) {
+        let path = map.get("transcript_path").and_then(|v| v.as_str()).filter(|p| !p.is_empty());
+        if let Some(transcript) = context.transcript.zip(path).and_then(|(read, path)| read(path)) {
+            let (title, root) = session_names(&transcript);
+            if let Some(title) = title {
+                map.insert("nobi_title".into(), serde_json::Value::String(title));
+            }
+            if let Some(root) = root {
+                map.insert("nobi_root".into(), serde_json::Value::String(root));
+            }
+        }
+    }
 
     for field in DROPPED_FIELDS {
         map.remove(*field);
@@ -1951,5 +2116,165 @@ mod tests {
         assert!(sent["seven_day"]["used"].is_null());
         assert_eq!(status_text(&serde_json::json!({})), "Nobi");
         assert!(status_payload(&serde_json::json!({}), "").is_none());
+    }
+
+    fn record(v: serde_json::Value) -> String {
+        v.to_string()
+    }
+
+    /// A transcript's two ends, as `transcript_ends` would read them.
+    fn ends(head: &[String], tail: &[String], tail_cut: bool) -> Transcript {
+        Transcript { head: head.join("\n").into_bytes(), tail: tail.join("\n").into_bytes(), tail_cut }
+    }
+
+    #[test]
+    fn a_session_is_named_after_its_rename_else_the_title_claude_gave_it() {
+        let start =
+            record(serde_json::json!({ "type": "user", "cwd": "/srv/project", "message": { "content": "hi" } }));
+        let custom =
+            |t: &str| record(serde_json::json!({ "type": "custom-title", "customTitle": t, "sessionId": "s" }));
+        let ai = |t: &str| record(serde_json::json!({ "type": "ai-title", "aiTitle": t, "sessionId": "s" }));
+        let names = |tail: &[String]| session_names(&ends(std::slice::from_ref(&start), tail, false));
+
+        // The /rename title wins over any title Claude Code made, older or newer.
+        let (title, root) = names(&[ai("Older"), custom("Renamed by me"), ai("Newer")]);
+        assert_eq!(title.as_deref(), Some("Renamed by me"));
+        assert_eq!(root.as_deref(), Some("/srv/project"));
+        // The newest of each kind.
+        assert_eq!(names(&[custom("First"), custom("Second")]).0.as_deref(), Some("Second"));
+        assert_eq!(names(&[ai("Older"), ai("Newer")]).0.as_deref(), Some("Newer"));
+        assert_eq!(names(std::slice::from_ref(&start)).0, None, "no title: the folder names it");
+
+        // A line that only mentions a title is not one: a search for the marker,
+        // a title record carried as a tool's input, or a broken line.
+        let quoted = [
+            record(serde_json::json!({ "type": "assistant", "message": { "content": [
+                { "type": "tool_use", "name": "Grep", "input": { "pattern": "custom-title" } }] } })),
+            record(serde_json::json!({ "type": "assistant", "message": { "content": [
+                { "type": "tool_use", "name": "Write", "input": { "type": "custom-title", "customTitle": "not me" } }] } })),
+            "{\"type\":\"custom-title\",\"customTitle\":\"cut".to_string(),
+        ];
+        let mut tail = vec![custom("Renamed by me")];
+        tail.extend(quoted.iter().cloned());
+        assert_eq!(names(&tail).0.as_deref(), Some("Renamed by me"));
+        // An empty title is none.
+        assert_eq!(names(&[ai("Claude's"), custom("  ")]).0.as_deref(), Some("Claude's"));
+
+        // A tail read from the middle of the file starts with a fragment: never a title.
+        let fragment = custom("Half a line").split_off(4);
+        assert!(fragment.contains("custom-title"));
+        let cut = session_names(&ends(&[], &[fragment.clone(), start.clone()], true));
+        assert_eq!(cut, (None, None));
+        // The folder is the first record's that has one; broken lines are skipped.
+        let head = ["{ broken".to_string(), record(serde_json::json!({ "type": "summary" })), start.clone()];
+        assert_eq!(session_names(&ends(&head, &[], false)).1.as_deref(), Some("/srv/project"));
+    }
+
+    #[test]
+    fn a_title_is_cleaned_before_it_is_shown() {
+        // Bidi controls and zero-width characters go, runs of spaces and line
+        // breaks become one space, and a long title is cut.
+        assert_eq!(
+            clean_name("  Fix\u{202E}gnp.exe \n\n the\tlogin\u{200B} bug ", MAX_TITLE),
+            "Fixgnp.exe the login bug"
+        );
+        assert_eq!(clean_name("\u{2066}\u{FEFF}\u{E0041}", MAX_TITLE), "");
+        assert_eq!(clean_name("Çok güzel başlık 🦉", MAX_TITLE), "Çok güzel başlık 🦉");
+        // Cut at a word's end rather than after a space nothing can follow.
+        let long = clean_name(&"ab ".repeat(100), MAX_TITLE);
+        assert_eq!(long.chars().count(), MAX_TITLE - 1);
+        assert!(long.ends_with("ab"));
+        assert_eq!(clean_name("é".repeat(200).as_str(), MAX_TITLE).chars().count(), MAX_TITLE);
+    }
+
+    #[test]
+    fn claude_events_carry_the_title_and_never_the_transcript() {
+        fn fixture(path: &str) -> Option<Transcript> {
+            assert_eq!(path, "/home/dev/.claude/projects/p/s1.jsonl");
+            let start = r#"{"type":"user","cwd":"/srv/project"}"#.to_string();
+            let title = "{\"type\":\"custom-title\",\"customTitle\":\"Login \\u202ebug\"}".to_string();
+            Some(ends(&[start], &[title], false))
+        }
+        let context = Context { transcript: Some(fixture), ..Context::default() };
+        let event = |name: &str| {
+            serde_json::json!({
+                "hook_event_name": name, "session_id": "s1", "cwd": "/srv/project/sub",
+                "transcript_path": "/home/dev/.claude/projects/p/s1.jsonl",
+                // Only the relay names a session: an incoming title is dropped.
+                "nobi_title": "spoofed", "nobi_root": "/elsewhere"
+            })
+            .to_string()
+        };
+        for name in ["SessionStart", "UserPromptSubmit", "PermissionRequest", "Notification", "Stop"] {
+            let (line, _, _) = prepare(event(name).as_bytes(), "claude", String::new(), None, &context).unwrap();
+            let v: serde_json::Value = serde_json::from_str(&line).unwrap();
+            assert_eq!(v["nobi_title"], "Login bug", "{name}");
+            assert_eq!(v["nobi_root"], "/srv/project", "{name}");
+            assert!(v.get("transcript_path").is_none(), "{name}");
+        }
+        // Other events, other agents and a relay that reads nothing: no name at all.
+        for (name, provider, context) in [
+            ("PreToolUse", "claude", &context),
+            ("UserPromptSubmit", "codex", &context),
+            ("UserPromptSubmit", "claude", &Context::default()),
+        ] {
+            let (line, _, _) = prepare(event(name).as_bytes(), provider, String::new(), None, context).unwrap();
+            let v: serde_json::Value = serde_json::from_str(&line).unwrap();
+            assert!(v.get("nobi_title").is_none() && v.get("nobi_root").is_none(), "{name} {provider}");
+            assert!(v.get("transcript_path").is_none());
+        }
+    }
+
+    #[test]
+    fn only_the_two_ends_of_a_plain_jsonl_file_are_read() {
+        let dir = std::env::temp_dir().join(format!("nobi-transcript-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("s1.jsonl");
+        // A first record with the folder, 300 KB of conversation, then the title.
+        let mut text = String::from("{\"type\":\"user\",\"cwd\":\"/srv/project\"}\n");
+        let filler = format!("{{\"type\":\"assistant\",\"message\":\"{}\"}}\n", "x".repeat(990));
+        for _ in 0..300 {
+            text.push_str(&filler);
+        }
+        text.push_str("{\"type\":\"ai-title\",\"aiTitle\":\"Long session\"}\n");
+        std::fs::write(&path, &text).unwrap();
+        let read = transcript_ends(&path).expect("a plain file");
+        assert_eq!(read.head.len() as u64, TRANSCRIPT_HEAD);
+        assert_eq!(read.tail.len() as u64, TRANSCRIPT_TAIL);
+        assert!(read.tail_cut);
+        let (title, root) = session_names(&read);
+        assert_eq!((title.as_deref(), root.as_deref()), (Some("Long session"), Some("/srv/project")));
+        // The bounded read gives the same.
+        assert!(read_transcript(&path.to_string_lossy()).is_some());
+
+        // A small file is read whole, from both ends.
+        let small = dir.join("small.jsonl");
+        std::fs::write(&small, "{\"type\":\"user\",\"cwd\":\"/w\"}\n").unwrap();
+        assert!(!transcript_ends(&small).unwrap().tail_cut);
+
+        // Anything else is not read: another extension, a relative path, a folder.
+        let other = dir.join("notes.txt");
+        std::fs::write(&other, &text).unwrap();
+        assert!(transcript_ends(&other).is_none());
+        assert!(transcript_ends(Path::new("s1.jsonl")).is_none());
+        let folder = dir.join("folder.jsonl");
+        std::fs::create_dir_all(&folder).unwrap();
+        assert!(transcript_ends(&folder).is_none());
+        assert!(transcript_ends(&dir.join("missing.jsonl")).is_none());
+        #[cfg(unix)]
+        {
+            // Neither a link nor a FIFO: a FIFO's open would wait for a writer.
+            let link = dir.join("link.jsonl");
+            std::os::unix::fs::symlink(&path, &link).unwrap();
+            assert!(transcript_ends(&link).is_none());
+            let fifo = dir.join("fifo.jsonl");
+            let c = std::ffi::CString::new(fifo.to_string_lossy().as_bytes()).unwrap();
+            assert_eq!(unsafe { libc::mkfifo(c.as_ptr(), 0o600) }, 0);
+            let started = std::time::Instant::now();
+            assert!(read_transcript(&fifo.to_string_lossy()).is_none());
+            assert!(started.elapsed() < Duration::from_secs(1));
+        }
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

@@ -271,6 +271,11 @@ function isStale(session: Session, now: number): boolean {
   return active && now - session.lastEventAt >= SESSION_QUIET_MS;
 }
 
+/** A session name's tooltip: the whole title, which the row may cut, and the folder. */
+function nameTip(s: Session): string {
+  return s.title ? `${s.name}\n${s.cwd}` : s.cwd;
+}
+
 function sessionLabel(session: Session, now: number): string {
   // Paused, nothing is being watched: what a row last said may no longer hold.
   if (State.paused) return t("ov.notWatched");
@@ -420,7 +425,7 @@ function buildOverview(actions: ViewActions): ViewHost {
     const cls = `session state-${s.state}${State.paused ? " paused" : isStale(s, now) ? " stale" : ""}`;
     if (r.el.className !== cls) r.el.className = cls;
     if (r.name.textContent !== s.name) r.name.textContent = s.name;
-    r.name.title = s.cwd;
+    r.name.title = nameTip(s);
     const label = sessionLabel(s, now);
     if (r.state.textContent !== label) r.state.textContent = label;
     const since = ago(now - s.lastEventAt);
@@ -578,7 +583,7 @@ function buildSession(actions: ViewActions): ViewHost {
         key = "";
       }
       name.textContent = s.name;
-      name.title = s.cwd;
+      name.title = nameTip(s);
       state.textContent = sessionLabel(s, Date.now());
       state.className = `session-state st-${s.state}`;
       goBtn.style.display = s.parents.length ? "" : "none";

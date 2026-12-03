@@ -88,7 +88,8 @@ needs you, it folds away into the top edge of the screen.
 
 - **Every session on its own row.** Parallel Claude Code sessions — in Windows Terminal,
   Terminal.app, iTerm2, VS Code, Cursor or anywhere else — each get a row: what it's doing, for how long, and whether it's done,
-  failed or waiting for you.
+  failed or waiting for you. A row is named after the session's title — the one you gave it with
+  `/rename`, else the one Claude Code made for it — or the folder it started in.
 - **Session detail.** A timeline of recent steps, active subagents, counters (tools, approvals, denials, automatic
   decisions) and **Go to window**, which brings the session's terminal or editor to the front.
 - **Opens when it matters.** A permission request, an error or a question from Claude opens the
