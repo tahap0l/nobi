@@ -135,6 +135,7 @@ function render(): HTMLElement {
         { class: "btn-row" },
         button(t("about.export"), {
           kind: "ghost",
+          fk: "about:export",
           icon: "download",
           onClick: async () => {
             try {
@@ -151,6 +152,7 @@ function render(): HTMLElement {
         }),
         button(t("about.import"), {
           kind: "ghost",
+          fk: "about:import",
           icon: "upload",
           onClick: async () => {
             try {

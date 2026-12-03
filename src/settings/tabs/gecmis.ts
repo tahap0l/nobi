@@ -494,6 +494,7 @@ function statsSection(): HTMLElement {
   const tableToggle = button(st.showTable ? t("hist.showChart") : t("hist.showTable"), {
     kind: "subtle",
     small: true,
+    fk: "hist:table",
     icon: st.showTable ? "chart" : "kurallar",
     onClick: () => {
       st.showTable = !st.showTable;

@@ -647,8 +647,13 @@ button:disabled {
   font-size: 12.5px;
   border-radius: 8px;
 }
-.btn:disabled {
+.btn:disabled,
+.btn[aria-disabled="true"] {
   opacity: 0.42;
+}
+.btn[aria-disabled="true"] {
+  cursor: default;
+  pointer-events: none;
 }
 .btn-primary {
   background: #f2f2f4;
@@ -4306,6 +4311,10 @@ body.settings-window {
    strip, the hold demo's fill — vanishes. System colours are kept: a chosen
    item is Highlight with HighlightText, as everywhere else in the system. */
 @media (forced-colors: active) {
+  .btn[aria-disabled="true"] {
+    border-color: GrayText;
+    color: GrayText;
+  }
   .switch {
     border: 1px solid ButtonText;
   }

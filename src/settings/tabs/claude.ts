@@ -413,6 +413,7 @@ function eventsCard(): HTMLElement {
         button(t("claude.selectAll"), {
           kind: "subtle",
           small: true,
+          fk: "claude:selectAll",
           disabled: chosen.size === ALL_EVENTS.length,
           onClick: () => {
             update((x) => (x.hookEvents = [...ALL_EVENTS]));
@@ -477,10 +478,15 @@ function render(): HTMLElement {
       kind: "ghost",
       icon: "pulse",
       onClick: () => void runHealth(),
-      disabled: healthRunning,
+      busy: healthRunning,
       fk: "hooks:health",
     }),
-    button(t("claude.btn.show"), { kind: "ghost", icon: "folder", onClick: () => void api.openLocation("claude") }),
+    button(t("claude.btn.show"), {
+      kind: "ghost",
+      icon: "folder",
+      onClick: () => void api.openLocation("claude"),
+      fk: "hooks:show",
+    }),
     h("span", { class: "spacer" }),
     installed
       ? button(t("claude.btn.remove"), {

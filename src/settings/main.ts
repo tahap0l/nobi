@@ -231,33 +231,36 @@ function quietNow(): QuietReason {
   return quiet === "dnd" ? null : quiet;
 }
 
+/**
+ * The sidebar's do-not-disturb row, built once and painted in place: a switch
+ * built anew on every paint (each save, every 30 s) sent the keyboard on it to
+ * the top of the page. The onLocalChange listener in start() paints it.
+ */
+const dndSwitch = toggle(
+  false,
+  (v) => {
+    update((x) => (x.dnd = v));
+    if (active === "bildirimler" || active === "genel") rerenderActive();
+  },
+  { fk: "side-dnd" },
+);
+const dndText = h("span", { class: "dnd-text" });
+const dndRow = h("div", { class: "dnd-quick" }, h("span", { class: "dnd-ic" }, icon("moon", 16)), dndText, dndSwitch);
+const sideMeta = h("div", { class: "side-meta" });
+
 function paintSideFoot() {
   const s = settings();
-  const sw = toggle(
-    s.dnd,
-    (v) => {
-      update((x) => (x.dnd = v));
-      paintSideFoot();
-      if (active === "bildirimler" || active === "genel") rerenderActive();
-    },
-    { label: t("shell.dnd"), fk: "side-dnd" },
-  );
+  if (!sideFoot.firstChild) sideFoot.append(dndRow, sideMeta);
+  dndRow.classList.toggle("on", s.dnd);
+  dndSwitch.classList.toggle("on", s.dnd);
+  dndSwitch.setAttribute("aria-checked", String(s.dnd));
+  dndSwitch.setAttribute("aria-label", t("shell.dnd"));
+  dndText.textContent = t("shell.dnd");
   const now = quietNow();
-  sideFoot.replaceChildren(
-    h(
-      "div",
-      { class: `dnd-quick${s.dnd ? " on" : ""}` },
-      h("span", { class: "dnd-ic" }, icon("moon", 16)),
-      h("span", { class: "dnd-text", text: t("shell.dnd") }),
-      sw,
-    ),
-    h(
-      "div",
-      { class: "side-meta" },
-      now ? h("span", { class: "quiet-now", text: t(`shell.quiet.${now}`) }) : null,
-      app.version ? h("span", { text: `v${app.version}` }) : null,
-    ),
-  );
+  const meta: HTMLElement[] = [];
+  if (now) meta.push(h("span", { class: "quiet-now", text: t(`shell.quiet.${now}`) }));
+  if (app.version) meta.push(h("span", { text: `v${app.version}` }));
+  sideMeta.replaceChildren(...meta);
 }
 
 /** The quiet-related settings Rust last answered for. */
@@ -270,7 +273,10 @@ function quietKey(): string {
 
 async function refreshQuiet() {
   quietAsked = quietKey();
-  quiet = await api.quietState();
+  const next = await api.quietState();
+  // Every 30 s: only a change is painted.
+  if (next === quiet) return;
+  quiet = next;
   paintSideFoot();
 }
 
@@ -538,7 +544,11 @@ function openHit(hit: Hit) {
 function rerenderActive() {
   const scroll = content.scrollTop;
   const focused = document.activeElement as HTMLElement | null;
-  const fk = focused && inner.contains(focused) ? focused.getAttribute("data-fk") : null;
+  // Only the keyboard inside the tab is put back: the sidebar, the header, a
+  // dialog over the page and <body> keep what they have.
+  const inside = !!focused && focused !== inner && inner.contains(focused);
+  const index = inside ? focusables(inner).indexOf(focused) : -1;
+  const fk = inside ? focused.getAttribute("data-fk") : null;
   let sel: [number | null, number | null] | null = null;
   if (focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement) {
     try {
@@ -562,6 +572,12 @@ function rerenderActive() {
         }
       }
     }
+  }
+  if (inside && !inner.contains(document.activeElement)) {
+    // The control is gone, has no key, or can't take the keyboard now (a
+    // button that disabled itself): whatever stands in its place does.
+    const all = focusables(inner);
+    all[Math.min(Math.max(index, 0), all.length - 1)]?.focus({ preventScroll: true });
   }
   paintBadges();
 }

@@ -174,6 +174,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   window follows Rust's word on whether it is on screen: its mascots stop when it is hidden, and
   what it refreshes on being shown again (quiet hours, the hook badges, the open tab) now also
   happens on Windows.
+- **The keyboard stays where it was in Settings.** The sidebar's **Do not disturb** switch was
+  built anew each time it was painted — when it was pressed, when the island changed it, and every
+  30 seconds — so a keyboard or screen reader on it was sent back to the top of the page. It is now
+  updated in place. **Select all** on the Claude Code tab, **Export…** and **Import…** on About and
+  the history's chart/table switch did the same when they redrew their tab; they keep the focus,
+  **Health check** stays focused while it runs, and a control that disappears in a redraw hands
+  the focus to what takes its place.
 - **Deleting Nobi's data deletes Nöbetçi's copy too, and it never comes back.** **Delete the
   application data** left the Nöbetçi folders Nobi had copied its data from (settings, rules and the
   whole history), and the next install copied them back. The uninstaller now removes them and the

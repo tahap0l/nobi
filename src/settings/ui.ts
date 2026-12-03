@@ -330,6 +330,12 @@ export interface BtnOpts {
   small?: boolean;
   title?: string;
   disabled?: boolean;
+  /**
+   * Shown as unavailable and ignores presses, but keeps the keyboard: for a
+   * button that is busy with what it was just pressed for (a disabled button
+   * would send the focus to the top of the page).
+   */
+  busy?: boolean;
   fk?: string;
   onClick?: (ev: MouseEvent) => void;
 }
@@ -342,12 +348,17 @@ export function button(text: string, opts: BtnOpts = {}): HTMLButtonElement {
       class: `btn btn-${opts.kind ?? "plain"}${opts.small ? " btn-sm" : ""}`,
       title: opts.title,
       disabled: opts.disabled,
+      "aria-disabled": opts.busy ? "true" : undefined,
       "data-fk": opts.fk,
     },
     opts.icon ? icon(opts.icon, opts.small ? 15 : 16) : null,
     text ? h("span", { text }) : null,
   );
-  if (opts.onClick) b.addEventListener("click", opts.onClick);
+  const onClick = opts.onClick;
+  if (onClick)
+    b.addEventListener("click", (ev) => {
+      if (b.getAttribute("aria-disabled") !== "true") onClick(ev);
+    });
   return b;
 }
 
