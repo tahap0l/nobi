@@ -1,4 +1,4 @@
-// User-level hook installation for Codex and Cursor. Like Claude's installer,
+// User-level hook installation for Codex, Cursor and Gemini CLI. Like Claude's installer,
 // this previews a merge in the file's own layout, backs up the original and
 // writes exactly the previewed bytes, only while the file still holds what the
 // preview was made from, so unrelated settings are never silently overwritten.
@@ -19,6 +19,9 @@ use crate::settings;
 pub enum Provider {
     Codex,
     Cursor,
+    /// Gemini CLI: shown on the island and in the history, never answered —
+    /// the relay always gives it "no decision" (`takes_decisions`).
+    Gemini,
 }
 
 impl Provider {
@@ -26,6 +29,7 @@ impl Provider {
         match self {
             Self::Codex => "codex",
             Self::Cursor => "cursor",
+            Self::Gemini => "gemini",
         }
     }
 
@@ -54,20 +58,33 @@ impl Provider {
                 ("afterMCPExecution", 10),
                 ("afterAgentResponse", 10),
             ],
+            // Milliseconds, as Gemini CLI reads them. The relay never waits for
+            // the app here, so none of them holds Gemini up.
+            Self::Gemini => &[
+                ("SessionStart", 10_000),
+                ("SessionEnd", 3_000),
+                ("BeforeAgent", 10_000),
+                ("AfterAgent", 10_000),
+                ("BeforeTool", 10_000),
+                ("AfterTool", 10_000),
+                ("PreCompress", 10_000),
+                ("Notification", 10_000),
+            ],
         }
     }
 
+    /// The file each one reads: `CODEX_HOME` moves Codex's folder itself,
+    /// `GEMINI_CLI_HOME` the folder Gemini CLI's `.gemini` lies in. A relative
+    /// one is ignored: it would be read from wherever the agent starts.
     fn settings_path(self) -> PathBuf {
-        if self == Self::Codex {
-            if let Some(home) = std::env::var_os("CODEX_HOME").filter(|path| Path::new(path).is_absolute()) {
-                return PathBuf::from(home).join("hooks.json");
+        let moved = |var: &str| std::env::var_os(var).filter(|path| Path::new(path).is_absolute()).map(PathBuf::from);
+        match self {
+            Self::Codex => moved("CODEX_HOME").unwrap_or_else(|| crate::sys::home().join(".codex")).join("hooks.json"),
+            Self::Cursor => crate::sys::home().join(".cursor").join("hooks.json"),
+            Self::Gemini => {
+                moved("GEMINI_CLI_HOME").unwrap_or_else(crate::sys::home).join(".gemini").join("settings.json")
             }
         }
-        let dir = match self {
-            Self::Codex => ".codex",
-            Self::Cursor => ".cursor",
-        };
-        crate::sys::home().join(dir).join("hooks.json")
     }
 }
 
@@ -99,9 +116,9 @@ fn command(provider: Provider, event: &str) -> String {
     let exe = path.to_string_lossy();
     #[cfg(windows)]
     let quoted = match provider {
-        // Codex executes hooks through PowerShell on native Windows. A
-        // quoted path by itself is a string expression, not a command.
-        Provider::Codex => format!("& '{}'", exe.replace('\'', "''")),
+        // Codex and Gemini CLI execute hooks through PowerShell on native
+        // Windows. A quoted path by itself is a string expression, not a command.
+        Provider::Codex | Provider::Gemini => format!("& '{}'", exe.replace('\'', "''")),
         Provider::Cursor => format!("\"{}\"", exe.replace('\\', "/")),
     };
     #[cfg(not(windows))]
@@ -109,10 +126,12 @@ fn command(provider: Provider, event: &str) -> String {
     format!("{quoted} {} {event}", provider.name())
 }
 
-/// The hooks of one entry: a Codex matcher group's `hooks`, or Cursor's entry itself.
+/// The hooks of one entry: a Codex or Gemini matcher group's `hooks`, or Cursor's entry itself.
 fn hooks_of(provider: Provider, entry: &Value) -> &[Value] {
     match provider {
-        Provider::Codex => entry.get("hooks").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default(),
+        Provider::Codex | Provider::Gemini => {
+            entry.get("hooks").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default()
+        }
         Provider::Cursor => std::slice::from_ref(entry),
     }
 }
@@ -135,14 +154,14 @@ fn hook_is_stale(provider: Provider, event: &str, hook: &Value) -> bool {
                 != provider.events().iter().find_map(|(name, timeout)| (*name == event).then_some(*timeout)))
 }
 
-/// `list` without Nobi's commands; None when none was there. A Codex group
-/// loses only our commands, and goes only when nothing else was in it.
+/// `list` without Nobi's commands; None when none was there. A Codex or Gemini
+/// group loses only our commands, and goes only when nothing else was in it.
 fn strip_ours(provider: Provider, event: &str, list: &[Value]) -> Option<Vec<Value>> {
     let mut found = false;
     let kept = list
         .iter()
         .filter_map(|entry| match provider {
-            Provider::Codex => {
+            Provider::Codex | Provider::Gemini => {
                 let Some(hooks) = entry.get("hooks").and_then(Value::as_array) else { return Some(entry.clone()) };
                 let others: Vec<Value> = hooks.iter().filter(|h| !hook_is_ours(provider, event, h)).cloned().collect();
                 if others.len() == hooks.len() {
@@ -199,6 +218,17 @@ fn merged(provider: Provider, existing: &Value, install: bool) -> Result<Value, 
             let entry = match provider {
                 Provider::Codex => json!({
                     "hooks": [{ "type": "command", "command": command(provider, event), "timeout": timeout }]
+                }),
+                // `*` matches every tool and every trigger; the name is what
+                // Gemini CLI's `/hooks` lists and turns off.
+                Provider::Gemini => json!({
+                    "matcher": "*",
+                    "hooks": [{
+                        "name": "nobi",
+                        "type": "command",
+                        "command": command(provider, event),
+                        "timeout": timeout
+                    }]
                 }),
                 Provider::Cursor => json!({
                     "command": command(provider, event),
@@ -652,6 +682,107 @@ mod tests {
         // Without CODEX_HOME it is ~/.codex that counts, and nothing was taken out there.
         std::env::remove_var("CODEX_HOME");
         assert!(!lost_in_move(Provider::Codex, moved_at));
+        drop(home);
+    }
+
+    /// Gemini CLI keeps its hooks inside settings.json, with everything else
+    /// it is set to: only `hooks.<event>` lists are ever touched.
+    #[test]
+    fn gemini_merge_touches_only_its_own_entries_in_the_whole_settings_file() {
+        // Our command names the relay's path, which follows the home folder other tests move.
+        let _home = hooks::home_lock();
+        let theirs = json!([{ "matcher": "write_file", "hooks": [{ "type": "command", "command": "lint" }] }]);
+        let start = json!({
+            "general": { "vimMode": true },
+            "hooks": { "disabled": ["slow-hook"], "BeforeTool": theirs.clone() },
+            "hooksConfig": { "enabled": true },
+            "mcpServers": {}
+        });
+        let installed = merged(Provider::Gemini, &start, true).unwrap();
+        assert_eq!(installed["general"], start["general"]);
+        assert_eq!(installed["hooksConfig"], start["hooksConfig"]);
+        assert_eq!(installed["hooks"]["disabled"], json!(["slow-hook"]), "not an event: left alone");
+        // Ours goes after theirs, matching every tool, under a name /hooks shows.
+        let before_tool = installed["hooks"]["BeforeTool"].as_array().unwrap();
+        assert_eq!(before_tool.len(), 2);
+        assert_eq!(before_tool[0], theirs[0]);
+        assert_eq!(before_tool[1]["matcher"], "*");
+        let hook = &before_tool[1]["hooks"][0];
+        assert_eq!(hook["name"], "nobi");
+        assert_eq!(hook["type"], "command");
+        assert_eq!(hook["timeout"], 10_000, "milliseconds");
+        assert!(hook["command"].as_str().unwrap().ends_with(" gemini BeforeTool"));
+        let (events, stale) = installed_events(Provider::Gemini, &installed);
+        assert_eq!(events.len(), Provider::Gemini.events().len());
+        assert!(!stale);
+        // Installing again changes nothing; Codex's reading of the same file finds nothing of its own.
+        assert_eq!(merged(Provider::Gemini, &installed, true).unwrap(), installed);
+        assert!(installed_events(Provider::Codex, &installed).0.is_empty());
+        // Removal gives back the very same file, key order included.
+        let removed = merged(Provider::Gemini, &installed, false).unwrap();
+        assert_eq!(serde_json::to_string(&removed).unwrap(), serde_json::to_string(&start).unwrap());
+        // A Gemini file with no hooks at all gets the key; without ours, removal leaves it as it is.
+        let bare = json!({ "general": { "vimMode": true } });
+        assert!(merged(Provider::Gemini, &bare, true).unwrap()["hooks"]["SessionStart"].is_array());
+        assert_eq!(merged(Provider::Gemini, &bare, false).unwrap(), bare);
+        assert!(merged(Provider::Gemini, &bare, true).unwrap().get("version").is_none(), "Cursor's key only");
+    }
+
+    #[test]
+    fn gemini_settings_follow_gemini_cli_home_and_take_only_the_reviewed_bytes() {
+        let home = hooks::TempHome::new("gemini-files");
+        let relay = settings::hook_exe_path();
+        assert!(relay.starts_with(&home.dir), "the test must not touch the real home");
+        std::fs::create_dir_all(relay.parent().unwrap()).unwrap();
+        std::fs::write(&relay, b"relay").unwrap();
+
+        // GEMINI_CLI_HOME is the folder `.gemini` is in; a relative one is ignored.
+        let default = home.dir.join(".gemini").join("settings.json");
+        assert_eq!(Provider::Gemini.settings_path(), default);
+        std::env::set_var("GEMINI_CLI_HOME", "relative/gemini");
+        assert_eq!(Provider::Gemini.settings_path(), default);
+        let gemini_home = home.dir.join("gemini-home");
+        std::env::set_var("GEMINI_CLI_HOME", &gemini_home);
+        let path = Provider::Gemini.settings_path();
+        assert_eq!(path, gemini_home.join(".gemini").join("settings.json"));
+
+        // The user's own settings, then the reviewed write: theirs kept, a backup made.
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let original = b"{\n  \"ui\": { \"theme\": \"GitHub\" }\n}\n".to_vec();
+        std::fs::write(&path, &original).unwrap();
+        let plan = preview(Provider::Gemini, true).unwrap();
+        assert_eq!(plan.settings_path, path.to_string_lossy());
+        assert!(plan.diff.contains("gemini SessionStart"), "{}", plan.diff);
+        assert_eq!(apply(Provider::Codex, true, &plan.fingerprint).unwrap_err(), hooks::STALE);
+        let backup = apply(Provider::Gemini, true, &plan.fingerprint).unwrap().expect("a backup");
+        assert_eq!(std::fs::read(&backup).unwrap(), original);
+        let written: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        assert_eq!(written["ui"]["theme"], "GitHub");
+        let now = status(Provider::Gemini);
+        assert!(now.installed && !now.stale, "{:?}", now.events);
+        assert_eq!(now.events.len(), Provider::Gemini.events().len());
+
+        // An old timeout is out of date, and a reviewed repair puts it right.
+        let mut value = written.clone();
+        value["hooks"]["SessionEnd"][0]["hooks"][0]["timeout"] = json!(60_000);
+        std::fs::write(&path, serde_json::to_vec_pretty(&value).unwrap()).unwrap();
+        assert!(status(Provider::Gemini).stale);
+        let plan = preview(Provider::Gemini, true).unwrap();
+        apply(Provider::Gemini, true, &plan.fingerprint).unwrap();
+        assert!(!status(Provider::Gemini).stale);
+
+        // The reviewed removal leaves the user's settings and nothing of ours.
+        let plan = preview(Provider::Gemini, false).unwrap();
+        apply(Provider::Gemini, false, &plan.fingerprint).unwrap();
+        let left: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        assert_eq!(left, json!({ "ui": { "theme": "GitHub" } }));
+        assert!(!status(Provider::Gemini).installed);
+
+        // Settings with comments (Gemini CLI reads them) are refused, never rewritten.
+        let commented = b"{\n  // mine\n  \"ui\": {}\n}\n".to_vec();
+        std::fs::write(&path, &commented).unwrap();
+        assert!(preview(Provider::Gemini, true).is_err());
+        assert_eq!(std::fs::read(&path).unwrap(), commented);
         drop(home);
     }
 

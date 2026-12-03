@@ -8,6 +8,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **Gemini CLI on the island.** Settings → Other agents connects Gemini CLI through its own
+  `settings.json` (`~/.gemini`, or `.gemini` inside `$GEMINI_CLI_HOME`) with the same reviewed
+  diff, dated backup and exact write as the other agents; every other setting stays as it is, and
+  a file with comments is left alone. Gemini's sessions, prompts and tool calls show on the island
+  under Claude Code's names (a shell command as Bash, a file write as Write, an edit as Edit), and
+  when Gemini asks for approval in its own window the island says so and the history records it as
+  left to Gemini. Nobi never answers for Gemini CLI: its hooks always get "no decision" and never
+  wait. The uninstaller's `--remove-hooks` takes these entries out too. Writing Gemini CLI's
+  `settings.json` is CRITICAL, its commands and extensions HIGH, `GEMINI.md` MEDIUM.
 - **Any other tool on the island.** `nobi-hook --agent <name> <Event>` lets a tool that can run a
   command on its events show its sessions under its own name (Settings → Other agents has the
   line to copy). Such a tool is only shown: the relay never waits for it, its permission requests

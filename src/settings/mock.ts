@@ -165,7 +165,7 @@ const COMMAND: MockRule[] = [
     "agent_hooks",
     "critical",
     "Codex veya Cursor hook/onay ayarlarını değiştiriyor",
-    "Changes Codex or Cursor hook or approval settings",
+    "Changes Codex, Cursor or Gemini hook or approval settings",
     /(>|\btee\b|set-content|out-file|add-content|\bcp\b|\bcopy\b|\bmv\b|\bmove\b|sed\s+-i)[^\n;&|]*\.(codex|cursor)[\\/]+(hooks\.json|config\.toml)/i,
   ),
   r("ssh", "critical", "SSH erişim anahtarlarına dokunuyor", "Touches SSH authorized keys", /authorized_keys/i),
@@ -431,7 +431,7 @@ const WRITE_PATH: MockRule[] = [
     "agent_hooks",
     "critical",
     "Codex veya Cursor hook/onay ayarlarını değiştiriyor",
-    "Changes Codex or Cursor hook or approval settings",
+    "Changes Codex, Cursor or Gemini hook or approval settings",
     /(^|[\\/])\.(codex|cursor)[\\/]hooks\.json$|(^|[\\/])\.codex[\\/]config\.toml$/i,
   ),
   r("ssh", "critical", "SSH anahtarı / erişim dosyası", "SSH key or access file", /[\\/]\.ssh[\\/]|authorized_keys/i),
@@ -1542,12 +1542,15 @@ export function createMockApi(): Api {
       .join(" ");
   };
   let mockOpenAiKeyStored = false;
-  /** ?agentStale=codex,cursor: these agents' entries still run Nöbetçi's relay. */
+  /** ?agentStale=codex,cursor,gemini: these agents' entries are out of date (Codex's and Cursor's run Nöbetçi's relay). */
   const staleAgents = (q.get("agentStale") ?? "").split(",");
   /** ?agentsLost=codex,cursor: the move from Nöbetçi took these connections out. */
   const lostAgents = (q.get("agentsLost") ?? "")
     .split(",")
     .filter((p): p is AgentProvider => p === "codex" || p === "cursor");
+  /** Gemini CLI's hooks are in its settings.json, the others' in a hooks.json of their own. */
+  const agentFile = (provider: AgentProvider) =>
+    provider === "gemini" ? `${HOME}\\.gemini\\settings.json` : `${HOME}\\.${provider}\\hooks.json`;
   const agentStatuses = new Map<AgentProvider, AgentHookStatus>();
   const agentStatus = (provider: AgentProvider): AgentHookStatus => {
     const existing = agentStatuses.get(provider);
@@ -1556,7 +1559,7 @@ export function createMockApi(): Api {
     const status: AgentHookStatus = {
       provider,
       installed: legacy,
-      settingsPath: `${HOME}\\.${provider}\\hooks.json`,
+      settingsPath: agentFile(provider),
       hookPath: `${HOME}\\AppData\\Local\\Nobi\\bin\\nobi-hook.exe`,
       hookReady: !relayMissing,
       events: legacy ? [...AGENT_EVENTS[provider]] : [],
@@ -1590,8 +1593,9 @@ export function createMockApi(): Api {
       "afterMCPExecution",
       "afterAgentResponse",
     ],
+    gemini: ["SessionStart", "SessionEnd", "BeforeAgent", "AfterAgent", "BeforeTool", "AfterTool", "PreCompress", "Notification"],
   };
-  /** What connecting (or removing) an agent would change in its hooks.json. */
+  /** What connecting (or removing) an agent would change in its hooks file. */
   const agentDiff = (provider: AgentProvider, install: boolean): string => {
     const status = agentStatus(provider);
     const settingsPath = status.settingsPath;

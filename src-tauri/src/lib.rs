@@ -749,7 +749,7 @@ fn agent_hooks_status(provider: agent_hooks::Provider) -> agent_hooks::Status {
     agent_hooks::status(provider)
 }
 
-/// Like `hooks_preview`, for Codex's or Cursor's hooks.json.
+/// Like `hooks_preview`, for Codex's or Cursor's hooks.json or Gemini CLI's settings.json.
 #[tauri::command]
 fn agent_hooks_preview(provider: agent_hooks::Provider, install: bool) -> Result<agent_hooks::Preview, String> {
     agent_hooks::preview(provider, install)
@@ -1255,6 +1255,7 @@ fn remove_all_hooks(out: &mut impl Write) -> i32 {
         ("Claude Code", hooks::remove_for_uninstall()),
         ("Codex", agent_hooks::remove_for_uninstall(agent_hooks::Provider::Codex)),
         ("Cursor", agent_hooks::remove_for_uninstall(agent_hooks::Provider::Cursor)),
+        ("Gemini CLI", agent_hooks::remove_for_uninstall(agent_hooks::Provider::Gemini)),
     ] {
         let line = match result {
             Ok(Some(backup)) => {
@@ -1756,10 +1757,33 @@ mod tests {
         )
         .unwrap();
 
+        // Gemini CLI's hooks live with the rest of its settings: only ours go.
+        let gemini = home.dir.join(".gemini").join("settings.json");
+        std::fs::create_dir_all(gemini.parent().unwrap()).unwrap();
+        let group = |command: &str| serde_json::json!([{ "matcher": "*", "hooks": [{ "type": "command", "command": command }] }]);
+        std::fs::write(
+            &gemini,
+            serde_json::to_vec_pretty(&serde_json::json!({
+                "general": { "vimMode": true },
+                "hooks": {
+                    "BeforeTool": group("'/opt/nobi/bin/nobi-hook' gemini BeforeTool"),
+                    "AfterAgent": group("notify-send done")
+                }
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+
         let mut out = Vec::new();
         assert_eq!(remove_all_hooks(&mut out), 1, "a file that could not be cleaned must fail the run");
         let said = String::from_utf8(out).unwrap();
         assert!(said.contains("Claude Code") && said.contains("Codex") && said.contains("Cursor"), "{said}");
+        assert!(said.contains("Gemini CLI"), "{said}");
+        let left: Value = serde_json::from_slice(&std::fs::read(&gemini).unwrap()).unwrap();
+        assert_eq!(
+            left,
+            serde_json::json!({ "general": { "vimMode": true }, "hooks": { "AfterAgent": group("notify-send done") } })
+        );
         assert_eq!(std::fs::read(&claude).unwrap(), b"{ broken");
         let left: Value = serde_json::from_slice(&std::fs::read(&codex).unwrap()).unwrap();
         assert_eq!(

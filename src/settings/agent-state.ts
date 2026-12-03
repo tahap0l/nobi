@@ -1,4 +1,4 @@
-// Whether a Codex or Cursor connection needs the user, for the sidebar badge
+// Whether a Codex, Cursor or Gemini CLI connection needs the user, for the sidebar badge
 // and the notices. Kept apart from data.ts, which loads the api, so the
 // front-end tests can import it.
 

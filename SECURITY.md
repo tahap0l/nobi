@@ -81,7 +81,8 @@ Fixes land in the latest release only. Please update before reporting.
 ### What Nobi is
 
 Nobi is a **reviewer**, not a sandbox. It shows you the permission requests Claude Code would
-otherwise ask about in a terminal — and those of Codex and Cursor, as far as their hooks allow —
+otherwise ask about in a terminal — and those of Codex and Cursor, as far as their hooks allow;
+Gemini CLI's it only shows —
 scores each one with a set of heuristics, and passes your decision back. It runs as you, on your
 machine. It decides on its own only where you told it to — a rule, a trusted project or a session
 grant — and never above MEDIUM risk.

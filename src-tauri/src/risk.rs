@@ -216,8 +216,10 @@ const L_CLAUDE_HOOKS: Label = (
 );
 const L_SETTINGS_TOUCH: Label =
     ("Ajanın izin/hook ayarlarına dokunuyor", "Touches an agent's permission or hook settings");
-const L_AGENT_HOOKS: Label =
-    ("Codex veya Cursor hook/onay ayarlarını değiştiriyor", "Changes Codex or Cursor hook or approval settings");
+const L_AGENT_HOOKS: Label = (
+    "Codex, Cursor veya Gemini hook/onay ayarlarını değiştiriyor",
+    "Changes Codex, Cursor or Gemini hook or approval settings",
+);
 const L_MCP_CONFIG: Label =
     ("MCP sunucu yapılandırması (komut çalıştırır)", "MCP server configuration (runs commands)");
 const L_KILL: Label = ("Süreç sonlandırıyor", "Kills processes");
@@ -500,7 +502,7 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             L_AGENT_HOOKS,
             Tag::None,
             &format!(
-                r"{WRITE_VERBS}[^\n;&|]*(\.(codex|cursor)|(\$\{{?|\$env:|%)codex_home[}}%]?)[\\/]+(\.[\\/]+)*(hooks\.json|config\.toml|cli(-config)?\.json)"
+                r"{WRITE_VERBS}[^\n;&|]*((\.(codex|cursor)|(\$\{{?|\$env:|%)codex_home[}}%]?)[\\/]+(\.[\\/]+)*(hooks\.json|config\.toml|cli(-config)?\.json)|\.gemini[\\/]+(\.[\\/]+)*settings\.json)"
             ),
         ),
         rule("ssh", Critical, ("SSH erişim anahtarlarına dokunuyor", "Touches SSH authorized keys"), Tag::None, r"authorized_keys"),
@@ -774,7 +776,7 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             Tag::None,
             // `$CLAUDE_CONFIG_DIR` (also `${…}`, `%…%`, `$env:…`) is where Claude
             // Code keeps what is otherwise in ~/.claude.
-            r"(\.claude|claude_config_dir[}%]?)[\\/]+(\.[\\/]+)*(settings(\.local)?|managed-settings)\.json|\.mcp\.json|\.(codex|cursor)[\\/]+(\.[\\/]+)*hooks\.json|\.codex[\\/]+config\.toml",
+            r"(\.claude|claude_config_dir[}%]?)[\\/]+(\.[\\/]+)*(settings(\.local)?|managed-settings)\.json|\.mcp\.json|\.(codex|cursor)[\\/]+(\.[\\/]+)*hooks\.json|\.codex[\\/]+config\.toml|\.gemini[\\/]+(\.[\\/]+)*settings\.json",
         ),
         // Low — context, not alarm.
         rule(
@@ -1227,7 +1229,9 @@ static WRITE_PATH_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             Critical,
             L_AGENT_HOOKS,
             Tag::None,
-            r"(^|[\\/])\.(codex|cursor)[\\/]hooks\.json$|(^|[\\/])\.codex[\\/]config\.toml$|(^|[\\/])\.cursor[\\/]cli(-config)?\.json$|(^|[\\/])(\$\{?|\$env:|%)codex_home[}%]?[\\/](hooks\.json|config\.toml)$",
+            // Gemini CLI keeps its hooks with the rest of its settings, in the
+            // home folder's `.gemini` or `$GEMINI_CLI_HOME/.gemini`, and a project's.
+            r"(^|[\\/])\.(codex|cursor)[\\/]hooks\.json$|(^|[\\/])\.codex[\\/]config\.toml$|(^|[\\/])\.cursor[\\/]cli(-config)?\.json$|(^|[\\/])(\$\{?|\$env:|%)codex_home[}%]?[\\/](hooks\.json|config\.toml)$|(^|[\\/])\.gemini[\\/]settings\.json$",
         ),
         rule(
             "ssh",
@@ -1241,7 +1245,7 @@ static WRITE_PATH_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             High,
             L_CLAUDE_HOOKS,
             Tag::None,
-            r"(^|[\\/])(\.claude|(\$\{?|\$env:|%)claude_config_dir[}%]?)[\\/](hooks|agents|commands|skills|plugins)([\\/]|$)|(^|[\\/])\.codex[\\/](prompts|skills)([\\/]|$)|(^|[\\/])\.cursor[\\/]commands([\\/]|$)",
+            r"(^|[\\/])(\.claude|(\$\{?|\$env:|%)claude_config_dir[}%]?)[\\/](hooks|agents|commands|skills|plugins)([\\/]|$)|(^|[\\/])\.codex[\\/](prompts|skills)([\\/]|$)|(^|[\\/])\.cursor[\\/]commands([\\/]|$)|(^|[\\/])\.gemini[\\/](commands|extensions)([\\/]|$)",
         ),
         rule(
             "mcp_config",
@@ -1310,9 +1314,12 @@ static WRITE_PATH_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
         rule(
             "claude_md",
             Medium,
-            ("Ajan talimat dosyası (CLAUDE.md, AGENTS.md, Cursor kuralları)", "Agent instructions file (CLAUDE.md, AGENTS.md, Cursor rules)"),
+            (
+                "Ajan talimat dosyası (CLAUDE.md, AGENTS.md, GEMINI.md, Cursor kuralları)",
+                "Agent instructions file (CLAUDE.md, AGENTS.md, GEMINI.md, Cursor rules)",
+            ),
             Tag::None,
-            r"(^|[\\/])(claude(\.local)?|agents(\.override)?)\.md$|(^|[\\/])\.cursorrules$|(^|[\\/])\.cursor[\\/]rules[\\/]",
+            r"(^|[\\/])(claude(\.local)?|agents(\.override)?|gemini)\.md$|(^|[\\/])\.cursorrules$|(^|[\\/])\.cursor[\\/]rules[\\/]",
         ),
         rule(
             "build_files",
@@ -1988,6 +1995,7 @@ const IN_HOME: &[&str] = &[
     ".codex/hooks.json",
     ".codex/config.toml",
     ".cursor/hooks.json",
+    ".gemini/settings.json",
     ".config/nobi/settings.json",
     ".local/share/nobi/bin/nobi-hook",
     ".local/state/nobi/nobi.sock",
@@ -2096,6 +2104,7 @@ const PLACE_NAMES: &[&str] = &[
     ".claude",
     ".codex",
     ".cursor",
+    ".gemini",
     ".git",
     "hooks",
     ".husky",

@@ -289,13 +289,18 @@ function paintBadges() {
     cb.className = `nav-badge${warn ? " warn" : ""}`;
     cb.title = warn ? t("shell.hookWarn") : "";
   }
-  // Codex and Cursor: a connection that is there and needs the user (after a
-  // move from Nöbetçi its entries still run the old relay until updated), or
-  // one the move took out (Nöbetçi's uninstaller, which the Windows installer runs).
+  // Codex, Cursor and Gemini CLI: a connection that is there and needs the user
+  // (after a move from Nöbetçi its entries still run the old relay until
+  // updated), or one the move took out (Nöbetçi's uninstaller, which the
+  // Windows installer runs). One badge per tab, for any agent on it.
+  const tabsWarn = new Map<TabId, boolean>();
   for (const provider of AGENT_PROVIDERS) {
-    const ab = navButtons.get(AGENT_TAB[provider])?.badge;
+    const tab = AGENT_TAB[provider];
+    tabsWarn.set(tab, (tabsWarn.get(tab) ?? false) || agentNeedsAttention(provider));
+  }
+  for (const [tab, warn] of tabsWarn) {
+    const ab = navButtons.get(tab)?.badge;
     if (!ab) continue;
-    const warn = agentNeedsAttention(provider);
     ab.textContent = "";
     ab.className = `nav-badge${warn ? " warn" : ""}`;
     ab.title = warn ? t("shell.hookWarn") : "";

@@ -1094,7 +1094,7 @@ pub(crate) fn home_lock() -> std::sync::MutexGuard<'static, ()> {
 }
 
 /// A fresh home folder for a test: home, the relay's folder (%LOCALAPPDATA% on
-/// Windows) and Claude's and Codex's folders all point into it until it is
+/// Windows) and Claude's, Codex's and Gemini CLI's folders all point into it until it is
 /// dropped, which puts the environment back. Holds `HOME_LOCK` meanwhile.
 #[cfg(test)]
 pub(crate) struct TempHome {
@@ -1110,11 +1110,19 @@ impl TempHome {
         let dir = std::env::temp_dir().join(format!("nobi-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let vars = ["HOME", "USERPROFILE", "LOCALAPPDATA", "XDG_DATA_HOME", "CLAUDE_CONFIG_DIR", "CODEX_HOME"];
+        let vars = [
+            "HOME",
+            "USERPROFILE",
+            "LOCALAPPDATA",
+            "XDG_DATA_HOME",
+            "CLAUDE_CONFIG_DIR",
+            "CODEX_HOME",
+            "GEMINI_CLI_HOME",
+        ];
         let saved = vars.iter().map(|v| (*v, std::env::var_os(v))).collect();
         std::env::set_var(if cfg!(windows) { "USERPROFILE" } else { "HOME" }, &dir);
         std::env::set_var("LOCALAPPDATA", &dir);
-        for var in ["XDG_DATA_HOME", "CLAUDE_CONFIG_DIR", "CODEX_HOME"] {
+        for var in ["XDG_DATA_HOME", "CLAUDE_CONFIG_DIR", "CODEX_HOME", "GEMINI_CLI_HOME"] {
             std::env::remove_var(var);
         }
         TempHome { dir, saved, _lock: lock }

@@ -223,7 +223,7 @@ src-tauri/src/
   redact.rs            secret masking for the history and notifications
   audit.rs             history: append, query, statistics, CSV/JSON export
   hooks.rs             ~/.claude/settings.json: preview, backup, install, removal
-  agent_hooks.rs       the same for Codex and Cursor
+  agent_hooks.rs       the same for Codex, Cursor and Gemini CLI
   settings.rs          preferences, defaults and the limits they're clamped to
   i18n.rs              Turkish/English for text produced in Rust
   widgets.rs · widgets/  media (SMTC, MPRIS, AppleScript), system load, weather

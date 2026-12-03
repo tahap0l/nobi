@@ -102,7 +102,7 @@ fn main() {
         // A name that isn't one: nothing is relayed and nothing printed.
         let Some(tag) = agent_tag(&name) else { finish(None) };
         format!("{AGENT_PREFIX}{tag}")
-    } else if first == "codex" || first == "cursor" {
+    } else if first == "codex" || first == "cursor" || first == "gemini" {
         first.clone()
     } else {
         "claude".into()
@@ -195,6 +195,8 @@ fn no_decision_json(provider: &str, event: &str) -> Option<String> {
             Some(serde_json::json!({ "permission": "ask", "user_message": LEFT_TO_CURSOR }).to_string())
         }
         ("cursor", "UserPromptSubmit") => Some(serde_json::json!({ "continue": true }).to_string()),
+        // Gemini CLI reads stdout as JSON: an empty object is "no decision".
+        ("gemini", _) => Some("{}".into()),
         _ => None,
     }
 }
@@ -203,9 +205,19 @@ fn no_decision_json(provider: &str, event: &str) -> Option<String> {
 /// does not know which one the app is set to.
 const LEFT_TO_CURSOR: &str = "Nobi left this request to Cursor. · Nobi bu isteği Cursor'a bıraktı.";
 
-/// Nobi's name for a host's event: Cursor's events are mapped onto Claude
-/// Code's, which Codex already uses.
+/// Nobi's name for a host's event: Cursor's and Gemini CLI's events are mapped
+/// onto Claude Code's, which Codex already uses.
 fn event_name<'a>(provider: &str, event: &'a str) -> &'a str {
+    if provider == "gemini" {
+        return match event {
+            "BeforeAgent" => "UserPromptSubmit",
+            "AfterAgent" => "Stop",
+            "BeforeTool" => "PreToolUse",
+            "AfterTool" => "PostToolUse",
+            "PreCompress" => "PreCompact",
+            other => other,
+        };
+    }
     if provider != "cursor" {
         return event;
     }
@@ -498,9 +510,12 @@ fn read_event(provider: &str, arg_event: String, context: &Context) -> Option<(S
         "beforeSubmitPrompt",
         "beforeShellExecution",
         "beforeMCPExecution",
+        "BeforeAgent",
     ]
     .iter()
     .any(|e| arg_event == *e || peek.contains(&format!("\"{e}\"")))
+        // Gemini CLI asking in its own window: the window to bring forward.
+        || peek.contains("\"ToolPermission\"")
         || peek.contains("\"AskUserQuestion\"")
         || peek.contains("\"ExitPlanMode\"")
         || (context.entrypoint == DESKTOP_ENTRYPOINT && (arg_event == "PreToolUse" || peek.contains("\"PreToolUse\"")));
@@ -541,14 +556,23 @@ fn prepare(
         "claude" => None,
         "codex" => Some("Codex"),
         "cursor" => Some("Cursor"),
+        "gemini" => Some("Gemini"),
         other => other.strip_prefix(AGENT_PREFIX),
     };
     if let Some(agent) = agent {
         map.insert("agent_name".into(), serde_json::Value::String(agent.into()));
     }
-    if let Some(tag) = provider.strip_prefix(AGENT_PREFIX) {
-        // Shown, never answered: the app records its requests and gives them no card.
-        map.insert("nobi_agent".into(), serde_json::Value::String(tag.into()));
+    // Shown, never answered: the app records its requests and gives them no card.
+    let shown_only = if provider == "gemini" { Some("Gemini") } else { provider.strip_prefix(AGENT_PREFIX) };
+    if let Some(name) = shown_only {
+        map.insert("nobi_agent".into(), serde_json::Value::String(name.into()));
+    }
+    if provider == "gemini" {
+        if gemini_permission(map) {
+            event = "PermissionRequest".to_string();
+            map.insert("hook_event_name".into(), serde_json::Value::String(event.clone()));
+        }
+        gemini_tool_names(map);
     }
     if provider == "cursor" {
         if !map.contains_key("session_id") {
@@ -751,6 +775,73 @@ const MAX_DIFF_LEN: usize = 12_000;
 /// lines added and removed, and a short diff. Taken from Claude Code's own patch
 /// (`tool_response.structuredPatch`) when it sends one, else from the edit's
 /// input. Display only: nothing here is ever approved.
+/// Gemini CLI's tools under the names Nobi knows from Claude Code, where the
+/// arguments mean the same: the island words them, the history scores them and
+/// an edit shows its diff. Any other tool keeps its own name.
+fn gemini_tool(name: &str) -> Option<&'static str> {
+    Some(match name {
+        "run_shell_command" => "Bash",
+        "write_file" => "Write",
+        "replace" => "Edit",
+        "read_file" => "Read",
+        "glob" => "Glob",
+        "search_file_content" | "grep_search" => "Grep",
+        "google_web_search" => "WebSearch",
+        _ => return None,
+    })
+}
+
+fn gemini_tool_names(map: &mut serde_json::Map<String, serde_json::Value>) {
+    let Some(name) = map.get("tool_name").and_then(|v| v.as_str()).and_then(gemini_tool) else { return };
+    map.insert("tool_name".into(), serde_json::Value::String(name.into()));
+    // Older Gemini CLIs name the file `absolute_path`: the field Nobi reads is
+    // added beside it, never in its place.
+    if let Some(input) = map.get_mut("tool_input").and_then(|v| v.as_object_mut()) {
+        if !input.contains_key("file_path") {
+            if let Some(path) = input.get("absolute_path").cloned() {
+                input.insert("file_path".into(), path);
+            }
+        }
+    }
+}
+
+/// Gemini CLI asking the user in its own window: a `Notification` of type
+/// `ToolPermission`, which Gemini lets no hook answer. It becomes a request
+/// Nobi only shows and records (`nobi_agent`), named from the confirmation's
+/// details where they say what runs; otherwise the details go as they came.
+fn gemini_permission(map: &mut serde_json::Map<String, serde_json::Value>) -> bool {
+    if map.get("notification_type").and_then(|v| v.as_str()) != Some("ToolPermission") {
+        return false;
+    }
+    let details = map.remove("details").unwrap_or(serde_json::Value::Null);
+    let text = |key: &str| details.get(key).and_then(|v| v.as_str()).filter(|s| !s.is_empty()).map(str::to_string);
+    let named = match details.get("type").and_then(|v| v.as_str()) {
+        Some("exec") => text("command").map(|command| ("Bash".to_string(), serde_json::json!({ "command": command }))),
+        Some("edit") => text("filePath")
+            .or_else(|| text("fileName"))
+            .map(|file| ("Edit".to_string(), serde_json::json!({ "file_path": file }))),
+        Some("mcp") => match (text("serverName"), text("toolName")) {
+            (Some(server), Some(tool)) => Some((
+                format!("mcp__{server}__{tool}"),
+                details.get("toolArgs").filter(|v| v.is_object()).cloned().unwrap_or_else(|| serde_json::json!({})),
+            )),
+            _ => None,
+        },
+        _ => None,
+    };
+    match named {
+        Some((tool, input)) => {
+            map.insert("tool_name".into(), serde_json::Value::String(tool));
+            map.insert("tool_input".into(), input);
+        }
+        None if details.is_object() => {
+            map.insert("tool_input".into(), details);
+        }
+        None => {}
+    }
+    true
+}
+
 fn file_change(map: &serde_json::Map<String, serde_json::Value>) -> Option<serde_json::Value> {
     let tool = map.get("tool_name")?.as_str()?;
     if !matches!(tool, "Edit" | "MultiEdit" | "Write" | "NotebookEdit") {
@@ -1338,6 +1429,120 @@ mod tests {
             prepare(b"{}", "agent:my-bot", "SessionStart".into(), None, &Context::default()).unwrap();
         assert_eq!((event.as_str(), gated), ("SessionStart", false));
         assert!(line.contains(r#""agent_name":"my-bot""#), "{line}");
+    }
+
+    #[test]
+    fn gemini_cli_is_shown_under_claude_codes_names_and_never_answered() {
+        for (gemini, ours) in [
+            ("SessionStart", "SessionStart"),
+            ("SessionEnd", "SessionEnd"),
+            ("BeforeAgent", "UserPromptSubmit"),
+            ("AfterAgent", "Stop"),
+            ("BeforeTool", "PreToolUse"),
+            ("AfterTool", "PostToolUse"),
+            ("PreCompress", "PreCompact"),
+            ("Notification", "Notification"),
+        ] {
+            assert_eq!(event_name("gemini", gemini), ours);
+            // Whatever the event, Gemini reads an empty object: no decision.
+            assert_eq!(no_decision_json("gemini", ours).as_deref(), Some("{}"));
+        }
+        assert!(!takes_decisions("gemini"));
+        for answer in ["allow", "deny", r#"{"behavior":"allow"}"#] {
+            assert_eq!(output_json("gemini", "PermissionRequest", answer), None, "{answer}");
+        }
+
+        let tool = serde_json::json!({
+            "hook_event_name": "BeforeTool",
+            "session_id": "g-1",
+            "cwd": "/work/app",
+            "tool_name": "run_shell_command",
+            "tool_input": { "command": "npm test", "description": "run the tests" },
+            "timestamp": "2026-12-03T10:00:00Z",
+        });
+        let (payload, event) = through_the_app(&tool, "gemini");
+        assert_eq!(event, "PreToolUse");
+        assert_eq!(
+            (payload["tool_name"].as_str(), payload["tool_input"]["command"].as_str()),
+            (Some("Bash"), Some("npm test"))
+        );
+        assert_eq!((payload["agent_name"].as_str(), payload["nobi_agent"].as_str()), (Some("Gemini"), Some("Gemini")));
+        assert_eq!(payload["session_id"], "g-1", "Gemini's own session");
+
+        // An edit after the fact shows its diff, like Claude Code's.
+        let edit = serde_json::json!({
+            "hook_event_name": "AfterTool",
+            "session_id": "g-1",
+            "cwd": "/work/app",
+            "tool_name": "replace",
+            "tool_input": { "file_path": "/work/app/a.ts", "old_string": "a", "new_string": "b" },
+            "tool_response": { "llmContent": "ok" },
+        });
+        let (payload, event) = through_the_app(&edit, "gemini");
+        assert_eq!((event.as_str(), payload["tool_name"].as_str()), ("PostToolUse", Some("Edit")));
+        assert_eq!(payload["nobi_change"]["file"], "/work/app/a.ts");
+        assert!(payload.get("tool_response").is_none());
+
+        // An older Gemini's `absolute_path` gets the field Nobi reads beside it.
+        let read = serde_json::json!({
+            "hook_event_name": "BeforeTool", "session_id": "g", "cwd": "/w",
+            "tool_name": "read_file", "tool_input": { "absolute_path": "/w/x" },
+        });
+        let (payload, _) = through_the_app(&read, "gemini");
+        assert_eq!(payload["tool_input"], serde_json::json!({ "absolute_path": "/w/x", "file_path": "/w/x" }));
+        // A tool Nobi has no name for keeps its own.
+        let other =
+            serde_json::json!({ "hook_event_name": "BeforeTool", "session_id": "g", "tool_name": "save_memory" });
+        assert_eq!(through_the_app(&other, "gemini").0["tool_name"], "save_memory");
+    }
+
+    #[test]
+    fn gemini_asking_in_its_own_window_is_a_request_nobi_only_shows() {
+        let asks = |details: serde_json::Value| {
+            let raw = serde_json::json!({
+                "hook_event_name": "Notification",
+                "session_id": "g-2",
+                "cwd": "/work/app",
+                "notification_type": "ToolPermission",
+                "message": "Allow execution?",
+                "details": details,
+            });
+            through_the_app(&raw, "gemini")
+        };
+        let (payload, event) =
+            asks(serde_json::json!({ "type": "exec", "command": "rm -rf build", "rootCommand": "rm" }));
+        assert_eq!(event, "PermissionRequest");
+        assert_eq!(payload["hook_event_name"], "PermissionRequest");
+        assert_eq!(payload["nobi_agent"], "Gemini", "shown only: the app gives it no card");
+        assert_eq!(
+            (payload["tool_name"].as_str(), payload["tool_input"]["command"].as_str()),
+            (Some("Bash"), Some("rm -rf build"))
+        );
+        assert!(payload.get("details").is_none());
+
+        let (payload, _) =
+            asks(serde_json::json!({ "type": "edit", "fileName": "a.ts", "filePath": "/work/app/a.ts" }));
+        assert_eq!(
+            (payload["tool_name"].as_str(), payload["tool_input"]["file_path"].as_str()),
+            (Some("Edit"), Some("/work/app/a.ts"))
+        );
+        let (payload, _) = asks(
+            serde_json::json!({ "type": "mcp", "serverName": "github", "toolName": "create_issue", "toolArgs": { "title": "x" } }),
+        );
+        assert_eq!(payload["tool_name"], "mcp__github__create_issue");
+        assert_eq!(payload["tool_input"], serde_json::json!({ "title": "x" }));
+        // Details Nobi can't name go along whole, and the request is still one.
+        let (payload, event) = asks(serde_json::json!({ "type": "something-new", "what": "x" }));
+        assert_eq!(event, "PermissionRequest");
+        assert!(payload.get("tool_name").is_none());
+        assert_eq!(payload["tool_input"], serde_json::json!({ "type": "something-new", "what": "x" }));
+
+        // Any other notification stays one.
+        let note = serde_json::json!({ "hook_event_name": "Notification", "session_id": "g", "notification_type": "Other", "message": "hi" });
+        assert_eq!(through_the_app(&note, "gemini").1, "Notification");
+        // Codex and Cursor never get Gemini's handling.
+        let raw = serde_json::json!({ "hook_event_name": "Notification", "session_id": "s", "notification_type": "ToolPermission" });
+        assert_eq!(through_the_app(&raw, "codex").1, "Notification");
     }
 
     #[test]

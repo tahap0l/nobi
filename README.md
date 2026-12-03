@@ -7,7 +7,7 @@
 
 # Nobi
 
-**Nobi — AI agent guard.** A watchful owl for Claude Code, Codex and Cursor.
+**Nobi — AI agent guard.** A watchful owl for Claude Code, Codex, Cursor and Gemini CLI.
 
 <sub>Formerly **Nöbetçi** (Turkish for “the one on watch”). Renamed in 3.0; an existing install moves over by itself.</sub>
 
@@ -30,7 +30,7 @@
 
 Nobi sits at the top of the screen. Click the compact island to open your agent sessions and cards. Permission requests open the approval card first.
 
-- **Agent monitoring.** Track Claude Code, Codex, and Cursor sessions and supported permission requests. On Windows, you can also see ChatGPT response status from Chrome or Edge (the bridge registers on Windows only). [ChatGPT Web setup](integrations/chatgpt-web/README.md)
+- **Agent monitoring.** Track Claude Code, Codex, and Cursor sessions and supported permission requests, and see Gemini CLI's sessions too (shown only: Gemini asks for its own approvals). On Windows, you can also see ChatGPT response status from Chrome or Edge (the bridge registers on Windows only). [ChatGPT Web setup](integrations/chatgpt-web/README.md)
 - **Five island tabs.** **Media** (with the focus timer), **Agenda**, **Calendar**, **Weather** and **System**: click a tab, or scroll or swipe through the cards. Browse weeks with the calendar arrows and see the selected city's conditions and temperature in a table.
 - **Media and focus.** The player shows what is playing, with the artwork blurred behind the card, a live time bar you can click to seek, and play, pause, next and previous. It follows the system media controls on Windows (Spotify, browsers…), Spotify and Music on macOS, and every MPRIS player on Linux (Spotify, VLC, browsers…). The 25-minute focus timer can be paused or reset. Choose a weather city and enable media under **Settings → General → Island widgets**.
 - **An assistant on the island.** Press `Ctrl+Alt+Space` (or the ✦ button), write what you want and send it to ChatGPT, Claude, Gemini, Perplexity, Copilot, Grok, DeepSeek or Mistral — the app or website opens, and your message is on the clipboard too. ChatGPT, Claude, Perplexity, Copilot and Grok on the web, and the ChatGPT and Perplexity apps, get the message as they open and may answer right away (on the web it travels in the page address, so your browser history keeps it); the Claude app only puts it in its text box for you to send; Gemini, DeepSeek, Mistral and the Copilot app open without it, so you paste it, as you do with a message too long for an address. **Here** answers on the island itself with your Prompt Studio model. Slash commands control Nobi from the same box: `/pause`, `/dnd`, `/focus 25`, `/play`, `/next`, `/prev`, `/settings` (the media commands work even with the media card off, on a player that is already running); ↑ and ↓ bring back earlier messages. Esc, ✕ or the shortcut close it again.
@@ -59,7 +59,8 @@ Nobi sits at the top of the screen. Click the compact island to open your agent 
 
 Nobi is a small owl on a black island at the top of your screen. It watches Claude Code, Codex
 and Cursor sessions, records submitted prompts and surfaces supported permission requests. Claude
-Code has the full safety review; Codex and Cursor support depends on each agent's hook API.
+Code has the full safety review; Codex and Cursor support depends on each agent's hook API, and
+Gemini CLI's sessions are shown without being answered.
 Permission cards show what would run, how risky it looks and why, so you can decide without hunting
 for the right terminal. 
 
@@ -367,7 +368,7 @@ Claude Code would and times a ping through it. Claude Code reads hooks when a se
 starts, so restart any session that was already running.
 
 Open **Settings → ChatGPT** to connect local ChatGPT Work and Codex, or **Settings → Other agents**
-for Cursor. Choose **Connect…**, review the settings-file diff and confirm. In ChatGPT desktop, review and trust
+for Cursor and Gemini CLI. Choose **Connect…**, review the settings-file diff and confirm. In ChatGPT desktop, review and trust
 the Nobi hooks in **Settings → Hooks**. If the list is empty, add a local project in the
 Codex view and refresh it. In the Codex CLI, use `/hooks`. **Health check**
 shows the relay test and the last event received from Codex separately. If Windows reports
@@ -380,6 +381,15 @@ Cursor request (it is closed or paused, you handed the request back, or it timed
 you itself; only a relay that can't run at all makes Cursor block the command, because its
 permission hooks are fail-closed. Prompt text is shown in the timeline, but the agent hooks cannot
 rewrite it before the agent receives it.
+
+**Gemini CLI** connects the same way, through its own `settings.json` (in `~/.gemini`, or in the
+`.gemini` folder inside `$GEMINI_CLI_HOME`): Nobi adds a hook named `nobi` to the session, prompt,
+tool, compression and notification events and leaves every other setting as it is. A file with
+comments in it is left alone — add the entries by hand then. Gemini CLI's sessions, prompts and
+tool calls show on the island; when Gemini asks you to approve something in its own window, the
+island says so and the request goes in the history as left to Gemini. Nobi never answers for
+Gemini CLI: its hooks always get "no decision" and never wait for the app. Gemini CLI reads its
+hooks when it starts, and `/hooks` lists them.
 
 **Any other tool** (Settings → Other agents) that can run a command on its events can show its
 sessions too: put `--agent <name>` before the event name and pass the event's JSON on stdin, or
@@ -509,7 +519,7 @@ On Linux, HIGH and CRITICAL requests are approved in the terminal instead of wit
   privacy permissions (`tccutil reset`) or erasing the unified log; formatting or overwriting a
   disk (including `diskutil erase…`); deleting the home folder, a drive or the root; deleting a
   GitHub repository or making it public; changing Claude Code's permission or hook settings, or
-  Codex's and Cursor's hook settings; changing Nobi's own files, programs or relay — on
+  Codex's and Cursor's hook settings or Gemini CLI's settings; changing Nobi's own files, programs or relay — on
   Windows, macOS and Linux, whichever command does the writing; removing Nobi's hooks
   (`nobi --remove-hooks`); touching SSH `authorized_keys`.
 - **HIGH** — trying to stop or uninstall Nobi; recursive deletes; force pushes, git commands
@@ -555,11 +565,12 @@ as data, not run) stay LOW. A command that writes a file — a redirect, `tee`, 
 `.claude//settings.json`, `./.git/hooks/pre-commit` or `../../usr/local/bin/git` meet the same rules
 as the plain spelling, and `~/../../etc/cron.d/x` or `$HOME/../..` land where they really lead.
 CRITICAL for Claude Code's settings files (in `~/.claude`, or in the folder `CLAUDE_CONFIG_DIR`
-names), Codex's and Cursor's hook files, Nobi's own files and anything under `~/.ssh`; HIGH for
-Claude Code hooks, agents, commands, skills and plugins, `.mcp.json`, git hooks and git config,
+names), Codex's and Cursor's hook files, Gemini CLI's `settings.json`, Nobi's own files and
+anything under `~/.ssh`; HIGH for Claude Code hooks, agents, commands, skills and plugins (and
+Gemini CLI's commands and extensions), `.mcp.json`, git hooks and git config,
 shell profiles, startup folders and LaunchAgents, system files, secrets files (the macOS keychain
 included), and content that contains a private key or invisible characters; MEDIUM for CI workflows,
-`CLAUDE.md`, install scripts (`postinstall`), secrets that look hard-coded, and anything outside the
+`CLAUDE.md` (and `AGENTS.md`, `GEMINI.md`), install scripts (`postinstall`), secrets that look hard-coded, and anything outside the
 project folder; LOW for build files such as `package.json`, `Cargo.toml` or a `Dockerfile`.
 Templates such as `.env.example` don't trigger the path rules.
 
@@ -746,12 +757,13 @@ same provider, and the weather card asks Open-Meteo for the city you pick. The
 **What happens if Nobi is closed, paused or crashes?**
 Claude Code and Codex carry on as if Nobi weren't installed: with nobody listening (or the
 island paused), the relay exits without output and they ask in the terminal. Cursor asks you
-itself. The one case that blocks is a Cursor hook whose relay can't run at all — see
+itself, and Gemini CLI never waits for Nobi at all. The one case that blocks is a Cursor hook whose relay can't run at all — see
 [Uninstall](#uninstall).
 
 **What happens when I uninstall it?**
 On Windows the uninstaller runs `nobi.exe --remove-hooks`, which removes Nobi's own entries
-from `~/.claude/settings.json` and from Codex's and Cursor's `hooks.json` — each with a dated
+from `~/.claude/settings.json`, from Codex's and Cursor's `hooks.json` and from Gemini CLI's
+`settings.json` — each with a dated
 backup next to it — and touches nothing else. On a Mac and on Linux there is no uninstaller that
 can do it for you, so run the same command (or remove the connections in Settings) before you
 delete the app. See [Uninstall](#uninstall).
@@ -798,14 +810,16 @@ trusted project or rules.
 ## Uninstall
 
 Nobi's hooks live in other programs' settings files: `~/.claude/settings.json` for Claude
-Code, and — if you connected them — Codex's `hooks.json` (in `$CODEX_HOME`, or `~/.codex`) and
-`~/.cursor/hooks.json`. Take them out before the app goes. While the relay is still in place, a
-forgotten hook does no harm: Claude Code and Codex ask as they always did, and Cursor asks you
-itself. Once the relay is deleted, though, Claude Code reports a hook error on every step, and
+Code, and — if you connected them — Codex's `hooks.json` (in `$CODEX_HOME`, or `~/.codex`),
+`~/.cursor/hooks.json` and Gemini CLI's `settings.json` (in `$GEMINI_CLI_HOME/.gemini`, or
+`~/.gemini`). Take them out before the app goes. While the relay is still in place, a
+forgotten hook does no harm: Claude Code and Codex ask as they always did, Cursor asks you
+itself and Gemini CLI carries on. Once the relay is deleted, though, Claude Code reports a hook
+error on every step (Gemini CLI a warning), and
 Cursor — whose permission hooks Nobi registers fail-closed — blocks every shell and MCP
 command until its entries are removed.
 
-`nobi --remove-hooks` removes only Nobi's own entries from all three files, leaves every
+`nobi --remove-hooks` removes only Nobi's own entries from all four files, leaves every
 other setting and every other tool's hooks alone, and saves a dated backup next to each file
 (`settings.json.bak-…`, `hooks.json.bak-…`). It shows no diff — it is the uninstaller's command —
 but in a terminal on macOS and Linux it prints one line per file, and it exits with status 1 if a
@@ -821,13 +835,13 @@ Open **Settings → Apps → Installed apps** (**Apps & features** on Windows 10
 and choose **Uninstall**. The uninstaller:
 
 1. asks you to close Nobi if it is running — **Cancel** there leaves everything as it was;
-2. runs `nobi.exe --remove-hooks` (above) on the Claude Code, Codex and Cursor files;
+2. runs `nobi.exe --remove-hooks` (above) on the Claude Code, Codex, Cursor and Gemini CLI files;
 3. removes the app, the relay (`%LOCALAPPDATA%\Nobi\bin`), the log, **Start with Windows** and,
    if you set up the [ChatGPT Web bridge](integrations/chatgpt-web/README.md), its registration with
    Chrome and Edge (the extension itself you remove in the browser).
 
-If removing the hooks fails, the relay and the log stay where they are, so Claude Code, Codex and
-Cursor keep working, and a message says which entries to delete by hand.
+If removing the hooks fails, the relay and the log stay where they are, so Claude Code, Codex,
+Cursor and Gemini CLI keep working, and a message says which entries to delete by hand.
 
 Your preferences and agenda (`%APPDATA%\Nobi`) and history (`%LOCALAPPDATA%\Nobi\audit.jsonl`)
 stay, so a reinstall picks up where you left off. Tick **Delete the application data** in the
@@ -888,7 +902,7 @@ With the dev server running:
 - In the browser console, `nobi.inject({ … })` feeds the island a fake hook event.
 
 ```text
-hook/                  nobi-hook — the relay Claude Code, Codex and Cursor run on every hook event
+hook/                  nobi-hook — the relay Claude Code, Codex, Cursor and Gemini CLI run on every hook event
   src/win.rs · mac.rs · linux.rs   named pipe (Windows) / Unix socket (macOS, Linux), parent-process chain
   src/browser.rs       the ChatGPT Web bridge's native-messaging host
 src-tauri/src/
@@ -901,7 +915,7 @@ src-tauri/src/
   inputguard.rs        physical-click guard
   inputguard/          raw_input.rs (Windows Raw Input) · appkit.rs (macOS event source) · x11.rs (XInput2)
   hooks.rs             ~/.claude/settings.json install and removal (diff + backup)
-  agent_hooks.rs       the same for Codex and Cursor
+  agent_hooks.rs       the same for Codex, Cursor and Gemini CLI
   settings.rs          preferences and their limits
   island.rs            the transparent, click-through island window
   sys.rs               small per-OS helpers: clock, language, full screen, home folder
@@ -928,7 +942,7 @@ scripts/               installer packaging, icon generator, screenshots, checks
 | Claude Code hooks | `%USERPROFILE%\.claude\settings.json` | `~/.claude/settings.json` | `~/.claude/settings.json` |
 
 Backups of the Claude Code settings sit next to them as `settings.json.bak-*`; Codex's and
-Cursor's as `hooks.json.bak-*`. On Linux, `$XDG_CONFIG_HOME` and `$XDG_DATA_HOME` move the first
+Cursor's as `hooks.json.bak-*`, Gemini CLI's as `settings.json.bak-*` in its `.gemini` folder. On Linux, `$XDG_CONFIG_HOME` and `$XDG_DATA_HOME` move the first
 two folders when they are set.
 
 Contributions are welcome — [CONTRIBUTING.md](CONTRIBUTING.md) has the setup, the ground rules and

@@ -94,7 +94,7 @@ export interface HookPreview {
   fingerprint: string;
 }
 
-export type AgentProvider = "codex" | "cursor";
+export type AgentProvider = "codex" | "cursor" | "gemini";
 
 export interface AgentHookStatus {
   provider: AgentProvider;

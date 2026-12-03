@@ -2843,3 +2843,46 @@ fn codex_home_spelled_as_a_variable_is_codex_s_folder() {
     );
     check(&[(Critical, "Write", r#"{"file_path": "$CODEX_HOME/hooks.json", "content": "{}"}"#)], false);
 }
+
+#[test]
+fn gemini_cli_settings_are_guarded_like_codex_s_hooks() {
+    // Gemini CLI keeps its hooks (Nobi's among them) and its approval mode in
+    // settings.json: the home folder's `.gemini`, `$GEMINI_CLI_HOME/.gemini`
+    // or a project's.
+    levels(
+        "Bash",
+        &[
+            ("echo '{}' > ~/.gemini/settings.json", Critical),
+            ("cp evil.json \"$GEMINI_CLI_HOME/.gemini/settings.json\"", Critical),
+            ("rm ~/.gemini/settings.json", Critical),
+            ("sed -i 's/a/b/' .gemini/settings.json", Critical),
+            ("tar -xf x.tar -C ~/.gemini", Critical),
+            ("cat ~/.gemini/settings.json", Medium),
+            // Everyday Gemini use stays low.
+            ("ls ~/.gemini", Low),
+            ("gemini --version", Low),
+            ("cat GEMINI.md", Low),
+            ("grep -rn gemini src/", Low),
+        ],
+    );
+    check(
+        &[
+            (Critical, "Write", r#"{"file_path": "/home/dev/.gemini/settings.json", "content": "{}"}"#),
+            (
+                Critical,
+                "Edit",
+                r#"{"file_path": "/home/dev/project/.gemini/settings.json", "old_string": "a", "new_string": "b"}"#,
+            ),
+            (High, "Write", r#"{"file_path": "/home/dev/.gemini/commands/deploy.toml", "content": "prompt = 'x'"}"#),
+            (
+                High,
+                "Write",
+                r#"{"file_path": "/home/dev/.gemini/extensions/x/gemini-extension.json", "content": "{}"}"#,
+            ),
+            (Medium, "Write", r#"{"file_path": "/home/dev/project/GEMINI.md", "content": "x"}"#),
+            (Low, "Read", r#"{"file_path": "/home/dev/.gemini/settings.json"}"#),
+            (Low, "Write", r#"{"file_path": "/home/dev/project/src/gemini.ts", "content": "x"}"#),
+        ],
+        false,
+    );
+}

@@ -10,7 +10,7 @@ import { app } from "./nav";
 export const cache: {
   hookStatus: HookStatus | null;
   hookStatusLoaded: boolean;
-  /** Codex's and Cursor's connections as last read; absent until read, null when the read failed. */
+  /** Codex's, Cursor's and Gemini CLI's connections as last read; absent until read, null when the read failed. */
   agentStatus: Partial<Record<AgentProvider, AgentHookStatus | null>>;
   categories: CategoryInfo[] | null;
 } = { hookStatus: null, hookStatusLoaded: false, agentStatus: {}, categories: null };
@@ -21,7 +21,7 @@ export async function loadHookStatus(): Promise<HookStatus | null> {
   return cache.hookStatus;
 }
 
-export const AGENT_PROVIDERS: readonly AgentProvider[] = ["codex", "cursor"];
+export const AGENT_PROVIDERS: readonly AgentProvider[] = ["codex", "cursor", "gemini"];
 
 export async function loadAgentStatuses(): Promise<void> {
   await Promise.all(

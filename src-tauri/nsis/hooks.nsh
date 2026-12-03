@@ -4,7 +4,7 @@
 ; the installer never recorded it and the default uninstaller leaves it behind.
 ; The log lives in the same place and is ours too.
 ;
-; Claude Code, Codex and Cursor: only Nobi's own hook entries are removed, via
+; Claude Code, Codex, Cursor and Gemini CLI: only Nobi's own hook entries are removed, via
 ; `nobi.exe --remove-hooks`, which keeps a dated backup next to each file and
 ; leaves every other setting and every other tool's hooks untouched. Uninstalling
 ; is the user asking for Nobi to go; dead entries would be worse than none.

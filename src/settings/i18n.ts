@@ -309,7 +309,7 @@ const M = {
   "claude.subtitle": ["Hook bağlantısı, sağlık testi ve olaylar", "Hook connection, health check and events"],
   // ── Other coding agents ────────────────────────────────────────────────────
   "agents.title": ["Diğer ajanlar", "Other agents"],
-  "agents.subtitle": ["Cursor ve diğer araçların oturumlarını bağla", "Connect Cursor and any other tool"],
+  "agents.subtitle": ["Cursor, Gemini CLI ve diğer araçların oturumlarını bağla", "Connect Cursor, Gemini CLI and any other tool"],
   "agents.chatgptSubtitle": ["Masaüstü bağlantısı, sağlık testi ve web desteği", "Desktop connection, health check, and web support"],
   "agents.hooksEmpty": [
     "ChatGPT masaüstü “Hook bulunamadı” diyorsa Codex görünümünde bir yerel proje ekle, sonra Ayarlar → Hook'lar ekranında listeyi yenile.",
@@ -330,6 +330,16 @@ const M = {
   ],
   "agents.codex": ["ChatGPT Work (Yerel) ve Codex", "ChatGPT Work (Local) and Codex"],
   "agents.cursor": ["Cursor", "Cursor"],
+  "agents.gemini": ["Gemini CLI", "Gemini CLI"],
+  "agents.geminiDesc": [
+    "Gemini CLI oturumlarını adada gösterir, isteklerini geçmişe yazar. Nobi Gemini adına onay vermez: Gemini sorduğunda cevabı kendi penceresinde verirsin, ada da sana haber verir.",
+    "Shows Gemini CLI sessions on the island and puts its requests in the history. Nobi never approves for Gemini: when it asks, you answer in its own window, and the island lets you know.",
+  ],
+  "agents.geminiNote": [
+    "Nobi, Gemini CLI'nin settings.json dosyasına yalnızca kendi hook girdilerini ekler; diğer ayarların olduğu gibi kalır. Dosyada yorum satırı varsa Nobi ona dokunmaz, girdileri elle eklemen gerekir. Gemini CLI'de hook'lar kapalıysa (hooksConfig.enabled) adaya bir şey gelmez.",
+    "Nobi adds only its own hook entries to Gemini CLI's settings.json; your other settings stay as they are. A file with comments is left alone — add the entries by hand then. If hooks are turned off in Gemini CLI (hooksConfig.enabled), nothing reaches the island.",
+  ],
+  "agents.pill.showOnly": ["Yalnız gösterir", "Display only"],
   "agents.statusInstalled": ["Hook kayıtları var", "Hook entries present"],
   "agents.statusMissing": ["Bağlı değil", "Not connected"],
   "agents.path": ["Ayar dosyası", "Settings file"],

@@ -1,4 +1,4 @@
-// Global Codex and Cursor hook connections. Each install is shown as a diff,
+// Global Codex, Cursor and Gemini CLI hook connections. Each install is shown as a diff,
 // backed up and written only after the user confirms it — the same reviewed
 // dialog as Claude Code's (review.ts).
 
@@ -15,7 +15,7 @@ import { reviewDialog } from "../review";
 import { button, card, notice, pill } from "../ui";
 
 /** The tab each agent's connection is on. */
-export const AGENT_TAB: Record<AgentProvider, TabId> = { codex: "chatgpt", cursor: "ajanlar" };
+export const AGENT_TAB: Record<AgentProvider, TabId> = { codex: "chatgpt", cursor: "ajanlar", gemini: "ajanlar" };
 
 /** A message for the card. Our own wording re-translates; Rust's (`rust`) is dropped on a language switch. */
 interface Message {
@@ -55,14 +55,15 @@ const fresh = (provider: AgentProvider, tab: TabId): ProviderState => ({
 
 const desktop = fresh("codex", AGENT_TAB.codex);
 const cursor = fresh("cursor", AGENT_TAB.cursor);
+const gemini = fresh("gemini", AGENT_TAB.gemini);
 
 export function providerTitle(provider: AgentProvider): string {
-  return t(provider === "codex" ? "agents.codex" : "agents.cursor");
+  return t(provider === "codex" ? "agents.codex" : provider === "gemini" ? "agents.gemini" : "agents.cursor");
 }
 
 /** The icon of the agent's card and tab. */
 export function providerIcon(provider: AgentProvider): IconName {
-  return provider === "codex" ? "agents" : "cursor";
+  return provider === "codex" ? "agents" : provider === "gemini" ? "sparkle" : "cursor";
 }
 
 /** The title of the tab the agent's connection is on, as the sidebar shows it. */
@@ -270,8 +271,11 @@ function providerCard(state: ProviderState): HTMLElement {
   }
 
   const codex = state.provider === "codex";
+  // Gemini CLI is only shown: its hooks can't answer, so Nobi never does (hook/src/main.rs `takes_decisions`).
+  const showOnly = state.provider === "gemini";
+  const desc: MsgKey = codex ? "agents.codexDesc" : showOnly ? "agents.geminiDesc" : "agents.intro";
   return card(
-    { title: providerTitle(state.provider), icon: providerIcon(state.provider), desc: t(codex ? "agents.codexDesc" : "agents.intro") },
+    { title: providerTitle(state.provider), icon: providerIcon(state.provider), desc: t(desc) },
     // Nöbetçi's uninstaller (the Windows installer runs it) took the entries out.
     lostInMove(status, app.agentsLost.includes(state.provider))
       ? h("div", { class: "lost" }, notice("warn", t("agents.lostInMove")))
@@ -297,6 +301,7 @@ function providerCard(state: ProviderState): HTMLElement {
                 status.hookReady ? "check" : "cross",
               ),
               status.stale ? pill("bad", t("agents.pill.stale"), "warn") : null,
+              showOnly ? pill("muted", t("agents.pill.showOnly"), "eye") : null,
             ),
             h(
               "dl",
@@ -311,7 +316,9 @@ function providerCard(state: ProviderState): HTMLElement {
           ),
     codex
       ? notice(status?.stale ? "warn" : "info", t(status?.stale ? "agents.codexRepair" : "agents.codexTrust"))
-      : notice("warn", t("agents.cursorApproval")),
+      : showOnly
+        ? notice("info", t("agents.geminiNote"))
+        : notice("warn", t("agents.cursorApproval")),
     controls,
     state.message
       ? notice(state.message.ok ? "ok" : "error", h("span", { class: "verbatim", text: state.message.text() }))
@@ -395,9 +402,12 @@ export const ajanlarTab: Tab = {
   title: () => t("agents.title"),
   subtitle: () => t("agents.subtitle"),
   icon: providerIcon("cursor"),
-  render: () => h("div", { class: "tab-body" }, providerCard(cursor), otherToolCard()),
+  render: () => h("div", { class: "tab-body" }, providerCard(cursor), providerCard(gemini), otherToolCard()),
   onShow: () => {
-    void refresh(cursor).then(() => rerender("ajanlar"));
+    void Promise.all([refresh(cursor), refresh(gemini)]).then(() => rerender("ajanlar"));
   },
-  onLang: () => clearRustText(cursor),
+  onLang: () => {
+    clearRustText(cursor);
+    clearRustText(gemini);
+  },
 };
