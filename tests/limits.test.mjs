@@ -46,8 +46,16 @@ test("meter colours and the pill's threshold", () => {
 });
 
 test("a status line window is read in percent and seconds", () => {
-  assert.deepEqual(fromEvent({ used: 64, resets_at: 1_800_000_000 }, NOW), { used: 64, resetsAt: 1_800_000_000_000, at: NOW });
+  const inAnHour = Math.floor((NOW + HOUR) / 1000);
+  assert.deepEqual(fromEvent({ used: 64, resets_at: inAnHour }, NOW), { used: 64, resetsAt: inAnHour * 1000, at: NOW });
   assert.deepEqual(fromEvent({ used: 5, resets_at: null }, NOW), { used: 5, resetsAt: null, at: NOW });
+  // Readings that can't be one.
+  assert.equal(fromEvent({ used: -1, resets_at: inAnHour }, NOW), null);
+  assert.equal(fromEvent({ used: 250, resets_at: inAnHour }, NOW), null);
+  assert.equal(fromEvent({ used: 150, resets_at: inAnHour }, NOW).used, 150, "over the cap is still a reading");
+  // A reset time in milliseconds, or one long gone: the window holds for its length instead.
+  assert.equal(fromEvent({ used: 5, resets_at: NOW + HOUR }, NOW).resetsAt, null);
+  assert.equal(fromEvent({ used: 5, resets_at: Math.floor((NOW - 2 * DAY) / 1000) }, NOW).resetsAt, null);
   assert.equal(fromEvent({ used: null, resets_at: 1 }, NOW), null);
   assert.equal(fromEvent({ used: "64" }, NOW), null);
   assert.equal(fromEvent({ used: Number.NaN }, NOW), null);
@@ -78,6 +86,10 @@ test("saved limits come back only while they still run, and only well-formed", (
   }
   const negative = { fiveHour: win(-5, NOW + HOUR), sevenDay: null, at: NOW };
   assert.equal(restore(JSON.stringify(negative), NOW), null);
+  // A reset time no window has: the reading holds for its length, not for ever.
+  const forever = { fiveHour: win(40, NOW + 1000 * DAY), sevenDay: null, at: NOW - HOUR };
+  assert.equal(restore(JSON.stringify(forever), NOW).fiveHour.resetsAt, null);
+  assert.equal(restore(JSON.stringify(forever), NOW + 5 * HOUR), null);
   // A reading dated in the future (a clock set back) counts from now.
   const ahead = { fiveHour: win(40, null, NOW + DAY), sevenDay: null, at: NOW + DAY };
   assert.equal(restore(JSON.stringify(ahead), NOW).fiveHour.at, NOW);

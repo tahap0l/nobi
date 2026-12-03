@@ -65,10 +65,19 @@ export function update(prev: PlanLimits | null, fiveHour: LimitWindow | null, se
   };
 }
 
-/** One window of a status line event (`used` percent, `resets_at` in seconds). */
+/** The furthest a reset can sensibly be: past it, the time isn't one (milliseconds sent as seconds). */
+const MAX_RESET_AHEAD = 400 * 86_400_000;
+
+/**
+ * One window of a status line event (`used` percent, `resets_at` in epoch
+ * seconds). A percentage outside 0–200 is no reading; a reset time that can't
+ * be one is dropped and the window holds for its length instead.
+ */
 export function fromEvent(w: { used?: unknown; resets_at?: unknown } | undefined, now: number): LimitWindow | null {
-  if (!w || !finite(w.used)) return null;
-  return { used: w.used, resetsAt: finite(w.resets_at) ? w.resets_at * 1000 : null, at: now };
+  if (!w || !finite(w.used) || w.used < 0 || w.used > 200) return null;
+  const reset = finite(w.resets_at) ? w.resets_at * 1000 : null;
+  const resetsAt = reset != null && reset > now - 86_400_000 && reset < now + MAX_RESET_AHEAD ? reset : null;
+  return { used: w.used, resetsAt, at: now };
 }
 
 /**
@@ -87,9 +96,9 @@ export function restore(text: string | null, now: number): PlanLimits | null {
   const window = (v: unknown): LimitWindow | null => {
     if (!v || typeof v !== "object") return null;
     const { used, resetsAt, at } = v as Record<string, unknown>;
-    if (!finite(used) || !finite(at) || used < 0) return null;
+    if (!finite(used) || !finite(at) || used < 0 || used > 200) return null;
     // A reading from the future (a clock set back) counts from now.
-    return { used, resetsAt: finite(resetsAt) ? resetsAt : null, at: Math.min(at, now) };
+    return { used, resetsAt: finite(resetsAt) && resetsAt < now + MAX_RESET_AHEAD ? resetsAt : null, at: Math.min(at, now) };
   };
   const read: PlanLimits = { fiveHour: window(r.fiveHour), sevenDay: window(r.sevenDay), at: 0 };
   const fiveHour = current(read, "fiveHour", now);
