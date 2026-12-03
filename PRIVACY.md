@@ -16,7 +16,10 @@ history on your computer, and the island keeps only the last plan-limit percenta
 reported and which week's recap it last showed. To name a Claude Code session, Nobi's relay reads
 the session's title (the one you gave it with `/rename`, or the one Claude Code made) and the folder
 it started in from the start and end of that session's transcript on your computer; nothing else
-from the transcript is kept or passed on, and the title is not written to history.
+from the transcript is kept or passed on, and the title is not written to history. When you start a
+new Claude Code session from the island, the island remembers the last eight folders you started one
+in, on your computer, to offer them again; the first message you typed goes to Claude Code only and
+is neither kept nor logged (on a Mac it passes through a private file that removes itself).
 
 ## Optional AI message review
 
@@ -104,6 +107,9 @@ son plan limiti yüzdelerini ve en son hangi haftanın özetini gösterdiğini s
 oturumuna ad vermek için Nobi'nin aktarıcısı, oturumun başlığını (`/rename` ile verdiğin ya da Claude
 Code'un verdiği) ve başladığı klasörü bilgisayarındaki oturum kaydının (transcript) başından ve
 sonundan okur; kayıttan başka hiçbir şey saklanmaz ya da aktarılmaz, başlık da geçmişe yazılmaz.
+Adadan yeni bir Claude Code oturumu başlattığında ada, yeniden sunmak için oturum başlattığın son sekiz
+klasörü bilgisayarında hatırlar; yazdığın ilk mesaj yalnızca Claude Code'a gider, saklanmaz ve kayda
+geçmez (Mac'te kendini silen, yalnızca sana açık bir dosyadan geçer).
 
 ## İsteğe bağlı yapay zekâ ile mesaj inceleme
 

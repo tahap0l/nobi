@@ -21,6 +21,13 @@ Later additions modelled on Coucou's features and written anew for Nobi:
   transcript, the newest `custom-title` record winning over any `ai-title` one,
   as the relay script in Coucou's `NotchBuddy/Sources/App/HookServer.swift`
   (`add_session_name`) does (`hook/src/main.rs` `session_names`);
+- starting a new Claude Code session from the island in the user's terminal,
+  with the first message in an environment variable the login shell reads, a
+  self-removing `.command` file for Terminal on a Mac, and the list of Linux
+  terminals and the arguments each takes for a folder and a command — as
+  Coucou's `NotchBuddy/Sources/App/SessionLauncher.swift`, `LaunchScript.swift`
+  and `windows/src-tauri/src/launch.rs` do (`src-tauri/src/launch.rs`; on
+  Windows Nobi starts claude itself rather than through PowerShell);
 - opening a changed file in the editor from its diff, showing another agent's
   sessions on the island, the weekly recap, plan limits on the compact island,
   search in Settings and setting a waiting card aside.

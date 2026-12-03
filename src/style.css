@@ -1981,6 +1981,41 @@ mark.lvl-critical { background: #f4505e; }
   background: linear-gradient(135deg, #c4b5fd, #93c5fd);
 }
 
+/* The Claude Code target: where the new session starts. */
+.asst-folders {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.asst-folders[hidden] {
+  display: none;
+}
+
+.asst-folders-label {
+  font-size: 12px;
+  color: var(--muted);
+  margin-right: 2px;
+}
+
+.asst-folder {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 190px;
+}
+
+.asst-folder span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.asst-folder-other {
+  border-style: dashed;
+}
+
 .asst-send {
   flex: none;
 }

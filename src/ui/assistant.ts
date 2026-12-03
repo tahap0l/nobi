@@ -4,6 +4,8 @@
 //     prompt in its address where the app reads one; the prompt also goes on the
 //     clipboard, so an app that ignores the address only needs a paste.
 //   * "Ask here": the Prompt Studio provider answers right in the island.
+//   * "Claude Code": a new session in a project folder (launch.rs), the prompt
+//     its first message when there is one.
 //   * A slash command runs something on the spot: /pause, /dnd, /focus 25,
 //     /play, /next, /settings…
 //
@@ -12,7 +14,8 @@
 // and nowhere else.
 
 import type { OwlEmote, OwlMood } from "../baykus/owl";
-import { Bridge } from "../core/bridge";
+import { Bridge, IslandBridge } from "../core/bridge";
+import { folderLabels, offeredFolders, plausibleFolder, readFolders, rememberFolder } from "../core/launch-folders";
 import { State } from "../core/state";
 import { getLang, getPlatform } from "../i18n/core";
 import { t } from "../i18n/island";
@@ -35,6 +38,7 @@ export interface AssistantActions {
 /** Every place a prompt can go. Rust has the matching table of addresses. */
 export const ASSISTANT_TARGETS = [
   { id: "here", label: "" },
+  { id: "code", label: "Claude Code" },
   { id: "chatgpt", label: "ChatGPT" },
   { id: "claude", label: "Claude" },
   { id: "gemini", label: "Gemini" },
@@ -147,6 +151,7 @@ function suggestions(text: string): Command[] {
 
 function targetLabel(id: string): string {
   if (id === "here") return t("as.here");
+  if (id === "code") return t("as.code");
   return ASSISTANT_TARGETS.find((x) => x.id === id)?.label ?? id;
 }
 
@@ -154,9 +159,41 @@ function targetLabel(id: string): string {
 let draft = "";
 const history: string[] = [];
 
+/** The folder the next Claude Code session starts in (this run only). */
+let launchFolder: string | null = null;
+/** Folders sessions were started in from here, kept in the island's own storage. */
+const FOLDERS_KEY = "nobi.launchFolders";
+
+let remembered: string[] | null = null;
+
+function storedFolders(): string[] {
+  if (remembered) return remembered;
+  try {
+    remembered = readFolders(localStorage.getItem(FOLDERS_KEY));
+  } catch {
+    remembered = [];
+  }
+  return remembered;
+}
+
+function storeFolder(folder: string) {
+  remembered = rememberFolder(storedFolders(), folder);
+  try {
+    localStorage.setItem(FOLDERS_KEY, JSON.stringify(remembered));
+  } catch {
+    // Only a convenience: the sessions' own folders are offered anyway.
+  }
+}
+
+function folderLabel(folder: string): string {
+  return folderLabels([folder]).get(folder) ?? folder;
+}
+
 export function buildAssistant(actions: AssistantActions): ViewHost & {
   focus(): void;
   setTarget(id: string): void;
+  /** Set to start a Claude Code session, in `folder` when one is given. */
+  startSession(folder?: string): void;
 } {
   const input = h("textarea", {
     class: "asst-input",
@@ -167,6 +204,8 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
     placeholder: t("as.placeholder"),
   });
   const chips = h("div", { class: "asst-targets", role: "radiogroup", "aria-label": t("as.targets") });
+  // Where a new Claude Code session starts: shown with that target only.
+  const folders = h("div", { class: "asst-folders", role: "radiogroup", "aria-label": t("as.folder"), hidden: true });
   const sendLabel = h("span");
   const send = h("button", { class: "btn btn-primary asst-send", type: "button" }, icon(SEND_ICON, 14), sendLabel);
   const status = h("div", { class: "asst-status", "aria-live": "polite" });
@@ -206,6 +245,7 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
     inputWrap,
     hints,
     h("div", { class: "asst-row" }, chips, send),
+    folders,
     status,
     answer,
   );
@@ -226,6 +266,85 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
     });
   };
   const viaApp = (id: string) => State.settings.assistantUseApps !== false && apps.has(id);
+  const isCode = () => target === "code";
+
+  /** The box says what it is for: the first message of a session, or a prompt. */
+  const paintPlaceholder = () => {
+    const text = isCode() ? t("as.codePlaceholder") : t("as.placeholder");
+    input.placeholder = text;
+    input.setAttribute("aria-label", text);
+  };
+
+  let foldersKey = "";
+  /**
+   * The folder chips: remembered folders, then the sessions' own; the chosen
+   * one is lit. Rebuilt only when what they show changed, so a chip under the
+   * mouse stays the same element.
+   */
+  const paintFolders = () => {
+    folders.hidden = !isCode();
+    if (folders.hidden) return;
+    const list = offeredFolders(storedFolders(), State.sessions, launchFolder);
+    if (!launchFolder || !list.includes(launchFolder)) launchFolder = list[0] ?? null;
+    const key = `${getLang()}|${launchFolder}|${list.join("\n")}`;
+    if (key === foldersKey) return;
+    foldersKey = key;
+    const labels = folderLabels(list);
+    folders.replaceChildren(
+      h("span", { class: "asst-folders-label", text: t("as.folder") }),
+      ...list.map((folder) => {
+        const on = folder === launchFolder;
+        return h(
+          "button",
+          {
+            type: "button",
+            class: `asst-chip asst-folder${on ? " on" : ""}`,
+            role: "radio",
+            "aria-checked": on ? "true" : "false",
+            title: folder,
+            onclick: () => {
+              launchFolder = folder;
+              paintFolders();
+              paintSend();
+              input.focus();
+            },
+          },
+          icon(FOLDER_ICON, 12),
+          h("span", { text: labels.get(folder) ?? folder }),
+        );
+      }),
+      h("button", {
+        type: "button", class: "asst-chip asst-folder-other", title: t("as.otherFolderTitle"),
+        onclick: () => void pickFolder(),
+      }, t("as.otherFolder")),
+    );
+    if (!list.length) say(t("as.pickFolder"));
+  };
+
+  /** "Other folder…": the system's picker; a folder chosen there is the one. */
+  const pickFolder = async () => {
+    const picked = await IslandBridge.launchPickFolder(launchFolder);
+    if (picked && plausibleFolder(picked)) {
+      launchFolder = picked;
+      if (status.dataset.kind !== "error") say("");
+      paintFolders();
+      paintSend();
+      State.notify();
+    }
+    input.focus();
+  };
+
+  /** Picks a target, kept at once so a redraw before Rust saves it can't undo it. */
+  const chooseTarget = (id: string) => {
+    target = id;
+    State.settings.assistantTarget = id;
+    void Bridge.setAssistantTarget(id);
+    paintChips();
+    paintPlaceholder();
+    paintFolders();
+    paintSend();
+    paintHints();
+  };
 
   /** Grows the box with its text, up to six lines. */
   const fitInput = () => {
@@ -307,10 +426,7 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
             "aria-checked": on ? "true" : "false",
             title: viaApp(x.id) ? t("as.inApp", { app: apps.get(x.id) ?? "" }) : undefined,
             onclick: () => {
-              target = x.id;
-              void Bridge.setAssistantTarget(x.id);
-              paintChips();
-              paintSend();
+              chooseTarget(x.id);
               input.focus();
             },
           },
@@ -321,6 +437,15 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
   };
 
   const paintSend = () => {
+    if (isCode()) {
+      // Enabled without a message too: claude then starts on its own.
+      const full = launchFolder ? t("as.startIn", { folder: folderLabel(launchFolder) }) : t("as.pickFolder");
+      sendLabel.textContent = ` ${t("as.start")}`;
+      send.title = full;
+      send.setAttribute("aria-label", full);
+      send.disabled = busy || !launchFolder;
+      return;
+    }
     const cmd = findCommand(input.value);
     // Short on the button (the arrow says "send"), so all the targets fit in two
     // rows beside it; the whole sentence for the tooltip and screen readers.
@@ -332,7 +457,8 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
   };
 
   const paintHints = () => {
-    const list = suggestions(input.value);
+    // A slash for Claude Code is one of its own commands (/init…), not ours.
+    const list = isCode() ? [] : suggestions(input.value);
     hints.replaceChildren(
       ...list.map((c) =>
         h(
@@ -365,14 +491,50 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
   /** The assistant is what the open island shows: only then does it take keys and send. */
   const onScreen = () => State.mode === "expanded" && State.view === "assistant" && el.isConnected;
 
-  const submit = async () => {
+  /** A new Claude Code session in the chosen folder, `text` its first message. */
+  const launch = async (text: string) => {
+    const folder = launchFolder;
+    if (!folder) {
+      say(t("as.pickFolder"), "error");
+      return;
+    }
+    busy = true;
+    paintSend();
+    say(t("as.starting"));
+    try {
+      await IslandBridge.launchSession(folder, text);
+      storeFolder(folder);
+      say(t("as.started", { folder: folderLabel(folder) }), "ok");
+      actions.react("approve");
+      input.value = draft = "";
+      fitInput();
+    } catch (err) {
+      say(errorText(err), "error");
+      actions.react("surprised");
+    }
+    busy = false;
+    paintSend();
+    paintFolders();
+  };
+
+  /**
+   * Sends what is in the box. `pressed`: the button was clicked, which starts
+   * a Claude Code session without a message too; Enter in an empty box never
+   * does.
+   */
+  const submit = async (pressed = false) => {
     const text = input.value.trim();
     // A draft nobody sees is never sent (C-20): a folded island may still hold
     // the window's focus for a moment, and Enter meant for the terminal lands here.
-    if (!text || busy || !onScreen()) return;
-    if (history[history.length - 1] !== text) history.push(text);
+    if (busy || !onScreen() || !(text || (pressed && isCode()))) return;
+    if (text && history[history.length - 1] !== text) history.push(text);
     if (history.length > 20) history.shift();
     historyAt = -1;
+
+    if (isCode()) {
+      await launch(text);
+      return;
+    }
 
     const command = findCommand(text);
     if (command) {
@@ -525,7 +687,7 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
     if ((e.target as Element | null)?.closest?.("input, textarea, select, [contenteditable]")) return;
     escape(e);
   });
-  send.addEventListener("click", () => void submit());
+  send.addEventListener("click", () => void submit(true));
   copy.addEventListener("click", () => {
     void navigator.clipboard.writeText(answerText.textContent ?? "").then(
       () => say(t("as.copied"), "ok"),
@@ -536,6 +698,8 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
   // The draft outlives the view (a closed island, a language change).
   input.value = draft;
   paintChips();
+  paintPlaceholder();
+  paintFolders();
   paintSend();
   paintHints();
   refreshApps();
@@ -556,8 +720,12 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
       if ((State.settings.assistantTarget || "chatgpt") !== target && !busy) {
         target = State.settings.assistantTarget || "chatgpt";
         paintChips();
-        paintSend();
+        paintPlaceholder();
+        paintHints();
       }
+      // The sessions' folders come and go with the sessions.
+      paintFolders();
+      paintSend();
     },
     focus() {
       refreshApps();
@@ -569,11 +737,19 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
     setTarget(id: string) {
       target = id;
       paintChips();
+      paintPlaceholder();
+      paintFolders();
       paintSend();
+      paintHints();
+    },
+    startSession(folder?: string) {
+      if (folder && plausibleFolder(folder)) launchFolder = folder;
+      chooseTarget("code");
     },
   };
 }
 
+const FOLDER_ICON = "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z";
 const BOOK_ICON = "M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M8 7h7M8 11h5";
 const MIC_ICON = "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3";
 const SEND_ICON = "M5 12h13M13 6l6 6-6 6";

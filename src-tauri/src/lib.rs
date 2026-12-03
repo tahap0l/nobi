@@ -15,6 +15,7 @@ mod hotkeys;
 mod i18n;
 mod inputguard;
 mod island;
+mod launch;
 mod log;
 #[cfg(target_os = "macos")]
 mod mac_fullscreen;
@@ -1322,6 +1323,8 @@ pub fn run() {
             reposition,
             open_folder,
             open_changed_file,
+            launch::launch_session,
+            launch::launch_pick_folder,
             focus_session,
             open_location,
             quit_app,
@@ -1514,6 +1517,8 @@ mod tests {
             | "reposition"
             | "open_folder"
             | "open_changed_file"
+            | "launch_session"
+            | "launch_pick_folder"
             | "focus_session"
             | "open_settings_window"
             | "approval_ack"

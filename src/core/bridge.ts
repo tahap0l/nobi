@@ -538,6 +538,13 @@ export const IslandBridge = {
   /** Opens a file a session changed in the editor (or shows it in the file manager). */
   openChangedFile: (path: string) => invoke<boolean>("open_changed_file", { path }).catch(() => false),
   /**
+   * Opens the user's terminal in `folder` with Claude Code, `prompt` its first
+   * message when there is one. Rejects with a sentence to show.
+   */
+  launchSession: (folder: string, prompt: string) => callOrThrow<void>("launch_session", { folder, prompt }),
+  /** "Other folder…": the system's folder picker; null when nothing was chosen. */
+  launchPickFolder: (start: string | null) => call<string | null>("launch_pick_folder", { start }),
+  /**
    * A card just became the front, clickable one (C-1). Rust refuses an allow
    * that comes too soon after this (`too_soon`), so a click meant for the card
    * before can never land on this one.

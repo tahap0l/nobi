@@ -207,8 +207,10 @@ pub async fn assistant_apps() -> Vec<InstalledApp> {
 }
 
 /// A target the assistant knows: "here" or one of the apps above.
+/// A target the island may pick: "here", "code" (a new Claude Code session,
+/// started by launch.rs and never opened as an address) or a web app above.
 pub fn is_target(id: &str) -> bool {
-    id == "here" || TARGETS.iter().any(|t| t.id == id)
+    id == "here" || id == "code" || TARGETS.iter().any(|t| t.id == id)
 }
 
 /// Remembers the target picked in the island.
@@ -474,6 +476,13 @@ mod tests {
                 assert!(w.starts_with(link.scheme) && w.contains("{}"), "{id}");
             }
         }
+    }
+
+    #[test]
+    fn a_new_session_is_a_target_but_never_an_address() {
+        assert!(is_target("code") && is_target("here") && is_target("chatgpt"));
+        assert!(!is_target("terminal") && !is_target(""));
+        assert_eq!(address("code", "hi"), None, "the island hands it to launch_session");
     }
 
     #[test]

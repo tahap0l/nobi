@@ -34,6 +34,7 @@ Nobi sits at the top of the screen. Click the compact island to open your agent 
 - **Five island tabs.** **Media** (with the focus timer), **Agenda**, **Calendar**, **Weather** and **System**: click a tab, or scroll or swipe through the cards. Browse weeks with the calendar arrows and see the selected city's conditions and temperature in a table.
 - **Media and focus.** The player shows what is playing, with the artwork blurred behind the card, a live time bar you can click to seek, and play, pause, next and previous. It follows the system media controls on Windows (Spotify, browsers…), Spotify and Music on macOS, and every MPRIS player on Linux (Spotify, VLC, browsers…). The 25-minute focus timer can be paused or reset. Choose a weather city and enable media under **Settings → General → Island widgets**.
 - **An assistant on the island.** Press `Ctrl+Alt+Space` (or the ✦ button), write what you want and send it to ChatGPT, Claude, Gemini, Perplexity, Copilot, Grok, DeepSeek or Mistral — the app or website opens, and your message is on the clipboard too. ChatGPT, Claude, Perplexity, Copilot and Grok on the web, and the ChatGPT and Perplexity apps, get the message as they open and may answer right away (on the web it travels in the page address, so your browser history keeps it); the Claude app only puts it in its text box for you to send; Gemini, DeepSeek, Mistral and the Copilot app open without it, so you paste it, as you do with a message too long for an address. **Here** answers on the island itself with your Prompt Studio model. Slash commands control Nobi from the same box: `/pause`, `/dnd`, `/focus 25`, `/play`, `/next`, `/prev`, `/settings` (the media commands work even with the media card off, on a player that is already running); ↑ and ↓ bring back earlier messages. Esc, ✕ or the shortcut close it again.
+- **A new session from the island.** Pick **Claude Code** in the assistant (or **+** on a session's detail, **Start a session** while none runs), choose the project folder — the folders of your sessions are offered, **Other folder…** opens a picker — and press **Start**: your terminal opens there with `claude`, your text as its first message when you typed one. It runs in your own shell, so your aliases and `PATH` apply; on Windows, Nobi starts `claude.exe` (or npm's `claude.cmd`) in a console window of its own. The message is never read as a command or as an option of `claude`'s: it travels in an environment variable (macOS, Linux) or as one argument (Windows). On Linux the terminal is `$TERMINAL` if you set one, else the first of x-terminal-emulator, GNOME Terminal, Ptyxis, Konsole, Xfce Terminal, kitty, Alacritty, WezTerm, foot and xterm; on a Mac, Terminal. The session then shows on the island like any other.
 - **Voice and ready-made prompts.** The 🎙 button starts your system's dictation (Windows voice typing, macOS Dictation; Linux has none, so there is no button there); **Prompt ideas** gives beginners about twenty fill-in-the-blanks prompts. If the Claude, ChatGPT, Perplexity or Copilot app is installed, the assistant opens it instead of the browser (**Settings → General → Assistant → Use installed apps**).
 - **Agenda, calendar, weather and system.** Note what to do on a day, with an optional reminder time; see busy days on the calendar; an animated forecast for the next twelve hours; and live CPU, RAM and GPU load.
 
@@ -893,7 +894,7 @@ With the dev server running:
 
 - `http://127.0.0.1:1420/?demo=critical` shows the island with fake sessions and requests. Other
   demos: `low`, `medium`, `write`, `hidden`, `deny-menu`, `batch`, `question`, `plan`, `overview`,
-  `session`, `assistant`, `compact`, `empty`, `tour`, `mascots`, `reactions`, `installer-art`.
+  `session`, `assistant`, `launch`, `compact`, `empty`, `tour`, `mascots`, `reactions`, `installer-art`.
   Add `&theme=wolf` (or another mascot) to see it on the island.
 - `http://127.0.0.1:1420/settings.html?tab=kurallar` opens Settings with mock data. Tabs:
   `genel`, `claude`, `chatgpt`, `ajanlar`, `prompts`, `guvenlik`, `kurallar`, `bildirimler`,
@@ -921,6 +922,7 @@ src-tauri/src/
   island.rs            the transparent, click-through island window
   sys.rs               small per-OS helpers: clock, language, full screen, home folder
   widgets.rs · widgets/  media, system load and weather for the island's cards
+  launch.rs            a new Claude Code session in the user's terminal
   agenda.rs · assistant.rs · buddy.rs · prompts.rs
   quiet.rs · focus.rs · hotkeys.rs · tray.rs · i18n.rs · x11.rs · mac_panel.rs
 src/

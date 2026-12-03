@@ -16,7 +16,7 @@
 
 [[permission]]
 identifier = "island-commands"
-description = "The island: requests and their answers, the dashboard, its widgets and the assistant."
+description = "The island: requests and their answers, the dashboard, its widgets, the assistant and new sessions."
 commands.allow = [
   "boot",
   "save_settings",
@@ -29,6 +29,8 @@ commands.allow = [
   "reposition",
   "open_folder",
   "open_changed_file",
+  "launch_session",
+  "launch_pick_folder",
   "focus_session",
   "open_settings_window",
   "approval_ack",

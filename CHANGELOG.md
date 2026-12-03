@@ -8,6 +8,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **A new Claude Code session from the island.** The assistant's **Claude Code** target (also
+  **+** on a session's detail, and **Start a session** while none runs) opens your terminal in a
+  project folder with `claude`, and what you typed as its first message. The folders of your
+  sessions are offered, the last ones you started in are remembered on the island, and **Other
+  folder…** opens a picker. macOS and Linux run it in your own login shell (Terminal on a Mac;
+  `$TERMINAL` or the first known terminal on Linux) with the message in an environment variable
+  the shell never reads as code; Windows starts `claude.exe` or `claude.cmd` itself in a console
+  window of its own, the message one argument. A message that starts with `-` can't become one of
+  `claude`'s options. The message is never stored or logged; the log gets the folder's name.
 - **Sessions named after their title.** A Claude Code session's row, card and notifications use
   the title you gave it with `/rename`, else the one Claude Code made for it, and follow a later
   rename; without one, the folder the session started in rather than the one it is in now. The

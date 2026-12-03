@@ -59,6 +59,8 @@ export interface ViewActions {
   toggleDnd(): void;
   /** The assistant view, with the keyboard. */
   openAssistant(): void;
+  /** The assistant, set to start a new Claude Code session (in `folder` when given). */
+  newSession(folder?: string): void;
   /** Hold a mood on the mascot while the assistant works; null lets go. */
   assistantMood(m: OwlMood | null): void;
   react(e: OwlEmote): void;
@@ -119,6 +121,7 @@ const ICON = {
   play: "M6 4l14 8-14 8z",
   moon: "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z",
   folder: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
+  plus: "M12 5v14M5 12h14",
   window: "M3 5h18v14H3zM3 9h18",
   back: "M15 18l-6-6 6-6",
   trash: "M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14",
@@ -524,6 +527,11 @@ function buildSession(actions: ViewActions): ViewHost {
   const openDiffs = new Set<string>();
   const goBtn = h("button", { class: "btn btn-small" }, icon(ICON.window, 13), ` ${t("sd.goto")}`);
   const folderBtn = h("button", { class: "btn btn-small btn-ghost" }, icon(ICON.folder, 13), ` ${t("sd.folder")}`);
+  const newBtn = h(
+    "button",
+    { class: "btn btn-small btn-ghost", title: t("sd.newSessionTitle"), "aria-label": t("sd.newSessionTitle") },
+    icon(ICON.plus, 13),
+  );
   const forgetBtn = h("button", { class: "btn btn-small btn-ghost", title: t("sd.forget") }, icon(ICON.trash, 13));
   const el = h(
     "div",
@@ -538,6 +546,7 @@ function buildSession(actions: ViewActions): ViewHost {
       h("span", { class: "grow" }),
       goBtn,
       folderBtn,
+      newBtn,
       forgetBtn,
     ),
     meta,
@@ -554,6 +563,11 @@ function buildSession(actions: ViewActions): ViewHost {
     if (s?.cwd) actions.openFolder(s.cwd);
   });
   forgetBtn.addEventListener("click", () => shownId && actions.forgetSession(shownId));
+  // Another session in the same project, from the assistant's Claude Code target.
+  newBtn.addEventListener("click", () => {
+    const s = State.session(shownId);
+    actions.newSession(s?.cwd || undefined);
+  });
 
   // Esc goes back, as it does from the assistant. Wherever the focus is on the
   // page (a click on the view leaves it on the body); a later relocalised copy
@@ -587,6 +601,8 @@ function buildSession(actions: ViewActions): ViewHost {
       state.textContent = sessionLabel(s, Date.now());
       state.className = `session-state st-${s.state}`;
       goBtn.style.display = s.parents.length ? "" : "none";
+      // Only Claude Code's own sessions: another agent's folder is its business.
+      newBtn.style.display = s.cwd && !s.agent ? "" : "none";
       goBtn.title = s.terminal ? t("sd.gotoTitle", { terminal: s.terminal }) : t("sd.gotoTitleAny");
 
       // Every step's text is in the key: an earlier one can change too (an answer
@@ -656,8 +672,14 @@ function buildSession(actions: ViewActions): ViewHost {
 function buildEmpty(actions: ViewActions): ViewHost {
   const hint = h("span", { class: "empty-hint" });
   const setup = h("button", { class: "btn btn-primary", text: t("empty.install"), onclick: () => actions.openSettings("claude") });
+  const start = h(
+    "button",
+    { class: "btn btn-small btn-ghost", title: t("empty.startTitle"), onclick: () => actions.newSession() },
+    icon(ICON.plus, 13),
+    ` ${t("empty.start")}`,
+  );
   const widgets = buildWidgets("empty", actions.openSettings, { react: actions.react });
-  const status = h("div", { class: "empty-status" }, h("strong", { text: t("empty.title") }), hint, setup);
+  const status = h("div", { class: "empty-status" }, h("strong", { text: t("empty.title") }), hint, setup, start);
   const el = h("div", { class: "view view-empty" }, status, widgets.el);
   return {
     el,
@@ -669,6 +691,8 @@ function buildEmpty(actions: ViewActions): ViewHost {
       const hooked = State.settings.hooksInstalled;
       hint.textContent = hooked ? t("empty.hooked") : t("empty.unhooked");
       setup.style.display = hooked ? "none" : "";
+      // A session started from here shows up only through the hooks.
+      start.style.display = hooked ? "" : "none";
     },
   };
 }

@@ -449,6 +449,22 @@ export function runDemo(island: Island, name: string) {
       }, 250);
       break;
     }
+    case "launch": {
+      // The assistant set to start a Claude Code session in a session's
+      // folder; `&text=` types a first message.
+      sessions(island);
+      island.newSession(P.web);
+      const first = params.get("text");
+      if (first) {
+        window.setTimeout(() => {
+          const input = document.querySelector<HTMLTextAreaElement>(".asst-input");
+          if (!input) return;
+          input.value = first;
+          input.dispatchEvent(new Event("input"));
+        }, 250);
+      }
+      break;
+    }
     case "session":
       sessions(island);
       workDone(island);

@@ -216,6 +216,7 @@ export class Island {
       togglePause: () => this.togglePause(),
       toggleDnd: () => void Bridge.setDnd(!State.settings.dnd),
       openAssistant: () => this.openAssistant(),
+      newSession: (folder) => this.newSession(folder),
       assistantMood: (m) => {
         this.moodOverride = m;
         this.dirty = true;
@@ -359,6 +360,12 @@ export class Island {
     this.setView("assistant");
     this.syncKeyboard();
     this.focusAssistant();
+  }
+
+  /** The assistant, set to start a Claude Code session (in `folder` when given). */
+  newSession(folder?: string) {
+    (this.views.get("assistant") as (ViewHost & { startSession?(folder?: string): void }) | undefined)?.startSession?.(folder);
+    this.openAssistant();
   }
 
   private focusAssistant() {
