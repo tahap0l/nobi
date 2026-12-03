@@ -397,6 +397,12 @@ olmayan) bir dosyanın üzerine asla yazılmaz: dosya yeniden okunabilene kadar 
 değiştirmek bir mesajla reddedilir. Ajanda en çok 300 öğe tutar; dolunca yeni öğeye en eski
 tamamlanmış öğe yer açar, tamamlanmış öğe yoksa yeni öğe bir mesajla reddedilir.
 
+Nobi çalışırken `agenda.json`'da yapılan bir değişiklik — elle, geri yüklenen bir kopyadan, bağlı
+bir dotfiles klasörüne `git pull` ile ya da bir eşitleme uygulamasıyla — Nobi'nin bir sonraki
+değişikliğinden önce okunur ve bir dakika içinde adada görünür; Nobi kendi değişikliğini onun
+üzerine uygular, üstüne yazmaz. Silinen bir dosya, açılışta olacağı gibi boş bir ajanda olarak
+okunur.
+
 ### Windows açılınca başlat kendiliğinden kapandı
 
 Nobi her açılışta Windows'un kendi kaydına bakar. Nobi'yi Görev Yöneticisi'nin **Başlangıç

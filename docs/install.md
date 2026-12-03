@@ -392,6 +392,11 @@ written over: adding or changing items is refused with a message until it can be
 agenda holds up to 300 items; when it is full, the oldest finished item makes room for a new one,
 and with none finished the new one is refused with a message.
 
+A change made to `agenda.json` while Nobi runs — by hand, from a restored copy, a `git pull` into a
+linked dotfiles folder or a sync client — is read before Nobi's next change and shows on the
+island within a minute; Nobi applies its own changes to it instead of saving over it. A file that
+is removed reads as an empty agenda, as it would at start.
+
 ### Start with Windows turned itself off
 
 Nobi checks Windows' own entry at every start. If you switched Nobi off in Task Manager's

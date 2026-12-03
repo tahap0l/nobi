@@ -156,6 +156,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   card on today now moves on with the date (a day you went to stays, only its label changes), and
   an open editor always names the day it saves to — after a pick in the calendar too — with a
   reminder note that matches that day.
+- **A change made to `agenda.json` outside Nobi is no longer written over.** The agenda was read
+  once, so a hand edit, a restored copy, a `git pull` into a linked dotfiles folder or a sync
+  client's update made while Nobi ran was never shown, and the next tick, add or delete replaced
+  it without a copy. Nobi now reads the file again before each use when it is not what Nobi last
+  read or wrote: a change made in Nobi applies to the list as it is on disk, the island shows an
+  outside change within a minute, a damaged one is copied aside as at start, and a file that
+  can't be read for a moment keeps its reminders while nothing is saved over it.
 - **Deleting Nobi's data deletes Nöbetçi's copy too, and it never comes back.** **Delete the
   application data** left the Nöbetçi folders Nobi had copied its data from (settings, rules and the
   whole history), and the next install copied them back. The uninstaller now removes them and the

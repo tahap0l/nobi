@@ -12,6 +12,12 @@
 // be kept whole is copied aside as `agenda.json.unreadable-<stamp>` before
 // anything is saved over it. A file that cannot be read at all is never written
 // over: changes are refused until it can be read again.
+//
+// The file may also change while Nobi runs: a hand edit, a restored copy, a
+// `git pull` into a linked dotfiles folder, a sync client. Before each use it is
+// read again and compared with what Nobi last read or wrote, so such a change
+// is shown, and a change made in Nobi applies to it instead of writing over it.
+// The reminder thread's once-a-minute look is the only time it is read unasked.
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -101,6 +107,9 @@ impl Item {
 struct Loaded {
     items: Vec<Item>,
     problem: Option<Problem>,
+    /// The fingerprint of the bytes read; none when there was no file or it
+    /// could not be read.
+    seen: Option<String>,
 }
 
 #[derive(Debug, PartialEq)]
@@ -118,12 +127,13 @@ fn load(path: &Path) -> Loaded {
     let bytes = match std::fs::read(path) {
         Ok(bytes) => bytes,
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Loaded::default(),
-        Err(err) => return Loaded { items: Vec::new(), problem: Some(Problem::Unread(err.to_string())) },
+        Err(err) => return Loaded { problem: Some(Problem::Unread(err.to_string())), ..Loaded::default() },
     };
+    let seen = Some(crate::hooks::fingerprint(&bytes));
     // Notepad and PowerShell 5 save UTF-8 with a byte-order mark, which serde_json refuses.
     let text = settings::strip_bom(&bytes);
     if text.iter().all(u8::is_ascii_whitespace) {
-        return Loaded::default();
+        return Loaded { seen, ..Loaded::default() };
     }
     let (items, why) = match serde_json::from_slice::<Value>(text) {
         Ok(Value::Array(entries)) => {
@@ -134,7 +144,7 @@ fn load(path: &Path) -> Loaded {
         Err(err) => (Vec::new(), Some(err.to_string())),
     };
     let problem = why.map(|why| Problem::Damaged { why, bytes });
-    Loaded { items, problem }
+    Loaded { items, problem, seen }
 }
 
 /// Every entry that can be used, each on its own, and a note for each one that
@@ -209,8 +219,8 @@ fn keep_aside(path: &Path, bytes: &[u8]) -> std::io::Result<PathBuf> {
 
 /// Writes the agenda to a temporary file beside agenda.json and renames it into
 /// place, so a crash or a full disk mid-write leaves the old file whole. A link
-/// stays a link: the file it names is replaced.
-fn save_to(path: &Path, items: &[Item]) -> std::io::Result<()> {
+/// stays a link: the file it names is replaced. Returns the bytes written.
+fn save_to(path: &Path, items: &[Item]) -> std::io::Result<Vec<u8>> {
     if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
         settings::private_dir(dir)?;
     }
@@ -222,13 +232,16 @@ fn save_to(path: &Path, items: &[Item]) -> std::io::Result<()> {
     if written.is_err() {
         let _ = std::fs::remove_file(&temp);
     }
-    written
+    written.map(|()| json)
 }
 
 /// The agenda in memory, and what has to happen before agenda.json may be replaced.
 struct Agenda {
     items: Vec<Item>,
     guard: Guard,
+    /// The fingerprint of agenda.json as Nobi last read or wrote it: a file
+    /// that no longer matches was changed outside Nobi.
+    seen: Option<String>,
 }
 
 #[derive(Debug, PartialEq)]
@@ -247,11 +260,11 @@ impl Agenda {
     /// The agenda from what `load` found at `path`. A damaged file is copied
     /// aside at once. Also returns what to write to the log.
     fn from_loaded(path: &Path, loaded: Loaded) -> (Agenda, Option<String>) {
-        let Loaded { items, problem } = loaded;
+        let Loaded { items, problem, seen } = loaded;
         match problem {
-            None => (Agenda { items, guard: Guard::Clear }, None),
+            None => (Agenda { items, guard: Guard::Clear, seen }, None),
             Some(Problem::Unread(why)) => (
-                Agenda { items, guard: Guard::Unread },
+                Agenda { items, guard: Guard::Unread, seen },
                 Some(format!(
                     "agenda: agenda.json could not be read ({why}); nothing is saved over it until it can be"
                 )),
@@ -268,9 +281,41 @@ impl Agenda {
                     }
                 );
                 let guard = if kept.is_ok() { Guard::Clear } else { Guard::Copy(bytes) };
-                (Agenda { items, guard }, Some(note))
+                (Agenda { items, guard, seen }, Some(note))
             }
         }
+    }
+
+    /// Reads agenda.json again when it is not what Nobi last read or wrote,
+    /// or when it could not be read before. A damaged file is copied aside as
+    /// at start, and a file that went away reads as an empty agenda, as it
+    /// would at start. One that cannot be read now keeps the list (reminders
+    /// go on) and nothing is saved over it until it can be. Returns what to
+    /// write to the log when something changed; never an item's text.
+    fn refresh(&mut self, path: &Path) -> Option<String> {
+        let loaded = load(path);
+        let unread = self.guard == Guard::Unread;
+        if let Some(Problem::Unread(why)) = &loaded.problem {
+            if unread {
+                return None;
+            }
+            self.guard = Guard::Unread;
+            return Some(format!(
+                "agenda: agenda.json could not be read ({why}); nothing is saved over it until it can be"
+            ));
+        }
+        if !unread && loaded.seen == self.seen {
+            return None;
+        }
+        let (fresh, note) = Agenda::from_loaded(path, loaded);
+        *self = fresh;
+        Some(note.unwrap_or_else(|| {
+            if unread {
+                "agenda: agenda.json can be read again".to_string()
+            } else {
+                format!("agenda: agenda.json changed outside Nobi; read it again ({} item(s))", self.items.len())
+            }
+        }))
     }
 
     /// The list to show, in order: refused while the file cannot be read, so
@@ -312,10 +357,12 @@ impl Agenda {
                 }
             },
         }
-        save_to(path, &next).map_err(|err| {
+        let written = save_to(path, &next).map_err(|err| {
             log.push(format!("agenda: save failed: {err}"));
             pick("Couldn't save the agenda.", "Ajanda kaydedilemedi.").to_string()
         })?;
+        // Nobi's own write is not a change made outside it.
+        self.seen = Some(crate::hooks::fingerprint(&written));
         self.items = next;
         Ok(())
     }
@@ -329,20 +376,29 @@ fn open(path: &Path) -> Agenda {
     agenda
 }
 
-/// The agenda, read from agenda.json the first time it is needed.
-fn agenda() -> MutexGuard<'static, Agenda> {
+/// The agenda: read from agenda.json the first time it is needed, and again
+/// whenever the file changed since, or could not be read before (a lock let
+/// go, a network home that answers now). The flag says it was read again.
+fn agenda_read() -> (MutexGuard<'static, Agenda>, bool) {
     static AGENDA: OnceLock<Mutex<Agenda>> = OnceLock::new();
-    let mut agenda = AGENDA.get_or_init(|| Mutex::new(open(&path()))).lock().unwrap_or_else(PoisonError::into_inner);
-    if agenda.guard == Guard::Unread {
-        // A lock may have been let go, or a network home may answer now.
-        let loaded = load(&path());
-        if !matches!(loaded.problem, Some(Problem::Unread(_))) {
-            let (fresh, note) = Agenda::from_loaded(&path(), loaded);
-            crate::log::line(note.unwrap_or_else(|| "agenda: agenda.json can be read again".into()));
-            *agenda = fresh;
-        }
+    let mut opened = false;
+    let mut agenda = AGENDA
+        .get_or_init(|| {
+            opened = true;
+            Mutex::new(open(&path()))
+        })
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
+    let note = if opened { None } else { agenda.refresh(&path()) };
+    let changed = note.is_some();
+    if let Some(note) = note {
+        crate::log::line(note);
     }
-    agenda
+    (agenda, changed)
+}
+
+fn agenda() -> MutexGuard<'static, Agenda> {
+    agenda_read().0
 }
 
 // ── The list ─────────────────────────────────────────────────────────────────
@@ -479,7 +535,13 @@ pub fn spawn_reminders(app: AppHandle) {
             if now == reminders.last {
                 continue;
             }
-            let items = agenda().items.clone();
+            let (agenda, changed) = agenda_read();
+            let items = agenda.items.clone();
+            // Changed outside Nobi: the island shows the list as it is now.
+            if changed && agenda.guard != Guard::Unread {
+                let _ = app.emit("agenda-changed", &items);
+            }
+            drop(agenda);
             for item in reminders.step(&items, &now) {
                 remind(&app, item);
             }
@@ -746,6 +808,7 @@ mod tests {
         let loaded = Loaded {
             items: vec![item("a", "2026-11-20", None, false)],
             problem: Some(Problem::Damaged { why: "item 2: left out".into(), bytes: b"[...]".to_vec() }),
+            seen: Some(crate::hooks::fingerprint(b"[...]")),
         };
         let (mut agenda, note) = Agenda::from_loaded(&path, loaded);
         assert_eq!(agenda.guard, Guard::Copy(b"[...]".to_vec()));
@@ -757,6 +820,91 @@ mod tests {
         assert_eq!(log.len(), 1, "{log:?}");
     }
 
+    // ── Changes made outside Nobi ────────────────────────────────────────────
+
+    fn write_items(path: &Path, items: &[Item]) {
+        std::fs::write(path, serde_json::to_vec_pretty(items).unwrap()).unwrap();
+    }
+
+    #[test]
+    fn a_change_made_outside_nobi_is_read_and_kept() {
+        let dir = Dir::new("outside");
+        save_to(&dir.file(), &[item("a", "2026-11-20", None, false)]).unwrap();
+        let (mut agenda, _) = Agenda::from_loaded(&dir.file(), load(&dir.file()));
+        assert_eq!(agenda.refresh(&dir.file()), None, "nothing changed");
+
+        // A hand edit (or a sync client, or a `git pull`) adds b while Nobi runs.
+        write_items(&dir.file(), &[item("a", "2026-11-20", None, false), item("b", "2026-11-20", None, false)]);
+        let note = agenda.refresh(&dir.file()).expect("read again");
+        assert!(note.contains("changed outside Nobi"), "{note}");
+        assert!(!note.contains("item a"), "no item's text in the log: {note}");
+        assert_eq!(ids(&agenda.listed("2026-11-20").unwrap()), ["a", "b"]);
+
+        // A change made in Nobi now applies to that list instead of writing over it.
+        let next = with_item(&agenda.items, item("c", "2026-11-20", None, false), "2026-11-20").unwrap();
+        let mut log = Vec::new();
+        agenda.apply(&dir.file(), next, &mut log).unwrap();
+        assert_eq!(ids(&load(&dir.file()).items), ["a", "b", "c"]);
+        assert!(dir.copies().is_empty());
+        assert!(log.is_empty(), "{log:?}");
+        // Nobi's own write is not taken for a change made outside it.
+        assert_eq!(agenda.refresh(&dir.file()), None);
+    }
+
+    #[test]
+    fn a_broken_outside_write_is_copied_aside_once() {
+        let dir = Dir::new("outside-broken");
+        save_to(&dir.file(), &[item("a", "2026-11-20", None, false)]).unwrap();
+        let (mut agenda, _) = Agenda::from_loaded(&dir.file(), load(&dir.file()));
+        std::fs::write(dir.file(), b"[{\"id\": \"a\", \"text\": \"half").unwrap();
+        let note = agenda.refresh(&dir.file()).expect("read again");
+        assert!(note.contains("not read whole"), "{note}");
+        assert_eq!(agenda.guard, Guard::Clear, "the copy is made at once");
+        assert_eq!(dir.copies().len(), 1);
+        assert_eq!(agenda.refresh(&dir.file()), None, "the same file is not read as a new change");
+        // Fixed outside: read again.
+        write_items(&dir.file(), &[item("b", "2026-11-20", None, false)]);
+        assert!(agenda.refresh(&dir.file()).is_some());
+        assert_eq!(ids(&agenda.items), ["b"]);
+        assert_eq!(dir.copies().len(), 1);
+    }
+
+    #[test]
+    fn a_file_removed_outside_nobi_reads_as_an_empty_agenda() {
+        let dir = Dir::new("outside-gone");
+        save_to(&dir.file(), &[item("a", "2026-11-20", None, false)]).unwrap();
+        let (mut agenda, _) = Agenda::from_loaded(&dir.file(), load(&dir.file()));
+        std::fs::remove_file(dir.file()).unwrap();
+        assert!(agenda.refresh(&dir.file()).is_some());
+        assert_eq!(agenda.listed("2026-11-20"), Ok(Vec::new()), "as it would be at start");
+        assert_eq!(agenda.refresh(&dir.file()), None);
+    }
+
+    #[test]
+    fn a_file_that_stops_being_readable_keeps_the_list_and_is_not_written_over() {
+        let dir = Dir::new("outside-unread");
+        save_to(&dir.file(), &[item("a", "2026-11-20", Some("09:00"), false)]).unwrap();
+        let (mut agenda, _) = Agenda::from_loaded(&dir.file(), load(&dir.file()));
+        // Something that cannot be read takes its place.
+        std::fs::remove_file(dir.file()).unwrap();
+        std::fs::create_dir(dir.file()).unwrap();
+        let note = agenda.refresh(&dir.file()).expect("said so");
+        assert!(note.contains("could not be read"), "{note}");
+        assert_eq!(agenda.guard, Guard::Unread);
+        assert_eq!(ids(&agenda.items), ["a"], "its reminder still comes");
+        assert_eq!(agenda.listed("2026-11-20"), Err(UNREADABLE.to_string()));
+        assert_eq!(agenda.refresh(&dir.file()), None, "said once");
+        let mut log = Vec::new();
+        assert!(agenda.apply(&dir.file(), vec![item("n", "2026-11-20", None, false)], &mut log).is_err());
+        assert!(dir.file().is_dir(), "nothing written over it");
+        // Readable again: what is there now is the agenda.
+        std::fs::remove_dir(dir.file()).unwrap();
+        write_items(&dir.file(), &[item("b", "2026-11-20", None, false)]);
+        assert_eq!(agenda.refresh(&dir.file()).as_deref(), Some("agenda: agenda.json can be read again"));
+        assert_eq!(agenda.guard, Guard::Clear);
+        assert_eq!(ids(&agenda.items), ["b"]);
+    }
+
     // ── Writing (R-22, C-10) ─────────────────────────────────────────────────
 
     #[test]
@@ -764,7 +912,7 @@ mod tests {
         let dir = Dir::new("failed");
         std::fs::write(dir.0.join("blocker"), b"").unwrap();
         let path = dir.0.join("blocker").join("agenda.json");
-        let mut agenda = Agenda { items: vec![item("a", "2026-11-20", None, false)], guard: Guard::Clear };
+        let mut agenda = Agenda { items: vec![item("a", "2026-11-20", None, false)], guard: Guard::Clear, seen: None };
         let next = with_item(&agenda.items, item("b", "2026-11-21", None, false), "2026-11-20").unwrap();
         let mut log = Vec::new();
         assert!(agenda.apply(&path, next, &mut log).is_err());
