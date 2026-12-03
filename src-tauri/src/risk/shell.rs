@@ -2073,11 +2073,109 @@ fn inline_code(cmd: &Cmd) -> Option<String> {
     } else if n == "deno" {
         (args.first().map(String::as_str) == Some("eval")).then(|| args[1..].join(" "))
     } else if matches!(n, "pwsh" | "powershell") {
-        let i = args.iter().position(|a| ps_param(a, "command", 1))?;
-        Some(args[i + 1..].join(" "))
+        match args.iter().position(|a| ps_param(a, "command", 1)) {
+            Some(i) => Some(args[i + 1..].join(" ")),
+            None if n == "powershell" => ps_positional(args).into_iter().next(),
+            None => None,
+        }
     } else {
         None
     }
+}
+
+/// cmd's run-this switch: `/c`, `/k`, `/r`, and Git Bash's `//c` (MSYS
+/// turns it into `/c`).
+fn cmd_switch(a: &str) -> bool {
+    matches!(a.to_ascii_lowercase().as_str(), "/c" | "/k" | "/r" | "//c" | "//k" | "//r")
+}
+
+/// Text handed to cmd with its `^` escapes taken off outside double quotes:
+/// `c^d` is `cd`, `^^` is `^`. An escaped `&`, `|` or `>` becomes the operator,
+/// which only makes the reader see more commands.
+fn cmd_unescape(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut quoted = false;
+    let mut chars = text.chars();
+    while let Some(c) = chars.next() {
+        match c {
+            '"' => {
+                quoted = !quoted;
+                out.push(c);
+            }
+            '^' if !quoted => {
+                if let Some(next) = chars.next() {
+                    out.push(next);
+                }
+            }
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+/// Windows PowerShell 5.1 runs its first positional words as a command when
+/// none of -Command, -File or -EncodedCommand is given:
+/// `powershell "Remove-Item …"`. Every tail that starts at a plain word is
+/// handed over (more readings, never fewer), joined as -Command joins.
+fn ps_positional(args: &[String]) -> Vec<String> {
+    let named = args
+        .iter()
+        .any(|a| ps_param(a, "command", 1) || ps_param(a, "file", 1) || ps_param(a, "encodedcommand", 1) || a == "-");
+    if named {
+        return Vec::new();
+    }
+    args.iter().enumerate().filter(|(_, a)| !a.starts_with('-')).map(|(i, _)| args[i..].join(" ")).take(8).collect()
+}
+
+/// What `wsl` runs in Linux: after `-e`/`--exec` or `--`, or else from the
+/// first plain word; nothing for its own management commands.
+fn wsl_text(args: &[String]) -> Option<String> {
+    const VALUED: &[&str] = &["-d", "--distribution", "-u", "--user", "--cd", "--shell-type"];
+    const MANAGES: &[&str] = &[
+        "--install",
+        "-l",
+        "--list",
+        "--shutdown",
+        "-t",
+        "--terminate",
+        "--set-default",
+        "-s",
+        "--set-version",
+        "--set-default-version",
+        "--export",
+        "--import",
+        "--unregister",
+        "--update",
+        "--status",
+        "--version",
+        "-v",
+        "--help",
+        "--mount",
+        "--unmount",
+        "--manage",
+    ];
+    let mut i = 0;
+    while let Some(a) = args.get(i) {
+        if MANAGES.contains(&a.as_str()) {
+            return None;
+        }
+        if a == "-e" || a == "--exec" {
+            return Some(join_words(&args[i + 1..]));
+        }
+        if a == "--" {
+            return Some(args[i + 1..].join(" "));
+        }
+        if VALUED.contains(&a.as_str()) {
+            i += 2;
+            continue;
+        }
+        if a.starts_with('-') {
+            i += 1;
+            continue;
+        }
+        return Some(args[i..].join(" "));
+    }
+    None
 }
 
 /// The paths a command writes to, as written, and how.
@@ -4807,7 +4905,7 @@ fn piped_over(pipe: &Pipeline) -> Vec<(String, Dialect)> {
         let Some(cmd) = command(&s.words) else { continue };
         if !texts.is_empty() {
             let n = cmd.name.as_str();
-            let dos = |a: &String| matches!(a.to_ascii_lowercase().as_str(), "/c" | "/k" | "/r");
+            let dos = |a: &String| cmd_switch(a);
             let dialect = if SHELLS.contains(&n) && reads_program(&cmd) || n == "cmd" && !cmd.args.iter().any(dos) {
                 Some(Dialect::Posix)
             } else if matches!(n, "pwsh" | "powershell") && ps_reads_input(cmd.args)
@@ -4925,11 +5023,15 @@ fn handed_over(s: &Simple, dialect: Dialect) -> Vec<(String, Dialect)> {
     } else if matches!(n, "pwsh" | "powershell") {
         if let Some(i) = args.iter().position(|a| ps_param(a, "command", 1)) {
             v.push((args[i + 1..].join(" "), Dialect::PowerShell));
+        } else if n == "powershell" {
+            v.extend(ps_positional(args).into_iter().map(|t| (t, Dialect::PowerShell)));
         }
     } else if n == "cmd" {
-        if let Some(i) = args.iter().position(|a| matches!(a.to_ascii_lowercase().as_str(), "/c" | "/k" | "/r")) {
-            v.push((args[i + 1..].join(" "), Dialect::Posix));
+        if let Some(i) = args.iter().position(|a| cmd_switch(a)) {
+            v.push((cmd_unescape(&args[i + 1..].join(" ")), Dialect::Posix));
         }
+    } else if n == "wsl" {
+        v.extend(wsl_text(args).map(|t| (t, Dialect::Posix)));
     } else if matches!(n, "eval" | "invoke-expression" | "iex") {
         v.push((args.join(" "), dialect));
     } else if n == "su" {
