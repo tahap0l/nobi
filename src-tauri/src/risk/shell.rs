@@ -2748,8 +2748,17 @@ fn expanded(s: &Simple, vars: &Vars, budget: &mut usize) -> Result<Option<Simple
         *budget = budget.checked_sub(cost).ok_or(())?;
         Ok(())
     };
+    // `$IFS` is a blank unless the command set it: `rm${IFS}-rf${IFS}~`.
+    let ifs = |w: &str| -> String {
+        if vars.0.contains_key("IFS") || !w.contains("IFS") {
+            return w.to_string();
+        }
+        static IFS: std::sync::LazyLock<regex::Regex> =
+            std::sync::LazyLock::new(|| regex::Regex::new(r"\$\{IFS\}|\$IFS\b").expect("bad pattern"));
+        IFS.replace_all(w, " ").into_owned()
+    };
     for w in &s.words {
-        let more = if busy(w) { braces(&vars.expand(w)) } else { vec![w.clone()] };
+        let more = if busy(w) { braces(&vars.expand(&ifs(w))) } else { vec![w.clone()] };
         spend(&more)?;
         out.words.extend(more);
     }
@@ -2762,6 +2771,65 @@ fn expanded(s: &Simple, vars: &Vars, budget: &mut usize) -> Result<Option<Simple
 }
 
 // ── Walking the commands ──────────────────────────────────────────────────────
+
+/// Where `command` found the program in WORDS.
+fn program_at(words: &[String]) -> Option<usize> {
+    let c = command(words)?;
+    words.iter().position(|w| std::ptr::eq(w.as_str(), c.word))
+}
+
+/// The command with its program word split at blanks, when the expansions put
+/// blanks in it.
+fn split_program(s: &Simple) -> Option<Simple> {
+    let at = program_at(&s.words)?;
+    let word = &s.words[at];
+    if !word.trim().contains(char::is_whitespace) {
+        return None;
+    }
+    let mut words = s.words[..at].to_vec();
+    words.extend(word.split_whitespace().map(str::to_string));
+    words.extend(s.words[at + 1..].iter().cloned());
+    Some(Simple { words, redirects: s.redirects.clone(), heredoc: s.heredoc.clone() })
+}
+
+/// A program word that is a command's output (`$(…)` or backticks, with no
+/// path after it): Some(Some(reading)) when what it prints can be read —
+/// `echo`/`printf` of plain text, `which`/`command -v`/`type -P` of a name —
+/// Some(None) when it cannot, None when the program is named as written.
+fn computed_program(s: &Simple) -> Option<Option<Simple>> {
+    let at = program_at(&s.words)?;
+    let word = s.words[at].trim_matches(['"', '\'']);
+    let rest = word.strip_prefix("$(").or_else(|| word.strip_prefix('`'))?;
+    let tail = unplaced_tail(word)?;
+    let inner = rest.get(..rest.len().checked_sub(tail.len() + 1)?)?.to_string();
+    if tail.contains(['/', '\\']) {
+        return None;
+    }
+    let inner_words: Vec<String> = inner.split_whitespace().map(|w| w.trim_matches(['"', '\'']).to_string()).collect();
+    let printed: Option<Vec<String>> = match inner_words.first().map(String::as_str) {
+        Some("which") | Some("type") => inner_words.last().filter(|w| !w.starts_with('-')).map(|w| vec![w.clone()]),
+        Some("command") if inner_words.get(1).is_some_and(|f| f == "-v" || f == "-V") => {
+            inner_words.last().map(|w| vec![w.clone()])
+        }
+        Some("echo") | Some("printf") if !inner.contains(['$', '`', '(', '|', ';', '&']) => {
+            Some(inner_words[1..].iter().filter(|w| !w.starts_with('-')).cloned().collect())
+        }
+        _ => None,
+    };
+    // Text a shell or eval builds (`bash -c "$(bash -c …)"`) is read where it
+    // is handed over; only a program some other command prints is unread.
+    let builds = inner_words.first().is_some_and(|w| SHELLS.contains(&base_name(w).as_str()) || w == "eval");
+    let Some(mut program) = printed.filter(|p| !p.is_empty()) else {
+        return if builds { None } else { Some(None) };
+    };
+    if let Some(last) = program.last_mut() {
+        last.push_str(tail);
+    }
+    let mut words = s.words[..at].to_vec();
+    words.extend(program);
+    words.extend(s.words[at + 1..].iter().cloned());
+    Some(Some(Simple { words, redirects: s.redirects.clone(), heredoc: s.heredoc.clone() }))
+}
 
 /// Walks the commands in order, following `cd`, `pushd` and `Set-Location`
 /// to know the folder each one runs in, and the variables earlier commands
@@ -2822,6 +2890,18 @@ fn walk(
             f(here, w, command(&w.words), prev, true);
         }
         let looked = wide.as_ref().unwrap_or(s);
+        // The program as the expansions leave it: `X='sudo id'; $X` runs sudo
+        // and `rm${IFS}-rf${IFS}~` is `rm -rf ~` — read split at its blanks too.
+        if let Some(split) = split_program(looked) {
+            f(here, &split, command(&split.words), prev, true);
+        }
+        // A program named by what a command prints: `$(echo sudo) id` is read
+        // as sudo; `$(which python3)` as python3; anything else is unread.
+        match computed_program(s) {
+            Some(Some(read)) => f(here, &read, command(&read.words), prev, true),
+            Some(None) => lost = true,
+            None => {}
+        }
         let Some(cmd) = command(&looked.words).filter(|_| !assigns) else { continue };
         match (cmd.name.as_str(), cmd.args) {
             ("cd" | "chdir" | "pushd" | "set-location" | "sl" | "push-location", args) => {
