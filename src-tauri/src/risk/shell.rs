@@ -3472,17 +3472,36 @@ fn shell_c_text<'a>(name: &str, args: &'a [String]) -> Option<&'a str> {
 
 /// A download or a decoded blob piped into a program that runs what it reads.
 pub fn piped(pipes: &[Pipeline], want: Source) -> Option<String> {
+    let mut vars = Vars::default();
     for pipe in pipes {
         let mut seen = false;
         for s in &pipe.stages {
-            let Some(cmd) = command(&s.words) else { continue };
-            if seen && reads_program(&cmd) {
-                return Some(pipe.stages.iter().map(Simple::text).collect::<Vec<_>>().join(" | "));
+            // As written, and as it runs with earlier variables put in:
+            // `a=cu; b=rl; $a$b … | sh`, `S=sh; curl … | $S`.
+            let ran = as_run(s, &vars);
+            for words in std::iter::once(&s.words).chain(ran.as_ref()) {
+                let Some(cmd) = command(words) else { continue };
+                if seen && reads_program(&cmd) {
+                    return Some(pipe.stages.iter().map(Simple::text).collect::<Vec<_>>().join(" | "));
+                }
+                seen |= source_of(&cmd) == Some(want);
             }
-            seen |= source_of(&cmd) == Some(want);
+            vars.record(&s.words);
         }
     }
     None
+}
+
+/// A stage's words with the variables earlier commands set put in, when that
+/// changes anything; no braces, no heredocs (the source detectors need
+/// neither), and nothing over a few kilobytes.
+fn as_run(s: &Simple, vars: &Vars) -> Option<Vec<String>> {
+    if !s.words.iter().any(|w| w.contains('$')) {
+        return None;
+    }
+    let words: Vec<String> = s.words.iter().map(|w| vars.expand(w)).collect();
+    let size: usize = words.iter().map(String::len).sum();
+    (words != s.words && size <= 16 * 1024).then_some(words)
 }
 
 const ARCHIVES: &[&str] =
@@ -3508,10 +3527,19 @@ pub fn decoded_then_run(pipes: &[Pipeline]) -> Option<String> {
 fn saved_then_run(pipes: &[Pipeline], want: Source) -> Option<String> {
     let mut names: Vec<String> = Vec::new();
     let mut any = false;
+    let mut vars = Vars::default();
     for pipe in pipes {
         // The data flows on from its source to the stages after it.
         let mut flowing = false;
-        for s in &pipe.stages {
+        for written in &pipe.stages {
+            // As it runs, with earlier variables put in (`D=curl; $D -o x.sh …`).
+            let ran = as_run(written, &vars).map(|words| Simple {
+                words,
+                redirects: written.redirects.clone(),
+                heredoc: String::new(),
+            });
+            vars.record(&written.words);
+            let s = ran.as_ref().unwrap_or(written);
             let Some(cmd) = command(&s.words) else { continue };
             if (any || !names.is_empty()) && runs_one_of(&cmd, &names, any) {
                 return Some(s.text());
