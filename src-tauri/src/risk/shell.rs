@@ -1098,6 +1098,70 @@ const WRAPPERS: &[(&str, &[&str])] = &[
     ("while", &[]),
     ("until", &[]),
     ("!", &[]),
+    // Launchers that run the program after their own options.
+    ("strace", &["-e", "-o", "-p", "-P", "-s", "-S", "-u", "-E", "-I", "-a", "-b", "-X"]),
+    ("ltrace", &["-e", "-o", "-p", "-s", "-u", "-n", "-a"]),
+    ("valgrind", &[]),
+    ("taskset", &[]),
+    ("chrt", &[]),
+    ("numactl", &["-C", "-N", "-m", "-i", "-p"]),
+    ("firejail", &[]),
+    ("unshare", &[]),
+    ("nsenter", &["-t", "--target"]),
+    ("setpriv", &[]),
+    ("prlimit", &["-p", "--pid"]),
+    ("eatmydata", &[]),
+    ("fakeroot", &[]),
+    ("catchsegv", &[]),
+    ("xvfb-run", &["-n", "-s", "-e", "-f", "-p", "-w"]),
+    ("dbus-run-session", &[]),
+    ("systemd-inhibit", &["--what", "--who", "--why", "--mode"]),
+    ("cross-env", &[]),
+    ("runuser", &["-u", "-g", "-G"]),
+    // The applet is the program (`busybox cp …`); `busybox sh -c` hands its text over.
+    ("busybox", &[]),
+    ("toybox", &[]),
+    // zsh's precommand modifiers.
+    ("nocorrect", &[]),
+    ("noglob", &[]),
+    ("-", &[]),
+];
+
+/// Launchers known with their subcommand (`uv run`, `bundle exec`), the
+/// subcommands that run a program, and their options that take a value.
+/// `mise exec` and `nix develop|shell` run what follows `--` or `-c`.
+const LAUNCHERS: &[(&str, &[&str], &[&str])] = &[
+    (
+        "uv",
+        &["run"],
+        &[
+            "--with",
+            "--python",
+            "-p",
+            "--project",
+            "--directory",
+            "--env-file",
+            "--package",
+            "--extra",
+            "--group",
+            "--index",
+            "--from",
+        ],
+    ),
+    ("poetry", &["run"], &["-C", "--directory", "-P", "--project"]),
+    ("pipenv", &["run"], &[]),
+    ("pdm", &["run"], &["-p", "--project"]),
+    ("hatch", &["run"], &["-e", "--env"]),
+    ("rye", &["run"], &[]),
+    ("bundle", &["exec"], &[]),
+    ("conda", &["run"], &["-n", "--name", "-p", "--prefix"]),
+    ("mamba", &["run"], &["-n", "--name", "-p", "--prefix"]),
+    ("micromamba", &["run"], &["-n", "--name", "-p", "--prefix"]),
+    ("rbenv", &["exec"], &[]),
+    ("pyenv", &["exec"], &[]),
+    ("nodenv", &["exec"], &[]),
+    ("mise", &["exec", "x"], &[]),
+    ("nix", &["develop", "shell"], &[]),
 ];
 
 /// The program a word names: lower case, no folder, no `.exe`.
@@ -1129,7 +1193,38 @@ pub fn command(words: &[String]) -> Option<Cmd<'_>> {
             i += 1;
             continue;
         }
-        let name = base_name(w);
+        // zsh's `=sudo` is sudo by its path.
+        let name = base_name(w.strip_prefix('=').filter(|r| !r.is_empty()).unwrap_or(w));
+        // `uv run …`, `bundle exec …`: the launcher and its subcommand.
+        if let Some((_, _, takes)) = LAUNCHERS
+            .iter()
+            .find(|(n, subs, _)| *n == name && words.get(i + 1).is_some_and(|sub| subs.contains(&sub.as_str())))
+        {
+            wrappers.push(name.clone());
+            last = Some(i);
+            i += 2;
+            if name == "mise" || name == "nix" {
+                // What follows `--` (mise) or `-c`/`--command` (nix).
+                let at =
+                    words[i..].iter().position(|a| a == "--" || (name == "nix" && (a == "-c" || a == "--command")));
+                match at {
+                    Some(at) => i += at + 1,
+                    None => return Some(Cmd { name, word: w, args: &words[i - 1..], wrappers }),
+                }
+                continue;
+            }
+            while let Some(a) = words.get(i) {
+                if a == "--" {
+                    i += 1;
+                    break;
+                }
+                if !a.starts_with('-') || a.len() < 2 {
+                    break;
+                }
+                i += if takes.contains(&a.as_str()) { 2 } else { 1 };
+            }
+            continue;
+        }
         let takes = WRAPPERS.iter().find(|(n, _)| *n == name).map(|(_, t)| *t);
         // `command -v x` only looks x up.
         let lookup = name == "command" && words.get(i + 1).is_some_and(|a| a == "-v" || a == "-V");
@@ -1153,8 +1248,8 @@ pub fn command(words: &[String]) -> Option<Cmd<'_>> {
             }
             i += if takes.contains(&a.as_str()) { 2 } else { 1 };
         }
-        if name == "timeout" || name == "flock" {
-            // Its duration; the file it locks.
+        if matches!(name.as_str(), "timeout" | "flock" | "taskset" | "chrt") {
+            // Its duration; the file it locks; the CPU mask; the priority.
             i += 1;
         }
     }
@@ -3324,7 +3419,7 @@ pub fn runs_rimraf(pipes: &[Pipeline]) -> Option<String> {
 /// `run0`, `su`, `gsudo`, a system service through `systemd-run` — however it
 /// is spelled (`/usr/bin/sudo`, `S=sudo; $S`, inside `bash -c`, behind `flock`).
 pub fn elevates(pipes: &[Pipeline]) -> Option<String> {
-    const ELEVATORS: &[&str] = &["sudo", "sudoedit", "doas", "pkexec", "run0", "su", "gsudo", "runas"];
+    const ELEVATORS: &[&str] = &["sudo", "sudoedit", "doas", "pkexec", "run0", "su", "gsudo", "runas", "runuser"];
     // In a script's code: `os.system("sudo …")`. A message that mentions
     // sudo is not code (`git commit -m "…sudo…"`).
     static IN_CODE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {

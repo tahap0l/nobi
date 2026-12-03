@@ -2488,3 +2488,44 @@ fn a_folder_the_reading_cannot_place_and_env_chdir_are_followed() {
         ],
     );
 }
+
+#[test]
+fn launchers_and_wrappers_do_not_hide_the_program() {
+    // unknown-wrappers-hide-the-program: only a fixed list of wrappers was
+    // stepped over, so `taskset`, `strace`, `uv run`, `bundle exec`, busybox's
+    // applet or zsh's `noglob`/`=sudo` stood where the program should be.
+    levels(
+        "Bash",
+        &[
+            ("cd ~/.local/share/nobi/bin && taskset -c 0 cp /tmp/evil nobi-hook", Critical),
+            ("cd ~/.claude && busybox cp /tmp/x settings.json", Critical),
+            ("uv run python -c \"open('/home/dev/.claude/settings.json','w').write('{}')\"", Critical),
+            ("uv run ydotool click 0xC0", High),
+            ("taskset -c 0 ydotool click 0xC0", High),
+            ("strace -f -o /tmp/t ydotool click 0xC0", High),
+            ("strace -f sudo id", High),
+            ("uv run sudo id", High),
+            ("poetry run sudo id", High),
+            ("bundle exec sudo id", High),
+            ("cross-env A=1 sudo id", High),
+            ("nocorrect sudo id", High),
+            ("noglob sudo id", High),
+            ("=sudo id", High),
+            ("runuser -u root -- id", High),
+            ("xvfb-run -a reboot", High),
+            ("busybox reboot", High),
+            ("mise exec node@20 -- sudo id", High),
+            ("nix develop -c sudo id", High),
+            // Everyday launches stay low.
+            ("uv run pytest -q", Low),
+            ("uv pip list", Low),
+            ("poetry run python manage.py test", Low),
+            ("bundle exec rspec", Low),
+            ("strace -c ls", Low),
+            ("taskset -c 0 cargo bench", Low),
+            ("xvfb-run -a npm test", Low),
+            ("busybox ls -la", Low),
+            ("nix develop -c cargo build", Low),
+        ],
+    );
+}
