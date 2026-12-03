@@ -139,6 +139,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Windows, macOS and Linux, with each license text once, before every build; the file is part of
   the app on every platform, **Settings → About → Third-party licenses** shows it, and the `.deb`
   also installs it as `/usr/share/doc/nobi/copyright`.
+- **Windows contrast themes: every control shows its state.** A contrast theme replaces Nobi's
+  colours and drops its gradients and shadows, and some controls were drawn with nothing else:
+  the settings switches and slider tracks vanished, a chosen option, tab or mascot looked like
+  the others, the quiet-hours strip, the usage meters and the week's bars were blank, every
+  unchecked box showed a tick, and holding **Allow** on a HIGH or CRITICAL card showed no progress.
+  They are drawn in the theme's own colours now: a chosen item in its highlight colour, the hold's
+  progress as a bar along the button.
 - **Deleting Nobi's data deletes Nöbetçi's copy too, and it never comes back.** **Delete the
   application data** left the Nöbetçi folders Nobi had copied its data from (settings, rules and the
   whole history), and the next install copied them back. The uninstaller now removes them and the

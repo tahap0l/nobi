@@ -1048,15 +1048,22 @@ textarea.input {
   margin-top: 1px;
   border: 1.5px solid rgba(255, 255, 255, 0.28);
   border-radius: 5px;
-  color: transparent;
   transition:
     background 0.12s,
     border-color 0.12s;
+}
+/* The tick is hidden, not drawn in a transparent colour: a contrast theme
+   replaces colours and would show it in every unchecked box. */
+.check-box svg {
+  visibility: hidden;
 }
 .check input:checked + .check-box {
   border-color: var(--accent);
   background: var(--accent);
   color: var(--on-accent);
+}
+.check input:checked + .check-box svg {
+  visibility: visible;
 }
 .check input:focus-visible + .check-box {
   outline: 2px solid rgba(var(--accent-rgb), 0.85);
@@ -4273,5 +4280,113 @@ body.settings-window {
 @media (prefers-reduced-motion: reduce) {
   .prompt-skeleton span {
     animation: none;
+  }
+}
+
+/* ── Contrast themes ──────────────────────────────────────────────────────
+   Windows' contrast themes (forced colours) replace every colour with the
+   theme's own and drop gradients and shadows, so whatever is drawn only with
+   them — the switch, a chosen segment, the slider's track, the quiet-hours
+   strip, the hold demo's fill — vanishes. System colours are kept: a chosen
+   item is Highlight with HighlightText, as everywhere else in the system. */
+@media (forced-colors: active) {
+  .switch {
+    border: 1px solid ButtonText;
+  }
+  .switch-knob {
+    top: 2px;
+    left: 2px;
+    background: ButtonText;
+  }
+  .switch.on {
+    border-color: Highlight;
+    background: Highlight;
+  }
+  .switch.on .switch-knob {
+    background: HighlightText;
+  }
+  .switch:disabled {
+    border-color: GrayText;
+    opacity: 1;
+  }
+  .switch:disabled .switch-knob,
+  .switch.on:disabled {
+    background: GrayText;
+  }
+  .switch.on:disabled .switch-knob {
+    background: Canvas;
+  }
+
+  /* Text on Highlight: left to the theme, it would get a Canvas-coloured
+     plate behind it, the same colour as HighlightText. */
+  .nav-item.on,
+  .search-hit.on,
+  .seg-btn.on,
+  .ap-btn.on,
+  .dnd-quick.on,
+  .mascot-choice.on,
+  .wz-step-item.now .wz-dot {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+    box-shadow: none;
+  }
+  .nav-item.on *,
+  .search-hit.on *,
+  .seg-btn.on *,
+  .ap-btn.on *,
+  .dnd-quick.on *,
+  .mascot-choice.on * {
+    background: transparent;
+    color: HighlightText;
+    box-shadow: none;
+  }
+
+  .check input:checked + .check-box {
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .slider input[type="range"] {
+    /* Its track is a gradient: keep it, drawn in system colours. */
+    forced-color-adjust: none;
+  }
+  .slider input[type="range"]::-webkit-slider-runnable-track {
+    background: linear-gradient(to right, Highlight var(--p), GrayText var(--p));
+  }
+  .slider input[type="range"]::-webkit-slider-thumb {
+    background: ButtonText;
+    box-shadow: 0 0 0 3px Canvas;
+  }
+  .slider input[type="range"]:focus-visible::-webkit-slider-thumb {
+    box-shadow:
+      0 0 0 3px Canvas,
+      0 0 0 5.5px Highlight;
+  }
+
+  .quiet-strip {
+    outline: 1px solid GrayText;
+  }
+  .qs-seg {
+    background: Highlight;
+  }
+  .quiet-strip.off .qs-seg {
+    background: GrayText;
+  }
+  .qs-now {
+    background: CanvasText;
+  }
+
+  /* The fill becomes a bar under the label, so the label stays readable. */
+  .hold-demo .hold-fill,
+  .hold-demo.lvl-high .hold-fill,
+  .hold-demo.lvl-critical .hold-fill,
+  .hold-demo.done .hold-fill {
+    top: auto;
+    height: 4px;
+    opacity: 1;
+    background: Highlight;
   }
 }
