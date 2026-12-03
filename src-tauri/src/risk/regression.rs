@@ -1240,6 +1240,19 @@ fn powershell_dotnet_calls_that_write_files_are_writes() {
     // Reading, and writing an ordinary file.
     assert_eq!(ps(r#"[IO.File]::ReadAllText("$env:APPDATA\Nobi\settings.json")"#), Low);
     assert_eq!(ps(r#"[IO.File]::WriteAllText("out.txt", 'x')"#), Low);
+    // dotnet-writes-only-under-powershell-name: Cursor and Codex send their
+    // shell commands as "Bash" even where Windows runs them in PowerShell.
+    let bash = |c: &str| tool("Bash", json!({ "command": c })).level;
+    assert_eq!(bash(r#"[IO.File]::WriteAllText("$env:APPDATA\Nobi\settings.json", '{}')"#), Critical);
+    assert_eq!(
+        bash(r#"[System.IO.File]::Copy("evil.json", "$env:USERPROFILE\.claude\settings.json", $true)"#),
+        Critical
+    );
+    assert_eq!(bash(r#"[IO.File]::WriteAllText("$HOME\.bashrc", 'x')"#), High);
+    assert_eq!(bash(r#"[IO.File]::WriteAllText("out.txt", 'x')"#), Low);
+    assert_eq!(bash(r#"[IO.File]::ReadAllText("$env:APPDATA\Nobi\settings.json")"#), Low);
+    // POSIX text with nothing of PowerShell in it is read once, as before.
+    assert_eq!(bash("npm run start-dev && echo '$HOME'"), Low);
 }
 
 #[test]

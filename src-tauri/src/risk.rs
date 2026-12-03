@@ -2689,7 +2689,27 @@ fn command_findings(cmd: &str, dialect: shell::Dialect, at: Place, off: &Disable
     for (n, reading) in shell::readings(cmd, dialect).into_iter().enumerate() {
         reading_findings(cmd, dialect, reading, n == 0, at, off, found);
     }
+    // Cursor's and Codex's shell commands arrive as "Bash" even where they run
+    // PowerShell (Windows): text that shows PowerShell is read as PowerShell
+    // too, so its .NET file calls and `$env:` paths are writes. The second
+    // reading only adds findings; what it could not read stays its own business.
+    if dialect == shell::Dialect::Posix && LOOKS_LIKE_POWERSHELL.is_match(cmd) {
+        let unread = found.unread;
+        for reading in shell::readings(cmd, shell::Dialect::PowerShell) {
+            reading_findings(cmd, shell::Dialect::PowerShell, reading, false, at, off, found);
+        }
+        found.unread = unread;
+    }
 }
+
+/// Text that is PowerShell whatever the tool is called: `$env:`, a .NET type
+/// (`[IO.File]::…`, `[Environment]::…`), or a cmdlet that writes or runs.
+static LOOKS_LIKE_POWERSHELL: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"(?i)\$env:\w|\[(system\.)?(io|environment|net|convert|text)\.|\]::\w|\b(set-content|add-content|new-item|remove-item|copy-item|move-item|rename-item|out-file|invoke-expression|invoke-webrequest|invoke-restmethod|start-process|set-itemproperty|new-itemproperty|clear-content)\b",
+    )
+    .expect("bad pattern")
+});
 
 /// What one reading of a command finds; `first` for the plain-text checks
 /// that need doing once.
