@@ -133,7 +133,10 @@ ceiling can be off, LOW or MEDIUM, and a hand-edited settings file can't raise i
 `"off"` or `"high"`, is off. A settings file that can be read only in part
 can't widen anything either: when a rule that was switched on, or a project that wasn't trusted,
 can't be read, allow rules and rules that lower a risk to LOW are off and trusted projects count
-as normal until the file is fixed, and a ceiling that can't be read is off. A rule may re-score a
+as normal until the file is fixed, and a ceiling that can't be read is off. On Linux, whose folder
+names tell letter case apart, a trusted project and a folder-scoped rule that allows or lowers a
+risk hold only for the folder in the case it is written in; strictness and denials match every
+spelling. A rule may re-score a
 false alarm, but a CRITICAL finding never drops below HIGH, and the cap also looks at the engine's
 own level: a request the engine scored HIGH that a rule lowered to LOW becomes a plain click —
 never an automatic pass, never something the allow hotkey or a batch approval can take. Rules may

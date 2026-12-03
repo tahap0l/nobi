@@ -3,6 +3,7 @@
 
 import type { Evaluation } from "../../core/bridge";
 import { newRule, type ProjectPolicy, type RuleAction, type RuleMode, type UserRule } from "../../core/settings-model";
+import { getPlatform } from "../../i18n/core";
 import { h } from "../../ui/dom";
 import { api, errText } from "../api";
 import { ceilingLabel } from "../data";
@@ -527,19 +528,47 @@ function rulesCard(): HTMLElement {
 
 // ── Rule editor ───────────────────────────────────────────────────────────────
 
-/** Lower case, forward slashes, no trailing slash, Git Bash's /c/ as c: — as risk.rs compares paths. */
-function normPath(path: string): string {
-  let s = path.replace(/\\/g, "/").toLowerCase().replace(/\/+$/, "");
-  const m = /^\/([a-z])(\/|$)/.exec(s);
-  if (m) s = `${m[1]}:${s.slice(2)}`;
-  return s;
+/**
+ * Forward slashes, no trailing slash, Git Bash's /c/ as c: — as risk.rs compares paths —
+ * in lower case, or with the letter case kept (but a drive letter's) when `keepCase`.
+ */
+function normPath(path: string, keepCase = false): string {
+  let s = path.replace(/\\/g, "/").replace(/\/+$/, "");
+  if (!keepCase) s = s.toLowerCase();
+  const bash = /^\/([a-z])(\/|$)/i.exec(s);
+  if (bash) return `${bash[1].toLowerCase()}:${s.slice(2)}`;
+  const drive = /^([a-z]):/i.exec(s);
+  return drive ? `${drive[1].toLowerCase()}${s.slice(1)}` : s;
 }
 
-/** `path` is `folder` or inside it (rules.rs `within`). */
-function inside(path: string, folder: string): boolean {
-  const p = normPath(path);
-  const f = normPath(folder);
+/** Linux folder names tell letter case apart: /srv/App and /srv/app are two folders. */
+function caseCounts(): boolean {
+  return getPlatform() === "linux";
+}
+
+/**
+ * `path` is `folder` or inside it (rules.rs `within`). With `exact` — for what lets a
+ * request through (rules.rs `within_exact`) — on Linux only in the folder's own case.
+ */
+function inside(path: string, folder: string, exact = false): boolean {
+  const keep = exact && caseCounts();
+  const p = normPath(path, keep);
+  const f = normPath(folder, keep);
   return !!f && (p === f || p.startsWith(`${f}/`));
+}
+
+/** One folder's key for "is it already listed": on Linux two spellings are two folders. */
+function folderKey(path: string): string {
+  return normPath(path, caseCounts());
+}
+
+const RANK: Record<string, number> = { low: 0, medium: 1, high: 2, critical: 3 };
+
+/** As rules.rs `lets_through`: an allow, or a re-score to a level below `level` (or LOW or MEDIUM kept). */
+function letsThrough(action: string, level: string): boolean {
+  const wanted = RANK[action];
+  const now = RANK[level] ?? 0;
+  return action === "allow" || (wanted !== undefined && (wanted < now || (wanted === now && wanted <= RANK.medium)));
 }
 
 /** Tools whose target is a file path: rules.rs matches those where the path really leads. */
@@ -786,7 +815,11 @@ function openEditor(original: UserRule, index: number) {
     if (!matched) {
       if (!toolMatches(draft.tool, tool)) why.push(t("editor.whyTool", { tool }));
       const folder = cleanPath(draft.project);
-      if (folder && !inside(cwd, folder)) why.push(t("editor.whyFolder"));
+      const exact = letsThrough(draft.action, probe.assessment.level);
+      if (folder && !inside(cwd, folder, exact)) {
+        // Only the letter case differs: on Linux that is another folder for an allow.
+        why.push(t(inside(cwd, folder) ? "editor.whyFolderCase" : "editor.whyFolder"));
+      }
       if (!why.length) why.push(t("editor.whyPattern"));
     }
     const other = matched && draft.enabled && full.rule && full.rule !== PROBE ? full.rule : null;
@@ -1066,8 +1099,8 @@ async function loadRecent() {
 
 /** Another row already holds `path` (compared as Rust compares folders). */
 function duplicatePath(path: string, except = -1): boolean {
-  const n = normPath(path);
-  return !!n && settings().projects.some((p, i) => i !== except && normPath(cleanPath(p.path)) === n);
+  const n = folderKey(path);
+  return !!n && settings().projects.some((p, i) => i !== except && folderKey(cleanPath(p.path)) === n);
 }
 
 function addProject(path: string, mode: ProjectPolicy["mode"] = "normal") {
@@ -1255,8 +1288,8 @@ function projectsCard(): HTMLElement {
     );
   });
 
-  const known = new Set(projects.map((p) => p.path.trim().toLowerCase()));
-  const suggestions = (recentFolders ?? []).filter((f) => !known.has(f.path.toLowerCase()));
+  const known = new Set(projects.map((p) => folderKey(cleanPath(p.path))));
+  const suggestions = (recentFolders ?? []).filter((f) => !known.has(folderKey(f.path)));
 
   return card(
     {

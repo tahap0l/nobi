@@ -42,7 +42,7 @@ import type {
   RiskLevel,
 } from "../core/bridge";
 import { ALL_EVENTS, DEFAULT_SETTINGS, type RuleMode, type Settings, type UserRule } from "../core/settings-model";
-import { getLang, type Lang } from "../i18n/core";
+import { getLang, getPlatform, type Lang } from "../i18n/core";
 // The preview shows the version being built, so screenshots never carry a stale one.
 import { version } from "../../package.json";
 import type {
@@ -634,6 +634,15 @@ function within(path: string, folder: string): boolean {
   return !!f && (p === f || p.startsWith(`${f}/`));
 }
 
+/** rules.rs `within_exact`: on Linux, where /srv/App and /srv/app are two folders, the folder as written. */
+function withinExact(path: string, folder: string): boolean {
+  if (getPlatform() !== "linux") return within(path, folder);
+  const cased = (x: string) => x.trim().replace(/\\/g, "/").replace(/\/+$/, "");
+  const p = cased(path);
+  const f = cased(folder);
+  return !!f && (p === f || p.startsWith(`${f}/`));
+}
+
 function str(input: Record<string, unknown>, k: string): string | null {
   const v = input[k];
   return typeof v === "string" ? v : null;
@@ -937,22 +946,18 @@ function ruleMatches(
   input: Record<string, unknown>,
   cwd: string,
 ): boolean {
-  if (
-    !rule.enabled ||
-    !toolMatches(rule.tool, tool) ||
-    !(!rule.project.trim() || within(cwd, rule.project)) ||
-    !patternMatches(rule.mode, rule.pattern, a.target)
-  )
-    return false;
-  // rules.rs: a loose match that lets a command through or lowers its risk
-  // stands back when the command chains more than the pattern does.
-  const pattern = rule.pattern.trim();
-  const loose = !pattern || (rule.mode !== "exact" && rule.mode !== "regex");
   // As rules.rs `lets_through`: a LOW or MEDIUM re-score that keeps the level counts too.
   const wanted = rule.action in RANK ? RANK[rule.action as RiskLevel] : undefined;
   const lowers =
     rule.action === "allow" ||
     (wanted !== undefined && (wanted < RANK[a.level] || (wanted === RANK[a.level] && wanted <= RANK.medium)));
+  const inFolder = !rule.project.trim() || (lowers ? withinExact : within)(cwd, rule.project);
+  if (!rule.enabled || !toolMatches(rule.tool, tool) || !inFolder || !patternMatches(rule.mode, rule.pattern, a.target))
+    return false;
+  // rules.rs: a loose match that lets a command through or lowers its risk
+  // stands back when the command chains more than the pattern does.
+  const pattern = rule.pattern.trim();
+  const loose = !pattern || (rule.mode !== "exact" && rule.mode !== "regex");
   const command = a.kind === "command" ? a.target : a.kind === "mcp" ? str(input, "command") : null;
   if (loose && lowers && command != null) return !chainsMore(command, pattern);
   return true;
@@ -968,9 +973,13 @@ const LEVEL_NAME: Record<RiskLevel, Pair> = {
 function evaluate(tool: string, input: Record<string, unknown>, cwd: string, s: Settings): Evaluation {
   const raw = assessRaw(tool, input, cwd, new Set(s.disabledCategories));
   const a = assessment(raw);
+  // Trust holds for the folder as written (on Linux, in its case); strictness for any spelling.
   const pol = s.projects
-    .filter((p) => within(cwd, p.path))
-    .sort((x, y) => norm(y.path).length - norm(x.path).length)[0];
+    .filter((p) => (p.mode === "trusted" ? withinExact : within)(cwd, p.path))
+    .sort(
+      (x, y) =>
+        norm(y.path).length - norm(x.path).length || Number(withinExact(cwd, y.path)) - Number(withinExact(cwd, x.path)),
+    )[0];
   const policy = pol?.mode ?? "normal";
   let note: string | null = null;
   if (policy === "strict" && a.level !== "critical") {

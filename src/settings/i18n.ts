@@ -1028,6 +1028,10 @@ const M = {
     "çalışma klasörü proje klasörünün içinde değil",
     "the working folder isn't inside the project folder",
   ],
+  "editor.whyFolderCase": [
+    "çalışma klasörünün büyük/küçük harfleri proje klasöründen farklı — Linux'ta bu başka bir klasör ve izin yalnızca yazıldığı gibi olan klasörde geçerli",
+    "the working folder's letter case differs from the project folder's — on Linux that is another folder, and an allow holds only in the one as written",
+  ],
   "editor.whyPattern": ["desen hedefe uymuyor", "the pattern doesn't match the target"],
   "editor.matches": ["Bu kural eşleşiyor", "This rule matches"],
   "editor.noMatch": ["Bu kural eşleşmiyor", "This rule doesn't match"],

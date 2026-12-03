@@ -145,6 +145,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   down — a deny included — was ever consulted, and the request was simply asked. Such a rule now
   matches nothing. Settings shows its action or match as stored, says the rule never matches until
   it is fixed, and its editor saves it only once a known action and match are chosen.
+- **Linux: trusting a folder no longer trusts one spelled in another case.** Project folders were
+  compared without letter case on every system, but on Linux `/home/dev/WORK` is another folder
+  than `/home/dev/work`: trusting one let LOW requests in the other through on their own, and so
+  did a rule that allows or lowers a risk in a folder. On Linux these now hold only for the folder
+  as written; strict projects and rules that deny, ask or raise a risk still cover every spelling.
 
 ### Fixed
 - **A long command no longer keeps the card waiting.** A `for … in` list of thousands of long

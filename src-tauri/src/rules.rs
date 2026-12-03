@@ -155,6 +155,38 @@ fn within(path: &str, folder: &str, home: &str) -> bool {
     !f.is_empty() && (p == f || p.starts_with(&format!("{f}/")))
 }
 
+/// Whether this system's folder names ignore letter case (Windows and macOS do,
+/// by default). On Linux /srv/App and /srv/app are two folders.
+const FOLDERS_FOLD_CASE: bool = !cfg!(target_os = "linux");
+
+/// `risk::norm` keeping the letter case, but for a drive letter's: enough to
+/// compare folders where case tells them apart.
+fn norm_cased(path: &str) -> String {
+    let p = path.replace('\\', "/");
+    let p = p.trim_end_matches('/');
+    match p.as_bytes() {
+        // Git Bash spells C:\ as /c/.
+        [b'/', d, b'/', ..] | [b'/', d] if d.is_ascii_alphabetic() => {
+            format!("{}:{}", d.to_ascii_lowercase() as char, &p[2..])
+        }
+        [d, b':', ..] if d.is_ascii_alphabetic() => format!("{}{}", d.to_ascii_lowercase() as char, &p[1..]),
+        _ => p.to_string(),
+    }
+}
+
+/// `within` for what loosens — a trusted project, a rule that lets a request
+/// through or calms it: where folder names tell case apart, it holds only for
+/// the folder as named, so trusting /home/dev/work trusts no /home/dev/WORK.
+/// What tightens (strictness, a deny, ask or raise) keeps `within`, which
+/// catches every spelling.
+fn within_exact(path: &str, folder: &str, home: &str) -> bool {
+    if FOLDERS_FOLD_CASE {
+        return within(path, folder, home);
+    }
+    let (p, f) = (norm_cased(path), norm_cased(&expand_home(folder, home)));
+    !f.is_empty() && (p == f || p.starts_with(&format!("{f}/")))
+}
+
 /// A folder written from the home folder (`~/x`, `$HOME/x`, `${HOME}/x`,
 /// `%USERPROFILE%\x`, `$env:USERPROFILE\x`, `$env:HOME`) as the path it names;
 /// anything else as written (`~bob/x` is another user's, left alone).
@@ -184,7 +216,13 @@ pub fn policy_for<'a>(projects: &'a [ProjectPolicy], cwd: &str) -> Option<&'a Pr
 
 /// `policy_for` for a user whose home folder is `home`, so `~/x` names it.
 fn policy_for_at<'a>(projects: &'a [ProjectPolicy], cwd: &str, home: &str) -> Option<&'a ProjectPolicy> {
-    projects.iter().filter(|p| within(cwd, &p.path, home)).max_by_key(|p| risk::norm(&expand_home(&p.path, home)).len())
+    projects
+        .iter()
+        // Trust holds for the folder as named; strictness for any spelling.
+        .filter(|p| if p.mode == "trusted" { within_exact(cwd, &p.path, home) } else { within(cwd, &p.path, home) })
+        // Two entries for one folder in two spellings: the one spelled as in
+        // `cwd` wins.
+        .max_by_key(|p| (risk::norm(&expand_home(&p.path, home)).len(), within_exact(cwd, &p.path, home)))
 }
 
 fn tool_matches(spec: &str, tool: &str) -> bool {
@@ -776,7 +814,8 @@ fn rule_matches(rule: &UserRule, req: &Request, a: &Assessment, home: &str) -> b
     if !rule.enabled
         || !known_rule(rule)
         || !tool_matches(&rule.tool, req.tool)
-        || !(rule.project.trim().is_empty() || within(req.cwd, &rule.project, home))
+        || !(rule.project.trim().is_empty()
+            || if loosens { within_exact(req.cwd, &rule.project, home) } else { within(req.cwd, &rule.project, home) })
         || !covers(rule, a, loosens)
     {
         return false;
@@ -1595,6 +1634,69 @@ mod tests {
         };
         assert_eq!(run(&s, "Bash", bash("npm test && docker compose down -v")).outcome, Outcome::Deny);
         assert_eq!(run(&s, "Bash", bash("npm test")).outcome, Outcome::Allow);
+    }
+
+    /// Linux folders tell letter case apart: trust, and a rule that lets a
+    /// request through, hold only for the folder as named, while strictness
+    /// and a deny still catch every spelling.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn on_linux_trust_holds_only_for_the_folder_as_named() {
+        let policy =
+            |mode: &str, path: &str| ProjectPolicy { path: path.into(), mode: mode.into(), ..ProjectPolicy::default() };
+        let at = |s: &Settings, cwd: &str, command: &str| {
+            let input = bash(command);
+            let req = Request { tool: "Bash", input: &input, cwd, session: "s1", truncated: false };
+            evaluate_at(&req, s, &SessionGrants::default(), ("/home/dev", None))
+        };
+        let s = Settings { projects: vec![policy("trusted", "/home/dev/work")], ..Settings::default() };
+        // Stays low, and passes where it is trusted, in a sub-folder too.
+        assert_eq!(at(&s, "/home/dev/work/sub", "npm test").outcome, Outcome::Allow);
+        // A folder that differs only in case is another folder.
+        let e = at(&s, "/home/dev/WORK", "npm test");
+        assert_eq!((e.outcome, e.policy.as_str()), (Outcome::Ask, "normal"));
+        // Strictness catches every spelling.
+        let s = Settings { projects: vec![policy("strict", "/home/dev/infra")], ..Settings::default() };
+        assert_eq!(at(&s, "/home/dev/INFRA", "npm test").policy, "strict");
+        // A rule scoped to a folder: an allow holds there only, a deny everywhere it could mean.
+        let scoped = |action: &str| UserRule {
+            pattern: "npm test".into(),
+            mode: "prefix".into(),
+            project: "/home/dev/work".into(),
+            action: action.into(),
+            ..UserRule::default()
+        };
+        let s = Settings { rules: vec![scoped("allow")], ..Settings::default() };
+        assert_eq!(at(&s, "/home/dev/work", "npm test").outcome, Outcome::Allow);
+        assert_eq!(at(&s, "/home/dev/WORK", "npm test").outcome, Outcome::Ask);
+        let s = Settings { rules: vec![scoped("deny")], ..Settings::default() };
+        assert_eq!(at(&s, "/home/dev/WORK", "npm test").outcome, Outcome::Deny);
+        // One folder in two spellings, two policies: each holds for its own.
+        let s = Settings {
+            projects: vec![policy("trusted", "/home/dev/work"), policy("strict", "/home/dev/WORK")],
+            ..Settings::default()
+        };
+        assert_eq!(at(&s, "/home/dev/work/x", "npm test").policy, "trusted");
+        assert_eq!(at(&s, "/home/dev/WORK/x", "npm test").policy, "strict");
+        let s = Settings {
+            projects: vec![policy("strict", "/home/dev/WORK"), policy("trusted", "/home/dev/work")],
+            ..Settings::default()
+        };
+        assert_eq!(at(&s, "/home/dev/WORK/x", "npm test").policy, "strict");
+    }
+
+    /// Where folder names ignore case, a trusted folder matches in any case.
+    #[cfg(not(target_os = "linux"))]
+    #[test]
+    fn elsewhere_a_trusted_folder_matches_in_any_case() {
+        let s = Settings {
+            projects: vec![ProjectPolicy { path: CWD.into(), mode: "trusted".into(), ..ProjectPolicy::default() }],
+            ..Settings::default()
+        };
+        let input = bash("npm test");
+        let req =
+            Request { tool: "Bash", input: &input, cwd: r"c:\users\dev\PROJECT\sub", session: "s1", truncated: false };
+        assert_eq!(evaluate_at(&req, &s, &SessionGrants::default(), (r"C:\Users\dev", None)).outcome, Outcome::Allow);
     }
 
     #[test]
