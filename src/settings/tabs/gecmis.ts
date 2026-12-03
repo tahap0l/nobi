@@ -4,6 +4,7 @@
 // Every string in an entry may have been chosen by a hostile prompt: it is only
 // ever set as textContent.
 
+import { appendRevealed, revealedText, type RevealWords } from "../../ui/reveal";
 import type { AuditFilter, AuditStats, RiskLevel } from "../../core/bridge";
 import { locale } from "../../i18n/core";
 import { h } from "../../ui/dom";
@@ -271,6 +272,37 @@ function topFindings(s: AuditStats | null): [string, number][] {
   return [...merged.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], locale()));
 }
 
+/**
+ * History entries hold text an agent chose: a bidi override or a run of blank
+ * lines could make a recorded command read as another one. They are shown
+ * with the approval card's markers (src/ui/reveal.ts).
+ */
+const REVEAL_WORDS: RevealWords = {
+  get hidden() {
+    return t("hist.hiddenChar");
+  },
+  get bidi() {
+    return t("hist.bidiChar");
+  },
+  get control() {
+    return t("hist.controlChar");
+  },
+  get oddSpace() {
+    return t("hist.oddSpace");
+  },
+  blankLines: (n) => t("hist.blankLines", { n }),
+  spaces: (n) => t("hist.spaces", { n }),
+};
+
+function revealed<E extends HTMLElement>(el: E, text: string): E {
+  appendRevealed(el, text, REVEAL_WORDS);
+  return el;
+}
+
+function revealedPre(text: string): HTMLElement {
+  return revealed(h("pre", { class: "target-full mono", tabindex: "0" }), text);
+}
+
 /** Rust's note that stands in for a missing target, or "". Only a request too
  *  large to read (pipe.rs `too_long`) has one: it was never scored, so it has no
  *  kind and no target, and with no answer (decision none) its message is
@@ -384,7 +416,7 @@ function openDetail(index: number) {
       h("div", { class: "target-head" }, h("span", { class: "field-label", text: t("hist.targetFull") }), copyBtn),
       // The drawer body scrolls; the full target, the point of the drawer, is
       // never the part that gives way (.target-full does not shrink).
-      h("pre", { class: "target-full mono", tabindex: "0", text: e.target || "—" }),
+      revealedPre(e.target || "—"),
       h("div", { class: "field-label", text: t("hist.findings") }),
       labels,
       facts,
@@ -604,7 +636,7 @@ function table(): HTMLElement {
     const engine = engineOf(e);
     const by = byLabel(e.by);
     // The whole tool name and target on hover; the cell shows what fits.
-    const full = [e.tool, (e.target || note).slice(0, 400)].filter(Boolean).join("\n");
+    const full = [e.tool, revealedText(e.target || note, REVEAL_WORDS).slice(0, 400)].filter(Boolean).join("\n");
     const tr = h(
       "tr",
       { tabindex: "0", "data-fk": `hrow:${e.id}` },
@@ -639,7 +671,7 @@ function table(): HTMLElement {
         { class: "t-target", title: full || undefined },
         e.tool ? toolChip(e.tool) : null,
         e.target
-          ? h("span", { class: "mono", text: e.target })
+          ? revealed(h("span", { class: "mono" }), e.target)
           : note
             ? h("span", { class: "t-note", text: note })
             : h("span", { class: "muted", text: "—" }),

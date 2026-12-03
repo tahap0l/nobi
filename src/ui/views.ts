@@ -18,6 +18,7 @@ import {
 import { placed, t } from "../i18n/island";
 import { HEADER_H, PANEL_H } from "../island/layout";
 import { clear, h, icon } from "./dom";
+import { appendRevealed as revealInto, type RevealWords } from "./reveal";
 import { LEVEL_LABEL } from "./labels";
 import { SPARK_ICON, buildAssistant } from "./assistant";
 import { changeList, limitSummary, planView, questionForm, usageView, type QuestionForm } from "./interactive";
@@ -672,97 +673,26 @@ const BODY_CUE_ROOM = 32;
  */
 const MIN_BOX_H = 72;
 
-/**
- * What would hide something on the card: runs of blank lines or spaces long
- * enough to push the rest of a command out of sight, a Windows line break (shown
- * as a plain one), and every character that draws nothing — or nothing like
- * itself — but still reaches the program: controls other than tab and newline,
- * format characters (bidi controls, zero-width spaces and joiners, the soft
- * hyphen, tag characters…), variation selectors, blank-looking letters, line and
- * paragraph separators, and every space that is not a plain one.
- */
-const HIDDEN =
-  /(?:\r?\n[ \t]*){4,}|[ \t]{40,}|\r\n|[\u0000-\u0008\u000B-\u001F\u007F-\u009F\p{Cf}\u00A0\u034F\u115F\u1160\u1680\u17B4\u17B5\u180B-\u180F\u2000-\u200A\u2028\u2029\u202F\u205F\u2800\u3000\u3164\uFE00-\uFE0F\uFFA0\u{E0100}-\u{E01EF}]/gu;
-const BIDI = /[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/;
-const CONTROL = /[\u0000-\u001F\u007F-\u009F]/;
-const ODD_SPACE = /[\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000]/;
-/**
- * Emoji, by block. Spelled out rather than \p{Extended_Pictographic}, which the
- * oldest WebKit the app runs on (Safari 14) may not know: a regex it cannot
- * parse would stop the whole island. Missing one only marks a joiner.
- */
-const PICTOGRAPH = /^[\u00A9\u00AE\u203C\u2049\u2122\u2139\u2194-\u21FF\u2300-\u23FF\u24C2\u25A0-\u27BF\u2900-\u297F\u2B00-\u2BFF\u3030\u303D\u3297\u3299\u{1F000}-\u{1FAFF}]$/u;
-const SKIN_TONE = /^[\u{1F3FB}-\u{1F3FF}]$/u;
+/** The island's words for revealed characters. */
+const REVEAL_WORDS: RevealWords = {
+  get hidden() {
+    return t("ap.hiddenChar");
+  },
+  get bidi() {
+    return t("ap.bidiChar");
+  },
+  get control() {
+    return t("ap.controlChar");
+  },
+  get oddSpace() {
+    return t("ap.oddSpace");
+  },
+  blankLines: (n) => t("ap.blankLines", { n }),
+  spaces: (n) => t("ap.spaces", { n }),
+};
 
-/** The character — a whole code point — that ends at `end`. */
-function charBefore(text: string, end: number): string {
-  if (end <= 0) return "";
-  const lo = text.charCodeAt(end - 1);
-  const hi = end >= 2 ? text.charCodeAt(end - 2) : 0;
-  return lo >= 0xdc00 && lo <= 0xdfff && hi >= 0xd800 && hi <= 0xdbff ? text.slice(end - 2, end) : text[end - 1];
-}
-
-/**
- * A joiner or presentation selector inside an emoji (woman + ZWJ + laptop, a heart
- * with VS16, the keycap 1) is how the emoji is drawn, not something hidden: it stays.
- */
-function emojiGlue(text: string, at: number, ch: string): boolean {
-  if (ch === "\uFE0F" || ch === "\uFE0E") {
-    const prev = charBefore(text, at);
-    return PICTOGRAPH.test(prev) || /^[0-9#*]$/.test(prev);
-  }
-  if (ch !== "\u200D") return false;
-  let prev = charBefore(text, at);
-  if (prev === "\uFE0F" || SKIN_TONE.test(prev)) prev = charBefore(text, at - prev.length);
-  const next = text.codePointAt(at + 1);
-  return PICTOGRAPH.test(prev) && next !== undefined && PICTOGRAPH.test(String.fromCodePoint(next));
-}
-
-function hiddenMarker(text: string, title: string): HTMLElement {
-  return h("span", { class: "hidden-char", title, text });
-}
-
-/**
- * Appends `text`, making what would hide something visible: every invisible,
- * direction-changing or control character becomes a ⟦U+XXXX⟧ marker (the
- * boxes also lay text out strictly left to right, so nothing can reorder it).
- */
 function appendRevealed(parent: Node, text: string) {
-  let i = 0;
-  for (const m of text.matchAll(HIDDEN)) {
-    const run = m[0];
-    const at = m.index;
-    if (emojiGlue(text, at, run)) continue;
-    parent.appendChild(document.createTextNode(text.slice(i, at)));
-    i = at + run.length;
-    if (run === "\r\n") {
-      parent.appendChild(document.createTextNode("\n"));
-    } else if (run.includes("\n")) {
-      // Keep one line break either side so the text stays readable, and say how
-      // many blank lines there were. The run ends with the next line's own
-      // indentation, which stays: the card keeps the code's shape (island-ui#4).
-      const blank = Math.max(1, (run.match(/\n/g) ?? []).length - 1);
-      const indent = /[ \t]*$/.exec(run)?.[0] ?? "";
-      parent.appendChild(document.createTextNode("\n"));
-      parent.appendChild(hiddenMarker(t("ap.blankLines", { n: blank }), t("ap.hiddenChar")));
-      parent.appendChild(document.createTextNode("\n"));
-      if (indent.length >= 40) parent.appendChild(hiddenMarker(t("ap.spaces", { n: indent.length }), t("ap.hiddenChar")));
-      else if (indent) parent.appendChild(document.createTextNode(indent));
-    } else if (/^[ \t]{2,}$/.test(run)) {
-      parent.appendChild(hiddenMarker(t("ap.spaces", { n: run.length }), t("ap.hiddenChar")));
-    } else {
-      const code = run.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0");
-      const title = BIDI.test(run)
-        ? t("ap.bidiChar")
-        : CONTROL.test(run)
-          ? t("ap.controlChar")
-          : ODD_SPACE.test(run)
-            ? t("ap.oddSpace")
-            : t("ap.hiddenChar");
-      parent.appendChild(hiddenMarker(`⟦U+${code}⟧`, title));
-    }
-  }
-  parent.appendChild(document.createTextNode(text.slice(i)));
+  revealInto(parent, text, REVEAL_WORDS);
 }
 
 /** The target as its box shows it, with every finding's excerpt marked in its level's colour. */

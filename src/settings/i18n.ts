@@ -1132,6 +1132,12 @@ const M = {
     "Klasör bazında ne kadar temkinli olunacağı. Bir oturum birden fazla klasörün içindeyse en özel (en uzun) olan geçerlidir.",
     "How careful to be, per folder. If a session sits inside several, the most specific (longest) one applies.",
   ],
+  "hist.hiddenChar": ["Görünmez karakter", "Invisible character"],
+  "hist.bidiChar": ["Yazının yönünü değiştiren görünmez karakter", "Invisible character that changes the text's direction"],
+  "hist.controlChar": ["Kontrol karakteri", "Control character"],
+  "hist.oddSpace": ["Sıradan boşluk olmayan bir boşluk karakteri", "A space character that is not a plain space"],
+  "hist.blankLines": ["⟦{n} boş satır⟧", "⟦{n} blank lines⟧"],
+  "hist.spaces": ["⟦{n} boşluk⟧", "⟦{n} spaces⟧"],
   "proj.manual": ["Elle yaz", "Type a path"],
   "proj.notAbsolute": [
     "Tam bir klasör yolu değil; hiçbir oturumla eşleşmez. Klasörü seç ya da tam yolu yaz (~/ ile başlayabilir).",
