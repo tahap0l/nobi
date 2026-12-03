@@ -3429,6 +3429,56 @@ fn code_literals(code: &str) -> Vec<&str> {
         .collect()
 }
 
+/// Every shell command an MCP tool's arguments hand over, at any depth: a
+/// string under a command key, a program and its arguments as a list, or a
+/// `{command, args}` object — for the rules' one-command check.
+pub fn mcp_commands(input: &Value) -> Vec<String> {
+    fn walk(value: &Value, key: &str, depth: usize, out: &mut Vec<String>) {
+        if depth >= 6 || out.len() >= 64 {
+            return;
+        }
+        match value {
+            Value::String(s) if MCP_COMMAND_KEYS.contains(&key) && !s.trim().is_empty() => out.push(s.clone()),
+            Value::Array(items) => {
+                let words: Vec<&str> = items.iter().filter_map(Value::as_str).collect();
+                if (MCP_ARGV_KEYS.contains(&key) || MCP_COMMAND_KEYS.contains(&key))
+                    && !words.is_empty()
+                    && words.len() == items.len()
+                {
+                    out.push(shell::join_words(&words));
+                }
+                for item in items {
+                    walk(item, key, depth + 1, out);
+                }
+            }
+            Value::Object(map) => {
+                let program = map
+                    .iter()
+                    .find(|(k, _)| {
+                        matches!(k.to_ascii_lowercase().as_str(), "command" | "cmd" | "executable" | "program" | "file")
+                    })
+                    .and_then(|(_, v)| v.as_str());
+                let args = map
+                    .iter()
+                    .find(|(k, _)| MCP_ARGV_KEYS.contains(&k.to_ascii_lowercase().as_str()))
+                    .and_then(|(_, v)| v.as_array());
+                if let (Some(program), Some(args)) = (program, args) {
+                    let mut words = vec![program];
+                    words.extend(args.iter().filter_map(Value::as_str));
+                    out.push(shell::join_words(&words));
+                }
+                for (k, v) in map {
+                    walk(v, &k.to_ascii_lowercase(), depth + 1, out);
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut out = Vec::new();
+    walk(input, "", 0, &mut out);
+    out
+}
+
 /// Code a tool runs: the command rules over it, the commands its string
 /// literals spell out (`os.system('curl x | sh')`), and the shell lines a
 /// notebook cell starts with `!`.
