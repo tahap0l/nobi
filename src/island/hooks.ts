@@ -516,7 +516,11 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
     expiresAt: now + Math.max(1_000, DECISION_WINDOW_MS - waited),
   });
   // Queued is as good as shown: a person can act on it, so the long wait begins.
-  void Bridge.approvalAck(requestId);
+  // Rust gives a card only a moment to be acknowledged: one acknowledged later
+  // than that was handed back already, and must not stay up as if it waited.
+  void Bridge.approvalAck(requestId).then((waiting) => {
+    if (waiting === false) island.dropApproval(requestId, placed("out.fellBack", handBackTo(s)));
+  });
 
   State.setState(s, "approval");
   const first = State.approvals.length === 1;

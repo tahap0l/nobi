@@ -257,8 +257,12 @@ fn clean_message(value: Option<&serde_json::Value>, fallback: &str) -> String {
     }
 }
 
-/// Longest denial message passed on to Claude Code.
-const MAX_MESSAGE: usize = 500;
+/// Longest deny message passed on to the agent, in characters: a person's
+/// reason, a rule's message, a plan sent back with a note. Must be at least
+/// `MAX_ANSWER` in src-tauri/src/pipe.rs, the longest the app sends — the app
+/// records what it sent, so a shorter cap here would cut what the history says
+/// the agent read.
+const MAX_MESSAGE: usize = 2_000;
 const DEFAULT_DENY: &str = "Denied through Nobi.";
 
 /// The documented PermissionRequest output, built from what the app answered.
@@ -870,6 +874,9 @@ fn talk(payload: &str, waits_for_answer: bool) -> Option<String> {
         return None;
     }
 
+    // Only read from here on, and never shut the sending half: the app watches
+    // the connection while the card waits, and end-of-file there means we are
+    // gone — the agent stopped waiting — so the card leaves the island.
     // The answer is one line. An answer to a question or a plan echoes the tool's
     // input and can be long, so each chunk is searched once, not the whole buffer.
     let mut buf = Vec::new();
@@ -1168,9 +1175,46 @@ mod tests {
 
     #[test]
     fn long_reasons_are_capped() {
-        let long = format!(r#"{{"behavior":"deny","message":"{}"}}"#, "x".repeat(2000));
+        let long = format!(r#"{{"behavior":"deny","message":"{}"}}"#, "x".repeat(MAX_MESSAGE + 500));
         let out = parsed(&long);
         assert_eq!(out["hookSpecificOutput"]["decision"]["message"].as_str().unwrap().len(), MAX_MESSAGE);
+    }
+
+    #[test]
+    fn a_plan_note_as_long_as_the_island_takes_reaches_the_agent_whole() {
+        // The island takes a note of up to 2 000 characters to send a plan back
+        // (MAX_ANSWER in src-tauri/src/pipe.rs), and the history records all of
+        // it: every host must read all of it too. Characters, not bytes.
+        let reply = |note: &str| {
+            serde_json::json!({ "behavior": "deny", "message": note, "interrupt": false, "stop": false }).to_string()
+        };
+        let delivered = |line: &str| -> Vec<String> {
+            let read = |json: String| serde_json::from_str::<serde_json::Value>(&json).unwrap();
+            let pre = read(pre_tool_use_json(line).unwrap());
+            let claude = read(decision_json(line).unwrap());
+            let codex = read(codex_decision_json("PermissionRequest", line).unwrap());
+            let cursor = read(cursor_decision_json("PermissionRequest", line).unwrap());
+            [
+                &pre["hookSpecificOutput"]["permissionDecisionReason"],
+                &claude["hookSpecificOutput"]["decision"]["message"],
+                &codex["hookSpecificOutput"]["decision"]["message"],
+                &cursor["user_message"],
+                &cursor["agent_message"],
+            ]
+            .iter()
+            .map(|v| v.as_str().unwrap().to_string())
+            .collect()
+        };
+        let note = "ş".repeat(2_000);
+        for got in delivered(&reply(&note)) {
+            assert_eq!(got.chars().count(), 2_000);
+            assert_eq!(got, note);
+        }
+        // One character more than the relay passes on is cut, on a character.
+        let over = "ş".repeat(MAX_MESSAGE + 1);
+        for got in delivered(&reply(&over)) {
+            assert_eq!(got.chars().count(), MAX_MESSAGE);
+        }
     }
 
     #[test]

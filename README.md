@@ -200,8 +200,9 @@ and Cursor use the same relay through their own hooks.
 | Situation | What happens |
 | --- | --- |
 | Nobi isn't running | The relay finds nobody listening, exits at once with no output, and Claude Code asks in the terminal as usual. On Windows, a pipe that exists but is busy gets at most **300 ms**. |
-| The island can't show the card | The app gives the island **800 ms** to confirm that the card is on screen or queued. No confirmation: back to the terminal. |
+| The island can't show the card | The app gives the island **800 ms** to confirm that the card is on screen or queued. No confirmation: back to the terminal, and a card confirmed too late leaves the island. |
 | Nobody answers | The app lets go after **108 s** and the relay after **110 s** (the hook itself is registered with a 120 s timeout). Claude Code then asks in the terminal. |
+| The request ends elsewhere | You answer in the terminal, interrupt the turn or close the session: the agent stops waiting, the relay goes, and the card leaves the island at once instead of counting down. The history says **Answered elsewhere**. |
 | Paused, or six requests already waiting | New requests go straight to the terminal. |
 | Any other hook event | Fire and forget: connect, write, exit, within a hard 2 s budget. |
 | Cursor, and Nobi gives no answer | Closed, paused, handed back, queue full or timed out: the relay answers "ask", and Cursor asks you itself. Nobi's Cursor permission hooks are fail-closed, though: if the relay itself can't run (for example after its folder was deleted), Cursor blocks shell and MCP commands until the hooks are removed. |

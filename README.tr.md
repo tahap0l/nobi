@@ -199,8 +199,9 @@ relay'i kullanır.
 | Durum | Ne olur |
 | --- | --- |
 | Nobi çalışmıyor | Relay dinleyen kimseyi bulamaz, hiçbir çıktı vermeden hemen çıkar ve Claude Code her zamanki gibi terminalde sorar. Windows'ta var olan ama meşgul bir pipe için en fazla **300 ms** bekler. |
-| Ada kartı gösteremiyor | Uygulama, kartın ekranda ya da sırada olduğunu doğrulaması için adaya **800 ms** tanır. Doğrulama gelmezse istek terminale döner. |
+| Ada kartı gösteremiyor | Uygulama, kartın ekranda ya da sırada olduğunu doğrulaması için adaya **800 ms** tanır. Doğrulama gelmezse istek terminale döner; geç doğrulanan kart da adadan kalkar. |
 | Kimse yanıt vermiyor | Uygulama **108 sn**, relay **110 sn** sonra bırakır (hook'un kendisi 120 sn zaman aşımıyla kayıtlıdır). Ardından Claude Code terminalde sorar. |
+| İstek başka yerde biter | Terminalde cevaplarsan, turu kesersen ya da oturumu kapatırsan ajan beklemeyi bırakır, relay gider ve kart geri sayımı beklemeden adadan hemen kalkar. Geçmişte **Başka yerde yanıtlandı** yazar. |
 | Duraklatıldı ya da sırada zaten altı istek var | Yeni istekler doğrudan terminale gider. |
 | Diğer bütün hook olayları | Gönder ve unut: bağlan, yaz, çık — kesin bir 2 sn bütçeyle. |
 | Cursor'da Nobi cevap vermiyor | Nobi kapalı ya da duraklatılmışsa, isteği geri verdiysen, sıra doluysa ya da süre dolduysa relay "sor" (ask) cevabı verir ve Cursor sana kendisi sorar. Ama Nobi'nin Cursor izin hook'ları güvenli tarafta kapanır (fail-closed): relay hiç çalışamazsa (örneğin klasörü silindiyse) Cursor, hook'lar kaldırılana kadar kabuk ve MCP komutlarını engeller. |

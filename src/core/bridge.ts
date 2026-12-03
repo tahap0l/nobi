@@ -484,8 +484,10 @@ export const Bridge = {
   /**
    * "The card is up or queued" — until this lands the relay only waits a moment.
    * A repeat (a reloaded island putting its cards back) changes nothing.
+   * Resolves to false when Rust no longer waits for the request (this came too
+   * late, or the request is over): the card has to go. Null in the browser.
    */
-  approvalAck: (requestId: string) => call<void>("approval_ack", { requestId }),
+  approvalAck: (requestId: string) => call<boolean>("approval_ack", { requestId }),
   /**
    * Nobody will act on this here — Claude Code asks in the terminal right away.
    * `expired`: the card's countdown ran out on the island (C-6).
