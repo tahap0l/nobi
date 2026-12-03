@@ -54,8 +54,11 @@ pub struct Pipeline {
 /// says so (`Reading::partial`).
 const MAX_NEST: usize = 12;
 
-/// Characters a backslash escapes outside quotes. Before anything else the
-/// backslash is kept: `C:\Users` is a Windows path, not an escaped `U`.
+/// Characters a backslash escapes outside quotes in the first reading
+/// (`read`). Before anything else it keeps the backslash: `C:\Users` is a
+/// Windows path to cmd and to a Windows agent's shell, not an escaped `U`.
+/// Bash takes it off before every character (`s\udo` runs sudo), and a
+/// second reading does too (`readings`).
 const ESCAPABLE: &str = " \t\"'\\$`;&|<>(){}[]#!*?~";
 
 /// The commands of a command line, and whether all of it could be read.
@@ -67,7 +70,31 @@ pub struct Reading {
     pub partial: bool,
 }
 
+/// The first of `readings` alone, with a backslash before an ordinary
+/// letter kept (`ESCAPABLE`). The engine looks at every reading.
+#[cfg(test)]
 pub fn read(text: &str, dialect: Dialect) -> Reading {
+    read_as(text, dialect, false).0
+}
+
+/// Every way a shell may read the command line: `read`'s, and where a POSIX
+/// shell's text — the command's own, or one it hands over (`bash -c
+/// 's\udo id'`) — has a backslash before an ordinary letter, bash's, which
+/// takes the backslash off (`s\udo` runs sudo, `~/.cl\aude` is ~/.claude).
+/// Each is whole in itself (a `cd` followed once); what any of them finds
+/// counts.
+pub fn readings(text: &str, dialect: Dialect) -> Vec<Reading> {
+    let (first, diverged) = read_as(text, dialect, false);
+    let mut all = vec![first];
+    if diverged {
+        all.push(read_as(text, dialect, true).0);
+    }
+    all
+}
+
+/// A reading, with bash's backslashes (`bash`) or with those before an
+/// ordinary letter kept, and whether keeping them changed anything.
+fn read_as(text: &str, dialect: Dialect, bash: bool) -> (Reading, bool) {
     // Every text handed over (`bash -c`, `eval`) is read once, and all of
     // them together get a few times the command's own length: nesting
     // `bash -c "$(…)"` used to hand the same inner text over again at every
@@ -76,10 +103,12 @@ pub fn read(text: &str, dialect: Dialect) -> Reading {
         seen: std::collections::HashSet::new(),
         budget: text.len().saturating_mul(4).saturating_add(64 * 1024),
         partial: false,
+        bash,
+        diverged: false,
     };
     let mut out = Vec::new();
     parse_into(text, dialect, 0, &mut out, &mut st);
-    Reading { pipes: out, partial: st.partial }
+    (Reading { pipes: out, partial: st.partial }, st.diverged)
 }
 
 #[cfg(test)]
@@ -93,6 +122,10 @@ struct ReadState {
     /// Characters still to be read.
     budget: usize,
     partial: bool,
+    /// A backslash outside quotes escapes whatever follows it, as in bash.
+    bash: bool,
+    /// A backslash was kept that bash would have taken off.
+    diverged: bool,
 }
 
 fn parse_into(text: &str, dialect: Dialect, depth: usize, out: &mut Vec<Pipeline>, st: &mut ReadState) {
@@ -106,18 +139,36 @@ fn parse_into(text: &str, dialect: Dialect, depth: usize, out: &mut Vec<Pipeline
     st.budget -= text.len();
     let chars: Vec<char> = text.chars().collect();
     let start = out.len();
-    let mut p = Parser { c: &chars, i: 0, dialect, nest: depth, cut: false };
+    let mut p = Parser {
+        c: &chars,
+        i: 0,
+        dialect,
+        nest: depth,
+        cut: false,
+        unclosed: Vec::new(),
+        bash: st.bash,
+        diverged: false,
+        scan: chars.len().saturating_mul(4).saturating_add(4096),
+    };
     p.list(None, out);
     st.partial |= p.cut;
+    st.diverged |= p.diverged;
+    let unclosed = std::mem::take(&mut p.unclosed);
     for pipe in &mut out[start..] {
         feed_interpreters(pipe);
     }
     // Commands handed over as text run too: `bash -c "…"`, `eval …`,
     // `ssh host …`, a here-document fed to a shell, text printed into one
-    // (`echo … | sh`). Each text once.
-    let handed: Vec<(String, Dialect)> = out[start..]
-        .iter()
-        .flat_map(|pipe| pipe.stages.iter().flat_map(|s| handed_over(s, dialect)).chain(piped_over(pipe)))
+    // (`echo … | sh`). Each text once. So is what a here-document whose
+    // delimiter never came took in (`Parser::unclosed`).
+    let handed: Vec<(String, Dialect)> = unclosed
+        .into_iter()
+        .map(|t| (t, dialect))
+        .chain(
+            out[start..]
+                .iter()
+                .flat_map(|pipe| pipe.stages.iter().flat_map(|s| handed_over(s, dialect)).chain(piped_over(pipe))),
+        )
         .collect();
     for (text, d) in handed {
         if st.seen.insert((text.clone(), d)) {
@@ -206,6 +257,17 @@ struct Parser<'a> {
     nest: usize,
     /// Nesting went deeper than MAX_NEST: the rest was not read.
     cut: bool,
+    /// What here-documents whose delimiter never came took in, to the end of
+    /// the text. Bash runs it as their text (with a warning); it is read as
+    /// commands too, so a delimiter spelled in a way this reading does not
+    /// know cannot hide the commands after it.
+    unclosed: Vec<String>,
+    /// A backslash outside quotes escapes whatever follows it (`ReadState::bash`).
+    bash: bool,
+    /// A backslash before an ordinary letter was kept.
+    diverged: bool,
+    /// Characters still to scan looking for where arithmetic ends (`arith_end`).
+    scan: usize,
 }
 
 impl Parser<'_> {
@@ -239,7 +301,14 @@ impl Parser<'_> {
                     stage(&mut b, &mut stages);
                     let docs = std::mem::take(&mut b.heredocs);
                     if !docs.is_empty() {
-                        let body: String = docs.iter().map(|(delim, tabs)| self.heredoc(delim, *tabs)).collect();
+                        let mut body = String::new();
+                        for (delim, tabs) in &docs {
+                            let (text, more) = self.heredoc(delim, *tabs, close == Some(')'));
+                            body.push_str(&text);
+                            if !more {
+                                break;
+                            }
+                        }
                         give_heredoc(&mut stages, &mut out[line_start..], body);
                     }
                     end(&mut stages, out);
@@ -281,6 +350,11 @@ impl Parser<'_> {
                     stage(&mut b, &mut stages);
                 }
                 '(' | ')' => {
+                    // `(( … ))` is arithmetic, which runs no program: nothing
+                    // in it is a here-document or a separator (`((x = 1 << 2))`).
+                    if ch == '(' && posix && next == Some('(') && !b.started && self.arith(out, 2, ')').is_some() {
+                        continue;
+                    }
                     self.i += 1;
                     if ch == '(' {
                         parens += 1;
@@ -304,6 +378,9 @@ impl Parser<'_> {
                         self.i += 1;
                     }
                 }
+                '@' if !posix && matches!(next, Some('\'' | '"')) && self.here_string_opens() => {
+                    self.here_string(&mut b, out)
+                }
                 '\'' => self.single(&mut b),
                 '"' => {
                     self.i += 1;
@@ -311,7 +388,7 @@ impl Parser<'_> {
                     b.quoted = true;
                     self.double(&mut b, out);
                 }
-                '`' if posix => self.nested(&mut b, out, 1, '`'),
+                '`' if posix => self.backtick(&mut b, out, false),
                 '`' => {
                     // PowerShell's escape: the next character as it is; at the
                     // end of a line, a continuation.
@@ -326,17 +403,55 @@ impl Parser<'_> {
                     }
                 }
                 '$' if next == Some('(') => self.substitution(&mut b, out),
-                '\\' if posix => match next {
-                    Some('\n') => self.i += 2,
-                    Some(c) if ESCAPABLE.contains(c) => {
-                        b.push(c);
-                        self.i += 2;
+                // `$[ … ]`, bash's old spelling of arithmetic.
+                '$' if posix && next == Some('[') => match self.arith(out, 2, ']') {
+                    Some(start) => {
+                        b.started = true;
+                        b.word.extend(self.c[start..self.i].iter());
                     }
-                    _ => {
-                        b.push('\\');
+                    None => {
+                        b.push('$');
                         self.i += 1;
                     }
                 },
+                // `$$` is the shell's process id: a quote after it is a quote.
+                '$' if posix && next == Some('$') => {
+                    b.push('$');
+                    b.push('$');
+                    self.i += 2;
+                }
+                '$' if posix && next == Some('\'') => {
+                    self.i += 2;
+                    b.started = true;
+                    b.quoted = true;
+                    let text = ansi_c(self.c, &mut self.i);
+                    b.word.push_str(&text);
+                }
+                // `$"…"` is a double-quoted string (to translate).
+                '$' if posix && next == Some('"') => {
+                    self.i += 2;
+                    b.started = true;
+                    b.quoted = true;
+                    self.double(&mut b, out);
+                }
+                '\\' if posix => {
+                    // A here-document's delimiter has all its quoting taken
+                    // off, whatever the letter: `<<\EOF` and `<<E\OF` end at
+                    // a line reading EOF.
+                    let delimiter = matches!(b.redirect.as_deref(), Some("<<" | "<<-"));
+                    match next {
+                        Some('\n') => self.i += 2,
+                        Some(c) if self.bash || delimiter || ESCAPABLE.contains(c) => {
+                            b.push(c);
+                            self.i += 2;
+                        }
+                        _ => {
+                            self.diverged |= next.is_some();
+                            b.push('\\');
+                            self.i += 1;
+                        }
+                    }
+                }
                 '<' if next == Some('#') && !posix => {
                     // A PowerShell block comment.
                     self.i += 2;
@@ -422,7 +537,7 @@ impl Parser<'_> {
                         self.i += 1;
                     }
                 }
-                '`' => self.nested(b, out, 1, '`'),
+                '`' => self.backtick(b, out, true),
                 '$' if self.at(1) == Some('(') => self.substitution(b, out),
                 _ => {
                     b.word.push(c);
@@ -432,32 +547,222 @@ impl Parser<'_> {
         }
     }
 
-    /// `$( … )`, or `$(( … ))` arithmetic, which runs no command.
-    fn substitution(&mut self, b: &mut Builder, out: &mut Vec<Pipeline>) {
-        if self.at(2) != Some('(') {
-            return self.nested(b, out, 2, ')');
-        }
-        let start = self.i;
-        self.i += 3;
-        let mut depth = 2usize;
-        while let Some(c) = self.at(0) {
+    /// Whether the `@'` or `@"` at hand opens a PowerShell here-string: only
+    /// blanks follow it on its line, and a line follows.
+    fn here_string_opens(&self) -> bool {
+        // Up to the first character that is not a blank: once per opening,
+        // never a whole line.
+        let rest = self.c.get(self.i + 2..).unwrap_or(&[]);
+        rest.iter().find(|&&c| c == '\n' || !c.is_whitespace()) == Some(&'\n')
+    }
+
+    /// A PowerShell here-string, from its `@`: the lines up to one that starts
+    /// with its quote and `@` (`'@`, `"@`), as one quoted word. Quotes inside
+    /// are text, so an apostrophe no longer opens a string that runs on over
+    /// the commands after it; `@"…"@` still escapes with backticks and runs
+    /// its `$( )`. What follows the closing quote on its line is read on
+    /// (`'@ | Out-File x`). One never closed takes the rest of the text, as
+    /// a quote does: PowerShell refuses to run it.
+    fn here_string(&mut self, b: &mut Builder, out: &mut Vec<Pipeline>) {
+        let quote = self.c[self.i + 1];
+        while self.at(0).is_some_and(|c| c != '\n') {
             self.i += 1;
-            match c {
-                '(' => depth += 1,
-                ')' => {
+        }
+        self.i += 1;
+        let body = self.i;
+        let mut line = body;
+        let close = loop {
+            if self.c.get(line) == Some(&quote) && self.c.get(line + 1) == Some(&'@') {
+                break Some(line);
+            }
+            match self.c[line..].iter().position(|&c| c == '\n') {
+                Some(k) => line += k + 1,
+                None => break None,
+            }
+        };
+        // The line break before the closing line belongs to it.
+        let body_end = match close {
+            Some(q) if q > body => q - 1 - usize::from(q - 1 > body && self.c[q - 2] == '\r'),
+            Some(q) => q,
+            None => self.c.len(),
+        };
+        b.started = true;
+        b.quoted = true;
+        while self.i < body_end {
+            match self.c[self.i] {
+                '`' if quote == '"' => {
+                    self.i += 1;
+                    if self.i < body_end {
+                        b.word.push(self.c[self.i]);
+                        self.i += 1;
+                    }
+                }
+                '$' if quote == '"' && self.at(1) == Some('(') => self.substitution(b, out),
+                c => {
+                    b.word.push(c);
+                    self.i += 1;
+                }
+            }
+        }
+        self.i = self.i.max(close.map_or(self.c.len(), |q| q + 2));
+    }
+
+    /// `$( … )`, or bash's `$(( … ))` arithmetic (`arith`). A `$((` that
+    /// does not close as arithmetic is a command substitution of a group
+    /// (`$((cmd) )`), as in bash, and PowerShell has no arithmetic.
+    fn substitution(&mut self, b: &mut Builder, out: &mut Vec<Pipeline>) {
+        if self.dialect == Dialect::Posix && self.at(2) == Some('(') {
+            if let Some(start) = self.arith(out, 3, ')') {
+                b.started = true;
+                b.word.extend(self.c[start..self.i].iter());
+                return;
+            }
+        }
+        self.nested(b, out, 2, ')')
+    }
+
+    /// Where bash arithmetic opened at `from` (just past `((` or `$[`)
+    /// closes: the index of its last bracket. Quotes and escapes are
+    /// stepped over as bash steps over them. `((` is arithmetic only when the
+    /// group that closes first is followed at once by the closing `)`;
+    /// otherwise bash reads two groups (`$((cmd) )`, `((cmd); cmd)`) and
+    /// this is None. So is arithmetic never closed, and arithmetic past what
+    /// the reading may scan (`scan`), which is then cut short: a long line of
+    /// `((` opened again and again would cost its length each time.
+    fn arith_end(&mut self, from: usize, close: char) -> Option<usize> {
+        let (open, mut depth) = if close == ']' { ('[', 1usize) } else { ('(', 2) };
+        // No further than the reading may still scan.
+        let limit = from.saturating_add(self.scan).min(self.c.len());
+        let mut i = from;
+        let found = loop {
+            if i >= limit {
+                break None;
+            }
+            let ch = self.c[i];
+            match ch {
+                '\\' => i += 1,
+                '\'' | '"' | '`' => {
+                    i += 1;
+                    while i < limit && self.c[i] != ch {
+                        i += if self.c[i] == '\\' && ch != '\'' { 2 } else { 1 };
+                    }
+                }
+                c if c == open => depth += 1,
+                c if c == close => {
                     depth -= 1;
                     if depth == 0 {
-                        break;
+                        break Some(i);
+                    }
+                    if depth == 1 && close == ')' && self.c.get(i + 1) != Some(&')') {
+                        break None;
                     }
                 }
                 _ => {}
             }
+            i += 1;
+        };
+        self.scan -= i.min(limit).saturating_sub(from);
+        // Stopped by the budget, not by the end of the text: not read.
+        if found.is_none() && i >= limit && limit < self.c.len() {
+            self.cut = true;
         }
-        b.started = true;
-        b.word.extend(self.c[start..self.i.min(self.c.len())].iter());
+        found
     }
 
-    /// A command inside a word — `$( )`, backticks, `<( )` — opened by `skip`
+    /// Bash arithmetic — `$(( … ))`, `(( … ))` or `$[ … ]`, opened by `skip`
+    /// characters — to its closing bracket, if it closes as arithmetic: where
+    /// it started, with the reading past it. It runs no command itself, and
+    /// the `<<`, `<`, `>`, `&`, `|` and `;` in it are operators, never a
+    /// here-document, a redirection or the end of a command. The command
+    /// substitutions in it run, even between quotes, which arithmetic does
+    /// not honour (`$(( '$(cmd)' ))` runs cmd).
+    fn arith(&mut self, out: &mut Vec<Pipeline>, skip: usize, close: char) -> Option<usize> {
+        let start = self.i;
+        let end = self.arith_end(start + skip, close)?;
+        if self.nest < MAX_NEST {
+            let c = self.c;
+            let mut p = self.inner(&c[start + skip..end], 1);
+            let mut scratch = Builder::default();
+            while let Some(ch) = p.at(0) {
+                match ch {
+                    '\\' => p.i += 2,
+                    '$' if p.at(1) == Some('(') => p.substitution(&mut scratch, out),
+                    '$' if p.at(1) == Some('[') => {
+                        if p.arith(out, 2, ']').is_none() {
+                            p.i += 1;
+                        }
+                    }
+                    '`' => p.backtick(&mut scratch, out, false),
+                    _ => p.i += 1,
+                }
+            }
+            self.take_back(p);
+        } else {
+            self.cut = true;
+        }
+        self.i = end + 1;
+        Some(start)
+    }
+
+    /// An old-style command substitution, from its opening backtick to the
+    /// first one no backslash escapes. Bash takes a backslash off before
+    /// `$`, `` ` `` and `\` (and `"` between double quotes) and reads what
+    /// is left as commands, so `` `echo \`id\`` `` runs id. Its commands run
+    /// first; the word keeps the text.
+    fn backtick(&mut self, b: &mut Builder, out: &mut Vec<Pipeline>, in_double: bool) {
+        let start = self.i;
+        self.i += 1;
+        let mut body: Vec<char> = Vec::new();
+        while let Some(c) = self.at(0) {
+            self.i += 1;
+            match c {
+                '`' => break,
+                '\\' => match self.at(0) {
+                    Some(n) if matches!(n, '$' | '`' | '\\') || in_double && n == '"' => {
+                        body.push(n);
+                        self.i += 1;
+                    }
+                    _ => body.push('\\'),
+                },
+                c => body.push(c),
+            }
+        }
+        if self.nest < MAX_NEST {
+            let mut p = self.inner(&body, 1);
+            p.list(None, out);
+            self.take_back(p);
+        } else {
+            self.cut = true;
+        }
+        b.started = true;
+        b.word.extend(self.c[start..self.i].iter());
+    }
+
+    /// A reading of `text` inside this one, `deeper` levels down: arithmetic,
+    /// a backtick's body. It shares this reading's budget (`take_back`).
+    fn inner<'t>(&self, text: &'t [char], deeper: usize) -> Parser<'t> {
+        Parser {
+            c: text,
+            i: 0,
+            dialect: self.dialect,
+            nest: self.nest + deeper,
+            cut: false,
+            unclosed: Vec::new(),
+            bash: self.bash,
+            diverged: false,
+            scan: self.scan,
+        }
+    }
+
+    /// What a reading made by `inner` found and spent.
+    fn take_back(&mut self, mut p: Parser<'_>) {
+        self.cut |= p.cut;
+        self.diverged |= p.diverged;
+        self.unclosed.append(&mut p.unclosed);
+        self.scan = p.scan;
+    }
+
+    /// A command inside a word — `$( )`, `<( )` — opened by `skip`
     /// characters: its commands run first; the word keeps the text.
     fn nested(&mut self, b: &mut Builder, out: &mut Vec<Pipeline>, skip: usize, close: char) {
         let start = self.i;
@@ -508,8 +813,14 @@ impl Parser<'_> {
         Some(op)
     }
 
-    /// The lines of a here-document, up to its delimiter.
-    fn heredoc(&mut self, delim: &str, strip_tabs: bool) -> String {
+    /// The lines of a here-document, up to its delimiter, and whether the
+    /// line goes on to the next one's. Inside `$( )` bash also ends it at a
+    /// line that starts with the delimiter and has a `)` after it (`EOF)`):
+    /// the rest of that line is read on, and closes the substitution. One
+    /// whose delimiter never comes takes the rest of the text, which is read
+    /// as commands as well (`unclosed`).
+    fn heredoc(&mut self, delim: &str, strip_tabs: bool, in_sub: bool) -> (String, bool) {
+        let delim_chars: Vec<char> = delim.chars().collect();
         let mut body = String::new();
         while self.i < self.c.len() {
             let start = self.i;
@@ -517,21 +828,146 @@ impl Parser<'_> {
                 self.i += 1;
             }
             let line: String = self.c[start..self.i].iter().collect();
+            let end = self.i;
             if self.at(0) == Some('\n') {
                 self.i += 1;
             }
             let mut check = line.trim_end_matches('\r');
+            let mut from = start;
             if strip_tabs {
-                check = check.trim_start_matches('\t');
+                let tabs = check.len() - check.trim_start_matches('\t').len();
+                check = &check[tabs..];
+                from += tabs;
             }
             if check == delim {
-                break;
+                return (body, true);
+            }
+            if in_sub
+                && self.c[from..end].starts_with(&delim_chars)
+                && self.c[from + delim_chars.len()..end].contains(&')')
+            {
+                self.i = from + delim_chars.len();
+                return (body, false);
             }
             body.push_str(&line);
             body.push('\n');
         }
-        body
+        if !body.trim().is_empty() {
+            self.unclosed.push(body.clone());
+        }
+        (body, false)
     }
+}
+
+/// The text of bash's `$'…'` from just after its opening quote, which `i`
+/// leaves just past the closing one: `\n`, `\t`, `\e`, `\x73`, `\163`,
+/// `\u0073`, `\U00000073`, `\cA` read as what they stand for. An escape bash
+/// does not know stays as written, and a NUL ends the text, as in bash.
+fn ansi_c(c: &[char], i: &mut usize) -> String {
+    // Where it ends: the first quote no backslash escapes.
+    let start = *i;
+    let mut end = start;
+    while let Some(&ch) = c.get(end) {
+        if ch == '\'' {
+            break;
+        }
+        end += if ch == '\\' { 2 } else { 1 };
+    }
+    let end = end.min(c.len());
+    *i = (end + 1).min(c.len());
+    let text = &c[start..end];
+    let mut out: Vec<u8> = Vec::new();
+    let mut at = 0;
+    // Up to `most` digits in `radix`, and the value they spell.
+    let digits = |at: &mut usize, radix: u32, most: usize| -> Option<u32> {
+        let mut value = None;
+        for _ in 0..most {
+            let Some(d) = text.get(*at).and_then(|ch| ch.to_digit(radix)) else { break };
+            value = Some(value.unwrap_or(0) * radix + d);
+            *at += 1;
+        }
+        value
+    };
+    let put = |out: &mut Vec<u8>, ch: char| out.extend_from_slice(ch.encode_utf8(&mut [0u8; 4]).as_bytes());
+    while let Some(&ch) = text.get(at) {
+        at += 1;
+        if ch != '\\' {
+            put(&mut out, ch);
+            continue;
+        }
+        let Some(&e) = text.get(at) else {
+            out.push(b'\\');
+            break;
+        };
+        at += 1;
+        let byte = match e {
+            'a' => 0x07,
+            'b' => 0x08,
+            'e' | 'E' => 0x1b,
+            'f' => 0x0c,
+            'n' => b'\n',
+            'r' => b'\r',
+            't' => b'\t',
+            'v' => 0x0b,
+            '\\' | '\'' | '"' | '?' => e as u8,
+            '0'..='7' => {
+                at -= 1;
+                (digits(&mut at, 8, 3).unwrap_or(0) & 0xff) as u8
+            }
+            'x' => match digits(&mut at, 16, 2) {
+                Some(v) => v as u8,
+                None => {
+                    out.extend_from_slice(b"\\x");
+                    continue;
+                }
+            },
+            'u' | 'U' => {
+                let from = at;
+                match digits(&mut at, 16, if e == 'u' { 4 } else { 8 }).and_then(char::from_u32) {
+                    Some('\0') => 0,
+                    Some(ch) => {
+                        put(&mut out, ch);
+                        continue;
+                    }
+                    None => {
+                        out.push(b'\\');
+                        put(&mut out, e);
+                        text[from..at].iter().for_each(|&d| put(&mut out, d));
+                        continue;
+                    }
+                }
+            }
+            // A control character: `\cA` is 1, `\c?` is DEL, `\c\\` is 28.
+            'c' => match text.get(at) {
+                Some('?') => {
+                    at += 1;
+                    0x7f
+                }
+                Some('\\') => {
+                    at += if text.get(at + 1) == Some(&'\\') { 2 } else { 1 };
+                    0x1c
+                }
+                Some(&x) if x.is_ascii() => {
+                    at += 1;
+                    x.to_ascii_uppercase() as u8 & 0x1f
+                }
+                _ => {
+                    out.extend_from_slice(b"\\c");
+                    continue;
+                }
+            },
+            other => {
+                out.push(b'\\');
+                put(&mut out, other);
+                continue;
+            }
+        };
+        if byte == 0 {
+            break;
+        }
+        out.push(byte);
+    }
+    String::from_utf8_lossy(&out).into_owned()
 }
 
 // ── Programs ──────────────────────────────────────────────────────────────────
@@ -3089,15 +3525,14 @@ fn records(s: &Simple, later: &[Simple], needle: &str) -> bool {
 /// Whether every mention of `needle` in a command line is text that is only
 /// printed, searched or recorded (`records`), and nothing in the line runs
 /// what it is handed (`runs_handed`). Read as a POSIX shell and as PowerShell
-/// would read it: something left unread, a variable set to it, a mention the
-/// reading cannot place, and the answer is no. risk.rs lets a plain-text rule
-/// pass over such a line, and no other.
+/// would read it, in every reading (`readings`): something left unread, a
+/// variable set to it, a mention the reading cannot place, and the answer is
+/// no. risk.rs lets a plain-text rule pass over such a line, and no other.
 pub fn only_mentions(text: &str, needle: &str) -> bool {
     let needle = needle.to_lowercase();
     let count = |t: &str| t.to_lowercase().matches(needle.as_str()).count();
     let total = count(text);
-    [Dialect::Posix, Dialect::PowerShell].into_iter().all(|dialect| {
-        let reading = read(text, dialect);
+    [Dialect::Posix, Dialect::PowerShell].into_iter().flat_map(|dialect| readings(text, dialect)).all(|reading| {
         if reading.partial {
             return false;
         }
@@ -3938,11 +4373,193 @@ mod tests {
     }
 
     #[test]
+    fn a_heredoc_ends_where_bash_ends_it() {
+        let stages =
+            |text: &str| -> Vec<Simple> { parse(text, Dialect::Posix).into_iter().flat_map(|p| p.stages).collect() };
+        // Its delimiter with every kind of quoting taken off.
+        for text in [
+            "cat <<\\EOF\nhi\nEOF\nsudo id",
+            "cat <<E\\OF\nhi\nEOF\nsudo id",
+            "cat <<-\\EOF\n\thi\n\tEOF\nsudo id",
+            "cat <<$'EOF'\nhi\nEOF\nsudo id",
+            "cat <<$'E\\x4fF'\nhi\nEOF\nsudo id",
+            "cat <<$\"EOF\"\nhi\nEOF\nsudo id",
+            "cat <<\"E\"'O'F\nhi\nEOF\nsudo id",
+            // Inside `$( )`, a line that starts with it and closes the substitution.
+            "x=$(cat <<'EOF'\nhi\nEOF)\nsudo id",
+            "x=$(cat <<'EOF'\nhi\nEOFx )\nsudo id",
+        ] {
+            let all = stages(text);
+            assert!(all.iter().any(|s| s.words == ["sudo", "id"]), "{text:?}: {all:?}");
+            let cat = all.iter().find(|s| s.words.first().is_some_and(|w| w == "cat"));
+            assert!(cat.is_some_and(|s| s.heredoc.trim() == "hi"), "{text:?}: {cat:?}");
+        }
+        // Not outside a substitution, where `EOF)` is a line of text.
+        let all = stages("(cat <<EOF\nhi\nEOF)\nEOF\nls");
+        assert_eq!(all.iter().find(|s| s.words == ["cat"]).map(|s| s.heredoc.as_str()), Some("hi\nEOF)\n"));
+        assert!(all.iter().any(|s| s.words == ["ls"]));
+        // One whose delimiter never comes takes the rest, which is read as commands too.
+        let all = stages("cat <<EOF\nhi\nsudo id");
+        assert_eq!(all.iter().find(|s| s.words == ["cat"]).map(|s| s.heredoc.as_str()), Some("hi\nsudo id\n"));
+        assert!(all.iter().any(|s| s.words == ["sudo", "id"]), "{all:?}");
+    }
+
+    #[test]
+    fn a_backslash_before_a_letter_is_read_both_ways() {
+        // The program each command of each reading starts with.
+        let programs = |text: &str| -> Vec<Vec<String>> {
+            readings(text, Dialect::Posix)
+                .iter()
+                .map(|r| {
+                    r.pipes
+                        .iter()
+                        .flat_map(|p| &p.stages)
+                        .filter_map(|s| s.words.first().map(|w| base_name(w)))
+                        .collect()
+                })
+                .collect()
+        };
+        // Kept, and taken off as bash does: one reading names sudo.
+        assert_eq!(programs("s\\udo id"), vec![vec!["udo"], vec!["sudo"]]);
+        // So in a text handed over in quotes, which keep it the first time.
+        assert!(programs("bash -c 's\\udo id'")[1].contains(&"sudo".to_string()));
+        // A Windows path keeps its backslashes in the first reading.
+        let both = readings(r"copy x C:\Users\dev\a.txt", Dialect::Posix);
+        let words: Vec<&Vec<String>> = both.iter().map(|r| &r.pipes[0].stages[0].words).collect();
+        assert_eq!(words, [&vec!["copy", "x", r"C:\Users\dev\a.txt"], &vec!["copy", "x", "C:Usersdeva.txt"]]);
+        // Each reading follows its own `cd`.
+        let read_at = |text: &str| -> Vec<Vec<String>> {
+            readings(text, Dialect::Posix)
+                .iter()
+                .map(|r| writes(&r.pipes, "/p").0.into_iter().map(|w| w.path).collect())
+                .collect()
+        };
+        assert_eq!(
+            read_at("cd sub\\dir && echo x > out.txt"),
+            vec![vec!["/p/sub/dir/out.txt"], vec!["/p/subdir/out.txt"]]
+        );
+        // Nothing to take off, one reading: quotes keep their backslashes,
+        // `\$` and `\ ` are escapes both ways, PowerShell has none.
+        assert_eq!(readings(r#"echo 'a\b' "c\d" \$HOME a\ b"#, Dialect::Posix).len(), 1);
+        assert_eq!(readings(r"Get-ChildItem C:\Users\dev", Dialect::PowerShell).len(), 1);
+    }
+
+    #[test]
+    fn ansi_c_quotes_are_read_as_bash_reads_them() {
+        let decoded = |text: &str| {
+            let c: Vec<char> = text.chars().collect();
+            let mut i = 0;
+            let out = ansi_c(&c, &mut i);
+            assert!(i <= c.len());
+            out
+        };
+        assert_eq!(decoded(r"\x73udo'"), "sudo");
+        assert_eq!(decoded(r"\u0073udo'"), "sudo");
+        assert_eq!(decoded(r"\U00000073udo' rest"), "sudo");
+        assert_eq!(decoded(r"\163udo'"), "sudo");
+        assert_eq!(decoded(r#"a\tb\n\e\\\'\"\?'"#), "a\tb\n\u{1b}\\'\"?");
+        assert_eq!(decoded(r"\x4f4\0101'"), "O4\u{8}1");
+        assert_eq!(decoded(r"\cA\c?\c\\x'"), "\u{1}\u{7f}\u{1c}x");
+        assert_eq!(decoded(r"\xc3\xa9'"), "\u{e9}");
+        // What bash does not know stays as written; a NUL ends the text.
+        assert_eq!(decoded(r"\q\x\u\c'"), r"\q\x\u\c");
+        assert_eq!(decoded(r"\uD800'"), r"\uD800");
+        assert_eq!(decoded(r"ab\0cd'"), "ab");
+        // Unclosed, or a backslash at the very end: no panic.
+        assert_eq!(decoded(r"abc"), "abc");
+        assert_eq!(decoded("\\"), "\\");
+        assert_eq!(decoded(r"\x"), r"\x");
+        assert_eq!(words("echo $'\\x73udo' x$'y'z \"$'q'\" $\"d\""), vec![vec!["echo", "sudo", "xyz", "$'q'", "d"]]);
+    }
+
+    #[test]
     fn powershell_quotes_and_escapes() {
         let p = parse(r#"Set-Content -Path $env:APPDATA\Nobi\a.json -Value 'it''s'; echo "a`"b""#, Dialect::PowerShell);
         let all: Vec<Vec<String>> = p.into_iter().flat_map(|p| p.stages).map(|s| s.words).collect();
         assert_eq!(all[0], vec!["Set-Content", "-Path", r"$env:APPDATA\Nobi\a.json", "-Value", "it's"]);
         assert_eq!(all[1], vec!["echo", "a\"b"]);
+    }
+
+    #[test]
+    fn arithmetic_and_backticks_hide_no_command() {
+        let has = |text: &str, cmd: &[&str]| words(text).iter().any(|w| w == cmd);
+        // Substitutions inside arithmetic run, even between its quotes.
+        assert!(has("echo $(( $(id) ))", &["id"]));
+        assert!(has("echo $(( '$(id)' + 1 ))", &["id"]));
+        assert!(has("x=$(( `id` + 1 ))", &["id"]));
+        assert!(has("echo $(( 1 + $[ $(id) ] ))", &["id"]));
+        assert!(has("(( $(id) ))", &["id"]));
+        // `$((` and `((` that do not close as arithmetic are groups.
+        assert!(has("echo $((id) )", &["id"]));
+        assert!(has("((echo a); echo b)", &["echo", "a"]));
+        // `<<` in arithmetic is no here-document, so nothing after it is swallowed.
+        for text in ["((x = 1 << 2))\nsudo id", "(( x <<= 1 ))\nsudo id", "echo $[1<<2]\nsudo id"] {
+            assert!(has(text, &["sudo", "id"]), "{text:?}");
+        }
+        let all: Vec<Simple> =
+            parse("((x = 1 << 2))\nsudo id\n2\nls", Dialect::Posix).into_iter().flat_map(|p| p.stages).collect();
+        let shapes: Vec<(&[String], usize)> = all.iter().map(|s| (s.words.as_slice(), s.redirects.len())).collect();
+        assert_eq!(
+            shapes,
+            [(&["sudo".to_string(), "id".into()][..], 0), (&["2".into()][..], 0), (&["ls".into()][..], 0)]
+        );
+        // Arithmetic in a word stays in the word, with no redirection.
+        let p = parse("echo $((1 << 2)) $[3 > 1] x", Dialect::Posix);
+        assert_eq!(p[0].stages[0].words, ["echo", "$((1 << 2))", "$[3 > 1]", "x"]);
+        assert!(p[0].stages[0].redirects.is_empty());
+        let looped = parse("for ((i=0; i<3; i++)); do echo $i; done", Dialect::Posix);
+        assert!(looped.iter().flat_map(|p| &p.stages).all(|s| s.redirects.is_empty()));
+        assert_eq!(
+            words("for ((i=0; i<3; i++)); do echo $i; done"),
+            [vec!["for"], vec!["do", "echo", "$i"], vec!["done"]]
+        );
+        // A backtick's body loses a level of backslashes, then is read.
+        assert!(has("echo `echo \\`id\\``", &["id"]));
+        assert!(has("echo `echo \\$(id)`", &["id"]));
+        assert!(has("echo \"`echo \\\"hi\\\"`\"", &["echo", "hi"]));
+        assert!(has("echo `echo \\`echo \\\\\\`id\\\\\\`\\``", &["id"]));
+        // PowerShell has no arithmetic: `$((…))` is a subexpression.
+        let ps: Vec<Vec<String>> = parse("$x = $((Remove-Item a))", Dialect::PowerShell)
+            .into_iter()
+            .flat_map(|p| p.stages)
+            .map(|s| s.words)
+            .collect();
+        assert!(ps.contains(&vec!["Remove-Item".to_string(), "a".into()]), "{ps:?}");
+    }
+
+    #[test]
+    fn powershell_here_strings_are_one_word() {
+        let ps = |text: &str| -> Vec<Vec<String>> {
+            parse(text, Dialect::PowerShell).into_iter().flat_map(|p| p.stages).map(|s| s.words).collect()
+        };
+        let after = "\nSet-Location $env:USERPROFILE\\.claude\nSet-Content settings.json x";
+        let tail = [vec!["Set-Location", r"$env:USERPROFILE\.claude"], vec!["Set-Content", "settings.json", "x"]];
+        // Quotes inside are text: an apostrophe opens nothing.
+        for (text, value) in [
+            ("$x = @'\nit's\n'@", "it's"),
+            ("$x = @\"\nsay \"hi\n\"@", "say \"hi"),
+            ("$x = @\"\na`\"b\n\"@", "a\"b"),
+            ("$x = @'\r\nit's\r\n'@\r", "it's"),
+            ("$x = @' \t\nline 1\nline 2\n'@", "line 1\nline 2"),
+            ("$x = @'\n'@", ""),
+            ("$x = @'\n\n'@", ""),
+        ] {
+            let all = ps(&format!("{text}{after}"));
+            assert_eq!(all[0], ["$x", "=", value], "{text:?}");
+            assert_eq!(all[1..], tail, "{text:?}");
+        }
+        // What follows the closing quote is read on.
+        assert_eq!(ps("@'\nit's\n'@ | Out-File notes.txt"), vec![vec!["it's"], vec!["Out-File", "notes.txt"]]);
+        // `@"…"@` runs its subexpressions; `@'…'@` does not.
+        let all = ps("$x = @\"\n$(Remove-Item a)\n\"@\n$y = @'\n$(Remove-Item b)\n'@");
+        assert!(all.contains(&vec!["Remove-Item".to_string(), "a".into()]), "{all:?}");
+        assert!(!all.contains(&vec!["Remove-Item".to_string(), "b".into()]), "{all:?}");
+        // A closing quote not at the start of a line closes nothing; never
+        // closed, it takes the rest, as a quote does.
+        assert_eq!(ps("$x = @'\na\n '@\nls"), vec![vec!["$x", "=", "a\n '@\nls"]]);
+        // Not a here-string: something after the opening on its line, or bash.
+        assert_eq!(ps("echo @'x'"), vec![vec!["echo", "@x"]]);
+        assert_eq!(words("x=@'\nit'\nls"), vec![vec!["x=@\nit"], vec!["ls"]]);
     }
 
     #[test]
