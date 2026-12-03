@@ -503,7 +503,11 @@ Linux'ta YÜKSEK ve KRİTİK istekler basılı tutmayla değil, terminalde onayl
   öğeleri); macOS karantina işaretini kaldırmak
   (`xattr -d`); macOS anahtar zincirini okumak (`security find-generic-password`,
   `dump-keychain`); başka pencerelere sahte tıklama ya da tuş gönderen programlar (`xdotool`,
-  `ydotool`, `xte`, `xinput create-master`, XTest ya da uinput yükleyen bir betik); `mshta`, `regsvr32 /i:`, `certutil -urlcache`
+  `ydotool`, `xte`, `xinput create-master`, XTest ya da uinput yükleyen bir betik); bir ajanı
+  onayları ya da hook'ları kapalı başlatmak (`claude --dangerously-skip-permissions`, `codex --yolo`,
+  `gemini -y`) ve bir ajanın komut satırıyla MCP sunucusu eklemek (`claude mcp add`); git'e
+  komutun seçtiği bir programı çalıştırtmak (`git -c diff.external=…`, `git config core.pager …`,
+  `ext::` aktarımı); `mshta`, `regsvr32 /i:`, `certutil -urlcache`
   ya da `bitsadmin /transfer` gibi şüpheli yerleşik Windows araçları; PowerShell betik
   politikasını devre dışı bırakmak; kimlik ve sır dosyaları — bir programa `--env-file` ile
   yüklenen `.env` dahil (program yüklediğini ekrana yazdırabilir); bilinen veri sızdırma servisleri

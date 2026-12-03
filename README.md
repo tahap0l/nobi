@@ -497,7 +497,10 @@ On Linux, HIGH and CRITICAL requests are approved in the terminal instead of wit
   ones, LaunchAgents and LaunchDaemons, login items); removing the macOS quarantine flag (`xattr -d`);
   reading the macOS keychain (`security find-generic-password`, `dump-keychain`); programs that
   fake clicks or keystrokes in other windows (`xdotool`, `ydotool`, `xte`, `xinput create-master`,
-  a script that loads XTest or uinput); suspicious
+  a script that loads XTest or uinput); starting an agent with its approvals or hooks off
+  (`claude --dangerously-skip-permissions`, `codex --yolo`, `gemini -y`) and adding MCP servers
+  through an agent's CLI (`claude mcp add`); git told to run a program of the command's choosing
+  (`git -c diff.external=…`, `git config core.pager …`, the `ext::` transport); suspicious
   built-in Windows tools such as `mshta`,
   `regsvr32 /i:`, `certutil -urlcache` or `bitsadmin /transfer`; bypassing the PowerShell
   execution policy; credential and secret files, including a `.env` loaded into a program with

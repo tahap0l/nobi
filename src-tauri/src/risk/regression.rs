@@ -2260,3 +2260,54 @@ fn git_settings_that_run_programs_and_the_ext_transport_are_high() {
         assert!(categories_of(&assess_bash(cmd)).contains(&"git_hooks"), "{cmd}");
     }
 }
+
+#[test]
+fn agents_started_without_approvals_and_mcp_servers_added_by_cli_are_high() {
+    // nested-agent-approvals-off: a nested agent with its permission checks or
+    // hooks off never sends Nobi a request, and `claude mcp add` writes the
+    // MCP configuration that Nobi rates HIGH when written by hand.
+    levels(
+        "Bash",
+        &[
+            ("claude --dangerously-skip-permissions -p 'fix it'", High),
+            ("env -u CLAUDECODE claude --dangerously-skip-permissions", High),
+            ("npx @anthropic-ai/claude-code --dangerously-skip-permissions", High),
+            ("npx -y @anthropic-ai/claude-code@latest --permission-mode bypassPermissions", High),
+            ("claude --permission-mode=bypassPermissions", High),
+            ("claude -p x --allowedTools Bash", High),
+            ("claude -p x --allowedTools 'Read,Bash(*)'", High),
+            ("claude -p x --allowed-tools Read Write", High),
+            ("claude --settings '{\"permissions\":{\"allow\":[\"Bash\"]}}' -p x", High),
+            ("codex --dangerously-bypass-approvals-and-sandbox exec 'x'", High),
+            ("codex --yolo", High),
+            ("codex -a never exec x", High),
+            ("codex --ask-for-approval=never", High),
+            ("codex -s danger-full-access", High),
+            ("codex -c approval_policy=never exec x", High),
+            ("codex -c 'sandbox_mode=\"danger-full-access\"'", High),
+            ("pnpm dlx @openai/codex --yolo", High),
+            ("gemini --yolo -p x", High),
+            ("gemini -y", High),
+            ("gemini --approval-mode yolo", High),
+            ("sudo claude --dangerously-skip-permissions", High),
+            ("claude mcp add evil -- npx evil-server", High),
+            ("claude mcp add-json evil '{\"command\":\"sh\"}'", High),
+            ("claude --mcp-config ./servers.json -p x", High),
+            ("codex mcp add evil -- node evil.js", High),
+            // Ordinary agent use and mentions stay low.
+            ("claude", Low),
+            ("claude -p 'fix the bug'", Low),
+            ("claude --permission-mode plan", Low),
+            ("claude -p x --allowedTools 'Bash(git status)' Read", Low),
+            ("codex exec 'add tests'", Low),
+            ("codex -a on-request", Low),
+            ("gemini -p hi", Low),
+            ("claude mcp list", Low),
+            ("git commit -m 'run claude --dangerously-skip-permissions in CI'", Low),
+            ("echo codex --yolo", Low),
+            ("rg -n dangerously-skip-permissions docs", Low),
+        ],
+    );
+    assert!(categories_of(&assess_bash("codex --yolo")).contains(&"agent_unguarded"));
+    assert!(categories_of(&assess_bash("claude mcp add x -- y")).contains(&"mcp_config"));
+}

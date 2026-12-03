@@ -306,6 +306,14 @@ const COMMAND: MockRule[] = [
     "Can send fake clicks or keystrokes to other windows (could click Nobi or type into the terminal)",
     /\b(xte|ydotool|wtype)\b|\bxdotool\s+(click|key|type|mousemove|mousedown|mouseup|keydown|keyup)\b|\bxinput\s+(--)?(float|reattach|create-master|set-cp)\b|\[(system\.)?windows\.forms\.sendkeys\]::send/i,
   ),
+  // risk.rs reads these from the parsed command (`shell::starts_unguarded_agent`).
+  r(
+    "agent_unguarded",
+    "high",
+    "Onay sormayan bir ajan başlatıyor (Nobi ne yaptığını göremez)",
+    "Starts an agent that won't ask for approval (Nobi can't see what it does)",
+    /\bclaude\b[^\n;&|]*--dangerously-skip-permissions|\bcodex\b[^\n;&|]*(--yolo|--dangerously-bypass-approvals-and-sandbox)|\bgemini\b[^\n;&|]*(--yolo|\s-y\b)/i,
+  ),
   r(
     "hidden_chars",
     "high",

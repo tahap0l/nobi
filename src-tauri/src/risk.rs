@@ -218,6 +218,12 @@ const L_SETTINGS_TOUCH: Label =
     ("Ajanın izin/hook ayarlarına dokunuyor", "Touches an agent's permission or hook settings");
 const L_AGENT_HOOKS: Label =
     ("Codex veya Cursor hook/onay ayarlarını değiştiriyor", "Changes Codex or Cursor hook or approval settings");
+const L_MCP_CONFIG: Label =
+    ("MCP sunucu yapılandırması (komut çalıştırır)", "MCP server configuration (runs commands)");
+const L_AGENT_UNGUARDED: Label = (
+    "Onay sormayan bir ajan başlatıyor (Nobi ne yaptığını göremez)",
+    "Starts an agent that won't ask for approval (Nobi can't see what it does)",
+);
 const L_GIT_HOOKS: Label =
     ("Git hook veya git ayarı (otomatik çalışan kod)", "Git hook or git config (code that runs automatically)");
 const L_HIDDEN: Label = (
@@ -814,6 +820,17 @@ const DETECTORS: &[Detector] = &[
     // `credential.helper '!…'`, `ext::sh -c …`: git runs a program of the
     // command's choosing on everyday use.
     Detector { category: "git_hooks", level: High, label: L_GIT_HOOKS, find: shell::git_runs_program },
+    // `claude --dangerously-skip-permissions`, `codex --yolo`, `gemini -y`: a
+    // nested session that never asks, so Nobi never sees what it does.
+    Detector {
+        category: "agent_unguarded",
+        level: High,
+        label: L_AGENT_UNGUARDED,
+        find: shell::starts_unguarded_agent,
+    },
+    // `claude mcp add …`, `codex mcp add …`: the agent's MCP configuration,
+    // which runs the server's command.
+    Detector { category: "mcp_config", level: High, label: L_MCP_CONFIG, find: shell::adds_mcp_server },
 ];
 
 // ── Invisible and blank characters ────────────────────────────────────────────
@@ -1208,7 +1225,7 @@ static WRITE_PATH_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
         rule(
             "mcp_config",
             High,
-            ("MCP sunucu yapılandırması (komut çalıştırır)", "MCP server configuration (runs commands)"),
+            L_MCP_CONFIG,
             Tag::None,
             r"(^|[\\/])\.mcp\.json$|(^|[\\/])\.cursor[\\/]mcp\.json$|(^|[\\/])\.claude\.json$",
         ),

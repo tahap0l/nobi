@@ -4005,6 +4005,121 @@ fn git_key_runs(key: &str, value: &str) -> bool {
             && ends(".cmd")
 }
 
+/// The agent CLI a command starts and the arguments it gets: `claude`,
+/// `codex`, `gemini`, also run as a package (`npx @anthropic-ai/claude-code`,
+/// `pnpm dlx @openai/codex`).
+fn agent_cli<'a>(c: &'a Cmd) -> Option<(&'static str, &'a [String])> {
+    let name = c.name.trim_end_matches(".cmd").trim_end_matches(".ps1");
+    let agent = |n: &str| match n {
+        "claude" | "@anthropic-ai/claude-code" => Some("claude"),
+        "codex" | "@openai/codex" => Some("codex"),
+        "gemini" | "@google/gemini-cli" => Some("gemini"),
+        _ => None,
+    };
+    if let Some(a) = agent(name) {
+        return Some((a, c.args));
+    }
+    let mut i = match name {
+        "npx" | "bunx" | "pnpx" => 0,
+        "pnpm" | "yarn" if c.args.first().is_some_and(|a| a == "dlx") => 1,
+        _ => return None,
+    };
+    while c.args.get(i).is_some_and(|a| a.starts_with('-')) {
+        i += 1;
+    }
+    let package = c.args.get(i)?;
+    // `@scope/name@version` → `@scope/name`
+    let base = package.rsplit_once('@').filter(|(p, _)| !p.is_empty()).map_or(package.as_str(), |(p, _)| p);
+    agent(base).map(|a| (a, &c.args[i + 1..]))
+}
+
+/// The values of an option, `--name value` or `--name=value`; with `many`,
+/// every word up to the next option (`--allowedTools Read Bash`).
+fn values_of<'a>(args: &'a [String], names: &[&str], many: bool) -> Vec<&'a str> {
+    let mut out = Vec::new();
+    for (i, a) in args.iter().enumerate() {
+        if names.contains(&a.as_str()) {
+            let after = args[i + 1..].iter().take_while(|w| !w.starts_with('-'));
+            out.extend(after.take(if many { usize::MAX } else { 1 }).map(String::as_str));
+        } else if let Some(v) = names.iter().find_map(|n| a.strip_prefix(n).and_then(|r| r.strip_prefix('='))) {
+            out.push(v);
+        }
+    }
+    out
+}
+
+/// A tool list that lets the agent run or write anything without asking:
+/// `Bash`, `Bash(*)`, `PowerShell`, `Write`, `Edit`, an MCP tool, `*`.
+fn broad_tools(list: &str) -> bool {
+    list.split(|c: char| c == ',' || c.is_whitespace()).filter(|t| !t.is_empty()).any(|t| {
+        let t = t.to_ascii_lowercase();
+        matches!(
+            t.as_str(),
+            "bash" | "bash(*)" | "powershell" | "powershell(*)" | "write" | "edit" | "multiedit" | "notebookedit" | "*"
+        ) || t.starts_with("mcp__")
+    })
+}
+
+/// Whether AGENT is started with its permission checks or hooks off.
+fn agent_unguarded(agent: &str, args: &[String]) -> bool {
+    let has = |flag: &str| args.iter().any(|a| a == flag);
+    let lower = |v: &&str| v.to_ascii_lowercase();
+    match agent {
+        "claude" => {
+            has("--dangerously-skip-permissions")
+                || values_of(args, &["--permission-mode"], false)
+                    .iter()
+                    .any(|v| matches!(lower(v).as_str(), "bypasspermissions" | "auto"))
+                || values_of(args, &["--allowedTools", "--allowed-tools"], true).iter().any(|v| broad_tools(v))
+                || values_of(args, &["--settings"], false).iter().any(|v| {
+                    v.trim_start().starts_with('{')
+                        && ["bypassPermissions", "disableAllHooks", "\"allow\"", "\"hooks\""]
+                            .iter()
+                            .any(|k| v.contains(k))
+                })
+        }
+        "codex" => {
+            has("--dangerously-bypass-approvals-and-sandbox")
+                || has("--yolo")
+                || values_of(args, &["-a", "--ask-for-approval"], false).iter().any(|v| lower(v) == "never")
+                || values_of(args, &["-s", "--sandbox"], false).iter().any(|v| lower(v) == "danger-full-access")
+                || values_of(args, &["-c", "--config"], false).iter().any(|v| {
+                    let v: String = v.chars().filter(|c| !matches!(c, ' ' | '"' | '\'')).collect();
+                    matches!(
+                        v.to_ascii_lowercase().as_str(),
+                        "approval_policy=never" | "sandbox_mode=danger-full-access"
+                    )
+                })
+        }
+        "gemini" => {
+            has("--yolo")
+                || has("-y")
+                || values_of(args, &["--approval-mode"], false).iter().any(|v| lower(v) == "yolo")
+        }
+        _ => false,
+    }
+}
+
+/// An agent CLI started with its approvals or hooks off — `claude
+/// --dangerously-skip-permissions`, `codex --yolo`, `gemini -y`: the session
+/// it starts never asks, so Nobi never sees what it does.
+pub fn starts_unguarded_agent(pipes: &[Pipeline]) -> Option<String> {
+    first(pipes, |_, c| agent_cli(c).is_some_and(|(agent, args)| agent_unguarded(agent, args)))
+}
+
+/// An agent CLI told to add an MCP server — `claude mcp add`, `claude
+/// --mcp-config`, `codex mcp add`: a server is a program it will run.
+pub fn adds_mcp_server(pipes: &[Pipeline]) -> Option<String> {
+    first(pipes, |_, c| {
+        agent_cli(c).is_some_and(|(agent, args)| {
+            let words: Vec<&str> = args.iter().filter(|a| !a.starts_with('-')).map(String::as_str).collect();
+            let mcp_add = words.first() == Some(&"mcp")
+                && matches!(words.get(1).copied(), Some("add" | "add-json" | "add-from-claude-desktop"));
+            mcp_add || agent == "claude" && args.iter().any(|a| a == "--mcp-config" || a.starts_with("--mcp-config="))
+        })
+    })
+}
+
 /// A pager, editor or helper people set every day, or a plain on/off:
 /// `less -FRX`, `code --wait`, `vim`, `delta`, `store`, `false`. Anything with
 /// a path, a `!`, shell syntax or other arguments is a program of the

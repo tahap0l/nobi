@@ -395,7 +395,9 @@ Tool calls that Claude Code's own permission settings already allow, sessions ru
 permission checks turned off, and requests answered in the terminal (after **Hand to terminal**, a
 timeout, a pause, or while Nobi isn't running) are never reviewed by it. (In the Claude desktop
 app, where Nobi asks from `PreToolUse`, it does see calls the app's allow list would have let
-through — and makes them wait for the island.)
+through — and makes them wait for the island.) An agent's request to start such a session —
+`claude --dangerously-skip-permissions`, `codex --yolo`, `gemini -y` — is itself scored HIGH, so
+it needs your hold and is never approved automatically.
 
 **Fake keystrokes.** Any program can trigger a global hotkey. That's why the allow hotkey is off by
 default and limited to LOW risk; the deny hotkey can be triggered too, but denying is the safe
