@@ -14,6 +14,7 @@ import { t } from "./i18n";
 import { icon, owlMark } from "./icons";
 import { applyLanguage, initLanguage } from "./lang";
 import { TAB_IDS, WIZARD_ID, app, setNav, type Tab, type TabId } from "./nav";
+import { searchSettings, type Hit, type TabText } from "./search";
 import {
   applyIncoming,
   flush,
@@ -37,7 +38,7 @@ import { hakkindaTab } from "./tabs/hakkinda";
 import { kurallarTab } from "./tabs/kurallar";
 import { promptsTab } from "./tabs/prompts";
 import { applySettingsTheme } from "./theme";
-import { closeTopLayer, installKeyboardTraps, notice, toast, toggle } from "./ui";
+import { closeTopLayer, focusables, hasLayers, installKeyboardTraps, notice, toast, toggle } from "./ui";
 import { openWizard, wizardOpen } from "./wizard";
 
 const TABS: Record<TabId, Tab> = {
@@ -97,6 +98,23 @@ const alerts = h("div", { class: "content-alerts" });
 const inner = h("div", { class: "content-inner" });
 content.append(alerts, inner);
 const navButtons = new Map<TabId, { btn: HTMLButtonElement; label: HTMLElement; badge: HTMLElement }>();
+/** Search across every tab (search.ts); its results stand in for the tab list while it holds a query. */
+const searchIn = h("input", {
+  type: "text",
+  class: "input",
+  spellcheck: "false",
+  autocomplete: "off",
+  role: "combobox",
+  "aria-autocomplete": "list",
+  "aria-controls": "search-results",
+  "aria-expanded": "false",
+  "data-fk": "side-search",
+});
+const searchClear = h("button", { type: "button", class: "side-search-clear", hidden: true }, icon("close", 13));
+/** The shortcut, shown while the field is empty (the clear button takes its place). */
+const searchKey = h("kbd", { class: "side-search-key", "aria-hidden": "true" });
+const searchBox = h("div", { class: "search side-search" }, icon("search", 15), searchIn, searchKey, searchClear);
+const resultsEl = h("div", { class: "search-results", id: "search-results", role: "listbox", hidden: true });
 const sideFoot = h("div", { class: "side-foot" });
 const navEl = h("nav", { class: "nav" });
 const brandSub = h("span");
@@ -130,6 +148,15 @@ function buildShell() {
     navEl.append(btn);
   }
   closeBtn.addEventListener("click", closeWindow);
+  searchIn.addEventListener("input", () => {
+    picked = 0;
+    paintSearch();
+  });
+  searchIn.addEventListener("keydown", onSearchKey);
+  searchClear.addEventListener("click", () => {
+    clearSearch();
+    searchIn.focus();
+  });
 
   root.replaceChildren(
     h(
@@ -144,7 +171,9 @@ function buildShell() {
           owlMark(30),
           h("div", { class: "brand-text" }, h("strong", { text: "Nobi" }), brandSub),
         ),
+        searchBox,
         navEl,
+        resultsEl,
         sideFoot,
       ),
       h(
@@ -167,6 +196,13 @@ function buildShell() {
 /** Everything in the shell that has words in it; repainted when the language changes. */
 function paintShellTexts() {
   navEl.setAttribute("aria-label", t("shell.navLabel"));
+  searchIn.placeholder = t("shell.searchPh");
+  searchKey.textContent = getPlatform() === "macos" ? "⌘K" : "Ctrl K";
+  searchIn.setAttribute("aria-label", t("shell.searchAria"));
+  searchClear.title = t("shell.searchClear");
+  searchClear.setAttribute("aria-label", t("shell.searchClear"));
+  resultsEl.setAttribute("aria-label", t("shell.searchResults"));
+  if (searchIn.value) paintSearch();
   brandSub.textContent = t("shell.settings");
   closeBtn.title = t("shell.closeTitle");
   closeBtn.setAttribute("aria-label", t("shell.closeAria"));
@@ -337,6 +373,160 @@ function showWarning(w: SettingsWarning) {
   toast(w.detail ? `${text} (${w.detail})` : text, "error");
 }
 
+// ── Search ────────────────────────────────────────────────────────────────────
+
+let hits: Hit[] = [];
+/** The result Enter opens (↑ and ↓ move it). */
+let picked = 0;
+
+function tabTexts(): TabText[] {
+  return TAB_IDS.map((id) => ({ id, title: TABS[id].title(), subtitle: TABS[id].subtitle() }));
+}
+
+function paintSearch() {
+  const query = searchIn.value;
+  const on = query.trim().length > 0;
+  searchClear.hidden = !query;
+  searchKey.hidden = !!query;
+  navEl.hidden = on;
+  resultsEl.hidden = !on;
+  searchIn.setAttribute("aria-expanded", String(on));
+  searchIn.removeAttribute("aria-activedescendant");
+  hits = on ? searchSettings(query, tabTexts()) : [];
+  picked = Math.min(picked, Math.max(0, hits.length - 1));
+  if (!on) {
+    resultsEl.replaceChildren();
+    return;
+  }
+  if (!hits.length) {
+    resultsEl.replaceChildren(h("p", { class: "search-none", role: "status", text: t("shell.searchNone") }));
+    return;
+  }
+  resultsEl.replaceChildren(
+    ...hits.map((hit, i) => {
+      const main = hit.row ?? hit.card ?? hit.tabTitle;
+      const path =
+        hit.kind === "tab" ? TABS[hit.tab].subtitle() : hit.kind === "card" ? hit.tabTitle : `${hit.tabTitle} › ${hit.card}`;
+      const b = h(
+        "button",
+        { type: "button", class: "search-hit", role: "option", id: `search-hit-${i}`, tabindex: "-1", title: `${main} — ${path}` },
+        icon(TABS[hit.tab].icon, 15),
+        h("span", { class: "search-hit-text" }, h("span", { class: "search-hit-main", text: main }), h("span", { class: "search-hit-path", text: path })),
+      );
+      b.addEventListener("click", () => openHit(hit));
+      return b;
+    }),
+  );
+  markPicked();
+}
+
+function markPicked() {
+  resultsEl.querySelectorAll<HTMLElement>(".search-hit").forEach((b, i) => {
+    b.classList.toggle("on", i === picked);
+    b.setAttribute("aria-selected", String(i === picked));
+    if (i === picked) {
+      searchIn.setAttribute("aria-activedescendant", b.id);
+      b.scrollIntoView({ block: "nearest" });
+    }
+  });
+}
+
+function clearSearch() {
+  searchIn.value = "";
+  picked = 0;
+  paintSearch();
+}
+
+function onSearchKey(e: KeyboardEvent) {
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    if (!hits.length) return;
+    e.preventDefault();
+    picked = (picked + (e.key === "ArrowDown" ? 1 : -1) + hits.length) % hits.length;
+    markPicked();
+  } else if (e.key === "Enter") {
+    e.preventDefault();
+    const hit = hits[picked];
+    if (hit) openHit(hit);
+  } else if (e.key === "Escape" && searchIn.value) {
+    // Esc empties the field first; an empty field lets Esc close the window.
+    e.preventDefault();
+    clearSearch();
+  }
+}
+
+/** The card or row a result names, on the tab now drawn; null while it isn't there (yet). */
+function findTarget(hit: Hit): HTMLElement | null {
+  if (!hit.card) return null;
+  const card = [...inner.querySelectorAll<HTMLElement>("section.card")].find(
+    (c) => c.querySelector(".card-title")?.textContent?.trim() === hit.card,
+  );
+  if (!card || !hit.row) return card ?? null;
+  // The innermost element that says exactly the row's label, and the row around it.
+  const says = (el: Element) => el.textContent?.trim() === hit.row;
+  const label = [...card.querySelectorAll<HTMLElement>("*")].find((el) => says(el) && ![...el.children].some(says));
+  return label?.closest<HTMLElement>(".row, .hk-row, .sound-row, .check, .field, .promise, button") ?? label ?? card;
+}
+
+/** How long a result's card or row stays lit (`.search-glow`). */
+const GLOW_MS = 1800;
+/** What a result lit up, and when: a redraw of the tab (its data came in) lights it again where it was. */
+let glow: { hit: Hit; at: number } | null = null;
+
+/** Lights `target`, `elapsed` ms into the glow (a redrawn copy carries on, not over). */
+function light(target: HTMLElement, elapsed: number) {
+  target.classList.remove("search-glow");
+  target.style.animationDelay = elapsed ? `-${Math.round(elapsed)}ms` : "";
+  void target.offsetWidth;
+  target.classList.add("search-glow");
+  window.setTimeout(() => target.classList.remove("search-glow"), Math.max(0, GLOW_MS - elapsed));
+}
+
+/** After a redraw of the visible tab: the glow, if one is still going, moves to the new copy. */
+function relight() {
+  if (!glow) return;
+  const elapsed = performance.now() - glow.at;
+  if (elapsed >= GLOW_MS || active !== glow.hit.tab) {
+    glow = null;
+    return;
+  }
+  const target = findTarget(glow.hit);
+  if (!target) return;
+  // Just jumped to: what came in may have moved it, so it goes back in the middle.
+  if (elapsed < 1000) target.scrollIntoView({ block: "center" });
+  light(target, elapsed);
+}
+
+/** How long to keep looking for a card that a tab draws once its data is in (History). */
+const POINT_TRIES_MS = [0, 120, 300, 700, 1200];
+
+/** Scrolls to what a result names, lights it up for a moment and moves the keyboard there. */
+function pointAt(hit: Hit, attempt = 0) {
+  if (active !== hit.tab) return;
+  const target = findTarget(hit);
+  if (!target) {
+    const next = POINT_TRIES_MS[attempt + 1];
+    if (next != null) window.setTimeout(() => pointAt(hit, attempt + 1), next);
+    return;
+  }
+  // At once, not smoothly: a tab that redraws once its data is in would stop a
+  // smooth scroll half way (relight puts it back in the middle instead).
+  target.scrollIntoView({ block: "center" });
+  glow = { hit, at: performance.now() };
+  light(target, 0);
+  // A row's own control takes the keyboard; for a card, its title does.
+  const control = hit.kind === "row" ? (target.matches("button") ? target : focusables(target)[0]) : null;
+  const focus = control ?? target.querySelector<HTMLElement>(".card-title") ?? target;
+  if (!control) focus.tabIndex = -1;
+  focus.focus({ preventScroll: true });
+}
+
+function openHit(hit: Hit) {
+  clearSearch();
+  go(hit.tab);
+  if (hit.kind === "tab") navButtons.get(hit.tab)?.btn.focus();
+  else pointAt(hit);
+}
+
 // ── Routing ───────────────────────────────────────────────────────────────────
 
 function rerenderActive() {
@@ -353,6 +543,7 @@ function rerenderActive() {
   }
   inner.replaceChildren(TABS[active].render());
   content.scrollTop = scroll;
+  relight();
   if (fk) {
     const el = inner.querySelector<HTMLElement>(`[data-fk="${CSS.escape(fk)}"]`);
     if (el) {
@@ -424,6 +615,16 @@ window.addEventListener("keydown", (e) => {
   e.preventDefault();
   if (closeTopLayer()) return;
   closeWindow();
+});
+
+// Ctrl+K or Ctrl+F (⌘ on a Mac) goes to the search field, unless a dialog is open.
+window.addEventListener("keydown", (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+  if (e.key.toLowerCase() !== "k" && e.key.toLowerCase() !== "f") return;
+  if (hasLayers() || wizardOpen()) return;
+  e.preventDefault();
+  searchIn.focus();
+  searchIn.select();
 });
 
 // Ctrl+1…9 opens the first nine tabs, Ctrl+0 the tenth (About).

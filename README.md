@@ -140,6 +140,9 @@ needs you, it folds away into the top edge of the screen.
   export (an import takes only Nobi's own settings files, and both an import and a reset keep a
   dated copy of the settings they replace), and an English or Turkish UI that follows your system
   language.
+- **Search the settings.** The field over the settings tabs (`Ctrl+K`, `⌘K` on a Mac) finds a tab,
+  a card or a single setting by the words the window shows, in either language and with or
+  without Turkish letters (`guvenlik` finds Güvenlik); Enter or a click opens it and lights it up.
 
 ### 🔒 Privacy
 

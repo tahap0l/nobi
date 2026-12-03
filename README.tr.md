@@ -139,6 +139,9 @@ olmadığında ekranın üst kenarına çekilir.
   içe ve dışa aktarma (içe aktarma yalnızca Nobi'nin kendi ayar dosyalarını kabul eder; içe
   aktarma da sıfırlama da yerini aldıkları ayarların tarihli bir kopyasını saklar); sistem diline
   göre kendiliğinden Türkçe ya da İngilizce arayüz.
+- **Ayarlarda arama.** Ayar sekmelerinin üstündeki alan (`Ctrl+K`, Mac'te `⌘K`) bir sekmeyi, bir
+  kartı ya da tek bir ayarı pencerenin gösterdiği sözcüklerle bulur; iki dilde de, Türkçe harflerle
+  ya da onlarsız (`guvenlik`, Güvenlik'i bulur). Enter ya da tıklama onu açar ve bir an parlatır.
 
 ### 🔒 Gizlilik
 
