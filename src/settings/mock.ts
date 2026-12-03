@@ -1310,6 +1310,16 @@ function localise(e: MockEntry): HistoryEntry {
 }
 
 const RANK_STR: Record<string, number> = { low: 0, medium: 1, high: 2, critical: 3 };
+const LEVELS = ["low", "medium", "high", "critical"] as const;
+
+/**
+ * The level an entry is filtered and counted by (audit.rs `effective_rank`):
+ * the higher of the decided level and the engine's own, so a rule that lowered
+ * a request never hides it from a level filter or the risk mix.
+ */
+function effectiveRank(e: HistoryEntry): number {
+  return Math.max(RANK_STR[e.level] ?? 0, e.engineLevel ? (RANK_STR[e.engineLevel] ?? 0) : 0);
+}
 
 /**
  * As audit.rs folds the search and every field it looks in: lower case, the dot
@@ -1340,7 +1350,7 @@ function query(all: HistoryEntry[], f: AuditFilter): HistoryEntry[] {
       (e) =>
         (!f.since || e.ts >= f.since) &&
         (!f.until || e.ts <= f.until) &&
-        (!f.level || RANK_STR[e.level] >= RANK_STR[f.level]) &&
+        (!f.level || effectiveRank(e) >= RANK_STR[f.level]) &&
         (!f.decision || e.decision === f.decision) &&
         (!f.by || e.by === f.by) &&
         (!project || e.project.toLowerCase() === project) &&
@@ -1414,7 +1424,7 @@ function stats(all: HistoryEntry[], days: number, dayStarts?: number[]): AuditSt
       s.unanswered++;
       rows[idx].none++;
     }
-    s[e.level as RiskLevel]++;
+    s[LEVELS[effectiveRank(e)]]++;
     if (["rule", "trusted", "session"].includes(e.by)) s.automatic++;
     if (["user", "hotkey", "batch"].includes(e.by)) waits.push(e.ms);
     projects.set(e.project, (projects.get(e.project) ?? 0) + 1);

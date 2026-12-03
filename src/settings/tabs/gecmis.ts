@@ -562,16 +562,20 @@ function filterBar(): HTMLElement {
     h(
       "div",
       { class: "filter-selects" },
-      select(
-        [
-          ["", t("hist.anyLevel")],
-          ["medium", t("hist.minMedium")],
-          ["high", t("hist.minHigh")],
-          ["critical", t("hist.onlyCritical")],
-        ] as const,
-        f.level,
-        (v) => ((f.level = v), refilter()),
-        { fk: "fLevel", label: t("hist.minLevelAria") },
+      // A request a rule lowered matches by the engine's level too (audit.rs).
+      Object.assign(
+        select(
+          [
+            ["", t("hist.anyLevel")],
+            ["medium", t("hist.minMedium")],
+            ["high", t("hist.minHigh")],
+            ["critical", t("hist.onlyCritical")],
+          ] as const,
+          f.level,
+          (v) => ((f.level = v), refilter()),
+          { fk: "fLevel", label: t("hist.minLevelAria") },
+        ),
+        { title: t("hist.minLevelTip") },
       ),
       select(
         [

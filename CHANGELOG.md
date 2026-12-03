@@ -219,6 +219,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   which passes on those three alone.
 
 ### Fixed
+- **The history's risk filter finds what a rule lowered.** A request the engine scored HIGH or
+  CRITICAL that a rule re-scored LOW kept its engine level beside the decision, but the "HIGH or
+  higher" and "CRITICAL only" filters, their exports and the risk mix looked only at the decided
+  level, so it vanished from the very views meant to review it. They now go by the higher of the
+  two, as the level select's tooltip says; a level a rule raised counts at the raised one.
+- **Linux: the XFixes version is asked for the way libXfixes answers.** The island's click-through
+  shape passed the minor version as a read-only place, which libXfixes writes to — undefined
+  behaviour in Rust, harmless with today's compiler but free to break with tomorrow's. It is now a
+  mutable place.
 - **One result closes one card.** A permission request carries no tool-use id, so a tool's
   result finds its card by the tool and its input — and when two identical requests waited at once
   (parallel subagents share their session), the first result closed both, as answered elsewhere,

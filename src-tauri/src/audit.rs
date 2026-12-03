@@ -125,7 +125,9 @@ fn current_labels() -> HashMap<&'static str, &'static str> {
 pub struct Filter {
     /// Free text, matched against target, project, tool, labels and rule.
     pub text: String,
-    /// Minimum level: "", low, medium, high or critical.
+    /// Minimum level: "", low, medium, high or critical — by the higher of
+    /// the decided level and the engine's own (C-22), so a rule that lowered
+    /// a request never hides it from a level filter or an export.
     pub level: String,
     pub decision: String,
     pub by: String,
@@ -205,6 +207,13 @@ fn rank(level: &str) -> u8 {
         "critical" => 3,
         _ => 0,
     }
+}
+
+/// The level an entry is filtered and counted by: the higher of the decided
+/// level and the engine's own, so the history never understates what was let
+/// through (C-22). A rule that raised a level is counted at the raised one.
+fn effective_rank(e: &Entry) -> u8 {
+    rank(&e.level).max(e.engine_level.as_deref().map_or(0, rank))
 }
 
 /// Text as the history search compares it: lower case, with Turkish's dotted
@@ -511,7 +520,7 @@ impl Log {
                 .filter(|e| {
                     (f.since == 0 || e.ts >= f.since)
                         && (f.until == 0 || e.ts <= f.until)
-                        && (f.level.is_empty() || rank(&e.level) >= rank(&f.level))
+                        && (f.level.is_empty() || effective_rank(e) >= rank(&f.level))
                         && (f.decision.is_empty() || e.decision == f.decision)
                         && (f.by.is_empty() || e.by == f.by)
                         && (project.is_empty() || fold(&e.project) == project)
@@ -582,10 +591,11 @@ impl Log {
                         row.none += 1;
                     }
                 }
-                match e.level.as_str() {
-                    "medium" => s.medium += 1,
-                    "high" => s.high += 1,
-                    "critical" => s.critical += 1,
+                // The risk mix counts as the level filter matches.
+                match effective_rank(e) {
+                    1 => s.medium += 1,
+                    2 => s.high += 1,
+                    3 => s.critical += 1,
                     _ => s.low += 1,
                 }
                 if matches!(e.by.as_str(), "rule" | "trusted" | "session") {
@@ -1218,6 +1228,33 @@ mod tests {
         let rows: Vec<&str> = csv.lines().skip(1).collect();
         assert!(rows[0].ends_with(",\"high\""), "{}", rows[0]);
         assert!(rows[1].ends_with(",\"\""), "{}", rows[1]);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// level-filter-ignores-engine-level: a request a rule lowered matches a
+    /// level filter, an export and the risk mix by the engine's own level; one
+    /// a rule raised, by the raised level.
+    #[test]
+    fn a_rule_that_lowered_a_level_hides_nothing_from_the_filter_or_the_mix() {
+        let dir = tmp("effective");
+        let log = Log::new(&dir);
+        let now = now_ms();
+        let mut lowered = entry(now - 5000, "low", "allow", "user", "rm -rf dist");
+        lowered.engine_level = Some("high".into());
+        log.append(lowered, 10).unwrap();
+        log.append(entry(now - 4000, "high", "deny", "user", "git push --force"), 10).unwrap();
+        log.append(entry(now - 3000, "critical", "deny", "rule", "curl x | sh"), 10).unwrap();
+        let mut raised = entry(now - 2000, "critical", "deny", "rule", "npm publish");
+        raised.engine_level = Some("medium".into());
+        log.append(raised, 10).unwrap();
+        log.append(entry(now - 1000, "low", "allow", "user", "npm test"), 10).unwrap();
+        let total =
+            |level: &str| log.query_up_to(&Filter { level: level.into(), ..Filter::default() }, usize::MAX).total;
+        assert_eq!((total("high"), total("critical"), total("medium"), total("")), (4, 2, 4, 5));
+        let high = log.query(&Filter { level: "high".into(), ..Filter::default() });
+        assert!(high.entries.iter().any(|e| e.target == "rm -rf dist"));
+        let s = log.stats_at(now, 7, 0, None);
+        assert_eq!((s.low, s.medium, s.high, s.critical), (1, 0, 2, 2));
         let _ = std::fs::remove_dir_all(dir);
     }
 

@@ -1507,6 +1507,10 @@ const M = {
   "hist.minHigh": ["En az YÜKSEK", "HIGH or higher"],
   "hist.onlyCritical": ["Sadece KRİTİK", "CRITICAL only"],
   "hist.minLevelAria": ["En düşük risk", "Minimum risk"],
+  "hist.minLevelTip": [
+    "Bir kuralın düşürdüğü istekler, risk motorunun bulduğu seviyeyle de eşleşir; risk dağılımı da onları o seviyede sayar.",
+    "Requests a rule lowered also match by the level the risk engine found, and the risk mix counts them at that level.",
+  ],
   "hist.anyDecision": ["Her karar", "Any decision"],
   "hist.decisionAria": ["Karar", "Decision"],
   "hist.anyBy": ["Kim karar verdi", "Decided by: anyone"],
