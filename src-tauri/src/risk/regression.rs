@@ -2811,3 +2811,20 @@ fn killing_every_process_is_high_and_force_kills_are_medium() {
         ],
     );
 }
+
+#[test]
+fn find_patterns_cost_bounded_time() {
+    // glob-matches-unbounded: a `find … -path PATTERN -delete` with long words
+    // took seconds to score; matching is now bounded per request.
+    let long = "*a".repeat(3000);
+    let started = std::time::Instant::now();
+    let a = assess_bash(&format!("find ~ -path '{long}' -delete"));
+    assert!(started.elapsed() < std::time::Duration::from_secs(3), "{:?}", started.elapsed());
+    assert!(a.level >= High, "{:?}", a.level);
+    let started = std::time::Instant::now();
+    let word = "x".repeat(2000);
+    let _ = assess_bash(&format!("find ~ -name '*{word}*{word}*' -path '*{word}*' -delete"));
+    assert!(started.elapsed() < std::time::Duration::from_secs(3), "{:?}", started.elapsed());
+    // Real sweeps are matched as before.
+    assert_eq!(levels_of("find ~/.claude -name settings.json -delete"), Critical);
+}

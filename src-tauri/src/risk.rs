@@ -1424,6 +1424,9 @@ struct Found {
     unread: bool,
     /// Names checked that the request did not spell out (`check_derived`).
     derived: usize,
+    /// Work spent matching a find's patterns against protected names, which
+    /// is pattern length × name length per match: bounded per request.
+    glob_work: usize,
 }
 
 /// Names a request may be checked for beyond those it spells out — what
@@ -1431,6 +1434,11 @@ struct Found {
 /// or distinct patterns in one command are no real command; past this the
 /// rest is left to the person reading the card (`unreadable`).
 const MAX_DERIVED: usize = 8192;
+/// Pattern × name characters a request may spend on find's patterns; past
+/// it, the rest is left to the person reading the card (`unreadable`).
+const MAX_GLOB_WORK: usize = 20_000_000;
+/// No real `-name`/`-path` pattern or start folder is this long.
+const MAX_SWEEP_TEXT: usize = 4096;
 
 /// What working out the names one pattern may stand for costs, in derived checks.
 const PATTERN_COST: usize = 16;
@@ -2835,9 +2843,17 @@ fn reading_findings(
             }
             continue;
         }
+        // A pattern or start longer than any real one stands for anything.
+        let huge = sweep.names.iter().chain(&sweep.paths).any(|p| p.len() > MAX_SWEEP_TEXT)
+            || sweep.starts.iter().any(|(raw, _)| raw.len() > MAX_SWEEP_TEXT);
+        found.unread |= huge;
         for (raw, start) in &sweep.starts {
             let start = leads_to(start, home);
             for probe in swept(&start, home) {
+                if found.glob_work > MAX_GLOB_WORK {
+                    found.unread = true;
+                    break;
+                }
                 let rel = probe.get(start.trim_end_matches('/').len()..).unwrap_or("").trim_start_matches('/');
                 let file = probe.rsplit('/').next().unwrap_or("");
                 let spelled = [
@@ -2846,8 +2862,15 @@ fn reading_findings(
                     format!("./{rel}"),
                     format!("{}/{rel}", raw.trim_end_matches('/')),
                 ];
-                if sweep.names.iter().all(|n| glob_matches(n, file))
-                    && sweep.paths.iter().all(|p| spelled.iter().any(|s| glob_matches(p, s)))
+                found.glob_work += sweep.names.iter().map(|n| n.len() * file.len()).sum::<usize>()
+                    + sweep
+                        .paths
+                        .iter()
+                        .map(|p| p.len() * spelled.iter().map(String::len).sum::<usize>())
+                        .sum::<usize>();
+                if huge
+                    || sweep.names.iter().all(|n| glob_matches(n, file))
+                        && sweep.paths.iter().all(|p| spelled.iter().any(|s| glob_matches(p, s)))
                 {
                     if sweep.meta {
                         // Only permissions or owner: Nobi's own files (`chmod -x` on its relay).
