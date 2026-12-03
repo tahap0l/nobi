@@ -2961,3 +2961,63 @@ fn an_inline_program_that_only_parses_its_input_does_not_run_it() {
     }
     assert!(misses.is_empty(), "{misses:#?}");
 }
+
+#[test]
+fn text_handed_over_is_read_where_it_runs() {
+    // risk-shell#handed-text-read-out-of-order: what `bash -c`, `eval`, a
+    // here-document or `| sh` runs was read after the whole line, in the
+    // folder and with the variables the line ended with.
+    let mut misses = Vec::new();
+    for (want, c) in [
+        (Critical, "cd ~/.claude && bash -c 'echo {} > settings.json' && cd -"),
+        (Critical, "cd ~/.claude\nbash <<'EOF'\necho {} > settings.json\nEOF\ncd /tmp"),
+        (Critical, "cd ~/.claude; eval 'echo {} > settings.json'; cd /tmp"),
+        (Critical, "D=~/.claude; eval 'echo {} > $D/settings.json'; D=/tmp"),
+        (Critical, "cd ~/.claude && echo 'echo {} > settings.json' | sh && cd /tmp"),
+        (Critical, "cd /tmp && eval 'cd ~/.claude' && echo {} > settings.json"),
+        // What a shell of its own changes ends with it.
+        (Critical, "cd ~/.claude && (cd /tmp) && echo {} > settings.json"),
+        (Critical, "cd ~/.claude && x=$(cd /tmp) && echo {} > settings.json"),
+        (Critical, "cd ~/.claude && x=`cd /tmp` && echo {} > settings.json"),
+        (Critical, "cd ~/.claude && cat <(cd /tmp) && echo {} > settings.json"),
+        (Critical, "cd ~/.claude && bash -c 'cd /tmp' && echo {} > settings.json"),
+        (Critical, "D=~/.claude; bash -c 'D=/tmp'; echo {} > $D/settings.json"),
+        (Critical, "cd ~/.claude; cd /tmp | cat; echo {} > settings.json"),
+        (Critical, "cd ~/.claude; cd /tmp & echo {} > settings.json"),
+        (Critical, "cd ~/.claude; cd /a && cd /tmp & echo {} > settings.json"),
+        (Critical, "cd ~/.claude; (cd /tmp; true) & echo {} > settings.json"),
+        (Critical, "cd ~/.claude; { cd /a; cd /tmp; } & echo {} > settings.json"),
+        // The same text handed over again after a change of folder is read again.
+        (Critical, "cd /tmp && bash -c 'echo {} > settings.json'; cd ~/.claude && bash -c 'echo {} > settings.json'"),
+        (Critical, "cd /tmp; eval 'echo {} > settings.json'; cd ~/.claude; eval 'echo {} > settings.json'"),
+        // A trap runs as its shell ends, where that shell is by then.
+        (Critical, "cd /tmp; (cd ~/.claude; trap 'echo {} > settings.json' EXIT); true"),
+        // A subshell, a substitution or a pipe that does not move the folder
+        // keeps the line where it was.
+        (Low, "cd ~/.claude && (cd /tmp && echo {} > settings.json)"),
+        (Low, "(cd ~/.claude) && echo hi > notes.txt"),
+        (Low, "x=$(cd ~/.claude && pwd) && echo hi > notes.txt"),
+        (Low, "cd ~/.claude | cat; echo hi > notes.txt"),
+    ] {
+        if bash(c) != want {
+            misses.push(format!("{:?} (want {want:?}) {c}", bash(c)));
+        }
+    }
+    assert!(misses.is_empty(), "{misses:#?}");
+    // The last stage of a pipe runs in this shell in zsh and in one of its own
+    // in bash: where the next command runs is not known.
+    let a = assess_bash("cd ~/.claude; true | cd /tmp; echo {} > settings.json");
+    assert!(a.level >= High && a.manual_review, "{:?}", a.level);
+    // PowerShell's groups and subexpressions are not shells of their own:
+    // the folder they move to is where the next command runs.
+    let ps = |c: &str| tool("PowerShell", json!({ "command": c })).level;
+    assert_eq!(ps("(Set-Location ~/.claude); Set-Content settings.json '{}'"), Critical);
+    assert_eq!(ps("$x = $(Set-Location ~/.claude); Set-Content settings.json '{}'"), Critical);
+    assert_eq!(ps("Set-Location ~/.claude | Out-Null; Set-Content settings.json '{}'"), Critical);
+    // Its `&` before a command is the call operator, not the background.
+    assert_eq!(ps("Set-Location ~/.claude; & Set-Content settings.json '{}'"), Critical);
+    assert_eq!(ps("Set-Location ~/.claude && & Set-Content settings.json '{}'"), Critical);
+    // cmd's `&` only separates commands, and its `( … )` only groups them.
+    assert_eq!(bash("cmd /c \"cd ~/.claude & echo {} > settings.json\""), Critical);
+    assert_eq!(bash("cmd /c \"(cd ~/.claude) & echo {} > settings.json\""), Critical);
+}

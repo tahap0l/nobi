@@ -95,6 +95,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   risk engine also scores a monorepo publish (`pnpm -r publish`, `npm -w pkg publish`,
   `yarn npm publish`, `lerna publish`, `changeset publish`, `cargo +nightly publish`) HIGH, as it
   did `npm publish`.
+- **Commands handed over are judged where they run.** What `bash -c`, `eval`, a here-document fed
+  to a shell or `echo … | sh` runs was read after the whole line, in the folder and with the
+  variables the line ended with, so `cd ~/.claude && bash -c 'echo {} > settings.json' && cd -`
+  was LOW; and a `cd` inside a subshell, a `$( … )`, a `bash -c` string, a stage of a pipe or a
+  chain sent to the background (`&`) moved every command after it. Each text handed over is now
+  read right after the command that hands it over, and what a shell of its own changes ends with
+  that shell (PowerShell's groups and cmd's `&` and `( … )` keep theirs, as they do). The same text
+  handed over again after a change of folder is read again, and a trap is read as its shell ends.
+  A `cd` in the last stage of a pipe, which zsh keeps and bash does not, leaves the folder unknown:
+  a person decides.
 
 ### Fixed
 - **Linux: a `GDK_BACKEND` list no longer leaves the island on Wayland.** With
