@@ -183,11 +183,12 @@ Write and edit requests show the whole content, and every edit of a multi-edit. 
 - invisible and direction-changing characters — zero-width characters and direction marks, the
   Arabic letter mark, bidirectional embeddings, overrides and isolates, word joiners, the soft
   hyphen, the combining grapheme joiner, the Mongolian vowel separator, Hangul fillers, tag
-  characters, variation selectors, line and paragraph separators, the zero-width no-break space,
+  characters, hieroglyph format controls, variation selectors, line and paragraph separators, the zero-width no-break space,
   the characters Unicode reserves as invisible without having assigned them yet (U+2065,
   U+FFF0–FFF8, the rest of U+E0000–E0FFF), control characters and a lone carriage return — are
-  shown as visible markers such as `⟦U+202E⟧`; in a command, or in content about to be written,
-  they also score HIGH. The few with a job to do are ordinary text, neither marked nor scored: a
+  shown as visible markers such as `⟦U+202E⟧`; they also score HIGH wherever they are — in a
+  command, content about to be written, a file path or glob, a web address or search, or a tool's
+  arguments. The few with a job to do are ordinary text, neither marked nor scored: a
   zero-width joiner or non-joiner inside an emoji or a Persian or Indic word, an emoji's
   presentation selector, a keycap's, and the tag characters that make the England, Scotland and
   Wales flags. Any other run of tag characters, or a selector after a bare digit, is marked and

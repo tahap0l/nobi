@@ -597,6 +597,11 @@ yayınlıyor, itiyor, oluşturuyor, güncelliyor, yüklüyor, ödüyor, dağıt�
 ya da SQL (`execute_sql` çağrısındaki `DROP TABLE` YÜKSEK). Nobi'nin tanımadığı bir araç bütün
 argümanlarıyla gösterilir ve eşleştirilir.
 
+**Görünmez karakterler** — görünmez ya da yön değiştiren bir karakter nerede olursa olsun YÜKSEK:
+bir komutta, yazılan içerikte, bir dosya yolunda ya da glob'da, bir web adresinde ya da aramada,
+ya da bir aracın argümanlarında. İşi olan birkaçı (bir emojinin ya da Farsça bir kelimenin içindeki
+birleştirici, bir emojinin seçicisi, İngiltere, İskoçya ve Galler bayrakları) sıradan metindir.
+
 **Birleşimler** — aynı istekte bir sır ve dışarı giden bir yol varsa KRİTİK, sığması için kesilmek
 zorunda kalınan bir istek YÜKSEK; motorun tamamını okuyamayacağı kadar karışık bir komut da YÜKSEK
 (hepsini kendin kontrol et). Bu üçü kapatılamaz, onları oluşturan kategoriler kapatılsa bile; diğer

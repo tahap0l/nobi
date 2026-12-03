@@ -60,6 +60,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   regular file on a local disk is opened.
 
 ### Security
+- **An invisible character is HIGH wherever it is.** Invisible and direction-changing characters
+  scored HIGH only in a command or written content. A web address (`https://paste`, a zero-width
+  space, `bin.com`), a search, a file path or glob, and an MCP or unknown tool's arguments — where
+  tag characters can carry text the model reads and you don't see — went through at their usual
+  level. The same rule now reads all of them, with the same exceptions for an emoji's joiner or
+  selector, a Persian word and the three tag flags. The Egyptian hieroglyph format controls join
+  the list on the card, in the engine, the relay and the repository scan.
 - **Questions and plans show what they hide.** The approval card's markers covered commands,
   paths and content, but a question, its options and a plan were drawn raw: a direction override
   in an option could make it read as a different answer from the exact label "Send answer" files,

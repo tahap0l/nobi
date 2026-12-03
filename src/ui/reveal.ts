@@ -25,11 +25,12 @@ export interface RevealWords {
  * hyphen, tag characters…), variation selectors, blank-looking letters, line and
  * paragraph separators, every space that is not a plain one, and the unassigned
  * characters Unicode reserves as invisible (U+2065, U+FFF0–FFF8, U+E0000–E0FFF),
- * which \p{Cf} leaves out. risk.rs scores the invisible ones as `HIDDEN` and the
+ * which \p{Cf} leaves out, and the hieroglyph format controls by name, which an
+ * older engine's \p{Cf} may not know yet. risk.rs scores the invisible ones as `HIDDEN` and the
  * blank-looking ones as `BLANK`, and lets through the same few with a job to do
  * (`harmlessInvisible` below).
  */
-const INVISIBLE_CLASS = String.raw`[\u0000-\u0008\u000B-\u001F\u007F-\u009F\p{Cf}\u00A0\u034F\u115F\u1160\u1680\u17B4\u17B5\u180B-\u180F\u2000-\u200A\u2028\u2029\u202F\u205F\u2800\u3000\u3164\uFE00-\uFE0F\uFFA0\u2065\uFFF0-\uFFF8\u{E0000}-\u{E0FFF}]`;
+const INVISIBLE_CLASS = String.raw`[\u0000-\u0008\u000B-\u001F\u007F-\u009F\p{Cf}\u00A0\u034F\u115F\u1160\u1680\u17B4\u17B5\u180B-\u180F\u2000-\u200A\u2028\u2029\u202F\u205F\u2800\u3000\u3164\uFE00-\uFE0F\uFFA0\u2065\uFFF0-\uFFF8\u{13430}-\u{1343F}\u{E0000}-\u{E0FFF}]`;
 const HIDDEN = new RegExp(String.raw`(?:\r?\n[ \t]*){4,}|[ \t]{40,}|\r\n|` + INVISIBLE_CLASS, "gu");
 /** One character of the class above. */
 const INVISIBLE = new RegExp(`^${INVISIBLE_CLASS}$`, "u");

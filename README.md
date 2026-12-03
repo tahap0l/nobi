@@ -592,6 +592,11 @@ something; LOW otherwise. Its arguments are checked too: a command, a URL, a fil
 (`DROP TABLE` in an `execute_sql` call is HIGH). A tool Nobi doesn't know is shown and matched
 with all of its arguments.
 
+**Invisible characters** — an invisible or direction-changing character is HIGH wherever it is: in
+a command, written content, a file path or glob, a web address or search, or a tool's arguments.
+The few with a job to do (a joiner inside an emoji or a Persian word, an emoji's selector, the
+England, Scotland and Wales flags) are ordinary text.
+
 **Combinations** — a secret and a way out in the same request is CRITICAL, a request that had to be
 cut to fit is HIGH, and so is a command too tangled for the engine to read in full (check all of it
 yourself). These three can't be switched off, not even by switching off the categories that make

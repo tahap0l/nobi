@@ -40,6 +40,7 @@ const ranges = [
   [0xfeff, 0xfeff], // zero-width no-break space / BOM
   [0xffa0, 0xffa0], // halfwidth Hangul filler
   [0xfff0, 0xfffb], // reserved as invisible (U+FFF0–FFF8) and the interlinear annotation
+  [0x13430, 0x1343f], // Egyptian hieroglyph format controls
   [0x1bca0, 0x1bca3], // shorthand format controls
   [0x1d173, 0x1d17a], // musical symbol format controls
   [0xe0000, 0xe0fff], // tag characters, which can hide text inside text, the variation

@@ -669,6 +669,7 @@ fn draws_nothing(c: char) -> bool {
             | '\u{FEFF}'
             | '\u{FFA0}'
             | '\u{FFF0}'..='\u{FFFB}'
+            | '\u{13430}'..='\u{1343F}'
             | '\u{E0000}'..='\u{E0FFF}'
     )
 }
