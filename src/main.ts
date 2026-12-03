@@ -9,7 +9,7 @@ import { guardWebview } from "./core/webview";
 import { getLang, resolveLang, setLang, setPlatform, setSystemLang, type Lang } from "./i18n/core";
 import { t } from "./i18n/island";
 import { Island } from "./island/island";
-import { injectHook, registerHookHandlers, restorePending } from "./island/hooks";
+import { injectHook, registerHookHandlers, restoreLimits, restorePending } from "./island/hooks";
 
 async function main() {
   const root = document.getElementById("root");
@@ -90,6 +90,9 @@ async function main() {
   // Global shortcuts (registered in Rust).
   await onEvent<string>("hotkey", (action) => island.onHotkey(action));
 
+  // The plan limits Claude Code last reported, until it reports again: a restart
+  // of Nobi does not blank them for the hours they still hold.
+  if (IS_TAURI) restoreLimits();
   registerHookHandlers(island);
 
   // Hooks that were installed but have disappeared: say so once the greeting is done.

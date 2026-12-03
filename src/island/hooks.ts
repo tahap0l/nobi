@@ -7,6 +7,9 @@
 // still queue and wait on the compact island.
 
 import { Bridge, IslandBridge, onEvent, type NotifyKind, type QuietReason, type RiskAssessment, type RiskLevel } from "../core/bridge";
+import {
+  fromEvent as limitFromEvent, restore as restoreSavedLimits, update as updateLimits, type PlanLimits,
+} from "../core/limits";
 import { Sound } from "../core/sound";
 import {
   DECISION_WINDOW_MS, LEVEL_ORDER, MAX_QUEUE, State, handBackTo, needsHold, type CallSignature, type Session,
@@ -581,12 +584,47 @@ function onStatusLine(p: HookPayload) {
       at: Date.now(),
     };
   }
-  const win = (w?: { used: number | null; resets_at: number | null }) =>
-    w && typeof w.used === "number" ? { used: w.used, resetsAt: typeof w.resets_at === "number" ? w.resets_at * 1000 : null } : null;
-  const fiveHour = win(p.five_hour);
-  const sevenDay = win(p.seven_day);
-  if (fiveHour || sevenDay) State.limits = { fiveHour, sevenDay, at: Date.now() };
+  const now = Date.now();
+  const limits = updateLimits(State.limits, limitFromEvent(p.five_hour, now), limitFromEvent(p.seven_day, now), now);
+  if (limits !== State.limits) {
+    State.limits = limits;
+    keepLimits(limits, now);
+  }
   State.notify();
+}
+
+/** Where the island keeps the last plan limits for its next start (not secret: two percentages). */
+const LIMITS_KEY = "nobi.planLimits";
+let keptKey = "";
+let keptAt = 0;
+
+/**
+ * Saves the limits when a number changed, or every ten minutes so a window
+ * without a reset time is dated right. Storage that is off or full only means
+ * the next start waits for Claude Code's next status line.
+ */
+function keepLimits(limits: PlanLimits | null, now: number) {
+  if (!limits) return;
+  const key = [limits.fiveHour, limits.sevenDay].map((w) => `${w?.used}:${w?.resetsAt}`).join("|");
+  if (key === keptKey && now - keptAt < 600_000) return;
+  keptKey = key;
+  keptAt = now;
+  try {
+    localStorage.setItem(LIMITS_KEY, JSON.stringify(limits));
+  } catch {
+    /* off or full */
+  }
+}
+
+/** The plan limits from the last run, while they still say something (`limits.ts` `restore`). */
+export function restoreLimits(): void {
+  let text: string | null = null;
+  try {
+    text = localStorage.getItem(LIMITS_KEY);
+  } catch {
+    /* off: start without them */
+  }
+  State.limits = restoreSavedLimits(text, Date.now());
 }
 
 function onAutoDecision(island: Island, d: AutoDecision) {

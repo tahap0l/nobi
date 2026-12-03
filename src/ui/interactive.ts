@@ -6,7 +6,8 @@
 // innerHTML. The plan's Markdown is read line by line into plain elements.
 
 import { IslandBridge } from "../core/bridge";
-import type { FileChange, LimitWindow, SessionUsage } from "../core/state";
+import { PILL_FROM, current, nearest, tone, type PlanLimits, type WindowKey } from "../core/limits";
+import type { FileChange, SessionUsage } from "../core/state";
 import { getLang } from "../i18n/core";
 import { t } from "../i18n/island";
 import { lastPathComponent } from "../island/hooks";
@@ -595,8 +596,7 @@ function resetNote(ms: number, now = new Date()): string {
 
 function meter(label: string, pct: number, note: string): HTMLElement {
   const p = Math.max(0, Math.min(100, pct));
-  const tone = p >= 90 ? "hot" : p >= 70 ? "warm" : "ok";
-  const fill = h("span", { class: `meter-fill ${tone}` });
+  const fill = h("span", { class: `meter-fill ${tone(p)}` });
   fill.style.width = `${p}%`;
   return h(
     "div",
@@ -607,25 +607,49 @@ function meter(label: string, pct: number, note: string): HTMLElement {
   );
 }
 
-/** Context use for a session and the plan's 5-hour and weekly windows. */
-export function usageView(usage: SessionUsage | null, limits: { fiveHour: LimitWindow | null; sevenDay: LimitWindow | null } | null): HTMLElement | null {
+const WINDOW_LABEL: Record<WindowKey, "use.fiveHour" | "use.sevenDay"> = { fiveHour: "use.fiveHour", sevenDay: "use.sevenDay" };
+
+/**
+ * Context use for a session and the plan's 5-hour and weekly windows. A window
+ * that has reset since Claude Code last reported it is left out: its numbers
+ * belong to the window before.
+ */
+export function usageView(usage: SessionUsage | null, limits: PlanLimits | null, now = Date.now()): HTMLElement | null {
   const rows: HTMLElement[] = [];
   if (usage?.context != null) rows.push(meter(t("use.context"), usage.context, usage.model));
-  const win = (w: LimitWindow | null, key: "use.fiveHour" | "use.sevenDay") => {
-    if (!w) return;
-    const note = w.resetsAt ? resetNote(w.resetsAt) : "";
-    rows.push(meter(t(key), w.used, note));
-  };
-  win(limits?.fiveHour ?? null, "use.fiveHour");
-  win(limits?.sevenDay ?? null, "use.sevenDay");
+  for (const key of ["fiveHour", "sevenDay"] as const) {
+    const w = current(limits, key, now);
+    if (w) rows.push(meter(t(WINDOW_LABEL[key]), w.used, w.resetsAt ? resetNote(w.resetsAt) : ""));
+  }
   if (!rows.length) return null;
   const cost = usage?.costUsd != null && usage.costUsd > 0 ? t("use.cost", { usd: usage.costUsd.toFixed(2) }) : "";
   return h("div", { class: "usage" }, ...rows, cost ? h("div", { class: "usage-cost", text: cost }) : null);
 }
 
-/** The short form for the compact island: the highest plan window, if any. */
-export function limitSummary(limits: { fiveHour: LimitWindow | null; sevenDay: LimitWindow | null } | null): string {
-  const five = limits?.fiveHour?.used;
-  if (five == null) return "";
-  return t("use.short", { pct: Math.round(five) });
+/**
+ * The header's short form: the running window nearest its cap, named — a week
+ * at 92 % says more than a fresh 5-hour window at 10 %.
+ */
+export function limitSummary(limits: PlanLimits | null, now = Date.now()): string {
+  const near = nearest(limits, now);
+  if (!near) return "";
+  const pct = Math.round(near.window.used);
+  return t(near.key === "fiveHour" ? "use.shortFive" : "use.shortWeek", { pct });
+}
+
+/**
+ * The compact island's chip: the window nearest its cap once it is
+ * `PILL_FROM` % used, with when it resets on hover. Null below that.
+ */
+export function limitChip(limits: PlanLimits | null, now = Date.now()): { text: string; title: string; tone: string } | null {
+  const near = nearest(limits, now);
+  if (!near || near.window.used < PILL_FROM) return null;
+  const pct = Math.round(near.window.used);
+  const reset = near.window.resetsAt ? resetNote(near.window.resetsAt) : "";
+  const named = t(near.key === "fiveHour" ? "use.shortFive" : "use.shortWeek", { pct });
+  return {
+    text: t(near.key === "fiveHour" ? "use.chipFive" : "use.chipWeek", { pct }),
+    title: reset ? `${named} · ${reset}` : named,
+    tone: tone(pct),
+  };
 }

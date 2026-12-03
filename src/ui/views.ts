@@ -21,7 +21,7 @@ import { clear, h, icon } from "./dom";
 import { appendRevealed as revealInto, type RevealWords } from "./reveal";
 import { LEVEL_LABEL } from "./labels";
 import { SPARK_ICON, buildAssistant } from "./assistant";
-import { changeList, limitSummary, planView, questionForm, usageView, type QuestionForm } from "./interactive";
+import { changeList, limitChip, limitSummary, planView, questionForm, usageView, type QuestionForm } from "./interactive";
 import { findingMarks, prettyJson, type Shown } from "./target-box";
 import { buildWidgets, compactWidgetSummary, widgetHeight } from "./widgets";
 
@@ -1961,7 +1961,9 @@ export function buildCompact(): { el: HTMLElement; sync(): void } {
   const quiet = h("span", { class: "compact-quiet", title: t("cp.quiet") }, icon(ICON.moon, 12));
   const row = h("span", { class: "compact-minis" });
   const more = h("span", { class: "compact-more", hidden: true });
-  const el = h("div", { id: "compact" }, text, quiet, row, more);
+  // A plan window close to its cap (limits.ts PILL_FROM): seen without opening.
+  const limit = h("span", { class: "compact-limit", hidden: true });
+  const el = h("div", { id: "compact" }, text, limit, quiet, row, more);
   let key = "";
   const summary = compactWidgetSummary(() => { if (el.isConnected) compact.sync(); });
   const compact = {
@@ -1998,6 +2000,13 @@ export function buildCompact(): { el: HTMLElement; sync(): void } {
       if (text.title !== msg) text.title = msg;
       text.dataset.tone = tone;
       quiet.style.display = State.isQuiet ? "" : "none";
+      const chip = limitChip(State.limits, now);
+      limit.hidden = !chip;
+      if (chip) {
+        if (limit.textContent !== chip.text) limit.textContent = chip.text;
+        limit.title = chip.title;
+        limit.dataset.tone = chip.tone;
+      }
 
       const shown = State.sessions.slice(0, PILL_MINIS);
       const next = shown.map((s) => s.id).join("|");

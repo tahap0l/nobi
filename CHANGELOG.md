@@ -14,6 +14,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   get no card and no answer — the island says it asks in its own window — and each one goes in
   the history as left to the agent. Names are lowercase, at most 24 characters, and can't be
   Claude's, Codex's, Cursor's, ChatGPT's or Nobi's own.
+- **Plan limits at a glance.** With the opt-in status line, the header names whichever plan
+  window — 5-hour or weekly — is nearer its cap (it used to show the 5-hour one only), and the
+  compact island shows it once it is 80 % used, coloured like its meter, with the reset time on
+  hover. A window that has reset drops out instead of showing the last window's numbers, and the
+  last numbers come back after Nobi restarts, until they reset.
 - **Search in Settings.** A search box at the top of the sidebar (Ctrl+K / ⌘K) finds every tab,
   card and setting in Turkish or English, with or without Turkish letters, and jumps to it.
 - **Set a waiting card aside.** The header's fold button (or Esc) folds the island back to the pill

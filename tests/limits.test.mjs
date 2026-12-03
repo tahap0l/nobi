@@ -1,0 +1,84 @@
+// Plan limits (src/core/limits.ts): a window that has reset says nothing, the
+// window nearest its cap is the one named, and only what still runs comes back
+// after a restart.
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+import { PILL_FROM, current, fromEvent, nearest, restore, tone, update } from "../src/core/limits.ts";
+
+const NOW = Date.UTC(2026, 11, 3, 12, 0, 0);
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+const win = (used, resetsAt, at = NOW - HOUR) => ({ used, resetsAt, at });
+
+test("a window that has reset is gone, one still running stays", () => {
+  const limits = { fiveHour: win(95, NOW - 1), sevenDay: win(40, NOW + DAY), at: NOW - HOUR };
+  assert.equal(current(limits, "fiveHour", NOW), null, "its 95 % belong to the window before");
+  assert.deepEqual(current(limits, "sevenDay", NOW), limits.sevenDay);
+  assert.equal(current(null, "fiveHour", NOW), null);
+});
+
+test("without a reset time a reading holds for one window's length", () => {
+  const five = { fiveHour: win(50, null, NOW - 4 * HOUR), sevenDay: null, at: NOW };
+  assert.ok(current(five, "fiveHour", NOW));
+  assert.equal(current(five, "fiveHour", NOW + 2 * HOUR), null);
+  const week = { fiveHour: null, sevenDay: win(50, null, NOW - 6 * DAY), at: NOW };
+  assert.ok(current(week, "sevenDay", NOW));
+  assert.equal(current(week, "sevenDay", NOW + 2 * DAY), null);
+});
+
+test("the window nearest its cap is the one named, the 5-hour one on a tie", () => {
+  const both = (five, week) => ({ fiveHour: win(five, NOW + HOUR), sevenDay: win(week, NOW + DAY), at: NOW });
+  assert.equal(nearest(both(10, 92), NOW).key, "sevenDay");
+  assert.equal(nearest(both(64, 23), NOW).key, "fiveHour");
+  assert.equal(nearest(both(50, 50), NOW).key, "fiveHour");
+  // A week near its cap that has reset no longer outranks a running window.
+  const reset = { fiveHour: win(10, NOW + HOUR), sevenDay: win(99, NOW - 1), at: NOW };
+  assert.equal(nearest(reset, NOW).key, "fiveHour");
+  assert.equal(nearest({ fiveHour: null, sevenDay: null, at: NOW }, NOW), null);
+  assert.equal(nearest(null, NOW), null);
+});
+
+test("meter colours and the pill's threshold", () => {
+  assert.deepEqual([0, 69.9, 70, 89.9, 90, 120].map(tone), ["ok", "ok", "warm", "warm", "hot", "hot"]);
+  assert.ok(PILL_FROM >= 70 && PILL_FROM < 100);
+});
+
+test("a status line window is read in percent and seconds", () => {
+  assert.deepEqual(fromEvent({ used: 64, resets_at: 1_800_000_000 }, NOW), { used: 64, resetsAt: 1_800_000_000_000, at: NOW });
+  assert.deepEqual(fromEvent({ used: 5, resets_at: null }, NOW), { used: 5, resetsAt: null, at: NOW });
+  assert.equal(fromEvent({ used: null, resets_at: 1 }, NOW), null);
+  assert.equal(fromEvent({ used: "64" }, NOW), null);
+  assert.equal(fromEvent({ used: Number.NaN }, NOW), null);
+  assert.equal(fromEvent(undefined, NOW), null);
+});
+
+test("a report keeps what it doesn't carry while that still runs", () => {
+  const prev = { fiveHour: win(40, NOW + HOUR), sevenDay: win(70, NOW + DAY), at: NOW - HOUR };
+  // Neither window (an API-key session): nothing changes.
+  assert.equal(update(prev, null, null, NOW), prev);
+  assert.equal(update(null, null, null, NOW), null);
+  const five = win(55, NOW + HOUR, NOW);
+  const next = update(prev, five, null, NOW);
+  assert.deepEqual(next, { fiveHour: five, sevenDay: prev.sevenDay, at: NOW });
+  // A kept window that has reset in the meantime is dropped.
+  const old = { fiveHour: null, sevenDay: win(70, NOW - 1), at: NOW - DAY };
+  assert.equal(update(old, five, null, NOW).sevenDay, null);
+});
+
+test("saved limits come back only while they still run, and only well-formed", () => {
+  const limits = { fiveHour: win(40, NOW + HOUR), sevenDay: win(80, NOW + DAY), at: NOW - HOUR };
+  assert.deepEqual(restore(JSON.stringify(limits), NOW), limits);
+  // The 5-hour window reset while Nobi was closed: the week alone comes back.
+  assert.deepEqual(restore(JSON.stringify(limits), NOW + 2 * HOUR), { fiveHour: null, sevenDay: limits.sevenDay, at: limits.sevenDay.at });
+  assert.equal(restore(JSON.stringify(limits), NOW + 2 * DAY), null, "both reset");
+  for (const bad of [null, "", "{", "null", "42", '"x"', "[]", JSON.stringify({ fiveHour: { used: "40", resetsAt: NOW + HOUR, at: NOW } })]) {
+    assert.equal(restore(bad, NOW), null, String(bad));
+  }
+  const negative = { fiveHour: win(-5, NOW + HOUR), sevenDay: null, at: NOW };
+  assert.equal(restore(JSON.stringify(negative), NOW), null);
+  // A reading dated in the future (a clock set back) counts from now.
+  const ahead = { fiveHour: win(40, null, NOW + DAY), sevenDay: null, at: NOW + DAY };
+  assert.equal(restore(JSON.stringify(ahead), NOW).fiveHour.at, NOW);
+});

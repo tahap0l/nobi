@@ -386,6 +386,15 @@ export function runDemo(island: Island, name: string) {
     }
     case "compact":
       sessions(island);
+      // &limit=92: the weekly plan window that close to its cap (the pill's chip).
+      if (params.has("limit")) {
+        injectHook(island, {
+          hook_event_name: "StatusLine",
+          session_id: "a",
+          five_hour: { used: 31, resets_at: Math.floor(Date.now() / 1000) + 7200 },
+          seven_day: { used: Number(params.get("limit")), resets_at: Math.floor(Date.now() / 1000) + 2 * 86400 },
+        });
+      }
       island.fsm.forcePetit();
       break;
     case "empty":

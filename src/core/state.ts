@@ -8,6 +8,7 @@ import type { OwlMood } from "../baykus/owl";
 import type { HandBackPlace } from "../i18n/island";
 import type { QuietReason, RiskAssessment, RiskLevel } from "./bridge";
 import { DEFAULT_SETTINGS, type Settings } from "./settings-model";
+import type { PlanLimits } from "./limits";
 
 export type { Settings } from "./settings-model";
 
@@ -94,11 +95,7 @@ export interface SessionUsage {
   at: number;
 }
 
-/** A claude.ai plan window: percent used and when it resets (ms). */
-export interface LimitWindow {
-  used: number;
-  resetsAt: number | null;
-}
+export type { LimitWindow, PlanLimits } from "./limits";
 
 export interface Approval {
   /** A permission request, or one of Claude's own questions or plans. */
@@ -213,7 +210,7 @@ class AppState {
   sessions: Session[] = [];
   approvals: Approval[] = [];
   /** claude.ai plan limits from the newest status line, when Claude Code sent them. */
-  limits: { fiveHour: LimitWindow | null; sevenDay: LimitWindow | null; at: number } | null = null;
+  limits: PlanLimits | null = null;
   flash: Flash | null = null;
   /** A warning shown inside the card of one request (e.g. a refused synthetic click). */
   cardWarning: { requestId: string; text: string } | null = null;

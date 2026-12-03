@@ -320,7 +320,10 @@ const tr = {
   "use.resetsOn": "{day} {at} itibarıyla sıfırlanır",
   "use.tomorrow": "yarın",
   "use.cost": "Bu oturum yaklaşık ${usd}",
-  "use.short": "limit %{pct}",
+  "use.shortFive": "5 saatlik limit %{pct}",
+  "use.shortWeek": "haftalık limit %{pct}",
+  "use.chipFive": "5 sa %{pct}",
+  "use.chipWeek": "hafta %{pct}",
 
   // The focus timer's end, in the pill and as a desktop notification.
   "focus.doneTitle": "Odak süresi doldu",
@@ -626,7 +629,10 @@ const en: { [K in keyof typeof tr]: string } = {
   "use.resetsOn": "resets {day} at {at}",
   "use.tomorrow": "tomorrow",
   "use.cost": "This session about ${usd}",
-  "use.short": "limit {pct}%",
+  "use.shortFive": "5-hour limit {pct}%",
+  "use.shortWeek": "weekly limit {pct}%",
+  "use.chipFive": "5h {pct}%",
+  "use.chipWeek": "week {pct}%",
 
   "focus.doneTitle": "Focus time is up",
   "focus.doneBody": "Your {n}-minute focus run is over. Take a short break.",

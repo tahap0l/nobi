@@ -999,6 +999,22 @@ mark.lvl-critical { background: #f4505e; }
 }
 .compact-more[hidden] { display: none; }
 
+/* A plan window near its cap (limits.ts PILL_FROM), coloured as its meter. */
+.compact-limit {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 10.5px;
+  font-weight: 650;
+  line-height: 16px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.compact-limit[data-tone="warm"] { color: var(--medium); }
+.compact-limit[data-tone="hot"] { color: var(--critical); }
+.compact-limit[hidden] { display: none; }
+
 /* ── Session detail ───────────────────────────────────────────────────────── */
 
 .view-session {
