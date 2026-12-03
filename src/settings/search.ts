@@ -95,6 +95,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
 
   // Cursor
   { tab: "ajanlar", title: "agents.cursor", desc: "agents.intro" },
+  { tab: "ajanlar", title: "agents.other.title", desc: "agents.other.desc" },
 
   // Prompt Studio
   {

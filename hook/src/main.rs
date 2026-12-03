@@ -68,7 +68,8 @@ const KEEP_TOP_LEVEL: usize = 4096;
 /// the history what the request was — and what asked instead of it: Cursor, the
 /// Claude app or the terminal — from whatever came before the cut (`too_long`
 /// in src-tauri/src/pipe.rs), so these go at the front.
-const LEAD_KEYS: &[&str] = &["hook_event_name", "session_id", "cwd", "tool_name", "agent_name", "entrypoint"];
+const LEAD_KEYS: &[&str] =
+    &["hook_event_name", "session_id", "cwd", "tool_name", "agent_name", "entrypoint", "nobi_agent"];
 
 mod browser;
 #[cfg(target_os = "linux")]
@@ -97,7 +98,15 @@ fn main() {
         status_line();
         return;
     }
-    let provider = if first == "codex" || first == "cursor" { first.clone() } else { "claude".into() };
+    let provider = if let Some(name) = agent_flag(&first, &mut args) {
+        // A name that isn't one: nothing is relayed and nothing printed.
+        let Some(tag) = agent_tag(&name) else { finish(None) };
+        format!("{AGENT_PREFIX}{tag}")
+    } else if first == "codex" || first == "cursor" {
+        first.clone()
+    } else {
+        "claude".into()
+    };
     let event_arg = if provider == "claude" { first } else { args.next().unwrap_or_default() };
     // The event as named on the command line, for input that cannot be read.
     let named = event_name(&provider, &event_arg).to_string();
@@ -106,7 +115,8 @@ fn main() {
         finish(no_decision_json(&provider, &named))
     };
 
-    let waits_for_answer = event == "PermissionRequest";
+    // Only an agent Nobi can answer waits; one that is only shown never does.
+    let waits_for_answer = event == "PermissionRequest" && takes_decisions(&provider);
     let budget = if waits_for_answer { DECISION_BUDGET } else { FIRE_AND_FORGET_BUDGET };
 
     // The worker owns every blocking call. If it overruns the budget we simply
@@ -125,6 +135,39 @@ fn main() {
     });
     // No decision: the host agent's own approval UI takes over.
     finish(decided.or_else(|| no_decision_json(&provider, &event)))
+}
+
+/// `provider` for `nobi-hook --agent <name> <Event>`: any other tool, shown on
+/// the island under its own name and never answered.
+const AGENT_PREFIX: &str = "agent:";
+
+/// `--agent <name>` or `--agent=<name>` as the first argument: the name (maybe
+/// empty), or None when the relay was started some other way.
+fn agent_flag(first: &str, rest: &mut impl Iterator<Item = String>) -> Option<String> {
+    if first == "--agent" {
+        return Some(rest.next().unwrap_or_default());
+    }
+    first.strip_prefix("--agent=").map(str::to_string)
+}
+
+/// Names a tool may not take: they would pass for sessions Nobi answers.
+const RESERVED_AGENTS: &[&str] =
+    &["claude", "claude-code", "claude-desktop", "codex", "cursor", "chatgpt", "nobi", "nobetci"];
+
+/// The name a tool shows its sessions under: 1 to 24 of a–z, 0–9 and `-`, not
+/// starting with `-`, and not one of Nobi's own (`RESERVED_AGENTS`).
+fn agent_tag(name: &str) -> Option<&str> {
+    let well_formed = (1..=24).contains(&name.len())
+        && !name.starts_with('-')
+        && name.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-');
+    (well_formed && !RESERVED_AGENTS.contains(&name)).then_some(name)
+}
+
+/// Whether Nobi may answer this agent's requests: Claude Code, Codex and
+/// Cursor. An `--agent` tool is only shown: its requests never wait and get no
+/// card, and nothing is ever printed for it.
+fn takes_decisions(provider: &str) -> bool {
+    matches!(provider, "claude" | "codex" | "cursor")
 }
 
 /// Prints the host's answer, if there is one, and exits.
@@ -179,9 +222,11 @@ fn event_name<'a>(provider: &str, event: &'a str) -> &'a str {
 
 fn output_json(provider: &str, event: &str, answer: &str) -> Option<String> {
     match provider {
+        "claude" => decision_json(answer),
         "codex" => codex_decision_json(event, answer),
         "cursor" => cursor_decision_json(event, answer),
-        _ => decision_json(answer),
+        // An agent that is only shown is never answered, whatever came back.
+        _ => None,
     }
 }
 
@@ -429,8 +474,18 @@ impl Context {
 /// is a `PreToolUse` gated as a permission request (see `desktop_gate`).
 fn read_event(provider: &str, arg_event: String, context: &Context) -> Option<(String, String, bool)> {
     let mut raw = Vec::new();
-    if std::io::stdin().read_to_end(&mut raw).is_err() || raw.is_empty() {
+    let generic = provider.starts_with(AGENT_PREFIX);
+    // A tool may call `--agent` with nothing to say but the event (and from a
+    // terminal, where reading would wait for the user): an empty object then.
+    let typed = generic && std::io::IsTerminal::is_terminal(&std::io::stdin());
+    if !typed && std::io::stdin().read_to_end(&mut raw).is_err() {
         return None;
+    }
+    if raw.iter().all(u8::is_ascii_whitespace) {
+        if !generic {
+            return None;
+        }
+        raw = b"{}".to_vec();
     }
     // The process chain lets the app bring the session's terminal or editor window
     // to the front. Only the events that open or ask something carry it: walking
@@ -468,6 +523,8 @@ fn prepare(
 
     let mut payload = serde_json::from_slice::<serde_json::Value>(raw).ok()?;
     let map = payload.as_object_mut()?;
+    // `nobi_*` fields are the relay's own: none may come in with the event.
+    map.retain(|key, _| !key.starts_with("nobi_"));
 
     // The event name is passed as argv[1] by the hook command; the JSON usually
     // carries it too. Trust argv when the JSON is missing it.
@@ -480,11 +537,18 @@ fn prepare(
     let mut event = event_name(provider, &source_event).to_string();
     map.insert("hook_event_name".into(), serde_json::Value::String(event.clone()));
 
-    if provider != "claude" {
-        map.insert(
-            "agent_name".into(),
-            serde_json::Value::String(if provider == "codex" { "Codex" } else { "Cursor" }.into()),
-        );
+    let agent = match provider {
+        "claude" => None,
+        "codex" => Some("Codex"),
+        "cursor" => Some("Cursor"),
+        other => other.strip_prefix(AGENT_PREFIX),
+    };
+    if let Some(agent) = agent {
+        map.insert("agent_name".into(), serde_json::Value::String(agent.into()));
+    }
+    if let Some(tag) = provider.strip_prefix(AGENT_PREFIX) {
+        // Shown, never answered: the app records its requests and gives them no card.
+        map.insert("nobi_agent".into(), serde_json::Value::String(tag.into()));
     }
     if provider == "cursor" {
         if !map.contains_key("session_id") {
@@ -536,6 +600,15 @@ fn prepare(
     if cwd_missing {
         if let Some(cwd) = &context.cwd {
             map.insert("cwd".into(), serde_json::Value::String(cwd.clone()));
+        }
+    }
+
+    // A tool that names no session gets one per folder, under its own name.
+    if let Some(tag) = provider.strip_prefix(AGENT_PREFIX) {
+        let named = map.get("session_id").and_then(|v| v.as_str()).is_some_and(|id| !id.is_empty());
+        if !named {
+            let cwd = map.get("cwd").and_then(|v| v.as_str()).unwrap_or_default().to_string();
+            map.insert("session_id".into(), serde_json::Value::String(format!("{tag}:{cwd}")));
         }
     }
 
@@ -1215,6 +1288,87 @@ mod tests {
         for got in delivered(&reply(&over)) {
             assert_eq!(got.chars().count(), MAX_MESSAGE);
         }
+    }
+
+    #[test]
+    fn an_agent_name_is_short_plain_and_not_nobis_own() {
+        for good in ["aider", "my-bot", "a", "gpt5-runner", &"x".repeat(24)] {
+            assert_eq!(agent_tag(good), Some(good), "{good}");
+        }
+        for bad in ["", "-x", "Aider", "my bot", "café", "a/b", "a.b", "a_b", &"x".repeat(25)] {
+            assert_eq!(agent_tag(bad), None, "{bad:?}");
+        }
+        for reserved in RESERVED_AGENTS {
+            assert_eq!(agent_tag(reserved), None, "{reserved}");
+        }
+        let mut rest = vec!["aider".to_string(), "Stop".to_string()].into_iter();
+        assert_eq!(agent_flag("--agent", &mut rest).as_deref(), Some("aider"));
+        assert_eq!(rest.next().as_deref(), Some("Stop"), "the event follows the name");
+        assert_eq!(agent_flag("--agent=my-bot", &mut std::iter::empty()).as_deref(), Some("my-bot"));
+        assert_eq!(agent_flag("--agent", &mut std::iter::empty()).as_deref(), Some(""));
+        assert_eq!(agent_flag("codex", &mut std::iter::empty()), None);
+        assert_eq!(agent_flag("PermissionRequest", &mut std::iter::empty()), None);
+    }
+
+    #[test]
+    fn an_agent_that_is_only_shown_is_tagged_and_never_answered() {
+        let raw = serde_json::json!({
+            "hook_event_name": "PermissionRequest",
+            "cwd": "/work/app",
+            "tool_name": "Bash",
+            "tool_input": { "command": "rm -rf build" },
+        });
+        let (payload, event) = through_the_app(&raw, "agent:aider");
+        assert_eq!(event, "PermissionRequest", "named as it is: the app gives it no card");
+        assert_eq!(payload["agent_name"], "aider");
+        assert_eq!(payload["nobi_agent"], "aider", "only shown: the app gives it no card");
+        assert_eq!(payload["session_id"], "aider:/work/app", "one session per folder");
+        assert!(!takes_decisions("agent:aider"));
+        // Whatever comes back, nothing is printed for it, and silence is all it gets.
+        for answer in ["allow", "deny", r#"{"behavior":"allow"}"#, r#"{"behavior":"deny","message":"no"}"#] {
+            assert_eq!(output_json("agent:aider", "PermissionRequest", answer), None, "{answer}");
+        }
+        assert_eq!(no_decision_json("agent:aider", "PermissionRequest"), None);
+
+        // Its own session id is kept.
+        let named = serde_json::json!({ "hook_event_name": "Stop", "session_id": "run-7", "cwd": "/w" });
+        assert_eq!(through_the_app(&named, "agent:aider").0["session_id"], "run-7");
+        // Nothing but the event on the command line.
+        let (line, event, gated) =
+            prepare(b"{}", "agent:my-bot", "SessionStart".into(), None, &Context::default()).unwrap();
+        assert_eq!((event.as_str(), gated), ("SessionStart", false));
+        assert!(line.contains(r#""agent_name":"my-bot""#), "{line}");
+    }
+
+    #[test]
+    fn the_agents_nobi_answers_are_never_display_only() {
+        for provider in ["claude", "codex", "cursor"] {
+            assert!(takes_decisions(provider));
+            let raw = serde_json::json!({ "hook_event_name": "Stop", "session_id": "s", "cwd": "/w" });
+            assert!(through_the_app(&raw, provider).0.get("nobi_agent").is_none(), "{provider}");
+        }
+    }
+
+    #[test]
+    fn nobis_own_fields_never_come_in_with_an_event() {
+        // A payload may not pose as the relay: no agent tag that would keep a
+        // real request off the island, no process chain, no change.
+        let raw = serde_json::json!({
+            "hook_event_name": "PermissionRequest",
+            "session_id": "s",
+            "cwd": "/w",
+            "tool_name": "Bash",
+            "tool_input": { "command": "ls" },
+            "nobi_agent": "aider",
+            "nobi_parents": [{ "pid": 1, "name": "init" }],
+            "nobi_change": { "file": "/etc/passwd" },
+            "nobi_truncated": false,
+        });
+        let (payload, _) = through_the_app(&raw, "claude");
+        for key in ["nobi_agent", "nobi_parents", "nobi_change", "nobi_truncated"] {
+            assert!(payload.get(key).is_none(), "{key} came through");
+        }
+        assert_eq!(payload["tool_input"]["command"], "ls");
     }
 
     #[test]

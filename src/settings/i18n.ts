@@ -93,6 +93,9 @@ const M = {
   "common.discardQ": ["Kaydedilmemiş değişiklikler atılsın mı?", "Discard your unsaved changes?"],
   "common.keepEditing": ["Düzenlemeye devam", "Keep editing"],
   "common.discard": ["Değişiklikleri at", "Discard changes"],
+  "common.copy": ["Kopyala", "Copy"],
+  "common.copied": ["Kopyalandı", "Copied"],
+  "common.copyFailed": ["Kopyalanamadı", "Couldn't copy"],
   // Error codes Rust answers with (api.ts errText); anything else is Rust's own wording.
   "err.stalePreview": [
     "Dosya bu önizlemeden sonra değişti, bu yüzden hiçbir şey yazılmadı. Yeni bir önizleme oluştur.",
@@ -150,6 +153,8 @@ const M = {
   // Handed back to, or fell back on, the agent's own prompt instead of the terminal.
   "by.cursor": ["Cursor", "Cursor"],
   "by.app": ["Claude uygulaması", "Claude app"],
+  // Left to an agent Nobi only shows (`nobi-hook --agent <name>`): it asks in its own way.
+  "by.agent": ["Ajanın kendisi", "The agent itself"],
   "policy.trusted": ["Güvenilir", "Trusted"],
   "policy.normal": ["Normal", "Normal"],
   "policy.strict": ["Sıkı", "Strict"],
@@ -304,7 +309,7 @@ const M = {
   "claude.subtitle": ["Hook bağlantısı, sağlık testi ve olaylar", "Hook connection, health check and events"],
   // ── Other coding agents ────────────────────────────────────────────────────
   "agents.title": ["Diğer ajanlar", "Other agents"],
-  "agents.subtitle": ["Cursor oturumlarını bağla", "Connect Cursor sessions"],
+  "agents.subtitle": ["Cursor ve diğer araçların oturumlarını bağla", "Connect Cursor and any other tool"],
   "agents.chatgptSubtitle": ["Masaüstü bağlantısı, sağlık testi ve web desteği", "Desktop connection, health check, and web support"],
   "agents.hooksEmpty": [
     "ChatGPT masaüstü “Hook bulunamadı” diyorsa Codex görünümünde bir yerel proje ekle, sonra Ayarlar → Hook'lar ekranında listeyi yenile.",
@@ -342,6 +347,15 @@ const M = {
   "agents.codexDesc": [
     "ChatGPT masaüstündeki yerel Work ve Codex oturumlarını adada gösterir; izin istekleri karta gelir.",
     "Shows local Work and Codex sessions from the ChatGPT desktop app on the island; their permission requests come to the card.",
+  ],
+  "agents.other.title": ["Başka bir araç", "Any other tool"],
+  "agents.other.desc": [
+    "Olaylarında bir komut çalıştırabilen her araç oturumlarını adada kendi adıyla gösterebilir. Nobi bu oturumları yalnızca gösterir: izin isteklerine kart açmaz, cevap da vermez — araç kendi yoluyla sorar, istek geçmişe yazılır.",
+    "Any tool that can run a command on its events can show its sessions on the island under its own name. Nobi only shows them: their permission requests get no card and no answer — the tool asks in its own way, and the request goes in the history.",
+  ],
+  "agents.other.how": [
+    "Olay adından önce aracın adını ver: küçük harf, rakam ya da tire, en fazla 24 karakter (claude, codex, cursor ve nobi alınamaz). Olayın JSON'u stdin'den gelir ya da hiç gelmez. Olay adları Claude Code'unkiler: SessionStart, UserPromptSubmit, PreToolUse, PostToolUse, PermissionRequest, Notification, Stop, SessionEnd.",
+    "Put the tool's name before the event: lowercase letters, digits or dashes, up to 24 characters (claude, codex, cursor and nobi are taken). The event's JSON comes on stdin, or nothing at all. Event names are Claude Code's: SessionStart, UserPromptSubmit, PreToolUse, PostToolUse, PermissionRequest, Notification, Stop, SessionEnd.",
   ],
   "agents.web.title": ["ChatGPT Web", "ChatGPT Web"],
   "agents.web.desc": [

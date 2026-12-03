@@ -380,6 +380,20 @@ you itself; only a relay that can't run at all makes Cursor block the command, b
 permission hooks are fail-closed. Prompt text is shown in the timeline, but the agent hooks cannot
 rewrite it before the agent receives it.
 
+**Any other tool** (Settings → Other agents) that can run a command on its events can show its
+sessions too: put `--agent <name>` before the event name and pass the event's JSON on stdin, or
+nothing. The name is lowercase letters, digits or dashes, up to 24 characters; `claude`, `codex`,
+`cursor`, `chatgpt` and Nobi's own names are taken. Event names are Claude Code's
+(`SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PermissionRequest`,
+`Notification`, `Stop`, `SessionEnd`), and an event without a `session_id` counts as one session per
+folder. Such a tool is only shown: the relay never waits for it, its permission requests get no
+card and no answer (the island says it asks in its own window), and each one goes in the history
+as "left to the agent". To try it from a terminal:
+
+```bash
+echo '{"cwd":"/tmp/demo","prompt":"hello"}' | nobi-hook --agent my-tool UserPromptSubmit
+```
+
 ## Using it
 
 ### The island

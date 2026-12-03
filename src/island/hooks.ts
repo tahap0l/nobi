@@ -19,6 +19,10 @@ interface HookPayload {
   request_id?: string;
   session_id?: string;
   agent_name?: string;
+  /** Set by the relay for an agent Nobi only shows (`nobi-hook --agent <name>`): never a card. */
+  nobi_agent?: string;
+  /** The risk of a request such an agent asks in its own way (`PermissionElsewhere`). */
+  nobi_level?: string;
   agent_id?: string;
   agent_type?: string;
   cwd?: string;
@@ -339,7 +343,9 @@ function handle(island: Island, p: HookPayload) {
   const event = p.hook_event_name ?? "";
   applyQuiet(p);
 
-  if (event === "PermissionRequest") {
+  // Rust never sends a request of an agent Nobi only shows as one (pipe.rs
+  // `left_to_agent`): if one came, it would still get no card.
+  if (event === "PermissionRequest" && !p.nobi_agent) {
     onPermissionRequest(island, p);
     return;
   }
@@ -425,6 +431,17 @@ function handle(island: Island, p: HookPayload) {
         toast("waiting", t("fl.waiting", { name: s.name }), msg || t("toast.waitingBody"));
       }
       if (msg) State.step(s, msg);
+      break;
+    }
+
+    case "PermissionRequest":
+    case "PermissionElsewhere": {
+      // An agent Nobi only shows asks in its own way: the session says it waits
+      // there, and nothing here answers it.
+      State.setState(s, "question");
+      State.step(s, t("step.asksElsewhere", { agent: s.agent || s.name, tool: p.tool_name ?? t("tool.generic") }));
+      if (!quiet) island.flash(t("fl.waiting", { name: s.name }), "warn");
+      toast("waiting", t("fl.waiting", { name: s.name }), t("toast.asksElsewhere", { agent: s.agent || s.name }));
       break;
     }
 

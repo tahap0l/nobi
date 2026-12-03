@@ -384,6 +384,20 @@ kendisi sorar; Cursor'un komutu engellemesi yalnız relay hiç çalışamadığ�
 hook'ları güvenli tarafta kapanacak (fail-closed) biçimde kuruludur. Mesajlar oturum akışında
 görünür; ajan hook'ları gönderilen metni alıcıya ulaşmadan değiştiremez.
 
+Olaylarında bir komut çalıştırabilen **başka bir araç** (Ayarlar → Diğer ajanlar) da oturumlarını
+gösterebilir: olay adının önüne `--agent <ad>` yaz, olayın JSON'unu stdin'den ver ya da hiçbir şey
+verme. Ad küçük harf, rakam ya da tireden oluşur, en fazla 24 karakterdir; `claude`, `codex`,
+`cursor`, `chatgpt` ve Nobi'nin kendi adları alınamaz. Olay adları Claude Code'unkilerdir
+(`SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PermissionRequest`,
+`Notification`, `Stop`, `SessionEnd`); `session_id` taşımayan olaylar klasör başına tek oturum
+sayılır. Böyle bir araç yalnızca gösterilir: relay onu hiç bekletmez, izin isteklerine kart açılmaz
+ve cevap verilmez (ada, aracın kendi penceresinde sorduğunu söyler); her istek geçmişe "ajana
+bırakıldı" olarak yazılır. Terminalden denemek için:
+
+```bash
+echo '{"cwd":"/tmp/demo","prompt":"merhaba"}' | nobi-hook --agent arac-adi UserPromptSubmit
+```
+
 ## Kullanım
 
 ### Ada

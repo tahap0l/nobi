@@ -346,6 +346,14 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         return;
     }
 
+    // An agent Nobi only shows (`nobi-hook --agent <name>`): no card, no answer.
+    let shown_only = str_of(&payload, "nobi_agent").to_string();
+    if !shown_only.is_empty() {
+        pipe.close().await;
+        left_to_agent(&app, &settings, payload, &shown_only);
+        return;
+    }
+
     let tool = str_of(&payload, "tool_name").to_string();
     let cwd = str_of(&payload, "cwd").to_string();
     let session = str_of(&payload, "session_id").to_string();
@@ -548,6 +556,60 @@ fn request_notice(request_id: &str) -> Value {
     json!({ "requestId": request_id })
 }
 
+/// A permission request from an agent Nobi only shows (`nobi-hook --agent
+/// <name>`): never answered and never a card. It is scored for the history (no
+/// rule, trusted project or session grant decides it), recorded as left to the
+/// agent, and the island shows on the session that the agent waits.
+fn left_to_agent(app: &AppHandle, settings: &crate::settings::Settings, mut payload: Value, agent: &str) {
+    let tool = str_of(&payload, "tool_name").to_string();
+    let cwd = str_of(&payload, "cwd").to_string();
+    let session = str_of(&payload, "session_id").to_string();
+    let input = payload.get("tool_input").cloned().unwrap_or(Value::Null);
+    let truncated = payload.get("nobi_truncated").and_then(Value::as_bool).unwrap_or(false);
+    let eval = rules::evaluate(
+        &rules::Request { tool: &tool, input: &input, cwd: &cwd, session: &session, truncated },
+        settings,
+        &app.state::<SessionGrants>(),
+    );
+    let a = &eval.assessment;
+    let id = next_id();
+    log::line(format!("PermissionRequest id={id} tool={tool} risk={:?} left to {agent} (shown only)", a.level));
+    let entry = Entry {
+        ts: audit::now_ms(),
+        id,
+        session,
+        project: folder_name(&cwd),
+        cwd,
+        tool,
+        kind: serde_json::to_value(a.kind).ok().and_then(|v| v.as_str().map(String::from)).unwrap_or_default(),
+        target: a.target.clone(),
+        level: serde_json::to_value(a.level).ok().and_then(|v| v.as_str().map(String::from)).unwrap_or_default(),
+        engine_level: audit::engine_level(eval.engine_level, a.level),
+        labels: a.findings.iter().map(|f| f.label.to_string()).collect(),
+        categories: a.findings.iter().map(|f| f.category.to_string()).collect(),
+        decision: "none".into(),
+        by: "agent".into(),
+        message: left_to_agent_note(agent),
+        ..Entry::default()
+    };
+    payload["hook_event_name"] = json!(ELSEWHERE_EVENT);
+    payload["nobi_level"] = json!(a.level);
+    record(app, settings, entry);
+    let _ = app.emit_to(WINDOW_LABEL, "hook", payload);
+}
+
+/// The island's name for a request an agent asks in its own way (`left_to_agent`).
+const ELSEWHERE_EVENT: &str = "PermissionElsewhere";
+
+/// The history's word on a request left to an agent Nobi only shows.
+fn left_to_agent_note(agent: &str) -> String {
+    if is_tr() {
+        format!("{agent} ajanına bırakıldı: Nobi yalnızca oturumlarını gösterir, isteklerini cevaplamaz.")
+    } else {
+        format!("Left to {agent}: Nobi only shows its sessions and never answers its requests.")
+    }
+}
+
 /// What takes over a request nobody here decides, for the history: Cursor's
 /// own prompt, the Claude desktop app's own dialog, or the terminal (Claude
 /// Code's, Codex's).
@@ -625,8 +687,10 @@ const DEFAULT_DENY: (&str, &str) = ("The user denied this through Nobi.", "Kulla
 /// logged and, if it was a permission request, written to the history — with
 /// whatever its first megabyte says about it.
 fn too_long(app: &AppHandle, start: &[u8]) {
-    let fields =
-        top_level_strings(start, &["hook_event_name", "session_id", "cwd", "tool_name", "agent_name", "entrypoint"]);
+    let fields = top_level_strings(
+        start,
+        &["hook_event_name", "session_id", "cwd", "tool_name", "agent_name", "entrypoint", "nobi_agent"],
+    );
     let field = |key: &str| fields.get(key).cloned().unwrap_or_default();
     let (event, tool) = (field("hook_event_name"), field("tool_name"));
     log::line(format!(
@@ -642,6 +706,14 @@ fn too_long(app: &AppHandle, start: &[u8]) {
     let agent = field("agent_name");
     let host = host_of(&agent, &field("entrypoint"));
     let (who_en, who_tr) = who_asks(&agent, host);
+    let shown_only = field("nobi_agent");
+    let (by, message) = if !shown_only.is_empty() {
+        ("agent", left_to_agent_note(&shown_only))
+    } else if is_tr() {
+        (host, format!("1 MiB'tan büyük: Nobi tamamını gösteremeyeceği için {who_tr}."))
+    } else {
+        (host, format!("Over 1 MiB: too large for Nobi to show whole, so {who_en}."))
+    };
     let entry = Entry {
         ts: audit::now_ms(),
         id: next_id(),
@@ -652,12 +724,8 @@ fn too_long(app: &AppHandle, start: &[u8]) {
         // Never scored, and it could not be shown whole: what a cut request gets.
         level: "high".into(),
         decision: "none".into(),
-        by: host.into(),
-        message: if is_tr() {
-            format!("1 MiB'tan büyük: Nobi tamamını gösteremeyeceği için {who_tr}.")
-        } else {
-            format!("Over 1 MiB: too large for Nobi to show whole, so {who_en}.")
-        },
+        by: by.into(),
+        message,
         ..Entry::default()
     };
     record(app, &settings, entry);
@@ -1494,6 +1562,19 @@ mod tests {
         assert_eq!(f.get("hook_event_name").map(String::as_str), Some("Stop"));
         assert!(top_level_strings(b"", &["cwd"]).is_empty());
         assert!(top_level_strings(br#"{"cwd":"unterminated"#, &["cwd"]).is_empty());
+    }
+
+    #[test]
+    fn a_request_left_to_an_agent_nobi_only_shows_names_it() {
+        // Its tag comes first in the relay's frame (LEAD_KEYS), so even a request
+        // too large to take is recorded as left to that agent.
+        let mut cut = br#"{"hook_event_name":"PermissionRequest","session_id":"aider:/w","cwd":"/w","tool_name":"Bash","agent_name":"aider","entrypoint":"","nobi_agent":"aider","tool_input":{"command":"aaa"#.to_vec();
+        cut.extend(std::iter::repeat_n(b'a', 1000));
+        let f = top_level_strings(&cut, &["hook_event_name", "agent_name", "nobi_agent"]);
+        assert_eq!(f.get("nobi_agent").map(String::as_str), Some("aider"));
+        let note = left_to_agent_note("aider");
+        assert!(note.contains("aider") && note.contains("Nobi"), "{note}");
+        assert_eq!(ELSEWHERE_EVENT, "PermissionElsewhere", "the island's src/island/hooks.ts handles it by name");
     }
 
     /// Windows and macOS: the guard vouches for a hold.

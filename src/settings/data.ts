@@ -56,7 +56,8 @@ export function outcomeLabel(o: Evaluation["outcome"]): string {
  * given here that never reached Claude Code (the request had already ended) —
  * and, for a request handed back or left undecided, what took it over instead
  * of the terminal: Cursor's own prompt or the Claude app's dialog (pipe.rs
- * `host_of`).
+ * `host_of`) — or, for an agent Nobi only shows (`nobi-hook --agent <name>`),
+ * the agent itself.
  */
 export const BY_KEYS = [
   "user",
@@ -69,6 +70,7 @@ export const BY_KEYS = [
   "terminal",
   "cursor",
   "app",
+  "agent",
   "paused",
   "busy",
   "unseen",

@@ -367,6 +367,23 @@ export function runDemo(island: Island, name: string) {
       sessions(island);
       island.setView("overview");
       break;
+    case "agent": {
+      // A tool Nobi only shows (`nobi-hook --agent aider`): its request waits in
+      // its own window, and the island only says so.
+      sessions(island);
+      const tool = { session_id: `aider:${P.web}`, cwd: P.web, agent_name: "aider", nobi_agent: "aider" };
+      injectHook(island, { ...tool, hook_event_name: "SessionStart" });
+      injectHook(island, { ...tool, hook_event_name: "UserPromptSubmit", prompt: L("ödeme formunu sadeleştir", "simplify the checkout form") });
+      injectHook(island, {
+        ...tool,
+        hook_event_name: "PermissionElsewhere",
+        tool_name: "Bash",
+        tool_input: { command: "git push origin main" },
+        nobi_level: "medium",
+      });
+      island.setView("overview");
+      break;
+    }
     case "compact":
       sessions(island);
       island.fsm.forcePetit();

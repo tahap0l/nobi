@@ -1303,6 +1303,18 @@ kbd {
   gap: 5px 12px;
   margin-top: 10px;
 }
+/* A command to copy (Settings → Other agents). */
+.cmd-snippet {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--sunk);
+  font: 12px/1.5 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
 code.path,
 .kv code {
   font-family: var(--mono);

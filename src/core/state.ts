@@ -48,7 +48,10 @@ export interface Session {
   parents: number[];
   /** Terminal program the session runs in, when the relay could tell. */
   terminal: string;
-  /** The agent other than Claude Code that sent it ("Codex", "Cursor"), or "". */
+  /**
+   * The agent other than Claude Code that sent it ("Codex", "Cursor", or the
+   * name a tool gave with `nobi-hook --agent <name>`), or "".
+   */
   agent: string;
   tools: number;
   subagents: Set<string>;

@@ -7,6 +7,21 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- **Any other tool on the island.** `nobi-hook --agent <name> <Event>` lets a tool that can run a
+  command on its events show its sessions under its own name (Settings → Other agents has the
+  line to copy). Such a tool is only shown: the relay never waits for it, its permission requests
+  get no card and no answer — the island says it asks in its own window — and each one goes in
+  the history as left to the agent. Names are lowercase, at most 24 characters, and can't be
+  Claude's, Codex's, Cursor's, ChatGPT's or Nobi's own.
+- **Search in Settings.** A search box at the top of the sidebar (Ctrl+K / ⌘K) finds every tab,
+  card and setting in Turkish or English, with or without Turkish letters, and jumps to it.
+- **Set a waiting card aside.** The header's fold button (or Esc) folds the island back to the pill
+  while a request is waiting; the request stays first in line.
+- **Open a changed file.** Each file in a session's change list has a button that opens it in VS
+  Code, or shows it in the file manager when VS Code isn't installed. Only an absolute path to a
+  regular file on a local disk is opened.
+
 ## [3.0.0] - 2026-11-25
 
 **Nöbetçi is now Nobi.** The new name is short, easy to say in any language and works as a

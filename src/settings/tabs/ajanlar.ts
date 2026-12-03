@@ -341,6 +341,36 @@ function chatGptWebCard(): HTMLElement {
   );
 }
 
+/**
+ * Any other tool: `nobi-hook --agent <name> <Event>` shows its sessions on the
+ * island under its own name. Nobi never answers them (hook/src/main.rs
+ * `takes_decisions`; pipe.rs `left_to_agent`).
+ */
+function otherToolCard(): HTMLElement {
+  const relay = app.hookPath || "nobi-hook";
+  const command = `${/\s/.test(relay) ? `"${relay}"` : relay} --agent my-tool SessionStart`;
+  const copyBtn = button(t("common.copy"), {
+    kind: "subtle",
+    small: true,
+    icon: "copy",
+    fk: "other-agent:copy",
+    onClick: async () => {
+      const label = copyBtn.querySelector("span");
+      try {
+        await navigator.clipboard.writeText(command);
+        if (label) label.textContent = t("common.copied");
+      } catch {
+        if (label) label.textContent = t("common.copyFailed");
+      }
+    },
+  });
+  return card(
+    { title: t("agents.other.title"), icon: "agents", desc: t("agents.other.desc"), actions: [copyBtn] },
+    h("pre", { class: "cmd-snippet", text: command }),
+    h("p", { class: "fine", text: t("agents.other.how") }),
+  );
+}
+
 function clearRustText(state: ProviderState) {
   // The checklist is drawn from the report in the current language; only Rust's
   // own words (a report's error line, an error message) stay in the old one.
@@ -365,7 +395,7 @@ export const ajanlarTab: Tab = {
   title: () => t("agents.title"),
   subtitle: () => t("agents.subtitle"),
   icon: providerIcon("cursor"),
-  render: () => h("div", { class: "tab-body" }, providerCard(cursor)),
+  render: () => h("div", { class: "tab-body" }, providerCard(cursor), otherToolCard()),
   onShow: () => {
     void refresh(cursor).then(() => rerender("ajanlar"));
   },
