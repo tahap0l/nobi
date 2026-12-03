@@ -983,7 +983,11 @@ fn evaluate_at(
                 } else {
                     format!("Rule \"{name}\" asks every time.")
                 };
-                return verdict(Outcome::Ask, None, Some(name), Some(why), None, a);
+                // No grant is ever looked at past an always-ask rule: the card
+                // doesn't offer one that could never take effect.
+                let mut e = verdict(Outcome::Ask, None, Some(name), Some(why), None, a);
+                e.grantable = false;
+                return e;
             }
             action => {
                 if let Some(wanted) = level_of(action) {
@@ -1186,6 +1190,32 @@ mod tests {
         assert!(!run(&medium_ceiling, "Bash", bash("git push --force")).grantable, "high is never grantable");
         assert!(!run(&off, "Bash", bash("npm test")).grantable, "ceiling off");
         assert!(!run(&medium_ceiling, "FutureTool", json!({ "arg": "x" })).grantable, "manual review");
+
+        // An always-ask rule: a grant would never be looked at, so none is offered.
+        let ask = |tool: &str, pattern: &str, mode: &str| {
+            with_rule(UserRule {
+                tool: tool.into(),
+                pattern: pattern.into(),
+                mode: mode.into(),
+                action: "ask".into(),
+                ..UserRule::default()
+            })
+        };
+        let e = run(&ask("Bash", "npm", "prefix"), "Bash", bash("npm test"));
+        assert_eq!((e.outcome, e.grantable), (Outcome::Ask, false));
+        // The "Always ask for MCP tools" template, on a LOW MCP request.
+        let mcp = ask("mcp__*", "", "contains");
+        let args = json!({ "query": "weather" });
+        let e = run(&mcp, "mcp__notes__search", args.clone());
+        assert_eq!((e.assessment.level, e.outcome, e.grantable), (Level::Low, Outcome::Ask, false));
+        // A grant stored anyway (an older card) changes nothing.
+        let grants = SessionGrants::default();
+        grants.grant("s1", "mcp__notes__search", &e.assessment.target, "");
+        let req = Request { tool: "mcp__notes__search", input: &args, cwd: CWD, session: "s1", truncated: false };
+        let again = evaluate(&req, &mcp, &grants);
+        assert_eq!((again.outcome, again.by), (Outcome::Ask, None));
+        // Without the rule the same request is offered a grant.
+        assert!(run(&Settings::default(), "mcp__notes__search", args).grantable);
     }
 
     #[test]

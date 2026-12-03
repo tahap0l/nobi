@@ -156,6 +156,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   now holds, in either order.
 
 ### Fixed
+- **No "don't ask again" under a rule that always asks.** A request an *Always ask* rule decided
+  still offered the session checkbox, though a grant is never looked at past such a rule — the
+  *Always ask for MCP tools* template showed it on every LOW MCP request. It is no longer offered
+  there.
 - **A long command no longer keeps the card waiting.** A `for … in` list of thousands of long
   words, text printed into a long run of interpreters, `xargs` or shells, and thousands of
   assignments of a long value cost the risk engine far more than their length, again for each way

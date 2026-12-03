@@ -1043,13 +1043,17 @@ function evaluate(tool: string, input: Record<string, unknown>, cwd: string, s: 
           null,
         );
       case "ask":
-        return v(
-          "ask",
-          null,
-          name,
-          L([`"${name}" kuralı her seferinde sormayı istiyor.`, `Rule "${name}" asks every time.`]),
-          null,
-        );
+        // rules.rs: no grant is looked at past an always-ask rule, so none is offered.
+        return {
+          ...v(
+            "ask",
+            null,
+            name,
+            L([`"${name}" kuralı her seferinde sormayı istiyor.`, `Rule "${name}" asks every time.`]),
+            null,
+          ),
+          grantable: false,
+        };
       default: {
         const wanted = rule.action as RiskLevel;
         const set = a.level === "critical" && RANK[wanted] < RANK.high ? "high" : wanted;
