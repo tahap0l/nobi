@@ -1594,6 +1594,25 @@ fn elevation_counts_as_a_command_not_as_a_word() {
     let ps = |c: &str| tool("PowerShell", json!({ "command": c })).level;
     assert_eq!(ps("Start-Process pwsh -Verb RunAs"), High);
     assert_eq!(ps("gsudo Set-Content x y"), High);
+    // Start-Process's elevation in its other spellings.
+    for c in [
+        "saps pwsh -Verb runas",
+        "Start-Process powershell -Verb:RunAs",
+        "$v = 'RunAs'; Start-Process powershell -Verb $v",
+        "Start-Process pwsh -Verb Run`As",
+        "Start-Process -FilePath powershell -Verb 'RunAs'",
+        "Start-Process powershell -Verb \"RunAs\"",
+        "start pwsh -Verb runas",
+        "Start-Process cmd -ArgumentList '/c whoami' -Verb RunAsUser",
+        "$p = @{FilePath='pwsh'; Verb='RunAs'}; Start-Process @p",
+    ] {
+        assert_eq!(ps(c), High, "{c}");
+    }
+    assert_eq!(bash("powershell -Command \"saps cmd -Verb RunAs\""), High);
+    // Stays low.
+    for c in ["Start-Process notepad", "Start-Process pwsh -Verb Open", "Start-Process msedge https://example.com"] {
+        assert_eq!(ps(c), Low, "{c}");
+    }
 }
 
 #[test]

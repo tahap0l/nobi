@@ -602,9 +602,11 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             High,
             L_PRIVILEGE,
             Tag::None,
-            // sudo, doas, pkexec, run0, su, gsudo and runas are read as commands
-            // (`shell::elevates`): the words in a message do not count.
-            r"start-process\b[^\n]*-verb\s+runas|with\s+administrator\s+privileges",
+            // sudo, doas, pkexec, run0, su, gsudo, runas and Start-Process's
+            // `-Verb RunAs` are read as commands (`shell::elevates`): the words
+            // in a message do not count. The text stays as a fallback, with the
+            // verb in a splatted table (`@{FilePath='pwsh'; Verb='RunAs'}`).
+            r#"(start-process|saps)\b[^\n]*-verb[\s:]+["']?runas|\bverb\s*=\s*["']?runas\b|with\s+administrator\s+privileges"#,
         ),
         rule(
             "persistence",

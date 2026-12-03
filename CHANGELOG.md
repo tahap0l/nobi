@@ -74,6 +74,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   even LOW. The same holds for a download kept in a variable and echoed into one. An inline program
   that only parses its input (`json.load(sys.stdin)`, `JSON.parse(…)`) still doesn't count as
   running it.
+- **Every spelling of PowerShell's "run as administrator" is HIGH.** `Start-Process … -Verb RunAs`
+  was found only as plain text, so `saps`, `start`, `-Verb:RunAs`, the verb in a variable, a
+  backtick inside it, `RunAsUser` or a splatted `@{Verb='RunAs'}` slipped past. The command
+  reader now reads Start-Process's verb itself.
 - **A press the card ignored backs no approval.** For 400 ms after a card comes up, or after its
   Allow, Send, Approve or batch button moves, the island ignores presses, but the click guard
   still took such a press as the last real one for 3 seconds — and so did a press dragged off the

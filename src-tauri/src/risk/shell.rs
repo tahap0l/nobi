@@ -3798,7 +3798,32 @@ pub fn elevates(pipes: &[Pipeline]) -> Option<String> {
         ELEVATORS.contains(&c.name.as_str())
             || c.wrappers.iter().any(|w| ELEVATORS.contains(&w.as_str()))
             || system_unit(s, c)
+            || runs_as_admin(c)
             || code_of(s, c).is_some_and(|code| IN_CODE.is_match(&code))
+    })
+}
+
+/// PowerShell's `Start-Process … -Verb RunAs` — also as `saps` or `start`,
+/// `-Verb:RunAs`, or the verb in a variable (`walk` has put it in by now) —
+/// starts its program as administrator once the UAC prompt is answered. The
+/// reader has already taken off quotes and backticks (`Run`As`). Only `-Verb`
+/// in full: a shorter prefix is ambiguous with `-Verbose` and fails.
+fn runs_as_admin(c: &Cmd) -> bool {
+    if !matches!(c.name.as_str(), "start-process" | "saps" | "start") {
+        return false;
+    }
+    let elevated = |v: &str| {
+        let v = v.trim_matches(['"', '\'']).to_ascii_lowercase();
+        v == "runas" || v == "runasuser"
+    };
+    let args = c.args;
+    args.iter().enumerate().any(|(i, a)| {
+        let lower = a.to_ascii_lowercase();
+        match lower.strip_prefix("-verb") {
+            Some("") => args.get(i + 1).is_some_and(|v| elevated(v)),
+            Some(rest) => rest.strip_prefix(':').is_some_and(elevated),
+            None => false,
+        }
     })
 }
 
