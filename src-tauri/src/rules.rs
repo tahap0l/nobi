@@ -1267,6 +1267,23 @@ mod tests {
     }
 
     #[test]
+    fn a_git_dash_upper_c_rule_does_not_approve_programs_through_dash_c() {
+        // Rules match without regard to case (documented, and needed for
+        // PowerShell and Windows paths), so `git -C` also matches `git -c`.
+        // What `-c` makes git run is HIGH, which no rule approves.
+        let s = with_rule(rule("git -C", "prefix", "allow"));
+        assert_eq!(run(&s, "Bash", bash("git -C ../lib status")).outcome, Outcome::Allow);
+        for cmd in [
+            "git -C . -c protocol.ext.allow=always fetch 'ext::sh -c id'",
+            "git -c diff.external=/tmp/x diff",
+            "git -c credential.helper='!/tmp/x' fetch",
+        ] {
+            let e = run(&s, "Bash", bash(cmd));
+            assert_ne!(e.outcome, Outcome::Allow, "{cmd}");
+        }
+    }
+
+    #[test]
     fn a_deny_rule_meets_the_other_spellings_os_spellings_lists() {
         // approval-safety#3: Linux and macOS read leading slashes as one; Linux
         // reaches / through a process's root, macOS keeps /etc in /private.

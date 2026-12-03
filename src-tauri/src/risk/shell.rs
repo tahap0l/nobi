@@ -2162,10 +2162,7 @@ fn written_by(s: &Simple, cmd: Option<&Cmd>) -> Vec<(String, How)> {
                     break;
                 } else if let Some(f) = a.strip_prefix("--output=") {
                     content.push(f.to_string());
-                } else if a == "--output" {
-                    content.extend(next.map(str::to_string));
-                    j += 1;
-                } else if sub == Some("archive") && a == "-o" {
+                } else if a == "--output" || sub == Some("archive") && a == "-o" {
                     content.extend(next.map(str::to_string));
                     j += 1;
                 } else if let Some(f) = a.strip_prefix("-o").filter(|f| sub == Some("archive") && !f.is_empty()) {
@@ -4008,6 +4005,185 @@ fn git_key_runs(key: &str, value: &str) -> bool {
             && ends(".cmd")
 }
 
+/// A pager, editor or helper people set every day, or a plain on/off:
+/// `less -FRX`, `code --wait`, `vim`, `delta`, `store`, `false`. Anything with
+/// a path, a `!`, shell syntax or other arguments is a program of the
+/// command's own choosing.
+fn git_value_is_everyday(key: &str, value: &str) -> bool {
+    let v = value.trim();
+    if matches!(v.to_ascii_lowercase().as_str(), "" | "true" | "false" | "yes" | "no" | "on" | "off" | "0" | "1") {
+        return true;
+    }
+    let mut words = v.split_whitespace();
+    let Some(program) = words.next() else { return true };
+    let plain = |w: &str| w.starts_with('-') && w.chars().all(|c| c.is_ascii_alphanumeric() || "-=".contains(c));
+    if !words.all(plain) {
+        return false;
+    }
+    let key = key.to_ascii_lowercase();
+    let known: &[&str] = if key.starts_with("credential.") {
+        &["store", "cache", "osxkeychain", "manager", "manager-core", "libsecret", "wincred"]
+    } else {
+        &[
+            "vim",
+            "vi",
+            "nvim",
+            "nano",
+            "emacs",
+            "emacsclient",
+            "micro",
+            "hx",
+            "helix",
+            "kak",
+            "code",
+            "code-insiders",
+            "cursor",
+            "codium",
+            "subl",
+            "zed",
+            "windsurf",
+            "notepad",
+            "notepad++",
+            "mate",
+            "less",
+            "more",
+            "most",
+            "cat",
+            "bat",
+            "delta",
+            "diff-so-fancy",
+        ]
+    };
+    known.contains(&program)
+}
+
+/// Whether setting KEY to VALUE has git run a program beyond the everyday
+/// ones, or pull in another config file that can set anything.
+fn git_setting_runs(key: &str, value: &str) -> bool {
+    let k = key.to_ascii_lowercase();
+    let includes = k == "include.path" || k.starts_with("includeif.") && k.ends_with(".path");
+    includes || git_key_runs(key, value) && !git_value_is_everyday(key, value)
+}
+
+/// `protocol.ext.allow=always|user` or `protocol.allow=always`: git may then
+/// run the program an `ext::` address names.
+fn git_enables_ext(key: &str, value: &str) -> bool {
+    let (k, v) = (key.to_ascii_lowercase(), value.trim().to_ascii_lowercase());
+    k == "protocol.ext.allow" && matches!(v.as_str(), "always" | "user") || k == "protocol.allow" && v == "always"
+}
+
+/// The `-c key=value` pairs among git's own options (before its subcommand).
+fn git_c_pairs(opts: &[String]) -> Vec<(&str, &str)> {
+    let mut pairs = Vec::new();
+    let mut i = 0;
+    while let Some(a) = opts.get(i) {
+        if a == "-c" {
+            i += 1;
+            pairs.extend(opts.get(i).and_then(|p| p.split_once('=')));
+        } else if let Some(p) = a.strip_prefix("-c").filter(|p| !p.is_empty()) {
+            pairs.extend(p.split_once('='));
+        } else if a == "--config-env" {
+            // `--config-env=key=VAR`: the value comes from the environment.
+            i += 1;
+            pairs.extend(opts.get(i).and_then(|p| p.split_once('=')).map(|(k, _)| (k, "$")));
+        } else if let Some(p) = a.strip_prefix("--config-env=") {
+            pairs.extend(p.split_once('=').map(|(k, _)| (k, "$")));
+        }
+        i += 1;
+    }
+    pairs
+}
+
+fn git_ext_enabled(opts: &[String]) -> bool {
+    git_c_pairs(opts).iter().any(|(k, v)| git_enables_ext(k, v))
+}
+
+/// The key and value `git config` sets: `git config [--global] key value` and
+/// git 2.46's `git config set [--global] key value`. Reading, listing,
+/// unsetting and editing set nothing.
+fn git_config_sets(rest: &[String]) -> Option<(&str, &str)> {
+    let mut words = rest;
+    match words.first().map(String::as_str) {
+        Some("set") => words = &words[1..],
+        Some("get" | "list" | "unset" | "rename-section" | "remove-section" | "edit") => return None,
+        _ => {}
+    }
+    let mut positional = Vec::new();
+    let mut i = 0;
+    while let Some(a) = words.get(i) {
+        match a.as_str() {
+            "--get" | "--get-all" | "--get-regexp" | "--get-urlmatch" | "--get-color" | "--get-colorbool" | "-l"
+            | "--list" | "--unset" | "--unset-all" | "--remove-section" | "--rename-section" | "-e" | "--edit"
+            | "--show-origin" | "--show-scope" | "--name-only" => return None,
+            "-f" | "--file" | "--blob" | "--type" | "--comment" | "--value" | "--default" => i += 1,
+            _ if a.starts_with('-') => {}
+            _ => positional.push(a.as_str()),
+        }
+        i += 1;
+    }
+    match positional.as_slice() {
+        [key, value, ..] => Some((key, value)),
+        _ => None,
+    }
+}
+
+/// An `ext::` address as the command git runs: `% ` is a space inside a word,
+/// `%%` a percent sign, `%s`/`%S` the service's name; `%G` and `%V` (header
+/// fields) are left out.
+fn ext_command(spec: &str) -> String {
+    let mut words = vec![String::new()];
+    let mut chars = spec.chars();
+    while let Some(c) = chars.next() {
+        match c {
+            '%' => match chars.next() {
+                Some(' ') => words.last_mut().expect("a word").push(' '),
+                Some('%') => words.last_mut().expect("a word").push('%'),
+                Some('s') => words.last_mut().expect("a word").push_str("upload-pack"),
+                Some('S') => words.last_mut().expect("a word").push_str("git-upload-pack"),
+                Some(_) | None => {}
+            },
+            ' ' => words.push(String::new()),
+            c => words.last_mut().expect("a word").push(c),
+        }
+    }
+    words.retain(|w| !w.is_empty());
+    join_words(&words)
+}
+
+/// git told to run a program of the command's choosing: `-c core.pager=/tmp/x`,
+/// `git config --global diff.external …`, `credential.helper '!…'`, an
+/// included config file, or the `ext::` transport — through `-c`, `git config`
+/// or GIT_ALLOW_PROTOCOL. Everyday pagers, editors and helpers stay out.
+pub fn git_runs_program(pipes: &[Pipeline]) -> Option<String> {
+    first(pipes, |s, c| {
+        if c.name != "git" {
+            return false;
+        }
+        let args = c.args;
+        let rest_len = git_sub(args).map_or(0, |(_, rest)| rest.len());
+        let sub_at = git_sub(args).map(|_| args.len() - rest_len - 1);
+        let opts = &args[..sub_at.unwrap_or(args.len())];
+        let pairs = git_c_pairs(opts);
+        if pairs.iter().any(|(k, v)| git_setting_runs(k, v)) {
+            return true;
+        }
+        let env_ext = s.words.iter().any(|w| {
+            w.strip_prefix("GIT_ALLOW_PROTOCOL=").is_some_and(|v| v.split(':').any(|p| p.eq_ignore_ascii_case("ext")))
+        });
+        let ext = env_ext || pairs.iter().any(|(k, v)| git_enables_ext(k, v));
+        let Some(at) = sub_at else { return false };
+        let rest = &args[at + 1..];
+        if args[at] == "config" {
+            if let Some((k, v)) = git_config_sets(rest) {
+                if git_setting_runs(k, v) || git_enables_ext(k, v) {
+                    return true;
+                }
+            }
+        }
+        ext && rest.iter().any(|a| a.starts_with("ext::"))
+    })
+}
+
 /// What git is told to run besides itself: `-c core.pager=…`, `-c
 /// alias.x='!…'`, `rebase -x …`, `bisect run …`, `submodule foreach …`,
 /// `difftool -x …`, `filter-branch --tree-filter …`.
@@ -4040,6 +4216,18 @@ fn git_runs(args: &[String]) -> Vec<String> {
     }
     let Some(sub) = args.get(i) else { return v };
     let rest = &args[i + 1..];
+    // `git config [--global] core.pager 'curl … | sh'`: the value runs later,
+    // on every git log — read it now, as `-c` values are.
+    if sub == "config" {
+        if let Some((_, value)) = git_config_sets(rest).filter(|(k, v)| git_key_runs(k, v)) {
+            v.push(value.trim_start_matches('!').to_string());
+        }
+    }
+    // `ext::sh -c …` is a program git runs as the "remote", once a `-c`
+    // option lets it (`protocol.ext.allow=always`).
+    if git_ext_enabled(&args[..i]) {
+        v.extend(rest.iter().filter_map(|a| a.strip_prefix("ext::")).map(ext_command));
+    }
     // The values of the options that hand a command over.
     let values = |names: &[&str], short: Option<&str>| -> Vec<String> {
         let mut out = Vec::new();

@@ -810,6 +810,10 @@ const DETECTORS: &[Detector] = &[
     // xdotool, ydotool, xte, `xinput float`, XTest or uinput in a script: they
     // can click Nobi's Allow or type into the terminal.
     Detector { category: "synthetic_input", level: High, label: L_FAKE_INPUT, find: shell::fakes_input },
+    // `git -c diff.external=/tmp/x diff`, `git config --global core.pager …`,
+    // `credential.helper '!…'`, `ext::sh -c …`: git runs a program of the
+    // command's choosing on everyday use.
+    Detector { category: "git_hooks", level: High, label: L_GIT_HOOKS, find: shell::git_runs_program },
 ];
 
 // ── Invisible and blank characters ────────────────────────────────────────────
