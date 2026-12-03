@@ -440,6 +440,11 @@ the animation loop stops and the cursor poll parks.
   with the same arguments — in that session, until Nobi restarts. Each later request is still
   scored, and anything above the ceiling comes back to you.
 - **Hand to terminal** lets Claude Code ask in the terminal instead.
+- **Later** (the ✕ in the island's corner turns into a fold arrow while a request waits), Esc or
+  the open/fold hotkey sets the card aside: the island folds to its pill, which keeps saying a
+  request waits, and the request keeps waiting — its time runs on, and when it is up Claude Code
+  asks in the terminal as usual. A click on the pill brings the card back, and it takes no click
+  for a moment, as when it first came up. A new request opens the island again.
 
 ### Questions, plans and batches
 

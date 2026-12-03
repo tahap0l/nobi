@@ -207,6 +207,7 @@ export class Island {
         void Bridge.openSettingsWindow(tab);
       },
       collapse: () => this.collapse(),
+      foldApproval: () => this.foldApproval(),
       togglePause: () => this.togglePause(),
       toggleDnd: () => void Bridge.setDnd(!State.settings.dnd),
       openAssistant: () => this.openAssistant(),
@@ -441,6 +442,25 @@ export class Island {
     if (this.fsm.state === "petit" && State.mode === "expanded") this.setMode("compact");
   }
 
+  /**
+   * Sets the waiting card aside ("Later", Esc, the open/fold hotkey): the island
+   * folds to the pill, which keeps saying a request waits, and the request keeps
+   * waiting — its time runs on, and at the end the terminal takes over as ever.
+   * A click on the pill, the hotkey or tray Open brings the card back, and
+   * views.ts arms it afresh (C-1): Rust hears it is shown again, and it takes
+   * no press for a moment.
+   */
+  foldApproval() {
+    if (!State.approvals.length || State.mode !== "expanded") return;
+    // The user went elsewhere: the assistant does not come back after the card.
+    this.resumeAssistant = false;
+    // Folded, never hidden: the pill keeps the request in sight.
+    this.fsm.pinned = true;
+    State.view = "approval";
+    this.fsm.forcePetit();
+    if (this.fsm.state === "petit" && State.mode === "expanded") this.setMode("compact");
+  }
+
   reveal() {
     this.fsm.reveal();
   }
@@ -544,8 +564,9 @@ export class Island {
     const a = State.currentApproval;
     switch (action) {
       case "toggle":
-        if (State.mode === "expanded") this.collapse();
-        else this.setView(State.defaultView());
+        if (State.mode !== "expanded") this.setView(State.defaultView());
+        else if (State.approvals.length) this.foldApproval();
+        else this.collapse();
         break;
       case "deny":
         if (a) this.decide(a.requestId, "deny", { via: "hotkey" });

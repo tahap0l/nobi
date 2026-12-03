@@ -48,6 +48,11 @@ export interface ViewActions {
   forgetSession(id: string): void;
   openSettings(tab?: string): void;
   collapse(): void;
+  /**
+   * Sets the waiting card aside ("Later"): the island folds to the pill and
+   * the request keeps waiting; a click on the pill brings the card back.
+   */
+  foldApproval(): void;
   togglePause(): void;
   toggleDnd(): void;
   /** The assistant view, with the keyboard. */
@@ -120,6 +125,7 @@ const ICON = {
   alert: "M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z",
   info: "M12 16v-4M12 8h.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z",
   chevron: "M6 9l6 6 6-6",
+  foldUp: "M6 15l6-6 6 6",
   stop: "M6 6h12v12H6z",
   rule: "M4 6h16M4 12h10M4 18h6",
   forward: "M9 18l6-6-6-6",
@@ -177,7 +183,18 @@ function buildHeader(actions: ViewActions): ViewHost {
     { class: "icon-btn hdr-assistant", title: t("hdr.assistant"), onclick: () => actions.openAssistant() },
     icon(SPARK_ICON),
   );
-  const closeBtn = h("button", { class: "icon-btn", title: t("hdr.close"), onclick: () => actions.collapse() }, icon(ICON.close));
+  // While a request waits, ✕ becomes "Later": it folds the card away, and the
+  // request keeps waiting (A-13).
+  const closeBtn = h(
+    "button",
+    {
+      class: "icon-btn",
+      title: t("hdr.close"),
+      onclick: () => (State.approvals.length ? actions.foldApproval() : actions.collapse()),
+    },
+    icon(ICON.close),
+  );
+  let closeHeld = false;
   const el = h(
     "div",
     { id: "header" },
@@ -217,12 +234,15 @@ function buildHeader(actions: ViewActions): ViewHost {
       clear(pauseBtn);
       pauseBtn.append(icon(State.paused ? ICON.play : ICON.pause));
       pauseBtn.title = State.paused ? t("hdr.resume") : t("hdr.pause");
-      // While a request waits the island stays open, and the assistant waits its
-      // turn: the two buttons say so instead of looking as if they would act (A-13).
+      // While a request waits the assistant waits its turn, and ✕ only sets the
+      // card aside: the two buttons say so (A-13).
       const held = waiting > 0;
-      closeBtn.classList.toggle("blocked", held);
-      closeBtn.setAttribute("aria-disabled", String(held));
-      closeBtn.title = held ? t("ap.closeBlocked") : t("hdr.close");
+      if (held !== closeHeld) {
+        closeHeld = held;
+        closeBtn.replaceChildren(icon(held ? ICON.foldUp : ICON.close));
+      }
+      closeBtn.title = held ? t("ap.later") : t("hdr.close");
+      closeBtn.setAttribute("aria-label", closeBtn.title);
       assistantBtn.classList.toggle("deferred", held);
       assistantBtn.title = held ? t("ap.assistantLater") : t("hdr.assistant");
     },
@@ -1268,6 +1288,16 @@ function buildApproval(actions: ViewActions): ViewHost {
     e.preventDefault();
     closeMenu(true);
   });
+  // Esc sets the card aside, as the header's "Later" does: the request keeps
+  // waiting. Not from a text field, and not while the deny menu is open (the
+  // handler above closes it first).
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || e.defaultPrevented || menuOpen() || !el.isConnected || !shown) return;
+    if (State.mode !== "expanded" || State.view !== "approval") return;
+    if ((e.target as Element | null)?.closest?.("input, textarea, select, [contenteditable]")) return;
+    e.preventDefault();
+    actions.foldApproval();
+  });
 
   const holdStep = () => {
     if (!holdStart || !shown) return;
@@ -1873,6 +1903,10 @@ function buildApproval(actions: ViewActions): ViewHost {
         if (nowFront) {
           void IslandBridge.approvalShown(nowFront);
           arm();
+        } else {
+          // Folded away or covered: no press or hold carries over to its return.
+          press = null;
+          if (holdStart) holdReset();
         }
       }
       watchLayout();

@@ -443,6 +443,11 @@ Gizli bir ada neredeyse hiç kaynak harcamaz: animasyon döngüsü durur, imleç
   ya da aynı argümanlarla bu araç — ve o oturumda, Nobi yeniden başlayana kadar geçerlidir.
   Sonraki her istek yine puanlanır; tavanın üstündeki her şey sana geri gelir.
 - **Terminale bırak**, soruyu Claude Code'un terminaline geri verir.
+- **Sonra** (istek beklerken adanın köşesindeki ✕ bir katlama okuna döner), Esc ya da adayı açma /
+  kapatma kısayolu kartı kenara koyar: ada küçülür, küçük ada bir isteğin beklediğini söylemeyi
+  sürdürür ve istek beklemeye devam eder — süresi işler, dolunca Claude Code her zamanki gibi
+  terminalde sorar. Küçük adaya tıklamak kartı geri getirir; kart, ilk geldiği zamanki gibi bir an
+  tıklama almaz. Yeni bir istek adayı yeniden açar.
 
 ### Sorular, planlar ve toplu onay
 

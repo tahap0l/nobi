@@ -1316,22 +1316,7 @@ mark.lvl-critical { background: #f4505e; }
   background: var(--line);
 }
 
-/* Header buttons while a request waits (A-13): closing waits for an answer, the
-   assistant opens once the card is answered. */
-#header .icon-btn.blocked {
-  opacity: 0.38;
-  cursor: not-allowed;
-}
-
-#header .icon-btn.blocked:hover {
-  background: transparent;
-  color: var(--muted);
-}
-
-#header .icon-btn.blocked:active {
-  transform: none;
-}
-
+/* The assistant button while a request waits (A-13): it opens once the card is answered. */
 #header .icon-btn.deferred {
   opacity: 0.6;
 }
