@@ -2217,7 +2217,7 @@ mark.lvl-critical { background: #f4505e; }
   to { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .asst-lib, .asst-lib-item, .asst-mic.listening { animation: none; }
+  .asst-lib, .asst-lib-item, #island[data-mode="expanded"] .asst-mic.listening { animation: none; }
 }
 .asst-lib-toggle { flex: none; white-space: nowrap; }
 .asst-head .asst-keys { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -2707,6 +2707,7 @@ mark.lvl-critical { background: #f4505e; }
 @media (prefers-reduced-motion: reduce) {
   .island-widget-indicator, .ring-arc { transition: none; }
   .agenda-item, .wx-hour, .cal-week .cal-day, .agenda-editor { animation: none !important; }
+  .agenda-check[aria-checked="true"]::after { animation: none; }
   #island[data-mode="expanded"] .view.on .wi-rays, #island[data-mode="expanded"] .view.on .wi-star, #island[data-mode="expanded"] .view.on .wi-cloud, #island[data-mode="expanded"] .view.on .wi-rain line,
   #island[data-mode="expanded"] .view.on .wi-snow circle, #island[data-mode="expanded"] .view.on .wi-bolt, #island[data-mode="expanded"] .view.on .wi-fog line { animation: none; }
 }
@@ -2786,7 +2787,8 @@ mark.lvl-critical { background: #f4505e; }
 #header .icon-btn { transition: background 0.15s, color 0.15s, transform 0.15s; }
 #header .icon-btn:active { transform: scale(0.88); }
 @media (prefers-reduced-motion: reduce) {
-  #island[data-mode="expanded"] .view.on > * { animation: none; }
+  /* The rule above's own selector: anything less specific loses to it. */
+  #island[data-mode="expanded"] .view.on:not(.view-approval) > * { animation: none; }
 }
 
 /* Demo screenshots (?still=1): animations jump to their end. */

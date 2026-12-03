@@ -1349,6 +1349,17 @@ code.path,
     transform: rotate(360deg);
   }
 }
+@keyframes breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Still busy, without the turning: the ring fades in and out instead. */
+  .spinner {
+    animation: breathe 1.6s ease-in-out infinite;
+  }
+}
 
 /* ── Modal, menu, tooltip, toast, drawer ──────────────────────────────── */
 
@@ -2844,6 +2855,11 @@ code.path,
 @keyframes pulse {
   50% {
     opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rec-live {
+    animation: none;
   }
 }
 .rec-help {

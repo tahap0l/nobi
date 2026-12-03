@@ -146,6 +146,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   unchecked box showed a tick, and holding **Allow** on a HIGH or CRITICAL card showed no progress.
   They are drawn in the theme's own colours now: a chosen item in its highlight colour, the hold's
   progress as a bar along the button.
+- **"Reduce motion" stops every animation it should.** With the system's reduce-motion setting
+  on, each part of an island view still rose out of a blur, the dictation button kept pulsing and
+  an agenda tick still popped in: their overrides were less specific than the rules they were
+  meant to cancel. They stop now, the settings spinner fades instead of turning, and the
+  shortcut recorder no longer blinks.
 - **Deleting Nobi's data deletes Nöbetçi's copy too, and it never comes back.** **Delete the
   application data** left the Nöbetçi folders Nobi had copied its data from (settings, rules and the
   whole history), and the next install copied them back. The uninstaller now removes them and the
