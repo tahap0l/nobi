@@ -208,7 +208,12 @@ can each call only the app commands they use. The approval commands answer the i
 previewing and writing hooks, testing rules and reading or clearing the history answer the settings
 window alone; the desktop mascot only shows itself, says it is ready and opens the island, and
 can't send the island events. A script running in the settings window or the mascot can't approve
-a request.
+a request. The island, which shows text an agent controls, changes only its own small
+preferences — do not disturb, the focus timer's length and the assistant's target — and never
+the safety settings (the click guard, the auto-allow ceiling, rules, projects): saving settings
+is the settings window's alone. No window sends events of its own; the island's word to the
+mascot (its mood, a reaction, its colour) goes through a command that passes on those three and
+nothing else.
 
 **Physical-click guard.** While a request is waiting, Nobi records every press of the primary
 mouse button and whether it came from a real device:

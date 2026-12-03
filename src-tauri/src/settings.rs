@@ -129,6 +129,10 @@ impl Default for Hotkeys {
     }
 }
 
+/// The focus timer's length in minutes, lowest and highest: the island's − / +,
+/// the settings slider and the assistant's /focus keep to it as well.
+pub const FOCUS_MINUTES: (u32, u32) = (5, 180);
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
@@ -304,7 +308,7 @@ impl Settings {
     /// a hand-edited file cannot, say, set a zero-length hold.
     pub fn sanitized(mut self) -> Self {
         self.buddy_size = self.buddy_size.clamp(60, 200);
-        self.focus_minutes = self.focus_minutes.clamp(1, 180);
+        self.focus_minutes = self.focus_minutes.clamp(FOCUS_MINUTES.0, FOCUS_MINUTES.1);
         self.island_mascot_size = self.island_mascot_size.clamp(80, 130);
         if !crate::assistant::is_target(&self.assistant_target) {
             self.assistant_target = "chatgpt".into();
@@ -1707,6 +1711,21 @@ mod tests {
         assert!(err.starts_with("Not a valid Nobi settings file") || err.starts_with("Geçerli bir Nobi"), "{err}");
         let err = parse_import(b"{ not json").unwrap_err();
         assert!(err.contains("Nobi"), "{err}");
+    }
+
+    /// focus-minutes-clamp-drift: every screen offers 5–180 minutes, and so
+    /// does a settings file read back.
+    #[test]
+    fn the_focus_length_is_5_to_180_minutes() {
+        for (given, kept) in [(0, 5), (1, 5), (4, 5), (5, 5), (25, 25), (180, 180), (181, 180)] {
+            assert_eq!(
+                Settings { focus_minutes: given, ..Settings::default() }.sanitized().focus_minutes,
+                kept,
+                "{given}"
+            );
+        }
+        let s: Settings = serde_json::from_str(r#"{"focusMinutes":2}"#).unwrap();
+        assert_eq!(s.sanitized().focus_minutes, 5);
     }
 
     /// empty-tool-means-all-in-ui-none-in-rust: the list shows a blank tool as

@@ -177,15 +177,6 @@ pub fn create(app: &AppHandle, url: WebviewUrl, browser_args: &str, s: &Settings
         tauri::WindowEvent::CloseRequested { api, .. } => api.prevent_close(),
         _ => {}
     });
-    // What the island sends the mascot changes how it looks.
-    #[cfg(target_os = "linux")]
-    {
-        use tauri::Listener;
-        for event in ["buddy-mood", "buddy-emote", "buddy-accent"] {
-            let handle = app.clone();
-            app.listen_any(event, move |_| cut::again(&handle));
-        }
-    }
     if s.buddy {
         show(app);
     }
@@ -224,6 +215,33 @@ fn remember(app: &AppHandle, pos: PhysicalPosition<i32>) {
             crate::persist(&app);
         }
     });
+}
+
+/// What the island tells the mascot: its mood, a reaction or its colour — a
+/// short word, or no colour at all. The island has no right to send events
+/// itself, so nothing else reaches any window this way, and the mascot only
+/// shows what it hears.
+#[tauri::command]
+pub fn buddy_tell(app: AppHandle, event: String, payload: serde_json::Value) {
+    if !tellable(&event, &payload) {
+        return;
+    }
+    let _ = tauri::Emitter::emit_to(&app, LABEL, &event, payload);
+    // What the island sends the mascot changes how it looks.
+    #[cfg(target_os = "linux")]
+    cut::again(&app);
+}
+
+/// One of the mascot's three events, with a payload it can take.
+fn tellable(event: &str, payload: &serde_json::Value) -> bool {
+    use serde_json::Value;
+    match (event, payload) {
+        ("buddy-mood" | "buddy-emote" | "buddy-accent", Value::String(word)) => {
+            word.len() <= 64 && !word.chars().any(char::is_control)
+        }
+        ("buddy-accent", Value::Null) => true,
+        _ => false,
+    }
 }
 
 pub fn show(app: &AppHandle) {
@@ -616,6 +634,23 @@ pub fn buddy_resize_by(app: AppHandle, step: i32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The island's word to the mascot: its three events with a short word,
+    /// or no colour; nothing else is passed on.
+    #[test]
+    fn only_the_mascots_own_events_are_passed_on() {
+        use serde_json::json;
+        assert!(tellable("buddy-mood", &json!("happy")));
+        assert!(tellable("buddy-emote", &json!("wave")));
+        assert!(tellable("buddy-accent", &json!("#7c5cff")));
+        assert!(tellable("buddy-accent", &json!(null)));
+        assert!(!tellable("buddy-mood", &json!(null)), "only the colour may be none");
+        assert!(!tellable("settings-changed", &json!("x")), "no other event");
+        assert!(!tellable("hook", &json!({ "tool_name": "Bash" })));
+        assert!(!tellable("buddy-mood", &json!({ "inputGuard": false })), "a word, not an object");
+        assert!(!tellable("buddy-mood", &json!("x".repeat(65))));
+        assert!(!tellable("buddy-emote", &json!("wave\n")));
+    }
 
     #[test]
     fn a_saved_spot_counts_when_its_middle_is_on_a_display() {

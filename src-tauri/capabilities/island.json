@@ -1,12 +1,11 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "island",
-  "description": "The island: the only window that answers requests. Its events, the mascot's mood and reactions it sends out, and the commands in permissions/windows.toml. Everything that touches the OS goes through Nobi's own commands.",
+  "description": "The island: the only window that answers requests. Its events, and the commands in permissions/windows.toml. It sends no events itself: the mascot's mood and reactions go through buddy_tell. Everything that touches the OS goes through Nobi's own commands.",
   "windows": ["island"],
   "permissions": [
     "island-commands",
     "core:event:allow-listen",
-    "core:event:allow-unlisten",
-    "core:event:allow-emit"
+    "core:event:allow-unlisten"
   ]
 }

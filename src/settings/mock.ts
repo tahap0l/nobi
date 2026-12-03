@@ -1475,6 +1475,7 @@ function sanitize(x: Settings): Settings {
   s.staleMinutes = Math.min(1440, Math.max(5, s.staleMinutes));
   s.soundVolume = Math.min(1, Math.max(0, s.soundVolume));
   s.auditMaxMb = Math.min(200, Math.max(1, s.auditMaxMb));
+  s.focusMinutes = Math.min(180, Math.max(5, Math.round(s.focusMinutes)));
   if (s.promptProvider !== "ollama" && s.promptProvider !== "openai") s.promptProvider = DEFAULT_SETTINGS.promptProvider;
   for (const key of ["ollamaModel", "openaiModel"] as const) {
     const model = s[key].trim();

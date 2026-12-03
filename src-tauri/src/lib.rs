@@ -350,6 +350,24 @@ fn set_dnd(app: AppHandle, on: bool) {
     }
 }
 
+/// The focus timer's length, from the island's − / +. The island renders text
+/// an agent controls, so it changes this one preference and never hands in a
+/// whole settings object: the safety settings are the settings window's alone.
+#[tauri::command]
+fn set_focus_minutes(app: AppHandle, minutes: u32) {
+    let s = current(&app);
+    let next = with_focus_minutes(s.clone(), minutes);
+    if next.focus_minutes != s.focus_minutes {
+        store(&app, next);
+    }
+}
+
+/// `s` with only its focus length changed, kept to 5–180 minutes.
+fn with_focus_minutes(mut s: Settings, minutes: u32) -> Settings {
+    s.focus_minutes = minutes.clamp(settings::FOCUS_MINUTES.0, settings::FOCUS_MINUTES.1);
+    s
+}
+
 /// Why the island should stay quiet right now: "dnd", "hours", "fullscreen" or null.
 #[tauri::command]
 fn quiet_state(app: AppHandle) -> Option<&'static str> {
@@ -1334,6 +1352,7 @@ pub fn run() {
             boot,
             save_settings,
             set_dnd,
+            set_focus_minutes,
             quiet_state,
             set_collapsed,
             set_island_rect,
@@ -1399,6 +1418,7 @@ pub fn run() {
             assistant::island_keyboard,
             assistant::set_assistant_target,
             buddy::buddy_open_island,
+            buddy::buddy_tell,
         ])
         .setup(move |app| {
             // macOS: a menu-bar app — no Dock icon, not in Cmd-Tab.
@@ -1528,8 +1548,10 @@ mod tests {
         const NOBODY: &[&str] = &[];
         Some(match command {
             "boot" => ALL,
-            "save_settings" | "quiet_state" | "notify" => ISLAND_AND_SETTINGS,
+            "quiet_state" | "notify" => ISLAND_AND_SETTINGS,
             "set_dnd"
+            | "set_focus_minutes"
+            | "buddy_tell"
             | "log_line"
             | "set_collapsed"
             | "set_island_rect"
@@ -1588,7 +1610,8 @@ mod tests {
             | "rewrite_prompt"
             | "openai_api_key_status"
             | "set_openai_api_key"
-            | "delete_openai_api_key" => SETTINGS,
+            | "delete_openai_api_key"
+            | "save_settings" => SETTINGS,
             "buddy_resize_by" | "buddy_open_island" | "buddy_ready" => BUDDY,
             // No page calls it; the tray quits.
             "quit_app" => NOBODY,
@@ -1602,6 +1625,29 @@ mod tests {
         assert!(commands.len() > 50, "{commands:?}");
         for c in ["boot", "approval_decision", "approval_pending", "buddy_ready", "rule_pattern_check"] {
             assert!(commands.iter().any(|x| x == c), "{c} is registered");
+        }
+    }
+
+    /// island-can-rewrite-safety-settings: the island's − / + changes the focus
+    /// length and nothing else, kept to 5–180 minutes.
+    #[test]
+    fn the_island_changes_only_the_focus_length() {
+        let mut s = Settings {
+            input_guard: false,
+            auto_allow_max: "low".into(),
+            rules: vec![settings::UserRule { pattern: "npm test".into(), ..settings::UserRule::default() }],
+            disabled_categories: vec!["network".into()],
+            projects: vec![settings::ProjectPolicy { path: "/w/app".into(), ..settings::ProjectPolicy::default() }],
+            ..Settings::default()
+        };
+        s.focus_minutes = 40;
+        for (asked, kept) in [(0, 5), (4, 5), (30, 30), (180, 180), (999, 180)] {
+            let next = with_focus_minutes(s.clone(), asked);
+            assert_eq!(next.focus_minutes, kept, "{asked}");
+            let (mut a, mut b) = (serde_json::to_value(&next).unwrap(), serde_json::to_value(&s).unwrap());
+            a.as_object_mut().unwrap().remove("focusMinutes");
+            b.as_object_mut().unwrap().remove("focusMinutes");
+            assert_eq!(a, b, "only the focus length changes");
         }
     }
 
@@ -1675,8 +1721,15 @@ mod tests {
                 assert!(!can(w, command), "{w} must not call {command}");
             }
         }
-        assert!(can("island", "plugin:event|emit"));
-        assert!(!can("settings", "plugin:event|emit") && !can("buddy", "plugin:event|emit"));
+        // No page sends events: the island's word to the mascot goes through
+        // `buddy_tell`, which passes on its three events and nothing else.
+        for w in WINDOWS {
+            assert!(!can(w, "plugin:event|emit"), "{w} must not emit events");
+        }
+        // The island shows text an agent controls: a script there must not
+        // rewrite the safety settings (click guard, ceiling, rules).
+        assert!(!can("island", "save_settings") && !can("island", "settings_import"));
+        assert!(!can("buddy", "save_settings"));
         assert!(can("buddy", "plugin:window|start_dragging"));
         assert!(!can("island", "plugin:window|start_dragging") && !can("settings", "plugin:window|start_dragging"));
         // Plugins are driven from Rust only.

@@ -165,8 +165,19 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   it. The first press now opens the card and says so, and the next one allows it; Rust refuses a
   hotkey approval of a card the island never showed (`not_shown`), and one click on the batch row
   counts only from when the approval view was last shown.
+- **The island can no longer rewrite the safety settings.** The island — the window that shows
+  text an agent controls — could save a whole settings object, though it only ever changed the
+  focus timer's length: a script running there could have switched off the click guard, raised
+  the auto-allow ceiling or added an allow rule, for good. It now changes the focus length alone
+  (`set_focus_minutes`), besides do not disturb and the assistant's target. It could also send
+  any event to the other windows, one the settings window would take as new settings included;
+  it now sends none, and its mood, reactions and colour reach the mascot through `buddy_tell`,
+  which passes on those three alone.
 
 ### Fixed
+- **A focus length under 5 minutes is raised to 5.** The island, Settings and the assistant's
+  `/focus` offer 5 to 180 minutes, but a settings file from an older version or a hand edit kept
+  1 to 4.
 - **Linux: a Nobi that takes no connections costs a hook 300 ms, not its whole budget.** The
   relay's connect had no limit on Linux, and a socket whose queue is full — a Nobi suspended or
   stuck long enough for exited relays to fill it — made it wait out the event's budget: 2 s for

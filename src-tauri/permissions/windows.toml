@@ -16,11 +16,12 @@
 
 [[permission]]
 identifier = "island-commands"
-description = "The island: requests and their answers, the dashboard, its widgets, the assistant and new sessions."
+description = "The island: requests and their answers, the dashboard, its widgets, the assistant and new sessions. It changes only its own small preferences (do not disturb, the focus length, the assistant's target), never the safety settings, and its word to the mascot goes through buddy_tell."
 commands.allow = [
   "boot",
-  "save_settings",
   "set_dnd",
+  "set_focus_minutes",
+  "buddy_tell",
   "quiet_state",
   "notify",
   "log_line",

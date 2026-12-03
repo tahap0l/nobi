@@ -3,7 +3,7 @@
 // `npm run dev` alone.
 
 import { invoke } from "@tauri-apps/api/core";
-import { emit, listen } from "@tauri-apps/api/event";
+import { listen } from "@tauri-apps/api/event";
 import { defineMessages } from "../i18n/core";
 import type { Settings } from "./settings-model";
 import { asRecap } from "./recap";
@@ -334,17 +334,11 @@ export interface AgendaItem {
 export const Bridge = {
   // ── Desktop mascot ────────────────────────────────────────────────────────
   /**
-   * The island tells the desktop mascot its mood, reactions and colour. Only
-   * the island sends: the mascot's page has no right to emit events (C-13).
+   * The island tells the desktop mascot its mood, reactions and colour. No page
+   * may emit events (C-13): Rust passes these three on (buddy.rs `buddy_tell`).
    */
-  toBuddy: async (event: string, payload: unknown) => {
-    if (!IS_TAURI) return;
-    try {
-      await emit(event, payload);
-    } catch (err) {
-      console.error(`[nobi] ${event} failed`, err);
-    }
-  },
+  toBuddy: (event: "buddy-mood" | "buddy-emote" | "buddy-accent", payload: string | null) =>
+    call<void>("buddy_tell", { event, payload }),
   buddyOpenIsland: () => call<void>("buddy_open_island"),
   /**
    * The mascot's page is listening: Rust asks the island ("buddy-ready") to
@@ -401,9 +395,9 @@ export const Bridge = {
   agendaDelete: (id: string) => callOrThrow<AgendaItem[]>("agenda_delete", { id }),
   boot: () => call<BootInfo>("boot"),
 
-  /** Saves and returns the sanitised settings Rust actually kept. */
-  saveSettings: (settings: Settings) => call<Settings>("save_settings", { settings }),
   setDnd: (on: boolean) => call<void>("set_dnd", { on }),
+  /** The island's focus length; the whole settings object is the settings window's alone. */
+  setFocusMinutes: (minutes: number) => call<void>("set_focus_minutes", { minutes }),
   quietState: () => call<QuietReason>("quiet_state"),
 
   /** Shrink the window down to the invisible wake strip (hidden) or back to full. */

@@ -253,7 +253,7 @@ function buildFocus() {
     const next = clampFocus(m);
     if (next === focusMinutes()) return;
     State.settings.focusMinutes = next;
-    void Bridge.saveSettings({ ...State.settings, focusMinutes: next });
+    void Bridge.setFocusMinutes(next);
     focusRemaining = 0;
     refresh(false);
   };
