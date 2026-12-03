@@ -1318,11 +1318,21 @@ struct Saved {
     /// The name comes from the server (`curl -J`, `wget --content-disposition`).
     any: bool,
     dir: Option<String>,
+    /// curl's `-o`/`--output` files, which `--output-dir` also moves.
+    outputs: Vec<String>,
 }
 
 impl Saved {
     fn paths(&self) -> Vec<String> {
         let mut v = self.files.clone();
+        // curl writes `--output-dir DIR -o NAME` to DIR/NAME, in either order
+        // (an absolute NAME too: `DIR//abs`, which the path reading collapses).
+        // The bare NAME stays in the list, so the reading only adds.
+        if let Some(d) = &self.dir {
+            for f in self.outputs.iter().filter(|f| f.as_str() != "-" && !is_device(f)) {
+                v.push(format!("{}/{f}", d.trim_end_matches(['/', '\\'])));
+            }
+        }
         if self.remote {
             for name in self.urls.iter().filter_map(|u| url_name(u)) {
                 v.push(match &self.dir {
@@ -1361,6 +1371,9 @@ fn curl_saves(args: &[String]) -> Saved {
                 "output" | "dump-header" | "cookie-jar" | "trace" | "trace-ascii" | "stderr" | "etag-save" => {
                     let value = inline.or_else(|| args.get(i).cloned());
                     i += usize::from(long.split_once('=').is_none());
+                    if key == "output" {
+                        o.outputs.extend(value.clone());
+                    }
                     o.files.extend(value);
                 }
                 "output-dir" => {
@@ -1387,6 +1400,9 @@ fn curl_saves(args: &[String]) -> Saved {
                         } else {
                             Some(rest)
                         };
+                        if *f == 'o' {
+                            o.outputs.extend(value.clone());
+                        }
                         if matches!(f, 'o' | 'D' | 'c') {
                             o.files.extend(value);
                         }
