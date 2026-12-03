@@ -2464,3 +2464,27 @@ fn one_liners_that_write_a_bare_file_name_write_it_where_they_run() {
         ],
     );
 }
+
+#[test]
+fn a_folder_the_reading_cannot_place_and_env_chdir_are_followed() {
+    // lost-working-folder-not-noticed: `cd "$(…)"` was joined onto the project
+    // folder (`/home/dev/project/$(echo ~/.claude)`), so `settings.json`
+    // written there was a project file; `env -C DIR` was ignored.
+    levels(
+        "Bash",
+        &[
+            ("env -C ~/.claude cp /tmp/x settings.json", Critical),
+            ("env --chdir=$HOME/.claude cp /tmp/x settings.json", Critical),
+            ("env -C ~/.config/nobi cp /tmp/x settings.json", Critical),
+            ("D=$(echo ~/.claude); cd \"$D\" && echo '{}' > settings.json", High),
+            ("cd \"$(echo ~/.claude)\" && echo '{}' > settings.json", High),
+            ("cd \"$1\" && echo x > settings.json", High),
+            ("cd `echo ~/.claude` && echo x > settings.json", High),
+            // Everyday shapes stay low.
+            ("cd \"$PROJECT_DIR\" && npm test", Low),
+            ("cd \"$(git rev-parse --show-toplevel)\" && cargo build > build.log", Low),
+            ("env -C build make", Low),
+            ("cd ~/.claude && cat settings.json", Low),
+        ],
+    );
+}

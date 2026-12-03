@@ -2745,7 +2745,7 @@ fn reading_findings(
     for w in writes {
         // A file the rules protect by its folder, written below a folder the
         // reading cannot place (`D=$(…)`, `read D`, `$1`): a person decides.
-        if w.unplaced && protected_tail(shell::unplaced_tail(&w.raw).unwrap_or("")) {
+        if w.unplaced && protected_tail(&w.tail) {
             found.unread = true;
         }
         let path = leads_to(&w.path, home);

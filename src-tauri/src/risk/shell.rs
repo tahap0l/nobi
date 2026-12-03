@@ -1282,8 +1282,12 @@ pub struct Written {
     pub path: String,
     pub how: How,
     /// It starts at a variable the reading could not put in, in the command
-    /// as it runs (`unplaced_tail`): `$D/settings.json` after `D=$(…)`.
+    /// as it runs (`unplaced_tail`): `$D/settings.json` after `D=$(…)`, or
+    /// `settings.json` after `cd "$(…)"`.
     pub unplaced: bool,
+    /// What follows that unplaced start, for the rules that protect a file by
+    /// its own folder (`/settings.json`, `/.claude/settings.json`).
+    pub tail: String,
 }
 
 /// How a command touches a path.
@@ -2645,8 +2649,11 @@ fn walk(
                             dir = back;
                         }
                     }
-                    // Where a rooted path leads does not depend on the folder.
-                    Some(t) if super::has_root(t) => {
+                    // Where a rooted path leads does not depend on the folder; nor
+                    // does a folder the reading cannot place (`cd "$(…)"`, `cd $D`
+                    // after `D=$(…)`): kept as a start of its own, so what is
+                    // written there is judged by its tail, not as a project file.
+                    Some(t) if super::has_root(t) || unplaced_tail(t).is_some() => {
                         work += t.len();
                         dir = Some(resolve("", t));
                     }
@@ -2677,12 +2684,52 @@ fn walk(
 pub fn writes(pipes: &[Pipeline], cwd: &str) -> (Vec<Written>, bool) {
     let mut out = Vec::new();
     let lost = walk(pipes, cwd, |dir, s, cmd, _, runs| {
+        // `env -C DIR prog …`, `systemd-run -D DIR …`: that one program runs in DIR.
+        let here = match wrapper_folder(s) {
+            Some(d) if super::has_root(&d) || unplaced_tail(&d).is_some() => resolve("", &d),
+            Some(d) => resolve(dir, &d),
+            None => dir.to_string(),
+        };
+        let dir = here.as_str();
         for (raw, how) in written_by(s, cmd.as_ref()) {
-            let unplaced = runs && unplaced_tail(&raw).is_some();
-            out.push(Written { path: resolve(dir, &raw), raw, how, unplaced });
+            let path = resolve(dir, &raw);
+            // The folder a `cd` could not place (`cd "$(…)"`) is the start of
+            // the path, as `$D` is in `$D/settings.json`.
+            let tail = unplaced_tail(&raw).or_else(|| unplaced_tail(&path)).map(str::to_string);
+            let unplaced = runs && tail.is_some();
+            out.push(Written { path, raw, how, unplaced, tail: tail.unwrap_or_default() });
         }
     });
     (out, lost)
+}
+
+/// The folder a wrapper runs its program in: `env -C DIR`, `env -CDIR`,
+/// `env --chdir[=]DIR`, `systemd-run -D DIR` / `--working-directory[=]DIR`.
+fn wrapper_folder(s: &Simple) -> Option<String> {
+    let mut words = s.words.iter();
+    while let Some(w) = words.next() {
+        let name = base_name(w);
+        let (short, long) = match name.as_str() {
+            "env" => ("-C", "--chdir"),
+            "systemd-run" => ("-D", "--working-directory"),
+            _ => continue,
+        };
+        while let Some(a) = words.next() {
+            if !a.starts_with('-') {
+                break;
+            }
+            if a == short || a == long {
+                return words.next().cloned();
+            }
+            if let Some(d) = a.strip_prefix(long).and_then(|r| r.strip_prefix('=')) {
+                return Some(d.to_string());
+            }
+            if let Some(d) = a.strip_prefix(short).filter(|d| !d.is_empty() && !a.starts_with("--")) {
+                return Some(d.to_string());
+            }
+        }
+    }
+    None
 }
 
 /// Roots the path rules place: the home folder, the configuration and data
