@@ -75,6 +75,34 @@ pub fn make_key(win: &WebviewWindow) {
     }
 }
 
+/// Gives the keyboard back once typing in the panel is over (C-20). A key
+/// panel stays key until something takes that from it, so keys meant for the
+/// terminal would land in a field the island has just let go of. Taking a
+/// non-activating panel off screen makes it resign key, and the window server
+/// hands key status back to the active app's key window — the one the user
+/// was typing in, since Nobi was never activated. The panel goes straight back
+/// on screen without becoming key (orderFrontRegardless, and it only becomes
+/// key when a text field asks). Does nothing when the panel is not key: the
+/// user clicked elsewhere, which moved the keyboard already. Must run on the
+/// main thread.
+pub fn give_back_key(win: &WebviewWindow) {
+    let Ok(raw) = win.ns_window() else { return };
+    if raw.is_null() {
+        return;
+    }
+    // SAFETY: `raw` is the island's live NSWindow; called on the main thread.
+    unsafe {
+        let window = &*(raw as *const AnyObject);
+        let key: Bool = msg_send![window, isKeyWindow];
+        if !key.as_bool() {
+            return;
+        }
+        let none: *mut AnyObject = std::ptr::null_mut();
+        let _: () = msg_send![window, orderOut: none];
+        let _: () = msg_send![window, orderFrontRegardless];
+    }
+}
+
 /// Brings the panel to the front without making it the key window (tao's show
 /// is makeKeyAndOrderFront). Must run on the main thread.
 pub fn order_front(win: &WebviewWindow) {

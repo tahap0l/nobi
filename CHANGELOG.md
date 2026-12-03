@@ -204,6 +204,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   a card showed none of it. A notification is now left out only while the session list or that
   session's own page is on screen, and while the island is open its header says the passing
   message in place of the counts.
+- **macOS: the keyboard goes back to the window you were typing in.** When you were done with the
+  assistant or a text box on the island, the island stayed the key window: the terminal took no
+  keys until you clicked it, and what you typed meanwhile was lost. The island now hands the
+  keyboard back, as it already did on Windows and Linux.
 - **Deleting Nobi's data deletes Nöbetçi's copy too, and it never comes back.** **Delete the
   application data** left the Nöbetçi folders Nobi had copied its data from (settings, rules and the
   whole history), and the next install copied them back. The uninstaller now removes them and the

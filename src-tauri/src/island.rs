@@ -442,13 +442,17 @@ pub fn set_typing(win: &WebviewWindow, on: bool) {
     });
 }
 
-/// macOS: the panel becomes the key window without activating the app. Must
-/// run on the main thread (the island's commands do).
+/// macOS: the panel becomes the key window without activating the app, and
+/// stops being it when typing is over, so the window the user was typing in
+/// gets the keys again (C-20). Must run on the main thread (the island's
+/// commands do).
 #[cfg(target_os = "macos")]
 pub fn set_typing(win: &WebviewWindow, on: bool) {
     TYPING.store(on, Ordering::Relaxed);
     if on {
         crate::mac_panel::make_key(win);
+    } else {
+        crate::mac_panel::give_back_key(win);
     }
 }
 
