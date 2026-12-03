@@ -114,7 +114,17 @@ struct XDeviceMappingEvent {
     count: c_int,
 }
 
-pub fn start(_app: &AppHandle) {
+pub fn start(app: &AppHandle) {
+    // GTK put the island on Wayland itself (a GDK_BACKEND the user chose, see
+    // sys::use_x11): X11 never sees a click on it, and a guard listening there
+    // would refuse every one. It stands down, as without XWayland — HIGH and
+    // CRITICAL stay in the terminal on Linux either way (D23). Decided from the
+    // window itself, never from failing to find a press.
+    if island_on_wayland(app) {
+        crate::log::line("input guard: the island is a native Wayland window, X11 never sees its clicks — guard off");
+        super::set_available(false);
+        return;
+    }
     let started = std::thread::Builder::new().name("input-guard".into()).spawn(|| {
         if let Err(why) = listen() {
             crate::log::line(format!("input guard: {why} — guard off"));
@@ -124,6 +134,14 @@ pub fn start(_app: &AppHandle) {
     if started.is_err() {
         crate::log::line("input guard: could not start its thread — guard off");
     }
+}
+
+/// The island's own window handle says Wayland.
+fn island_on_wayland(app: &AppHandle) -> bool {
+    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    crate::island::window(app)
+        .and_then(|win| win.window_handle().ok().map(|handle| matches!(handle.as_raw(), RawWindowHandle::Wayland(_))))
+        .unwrap_or(false)
 }
 
 pub fn arm(on: bool) {

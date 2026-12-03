@@ -10,20 +10,50 @@ use std::process::Command;
 #[cfg(target_os = "linux")]
 use std::sync::atomic::{AtomicBool, Ordering};
 
-/// Linux: Nobi set GDK_BACKEND=x11 for itself (`use_x11`).
+/// Linux: Nobi put X11 first in GDK_BACKEND for itself (`use_x11`).
 #[cfg(target_os = "linux")]
 static X11_FORCED: AtomicBool = AtomicBool::new(false);
 
+/// Linux: the GDK_BACKEND Nobi found, given back to the programs it starts.
+#[cfg(target_os = "linux")]
+static ORIGINAL_BACKEND: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+
 /// Linux: runs Nobi on X11 (XWayland under Wayland). A Wayland window can
 /// neither place itself at the top of the screen nor stay above the others,
-/// and the click guard and "go to window" speak X11. Somebody who set
-/// GDK_BACKEND knows why, so their choice stands. Must run before GTK starts.
+/// and the click guard and "go to window" speak X11 (`backend_for_nobi`).
+/// Must run before GTK starts.
 #[cfg(target_os = "linux")]
 pub fn use_x11() {
-    if std::env::var_os("GDK_BACKEND").is_none() && std::env::var_os("DISPLAY").is_some() {
-        std::env::set_var("GDK_BACKEND", "x11");
+    let current = std::env::var("GDK_BACKEND").ok();
+    if let Some(backend) = backend_for_nobi(current.as_deref(), std::env::var_os("DISPLAY").is_some()) {
+        let _ = ORIGINAL_BACKEND.set(current);
+        std::env::set_var("GDK_BACKEND", backend);
         X11_FORCED.store(true, Ordering::Relaxed);
     }
+}
+
+/// The GDK_BACKEND Nobi runs with, or None to leave it as it is. With no X
+/// display there is nothing to choose. Unset: X11. A list that lets GDK use
+/// X11 (`wayland,x11,*`, or `*`, as some compositors' guides suggest) gets X11
+/// first and keeps its fallbacks, so a dead XWayland still falls back. One
+/// backend named on its own, or a list without X11, is the user's choice and
+/// stands.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn backend_for_nobi(current: Option<&str>, display: bool) -> Option<String> {
+    if !display {
+        return None;
+    }
+    let Some(current) = current.map(str::trim).filter(|c| !c.is_empty()) else { return Some("x11".into()) };
+    let parts: Vec<&str> = current.split(',').map(str::trim).filter(|p| !p.is_empty()).collect();
+    if parts.first() == Some(&"x11") || !parts.iter().any(|p| *p == "x11" || *p == "*") {
+        return None;
+    }
+    if parts.len() == 1 && parts[0] != "*" {
+        return None;
+    }
+    let mut ordered = vec!["x11"];
+    ordered.extend(parts.into_iter().filter(|p| *p != "x11"));
+    Some(ordered.join(","))
 }
 
 /// A program Nobi starts (a browser through xdg-open, VS Code, the relay).
@@ -40,7 +70,10 @@ pub fn command(program: impl AsRef<std::ffi::OsStr>) -> Command {
     #[cfg(target_os = "linux")]
     {
         if X11_FORCED.load(Ordering::Relaxed) {
-            cmd.env_remove("GDK_BACKEND");
+            match ORIGINAL_BACKEND.get() {
+                Some(Some(original)) => cmd.env("GDK_BACKEND", original),
+                _ => cmd.env_remove("GDK_BACKEND"),
+            };
         }
         for (name, value) in appimage_leftovers(|name| std::env::var_os(name)) {
             match value {
@@ -713,6 +746,25 @@ mod tests {
         );
         assert_eq!(escape_markup("ls -la ~/proje/çalışma"), "ls -la ~/proje/çalışma");
         assert_eq!(escape_markup("a &amp; b"), "a &amp;amp; b", "already-escaped text stays literal too");
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn nobi_runs_on_x11_whenever_the_desktop_lets_it_choose() {
+        assert_eq!(backend_for_nobi(None, true).as_deref(), Some("x11"));
+        assert_eq!(backend_for_nobi(Some(" "), true).as_deref(), Some("x11"));
+        // A list that allows X11: X11 first, the fallbacks kept.
+        assert_eq!(backend_for_nobi(Some("wayland,x11,*"), true).as_deref(), Some("x11,wayland,*"));
+        assert_eq!(backend_for_nobi(Some("wayland, *"), true).as_deref(), Some("x11,wayland,*"));
+        assert_eq!(backend_for_nobi(Some("*"), true).as_deref(), Some("x11,*"));
+        // Already X11 first, one backend named, or no X11 at all: left alone.
+        assert_eq!(backend_for_nobi(Some("x11,wayland"), true), None);
+        assert_eq!(backend_for_nobi(Some("wayland"), true), None);
+        assert_eq!(backend_for_nobi(Some("x11"), true), None);
+        assert_eq!(backend_for_nobi(Some("wayland,broadway"), true), None);
+        // No X display: nothing to run on.
+        assert_eq!(backend_for_nobi(None, false), None);
+        assert_eq!(backend_for_nobi(Some("wayland,x11"), false), None);
     }
 
     #[cfg(target_os = "linux")]

@@ -59,6 +59,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Code, or shows it in the file manager when VS Code isn't installed. Only an absolute path to a
   regular file on a local disk is opened.
 
+### Fixed
+- **Linux: a `GDK_BACKEND` list no longer leaves the island on Wayland.** With
+  `GDK_BACKEND=wayland,x11,*` (as some compositors' guides suggest) GTK put the island on Wayland,
+  where it can't place itself and X11 never sees a click on it, so the click guard refused every
+  one. Nobi now puts X11 first for itself and keeps the fallbacks; the programs it starts get your
+  own value back, and a single backend you name still stands. An island that ends up on Wayland
+  all the same makes the guard stand down, as on a Wayland session without XWayland.
+
 ## [3.0.0] - 2026-11-25
 
 **Nöbetçi is now Nobi.** The new name is short, easy to say in any language and works as a

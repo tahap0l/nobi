@@ -614,7 +614,10 @@ chmod +x Nobi-x.y.z-linux-amd64.AppImage
   can sit at the top of the screen and stay above other windows. Programs it opens for you — a link
   in your browser, VS Code, the file manager — start the way they always do, natively on Wayland,
   and from the AppImage they get your desktop's own settings, not the ones the AppImage set up for
-  itself (its GTK theme and modules, its GStreamer plugins).
+  itself (its GTK theme and modules, its GStreamer plugins). A `GDK_BACKEND` list that allows X11
+  (`wayland,x11,*`, as some compositors' guides suggest) gets X11 first for Nobi alone, its
+  fallbacks kept; a single backend you name stands. Set to `wayland`, the island can't place itself
+  and the click guard stands down, as on a Wayland session without XWayland.
 - **The island doesn't take the keyboard.** Clicking it leaves your terminal focused; only its text
   boxes (the assistant, the session search, the agenda, and the answer and note boxes on question
   and plan cards) take the keyboard, while you type in them. When you leave the box — close it, or

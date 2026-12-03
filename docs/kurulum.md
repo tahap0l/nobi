@@ -619,7 +619,11 @@ chmod +x Nobi-x.y.z-linux-amd64.AppImage
   ekranın üstüne yerleşip diğer pencerelerin üstünde kalabilir. Senin için açtığı programlar —
   tarayıcıda bir bağlantı, VS Code, dosya yöneticisi — her zamanki gibi, doğrudan Wayland'de açılır;
   AppImage'dan açıldıklarında da AppImage'ın kendisi için kurduğu ayarları (GTK teması ve
-  modülleri, GStreamer eklentileri) değil, masaüstünün kendi ayarlarını alırlar.
+  modülleri, GStreamer eklentileri) değil, masaüstünün kendi ayarlarını alırlar. X11'e izin veren
+  bir `GDK_BACKEND` listesinde (bazı bileşikleştiricilerin rehberlerinin önerdiği `wayland,x11,*`
+  gibi) yalnızca Nobi için X11 öne alınır, yedekler korunur; tek başına adını verdiğin bir arka uç
+  olduğu gibi kalır. `wayland` olarak ayarlıysa ada kendini yerleştiremez ve tıklama koruması,
+  XWayland'siz bir Wayland oturumundaki gibi devreden çıkar.
 - **Ada klavyeyi almaz.** Ona tıklamak terminalini odakta bırakır; klavyeyi yalnızca yazı kutuları
   (asistan, oturum araması, ajanda ve soru ile plan kartlarındaki cevap ve not kutuları), sen
   içlerine yazarken alır. Kutudan çıkınca — onu kapatınca ya da ada katlanınca — klavye önceden

@@ -77,4 +77,7 @@ objc2-core-graphics = { version = "0.3", default-features = false, features = ["
 dbus = "0.9"
 keyring = { version = "3.6", default-features = false, features = ["sync-secret-service", "crypto-rust"] }
 libc = "0.2"
+# Already in the tree through Tauri: tells the click guard whether the island
+# is an X11 window it can see, or a native Wayland one it can't.
+raw-window-handle = "0.6"
 x11-dl = "2"
