@@ -795,7 +795,12 @@ function startsWithWord(text: string, prefix: string): boolean {
   if (!text.startsWith(prefix)) return false;
   const last = prefix.slice(-1);
   const next = text.slice(prefix.length, prefix.length + 1);
-  return !last || !next || !(isWord(last) && isWord(next));
+  if (!last || !next) return true;
+  // A sub-task (`db:migrate:reset`) or a package spec (`x@npm:y`) is another word; a port is not.
+  const after = text.slice(prefix.length + 1, prefix.length + 2);
+  if (isWord(last) && next === ":") return !(after && isWord(after) && !/\d/.test(after));
+  if (isWord(last) && next === "@") return false;
+  return !(isWord(last) && isWord(next));
 }
 
 function patternMatches(mode: string, pattern: string, target: string): boolean {
@@ -943,7 +948,11 @@ function ruleMatches(
   // stands back when the command chains more than the pattern does.
   const pattern = rule.pattern.trim();
   const loose = !pattern || (rule.mode !== "exact" && rule.mode !== "regex");
-  const lowers = rule.action === "allow" || (rule.action in RANK && RANK[rule.action as RiskLevel] < RANK[a.level]);
+  // As rules.rs `lets_through`: a LOW or MEDIUM re-score that keeps the level counts too.
+  const wanted = rule.action in RANK ? RANK[rule.action as RiskLevel] : undefined;
+  const lowers =
+    rule.action === "allow" ||
+    (wanted !== undefined && (wanted < RANK[a.level] || (wanted === RANK[a.level] && wanted <= RANK.medium)));
   const command = a.kind === "command" ? a.target : a.kind === "mcp" ? str(input, "command") : null;
   if (loose && lowers && command != null) return !chainsMore(command, pattern);
   return true;
