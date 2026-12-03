@@ -1066,7 +1066,7 @@ pub struct Choice<'a> {
 
 /// Called by the island's Allow / Deny controls and the global shortcuts.
 pub fn answer(app: &AppHandle, request_id: &str, c: Choice) -> Result<(), String> {
-    let (level, engine_level, grantable, since, session, tool, target, resolved, kind, agent) = {
+    let (level, engine_level, grantable, since, session, tool, target, resolved, kind, agent, unsandboxed) = {
         let pending = app.state::<Pending>();
         let map = pending.0.lock().unwrap();
         match map.get(request_id) {
@@ -1081,6 +1081,7 @@ pub fn answer(app: &AppHandle, request_id: &str, c: Choice) -> Result<(), String
                 w.resolved.clone(),
                 w.kind,
                 str_of(&w.payload, "agent_name").to_string(),
+                crate::rules::unsandboxed(w.payload.get("tool_input").unwrap_or(&Value::Null)),
             ),
             None => return Err("not_pending".into()),
         }
@@ -1124,7 +1125,7 @@ pub fn answer(app: &AppHandle, request_id: &str, c: Choice) -> Result<(), String
 
     let (reply, message) = if word == "allow" {
         if c.remember && grantable && level <= Level::Medium {
-            app.state::<SessionGrants>().grant(&session, &tool, &target, &resolved);
+            app.state::<SessionGrants>().grant_at(&session, &tool, &target, &resolved, unsandboxed, level);
         }
         (json!({ "behavior": "allow" }), String::new())
     } else {

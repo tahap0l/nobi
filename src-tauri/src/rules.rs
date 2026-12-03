@@ -24,7 +24,7 @@
 // leads, and does not deny, leaves a deny rule further down its say
 // (`deciding_rule`): resolving paths must never turn a user's deny into a prompt.
 
-use std::collections::HashSet;
+use std::collections::HashMap;
 use std::sync::Mutex;
 
 use regex::{Regex, RegexBuilder};
@@ -75,21 +75,53 @@ pub struct Evaluation {
 /// A grant is for the target as written and, for a path, for the file it
 /// resolved to at the time (`resolved`, `Assessment::resolved_path`): the same
 /// relative path is another file once the session works in another folder.
+///
+/// A grant also remembers the level it was given at and whether the request
+/// ran outside the sandbox (`dangerouslyDisableSandbox`): it covers the same
+/// request again only at that level or lower, and sandboxed and unsandboxed
+/// runs are different requests.
 #[derive(Default)]
-pub struct SessionGrants(Mutex<HashSet<(String, String, String, String)>>);
+pub struct SessionGrants(Mutex<HashMap<GrantKey, Level>>);
+
+type GrantKey = (String, String, String, String, bool);
 
 impl SessionGrants {
-    pub fn grant(&self, session: &str, tool: &str, target: &str, resolved: &str) {
-        self.0.lock().unwrap().insert((session.into(), tool.into(), target.into(), resolved.into()));
+    pub fn grant_at(&self, session: &str, tool: &str, target: &str, resolved: &str, unsandboxed: bool, level: Level) {
+        let key = (session.into(), tool.into(), target.into(), resolved.into(), unsandboxed);
+        let mut map = self.0.lock().unwrap();
+        let stored = map.entry(key).or_insert(level);
+        if level > *stored {
+            *stored = level;
+        }
     }
 
-    pub fn has(&self, session: &str, tool: &str, target: &str, resolved: &str) -> bool {
-        self.0.lock().unwrap().contains(&(session.into(), tool.into(), target.into(), resolved.into()))
+    /// A grant for a sandboxed request at MEDIUM, as the card gives one.
+    #[cfg(test)]
+    pub fn grant(&self, session: &str, tool: &str, target: &str, resolved: &str) {
+        self.grant_at(session, tool, target, resolved, false, Level::Medium);
+    }
+
+    pub fn covers(
+        &self,
+        session: &str,
+        tool: &str,
+        target: &str,
+        resolved: &str,
+        unsandboxed: bool,
+        level: Level,
+    ) -> bool {
+        let key = (session.into(), tool.into(), target.into(), resolved.into(), unsandboxed);
+        self.0.lock().unwrap().get(&key).is_some_and(|granted| level <= *granted)
     }
 
     pub fn forget_session(&self, session: &str) {
-        self.0.lock().unwrap().retain(|(s, ..)| s != session);
+        self.0.lock().unwrap().retain(|(s, ..), _| s != session);
     }
+}
+
+/// Whether a request asks to run outside Claude Code's sandbox.
+pub fn unsandboxed(input: &Value) -> bool {
+    input.get("dangerouslyDisableSandbox").and_then(Value::as_bool) == Some(true)
 }
 
 pub fn level_name(l: Level) -> &'static str {
@@ -779,7 +811,7 @@ fn evaluate_at(
 
     // A grant from the card is still an automatic approval: it obeys the same
     // ceiling as rules and trusted projects (and never goes past medium).
-    if grants.has(req.session, req.tool, &a.target, a.resolved_path())
+    if grants.covers(req.session, req.tool, &a.target, a.resolved_path(), unsandboxed(req.input), a.level)
         && a.level <= Level::Medium
         && may_auto_allow(a.level)
     {
@@ -1264,6 +1296,38 @@ mod tests {
             assert_ne!(e.outcome, Outcome::Allow, "{cmd}");
             assert!(e.engine_level >= Level::High, "{cmd}: {:?}", e.engine_level);
         }
+    }
+
+    #[test]
+    fn a_grant_covers_its_own_level_and_sandbox_only() {
+        // grant-covers-riskier-variants: a grant given for a LOW request
+        // covered the same text once it scored higher, and a sandboxed grant
+        // covered the same command asked to run outside the sandbox.
+        let s = Settings { auto_allow_max: "medium".into(), ..Settings::default() };
+        let grants = SessionGrants::default();
+        let cmd = "npm test";
+        grants.grant_at("s1", "Bash", cmd, "", false, Level::Low);
+        fn req(input: &Value) -> Request<'_> {
+            Request { tool: "Bash", input, cwd: CWD, session: "s1", truncated: false }
+        }
+        let plain = bash(cmd);
+        let e = evaluate_at(&req(&plain), &s, &grants, ("/home/dev", None));
+        assert_eq!((e.outcome, e.by), (Outcome::Allow, Some("session")));
+        // The same command outside the sandbox is another request.
+        let unsandboxed = json!({ "command": cmd, "dangerouslyDisableSandbox": true });
+        let e = evaluate_at(&req(&unsandboxed), &s, &grants, ("/home/dev", None));
+        assert_ne!(e.by, Some("session"));
+        // Scored higher than when it was granted (a strict project): not covered.
+        let strict = Settings {
+            projects: vec![ProjectPolicy { path: CWD.into(), mode: "strict".into(), ..ProjectPolicy::default() }],
+            ..s.clone()
+        };
+        let e = evaluate_at(&req(&plain), &strict, &grants, ("/home/dev", None));
+        assert_ne!(e.by, Some("session"), "{:?}", e.assessment.level);
+        // A grant at MEDIUM keeps covering LOW.
+        grants.grant_at("s1", "Bash", cmd, "", false, Level::Medium);
+        assert!(grants.covers("s1", "Bash", cmd, "", false, Level::Low));
+        assert!(!grants.covers("s1", "Bash", cmd, "", true, Level::Low));
     }
 
     #[test]
