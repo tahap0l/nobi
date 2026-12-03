@@ -412,10 +412,11 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             L_DOWNLOAD_EXEC,
             Tag::None,
             // The download as the program itself: `bash -c "$(curl …)"` (how
-            // Homebrew installs), `eval "$(curl …)"`, `bash <(curl …)`,
+            // Homebrew installs; options may come between: `bash -c -- …`),
+            // `eval "$(curl …)"`, `bash <(curl …)`,
             // `source <(curl …)`, `bash <<< "$(curl …)"`.
             &format!(
-                r#"\b({SHELL_NAMES}|python[\d.]*|node|perl|ruby|php|pwsh|powershell|osascript)(\.exe)?\b[^\n]*?\s-[\w-]*[ce]\w*\s+["']?(\$\(|`)\s*((sudo|env)\s+)?(curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod)\b|\beval\s+["']?(\$\(|`)\s*((sudo|env)\s+)?(curl|wget|iwr|irm)\b|(^|[\s;&|(`])({SHELL_NAMES}|source|\.|python[\d.]*|node|perl|ruby|php)(\s+-\S+)*\s+(<\s*)?<\(\s*((sudo|env)\s+)?(curl|wget)\b|\b({SHELL_NAMES}|python[\d.]*|node|perl|ruby|php)(\s+-\S+)*\s+<<<\s*["']?(\$\(|`)\s*(curl|wget)\b"#
+                r#"\b({SHELL_NAMES}|python[\d.]*|node|perl|ruby|php|pwsh|powershell|osascript)(\.exe)?\b[^\n]*?\s-[\w-]*[ce]\w*(\s+[^\s"'$`]+)*?\s+["']?(\$\(|`)\s*((sudo|env)\s+)?(curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod)\b|\beval\s+["']?(\$\(|`)\s*((sudo|env)\s+)?(curl|wget|iwr|irm)\b|(^|[\s;&|(`])({SHELL_NAMES}|source|\.|python[\d.]*|node|perl|ruby|php)(\s+-\S+)*\s+(<\s*)?<\(\s*((sudo|env)\s+)?(curl|wget)\b|\b({SHELL_NAMES}|python[\d.]*|node|perl|ruby|php)(\s+-\S+)*\s+<<<\s*["']?(\$\(|`)\s*(curl|wget)\b"#
             ),
         ),
         rule(

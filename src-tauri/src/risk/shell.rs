@@ -3197,7 +3197,7 @@ pub fn reads_program(cmd: &Cmd) -> bool {
     } else if matches!(n, "lua" | "luajit" | "osascript") {
         ("e", "l")
     } else if SHELLS.contains(&n) {
-        ("c", "o")
+        ("c", "oO")
     } else {
         return false;
     };
@@ -3236,16 +3236,23 @@ pub fn reads_program(cmd: &Cmd) -> bool {
             }
             continue;
         }
-        if a.len() > 1 && a.starts_with('-') {
+        // A shell's `+o pipefail`, `+O extglob` are options too.
+        let plus = SHELLS.contains(&n) && a.len() > 1 && a.starts_with('+');
+        if a.len() > 1 && a.starts_with('-') || plus {
             let flags = &a[1..];
-            if flags.chars().any(|f| inline.contains(f)) || matches!(flags, "v" | "V" | "h" | "?" | "version") {
+            if !plus
+                && (flags.chars().any(|f| inline.contains(f)) || matches!(flags, "v" | "V" | "h" | "?" | "version"))
+            {
                 return false;
             }
             // `sh -s -- args`: a shell told to read its commands from its input.
-            if SHELLS.contains(&n) && flags.contains('s') {
+            if SHELLS.contains(&n) && !plus && flags.contains('s') {
                 return true;
             }
-            if flags.len() == 1 && valued.contains(flags) {
+            if SHELLS.contains(&n) {
+                // Each `o`/`O` in a group takes the next word (`-eo pipefail`).
+                i += flags.chars().filter(|f| valued.contains(*f)).count();
+            } else if flags.len() == 1 && valued.contains(flags) {
                 i += 1;
             }
             continue;
@@ -3254,6 +3261,35 @@ pub fn reads_program(cmd: &Cmd) -> bool {
         return false;
     }
     true
+}
+
+/// The text a shell's `-c` runs. sh, bash, dash, ksh and zsh take the first
+/// operand after all their options — `bash -c -- 'x'`, `sh -c -x 'x'`,
+/// `bash -co pipefail 'x'` (each `o`/`O` takes a value; `+` groups are options
+/// too) — and words after the text are `$0 $1 …`, never options. fish's `-c`
+/// takes its value at once (`-c TEXT`, `--command=TEXT`).
+fn shell_c_text<'a>(name: &str, args: &'a [String]) -> Option<&'a str> {
+    if name == "fish" {
+        if let Some(t) = args.iter().find_map(|a| a.strip_prefix("--command=")) {
+            return Some(t);
+        }
+        let at = args.iter().position(|a| a == "--command" || short_group_has(a, 'c'))?;
+        return args.get(at + 1).map(String::as_str);
+    }
+    let start = args.iter().position(|a| short_group_has(a, 'c'))?;
+    let mut i = start;
+    while let Some(a) = args.get(i) {
+        if a == "--" {
+            return args.get(i + 1).map(String::as_str);
+        }
+        let option = a.len() > 1 && (a.starts_with('-') || a.starts_with('+'));
+        if !option {
+            return Some(a);
+        }
+        let valued = a[1..].chars().filter(|c| matches!(c, 'o' | 'O')).count();
+        i += 1 + valued;
+    }
+    None
 }
 
 /// A download or a decoded blob piped into a program that runs what it reads.
@@ -4880,8 +4916,8 @@ fn handed_over(s: &Simple, dialect: Dialect) -> Vec<(String, Dialect)> {
             i += 1;
         }
     } else if SHELLS.contains(&n) {
-        match args.iter().position(|a| short_group_has(a, 'c')) {
-            Some(i) => v.extend(args.get(i + 1).map(|t| (t.clone(), Dialect::Posix))),
+        match shell_c_text(n, args) {
+            Some(text) => v.push((text.to_string(), Dialect::Posix)),
             None if !s.heredoc.is_empty() => v.push((s.heredoc.clone(), Dialect::Posix)),
             None => {}
         }
