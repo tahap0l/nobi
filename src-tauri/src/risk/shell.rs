@@ -1876,8 +1876,42 @@ pub fn code_writes(code: &str) -> Vec<String> {
         return Vec::new();
     }
     let mut v = quoted_paths(code);
+    // A bare file name is a write too — `open('settings.json','w')` after
+    // `cd ~/.claude` — resolved in the folder the command runs in. Perl's and
+    // awk's mode prefix (`">settings.json"`) is not part of the name.
+    let bare: Vec<String> =
+        quoted_strings(code).into_iter().filter_map(|q| bare_file_name(&q)).filter(|n| !v.contains(n)).collect();
+    v.extend(bare);
     v.extend(parts_paths(code));
     v
+}
+
+/// Every quoted string of code, up to 512 characters.
+fn quoted_strings(code: &str) -> Vec<String> {
+    static QUOTED: std::sync::LazyLock<regex::Regex> =
+        std::sync::LazyLock::new(|| regex::Regex::new(r#""([^"\n]{1,512})"|'([^'\n]{1,512})'"#).expect("bad pattern"));
+    QUOTED.captures_iter(code).filter_map(|c| c.get(1).or_else(|| c.get(2))).map(|m| m.as_str().to_string()).collect()
+}
+
+/// A quoted string that names one file in the current folder: a single path
+/// segment without blanks, not an option, not an open mode (`w`, `rb`, `a+`)
+/// and not a pipe (`"| sh"`); Perl's and awk's `>`, `>>`, `+<` taken off.
+fn bare_file_name(quoted: &str) -> Option<String> {
+    let t = quoted.trim();
+    if t.starts_with('|') || t.ends_with('|') {
+        return None;
+    }
+    let name = t.trim_start_matches(['+', '>', '<']).trim();
+    let mode = name.len() <= 3 && name.chars().all(|c| "rwabtxU+".contains(c));
+    let ok = !name.is_empty()
+        && name.len() <= 255
+        && !mode
+        && !name.starts_with('-')
+        && !name.contains(['/', '\\'])
+        && !name.chars().any(|c| c.is_whitespace() || c.is_control())
+        && name != "."
+        && name != "..";
+    ok.then(|| name.to_string())
 }
 
 /// The program an awk is handed on its command line (not `-f file`).

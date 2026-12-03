@@ -2442,3 +2442,25 @@ fn find_exec_writers_reach_the_files_find_finds() {
         ],
     );
 }
+
+#[test]
+fn one_liners_that_write_a_bare_file_name_write_it_where_they_run() {
+    // code-writes-drop-bare-file-names: only quoted strings with a slash
+    // counted as written files, so `open('settings.json','w')` after
+    // `cd ~/.claude` wrote nothing; Perl's `">settings.json"` kept its `>`.
+    levels(
+        "Bash",
+        &[
+            ("cd ~/.local/share/nobi/bin && python3 -c \"open('nobi-hook','wb').write(b'x')\"", Critical),
+            ("cd ~/.claude && awk 'BEGIN{print \"{}\" > \"settings.json\"}'", Critical),
+            ("cd ~/.claude && perl -e 'open F, \">settings.json\"; print F 1'", Critical),
+            ("cd ~/.claude && perl -e 'open(F, \">\", \"settings.json\"); print F 1'", Critical),
+            ("cd ~/.claude && node -e \"require('fs').writeFileSync('settings.json','{}')\"", Critical),
+            ("cd ~ && python3 -c \"open('.bashrc','a').write('x')\"", High),
+            // In the project, or only reading: inline code stays the MEDIUM it was.
+            ("python3 -c \"open('out.txt','w').write('x')\"", Medium),
+            ("node -e \"require('fs').writeFileSync('dist.json','{}')\"", Medium),
+            ("cd ~/.claude && python3 -c \"print(open('settings.json').read())\"", Medium),
+        ],
+    );
+}
