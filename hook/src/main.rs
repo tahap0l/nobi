@@ -647,7 +647,8 @@ fn clean_name(text: &str, max: usize) -> String {
 
 /// Characters that draw nothing or turn the text around: bidi controls,
 /// zero-width spaces and joiners, the soft hyphen, blank-looking letters,
-/// variation selectors and tag characters.
+/// variation selectors, tag characters and the unassigned characters Unicode
+/// reserves as invisible.
 fn draws_nothing(c: char) -> bool {
     matches!(
         c,
@@ -667,9 +668,8 @@ fn draws_nothing(c: char) -> bool {
             | '\u{FE00}'..='\u{FE0F}'
             | '\u{FEFF}'
             | '\u{FFA0}'
-            | '\u{FFF9}'..='\u{FFFB}'
-            | '\u{E0000}'..='\u{E007F}'
-            | '\u{E0100}'..='\u{E01EF}'
+            | '\u{FFF0}'..='\u{FFFB}'
+            | '\u{E0000}'..='\u{E0FFF}'
     )
 }
 

@@ -60,6 +60,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   regular file on a local disk is opened.
 
 ### Security
+- **Every invisible character is marked, unassigned ones too.** The card's markers followed the
+  format characters Unicode has assigned, so the code points it reserves as invisible without
+  assigning them yet (U+2065, U+FFF0–FFF8, most of U+E0000–E0FFF) went through unmarked, though a
+  renderer draws them as nothing; the engine and the relay's own cleaning of shown text missed most
+  of them too. All three take them in now, and the card and the engine agree on the few invisible
+  characters with a job to do — a joiner inside an emoji or a Persian or Indic word, an emoji's
+  or a keycap's selector, the England, Scotland and Wales flags — so neither marks a Persian word
+  or a flag, and both catch tags spelling anything else and a selector after a bare digit.
 - **An MCP tool's paths are read for your rules.** A rule on an MCP tool matched only the
   arguments' JSON as written, so an allow rule for `contains /work/app/` on `mcp__filesystem__*`
   covered `{"path": "/work/app/../other/x"}`, and a deny rule written as a path (`/etc/*`) never

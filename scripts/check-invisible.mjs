@@ -34,24 +34,24 @@ const ranges = [
   [0x2028, 0x2029], // line and paragraph separators
   [0x202a, 0x202e], // bidi embeddings and overrides
   [0x2060, 0x2064], // word joiner and the invisible operators
-  [0x2066, 0x206f], // bidi isolates and the deprecated format characters
+  [0x2065, 0x206f], // bidi isolates, the deprecated format characters, and U+2065 (reserved as invisible)
   [0x3164, 0x3164], // Hangul filler
   [0xfe00, 0xfe0f], // variation selectors (an emoji's own is fine, see `harmless`)
   [0xfeff, 0xfeff], // zero-width no-break space / BOM
   [0xffa0, 0xffa0], // halfwidth Hangul filler
-  [0xfff9, 0xfffb], // interlinear annotation
+  [0xfff0, 0xfffb], // reserved as invisible (U+FFF0–FFF8) and the interlinear annotation
   [0x1bca0, 0x1bca3], // shorthand format controls
   [0x1d173, 0x1d17a], // musical symbol format controls
-  [0xe0000, 0xe007f], // tag characters, which can hide text inside text
-  [0xe0100, 0xe01ef], // variation selectors supplement, which can carry a payload
+  [0xe0000, 0xe0fff], // tag characters, which can hide text inside text, the variation
+  // selectors supplement, which can carry a payload, and the rest Unicode reserves as invisible
 ];
 const hex = (n) => n.toString(16);
 const pattern = new RegExp(`[${ranges.map(([a, b]) => `\\u{${hex(a)}}-\\u{${hex(b)}}`).join("")}]`, "gu");
 
 /**
  * What an emoji's text or emoji presentation selector (U+FE0E, U+FE0F) may
- * follow: the pictograph blocks risk.rs `is_pictograph` lists, and a keycap's
- * digit, `#` or `*`.
+ * follow: the pictograph blocks risk.rs `is_pictograph` lists. A keycap's
+ * digit, `#` or `*` takes one too, when the keycap mark (U+20E3) comes next.
  */
 const PICTOGRAPH = new RegExp(
   "^[" +
@@ -76,9 +76,10 @@ const PICTOGRAPH = new RegExp(
     ]
       .map(([a, b]) => `\\u{${hex(a)}}-\\u{${hex(b)}}`)
       .join("") +
-    "0-9#*]$",
+    "]$",
   "u",
 );
+const KEYCAP = /^[0-9#*]$/;
 
 /** The character that ends just before `at`, a surrogate pair kept whole. */
 function before(text, at) {
@@ -88,10 +89,13 @@ function before(text, at) {
   return String.fromCodePoint(text.codePointAt(start));
 }
 
-/** A match that is an emoji's own presentation selector (a heart, then U+FE0F). */
+/** A match that is an emoji's own presentation selector (a heart, then U+FE0F; the keycap 1). */
 function harmless(line, m) {
   const code = m[0].codePointAt(0);
-  return (code === 0xfe0e || code === 0xfe0f) && PICTOGRAPH.test(before(line, m.index ?? 0));
+  if (code !== 0xfe0e && code !== 0xfe0f) return false;
+  const at = m.index ?? 0;
+  const prev = before(line, at);
+  return PICTOGRAPH.test(prev) || (KEYCAP.test(prev) && line.codePointAt(at + 1) === 0x20e3);
 }
 
 /** Tracked files, without symbolic links and submodules (mode 120000, 160000). */
