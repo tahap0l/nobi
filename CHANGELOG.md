@@ -201,6 +201,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   which passes on those three alone.
 
 ### Fixed
+- **One result closes one card.** A permission request carries no tool-use id, so a tool's
+  result finds its card by the tool and its input — and when two identical requests waited at once
+  (parallel subagents share their session), the first result closed both, as answered elsewhere,
+  even when the island had just answered the first itself. A result now closes at most one card,
+  the oldest identical one, and the result of a call the island let run closes none: the other
+  request keeps waiting for its own answer. A new prompt, a stop or the session's end still clears
+  every card of the session.
 - **A long plan can no longer freeze the island.** The plan's Markdown reader searched again for
   every opening `*`, `_`, `~~` or `[` that never closed, and a few of its patterns backtracked over
   long runs of blanks: one 64 KiB plan — as long as the relay forwards — held the island's only

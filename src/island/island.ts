@@ -14,6 +14,7 @@ import { placed, t } from "../i18n/island";
 import { h } from "../ui/dom";
 import { buildCompact, buildViews, canStop, drawMinis, type ViewActions, type ViewHost } from "../ui/views";
 import { IslandStateMachine } from "./fsm";
+import { expectResult, unexpectResult } from "./hooks";
 import {
   COMPACT_CORNER, COMPACT_H, EXPANDED_CORNER, EXPANDED_W, GREETING_H, HIDDEN_W, HIT_MARGIN,
   OWL_OVERHANG, PANEL_W, islandSize, owlPlacement, setMascotScale,
@@ -748,6 +749,7 @@ export class Island {
     const a = State.approvals.find((x) => x.requestId === requestId);
     if (!a) return;
     void Bridge.log(`decide ${decision} req=${requestId} risk=${a.risk.level} via=${opts.via ?? "user"}`);
+    if (decision !== "deny") expectResult(a);
     Bridge.approvalDecision(requestId, decision, opts)
       .then(() => {
         const denied = decision === "deny";
@@ -774,6 +776,7 @@ export class Island {
     const a = State.approvals.find((x) => x.requestId === requestId);
     if (!a) return;
     void Bridge.log(`respond ${response.kind} req=${requestId}`);
+    if (response.kind !== "revise") expectResult(a);
     Bridge.approvalRespond(requestId, response, anchor)
       .then(() => {
         const back = response.kind === "revise";
@@ -800,6 +803,7 @@ export class Island {
     if (!listed.length) return;
     const listedIds = listed.map((a) => a.requestId);
     void Bridge.log(`allow-low n=${listed.length}`);
+    for (const a of listed) expectResult(a);
     Bridge.approvalAllowLow(anchor, listedIds)
       .then(async (count) => {
         // Fewer allowed than listed: one was answered or handed over meanwhile.
@@ -809,16 +813,21 @@ export class Island {
           const pending = await IslandBridge.approvalPending();
           waiting = new Set((pending ?? []).map((p) => String(p.request_id ?? "")));
         }
+        for (const id of waiting) unexpectResult(id);
         const done = listed.filter((a) => !waiting.has(a.requestId));
         if (!done.length) return;
         Sound.play("allow");
         this.react("approve");
         for (const a of done) this.finishApproval(a.requestId, t("out.allowedBatch"), { counted: "approved" }, true);
       })
-      .catch((err: unknown) => this.decisionFailed(listedIds[0], err));
+      .catch((err: unknown) => {
+        for (const id of listedIds.slice(1)) unexpectResult(id);
+        this.decisionFailed(listedIds[0], err);
+      });
   }
 
   private decisionFailed(requestId: string, err: unknown) {
+    unexpectResult(requestId);
     const code = String(err).replace(/^Error:\s*/, "").trim();
     const a = State.approvals.find((x) => x.requestId === requestId);
     // What asks instead: the terminal, Cursor's own prompt or the Claude app.

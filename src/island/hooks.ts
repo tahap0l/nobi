@@ -234,18 +234,65 @@ function sessionFor(p: HookPayload): Session {
   return s;
 }
 
-/** Drops a session's cards: the request was answered somewhere else. Says whether any went. */
+/**
+ * Calls the island let run whose result (PostToolUse) is still to come. A
+ * permission request carries no tool_use_id, so a result finds its card by
+ * the tool and its input, and two identical requests can wait at once
+ * (parallel subagents share their parent's session): the result of the one
+ * the island allowed must not close the other.
+ */
+const expectedResults: { requestId: string; sessionId: string; signature: CallSignature }[] = [];
+/** As many as the island keeps answers for (island.ts ANSWERED_KEPT). */
+const EXPECTED_KEPT = 40;
+
+/**
+ * The island is letting `a` run: its result, when it comes, is its own. Called
+ * as the answer goes out (an allow, a question answered, a plan approved) —
+ * never for a deny, a hand-off or an expiry, which no result follows.
+ */
+export function expectResult(a: { requestId: string; sessionId: string; signature: CallSignature }): void {
+  if (a.signature.toolUseId) return; // matched by its id
+  expectedResults.push({ requestId: a.requestId, sessionId: a.sessionId, signature: a.signature });
+  if (expectedResults.length > EXPECTED_KEPT) expectedResults.shift();
+}
+
+/** The answer to `requestId` never went out after all: no result will come for it. */
+export function unexpectResult(requestId: string): void {
+  const at = expectedResults.findIndex((e) => e.requestId === requestId);
+  if (at >= 0) expectedResults.splice(at, 1);
+}
+
+/**
+ * Drops cards the agent no longer waits on, and says whether any went. With
+ * `done` — a tool's result — one card at most: the request it answers, unless
+ * the island answered that one itself. Without, the turn moved on (a new
+ * prompt, a stop, the end of the session): every card of the session.
+ */
 function releaseApprovals(sessionId: string, done?: HookPayload): boolean {
-  const match = done && callSignature(done);
-  let released = false;
-  for (const a of [...State.approvals]) {
-    if (a.sessionId !== sessionId) continue;
-    if (match && !sameCall(a.signature, match, done.nobi_truncated === true)) continue;
-    State.removeApproval(a.requestId);
-    void Bridge.approvalDecline(a.requestId, "resolved");
-    released = true;
+  if (!done) {
+    for (let i = expectedResults.length - 1; i >= 0; i--) {
+      if (expectedResults[i].sessionId === sessionId) expectedResults.splice(i, 1);
+    }
+    const mine = State.approvals.filter((a) => a.sessionId === sessionId);
+    for (const a of mine) {
+      State.removeApproval(a.requestId);
+      void Bridge.approvalDecline(a.requestId, "resolved");
+    }
+    return mine.length > 0;
   }
-  return released;
+  const match = callSignature(done);
+  const cut = done.nobi_truncated === true;
+  const ours = expectedResults.findIndex((e) => e.sessionId === sessionId && sameCall(e.signature, match, cut));
+  if (ours >= 0) {
+    expectedResults.splice(ours, 1);
+    return false;
+  }
+  // One result answers one request: the first identical one, in arrival order.
+  const a = State.approvals.find((x) => x.sessionId === sessionId && sameCall(x.signature, match, cut));
+  if (!a) return false;
+  State.removeApproval(a.requestId);
+  void Bridge.approvalDecline(a.requestId, "resolved");
+  return true;
 }
 
 /**
