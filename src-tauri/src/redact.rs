@@ -244,6 +244,53 @@ pub fn redact_cut(text: &str) -> String {
 }
 
 /// `text` with every recognised secret replaced by •••.
+/// A request's target as the history keeps it. An MCP tool's or an unknown
+/// tool's target is its arguments as JSON: read as JSON, a member whose name
+/// is a secret's (`password`, `api_key`, `authorization`…) is masked whatever
+/// its value, and every other string is masked as the text it decodes to, so
+/// an escaped line break (`\n`) or quote (`\"`) no longer hides a secret.
+/// Anything that is not JSON is masked as text.
+pub fn redact_target(target: &str) -> String {
+    let t = target.trim_start();
+    if !(t.starts_with('{') || t.starts_with('[')) {
+        return redact(target);
+    }
+    match serde_json::from_str::<serde_json::Value>(target) {
+        Ok(value) => serde_json::to_string(&mask_json(value, 0)).unwrap_or_else(|_| redact(target)),
+        Err(_) => redact(target),
+    }
+}
+
+fn mask_json(value: serde_json::Value, depth: usize) -> serde_json::Value {
+    use serde_json::Value;
+    static SECRET_KEY: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(&format!(r"(?i)^(?:{NAME}|authorization|proxy-authorization|(?:set-)?cookie|credentials?)$"))
+            .expect("bad pattern")
+    });
+    if depth > 32 {
+        return value;
+    }
+    match value {
+        Value::String(s) => Value::String(redact(&s)),
+        Value::Array(items) => Value::Array(items.into_iter().map(|v| mask_json(v, depth + 1)).collect()),
+        Value::Object(map) => Value::Object(
+            map.into_iter()
+                .map(|(k, v)| {
+                    let secret = SECRET_KEY.is_match(&k)
+                        && match &v {
+                            Value::String(s) => !s.is_empty(),
+                            Value::Number(_) => true,
+                            _ => false,
+                        };
+                    let v = if secret { Value::String("•••".into()) } else { mask_json(v, depth + 1) };
+                    (k, v)
+                })
+                .collect(),
+        ),
+        other => other,
+    }
+}
+
 pub fn redact(text: &str) -> String {
     let mut out = text.to_string();
     for pat in PATTERNS.iter() {
@@ -548,5 +595,24 @@ mod tests {
         ] {
             assert_eq!(redact_cut(same), same);
         }
+    }
+
+    #[test]
+    fn json_targets_are_masked_by_their_decoded_text_and_secret_names() {
+        // json-escaped-targets-defeat-redaction: `\n` glued NAME=value to an
+        // `n`, `\"` ended a quoted value early, and `"Authorization":"…"` had a
+        // quote before its colon.
+        let t = r#"{"env":"PATH=/bin\nAPI_TOKEN=supersecretvalue123","note":"x"}"#;
+        let out = redact_target(t);
+        assert!(!out.contains("supersecretvalue123"), "{out}");
+        let t = r#"{"password":"$ecret-Value-1","max_tokens":4096,"query":"select 1"}"#;
+        let out = redact_target(t);
+        assert!(!out.contains("$ecret-Value-1") && out.contains("4096") && out.contains("select 1"), "{out}");
+        let t = r#"{"headers":{"Authorization":"Basic dXNlcjpwYXNzd29yZA=="}}"#;
+        assert!(!redact_target(t).contains("dXNlcjpwYXNzd29yZA"), "{}", redact_target(t));
+        let t = r#"{"command":"mysql -p\"hunter2-long-pass\" -e 'select 1'"}"#;
+        assert!(!redact_target(t).contains("hunter2-long-pass"), "{}", redact_target(t));
+        // Not JSON: masked as text, as before.
+        assert_eq!(redact_target("git status"), "git status");
     }
 }

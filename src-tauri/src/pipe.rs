@@ -669,7 +669,7 @@ fn record(app: &AppHandle, settings: &crate::settings::Settings, mut entry: Entr
     }
     // The card showed the request whole; what lingers on disk must not carry
     // live tokens.
-    entry.target = crate::redact::redact(&entry.target);
+    entry.target = crate::redact::redact_target(&entry.target);
     entry.message = crate::redact::redact(&entry.message);
     if let Err(err) = app.state::<Log>().append(entry, settings.audit_max_mb) {
         log::line(format!("history write failed: {err}"));
