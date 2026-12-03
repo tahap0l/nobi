@@ -490,7 +490,7 @@ function render(): HTMLElement {
           "data-fk": `play:${name}`,
           onclick: () => {
             Sound.setVolume(settings().soundVolume);
-            Sound.force(name);
+            Sound.preview(name);
           },
         },
         icon("play", 14),

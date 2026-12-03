@@ -2,8 +2,8 @@
 // envelope, so the app ships nothing it did not make itself and each sound can
 // be tuned in code.
 //
-// The AudioContext is suspended whenever the island goes quiet — a running one
-// keeps an audio thread busy even when silent.
+// The AudioContext is suspended whenever the island goes quiet, and after each
+// preview in Settings — a running one keeps an audio thread busy even when silent.
 
 export type SoundName =
   | "hoot"
@@ -141,7 +141,25 @@ class SoundEngine {
     this.force(name);
   }
 
-  /** Plays regardless of mute and quiet — the preview buttons in Settings. */
+  /**
+   * A preview button in Settings: plays regardless of mute and quiet, then
+   * suspends the context once the cue has finished. No frame loop there calls
+   * idle(), and the settings window is only hidden when closed, so the context
+   * would otherwise run until Nobi quits. A later cue cancels the suspend.
+   */
+  preview(name: SoundName) {
+    this.force(name);
+    if (!this.ctx) return;
+    // Armed whatever the state: a resume() just asked for may not have happened yet.
+    const length = Math.max(...SOUNDS[name].map((n) => n.at + n.dur));
+    this.cancelIdle();
+    this.idleTimer = window.setTimeout(() => {
+      this.idleTimer = null;
+      void this.ctx?.suspend();
+    }, length * 1000 + 1500);
+  }
+
+  /** Plays regardless of mute and quiet: play() checks those first. */
   force(name: SoundName) {
     const ctx = this.ensure();
     const master = this.master;

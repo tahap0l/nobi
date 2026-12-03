@@ -163,6 +163,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   read or wrote: a change made in Nobi applies to the list as it is on disk, the island shows an
   outside change within a minute, a damaged one is copied aside as at start, and a file that
   can't be read for a moment keeps its reminders while nothing is saved over it.
+- **A sound preview in Settings no longer keeps audio running until Nobi quits.** The settings
+  window is only hidden when closed, and nothing there put its audio to sleep again, so one
+  preview left an audio thread working on silence (a few percent of a core) for the rest of the
+  session. A preview now suspends it a moment after the sound ends.
 - **Deleting Nobi's data deletes Nöbetçi's copy too, and it never comes back.** **Delete the
   application data** left the Nöbetçi folders Nobi had copied its data from (settings, rules and the
   whole history), and the next install copied them back. The uninstaller now removes them and the
