@@ -974,11 +974,16 @@ function evaluate(tool: string, input: Record<string, unknown>, cwd: string, s: 
   const raw = assessRaw(tool, input, cwd, new Set(s.disabledCategories));
   const a = assessment(raw);
   // Trust holds for the folder as written (on Linux, in its case); strictness for any spelling.
+  // The deepest folder wins; of two entries for one folder, the one spelled as `cwd`, then
+  // the tighter one (rules.rs `policy_for_at`).
+  const tight = (mode: string) => (mode === "strict" ? 2 : mode === "trusted" ? 0 : 1);
   const pol = s.projects
     .filter((p) => (p.mode === "trusted" ? withinExact : within)(cwd, p.path))
     .sort(
       (x, y) =>
-        norm(y.path).length - norm(x.path).length || Number(withinExact(cwd, y.path)) - Number(withinExact(cwd, x.path)),
+        norm(y.path).length - norm(x.path).length ||
+        Number(withinExact(cwd, y.path)) - Number(withinExact(cwd, x.path)) ||
+        tight(y.mode) - tight(x.mode),
     )[0];
   const policy = pol?.mode ?? "normal";
   let note: string | null = null;

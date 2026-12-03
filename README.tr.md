@@ -677,7 +677,8 @@ KRİTİK say, MCP araçları için her seferinde sor.
 
 **Proje güveni** (Ayarlar → Kurallar) — *güvenilir*: DÜŞÜK istekler tavan izin veriyorsa
 kendiliğinden geçer; *normal*: varsayılan; *sıkı*: her istek bir seviye yüksek sayılır (ORTA
-YÜKSEK'e, YÜKSEK KRİTİK'e çıkar). İç içe klasörlerde en özel olan geçerlidir. Tırnak ya da
+YÜKSEK'e, YÜKSEK KRİTİK'e çıkar). İç içe klasörlerde en özel olan geçerlidir; aynı klasör için
+iki kayıt (`/w/app` ve `/w/app/`) sıraları ne olursa olsun daha sıkı olan sayılır. Tırnak ya da
 boşluklarla yapıştırılan veya içe aktarılan bir klasör (`"C:\src\app"`) önce temizlenir.
 `/srv/App` ile `/srv/app`'in iki ayrı klasör olduğu Linux'ta güven — ve bir klasörde izin veren ya
 da riski düşüren bir kural — yalnızca tam yazıldığı gibi büyük/küçük harfli klasör için geçerlidir;

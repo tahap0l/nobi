@@ -668,7 +668,8 @@ always CRITICAL, and ask every time for MCP tools.
 
 **Project trust** (Settings → Rules) — *trusted*: LOW requests go through on their own, within the
 ceiling; *normal*: the default; *strict*: every request counts one level higher (MEDIUM becomes
-HIGH, HIGH becomes CRITICAL). When folders are nested, the most specific one wins. A folder
+HIGH, HIGH becomes CRITICAL). When folders are nested, the most specific one wins; two entries
+for the same folder (`/w/app` and `/w/app/`) count as the stricter, whatever their order. A folder
 pasted or imported with quotes or spaces around it (`"C:\src\app"`) is cleaned up first. On
 Linux, where `/srv/App` and `/srv/app` are two folders, trust — and a rule that allows or lowers a
 risk in a folder — holds only for the folder spelled exactly as written; strictness and a rule that

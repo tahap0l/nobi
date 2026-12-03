@@ -150,6 +150,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   than `/home/dev/work`: trusting one let LOW requests in the other through on their own, and so
   did a rule that allows or lowers a risk in a folder. On Linux these now hold only for the folder
   as written; strict projects and rules that deny, ask or raise a risk still cover every spelling.
+- **Two entries for one folder count as the stricter.** An import or a hand edit can carry the
+  same folder twice (`/w/app` strict and `/w/app/` trusted, or two letter cases on Windows), and
+  the later one in the list won: a trusted twin could undo a strict project. The tighter policy
+  now holds, in either order.
 
 ### Fixed
 - **A long command no longer keeps the card waiting.** A `for … in` list of thousands of long

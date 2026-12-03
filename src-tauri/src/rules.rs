@@ -220,9 +220,22 @@ fn policy_for_at<'a>(projects: &'a [ProjectPolicy], cwd: &str, home: &str) -> Op
         .iter()
         // Trust holds for the folder as named; strictness for any spelling.
         .filter(|p| if p.mode == "trusted" { within_exact(cwd, &p.path, home) } else { within(cwd, &p.path, home) })
-        // Two entries for one folder in two spellings: the one spelled as in
-        // `cwd` wins.
-        .max_by_key(|p| (risk::norm(&expand_home(&p.path, home)).len(), within_exact(cwd, &p.path, home)))
+        // The most specific folder wins. Of two entries for one folder (an
+        // import or a hand edit can carry `/w/app` and `/w/app/`), the one
+        // spelled as in `cwd` does, then the tighter one: never the list order.
+        .max_by_key(|p| {
+            (risk::norm(&expand_home(&p.path, home)).len(), within_exact(cwd, &p.path, home), strictness(&p.mode))
+        })
+}
+
+/// How tight a project policy is. A mode Nobi doesn't know counts as normal,
+/// as `evaluate_at` treats it.
+fn strictness(mode: &str) -> u8 {
+    match mode {
+        "strict" => 2,
+        "trusted" => 0,
+        _ => 1,
+    }
 }
 
 fn tool_matches(spec: &str, tool: &str) -> bool {
@@ -1238,6 +1251,41 @@ mod tests {
         let both =
             Settings { projects: vec![strict.projects[0].clone(), trusted.projects[0].clone()], ..Settings::default() };
         assert_eq!(run(&both, "Bash", bash("npm test")).policy, "trusted");
+    }
+
+    /// Two entries for one folder, spelled apart by a trailing slash or by
+    /// case where case doesn't count: the tighter one holds, in either order.
+    #[test]
+    fn of_two_entries_for_one_folder_the_tighter_holds() {
+        let policy =
+            |mode: &str, path: &str| ProjectPolicy { path: path.into(), mode: mode.into(), ..ProjectPolicy::default() };
+        let mode_at = |projects: Vec<ProjectPolicy>, cwd: &str| {
+            let fwd = policy_for(&projects, cwd).map(|p| p.mode.clone());
+            let rev: Vec<_> = projects.into_iter().rev().collect();
+            let back = policy_for(&rev, cwd).map(|p| p.mode.clone());
+            assert_eq!(fwd, back, "the list order doesn't decide");
+            fwd.unwrap_or_default()
+        };
+        assert_eq!(mode_at(vec![policy("strict", "/w/app"), policy("trusted", "/w/app/")], "/w/app/x"), "strict");
+        assert_eq!(mode_at(vec![policy("trusted", "/w/app"), policy("normal", "/w/app")], "/w/app"), "normal");
+        assert_eq!(mode_at(vec![policy("trusted", "/w/app"), policy("odd", "/w/app")], "/w/app"), "odd");
+        assert_eq!(
+            mode_at(vec![policy("strict", r"C:\work\app"), policy("trusted", r"c:\WORK\APP\")], r"C:\work\app"),
+            "strict"
+        );
+        // A trusted request under a strict twin is asked, whatever came first.
+        for projects in [
+            vec![policy("strict", "/w/app"), policy("trusted", "/w/app/")],
+            vec![policy("trusted", "/w/app/"), policy("strict", "/w/app")],
+        ] {
+            let s = Settings { projects, ..Settings::default() };
+            let input = bash("ls");
+            let req = Request { tool: "Bash", input: &input, cwd: "/w/app", session: "s1", truncated: false };
+            let e = evaluate_at(&req, &s, &SessionGrants::default(), ("/home/dev", None));
+            assert_eq!((e.outcome, e.policy.as_str()), (Outcome::Ask, "strict"));
+        }
+        // Nesting still decides first: the deeper folder wins over a tighter parent.
+        assert_eq!(mode_at(vec![policy("strict", "/w"), policy("trusted", "/w/app")], "/w/app/x"), "trusted");
     }
 
     #[test]
