@@ -105,6 +105,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   handed over again after a change of folder is read again, and a trap is read as its shell ends.
   A `cd` in the last stage of a pipe, which zsh keeps and bash does not, leaves the folder unknown:
   a person decides.
+- **The repository's invisible-character scan reads every file.** It went by git's idea of text,
+  so a file with a NUL near its start, or one saved as UTF-16 (as Windows PowerShell saves
+  scripts), went unread; and it did not look for the variation selectors (including the
+  supplement, which can carry a hidden payload) or the shorthand and musical format controls the
+  risk engine flags. It now reads every tracked file but the images, reports one that is not
+  UTF-8, lets an emoji keep its own presentation selector, and a test keeps its table in step with
+  the engine's.
 
 ### Fixed
 - **A long command no longer keeps the card waiting.** A `for … in` list of thousands of long

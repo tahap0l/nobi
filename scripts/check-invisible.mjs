@@ -1,16 +1,23 @@
-// Fails when a tracked text file contains invisible or direction-changing
+// Fails when a tracked file contains invisible or direction-changing
 // characters: zero-width spaces, bidi controls, BOMs in the middle of a file,
-// invisible fillers and operators, tag characters, stray control characters.
-// Nobi flags these in commands as an obfuscation trick; its own source must be
-// free of them. Run: `npm run check:invisible` (CI runs it too).
+// invisible fillers and operators, variation selectors, tag characters, stray
+// control characters. Nobi flags these in commands as an obfuscation trick
+// (risk.rs `HIDDEN`); its own source must be free of them. Run:
+// `npm run check:invisible` (CI runs it too).
 //
-// Every file git treats as text is scanned, whatever its name (installer
-// scripts, PowerShell, XML and plist files included); git decides what is text,
-// as it does for diffs. The character ranges are written as code points on
-// purpose, so this file does not contain the characters it looks for.
+// Every tracked file is read, whatever its name (installer scripts,
+// PowerShell, XML and plist files included), except the images IMAGES names.
+// Git's own idea of text is not used: it calls a file binary when a NUL comes
+// in its first 8000 bytes, or when it is UTF-16, and such a file would go
+// unread. A file that is not UTF-8 is reported; a NUL is a control character
+// like any other. The character ranges are written as code points on purpose,
+// so this file does not contain the characters it looks for.
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+
+/** The image formats the repository keeps: everything else must be UTF-8 text. */
+const IMAGES = /\.(?:png|bmp|webp|ico|icns)$/i;
 
 const ranges = [
   [0x0000, 0x0008], // C0 controls (tab, line feed and carriage return are fine)
@@ -29,39 +36,105 @@ const ranges = [
   [0x2060, 0x2064], // word joiner and the invisible operators
   [0x2066, 0x206f], // bidi isolates and the deprecated format characters
   [0x3164, 0x3164], // Hangul filler
+  [0xfe00, 0xfe0f], // variation selectors (an emoji's own is fine, see `harmless`)
   [0xfeff, 0xfeff], // zero-width no-break space / BOM
   [0xffa0, 0xffa0], // halfwidth Hangul filler
   [0xfff9, 0xfffb], // interlinear annotation
+  [0x1bca0, 0x1bca3], // shorthand format controls
+  [0x1d173, 0x1d17a], // musical symbol format controls
   [0xe0000, 0xe007f], // tag characters, which can hide text inside text
+  [0xe0100, 0xe01ef], // variation selectors supplement, which can carry a payload
 ];
 const hex = (n) => n.toString(16);
 const pattern = new RegExp(`[${ranges.map(([a, b]) => `\\u{${hex(a)}}-\\u{${hex(b)}}`).join("")}]`, "gu");
 
 /**
- * Tracked files git keeps as text. `--eol` prints "i/<eol> w/<eol> attr/<…>\t<path>";
- * the index side reads "-text" for a binary file.
+ * What an emoji's text or emoji presentation selector (U+FE0E, U+FE0F) may
+ * follow: the pictograph blocks risk.rs `is_pictograph` lists, and a keycap's
+ * digit, `#` or `*`.
  */
-function textFiles() {
-  return execFileSync("git", ["ls-files", "--eol", "-z"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })
+const PICTOGRAPH = new RegExp(
+  "^[" +
+    [
+      [0xa9, 0xa9],
+      [0xae, 0xae],
+      [0x203c, 0x203c],
+      [0x2049, 0x2049],
+      [0x2122, 0x2122],
+      [0x2139, 0x2139],
+      [0x2194, 0x21ff],
+      [0x2300, 0x23ff],
+      [0x24c2, 0x24c2],
+      [0x25a0, 0x27bf],
+      [0x2900, 0x297f],
+      [0x2b00, 0x2bff],
+      [0x3030, 0x3030],
+      [0x303d, 0x303d],
+      [0x3297, 0x3297],
+      [0x3299, 0x3299],
+      [0x1f000, 0x1faff],
+    ]
+      .map(([a, b]) => `\\u{${hex(a)}}-\\u{${hex(b)}}`)
+      .join("") +
+    "0-9#*]$",
+  "u",
+);
+
+/** The character that ends just before `at`, a surrogate pair kept whole. */
+function before(text, at) {
+  if (at <= 0) return "";
+  const low = text.charCodeAt(at - 1);
+  const start = low >= 0xdc00 && low <= 0xdfff && at >= 2 ? at - 2 : at - 1;
+  return String.fromCodePoint(text.codePointAt(start));
+}
+
+/** A match that is an emoji's own presentation selector (a heart, then U+FE0F). */
+function harmless(line, m) {
+  const code = m[0].codePointAt(0);
+  return (code === 0xfe0e || code === 0xfe0f) && PICTOGRAPH.test(before(line, m.index ?? 0));
+}
+
+/** Tracked files, without symbolic links and submodules (mode 120000, 160000). */
+function trackedFiles() {
+  return execFileSync("git", ["ls-files", "--stage", "-z"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })
     .split("\0")
     .filter(Boolean)
     .map((entry) => {
       const tab = entry.indexOf("\t");
-      return { info: entry.slice(0, tab), file: entry.slice(tab + 1) };
+      return { mode: entry.slice(0, 6), file: entry.slice(tab + 1) };
     })
-    .filter(({ info }) => !/^i\/-text\b/.test(info))
+    .filter(({ mode }) => mode !== "120000" && mode !== "160000")
     .map(({ file }) => file);
 }
 
-const files = textFiles();
+const utf8 = new TextDecoder("utf-8", { fatal: true });
+const files = [...new Set(trackedFiles())].filter((file) => !IMAGES.test(file));
 let problems = 0;
+let read = 0;
 for (const file of files) {
-  const text = readFileSync(file, "utf8");
+  let bytes;
+  try {
+    bytes = readFileSync(file);
+  } catch (err) {
+    // Deleted in the working tree and not yet staged: nothing to read.
+    if (err.code === "ENOENT") continue;
+    throw err;
+  }
+  read++;
+  let text;
+  try {
+    text = utf8.decode(bytes);
+  } catch {
+    problems++;
+    console.error(`${file}  not UTF-8 text (UTF-16? a binary file? an image IMAGES does not name?)`);
+    continue;
+  }
   const lines = text.split("\n");
   lines.forEach((line, i) => {
     // A BOM as the very first character of a file is tolerated.
     const scan = i === 0 && line.charCodeAt(0) === 0xfeff ? line.slice(1) : line;
     for (const m of scan.matchAll(pattern)) {
+      if (harmless(scan, m)) continue;
       problems++;
       const code = m[0].codePointAt(0).toString(16).toUpperCase().padStart(4, "0");
       console.error(`${file}:${i + 1}:${(m.index ?? 0) + 1}  U+${code}`);
@@ -70,7 +143,7 @@ for (const file of files) {
 }
 
 if (problems) {
-  console.error(`\n${problems} invisible/bidi character(s) found. Write them as escapes instead.`);
+  console.error(`\n${problems} invisible/bidi character(s) or unreadable file(s) found. Write them as escapes instead.`);
   process.exit(1);
 }
-console.log(`OK — ${files.length} files, no invisible or bidi characters.`);
+console.log(`OK — ${read} files, no invisible or bidi characters.`);

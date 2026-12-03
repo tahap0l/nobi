@@ -88,7 +88,7 @@ The `pack` scripts build the app the same way before they bundle it.
 | `npm run test:ts` | The front-end tests in `tests/*.test.mjs`: Node's own test runner on the TypeScript sources, with no build step and no extra packages (Node 22.18 or newer). They cover the pure modules — the island's state machine, the history's day boundaries — and check that every message exists in Turkish and English with the same placeholders. |
 | `npm run lint` | `cargo clippy --workspace --all-targets -- -D warnings`, then `tsc --noEmit`. |
 | `npm run fmt` | `cargo fmt --all` (settings in `rustfmt.toml`: 120 columns). |
-| `npm run check:invisible` | Fails if any text file git tracks — source, scripts, `.nsi`, `.ps1`, `.xml`, `.plist` and the rest — contains zero-width, bidirectional or other invisible or control characters. |
+| `npm run check:invisible` | Fails if any file git tracks — source, scripts, `.nsi`, `.ps1`, `.xml`, `.plist` and the rest; only images are skipped — contains zero-width, bidirectional, variation-selector or other invisible or control characters, or is not UTF-8. |
 | `npm run pack` | Windows: builds the installer into `release\Nobi-<version>-setup.exe`. |
 | `npm run pack:store:offline` | Windows: the Microsoft Store variant with the offline WebView2 installer, into `release/store/` (see [docs/microsoft-store.md](docs/microsoft-store.md)). |
 | `npm run pack:mac` | macOS: builds the universal disk image into `release/Nobi-<version>-macos-universal.dmg`. |
@@ -366,8 +366,10 @@ help with the translation.
 
 Nobi flags zero-width, bidirectional and other invisible control characters as an obfuscation
 trick, so its own files must be free of them. If a test or a pattern needs one, write it as a
-Unicode escape sequence, never as the raw character. `npm run check:invisible` (and CI) scans
-every text file git tracks and will tell you.
+Unicode escape sequence, never as the raw character. `npm run check:invisible` (and CI) reads
+every file git tracks except images, whether or not git calls it text, and will tell you. Files are
+UTF-8 (save a PowerShell script as UTF-8, not UTF-16); the one invisible character allowed is an
+emoji's own presentation selector (U+FE0F right after the emoji).
 
 ### 13. Three platforms
 

@@ -4247,6 +4247,37 @@ mod tests {
         assert_eq!(write(r"C:\Users\dev\project\a.js", "let x = 1;\u{200B}"), High);
     }
 
+    /// `scripts/check-invisible.mjs` keeps Nobi's own files free of what the
+    /// engine flags: its table must take in every character `HIDDEN` holds
+    /// (bar the carriage return of a Windows line break), and the emoji it
+    /// lets keep a presentation selector must be the ones `is_pictograph` names.
+    #[test]
+    fn the_repository_scan_covers_every_hidden_character() {
+        const SCAN: &str = include_str!("../../scripts/check-invisible.mjs");
+        let pair = Regex::new(r"\[0x([0-9a-f]+), 0x([0-9a-f]+)\]").unwrap();
+        let table = |from: &str, to: &str| -> Vec<(char, char)> {
+            let start = SCAN.find(from).expect(from);
+            let end = start + SCAN[start..].find(to).expect(to);
+            let point = |hex: &str| char::from_u32(u32::from_str_radix(hex, 16).unwrap()).unwrap();
+            pair.captures_iter(&SCAN[start..end]).map(|c| (point(&c[1]), point(&c[2]))).collect()
+        };
+        let scanned = table("const ranges = [", "\n];");
+        let pictographs = table("const PICTOGRAPH", ".map(");
+        assert!(scanned.len() > 20 && pictographs.len() > 10, "the tables were not found");
+        let within = |set: &[(char, char)], c: char| set.iter().any(|&(a, b)| (a..=b).contains(&c));
+        for c in (0..=0x10FFFF).filter_map(char::from_u32) {
+            let code = c as u32;
+            if c != '\r' && is_hidden(c) {
+                assert!(within(&scanned, c), "scripts/check-invisible.mjs does not look for U+{code:04X}");
+            }
+            assert_eq!(
+                within(&pictographs, c),
+                is_pictograph(c),
+                "PICTOGRAPH and is_pictograph differ on U+{code:04X}"
+            );
+        }
+    }
+
     #[test]
     fn nobi_guards_itself() {
         assert_eq!(cmd(r"Remove-Item $env:LOCALAPPDATA\Nobi\bin\nobi-hook.exe"), Critical);
