@@ -1449,7 +1449,9 @@ function sanitize(x: Settings): Settings {
   if (!["auto", "tr", "en"].includes(s.language)) s.language = "auto";
   s.holdMs = Math.min(10_000, Math.max(400, Math.round(s.holdMs)));
   s.holdCriticalMs = Math.min(20_000, Math.max(s.holdMs, Math.round(s.holdCriticalMs)));
-  if (!["none", "low", "medium"].includes(s.autoAllowMax)) s.autoAllowMax = "low";
+  // As Rust: read in any case and spacing; a limit it doesn't know approves nothing.
+  const ceiling = String(s.autoAllowMax ?? "").trim().toLowerCase();
+  s.autoAllowMax = ceiling === "low" || ceiling === "medium" ? ceiling : "none";
   s.autoCloseInterval = Math.min(600, Math.max(3, s.autoCloseInterval));
   s.staleMinutes = Math.min(1440, Math.max(5, s.staleMinutes));
   s.soundVolume = Math.min(1, Math.max(0, s.soundVolume));

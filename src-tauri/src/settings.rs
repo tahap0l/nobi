@@ -312,9 +312,13 @@ impl Settings {
         let d = Settings::default();
         self.hold_ms = self.hold_ms.clamp(400, 10_000);
         self.hold_critical_ms = self.hold_critical_ms.clamp(self.hold_ms, 20_000);
-        if !["none", "low", "medium"].contains(&self.auto_allow_max.as_str()) {
-            self.auto_allow_max = d.auto_allow_max;
-        }
+        // Read in any case and spacing, and failing closed: a limit spelled any
+        // other way ("off", "never", "", "high") approves nothing on its own,
+        // as one that can't be read at all does (`salvage`). The default for a
+        // new install stays "low".
+        let ceiling = self.auto_allow_max.trim().to_ascii_lowercase();
+        self.auto_allow_max =
+            if ["none", "low", "medium"].contains(&ceiling.as_str()) { ceiling } else { "none".into() };
         if !["owl", "wolf", "hawk", "octopus", "lion", "canary", "eagle"].contains(&self.mascot_theme.as_str()) {
             self.mascot_theme = d.mascot_theme;
         }
@@ -1184,9 +1188,52 @@ mod tests {
         .sanitized();
         assert_eq!(s.hold_ms, 400);
         assert!(s.hold_critical_ms >= s.hold_ms);
-        assert_eq!(s.auto_allow_max, "low", "high can never be auto-allowed");
+        assert_eq!(s.auto_allow_max, "none", "high can never be auto-allowed");
         assert_eq!(s.position, "center");
         assert_eq!(s.hook_events, vec!["Stop".to_string()]);
+    }
+
+    /// An automatic-approval limit is read in any case and spacing; one it
+    /// doesn't know approves nothing, rather than taking the default "low".
+    #[test]
+    fn an_unknown_auto_allow_limit_is_off() {
+        let limit = |v: &str| Settings { auto_allow_max: v.into(), ..Settings::default() }.sanitized().auto_allow_max;
+        for off in ["None", "OFF", "off", "", "  none ", "never", "high", "critical", "lowish"] {
+            assert_eq!(limit(off), "none", "{off:?}");
+        }
+        assert_eq!(limit(" LOW"), "low");
+        assert_eq!(limit("Medium "), "medium");
+        assert_eq!(limit("medium"), "medium");
+        assert_eq!(Settings::default().sanitized().auto_allow_max, "low", "a new install keeps its default");
+    }
+
+    /// A file that means "off" in its own words keeps a trusted project from
+    /// approving anything, and is no problem to report.
+    #[test]
+    fn a_limit_written_as_off_keeps_a_trusted_project_asking() {
+        let file = |limit: &str| {
+            format!(
+                r#"{{ "autoAllowMax": "{limit}", "projects": [{{ "path": "C:\\Users\\dev\\app", "mode": "trusted" }}] }}"#
+            )
+        };
+        let ask = |loaded: &Loaded| {
+            let input = serde_json::json!({ "command": "ls" });
+            let req = crate::rules::Request {
+                tool: "Bash",
+                input: &input,
+                cwd: r"C:\Users\dev\app",
+                session: "s1",
+                truncated: false,
+            };
+            crate::rules::evaluate(&req, &loaded.settings, &crate::rules::SessionGrants::default()).outcome
+        };
+        let off = load_text("limit-off", &file("off"));
+        assert_eq!(off.settings.auto_allow_max, "none");
+        assert!(off.problem.is_none());
+        assert_eq!(ask(&off), crate::rules::Outcome::Ask);
+        // The same project with the limit at LOW: the trust is real.
+        let low = load_text("limit-low", &file("low"));
+        assert_eq!(ask(&low), crate::rules::Outcome::Allow);
     }
 
     #[test]

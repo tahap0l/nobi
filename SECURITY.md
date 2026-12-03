@@ -129,7 +129,8 @@ the app, and not in what the relay understands.
 **Nothing HIGH or CRITICAL is approved automatically.** Rules, trusted projects and "don't ask
 again in this session" grants are capped in Rust (`src-tauri/src/rules.rs`). The auto-allow
 ceiling can be off, LOW or MEDIUM, and a hand-edited settings file can't raise it further
-(`src-tauri/src/settings.rs` sanitises it on load). A settings file that can be read only in part
+(`src-tauri/src/settings.rs` sanitises it on load): a ceiling it doesn't recognise, such as
+`"off"` or `"high"`, is off. A settings file that can be read only in part
 can't widen anything either: when a rule that was switched on, or a project that wasn't trusted,
 can't be read, allow rules and rules that lower a risk to LOW are off and trusted projects count
 as normal until the file is fixed, and a ceiling that can't be read is off. A rule may re-score a

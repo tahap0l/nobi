@@ -122,6 +122,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   so the old entries reach Nobi and Cursor does not block every command. A Nöbetçi installed in a
   folder of your choosing is found too, and an uninstaller that fails stays in place instead of
   being deleted.
+- **An automatic-approval limit Nobi doesn't recognise is off.** A settings file whose limit was
+  spelled another way — `"off"`, `"None"`, `"never"`, an empty string or `"high"` — got the default
+  LOW, so a hand edit or an import meant to switch automatic approval off switched it on for
+  trusted projects, allow rules and session grants. The limit is now read in any case and spacing,
+  and one it doesn't recognise approves nothing, as one it can't read already did.
 
 ### Fixed
 - **A long command no longer keeps the card waiting.** A `for … in` list of thousands of long
