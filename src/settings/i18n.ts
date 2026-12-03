@@ -976,6 +976,14 @@ const M = {
   "editor.toolHint1": [" her araç · virgülle liste (", " any tool · a comma list ("],
   "editor.toolHint2": [") · önek (", ") · a prefix ("],
   "editor.match": ["Eşleşme", "Match"],
+  "editor.unknownMode": [
+    "“{v}” Nobi'nin bildiği bir eşleşme değil: kaydetmek için yukarıdan birini seç.",
+    "“{v}” is not a match Nobi knows: choose one above to save.",
+  ],
+  "editor.unknownAction": [
+    "“{v}” Nobi'nin bildiği bir eylem değil: kaydetmek için birini seç.",
+    "“{v}” is not an action Nobi knows: choose one to save.",
+  ],
   "editor.pattern": ["Desen", "Pattern"],
   "editor.project": ["Proje klasörü", "Project folder"],
   "editor.projectPh": [
@@ -1231,6 +1239,14 @@ const M = {
   "rules.brokenPattern": [
     "Desen geçersiz: bu kural hiçbir isteğe uymaz. Düzeltmek için tıkla.",
     "Broken pattern: this rule never matches anything. Click to fix it.",
+  ],
+  "rules.unknownAction": [
+    "Bilinmeyen eylem “{v}”: bu kural hiçbir isteğe uymaz. Düzeltmek için tıkla.",
+    "Unknown action “{v}”: this rule never matches anything. Click to fix it.",
+  ],
+  "rules.unknownMode": [
+    "Bilinmeyen eşleşme “{v}”: bu kural hiçbir isteğe uymaz. Düzeltmek için tıkla.",
+    "Unknown match “{v}”: this rule never matches anything. Click to fix it.",
   ],
   "reasons.title": ["Hazır ret gerekçeleri", "Quick deny reasons"],
   "reasons.desc": [

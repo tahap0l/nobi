@@ -139,6 +139,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   app links refused `http`, `https`, `file`, `javascript` and `data` only in lower case, though
   schemes and the systems' lookups of their handlers ignore case. Only Nobi's own fixed links use
   this path, so nothing could reach it; it now refuses those schemes however they are written.
+- **A rule with an action or a match Nobi doesn't know no longer hides the rules below it.** A
+  hand-edited or imported rule whose action was spelled another way (`"Deny"`) or unknown, or whose
+  match was (`"Regex"`), still matched as the first rule and then did nothing, so no rule further
+  down — a deny included — was ever consulted, and the request was simply asked. Such a rule now
+  matches nothing. Settings shows its action or match as stored, says the rule never matches until
+  it is fixed, and its editor saves it only once a known action and match are chosen.
 
 ### Fixed
 - **A long command no longer keeps the card waiting.** A `for … in` list of thousands of long

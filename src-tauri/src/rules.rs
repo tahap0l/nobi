@@ -762,9 +762,19 @@ fn commands_of(a: &Assessment, input: &Value) -> Vec<String> {
     }
 }
 
+/// Whether a rule's action and match mode are ones Nobi knows. A rule with any
+/// other — a hand edit's "Deny" or "Regex", a word from a newer version —
+/// matches nothing: it neither decides a request (it used to win as the first
+/// match and then do nothing) nor hides a rule further down. Settings flags it.
+fn known_rule(rule: &UserRule) -> bool {
+    let action = matches!(rule.action.as_str(), "allow" | "deny" | "ask") || level_of(&rule.action).is_some();
+    action && matches!(rule.mode.as_str(), "contains" | "prefix" | "exact" | "glob" | "regex")
+}
+
 fn rule_matches(rule: &UserRule, req: &Request, a: &Assessment, home: &str) -> bool {
     let loosens = lets_through(&rule.action, a.level);
     if !rule.enabled
+        || !known_rule(rule)
         || !tool_matches(&rule.tool, req.tool)
         || !(rule.project.trim().is_empty() || within(req.cwd, &rule.project, home))
         || !covers(rule, a, loosens)
@@ -997,6 +1007,46 @@ mod tests {
     fn nothing_matches_so_a_person_decides() {
         let e = run(&Settings::default(), "Bash", bash("npm test"));
         assert_eq!((e.outcome, e.by), (Outcome::Ask, None));
+    }
+
+    /// A rule whose action or mode Nobi doesn't know matches nothing, so the
+    /// rules below it still apply — a deny above all.
+    #[test]
+    fn an_unknown_action_or_mode_hides_no_rule_below() {
+        let deny = |pattern: &str| UserRule {
+            name: "no".into(),
+            pattern: pattern.into(),
+            action: "deny".into(),
+            ..UserRule::default()
+        };
+        let odd = |pattern: &str, action: &str, mode: &str| UserRule {
+            name: "odd".into(),
+            pattern: pattern.into(),
+            action: action.into(),
+            mode: mode.into(),
+            ..UserRule::default()
+        };
+        // A mis-cased deny above a real one: the real one denies.
+        let s = Settings { rules: vec![odd("rm", "Deny", "contains"), deny("rm")], ..Settings::default() };
+        let e = run(&s, "Bash", bash("rm -rf build"));
+        assert_eq!((e.outcome, e.rule.as_deref()), (Outcome::Deny, Some("no")));
+        // An unknown mode, even on a known action, matches nothing.
+        let s = Settings { rules: vec![odd("rm", "allow", "Regex"), deny("rm")], ..Settings::default() };
+        assert_eq!(run(&s, "Bash", bash("rm -rf build")).rule.as_deref(), Some("no"));
+        let s = Settings { rules: vec![odd("rm", "deny", "Regex")], ..Settings::default() };
+        assert_eq!(run(&s, "Bash", bash("rm -rf build")).outcome, Outcome::Ask);
+        // In a trusted project, the deny below still wins over the trust.
+        let trusted = vec![ProjectPolicy { path: CWD.into(), mode: "trusted".into(), note: String::new() }];
+        let s = Settings {
+            rules: vec![odd("curl", "Deny", "contains"), deny("curl")],
+            projects: trusted,
+            ..Settings::default()
+        };
+        assert_eq!(run(&s, "Bash", bash("curl https://example.com")).outcome, Outcome::Deny);
+        // Stays low: everyday commands are untouched by an odd rule.
+        let s = Settings { rules: vec![odd("", "Allow", "contains")], ..Settings::default() };
+        let e = run(&s, "Bash", bash("npm test"));
+        assert_eq!((e.outcome, e.rule.as_deref(), e.assessment.level), (Outcome::Ask, None, Level::Low));
     }
 
     #[test]

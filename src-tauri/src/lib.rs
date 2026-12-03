@@ -1019,7 +1019,9 @@ async fn settings_export(app: AppHandle) -> Result<Option<String>, String> {
 
 /// Loads preferences from a file. Only Nobi's own settings are accepted
 /// (`not_nobi_settings` for Claude Code's settings.json and any other JSON),
-/// and everything is re-validated. Whether hooks are installed always comes
+/// and everything is re-validated — except that a rule keeps an action or a
+/// match Nobi doesn't know, which then matches nothing (`rules::known_rule`)
+/// and is flagged in Settings until fixed. Whether hooks are installed always comes
 /// from ~/.claude/settings.json, never from the file, and an import never brings
 /// the welcome wizard back. The settings it replaces are kept in a dated copy.
 #[tauri::command]

@@ -2406,6 +2406,13 @@ code.path,
   color: var(--muted);
   font-weight: 500;
 }
+/* An action Nobi doesn't know, shown as stored (the row says why). */
+.act-unknown {
+  border: 1px dashed currentColor;
+  color: var(--muted);
+  font-family: var(--mono, monospace);
+  font-weight: 500;
+}
 .rule-btns {
   display: flex;
   gap: 1px;

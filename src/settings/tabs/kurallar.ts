@@ -30,6 +30,22 @@ import {
 } from "../ui";
 
 const MODES: RuleMode[] = ["contains", "prefix", "exact", "glob", "regex"];
+const ACTIONS: RuleAction[] = ["allow", "deny", "ask", "low", "medium", "high", "critical"];
+
+/**
+ * An action or a match mode Rust knows. A rule with any other — a hand edit's
+ * "Deny", a newer version's word — matches nothing there (rules.rs
+ * `known_rule`), and is flagged here until it is fixed.
+ */
+const knownAction = (a: string): a is RuleAction => (ACTIONS as string[]).includes(a);
+const knownMode = (m: string): m is RuleMode => (MODES as string[]).includes(m);
+
+/** Why a rule can't match anything as stored, if that is so. */
+function unknownWord(r: UserRule): string | null {
+  if (!knownAction(r.action)) return t("rules.unknownAction", { v: r.action });
+  if (!knownMode(r.mode)) return t("rules.unknownMode", { v: r.mode });
+  return null;
+}
 
 function actionLabel(a: RuleAction): string {
   return a === "allow" || a === "deny" || a === "ask"
@@ -150,6 +166,8 @@ function folderName(path: string): string {
 }
 
 function actionBadge(a: RuleAction): HTMLElement {
+  // As stored, in a text node: no label is made up for a word Nobi doesn't know.
+  if (!knownAction(a)) return h("span", { class: "act act-unknown", text: String(a) });
   if (a === "low" || a === "medium" || a === "high" || a === "critical") {
     return h("span", { class: "act act-level" }, h("span", { text: t("rules.riskArrow") }), levelChip(a, true));
   }
@@ -178,7 +196,7 @@ function summary(r: UserRule): HTMLElement {
       h("span", { class: "rs-sep", text: "·" }),
       "\u00A0",
       pattern
-        ? h("span", { class: "rs-mode", text: `${t(`rules.sum.${r.mode}`)} ` })
+        ? h("span", { class: "rs-mode", text: `${knownMode(r.mode) ? t(`rules.sum.${r.mode}`) : String(r.mode)} ` })
         : h("span", { class: "rs-mode", text: t("rules.everyRequest") }),
       pattern && !long ? pat : null,
     ),
@@ -409,7 +427,8 @@ function rulesCard(): HTMLElement {
   const rules = settings().rules;
   const list = h("div", { class: "rule-list" });
   rules.forEach((r, i) => {
-    const broken = listProblem(r);
+    const unknown = unknownWord(r);
+    const broken = unknown ? null : listProblem(r);
     list.append(
       h(
         "div",
@@ -438,6 +457,7 @@ function rulesCard(): HTMLElement {
           },
           h("span", { class: "rule-name", text: ruleTitle(r) }),
           summary(r),
+          unknown ? h("span", { class: "field-hint bad" }, icon("warn", 13), " ", unknown) : null,
           broken
             ? h(
                 "span",
@@ -612,6 +632,9 @@ function openEditor(original: UserRule, index: number) {
     onInput: (v) => ((draft.pattern = v), changed()),
   });
   const patHint = h("span", { class: "field-hint", "aria-live": "polite" });
+  // Why Save is off while the stored match or action is one Nobi doesn't know.
+  const modeHint = h("span", { class: "field-hint bad", "aria-live": "polite", hidden: true });
+  const actionHint = h("span", { class: "field-hint bad", "aria-live": "polite", hidden: true });
 
   const projIn = textInput({
     value: draft.project,
@@ -822,7 +845,15 @@ function openEditor(original: UserRule, index: number) {
     if (p && p !== draft.pattern) text += ` ${t("editor.edgeSpaces")}`;
     patHint.textContent = text;
     patHint.classList.toggle("bad", !!problem);
-    saveBtn.disabled = !!problem;
+    // A rule with an action or a match Nobi doesn't know would match nothing:
+    // it is stored only once both are chosen here.
+    const badMode = !knownMode(draft.mode);
+    const badAction = !knownAction(draft.action);
+    modeHint.textContent = badMode ? t("editor.unknownMode", { v: String(draft.mode) }) : "";
+    modeHint.hidden = !badMode;
+    actionHint.textContent = badAction ? t("editor.unknownAction", { v: String(draft.action) }) : "";
+    actionHint.hidden = !badAction;
+    saveBtn.disabled = !!problem || badMode || badAction;
   };
 
   const changed = () => {
@@ -857,7 +888,7 @@ function openEditor(original: UserRule, index: number) {
       if (everything) actionNote.append(notice("warn", t("editor.denyEverything")));
     } else if (a === "ask") {
       if (everything) actionNote.append(notice("warn", t("editor.askEverything")));
-    } else {
+    } else if (knownAction(a)) {
       if (a === "low" || a === "medium") actionNote.append(notice("info", t("editor.rescoreNote")));
       if (everything) actionNote.append(notice("warn", t("editor.rescoreEverything", { level: levelLabel(a) })));
       else if (loose && (a === "low" || a === "medium")) actionNote.append(chainNote);
@@ -881,6 +912,7 @@ function openEditor(original: UserRule, index: number) {
     kind: "primary",
     icon: "check",
     onClick: async () => {
+      if (unknownWord(draft)) return;
       saveBtn.disabled = true;
       // The last word on the pattern comes from Rust, right before it is stored.
       const p = await patternProblem(draft.mode, draft.pattern);
@@ -950,6 +982,7 @@ function openEditor(original: UserRule, index: number) {
             h("div", { class: "field-row" }, h("span", { class: "field-label", text: t("editor.pattern") }), modeSel),
             patIn,
             patHint,
+            modeHint,
           ),
           h(
             "div",
@@ -963,6 +996,7 @@ function openEditor(original: UserRule, index: number) {
             { class: "field span-2" },
             h("span", { class: "field-label", text: t("editor.action") }),
             actionWrap,
+            actionHint,
             actionNote,
           ),
           h("div", { class: "span-2" }, msgField),
