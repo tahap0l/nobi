@@ -233,9 +233,10 @@ fn parse_into(
     // as the innermost of those ends.
     let mut later: Vec<(Handed, Vec<u32>)> = Vec::new();
     for mut pipe in own {
-        feed_interpreters(&mut pipe);
-        let handed: Vec<Handed> =
-            pipe.stages.iter().flat_map(|s| handed_over(s, dialect)).chain(piped_over(&pipe)).collect();
+        st.partial |= !feed_interpreters(&mut pipe);
+        let (piped, whole) = piped_over(&pipe, st.budget);
+        st.partial |= !whole;
+        let handed: Vec<Handed> = pipe.stages.iter().flat_map(|s| handed_over(s, dialect)).chain(piped).collect();
         // Each was set in the shells of the one before it or in deeper ones:
         // those whose shell ended are the last few, the innermost first.
         let open = later.iter().rposition(|(_, at)| pipe.scope.starts_with(at)).map_or(0, |i| i + 1);
@@ -2685,12 +2686,19 @@ fn written_by(s: &Simple, cmd: Option<&Cmd>) -> Vec<(String, How)> {
 
 /// Variables earlier commands set: `D=~/.claude`, `export D=$HOME/.claude`,
 /// PowerShell's `$D = "$env:APPDATA\Nobi"`. A value that grows past
-/// MAX_VALUE (`A=$A$A` again and again) is forgotten, not followed.
+/// MAX_VALUE (`A=$A$A` again and again) is forgotten, not followed. The
+/// second field counts what putting them in has cost, shared by every copy
+/// (`walk` keeps one as a shell begins): past VARS_WORK the rest is left as
+/// written and the walk cannot vouch for what it read (`spent`).
 #[derive(Default, Clone)]
-struct Vars(std::collections::HashMap<String, String>);
+struct Vars(std::collections::HashMap<String, String>, std::rc::Rc<std::cell::Cell<usize>>);
 
 const MAX_VARS: usize = 256;
 const MAX_VALUE: usize = 4096;
+/// The most text one walk builds putting variables in: thousands of
+/// `B=$A`, each a few kilobytes, would otherwise cost their whole length on
+/// every walk.
+const VARS_WORK: usize = 1 << 22;
 /// Words a brace expands into before the rest is read as a pattern.
 const MAX_BRACES: usize = 64;
 
@@ -2724,7 +2732,20 @@ impl Vars {
             && words.get(2).is_some_and(|w| w == "in")
         {
             let name = &words[1];
-            let values: Vec<String> = words[3..].iter().map(|w| self.expand(w)).collect();
+            // One word at a time: past MAX_VALUE in all, `set` would drop the
+            // value anyway, and a list of thousands of long words would cost
+            // their whole length on every walk.
+            let mut values: Vec<String> = Vec::new();
+            let mut total = 0usize;
+            for w in &words[3..] {
+                let value = self.expand(w);
+                total += value.len() + 1;
+                if total > MAX_VALUE {
+                    self.0.remove(name);
+                    return true;
+                }
+                values.push(value);
+            }
             match values.as_slice() {
                 [one] => self.set(name, one.clone()),
                 many if !many.is_empty() && !many.iter().any(|v| v.contains(['{', '}', ','])) => {
@@ -2781,7 +2802,18 @@ impl Vars {
     /// A variable never set stays as written: `$HOME` is a root the path
     /// rules know.
     fn expand(&self, word: &str) -> String {
-        self.expand_at(word, 0)
+        if !word.contains('$') || self.spent() {
+            return word.to_string();
+        }
+        let out = self.expand_at(word, 0);
+        self.1.set(self.1.get().saturating_add(out.len()));
+        out
+    }
+
+    /// Putting the variables in has cost more than VARS_WORK: what came
+    /// after was left as written.
+    fn spent(&self) -> bool {
+        self.1.get() > VARS_WORK
     }
 
     fn expand_at(&self, word: &str, depth: usize) -> String {
@@ -2986,10 +3018,20 @@ fn expanded(s: &Simple, vars: &Vars, budget: &mut usize) -> Result<Option<Simple
     if !s.words.iter().any(|w| busy(w)) && !s.redirects.iter().any(|r| busy(&r.target)) {
         return Ok(None);
     }
+    // Spent on an earlier command: nothing more is put in.
+    if *budget == 0 {
+        return Err(());
+    }
     let mut out = Simple { words: Vec::new(), redirects: Vec::new(), heredoc: s.heredoc.clone() };
     let mut spend = |words: &[String]| -> Result<(), ()> {
         let cost: usize = words.iter().map(String::len).sum();
-        *budget = budget.checked_sub(cost).ok_or(())?;
+        match budget.checked_sub(cost) {
+            Some(left) => *budget = left,
+            None => {
+                *budget = 0;
+                return Err(());
+            }
+        }
         Ok(())
     };
     // `$IFS` is a blank unless the command set it: `rm${IFS}-rf${IFS}~`.
@@ -3253,7 +3295,7 @@ fn walk(
                 None if pipe.apart && moved => dir = None,
                 _ => {}
             }
-            lost |= dir.is_none();
+            lost |= dir.is_none() || vars.spent();
         }
     }
     lost
@@ -3885,9 +3927,18 @@ fn as_run(s: &Simple, vars: &Vars) -> Option<Vec<String>> {
     if !s.words.iter().any(|w| w.contains('$')) {
         return None;
     }
-    let words: Vec<String> = s.words.iter().map(|w| vars.expand(w)).collect();
-    let size: usize = words.iter().map(String::len).sum();
-    (words != s.words && size <= 16 * 1024).then_some(words)
+    // One word at a time: thousands of `$A` would cost their whole length.
+    let mut words = Vec::with_capacity(s.words.len());
+    let mut size = 0usize;
+    for w in &s.words {
+        let word = vars.expand(w);
+        size += word.len();
+        if size > 16 * 1024 {
+            return None;
+        }
+        words.push(word);
+    }
+    (words != s.words).then_some(words)
 }
 
 const ARCHIVES: &[&str] =
@@ -5539,23 +5590,29 @@ fn ps_reads_input(args: &[String]) -> bool {
 
 /// Text printed into an interpreter that takes its program from its input
 /// (`echo "open(…)" | python3`, `cat <<EOF | node`) is its code: kept with
-/// what it reads, where `code_of` finds it. Shells get theirs read as
-/// commands (`piped_over`).
-fn feed_interpreters(pipe: &mut Pipeline) {
+/// what it reads, where `code_of` finds it. The first such interpreter after
+/// the text takes all of it (the next one reads what that one prints), so
+/// each text is kept once. Shells get theirs read as commands (`piped_over`).
+/// False when some was left out, past MAX_FED.
+fn feed_interpreters(pipe: &mut Pipeline) -> bool {
     let mut texts: Vec<String> = Vec::new();
+    let mut whole = true;
     for s in &mut pipe.stages {
         let fed = command(&s.words).is_some_and(|c| !SHELLS.contains(&c.name.as_str()) && reads_program(&c));
         let printed = emitted(s);
-        if fed && !texts.is_empty() {
-            for t in &texts {
+        if fed {
+            for t in texts.drain(..) {
                 if s.heredoc.len() + t.len() <= MAX_FED {
-                    s.heredoc.push_str(t);
+                    s.heredoc.push_str(&t);
                     s.heredoc.push('\n');
+                } else {
+                    whole = false;
                 }
             }
         }
         texts.extend(printed);
     }
+    whole
 }
 
 /// The most text kept as an interpreter's input.
@@ -5564,10 +5621,22 @@ const MAX_FED: usize = 1 << 20;
 /// Text printed into a program that runs what it reads — `echo 'sudo id' |
 /// sh`, `printf 'x\n' | bash`, `cat <<EOF | pwsh -`, `'…' | iex` — or into
 /// `xargs`, which adds what it reads to its own command (`echo --x | xargs
-/// prog`), and runs it as a command of its own through `sh -c '{}'`.
-fn piped_over(pipe: &Pipeline) -> Vec<Handed> {
+/// prog`), and runs it as a command of its own through `sh -c '{}'`. Each
+/// text goes once to each kind of program after it (a second `| sh` adds
+/// nothing), and what is built stays within `room` characters, the
+/// reading's budget: false when some was left out.
+fn piped_over(pipe: &Pipeline, room: usize) -> (Vec<Handed>, bool) {
     let mut v = Vec::new();
     let mut texts: Vec<String> = Vec::new();
+    // What each text, by its place in `texts`, was handed to already.
+    let mut given: std::collections::HashSet<(usize, Dialect, Runs)> = std::collections::HashSet::new();
+    let mut lines: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+    let mut joined: std::collections::HashSet<(usize, usize)> = std::collections::HashSet::new();
+    let mut built = 0usize;
+    let mut room_for = |len: usize| {
+        built = built.saturating_add(len);
+        built <= room
+    };
     for s in &pipe.stages {
         let Some(cmd) = command(&s.words) else { continue };
         if !texts.is_empty() {
@@ -5585,18 +5654,38 @@ fn piped_over(pipe: &Pipeline) -> Vec<Handed> {
                 None
             };
             if let Some((d, runs)) = reads {
-                v.extend(texts.iter().map(|t| Handed::new(t.clone(), d, runs)));
+                for (i, t) in texts.iter().enumerate() {
+                    if given.insert((i, d, runs)) {
+                        if !room_for(t.len()) {
+                            return (v, false);
+                        }
+                        v.push(Handed::new(t.clone(), d, runs));
+                    }
+                }
             } else if cmd.wrappers.iter().any(|w| w == "xargs") {
                 let own: Vec<&str> = std::iter::once(cmd.word).chain(cmd.args.iter().map(String::as_str)).collect();
-                for t in &texts {
-                    v.push(Handed::new(format!("{} {t}", join_words(&own)), Dialect::Posix, Runs::Apart));
-                    v.push(Handed::new(t.clone(), Dialect::Posix, Runs::Apart));
+                let own = join_words(&own);
+                let next = lines.len();
+                let line = *lines.entry(own.clone()).or_insert(next);
+                for (i, t) in texts.iter().enumerate() {
+                    if joined.insert((line, i)) {
+                        if !room_for(own.len() + 1 + t.len()) {
+                            return (v, false);
+                        }
+                        v.push(Handed::new(format!("{own} {t}"), Dialect::Posix, Runs::Apart));
+                    }
+                    if given.insert((i, Dialect::Posix, Runs::Apart)) {
+                        if !room_for(t.len()) {
+                            return (v, false);
+                        }
+                        v.push(Handed::new(t.clone(), Dialect::Posix, Runs::Apart));
+                    }
                 }
             }
         }
         texts.extend(emitted(s));
     }
-    v
+    (v, true)
 }
 
 /// Commands handed over as text, to read as commands too.

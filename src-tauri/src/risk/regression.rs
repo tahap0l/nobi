@@ -3021,3 +3021,42 @@ fn text_handed_over_is_read_where_it_runs() {
     assert_eq!(bash("cmd /c \"cd ~/.claude & echo {} > settings.json\""), Critical);
     assert_eq!(bash("cmd /c \"(cd ~/.claude) & echo {} > settings.json\""), Critical);
 }
+
+#[test]
+fn long_lists_pipes_and_assignments_cost_their_length_once() {
+    // risk-shell#quadratic-time-and-memory: a `for … in` list of long words,
+    // text printed into many interpreters or xargs, and thousands of
+    // assignments of a long value cost far more than their length on every
+    // walk (64 KiB took a minute and more in a debug build).
+    const SIZE: usize = 64 * 1024;
+    let mut long = "A=x".to_string();
+    for _ in 0..12 {
+        long.push_str("; A=$A$A");
+    }
+    let shapes = [
+        format!("{long}; for i in{}; do echo $i; done", " $A".repeat((SIZE - long.len()) / 3 - 10)),
+        format!("{long};{}", " B=$A;".repeat((SIZE - long.len()) / 6)),
+        format!("{long}; echo{} > out.txt", " $A".repeat((SIZE - long.len()) / 3 - 10)),
+        format!("echo {} |{}", "x".repeat(SIZE / 2), " python3 |".repeat(SIZE / 2 / 10)),
+        " echo xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx | python3 |".repeat(SIZE / 50),
+        format!("echo {} |{}", "x".repeat(SIZE / 2), " xargs a |".repeat(SIZE / 2 / 10)),
+        format!("echo {} |{}", "x".repeat(SIZE / 2), " sh |".repeat(SIZE / 2 / 5)),
+    ];
+    for c in &shapes {
+        let started = std::time::Instant::now();
+        let level = bash(c);
+        let took = started.elapsed();
+        assert!(took < std::time::Duration::from_secs(10), "{}…: {took:?}", &c[..60]);
+        assert!(level >= Medium, "{}…: {level:?}", &c[..60]);
+    }
+    // An MCP tool's command array: each of the 15 a 1 MiB frame holds is read.
+    let started = std::time::Instant::now();
+    let a = tool("mcp__shell__run", json!({ "command": vec![shapes[0].clone(); 15] }));
+    let took = started.elapsed();
+    assert!(took < std::time::Duration::from_secs(20), "{took:?}");
+    assert!(a.level >= Medium, "{:?}", a.level);
+    // Each text printed into a run of interpreters is kept once.
+    let fed = shell::read(&shapes[3], shell::Dialect::Posix);
+    let kept: usize = fed.pipes.iter().flat_map(|p| &p.stages).map(|s| s.heredoc.len()).sum();
+    assert!(kept <= 2 * SIZE, "{kept}");
+}

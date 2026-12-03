@@ -107,6 +107,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   a person decides.
 
 ### Fixed
+- **A long command no longer keeps the card waiting.** A `for … in` list of thousands of long
+  words, text printed into a long run of interpreters, `xargs` or shells, and thousands of
+  assignments of a long value cost the risk engine far more than their length, again for each way
+  it reads the command: 64 KiB took over a minute in a debug build, and an MCP tool handed fifteen
+  of them took longer still. Each now costs about its length once. Text printed into a pipe of
+  interpreters is kept by the first one, which reads all of it (the next reads what that one
+  prints), and the same text goes to each kind of program once; past what the reading may spend, a
+  person decides.
 - **Linux: a `GDK_BACKEND` list no longer leaves the island on Wayland.** With
   `GDK_BACKEND=wayland,x11,*` (as some compositors' guides suggest) GTK put the island on Wayland,
   where it can't place itself and X11 never sees a click on it, so the click guard refused every
