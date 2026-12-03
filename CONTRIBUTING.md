@@ -94,6 +94,7 @@ The `pack` scripts build the app the same way before they bundle it.
 | `npm run lint` | `cargo clippy --workspace --all-targets -- -D warnings`, then `tsc --noEmit`. |
 | `npm run fmt` | `cargo fmt --all` (settings in `rustfmt.toml`: 120 columns). |
 | `npm run check:invisible` | Fails if any file git tracks — source, scripts, `.nsi`, `.ps1`, `.xml`, `.plist` and the rest; only images are skipped — contains zero-width, bidirectional, variation-selector or other invisible or control characters, or is not UTF-8. |
+| `npm run check:dom` | Fails if the front end (`src/` and the three window pages) writes markup into a page — `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `srcdoc`, `createContextualFragment`, `setHTMLUnsafe` or `DOMParser` — outside a comment. |
 | `npm run pack` | Windows: builds the installer into `release\Nobi-<version>-setup.exe`. |
 | `npm run pack:store:offline` | Windows: the Microsoft Store variant with the offline WebView2 installer, into `release/store/` (see [docs/microsoft-store.md](docs/microsoft-store.md)). |
 | `npm run pack:mac` | macOS: builds the universal disk image into `release/Nobi-<version>-macos-universal.dmg`. |
@@ -105,6 +106,7 @@ Before you open a pull request, run what CI runs:
 
 ```powershell
 npm run check:invisible
+npm run check:dom
 npx tsc --noEmit
 npm run test:ts
 cargo fmt --all --check

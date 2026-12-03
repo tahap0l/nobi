@@ -7,6 +7,7 @@ approve permission requests, each scored by a risk engine.
 ## Build & test
 - `npm test` — Rust unit tests (risk engine, rules, history, relay, decision rules, quiet hours). Run after any change to `src-tauri/src/*.rs` or `hook/`. Builds on all three OSes; on Linux it needs the WebKitGTK, libxi and libdbus dev packages (see README).
 - `npx tsc --noEmit` — typecheck the front end.
+- `npm run check:invisible` and `npm run check:dom` — the repository scans CI runs: no invisible or bidi characters in any tracked file, no markup written into a page.
 - `npm run test:ts` — front-end tests (`tests/*.test.mjs`, Node's own test runner on the TypeScript sources, no build; Node 22.18 or newer). Pure modules only: anything that reads `import.meta.env` at load time can't be imported. Includes the Turkish/English parity check of every `defineMessages` table.
 - `npm run dev` (or `npx vite`, which skips building the relay) then `http://127.0.0.1:1420/?demo=<critical|medium|low|write|hidden|deny-menu|batch|question|plan|overview|agent|recap|session|assistant|launch|compact|empty|tour|mascots|reactions|installer-art>` (`&theme=<mascot>` picks the mascot, `&lang=<tr|en>` the language) — island without the Rust app; `settings.html?tab=<id>` — settings with mock data.
 - Claude's own Bash tool is sandboxed: the relay's same-user check refuses the pipe there. Feed fake hook events from PowerShell.
@@ -23,7 +24,7 @@ approve permission requests, each scored by a risk engine.
 - **Nothing high or critical is ever auto-approved** — rules, trusted projects and session grants are capped in `rules.rs` (`auto_allow_max` ≤ medium, sanitised in `settings.rs`). The cap looks at the engine's own level too: a rule that re-scores a high request to low makes it a plain click, never an automatic pass. Rules may always deny.
 - Every PermissionRequest outcome is written to the history (`audit.rs`); CSV export must stay formula-safe.
 - Relay ↔ app speak a small JSON line (`{"behavior":"deny","message":…,"interrupt":…,"stop":…}`); only `hook/src/main.rs` knows Claude Code's output format.
-- **No innerHTML.** The approval card shows attacker-controllable text in a window that can approve commands. Build DOM with `h()` / text nodes only.
+- **No innerHTML.** The approval card shows attacker-controllable text in a window that can approve commands. Build DOM with `h()` / text nodes only. `npm run check:dom` (CI) fails on the usual sinks.
 - What the card shows must be what runs: never truncate approval payloads silently (`nobi_truncated` flag → high risk). The assessment's `target` is the whole command, path, URL or argument object — rules and session grants match on it.
 - No telemetry. Network access is limited to things the user switches on: an explicit Prompt
   Studio provider call — Ollama on loopback (cloud-tagged models may forward the draft) or OpenAI

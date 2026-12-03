@@ -476,7 +476,8 @@ secret that's on it.
 
 **Release integrity.** Releases are started by hand from `main` and built by GitHub Actions from
 that commit, with every third-party action pinned to a full commit SHA; the build jobs get no
-signing secrets, and the jobs that use one run nothing from the repository, npm or cargo. A
+signing secrets, the jobs that use one run nothing from the repository, npm or cargo, and a run
+from any other branch signs nothing and hands no signing secret to a step. A
 `cargo audit` job checks `Cargo.lock` against the RustSec advisory database whenever the Rust
 dependencies change and once a week, and Dependabot watches npm and the actions. One advisory
 can't be fixed here yet: glib 0.18 (RUSTSEC-2024-0429), which Tauri's GTK 3 stack brings in on

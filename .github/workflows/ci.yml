@@ -51,6 +51,9 @@ jobs:
       - name: Check for invisible characters
         run: npm run check:invisible
 
+      - name: Check that no markup is written into a page
+        run: npm run check:dom
+
       - name: Typecheck the front end
         run: npx tsc --noEmit
 

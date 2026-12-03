@@ -149,6 +149,20 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   handed over again after a change of folder is read again, and a trap is read as its shell ends.
   A `cd` in the last stage of a pipe, which zsh keeps and bash does not, leaves the folder unknown:
   a person decides.
+- **Only `main` is signed.** The Release workflow published from `main` alone, but signed from any
+  branch: once SignPath was set up, a run from a feature branch would stop at SignPath (whose policy
+  allows only `main`) instead of building and testing everything, and the macOS job would sign and
+  notarize unreviewed branch code with the Developer ID. Every signing step now gets its secrets,
+  and the SignPath switch, only for a run from `main`; elsewhere the Windows files pass through
+  unsigned and the disk image stays ad-hoc signed. The release notes say the installer is signed
+  only when its signature checks out, not when the variable is set, and `.signpath/README.md` shows
+  how to keep the secrets in an environment only `main` can use.
+- **"No innerHTML" is checked, not only promised.** The rule that keeps markup an attacker chose out
+  of the approval windows had a pull request checkbox and nothing else. `npm run check:dom`, run in
+  CI and before a release, now fails when the front end or a window page writes markup into a page —
+  `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `srcdoc`,
+  `createContextualFragment`, `setHTMLUnsafe` or `DOMParser` — outside a comment, and a front-end
+  test holds the check itself to every form.
 - **The repository's invisible-character scan reads every file.** It went by git's idea of text,
   so a file with a NUL near its start, or one saved as UTF-16 (as Windows PowerShell saves
   scripts), went unread; and it did not look for the variation selectors (including the

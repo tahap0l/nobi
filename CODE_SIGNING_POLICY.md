@@ -47,7 +47,9 @@ app is only ad-hoc signed. Linux packages are not signed; check them against the
 1. A release is started by hand from the `main` branch: **Actions → Release → Run workflow**, with
    the tag to create (`vX.Y.Z`). This is the only way to start one. The
    [Release workflow](.github/workflows/release.yml) runs only on GitHub-hosted runners; a run from
-   any other branch builds and tests everything but publishes nothing.
+   any other branch builds and tests everything but signs and publishes nothing: no signing secret
+   is handed to a step, the Windows files pass through unsigned and the macOS disk image stays
+   ad-hoc signed.
 2. The workflow checks that the tag matches the version in `package.json`, `tauri.conf.json` and
    `Cargo.toml`, runs the tests, and builds the app and the relay from that commit. These build
    jobs run third-party code (npm and cargo dependencies), so they get a read-only token and no
@@ -165,7 +167,9 @@ yalnızca ad-hoc imzalıdır. Linux paketleri imzalanmaz; sürümdeki `SHA256SUM
 1. Sürüm `main` dalından elle başlatılır: **Actions → Release → Run workflow**, oluşturulacak
    etiketle (`vX.Y.Z`). Bir sürüm başlatmanın tek yolu budur.
    [Release iş akışı](.github/workflows/release.yml) yalnızca GitHub'ın kendi sunucularında çalışır;
-   başka bir daldan başlatılan çalışma her şeyi derleyip test eder ama hiçbir şey yayımlamaz.
+   başka bir daldan başlatılan çalışma her şeyi derleyip test eder ama hiçbir şeyi imzalamaz ve
+   yayımlamaz: hiçbir adıma imzalama sırrı verilmez, Windows dosyaları imzasız geçer, macOS disk
+   görüntüsü ad-hoc imzalı kalır.
 2. İş akışı etiketin `package.json`, `tauri.conf.json` ve `Cargo.toml` sürümüyle aynı olduğunu
    denetler, testleri çalıştırır, uygulamayı ve aktarıcıyı o commit'ten derler. Bu derleme işleri
    üçüncü taraf kodu (npm ve cargo bağımlılıkları) çalıştırdığı için yalnızca okuma yetkili bir
