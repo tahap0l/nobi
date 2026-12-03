@@ -106,15 +106,26 @@ fn on_raw_input(lparam: LPARAM) {
         if !physical {
             note_press_without_device();
         }
-        let mut p = POINT::default();
-        let _ = unsafe { GetCursorPos(&mut p) };
-        super::record(physical, p.x as f64, p.y as f64);
+        let (x, y) = cursor();
+        super::record(physical, x, y);
     }
     for button in BUTTONS.iter().map(|b| b.0).filter(|d| let_go & d != 0) {
         super::program_up(u64::from(button));
     }
     if flags & up != 0 {
-        super::release(physical);
+        // Where it was let go: a press dragged off the button clicks nothing.
+        let (x, y) = cursor();
+        super::release(physical, x, y);
+    }
+}
+
+/// Where the pointer is now, in physical screen pixels; NaN when Windows
+/// cannot say.
+fn cursor() -> (f64, f64) {
+    let mut p = POINT::default();
+    match unsafe { GetCursorPos(&mut p) } {
+        Ok(()) => (f64::from(p.x), f64::from(p.y)),
+        Err(_) => (f64::NAN, f64::NAN),
     }
 }
 

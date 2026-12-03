@@ -25,8 +25,10 @@
 // is a speed bump that stops the common tools, not a proof.
 //
 // An approval is only accepted when the last press was physical, recent, on the
-// Allow button, made after the card came up, and not already spent on another
-// approval — and no button a program pressed was still down when it began: a
+// Allow button and let go there (a press dragged off it clicks nothing), made
+// once the card was ready to take one (pipe.rs `ARMED_AFTER`), and not already
+// spent on another approval — and no button a program pressed was still down
+// when it began: a
 // program that holds the button on Allow while the user clicks elsewhere must
 // not have its own release judged by that real press. Every button a program
 // holds is followed until it is let go (`program_down` / `program_up`), not
@@ -72,12 +74,26 @@ pub struct Press {
     pub released_at: Option<Instant>,
     pub x: f64,
     pub y: f64,
+    /// Where the button was let go, in the same space; NaN until it is (or
+    /// when it was let go in another window).
+    pub up_x: f64,
+    pub up_y: f64,
     /// Already backed an approval; kept so a click meant for the card before
     /// can be told from no click at all.
     pub used: bool,
     /// A button a program pressed was still down when this press began: the
     /// click the page gets may be the program's, made when it lets go.
     pub amid_program: bool,
+}
+
+impl Press {
+    /// The button was let go at (`x`, `y`); only the first release counts.
+    fn let_go(&mut self, x: f64, y: f64) {
+        if self.released_at.is_none() {
+            self.released_at = Some(Instant::now());
+            (self.up_x, self.up_y) = (x, y);
+        }
+    }
 }
 
 /// A click is fresh for this long after the mouse button was let go (or, while
@@ -141,7 +157,17 @@ static GUARD: LazyLock<Guard> =
 fn record(physical: bool, x: f64, y: f64) {
     let mut presses = GUARD.presses.lock().unwrap();
     let amid_program = presses.program_holds();
-    presses.last = Some(Press { at: Instant::now(), physical, released_at: None, x, y, used: false, amid_program });
+    presses.last = Some(Press {
+        at: Instant::now(),
+        physical,
+        released_at: None,
+        x,
+        y,
+        up_x: f64::NAN,
+        up_y: f64::NAN,
+        used: false,
+        amid_program,
+    });
 }
 
 /// A program pressed the button the platform half calls `key`: it counts as
@@ -188,22 +214,24 @@ pub fn arm(on: bool) {
     imp::arm(on);
 }
 
-/// The button behind the last press was let go. A released press is kept for
-/// ordinary clicks, which reach the app on mouse up.
+/// The button behind the last press was let go, at (`x`, `y`) in guard space.
+/// A released press is kept for ordinary clicks, which reach the app on mouse
+/// up — and only where it was let go on the button.
 #[cfg(target_os = "linux")]
-fn release_last() {
+fn release_last(x: f64, y: f64) {
     if let Some(press) = GUARD.presses.lock().unwrap().last.as_mut() {
-        press.released_at.get_or_insert_with(Instant::now);
+        press.let_go(x, y);
     }
 }
 
 /// The primary button was let go by a real device (`physical`), or a button by
-/// a program — for a platform that does not follow which press a release
-/// ends: it ends the last press if the same kind of hand made it.
+/// a program, at (`x`, `y`) in guard space — for a platform that does not
+/// follow which press a release ends: it ends the last press if the same kind
+/// of hand made it.
 #[cfg(not(target_os = "linux"))]
-fn release(physical: bool) {
+fn release(physical: bool, x: f64, y: f64) {
     if let Some(press) = GUARD.presses.lock().unwrap().last.as_mut().filter(|p| p.physical == physical) {
-        press.released_at.get_or_insert_with(Instant::now);
+        press.let_go(x, y);
     }
 }
 
@@ -217,7 +245,8 @@ pub fn island_rect(win: &WebviewWindow, x: f64, y: f64, w: f64, h: f64) -> Optio
 }
 
 /// Verify and consume the press atomically so it can back only one approval.
-/// `since` is when the card came up: the press must not be older. A hold
+/// `since` is when the card was ready to take a press: the press must not be
+/// older. A hold
 /// (`minimum` above zero) is refused outright with `terminal_only` where the
 /// platform cannot vouch for one (`vouches_for_holds`).
 pub fn check_and_consume(minimum: Duration, since: Instant, on: Option<Rect>) -> Result<(), &'static str> {
@@ -279,6 +308,12 @@ fn judge(
     if !on.is_some_and(|r| r.contains(p.x, p.y)) {
         return Err("click_elsewhere");
     }
+    // Pressed on the button but let go off it — dragged away — that press
+    // clicked nothing, so it backs no click the page reports later. (A hold
+    // is judged while the button is still down: no release to look at yet.)
+    if p.released_at.is_some() && !on.is_some_and(|r| r.contains(p.up_x, p.up_y)) {
+        return Err("click_elsewhere");
+    }
     Ok(())
 }
 
@@ -288,8 +323,9 @@ mod tests {
 
     const ISLAND: Option<Rect> = Some(Rect { left: 100.0, top: 0.0, right: 820.0, bottom: 460.0 });
 
+    /// A press at (`x`, `y`), let go (once `released_at` is set) where it began.
     fn press(at: Instant, physical: bool, x: f64, y: f64) -> Press {
-        Press { at, physical, released_at: None, x, y, used: false, amid_program: false }
+        Press { at, physical, released_at: None, x, y, up_x: x, up_y: y, used: false, amid_program: false }
     }
 
     /// A moment well before `now`, for the card's arrival.
@@ -367,6 +403,57 @@ mod tests {
     }
 
     #[test]
+    fn a_press_the_card_was_not_ready_for_backs_nothing() {
+        // The island takes no press for a moment after a card comes up or its
+        // button moves (pipe.rs ARMED_AFTER): the second half of a double
+        // click made then must not stand behind a click the page counts later.
+        let ready = crate::pipe::ARMED_AFTER;
+        let now = Instant::now();
+        let Some(shown) = now.checked_sub(Duration::from_secs(2)) else { return };
+        let ms = Duration::from_millis;
+        let early = Press { released_at: Some(shown + ms(160)), ..press(shown + ms(100), true, 300.0, 100.0) };
+        assert_eq!(judge(Some(early), shown + ms(450), shown + ready, Duration::ZERO, ISLAND), Err("too_soon"));
+        assert_eq!(judge(Some(early), shown + ms(1500), shown + ready, Duration::ZERO, ISLAND), Err("no_click"));
+        let in_time =
+            Press { released_at: Some(shown + ready + ms(70)), ..press(shown + ready + ms(10), true, 300.0, 100.0) };
+        assert_eq!(judge(Some(in_time), shown + ready + ms(80), shown + ready, Duration::ZERO, ISLAND), Ok(()));
+    }
+
+    #[test]
+    fn a_press_let_go_off_the_button_clicked_nothing() {
+        let now = Instant::now();
+        let Some(since) = earlier(now, 2) else { return };
+        let on_it = press(since + Duration::from_millis(500), true, 300.0, 100.0);
+        let dragged_off = Press { released_at: Some(now), up_x: 1500.0, up_y: 900.0, ..on_it };
+        assert_eq!(judge(Some(dragged_off), now, since, Duration::ZERO, ISLAND), Err("click_elsewhere"));
+        let nowhere = Press { up_x: f64::NAN, up_y: f64::NAN, ..dragged_off };
+        assert_eq!(judge(Some(nowhere), now, since, Duration::ZERO, ISLAND), Err("click_elsewhere"));
+        let let_go_on_it = Press { released_at: Some(now), ..on_it };
+        assert_eq!(judge(Some(let_go_on_it), now, since, Duration::ZERO, ISLAND), Ok(()));
+        // A hold is judged while still down: there is no release to look at.
+        let hold = Duration::from_secs(1);
+        assert_eq!(judge(Some(on_it), since + Duration::from_millis(1600), since, hold, ISLAND), Ok(()));
+    }
+
+    #[test]
+    fn the_first_release_is_where_a_press_ended() {
+        let _turn = take_turn();
+        set_available(true);
+        arm(true);
+        let since = Instant::now();
+        record(true, 300.0, 100.0);
+        let_go_at(1500.0, 900.0);
+        let_go_at(300.0, 100.0);
+        assert_eq!(verdict_now(since), Err("click_elsewhere"), "a later release changes nothing");
+        arm(true);
+        let since = Instant::now();
+        record(true, 300.0, 100.0);
+        let_go_of_the_last_press();
+        assert_eq!(verdict_now(since), Ok(()));
+        arm(false);
+    }
+
+    #[test]
     fn a_real_press_made_while_a_program_holds_a_button_vouches_for_nothing() {
         let now = Instant::now();
         let Some(since) = earlier(now, 2) else { return };
@@ -383,12 +470,18 @@ mod tests {
         TURN.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
-    /// Lets go of the button behind the last press, as the platform half would.
-    fn let_go_of_the_last_press() {
+    /// Lets go of the button behind the last press at (`x`, `y`), as the
+    /// platform half would.
+    fn let_go_at(x: f64, y: f64) {
         #[cfg(target_os = "linux")]
-        release_last();
+        release_last(x, y);
         #[cfg(not(target_os = "linux"))]
-        release(true);
+        release(true, x, y);
+    }
+
+    /// Lets go of the button behind the last press on the island's button.
+    fn let_go_of_the_last_press() {
+        let_go_at(300.0, 100.0);
     }
 
     /// What the guard would answer for an approval of the card that came up at

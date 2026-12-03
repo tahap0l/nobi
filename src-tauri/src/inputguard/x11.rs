@@ -603,7 +603,9 @@ fn listen() -> Result<(), &'static str> {
         }
         if evtype == xinput2::XI_RawButtonRelease {
             if pressed_by == Some((source, button)) {
-                super::release_last();
+                // Where it was let go: a press dragged off the button clicks nothing.
+                let (px, py) = pointer(x, dpy, root);
+                super::release_last(px, py);
             }
             super::program_up(held_key(source, button));
             continue;

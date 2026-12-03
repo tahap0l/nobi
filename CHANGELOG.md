@@ -67,6 +67,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   stands back when a path in the arguments climbs with `..` (a `file://` address decoded first),
   and deny, always-ask and raising rules also match each path on its own, as written, where it
   leads and in its other spellings. A tool handed more than 256 paths is left to you, scored HIGH.
+- **A press the card ignored backs no approval.** For 400 ms after a card comes up, or after its
+  Allow, Send, Approve or batch button moves, the island ignores presses, but the click guard
+  still took such a press as the last real one for 3 seconds — and so did a press dragged off the
+  button before it was let go, which clicks nothing. Either could stand behind a click a program
+  made a moment later in a way the guard never sees. Rust now takes only a press that began once
+  the card was ready (the island tells it when a button moves) and, once released, was let go on
+  the button. The second half of a double click is still dropped without a word.
 
 ### Fixed
 - **Linux: a `GDK_BACKEND` list no longer leaves the island on Wayland.** With

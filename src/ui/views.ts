@@ -702,8 +702,9 @@ function buildEmpty(actions: ViewActions): ViewHost {
 /**
  * How long a card — or a control on it that has just moved — ignores presses,
  * so a click meant for what was there before never lands on it (C-1). Rust
- * refuses an allow within 350 ms of the card coming up; the card waits a little
- * longer, so its own wait always covers Rust's.
+ * refuses an allow within 350 ms of the card coming up, and takes no press that
+ * began within this time as a click (pipe.rs `ARMED_AFTER`, the same 400 ms:
+ * keep them together), so a press the card ignored backs nothing later.
  */
 const ARM_MS = 400;
 /** A decision is on its way to Rust: the card takes no second one meanwhile. */
@@ -1105,6 +1106,8 @@ function buildApproval(actions: ViewActions): ViewHost {
     const before = layoutKey ? layoutKey.split("|") : null;
     layoutKey = key;
     if (!before || !shown) return;
+    let approverMoved = false;
+    let batchMoved = false;
     controls.forEach((c, i) => {
       if (keys[i] === before[i] || c.getBoundingClientRect().width === 0) return;
       if (c === allowBtn && holdStart) {
@@ -1112,7 +1115,13 @@ function buildApproval(actions: ViewActions): ViewHost {
         setNote(t("ap.holdMoved"), "warn", 4000);
       }
       armControl(c);
+      if (c === allowBtn || c === sendBtn || c === approvePlanBtn) approverMoved = true;
+      if (c === batchBtn) batchMoved = true;
     });
+    // A button that approves waits again: Rust is told, so the press this card
+    // ignored meanwhile backs no approval either (pipe.rs `shown`).
+    if (approverMoved && front) void IslandBridge.approvalShown(front);
+    if (batchMoved) for (const id of batchIds) void IslandBridge.approvalShown(id);
   };
 
   const endSending = () => {

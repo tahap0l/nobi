@@ -237,13 +237,16 @@ mouse button and whether it came from a real device:
   acts as the primary click; a press a program makes counts as synthetic whatever its button, and a
   real click judged while a button map was changing under it backs no approval (click again).
 
-Nobi also notes where each press landed. An approval made on the island is accepted only if the
-most recent press was physical, began after the card appeared, is fresh — released within 3 seconds,
-or the hold time plus 3 seconds while still held — and landed on the Allow button, and no button a
-program pressed was still held down when it began. A card accepts no approval in its first 350 ms. A
-press is spent by the approval it backs, so one real click can't vouch for a second card waiting in
-the queue, and the second half of a double-click or the release of a hold meant for the previous
-card is ignored quietly. Otherwise the approval is refused, logged as suspicious, and the card
+Nobi also notes where each press landed and where it was let go. An approval made on the island is
+accepted only if the most recent press was physical, began once the card was ready for it — 400 ms
+after the card appeared, or after its Allow (Send, Approve, batch) button last moved, the time the
+island itself ignores presses — is fresh — released within 3 seconds, or the hold time plus 3
+seconds while still held — landed on that button and, once released, was let go on it (a press
+dragged off the button clicked nothing, so it backs nothing either), and no button a program
+pressed was still held down when it began. A card accepts no approval in its first 350 ms. A press
+is spent by the approval it backs, so one real click can't vouch for a second card waiting in the
+queue, and the second half of a double-click or the release of a hold meant for the previous card
+is ignored quietly. Otherwise the approval is refused, logged as suspicious, and the card
 itself says that something may have tried to approve on your behalf. On Windows and macOS, Rust
 measures the physical hold for HIGH and CRITICAL requests. If the mouse is released early or
 physical input cannot be verified, use the terminal to decide. The guard stops recording when no

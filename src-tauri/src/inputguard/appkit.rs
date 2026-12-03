@@ -71,7 +71,9 @@ fn install() {
                 if !physical {
                     super::program_up(LEFT);
                 }
-                super::release(physical);
+                // Where it was let go: a press dragged off the button clicks nothing.
+                let (x, y) = place(ev);
+                super::release(physical, x, y);
             }
         }
         // Always pass the event on untouched.
@@ -100,15 +102,22 @@ fn is_physical(ev: &NSEvent) -> bool {
 }
 
 fn note(ev: &NSEvent) {
-    let physical = is_physical(ev);
+    let (x, y) = place(ev);
+    super::record(is_physical(ev), x, y);
+}
+
+/// Where the event happened, in island points from the bottom: NaN in another
+/// window. (A release goes to the window its press did, so one dragged off the
+/// island is still placed — outside it.)
+fn place(ev: &NSEvent) -> (f64, f64) {
     let island = ISLAND.load(Ordering::Acquire);
     // SAFETY: `window` is a plain property read on an event we were handed.
     let window: *mut AnyObject = unsafe { msg_send![ev, window] };
-    let p = ev.locationInWindow();
     if island != 0 && window as usize == island {
-        super::record(physical, p.x, p.y);
+        let p = ev.locationInWindow();
+        (p.x, p.y)
     } else {
-        super::record(physical, f64::NAN, f64::NAN);
+        (f64::NAN, f64::NAN)
     }
 }
 

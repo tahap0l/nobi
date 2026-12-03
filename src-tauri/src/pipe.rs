@@ -62,6 +62,13 @@ const WRITE_TIMEOUT: Duration = Duration::from_secs(5);
 /// second half of a double click, or the release that ends a hold, otherwise
 /// lands on whatever card came up next — unread.
 const MIN_VIEW: Duration = Duration::from_millis(350);
+/// How long after a card comes up — or its Allow, Send, Approve or batch
+/// button moves (`shown`) — the island takes no press (views.ts `ARM_MS`, the
+/// same 400 ms: keep them together). A press that began in that time made no
+/// click there, so it backs no approval: the second half of a double click
+/// must not stand behind a click a program fakes a moment later. Not a
+/// millisecond less: a press the island ignored would count here.
+pub(crate) const ARMED_AFTER: Duration = Duration::from_millis(400);
 /// How soon after a real press of the allow shortcut its approval must arrive.
 const HOTKEY_WINDOW: Duration = Duration::from_millis(1500);
 static CONNECTIONS: Semaphore = Semaphore::const_new(64);
@@ -882,9 +889,12 @@ pub fn acknowledge(app: &AppHandle, request_id: &str) -> bool {
     }
 }
 
-/// The card became the island's front, interactive card. It can be approved
-/// once a person has had a moment to look at it (`MIN_VIEW`), and only with a
-/// press that started after this.
+/// The card became the island's front, interactive card — or a button that
+/// approves it moved, and the island ignores presses on it for a moment again.
+/// It can be approved once a person has had a moment to look at it
+/// (`MIN_VIEW`), and only with a press that started once it was ready
+/// (`ARMED_AFTER`). Only ever moves that moment later: an island that says so
+/// when nothing moved makes approving it stricter, never looser.
 pub fn shown(app: &AppHandle, request_id: &str) {
     if let Some(w) = app.state::<Pending>().0.lock().unwrap().get_mut(request_id) {
         w.shown_at = Some(Instant::now());
@@ -1091,14 +1101,16 @@ fn back_allow(app: &AppHandle, what: &str, since: Instant, backing: Backing) -> 
             }
         }),
         Backing::Click { guard: false, .. } => Ok(()),
-        Backing::Click { hold, anchor, .. } => inputguard::check_and_consume(hold, since, anchor_rect(app, anchor))
-            .inspect_err(|why| {
+        // The press began once the island took presses (`ARMED_AFTER`).
+        Backing::Click { hold, anchor, .. } => {
+            inputguard::check_and_consume(hold, since + ARMED_AFTER, anchor_rect(app, anchor)).inspect_err(|why| {
                 if *why == "too_soon" {
                     log::line(format!("{what}: a click meant for the card before — ignored"));
                 } else {
                     log::line(format!("SUSPICIOUS: {what} without a physical click ({why}) — refused"));
                 }
-            }),
+            })
+        }
     };
     result.map_err(|why| {
         match why {
