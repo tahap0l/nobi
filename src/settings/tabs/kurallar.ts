@@ -1079,11 +1079,21 @@ function commitPath(i: number, raw: string): string {
     return current.path;
   }
   if (clean !== raw) toast(t("proj.cleaned"), "info");
+  else if (clean && !placeablePath(clean)) toast(t("proj.notAbsolute"), "error");
   if (current.path !== clean)
     update((x) => {
       if (x.projects[i]) x.projects[i].path = clean;
     });
   return clean;
+}
+
+/**
+ * A path Rust can place: absolute (`/x`, `C:\\x`, `\\\\server\\x`) or written from the
+ * home folder (`~/x`, `$HOME/x`, `%USERPROFILE%\\x`, `$env:USERPROFILE\\x`) — rules.rs
+ * `expand_home`. A bare name or `~bob/x` never matches a session.
+ */
+export function placeablePath(path: string): boolean {
+  return /^(\/|[a-z]:[\\/]|\\\\|~([\\/]|$)|\$home([\\/]|$)|\$\{home\}([\\/]|$)|%userprofile%([\\/]|$)|\$env:(userprofile|home)([\\/]|$))/i.test(path.trim());
 }
 
 /** Settles a draft whose field is gone (the tab or the window was left mid-typing). */

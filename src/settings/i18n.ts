@@ -1133,6 +1133,10 @@ const M = {
     "How careful to be, per folder. If a session sits inside several, the most specific (longest) one applies.",
   ],
   "proj.manual": ["Elle yaz", "Type a path"],
+  "proj.notAbsolute": [
+    "Tam bir klasör yolu değil; hiçbir oturumla eşleşmez. Klasörü seç ya da tam yolu yaz (~/ ile başlayabilir).",
+    "Not a full folder path, so it never matches a session. Pick the folder or type the full path (~/ works).",
+  ],
   "proj.addFolder": ["Klasör ekle…", "Add folder…"],
   "proj.trustedText": [
     "DÜŞÜK riskli istekler sormadan geçer — otomatik izin tavanı izin veriyorsa.",

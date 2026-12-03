@@ -150,14 +150,41 @@ fn ceiling(settings: &Settings) -> Option<Level> {
     }
 }
 
-fn within(path: &str, folder: &str) -> bool {
-    let (p, f) = (risk::norm(path), risk::norm(folder));
+fn within(path: &str, folder: &str, home: &str) -> bool {
+    let (p, f) = (risk::norm(path), risk::norm(&expand_home(folder, home)));
     !f.is_empty() && (p == f || p.starts_with(&format!("{f}/")))
 }
 
+/// A folder written from the home folder (`~/x`, `$HOME/x`, `${HOME}/x`,
+/// `%USERPROFILE%\x`, `$env:USERPROFILE\x`, `$env:HOME`) as the path it names;
+/// anything else as written (`~bob/x` is another user's, left alone).
+fn expand_home(folder: &str, home: &str) -> String {
+    let f = folder.trim();
+    if home.is_empty() {
+        return f.to_string();
+    }
+    for start in ["~", "$HOME", "${HOME}", "%USERPROFILE%", "$env:USERPROFILE", "$env:HOME"] {
+        let Some(head) = f.get(..start.len()) else { continue };
+        if !head.eq_ignore_ascii_case(start) {
+            continue;
+        }
+        let rest = &f[start.len()..];
+        if rest.is_empty() || rest.starts_with(['/', '\\']) {
+            return format!("{}{rest}", home.trim_end_matches(['/', '\\']));
+        }
+    }
+    f.to_string()
+}
+
 /// The most specific policy whose folder contains `cwd`.
+#[cfg(test)]
 pub fn policy_for<'a>(projects: &'a [ProjectPolicy], cwd: &str) -> Option<&'a ProjectPolicy> {
-    projects.iter().filter(|p| within(cwd, &p.path)).max_by_key(|p| risk::norm(&p.path).len())
+    policy_for_at(projects, cwd, "")
+}
+
+/// `policy_for` for a user whose home folder is `home`, so `~/x` names it.
+fn policy_for_at<'a>(projects: &'a [ProjectPolicy], cwd: &str, home: &str) -> Option<&'a ProjectPolicy> {
+    projects.iter().filter(|p| within(cwd, &p.path, home)).max_by_key(|p| risk::norm(&expand_home(&p.path, home)).len())
 }
 
 fn tool_matches(spec: &str, tool: &str) -> bool {
@@ -695,11 +722,11 @@ fn commands_of(a: &Assessment, input: &Value) -> Vec<String> {
     }
 }
 
-fn rule_matches(rule: &UserRule, req: &Request, a: &Assessment) -> bool {
+fn rule_matches(rule: &UserRule, req: &Request, a: &Assessment, home: &str) -> bool {
     let loosens = lets_through(&rule.action, a.level);
     if !rule.enabled
         || !tool_matches(&rule.tool, req.tool)
-        || !(rule.project.trim().is_empty() || within(req.cwd, &rule.project))
+        || !(rule.project.trim().is_empty() || within(req.cwd, &rule.project, home))
         || !covers(rule, a, loosens)
     {
         return false;
@@ -739,8 +766,9 @@ fn deciding_rule<'s>(
     rules: &'s [UserRule],
     req: &Request,
     a: &Assessment,
+    home: &str,
 ) -> Option<(&'s UserRule, Option<&'s UserRule>)> {
-    let mut matching = rules.iter().filter(|r| rule_matches(r, req, a));
+    let mut matching = rules.iter().filter(|r| rule_matches(r, req, a, home));
     let first = matching.next()?;
     if first.action != "deny" && matched_where_it_leads(first, a) {
         for r in matching {
@@ -779,7 +807,9 @@ fn evaluate_at(
 ) -> Evaluation {
     let off: risk::Disabled = settings.disabled_categories.iter().cloned().collect();
     let mut a = risk::assess_at(req.tool, req.input, req.cwd, req.truncated, &off, folders);
-    let policy = policy_for(&settings.projects, req.cwd).map(|p| p.mode.clone()).unwrap_or_else(|| "normal".into());
+    let policy = policy_for_at(&settings.projects, req.cwd, folders.0)
+        .map(|p| p.mode.clone())
+        .unwrap_or_else(|| "normal".into());
     let mut note: Option<String> = None;
 
     if policy == "strict" {
@@ -807,7 +837,7 @@ fn evaluate_at(
         Evaluation { assessment: a, outcome, by, rule, note, message, policy: policy.clone(), grantable, engine_level }
     };
 
-    if let Some((rule, passed)) = deciding_rule(&settings.rules, req, &a) {
+    if let Some((rule, passed)) = deciding_rule(&settings.rules, req, &a, folders.0) {
         let name = rule_name(rule);
         match rule.action.as_str() {
             "deny" => {
@@ -1400,6 +1430,34 @@ mod tests {
         };
         assert_eq!(run(&s, "Bash", bash("npm test && docker compose down -v")).outcome, Outcome::Deny);
         assert_eq!(run(&s, "Bash", bash("npm test")).outcome, Outcome::Allow);
+    }
+
+    #[test]
+    fn project_and_rule_folders_written_from_home_match() {
+        // tilde-or-relative-project-path-never-matches: `~/prod`, `$HOME/prod`
+        // and `%USERPROFILE%\prod` never matched a session folder.
+        let home = "/home/dev";
+        for folder in ["~/prod", "$HOME/prod", "${HOME}/prod", "$env:HOME/prod"] {
+            let projects =
+                vec![ProjectPolicy { path: folder.into(), mode: "strict".into(), ..ProjectPolicy::default() }];
+            assert_eq!(
+                policy_for_at(&projects, "/home/dev/prod/api", home).map(|p| p.mode.as_str()),
+                Some("strict"),
+                "{folder}"
+            );
+            assert!(policy_for_at(&projects, "/home/dev/production", home).is_none(), "{folder}");
+        }
+        let win = vec![ProjectPolicy {
+            path: r"%USERPROFILE%\prod".into(),
+            mode: "trusted".into(),
+            ..ProjectPolicy::default()
+        }];
+        assert!(policy_for_at(&win, r"C:\Users\dev\prod\x", r"C:\Users\dev").is_some());
+        // Another user's home and a bare name stay as written.
+        let other =
+            vec![ProjectPolicy { path: "~bob/prod".into(), mode: "trusted".into(), ..ProjectPolicy::default() }];
+        assert!(policy_for_at(&other, "/home/dev/prod", home).is_none());
+        assert_eq!(expand_home("C:\\PROGRA~1\\x", home), "C:\\PROGRA~1\\x");
     }
 
     #[test]
