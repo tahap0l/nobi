@@ -754,7 +754,10 @@ pub fn write_export(
 ) -> std::io::Result<()> {
     let body =
         if format == "json" { serde_json::to_string_pretty(entries)? } else { to_csv(entries, tz_offset_min, sep) };
-    std::fs::write(path, body)
+    // A copy of the history is as private as the history: a new file is the
+    // user's alone (0600 on Unix). A file chosen to be written over keeps its
+    // own permissions.
+    crate::settings::write_private(path, body.as_bytes())
 }
 
 #[cfg(test)]
@@ -1254,6 +1257,24 @@ mod tests {
     /// redaction-history#3: a `,` file opened with `;` (or the other way
     /// round), or a reader that splits at line breaks and ignores the quotes,
     /// meets no cell that starts like a formula.
+    /// An export is a copy of the history, and as private: readable by the
+    /// user alone where the system has such permissions.
+    #[cfg(unix)]
+    #[test]
+    fn an_export_is_the_users_alone() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tmp("export-mode");
+        std::fs::create_dir_all(&dir).unwrap();
+        let rows = [entry(0, "low", "allow", "user", "ls")];
+        for format in ["csv", "json"] {
+            let path = dir.join(format!("history.{format}"));
+            write_export(&path, &rows, format, 0, ',').unwrap();
+            let mode = std::fs::metadata(&path).unwrap().permissions().mode() & 0o777;
+            assert_eq!(mode, 0o600, "{format}: {mode:o}");
+        }
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
     #[test]
     fn a_reader_with_the_other_separator_meets_no_formula() {
         let hostile = "echo \"a;=WEBSERVICE(CHAR(104)&A2);b\",x,@SUM(1);+2;-3\n=4,\"=5\";\"+6\"\t-7\

@@ -1012,7 +1012,8 @@ async fn settings_export(app: AppHandle) -> Result<Option<String>, String> {
     let Some(path) = dialog.blocking_save_file().and_then(|p| p.into_path().ok()) else { return Ok(None) };
     // Marked as Nobi's, so an import can tell it from other JSON.
     let body = settings::export_json(&current(&app))?;
-    std::fs::write(&path, body).map_err(|e| e.to_string())?;
+    // As private as the settings file it copies (0600 on Unix when new).
+    settings::write_private(&path, body.as_bytes()).map_err(|e| e.to_string())?;
     Ok(Some(path.to_string_lossy().to_string()))
 }
 

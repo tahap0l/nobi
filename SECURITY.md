@@ -371,7 +371,8 @@ deliberately not redacted: you have to see exactly what you approve. The log fil
 records what happened — request IDs, tool names, risk levels and decisions — but not the requests
 themselves. On macOS and Linux, Nobi keeps its settings and data folders readable by your
 account only (0700) and writes the settings, the agenda, their dated copies, the history and the
-log for your account only (0600). On a file system that can't hold those permissions (FAT, exFAT,
+log for your account only (0600), and so is a new file you export the history or the settings to.
+On a file system that can't hold those permissions (FAT, exFAT,
 some network shares) it uses its own folders as they are and says so in the log; a folder that
 belongs to another account is refused.
 

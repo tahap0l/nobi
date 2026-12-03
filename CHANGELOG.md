@@ -131,6 +131,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   was defused where a spreadsheet could start a cell — after a line break, a comma or a semicolon —
   but not after spaces there, which a reader set to trim them removes, nor after a tab, where rows
   pasted from a text editor are split. Text after both is now defused as well.
+- **macOS and Linux: an export is readable by your account only.** The history is kept for your
+  account alone, since it holds commands and paths that are masked only where a secret is
+  recognised, but a history or settings export was created readable by everyone on the computer.
+  A new export file is now yours alone (0600), as the files it copies are.
+- **An app link is never a web address or a file, in any letter case.** The assistant's desktop
+  app links refused `http`, `https`, `file`, `javascript` and `data` only in lower case, though
+  schemes and the systems' lookups of their handlers ignore case. Only Nobi's own fixed links use
+  this path, so nothing could reach it; it now refuses those schemes however they are written.
 
 ### Fixed
 - **A long command no longer keeps the card waiting.** A `for … in` list of thousands of long

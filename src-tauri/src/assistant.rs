@@ -470,7 +470,7 @@ mod tests {
     fn app_links_belong_to_known_targets_and_never_use_web_schemes() {
         for (id, link) in APPS {
             assert!(is_target(id), "{id}");
-            assert!(!matches!(link.scheme, "http" | "https" | "file"), "{id}");
+            assert!(!crate::sys::never_an_app_link(link.scheme), "{id}");
             assert!(link.launch.starts_with(link.scheme), "{id}");
             if let Some(w) = link.with_prompt {
                 assert!(w.starts_with(link.scheme) && w.contains("{}"), "{id}");

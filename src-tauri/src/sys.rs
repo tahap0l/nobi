@@ -709,11 +709,18 @@ fn scheme_handler_os(scheme: &str) -> Option<String> {
     out.status.success().then_some(name)
 }
 
+/// Schemes an app link may never use, whatever their letter case (schemes are
+/// case-insensitive, RFC 3986 §3.1, and so are the systems' handler lookups):
+/// the web, files, and script or data in place of a link.
+pub(crate) fn never_an_app_link(scheme: &str) -> bool {
+    matches!(scheme.to_ascii_lowercase().as_str(), "http" | "https" | "file" | "javascript" | "data")
+}
+
 /// Opens an app link (`claude://…`, `ms-copilot:`) with the app that handles it.
 /// Only for the fixed links in `assistant.rs`; web addresses go through `open_url`.
 pub fn open_app_link(url: &str) -> bool {
     let Some((scheme, _)) = url.split_once(':') else { return false };
-    if matches!(scheme, "http" | "https" | "file" | "javascript" | "data") || scheme_handler(scheme).is_none() {
+    if never_an_app_link(scheme) || scheme_handler(scheme).is_none() {
         return false;
     }
     #[cfg(windows)]
@@ -920,6 +927,16 @@ mod tests {
         let read: Vec<String> =
             exec_args(r#"env A=1 "/x y/z" '/p q/r' a\sb "c\\\\d" e\"f"#).into_iter().map(|a| a.value).collect();
         assert_eq!(read, ["env", "A=1", "/x y/z", "/p q/r", "a", "b", "c\\d", "e\"f"]);
+    }
+
+    #[test]
+    fn web_and_file_schemes_are_refused_in_any_case() {
+        for scheme in ["http", "HTTP", "Https", "FILE", "File", "JavaScript", "DATA", "data"] {
+            assert!(never_an_app_link(scheme), "{scheme}");
+        }
+        for scheme in ["claude", "codex", "chatgpt", "perplexity-app", "ms-copilot"] {
+            assert!(!never_an_app_link(scheme), "{scheme}");
+        }
     }
 
     #[test]
