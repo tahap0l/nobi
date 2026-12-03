@@ -9,7 +9,7 @@ import { guardWebview } from "../core/webview";
 import { getPlatform, onLangChange, setPlatform } from "../i18n/core";
 import { h } from "../ui/dom";
 import { api, initApi, type SettingsWarning } from "./api";
-import { cache, loadHookStatus } from "./data";
+import { AGENT_PROVIDERS, agentNeedsAttention, cache, loadAgentStatuses, loadHookStatus } from "./data";
 import { t } from "./i18n";
 import { icon, owlMark } from "./icons";
 import { applyLanguage, initLanguage } from "./lang";
@@ -28,7 +28,7 @@ import {
   type SaveState,
 } from "./store";
 import { bildirimlerTab } from "./tabs/bildirimler";
-import { ajanlarTab, chatgptTab } from "./tabs/ajanlar";
+import { AGENT_TAB, ajanlarTab, chatgptTab } from "./tabs/ajanlar";
 import { claudeTab } from "./tabs/claude";
 import { gecmisTab, historyChanged } from "./tabs/gecmis";
 import { genelTab } from "./tabs/genel";
@@ -253,6 +253,17 @@ function paintBadges() {
     cb.className = `nav-badge${warn ? " warn" : ""}`;
     cb.title = warn ? t("shell.hookWarn") : "";
   }
+  // Codex and Cursor: a connection that is there and needs the user (after a
+  // move from Nöbetçi its entries still run the old relay until updated), or
+  // one the move took out (Nöbetçi's uninstaller, which the Windows installer runs).
+  for (const provider of AGENT_PROVIDERS) {
+    const ab = navButtons.get(AGENT_TAB[provider])?.badge;
+    if (!ab) continue;
+    const warn = agentNeedsAttention(provider);
+    ab.textContent = "";
+    ab.className = `nav-badge${warn ? " warn" : ""}`;
+    ab.title = warn ? t("shell.hookWarn") : "";
+  }
 }
 
 // ── Save indicator and window-wide problems ───────────────────────────────────
@@ -461,6 +472,7 @@ async function start() {
   app.hookPath = boot?.hookPath ?? "";
   app.systemLang = boot?.systemLang ?? "en";
   app.hooksLost = boot?.hooksLost ?? false;
+  app.agentsLost = boot?.agentsLost ?? [];
   app.fullscreenSupported = boot?.fullscreenSupported ?? true;
   loadError = boot?.settingsLoadError ?? null;
   if (boot?.platform) setPlatform(boot.platform);
@@ -506,6 +518,7 @@ async function start() {
   go(initialTab());
   paintAlerts();
   void loadHookStatus().then(paintBadges);
+  void loadAgentStatuses().then(paintBadges);
   void refreshQuiet();
 
   if (OPENED_WITH === WIZARD_ID || !settings().onboarded) openWizard();
@@ -539,6 +552,7 @@ async function start() {
     }
     void refreshQuiet();
     void loadHookStatus().then(paintBadges);
+    void loadAgentStatuses().then(paintBadges);
     TABS[active].onShow?.();
   });
   window.setInterval(() => {

@@ -3,25 +3,45 @@
 //! OpenAI key moves to the new credential-store entry, and the old login entry
 //! is taken out (the new one is made when the copied settings ask for it).
 //!
-//! Nothing here touches `~/.claude/settings.json`: hooks that still run the old
-//! relay show as out of date in Settings and are replaced through the reviewed
-//! diff like any other update.
+//! Nothing here touches `~/.claude/settings.json` or Codex's and Cursor's
+//! hooks.json: hooks that still run the old relay show as out of date in
+//! Settings and are replaced through the reviewed diff like any other update.
+//! Until then they keep working: at every start the old relay, where it is
+//! still in place (macOS and Linux keep it), gets the current relay's bytes
+//! (`hooks::ensure_hook_exe`). Nöbetçi's own relay talks only to Nöbetçi's
+//! socket, and up to 2.4.1 it denies every Cursor command it cannot ask about.
+//! On Windows the installer runs Nöbetçi's uninstaller instead, which takes
+//! every agent's entries out: for two weeks after the move (`recent_move`)
+//! Settings points at the Codex and Cursor connections it took
+//! (`agent_hooks::lost_in_move`), to be connected again the reviewed way.
 
 use std::path::{Path, PathBuf};
+use std::time::{Duration, SystemTime};
 
 use crate::settings;
 
 /// The folder name before 3.0, next to the new one.
 const LEGACY_DIR: &str = if cfg!(target_os = "linux") { "nobetci" } else { "Nobetci" };
+/// The relay's file name before 3.0, in the old folder's `bin`.
+const LEGACY_RELAY: &str = if cfg!(windows) { "nobetci-hook.exe" } else { "nobetci-hook" };
 /// The product name before 3.0: what the old login entry is named after.
 const LEGACY_APP_NAME: &str = "Nobetci";
 /// Written into the new config folder once a migration has run (or was not
 /// needed), so a later start never copies over the user's newer data.
 const MARKER: &str = ".migrated-from-nobetci";
+/// How long after the move Settings keeps pointing at agent connections the
+/// move took out (`agent_hooks::lost_in_move`).
+const RECENT: Duration = Duration::from_secs(14 * 24 * 60 * 60);
 
 /// The old folder beside a new one: `…/Nobi` → `…/Nobetci`.
 fn legacy_of(new: &Path) -> Option<PathBuf> {
     new.parent().map(|p| p.join(LEGACY_DIR))
+}
+
+/// Where Nöbetçi kept its relay, beside Nobi's: the program that hook entries
+/// written before 3.0 still run.
+pub fn legacy_relay_path() -> Option<PathBuf> {
+    legacy_of(&settings::local_dir()).map(|dir| dir.join("bin").join(LEGACY_RELAY))
 }
 
 /// Files of the old install that are not data: the relay and its uninstaller
@@ -97,6 +117,19 @@ fn migrate_dirs(config: &Path, local: &Path) -> Outcome {
         let _ = std::fs::write(&marker, b"");
     }
     Outcome { copied }
+}
+
+/// When this install's data came over from Nöbetçi (the marker's time), if
+/// that was in the last two weeks: also for installs moved by an earlier
+/// start, 3.0.0's included.
+pub fn recent_move() -> Option<SystemTime> {
+    moved_within(&settings::config_dir(), SystemTime::now())
+}
+
+fn moved_within(config: &Path, now: SystemTime) -> Option<SystemTime> {
+    let at = std::fs::metadata(config.join(MARKER)).and_then(|meta| meta.modified()).ok()?;
+    // A time ahead of the clock counts as just now.
+    (now.duration_since(at).unwrap_or_default() <= RECENT).then_some(at)
 }
 
 /// Takes out the old install's login entry: its name was the old product name,
@@ -177,6 +210,43 @@ mod tests {
         assert_eq!(migrate_dirs(&cfg, &cfg).copied, 0);
         assert!(!cfg.exists());
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// The move's time comes from the marker, for two weeks after it.
+    #[test]
+    fn a_move_counts_as_recent_for_two_weeks() {
+        let root = temp("recent");
+        let (old, cfg) = (root.join(LEGACY_DIR), root.join("Nobi"));
+        let now = SystemTime::now();
+        assert_eq!(moved_within(&cfg, now), None, "nothing moved yet");
+        std::fs::create_dir_all(&old).unwrap();
+        std::fs::write(old.join("settings.json"), "old").unwrap();
+        migrate_dirs(&cfg, &cfg);
+        let at = moved_within(&cfg, now).expect("the marker says when");
+        assert_eq!(Some(at), std::fs::metadata(cfg.join(MARKER)).unwrap().modified().ok());
+        let day = Duration::from_secs(24 * 60 * 60);
+        assert_eq!(moved_within(&cfg, at + 13 * day), Some(at));
+        assert_eq!(moved_within(&cfg, at + 15 * day), None);
+        // A marker ahead of the clock is a move just now.
+        assert_eq!(moved_within(&cfg, at - day), Some(at));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// Where Nöbetçi's relay was, so hooks written before 3.0 keep a relay that
+    /// reaches Nobi (`hooks::ensure_hook_exe`).
+    #[test]
+    fn the_old_relay_is_where_nobetci_kept_it() {
+        let home = crate::hooks::TempHome::new("legacy-relay-path");
+        let path = legacy_relay_path().unwrap();
+        #[cfg(target_os = "linux")]
+        assert_eq!(path, home.dir.join(".local/share/nobetci/bin/nobetci-hook"));
+        #[cfg(target_os = "macos")]
+        assert_eq!(path, home.dir.join("Library/Application Support/Nobetci/bin/nobetci-hook"));
+        #[cfg(windows)]
+        assert_eq!(path, home.dir.join("Nobetci").join("bin").join("nobetci-hook.exe"));
+        // Beside Nobi's own relay, under the old folder's name.
+        assert_eq!(path.parent(), legacy_of(&settings::local_dir()).map(|d| d.join("bin")).as_deref());
+        drop(home);
     }
 
     #[test]

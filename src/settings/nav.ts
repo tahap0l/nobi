@@ -1,6 +1,7 @@
 // Tab registry glue shared by the shell (main.ts) and the tabs, so tabs can ask
 // for a re-render or jump elsewhere without importing the shell.
 
+import type { AgentProvider } from "../core/bridge";
 import type { IconName } from "./icons";
 
 export type TabId = "genel" | "claude" | "chatgpt" | "ajanlar" | "prompts" | "guvenlik" | "kurallar" | "bildirimler" | "gecmis" | "hakkinda";
@@ -41,6 +42,8 @@ export const app = {
   hookPath: "",
   systemLang: "en" as "tr" | "en",
   hooksLost: false,
+  /** Codex and Cursor connections the move from Nöbetçi took out (agent-state.ts `lostInMove`). */
+  agentsLost: [] as AgentProvider[],
   fullscreenSupported: true,
   /**
    * The island may approve HIGH and CRITICAL with a hold. Not on Linux, where a

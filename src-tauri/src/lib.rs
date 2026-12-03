@@ -42,7 +42,7 @@ use std::os::windows::process::CommandExt;
 use std::process::{Command, Stdio};
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use serde::Serialize;
 use serde_json::Value;
@@ -89,6 +89,10 @@ pub struct BootInfo {
     /// Hooks were installed the last time Nobi saved its settings, but are not
     /// in ~/.claude/settings.json now (removed by hand, by an uninstall, by another tool).
     hooks_lost: bool,
+    /// Codex and Cursor connections the move from Nöbetçi took out, for two
+    /// weeks after it (`agent_hooks::lost_in_move`); Settings says so until
+    /// they are connected again.
+    agents_lost: Vec<agent_hooks::Provider>,
     screen: ScreenInfo,
     version: String,
     hook_path: String,
@@ -107,8 +111,25 @@ pub struct BootInfo {
     hold_approvals: bool,
 }
 
+/// Codex and Cursor connections the move from Nöbetçi took out, worked out once
+/// at start (`BootInfo::agents_lost`).
+struct AgentsLost(Vec<agent_hooks::Provider>);
+
+/// Which agents' connections the move took out: on Windows the installer runs
+/// Nöbetçi's uninstaller, whose `--remove-hooks` removes them, and nothing
+/// records them. Looked for only in the two weeks after a move.
+fn agents_lost_in_move(migrated: bool) -> Vec<agent_hooks::Provider> {
+    let Some(moved_at) = migrate::recent_move().or_else(|| migrated.then(SystemTime::now)) else {
+        return Vec::new();
+    };
+    [agent_hooks::Provider::Codex, agent_hooks::Provider::Cursor]
+        .into_iter()
+        .filter(|provider| agent_hooks::lost_in_move(*provider, moved_at))
+        .collect()
+}
+
 #[tauri::command]
-fn boot(app: AppHandle, shared: State<Shared>) -> BootInfo {
+fn boot(app: AppHandle, shared: State<Shared>, agents_lost: State<AgentsLost>) -> BootInfo {
     let mut settings = shared.settings.lock().unwrap().clone();
     // The real state of ~/.claude/settings.json wins over whatever we stored.
     let installed = hooks::status().installed;
@@ -119,6 +140,7 @@ fn boot(app: AppHandle, shared: State<Shared>) -> BootInfo {
         settings,
         system_lang: i18n::system_lang(),
         hooks_lost,
+        agents_lost: agents_lost.0.clone(),
         screen,
         version: env!("CARGO_PKG_VERSION").to_string(),
         hook_path: settings::hook_exe_path().to_string_lossy().to_string(),
@@ -1191,6 +1213,7 @@ pub fn run() {
     i18n::apply("auto");
     // Before the first read: a Nöbetçi install's data comes over once (3.0).
     let migrated = migrate::run().copied > 0;
+    let agents_lost = agents_lost_in_move(migrated);
     let loaded = settings::load();
     i18n::apply(&loaded.language);
     let gate = Arc::new(PollGate::new());
@@ -1206,6 +1229,7 @@ pub fn run() {
         .manage(Shared { settings: Mutex::new(loaded.clone()), gate: gate.clone(), hotkeys: Mutex::new(Vec::new()) })
         .manage(Pending::default())
         .manage(Health::default())
+        .manage(AgentsLost(agents_lost.clone()))
         .manage(SessionGrants::default())
         .manage(audit::Log::new(settings::local_dir()))
         .invoke_handler(tauri::generate_handler![
@@ -1281,6 +1305,13 @@ pub fn run() {
             // The run's first lines in the log: what follows belongs to it.
             log::line(format!("--- Nobi {} started ---", env!("CARGO_PKG_VERSION")));
             settings::log_load_problem();
+            if !agents_lost.is_empty() {
+                let names: Vec<&str> = agents_lost.iter().map(|p| p.name()).collect();
+                log::line(format!(
+                    "the move from Nöbetçi took out the {} hooks; Settings asks to connect them again",
+                    names.join(" and ")
+                ));
+            }
 
             let handle = app.handle().clone();
             tray::build(&handle)?;
@@ -1473,6 +1504,7 @@ mod tests {
             settings: Settings::default(),
             system_lang: "en",
             hooks_lost: false,
+            agents_lost: vec![agent_hooks::Provider::Codex, agent_hooks::Provider::Cursor],
             screen: ScreenInfo { x: 0.0, y: 0.0, width: 1920.0, height: 1080.0, scale: 1.0 },
             version: String::new(),
             hook_path: String::new(),
@@ -1483,6 +1515,8 @@ mod tests {
         };
         let sent = serde_json::to_value(&info).unwrap();
         assert_eq!(sent["holdApprovals"], serde_json::json!(!cfg!(target_os = "linux")));
+        // The settings window reads the agents by the names its tabs use (bridge.ts `AgentProvider`).
+        assert_eq!(sent["agentsLost"], serde_json::json!(["codex", "cursor"]));
     }
 
     #[test]

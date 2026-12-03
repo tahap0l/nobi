@@ -350,6 +350,9 @@ zaman **Ayarlar → Claude Code → Hook'ları kur…** — bunu dikkatle yapar:
 - yapılacak değişikliği, dosyaya dokunulmadan önce fark (diff) olarak görürsün;
 - dosyanın yanına önce tarihli bir yedek alınır (`settings.json.bak-YYYYMMDD-HHMMSS`);
 - diğer ayarların ve başka araçların hook'ları olduğu gibi kalır;
+- programı Nobi'nin relay'i olan hook Nobi'nin sayılır; kendi komutunu relay'inkinin arkasına
+  eklemek yerine ayrı bir hook girdisine yaz, güncelleme ve kaldırma ona dokunmaz. Nobi'nin durum
+  satırı, ona eklediğin `padding` ve diğer ayarları korur;
 - sen tıklamadan hiçbir şey yazılmaz; önizlemeyle tıklaman arasında dosya değişirse Nobi
   yazmayı reddeder ve sana yeni farkı gösterir.
 

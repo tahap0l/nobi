@@ -5,6 +5,7 @@
 // Removing takes out Nobi's own commands and nothing else.
 
 use std::path::{Path, PathBuf};
+use std::time::{Duration, SystemTime};
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -332,6 +333,53 @@ pub fn apply(provider: Provider, install: bool, fingerprint: &str) -> Result<Opt
     hooks::apply_reviewed(fingerprint, install, &provider.settings_path())
 }
 
+/// How long before the move a backup may have been made to count as the old
+/// uninstaller's (the installer runs it, then Nobi starts).
+const MOVE_BACKUP_AGE: Duration = Duration::from_secs(2 * 24 * 60 * 60);
+/// At most this many backups are read, newest first, and none bigger than this.
+const MOVE_BACKUPS_READ: usize = 8;
+const MOVE_BACKUP_MAX: u64 = 1024 * 1024;
+
+/// Whether moving from Nöbetçi took this agent's connection out. On Windows
+/// the installer runs Nöbetçi's uninstaller first, and its `--remove-hooks`
+/// takes the entries out of hooks.json, keeping only a dated backup beside it
+/// (`hooks.json.bak-…`); Nöbetçi never recorded the connection anywhere else.
+/// So: no entry of ours in the file now, and one in a backup made in the two
+/// days before `moved_at` (`migrate::recent_move`). A later backup is Nobi's
+/// own reviewed removal, an older one the user's own uninstall. Only reads.
+pub fn lost_in_move(provider: Provider, moved_at: SystemTime) -> bool {
+    let path = provider.settings_path();
+    // A file that can't be read is no reason to say the connection is gone.
+    let Ok((current, _)) = snapshot(&path) else { return false };
+    if !installed_events(provider, &current).0.is_empty() {
+        return false;
+    }
+    let (Some(dir), Some(name)) = (path.parent(), path.file_name().and_then(|n| n.to_str())) else {
+        return false;
+    };
+    let prefix = format!("{name}.bak-");
+    let Ok(entries) = std::fs::read_dir(dir) else { return false };
+    let mut backups: Vec<(SystemTime, PathBuf)> = entries
+        .flatten()
+        .filter(|entry| entry.file_name().to_str().is_some_and(|n| n.starts_with(&prefix)))
+        .filter_map(|entry| {
+            // The file's own times (on Windows a listing's copy can lag behind),
+            // and a link is not followed.
+            let meta =
+                std::fs::symlink_metadata(entry.path()).ok().filter(|m| m.is_file() && m.len() <= MOVE_BACKUP_MAX)?;
+            let at = meta.modified().ok()?;
+            moved_at.duration_since(at).is_ok_and(|age| age <= MOVE_BACKUP_AGE).then(|| (at, entry.path()))
+        })
+        .collect();
+    backups.sort_by_key(|(at, _)| std::cmp::Reverse(*at));
+    backups.iter().take(MOVE_BACKUPS_READ).any(|(_, backup)| {
+        std::fs::read(backup)
+            .ok()
+            .and_then(|bytes| parse(&bytes, &backup.display().to_string()).ok())
+            .is_some_and(|value| !installed_events(provider, &value).0.is_empty())
+    })
+}
+
 /// Removes every Nobi entry without a preview (the uninstaller). None when
 /// there was nothing of ours.
 pub fn remove_for_uninstall(provider: Provider) -> Result<Option<String>, String> {
@@ -430,6 +478,181 @@ mod tests {
         let theirs = json!({ "hooks": { "stop": [{ "command": "other" }] } });
         assert_eq!(merged(Provider::Cursor, &theirs, false).unwrap(), theirs);
         assert!(merged(Provider::Cursor, &theirs, false).unwrap().get("version").is_none());
+    }
+
+    /// Codex's and Cursor's files the way Claude Code's are tested: the file
+    /// each one uses, and a write of exactly the reviewed bytes, to that file
+    /// only, in its own layout, after a private backup. Everything
+    /// filesystem-shaped in one test: the home folder is process-wide.
+    #[test]
+    fn agent_files_follow_codex_home_and_take_only_the_reviewed_bytes() {
+        let home = hooks::TempHome::new("agent-files");
+        // Without the relay in place nothing is previewed.
+        let relay = settings::hook_exe_path();
+        assert!(relay.starts_with(&home.dir), "the test must not touch the real home");
+        assert_eq!(preview(Provider::Cursor, true).unwrap_err(), hooks::RELAY_MISSING);
+        std::fs::create_dir_all(relay.parent().unwrap()).unwrap();
+        std::fs::write(&relay, b"relay").unwrap();
+
+        // CODEX_HOME moves Codex's file when it is absolute; a relative one is
+        // ignored, and Cursor never follows it.
+        let default = home.dir.join(".codex").join("hooks.json");
+        assert_eq!(Provider::Codex.settings_path(), default);
+        let codex_home = home.dir.join("codex-home");
+        std::env::set_var("CODEX_HOME", "relative/codex");
+        assert_eq!(Provider::Codex.settings_path(), default);
+        std::env::set_var("CODEX_HOME", &codex_home);
+        let path = Provider::Codex.settings_path();
+        assert_eq!(path, codex_home.join("hooks.json"));
+        assert_eq!(Provider::Cursor.settings_path(), home.dir.join(".cursor").join("hooks.json"));
+
+        // A CRLF file with somebody else's hook. A Codex preview never applies
+        // to Cursor, nor in the other direction.
+        std::fs::create_dir_all(&codex_home).unwrap();
+        let original = b"{\r\n  \"hooks\": {\r\n    \"Stop\": [ { \"hooks\": [ { \"type\": \"command\", \"command\": \"other\" } ] } ]\r\n  }\r\n}\r\n".to_vec();
+        std::fs::write(&path, &original).unwrap();
+        let plan = preview(Provider::Codex, true).unwrap();
+        assert_eq!(plan.settings_path, path.to_string_lossy());
+        assert!(plan.backup.is_some());
+        assert_eq!(apply(Provider::Cursor, true, &plan.fingerprint).unwrap_err(), hooks::STALE);
+        assert_eq!(apply(Provider::Codex, false, &plan.fingerprint).unwrap_err(), hooks::STALE);
+        assert!(!Provider::Cursor.settings_path().exists(), "nothing written to Cursor's file");
+        // One byte more in between: refused, and the file is left as it is.
+        let mut edited = original.clone();
+        edited.push(b' ');
+        std::fs::write(&path, &edited).unwrap();
+        assert_eq!(apply(Provider::Codex, true, &plan.fingerprint).unwrap_err(), hooks::STALE);
+        assert_eq!(std::fs::read(&path).unwrap(), edited);
+
+        // A fresh preview is written once: CRLF and the other hook kept, the
+        // old bytes in a private backup, and every event connected.
+        let plan = preview(Provider::Codex, true).unwrap();
+        let backup = apply(Provider::Codex, true, &plan.fingerprint).unwrap().expect("a backup");
+        assert_eq!(Some(&backup), plan.backup.as_ref());
+        assert_eq!(std::fs::read(&backup).unwrap(), edited);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(std::fs::metadata(&backup).unwrap().permissions().mode() & 0o777, 0o600);
+        }
+        let written = String::from_utf8(std::fs::read(&path).unwrap()).unwrap();
+        assert_eq!(written.matches("\r\n").count(), written.matches('\n').count(), "CRLF throughout");
+        assert!(written.contains("\"other\""));
+        let now = status(Provider::Codex);
+        assert!(now.installed && !now.stale, "{:?}", now.events);
+        assert_eq!(now.events.len(), Provider::Codex.events().len());
+        assert_eq!(now.settings_path, path.to_string_lossy());
+        assert_eq!(apply(Provider::Codex, true, &plan.fingerprint).unwrap_err(), hooks::STALE, "written once");
+
+        // One event taken out by hand: still connected, but out of date.
+        let mut value: Value = serde_json::from_str(&written).unwrap();
+        value["hooks"].as_object_mut().unwrap().shift_remove("SubagentStop");
+        std::fs::write(&path, serde_json::to_vec_pretty(&value).unwrap()).unwrap();
+        let now = status(Provider::Codex);
+        assert!(now.installed && now.stale);
+
+        // The reviewed removal keeps the other hook.
+        let plan = preview(Provider::Codex, false).unwrap();
+        apply(Provider::Codex, false, &plan.fingerprint).unwrap();
+        let left: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        assert_eq!(left["hooks"]["Stop"][0]["hooks"][0]["command"], "other");
+        assert!(!status(Provider::Codex).installed);
+
+        // Cursor with no file yet: nothing to back up, and its schema version added.
+        let plan = preview(Provider::Cursor, true).unwrap();
+        assert_eq!(plan.backup, None);
+        assert_eq!(apply(Provider::Cursor, true, &plan.fingerprint).unwrap(), None);
+        let cursor: Value = serde_json::from_slice(&std::fs::read(Provider::Cursor.settings_path()).unwrap()).unwrap();
+        assert_eq!(cursor["version"], 1);
+        let now = status(Provider::Cursor);
+        assert!(now.installed && !now.stale);
+        drop(home);
+    }
+
+    /// Sets a file's modification time, as if it had been written then.
+    fn written_at(path: &Path, at: SystemTime) {
+        std::fs::File::options().write(true).open(path).unwrap().set_modified(at).unwrap();
+    }
+
+    /// On Windows the 3.0 installer runs Nöbetçi's uninstaller first, and its
+    /// `--remove-hooks` takes Codex's and Cursor's entries out, leaving only a
+    /// dated backup beside each file: nothing else remembers the connection.
+    #[test]
+    fn a_connection_the_move_took_out_is_found_in_the_old_uninstallers_backup() {
+        let home = hooks::TempHome::new("lost-in-move");
+        let hour = std::time::Duration::from_secs(60 * 60);
+        let moved_at = SystemTime::now() - hour;
+
+        // Cursor, as Nöbetçi 2.4.1 wrote it on Windows, and what its uninstaller left.
+        let path = Provider::Cursor.settings_path();
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let theirs = json!({ "command": "other" });
+        let left = json!({ "version": 1, "hooks": { "stop": [theirs] } });
+        let before = json!({ "version": 1, "hooks": {
+            "beforeShellExecution": [{
+                "command": "\"C:/Users/dev/AppData/Local/Nobetci/bin/nobetci-hook.exe\" cursor beforeShellExecution",
+                "timeout": 120,
+                "failClosed": true
+            }],
+            "stop": [theirs]
+        } });
+        std::fs::write(&path, serde_json::to_vec_pretty(&left).unwrap()).unwrap();
+        assert!(!lost_in_move(Provider::Cursor, moved_at), "no backup: nothing to go by");
+        let backup = path.with_file_name("hooks.json.bak-20261125-093012");
+        std::fs::write(&backup, serde_json::to_vec_pretty(&before).unwrap()).unwrap();
+        written_at(&backup, moved_at - hour);
+        assert!(lost_in_move(Provider::Cursor, moved_at));
+        // No file left at all counts the same.
+        std::fs::remove_file(&path).unwrap();
+        assert!(lost_in_move(Provider::Cursor, moved_at));
+
+        // Connected again (the old relay's entry or Nobi's): nothing is lost.
+        std::fs::write(&path, serde_json::to_vec_pretty(&before).unwrap()).unwrap();
+        assert!(!lost_in_move(Provider::Cursor, moved_at));
+        let connected = merged(Provider::Cursor, &left, true).unwrap();
+        std::fs::write(&path, serde_json::to_vec_pretty(&connected).unwrap()).unwrap();
+        assert!(!lost_in_move(Provider::Cursor, moved_at));
+        // A file that can't be read is no reason to say so either.
+        std::fs::write(&path, b"{ broken").unwrap();
+        assert!(!lost_in_move(Provider::Cursor, moved_at));
+
+        // Only a backup from the days before the move counts: an older one is
+        // the user's own uninstall, a later one Nobi's own reviewed removal.
+        std::fs::write(&path, serde_json::to_vec_pretty(&left).unwrap()).unwrap();
+        written_at(&backup, moved_at - 3 * 24 * hour);
+        assert!(!lost_in_move(Provider::Cursor, moved_at));
+        written_at(&backup, moved_at + hour);
+        assert!(!lost_in_move(Provider::Cursor, moved_at));
+        // Nor does a backup without an entry of ours, or another file's.
+        std::fs::write(&backup, serde_json::to_vec_pretty(&left).unwrap()).unwrap();
+        written_at(&backup, moved_at - hour);
+        assert!(!lost_in_move(Provider::Cursor, moved_at));
+        let other = path.with_file_name("other.json.bak-20261125-093012");
+        std::fs::write(&other, serde_json::to_vec_pretty(&before).unwrap()).unwrap();
+        written_at(&other, moved_at - hour);
+        assert!(!lost_in_move(Provider::Cursor, moved_at));
+
+        // Codex, in CODEX_HOME, with PowerShell's `&` form; Cursor's backup is not Codex's.
+        let codex_home = home.dir.join("codex-home");
+        std::env::set_var("CODEX_HOME", &codex_home);
+        let codex = Provider::Codex.settings_path();
+        assert!(codex.starts_with(&codex_home));
+        std::fs::create_dir_all(&codex_home).unwrap();
+        std::fs::write(&codex, b"{}").unwrap();
+        assert!(!lost_in_move(Provider::Codex, moved_at));
+        let group = |command: &str| json!([{ "hooks": [{ "type": "command", "command": command, "timeout": 10 }] }]);
+        let old_codex = json!({ "hooks": {
+            "PreToolUse": group(r"& 'C:\Users\dev\AppData\Local\Nobetci\bin\nobetci-hook.exe' codex PreToolUse")
+        } });
+        let codex_backup = codex.with_file_name("hooks.json.bak-20261125-093011");
+        std::fs::write(&codex_backup, serde_json::to_vec_pretty(&old_codex).unwrap()).unwrap();
+        written_at(&codex_backup, moved_at - 2 * hour);
+        assert!(lost_in_move(Provider::Codex, moved_at));
+        assert!(!lost_in_move(Provider::Cursor, moved_at));
+        // Without CODEX_HOME it is ~/.codex that counts, and nothing was taken out there.
+        std::env::remove_var("CODEX_HOME");
+        assert!(!lost_in_move(Provider::Codex, moved_at));
+        drop(home);
     }
 
     #[test]

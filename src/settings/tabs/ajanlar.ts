@@ -5,12 +5,17 @@
 import type { AgentHookStatus, AgentProvider } from "../../core/bridge";
 import { getPlatform, locale } from "../../i18n/core";
 import { h } from "../../ui/dom";
+import { lostInMove } from "../agent-state";
 import { api, errCode, errText, type HealthReport, type HookPreview } from "../api";
+import { cache } from "../data";
 import { t, type MsgKey } from "../i18n";
-import { icon } from "../icons";
-import { rerender, type Tab, type TabId } from "../nav";
+import { icon, type IconName } from "../icons";
+import { app, refreshBadges, rerender, type Tab, type TabId } from "../nav";
 import { reviewDialog } from "../review";
 import { button, card, notice, pill } from "../ui";
+
+/** The tab each agent's connection is on. */
+export const AGENT_TAB: Record<AgentProvider, TabId> = { codex: "chatgpt", cursor: "ajanlar" };
 
 /** A message for the card. Our own wording re-translates; Rust's (`rust`) is dropped on a language switch. */
 interface Message {
@@ -48,11 +53,21 @@ const fresh = (provider: AgentProvider, tab: TabId): ProviderState => ({
   seq: 0,
 });
 
-const desktop = fresh("codex", "chatgpt");
-const cursor = fresh("cursor", "ajanlar");
+const desktop = fresh("codex", AGENT_TAB.codex);
+const cursor = fresh("cursor", AGENT_TAB.cursor);
 
-function providerTitle(provider: AgentProvider): string {
+export function providerTitle(provider: AgentProvider): string {
   return t(provider === "codex" ? "agents.codex" : "agents.cursor");
+}
+
+/** The icon of the agent's card and tab. */
+export function providerIcon(provider: AgentProvider): IconName {
+  return provider === "codex" ? "agents" : "cursor";
+}
+
+/** The title of the tab the agent's connection is on, as the sidebar shows it. */
+export function agentTabTitle(provider: AgentProvider): string {
+  return (provider === "codex" ? chatgptTab : ajanlarTab).title();
 }
 
 /** What a message or a health report was about: the connection as it was read then. */
@@ -77,6 +92,9 @@ async function refresh(state: ProviderState) {
   }
   state.status = status;
   state.loaded = true;
+  // The sidebar badge follows what was just read (an update, a removal, an edit by hand).
+  cache.agentStatus[state.provider] = status;
+  refreshBadges();
 }
 
 function errorMessage(prefix: MsgKey | null, err: unknown): Message {
@@ -253,7 +271,11 @@ function providerCard(state: ProviderState): HTMLElement {
 
   const codex = state.provider === "codex";
   return card(
-    { title: providerTitle(state.provider), icon: codex ? "agents" : "cursor", desc: t(codex ? "agents.codexDesc" : "agents.intro") },
+    { title: providerTitle(state.provider), icon: providerIcon(state.provider), desc: t(codex ? "agents.codexDesc" : "agents.intro") },
+    // Nöbetçi's uninstaller (the Windows installer runs it) took the entries out.
+    lostInMove(status, app.agentsLost.includes(state.provider))
+      ? h("div", { class: "lost" }, notice("warn", t("agents.lostInMove")))
+      : null,
     !state.loaded
       ? notice("info", t("agents.loading"))
       : !status
@@ -330,7 +352,7 @@ export const chatgptTab: Tab = {
   id: "chatgpt",
   title: () => "ChatGPT",
   subtitle: () => t("agents.chatgptSubtitle"),
-  icon: "agents",
+  icon: providerIcon("codex"),
   render: () => h("div", { class: "tab-body" }, providerCard(desktop), chatGptWebCard()),
   onShow: () => {
     void refresh(desktop).then(() => rerender("chatgpt"));
@@ -342,7 +364,7 @@ export const ajanlarTab: Tab = {
   id: "ajanlar",
   title: () => t("agents.title"),
   subtitle: () => t("agents.subtitle"),
-  icon: "cursor",
+  icon: providerIcon("cursor"),
   render: () => h("div", { class: "tab-body" }, providerCard(cursor)),
   onShow: () => {
     void refresh(cursor).then(() => rerender("ajanlar"));

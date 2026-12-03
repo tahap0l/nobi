@@ -347,6 +347,9 @@ careful way:
 - you see the exact change as a diff before anything is written;
 - a dated backup is saved next to the file first (`settings.json.bak-YYYYMMDD-HHMMSS`);
 - your other settings and every other tool's hooks stay exactly as they were;
+- a hook whose program is Nobi's relay counts as Nobi's, so give a command of your own a hook
+  entry of its own, which updates and removal keep, rather than adding it after the relay's;
+  Nobi's status line keeps your `padding` and any other key you set on it;
 - nothing is written until you click, and if the file changes between the preview and your click,
   Nobi refuses and shows you a fresh diff.
 

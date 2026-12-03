@@ -95,7 +95,10 @@ variables for your account**). **Settings → Claude Code** shows the file Nobi 
 2. Nobi shows the change to the file as a **diff**: added lines in green. Your other settings and
    other tools' hooks stay as they are. The diff is worked out on the file's own text, so if the
    write would reformat anything else, you see that too. While the preview is open, nothing else on
-   the page can change what will be written.
+   the page can change what will be written. A hook whose program is Nobi's relay counts as
+   Nobi's: give a command of your own a hook entry of its own, which updates and removal keep,
+   rather than adding it after the relay's. Nobi's status line keeps your `padding` and any other
+   key you set on it.
 3. Look it over and click **Approve and write**. A dated backup is saved next to the file first
    (`settings.json.bak-YYYYMMDD-HHMMSS`; none when there is no file yet). Exactly the previewed
    change is written; if the file changed after the preview, Nobi refuses and offers a fresh
