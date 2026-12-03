@@ -108,8 +108,8 @@ struct Waiting {
     session: String,
     tool: String,
     target: String,
-    /// The path the target resolves to, "" when it is not a path: a session
-    /// grant covers that file only (`rules::SessionGrants`).
+    /// Where a session grant for it holds (`rules::Evaluation::grant_place`):
+    /// the file a path resolves to, or the folder a command runs in.
     resolved: String,
     /// "permission", or "question" / "plan" for Claude's own interactive tools.
     kind: &'static str,
@@ -497,7 +497,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
                 session: session.clone(),
                 tool: tool.clone(),
                 target: a.target.clone(),
-                resolved: a.resolved_path().to_string(),
+                resolved: eval.grant_place.clone(),
                 kind,
                 writes: a.kind == Kind::Write,
                 payload: payload.clone(),

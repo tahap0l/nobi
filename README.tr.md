@@ -469,8 +469,10 @@ Gizli bir ada neredeyse hiç kaynak harcamaz: animasyon döngüsü durur, imleç
 - **Bu oturumda … için tekrar sorma** yalnızca otomatik izin tavanının izin verdiği yerde çıkar:
   varsayılan tavanda DÜŞÜK için, *DÜŞÜK + ORTA* tavanında DÜŞÜK ve ORTA için; tavan kapalıyken hiç
   çıkmaz. Kutu neyi kapsadığını söyler — tam olarak bu komut, bu dosyadaki değişiklikler, bu adres
-  ya da aynı argümanlarla bu araç — ve o oturumda, Nobi yeniden başlayana kadar geçerlidir.
-  Sonraki her istek yine puanlanır; tavanın üstündeki her şey sana geri gelir.
+  ya da aynı argümanlarla bu araç — ve o oturumda, Nobi yeniden başlayana kadar geçerlidir. Bir
+  komut ya da MCP çağrısı yalnızca izin verildiği klasörde kapsanır: `./build.sh` ya da
+  `make install` bir sonraki depoda başka kod çalıştırır. Sonraki her istek yine puanlanır;
+  tavanın üstündeki her şey sana geri gelir.
 - **Terminale bırak**, soruyu Claude Code'un terminaline geri verir.
 - **Sonra** (istek beklerken adanın köşesindeki ✕ bir katlama okuna döner), Esc ya da adayı açma /
   kapatma kısayolu kartı kenara koyar: ada küçülür, küçük ada bir isteğin beklediğini söylemeyi

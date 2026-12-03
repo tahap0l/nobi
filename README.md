@@ -467,8 +467,10 @@ the animation loop stops and the cursor poll parks.
 - **Don't ask again this session for …** is offered only where the auto-allow ceiling allows it:
   LOW with the default ceiling, LOW and MEDIUM with *LOW + MEDIUM*, never with the ceiling off. The
   box says what it covers — this exact command, changes to this file, this address, or this tool
-  with the same arguments — in that session, until Nobi restarts. Each later request is still
-  scored, and anything above the ceiling comes back to you.
+  with the same arguments — in that session, until Nobi restarts. A command or an MCP call is
+  covered only in the folder it was allowed in: `./build.sh` or `make install` runs other code in
+  the next repository. Each later request is still scored, and anything above the ceiling comes
+  back to you.
 - **Hand to terminal** lets Claude Code ask in the terminal instead.
 - **Later** (the ✕ in the island's corner turns into a fold arrow while a request waits), Esc or
   the open/fold hotkey sets the card aside: the island folds to its pill, which keeps saying a

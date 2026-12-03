@@ -153,7 +153,8 @@ the level and a "don't ask again" grant have to match the path both as written a
 leads once `..`, `.`, `~`, `$HOME` and relative parts are resolved — an allow rule for `/work/app/*`
 doesn't cover `/work/app/../../etc/hosts`, nor one for `~/*` cover `~/../../etc/x` — and a path that
 climbs above a folder Nobi can't place (another user's `~bob`, `%APPDATA%`) never passes that
-way. Deny, always-ask and raising rules match the path as written or where it leads, and these
+way. A "don't ask again" grant for a command or an MCP tool's arguments holds only in the folder
+it was given in, spelled as it was: the same words run other code in another repository. Deny, always-ask and raising rules match the path as written or where it leads, and these
 other spellings of it: repeated leading slashes (`//etc/x`), a process's root folder on Linux
 (`/proc/self/root/etc/x`), `/private/etc/x` on macOS, Windows device and object-manager paths
 (`\\?\C:\x`, `\\.\C:\x`, `\??\C:\x`, `\\?\UNC\server\share\x`), this computer's administrative

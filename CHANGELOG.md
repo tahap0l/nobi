@@ -154,6 +154,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   same folder twice (`/w/app` strict and `/w/app/` trusted, or two letter cases on Windows), and
   the later one in the list won: a trusted twin could undo a strict project. The tighter policy
   now holds, in either order.
+- **"Don't ask again" for a command holds in its own folder.** A grant for a command or for an
+  MCP tool's arguments covered the same words in any folder the session moved to, though
+  `./build.sh`, `make install` or `npm run deploy` runs other code in the next repository (a
+  file's grant was already tied to the file). It now holds only in the folder it was given in,
+  spelled as it was; a web address's grant still holds anywhere.
 
 ### Fixed
 - **No "don't ask again" under a rule that always asks.** A request an *Always ask* rule decided

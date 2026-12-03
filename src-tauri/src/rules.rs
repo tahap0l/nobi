@@ -67,14 +67,20 @@ pub struct Evaluation {
     /// as well: a rule that calms a high request down to low makes it a plain
     /// click on its own card, nothing less.
     pub engine_level: Level,
+    /// Where a "don't ask again" grant for this request holds (`grant_place`):
+    /// pipe.rs stores exactly what this evaluation checked.
+    #[serde(skip)]
+    pub grant_place: String,
 }
 
 /// "Don't ask again in this session", granted from the card. In memory only:
 /// a restart forgets them, which is the point.
 ///
-/// A grant is for the target as written and, for a path, for the file it
-/// resolved to at the time (`resolved`, `Assessment::resolved_path`): the same
-/// relative path is another file once the session works in another folder.
+/// A grant is for the target as written and for the place it was given in
+/// (`grant_place`): for a path, the file it resolved to at the time — the same
+/// relative path is another file once the session works in another folder —
+/// and for a command or an MCP call, the folder it ran in, since `./build.sh`
+/// or `make install` runs other code in the next repository.
 ///
 /// A grant also remembers the level it was given at and whether the request
 /// ran outside the sandbox (`dangerouslyDisableSandbox`): it covers the same
@@ -86,8 +92,8 @@ pub struct SessionGrants(Mutex<HashMap<GrantKey, Level>>);
 type GrantKey = (String, String, String, String, bool);
 
 impl SessionGrants {
-    pub fn grant_at(&self, session: &str, tool: &str, target: &str, resolved: &str, unsandboxed: bool, level: Level) {
-        let key = (session.into(), tool.into(), target.into(), resolved.into(), unsandboxed);
+    pub fn grant_at(&self, session: &str, tool: &str, target: &str, place: &str, unsandboxed: bool, level: Level) {
+        let key = (session.into(), tool.into(), target.into(), place.into(), unsandboxed);
         let mut map = self.0.lock().unwrap();
         let stored = map.entry(key).or_insert(level);
         if level > *stored {
@@ -97,8 +103,8 @@ impl SessionGrants {
 
     /// A grant for a sandboxed request at MEDIUM, as the card gives one.
     #[cfg(test)]
-    pub fn grant(&self, session: &str, tool: &str, target: &str, resolved: &str) {
-        self.grant_at(session, tool, target, resolved, false, Level::Medium);
+    pub fn grant(&self, session: &str, tool: &str, target: &str, place: &str) {
+        self.grant_at(session, tool, target, place, false, Level::Medium);
     }
 
     pub fn covers(
@@ -106,16 +112,26 @@ impl SessionGrants {
         session: &str,
         tool: &str,
         target: &str,
-        resolved: &str,
+        place: &str,
         unsandboxed: bool,
         level: Level,
     ) -> bool {
-        let key = (session.into(), tool.into(), target.into(), resolved.into(), unsandboxed);
+        let key = (session.into(), tool.into(), target.into(), place.into(), unsandboxed);
         self.0.lock().unwrap().get(&key).is_some_and(|granted| level <= *granted)
     }
 
     pub fn forget_session(&self, session: &str) {
         self.0.lock().unwrap().retain(|(s, ..), _| s != session);
+    }
+}
+
+/// Where a grant for `a` holds: the file a path resolved to; for a command or
+/// an MCP call, the folder it runs in, as named (`risk::work_folder_as_named`);
+/// a web address in any folder. Anything else is never approved automatically.
+fn grant_place(a: &Assessment, cwd: &str, home: &str) -> String {
+    match a.kind {
+        Kind::Command | Kind::Mcp => format!("folder:{}", risk::work_folder_as_named(cwd, home)),
+        _ => a.resolved_path().to_string(),
     }
 }
 
@@ -934,9 +950,11 @@ fn evaluate_at(
     // push through in a trusted project.
     let engine_level = a.level;
     let may_auto_allow = |l: Level| !manual_review && engine_level < Level::High && cap.is_some_and(|c| l <= c);
+    let place = grant_place(&a, req.cwd, folders.0);
     let verdict = |outcome, by, rule: Option<String>, note: Option<String>, message: Option<String>, a: Assessment| {
         let grantable = a.level <= Level::Medium && may_auto_allow(a.level);
-        Evaluation { assessment: a, outcome, by, rule, note, message, policy: policy.clone(), grantable, engine_level }
+        let (policy, grant_place) = (policy.clone(), place.clone());
+        Evaluation { assessment: a, outcome, by, rule, note, message, policy, grantable, engine_level, grant_place }
     };
 
     if let Some((rule, passed)) = deciding_rule(&settings.rules, req, &a, folders.0) {
@@ -1011,7 +1029,7 @@ fn evaluate_at(
 
     // A grant from the card is still an automatic approval: it obeys the same
     // ceiling as rules and trusted projects (and never goes past medium).
-    if grants.covers(req.session, req.tool, &a.target, a.resolved_path(), unsandboxed(req.input), a.level)
+    if grants.covers(req.session, req.tool, &a.target, &place, unsandboxed(req.input), a.level)
         && a.level <= Level::Medium
         && may_auto_allow(a.level)
     {
@@ -1173,9 +1191,9 @@ mod tests {
         assert!(!e.grantable, "and it cannot be granted for the session either");
 
         let grants = SessionGrants::default();
-        grants.grant("s1", "Bash", "git push --force origin main", "");
         let input = bash("git push --force origin main");
         let req = Request { tool: "Bash", input: &input, cwd: CWD, session: "s1", truncated: false };
+        grants.grant("s1", "Bash", "git push --force origin main", &e.grant_place);
         assert_eq!(evaluate(&req, &with_rule(rescore), &grants).outcome, Outcome::Ask);
     }
 
@@ -1210,7 +1228,7 @@ mod tests {
         assert_eq!((e.assessment.level, e.outcome, e.grantable), (Level::Low, Outcome::Ask, false));
         // A grant stored anyway (an older card) changes nothing.
         let grants = SessionGrants::default();
-        grants.grant("s1", "mcp__notes__search", &e.assessment.target, "");
+        grants.grant("s1", "mcp__notes__search", &e.assessment.target, &e.grant_place);
         let req = Request { tool: "mcp__notes__search", input: &args, cwd: CWD, session: "s1", truncated: false };
         let again = evaluate(&req, &mcp, &grants);
         assert_eq!((again.outcome, again.by), (Outcome::Ask, None));
@@ -1323,7 +1341,7 @@ mod tests {
         let grants = SessionGrants::default();
         let input = bash("npm test");
         let req = Request { tool: "Bash", input: &input, cwd: CWD, session: "s1", truncated: false };
-        grants.grant("s1", "Bash", "npm test", "");
+        grants.grant("s1", "Bash", "npm test", &evaluate(&req, &Settings::default(), &grants).grant_place);
         let off = Settings { auto_allow_max: "none".into(), ..Settings::default() };
         assert_eq!(evaluate(&req, &off, &grants).outcome, Outcome::Ask, "ceiling off: no grants either");
         assert_eq!(evaluate(&req, &Settings::default(), &grants).by, Some("session"), "low under a low ceiling");
@@ -1335,16 +1353,17 @@ mod tests {
         let s = Settings { auto_allow_max: "medium".into(), ..Settings::default() };
         let input = bash("git push origin main");
         let req = Request { tool: "Bash", input: &input, cwd: CWD, session: "s1", truncated: false };
-        assert_eq!(evaluate(&req, &s, &grants).outcome, Outcome::Ask);
-        grants.grant("s1", "Bash", "git push origin main", "");
+        let e = evaluate(&req, &s, &grants);
+        assert_eq!(e.outcome, Outcome::Ask);
+        grants.grant("s1", "Bash", "git push origin main", &e.grant_place);
         assert_eq!(evaluate(&req, &s, &grants).by, Some("session"));
         // Another session is not covered.
         let other = Request { session: "s2", ..req };
         assert_eq!(evaluate(&other, &s, &grants).outcome, Outcome::Ask);
 
         let risky = bash("git push --force");
-        grants.grant("s1", "Bash", "git push --force", "");
         let req = Request { tool: "Bash", input: &risky, cwd: CWD, session: "s1", truncated: false };
+        grants.grant("s1", "Bash", "git push --force", &evaluate(&req, &s, &grants).grant_place);
         assert_eq!(evaluate(&req, &s, &grants).outcome, Outcome::Ask, "high stays with a person");
     }
 
@@ -1829,11 +1848,12 @@ mod tests {
         let s = Settings { auto_allow_max: "medium".into(), ..Settings::default() };
         let grants = SessionGrants::default();
         let cmd = "npm test";
-        grants.grant_at("s1", "Bash", cmd, "", false, Level::Low);
         fn req(input: &Value) -> Request<'_> {
             Request { tool: "Bash", input, cwd: CWD, session: "s1", truncated: false }
         }
         let plain = bash(cmd);
+        let place = evaluate_at(&req(&plain), &s, &grants, ("/home/dev", None)).grant_place;
+        grants.grant_at("s1", "Bash", cmd, &place, false, Level::Low);
         let e = evaluate_at(&req(&plain), &s, &grants, ("/home/dev", None));
         assert_eq!((e.outcome, e.by), (Outcome::Allow, Some("session")));
         // The same command outside the sandbox is another request.
@@ -1848,9 +1868,44 @@ mod tests {
         let e = evaluate_at(&req(&plain), &strict, &grants, ("/home/dev", None));
         assert_ne!(e.by, Some("session"), "{:?}", e.assessment.level);
         // A grant at MEDIUM keeps covering LOW.
-        grants.grant_at("s1", "Bash", cmd, "", false, Level::Medium);
-        assert!(grants.covers("s1", "Bash", cmd, "", false, Level::Low));
-        assert!(!grants.covers("s1", "Bash", cmd, "", true, Level::Low));
+        grants.grant_at("s1", "Bash", cmd, &place, false, Level::Medium);
+        assert!(grants.covers("s1", "Bash", cmd, &place, false, Level::Low));
+        assert!(!grants.covers("s1", "Bash", cmd, &place, true, Level::Low));
+    }
+
+    /// command-grants-ignore-folder: a grant for a command or MCP arguments
+    /// holds in the folder it was given in. `./build.sh` or `make install` runs
+    /// other code in the next repository; a web address is the same anywhere.
+    #[test]
+    fn a_command_grant_holds_in_its_own_folder() {
+        let s = Settings { auto_allow_max: "medium".into(), ..Settings::default() };
+        let grants = SessionGrants::default();
+        let at = |tool: &str, input: &Value, cwd: &str| {
+            let req = Request { tool, input, cwd, session: "s1", truncated: false };
+            evaluate_at(&req, &s, &grants, ("/home/dev", None))
+        };
+        // As the card does: allowed with the box ticked, the grant goes where pipe.rs puts it.
+        let give = |tool: &str, input: &Value, cwd: &str| {
+            let e = at(tool, input, cwd);
+            assert!(e.grantable, "{tool} {input}: {:?}", e.assessment.level);
+            grants.grant_at("s1", tool, &e.assessment.target, &e.grant_place, false, e.assessment.level);
+        };
+        let build = bash("./build.sh");
+        give("Bash", &build, "/work/a");
+        assert_eq!(at("Bash", &build, "/work/a").by, Some("session"));
+        assert_eq!(at("Bash", &build, "/work/a/").by, Some("session"), "the same folder, spelled with a slash");
+        assert_eq!(at("Bash", &build, "/work/b").outcome, Outcome::Ask, "another repository");
+        assert_eq!(at("Bash", &build, "/work/a/sub").outcome, Outcome::Ask, "a folder below is another place");
+        assert_eq!(at("Bash", &build, "/work/A").outcome, Outcome::Ask, "a folder spelled otherwise");
+
+        let write = json!({ "path": "Makefile", "content": "all:" });
+        give("mcp__filesystem__write_file", &write, "/work/a");
+        assert_eq!(at("mcp__filesystem__write_file", &write, "/work/a").by, Some("session"));
+        assert_eq!(at("mcp__filesystem__write_file", &write, "/work/b").outcome, Outcome::Ask);
+
+        let fetch = json!({ "url": "https://docs.example.com/guide", "prompt": "summary" });
+        give("WebFetch", &fetch, "/work/a");
+        assert_eq!(at("WebFetch", &fetch, "/work/b").by, Some("session"), "an address holds in any folder");
     }
 
     #[test]
@@ -2271,7 +2326,7 @@ mod tests {
         assert_eq!(first.outcome, Outcome::Ask);
         assert!(first.grantable);
         assert_eq!(first.assessment.resolved_path(), "/work/app/notes/todo.md");
-        grants.grant("s1", "Write", &first.assessment.target, first.assessment.resolved_path());
+        grants.grant("s1", "Write", &first.assessment.target, &first.grant_place);
         assert_eq!(evaluate(&at(APP), &s, &grants).by, Some("session"), "the same file again");
         // The session works elsewhere now: the same words name another file.
         assert_eq!(evaluate(&at("/work/other"), &s, &grants).outcome, Outcome::Ask);
@@ -2279,7 +2334,7 @@ mod tests {
         let input = json!({ "file_path": "/work/app/src/lib.rs", "content": "x" });
         let req = |cwd| Request { tool: "Write", input: &input, cwd, session: "s1", truncated: false };
         let e = evaluate(&req(APP), &s, &grants);
-        grants.grant("s1", "Write", &e.assessment.target, e.assessment.resolved_path());
+        grants.grant("s1", "Write", &e.assessment.target, &e.grant_place);
         assert_eq!(evaluate(&req(APP), &s, &grants).by, Some("session"));
     }
 
@@ -2516,7 +2571,7 @@ mod tests {
         let listed = json!({ "path": "/work/app", "pattern": "src/**/*.rs" });
         let req = |input| Request { tool: "Glob", input, cwd: APP, session: "s1", truncated: false };
         let first = evaluate(&req(&listed), &Settings::default(), &grants);
-        grants.grant("s1", "Glob", &first.assessment.target, first.assessment.resolved_path());
+        grants.grant("s1", "Glob", &first.assessment.target, &first.grant_place);
         assert_eq!(evaluate(&req(&listed), &Settings::default(), &grants).by, Some("session"));
         let other = json!({ "path": "/work/app", "pattern": "../../etc/**" });
         assert_ne!(evaluate(&req(&other), &Settings::default(), &grants).by, Some("session"));

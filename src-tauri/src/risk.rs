@@ -1741,6 +1741,13 @@ fn work_folder(cwd: &str, home: &str) -> String {
     norm(&leads_to(&resolve("", cwd), home))
 }
 
+/// `work_folder` in its own letter case: what a session grant for a command
+/// is tied to, so it never stretches to a folder spelled otherwise (another
+/// folder on Linux).
+pub(crate) fn work_folder_as_named(cwd: &str, home: &str) -> String {
+    plain(&leads_to(&resolve("", cwd), home))
+}
+
 /// `resolved` written from `~` when it lies in `home`; None otherwise.
 fn home_relative(resolved: &str, home: &str) -> Option<String> {
     let home = resolve("", home);
