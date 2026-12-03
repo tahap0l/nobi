@@ -181,6 +181,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the history's chart/table switch did the same when they redrew their tab; they keep the focus,
   **Health check** stays focused while it runs, and a control that disappears in a redraw hands
   the focus to what takes its place.
+- **A card that ends without you no longer takes the keyboard.** When the assistant was in use,
+  or its shortcut was pressed, while a request waited, the island reopened the assistant and took
+  the keyboard however the card ended — also when it ran out, was answered or handed over in the
+  terminal, or a new prompt dropped it — so what you typed in the terminal or another app went
+  into the assistant. The assistant now comes back only after a card answered with a click on the
+  island; an answer by shortcut leaves the keyboard where it is too.
+- **Shortcuts open a waiting card while it is quiet.** In quiet hours or with an app in full
+  screen, the assistant shortcut and a refused allow shortcut (a question, a plan, a request above
+  LOW) did nothing you could see or hear: the pill only said that a request was waiting. They now
+  open the card, which says why the shortcut could not answer it. A new card still only peeks out
+  while it is quiet.
 - **Deleting Nobi's data deletes Nöbetçi's copy too, and it never comes back.** **Delete the
   application data** left the Nöbetçi folders Nobi had copied its data from (settings, rules and the
   whole history), and the next install copied them back. The uninstaller now removes them and the

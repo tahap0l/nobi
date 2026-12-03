@@ -350,10 +350,11 @@ export class Island {
       // from the open island, it goes back to the overview.
       this.assistantFromPill = this.fsm.state !== "home";
     }
-    // A request waiting for an answer comes first; the assistant follows it.
+    // A request waiting for an answer comes first, opened even while quiet: it
+    // was asked for. The assistant follows it once it is answered on the card.
     if (State.approvals.length) {
-      this.resumeAssistant = true;
-      this.showApprovals();
+      this.showApprovals(true);
+      this.resumeAssistant = State.mode === "expanded";
       return;
     }
     this.fsm.pinned = true;
@@ -488,9 +489,10 @@ export class Island {
 
   /**
    * Opens on the approval card and keeps the island open until it is answered.
-   * While quiet it only peeks out: the compact island says a request is waiting.
+   * While quiet a new card only peeks out — the compact island says a request
+   * is waiting — unless the user asked for it (`explicit`: a shortcut).
    */
-  showApprovals() {
+  showApprovals(explicit = false) {
     this.fsm.pinned = true;
     // The assistant comes back after the card only if it was in use when the
     // card came: it had the keyboard and the island the focus. If the user had
@@ -501,7 +503,7 @@ export class Island {
       this.resumeAssistant = this.keyboardOn && document.hasFocus();
     }
     if (State.mode === "expanded") this.setView("approval");
-    else if (State.isQuiet) {
+    else if (State.isQuiet && !explicit) {
       State.view = "approval";
       this.reveal();
     } else {
@@ -644,15 +646,17 @@ export class Island {
         break;
       case "allow":
         if (!a) break;
+        // A refusal opens the card even while quiet, so it says why: on the
+        // pill, "waiting" comes before any message and quiet mutes the sound.
         if (a.kind !== "permission") {
           // A question or a plan needs its answer, not a keystroke.
-          this.showApprovals();
+          this.showApprovals(true);
           this.flash(t("fl.answerOnCard"), "warn");
         } else if (!isPlainLow(a)) {
           // Keystrokes can be synthesised, so the hotkey only covers low risk, as
           // the engine scored it too (a rule re-scoring a request down does not
           // count). Rust would refuse it anyway; say so rather than fail silently.
-          this.showApprovals();
+          this.showApprovals(true);
           this.flash(t("fl.hotkeyLowOnly"), "error");
           Sound.play("error");
         } else {
@@ -662,20 +666,29 @@ export class Island {
     }
   }
 
-  /** The queue changed: show the next card, or let the island relax. */
-  afterApprovalChange() {
+  /**
+   * The queue changed: show the next card, or let the island relax.
+   * `answeredHere`: the last card was answered on the island, with a click.
+   */
+  afterApprovalChange(answeredHere = false) {
     if (State.approvals.length) {
       if (State.view !== "approval") this.showApprovals();
       return;
     }
+    // The assistant comes back only after a card answered on the island. One
+    // that expired, was answered in the terminal, handed to it or dropped by a
+    // new prompt finds the user elsewhere, or a hotkey answered it from another
+    // app: taking the keyboard then would send their keys into the assistant
+    // (island-ui#0). The wish never outlives the queue (a card left on the
+    // pill while quiet).
+    const resume = this.resumeAssistant && answeredHere;
+    this.resumeAssistant = false;
     // A text box on the answered card (a plan note) is gone with it.
     if (this.typing && !document.activeElement?.closest?.("[data-typing]")) this.endTyping();
     // The assistant or a text field may still hold the keyboard: that pin stays.
     this.fsm.pinned = this.keyboardOn;
     if (State.mode === "expanded" && State.view === "approval") {
       // Back to what the card interrupted: the assistant, or the default view.
-      const resume = this.resumeAssistant;
-      this.resumeAssistant = false;
       if (resume) this.fsm.pinned = true;
       this.setView(resume ? "assistant" : State.defaultView());
       if (resume) this.focusAssistant();
@@ -745,7 +758,7 @@ export class Island {
           : opts.remember
             ? t("out.allowedRemember")
             : t("out.allowed");
-        this.finishApproval(requestId, note, { counted: denied ? "denied" : "approved" });
+        this.finishApproval(requestId, note, { counted: denied ? "denied" : "approved" }, opts.via !== "hotkey");
       })
       .catch((err: unknown) => this.decisionFailed(requestId, err));
   }
@@ -766,7 +779,7 @@ export class Island {
             : back
               ? t("out.planRevise")
               : t("out.planApproved");
-        this.finishApproval(requestId, note, { counted: back ? null : "approved" });
+        this.finishApproval(requestId, note, { counted: back ? null : "approved" }, true);
       })
       .catch((err: unknown) => this.decisionFailed(requestId, err));
   }
@@ -794,7 +807,7 @@ export class Island {
         if (!done.length) return;
         Sound.play("allow");
         this.react("approve");
-        for (const a of done) this.finishApproval(a.requestId, t("out.allowedBatch"), { counted: "approved" });
+        for (const a of done) this.finishApproval(a.requestId, t("out.allowedBatch"), { counted: "approved" }, true);
       })
       .catch((err: unknown) => this.decisionFailed(listedIds[0], err));
   }
@@ -841,11 +854,13 @@ export class Island {
         this.flash(t("fl.holdRequired"), "error");
         break;
       case "hotkey_low_only":
+        if (State.approvals.length) this.showApprovals(true);
         this.flash(t("fl.hotkeyLowOnly"), "error");
         break;
       case "no_hotkey":
         // A "hotkey" decision with no real key press behind it (C-12).
         this.react("surprised");
+        if (State.approvals.length) this.showApprovals(true);
         this.flash(t("fl.noHotkey"), "error");
         break;
       case "needs_answer":
@@ -875,8 +890,9 @@ export class Island {
    * The card is done: its line goes on the session's timeline. `sent`: an
    * answer went to Rust, with the session counter it adds to; that line and
    * that count are taken back if Rust reports it never arrived (C-21).
+   * `answeredHere`: a click on the island answered it (see afterApprovalChange).
    */
-  private finishApproval(requestId: string, note: string, sent?: { counted: Counted }) {
+  private finishApproval(requestId: string, note: string, sent?: { counted: Counted }, answeredHere = false) {
     const a = State.approvals.find((x) => x.requestId === requestId);
     State.removeApproval(requestId);
     if (State.cardWarning?.requestId === requestId) State.cardWarning = null;
@@ -893,7 +909,7 @@ export class Island {
       if (!State.approvals.some((x) => x.sessionId === s.id)) State.setState(s, "working");
     }
     if (this.undelivered.delete(requestId)) this.markUndelivered(requestId);
-    this.afterApprovalChange();
+    this.afterApprovalChange(answeredHere);
     State.notify();
   }
 
