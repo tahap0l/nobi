@@ -607,7 +607,7 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             ("Gizli bilgi / kimlik dosyasına erişiyor", "Accesses secrets or credential files"),
             Tag::Secret,
             // `.env.example` and its kin hold placeholders, not secrets.
-            r#"(\.ssh[\\/]|\bid_(rsa|dsa|ecdsa|ed25519)\b|\.aws[\\/]credentials|\.azure[\\/]|\.config[\\/]gcloud|\.kube[\\/]config|\.docker[\\/]config\.json|\.git-credentials|\.netrc\b|\.npmrc\b|\.pypirc\b|\.pgpass\b|(^|[\s\\/'"=@])\.env(\.[\w-]+)?\b|credentials\.json|\bsecrets?\.(json|ya?ml|toml)\b|\bcmdkey\b|\bvaultcmd\b|get-storedcredential|\bmimikatz\b|\blsass\b|reg(\.exe)?\s+save\s+hklm\\(sam|security|system)|login data|web data|network[\\/]cookies|cookies\.sqlite|\.gnupg[\\/]|wallet\.dat|\.password-store|\bsecurity\s+(find-(generic|internet)-password|dump-keychain|export)\b|library[\\/]+keychains[\\/]|library[\\/]+cookies[\\/])"#,
+            r#"((^|[\s'"=:/\\~(])\.(ssh|gnupg|azure|password-store)([\s'"\\/;&|)<>,]|$)|(^|[\s'"=:/\\~(])\.(aws|kube)([\s'";&|)<>,]|[\\/]?($|[\s'";&|)<>,]))|\bid_(rsa|dsa|ecdsa|ed25519)\b|\.aws[\\/]credentials|\.config[\\/]gcloud|\.kube[\\/]config|\.docker[\\/]config\.json|\.git-credentials|\.netrc\b|\.npmrc\b|\.pypirc\b|\.pgpass\b|(^|[\s\\/'"=@])\.env(\.[\w-]+)?\b|credentials\.json|\bsecrets?\.(json|ya?ml|toml)\b|\bcmdkey\b|\bvaultcmd\b|get-storedcredential|\bmimikatz\b|\blsass\b|reg(\.exe)?\s+save\s+hklm\\(sam|security|system)|login data|web data|network[\\/]cookies|cookies\.sqlite|wallet\.dat|\bsecurity\s+(find-(generic|internet)-password|dump-keychain|export)\b|library[\\/]+keychains[\\/]|library[\\/]+cookies[\\/])"#,
         )
         .except(names_a_template),
         rule(
@@ -1341,7 +1341,7 @@ static READ_PATH_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
         Tag::Secret,
         // Browser stores by their real names (`Cookies`, `cookies.sqlite`,
         // `Login Data`), not every file with "cookies" in it.
-        r"(^|[\\/])\.ssh[\\/]|\bid_(rsa|dsa|ecdsa|ed25519)\b|(^|[\\/])\.env(\.[\w-]+)?$|(^|[\\/_.-])credentials(\.(json|csv|xml|ya?ml|toml|ini|db|txt))?$|(^|[\\/])secrets?\.(json|ya?ml|toml)$|\.(pem|key|pfx|p12|ppk)$|(^|[\\/])\.(npmrc|pypirc|git-credentials|netrc|pgpass)$|[\\/]\.aws[\\/]|[\\/]\.kube[\\/]config$|[\\/]\.gnupg[\\/]|[\\/]library[\\/]keychains[\\/]|[\\/]\.config[\\/]gcloud[\\/]|(^|[\\/])(login data|web data)( for account)?$|(^|[\\/])cookies(\.(sqlite|binarycookies|txt|json|db))?$",
+        r"(^|[\\/])\.ssh[\\/]|(^|[\\/])\.(ssh|aws|gnupg)[\\/]?$|\bid_(rsa|dsa|ecdsa|ed25519)\b|(^|[\\/])\.env(\.[\w-]+)?$|(^|[\\/_.-])credentials(\.(json|csv|xml|ya?ml|toml|ini|db|txt))?$|(^|[\\/])secrets?\.(json|ya?ml|toml)$|\.(pem|key|pfx|p12|ppk)$|(^|[\\/])\.(npmrc|pypirc|git-credentials|netrc|pgpass)$|[\\/]\.aws[\\/]|[\\/]\.kube[\\/]config$|[\\/]\.gnupg[\\/]|[\\/]library[\\/]keychains[\\/]|[\\/]\.config[\\/]gcloud[\\/]|(^|[\\/])(login data|web data)( for account)?$|(^|[\\/])cookies(\.(sqlite|binarycookies|txt|json|db))?$",
     )]
 });
 
@@ -3403,6 +3403,64 @@ fn previews(input: &Value) -> (Option<String>, Option<String>, Vec<EditPreview>)
     (after, before, Vec::new())
 }
 
+/// Secret file names a slash-less search glob may pick at any depth
+/// (ripgrep matches such a glob against each file's name).
+const SECRET_NAMES: &[&str] = &[
+    ".env",
+    ".env.local",
+    ".env.production",
+    "id_rsa",
+    "id_ed25519",
+    "id_ecdsa",
+    "id_dsa",
+    "credentials",
+    "credentials.json",
+    ".npmrc",
+    ".pypirc",
+    ".netrc",
+    ".git-credentials",
+    ".pgpass",
+    "secrets.json",
+    "secrets.yaml",
+    "server.pem",
+    "server.key",
+    "cert.pfx",
+    "cookies.sqlite",
+];
+
+/// What a search glob reaches, for the read rules: its folders as written
+/// (`**/.ssh/**`), and the secret files its last part names at any depth
+/// (`.env*`, `id_*`, `*.pem`). A negated glob (`!…`) excludes, so it adds
+/// nothing; `{a,b}` is written out.
+fn glob_secret_reads(folder: &str, glob: &str, cwd: &str, home: &str, off: &Disabled, found: &mut Found) {
+    for glob in expand_braces(glob.trim()) {
+        if glob.starts_with('!') {
+            continue;
+        }
+        let under = glob_under(folder, &glob);
+        scan_path(&*READ_PATH_RULES, &under, &leads_to(&resolve(cwd, &under), home), off, found);
+        let last = glob.rsplit(['/', '\\']).next().unwrap_or(&glob);
+        for name in SECRET_NAMES.iter().filter(|n| glob_matches(last, n) && !is_template(n)) {
+            let path = glob_under(folder, name);
+            scan_path(&*READ_PATH_RULES, &path, &leads_to(&resolve(cwd, &path), home), off, found);
+        }
+    }
+}
+
+/// `{a,b}` written out once (`.env{,.local}` → `.env`, `.env.local`); a glob
+/// without braces as it is.
+fn expand_braces(glob: &str) -> Vec<String> {
+    let (Some(open), Some(close)) = (glob.find('{'), glob.find('}')) else { return vec![glob.to_string()] };
+    if close < open {
+        return vec![glob.to_string()];
+    }
+    glob[open + 1..close]
+        .split(',')
+        .take(32)
+        .map(|alt| format!("{}{alt}{}", &glob[..open], &glob[close + 1..]))
+        .collect()
+}
+
 /// A Glob pattern written out under the folder it searches: `/work/app` and
 /// `src/**/*.rs` list `/work/app/src/**/*.rs`. A pattern with a root of its
 /// own (`/etc/**`, `~/…`, `C:\…`) lists there, whatever the folder.
@@ -3568,10 +3626,17 @@ pub(crate) fn assess_at(
         // Glob's pattern is a path with wildcards, under its `path` when it has
         // one: both are what it lists, so both are the target. Grep's pattern
         // is a regular expression; only its `path` is a path.
+        // Grep's `glob` picks the files it searches: shown and matched with
+        // its folder, like Glob's pattern (`/home/dev/**/id_*`).
+        let grep_glob = str_field(input, "glob").filter(|g| lower == "grep" && !g.trim().is_empty());
         let path = match (named, pattern) {
             (Some(folder), Some(pattern)) if lower == "glob" => glob_under(folder, pattern),
+            (named, _) if grep_glob.is_some() => glob_under(named.unwrap_or(cwd), grep_glob.unwrap_or("")),
             (named, pattern) => named.or(pattern).unwrap_or("").to_string(),
         };
+        if let Some(glob) = grep_glob {
+            glob_secret_reads(named.unwrap_or(cwd), glob, cwd, home, off, &mut found);
+        }
         let resolved = leads_to(&resolve(cwd, &path), home);
         if !path.is_empty() {
             if named.is_some() || lower != "grep" {
