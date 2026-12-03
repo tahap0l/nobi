@@ -127,6 +127,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   LOW, so a hand edit or an import meant to switch automatic approval off switched it on for
   trusted projects, allow rules and session grants. The limit is now read in any case and spacing,
   and one it doesn't recognise approves nothing, as one it can't read already did.
+- **The CSV export is formula-safe after spaces and tabs too.** A formula in a recorded command
+  was defused where a spreadsheet could start a cell — after a line break, a comma or a semicolon —
+  but not after spaces there, which a reader set to trim them removes, nor after a tab, where rows
+  pasted from a text editor are split. Text after both is now defused as well.
 
 ### Fixed
 - **A long command no longer keeps the card waiting.** A `for … in` list of thousands of long

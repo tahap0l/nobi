@@ -673,10 +673,11 @@ pub fn local_stamp(ts: u64, tz_offset_min: i32) -> String {
 /// One CSV cell. Quoted always; anything in it a spreadsheet could take for a
 /// formula is defused with an apostrophe — the history is full of text a
 /// hostile prompt could have chosen. Not only the cell's start: a reader that
-/// splits rows at line breaks, or that opens a `,` file with `;` (or the other
-/// way round) and does not honour the quotes, cuts the text at those points,
-/// so whatever follows a line break, a `,` or a `;` (and any quotes there)
-/// starts a cell of its own.
+/// splits rows at line breaks, that opens a `,` file with `;` (or the other
+/// way round), or rows pasted from a text editor, which a spreadsheet splits at
+/// tabs, ignore the quotes and cut the text at those points. So whatever
+/// follows a line break, a `,`, a `;` or a tab starts a cell of its own — after
+/// any quotes and spaces there too, which a reader may trim.
 fn cell(s: &str) -> String {
     let text = s.replace("\r\n", "\n").replace('\r', "\n");
     let mut body = String::with_capacity(text.len() + 2);
@@ -686,7 +687,7 @@ fn cell(s: &str) -> String {
             body.push('\'');
         }
         body.push(c);
-        starts_cell = matches!(c, '\n' | ',' | ';') || (starts_cell && c == '"');
+        starts_cell = matches!(c, '\n' | ',' | ';' | '\t') || (starts_cell && (c == '"' || c.is_whitespace()));
     }
     format!("\"{}\"", body.replace('"', "\"\""))
 }
@@ -1255,15 +1256,18 @@ mod tests {
     /// meets no cell that starts like a formula.
     #[test]
     fn a_reader_with_the_other_separator_meets_no_formula() {
-        let hostile = "echo \"a;=WEBSERVICE(CHAR(104)&A2);b\",x,@SUM(1);+2;-3\n=4,\"=5\";\"+6\"\t-7";
+        let hostile = "echo \"a;=WEBSERVICE(CHAR(104)&A2);b\",x,@SUM(1);+2;-3\n=4,\"=5\";\"+6\"\t-7\
+                       \nx\n  =1+1\na, =1+2\na;\t=3\na;\u{A0}=4\n\ta\t=1+1\tb\t\t@x\t\"=y\"";
         let mut e = entry(0, "high", "deny", "user", hostile);
         e.message = "=HYPERLINK(\"x\");@x,+y".into();
         for (sep, other) in [(',', ';'), (';', ',')] {
             let csv = to_csv_by(std::slice::from_ref(&e), sep, |_| 0);
             for line in csv.trim_start_matches('\u{FEFF}').lines().skip(1) {
-                for piece in line.split(other).chain(line.split(sep)) {
-                    let bare = piece.trim_start_matches('"');
-                    assert!(!bare.starts_with(['=', '+', '-', '@', '\t']), "{sep:?} read with {other:?}: {piece:?}");
+                // Split as a reader with the other separator, with this one, or
+                // as a paste of rows (at tabs) would, and trimmed as it may.
+                for piece in line.split(other).chain(line.split(sep)).chain(line.split('\t')) {
+                    let bare = piece.trim_start_matches(|c: char| c == '"' || c.is_whitespace());
+                    assert!(!bare.starts_with(['=', '+', '-', '@']), "{sep:?} read with {other:?}: {piece:?}");
                 }
             }
         }
@@ -1271,6 +1275,11 @@ mod tests {
         assert_eq!(cell("a,-b; c;=d"), "\"a,'-b; c;'=d\"");
         assert_eq!(cell("x,\"=y\""), "\"x,\"\"'=y\"\"\"");
         assert_eq!(cell("plain, text; and more"), "\"plain, text; and more\"");
+        assert_eq!(cell("x\n  =1"), "\"x\n  '=1\"");
+        assert_eq!(cell("a\t=1+1\tb"), "\"a\t'=1+1\tb\"");
+        assert_eq!(cell("\t=1"), "\"'\t'=1\"");
+        assert_eq!(cell("ls\t-la"), "\"ls\t'-la\"");
+        assert_eq!(cell("a;\u{A0}=4"), "\"a;\u{A0}'=4\"");
     }
 
     /// redaction-history#9: every row's time is local time as it was at that

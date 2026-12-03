@@ -376,10 +376,11 @@ some network shares) it uses its own folders as they are and says so in the log;
 belongs to another account is refused.
 
 **Formula-safe CSV.** Every exported cell is quoted, and wherever a spreadsheet could start a new
-cell inside it — at its start, at the start of a line in it, and after a comma or a semicolon, so a
-file opened with the other separator is covered too — text that starts with `=`, `+`, `-`, `@` or a
-tab gets a leading apostrophe, so a spreadsheet shows it as text instead of running it. The
-separator is a comma, or a semicolon for spreadsheets that expect one.
+cell inside it — at its start, at the start of a line in it, and after a comma, a semicolon or a
+tab, so a file opened with the other separator, or rows pasted into a spreadsheet, are covered too —
+text that starts with `=`, `+`, `-`, `@` or a tab, also after spaces a reader may trim, gets a
+leading apostrophe, so a spreadsheet shows it as text instead of running it. The separator is a
+comma, or a semicolon for spreadsheets that expect one.
 
 ### What it does not protect against
 
