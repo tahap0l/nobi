@@ -9,10 +9,19 @@
 //! Anything else gets nothing.
 
 use std::ffi::CStr;
+use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{FileTypeExt, MetadataExt};
-use std::os::unix::io::AsRawFd;
+use std::os::unix::io::{AsRawFd, FromRawFd};
 use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+/// How long a connect may wait for room in the app's listen queue. A Nobi that
+/// is suspended or stuck accepts nothing, and Linux makes a connect to a full
+/// queue wait for as long as the socket's send timeout lets it — without one,
+/// for the event's whole budget (110 s for a permission request). The same
+/// 300 ms Windows gives a busy pipe.
+const CONNECT_WAIT: Duration = Duration::from_millis(300);
 
 /// The home folder of the account we run as, from the user database rather than
 /// `$HOME`: the app and every relay must agree on the socket even when a shell
@@ -53,9 +62,38 @@ pub fn connect() -> Option<UnixStream> {
     if !meta.file_type().is_socket() || meta.uid() != me {
         return None;
     }
-    let stream = UnixStream::connect(&path).ok()?;
+    let stream = connect_within(&path, CONNECT_WAIT)?;
     // Somebody else's server on our socket gets nothing from us.
     (peer_uid(&stream) == Some(me)).then_some(stream)
+}
+
+/// `UnixStream::connect` that gives up once the listen queue has stayed full
+/// for `wait` (`EAGAIN`). The send timeout bounds only the connect: it is taken
+/// off again, so writing the event keeps waiting on the app as before.
+fn connect_within(path: &Path, wait: Duration) -> Option<UnixStream> {
+    let mut addr: libc::sockaddr_un = unsafe { std::mem::zeroed() };
+    addr.sun_family = libc::AF_UNIX as libc::sa_family_t;
+    let bytes = path.as_os_str().as_bytes();
+    if bytes.len() >= addr.sun_path.len() || bytes.contains(&0) {
+        return None;
+    }
+    for (slot, byte) in addr.sun_path.iter_mut().zip(bytes) {
+        *slot = *byte as libc::c_char;
+    }
+    let fd = unsafe { libc::socket(libc::AF_UNIX, libc::SOCK_STREAM | libc::SOCK_CLOEXEC, 0) };
+    if fd < 0 {
+        return None;
+    }
+    // Owns the descriptor from here on: every early return closes it.
+    let stream = unsafe { UnixStream::from_raw_fd(fd) };
+    stream.set_write_timeout(Some(wait)).ok()?;
+    let len = (std::mem::size_of::<libc::sa_family_t>() + bytes.len() + 1) as libc::socklen_t;
+    let rc = unsafe { libc::connect(fd, std::ptr::addr_of!(addr).cast::<libc::sockaddr>(), len) };
+    if rc != 0 {
+        return None;
+    }
+    stream.set_write_timeout(None).ok()?;
+    Some(stream)
 }
 
 /// The user id of the process at the other end, as the kernel saw it at connect.
@@ -138,6 +176,70 @@ mod tests {
         let chain = ancestors(12);
         assert!(!chain.is_empty(), "the test runner has a parent");
         assert!(chain.iter().all(|(pid, name)| *pid > 1 && !name.is_empty()));
+    }
+
+    /// A private folder for a test socket, short enough for `sun_path`.
+    fn socket_dir(tag: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("nobi-t{}-{tag}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    /// A listening socket whose queue holds `backlog` connections, as a Nobi
+    /// that accepts nothing (suspended, stuck) leaves it.
+    fn listen_with(path: &Path, backlog: i32) -> std::os::fd::OwnedFd {
+        use std::os::fd::OwnedFd;
+        let listener = std::os::unix::net::UnixListener::bind(path).unwrap();
+        let fd: OwnedFd = listener.into();
+        assert_eq!(unsafe { libc::listen(fd.as_raw_fd(), backlog) }, 0);
+        fd
+    }
+
+    #[test]
+    fn a_frozen_app_costs_a_connect_300_ms_not_the_budget() {
+        let dir = socket_dir("full");
+        let path = dir.join("s.sock");
+        let _app = listen_with(&path, 0);
+        // The app is there but accepts nothing: the queue fills.
+        let mut held = Vec::new();
+        let started = std::time::Instant::now();
+        while held.len() < 8 {
+            match connect_within(&path, CONNECT_WAIT) {
+                Some(s) => held.push(s),
+                None => break,
+            }
+        }
+        assert!(held.len() < 8, "a backlog of 0 holds only a connection or two");
+        assert!(started.elapsed() < Duration::from_secs(3), "{:?}", started.elapsed());
+        // With the queue full, each further try gives up after about CONNECT_WAIT.
+        let started = std::time::Instant::now();
+        assert!(connect_within(&path, CONNECT_WAIT).is_none());
+        let took = started.elapsed();
+        assert!(took >= Duration::from_millis(250) && took < Duration::from_secs(2), "{took:?}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_listening_app_is_reached_and_writes_are_not_cut_short() {
+        use std::io::{Read, Write};
+        let dir = socket_dir("ok");
+        let path = dir.join("s.sock");
+        let listener = std::os::unix::net::UnixListener::bind(&path).unwrap();
+        let mut stream = connect_within(&path, CONNECT_WAIT).expect("connects");
+        assert_eq!(stream.write_timeout().unwrap(), None, "the connect's limit is taken off");
+        let (mut server, _) = listener.accept().unwrap();
+        stream.write_all(b"hello\n").unwrap();
+        let mut buf = [0u8; 6];
+        server.read_exact(&mut buf).unwrap();
+        assert_eq!(&buf, b"hello\n");
+        // Nobody listening: refused at once.
+        drop(listener);
+        let _ = std::fs::remove_file(&path);
+        let started = std::time::Instant::now();
+        assert!(connect_within(&path, CONNECT_WAIT).is_none());
+        assert!(started.elapsed() < Duration::from_millis(200));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

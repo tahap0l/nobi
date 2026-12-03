@@ -256,10 +256,13 @@ useful it is otherwise.
 
 Claude Code runs the relay on every hook event, so the relay must be fast and must give up
 gracefully. If the app isn't running, the relay exits at once without output. It waits for a busy
-pipe for at most 300 ms, and an event nobody waits on gets a hard 2-second budget. Only a
-permission request waits for an answer, and only once the island has confirmed that the card is
-on screen or queued (800 ms); the app lets go after 108 s and the relay after 110 s. Every
-failure ends the same way: no output, and Claude Code asks in the terminal. For Cursor, "no
+pipe (Windows) or a full listen queue (Linux; macOS refuses one at once) for at most 300 ms, and
+an event nobody waits on gets a hard 2-second budget. Only a permission request waits for an
+answer, and only once the island has confirmed that the card is on screen or queued (800 ms);
+the app lets go after 108 s and the relay after 110 s. An app that is frozen — suspended, or
+stopped in a debugger — still has its connections queued by the system but answers nothing, so a
+permission request then waits the relay's full 110 s. Every failure ends the same way: no output,
+and Claude Code asks in the terminal. For Cursor, "no
 decision" is an explicit `ask`, so Cursor asks the user itself; its hooks stay fail-closed for a
 relay that can't run.
 

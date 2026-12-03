@@ -206,7 +206,8 @@ and Cursor use the same relay through their own hooks.
 
 | Situation | What happens |
 | --- | --- |
-| Nobi isn't running | The relay finds nobody listening, exits at once with no output, and Claude Code asks in the terminal as usual. On Windows, a pipe that exists but is busy gets at most **300 ms**. |
+| Nobi isn't running | The relay finds nobody listening, exits at once with no output, and Claude Code asks in the terminal as usual. A pipe that exists but is busy (Windows), or a socket whose queue stays full (Linux), gets at most **300 ms**. |
+| Nobi is frozen (suspended, stopped in a debugger) | The system still takes the relay's connection, but nothing answers: an event nobody waits on ends within its 2 s, and a permission request waits the relay's full **110 s** before Claude Code asks in the terminal. |
 | The island can't show the card | The app gives the island **800 ms** to confirm that the card is on screen or queued. No confirmation: back to the terminal, and a card confirmed too late leaves the island. |
 | Nobody answers | The app lets go after **108 s** and the relay after **110 s** (the hook itself is registered with a 120 s timeout). Claude Code then asks in the terminal. |
 | The request ends elsewhere | You answer in the terminal, interrupt the turn or close the session: the agent stops waiting, the relay goes, and the card leaves the island at once instead of counting down. The history says **Answered elsewhere**. |

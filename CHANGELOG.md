@@ -167,6 +167,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   counts only from when the approval view was last shown.
 
 ### Fixed
+- **Linux: a Nobi that takes no connections costs a hook 300 ms, not its whole budget.** The
+  relay's connect had no limit on Linux, and a socket whose queue is full — a Nobi suspended or
+  stuck long enough for exited relays to fill it — made it wait out the event's budget: 2 s for
+  every event, 110 s for a permission request. It now gives up after 300 ms, as on Windows; macOS
+  already refused at once. The docs no longer promise that limit for a Nobi that is frozen but
+  still has room in its queue: there a permission request waits the relay's full 110 s.
 - **A rule with an empty Tool applies to every tool, as its row says.** The list showed a blank
   Tool as *All tools* and the editor saved it as `*`, but a rule imported or written by hand with
   `"tool": ""` matched nothing — a deny shown as *All tools → Auto-deny* never denied — and the

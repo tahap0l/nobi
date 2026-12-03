@@ -14,13 +14,18 @@
 // to receive.
 //
 // Claude Code is never blocked by us. Three things guarantee it:
-//   * nobi-hook gives up on connecting within 300 ms (2 s for the whole
-//     event) and exits cleanly if we are closed;
+//   * nobi-hook exits cleanly if we are closed, and gives up on connecting
+//     within 300 ms when we are there but take nothing: a busy pipe on
+//     Windows, a listen queue that stays full on Linux (macOS refuses a full
+//     queue at once). An event nobody waits on has 2 s in all;
 //   * we only wait for a person once the island has *confirmed* the card is on
 //     screen (or queued), so a paused island or a webview that is not listening
 //     costs a few hundred milliseconds, not two minutes;
 //   * whatever happens we drop the connection after the decision timeout, and
 //     the terminal takes over.
+// What none of this covers is this process frozen (suspended, stopped in a
+// debugger): the kernel still queues the relay's connection and frame, nothing
+// here reads them, and a permission request waits the relay's full 110 s.
 //
 // What we write back is a small JSON line (`{"behavior":"deny","message":…,
 // "interrupt":…,"stop":…}`). Turning that into the documented hookSpecificOutput

@@ -204,7 +204,8 @@ relay'i kullanır.
 
 | Durum | Ne olur |
 | --- | --- |
-| Nobi çalışmıyor | Relay dinleyen kimseyi bulamaz, hiçbir çıktı vermeden hemen çıkar ve Claude Code her zamanki gibi terminalde sorar. Windows'ta var olan ama meşgul bir pipe için en fazla **300 ms** bekler. |
+| Nobi çalışmıyor | Relay dinleyen kimseyi bulamaz, hiçbir çıktı vermeden hemen çıkar ve Claude Code her zamanki gibi terminalde sorar. Var olan ama meşgul bir pipe (Windows) ya da kuyruğu dolu kalan bir soket (Linux) için en fazla **300 ms** bekler. |
+| Nobi donmuş (askıya alınmış, hata ayıklayıcıda durdurulmuş) | Sistem relay'in bağlantısını yine alır ama kimse cevap vermez: kimsenin beklemediği bir olay 2 sn'si içinde biter, bir izin isteği ise Claude Code terminalde sormadan önce relay'in tam **110 sn**'sini bekler. |
 | Ada kartı gösteremiyor | Uygulama, kartın ekranda ya da sırada olduğunu doğrulaması için adaya **800 ms** tanır. Doğrulama gelmezse istek terminale döner; geç doğrulanan kart da adadan kalkar. |
 | Kimse yanıt vermiyor | Uygulama **108 sn**, relay **110 sn** sonra bırakır (hook'un kendisi 120 sn zaman aşımıyla kayıtlıdır). Ardından Claude Code terminalde sorar. |
 | İstek başka yerde biter | Terminalde cevaplarsan, turu kesersen ya da oturumu kapatırsan ajan beklemeyi bırakır, relay gider ve kart geri sayımı beklemeden adadan hemen kalkar. Geçmişte **Başka yerde yanıtlandı** yazar. |
