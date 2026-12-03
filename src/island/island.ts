@@ -7,6 +7,7 @@ import { applyMascotPalette } from "../core/mascot-theme";
 import { OwlGreeting } from "../baykus/greeting";
 import { Spring, Tracked, clamp } from "../core/anim";
 import { Bridge, IS_TAURI, IslandBridge, onEvent, type Anchor, type DecisionOptions, type InteractiveResponse } from "../core/bridge";
+import { lastWeek, recapDue, weekId } from "../core/recap";
 import { Sound } from "../core/sound";
 import { State, handBackTo, isPlainLow, type FlashTone, type IslandMode, type IslandView, type Step } from "../core/state";
 import { placed, t } from "../i18n/island";
@@ -102,6 +103,10 @@ export class Island {
   private assistantFromPill = false;
   /** A card interrupted the assistant: it comes back once nothing waits. */
   private resumeAssistant = false;
+  /** The weekly recap was opened from the pill: closing it folds back there. */
+  private recapFromPill = false;
+  /** A recap is being fetched: a second ask waits for it. */
+  private recapLoading = false;
   /** Wakes the loop when the mood can change with nothing happening (a finish fading, sleep). */
   private moodTimer: number | null = null;
   /** Clocks on an open island whose mascot sleeps (the frame loop is stopped). */
@@ -265,8 +270,11 @@ export class Island {
           this.setMode("hidden");
           break;
         case "petit":
-          if (from === "selam") this.greeting.interrupt();
-          else if (from === "hidden") Sound.play("peek");
+          if (from === "selam") {
+            this.greeting.interrupt();
+            // A Monday's recap comes once the greeting has had its moment.
+            window.setTimeout(() => void this.showRecap(false), 1200);
+          } else if (from === "hidden") Sound.play("peek");
           this.requestedView = null;
           this.setMode("compact");
           if (!this.wasInIsland) this.fsm.mouseLeft();
@@ -495,6 +503,57 @@ export class Island {
     State.notify();
   }
 
+  /**
+   * Last week's numbers from the history. `manual` (the tray): now, any day.
+   * Otherwise once a week from Monday morning (recap.ts `recapDue`), with the
+   * recap and the history on, and only while the island is free: no request
+   * waiting, not paused or quiet, not in use. A week without a request is
+   * marked seen without a word.
+   */
+  async showRecap(manual: boolean) {
+    if (this.recapLoading) return;
+    const now = new Date();
+    const auto = State.settings.recapEnabled && State.settings.auditEnabled;
+    const week = manual ? weekId(lastWeek(now)) : auto ? recapDue(now, seenRecap()) : null;
+    if (!week || (!manual && !this.freeForRecap())) return;
+    const starts = lastWeek(now);
+    this.recapLoading = true;
+    const data = await IslandBridge.recap(starts, now.getTimezoneOffset()).finally(() => {
+      this.recapLoading = false;
+    });
+    if (!data) {
+      if (manual) this.flash(t("recap.off"), "info");
+      else markRecapSeen(week);
+      return;
+    }
+    if (!manual) {
+      if (data.total === 0) {
+        markRecapSeen(week);
+        return;
+      }
+      // Still free after the wait, or it waits for the next chance.
+      if (!this.freeForRecap()) return;
+    }
+    // A waiting request comes first; the tray can ask again after it.
+    if (State.approvals.length) return;
+    markRecapSeen(week);
+    State.recap = { week, starts, data };
+    this.recapFromPill = this.fsm.state !== "home";
+    this.setView("recap");
+    State.notify();
+  }
+
+  private freeForRecap(): boolean {
+    return (
+      !State.paused &&
+      !State.isQuiet &&
+      !State.approvals.length &&
+      State.mode !== "expanded" &&
+      this.fsm.state !== "selam" &&
+      !this.keyboardOn
+    );
+  }
+
   /** Session detail: timeline, counters, go to window. */
   showSession(id: string) {
     if (!State.session(id)) return;
@@ -505,9 +564,10 @@ export class Island {
 
   /** Back from the session view or the assistant (its ← button, Esc, its hotkey). */
   backToOverview() {
-    const fromAssistant = State.view === "assistant";
+    const fromPill =
+      (State.view === "assistant" && this.assistantFromPill) || (State.view === "recap" && this.recapFromPill);
     State.detailId = null;
-    if (fromAssistant && this.assistantFromPill && !State.approvals.length) {
+    if (fromPill && !State.approvals.length) {
       // Opened from the pill: closing it puts the island back the way it was.
       this.collapse();
       return;
@@ -1358,6 +1418,8 @@ export class Island {
         return !State.approvals.length && !this.typing && State.sessions.length === 0;
       case "empty":
         return !State.approvals.length && !this.typing && State.sessions.length > 0;
+      case "recap":
+        return !State.recap;
       default:
         return false;
     }
@@ -1392,5 +1454,24 @@ export class Island {
     this.pushedRect = { x: -1, y: -1, w: -1, h: -1 };
     this.applyGeometry();
     State.notify();
+  }
+}
+
+/** Which week's recap was last shown (recap.ts `weekId`), kept by the island. */
+const RECAP_SEEN_KEY = "nobi.recapSeen";
+
+function seenRecap(): string | null {
+  try {
+    return localStorage.getItem(RECAP_SEEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function markRecapSeen(week: string) {
+  try {
+    localStorage.setItem(RECAP_SEEN_KEY, week);
+  } catch {
+    /* storage off: the recap may come again; nothing worse */
   }
 }

@@ -7,6 +7,7 @@
 import { OwlEngine, type OwlEmote, type OwlMood } from "./baykus/owl";
 import { Bridge, type RiskAssessment, type RiskFinding } from "./core/bridge";
 import { applyMascotPalette, MASCOT_THEMES, type MascotTheme } from "./core/mascot-theme";
+import { lastWeek, weekId } from "./core/recap";
 import { State } from "./core/state";
 import { getLang } from "./i18n/core";
 import { injectHook } from "./island/hooks";
@@ -367,6 +368,39 @@ export function runDemo(island: Island, name: string) {
       sessions(island);
       island.setView("overview");
       break;
+    case "recap": {
+      // Last week's numbers as the history would give them (no Rust here).
+      sessions(island);
+      const starts = lastWeek(new Date());
+      const day = (i: number, allow: number, deny: number, none = 0) => {
+        const d = new Date(starts[i]);
+        const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        return { date, allow, deny, none };
+      };
+      const quiet = params.has("quiet");
+      const days = quiet
+        ? [0, 1, 2, 3, 4, 5, 6].map((i) => day(i, 0, 0))
+        : [day(0, 9, 1), day(1, 23, 2, 1), day(2, 14, 0), day(3, 11, 1), day(4, 17, 2, 1), day(5, 2, 0), day(6, 0, 0)];
+      const sum = (k: "allow" | "deny" | "none") => days.reduce((n, d) => n + d[k], 0);
+      State.recap = {
+        week: weekId(starts),
+        starts,
+        data: {
+          total: sum("allow") + sum("deny") + sum("none"),
+          allowed: sum("allow"),
+          denied: sum("deny"),
+          unanswered: sum("none"),
+          automatic: quiet ? 0 : 31,
+          serious: quiet ? 0 : 4,
+          days,
+          topProject: quiet ? null : ["nobi", 41],
+          topTool: quiet ? null : ["Bash", 52],
+          medianMs: quiet ? 0 : 3400,
+        },
+      };
+      island.setView("recap");
+      break;
+    }
     case "agent": {
       // A tool Nobi only shows (`nobi-hook --agent aider`): its request waits in
       // its own window, and the island only says so.

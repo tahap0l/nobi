@@ -174,6 +174,30 @@ pub struct Stats {
     pub median_ms: u64,
 }
 
+/// The island's weekly recap: last week's counts, the busiest day and the most
+/// frequent project and tool, from the history. No command, path or message.
+#[derive(Debug, Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Recap {
+    pub total: usize,
+    pub allowed: usize,
+    pub denied: usize,
+    pub unanswered: usize,
+    /// Decided without a person: rule, trusted project or session grant.
+    pub automatic: usize,
+    /// HIGH and CRITICAL requests.
+    pub serious: usize,
+    /// The seven days, oldest first.
+    pub days: Vec<Day>,
+    pub top_project: Option<(String, usize)>,
+    pub top_tool: Option<(String, usize)>,
+    /// Median time a person took to decide, ms.
+    pub median_ms: u64,
+}
+
+/// A recap covers one week.
+pub const RECAP_DAYS: usize = 7;
+
 fn rank(level: &str) -> u8 {
     match level {
         "medium" => 1,
@@ -590,6 +614,26 @@ impl Log {
         waits.sort_unstable();
         s.median_ms = waits.get(waits.len() / 2).copied().unwrap_or(0);
         s
+    }
+
+    /// The recap of the week between `day_starts` — its eight local midnights,
+    /// oldest first, as the viewer's clock has them. None when they cannot be
+    /// a week of local midnights: a recap never falls back to another week.
+    pub fn recap(&self, day_starts: &[f64], tz_offset_min: i32) -> Option<Recap> {
+        local_midnights(day_starts, RECAP_DAYS)?;
+        let s = self.stats(RECAP_DAYS as u32, tz_offset_min, Some(day_starts));
+        Some(Recap {
+            total: s.total,
+            allowed: s.allowed,
+            denied: s.denied,
+            unanswered: s.unanswered,
+            automatic: s.automatic,
+            serious: s.high + s.critical,
+            days: s.days,
+            top_project: s.top_projects.into_iter().next(),
+            top_tool: s.top_tools.into_iter().next(),
+            median_ms: s.median_ms,
+        })
     }
 
     pub fn clear(&self) -> std::io::Result<()> {
@@ -1031,6 +1075,51 @@ mod tests {
         assert_eq!(per_day(&s), [("2026-03-07", 1), ("2026-03-08", 1)]);
         let old = log.stats_at(now, 2, 240, None);
         assert_eq!(per_day(&old), [("2026-03-07", 0), ("2026-03-08", 2)]);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn the_recap_counts_last_week_only_and_never_another() {
+        let dir = tmp("recap");
+        let log = Log::new(&dir);
+        // Monday 23 to Sunday 29 November 2026, UTC.
+        let monday = utc(2026, 11, 23, 0, 0);
+        let at = |ts: i64, level: &str, decision: &str, by: &str, project: &str, tool: &str| Entry {
+            project: project.into(),
+            tool: tool.into(),
+            ..entry(ts as u64, level, decision, by, "x")
+        };
+        for e in [
+            at(monday - HOUR_MS, "critical", "deny", "user", "before", "Bash"), // Sunday before: outside
+            at(monday + HOUR_MS, "low", "allow", "user", "nobi", "Bash"),
+            at(monday + DAY_MS + HOUR_MS, "high", "allow", "user", "nobi", "Bash"),
+            at(monday + DAY_MS + 2 * HOUR_MS, "critical", "deny", "user", "shop", "Write"),
+            at(monday + DAY_MS + 3 * HOUR_MS, "low", "allow", "rule", "nobi", "Read"),
+            at(monday + 6 * DAY_MS + 23 * HOUR_MS, "medium", "none", "timeout", "shop", "Bash"),
+            at(monday + 7 * DAY_MS, "low", "allow", "user", "after", "Edit"), // the next Monday: outside
+        ] {
+            log.append(e, 10).unwrap();
+        }
+        let starts: Vec<f64> = (0..=7).map(|d| (monday + d * DAY_MS) as f64).collect();
+        let r = log.recap(&starts, 0).expect("a week of midnights");
+        assert_eq!((r.total, r.allowed, r.denied, r.unanswered, r.automatic, r.serious), (5, 3, 1, 1, 1, 2));
+        assert_eq!(r.days.len(), 7);
+        assert_eq!(r.days[0].date, "2026-11-23");
+        assert_eq!(r.days.iter().map(|d| d.allow + d.deny + d.none).collect::<Vec<_>>(), [1, 3, 0, 0, 0, 0, 1]);
+        assert_eq!(r.top_project, Some(("nobi".to_string(), 3)));
+        assert_eq!(r.top_tool, Some(("Bash".to_string(), 3)));
+
+        // Anything but a week of local midnights: no recap, never the last seven days instead.
+        assert!(log.recap(&starts[..7], 0).is_none(), "six days");
+        let mut bent = starts.clone();
+        bent[3] += 5.0 * HOUR_MS as f64;
+        assert!(log.recap(&bent, 0).is_none(), "a 29-hour day");
+        assert!(log.recap(&[], 0).is_none());
+
+        // An empty week is a recap of nothing.
+        let empty: Vec<f64> = (0..=7).map(|d| (monday - 14 * DAY_MS + d * DAY_MS) as f64).collect();
+        let none = log.recap(&empty, 0).unwrap();
+        assert_eq!((none.total, none.top_project, none.top_tool), (0, None, None));
         let _ = std::fs::remove_dir_all(dir);
     }
 

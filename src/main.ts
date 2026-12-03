@@ -60,6 +60,9 @@ async function main() {
         if (State.paused) island.togglePause();
         island.setView(State.defaultView());
         break;
+      case "recap":
+        void island.showRecap(true);
+        break;
       case "pause":
         island.togglePause();
         if (State.paused && !State.approvals.length) island.fsm.forceHidden();

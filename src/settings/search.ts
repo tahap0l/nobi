@@ -161,6 +161,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
     desc: "hist.recordingDesc",
     rows: [
       { label: "hist.keep" },
+      { label: "hist.recap", hint: "hist.recapHint" },
       { label: "hist.maxSize", hint: "hist.maxSizeHint" },
       { label: "hist.range", hint: "hist.rangeNote" },
       { label: "hist.clear", hint: "hist.clearHint" },

@@ -14,6 +14,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   get no card and no answer — the island says it asks in its own window — and each one goes in
   the history as left to the agent. Names are lowercase, at most 24 characters, and can't be
   Claude's, Codex's, Cursor's, ChatGPT's or Nobi's own.
+- **Weekly recap.** From Monday morning on, the first time the island is free — no request
+  waiting, not paused, not quiet, not in use — it shows last week's numbers from the history once:
+  requests, allowed, denied and automatic decisions, a bar a day, the busiest day, high or critical
+  requests, the median decision time and the project and tool with the most requests. A week
+  without a request is skipped. **Weekly recap** in the tray menu opens it any day; a switch in
+  Settings → History turns the Monday showing off. It is counted on this computer from the history
+  and needs the history on.
 - **Plan limits at a glance.** With the opt-in status line, the header names whichever plan
   window — 5-hour or weekly — is nearer its cap (it used to show the 5-hour one only), and the
   compact island shows it once it is 80 % used, coloured like its meter, with the reset time on

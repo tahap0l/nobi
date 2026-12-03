@@ -221,6 +221,8 @@ pub struct Settings {
     pub audit_enabled: bool,
     /// The log rolls over past this size.
     pub audit_max_mb: u32,
+    /// On a Monday, the island shows last week's numbers from the history once.
+    pub recap_enabled: bool,
 }
 
 impl Default for Settings {
@@ -292,6 +294,7 @@ impl Default for Settings {
 
             audit_enabled: true,
             audit_max_mb: 10,
+            recap_enabled: true,
         }
     }
 }

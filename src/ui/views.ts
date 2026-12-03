@@ -10,11 +10,13 @@ import type { OwlEmote, OwlMood } from "../baykus/owl";
 import {
   IslandBridge, type Anchor, type DecisionOptions, type InteractiveResponse, type RiskAssessment, type RiskLevel,
 } from "../core/bridge";
+import { busiestDay } from "../core/recap";
 import { Sound } from "../core/sound";
 import {
   LEVEL_ORDER, SESSION_QUIET_MS, State, handBackTo, isBatchable, isPlainLow, needsHold, terminalOnly,
   type Approval, type FlashTone, type IslandView, type Session, type SessionState,
 } from "../core/state";
+import { getLang } from "../i18n/core";
 import { placed, t } from "../i18n/island";
 import { HEADER_H, PANEL_H } from "../island/layout";
 import { clear, h, icon } from "./dom";
@@ -1920,6 +1922,104 @@ function buildApproval(actions: ViewActions): ViewHost {
   };
 }
 
+// ── Weekly recap ──────────────────────────────────────────────────────────────
+
+/**
+ * Last week's numbers from the history (State.recap): four counts, a bar a day,
+ * then the busiest day, the serious requests, decision time and the top project
+ * and tool. Project and tool names come from the history: text nodes only.
+ */
+function buildRecap(actions: ViewActions): ViewHost {
+  const range = h("span", { class: "recap-range" });
+  const head = h("div", { class: "recap-head" }, h("strong", { text: t("recap.title") }), range);
+  const tiles = h("div", { class: "recap-tiles" });
+  const bars = h("div", { class: "recap-bars" });
+  const facts = h("ul", { class: "recap-facts" });
+  const note = h("p", { class: "recap-note", text: t("recap.local") });
+  const history = h("button", { class: "btn btn-ghost btn-small", text: t("recap.history"), onclick: () => actions.openSettings("gecmis") });
+  const close = h("button", { class: "btn btn-primary btn-small", text: t("recap.close"), onclick: () => actions.back() });
+  const el = h(
+    "div",
+    { class: "view view-recap" },
+    head,
+    tiles,
+    bars,
+    facts,
+    h("div", { class: "recap-foot" }, note, history, close),
+  );
+  let shown = "";
+
+  // Esc closes it, as it leaves the session view.
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || e.defaultPrevented || !el.isConnected) return;
+    if (State.mode !== "expanded" || State.view !== "recap") return;
+    e.preventDefault();
+    actions.back();
+  });
+
+  const dayName = (date: string, style: "long" | "narrow") => {
+    const [y, m, d] = date.split("-").map(Number);
+    return new Intl.DateTimeFormat(getLang(), { weekday: style }).format(new Date(y, m - 1, d));
+  };
+
+  return {
+    el,
+    height: () => Math.max(200, HEADER_H + el.offsetHeight + 12),
+    sync() {
+      const recap = State.recap;
+      if (!recap) return;
+      const key = `${recap.week}|${getLang()}|${recap.data.total}`;
+      if (key === shown) return;
+      shown = key;
+      const r = recap.data;
+      const fmt = new Intl.DateTimeFormat(getLang(), { day: "numeric", month: "short" });
+      range.textContent = `${fmt.format(recap.starts[0])} – ${fmt.format(recap.starts[7] - 1)}`;
+
+      const tile = (n: number, label: string, tone = "") =>
+        h("div", { class: `recap-tile ${tone}` }, h("span", { class: "recap-n", text: String(n) }), h("span", { text: label }));
+      tiles.replaceChildren(
+        tile(r.total, t("recap.requests")),
+        tile(r.allowed, t("recap.allowed"), r.allowed ? "ok" : ""),
+        tile(r.denied, t("recap.denied"), r.denied ? "bad" : ""),
+        tile(r.automatic, t("recap.automatic")),
+      );
+
+      const most = Math.max(1, ...r.days.map((d) => d.allow + d.deny + d.none));
+      const busiest = busiestDay(r.days);
+      bars.replaceChildren(
+        ...r.days.map((d, i) => {
+          const n = d.allow + d.deny + d.none;
+          const fill = h("span", { class: "recap-fill" });
+          fill.style.height = `${Math.round((n / most) * 100)}%`;
+          return h(
+            "div",
+            {
+              class: `recap-day${i === busiest ? " top" : ""}`,
+              title: t("recap.dayTip", { day: dayName(d.date, "long"), n, allow: d.allow, deny: d.deny, none: d.none }),
+            },
+            h("span", { class: "recap-bar" }, fill),
+            h("span", { class: "recap-dow", text: dayName(d.date, "narrow") }),
+          );
+        }),
+      );
+      bars.hidden = r.total === 0;
+
+      const lines: string[] = [];
+      if (r.total === 0) lines.push(t("recap.quiet"));
+      if (busiest != null) {
+        const d = r.days[busiest];
+        lines.push(t("recap.busiest", { day: dayName(d.date, "long"), n: d.allow + d.deny + d.none }));
+      }
+      if (r.serious) lines.push(t("recap.serious", { n: r.serious }));
+      if (r.unanswered) lines.push(t("recap.unanswered", { n: r.unanswered }));
+      if (r.medianMs > 0) lines.push(t("recap.median", { d: duration(r.medianMs) }));
+      if (r.topProject) lines.push(t("recap.topProject", { name: r.topProject[0], n: r.topProject[1] }));
+      if (r.topTool) lines.push(t("recap.topTool", { name: r.topTool[0], n: r.topTool[1] }));
+      facts.replaceChildren(...lines.map((line) => h("li", { text: line })));
+    },
+  };
+}
+
 // ── Greeting placeholder (the canvas lives in the island) ────────────────────
 
 function buildGreeting(): ViewHost {
@@ -1935,6 +2035,7 @@ export function buildViews(actions: ViewActions): { header: ViewHost; views: Map
       ["overview", buildOverview(actions)],
       ["session", buildSession(actions)],
       ["empty", buildEmpty(actions)],
+      ["recap", buildRecap(actions)],
       ["approval", buildApproval(actions)],
       [
         "assistant",

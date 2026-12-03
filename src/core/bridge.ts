@@ -6,6 +6,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
 import { defineMessages } from "../i18n/core";
 import type { Settings } from "./settings-model";
+import { asRecap } from "./recap";
 
 export const IS_TAURI =
   typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -552,6 +553,13 @@ export const IslandBridge = {
    * call is never mistaken for "not quiet" (the island's 60 s check, C-14).
    */
   quietNow: () => callOrThrow<QuietReason>("quiet_state"),
+  /**
+   * Last week's recap from the history (`island_recap`): null while the history
+   * is off, outside the app, or when `dayStarts` aren't the week's eight local
+   * midnights (recap.ts `lastWeek`).
+   */
+  recap: (dayStarts: number[], tzOffsetMin: number) =>
+    call<unknown>("island_recap", { dayStarts, tzOffsetMin }).then(asRecap),
 };
 
 export async function onEvent<T>(name: string, handler: (payload: T) => void) {

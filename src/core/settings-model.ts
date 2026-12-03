@@ -103,6 +103,8 @@ export interface Settings {
   // History
   auditEnabled: boolean;
   auditMaxMb: number;
+  /** On a Monday, the island shows last week's numbers from the history once. */
+  recapEnabled: boolean;
 }
 
 export const ALL_EVENTS = [
@@ -193,6 +195,7 @@ export const DEFAULT_SETTINGS: Settings = {
   hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "", assistant: "Ctrl+Alt+Space" },
   auditEnabled: true,
   auditMaxMb: 10,
+  recapEnabled: true,
 };
 
 export function newRule(): UserRule {

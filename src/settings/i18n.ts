@@ -1433,6 +1433,12 @@ const M = {
   "hist.kpi.denied": ["Ret", "Denied"],
   "hist.kpi.none": ["Cevapsız", "No answer"],
   "hist.kpi.auto": ["Otomatik", "Automatic"],
+  "hist.recap": ["Pazartesi haftalık özet", "Weekly recap on Mondays"],
+  "hist.recapHint": [
+    "Pazartesi sabahından sonra ada boş olduğu ilk anda geçen haftanın sayılarını bu geçmişten bir kez gösterir: istekler, kararlar, en yoğun gün, en çok istek gelen proje ve araç. Hiçbir şey bu bilgisayardan çıkmaz. Tepsi menüsündeki “Haftalık özet” onu her zaman açar.",
+    "From Monday morning on, the first time the island is free, it shows last week's numbers from this history once: requests, decisions, the busiest day, the project and tool with the most requests. Nothing leaves this computer. “Weekly recap” in the tray menu opens it any time.",
+  ],
+  "hist.recapNeedsHistory": ["Geçmiş kapalıyken özetlenecek bir hafta yok.", "With the history off there is no week to sum up."],
   "hist.kpi.median": ["Karar süren", "Decision time"],
   "hist.kpi.lastDays": ["son {n} gün", "last {n} days"],
   "hist.kpi.withoutYou": ["{pct} · sensiz", "{pct} · not asked"],

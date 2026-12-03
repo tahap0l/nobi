@@ -1,4 +1,5 @@
-// Notification-area icon: Open, Settings, Pause, Do not disturb, Desktop mascot, Quit.
+// Notification-area icon: Open, Weekly recap, Settings, Pause, Do not disturb,
+// Desktop mascot, Quit.
 
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
@@ -11,6 +12,8 @@ const TRAY_ID: &str = "nobi";
 
 fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let open = MenuItem::with_id(app, "open", pick("Open Nobi", "Nobi'yi aç"), true, None::<&str>)?;
+    // Last week's numbers on the island (src/island/island.ts showRecap), any day.
+    let recap = MenuItem::with_id(app, "recap", pick("Weekly recap", "Haftalık özet"), true, None::<&str>)?;
     let settings = MenuItem::with_id(app, "settings", pick("Settings…", "Ayarlar…"), true, None::<&str>)?;
     let pause = MenuItem::with_id(app, "pause", pick("Pause / resume", "Duraklat / devam et"), true, None::<&str>)?;
     let dnd =
@@ -25,7 +28,7 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let quit = MenuItem::with_id(app, "quit", pick("Quit", "Çıkış"), true, None::<&str>)?;
     let sep1 = PredefinedMenuItem::separator(app)?;
     let sep2 = PredefinedMenuItem::separator(app)?;
-    Menu::with_items(app, &[&open, &sep1, &settings, &pause, &dnd, &buddy, &sep2, &quit])
+    Menu::with_items(app, &[&open, &recap, &sep1, &settings, &pause, &dnd, &buddy, &sep2, &quit])
 }
 
 pub fn build(app: &AppHandle) -> tauri::Result<()> {

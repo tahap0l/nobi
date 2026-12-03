@@ -847,6 +847,15 @@ function render(): HTMLElement {
         ),
       ),
       row(
+        t("hist.recap"),
+        t(s.auditEnabled ? "hist.recapHint" : "hist.recapNeedsHistory"),
+        toggle(s.recapEnabled, (v) => update((x) => (x.recapEnabled = v)), {
+          label: t("hist.recap"),
+          fk: "recapEnabled",
+          disabled: !s.auditEnabled,
+        }),
+      ),
+      row(
         t("hist.maxSize"),
         t("hist.maxSizeHint"),
         slider({

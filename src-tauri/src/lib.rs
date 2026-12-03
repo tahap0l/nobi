@@ -918,6 +918,17 @@ fn audit_stats(
     log.stats(days, tz_offset_min, day_starts.as_deref())
 }
 
+/// Last week's recap for the island: counts from the history, nothing else. None
+/// while the history is off (it would sum up a week it didn't keep) or when
+/// `day_starts` aren't the week's eight local midnights.
+#[tauri::command(async)]
+fn island_recap(log: State<'_, audit::Log>, day_starts: Vec<f64>, tz_offset_min: i32) -> Option<audit::Recap> {
+    if !settings::load().audit_enabled {
+        return None;
+    }
+    log.recap(&day_starts, tz_offset_min)
+}
+
 /// Every project in the history, most frequent first — for filters and suggestions.
 #[tauri::command(async)]
 fn audit_projects(log: State<'_, audit::Log>) -> Vec<(String, usize)> {
@@ -1340,6 +1351,7 @@ pub fn run() {
             risk_categories,
             audit_query,
             audit_stats,
+            island_recap,
             audit_clear,
             audit_export,
             audit_projects,
@@ -1515,6 +1527,7 @@ mod tests {
             | "island_media_control"
             | "island_stats"
             | "island_weather"
+            | "island_recap"
             | "assistant_open"
             | "assistant_ask"
             | "assistant_apps"

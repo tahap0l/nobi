@@ -1,6 +1,6 @@
 # Nobi Privacy Policy
 
-**Last updated: November 22, 2026**
+**Last updated: December 3, 2026**
 
 Nobi is a desktop application that helps you review AI coding-agent permission requests and
 prepare messages for AI agents. It runs on your computer and does not require an account.
@@ -11,7 +11,9 @@ Nobi does not send telemetry, analytics, crash reports, or update checks. Settin
 history, and logs are stored locally on your computer. Prompt drafts and rewritten messages are not
 saved to history. Before request text is written to history or shown in a notification, Nobi
 masks recognized secrets such as API tokens, passwords, and private keys. The approval card shows
-the request in full so you can review what you are approving.
+the request in full so you can review what you are approving. The weekly recap is counted from that
+history on your computer, and the island keeps only the last plan-limit percentages Claude Code
+reported and which week's recap it last showed.
 
 ## Optional AI message review
 
@@ -82,7 +84,7 @@ open an issue at <https://github.com/tahap0l/nobi/issues>.
 
 # Nobi Gizlilik Politikası
 
-**Son güncelleme: 22 Kasım 2026**
+**Son güncelleme: 3 Aralık 2026**
 
 Nobi, yapay zekâ kodlama ajanlarının izin isteklerini incelemene ve ajanlara göndereceğin
 mesajları hazırlamana yardımcı olan bir masaüstü uygulamasıdır. Bilgisayarında çalışır ve hesap
@@ -94,7 +96,8 @@ Nobi telemetri, analiz, çökme raporu veya güncelleme kontrolü göndermez. Ay
 ve kayıtlar bilgisayarında tutulur. Mesaj taslakları ve düzeltilmiş metinler geçmişe kaydedilmez.
 İstek geçmişe yazılmadan veya bildirimde gösterilmeden önce API anahtarı, parola ve özel anahtar gibi
 tanınan sırlar maskelenir. Onay kartı, neye izin verdiğini inceleyebilmen için isteği eksiksiz
-gösterir.
+gösterir. Haftalık özet bilgisayarındaki bu geçmişten sayılır; ada yalnızca Claude Code'un bildirdiği
+son plan limiti yüzdelerini ve en son hangi haftanın özetini gösterdiğini saklar.
 
 ## İsteğe bağlı yapay zekâ ile mesaj inceleme
 

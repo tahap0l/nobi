@@ -43,6 +43,7 @@ commands.allow = [
   "island_media_control",
   "island_stats",
   "island_weather",
+  "island_recap",
   "assistant_open",
   "assistant_ask",
   "assistant_apps",
