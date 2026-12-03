@@ -397,11 +397,14 @@ function buildAgenda(openDay: { day: string }) {
     draw();
   };
 
+  /** The day a save goes to: an edit keeps its item's day, a new note takes the card's. */
+  const targetDay = () => editing?.date ?? openDay.day;
   /** A time already gone by on the day being edited: its reminder can never come. */
   const pastTime = () => {
     if (!clock.value) return false;
     const today = dayKey(new Date());
-    return openDay.day < today || (openDay.day === today && clock.value < hhmm(new Date()));
+    const day = targetDay();
+    return day < today || (day === today && clock.value < hhmm(new Date()));
   };
   const paintNote = (error = "") => {
     note.classList.toggle("error", !!error);
@@ -413,11 +416,15 @@ function buildAgenda(openDay: { day: string }) {
     note.title = note.textContent ?? "";
   };
 
+  const paintEditorTitle = () => {
+    editorTitle.textContent = `${dayName(targetDay())} · ${editing ? local("düzenle", "edit") : local("yeni not", "new note")}`;
+  };
+
   function openEditor(item: AgendaItem | null) {
     editing = item;
     text.value = item?.text ?? text.value;
     clock.value = item?.time ?? (item ? "" : clock.value);
-    editorTitle.textContent = `${dayName(openDay.day)} · ${item ? local("düzenle", "edit") : local("yeni not", "new note")}`;
+    paintEditorTitle();
     save.lastElementChild!.textContent = item ? local("Kaydet", "Save") : local("Ekle", "Add");
     form.hidden = false;
     el.classList.add("editing");
@@ -490,6 +497,12 @@ function buildAgenda(openDay: { day: string }) {
         : [h("li", { class: "agenda-empty", text: local("Ekle'ye bas, yaz, Enter ile kaydet. Saat verirsen hatırlatırım.", "Press Add, type, save with Enter. Give it a time and I'll remind you.") })]));
     // An item changed elsewhere while being edited here: let go of the old copy.
     if (editing && !Agenda.all().some((i) => i.id === editing!.id)) closeEditor();
+    // An open editor names the day it saves to, after a pick in the calendar
+    // too, and its "Today" and reminder note follow the clock.
+    if (!form.hidden) {
+      paintEditorTitle();
+      if (!note.classList.contains("error")) paintNote();
+    }
   }
 
   async function submit() {
@@ -544,7 +557,7 @@ function buildAgenda(openDay: { day: string }) {
   cancel.addEventListener("click", () => closeEditor(true));
   add.addEventListener("click", () => openEditor(null));
   Agenda.subscribe(draw);
-  return { el, draw };
+  return { el, draw, editorOpen: () => !form.hidden };
 }
 
 // ── Calendar ─────────────────────────────────────────────────────────────────
@@ -830,6 +843,11 @@ export function buildWidgets(view: "overview" | "empty", openSettings: (tab: str
   const value = () => h("strong", { class: "island-card-value" });
   const focus = buildFocus();
   const openDay = { day: dayKey(new Date()) };
+  // The day the agenda card last took for today. Nobi runs for days: when the
+  // date changes, a card on the old today moves on with it (a day the user went
+  // to stays, only its label changes), but not under an open editor, whose note
+  // keeps the day it was started for.
+  let seenToday = openDay.day;
   const agenda = buildAgenda(openDay);
   const weather = buildWeather(openSettings);
   const system = buildSystem();
@@ -1111,6 +1129,12 @@ export function buildWidgets(view: "overview" | "empty", openSettings: (tab: str
   let statsPending = false;
 
   function refresh() {
+    const today = dayKey(new Date());
+    if (today !== seenToday) {
+      if (openDay.day === seenToday && !agenda.editorOpen()) openDay.day = today;
+      seenToday = today;
+      agenda.draw();
+    }
     const nextCity = State.settings.islandWeatherCity;
     const mediaOn = State.settings.islandMedia;
     if (city !== nextCity) {

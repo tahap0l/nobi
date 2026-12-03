@@ -151,6 +151,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   an agenda tick still popped in: their overrides were less specific than the rules they were
   meant to cancel. They stop now, the settings spinner fades instead of turning, and the
   shortcut recorder no longer blinks.
+- **The agenda card follows midnight.** It took its "Today" from when the island started, so the
+  next day it went on showing yesterday's list as today's and filed new notes under yesterday. A
+  card on today now moves on with the date (a day you went to stays, only its label changes), and
+  an open editor always names the day it saves to — after a pick in the calendar too — with a
+  reminder note that matches that day.
 - **Deleting Nobi's data deletes Nöbetçi's copy too, and it never comes back.** **Delete the
   application data** left the Nöbetçi folders Nobi had copied its data from (settings, rules and the
   whole history), and the next install copied them back. The uninstaller now removes them and the
