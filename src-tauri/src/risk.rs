@@ -499,7 +499,9 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             Critical,
             L_AGENT_HOOKS,
             Tag::None,
-            &format!(r"{WRITE_VERBS}[^\n;&|]*\.(codex|cursor)[\\/]+(\.[\\/]+)*(hooks\.json|config\.toml)"),
+            &format!(
+                r"{WRITE_VERBS}[^\n;&|]*(\.(codex|cursor)|(\$\{{?|\$env:|%)codex_home[}}%]?)[\\/]+(\.[\\/]+)*(hooks\.json|config\.toml|cli(-config)?\.json)"
+            ),
         ),
         rule("ssh", Critical, ("SSH erişim anahtarlarına dokunuyor", "Touches SSH authorized keys"), Tag::None, r"authorized_keys"),
         // High — deliberate, visible or persistent actions.
@@ -1225,7 +1227,7 @@ static WRITE_PATH_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             Critical,
             L_AGENT_HOOKS,
             Tag::None,
-            r"(^|[\\/])\.(codex|cursor)[\\/]hooks\.json$|(^|[\\/])\.codex[\\/]config\.toml$|(^|[\\/])\.cursor[\\/]cli(-config)?\.json$",
+            r"(^|[\\/])\.(codex|cursor)[\\/]hooks\.json$|(^|[\\/])\.codex[\\/]config\.toml$|(^|[\\/])\.cursor[\\/]cli(-config)?\.json$|(^|[\\/])(\$\{?|\$env:|%)codex_home[}%]?[\\/](hooks\.json|config\.toml)$",
         ),
         rule(
             "ssh",

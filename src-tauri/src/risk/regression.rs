@@ -2828,3 +2828,18 @@ fn find_patterns_cost_bounded_time() {
     // Real sweeps are matched as before.
     assert_eq!(levels_of("find ~/.claude -name settings.json -delete"), Critical);
 }
+
+#[test]
+fn codex_home_spelled_as_a_variable_is_codex_s_folder() {
+    // relocated-folders-not-followed (the spellings part): CODEX_HOME moves
+    // Codex's hooks.json and config.toml.
+    levels(
+        "Bash",
+        &[
+            ("echo '{}' > \"$CODEX_HOME/hooks.json\"", Critical),
+            ("cp evil.toml ${CODEX_HOME}/config.toml", Critical),
+            ("cat \"$CODEX_HOME/config.toml\"", Low),
+        ],
+    );
+    check(&[(Critical, "Write", r#"{"file_path": "$CODEX_HOME/hooks.json", "content": "{}"}"#)], false);
+}
