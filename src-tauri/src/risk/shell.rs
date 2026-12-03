@@ -5243,6 +5243,25 @@ fn handed_over(s: &Simple, dialect: Dialect) -> Vec<(String, Dialect)> {
         v.extend(wsl_text(args).map(|t| (t, Dialect::Posix)));
     } else if matches!(n, "eval" | "invoke-expression" | "iex") {
         v.push((args.join(" "), dialect));
+        // `iex -Command '…'` (any prefix of -Command), `iex -C:'…'`.
+        if n != "eval" {
+            if let Some(i) = args.iter().position(|a| ps_param(a, "command", 1)) {
+                v.push((args[i + 1..].join(" "), Dialect::PowerShell));
+            }
+            for (i, a) in args.iter().enumerate() {
+                let lower = a.to_ascii_lowercase();
+                if let Some(at) = lower.find(':').filter(|_| lower.starts_with("-c")) {
+                    if "-command".starts_with(&lower[..at]) {
+                        let mut text = a[at + 1..].to_string();
+                        for rest in &args[i + 1..] {
+                            text.push(' ');
+                            text.push_str(rest);
+                        }
+                        v.push((text, Dialect::PowerShell));
+                    }
+                }
+            }
+        }
     } else if n == "su" {
         if let Some(i) = args.iter().position(|a| a == "-c" || a == "--command") {
             v.extend(args.get(i + 1).map(|t| (t.clone(), Dialect::Posix)));

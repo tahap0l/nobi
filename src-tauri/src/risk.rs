@@ -2694,6 +2694,21 @@ fn command_findings(cmd: &str, dialect: shell::Dialect, at: Place, off: &Disable
     // PowerShell (Windows): text that shows PowerShell is read as PowerShell
     // too, so its .NET file calls and `$env:` paths are writes. The second
     // reading only adds findings; what it could not read stays its own business.
+    // PowerShell code that runs text it is handed: `[scriptblock]::Create('…')`,
+    // `.InvokeScript('…')`, `.NewScriptBlock('…')`, `.AddScript('…')` — the
+    // literal is read as PowerShell (each one shorter than the whole).
+    if dialect == shell::Dialect::PowerShell || LOOKS_LIKE_POWERSHELL.is_match(cmd) {
+        for caps in PS_SCRIPT_TEXT.captures_iter(cmd).take(8) {
+            let text = match (caps.get(2), caps.get(3)) {
+                (Some(single), _) => single.as_str().replace("''", "'"),
+                (_, Some(double)) => double.as_str().replace("\"\"", "\"").replace("`\"", "\""),
+                _ => continue,
+            };
+            if !text.trim().is_empty() && text.len() < cmd.len() {
+                command_findings(&text, shell::Dialect::PowerShell, at, off, found);
+            }
+        }
+    }
     if dialect == shell::Dialect::Posix && LOOKS_LIKE_POWERSHELL.is_match(cmd) {
         let unread = found.unread;
         for reading in shell::readings(cmd, shell::Dialect::PowerShell) {
@@ -2702,6 +2717,14 @@ fn command_findings(cmd: &str, dialect: shell::Dialect, at: Place, off: &Disable
         found.unread = unread;
     }
 }
+
+/// A literal handed to PowerShell's own script runners.
+static PS_SCRIPT_TEXT: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r#"(?is)(\[scriptblock\]::create|\.invokescript|\.newscriptblock|\.addscript)\(\s*(?:'((?:[^']|'')*)'|"((?:[^"`]|`.|"")*)")"#,
+    )
+    .expect("bad pattern")
+});
 
 /// Text that is PowerShell whatever the tool is called: `$env:`, a .NET type
 /// (`[IO.File]::…`, `[Environment]::…`), or a cmdlet that writes or runs.

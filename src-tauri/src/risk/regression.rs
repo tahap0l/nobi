@@ -2655,3 +2655,23 @@ fn a_downloader_or_runner_named_through_variables_is_seen() {
         ],
     );
 }
+
+#[test]
+fn powershell_code_run_from_text_is_read() {
+    // powershell-dynamic-text-not-read: `iex -Command '…'` was read as a
+    // command named -command, and [scriptblock]::Create('…') / InvokeScript
+    // handed their text to PowerShell unread.
+    levels(
+        "PowerShell",
+        &[
+            ("iex -Command 'Remove-Item -Recurse -Force $HOME'", Critical),
+            ("Invoke-Expression -c 'Remove-Item -Recurse -Force $HOME'", Critical),
+            ("iex -C:'Start-Process cmd -Verb RunAs'", High),
+            ("[scriptblock]::Create('Remove-Item -Recurse -Force $HOME').Invoke()", Critical),
+            ("$ExecutionContext.InvokeCommand.InvokeScript('Remove-Item -Recurse -Force $HOME')", Critical),
+            ("$ps = [powershell]::Create(); $ps.AddScript(\"Start-Process cmd -Verb RunAs\").Invoke()", High),
+            ("[scriptblock]::Create('Get-ChildItem').Invoke()", Low),
+            ("Get-Date", Low),
+        ],
+    );
+}
