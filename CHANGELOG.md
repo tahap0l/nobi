@@ -60,6 +60,24 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   regular file on a local disk is opened.
 
 ### Security
+- **The history masks more passwords, and fewer names.** A password handed over with no `NAME=`
+  before it reached the history and notifications as typed: a `.netrc` line, SQL's `PASSWORD '…'`
+  and `IDENTIFIED BY '…'`, PowerShell's `ConvertTo-SecureString '…'` and
+  `SetEnvironmentVariable('API_TOKEN', '…')`, `gh secret set --body`, a password piped into
+  `docker login --password-stdin`, `sudo -S` or `chpasswd`, and the password flags of
+  `keytool`/`jarsigner`, `sqlcmd`/`bcp`, the LDAP tools, `zip`, 7-Zip, `twine`, the MongoDB tools,
+  `az login`, FreeRDP, `rdesktop`, `htpasswd -b` and `net use`. Azure account keys and SAS
+  signatures, signed AWS and Google addresses, PGP private key blocks and a PuTTY key's private
+  lines, Vault tokens and every GitLab token prefix, an ODBC `PWD=`, npm's `_auth`, a Docker
+  config's `auth`, and `SECRET_KEY_BASE`, `APP_KEY`, `MASTER_KEY`, `SIGNING_KEY` and the like are
+  masked too — `PRIMARY_KEY` and `SORT_KEY` are not. A value that starts with `$` counted as a
+  variable even in single quotes, where a shell takes the dollar as itself, or with more after it:
+  `'$uperS3cret'` and `$PREFIX-abc123` are now masked, while `$DB_PASS`, `${TOKEN}` and
+  `$HOME/key.json` still name another value. And text that only looks like a secret stays readable:
+  a name with an `sk-` part (`risk-sk-dashboard`), "bearer authentication", `ldapsearch -b dc=…`
+  (only curl's `-b` is a cookie), `os.environ[…]`, `(Get-Credential)`, the `}}` of
+  `${{ secrets.X }}`, the `{` of a JSON object after "credentials", and the `<` of
+  `gh secret set API_TOKEN < token.txt`.
 - **An invisible character is HIGH wherever it is.** Invisible and direction-changing characters
   scored HIGH only in a command or written content. A web address (`https://paste`, a zero-width
   space, `bin.com`), a search, a file path or glob, and an MCP or unknown tool's arguments — where

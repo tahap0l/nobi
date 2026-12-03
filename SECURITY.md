@@ -373,27 +373,34 @@ never in settings, logs or history. Review OpenAI's data policies for how API re
 by the provider.
 
 **Secrets are masked in what lingers.** Before a request is written to the history, and before a
-notification is shown, its text goes through redaction: PEM private keys; tokens with a
-recognisable prefix (Anthropic and OpenAI style `sk-…` keys, GitHub, GitLab, Slack, AWS access key
-IDs, Google API keys, Stripe, npm, Hugging Face and more); JSON Web Tokens; `Authorization` and
-`Bearer` headers, and the name=value pairs of cookie headers; Slack, Discord, Telegram and Teams
-webhook addresses; values of `password`, `secret`, `token`, `api_key`, `*_PASS`, `*_PWD`, `*_PW`
-(`DB_ADMIN_PASS` too) and similar in `key=value`, `key: value` and `--key value` form — also right
-after another `=` or `:`, as in `$env:API_TOKEN=…`, `--from-literal=password=…` or npm's
-`:_authToken=…` — quoted values whole; credentials on command lines (`-u user:…` for `curl`,
-`wget`, HTTPie, `xh`, `lftp`, `ftp` and `aria2c`, while `docker run -u 1000:1000` is left alone;
-`smbclient -U user%…`, `mysql -p…`, `sshpass -p`, `redis-cli -a`, `docker login -p`, `openssl …
-pass:`); and passwords in URLs, with or without a user name (`redis://:…@host`). A word like
-"token" or "password" in a sentence is left alone. A notification is masked first and shortened
-afterwards, so the cut can't leave the beginning of a secret showing. The approval card is
+notification is shown, its text goes through redaction: PEM and PGP private keys and a PuTTY key's
+private lines; tokens with a recognisable prefix (Anthropic and OpenAI style `sk-…` keys, GitHub,
+GitLab, Slack, AWS access key IDs, Google API keys, Stripe, npm, Hugging Face, Vault and more); JSON
+Web Tokens; `Authorization` and `Bearer` headers, and the name=value pairs of cookie headers; Slack,
+Discord, Telegram and Teams webhook addresses; values of `password`, `secret`, `token`, `api_key`,
+`AccountKey`, `SECRET_KEY_BASE`, `APP_KEY`, `*_PASS`, `*_PWD`, `*_PW` (`DB_ADMIN_PASS` too) and
+similar in `key=value`, `key: value` and `--key value` form — also right after another `=` or `:`,
+as in `$env:API_TOKEN=…`, `--from-literal=password=…` or npm's `:_authToken=…` — quoted values
+whole; credentials on command lines (`-u user:…` for `curl`, `wget`, HTTPie, `xh`, `lftp`, `ftp` and
+`aria2c`, while `docker run -u 1000:1000` is left alone; `smbclient -U user%…`, `mysql -p…`,
+`sshpass -p`, `redis-cli -a`, `docker login -p`, `az login -p`, `openssl … pass:`,
+`keytool -storepass`, `sqlcmd -P`, `ldapsearch -w`, `zip -P`, `7z -p…`, `twine` and `mongosh -p`,
+FreeRDP's `/p:`, `htpasswd -b`, `net use`, `gh secret set --body`, and a password piped into
+`--password-stdin`, `sudo -S` or `chpasswd`); `.netrc` entries, SQL's `PASSWORD '…'` and
+`IDENTIFIED BY '…'`, PowerShell's `ConvertTo-SecureString '…'` and `SetEnvironmentVariable`; Azure
+SAS and signed-URL signatures, an ODBC connection string's `PWD=`, npm's `_auth` and a Docker
+config's `auth`; and passwords in URLs, with or without a user name (`redis://:…@host`). A value
+that names another is kept — `$DB_PASS`, `${TOKEN}`, `$(cat …)`, `os.environ[…]` — but not in single
+quotes, where a shell takes a `$` as itself, and not `$PREFIX-abc123`, which only starts with one. A
+word like "token" or "password" in a sentence is left alone. A notification is masked first and
+shortened afterwards, so the cut can't leave the beginning of a secret showing. The approval card is
 deliberately not redacted: you have to see exactly what you approve. The log file (`nobi.log`)
 records what happened — request IDs, tool names, risk levels and decisions — but not the requests
-themselves. On macOS and Linux, Nobi keeps its settings and data folders readable by your
-account only (0700) and writes the settings, the agenda, their dated copies, the history and the
-log for your account only (0600), and so is a new file you export the history or the settings to.
-On a file system that can't hold those permissions (FAT, exFAT,
-some network shares) it uses its own folders as they are and says so in the log; a folder that
-belongs to another account is refused.
+themselves. On macOS and Linux, Nobi keeps its settings and data folders readable by your account
+only (0700) and writes the settings, the agenda, their dated copies, the history and the log for
+your account only (0600), and so is a new file you export the history or the settings to. On a file
+system that can't hold those permissions (FAT, exFAT, some network shares) it uses its own folders
+as they are and says so in the log; a folder that belongs to another account is refused.
 
 **Formula-safe CSV.** Every exported cell is quoted, and wherever a spreadsheet could start a new
 cell inside it — at its start, at the start of a line in it, and after a comma, a semicolon or a
