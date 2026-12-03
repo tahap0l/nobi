@@ -12,7 +12,7 @@ import {
 } from "../core/bridge";
 import { Sound } from "../core/sound";
 import {
-  LEVEL_ORDER, SESSION_QUIET_MS, State, handBackTo, isPlainLow, needsHold, terminalOnly,
+  LEVEL_ORDER, SESSION_QUIET_MS, State, handBackTo, isBatchable, isPlainLow, needsHold, terminalOnly,
   type Approval, type FlashTone, type IslandView, type Session, type SessionState,
 } from "../core/state";
 import { placed, t } from "../i18n/island";
@@ -21,6 +21,7 @@ import { clear, h, icon } from "./dom";
 import { LEVEL_LABEL } from "./labels";
 import { SPARK_ICON, buildAssistant } from "./assistant";
 import { changeList, limitSummary, planView, questionForm, usageView, type QuestionForm } from "./interactive";
+import { findingMarks, prettyJson, type Shown } from "./target-box";
 import { buildWidgets, compactWidgetSummary, widgetHeight } from "./widgets";
 
 export interface ViewHost {
@@ -655,6 +656,11 @@ function buildEmpty(actions: ViewActions): ViewHost {
 const ARM_MS = 400;
 /** A decision is on its way to Rust: the card takes no second one meanwhile. */
 const SENDING_MS = 1500;
+/**
+ * How far past Allow's edge a held press may stray before the hold lets go —
+ * the slack Rust gives a press on the button's very edge (pipe.rs ANCHOR_SLACK).
+ */
+const HOLD_SLACK = 4;
 /** The card's tallest: the island's cap (layout.ts) less the header and the gap under the card. */
 const CARD_MAX_H = PANEL_H - 8 - HEADER_H - 12;
 /** The strip at the bottom of the card's body that its "there's more" cue and fade take. */
@@ -759,114 +765,12 @@ function appendRevealed(parent: Node, text: string) {
   parent.appendChild(document.createTextNode(text.slice(i)));
 }
 
-/** A target as its box shows it, and where each character of the original went. */
-interface Shown {
-  text: string;
-  /** Index in `text` of each character of the original; null when nothing moved. */
-  map: number[] | null;
-}
-
-/**
- * JSON arguments laid out one value per line, for reading. Only whitespace is
- * added: every token stays exactly as sent (a long number is never rounded
- * through JSON.parse), so what the box shows is still what runs.
- */
-function prettyJson(src: string): Shown | null {
-  if (!/^[[{]/.test(src) || src.length > 200_000) return null;
-  try {
-    JSON.parse(src);
-  } catch {
-    return null;
-  }
-  let out = "";
-  let depth = 0;
-  let inString = false;
-  const map: number[] = new Array(src.length + 1);
-  const newline = () => {
-    out += `\n${"  ".repeat(Math.max(0, depth))}`;
-  };
-  for (let i = 0; i < src.length; i++) {
-    const c = src[i];
-    if (inString) {
-      map[i] = out.length;
-      out += c;
-      if (c === "\\" && i + 1 < src.length) {
-        map[++i] = out.length;
-        out += src[i];
-      } else if (c === '"') {
-        inString = false;
-      }
-      continue;
-    }
-    if (c === " " || c === "\t" || c === "\n" || c === "\r") {
-      map[i] = out.length;
-      continue;
-    }
-    if (c === "}" || c === "]") {
-      depth--;
-      newline();
-    }
-    map[i] = out.length;
-    out += c;
-    if (c === '"') {
-      inString = true;
-    } else if (c === ":") {
-      out += " ";
-    } else if (c === ",") {
-      newline();
-    } else if (c === "{" || c === "[") {
-      let k = i + 1;
-      while (k < src.length && /\s/.test(src[k])) k++;
-      if (src[k] === (c === "{" ? "}" : "]")) {
-        // {} and [] stay on one line.
-        for (let s = i + 1; s < k; s++) map[s] = out.length;
-        map[k] = out.length;
-        out += src[k];
-        i = k;
-      } else {
-        depth++;
-        newline();
-      }
-    }
-  }
-  map[src.length] = out.length;
-  return { text: out, map };
-}
-
-const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-/**
- * Where a finding's excerpt is in `text`: case-insensitive, but matched on the
- * text itself, so the offsets are right even after a dotted İ (which lower-cases
- * to two characters). In JSON a string's quotes and backslashes are escaped.
- */
-function locate(text: string, needle: string, json: boolean): [number, number] | null {
-  const forms = json ? [needle, JSON.stringify(needle).slice(1, -1)] : [needle];
-  for (const form of forms) {
-    const m = new RegExp(escapeRe(form), "iu").exec(text);
-    if (m) return [m.index, m.index + m[0].length];
-  }
-  return null;
-}
-
 /** The target as its box shows it, with every finding's excerpt marked in its level's colour. */
 function highlighted(risk: RiskAssessment, shown: Shown): DocumentFragment {
-  const marks: { start: number; end: number; level: RiskLevel }[] = [];
-  for (const f of risk.findings) {
-    const needle = f.excerpt.replace(/…$/, "").trim();
-    if (needle.length < 2) continue;
-    const at = locate(risk.target, needle, shown.map !== null);
-    if (!at) continue;
-    const start = shown.map ? shown.map[at[0]] : at[0];
-    const end = shown.map ? shown.map[at[1] - 1] + 1 : at[1];
-    if (marks.some((m) => start < m.end && end > m.start)) continue;
-    marks.push({ start, end, level: f.level });
-  }
-  marks.sort((a, b) => a.start - b.start);
   const text = shown.text;
   const out = document.createDocumentFragment();
   let i = 0;
-  for (const m of marks) {
+  for (const m of findingMarks(risk.target, risk.findings, shown.map)) {
     appendRevealed(out, text.slice(i, m.start));
     const mark = h("mark", { class: `lvl-${m.level}` });
     appendRevealed(mark, text.slice(m.start, m.end));
@@ -1275,7 +1179,11 @@ function buildApproval(actions: ViewActions): ViewHost {
       if (e.key !== "Enter" && e.key !== " ") return;
       const control = decisionOf(e.target);
       if (!control) return;
-      press = shown && !e.repeat && ready(control)
+      // A held key repeats; its press began at the first keydown. A repeat
+      // neither starts a press (a key held since before the card or the control
+      // was ready never answers it) nor drops one: Space clicks on its release.
+      if (e.repeat) return;
+      press = shown && ready(control)
         ? { id: shown.requestId, el: control, at: performance.now(), key: true }
         : null;
     },
@@ -1313,6 +1221,11 @@ function buildApproval(actions: ViewActions): ViewHost {
   });
 
   // ── Deny menu ─────────────────────────────────────────────────────────────
+  /**
+   * The menu would hold nothing: Settings can drop every reason, and Codex and
+   * Cursor take no "Deny and stop". Then there is no chevron, only Deny.
+   */
+  const menuEmpty = (a: Approval | null) => !canStop(a) && !State.settings.denyReasons.length;
   const menuOpen = () => denyMenu.classList.contains("open");
   const closeMenu = (focusButton: boolean) => {
     if (!menuOpen()) return;
@@ -1337,6 +1250,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     return b;
   };
   const openMenu = () => {
+    if (menuEmpty(shown)) return;
     // "Deny and stop" only where it can be carried out: Claude Code ends its
     // turn on it, while Codex and Cursor can only be told "no" (their hook
     // answers have no stop; relay#1).
@@ -1361,6 +1275,16 @@ function buildApproval(actions: ViewActions): ViewHost {
     denyMenu.classList.add("open");
     denyMore.setAttribute("aria-expanded", "true");
     menuFade();
+  };
+  /**
+   * The chevron only while its menu has something in it. Looked at on every
+   * sync: the reasons can change in Settings while the card waits.
+   */
+  const paintDenyMore = (a: Approval) => {
+    const empty = menuEmpty(a);
+    denyMore.hidden = empty;
+    denyGroup.classList.toggle("solo", empty);
+    if (empty) closeMenu(false);
   };
   /** A menu taller than its room fades out at the bottom while more is below. */
   const menuFade = () =>
@@ -1458,6 +1382,19 @@ function buildApproval(actions: ViewActions): ViewHost {
       if (holdStart) holdReset();
     });
   }
+  // Sliding off the button lets go, as it does on any button: a hold ends on
+  // Allow or not at all. Under pointer capture no leave event comes before the
+  // release, so the pointer's place is checked as it moves. Coming back does
+  // not resume it: only a new press starts a hold.
+  allowBtn.addEventListener("pointermove", (e) => {
+    if (!holdStart || e.pointerId !== holdPointer) return;
+    const r = allowBtn.getBoundingClientRect();
+    const s = HOLD_SLACK;
+    if (e.clientX < r.left - s || e.clientX > r.right + s || e.clientY < r.top - s || e.clientY > r.bottom + s) {
+      holdReset();
+      setNote(t("ap.holdLeft"), "warn", 4000);
+    }
+  });
   allowBtn.addEventListener("click", (e) => {
     const v = verdict(e, allowBtn);
     if (v === "keys") {
@@ -1579,7 +1516,7 @@ function buildApproval(actions: ViewActions): ViewHost {
   };
   batchList.addEventListener("scroll", lookAtBatch, { passive: true });
 
-  const renderBatch = (lows: Approval[], lowered: number) => {
+  const renderBatch = (lows: Approval[], lowered: number, writes: number) => {
     const ids = lows.map((a) => a.requestId);
     if (ids.join("|") !== batchIds.join("|")) {
       // What the click covers changed: it has to be seen again, and the button
@@ -1597,10 +1534,14 @@ function buildApproval(actions: ViewActions): ViewHost {
         const isFront = a === State.approvals[0];
         const cmd = h("span", { class: "batch-cmd" });
         appendRevealed(cmd, a.risk.target);
+        // Which tool asks, named as in the card's head: the target alone does
+        // not say (a Read and a Grep of one folder look the same).
+        const mcp = mcpParts(a.tool);
         const item = h(
           "button",
           { class: `batch-item${isFront ? " front" : ""}`, type: "button", title: isFront ? "" : t("ap.batchShow") },
           h("span", { class: "batch-who", text: State.session(a.sessionId)?.name ?? t("ap.session") }),
+          h("span", { class: "batch-tool", text: mcp ? `MCP · ${mcp.server}` : a.tool, title: a.tool }),
           cmd,
           isFront ? h("span", { class: "batch-here", text: t("ap.batchHere") }) : null,
         );
@@ -1608,7 +1549,11 @@ function buildApproval(actions: ViewActions): ViewHost {
         return item;
       }),
     );
-    batchNote.textContent = lowered ? t("ap.batchLowered", { n: lowered }) : "";
+    // What waits but is not part of it, and why.
+    batchNote.textContent = [
+      lowered ? t("ap.batchLowered", { n: lowered }) : "",
+      writes ? t("ap.batchWrites", { n: writes }) : "",
+    ].filter(Boolean).join(" ");
   };
 
   // ── Rendering ─────────────────────────────────────────────────────────────
@@ -1942,6 +1887,7 @@ function buildApproval(actions: ViewActions): ViewHost {
         // the same card, laid out without Allow.
         render(a, false);
       }
+      paintDenyMore(a);
       // Answers kept for requests that are gone go with them.
       for (const id of [...forms.keys(), ...planNotes.keys()]) {
         if (!State.approvals.some((x) => x.requestId === id)) {
@@ -1960,15 +1906,18 @@ function buildApproval(actions: ViewActions): ViewHost {
       nextBtn.disabled = pos >= list.length - 1;
 
       // The batch tray lists what its one click would allow — low by every
-      // count (C-2) — and says what a rule lowered is left out (Y-11).
+      // count (C-2), and shown whole on its row — and says what is left out:
+      // what a rule lowered (Y-11), and file writes, whose content only their
+      // own card shows.
       const lows = batchable();
       const lowered = State.approvals.filter((x) => x.kind === "permission" && x.risk.level === "low" && !isPlainLow(x)).length;
-      const key = `${lows.map((x) => x.requestId).join("|")}#${a.requestId}#${lowered}`;
+      const writes = State.approvals.filter((x) => isPlainLow(x) && !isBatchable(x)).length;
+      const key = `${lows.map((x) => x.requestId).join("|")}#${a.requestId}#${lowered}#${writes}`;
       batchRow.hidden = lows.length < 2;
       if (key !== batchKey) {
         if (sending === "batch") endSending();
         batchKey = key;
-        if (lows.length >= 2) renderBatch(lows, lowered);
+        if (lows.length >= 2) renderBatch(lows, lowered, writes);
         else batchIds = [];
       }
 

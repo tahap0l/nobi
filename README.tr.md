@@ -111,7 +111,7 @@ olmadığında ekranın üst kenarına çekilir.
 - **Gerekçeyle reddet.** Claude gerekçeni okur ve başka bir yoldan devam eder; **Reddet ve
   Claude'u durdur** ayrıca turunu da bitirir. **Terminale bırak** kararı Claude Code'un kendi
   sorusuna geri verir.
-- **Küçükleri tek seferde.** İki ya da daha fazla DÜŞÜK riskli istek beklerken bir satır onları listeler; satırdaki **Hepsine izin ver** düğmesi tam olarak bu istekleri tek bir gerçek tıklamayla geçirir. DÜŞÜK'ün üstündeki her istek, bir de risk motorunun kendisinin DÜŞÜK'ün üstünde bulup bir kuralın düşürdüğü her istek kendi kartında kalır.
+- **Küçükleri tek seferde.** İki ya da daha fazla DÜŞÜK riskli istek beklerken bir satır onları araçlarıyla birlikte listeler; satırdaki **Hepsine izin ver** düğmesi tam olarak bu istekleri tek bir gerçek tıklamayla geçirir. DÜŞÜK'ün üstündeki her istek, risk motorunun kendisinin DÜŞÜK'ün üstünde bulup bir kuralın düşürdüğü her istek ve her dosya yazma ya da düzenleme (satır onun yolunu gösterebilir, içeriğini değil) kendi kartında kalır.
 - **Yığılma değil, kuyruk.** Aynı anda gelen istekler sıraya girer — en fazla altı tane; fazlası
   terminale düşer, hiçbiri kaybolmaz.
 
@@ -431,7 +431,8 @@ Gizli bir ada neredeyse hiç kaynak harcamaz: animasyon döngüsü durur, imleç
 - **Reddet** isteği geri çevirir ve Claude'a söyler; Claude başka bir yoldan devam eder. Yanındaki
   ok, Claude'a iletilen hazır gerekçeleri (Ayarlar → Kurallar'dan düzenlenir) ve **Reddet ve
   Claude'u durdur**'u açar; bu ikincisi Claude'un turunu da bitirir, Claude seni bekler. Codex ve
-  Cursor bir hook'tan durdurulamaz; bu yüzden onların kartları yalnızca gerekçeleri sunar.
+  Cursor bir hook'tan durdurulamaz; bu yüzden onların kartları yalnızca gerekçeleri sunar, bütün
+  gerekçeler silinmişse ok hiç çıkmaz.
 - **Bu oturumda … için tekrar sorma** yalnızca otomatik izin tavanının izin verdiği yerde çıkar:
   varsayılan tavanda DÜŞÜK için, *DÜŞÜK + ORTA* tavanında DÜŞÜK ve ORTA için; tavan kapalıyken hiç
   çıkmaz. Kutu neyi kapsadığını söyler — tam olarak bu komut, bu dosyadaki değişiklikler, bu adres
@@ -453,8 +454,9 @@ Gizli bir ada neredeyse hiç kaynak harcamaz: animasyon döngüsü durur, imleç
   İkisini de **Ayarlar → Claude Code → Sorular ve planlar**'dan kapatabilirsin.
 - **Toplu onay.** İki ya da daha fazla DÜŞÜK istek beklerken bir satır onları listeler ve
   **Hepsine izin ver** seçeneğini sunar: tek bir gerçek tıklama tam olarak listelenen isteklere
-  izin verir. Sorular, planlar ve DÜŞÜK'ün üstündeki hiçbir şey buna dahil olmaz. Geçmiş, bu
-  yolla izin verilen istekleri **Toplu izin (düşük risk)** diye işaretler.
+  izin verir. Sorular, planlar, dosya yazma ve düzenlemeleri (içerikleri kendi kartlarında) ve
+  DÜŞÜK'ün üstündeki hiçbir şey buna dahil olmaz. Geçmiş, bu yolla izin verilen istekleri
+  **Toplu izin (düşük risk)** diye işaretler.
 
 <p align="center">
   <img src="docs/media/tr/batch.png" width="49%" alt="DÜŞÜK riskli bir onay kartı ve altında, bekleyen üç düşük riskli isteği listeleyen ve hepsine tek tıkla izin veren satır">
