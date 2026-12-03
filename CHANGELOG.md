@@ -85,6 +85,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   made a moment later in a way the guard never sees. Rust now takes only a press that began once
   the card was ready (the island tells it when a button moves) and, once released, was let go on
   the button. The second half of a double click is still dropped without a word.
+- **The blocking rule templates catch the usual spellings.** "Block force push" matched only the
+  text `git push --force`, so `git push -f`, `git push origin main --force`, `git push origin +main`
+  and `git push -uf` went through; "rm -rf is critical" missed `rm -fr`, `rm -r -f` and
+  `rm --recursive --force`; "Block publishing" missed `pnpm -r publish`, `npm --workspaces publish`
+  and `cargo +nightly publish`. All three are now regular expressions, tested as shipped, that still
+  leave `git push origin main`, `rm -r build` and `npm run publish-docs` alone. Rules you already
+  added from a template keep their old pattern: add the template again to get the new one. The
+  risk engine also scores a monorepo publish (`pnpm -r publish`, `npm -w pkg publish`,
+  `yarn npm publish`, `lerna publish`, `changeset publish`, `cargo +nightly publish`) HIGH, as it
+  did `npm publish`.
 
 ### Fixed
 - **Linux: a `GDK_BACKEND` list no longer leaves the island on Wayland.** With

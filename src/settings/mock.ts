@@ -195,7 +195,7 @@ const COMMAND: MockRule[] = [
     "high",
     "Paket veya sürüm yayınlıyor (herkese açık)",
     "Publishes a package or release (public)",
-    /\b(npm|pnpm|yarn|bun)\s+publish\b|cargo\s+publish|twine\s+upload|gh\s+release\s+create|docker\s+push/i,
+    /\b(npm|pnpm|yarn|bun)(\s+-\S+(\s+[^-\s]\S*)?)*\s+(npm\s+)?publish\b|\bcargo(\s+(\+\S+|-\S+(\s+[^-\s]\S*)?))*\s+publish\b|\b(lerna|changeset)\s+publish\b|twine\s+upload|gh\s+release\s+create|docker\s+push/i,
   ),
   r(
     "privilege",

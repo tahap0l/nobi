@@ -1307,6 +1307,81 @@ mod tests {
         Settings { rules: vec![template], ..Settings::default() }
     }
 
+    /// The shipped templates that promise to block an action, as the rule
+    /// editor adds them (src/settings/rule-templates.ts; tests/rule-templates.test.mjs
+    /// keeps these equal to it).
+    const FORCE_PUSH_TEMPLATE: &str = r#"\bgit(\s+(-[Cc]\s*\S+|--(git-dir|work-tree|namespace)(=|\s+)\S+|--no-pager|-P|--bare))*\s+push\b([^\n]*(\s--force(-with-lease)?\b|\s-f\b|\s\+\S+)|[^\n;&|]*\s-[a-z]*f[a-z]*\b)"#;
+    const RM_RF_TEMPLATE: &str = r#"\brm\b[^\n;&|]*\s(-[a-z]*r[a-z]*f[a-z]*|-[a-z]*f[a-z]*r[a-z]*)\b|\brm\b[^\n;&|]*\s(-[a-z]*r[a-z]*|--recursive)\b[^\n;&|]*\s(-[a-z]*f[a-z]*|--force)\b|\brm\b[^\n;&|]*\s(-[a-z]*f[a-z]*|--force)\b[^\n;&|]*\s(-[a-z]*r[a-z]*|--recursive)\b"#;
+    const PUBLISH_TEMPLATE: &str =
+        r#"\b(npm|pnpm|yarn|bun|cargo)(\s+(-\S+|\+\S+)(\s+[^-\s]\S*)?)*\s+(npm\s+)?publish\b"#;
+
+    #[test]
+    fn the_blocking_templates_catch_every_common_spelling() {
+        let deny = |pattern: &str, tool: &str| Settings {
+            rules: vec![UserRule { tool: tool.into(), message: "no".into(), ..rule(pattern, "regex", "deny") }],
+            ..Settings::default()
+        };
+        let denied = |s: &Settings, c: &str| run(s, "Bash", bash(c)).outcome == Outcome::Deny;
+
+        let s = deny(FORCE_PUSH_TEMPLATE, "Bash, PowerShell");
+        for c in [
+            "git push --force",
+            "git push -f",
+            "git push origin main --force",
+            "git push origin +main",
+            "git push -uf origin main",
+            "git push --force-with-lease",
+            "git -C ../repo push -f",
+            "git push --force origin main && echo done",
+        ] {
+            assert!(denied(&s, c), "{c}");
+        }
+        for c in ["git push origin main", "git push -u origin feature", "git pull --force", "git push --tags"] {
+            assert!(!denied(&s, c), "{c}");
+        }
+
+        let s = Settings {
+            rules: vec![UserRule { tool: "Bash".into(), ..rule(RM_RF_TEMPLATE, "regex", "critical") }],
+            ..Settings::default()
+        };
+        for c in [
+            "rm -rf build",
+            "rm -fr build",
+            "rm -r -f build",
+            "rm -f -r build",
+            "rm --recursive --force build",
+            "rm --force --recursive build",
+            "rm -rfv build",
+            "rm -Rf build",
+        ] {
+            assert_eq!(run(&s, "Bash", bash(c)).assessment.level, Level::Critical, "{c}");
+        }
+        for c in ["rm -r build", "rm -f build.log", "rm build.log", "npm run format"] {
+            assert!(run(&s, "Bash", bash(c)).assessment.level < Level::Critical, "{c}");
+        }
+
+        let s = deny(PUBLISH_TEMPLATE, "Bash, PowerShell");
+        for c in [
+            "npm publish",
+            "pnpm -r publish",
+            "pnpm --recursive publish",
+            "npm -w pkg publish",
+            "npm --workspaces publish",
+            "npm --workspace=pkg publish",
+            "pnpm --filter app publish",
+            "yarn npm publish",
+            "cargo publish",
+            "cargo +nightly publish",
+        ] {
+            assert!(denied(&s, c), "{c}");
+        }
+        for c in
+            ["npm run publish-docs", "cargo build --features publish", "npm test -- --grep publish", "pnpm -r test"]
+        {
+            assert!(!denied(&s, c), "{c}");
+        }
+    }
+
     #[test]
     fn an_allow_rule_covers_one_command_in_powershell_and_zsh_too() {
         // The review's cases (approval-safety#1): each runs a second command in

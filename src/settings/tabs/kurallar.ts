@@ -9,6 +9,7 @@ import { ceilingLabel } from "../data";
 import { t, type MsgKey } from "../i18n";
 import { icon } from "../icons";
 import { devParam, refreshBadges, rerender, type Tab } from "../nav";
+import { FORCE_PUSH_PATTERN, PUBLISH_PATTERN, RM_RF_PATTERN } from "../rule-templates";
 import { settings, update } from "../store";
 import { buildInput, evaluationView } from "../tester";
 import {
@@ -90,8 +91,8 @@ function templates(): Template[] {
     tpl("force", {
       name: t("tpl.force.name"),
       tool: "Bash, PowerShell",
-      mode: "contains",
-      pattern: "git push --force",
+      mode: "regex",
+      pattern: FORCE_PUSH_PATTERN,
       action: "deny",
       message: t("tpl.force.msg"),
     }),
@@ -103,13 +104,13 @@ function templates(): Template[] {
       action: "deny",
       message: t("tpl.env.msg"),
     }),
-    tpl("rm", { name: t("tpl.rm.name"), tool: "Bash", mode: "contains", pattern: "rm -rf", action: "critical" }),
+    tpl("rm", { name: t("tpl.rm.name"), tool: "Bash", mode: "regex", pattern: RM_RF_PATTERN, action: "critical" }),
     tpl("mcp", { name: t("tpl.mcp.name"), tool: "mcp__*", mode: "contains", pattern: "", action: "ask" }),
     tpl("publish", {
       name: t("tpl.publish.name"),
       tool: "Bash, PowerShell",
       mode: "regex",
-      pattern: "\\b(npm|pnpm|yarn|cargo) publish\\b",
+      pattern: PUBLISH_PATTERN,
       action: "deny",
       message: t("tpl.publish.msg"),
     }),

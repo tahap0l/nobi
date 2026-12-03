@@ -928,7 +928,10 @@ const M = {
   ],
   "tpl.git.name": ["Git okuma komutları", "Read-only git"],
   "tpl.force.title": ["Force push yasak", "Block force push"],
-  "tpl.force.hint": ["içerir “git push --force” → Otomatik reddet", "contains “git push --force” → Auto-deny"],
+  "tpl.force.hint": [
+    "--force, -f ya da +dal ile git push → Otomatik reddet",
+    "git push with --force, -f or +branch → Auto-deny",
+  ],
   "tpl.force.name": ["Force push yasak", "No force push"],
   "tpl.force.msg": [
     "Force push yasak. Normal push kullan ya da önce bana sor.",
@@ -942,13 +945,19 @@ const M = {
     "Don't read environment files; ask me for the value you need.",
   ],
   "tpl.rm.title": ["rm -rf her zaman KRİTİK", "Always treat rm -rf as CRITICAL"],
-  "tpl.rm.hint": ["içerir “rm -rf” → Riski KRİTİK yap", "contains “rm -rf” → Set risk to CRITICAL"],
+  "tpl.rm.hint": [
+    "rm -rf, -fr, -r -f ya da --recursive --force → Riski KRİTİK yap",
+    "rm -rf, -fr, -r -f or --recursive --force → Set risk to CRITICAL",
+  ],
   "tpl.rm.name": ["rm -rf kritik", "rm -rf is critical"],
   "tpl.mcp.title": ["MCP araçları hep sorsun", "Always ask for MCP tools"],
   "tpl.mcp.hint": ["mcp__* · her istek → Her zaman sor", "mcp__* · every request → Always ask"],
   "tpl.mcp.name": ["MCP araçları", "MCP tools"],
   "tpl.publish.title": ["Paket yayınlamak yasak", "Block package publishing"],
-  "tpl.publish.hint": ["npm/cargo publish → Otomatik reddet", "npm/cargo publish → Auto-deny"],
+  "tpl.publish.hint": [
+    "npm/pnpm/yarn/bun/cargo publish, -r gibi seçenekler dahil → Otomatik reddet",
+    "npm/pnpm/yarn/bun/cargo publish, options like -r included → Auto-deny",
+  ],
   "tpl.publish.name": ["Yayınlama yasak", "No publishing"],
   "tpl.publish.msg": [
     "Paket yayınlamak yasak; sürümü ben çıkarırım.",

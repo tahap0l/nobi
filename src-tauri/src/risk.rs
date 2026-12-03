@@ -594,7 +594,10 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             High,
             ("Paket veya sürüm yayınlıyor (herkese açık)", "Publishes a package or release (public)"),
             Tag::None,
-            r"\b(npm|pnpm|yarn|bun)\s+(npm\s+)?publish\b|cargo\s+publish|twine\s+upload|gh\s+release\s+create|docker\s+push|dotnet\s+nuget\s+push|vsce\s+publish|ovsx\s+publish|gem\s+push|poetry\s+publish|\buv\s+publish|hatch\s+publish|flit\s+publish|jsr\s+publish|deno\s+publish",
+            // Options may come between the tool and `publish`, with their
+            // values: `pnpm -r publish`, `npm --workspace=pkg publish`,
+            // `pnpm --filter app publish`, `cargo +nightly publish`.
+            r"\b(npm|pnpm|yarn|bun)(\s+-\S+(\s+[^-\s]\S*)?)*\s+(npm\s+)?publish\b|\bcargo(\s+(\+\S+|-\S+(\s+[^-\s]\S*)?))*\s+publish\b|\blerna\s+publish\b|\bchangeset\s+publish\b|twine\s+upload|gh\s+release\s+create|docker\s+push|dotnet\s+nuget\s+push|vsce\s+publish|ovsx\s+publish|gem\s+push|poetry\s+publish|\buv\s+publish|hatch\s+publish|flit\s+publish|jsr\s+publish|deno\s+publish",
         )
         .except(dry_run),
         rule(
@@ -4167,6 +4170,27 @@ mod tests {
     #[test]
     fn publishing_and_cloud() {
         assert_eq!(cmd("npm publish --access public"), High);
+        // Options between the tool and `publish`: a monorepo's publish too.
+        for c in [
+            "pnpm -r publish",
+            "pnpm --recursive publish",
+            "npm -w pkg publish",
+            "npm --workspaces publish",
+            "npm --workspace=pkg publish",
+            "pnpm --filter app publish",
+            "yarn npm publish",
+            "cargo +nightly publish",
+            "cargo publish -p nobi-hook",
+            "npx lerna publish from-package",
+            "npx changeset publish",
+        ] {
+            assert_eq!(cmd(c), High, "{c}");
+        }
+        for c in ["pnpm -r test", "npm -w pkg run build", "pnpm --filter app build", "npm run publish-docs"] {
+            assert_eq!(cmd(c), Low, "{c}: stays low");
+        }
+        assert!(cmd("pnpm -r publish --dry-run") < High, "a dry run publishes nothing");
+        assert!(cmd("cargo build --features publish") < High);
         assert_eq!(cmd("gh repo delete me/x --yes"), Critical);
         assert_eq!(cmd("gh repo edit --visibility public"), Critical);
         assert_eq!(cmd("gh pr create --fill"), Medium);
