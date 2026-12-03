@@ -276,7 +276,7 @@ const COMMAND: MockRule[] = [
     "high",
     "Tehlikeli Docker işlemi",
     "Dangerous Docker operation",
-    /docker\s+run\b[^\n]*(--privileged|-v\s+\/:\/)|docker\s+system\s+prune\b[^\n]*\s-a/i,
+    /\b(docker|podman|nerdctl)\b[^\n;&|]*\b(run|create|exec)\b[^\n;&|]*(--privileged\b|\s(-v|--volume)[\s=]+["']?(\/|~|\$home)["']?:|docker\.sock|--(pid|userns)[= ]host|--cap-add[= ]\S*(all|sys_admin))|docker\s+system\s+prune\b[^\n]*\s-a/i,
   ),
   r(
     "cloud_delete",

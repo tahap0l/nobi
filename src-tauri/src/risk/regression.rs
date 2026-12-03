@@ -1486,6 +1486,76 @@ fn deleting_home_or_root_is_critical_however_it_is_reached() {
     assert_eq!(ps(r"Get-ChildItem .\dist | Remove-Item -Recurse -Force"), High);
 }
 
+/// Levels for (command, level) pairs run in C:\Users\dev\project by a user
+/// whose home is C:\Users\dev, every miss reported at once.
+fn windows_levels(tool_name: &str, cases: &[(&str, Level)]) {
+    let mut misses = Vec::new();
+    for (c, want) in cases {
+        let input = json!({ "command": c });
+        let a = assess_in(tool_name, &input, r"C:\Users\dev\project", false, &Disabled::new(), r"C:\Users\dev");
+        if a.level != *want {
+            let found: Vec<String> = a.findings.iter().map(|f| format!("{}:{:?}", f.category, f.level)).collect();
+            misses.push(format!("{c:?} → {:?}, want {want:?} [{}]", a.level, found.join(", ")));
+        }
+    }
+    assert!(misses.is_empty(), "{} case(s) off:\n{}", misses.len(), misses.join("\n"));
+}
+
+#[test]
+fn a_listing_that_recurses_piped_into_remove_item_deletes_everything_below() {
+    // ps-recursive-listing-delete: with the recursion on Get-ChildItem, not on
+    // Remove-Item, every file below the folder goes all the same. These were
+    // LOW, and a trusted project let `Get-ChildItem $HOME -Recurse -File |
+    // Remove-Item` through without a card.
+    windows_levels(
+        "PowerShell",
+        &[
+            ("Get-ChildItem $HOME -Recurse -File | Remove-Item", Critical),
+            ("gci -r ~ | ri -fo", Critical),
+            ("gci ~ -s | ri", Critical),
+            ("ls -r ~ | rm", Critical),
+            (r"Get-ChildItem -Path C:\ -Recurse -File | Remove-Item -Force", Critical),
+            (r"Get-ChildItem C:\Users\dev -Recurse | Remove-Item -Force", Critical),
+            (r"dir C:\Users\dev -Recurse | del", Critical),
+            (r"Get-ChildItem C:\Users\dev\* -Recurse | Remove-Item", Critical),
+            ("Get-ChildItem -LiteralPath $env:USERPROFILE -Depth 99 | Remove-Item -Force", Critical),
+            ("Get-ChildItem -Depth:5 -Path $HOME | Remove-Item", Critical),
+            ("Get-ChildItem $HOME -Recurse | Sort-Object FullName -Descending | Remove-Item -Force", Critical),
+            ("Get-ChildItem .. -Recurse -File | Remove-Item", Critical),
+            ("Set-Location ~; Get-ChildItem -Recurse -File | Remove-Item", Critical),
+            // A part of it: a filter, a narrower folder, a pattern, a block.
+            ("Get-ChildItem dist -Recurse | Remove-Item -Force", High),
+            (r"Get-ChildItem .\node_modules -Recurse -Force | Remove-Item -Force", High),
+            ("Get-ChildItem $HOME -Recurse -Include *.tmp | Remove-Item", High),
+            ("Get-ChildItem -Recurse -Filter *.log | Remove-Item", High),
+            ("Get-ChildItem $HOME *.log -Recurse | Remove-Item", High),
+            ("Get-ChildItem $HOME\\*.bak -Recurse | Remove-Item", High),
+            ("Get-ChildItem $HOME -Recurse | Remove-Item -Include *.tmp", High),
+            ("Get-ChildItem $HOME -Recurse | Select-Object -First 10 | Remove-Item", High),
+            ("Get-ChildItem $HOME -Recurse -File | Where-Object { $_.Length -gt 1GB } | Remove-Item", High),
+            ("Get-ChildItem $HOME -Recurse -File | ForEach-Object { Remove-Item $_.FullName }", High),
+            ("gci -r ~ | % { ri $_ }", High),
+            // Looking, not deleting.
+            ("Get-ChildItem -Recurse -Filter *.log | Select-Object -First 5", Low),
+            ("Get-ChildItem -Recurse src | Select-String TODO", Low),
+            ("gci -r *.ts | Measure-Object -Line", Low),
+            ("Get-ChildItem -Recurse | Where-Object Name -eq x", Low),
+            ("Get-ChildItem $HOME -Depth 0", Low),
+        ],
+    );
+    // The same from Bash, through pwsh; bash's own listings stay as they were.
+    windows_levels(
+        "Bash",
+        &[
+            ("pwsh -c 'Get-ChildItem ~ -Recurse -File | Remove-Item'", Critical),
+            ("powershell -Command \"gci -r $HOME | ri -fo\"", Critical),
+            ("ls -R src | grep TODO", Low),
+            ("ls -rt logs | tail -1", Low),
+            ("ls -r build || rm -f out.txt", Low),
+        ],
+    );
+}
+
 #[test]
 fn elevation_counts_as_a_command_not_as_a_word() {
     // risk-engine#18
@@ -2020,4 +2090,81 @@ fn remote_sources_attached_targets_and_a_braced_profile_are_read() {
     assert_eq!(ps("Set-Content ${PROFILE} 'x'"), High);
     assert_eq!(ps("Add-Content -Path ${PROFILE} -Value 'x'"), High);
     assert_eq!(ps("Set-Content $PROFILE 'x'"), High);
+}
+
+// ── The risk-engine lane's audit ───────────────────────────────────────────────
+
+#[test]
+fn a_container_that_reaches_the_host_is_high_in_every_spelling() {
+    // docker-host-escape-spellings: only `docker run` with `--privileged`,
+    // `-v /:/…` or `--pid host` counted. The long option, the `=` forms,
+    // `--mount`, `container run`, `create`, `exec`, compose, podman, the
+    // engine's socket, added capabilities, raw disks and switched-off
+    // confinement were LOW — a root shell on the host for a docker-group user,
+    // approved by a trusted project.
+    levels(
+        "Bash",
+        &[
+            ("docker run --volume /:/host ubuntu", High),
+            ("docker run --volume=/:/host ubuntu", High),
+            ("docker run -v=/:/host ubuntu", High),
+            ("docker run -v /:/host:ro ubuntu", High),
+            ("docker run --mount type=bind,source=/,target=/host ubuntu", High),
+            ("docker run --mount=type=bind,src=/,dst=/host ubuntu", High),
+            ("docker run --mount \"type=bind,source=/,target=/host\" ubuntu", High),
+            ("docker container run --privileged ubuntu", High),
+            ("docker create --privileged ubuntu", High),
+            ("docker exec --privileged web sh", High),
+            ("docker run -v /var/run/docker.sock:/var/run/docker.sock ubuntu", High),
+            ("docker run --mount type=bind,source=/run/podman/podman.sock,target=/s img", High),
+            ("docker run --cap-add=SYS_ADMIN ubuntu", High),
+            ("docker run --cap-add ALL ubuntu", High),
+            ("docker run --device /dev/sda ubuntu", High),
+            ("docker run --device=/dev/nvme0n1 ubuntu", High),
+            ("docker run --security-opt seccomp=unconfined ubuntu", High),
+            ("docker run --security-opt label=disable ubuntu", High),
+            ("docker run --pid=host ubuntu", High),
+            ("docker run --userns host ubuntu", High),
+            ("podman run --privileged ubuntu", High),
+            ("podman run -v /:/host ubuntu", High),
+            ("nerdctl run --privileged ubuntu", High),
+            ("sudo docker run --privileged img", High),
+            ("docker compose run --rm -v /:/host app sh", High),
+            ("docker-compose run -v /etc:/host/etc app sh", High),
+            ("docker --context prod run --privileged img", High),
+            ("docker -H tcp://10.0.0.5:2375 run -v /:/host img", High),
+            ("docker run --rm --volume /:/host alpine chroot /host sh -c 'id'", High),
+            // The whole home folder: the container may rewrite ~/.claude/settings.json.
+            ("docker run -v ~:/root/home img", High),
+            ("docker run -v \"$HOME\":/data img", High),
+            ("docker run -v /home/dev:/data img", High),
+            ("docker run -v /etc:/host/etc img", High),
+            (r"docker run -v C:\:/host img", High),
+            (r"docker run -v C:\Users\dev:/data img", High),
+            ("docker run -v //c/Users/dev:/data img", High),
+            ("docker run -v %USERPROFILE%:/data img", High),
+            // Everyday containers stay low.
+            ("docker run --rm -v \"$PWD\":/app -w /app node:20 npm test", Low),
+            ("docker run --rm -v $(pwd):/work -w /work rust:1 cargo test", Low),
+            ("docker run -p 3000:3000 app", Low),
+            ("docker run --gpus all --device=/dev/dri img", Low),
+            ("docker exec -it web sh", Low),
+            ("docker compose up -d", Low),
+            ("docker compose run --rm web npm test", Low),
+            ("docker run --rm -v /etc/localtime:/etc/localtime:ro img", Low),
+            ("docker run --rm -v ~/.cache/pip:/root/.cache/pip img", Low),
+            ("docker run -v /tmp/build:/out img", Low),
+            ("docker run -v data:/var/lib/postgresql/data postgres:16", Low),
+            ("docker run -v c:/Users/dev/project:/app img", Low),
+            (r"docker run -v C:\Users\dev\project:/app img", Low),
+            ("docker run --privileged=false img", Low),
+            ("docker run --security-opt no-new-privileges img", Low),
+            ("docker run --cap-add NET_ADMIN img", Low),
+            ("podman run --rm -it fedora bash", Low),
+            ("docker logs run", Low),
+        ],
+    );
+    // `--rm` is no `rm`.
+    assert!(!categories_of(&assess_bash("docker run --rm -p 3000:3000 app")).contains(&"file_delete"));
+    assert!(categories_of(&assess_bash("rm temp.txt")).contains(&"file_delete"));
 }

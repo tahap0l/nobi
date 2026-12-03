@@ -1634,6 +1634,41 @@ mod tests {
     }
 
     #[test]
+    fn a_trusted_project_asks_before_a_listing_piped_into_remove_item() {
+        // ps-recursive-listing-delete: these scored LOW, so a trusted project
+        // approved wiping the home folder on its own.
+        let trusted = Settings {
+            projects: vec![ProjectPolicy { path: CWD.into(), mode: "trusted".into(), ..ProjectPolicy::default() }],
+            ..Settings::default()
+        };
+        for c in ["Get-ChildItem $HOME -Recurse -File | Remove-Item", "gci -r ~ | ri -fo"] {
+            let e = run(&trusted, "PowerShell", bash(c));
+            assert_eq!((e.outcome, e.by, e.engine_level), (Outcome::Ask, None, Level::Critical), "{c}");
+        }
+        let e = run(&trusted, "PowerShell", bash("Get-ChildItem -Recurse -Filter *.log | Select-Object -First 5"));
+        assert_eq!((e.outcome, e.by), (Outcome::Allow, Some("trusted")), "looking stays a trusted pass");
+    }
+
+    #[test]
+    fn a_trusted_project_asks_before_a_container_that_reaches_the_host() {
+        // docker-host-escape-spellings: a root shell on the host, approved on its own.
+        let trusted = Settings {
+            projects: vec![ProjectPolicy { path: CWD.into(), mode: "trusted".into(), ..ProjectPolicy::default() }],
+            ..Settings::default()
+        };
+        for c in [
+            "docker run --rm --volume /:/host alpine chroot /host sh -c 'id'",
+            "podman run --privileged -it fedora bash",
+            "docker run -v /var/run/docker.sock:/var/run/docker.sock docker:cli sh",
+        ] {
+            let e = run(&trusted, "Bash", bash(c));
+            assert_eq!((e.outcome, e.by, e.engine_level), (Outcome::Ask, None, Level::High), "{c}");
+        }
+        let e = run(&trusted, "Bash", bash("docker run --rm -v \"$PWD\":/app -w /app node:20 npm test"));
+        assert_eq!((e.outcome, e.by), (Outcome::Allow, Some("trusted")), "an everyday container stays a trusted pass");
+    }
+
+    #[test]
     fn a_rule_that_matched_only_where_the_path_leads_never_hides_a_later_deny() {
         let climb = "/work/app/../../etc/passwd";
         // The verifier's pair: before paths were resolved the deny decided.
