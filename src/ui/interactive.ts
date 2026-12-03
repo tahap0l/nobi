@@ -5,6 +5,7 @@
 // Every string here comes from Claude, a file or a tool: text nodes only, never
 // innerHTML. The plan's Markdown is read line by line into plain elements.
 
+import { IslandBridge } from "../core/bridge";
 import type { FileChange, LimitWindow, SessionUsage } from "../core/state";
 import { getLang } from "../i18n/core";
 import { t } from "../i18n/island";
@@ -551,7 +552,19 @@ export function changeList(changes: FileChange[], open: Set<string>, toggle: (fi
       h("span", { class: "change-del", text: `−${c.removed}` }),
     );
     row.addEventListener("click", () => toggle(c.file));
-    list.append(row);
+    // Open the file itself in the editor: a separate button, not part of the row.
+    const open_ = h("button", {
+      class: "change-open",
+      type: "button",
+      title: t("ch.openFile"),
+      "aria-label": `${t("ch.openFile")}: ${lastPathComponent(c.file)}`,
+      text: "↗",
+    });
+    open_.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      void IslandBridge.openChangedFile(c.file);
+    });
+    list.append(h("div", { class: "change-line" }, row, open_));
     if (open.has(c.file)) list.append(diffView(c));
   }
   return list;

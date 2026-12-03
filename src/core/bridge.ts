@@ -534,6 +534,8 @@ export const Bridge = {
  * its own api (and mocks in the browser preview).
  */
 export const IslandBridge = {
+  /** Opens a file a session changed in the editor (or shows it in the file manager). */
+  openChangedFile: (path: string) => invoke<boolean>("open_changed_file", { path }).catch(() => false),
   /**
    * A card just became the front, clickable one (C-1). Rust refuses an allow
    * that comes too soon after this (`too_soon`), so a click meant for the card

@@ -28,6 +28,7 @@ commands.allow = [
   "set_island_rect",
   "reposition",
   "open_folder",
+  "open_changed_file",
   "focus_session",
   "open_settings_window",
   "approval_ack",

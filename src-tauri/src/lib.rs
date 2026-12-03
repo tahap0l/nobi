@@ -437,6 +437,72 @@ fn open_folder_in_editor(p: &str) -> bool {
         .is_ok()
 }
 
+/// Whether `path` is a file the island may open: an absolute path to an
+/// existing regular file (not a folder, link, device or socket) on a local disk.
+fn openable_file(path: &str) -> bool {
+    let p = std::path::Path::new(path);
+    p.is_absolute() && on_local_disk(p) && std::fs::symlink_metadata(p).is_ok_and(|m| m.is_file())
+}
+
+/// Windows: drive-letter paths only. Merely looking at `\\server\share\…`
+/// signs in to that server, so a network path is refused before it is touched.
+#[cfg(windows)]
+fn on_local_disk(p: &std::path::Path) -> bool {
+    use std::path::{Component, Prefix};
+    matches!(
+        p.components().next(),
+        Some(Component::Prefix(pre)) if matches!(pre.kind(), Prefix::Disk(_) | Prefix::VerbatimDisk(_))
+    )
+}
+
+#[cfg(not(windows))]
+fn on_local_disk(_: &std::path::Path) -> bool {
+    true
+}
+
+/// Opens a file a session changed in VS Code when it is installed, and shows
+/// it in Explorer / Finder / the file manager otherwise. Never the system's
+/// "open" on the file itself, which would run a script or an installer. The
+/// path is absolute, so it can never be read as an option.
+#[tauri::command]
+fn open_changed_file(path: String) -> bool {
+    openable_file(&path) && open_file_in_editor(&path)
+}
+
+#[cfg(windows)]
+fn open_file_in_editor(p: &str) -> bool {
+    if let Some(code) = find_on_path("code") {
+        if quiet_spawn(Command::new(code).arg(p)).spawn().is_ok() {
+            return true;
+        }
+    }
+    reveal(std::path::Path::new(p), true)
+}
+
+#[cfg(target_os = "linux")]
+fn open_file_in_editor(p: &str) -> bool {
+    if sys::command("code").arg(p).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().is_ok() {
+        return true;
+    }
+    reveal(std::path::Path::new(p), true)
+}
+
+#[cfg(target_os = "macos")]
+fn open_file_in_editor(p: &str) -> bool {
+    // Only VS Code by its bundle id (`open` alone would run a script), and off
+    // the main thread: `open -b` waits while VS Code starts.
+    let file = p.to_string();
+    std::thread::Builder::new()
+        .name("open-file".into())
+        .spawn(move || {
+            let vscode = Command::new("/usr/bin/open").args(["-b", "com.microsoft.VSCode"]).arg(&file).status();
+            if !vscode.is_ok_and(|s| s.success()) {
+                let _ = Command::new("/usr/bin/open").arg("-R").arg(&file).status();
+            }
+        })
+        .is_ok()
+}
+
 /// Raises the terminal or editor window a session runs in.
 #[tauri::command]
 fn focus_session(pids: Vec<u32>) -> bool {
@@ -1243,6 +1309,7 @@ pub fn run() {
             set_island_rect,
             reposition,
             open_folder,
+            open_changed_file,
             focus_session,
             open_location,
             quit_app,
@@ -1433,6 +1500,7 @@ mod tests {
             | "set_island_rect"
             | "reposition"
             | "open_folder"
+            | "open_changed_file"
             | "focus_session"
             | "open_settings_window"
             | "approval_ack"
@@ -1692,5 +1760,26 @@ mod tests {
         assert_eq!(remove_all_hooks(&mut Vec::new()), 0);
         assert_eq!(std::fs::read(&claude).unwrap(), b"{}", "nothing of ours there: not rewritten");
         drop(home);
+    }
+
+    #[test]
+    fn only_an_absolute_existing_regular_file_is_opened() {
+        let dir = std::env::temp_dir().join(format!("nobi-open-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("main.rs");
+        std::fs::write(&file, "fn main() {}").unwrap();
+        assert!(super::openable_file(&file.to_string_lossy()));
+        assert!(!super::openable_file("main.rs"), "relative");
+        assert!(!super::openable_file(&dir.to_string_lossy()), "a folder");
+        assert!(!super::openable_file(&dir.join("missing.rs").to_string_lossy()));
+        #[cfg(unix)]
+        {
+            let link = dir.join("link.rs");
+            std::os::unix::fs::symlink(&file, &link).unwrap();
+            assert!(!super::openable_file(&link.to_string_lossy()), "a link");
+        }
+        #[cfg(windows)]
+        assert!(!super::openable_file(r"\\server\share\main.rs"), "a network path");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

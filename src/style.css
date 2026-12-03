@@ -3008,6 +3008,21 @@ mark.lvl-critical { background: #f4505e; }
 }
 .change-row:hover,
 .change-row.open { background: rgba(255, 255, 255, 0.08); }
+/* A row and its "open in editor" button (the button is not part of the row). */
+.change-line { display: flex; gap: 2px; }
+.change-line > .change-row { flex: 1; min-width: 0; }
+.change-open {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--muted);
+  font-size: 12px;
+}
+.change-open:hover { background: rgba(255, 255, 255, 0.08); color: var(--text); }
+.change-open:focus-visible, .change-row:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.5); outline-offset: -2px; }
 .change-file { font-family: var(--mono); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .change-new { font-size: 10px; padding: 0 5px; border-radius: 99px; background: rgba(59, 158, 255, 0.18); color: #9ccbff; }
 .change-add { color: var(--low); font-variant-numeric: tabular-nums; font-size: 11.5px; }
