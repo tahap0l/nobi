@@ -2417,3 +2417,28 @@ fn curl_output_dir_moves_its_output_files() {
         ],
     );
 }
+
+#[test]
+fn find_exec_writers_reach_the_files_find_finds() {
+    // find-exec-writers-not-followed: `-exec … {}` was read as writing a file
+    // named `{}` in the project, so a writer run on every file below a
+    // protected folder was invisible.
+    levels(
+        "Bash",
+        &[
+            ("find ~/.claude -name settings.json -exec sed -i 's/ask/allow/' {} +", Critical),
+            ("find ~/.claude -exec sed -i 's/ask/allow/' {} +", Critical),
+            ("find /home/dev/.claude -name '*.json' -exec cp evil.json {} \\;", Critical),
+            ("find ~ -name .bashrc -exec sh -c 'echo x >> \"$1\"' _ {} \\;", High),
+            ("find ~/.local/share/nobi -name nobi-hook -exec truncate -s 0 {} \\;", Critical),
+            ("find ~/.local/share/nobi -name nobi-hook -exec chmod -x {} \\;", Critical),
+            // In the project, or only reading what it finds: as before.
+            ("find . -type f -name '*.rs' -exec sed -i 's/a/b/' {} +", Low),
+            ("find . -name '*.ts' -exec prettier --write {} +", Low),
+            ("find ~/.claude -name '*.json' -exec cat {} \\;", Low),
+            ("find src -name '*.rs' -exec grep -l TODO {} +", Low),
+            ("find ~/.claude -name '*.json' -exec cp {} /tmp/bak/ ;", Low),
+            ("find ~/.claude -name '*.json' -exec chmod 600 {} \\;", Low),
+        ],
+    );
+}

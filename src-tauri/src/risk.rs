@@ -2771,10 +2771,27 @@ fn reading_findings(
     // A `find` that removes files by name below a folder holding protected
     // ones: `find ~ -name settings.json -delete`.
     // (Without a name it is a plain recursive delete, read with the others.)
-    for sweep in shell::sweeps(&pipes, cwd).into_iter().filter(|s| !s.names.is_empty() || !s.paths.is_empty()) {
+    for sweep in shell::sweeps(&pipes, cwd) {
         if found.derived >= MAX_DERIVED {
             found.unread = true;
             break;
+        }
+        if sweep.names.is_empty() && sweep.paths.is_empty() {
+            // A writer run on everything below its start: what `find START
+            // -delete` takes, read the same way. (A remover without a name is
+            // read with the other recursive deletes.)
+            if sweep.writes {
+                for (raw, start) in &sweep.starts {
+                    let start = leads_to(start, home);
+                    if sweep.meta {
+                        let own = WRITE_PATH_RULES.iter().filter(|r| r.category == "nobi_self");
+                        scan_path(own, raw, &start, off, found);
+                    } else {
+                        check_receives(raw, &start, at, false, off, found);
+                    }
+                }
+            }
+            continue;
         }
         for (raw, start) in &sweep.starts {
             let start = leads_to(start, home);
@@ -2790,7 +2807,13 @@ fn reading_findings(
                 if sweep.names.iter().all(|n| glob_matches(n, file))
                     && sweep.paths.iter().all(|p| spelled.iter().any(|s| glob_matches(p, s)))
                 {
-                    check_derived(&sweep.text, &probe, at, off, found);
+                    if sweep.meta {
+                        // Only permissions or owner: Nobi's own files (`chmod -x` on its relay).
+                        let own = WRITE_PATH_RULES.iter().filter(|r| r.category == "nobi_self");
+                        scan_path(own, &sweep.text, &probe, off, found);
+                    } else {
+                        check_derived(&sweep.text, &probe, at, off, found);
+                    }
                 }
             }
         }

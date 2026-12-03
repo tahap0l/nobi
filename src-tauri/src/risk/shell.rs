@@ -3921,6 +3921,84 @@ pub struct Sweep {
     /// `-path`/`-ipath`/`-wholename` patterns, likewise.
     pub paths: Vec<String>,
     pub text: String,
+    /// It writes the files it finds (`-exec sed -i … {} +`) rather than
+    /// removing them; `meta` when it only changes their permissions or owner.
+    pub writes: bool,
+    pub meta: bool,
+}
+
+/// What an `-exec` command does to the file find hands it as `{}`: nothing
+/// (it only reads it: None), changes only its permissions or owner
+/// (Some(true)), or writes it (Some(false)) — a writer whose written file is
+/// `{}`, a shell or interpreter handed `{}` (it may do anything with it), or a
+/// program the reader does not know.
+fn exec_touches(words: &[String]) -> Option<bool> {
+    const READS: &[&str] = &[
+        "cat",
+        "head",
+        "tail",
+        "less",
+        "more",
+        "wc",
+        "grep",
+        "egrep",
+        "fgrep",
+        "rg",
+        "ls",
+        "stat",
+        "file",
+        "du",
+        "md5sum",
+        "sha1sum",
+        "sha256sum",
+        "sha512sum",
+        "shasum",
+        "b2sum",
+        "cksum",
+        "basename",
+        "dirname",
+        "realpath",
+        "readlink",
+        "echo",
+        "printf",
+        "test",
+        "[",
+        "diff",
+        "cmp",
+        "jq",
+        "xxd",
+        "hexdump",
+        "od",
+        "strings",
+        "cp",
+        "tar",
+        "zip",
+        "sort",
+        "uniq",
+    ];
+    let c = command(words)?;
+    if !c.args.iter().any(|a| a.contains("{}")) {
+        return None;
+    }
+    let s = Simple { words: words.to_vec(), redirects: Vec::new(), heredoc: String::new() };
+    let is_found = |raw: &str| raw.trim_matches(['"', '\'']).trim_start_matches("of=") == "{}";
+    let written = written_by(&s, Some(&c));
+    if written.iter().any(|(raw, how)| is_found(raw) && *how != How::Meta) {
+        return Some(false);
+    }
+    if written.iter().any(|(raw, how)| is_found(raw) && *how == How::Meta) {
+        return Some(true);
+    }
+    const SHELLS: &[&str] = &["sh", "bash", "zsh", "dash", "ksh", "fish", "pwsh", "powershell", "xargs"];
+    if SHELLS.contains(&c.name.as_str()) {
+        return Some(false);
+    }
+    // A known reader — or a copy that only reads `{}` (`-exec cp {} /bak/ ;`)
+    // — leaves the file as it is.
+    if READS.contains(&c.name.as_str()) || only_prints(&c) {
+        return None;
+    }
+    Some(false)
 }
 
 /// Every `find` that removes what it finds, with what it looks for:
@@ -3933,17 +4011,25 @@ pub fn sweeps(pipes: &[Pipeline], cwd: &str) -> Vec<Sweep> {
         let Some(cmd) = cmd.filter(|c| c.name == "find") else { return };
         let args = cmd.args;
         let mut removes = args.iter().any(|a| a == "-delete");
+        // Some(true): only permissions or owner; Some(false): the content.
+        let mut touches: Option<bool> = None;
         let mut i = 0;
         while i < args.len() {
             if matches!(args[i].as_str(), "-exec" | "-execdir" | "-ok" | "-okdir") {
                 let rest = &args[i + 1..];
                 let end = rest.iter().position(|a| a == ";" || a == "+").unwrap_or(rest.len());
-                removes |= rest[..end].iter().any(|w| REMOVERS.contains(&base_name(w).as_str()));
+                let exec = &rest[..end];
+                removes |= exec.iter().any(|w| REMOVERS.contains(&base_name(w).as_str()));
+                match exec_touches(exec) {
+                    Some(false) => touches = Some(false),
+                    Some(true) if touches.is_none() => touches = Some(true),
+                    _ => {}
+                }
                 i += end;
             }
             i += 1;
         }
-        if !removes {
+        if !removes && touches.is_none() {
             return;
         }
         let mut starts: Vec<(String, String)> =
@@ -3951,7 +4037,8 @@ pub fn sweeps(pipes: &[Pipeline], cwd: &str) -> Vec<Sweep> {
         if starts.is_empty() {
             starts.push((".".into(), resolve(dir, ".")));
         }
-        let negated = args.iter().any(|a| a == "!" || a == "-not");
+        // A negated test or an alternative only widens what it takes.
+        let negated = args.iter().any(|a| matches!(a.as_str(), "!" | "-not" | "-o" | "-or"));
         let values = |tests: &[&str]| -> Vec<String> {
             if negated {
                 return Vec::new();
@@ -3963,6 +4050,8 @@ pub fn sweeps(pipes: &[Pipeline], cwd: &str) -> Vec<Sweep> {
             names: values(&["-name", "-iname"]),
             paths: values(&["-path", "-ipath", "-wholename", "-iwholename"]),
             text: s.text(),
+            writes: !removes,
+            meta: !removes && touches == Some(true),
         });
     });
     out
