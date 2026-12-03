@@ -5145,6 +5145,31 @@ fn handed_over(s: &Simple, dialect: Dialect) -> Vec<(String, Dialect)> {
     let Some(cmd) = command(&s.words) else { return v };
     let args = cmd.args;
     let n = cmd.name.as_str();
+    // Variables in front of a program that make it run a command:
+    // `GIT_SSH_COMMAND='sh -c …' git fetch`, `PAGER='…' man x`, `env EDITOR=… git commit`.
+    const RUNS_VALUE: &[&str] = &[
+        "GIT_SSH_COMMAND",
+        "GIT_SSH",
+        "GIT_EDITOR",
+        "GIT_SEQUENCE_EDITOR",
+        "GIT_PAGER",
+        "PAGER",
+        "MANPAGER",
+        "EDITOR",
+        "VISUAL",
+        "GIT_EXTERNAL_DIFF",
+        "GIT_ASKPASS",
+        "SSH_ASKPASS",
+        "LESSOPEN",
+        "LESSCLOSE",
+    ];
+    for w in s.words.iter().take_while(|w| !std::ptr::eq(w.as_str(), cmd.word)) {
+        if let Some((name, value)) = w.split_once('=') {
+            if RUNS_VALUE.contains(&name) && !value.trim().is_empty() {
+                v.push((value.trim_start_matches('|').to_string(), Dialect::Posix));
+            }
+        }
+    }
     // Wrappers that take a command line as text: `env -S 'prog args'`,
     // `flock FILE -c 'text'`.
     for (i, w) in s.words.iter().enumerate() {
@@ -5241,6 +5266,22 @@ fn handed_over(s: &Simple, dialect: Dialect) -> Vec<(String, Dialect)> {
         }
     } else if n == "wsl" {
         v.extend(wsl_text(args).map(|t| (t, Dialect::Posix)));
+    } else if matches!(n, "source" | ".") {
+        // `source /dev/stdin <<< 'text'`, `. - <<EOF`: what it reads is run.
+        if args.iter().any(|a| matches!(a.as_str(), "/dev/stdin" | "/dev/fd/0" | "/proc/self/fd/0" | "-")) {
+            if !s.heredoc.is_empty() {
+                v.push((s.heredoc.clone(), Dialect::Posix));
+            }
+            v.extend(s.redirects.iter().filter(|r| r.op == "<<<").map(|r| (r.target.clone(), Dialect::Posix)));
+        }
+    } else if n == "trap" {
+        // `trap 'text' EXIT`: the text runs when the signal comes.
+        if let Some(text) = args.first().filter(|a| !matches!(a.as_str(), "" | "-" | "--" | "-p" | "-l" | "-P")) {
+            v.push((text.clone(), Dialect::Posix));
+        }
+    } else if n == "alias" {
+        // `alias ls='rm -rf ~'`: the value runs whenever the name is used.
+        v.extend(args.iter().filter_map(|a| a.split_once('=')).map(|(_, value)| (value.to_string(), Dialect::Posix)));
     } else if matches!(n, "eval" | "invoke-expression" | "iex") {
         v.push((args.join(" "), dialect));
         // `iex -Command '…'` (any prefix of -Command), `iex -C:'…'`.

