@@ -1797,7 +1797,16 @@ function buildApproval(actions: ViewActions): ViewHost {
     // honour one, and say what it covers — for a write, the file (A-6).
     remember.checked = false;
     rememberText.textContent = t(`ap.remember.${r.kind}`);
-    rememberRow.title = t(r.kind === "write" ? "ap.rememberWriteTitle" : "ap.rememberTitle");
+    // A grant passes later requests up to the ceiling in force then (rules.rs),
+    // so the tooltip names the ceiling, not a fixed level. With it off, no grant
+    // is offered at all.
+    const ceiling = State.settings.autoAllowMax;
+    rememberRow.title =
+      r.kind !== "write"
+        ? t("ap.rememberTitle")
+        : ceiling === "low" || ceiling === "medium"
+          ? t("ap.rememberWriteTitle", { level: LEVEL_LABEL[ceiling] })
+          : "";
   };
 
   /**

@@ -252,7 +252,12 @@ function ceilingCard(): HTMLElement {
           h(
             "span",
             { class: "rung-text" },
-            auto ? t("guv.rung.auto") : hold ? t("guv.rung.hold", { d: fmtDuration(hold) }) : t("guv.rung.you"),
+            // A trusted project approves LOW only (rules.rs), whatever the ceiling.
+            auto
+              ? t(lvl === "low" ? "guv.rung.auto" : "guv.rung.autoMedium")
+              : hold
+                ? t("guv.rung.hold", { d: fmtDuration(hold) })
+                : t("guv.rung.you"),
           ),
         );
       }),

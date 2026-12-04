@@ -987,11 +987,33 @@ fn evaluate_at(
                 if may_auto_allow(a.level) {
                     return verdict(Outcome::Allow, Some("rule"), Some(name), note, None, a);
                 }
-                let level = level_name(a.level);
-                let why = if is_tr() {
-                    format!("\"{name}\" kuralı izin vermek istedi ama risk {level} — onayın gerekiyor.")
+                // Which of `may_auto_allow`'s reasons it was: the level, the
+                // ceiling switched off, or a request Nobi always asks about.
+                let why = if engine_level >= Level::High || cap.is_some_and(|c| a.level > c) {
+                    let level = level_name(a.level);
+                    if is_tr() {
+                        format!("\"{name}\" kuralı izin vermek istedi ama risk {level} — onayın gerekiyor.")
+                    } else {
+                        format!(
+                            "Rule \"{name}\" wanted to allow this, but the risk is {level} — your approval is needed."
+                        )
+                    }
+                } else if cap.is_none() {
+                    if is_tr() {
+                        format!(
+                            "\"{name}\" kuralı izin vermek istedi ama otomatik onaylar kapalı (Ayarlar → Güvenlik) — onayın gerekiyor."
+                        )
+                    } else {
+                        format!(
+                            "Rule \"{name}\" wanted to allow this, but automatic approvals are off (Settings → Safety) — your approval is needed."
+                        )
+                    }
+                } else if is_tr() {
+                    format!("\"{name}\" kuralı izin vermek istedi ama istek tanınmıyor ya da eksik; Nobi bunu her zaman sana sorar.")
                 } else {
-                    format!("Rule \"{name}\" wanted to allow this, but the risk is {level} — your approval is needed.")
+                    format!(
+                        "Rule \"{name}\" wanted to allow this, but the request is unrecognized or incomplete, so Nobi always asks you."
+                    )
                 };
                 return verdict(Outcome::Ask, None, Some(name), Some(why), None, a);
             }
@@ -1160,7 +1182,30 @@ mod tests {
             auto_allow_max: "none".into(),
             ..with_rule(UserRule { pattern: "npm test".into(), action: "allow".into(), ..UserRule::default() })
         };
-        assert_eq!(run(&s, "Bash", bash("npm test")).outcome, Outcome::Ask);
+        let e = run(&s, "Bash", bash("npm test"));
+        assert_eq!(e.outcome, Outcome::Ask);
+        // The note gives that reason, not a LOW risk as if it were too high.
+        let note = e.note.unwrap();
+        assert!(note.contains("automatic approvals are off") || note.contains("otomatik onaylar kapalı"), "{note}");
+        assert!(!note.contains("risk is") && !note.contains("ama risk"), "{note}");
+    }
+
+    #[test]
+    fn an_allow_rule_note_says_why_it_did_not_allow() {
+        let medium = |rule: UserRule| Settings { auto_allow_max: "medium".into(), ..with_rule(rule) };
+        // A request Nobi doesn't recognize is always asked about.
+        let s = medium(UserRule { pattern: "x".into(), action: "allow".into(), ..UserRule::default() });
+        let e = run(&s, "FutureTool", serde_json::json!({ "arg": "x" }));
+        assert_eq!(e.outcome, Outcome::Ask);
+        let note = e.note.unwrap();
+        assert!(note.contains("unrecognized") || note.contains("tanınmıyor"), "{note}");
+        assert!(!note.contains("risk is") && !note.contains("ama risk"), "{note}");
+        // Too high for any rule: the level is the reason.
+        let s = medium(UserRule { pattern: "git push".into(), action: "allow".into(), ..UserRule::default() });
+        let e = run(&s, "Bash", bash("git push --force origin main"));
+        assert_eq!(e.outcome, Outcome::Ask);
+        let note = e.note.unwrap();
+        assert!(note.contains("HIGH") || note.contains("YÜKSEK"), "{note}");
     }
 
     #[test]

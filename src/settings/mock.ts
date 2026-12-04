@@ -1036,14 +1036,25 @@ function evaluate(tool: string, input: Record<string, unknown>, cwd: string, s: 
         );
       case "allow":
         if (mayAuto(a.level)) return v("allow", "rule", name, note, null);
+        // As in rules.rs: the level, the ceiling switched off, or a request Nobi always asks about.
         return v(
           "ask",
           null,
           name,
-          L([
-            `"${name}" kuralı izin vermek istedi ama risk ${level} — onayın gerekiyor.`,
-            `Rule "${name}" wanted to allow this, but the risk is ${level} — your approval is needed.`,
-          ]),
+          engineRank >= RANK.high || (cap >= 0 && RANK[a.level] > cap)
+            ? L([
+                `"${name}" kuralı izin vermek istedi ama risk ${level} — onayın gerekiyor.`,
+                `Rule "${name}" wanted to allow this, but the risk is ${level} — your approval is needed.`,
+              ])
+            : cap < 0
+              ? L([
+                  `"${name}" kuralı izin vermek istedi ama otomatik onaylar kapalı (Ayarlar → Güvenlik) — onayın gerekiyor.`,
+                  `Rule "${name}" wanted to allow this, but automatic approvals are off (Settings → Safety) — your approval is needed.`,
+                ])
+              : L([
+                  `"${name}" kuralı izin vermek istedi ama istek tanınmıyor ya da eksik; Nobi bunu her zaman sana sorar.`,
+                  `Rule "${name}" wanted to allow this, but the request is unrecognized or incomplete, so Nobi always asks you.`,
+                ]),
           null,
         );
       case "ask":

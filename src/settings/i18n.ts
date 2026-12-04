@@ -726,13 +726,17 @@ const M = {
     "Kural ya da güvenilir proje kendiliğinden onaylayabilir",
     "A rule or trusted project may approve it on its own",
   ],
+  "guv.rung.autoMedium": [
+    "Kural ya da “bu oturumda sorma” izni kendiliğinden onaylayabilir; güvenilir proje yalnız DÜŞÜK'ü onaylar",
+    "A rule or a “don't ask again” grant may approve it on its own; a trusted project approves LOW only",
+  ],
   "guv.rung.hold": ["Her zaman sen · {d} basılı tut", "Always you · hold for {d}"],
   "guv.rung.hold@linux": ["Her zaman sen · terminalde", "Always you · in the terminal"],
   "guv.rung.you": ["Her zaman sen karar verirsin", "Always your call"],
   "guv.ceilingTitle": ["Otomatik izin tavanı", "Auto-allow ceiling"],
   "guv.ceilingDesc": [
-    "Bir kuralın, güvenilir projenin ya da “bu oturumda sorma” izninin kendiliğinden onaylayabileceği en yüksek risk. Bir dosya yolu için bu izin yalnızca o dosyayı, yolun gerçekten gittiği yerde kapsar.",
-    "The highest risk a rule, a trusted project or a “don't ask again this session” grant may approve on its own. For a file path, such a grant covers that one file, where the path really leads.",
+    "Bir kuralın ya da “bu oturumda sorma” izninin kendiliğinden onaylayabileceği en yüksek risk (güvenilir proje yalnız DÜŞÜK'ü onaylar). Bir dosya yolu için bu izin yalnızca o dosyayı, yolun gerçekten gittiği yerde kapsar.",
+    "The highest risk a rule or a “don't ask again this session” grant may approve on its own (a trusted project approves LOW only). For a file path, such a grant covers that one file, where the path really leads.",
   ],
   "guv.ceilingFine": [
     "YÜKSEK ve KRİTİK istekler hiçbir ayarla kendiliğinden onaylanmaz; bu sınır Rust tarafında uygulanır. Kurallar ise her seviyede reddedebilir.",

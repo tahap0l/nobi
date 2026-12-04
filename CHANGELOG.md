@@ -258,6 +258,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **What may approve on its own is said as it is.** Three texts got it wrong. An allow rule that
+  couldn't approve always blamed the risk ("the risk is LOW — your approval is needed"), also
+  when automatic approvals were off or the request was one Nobi always asks about; the note now
+  gives the real reason, on the card and in the rule tester. A file grant's tooltip promised to
+  pass later "low-risk" changes, but it passes them up to the auto-allow ceiling: it now names
+  the ceiling in force. And the safety ladder said a trusted project may approve a MEDIUM request,
+  which it never does: the MEDIUM rung and the ceiling's description now say it approves LOW only.
 - **Agenda reminders follow the notifications switch.** With notifications switched off in
   Settings, an agenda reminder still showed a desktop notification, though the focus timer's end
   did not and the switch says it turns them off. Reminders now follow it (the owl still reacts on
