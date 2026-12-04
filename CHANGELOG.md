@@ -12,13 +12,11 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
 
 ## [3.1.0] - 2026-12-04
 
-Two passes over 3.0.0 went into this release. A sweep for what was missing or wrong, across the risk
-engine, the approvals, the history, the island, Settings, accessibility, both languages, the three
-platforms, the build and the documents, brought the fixes below. A look at
-[Coucou](https://github.com/Louis-CFM/coucou) brought the new features that fit Nobi's rules, each
-written anew for Nobi: a Claude Code session started from the island, sessions named after their
-title, Gemini CLI and any other tool shown on the island, a weekly recap, plan limits at a glance
-and search in Settings.
+This release starts a Claude Code session from the island, names sessions after their title, shows
+Gemini CLI and any other tool on the island, and adds a weekly recap, plan limits at a glance and
+search in Settings. A sweep for what was missing or wrong, across the risk engine, the approvals,
+the history, the island, Settings, accessibility, both languages, the three platforms, the build
+and the documents, brought the fixes below.
 
 **What was tested where.** CI built all of it on Windows, macOS and Linux, ran the Rust and
 front-end tests on each, and made the Windows installer, the macOS disk image and the Linux
@@ -52,14 +50,15 @@ itself on X11 on a virtual display. So these have not been tried in real use yet
   characters that draw nothing or turn text around; the transcript itself still never leaves the
   relay. Hovering the name shows the whole title and the folder.
 - **Gemini CLI on the island.** Settings → Other agents connects Gemini CLI through its own
-  `settings.json` (`~/.gemini`, or `.gemini` inside `$GEMINI_CLI_HOME`) with the same reviewed
-  diff, dated backup and exact write as the other agents; every other setting stays as it is, and
-  a file with comments is left alone. Gemini's sessions, prompts and tool calls show on the island
-  under Claude Code's names (a shell command as Bash, a file write as Write, an edit as Edit), and
-  when Gemini asks for approval in its own window the island says so and the history records it as
-  left to Gemini. Nobi never answers for Gemini CLI: its hooks always get "no decision" and never
-  wait. The uninstaller's `--remove-hooks` takes these entries out too. Writing Gemini CLI's
-  `settings.json` is CRITICAL, its commands and extensions HIGH, `GEMINI.md` MEDIUM.
+  `settings.json` (`~/.gemini`, or `.gemini` inside `$GEMINI_CLI_HOME`) with the same reviewed diff,
+  dated backup and exact write as the other agents; every other setting stays as it is, and a file
+  with comments is left alone. Gemini's sessions, prompts and tool calls show on the island under
+  Claude Code's names (a shell command as Bash, a file write as Write, an edit as Edit), and when
+  Gemini asks for approval in its own window the island says so and the history records it as left
+  to Gemini. Nobi never answers for Gemini CLI: its hooks always get "no decision" and never wait.
+  The uninstaller's `--remove-hooks` takes these entries out too. Writing Gemini CLI's
+  `settings.json` is CRITICAL, its commands and extensions HIGH, `GEMINI.md` MEDIUM. The install
+  guides say how to connect it and where its hooks live on each system.
 - **Any other tool on the island.** `nobi-hook --agent <name> <Event>` lets a tool that can run a
   command on its events show its sessions under its own name (Settings → Other agents has the
   line to copy). Such a tool is only shown: the relay never waits for it, its permission requests
@@ -73,11 +72,13 @@ itself on X11 on a virtual display. So these have not been tried in real use yet
   without a request is skipped. **Weekly recap** in the tray menu opens it any day; a switch in
   Settings → History turns the Monday showing off. It is counted on this computer from the history
   and needs the history on.
-- **Plan limits at a glance.** With the opt-in status line, the header names whichever plan
-  window — 5-hour or weekly — is nearer its cap (it used to show the 5-hour one only), and the
-  compact island shows it once it is 80 % used, coloured like its meter, with the reset time on
-  hover. A window that has reset drops out instead of showing the last window's numbers, and the
-  last numbers come back after Nobi restarts, until they reset.
+- **Plan limits at a glance.** With the opt-in status line, the header names whichever plan window —
+  5-hour or weekly — is nearer its cap (it used to show the 5-hour one only), and the compact island
+  shows it once it is 80 % used, coloured like its meter, with the reset time on hover. A window
+  that has reset drops out instead of showing the last window's numbers, and the last numbers come
+  back after Nobi restarts, until they reset. A reading that can't be one — more than 200 % used, or
+  a reset more than 400 days ahead or more than a day past — is dropped, so a window lasts its own
+  length rather than for ever.
 - **Search in Settings.** A search box at the top of the sidebar (Ctrl+K / ⌘K) finds every tab,
   card and setting in Turkish or English, with or without Turkish letters, and jumps to it.
 - **Set a waiting card aside.** The header's fold button (or Esc) folds the island back to the pill
@@ -87,23 +88,26 @@ itself on X11 on a virtual display. So these have not been tried in real use yet
   regular file on a local disk is opened.
 
 ### Changed
-- **Tests: the front end's own logic, and the formats both sides read.** `npm run test:ts` grew from
-  119 tests to 167. The island: which call a result belongs to (the call's id when both sides have
-  one, else the tool and its input, by their start when the relay cut it), the cards a reload brings
-  back (each once, keeping the time it already waited, never announced again), which requests only
-  the terminal can allow, where the island opens, the 4000-character bound of a notification that
-  never splits a surrogate pair, and the reload keys and right-click menu on any keyboard layout.
-  The cards: the agenda's dates and "next up" across clock changes in Berlin, Santiago (a day with
-  no midnight) and Lord Howe (a half-hour shift), the day the agenda card moves to at midnight, the
-  calendar's first weekday and a caption across two months or years (the week's arithmetic now lives
-  in `src/core/week.ts`), the assistant's commands typed in capitals by Turkish or default rules,
-  and the weather codes. Settings: the error codes it puts in words, and the rule tester's inputs.
-  Three formats are now kept in `tests/fixtures/` and read by both sides: the reviewed diff
-  (`hooks.rs` writes it, `review.ts` counts its lines, and a diff with nothing in it leaves nothing
-  to approve), the rule tester's inputs (the risk engine must read each as the request it stands
-  for) and the history's day boundaries (the 22 h and 26 h edges, a millisecond either side, and
-  numbers a script can't hold exactly). `contract.rs` also checks that Settings knows every error
-  code Rust answers with, and that the island checks the agenda's codes as Rust writes them.
+- **Tests: the front end's own logic, and the formats both sides read.** The front end had no tests.
+  `npm run test:ts` now runs 167 with Node's own test runner on the TypeScript sources (Node 22.18
+  or newer, no build step), in CI on all three systems, among them a Turkish/English parity check of
+  every message table. The island: which call a result belongs to (the call's id when both sides
+  have one, else the tool and its input, by their start when the relay cut it), the cards a reload
+  brings back (each once, keeping the time it already waited, never announced again), which requests
+  only the terminal can allow, where the island opens, the 4000-character bound of a notification
+  that never splits a surrogate pair, and the reload keys and right-click menu on any keyboard
+  layout. The cards: the agenda's dates and "next up" across clock changes in Berlin, Santiago (a
+  day with no midnight) and Lord Howe (a half-hour shift), the day the agenda card moves to at
+  midnight, the calendar's first weekday and a caption across two months or years (the week's
+  arithmetic now lives in `src/core/week.ts`), the assistant's commands typed in capitals by Turkish
+  or default rules, and the weather codes. Settings: the error codes it puts in words, and the rule
+  tester's inputs. Three formats are now kept in `tests/fixtures/` and read by both sides: the
+  reviewed diff (`hooks.rs` writes it, `review.ts` counts its lines, and a diff with nothing in it
+  leaves nothing to approve), the rule tester's inputs (the risk engine must read each as the
+  request it stands for) and the history's day boundaries (the 22 h and 26 h edges, a millisecond
+  either side, and numbers a script can't hold exactly). `contract.rs` also checks that Settings
+  knows every error code Rust answers with, and that the island checks the agenda's codes as Rust
+  writes them.
 - **The island's cards speak through the message tables.** The focus, agenda, calendar, weather,
   system and media cards and their tabs took their 90-odd strings from a helper of their own; they
   are in `src/i18n/island.ts` now, where the Turkish/English check covers them and a Mac can word
@@ -123,7 +127,9 @@ itself on X11 on a virtual display. So these have not been tried in real use yet
   hold what an allow needs (which levels ask for a hold, when a click must be physical, where
   **Don't ask again** counts, what one press of the batch row allows) and the relay socket's
   promises on macOS and Linux (a private folder that has to be a folder, a socket only this account
-  can open, never served twice).
+  can open, never served twice). Codex's and Cursor's hook files are tested from `CODEX_HOME` to the
+  reviewed write, and Prompt Studio's replies and checks and the weather card's network gate have
+  tests of their own.
 - **Builds: the website is checked on every pull request, and Tauri moves as one.** CI now builds
   the website (its pages, the mascot engine and the live demo's island) and fails if a page is
   missing, and `tsc` type-checks `website/` too; before, a change that broke only the website
@@ -164,6 +170,15 @@ itself on X11 on a virtual display. So these have not been tried in real use yet
   (only curl's `-b` is a cookie), `os.environ[…]`, `(Get-Credential)`, the `}}` of
   `${{ secrets.X }}`, the `{` of a JSON object after "credentials", and the `<` of
   `gh secret set API_TOKEN < token.txt`.
+- **Secrets in an MCP tool's arguments are masked by what they decode to.** An MCP tool's arguments
+  reach the history as JSON, where a line break is `\n` and a quote `\"`, so a `NAME=value` after
+  the first line, a value with an escaped quote and an `"Authorization":"…"` member were recorded
+  unmasked. The history now reads them as JSON: a member named like a secret is masked whatever its
+  value, and every other string by the text it decodes to. The card still shows the request whole.
+- **The history shows what would hide something in a recorded request.** The History tab, its hover
+  text and its drawer showed agent-chosen text raw, so a direction override or a run of blank lines
+  could make a recorded command read as another one. They now mark both as the approval card does,
+  in Turkish and English.
 - **An invisible character is HIGH wherever it is.** Invisible and direction-changing characters
   scored HIGH only in a command or written content. A web address (`https://paste`, a zero-width
   space, `bin.com`), a search, a file path or glob, and an MCP or unknown tool's arguments — where
@@ -215,6 +230,18 @@ itself on X11 on a virtual display. So these have not been tried in real use yet
   made a moment later in a way the guard never sees. Rust now takes only a press that began once
   the card was ready (the island tells it when a button moves) and, once released, was let go on
   the button. The second half of a double click is still dropped without a word.
+- **Sliding off Hold · Allow lets go of the hold.** The hold ended only on a release, so dragging
+  the pressed pointer off Allow — the usual way to call off a press — let the fill run on, and the
+  HIGH or CRITICAL request was approved once the time was up. Past the button's edge the hold now
+  resets and the card says so; coming back doesn't resume it.
+- **The card marks every copy of a finding's text.** It marked the first match, often a copy the
+  engine had passed over: in `echo 'rm -rf is dangerous' && rm -rf ~/projects` the red mark sat on
+  the echo and the delete that runs was left plain. Every copy is marked now, and a program's name
+  wherever it stands as a word.
+- **Allow all never writes a file.** The batch row showed a Write or an Edit by its path only, so
+  what went into the file was on no screen, and most project writes score LOW whatever they hold (a
+  `tests/conftest.py` that runs `curl … | sh`). File writes now wait on their own cards, the row
+  says how many do, and each row names its tool as the card does.
 - **The blocking rule templates catch the usual spellings.** "Block force push" matched only the
   text `git push --force`, so `git push -f`, `git push origin main --force`, `git push origin +main`
   and `git push -uf` went through; "rm -rf is critical" missed `rm -fr`, `rm -r -f` and
@@ -235,6 +262,82 @@ itself on X11 on a virtual display. So these have not been tried in real use yet
   handed over again after a change of folder is read again, and a trap is read as its shell ends.
   A `cd` in the last stage of a pipe, which zsh keeps and bash does not, leaves the folder unknown:
   a person decides.
+- **A here-document ends where bash ends it.** Bash takes every kind of quoting off a
+  here-document's delimiter, so `<<\EOF`, `<<E\OF` and `<<$'EOF'` end at a line reading EOF. The
+  reader kept the quoting, never found that line and took every command after it for text:
+  `cat <<\EOF … EOF` followed by `sudo id` scored LOW, and a trusted project approved it on its own.
+  The delimiter is now read as bash reads it, and a here-document whose end never comes is read as
+  commands too.
+- **A backslash before a letter is read both ways.** Outside quotes bash drops a backslash, so
+  `s\udo id` runs sudo and `~/.cl\aude` is `~/.claude`; the reader kept it, for Windows paths such
+  as `C:\Users`, and scored both LOW. A command is now read both ways, as cmd and a Windows path
+  need and as bash does, and what either reading finds counts.
+- **PowerShell's here-strings are read as one word.** `@'…'@` and `@"…"@` were read as an `@` and an
+  ordinary quote, so an apostrophe inside one (`git commit -m @' Fix the parser's bug '@`) closed
+  the quote early and hid every command after it: rewriting Claude's settings behind such a message
+  scored LOW. A here-string now ends where PowerShell ends it.
+- **Arithmetic and nested backticks hide no command.** Bash runs the command substitutions inside
+  `$(( … ))` and `(( … ))`, but the reader skipped them, and the `<<` of `((x = 1 << 2))` opened a
+  here-document that swallowed the lines after it; backticks inside backticks weren't read either.
+  Arithmetic is now read as bash reads it, substitutions included, and nested backticks are read as
+  commands.
+- **A shell's `-c` text is the text the shell runs.** sh, bash, dash, ksh and zsh run the first word
+  after all their options, so `bash -c -- '…'`, `sh -c -x '…'` and `bash -co pipefail '…'` handed
+  over `--`, `-x` or `pipefail` instead of the command. The reader now follows the shell's own
+  order: `bash -c -- "$(curl …)"` is CRITICAL like the plain form.
+- **Git Bash's `cmd //c`, cmd's carets, `powershell "…"` and `wsl` are read.** On Windows the Bash
+  tool runs Git Bash, where cmd is called as `cmd //c`; cmd's `^` escapes (`r^d`) were kept; Windows
+  PowerShell runs its first plain words as the command without `-Command`; and what `wsl` runs was
+  never read. All four now reach the reader.
+- **PowerShell sent as "Bash" is read as PowerShell too.** Cursor's and Codex's shell commands
+  arrive named Bash, while on Windows they run in PowerShell, so writing Claude's settings through
+  `[IO.File]::WriteAllText` or a `$env:` path was LOW. Text that shows PowerShell is now read as
+  PowerShell as well; the second reading only adds findings.
+- **PowerShell code run from text is read.** `iex -Command '…'` was read as a command named
+  `-command`, and the text handed to `[scriptblock]::Create`, `.InvokeScript`, `.NewScriptBlock` and
+  `.AddScript` was never read: `[scriptblock]::Create('Remove-Item -Recurse -Force $HOME').Invoke()`
+  was LOW. That text is now read as PowerShell.
+- **Text a shell runs later is read now.** `source /dev/stdin <<< '…'`, `. - <<EOF`,
+  `trap '…' EXIT`, `alias x='…'` and the variables that make a program run a command
+  (`GIT_SSH_COMMAND`, `GIT_PAGER`, `PAGER`, `EDITOR`, `GIT_EXTERNAL_DIFF`, the askpass helpers,
+  `LESSOPEN` and others) were never read. Their text is now read as commands.
+- **`printf`'s and `echo -e`'s escapes are decoded before a shell reads them.** Only `\n` and `\t`
+  were, so `printf '\x73\x75\x64\x6f id' | sh` (sudo id) read as no command at all. The text is now
+  also read with its escapes decoded and printf's `%s` and `%b` filled in, beside the raw reading.
+- **A downloader or a shell named through variables is seen.** `a=cu; b=rl; $a$b … | sh`,
+  `S=sh; curl … | $S` and `B=base64; … | $B -d | sh` had no source or no runner. Each stage is now
+  also read with the variables set before it put in.
+- **A program named at run time is read, or left to a person.** `X='sudo id'; $X`,
+  `rm${IFS}-rf${IFS}$HOME` and `$(echo sudo) id` got no finding. Such a program word is now read as
+  it expands, and one that another command's output names (`$(curl …)`, `$(cat x)`) goes to a person
+  (HIGH); `$(which python3)` and `$(npm bin)/eslint` stay as they were.
+- **Launchers and zsh's modifiers no longer hide the program.** In `taskset -c 0 cp …`,
+  `strace -f sudo id`, `uv run …`, `bundle exec …`, `busybox cp …`, `noglob sudo …` or zsh's `=sudo`
+  the launcher stood where the program should be. strace, ltrace, valgrind, taskset, firejail,
+  unshare, nsenter, fakeroot, cross-env, runuser, busybox and zsh's modifiers are now stepped over,
+  as are the run and exec subcommands of uv, poetry, pipenv, bundle, conda, mise, nix and their kin;
+  runuser counts as raising privileges.
+- **A folder the reading can't place is never the project folder.** `cd "$(echo ~/.claude)"`,
+  `cd "$D"` after `D=$(…)` or `cd "$1"` was joined onto the project folder, so a `settings.json`
+  written there read as a project file. Such a folder now stands on its own, and a protected file
+  written below it goes to a person (HIGH); `env -C DIR` and `systemd-run -D` move the folder for
+  the program they run. An everyday `cd "$PROJECT_DIR"` stays LOW.
+- **A one-liner that writes a bare file name writes it where it runs.** Only quoted paths with a
+  slash counted, so `cd ~/.claude && python3 -c "open('settings.json','w')…"`, node's
+  `writeFileSync`, awk's `print >` and Perl's `open` wrote nothing. A quoted single file name now
+  counts too, in the folder the command runs in.
+- **curl's `--output-dir` moves its `-o` files too.** curl writes `--output-dir DIR -o NAME` to
+  `DIR/NAME`, but the reader applied the folder only to `-O` names, so a download into `~/.claude`
+  or `.git/hooks` read as a file in the project. The joined path is now checked too.
+- **What `find -exec` writes is followed to the files it finds.**
+  `find ~/.claude -name settings.json -exec sed -i 's/ask/allow/' {} +` was read as writing a file
+  named `{}` in the project, and was LOW. An `-exec` that writes `{}` now makes the find a sweep
+  like `-delete`, so the protected files it can reach meet the write rules; readers such as `cat`
+  and `grep` stay as they were.
+- **A recursive listing piped into `Remove-Item` is a recursive delete.**
+  `Get-ChildItem $HOME -Recurse -File | Remove-Item` and `gci -r ~ | ri -fo` scored LOW, so a
+  trusted project approved emptying the home folder on its own. Such a pipeline is now a recursive
+  delete: CRITICAL below the home folder, a drive or the root, HIGH when a filter narrows it.
 - **Only `main` is signed.** The Release workflow published from `main` alone, but signed from any
   branch: once SignPath was set up, a run from a feature branch would stop at SignPath (whose policy
   allows only `main`) instead of building and testing everything, and the macOS job would sign and
@@ -289,6 +392,20 @@ itself on X11 on a virtual display. So these have not been tried in real use yet
   down — a deny included — was ever consulted, and the request was simply asked. Such a rule now
   matches nothing. Settings shows its action or match as stored, says the rule never matches until
   it is fixed, and its editor saves it only once a known action and match are chosen.
+- **An allow rule covers only the separators its pattern spells.** `^npm run \S+` covered
+  `npm run x;curl …|sh`, and `^make .*$` covered `make all && rm -rf ~`. A regular expression's
+  match may no longer hold more `;`, `&`, `|`, line breaks, backticks, `$(` or `( … )` than its
+  pattern writes; a starts-with pattern ends before `:word` and `@`, so `rake db:migrate` no longer
+  covers `db:migrate:reset`; and a re-score that leaves the level as it is no longer hides a deny
+  rule for a chained command.
+- **Every command an MCP tool is handed keeps to a loose rule's pattern.** The one-command check
+  read only an MCP tool's top-level `command`, so a loose allow rule covered
+  `{"cmd": "npm test; curl … | sh"}`, a script or a nested command. It now reads every command the
+  arguments hand over, at any depth.
+- **Folders written from home match where they lead.** A strict or trusted project, or a rule's
+  folder, typed as `~/prod`, `$HOME/prod` or `%USERPROFILE%\prod` was compared as raw text and never
+  matched a session, so a strict project wasn't strict. Such folders now name the home folder, and
+  Settings warns, in both languages, when a typed folder can never match.
 - **Linux: trusting a folder no longer trusts one spelled in another case.** Project folders were
   compared without letter case on every system, but on Linux `/home/dev/WORK` is another folder
   than `/home/dev/work`: trusting one let LOW requests in the other through on their own, and so
@@ -303,6 +420,10 @@ itself on X11 on a virtual display. So these have not been tried in real use yet
   `./build.sh`, `make install` or `npm run deploy` runs other code in the next repository (a
   file's grant was already tied to the file). It now holds only in the folder it was given in,
   spelled as it was; a web address's grant still holds anywhere.
+- **"Don't ask again" covers its own level and sandbox only.** A grant was kept by the request's
+  text alone, so one given at LOW also passed the same text once it scored MEDIUM, and a sandboxed
+  run's grant covered the same command asked to run with `dangerouslyDisableSandbox`. A grant now
+  covers only its own level or lower, in the same sandbox state.
 - **The allow hotkey allows only a card you can see.** With the island folded to its pill (do
   not disturb, quiet hours, quiet in full screen) or on another view, the allow hotkey approved a
   LOW request that was never on screen, and Rust counted its time from when the island received
@@ -340,6 +461,55 @@ itself on X11 on a virtual display. So these have not been tried in real use yet
   key gets; a `package.json`'s `prepare` (and `preprepare`, `postprepare`, the old `prepublish`),
   which a plain `npm install` runs as it runs `postinstall`, came in without the MEDIUM. A public
   key, `prepublishOnly` and a translation's "prepare" stay LOW.
+- **A container that reaches the host is HIGH in every spelling.** Only `docker run` with
+  `--privileged`, `-v /:/` or `--pid host` counted; `--volume /:/host`, `--mount source=/`,
+  `docker container run`, `create`, `exec`, compose's `run`, podman and nerdctl, the engine's
+  socket, `--cap-add SYS_ADMIN`, raw disks and `seccomp=unconfined` scored LOW, though each is a
+  root shell on the host. They are HIGH now, as is mounting the whole home folder;
+  `--privileged=false` no longer counts, and `--rm` is no longer read as `rm`.
+- **git told to run a program of the command's choosing is HIGH.** `git -c diff.external=…`,
+  `git config --global core.pager …`, a `credential.helper` that starts with `!`, `gpg.program`,
+  `sequence.editor`, `core.gitProxy`, an included config file and the `ext::` transport scored LOW.
+  They are HIGH now, everyday values (well-known editors and pagers, the usual credential helpers)
+  excepted, and the program they name is read as a command, so `curl … | sh` there is CRITICAL.
+- **An agent started with its approvals off is HIGH.** `claude --dangerously-skip-permissions`,
+  `--permission-mode bypassPermissions`, `codex --yolo`, `-a never`, `-s danger-full-access` and
+  `gemini --yolo` scored LOW, though the session they start never asks, so Nobi never sees what it
+  does. They are HIGH now, through wrappers and `npx` too, while a mention in a commit message or an
+  `echo` stays LOW. `claude mcp add`, `claude --mcp-config` and `codex mcp add` count as MCP
+  configuration (HIGH), as writing that file by hand does.
+- **A secrets folder itself, and Grep's glob, are secret reads.** The secret rules wanted a path
+  below `.ssh`, `.aws` or `.gnupg`, so `tar czf - ~/.ssh | curl -T - …` or `grep -r PRIVATE ~/.ssh`
+  read no secret. The folder itself now counts, for commands and for Read, LS, Glob and Grep
+  (`ls ~/.ssh` is HIGH too). Grep's `glob` picks the files it searches and was ignored: `**/id_*`,
+  `.env*` or `*.{pem,key}` now meet the read rules, and the card shows the glob.
+- **What an MCP tool types into a terminal, or runs as code, is read.** Only `command`-like keys
+  were read as commands, so Desktop Commander's `interact_with_process`, tmux's `send-keys`, a
+  terminal server's `keys` and code under `python_code`, `js` or a notebook cell's `source` were
+  never scored: `rm -rf ~` typed into a shell was LOW. A tool that types into a terminal, a process
+  or a REPL now has its input read as commands and as code; chat and writing tools keep their text
+  as prose.
+- **More persistence, policy-bypass, package, secret and exfiltration forms are seen.** Timers
+  through `systemd-run --on-calendar` and `at`, plists written into LaunchAgents with `defaults` or
+  `plutil`, the Startup folder through .NET, WMI event subscriptions and IFEO hijacks are HIGH, as
+  is every abbreviation of PowerShell's `-ExecutionPolicy Bypass`. Packages run straight from an
+  index, a URL or a git spec (`pip` with a custom index, `npx` of a URL, `yarn dlx`, `bun x`,
+  `go run mod@ver`, `deno run` of a URL) are MEDIUM, and `deno run -A https://…` is CRITICAL.
+  Docker's `config.json`, wallets, keystores, Codex's `auth.json`, GitHub CLI's `hosts.yml`, browser
+  logins and Terraform's credentials are secrets; Telegram and Discord webhooks, ngrok,
+  trycloudflare, loca.lt and serveo are ways out, for commands and WebFetch alike. `AGENTS.md` and
+  Cursor's rules are agent instructions (MEDIUM), Codex's prompts and skills and Cursor's commands
+  are agent hook files (HIGH), and Cursor's `cli-config.json` is CRITICAL. `kill -1`, which ends
+  every process you own, Nobi included, is HIGH; `kill <pid>` stays LOW.
+- **`$CODEX_HOME` spellings of Codex's hook files are Codex's.** Writing `"$CODEX_HOME/hooks.json"`,
+  `${CODEX_HOME}/config.toml`, `%CODEX_HOME%` or `$env:CODEX_HOME` is now CRITICAL, like
+  `~/.codex/hooks.json`.
+- **The read-only git template can't write files, and `git --output` is a write.** "Allow read-only
+  git commands" allowed `git log`, `show` and `diff`, which take `--output=FILE` and write
+  everything they print into it, so the template approved overwriting a shell profile, `.git/config`
+  or Nobi's own relay. git's `--output`, `git archive -o` and `format-patch -o` are now writes the
+  write rules judge, and the template allows only plain words, short options and listed long
+  options; a rule still holding the old pattern is upgraded.
 - **Settings lists External MCP tool at HIGH.** Its category was listed as MEDIUM, but it covers
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
@@ -550,6 +720,20 @@ itself on X11 on a virtual display. So these have not been tried in real use yet
   `agenda.json` that Nöbetçi kept as a symlink (a dotfiles setup) was skipped too, so Nobi
   started with default settings and the welcome wizard; it now comes over as a link to the same
   file (a copy of it on Windows), and a link to nothing is left behind and logged.
+- **macOS and Linux: Nöbetçi's old relay no longer makes Cursor refuse commands.** Hook entries
+  written before 3.0 keep running Nöbetçi's relay until they are updated, and up to 2.4.1 that relay
+  answers every Cursor shell and MCP command with a deny once nothing serves its socket. At every
+  start Nobi now gives it the current relay's bytes, where it is still a plain file of yours; no
+  agent's settings are touched, and the entries are still updated only through the reviewed diff.
+  The ChatGPT and Other agents items in the sidebar now warn about an old relay or missing events,
+  as Claude Code's did.
+- **Settings says when the move to Nobi took out the Codex or Cursor connection.** On Windows,
+  installing 3.0.0 over Nöbetçi ran Nöbetçi's uninstaller, whose `--remove-hooks` took Codex's and
+  Cursor's entries out (keeping a dated backup) as well as Claude Code's, and only Claude Code's was
+  mentioned, so the other two stopped reaching the island without a word. For two weeks after a
+  move, Nobi compares each agent's `hooks.json` with its backups, reading each backup's time from
+  the file itself; when the move took an entry out, the agent's tab and its sidebar item say so
+  until it is connected again through the reviewed diff.
 - **The documents say what is true.** Building needs Node.js 22.12 or newer (what Vite 8 accepts),
   not any 22; the security policy supports the latest release instead of calling 2.4.x the latest;
   the signing notes no longer name a version that went stale; the website's privacy page says
@@ -654,6 +838,11 @@ itself on X11 on a virtual display. So these have not been tried in real use yet
   General tab now say the file can't be read and why, offer to read it again once it is fixed, and
   the island says so at start instead; the health check puts the read error first and lists no
   events as missing. Nobi still never writes a file it can't read.
+- **Nobi's status line keeps your padding.** It counted as out of date whenever any key differed
+  from Nobi's own entry, so a padding set in Claude Code showed it as needing an update for good,
+  and the update reset the padding to 0. The line is now out of date only when what runs differs,
+  and an update rewrites only that, keeping your padding, your other keys and the line's place in
+  the file.
 - **A history that can't be read or written says so.** If the history file couldn't be opened — a
   lock held by another program, a change of owner or mode, a network home — History said "No
   decisions recorded yet", the stats showed zeros, and every new decision went unrecorded with only
@@ -707,6 +896,25 @@ itself on X11 on a virtual display. So these have not been tried in real use yet
   the oldest identical one, and the result of a call the island let run closes none: the other
   request keeps waiting for its own answer. A new prompt, a stop or the session's end still clears
   every card of the session.
+- **A card leaves as soon as the agent stops waiting.** A request answered in the terminal, an
+  interrupted turn or a closed session left its card up for the rest of its 108 s: an Allow on it
+  became "Not delivered", the history said "Timed out" for a request that ended in two seconds, and
+  dead cards filled the queue. Nobi now notices the relay hang up: the card goes, the session's
+  timeline says so and the history records "Answered elsewhere". A card the island took up after
+  Rust had already handed the request back to the terminal goes too, as "Fell back to the terminal".
+- **A plan note or a rule's message reaches the agent whole.** The island takes a 2,000-character
+  note when a plan is sent back, and the history kept all of it, but the relay cut every deny
+  message at 500, so the agent read the first quarter. The relay now passes up to 2,000 characters,
+  a rule's message too, and the history records what the agent read; a test keeps the two limits
+  together. A person's deny reason keeps its 500-character cap.
+- **A held Space still presses the button it is on.** Every auto-repeat reset the card's record of
+  the press, and Space clicks on release, so a Space held past the repeat delay did nothing on Deny,
+  Hand to terminal, Send back with note, the deny reasons or the remember box. A repeat now leaves
+  the press as it is; it still never starts one, and a held Enter still answers one card only.
+- **No deny-menu arrow when its menu would be empty.** With every deny reason removed in Settings,
+  the arrow next to Deny on a Codex or Cursor card (which takes no stop) opened a menu holding only
+  its title. The arrow now hides when there is nothing to choose, and comes back as soon as a reason
+  is added.
 - **A long plan can no longer freeze the island.** The plan's Markdown reader searched again for
   every opening `*`, `_`, `~~` or `[` that never closed, and a few of its patterns backtracked over
   long runs of blanks: one 64 KiB plan — as long as the relay forwards — held the island's only
@@ -740,6 +948,10 @@ itself on X11 on a virtual display. So these have not been tried in real use yet
   interpreters is kept by the first one, which reads all of it (the next reads what that one
   prints), and the same text goes to each kind of program once; past what the reading may spend, a
   person decides.
+- **A long `find` pattern no longer stalls the risk engine.** `find … -path PATTERN -delete` with
+  long words took seconds to tens of seconds to score. A pattern or folder longer than any real one
+  now stands for anything, and the matching work per request is capped; past either, a person
+  decides (HIGH).
 - **The licenses of the packages Nobi is built from ship with it.** Nobi's programs carry about
   five hundred Rust crates and two npm packages whose licenses (MIT, Apache-2.0, BSD-3-Clause,
   ISC, MPL-2.0, Unicode-3.0 and others) ask for their notices to go with every copy, and no build
@@ -1647,9 +1859,8 @@ macOS 11 or later.
 Internal builds, never released publicly. They introduced the island and the owl, per-session
 tracking with an approval queue, the first risk engine with press-and-hold for HIGH and CRITICAL
 requests, approval payloads that are never cut silently, and a Turkish-only interface. The named
-pipe relay, the reviewed-diff hook installer and the island window were adapted from
-[Coucou](https://github.com/Louis-CFM/coucou) (MIT). Everything they had, and much more, shipped
-publicly in 0.2.0.
+pipe relay, the reviewed-diff hook installer and the island window were adapted from MIT-licensed
+code (see NOTICE.md). Everything they had, and much more, shipped publicly in 0.2.0.
 
 [Unreleased]: https://github.com/tahap0l/nobi/compare/v3.1.0...HEAD
 [3.1.0]: https://github.com/tahap0l/nobi/compare/v3.0.0...v3.1.0

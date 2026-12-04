@@ -1,8 +1,7 @@
 // A new Claude Code session from the island: the user's terminal opens in a
 // project folder and runs `claude`, with the first message when one was
 // typed. The session then shows on the island like any other, through the
-// hooks. Modelled on Coucou's session launcher (LaunchScript.swift and
-// windows/src-tauri/src/launch.rs, MIT; see NOTICE.md) and written anew.
+// hooks.
 //
 // The first message is the user's own text, and nothing reads it as a command:
 // - Windows: Nobi starts claude itself, in a console window of its own, with

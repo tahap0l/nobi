@@ -992,5 +992,5 @@ Ideas, not promises:
 
 ## License
 
-[MIT](LICENSE). [NOTICE.md](NOTICE.md) says what came from Coucou; the licenses of the packages Nobi
-is built from ship with the app (**Settings → About → Third-party licenses**).
+[MIT](LICENSE). See [NOTICE.md](NOTICE.md) for third-party notices; the licenses of the packages
+Nobi is built from ship with the app (**Settings → About → Third-party licenses**).

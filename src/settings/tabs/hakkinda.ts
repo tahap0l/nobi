@@ -210,7 +210,7 @@ function render(): HTMLElement {
     ),
     card(
       { title: t("about.license"), icon: "file" },
-      h("p", { class: "prose" }, t("about.lic1a"), h("strong", { text: "Coucou" }), t("about.lic1b")),
+      h("p", { class: "prose", text: t("about.lic1") }),
       h("p", { class: "prose", text: t("about.lic2") }),
       h("p", { class: "prose", text: t("about.noticesDesc") }),
       button(notices.open ? t("about.noticesHide") : t("about.notices"), {

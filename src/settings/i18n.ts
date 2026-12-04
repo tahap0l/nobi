@@ -1747,14 +1747,13 @@ const M = {
     "Imported for now: these settings are in effect until Nobi restarts, but they weren't saved. {why}",
   ],
   "about.license": ["Lisans", "License"],
-  "about.lic1a": [
-    "MIT lisansı. Pencere, named pipe ve hook kurulum altyapısı ",
-    "MIT licensed. The window, named-pipe and hook-install plumbing is adapted from ",
+  "about.lic1": [
+    "MIT lisansı. Pencere, named pipe ve hook kurulum altyapısının bir kısmı, Louis Raillé'nin MIT lisanslı kodundan (© 2026) uyarlanmıştır.",
+    "MIT licensed. Parts of the window, named-pipe and hook-install plumbing are adapted from MIT-licensed code by Louis Raillé (© 2026).",
   ],
-  "about.lic1b": ["'dan (MIT, © Louis Raillé) uyarlanmıştır.", " (MIT, © Louis Raillé)."],
   "about.lic2": [
-    "Baykuş, ikonlar, sentez sesler ve risk motoru Nobi'ye özgüdür; Coucou'nun adı, karakteri, ikonları ve sesleri kullanılmamıştır.",
-    "The owl, icons, synthesised sounds and risk engine are Nobi's own; Coucou's name, character, icons and sounds are not used.",
+    "Baykuş, ikonlar, sentez sesler ve risk motoru Nobi'ye özgüdür.",
+    "The owl, icons, synthesised sounds and risk engine are Nobi's own.",
   ],
   "about.noticesDesc": [
     "Nobi, kendi lisanslarıyla kullanılan açık kaynak paketlerle derlenir; listesi ve lisans metinleri uygulamanın içindedir.",

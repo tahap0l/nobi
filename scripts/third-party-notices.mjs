@@ -235,8 +235,9 @@ are compiled from, for Windows, macOS and Linux, and the npm packages bundled
 into its windows. Each is used under the licence named next to it. The texts
 of those licences follow, each once, after the packages it covers.
 
-Nobi began as a fork of Coucou (https://github.com/Louis-CFM/coucou, MIT,
-(c) 2026 Louis Raillé); NOTICE.md in Nobi's source says what it carried over.
+Parts of Nobi's window, pipe and hook-install plumbing are adapted from
+MIT-licensed code, (c) 2026 Louis Raillé; NOTICE.md in Nobi's source lists
+them.
 The Windows installer is built from a modified copy of Tauri's NSIS template
 (https://github.com/tauri-apps/tauri, Apache-2.0 OR MIT, (c) 2017 - Present
 Tauri Apps Contributors), under the same licences as the tauri crates below.
