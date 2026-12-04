@@ -1416,9 +1416,7 @@ pub fn run() {
     let gate = Arc::new(PollGate::new());
 
     tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
-            let _ = app.emit_to(island::WINDOW_LABEL, "tray", "open".to_string());
-        }))
+        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| open_island(app)))
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_dialog::init())
@@ -1589,8 +1587,27 @@ pub fn run() {
             }
             Ok(())
         })
-        .run(context())
-        .expect("error while running Nobi");
+        .build(context())
+        .expect("error while building Nobi")
+        .run(on_run_event);
+}
+
+/// Opens the island as the tray's Open does: what launching Nobi again does.
+fn open_island(app: &AppHandle) {
+    let _ = app.emit_to(island::WINDOW_LABEL, "tray", "open".to_string());
+}
+
+/// What the running app hears from the OS. On macOS, opening Nobi again (from
+/// Finder, Launchpad, Spotlight or `open -a`) starts no second process: the
+/// running one gets a reopen, and opens the island as a second launch does on
+/// Windows and Linux.
+fn on_run_event(app: &AppHandle, event: tauri::RunEvent) {
+    #[cfg(target_os = "macos")]
+    if let tauri::RunEvent::Reopen { .. } = event {
+        open_island(app);
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = (app, event);
 }
 
 /// The app's configuration, assets and ACL. Expanded in this one place: on

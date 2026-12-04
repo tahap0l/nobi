@@ -261,6 +261,10 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **macOS: opening Nobi while it runs opens the island.** Finder, Launchpad, Spotlight and
+  `open -a` start no second copy of a running app; the running one was told and did nothing, so
+  with no Dock icon nothing visible happened. It now opens the island, as a second launch does on
+  Windows and Linux.
 - **Dragging the desktop mascot no longer starts a thread per move.** Each move the window
   reported started its own thread to save the spot 0.7 s later, hundreds for a few seconds of
   dragging; one saver now waits for the moves to stop and writes the spot once.
