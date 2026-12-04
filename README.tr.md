@@ -42,7 +42,7 @@ Nobi ekranın üstünde küçük bir ada olarak durur. Adaya tıklayarak ajan ot
   <img src="docs/media/tr/card-system.png" width="49%" alt="Sistem sekmesi: halkalar hâlinde işlemci, bellek ve ekran kartı yükü ve işlemcinin son bir dakikası">
 </p>
 
-- **Claude Code her yerde.** Terminalden, VS Code'dan ve **Claude masaüstü uygulamasının Code sekmesinden** açılan oturumlar adada görünür; kart her birinin nerede çalıştığını söyler. Masaüstü uygulaması Claude Code'un `PermissionRequest` kancasını hiç çalıştırmadığından Nobi orada komutlar, düzenlemeler, web istekleri ve MCP araçları için `PreToolUse` üzerinden sorar — ekranın başında kimse yokken bunun bedeli için bkz. [Claude Code'u asla rehin tutmaz](#claude-codeu-asla-rehin-tutmaz).
+- **Claude Code her yerde.** Terminalden, VS Code'dan ve **Claude masaüstü uygulamasının Code sekmesinden** açılan oturumlar adada görünür; kart her birinin nerede çalıştığını söyler. Masaüstü uygulaması Claude Code'un `PermissionRequest` kancasını hiç çalıştırmadığından Nobi orada komutlar, düzenlemeler, web istekleri ve MCP araçları için `PreToolUse` üzerinden sorar (plan modu dışında: orada Claude Code bir hook'un bunlara verdiği onayı yok sayar) — ekranın başında kimse yokken bunun bedeli için bkz. [Claude Code'u asla rehin tutmaz](#claude-codeu-asla-rehin-tutmaz).
 - **Sorular ve planlar adada.** Claude çoktan seçmeli bir soru sorduğunda ya da planını onayına sunduğunda kart adada açılır: bir cevap seç (ya da kendin yaz), planı onayla ya da notla geri gönder.
 - **Ne değişti, ne kadar kaldı.** Oturum ekranı her oturumun düzenlediği dosyaları eklenen ve silinen satır sayısıyla listeler; farkı bir tık uzakta. İsteğe bağlı durum satırıyla bağlam kullanımını, maliyeti, 5 saatlik ve haftalık plan limitlerini de gösterir: üst satır sınırına daha yakın olan pencereyi söyler, kompakt ada onu %80'den itibaren gösterir, sıfırlanan pencere listeden düşer ve son değerler sıfırlanana kadar Nobi yeniden başlasa da kalır.
 - **Haftalık özet.** Pazartesi sabahından sonra ada boş olduğu ilk anda (bekleyen istek yokken, duraklatılmamış ve sessizde değilken) geçen haftanın sayılarını geçmişinden bir kez gösterir: istekler, izin, ret ve otomatik kararlar, her gün için bir çubuk, en yoğun gün, yüksek ya da kritik istekler, ortanca karar süren ve en çok istek gelen proje ve araç. Tepsi menüsündeki **Haftalık özet** onu her gün açar; Ayarlar → Geçmiş'ten kapatılır. Bilgisayarında sayılır, hiçbir yere gitmez.
@@ -212,7 +212,7 @@ relay'i kullanır.
 | Duraklatıldı ya da sırada zaten altı istek var | Yeni istekler doğrudan terminale gider. |
 | Diğer bütün hook olayları | Gönder ve unut: bağlan, yaz, çık — kesin bir 2 sn bütçeyle. |
 | Cursor'da Nobi cevap vermiyor | Nobi kapalı ya da duraklatılmışsa, isteği geri verdiysen, sıra doluysa ya da süre dolduysa relay "sor" (ask) cevabı verir ve Cursor sana kendisi sorar. Ama Nobi'nin Cursor izin hook'ları güvenli tarafta kapanır (fail-closed): relay hiç çalışamazsa (örneğin klasörü silindiyse) Cursor, hook'lar kaldırılana kadar kabuk ve MCP komutlarını engeller. |
-| Claude masaüstü uygulaması | `PermissionRequest` hook'unu hiç çalıştırmadığı için Nobi, uygulamanın kendi denetiminden önce gelen `PreToolUse` üzerinden sorar. Soru sorabilecek her komut, düzenleme, web isteği ve MCP çağrısı adayı bekler; **Claude izin kurallarının zaten izin verdikleri de dahil**. Kimse cevap vermezse uygulamanın kendi davranışı en fazla **108 sn** sonra devreye girer. Bir masaüstü oturumunu başında kimse olmadan çalışmaya bırakmadan önce Nobi'yi tepsiden duraklat (istekler o zaman doğrudan geri döner) ya da DÜŞÜK istekleri güvenilir bir proje veya kurallarla geçir. |
+| Claude masaüstü uygulaması | `PermissionRequest` hook'unu hiç çalıştırmadığı için Nobi, uygulamanın kendi denetiminden önce gelen `PreToolUse` üzerinden sorar. Soru sorabilecek her komut, düzenleme, web isteği ve MCP çağrısı adayı bekler; **Claude izin kurallarının zaten izin verdikleri de dahil**. Kimse cevap vermezse uygulamanın kendi davranışı en fazla **108 sn** sonra devreye girer. Bir masaüstü oturumunu başında kimse olmadan çalışmaya bırakmadan önce Nobi'yi tepsiden duraklat (istekler o zaman doğrudan geri döner) ya da DÜŞÜK istekleri güvenilir bir proje veya kurallarla geçir. Plan modunda Claude Code bir hook'un değişiklik yapan çağrılara verdiği onayı yok saydığından Nobi bu çağrıları adada bekletmez; Claude'un soruları ve planı yine adaya gelir. |
 
 ## Kurulum
 
@@ -840,7 +840,9 @@ Masaüstü uygulaması Claude Code'un `PermissionRequest` hook'unu hiç çalış
 uygulamanın kendi izin denetiminden önce gelen ve Claude'daki izin listeni göremeyen `PreToolUse`
 üzerinden sorar. Kimsenin cevaplamadığı bir istek en fazla 108 sn bekler, sonra uygulama normalde
 nasıl karar verecekse öyle karar verir. Böyle bir oturumu başında kimse olmadan bırakmadan önce
-Nobi'yi duraklat ya da DÜŞÜK istekleri güvenilir bir proje veya kurallarla geçir.
+Nobi'yi duraklat ya da DÜŞÜK istekleri güvenilir bir proje veya kurallarla geçir. Plan modunda
+Claude Code bir hook'un komutlara ve düzenlemelere verdiği onayı yok saydığından Nobi onları
+uygulamaya bırakır; Claude'un soruları ve planı yine adaya gelir.
 
 ## Kaldırma
 

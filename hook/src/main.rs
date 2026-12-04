@@ -425,7 +425,8 @@ const EDIT_TOOLS: &[&str] = &["Write", "Edit", "MultiEdit", "NotebookEdit"];
 
 /// Whether a `PreToolUse` should be relayed as a permission request: only in the
 /// Claude desktop app (which never runs `PermissionRequest` hooks), only for tools
-/// that would normally ask, and only in modes where the app would ask at all.
+/// that would normally ask, and only in modes where the app would ask at all and
+/// a hook's "allow" counts.
 ///
 /// The gate goes by tool, not by request: the relay cannot see the app's own
 /// allow list, so a command the app would have run without asking waits on the
@@ -438,8 +439,14 @@ fn desktop_gate(entrypoint: &str, tool: &str, mode: &str) -> bool {
     }
     let asks = ASKING_TOOLS.contains(&tool) || tool.starts_with("mcp__");
     match mode {
-        "" | "default" | "plan" => asks,
+        "" | "default" => asks,
         "acceptEdits" => asks && !EDIT_TOOLS.contains(&tool),
+        // plan: Claude Code ignores a PreToolUse hook's "allow" there for an edit
+        // or any call that isn't read-only (its permissions page, "Hook approvals
+        // in plan mode"): the app blocks edits until the plan is approved, and
+        // asks or uses its classifier for commands. Held on the island, such a
+        // call would wait for an Allow that changes nothing. Claude's questions
+        // and the plan itself still come (`interactive_tool`).
         // bypassPermissions, dontAsk, auto and anything newer: the user chose not
         // to be asked, so Nobi does not ask either.
         _ => false,
@@ -1883,6 +1890,10 @@ mod tests {
         assert!(desktop_gate(d, "Write", ""));
         assert!(desktop_gate(d, "mcp__github__create_issue", "default"));
         assert!(desktop_gate(d, "Bash", "acceptEdits"), "acceptEdits still asks for commands");
+        // In plan mode a hook's allow would change nothing: the app decides.
+        for tool in ["Bash", "Write", "Edit", "mcp__github__create_issue"] {
+            assert!(!desktop_gate(d, tool, "plan"), "{tool}");
+        }
         // Reads never ask, so they never wait.
         assert!(!desktop_gate(d, "Read", "default"));
         assert!(!desktop_gate(d, "Grep", "default"));
@@ -1921,6 +1932,24 @@ mod tests {
         let (_, event, gated) = prepare(cli.as_bytes(), "claude", String::new(), None, &Context::default()).unwrap();
         assert!(!gated);
         assert_eq!(event, "PreToolUse");
+
+        // In plan mode the command is the app's to decide; Claude's questions
+        // and its plan still come to the island.
+        let plan_mode = raw.replace("\"default\"", "\"plan\"");
+        let (_, event, gated) =
+            prepare(plan_mode.as_bytes(), "claude", String::new(), None, &Context::default()).unwrap();
+        assert_eq!((event.as_str(), gated), ("PreToolUse", false));
+        for (tool, input) in [
+            ("ExitPlanMode", serde_json::json!({ "plan": "1. Build" })),
+            ("AskUserQuestion", serde_json::json!({ "questions": [] })),
+        ] {
+            let mut event = serde_json::from_str::<serde_json::Value>(&plan_mode).unwrap();
+            event["tool_name"] = serde_json::json!(tool);
+            event["tool_input"] = input;
+            let (_, name, gated) =
+                prepare(event.to_string().as_bytes(), "claude", String::new(), None, &Context::default()).unwrap();
+            assert_eq!((name.as_str(), gated), ("PermissionRequest", true), "{tool}");
+        }
     }
 
     #[test]

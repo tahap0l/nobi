@@ -45,7 +45,7 @@ Nobi sits at the top of the screen. Click the compact island to open your agent 
   <img src="docs/media/en/card-system.png" width="49%" alt="The System tab: processor, memory and graphics load as rings, and a minute of processor history">
 </p>
 
-- **Claude Code everywhere.** Sessions from the terminal, VS Code and the **Code tab of the Claude desktop app** all show on the island; the card tells you where each one runs. The desktop app never runs Claude Code's `PermissionRequest` hook, so there Nobi asks from `PreToolUse` for commands, edits, web fetches and MCP tools — see [Never holds Claude Code hostage](#never-holds-claude-code-hostage) for what that costs when nobody is at the screen.
+- **Claude Code everywhere.** Sessions from the terminal, VS Code and the **Code tab of the Claude desktop app** all show on the island; the card tells you where each one runs. The desktop app never runs Claude Code's `PermissionRequest` hook, so there Nobi asks from `PreToolUse` for commands, edits, web fetches and MCP tools (outside plan mode, where Claude Code ignores a hook's approval of them) — see [Never holds Claude Code hostage](#never-holds-claude-code-hostage) for what that costs when nobody is at the screen.
 - **Questions and plans on the island.** When Claude asks a multiple-choice question or wants its plan approved, the card shows it: pick an answer (or write your own), approve the plan or send it back with a note.
 - **What changed, and how much is left.** The session view lists the files each session edited, with lines added and removed and the diff a click away. With the opt-in status line, it also shows context use, cost, and your 5-hour and weekly plan limits: the header names whichever window is nearer its cap, the compact island shows it from 80 % on, a window that has reset drops out, and the last numbers outlive a restart of Nobi until they reset.
 - **Weekly recap.** From Monday morning on, the first time the island is free (no request waiting, not paused or quiet), it shows last week's numbers from your history once: requests, allowed, denied and automatic decisions, a bar a day, the busiest day, high or critical requests, your median decision time and the project and tool with the most requests. **Weekly recap** in the tray menu opens it any day; Settings → History switches it off. It is counted on your computer and goes nowhere.
@@ -214,7 +214,7 @@ and Cursor use the same relay through their own hooks.
 | Paused, or six requests already waiting | New requests go straight to the terminal. |
 | Any other hook event | Fire and forget: connect, write, exit, within a hard 2 s budget. |
 | Cursor, and Nobi gives no answer | Closed, paused, handed back, queue full or timed out: the relay answers "ask", and Cursor asks you itself. Nobi's Cursor permission hooks are fail-closed, though: if the relay itself can't run (for example after its folder was deleted), Cursor blocks shell and MCP commands until the hooks are removed. |
-| The Claude desktop app | It never runs the `PermissionRequest` hook, so Nobi asks from `PreToolUse`, which fires before the app's own check. Every command, edit, web fetch and MCP call that could ask waits for the island, **including ones your Claude permission rules already allow**. Nobody answering means up to **108 s** before the app's own behaviour takes over. Before leaving a desktop-app session to run unattended, pause Nobi from the tray (requests then pass straight back), or let LOW requests through with a trusted project or rules. |
+| The Claude desktop app | It never runs the `PermissionRequest` hook, so Nobi asks from `PreToolUse`, which fires before the app's own check. Every command, edit, web fetch and MCP call that could ask waits for the island, **including ones your Claude permission rules already allow**. Nobody answering means up to **108 s** before the app's own behaviour takes over. Before leaving a desktop-app session to run unattended, pause Nobi from the tray (requests then pass straight back), or let LOW requests through with a trusted project or rules. In plan mode Claude Code ignores a hook's approval of a command or an edit, so Nobi doesn't hold them there; Claude's questions and the plan still come to the island. |
 
 ## Install
 
@@ -831,7 +831,8 @@ The desktop app never runs Claude Code's `PermissionRequest` hook, so Nobi asks 
 `PreToolUse`, which comes before the app's own permission check and can't see your Claude allow
 list. A request nobody answers waits up to 108 s, then the app decides as it would have. Pause
 Nobi before you leave such a session running unattended, or let LOW requests through with a
-trusted project or rules.
+trusted project or rules. In plan mode, where Claude Code ignores a hook's approval of a command or
+an edit, Nobi leaves them to the app; Claude's questions and the plan still come to the island.
 
 ## Uninstall
 

@@ -142,6 +142,22 @@ impl Waiting {
 
 /// Claude's tools that wait for the user rather than for permission. They are
 /// answered with the input sent back (plus the answers), never by a rule.
+/// A question or a plan: nothing to score and nothing a rule, a trusted
+/// project or a grant may answer — only the user can (CLAUDE.md). A rule whose
+/// pattern happens to match the question's or the plan's text decided nothing,
+/// so the history doesn't name it either.
+fn user_only(eval: &mut rules::Evaluation) {
+    eval.outcome = Outcome::Ask;
+    eval.assessment.level = Level::Low;
+    eval.engine_level = Level::Low;
+    eval.assessment.findings.clear();
+    eval.grantable = false;
+    eval.note = None;
+    eval.rule = None;
+    eval.by = None;
+    eval.message = None;
+}
+
 fn interactive_kind(tool: &str) -> Option<&'static str> {
     match tool {
         "AskUserQuestion" => Some("question"),
@@ -379,13 +395,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         &app.state::<SessionGrants>(),
     );
     if interactive.is_some() {
-        // Nothing to score and nothing a rule may answer: only the user can.
-        eval.outcome = Outcome::Ask;
-        eval.assessment.level = Level::Low;
-        eval.engine_level = Level::Low;
-        eval.assessment.findings.clear();
-        eval.grantable = false;
-        eval.note = None;
+        user_only(&mut eval);
     }
     let kind = interactive.unwrap_or("permission");
     let a = &eval.assessment;
@@ -1467,6 +1477,36 @@ mod tests {
             { "question": "Which framework?", "header": "Framework", "options": [{ "label": "React" }, { "label": "Vue" }] },
             { "question": "Tests?", "header": "Tests", "options": [{ "label": "Yes" }, { "label": "No" }], "multiSelect": true },
         ] })
+    }
+
+    #[test]
+    fn no_rule_answers_or_is_named_for_a_question_or_a_plan() {
+        use crate::settings::{Settings, UserRule};
+        let rule = |action: &str, pattern: &str| UserRule {
+            name: format!("{action} {pattern}"),
+            pattern: pattern.into(),
+            action: action.into(),
+            message: "no".into(),
+            ..UserRule::default()
+        };
+        let question = json!({ "questions": [{ "question": "Should I deploy now?", "header": "H", "options": [{ "label": "Yes" }] }] });
+        let plan = json!({ "plan": "1. Deploy" });
+        for (tool, input, action) in [
+            ("AskUserQuestion", &question, "deny"),
+            ("AskUserQuestion", &question, "allow"),
+            ("ExitPlanMode", &plan, "allow"),
+            ("ExitPlanMode", &plan, "deny"),
+        ] {
+            let settings = Settings { rules: vec![rule(action, "deploy")], ..Settings::default() };
+            let request = rules::Request { tool, input, cwd: "/work/app", session: "s", truncated: false };
+            let mut eval = rules::evaluate(&request, &settings, &SessionGrants::default());
+            assert!(eval.rule.is_some(), "{tool} {action}: the rule matches the text");
+            user_only(&mut eval);
+            assert_eq!(eval.outcome, Outcome::Ask, "{tool} {action}");
+            assert_eq!((eval.rule, eval.by, eval.message, eval.note), (None, None, None, None), "{tool} {action}");
+            assert_eq!((eval.assessment.level, eval.engine_level), (Level::Low, Level::Low));
+            assert!(eval.assessment.findings.is_empty() && !eval.grantable);
+        }
     }
 
     #[test]

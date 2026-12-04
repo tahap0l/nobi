@@ -258,6 +258,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **The Claude desktop app's plan mode no longer waits on the island for nothing.** In plan mode
+  Claude Code ignores a `PreToolUse` hook's approval of an edit or of a call that isn't read-only:
+  the app blocks edits until the plan is approved, and asks for commands itself. Nobi still held
+  such calls on the island, up to 108 s, and an Allow there changed nothing but was recorded as
+  yours. In plan mode the relay now leaves them to the app; Claude's questions and the plan still
+  come to the island.
+- **The history no longer names a rule for a question or a plan.** Only you answer Claude's
+  questions and its plan, and no rule did; but a rule whose pattern matched the question's or the
+  plan's text was shown as the deciding rule in the history and its export.
 - **Removing the OpenAI key asks first.** **Remove key** in Prompt Studio deleted the key from
   the credential vault at once, and OpenAI shows a secret key only once. It now asks, and keeps the
   key on **Cancel**.
