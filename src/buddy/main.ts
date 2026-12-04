@@ -23,8 +23,13 @@ import { watchScale } from "../ui/dom";
 
 /** How far the pointer must travel with the button down before it is a drag. */
 const DRAG_SLOP = 4;
-/** No moves for this long and the drag is over. */
+/** No moves for this long and the mascot lands: the hand rests, or the drag is over. */
 const LANDING_MS = 180;
+/**
+ * Landed and no move for this long: the button is up. An OS drag sends the page
+ * no pointer events, so a hand that rests and drags on is told apart this way.
+ */
+const RELEASE_MS = 1500;
 /** Calm for this long and the mascot falls asleep (and the loop stops). */
 const DOZE_MS = 120_000;
 /**
@@ -106,7 +111,9 @@ function wake() {
   }
   if (running || document.hidden || !enabled) return;
   running = true;
-  last = performance.now();
+  // The first frame's time stamp may be older than now (an event handled in
+  // that frame woke it): it takes one frame's step instead of a negative one.
+  last = 0;
   requestAnimationFrame(frame);
 }
 
@@ -134,7 +141,7 @@ function frame(now: number) {
     running = false;
     return;
   }
-  const dt = Math.min(0.05, (now - last) / 1000);
+  const dt = last ? Math.min(0.05, Math.max(0, now - last) / 1000) : 1 / 60;
   last = now;
   if (!asleep && mayDoze() && !carried && now - lastStir > DOZE_MS) {
     asleep = true;
@@ -165,12 +172,23 @@ function frame(now: number) {
 
 let down: { x: number; y: number } | null = null;
 let dragged = false;
+/** Clears `down` once a landed mascot has seen no move for RELEASE_MS. */
+let release: number | null = null;
+
+/** The button is up: window moves no longer carry the mascot. */
+function buttonUp() {
+  down = null;
+  if (release != null) window.clearTimeout(release);
+  release = null;
+}
 
 canvas.addEventListener("pointermove", (e) => {
   const cx = window.innerWidth / 2;
   const cy = window.innerHeight - body * 0.7;
   owl.lookX = Math.tanh((e.clientX - cx) / 50);
   owl.lookY = -Math.tanh((e.clientY - cy) / 50);
+  // The page sees the pointer again with no button: a drag ended.
+  if (dragged && (e.buttons & 1) === 0) buttonUp();
   if (down && !dragged && Math.hypot(e.clientX - down.x, e.clientY - down.y) > DRAG_SLOP) {
     dragged = true;
     if (IS_TAURI) void getCurrentWindow().startDragging();
@@ -178,20 +196,23 @@ canvas.addEventListener("pointermove", (e) => {
   stir();
 });
 
+// The eyes come back to the front without waking a sleeping mascot.
 canvas.addEventListener("pointerleave", () => {
   owl.lookX = 0;
   owl.lookY = 0;
+  wake();
 });
 
 canvas.addEventListener("pointerdown", (e) => {
   if (e.button !== 0) return;
+  buttonUp();
   down = { x: e.clientX, y: e.clientY };
   dragged = false;
   stir();
 });
 
 canvas.addEventListener("pointerup", () => {
-  down = null;
+  buttonUp();
   stir();
 });
 
@@ -220,8 +241,13 @@ canvas.addEventListener("click", (e) => {
 // Ctrl (⌘ on a Mac) + wheel resizes the mascot, ten percent a notch.
 let wheelAt = 0;
 canvas.addEventListener("wheel", (e) => {
+  // The page has the pointer: no drag is going on.
+  buttonUp();
   if (!e.ctrlKey && !e.metaKey) return;
   e.preventDefault();
+  // Only an up or down scroll resizes: a sideways one (a tilt wheel, a
+  // trackpad swipe) has no direction to read, and doesn't hold off the next.
+  if (e.deltaY === 0 || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
   const now = performance.now();
   if (now - wheelAt < 90) return;
   wheelAt = now;
@@ -243,8 +269,14 @@ canvas.addEventListener("dblclick", () => {
   void Bridge.buddyOpenIsland();
 });
 
-/** The window moves while it is carried; when the moves stop, it lands. */
+/**
+ * The window moves while it is carried; when the moves stop, it lands. The
+ * button may still be down (a hand resting mid-drag): moves within RELEASE_MS
+ * lift it again.
+ */
 function carriedAlong() {
+  if (release != null) window.clearTimeout(release);
+  release = null;
   if (!carried) {
     carried = true;
     canvas.classList.add("dragging");
@@ -254,23 +286,38 @@ function carriedAlong() {
   landing = window.setTimeout(() => {
     landing = null;
     carried = false;
-    down = null;
     canvas.classList.remove("dragging");
     owl.land(1.2);
     stir();
+    release = window.setTimeout(buttonUp, RELEASE_MS);
   }, LANDING_MS);
 }
 
 // ── Wiring ──────────────────────────────────────────────────────────────────
 
+/** The theme last applied, to tell a new look from any other save. */
+let theme: string | null = null;
+
+/**
+ * Settings are saved for many reasons (a rule, quiet hours, a tray toggle): only
+ * the mascot coming back on wakes it, and a new theme is drawn in the pose it is
+ * in. Anything else draws nothing, so a sleeping or paused mascot sleeps on.
+ */
 function applySettings(s: Settings) {
-  owl.setSkin(s.mascotTheme as MascotTheme);
+  const newLook = s.mascotTheme !== theme;
+  theme = s.mascotTheme;
+  if (newLook) owl.setSkin(s.mascotTheme as MascotTheme);
   const was = enabled;
   enabled = s.buddy;
   if (!enabled) return;
-  // Back on while the island sleeps (or Nobi is paused): it nods off with it.
-  if (!was && islandMood === "sleeping") doze();
-  else stir();
+  if (!was) {
+    // Back on while the island sleeps (or Nobi is paused): it nods off with it.
+    // (A shown window fires no visibilitychange on Windows: this is its wake.)
+    if (islandMood === "sleeping") doze();
+    else stir();
+  } else if (newLook) {
+    wake();
+  }
 }
 
 let settle: number | null = null;

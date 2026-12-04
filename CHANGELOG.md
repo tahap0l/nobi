@@ -261,6 +261,13 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **The desktop mascot keeps up with a drag, a scroll and a save.** Resting the hand for a moment
+  mid-drag landed it for the rest of that drag; Ctrl or ⌘ with a sideways scroll shrank it; with
+  reduced motion its eyes never followed the pointer; and every settings save (a rule, quiet
+  hours, a tray toggle) woke it from sleep, even while Nobi was paused, for two minutes of
+  drawing. It now lifts again when the drag goes on, resizes only on an up or down scroll,
+  follows the pointer with reduced motion too, and a save wakes it only when it is switched back
+  on (a new theme is drawn in the pose it is in).
 - **The mascots stay sharp on a display with another scale.** When the island or the desktop
   mascot moved to a monitor with different scaling, the owl kept the old scale: cut off below the
   pill, or blurry, until something resized it. The island's owl, the session list's small owls,
