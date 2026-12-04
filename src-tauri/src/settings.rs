@@ -662,11 +662,6 @@ fn load_from(path: &Path) -> Loaded {
             };
         }
     };
-    // Notepad and PowerShell 5 save UTF-8 with a BOM, which serde_json refuses.
-    let text = strip_bom(&bytes);
-    if text.iter().all(u8::is_ascii_whitespace) {
-        return Loaded { settings: Settings::default(), problem: None };
-    }
     let unreadable = |error: String| Loaded {
         settings: returning_defaults(),
         problem: Some(LoadProblem {
@@ -677,7 +672,15 @@ fn load_from(path: &Path) -> Loaded {
             held: Held::default(),
         }),
     };
-    let map = match serde_json::from_slice::<Value>(text) {
+    // A BOM, or UTF-16 as Windows PowerShell 5 writes it (`json_bytes`).
+    let text = match json_bytes(&bytes) {
+        Ok(text) => text,
+        Err(err) => return unreadable(err),
+    };
+    if text.iter().all(u8::is_ascii_whitespace) {
+        return Loaded { settings: Settings::default(), problem: None };
+    }
+    let map = match serde_json::from_slice::<Value>(&text) {
         Ok(Value::Object(map)) => map,
         Ok(_) => return unreadable("not a JSON object".into()),
         Err(err) => return unreadable(err.to_string()),
@@ -994,8 +997,8 @@ pub fn export_json(settings: &Settings) -> Result<String, String> {
 
 /// Reads a file picked for import. Only Nobi's own settings are accepted:
 /// a file with the export marker, or at least three of Nobi's keys, and in
-/// either case none of Claude Code's (`not_nobi_settings` otherwise). A BOM
-/// is fine, as it is for settings.json itself.
+/// either case none of Claude Code's (`not_nobi_settings` otherwise). A BOM,
+/// or UTF-16, is fine, as it is for settings.json itself.
 pub fn parse_import(bytes: &[u8]) -> Result<Settings, String> {
     let invalid = |err: String| {
         if crate::i18n::is_tr() {
@@ -1004,7 +1007,8 @@ pub fn parse_import(bytes: &[u8]) -> Result<Settings, String> {
             format!("Not a valid Nobi settings file: {err}")
         }
     };
-    let value: Value = serde_json::from_slice(strip_bom(bytes)).map_err(|e| invalid(e.to_string()))?;
+    let text = json_bytes(bytes).map_err(invalid)?;
+    let value: Value = serde_json::from_slice(&text).map_err(|e| invalid(e.to_string()))?;
     let Value::Object(map) = value else { return Err("not_nobi_settings".into()) };
     if !is_nobi_settings(&map) {
         return Err("not_nobi_settings".into());
@@ -1032,6 +1036,38 @@ const BOM: &[u8] = &[0xEF, 0xBB, 0xBF];
 
 pub(crate) fn strip_bom(bytes: &[u8]) -> &[u8] {
     bytes.strip_prefix(BOM).unwrap_or(bytes)
+}
+
+/// A settings file's bytes as the UTF-8 that serde_json reads. Notepad saves
+/// UTF-8 with a BOM, which serde_json refuses; Windows PowerShell 5's
+/// `Out-File` and `>` save UTF-16LE with its BOM (`FF FE`), and `-Encoding
+/// BigEndianUnicode` UTF-16BE (`FE FF`). Marked UTF-16 is decoded strictly: a
+/// stray byte or a lone surrogate is an error, never a guess. Unmarked bytes
+/// are read as UTF-8 (PowerShell always marks UTF-16). For Nobi's own files
+/// only: Claude Code can't read a UTF-16 settings.json, so hooks.rs keeps
+/// using `strip_bom`.
+fn json_bytes(bytes: &[u8]) -> Result<std::borrow::Cow<'_, [u8]>, String> {
+    fn utf16(rest: &[u8], unit: fn([u8; 2]) -> u16) -> Result<Vec<u8>, String> {
+        let bad = || {
+            crate::i18n::pick(
+                "the file is marked UTF-16 but isn't valid UTF-16",
+                "dosya UTF-16 olarak işaretli ama geçerli UTF-16 değil",
+            )
+            .to_string()
+        };
+        if !rest.len().is_multiple_of(2) {
+            return Err(bad());
+        }
+        let units: Vec<u16> = rest.chunks_exact(2).map(|pair| unit([pair[0], pair[1]])).collect();
+        String::from_utf16(&units).map(String::into_bytes).map_err(|_| bad())
+    }
+    if let Some(rest) = bytes.strip_prefix(&[0xFF, 0xFE]) {
+        return utf16(rest, u16::from_le_bytes).map(std::borrow::Cow::Owned);
+    }
+    if let Some(rest) = bytes.strip_prefix(&[0xFE, 0xFF]) {
+        return utf16(rest, u16::from_be_bytes).map(std::borrow::Cow::Owned);
+    }
+    Ok(std::borrow::Cow::Borrowed(strip_bom(bytes)))
 }
 
 /// Creates one of Nobi's own folders, private to the user on Unix (0700),
@@ -1352,11 +1388,35 @@ mod tests {
         let leftovers: Vec<_> = std::fs::read_dir(&dir).unwrap().flatten().map(|e| e.file_name()).collect();
         assert_eq!(leftovers.len(), 1, "no temporary file stays behind: {leftovers:?}");
 
-        // Saved by Notepad or PowerShell 5: UTF-8 with a BOM.
+        // Saved by Notepad (or PowerShell 5 with -Encoding UTF8): UTF-8 with a BOM.
         let mut bom = vec![0xEF, 0xBB, 0xBF];
         bom.extend_from_slice(br#"{"holdMs":700}"#);
         std::fs::write(&path, bom).unwrap();
         assert_eq!(clean(&path).hold_ms, 700);
+
+        // Saved by Windows PowerShell 5's Out-File or `>`: UTF-16LE with its
+        // BOM; and UTF-16BE (-Encoding BigEndianUnicode).
+        for (bom, unit) in [([0xFF, 0xFE], u16::to_le_bytes as fn(u16) -> [u8; 2]), ([0xFE, 0xFF], u16::to_be_bytes)] {
+            let mut file = bom.to_vec();
+            file.extend(r#"{"holdMs":800,"language":"tr"}"#.encode_utf16().flat_map(unit));
+            std::fs::write(&path, &file).unwrap();
+            let loaded = load_from(&path);
+            assert!(loaded.problem.is_none(), "{bom:?}");
+            assert_eq!(loaded.settings.hold_ms, 800, "{bom:?}");
+            // A BOM and blanks: nothing to lose, no problem.
+            let mut blank = bom.to_vec();
+            blank.extend(" \n".encode_utf16().flat_map(unit));
+            std::fs::write(&path, &blank).unwrap();
+            assert!(load_from(&path).problem.is_none(), "{bom:?}");
+        }
+        // Marked UTF-16 but not: an odd byte, a lone surrogate. Reported, never guessed.
+        for broken in [vec![0xFF, 0xFE, b'{', 0, b'}'], vec![0xFF, 0xFE, 0x00, 0xD8, b'{', 0, b'}', 0]] {
+            std::fs::write(&path, &broken).unwrap();
+            let loaded = load_from(&path);
+            let problem = loaded.problem.expect("reported");
+            assert_eq!(problem.kind, ProblemKind::Parse);
+            assert_eq!(std::fs::read(problem.kept.expect("kept")).unwrap(), broken, "the copy is the file as it was");
+        }
 
         // An empty file holds nothing to lose: like no file at all.
         std::fs::write(&path, b" \n").unwrap();
@@ -1675,10 +1735,15 @@ mod tests {
         assert!(text.starts_with("{\n  \"nobiSettings\": 1,"), "{}", text.chars().take(60).collect::<String>());
         let back = parse_import(text.as_bytes()).unwrap();
         assert_eq!((back.hold_ms, &back.rules), (1700, &s.rules));
-        // With a BOM, as Notepad or PowerShell 5 would save an edited copy.
+        // With a BOM, as Notepad would save an edited copy.
         let mut bom = vec![0xEF, 0xBB, 0xBF];
         bom.extend_from_slice(text.as_bytes());
         assert_eq!(parse_import(&bom).unwrap().hold_ms, 1700);
+        // As Windows PowerShell 5 saves it with Out-File: UTF-16LE.
+        let mut utf16 = vec![0xFF, 0xFE];
+        utf16.extend(text.encode_utf16().flat_map(u16::to_le_bytes));
+        let back = parse_import(&utf16).unwrap();
+        assert_eq!((back.hold_ms, &back.rules), (1700, &s.rules));
         // Nobi's own settings.json (no marker) has every key.
         let plain = serde_json::to_string(&s).unwrap();
         assert_eq!(parse_import(plain.as_bytes()).unwrap().hold_ms, 1700);

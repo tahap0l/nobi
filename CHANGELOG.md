@@ -258,6 +258,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **A settings file saved as UTF-16 is read.** Windows PowerShell 5's `Out-File` and `>` save
+  UTF-16. A `settings.json` saved that way couldn't be read, so Nobi started from the defaults —
+  your deny rules and strict projects off — and wouldn't save until restarted; an import of such a
+  file was refused. Both now decode it. A file marked UTF-16 that isn't valid UTF-16 is reported
+  and kept aside, as any unreadable file is.
 - **What may approve on its own is said as it is.** Three texts got it wrong. An allow rule that
   couldn't approve always blamed the risk ("the risk is LOW — your approval is needed"), also
   when automatic approvals were off or the request was one Nobi always asks about; the note now
