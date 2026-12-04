@@ -210,7 +210,8 @@ pub fn start(app: &AppHandle) {
 
 /// Listen while requests wait; stop when none do. Arming forgets the last press
 /// and every button a program held; the pipe arms only when a request arrives
-/// and nothing was waiting, so a card that follows another starts no afresh.
+/// and nothing was waiting, so a card that follows another does not start
+/// afresh. An arm that comes before the platform listener runs is kept.
 pub fn arm(on: bool) {
     if on {
         // A press from before the card appeared must not count.

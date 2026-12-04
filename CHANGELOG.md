@@ -261,6 +261,11 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **Windows: a request that arrives while Nobi starts no longer leaves the click guard deaf.** If
+  it came before the guard's listener ran, the guard never started listening, and every click on
+  the island was refused as not a physical one until no request waited. The guard now listens as
+  soon as it runs, and if Windows refuses to let it listen it says so in the log and stands down
+  (as on a machine without raw input) instead of refusing real clicks.
 - **The install guide explains a click guard that keeps refusing.** After a remote-control or
   automation tool stopped in the middle of a click, Nobi refuses island clicks until no request is
   waiting, not just until the next card. The guide now says so and how to start afresh (deny the
