@@ -386,7 +386,6 @@ export async function restorePending(island: Island): Promise<number> {
   for (const raw of list ?? []) {
     const p = raw as HookPayload;
     if (!p || typeof p !== "object" || !p.request_id) continue;
-    if (State.approvals.some((a) => a.requestId === p.request_id)) continue;
     // Its quiet flag is from when it arrived; the island asked Rust afresh at boot.
     if (onPermissionRequest(island, p, true)) restored++;
   }
@@ -574,6 +573,10 @@ function withinCeiling(level: RiskLevel): boolean {
 function onPermissionRequest(island: Island, p: HookPayload, restored = false): boolean {
   const requestId = p.request_id ?? "";
   if (!requestId) return false;
+  // Already on screen: its hook event and the boot's list of waiting requests
+  // can both bring it. Checked before the queue is full, which would decline
+  // a request whose card is still up.
+  if (State.approvals.some((a) => a.requestId === requestId)) return false;
 
   // Paused means paused: hand it to the terminal at once instead of letting the
   // relay wait for a card nobody will see.

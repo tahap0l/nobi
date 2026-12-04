@@ -261,6 +261,13 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **A request that comes in while the island starts keeps its card.** The launch greeting played
+  over it and folded it into the pill, and when the request also came back in the list of waiting
+  ones it could get a second card. The greeting now steps aside for a card, and a request already
+  on screen is never queued again (nor turned away as "too many waiting").
+- **The island comes back after its page reloads while paused.** When the webview restarted
+  (macOS does this when its process dies) while the island was hidden from the tray, the window
+  stayed the thin wake strip for good; the page now asks for its full size when it first shows.
 - **The assistant's choices work from the keyboard.** The targets and the session folders were a
   Tab stop each and the arrow keys did nothing; each row is now one Tab stop (the chosen one) and
   the arrow keys, Home and End move and choose. The prompt library's categories are tabs with a

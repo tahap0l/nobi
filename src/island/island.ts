@@ -72,8 +72,10 @@ export class Island {
   private canvasPx = 0;
   private lastTick = 0;
 
-  // Rust starts the window at full size so the launch greeting has room.
-  private collapsed = false;
+  // Rust starts the window at full size so the launch greeting has room, but a
+  // reload (the webview's process died, C-11) may find it still the wake strip:
+  // the first shown mode asks for full size either way, harmless when it is.
+  private collapsed = true;
   private collapseTimer: number | null = null;
   private wasInIsland = false;
   private pushedRect = { x: -1, y: -1, w: -1, h: -1 };
