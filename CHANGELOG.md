@@ -258,6 +258,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **Cards name where the request goes.** A request cut short, an unverifiable hold and an
+  empty plan said "the terminal" even for a Claude desktop app or Cursor session: they now
+  name the Claude app or Cursor, like the hand-back button. Paused, requests are asked in the
+  terminal or app they came from, and the engine's "cut" finding no longer names a place.
+- **Singular English.** One event or one request in history no longer reads "1 events" or
+  "1 requests" in the Claude, Agents and Rules tabs, and counts follow the language's digit
+  grouping.
+- **macOS asks with the Turkish app name.** The Turkish permission text for the media card
+  says Müzik, the name a Turkish Mac shows for the Music app.
 - **The tray shows what is on.** "Do not disturb on / off" and "Desktop mascot on / off" didn't
   say which they were: they are now "Do not disturb" and "Desktop mascot", with a check mark while
   on, which follows a change made on the island, with a hotkey or in Settings.

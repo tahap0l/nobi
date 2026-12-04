@@ -7,7 +7,7 @@ import { getPlatform } from "../../i18n/core";
 import { h } from "../../ui/dom";
 import { api, errText } from "../api";
 import { ceilingLabel } from "../data";
-import { t, type MsgKey } from "../i18n";
+import { t, tn, type MsgKey } from "../i18n";
 import { icon } from "../icons";
 import { devParam, refreshBadges, rerender, type Tab } from "../nav";
 import { FORCE_PUSH_PATTERN, PUBLISH_PATTERN, RM_RF_PATTERN } from "../rule-templates";
@@ -18,6 +18,7 @@ import {
   card,
   debounce,
   field,
+  fmtNum,
   iconButton,
   levelChip,
   levelLabel,
@@ -1337,11 +1338,11 @@ function projectsCard(): HTMLElement {
           { class: "suggest" },
           h("span", { class: "muted", text: t("proj.suggest") }),
           ...suggestions.map((f) =>
-            button(f.count ? `${folderName(f.path)} · ${f.count}` : folderName(f.path), {
+            button(f.count ? `${folderName(f.path)} · ${fmtNum(f.count)}` : folderName(f.path), {
               kind: "subtle",
               small: true,
               icon: "plus",
-              title: f.count ? t("proj.suggestTitle", { path: f.path, n: f.count }) : f.path,
+              title: f.count ? tn(f.count, "proj.suggestTitleOne", "proj.suggestTitleOther", { path: f.path }) : f.path,
               onClick: () => addProject(f.path),
             }),
           ),

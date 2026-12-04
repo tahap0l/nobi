@@ -17,7 +17,7 @@ import {
   type Approval, type FlashTone, type IslandView, type Session, type SessionState,
 } from "../core/state";
 import { fmtNum, getLang } from "../i18n/core";
-import { placed, t } from "../i18n/island";
+import { placed, t, type HandBackPlace } from "../i18n/island";
 import { HEADER_H, PANEL_H } from "../island/layout";
 import { clear, h, icon } from "./dom";
 import { reveal as appendRevealed } from "./island-reveal";
@@ -860,7 +860,9 @@ function buildApproval(actions: ViewActions): ViewHost {
   // ── Above the body: the click-guard warning, and a request that came cut ──
   const warning = h("div", { class: "appr-warning", role: "alert" });
   let warningText = "";
-  const cutBanner = h("div", { class: "appr-cut", role: "alert" }, icon(ICON.alert, 14), h("span", { text: t("ap.cutBanner") }));
+  // Names where the whole request can be read: set per card in render().
+  const cutText = h("span", { text: t("ap.cutBanner") });
+  const cutBanner = h("div", { class: "appr-cut", role: "alert" }, icon(ICON.alert, 14), cutText);
 
   // ── Body: what is being asked; it scrolls when it is taller than the panel ─
   const ruleNote = h("div", { class: "appr-rule" });
@@ -897,6 +899,8 @@ function buildApproval(actions: ViewActions): ViewHost {
   let planBox: HTMLElement | null = null;
   let planCue: ReturnType<typeof scrollCue> | null = null;
   let planText = "";
+  /** Where the shown card goes when the island does not decide it (`handBackTo`). */
+  let place: HandBackPlace = "terminal";
   // The body moving decides again which of the cues inside it may show.
   body.addEventListener(
     "scroll",
@@ -1413,7 +1417,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     reviseBtn.setAttribute("aria-disabled", String(!written));
     reviseBtn.title = written ? "" : t("plan.reviseTitle");
     approvePlanBtn.setAttribute("aria-disabled", String(!planText));
-    approvePlanBtn.title = planText ? "" : t("plan.approveEmpty");
+    approvePlanBtn.title = planText ? "" : placed("plan.approveEmpty", place);
   };
   feedback.addEventListener("input", () => {
     if (shown?.kind === "plan") planNotes.set(shown.requestId, feedback.value);
@@ -1445,7 +1449,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     if (v !== "act" || !shown) return;
     if (!planText) {
       // Nothing on the card to approve: the terminal or the app has the plan.
-      setNote(t("plan.approveEmpty"), "warn", 5000);
+      setNote(placed("plan.approveEmpty", place), "warn", 5000);
       return;
     }
     const id = shown.requestId;
@@ -1703,7 +1707,8 @@ function buildApproval(actions: ViewActions): ViewHost {
     // So does Cursor, which shows its own prompt when Nobi hands a request
     // back (the relay answers "ask", D3). The note left after the hand-off
     // names the same place (`handBackTo`, island.ts).
-    const place = handBackTo(session);
+    place = handBackTo(session);
+    cutText.textContent = placed("ap.cutBanner", place);
     termIcon.replaceChildren(icon(place === "terminal" ? ICON.terminal : ICON.window, 13));
     termLabel.textContent = t(place === "cursor" ? "ap.toCursor" : place === "app" ? "ap.toApp" : "ap.toTerminal");
     termBtn.title = t(place === "cursor" ? "ap.toCursorTitle" : place === "app" ? "ap.toAppTitle" : "ap.toTerminalTitle");

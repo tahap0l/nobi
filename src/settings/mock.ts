@@ -571,8 +571,8 @@ const SYNTHETIC: [string, RiskLevel, Pair][] = [
     "truncated",
     "high",
     [
-      "İstek çok uzun ve kesildi — tamamını terminalde incele",
-      "Request too long and cut — review it in full in the terminal",
+      "İstek çok uzun ve kesildi — gördüğün, isteğin tamamı değil",
+      "Request too long and cut — what you see isn't all of it",
     ],
   ],
   ["mcp", "high", ["Harici MCP aracı (silme/değişiklik)", "External MCP tool (delete/change)"]],

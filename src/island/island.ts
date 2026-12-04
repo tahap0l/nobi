@@ -867,7 +867,7 @@ export class Island {
         void Bridge.log(`card warning shown for req=${requestId}`);
         break;
       case "guard_unavailable":
-        State.cardWarning = { requestId, text: t("fl.guardUnavailable") };
+        State.cardWarning = { requestId, text: placed("fl.guardUnavailable", place) };
         this.showApprovals();
         break;
       case "hold_incomplete":

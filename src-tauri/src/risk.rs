@@ -275,8 +275,8 @@ const SYNTHETIC: &[(&str, Level, &str, &str)] = &[
     (
         "truncated",
         High,
-        "Request too long and cut — review it in full in the terminal",
-        "İstek çok uzun ve kesildi — tamamını terminalde incele",
+        "Request too long and cut — what you see isn't all of it",
+        "İstek çok uzun ve kesildi — gördüğün, isteğin tamamı değil",
     ),
     ("mcp", High, "External MCP tool (delete/change)", "Harici MCP aracı (silme/değişiklik)"),
     ("long_command", Medium, "Very long command — read all of it", "Çok uzun komut — tamamını dikkatle oku"),

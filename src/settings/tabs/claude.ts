@@ -6,7 +6,7 @@ import { ALL_EVENTS } from "../../core/settings-model";
 import { h } from "../../ui/dom";
 import { api, errCode, errText, type HealthReport, type HookPreview, type HookStatus } from "../api";
 import { AGENT_PROVIDERS, agentLostInMove, cache, loadAgentStatuses, loadHookStatus } from "../data";
-import { t, type MsgKey } from "../i18n";
+import { t, tn, type MsgKey } from "../i18n";
 import { icon } from "../icons";
 import { app, devParam, go, refreshBadges, rerender, type Tab } from "../nav";
 import { reviewDialog } from "../review";
@@ -342,7 +342,9 @@ export function healthView(r: HealthReport): HTMLElement {
       ),
       line(
         ok(r.installed),
-        r.installed ? t("claude.health.entriesOk", { n: r.eventsInstalled.length }) : t("claude.health.entriesMissing"),
+        r.installed
+          ? tn(r.eventsInstalled.length, "claude.health.entriesOkOne", "claude.health.entriesOkOther")
+          : t("claude.health.entriesMissing"),
         h("code", { class: "mono", text: r.settingsPath }),
       ),
       line(

@@ -8,7 +8,7 @@ import { h } from "../../ui/dom";
 import { lostInMove } from "../agent-state";
 import { api, errCode, errText, type HealthReport, type HookPreview } from "../api";
 import { cache } from "../data";
-import { t, type MsgKey } from "../i18n";
+import { t, tn, type MsgKey } from "../i18n";
 import { icon, type IconName } from "../icons";
 import { app, refreshBadges, rerender, type Tab, type TabId } from "../nav";
 import { reviewDialog } from "../review";
@@ -207,7 +207,7 @@ function healthView(state: ProviderState): HTMLElement | null {
           ? t("agents.statusMissing")
           : r.eventsMissing.length
             ? `${t("claude.health.missing", { list: r.eventsMissing.join(", ") })}.`
-            : t("agents.health.entriesOk", { n: r.eventsInstalled.length }),
+            : tn(r.eventsInstalled.length, "agents.health.entriesOkOne", "agents.health.entriesOkOther"),
       ),
       r.stale ? line("bad", t("agents.testUpdate")) : null,
       codex
