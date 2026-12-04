@@ -261,6 +261,10 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **Keyboard focus shows on every island button and menu item.** The island's buttons fell back to
+  the browser's own ring, faint on the white Allow and Send buttons and on the chosen assistant
+  target; the prompt library and both menus (deny reasons, rule templates) showed focus only as a
+  faint tint. They now get a clear ring, drawn inside list rows so a scrolling list can't cut it.
 - **Windows: a request that arrives while Nobi starts no longer leaves the click guard deaf.** If
   it came before the guard's listener ran, the guard never started listening, and every click on
   the island was refused as not a physical one until no request waited. The guard now listens as

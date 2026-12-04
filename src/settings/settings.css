@@ -1479,7 +1479,10 @@ code.path,
 .menu-item:hover,
 .menu-item:focus-visible {
   background: rgba(255, 255, 255, 0.07);
-  outline: none;
+}
+/* The window's own ring, inside the item: the tint alone is far too faint. */
+.menu-item:focus-visible {
+  outline-offset: -2px;
 }
 .menu-text {
   display: flex;

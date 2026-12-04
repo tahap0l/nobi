@@ -1330,7 +1330,12 @@ mark.lvl-critical { background: #f4505e; }
 .menu-item:hover,
 .menu-item:focus-visible {
   background: rgba(255, 255, 255, 0.07);
-  outline: none;
+}
+
+/* The tint alone is far too faint to show where the keyboard is. */
+.menu-item:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
 }
 
 .menu-item.danger {
@@ -2169,8 +2174,8 @@ mark.lvl-critical { background: #f4505e; }
   background: rgba(167, 139, 250, 0.12);
   border-color: rgba(167, 139, 250, 0.35);
   transform: translateY(-1px);
-  outline: none;
 }
+.asst-lib-item:focus-visible { outline: 2px solid rgba(167, 139, 250, 0.9); outline-offset: -2px; }
 .asst-lib-item strong { font-size: 12px; font-weight: 650; }
 .asst-lib-item span {
   overflow: hidden;
@@ -2923,7 +2928,8 @@ mark.lvl-critical { background: #f4505e; }
 .q-opt:hover { background: rgba(255, 255, 255, 0.08); }
 .q-opt:active { transform: scale(0.98); }
 .q-opt.on { border-color: var(--blue); background: rgba(59, 158, 255, 0.18); }
-.q-opt:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+/* Inside the option: the card's body would cut a ring drawn outside it. */
+.q-opt:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
 .q-opt-label { max-width: 100%; font-size: 12.5px; font-weight: 600; overflow-wrap: anywhere; }
 .q-opt-desc { max-width: 100%; font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
 .q-note { font-size: 11px; color: #9ccbff; }
@@ -3235,6 +3241,21 @@ mark.lvl-critical { background: #f4505e; }
    the hold-to-approve fill, a chosen tab or option, the usage meters and the
    week's bars — gets system colours here; a chosen item is Highlight with
    HighlightText, as everywhere else in the system. */
+/* Keyboard focus: a ring on every island control that has none of its own.
+   The browser's default ring is faint on the white buttons and differs between
+   WebView2, WebKit and WebKitGTK. :where() keeps this below every rule that
+   gives a control its own ring. */
+:where(#island button, #island [role="tab"], #island [role="radio"], #island a[href]):focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* A row of a scrolling list: the ring goes inside, where the list cannot cut it. */
+.batch-item:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+
 @media (forced-colors: active) {
   /* The fill becomes a bar along the bottom, so the label stays readable. */
   .hold-fill {
