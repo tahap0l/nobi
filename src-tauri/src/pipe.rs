@@ -1171,6 +1171,7 @@ fn hotkey_backs(press: Option<Instant>, since: Instant) -> Result<(), &'static s
 }
 
 /// What has to stand behind an allow.
+#[derive(Debug, PartialEq)]
 enum Backing {
     /// A press of the allow shortcut.
     Hotkey,
@@ -1215,8 +1216,52 @@ fn back_allow(app: &AppHandle, what: &str, since: Instant, backing: Backing) -> 
     })
 }
 
+/// What has to stand behind an allow from the island (`answer`): a press of
+/// the allow shortcut, or a click — held for `hold_ms` at HIGH and
+/// `hold_critical_ms` at CRITICAL — that the click guard checks when it is on,
+/// and always when it is a hold.
+fn backing_for(level: Level, via: &str, settings: &crate::settings::Settings, anchor: Option<Anchor>) -> Backing {
+    if via == "hotkey" {
+        return Backing::Hotkey;
+    }
+    let held = level >= Level::High;
+    let hold_ms = if level == Level::Critical { settings.hold_critical_ms } else { settings.hold_ms };
+    Backing::Click {
+        hold: if held { Duration::from_millis(u64::from(hold_ms)) } else { Duration::ZERO },
+        guard: settings.input_guard || held,
+        anchor,
+    }
+}
+
+/// "Don't ask again" grants the request for the rest of the session only where
+/// the rules would honour a grant for it, and never above MEDIUM.
+fn grants(remember: bool, grantable: bool, level: Level) -> bool {
+    remember && grantable && level <= Level::Medium
+}
+
+/// The batch row's requests one press may allow: of the first 64 ids the
+/// island listed, each once, those still waiting and batchable. With them, the
+/// moment the newest of them could first be seen, and the approval view's last
+/// showing (`batch_since`).
+fn batch_of(map: &HashMap<String, Waiting>, ids: &[String]) -> (Vec<String>, Option<Instant>, Option<Instant>) {
+    // The row sits on the front card's view: shown when that card was.
+    let view_shown = map.values().filter_map(|w| w.shown_at).max();
+    let mut chosen: Vec<String> = Vec::new();
+    let mut newest: Option<Instant> = None;
+    for id in ids.iter().take(64) {
+        if chosen.contains(id) {
+            continue;
+        }
+        if let Some(w) = map.get(id).filter(|w| w.batchable()) {
+            newest = newest.max(Some(w.on_screen_since()));
+            chosen.push(id.clone());
+        }
+    }
+    (chosen, newest, view_shown)
+}
+
 /// The Allow button's rectangle in the island window, logical pixels.
-#[derive(Clone, Copy, Debug, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Deserialize)]
 pub struct Anchor {
     pub x: f64,
     pub y: f64,
@@ -1294,23 +1339,12 @@ pub fn answer(app: &AppHandle, request_id: &str, c: Choice) -> Result<(), String
         } else {
             since
         };
-        let backing = if by == "hotkey" {
-            Backing::Hotkey
-        } else {
-            let settings = app.state::<crate::Shared>().settings.lock().unwrap().clone();
-            let held = level >= Level::High;
-            let hold_ms = if level == Level::Critical { settings.hold_critical_ms } else { settings.hold_ms };
-            Backing::Click {
-                hold: if held { Duration::from_millis(u64::from(hold_ms)) } else { Duration::ZERO },
-                guard: settings.input_guard || held,
-                anchor: c.anchor,
-            }
-        };
+        let backing = backing_for(level, c.via, &app.state::<crate::Shared>().settings.lock().unwrap(), c.anchor);
         back_allow(app, &format!("approval id={request_id}"), since, backing)?;
     }
 
     let (reply, message) = if word == "allow" {
-        if c.remember && grantable && level <= Level::Medium {
+        if grants(c.remember, grantable, level) {
             app.state::<SessionGrants>().grant_at(&session, &tool, &target, &resolved, unsandboxed, level);
         }
         (json!({ "behavior": "allow" }), String::new())
@@ -1492,24 +1526,7 @@ pub fn respond(app: &AppHandle, request_id: &str, response: Response, anchor: Op
 /// path, not what it writes) are never part of it: they stay on their cards.
 /// Returns how many were allowed.
 pub fn allow_low(app: &AppHandle, anchor: Option<Anchor>, ids: &[String]) -> Result<usize, String> {
-    let (chosen, newest, view_shown) = {
-        let pending = app.state::<Pending>();
-        let map = pending.0.lock().unwrap();
-        // The row sits on the front card's view: shown when that card was.
-        let view_shown = map.values().filter_map(|w| w.shown_at).max();
-        let mut chosen: Vec<String> = Vec::new();
-        let mut newest: Option<Instant> = None;
-        for id in ids.iter().take(64) {
-            if chosen.contains(id) {
-                continue;
-            }
-            if let Some(w) = map.get(id).filter(|w| w.batchable()) {
-                newest = newest.max(Some(w.on_screen_since()));
-                chosen.push(id.clone());
-            }
-        }
-        (chosen, newest, view_shown)
-    };
+    let (chosen, newest, view_shown) = batch_of(&app.state::<Pending>().0.lock().unwrap(), ids);
     let Some(newest) = newest else { return Ok(0) };
     // One press, after the newest of them came up and while the row was shown.
     let since = batch_since(newest, view_shown).map_err(|why| {
@@ -2194,5 +2211,73 @@ mod tests {
         assert_eq!(folder_name(r"C:\Users\dev\project\"), "project");
         assert_eq!(folder_name("/c/Users/dev/web"), "web");
         assert_eq!(folder_name(""), "");
+    }
+
+    fn holds(hold_ms: u32, hold_critical_ms: u32, input_guard: bool) -> crate::settings::Settings {
+        crate::settings::Settings { hold_ms, hold_critical_ms, input_guard, ..crate::settings::Settings::default() }
+    }
+
+    #[test]
+    fn a_hold_is_asked_for_by_level_and_always_checked() {
+        use Level::*;
+        let anchor = Some(Anchor { x: 10.0, y: 20.0, w: 80.0, h: 28.0 });
+        let click = |ms: u64, guard: bool| Backing::Click { hold: Duration::from_millis(ms), guard, anchor };
+        let off = holds(1500, 3000, false);
+        // A hold is checked by the click guard even with the guard switched off.
+        assert_eq!(backing_for(High, "click", &off, anchor), click(1500, true));
+        assert_eq!(backing_for(Critical, "click", &off, anchor), click(3000, true));
+        assert_eq!(backing_for(Medium, "click", &off, anchor), click(0, false));
+        assert_eq!(backing_for(Low, "click", &off, anchor), click(0, false));
+        let on = holds(1500, 3000, true);
+        assert_eq!(backing_for(Low, "click", &on, anchor), click(0, true));
+        assert_eq!(backing_for(Critical, "click", &on, anchor), click(3000, true));
+        // The shortcut is backed by its own press (`resolve` lets it allow LOW only).
+        assert_eq!(backing_for(Low, "hotkey", &on, anchor), Backing::Hotkey);
+        assert_eq!(backing_for(High, "hotkey", &off, None), Backing::Hotkey);
+    }
+
+    #[test]
+    fn dont_ask_again_holds_only_where_grants_count_and_never_above_medium() {
+        use Level::*;
+        assert!(grants(true, true, Low));
+        assert!(grants(true, true, Medium));
+        assert!(!grants(true, true, High));
+        assert!(!grants(true, true, Critical));
+        assert!(!grants(true, false, Medium), "the rules would not honour a grant");
+        assert!(!grants(false, true, Low), "not asked for");
+    }
+
+    #[test]
+    fn one_press_allows_each_listed_batchable_request_once() {
+        use Level::*;
+        let start = Instant::now();
+        let at = |ms: u64| start + Duration::from_millis(ms);
+        let mut map = HashMap::new();
+        let low = |shown: u64| {
+            let mut w = waiting("permission", Low, Low);
+            w.shown_at = Some(at(shown));
+            w
+        };
+        map.insert("a".to_string(), low(100));
+        map.insert("f".to_string(), low(900));
+        map.insert("b".to_string(), waiting("permission", Medium, Medium));
+        map.insert("e".to_string(), waiting("permission", Low, High));
+        map.insert("d".to_string(), waiting("question", Low, Low));
+        let mut write = waiting("permission", Low, Low);
+        write.writes = true;
+        map.insert("c".to_string(), write);
+        let mut front = waiting("permission", High, High);
+        front.shown_at = Some(at(1200));
+        map.insert("h".to_string(), front);
+        let ids: Vec<String> = ["a", "b", "c", "d", "e", "f", "a", "gone"].map(String::from).to_vec();
+        let (chosen, newest, view) = batch_of(&map, &ids);
+        assert_eq!(chosen, ["a", "f"]);
+        assert_eq!(newest, Some(at(900)), "the newest of those chosen");
+        assert_eq!(view, Some(at(1200)), "the view was last shown with the front card");
+        // Only the first 64 ids the island listed are read.
+        let mut many: Vec<String> = (0..64).map(|i| format!("gone{i}")).collect();
+        many.push("a".into());
+        assert_eq!(batch_of(&map, &many), (Vec::new(), None, Some(at(1200))));
+        assert_eq!(batch_of(&HashMap::new(), &ids), (Vec::new(), None, None));
     }
 }
