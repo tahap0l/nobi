@@ -237,6 +237,9 @@ of those licences follow, each once, after the packages it covers.
 
 Nobi began as a fork of Coucou (https://github.com/Louis-CFM/coucou, MIT,
 (c) 2026 Louis Raillé); NOTICE.md in Nobi's source says what it carried over.
+The Windows installer is built from a modified copy of Tauri's NSIS template
+(https://github.com/tauri-apps/tauri, Apache-2.0 OR MIT, (c) 2017 - Present
+Tauri Apps Contributors), under the same licences as the tauri crates below.
 The Linux AppImage also carries system libraries from Ubuntu (GStreamer among
 them, mostly under the LGPL); their licences and sources are those of the
 Ubuntu packages they come from (https://packages.ubuntu.com).

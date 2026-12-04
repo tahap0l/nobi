@@ -37,6 +37,18 @@ New in Nobi: the risk engine (`src-tauri/src/risk.rs`), hold-to-confirm
 approvals enforced in Rust, per-session tracking and the approval queue, the
 fix for truncated commands on approval cards, and the Turkish UI.
 
+## Tauri's installer template
+
+`src-tauri/nsis/installer.nsi`, the script the Windows installer is built from,
+is a modified copy of Tauri's NSIS template (tauri-cli 2.12.4,
+`crates/tauri-bundler/src/bundle/windows/nsis/installer.nsi` in
+<https://github.com/tauri-apps/tauri>), Copyright (c) 2017 - Present Tauri Apps
+Contributors, released under the Apache License 2.0 or the MIT License, at your
+option. Nobi takes it under the MIT License. Its five changes are marked
+`Nobi:` in the file and listed in its header. Both licence texts, with Tauri's
+copyright line, are in `THIRD-PARTY-NOTICES.txt` under the tauri crates, which
+come under the same two licences.
+
 ## Third-party packages
 
 Nobi's programs are built from open-source Rust crates and npm packages, each

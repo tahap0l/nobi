@@ -277,6 +277,10 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **Tauri's installer template is credited.** The script the Windows installer is built from is a
+  modified copy of Tauri's NSIS template, but only its header said so. Its header, `NOTICE.md`,
+  `LICENSE` and the third-party notices (Settings → About) now name Tauri's copyright and its
+  Apache-2.0 OR MIT licence; Nobi takes the template under MIT.
 - **macOS: the music card says when Nobi isn't allowed to see the player.** After the Automation
   prompt for Spotify or Music was refused (or switched off later), the card said "Nothing playing"
   while music played, and /play said no player was running; macOS never asks again. Both now say
