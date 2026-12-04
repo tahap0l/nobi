@@ -372,11 +372,11 @@ mod windows_media {
     use windows::Storage::Streams::DataReader;
 
     fn current() -> Option<Session> {
-        Manager::RequestAsync().ok()?.get().ok()?.GetCurrentSession().ok()
+        Manager::RequestAsync().ok()?.join().ok()?.GetCurrentSession().ok()
     }
 
     fn artwork(properties: &Properties) -> Option<String> {
-        let stream = properties.Thumbnail().ok()?.OpenReadAsync().ok()?.get().ok()?;
+        let stream = properties.Thumbnail().ok()?.OpenReadAsync().ok()?.join().ok()?;
         let size = stream.Size().ok()?;
         if size == 0 || size > 512 * 1024 {
             return None;
@@ -386,7 +386,7 @@ mod windows_media {
             return None;
         }
         let reader = DataReader::CreateDataReader(&stream.GetInputStreamAt(0).ok()?).ok()?;
-        if u64::from(reader.LoadAsync(size as u32).ok()?.get().ok()?) != size {
+        if u64::from(reader.LoadAsync(size as u32).ok()?.join().ok()?) != size {
             return None;
         }
         let mut bytes = vec![0; size as usize];
@@ -396,7 +396,7 @@ mod windows_media {
 
     pub fn read(include_artwork: bool) -> Option<Media> {
         let session = current()?;
-        let properties = session.TryGetMediaPropertiesAsync().ok()?.get().ok()?;
+        let properties = session.TryGetMediaPropertiesAsync().ok()?.join().ok()?;
         let title = properties.Title().ok()?.to_string();
         if title.trim().is_empty() {
             return None;
@@ -466,7 +466,7 @@ mod windows_media {
             _ => return false,
         };
         match operation {
-            Ok(operation) => operation.get().unwrap_or(false),
+            Ok(operation) => operation.join().unwrap_or(false),
             Err(_) => false,
         }
     }

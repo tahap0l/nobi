@@ -76,7 +76,8 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
   whose releases had been yanked (`async-executor`, `pin-project-lite`, `yoke-derive`) move to the
   next patch, and `cargo audit`, run on every dependency change and every week, now fails on a
   yanked crate as it does on a vulnerability: Dependabot's version updates leave alone the crates
-  that only other crates pull in.
+  that only other crates pull in. Nobi and its relay now use the same `windows` crate as Tauri
+  (0.62), so a Windows build no longer compiles nine `windows-*` crates twice.
 
 ### Security
 - **The history masks more passwords, and fewer names.** A password handed over with no `NAME=`
