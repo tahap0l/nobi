@@ -575,8 +575,9 @@ anything under `~/.ssh`; HIGH for Claude Code hooks, agents, commands, skills an
 Gemini CLI's commands and extensions), `.mcp.json`, git hooks and git config,
 shell profiles, startup folders and LaunchAgents, system files, secrets files (the macOS keychain
 included), and content that contains a private key or invisible characters; MEDIUM for CI workflows,
-`CLAUDE.md` (and `AGENTS.md`, `GEMINI.md`), install scripts (`postinstall`), secrets that look hard-coded, and anything outside the
-project folder; LOW for build files such as `package.json`, `Cargo.toml` or a `Dockerfile`.
+`CLAUDE.md` (and `AGENTS.md`, `GEMINI.md`), install scripts (`postinstall`, and a `package.json`'s
+`prepare`), secrets that look hard-coded, and anything outside the project folder; LOW for build
+files such as `package.json`, `Cargo.toml` or a `Dockerfile`.
 Templates such as `.env.example` don't trigger the path rules.
 
 **File reads** — HIGH for secrets (SSH keys, `.env`, credential files, cloud and Kubernetes

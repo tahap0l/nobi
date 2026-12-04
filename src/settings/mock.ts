@@ -501,7 +501,7 @@ const CONTENT: MockRule[] = [
     "high",
     "Özel anahtar yazıyor",
     "Writes a private key",
-    /-----BEGIN ([A-Z]+ )?PRIVATE KEY-----/,
+    /-----BEGIN ([A-Z0-9]+ )*PRIVATE KEY( BLOCK)?-----|---- BEGIN SSH2 ENCRYPTED PRIVATE KEY ----|PuTTY-User-Key-File-\d+:/,
     "secret",
   ),
   r(
@@ -569,7 +569,7 @@ const SYNTHETIC: [string, RiskLevel, Pair][] = [
       "Request too long and cut — review it in full in the terminal",
     ],
   ],
-  ["mcp", "medium", ["Harici MCP aracı (silme/değişiklik)", "External MCP tool (delete/change)"]],
+  ["mcp", "high", ["Harici MCP aracı (silme/değişiklik)", "External MCP tool (delete/change)"]],
   ["long_command", "medium", ["Çok uzun komut — tamamını dikkatle oku", "Very long command — read all of it"]],
   ["outside_project", "medium", ["Proje klasörü dışında çalışıyor", "Works outside the project folder"]],
   [

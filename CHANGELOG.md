@@ -249,6 +249,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   source now says it (`── replace cell "abc" ──`, `── insert at the start ──`,
   `── delete cell "abc" ──`, with the type of an inserted cell), the id quoted with its escapes so
   it can't start a line of its own, and a delete is a LOW finding of its own, listed in Settings.
+- **More private keys and install scripts are seen in what is written.** A PGP private key
+  block, an SSH2 key as ssh.com writes it and a PuTTY key file were written without the HIGH a PEM
+  key gets; a `package.json`'s `prepare` (and `preprepare`, `postprepare`, the old `prepublish`),
+  which a plain `npm install` runs as it runs `postinstall`, came in without the MEDIUM. A public
+  key, `prepublishOnly` and a translation's "prepare" stay LOW.
+- **Settings lists External MCP tool at HIGH.** Its category was listed as MEDIUM, but it covers
+  an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
 - **Removing the OpenAI key asks first.** **Remove key** in Prompt Studio deleted the key from

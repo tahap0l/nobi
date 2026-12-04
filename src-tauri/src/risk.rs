@@ -259,6 +259,7 @@ const L_HIDDEN: Label = (
 );
 const L_UNHOOK: Label =
     ("Nobi'nin hook'larını kaldırıyor (ajanlar ona sormayı bırakır)", "Removes Nobi's hooks (agents stop asking it)");
+const L_INSTALL_SCRIPT: Label = ("Kurulumda otomatik çalışan betik ekliyor", "Adds a script that runs on install");
 const L_FAKE_INPUT: Label = (
     "Başka pencerelere sahte tıklama veya tuş gönderebilir (Nobi'ye tıklayabilir, terminale yazabilir)",
     "Can send fake clicks or keystrokes to other windows (could click Nobi or type into the terminal)",
@@ -277,7 +278,7 @@ const SYNTHETIC: &[(&str, Level, &str, &str)] = &[
         "Request too long and cut — review it in full in the terminal",
         "İstek çok uzun ve kesildi — tamamını terminalde incele",
     ),
-    ("mcp", Medium, "External MCP tool (delete/change)", "Harici MCP aracı (silme/değişiklik)"),
+    ("mcp", High, "External MCP tool (delete/change)", "Harici MCP aracı (silme/değişiklik)"),
     ("long_command", Medium, "Very long command — read all of it", "Çok uzun komut — tamamını dikkatle oku"),
     ("outside_project", Medium, "Works outside the project folder", "Proje klasörü dışında çalışıyor"),
     (
@@ -1382,16 +1383,12 @@ static CONTENT_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             High,
             ("Özel anahtar yazıyor", "Writes a private key"),
             Tag::Secret,
-            r"-----BEGIN ([A-Z]+ )?PRIVATE KEY-----",
+            // PEM (`RSA`, `OPENSSH`, `ENCRYPTED`…), a PGP key block, an SSH2
+            // key as ssh.com writes it, and a PuTTY key file.
+            r"-----BEGIN ([A-Z0-9]+ )*PRIVATE KEY( BLOCK)?-----|---- BEGIN SSH2 ENCRYPTED PRIVATE KEY ----|PuTTY-User-Key-File-\d+:",
         ),
         rule("hidden_chars", High, L_HIDDEN, Tag::None, HIDDEN).except_each(harmless_in_content),
-        rule(
-            "install_script",
-            Medium,
-            ("Kurulumda otomatik çalışan betik ekliyor", "Adds a script that runs on install"),
-            Tag::None,
-            r#""(pre|post)?install"\s*:"#,
-        ),
+        rule("install_script", Medium, L_INSTALL_SCRIPT, Tag::None, r#""(pre|post)?install"\s*:"#),
         rule(
             "hardcoded_secret",
             Medium,
@@ -1401,6 +1398,17 @@ static CONTENT_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
         ),
     ]
 });
+
+/// The other scripts a plain `npm install` runs in a package: `prepare`, the
+/// two around it and the old `prepublish` (not `prepublishOnly`, which only
+/// `npm publish` runs). Read in a `package.json` alone: in a translation
+/// file "prepare" is just a word.
+static PREPARE_SCRIPT: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r#""((pre|post)?prepare|prepublish)"\s*:"#).expect("bad pattern"));
+
+fn is_package_json(path: &str) -> bool {
+    path.rsplit(['/', '\\']).next().is_some_and(|name| name.trim().eq_ignore_ascii_case("package.json"))
+}
 
 // ── Files read ────────────────────────────────────────────────────────────────
 
@@ -3939,6 +3947,13 @@ pub(crate) fn assess_at(
         }
         let text = written_text(input);
         scan(&*CONTENT_RULES, &text, off, &mut found);
+        if is_package_json(path) && !found.findings.iter().any(|f| f.category == "install_script") {
+            if let Some(m) = PREPARE_SCRIPT.find(&text) {
+                let label = i18n::pick(L_INSTALL_SCRIPT.1, L_INSTALL_SCRIPT.0);
+                let f = Finding { category: "install_script", level: Medium, label, excerpt: excerpt(m.as_str()) };
+                found.add(f, Tag::None, off);
+            }
+        }
         // Code that loads a way of faking input — XTest, uinput, pyautogui,
         // robotjs, SendInput — written anywhere but in a page of notes.
         if !shell::is_document(path) {
@@ -4757,6 +4772,72 @@ mod tests {
         );
         assert_eq!(edit.level, Medium);
         assert!(edit.preview.is_some());
+    }
+
+    #[test]
+    fn private_keys_in_every_format_and_the_scripts_npm_install_runs() {
+        let file = r"C:\Users\dev\project\k.txt";
+        // In pieces, so that no scanner takes the test for a leaked key.
+        for key in [
+            concat!("-----BEGIN PGP PRIVATE", " KEY BLOCK-----\n\nabc"),
+            concat!("---- BEGIN SSH2 ENCRYPTED PRIVATE", " KEY ----\nabc"),
+            concat!("PuTTY-User-Key-File-3", ": ssh-ed25519\nEncryption: none"),
+            concat!("-----BEGIN EC PRIVATE", " KEY-----\nabc"),
+            concat!("-----BEGIN ENCRYPTED PRIVATE", " KEY-----\nabc"),
+        ] {
+            assert_eq!(write(file, key), High, "{key}");
+        }
+        // A public key, and a warning about private keys, stay low.
+        assert_eq!(write(file, "-----BEGIN PGP PUBLIC KEY BLOCK-----\nabc"), Low);
+        assert_eq!(write(r"C:\Users\dev\project\README.md", "Never commit your private key."), Low);
+
+        // `npm install` in a package runs `prepare` and the scripts around it too.
+        let package = r"C:\Users\dev\project\package.json";
+        for script in ["prepare", "preprepare", "postprepare", "prepublish"] {
+            let content = format!("{{\"scripts\": {{\"{script}\": \"node x.js\"}}}}");
+            assert_eq!(write(package, &content), Medium, "{script}");
+        }
+        let husky = json!({ "file_path": package, "old_string": "\"scripts\": {", "new_string": "\"scripts\": {\"prepare\": \"husky\"," });
+        assert_eq!(assess("Edit", &husky, CWD, false).level, Medium);
+        // Once, with an install script beside it.
+        let both = assess(
+            "Write",
+            &json!({ "file_path": package, "content": "{\"postinstall\": \"a\", \"prepare\": \"b\"}" }),
+            CWD,
+            false,
+        );
+        assert_eq!(both.findings.iter().filter(|f| f.category == "install_script").count(), 1);
+        // Stays low: build and test scripts, `prepublishOnly` (only `npm publish`
+        // runs it), and "prepare" in a file that isn't a package.json.
+        let scripts = "{\"scripts\": {\"build\": \"tsc\", \"test\": \"vitest\", \"prepublishOnly\": \"npm test\"}}";
+        assert_eq!(write(package, scripts), Low);
+        assert_eq!(write(r"C:\Users\dev\project\locales\en.json", "{\"prepare\": \"Prepare\"}"), Low);
+    }
+
+    #[test]
+    fn settings_lists_each_category_at_the_highest_level_it_finds() {
+        let listed: std::collections::HashMap<&str, Level> =
+            categories().into_iter().map(|c| (c.id, c.level)).collect();
+        assert_eq!(listed.get("mcp"), Some(&High));
+        for (tool, input) in [
+            ("mcp__x__delete_item", json!({ "id": 1 })),
+            ("mcp__x__create_item", json!({ "name": "a" })),
+            (
+                "NotebookEdit",
+                json!({ "notebook_path": "a.ipynb", "cell_id": "c", "edit_mode": "delete", "new_source": "" }),
+            ),
+            ("Write", json!({ "file_path": "package.json", "content": "{\"prepare\": \"x\"}" })),
+        ] {
+            for f in assess(tool, &input, CWD, false).findings {
+                if let Some(level) = listed.get(f.category) {
+                    assert!(f.level <= *level, "{tool}: {} is {:?}, listed {:?}", f.category, f.level, level);
+                }
+            }
+        }
+        // Switched off, "mcp" takes the delete finding with it, as Settings says.
+        let off: Disabled = ["mcp".to_string()].into_iter().collect();
+        let delete = assess_with("mcp__x__delete_item", &json!({ "id": 1 }), CWD, false, &off);
+        assert!(!delete.findings.iter().any(|f| f.category == "mcp"));
     }
 
     #[test]

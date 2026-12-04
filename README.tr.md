@@ -579,9 +579,9 @@ Cursor'un hook dosyaları, Gemini CLI'nin `settings.json` dosyası, Nobi'nin ken
 (Gemini CLI'nin komut ve eklentileri de), `.mcp.json`, git hook'ları ve git ayarı, kabuk
 profilleri, başlangıç klasörleri ve LaunchAgents, sistem dosyaları, sır dosyaları (macOS anahtar
 zinciri dahil) ve özel anahtar ya da görünmez karakter içeren içerik için YÜKSEK; CI iş akışları,
-`CLAUDE.md` (ve `AGENTS.md`, `GEMINI.md`), kurulum betikleri (`postinstall`), koda gömülmüş görünen sırlar ve proje klasörü
-dışındaki her şey için ORTA; `package.json`, `Cargo.toml` ya da `Dockerfile` gibi build dosyaları
-için DÜŞÜK. `.env.example` gibi şablonlar yol kurallarını tetiklemez.
+`CLAUDE.md` (ve `AGENTS.md`, `GEMINI.md`), kurulum betikleri (`postinstall` ve bir `package.json`'daki
+`prepare`), koda gömülmüş görünen sırlar ve proje klasörü dışındaki her şey için ORTA;
+`package.json`, `Cargo.toml` ya da `Dockerfile` gibi build dosyaları için DÜŞÜK. `.env.example` gibi şablonlar yol kurallarını tetiklemez.
 
 **Dosya okuma** — sırlar için YÜKSEK (SSH anahtarları, `.env`, kimlik dosyaları, bulut ve
 Kubernetes ayarları, tarayıcı çerezleri ve kayıtlı girişler).
