@@ -1633,7 +1633,7 @@ mark.lvl-critical { background: #f4505e; }
   background: currentColor;
   transform: scaleY(.25);
 }
-#island[data-mode="expanded"] .view.on .is-playing .media-equalizer i { animation: media-beat .7s ease-in-out var(--beat-delay, 0s) infinite alternate; }
+#island[data-mode="expanded"] .view.on .island-dashboard-page[data-active="true"] .is-playing .media-equalizer i { animation: media-beat .7s ease-in-out var(--beat-delay, 0s) infinite alternate; }
 .media-equalizer i:nth-child(2) { --beat-delay: -.32s; }
 .media-equalizer i:nth-child(3) { --beat-delay: -.15s; }
 .media-equalizer i:nth-child(4) { --beat-delay: -.48s; }
@@ -1642,7 +1642,7 @@ mark.lvl-critical { background: #f4505e; }
   to { transform: scaleY(1); }
 }
 @media (prefers-reduced-motion: reduce) {
-  #island[data-mode="expanded"] .view.on .is-playing .media-equalizer i { animation: none; transform: scaleY(.55); }
+  #island[data-mode="expanded"] .view.on .island-dashboard-page[data-active="true"] .is-playing .media-equalizer i { animation: none; transform: scaleY(.55); }
 }
 .island-card-label {
   position: absolute;
@@ -2697,28 +2697,30 @@ mark.lvl-critical { background: #f4505e; }
    hourly tiles. */
 .wx-source { position: absolute; right: 8px; bottom: 2px; color: #c7c7d3; font-size: 10px; line-height: 12px; }
 
-/* Animated weather icons. */
+/* Animated weather icons. Their loops, like the equaliser's, run only on the
+   card that is on screen: the five cards share one scrolling strip, and the
+   ones beside it would otherwise animate unseen. */
 .wi { overflow: visible; }
 .wi-sun-disc { fill: #ffd166; filter: drop-shadow(0 0 6px #ffb347aa); }
 .wi-rays line { stroke: #ffd166; stroke-width: 3; stroke-linecap: round; }
-#island[data-mode="expanded"] .view.on .wi-rays { animation: wi-spin 14s linear infinite; }
+#island[data-mode="expanded"] .view.on .island-dashboard-page[data-active="true"] .wi-rays { animation: wi-spin 14s linear infinite; }
 .wi-moon-disc { fill: #e9e4ff; filter: drop-shadow(0 0 6px #b9b2ffaa); }
 .wi-star { fill: #fff; }
-#island[data-mode="expanded"] .view.on .wi-star { animation: wi-twinkle 2.4s ease-in-out infinite; }
+#island[data-mode="expanded"] .view.on .island-dashboard-page[data-active="true"] .wi-star { animation: wi-twinkle 2.4s ease-in-out infinite; }
 .wi-cloud path { fill: #e6ebf5; }
 .wi-cloud-dark path { fill: #aab4c6; }
 .wi-cloud-back path { fill: #c3cadb; }
-#island[data-mode="expanded"] .view.on .wi-cloud { animation: wi-drift 5s ease-in-out infinite alternate; }
-#island[data-mode="expanded"] .view.on .wi-cloud-back { animation-duration: 7s; animation-direction: alternate-reverse; }
+#island[data-mode="expanded"] .view.on .island-dashboard-page[data-active="true"] .wi-cloud { animation: wi-drift 5s ease-in-out infinite alternate; }
+#island[data-mode="expanded"] .view.on .island-dashboard-page[data-active="true"] .wi-cloud-back { animation-duration: 7s; animation-direction: alternate-reverse; }
 .wi-rain line { stroke: #7cc0ff; stroke-width: 2.6; stroke-linecap: round; }
 .wi-drizzle line { stroke-width: 2; }
-#island[data-mode="expanded"] .view.on .wi-rain line { animation: wi-fall 0.9s linear infinite; }
+#island[data-mode="expanded"] .view.on .island-dashboard-page[data-active="true"] .wi-rain line { animation: wi-fall 0.9s linear infinite; }
 .wi-snow circle { fill: #fff; }
-#island[data-mode="expanded"] .view.on .wi-snow circle { animation: wi-flake 2.2s ease-in-out infinite; }
+#island[data-mode="expanded"] .view.on .island-dashboard-page[data-active="true"] .wi-snow circle { animation: wi-flake 2.2s ease-in-out infinite; }
 .wi-bolt { fill: #ffd84a; }
-#island[data-mode="expanded"] .view.on .wi-bolt { animation: wi-flash 2.6s ease-in-out infinite; }
+#island[data-mode="expanded"] .view.on .island-dashboard-page[data-active="true"] .wi-bolt { animation: wi-flash 2.6s ease-in-out infinite; }
 .wi-fog line { stroke: #d5dbe7; stroke-width: 3; stroke-linecap: round; }
-#island[data-mode="expanded"] .view.on .wi-fog line { animation: wi-slide 3s ease-in-out infinite alternate; }
+#island[data-mode="expanded"] .view.on .island-dashboard-page[data-active="true"] .wi-fog line { animation: wi-slide 3s ease-in-out infinite alternate; }
 @keyframes wi-spin { to { transform: rotate(360deg); } }
 @keyframes wi-twinkle { 50% { opacity: 0.2; } }
 @keyframes wi-drift { from { transform: translateX(-1.5px); } to { transform: translateX(2px); } }
@@ -2768,8 +2770,8 @@ mark.lvl-critical { background: #f4505e; }
   .island-widget-indicator, .ring-arc { transition: none; }
   .agenda-item, .wx-hour, .cal-week .cal-day, .agenda-editor { animation: none !important; }
   .agenda-check[aria-checked="true"]::after { animation: none; }
-  #island[data-mode="expanded"] .view.on .wi-rays, #island[data-mode="expanded"] .view.on .wi-star, #island[data-mode="expanded"] .view.on .wi-cloud, #island[data-mode="expanded"] .view.on .wi-rain line,
-  #island[data-mode="expanded"] .view.on .wi-snow circle, #island[data-mode="expanded"] .view.on .wi-bolt, #island[data-mode="expanded"] .view.on .wi-fog line { animation: none; }
+  #island[data-mode="expanded"] .view.on .island-dashboard-page[data-active="true"] .wi-rays, #island[data-mode="expanded"] .view.on .island-dashboard-page[data-active="true"] .wi-star, #island[data-mode="expanded"] .view.on .island-dashboard-page[data-active="true"] .wi-cloud, #island[data-mode="expanded"] .view.on .island-dashboard-page[data-active="true"] .wi-rain line,
+  #island[data-mode="expanded"] .view.on .island-dashboard-page[data-active="true"] .wi-snow circle, #island[data-mode="expanded"] .view.on .island-dashboard-page[data-active="true"] .wi-bolt, #island[data-mode="expanded"] .view.on .island-dashboard-page[data-active="true"] .wi-fog line { animation: none; }
 }
 .agenda-side { overflow: hidden; }
 .agenda-day { min-width: 0; }

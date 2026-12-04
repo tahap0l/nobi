@@ -261,6 +261,9 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **The dashboard animates only the card you see.** The weather icons and the music equaliser kept
+  looping behind whichever card was shown (17 animations on any card with rain and a song playing);
+  now they run only on their own card.
 - **Faint text is readable again.** The chosen card's tab in the island was under 4.5:1 in every
   mascot theme where the strip's sheen lit its pill (3.2:1 in the hawk's): the pill is now opaque
   and the label is the theme's accent, lightened only as far as it must be (4.8:1 or more in every
