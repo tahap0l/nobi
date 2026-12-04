@@ -715,7 +715,7 @@ function buildEmpty(actions: ViewActions): ViewHost {
     tick: widgets.refresh,
     sync() {
       widgets.refresh();
-      const hooked = State.settings.hooksInstalled;
+      const hooked = State.hooked;
       hint.textContent = hooked ? t("empty.hooked") : t("empty.unhooked");
       setup.style.display = hooked ? "none" : "";
       // A session started from here shows up only through the hooks.

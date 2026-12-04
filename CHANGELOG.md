@@ -261,6 +261,12 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **The empty island knows every connected agent, and a save no longer brings back an old state.**
+  It went by Claude Code's hooks alone, so with only Codex, Cursor or Gemini CLI connected it still
+  asked for an agent to be connected; and after hooks were removed while Nobi was closed, any
+  later save (do not disturb from the tray, the assistant's target) brought back "connected".
+  Rust now tells the island which agents' hooks are in their files, at start and whenever a
+  connection changes in Settings.
 - **A keychain prompt for the OpenAI key no longer freezes Nobi.** Reading, saving or removing the
   key ran on the app's main thread, so while macOS's keychain or a locked Secret Service waited
   for an answer, every window stood still, the island and its cards included. They now run in the

@@ -113,6 +113,36 @@ pub struct BootInfo {
     /// from a real one: there such requests are decided in the terminal, and
     /// Rust refuses an island approval with `terminal_only` (D23).
     hold_approvals: bool,
+    /// Which agents' hooks are in their files now. The island's empty view goes
+    /// by this, not by the stored `hooksInstalled` preference; `hooks-changed`
+    /// brings it again after a connection changes.
+    hooks: HookConnections,
+}
+
+/// Which agents are connected: their hooks are in their own files now (Claude
+/// Code's as `hooks_installed_now` reads it).
+#[derive(Serialize, Clone, Copy, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+struct HookConnections {
+    claude: bool,
+    codex: bool,
+    cursor: bool,
+    gemini: bool,
+}
+
+fn hook_connections(claude: &hooks::HookStatus, recorded: bool) -> HookConnections {
+    use agent_hooks::Provider;
+    HookConnections {
+        claude: hooks_installed_now(claude, recorded),
+        codex: agent_hooks::status(Provider::Codex).installed,
+        cursor: agent_hooks::status(Provider::Cursor).installed,
+        gemini: agent_hooks::status(Provider::Gemini).installed,
+    }
+}
+
+/// Tells the island which agents are connected, after a connection changed.
+fn tell_hooks(app: &AppHandle, connections: HookConnections) {
+    let _ = app.emit_to(island::WINDOW_LABEL, "hooks-changed", connections);
 }
 
 /// Codex and Cursor connections the move from Nöbetçi took out, worked out once
@@ -157,6 +187,7 @@ fn boot(app: AppHandle, shared: State<Shared>, agents_lost: State<AgentsLost>) -
     // when it can be read.
     let status = hooks::status();
     let hooks_lost = hooks_lost(&status, settings.hooks_installed);
+    let hooks = hook_connections(&status, settings.hooks_installed);
     settings.hooks_installed = hooks_installed_now(&status, settings.hooks_installed);
     let screen = island::screen_info(&app, &settings.screen);
     BootInfo {
@@ -172,6 +203,7 @@ fn boot(app: AppHandle, shared: State<Shared>, agents_lost: State<AgentsLost>) -
         fullscreen_supported: sys::FULLSCREEN_SUPPORTED,
         settings_load_error: settings::load_problem(),
         hold_approvals: inputguard::vouches_for_holds(),
+        hooks,
     }
 }
 
@@ -672,7 +704,9 @@ fn hooks_apply(app: AppHandle, install: bool, fingerprint: String) -> Result<Opt
     let status = hooks::status();
     let mut s = current(&app);
     s.hooks_installed = hooks_installed_now(&status, s.hooks_installed);
+    let connections = hook_connections(&status, s.hooks_installed);
     store(&app, s);
+    tell_hooks(&app, connections);
     log::line(format!("hooks written: {}", if status.installed { status.events.join(", ") } else { "none".into() }));
     Ok(backup)
 }
@@ -838,12 +872,15 @@ fn agent_hooks_preview(provider: agent_hooks::Provider, install: bool) -> Result
 /// Like `hooks_apply`: exactly the previewed content, or `stale_preview`.
 #[tauri::command]
 fn agent_hooks_apply(
+    app: AppHandle,
     provider: agent_hooks::Provider,
     install: bool,
     fingerprint: String,
 ) -> Result<Option<String>, String> {
     let backup = agent_hooks::apply(provider, install, &fingerprint)?;
     log::line(format!("{} hooks {}", provider.name(), if install { "installed" } else { "removed" }));
+    let recorded = current(&app).hooks_installed;
+    tell_hooks(&app, hook_connections(&hooks::status(), recorded));
     Ok(backup)
 }
 
@@ -1814,11 +1851,17 @@ mod tests {
             fullscreen_supported: sys::FULLSCREEN_SUPPORTED,
             settings_load_error: None,
             hold_approvals: inputguard::vouches_for_holds(),
+            hooks: HookConnections { claude: false, codex: true, cursor: false, gemini: false },
         };
         let sent = serde_json::to_value(&info).unwrap();
         assert_eq!(sent["holdApprovals"], serde_json::json!(!cfg!(target_os = "linux")));
         // The settings window reads the agents by the names its tabs use (bridge.ts `AgentProvider`).
         assert_eq!(sent["agentsLost"], serde_json::json!(["codex", "cursor"]));
+        // The island's empty view: which agents are connected, by the names bridge.ts `HookConnections` uses.
+        assert_eq!(
+            sent["hooks"],
+            serde_json::json!({ "claude": false, "codex": true, "cursor": false, "gemini": false })
+        );
     }
 
     #[test]

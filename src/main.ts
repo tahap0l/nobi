@@ -1,7 +1,7 @@
 // Entry point: boot the bridge, wire the island, start the greeting.
 
 import "./style.css";
-import { Bridge, IS_TAURI, onEvent } from "./core/bridge";
+import { Bridge, IS_TAURI, onEvent, type HookConnections } from "./core/bridge";
 import { DEFAULT_DENY_REASONS } from "./core/settings-model";
 import { Sound } from "./core/sound";
 import { State, type Settings } from "./core/state";
@@ -38,6 +38,7 @@ async function main() {
     // CRITICAL requests are not allowed from the island (C-25). An older Rust
     // that does not say goes by the platform.
     State.holdApprovals = boot.holdApprovals ?? boot.platform !== "linux";
+    State.hooks = boot.hooks ?? null;
   }
   if (pickLang() !== getLang()) {
     setLang(pickLang());
@@ -88,6 +89,12 @@ async function main() {
     if (wasDnd !== s.dnd) island.flash(s.dnd ? t("fl.dndOn") : t("fl.dndOff"), "info");
     // Quiet hours may have been switched on or moved.
     void island.refreshQuiet();
+  });
+
+  // A connection changed (Settings connected or removed an agent's hooks).
+  await onEvent<HookConnections>("hooks-changed", (hooks) => {
+    State.hooks = hooks;
+    State.notify();
   });
 
   // Global shortcuts (registered in Rust).

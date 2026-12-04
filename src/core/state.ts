@@ -6,7 +6,7 @@
 
 import type { OwlMood } from "../baykus/owl";
 import type { HandBackPlace } from "../i18n/island";
-import type { QuietReason, RiskAssessment, RiskLevel } from "./bridge";
+import type { HookConnections, QuietReason, RiskAssessment, RiskLevel } from "./bridge";
 import { DEFAULT_SETTINGS, type Settings } from "./settings-model";
 import type { PlanLimits } from "./limits";
 import type { Recap } from "./recap";
@@ -274,6 +274,21 @@ class AppState {
    * offers no Allow on the island: it is decided where the hand-off sends it.
    */
   holdApprovals = true;
+  /**
+   * Which agents are connected (boot, then `hooks-changed`); null from a Rust
+   * that doesn't say, and in the browser preview.
+   */
+  hooks: HookConnections | null = null;
+
+  /**
+   * Whether any agent is connected, so a session can show up here. The stored
+   * `hooksInstalled` preference only stands in where Rust doesn't say: it is
+   * Claude Code's alone, and a save can bring back a value from before boot.
+   */
+  get hooked(): boolean {
+    const h = this.hooks;
+    return h ? h.claude || h.codex || h.cursor || h.gemini : this.settings.hooksInstalled;
+  }
 
   /** Cursor in window-logical pixels. */
   mouse = { x: 0, y: 0 };

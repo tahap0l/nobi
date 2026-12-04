@@ -70,6 +70,20 @@ export interface BootInfo {
    * with `terminal_only` (C-25). Absent from older builds.
    */
   holdApprovals?: boolean;
+  /**
+   * Which agents' hooks are in their files now; `hooks-changed` brings it again
+   * after a connection changes. The island's empty view goes by this, not by
+   * the stored `hooksInstalled` preference. Absent from older builds.
+   */
+  hooks?: HookConnections;
+}
+
+/** Which agents are connected to Nobi right now (lib.rs `HookConnections`). */
+export interface HookConnections {
+  claude: boolean;
+  codex: boolean;
+  cursor: boolean;
+  gemini: boolean;
 }
 
 export interface HookStatus {
