@@ -457,10 +457,12 @@ fn open_folder_in_editor(p: &str) -> bool {
 /// Linux: VS Code when it is on PATH, the file manager otherwise.
 #[cfg(target_os = "linux")]
 fn open_folder_in_editor(p: &str) -> bool {
-    if sys::command("code").arg(p).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().is_ok() {
+    if sys::spawn_detached(sys::command("code").arg(p).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()))
+        .is_ok()
+    {
         return true;
     }
-    sys::command("xdg-open").arg(p).spawn().is_ok()
+    sys::spawn_detached(sys::command("xdg-open").arg(p)).is_ok()
 }
 
 #[cfg(target_os = "macos")]
@@ -523,7 +525,9 @@ fn open_file_in_editor(p: &str) -> bool {
 
 #[cfg(target_os = "linux")]
 fn open_file_in_editor(p: &str) -> bool {
-    if sys::command("code").arg(p).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().is_ok() {
+    if sys::spawn_detached(sys::command("code").arg(p).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()))
+        .is_ok()
+    {
         return true;
     }
     reveal(std::path::Path::new(p), true)
@@ -612,7 +616,7 @@ fn reveal(path: &std::path::Path, select: bool) -> bool {
 #[cfg(target_os = "linux")]
 fn reveal(path: &std::path::Path, select: bool) -> bool {
     let dir = if select { path.parent().unwrap_or(path) } else { path };
-    sys::command("xdg-open").arg(dir).spawn().is_ok()
+    sys::spawn_detached(sys::command("xdg-open").arg(dir)).is_ok()
 }
 
 #[cfg(target_os = "macos")]
@@ -623,7 +627,7 @@ fn reveal(path: &std::path::Path, select: bool) -> bool {
     } else {
         cmd.arg(path.parent().filter(|_| select).unwrap_or(path));
     }
-    cmd.spawn().is_ok()
+    sys::spawn_detached(&mut cmd).is_ok()
 }
 
 #[tauri::command]

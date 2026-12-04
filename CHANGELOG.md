@@ -258,6 +258,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **macOS and Linux: no leftover helper processes.** Each folder, file, page or app link Nobi
+  opened (and each session the launcher started, once its terminal closed) left a finished helper
+  process behind — a "zombie" — until Nobi quit, which for a tray app can be days. Nobi now waits
+  for each one in the background.
 - **Linux: a time-zone change is followed without a restart.** glibc reads the time zone once, so
   after the zone changed (automatic time zone while travelling, `timedatectl set-timezone`) quiet
   hours, agenda reminders, `nobi.log` times and the history export's offsets kept the zone Nobi

@@ -637,6 +637,24 @@ pub const PLATFORM: &str = if cfg!(target_os = "macos") {
     "windows"
 };
 
+/// Starts a helper Nobi doesn't wait for (an opener, an editor, a terminal) and
+/// says whether it started, with its pid. A child nobody waits for stays a
+/// zombie for as long as Nobi runs, which for a tray app is days, so a small
+/// thread waits for it — never the calling thread: `xdg-open`, a flatpak
+/// wrapper or `code` can live as long as the app they open. (Windows keeps no
+/// zombies: dropping the child closes its handle.)
+#[cfg(unix)]
+pub fn spawn_detached(cmd: &mut Command) -> std::io::Result<u32> {
+    let mut child = cmd.spawn()?;
+    let pid = child.id();
+    // A thread that can't be made leaves one zombie, nothing worse; a
+    // panicking std::thread::spawn would take the caller with it.
+    let _ = std::thread::Builder::new().name("helper-wait".into()).stack_size(64 * 1024).spawn(move || {
+        let _ = child.wait();
+    });
+    Ok(pid)
+}
+
 /// Opens a web page in the default browser. Anything but http(s) is refused.
 pub fn open_url(url: &str) -> bool {
     if !(url.starts_with("https://") || url.starts_with("http://")) {
@@ -645,9 +663,9 @@ pub fn open_url(url: &str) -> bool {
     #[cfg(windows)]
     return Command::new("rundll32.exe").args(["url.dll,FileProtocolHandler", url]).spawn().is_ok();
     #[cfg(target_os = "macos")]
-    return Command::new("/usr/bin/open").arg(url).spawn().is_ok();
+    return spawn_detached(Command::new("/usr/bin/open").arg(url)).is_ok();
     #[cfg(target_os = "linux")]
-    return command("xdg-open").arg(url).spawn().is_ok();
+    return spawn_detached(command("xdg-open").arg(url)).is_ok();
 }
 
 /// The name of the app that opens `scheme:` links, if one is installed.
@@ -760,9 +778,9 @@ pub fn open_app_link(url: &str) -> bool {
         r.0 as isize > 32
     }
     #[cfg(target_os = "macos")]
-    return Command::new("/usr/bin/open").arg(url).spawn().is_ok();
+    return spawn_detached(Command::new("/usr/bin/open").arg(url)).is_ok();
     #[cfg(target_os = "linux")]
-    return command("xdg-open").arg(url).spawn().is_ok();
+    return spawn_detached(command("xdg-open").arg(url)).is_ok();
 }
 
 #[cfg(test)]
@@ -777,6 +795,20 @@ mod tests {
         );
         assert_eq!(escape_markup("ls -la ~/proje/çalışma"), "ls -la ~/proje/çalışma");
         assert_eq!(escape_markup("a &amp; b"), "a &amp;amp; b", "already-escaped text stays literal too");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_helper_nobody_waits_for_is_reaped() {
+        let pid = spawn_detached(Command::new("sh").args(["-c", "exit 0"])).expect("sh starts");
+        let pid = libc::pid_t::try_from(pid).unwrap();
+        // A zombie still answers signal 0; only a reaped child is gone.
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        while unsafe { libc::kill(pid, 0) } == 0 {
+            assert!(std::time::Instant::now() < deadline, "the helper was never reaped");
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        assert!(spawn_detached(&mut Command::new("/nonexistent/nobi-helper")).is_err(), "a missing program");
     }
 
     /// A zone change reaches the clock once `refresh_time_zone` runs. In a child

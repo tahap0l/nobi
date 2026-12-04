@@ -229,15 +229,16 @@ fn start(folder: &str, prompt: &str) -> Result<String, Failure> {
     for candidate in terminal_candidates(env_terminal.as_deref()) {
         let Some(path) = executable(&candidate) else { continue };
         tried = true;
-        let started = crate::sys::command(&path)
-            .args(terminal_args(&candidate, folder, &command))
-            .env("NOBI_DIR", folder)
-            .env("NOBI_PROMPT", prompt)
-            .current_dir(folder)
-            .stdin(std::process::Stdio::null())
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .spawn();
+        let started = crate::sys::spawn_detached(
+            crate::sys::command(&path)
+                .args(terminal_args(&candidate, folder, &command))
+                .env("NOBI_DIR", folder)
+                .env("NOBI_PROMPT", prompt)
+                .current_dir(folder)
+                .stdin(std::process::Stdio::null())
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null()),
+        );
         match started {
             Ok(_) => return Ok(candidate),
             Err(err) => crate::log::line(format!("launch: {candidate} didn't start: {err}")),
@@ -281,13 +282,14 @@ fn write_command_file(dir: &Path, script: &str) -> std::io::Result<std::path::Pa
 fn start(folder: &str, prompt: &str) -> Result<String, Failure> {
     let dir = std::env::temp_dir().join("nobi-launch");
     let script = write_command_file(&dir, &command_file(folder, prompt)).map_err(|e| Failure::Start(e.to_string()))?;
-    let opened = std::process::Command::new("/usr/bin/open")
-        .args(["-a", "Terminal"])
-        .arg(&script)
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .spawn();
+    let opened = crate::sys::spawn_detached(
+        std::process::Command::new("/usr/bin/open")
+            .args(["-a", "Terminal"])
+            .arg(&script)
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null()),
+    );
     // The script removes itself when it runs; this catches a Terminal that
     // never ran it, so the message does not stay on the disk.
     let stale = script.clone();

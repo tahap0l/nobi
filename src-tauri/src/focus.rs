@@ -117,7 +117,7 @@ mod mac {
         };
         // `open` on a running app brings it to the front through LaunchServices,
         // which works from a background helper where plain activation may not.
-        Command::new("/usr/bin/open").arg(&bundle).spawn().is_ok()
+        crate::sys::spawn_detached(Command::new("/usr/bin/open").arg(&bundle)).is_ok()
     }
 }
 
