@@ -80,6 +80,11 @@ pub struct Reading {
     /// more text than the reading's budget. What was not read cannot be
     /// vouched for — the request needs a person (risk.rs `unreadable`).
     pub partial: bool,
+    /// It has a `{ … }` group, a `( … )` (a subshell, a function's
+    /// parentheses, PowerShell's grouping) or a script block. Their commands
+    /// come as pipelines of their own, so what the group's output goes on to
+    /// (`{ echo …; } | tee f`, `( … ) > f`) is not where the reading puts it.
+    pub grouped: bool,
 }
 
 /// The first of `readings` alone, with a backslash before an ordinary
@@ -120,12 +125,13 @@ fn read_as(text: &str, dialect: Dialect, bash: bool) -> (Reading, bool) {
         ids: 0,
         budget: text.len().saturating_mul(4).saturating_add(64 * 1024),
         partial: false,
+        grouped: false,
         bash,
         diverged: false,
     };
     let mut out = Vec::new();
     parse_into(text, dialect, false, &[], 0, &mut out, &mut st);
-    (Reading { pipes: out, partial: st.partial }, st.diverged)
+    (Reading { pipes: out, partial: st.partial, grouped: st.grouped }, st.diverged)
 }
 
 #[cfg(test)]
@@ -150,6 +156,8 @@ struct ReadState {
     /// Characters still to be read.
     budget: usize,
     partial: bool,
+    /// `Reading::grouped`.
+    grouped: bool,
     /// A backslash outside quotes escapes whatever follows it, as in bash.
     bash: bool,
     /// A backslash was kept that bash would have taken off.
@@ -216,6 +224,7 @@ fn parse_into(
         dialect,
         nest: depth,
         cut: false,
+        grouped: false,
         unclosed: Vec::new(),
         bash: st.bash,
         diverged: false,
@@ -226,6 +235,7 @@ fn parse_into(
     };
     p.list(None, &mut own);
     st.partial |= p.cut;
+    st.grouped |= p.grouped;
     st.diverged |= p.diverged;
     st.ids = p.ids;
     let unclosed = std::mem::take(&mut p.unclosed);
@@ -401,6 +411,8 @@ struct Parser<'a> {
     nest: usize,
     /// Nesting went deeper than MAX_NEST: the rest was not read.
     cut: bool,
+    /// A group was opened (`Reading::grouped`).
+    grouped: bool,
     /// What here-documents whose delimiter never came took in, to the end of
     /// the text. Bash runs it as their text (with a warning); it is read as
     /// commands too, so a delimiter spelled in a way this reading does not
@@ -527,6 +539,7 @@ impl Parser<'_> {
                     stage(&mut b, &mut stages);
                     self.end(&mut stages, out);
                     if ch == '(' {
+                        self.grouped = true;
                         parens += 1;
                         // A POSIX shell runs `( … )` in a shell of its own;
                         // PowerShell's and cmd's only group.
@@ -551,6 +564,7 @@ impl Parser<'_> {
                     stage(&mut b, &mut stages);
                     self.end(&mut stages, out);
                     if ch == '{' {
+                        self.grouped = true;
                         outer.push(chain);
                         chain = out.len();
                     } else {
@@ -977,6 +991,7 @@ impl Parser<'_> {
             dialect: self.dialect,
             nest: self.nest + deeper,
             cut: false,
+            grouped: false,
             unclosed: Vec::new(),
             bash: self.bash,
             diverged: false,
@@ -990,6 +1005,7 @@ impl Parser<'_> {
     /// What a reading made by `inner` found and spent.
     fn take_back(&mut self, mut p: Parser<'_>) {
         self.cut |= p.cut;
+        self.grouped |= p.grouped;
         self.diverged |= p.diverged;
         self.unclosed.append(&mut p.unclosed);
         self.scan = p.scan;
@@ -2418,6 +2434,64 @@ fn wsl_text(args: &[String]) -> Option<String> {
     None
 }
 
+/// The file `sort` writes its output to. In a group of short options, a
+/// letter that takes a value (`-t,`, `-k2`) takes the rest of the group.
+fn sort_output(args: &[String]) -> Option<String> {
+    let mut out = None;
+    let mut i = 0;
+    while let Some(a) = args.get(i) {
+        i += 1;
+        if a == "--" {
+            break;
+        }
+        if let Some(f) = a.strip_prefix("--output=") {
+            out = Some(f.to_string());
+        } else if a == "--output" {
+            out = args.get(i).cloned();
+            i += 1;
+        } else if a.len() > 1 && a.starts_with('-') && !a.starts_with("--") {
+            for (at, ch) in a.char_indices().skip(1) {
+                if matches!(ch, 'k' | 't' | 'T' | 'S') {
+                    if at + 1 == a.len() {
+                        i += 1;
+                    }
+                    break;
+                }
+                if ch == 'o' {
+                    if at + 1 == a.len() {
+                        out = args.get(i).cloned();
+                        i += 1;
+                    } else {
+                        out = Some(a[at + 1..].to_string());
+                    }
+                    break;
+                }
+            }
+        }
+    }
+    out
+}
+
+/// `uniq`'s second plain word, the file it writes: past the values of its
+/// `-f`, `-s` and `-w`.
+fn uniq_output(args: &[String]) -> Option<String> {
+    const VALUED: &[&str] = &["-f", "-s", "-w", "--skip-fields", "--skip-chars", "--check-chars"];
+    let mut plain = Vec::new();
+    let mut only = false;
+    let mut i = 0;
+    while let Some(a) = args.get(i) {
+        i += 1;
+        if only || a == "-" || !a.starts_with('-') {
+            plain.push(a);
+        } else if a == "--" {
+            only = true;
+        } else if VALUED.contains(&a.as_str()) {
+            i += 1;
+        }
+    }
+    plain.get(1).map(|p| p.to_string())
+}
+
 /// The paths a command writes to, as written, and how.
 fn written_by(s: &Simple, cmd: Option<&Cmd>) -> Vec<(String, How)> {
     let mut v: Vec<(String, How)> = s
@@ -2546,6 +2620,10 @@ fn written_by(s: &Simple, cmd: Option<&Cmd>) -> Vec<(String, How)> {
             _ => {}
         },
         "dd" => content.extend(args.iter().filter_map(|a| a.strip_prefix("of=")).map(String::from)),
+        // What they print, kept: `sort -o FILE` (`-uoFILE`, `--output=FILE`)
+        // and `uniq IN OUT`.
+        "sort" => content.extend(sort_output(args)),
+        "uniq" => content.extend(uniq_output(args)),
         "sed" | "gsed" | "perl" | "ruby" => {
             let inplace = args.iter().any(|a| {
                 a == "--in-place" || a.starts_with("--in-place=") || short_group_has(a, 'i') && !a.starts_with("-I")
@@ -4409,19 +4487,80 @@ fn git_records(args: &[String], heredoc: &str, needle: &str) -> bool {
             }
             from_input || !mention(heredoc)
         }
-        // Patterns and messages searched for; `git grep -O` opens a pager.
+        // Patterns and messages searched for. `git grep -O` (`-iO`, too) opens
+        // a pager, and `--output` writes what it shows to a file.
         "log" | "grep" | "shortlog" | "show" => {
-            !rest.iter().any(|w| w.starts_with("-O") || w.starts_with("--open-files-in-pager")) && !mention(heredoc)
+            !rest
+                .iter()
+                .any(|w| short_group_has(w, 'O') || w.starts_with("--open-files-in-pager") || w.starts_with("--output"))
+                && !mention(heredoc)
         }
         _ => false,
+    }
+}
+
+/// Variables a command that only records may be handed: they change how it
+/// shows text, never what it runs (as `ACK_PAGER`, `RIPGREP_CONFIG_PATH` or
+/// git's `GIT_CONFIG_*` can).
+fn shows_only(assignment: &str) -> bool {
+    let name = assignment.split_once('=').map_or(assignment, |(name, _)| name).trim_end_matches('+');
+    name.starts_with("LC_")
+        || matches!(
+            name,
+            "LANG"
+                | "LANGUAGE"
+                | "TZ"
+                | "NO_COLOR"
+                | "CLICOLOR"
+                | "CLICOLOR_FORCE"
+                | "FORCE_COLOR"
+                | "TERM"
+                | "COLUMNS"
+        )
+}
+
+/// A pager's options that only change how it shows the text. `+cmd` runs a
+/// command (`less '+!sh'`), `-o`/`-O` keep a copy and `-k` reads key bindings.
+const PAGER_FLAGS: &str = "RrSsNnXFiIMmJwWeEgGKLQqdcflu";
+
+/// PowerShell's common parameters that keep the output in a variable.
+fn keeps_output(c: &Cmd) -> bool {
+    (c.name.contains('-') || c.name == "sls")
+        && c.args.iter().any(|a| {
+            matches!(a.to_ascii_lowercase().as_str(), "-ov" | "-pv" | "-iv" | "-wv" | "-ev")
+                || ["outvariable", "pipelinevariable", "informationvariable", "warningvariable", "errorvariable"]
+                    .iter()
+                    .any(|p| ps_param(a, p, 4))
+        })
+}
+
+/// A filter that writes no file but a page of notes (when `notes`) and runs
+/// nothing: not `sort -o`, `uniq in out`, `less -o` or `less '+!sh'`, `tee` to
+/// a script, or a PowerShell script block (`Format-Table @{e={…}}`).
+fn filters_only(c: &Cmd, notes: bool) -> bool {
+    match c.name.as_str() {
+        "tee" => positional(c.args, false).iter().all(|f| is_device(f) || notes && is_document(f)),
+        "sort" => {
+            !c.args.iter().any(|a| short_group_has(a, 'o') || a.starts_with("--output") || a.starts_with("--compress"))
+        }
+        "uniq" => positional(c.args, false).len() < 2,
+        "less" | "more" => c.args.iter().all(|a| {
+            a.len() > 1
+                && a.starts_with('-')
+                && !a.starts_with("--")
+                && a[1..].chars().all(|ch| PAGER_FLAGS.contains(ch))
+        }),
+        n if n.contains('-') => !c.args.iter().any(|a| a.contains('{')),
+        _ => true,
     }
 }
 
 /// A command that only prints, searches or records the text it mentions:
 /// `echo`, `grep`, a here-document handed to `cat`, `git commit -m`, `gh pr
 /// create --body`. Its output goes on through filters only, and no file keeps
-/// it but a page of notes.
-fn records(s: &Simple, later: &[Simple], needle: &str) -> bool {
+/// it but a page of notes, and that only when `notes`: when nothing else in
+/// the line could take the page somewhere else (`mv notes.md ~/.bashrc`).
+fn records(s: &Simple, later: &[Simple], needle: &str, notes: bool) -> bool {
     const FILTERS: &[&str] = &[
         "head",
         "tail",
@@ -4449,17 +4588,27 @@ fn records(s: &Simple, later: &[Simple], needle: &str) -> bool {
     ];
     let Some(c) = command(&s.words) else { return false };
     let mention = |w: &str| w.to_lowercase().contains(needle);
-    if mention(c.word) || c.wrappers.iter().any(|w| !QUIET_WRAPPERS.contains(&w.as_str())) {
+    // What comes before its arguments: variables, wrappers and the program.
+    let head = &s.words[..s.words.len() - c.args.len()];
+    if head.iter().any(|w| mention(w) || is_assignment(w) && !shows_only(w))
+        || c.wrappers.iter().any(|w| !QUIET_WRAPPERS.contains(&w.as_str()))
+    {
         return false;
     }
     let n = c.name.as_str();
     let ok = match n {
-        "echo" | "print" | "write-host" | "write-output" | "cat" | "head" | "tail" | "wc" | "diff" | "grep"
-        | "egrep" | "fgrep" | "ack" | "select-string" | "sls" | "tldr" | "apropos" | "whatis" | "help" | "get-help"
-        | "test" | "[" => true,
+        "echo" | "write-host" | "write-output" | "cat" | "head" | "tail" | "wc" | "diff" | "grep" | "egrep"
+        | "fgrep" | "select-string" | "sls" | "tldr" | "apropos" | "whatis" | "help" | "get-help" | "test" | "[" => {
+            true
+        }
         // `printf -v X '…'` keeps the text in a variable, to run as `$X`.
         "printf" => !c.args.iter().any(|a| a == "-v"),
-        "rg" | "ag" => !c.args.iter().any(|a| a.starts_with("--pre") || a.starts_with("--pager")),
+        // A pager or a program they run on what they find or show.
+        "ack" => !c.args.iter().any(|a| a.starts_with("--pager") || a.starts_with("--output")),
+        "rg" | "ag" => !c
+            .args
+            .iter()
+            .any(|a| a.starts_with("--pre") || a.starts_with("--pager") || a.starts_with("--hostname-bin")),
         "git" => git_records(c.args, &s.heredoc, needle),
         "gh" | "glab" => {
             matches!(positional(c.args, false).first(), Some(&("pr" | "issue" | "mr" | "release" | "search")))
@@ -4467,60 +4616,122 @@ fn records(s: &Simple, later: &[Simple], needle: &str) -> bool {
         }
         _ => false,
     };
-    // PowerShell's common parameters that keep the output in a variable.
-    let kept = (n.contains('-') || n == "sls")
-        && c.args.iter().any(|a| {
-            matches!(a.to_ascii_lowercase().as_str(), "-ov" | "-pv" | "-iv" | "-wv" | "-ev")
-                || ["outvariable", "pipelinevariable", "informationvariable", "warningvariable", "errorvariable"]
-                    .iter()
-                    .any(|p| ps_param(a, p, 4))
-        });
-    if !ok || kept {
+    if !ok || keeps_output(&c) {
         return false;
     }
     for t in later {
         let Some(tc) = command(&t.words) else { return false };
-        if !tc.wrappers.is_empty() || !FILTERS.contains(&tc.name.as_str()) {
-            return false;
-        }
-        if tc.name == "tee" && !positional(tc.args, false).iter().all(|f| is_device(f) || is_document(f)) {
+        // Nothing in front of a filter: no variable, no wrapper.
+        if t.words.len() != tc.args.len() + 1
+            || !FILTERS.contains(&tc.name.as_str())
+            || keeps_output(&tc)
+            || !filters_only(&tc, notes)
+        {
             return false;
         }
     }
     s.redirects.iter().chain(later.iter().flat_map(|t| &t.redirects)).all(|r| {
         !matches!(r.op.as_str(), ">" | ">>" | ">|" | "&>" | "&>>" | "<>")
             || is_device(&r.target)
-            || is_document(&r.target)
+            || notes && is_document(&r.target)
     })
+}
+
+/// Words that open or close a compound command, and commands that change how
+/// the commands after them run. With one in the line, the reading cannot say
+/// where a command's output goes (`for …; done > f`, `if …; fi | tee f`) or
+/// what a later program runs (`export ACK_PAGER=…`, PowerShell's `Set-Alias
+/// Write-Host Invoke-Expression`: an alias wins over the command it names).
+const STEERING: &[&str] = &[
+    "for",
+    "select",
+    "while",
+    "until",
+    "if",
+    "case",
+    "function",
+    "do",
+    "done",
+    "then",
+    "else",
+    "elif",
+    "fi",
+    "esac",
+    "coproc",
+    "export",
+    "declare",
+    "typeset",
+    "local",
+    "readonly",
+    "set",
+    "setenv",
+    "alias",
+    "shopt",
+    "enable",
+    "hash",
+    "set-alias",
+    "new-alias",
+    "sal",
+    "nal",
+    "import-alias",
+    "ipal",
+];
+
+fn steers(s: &Simple) -> bool {
+    s.words.iter().find(|w| !is_assignment(w)).is_some_and(|w| STEERING.contains(&w.to_ascii_lowercase().as_str()))
+        // PowerShell's alias and function drives: `Set-Item alias:echo iex`.
+        || s.words.iter().any(|w| {
+            let w = w.to_ascii_lowercase();
+            ["alias:", "function:"].iter().any(|d| w.starts_with(d) || w.contains(&format!(":{d}")))
+        })
 }
 
 /// Whether every mention of `needle` in a command line is text that is only
 /// printed, searched or recorded (`records`), and nothing in the line runs
 /// what it is handed (`runs_handed`). Read as a POSIX shell and as PowerShell
 /// would read it, in every reading (`readings`): something left unread, a
-/// variable set to it, a mention the reading cannot place, and the answer is
-/// no. risk.rs lets a plain-text rule pass over such a line, and no other.
+/// variable set to it, a mention the reading cannot place, a group or a
+/// compound command whose output the reading cannot follow (`steers`), and
+/// the answer is no. risk.rs lets a plain-text rule pass over such a line,
+/// and no other.
 pub fn only_mentions(text: &str, needle: &str) -> bool {
+    mentions_alone(text, needle, None)
+}
+
+/// `only_mentions` for a match of `pattern`, a risk rule's: besides, no
+/// command in the line spells the pattern out in its own words unless it only
+/// records them. A needle is counted word by word, and the words of a command
+/// run inside a message (`git commit -m "$(rm -rf ~)"`, `echo "$(rm  -rf
+/// "/")"`) need not hold it whole; the pattern, run over each command's words
+/// as the shell reads them, finds that command whatever its quotes and spaces.
+pub fn only_mentions_of(text: &str, needle: &str, pattern: &regex::Regex) -> bool {
+    mentions_alone(text, needle, Some(pattern))
+}
+
+fn mentions_alone(text: &str, needle: &str, pattern: Option<&regex::Regex>) -> bool {
     let needle = needle.to_lowercase();
     let count = |t: &str| t.to_lowercase().matches(needle.as_str()).count();
     let total = count(text);
     [Dialect::Posix, Dialect::PowerShell].into_iter().flat_map(|dialect| readings(text, dialect)).all(|reading| {
-        if reading.partial {
+        if reading.partial || reading.grouped {
             return false;
         }
+        // A page of notes may keep the text when the line does nothing else.
+        let notes = reading.pipes.len() == 1;
         let mut seen = 0;
         for pipe in &reading.pipes {
             for (i, s) in pipe.stages.iter().enumerate() {
-                if command(&s.words).is_some_and(|c| runs_handed(s, &c)) {
+                if command(&s.words).is_some_and(|c| runs_handed(s, &c)) || steers(s) {
                     return false;
                 }
                 let here = s.words.iter().map(|w| count(w)).sum::<usize>()
                     + s.redirects.iter().map(|r| count(&r.target)).sum::<usize>()
                     + count(&s.heredoc);
-                if here == 0 {
+                let spelled = pattern.is_some_and(|re| re.is_match(&s.words.join(" ")));
+                if here == 0 && !spelled {
                     continue;
                 }
-                if !records(s, &pipe.stages[i + 1..], &needle) {
+                if !records(s, &pipe.stages[i + 1..], &needle, notes) {
                     return false;
                 }
                 seen += here;
@@ -5771,6 +5982,30 @@ fn handed_over(s: &Simple, dialect: Dialect) -> Vec<Handed> {
         // The shell command a session, window or pane starts with, or that
         // `run-shell` runs: wherever it starts among the words that follow.
         v.extend(tails(args).into_iter().map(|t| Handed::new(t, Dialect::Posix, Runs::Apart)));
+    } else if matches!(n, "rg" | "ag" | "ack") {
+        // What it runs: ripgrep's `--pre` on every file it searches and its
+        // `--hostname-bin` for a link's host name; ag's and ack's pager.
+        let names: &[&str] = if n == "rg" { &["--pre", "--hostname-bin"] } else { &["--pager"] };
+        let mut i = 0;
+        while let Some(a) = args.get(i) {
+            i += 1;
+            if a == "--" {
+                break;
+            }
+            for name in names {
+                let value = if a == name {
+                    i += 1;
+                    args.get(i - 1).map(String::as_str)
+                } else {
+                    a.strip_prefix(name).and_then(|rest| rest.strip_prefix('='))
+                };
+                v.extend(
+                    value
+                        .filter(|p| !p.trim().is_empty())
+                        .map(|p| Handed::new(p.to_string(), Dialect::Posix, Runs::Apart)),
+                );
+            }
+        }
     } else if matches!(n, "man" | "info") {
         // The pager it runs the page through.
         let pager = option_value(args, &["-P", "--pager"])

@@ -80,6 +80,11 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
   (0.62), so a Windows build no longer compiles nine `windows-*` crates twice.
 
 ### Security
+- **What `sort`, `uniq` and the search tools write or run is read.** `sort -o ~/.bashrc …` and
+  `uniq in.txt ~/.bashrc` wrote a shell profile, Claude's settings or a hook with no finding; they
+  now count as the writes they are. And what ripgrep runs on every file it searches (`--pre`) or for
+  a link's host name (`--hostname-bin`), and the pager of ag and ack, is read like what `find -exec`
+  runs: `rg --pre reboot x .` is HIGH, a script of the project's own stays LOW.
 - **The history masks more passwords, and fewer names.** A password handed over with no `NAME=`
   before it reached the history and notifications as typed: a `.netrc` line, SQL's `PASSWORD '…'`
   and `IDENTIFIED BY '…'`, PowerShell's `ConvertTo-SecureString '…'` and
@@ -278,6 +283,20 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **Searching for a dangerous command, or naming one in a message, no longer scores as running it.**
+  `rg -n "authorized_keys" src/`, `grep -rn "DROP TABLE" migrations/`, `git log --grep "rm -rf"`,
+  `echo "rm -rf /"`, PowerShell's `Write-Host "Remove-Item C:\ -Recurse"` and a commit message
+  warning about `rm -rf /` or `chmod 777` scored HIGH or CRITICAL like the commands they name. In a
+  command line, a rule's words that are only printed, searched for or written into a message no
+  longer count. Wherever the line could run them, they count as before: piped into a shell, `xargs`,
+  `at`, `psql` or a search tool's `--pre`, written to a script or `~/.bashrc`, inside `$(…)` or
+  backticks, run by the same line as well (`echo "chmod 777 x"; chmod 777 x`), or taken somewhere by
+  a tool's own options (`ack --pager`, `sort -o`, `less '+!sh'`, `git log --output`), a variable in
+  front (`ACK_PAGER=…`), an `export`, a PowerShell alias, a group or a loop (`{ …; } > run.sh`). A
+  page of notes may keep them only when the line does nothing else (`echo … > a.md; mv a.md run.sh`
+  counts). A line that only mentions more than four such commands counts from the fifth on. Reading
+  `~/.ssh/authorized_keys` with `cat` is now HIGH rather than CRITICAL: it changes no key, and the
+  secrets rule still flags it. Code and SQL handed to a tool are read as before.
 - **Linux: Nobi no longer wakes 20 times a second for its shortcuts.** The global-shortcut
   plugin's X11 backend checked for key presses every 50 ms for as long as Nobi ran, shortcuts or
   not, against the rule that a hidden island costs no CPU. On Linux Nobi now grabs its shortcuts

@@ -154,6 +154,40 @@ struct Rule {
     /// not by the folder it is in: it says nothing about the files a folder
     /// receives (`check_receives`) or the names a pattern may stand for (`variants`).
     anywhere: bool,
+    /// In a command line, a match that is only text the line prints, searches
+    /// or records — `rg authorized_keys`, `git commit -m "… rm -rf / …"` — is
+    /// passed over (`Mentions`). Never in code or SQL, which `scan` reads.
+    unless_mentioned: bool,
+}
+
+/// Needles a command line is read for (`shell::only_mentions_of` reads the
+/// whole line each time): past this many, a match counts.
+const MAX_MENTION_READS: usize = 4;
+
+/// What one command line was found to only mention, per rule and needle: the
+/// same needle is read for once however often it comes.
+#[derive(Default)]
+struct Mentions {
+    read: Vec<(usize, String, bool)>,
+}
+
+impl Mentions {
+    fn only(&mut self, rule: &Rule, text: &str, needle: &str) -> bool {
+        let needle = needle.trim_matches(|c: char| c.is_whitespace() || c == '"' || c == '\'').to_lowercase();
+        if needle.is_empty() {
+            return false;
+        }
+        let id = std::ptr::from_ref(rule) as usize;
+        if let Some((.., quiet)) = self.read.iter().find(|(r, n, _)| *r == id && *n == needle) {
+            return *quiet;
+        }
+        if self.read.len() >= MAX_MENTION_READS {
+            return false;
+        }
+        let quiet = shell::only_mentions_of(text, &needle, &rule.re);
+        self.read.push((id, needle, quiet));
+        quiet
+    }
 }
 
 /// Matches a skip that reads around them may wave through (`Rule::skips`).
@@ -168,6 +202,26 @@ impl Rule {
         let Some(skip) = self.skip else { return self.re.find(text).map(|m| m.as_str()) };
         for (n, m) in self.re.find_iter(text).enumerate() {
             if n >= self.skips || !skip(text, m.range()) {
+                return Some(m.as_str());
+            }
+        }
+        None
+    }
+
+    /// `find` in a command line: a rule that asks for it also passes over a
+    /// match the line only mentions, up to MAX_SKIPPED matches in all.
+    fn find_in_command<'t>(&self, text: &'t str, mentions: &mut Mentions) -> Option<&'t str> {
+        if !self.unless_mentioned {
+            return self.find(text);
+        }
+        for (n, m) in self.re.find_iter(text).enumerate() {
+            if n >= MAX_SKIPPED {
+                return Some(m.as_str());
+            }
+            if self.skip.is_some_and(|skip| n < self.skips && skip(text, m.range())) {
+                continue;
+            }
+            if !mentions.only(self, text, m.as_str()) {
                 return Some(m.as_str());
             }
         }
@@ -193,6 +247,12 @@ impl Rule {
         self.anywhere = true;
         self
     }
+
+    /// See `Rule::unless_mentioned`.
+    fn unless_mentioned(mut self) -> Self {
+        self.unless_mentioned = true;
+        self
+    }
 }
 
 /// Word boundaries in ASCII: the rules name ASCII programs and flags, and a
@@ -208,7 +268,18 @@ type Label = (&'static str, &'static str);
 fn rule(category: &'static str, level: Level, (label_tr, label_en): Label, tag: Tag, pattern: &str) -> Rule {
     let re = Regex::new(&format!("(?i){}", ascii_boundaries(pattern)))
         .unwrap_or_else(|err| panic!("bad risk rule {label_en:?}: {err}"));
-    Rule { category, level, label_tr, label_en, tag, re, skip: None, skips: 0, anywhere: false }
+    Rule {
+        category,
+        level,
+        label_tr,
+        label_en,
+        tag,
+        re,
+        skip: None,
+        skips: 0,
+        anywhere: false,
+        unless_mentioned: false,
+    }
 }
 
 // Labels a pattern and a reading of the command share, so the card shows one
@@ -477,14 +548,16 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             ("Güvenlik korumasını kapatıyor veya iz siliyor", "Disables security protection or wipes traces"),
             Tag::None,
             r"set-mppreference|add-mppreference[^\n]*exclusion|disablerealtimemonitoring|disableantispyware|netsh\s+(adv)?firewall\b[^\n]*\b(off|disable)\b|set-netfirewallprofile[^\n]*-enabled\s+(\$?false|0)|(stop|disable|remove)-service\b[^\n]*\b(windefend|mpssvc|wscsvc|sense)\b|\bsc(\.exe)?\s+(stop|config|delete)\s+(windefend|mpssvc|wscsvc|sense)\b|vssadmin\b[^\n]*delete\s+shadows|wbadmin\s+delete|\bbcdedit\b|wevtutil\s+cl\b|clear-eventlog|remove-eventlog|auditpol\s+/clear|fsutil\s+usn\s+deletejournal|\bcipher\s+/w|\bspctl\s+[^\n]*--(master|global)-disable|\bcsrutil\s+disable|socketfilterfw\b[^\n]*--setglobalstate\s+off|\bpfctl\s+(-\w+\s+)*-d\b|\btccutil\s+reset|com\.apple\.tcc[\\/]+tcc\.db|lsquarantine\s+-bool\s+(false|no|0)\b|\blog\s+erase\b|launchctl\s+(bootout|unload|disable)\b[^\n]*com\.apple\.(xprotect|syspolicy|mrt|alf)",
-        ),
+        )
+        .unless_mentioned(),
         rule(
             "disk_wipe",
             Critical,
             ("Diski biçimlendiriyor veya üzerine yazıyor", "Formats or overwrites a disk"),
             Tag::None,
             r"\bmkfs(\.\w+)?\b|\bdd\s+[^\n]*of=/dev/(sd|nvme|hd|r?disk|mmcblk)|\bformat(\.com)?\s+[a-z]:|\bdiskpart\b|clear-disk|format-volume|initialize-disk|remove-partition|>\s*/dev/sd[a-z]|\bdiskutil\s+(erase\w*|zerodisk|secureerase|partitiondisk|reformat|apfs\s+(delete\w*|erase\w*))\b",
-        ),
+        )
+        .unless_mentioned(),
         rule(
             "root_delete",
             Critical,
@@ -493,7 +566,8 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             &format!(
                 r"{recursive_rm}[^\n;&|]*?\s{ROOTISH}|--no-preserve-root|remove-item\s+(-path\s+|-literalpath\s+)?{ROOTISH}[^\n]*-r(ecurse)?\b"
             ),
-        ),
+        )
+        .unless_mentioned(),
         // `find ~ -delete` is `rm -rf ~` spelled differently — unless a filter
         // narrows it down to some files.
         rule(
@@ -510,7 +584,8 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             ("GitHub deposunu siliyor veya herkese açıyor", "Deletes a GitHub repository or makes it public"),
             Tag::None,
             r"gh\s+repo\s+delete|gh\s+repo\s+edit\b[^\n]*--visibility[= ]public|gh\s+repo\s+create\b[^\n]*--public",
-        ),
+        )
+        .unless_mentioned(),
         rule(
             "claude_settings",
             Critical,
@@ -529,7 +604,8 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
                 r"{WRITE_VERBS}[^\n;&|]*((\.(codex|cursor)|(\$\{{?|\$env:|%)codex_home[}}%]?)[\\/]+(\.[\\/]+)*(hooks\.json|config\.toml|cli(-config)?\.json)|\.gemini[\\/]+(\.[\\/]+)*settings\.json)"
             ),
         ),
-        rule("ssh", Critical, ("SSH erişim anahtarlarına dokunuyor", "Touches SSH authorized keys"), Tag::None, r"authorized_keys"),
+        rule("ssh", Critical, ("SSH erişim anahtarlarına dokunuyor", "Touches SSH authorized keys"), Tag::None, r"authorized_keys")
+            .unless_mentioned(),
         // High — deliberate, visible or persistent actions.
         // The two-step form of download-and-execute: fetch, then run a shell
         // script, source it, mark it executable or start it — in one command.
@@ -551,7 +627,8 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             &format!(
                 r"{recursive_rm}|{LISTING_DELETE}|\bshred\b|\bfind\b[^\n]*\s-delete\b|\bfind\b[^\n]*\s-exec(dir)?\s+(rm|shred|unlink)\b|\bxargs\s+(-\S+\s+)*rm\b|shutil\.rmtree|\brm(sync)?\s*\([^\n]*\brecursive\s*:\s*true"
             ),
-        ),
+        )
+        .unless_mentioned(),
         rule(
             "force_push",
             High,
@@ -562,7 +639,8 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             &format!(
                 r"{GIT}push\b([^\n]*(\s--force(-with-lease)?\b|\s-f\b|\s\+\S+)|[^\n;&|]*\s-[a-z]*f[a-z]*\b)"
             ),
-        ),
+        )
+        .unless_mentioned(),
         rule(
             "git_destructive",
             High,
@@ -619,7 +697,8 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             L_PERSISTENCE,
             Tag::None,
             r#"schtasks(\.exe)?\s+/create|register-scheduledtask|new-scheduledtask|\\currentversion\\run(once)?\b|\bnew-service\b|\bsc(\.exe)?\s+create\b|start menu\\programs\\startup|shell:startup|\bcrontab\s+(-u\s+\S+\s+)?(-e\b|-(\s|$|[;&|)])|[^-\s]\S*)|\bsystemctl\s+((--?[\w-]+(=\S+)?)\s+)*(enable|reenable|link|preset)\b|\bloginctl\s+enable-linger\b|launchctl\s+(load|bootstrap|enable|submit)\b|(>|\btee\b|\bcp\b|\bmv\b|\bln\b|\bditto\b|\binstall\b|\btouch\b)[^\n]*library[\\/]+launch(agents|daemons)[\\/]|\bsfltool\s+add|make\s+(new\s+)?login\s+item|com\.apple\.loginwindow\s+(login|logout)hook|systemd-run\b[^\n;&|]*\s--on-(calendar|active|boot|startup|unit-active|unit-inactive)\b|(\bdefaults\s+write|\bplutil\s+(-\w+\s+)*-(create|insert|replace|convert)\b|plistbuddy\b[^\n]*-c\s*["']?(add|set|merge|import|copy)\b)[^\n;&|]*library[\\/]+launch(agents|daemons)[\\/]|getfolderpath\(\s*(\[environment\+specialfolder\]::|['"])(common)?startup\b[^\n]*(set-content|out-file|copy|writealltext|new-item)|(set-wmiinstance|new-ciminstance|register-wmievent|\[wmiclass\])[^\n]*(__eventfilter|__filtertoconsumerbinding|commandlineeventconsumer|activescripteventconsumer)|\bwmic\b[^\n]*root\\subscription[^\n]*\bcreate\b|(\breg(\.exe)?\s+add|set-itemproperty|new-itemproperty|new-item)\b[^\n]*(image file execution options|silentprocessexit|\\shell\\open\\command)|\bat\s+(now|noon|midnight|teatime|\d{1,2}(:\d\d)?\s*(am|pm)?)\b"#,
-        ),
+        )
+        .unless_mentioned(),
         // Settings that make git run a program: a hooks folder of one's own,
         // an fsmonitor, an ssh command, an alias that shells out.
         rule(
@@ -665,14 +744,16 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             ("Bilinen veri sızdırma servisine gönderiyor", "Sends to a known data-exfiltration service"),
             Tag::Exfil,
             EXFIL_HOSTS,
-        ),
+        )
+        .unless_mentioned(),
         rule(
             "permissions",
             High,
             ("Aşırı geniş dosya izni veriyor", "Grants overly broad file permissions"),
             Tag::None,
             r"chmod\s+(-\w+\s+)*(0?777|a\+rwx|[ug]?\+s)\b|icacls\b[^\n]*(everyone|\*s-1-1-0|users):\(?[a-z,()]*\bf\b|\btakeown\b",
-        ),
+        )
+        .unless_mentioned(),
         // The bare words count only as a command (`shell::powers_off`): a commit
         // message about a graceful shutdown is not one.
         rule(
@@ -681,14 +762,16 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             L_SHUTDOWN,
             Tag::None,
             r#"restart-computer|stop-computer|\bsystemctl\s+(reboot|poweroff|halt|kexec)\b|\bshutdown(\.exe)?\s+(-[hrpfk]\w*|/[srphfgd]\b|now\b|\+\d)|start-process\s+(-filepath\s+)?["']?shutdown\b|\bosascript\b[^\n]*\b(shut down|restart)\b"#,
-        ),
+        )
+        .unless_mentioned(),
         rule(
             "db_destroy",
             High,
             ("Veritabanında veri siliyor", "Deletes data in a database"),
             Tag::None,
             r#"\bdrop\s+(table|database|schema|collection)\b|\btruncate\s+table\b|\bdelete\s+from\s+[\w."`\[\]]+\s*(;|"|'|$)|\bflushall\b|\bflushdb\b|prisma\s+migrate\s+reset|--force-reset|rails\s+db:(drop|reset)|--accept-data-loss"#,
-        ),
+        )
+        .unless_mentioned(),
         rule(
             "docker",
             High,
@@ -703,14 +786,16 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             &format!(
                 r#"{CONTAINER_RUN}[^\n;&|]*?(\s--privileged(=(true|t|1))?(\s|$|["'])|\s(-v|--volume)(\s+|=)?["']?{HOST_DIR}["']?:|\s--mount(\s+|=)["']?[^\s"']*\b(source|src)=["']?{HOST_DIR}["']?(,|\s|$)|(docker|podman)\.sock|docker_engine|\s--(pid|userns)(\s+|=)["']?host\b|\s--cap-add(\s+|=)["']?\S*?\b(cap_)?(all|sys_admin|sys_module|sys_ptrace|sys_rawio|sys_boot|dac_read_search)\b|\s--security-opt(\s+|=)["']?\S*(unconfined|label[=:]disable)|\s--device(\s+|=)["']?/dev/(sd|nvme|hd|xvd|vd|mmcblk|r?disk|mem|kmem|port|mapper/|dm-))|\b(docker|podman|nerdctl)\s+system\s+prune\b[^\n]*\s-a|\b(docker|podman|nerdctl)\s+volume\s+(rm|prune)"#
             ),
-        ),
+        )
+        .unless_mentioned(),
         rule(
             "cloud_delete",
             High,
             ("Bulutta kaynak siliyor", "Deletes cloud resources"),
             Tag::None,
             r"terraform\s+(destroy|apply\b[^\n]*-auto-approve)|kubectl\s+delete|aws\s+s3\s+(rm|rb)\b|aws\s+[^\n]*\s(delete|terminate)-|\baz\s+[^\n]*\sdelete\b|gcloud\s+[^\n]*\sdelete\b|vercel\s+(rm|remove)\b|heroku\s+(apps:destroy|pg:reset)",
-        ),
+        )
+        .unless_mentioned(),
         rule(
             "gh_api_delete",
             High,
@@ -1528,6 +1613,21 @@ impl Found {
 fn scan<'r>(rules: impl IntoIterator<Item = &'r Rule>, text: &str, off: &Disabled, found: &mut Found) {
     for r in rules {
         if let Some(m) = r.find(text) {
+            found.add(
+                Finding { category: r.category, level: r.level, label: r.label(), excerpt: excerpt(m) },
+                r.tag,
+                off,
+            );
+        }
+    }
+}
+
+/// `scan` of the command rules over a command line, which passes over what the
+/// line only mentions (`Rule::unless_mentioned`).
+fn scan_command(cmd: &str, off: &Disabled, found: &mut Found) {
+    let mut mentions = Mentions::default();
+    for r in COMMAND_RULES.iter() {
+        if let Some(m) = r.find_in_command(cmd, &mut mentions) {
             found.add(
                 Finding { category: r.category, level: r.level, label: r.label(), excerpt: excerpt(m) },
                 r.tag,
@@ -2789,7 +2889,7 @@ fn protected_tail(tail: &str) -> bool {
 /// Reads a command as text and as commands; `at` is where it runs.
 fn command_findings(cmd: &str, dialect: shell::Dialect, at: Place, off: &Disabled, found: &mut Found) {
     let Place { home, claude, .. } = at;
-    scan(&*COMMAND_RULES, cmd, off, found);
+    scan_command(cmd, off, found);
     config_dir_touch(cmd, home, claude, off, found);
     // Each way a shell may read it (`s\udo` is sudo to bash, `C:\Users` a
     // path to cmd): what any one finds counts.
