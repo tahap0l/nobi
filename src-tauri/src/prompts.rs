@@ -11,6 +11,14 @@ const KEYRING_SERVICE: &str = "Nobi";
 const LEGACY_KEYRING_SERVICE: &str = "Nobetci";
 const KEYRING_USER: &str = "openai-api-key";
 const MAX_TEXT_CHARS: usize = 30_000;
+/// The longest answer Nobi takes back. Twice the input: a rewrite of a long
+/// draft often grows.
+pub(crate) const MAX_ANSWER_CHARS: usize = 2 * MAX_TEXT_CHARS;
+/// How long a model may take, whole answer included (both providers answer in
+/// one piece, so the headers come only at the end). A model on this computer
+/// gets longer: a cold start on a CPU alone can take minutes.
+const OLLAMA_MINUTES: u64 = 5;
+const OPENAI_MINUTES: u64 = 2;
 
 fn entry() -> Result<Entry, String> {
     Entry::new(KEYRING_SERVICE, KEYRING_USER).map_err(|_| {
@@ -139,13 +147,67 @@ fn result_text(value: &Value) -> Option<String> {
 pub async fn rewrite_prompt(text: String, agent: String, provider: String, model: String) -> Result<String, String> {
     validate(&text, &model)?;
     let agent = agent_name(&agent)?;
-    complete(&instructions(agent), &text, &provider, &model).await
+    fit_rewrite(complete(&instructions(agent), &text, &provider, &model).await?)
+}
+
+/// A rewrite replaces the draft, so it is taken whole or not at all: a cut one
+/// would read as finished and say less than it should.
+fn fit_rewrite(answer: String) -> Result<String, String> {
+    if answer.chars().count() <= MAX_ANSWER_CHARS {
+        return Ok(answer);
+    }
+    Err(crate::i18n::pick(
+        "The rewrite came back longer than 60,000 characters. Try a shorter draft.",
+        "Yeniden yazılan metin 60.000 karakteri aştı. Daha kısa bir taslak dene.",
+    )
+    .to_string())
+}
+
+/// An answer to read on the island: past MAX_ANSWER_CHARS it is cut, and says
+/// so at the end, rather than thrown away after it was paid for.
+pub(crate) fn cut_answer(answer: String) -> String {
+    match answer.char_indices().nth(MAX_ANSWER_CHARS) {
+        None => answer,
+        Some((at, _)) => {
+            let note = crate::i18n::pick(
+                "[The answer was longer than Nobi shows; the rest is left out.]",
+                "[Yanıt Nobi'nin gösterebileceğinden uzundu; kalanı gösterilmedi.]",
+            );
+            format!("{}\n\n{note}", answer[..at].trim_end())
+        }
+    }
+}
+
+/// Why a request got no answer. A model that took too long is not one that is
+/// missing: on a slow computer the old "couldn't reach Ollama" sent people to
+/// start an Ollama that was already running.
+fn request_error(provider: &str, timed_out: bool) -> String {
+    match (provider, timed_out) {
+        ("ollama", true) => crate::i18n::pick(
+            "The model took longer than 5 minutes to answer. Try a smaller model or a shorter text.",
+            "Model 5 dakikada yanıt vermedi. Daha küçük bir model ya da daha kısa bir metin dene.",
+        ),
+        (_, true) => crate::i18n::pick(
+            "The model took longer than 2 minutes to answer. Try a smaller model or a shorter text.",
+            "Model 2 dakikada yanıt vermedi. Daha küçük bir model ya da daha kısa bir metin dene.",
+        ),
+        ("ollama", false) => crate::i18n::pick(
+            "Couldn't reach Ollama on this computer. Start Ollama and make sure the selected model is installed.",
+            "Bu bilgisayardaki Ollama'ya ulaşılamadı. Ollama'yı başlatıp seçili modelin kurulu olduğundan emin ol.",
+        ),
+        (_, false) => crate::i18n::pick("Couldn't connect to the OpenAI API.", "OpenAI API'sine bağlanılamadı."),
+    }
+    .to_string()
 }
 
 /// One request to the chosen provider: Ollama on this computer, or the OpenAI
 /// API with the key from the OS credential store. Nothing is kept afterwards.
+/// The answer comes back whole; the caller decides how much of it to take
+/// (`fit_rewrite`, `cut_answer`).
 pub async fn complete(instruction: &str, text: &str, provider: &str, model: &str) -> Result<String, String> {
-    let mut builder = reqwest::Client::builder().timeout(Duration::from_secs(120));
+    let minutes = if provider == "ollama" { OLLAMA_MINUTES } else { OPENAI_MINUTES };
+    let mut builder =
+        reqwest::Client::builder().connect_timeout(Duration::from_secs(10)).timeout(Duration::from_secs(minutes * 60));
     if provider == "ollama" {
         // Keep local drafts on-device even if the machine has a proxy configured.
         builder = builder.no_proxy();
@@ -167,21 +229,12 @@ pub async fn complete(instruction: &str, text: &str, provider: &str, model: &str
             }))
             .send()
             .await
-            .map_err(|_| {
-                crate::i18n::pick(
-                    "Couldn't reach Ollama on this computer. Start Ollama and make sure the selected model is installed.",
-                    "Bu bilgisayardaki Ollama'ya ulaşılamadı. Ollama'yı başlatıp seçili modelin kurulu olduğundan emin ol.",
-                )
-                .to_string()
-            })?,
+            .map_err(|e| request_error(provider, e.is_timeout()))?,
         "openai" => {
             // On a blocking thread: a credential-store prompt must not hold a
             // worker the other async commands share.
-            let api_key = tauri::async_runtime::spawn_blocking(stored_key)
-                .await
-                .ok()
-                .and_then(Result::ok)
-                .ok_or_else(|| {
+            let api_key =
+                tauri::async_runtime::spawn_blocking(stored_key).await.ok().and_then(Result::ok).ok_or_else(|| {
                     crate::i18n::pick(
                         "Add an OpenAI API key in Prompt Studio first.",
                         "Önce Mesaj Atölyesi'ne bir OpenAI API anahtarı ekle.",
@@ -199,17 +252,12 @@ pub async fn complete(instruction: &str, text: &str, provider: &str, model: &str
                 }))
                 .send()
                 .await
-                .map_err(|_| {
-                    crate::i18n::pick("Couldn't connect to the OpenAI API.", "OpenAI API'sine bağlanılamadı.")
-                        .to_string()
-                })?
+                .map_err(|e| request_error(provider, e.is_timeout()))?
         }
         _ => {
-            return Err(crate::i18n::pick(
-                "Choose a supported message model.",
-                "Desteklenen bir mesaj modeli seç.",
-            )
-            .to_string());
+            return Err(
+                crate::i18n::pick("Choose a supported message model.", "Desteklenen bir mesaj modeli seç.").to_string()
+            );
         }
     };
 
@@ -227,7 +275,10 @@ pub async fn complete(instruction: &str, text: &str, provider: &str, model: &str
         });
     }
 
-    let value: Value = response.json().await.map_err(|_| {
+    let value: Value = response.json().await.map_err(|e| {
+        if e.is_timeout() {
+            return request_error(provider, true);
+        }
         crate::i18n::pick("The model returned an unreadable response.", "Model okunamayan bir yanıt verdi.").to_string()
     })?;
     let result = if provider == "ollama" {
@@ -235,7 +286,7 @@ pub async fn complete(instruction: &str, text: &str, provider: &str, model: &str
     } else {
         result_text(&value)
     };
-    result.filter(|s| s.chars().count() <= MAX_TEXT_CHARS).ok_or_else(|| {
+    result.ok_or_else(|| {
         crate::i18n::pick("The model returned no usable message.", "Model kullanılabilir bir mesaj döndürmedi.")
             .to_string()
     })
@@ -243,6 +294,46 @@ pub async fn complete(instruction: &str, text: &str, provider: &str, model: &str
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
+    #[test]
+    fn a_rewrite_is_taken_whole_or_refused() {
+        let long = "a".repeat(MAX_TEXT_CHARS + 5_000);
+        assert_eq!(fit_rewrite(long.clone()), Ok(long), "longer than the draft may be is fine");
+        let too_long = "ş".repeat(MAX_ANSWER_CHARS + 1);
+        let err = fit_rewrite(too_long).unwrap_err();
+        assert!(err.contains("60,000") || err.contains("60.000"), "{err}");
+    }
+
+    #[test]
+    fn a_long_answer_is_cut_and_says_so() {
+        let short = "kısa yanıt".to_string();
+        assert_eq!(cut_answer(short.clone()), short);
+        let exact = "ğ".repeat(MAX_ANSWER_CHARS);
+        assert_eq!(cut_answer(exact.clone()), exact, "at the limit nothing is cut");
+        // Multi-byte characters: cut on a character, never inside one.
+        let long = format!("{}{}", "ğ".repeat(MAX_ANSWER_CHARS - 1), "üüü tail");
+        let cut = cut_answer(long);
+        let (kept, note) = cut.split_once("\n\n").unwrap();
+        assert_eq!(kept.chars().count(), MAX_ANSWER_CHARS);
+        assert!(!kept.contains("tail"));
+        assert!(note.starts_with('[') && note.ends_with(']'), "{note}");
+    }
+
+    #[test]
+    fn a_slow_model_is_not_reported_as_missing() {
+        for provider in ["ollama", "openai"] {
+            let slow = request_error(provider, true);
+            let away = request_error(provider, false);
+            assert_ne!(slow, away);
+            assert!(!slow.contains("Start Ollama") && !slow.contains("başlatıp"), "{slow}");
+        }
+        assert!(request_error("ollama", true).contains('5'));
+        assert!(request_error("openai", true).contains('2'));
+        assert_eq!(OLLAMA_MINUTES, 5, "the message says 5 minutes");
+        assert_eq!(OPENAI_MINUTES, 2, "the message says 2 minutes");
+    }
+
     /// The key commands are async: a credential-store prompt waiting for the
     /// user never runs on the main thread, where it would freeze every window.
     #[test]

@@ -261,6 +261,16 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **A slow model is no longer reported as missing, and a long answer is no longer lost.** When a
+  model took longer than Nobi waits, Prompt Studio and the island's assistant said Ollama wasn't
+  running (or that the OpenAI API couldn't be reached). They now say the model took too long, and
+  a model on this computer gets 5 minutes instead of 2. An answer longer than 30,000 characters
+  was thrown away as "no usable message": the island now shows up to 60,000 characters and says
+  where it cut, and a rewrite may be up to 60,000 characters (a longer one is refused with its
+  own message, never cut).
+- **The weather card is fresh after the computer sleeps.** The forecast was cached for 10 minutes
+  of a clock that stands still during sleep on Linux and macOS, so the morning showed last night's
+  weather until a new request; it is now aged by the wall clock.
 - **The dashboard animates only the card you see.** The weather icons and the music equaliser kept
   looping behind whichever card was shown (17 animations on any card with rain and a song playing);
   now they run only on their own card.

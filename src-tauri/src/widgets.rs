@@ -129,7 +129,16 @@ impl Forecast {
 /// ask; one request serves both.
 const WEATHER_TTL: std::time::Duration = std::time::Duration::from_secs(10 * 60);
 
-type WeatherCache = std::sync::Mutex<Option<(String, std::time::Instant, Weather)>>;
+/// The cached forecast, with the wall-clock time it came: `Instant` stands
+/// still while the computer sleeps on Linux and macOS, so last night's forecast
+/// would still count as fresh in the morning.
+type WeatherCache = std::sync::Mutex<Option<(String, std::time::SystemTime, Weather)>>;
+
+/// Whether a forecast fetched at `at` may still be shown at `now`. A clock that
+/// went back (`now` before `at`) makes it stale too.
+fn still_fresh(at: std::time::SystemTime, now: std::time::SystemTime) -> bool {
+    now.duration_since(at).is_ok_and(|age| age < WEATHER_TTL)
+}
 
 fn weather_cache() -> &'static WeatherCache {
     static CACHE: std::sync::OnceLock<WeatherCache> = std::sync::OnceLock::new();
@@ -143,7 +152,7 @@ pub async fn island_weather(app: AppHandle, city_id: String) -> Option<Weather> 
     }
     let (latitude, longitude) = city(&city_id)?;
     if let Some((cached, at, w)) = weather_cache().lock().ok()?.as_ref() {
-        if *cached == city_id && at.elapsed() < WEATHER_TTL {
+        if *cached == city_id && still_fresh(*at, std::time::SystemTime::now()) {
             return Some(w.clone());
         }
     }
@@ -166,7 +175,7 @@ pub async fn island_weather(app: AppHandle, city_id: String) -> Option<Weather> 
         .ok()?;
     let weather = response.json::<Forecast>().await.ok()?.into_weather();
     if let Ok(mut cache) = weather_cache().lock() {
-        *cache = Some((city_id, std::time::Instant::now(), weather.clone()));
+        *cache = Some((city_id, std::time::SystemTime::now(), weather.clone()));
     }
     Some(weather)
 }
@@ -508,6 +517,19 @@ mod weather_tests {
         let w = serde_json::from_str::<Forecast>(json).unwrap().into_weather();
         assert_eq!(w.hours[0].is_day, None);
         assert!(serde_json::to_value(&w.hours[0]).unwrap().get("isDay").is_none());
+    }
+
+    /// The cache is aged by the wall clock: a night's sleep (which `Instant`
+    /// does not count on Linux and macOS) makes the forecast stale.
+    #[test]
+    fn a_forecast_goes_stale_by_the_wall_clock() {
+        use std::time::{Duration, SystemTime};
+        let at = SystemTime::UNIX_EPOCH + Duration::from_secs(1_800_000_000);
+        assert!(still_fresh(at, at));
+        assert!(still_fresh(at, at + Duration::from_secs(9 * 60)));
+        assert!(!still_fresh(at, at + WEATHER_TTL), "ten minutes on");
+        assert!(!still_fresh(at, at + Duration::from_secs(8 * 3600)), "the morning after");
+        assert!(!still_fresh(at, at - Duration::from_secs(60)), "a clock that went back");
     }
 
     #[test]
