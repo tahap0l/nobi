@@ -6,7 +6,7 @@ import { api, errCode, errText } from "../api";
 import { t, type MsgKey } from "../i18n";
 import { rerender, type Tab } from "../nav";
 import { settings, update } from "../store";
-import { button, card, field, notice, select, textInput } from "../ui";
+import { button, card, field, inlineConfirm, notice, select, textInput } from "../ui";
 
 type Agent = "general" | "claude" | "codex" | "cursor" | "chatgpt" | "gemini" | "other";
 type Provider = "ollama" | "openai";
@@ -386,13 +386,18 @@ function keyControls(): HTMLElement {
   const info = keyStatusKnown
     ? notice(keyStored ? "ok" : "info", t(keyStored ? "prompts.keyStored" : "prompts.keyMissing"))
     : notice("info", t("common.loading"));
+  // OpenAI shows a secret key only once, so removing it asks first. No undo:
+  // that would mean keeping the key in memory.
   const actions = keyStored
-    ? button(t("prompts.keyDelete"), {
+    ? inlineConfirm({
+        label: t("prompts.keyDelete"),
         kind: "subtle",
         icon: "trash",
         small: true,
         fk: "openai-key-delete",
-        onClick: async () => {
+        question: t("prompts.keyDeleteQ"),
+        confirmLabel: t("prompts.keyDeleteYes"),
+        onConfirm: async () => {
           try {
             await api.deleteOpenAiKey();
             keyStored = false;

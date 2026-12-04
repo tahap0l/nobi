@@ -648,6 +648,9 @@ export function inlineConfirm(o: {
   onConfirm: () => Promise<void> | void;
   /** Nothing to do (e.g. the history is already empty). */
   disabled?: boolean;
+  /** The trigger's focus key, so focus comes back to it after a re-render. */
+  fk?: string;
+  small?: boolean;
 }): HTMLElement {
   const wrap = h("div", { class: "confirm" });
   /** While asking, Esc cancels the question (not the whole window). */
@@ -656,7 +659,14 @@ export function inlineConfirm(o: {
     pop?.();
     pop = null;
     wrap.classList.remove("asking");
-    const trigger = button(o.label, { kind: o.kind ?? "ghost", icon: o.icon, disabled: o.disabled, onClick: ask });
+    const trigger = button(o.label, {
+      kind: o.kind ?? "ghost",
+      icon: o.icon,
+      disabled: o.disabled,
+      fk: o.fk,
+      small: o.small,
+      onClick: ask,
+    });
     wrap.replaceChildren(trigger);
     if (refocus && wrap.isConnected) trigger.focus();
   };

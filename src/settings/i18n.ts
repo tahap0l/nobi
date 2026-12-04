@@ -443,12 +443,12 @@ const M = {
   "prompts.modelLong": ["Model adı en fazla {max} karakter olabilir.", "A model name can be at most {max} characters."],
   "prompts.modelBad": ["Model adında kontrol karakteri olamaz.", "A model name can't contain control characters."],
   "prompts.localPrivacy": [
-    "Taslak yalnız bu bilgisayardaki Ollama'ya gider. Ollama'da “cloud” etiketli modeller onu bilgisayar dışına gönderebilir.",
-    "The draft goes only to Ollama on this computer. Models marked “cloud” in Ollama may send it outside this computer.",
+    "Taslak yalnız bu bilgisayardaki Ollama'ya gider. Ollama'da “cloud” etiketli modeller onu bilgisayar dışına gönderebilir. Adadaki asistanın “Burada sor” seçeneği de sorunu aynı modele sorar.",
+    "The draft goes only to Ollama on this computer. Models marked “cloud” in Ollama may send it outside this computer. The island assistant's “Ask here” asks the same model.",
   ],
   "prompts.openaiPrivacy": [
-    "Taslak yalnız “Mesajı iyileştir”e bastığında OpenAI'ye gönderilir.",
-    "The draft is sent to OpenAI only when you click “Improve message”.",
+    "Taslak yalnız “Mesajı iyileştir”e bastığında OpenAI'ye gönderilir. Adadaki asistanın “Burada sor” seçeneği de sorunu, gönderdiğinde, aynı modele iletir.",
+    "The draft is sent to OpenAI only when you click “Improve message”. The island assistant's “Ask here” sends your question to the same model when you send it.",
   ],
   "prompts.draft": ["Mesaj taslağın", "Your draft"],
   "prompts.draftHint": ["Niyetini ve önemli ayrıntıları koruyarak yazımını ve açıklığını düzeltir.", "Fixes spelling and clarity while keeping your intent and important details."],
@@ -465,6 +465,11 @@ const M = {
   "prompts.keyPlaceholder": ["sk-…", "sk-…"],
   "prompts.keySave": ["Anahtarı güvenli kaydet", "Save key securely"],
   "prompts.keyDelete": ["Anahtarı sil", "Remove key"],
+  "prompts.keyDeleteQ": [
+    "Kayıtlı OpenAI anahtarı silinsin mi? OpenAI bir anahtarı yalnızca bir kez gösterir.",
+    "Remove the saved OpenAI key? OpenAI shows a key only once.",
+  ],
+  "prompts.keyDeleteYes": ["Evet, sil", "Yes, remove it"],
   "prompts.keyStored": ["Anahtar işletim sisteminin parola kasasında saklanıyor.", "The key is stored in your operating system's credential vault."],
   "prompts.keyMissing": ["OpenAI kullanmak için bir API anahtarı ekle.", "Add an API key to use OpenAI."],
   "prompts.keySaved": ["Anahtar güvenli kasaya kaydedildi.", "The key was saved to the secure credential vault."],

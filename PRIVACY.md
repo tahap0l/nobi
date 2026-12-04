@@ -26,7 +26,10 @@ is neither kept nor logged (on a Mac it passes through a private file that remov
 Prompt Studio sends a draft only after you choose a provider and select **Improve**:
 
 - **Ollama:** The draft is sent to the Ollama service on your computer. If you choose an Ollama
-  model marked as cloud, that provider may forward the draft outside your computer.
+  model marked as cloud, that provider may forward the draft outside your computer. Nobi sends it
+  to Ollama's address (`127.0.0.1:11434`) without checking which program listens there; on a
+  computer other people also sign in to, start Ollama before you ask (see
+  [SECURITY.md](SECURITY.md)).
 - **OpenAI:** If you select OpenAI and choose **Improve**, the current draft is sent to the OpenAI
   API. The optional API key is kept in your operating system's credential store. Nobi does not
   save the draft to its history or forward the result to an AI agent. OpenAI handles API requests
@@ -116,7 +119,9 @@ geçmez (Mac'te kendini silen, yalnızca sana açık bir dosyadan geçer).
 Mesaj Atölyesi taslağı yalnızca bir sağlayıcı seçip **Mesajı iyileştir** dediğinde gönderir:
 
 - **Ollama:** Taslak, bilgisayarındaki Ollama servisine gönderilir. **Cloud** olarak işaretlenmiş bir
-  Ollama modeli seçersen sağlayıcı taslağı bilgisayarının dışına iletebilir.
+  Ollama modeli seçersen sağlayıcı taslağı bilgisayarının dışına iletebilir. Nobi taslağı Ollama'nın
+  adresine (`127.0.0.1:11434`) orada hangi programın dinlediğine bakmadan gönderir; başka kişilerin
+  de oturum açtığı bir bilgisayarda sormadan önce Ollama'yı başlat (bkz. [SECURITY.md](SECURITY.md)).
 - **OpenAI:** OpenAI'yi seçip **Mesajı iyileştir** dediğinde o anki taslak OpenAI API'sine gönderilir.
   İsteğe bağlı API anahtarı işletim sisteminin parola kasasında tutulur. Nobi taslağı geçmişine
   kaydetmez ve sonucu bir yapay zekâ ajanına iletmez. API isteklerinin işlenmesi OpenAI'nin kendi

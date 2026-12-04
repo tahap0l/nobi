@@ -470,6 +470,13 @@ pressing.
 If you turn off physical click verification for accessibility, remote control or a touchscreen, a
 program that can send input can approve LOW and MEDIUM requests through the island.
 
+**The local model is whatever answers on Ollama's port.** Prompt Studio and the island's **Ask
+here** send your draft or message to `127.0.0.1:11434`, Ollama's address, and Nobi doesn't check
+which program or account listens there. On a computer that other people also sign in to, a program
+of theirs can take that port while Ollama isn't running, and would receive what you send. (Asking
+for a listener of your own account would refuse Linux's standard install, which runs Ollama as its
+own `ollama` account.) On such a computer, start Ollama before you ask, or choose OpenAI.
+
 **Redaction is best effort.** It recognises common formats; an unusual secret can slip through.
 The approval card always shows the full request, so a screenshot or a screen share can expose a
 secret that's on it.

@@ -231,8 +231,23 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   any event to the other windows, one the settings window would take as new settings included;
   it now sends none, and its mood, reactions and colour reach the mascot through `buddy_tell`,
   which passes on those three alone.
+- **Ask here says where your message goes.** The island assistant's **Here** sent the message to
+  the model chosen in Prompt Studio without naming it: on a computer set to OpenAI, a question
+  you took for a local one went to the OpenAI API. The chip and the send button now name the
+  provider and the model ("Answered by OpenAI (gpt-…) — your message goes to the OpenAI
+  API"), the status line says who is thinking, and Prompt Studio's privacy notes say that **Ask
+  here** uses the same model.
+- **Whatever listens on Ollama's port gets the draft.** Nobi sends a draft and an **Ask here**
+  message to `127.0.0.1:11434` without checking which program or account listens there; on a
+  computer other people also sign in to, another account's program can take the port while
+  Ollama isn't running. Checking for your own account would refuse Linux's standard install,
+  which runs Ollama as its own `ollama` account, so [SECURITY.md](SECURITY.md) and
+  [PRIVACY.md](PRIVACY.md) now say it, and what to do on such a computer.
 
 ### Fixed
+- **Removing the OpenAI key asks first.** **Remove key** in Prompt Studio deleted the key from
+  the credential vault at once, and OpenAI shows a secret key only once. It now asks, and keeps the
+  key on **Cancel**.
 - **The history's risk filter finds what a rule lowered.** A request the engine scored HIGH or
   CRITICAL that a rule re-scored LOW kept its engine level beside the decision, but the "HIGH or
   higher" and "CRITICAL only" filters, their exports and the risk mix looked only at the decided

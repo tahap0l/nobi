@@ -149,6 +149,23 @@ function suggestions(text: string): Command[] {
   return COMMANDS.filter((c) => c.names.some((n) => forms.some((typed) => n.startsWith(typed))));
 }
 
+/**
+ * Who answers "Ask here": Prompt Studio's provider and model, chosen in
+ * Settings, perhaps long ago — "here" must not read as "on this computer" when
+ * the message goes to OpenAI.
+ */
+function hereProvider(): string {
+  const s = State.settings;
+  return s.promptProvider === "openai"
+    ? t("as.hereOpenai", { model: s.openaiModel || "?" })
+    : t("as.hereOllama", { model: s.ollamaModel || "?" });
+}
+
+/** The provider's name alone, for the status line. */
+function hereProviderName(): string {
+  return State.settings.promptProvider === "openai" ? "OpenAI" : "Ollama";
+}
+
 function targetLabel(id: string): string {
   if (id === "here") return t("as.here");
   if (id === "code") return t("as.code");
@@ -413,7 +430,10 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
     }
   });
 
+  /** Who the Here chip said answers, when it was last painted. */
+  let paintedProvider = "";
   const paintChips = () => {
+    paintedProvider = hereProvider();
     chips.replaceChildren(
       ...ASSISTANT_TARGETS.map((x) => {
         const on = x.id === target;
@@ -424,7 +444,11 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
             class: `asst-chip${on ? " on" : ""}${x.id === "here" ? " here" : ""}${viaApp(x.id) ? " app" : ""}`,
             role: "radio",
             "aria-checked": on ? "true" : "false",
-            title: viaApp(x.id) ? t("as.inApp", { app: apps.get(x.id) ?? "" }) : undefined,
+            title: viaApp(x.id)
+              ? t("as.inApp", { app: apps.get(x.id) ?? "" })
+              : x.id === "here"
+                ? hereProvider()
+                : undefined,
             onclick: () => {
               chooseTarget(x.id);
               input.focus();
@@ -449,8 +473,12 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
     const cmd = findCommand(input.value);
     // Short on the button (the arrow says "send"), so all the targets fit in two
     // rows beside it; the whole sentence for the tooltip and screen readers.
-    const full = cmd ? t("as.run") : target === "here" ? t("as.ask") : t("as.sendTo", { app: targetLabel(target) });
-    sendLabel.textContent = ` ${cmd || target === "here" ? full : targetLabel(target)}`;
+    const full = cmd
+      ? t("as.run")
+      : target === "here"
+        ? `${t("as.ask")} — ${hereProvider()}`
+        : t("as.sendTo", { app: targetLabel(target) });
+    sendLabel.textContent = ` ${cmd ? t("as.run") : target === "here" ? t("as.ask") : targetLabel(target)}`;
     send.title = full;
     send.setAttribute("aria-label", full);
     send.disabled = busy || !input.value.trim();
@@ -564,7 +592,7 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
     paintSend();
     if (target === "here") {
       answer.hidden = true;
-      say(t("as.thinking"));
+      say(t("as.thinkingWith", { who: hereProviderName() }));
       actions.mood("thinking");
       try {
         const reply = await Bridge.assistantAsk(text);
@@ -722,6 +750,9 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
         paintChips();
         paintPlaceholder();
         paintHints();
+      } else if (hereProvider() !== paintedProvider) {
+        // Prompt Studio's provider changed in Settings: the Here chip says so.
+        paintChips();
       }
       // The sessions' folders come and go with the sessions.
       paintFolders();
