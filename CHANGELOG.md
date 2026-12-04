@@ -261,6 +261,10 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **nobi.log lines no longer run into each other.** Lines logged at the same moment from different
+  threads (a session's relay, a window, a hotkey) could be cut into one another, and a line
+  written while the log started afresh at 1 MB could be lost. Each line now goes in whole, one at
+  a time.
 - **The empty island knows every connected agent, and a save no longer brings back an old state.**
   It went by Claude Code's hooks alone, so with only Codex, Cursor or Gemini CLI connected it still
   asked for an agent to be connected; and after hooks were removed while Nobi was closed, any
