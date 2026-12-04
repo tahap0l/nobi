@@ -138,9 +138,12 @@ export async function openPreview(install: boolean, hooks: PreviewHooks = {}): P
   });
 }
 
-/** Hooks were installed once but someone rewrote settings.json without them. */
+/**
+ * Hooks were installed once but someone rewrote settings.json without them.
+ * A file that can't be read says nothing either way (statusBlock says so).
+ */
 export function hooksLost(): boolean {
-  return app.hooksLost && cache.hookStatusLoaded && !cache.hookStatus?.installed;
+  return app.hooksLost && cache.hookStatusLoaded && !cache.hookStatus?.installed && !cache.hookStatus?.readError;
 }
 
 /** The relay is not where the hooks would point: installing would only write dead entries. */
@@ -202,10 +205,17 @@ function statusBlock(): HTMLElement {
   const s = cache.hookStatus;
   if (!cache.hookStatusLoaded) return h("div", { class: "muted", text: t("claude.readingStatus") });
   if (!s) return notice("warn", t("claude.statusFailed"));
+  // A file that can't be read says nothing about the hooks: neither "installed"
+  // nor "not installed", and no "no entries" under it.
+  const unreadable = !!s.readError;
   const pills = h(
     "div",
     { class: "pill-row" },
-    s.installed ? pill("ok", t("claude.pill.installed"), "check") : pill("warn", t("claude.pill.notInstalled"), "warn"),
+    unreadable
+      ? pill("bad", t("claude.pill.unreadable"), "warn")
+      : s.installed
+        ? pill("ok", t("claude.pill.installed"), "check")
+        : pill("warn", t("claude.pill.notInstalled"), "warn"),
     s.hookReady
       ? pill("ok", t("claude.pill.relayReady"), "check")
       : pill("bad", t("claude.pill.relayMissing"), "cross"),
@@ -213,7 +223,7 @@ function statusBlock(): HTMLElement {
   );
   const chips = h("div", { class: "event-chips" });
   if (s.events.length) for (const e of s.events) chips.append(h("span", { class: "ev-chip mono", text: e }));
-  else chips.append(h("span", { class: "muted", text: t("claude.noEntries") }));
+  else chips.append(h("span", { class: "muted", text: unreadable ? "—" : t("claude.noEntries") }));
 
   return h(
     "div",
@@ -229,6 +239,9 @@ function statusBlock(): HTMLElement {
       h("dt", { text: t("claude.kv.events") }),
       h("dd", {}, chips),
     ),
+    s.readError
+      ? notice("error", t("claude.unreadable"), " ", h("span", { class: "verbatim", text: s.readError }))
+      : null,
     s.hookReady ? null : notice("error", t("err.relayMissing")),
     gitBashNote(s),
   );
@@ -467,7 +480,15 @@ function render(): HTMLElement {
         })
       : hooksLost()
         ? null // the warning above carries the reinstall button
-        : button(t("claude.btn.install"), {
+        : hs?.readError
+          ? // An install would only be refused for the same reason; fix the file, then read it again.
+            button(t("claude.btn.recheck"), {
+              kind: "primary",
+              icon: "reset",
+              onClick: () => void refresh(),
+              fk: "hooks:recheck",
+            })
+          : button(t("claude.btn.install"), {
             kind: "primary",
             icon: "download",
             disabled: noRelay,

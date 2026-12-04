@@ -77,6 +77,11 @@ pub struct HookStatus {
     /// Windows: no spelling of the relay's path runs in both Git Bash and
     /// PowerShell, so the hooks run only where Claude Code uses Git Bash.
     pub git_bash_only: bool,
+    /// settings.json is there but couldn't be read or isn't valid JSON (a
+    /// lock, permissions, a hand edit): whether Nobi's hooks are in it is
+    /// unknown, and `installed` and `events` say nothing. The reader's own
+    /// words, in the app's language. Null otherwise, also when there is no file.
+    pub read_error: Option<String>,
 }
 
 /// The pseudo-event that stands for Claude Code's `statusLine` setting.
@@ -171,13 +176,6 @@ fn parse_settings(bytes: &[u8], path: &str) -> Result<Value, String> {
             Err(format!("{path} isn't valid JSON ({err}). Fix or move it, then try again — Nobi won't overwrite it."))
         }
     }
-}
-
-/// The settings as they are, or an empty object when we cannot tell. Only for
-/// read-only paths like `status()`, which must never fail loudly; anything that
-/// writes uses `read_settings()` and surfaces the error instead.
-fn read_settings_lossy() -> Value {
-    read_settings().unwrap_or_else(|_| json!({}))
 }
 
 fn hook_command(event: &str) -> String {
@@ -511,7 +509,10 @@ fn installed_events(settings: &Value) -> (Vec<String>, bool) {
 }
 
 pub fn status() -> HookStatus {
-    let current = read_settings_lossy();
+    let (current, read_error) = match read_settings() {
+        Ok(value) => (value, None),
+        Err(err) => (json!({}), Some(err)),
+    };
     let (events, stale) = installed_events(&current);
     let hook_path = settings::hook_exe_path();
     HookStatus {
@@ -523,6 +524,7 @@ pub fn status() -> HookStatus {
         events,
         stale,
         git_bash_only: git_bash_only(),
+        read_error,
     }
 }
 
@@ -1570,6 +1572,15 @@ mod tests {
 
         let path = settings_path();
         assert!(path.starts_with(&tmp), "the test must not touch the real home");
+
+        // No file: nothing installed, nothing wrong. A file that isn't JSON:
+        // whether the hooks are in it is unknown, and the status says why.
+        assert!(status().read_error.is_none());
+        std::fs::write(&path, br#"{"model": "opus",, "hooks": {"#).unwrap();
+        let broken = status();
+        assert!(!broken.installed);
+        assert!(broken.read_error.as_deref().is_some_and(|e| e.contains("JSON")), "{:?}", broken.read_error);
+        std::fs::remove_file(&path).unwrap();
 
         // Without the relay in place, an install is refused before anything is shown.
         assert!(!relay_ready());

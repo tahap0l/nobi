@@ -90,6 +90,9 @@ pub struct BootInfo {
     /// Hooks were installed the last time Nobi saved its settings, but are not
     /// in ~/.claude/settings.json now (removed by hand, by an uninstall, by another tool).
     hooks_lost: bool,
+    /// ~/.claude/settings.json is there but couldn't be read: whether the
+    /// hooks are in it is unknown (`hooks::HookStatus::read_error`).
+    hooks_unreadable: bool,
     /// Codex and Cursor connections the move from Nöbetçi took out, for two
     /// weeks after it (`agent_hooks::lost_in_move`); Settings says so until
     /// they are connected again.
@@ -130,18 +133,37 @@ fn agents_lost_in_move(migrated: bool) -> Vec<agent_hooks::Provider> {
         .collect()
 }
 
+/// Whether Nobi's hooks are installed, as Nobi records it: what settings.json
+/// says, or what was recorded before while the file can't be read — an
+/// unreadable file says nothing about the hooks in it, and a lock that passes
+/// must not clear the record.
+fn hooks_installed_now(status: &hooks::HookStatus, recorded: bool) -> bool {
+    if status.read_error.is_some() {
+        recorded
+    } else {
+        status.installed
+    }
+}
+
+/// Hooks recorded as installed are no longer in a settings.json that could be read.
+fn hooks_lost(status: &hooks::HookStatus, recorded: bool) -> bool {
+    recorded && !status.installed && status.read_error.is_none()
+}
+
 #[tauri::command]
 fn boot(app: AppHandle, shared: State<Shared>, agents_lost: State<AgentsLost>) -> BootInfo {
     let mut settings = shared.settings.lock().unwrap().clone();
-    // The real state of ~/.claude/settings.json wins over whatever we stored.
-    let installed = hooks::status().installed;
-    let hooks_lost = settings.hooks_installed && !installed;
-    settings.hooks_installed = installed;
+    // The real state of ~/.claude/settings.json wins over whatever we stored —
+    // when it can be read.
+    let status = hooks::status();
+    let hooks_lost = hooks_lost(&status, settings.hooks_installed);
+    settings.hooks_installed = hooks_installed_now(&status, settings.hooks_installed);
     let screen = island::screen_info(&app, &settings.screen);
     BootInfo {
         settings,
         system_lang: i18n::system_lang(),
         hooks_lost,
+        hooks_unreadable: status.read_error.is_some(),
         agents_lost: agents_lost.0.clone(),
         screen,
         version: env!("CARGO_PKG_VERSION").to_string(),
@@ -635,7 +657,7 @@ fn hooks_apply(app: AppHandle, install: bool, fingerprint: String) -> Result<Opt
     // every event unticked removed them all.
     let status = hooks::status();
     let mut s = current(&app);
-    s.hooks_installed = status.installed;
+    s.hooks_installed = hooks_installed_now(&status, s.hooks_installed);
     store(&app, s);
     log::line(format!("hooks written: {}", if status.installed { status.events.join(", ") } else { "none".into() }));
     Ok(backup)
@@ -666,11 +688,11 @@ struct HealthReport {
 /// Checks hook entries and sends a ping through the installed relay.
 #[tauri::command]
 async fn hooks_health(app: AppHandle, provider: Option<agent_hooks::Provider>) -> HealthReport {
-    let (installed, settings_path, events_installed, stale, wanted, status_line) = match provider {
+    let (installed, settings_path, events_installed, stale, wanted, status_line, read_error) = match provider {
         Some(provider) => {
             let status = agent_hooks::status(provider);
             let wanted = provider.events().iter().map(|(event, _)| (*event).to_string()).collect();
-            (status.installed, status.settings_path, status.events, status.stale, wanted, None)
+            (status.installed, status.settings_path, status.events, status.stale, wanted, None, status.read_error)
         }
         None => {
             let status = hooks::status();
@@ -686,10 +708,16 @@ async fn hooks_health(app: AppHandle, provider: Option<agent_hooks::Provider>) -
             if status.foreign_status_line {
                 wanted.retain(|e| e != hooks::STATUS_LINE);
             }
-            (status.installed, status.settings_path, status.events, status.stale, wanted, Some(line))
+            let read_error = status.read_error;
+            (status.installed, status.settings_path, status.events, status.stale, wanted, Some(line), read_error)
         }
     };
-    let events_missing = wanted.into_iter().filter(|event| !events_installed.contains(event)).collect();
+    // An unreadable file: which events are in it is unknown, not missing.
+    let events_missing = if read_error.is_some() {
+        Vec::new()
+    } else {
+        wanted.into_iter().filter(|event| !events_installed.contains(event)).collect()
+    };
     let exe = settings::hook_exe_path();
     let mut report = HealthReport {
         installed,
@@ -705,6 +733,16 @@ async fn hooks_health(app: AppHandle, provider: Option<agent_hooks::Provider>) -
         error: None,
         status_line,
     };
+    // The file the hooks are in can't be read: said first, whatever the relay does.
+    let with_read_error = |mut report: HealthReport| {
+        if let Some(read) = &read_error {
+            report.error = Some(match report.error.take() {
+                Some(other) => format!("{read} {other}"),
+                None => read.clone(),
+            });
+        }
+        report
+    };
     if !report.relay_exists {
         report.error = Some(
             pick(
@@ -713,7 +751,7 @@ async fn hooks_health(app: AppHandle, provider: Option<agent_hooks::Provider>) -
             )
             .into(),
         );
-        return report;
+        return with_read_error(report);
     }
 
     let nonce = format!("{:x}-{}", audit::now_ms(), std::process::id());
@@ -761,7 +799,7 @@ async fn hooks_health(app: AppHandle, provider: Option<agent_hooks::Provider>) -
     if provider == Some(agent_hooks::Provider::Codex) {
         report.codex_activity = app.state::<Health>().codex_activity.lock().unwrap().clone();
     }
-    report
+    with_read_error(report)
 }
 
 #[tauri::command]
@@ -1061,7 +1099,7 @@ async fn settings_import(app: AppHandle) -> Result<Option<Settings>, String> {
     let Some(path) = dialog.blocking_pick_file().and_then(|p| p.into_path().ok()) else { return Ok(None) };
     let bytes = std::fs::read(&path).map_err(|e| e.to_string())?;
     let mut imported = settings::parse_import(&bytes)?;
-    imported.hooks_installed = hooks::status().installed;
+    imported.hooks_installed = hooks_installed_now(&hooks::status(), current(&app).hooks_installed);
     imported.onboarded |= current(&app).onboarded;
     if let Some(copy) = settings::keep_copy() {
         log::line(format!(
@@ -1080,7 +1118,7 @@ async fn settings_import(app: AppHandle) -> Result<Option<Settings>, String> {
 #[tauri::command]
 fn settings_reset(app: AppHandle) -> Result<Settings, String> {
     let fresh = Settings {
-        hooks_installed: hooks::status().installed,
+        hooks_installed: hooks_installed_now(&hooks::status(), current(&app).hooks_installed),
         onboarded: current(&app).onboarded,
         ..Settings::default()
     };
@@ -1530,6 +1568,31 @@ fn context() -> tauri::Context<tauri::Wry> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn an_unreadable_claude_settings_file_says_nothing_about_the_hooks() {
+        let status = |installed: bool, read_error: Option<&str>| hooks::HookStatus {
+            installed,
+            settings_path: String::new(),
+            hook_path: String::new(),
+            hook_ready: true,
+            events: Vec::new(),
+            stale: false,
+            foreign_status_line: false,
+            git_bash_only: false,
+            read_error: read_error.map(String::from),
+        };
+        // Readable: the file wins over the record.
+        assert!(hooks_installed_now(&status(true, None), false));
+        assert!(!hooks_installed_now(&status(false, None), true));
+        assert!(hooks_lost(&status(false, None), true));
+        assert!(!hooks_lost(&status(true, None), true));
+        // Unreadable: the record stands, and nothing is called lost.
+        let unreadable = status(false, Some("not JSON"));
+        assert!(hooks_installed_now(&unreadable, true));
+        assert!(!hooks_installed_now(&unreadable, false));
+        assert!(!hooks_lost(&unreadable, true));
+    }
+
     /// The commands `run()` registers, read from this file.
     fn registered_commands() -> Vec<String> {
         let src = include_str!("lib.rs");
@@ -1668,6 +1731,7 @@ mod tests {
             settings: Settings::default(),
             system_lang: "en",
             hooks_lost: false,
+            hooks_unreadable: false,
             agents_lost: vec![agent_hooks::Provider::Codex, agent_hooks::Provider::Cursor],
             screen: ScreenInfo { x: 0.0, y: 0.0, width: 1920.0, height: 1080.0, scale: 1.0 },
             version: String::new(),

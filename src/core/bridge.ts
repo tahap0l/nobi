@@ -45,6 +45,11 @@ export interface BootInfo {
   /** Hooks were installed before but are gone from ~/.claude/settings.json now. */
   hooksLost: boolean;
   /**
+   * ~/.claude/settings.json is there but can't be read or parsed, so nobody
+   * can tell whether the hooks are in it. Absent from older builds.
+   */
+  hooksUnreadable?: boolean;
+  /**
    * Codex and Cursor connections the move from Nöbetçi took out (its
    * uninstaller, which the Windows installer runs, removed their entries), for
    * two weeks after the move. Settings says so until they are connected again.
@@ -76,6 +81,11 @@ export interface HookStatus {
   events: string[];
   /** Some entry points at an old relay path. */
   stale: boolean;
+  /**
+   * The file is there but couldn't be read or parsed: `installed`, `events`
+   * and `stale` then say nothing about it. Absent from older builds.
+   */
+  readError?: string | null;
   /** settings.json has someone else's status line; Nobi leaves it alone. */
   foreignStatusLine?: boolean;
   /**
@@ -104,6 +114,8 @@ export interface AgentHookStatus {
   hookReady: boolean;
   events: string[];
   stale: boolean;
+  /** As in HookStatus: the agent's file is there but couldn't be read or parsed. */
+  readError?: string | null;
 }
 
 export type AgentHookPreview = HookPreview;

@@ -290,11 +290,14 @@ function providerCard(state: ProviderState): HTMLElement {
             h(
               "div",
               { class: "pill-row" },
-              pill(
-                status.installed ? "ok" : "warn",
-                status.installed ? t("agents.statusInstalled") : t("agents.statusMissing"),
-                status.installed ? "check" : "warn",
-              ),
+              // A file that can't be read says nothing about the connection either way.
+              status.readError
+                ? pill("bad", t("agents.statusUnreadable"), "warn")
+                : pill(
+                    status.installed ? "ok" : "warn",
+                    status.installed ? t("agents.statusInstalled") : t("agents.statusMissing"),
+                    status.installed ? "check" : "warn",
+                  ),
               pill(
                 status.hookReady ? "ok" : "bad",
                 status.hookReady ? t("agents.relayReady") : t("agents.relayMissing"),
@@ -309,8 +312,13 @@ function providerCard(state: ProviderState): HTMLElement {
               h("dt", { text: t("agents.path") }),
               h("dd", {}, h("code", { class: "mono path", text: status.settingsPath })),
               h("dt", { text: t("agents.events") }),
-              h("dd", { text: status.events.length ? status.events.join(", ") : t("agents.empty") }),
+              h("dd", {
+                text: status.events.length ? status.events.join(", ") : status.readError ? "—" : t("agents.empty"),
+              }),
             ),
+            status.readError
+              ? notice("error", t("agents.unreadable"), " ", h("span", { class: "verbatim", text: status.readError }))
+              : null,
             // One "relay missing" is enough as a pill; this says what to do about it.
             !status.hookReady ? notice("error", t("err.relayMissing")) : null,
           ),

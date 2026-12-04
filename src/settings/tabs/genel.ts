@@ -59,6 +59,8 @@ function hookTile(): HTMLElement {
   const base = { ic: "claude" as const, label: t("genel.glance.claude"), to: "claude" as const };
   if (!cache.hookStatusLoaded) return tile({ ...base, value: "…", sub: t("genel.glance.checking") });
   if (!hs) return tile({ ...base, value: t("genel.glance.unknown"), sub: t("genel.glance.noStatus"), tone: "muted" });
+  if (hs.readError)
+    return tile({ ...base, value: t("genel.glance.unknown"), sub: t("genel.glance.unreadable"), tone: "bad" });
   if (hs.stale) return tile({ ...base, value: t("genel.glance.reinstall"), sub: t("genel.glance.stale"), tone: "bad" });
   if (hs.installed)
     return tile({

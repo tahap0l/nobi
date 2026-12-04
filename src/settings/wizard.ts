@@ -233,6 +233,17 @@ function connectStatus(): HTMLElement {
       relay,
       gitBash,
     );
+  // An install would only be refused for the same reason: say why, and read it
+  // again once the file is fixed.
+  if (hs.readError)
+    return h(
+      "div",
+      { class: "wz-connect-box" },
+      notice("error", t("claude.unreadable"), " ", h("span", { class: "verbatim", text: hs.readError })),
+      button(t("claude.btn.recheck"), { kind: "primary", icon: "reset", fk: "wz:recheck", onClick: reload }),
+      relay,
+      gitBash,
+    );
   if (hs.stale)
     return h(
       "div",

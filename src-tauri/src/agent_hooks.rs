@@ -98,6 +98,9 @@ pub struct Status {
     pub hook_ready: bool,
     pub events: Vec<String>,
     pub stale: bool,
+    /// The agent's file is there but couldn't be read or parsed: whether
+    /// Nobi's entries are in it is unknown (`hooks::HookStatus::read_error`).
+    pub read_error: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -319,7 +322,10 @@ fn installed_events(provider: Provider, settings: &Value) -> (Vec<String>, bool)
 }
 
 pub fn status(provider: Provider) -> Status {
-    let current = snapshot(&provider.settings_path()).map(|(value, _)| value).unwrap_or_else(|_| json!({}));
+    let (current, read_error) = match snapshot(&provider.settings_path()) {
+        Ok((value, _)) => (value, None),
+        Err(err) => (json!({}), Some(err)),
+    };
     let (events, mut stale) = installed_events(provider, &current);
     if !events.is_empty() {
         stale |=
@@ -334,6 +340,7 @@ pub fn status(provider: Provider) -> Status {
         hook_ready: hook_path.exists(),
         events,
         stale,
+        read_error,
     }
 }
 
@@ -537,6 +544,15 @@ mod tests {
         let path = Provider::Codex.settings_path();
         assert_eq!(path, codex_home.join("hooks.json"));
         assert_eq!(Provider::Cursor.settings_path(), home.dir.join(".cursor").join("hooks.json"));
+
+        // No file: nothing wrong. A broken one: unknown, and the status says why.
+        assert!(status(Provider::Cursor).read_error.is_none());
+        let cursor = Provider::Cursor.settings_path();
+        std::fs::create_dir_all(cursor.parent().unwrap()).unwrap();
+        std::fs::write(&cursor, b"{\"hooks\": {").unwrap();
+        let broken = status(Provider::Cursor);
+        assert!(broken.read_error.is_some() && !broken.installed);
+        std::fs::remove_file(&cursor).unwrap();
 
         // A CRLF file with somebody else's hook. A Codex preview never applies
         // to Cursor, nor in the other direction.

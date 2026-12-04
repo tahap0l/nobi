@@ -12,8 +12,10 @@
 // mock reports), ?fresh=1 (not onboarded yet: the wizard opens),
 // ?platform=macos|linux (the wording of another OS; on Linux the island also
 // approves no hold, D23). Failure switches, to see every error path without a
-// broken machine: ?relay=missing, ?previewError=1 (settings.json is not valid
-// JSON), ?noFile=1 (no settings.json yet, so no backup), ?foreignStatus=1
+// broken machine: ?relay=missing, ?previewError=1 (settings.json and the
+// agents' files are not valid JSON: the status says it can't tell whether the
+// hooks are there, as Rust's does, the island says so at start, and a preview
+// is refused), ?noFile=1 (no settings.json yet, so no backup), ?foreignStatus=1
 // (someone else's status line), ?loadError=1 (the app's own settings file was
 // unreadable at start) or =partial (only some values were),
 // ?saveError=unreadable|failed (as in Rust, a save, reset or import takes
@@ -1555,6 +1557,12 @@ export function createMockApi(): Api {
     changes(diffText)
       ? { diff: diffText, backup: backupPath(settingsPath), settingsPath, fingerprint }
       : { diff: L(["Değişiklik yok.", "No change."]), backup: null, settingsPath, fingerprint };
+  /** What hooks.rs / agent_hooks.rs say about a file they can't parse (serde's words stay English). */
+  const unparseable = (path: string) =>
+    L([
+      `${path} geçerli bir JSON değil (expected value at line 3 column 5). Düzeltip ya da taşıyıp tekrar dene — Nobi üzerine yazmayacak.`,
+      `${path} isn't valid JSON (expected value at line 3 column 5). Fix or move it, then try again — Nobi won't overwrite it.`,
+    ]);
   const invalidJson = () =>
     new Error(
       L([
@@ -1606,7 +1614,8 @@ export function createMockApi(): Api {
   const agentStatus = (provider: AgentProvider): AgentHookStatus => {
     const existing = agentStatuses.get(provider);
     if (existing) return existing;
-    const legacy = staleAgents.includes(provider);
+    // A file that can't be parsed hides whatever is in it (agent_hooks.rs `status`).
+    const legacy = staleAgents.includes(provider) && !previewError;
     const status: AgentHookStatus = {
       provider,
       installed: legacy,
@@ -1756,16 +1765,17 @@ export function createMockApi(): Api {
   let history = makeHistory(settings, lang0);
   // ?lost=1: hooks were installed once, then something rewrote settings.json.
   const lost = q.get("lost") === "1";
+  // ?previewError=1: a file that can't be parsed hides whatever is in it (hooks.rs `status`).
+  const noneThere = q.get("fresh") === "1" || lost || previewError;
   let hookStatus: HookStatus = {
-    installed: q.get("fresh") !== "1" && !lost,
+    installed: !noneThere,
     settingsPath: `${HOME}\\.claude\\settings.json`,
     hookPath: `${HOME}\\AppData\\Local\\Nobi\\bin\\nobi-hook.exe`,
     hookReady: !relayMissing,
-    events:
-      q.get("fresh") === "1" || lost
-        ? []
-        : ALL_EVENTS.filter((e) => !["StopFailure", "SubagentStart", "SubagentStop", "StatusLine"].includes(e)),
-    stale: q.get("stale") === "1",
+    events: noneThere
+      ? []
+      : ALL_EVENTS.filter((e) => !["StopFailure", "SubagentStart", "SubagentStop", "StatusLine"].includes(e)),
+    stale: q.get("stale") === "1" && !previewError,
     foreignStatusLine: foreignStatus,
     // ?gitBash=1: a Windows profile path no hook command runs in both shells.
     gitBashOnly: q.get("gitBash") === "1" && platform === "windows",
@@ -1829,7 +1839,8 @@ export function createMockApi(): Api {
     boot: async () => ({
       settings: clone(settings),
       systemLang,
-      hooksLost: lost,
+      hooksLost: lost && !previewError,
+      hooksUnreadable: previewError,
       agentsLost: [...lostAgents],
       screen: { x: 0, y: 0, width: 1920, height: 1080, scale: 1.5 },
       version,
@@ -1868,8 +1879,12 @@ export function createMockApi(): Api {
     },
     closeSettingsWindow: async () => {},
     settingsVisible: async () => true,
-    hooksStatus: async () => clone(hookStatus),
-    agentHooksStatus: async (provider: AgentProvider) => clone(agentStatus(provider)),
+    hooksStatus: async () =>
+      clone({ ...hookStatus, readError: previewError ? unparseable(hookStatus.settingsPath) : null }),
+    agentHooksStatus: async (provider: AgentProvider) => {
+      const status = agentStatus(provider);
+      return clone({ ...status, readError: previewError ? unparseable(status.settingsPath) : null });
+    },
     agentHooksPreview: async (provider: AgentProvider, install: boolean): Promise<HookPreview> => {
       await delay(120);
       const status = agentStatus(provider);

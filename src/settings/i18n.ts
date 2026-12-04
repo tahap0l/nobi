@@ -228,6 +228,7 @@ const M = {
   "genel.glance.checking": ["Kontrol ediliyor", "Checking"],
   "genel.glance.unknown": ["Bilinmiyor", "Unknown"],
   "genel.glance.noStatus": ["Durum okunamadı", "Couldn't read status"],
+  "genel.glance.unreadable": ["settings.json okunamıyor", "settings.json can't be read"],
   "genel.glance.reinstall": ["Yeniden kur", "Reinstall"],
   "genel.glance.stale": ["Eski konuma işaret eden girdi var", "An entry points to an old location"],
   "genel.glance.connected": ["Bağlı", "Connected"],
@@ -342,6 +343,7 @@ const M = {
   "agents.pill.showOnly": ["Yalnız gösterir", "Display only"],
   "agents.statusInstalled": ["Hook kayıtları var", "Hook entries present"],
   "agents.statusMissing": ["Bağlı değil", "Not connected"],
+  "agents.statusUnreadable": ["Dosya okunamıyor", "Can't read the file"],
   "agents.path": ["Ayar dosyası", "Settings file"],
   "agents.events": ["İzlenen olaylar", "Watched events"],
   "agents.relayReady": ["Relay hazır", "Relay ready"],
@@ -388,6 +390,10 @@ const M = {
   "agents.web.guide": ["Kurulum kılavuzunu aç", "Open the setup guide"],
   "agents.web.guideTitle": ["Kılavuz tarayıcıda, GitHub'da açılır.", "The guide opens in your browser, on GitHub."],
   "agents.readFailed": ["Ajan bağlantı durumu okunamadı.", "Couldn't read agent connection status."],
+  "agents.unreadable": [
+    "Nobi bu ajanın dosyasını okuyamıyor; bağlantının kurulu olup olmadığını bilemez ve dosyaya dokunmaz. Ajan da okuyamıyorsa hook'ları çalışmaz:",
+    "Nobi can't read this agent's file, so it can't tell whether the connection is there, and it won't touch it. If the agent can't read it either, its hooks don't run:",
+  ],
   "agents.install": ["Bağla…", "Connect…"],
   "agents.update": ["Bağlantıyı güncelle…", "Update connection…"],
   "agents.remove": ["Bağlantıyı kaldır…", "Remove connection…"],
@@ -592,6 +598,7 @@ const M = {
   "claude.statusFailed": ["Hook durumu okunamadı.", "Couldn't read the hook status."],
   "claude.pill.installed": ["Hook'lar kurulu", "Hooks installed"],
   "claude.pill.notInstalled": ["Hook'lar kurulu değil", "Hooks not installed"],
+  "claude.pill.unreadable": ["settings.json okunamıyor", "Can't read settings.json"],
   "claude.pill.relayReady": ["Relay hazır", "Relay ready"],
   "claude.pill.relayMissing": ["Relay bulunamadı", "Relay not found"],
   "claude.pill.stale": [
@@ -599,6 +606,10 @@ const M = {
     "A hook setting is out of date. Reinstall it.",
   ],
   "claude.noEntries": ["settings.json'da Nobi girdisi yok.", "No Nobi entries in settings.json."],
+  "claude.unreadable": [
+    "Nobi bu dosyayı okuyamıyor; hook'ların kurulu olup olmadığını bilemez ve dosyaya dokunmaz. Claude Code da okuyamıyorsa hiçbir hook çalışmaz:",
+    "Nobi can't read this file, so it can't tell whether the hooks are there, and it won't touch it. If Claude Code can't read it either, no hooks run:",
+  ],
   // Windows only (hooks_status.gitBashOnly): the relay's path has $, a backtick, or spaces with no short name.
   "claude.gitBashOnly": [
     "Hook'lar yalnızca Claude Code'un Git Bash kullandığı yerde çalışır.",
@@ -701,6 +712,7 @@ const M = {
   "claude.btn.install": ["Hook'ları kur…", "Install hooks…"],
   "claude.btn.health": ["Sağlık testi", "Health check"],
   "claude.btn.show": ["settings.json'u göster", "Show settings.json"],
+  "claude.btn.recheck": ["Yeniden oku", "Read it again"],
   "claude.btn.remove": ["Kaldır…", "Remove…"],
   "claude.never": [
     "Sen onaylamadan hiçbir şey yazılmaz: önce fark gösterilir, tarihli yedek alınır, dosya arada değişirse yazma reddedilir.",

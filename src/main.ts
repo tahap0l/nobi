@@ -100,6 +100,7 @@ async function main() {
 
   // Hooks that were installed but have disappeared: say so once the greeting is done.
   if (boot?.hooksLost) window.setTimeout(() => island.flash(t("fl.hooksLost"), "warn"), 4500);
+  if (boot?.hooksUnreadable) window.setTimeout(() => island.flash(t("fl.hooksUnreadable"), "warn"), 4500);
 
   const demo = demoBuild && !IS_TAURI
     ? new URLSearchParams(location.search).get("demo") ?? (import.meta.env.VITE_WEB_DEMO === "1" ? "overview" : null)

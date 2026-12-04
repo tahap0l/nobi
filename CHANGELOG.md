@@ -258,6 +258,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **An unreadable settings.json is no longer taken for missing hooks.** When Claude Code's
+  `settings.json` (or Codex's, Cursor's or Gemini CLI's file) was there but couldn't be read or
+  parsed — a hand edit with a stray comma, a lock, a change of owner — Settings said "Hooks not
+  installed" and "No Nobi entries", and at start the island said the hooks had been removed and
+  offered to reinstall them, which the preview then refused. Settings, the setup wizard and the
+  General tab now say the file can't be read and why, offer to read it again once it is fixed, and
+  the island says so at start instead; the health check puts the read error first and lists no
+  events as missing. Nobi still never writes a file it can't read.
 - **A history that can't be read or written says so.** If the history file couldn't be opened — a
   lock held by another program, a change of owner or mode, a network home — History said "No
   decisions recorded yet", the stats showed zeros, and every new decision went unrecorded with only
