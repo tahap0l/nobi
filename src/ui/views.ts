@@ -21,6 +21,7 @@ import { placed, t, type HandBackPlace } from "../i18n/island";
 import { HEADER_H, PANEL_H } from "../island/layout";
 import { clear, h, icon } from "./dom";
 import { reveal as appendRevealed } from "./island-reveal";
+import { accelText } from "./keys";
 import { LEVEL_LABEL } from "./labels";
 import { SPARK_ICON, buildAssistant } from "./assistant";
 import { changeList, limitChip, limitSummary, usageView } from "./interactive";
@@ -1564,14 +1565,14 @@ function buildApproval(actions: ViewActions): ViewHost {
     const hints: string[] = [];
     // Decided elsewhere (D23): the note above says where; no hold to explain.
     if (terminalOnly(a)) {
-      if (keys.deny) hints.push(t("ap.keyDeny", { key: keys.deny }));
+      if (keys.deny) hints.push(t("ap.keyDeny", { key: accelText(keys.deny, true) }));
       return hints.join(" · ");
     }
     if (needsHold(r.level)) hints.push(t("ap.holdHint", { s: fmtNum(holdFor(r.level) / 1000, 1) }));
     else hints.push(t(r.level === "low" ? "ap.heuristic" : "ap.heuristicMedium"));
-    if (keys.deny) hints.push(t("ap.keyDeny", { key: keys.deny }));
+    if (keys.deny) hints.push(t("ap.keyDeny", { key: accelText(keys.deny, true) }));
     // The allow hotkey only ever covers what is low by every count (C-2).
-    if (keys.allow && isPlainLow(a)) hints.push(t("ap.keyAllow", { key: keys.allow }));
+    if (keys.allow && isPlainLow(a)) hints.push(t("ap.keyAllow", { key: accelText(keys.allow, true) }));
     return hints.join(" · ");
   };
 

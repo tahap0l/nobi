@@ -258,6 +258,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **One shortcut, one name.** The approval card printed a shortcut as stored ("Alt+Super+D",
+  "Ctrl+Alt+Space") while Settings said Win or ⌘: both now use the same names — Win on Windows,
+  Super on Linux, ⌃⌥⇧⌘ on a Mac ("⌃⌥D: deny" on the card) — with "Boşluk" for the space bar in
+  Turkish, arrows as arrows and the numeric keypad as "Num". Only what is shown changed: stored
+  shortcuts and what is registered stay as they were.
+- **Linux says what Wayland limits.** The Shortcuts card, the full-screen quiet option and the
+  setup guide's last tip now say that on a Wayland session global shortcuts work only while an
+  X11 window has the focus and native Wayland apps in full screen aren't noticed.
 - **Cards name where the request goes.** A request cut short, an unverifiable hold and an
   empty plan said "the terminal" even for a Claude desktop app or Cursor session: they now
   name the Claude app or Cursor, like the hand-back button. Paused, requests are asked in the

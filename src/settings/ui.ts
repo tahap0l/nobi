@@ -3,8 +3,9 @@
 // ever a text node.
 
 import type { RiskLevel } from "../core/bridge";
-import { fmtNum, fmtPct, getPlatform } from "../i18n/core";
+import { fmtNum, fmtPct } from "../i18n/core";
 import { h } from "../ui/dom";
+import { keyLabel } from "../ui/keys";
 import { t } from "./i18n";
 import { icon, type IconName } from "./icons";
 
@@ -609,22 +610,12 @@ export function pill(kind: "ok" | "warn" | "bad" | "muted", text: string, ic?: I
   return h("span", { class: `pill pill-${kind}` }, ic ? icon(ic, 14) : h("span", { class: "pill-dot" }), text);
 }
 
-/** What a modifier is called on this keyboard: Super is Win on a PC, ⌘ on a Mac. */
-function keyName(part: string): string {
-  if (getPlatform() === "macos") {
-    const mac: Record<string, string> = { Ctrl: "⌃ Control", Alt: "⌥ Option", Shift: "⇧ Shift", Super: "⌘ Command" };
-    return mac[part] ?? part;
-  }
-  if (part === "Super") return getPlatform() === "linux" ? "Super" : "Win";
-  return part;
-}
-
 export function kbd(accel: string): HTMLElement {
   const wrap = h("span", { class: "kbd-combo" });
   const parts = accel.split("+").filter(Boolean);
   parts.forEach((p, i) => {
     if (i) wrap.append(h("span", { class: "kbd-plus", text: "+" }));
-    wrap.append(h("kbd", { text: keyName(p) }));
+    wrap.append(h("kbd", { text: keyLabel(p) }));
   });
   return wrap;
 }

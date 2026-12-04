@@ -1391,6 +1391,10 @@ const M = {
     "Her uygulamada çalışan genel kısayollar. Değiştirmek için tıkla ve tuşlara bas. macOS kısayolu tuşun yerine bağlar: harfler ABD klavyesindeki adlarıyla görünür.",
     "Global shortcuts that work in any app. Click one and press the new keys. macOS ties a shortcut to the key's position, so letters are named as on a US keyboard.",
   ],
+  "hk.desc@linux": [
+    "Her pencerede çalışan genel kısayollar; Wayland oturumunda yalnızca bir X11 penceresi öndeyken çalışır. Değiştirmek için tıkla ve tuşlara bas.",
+    "Global shortcuts that work in any window — on a Wayland session, only while an X11 window has the focus. Click one and press the new keys.",
+  ],
   "quiet.now": ["Şu an", "Now"],
   "quiet.same": [
     "Başlangıç ve bitiş aynı olduğu için sessiz saatler hiç uygulanmaz. Bütün gün sessizlik için yukarıdaki Rahatsız etme'yi aç.",
@@ -1445,6 +1449,10 @@ const M = {
   "quiet.fullscreenHint@mac": [
     "Öndeki uygulama tam ekrana geçtiğinde: oyun, sunum ya da tam ekran video.",
     "When the app in front goes full screen: a game, a presentation or a full-screen video.",
+  ],
+  "quiet.fullscreenHint@linux": [
+    "Oyun, sunum ya da tam ekran video öndeyken. Wayland oturumunda yerel Wayland uygulamaları fark edilmez; sunumlar için Rahatsız etme'yi aç.",
+    "While a game, presentation or full-screen video is in front. On a Wayland session native Wayland apps aren't noticed — use Do not disturb for presentations.",
   ],
   "sounds.title": ["Sesler", "Sounds"],
   "sounds.desc": [
@@ -1844,6 +1852,10 @@ const M = {
   "wz.done.p": ["Başlamak için birkaç ipucu:", "A few tips to get going:"],
   "wz.tip.keyBefore": ["", "Press "],
   "wz.tip.keyAfter": [" ile adayı aç ya da kapat.", " to open or close the island."],
+  "wz.tip.keyAfter@linux": [
+    " ile adayı aç ya da kapat (Wayland oturumunda bir X11 penceresi öndeyken).",
+    " to open or close the island (on a Wayland session, while an X11 window has the focus).",
+  ],
   "wz.tip.tray": ["Adayı tepsi simgesinden açabilirsin.", "Open the island from the tray icon."],
   "wz.tip.tray@mac": ["Adayı menü çubuğundaki simgeden açabilirsin.", "Open the island from the menu bar icon."],
   "wz.tip.row": [
