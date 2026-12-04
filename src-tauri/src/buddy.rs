@@ -651,6 +651,22 @@ pub fn buddy_ready(app: AppHandle) {
     cut::ready(&app);
 }
 
+/// The page played a pose of its own (a wave, a poke, nodding off, waking up):
+/// on Linux without a compositor the window's cut is read again, so the pose
+/// is not clipped to what was drawn before. Answers nothing and emits nothing.
+#[tauri::command]
+pub fn buddy_redraw(app: AppHandle) {
+    redraw(&app);
+}
+
+/// The mascot's drawing may have changed in a way no event told Rust about.
+pub fn redraw(app: &AppHandle) {
+    #[cfg(target_os = "linux")]
+    cut::again(app);
+    #[cfg(not(target_os = "linux"))]
+    let _ = app;
+}
+
 /// Ctrl + wheel on the mascot: grows or shrinks it by `step` percent.
 #[tauri::command]
 pub fn buddy_resize_by(app: AppHandle, step: i32) {

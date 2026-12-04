@@ -261,6 +261,10 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **Linux without a compositor: the desktop mascot's own poses are no longer cut off.** Its window
+  is cut to what it drew after the island's last word, so a wave on double click, a poke, the z's
+  of nodding off by itself, waking up under the pointer or a new theme's outline could fall
+  outside the cut. The mascot now asks for its shape to be read again after each of them.
 - **macOS: opening Nobi while it runs opens the island.** Finder, Launchpad, Spotlight and
   `open -a` start no second copy of a running app; the running one was told and did nothing, so
   with no Dock icon nothing visible happened. It now opens the island, as a second launch does on

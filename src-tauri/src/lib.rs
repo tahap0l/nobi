@@ -219,6 +219,10 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
     } else if prev.buddy_size != next.buddy_size {
         buddy::resize(app, next.buddy_size);
     }
+    // Another theme draws another outline (a mane, a tail).
+    if prev.mascot_theme != next.mascot_theme {
+        buddy::redraw(app);
+    }
     // The tray's check marks, wherever the change came from.
     if prev.dnd != next.dnd || prev.buddy != next.buddy {
         tray::sync(&next);
@@ -1487,6 +1491,7 @@ pub fn run() {
             buddy::buddy_reset_position,
             buddy::buddy_resize_by,
             buddy::buddy_ready,
+            buddy::buddy_redraw,
             assistant::assistant_open,
             assistant::assistant_ask,
             assistant::assistant_apps,
@@ -1753,7 +1758,7 @@ mod tests {
             | "set_openai_api_key"
             | "delete_openai_api_key"
             | "save_settings" => SETTINGS,
-            "buddy_resize_by" | "buddy_open_island" | "buddy_ready" => BUDDY,
+            "buddy_resize_by" | "buddy_open_island" | "buddy_ready" | "buddy_redraw" => BUDDY,
             // No page calls it; the tray quits.
             "quit_app" => NOBODY,
             _ => return None,

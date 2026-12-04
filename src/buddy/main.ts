@@ -54,6 +54,8 @@ const owl = new OwlEngine();
 let body = 96;
 
 let islandMood: OwlMood = "idle";
+/** Linux, where the window may be cut to what the mascot draws (`redrawn`). */
+let linux = false;
 /** The `buddy` setting: off, the window is hidden and nothing is drawn. */
 let enabled = true;
 let lastStir = performance.now();
@@ -86,9 +88,27 @@ function ratioChanged(): boolean {
   return canvas.width !== Math.round(window.innerWidth * dpr) || canvas.height !== Math.round(window.innerHeight * dpr);
 }
 
+/** At most this often the page asks for its shape to be read again; each read lasts 8 s. */
+const REDRAW_EVERY_MS = 1000;
+let redrawnAt = -Infinity;
+
+/**
+ * A pose the page plays on its own (a wave, a poke, nodding off or waking up)
+ * reaches Rust by no event: on Linux without a compositor the window is cut to
+ * what was drawn, so the page asks for the cut to be read again.
+ */
+function redrawn() {
+  if (!IS_TAURI || !linux) return;
+  const now = performance.now();
+  if (now - redrawnAt < REDRAW_EVERY_MS) return;
+  redrawnAt = now;
+  void Bridge.buddyRedraw();
+}
+
 /** Wakes the mascot up: something happened. */
 function stir() {
   lastStir = performance.now();
+  if (asleep) redrawn();
   asleep = false;
   owl.setMood(islandMood === "sleeping" ? "idle" : islandMood);
   wake();
@@ -146,6 +166,7 @@ function frame(now: number) {
   if (!asleep && mayDoze() && !carried && now - lastStir > DOZE_MS) {
     asleep = true;
     owl.setMood("sleeping");
+    redrawn();
   }
 
   owl.flight += ((carried ? 1 : 0) - owl.flight) * Math.min(1, dt * 10);
@@ -235,6 +256,7 @@ canvas.addEventListener("click", (e) => {
     pokedAt = performance.now();
     owl.poke();
     stir();
+    redrawn();
   }, POKE_DELAY_MS);
 });
 
@@ -266,6 +288,7 @@ canvas.addEventListener("dblclick", () => {
   }
   owl.wave();
   stir();
+  redrawn();
   void Bridge.buddyOpenIsland();
 });
 
@@ -361,7 +384,10 @@ async function main() {
   });
 
   const boot = await Bridge.boot();
-  if (boot) applySettings(boot.settings);
+  if (boot) {
+    linux = boot.platform === "linux";
+    applySettings(boot.settings);
+  }
   await onEvent<Settings>("settings-changed", applySettings);
   await onEvent<OwlMood>("buddy-mood", islandSays);
   await onEvent<OwlEmote>("buddy-emote", (emote) => {

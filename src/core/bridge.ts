@@ -370,6 +370,12 @@ export const Bridge = {
    * send its mood and colour, so the mascot never emits an event itself.
    */
   buddyReady: () => call<void>("buddy_ready"),
+  /**
+   * The mascot played a pose of its own (a wave, a poke, nodding off, waking
+   * up): on Linux without a compositor its window's shape is read again, so the
+   * pose is not cut to what was drawn before. Answers nothing.
+   */
+  buddyRedraw: () => call<void>("buddy_redraw"),
   // ── Assistant ─────────────────────────────────────────────────────────────
   /**
    * Opens an AI app with the prompt; `prefilled` says it went in the address,

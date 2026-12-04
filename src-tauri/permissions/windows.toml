@@ -99,10 +99,11 @@ commands.allow = [
 
 [[permission]]
 identifier = "buddy-commands"
-description = "The desktop mascot: its settings, its size, opening the island, and saying it is listening."
+description = "The desktop mascot: its settings, its size, opening the island, saying it is listening, and asking for its shape to be read again."
 commands.allow = [
   "boot",
   "buddy_resize_by",
   "buddy_open_island",
   "buddy_ready",
+  "buddy_redraw",
 ]
