@@ -9,12 +9,15 @@ mod agent_hooks;
 mod assistant;
 mod audit;
 mod buddy;
+#[cfg(test)]
+mod contract;
 mod focus;
 mod hooks;
 mod hotkeys;
 mod i18n;
 mod inputguard;
 mod island;
+mod launch;
 mod log;
 #[cfg(target_os = "macos")]
 mod mac_fullscreen;
@@ -42,7 +45,7 @@ use std::os::windows::process::CommandExt;
 use std::process::{Command, Stdio};
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use serde::Serialize;
 use serde_json::Value;
@@ -89,6 +92,13 @@ pub struct BootInfo {
     /// Hooks were installed the last time Nobi saved its settings, but are not
     /// in ~/.claude/settings.json now (removed by hand, by an uninstall, by another tool).
     hooks_lost: bool,
+    /// ~/.claude/settings.json is there but couldn't be read: whether the
+    /// hooks are in it is unknown (`hooks::HookStatus::read_error`).
+    hooks_unreadable: bool,
+    /// Codex and Cursor connections the move from Nöbetçi took out, for two
+    /// weeks after it (`agent_hooks::lost_in_move`); Settings says so until
+    /// they are connected again.
+    agents_lost: Vec<agent_hooks::Provider>,
     screen: ScreenInfo,
     version: String,
     hook_path: String,
@@ -105,20 +115,89 @@ pub struct BootInfo {
     /// from a real one: there such requests are decided in the terminal, and
     /// Rust refuses an island approval with `terminal_only` (D23).
     hold_approvals: bool,
+    /// Which agents' hooks are in their files now. The island's empty view goes
+    /// by this, not by the stored `hooksInstalled` preference; `hooks-changed`
+    /// brings it again after a connection changes.
+    hooks: HookConnections,
+}
+
+/// Which agents are connected: their hooks are in their own files now (Claude
+/// Code's as `hooks_installed_now` reads it).
+#[derive(Serialize, Clone, Copy, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+struct HookConnections {
+    claude: bool,
+    codex: bool,
+    cursor: bool,
+    gemini: bool,
+}
+
+fn hook_connections(claude: &hooks::HookStatus, recorded: bool) -> HookConnections {
+    use agent_hooks::Provider;
+    HookConnections {
+        claude: hooks_installed_now(claude, recorded),
+        codex: agent_hooks::status(Provider::Codex).installed,
+        cursor: agent_hooks::status(Provider::Cursor).installed,
+        gemini: agent_hooks::status(Provider::Gemini).installed,
+    }
+}
+
+/// Tells the island which agents are connected, after a connection changed.
+fn tell_hooks(app: &AppHandle, connections: HookConnections) {
+    let _ = app.emit_to(island::WINDOW_LABEL, "hooks-changed", connections);
+}
+
+/// Codex and Cursor connections the move from Nöbetçi took out, worked out once
+/// at start (`BootInfo::agents_lost`).
+struct AgentsLost(Vec<agent_hooks::Provider>);
+
+/// Which agents' connections the move took out: 3.0.0's Windows installer ran
+/// Nöbetçi's uninstaller as a full uninstall, whose `--remove-hooks` removed
+/// them, and nothing recorded them (later installers run it as an update,
+/// which leaves them alone). Looked for only in the two weeks after a move.
+fn agents_lost_in_move(migrated: bool) -> Vec<agent_hooks::Provider> {
+    let Some(moved_at) = migrate::recent_move().or_else(|| migrated.then(SystemTime::now)) else {
+        return Vec::new();
+    };
+    [agent_hooks::Provider::Codex, agent_hooks::Provider::Cursor]
+        .into_iter()
+        .filter(|provider| agent_hooks::lost_in_move(*provider, moved_at))
+        .collect()
+}
+
+/// Whether Nobi's hooks are installed, as Nobi records it: what settings.json
+/// says, or what was recorded before while the file can't be read — an
+/// unreadable file says nothing about the hooks in it, and a lock that passes
+/// must not clear the record.
+fn hooks_installed_now(status: &hooks::HookStatus, recorded: bool) -> bool {
+    if status.read_error.is_some() {
+        recorded
+    } else {
+        status.installed
+    }
+}
+
+/// Hooks recorded as installed are no longer in a settings.json that could be read.
+fn hooks_lost(status: &hooks::HookStatus, recorded: bool) -> bool {
+    recorded && !status.installed && status.read_error.is_none()
 }
 
 #[tauri::command]
-fn boot(app: AppHandle, shared: State<Shared>) -> BootInfo {
+fn boot(app: AppHandle, shared: State<Shared>, agents_lost: State<AgentsLost>) -> BootInfo {
     let mut settings = shared.settings.lock().unwrap().clone();
-    // The real state of ~/.claude/settings.json wins over whatever we stored.
-    let installed = hooks::status().installed;
-    let hooks_lost = settings.hooks_installed && !installed;
-    settings.hooks_installed = installed;
+    // The real state of ~/.claude/settings.json wins over whatever we stored —
+    // when it can be read.
+    let status = hooks::status();
+    let hooks_lost = hooks_lost(&status, settings.hooks_installed);
+    let hooks = hook_connections(&status, settings.hooks_installed);
+    settings.hooks_installed = hooks_installed_now(&status, settings.hooks_installed);
     let screen = island::screen_info(&app, &settings.screen);
     BootInfo {
         settings,
         system_lang: i18n::system_lang(),
         hooks_lost,
+        hooks_unreadable: status.read_error.is_some(),
+        agents_lost: agents_lost.0.clone(),
         screen,
         version: env!("CARGO_PKG_VERSION").to_string(),
         hook_path: settings::hook_exe_path().to_string_lossy().to_string(),
@@ -126,6 +205,7 @@ fn boot(app: AppHandle, shared: State<Shared>) -> BootInfo {
         fullscreen_supported: sys::FULLSCREEN_SUPPORTED,
         settings_load_error: settings::load_problem(),
         hold_approvals: inputguard::vouches_for_holds(),
+        hooks,
     }
 }
 
@@ -173,12 +253,22 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
     } else if prev.buddy_size != next.buddy_size {
         buddy::resize(app, next.buddy_size);
     }
+    // Another theme draws another outline (a mane, a tail).
+    if prev.mascot_theme != next.mascot_theme {
+        buddy::redraw(app);
+    }
+    // The tray's check marks, wherever the change came from.
+    if prev.dnd != next.dnd || prev.buddy != next.buddy {
+        tray::sync(&next);
+    }
     if prev.screen != next.screen || prev.position != next.position {
         let collapsed = shared.gate.collapsed.load(Ordering::Relaxed);
         apply_geometry(app, &next, collapsed);
     }
     if prev.language != next.language {
         i18n::apply(&next.language);
+        // The relay's status line speaks it too.
+        hooks::note_language();
         tray::relabel(app);
         if let Some(win) = settings_window(app) {
             let _ = win.set_title(pick("Nobi — Settings", "Nobi — Ayarlar"));
@@ -326,6 +416,24 @@ fn set_dnd(app: AppHandle, on: bool) {
     }
 }
 
+/// The focus timer's length, from the island's − / +. The island renders text
+/// an agent controls, so it changes this one preference and never hands in a
+/// whole settings object: the safety settings are the settings window's alone.
+#[tauri::command]
+fn set_focus_minutes(app: AppHandle, minutes: u32) {
+    let s = current(&app);
+    let next = with_focus_minutes(s.clone(), minutes);
+    if next.focus_minutes != s.focus_minutes {
+        store(&app, next);
+    }
+}
+
+/// `s` with only its focus length changed, kept to 5–180 minutes.
+fn with_focus_minutes(mut s: Settings, minutes: u32) -> Settings {
+    s.focus_minutes = minutes.clamp(settings::FOCUS_MINUTES.0, settings::FOCUS_MINUTES.1);
+    s
+}
+
 /// Why the island should stay quiet right now: "dnd", "hours", "fullscreen" or null.
 #[tauri::command]
 fn quiet_state(app: AppHandle) -> Option<&'static str> {
@@ -393,10 +501,12 @@ fn open_folder_in_editor(p: &str) -> bool {
 /// Linux: VS Code when it is on PATH, the file manager otherwise.
 #[cfg(target_os = "linux")]
 fn open_folder_in_editor(p: &str) -> bool {
-    if sys::command("code").arg(p).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().is_ok() {
+    if sys::spawn_detached(sys::command("code").arg(p).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()))
+        .is_ok()
+    {
         return true;
     }
-    sys::command("xdg-open").arg(p).spawn().is_ok()
+    sys::spawn_detached(sys::command("xdg-open").arg(p)).is_ok()
 }
 
 #[cfg(target_os = "macos")]
@@ -410,6 +520,74 @@ fn open_folder_in_editor(p: &str) -> bool {
             let vscode = Command::new("/usr/bin/open").args(["-b", "com.microsoft.VSCode"]).arg(&dir).status();
             if !vscode.is_ok_and(|s| s.success()) {
                 let _ = Command::new("/usr/bin/open").arg(&dir).status();
+            }
+        })
+        .is_ok()
+}
+
+/// Whether `path` is a file the island may open: an absolute path to an
+/// existing regular file (not a folder, link, device or socket) on a local disk.
+fn openable_file(path: &str) -> bool {
+    let p = std::path::Path::new(path);
+    p.is_absolute() && on_local_disk(p) && std::fs::symlink_metadata(p).is_ok_and(|m| m.is_file())
+}
+
+/// Windows: drive-letter paths only. Merely looking at `\\server\share\…`
+/// signs in to that server, so a network path is refused before it is touched.
+#[cfg(windows)]
+fn on_local_disk(p: &std::path::Path) -> bool {
+    use std::path::{Component, Prefix};
+    matches!(
+        p.components().next(),
+        Some(Component::Prefix(pre)) if matches!(pre.kind(), Prefix::Disk(_) | Prefix::VerbatimDisk(_))
+    )
+}
+
+#[cfg(not(windows))]
+fn on_local_disk(_: &std::path::Path) -> bool {
+    true
+}
+
+/// Opens a file a session changed in VS Code when it is installed, and shows
+/// it in Explorer / Finder / the file manager otherwise. Never the system's
+/// "open" on the file itself, which would run a script or an installer. The
+/// path is absolute, so it can never be read as an option.
+#[tauri::command]
+fn open_changed_file(path: String) -> bool {
+    openable_file(&path) && open_file_in_editor(&path)
+}
+
+#[cfg(windows)]
+fn open_file_in_editor(p: &str) -> bool {
+    if let Some(code) = find_on_path("code") {
+        if quiet_spawn(Command::new(code).arg(p)).spawn().is_ok() {
+            return true;
+        }
+    }
+    reveal(std::path::Path::new(p), true)
+}
+
+#[cfg(target_os = "linux")]
+fn open_file_in_editor(p: &str) -> bool {
+    if sys::spawn_detached(sys::command("code").arg(p).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()))
+        .is_ok()
+    {
+        return true;
+    }
+    reveal(std::path::Path::new(p), true)
+}
+
+#[cfg(target_os = "macos")]
+fn open_file_in_editor(p: &str) -> bool {
+    // Only VS Code by its bundle id (`open` alone would run a script), and off
+    // the main thread: `open -b` waits while VS Code starts.
+    let file = p.to_string();
+    std::thread::Builder::new()
+        .name("open-file".into())
+        .spawn(move || {
+            let vscode = Command::new("/usr/bin/open").args(["-b", "com.microsoft.VSCode"]).arg(&file).status();
+            if !vscode.is_ok_and(|s| s.success()) {
+                let _ = Command::new("/usr/bin/open").arg("-R").arg(&file).status();
             }
         })
         .is_ok()
@@ -482,7 +660,7 @@ fn reveal(path: &std::path::Path, select: bool) -> bool {
 #[cfg(target_os = "linux")]
 fn reveal(path: &std::path::Path, select: bool) -> bool {
     let dir = if select { path.parent().unwrap_or(path) } else { path };
-    sys::command("xdg-open").arg(dir).spawn().is_ok()
+    sys::spawn_detached(sys::command("xdg-open").arg(dir)).is_ok()
 }
 
 #[cfg(target_os = "macos")]
@@ -493,7 +671,7 @@ fn reveal(path: &std::path::Path, select: bool) -> bool {
     } else {
         cmd.arg(path.parent().filter(|_| select).unwrap_or(path));
     }
-    cmd.spawn().is_ok()
+    sys::spawn_detached(&mut cmd).is_ok()
 }
 
 #[tauri::command]
@@ -527,8 +705,10 @@ fn hooks_apply(app: AppHandle, install: bool, fingerprint: String) -> Result<Opt
     // every event unticked removed them all.
     let status = hooks::status();
     let mut s = current(&app);
-    s.hooks_installed = status.installed;
+    s.hooks_installed = hooks_installed_now(&status, s.hooks_installed);
+    let connections = hook_connections(&status, s.hooks_installed);
     store(&app, s);
+    tell_hooks(&app, connections);
     log::line(format!("hooks written: {}", if status.installed { status.events.join(", ") } else { "none".into() }));
     Ok(backup)
 }
@@ -558,11 +738,11 @@ struct HealthReport {
 /// Checks hook entries and sends a ping through the installed relay.
 #[tauri::command]
 async fn hooks_health(app: AppHandle, provider: Option<agent_hooks::Provider>) -> HealthReport {
-    let (installed, settings_path, events_installed, stale, wanted, status_line) = match provider {
+    let (installed, settings_path, events_installed, stale, wanted, status_line, read_error) = match provider {
         Some(provider) => {
             let status = agent_hooks::status(provider);
             let wanted = provider.events().iter().map(|(event, _)| (*event).to_string()).collect();
-            (status.installed, status.settings_path, status.events, status.stale, wanted, None)
+            (status.installed, status.settings_path, status.events, status.stale, wanted, None, status.read_error)
         }
         None => {
             let status = hooks::status();
@@ -578,10 +758,16 @@ async fn hooks_health(app: AppHandle, provider: Option<agent_hooks::Provider>) -
             if status.foreign_status_line {
                 wanted.retain(|e| e != hooks::STATUS_LINE);
             }
-            (status.installed, status.settings_path, status.events, status.stale, wanted, Some(line))
+            let read_error = status.read_error;
+            (status.installed, status.settings_path, status.events, status.stale, wanted, Some(line), read_error)
         }
     };
-    let events_missing = wanted.into_iter().filter(|event| !events_installed.contains(event)).collect();
+    // An unreadable file: which events are in it is unknown, not missing.
+    let events_missing = if read_error.is_some() {
+        Vec::new()
+    } else {
+        wanted.into_iter().filter(|event| !events_installed.contains(event)).collect()
+    };
     let exe = settings::hook_exe_path();
     let mut report = HealthReport {
         installed,
@@ -597,6 +783,16 @@ async fn hooks_health(app: AppHandle, provider: Option<agent_hooks::Provider>) -
         error: None,
         status_line,
     };
+    // The file the hooks are in can't be read: said first, whatever the relay does.
+    let with_read_error = |mut report: HealthReport| {
+        if let Some(read) = &read_error {
+            report.error = Some(match report.error.take() {
+                Some(other) => format!("{read} {other}"),
+                None => read.clone(),
+            });
+        }
+        report
+    };
     if !report.relay_exists {
         report.error = Some(
             pick(
@@ -605,7 +801,7 @@ async fn hooks_health(app: AppHandle, provider: Option<agent_hooks::Provider>) -
             )
             .into(),
         );
-        return report;
+        return with_read_error(report);
     }
 
     let nonce = format!("{:x}-{}", audit::now_ms(), std::process::id());
@@ -633,11 +829,19 @@ async fn hooks_health(app: AppHandle, provider: Option<agent_hooks::Provider>) -
             }
             let _ = child.wait();
             if report.roundtrip_ms.is_none() {
+                // A named pipe on Windows, a Unix socket elsewhere.
                 report.error = Some(
-                    pick(
-                        "The relay ran, but the ping never reached the pipe.",
-                        "Relay çalıştı ama ping pipe'a ulaşmadı.",
-                    )
+                    if cfg!(windows) {
+                        pick(
+                            "The relay ran, but the ping never reached the pipe.",
+                            "Relay çalıştı ama ping pipe'a ulaşmadı.",
+                        )
+                    } else {
+                        pick(
+                            "The relay ran, but the ping never reached the socket.",
+                            "Relay çalıştı ama ping sokete ulaşmadı.",
+                        )
+                    }
                     .into(),
                 );
             }
@@ -653,7 +857,7 @@ async fn hooks_health(app: AppHandle, provider: Option<agent_hooks::Provider>) -
     if provider == Some(agent_hooks::Provider::Codex) {
         report.codex_activity = app.state::<Health>().codex_activity.lock().unwrap().clone();
     }
-    report
+    with_read_error(report)
 }
 
 #[tauri::command]
@@ -661,7 +865,7 @@ fn agent_hooks_status(provider: agent_hooks::Provider) -> agent_hooks::Status {
     agent_hooks::status(provider)
 }
 
-/// Like `hooks_preview`, for Codex's or Cursor's hooks.json.
+/// Like `hooks_preview`, for Codex's or Cursor's hooks.json or Gemini CLI's settings.json.
 #[tauri::command]
 fn agent_hooks_preview(provider: agent_hooks::Provider, install: bool) -> Result<agent_hooks::Preview, String> {
     agent_hooks::preview(provider, install)
@@ -670,12 +874,15 @@ fn agent_hooks_preview(provider: agent_hooks::Provider, install: bool) -> Result
 /// Like `hooks_apply`: exactly the previewed content, or `stale_preview`.
 #[tauri::command]
 fn agent_hooks_apply(
+    app: AppHandle,
     provider: agent_hooks::Provider,
     install: bool,
     fingerprint: String,
 ) -> Result<Option<String>, String> {
     let backup = agent_hooks::apply(provider, install, &fingerprint)?;
     log::line(format!("{} hooks {}", provider.name(), if install { "installed" } else { "removed" }));
+    let recorded = current(&app).hooks_installed;
+    tell_hooks(&app, hook_connections(&hooks::status(), recorded));
     Ok(backup)
 }
 
@@ -752,9 +959,11 @@ fn approval_allow_low(app: AppHandle, anchor: Option<pipe::Anchor>, ids: Vec<Str
 }
 
 /// The card is on screen or queued, so the long wait for a person may begin.
+/// False when the request no longer waits — acknowledged too late, or already
+/// over — and the island drops the card.
 #[tauri::command]
-fn approval_ack(app: AppHandle, request_id: String) {
-    pipe::acknowledge(&app, &request_id);
+fn approval_ack(app: AppHandle, request_id: String) -> bool {
+    pipe::acknowledge(&app, &request_id)
 }
 
 /// The card became the island's front, interactive card: approvals for it count
@@ -828,6 +1037,17 @@ fn audit_stats(
     log.stats(days, tz_offset_min, day_starts.as_deref())
 }
 
+/// Last week's recap for the island: counts from the history, nothing else. None
+/// while the history is off (it would sum up a week it didn't keep) or when
+/// `day_starts` aren't the week's eight local midnights.
+#[tauri::command(async)]
+fn island_recap(log: State<'_, audit::Log>, day_starts: Vec<f64>, tz_offset_min: i32) -> Option<audit::Recap> {
+    if !settings::load().audit_enabled {
+        return None;
+    }
+    log.recap(&day_starts, tz_offset_min)
+}
+
 /// Every project in the history, most frequent first — for filters and suggestions.
 #[tauri::command(async)]
 fn audit_projects(log: State<'_, audit::Log>) -> Vec<(String, usize)> {
@@ -858,10 +1078,21 @@ async fn audit_export(
     separator: Option<String>,
 ) -> Result<Option<String>, String> {
     let json = format == "json";
-    let entries = {
+    // Each row's offset is read with the zone as it is now (Linux reads it once otherwise).
+    crate::sys::refresh_time_zone();
+    let page = {
         let log = app.state::<audit::Log>();
-        log.query_up_to(&audit::Filter { offset: 0, ..filter }, usize::MAX).entries
+        log.query_up_to(&audit::Filter { offset: 0, ..filter }, usize::MAX)
     };
+    // An unreadable history is not an empty one: no file that says it was.
+    if let Some(err) = page.unreadable {
+        return Err(if crate::i18n::is_tr() {
+            format!("Geçmiş okunamadı: {err}")
+        } else {
+            format!("The history couldn't be read: {err}")
+        });
+    }
+    let entries = page.entries;
     let name = format!(
         "{}-{}.{}",
         pick("nobi-history", "nobi-gecmis"),
@@ -909,13 +1140,16 @@ async fn settings_export(app: AppHandle) -> Result<Option<String>, String> {
     let Some(path) = dialog.blocking_save_file().and_then(|p| p.into_path().ok()) else { return Ok(None) };
     // Marked as Nobi's, so an import can tell it from other JSON.
     let body = settings::export_json(&current(&app))?;
-    std::fs::write(&path, body).map_err(|e| e.to_string())?;
+    // As private as the settings file it copies (0600 on Unix when new).
+    settings::write_private(&path, body.as_bytes()).map_err(|e| e.to_string())?;
     Ok(Some(path.to_string_lossy().to_string()))
 }
 
 /// Loads preferences from a file. Only Nobi's own settings are accepted
 /// (`not_nobi_settings` for Claude Code's settings.json and any other JSON),
-/// and everything is re-validated. Whether hooks are installed always comes
+/// and everything is re-validated — except that a rule keeps an action or a
+/// match Nobi doesn't know, which then matches nothing (`rules::known_rule`)
+/// and is flagged in Settings until fixed. Whether hooks are installed always comes
 /// from ~/.claude/settings.json, never from the file, and an import never brings
 /// the welcome wizard back. The settings it replaces are kept in a dated copy.
 #[tauri::command]
@@ -928,7 +1162,7 @@ async fn settings_import(app: AppHandle) -> Result<Option<Settings>, String> {
     let Some(path) = dialog.blocking_pick_file().and_then(|p| p.into_path().ok()) else { return Ok(None) };
     let bytes = std::fs::read(&path).map_err(|e| e.to_string())?;
     let mut imported = settings::parse_import(&bytes)?;
-    imported.hooks_installed = hooks::status().installed;
+    imported.hooks_installed = hooks_installed_now(&hooks::status(), current(&app).hooks_installed);
     imported.onboarded |= current(&app).onboarded;
     if let Some(copy) = settings::keep_copy() {
         log::line(format!(
@@ -946,27 +1180,41 @@ async fn settings_import(app: AppHandle) -> Result<Option<Settings>, String> {
 /// are kept in a dated copy.
 #[tauri::command]
 fn settings_reset(app: AppHandle) -> Result<Settings, String> {
-    let fresh = Settings {
-        hooks_installed: hooks::status().installed,
-        onboarded: current(&app).onboarded,
-        ..Settings::default()
-    };
+    let fresh = reset_settings(
+        current(&app).onboarded,
+        hooks_installed_now(&hooks::status(), current(&app).hooks_installed),
+        sys::system_is_turkish(),
+    );
     if let Some(copy) = settings::keep_copy() {
         log::line(format!("settings reset; the previous ones are kept as {}", copy.display()));
     }
     try_store(&app, fresh)
 }
 
+/// What a reset leaves: the defaults, `onboarded` kept (a reset never brings
+/// the first-run wizard back) and the hooks as they are. The language goes
+/// back to "auto", the system's, so the ready-made deny reasons are in that
+/// language (`system_tr`), not in the one the UI is leaving: the defaults
+/// would otherwise be made while the old language is still in force.
+fn reset_settings(onboarded: bool, hooks_installed: bool, system_tr: bool) -> Settings {
+    Settings {
+        onboarded,
+        hooks_installed,
+        deny_reasons: settings::default_deny_reasons(system_tr),
+        ..Settings::default()
+    }
+}
+
 // ── Notifications and hotkeys ─────────────────────────────────────────────────
 
 /// Whether a desktop notification of `kind` may show now. Claude's session
 /// events (approval, finished, error, waiting) follow the chosen event list;
-/// `focus`, the end of the island's own focus timer, is the user's timer like
-/// an agenda reminder and needs no entry there. Never while notifications are
-/// off or it is quiet, nor while the open island already shows it if the
-/// settings say so.
+/// `focus`, the end of the island's own focus timer, and `agenda`, a reminder
+/// (`agenda.rs`), are the user's own timers and need no entry there. Never
+/// while notifications are off or it is quiet, nor while the open island
+/// already shows it if the settings say so.
 fn notification_wanted(s: &Settings, kind: &str, island_visible: bool, quiet: bool) -> bool {
-    let listed = kind == "focus" || s.toast_events.iter().any(|event| event == kind);
+    let listed = matches!(kind, "focus" | "agenda") || s.toast_events.iter().any(|event| event == kind);
     s.toast_enabled && listed && !quiet && !(s.toast_only_when_hidden && island_visible)
 }
 
@@ -1079,6 +1327,7 @@ fn create_settings_window(app: &AppHandle) {
                 tauri::WindowEvent::CloseRequested { api, .. } => {
                     api.prevent_close();
                     let _ = hidden.hide();
+                    let _ = handle.emit_to("settings", "settings-visible", false);
                     handle.state::<audit::Log>().forget();
                 }
                 // The island is always on top and, open, covers the top-centre of
@@ -1109,6 +1358,17 @@ pub fn show_settings_window(app: &AppHandle, tab: Option<&str>) {
     let _ = win.unminimize();
     let _ = win.show();
     let _ = win.set_focus();
+    let _ = app.emit_to("settings", "settings-visible", true);
+}
+
+/// Whether the settings window is on screen. Its page asks once at start (the
+/// window may have been shown before the page listened) and then follows
+/// `settings-visible`, sent whenever Rust shows or hides the window: WebView2
+/// goes on reporting a hidden window's page as visible, so the page's own
+/// `visibilitychange` cannot be relied on to stop what it animates.
+#[tauri::command]
+fn settings_visible(app: AppHandle) -> bool {
+    settings_window(&app).and_then(|win| win.is_visible().ok()).unwrap_or(true)
 }
 
 #[tauri::command]
@@ -1122,6 +1382,7 @@ fn close_settings_window(app: AppHandle) {
     if let Some(win) = settings_window(&app) {
         let _ = win.hide();
     }
+    let _ = app.emit_to("settings", "settings-visible", false);
     // The History tab is the only reader of the parsed history.
     app.state::<audit::Log>().forget();
 }
@@ -1130,12 +1391,13 @@ fn close_settings_window(app: AppHandle) {
 ///
 /// `--remove-hooks` is what the Windows uninstaller calls (and what anybody can
 /// run by hand): it takes Nobi's own entries out of Claude Code's
-/// settings.json and Codex's and Cursor's hooks.json, each with a dated backup,
-/// and leaves every other setting and every other tool's hooks as they are.
-/// Hooks pointing at a relay that no longer exists make each tool report an
-/// error on every event (Cursor's would refuse every command).
+/// settings.json, Codex's and Cursor's hooks.json and Gemini CLI's
+/// settings.json, each with a dated backup, and leaves every other setting and
+/// every other tool's hooks as they are. Hooks pointing at a relay that no
+/// longer exists make each tool report an error (Gemini CLI a warning) on every
+/// event, and Cursor's would refuse every command.
 ///
-/// Exit code 0: none of the three files has an entry of ours left (or it never
+/// Exit code 0: none of the four files has an entry of ours left (or it never
 /// had one). 1: at least one could not be cleaned — unreadable, changed while
 /// being written, a shape Nobi will not overwrite — so the uninstaller keeps
 /// the relay those entries still point at. Each file's outcome goes to stderr
@@ -1154,6 +1416,7 @@ fn remove_all_hooks(out: &mut impl Write) -> i32 {
         ("Claude Code", hooks::remove_for_uninstall()),
         ("Codex", agent_hooks::remove_for_uninstall(agent_hooks::Provider::Codex)),
         ("Cursor", agent_hooks::remove_for_uninstall(agent_hooks::Provider::Cursor)),
+        ("Gemini CLI", agent_hooks::remove_for_uninstall(agent_hooks::Provider::Gemini)),
     ] {
         let line = match result {
             Ok(Some(backup)) => {
@@ -1191,32 +1454,40 @@ pub fn run() {
     i18n::apply("auto");
     // Before the first read: a Nöbetçi install's data comes over once (3.0).
     let migrated = migrate::run().copied > 0;
+    let agents_lost = agents_lost_in_move(migrated);
     let loaded = settings::load();
     i18n::apply(&loaded.language);
     let gate = Arc::new(PollGate::new());
 
-    tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
-            let _ = app.emit_to(island::WINDOW_LABEL, "tray", "open".to_string());
-        }))
+    let builder = tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| open_island(app)))
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))
         .plugin(tauri_plugin_notification::init())
-        .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .plugin(tauri_plugin_dialog::init());
+    // Global shortcuts: the plugin on Windows and macOS; on Linux, whose
+    // backend for it wakes 20 times a second, Nobi's own X11 grabs (hotkeys.rs).
+    #[cfg(not(target_os = "linux"))]
+    let builder = builder.plugin(tauri_plugin_global_shortcut::Builder::new().build());
+    builder
         .manage(Shared { settings: Mutex::new(loaded.clone()), gate: gate.clone(), hotkeys: Mutex::new(Vec::new()) })
         .manage(Pending::default())
         .manage(Health::default())
+        .manage(AgentsLost(agents_lost.clone()))
         .manage(SessionGrants::default())
         .manage(audit::Log::new(settings::local_dir()))
         .invoke_handler(tauri::generate_handler![
             boot,
             save_settings,
             set_dnd,
+            set_focus_minutes,
             quiet_state,
             set_collapsed,
             set_island_rect,
             reposition,
             open_folder,
+            open_changed_file,
+            launch::launch_session,
+            launch::launch_pick_folder,
             focus_session,
             open_location,
             quit_app,
@@ -1247,6 +1518,7 @@ pub fn run() {
             risk_categories,
             audit_query,
             audit_stats,
+            island_recap,
             audit_clear,
             audit_export,
             audit_projects,
@@ -1259,19 +1531,24 @@ pub fn run() {
             log_line,
             open_settings_window,
             close_settings_window,
+            settings_visible,
             buddy::buddy_reset_position,
             buddy::buddy_resize_by,
             buddy::buddy_ready,
+            buddy::buddy_redraw,
             assistant::assistant_open,
             assistant::assistant_ask,
             assistant::assistant_apps,
             agenda::agenda_list,
             agenda::agenda_put,
             agenda::agenda_delete,
+            agenda::agenda_notice,
+            agenda::agenda_notice_dismiss,
             assistant::assistant_dictate,
             assistant::island_keyboard,
             assistant::set_assistant_target,
             buddy::buddy_open_island,
+            buddy::buddy_tell,
         ])
         .setup(move |app| {
             // macOS: a menu-bar app — no Dock icon, not in Cmd-Tab.
@@ -1281,6 +1558,13 @@ pub fn run() {
             // The run's first lines in the log: what follows belongs to it.
             log::line(format!("--- Nobi {} started ---", env!("CARGO_PKG_VERSION")));
             settings::log_load_problem();
+            if !agents_lost.is_empty() {
+                let names: Vec<&str> = agents_lost.iter().map(|p| p.name()).collect();
+                log::line(format!(
+                    "the move from Nöbetçi took out the {} hooks; Settings asks to connect them again",
+                    names.join(" and ")
+                ));
+            }
 
             let handle = app.handle().clone();
             tray::build(&handle)?;
@@ -1327,7 +1611,8 @@ pub fn run() {
             let unreadable = settings::load_problem().is_some();
             if migrated && loaded.onboarded && !unreadable {
                 // Moved from Nöbetçi: its hooks still run the old relay and show
-                // as out of date on the Claude tab, one reviewed click away.
+                // as out of date on the Claude tab, one reviewed click away (or,
+                // moved by 3.0.0 on Windows, the tab says they were taken out).
                 let tab = handle.clone();
                 std::thread::spawn(move || {
                     std::thread::sleep(Duration::from_millis(4500));
@@ -1351,8 +1636,27 @@ pub fn run() {
             }
             Ok(())
         })
-        .run(context())
-        .expect("error while running Nobi");
+        .build(context())
+        .expect("error while building Nobi")
+        .run(on_run_event);
+}
+
+/// Opens the island as the tray's Open does: what launching Nobi again does.
+fn open_island(app: &AppHandle) {
+    let _ = app.emit_to(island::WINDOW_LABEL, "tray", "open".to_string());
+}
+
+/// What the running app hears from the OS. On macOS, opening Nobi again (from
+/// Finder, Launchpad, Spotlight or `open -a`) starts no second process: the
+/// running one gets a reopen, and opens the island as a second launch does on
+/// Windows and Linux.
+fn on_run_event(app: &AppHandle, event: tauri::RunEvent) {
+    #[cfg(target_os = "macos")]
+    if let tauri::RunEvent::Reopen { .. } = event {
+        open_island(app);
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = (app, event);
 }
 
 /// The app's configuration, assets and ACL. Expanded in this one place: on
@@ -1366,8 +1670,47 @@ fn context() -> tauri::Context<tauri::Wry> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn a_reset_speaks_the_language_it_switches_to() {
+        let english = reset_settings(true, false, false);
+        assert_eq!(english.language, "auto");
+        assert!(english.onboarded && !english.hooks_installed);
+        assert_eq!(english.deny_reasons, settings::default_deny_reasons(false));
+        assert!(english.deny_reasons[0].starts_with("Don't"));
+        let turkish = reset_settings(false, true, true);
+        assert!(!turkish.onboarded && turkish.hooks_installed);
+        assert_eq!(turkish.deny_reasons, settings::default_deny_reasons(true));
+        assert_eq!(turkish.deny_reasons[0], "Bunu yapma.");
+        assert_eq!(settings::default_deny_reasons(true).len(), settings::default_deny_reasons(false).len());
+    }
+
+    #[test]
+    fn an_unreadable_claude_settings_file_says_nothing_about_the_hooks() {
+        let status = |installed: bool, read_error: Option<&str>| hooks::HookStatus {
+            installed,
+            settings_path: String::new(),
+            hook_path: String::new(),
+            hook_ready: true,
+            events: Vec::new(),
+            stale: false,
+            foreign_status_line: false,
+            git_bash_only: false,
+            read_error: read_error.map(String::from),
+        };
+        // Readable: the file wins over the record.
+        assert!(hooks_installed_now(&status(true, None), false));
+        assert!(!hooks_installed_now(&status(false, None), true));
+        assert!(hooks_lost(&status(false, None), true));
+        assert!(!hooks_lost(&status(true, None), true));
+        // Unreadable: the record stands, and nothing is called lost.
+        let unreadable = status(false, Some("not JSON"));
+        assert!(hooks_installed_now(&unreadable, true));
+        assert!(!hooks_installed_now(&unreadable, false));
+        assert!(!hooks_lost(&unreadable, true));
+    }
+
     /// The commands `run()` registers, read from this file.
-    fn registered_commands() -> Vec<String> {
+    pub(super) fn registered_commands() -> Vec<String> {
         let src = include_str!("lib.rs");
         let open = "generate_handler![";
         let start = src.find(open).expect("run() registers its commands") + open.len();
@@ -1393,13 +1736,18 @@ mod tests {
         const NOBODY: &[&str] = &[];
         Some(match command {
             "boot" => ALL,
-            "save_settings" | "quiet_state" | "notify" => ISLAND_AND_SETTINGS,
+            "quiet_state" | "notify" => ISLAND_AND_SETTINGS,
             "set_dnd"
+            | "set_focus_minutes"
+            | "buddy_tell"
             | "log_line"
             | "set_collapsed"
             | "set_island_rect"
             | "reposition"
             | "open_folder"
+            | "open_changed_file"
+            | "launch_session"
+            | "launch_pick_folder"
             | "focus_session"
             | "open_settings_window"
             | "approval_ack"
@@ -1414,6 +1762,7 @@ mod tests {
             | "island_media_control"
             | "island_stats"
             | "island_weather"
+            | "island_recap"
             | "assistant_open"
             | "assistant_ask"
             | "assistant_apps"
@@ -1421,11 +1770,14 @@ mod tests {
             | "set_assistant_target"
             | "agenda_list"
             | "agenda_put"
-            | "agenda_delete" => ISLAND,
+            | "agenda_delete"
+            | "agenda_notice"
+            | "agenda_notice_dismiss" => ISLAND,
             "hotkeys_status"
             | "open_location"
             | "pick_folder"
             | "close_settings_window"
+            | "settings_visible"
             | "buddy_reset_position"
             | "hooks_status"
             | "hooks_preview"
@@ -1448,8 +1800,9 @@ mod tests {
             | "rewrite_prompt"
             | "openai_api_key_status"
             | "set_openai_api_key"
-            | "delete_openai_api_key" => SETTINGS,
-            "buddy_resize_by" | "buddy_open_island" | "buddy_ready" => BUDDY,
+            | "delete_openai_api_key"
+            | "save_settings" => SETTINGS,
+            "buddy_resize_by" | "buddy_open_island" | "buddy_ready" | "buddy_redraw" => BUDDY,
             // No page calls it; the tray quits.
             "quit_app" => NOBODY,
             _ => return None,
@@ -1465,6 +1818,29 @@ mod tests {
         }
     }
 
+    /// island-can-rewrite-safety-settings: the island's − / + changes the focus
+    /// length and nothing else, kept to 5–180 minutes.
+    #[test]
+    fn the_island_changes_only_the_focus_length() {
+        let mut s = Settings {
+            input_guard: false,
+            auto_allow_max: "low".into(),
+            rules: vec![settings::UserRule { pattern: "npm test".into(), ..settings::UserRule::default() }],
+            disabled_categories: vec!["network".into()],
+            projects: vec![settings::ProjectPolicy { path: "/w/app".into(), ..settings::ProjectPolicy::default() }],
+            ..Settings::default()
+        };
+        s.focus_minutes = 40;
+        for (asked, kept) in [(0, 5), (4, 5), (30, 30), (180, 180), (999, 180)] {
+            let next = with_focus_minutes(s.clone(), asked);
+            assert_eq!(next.focus_minutes, kept, "{asked}");
+            let (mut a, mut b) = (serde_json::to_value(&next).unwrap(), serde_json::to_value(&s).unwrap());
+            a.as_object_mut().unwrap().remove("focusMinutes");
+            b.as_object_mut().unwrap().remove("focusMinutes");
+            assert_eq!(a, b, "only the focus length changes");
+        }
+    }
+
     /// C-25: the island learns at boot whether it may approve a request that
     /// needs a hold — never on Linux (D23).
     #[test]
@@ -1473,6 +1849,8 @@ mod tests {
             settings: Settings::default(),
             system_lang: "en",
             hooks_lost: false,
+            hooks_unreadable: false,
+            agents_lost: vec![agent_hooks::Provider::Codex, agent_hooks::Provider::Cursor],
             screen: ScreenInfo { x: 0.0, y: 0.0, width: 1920.0, height: 1080.0, scale: 1.0 },
             version: String::new(),
             hook_path: String::new(),
@@ -1480,9 +1858,17 @@ mod tests {
             fullscreen_supported: sys::FULLSCREEN_SUPPORTED,
             settings_load_error: None,
             hold_approvals: inputguard::vouches_for_holds(),
+            hooks: HookConnections { claude: false, codex: true, cursor: false, gemini: false },
         };
         let sent = serde_json::to_value(&info).unwrap();
         assert_eq!(sent["holdApprovals"], serde_json::json!(!cfg!(target_os = "linux")));
+        // The settings window reads the agents by the names its tabs use (bridge.ts `AgentProvider`).
+        assert_eq!(sent["agentsLost"], serde_json::json!(["codex", "cursor"]));
+        // The island's empty view: which agents are connected, by the names bridge.ts `HookConnections` uses.
+        assert_eq!(
+            sent["hooks"],
+            serde_json::json!({ "claude": false, "codex": true, "cursor": false, "gemini": false })
+        );
     }
 
     #[test]
@@ -1532,8 +1918,15 @@ mod tests {
                 assert!(!can(w, command), "{w} must not call {command}");
             }
         }
-        assert!(can("island", "plugin:event|emit"));
-        assert!(!can("settings", "plugin:event|emit") && !can("buddy", "plugin:event|emit"));
+        // No page sends events: the island's word to the mascot goes through
+        // `buddy_tell`, which passes on its three events and nothing else.
+        for w in WINDOWS {
+            assert!(!can(w, "plugin:event|emit"), "{w} must not emit events");
+        }
+        // The island shows text an agent controls: a script there must not
+        // rewrite the safety settings (click guard, ceiling, rules).
+        assert!(!can("island", "save_settings") && !can("island", "settings_import"));
+        assert!(!can("buddy", "save_settings"));
         assert!(can("buddy", "plugin:window|start_dragging"));
         assert!(!can("island", "plugin:window|start_dragging") && !can("settings", "plugin:window|start_dragging"));
         // Plugins are driven from Rust only.
@@ -1550,8 +1943,9 @@ mod tests {
         assert!(notification_wanted(&s, "approval", false, false));
         assert!(!notification_wanted(&s, "finished", false, false), "not in the default list");
         assert!(notification_wanted(&s, "focus", false, false), "the user's own timer");
+        assert!(notification_wanted(&s, "agenda", false, false), "the user's own reminder");
         assert!(!notification_wanted(&s, "unknown", false, false));
-        for kind in ["approval", "focus"] {
+        for kind in ["approval", "focus", "agenda"] {
             assert!(!notification_wanted(&s, kind, false, true), "{kind}: quiet");
             assert!(!notification_wanted(&s, kind, true, false), "{kind}: the open island shows it");
             let off = Settings { toast_enabled: false, ..Settings::default() };
@@ -1618,6 +2012,31 @@ mod tests {
     }
 
     #[test]
+    fn the_chatgpt_web_bridge_goes_by_nobis_name_everywhere() {
+        let repo = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let read = |file: &str| std::fs::read_to_string(repo.join(file)).unwrap();
+        // The extension, its two scripts and the uninstaller agree on the host name.
+        for file in [
+            "integrations/chatgpt-web/extension/worker.js",
+            "integrations/chatgpt-web/register-windows.ps1",
+            "integrations/chatgpt-web/unregister-windows.ps1",
+            "src-tauri/nsis/hooks.nsh",
+        ] {
+            assert!(read(file).contains("io.github.tahap0l.nobi.chatgpt"), "{file}");
+        }
+        // The scripts stay plain ASCII and escape their letters, which is how
+        // the 3.0 rename missed their messages once.
+        for file in ["integrations/chatgpt-web/register-windows.ps1", "integrations/chatgpt-web/unregister-windows.ps1"]
+        {
+            let text = read(file);
+            assert!(text.is_ascii(), "{file}");
+            for old in ["N\\u00f6bet", "Nobetci", "nobetci"] {
+                assert!(!text.contains(old), "{file} still names {old}");
+            }
+        }
+    }
+
+    #[test]
     fn remove_hooks_cleans_what_it_can_and_exits_1_for_what_it_cannot() {
         let home = hooks::TempHome::new("cli");
         let claude = home.dir.join(".claude").join("settings.json");
@@ -1639,10 +2058,33 @@ mod tests {
         )
         .unwrap();
 
+        // Gemini CLI's hooks live with the rest of its settings: only ours go.
+        let gemini = home.dir.join(".gemini").join("settings.json");
+        std::fs::create_dir_all(gemini.parent().unwrap()).unwrap();
+        let group = |command: &str| serde_json::json!([{ "matcher": "*", "hooks": [{ "type": "command", "command": command }] }]);
+        std::fs::write(
+            &gemini,
+            serde_json::to_vec_pretty(&serde_json::json!({
+                "general": { "vimMode": true },
+                "hooks": {
+                    "BeforeTool": group("'/opt/nobi/bin/nobi-hook' gemini BeforeTool"),
+                    "AfterAgent": group("notify-send done")
+                }
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+
         let mut out = Vec::new();
         assert_eq!(remove_all_hooks(&mut out), 1, "a file that could not be cleaned must fail the run");
         let said = String::from_utf8(out).unwrap();
         assert!(said.contains("Claude Code") && said.contains("Codex") && said.contains("Cursor"), "{said}");
+        assert!(said.contains("Gemini CLI"), "{said}");
+        let left: Value = serde_json::from_slice(&std::fs::read(&gemini).unwrap()).unwrap();
+        assert_eq!(
+            left,
+            serde_json::json!({ "general": { "vimMode": true }, "hooks": { "AfterAgent": group("notify-send done") } })
+        );
         assert_eq!(std::fs::read(&claude).unwrap(), b"{ broken");
         let left: Value = serde_json::from_slice(&std::fs::read(&codex).unwrap()).unwrap();
         assert_eq!(
@@ -1656,5 +2098,26 @@ mod tests {
         assert_eq!(remove_all_hooks(&mut Vec::new()), 0);
         assert_eq!(std::fs::read(&claude).unwrap(), b"{}", "nothing of ours there: not rewritten");
         drop(home);
+    }
+
+    #[test]
+    fn only_an_absolute_existing_regular_file_is_opened() {
+        let dir = std::env::temp_dir().join(format!("nobi-open-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("main.rs");
+        std::fs::write(&file, "fn main() {}").unwrap();
+        assert!(super::openable_file(&file.to_string_lossy()));
+        assert!(!super::openable_file("main.rs"), "relative");
+        assert!(!super::openable_file(&dir.to_string_lossy()), "a folder");
+        assert!(!super::openable_file(&dir.join("missing.rs").to_string_lossy()));
+        #[cfg(unix)]
+        {
+            let link = dir.join("link.rs");
+            std::os::unix::fs::symlink(&file, &link).unwrap();
+            assert!(!super::openable_file(&link.to_string_lossy()), "a link");
+        }
+        #[cfg(windows)]
+        assert!(!super::openable_file(r"\\server\share\main.rs"), "a network path");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

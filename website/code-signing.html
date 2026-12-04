@@ -21,9 +21,9 @@
     <meta property="og:image" content="https://tahap0l.github.io/nobi/social.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/png" href="/assets/owl.png" />
-    <link rel="stylesheet" href="/styles.css?v=3.0.0" />
+    <link rel="stylesheet" href="/styles.css?v=3.1.0" />
     <title>Kod imzalama politikası — Nobi</title>
-    <script src="/i18n.js?v=3.0.0"></script>
+    <script src="/i18n.js?v=3.1.0"></script>
   </head>
   <body>
     <a class="skip-link" href="#main" data-i18n="skip">İçeriğe atla</a>
@@ -51,7 +51,7 @@
           <div class="eyebrow"><span class="eyebrow-dot"></span>Kod imzalama</div>
           <h1>Kod imzalama politikası</h1>
           <p class="policy-intro">Ücretsiz kod imzalama <a href="https://signpath.io" target="_blank" rel="noreferrer">SignPath.io</a> tarafından, sertifika <a href="https://signpath.org" target="_blank" rel="noreferrer">SignPath Foundation</a> tarafından sağlanmaktadır. (Free code signing provided by SignPath.io, certificate by SignPath Foundation.)</p>
-          <p class="policy-status"><strong>Durum:</strong> Nobi, SignPath Foundation'ın açık kaynak kod imzalama programına başvurdu. Şimdiye kadarki sürümlerin hiçbiri (v3.0.0 dahil) kod imzalı değil; Windows'ta SmartScreen bu yüzden uyarı gösterebilir. Başvuru kabul edilip imzalama açılınca her Windows sürümü aşağıda anlatıldığı gibi imzalanır; bu not ilk imzalı sürümle güncellenir. O zamana kadar her indirdiğin dosyayı sürümdeki <code>SHA256SUMS.txt</code> ile doğrula (<a href="#imzayi-kontrol-etmek">İmzayı kontrol etmek</a> bölümü nasıl yapılacağını anlatır). Her sürümün notları, o sürümün dosyalarının imzalı olup olmadığını söyler.</p>
+          <p class="policy-status"><strong>Durum:</strong> Nobi, SignPath Foundation'ın açık kaynak kod imzalama programına başvurdu. Şimdiye kadarki sürümlerin hiçbiri kod imzalı değil; Windows'ta SmartScreen bu yüzden uyarı gösterebilir. Başvuru kabul edilip imzalama açılınca her Windows sürümü aşağıda anlatıldığı gibi imzalanır; bu not ilk imzalı sürümle güncellenir. O zamana kadar her indirdiğin dosyayı sürümdeki <code>SHA256SUMS.txt</code> ile doğrula (<a href="#imzayi-kontrol-etmek">İmzayı kontrol etmek</a> bölümü nasıl yapılacağını anlatır). Her sürümün notları, o sürümün dosyalarının imzalı olup olmadığını söyler.</p>
           <h2>Neler imzalanır</h2>
           <p>Windows'ta her sürümde üç dosya imzalanır:</p>
           <ul>
@@ -69,7 +69,7 @@
           <p>macOS sürümleri, proje Apple Developer Program'a katıldığında Apple'ın Developer ID'siyle imzalanır ve Apple onayından (notarization) geçer; bu imza SignPath'ten gelmez. O zamana kadar uygulama yalnızca ad-hoc imzalıdır. Linux paketleri imzalanmaz; sürümdeki <code>SHA256SUMS.txt</code> ile doğrulanır.</p>
           <h2>Bir sürüm nasıl imzalanır</h2>
           <ol>
-            <li>Sürüm <code>main</code> dalından elle başlatılır: <strong>Actions → Release → Run workflow</strong>, oluşturulacak etiketle (<code>vX.Y.Z</code>). Bir sürüm başlatmanın tek yolu budur. <a href="https://github.com/tahap0l/nobi/blob/main/.github/workflows/release.yml" target="_blank" rel="noreferrer">Release iş akışı</a> yalnızca GitHub'ın kendi sunucularında çalışır; başka bir daldan başlatılan çalışma her şeyi derleyip test eder ama hiçbir şey yayımlamaz.</li>
+            <li>Sürüm <code>main</code> dalından elle başlatılır: <strong>Actions → Release → Run workflow</strong>, oluşturulacak etiketle (<code>vX.Y.Z</code>). Bir sürüm başlatmanın tek yolu budur. <a href="https://github.com/tahap0l/nobi/blob/main/.github/workflows/release.yml" target="_blank" rel="noreferrer">Release iş akışı</a> yalnızca GitHub'ın kendi sunucularında çalışır; başka bir daldan başlatılan çalışma her şeyi derleyip test eder ama hiçbir şeyi imzalamaz ve yayımlamaz: hiçbir adıma imzalama sırrı verilmez, Windows dosyaları imzasız geçer, macOS disk görüntüsü ad-hoc imzalı kalır.</li>
             <li>İş akışı etiketin <code>package.json</code>, <code>tauri.conf.json</code> ve <code>Cargo.toml</code> sürümüyle aynı olduğunu denetler, testleri çalıştırır, uygulamayı ve aktarıcıyı o commit'ten derler. Bu derleme işleri üçüncü taraf kodu (npm ve cargo bağımlılıkları) çalıştırdığı için yalnızca okuma yetkili bir jeton alır, imzalama sırlarına erişemez.</li>
             <li>İki program, depodan, npm'den ya da cargo'dan hiçbir şey çalıştırmayan kendi işlerinden SignPath'e imzalama isteği olarak gider: GitHub'ın makinesi bir işin sırlarını iş boyunca tuttuğundan API jetonu hiçbir zaman üçüncü taraf koduyla aynı işte bulunmaz. Onaylayıcı, isteğin Release iş akışından, <code>main</code> dalından ve yayımlanan commit'ten geldiğini SignPath'te denetler; ancak ondan sonra onaylar.</li>
             <li>Kurulum dosyası imzalı programlardan (yukarıda anlatıldığı gibi değiştirilmeden), hiçbir imzalama sırrı almayan bir sonraki işte oluşturulur ve depodan, npm'den ya da cargo'dan hiçbir şey çalıştırmayan başka bir temiz makineden ikinci istek olarak SignPath'e gider; aynı şekilde onaylanır.</li>
@@ -88,7 +88,7 @@
           <p>Bu program, kullanıcı ya da programı kuran veya kullanan kişi özellikle istemedikçe başka ağ sistemlerine hiçbir bilgi aktarmaz.</p>
           <p>Ağa çıkan özelliklerin hepsi sen açana kadar kapalıdır: Mesaj Atölyesi'nin Ollama veya OpenAI incelemesi, ada asistanının <strong>Burada sor</strong> seçeneği ve hava durumu kartı (şehir seçince Open-Meteo). Asistandan bir yapay zekâ uygulaması ya da sitesi açıldığında mesajın o uygulamaya ya da tarayıcına verilir; Nobi göndermez. Ayrıntılar <a href="/privacy.html">gizlilik politikasında</a>.</p>
           <h2>Sistemindeki değişiklikler</h2>
-          <p>Nobi yalnızca o anki kullanıcı için kurulur. Kancalarını <code>~/.claude/settings.json</code> dosyasına — bağlarsan Codex'in ve Cursor'un kanca dosyalarına da — ancak değişikliğin tamamını ve tarihli bir yedeği gösterdikten sonra, sen uygula dediğinde ekler. Windows'taki kaldırma aracı bu girdileri her dosyanın yedeğini alarak geri çıkarır; uygulamayı, aktarıcıyı ve kaydettiysen ChatGPT Web köprüsünün tarayıcı kaydını siler. macOS ve Linux'ta aynısını nasıl yapacağını <a href="https://github.com/tahap0l/nobi/blob/main/docs/kurulum.md" target="_blank" rel="noreferrer">kurulum kılavuzu</a> anlatır.</p>
+          <p>Nobi yalnızca o anki kullanıcı için kurulur. Kancalarını <code>~/.claude/settings.json</code> dosyasına — bağlarsan Codex'in ve Cursor'un kanca dosyalarına ve Gemini CLI'nin ayar dosyasına da — ancak değişikliğin tamamını ve tarihli bir yedeği gösterdikten sonra, sen uygula dediğinde ekler. Windows'taki kaldırma aracı bu girdileri her dosyanın yedeğini alarak geri çıkarır; uygulamayı, aktarıcıyı ve kaydettiysen ChatGPT Web köprüsünün tarayıcı kaydını siler. macOS ve Linux'ta aynısını nasıl yapacağını <a href="https://github.com/tahap0l/nobi/blob/main/docs/kurulum.md" target="_blank" rel="noreferrer">kurulum kılavuzu</a> anlatır.</p>
           <h2 id="imzayi-kontrol-etmek">İmzayı kontrol etmek</h2>
           <p>Windows'ta dosyaya sağ tıkla → <strong>Özellikler → Dijital İmzalar</strong>, ya da PowerShell'de şunu çalıştır:</p>
           <pre><code>Get-AuthenticodeSignature .\Nobi-&lt;sürüm&gt;-setup.exe | Format-List Status, SignerCertificate</code></pre>
@@ -99,7 +99,7 @@
           <div class="eyebrow"><span class="eyebrow-dot"></span>Code signing</div>
           <h1>Code signing policy</h1>
           <p class="policy-intro">Free code signing provided by <a href="https://signpath.io" target="_blank" rel="noreferrer">SignPath.io</a>, certificate by <a href="https://signpath.org" target="_blank" rel="noreferrer">SignPath Foundation</a>.</p>
-          <p class="policy-status"><strong>Status:</strong> Nobi has applied for SignPath Foundation's open-source code signing. No release has been code-signed so far, v3.0.0 included, which is why SmartScreen may warn about the installer. Once the application is accepted and signing is switched on, every Windows release is signed as described below, and this note is updated with the first signed version. Until then, check every download against the release's <code>SHA256SUMS.txt</code> (see <a href="#checking-a-signature">Checking a signature</a>). The notes of each release say whether its files are signed.</p>
+          <p class="policy-status"><strong>Status:</strong> Nobi has applied for SignPath Foundation's open-source code signing. No release has been code-signed so far, which is why SmartScreen may warn about the installer. Once the application is accepted and signing is switched on, every Windows release is signed as described below, and this note is updated with the first signed version. Until then, check every download against the release's <code>SHA256SUMS.txt</code> (see <a href="#checking-a-signature">Checking a signature</a>). The notes of each release say whether its files are signed.</p>
           <h2>What is signed</h2>
           <p>On Windows, each release signs three files:</p>
           <ul>
@@ -117,7 +117,7 @@
           <p>macOS builds are signed with Apple's Developer ID and notarized by Apple once the project is enrolled in the Apple Developer Program; that signature does not come from SignPath. Until then the app is only ad-hoc signed. Linux packages are not signed; check them against the release's <code>SHA256SUMS.txt</code>.</p>
           <h2>How a release is signed</h2>
           <ol>
-            <li>A release is started by hand from the <code>main</code> branch: <strong>Actions → Release → Run workflow</strong>, with the tag to create (<code>vX.Y.Z</code>). This is the only way to start one. The <a href="https://github.com/tahap0l/nobi/blob/main/.github/workflows/release.yml" target="_blank" rel="noreferrer">Release workflow</a> runs only on GitHub-hosted runners; a run from any other branch builds and tests everything but publishes nothing.</li>
+            <li>A release is started by hand from the <code>main</code> branch: <strong>Actions → Release → Run workflow</strong>, with the tag to create (<code>vX.Y.Z</code>). This is the only way to start one. The <a href="https://github.com/tahap0l/nobi/blob/main/.github/workflows/release.yml" target="_blank" rel="noreferrer">Release workflow</a> runs only on GitHub-hosted runners; a run from any other branch builds and tests everything but signs and publishes nothing: no signing secret is handed to a step, the Windows files pass through unsigned and the macOS disk image stays ad-hoc signed.</li>
             <li>The workflow checks that the tag matches the version in <code>package.json</code>, <code>tauri.conf.json</code> and <code>Cargo.toml</code>, runs the tests, and builds the app and the relay from that commit. These build jobs run third-party code (npm and cargo dependencies), so they get a read-only token and no signing secrets.</li>
             <li>The two programs go to SignPath as a signing request from a job of their own, which runs nothing from the repository, npm or cargo: a runner keeps a job's secrets for the whole job, so the API token never shares a job with third-party code. An approver checks on SignPath that the request comes from the Release workflow, on <code>main</code>, at the commit being released, and only then approves it.</li>
             <li>The installer is built from the signed programs (unchanged, as above) in the next job, which gets no signing secret, and goes to SignPath as a second request, from another fresh machine that runs nothing from the repository, npm or cargo. It is approved the same way.</li>
@@ -136,7 +136,7 @@
           <p>This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.</p>
           <p>The features that reach the network are all off until you turn them on: Prompt Studio's Ollama or OpenAI review, the island assistant's <strong>Ask here</strong>, and the weather card (Open-Meteo, once you pick a city). Opening an AI app or website from the assistant hands your message to that app or your browser; Nobi does not send it. Details are in the <a href="/privacy.html">privacy policy</a>.</p>
           <h2>Changes to your system</h2>
-          <p>Nobi installs for the current user only. It adds its hooks to <code>~/.claude/settings.json</code> — and, if you connect them, to Codex's and Cursor's hook files — only after showing you the exact change and a dated backup, and only when you click to apply it. The Windows uninstaller takes those entries out again, each file after another backup, and removes the app, the relay and, if you registered it, the ChatGPT Web bridge's browser registration. On macOS and Linux the <a href="https://github.com/tahap0l/nobi/blob/main/docs/install.md" target="_blank" rel="noreferrer">installation guide</a> shows how to do the same.</p>
+          <p>Nobi installs for the current user only. It adds its hooks to <code>~/.claude/settings.json</code> — and, if you connect them, to Codex's and Cursor's hook files and Gemini CLI's settings file — only after showing you the exact change and a dated backup, and only when you click to apply it. The Windows uninstaller takes those entries out again, each file after another backup, and removes the app, the relay and, if you registered it, the ChatGPT Web bridge's browser registration. On macOS and Linux the <a href="https://github.com/tahap0l/nobi/blob/main/docs/install.md" target="_blank" rel="noreferrer">installation guide</a> shows how to do the same.</p>
           <h2 id="checking-a-signature">Checking a signature</h2>
           <p>On Windows, right-click the file → <strong>Properties → Digital Signatures</strong>, or run this in PowerShell:</p>
           <pre><code>Get-AuthenticodeSignature .\Nobi-&lt;version&gt;-setup.exe | Format-List Status, SignerCertificate</code></pre>
@@ -154,6 +154,6 @@
         </div>
       </footer>
     </div>
-    <script src="/site.js?v=3.0.0" defer></script>
+    <script src="/site.js?v=3.1.0" defer></script>
   </body>
 </html>

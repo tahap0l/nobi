@@ -1,9 +1,10 @@
 name: Release
 
 # Started by hand from main: Actions → Release → Run workflow, with the tag to
-# create. That is the path CODE_SIGNING_POLICY.md describes, and SignPath signs
-# for main only. A run from any other branch builds and tests everything but
-# publishes nothing.
+# create. That is the path CODE_SIGNING_POLICY.md describes, and only main is
+# signed. A run from any other branch builds and tests everything, signs
+# nothing (the Windows files pass through unsigned, the macOS image stays
+# ad-hoc signed, no secret is handed to a step) and publishes nothing.
 on:
   workflow_dispatch:
     inputs:
@@ -97,6 +98,9 @@ jobs:
       - name: Check for invisible characters
         run: npm run check:invisible
 
+      - name: Check that no markup is written into a page
+        run: npm run check:dom
+
       - name: Typecheck the front end
         run: npx tsc --noEmit
 
@@ -147,10 +151,12 @@ jobs:
 
   # Windows code signing goes through SignPath (see CODE_SIGNING_POLICY.md).
   # It is on once the repository has the SIGNPATH_ORGANIZATION_ID variable and
-  # the SIGNPATH_API_TOKEN secret; until then both signing jobs pass the files
-  # through unsigned, as before. Every signing request waits for a person to
-  # approve it on SignPath, so a release asks twice: the programs, then the
-  # installer that carries them.
+  # the SIGNPATH_API_TOKEN secret, and only for a run from main: until then,
+  # and on any other branch, both signing jobs pass the files through
+  # unsigned. The gate is the jobs' SIGNPATH_ORGANIZATION_ID, which the
+  # SignPath steps, the pass-through steps and the signature checks all read.
+  # Every signing request waits for a person to approve it on SignPath, so a
+  # release asks twice: the programs, then the installer that carries them.
   #
   # The API token is used only in jobs that run nothing from the repository,
   # npm or cargo. A runner keeps every secret a job uses for the whole job,
@@ -166,13 +172,13 @@ jobs:
       actions: read
       contents: read
     env:
-      SIGNPATH_ORGANIZATION_ID: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+      SIGNPATH_ORGANIZATION_ID: ${{ github.ref == 'refs/heads/main' && vars.SIGNPATH_ORGANIZATION_ID || '' }}
     steps:
       - name: Sign the programs (SignPath)
         if: env.SIGNPATH_ORGANIZATION_ID != ''
         uses: signpath/github-action-submit-signing-request@f6d04783b4569d051e0c80105fe66e82819d0092 # v3.0
         with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          api-token: ${{ github.ref == 'refs/heads/main' && secrets.SIGNPATH_API_TOKEN || '' }}
           organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
           project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'nobi' }}
           signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG || 'release-signing' }}
@@ -209,7 +215,7 @@ jobs:
     permissions:
       contents: read
     env:
-      SIGNPATH_ORGANIZATION_ID: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+      SIGNPATH_ORGANIZATION_ID: ${{ github.ref == 'refs/heads/main' && vars.SIGNPATH_ORGANIZATION_ID || '' }}
       VERSION: ${{ needs.build.outputs.version }}
     outputs:
       setup-artifact-id: ${{ steps.upload-setup.outputs.artifact-id }}
@@ -303,15 +309,17 @@ jobs:
     permissions:
       actions: read
       contents: read
+    outputs:
+      signed: ${{ steps.check.outputs.signed }}
     env:
-      SIGNPATH_ORGANIZATION_ID: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+      SIGNPATH_ORGANIZATION_ID: ${{ github.ref == 'refs/heads/main' && vars.SIGNPATH_ORGANIZATION_ID || '' }}
       VERSION: ${{ needs.build.outputs.version }}
     steps:
       - name: Sign the installer (SignPath)
         if: env.SIGNPATH_ORGANIZATION_ID != ''
         uses: signpath/github-action-submit-signing-request@f6d04783b4569d051e0c80105fe66e82819d0092 # v3.0
         with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          api-token: ${{ github.ref == 'refs/heads/main' && secrets.SIGNPATH_API_TOKEN || '' }}
           organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
           project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'nobi' }}
           signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG || 'release-signing' }}
@@ -331,6 +339,7 @@ jobs:
           path: release
 
       - name: Check the signature and write the checksum
+        id: check
         run: |
           $name = "Nobi-$env:VERSION-setup.exe"
           $path = Join-Path release $name
@@ -345,6 +354,8 @@ jobs:
           if ($env:SIGNPATH_ORGANIZATION_ID -and $sig.Status -ne 'Valid') {
             throw "The installer came back from SignPath without a valid signature."
           }
+          # The release notes say "signed" only for a signature Windows accepts.
+          "signed=$(if ($sig.Status -eq 'Valid') { 'true' } else { 'false' })" >> $env:GITHUB_OUTPUT
           $hash = (Get-FileHash $path -Algorithm SHA256).Hash.ToLowerInvariant()
           # sha256sum format with LF endings, so `sha256sum -c` works on any OS.
           # The publish job joins every platform's line into SHA256SUMS.txt.
@@ -421,7 +432,8 @@ jobs:
   # Apple signing and notarization, the way sign-windows works: a fresh machine
   # where nothing from the repository, npm or cargo runs while the APPLE_*
   # secrets are in reach; only Apple's own tools touch the files. Without the
-  # secrets the disk image passes through ad-hoc signed, as before.
+  # secrets, or on any branch but main, the disk image passes through ad-hoc
+  # signed.
   #
   # With them: the relay and then the app inside the disk image are signed with
   # the Developer ID (hardened runtime, keeping the entitlements Tauri signed in
@@ -448,12 +460,12 @@ jobs:
       - name: Sign and notarize (Developer ID), if there are Apple secrets
         id: sign
         env:
-          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_CERTIFICATE: ${{ github.ref == 'refs/heads/main' && secrets.APPLE_CERTIFICATE || '' }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ github.ref == 'refs/heads/main' && secrets.APPLE_CERTIFICATE_PASSWORD || '' }}
+          APPLE_SIGNING_IDENTITY: ${{ github.ref == 'refs/heads/main' && secrets.APPLE_SIGNING_IDENTITY || '' }}
+          APPLE_ID: ${{ github.ref == 'refs/heads/main' && secrets.APPLE_ID || '' }}
+          APPLE_PASSWORD: ${{ github.ref == 'refs/heads/main' && secrets.APPLE_PASSWORD || '' }}
+          APPLE_TEAM_ID: ${{ github.ref == 'refs/heads/main' && secrets.APPLE_TEAM_ID || '' }}
         run: |
           set -euo pipefail
           name="Nobi-${VERSION}-macos-universal.dmg"
@@ -461,7 +473,11 @@ jobs:
           mkdir -p release
           echo "notarized=false" >> "$GITHUB_OUTPUT"
           if [[ -z "$APPLE_CERTIFICATE" || -z "$APPLE_SIGNING_IDENTITY" ]]; then
-            echo "No Apple signing secrets: the disk image stays ad-hoc signed."
+            if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+              echo "Not main ($GITHUB_REF): only main is signed, so the disk image stays ad-hoc signed."
+            else
+              echo "No Apple signing secrets: the disk image stays ad-hoc signed."
+            fi
             cp "in/$name" "release/$name"
             exit 0
           fi
@@ -656,7 +672,7 @@ jobs:
       - name: Say in the notes what is signed
         working-directory: out
         env:
-          WINDOWS_SIGNED: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+          WINDOWS_SIGNED: ${{ needs.sign-windows.outputs.signed }}
           MAC_NOTARIZED: ${{ needs.sign-macos.outputs.notarized }}
         run: |
           set -euo pipefail

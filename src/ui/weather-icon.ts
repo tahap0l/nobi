@@ -1,6 +1,8 @@
 // Animated weather icons, drawn as SVG (no icon font, no images). The motion is
 // in style.css under `.wi-*` and stops with prefers-reduced-motion.
 
+import { t } from "../i18n/island";
+
 export type WeatherKind =
   | "clear" | "mostly" | "partly" | "cloudy" | "fog" | "drizzle" | "rain" | "snow" | "storm";
 
@@ -18,18 +20,18 @@ export function weatherKind(code: number): WeatherKind {
   return "rain";
 }
 
-export function weatherLabel(code: number, tr: boolean): string {
-  const L = (a: string, b: string) => (tr ? a : b);
+/** The condition in words, in the island's language. */
+export function weatherLabel(code: number): string {
   switch (weatherKind(code)) {
-    case "clear": return L("Açık", "Clear");
-    case "mostly": return L("Az bulutlu", "Mainly clear");
-    case "partly": return L("Parçalı bulutlu", "Partly cloudy");
-    case "cloudy": return L("Bulutlu", "Cloudy");
-    case "fog": return L("Sisli", "Foggy");
-    case "drizzle": return L("Çisenti", "Drizzle");
-    case "snow": return L("Kar yağışlı", "Snow");
-    case "storm": return L("Fırtına", "Thunderstorm");
-    default: return L("Yağmurlu", "Rain");
+    case "clear": return t("w.wx.clear");
+    case "mostly": return t("w.wx.mostly");
+    case "partly": return t("w.wx.partly");
+    case "cloudy": return t("w.wx.cloudy");
+    case "fog": return t("w.wx.fog");
+    case "drizzle": return t("w.wx.drizzle");
+    case "snow": return t("w.wx.snow");
+    case "storm": return t("w.wx.storm");
+    default: return t("w.wx.rain");
   }
 }
 

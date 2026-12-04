@@ -1,31 +1,60 @@
-// Notification-area icon: Open, Settings, Pause, Do not disturb, Desktop mascot, Quit.
+// Notification-area icon: Open, Weekly recap, Settings, Pause, Do not disturb,
+// Desktop mascot, Quit. Do not disturb and the desktop mascot carry a check
+// mark while they are on.
 
-use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
+use std::sync::{Mutex, PoisonError};
+
+use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Emitter, Wry};
 
 use crate::i18n::pick;
 use crate::island::WINDOW_LABEL;
+use crate::settings::Settings;
 
 const TRAY_ID: &str = "nobi";
 
+/// The items that show a state, kept so their marks follow a change made
+/// anywhere else (the island, a hotkey, Settings).
+static CHECKS: Mutex<Vec<CheckMenuItem<Wry>>> = Mutex::new(Vec::new());
+
+/// Which items are checked for these settings, by menu id.
+fn checks(s: &Settings) -> [(&'static str, bool); 2] {
+    [("dnd", s.dnd), ("buddy", s.buddy)]
+}
+
+/// Puts the marks where the settings are. Also after a click on the item
+/// itself: the menu flips its own mark, and the setting decides.
+pub fn sync(s: &Settings) {
+    let items = CHECKS.lock().unwrap_or_else(PoisonError::into_inner);
+    for item in items.iter() {
+        if let Some((_, on)) = checks(s).into_iter().find(|(id, _)| item.id() == *id) {
+            let _ = item.set_checked(on);
+        }
+    }
+}
+
 fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let open = MenuItem::with_id(app, "open", pick("Open Nobi", "Nobi'yi aç"), true, None::<&str>)?;
+    // Last week's numbers on the island (src/island/island.ts showRecap), any day.
+    let recap = MenuItem::with_id(app, "recap", pick("Weekly recap", "Haftalık özet"), true, None::<&str>)?;
     let settings = MenuItem::with_id(app, "settings", pick("Settings…", "Ayarlar…"), true, None::<&str>)?;
     let pause = MenuItem::with_id(app, "pause", pick("Pause / resume", "Duraklat / devam et"), true, None::<&str>)?;
-    let dnd =
-        MenuItem::with_id(app, "dnd", pick("Do not disturb on / off", "Rahatsız etme aç / kapat"), true, None::<&str>)?;
-    let buddy = MenuItem::with_id(
+    let [(dnd_id, dnd_on), (buddy_id, buddy_on)] = checks(&crate::current(app));
+    let dnd = CheckMenuItem::with_id(app, dnd_id, pick("Do not disturb", "Rahatsız etme"), true, dnd_on, None::<&str>)?;
+    let buddy = CheckMenuItem::with_id(
         app,
-        "buddy",
-        pick("Desktop mascot on / off", "Masaüstü maskotu aç / kapat"),
+        buddy_id,
+        pick("Desktop mascot", "Masaüstü maskotu"),
         true,
+        buddy_on,
         None::<&str>,
     )?;
+    *CHECKS.lock().unwrap_or_else(PoisonError::into_inner) = vec![dnd.clone(), buddy.clone()];
     let quit = MenuItem::with_id(app, "quit", pick("Quit", "Çıkış"), true, None::<&str>)?;
     let sep1 = PredefinedMenuItem::separator(app)?;
     let sep2 = PredefinedMenuItem::separator(app)?;
-    Menu::with_items(app, &[&open, &sep1, &settings, &pause, &dnd, &buddy, &sep2, &quit])
+    Menu::with_items(app, &[&open, &recap, &sep1, &settings, &pause, &dnd, &buddy, &sep2, &quit])
 }
 
 pub fn build(app: &AppHandle) -> tauri::Result<()> {
@@ -34,8 +63,14 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
             match event.id.as_ref() {
                 "quit" => app.exit(0),
                 "settings" => crate::show_settings_window(app, None),
-                "dnd" => crate::toggle_dnd(app),
-                "buddy" => crate::toggle_buddy(app),
+                "dnd" => {
+                    crate::toggle_dnd(app);
+                    sync(&crate::current(app));
+                }
+                "buddy" => {
+                    crate::toggle_buddy(app);
+                    sync(&crate::current(app));
+                }
                 id => {
                     let _ = app.emit_to(WINDOW_LABEL, "tray", id.to_string());
                 }
@@ -74,6 +109,16 @@ pub fn relabel(app: &AppHandle) {
 
 #[cfg(test)]
 mod tests {
+    use crate::settings::Settings;
+
+    #[test]
+    fn the_marks_follow_the_settings() {
+        let s = Settings { dnd: true, buddy: false, ..Settings::default() };
+        assert_eq!(super::checks(&s), [("dnd", true), ("buddy", false)]);
+        let s = Settings { dnd: false, buddy: true, ..Settings::default() };
+        assert_eq!(super::checks(&s), [("dnd", false), ("buddy", true)]);
+    }
+
     #[test]
     fn the_menu_bar_owl_is_a_template_image() {
         let icon = super::menu_bar_icon();

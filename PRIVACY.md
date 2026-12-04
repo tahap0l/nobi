@@ -1,6 +1,8 @@
 # Nobi Privacy Policy
 
-**Last updated: November 22, 2026**
+**English** · [Türkçe](#nobi-gizlilik-politikası)
+
+**Last updated: December 3, 2026**
 
 Nobi is a desktop application that helps you review AI coding-agent permission requests and
 prepare messages for AI agents. It runs on your computer and does not require an account.
@@ -11,18 +13,29 @@ Nobi does not send telemetry, analytics, crash reports, or update checks. Settin
 history, and logs are stored locally on your computer. Prompt drafts and rewritten messages are not
 saved to history. Before request text is written to history or shown in a notification, Nobi
 masks recognized secrets such as API tokens, passwords, and private keys. The approval card shows
-the request in full so you can review what you are approving.
+the request in full so you can review what you are approving. The weekly recap is counted from that
+history on your computer, and the island keeps only the last plan-limit percentages Claude Code
+reported and which week's recap it last showed. To name a Claude Code session, Nobi's relay reads
+the session's title (the one you gave it with `/rename`, or the one Claude Code made) and the folder
+it started in from the start and end of that session's transcript on your computer; nothing else
+from the transcript is kept or passed on, and the title is not written to history. When you start a
+new Claude Code session from the island, the island remembers the last eight folders you started one
+in, on your computer, to offer them again; the first message you typed goes to Claude Code only and
+is neither kept nor logged (on a Mac it passes through a private file that removes itself).
 
 ## Optional AI message review
 
-Prompt Studio sends a draft only after you choose a provider and select **Improve**:
+Prompt Studio sends a draft only after you choose a provider and select **Improve message**:
 
 - **Ollama:** The draft is sent to the Ollama service on your computer. If you choose an Ollama
-  model marked as cloud, that provider may forward the draft outside your computer.
-- **OpenAI:** If you select OpenAI and choose **Improve**, the current draft is sent to the OpenAI
-  API. The optional API key is kept in your operating system's credential store. Nobi does not
-  save the draft to its history or forward the result to an AI agent. OpenAI handles API requests
-  under its own terms and data policies.
+  model marked as cloud, that provider may forward the draft outside your computer. Nobi sends it
+  to Ollama's address (`127.0.0.1:11434`) without checking which program listens there; on a
+  computer other people also sign in to, start Ollama before you ask (see
+  [SECURITY.md](SECURITY.md)).
+- **OpenAI:** If you select OpenAI and choose **Improve message**, the current draft is sent to the
+  OpenAI API. The optional API key is kept in your operating system's credential store. Nobi does
+  not save the draft to its history or forward the result to an AI agent. OpenAI handles API
+  requests under its own terms and data policies.
 
 The rewritten message is shown for your review. You decide whether to copy it to another app.
 
@@ -82,7 +95,9 @@ open an issue at <https://github.com/tahap0l/nobi/issues>.
 
 # Nobi Gizlilik Politikası
 
-**Son güncelleme: 22 Kasım 2026**
+[English](#nobi-privacy-policy) · **Türkçe**
+
+**Son güncelleme: 3 Aralık 2026**
 
 Nobi, yapay zekâ kodlama ajanlarının izin isteklerini incelemene ve ajanlara göndereceğin
 mesajları hazırlamana yardımcı olan bir masaüstü uygulamasıdır. Bilgisayarında çalışır ve hesap
@@ -90,18 +105,28 @@ açmanı gerektirmez.
 
 ## Bilgiler ve yerel kayıtlar
 
-Nobi telemetri, analiz, çökme raporu veya güncelleme kontrolü göndermez. Ayarlar, istek geçmişi
-ve kayıtlar bilgisayarında tutulur. Mesaj taslakları ve düzeltilmiş metinler geçmişe kaydedilmez.
-İstek geçmişe yazılmadan veya bildirimde gösterilmeden önce API anahtarı, parola ve özel anahtar gibi
+Nobi telemetri, analiz, çökme raporu veya güncelleme kontrolü göndermez. Ayarlar, istek geçmişi ve
+kayıtlar bilgisayarında tutulur. Mesaj taslakları ve düzeltilmiş metinler geçmişe kaydedilmez. İstek
+geçmişe yazılmadan veya bildirimde gösterilmeden önce API anahtarı, parola ve özel anahtar gibi
 tanınan sırlar maskelenir. Onay kartı, neye izin verdiğini inceleyebilmen için isteği eksiksiz
-gösterir.
+gösterir. Haftalık özet bilgisayarındaki bu geçmişten sayılır; ada yalnızca Claude Code'un
+bildirdiği son plan limiti yüzdelerini ve en son hangi haftanın özetini gösterdiğini saklar. Bir
+Claude Code oturumuna ad vermek için Nobi'nin aktarıcısı, oturumun başlığını (`/rename` ile verdiğin
+ya da Claude Code'un verdiği) ve başladığı klasörü bilgisayarındaki oturum kaydının (transcript)
+başından ve sonundan okur; kayıttan başka hiçbir şey saklanmaz ya da aktarılmaz, başlık da geçmişe
+yazılmaz. Adadan yeni bir Claude Code oturumu başlattığında ada, yeniden sunmak için oturum
+başlattığın son sekiz klasörü bilgisayarında hatırlar; yazdığın ilk mesaj yalnızca Claude Code'a
+gider, saklanmaz ve kayda geçmez (Mac'te kendini silen, yalnızca sana açık bir dosyadan geçer).
 
 ## İsteğe bağlı yapay zekâ ile mesaj inceleme
 
 Mesaj Atölyesi taslağı yalnızca bir sağlayıcı seçip **Mesajı iyileştir** dediğinde gönderir:
 
-- **Ollama:** Taslak, bilgisayarındaki Ollama servisine gönderilir. **Cloud** olarak işaretlenmiş bir
-  Ollama modeli seçersen sağlayıcı taslağı bilgisayarının dışına iletebilir.
+- **Ollama:** Taslak, bilgisayarındaki Ollama servisine gönderilir. **Cloud** olarak işaretlenmiş
+  bir Ollama modeli seçersen sağlayıcı taslağı bilgisayarının dışına iletebilir. Nobi taslağı
+  Ollama'nın adresine (`127.0.0.1:11434`) orada hangi programın dinlediğine bakmadan gönderir; başka
+  kişilerin de oturum açtığı bir bilgisayarda sormadan önce Ollama'yı başlat (bkz.
+  [SECURITY.md](SECURITY.md)).
 - **OpenAI:** OpenAI'yi seçip **Mesajı iyileştir** dediğinde o anki taslak OpenAI API'sine gönderilir.
   İsteğe bağlı API anahtarı işletim sisteminin parola kasasında tutulur. Nobi taslağı geçmişine
   kaydetmez ve sonucu bir yapay zekâ ajanına iletmez. API isteklerinin işlenmesi OpenAI'nin kendi

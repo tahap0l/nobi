@@ -6,8 +6,8 @@ use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
 
 /// Cities the weather card offers: (id, latitude, longitude). The front end has
-/// the matching names in `island-widgets.ts`.
-const CITIES: &[(&str, f64, f64)] = &[
+/// their names, in Turkish and English, in `island-widgets.ts`.
+pub(crate) const CITIES: &[(&str, f64, f64)] = &[
     ("istanbul", 41.01, 28.97),
     ("ankara", 39.93, 32.86),
     ("izmir", 38.42, 27.14),
@@ -44,6 +44,10 @@ pub struct Hour {
     time: String,
     temperature: f64,
     code: u8,
+    /// Whether the sun is up then, at that city on that day (Open-Meteo's
+    /// `is_day`); missing from an answer that lacks it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    is_day: Option<bool>,
 }
 
 #[derive(Serialize, Clone, Debug)]
@@ -73,6 +77,8 @@ struct Hourly {
     time: Vec<String>,
     temperature_2m: Vec<f64>,
     weather_code: Vec<u8>,
+    #[serde(default)]
+    is_day: Vec<u8>,
 }
 
 #[derive(Deserialize, Default)]
@@ -102,6 +108,7 @@ impl Forecast {
                     time: time.get(11..16).unwrap_or(time).to_string(),
                     temperature: *self.hourly.temperature_2m.get(at)?,
                     code: *self.hourly.weather_code.get(at)?,
+                    is_day: self.hourly.is_day.get(at).map(|d| *d == 1),
                 })
             })
             .collect();
@@ -122,21 +129,37 @@ impl Forecast {
 /// ask; one request serves both.
 const WEATHER_TTL: std::time::Duration = std::time::Duration::from_secs(10 * 60);
 
-type WeatherCache = std::sync::Mutex<Option<(String, std::time::Instant, Weather)>>;
+/// The cached forecast, with the wall-clock time it came: `Instant` stands
+/// still while the computer sleeps on Linux and macOS, so last night's forecast
+/// would still count as fresh in the morning.
+type WeatherCache = std::sync::Mutex<Option<(String, std::time::SystemTime, Weather)>>;
+
+/// Whether a forecast fetched at `at` may still be shown at `now`. A clock that
+/// went back (`now` before `at`) makes it stale too.
+fn still_fresh(at: std::time::SystemTime, now: std::time::SystemTime) -> bool {
+    now.duration_since(at).is_ok_and(|age| age < WEATHER_TTL)
+}
 
 fn weather_cache() -> &'static WeatherCache {
     static CACHE: std::sync::OnceLock<WeatherCache> = std::sync::OnceLock::new();
     CACHE.get_or_init(|| std::sync::Mutex::new(None))
 }
 
-#[tauri::command]
-pub async fn island_weather(app: AppHandle, city_id: String) -> Option<Weather> {
-    if super::current(&app).island_weather_city != city_id {
+/// Where a forecast may be asked for: only the city saved in the settings, so
+/// the network is used for the one place the user chose and nothing else
+/// (none while no city is picked).
+fn weather_target(saved: &str, asked: &str) -> Option<(f64, f64)> {
+    if saved != asked {
         return None;
     }
-    let (latitude, longitude) = city(&city_id)?;
+    city(asked)
+}
+
+#[tauri::command]
+pub async fn island_weather(app: AppHandle, city_id: String) -> Option<Weather> {
+    let (latitude, longitude) = weather_target(&super::current(&app).island_weather_city, &city_id)?;
     if let Some((cached, at, w)) = weather_cache().lock().ok()?.as_ref() {
-        if *cached == city_id && at.elapsed() < WEATHER_TTL {
+        if *cached == city_id && still_fresh(*at, std::time::SystemTime::now()) {
             return Some(w.clone());
         }
     }
@@ -149,7 +172,7 @@ pub async fn island_weather(app: AppHandle, city_id: String) -> Option<Weather> 
         .get(format!(
             "https://api.open-meteo.com/v1/forecast?latitude={latitude}&longitude={longitude}\
              &current=temperature_2m,weather_code,apparent_temperature,is_day,wind_speed_10m\
-             &hourly=temperature_2m,weather_code&forecast_hours=13\
+             &hourly=temperature_2m,weather_code,is_day&forecast_hours=13\
              &daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto"
         ))
         .send()
@@ -159,7 +182,7 @@ pub async fn island_weather(app: AppHandle, city_id: String) -> Option<Weather> 
         .ok()?;
     let weather = response.json::<Forecast>().await.ok()?.into_weather();
     if let Ok(mut cache) = weather_cache().lock() {
-        *cache = Some((city_id, std::time::Instant::now(), weather.clone()));
+        *cache = Some((city_id, std::time::SystemTime::now(), weather.clone()));
     }
     Some(weather)
 }
@@ -183,6 +206,11 @@ pub struct Media {
     position_ms: Option<u64>,
     duration_ms: Option<u64>,
     can_seek: bool,
+    /// macOS: the user refused Nobi the Automation permission for this player
+    /// (`source`), so what it plays can't be seen. No track; the card says
+    /// where to allow it. Sent only when true.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    denied: bool,
 }
 
 /// Turns a small local image into a data URL for the card; anything else, None.
@@ -344,11 +372,11 @@ mod windows_media {
     use windows::Storage::Streams::DataReader;
 
     fn current() -> Option<Session> {
-        Manager::RequestAsync().ok()?.get().ok()?.GetCurrentSession().ok()
+        Manager::RequestAsync().ok()?.join().ok()?.GetCurrentSession().ok()
     }
 
     fn artwork(properties: &Properties) -> Option<String> {
-        let stream = properties.Thumbnail().ok()?.OpenReadAsync().ok()?.get().ok()?;
+        let stream = properties.Thumbnail().ok()?.OpenReadAsync().ok()?.join().ok()?;
         let size = stream.Size().ok()?;
         if size == 0 || size > 512 * 1024 {
             return None;
@@ -358,7 +386,7 @@ mod windows_media {
             return None;
         }
         let reader = DataReader::CreateDataReader(&stream.GetInputStreamAt(0).ok()?).ok()?;
-        if u64::from(reader.LoadAsync(size as u32).ok()?.get().ok()?) != size {
+        if u64::from(reader.LoadAsync(size as u32).ok()?.join().ok()?) != size {
             return None;
         }
         let mut bytes = vec![0; size as usize];
@@ -368,7 +396,7 @@ mod windows_media {
 
     pub fn read(include_artwork: bool) -> Option<Media> {
         let session = current()?;
-        let properties = session.TryGetMediaPropertiesAsync().ok()?.get().ok()?;
+        let properties = session.TryGetMediaPropertiesAsync().ok()?.join().ok()?;
         let title = properties.Title().ok()?.to_string();
         if title.trim().is_empty() {
             return None;
@@ -390,6 +418,7 @@ mod windows_media {
             duration_ms,
             can_seek: duration_ms.is_some()
                 && controls.as_ref().and_then(|c| c.IsPlaybackPositionEnabled().ok()).unwrap_or(false),
+            denied: false,
         })
     }
 
@@ -437,7 +466,7 @@ mod windows_media {
             _ => return false,
         };
         match operation {
-            Ok(operation) => operation.get().unwrap_or(false),
+            Ok(operation) => operation.join().unwrap_or(false),
             Err(_) => false,
         }
     }
@@ -447,13 +476,32 @@ mod windows_media {
 mod weather_tests {
     use super::*;
 
+    /// Every city Rust can forecast has a name in the front end's table, and
+    /// the table offers no city Rust can't (it would read as "off").
+    #[test]
+    fn the_front_end_names_exactly_these_cities() {
+        let table = include_str!("../../src/core/island-widgets.ts");
+        let start = table.find("export const WEATHER_CITIES = {").expect("the table");
+        let body = &table[start..table[start..].find("} as const").map(|end| start + end).expect("its end")];
+        let named: Vec<&str> = body
+            .lines()
+            .filter_map(|line| line.trim().split_once(": [").map(|(key, _)| key.trim_matches('"')))
+            .collect();
+        let ours: Vec<&str> = CITIES.iter().map(|(id, _, _)| *id).collect();
+        assert_eq!(named, ours);
+        for line in body.lines().filter(|l| l.contains(": [")) {
+            assert_eq!(line.matches('"').count(), if line.trim().starts_with('"') { 6 } else { 4 }, "{line}");
+        }
+    }
+
     #[test]
     fn a_forecast_becomes_the_card() {
         let json = r#"{
           "current": {"temperature_2m": 12.4, "weather_code": 3, "apparent_temperature": 10.1, "is_day": 0, "wind_speed_10m": 14.2},
           "hourly": {"time": ["2026-11-15T02:00","2026-11-15T03:00","2026-11-15T04:00","2026-11-15T05:00","2026-11-15T06:00","2026-11-15T07:00","2026-11-15T08:00","2026-11-15T09:00","2026-11-15T10:00","2026-11-15T11:00","2026-11-15T12:00","2026-11-15T13:00","2026-11-15T14:00"],
                      "temperature_2m": [12,11,11,10,10,10,11,12,13,14,15,15,16],
-                     "weather_code": [3,3,3,61,61,61,3,3,2,2,1,1,0]},
+                     "weather_code": [3,3,3,61,61,61,3,3,2,2,1,1,0],
+                     "is_day": [0,0,0,0,0,0,0,0,1,1,1,1,1]},
           "daily": {"temperature_2m_max": [16.2], "temperature_2m_min": [9.8]}
         }"#;
         let w = serde_json::from_str::<Forecast>(json).unwrap().into_weather();
@@ -463,6 +511,11 @@ mod weather_tests {
         assert_eq!(w.hours[0].time, "05:00");
         assert_eq!(w.hours[0].code, 61);
         assert_eq!(w.hours[3].time, "14:00");
+        // The city's own daylight: 08:00 in a November dawn is still dark.
+        let days: Vec<Option<bool>> = w.hours.iter().map(|h| h.is_day).collect();
+        assert_eq!(days, [Some(false), Some(false), Some(true), Some(true)]);
+        let sent = serde_json::to_value(&w.hours[2]).unwrap();
+        assert_eq!(sent["isDay"], true);
     }
 
     #[test]
@@ -471,6 +524,35 @@ mod weather_tests {
         let w = serde_json::from_str::<Forecast>(json).unwrap().into_weather();
         assert_eq!(w.feels_like, 20.0);
         assert!(w.hours.is_empty());
+        // Hours without a word on daylight leave it to the island's guess.
+        let json = r#"{"current": {"temperature_2m": 20.0, "weather_code": 0},
+          "hourly": {"time": ["a","b","c","2026-11-15T12:00"], "temperature_2m": [1,2,3,4], "weather_code": [0,0,0,0]}}"#;
+        let w = serde_json::from_str::<Forecast>(json).unwrap().into_weather();
+        assert_eq!(w.hours[0].is_day, None);
+        assert!(serde_json::to_value(&w.hours[0]).unwrap().get("isDay").is_none());
+    }
+
+    #[test]
+    fn only_the_saved_city_is_ever_asked_for() {
+        let (id, lat, lon) = CITIES[0];
+        assert_eq!(weather_target(id, id), Some((lat, lon)));
+        assert_eq!(weather_target("", id), None, "weather is off until a city is picked");
+        assert_eq!(weather_target("", ""), None);
+        assert_eq!(weather_target(id, CITIES[1].0), None, "not a city other than the saved one");
+        assert_eq!(weather_target("atlantis", "atlantis"), None, "nor one Nobi doesn't know");
+    }
+
+    /// The cache is aged by the wall clock: a night's sleep (which `Instant`
+    /// does not count on Linux and macOS) makes the forecast stale.
+    #[test]
+    fn a_forecast_goes_stale_by_the_wall_clock() {
+        use std::time::{Duration, SystemTime};
+        let at = SystemTime::UNIX_EPOCH + Duration::from_secs(1_800_000_000);
+        assert!(still_fresh(at, at));
+        assert!(still_fresh(at, at + Duration::from_secs(9 * 60)));
+        assert!(!still_fresh(at, at + WEATHER_TTL), "ten minutes on");
+        assert!(!still_fresh(at, at + Duration::from_secs(8 * 3600)), "the morning after");
+        assert!(!still_fresh(at, at - Duration::from_secs(60)), "a clock that went back");
     }
 
     #[test]

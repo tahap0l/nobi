@@ -14,6 +14,11 @@
   --dash-accent-rgb: 174, 188, 255;
   --dash-accent-light: #bac6ff;
   --dash-weekday: #b8c0ed;
+  /* The chosen card's tab: its opaque pill and its label (mascot-theme.ts
+     works these out for every theme; these are the owl's). */
+  --dash-pill-top: #40445a;
+  --dash-pill-bottom: #2f3140;
+  --dash-accent-text: #aebcff;
   --line: rgba(255, 255, 255, 0.08);
   --text: #f2f2f4;
   --muted: rgba(242, 242, 244, 0.56);
@@ -135,13 +140,21 @@ button {
 }
 
 .hdr-status {
+  min-width: 0;
+  overflow: hidden;
   color: var(--muted);
   font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.hdr-status.warn {
+.hdr-status.warn,
+.hdr-status[data-tone="warn"] {
   color: var(--medium);
 }
+.hdr-status[data-tone="ok"] { color: var(--low); }
+.hdr-status[data-tone="error"] { color: var(--critical); }
+.hdr-status[data-tone="info"] { color: var(--text); }
 
 .grow {
   flex: 1;
@@ -773,8 +786,11 @@ mark.lvl-medium { background: rgba(242, 201, 76, 0.9); }
 mark.lvl-high { background: rgba(249, 122, 60, 0.92); }
 mark.lvl-critical { background: #f4505e; }
 
-/* A hidden character, drawn: white on a deep red reads at 7:1 (A-19). */
+/* A hidden character, drawn: white on a deep red reads at 7:1 (A-19). It reads
+   left to right inside a right-to-left sentence too. */
 .hidden-char {
+  direction: ltr;
+  unicode-bidi: isolate;
   padding: 0 2px;
   border-radius: 3px;
   background: #b0182c;
@@ -999,6 +1015,22 @@ mark.lvl-critical { background: #f4505e; }
 }
 .compact-more[hidden] { display: none; }
 
+/* A plan window near its cap (limits.ts PILL_FROM), coloured as its meter. */
+.compact-limit {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 10.5px;
+  font-weight: 650;
+  line-height: 16px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.compact-limit[data-tone="warm"] { color: var(--medium); }
+.compact-limit[data-tone="hot"] { color: var(--critical); }
+.compact-limit[hidden] { display: none; }
+
 /* ── Session detail ───────────────────────────────────────────────────────── */
 
 .view-session {
@@ -1203,6 +1235,12 @@ mark.lvl-critical { background: #f4505e; }
   border-bottom-right-radius: 0;
 }
 
+/* No chevron (its menu would be empty): Deny is a whole button, rounded as .btn. */
+.split.solo .split-main {
+  border-top-right-radius: 10px;
+  border-bottom-right-radius: 10px;
+}
+
 .split-more {
   padding: 0 8px;
   border-left: 0;
@@ -1297,7 +1335,12 @@ mark.lvl-critical { background: #f4505e; }
 .menu-item:hover,
 .menu-item:focus-visible {
   background: rgba(255, 255, 255, 0.07);
-  outline: none;
+}
+
+/* The tint alone is far too faint to show where the keyboard is. */
+.menu-item:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
 }
 
 .menu-item.danger {
@@ -1310,22 +1353,7 @@ mark.lvl-critical { background: #f4505e; }
   background: var(--line);
 }
 
-/* Header buttons while a request waits (A-13): closing waits for an answer, the
-   assistant opens once the card is answered. */
-#header .icon-btn.blocked {
-  opacity: 0.38;
-  cursor: not-allowed;
-}
-
-#header .icon-btn.blocked:hover {
-  background: transparent;
-  color: var(--muted);
-}
-
-#header .icon-btn.blocked:active {
-  transform: none;
-}
-
+/* The assistant button while a request waits (A-13): it opens once the card is answered. */
 #header .icon-btn.deferred {
   opacity: 0.6;
 }
@@ -1427,7 +1455,8 @@ mark.lvl-critical { background: #f4505e; }
 .island-widget-tab[aria-selected="true"] {
   background: color-mix(in srgb, var(--dash-accent) 17%, transparent);
   border-color: color-mix(in srgb, var(--dash-accent) 26%, transparent);
-  color: var(--dash-accent);
+  /* The accent, lightened where it needs to be to read on the pill. */
+  color: var(--dash-accent-text);
   font-weight: 650;
 }
 .island-widget-tab:focus-visible, .island-calendar-button:focus-visible, .island-dashboard-page:focus-visible {
@@ -1604,7 +1633,7 @@ mark.lvl-critical { background: #f4505e; }
   background: currentColor;
   transform: scaleY(.25);
 }
-#island[data-mode="expanded"] .view.on .is-playing .media-equalizer i { animation: media-beat .7s ease-in-out var(--beat-delay, 0s) infinite alternate; }
+#island[data-mode="expanded"] .view.on .island-dashboard-page[data-active="true"] .is-playing .media-equalizer i { animation: media-beat .7s ease-in-out var(--beat-delay, 0s) infinite alternate; }
 .media-equalizer i:nth-child(2) { --beat-delay: -.32s; }
 .media-equalizer i:nth-child(3) { --beat-delay: -.15s; }
 .media-equalizer i:nth-child(4) { --beat-delay: -.48s; }
@@ -1613,7 +1642,7 @@ mark.lvl-critical { background: #f4505e; }
   to { transform: scaleY(1); }
 }
 @media (prefers-reduced-motion: reduce) {
-  #island[data-mode="expanded"] .view.on .is-playing .media-equalizer i { animation: none; transform: scaleY(.55); }
+  #island[data-mode="expanded"] .view.on .island-dashboard-page[data-active="true"] .is-playing .media-equalizer i { animation: none; transform: scaleY(.55); }
 }
 .island-card-label {
   position: absolute;
@@ -1775,6 +1804,13 @@ mark.lvl-critical { background: #f4505e; }
 .island-card-media:not(.has-track) .media-note { display: block; }
 .island-card-media:not(.has-track) .media-equalizer { display: none; }
 .island-card-media.is-off .island-card-value { color: #ffffffc8; }
+/* A player macOS won't let Nobi see: where to allow it, on two lines if needed. */
+.island-card-media.is-denied .island-card-hint {
+  display: -webkit-box;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
 /* Off: the settings button says "Turn on". */
 .island-card-media .island-card-action.labelled {
   display: inline-flex;
@@ -1974,6 +2010,41 @@ mark.lvl-critical { background: #f4505e; }
   background: linear-gradient(135deg, #c4b5fd, #93c5fd);
 }
 
+/* The Claude Code target: where the new session starts. */
+.asst-folders {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.asst-folders[hidden] {
+  display: none;
+}
+
+.asst-folders-label {
+  font-size: 12px;
+  color: var(--muted);
+  margin-right: 2px;
+}
+
+.asst-folder {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 190px;
+}
+
+.asst-folder span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.asst-folder-other {
+  border-style: dashed;
+}
+
 .asst-send {
   flex: none;
 }
@@ -2116,8 +2187,8 @@ mark.lvl-critical { background: #f4505e; }
   background: rgba(167, 139, 250, 0.12);
   border-color: rgba(167, 139, 250, 0.35);
   transform: translateY(-1px);
-  outline: none;
 }
+.asst-lib-item:focus-visible { outline: 2px solid rgba(167, 139, 250, 0.9); outline-offset: -2px; }
 .asst-lib-item strong { font-size: 12px; font-weight: 650; }
 .asst-lib-item span {
   overflow: hidden;
@@ -2175,7 +2246,7 @@ mark.lvl-critical { background: #f4505e; }
   to { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .asst-lib, .asst-lib-item, .asst-mic.listening { animation: none; }
+  .asst-lib, .asst-lib-item, #island[data-mode="expanded"] .asst-mic.listening { animation: none; }
 }
 .asst-lib-toggle { flex: none; white-space: nowrap; }
 .asst-head .asst-keys { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -2199,7 +2270,8 @@ mark.lvl-critical { background: #f4505e; }
   width: calc((100% - 6px - 12px) / 5);
   border: 1px solid color-mix(in srgb, var(--dash-accent) 30%, transparent);
   border-radius: 8px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--dash-accent) 24%, transparent), color-mix(in srgb, var(--dash-accent) 12%, transparent));
+  /* Opaque: the strip's sheen showing through made the label hard to read. */
+  background: linear-gradient(180deg, var(--dash-pill-top), var(--dash-pill-bottom));
   box-shadow: 0 4px 14px -6px color-mix(in srgb, var(--dash-accent) 70%, transparent);
   transform: translateX(calc(var(--tab, 0) * (100% + 3px)));
   transition: transform 0.42s cubic-bezier(0.3, 1.3, 0.4, 1);
@@ -2471,7 +2543,9 @@ mark.lvl-critical { background: #f4505e; }
   cursor: text;
 }
 .agenda-label { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; transition: color 0.2s, opacity 0.2s; }
-.agenda-item.done .agenda-label { color: #ffffff80; text-decoration: line-through; text-decoration-color: #ffffff60; }
+/* Struck through, and still readable where the sheen is brightest (#ffffff80
+   was under 4.5:1 in six themes; this is 4.8:1 or more in every one). */
+.agenda-item.done .agenda-label { color: #ffffffb8; text-decoration: line-through; text-decoration-color: #ffffff80; }
 .agenda-remove {
   flex: none;
   display: grid;
@@ -2492,6 +2566,37 @@ mark.lvl-critical { background: #f4505e; }
 .agenda-empty { margin: auto; padding: 0 10px; color: #cfc8da; font-size: 11px; text-align: center; }
 /* agenda.json there but unreadable: not an empty day (C-23). */
 .agenda-empty.agenda-unreadable { color: #ffc2c8; line-height: 1.35; }
+/* agenda.json read but not whole: what was left out, until dismissed. */
+.agenda-damaged {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: 6px;
+  margin-bottom: 3px;
+  padding: 5px 4px 5px 8px;
+  border: 1px solid #ff9aa433;
+  border-radius: 7px;
+  background: #ff6b6b14;
+  color: #ffc2c8;
+  font-size: 10.5px;
+  line-height: 1.3;
+}
+.agenda-damaged-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.agenda-damaged-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.agenda-damaged-close:hover { background: #ffffff14; }
+.agenda-damaged-close:focus-visible { outline: 2px solid #ffc2c8; outline-offset: 1px; }
 
 /* Calendar: a week of day pills, with dots for agenda items. */
 .island-calendar { display: grid; grid-template-rows: auto 1fr; gap: 5px; }
@@ -2507,6 +2612,8 @@ mark.lvl-critical { background: #f4505e; }
   cursor: pointer;
 }
 .cal-today:hover { background: #ffffff21; }
+/* The grid around the week's one row: a grid itself, so the row still fills the height. */
+.cal-grid { display: grid; }
 .cal-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .cal-week[data-slide="next"] .cal-day { animation: cal-next 0.36s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i) * 18ms); }
 .cal-week[data-slide="prev"] .cal-day { animation: cal-prev 0.36s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc((6 - var(--i)) * 18ms); }
@@ -2555,11 +2662,11 @@ mark.lvl-critical { background: #f4505e; }
   transition: background 0.6s;
 }
 .island-weather { isolation: isolate; }
-.island-weather[data-kind^="clear"]::before, .island-weather[data-kind^="mainly"]::before, .island-weather[data-kind^="partly"]::before {
+.island-weather[data-kind^="clear"]::before, .island-weather[data-kind^="mostly"]::before, .island-weather[data-kind^="partly"]::before {
   background: radial-gradient(ellipse at 12% 30%, #ffb34740, transparent 60%), linear-gradient(120deg, #3a7bd51f, transparent);
 }
 .island-weather[data-kind$="night"]::before { background: radial-gradient(ellipse at 12% 30%, #8f8cff38, transparent 60%), linear-gradient(120deg, #1b2a5a55, transparent); }
-.island-weather[data-kind^="rain"]::before, .island-weather[data-kind^="drizzle"]::before, .island-weather[data-kind^="thunder"]::before {
+.island-weather[data-kind^="rain"]::before, .island-weather[data-kind^="drizzle"]::before, .island-weather[data-kind^="storm"]::before {
   background: radial-gradient(ellipse at 12% 30%, #6aa9ff33, transparent 60%), linear-gradient(120deg, #33415555, transparent);
 }
 .island-weather[data-kind^="snow"]::before { background: radial-gradient(ellipse at 12% 30%, #ffffff30, transparent 60%), linear-gradient(120deg, #cfe3ff22, transparent); }
@@ -2593,30 +2700,34 @@ mark.lvl-critical { background: #f4505e; }
 }
 .wx-hour span { color: #cfc8da; font-variant-numeric: tabular-nums; }
 .wx-hour strong { font-size: 11.5px; }
-.wx-source { position: absolute; right: 8px; bottom: 3px; color: #c7c7d388; font-size: 8.5px; }
+/* The credit Open-Meteo's licence (CC BY 4.0) asks for: readable, under the
+   hourly tiles. */
+.wx-source { position: absolute; right: 8px; bottom: 2px; color: #c7c7d3; font-size: 10px; line-height: 12px; }
 
-/* Animated weather icons. */
+/* Animated weather icons. Their loops, like the equaliser's, run only on the
+   card that is on screen: the five cards share one scrolling strip, and the
+   ones beside it would otherwise animate unseen. */
 .wi { overflow: visible; }
 .wi-sun-disc { fill: #ffd166; filter: drop-shadow(0 0 6px #ffb347aa); }
 .wi-rays line { stroke: #ffd166; stroke-width: 3; stroke-linecap: round; }
-#island[data-mode="expanded"] .view.on .wi-rays { animation: wi-spin 14s linear infinite; }
+#island[data-mode="expanded"] .view.on .island-dashboard-page[data-active="true"] .wi-rays { animation: wi-spin 14s linear infinite; }
 .wi-moon-disc { fill: #e9e4ff; filter: drop-shadow(0 0 6px #b9b2ffaa); }
 .wi-star { fill: #fff; }
-#island[data-mode="expanded"] .view.on .wi-star { animation: wi-twinkle 2.4s ease-in-out infinite; }
+#island[data-mode="expanded"] .view.on .island-dashboard-page[data-active="true"] .wi-star { animation: wi-twinkle 2.4s ease-in-out infinite; }
 .wi-cloud path { fill: #e6ebf5; }
 .wi-cloud-dark path { fill: #aab4c6; }
 .wi-cloud-back path { fill: #c3cadb; }
-#island[data-mode="expanded"] .view.on .wi-cloud { animation: wi-drift 5s ease-in-out infinite alternate; }
-#island[data-mode="expanded"] .view.on .wi-cloud-back { animation-duration: 7s; animation-direction: alternate-reverse; }
+#island[data-mode="expanded"] .view.on .island-dashboard-page[data-active="true"] .wi-cloud { animation: wi-drift 5s ease-in-out infinite alternate; }
+#island[data-mode="expanded"] .view.on .island-dashboard-page[data-active="true"] .wi-cloud-back { animation-duration: 7s; animation-direction: alternate-reverse; }
 .wi-rain line { stroke: #7cc0ff; stroke-width: 2.6; stroke-linecap: round; }
 .wi-drizzle line { stroke-width: 2; }
-#island[data-mode="expanded"] .view.on .wi-rain line { animation: wi-fall 0.9s linear infinite; }
+#island[data-mode="expanded"] .view.on .island-dashboard-page[data-active="true"] .wi-rain line { animation: wi-fall 0.9s linear infinite; }
 .wi-snow circle { fill: #fff; }
-#island[data-mode="expanded"] .view.on .wi-snow circle { animation: wi-flake 2.2s ease-in-out infinite; }
+#island[data-mode="expanded"] .view.on .island-dashboard-page[data-active="true"] .wi-snow circle { animation: wi-flake 2.2s ease-in-out infinite; }
 .wi-bolt { fill: #ffd84a; }
-#island[data-mode="expanded"] .view.on .wi-bolt { animation: wi-flash 2.6s ease-in-out infinite; }
+#island[data-mode="expanded"] .view.on .island-dashboard-page[data-active="true"] .wi-bolt { animation: wi-flash 2.6s ease-in-out infinite; }
 .wi-fog line { stroke: #d5dbe7; stroke-width: 3; stroke-linecap: round; }
-#island[data-mode="expanded"] .view.on .wi-fog line { animation: wi-slide 3s ease-in-out infinite alternate; }
+#island[data-mode="expanded"] .view.on .island-dashboard-page[data-active="true"] .wi-fog line { animation: wi-slide 3s ease-in-out infinite alternate; }
 @keyframes wi-spin { to { transform: rotate(360deg); } }
 @keyframes wi-twinkle { 50% { opacity: 0.2; } }
 @keyframes wi-drift { from { transform: translateX(-1.5px); } to { transform: translateX(2px); } }
@@ -2665,8 +2776,9 @@ mark.lvl-critical { background: #f4505e; }
 @media (prefers-reduced-motion: reduce) {
   .island-widget-indicator, .ring-arc { transition: none; }
   .agenda-item, .wx-hour, .cal-week .cal-day, .agenda-editor { animation: none !important; }
-  #island[data-mode="expanded"] .view.on .wi-rays, #island[data-mode="expanded"] .view.on .wi-star, #island[data-mode="expanded"] .view.on .wi-cloud, #island[data-mode="expanded"] .view.on .wi-rain line,
-  #island[data-mode="expanded"] .view.on .wi-snow circle, #island[data-mode="expanded"] .view.on .wi-bolt, #island[data-mode="expanded"] .view.on .wi-fog line { animation: none; }
+  .agenda-check[aria-checked="true"]::after { animation: none; }
+  #island[data-mode="expanded"] .view.on .island-dashboard-page[data-active="true"] .wi-rays, #island[data-mode="expanded"] .view.on .island-dashboard-page[data-active="true"] .wi-star, #island[data-mode="expanded"] .view.on .island-dashboard-page[data-active="true"] .wi-cloud, #island[data-mode="expanded"] .view.on .island-dashboard-page[data-active="true"] .wi-rain line,
+  #island[data-mode="expanded"] .view.on .island-dashboard-page[data-active="true"] .wi-snow circle, #island[data-mode="expanded"] .view.on .island-dashboard-page[data-active="true"] .wi-bolt, #island[data-mode="expanded"] .view.on .island-dashboard-page[data-active="true"] .wi-fog line { animation: none; }
 }
 .agenda-side { overflow: hidden; }
 .agenda-day { min-width: 0; }
@@ -2744,7 +2856,8 @@ mark.lvl-critical { background: #f4505e; }
 #header .icon-btn { transition: background 0.15s, color 0.15s, transform 0.15s; }
 #header .icon-btn:active { transform: scale(0.88); }
 @media (prefers-reduced-motion: reduce) {
-  #island[data-mode="expanded"] .view.on > * { animation: none; }
+  /* The rule above's own selector: anything less specific loses to it. */
+  #island[data-mode="expanded"] .view.on:not(.view-approval) > * { animation: none; }
 }
 
 /* Demo screenshots (?still=1): animations jump to their end. */
@@ -2772,6 +2885,18 @@ mark.lvl-critical { background: #f4505e; }
 .q-form { display: flex; flex-direction: column; gap: 12px; }
 .q-block { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .q-head { display: flex; gap: 6px; align-items: center; min-width: 0; }
+/* Read by a screen reader, never seen. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
 /* An answered question says so; one still open does not (A-9). */
 .q-block.answered .q-head::after {
   content: "✓";
@@ -2792,6 +2917,17 @@ mark.lvl-critical { background: #f4505e; }
   overflow-wrap: anywhere;
 }
 .q-multi { font-size: 10.5px; color: var(--muted); }
+/* Text Claude chose: a right-to-left run in it stays inside its own box and
+   cannot reorder what is around it. Not bidi-override: that would draw an
+   Arabic or Hebrew question backwards. Direction marks are drawn as ⟦U+…⟧. */
+.q-tag,
+.q-text,
+.q-opt-label,
+.q-opt-desc,
+.plan code,
+.plan-link,
+.plan-url,
+.plan-code-info { unicode-bidi: isolate; }
 .q-text { font-size: 13px; font-weight: 600; line-height: 1.4; user-select: text; overflow-wrap: anywhere; }
 .q-text.q-empty { color: var(--muted); font-style: italic; font-weight: 500; }
 .q-opts { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -2812,7 +2948,8 @@ mark.lvl-critical { background: #f4505e; }
 .q-opt:hover { background: rgba(255, 255, 255, 0.08); }
 .q-opt:active { transform: scale(0.98); }
 .q-opt.on { border-color: var(--blue); background: rgba(59, 158, 255, 0.18); }
-.q-opt:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+/* Inside the option: the card's body would cut a ring drawn outside it. */
+.q-opt:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
 .q-opt-label { max-width: 100%; font-size: 12.5px; font-weight: 600; overflow-wrap: anywhere; }
 .q-opt-desc { max-width: 100%; font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
 .q-note { font-size: 11px; color: #9ccbff; }
@@ -2832,6 +2969,15 @@ mark.lvl-critical { background: #f4505e; }
 }
 .q-other:focus,
 .plan-feedback:focus { border-color: rgba(59, 158, 255, 0.6); }
+/* Send was pressed with this one still open: it says so until it has an answer. */
+.q-block.missing .q-other { border-color: var(--medium); }
+.q-block.missing .q-head::after {
+  content: "!";
+  margin-left: auto;
+  color: var(--medium);
+  font-size: 12px;
+  font-weight: 700;
+}
 .q-other::placeholder,
 .plan-feedback::placeholder { color: var(--muted); }
 
@@ -2948,6 +3094,8 @@ mark.lvl-critical { background: #f4505e; }
 .batch-item:hover:not(.front) { background: rgba(255, 255, 255, 0.06); }
 .batch-item.front { cursor: default; }
 .batch-who { flex: none; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+/* The tool, as the card's head names it; a long one is cut here, whole on hover. */
+.batch-tool { flex: none; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 .batch-cmd {
   flex: 1 1 auto;
   min-width: 0;
@@ -3000,6 +3148,21 @@ mark.lvl-critical { background: #f4505e; }
 }
 .change-row:hover,
 .change-row.open { background: rgba(255, 255, 255, 0.08); }
+/* A row and its "open in editor" button (the button is not part of the row). */
+.change-line { display: flex; gap: 2px; }
+.change-line > .change-row { flex: 1; min-width: 0; }
+.change-open {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--muted);
+  font-size: 12px;
+}
+.change-open:hover { background: rgba(255, 255, 255, 0.08); color: var(--text); }
+.change-open:focus-visible, .change-row:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.5); outline-offset: -2px; }
 .change-file { font-family: var(--mono); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .change-new { font-size: 10px; padding: 0 5px; border-radius: 99px; background: rgba(59, 158, 255, 0.18); color: #9ccbff; }
 .change-add { color: var(--low); font-variant-numeric: tabular-nums; font-size: 11.5px; }
@@ -3040,7 +3203,6 @@ mark.lvl-critical { background: #f4505e; }
   .island-widgets { --dash-sheen: radial-gradient(ellipse at 15% 0%, var(--dash-glow), transparent 70%); }
   .island-widget-indicator {
     border: 1px solid rgba(var(--dash-accent-rgb), 0.3);
-    background: linear-gradient(180deg, rgba(var(--dash-accent-rgb), 0.24), rgba(var(--dash-accent-rgb), 0.12));
     box-shadow: 0 4px 14px -6px rgba(var(--dash-accent-rgb), 0.7);
   }
   .island-card-focus.done { border-color: rgba(var(--dash-accent-rgb), 0.6); }
@@ -3057,4 +3219,119 @@ mark.lvl-critical { background: #f4505e; }
   .media-toggle { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); }
   .media-toggle:hover:not(:disabled) { background: var(--media-accent); filter: brightness(1.15); }
   .media-note { color: var(--media-accent); }
+}
+
+/* ── Weekly recap (views.ts buildRecap) ───────────────────────────────────── */
+.view-recap { padding-top: 8px; }
+.recap-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+.recap-head strong { font-size: 15px; font-weight: 650; }
+.recap-range { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.recap-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.recap-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--muted);
+  font-size: 11.5px;
+  min-width: 0;
+}
+.recap-n { color: var(--text); font-size: 19px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.recap-tile.ok .recap-n { color: var(--low); }
+.recap-tile.bad .recap-n { color: var(--critical); }
+.recap-bars { display: flex; align-items: flex-end; gap: 6px; height: 64px; margin: 12px 0 6px; }
+.recap-bars[hidden] { display: none; }
+.recap-day { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; }
+.recap-bar { flex: 1; width: 100%; max-width: 26px; display: flex; align-items: flex-end; border-radius: 6px; background: rgba(255, 255, 255, 0.05); overflow: hidden; }
+.recap-fill { display: block; width: 100%; min-height: 2px; border-radius: 6px; background: rgba(255, 255, 255, 0.28); }
+.recap-day.top .recap-fill { background: var(--violet); }
+.recap-dow { color: var(--muted); font-size: 10.5px; line-height: 1; }
+.recap-facts { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 12.5px; }
+.recap-facts li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recap-foot { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.recap-note { flex: 1; margin: 0; color: var(--muted); font-size: 11px; min-width: 0; }
+
+/* ── Contrast themes ──────────────────────────────────────────────────────
+   Windows' contrast themes (forced colours) replace every colour with the
+   theme's own and drop gradients and shadows. What is drawn only with them —
+   the hold-to-approve fill, a chosen tab or option, the usage meters and the
+   week's bars — gets system colours here; a chosen item is Highlight with
+   HighlightText, as everywhere else in the system. */
+/* Keyboard focus: a ring on every island control that has none of its own.
+   The browser's default ring is faint on the white buttons and differs between
+   WebView2, WebKit and WebKitGTK. :where() keeps this below every rule that
+   gives a control its own ring. */
+:where(#island button, #island [role="tab"], #island [role="radio"], #island a[href]):focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* A row of a scrolling list: the ring goes inside, where the list cannot cut it. */
+.batch-item:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+
+@media (forced-colors: active) {
+  /* The fill becomes a bar along the bottom, so the label stays readable. */
+  .hold-fill {
+    top: auto;
+    height: 4px;
+    background: Highlight;
+  }
+
+  /* Text on Highlight: left to the theme, it would get a Canvas-coloured
+     plate behind it, the same colour as HighlightText. */
+  .icon-btn.on,
+  .island-widget-tab[aria-selected="true"],
+  .asst-chip.on,
+  .asst-chip.here.on,
+  .asst-lib-toggle.on,
+  .asst-lib-cat.on,
+  .q-opt.on {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+    box-shadow: none;
+  }
+  .icon-btn.on *,
+  .island-widget-tab[aria-selected="true"] *,
+  .asst-chip.on *,
+  .asst-lib-toggle.on *,
+  .asst-lib-cat.on *,
+  .q-opt.on * {
+    background: transparent;
+    color: HighlightText;
+  }
+  .island-widget-indicator {
+    display: none;
+  }
+
+  .agenda-check[aria-checked="true"] {
+    border-color: Highlight;
+    background: Highlight;
+  }
+  .agenda-check[aria-checked="true"]::after {
+    border-color: HighlightText;
+  }
+
+  .meter-bar {
+    outline: 1px solid GrayText;
+  }
+  .meter-fill,
+  .meter-fill.ok,
+  .meter-fill.warm,
+  .meter-fill.hot {
+    background: CanvasText;
+  }
+  .recap-fill {
+    background: CanvasText;
+  }
+  .recap-day.top .recap-fill {
+    background: Highlight;
+  }
 }

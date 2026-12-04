@@ -28,12 +28,12 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 tokio = { version = "1", features = ["net", "io-util", "sync", "time", "rt"] }
 regex = "1"
-reqwest = { version = "0.13", features = ["json"] }
+reqwest = { version = "0.13", default-features = false, features = ["json", "rustls", "system-proxy"] }
 # The island's system card: CPU and memory load.
 sysinfo = { version = "0.40", default-features = false, features = ["system"] }
 
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.61", features = [
+windows = { version = "0.62", features = [
   "Media_Control",
   "Storage_Streams",
   "Win32_Foundation",
@@ -77,4 +77,10 @@ objc2-core-graphics = { version = "0.3", default-features = false, features = ["
 dbus = "0.9"
 keyring = { version = "3.6", default-features = false, features = ["sync-secret-service", "crypto-rust"] }
 libc = "0.2"
+# Already in the tree through Tauri: tells the click guard whether the island
+# is an X11 window it can see, or a native Wayland one it can't.
+raw-window-handle = "0.6"
 x11-dl = "2"
+# Global shortcuts (hotkeys/x11.rs): already in the tree through the shortcut
+# plugin's X11 backend, which Nobi doesn't start on Linux.
+x11rb = { version = "0.13", features = ["xkb"] }

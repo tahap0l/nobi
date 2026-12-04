@@ -312,9 +312,11 @@ pub fn set_shape_rects(win: c_ulong, rects: Option<&[(i32, i32, u32, u32)]>) -> 
         if (xf.XFixesQueryExtension)(c.dpy, &mut event_base, &mut error_base) == 0 {
             return false;
         }
-        // Window shapes are XFixes 2; a client must say which version it speaks.
-        let (mut major, minor) = (5, 0);
-        if (xf.XFixesQueryVersion)(c.dpy, &mut major, &minor) == 0 || major < 2 {
+        // Window shapes are XFixes 2, and a client asks for the version before
+        // using one. x11-dl declares the minor version `*const`, but libXfixes
+        // writes the server's through it, so it is passed as a mutable place.
+        let (mut major, mut minor) = (5, 0);
+        if (xf.XFixesQueryVersion)(c.dpy, &mut major, std::ptr::addr_of_mut!(minor).cast_const()) == 0 || major < 2 {
             return false;
         }
         let region = match rects {

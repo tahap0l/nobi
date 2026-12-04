@@ -4,7 +4,7 @@
 // first-run wizard.
 
 import type { CategoryInfo, Evaluation, RiskLevel } from "../../core/bridge";
-import type { Settings } from "../../core/settings-model";
+import { HOLD_CRITICAL_MAX_MS, HOLD_MAX_MS, HOLD_MIN_MS, type Settings } from "../../core/settings-model";
 import { getPlatform, locale } from "../../i18n/core";
 import { h } from "../../ui/dom";
 import { api } from "../api";
@@ -144,10 +144,11 @@ export function holdControls(onChange?: () => void): HTMLElement {
   if (!app.holdApprovals)
     return notice("info", h("strong", { text: t("guv.terminalOnly") }), " ", t("guv.terminalOnlyHow"));
   const s = settings();
+  const [least, most, mostCritical] = [HOLD_MIN_MS / 1000, HOLD_MAX_MS / 1000, HOLD_CRITICAL_MAX_MS / 1000];
   const crit = slider({
     value: s.holdCriticalMs / 1000,
-    min: Math.max(0.4, s.holdMs / 1000),
-    max: 10,
+    min: Math.max(least, s.holdMs / 1000),
+    max: mostCritical,
     step: 0.1,
     format: fmtSec,
     onChange: (v) => {
@@ -160,8 +161,8 @@ export function holdControls(onChange?: () => void): HTMLElement {
   });
   const high = slider({
     value: s.holdMs / 1000,
-    min: 0.4,
-    max: 5,
+    min: least,
+    max: most,
     step: 0.1,
     format: fmtSec,
     onChange: (v) => {
@@ -187,7 +188,7 @@ export function holdControls(onChange?: () => void): HTMLElement {
         "div",
         { class: "hold-head" },
         levelChip("high"),
-        h("span", { class: "muted", text: `${fmtSec(0.4)} – ${fmtSec(5)}` }),
+        h("span", { class: "muted", text: `${fmtSec(least)} – ${fmtSec(most)}` }),
       ),
       high,
       holdDemo("high"),
@@ -252,7 +253,12 @@ function ceilingCard(): HTMLElement {
           h(
             "span",
             { class: "rung-text" },
-            auto ? t("guv.rung.auto") : hold ? t("guv.rung.hold", { d: fmtDuration(hold) }) : t("guv.rung.you"),
+            // A trusted project approves LOW only (rules.rs), whatever the ceiling.
+            auto
+              ? t(lvl === "low" ? "guv.rung.auto" : "guv.rung.autoMedium")
+              : hold
+                ? t("guv.rung.hold", { d: fmtDuration(hold) })
+                : t("guv.rung.you"),
           ),
         );
       }),
@@ -279,14 +285,31 @@ function norm(s: string): string {
 }
 
 function categoriesCard(): HTMLElement {
-  const s = settings();
   const cats = cache.categories;
-  const off = new Set(s.disabledCategories);
+  // What is off as the engine reads the list: ids it knows and lets you switch
+  // off. A locked id, or one a later version renamed or dropped, changes
+  // nothing, so nothing counts it either.
+  const offNow = (): Set<string> => {
+    const listed = new Set(settings().disabledCategories);
+    return new Set((cats ?? []).filter((c) => !c.locked && listed.has(c.id)).map((c) => c.id));
+  };
+  const off = offNow();
   const count = h("span", { class: "count-badge" });
+  const allOn = button(t("guv.catTurnAllOn"), {
+    kind: "subtle",
+    small: true,
+    onClick: () => {
+      update((x) => (x.disabledCategories = []));
+      rerender("guvenlik");
+    },
+  });
   const paintCount = () => {
-    const n = settings().disabledCategories.length;
+    const n = offNow().size;
+    // Until the engine's list is here there is nothing to count against.
+    count.hidden = !cats;
     count.textContent = n ? tn(n, "guv.catOffOne", "guv.catOffOther") : t("guv.catAllOn");
     count.classList.toggle("warn", n > 0);
+    allOn.hidden = n === 0;
   };
   paintCount();
 
@@ -308,6 +331,14 @@ function categoriesCard(): HTMLElement {
     for (const g of GROUPS) {
       const list = cats.filter((c) => c.group === g);
       if (!list.length) continue;
+      const groupOff = h("span", { class: "cg-off" });
+      const paintGroupOff = () => {
+        const now = offNow();
+        const n = list.filter((c) => now.has(c.id)).length;
+        groupOff.textContent = n ? t("guv.catGroupOff", { n }) : "";
+        groupOff.hidden = n === 0;
+      };
+      paintGroupOff();
       const rows: { el: HTMLElement; text: string }[] = [];
       const ul = h("div", { class: "cat-list" });
       for (const c of list) {
@@ -331,7 +362,7 @@ function categoriesCard(): HTMLElement {
                   });
                   rowEl.classList.toggle("off", !on);
                   paintCount();
-                  allOn.hidden = settings().disabledCategories.length === 0;
+                  paintGroupOff();
                   runTester();
                 },
                 { label: t("guv.catToggle", { label: c.label }), fk: `cat:${c.id}` },
@@ -340,14 +371,13 @@ function categoriesCard(): HTMLElement {
         rows.push({ el: rowEl, text: norm(`${c.label} ${c.id} ${levelLabel(c.level)}`) });
         ul.append(rowEl);
       }
-      const offCount = list.filter((c) => off.has(c.id) && !c.locked).length;
       const head = h(
         "button",
         { type: "button", class: "cat-group-head", "aria-expanded": "false", "data-fk": `catgrp:${g}` },
         icon("right", 14, "chev"),
         h("span", { class: "cg-title", text: t(`guv.group.${g}`) }),
         h("span", { class: "cg-count", text: tn(list.length, "guv.catCountOne", "guv.catCountOther") }),
-        offCount ? h("span", { class: "cg-off", text: t("guv.catGroupOff", { n: offCount }) }) : null,
+        groupOff,
         h(
           "span",
           { class: "cg-levels" },
@@ -405,16 +435,6 @@ function categoriesCard(): HTMLElement {
       },
     }),
   );
-  const allOn = button(t("guv.catTurnAllOn"), {
-    kind: "subtle",
-    small: true,
-    onClick: () => {
-      update((x) => (x.disabledCategories = []));
-      rerender("guvenlik");
-    },
-  });
-  allOn.hidden = s.disabledCategories.length === 0;
-
   return card(
     { title: t("guv.catTitle"), icon: "filter", desc: t("guv.catDesc"), actions: [count, allOn] },
     search,

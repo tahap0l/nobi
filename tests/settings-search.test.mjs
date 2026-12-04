@@ -1,0 +1,178 @@
+// The settings search (src/settings/search.ts): its index stays true to the
+// tabs, and matching folds Turkish and English the same way.
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+import { messageTables, setLang, setPlatform } from "../src/i18n/core.ts";
+import { t } from "../src/settings/i18n.ts";
+import { MAX_HITS, SEARCH_INDEX, fold, queryWords, searchSettings } from "../src/settings/search.ts";
+
+/** Where each tab is drawn. */
+const SOURCE = {
+  genel: "genel.ts",
+  claude: "claude.ts",
+  chatgpt: "ajanlar.ts",
+  ajanlar: "ajanlar.ts",
+  prompts: "prompts.ts",
+  guvenlik: "guvenlik.ts",
+  kurallar: "kurallar.ts",
+  bildirimler: "bildirimler.ts",
+  gecmis: "gecmis.ts",
+  hakkinda: "hakkinda.ts",
+};
+const source = (tab) => readFileSync(new URL(`../src/settings/tabs/${SOURCE[tab]}`, import.meta.url), "utf8");
+
+const TITLE_KEYS = {
+  genel: "genel.title",
+  claude: "claude.title",
+  ajanlar: "agents.title",
+  prompts: "prompts.title",
+  guvenlik: "guv.title",
+  kurallar: "rules.title",
+  bildirimler: "notif.title",
+  gecmis: "hist.title",
+  hakkinda: "about.title",
+};
+const SUBTITLE_KEYS = {
+  genel: "genel.subtitle",
+  claude: "claude.subtitle",
+  chatgpt: "agents.chatgptSubtitle",
+  ajanlar: "agents.subtitle",
+  prompts: "prompts.subtitle",
+  guvenlik: "guv.subtitle",
+  kurallar: "rules.subtitle",
+  bildirimler: "notif.subtitle",
+  gecmis: "hist.subtitle",
+  hakkinda: "about.subtitle",
+};
+/** The tabs as the shell names them (main.ts builds the same from its TABS). */
+const tabs = () =>
+  Object.keys(SOURCE).map((id) => ({
+    id,
+    title: id === "chatgpt" ? "ChatGPT" : t(TITLE_KEYS[id]),
+    subtitle: t(SUBTITLE_KEYS[id]),
+  }));
+
+const settingsTable = messageTables().find((x) => "genel.title" in x.tr);
+const indexKeys = (c) => [c.title, c.desc, ...(c.rows ?? []).flatMap((r) => [r.label, r.hint])].filter(Boolean);
+
+test("every key the index names is a settings string in both languages", () => {
+  assert.ok(settingsTable, "the settings messages are registered");
+  const missing = SEARCH_INDEX.flatMap(indexKeys).filter((k) => !(k in settingsTable.tr) || !(k in settingsTable.en));
+  assert.deepEqual(missing, []);
+});
+
+test("every key the index names is one its tab shows", () => {
+  const problems = [];
+  for (const c of SEARCH_INDEX) {
+    const text = source(c.tab);
+    for (const k of indexKeys(c)) {
+      // `t(\`snd.${name}\`)`: a key built from a list the tab draws one row per item of.
+      const built = k.match(/^(snd|toastEv|hk)\./) && text.includes(`${k.split(".")[0]}.\${`);
+      if (!text.includes(`"${k}"`) && !built) problems.push(`${c.tab}: ${k}`);
+    }
+  }
+  assert.deepEqual(problems, []);
+});
+
+test("the sound, notification and shortcut rows are the ones the Notifications tab lists", () => {
+  const text = source("bildirimler");
+  const list = (name) => [...text.match(new RegExp(`const ${name}[^=]*= \\[([^\\]]*)\\]`))[1].matchAll(/"(\w+)"/g)].map((m) => m[1]);
+  const rows = (title) => SEARCH_INDEX.find((c) => c.title === title).rows.map((r) => r.label);
+  assert.deepEqual(
+    rows("sounds.title").filter((k) => k.startsWith("snd.")),
+    list("SOUNDS").map((n) => `snd.${n}`),
+  );
+  assert.deepEqual(
+    rows("toasts.title").filter((k) => k.startsWith("toastEv.")),
+    list("TOAST_EVENTS").map((n) => `toastEv.${n}`),
+  );
+  assert.deepEqual(
+    rows("hk.title"),
+    list("HOTKEYS").map((n) => `hk.${n}`),
+  );
+});
+
+test("every card a tab draws with a fixed title can be found", () => {
+  const problems = [];
+  for (const tab of Object.keys(SOURCE)) {
+    if (tab === "ajanlar") continue; // ajanlar.ts draws both agent tabs; checked as chatgpt
+    for (const m of source(tab).matchAll(/\bcard\(\s*(?:\/\/[^\n]*\n\s*)*\{\s*title:\s*t\("([^"]+)"\)/g)) {
+      const tabs = tab === "chatgpt" ? ["chatgpt", "ajanlar"] : [tab];
+      if (!SEARCH_INDEX.some((c) => tabs.includes(c.tab) && c.title === m[1])) problems.push(`${tab}: ${m[1]}`);
+    }
+  }
+  assert.deepEqual(problems, []);
+});
+
+test("folding meets Turkish and English spellings", () => {
+  assert.equal(fold("Güvenlik"), "guvenlik");
+  assert.equal(fold("İZİN"), "izin");
+  assert.equal(fold("IŞIK"), "isik");
+  assert.equal(fold("ılık"), "ilik");
+  assert.equal(fold("Çağrı Öğesi"), "cagri ogesi");
+  assert.deepEqual(queryWords("  Ses, düzeyi… "), ["ses", "duzeyi"]);
+  assert.deepEqual(queryWords(" · "), []);
+});
+
+test("a tab is found by its name in either spelling", () => {
+  setPlatform("windows");
+  setLang("tr");
+  for (const q of ["güvenlik", "guvenlik", "GÜVENLİK", "Guvenlık"]) {
+    const [first] = searchSettings(q, tabs());
+    assert.equal(first?.kind, "tab", q);
+    assert.equal(first?.tab, "guvenlik", q);
+  }
+  setLang("en");
+  const [first] = searchSettings("safety", tabs());
+  assert.equal(first?.tab, "guvenlik");
+});
+
+test("a row is found by its label, with its card and tab to jump to", () => {
+  setPlatform("windows");
+  setLang("tr");
+  const hit = searchSettings("ses duzeyi", tabs()).find((h) => h.kind === "row");
+  assert.ok(hit, "the volume row");
+  assert.equal(hit.tab, "bildirimler");
+  assert.equal(hit.card, t("sounds.title"));
+  assert.equal(hit.row, t("sounds.volume"));
+  setLang("en");
+  const [first] = searchSettings("volume", tabs());
+  assert.equal(first?.row, "Volume");
+  assert.equal(first?.card, "Sounds");
+});
+
+test("every word must match, and a card's rows are not listed for the card's title alone", () => {
+  setPlatform("windows");
+  setLang("en");
+  assert.deepEqual(searchSettings("volume zzzz", tabs()), []);
+  assert.deepEqual(searchSettings("", tabs()), []);
+  const hits = searchSettings("shortcuts", tabs());
+  assert.ok(hits.some((h) => h.kind === "card" && h.card === "Shortcuts"));
+  // "Deny" sits on the Shortcuts card but says nothing about shortcuts itself.
+  assert.ok(!hits.some((h) => h.kind === "row" && h.row === "Deny"), JSON.stringify(hits));
+  // Words may come from the row and its card together: "sounds peek".
+  const peek = searchSettings("sounds peek", tabs());
+  assert.equal(peek[0]?.row, "Peek");
+});
+
+test("the better match comes first, and there are never too many", () => {
+  setPlatform("windows");
+  setLang("en");
+  const hits = searchSettings("quiet", tabs());
+  // The card named "Quiet" before rows that only mention it.
+  assert.equal(hits.find((h) => h.kind !== "tab")?.card, "Quiet");
+  for (let i = 1; i < hits.length; i++) assert.ok(hits[i - 1].score <= hits[i].score);
+  assert.ok(searchSettings("e", tabs()).length <= MAX_HITS);
+});
+
+test("the wording of this platform is what is searched", () => {
+  setLang("en");
+  setPlatform("macos");
+  assert.ok(searchSettings("login", tabs()).some((h) => h.row === "Start at login"));
+  setPlatform("windows");
+  assert.ok(!searchSettings("login", tabs()).some((h) => h.row === "Start at login"));
+  assert.ok(searchSettings("start with windows", tabs()).some((h) => h.row === "Start with Windows"));
+});

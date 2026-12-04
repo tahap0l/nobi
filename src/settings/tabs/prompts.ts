@@ -4,9 +4,9 @@
 import { h } from "../../ui/dom";
 import { api, errCode, errText } from "../api";
 import { t, type MsgKey } from "../i18n";
-import { rerender, type Tab } from "../nav";
+import { announce, rerender, type Tab } from "../nav";
 import { settings, update } from "../store";
-import { button, card, field, notice, select, textInput } from "../ui";
+import { button, card, field, inlineConfirm, notice, select, textInput } from "../ui";
 
 type Agent = "general" | "claude" | "codex" | "cursor" | "chatgpt" | "gemini" | "other";
 type Provider = "ollama" | "openai";
@@ -203,6 +203,9 @@ function render(): HTMLElement {
       clearResult();
       update((s) => (s.promptProvider = value));
       rerender("prompts");
+      // The key is asked about only where it is used (a credential store may
+      // prompt for it): now, when OpenAI is chosen.
+      if (value === "openai") void refreshKeyStatus();
     },
     { label: t("prompts.provider"), fk: "prompt-provider" },
   );
@@ -213,7 +216,7 @@ function render(): HTMLElement {
   const source = textarea(draftText, t("prompts.draft"), t("prompts.placeholder"), "prompt-draft", (value) => {
     draftText = value;
     clearResult();
-    if (reviewButton) reviewButton.disabled = !draftText.trim() || busy;
+    if (reviewButton) reviewButton.disabled = !busy && !draftText.trim();
   });
   source.maxLength = 30_000;
   source.disabled = busy;
@@ -264,7 +267,9 @@ function render(): HTMLElement {
   reviewButton = button(t(busy ? "prompts.busy" : "prompts.review"), {
     kind: "primary",
     icon: busy ? undefined : "sparkle",
-    disabled: busy || !draftText.trim(),
+    // Busy, it keeps the keyboard (a disabled button would drop it to the page).
+    busy,
+    disabled: !busy && !draftText.trim(),
     fk: "prompt-review",
     onClick: async () => {
       if (!draftText.trim()) {
@@ -386,13 +391,18 @@ function keyControls(): HTMLElement {
   const info = keyStatusKnown
     ? notice(keyStored ? "ok" : "info", t(keyStored ? "prompts.keyStored" : "prompts.keyMissing"))
     : notice("info", t("common.loading"));
+  // OpenAI shows a secret key only once, so removing it asks first. No undo:
+  // that would mean keeping the key in memory.
   const actions = keyStored
-    ? button(t("prompts.keyDelete"), {
+    ? inlineConfirm({
+        label: t("prompts.keyDelete"),
         kind: "subtle",
         icon: "trash",
         small: true,
         fk: "openai-key-delete",
-        onClick: async () => {
+        question: t("prompts.keyDeleteQ"),
+        confirmLabel: t("prompts.keyDeleteYes"),
+        onConfirm: async () => {
           try {
             await api.deleteOpenAiKey();
             keyStored = false;
@@ -401,6 +411,11 @@ function keyControls(): HTMLElement {
             keyFeedback = fromError(err);
           }
           rerender("prompts");
+          if (keyFeedback?.kind === "ok") {
+            announce(t("prompts.keyDeleted"));
+            // Remove is gone with the key: the keyboard goes to the key's field.
+            document.querySelector<HTMLElement>('[data-fk="openai-key"]')?.focus({ preventScroll: true });
+          }
         },
       })
     : null;
@@ -420,7 +435,9 @@ export const promptsTab: Tab = {
   subtitle: () => t("prompts.subtitle"),
   icon: "prompts",
   render,
-  onShow: () => void refreshKeyStatus(),
+  onShow: () => {
+    if (settings().promptProvider === "openai") void refreshKeyStatus();
+  },
   // Our messages follow the language; whatever Rust or a provider wrote does not, so it goes.
   onLang: () => {
     if (rewriteFeedback?.rust) rewriteFeedback = null;

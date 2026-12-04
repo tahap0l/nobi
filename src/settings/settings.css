@@ -10,7 +10,9 @@
   --text: #f2f2f4;
   --text-2: rgba(242, 242, 244, 0.82);
   --muted: rgba(242, 242, 244, 0.58);
-  --faint: rgba(242, 242, 244, 0.38);
+  /* Secondary text (hints, scales, numbers): at least 5:1 on every surface, as
+     on the island (0.38 was 3.3:1). */
+  --faint: rgba(242, 242, 244, 0.55);
   --accent: #8b7bff;
   --accent-soft: rgba(var(--accent-rgb), 0.14);
   --low: #34d399;
@@ -235,6 +237,124 @@ button:disabled {
   border-radius: 50%;
   background: var(--medium);
   box-shadow: 0 0 0 3px rgba(245, 165, 36, 0.18);
+}
+
+/* Search across the settings (search.ts): a field over the tab list, whose
+   results stand in for the list while it holds a query. */
+.side-search .input {
+  height: 32px;
+  padding-right: 46px;
+  font-size: 12.5px;
+}
+.side-search-key {
+  position: absolute;
+  right: 7px;
+  padding: 1px 5px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 5px;
+  color: var(--faint);
+  font: 10.5px var(--sans);
+  pointer-events: none;
+}
+.side-search-key[hidden] {
+  display: none;
+}
+.side-search-clear {
+  position: absolute;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--faint);
+}
+.side-search-clear:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text);
+}
+.search-results {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  margin: -3px -4px;
+  padding: 3px 4px;
+}
+.search-results[hidden],
+.nav[hidden] {
+  display: none;
+}
+.search-hit {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  text-align: left;
+}
+.search-hit .ico {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.search-hit:hover,
+.search-hit.on {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text);
+}
+.search-hit-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.search-hit-main,
+.search-hit-path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.search-hit-main {
+  font-size: 12.5px;
+}
+.search-hit-path {
+  font-size: 11px;
+  color: var(--faint);
+}
+.search-none {
+  margin: 4px 10px;
+  font-size: 12px;
+  color: var(--faint);
+}
+/* What a result pointed at, lit up for a moment. */
+.search-glow {
+  border-radius: 10px;
+  animation: search-glow 1.8s ease-out;
+}
+@keyframes search-glow {
+  0%,
+  45% {
+    box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.85), 0 0 0 6px rgba(var(--accent-rgb), 0.18);
+  }
+  100% {
+    box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0), 0 0 0 6px rgba(var(--accent-rgb), 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .search-glow {
+    animation: none;
+    box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.85);
+  }
+}
+.card-title[tabindex="-1"]:focus {
+  outline: none;
 }
 
 .side-foot {
@@ -529,8 +649,13 @@ button:disabled {
   font-size: 12.5px;
   border-radius: 8px;
 }
-.btn:disabled {
+.btn:disabled,
+.btn[aria-disabled="true"] {
   opacity: 0.42;
+}
+.btn[aria-disabled="true"] {
+  cursor: default;
+  pointer-events: none;
 }
 .btn-primary {
   background: #f2f2f4;
@@ -930,15 +1055,22 @@ textarea.input {
   margin-top: 1px;
   border: 1.5px solid rgba(255, 255, 255, 0.28);
   border-radius: 5px;
-  color: transparent;
   transition:
     background 0.12s,
     border-color 0.12s;
+}
+/* The tick is hidden, not drawn in a transparent colour: a contrast theme
+   replaces colours and would show it in every unchecked box. */
+.check-box svg {
+  visibility: hidden;
 }
 .check input:checked + .check-box {
   border-color: var(--accent);
   background: var(--accent);
   color: var(--on-accent);
+}
+.check input:checked + .check-box svg {
+  visibility: visible;
 }
 .check input:focus-visible + .check-box {
   outline: 2px solid rgba(var(--accent-rgb), 0.85);
@@ -1185,6 +1317,18 @@ kbd {
   gap: 5px 12px;
   margin-top: 10px;
 }
+/* A command to copy (Settings → Other agents). */
+.cmd-snippet {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--sunk);
+  font: 12px/1.5 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
 code.path,
 .kv code {
   font-family: var(--mono);
@@ -1210,6 +1354,17 @@ code.path,
 @keyframes spin {
   to {
     transform: rotate(360deg);
+  }
+}
+@keyframes breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Still busy, without the turning: the ring fades in and out instead. */
+  .spinner {
+    animation: breathe 1.6s ease-in-out infinite;
   }
 }
 
@@ -1326,7 +1481,10 @@ code.path,
 .menu-item:hover,
 .menu-item:focus-visible {
   background: rgba(255, 255, 255, 0.07);
-  outline: none;
+}
+/* The window's own ring, inside the item: the tint alone is far too faint. */
+.menu-item:focus-visible {
+  outline-offset: -2px;
 }
 .menu-text {
   display: flex;
@@ -1742,6 +1900,25 @@ code.path,
 }
 .ds-del {
   color: var(--bad-text);
+}
+/* Settings → About: the third-party licence texts, as plain text. */
+.notices {
+  margin: 10px 0 0;
+  max-height: min(52vh, 460px);
+  overflow: auto;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #08080b;
+  color: var(--text-2);
+  font: 11.5px/1.5 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.notices:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .diff {
   margin: 0;
@@ -2234,6 +2411,13 @@ code.path,
   color: var(--muted);
   font-weight: 500;
 }
+/* An action Nobi doesn't know, shown as stored (the row says why). */
+.act-unknown {
+  border: 1px dashed currentColor;
+  color: var(--muted);
+  font-family: var(--mono, monospace);
+  font-weight: 500;
+}
 .rule-btns {
   display: flex;
   gap: 1px;
@@ -2507,12 +2691,18 @@ code.path,
 }
 .quiet-box {
   padding: 2px 0 12px;
-  transition: opacity 0.15s;
+}
+/* A list whose switch is off. It stays editable, so it stays readable: the
+   colour goes (grey toggles, checks and strip), the text keeps its contrast. */
+.quiet-box,
+.sound-list,
+.toast-grid {
+  transition: filter 0.15s;
 }
 .quiet-box.dim,
 .sound-list.dim,
 .toast-grid.dim {
-  opacity: 0.45;
+  filter: grayscale(1);
 }
 .quiet-times {
   display: flex;
@@ -2688,6 +2878,11 @@ code.path,
 @keyframes pulse {
   50% {
     opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rec-live {
+    animation: none;
   }
 }
 .rec-help {
@@ -4124,5 +4319,117 @@ body.settings-window {
 @media (prefers-reduced-motion: reduce) {
   .prompt-skeleton span {
     animation: none;
+  }
+}
+
+/* ── Contrast themes ──────────────────────────────────────────────────────
+   Windows' contrast themes (forced colours) replace every colour with the
+   theme's own and drop gradients and shadows, so whatever is drawn only with
+   them — the switch, a chosen segment, the slider's track, the quiet-hours
+   strip, the hold demo's fill — vanishes. System colours are kept: a chosen
+   item is Highlight with HighlightText, as everywhere else in the system. */
+@media (forced-colors: active) {
+  .btn[aria-disabled="true"] {
+    border-color: GrayText;
+    color: GrayText;
+  }
+  .switch {
+    border: 1px solid ButtonText;
+  }
+  .switch-knob {
+    top: 2px;
+    left: 2px;
+    background: ButtonText;
+  }
+  .switch.on {
+    border-color: Highlight;
+    background: Highlight;
+  }
+  .switch.on .switch-knob {
+    background: HighlightText;
+  }
+  .switch:disabled {
+    border-color: GrayText;
+    opacity: 1;
+  }
+  .switch:disabled .switch-knob,
+  .switch.on:disabled {
+    background: GrayText;
+  }
+  .switch.on:disabled .switch-knob {
+    background: Canvas;
+  }
+
+  /* Text on Highlight: left to the theme, it would get a Canvas-coloured
+     plate behind it, the same colour as HighlightText. */
+  .nav-item.on,
+  .search-hit.on,
+  .seg-btn.on,
+  .ap-btn.on,
+  .dnd-quick.on,
+  .mascot-choice.on,
+  .wz-step-item.now .wz-dot {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+    box-shadow: none;
+  }
+  .nav-item.on *,
+  .search-hit.on *,
+  .seg-btn.on *,
+  .ap-btn.on *,
+  .dnd-quick.on *,
+  .mascot-choice.on * {
+    background: transparent;
+    color: HighlightText;
+    box-shadow: none;
+  }
+
+  .check input:checked + .check-box {
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .slider input[type="range"] {
+    /* Its track is a gradient: keep it, drawn in system colours. */
+    forced-color-adjust: none;
+  }
+  .slider input[type="range"]::-webkit-slider-runnable-track {
+    background: linear-gradient(to right, Highlight var(--p), GrayText var(--p));
+  }
+  .slider input[type="range"]::-webkit-slider-thumb {
+    background: ButtonText;
+    box-shadow: 0 0 0 3px Canvas;
+  }
+  .slider input[type="range"]:focus-visible::-webkit-slider-thumb {
+    box-shadow:
+      0 0 0 3px Canvas,
+      0 0 0 5.5px Highlight;
+  }
+
+  .quiet-strip {
+    outline: 1px solid GrayText;
+  }
+  .qs-seg {
+    background: Highlight;
+  }
+  .quiet-strip.off .qs-seg {
+    background: GrayText;
+  }
+  .qs-now {
+    background: CanvasText;
+  }
+
+  /* The fill becomes a bar under the label, so the label stays readable. */
+  .hold-demo .hold-fill,
+  .hold-demo.lvl-high .hold-fill,
+  .hold-demo.lvl-critical .hold-fill,
+  .hold-demo.done .hold-fill {
+    top: auto;
+    height: 4px;
+    opacity: 1;
+    background: Highlight;
   }
 }

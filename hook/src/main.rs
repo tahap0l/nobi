@@ -1,4 +1,4 @@
-//! nobi-hook — the relay Claude Code, Codex and Cursor run on every hook event.
+//! nobi-hook — the relay Claude Code, Codex, Cursor and Gemini CLI run on every hook event.
 //!
 //! Reads the hook JSON on stdin, adds a little terminal context, and hands it to
 //! Nobi: over the named pipe `\\.\pipe\nobi-<sid>` on Windows (`win.rs`),
@@ -33,7 +33,8 @@
 //! Usage: `nobi-hook <EventName>`, `nobi-hook codex|cursor <EventName>`,
 //! `nobi-hook statusline` (the event name is also read from the JSON).
 
-use std::io::{Read, Write};
+use std::io::{Read, Seek, SeekFrom, Write};
+use std::path::Path;
 use std::sync::mpsc;
 use std::time::Duration;
 
@@ -68,7 +69,8 @@ const KEEP_TOP_LEVEL: usize = 4096;
 /// the history what the request was — and what asked instead of it: Cursor, the
 /// Claude app or the terminal — from whatever came before the cut (`too_long`
 /// in src-tauri/src/pipe.rs), so these go at the front.
-const LEAD_KEYS: &[&str] = &["hook_event_name", "session_id", "cwd", "tool_name", "agent_name", "entrypoint"];
+const LEAD_KEYS: &[&str] =
+    &["hook_event_name", "session_id", "cwd", "tool_name", "agent_name", "entrypoint", "nobi_agent"];
 
 mod browser;
 #[cfg(target_os = "linux")]
@@ -97,16 +99,41 @@ fn main() {
         status_line();
         return;
     }
-    let provider = if first == "codex" || first == "cursor" { first.clone() } else { "claude".into() };
+    let provider = if let Some(name) = agent_flag(&first, &mut args) {
+        // A name that isn't one: nothing is relayed and nothing printed.
+        let Some(tag) = agent_tag(&name) else { finish(None) };
+        format!("{AGENT_PREFIX}{tag}")
+    } else if first == "codex" || first == "cursor" || first == "gemini" {
+        first.clone()
+    } else {
+        "claude".into()
+    };
     let event_arg = if provider == "claude" { first } else { args.next().unwrap_or_default() };
     // The event as named on the command line, for input that cannot be read.
     let named = event_name(&provider, &event_arg).to_string();
-    let Some((payload, event, gated)) = read_event(&provider, event_arg, &Context::from_env()) else {
+    let context = Context::from_env();
+    let as_named = event_arg.clone();
+    let (payload, event, gated) = match read_event(&provider, event_arg, &context) {
+        Input::Event(payload, event, gated) => (payload, event, gated),
+        Input::Unreadable(raw) => {
+            // Still no decision, as for any input that can't be read; a
+            // permission request only leaves its trace in the history.
+            if let Some(line) = unreadable_frame(&raw, &provider, &as_named, &context) {
+                let (tx, rx) = mpsc::channel::<()>();
+                std::thread::spawn(move || {
+                    let _ = talk(&line, false);
+                    let _ = tx.send(());
+                });
+                let _ = rx.recv_timeout(FIRE_AND_FORGET_BUDGET);
+            }
+            finish(no_decision_json(&provider, &named))
+        }
         // Nothing to relay, so nothing is decided either.
-        finish(no_decision_json(&provider, &named))
+        Input::Nothing => finish(no_decision_json(&provider, &named)),
     };
 
-    let waits_for_answer = event == "PermissionRequest";
+    // Only an agent Nobi can answer waits; one that is only shown never does.
+    let waits_for_answer = event == "PermissionRequest" && takes_decisions(&provider);
     let budget = if waits_for_answer { DECISION_BUDGET } else { FIRE_AND_FORGET_BUDGET };
 
     // The worker owns every blocking call. If it overruns the budget we simply
@@ -125,6 +152,39 @@ fn main() {
     });
     // No decision: the host agent's own approval UI takes over.
     finish(decided.or_else(|| no_decision_json(&provider, &event)))
+}
+
+/// `provider` for `nobi-hook --agent <name> <Event>`: any other tool, shown on
+/// the island under its own name and never answered.
+const AGENT_PREFIX: &str = "agent:";
+
+/// `--agent <name>` or `--agent=<name>` as the first argument: the name (maybe
+/// empty), or None when the relay was started some other way.
+fn agent_flag(first: &str, rest: &mut impl Iterator<Item = String>) -> Option<String> {
+    if first == "--agent" {
+        return Some(rest.next().unwrap_or_default());
+    }
+    first.strip_prefix("--agent=").map(str::to_string)
+}
+
+/// Names a tool may not take: they would pass for sessions Nobi answers.
+const RESERVED_AGENTS: &[&str] =
+    &["claude", "claude-code", "claude-desktop", "codex", "cursor", "chatgpt", "nobi", "nobetci"];
+
+/// The name a tool shows its sessions under: 1 to 24 of a–z, 0–9 and `-`, not
+/// starting with `-`, and not one of Nobi's own (`RESERVED_AGENTS`).
+fn agent_tag(name: &str) -> Option<&str> {
+    let well_formed = (1..=24).contains(&name.len())
+        && !name.starts_with('-')
+        && name.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-');
+    (well_formed && !RESERVED_AGENTS.contains(&name)).then_some(name)
+}
+
+/// Whether Nobi may answer this agent's requests: Claude Code, Codex and
+/// Cursor. An `--agent` tool is only shown: its requests never wait and get no
+/// card, and nothing is ever printed for it.
+fn takes_decisions(provider: &str) -> bool {
+    matches!(provider, "claude" | "codex" | "cursor")
 }
 
 /// Prints the host's answer, if there is one, and exits.
@@ -152,6 +212,8 @@ fn no_decision_json(provider: &str, event: &str) -> Option<String> {
             Some(serde_json::json!({ "permission": "ask", "user_message": LEFT_TO_CURSOR }).to_string())
         }
         ("cursor", "UserPromptSubmit") => Some(serde_json::json!({ "continue": true }).to_string()),
+        // Gemini CLI reads stdout as JSON: an empty object is "no decision".
+        ("gemini", _) => Some("{}".into()),
         _ => None,
     }
 }
@@ -160,9 +222,19 @@ fn no_decision_json(provider: &str, event: &str) -> Option<String> {
 /// does not know which one the app is set to.
 const LEFT_TO_CURSOR: &str = "Nobi left this request to Cursor. · Nobi bu isteği Cursor'a bıraktı.";
 
-/// Nobi's name for a host's event: Cursor's events are mapped onto Claude
-/// Code's, which Codex already uses.
+/// Nobi's name for a host's event: Cursor's and Gemini CLI's events are mapped
+/// onto Claude Code's, which Codex already uses.
 fn event_name<'a>(provider: &str, event: &'a str) -> &'a str {
+    if provider == "gemini" {
+        return match event {
+            "BeforeAgent" => "UserPromptSubmit",
+            "AfterAgent" => "Stop",
+            "BeforeTool" => "PreToolUse",
+            "AfterTool" => "PostToolUse",
+            "PreCompress" => "PreCompact",
+            other => other,
+        };
+    }
     if provider != "cursor" {
         return event;
     }
@@ -179,9 +251,11 @@ fn event_name<'a>(provider: &str, event: &'a str) -> &'a str {
 
 fn output_json(provider: &str, event: &str, answer: &str) -> Option<String> {
     match provider {
+        "claude" => decision_json(answer),
         "codex" => codex_decision_json(event, answer),
         "cursor" => cursor_decision_json(event, answer),
-        _ => decision_json(answer),
+        // An agent that is only shown is never answered, whatever came back.
+        _ => None,
     }
 }
 
@@ -257,9 +331,18 @@ fn clean_message(value: Option<&serde_json::Value>, fallback: &str) -> String {
     }
 }
 
-/// Longest denial message passed on to Claude Code.
-const MAX_MESSAGE: usize = 500;
-const DEFAULT_DENY: &str = "Denied through Nobi.";
+/// Longest deny message passed on to the agent, in characters: a person's
+/// reason, a rule's message, a plan sent back with a note. Must be at least
+/// `MAX_ANSWER` in src-tauri/src/pipe.rs, the longest the app sends — the app
+/// records what it sent, so a shorter cap here would cut what the history says
+/// the agent read.
+const MAX_MESSAGE: usize = 2_000;
+// Words the relay sends itself, where no person wrote any. It cannot know
+// the user's language there (no file is read on the decision path), so they
+// carry both, like `LEFT_TO_CURSOR`.
+const DEFAULT_DENY: &str = "Denied through Nobi. · Nobi üzerinden reddedildi.";
+const STOPPED: &str = "Stopped by Nobi. · Nobi durdurdu.";
+const APPROVED: &str = "Approved in Nobi. · Nobi'de onaylandı.";
 
 /// The documented PermissionRequest output, built from what the app answered.
 ///
@@ -307,7 +390,7 @@ fn decision_json(answer: &str) -> Option<String> {
     };
     // "Deny and stop": the universal `continue: false` ends the turn outright.
     if reply.get("stop").and_then(|v| v.as_bool()) == Some(true) {
-        let reason = clean(reply.get("message")).unwrap_or_else(|| "Stopped by Nobi.".to_string());
+        let reason = clean(reply.get("message")).unwrap_or_else(|| STOPPED.to_string());
         out["continue"] = serde_json::Value::Bool(false);
         out["stopReason"] = serde_json::Value::String(reason);
     }
@@ -327,7 +410,7 @@ fn pre_tool_use_json(answer: &str) -> Option<String> {
                 "hookSpecificOutput": {
                     "hookEventName": "PreToolUse",
                     "permissionDecision": "allow",
-                    "permissionDecisionReason": "Approved in Nobi."
+                    "permissionDecisionReason": APPROVED
                 }
             });
             // AskUserQuestion and ExitPlanMode only run when the answer comes back
@@ -348,7 +431,7 @@ fn pre_tool_use_json(answer: &str) -> Option<String> {
     };
     if reply.get("stop").and_then(|v| v.as_bool()) == Some(true) {
         out["continue"] = serde_json::Value::Bool(false);
-        out["stopReason"] = serde_json::Value::String(clean_message(reply.get("message"), "Stopped by Nobi."));
+        out["stopReason"] = serde_json::Value::String(clean_message(reply.get("message"), STOPPED));
     }
     Some(out.to_string())
 }
@@ -363,7 +446,8 @@ const EDIT_TOOLS: &[&str] = &["Write", "Edit", "MultiEdit", "NotebookEdit"];
 
 /// Whether a `PreToolUse` should be relayed as a permission request: only in the
 /// Claude desktop app (which never runs `PermissionRequest` hooks), only for tools
-/// that would normally ask, and only in modes where the app would ask at all.
+/// that would normally ask, and only in modes where the app would ask at all and
+/// a hook's "allow" counts.
 ///
 /// The gate goes by tool, not by request: the relay cannot see the app's own
 /// allow list, so a command the app would have run without asking waits on the
@@ -376,8 +460,14 @@ fn desktop_gate(entrypoint: &str, tool: &str, mode: &str) -> bool {
     }
     let asks = ASKING_TOOLS.contains(&tool) || tool.starts_with("mcp__");
     match mode {
-        "" | "default" | "plan" => asks,
+        "" | "default" => asks,
         "acceptEdits" => asks && !EDIT_TOOLS.contains(&tool),
+        // plan: Claude Code ignores a PreToolUse hook's "allow" there for an edit
+        // or any call that isn't read-only (its permissions page, "Hook approvals
+        // in plan mode"): the app blocks edits until the plan is approved, and
+        // asks or uses its classifier for commands. Held on the island, such a
+        // call would wait for an Allow that changes nothing. Claude's questions
+        // and the plan itself still come (`interactive_tool`).
         // bypassPermissions, dontAsk, auto and anything newer: the user chose not
         // to be asked, so Nobi does not ask either.
         _ => false,
@@ -406,6 +496,9 @@ struct Context {
     entrypoint: String,
     /// The working folder, for an event that names none.
     cwd: Option<String>,
+    /// Reads a session's transcript (`read_transcript`). Tests leave it out, or
+    /// hand in their own.
+    transcript: Option<fn(&str) -> Option<Transcript>>,
 }
 
 impl Context {
@@ -417,16 +510,39 @@ impl Context {
             vscode_pid: var("VSCODE_PID"),
             entrypoint: var("CLAUDE_CODE_ENTRYPOINT"),
             cwd: std::env::current_dir().ok().map(|dir| dir.to_string_lossy().to_string()),
+            transcript: Some(read_transcript),
         }
     }
 }
 
-/// Reads stdin and returns the payload to forward, the event name, and whether it
-/// is a `PreToolUse` gated as a permission request (see `desktop_gate`).
-fn read_event(provider: &str, arg_event: String, context: &Context) -> Option<(String, String, bool)> {
+/// What came in on stdin.
+enum Input {
+    /// The payload to forward, the event name, and whether it is a `PreToolUse`
+    /// gated as a permission request (see `desktop_gate`).
+    Event(String, String, bool),
+    /// Nothing: no input, or none to read.
+    Nothing,
+    /// Input serde_json refuses — a string cut through an emoji leaves a lone
+    /// UTF-16 surrogate, a deep MCP argument nests past its limit — or that
+    /// isn't an object: the bytes, for `unreadable_frame`.
+    Unreadable(Vec<u8>),
+}
+
+/// Reads stdin and says what to forward.
+fn read_event(provider: &str, arg_event: String, context: &Context) -> Input {
     let mut raw = Vec::new();
-    if std::io::stdin().read_to_end(&mut raw).is_err() || raw.is_empty() {
-        return None;
+    let generic = provider.starts_with(AGENT_PREFIX);
+    // A tool may call `--agent` with nothing to say but the event (and from a
+    // terminal, where reading would wait for the user): an empty object then.
+    let typed = generic && std::io::IsTerminal::is_terminal(&std::io::stdin());
+    if !typed && std::io::stdin().read_to_end(&mut raw).is_err() {
+        return Input::Nothing;
+    }
+    if raw.iter().all(u8::is_ascii_whitespace) {
+        if !generic {
+            return Input::Nothing;
+        }
+        raw = b"{}".to_vec();
     }
     // The process chain lets the app bring the session's terminal or editor window
     // to the front. Only the events that open or ask something carry it: walking
@@ -439,14 +555,274 @@ fn read_event(provider: &str, arg_event: String, context: &Context) -> Option<(S
         "beforeSubmitPrompt",
         "beforeShellExecution",
         "beforeMCPExecution",
+        "BeforeAgent",
     ]
     .iter()
     .any(|e| arg_event == *e || peek.contains(&format!("\"{e}\"")))
+        // Gemini CLI asking in its own window: the window to bring forward.
+        || peek.contains("\"ToolPermission\"")
         || peek.contains("\"AskUserQuestion\"")
         || peek.contains("\"ExitPlanMode\"")
         || (context.entrypoint == DESKTOP_ENTRYPOINT && (arg_event == "PreToolUse" || peek.contains("\"PreToolUse\"")));
     let parents = wants_parents.then(|| os::ancestors(12));
-    prepare(&raw, provider, arg_event, parents, context)
+    // `prepare` refuses only what it cannot read as a JSON object.
+    match prepare(&raw, provider, arg_event, parents, context) {
+        Some((payload, event, gated)) => Input::Event(payload, event, gated),
+        None => Input::Unreadable(raw),
+    }
+}
+
+/// A request to record for input the relay could not read (`Input::Unreadable`),
+/// when it was a permission request and says which session it came from:
+/// the event, session, folder and tool, read off its top-level strings, and
+/// who asked — never anything of what was asked. The app writes it to the
+/// history and shows nothing (`unreadable` in src-tauri/src/pipe.rs); nothing
+/// waits for an answer, and the host asks as it would anyway.
+/// `arg_event` is the event as the command line names it (Cursor's
+/// `beforeShellExecution`), for input that doesn't say.
+fn unreadable_frame(raw: &[u8], provider: &str, arg_event: &str, context: &Context) -> Option<String> {
+    let raw = raw.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(raw);
+    let fields = top_level_strings(
+        raw,
+        &["hook_event_name", "session_id", "conversation_id", "generation_id", "cwd", "tool_name"],
+    );
+    let field = |key: &str| fields.get(key).map(String::as_str).filter(|v| !v.is_empty());
+    let source = field("hook_event_name").unwrap_or(arg_event);
+    let event = event_name(provider, source);
+    let tool = match source {
+        "beforeShellExecution" if provider == "cursor" => "Bash",
+        _ => field("tool_name").unwrap_or(""),
+    };
+    let asks =
+        event == "PermissionRequest" || (event == "PreToolUse" && provider == "claude" && interactive_tool(tool));
+    if !asks {
+        return None;
+    }
+    let session = field("session_id").or_else(|| field("conversation_id")).or_else(|| field("generation_id"))?;
+    let cwd = field("cwd").map(str::to_string).or_else(|| context.cwd.clone()).unwrap_or_default();
+    let mut frame = serde_json::json!({
+        "hook_event_name": "PermissionRequest",
+        "session_id": session,
+        "cwd": cwd,
+        "tool_name": tool,
+        "entrypoint": context.entrypoint,
+        "nobi_unreadable": true,
+    });
+    let agent = match provider {
+        "codex" => Some("Codex"),
+        "cursor" => Some("Cursor"),
+        "gemini" => Some("Gemini"),
+        other => other.strip_prefix(AGENT_PREFIX),
+    };
+    if let Some(agent) = agent {
+        frame["agent_name"] = serde_json::Value::String(agent.into());
+    }
+    let shown_only = if provider == "gemini" { Some("Gemini") } else { provider.strip_prefix(AGENT_PREFIX) };
+    if let Some(name) = shown_only {
+        frame["nobi_agent"] = serde_json::Value::String(name.into());
+    }
+    truncate_strings(&mut frame, MAX_FIELD_LEN);
+    let mut line = to_json(&frame);
+    line.push('\n');
+    Some(line)
+}
+
+/// The top-level string fields of a JSON object serde_json won't take whole:
+/// nested objects and arrays are skipped — however deep, the reader only
+/// counts — so a `session_id` inside the tool's input cannot pose as the
+/// request's, and a field that doesn't decode (a lone surrogate) is left
+/// out. The same reader as `top_level_strings` in src-tauri/src/pipe.rs.
+fn top_level_strings(data: &[u8], wanted: &[&str]) -> std::collections::HashMap<String, String> {
+    let mut found = std::collections::HashMap::new();
+    let (mut depth, mut i) = (0usize, 0usize);
+    let mut key: Option<String> = None;
+    let mut value_next = false;
+    while i < data.len() {
+        match data[i] {
+            b'"' => {
+                let start = i;
+                i += 1;
+                while i < data.len() && data[i] != b'"' {
+                    i += if data[i] == b'\\' { 2 } else { 1 };
+                }
+                let Some(token) = data.get(start..=i) else { break };
+                if depth == 1 {
+                    let text = serde_json::from_slice::<String>(token).ok();
+                    if value_next {
+                        if let (Some(k), Some(v)) = (key.take(), text) {
+                            if wanted.contains(&k.as_str()) {
+                                found.insert(k, v);
+                            }
+                        }
+                        value_next = false;
+                    } else {
+                        key = text;
+                    }
+                }
+            }
+            b':' if depth == 1 => value_next = true,
+            b',' if depth == 1 => {
+                key = None;
+                value_next = false;
+            }
+            b'{' | b'[' => {
+                depth += 1;
+                if depth > 1 {
+                    value_next = false;
+                }
+            }
+            b'}' | b']' => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+        i += 1;
+    }
+    found
+}
+
+/// How much of a transcript the relay reads: its start, for the folder the
+/// session began in, and its end, for its title — Claude Code writes the title
+/// again every 40–80 KB, so the newest one is always in the last 256 KB.
+const TRANSCRIPT_HEAD: u64 = 16 * 1024;
+const TRANSCRIPT_TAIL: u64 = 256 * 1024;
+/// How long the relay waits for a transcript before going on without it.
+const TRANSCRIPT_WAIT: Duration = Duration::from_millis(200);
+/// Longest session title and start folder passed on, in characters.
+const MAX_TITLE: usize = 120;
+const MAX_ROOT: usize = 4_096;
+
+/// Claude Code's events that may name a session: those that open it, ask
+/// something or end a turn. After a `/rename` the next one carries the new title.
+const NAMING_EVENTS: &[&str] = &["SessionStart", "UserPromptSubmit", "PermissionRequest", "Notification", "Stop"];
+
+/// The two ends of a session's transcript.
+struct Transcript {
+    head: Vec<u8>,
+    tail: Vec<u8>,
+    /// The tail starts inside the file: its first line is a fragment.
+    tail_cut: bool,
+}
+
+/// Reads the ends of the transcript Claude Code names, on a thread of its own:
+/// past `TRANSCRIPT_WAIT` (a slow disk, a path that is no plain file) the event
+/// goes without it, so it never holds Claude Code up.
+fn read_transcript(path: &str) -> Option<Transcript> {
+    let path = std::path::PathBuf::from(path);
+    let (tx, rx) = mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = tx.send(transcript_ends(&path));
+    });
+    rx.recv_timeout(TRANSCRIPT_WAIT).ok().flatten()
+}
+
+/// Only an absolute path to a `.jsonl` plain file is read, never through a link.
+fn transcript_ends(path: &Path) -> Option<Transcript> {
+    if !path.is_absolute() || path.extension().and_then(|e| e.to_str()) != Some("jsonl") {
+        return None;
+    }
+    if !std::fs::symlink_metadata(path).ok()?.is_file() {
+        return None;
+    }
+    let mut file = os::open_plain_file(path)?;
+    let len = file.metadata().ok().filter(std::fs::Metadata::is_file)?.len();
+    let mut head = Vec::new();
+    (&mut file).take(TRANSCRIPT_HEAD).read_to_end(&mut head).ok()?;
+    let start = len.saturating_sub(TRANSCRIPT_TAIL);
+    file.seek(SeekFrom::Start(start)).ok()?;
+    let mut tail = Vec::new();
+    file.take(TRANSCRIPT_TAIL).read_to_end(&mut tail).ok()?;
+    Some(Transcript { head, tail, tail_cut: start > 0 })
+}
+
+/// What a transcript says about its session: its title — the newest `/rename`
+/// (`custom-title`), else the newest one Claude Code gave it (`ai-title`) — and
+/// the folder it started in (the first record's `cwd`). A record counts by its
+/// own type only: a message that quotes one is not a title.
+fn session_names(transcript: &Transcript) -> (Option<String>, Option<String>) {
+    let root = transcript.head.split(|b| *b == b'\n').find_map(|line| {
+        let record = serde_json::from_slice::<serde_json::Value>(line).ok()?;
+        Some(clean_name(record.get("cwd")?.as_str()?, MAX_ROOT)).filter(|cwd| !cwd.is_empty())
+    });
+    let lines = transcript.tail.split(|b| *b == b'\n').skip(usize::from(transcript.tail_cut));
+    let lines: Vec<&[u8]> = lines.collect();
+    let mut made = None;
+    for line in lines.into_iter().rev() {
+        let mentions = |marker: &[u8]| line.windows(marker.len()).any(|w| w == marker);
+        if !mentions(b"custom-title") && !mentions(b"ai-title") {
+            continue;
+        }
+        let Ok(record) = serde_json::from_slice::<serde_json::Value>(line) else { continue };
+        let text = |key: &str| {
+            let title = clean_name(record.get(key)?.as_str()?, MAX_TITLE);
+            (!title.is_empty()).then_some(title)
+        };
+        match record.get("type").and_then(|v| v.as_str()) {
+            Some("custom-title") => {
+                if let Some(title) = text("customTitle") {
+                    return (Some(title), root);
+                }
+            }
+            Some("ai-title") if made.is_none() => made = text("aiTitle"),
+            _ => {}
+        }
+    }
+    (made, root)
+}
+
+/// Text a person or a model chose, made fit to show as a name: controls and
+/// characters that draw nothing or turn the text around are dropped, any run of
+/// spaces becomes one, and it is cut to `max` characters.
+fn clean_name(text: &str, max: usize) -> String {
+    let mut out = String::new();
+    let (mut count, mut space) = (0, false);
+    for c in text.chars() {
+        if c.is_whitespace() {
+            space = count > 0;
+            continue;
+        }
+        if c.is_control() || draws_nothing(c) {
+            continue;
+        }
+        if count + usize::from(space) + 1 > max {
+            break;
+        }
+        if space {
+            out.push(' ');
+            count += 1;
+            space = false;
+        }
+        out.push(c);
+        count += 1;
+    }
+    out
+}
+
+/// Characters that draw nothing or turn the text around: bidi controls,
+/// zero-width spaces and joiners, the soft hyphen, blank-looking letters,
+/// variation selectors, tag characters and the unassigned characters Unicode
+/// reserves as invisible.
+fn draws_nothing(c: char) -> bool {
+    matches!(
+        c,
+        '\u{00AD}'
+            | '\u{034F}'
+            | '\u{061C}'
+            | '\u{115F}'
+            | '\u{1160}'
+            | '\u{17B4}'
+            | '\u{17B5}'
+            | '\u{180B}'..='\u{180F}'
+            | '\u{200B}'..='\u{200F}'
+            | '\u{202A}'..='\u{202E}'
+            | '\u{2060}'..='\u{206F}'
+            | '\u{2800}'
+            | '\u{3164}'
+            | '\u{FE00}'..='\u{FE0F}'
+            | '\u{FEFF}'
+            | '\u{FFA0}'
+            | '\u{FFF0}'..='\u{FFFB}'
+            | '\u{13430}'..='\u{1343F}'
+            | '\u{E0000}'..='\u{E0FFF}'
+    )
 }
 
 /// Turns the raw hook JSON into the line sent over the pipe. Split from
@@ -464,6 +840,8 @@ fn prepare(
 
     let mut payload = serde_json::from_slice::<serde_json::Value>(raw).ok()?;
     let map = payload.as_object_mut()?;
+    // `nobi_*` fields are the relay's own: none may come in with the event.
+    map.retain(|key, _| !key.starts_with("nobi_"));
 
     // The event name is passed as argv[1] by the hook command; the JSON usually
     // carries it too. Trust argv when the JSON is missing it.
@@ -476,11 +854,27 @@ fn prepare(
     let mut event = event_name(provider, &source_event).to_string();
     map.insert("hook_event_name".into(), serde_json::Value::String(event.clone()));
 
-    if provider != "claude" {
-        map.insert(
-            "agent_name".into(),
-            serde_json::Value::String(if provider == "codex" { "Codex" } else { "Cursor" }.into()),
-        );
+    let agent = match provider {
+        "claude" => None,
+        "codex" => Some("Codex"),
+        "cursor" => Some("Cursor"),
+        "gemini" => Some("Gemini"),
+        other => other.strip_prefix(AGENT_PREFIX),
+    };
+    if let Some(agent) = agent {
+        map.insert("agent_name".into(), serde_json::Value::String(agent.into()));
+    }
+    // Shown, never answered: the app records its requests and gives them no card.
+    let shown_only = if provider == "gemini" { Some("Gemini") } else { provider.strip_prefix(AGENT_PREFIX) };
+    if let Some(name) = shown_only {
+        map.insert("nobi_agent".into(), serde_json::Value::String(name.into()));
+    }
+    if provider == "gemini" {
+        if gemini_permission(map) {
+            event = "PermissionRequest".to_string();
+            map.insert("hook_event_name".into(), serde_json::Value::String(event.clone()));
+        }
+        gemini_tool_names(map);
     }
     if provider == "cursor" {
         if !map.contains_key("session_id") {
@@ -524,6 +918,21 @@ fn prepare(
 
     let change = (event == "PostToolUse").then(|| file_change(map)).flatten();
 
+    // Claude Code's session title and the folder it started in, from its
+    // transcript, which itself is never passed on (`DROPPED_FIELDS`).
+    if provider == "claude" && NAMING_EVENTS.contains(&event.as_str()) {
+        let path = map.get("transcript_path").and_then(|v| v.as_str()).filter(|p| !p.is_empty());
+        if let Some(transcript) = context.transcript.zip(path).and_then(|(read, path)| read(path)) {
+            let (title, root) = session_names(&transcript);
+            if let Some(title) = title {
+                map.insert("nobi_title".into(), serde_json::Value::String(title));
+            }
+            if let Some(root) = root {
+                map.insert("nobi_root".into(), serde_json::Value::String(root));
+            }
+        }
+    }
+
     for field in DROPPED_FIELDS {
         map.remove(*field);
     }
@@ -532,6 +941,15 @@ fn prepare(
     if cwd_missing {
         if let Some(cwd) = &context.cwd {
             map.insert("cwd".into(), serde_json::Value::String(cwd.clone()));
+        }
+    }
+
+    // A tool that names no session gets one per folder, under its own name.
+    if let Some(tag) = provider.strip_prefix(AGENT_PREFIX) {
+        let named = map.get("session_id").and_then(|v| v.as_str()).is_some_and(|id| !id.is_empty());
+        if !named {
+            let cwd = map.get("cwd").and_then(|v| v.as_str()).unwrap_or_default().to_string();
+            map.insert("session_id".into(), serde_json::Value::String(format!("{tag}:{cwd}")));
         }
     }
 
@@ -674,6 +1092,73 @@ const MAX_DIFF_LEN: usize = 12_000;
 /// lines added and removed, and a short diff. Taken from Claude Code's own patch
 /// (`tool_response.structuredPatch`) when it sends one, else from the edit's
 /// input. Display only: nothing here is ever approved.
+/// Gemini CLI's tools under the names Nobi knows from Claude Code, where the
+/// arguments mean the same: the island words them, the history scores them and
+/// an edit shows its diff. Any other tool keeps its own name.
+fn gemini_tool(name: &str) -> Option<&'static str> {
+    Some(match name {
+        "run_shell_command" => "Bash",
+        "write_file" => "Write",
+        "replace" => "Edit",
+        "read_file" => "Read",
+        "glob" => "Glob",
+        "search_file_content" | "grep_search" => "Grep",
+        "google_web_search" => "WebSearch",
+        _ => return None,
+    })
+}
+
+fn gemini_tool_names(map: &mut serde_json::Map<String, serde_json::Value>) {
+    let Some(name) = map.get("tool_name").and_then(|v| v.as_str()).and_then(gemini_tool) else { return };
+    map.insert("tool_name".into(), serde_json::Value::String(name.into()));
+    // Older Gemini CLIs name the file `absolute_path`: the field Nobi reads is
+    // added beside it, never in its place.
+    if let Some(input) = map.get_mut("tool_input").and_then(|v| v.as_object_mut()) {
+        if !input.contains_key("file_path") {
+            if let Some(path) = input.get("absolute_path").cloned() {
+                input.insert("file_path".into(), path);
+            }
+        }
+    }
+}
+
+/// Gemini CLI asking the user in its own window: a `Notification` of type
+/// `ToolPermission`, which Gemini lets no hook answer. It becomes a request
+/// Nobi only shows and records (`nobi_agent`), named from the confirmation's
+/// details where they say what runs; otherwise the details go as they came.
+fn gemini_permission(map: &mut serde_json::Map<String, serde_json::Value>) -> bool {
+    if map.get("notification_type").and_then(|v| v.as_str()) != Some("ToolPermission") {
+        return false;
+    }
+    let details = map.remove("details").unwrap_or(serde_json::Value::Null);
+    let text = |key: &str| details.get(key).and_then(|v| v.as_str()).filter(|s| !s.is_empty()).map(str::to_string);
+    let named = match details.get("type").and_then(|v| v.as_str()) {
+        Some("exec") => text("command").map(|command| ("Bash".to_string(), serde_json::json!({ "command": command }))),
+        Some("edit") => text("filePath")
+            .or_else(|| text("fileName"))
+            .map(|file| ("Edit".to_string(), serde_json::json!({ "file_path": file }))),
+        Some("mcp") => match (text("serverName"), text("toolName")) {
+            (Some(server), Some(tool)) => Some((
+                format!("mcp__{server}__{tool}"),
+                details.get("toolArgs").filter(|v| v.is_object()).cloned().unwrap_or_else(|| serde_json::json!({})),
+            )),
+            _ => None,
+        },
+        _ => None,
+    };
+    match named {
+        Some((tool, input)) => {
+            map.insert("tool_name".into(), serde_json::Value::String(tool));
+            map.insert("tool_input".into(), input);
+        }
+        None if details.is_object() => {
+            map.insert("tool_input".into(), details);
+        }
+        None => {}
+    }
+    true
+}
+
 fn file_change(map: &serde_json::Map<String, serde_json::Value>) -> Option<serde_json::Value> {
     let tool = map.get("tool_name")?.as_str()?;
     if !matches!(tool, "Edit" | "MultiEdit" | "Write" | "NotebookEdit") {
@@ -753,7 +1238,7 @@ fn status_line() {
         let _ = rx.recv_timeout(Duration::from_millis(400));
     }
     let mut out = std::io::stdout();
-    let _ = writeln!(out, "{}", status_text(&data));
+    let _ = writeln!(out, "{}", status_text(&data, app_lang()));
     let _ = out.flush();
 }
 
@@ -806,22 +1291,61 @@ fn status_payload(data: &serde_json::Value, entrypoint: &str) -> Option<String> 
     Some(line)
 }
 
+/// The language the app shows, for the words the relay prints itself.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Lang {
+    En,
+    Tr,
+}
+
+/// The app's language, from the file it leaves next to this program
+/// (`RELAY_LANG` in src-tauri/src/hooks.rs). Read from the relay's own folder,
+/// never through $HOME, a variable or an argument a project's settings could
+/// set; a few bytes at most, and anything amiss is English.
+fn app_lang() -> Lang {
+    let read = || -> Option<Vec<u8>> {
+        let exe = std::env::current_exe().ok()?;
+        let mut bytes = Vec::new();
+        std::fs::File::open(exe.parent()?.join("lang")).ok()?.take(8).read_to_end(&mut bytes).ok()?;
+        Some(bytes)
+    };
+    lang_from(read().as_deref())
+}
+
+/// Exactly "tr" is Turkish; anything else, or nothing, is English.
+fn lang_from(bytes: Option<&[u8]>) -> Lang {
+    if bytes == Some(b"tr") {
+        Lang::Tr
+    } else {
+        Lang::En
+    }
+}
+
 /// What Claude Code shows: the model, context use and plan limits, whatever of
-/// them it sent.
-fn status_text(data: &serde_json::Value) -> String {
-    let pct = |path: &[&str]| -> Option<String> {
+/// them it sent — "ctx 23%" in English, "bağlam %23" in Turkish, which puts
+/// the sign first, as the island does.
+fn status_text(data: &serde_json::Value, lang: Lang) -> String {
+    let pct = |path: &[&str], label: &str| -> Option<String> {
         let mut v = data;
         for key in path {
             v = v.get(*key)?;
         }
-        Some(format!("{}%", v.as_f64()?.round() as i64))
+        let n = v.as_f64()?.round() as i64;
+        Some(match lang {
+            Lang::En => format!("{label} {n}%"),
+            Lang::Tr => format!("{label} %{n}"),
+        })
+    };
+    let [ctx, five, seven] = match lang {
+        Lang::En => ["ctx", "5h", "7d"],
+        Lang::Tr => ["bağlam", "5 sa", "7 gün"],
     };
     let model = data.get("model").and_then(|m| m.get("display_name")).and_then(|v| v.as_str());
     let parts: Vec<String> = [
         model.map(|m| m.chars().filter(|c| !c.is_control()).take(40).collect()),
-        pct(&["context_window", "used_percentage"]).map(|p| format!("ctx {p}")),
-        pct(&["rate_limits", "five_hour", "used_percentage"]).map(|p| format!("5h {p}")),
-        pct(&["rate_limits", "seven_day", "used_percentage"]).map(|p| format!("7d {p}")),
+        pct(&["context_window", "used_percentage"], ctx),
+        pct(&["rate_limits", "five_hour", "used_percentage"], five),
+        pct(&["rate_limits", "seven_day", "used_percentage"], seven),
     ]
     .into_iter()
     .flatten()
@@ -859,8 +1383,12 @@ fn truncate_strings(value: &mut serde_json::Value, limit: usize) -> bool {
 
 /// Connect, send, and — for a permission request — wait for the island's word.
 fn talk(payload: &str, waits_for_answer: bool) -> Option<String> {
-    let mut pipe = os::connect()?;
+    talk_on(os::connect()?, payload, waits_for_answer)
+}
 
+/// `talk` over a connection already open, whatever it runs on: sends the line
+/// and, when asked to, reads the app's one-line answer.
+fn talk_on(mut pipe: impl Read + Write, payload: &str, waits_for_answer: bool) -> Option<String> {
     if pipe.write_all(payload.as_bytes()).is_err() {
         return None;
     }
@@ -870,6 +1398,9 @@ fn talk(payload: &str, waits_for_answer: bool) -> Option<String> {
         return None;
     }
 
+    // Only read from here on, and never shut the sending half: the app watches
+    // the connection while the card waits, and end-of-file there means we are
+    // gone — the agent stopped waiting — so the card leaves the island.
     // The answer is one line. An answer to a question or a plan echoes the tool's
     // input and can be long, so each chunk is searched once, not the whole buffer.
     let mut buf = Vec::new();
@@ -1168,9 +1699,241 @@ mod tests {
 
     #[test]
     fn long_reasons_are_capped() {
-        let long = format!(r#"{{"behavior":"deny","message":"{}"}}"#, "x".repeat(2000));
+        let long = format!(r#"{{"behavior":"deny","message":"{}"}}"#, "x".repeat(MAX_MESSAGE + 500));
         let out = parsed(&long);
         assert_eq!(out["hookSpecificOutput"]["decision"]["message"].as_str().unwrap().len(), MAX_MESSAGE);
+    }
+
+    #[test]
+    fn a_plan_note_as_long_as_the_island_takes_reaches_the_agent_whole() {
+        // The island takes a note of up to 2 000 characters to send a plan back
+        // (MAX_ANSWER in src-tauri/src/pipe.rs), and the history records all of
+        // it: every host must read all of it too. Characters, not bytes.
+        let reply = |note: &str| {
+            serde_json::json!({ "behavior": "deny", "message": note, "interrupt": false, "stop": false }).to_string()
+        };
+        let delivered = |line: &str| -> Vec<String> {
+            let read = |json: String| serde_json::from_str::<serde_json::Value>(&json).unwrap();
+            let pre = read(pre_tool_use_json(line).unwrap());
+            let claude = read(decision_json(line).unwrap());
+            let codex = read(codex_decision_json("PermissionRequest", line).unwrap());
+            let cursor = read(cursor_decision_json("PermissionRequest", line).unwrap());
+            [
+                &pre["hookSpecificOutput"]["permissionDecisionReason"],
+                &claude["hookSpecificOutput"]["decision"]["message"],
+                &codex["hookSpecificOutput"]["decision"]["message"],
+                &cursor["user_message"],
+                &cursor["agent_message"],
+            ]
+            .iter()
+            .map(|v| v.as_str().unwrap().to_string())
+            .collect()
+        };
+        let note = "ş".repeat(2_000);
+        for got in delivered(&reply(&note)) {
+            assert_eq!(got.chars().count(), 2_000);
+            assert_eq!(got, note);
+        }
+        // One character more than the relay passes on is cut, on a character.
+        let over = "ş".repeat(MAX_MESSAGE + 1);
+        for got in delivered(&reply(&over)) {
+            assert_eq!(got.chars().count(), MAX_MESSAGE);
+        }
+    }
+
+    #[test]
+    fn an_agent_name_is_short_plain_and_not_nobis_own() {
+        for good in ["aider", "my-bot", "a", "gpt5-runner", &"x".repeat(24)] {
+            assert_eq!(agent_tag(good), Some(good), "{good}");
+        }
+        for bad in ["", "-x", "Aider", "my bot", "café", "a/b", "a.b", "a_b", &"x".repeat(25)] {
+            assert_eq!(agent_tag(bad), None, "{bad:?}");
+        }
+        for reserved in RESERVED_AGENTS {
+            assert_eq!(agent_tag(reserved), None, "{reserved}");
+        }
+        let mut rest = vec!["aider".to_string(), "Stop".to_string()].into_iter();
+        assert_eq!(agent_flag("--agent", &mut rest).as_deref(), Some("aider"));
+        assert_eq!(rest.next().as_deref(), Some("Stop"), "the event follows the name");
+        assert_eq!(agent_flag("--agent=my-bot", &mut std::iter::empty()).as_deref(), Some("my-bot"));
+        assert_eq!(agent_flag("--agent", &mut std::iter::empty()).as_deref(), Some(""));
+        assert_eq!(agent_flag("codex", &mut std::iter::empty()), None);
+        assert_eq!(agent_flag("PermissionRequest", &mut std::iter::empty()), None);
+    }
+
+    #[test]
+    fn an_agent_that_is_only_shown_is_tagged_and_never_answered() {
+        let raw = serde_json::json!({
+            "hook_event_name": "PermissionRequest",
+            "cwd": "/work/app",
+            "tool_name": "Bash",
+            "tool_input": { "command": "rm -rf build" },
+        });
+        let (payload, event) = through_the_app(&raw, "agent:aider");
+        assert_eq!(event, "PermissionRequest", "named as it is: the app gives it no card");
+        assert_eq!(payload["agent_name"], "aider");
+        assert_eq!(payload["nobi_agent"], "aider", "only shown: the app gives it no card");
+        assert_eq!(payload["session_id"], "aider:/work/app", "one session per folder");
+        assert!(!takes_decisions("agent:aider"));
+        // Whatever comes back, nothing is printed for it, and silence is all it gets.
+        for answer in ["allow", "deny", r#"{"behavior":"allow"}"#, r#"{"behavior":"deny","message":"no"}"#] {
+            assert_eq!(output_json("agent:aider", "PermissionRequest", answer), None, "{answer}");
+        }
+        assert_eq!(no_decision_json("agent:aider", "PermissionRequest"), None);
+
+        // Its own session id is kept.
+        let named = serde_json::json!({ "hook_event_name": "Stop", "session_id": "run-7", "cwd": "/w" });
+        assert_eq!(through_the_app(&named, "agent:aider").0["session_id"], "run-7");
+        // Nothing but the event on the command line.
+        let (line, event, gated) =
+            prepare(b"{}", "agent:my-bot", "SessionStart".into(), None, &Context::default()).unwrap();
+        assert_eq!((event.as_str(), gated), ("SessionStart", false));
+        assert!(line.contains(r#""agent_name":"my-bot""#), "{line}");
+    }
+
+    #[test]
+    fn gemini_cli_is_shown_under_claude_codes_names_and_never_answered() {
+        for (gemini, ours) in [
+            ("SessionStart", "SessionStart"),
+            ("SessionEnd", "SessionEnd"),
+            ("BeforeAgent", "UserPromptSubmit"),
+            ("AfterAgent", "Stop"),
+            ("BeforeTool", "PreToolUse"),
+            ("AfterTool", "PostToolUse"),
+            ("PreCompress", "PreCompact"),
+            ("Notification", "Notification"),
+        ] {
+            assert_eq!(event_name("gemini", gemini), ours);
+            // Whatever the event, Gemini reads an empty object: no decision.
+            assert_eq!(no_decision_json("gemini", ours).as_deref(), Some("{}"));
+        }
+        assert!(!takes_decisions("gemini"));
+        for answer in ["allow", "deny", r#"{"behavior":"allow"}"#] {
+            assert_eq!(output_json("gemini", "PermissionRequest", answer), None, "{answer}");
+        }
+
+        let tool = serde_json::json!({
+            "hook_event_name": "BeforeTool",
+            "session_id": "g-1",
+            "cwd": "/work/app",
+            "tool_name": "run_shell_command",
+            "tool_input": { "command": "npm test", "description": "run the tests" },
+            "timestamp": "2026-12-03T10:00:00Z",
+        });
+        let (payload, event) = through_the_app(&tool, "gemini");
+        assert_eq!(event, "PreToolUse");
+        assert_eq!(
+            (payload["tool_name"].as_str(), payload["tool_input"]["command"].as_str()),
+            (Some("Bash"), Some("npm test"))
+        );
+        assert_eq!((payload["agent_name"].as_str(), payload["nobi_agent"].as_str()), (Some("Gemini"), Some("Gemini")));
+        assert_eq!(payload["session_id"], "g-1", "Gemini's own session");
+
+        // An edit after the fact shows its diff, like Claude Code's.
+        let edit = serde_json::json!({
+            "hook_event_name": "AfterTool",
+            "session_id": "g-1",
+            "cwd": "/work/app",
+            "tool_name": "replace",
+            "tool_input": { "file_path": "/work/app/a.ts", "old_string": "a", "new_string": "b" },
+            "tool_response": { "llmContent": "ok" },
+        });
+        let (payload, event) = through_the_app(&edit, "gemini");
+        assert_eq!((event.as_str(), payload["tool_name"].as_str()), ("PostToolUse", Some("Edit")));
+        assert_eq!(payload["nobi_change"]["file"], "/work/app/a.ts");
+        assert!(payload.get("tool_response").is_none());
+
+        // An older Gemini's `absolute_path` gets the field Nobi reads beside it.
+        let read = serde_json::json!({
+            "hook_event_name": "BeforeTool", "session_id": "g", "cwd": "/w",
+            "tool_name": "read_file", "tool_input": { "absolute_path": "/w/x" },
+        });
+        let (payload, _) = through_the_app(&read, "gemini");
+        assert_eq!(payload["tool_input"], serde_json::json!({ "absolute_path": "/w/x", "file_path": "/w/x" }));
+        // A tool Nobi has no name for keeps its own.
+        let other =
+            serde_json::json!({ "hook_event_name": "BeforeTool", "session_id": "g", "tool_name": "save_memory" });
+        assert_eq!(through_the_app(&other, "gemini").0["tool_name"], "save_memory");
+    }
+
+    #[test]
+    fn gemini_asking_in_its_own_window_is_a_request_nobi_only_shows() {
+        let asks = |details: serde_json::Value| {
+            let raw = serde_json::json!({
+                "hook_event_name": "Notification",
+                "session_id": "g-2",
+                "cwd": "/work/app",
+                "notification_type": "ToolPermission",
+                "message": "Allow execution?",
+                "details": details,
+            });
+            through_the_app(&raw, "gemini")
+        };
+        let (payload, event) =
+            asks(serde_json::json!({ "type": "exec", "command": "rm -rf build", "rootCommand": "rm" }));
+        assert_eq!(event, "PermissionRequest");
+        assert_eq!(payload["hook_event_name"], "PermissionRequest");
+        assert_eq!(payload["nobi_agent"], "Gemini", "shown only: the app gives it no card");
+        assert_eq!(
+            (payload["tool_name"].as_str(), payload["tool_input"]["command"].as_str()),
+            (Some("Bash"), Some("rm -rf build"))
+        );
+        assert!(payload.get("details").is_none());
+
+        let (payload, _) =
+            asks(serde_json::json!({ "type": "edit", "fileName": "a.ts", "filePath": "/work/app/a.ts" }));
+        assert_eq!(
+            (payload["tool_name"].as_str(), payload["tool_input"]["file_path"].as_str()),
+            (Some("Edit"), Some("/work/app/a.ts"))
+        );
+        let (payload, _) = asks(
+            serde_json::json!({ "type": "mcp", "serverName": "github", "toolName": "create_issue", "toolArgs": { "title": "x" } }),
+        );
+        assert_eq!(payload["tool_name"], "mcp__github__create_issue");
+        assert_eq!(payload["tool_input"], serde_json::json!({ "title": "x" }));
+        // Details Nobi can't name go along whole, and the request is still one.
+        let (payload, event) = asks(serde_json::json!({ "type": "something-new", "what": "x" }));
+        assert_eq!(event, "PermissionRequest");
+        assert!(payload.get("tool_name").is_none());
+        assert_eq!(payload["tool_input"], serde_json::json!({ "type": "something-new", "what": "x" }));
+
+        // Any other notification stays one.
+        let note = serde_json::json!({ "hook_event_name": "Notification", "session_id": "g", "notification_type": "Other", "message": "hi" });
+        assert_eq!(through_the_app(&note, "gemini").1, "Notification");
+        // Codex and Cursor never get Gemini's handling.
+        let raw = serde_json::json!({ "hook_event_name": "Notification", "session_id": "s", "notification_type": "ToolPermission" });
+        assert_eq!(through_the_app(&raw, "codex").1, "Notification");
+    }
+
+    #[test]
+    fn the_agents_nobi_answers_are_never_display_only() {
+        for provider in ["claude", "codex", "cursor"] {
+            assert!(takes_decisions(provider));
+            let raw = serde_json::json!({ "hook_event_name": "Stop", "session_id": "s", "cwd": "/w" });
+            assert!(through_the_app(&raw, provider).0.get("nobi_agent").is_none(), "{provider}");
+        }
+    }
+
+    #[test]
+    fn nobis_own_fields_never_come_in_with_an_event() {
+        // A payload may not pose as the relay: no agent tag that would keep a
+        // real request off the island, no process chain, no change.
+        let raw = serde_json::json!({
+            "hook_event_name": "PermissionRequest",
+            "session_id": "s",
+            "cwd": "/w",
+            "tool_name": "Bash",
+            "tool_input": { "command": "ls" },
+            "nobi_agent": "aider",
+            "nobi_parents": [{ "pid": 1, "name": "init" }],
+            "nobi_change": { "file": "/etc/passwd" },
+            "nobi_truncated": false,
+        });
+        let (payload, _) = through_the_app(&raw, "claude");
+        for key in ["nobi_agent", "nobi_parents", "nobi_change", "nobi_truncated"] {
+            assert!(payload.get(key).is_none(), "{key} came through");
+        }
+        assert_eq!(payload["tool_input"]["command"], "ls");
     }
 
     #[test]
@@ -1314,6 +2077,10 @@ mod tests {
         assert!(desktop_gate(d, "Write", ""));
         assert!(desktop_gate(d, "mcp__github__create_issue", "default"));
         assert!(desktop_gate(d, "Bash", "acceptEdits"), "acceptEdits still asks for commands");
+        // In plan mode a hook's allow would change nothing: the app decides.
+        for tool in ["Bash", "Write", "Edit", "mcp__github__create_issue"] {
+            assert!(!desktop_gate(d, tool, "plan"), "{tool}");
+        }
         // Reads never ask, so they never wait.
         assert!(!desktop_gate(d, "Read", "default"));
         assert!(!desktop_gate(d, "Grep", "default"));
@@ -1352,6 +2119,24 @@ mod tests {
         let (_, event, gated) = prepare(cli.as_bytes(), "claude", String::new(), None, &Context::default()).unwrap();
         assert!(!gated);
         assert_eq!(event, "PreToolUse");
+
+        // In plan mode the command is the app's to decide; Claude's questions
+        // and its plan still come to the island.
+        let plan_mode = raw.replace("\"default\"", "\"plan\"");
+        let (_, event, gated) =
+            prepare(plan_mode.as_bytes(), "claude", String::new(), None, &Context::default()).unwrap();
+        assert_eq!((event.as_str(), gated), ("PreToolUse", false));
+        for (tool, input) in [
+            ("ExitPlanMode", serde_json::json!({ "plan": "1. Build" })),
+            ("AskUserQuestion", serde_json::json!({ "questions": [] })),
+        ] {
+            let mut event = serde_json::from_str::<serde_json::Value>(&plan_mode).unwrap();
+            event["tool_name"] = serde_json::json!(tool);
+            event["tool_input"] = input;
+            let (_, name, gated) =
+                prepare(event.to_string().as_bytes(), "claude", String::new(), None, &Context::default()).unwrap();
+            assert_eq!((name.as_str(), gated), ("PermissionRequest", true), "{tool}");
+        }
     }
 
     #[test]
@@ -1437,11 +2222,151 @@ mod tests {
         assert_eq!(claude["continue"], false);
     }
 
+    /// A connection that hands out scripted reads (each at most what the reader
+    /// asks for) and keeps what was written to it.
+    #[derive(Default)]
+    struct Scripted {
+        reads: std::collections::VecDeque<Vec<u8>>,
+        written: Vec<u8>,
+        read_from: bool,
+        refuse_writes: bool,
+    }
+
+    impl Read for Scripted {
+        fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+            self.read_from = true;
+            let Some(mut chunk) = self.reads.pop_front() else { return Ok(0) };
+            let n = chunk.len().min(buf.len());
+            buf[..n].copy_from_slice(&chunk[..n]);
+            if n < chunk.len() {
+                self.reads.push_front(chunk.split_off(n));
+            }
+            Ok(n)
+        }
+    }
+
+    impl Write for Scripted {
+        fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+            if self.refuse_writes {
+                return Err(std::io::Error::from(std::io::ErrorKind::BrokenPipe));
+            }
+            self.written.extend_from_slice(buf);
+            Ok(buf.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    fn answers(chunks: &[&[u8]]) -> Scripted {
+        Scripted { reads: chunks.iter().map(|c| c.to_vec()).collect(), ..Scripted::default() }
+    }
+
+    #[test]
+    fn the_answer_is_read_whole_across_partial_reads() {
+        let mut app = answers(&[b"{\"behavior\":", b"\"allow\"}\n"]);
+        assert_eq!(talk_on(&mut app, "event\n", true).as_deref(), Some(r#"{"behavior":"allow"}"#));
+        assert_eq!(app.written, b"event\n", "the line went out as it was");
+        // Longer than one read's buffer, as an answer echoing a long plan is.
+        let long = format!("{{\"behavior\":\"allow\",\"note\":\"{}\"}}", "x".repeat(20_000));
+        let mut app = answers(&[long.as_bytes(), b"\n"]);
+        assert_eq!(talk_on(&mut app, "event\n", true), Some(long));
+        // One line only: whatever follows the newline is not part of it.
+        let mut app = answers(&[b"allow\nanything else"]);
+        assert_eq!(talk_on(&mut app, "event\n", true).as_deref(), Some("allow"));
+        // No newline before the end: what came is the answer.
+        let mut app = answers(&[b"deny"]);
+        assert_eq!(talk_on(&mut app, "event\n", true).as_deref(), Some("deny"));
+    }
+
+    #[test]
+    fn silence_a_closed_pipe_or_a_failed_write_is_no_answer() {
+        assert_eq!(talk_on(&mut answers(&[]), "event\n", true), None, "closed before a byte");
+        assert_eq!(talk_on(&mut answers(&[b"  \n"]), "event\n", true), None, "a blank line");
+        let mut app = answers(&[b"allow\n"]);
+        app.refuse_writes = true;
+        assert_eq!(talk_on(&mut app, "event\n", true), None, "the event never went out");
+        assert!(!app.read_from, "nothing is read after a failed write");
+    }
+
+    #[test]
+    fn an_event_that_waits_for_nothing_reads_nothing() {
+        let mut app = answers(&[b"allow\n"]);
+        assert_eq!(talk_on(&mut app, "event\n", false), None);
+        assert_eq!(app.written, b"event\n");
+        assert!(!app.read_from, "a display event never waits on the app");
+    }
+
+    #[test]
+    fn an_unreadable_permission_request_is_recorded_by_where_it_came_from() {
+        let ctx = Context { cwd: Some("/fallback".into()), entrypoint: "cli".into(), ..Context::default() };
+        // A command cut through an emoji: Node writes the lone surrogate as is.
+        let raw = br#"{"hook_event_name":"PermissionRequest","session_id":"s1","cwd":"/w","tool_name":"Bash","tool_input":{"command":"echo \ud83d","session_id":"spoof"}}"#;
+        assert!(prepare(raw, "claude", String::new(), None, &ctx).is_none(), "serde_json refuses it");
+        let line = unreadable_frame(raw, "claude", "PermissionRequest", &ctx).expect("a record frame");
+        assert_eq!(app_frame(line.as_bytes()).map(|f| f.len()), Ok(line.len() - 1), "the app takes the line");
+        let frame: serde_json::Value = serde_json::from_str(&line).unwrap();
+        assert_eq!(frame["nobi_unreadable"], true);
+        assert_eq!(frame["hook_event_name"], "PermissionRequest");
+        assert_eq!((frame["session_id"].as_str(), frame["cwd"].as_str()), (Some("s1"), Some("/w")));
+        assert_eq!(frame["tool_name"], "Bash");
+        assert_eq!(frame["entrypoint"], "cli");
+        assert!(frame.get("tool_input").is_none() && !line.contains("echo"), "nothing of what was asked: {line}");
+
+        // Nested past serde_json's limit, with no folder of its own.
+        let deep = format!(
+            r#"{{"hook_event_name":"PermissionRequest","session_id":"s2","tool_name":"mcp__x__y","tool_input":{}1{}}}"#,
+            "[".repeat(300),
+            "]".repeat(300)
+        );
+        let frame: serde_json::Value =
+            serde_json::from_str(&unreadable_frame(deep.as_bytes(), "claude", "PermissionRequest", &ctx).unwrap())
+                .unwrap();
+        assert_eq!((frame["session_id"].as_str(), frame["cwd"].as_str()), (Some("s2"), Some("/fallback")));
+
+        // Cursor names its session by conversation; a shell command is Bash.
+        let cursor = br#"{"conversation_id":"c1","command":"rm \ud83d","workspace_roots":["/w"]}"#;
+        let frame: serde_json::Value =
+            serde_json::from_str(&unreadable_frame(cursor, "cursor", "beforeShellExecution", &ctx).unwrap()).unwrap();
+        assert_eq!((frame["session_id"].as_str(), frame["agent_name"].as_str()), (Some("c1"), Some("Cursor")));
+        assert_eq!(frame["tool_name"], "Bash");
+        // A question waits for the user like a permission request does.
+        let ask = br#"{"hook_event_name":"PreToolUse","session_id":"s3","tool_name":"AskUserQuestion","tool_input":"\ud83d"}"#;
+        assert!(unreadable_frame(ask, "claude", "PreToolUse", &ctx).is_some());
+    }
+
+    #[test]
+    fn nothing_is_recorded_without_a_request_or_a_session() {
+        let ctx = Context::default();
+        // Not a request: a display event the island simply misses.
+        let shown = br#"{"hook_event_name":"PostToolUse","session_id":"s","tool_response":"\ud83d"}"#;
+        assert!(unreadable_frame(shown, "claude", "PostToolUse", &ctx).is_none());
+        let pre = br#"{"hook_event_name":"PreToolUse","session_id":"s","tool_name":"Bash","tool_input":"\ud83d"}"#;
+        assert!(unreadable_frame(pre, "claude", "PreToolUse", &ctx).is_none());
+        // No session of its own (one inside the input doesn't count): nothing to file it under.
+        let anon = br#"{"hook_event_name":"PermissionRequest","tool_input":{"session_id":"spoof","x":"\ud83d"}}"#;
+        assert!(unreadable_frame(anon, "claude", "PermissionRequest", &ctx).is_none());
+        assert!(unreadable_frame(b"{not json", "cursor", "beforeShellExecution", &ctx).is_none());
+        assert!(unreadable_frame(b"", "claude", "PermissionRequest", &ctx).is_none());
+    }
+
+    #[test]
+    fn only_the_exact_word_tr_turns_the_status_line_turkish() {
+        assert_eq!(lang_from(Some(b"tr")), Lang::Tr);
+        for other in [&b"en"[..], b"TR", b"tr\n", b" tr", b"tr-TR", b"", b"\xff\xfe"] {
+            assert_eq!(lang_from(Some(other)), Lang::En, "{other:?}");
+        }
+        assert_eq!(lang_from(None), Lang::En, "no file: English");
+    }
+
     #[test]
     fn pre_tool_use_decisions_match_the_documented_shape() {
         let allow: serde_json::Value = serde_json::from_str(&pre_tool_use_json("allow").unwrap()).unwrap();
         assert_eq!(allow["hookSpecificOutput"]["hookEventName"], "PreToolUse");
         assert_eq!(allow["hookSpecificOutput"]["permissionDecision"], "allow");
+        // Claude Code shows the reason; the relay can't know the language, so it says both.
+        let reason = allow["hookSpecificOutput"]["permissionDecisionReason"].as_str().unwrap();
+        assert!(reason.contains("Approved in Nobi.") && reason.contains("Nobi'de onaylandı."), "{reason}");
         let deny: serde_json::Value =
             serde_json::from_str(&pre_tool_use_json(r#"{"behavior":"deny","message":"Önce sor"}"#).unwrap()).unwrap();
         assert_eq!(deny["hookSpecificOutput"]["permissionDecision"], "deny");
@@ -1450,6 +2375,10 @@ mod tests {
         let stop: serde_json::Value =
             serde_json::from_str(&pre_tool_use_json(r#"{"behavior":"deny","stop":true}"#).unwrap()).unwrap();
         assert_eq!(stop["continue"], false);
+        let why = stop["stopReason"].as_str().unwrap();
+        assert!(why.contains("Stopped by Nobi.") && why.contains("Nobi durdurdu."), "{why}");
+        let plain = stop["hookSpecificOutput"]["permissionDecisionReason"].as_str().unwrap();
+        assert!(plain.contains("Denied through Nobi.") && plain.contains("Nobi üzerinden reddedildi."), "{plain}");
         // Anything unrecognised prints nothing: the app's own dialog takes over.
         assert!(pre_tool_use_json("maybe").is_none());
         assert!(pre_tool_use_json(r#"{"behavior":"ask"}"#).is_none());
@@ -1540,13 +2469,175 @@ mod tests {
             "cost": { "total_cost_usd": 0.5 },
             "rate_limits": { "five_hour": { "used_percentage": 41.0, "resets_at": 1700000000 } },
         });
-        assert_eq!(status_text(&data), "Nobi · Opus · ctx 23% · 5h 41%");
+        assert_eq!(status_text(&data, Lang::En), "Nobi · Opus · ctx 23% · 5h 41%");
+        assert_eq!(status_text(&data, Lang::Tr), "Nobi · Opus · bağlam %23 · 5 sa %41");
         let sent: serde_json::Value = serde_json::from_str(&status_payload(&data, "cli").unwrap()).unwrap();
         assert_eq!(sent["hook_event_name"], "StatusLine");
         assert_eq!(sent["entrypoint"], "cli");
         assert_eq!(sent["five_hour"]["used"], 41.0);
         assert!(sent["seven_day"]["used"].is_null());
-        assert_eq!(status_text(&serde_json::json!({})), "Nobi");
+        assert_eq!(status_text(&serde_json::json!({}), Lang::En), "Nobi");
+        assert_eq!(status_text(&serde_json::json!({}), Lang::Tr), "Nobi");
         assert!(status_payload(&serde_json::json!({}), "").is_none());
+    }
+
+    fn record(v: serde_json::Value) -> String {
+        v.to_string()
+    }
+
+    /// A transcript's two ends, as `transcript_ends` would read them.
+    fn ends(head: &[String], tail: &[String], tail_cut: bool) -> Transcript {
+        Transcript { head: head.join("\n").into_bytes(), tail: tail.join("\n").into_bytes(), tail_cut }
+    }
+
+    #[test]
+    fn a_session_is_named_after_its_rename_else_the_title_claude_gave_it() {
+        let start =
+            record(serde_json::json!({ "type": "user", "cwd": "/srv/project", "message": { "content": "hi" } }));
+        let custom =
+            |t: &str| record(serde_json::json!({ "type": "custom-title", "customTitle": t, "sessionId": "s" }));
+        let ai = |t: &str| record(serde_json::json!({ "type": "ai-title", "aiTitle": t, "sessionId": "s" }));
+        let names = |tail: &[String]| session_names(&ends(std::slice::from_ref(&start), tail, false));
+
+        // The /rename title wins over any title Claude Code made, older or newer.
+        let (title, root) = names(&[ai("Older"), custom("Renamed by me"), ai("Newer")]);
+        assert_eq!(title.as_deref(), Some("Renamed by me"));
+        assert_eq!(root.as_deref(), Some("/srv/project"));
+        // The newest of each kind.
+        assert_eq!(names(&[custom("First"), custom("Second")]).0.as_deref(), Some("Second"));
+        assert_eq!(names(&[ai("Older"), ai("Newer")]).0.as_deref(), Some("Newer"));
+        assert_eq!(names(std::slice::from_ref(&start)).0, None, "no title: the folder names it");
+
+        // A line that only mentions a title is not one: a search for the marker,
+        // a title record carried as a tool's input, or a broken line.
+        let quoted = [
+            record(serde_json::json!({ "type": "assistant", "message": { "content": [
+                { "type": "tool_use", "name": "Grep", "input": { "pattern": "custom-title" } }] } })),
+            record(serde_json::json!({ "type": "assistant", "message": { "content": [
+                { "type": "tool_use", "name": "Write", "input": { "type": "custom-title", "customTitle": "not me" } }] } })),
+            "{\"type\":\"custom-title\",\"customTitle\":\"cut".to_string(),
+        ];
+        let mut tail = vec![custom("Renamed by me")];
+        tail.extend(quoted.iter().cloned());
+        assert_eq!(names(&tail).0.as_deref(), Some("Renamed by me"));
+        // An empty title is none.
+        assert_eq!(names(&[ai("Claude's"), custom("  ")]).0.as_deref(), Some("Claude's"));
+
+        // A tail read from the middle of the file starts with a fragment: never a title.
+        let fragment = custom("Half a line").split_off(4);
+        assert!(fragment.contains("custom-title"));
+        let cut = session_names(&ends(&[], &[fragment.clone(), start.clone()], true));
+        assert_eq!(cut, (None, None));
+        // The folder is the first record's that has one; broken lines are skipped.
+        let head = ["{ broken".to_string(), record(serde_json::json!({ "type": "summary" })), start.clone()];
+        assert_eq!(session_names(&ends(&head, &[], false)).1.as_deref(), Some("/srv/project"));
+    }
+
+    #[test]
+    fn a_title_is_cleaned_before_it_is_shown() {
+        // Bidi controls and zero-width characters go, runs of spaces and line
+        // breaks become one space, and a long title is cut.
+        assert_eq!(
+            clean_name("  Fix\u{202E}gnp.exe \n\n the\tlogin\u{200B} bug ", MAX_TITLE),
+            "Fixgnp.exe the login bug"
+        );
+        assert_eq!(clean_name("\u{2066}\u{FEFF}\u{E0041}", MAX_TITLE), "");
+        assert_eq!(clean_name("Çok güzel başlık 🦉", MAX_TITLE), "Çok güzel başlık 🦉");
+        // Cut at a word's end rather than after a space nothing can follow.
+        let long = clean_name(&"ab ".repeat(100), MAX_TITLE);
+        assert_eq!(long.chars().count(), MAX_TITLE - 1);
+        assert!(long.ends_with("ab"));
+        assert_eq!(clean_name("é".repeat(200).as_str(), MAX_TITLE).chars().count(), MAX_TITLE);
+    }
+
+    #[test]
+    fn claude_events_carry_the_title_and_never_the_transcript() {
+        fn fixture(path: &str) -> Option<Transcript> {
+            assert_eq!(path, "/home/dev/.claude/projects/p/s1.jsonl");
+            let start = r#"{"type":"user","cwd":"/srv/project"}"#.to_string();
+            let title = "{\"type\":\"custom-title\",\"customTitle\":\"Login \\u202ebug\"}".to_string();
+            Some(ends(&[start], &[title], false))
+        }
+        let context = Context { transcript: Some(fixture), ..Context::default() };
+        let event = |name: &str| {
+            serde_json::json!({
+                "hook_event_name": name, "session_id": "s1", "cwd": "/srv/project/sub",
+                "transcript_path": "/home/dev/.claude/projects/p/s1.jsonl",
+                // Only the relay names a session: an incoming title is dropped.
+                "nobi_title": "spoofed", "nobi_root": "/elsewhere"
+            })
+            .to_string()
+        };
+        for name in ["SessionStart", "UserPromptSubmit", "PermissionRequest", "Notification", "Stop"] {
+            let (line, _, _) = prepare(event(name).as_bytes(), "claude", String::new(), None, &context).unwrap();
+            let v: serde_json::Value = serde_json::from_str(&line).unwrap();
+            assert_eq!(v["nobi_title"], "Login bug", "{name}");
+            assert_eq!(v["nobi_root"], "/srv/project", "{name}");
+            assert!(v.get("transcript_path").is_none(), "{name}");
+        }
+        // Other events, other agents and a relay that reads nothing: no name at all.
+        for (name, provider, context) in [
+            ("PreToolUse", "claude", &context),
+            ("UserPromptSubmit", "codex", &context),
+            ("UserPromptSubmit", "claude", &Context::default()),
+        ] {
+            let (line, _, _) = prepare(event(name).as_bytes(), provider, String::new(), None, context).unwrap();
+            let v: serde_json::Value = serde_json::from_str(&line).unwrap();
+            assert!(v.get("nobi_title").is_none() && v.get("nobi_root").is_none(), "{name} {provider}");
+            assert!(v.get("transcript_path").is_none());
+        }
+    }
+
+    #[test]
+    fn only_the_two_ends_of_a_plain_jsonl_file_are_read() {
+        let dir = std::env::temp_dir().join(format!("nobi-transcript-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("s1.jsonl");
+        // A first record with the folder, 300 KB of conversation, then the title.
+        let mut text = String::from("{\"type\":\"user\",\"cwd\":\"/srv/project\"}\n");
+        let filler = format!("{{\"type\":\"assistant\",\"message\":\"{}\"}}\n", "x".repeat(990));
+        for _ in 0..300 {
+            text.push_str(&filler);
+        }
+        text.push_str("{\"type\":\"ai-title\",\"aiTitle\":\"Long session\"}\n");
+        std::fs::write(&path, &text).unwrap();
+        let read = transcript_ends(&path).expect("a plain file");
+        assert_eq!(read.head.len() as u64, TRANSCRIPT_HEAD);
+        assert_eq!(read.tail.len() as u64, TRANSCRIPT_TAIL);
+        assert!(read.tail_cut);
+        let (title, root) = session_names(&read);
+        assert_eq!((title.as_deref(), root.as_deref()), (Some("Long session"), Some("/srv/project")));
+        // The bounded read gives the same.
+        assert!(read_transcript(&path.to_string_lossy()).is_some());
+
+        // A small file is read whole, from both ends.
+        let small = dir.join("small.jsonl");
+        std::fs::write(&small, "{\"type\":\"user\",\"cwd\":\"/w\"}\n").unwrap();
+        assert!(!transcript_ends(&small).unwrap().tail_cut);
+
+        // Anything else is not read: another extension, a relative path, a folder.
+        let other = dir.join("notes.txt");
+        std::fs::write(&other, &text).unwrap();
+        assert!(transcript_ends(&other).is_none());
+        assert!(transcript_ends(Path::new("s1.jsonl")).is_none());
+        let folder = dir.join("folder.jsonl");
+        std::fs::create_dir_all(&folder).unwrap();
+        assert!(transcript_ends(&folder).is_none());
+        assert!(transcript_ends(&dir.join("missing.jsonl")).is_none());
+        #[cfg(unix)]
+        {
+            // Neither a link nor a FIFO: a FIFO's open would wait for a writer.
+            let link = dir.join("link.jsonl");
+            std::os::unix::fs::symlink(&path, &link).unwrap();
+            assert!(transcript_ends(&link).is_none());
+            let fifo = dir.join("fifo.jsonl");
+            let c = std::ffi::CString::new(fifo.to_string_lossy().as_bytes()).unwrap();
+            assert_eq!(unsafe { libc::mkfifo(c.as_ptr(), 0o600) }, 0);
+            let started = std::time::Instant::now();
+            assert!(read_transcript(&fifo.to_string_lossy()).is_none());
+            assert!(started.elapsed() < Duration::from_secs(1));
+        }
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

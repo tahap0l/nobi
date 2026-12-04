@@ -9,7 +9,8 @@
         "section": "devel",
         "conflicts": ["nobetci"],
         "replaces": ["nobetci"],
-        "provides": ["nobetci"]
+        "provides": ["nobetci"],
+        "files": { "/usr/share/doc/nobi/copyright": "../public/THIRD-PARTY-NOTICES.txt" }
       },
       "appimage": {
         "bundleMediaFramework": true

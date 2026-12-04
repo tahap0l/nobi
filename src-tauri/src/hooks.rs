@@ -77,6 +77,11 @@ pub struct HookStatus {
     /// Windows: no spelling of the relay's path runs in both Git Bash and
     /// PowerShell, so the hooks run only where Claude Code uses Git Bash.
     pub git_bash_only: bool,
+    /// settings.json is there but couldn't be read or isn't valid JSON (a
+    /// lock, permissions, a hand edit): whether Nobi's hooks are in it is
+    /// unknown, and `installed` and `events` say nothing. The reader's own
+    /// words, in the app's language. Null otherwise, also when there is no file.
+    pub read_error: Option<String>,
 }
 
 /// The pseudo-event that stands for Claude Code's `statusLine` setting.
@@ -171,13 +176,6 @@ fn parse_settings(bytes: &[u8], path: &str) -> Result<Value, String> {
             Err(format!("{path} isn't valid JSON ({err}). Fix or move it, then try again — Nobi won't overwrite it."))
         }
     }
-}
-
-/// The settings as they are, or an empty object when we cannot tell. Only for
-/// read-only paths like `status()`, which must never fail loudly; anything that
-/// writes uses `read_settings()` and surfaces the error instead.
-fn read_settings_lossy() -> Value {
-    read_settings().unwrap_or_else(|_| json!({}))
 }
 
 fn hook_command(event: &str) -> String {
@@ -423,10 +421,18 @@ fn with_events(existing: &Value, events: &[String]) -> Result<Value, String> {
     }
 
     // The status line is a single setting, not a list: take it only when nobody
-    // else has, and give back only our own.
+    // else has, and give back only our own. Ours keeps the user's own keys
+    // (Claude Code's `padding`…) where they are; only what runs is rewritten.
     match (status_line_owner(existing), wanted(STATUS_LINE)) {
-        (StatusLineOwner::None | StatusLineOwner::Ours, true) => {
+        (StatusLineOwner::None, true) => {
             root.insert("statusLine".into(), status_line_entry());
+        }
+        (StatusLineOwner::Ours, true) => {
+            // Ours is an object with a command (status_line_owner).
+            let mut line = existing["statusLine"].as_object().cloned().unwrap_or_default();
+            line.insert("type".into(), json!("command"));
+            line.insert("command".into(), json!(hook_command("statusline")));
+            root.insert("statusLine".into(), Value::Object(line));
         }
         (StatusLineOwner::Ours, false) => {
             root.shift_remove("statusLine");
@@ -494,13 +500,19 @@ fn installed_events(settings: &Value) -> (Vec<String>, bool) {
     }
     if status_line_owner(settings) == StatusLineOwner::Ours {
         events.push(STATUS_LINE.to_string());
-        stale |= settings.get("statusLine") != Some(&status_line_entry());
+        // Only what runs is Nobi's: Claude Code's `padding` and any other key are the user's.
+        let line = &settings["statusLine"];
+        stale |= line.get("type").and_then(Value::as_str) != Some("command")
+            || line.get("command").and_then(Value::as_str) != Some(hook_command("statusline").as_str());
     }
     (events, stale)
 }
 
 pub fn status() -> HookStatus {
-    let current = read_settings_lossy();
+    let (current, read_error) = match read_settings() {
+        Ok(value) => (value, None),
+        Err(err) => (json!({}), Some(err)),
+    };
     let (events, stale) = installed_events(&current);
     let hook_path = settings::hook_exe_path();
     HookStatus {
@@ -512,6 +524,7 @@ pub fn status() -> HookStatus {
         events,
         stale,
         git_bash_only: git_bash_only(),
+        read_error,
     }
 }
 
@@ -777,6 +790,7 @@ pub fn ensure_hook_exe(app: &AppHandle) {
     if std::fs::create_dir_all(dir).is_err() {
         return;
     }
+    note_language();
 
     let name = settings::HOOK_EXE;
     let mut candidates: Vec<PathBuf> = Vec::new();
@@ -800,39 +814,122 @@ pub fn ensure_hook_exe(app: &AppHandle) {
         return;
     };
     install_relay(&src, &dest);
+    // Every start, not only the one that migrated: installs moved by 3.0.0
+    // still have Nöbetçi's relay in place.
+    if let Some(legacy) = crate::migrate::legacy_relay_path() {
+        refresh_legacy_relay(&src, &legacy);
+    }
 }
 
+/// The file next to the relay that holds the UI language, exactly "tr" or
+/// "en", for the few words the relay prints itself: the opt-in status line
+/// (`app_lang` in hook/src/main.rs).
+pub const RELAY_LANG: &str = "lang";
+
+/// One writer at a time, so the last language applied is the one on disk.
+static LANG_LOCK: Mutex<()> = Mutex::new(());
+
+/// Tells the relay the UI language: at every start and after every language
+/// change (`apply_settings`).
+pub fn note_language() {
+    let _one = LANG_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some(dir) = settings::hook_exe_path().parent() {
+        write_relay_lang(dir, is_tr());
+    }
+}
+
+/// Puts "tr" or "en" in `dir`'s language file, through a temporary file
+/// renamed over it, so the relay reads one or the other and never a part;
+/// whether it wrote. Only when it differs, and never into a folder that isn't
+/// there: without the relay nobody reads it.
+fn write_relay_lang(dir: &Path, tr: bool) -> bool {
+    let want: &[u8] = if tr { b"tr" } else { b"en" };
+    let target = dir.join(RELAY_LANG);
+    if !dir.is_dir() || std::fs::read(&target).is_ok_and(|have| have == want) {
+        return false;
+    }
+    let temp = dir.join(format!("{RELAY_LANG}.new-{}", std::process::id()));
+    match std::fs::write(&temp, want).and_then(|()| std::fs::rename(&temp, &target)) {
+        Ok(()) => true,
+        Err(err) => {
+            let _ = std::fs::remove_file(&temp);
+            crate::log::line(format!("could not tell the relay the language at {}: {err}", target.display()));
+            false
+        }
+    }
+}
+
+/// Gives Nöbetçi's relay (before 3.0), where it is still in place, the current
+/// relay's bytes, and says whether it did. Hook entries written before the
+/// rename still run it until the user updates them through the reviewed diff,
+/// and the old relay talks only to Nöbetçi's socket, which nothing serves any
+/// more: Claude Code and Codex lose the island, and up to 2.4.1 every Cursor
+/// shell and MCP command is denied. The relay never looks at its own path, so
+/// the same program under the old name reaches Nobi.
+///
+/// Only a plain file of the user's own is replaced. A link is never followed,
+/// the folder is never made, and the file is never deleted: Cursor's
+/// fail-closed hooks would refuse every command whose program is missing.
+fn refresh_legacy_relay(src: &Path, legacy: &Path) -> bool {
+    let Ok(meta) = std::fs::symlink_metadata(legacy) else { return false };
+    if !meta.file_type().is_file() {
+        return false;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        // SAFETY: geteuid has no preconditions and cannot fail.
+        if meta.uid() != unsafe { libc::geteuid() } {
+            return false;
+        }
+    }
+    let replaced = install_relay(src, legacy);
+    if replaced {
+        crate::log::line(format!(
+            "gave Nöbetçi's relay at {} the current relay, so hooks that still run it reach Nobi",
+            legacy.display()
+        ));
+    }
+    replaced
+}
+
+/// Puts the relay `src` at `dest`; whether a new copy was written.
 #[cfg(windows)]
-fn install_relay(src: &Path, dest: &Path) {
+fn install_relay(src: &Path, dest: &Path) -> bool {
     let same = match (std::fs::metadata(src), std::fs::metadata(dest)) {
         (Ok(a), Ok(b)) => a.len() == b.len() && a.modified().ok() == b.modified().ok(),
         _ => false,
     };
     if same {
-        return;
+        return false;
     }
     // A hook may be running right now and hold the file open; keeping the old
     // copy is fine, it is the same relay.
-    if let Err(err) = std::fs::copy(src, dest) {
-        if !dest.exists() {
-            crate::log::line(format!("could not install nobi-hook.exe: {err}"));
+    match std::fs::copy(src, dest) {
+        Ok(_) => true,
+        Err(err) => {
+            if !dest.exists() {
+                crate::log::line(format!("could not install the relay at {}: {err}", dest.display()));
+            }
+            false
         }
     }
 }
 
+/// Puts the relay `src` at `dest`; whether a new copy was written.
 #[cfg(not(windows))]
-fn install_relay(src: &Path, dest: &Path) {
+fn install_relay(src: &Path, dest: &Path) -> bool {
     use std::os::unix::fs::PermissionsExt;
 
     let bytes = match std::fs::read(src) {
         Ok(b) => b,
         Err(err) => {
             crate::log::line(format!("could not read the relay at {}: {err}", src.display()));
-            return;
+            return false;
         }
     };
     if std::fs::read(dest).is_ok_and(|have| have == bytes) {
-        return;
+        return false;
     }
     // A fresh file renamed over the old one: a hook running right now keeps the
     // copy it started from (rewriting a running binary in place can get it
@@ -842,9 +939,13 @@ fn install_relay(src: &Path, dest: &Path) {
     let result = std::fs::write(&temp, &bytes)
         .and_then(|_| std::fs::set_permissions(&temp, std::fs::Permissions::from_mode(0o755)))
         .and_then(|_| std::fs::rename(&temp, dest));
-    if let Err(err) = result {
-        let _ = std::fs::remove_file(&temp);
-        crate::log::line(format!("could not install nobi-hook: {err}"));
+    match result {
+        Ok(()) => true,
+        Err(err) => {
+            let _ = std::fs::remove_file(&temp);
+            crate::log::line(format!("could not install the relay at {}: {err}", dest.display()));
+            false
+        }
     }
 }
 
@@ -1034,7 +1135,7 @@ pub(crate) fn home_lock() -> std::sync::MutexGuard<'static, ()> {
 }
 
 /// A fresh home folder for a test: home, the relay's folder (%LOCALAPPDATA% on
-/// Windows) and Claude's and Codex's folders all point into it until it is
+/// Windows) and Claude's, Codex's and Gemini CLI's folders all point into it until it is
 /// dropped, which puts the environment back. Holds `HOME_LOCK` meanwhile.
 #[cfg(test)]
 pub(crate) struct TempHome {
@@ -1050,11 +1151,19 @@ impl TempHome {
         let dir = std::env::temp_dir().join(format!("nobi-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let vars = ["HOME", "USERPROFILE", "LOCALAPPDATA", "XDG_DATA_HOME", "CLAUDE_CONFIG_DIR", "CODEX_HOME"];
+        let vars = [
+            "HOME",
+            "USERPROFILE",
+            "LOCALAPPDATA",
+            "XDG_DATA_HOME",
+            "CLAUDE_CONFIG_DIR",
+            "CODEX_HOME",
+            "GEMINI_CLI_HOME",
+        ];
         let saved = vars.iter().map(|v| (*v, std::env::var_os(v))).collect();
         std::env::set_var(if cfg!(windows) { "USERPROFILE" } else { "HOME" }, &dir);
         std::env::set_var("LOCALAPPDATA", &dir);
-        for var in ["XDG_DATA_HOME", "CLAUDE_CONFIG_DIR", "CODEX_HOME"] {
+        for var in ["XDG_DATA_HOME", "CLAUDE_CONFIG_DIR", "CODEX_HOME", "GEMINI_CLI_HOME"] {
             std::env::remove_var(var);
         }
         TempHome { dir, saved, _lock: lock }
@@ -1084,6 +1193,24 @@ mod tests {
 
     fn merged(existing: &Value, events: &[String]) -> Value {
         with_events(existing, events).unwrap()
+    }
+
+    #[test]
+    fn the_relay_is_told_the_language_only_when_it_changes() {
+        let dir = std::env::temp_dir().join(format!("nobi-relay-lang-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(!write_relay_lang(&dir, true), "no relay folder, nothing written");
+        assert!(!dir.exists(), "and the folder is not made");
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join(RELAY_LANG);
+        assert!(write_relay_lang(&dir, true));
+        assert_eq!(std::fs::read(&file).unwrap(), b"tr");
+        assert!(!write_relay_lang(&dir, true), "the same language is not written again");
+        assert!(write_relay_lang(&dir, false));
+        assert_eq!(std::fs::read(&file).unwrap(), b"en");
+        let left: Vec<_> = std::fs::read_dir(&dir).unwrap().flatten().map(|e| e.file_name()).collect();
+        assert_eq!(left, vec![std::ffi::OsString::from(RELAY_LANG)], "no temporary file stays behind");
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
@@ -1435,6 +1562,8 @@ mod tests {
 
     #[test]
     fn claude_config_dir_moves_the_settings_file_when_absolute() {
+        // The home folder is read on both sides: no test may move it meanwhile.
+        let _home = home_lock();
         let abs = std::env::temp_dir().join("claude-config");
         assert_eq!(claude_dir(Some(abs.clone().into_os_string())), abs);
         assert_eq!(claude_dir(Some("relative/dir".into())), crate::sys::home().join(".claude"));
@@ -1500,6 +1629,15 @@ mod tests {
 
         let path = settings_path();
         assert!(path.starts_with(&tmp), "the test must not touch the real home");
+
+        // No file: nothing installed, nothing wrong. A file that isn't JSON:
+        // whether the hooks are in it is unknown, and the status says why.
+        assert!(status().read_error.is_none());
+        std::fs::write(&path, br#"{"model": "opus",, "hooks": {"#).unwrap();
+        let broken = status();
+        assert!(!broken.installed);
+        assert!(broken.read_error.as_deref().is_some_and(|e| e.contains("JSON")), "{:?}", broken.read_error);
+        std::fs::remove_file(&path).unwrap();
 
         // Without the relay in place, an install is refused before anything is shown.
         assert!(!relay_ready());
@@ -1608,6 +1746,77 @@ mod tests {
         drop(home);
     }
 
+    /// Nöbetçi's relay (up to 2.4.1) finds no socket of its own once Nobi
+    /// replaces it, and denies every Cursor shell and MCP command. Hooks that
+    /// still run it get the current relay's bytes in its place.
+    #[test]
+    fn the_old_relay_is_refreshed_in_place_and_never_created() {
+        // A home of its own: the refresh writes a line to the log there.
+        let home = TempHome::new("legacy-relay");
+        let dir = home.dir.clone();
+        let bin = dir.join("Nobetci").join("bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        // Different lengths: on Windows a copy is skipped for an equal length and time.
+        let src = dir.join(settings::HOOK_EXE);
+        std::fs::write(&src, b"the current relay").unwrap();
+        let legacy = bin.join(if cfg!(windows) { "nobetci-hook.exe" } else { "nobetci-hook" });
+
+        // Not there: nothing is made, not even its folder.
+        let gone = dir.join("Gone").join("bin").join("nobetci-hook");
+        assert!(!refresh_legacy_relay(&src, &gone));
+        assert!(!dir.join("Gone").exists());
+
+        // The old relay takes the current one's bytes, stays runnable, and
+        // nothing is left beside it.
+        std::fs::write(&legacy, b"old").unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&legacy, std::fs::Permissions::from_mode(0o700)).unwrap();
+        }
+        assert!(refresh_legacy_relay(&src, &legacy));
+        assert_eq!(std::fs::read(&legacy).unwrap(), b"the current relay");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(std::fs::metadata(&legacy).unwrap().permissions().mode() & 0o777, 0o755);
+        }
+        let names: Vec<_> = std::fs::read_dir(&bin).unwrap().flatten().map(|e| e.file_name()).collect();
+        assert_eq!(names.len(), 1, "no temporary file left: {names:?}");
+
+        // Already the same: not written again.
+        #[cfg(unix)]
+        let inode = {
+            use std::os::unix::fs::MetadataExt;
+            std::fs::metadata(&legacy).unwrap().ino()
+        };
+        assert!(!refresh_legacy_relay(&src, &legacy));
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            assert_eq!(std::fs::metadata(&legacy).unwrap().ino(), inode);
+        }
+
+        // A link is neither followed nor replaced.
+        #[cfg(unix)]
+        {
+            let elsewhere = dir.join("elsewhere");
+            std::fs::write(&elsewhere, b"somebody's file").unwrap();
+            std::fs::remove_file(&legacy).unwrap();
+            std::os::unix::fs::symlink(&elsewhere, &legacy).unwrap();
+            assert!(!refresh_legacy_relay(&src, &legacy));
+            assert!(std::fs::symlink_metadata(&legacy).unwrap().file_type().is_symlink());
+            assert_eq!(std::fs::read(&elsewhere).unwrap(), b"somebody's file");
+            std::fs::remove_file(&legacy).unwrap();
+        }
+        // Nor is a folder in its place.
+        let _ = std::fs::remove_file(&legacy);
+        std::fs::create_dir_all(&legacy).unwrap();
+        assert!(!refresh_legacy_relay(&src, &legacy));
+        assert!(legacy.is_dir());
+        drop(home);
+    }
+
     #[test]
     fn an_old_pre_tool_use_timeout_counts_as_stale() {
         let _home = home_lock();
@@ -1637,5 +1846,57 @@ mod tests {
         // Nor one that merely mentions the relay.
         let wrapper = json!({ "statusLine": { "type": "command", "command": "~/bin/wrap-nobi-hook.sh" } });
         assert_eq!(status_line_owner(&wrapper), StatusLineOwner::Theirs);
+    }
+
+    /// Claude Code's own `padding`, or any other key, on Nobi's status line is
+    /// the user's choice: it neither makes the line out of date nor goes in an
+    /// update. Only its type and command are Nobi's.
+    #[test]
+    fn the_status_line_keeps_the_users_own_keys() {
+        let _home = home_lock();
+        let events = vec![STATUS_LINE.to_string()];
+        let command = hook_command("statusline");
+        // Padding 2, or none at all: current, and an update changes nothing.
+        for line in [
+            json!({ "type": "command", "command": command, "padding": 2 }),
+            json!({ "type": "command", "command": command }),
+        ] {
+            let settings = json!({ "a": 1, "statusLine": line, "b": 2 });
+            assert_eq!(installed_events(&settings), (vec![STATUS_LINE.to_string()], false), "{settings}");
+            let next = merged(&settings, &events);
+            assert_eq!(next, settings, "an update leaves it as it is");
+            let before = serde_json::to_vec_pretty(&settings).unwrap();
+            let change = Change::new(PathBuf::from("settings.json"), Some(before), &settings, &next, true, true);
+            assert!(!change.changes(), "{}", change.diff);
+        }
+        // An older relay (Nöbetçi's) with the user's padding: out of date. The
+        // update puts in the current command and keeps the padding, the other
+        // keys and every key's place.
+        let old = json!({
+            "a": 1,
+            "statusLine": { "type": "command", "command": "'/old/nobetci-hook' statusline", "padding": 2, "x": true },
+            "b": 2
+        });
+        assert!(installed_events(&old).1);
+        let updated = merged(&old, &events);
+        let expected = json!({
+            "a": 1,
+            "statusLine": { "type": "command", "command": command, "padding": 2, "x": true },
+            "b": 2
+        });
+        assert_eq!(serde_json::to_string(&updated).unwrap(), serde_json::to_string(&expected).unwrap());
+        assert!(!installed_events(&updated).1);
+        // A line of ours that is not a command is out of date, and repaired in place.
+        let typed = json!({ "statusLine": { "type": "static", "command": command, "padding": 1 } });
+        assert!(installed_events(&typed).1);
+        assert_eq!(
+            serde_json::to_string(&merged(&typed, &events)["statusLine"]).unwrap(),
+            serde_json::to_string(&json!({ "type": "command", "command": command, "padding": 1 })).unwrap()
+        );
+        // A fresh install still writes the whole entry; a removal still takes ours out.
+        assert_eq!(merged(&json!({}), &events)["statusLine"], status_line_entry());
+        assert!(!installed_events(&merged(&json!({}), &events)).1);
+        assert!(without_ours(&old).unwrap().get("statusLine").is_none());
+        assert!(without_ours(&expected).unwrap().get("statusLine").is_none());
     }
 }

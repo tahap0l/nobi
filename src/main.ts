@@ -1,7 +1,7 @@
 // Entry point: boot the bridge, wire the island, start the greeting.
 
 import "./style.css";
-import { Bridge, IS_TAURI, onEvent } from "./core/bridge";
+import { Bridge, IS_TAURI, onEvent, type HookConnections } from "./core/bridge";
 import { DEFAULT_DENY_REASONS } from "./core/settings-model";
 import { Sound } from "./core/sound";
 import { State, type Settings } from "./core/state";
@@ -9,7 +9,7 @@ import { guardWebview } from "./core/webview";
 import { getLang, resolveLang, setLang, setPlatform, setSystemLang, type Lang } from "./i18n/core";
 import { t } from "./i18n/island";
 import { Island } from "./island/island";
-import { injectHook, registerHookHandlers, restorePending } from "./island/hooks";
+import { injectHook, registerHookHandlers, restoreLimits, restorePending } from "./island/hooks";
 
 async function main() {
   const root = document.getElementById("root");
@@ -38,6 +38,7 @@ async function main() {
     // CRITICAL requests are not allowed from the island (C-25). An older Rust
     // that does not say goes by the platform.
     State.holdApprovals = boot.holdApprovals ?? boot.platform !== "linux";
+    State.hooks = boot.hooks ?? null;
   }
   if (pickLang() !== getLang()) {
     setLang(pickLang());
@@ -59,6 +60,9 @@ async function main() {
       case "open":
         if (State.paused) island.togglePause();
         island.setView(State.defaultView());
+        break;
+      case "recap":
+        void island.showRecap(true);
         break;
       case "pause":
         island.togglePause();
@@ -87,13 +91,23 @@ async function main() {
     void island.refreshQuiet();
   });
 
+  // A connection changed (Settings connected or removed an agent's hooks).
+  await onEvent<HookConnections>("hooks-changed", (hooks) => {
+    State.hooks = hooks;
+    State.notify();
+  });
+
   // Global shortcuts (registered in Rust).
   await onEvent<string>("hotkey", (action) => island.onHotkey(action));
 
+  // The plan limits Claude Code last reported, until it reports again: a restart
+  // of Nobi does not blank them for the hours they still hold.
+  if (IS_TAURI) restoreLimits();
   registerHookHandlers(island);
 
   // Hooks that were installed but have disappeared: say so once the greeting is done.
   if (boot?.hooksLost) window.setTimeout(() => island.flash(t("fl.hooksLost"), "warn"), 4500);
+  if (boot?.hooksUnreadable) window.setTimeout(() => island.flash(t("fl.hooksUnreadable"), "warn"), 4500);
 
   const demo = demoBuild && !IS_TAURI
     ? new URLSearchParams(location.search).get("demo") ?? (import.meta.env.VITE_WEB_DEMO === "1" ? "overview" : null)
@@ -103,9 +117,10 @@ async function main() {
     runDemo(island, demo);
   } else {
     // Requests still waiting when the island (re)loaded come back first, without
-    // the greeting: Claude Code is waiting on them (C-11).
+    // the greeting: Claude Code is waiting on them (C-11). So does a card whose
+    // hook event came in while the island booted: the greeting would fold it away.
     const restored = IS_TAURI ? await restorePending(island) : 0;
-    if (!restored) island.launch();
+    if (!restored && !State.approvals.length) island.launch();
   }
 
   if (!IS_TAURI) {

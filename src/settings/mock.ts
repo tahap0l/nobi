@@ -12,15 +12,30 @@
 // mock reports), ?fresh=1 (not onboarded yet: the wizard opens),
 // ?platform=macos|linux (the wording of another OS; on Linux the island also
 // approves no hold, D23). Failure switches, to see every error path without a
-// broken machine: ?relay=missing, ?previewError=1 (settings.json is not valid
-// JSON), ?noFile=1 (no settings.json yet, so no backup), ?foreignStatus=1
+// broken machine: ?relay=missing, ?previewError=1 (settings.json and the
+// agents' files are not valid JSON: the status says it can't tell whether the
+// hooks are there, as Rust's does, the island says so at start, and a preview
+// is refused), ?noFile=1 (no settings.json yet, so no backup), ?foreignStatus=1
 // (someone else's status line), ?loadError=1 (the app's own settings file was
 // unreadable at start) or =partial (only some values were),
 // ?saveError=unreadable|failed (as in Rust, a save, reset or import takes
 // effect first and then fails to be written), ?autostartFail=1 (a
 // `settings-warning` after changing autostart), ?importBad=1, ?gitBash=1
-// (Windows: hooks written for Git Bash only). A hook preview with nothing to
-// change says "No change." and has no backup, as hooks.rs does.
+// (Windows: hooks written for Git Bash only), ?agentStale=codex,cursor (those
+// agents' entries still run Nöbetçi's relay, as after a move from Nöbetçi:
+// out of date, with a warning on their tab in the sidebar), ?agentsLost=codex,cursor
+// (the move from Nöbetçi took those connections out, as its uninstaller does on
+// Windows: a notice on the Claude Code tab and on theirs until connected again).
+// ?histError=read|write: the history file can't be read (the page and the stats
+// say so, an export is refused) or the last decision couldn't be written.
+// ?claudeDir=1: CLAUDE_CONFIG_DIR is set, so Claude Code's settings are not in
+// ~/.claude (hooks.rs `settings_path`); every text that names the file names this one.
+// A hook preview with nothing to change says "No change." and has no backup,
+// as hooks.rs does.
+// ?applyError=1: every hook write fails, as a file that can't be written does.
+// ?ioError=1: exporting or clearing the history and exporting or importing the
+// settings fail with the system's own words, as a file that can't be written
+// or read does.
 // In the console: __mockStale() makes the next hook write fail as a stale preview;
 // __mockRemoveHooks() removes every hook connection behind the window's back.
 
@@ -36,8 +51,17 @@ import type {
   RiskFinding,
   RiskLevel,
 } from "../core/bridge";
-import { ALL_EVENTS, DEFAULT_SETTINGS, type RuleMode, type Settings, type UserRule } from "../core/settings-model";
-import { getLang, type Lang } from "../i18n/core";
+import {
+  ALL_EVENTS,
+  DEFAULT_SETTINGS,
+  HOLD_CRITICAL_MAX_MS,
+  HOLD_MAX_MS,
+  HOLD_MIN_MS,
+  type RuleMode,
+  type Settings,
+  type UserRule,
+} from "../core/settings-model";
+import { getLang, getPlatform, type Lang } from "../i18n/core";
 // The preview shows the version being built, so screenshots never carry a stale one.
 import { version } from "../../package.json";
 import type {
@@ -160,7 +184,7 @@ const COMMAND: MockRule[] = [
     "agent_hooks",
     "critical",
     "Codex veya Cursor hook/onay ayarlarını değiştiriyor",
-    "Changes Codex or Cursor hook or approval settings",
+    "Changes Codex, Cursor or Gemini hook or approval settings",
     /(>|\btee\b|set-content|out-file|add-content|\bcp\b|\bcopy\b|\bmv\b|\bmove\b|sed\s+-i)[^\n;&|]*\.(codex|cursor)[\\/]+(hooks\.json|config\.toml)/i,
   ),
   r("ssh", "critical", "SSH erişim anahtarlarına dokunuyor", "Touches SSH authorized keys", /authorized_keys/i),
@@ -190,7 +214,7 @@ const COMMAND: MockRule[] = [
     "high",
     "Paket veya sürüm yayınlıyor (herkese açık)",
     "Publishes a package or release (public)",
-    /\b(npm|pnpm|yarn|bun)\s+publish\b|cargo\s+publish|twine\s+upload|gh\s+release\s+create|docker\s+push/i,
+    /\b(npm|pnpm|yarn|bun)(\s+-\S+(\s+[^-\s]\S*)?)*\s+(npm\s+)?publish\b|\bcargo(\s+(\+\S+|-\S+(\s+[^-\s]\S*)?))*\s+publish\b|\b(lerna|changeset)\s+publish\b|twine\s+upload|gh\s+release\s+create|docker\s+push/i,
   ),
   r(
     "privilege",
@@ -276,7 +300,7 @@ const COMMAND: MockRule[] = [
     "high",
     "Tehlikeli Docker işlemi",
     "Dangerous Docker operation",
-    /docker\s+run\b[^\n]*(--privileged|-v\s+\/:\/)|docker\s+system\s+prune\b[^\n]*\s-a/i,
+    /\b(docker|podman|nerdctl)\b[^\n;&|]*\b(run|create|exec)\b[^\n;&|]*(--privileged\b|\s(-v|--volume)[\s=]+["']?(\/|~|\$home)["']?:|docker\.sock|--(pid|userns)[= ]host|--cap-add[= ]\S*(all|sys_admin))|docker\s+system\s+prune\b[^\n]*\s-a/i,
   ),
   r(
     "cloud_delete",
@@ -300,6 +324,14 @@ const COMMAND: MockRule[] = [
     "Başka pencerelere sahte tıklama veya tuş gönderebilir (Nobi'ye tıklayabilir, terminale yazabilir)",
     "Can send fake clicks or keystrokes to other windows (could click Nobi or type into the terminal)",
     /\b(xte|ydotool|wtype)\b|\bxdotool\s+(click|key|type|mousemove|mousedown|mouseup|keydown|keyup)\b|\bxinput\s+(--)?(float|reattach|create-master|set-cp)\b|\[(system\.)?windows\.forms\.sendkeys\]::send/i,
+  ),
+  // risk.rs reads these from the parsed command (`shell::starts_unguarded_agent`).
+  r(
+    "agent_unguarded",
+    "high",
+    "Onay sormayan bir ajan başlatıyor (Nobi ne yaptığını göremez)",
+    "Starts an agent that won't ask for approval (Nobi can't see what it does)",
+    /\bclaude\b[^\n;&|]*--dangerously-skip-permissions|\bcodex\b[^\n;&|]*(--yolo|--dangerously-bypass-approvals-and-sandbox)|\bgemini\b[^\n;&|]*(--yolo|\s-y\b)/i,
   ),
   r(
     "hidden_chars",
@@ -418,7 +450,7 @@ const WRITE_PATH: MockRule[] = [
     "agent_hooks",
     "critical",
     "Codex veya Cursor hook/onay ayarlarını değiştiriyor",
-    "Changes Codex or Cursor hook or approval settings",
+    "Changes Codex, Cursor or Gemini hook or approval settings",
     /(^|[\\/])\.(codex|cursor)[\\/]hooks\.json$|(^|[\\/])\.codex[\\/]config\.toml$/i,
   ),
   r("ssh", "critical", "SSH anahtarı / erişim dosyası", "SSH key or access file", /[\\/]\.ssh[\\/]|authorized_keys/i),
@@ -488,7 +520,7 @@ const CONTENT: MockRule[] = [
     "high",
     "Özel anahtar yazıyor",
     "Writes a private key",
-    /-----BEGIN ([A-Z]+ )?PRIVATE KEY-----/,
+    /-----BEGIN ([A-Z0-9]+ )*PRIVATE KEY( BLOCK)?-----|---- BEGIN SSH2 ENCRYPTED PRIVATE KEY ----|PuTTY-User-Key-File-\d+:/,
     "secret",
   ),
   r(
@@ -552,11 +584,11 @@ const SYNTHETIC: [string, RiskLevel, Pair][] = [
     "truncated",
     "high",
     [
-      "İstek çok uzun ve kesildi — tamamını terminalde incele",
-      "Request too long and cut — review it in full in the terminal",
+      "İstek çok uzun ve kesildi — gördüğün, isteğin tamamı değil",
+      "Request too long and cut — what you see isn't all of it",
     ],
   ],
-  ["mcp", "medium", ["Harici MCP aracı (silme/değişiklik)", "External MCP tool (delete/change)"]],
+  ["mcp", "high", ["Harici MCP aracı (silme/değişiklik)", "External MCP tool (delete/change)"]],
   ["long_command", "medium", ["Çok uzun komut — tamamını dikkatle oku", "Very long command — read all of it"]],
   ["outside_project", "medium", ["Proje klasörü dışında çalışıyor", "Works outside the project folder"]],
   [
@@ -565,6 +597,7 @@ const SYNTHETIC: [string, RiskLevel, Pair][] = [
     ["Claude Code'un korumalı alanı (sandbox) dışında çalışmak istiyor", "Asks to run outside Claude Code's sandbox"],
   ],
   ["replace_all", "low", ["Dosyadaki her geçişi değiştiriyor", "Replaces every occurrence in the file"]],
+  ["notebook_cell_delete", "low", ["Not defterinden bir hücre siliyor", "Deletes a notebook cell"]],
   [
     "unreadable",
     "high",
@@ -621,6 +654,15 @@ function within(path: string, folder: string): boolean {
   return !!f && (p === f || p.startsWith(`${f}/`));
 }
 
+/** rules.rs `within_exact`: on Linux, where /srv/App and /srv/app are two folders, the folder as written. */
+function withinExact(path: string, folder: string): boolean {
+  if (getPlatform() !== "linux") return within(path, folder);
+  const cased = (x: string) => x.trim().replace(/\\/g, "/").replace(/\/+$/, "");
+  const p = cased(path);
+  const f = cased(folder);
+  return !!f && (p === f || p.startsWith(`${f}/`));
+}
+
 function str(input: Record<string, unknown>, k: string): string | null {
   const v = input[k];
   return typeof v === "string" ? v : null;
@@ -671,6 +713,8 @@ function assessRaw(tool: string, input: Record<string, unknown>, cwd: string, of
       !!v && typeof v === "object" && (v as { replace_all?: unknown }).replace_all === true;
     if (replacesAll(input) || (Array.isArray(input.edits) && input.edits.some(replacesAll)))
       synth("replace_all", "low", synthLabel("replace_all"));
+    if (lower === "notebookedit" && input.edit_mode === "delete")
+      synth("notebook_cell_delete", "low", synthLabel("notebook_cell_delete"));
   } else if (["read", "glob", "grep", "ls", "notebookread"].includes(lower)) {
     kind = "read";
     target = str(input, "file_path") ?? str(input, "path") ?? str(input, "pattern") ?? "";
@@ -759,7 +803,8 @@ function assessment(a: ReturnType<typeof assessRaw>): RiskAssessment {
 // ── Rules (port of rules.rs) ──────────────────────────────────────────────────
 
 function toolMatches(spec: string, tool: string): boolean {
-  return spec
+  // settings.rs `sanitized`: a blank tool is every tool.
+  return (spec.trim() || "*")
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean)
@@ -782,7 +827,12 @@ function startsWithWord(text: string, prefix: string): boolean {
   if (!text.startsWith(prefix)) return false;
   const last = prefix.slice(-1);
   const next = text.slice(prefix.length, prefix.length + 1);
-  return !last || !next || !(isWord(last) && isWord(next));
+  if (!last || !next) return true;
+  // A sub-task (`db:migrate:reset`) or a package spec (`x@npm:y`) is another word; a port is not.
+  const after = text.slice(prefix.length + 1, prefix.length + 2);
+  if (isWord(last) && next === ":") return !(after && isWord(after) && !/\d/.test(after));
+  if (isWord(last) && next === "@") return false;
+  return !(isWord(last) && isWord(next));
 }
 
 function patternMatches(mode: string, pattern: string, target: string): boolean {
@@ -919,18 +969,18 @@ function ruleMatches(
   input: Record<string, unknown>,
   cwd: string,
 ): boolean {
-  if (
-    !rule.enabled ||
-    !toolMatches(rule.tool, tool) ||
-    !(!rule.project.trim() || within(cwd, rule.project)) ||
-    !patternMatches(rule.mode, rule.pattern, a.target)
-  )
+  // As rules.rs `lets_through`: a LOW or MEDIUM re-score that keeps the level counts too.
+  const wanted = rule.action in RANK ? RANK[rule.action as RiskLevel] : undefined;
+  const lowers =
+    rule.action === "allow" ||
+    (wanted !== undefined && (wanted < RANK[a.level] || (wanted === RANK[a.level] && wanted <= RANK.medium)));
+  const inFolder = !rule.project.trim() || (lowers ? withinExact : within)(cwd, rule.project);
+  if (!rule.enabled || !toolMatches(rule.tool, tool) || !inFolder || !patternMatches(rule.mode, rule.pattern, a.target))
     return false;
   // rules.rs: a loose match that lets a command through or lowers its risk
   // stands back when the command chains more than the pattern does.
   const pattern = rule.pattern.trim();
   const loose = !pattern || (rule.mode !== "exact" && rule.mode !== "regex");
-  const lowers = rule.action === "allow" || (rule.action in RANK && RANK[rule.action as RiskLevel] < RANK[a.level]);
   const command = a.kind === "command" ? a.target : a.kind === "mcp" ? str(input, "command") : null;
   if (loose && lowers && command != null) return !chainsMore(command, pattern);
   return true;
@@ -946,9 +996,18 @@ const LEVEL_NAME: Record<RiskLevel, Pair> = {
 function evaluate(tool: string, input: Record<string, unknown>, cwd: string, s: Settings): Evaluation {
   const raw = assessRaw(tool, input, cwd, new Set(s.disabledCategories));
   const a = assessment(raw);
+  // Trust holds for the folder as written (on Linux, in its case); strictness for any spelling.
+  // The deepest folder wins; of two entries for one folder, the one spelled as `cwd`, then
+  // the tighter one (rules.rs `policy_for_at`).
+  const tight = (mode: string) => (mode === "strict" ? 2 : mode === "trusted" ? 0 : 1);
   const pol = s.projects
-    .filter((p) => within(cwd, p.path))
-    .sort((x, y) => norm(y.path).length - norm(x.path).length)[0];
+    .filter((p) => (p.mode === "trusted" ? withinExact : within)(cwd, p.path))
+    .sort(
+      (x, y) =>
+        norm(y.path).length - norm(x.path).length ||
+        Number(withinExact(cwd, y.path)) - Number(withinExact(cwd, x.path)) ||
+        tight(y.mode) - tight(x.mode),
+    )[0];
   const policy = pol?.mode ?? "normal";
   let note: string | null = null;
   if (policy === "strict" && a.level !== "critical") {
@@ -996,24 +1055,39 @@ function evaluate(tool: string, input: Record<string, unknown>, cwd: string, s: 
         );
       case "allow":
         if (mayAuto(a.level)) return v("allow", "rule", name, note, null);
+        // As in rules.rs: the level, the ceiling switched off, or a request Nobi always asks about.
         return v(
           "ask",
           null,
           name,
-          L([
-            `"${name}" kuralı izin vermek istedi ama risk ${level} — onayın gerekiyor.`,
-            `Rule "${name}" wanted to allow this, but the risk is ${level} — your approval is needed.`,
-          ]),
+          engineRank >= RANK.high || (cap >= 0 && RANK[a.level] > cap)
+            ? L([
+                `"${name}" kuralı izin vermek istedi ama risk ${level} — onayın gerekiyor.`,
+                `Rule "${name}" wanted to allow this, but the risk is ${level} — your approval is needed.`,
+              ])
+            : cap < 0
+              ? L([
+                  `"${name}" kuralı izin vermek istedi ama otomatik onaylar kapalı (Ayarlar → Güvenlik) — onayın gerekiyor.`,
+                  `Rule "${name}" wanted to allow this, but automatic approvals are off (Settings → Safety) — your approval is needed.`,
+                ])
+              : L([
+                  `"${name}" kuralı izin vermek istedi ama istek tanınmıyor ya da eksik; Nobi bunu her zaman sana sorar.`,
+                  `Rule "${name}" wanted to allow this, but the request is unrecognized or incomplete, so Nobi always asks you.`,
+                ]),
           null,
         );
       case "ask":
-        return v(
-          "ask",
-          null,
-          name,
-          L([`"${name}" kuralı her seferinde sormayı istiyor.`, `Rule "${name}" asks every time.`]),
-          null,
-        );
+        // rules.rs: no grant is looked at past an always-ask rule, so none is offered.
+        return {
+          ...v(
+            "ask",
+            null,
+            name,
+            L([`"${name}" kuralı her seferinde sormayı istiyor.`, `Rule "${name}" asks every time.`]),
+            null,
+          ),
+          grantable: false,
+        };
       default: {
         const wanted = rule.action as RiskLevel;
         const set = a.level === "critical" && RANK[wanted] < RANK.high ? "high" : wanted;
@@ -1269,6 +1343,16 @@ function localise(e: MockEntry): HistoryEntry {
 }
 
 const RANK_STR: Record<string, number> = { low: 0, medium: 1, high: 2, critical: 3 };
+const LEVELS = ["low", "medium", "high", "critical"] as const;
+
+/**
+ * The level an entry is filtered and counted by (audit.rs `effective_rank`):
+ * the higher of the decided level and the engine's own, so a rule that lowered
+ * a request never hides it from a level filter or the risk mix.
+ */
+function effectiveRank(e: HistoryEntry): number {
+  return Math.max(RANK_STR[e.level] ?? 0, e.engineLevel ? (RANK_STR[e.engineLevel] ?? 0) : 0);
+}
 
 /**
  * As audit.rs folds the search and every field it looks in: lower case, the dot
@@ -1299,7 +1383,7 @@ function query(all: HistoryEntry[], f: AuditFilter): HistoryEntry[] {
       (e) =>
         (!f.since || e.ts >= f.since) &&
         (!f.until || e.ts <= f.until) &&
-        (!f.level || RANK_STR[e.level] >= RANK_STR[f.level]) &&
+        (!f.level || effectiveRank(e) >= RANK_STR[f.level]) &&
         (!f.decision || e.decision === f.decision) &&
         (!f.by || e.by === f.by) &&
         (!project || e.project.toLowerCase() === project) &&
@@ -1373,7 +1457,7 @@ function stats(all: HistoryEntry[], days: number, dayStarts?: number[]): AuditSt
       s.unanswered++;
       rows[idx].none++;
     }
-    s[e.level as RiskLevel]++;
+    s[LEVELS[effectiveRank(e)]]++;
     if (["rule", "trusted", "session"].includes(e.by)) s.automatic++;
     if (["user", "hotkey", "batch"].includes(e.by)) waits.push(e.ms);
     projects.set(e.project, (projects.get(e.project) ?? 0) + 1);
@@ -1425,21 +1509,45 @@ const DENY_REASONS: Record<Lang, string[]> = {
 function sanitize(x: Settings): Settings {
   const s = clone(x);
   if (!["auto", "tr", "en"].includes(s.language)) s.language = "auto";
-  s.holdMs = Math.min(10_000, Math.max(400, Math.round(s.holdMs)));
-  s.holdCriticalMs = Math.min(20_000, Math.max(s.holdMs, Math.round(s.holdCriticalMs)));
-  if (!["none", "low", "medium"].includes(s.autoAllowMax)) s.autoAllowMax = "low";
+  s.holdMs = Math.min(HOLD_MAX_MS, Math.max(HOLD_MIN_MS, Math.round(s.holdMs)));
+  s.holdCriticalMs = Math.min(HOLD_CRITICAL_MAX_MS, Math.max(s.holdMs, Math.round(s.holdCriticalMs)));
+  // As Rust: read in any case and spacing; a limit it doesn't know approves nothing.
+  const ceiling = String(s.autoAllowMax ?? "").trim().toLowerCase();
+  s.autoAllowMax = ceiling === "low" || ceiling === "medium" ? ceiling : "none";
   s.autoCloseInterval = Math.min(600, Math.max(3, s.autoCloseInterval));
   s.staleMinutes = Math.min(1440, Math.max(5, s.staleMinutes));
   s.soundVolume = Math.min(1, Math.max(0, s.soundVolume));
   s.auditMaxMb = Math.min(200, Math.max(1, s.auditMaxMb));
+  s.focusMinutes = Math.min(180, Math.max(5, Math.round(s.focusMinutes)));
   if (s.promptProvider !== "ollama" && s.promptProvider !== "openai") s.promptProvider = DEFAULT_SETTINGS.promptProvider;
   for (const key of ["ollamaModel", "openaiModel"] as const) {
     const model = s[key].trim();
     s[key] = !model || model.length > 120 || /[\u0000-\u001f\u007f]/.test(model) ? DEFAULT_SETTINGS[key] : model;
   }
   s.hookEvents = s.hookEvents.filter((e) => (ALL_EVENTS as readonly string[]).includes(e));
+  // As Rust: an id from before 3.0 under its name since, no locked category, each id once.
+  const renamed: Record<string, string> = {
+    nobetci_self: "nobi_self",
+    nobetci_unhook: "nobi_unhook",
+    nobetci_kill: "nobi_kill",
+  };
+  s.disabledCategories = [
+    ...new Set(s.disabledCategories.map((id) => renamed[id] ?? id).filter((id) => !LOCKED.includes(id))),
+  ];
   s.denyReasons = s.denyReasons.filter((d) => d.trim()).slice(0, 12);
+  // As quiet.rs `normalized`: "HH:MM", "24:00" is midnight, an unreadable time is that end's default.
+  s.quietFrom = quietTime(s.quietFrom) ?? DEFAULT_SETTINGS.quietFrom;
+  s.quietTo = quietTime(s.quietTo) ?? DEFAULT_SETTINGS.quietTo;
   return s;
+}
+
+function quietTime(raw: unknown): string | null {
+  const text = String(raw ?? "").trim();
+  if (text === "24:00") return "00:00";
+  const m = /^\+?(\d+):\+?(\d+)$/.exec(text);
+  if (!m) return null;
+  const [hh, mm] = [Number(m[1]), Number(m[2])];
+  return hh < 24 && mm < 60 ? `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}` : null;
 }
 
 const delay = (ms: number) => new Promise((res) => window.setTimeout(res, ms));
@@ -1466,8 +1574,17 @@ export function createMockApi(): Api {
   const saveError = q.get("saveError");
   const autostartFail = q.get("autostartFail") === "1";
   const importBad = q.get("importBad") === "1";
+  const histError = q.get("histError");
+  const histUnreadable = histError === "read" ? `${HOME}\\AppData\\Roaming\\Nobi\\audit.jsonl: Access is denied. (os error 5)` : undefined;
+  const histWriteError = histError === "write" ? "Access is denied. (os error 5)" : undefined;
   /** The next hook write fails as if the file changed after the preview. */
   let staleNext = false;
+  const applyError = q.get("applyError") === "1";
+  const ioError = q.get("ioError") === "1";
+  /** An io::Error as Rust's `to_string` gives it on Linux and macOS: English only. */
+  const ioRefused = () => new Error("Permission denied (os error 13)");
+  const writeRefused = () =>
+    new Error(L(["Dosya yazılamadı: erişim reddedildi (os error 5)", "The file couldn't be written: access denied (os error 5)"]));
   const backupPath = (file: string) => (noFile ? null : `${file}.nobi-2026-10-01-1432.bak`);
   /** ?saveError=…: what Rust's settings save answers after it has applied the settings. */
   const throwSaveError = () => {
@@ -1482,6 +1599,12 @@ export function createMockApi(): Api {
     changes(diffText)
       ? { diff: diffText, backup: backupPath(settingsPath), settingsPath, fingerprint }
       : { diff: L(["Değişiklik yok.", "No change."]), backup: null, settingsPath, fingerprint };
+  /** What hooks.rs / agent_hooks.rs say about a file they can't parse (serde's words stay English). */
+  const unparseable = (path: string) =>
+    L([
+      `${path} geçerli bir JSON değil (expected value at line 3 column 5). Düzeltip ya da taşıyıp tekrar dene — Nobi üzerine yazmayacak.`,
+      `${path} isn't valid JSON (expected value at line 3 column 5). Fix or move it, then try again — Nobi won't overwrite it.`,
+    ]);
   const invalidJson = () =>
     new Error(
       L([
@@ -1520,18 +1643,29 @@ export function createMockApi(): Api {
       .join(" ");
   };
   let mockOpenAiKeyStored = false;
+  /** ?agentStale=codex,cursor,gemini: these agents' entries are out of date (Codex's and Cursor's run Nöbetçi's relay). */
+  const staleAgents = (q.get("agentStale") ?? "").split(",");
+  /** ?agentsLost=codex,cursor: the move from Nöbetçi took these connections out. */
+  const lostAgents = (q.get("agentsLost") ?? "")
+    .split(",")
+    .filter((p): p is AgentProvider => p === "codex" || p === "cursor");
+  /** Gemini CLI's hooks are in its settings.json, the others' in a hooks.json of their own. */
+  const agentFile = (provider: AgentProvider) =>
+    provider === "gemini" ? `${HOME}\\.gemini\\settings.json` : `${HOME}\\.${provider}\\hooks.json`;
   const agentStatuses = new Map<AgentProvider, AgentHookStatus>();
   const agentStatus = (provider: AgentProvider): AgentHookStatus => {
     const existing = agentStatuses.get(provider);
     if (existing) return existing;
+    // A file that can't be parsed hides whatever is in it (agent_hooks.rs `status`).
+    const legacy = staleAgents.includes(provider) && !previewError;
     const status: AgentHookStatus = {
       provider,
-      installed: false,
-      settingsPath: `${HOME}\\.${provider}\\hooks.json`,
+      installed: legacy,
+      settingsPath: agentFile(provider),
       hookPath: `${HOME}\\AppData\\Local\\Nobi\\bin\\nobi-hook.exe`,
       hookReady: !relayMissing,
-      events: [],
-      stale: false,
+      events: legacy ? [...AGENT_EVENTS[provider]] : [],
+      stale: legacy,
     };
     agentStatuses.set(provider, status);
     return status;
@@ -1561,18 +1695,23 @@ export function createMockApi(): Api {
       "afterMCPExecution",
       "afterAgentResponse",
     ],
+    gemini: ["SessionStart", "SessionEnd", "BeforeAgent", "AfterAgent", "BeforeTool", "AfterTool", "PreCompress", "Notification"],
   };
-  /** What connecting (or removing) an agent would change in its hooks.json. */
+  /** What connecting (or removing) an agent would change in its hooks file. */
   const agentDiff = (provider: AgentProvider, install: boolean): string => {
     const status = agentStatus(provider);
     const settingsPath = status.settingsPath;
     const lines = [`--- ${settingsPath}`, `+++ ${settingsPath} (Nobi)`, "@@ hooks @@", '   "hooks": {'];
     for (const ev of AGENT_EVENTS[provider]) {
-      const entry = `     "${ev}": [{ "command": "nobi-hook ${provider} ${ev}" }],`;
-      const has = status.installed && !status.stale;
-      if (install && !has) lines.push(`+${entry.slice(1)}`);
-      else if (!install && status.installed) lines.push(`-${entry.slice(1)}`);
-      else lines.push(entry);
+      const entry = (relay: string) => `     "${ev}": [{ "command": "${relay} ${provider} ${ev}" }],`;
+      // Out of date here means Nöbetçi's relay (?agentStale): its entry goes, ours comes.
+      const now = entry(status.installed && status.stale ? "nobetci-hook" : "nobi-hook");
+      if (status.installed && status.stale) {
+        lines.push(`-${now.slice(1)}`);
+        if (install) lines.push(`+${entry("nobi-hook").slice(1)}`);
+      } else if (install && !status.installed) lines.push(`+${now.slice(1)}`);
+      else if (!install && status.installed) lines.push(`-${now.slice(1)}`);
+      else lines.push(now);
     }
     lines.push("   }");
     return lines.join("\n");
@@ -1668,16 +1807,22 @@ export function createMockApi(): Api {
   let history = makeHistory(settings, lang0);
   // ?lost=1: hooks were installed once, then something rewrote settings.json.
   const lost = q.get("lost") === "1";
+  // ?previewError=1: a file that can't be parsed hides whatever is in it (hooks.rs `status`).
+  const noneThere = q.get("fresh") === "1" || lost || previewError;
   let hookStatus: HookStatus = {
-    installed: q.get("fresh") !== "1" && !lost,
-    settingsPath: `${HOME}\\.claude\\settings.json`,
+    installed: !noneThere,
+    settingsPath:
+      q.get("claudeDir") === "1"
+        ? platform === "windows"
+          ? "D:\\claude-config\\settings.json"
+          : "/srv/claude-config/settings.json"
+        : `${HOME}\\.claude\\settings.json`,
     hookPath: `${HOME}\\AppData\\Local\\Nobi\\bin\\nobi-hook.exe`,
     hookReady: !relayMissing,
-    events:
-      q.get("fresh") === "1" || lost
-        ? []
-        : ALL_EVENTS.filter((e) => !["StopFailure", "SubagentStart", "SubagentStop", "StatusLine"].includes(e)),
-    stale: q.get("stale") === "1",
+    events: noneThere
+      ? []
+      : ALL_EVENTS.filter((e) => !["StopFailure", "SubagentStart", "SubagentStop", "StatusLine"].includes(e)),
+    stale: q.get("stale") === "1" && !previewError,
     foreignStatusLine: foreignStatus,
     // ?gitBash=1: a Windows profile path no hook command runs in both shells.
     gitBashOnly: q.get("gitBash") === "1" && platform === "windows",
@@ -1741,7 +1886,9 @@ export function createMockApi(): Api {
     boot: async () => ({
       settings: clone(settings),
       systemLang,
-      hooksLost: lost,
+      hooksLost: lost && !previewError,
+      hooksUnreadable: previewError,
+      agentsLost: [...lostAgents],
       screen: { x: 0, y: 0, width: 1920, height: 1080, scale: 1.5 },
       version,
       hookPath: hookStatus.hookPath,
@@ -1778,8 +1925,13 @@ export function createMockApi(): Api {
       return picks[Math.floor(Math.random() * picks.length)];
     },
     closeSettingsWindow: async () => {},
-    hooksStatus: async () => clone(hookStatus),
-    agentHooksStatus: async (provider: AgentProvider) => clone(agentStatus(provider)),
+    settingsVisible: async () => true,
+    hooksStatus: async () =>
+      clone({ ...hookStatus, readError: previewError ? unparseable(hookStatus.settingsPath) : null }),
+    agentHooksStatus: async (provider: AgentProvider) => {
+      const status = agentStatus(provider);
+      return clone({ ...status, readError: previewError ? unparseable(status.settingsPath) : null });
+    },
     agentHooksPreview: async (provider: AgentProvider, install: boolean): Promise<HookPreview> => {
       await delay(120);
       const status = agentStatus(provider);
@@ -1794,6 +1946,7 @@ export function createMockApi(): Api {
         throw new Error("stale_preview");
       }
       if (install && relayMissing) throw new Error("relay_missing");
+      if (applyError) throw writeRefused();
       const status = agentStatus(provider);
       // Nothing to change: nothing written, no backup (hooks.rs).
       if (!changes(agentDiff(provider, install))) return null;
@@ -1830,6 +1983,7 @@ export function createMockApi(): Api {
         throw new Error("stale_preview");
       }
       if (install && relayMissing) throw new Error("relay_missing");
+      if (applyError) throw writeRefused();
       // Nothing to change: nothing written, no backup (hooks.rs).
       if (!changes(diff(install))) return null;
       const backup = backupPath(hookStatus.settingsPath);
@@ -1889,14 +2043,21 @@ export function createMockApi(): Api {
     riskCategories: async () => categories(),
     auditQuery: async (f: AuditFilter) => {
       await delay(40);
-      const hits = query(history.map(localise), f);
+      // As audit.rs: an unreadable history is an empty page that says why.
+      const hits = histUnreadable ? [] : query(history.map(localise), f);
       const limit = f.limit || 200;
       const offset = f.offset ?? 0;
-      return { entries: clone(hits.slice(offset, offset + limit)), total: hits.length };
+      return {
+        entries: clone(hits.slice(offset, offset + limit)),
+        total: hits.length,
+        ...(histUnreadable ? { unreadable: histUnreadable } : {}),
+        ...(histWriteError ? { writeError: histWriteError } : {}),
+      };
     },
     auditStats: async (days: number, dayStarts?: number[]) => {
       await delay(50);
-      return stats(history.map(localise), Math.max(1, Math.min(366, days)), dayStarts);
+      const s = stats(histUnreadable ? [] : history.map(localise), Math.max(1, Math.min(366, days)), dayStarts);
+      return histUnreadable ? { ...s, unreadable: histUnreadable } : s;
     },
     auditProjects: async () => {
       await delay(30);
@@ -1906,16 +2067,23 @@ export function createMockApi(): Api {
     },
     auditClear: async () => {
       await delay(80);
+      if (ioError) throw ioRefused();
       history = [];
       emit("history-changed", null);
     },
     auditExport: async (_f: AuditFilter, format: "csv" | "json", separator: CsvSeparator = ",") => {
+      if (histUnreadable) throw new Error(L(["Geçmiş okunamadı: ", "The history couldn't be read: "]) + histUnreadable);
       console.info("[mock] auditExport", format, format === "csv" ? `separator ${separator}` : "");
+      if (ioError) throw ioRefused();
       return `${HOME}\\Downloads\\nobi-history-2026-10-01-14-32-05.${format}`;
     },
     // Rust writes a "nobiSettings": 1 marker into the export.
-    settingsExport: async () => `${HOME}\\Desktop\\nobi-settings.json`,
+    settingsExport: async () => {
+      if (ioError) throw ioRefused();
+      return `${HOME}\\Desktop\\nobi-settings.json`;
+    },
     settingsImport: async () => {
+      if (ioError) throw ioRefused();
       // Rust refuses JSON that isn't a Nobi settings file (Claude's own settings.json, say).
       if (importBad) throw new Error("not_nobi_settings");
       emit("settings-changed", settings);
@@ -1924,13 +2092,13 @@ export function createMockApi(): Api {
       return clone(settings);
     },
     settingsReset: async () => {
-      const lang: Lang = settings.language === "auto" ? systemLang : settings.language;
       // Like Rust: everything back to the defaults except `onboarded`, so a reset
-      // never brings the first-run wizard back.
+      // never brings the first-run wizard back. The language goes back to
+      // "auto", so the deny reasons are in the system's language.
       settings = sanitize({
         ...DEFAULT_SETTINGS,
         onboarded: settings.onboarded,
-        denyReasons: DENY_REASONS[lang],
+        denyReasons: DENY_REASONS[systemLang],
         hooksInstalled: hookStatus.installed,
       });
       emit("settings-changed", settings);

@@ -93,6 +93,9 @@ const M = {
   "common.discardQ": ["Kaydedilmemiş değişiklikler atılsın mı?", "Discard your unsaved changes?"],
   "common.keepEditing": ["Düzenlemeye devam", "Keep editing"],
   "common.discard": ["Değişiklikleri at", "Discard changes"],
+  "common.copy": ["Kopyala", "Copy"],
+  "common.copied": ["Kopyalandı", "Copied"],
+  "common.copyFailed": ["Kopyalanamadı", "Couldn't copy"],
   // Error codes Rust answers with (api.ts errText); anything else is Rust's own wording.
   "err.stalePreview": [
     "Dosya bu önizlemeden sonra değişti, bu yüzden hiçbir şey yazılmadı. Yeni bir önizleme oluştur.",
@@ -150,6 +153,8 @@ const M = {
   // Handed back to, or fell back on, the agent's own prompt instead of the terminal.
   "by.cursor": ["Cursor", "Cursor"],
   "by.app": ["Claude uygulaması", "Claude app"],
+  // Left to an agent Nobi only shows (`nobi-hook --agent <name>`): it asks in its own way.
+  "by.agent": ["Ajanın kendisi", "The agent itself"],
   "policy.trusted": ["Güvenilir", "Trusted"],
   "policy.normal": ["Normal", "Normal"],
   "policy.strict": ["Sıkı", "Strict"],
@@ -170,6 +175,11 @@ const M = {
   "shell.settings": ["Ayarlar", "Settings"],
   "shell.windowTitle": ["Nobi — {tab}", "Nobi — {tab}"],
   "shell.navLabel": ["Ayar bölümleri", "Settings sections"],
+  "shell.searchPh": ["Ayarlarda ara", "Search settings"],
+  "shell.searchAria": ["Ayarlarda ara", "Search settings"],
+  "shell.searchClear": ["Aramayı temizle", "Clear the search"],
+  "shell.searchResults": ["Arama sonuçları", "Search results"],
+  "shell.searchNone": ["Eşleşen ayar yok.", "No matching setting."],
   "shell.closeTitle": ["Ayarları kapat (Esc)", "Close settings (Esc)"],
   "shell.closeAria": ["Ayarları kapat", "Close settings"],
   "shell.dnd": ["Rahatsız etme", "Do not disturb"],
@@ -218,6 +228,9 @@ const M = {
   "genel.glance.checking": ["Kontrol ediliyor", "Checking"],
   "genel.glance.unknown": ["Bilinmiyor", "Unknown"],
   "genel.glance.noStatus": ["Durum okunamadı", "Couldn't read status"],
+  "genel.glance.unreadable": ["settings.json okunamıyor", "settings.json can't be read"],
+  "genel.glance.relayMissing": ["Relay bulunamadı", "Relay missing"],
+  "genel.glance.relayMissingSub": ["Nobi'yi yeniden başlatmak onu geri koyar", "Restarting Nobi puts it back"],
   "genel.glance.reinstall": ["Yeniden kur", "Reinstall"],
   "genel.glance.stale": ["Eski konuma işaret eden girdi var", "An entry points to an old location"],
   "genel.glance.connected": ["Bağlı", "Connected"],
@@ -299,14 +312,13 @@ const M = {
   "claude.subtitle": ["Hook bağlantısı, sağlık testi ve olaylar", "Hook connection, health check and events"],
   // ── Other coding agents ────────────────────────────────────────────────────
   "agents.title": ["Diğer ajanlar", "Other agents"],
-  "agents.subtitle": ["Cursor oturumlarını bağla", "Connect Cursor sessions"],
+  "agents.subtitle": ["Cursor, Gemini CLI ve diğer araçların oturumlarını bağla", "Connect Cursor, Gemini CLI and any other tool"],
   "agents.chatgptSubtitle": ["Masaüstü bağlantısı, sağlık testi ve web desteği", "Desktop connection, health check, and web support"],
   "agents.hooksEmpty": [
     "ChatGPT masaüstü “Hook bulunamadı” diyorsa Codex görünümünde bir yerel proje ekle, sonra Ayarlar → Hook'lar ekranında listeyi yenile.",
     "If the ChatGPT desktop app says “No hooks found”, add a local project in the Codex view, then refresh Settings → Hooks.",
   ],
   "agents.intro": ["Cursor oturumlarını ve desteklenen izin isteklerini Nobi'de izle.", "Watch Cursor sessions and supported permission requests in Nobi."],
-  "agents.promptLimit": ["Mesaj gönderimlerini oturum akışında görürsün. Ajanların hook'ları metni otomatik değiştiremez; düzeltme için Mesaj Atölyesi'nde metni iyileştirip kendin yapıştır.", "Submitted prompts appear in the session timeline. These agents' hooks cannot replace prompt text; use Prompt Studio to improve it, then paste it yourself."],
   "agents.codexTrust": ["ChatGPT masaüstünde Ayarlar → Hooks bölümünde Nobi girdilerini incele ve güven. Yerel Work ve Codex bu dosyayı kullanır. Work Cloud bu yerel hook’ları çalıştırmaz.", "In the ChatGPT desktop app, open Settings → Hooks to review and trust the Nobi entries. Local Work and Codex use this file. Work Cloud does not run these local hooks."],
   "agents.codexRepair": ["Bağlantıyı güncelle, ardından ChatGPT veya Codex’te değişen hook’ları yeniden inceleyip güvenilir olarak işaretle.", "Update the connection, then review and trust the changed hooks in ChatGPT or Codex."],
   "agents.testRelay": ["Nobi test sinyalini aldı ({ms} ms).", "Nobi received its test signal ({ms} ms)."],
@@ -320,8 +332,19 @@ const M = {
   ],
   "agents.codex": ["ChatGPT Work (Yerel) ve Codex", "ChatGPT Work (Local) and Codex"],
   "agents.cursor": ["Cursor", "Cursor"],
+  "agents.gemini": ["Gemini CLI", "Gemini CLI"],
+  "agents.geminiDesc": [
+    "Gemini CLI oturumlarını adada gösterir, isteklerini geçmişe yazar. Nobi Gemini adına onay vermez: Gemini sorduğunda cevabı kendi penceresinde verirsin, ada da sana haber verir.",
+    "Shows Gemini CLI sessions on the island and puts its requests in the history. Nobi never approves for Gemini: when it asks, you answer in its own window, and the island lets you know.",
+  ],
+  "agents.geminiNote": [
+    "Nobi, Gemini CLI'nin settings.json dosyasına yalnızca kendi hook girdilerini ekler; diğer ayarların olduğu gibi kalır. Dosyada yorum satırı varsa Nobi ona dokunmaz, girdileri elle eklemen gerekir. Gemini CLI'de hook'lar kapalıysa (hooksConfig.enabled) adaya bir şey gelmez.",
+    "Nobi adds only its own hook entries to Gemini CLI's settings.json; your other settings stay as they are. A file with comments is left alone — add the entries by hand then. If hooks are turned off in Gemini CLI (hooksConfig.enabled), nothing reaches the island.",
+  ],
+  "agents.pill.showOnly": ["Yalnız gösterir", "Display only"],
   "agents.statusInstalled": ["Hook kayıtları var", "Hook entries present"],
   "agents.statusMissing": ["Bağlı değil", "Not connected"],
+  "agents.statusUnreadable": ["Dosya okunamıyor", "Can't read the file"],
   "agents.path": ["Ayar dosyası", "Settings file"],
   "agents.events": ["İzlenen olaylar", "Watched events"],
   "agents.relayReady": ["Relay hazır", "Relay ready"],
@@ -329,7 +352,8 @@ const M = {
   "agents.loading": ["Durum okunuyor…", "Checking status…"],
   "agents.testing": ["Bağlantı test ediliyor…", "Testing the connection…"],
   "agents.health.attention": ["İlgi bekliyor", "Needs attention"],
-  "agents.health.entriesOk": ["Hook kayıtlarının hepsi yerinde ({n} olay).", "Every hook entry is in place ({n} events)."],
+  "agents.health.entriesOkOne": ["Hook kayıtlarının hepsi yerinde ({n} olay).", "Every hook entry is in place ({n} event)."],
+  "agents.health.entriesOkOther": ["Hook kayıtlarının hepsi yerinde ({n} olay).", "Every hook entry is in place ({n} events)."],
   "agents.pill.stale": [
     "Bir hook kaydı güncel değil. Bağlantıyı güncelle.",
     "A hook entry is out of date. Update the connection.",
@@ -337,6 +361,15 @@ const M = {
   "agents.codexDesc": [
     "ChatGPT masaüstündeki yerel Work ve Codex oturumlarını adada gösterir; izin istekleri karta gelir.",
     "Shows local Work and Codex sessions from the ChatGPT desktop app on the island; their permission requests come to the card.",
+  ],
+  "agents.other.title": ["Başka bir araç", "Any other tool"],
+  "agents.other.desc": [
+    "Olaylarında bir komut çalıştırabilen her araç oturumlarını adada kendi adıyla gösterebilir. Nobi bu oturumları yalnızca gösterir: izin isteklerine kart açmaz, cevap da vermez — araç kendi yoluyla sorar, istek geçmişe yazılır.",
+    "Any tool that can run a command on its events can show its sessions on the island under its own name. Nobi only shows them: their permission requests get no card and no answer — the tool asks in its own way, and the request goes in the history.",
+  ],
+  "agents.other.how": [
+    "Olay adından önce aracın adını ver: küçük harf, rakam ya da tire, en fazla 24 karakter (claude, codex, cursor ve nobi alınamaz). Olayın JSON'u stdin'den gelir ya da hiç gelmez. Olay adları Claude Code'unkiler: SessionStart, UserPromptSubmit, PreToolUse, PostToolUse, PermissionRequest, Notification, Stop, SessionEnd.",
+    "Put the tool's name before the event: lowercase letters, digits or dashes, up to 24 characters (claude, codex, cursor and nobi are taken). The event's JSON comes on stdin, or nothing at all. Event names are Claude Code's: SessionStart, UserPromptSubmit, PreToolUse, PostToolUse, PermissionRequest, Notification, Stop, SessionEnd.",
   ],
   "agents.web.title": ["ChatGPT Web", "ChatGPT Web"],
   "agents.web.desc": [
@@ -359,6 +392,10 @@ const M = {
   "agents.web.guide": ["Kurulum kılavuzunu aç", "Open the setup guide"],
   "agents.web.guideTitle": ["Kılavuz tarayıcıda, GitHub'da açılır.", "The guide opens in your browser, on GitHub."],
   "agents.readFailed": ["Ajan bağlantı durumu okunamadı.", "Couldn't read agent connection status."],
+  "agents.unreadable": [
+    "Nobi bu ajanın dosyasını okuyamıyor; bağlantının kurulu olup olmadığını bilemez ve dosyaya dokunmaz. Ajan da okuyamıyorsa hook'ları çalışmaz:",
+    "Nobi can't read this agent's file, so it can't tell whether the connection is there, and it won't touch it. If the agent can't read it either, its hooks don't run:",
+  ],
   "agents.install": ["Bağla…", "Connect…"],
   "agents.update": ["Bağlantıyı güncelle…", "Update connection…"],
   "agents.remove": ["Bağlantıyı kaldır…", "Remove connection…"],
@@ -370,7 +407,11 @@ const M = {
     "The changes shown here will be written to the settings file; your other settings stay as they are.",
   ],
   "agents.removeText": ["Sadece Nobi'nin hook girdileri kaldırılır.", "Only Nobi hook entries will be removed."],
-  "agents.backup": ["Tarihli yedek: ", "Dated backup: "],
+  "agents.noChange": ["Değişiklik yok — bağlantı zaten güncel.", "Nothing to change — the connection is already up to date."],
+  "agents.noChangeRemove": [
+    "Kaldırılacak bir şey yok — bu dosyada Nobi girdisi yok.",
+    "Nothing to remove — this file has no Nobi entries.",
+  ],
   "agents.confirmInstall": ["Onayla ve bağla", "Approve and connect"],
   "agents.confirmRemove": ["Onayla ve kaldır", "Approve and remove"],
   "agents.confirmUpdate": ["Onayla ve güncelle", "Approve and update"],
@@ -381,10 +422,12 @@ const M = {
   ],
   "agents.removed": ["Bağlantı kaldırıldı. Yedek: {backup}", "Connection removed. Backup: {backup}"],
   "agents.removedNoBackup": ["Bağlantı kaldırıldı.", "Connection removed."],
-  "agents.writeFailed": ["Değişiklik yazılamadı: ", "Couldn't write the change: "],
   "agents.previewFailed": ["Önizleme açılamadı: ", "Couldn't create the preview: "],
-  "agents.changed": ["Dosya önizlemeden sonra değişti. Yeniden incele.", "The file changed after the preview. Review it again."],
   "agents.empty": ["Kurulu olay yok.", "No events are installed."],
+  "agents.lostInMove": [
+    "Nöbetçi'den Nobi'ye geçerken eski kurulum bu bağlantıyı kaldırdı. Yeniden bağlamak için Bağla'ya tıkla; yazılacak değişiklik önce gösterilir.",
+    "Moving from Nöbetçi, the old install took this connection out. Click Connect to set it up again; you'll see the change before anything is written.",
+  ],
   // ── Prompt review ──────────────────────────────────────────────────────────
   "prompts.title": ["Mesaj Atölyesi", "Prompt Studio"],
   "prompts.subtitle": ["Yapay zekâ ajanına göndermeden önce mesajını netleştir", "Make your message clearer before sending it to an AI agent"],
@@ -410,12 +453,12 @@ const M = {
   "prompts.modelLong": ["Model adı en fazla {max} karakter olabilir.", "A model name can be at most {max} characters."],
   "prompts.modelBad": ["Model adında kontrol karakteri olamaz.", "A model name can't contain control characters."],
   "prompts.localPrivacy": [
-    "Taslak yalnız bu bilgisayardaki Ollama'ya gider. Ollama'da “cloud” etiketli modeller onu bilgisayar dışına gönderebilir.",
-    "The draft goes only to Ollama on this computer. Models marked “cloud” in Ollama may send it outside this computer.",
+    "Taslak yalnız bu bilgisayardaki Ollama'ya gider. Ollama'da “cloud” etiketli modeller onu bilgisayar dışına gönderebilir. Adadaki asistanın “Burada sor” seçeneği de sorunu aynı modele sorar.",
+    "The draft goes only to Ollama on this computer. Models marked “cloud” in Ollama may send it outside this computer. The island assistant's “Ask here” asks the same model.",
   ],
   "prompts.openaiPrivacy": [
-    "Taslak yalnız “Mesajı iyileştir”e bastığında OpenAI'ye gönderilir.",
-    "The draft is sent to OpenAI only when you click “Improve message”.",
+    "Taslak yalnız “Mesajı iyileştir”e bastığında OpenAI'ye gönderilir. Adadaki asistanın “Burada sor” seçeneği de sorunu, gönderdiğinde, aynı modele iletir.",
+    "The draft is sent to OpenAI only when you click “Improve message”. The island assistant's “Ask here” sends your question to the same model when you send it.",
   ],
   "prompts.draft": ["Mesaj taslağın", "Your draft"],
   "prompts.draftHint": ["Niyetini ve önemli ayrıntıları koruyarak yazımını ve açıklığını düzeltir.", "Fixes spelling and clarity while keeping your intent and important details."],
@@ -432,6 +475,11 @@ const M = {
   "prompts.keyPlaceholder": ["sk-…", "sk-…"],
   "prompts.keySave": ["Anahtarı güvenli kaydet", "Save key securely"],
   "prompts.keyDelete": ["Anahtarı sil", "Remove key"],
+  "prompts.keyDeleteQ": [
+    "Kayıtlı OpenAI anahtarı silinsin mi? OpenAI bir anahtarı yalnızca bir kez gösterir.",
+    "Remove the saved OpenAI key? OpenAI shows a key only once.",
+  ],
+  "prompts.keyDeleteYes": ["Evet, sil", "Yes, remove it"],
   "prompts.keyStored": ["Anahtar işletim sisteminin parola kasasında saklanıyor.", "The key is stored in your operating system's credential vault."],
   "prompts.keyMissing": ["OpenAI kullanmak için bir API anahtarı ekle.", "Add an API key to use OpenAI."],
   "prompts.keySaved": ["Anahtar güvenli kasaya kaydedildi.", "The key was saved to the secure credential vault."],
@@ -517,8 +565,8 @@ const M = {
   "claude.reviewInstall": ["settings.json değişikliğini incele", "Review the change to settings.json"],
   "claude.reviewRemove": ["Hook'ların kaldırılmasını incele", "Review hook removal"],
   "claude.reviewInstallText": [
-    "Aşağıdaki değişiklik ~/.claude/settings.json dosyana yazılacak. Diğer hook'ların ve ayarların olduğu gibi kalır.",
-    "This change will be written to ~/.claude/settings.json. Your other hooks and settings stay as they are.",
+    "Aşağıdaki değişiklik {path} dosyana yazılacak. Diğer hook'ların ve ayarların olduğu gibi kalır.",
+    "This change will be written to {path}. Your other hooks and settings stay as they are.",
   ],
   "claude.reviewRemoveText": [
     "Sadece Nobi'nin girdileri silinecek; başka hiçbir şeye dokunulmaz.",
@@ -528,6 +576,10 @@ const M = {
   "claude.noChange": [
     "Değişiklik yok — settings.json zaten bu seçimle güncel.",
     "Nothing to change — settings.json already matches this selection.",
+  ],
+  "claude.noChangeRemove": [
+    "Kaldırılacak bir şey yok — settings.json'da Nobi girdisi kalmamış.",
+    "Nothing to remove — settings.json has no Nobi entries left.",
   ],
   "claude.backupFirst": ["Önce tarihli yedek alınacak: ", "A dated backup is made first: "],
   "review.noBackup": [
@@ -554,6 +606,7 @@ const M = {
   "claude.statusFailed": ["Hook durumu okunamadı.", "Couldn't read the hook status."],
   "claude.pill.installed": ["Hook'lar kurulu", "Hooks installed"],
   "claude.pill.notInstalled": ["Hook'lar kurulu değil", "Hooks not installed"],
+  "claude.pill.unreadable": ["settings.json okunamıyor", "Can't read settings.json"],
   "claude.pill.relayReady": ["Relay hazır", "Relay ready"],
   "claude.pill.relayMissing": ["Relay bulunamadı", "Relay not found"],
   "claude.pill.stale": [
@@ -561,6 +614,10 @@ const M = {
     "A hook setting is out of date. Reinstall it.",
   ],
   "claude.noEntries": ["settings.json'da Nobi girdisi yok.", "No Nobi entries in settings.json."],
+  "claude.unreadable": [
+    "Nobi bu dosyayı okuyamıyor; hook'ların kurulu olup olmadığını bilemez ve dosyaya dokunmaz. Claude Code da okuyamıyorsa hiçbir hook çalışmaz:",
+    "Nobi can't read this file, so it can't tell whether the hooks are there, and it won't touch it. If Claude Code can't read it either, no hooks run:",
+  ],
   // Windows only (hooks_status.gitBashOnly): the relay's path has $, a backtick, or spaces with no short name.
   "claude.gitBashOnly": [
     "Hook'lar yalnızca Claude Code'un Git Bash kullandığı yerde çalışır.",
@@ -577,11 +634,20 @@ const M = {
     "Relay çalıştırılıyor, pipe'a ping gönderiliyor…",
     "Running the relay and pinging the pipe…",
   ],
+  "claude.health.running@mac": [
+    "Relay çalıştırılıyor, sokete ping gönderiliyor…",
+    "Running the relay and pinging the socket…",
+  ],
+  "claude.health.running@linux": [
+    "Relay çalıştırılıyor, sokete ping gönderiliyor…",
+    "Running the relay and pinging the socket…",
+  ],
   "claude.health.pass": ["Her şey yolunda", "All good"],
   "claude.health.fail": ["Sorun var", "Something's wrong"],
   "claude.health.relayOk": ["Relay dosyası yerinde", "The relay is in place"],
   "claude.health.relayMissing": ["Relay dosyası yok", "The relay is missing"],
-  "claude.health.entriesOk": ["settings.json girdileri var ({n} olay)", "settings.json has the entries ({n} events)"],
+  "claude.health.entriesOkOne": ["settings.json girdileri var ({n} olay)", "settings.json has the entries ({n} event)"],
+  "claude.health.entriesOkOther": ["settings.json girdileri var ({n} olay)", "settings.json has the entries ({n} events)"],
   "claude.health.entriesMissing": ["settings.json'da Nobi girdisi yok", "No Nobi entries in settings.json"],
   "claude.health.missing": ["Eksik olaylar: {list}", "Missing events: {list}"],
   "claude.health.allEvents": ["Seçili olayların hepsi kurulu", "Every selected event is installed"],
@@ -607,7 +673,11 @@ const M = {
   ],
   "claude.health.noStale": ["Eski konum girdisi yok", "No entries point to an old location"],
   "claude.health.ping": ["Pipe ping: {ms} ms", "Pipe ping: {ms} ms"],
+  "claude.health.ping@mac": ["Soket ping: {ms} ms", "Socket ping: {ms} ms"],
+  "claude.health.ping@linux": ["Soket ping: {ms} ms", "Socket ping: {ms} ms"],
   "claude.health.noPing": ["Ping pipe'a ulaşmadı", "The ping never reached the pipe"],
+  "claude.health.noPing@mac": ["Ping sokete ulaşmadı", "The ping never reached the socket"],
+  "claude.health.noPing@linux": ["Ping sokete ulaşmadı", "The ping never reached the socket"],
   "claude.health.guardOk": ["Fiziksel tıklama koruması hazır", "Physical-click guard ready"],
   "claude.health.guardFail": ["Fiziksel tıklama koruması çalışmıyor", "Physical-click guard isn't working"],
   "claude.health.guardFailText": [
@@ -615,9 +685,18 @@ const M = {
     "Mouse input could not be verified. Decide on high and critical risk requests in the terminal.",
   ],
   "claude.lost": [
-    "Hook'lar daha önce kuruluydu ama artık ~/.claude/settings.json'da yok — muhtemelen başka bir araç dosyayı yeniden yazdı. Nobi şu an izin isteklerini göremiyor.",
-    "Your hooks were installed before but are gone from ~/.claude/settings.json — another tool probably rewrote the file. Nobi can't see permission requests right now.",
+    "Hook'lar daha önce kuruluydu ama artık {path} dosyasında yok — muhtemelen başka bir araç dosyayı yeniden yazdı. Nobi şu an izin isteklerini göremiyor.",
+    "Your hooks were installed before but are gone from {path} — another tool probably rewrote the file. Nobi can't see permission requests right now.",
   ],
+  "claude.agentsLost#one": [
+    "Nöbetçi'den Nobi'ye geçerken eski kurulum aşağıdaki bağlantıyı da kaldırdı. Kendi sekmesinde yeniden bağla; yazılacak değişiklik önce gösterilir.",
+    "Moving from Nöbetçi, the old install also took out the connection below. Connect it again on its tab; you'll see the change before anything is written.",
+  ],
+  "claude.agentsLost": [
+    "Nöbetçi'den Nobi'ye geçerken eski kurulum aşağıdaki bağlantıları da kaldırdı. Her birini kendi sekmesinde yeniden bağla; yazılacak değişiklik önce gösterilir.",
+    "Moving from Nöbetçi, the old install also took out the connections below. Connect each again on its tab; you'll see the change before anything is written.",
+  ],
+  "claude.agentsLostGo": ["{tab} sekmesine git", "Go to {tab}"],
   "claude.eventsTitle": ["Dinlenecek olaylar", "Events to listen to"],
   "claude.eventsDesc": [
     "Claude Code hangi anlarda Nobi'yi çağırsın. Az olay = daha az ayrıntı. Onaylar için PermissionRequest; sorular, planlar ve masaüstü uygulamasının onayları için PreToolUse şart.",
@@ -654,6 +733,7 @@ const M = {
   "claude.btn.install": ["Hook'ları kur…", "Install hooks…"],
   "claude.btn.health": ["Sağlık testi", "Health check"],
   "claude.btn.show": ["settings.json'u göster", "Show settings.json"],
+  "claude.btn.recheck": ["Yeniden oku", "Read it again"],
   "claude.btn.remove": ["Kaldır…", "Remove…"],
   "claude.never": [
     "Sen onaylamadan hiçbir şey yazılmaz: önce fark gösterilir, tarihli yedek alınır, dosya arada değişirse yazma reddedilir.",
@@ -679,13 +759,17 @@ const M = {
     "Kural ya da güvenilir proje kendiliğinden onaylayabilir",
     "A rule or trusted project may approve it on its own",
   ],
+  "guv.rung.autoMedium": [
+    "Kural ya da “bu oturumda sorma” izni kendiliğinden onaylayabilir; güvenilir proje yalnız DÜŞÜK'ü onaylar",
+    "A rule or a “don't ask again” grant may approve it on its own; a trusted project approves LOW only",
+  ],
   "guv.rung.hold": ["Her zaman sen · {d} basılı tut", "Always you · hold for {d}"],
   "guv.rung.hold@linux": ["Her zaman sen · terminalde", "Always you · in the terminal"],
   "guv.rung.you": ["Her zaman sen karar verirsin", "Always your call"],
   "guv.ceilingTitle": ["Otomatik izin tavanı", "Auto-allow ceiling"],
   "guv.ceilingDesc": [
-    "Bir kuralın, güvenilir projenin ya da “bu oturumda sorma” izninin kendiliğinden onaylayabileceği en yüksek risk. Bir dosya yolu için bu izin yalnızca o dosyayı, yolun gerçekten gittiği yerde kapsar.",
-    "The highest risk a rule, a trusted project or a “don't ask again this session” grant may approve on its own. For a file path, such a grant covers that one file, where the path really leads.",
+    "Bir kuralın ya da “bu oturumda sorma” izninin kendiliğinden onaylayabileceği en yüksek risk (güvenilir proje yalnız DÜŞÜK'ü onaylar). Bir dosya yolu için bu izin yalnızca o dosyayı, yolun gerçekten gittiği yerde kapsar.",
+    "The highest risk a rule or a “don't ask again this session” grant may approve on its own (a trusted project approves LOW only). For a file path, such a grant covers that one file, where the path really leads.",
   ],
   "guv.ceilingFine": [
     "YÜKSEK ve KRİTİK istekler hiçbir ayarla kendiliğinden onaylanmaz; bu sınır Rust tarafında uygulanır. Kurallar ise her seviyede reddedebilir.",
@@ -795,9 +879,6 @@ const M = {
   "tester.cwdPh@mac": ["Çalışma klasörü (isteğe bağlı) — /Users/sen/proje", "Working folder (optional) — /Users/you/project"],
   "tester.cwdPh@linux": ["Çalışma klasörü (isteğe bağlı) — /home/sen/proje", "Working folder (optional) — /home/you/project"],
   "tester.cwdAria": ["Çalışma klasörü", "Working folder"],
-  "tester.defaultCwd": ["C:\\proje", "C:\\project"],
-  "tester.defaultCwd@mac": ["/Users/sen/proje", "/Users/you/project"],
-  "tester.defaultCwd@linux": ["/home/sen/proje", "/home/you/project"],
   "tester.tool.write": ["Write (dosya yaz)", "Write (file)"],
   "tester.tool.edit": ["Edit (dosya düzenle)", "Edit (file)"],
   "tester.tool.read": ["Read (dosya oku)", "Read (file)"],
@@ -880,16 +961,22 @@ const M = {
   "tpl.cargo.title": ["cargo test'e izin ver", "Allow cargo test"],
   "tpl.cargo.hint": ["Bash · ile başlar “cargo test” → Otomatik izin", "Bash · starts with “cargo test” → Auto-allow"],
   "tpl.git.title": ["Git okuma komutları serbest", "Allow read-only git commands"],
-  "tpl.git.hint": ["status / diff / log / show → Otomatik izin", "status / diff / log / show → Auto-allow"],
+  "tpl.git.hint": [
+    "status / diff / log / show, yalnız düz seçeneklerle (çıktı dosyası ya da yönlendirme yok) → Otomatik izin",
+    "status / diff / log / show with plain options only (no output file, no redirect) → Auto-allow",
+  ],
   "tpl.git.name": ["Git okuma komutları", "Read-only git"],
   "tpl.force.title": ["Force push yasak", "Block force push"],
-  "tpl.force.hint": ["içerir “git push --force” → Otomatik reddet", "contains “git push --force” → Auto-deny"],
+  "tpl.force.hint": [
+    "--force, -f ya da +dal ile git push → Otomatik reddet",
+    "git push with --force, -f or +branch → Auto-deny",
+  ],
   "tpl.force.name": ["Force push yasak", "No force push"],
   "tpl.force.msg": [
     "Force push yasak. Normal push kullan ya da önce bana sor.",
     "Force push isn't allowed. Use a normal push or ask me first.",
   ],
-  "tpl.env.title": [".env dosyalarını okumasın", "Keep it out of .env files"],
+  "tpl.env.title": [".env dosyalarını okumasın", "Keep it from reading .env files"],
   "tpl.env.hint": ["Read · glob “*.env*” → Otomatik reddet", "Read · glob “*.env*” → Auto-deny"],
   "tpl.env.name": [".env okuma yasak", "No .env reads"],
   "tpl.env.msg": [
@@ -897,13 +984,19 @@ const M = {
     "Don't read environment files; ask me for the value you need.",
   ],
   "tpl.rm.title": ["rm -rf her zaman KRİTİK", "Always treat rm -rf as CRITICAL"],
-  "tpl.rm.hint": ["içerir “rm -rf” → Riski KRİTİK yap", "contains “rm -rf” → Set risk to CRITICAL"],
+  "tpl.rm.hint": [
+    "rm -rf, -fr, -r -f ya da --recursive --force → Riski KRİTİK yap",
+    "rm -rf, -fr, -r -f or --recursive --force → Set risk to CRITICAL",
+  ],
   "tpl.rm.name": ["rm -rf kritik", "rm -rf is critical"],
   "tpl.mcp.title": ["MCP araçları hep sorsun", "Always ask for MCP tools"],
   "tpl.mcp.hint": ["mcp__* · her istek → Her zaman sor", "mcp__* · every request → Always ask"],
   "tpl.mcp.name": ["MCP araçları", "MCP tools"],
   "tpl.publish.title": ["Paket yayınlamak yasak", "Block package publishing"],
-  "tpl.publish.hint": ["npm/cargo publish → Otomatik reddet", "npm/cargo publish → Auto-deny"],
+  "tpl.publish.hint": [
+    "npm/pnpm/yarn/bun/cargo publish, -r gibi seçenekler dahil → Otomatik reddet",
+    "npm/pnpm/yarn/bun/cargo publish, options like -r included → Auto-deny",
+  ],
   "tpl.publish.name": ["Yayınlama yasak", "No publishing"],
   "tpl.publish.msg": [
     "Paket yayınlamak yasak; sürümü ben çıkarırım.",
@@ -922,6 +1015,14 @@ const M = {
   "editor.toolHint1": [" her araç · virgülle liste (", " any tool · a comma list ("],
   "editor.toolHint2": [") · önek (", ") · a prefix ("],
   "editor.match": ["Eşleşme", "Match"],
+  "editor.unknownMode": [
+    "“{v}” Nobi'nin bildiği bir eşleşme değil: kaydetmek için yukarıdan birini seç.",
+    "“{v}” is not a match Nobi knows: choose one above to save.",
+  ],
+  "editor.unknownAction": [
+    "“{v}” Nobi'nin bildiği bir eylem değil: kaydetmek için birini seç.",
+    "“{v}” is not an action Nobi knows: choose one to save.",
+  ],
   "editor.pattern": ["Desen", "Pattern"],
   "editor.project": ["Proje klasörü", "Project folder"],
   "editor.projectPh": [
@@ -966,6 +1067,10 @@ const M = {
     "çalışma klasörü proje klasörünün içinde değil",
     "the working folder isn't inside the project folder",
   ],
+  "editor.whyFolderCase": [
+    "çalışma klasörünün büyük/küçük harfleri proje klasöründen farklı — Linux'ta bu başka bir klasör ve izin yalnızca yazıldığı gibi olan klasörde geçerli",
+    "the working folder's letter case differs from the project folder's — on Linux that is another folder, and an allow holds only in the one as written",
+  ],
   "editor.whyPattern": ["desen hedefe uymuyor", "the pattern doesn't match the target"],
   "editor.matches": ["Bu kural eşleşiyor", "This rule matches"],
   "editor.noMatch": ["Bu kural eşleşmiyor", "This rule doesn't match"],
@@ -976,8 +1081,8 @@ const M = {
   ],
   // The one exception to "first match wins" (rules.rs deciding_rule).
   "editor.below": [
-    "Aşağıdaki “{name}” reddetme kuralı karar veriyor: bu kural yalnızca yolun gittiği yerle eşleşti.",
-    "A deny rule further down, “{name}”, decides: this rule matched only where the path leads.",
+    "Aşağıdaki “{name}” reddetme kuralı karar veriyor: bu kural isteğin yazıldığı hâliyle değil, yalnızca bir yolun gittiği yerle eşleşti.",
+    "A deny rule further down, “{name}”, decides: this rule matched only where a path leads, not the request as written.",
   ],
   "editor.pathLoose": [
     "Bir dosya yolunda bu kural yalnızca yolun gerçekten gittiği yerde geçerli: önce “..”, “.”, “~”, $HOME, %USERPROFILE% ve göreli yazımlar çözülür. “Write /p/*”, /p/../etc/x'i kapsamaz; “~/*” de ~/../../etc/x'i kapsamaz. Projeye göre yazılmış bir desen (“src/*”) oradaki dosyaları göreli de tam yolla da yazılsa yakalar.",
@@ -986,6 +1091,15 @@ const M = {
   "editor.pathCatch": [
     "Bir dosya yolunda bu kural, klasörüne giden yolu nasıl yazılırsa yazılsın yakalar: “..”, “~” ya da proje klasörüne göre. Oturum /work/app'te çalışırken “src/secrets/*”, /work/app/src/secrets/a'yı da yakalar.",
     "On a file path, this rule catches a path that leads into its folder however it is spelled: with “..”, “~” or relative to the project. While the session works in /work/app, “src/secrets/*” also catches /work/app/src/secrets/a.",
+  ],
+  // An MCP tool's arguments (rules.rs covers_arguments).
+  "editor.mcpPathLoose": [
+    "Bir MCP aracında bu kural argümanlarla yazıldıkları gibi eşleşir; argümanlardaki bir yol “..” ile yukarı çıkıyorsa kural geri çekilir ve kararı sen verirsin.",
+    "On an MCP tool, this rule matches the arguments as written, and stands back when a path in them climbs with “..”: that one is yours to decide.",
+  ],
+  "editor.mcpPathCatch": [
+    "Bir MCP aracında bu kural, argümanlardaki her yolu tek başına da yakalar: yazıldığı gibi ve gerçekten gittiği yerde. “/etc/*”, {\"path\": \"/work/app/../../etc/hosts\"} isteğini de yakalar.",
+    "On an MCP tool, this rule also catches each path in the arguments on its own, as written and where it really leads: “/etc/*” catches {\"path\": \"/work/app/../../etc/hosts\"} too.",
   ],
   "editor.result": ["Sonuç (tüm kurallarınla birlikte):", "Result (with all your rules):"],
   "editor.regexBad": [
@@ -1116,7 +1230,17 @@ const M = {
     "Klasör bazında ne kadar temkinli olunacağı. Bir oturum birden fazla klasörün içindeyse en özel (en uzun) olan geçerlidir.",
     "How careful to be, per folder. If a session sits inside several, the most specific (longest) one applies.",
   ],
+  "hist.hiddenChar": ["Görünmez karakter", "Invisible character"],
+  "hist.bidiChar": ["Yazının yönünü değiştiren görünmez karakter", "Invisible character that changes the text's direction"],
+  "hist.controlChar": ["Kontrol karakteri", "Control character"],
+  "hist.oddSpace": ["Sıradan boşluk olmayan bir boşluk karakteri", "A space character that is not a plain space"],
+  "hist.blankLines": ["⟦{n} boş satır⟧", "⟦{n} blank lines⟧"],
+  "hist.spaces": ["⟦{n} boşluk⟧", "⟦{n} spaces⟧"],
   "proj.manual": ["Elle yaz", "Type a path"],
+  "proj.notAbsolute": [
+    "Tam bir klasör yolu değil; hiçbir oturumla eşleşmez. Klasörü seç ya da tam yolu yaz (~/ ile başlayabilir).",
+    "Not a full folder path, so it never matches a session. Pick the folder or type the full path (~/ works).",
+  ],
   "proj.addFolder": ["Klasör ekle…", "Add folder…"],
   "proj.trustedText": [
     "DÜŞÜK riskli istekler sormadan geçer — otomatik izin tavanı izin veriyorsa.",
@@ -1149,7 +1273,8 @@ const M = {
     "No project settings yet — every folder counts as Normal.",
   ],
   "proj.suggest": ["Geçmişte görülen klasörler:", "Folders from your history:"],
-  "proj.suggestTitle": ["{path} — geçmişte {n} istek", "{path} — {n} requests in history"],
+  "proj.suggestTitleOne": ["{path} — geçmişte {n} istek", "{path} — {n} request in history"],
+  "proj.suggestTitleOther": ["{path} — geçmişte {n} istek", "{path} — {n} requests in history"],
   "proj.duplicate": ["Bu klasör zaten listede.", "That folder is already on the list."],
   "proj.cleaned": [
     "Yoldaki tırnaklar ve kenar boşlukları kaldırıldı; yol artık eşleşebilir.",
@@ -1158,6 +1283,14 @@ const M = {
   "rules.brokenPattern": [
     "Desen geçersiz: bu kural hiçbir isteğe uymaz. Düzeltmek için tıkla.",
     "Broken pattern: this rule never matches anything. Click to fix it.",
+  ],
+  "rules.unknownAction": [
+    "Bilinmeyen eylem “{v}”: bu kural hiçbir isteğe uymaz. Düzeltmek için tıkla.",
+    "Unknown action “{v}”: this rule never matches anything. Click to fix it.",
+  ],
+  "rules.unknownMode": [
+    "Bilinmeyen eşleşme “{v}”: bu kural hiçbir isteğe uymaz. Düzeltmek için tıkla.",
+    "Unknown match “{v}”: this rule never matches anything. Click to fix it.",
   ],
   "reasons.title": ["Hazır ret gerekçeleri", "Quick deny reasons"],
   "reasons.desc": [
@@ -1191,6 +1324,10 @@ const M = {
   "snd.finishDesc": ["Claude yanıtını bitirdiğinde", "Claude finishes its reply"],
   "snd.error": ["Hata", "Error"],
   "snd.errorDesc": ["Araç ya da yanıt hatayla bittiğinde", "A tool or reply ends with an error"],
+  "snd.focus": ["Odak bitti", "Focus over"],
+  "snd.focusDesc": ["Adadaki odak sayacı sona erdiğinde", "The island's focus timer runs out"],
+  "snd.reminder": ["Ajanda hatırlatması", "Agenda reminder"],
+  "snd.reminderDesc": ["Ajandadaki bir kaydın saati geldiğinde", "An agenda item's time comes"],
   "snd.hoot": ["Baykuş selamı", "Owl hoot"],
   "snd.hootDesc": ["Nobi açılınca ve selamlarken", "When Nobi starts and says hello"],
   "snd.allow": ["İzin verildi", "Allowed"],
@@ -1263,6 +1400,10 @@ const M = {
     "Her uygulamada çalışan genel kısayollar. Değiştirmek için tıkla ve tuşlara bas. macOS kısayolu tuşun yerine bağlar: harfler ABD klavyesindeki adlarıyla görünür.",
     "Global shortcuts that work in any app. Click one and press the new keys. macOS ties a shortcut to the key's position, so letters are named as on a US keyboard.",
   ],
+  "hk.desc@linux": [
+    "Her pencerede çalışan genel kısayollar; Wayland oturumunda yalnızca bir X11 penceresi öndeyken çalışır. Değiştirmek için tıkla ve tuşlara bas.",
+    "Global shortcuts that work in any window — on a Wayland session, only while an X11 window has the focus. Click one and press the new keys.",
+  ],
   "quiet.now": ["Şu an", "Now"],
   "quiet.same": [
     "Başlangıç ve bitiş aynı olduğu için sessiz saatler hiç uygulanmaz. Bütün gün sessizlik için yukarıdaki Rahatsız etme'yi aç.",
@@ -1318,6 +1459,10 @@ const M = {
     "Öndeki uygulama tam ekrana geçtiğinde: oyun, sunum ya da tam ekran video.",
     "When the app in front goes full screen: a game, a presentation or a full-screen video.",
   ],
+  "quiet.fullscreenHint@linux": [
+    "Oyun, sunum ya da tam ekran video öndeyken. Wayland oturumunda yerel Wayland uygulamaları fark edilmez; sunumlar için Rahatsız etme'yi aç.",
+    "While a game, presentation or full-screen video is in front. On a Wayland session native Wayland apps aren't noticed — use Do not disturb for presentations.",
+  ],
   "sounds.title": ["Sesler", "Sounds"],
   "sounds.desc": [
     "Bütün sesler kodla sentezlenir; dosya yok. ▶ ile dinle, anahtarla tek tek kapat.",
@@ -1339,6 +1484,10 @@ const M = {
   "toasts.notShown": [
     "Gösterilmedi: bildirimler kapalı, “Onay isteği” seçili değil ya da şu an sessizsin.",
     "Not shown: notifications are off, “Approval request” isn't selected, or you're in quiet mode.",
+  ],
+  "toasts.titleHint": [
+    "Odak sayacının bitişi ve ajanda hatırlatmaları da bildirimdir; bu anahtar onları da kapatır.",
+    "The end of a focus run and agenda reminders are notifications too; this switch turns them off as well.",
   ],
   "toasts.onlyInApp": ["Bildirimler sadece Nobi içinde çalışır.", "Notifications only work inside Nobi."],
   "toasts.onlyHidden": ["Sadece ada bunu göstermiyorken", "Only when the island isn't showing it"],
@@ -1388,6 +1537,12 @@ const M = {
   "hist.kpi.denied": ["Ret", "Denied"],
   "hist.kpi.none": ["Cevapsız", "No answer"],
   "hist.kpi.auto": ["Otomatik", "Automatic"],
+  "hist.recap": ["Pazartesi haftalık özet", "Weekly recap on Mondays"],
+  "hist.recapHint": [
+    "Pazartesi sabahından sonra ada boş olduğu ilk anda geçen haftanın sayılarını bu geçmişten bir kez gösterir: istekler, kararlar, en yoğun gün, en çok istek gelen proje ve araç. Hiçbir şey bu bilgisayardan çıkmaz. Tepsi menüsündeki “Haftalık özet” onu her zaman açar.",
+    "From Monday morning on, the first time the island is free, it shows last week's numbers from this history once: requests, decisions, the busiest day, the project and tool with the most requests. Nothing leaves this computer. “Weekly recap” in the tray menu opens it any time.",
+  ],
+  "hist.recapNeedsHistory": ["Geçmiş kapalıyken özetlenecek bir hafta yok.", "With the history off there is no week to sum up."],
   "hist.kpi.median": ["Karar süren", "Decision time"],
   "hist.kpi.lastDays": ["son {n} gün", "last {n} days"],
   "hist.kpi.withoutYou": ["{pct} · sensiz", "{pct} · not asked"],
@@ -1408,6 +1563,10 @@ const M = {
   "hist.minHigh": ["En az YÜKSEK", "HIGH or higher"],
   "hist.onlyCritical": ["Sadece KRİTİK", "CRITICAL only"],
   "hist.minLevelAria": ["En düşük risk", "Minimum risk"],
+  "hist.minLevelTip": [
+    "Bir kuralın düşürdüğü istekler, risk motorunun bulduğu seviyeyle de eşleşir; risk dağılımı da onları o seviyede sayar.",
+    "Requests a rule lowered also match by the level the risk engine found, and the risk mix counts them at that level.",
+  ],
   "hist.anyDecision": ["Her karar", "Any decision"],
   "hist.decisionAria": ["Karar", "Decision"],
   "hist.anyBy": ["Kim karar verdi", "Decided by: anyone"],
@@ -1416,10 +1575,29 @@ const M = {
   "hist.projectAria": ["Proje", "Project"],
   "hist.reset": ["Sıfırla", "Reset"],
   "hist.readFailed": ["Geçmiş okunamadı.", "Couldn't read the history."],
+  "hist.exportFailed": ["Geçmiş dışa aktarılamadı. {why}", "Couldn't export the history. {why}"],
+  "hist.clearFailed": ["Geçmiş temizlenemedi. {why}", "Couldn't clear the history. {why}"],
+  "hist.readFailedErr": [
+    "Geçmiş okunamadı — kayıtlar silinmedi, yalnızca şu an okunamıyor: {err}",
+    "Couldn't read the history — nothing was deleted, it just can't be read right now: {err}",
+  ],
+  "hist.readPartial": [
+    "Geçmişin bir kısmı okunamadı; aşağıdakiler ve sayılar yalnızca okunabilenleri kapsar: {err}",
+    "Part of the history couldn't be read; the entries and counts below cover only the rest: {err}",
+  ],
+  "hist.writeFailed": [
+    "Son karar geçmişe yazılamadı (bir sonraki yazılabilene kadar bu uyarı kalır): {err}",
+    "The last decision couldn't be written to the history (this stays until one can be): {err}",
+  ],
   "hist.noMatch": ["Eşleşen kayıt yok", "No matching entries"],
   "hist.noMatchText": ["Filtreleri gevşet ya da aralığı genişlet.", "Loosen the filters or widen the range."],
+  "hist.noMatchTextWidest": ["Filtreleri gevşet.", "Loosen the filters."],
   "hist.noRangeTitle": ["Bu aralıkta kayıt yok", "Nothing in this range"],
   "hist.noRangeText": ["Daha eski kayıtlar için aralığı genişlet.", "Widen the range to see older entries."],
+  "hist.noRangeTextWidest": [
+    "Daha eski kayıtlar geçmiş dosyasında duruyor; yukarıdaki “Dosyayı göster” onu açar.",
+    "Older entries are still in the history file; Show file above opens it.",
+  ],
   "hist.emptyTitle": ["Henüz kayıt yok", "No decisions recorded yet"],
   "hist.emptyText": [
     "Claude bir izin istediğinde ve sen ya da bir kural karar verdiğinde burada görünür.",
@@ -1472,6 +1650,7 @@ const M = {
   "hist.range7": ["Son 7 gün", "Last 7 days"],
   "hist.range30": ["Son 30 gün", "Last 30 days"],
   "hist.range90": ["Son 90 gün", "Last 90 days"],
+  "hist.range365": ["Son 365 gün", "Last 365 days"],
   "hist.rangeNote": [
     "İstatistikler ve aşağıdaki kayıtlar bu aralığa göre.",
     "The stats and the entries below follow this range.",
@@ -1541,8 +1720,8 @@ const M = {
   "about.reopenWizard": ["Kurulum sihirbazını yeniden aç", "Run the setup wizard again"],
   "about.backup": ["Ayarları yedekle", "Back up settings"],
   "about.backupDesc": [
-    "Kurallar, proje güveni ve bütün tercihler tek bir JSON dosyasında. Hook kurulumu dosyadan değil, ~/.claude/settings.json'ın gerçek durumundan okunur.",
-    "Rules, project trust and every preference in one JSON file. Whether hooks are installed is always read from ~/.claude/settings.json, never from the file.",
+    "Kurallar, proje güveni ve bütün tercihler tek bir JSON dosyasında. Hook kurulumu bu dosyadan değil, Claude Code'un settings.json dosyasının gerçek durumundan okunur.",
+    "Rules, project trust and every preference in one JSON file. Whether hooks are installed is always read from Claude Code's settings.json, never from this file.",
   ],
   "about.export": ["Dışa aktar…", "Export…"],
   "about.import": ["İçe aktar…", "Import…"],
@@ -1557,6 +1736,8 @@ const M = {
     "Back to the defaults. Your hooks were left in place.",
   ],
   "about.resetFailed": ["Sıfırlanamadı. {why}", "Couldn't reset. {why}"],
+  "about.exportFailed": ["Ayarlar dışa aktarılamadı. {why}", "Couldn't export the settings. {why}"],
+  "about.importFailed": ["Ayarlar içe aktarılamadı. {why}", "Couldn't import the settings. {why}"],
   "about.resetUnsaved": [
     "Şimdilik sıfırlandı: varsayılanlar Nobi yeniden başlayana kadar geçerli, ama kaydedilmedi. {why}",
     "Reset for now: the defaults are in effect until Nobi restarts, but they weren't saved. {why}",
@@ -1566,15 +1747,21 @@ const M = {
     "Imported for now: these settings are in effect until Nobi restarts, but they weren't saved. {why}",
   ],
   "about.license": ["Lisans", "License"],
-  "about.lic1a": [
-    "MIT lisansı. Pencere, named pipe ve hook kurulum altyapısı ",
-    "MIT licensed. The window, named-pipe and hook-install plumbing is adapted from ",
+  "about.lic1": [
+    "MIT lisansı. Pencere, named pipe ve hook kurulum altyapısının bir kısmı, Louis Raillé'nin MIT lisanslı kodundan (© 2026) uyarlanmıştır.",
+    "MIT licensed. Parts of the window, named-pipe and hook-install plumbing are adapted from MIT-licensed code by Louis Raillé (© 2026).",
   ],
-  "about.lic1b": ["'dan (MIT, © Louis Raillé) uyarlanmıştır.", " (MIT, © Louis Raillé)."],
   "about.lic2": [
-    "Baykuş, ikonlar, sentez sesler ve risk motoru Nobi'ye özgüdür; Coucou'nun adı, karakteri, ikonları ve sesleri kullanılmamıştır.",
-    "The owl, icons, synthesised sounds and risk engine are Nobi's own; Coucou's name, character, icons and sounds are not used.",
+    "Baykuş, ikonlar, sentez sesler ve risk motoru Nobi'ye özgüdür.",
+    "The owl, icons, synthesised sounds and risk engine are Nobi's own.",
   ],
+  "about.noticesDesc": [
+    "Nobi, kendi lisanslarıyla kullanılan açık kaynak paketlerle derlenir; listesi ve lisans metinleri uygulamanın içindedir.",
+    "Nobi is built with open-source packages used under their own licenses; the list and the license texts come with the app.",
+  ],
+  "about.notices": ["Üçüncü taraf lisansları", "Third-party licenses"],
+  "about.noticesHide": ["Lisansları gizle", "Hide the licenses"],
+  "about.noticesFailed": ["Lisans listesi okunamadı.", "The license list could not be read."],
   "about.heuristic": [
     "Risk analizi sezgiseldir: dikkat çekmesi gerekeni öne çıkarır ama bir sandbox değildir. DÜŞÜK “güvenli” demek değildir.",
     "The risk analysis is heuristic: it flags what deserves a second look, but it isn't a sandbox. LOW doesn't mean “safe”.",
@@ -1626,14 +1813,14 @@ const M = {
     "Nobi works through Claude Code's hooks: when Claude Code does something, a tiny relay passes the news to Nobi. If Nobi isn't running, the relay exits at once — Claude Code never waits.",
   ],
   "wz.connect.p2": [
-    "Kurulum ~/.claude/settings.json dosyana birkaç satır ekler. Önce değişikliği fark olarak görürsün ve tarihli bir yedek alınır; sen onaylamadan hiçbir şey yazılmaz.",
-    "Setup adds a few lines to ~/.claude/settings.json. You see the exact diff first and a dated backup is made — nothing is written until you approve.",
+    "Kurulum Claude Code'un settings.json dosyasına birkaç satır ekler. Önce değişikliği fark olarak görürsün ve tarihli bir yedek alınır; sen onaylamadan hiçbir şey yazılmaz.",
+    "Setup adds a few lines to Claude Code's settings.json. You see the exact diff first and a dated backup is made — nothing is written until you approve.",
   ],
   "wz.connect.okOne": ["Bağlı — {n} olay dinleniyor", "Connected — listening to {n} event"],
   "wz.connect.okOther": ["Bağlı — {n} olay dinleniyor", "Connected — listening to {n} events"],
   "wz.connect.okSub": [
-    "Hook'lar ~/.claude/settings.json içinde kurulu. İstersen olayları Ayarlar → Claude Code'dan seçebilirsin.",
-    "The hooks are in ~/.claude/settings.json. You can pick which events to use in Settings → Claude Code.",
+    "Hook'lar {path} dosyasında kurulu. İstersen olayları Ayarlar → Claude Code'dan seçebilirsin.",
+    "The hooks are in {path}. You can pick which events to use in Settings → Claude Code.",
   ],
   "wz.connect.stale": [
     "Hook'lar güncel değil; değişikliği inceleyip yeniden kurman gerekiyor.",
@@ -1651,6 +1838,14 @@ const M = {
   "wz.health.p": [
     "Relay'i Claude Code'un çalıştıracağı gibi çalıştırıp pipe üzerinden bir ping gönderiyoruz. Hiçbir şey değişmez.",
     "We run the relay exactly as Claude Code would and send a ping through the pipe. Nothing is changed.",
+  ],
+  "wz.health.p@mac": [
+    "Relay'i Claude Code'un çalıştıracağı gibi çalıştırıp soket üzerinden bir ping gönderiyoruz. Hiçbir şey değişmez.",
+    "We run the relay exactly as Claude Code would and send a ping through the socket. Nothing is changed.",
+  ],
+  "wz.health.p@linux": [
+    "Relay'i Claude Code'un çalıştıracağı gibi çalıştırıp soket üzerinden bir ping gönderiyoruz. Hiçbir şey değişmez.",
+    "We run the relay exactly as Claude Code would and send a ping through the socket. Nothing is changed.",
   ],
   "wz.health.again": ["Tekrar dene", "Run again"],
   "wz.health.needHooks": [
@@ -1683,6 +1878,10 @@ const M = {
   "wz.done.p": ["Başlamak için birkaç ipucu:", "A few tips to get going:"],
   "wz.tip.keyBefore": ["", "Press "],
   "wz.tip.keyAfter": [" ile adayı aç ya da kapat.", " to open or close the island."],
+  "wz.tip.keyAfter@linux": [
+    " ile adayı aç ya da kapat (Wayland oturumunda bir X11 penceresi öndeyken).",
+    " to open or close the island (on a Wayland session, while an X11 window has the focus).",
+  ],
   "wz.tip.tray": ["Adayı tepsi simgesinden açabilirsin.", "Open the island from the tray icon."],
   "wz.tip.tray@mac": ["Adayı menü çubuğundaki simgeden açabilirsin.", "Open the island from the menu bar icon."],
   "wz.tip.row": [

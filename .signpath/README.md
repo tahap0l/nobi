@@ -26,8 +26,23 @@ releases come out signed. The policy users read is [CODE_SIGNING_POLICY.md](../C
 | Secret | `SIGNPATH_API_TOKEN` | the CI user's API token |
 | Variable (optional) | `SIGNPATH_PROJECT_SLUG` | only if not `nobi` |
 | Variable (optional) | `SIGNPATH_POLICY_SLUG` | only if not `release-signing` |
+| Secret (macOS, optional) | `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY` | the Developer ID Application certificate (base64 .p12), its password and its name |
+| Secret (macOS, optional) | `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID` | the Apple ID, an app-specific password and the team, for notarization |
 
-Without `SIGNPATH_ORGANIZATION_ID` the workflow builds unsigned, exactly as before.
+Without `SIGNPATH_ORGANIZATION_ID` the workflow builds unsigned, exactly as before. Signing runs
+only for a run from `main`: from any other branch the workflow hands no signing secret to a step,
+passes the Windows files through unsigned and leaves the macOS disk image ad-hoc signed, and the
+release notes say "signed" only when the installer's signature checks out.
+
+### Keeping the secrets to `main` (recommended)
+
+That gate lives in the workflow file, which a branch can change. To keep the secrets themselves from
+other branches, create an environment named `release-signing` (Settings → Environments) whose
+deployment branches are limited to `main`, move `SIGNPATH_API_TOKEN` and the `APPLE_*` secrets into
+it, and add `environment: ${{ github.ref == 'refs/heads/main' && 'release-signing' || '' }}` to the
+`sign-programs`, `sign-windows` and `sign-macos` jobs only — never to a job that runs npm or cargo.
+Dispatch once from a test branch first and check that those jobs still run, unsigned, with no
+environment; if they don't, leave the environment out and rely on the workflow's gate.
 
 ## Each release
 

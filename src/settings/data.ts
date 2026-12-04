@@ -1,20 +1,44 @@
 // Small shared caches for data several tabs show, and the labels for values that
 // come from Rust (outcome, who decided, policy, decision).
 
-import type { CategoryInfo, Evaluation } from "../core/bridge";
+import type { AgentHookStatus, AgentProvider, CategoryInfo, Evaluation } from "../core/bridge";
+import { lostInMove, needsAttention } from "./agent-state";
 import { api, type HookStatus } from "./api";
 import { t, type MsgKey } from "./i18n";
+import { app } from "./nav";
 
 export const cache: {
   hookStatus: HookStatus | null;
   hookStatusLoaded: boolean;
+  /** Codex's, Cursor's and Gemini CLI's connections as last read; absent until read, null when the read failed. */
+  agentStatus: Partial<Record<AgentProvider, AgentHookStatus | null>>;
   categories: CategoryInfo[] | null;
-} = { hookStatus: null, hookStatusLoaded: false, categories: null };
+} = { hookStatus: null, hookStatusLoaded: false, agentStatus: {}, categories: null };
 
 export async function loadHookStatus(): Promise<HookStatus | null> {
   cache.hookStatus = await api.hooksStatus();
   cache.hookStatusLoaded = true;
   return cache.hookStatus;
+}
+
+export const AGENT_PROVIDERS: readonly AgentProvider[] = ["codex", "cursor", "gemini"];
+
+export async function loadAgentStatuses(): Promise<void> {
+  await Promise.all(
+    AGENT_PROVIDERS.map(async (provider) => {
+      cache.agentStatus[provider] = await api.agentHooksStatus(provider);
+    }),
+  );
+}
+
+/** The sidebar warns about this agent's connection (agent-state.ts). */
+export function agentNeedsAttention(provider: AgentProvider): boolean {
+  return needsAttention(cache.agentStatus[provider], app.agentsLost.includes(provider));
+}
+
+/** The move from Nöbetçi took this agent's connection out, and it is not back yet. */
+export function agentLostInMove(provider: AgentProvider): boolean {
+  return lostInMove(cache.agentStatus[provider], app.agentsLost.includes(provider));
 }
 
 export async function loadCategories(): Promise<CategoryInfo[]> {
@@ -32,7 +56,8 @@ export function outcomeLabel(o: Evaluation["outcome"]): string {
  * given here that never reached Claude Code (the request had already ended) —
  * and, for a request handed back or left undecided, what took it over instead
  * of the terminal: Cursor's own prompt or the Claude app's dialog (pipe.rs
- * `host_of`).
+ * `host_of`) — or, for an agent Nobi only shows (`nobi-hook --agent <name>`),
+ * the agent itself.
  */
 export const BY_KEYS = [
   "user",
@@ -45,6 +70,7 @@ export const BY_KEYS = [
   "terminal",
   "cursor",
   "app",
+  "agent",
   "paused",
   "busy",
   "unseen",

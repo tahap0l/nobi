@@ -3,17 +3,19 @@
 // first-run wizard and event sync with Rust.
 
 import "./settings.css";
+import { setPageShown } from "../baykus/embed";
 import { IS_TAURI, type QuietReason } from "../core/bridge";
 import { DEFAULT_SETTINGS, type Settings } from "../core/settings-model";
 import { guardWebview } from "../core/webview";
 import { getPlatform, onLangChange, setPlatform } from "../i18n/core";
 import { h } from "../ui/dom";
 import { api, initApi, type SettingsWarning } from "./api";
-import { cache, loadHookStatus } from "./data";
+import { AGENT_PROVIDERS, agentNeedsAttention, cache, loadAgentStatuses, loadHookStatus } from "./data";
 import { t } from "./i18n";
 import { icon, owlMark } from "./icons";
 import { applyLanguage, initLanguage } from "./lang";
 import { TAB_IDS, WIZARD_ID, app, setNav, type Tab, type TabId } from "./nav";
+import { searchSettings, type Hit, type TabText } from "./search";
 import {
   applyIncoming,
   flush,
@@ -28,7 +30,7 @@ import {
   type SaveState,
 } from "./store";
 import { bildirimlerTab } from "./tabs/bildirimler";
-import { ajanlarTab, chatgptTab } from "./tabs/ajanlar";
+import { AGENT_TAB, ajanlarTab, chatgptTab } from "./tabs/ajanlar";
 import { claudeTab } from "./tabs/claude";
 import { gecmisTab, historyChanged } from "./tabs/gecmis";
 import { genelTab } from "./tabs/genel";
@@ -37,7 +39,7 @@ import { hakkindaTab } from "./tabs/hakkinda";
 import { kurallarTab } from "./tabs/kurallar";
 import { promptsTab } from "./tabs/prompts";
 import { applySettingsTheme } from "./theme";
-import { closeTopLayer, installKeyboardTraps, notice, toast, toggle } from "./ui";
+import { closeTopLayer, focusables, hasLayers, installKeyboardTraps, notice, toast, toggle } from "./ui";
 import { openWizard, wizardOpen } from "./wizard";
 
 const TABS: Record<TabId, Tab> = {
@@ -95,8 +97,27 @@ const content = h("div", { class: "content", id: "content" });
 /** Window-wide problems (settings unreadable, saves failing); outside the tab so redraws keep them. */
 const alerts = h("div", { class: "content-alerts" });
 const inner = h("div", { class: "content-inner" });
-content.append(alerts, inner);
+/** Read out, never seen: what an action came to (`announce`). Outside the tab, so redraws keep it. */
+const live = h("div", { class: "sr-only", role: "status", "aria-live": "polite" });
+content.append(alerts, inner, live);
 const navButtons = new Map<TabId, { btn: HTMLButtonElement; label: HTMLElement; badge: HTMLElement }>();
+/** Search across every tab (search.ts); its results stand in for the tab list while it holds a query. */
+const searchIn = h("input", {
+  type: "text",
+  class: "input",
+  spellcheck: "false",
+  autocomplete: "off",
+  role: "combobox",
+  "aria-autocomplete": "list",
+  "aria-controls": "search-results",
+  "aria-expanded": "false",
+  "data-fk": "side-search",
+});
+const searchClear = h("button", { type: "button", class: "side-search-clear", hidden: true }, icon("close", 13));
+/** The shortcut, shown while the field is empty (the clear button takes its place). */
+const searchKey = h("kbd", { class: "side-search-key", "aria-hidden": "true" });
+const searchBox = h("div", { class: "search side-search" }, icon("search", 15), searchIn, searchKey, searchClear);
+const resultsEl = h("div", { class: "search-results", id: "search-results", role: "listbox", hidden: true });
 const sideFoot = h("div", { class: "side-foot" });
 const navEl = h("nav", { class: "nav" });
 const brandSub = h("span");
@@ -130,6 +151,15 @@ function buildShell() {
     navEl.append(btn);
   }
   closeBtn.addEventListener("click", closeWindow);
+  searchIn.addEventListener("input", () => {
+    picked = 0;
+    paintSearch();
+  });
+  searchIn.addEventListener("keydown", onSearchKey);
+  searchClear.addEventListener("click", () => {
+    clearSearch();
+    searchIn.focus();
+  });
 
   root.replaceChildren(
     h(
@@ -144,7 +174,9 @@ function buildShell() {
           owlMark(30),
           h("div", { class: "brand-text" }, h("strong", { text: "Nobi" }), brandSub),
         ),
+        searchBox,
         navEl,
+        resultsEl,
         sideFoot,
       ),
       h(
@@ -167,6 +199,13 @@ function buildShell() {
 /** Everything in the shell that has words in it; repainted when the language changes. */
 function paintShellTexts() {
   navEl.setAttribute("aria-label", t("shell.navLabel"));
+  searchIn.placeholder = t("shell.searchPh");
+  searchKey.textContent = getPlatform() === "macos" ? "⌘K" : "Ctrl K";
+  searchIn.setAttribute("aria-label", t("shell.searchAria"));
+  searchClear.title = t("shell.searchClear");
+  searchClear.setAttribute("aria-label", t("shell.searchClear"));
+  resultsEl.setAttribute("aria-label", t("shell.searchResults"));
+  if (searchIn.value) paintSearch();
   brandSub.textContent = t("shell.settings");
   closeBtn.title = t("shell.closeTitle");
   closeBtn.setAttribute("aria-label", t("shell.closeAria"));
@@ -194,33 +233,36 @@ function quietNow(): QuietReason {
   return quiet === "dnd" ? null : quiet;
 }
 
+/**
+ * The sidebar's do-not-disturb row, built once and painted in place: a switch
+ * built anew on every paint (each save, every 30 s) sent the keyboard on it to
+ * the top of the page. The onLocalChange listener in start() paints it.
+ */
+const dndSwitch = toggle(
+  false,
+  (v) => {
+    update((x) => (x.dnd = v));
+    if (active === "bildirimler" || active === "genel") rerenderActive();
+  },
+  { fk: "side-dnd" },
+);
+const dndText = h("span", { class: "dnd-text" });
+const dndRow = h("div", { class: "dnd-quick" }, h("span", { class: "dnd-ic" }, icon("moon", 16)), dndText, dndSwitch);
+const sideMeta = h("div", { class: "side-meta" });
+
 function paintSideFoot() {
   const s = settings();
-  const sw = toggle(
-    s.dnd,
-    (v) => {
-      update((x) => (x.dnd = v));
-      paintSideFoot();
-      if (active === "bildirimler" || active === "genel") rerenderActive();
-    },
-    { label: t("shell.dnd"), fk: "side-dnd" },
-  );
+  if (!sideFoot.firstChild) sideFoot.append(dndRow, sideMeta);
+  dndRow.classList.toggle("on", s.dnd);
+  dndSwitch.classList.toggle("on", s.dnd);
+  dndSwitch.setAttribute("aria-checked", String(s.dnd));
+  dndSwitch.setAttribute("aria-label", t("shell.dnd"));
+  dndText.textContent = t("shell.dnd");
   const now = quietNow();
-  sideFoot.replaceChildren(
-    h(
-      "div",
-      { class: `dnd-quick${s.dnd ? " on" : ""}` },
-      h("span", { class: "dnd-ic" }, icon("moon", 16)),
-      h("span", { class: "dnd-text", text: t("shell.dnd") }),
-      sw,
-    ),
-    h(
-      "div",
-      { class: "side-meta" },
-      now ? h("span", { class: "quiet-now", text: t(`shell.quiet.${now}`) }) : null,
-      app.version ? h("span", { text: `v${app.version}` }) : null,
-    ),
-  );
+  const meta: HTMLElement[] = [];
+  if (now) meta.push(h("span", { class: "quiet-now", text: t(`shell.quiet.${now}`) }));
+  if (app.version) meta.push(h("span", { text: `v${app.version}` }));
+  sideMeta.replaceChildren(...meta);
 }
 
 /** The quiet-related settings Rust last answered for. */
@@ -233,7 +275,10 @@ function quietKey(): string {
 
 async function refreshQuiet() {
   quietAsked = quietKey();
-  quiet = await api.quietState();
+  const next = await api.quietState();
+  // Every 30 s: only a change is painted.
+  if (next === quiet) return;
+  quiet = next;
   paintSideFoot();
 }
 
@@ -252,6 +297,22 @@ function paintBadges() {
     cb.textContent = "";
     cb.className = `nav-badge${warn ? " warn" : ""}`;
     cb.title = warn ? t("shell.hookWarn") : "";
+  }
+  // Codex, Cursor and Gemini CLI: a connection that is there and needs the user
+  // (after a move from Nöbetçi its entries still run the old relay until
+  // updated), or one the move took out (Nöbetçi's uninstaller, which 3.0.0's
+  // Windows installer ran). One badge per tab, for any agent on it.
+  const tabsWarn = new Map<TabId, boolean>();
+  for (const provider of AGENT_PROVIDERS) {
+    const tab = AGENT_TAB[provider];
+    tabsWarn.set(tab, (tabsWarn.get(tab) ?? false) || agentNeedsAttention(provider));
+  }
+  for (const [tab, warn] of tabsWarn) {
+    const ab = navButtons.get(tab)?.badge;
+    if (!ab) continue;
+    ab.textContent = "";
+    ab.className = `nav-badge${warn ? " warn" : ""}`;
+    ab.title = warn ? t("shell.hookWarn") : "";
   }
 }
 
@@ -288,9 +349,23 @@ function paintSave(s: SaveState) {
   paintAlerts();
 }
 
-/** The banners above the tab: a settings file that couldn't be read, a save that failed. */
+/** What the banners last said: a repaint that changes nothing leaves them, unannounced. */
+let alertsKey = "";
+
+/**
+ * The banners above the tab: a settings file that couldn't be read, a save that
+ * failed (until a save goes through, also while the next one is on its way).
+ * They are alerts, so they are put in only when what they say changes: every
+ * save state repaints, and each new alert would be read out again.
+ */
 function paintAlerts() {
-  const err = lastSave === "error" ? saveError() : null;
+  const failed = saveError();
+  // An unreadable file is already explained by the first banner.
+  const err = failed && !(loadError && failed.code === "settings_unreadable") ? failed : null;
+  const errText = err ? err.text() || t("common.saveFailed") : null;
+  const key = JSON.stringify([loadError, t("shell.loadErrorTitle"), t("shell.saveErrorTitle"), errText]);
+  if (key === alertsKey) return;
+  alertsKey = key;
   const items: HTMLElement[] = [];
   if (loadError) {
     items.push(
@@ -303,14 +378,14 @@ function paintAlerts() {
       ),
     );
   }
-  // An unreadable file is already explained above; anything else is shown as Rust said it.
-  if (err && !(loadError && err.code === "settings_unreadable")) {
+  // Anything else is shown as Rust said it.
+  if (errText !== null) {
     items.push(
       notice(
         "error",
         h("strong", { text: t("shell.saveErrorTitle") }),
         " ",
-        h("span", { class: "verbatim", text: err.text() || t("common.saveFailed") }),
+        h("span", { class: "verbatim", text: errText }),
       ),
     );
   }
@@ -326,12 +401,170 @@ function showWarning(w: SettingsWarning) {
   toast(w.detail ? `${text} (${w.detail})` : text, "error");
 }
 
+// ── Search ────────────────────────────────────────────────────────────────────
+
+let hits: Hit[] = [];
+/** The result Enter opens (↑ and ↓ move it). */
+let picked = 0;
+
+function tabTexts(): TabText[] {
+  return TAB_IDS.map((id) => ({ id, title: TABS[id].title(), subtitle: TABS[id].subtitle() }));
+}
+
+function paintSearch() {
+  const query = searchIn.value;
+  const on = query.trim().length > 0;
+  searchClear.hidden = !query;
+  searchKey.hidden = !!query;
+  navEl.hidden = on;
+  resultsEl.hidden = !on;
+  searchIn.setAttribute("aria-expanded", String(on));
+  searchIn.removeAttribute("aria-activedescendant");
+  hits = on ? searchSettings(query, tabTexts()) : [];
+  picked = Math.min(picked, Math.max(0, hits.length - 1));
+  if (!on) {
+    resultsEl.replaceChildren();
+    return;
+  }
+  if (!hits.length) {
+    resultsEl.replaceChildren(h("p", { class: "search-none", role: "status", text: t("shell.searchNone") }));
+    return;
+  }
+  resultsEl.replaceChildren(
+    ...hits.map((hit, i) => {
+      const main = hit.row ?? hit.card ?? hit.tabTitle;
+      const path =
+        hit.kind === "tab" ? TABS[hit.tab].subtitle() : hit.kind === "card" ? hit.tabTitle : `${hit.tabTitle} › ${hit.card}`;
+      const b = h(
+        "button",
+        { type: "button", class: "search-hit", role: "option", id: `search-hit-${i}`, tabindex: "-1", title: `${main} — ${path}` },
+        icon(TABS[hit.tab].icon, 15),
+        h("span", { class: "search-hit-text" }, h("span", { class: "search-hit-main", text: main }), h("span", { class: "search-hit-path", text: path })),
+      );
+      b.addEventListener("click", () => openHit(hit));
+      return b;
+    }),
+  );
+  markPicked();
+}
+
+function markPicked() {
+  resultsEl.querySelectorAll<HTMLElement>(".search-hit").forEach((b, i) => {
+    b.classList.toggle("on", i === picked);
+    b.setAttribute("aria-selected", String(i === picked));
+    if (i === picked) {
+      searchIn.setAttribute("aria-activedescendant", b.id);
+      b.scrollIntoView({ block: "nearest" });
+    }
+  });
+}
+
+function clearSearch() {
+  searchIn.value = "";
+  picked = 0;
+  paintSearch();
+}
+
+function onSearchKey(e: KeyboardEvent) {
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    if (!hits.length) return;
+    e.preventDefault();
+    picked = (picked + (e.key === "ArrowDown" ? 1 : -1) + hits.length) % hits.length;
+    markPicked();
+  } else if (e.key === "Enter") {
+    e.preventDefault();
+    const hit = hits[picked];
+    if (hit) openHit(hit);
+  } else if (e.key === "Escape" && searchIn.value) {
+    // Esc empties the field first; an empty field lets Esc close the window.
+    e.preventDefault();
+    clearSearch();
+  }
+}
+
+/** The card or row a result names, on the tab now drawn; null while it isn't there (yet). */
+function findTarget(hit: Hit): HTMLElement | null {
+  if (!hit.card) return null;
+  const card = [...inner.querySelectorAll<HTMLElement>("section.card")].find(
+    (c) => c.querySelector(".card-title")?.textContent?.trim() === hit.card,
+  );
+  if (!card || !hit.row) return card ?? null;
+  // The innermost element that says exactly the row's label, and the row around it.
+  const says = (el: Element) => el.textContent?.trim() === hit.row;
+  const label = [...card.querySelectorAll<HTMLElement>("*")].find((el) => says(el) && ![...el.children].some(says));
+  return label?.closest<HTMLElement>(".row, .hk-row, .sound-row, .check, .field, .promise, button") ?? label ?? card;
+}
+
+/** How long a result's card or row stays lit (`.search-glow`). */
+const GLOW_MS = 1800;
+/** What a result lit up, and when: a redraw of the tab (its data came in) lights it again where it was. */
+let glow: { hit: Hit; at: number } | null = null;
+
+/** Lights `target`, `elapsed` ms into the glow (a redrawn copy carries on, not over). */
+function light(target: HTMLElement, elapsed: number) {
+  target.classList.remove("search-glow");
+  target.style.animationDelay = elapsed ? `-${Math.round(elapsed)}ms` : "";
+  void target.offsetWidth;
+  target.classList.add("search-glow");
+  window.setTimeout(() => target.classList.remove("search-glow"), Math.max(0, GLOW_MS - elapsed));
+}
+
+/** After a redraw of the visible tab: the glow, if one is still going, moves to the new copy. */
+function relight() {
+  if (!glow) return;
+  const elapsed = performance.now() - glow.at;
+  if (elapsed >= GLOW_MS || active !== glow.hit.tab) {
+    glow = null;
+    return;
+  }
+  const target = findTarget(glow.hit);
+  if (!target) return;
+  // Just jumped to: what came in may have moved it, so it goes back in the middle.
+  if (elapsed < 1000) target.scrollIntoView({ block: "center" });
+  light(target, elapsed);
+}
+
+/** How long to keep looking for a card that a tab draws once its data is in (History). */
+const POINT_TRIES_MS = [0, 120, 300, 700, 1200];
+
+/** Scrolls to what a result names, lights it up for a moment and moves the keyboard there. */
+function pointAt(hit: Hit, attempt = 0) {
+  if (active !== hit.tab) return;
+  const target = findTarget(hit);
+  if (!target) {
+    const next = POINT_TRIES_MS[attempt + 1];
+    if (next != null) window.setTimeout(() => pointAt(hit, attempt + 1), next);
+    return;
+  }
+  // At once, not smoothly: a tab that redraws once its data is in would stop a
+  // smooth scroll half way (relight puts it back in the middle instead).
+  target.scrollIntoView({ block: "center" });
+  glow = { hit, at: performance.now() };
+  light(target, 0);
+  // A row's own control takes the keyboard; for a card, its title does.
+  const control = hit.kind === "row" ? (target.matches("button") ? target : focusables(target)[0]) : null;
+  const focus = control ?? target.querySelector<HTMLElement>(".card-title") ?? target;
+  if (!control) focus.tabIndex = -1;
+  focus.focus({ preventScroll: true });
+}
+
+function openHit(hit: Hit) {
+  clearSearch();
+  go(hit.tab);
+  if (hit.kind === "tab") navButtons.get(hit.tab)?.btn.focus();
+  else pointAt(hit);
+}
+
 // ── Routing ───────────────────────────────────────────────────────────────────
 
 function rerenderActive() {
   const scroll = content.scrollTop;
   const focused = document.activeElement as HTMLElement | null;
-  const fk = focused && inner.contains(focused) ? focused.getAttribute("data-fk") : null;
+  // Only the keyboard inside the tab is put back: the sidebar, the header, a
+  // dialog over the page and <body> keep what they have.
+  const inside = !!focused && focused !== inner && inner.contains(focused);
+  const index = inside ? focusables(inner).indexOf(focused) : -1;
+  const fk = inside ? focused.getAttribute("data-fk") : null;
   let sel: [number | null, number | null] | null = null;
   if (focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement) {
     try {
@@ -342,6 +575,7 @@ function rerenderActive() {
   }
   inner.replaceChildren(TABS[active].render());
   content.scrollTop = scroll;
+  relight();
   if (fk) {
     const el = inner.querySelector<HTMLElement>(`[data-fk="${CSS.escape(fk)}"]`);
     if (el) {
@@ -354,6 +588,12 @@ function rerenderActive() {
         }
       }
     }
+  }
+  if (inside && !inner.contains(document.activeElement)) {
+    // The control is gone, has no key, or can't take the keyboard now (a
+    // button that disabled itself): whatever stands in its place does.
+    const all = focusables(inner);
+    all[Math.min(Math.max(index, 0), all.length - 1)]?.focus({ preventScroll: true });
   }
   paintBadges();
 }
@@ -415,6 +655,16 @@ window.addEventListener("keydown", (e) => {
   closeWindow();
 });
 
+// Ctrl+K or Ctrl+F (⌘ on a Mac) goes to the search field, unless a dialog is open.
+window.addEventListener("keydown", (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+  if (e.key.toLowerCase() !== "k" && e.key.toLowerCase() !== "f") return;
+  if (hasLayers() || wizardOpen()) return;
+  e.preventDefault();
+  searchIn.focus();
+  searchIn.select();
+});
+
 // Ctrl+1…9 opens the first nine tabs, Ctrl+0 the tenth (About).
 window.addEventListener("keydown", (e) => {
   if (!e.ctrlKey || e.altKey || e.shiftKey || e.metaKey) return;
@@ -452,8 +702,48 @@ if (IS_TAURI) {
 
 // ── Start ─────────────────────────────────────────────────────────────────────
 
+/**
+ * Whether the window is on screen: Rust's word (`settings-visible`, and the
+ * answer at start) or the page's own `visibilitychange`, whichever comes first.
+ * WebView2 goes on calling a hidden window visible, so Rust's word is what
+ * stops the live mascots there.
+ */
+let shown = true;
+
+function setShown(next: boolean) {
+  if (next === shown) return;
+  shown = next;
+  setPageShown(next);
+  if (!next) {
+    // Hidden from elsewhere (the tray, the title bar, minimised): save what is
+    // saved, but leave the tab as it is. A hidden window keeps its fields, so
+    // a folder path half typed is still there, unsaved, when it comes back:
+    // minimising to look up the rest of the path must not trust "C:\Users\".
+    // Esc and the Close button (closeWindow) do settle it.
+    void flush();
+    return;
+  }
+  // The window is hidden, not closed: refresh what may have changed meanwhile.
+  void refreshQuiet();
+  void loadHookStatus().then(paintBadges);
+  void loadAgentStatuses().then(paintBadges);
+  TABS[active].onShow?.();
+}
+
 async function start() {
   await initApi();
+  // Created hidden at launch, and possibly shown before this page listened:
+  // ask, before anything animates.
+  let told = false;
+  await api.onEvent<boolean>("settings-visible", (visible) => {
+    told = true;
+    setShown(visible);
+  });
+  const visible = await api.settingsVisible();
+  if (!told) {
+    shown = visible ?? document.visibilityState === "visible";
+    setPageShown(shown);
+  }
   const boot = await api.boot();
   initSettings(boot?.settings ?? DEFAULT_SETTINGS);
   applySettingsTheme(settings().mascotTheme);
@@ -461,6 +751,7 @@ async function start() {
   app.hookPath = boot?.hookPath ?? "";
   app.systemLang = boot?.systemLang ?? "en";
   app.hooksLost = boot?.hooksLost ?? false;
+  app.agentsLost = boot?.agentsLost ?? [];
   app.fullscreenSupported = boot?.fullscreenSupported ?? true;
   loadError = boot?.settingsLoadError ?? null;
   if (boot?.platform) setPlatform(boot.platform);
@@ -470,7 +761,18 @@ async function start() {
   initLanguage(app.systemLang);
 
   installKeyboardTraps();
-  setNav({ rerender: rerenderActive, go, current: () => active, badges: paintBadges });
+  setNav({
+    rerender: rerenderActive,
+    go,
+    current: () => active,
+    badges: paintBadges,
+    focusPage: () => navButtons.get(active)?.btn.focus({ preventScroll: true }),
+    // Emptied first, so the same words twice in a row are heard twice.
+    announce: (text) => {
+      live.textContent = "";
+      requestAnimationFrame(() => (live.textContent = text));
+    },
+  });
   buildShell();
   onSaveState(paintSave);
   onExternalChange(() => {
@@ -506,6 +808,7 @@ async function start() {
   go(initialTab());
   paintAlerts();
   void loadHookStatus().then(paintBadges);
+  void loadAgentStatuses().then(paintBadges);
   void refreshQuiet();
 
   if (OPENED_WITH === WIZARD_ID || !settings().onboarded) openWizard();
@@ -526,23 +829,9 @@ async function start() {
   // for something specific: a tab, or "hosgeldin" for the wizard. Unknown ids are ignored.
   void api.onEvent<string>("settings-tab", (target) => openTarget(target));
 
-  // The window is hidden, not closed: refresh what may have changed meanwhile.
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState !== "visible") {
-      // Hidden from elsewhere (the tray, the title bar, minimised): save what is
-      // saved, but leave the tab as it is. A hidden window keeps its fields, so
-      // a folder path half typed is still there, unsaved, when it comes back:
-      // minimising to look up the rest of the path must not trust "C:\Users\".
-      // Esc and the Close button (closeWindow) do settle it.
-      void flush();
-      return;
-    }
-    void refreshQuiet();
-    void loadHookStatus().then(paintBadges);
-    TABS[active].onShow?.();
-  });
+  document.addEventListener("visibilitychange", () => setShown(document.visibilityState === "visible"));
   window.setInterval(() => {
-    if (document.visibilityState === "visible") void refreshQuiet();
+    if (shown) void refreshQuiet();
   }, 30_000);
 }
 

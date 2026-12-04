@@ -5,7 +5,7 @@
 import { mountMascot, type EmbeddedMascot } from "../../baykus/embed";
 import { OwlEngine } from "../../baykus/owl";
 import { MASCOT_THEMES, type MascotTheme } from "../../core/mascot-theme";
-import { WEATHER_CITIES } from "../../core/island-widgets";
+import { cityName, WEATHER_CITIES } from "../../core/island-widgets";
 import { getLang } from "../../i18n/core";
 import type { AuditStats } from "../../core/bridge";
 import type { Settings } from "../../core/settings-model";
@@ -59,6 +59,12 @@ function hookTile(): HTMLElement {
   const base = { ic: "claude" as const, label: t("genel.glance.claude"), to: "claude" as const };
   if (!cache.hookStatusLoaded) return tile({ ...base, value: "…", sub: t("genel.glance.checking") });
   if (!hs) return tile({ ...base, value: t("genel.glance.unknown"), sub: t("genel.glance.noStatus"), tone: "muted" });
+  if (hs.readError)
+    return tile({ ...base, value: t("genel.glance.unknown"), sub: t("genel.glance.unreadable"), tone: "bad" });
+  // Entries that point at a relay that isn't there reach nothing (antivirus
+  // quarantine, a deleted folder). Before "stale": a reinstall is refused without it.
+  if (!hs.hookReady)
+    return tile({ ...base, value: t("genel.glance.relayMissing"), sub: t("genel.glance.relayMissingSub"), tone: "bad" });
   if (hs.stale) return tile({ ...base, value: t("genel.glance.reinstall"), sub: t("genel.glance.stale"), tone: "bad" });
   if (hs.installed)
     return tile({
@@ -297,7 +303,10 @@ function render(): HTMLElement {
   const s = settings();
   const preview = screenPreview(s.position);
   const weather = select<string>(
-    [["", t("genel.widgets.off")], ...Object.entries(WEATHER_CITIES)],
+    [
+      ["", t("genel.widgets.off")],
+      ...Object.keys(WEATHER_CITIES).map((id): [string, string] => [id, cityName(id, getLang())]),
+    ],
     s.islandWeatherCity,
     (v) => update((x) => (x.islandWeatherCity = v)),
     { label: t("genel.widgets.weather"), fk: "islandWeatherCity", cls: "select-weather" },
@@ -437,7 +446,9 @@ function render(): HTMLElement {
         slider({
           value: s.autoCloseInterval,
           min: 3,
-          max: 120,
+          // The usual range, stretched to a longer hold a file brought in (Rust
+          // keeps up to 600 s), so the slider shows what the island uses.
+          max: Math.max(120, s.autoCloseInterval),
           step: 1,
           format: (v) => t("unit.sec", { n: v }),
           onChange: (v) => update((x) => (x.autoCloseInterval = v)),
@@ -463,7 +474,8 @@ function render(): HTMLElement {
         slider({
           value: s.staleMinutes,
           min: 5,
-          max: 240,
+          // As above: Rust keeps up to a day.
+          max: Math.max(240, s.staleMinutes),
           step: 5,
           format: (v) => fmtMinutes(v),
           onChange: (v) => update((x) => (x.staleMinutes = v)),

@@ -3,12 +3,14 @@
 
 import type { Evaluation } from "../../core/bridge";
 import { newRule, type ProjectPolicy, type RuleAction, type RuleMode, type UserRule } from "../../core/settings-model";
+import { getPlatform } from "../../i18n/core";
 import { h } from "../../ui/dom";
 import { api, errText } from "../api";
 import { ceilingLabel } from "../data";
-import { t, type MsgKey } from "../i18n";
+import { t, tn, type MsgKey } from "../i18n";
 import { icon } from "../icons";
 import { devParam, refreshBadges, rerender, type Tab } from "../nav";
+import { FORCE_PUSH_PATTERN, PUBLISH_PATTERN, RM_RF_PATTERN } from "../rule-templates";
 import { settings, update } from "../store";
 import { buildInput, evaluationView } from "../tester";
 import {
@@ -16,12 +18,14 @@ import {
   card,
   debounce,
   field,
+  fmtNum,
   iconButton,
   levelChip,
   levelLabel,
   modal,
   notice,
   openMenu,
+  rovingRadios,
   segmented,
   textInput,
   toast,
@@ -29,6 +33,22 @@ import {
 } from "../ui";
 
 const MODES: RuleMode[] = ["contains", "prefix", "exact", "glob", "regex"];
+const ACTIONS: RuleAction[] = ["allow", "deny", "ask", "low", "medium", "high", "critical"];
+
+/**
+ * An action or a match mode Rust knows. A rule with any other — a hand edit's
+ * "Deny", a newer version's word — matches nothing there (rules.rs
+ * `known_rule`), and is flagged here until it is fixed.
+ */
+const knownAction = (a: string): a is RuleAction => (ACTIONS as string[]).includes(a);
+const knownMode = (m: string): m is RuleMode => (MODES as string[]).includes(m);
+
+/** Why a rule can't match anything as stored, if that is so. */
+function unknownWord(r: UserRule): string | null {
+  if (!knownAction(r.action)) return t("rules.unknownAction", { v: r.action });
+  if (!knownMode(r.mode)) return t("rules.unknownMode", { v: r.mode });
+  return null;
+}
 
 function actionLabel(a: RuleAction): string {
   return a === "allow" || a === "deny" || a === "ask"
@@ -79,14 +99,19 @@ function templates(): Template[] {
       name: t("tpl.git.name"),
       tool: "Bash, PowerShell",
       mode: "regex",
-      pattern: "^git (status|diff|log|show)\\b",
+      // Plain words and the listed options only: `--output=FILE` writes a
+      // file, `--format` any text into it, `>` redirects. Kept equal to
+      // GIT_READ_TEMPLATE in src-tauri/src/settings.rs, which also upgrades a
+      // rule still holding the old `^git (status|diff|log|show)\b`.
+      pattern:
+        "^git (status|diff|log|show)( +(-[A-Za-z0-9]+|--(oneline|stat|shortstat|name-only|name-status|cached|staged|short|porcelain|graph|decorate|no-color|patch|numstat|all|merges|no-merges|reverse|follow|summary)|--|[A-Za-z0-9_.~^@:/\\\\][A-Za-z0-9_.~^@:/\\\\-]*))* *$",
       action: "allow",
     }),
     tpl("force", {
       name: t("tpl.force.name"),
       tool: "Bash, PowerShell",
-      mode: "contains",
-      pattern: "git push --force",
+      mode: "regex",
+      pattern: FORCE_PUSH_PATTERN,
       action: "deny",
       message: t("tpl.force.msg"),
     }),
@@ -98,13 +123,13 @@ function templates(): Template[] {
       action: "deny",
       message: t("tpl.env.msg"),
     }),
-    tpl("rm", { name: t("tpl.rm.name"), tool: "Bash", mode: "contains", pattern: "rm -rf", action: "critical" }),
+    tpl("rm", { name: t("tpl.rm.name"), tool: "Bash", mode: "regex", pattern: RM_RF_PATTERN, action: "critical" }),
     tpl("mcp", { name: t("tpl.mcp.name"), tool: "mcp__*", mode: "contains", pattern: "", action: "ask" }),
     tpl("publish", {
       name: t("tpl.publish.name"),
       tool: "Bash, PowerShell",
       mode: "regex",
-      pattern: "\\b(npm|pnpm|yarn|cargo) publish\\b",
+      pattern: PUBLISH_PATTERN,
       action: "deny",
       message: t("tpl.publish.msg"),
     }),
@@ -144,6 +169,8 @@ function folderName(path: string): string {
 }
 
 function actionBadge(a: RuleAction): HTMLElement {
+  // As stored, in a text node: no label is made up for a word Nobi doesn't know.
+  if (!knownAction(a)) return h("span", { class: "act act-unknown", text: String(a) });
   if (a === "low" || a === "medium" || a === "high" || a === "critical") {
     return h("span", { class: "act act-level" }, h("span", { text: t("rules.riskArrow") }), levelChip(a, true));
   }
@@ -172,7 +199,7 @@ function summary(r: UserRule): HTMLElement {
       h("span", { class: "rs-sep", text: "·" }),
       "\u00A0",
       pattern
-        ? h("span", { class: "rs-mode", text: `${t(`rules.sum.${r.mode}`)} ` })
+        ? h("span", { class: "rs-mode", text: `${knownMode(r.mode) ? t(`rules.sum.${r.mode}`) : String(r.mode)} ` })
         : h("span", { class: "rs-mode", text: t("rules.everyRequest") }),
       pattern && !long ? pat : null,
     ),
@@ -403,7 +430,8 @@ function rulesCard(): HTMLElement {
   const rules = settings().rules;
   const list = h("div", { class: "rule-list" });
   rules.forEach((r, i) => {
-    const broken = listProblem(r);
+    const unknown = unknownWord(r);
+    const broken = unknown ? null : listProblem(r);
     list.append(
       h(
         "div",
@@ -432,6 +460,7 @@ function rulesCard(): HTMLElement {
           },
           h("span", { class: "rule-name", text: ruleTitle(r) }),
           summary(r),
+          unknown ? h("span", { class: "field-hint bad" }, icon("warn", 13), " ", unknown) : null,
           broken
             ? h(
                 "span",
@@ -501,19 +530,47 @@ function rulesCard(): HTMLElement {
 
 // ── Rule editor ───────────────────────────────────────────────────────────────
 
-/** Lower case, forward slashes, no trailing slash, Git Bash's /c/ as c: — as risk.rs compares paths. */
-function normPath(path: string): string {
-  let s = path.replace(/\\/g, "/").toLowerCase().replace(/\/+$/, "");
-  const m = /^\/([a-z])(\/|$)/.exec(s);
-  if (m) s = `${m[1]}:${s.slice(2)}`;
-  return s;
+/**
+ * Forward slashes, no trailing slash, Git Bash's /c/ as c: — as risk.rs compares paths —
+ * in lower case, or with the letter case kept (but a drive letter's) when `keepCase`.
+ */
+function normPath(path: string, keepCase = false): string {
+  let s = path.replace(/\\/g, "/").replace(/\/+$/, "");
+  if (!keepCase) s = s.toLowerCase();
+  const bash = /^\/([a-z])(\/|$)/i.exec(s);
+  if (bash) return `${bash[1].toLowerCase()}:${s.slice(2)}`;
+  const drive = /^([a-z]):/i.exec(s);
+  return drive ? `${drive[1].toLowerCase()}${s.slice(1)}` : s;
 }
 
-/** `path` is `folder` or inside it (rules.rs `within`). */
-function inside(path: string, folder: string): boolean {
-  const p = normPath(path);
-  const f = normPath(folder);
+/** Linux folder names tell letter case apart: /srv/App and /srv/app are two folders. */
+function caseCounts(): boolean {
+  return getPlatform() === "linux";
+}
+
+/**
+ * `path` is `folder` or inside it (rules.rs `within`). With `exact` — for what lets a
+ * request through (rules.rs `within_exact`) — on Linux only in the folder's own case.
+ */
+function inside(path: string, folder: string, exact = false): boolean {
+  const keep = exact && caseCounts();
+  const p = normPath(path, keep);
+  const f = normPath(folder, keep);
   return !!f && (p === f || p.startsWith(`${f}/`));
+}
+
+/** One folder's key for "is it already listed": on Linux two spellings are two folders. */
+function folderKey(path: string): string {
+  return normPath(path, caseCounts());
+}
+
+const RANK: Record<string, number> = { low: 0, medium: 1, high: 2, critical: 3 };
+
+/** As rules.rs `lets_through`: an allow, or a re-score to a level below `level` (or LOW or MEDIUM kept). */
+function letsThrough(action: string, level: string): boolean {
+  const wanted = RANK[action];
+  const now = RANK[level] ?? 0;
+  return action === "allow" || (wanted !== undefined && (wanted < now || (wanted === now && wanted <= RANK.medium)));
 }
 
 /** Tools whose target is a file path: rules.rs matches those where the path really leads. */
@@ -534,6 +591,11 @@ function pathRule(tool: string, pattern: string): boolean {
   if (specs.some((s) => PATH_TOOLS.has(s))) return true;
   const anyTool = !specs.length || specs.includes("*");
   return anyTool && /^(~|\.{1,2}[\\/]|[a-z]:[\\/]|[\\/]|\$home\b|\$\{home\}|%userprofile%)/i.test(p);
+}
+
+/** The rule names an MCP tool and has a pattern: the paths in its arguments count (rules.rs `covers_arguments`). */
+function mcpRule(tool: string, pattern: string): boolean {
+  return pattern.trim() !== "" && toolSpecs(tool).some((s) => s.startsWith("mcp__"));
 }
 
 /** The rule names file-path tools only: it never sees a command, so the chain check (rules.rs) passes it by. */
@@ -601,6 +663,9 @@ function openEditor(original: UserRule, index: number) {
     onInput: (v) => ((draft.pattern = v), changed()),
   });
   const patHint = h("span", { class: "field-hint", "aria-live": "polite" });
+  // Why Save is off while the stored match or action is one Nobi doesn't know.
+  const modeHint = h("span", { class: "field-hint bad", "aria-live": "polite", hidden: true });
+  const actionHint = h("span", { class: "field-hint bad", "aria-live": "polite", hidden: true });
 
   const projIn = textInput({
     value: draft.project,
@@ -619,10 +684,11 @@ function openEditor(original: UserRule, index: number) {
     },
   });
 
-  // Action picker: three decisions, then four re-scores.
+  // Action picker: three decisions, then four re-scores — one radio group,
+  // walked with the arrow keys across both rows.
   const actionWrap = h("div", { class: "action-pick", role: "radiogroup", "aria-label": t("editor.action") });
   const actBtns: [RuleAction, HTMLButtonElement][] = [];
-  const addAct = (a: RuleAction, parent: HTMLElement, content: (Node | string)[]) => {
+  const addAct = (a: RuleAction, parent: HTMLElement, content: (Node | string)[], label?: string) => {
     const b = h(
       "button",
       {
@@ -630,6 +696,7 @@ function openEditor(original: UserRule, index: number) {
         class: `ap-btn ap-${a}${draft.action === a ? " on" : ""}`,
         role: "radio",
         "aria-checked": String(draft.action === a),
+        "aria-label": label,
       },
       ...content,
     );
@@ -639,6 +706,7 @@ function openEditor(original: UserRule, index: number) {
         el.classList.toggle("on", k === a);
         el.setAttribute("aria-checked", String(k === a));
       }
+      actionKeys.stops();
       changed();
     });
     actBtns.push([a, b]);
@@ -651,10 +719,16 @@ function openEditor(original: UserRule, index: number) {
   const rescore = h(
     "div",
     { class: "ap-row ap-levels" },
-    h("span", { class: "ap-caption", text: t("editor.setRiskTo") }),
+    // Each re-score says it in its own name ("Set risk to LOW").
+    h("span", { class: "ap-caption", "aria-hidden": "true", text: t("editor.setRiskTo") }),
   );
-  for (const l of ["low", "medium", "high", "critical"] as const) addAct(l, rescore, [levelChip(l, true)]);
+  for (const l of ["low", "medium", "high", "critical"] as const)
+    addAct(l, rescore, [levelChip(l, true)], actionLabel(l));
   actionWrap.append(decide, rescore);
+  const actionKeys = rovingRadios(
+    actionWrap,
+    actBtns.map(([, b]) => b),
+  );
 
   const actionNote = h("div", { class: "action-note" });
   const msgIn = h("textarea", {
@@ -750,9 +824,14 @@ function openEditor(original: UserRule, index: number) {
     const matched = probe.rule === PROBE;
     const why: string[] = [];
     if (!matched) {
-      if (!toolMatches(draft.tool, tool)) why.push(t("editor.whyTool", { tool }));
+      // A blank Tool is saved (and read by Rust) as every tool.
+      if (!toolMatches(draft.tool.trim() || "*", tool)) why.push(t("editor.whyTool", { tool }));
       const folder = cleanPath(draft.project);
-      if (folder && !inside(cwd, folder)) why.push(t("editor.whyFolder"));
+      const exact = letsThrough(draft.action, probe.assessment.level);
+      if (folder && !inside(cwd, folder, exact)) {
+        // Only the letter case differs: on Linux that is another folder for an allow.
+        why.push(t(inside(cwd, folder) ? "editor.whyFolderCase" : "editor.whyFolder"));
+      }
       if (!why.length) why.push(t("editor.whyPattern"));
     }
     const other = matched && draft.enabled && full.rule && full.rule !== PROBE ? full.rule : null;
@@ -811,7 +890,15 @@ function openEditor(original: UserRule, index: number) {
     if (p && p !== draft.pattern) text += ` ${t("editor.edgeSpaces")}`;
     patHint.textContent = text;
     patHint.classList.toggle("bad", !!problem);
-    saveBtn.disabled = !!problem;
+    // A rule with an action or a match Nobi doesn't know would match nothing:
+    // it is stored only once both are chosen here.
+    const badMode = !knownMode(draft.mode);
+    const badAction = !knownAction(draft.action);
+    modeHint.textContent = badMode ? t("editor.unknownMode", { v: String(draft.mode) }) : "";
+    modeHint.hidden = !badMode;
+    actionHint.textContent = badAction ? t("editor.unknownAction", { v: String(draft.action) }) : "";
+    actionHint.hidden = !badAction;
+    saveBtn.disabled = !!problem || badMode || badAction;
   };
 
   const changed = () => {
@@ -846,7 +933,7 @@ function openEditor(original: UserRule, index: number) {
       if (everything) actionNote.append(notice("warn", t("editor.denyEverything")));
     } else if (a === "ask") {
       if (everything) actionNote.append(notice("warn", t("editor.askEverything")));
-    } else {
+    } else if (knownAction(a)) {
       if (a === "low" || a === "medium") actionNote.append(notice("info", t("editor.rescoreNote")));
       if (everything) actionNote.append(notice("warn", t("editor.rescoreEverything", { level: levelLabel(a) })));
       else if (loose && (a === "low" || a === "medium")) actionNote.append(chainNote);
@@ -854,9 +941,13 @@ function openEditor(original: UserRule, index: number) {
     // On a file path the matching is lopsided (rules.rs `covers`): a rule that
     // lets a request through or lowers its risk applies only where the path
     // really leads; one that denies, asks or raises catches it however spelled.
+    // An MCP tool's arguments likewise (`covers_arguments`).
+    const loosens = a === "allow" || a === "low" || a === "medium";
     if (pathRule(draft.tool, draft.pattern)) {
-      const loosens = a === "allow" || a === "low" || a === "medium";
       actionNote.append(h("p", { class: "fine", text: t(loosens ? "editor.pathLoose" : "editor.pathCatch") }));
+    }
+    if (mcpRule(draft.tool, draft.pattern)) {
+      actionNote.append(h("p", { class: "fine", text: t(loosens ? "editor.mcpPathLoose" : "editor.mcpPathCatch") }));
     }
     msgField.hidden = a !== "deny";
     runTest();
@@ -866,6 +957,7 @@ function openEditor(original: UserRule, index: number) {
     kind: "primary",
     icon: "check",
     onClick: async () => {
+      if (unknownWord(draft)) return;
       saveBtn.disabled = true;
       // The last word on the pattern comes from Rust, right before it is stored.
       const p = await patternProblem(draft.mode, draft.pattern);
@@ -935,6 +1027,7 @@ function openEditor(original: UserRule, index: number) {
             h("div", { class: "field-row" }, h("span", { class: "field-label", text: t("editor.pattern") }), modeSel),
             patIn,
             patHint,
+            modeHint,
           ),
           h(
             "div",
@@ -948,6 +1041,7 @@ function openEditor(original: UserRule, index: number) {
             { class: "field span-2" },
             h("span", { class: "field-label", text: t("editor.action") }),
             actionWrap,
+            actionHint,
             actionNote,
           ),
           h("div", { class: "span-2" }, msgField),
@@ -1017,8 +1111,8 @@ async function loadRecent() {
 
 /** Another row already holds `path` (compared as Rust compares folders). */
 function duplicatePath(path: string, except = -1): boolean {
-  const n = normPath(path);
-  return !!n && settings().projects.some((p, i) => i !== except && normPath(cleanPath(p.path)) === n);
+  const n = folderKey(path);
+  return !!n && settings().projects.some((p, i) => i !== except && folderKey(cleanPath(p.path)) === n);
 }
 
 function addProject(path: string, mode: ProjectPolicy["mode"] = "normal") {
@@ -1074,11 +1168,21 @@ function commitPath(i: number, raw: string): string {
     return current.path;
   }
   if (clean !== raw) toast(t("proj.cleaned"), "info");
+  else if (clean && !placeablePath(clean)) toast(t("proj.notAbsolute"), "error");
   if (current.path !== clean)
     update((x) => {
       if (x.projects[i]) x.projects[i].path = clean;
     });
   return clean;
+}
+
+/**
+ * A path Rust can place: absolute (`/x`, `C:\\x`, `\\\\server\\x`) or written from the
+ * home folder (`~/x`, `$HOME/x`, `%USERPROFILE%\\x`, `$env:USERPROFILE\\x`) — rules.rs
+ * `expand_home`. A bare name or `~bob/x` never matches a session.
+ */
+export function placeablePath(path: string): boolean {
+  return /^(\/|[a-z]:[\\/]|\\\\|~([\\/]|$)|\$home([\\/]|$)|\$\{home\}([\\/]|$)|%userprofile%([\\/]|$)|\$env:(userprofile|home)([\\/]|$))/i.test(path.trim());
 }
 
 /** Settles a draft whose field is gone (the tab or the window was left mid-typing). */
@@ -1196,8 +1300,8 @@ function projectsCard(): HTMLElement {
     );
   });
 
-  const known = new Set(projects.map((p) => p.path.trim().toLowerCase()));
-  const suggestions = (recentFolders ?? []).filter((f) => !known.has(f.path.toLowerCase()));
+  const known = new Set(projects.map((p) => folderKey(cleanPath(p.path))));
+  const suggestions = (recentFolders ?? []).filter((f) => !known.has(folderKey(f.path)));
 
   return card(
     {
@@ -1244,11 +1348,11 @@ function projectsCard(): HTMLElement {
           { class: "suggest" },
           h("span", { class: "muted", text: t("proj.suggest") }),
           ...suggestions.map((f) =>
-            button(f.count ? `${folderName(f.path)} · ${f.count}` : folderName(f.path), {
+            button(f.count ? `${folderName(f.path)} · ${fmtNum(f.count)}` : folderName(f.path), {
               kind: "subtle",
               small: true,
               icon: "plus",
-              title: f.count ? t("proj.suggestTitle", { path: f.path, n: f.count }) : f.path,
+              title: f.count ? tn(f.count, "proj.suggestTitleOne", "proj.suggestTitleOther", { path: f.path }) : f.path,
               onClick: () => addProject(f.path),
             }),
           ),

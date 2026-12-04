@@ -5,13 +5,14 @@
 import { ALL_EVENTS } from "../../core/settings-model";
 import { h } from "../../ui/dom";
 import { api, errCode, errText, type HealthReport, type HookPreview, type HookStatus } from "../api";
-import { cache, loadHookStatus } from "../data";
-import { t, type MsgKey } from "../i18n";
+import { AGENT_PROVIDERS, agentLostInMove, cache, loadAgentStatuses, loadHookStatus } from "../data";
+import { t, tn, type MsgKey } from "../i18n";
 import { icon } from "../icons";
-import { app, devParam, refreshBadges, rerender, type Tab } from "../nav";
+import { app, devParam, go, refreshBadges, rerender, type Tab } from "../nav";
 import { reviewDialog } from "../review";
 import { flush, onExternalChange, onLocalChange, same, settings, update } from "../store";
-import { button, card, checkbox, notice, pill, row, toggle } from "../ui";
+import { button, card, checkbox, notice, pill, row, stateNotice, toggle } from "../ui";
+import { AGENT_TAB, agentTabTitle, providerIcon, providerTitle } from "./ajanlar";
 
 let health: HealthReport | null = null;
 let healthRunning = false;
@@ -33,7 +34,9 @@ function dropStale() {
 }
 
 async function refresh() {
-  await loadHookStatus();
+  // The agents too, while the move from Nöbetçi has taken one out: this tab
+  // opens after the move and points at them (agentsLostNotice).
+  await Promise.all([loadHookStatus(), app.agentsLost.length ? loadAgentStatuses() : null]);
   refreshBadges();
   rerender("claude");
 }
@@ -98,7 +101,8 @@ export async function openPreview(install: boolean, hooks: PreviewHooks = {}): P
   const previewed = [...settings().hookEvents];
   reviewDialog({
     title: install ? t("claude.reviewInstall") : t("claude.reviewRemove"),
-    intro: install ? t("claude.reviewInstallText") : t("claude.reviewRemoveText"),
+    intro: install ? t("claude.reviewInstallText", { path: p.settingsPath }) : t("claude.reviewRemoveText"),
+    noChange: install ? t("claude.noChange") : t("claude.noChangeRemove"),
     preview: p,
     confirmLabel: install ? t("claude.approveWrite") : t("claude.approveRemove"),
     danger: !install,
@@ -135,9 +139,21 @@ export async function openPreview(install: boolean, hooks: PreviewHooks = {}): P
   });
 }
 
-/** Hooks were installed once but someone rewrote settings.json without them. */
+/**
+ * Hooks were installed once but someone rewrote settings.json without them.
+ * A file that can't be read says nothing either way (statusBlock says so).
+ */
 export function hooksLost(): boolean {
-  return app.hooksLost && cache.hookStatusLoaded && !cache.hookStatus?.installed;
+  return app.hooksLost && cache.hookStatusLoaded && !cache.hookStatus?.installed && !cache.hookStatus?.readError;
+}
+
+/**
+ * Where Claude Code's settings are: `$CLAUDE_CONFIG_DIR/settings.json` when that
+ * is set (hooks.rs `settings_path`), as the status says; the usual place while
+ * there is no status to say it.
+ */
+export function claudeSettingsPath(): string {
+  return cache.hookStatus?.settingsPath ?? "~/.claude/settings.json";
 }
 
 /** The relay is not where the hooks would point: installing would only write dead entries. */
@@ -150,7 +166,7 @@ function lostWarning(): HTMLElement | null {
   return h(
     "div",
     { class: "lost" },
-    notice("error", t("claude.lost")),
+    stateNotice("error", t("claude.lost", { path: claudeSettingsPath() })),
     h(
       "div",
       { class: "btn-row" },
@@ -165,14 +181,51 @@ function lostWarning(): HTMLElement | null {
   );
 }
 
+/**
+ * Moving from Nöbetçi took out Codex's or Cursor's connection too (on Windows
+ * 3.0.0's installer ran Nöbetçi's uninstaller as a full uninstall, which
+ * removes every agent's entries; later ones run it as an update, which leaves
+ * them). This tab is the one that opens after the move, so it says so, with
+ * a way to each tab; connecting again is the reviewed diff there, as always.
+ */
+function agentsLostNotice(): HTMLElement | null {
+  const lost = AGENT_PROVIDERS.filter(agentLostInMove);
+  if (!lost.length) return null;
+  return h(
+    "div",
+    { class: "lost" },
+    notice("warn", t("claude.agentsLost", { n: lost.length })),
+    h(
+      "div",
+      { class: "btn-row" },
+      ...lost.map((provider) =>
+        button(providerTitle(provider), {
+          kind: "ghost",
+          icon: providerIcon(provider),
+          title: t("claude.agentsLostGo", { tab: agentTabTitle(provider) }),
+          fk: `agents-lost:${provider}`,
+          onClick: () => go(AGENT_TAB[provider]),
+        }),
+      ),
+    ),
+  );
+}
+
 function statusBlock(): HTMLElement {
   const s = cache.hookStatus;
   if (!cache.hookStatusLoaded) return h("div", { class: "muted", text: t("claude.readingStatus") });
   if (!s) return notice("warn", t("claude.statusFailed"));
+  // A file that can't be read says nothing about the hooks: neither "installed"
+  // nor "not installed", and no "no entries" under it.
+  const unreadable = !!s.readError;
   const pills = h(
     "div",
     { class: "pill-row" },
-    s.installed ? pill("ok", t("claude.pill.installed"), "check") : pill("warn", t("claude.pill.notInstalled"), "warn"),
+    unreadable
+      ? pill("bad", t("claude.pill.unreadable"), "warn")
+      : s.installed
+        ? pill("ok", t("claude.pill.installed"), "check")
+        : pill("warn", t("claude.pill.notInstalled"), "warn"),
     s.hookReady
       ? pill("ok", t("claude.pill.relayReady"), "check")
       : pill("bad", t("claude.pill.relayMissing"), "cross"),
@@ -180,7 +233,7 @@ function statusBlock(): HTMLElement {
   );
   const chips = h("div", { class: "event-chips" });
   if (s.events.length) for (const e of s.events) chips.append(h("span", { class: "ev-chip mono", text: e }));
-  else chips.append(h("span", { class: "muted", text: t("claude.noEntries") }));
+  else chips.append(h("span", { class: "muted", text: unreadable ? "—" : t("claude.noEntries") }));
 
   return h(
     "div",
@@ -196,7 +249,10 @@ function statusBlock(): HTMLElement {
       h("dt", { text: t("claude.kv.events") }),
       h("dd", {}, chips),
     ),
-    s.hookReady ? null : notice("error", t("err.relayMissing")),
+    s.readError
+      ? stateNotice("error", t("claude.unreadable"), " ", h("span", { class: "verbatim", text: s.readError }))
+      : null,
+    s.hookReady ? null : stateNotice("error", t("err.relayMissing")),
     gitBashNote(s),
   );
 }
@@ -286,7 +342,9 @@ export function healthView(r: HealthReport): HTMLElement {
       ),
       line(
         ok(r.installed),
-        r.installed ? t("claude.health.entriesOk", { n: r.eventsInstalled.length }) : t("claude.health.entriesMissing"),
+        r.installed
+          ? tn(r.eventsInstalled.length, "claude.health.entriesOkOne", "claude.health.entriesOkOther")
+          : t("claude.health.entriesMissing"),
         h("code", { class: "mono", text: r.settingsPath }),
       ),
       line(
@@ -380,6 +438,7 @@ function eventsCard(): HTMLElement {
         button(t("claude.selectAll"), {
           kind: "subtle",
           small: true,
+          fk: "claude:selectAll",
           disabled: chosen.size === ALL_EVENTS.length,
           onClick: () => {
             update((x) => (x.hookEvents = [...ALL_EVENTS]));
@@ -433,7 +492,15 @@ function render(): HTMLElement {
         })
       : hooksLost()
         ? null // the warning above carries the reinstall button
-        : button(t("claude.btn.install"), {
+        : hs?.readError
+          ? // An install would only be refused for the same reason; fix the file, then read it again.
+            button(t("claude.btn.recheck"), {
+              kind: "primary",
+              icon: "reset",
+              onClick: () => void refresh(),
+              fk: "hooks:recheck",
+            })
+          : button(t("claude.btn.install"), {
             kind: "primary",
             icon: "download",
             disabled: noRelay,
@@ -444,10 +511,15 @@ function render(): HTMLElement {
       kind: "ghost",
       icon: "pulse",
       onClick: () => void runHealth(),
-      disabled: healthRunning,
+      busy: healthRunning,
       fk: "hooks:health",
     }),
-    button(t("claude.btn.show"), { kind: "ghost", icon: "folder", onClick: () => void api.openLocation("claude") }),
+    button(t("claude.btn.show"), {
+      kind: "ghost",
+      icon: "folder",
+      onClick: () => void api.openLocation("claude"),
+      fk: "hooks:show",
+    }),
     h("span", { class: "spacer" }),
     installed
       ? button(t("claude.btn.remove"), {
@@ -465,6 +537,7 @@ function render(): HTMLElement {
     card(
       { title: t("claude.connection"), icon: "claude", desc: t("claude.connectionDesc") },
       lostWarning(),
+      agentsLostNotice(),
       statusBlock(),
       actions,
       message

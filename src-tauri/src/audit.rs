@@ -125,7 +125,9 @@ fn current_labels() -> HashMap<&'static str, &'static str> {
 pub struct Filter {
     /// Free text, matched against target, project, tool, labels and rule.
     pub text: String,
-    /// Minimum level: "", low, medium, high or critical.
+    /// Minimum level: "", low, medium, high or critical — by the higher of
+    /// the decided level and the engine's own (C-22), so a rule that lowered
+    /// a request never hides it from a level filter or an export.
     pub level: String,
     pub decision: String,
     pub by: String,
@@ -141,6 +143,16 @@ pub struct Filter {
 pub struct Page {
     pub entries: Vec<Entry>,
     pub total: usize,
+    /// A history file is there but couldn't be read (a lock held by another
+    /// program, permissions, a network home): the page holds only what could
+    /// be read — perhaps nothing, for that reason and not because nothing was
+    /// recorded.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unreadable: Option<String>,
+    /// The last decision couldn't be written to the history; cleared by the
+    /// next one that could.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub write_error: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -172,7 +184,35 @@ pub struct Stats {
     pub days: Vec<Day>,
     /// Median time a person took to decide, ms.
     pub median_ms: u64,
+    /// A history file couldn't be read: the counts above cover only what could
+    /// be (`Page::unreadable`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unreadable: Option<String>,
 }
+
+/// The island's weekly recap: last week's counts, the busiest day and the most
+/// frequent project and tool, from the history. No command, path or message.
+#[derive(Debug, Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Recap {
+    pub total: usize,
+    pub allowed: usize,
+    pub denied: usize,
+    pub unanswered: usize,
+    /// Decided without a person: rule, trusted project or session grant.
+    pub automatic: usize,
+    /// HIGH and CRITICAL requests.
+    pub serious: usize,
+    /// The seven days, oldest first.
+    pub days: Vec<Day>,
+    pub top_project: Option<(String, usize)>,
+    pub top_tool: Option<(String, usize)>,
+    /// Median time a person took to decide, ms.
+    pub median_ms: u64,
+}
+
+/// A recap covers one week.
+pub const RECAP_DAYS: usize = 7;
 
 fn rank(level: &str) -> u8 {
     match level {
@@ -181,6 +221,13 @@ fn rank(level: &str) -> u8 {
         "critical" => 3,
         _ => 0,
     }
+}
+
+/// The level an entry is filtered and counted by: the higher of the decided
+/// level and the engine's own, so the history never understates what was let
+/// through (C-22). A rule that raised a level is counted at the raised one.
+fn effective_rank(e: &Entry) -> u8 {
+    rank(&e.level).max(e.engine_level.as_deref().map_or(0, rank))
 }
 
 /// Text as the history search compares it: lower case, with Turkish's dotted
@@ -199,7 +246,7 @@ const DAY_MS: i64 = 24 * HOUR_MS;
 /// around `days` days (C-18): `days + 1` whole numbers in the range a script
 /// can hold exactly, each day between 22 and 26 hours long (a daylight-saving
 /// day is 23 or 25), which also makes them ascending.
-fn local_midnights(day_starts: &[f64], days: usize) -> Option<Vec<i64>> {
+pub(crate) fn local_midnights(day_starts: &[f64], days: usize) -> Option<Vec<i64>> {
     const MAX_SAFE_INTEGER: f64 = 9_007_199_254_740_991.0;
     if day_starts.len() != days + 1 {
         return None;
@@ -283,6 +330,8 @@ fn tail_of(path: &Path, end: u64) -> Vec<u8> {
 pub struct Log {
     dir: PathBuf,
     cache: Mutex<Cache>,
+    /// Why the last append failed, until one succeeds (`Page::write_error`).
+    write_error: Mutex<Option<String>>,
 }
 
 /// Parses JSON lines. A damaged line — bad JSON, a character cut in half — is
@@ -298,19 +347,24 @@ fn parse_lines(bytes: &[u8], out: &mut Vec<Entry>) {
 
 /// The bytes of `path` from `from`; with `whole_lines`, up to the end of its
 /// last full line (one being written right now is left for the next read).
-/// Returns them and the offset they end at.
-fn read_from(path: &Path, from: u64, whole_lines: bool) -> (Vec<u8>, u64) {
+/// Returns them and the offset they end at. No file is no bytes; a file that
+/// is there but can't be read is an error, never an empty history.
+fn read_from(path: &Path, from: u64, whole_lines: bool) -> Result<(Vec<u8>, u64), String> {
+    let failed = |err: std::io::Error| format!("{}: {err}", path.display());
     let mut bytes = Vec::new();
-    let Ok(mut file) = std::fs::File::open(path) else { return (bytes, from) };
-    if file.seek(SeekFrom::Start(from)).is_err() || file.read_to_end(&mut bytes).is_err() {
-        return (Vec::new(), from);
-    }
+    let mut file = match std::fs::File::open(path) {
+        Ok(file) => file,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok((bytes, from)),
+        Err(err) => return Err(failed(err)),
+    };
+    file.seek(SeekFrom::Start(from)).map_err(failed)?;
+    file.read_to_end(&mut bytes).map_err(failed)?;
     if whole_lines {
         let keep = bytes.iter().rposition(|b| *b == b'\n').map_or(0, |i| i + 1);
         bytes.truncate(keep);
     }
     let end = from + bytes.len() as u64;
-    (bytes, end)
+    Ok((bytes, end))
 }
 
 /// The history folder, owner-only on Linux and macOS where the file system
@@ -353,7 +407,7 @@ fn ends_mid_line(file: &mut std::fs::File) -> std::io::Result<bool> {
 
 impl Log {
     pub fn new(dir: impl Into<PathBuf>) -> Self {
-        Self { dir: dir.into(), cache: Mutex::new(Cache::default()) }
+        Self { dir: dir.into(), cache: Mutex::new(Cache::default()), write_error: Mutex::new(None) }
     }
 
     pub fn current(&self) -> PathBuf {
@@ -364,8 +418,17 @@ impl Log {
         self.dir.join("audit.1.jsonl")
     }
 
+    /// Writes one decision. A failure is also kept until the next append that
+    /// works, for the History tab to show (`Page::write_error`).
     pub fn append(&self, entry: Entry, max_mb: u32) -> std::io::Result<()> {
         let _guard = WRITE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let result = self.append_locked(entry, max_mb);
+        *self.write_error.lock().unwrap_or_else(|e| e.into_inner()) = result.as_ref().err().map(|err| err.to_string());
+        result
+    }
+
+    /// `append`, with the write lock held.
+    fn append_locked(&self, entry: Entry, max_mb: u32) -> std::io::Result<()> {
         private_dir(&self.dir)?;
         let path = self.current();
         let limit = u64::from(max_mb.max(1)) * 1024 * 1024;
@@ -397,18 +460,39 @@ impl Log {
     }
 
     /// Runs `f` on everything on disk, oldest first, reading only what changed
-    /// since the last time.
-    fn with<R>(&self, f: impl FnOnce(&[Entry]) -> R) -> R {
+    /// since the last time. A file that can't be read is left out and its
+    /// error returned with `f`'s result, which then covers only part of the
+    /// history; nothing read that way is cached, so the next call reads again.
+    fn with<R>(&self, f: impl FnOnce(&[Entry]) -> R) -> (R, Option<String>) {
         let (previous, current) = (stamp(&self.previous()), stamp(&self.current()));
         let size = previous.map_or(0, |s| s.len) + current.map_or(0, |s| s.len);
         let mut cache = self.cache.lock().unwrap_or_else(|e| e.into_inner());
+        // Both files whole, and the first error, if any; the end of the current
+        // file's last whole line too.
+        let read_both = || {
+            let mut entries = Vec::new();
+            let mut error = None;
+            match read_from(&self.previous(), 0, false) {
+                Ok((bytes, _)) => parse_lines(&bytes, &mut entries),
+                Err(err) => error = Some(err),
+            }
+            let end = match read_from(&self.current(), 0, true) {
+                Ok((bytes, end)) => {
+                    parse_lines(&bytes, &mut entries);
+                    end
+                }
+                Err(err) => {
+                    error.get_or_insert(err);
+                    0
+                }
+            };
+            (entries, end, error)
+        };
         if size > CACHE_MAX {
             *cache = Cache::default();
             drop(cache);
-            let mut entries = Vec::new();
-            parse_lines(&read_from(&self.previous(), 0, false).0, &mut entries);
-            parse_lines(&read_from(&self.current(), 0, true).0, &mut entries);
-            return f(&entries);
+            let (entries, _, error) = read_both();
+            return (f(&entries), error);
         }
         // Appended to: the same file, longer, and still holding what was read
         // where it was read. A file emptied or replaced and then grown past
@@ -422,21 +506,27 @@ impl Log {
                     && tail_of(&self.current(), cache.read_to) == cache.tail
             });
         if grown {
-            let (bytes, end) = read_from(&self.current(), cache.read_to, true);
-            parse_lines(&bytes, &mut cache.entries);
-            cache.read_to = end;
-            cache.tail = tail_of(&self.current(), end);
-            cache.current = current;
+            match read_from(&self.current(), cache.read_to, true) {
+                Ok((bytes, end)) => {
+                    parse_lines(&bytes, &mut cache.entries);
+                    cache.read_to = end;
+                    cache.tail = tail_of(&self.current(), end);
+                    cache.current = current;
+                }
+                // What was read before still holds; the rest is tried next time.
+                Err(err) => return (f(&cache.entries), Some(err)),
+            }
         } else if cache.previous != previous || cache.current != current || cache.used.is_none() {
-            let mut entries = Vec::new();
-            parse_lines(&read_from(&self.previous(), 0, false).0, &mut entries);
-            let (bytes, end) = read_from(&self.current(), 0, true);
-            parse_lines(&bytes, &mut entries);
+            let (entries, end, error) = read_both();
+            if error.is_some() {
+                *cache = Cache::default();
+                return (f(&entries), error);
+            }
             let tail = tail_of(&self.current(), end);
             *cache = Cache { previous, current, read_to: end, tail, entries, used: None };
         }
         cache.used = Some(Instant::now());
-        f(&cache.entries)
+        (f(&cache.entries), None)
     }
 
     /// Lets go of the parsed history (the settings window, its only reader,
@@ -449,7 +539,7 @@ impl Log {
     /// Everything on disk, oldest first. A damaged line is skipped, not fatal.
     #[cfg(test)]
     pub fn all(&self) -> Vec<Entry> {
-        self.with(<[Entry]>::to_vec)
+        self.with(<[Entry]>::to_vec).0
     }
 
     pub fn query(&self, f: &Filter) -> Page {
@@ -460,7 +550,8 @@ impl Log {
     /// Every project name in the history, most frequent first.
     pub fn projects(&self) -> Vec<(String, usize)> {
         let mut counts: std::collections::HashMap<String, usize> = Default::default();
-        self.with(|entries| {
+        // What could be read (the page says if that is not all).
+        let _ = self.with(|entries| {
             for e in entries.iter().filter(|e| !e.project.is_empty()) {
                 *counts.entry(e.project.clone()).or_default() += 1;
             }
@@ -481,13 +572,13 @@ impl Log {
         } else {
             current_labels().into_iter().map(|(id, l)| (id, fold(l))).collect()
         };
-        self.with(|entries| {
+        let page = self.with(|entries| {
             let hits: Vec<&Entry> = entries
                 .iter()
                 .filter(|e| {
                     (f.since == 0 || e.ts >= f.since)
                         && (f.until == 0 || e.ts <= f.until)
-                        && (f.level.is_empty() || rank(&e.level) >= rank(&f.level))
+                        && (f.level.is_empty() || effective_rank(e) >= rank(&f.level))
                         && (f.decision.is_empty() || e.decision == f.decision)
                         && (f.by.is_empty() || e.by == f.by)
                         && (project.is_empty() || fold(&e.project) == project)
@@ -505,8 +596,12 @@ impl Log {
             let total = hits.len();
             // Newest first.
             let entries = hits.into_iter().rev().skip(f.offset).take(limit).cloned().collect();
-            Page { entries, total }
-        })
+            Page { entries, total, ..Page::default() }
+        });
+        let (mut page, unreadable) = page;
+        page.unreadable = unreadable;
+        page.write_error = self.write_error.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        page
     }
 
     /// Totals for the last `days` days, which break at the viewer's local
@@ -536,7 +631,7 @@ impl Log {
         // in English after a switch (C-24).
         let labels_now = current_labels();
 
-        self.with(|entries| {
+        let read = self.with(|entries| {
             for e in entries {
                 let ts = e.ts as i64;
                 if ts < from || ts >= to {
@@ -558,10 +653,11 @@ impl Log {
                         row.none += 1;
                     }
                 }
-                match e.level.as_str() {
-                    "medium" => s.medium += 1,
-                    "high" => s.high += 1,
-                    "critical" => s.critical += 1,
+                // The risk mix counts as the level filter matches.
+                match effective_rank(e) {
+                    1 => s.medium += 1,
+                    2 => s.high += 1,
+                    3 => s.critical += 1,
                     _ => s.low += 1,
                 }
                 if matches!(e.by.as_str(), "rule" | "trusted" | "session") {
@@ -577,6 +673,7 @@ impl Log {
                 }
             }
         });
+        s.unreadable = read.1;
         let top = |m: std::collections::HashMap<String, usize>| {
             let mut v: Vec<(String, usize)> = m.into_iter().filter(|(k, _)| !k.is_empty()).collect();
             v.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
@@ -590,6 +687,30 @@ impl Log {
         waits.sort_unstable();
         s.median_ms = waits.get(waits.len() / 2).copied().unwrap_or(0);
         s
+    }
+
+    /// The recap of the week between `day_starts` — its eight local midnights,
+    /// oldest first, as the viewer's clock has them. None when they cannot be
+    /// a week of local midnights: a recap never falls back to another week.
+    pub fn recap(&self, day_starts: &[f64], tz_offset_min: i32) -> Option<Recap> {
+        local_midnights(day_starts, RECAP_DAYS)?;
+        let s = self.stats(RECAP_DAYS as u32, tz_offset_min, Some(day_starts));
+        // A week counted from part of the history would be a lie.
+        if s.unreadable.is_some() {
+            return None;
+        }
+        Some(Recap {
+            total: s.total,
+            allowed: s.allowed,
+            denied: s.denied,
+            unanswered: s.unanswered,
+            automatic: s.automatic,
+            serious: s.high + s.critical,
+            days: s.days,
+            top_project: s.top_projects.into_iter().next(),
+            top_tool: s.top_tools.into_iter().next(),
+            median_ms: s.median_ms,
+        })
     }
 
     pub fn clear(&self) -> std::io::Result<()> {
@@ -629,10 +750,11 @@ pub fn local_stamp(ts: u64, tz_offset_min: i32) -> String {
 /// One CSV cell. Quoted always; anything in it a spreadsheet could take for a
 /// formula is defused with an apostrophe — the history is full of text a
 /// hostile prompt could have chosen. Not only the cell's start: a reader that
-/// splits rows at line breaks, or that opens a `,` file with `;` (or the other
-/// way round) and does not honour the quotes, cuts the text at those points,
-/// so whatever follows a line break, a `,` or a `;` (and any quotes there)
-/// starts a cell of its own.
+/// splits rows at line breaks, that opens a `,` file with `;` (or the other
+/// way round), or rows pasted from a text editor, which a spreadsheet splits at
+/// tabs, ignore the quotes and cut the text at those points. So whatever
+/// follows a line break, a `,`, a `;` or a tab starts a cell of its own — after
+/// any quotes and spaces there too, which a reader may trim.
 fn cell(s: &str) -> String {
     let text = s.replace("\r\n", "\n").replace('\r', "\n");
     let mut body = String::with_capacity(text.len() + 2);
@@ -642,7 +764,7 @@ fn cell(s: &str) -> String {
             body.push('\'');
         }
         body.push(c);
-        starts_cell = matches!(c, '\n' | ',' | ';') || (starts_cell && c == '"');
+        starts_cell = matches!(c, '\n' | ',' | ';' | '\t') || (starts_cell && (c == '"' || c.is_whitespace()));
     }
     format!("\"{}\"", body.replace('"', "\"\""))
 }
@@ -709,7 +831,10 @@ pub fn write_export(
 ) -> std::io::Result<()> {
     let body =
         if format == "json" { serde_json::to_string_pretty(entries)? } else { to_csv(entries, tz_offset_min, sep) };
-    std::fs::write(path, body)
+    // A copy of the history is as private as the history: a new file is the
+    // user's alone (0600 on Unix). A file chosen to be written over keeps its
+    // own permissions.
+    crate::settings::write_private(path, body.as_bytes())
 }
 
 #[cfg(test)]
@@ -736,6 +861,33 @@ mod tests {
             ms: ts % 1000,
             ..Entry::default()
         }
+    }
+
+    #[test]
+    fn a_history_that_cant_be_read_or_written_says_so() {
+        let dir = tmp("io");
+        let log = Log::new(&dir);
+        // No file yet: an empty history, and nothing wrong.
+        let empty = log.query(&Filter::default());
+        assert_eq!((empty.total, &empty.unreadable, &empty.write_error), (0, &None, &None));
+
+        // Something that can't be read where the history goes: the page and
+        // the stats say why they are empty, and no recap is made of it.
+        std::fs::create_dir_all(log.current()).unwrap();
+        let page = log.query(&Filter::default());
+        assert!(page.unreadable.is_some(), "an error, not an empty history");
+        assert!(log.stats(7, 0, None).unreadable.is_some());
+        // Nor can a decision be written there: the error stays until one can.
+        assert!(log.append(entry(now_ms(), "low", "allow", "user", "npm test"), 10).is_err());
+        assert!(log.query(&Filter::default()).write_error.is_some());
+
+        // Fixed: the failed read cached nothing, so the entry is there, and
+        // the write that worked cleared the error.
+        std::fs::remove_dir(log.current()).unwrap();
+        log.append(entry(now_ms(), "low", "allow", "user", "npm test"), 10).unwrap();
+        let page = log.query(&Filter::default());
+        assert_eq!((page.total, page.unreadable, page.write_error), (1, None, None));
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -835,6 +987,10 @@ mod tests {
             log.append(entry(i, "low", "allow", "user", &big), 1).unwrap();
         }
         assert_eq!(log.all().len(), 300, "every decision is kept in the full file");
+        // The rotated file can't be read: the page says so, with what could be.
+        let page = log.query(&Filter { limit: 1, ..Filter::default() });
+        assert_eq!(page.total, 300);
+        assert!(page.unreadable.is_some());
         let _ = std::fs::remove_dir_all(dir);
     }
 
@@ -984,6 +1140,23 @@ mod tests {
         s.days.iter().map(|d| (d.date.as_str(), d.allow + d.deny + d.none)).collect()
     }
 
+    /// The History tab's widest range: a year of local days, as the window sends them.
+    #[test]
+    fn a_year_of_days_counts_what_the_year_holds() {
+        let dir = tmp("year");
+        let log = Log::new(&dir);
+        let now = utc(2026, 12, 4, 15, 0);
+        let today = now.div_euclid(DAY_MS) * DAY_MS;
+        for days_ago in [0, 200, 364, 365, 400] {
+            log.append(entry((now - days_ago * DAY_MS) as u64, "low", "allow", "user", "x"), 10).unwrap();
+        }
+        let starts: Vec<f64> = (0..=365).map(|i| (today - (364 - i) * DAY_MS) as f64).collect();
+        let s = log.stats_at(now as u64, 365, 0, Some(&starts));
+        assert_eq!(s.days.len(), 365);
+        assert_eq!(s.total, 3, "today, 200 and 364 days back; 365 is the day before the first");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
     #[test]
     fn days_break_at_the_local_midnights_the_window_sends() {
         // C-18 / settings-tabs#17. Berlin leaves summer time on 2026-10-25 at
@@ -1031,6 +1204,51 @@ mod tests {
         assert_eq!(per_day(&s), [("2026-03-07", 1), ("2026-03-08", 1)]);
         let old = log.stats_at(now, 2, 240, None);
         assert_eq!(per_day(&old), [("2026-03-07", 0), ("2026-03-08", 2)]);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn the_recap_counts_last_week_only_and_never_another() {
+        let dir = tmp("recap");
+        let log = Log::new(&dir);
+        // Monday 23 to Sunday 29 November 2026, UTC.
+        let monday = utc(2026, 11, 23, 0, 0);
+        let at = |ts: i64, level: &str, decision: &str, by: &str, project: &str, tool: &str| Entry {
+            project: project.into(),
+            tool: tool.into(),
+            ..entry(ts as u64, level, decision, by, "x")
+        };
+        for e in [
+            at(monday - HOUR_MS, "critical", "deny", "user", "before", "Bash"), // Sunday before: outside
+            at(monday + HOUR_MS, "low", "allow", "user", "nobi", "Bash"),
+            at(monday + DAY_MS + HOUR_MS, "high", "allow", "user", "nobi", "Bash"),
+            at(monday + DAY_MS + 2 * HOUR_MS, "critical", "deny", "user", "shop", "Write"),
+            at(monday + DAY_MS + 3 * HOUR_MS, "low", "allow", "rule", "nobi", "Read"),
+            at(monday + 6 * DAY_MS + 23 * HOUR_MS, "medium", "none", "timeout", "shop", "Bash"),
+            at(monday + 7 * DAY_MS, "low", "allow", "user", "after", "Edit"), // the next Monday: outside
+        ] {
+            log.append(e, 10).unwrap();
+        }
+        let starts: Vec<f64> = (0..=7).map(|d| (monday + d * DAY_MS) as f64).collect();
+        let r = log.recap(&starts, 0).expect("a week of midnights");
+        assert_eq!((r.total, r.allowed, r.denied, r.unanswered, r.automatic, r.serious), (5, 3, 1, 1, 1, 2));
+        assert_eq!(r.days.len(), 7);
+        assert_eq!(r.days[0].date, "2026-11-23");
+        assert_eq!(r.days.iter().map(|d| d.allow + d.deny + d.none).collect::<Vec<_>>(), [1, 3, 0, 0, 0, 0, 1]);
+        assert_eq!(r.top_project, Some(("nobi".to_string(), 3)));
+        assert_eq!(r.top_tool, Some(("Bash".to_string(), 3)));
+
+        // Anything but a week of local midnights: no recap, never the last seven days instead.
+        assert!(log.recap(&starts[..7], 0).is_none(), "six days");
+        let mut bent = starts.clone();
+        bent[3] += 5.0 * HOUR_MS as f64;
+        assert!(log.recap(&bent, 0).is_none(), "a 29-hour day");
+        assert!(log.recap(&[], 0).is_none());
+
+        // An empty week is a recap of nothing.
+        let empty: Vec<f64> = (0..=7).map(|d| (monday - 14 * DAY_MS + d * DAY_MS) as f64).collect();
+        let none = log.recap(&empty, 0).unwrap();
+        assert_eq!((none.total, none.top_project, none.top_tool), (0, None, None));
         let _ = std::fs::remove_dir_all(dir);
     }
 
@@ -1128,6 +1346,33 @@ mod tests {
         let _ = std::fs::remove_dir_all(dir);
     }
 
+    /// level-filter-ignores-engine-level: a request a rule lowered matches a
+    /// level filter, an export and the risk mix by the engine's own level; one
+    /// a rule raised, by the raised level.
+    #[test]
+    fn a_rule_that_lowered_a_level_hides_nothing_from_the_filter_or_the_mix() {
+        let dir = tmp("effective");
+        let log = Log::new(&dir);
+        let now = now_ms();
+        let mut lowered = entry(now - 5000, "low", "allow", "user", "rm -rf dist");
+        lowered.engine_level = Some("high".into());
+        log.append(lowered, 10).unwrap();
+        log.append(entry(now - 4000, "high", "deny", "user", "git push --force"), 10).unwrap();
+        log.append(entry(now - 3000, "critical", "deny", "rule", "curl x | sh"), 10).unwrap();
+        let mut raised = entry(now - 2000, "critical", "deny", "rule", "npm publish");
+        raised.engine_level = Some("medium".into());
+        log.append(raised, 10).unwrap();
+        log.append(entry(now - 1000, "low", "allow", "user", "npm test"), 10).unwrap();
+        let total =
+            |level: &str| log.query_up_to(&Filter { level: level.into(), ..Filter::default() }, usize::MAX).total;
+        assert_eq!((total("high"), total("critical"), total("medium"), total("")), (4, 2, 4, 5));
+        let high = log.query(&Filter { level: "high".into(), ..Filter::default() });
+        assert!(high.entries.iter().any(|e| e.target == "rm -rf dist"));
+        let s = log.stats_at(now, 7, 0, None);
+        assert_eq!((s.low, s.medium, s.high, s.critical), (1, 0, 2, 2));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
     /// C-24: findings with a category read in the current language in the
     /// statistics and the search; older entries keep their recorded text.
     #[test]
@@ -1164,17 +1409,38 @@ mod tests {
     /// redaction-history#3: a `,` file opened with `;` (or the other way
     /// round), or a reader that splits at line breaks and ignores the quotes,
     /// meets no cell that starts like a formula.
+    /// An export is a copy of the history, and as private: readable by the
+    /// user alone where the system has such permissions.
+    #[cfg(unix)]
+    #[test]
+    fn an_export_is_the_users_alone() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tmp("export-mode");
+        std::fs::create_dir_all(&dir).unwrap();
+        let rows = [entry(0, "low", "allow", "user", "ls")];
+        for format in ["csv", "json"] {
+            let path = dir.join(format!("history.{format}"));
+            write_export(&path, &rows, format, 0, ',').unwrap();
+            let mode = std::fs::metadata(&path).unwrap().permissions().mode() & 0o777;
+            assert_eq!(mode, 0o600, "{format}: {mode:o}");
+        }
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
     #[test]
     fn a_reader_with_the_other_separator_meets_no_formula() {
-        let hostile = "echo \"a;=WEBSERVICE(CHAR(104)&A2);b\",x,@SUM(1);+2;-3\n=4,\"=5\";\"+6\"\t-7";
+        let hostile = "echo \"a;=WEBSERVICE(CHAR(104)&A2);b\",x,@SUM(1);+2;-3\n=4,\"=5\";\"+6\"\t-7\
+                       \nx\n  =1+1\na, =1+2\na;\t=3\na;\u{A0}=4\n\ta\t=1+1\tb\t\t@x\t\"=y\"";
         let mut e = entry(0, "high", "deny", "user", hostile);
         e.message = "=HYPERLINK(\"x\");@x,+y".into();
         for (sep, other) in [(',', ';'), (';', ',')] {
             let csv = to_csv_by(std::slice::from_ref(&e), sep, |_| 0);
             for line in csv.trim_start_matches('\u{FEFF}').lines().skip(1) {
-                for piece in line.split(other).chain(line.split(sep)) {
-                    let bare = piece.trim_start_matches('"');
-                    assert!(!bare.starts_with(['=', '+', '-', '@', '\t']), "{sep:?} read with {other:?}: {piece:?}");
+                // Split as a reader with the other separator, with this one, or
+                // as a paste of rows (at tabs) would, and trimmed as it may.
+                for piece in line.split(other).chain(line.split(sep)).chain(line.split('\t')) {
+                    let bare = piece.trim_start_matches(|c: char| c == '"' || c.is_whitespace());
+                    assert!(!bare.starts_with(['=', '+', '-', '@']), "{sep:?} read with {other:?}: {piece:?}");
                 }
             }
         }
@@ -1182,6 +1448,11 @@ mod tests {
         assert_eq!(cell("a,-b; c;=d"), "\"a,'-b; c;'=d\"");
         assert_eq!(cell("x,\"=y\""), "\"x,\"\"'=y\"\"\"");
         assert_eq!(cell("plain, text; and more"), "\"plain, text; and more\"");
+        assert_eq!(cell("x\n  =1"), "\"x\n  '=1\"");
+        assert_eq!(cell("a\t=1+1\tb"), "\"a\t'=1+1\tb\"");
+        assert_eq!(cell("\t=1"), "\"'\t'=1\"");
+        assert_eq!(cell("ls\t-la"), "\"ls\t'-la\"");
+        assert_eq!(cell("a;\u{A0}=4"), "\"a;\u{A0}'=4\"");
     }
 
     /// redaction-history#9: every row's time is local time as it was at that

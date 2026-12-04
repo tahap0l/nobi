@@ -1,16 +1,21 @@
-// Global Codex and Cursor hook connections. Each install is shown as a diff,
+// Global Codex, Cursor and Gemini CLI hook connections. Each install is shown as a diff,
 // backed up and written only after the user confirms it — the same reviewed
 // dialog as Claude Code's (review.ts).
 
 import type { AgentHookStatus, AgentProvider } from "../../core/bridge";
 import { getPlatform, locale } from "../../i18n/core";
 import { h } from "../../ui/dom";
+import { lostInMove } from "../agent-state";
 import { api, errCode, errText, type HealthReport, type HookPreview } from "../api";
-import { t, type MsgKey } from "../i18n";
-import { icon } from "../icons";
-import { rerender, type Tab, type TabId } from "../nav";
+import { cache } from "../data";
+import { t, tn, type MsgKey } from "../i18n";
+import { icon, type IconName } from "../icons";
+import { app, refreshBadges, rerender, type Tab, type TabId } from "../nav";
 import { reviewDialog } from "../review";
-import { button, card, notice, pill } from "../ui";
+import { button, card, notice, pill, stateNotice } from "../ui";
+
+/** The tab each agent's connection is on. */
+export const AGENT_TAB: Record<AgentProvider, TabId> = { codex: "chatgpt", cursor: "ajanlar", gemini: "ajanlar" };
 
 /** A message for the card. Our own wording re-translates; Rust's (`rust`) is dropped on a language switch. */
 interface Message {
@@ -48,11 +53,22 @@ const fresh = (provider: AgentProvider, tab: TabId): ProviderState => ({
   seq: 0,
 });
 
-const desktop = fresh("codex", "chatgpt");
-const cursor = fresh("cursor", "ajanlar");
+const desktop = fresh("codex", AGENT_TAB.codex);
+const cursor = fresh("cursor", AGENT_TAB.cursor);
+const gemini = fresh("gemini", AGENT_TAB.gemini);
 
-function providerTitle(provider: AgentProvider): string {
-  return t(provider === "codex" ? "agents.codex" : "agents.cursor");
+export function providerTitle(provider: AgentProvider): string {
+  return t(provider === "codex" ? "agents.codex" : provider === "gemini" ? "agents.gemini" : "agents.cursor");
+}
+
+/** The icon of the agent's card and tab. */
+export function providerIcon(provider: AgentProvider): IconName {
+  return provider === "codex" ? "agents" : provider === "gemini" ? "sparkle" : "cursor";
+}
+
+/** The title of the tab the agent's connection is on, as the sidebar shows it. */
+export function agentTabTitle(provider: AgentProvider): string {
+  return (provider === "codex" ? chatgptTab : ajanlarTab).title();
 }
 
 /** What a message or a health report was about: the connection as it was read then. */
@@ -77,6 +93,9 @@ async function refresh(state: ProviderState) {
   }
   state.status = status;
   state.loaded = true;
+  // The sidebar badge follows what was just read (an update, a removal, an edit by hand).
+  cache.agentStatus[state.provider] = status;
+  refreshBadges();
 }
 
 function errorMessage(prefix: MsgKey | null, err: unknown): Message {
@@ -110,6 +129,7 @@ async function openPreview(state: ProviderState, install: boolean) {
   reviewDialog({
     title: t(!install ? "agents.reviewRemove" : update ? "agents.reviewUpdate" : "agents.reviewInstall"),
     intro: install ? t("agents.installText") : t("agents.removeText"),
+    noChange: install ? t("agents.noChange") : t("agents.noChangeRemove"),
     preview,
     confirmLabel: t(!install ? "agents.confirmRemove" : update ? "agents.confirmUpdate" : "agents.confirmInstall"),
     danger: !install,
@@ -187,7 +207,7 @@ function healthView(state: ProviderState): HTMLElement | null {
           ? t("agents.statusMissing")
           : r.eventsMissing.length
             ? `${t("claude.health.missing", { list: r.eventsMissing.join(", ") })}.`
-            : t("agents.health.entriesOk", { n: r.eventsInstalled.length }),
+            : tn(r.eventsInstalled.length, "agents.health.entriesOkOne", "agents.health.entriesOkOther"),
       ),
       r.stale ? line("bad", t("agents.testUpdate")) : null,
       codex
@@ -252,8 +272,15 @@ function providerCard(state: ProviderState): HTMLElement {
   }
 
   const codex = state.provider === "codex";
+  // Gemini CLI is only shown: its hooks can't answer, so Nobi never does (hook/src/main.rs `takes_decisions`).
+  const showOnly = state.provider === "gemini";
+  const desc: MsgKey = codex ? "agents.codexDesc" : showOnly ? "agents.geminiDesc" : "agents.intro";
   return card(
-    { title: providerTitle(state.provider), icon: codex ? "agents" : "cursor", desc: t(codex ? "agents.codexDesc" : "agents.intro") },
+    { title: providerTitle(state.provider), icon: providerIcon(state.provider), desc: t(desc) },
+    // Nöbetçi's uninstaller (3.0.0's Windows installer ran it) took the entries out.
+    lostInMove(status, app.agentsLost.includes(state.provider))
+      ? h("div", { class: "lost" }, notice("warn", t("agents.lostInMove")))
+      : null,
     !state.loaded
       ? notice("info", t("agents.loading"))
       : !status
@@ -264,17 +291,21 @@ function providerCard(state: ProviderState): HTMLElement {
             h(
               "div",
               { class: "pill-row" },
-              pill(
-                status.installed ? "ok" : "warn",
-                status.installed ? t("agents.statusInstalled") : t("agents.statusMissing"),
-                status.installed ? "check" : "warn",
-              ),
+              // A file that can't be read says nothing about the connection either way.
+              status.readError
+                ? pill("bad", t("agents.statusUnreadable"), "warn")
+                : pill(
+                    status.installed ? "ok" : "warn",
+                    status.installed ? t("agents.statusInstalled") : t("agents.statusMissing"),
+                    status.installed ? "check" : "warn",
+                  ),
               pill(
                 status.hookReady ? "ok" : "bad",
                 status.hookReady ? t("agents.relayReady") : t("agents.relayMissing"),
                 status.hookReady ? "check" : "cross",
               ),
               status.stale ? pill("bad", t("agents.pill.stale"), "warn") : null,
+              showOnly ? pill("muted", t("agents.pill.showOnly"), "eye") : null,
             ),
             h(
               "dl",
@@ -282,14 +313,26 @@ function providerCard(state: ProviderState): HTMLElement {
               h("dt", { text: t("agents.path") }),
               h("dd", {}, h("code", { class: "mono path", text: status.settingsPath })),
               h("dt", { text: t("agents.events") }),
-              h("dd", { text: status.events.length ? status.events.join(", ") : t("agents.empty") }),
+              h("dd", {
+                text: status.events.length ? status.events.join(", ") : status.readError ? "—" : t("agents.empty"),
+              }),
             ),
+            status.readError
+              ? stateNotice(
+                  "error",
+                  t("agents.unreadable"),
+                  " ",
+                  h("span", { class: "verbatim", text: status.readError }),
+                )
+              : null,
             // One "relay missing" is enough as a pill; this says what to do about it.
-            !status.hookReady ? notice("error", t("err.relayMissing")) : null,
+            !status.hookReady ? stateNotice("error", t("err.relayMissing")) : null,
           ),
     codex
       ? notice(status?.stale ? "warn" : "info", t(status?.stale ? "agents.codexRepair" : "agents.codexTrust"))
-      : notice("warn", t("agents.cursorApproval")),
+      : showOnly
+        ? notice("info", t("agents.geminiNote"))
+        : notice("warn", t("agents.cursorApproval")),
     controls,
     state.message
       ? notice(state.message.ok ? "ok" : "error", h("span", { class: "verbatim", text: state.message.text() }))
@@ -319,6 +362,36 @@ function chatGptWebCard(): HTMLElement {
   );
 }
 
+/**
+ * Any other tool: `nobi-hook --agent <name> <Event>` shows its sessions on the
+ * island under its own name. Nobi never answers them (hook/src/main.rs
+ * `takes_decisions`; pipe.rs `left_to_agent`).
+ */
+function otherToolCard(): HTMLElement {
+  const relay = app.hookPath || "nobi-hook";
+  const command = `${/\s/.test(relay) ? `"${relay}"` : relay} --agent my-tool SessionStart`;
+  const copyBtn = button(t("common.copy"), {
+    kind: "subtle",
+    small: true,
+    icon: "copy",
+    fk: "other-agent:copy",
+    onClick: async () => {
+      const label = copyBtn.querySelector("span");
+      try {
+        await navigator.clipboard.writeText(command);
+        if (label) label.textContent = t("common.copied");
+      } catch {
+        if (label) label.textContent = t("common.copyFailed");
+      }
+    },
+  });
+  return card(
+    { title: t("agents.other.title"), icon: "agents", desc: t("agents.other.desc"), actions: [copyBtn] },
+    h("pre", { class: "cmd-snippet", text: command }),
+    h("p", { class: "fine", text: t("agents.other.how") }),
+  );
+}
+
 function clearRustText(state: ProviderState) {
   // The checklist is drawn from the report in the current language; only Rust's
   // own words (a report's error line, an error message) stay in the old one.
@@ -330,7 +403,7 @@ export const chatgptTab: Tab = {
   id: "chatgpt",
   title: () => "ChatGPT",
   subtitle: () => t("agents.chatgptSubtitle"),
-  icon: "agents",
+  icon: providerIcon("codex"),
   render: () => h("div", { class: "tab-body" }, providerCard(desktop), chatGptWebCard()),
   onShow: () => {
     void refresh(desktop).then(() => rerender("chatgpt"));
@@ -342,10 +415,13 @@ export const ajanlarTab: Tab = {
   id: "ajanlar",
   title: () => t("agents.title"),
   subtitle: () => t("agents.subtitle"),
-  icon: "cursor",
-  render: () => h("div", { class: "tab-body" }, providerCard(cursor)),
+  icon: providerIcon("cursor"),
+  render: () => h("div", { class: "tab-body" }, providerCard(cursor), providerCard(gemini), otherToolCard()),
   onShow: () => {
-    void refresh(cursor).then(() => rerender("ajanlar"));
+    void Promise.all([refresh(cursor), refresh(gemini)]).then(() => rerender("ajanlar"));
   },
-  onLang: () => clearRustText(cursor),
+  onLang: () => {
+    clearRustText(cursor);
+    clearRustText(gemini);
+  },
 };

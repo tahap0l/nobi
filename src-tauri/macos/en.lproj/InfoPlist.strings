@@ -1,6 +1,7 @@
 /* Copied into Nobi.app/Contents/Resources by tauri.macos.conf.json. Finder,
-   the Dock and the disk image window show the name with its Turkish letters;
-   the bundle on disk stays Nobi.app (Info.plist: LSHasLocalizedDisplayName). */
+   the Dock and the disk image window take the display name from here
+   (Info.plist: LSHasLocalizedDisplayName), and macOS shows the permission
+   text below in the system's language. */
 "CFBundleDisplayName" = "Nobi";
 "CFBundleName" = "Nobi";
 "NSAppleEventsUsageDescription" = "Nobi shows and controls the song playing in Spotify or Music.";

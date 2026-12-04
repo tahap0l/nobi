@@ -53,8 +53,11 @@ function parseDay(d: string): Date {
   return new Date(y, (m || 1) - 1, dd || 1);
 }
 
+/** "Perşembe 4 Aralık" / "Thursday, December 4", with the year when it isn't this one. */
 export function longDate(d: string): string {
-  return parseDay(d).toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" });
+  const dt = parseDay(d);
+  const year = dt.getFullYear() === new Date().getFullYear() ? undefined : "numeric";
+  return dt.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long", year });
 }
 
 /** Axis label: "Pzt 29" / "Mon 29" for a week, "6 Eyl" / "Sep 6" otherwise. */
@@ -126,7 +129,7 @@ export function dailyChart(host: HTMLElement, days: Day[]): void {
     svg.append(hover);
 
     // X labels: every `every`-th day counting back from today, so today is labelled.
-    const every = n <= 7 ? 1 : n <= 31 ? 5 : 15;
+    const every = n <= 7 ? 1 : n <= 31 ? 5 : n <= 93 ? 15 : 30;
     days.forEach((d, i) => {
       const cx = m.l + band * i + band / 2;
       const x = cx - bw / 2;

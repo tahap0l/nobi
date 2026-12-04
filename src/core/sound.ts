@@ -2,8 +2,8 @@
 // envelope, so the app ships nothing it did not make itself and each sound can
 // be tuned in code.
 //
-// The AudioContext is suspended whenever the island goes quiet — a running one
-// keeps an audio thread busy even when silent.
+// The AudioContext is suspended whenever the island goes quiet, and after each
+// preview in Settings — a running one keeps an audio thread busy even when silent.
 
 export type SoundName =
   | "hoot"
@@ -19,7 +19,9 @@ export type SoundName =
   | "tick"
   | "poke"
   | "dizzy"
-  | "blip";
+  | "blip"
+  | "focus"
+  | "reminder";
 
 type Wave = OscillatorType;
 
@@ -80,6 +82,17 @@ const SOUNDS: Record<SoundName, Note[]> = {
     { at: 0.25, freq: 900, to: 400, dur: 0.35, wave: "sine", gain: 0.4, vibrato: 30 },
   ],
   blip: [{ at: 0, freq: 740, dur: 0.05, wave: "sine", gain: 0.35 }],
+  // A focus run is over: three bell-like notes, lighter than "finish".
+  focus: [
+    { at: 0, freq: 880, dur: 0.16, wave: "sine", gain: 0.42 },
+    { at: 0.15, freq: 1175, dur: 0.16, wave: "sine", gain: 0.4 },
+    { at: 0.3, freq: 1568, dur: 0.42, wave: "sine", gain: 0.32 },
+  ],
+  // An agenda item's time: a soft double ping.
+  reminder: [
+    { at: 0, freq: 988, dur: 0.09, wave: "sine", gain: 0.38 },
+    { at: 0.15, freq: 988, dur: 0.16, wave: "sine", gain: 0.32 },
+  ],
 };
 
 class SoundEngine {
@@ -141,7 +154,25 @@ class SoundEngine {
     this.force(name);
   }
 
-  /** Plays regardless of mute and quiet — the preview buttons in Settings. */
+  /**
+   * A preview button in Settings: plays regardless of mute and quiet, then
+   * suspends the context once the cue has finished. No frame loop there calls
+   * idle(), and the settings window is only hidden when closed, so the context
+   * would otherwise run until Nobi quits. A later cue cancels the suspend.
+   */
+  preview(name: SoundName) {
+    this.force(name);
+    if (!this.ctx) return;
+    // Armed whatever the state: a resume() just asked for may not have happened yet.
+    const length = Math.max(...SOUNDS[name].map((n) => n.at + n.dur));
+    this.cancelIdle();
+    this.idleTimer = window.setTimeout(() => {
+      this.idleTimer = null;
+      void this.ctx?.suspend();
+    }, length * 1000 + 1500);
+  }
+
+  /** Plays regardless of mute and quiet: play() checks those first. */
   force(name: SoundName) {
     const ctx = this.ensure();
     const master = this.master;

@@ -129,6 +129,22 @@ impl Default for Hotkeys {
     }
 }
 
+/// The focus timer's length in minutes, lowest and highest: the island's − / +,
+/// the settings slider and the assistant's /focus keep to it as well.
+pub const FOCUS_MINUTES: (u32, u32) = (5, 180);
+/// The desktop mascot's size, percent of the default, lowest and highest: the
+/// settings slider and Ctrl + wheel on the mascot keep to it.
+pub const BUDDY_SIZE: (u32, u32) = (60, 200);
+/// The mascot's size inside the island, percent, lowest and highest.
+pub const ISLAND_MASCOT_SIZE: (u32, u32) = (80, 130);
+/// How long Allow is held for a HIGH request, ms, lowest and highest. A
+/// CRITICAL one is held at least as long as a HIGH one, and at most
+/// `HOLD_CRITICAL_MAX_MS`.
+pub const HOLD_MS: (u32, u32) = (400, 10_000);
+pub const HOLD_CRITICAL_MAX_MS: u32 = 20_000;
+/// The mascots a setting may name; mascot-theme.ts has their names and colours.
+pub const MASCOT_THEMES: &[&str] = &["owl", "wolf", "hawk", "octopus", "lion", "canary", "eagle"];
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
@@ -221,6 +237,30 @@ pub struct Settings {
     pub audit_enabled: bool,
     /// The log rolls over past this size.
     pub audit_max_mb: u32,
+    /// On a Monday, the island shows last week's numbers from the history once.
+    pub recap_enabled: bool,
+}
+
+/// The ready-made reasons a denial can carry to the agent, in Turkish or
+/// English: the island lists them and the agent reads them, so they are in
+/// the language the UI speaks when they are made.
+pub fn default_deny_reasons(tr: bool) -> Vec<String> {
+    let reasons: [&str; 4] = if tr {
+        [
+            "Bunu yapma.",
+            "Önce ne yapacağını açıkla, sonra tekrar sor.",
+            "Başka, daha güvenli bir yol dene.",
+            "Bu dosyaya/klasöre dokunma.",
+        ]
+    } else {
+        [
+            "Don't do this.",
+            "Explain what you are about to do first, then ask again.",
+            "Try a different, safer approach.",
+            "Don't touch this file or folder.",
+        ]
+    };
+    reasons.map(String::from).to_vec()
 }
 
 impl Default for Settings {
@@ -261,21 +301,7 @@ impl Default for Settings {
             disabled_categories: Vec::new(),
             rules: Vec::new(),
             projects: Vec::new(),
-            deny_reasons: if tr {
-                vec![
-                    "Bunu yapma.".into(),
-                    "Önce ne yapacağını açıkla, sonra tekrar sor.".into(),
-                    "Başka, daha güvenli bir yol dene.".into(),
-                    "Bu dosyaya/klasöre dokunma.".into(),
-                ]
-            } else {
-                vec![
-                    "Don't do this.".into(),
-                    "Explain what you are about to do first, then ask again.".into(),
-                    "Try a different, safer approach.".into(),
-                    "Don't touch this file or folder.".into(),
-                ]
-            },
+            deny_reasons: default_deny_reasons(tr),
 
             sound_enabled: true,
             sound_volume: 0.35,
@@ -292,27 +318,43 @@ impl Default for Settings {
 
             audit_enabled: true,
             audit_max_mb: 10,
+            recap_enabled: true,
         }
     }
 }
+
+/// Risk categories Nobi named for itself before 3.0, as Nöbetçi, with their
+/// names since: a file from then keeps them off under the new names.
+const RENAMED_CATEGORIES: &[(&str, &str)] =
+    &[("nobetci_self", "nobi_self"), ("nobetci_unhook", "nobi_unhook"), ("nobetci_kill", "nobi_kill")];
 
 impl Settings {
     /// Clamps whatever came from disk or the settings window into sane ranges, so
     /// a hand-edited file cannot, say, set a zero-length hold.
     pub fn sanitized(mut self) -> Self {
-        self.buddy_size = self.buddy_size.clamp(60, 200);
-        self.focus_minutes = self.focus_minutes.clamp(1, 180);
-        self.island_mascot_size = self.island_mascot_size.clamp(80, 130);
+        self.buddy_size = self.buddy_size.clamp(BUDDY_SIZE.0, BUDDY_SIZE.1);
+        self.focus_minutes = self.focus_minutes.clamp(FOCUS_MINUTES.0, FOCUS_MINUTES.1);
+        self.island_mascot_size = self.island_mascot_size.clamp(ISLAND_MASCOT_SIZE.0, ISLAND_MASCOT_SIZE.1);
         if !crate::assistant::is_target(&self.assistant_target) {
             self.assistant_target = "chatgpt".into();
         }
         let d = Settings::default();
-        self.hold_ms = self.hold_ms.clamp(400, 10_000);
-        self.hold_critical_ms = self.hold_critical_ms.clamp(self.hold_ms, 20_000);
-        if !["none", "low", "medium"].contains(&self.auto_allow_max.as_str()) {
-            self.auto_allow_max = d.auto_allow_max;
-        }
-        if !["owl", "wolf", "hawk", "octopus", "lion", "canary", "eagle"].contains(&self.mascot_theme.as_str()) {
+        // One reading of a quiet-hour time, Rust's: a value it couldn't read
+        // switched quiet hours off without a word while the window guessed at a
+        // window it then showed. Such a value is that end's default now, which
+        // the window shows as it is; "7:5" and "24:00" keep their meaning.
+        self.quiet_from = crate::quiet::normalized(&self.quiet_from).unwrap_or_else(|| d.quiet_from.clone());
+        self.quiet_to = crate::quiet::normalized(&self.quiet_to).unwrap_or_else(|| d.quiet_to.clone());
+        self.hold_ms = self.hold_ms.clamp(HOLD_MS.0, HOLD_MS.1);
+        self.hold_critical_ms = self.hold_critical_ms.clamp(self.hold_ms, HOLD_CRITICAL_MAX_MS);
+        // Read in any case and spacing, and failing closed: a limit spelled any
+        // other way ("off", "never", "", "high") approves nothing on its own,
+        // as one that can't be read at all does (`salvage`). The default for a
+        // new install stays "low".
+        let ceiling = self.auto_allow_max.trim().to_ascii_lowercase();
+        self.auto_allow_max =
+            if ["none", "low", "medium"].contains(&ceiling.as_str()) { ceiling } else { "none".into() };
+        if !MASCOT_THEMES.contains(&self.mascot_theme.as_str()) {
             self.mascot_theme = d.mascot_theme;
         }
         if crate::widgets::city(&self.island_weather_city).is_none() {
@@ -337,6 +379,20 @@ impl Settings {
         self.ollama_model = clean_model(&self.ollama_model, &d.ollama_model);
         self.openai_model = clean_model(&self.openai_model, &d.openai_model);
         self.hook_events.retain(|e| ALL_EVENTS.contains(&e.as_str()));
+        // The off list as the engine reads it: an id from before 3.0 under its
+        // name since, no locked category (it can't be switched off, and the
+        // window would count it), each id once. An id this version doesn't know
+        // stays: it changes nothing here, and the newer version that wrote it
+        // still finds it.
+        let mut seen = std::collections::HashSet::new();
+        self.disabled_categories = std::mem::take(&mut self.disabled_categories)
+            .into_iter()
+            .map(|id| match RENAMED_CATEGORIES.iter().find(|(old, _)| *old == id) {
+                Some((_, new)) => (*new).to_string(),
+                None => id,
+            })
+            .filter(|id| !crate::risk::LOCKED.contains(&id.as_str()) && seen.insert(id.clone()))
+            .collect();
         self.deny_reasons.retain(|r| !r.trim().is_empty());
         self.deny_reasons.truncate(12);
         // Folders compare as written: a quoted or padded one (an import, a
@@ -346,6 +402,18 @@ impl Settings {
         }
         for rule in &mut self.rules {
             rule.project = clean_path(&rule.project);
+            // A blank tool is every tool: what the list shows, what the editor
+            // saves and what a rule without the field gets. Read as written, it
+            // matched nothing, so a deny shown as "All tools" never denied.
+            if rule.tool.trim().is_empty() {
+                rule.tool = "*".into();
+            }
+            // The "read-only git" template used to end at `\b`: it approved
+            // `git log --output=~/.bashrc` and `git status > file`. A rule
+            // still holding that exact pattern gets the shipped one.
+            if rule.mode == "regex" && rule.action == "allow" && rule.pattern == LEGACY_GIT_READ_TEMPLATE {
+                rule.pattern = GIT_READ_TEMPLATE.into();
+            }
         }
         // The settings window finds a rule by its id, so every rule needs one of
         // its own: a hand-written or imported file may have none, or repeats.
@@ -366,6 +434,15 @@ impl Settings {
         self
     }
 }
+
+/// The pattern of the "Allow read-only git commands" template (kurallar.ts):
+/// status, diff, log or show followed only by plain words, short options and
+/// the long options listed — nothing that writes a file (`--output`), no
+/// redirection, no `--format`, no second command. Kept equal to the template.
+pub(crate) const GIT_READ_TEMPLATE: &str = r"^git (status|diff|log|show)( +(-[A-Za-z0-9]+|--(oneline|stat|shortstat|name-only|name-status|cached|staged|short|porcelain|graph|decorate|no-color|patch|numstat|all|merges|no-merges|reverse|follow|summary)|--|[A-Za-z0-9_.~^@:/\\][A-Za-z0-9_.~^@:/\\-]*))* *$";
+
+/// What that template held up to 3.0.0.
+pub(crate) const LEGACY_GIT_READ_TEMPLATE: &str = r"^git (status|diff|log|show)\b";
 
 /// A folder path without the whitespace and the matching quote pairs around it
 /// ("Copy as path" in Explorer quotes, a terminal may add spaces), as the
@@ -630,11 +707,6 @@ fn load_from(path: &Path) -> Loaded {
             };
         }
     };
-    // Notepad and PowerShell 5 save UTF-8 with a BOM, which serde_json refuses.
-    let text = strip_bom(&bytes);
-    if text.iter().all(u8::is_ascii_whitespace) {
-        return Loaded { settings: Settings::default(), problem: None };
-    }
     let unreadable = |error: String| Loaded {
         settings: returning_defaults(),
         problem: Some(LoadProblem {
@@ -645,7 +717,15 @@ fn load_from(path: &Path) -> Loaded {
             held: Held::default(),
         }),
     };
-    let map = match serde_json::from_slice::<Value>(text) {
+    // A BOM, or UTF-16 as Windows PowerShell 5 writes it (`json_bytes`).
+    let text = match json_bytes(&bytes) {
+        Ok(text) => text,
+        Err(err) => return unreadable(err),
+    };
+    if text.iter().all(u8::is_ascii_whitespace) {
+        return Loaded { settings: Settings::default(), problem: None };
+    }
+    let map = match serde_json::from_slice::<Value>(&text) {
         Ok(Value::Object(map)) => map,
         Ok(_) => return unreadable("not a JSON object".into()),
         Err(err) => return unreadable(err.to_string()),
@@ -962,8 +1042,8 @@ pub fn export_json(settings: &Settings) -> Result<String, String> {
 
 /// Reads a file picked for import. Only Nobi's own settings are accepted:
 /// a file with the export marker, or at least three of Nobi's keys, and in
-/// either case none of Claude Code's (`not_nobi_settings` otherwise). A BOM
-/// is fine, as it is for settings.json itself.
+/// either case none of Claude Code's (`not_nobi_settings` otherwise). A BOM,
+/// or UTF-16, is fine, as it is for settings.json itself.
 pub fn parse_import(bytes: &[u8]) -> Result<Settings, String> {
     let invalid = |err: String| {
         if crate::i18n::is_tr() {
@@ -972,7 +1052,8 @@ pub fn parse_import(bytes: &[u8]) -> Result<Settings, String> {
             format!("Not a valid Nobi settings file: {err}")
         }
     };
-    let value: Value = serde_json::from_slice(strip_bom(bytes)).map_err(|e| invalid(e.to_string()))?;
+    let text = json_bytes(bytes).map_err(invalid)?;
+    let value: Value = serde_json::from_slice(&text).map_err(|e| invalid(e.to_string()))?;
     let Value::Object(map) = value else { return Err("not_nobi_settings".into()) };
     if !is_nobi_settings(&map) {
         return Err("not_nobi_settings".into());
@@ -1000,6 +1081,40 @@ const BOM: &[u8] = &[0xEF, 0xBB, 0xBF];
 
 pub(crate) fn strip_bom(bytes: &[u8]) -> &[u8] {
     bytes.strip_prefix(BOM).unwrap_or(bytes)
+}
+
+/// One of Nobi's own JSON files (settings, agenda) as the UTF-8 that serde_json reads. Notepad saves
+/// UTF-8 with a BOM, which serde_json refuses; Windows PowerShell 5's
+/// `Out-File` and `>` save UTF-16LE with its BOM (`FF FE`), and `-Encoding
+/// BigEndianUnicode` UTF-16BE (`FE FF`). Marked UTF-16 is decoded strictly: a
+/// stray byte or a lone surrogate is an error, never a guess. Unmarked bytes
+/// are read as UTF-8 (PowerShell always marks UTF-16). For Nobi's own files
+/// only: Claude Code can't read a UTF-16 settings.json, so hooks.rs keeps
+/// using `strip_bom`.
+pub(crate) fn json_bytes(bytes: &[u8]) -> Result<std::borrow::Cow<'_, [u8]>, String> {
+    fn utf16(rest: &[u8], unit: fn([u8; 2]) -> u16) -> Result<Vec<u8>, String> {
+        let bad = || {
+            crate::i18n::pick(
+                "the file is marked UTF-16 but isn't valid UTF-16",
+                "dosya UTF-16 olarak işaretli ama geçerli UTF-16 değil",
+            )
+            .to_string()
+        };
+        // A byte left over after the last pair is half a unit: invalid.
+        let (pairs, odd) = rest.as_chunks::<2>();
+        if !odd.is_empty() {
+            return Err(bad());
+        }
+        let units: Vec<u16> = pairs.iter().copied().map(unit).collect();
+        String::from_utf16(&units).map(String::into_bytes).map_err(|_| bad())
+    }
+    if let Some(rest) = bytes.strip_prefix(&[0xFF, 0xFE]) {
+        return utf16(rest, u16::from_le_bytes).map(std::borrow::Cow::Owned);
+    }
+    if let Some(rest) = bytes.strip_prefix(&[0xFE, 0xFF]) {
+        return utf16(rest, u16::from_be_bytes).map(std::borrow::Cow::Owned);
+    }
+    Ok(std::borrow::Cow::Borrowed(strip_bom(bytes)))
 }
 
 /// Creates one of Nobi's own folders, private to the user on Unix (0700),
@@ -1161,14 +1276,93 @@ mod tests {
             auto_allow_max: "high".into(),
             position: "middle".into(),
             hook_events: vec!["Stop".into(), "Bogus".into()],
+            quiet_from: "25:30".into(),
+            quiet_to: "7:5".into(),
             ..Settings::default()
         }
         .sanitized();
+        // A time that can't be read is that end's default; one that can keeps its meaning.
+        assert_eq!((s.quiet_from.as_str(), s.quiet_to.as_str()), ("23:00", "07:05"));
+        let midnight =
+            Settings { quiet_from: "22:00".into(), quiet_to: "24:00".into(), ..Settings::default() }.sanitized();
+        assert_eq!((midnight.quiet_from.as_str(), midnight.quiet_to.as_str()), ("22:00", "00:00"));
         assert_eq!(s.hold_ms, 400);
         assert!(s.hold_critical_ms >= s.hold_ms);
-        assert_eq!(s.auto_allow_max, "low", "high can never be auto-allowed");
+        assert_eq!(s.auto_allow_max, "none", "high can never be auto-allowed");
         assert_eq!(s.position, "center");
         assert_eq!(s.hook_events, vec!["Stop".to_string()]);
+    }
+
+    /// The window's sliders reach these ends (HOLD_MAX_MS and
+    /// HOLD_CRITICAL_MAX_MS in settings-model.ts); a hold chosen inside them
+    /// stays as it is.
+    #[test]
+    fn holds_keep_their_upper_ends() {
+        let long = Settings { hold_ms: 60_000, hold_critical_ms: 60_000, ..Settings::default() }.sanitized();
+        assert_eq!((long.hold_ms, long.hold_critical_ms), (10_000, 20_000));
+        let short_critical = Settings { hold_ms: 3_000, hold_critical_ms: 1_000, ..Settings::default() }.sanitized();
+        assert_eq!((short_critical.hold_ms, short_critical.hold_critical_ms), (3_000, 3_000), "never under HIGH's");
+        let chosen = Settings { hold_ms: 8_000, hold_critical_ms: 15_000, ..Settings::default() }.sanitized();
+        assert_eq!((chosen.hold_ms, chosen.hold_critical_ms), (8_000, 15_000));
+    }
+
+    #[test]
+    fn switched_off_categories_read_as_the_engine_reads_them() {
+        let list = |ids: &[&str]| Settings {
+            disabled_categories: ids.iter().map(|id| id.to_string()).collect(),
+            ..Settings::default()
+        };
+        // Before 3.0 the three that guard Nobi itself had Nöbetçi's name; a
+        // locked one can't be off; each id once, in the order given.
+        let s = list(&["truncated", "nobetci_self", "nobi_self", "network", "nobetci_kill", "nobetci_unhook"]);
+        assert_eq!(s.sanitized().disabled_categories, ["nobi_self", "network", "nobi_kill", "nobi_unhook"]);
+        // An everyday choice stays as chosen, and so does an id from a newer version.
+        let s = list(&["network", "file_delete", "from_a_newer_version"]);
+        assert_eq!(s.sanitized().disabled_categories, ["network", "file_delete", "from_a_newer_version"]);
+        assert!(list(&["secret_exfil", "unreadable"]).sanitized().disabled_categories.is_empty());
+    }
+
+    /// An automatic-approval limit is read in any case and spacing; one it
+    /// doesn't know approves nothing, rather than taking the default "low".
+    #[test]
+    fn an_unknown_auto_allow_limit_is_off() {
+        let limit = |v: &str| Settings { auto_allow_max: v.into(), ..Settings::default() }.sanitized().auto_allow_max;
+        for off in ["None", "OFF", "off", "", "  none ", "never", "high", "critical", "lowish"] {
+            assert_eq!(limit(off), "none", "{off:?}");
+        }
+        assert_eq!(limit(" LOW"), "low");
+        assert_eq!(limit("Medium "), "medium");
+        assert_eq!(limit("medium"), "medium");
+        assert_eq!(Settings::default().sanitized().auto_allow_max, "low", "a new install keeps its default");
+    }
+
+    /// A file that means "off" in its own words keeps a trusted project from
+    /// approving anything, and is no problem to report.
+    #[test]
+    fn a_limit_written_as_off_keeps_a_trusted_project_asking() {
+        let file = |limit: &str| {
+            format!(
+                r#"{{ "autoAllowMax": "{limit}", "projects": [{{ "path": "C:\\Users\\dev\\app", "mode": "trusted" }}] }}"#
+            )
+        };
+        let ask = |loaded: &Loaded| {
+            let input = serde_json::json!({ "command": "ls" });
+            let req = crate::rules::Request {
+                tool: "Bash",
+                input: &input,
+                cwd: r"C:\Users\dev\app",
+                session: "s1",
+                truncated: false,
+            };
+            crate::rules::evaluate(&req, &loaded.settings, &crate::rules::SessionGrants::default()).outcome
+        };
+        let off = load_text("limit-off", &file("off"));
+        assert_eq!(off.settings.auto_allow_max, "none");
+        assert!(off.problem.is_none());
+        assert_eq!(ask(&off), crate::rules::Outcome::Ask);
+        // The same project with the limit at LOW: the trust is real.
+        let low = load_text("limit-low", &file("low"));
+        assert_eq!(ask(&low), crate::rules::Outcome::Allow);
     }
 
     #[test]
@@ -1277,11 +1471,35 @@ mod tests {
         let leftovers: Vec<_> = std::fs::read_dir(&dir).unwrap().flatten().map(|e| e.file_name()).collect();
         assert_eq!(leftovers.len(), 1, "no temporary file stays behind: {leftovers:?}");
 
-        // Saved by Notepad or PowerShell 5: UTF-8 with a BOM.
+        // Saved by Notepad (or PowerShell 5 with -Encoding UTF8): UTF-8 with a BOM.
         let mut bom = vec![0xEF, 0xBB, 0xBF];
         bom.extend_from_slice(br#"{"holdMs":700}"#);
         std::fs::write(&path, bom).unwrap();
         assert_eq!(clean(&path).hold_ms, 700);
+
+        // Saved by Windows PowerShell 5's Out-File or `>`: UTF-16LE with its
+        // BOM; and UTF-16BE (-Encoding BigEndianUnicode).
+        for (bom, unit) in [([0xFF, 0xFE], u16::to_le_bytes as fn(u16) -> [u8; 2]), ([0xFE, 0xFF], u16::to_be_bytes)] {
+            let mut file = bom.to_vec();
+            file.extend(r#"{"holdMs":800,"language":"tr"}"#.encode_utf16().flat_map(unit));
+            std::fs::write(&path, &file).unwrap();
+            let loaded = load_from(&path);
+            assert!(loaded.problem.is_none(), "{bom:?}");
+            assert_eq!(loaded.settings.hold_ms, 800, "{bom:?}");
+            // A BOM and blanks: nothing to lose, no problem.
+            let mut blank = bom.to_vec();
+            blank.extend(" \n".encode_utf16().flat_map(unit));
+            std::fs::write(&path, &blank).unwrap();
+            assert!(load_from(&path).problem.is_none(), "{bom:?}");
+        }
+        // Marked UTF-16 but not: an odd byte, a lone surrogate. Reported, never guessed.
+        for broken in [vec![0xFF, 0xFE, b'{', 0, b'}'], vec![0xFF, 0xFE, 0x00, 0xD8, b'{', 0, b'}', 0]] {
+            std::fs::write(&path, &broken).unwrap();
+            let loaded = load_from(&path);
+            let problem = loaded.problem.expect("reported");
+            assert_eq!(problem.kind, ProblemKind::Parse);
+            assert_eq!(std::fs::read(problem.kept.expect("kept")).unwrap(), broken, "the copy is the file as it was");
+        }
 
         // An empty file holds nothing to lose: like no file at all.
         std::fs::write(&path, b" \n").unwrap();
@@ -1600,10 +1818,15 @@ mod tests {
         assert!(text.starts_with("{\n  \"nobiSettings\": 1,"), "{}", text.chars().take(60).collect::<String>());
         let back = parse_import(text.as_bytes()).unwrap();
         assert_eq!((back.hold_ms, &back.rules), (1700, &s.rules));
-        // With a BOM, as Notepad or PowerShell 5 would save an edited copy.
+        // With a BOM, as Notepad would save an edited copy.
         let mut bom = vec![0xEF, 0xBB, 0xBF];
         bom.extend_from_slice(text.as_bytes());
         assert_eq!(parse_import(&bom).unwrap().hold_ms, 1700);
+        // As Windows PowerShell 5 saves it with Out-File: UTF-16LE.
+        let mut utf16 = vec![0xFF, 0xFE];
+        utf16.extend(text.encode_utf16().flat_map(u16::to_le_bytes));
+        let back = parse_import(&utf16).unwrap();
+        assert_eq!((back.hold_ms, &back.rules), (1700, &s.rules));
         // Nobi's own settings.json (no marker) has every key.
         let plain = serde_json::to_string(&s).unwrap();
         assert_eq!(parse_import(plain.as_bytes()).unwrap().hold_ms, 1700);
@@ -1636,5 +1859,44 @@ mod tests {
         assert!(err.starts_with("Not a valid Nobi settings file") || err.starts_with("Geçerli bir Nobi"), "{err}");
         let err = parse_import(b"{ not json").unwrap_err();
         assert!(err.contains("Nobi"), "{err}");
+    }
+
+    /// focus-minutes-clamp-drift: every screen offers 5–180 minutes, and so
+    /// does a settings file read back.
+    #[test]
+    fn the_focus_length_is_5_to_180_minutes() {
+        for (given, kept) in [(0, 5), (1, 5), (4, 5), (5, 5), (25, 25), (180, 180), (181, 180)] {
+            assert_eq!(
+                Settings { focus_minutes: given, ..Settings::default() }.sanitized().focus_minutes,
+                kept,
+                "{given}"
+            );
+        }
+        let s: Settings = serde_json::from_str(r#"{"focusMinutes":2}"#).unwrap();
+        assert_eq!(s.sanitized().focus_minutes, 5);
+    }
+
+    /// empty-tool-means-all-in-ui-none-in-rust: the list shows a blank tool as
+    /// every tool, and now Rust reads it so — a deny shown as "All tools" denies.
+    #[test]
+    fn a_blank_tool_means_every_tool() {
+        use crate::rules::{evaluate, Outcome, Request, SessionGrants};
+        for blank in ["", "  "] {
+            let rule = UserRule {
+                tool: blank.into(),
+                pattern: "rm -rf".into(),
+                mode: "contains".into(),
+                action: "deny".into(),
+                ..UserRule::default()
+            };
+            let s = Settings { rules: vec![rule], ..Settings::default() }.sanitized();
+            assert_eq!(s.rules[0].tool, "*");
+            let input = serde_json::json!({ "command": "rm -rf build" });
+            let req = Request { tool: "Bash", input: &input, cwd: "/work/app", session: "s1", truncated: false };
+            assert_eq!(evaluate(&req, &s, &SessionGrants::default()).outcome, Outcome::Deny);
+        }
+        // A tool that is written stays as written.
+        let rule = UserRule { tool: " Bash ".into(), ..UserRule::default() };
+        assert_eq!(Settings { rules: vec![rule], ..Settings::default() }.sanitized().rules[0].tool, " Bash ");
     }
 }

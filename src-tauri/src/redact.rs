@@ -31,11 +31,13 @@ fn checked(pattern: &str, check: fn(&Captures) -> bool) -> Pattern {
 }
 
 /// Names that hold a secret: the long words may follow other letters in the
-/// same word (`dbPassword`, `GITHUB_TOKEN`, `accessToken`); the short ones
+/// same word (`dbPassword`, `GITHUB_TOKEN`, `accessToken`) — of the `*_KEY`
+/// names only those a key of that kind is (`SECRET_KEY_BASE`, `APP_KEY`,
+/// `AccountKey`), not `PRIMARY_KEY` or `SORT_KEY`; the short ones
 /// need one or more parts of their own before them (`DB_PASS`,
 /// `MYSQL_ROOT_PASS`, `SMTP_AUTH_PWD`), so that `PWD` and `OLDPWD` — the
 /// shell's folders — stay as they are.
-const NAME: &str = r"(?:[a-z0-9_.-]*(?:password|passwd|passphrase|passcode|secret|token|api[_-]?key|access[_-]?key|secret[_-]?key|client[_-]?secret|private[_-]?key|auth[_-]?key|credentials?)|[a-z0-9]+(?:[_.-][a-z0-9]+)*[_.-](?:pass|pwd|pw))\d*";
+const NAME: &str = r"(?:[a-z0-9_.-]*(?:password|passwd|passphrase|passcode|secret|token|api[_-]?key|access[_-]?key|secret[_-]?key(?:[_-]?base)?|client[_-]?secret|private[_-]?key|auth[_-]?key|account[_-]?key|(?:encryption|signing|master|app|jwt|hmac|session|license|openai|anthropic)[_-]?key|credentials?)|[a-z0-9]+(?:[_.-][a-z0-9]+)*[_.-](?:pass|pwd|pw))\d*";
 
 /// A value: quoted (all of it, spaces and all) or bare.
 const QUOTED: &str = r#""(?P<secret>[^"\n]*)"|'(?P<secret2>[^'\n]*)'"#;
@@ -46,6 +48,24 @@ const QUOTED: &str = r#""(?P<secret>[^"\n]*)"|'(?P<secret2>[^'\n]*)'"#;
 /// `//registry/:_authToken=…`.
 const BEFORE: &str = r#"(?:^|[\s?&;,{(\["'`=:])"#;
 
+/// A password after a flag and a space: quoted, all of it, or bare — and then
+/// not a flag of its own (`ldapsearch -w -x` is no password).
+const VALUE: &str = r#"(?:'(?P<secret>[^'\n]*)'|"(?P<secret2>[^"\n]*)"|(?P<secret3>[^\s'"-][^\s'"]*))"#;
+
+/// A cookie handed to `curl -b` or `--cookie`: name=value pairs.
+const COOKIE: &str =
+    r#"(?:"(?P<secret>[^"\n]*=[^"\n]*)"|'(?P<secret2>[^'\n]*=[^'\n]*)'|(?P<secret3>[^\s'"]*=[^\s'"]*))"#;
+
+/// A password glued to its flag: `7z a -pS3cret`, `/p:S3cret`.
+const GLUED: &str = r#"(?:'(?P<secret>[^'\n]*)'|"(?P<secret2>[^"\n]*)"|(?P<secret3>[^\s'"]+))"#;
+
+/// One of `tools` where a command starts — after a space, a separator or a
+/// path's slash, not inside a longer word or after a dot (`archive.zip`) —
+/// then the rest of that command up to `rest`.
+fn after_tool(tools: &str, rest: &str) -> String {
+    format!(r#"(?:^|[\s|;&(/'"\\])(?:{tools})(?:\.exe)?["']?\s(?:[^\n|;&]*?\s)?{rest}"#)
+}
+
 /// A value that looks like a credential rather than a word: it has a digit or
 /// a symbol, or is long.
 fn looks_secret(value: &str) -> bool {
@@ -54,6 +74,18 @@ fn looks_secret(value: &str) -> bool {
 
 fn value_of<'t>(c: &Captures<'t>) -> &'t str {
     ["secret", "secret2", "secret3"].iter().find_map(|n| c.name(n)).map_or("", |m| m.as_str())
+}
+
+/// A base64 credential (`"auth": "dXNlcjpwYXNz"`), not a word (`"auth": "required"`).
+fn looks_base64(value: &str) -> bool {
+    value.len() >= 8 && value.bytes().any(|b| b.is_ascii_digit() || b.is_ascii_uppercase() || b"+/=".contains(&b))
+}
+
+/// A port to publish (`27017:27017`, `127.0.0.1:8080:80/tcp`, `8080`): what
+/// `docker run --name mongo -p` takes, not a password.
+fn a_port(value: &str) -> bool {
+    let v = value.trim_end_matches("/tcp").trim_end_matches("/udp");
+    v.bytes().all(|b| b.is_ascii_digit() || b == b':' || b == b'.') && (v.contains(':') || (1..=5).contains(&v.len()))
 }
 
 /// A path handed to `--private-key` or `--token-file` is not the secret.
@@ -73,12 +105,25 @@ fn a_plain_word(value: &str) -> bool {
 
 static PATTERNS: LazyLock<Vec<Pattern>> = LazyLock::new(|| {
     vec![
-        // PEM private keys, whole block.
-        p(r"(?s)(?P<secret>-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|$))"),
+        // PEM and PGP private keys, whole block; a PuTTY key file's private
+        // lines (its header, public lines and comment stay) — base64 lines
+        // only, so the words "Private-Lines: 1" can't hide what follows.
+        p(
+            r"(?s)(?P<secret>-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----.*?(?:-----END [A-Z ]*PRIVATE KEY(?: BLOCK)?-----|$))",
+        ),
+        p(
+            r"\bPrivate-Lines:[ \t]*\d+(?:\r?\n|\\r?\\n)(?P<secret>[A-Za-z0-9+/=]+(?:(?:\r?\n|\\r?\\n)[A-Za-z0-9+/=]+)*?)(?:(?:\r?\n|\\r?\\n)Private-(?:MAC|Hash):|(?:\r?\n|\\r?\\n)?$)",
+        ),
         // Vendor tokens with a recognisable prefix.
-        p(r"\b(?P<secret>(?:sk-ant-|sk-proj-|sk-)[A-Za-z0-9_-]{16,})"),
+        p(r"\b(?P<secret>(?:sk-ant-|sk-proj-)[A-Za-z0-9_-]{16,})"),
+        // Other `sk-` keys are random, with a digit or a capital in them:
+        // `risk-sk-dashboard-production` is a name.
+        checked(r"\b(?P<secret>sk-[A-Za-z0-9_-]{16,})", |c| {
+            value_of(c)[3..].bytes().any(|b| b.is_ascii_digit() || b.is_ascii_uppercase())
+        }),
         p(r"\b(?P<secret>(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})"),
-        p(r"\b(?P<secret>glpat-[A-Za-z0-9_-]{16,})"),
+        p(r"\b(?P<secret>gl(?:pat|dt|rt|cbt|ptt|ft|imt|oas|soat|agent|ffct)-[A-Za-z0-9_-]{16,})"),
+        p(r"\b(?P<secret>hv[sbr]\.[A-Za-z0-9_-]{20,})"),
         p(r"\b(?P<secret>xox[abposr]-[A-Za-z0-9-]{10,}|xapp-[A-Za-z0-9-]{10,})"),
         p(r"\b(?P<secret>(?:AKIA|ASIA)[0-9A-Z]{16})\b"),
         p(r"\b(?P<secret>AIza[0-9A-Za-z_-]{30,})"),
@@ -108,13 +153,13 @@ static PATTERNS: LazyLock<Vec<Pattern>> = LazyLock::new(|| {
         checked(r#"(?i)\b(?:authorization|proxy-authorization)\s*[:=]\s*["']?(?P<secret>[^\s"',;]{6,})"#, |c| {
             !matches!(value_of(c).to_ascii_lowercase().as_str(), "bearer" | "basic" | "token" | "bot" | "digest")
         }),
-        p(r"(?i)\bbearer\s+(?P<secret>[A-Za-z0-9._~+/=-]{12,})"),
+        p(r#"(?i)(?:[:=]\s*["']?|-)bearer\s+(?P<secret>[A-Za-z0-9._~+/=-]{12,})"#),
+        checked(r"(?i)\bbearer\s+(?P<secret>[A-Za-z0-9._~+/=-]{12,})", |c| !a_plain_word(value_of(c))),
         // Cookies are sessions: their name=value pairs, not the URL or the
         // command after the header, and not a sentence that says "cookie:".
         p(r#"(?i)\b(?:set-)?cookie\s*:\s*(?P<secret>[^\s=;"']+=[^\s;"']*(?:;\s*[^\s=;"']+=[^\s;"']*)*;?)"#),
-        p(
-            r#"(?i)(?:^|\s)(?:-b|--cookie)\s+(?:"(?P<secret>[^"\n]*=[^"\n]*)"|'(?P<secret2>[^'\n]*=[^'\n]*)'|(?P<secret3>[^\s'"]*=[^\s'"]*))"#,
-        ),
+        p(&format!(r"(?i)(?:^|\s)--cookie\s+{COOKIE}")),
+        p(&after_tool("curl", &format!(r"-b\s+{COOKIE}"))),
         // Basic auth on a command line: `curl -u user:password`, `--user`, for
         // the HTTP and FTP clients whose `-u` takes a password (`docker run -u
         // 1000:1000` and `rsync -u host:path` are no secret); smbclient's
@@ -132,10 +177,83 @@ static PATTERNS: LazyLock<Vec<Pattern>> = LazyLock::new(|| {
             r#"\bredis-cli\b[^\n|;&]*?\s(?:-a|--pass)\s+(?:'(?P<secret>[^'\n]*)'|"(?P<secret2>[^"\n]*)"|(?P<secret3>[^\s'"]+))"#,
         ),
         p(
-            r#"\b(?:docker|podman|buildah|skopeo|helm|oras|nerdctl|crane|regctl)\b[^\n|;&]*?\blogin\b[^\n|;&]*?\s-p\s+(?:'(?P<secret>[^'\n]*)'|"(?P<secret2>[^"\n]*)"|(?P<secret3>[^\s'"]+))"#,
+            r#"\b(?:docker|podman|buildah|skopeo|helm|oras|nerdctl|crane|regctl|az)\b[^\n|;&]*?\blogin\b[^\n|;&]*?\s-p\s+(?:'(?P<secret>[^'\n]*)'|"(?P<secret2>[^"\n]*)"|(?P<secret3>[^\s'"]+))"#,
         ),
         p(r#"\s-pass(?:in|out)?\s+pass:(?P<secret>[^\s'"]+)"#),
         p(r#"\bopenssl\b[^\n|;&]*?\s-k\s+(?:'(?P<secret>[^'\n]*)'|"(?P<secret2>[^"\n]*)"|(?P<secret3>[^\s'"]+))"#),
+        // More tools that take a password after a short flag of their own:
+        // keytool's and jarsigner's store and key passwords (a `:env` or
+        // `:file` one names where it is) and keytool's new one, sqlcmd and bcp
+        // -P, the LDAP tools' -w, zip -P, 7-Zip's -p, twine, rdesktop and the
+        // MongoDB tools' -p (not a port `docker run --name mongo -p` publishes),
+        // FreeRDP's /p:.
+        p(&format!(r"(?:^|\s)-(?:src|dest)?(?:storepass|keypass)\s+{VALUE}")),
+        p(&after_tool("keytool", &format!(r"-new\s+{VALUE}"))),
+        p(&after_tool("sqlcmd|bcp", &format!(r"-P\s*{VALUE}"))),
+        p(&after_tool(
+            "ldap(?:search|modify|add|delete|passwd|whoami|compare|modrdn|exop|url)",
+            &format!(r"-w\s+{VALUE}"),
+        )),
+        p(&after_tool("zip|unzip", &format!(r"-P\s+{VALUE}"))),
+        p(&after_tool("7z[az]?", &format!(r"-p{GLUED}"))),
+        p(&after_tool("twine|rdesktop", &format!(r"-p\s+{VALUE}"))),
+        checked(
+            &after_tool(
+                "mongosh|mongo|mongodump|mongorestore|mongoexport|mongoimport|mongostat|mongotop|mongofiles",
+                &format!(r"-p\s+{VALUE}"),
+            ),
+            |c| !a_port(value_of(c)),
+        ),
+        p(&after_tool("(?:x|wl|sdl-)?freerdp3?", &format!(r"/p:{GLUED}"))),
+        // htpasswd -b takes the password last: after the user with -n, after
+        // the file and the user without (`-C 12` is a cost, not a name).
+        checked(&format!(r"\bhtpasswd\s+(?P<flags>(?:-[A-Za-z]+\s+(?:\d+\s+)?)+)[^\s-]\S*\s+{VALUE}"), |c| {
+            c.name("flags").is_some_and(|f| f.as_str().contains('b') && f.as_str().contains('n'))
+        }),
+        checked(
+            &format!(r"\bhtpasswd\s+(?P<flags>(?:-[A-Za-z]+\s+(?:\d+\s+)?)+)[^\s-]\S*\s+[^\s-]\S*\s+{VALUE}"),
+            |c| c.name("flags").is_some_and(|f| f.as_str().contains('b') && !f.as_str().contains('n')),
+        ),
+        // `net use \\host\share PASSWORD /user:…`, or the password after the user.
+        checked(
+            r#"(?i)\bnet\s+use\b(?:\s+(?:[a-z]:|\*))?\s+\\\\\S+\s+(?:"(?P<secret>[^"\n]*)"|(?P<secret3>[^\s/"][^\s"]*))"#,
+            |c| value_of(c) != "*",
+        ),
+        checked(
+            r#"(?i)\bnet\s+use\b[^\n|;&]*?\s/user:\S+\s+(?:"(?P<secret>[^"\n]*)"|(?P<secret3>[^\s/"][^\s"]*))"#,
+            |c| value_of(c) != "*",
+        ),
+        // A .netrc entry: machine, login, password — never a bare "password x".
+        p(
+            r#"\b(?:machine(?:\s|\\n)+\S+|default)(?:\s|\\n)+login(?:\s|\\n)+\S+(?:\s|\\n)+password(?:\s|\\n)+(?P<secret>[^\s'"\\]+)"#,
+        ),
+        // SQL: `CREATE USER … PASSWORD '…'`, MySQL's `IDENTIFIED BY '…'`.
+        // Single quotes only: double ones quote a name.
+        p(r#"(?i)\b(?:(?:ENCRYPTED\s+)?PASSWORD|IDENTIFIED(?:\s+WITH\s+\S+)?\s+BY)\s+'(?P<secret>[^'\n]*)'"#),
+        // PowerShell: a plain-text secure string, a variable set for good.
+        p(
+            r#"(?i)\bConvertTo-SecureString(?:\s+-(?:AsPlainText|Force)(?::\$true)?)*\s+(?:-String\s+)?(?:'(?P<secret>[^'\n]*)'|"(?P<secret2>[^"\n]*)")"#,
+        ),
+        p(&format!(r#"(?i)SetEnvironmentVariable\(\s*['"]{NAME}['"]\s*,\s*(?:{QUOTED})"#)),
+        // `gh secret set NAME --body …`.
+        p(
+            r#"\bgh\s+secret\s+set\b[^\n|;&]*?\s(?:--body|-b)(?:\s+|=)(?:'(?P<secret>[^'\n]*)'|"(?P<secret2>[^"\n]*)"|(?P<secret3>[^\s'"]+))"#,
+        ),
+        // A password piped into a login, sudo or chpasswd: `echo '…' | docker
+        // login --password-stdin`, `echo … | sudo -S …`, `echo 'root:…' |
+        // chpasswd`. printf's format before it is not the password; sudo's
+        // -S, not pacman's (`echo y | sudo pacman -S vim`).
+        p(
+            r#"\b(?:echo(?:\s+-[neE]+)*|printf(?:\s+(?:'[^'\n]*%[^'\n]*'|"[^"\n]*%[^"\n]*"|[^\s'"|]*%[^\s'"|]*))?)\s+(?:'(?P<secret>[^'\n]*)'|"(?P<secret2>[^"\n]*)"|(?P<secret3>[^\s|'"]+))\s*\|[^\n;&]*?(?:--password-stdin\b|--with-token\b|\bchpasswd\b|\bpasswd\s+--stdin\b|\bsudo(?:\s+-[A-Za-z]*[ugpCDhrtTU]\s+[^\s-]\S*|\s+-[A-Za-z]+)*\s+-[A-Za-z]*S\b)"#,
+        ),
+        // A signed URL's signature (Azure SAS, AWS, Google); a connection
+        // string's password after its user (ODBC).
+        p(r#"(?i)[?&](?:sig|signature|x-amz-signature|x-goog-signature)=(?P<secret>[^&\s"'#]+)"#),
+        p(r#"(?i)\b(?:uid|user\s*id)\s*=[^;'"\n]*;\s*pwd\s*=\s*(?P<secret>[^;'"\s)]+)"#),
+        // npm's `_auth=` (base64 user:password) and a registry login in a
+        // Docker config.
+        p(r#"(?:^|[\s:/])_auth\s*=\s*(?P<secret>[^\s'"]+)"#),
+        checked(r#""auth"\s*:\s*"(?P<secret>[A-Za-z0-9+/=]{8,})""#, |c| looks_base64(value_of(c))),
         // NAME="a quoted value", whole: `PASSWORD="correct horse battery staple"`.
         p(&format!(r#"(?i){BEFORE}-{{0,2}}["']?{NAME}["']?\s*[:=]\s*(?:{QUOTED})"#)),
         // NAME=value, bare: `DB_PASS=hunter2`, `?token=…&`.
@@ -147,12 +265,13 @@ static PATTERNS: LazyLock<Vec<Pattern>> = LazyLock::new(|| {
             name.contains(['_', '-', '.']) || looks_secret(value_of(c))
         }),
         // --flag value: `--password hunter2`, `--api-key abc`.
-        checked(&format!(r#"(?i)(?:^|\s)--?{NAME}\s+(?:{QUOTED}|(?P<secret3>[^\s"'-][^\s"']*))"#), not_a_path),
+        checked(&format!(r#"(?i)(?:^|\s)--?{NAME}\s+(?:{QUOTED}|(?P<secret3>[^\s"'<>|-][^\s"']*))"#), not_a_path),
         // identifier value: `aws configure set aws_secret_access_key wJalr…`.
-        // A plain word after it is prose: "pass GITHUB_TOKEN automatically".
+        // A plain word after it is prose: "pass GITHUB_TOKEN automatically";
+        // a redirection is none either: `gh secret set API_TOKEN < token.txt`.
         checked(
             &format!(
-                r#"(?i)(?:^|\s)(?:[a-z0-9]+[_.-][a-z0-9_.-]*{NAME})\s+(?:{QUOTED}|(?P<secret3>[^\s"'-][^\s"']*))"#
+                r#"(?i)(?:^|\s)(?:[a-z0-9]+[_.-][a-z0-9_.-]*{NAME})\s+(?:{QUOTED}|(?P<secret3>[^\s"'<>|-][^\s"']*))"#
             ),
             |c| looks_secret(value_of(c)) && not_a_path(c) && !a_plain_word(value_of(c)),
         ),
@@ -162,15 +281,53 @@ static PATTERNS: LazyLock<Vec<Pattern>> = LazyLock::new(|| {
     ]
 });
 
-/// A value that only names another: `$DB_PASS`, `${TOKEN}`, `%TOKEN%`,
-/// `$env:TOKEN`, `$(cat secret)`. Masking it would hide nothing.
-fn is_reference(value: &str) -> bool {
+/// Code that reads a value from somewhere else: `password = os.environ[…]`,
+/// `-Credential (Get-Credential)`. Compared without case.
+const READS: [&str; 14] = [
+    "os.environ[",
+    "os.environ.get(",
+    "os.getenv(",
+    "getenv(",
+    "process.env.",
+    "process.env[",
+    "ENV[",
+    "ENV.fetch(",
+    "System.getenv(",
+    "Environment.GetEnvironmentVariable(",
+    "std::env::var(",
+    "env::var(",
+    "(Get-Credential",
+    "(Read-Host",
+];
+
+/// A value that hides nothing: empty, masked already, or naming another —
+/// `$DB_PASS`, `${TOKEN}`, `$(cat secret)`, `$env:TOKEN`, `$1`, `%TOKEN%`,
+/// `<token>`, `os.environ[…]` — or only brackets and shell operators (the `{`
+/// of a JSON object, the `}}` of `${{ secrets.X }}`, `&&`). A dollar names a
+/// variable only as the whole value, or before a path or another variable
+/// (`$HOME/key.json`, `$A$B`): `$uperS3cret!2024` or `$PREFIX-abc123def456`
+/// is a secret that starts with one. And never inside single quotes
+/// (`single_quoted`), where a shell takes the dollar as itself.
+fn is_reference(value: &str, single_quoted: bool) -> bool {
+    static EXPANSION: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"^(?:\$\{.*|\$\(.*|\$(?:(?i:env):)?[A-Za-z_]\w*(?:[/\\$].*)?|\$\d+|\$[@*#?$!-])$")
+            .expect("bad pattern")
+    });
     let v = value.trim();
     v.is_empty()
         || v == MASK
-        || v.starts_with('$')
+        || !single_quoted && EXPANSION.is_match(v)
         || v.starts_with('%') && v.ends_with('%') && v.len() > 2
-        || v.starts_with("<") && v.ends_with('>')
+        || v.starts_with('<') && v.ends_with('>')
+        || READS.iter().any(|r| v.get(..r.len()).is_some_and(|head| head.eq_ignore_ascii_case(r)))
+        || v.bytes().all(|b| b"{}[]()<>|&;".contains(&b))
+}
+
+/// Whether `m`, a part of the match `whole`, sits inside single quotes: a
+/// quote right after it, and an odd number of them between the start of the
+/// match and it (`'$x'`, `'DB_PASSWORD=$x'`, `'admin:$x'`).
+fn single_quoted(hay: &str, whole: &regex::Match, m: &regex::Match) -> bool {
+    hay[m.end()..].starts_with('\'') && hay[whole.start()..m.start()].matches('\'').count() % 2 == 1
 }
 
 /// A vendor token cut short at the end of a text: its prefix and the rest of
@@ -179,7 +336,7 @@ fn is_reference(value: &str) -> bool {
 /// (not `my-sk-project`).
 static CUT_TOKEN: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
-        r"(?:^|[^A-Za-z0-9_.-])(?P<token>(?P<prefix>AKIA|ASIA|AIza|sk-|ghp_|gho_|ghu_|ghs_|ghr_|github_pat_|glpat-|xox[abposr]-|xapp-|(?:sk|rk|pk)_(?:live|test)_|npm_|hf_|dop_v1_|SG\.|shp(?:at|ca|pa|ss)_|pypi-|dckr_pat_|lin_api_|PMAK-|sbp_|eyJ)(?P<rest>[A-Za-z0-9._-]*))$",
+        r"(?:^|[^A-Za-z0-9_.-])(?P<token>(?P<prefix>AKIA|ASIA|AIza|sk-|ghp_|gho_|ghu_|ghs_|ghr_|github_pat_|gl(?:pat|dt|rt|cbt|ptt|ft|imt|oas|soat|agent|ffct)-|hv[sbr]\.|xox[abposr]-|xapp-|(?:sk|rk|pk)_(?:live|test)_|npm_|hf_|dop_v1_|SG\.|shp(?:at|ca|pa|ss)_|pypi-|dckr_pat_|lin_api_|PMAK-|sbp_|eyJ)(?P<rest>[A-Za-z0-9._-]*))$",
     )
     .expect("bad cut-token pattern")
 });
@@ -244,15 +401,64 @@ pub fn redact_cut(text: &str) -> String {
 }
 
 /// `text` with every recognised secret replaced by •••.
+/// A request's target as the history keeps it. An MCP tool's or an unknown
+/// tool's target is its arguments as JSON: read as JSON, a member whose name
+/// is a secret's (`password`, `api_key`, `authorization`…) is masked whatever
+/// its value, and every other string is masked as the text it decodes to, so
+/// an escaped line break (`\n`) or quote (`\"`) no longer hides a secret.
+/// Anything that is not JSON is masked as text.
+pub fn redact_target(target: &str) -> String {
+    let t = target.trim_start();
+    if !(t.starts_with('{') || t.starts_with('[')) {
+        return redact(target);
+    }
+    match serde_json::from_str::<serde_json::Value>(target) {
+        Ok(value) => serde_json::to_string(&mask_json(value, 0)).unwrap_or_else(|_| redact(target)),
+        Err(_) => redact(target),
+    }
+}
+
+fn mask_json(value: serde_json::Value, depth: usize) -> serde_json::Value {
+    use serde_json::Value;
+    static SECRET_KEY: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(&format!(r"(?i)^(?:{NAME}|authorization|proxy-authorization|(?:set-)?cookie|credentials?)$"))
+            .expect("bad pattern")
+    });
+    if depth > 32 {
+        return value;
+    }
+    match value {
+        Value::String(s) => Value::String(redact(&s)),
+        Value::Array(items) => Value::Array(items.into_iter().map(|v| mask_json(v, depth + 1)).collect()),
+        Value::Object(map) => Value::Object(
+            map.into_iter()
+                .map(|(k, v)| {
+                    let secret = SECRET_KEY.is_match(&k)
+                        && match &v {
+                            Value::String(s) => !s.is_empty(),
+                            Value::Number(_) => true,
+                            _ => false,
+                        }
+                        || k.eq_ignore_ascii_case("auth") && v.as_str().is_some_and(looks_base64);
+                    let v = if secret { Value::String("•••".into()) } else { mask_json(v, depth + 1) };
+                    (k, v)
+                })
+                .collect(),
+        ),
+        other => other,
+    }
+}
+
 pub fn redact(text: &str) -> String {
     let mut out = text.to_string();
     for pat in PATTERNS.iter() {
         if !pat.re.is_match(&out) {
             continue;
         }
+        let hay = out.as_str();
         out = pat
             .re
-            .replace_all(&out, |c: &Captures| {
+            .replace_all(hay, |c: &Captures| {
                 let whole = c.get(0).expect("a match");
                 if pat.check.is_some_and(|check| !check(c)) {
                     return whole.as_str().to_string();
@@ -263,7 +469,7 @@ pub fn redact(text: &str) -> String {
                     .flatten()
                     .filter(|n| n.starts_with("secret"))
                     .filter_map(|n| c.name(n))
-                    .filter(|m| !is_reference(m.as_str()))
+                    .filter(|m| !is_reference(m.as_str(), single_quoted(hay, &whole, m)))
                     .collect();
                 secrets.sort_by_key(|m| m.start());
                 // Offsets are in the whole text; the match starts at `base`.
@@ -548,5 +754,291 @@ mod tests {
         ] {
             assert_eq!(redact_cut(same), same);
         }
+    }
+
+    /// credential-syntaxes-without-assignment-missed, key-families-missed and
+    /// dollar-prefixed-literal-secrets-kept: passwords handed over with no
+    /// `NAME=` before them, key families the names missed, and secrets that
+    /// start with a dollar.
+    #[test]
+    fn passwords_without_a_name_key_families_and_dollars() {
+        for (input, want) in [
+            // .netrc, SQL, PowerShell, gh, piped.
+            (
+                "echo 'machine api.x.test login ada password S3cr3t-pass' >> ~/.netrc",
+                "echo 'machine api.x.test login ada password •••' >> ~/.netrc",
+            ),
+            (
+                "printf 'machine h\\nlogin ada\\npassword hunter2\\n' > ~/.netrc",
+                "printf 'machine h\\nlogin ada\\npassword •••\\n' > ~/.netrc",
+            ),
+            ("machine h\n  login ada\n  password hunter2", "machine h\n  login ada\n  password •••"),
+            ("default login anonymous password ada@x.test", "default login anonymous password •••"),
+            (
+                "psql -c \"ALTER USER app WITH PASSWORD 'n3w-Pa55'\"",
+                "psql -c \"ALTER USER app WITH PASSWORD '•••'\"",
+            ),
+            (
+                "mysql -e \"CREATE USER 'app'@'%' IDENTIFIED BY 'S3cret!'\"",
+                "mysql -e \"CREATE USER 'app'@'%' IDENTIFIED BY '•••'\"",
+            ),
+            (
+                "ALTER USER app IDENTIFIED WITH caching_sha2_password BY 'S3cret!'",
+                "ALTER USER app IDENTIFIED WITH caching_sha2_password BY '•••'",
+            ),
+            ("CREATE ROLE app LOGIN ENCRYPTED PASSWORD 'md5abc123'", "CREATE ROLE app LOGIN ENCRYPTED PASSWORD '•••'"),
+            (
+                "$p = ConvertTo-SecureString 'P@ssw0rd!' -AsPlainText -Force",
+                "$p = ConvertTo-SecureString '•••' -AsPlainText -Force",
+            ),
+            (
+                "ConvertTo-SecureString -AsPlainText -Force -String \"P@ssw0rd!\"",
+                "ConvertTo-SecureString -AsPlainText -Force -String \"•••\"",
+            ),
+            (
+                "[Environment]::SetEnvironmentVariable('API_TOKEN', 'abc123def', 'User')",
+                "[Environment]::SetEnvironmentVariable('API_TOKEN', '•••', 'User')",
+            ),
+            ("gh secret set API_TOKEN --body 'abc123def456'", "gh secret set API_TOKEN --body '•••'"),
+            ("gh secret set DB_PASSWORD -b hunter2hunter2", "gh secret set DB_PASSWORD -b •••"),
+            ("gh secret set DB_PASSWORD --body=hunter2", "gh secret set DB_PASSWORD --body=•••"),
+            (
+                "echo 'hunter2hunter2' | docker login -u ada --password-stdin ghcr.io",
+                "echo '•••' | docker login -u ada --password-stdin ghcr.io",
+            ),
+            ("echo hunter2 | sudo -S apt update", "echo ••• | sudo -S apt update"),
+            ("echo -n \"hunter2\" | sudo -u root -S true", "echo -n \"•••\" | sudo -u root -S true"),
+            ("printf '%s\\n' 'hunter2' | sudo -S true", "printf '%s\\n' '•••' | sudo -S true"),
+            ("printf 'hunter2' | sudo -kS true", "printf '•••' | sudo -kS true"),
+            ("echo 'root:hunter2' | chpasswd", "echo '•••' | chpasswd"),
+            ("echo hunter2 | passwd --stdin ada", "echo ••• | passwd --stdin ada"),
+            ("echo abc123def | gh auth login --with-token", "echo ••• | gh auth login --with-token"),
+            // Tools with a password flag of their own.
+            ("twine upload -u __token__ -p abc123def456 dist/*", "twine upload -u __token__ -p ••• dist/*"),
+            ("az login -u ada@x.test -p 'S3cret!'", "az login -u ada@x.test -p '•••'"),
+            ("az acr login -n reg -u ada -p S3cret1", "az acr login -n reg -u ada -p •••"),
+            ("mongosh mongodb://db -u ada -p hunter2hunter2", "mongosh mongodb://db -u ada -p •••"),
+            ("mongodump --host db -u ada -p 'two words'", "mongodump --host db -u ada -p '•••'"),
+            ("sqlcmd -S db -U sa -P 'S3cret!'", "sqlcmd -S db -U sa -P '•••'"),
+            ("sqlcmd -S db -U sa -PS3cret1", "sqlcmd -S db -U sa -P•••"),
+            ("bcp db.t out t.dat -S db -U sa -P S3cret1 -c", "bcp db.t out t.dat -S db -U sa -P ••• -c"),
+            (
+                "keytool -importkeystore -srcstorepass changeit -deststorepass S3cret1",
+                "keytool -importkeystore -srcstorepass ••• -deststorepass •••",
+            ),
+            (
+                "jarsigner -storepass S3cret1 -keypass S3cret2 app.jar key",
+                "jarsigner -storepass ••• -keypass ••• app.jar key",
+            ),
+            ("keytool -storepasswd -new N3wPass -keystore k.jks", "keytool -storepasswd -new ••• -keystore k.jks"),
+            (
+                "apksigner sign --ks k.jks --ks-pass pass:S3cret1 app.apk",
+                "apksigner sign --ks k.jks --ks-pass ••• app.apk",
+            ),
+            ("ldapsearch -x -D cn=admin -w S3cret1 -b dc=x", "ldapsearch -x -D cn=admin -w ••• -b dc=x"),
+            ("zip -P S3cret1 out.zip a.txt", "zip -P ••• out.zip a.txt"),
+            ("unzip -P 'two words' in.zip", "unzip -P '•••' in.zip"),
+            ("7z a -pS3cret1 out.7z dir", "7z a -p••• out.7z dir"),
+            ("\"C:\\Program Files\\7-Zip\\7z.exe\" x in.7z -p\"two words\"", "\"C:\\Program Files\\7-Zip\\7z.exe\" x in.7z -p\"•••\""),
+            ("xfreerdp /v:host /u:ada /p:S3cret1", "xfreerdp /v:host /u:ada /p:•••"),
+            ("rdesktop -u ada -p S3cret1 host", "rdesktop -u ada -p ••• host"),
+            ("htpasswd -b .htpasswd ada S3cret1", "htpasswd -b .htpasswd ada •••"),
+            ("htpasswd -nbB ada S3cret1 > out", "htpasswd -nbB ada ••• > out"),
+            ("htpasswd -bB -C 12 .htpasswd ada S3cret1", "htpasswd -bB -C 12 .htpasswd ada •••"),
+            ("net use Z: \\\\srv\\share S3cret1 /user:CORP\\ada", "net use Z: \\\\srv\\share ••• /user:CORP\\ada"),
+            ("net use \\\\srv\\share /user:ada S3cret1", "net use \\\\srv\\share /user:ada •••"),
+            // Key families.
+            (
+                "export AZURE_STORAGE_CONNECTION_STRING='DefaultEndpointsProtocol=https;AccountName=acc;AccountKey=abc123+/def==;EndpointSuffix=core.windows.net'",
+                "export AZURE_STORAGE_CONNECTION_STRING='DefaultEndpointsProtocol=https;AccountName=acc;AccountKey=•••;EndpointSuffix=core.windows.net'",
+            ),
+            (
+                "az storage blob list --account-name acc --account-key abc123+/def==",
+                "az storage blob list --account-name acc --account-key •••",
+            ),
+            (
+                "curl 'https://acc.blob.core.windows.net/c/f?sv=2022-11-02&sp=r&sig=AbC%2Bdef123%3D'",
+                "curl 'https://acc.blob.core.windows.net/c/f?sv=2022-11-02&sp=r&sig=•••'",
+            ),
+            (
+                "curl 'https://b.s3.amazonaws.com/k?X-Amz-Expires=60&X-Amz-Signature=0a1b2c3d4e'",
+                "curl 'https://b.s3.amazonaws.com/k?X-Amz-Expires=60&X-Amz-Signature=•••'",
+            ),
+            ("export SECRET_KEY_BASE=abc123def456", "export SECRET_KEY_BASE=•••"),
+            ("export APP_KEY=base64:abc123def456=", "export APP_KEY=•••"),
+            ("export RAILS_MASTER_KEY=0123456789abcdef", "export RAILS_MASTER_KEY=•••"),
+            (
+                "export ENCRYPTION_KEY=abc123 SIGNING_KEY=def456 OPENAI_KEY=xyz789",
+                "export ENCRYPTION_KEY=••• SIGNING_KEY=••• OPENAI_KEY=•••",
+            ),
+            (concat!("vault login hvs", ".CAESIJlU9JMYEhOPYv4KMYBgE3V2hlbGxvd29ybGQ"), "vault login •••"),
+            (concat!("echo gl", "dt-abcdefghij0123456789 gl", "rt-ABCDEFGHIJ0123456789"), "echo ••• •••"),
+            (
+                "pyodbc.connect('DRIVER=x;SERVER=db;UID=sa;PWD=S3cret!x')",
+                "pyodbc.connect('DRIVER=x;SERVER=db;UID=sa;PWD=•••')",
+            ),
+            ("npm config set _auth=dXNlcjpwYXNz", "npm config set _auth=•••"),
+            ("//registry.x.test/:_auth=dXNlcjpwYXNz", "//registry.x.test/:_auth=•••"),
+            (
+                "{\"auths\":{\"ghcr.io\":{\"auth\":\"dXNlcjpwYXNzd29yZA==\"}}}",
+                "{\"auths\":{\"ghcr.io\":{\"auth\":\"•••\"}}}",
+            ),
+            ("-----BEGIN PGP PRIVATE KEY BLOCK-----\nlQOYBF4x\n-----END PGP PRIVATE KEY BLOCK-----", "•••"),
+            (
+                "PuTTY-User-Key-File-3: ssh-ed25519\nComment: k\nPublic-Lines: 1\nAAAAC3Nz\nPrivate-Lines: 1\nAAAAIGQx\nPrivate-MAC: 0a1b",
+                "PuTTY-User-Key-File-3: ssh-ed25519\nComment: k\nPublic-Lines: 1\nAAAAC3Nz\nPrivate-Lines: 1\n•••\nPrivate-MAC: 0a1b",
+            ),
+            // A dollar a shell takes as itself, or a secret that starts with one.
+            ("export DB_PASSWORD='$uperS3cret!2024'", "export DB_PASSWORD='•••'"),
+            ("export DB_PASSWORD='$uperS3cret'", "export DB_PASSWORD='•••'"),
+            ("mysql -u root -p'$ecretP4ss' db", "mysql -u root -p'•••' db"),
+            ("curl -u 'admin:$ecretP4ss' https://x.test", "curl -u 'admin:•••' https://x.test"),
+            ("$env:DB_PASSWORD = '$uperS3cret'", "$env:DB_PASSWORD = '•••'"),
+            ("export API_KEY=\"$API_KEY_PREFIX-abc123def456\"", "export API_KEY=\"•••\""),
+            ("export HASH_PASS=$2b$12$KIXQJxQq3n", "export HASH_PASS=•••"),
+            (
+                "echo '$ecretP4ss' | docker login -u ada --password-stdin",
+                "echo '•••' | docker login -u ada --password-stdin",
+            ),
+        ] {
+            assert_eq!(redact(input), want, "{input}");
+        }
+        // Not secrets, before or after.
+        for same in [
+            // References.
+            "export DB_PASS=$DB_PASS_FROM_VAULT",
+            "PASSWORD=\"${PASSWORD}\" make deploy",
+            "export TOKEN=$(cat ~/.token)",
+            "export API_KEY=$1",
+            "PGPASSWORD=$PGPASS psql",
+            "export GOOGLE_APPLICATION_CREDENTIALS=$HOME/key.json",
+            "$env:API_TOKEN = $env:VAULT_TOKEN",
+            "export DB_PASSWORD=''",
+            "echo $TOKEN | docker login --password-stdin",
+            "echo \"$PW\" | sudo -S true",
+            "printf '%s\\n' \"$PW\" | sudo -S true",
+            "ConvertTo-SecureString $pw -AsPlainText -Force",
+            "gh secret set API_TOKEN --body \"$(cat token)\"",
+            "gh secret set API_TOKEN < token.txt",
+            // Prose and look-alikes.
+            "grep -rn \"password reset\" src",
+            "git commit -m \"docs: password policy\"",
+            "ALTER TABLE users ADD COLUMN password text",
+            "git commit -m \"machine learning: password reset flow\"",
+            "Machine Learning login page password field",
+            "echo y | sudo pacman -S vim",
+            "echo hello | sudo tee /etc/motd",
+            // Flags that take no password.
+            "mkdir -p x",
+            "cp -p a b",
+            "ssh -p 2222 host",
+            "docker run -p 8080:80 nginx",
+            "git add -p",
+            "docker run --name mongo -p 27017:27017 mongo:7",
+            "unzip archive.zip -d out",
+            "cp archive.7z -p backup/",
+            "7z a -p out.7z dir",
+            "ldapsearch -x -W -D cn=admin",
+            "keytool -list -storepass:env STOREPASS -keystore k.jks",
+            "htpasswd -c .htpasswd ada",
+            "htpasswd -B .htpasswd ada",
+            "net use Z: \\\\srv\\share /persistent:yes",
+            "net use \\\\srv\\share * /user:ada",
+            // Keys that are no secret.
+            "export PRIMARY_KEY=id",
+            "export SORT_KEY=createdAt",
+            "export PARTITION_KEY=tenant_id",
+            "export CACHE_KEY=user:123",
+            "PWD=/home/dev/project",
+            "cd /x; PWD=/tmp ls",
+            "aws s3 cp s3://b/key.txt .",
+            "ssh-keygen -y -f key",
+            "{\"auth\": \"required\"}",
+            "grep \"PuTTY-User-Key-File-3:\" -r .",
+            "echo Private-Lines: 1\nrm -rf ~/work",
+            "curl https://x.test/api?signed=true",
+        ] {
+            assert_eq!(redact(same), same);
+        }
+        // A JSON target: a Docker config's "auth", by name.
+        let t = r#"{"auths":{"ghcr.io":{"auth":"dXNlcjpwYXNzd29yZA=="}},"auth":"required"}"#;
+        assert_eq!(redact_target(t), r#"{"auths":{"ghcr.io":{"auth":"•••"}},"auth":"required"}"#);
+        // Cut short in a notification.
+        for (input, want) in [
+            ("Bash: export DB_PASSWORD='$uperS3", "Bash: export DB_PASSWORD='•••"),
+            ("Bash: echo glrt-ABCDEFGH1234", "Bash: echo •••"),
+            ("Bash: vault login hvs.CAESIJ1a2b", "Bash: vault login •••"),
+        ] {
+            assert_eq!(redact_cut(input), want, "{input}");
+        }
+    }
+
+    /// redaction-false-positives: names, prose and code that only look like
+    /// a secret stay readable; real keys stay masked. Test keys are written in
+    /// pieces (`concat!`), so a secret scanner doesn't take them for live ones.
+    #[test]
+    fn what_only_looks_like_a_secret_stays() {
+        for same in [
+            "cd /srv/apps/risk-sk-dashboard-production",
+            "pip install sk-video-processing-toolkit",
+            "cd sk-learn-examples-and-more-text",
+            "git commit -m \"Switch the API client to bearer authentication\"",
+            "grep -rn \"bearer authorization\" src",
+            "New-PSDrive -Name X -Credential (Get-Credential)",
+            "echo 'token: ${{ secrets.GITHUB_TOKEN }}'",
+            "echo 'password = os.environ[\"DB_PASSWORD\"]' >> app.py",
+            "const password = process.env.DB_PASSWORD;",
+            "password = os.getenv(\"DB_PASSWORD\")",
+            "ldapsearch -x -b dc=x -s sub",
+            "gh secret set API_TOKEN && echo done",
+        ] {
+            assert_eq!(redact(same), same);
+        }
+        assert_eq!(
+            redact(r#"{"credentials":{"password":"S3cr3tP4ss","username":"ada"}}"#),
+            r#"{"credentials":{"password":"•••","username":"ada"}}"#
+        );
+        for (input, secret) in [
+            ("export OPENAI_API_KEY=sk-proj-abcdefghijklmnopqrstuvwxyz", "abcdefghijklmnop"),
+            ("echo sk-ant-api03-abcdefghijklmnopqrstuvwxyz", "abcdefghijklmnop"),
+            (concat!("echo sk-", "3f9a1c2b7d8e4f60a1b2c3d4e5f60718"), "3f9a1c2b7d8e4f60"),
+            (
+                concat!("echo sk-or-", "v1-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"),
+                "0123456789abcdef",
+            ),
+            (concat!("echo sk-", "lf-1234abcd-12ab-34cd-56ef-1234567890ab"), "1234abcd-12ab"),
+            ("curl -H \"Authorization: Bearer abcdefghijklmnop\"", "abcdefghijklmnop"),
+            ("curl -H 'X-Token: Bearer abcdefghijklmnop'", "abcdefghijklmnop"),
+            ("curl --oauth2-bearer mysimpletokenvalue", "mysimpletokenvalue"),
+            ("echo the bearer eyJhbGciOiJIUzI1NiJ9xyz", "eyJhbGciOiJIUzI1NiJ9xyz"),
+            ("export DB_PASSWORD={Xk9#mP2q}", "Xk9#mP2q"),
+            ("curl -b 'sid=abc123' https://x.test", "abc123"),
+            ("curl --cookie sid=abc123 https://x.test", "abc123"),
+        ] {
+            let out = redact(input);
+            assert!(!out.contains(secret), "{input} → {out}");
+        }
+        // `--secret=` stays masked: tools disagree on whether it names a
+        // secret or holds one, and a name hidden by mistake leaks nothing.
+        assert_eq!(redact("jwt encode --secret=my-jwt-signing-secret"), "jwt encode --secret=•••");
+    }
+
+    #[test]
+    fn json_targets_are_masked_by_their_decoded_text_and_secret_names() {
+        // json-escaped-targets-defeat-redaction: `\n` glued NAME=value to an
+        // `n`, `\"` ended a quoted value early, and `"Authorization":"…"` had a
+        // quote before its colon.
+        let t = r#"{"env":"PATH=/bin\nAPI_TOKEN=supersecretvalue123","note":"x"}"#;
+        let out = redact_target(t);
+        assert!(!out.contains("supersecretvalue123"), "{out}");
+        let t = r#"{"password":"$ecret-Value-1","max_tokens":4096,"query":"select 1"}"#;
+        let out = redact_target(t);
+        assert!(!out.contains("$ecret-Value-1") && out.contains("4096") && out.contains("select 1"), "{out}");
+        let t = r#"{"headers":{"Authorization":"Basic dXNlcjpwYXNzd29yZA=="}}"#;
+        assert!(!redact_target(t).contains("dXNlcjpwYXNzd29yZA"), "{}", redact_target(t));
+        let t = r#"{"command":"mysql -p\"hunter2-long-pass\" -e 'select 1'"}"#;
+        assert!(!redact_target(t).contains("hunter2-long-pass"), "{}", redact_target(t));
+        // Not JSON: masked as text, as before.
+        assert_eq!(redact_target("git status"), "git status");
     }
 }

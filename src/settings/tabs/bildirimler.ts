@@ -9,11 +9,24 @@ import { h } from "../../ui/dom";
 import { api } from "../api";
 import { t, type MsgKey } from "../i18n";
 import { icon } from "../icons";
-import { app, rerender, type Tab } from "../nav";
-import { onSaved, settings, update } from "../store";
+import { announce, app, rerender, type Tab } from "../nav";
+import { onSaveState, onSaved, settings, update } from "../store";
 import { button, card, checkbox, fmtMinutes, fmtPct, kbd, notice, row, select, slider, toggle } from "../ui";
 
-const SOUNDS: SoundName[] = ["approval", "danger", "finish", "error", "hoot", "allow", "deny", "peek", "open", "close"];
+const SOUNDS: SoundName[] = [
+  "approval",
+  "danger",
+  "finish",
+  "error",
+  "focus",
+  "reminder",
+  "hoot",
+  "allow",
+  "deny",
+  "peek",
+  "open",
+  "close",
+];
 
 const TOAST_EVENTS = ["approval", "finished", "error", "waiting"] as const;
 
@@ -23,6 +36,8 @@ const HOTKEYS: (keyof Hotkeys)[] = ["toggle", "assistant", "deny", "allow", "dnd
 
 let statuses: HotkeyStatus[] | null = null;
 let hotkeysDirty = false;
+/** The last save with a shortcut edit in it failed. */
+let hotkeysSaveFailed = false;
 /** Key of the last test-notification result, so it follows a language switch. */
 let testResult: MsgKey | null = null;
 
@@ -31,21 +46,31 @@ async function loadStatuses() {
   rerender("bildirimler");
 }
 
-onSaved(() => {
-  if (!hotkeysDirty) return;
+// A failed save registers the shortcuts all the same: lib.rs apply_settings
+// applies them before it writes settings.json (save_failed, settings_unreadable).
+// So the statuses are read again after either outcome, and a row whose edit
+// never reached Rust says the save failed instead of "Saving…" for good.
+function afterSave(failed: boolean) {
+  if (!hotkeysDirty && !hotkeysSaveFailed) return;
   hotkeysDirty = false;
+  hotkeysSaveFailed = failed;
   window.setTimeout(() => void loadStatuses(), 300);
+}
+onSaved(() => afterSave(false));
+onSaveState((state) => {
+  if (state === "error") afterSave(true);
 });
 
 // ── Recorder ──────────────────────────────────────────────────────────────────
 //
-// What is recorded has to be what Rust registers. hotkeys.rs hands the
-// accelerator ("Ctrl+Alt+Z") to global-hotkey 0.8, which turns the key into a
-// `Code` and registers it per OS:
+// What is recorded has to be what Rust registers. hotkeys.rs turns the
+// accelerator ("Ctrl+Alt+Z") into a `Code` with global-hotkey 0.8's parser and
+// registers it per OS:
 // - Windows: RegisterHotKey with a virtual key (Code::KeyZ → VK_Z). Letter VKs
 //   follow the active layout's labels: on German QWERTZ, VK_Z is the key
 //   labelled Z, where a US keyboard has Y.
-// - Linux (X11): a grab on the first key whose keysyms include the letter
+// - Linux (X11): Nobi's own grab (hotkeys/x11.rs, which finds keys as
+//   global-hotkey does) on the first key whose keysyms include the letter
 //   (Code::KeyZ → XK_Z): again the key labelled Z.
 // - macOS: the physical key code (Code::KeyZ → kVK_ANSI_Z), the key in the US
 //   Z position whatever is printed on it.
@@ -80,7 +105,7 @@ async function loadLayoutMap(): Promise<void> {
   }
 }
 
-/** Punctuation whose key global-hotkey finds by label on Windows (VK_OEM_COMMA…) and X11 (keysyms). */
+/** Punctuation whose key is found by label on Windows (VK_OEM_COMMA…) and X11 (keysyms). */
 const LABELLED_PUNCT: Record<string, string> = { ",": "Comma", ".": "Period", "-": "Minus" };
 
 function hasLabel(map: LayoutMap, ch: string): boolean {
@@ -275,7 +300,17 @@ function recorder(action: keyof Hotkeys, label: string): HTMLElement {
     { class: "rec-wrap" },
     btn,
     value
-      ? button("", { kind: "subtle", small: true, icon: "close", title: t("hk.clear"), onClick: () => set("") })
+      ? button("", {
+          kind: "subtle",
+          small: true,
+          icon: "close",
+          title: t("hk.clear"),
+          onClick: () => {
+            set("");
+            // The × goes with the shortcut; the keyboard stays on its row.
+            document.querySelector<HTMLElement>(`[data-fk="hk:${action}"]`)?.focus({ preventScroll: true });
+          },
+        })
       : null,
     err,
   );
@@ -300,6 +335,8 @@ function hotkeysCard(): HTMLElement {
             h("span", { class: "verbatim", text: st.error ?? t("hk.failed") }),
           );
     } else if (accel && hotkeysDirty) status = h("span", { class: "hk-status muted" }, t("common.saving"));
+    else if (accel && hotkeysSaveFailed)
+      status = h("span", { class: "hk-status bad" }, icon("warn", 13), t("common.saveFailed"));
     return h(
       "div",
       { class: `hk-row${action === "allow" ? " hk-allow" : ""}` },
@@ -490,7 +527,7 @@ function render(): HTMLElement {
           "data-fk": `play:${name}`,
           onclick: () => {
             Sound.setVolume(settings().soundVolume);
-            Sound.force(name);
+            Sound.preview(name);
           },
         },
         icon("play", 14),
@@ -650,17 +687,19 @@ function render(): HTMLElement {
             kind: "subtle",
             small: true,
             icon: "play",
+            fk: "toasts:test",
             onClick: async () => {
               const shown = await api.notify("approval", "Nobi", t("toasts.testBody"), false);
               testResult = shown ? "toasts.sent" : shown === false ? "toasts.notShown" : "toasts.onlyInApp";
               rerender("bildirimler");
+              announce(t(testResult));
             },
           }),
         ],
       },
       row(
         t("toasts.title"),
-        null,
+        t("toasts.titleHint"),
         toggle(
           s.toastEnabled,
           (v) => {

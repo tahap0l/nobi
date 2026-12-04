@@ -1,3 +1,9 @@
+; Copyright (c) 2017 - Present Tauri Apps Contributors (Tauri's template,
+; Apache-2.0 OR MIT: https://github.com/tauri-apps/tauri). Nobi takes it under
+; the MIT License, and its changes are under Nobi's own; see LICENSE and
+; NOTICE.md.
+; SPDX-License-Identifier: MIT
+;
 ; Nobi's copy of Tauri's NSIS template (tauri-cli 2.12.4,
 ; crates/tauri-bundler/src/bundle/windows/nsis/installer.nsi). Five changes,
 ; each marked "Nobi:": the welcome and finish pages get a SHOW / LEAVE

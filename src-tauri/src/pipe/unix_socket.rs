@@ -292,4 +292,63 @@ mod tests {
         drop((ours, theirs));
         let _ = std::fs::remove_dir_all(&dir);
     }
+
+    /// A folder of the test's own under the temporary folder, removed at the end.
+    struct Scratch(PathBuf);
+
+    impl Scratch {
+        fn new(name: &str) -> Self {
+            let dir = std::env::temp_dir().join(format!("nobi-{name}-{}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&dir);
+            Scratch(dir)
+        }
+    }
+
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn mode(path: &Path) -> u32 {
+        std::fs::symlink_metadata(path).unwrap().permissions().mode() & 0o777
+    }
+
+    #[test]
+    fn the_socket_folder_is_made_private_and_has_to_be_a_folder() {
+        let scratch = Scratch::new("socket-dir");
+        let dir = scratch.0.join("state");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o755)).unwrap();
+        private_dir(&dir).unwrap();
+        assert_eq!(mode(&dir), 0o700);
+        // A link to a folder is not the folder: refused, and what it points at is left as it was.
+        let elsewhere = scratch.0.join("elsewhere");
+        std::fs::create_dir_all(&elsewhere).unwrap();
+        std::fs::set_permissions(&elsewhere, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let link = scratch.0.join("link");
+        std::os::unix::fs::symlink(&elsewhere, &link).unwrap();
+        assert_eq!(private_dir(&link).unwrap_err().kind(), io::ErrorKind::PermissionDenied);
+        assert_eq!(mode(&elsewhere), 0o755);
+    }
+
+    #[test]
+    fn the_socket_is_this_accounts_alone_and_never_served_twice() {
+        let scratch = Scratch::new("socket-bind");
+        let path = scratch.0.join("nobi.sock");
+        assert!(path.as_os_str().len() <= MAX_SOCKET_PATH, "{}", path.display());
+        let runtime = tokio::runtime::Builder::new_current_thread().enable_io().build().unwrap();
+        let _inside = runtime.enter();
+        let first = bind(&path).unwrap();
+        assert_eq!(mode(&path), 0o600);
+        assert_eq!(mode(&scratch.0), 0o700);
+        // Something answers there: no second Nobi serves on top of it.
+        assert_eq!(bind(&path).unwrap_err().kind(), io::ErrorKind::AddrInUse);
+        drop(first);
+        // A socket file outlives its process; nobody answers it, so the next start takes its place.
+        assert!(std::fs::symlink_metadata(&path).is_ok());
+        let next = bind(&path).unwrap();
+        assert_eq!(mode(&path), 0o600);
+        drop(next);
+    }
 }

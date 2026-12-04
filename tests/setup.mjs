@@ -1,0 +1,27 @@
+// Loaded before every front-end test file (`npm run test:ts`, see package.json).
+//
+// Node 22.18 and newer run TypeScript by stripping its types, so the tests
+// import the real sources from src/ with no build step and no extra packages.
+// This file only supplies what Vite and the webview normally would:
+//
+// - the sources import each other without an extension (`./core`), which Vite
+//   resolves; Node needs the `.ts`, so a relative import without one gets it;
+// - the island reaches its timers through `window`, which is the global object
+//   here.
+//
+// Modules that read `import.meta.env` at load time (main.ts, settings/api.ts…)
+// can't be imported: test the pure modules they use instead.
+
+import { registerHooks } from "node:module";
+
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    const ours = context.parentURL?.startsWith("file:") && !context.parentURL.includes("/node_modules/");
+    if (ours && /^\.\.?\//.test(specifier) && !/\.(?:[cm]?[jt]s|json|css)$/.test(specifier)) {
+      return nextResolve(`${specifier}.ts`, context);
+    }
+    return nextResolve(specifier, context);
+  },
+});
+
+globalThis.window ??= globalThis;

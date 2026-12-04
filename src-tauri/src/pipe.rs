@@ -6,19 +6,26 @@
 // island as a `hook` event. `PermissionRequest` is the only one
 // that keeps its connection open: it goes through the rules (`rules::evaluate`),
 // is answered on the spot when a rule, a trusted project or a session grant
-// decides, and otherwise waits for a person on the island. Every outcome lands in
-// the history (`audit`) — including the requests nobody here could answer: one
-// too large to read, a question or plan handed straight back, and an answer the
-// relay was no longer there to receive.
+// decides, and otherwise waits for a person on the island — and for the relay to
+// hang up, which it does when the agent stops waiting (`wait_or_gone`). Every
+// outcome lands in the history (`audit`) — including the requests nobody here
+// could answer: one too large to read, a question or plan handed straight back,
+// one the agent stopped waiting for, and an answer the relay was no longer there
+// to receive.
 //
 // Claude Code is never blocked by us. Three things guarantee it:
-//   * nobi-hook gives up on connecting within 300 ms (2 s for the whole
-//     event) and exits cleanly if we are closed;
+//   * nobi-hook exits cleanly if we are closed, and gives up on connecting
+//     within 300 ms when we are there but take nothing: a busy pipe on
+//     Windows, a listen queue that stays full on Linux (macOS refuses a full
+//     queue at once). An event nobody waits on has 2 s in all;
 //   * we only wait for a person once the island has *confirmed* the card is on
 //     screen (or queued), so a paused island or a webview that is not listening
 //     costs a few hundred milliseconds, not two minutes;
 //   * whatever happens we drop the connection after the decision timeout, and
 //     the terminal takes over.
+// What none of this covers is this process frozen (suspended, stopped in a
+// debugger): the kernel still queues the relay's connection and frame, nothing
+// here reads them, and a permission request waits the relay's full 110 s.
 //
 // What we write back is a small JSON line (`{"behavior":"deny","message":…,
 // "interrupt":…,"stop":…}`). Turning that into the documented hookSpecificOutput
@@ -29,6 +36,7 @@ use std::collections::HashMap;
 use std::future::Future;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
+use std::task::Poll;
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
@@ -42,12 +50,12 @@ use crate::i18n::{is_tr, pick};
 use crate::inputguard;
 use crate::island::WINDOW_LABEL;
 use crate::log;
-use crate::risk::Level;
+use crate::risk::{Kind, Level};
 use crate::rules::{self, Outcome, SessionGrants};
 use crate::Shared;
 
 /// Slightly under nobi-hook's own 110 s wait, so we always answer first.
-const DECISION_TIMEOUT: Duration = Duration::from_secs(108);
+pub(crate) const DECISION_TIMEOUT: Duration = Duration::from_secs(108);
 /// How long the island gets to say "the card is up" (or "it is queued").
 const ACK_TIMEOUT: Duration = Duration::from_millis(800);
 const MAX_PAYLOAD: usize = 1 << 20;
@@ -59,6 +67,13 @@ const WRITE_TIMEOUT: Duration = Duration::from_secs(5);
 /// second half of a double click, or the release that ends a hold, otherwise
 /// lands on whatever card came up next — unread.
 const MIN_VIEW: Duration = Duration::from_millis(350);
+/// How long after a card comes up — or its Allow, Send, Approve or batch
+/// button moves (`shown`) — the island takes no press (views.ts `ARM_MS`, the
+/// same 400 ms: keep them together). A press that began in that time made no
+/// click there, so it backs no approval: the second half of a double click
+/// must not stand behind a click a program fakes a moment later. Not a
+/// millisecond less: a press the island ignored would count here.
+pub(crate) const ARMED_AFTER: Duration = Duration::from_millis(400);
 /// How soon after a real press of the allow shortcut its approval must arrive.
 const HOTKEY_WINDOW: Duration = Duration::from_millis(1500);
 static CONNECTIONS: Semaphore = Semaphore::const_new(64);
@@ -98,11 +113,14 @@ struct Waiting {
     session: String,
     tool: String,
     target: String,
-    /// The path the target resolves to, "" when it is not a path: a session
-    /// grant covers that file only (`rules::SessionGrants`).
+    /// Where a session grant for it holds (`rules::Evaluation::grant_place`):
+    /// the file a path resolves to, or the folder a command runs in.
     resolved: String,
     /// "permission", or "question" / "plan" for Claude's own interactive tools.
     kind: &'static str,
+    /// A file write or edit. Its target is only the path: what goes into the
+    /// file is on its own card, never in the batch row, so no batch allows it.
+    writes: bool,
     /// What the island was sent, for an island that reloads while it waits. Its
     /// `tool_input` is echoed back with the answer to a question or a plan.
     payload: Value,
@@ -115,14 +133,31 @@ impl Waiting {
     }
 
     /// Batch approval material: a permission request that is low as scored now
-    /// and was low before any rule calmed it down.
+    /// and was low before any rule calmed it down, and that the batch row shows
+    /// whole — not a file write, whose content only its own card shows.
     fn batchable(&self) -> bool {
-        self.kind == "permission" && self.level == Level::Low && self.engine_level == Level::Low
+        self.kind == "permission" && !self.writes && self.level == Level::Low && self.engine_level == Level::Low
     }
 }
 
 /// Claude's tools that wait for the user rather than for permission. They are
 /// answered with the input sent back (plus the answers), never by a rule.
+/// A question or a plan: nothing to score and nothing a rule, a trusted
+/// project or a grant may answer — only the user can (CLAUDE.md). A rule whose
+/// pattern happens to match the question's or the plan's text decided nothing,
+/// so the history doesn't name it either.
+fn user_only(eval: &mut rules::Evaluation) {
+    eval.outcome = Outcome::Ask;
+    eval.assessment.level = Level::Low;
+    eval.engine_level = Level::Low;
+    eval.assessment.findings.clear();
+    eval.grantable = false;
+    eval.note = None;
+    eval.rule = None;
+    eval.by = None;
+    eval.message = None;
+}
+
 fn interactive_kind(tool: &str) -> Option<&'static str> {
     match tool {
         "AskUserQuestion" => Some("question"),
@@ -134,6 +169,18 @@ fn interactive_kind(tool: &str) -> Option<&'static str> {
 /// Permission requests the island has been told about.
 #[derive(Default)]
 pub struct Pending(Mutex<HashMap<String, Waiting>>);
+
+impl Pending {
+    /// Notes the island's acknowledgement of a card (the first one counts) and
+    /// hands back the request's channel — None when nothing waits for it any
+    /// more.
+    fn ack(&self, request_id: &str, now: Instant) -> Option<mpsc::Sender<Reply>> {
+        let mut map = self.0.lock().unwrap();
+        let waiting = map.get_mut(request_id)?;
+        waiting.acked_at.get_or_insert(now);
+        Some(waiting.tx.clone())
+    }
+}
 
 #[derive(Default)]
 pub struct Health {
@@ -180,7 +227,7 @@ fn str_of<'a>(v: &'a Value, key: &str) -> &'a str {
     v.get(key).and_then(Value::as_str).unwrap_or("")
 }
 
-fn folder_name(cwd: &str) -> String {
+pub(crate) fn folder_name(cwd: &str) -> String {
     cwd.trim_end_matches(['\\', '/']).rsplit(['\\', '/']).next().unwrap_or("").to_string()
 }
 
@@ -302,6 +349,13 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     if !payload.is_object() {
         return;
     }
+    // A request the relay could not read: history only — before any card,
+    // rule or grant could see it. Nothing waits for an answer.
+    if payload.get(UNREADABLE).and_then(Value::as_bool) == Some(true) {
+        pipe.close().await;
+        unreadable(&app, &payload);
+        return;
+    }
 
     let event = str_of(&payload, "hook_event_name").to_string();
     if event == PING_EVENT {
@@ -327,6 +381,14 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         return;
     }
 
+    // An agent Nobi only shows (`nobi-hook --agent <name>`): no card, no answer.
+    let shown_only = str_of(&payload, "nobi_agent").to_string();
+    if !shown_only.is_empty() {
+        pipe.close().await;
+        left_to_agent(&app, &settings, payload, &shown_only);
+        return;
+    }
+
     let tool = str_of(&payload, "tool_name").to_string();
     let cwd = str_of(&payload, "cwd").to_string();
     let session = str_of(&payload, "session_id").to_string();
@@ -340,13 +402,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         &app.state::<SessionGrants>(),
     );
     if interactive.is_some() {
-        // Nothing to score and nothing a rule may answer: only the user can.
-        eval.outcome = Outcome::Ask;
-        eval.assessment.level = Level::Low;
-        eval.engine_level = Level::Low;
-        eval.assessment.findings.clear();
-        eval.grantable = false;
-        eval.note = None;
+        user_only(&mut eval);
     }
     let kind = interactive.unwrap_or("permission");
     let a = &eval.assessment;
@@ -400,20 +456,14 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
 
     // A rule, a trusted project or a session grant decided: answer now.
     if eval.outcome != Outcome::Ask {
-        let (reply, decision) = if eval.outcome == Outcome::Allow {
-            (json!({ "behavior": "allow" }), "allow")
-        } else {
-            // Like a person's plain Deny: Claude reads why and carries on.
-            let message = eval.message.clone().unwrap_or_default();
-            (deny_reply(&message, false), "deny")
-        };
+        let (reply, decision, message) = rule_answer(eval.outcome, eval.message.as_deref());
         let delivered = deliver(&mut pipe, &reply).await;
         pipe.close().await;
 
-        entry.message = eval.message.clone().unwrap_or_default();
+        entry.message = message;
         if !delivered {
             log::line(format!("id={id} {decision} by rule could not be delivered: the relay was gone"));
-            undelivered(&mut entry, decision);
+            undelivered(&mut entry, decision, &agent);
             record(&app, &settings, entry);
             return;
         }
@@ -469,16 +519,27 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
                 session: session.clone(),
                 tool: tool.clone(),
                 target: a.target.clone(),
-                resolved: a.resolved_path().to_string(),
+                resolved: eval.grant_place.clone(),
                 kind,
+                writes: a.kind == Kind::Write,
                 payload: payload.clone(),
             },
         );
     }
     let _ = app.emit_to(WINDOW_LABEL, "hook", payload);
 
-    let outcome = wait_for_decision(&id, &mut rx).await;
+    let outcome = wait_or_gone(&id, &mut pipe, &mut rx).await;
     forget(&app, &id);
+    // A decision that came in as the relay went was still given: it goes the
+    // way of any other, delivered if the relay can take it, else recorded as
+    // never delivered.
+    let outcome = match outcome {
+        Err(GONE) => match rx.try_recv() {
+            Ok(Reply::Decision(answer)) => Ok(answer),
+            _ => Err(GONE),
+        },
+        other => other,
+    };
 
     entry.ms = audit::now_ms().saturating_sub(started);
     match outcome {
@@ -491,9 +552,9 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
                 entry.by = answer.by.into();
             } else {
                 log::line(format!("id={id} {} could not be delivered: the relay was gone", answer.decision));
-                undelivered(&mut entry, answer.decision);
+                undelivered(&mut entry, answer.decision, &agent);
                 // The island already wrote the decision on its timeline (C-21).
-                let _ = app.emit_to(WINDOW_LABEL, UNDELIVERED_EVENT, undelivered_notice(&id));
+                let _ = app.emit_to(WINDOW_LABEL, UNDELIVERED_EVENT, request_notice(&id));
             }
         }
         // No decision: say nothing at all. nobi-hook then writes nothing to
@@ -502,6 +563,11 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         Err(reason) => {
             entry.decision = "none".into();
             entry.by = taken_by(reason, host).into();
+            if reason == GONE {
+                // The agent stopped waiting: nobody should be left looking at
+                // the card, let alone answering it.
+                let _ = app.emit_to(WINDOW_LABEL, GONE_EVENT, request_notice(&id));
+            }
         }
     }
     pipe.close().await;
@@ -510,9 +576,67 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
 
 /// What the island is told when an answer it sent never reached the relay.
 const UNDELIVERED_EVENT: &str = "approval-undelivered";
+/// What the island is told when the agent stopped waiting for a request, so
+/// its card goes.
+const GONE_EVENT: &str = "approval-gone";
 
-fn undelivered_notice(request_id: &str) -> Value {
+/// Which request an event to the island is about.
+fn request_notice(request_id: &str) -> Value {
     json!({ "requestId": request_id })
+}
+
+/// A permission request from an agent Nobi only shows (`nobi-hook --agent
+/// <name>`): never answered and never a card. It is scored for the history (no
+/// rule, trusted project or session grant decides it), recorded as left to the
+/// agent, and the island shows on the session that the agent waits.
+fn left_to_agent(app: &AppHandle, settings: &crate::settings::Settings, mut payload: Value, agent: &str) {
+    let tool = str_of(&payload, "tool_name").to_string();
+    let cwd = str_of(&payload, "cwd").to_string();
+    let session = str_of(&payload, "session_id").to_string();
+    let input = payload.get("tool_input").cloned().unwrap_or(Value::Null);
+    let truncated = payload.get("nobi_truncated").and_then(Value::as_bool).unwrap_or(false);
+    let eval = rules::evaluate(
+        &rules::Request { tool: &tool, input: &input, cwd: &cwd, session: &session, truncated },
+        settings,
+        &app.state::<SessionGrants>(),
+    );
+    let a = &eval.assessment;
+    let id = next_id();
+    log::line(format!("PermissionRequest id={id} tool={tool} risk={:?} left to {agent} (shown only)", a.level));
+    let entry = Entry {
+        ts: audit::now_ms(),
+        id,
+        session,
+        project: folder_name(&cwd),
+        cwd,
+        tool,
+        kind: serde_json::to_value(a.kind).ok().and_then(|v| v.as_str().map(String::from)).unwrap_or_default(),
+        target: a.target.clone(),
+        level: serde_json::to_value(a.level).ok().and_then(|v| v.as_str().map(String::from)).unwrap_or_default(),
+        engine_level: audit::engine_level(eval.engine_level, a.level),
+        labels: a.findings.iter().map(|f| f.label.to_string()).collect(),
+        categories: a.findings.iter().map(|f| f.category.to_string()).collect(),
+        decision: "none".into(),
+        by: "agent".into(),
+        message: left_to_agent_note(agent),
+        ..Entry::default()
+    };
+    payload["hook_event_name"] = json!(ELSEWHERE_EVENT);
+    payload["nobi_level"] = json!(a.level);
+    record(app, settings, entry);
+    let _ = app.emit_to(WINDOW_LABEL, "hook", payload);
+}
+
+/// The island's name for a request an agent asks in its own way (`left_to_agent`).
+const ELSEWHERE_EVENT: &str = "PermissionElsewhere";
+
+/// The history's word on a request left to an agent Nobi only shows.
+fn left_to_agent_note(agent: &str) -> String {
+    if is_tr() {
+        format!("{agent} ajanına bırakıldı: Nobi yalnızca oturumlarını gösterir, isteklerini cevaplamaz.")
+    } else {
+        format!("Left to {agent}: Nobi only shows its sessions and never answers its requests.")
+    }
 }
 
 /// What takes over a request nobody here decides, for the history: Cursor's
@@ -529,13 +653,14 @@ fn host_of(agent: &str, entrypoint: &str) -> &'static str {
 }
 
 /// The history's `by` for a request that went without a decision: the reason
-/// — paused, busy, timed out, not seen, answered elsewhere — or, when it was
-/// handed back, what took it over (`host_of`).
+/// — paused, busy, timed out, not seen, answered elsewhere (the island saw the
+/// agent move on, or the agent stopped waiting) — or, when it was handed back,
+/// what took it over (`host_of`).
 fn taken_by(reason: &'static str, host: &'static str) -> &'static str {
-    if reason == "terminal" {
-        host
-    } else {
-        reason
+    match reason {
+        "terminal" => host,
+        GONE => "resolved",
+        _ => reason,
     }
 }
 
@@ -558,20 +683,45 @@ async fn deliver<C: Conn>(pipe: &mut C, reply: &impl std::fmt::Display) -> bool 
     tokio::time::timeout(WRITE_TIMEOUT, write).await.unwrap_or(false)
 }
 
-/// The history says what happened — an answer nobody received — rather than
-/// claiming a decision Claude Code never got.
-fn undelivered(entry: &mut Entry, decision: &str) {
-    let what = if decision == "allow" {
-        pick(
+/// What the history says about an answer the relay never got, naming the
+/// agent that asked, as (English, Turkish). Whole sentences for each agent:
+/// a Turkish suffix follows the name's vowels ("Cursor'a", "Codex'e",
+/// "Claude Code'a"), so none is ever added to a name. The Claude desktop app
+/// runs Claude Code.
+fn undelivered_text(agent: &str, allowed: bool) -> (&'static str, &'static str) {
+    match (agent, allowed) {
+        ("Cursor", true) => (
+            "Allowed through Nobi, but the request had already ended: Cursor never got the answer.",
+            "Nobi üzerinden izin verildi, ama istek çoktan bitmişti: cevap Cursor'a ulaşmadı.",
+        ),
+        ("Cursor", false) => (
+            "Denied through Nobi, but the request had already ended: Cursor never got the answer.",
+            "Nobi üzerinden reddedildi, ama istek çoktan bitmişti: cevap Cursor'a ulaşmadı.",
+        ),
+        ("Codex", true) => (
+            "Allowed through Nobi, but the request had already ended: Codex never got the answer.",
+            "Nobi üzerinden izin verildi, ama istek çoktan bitmişti: cevap Codex'e ulaşmadı.",
+        ),
+        ("Codex", false) => (
+            "Denied through Nobi, but the request had already ended: Codex never got the answer.",
+            "Nobi üzerinden reddedildi, ama istek çoktan bitmişti: cevap Codex'e ulaşmadı.",
+        ),
+        (_, true) => (
             "Allowed through Nobi, but the request had already ended: Claude Code never got the answer.",
             "Nobi üzerinden izin verildi, ama istek çoktan bitmişti: cevap Claude Code'a ulaşmadı.",
-        )
-    } else {
-        pick(
+        ),
+        (_, false) => (
             "Denied through Nobi, but the request had already ended: Claude Code never got the answer.",
             "Nobi üzerinden reddedildi, ama istek çoktan bitmişti: cevap Claude Code'a ulaşmadı.",
-        )
-    };
+        ),
+    }
+}
+
+/// The history says what happened — an answer nobody received — rather than
+/// claiming a decision the agent never got.
+fn undelivered(entry: &mut Entry, decision: &str, agent: &str) {
+    let (en, tr) = undelivered_text(agent, decision == "allow");
+    let what = pick(en, tr);
     // A reason the user gave is kept; the stock one says nothing new.
     let stock = [DEFAULT_DENY.0, DEFAULT_DENY.1];
     entry.message = if entry.message.is_empty() || stock.contains(&entry.message.as_str()) {
@@ -586,13 +736,68 @@ fn undelivered(entry: &mut Entry, decision: &str) {
 /// What Claude is told when the user denies without a reason: English, Turkish.
 const DEFAULT_DENY: (&str, &str) = ("The user denied this through Nobi.", "Kullanıcı Nobi üzerinden reddetti.");
 
+/// The relay's mark on a permission request it could not read
+/// (`unreadable_frame` in hook/src/main.rs): only where it came from is known.
+const UNREADABLE: &str = "nobi_unreadable";
+
+/// A permission request the relay could not read — a lone UTF-16 surrogate
+/// from a string cut through an emoji, nesting past the parser's limit — goes
+/// to the history like one too long to take: no decision, and what asked
+/// instead. Never a card, a rule or a grant.
+fn unreadable(app: &AppHandle, payload: &Value) {
+    let field = |key: &str| str_of(payload, key).to_string();
+    log::line(format!("the relay could not read a permission request (tool {})", field("tool_name")));
+    if str_of(payload, "hook_event_name") != "PermissionRequest" {
+        return;
+    }
+    let entry =
+        unseen_entry(&field, ("Unreadable: Nobi couldn't read this request", "Okunamadı: Nobi bu isteği okuyamadığı"));
+    let settings = app.state::<Shared>().settings.lock().unwrap().clone();
+    record(app, &settings, entry);
+}
+
+/// The history entry for a permission request Nobi never saw whole: where it
+/// came from, the tool, and who asked instead — `why` (English, Turkish) is
+/// the start of the sentence that says so ("…, so Claude Code asked in the
+/// terminal", "… için Claude Code terminalde sordu"). Never scored, and
+/// never shown: what a cut request gets.
+fn unseen_entry(field: &dyn Fn(&str) -> String, why: (&str, &str)) -> Entry {
+    let cwd = field("cwd");
+    let agent = field("agent_name");
+    let host = host_of(&agent, &field("entrypoint"));
+    let (who_en, who_tr) = who_asks(&agent, host);
+    let shown_only = field("nobi_agent");
+    let (by, message) = if !shown_only.is_empty() {
+        ("agent", left_to_agent_note(&shown_only))
+    } else if is_tr() {
+        (host, format!("{} için {who_tr}.", why.1))
+    } else {
+        (host, format!("{}, so {who_en}.", why.0))
+    };
+    Entry {
+        ts: audit::now_ms(),
+        id: next_id(),
+        session: field("session_id"),
+        project: folder_name(&cwd),
+        cwd,
+        tool: field("tool_name"),
+        level: "high".into(),
+        decision: "none".into(),
+        by: by.into(),
+        message,
+        ..Entry::default()
+    }
+}
+
 /// A frame over MAX_PAYLOAD is refused unread, and Claude Code asks in the
 /// terminal (Cursor asks itself, the Claude app shows its dialog). It is still
 /// logged and, if it was a permission request, written to the history — with
 /// whatever its first megabyte says about it.
 fn too_long(app: &AppHandle, start: &[u8]) {
-    let fields =
-        top_level_strings(start, &["hook_event_name", "session_id", "cwd", "tool_name", "agent_name", "entrypoint"]);
+    let fields = top_level_strings(
+        start,
+        &["hook_event_name", "session_id", "cwd", "tool_name", "agent_name", "entrypoint", "nobi_agent"],
+    );
     let field = |key: &str| fields.get(key).cloned().unwrap_or_default();
     let (event, tool) = (field("hook_event_name"), field("tool_name"));
     log::line(format!(
@@ -603,29 +808,11 @@ fn too_long(app: &AppHandle, start: &[u8]) {
     if event != "PermissionRequest" {
         return;
     }
+    let entry = unseen_entry(
+        &field,
+        ("Over 1 MiB: too large for Nobi to show whole", "1 MiB'tan büyük: Nobi tamamını gösteremeyeceği"),
+    );
     let settings = app.state::<Shared>().settings.lock().unwrap().clone();
-    let cwd = field("cwd");
-    let agent = field("agent_name");
-    let host = host_of(&agent, &field("entrypoint"));
-    let (who_en, who_tr) = who_asks(&agent, host);
-    let entry = Entry {
-        ts: audit::now_ms(),
-        id: next_id(),
-        session: field("session_id"),
-        project: folder_name(&cwd),
-        cwd,
-        tool,
-        // Never scored, and it could not be shown whole: what a cut request gets.
-        level: "high".into(),
-        decision: "none".into(),
-        by: host.into(),
-        message: if is_tr() {
-            format!("1 MiB'tan büyük: Nobi tamamını gösteremeyeceği için {who_tr}.")
-        } else {
-            format!("Over 1 MiB: too large for Nobi to show whole, so {who_en}.")
-        },
-        ..Entry::default()
-    };
     record(app, &settings, entry);
 }
 
@@ -635,12 +822,53 @@ fn record(app: &AppHandle, settings: &crate::settings::Settings, mut entry: Entr
     }
     // The card showed the request whole; what lingers on disk must not carry
     // live tokens.
-    entry.target = crate::redact::redact(&entry.target);
+    entry.target = crate::redact::redact_target(&entry.target);
     entry.message = crate::redact::redact(&entry.message);
     if let Err(err) = app.state::<Log>().append(entry, settings.audit_max_mb) {
         log::line(format!("history write failed: {err}"));
     }
     let _ = app.emit("history-changed", ());
+}
+
+/// Why a wait ended when the relay hung up (`wait_or_gone`). The history calls
+/// it answered elsewhere (`taken_by`).
+const GONE: &str = "gone";
+
+/// `wait_for_decision`, watching the relay all along. The agent stops waiting
+/// when the request is answered in the terminal, the turn is interrupted or the
+/// session closes, and the relay goes with it: the wait then ends at once with
+/// `GONE`, rather than keep a card nobody can answer on the island until the
+/// timeout. A decision that is already there is taken first.
+async fn wait_or_gone(
+    id: &str,
+    pipe: &mut (impl AsyncRead + Unpin),
+    rx: &mut mpsc::Receiver<Reply>,
+) -> Result<Answer, &'static str> {
+    let mut decision = std::pin::pin!(wait_for_decision(id, rx));
+    let mut gone = std::pin::pin!(hung_up(pipe));
+    std::future::poll_fn(|cx| {
+        if let Poll::Ready(outcome) = decision.as_mut().poll(cx) {
+            return Poll::Ready(outcome);
+        }
+        gone.as_mut().poll(cx).map(|()| {
+            log::line(format!("id={id} the relay hung up — the agent stopped waiting"));
+            Err(GONE)
+        })
+    })
+    .await
+}
+
+/// Ends when the relay hangs up. After its line the relay only reads, and it
+/// never closes its sending half while it waits (`talk` in hook/src/main.rs):
+/// end-of-file or an error here means it is gone. Anything it does send is read
+/// and ignored, never taken for a hang-up.
+async fn hung_up(pipe: &mut (impl AsyncRead + Unpin)) {
+    let mut ignored = [0u8; 256];
+    while let Ok(n) = pipe.read(&mut ignored).await {
+        if n == 0 {
+            return;
+        }
+    }
 }
 
 /// Two waits: a short one for "the card is up", then the long one for a person.
@@ -723,17 +951,28 @@ fn send_or_note(app: &AppHandle, request_id: &str, reply: Reply, keep: bool) {
     }
 }
 
-/// The island has the card on screen or queued; the long wait may begin.
-pub fn acknowledge(app: &AppHandle, request_id: &str) {
-    if let Some(w) = app.state::<Pending>().0.lock().unwrap().get_mut(request_id) {
-        w.acked_at.get_or_insert_with(Instant::now);
+/// The island has the card on screen or queued; the long wait may begin. False
+/// when nothing waits for it any more — the acknowledgement came after
+/// `ACK_TIMEOUT`, or the request is over — and the island then drops the card.
+pub fn acknowledge(app: &AppHandle, request_id: &str) -> bool {
+    match app.state::<Pending>().ack(request_id, Instant::now()) {
+        Some(tx) => {
+            let _ = tx.try_send(Reply::Ack);
+            true
+        }
+        None => {
+            log::line(format!("ack for id={request_id} — it no longer waits; the island drops the card"));
+            false
+        }
     }
-    send_or_note(app, request_id, Reply::Ack, true);
 }
 
-/// The card became the island's front, interactive card. It can be approved
-/// once a person has had a moment to look at it (`MIN_VIEW`), and only with a
-/// press that started after this.
+/// The card became the island's front, interactive card — or a button that
+/// approves it moved, and the island ignores presses on it for a moment again.
+/// It can be approved once a person has had a moment to look at it
+/// (`MIN_VIEW`), and only with a press that started once it was ready
+/// (`ARMED_AFTER`). Only ever moves that moment later: an island that says so
+/// when nothing moved makes approving it stricter, never looser.
 pub fn shown(app: &AppHandle, request_id: &str) {
     if let Some(w) = app.state::<Pending>().0.lock().unwrap().get_mut(request_id) {
         w.shown_at = Some(Instant::now());
@@ -905,6 +1144,22 @@ fn too_soon(since: Instant, now: Instant) -> bool {
     now.saturating_duration_since(since) < MIN_VIEW
 }
 
+/// Since when the allow shortcut may back an approval of a card: from the
+/// moment the island showed it in front of the user. A card that never was —
+/// the island folded, quiet, on another view — waits for its first look
+/// (`not_shown`); the moment it was queued says nothing about being seen.
+fn hotkey_since(shown: Option<Instant>) -> Result<Instant, &'static str> {
+    shown.ok_or("not_shown")
+}
+
+/// Since when one press may allow the batch row's requests: the newest of them
+/// came up and the approval view, which holds the row, was on screen — the last
+/// time the island showed any waiting card. A row no card was ever shown with
+/// backs nothing.
+fn batch_since(newest: Instant, view_shown: Option<Instant>) -> Result<Instant, &'static str> {
+    view_shown.map(|v| v.max(newest)).ok_or("not_shown")
+}
+
 /// The allow shortcut backs an approval when it was really pressed (`hotkeys`
 /// records every press the OS reports), just now, while this card was in front.
 fn hotkey_backs(press: Option<Instant>, since: Instant) -> Result<(), &'static str> {
@@ -916,6 +1171,7 @@ fn hotkey_backs(press: Option<Instant>, since: Instant) -> Result<(), &'static s
 }
 
 /// What has to stand behind an allow.
+#[derive(Debug, PartialEq)]
 enum Backing {
     /// A press of the allow shortcut.
     Hotkey,
@@ -940,14 +1196,16 @@ fn back_allow(app: &AppHandle, what: &str, since: Instant, backing: Backing) -> 
             }
         }),
         Backing::Click { guard: false, .. } => Ok(()),
-        Backing::Click { hold, anchor, .. } => inputguard::check_and_consume(hold, since, anchor_rect(app, anchor))
-            .inspect_err(|why| {
+        // The press began once the island took presses (`ARMED_AFTER`).
+        Backing::Click { hold, anchor, .. } => {
+            inputguard::check_and_consume(hold, since + ARMED_AFTER, anchor_rect(app, anchor)).inspect_err(|why| {
                 if *why == "too_soon" {
                     log::line(format!("{what}: a click meant for the card before — ignored"));
                 } else {
                     log::line(format!("SUSPICIOUS: {what} without a physical click ({why}) — refused"));
                 }
-            }),
+            })
+        }
     };
     result.map_err(|why| {
         match why {
@@ -958,8 +1216,52 @@ fn back_allow(app: &AppHandle, what: &str, since: Instant, backing: Backing) -> 
     })
 }
 
+/// What has to stand behind an allow from the island (`answer`): a press of
+/// the allow shortcut, or a click — held for `hold_ms` at HIGH and
+/// `hold_critical_ms` at CRITICAL — that the click guard checks when it is on,
+/// and always when it is a hold.
+fn backing_for(level: Level, via: &str, settings: &crate::settings::Settings, anchor: Option<Anchor>) -> Backing {
+    if via == "hotkey" {
+        return Backing::Hotkey;
+    }
+    let held = level >= Level::High;
+    let hold_ms = if level == Level::Critical { settings.hold_critical_ms } else { settings.hold_ms };
+    Backing::Click {
+        hold: if held { Duration::from_millis(u64::from(hold_ms)) } else { Duration::ZERO },
+        guard: settings.input_guard || held,
+        anchor,
+    }
+}
+
+/// "Don't ask again" grants the request for the rest of the session only where
+/// the rules would honour a grant for it, and never above MEDIUM.
+fn grants(remember: bool, grantable: bool, level: Level) -> bool {
+    remember && grantable && level <= Level::Medium
+}
+
+/// The batch row's requests one press may allow: of the first 64 ids the
+/// island listed, each once, those still waiting and batchable. With them, the
+/// moment the newest of them could first be seen, and the approval view's last
+/// showing (`batch_since`).
+fn batch_of(map: &HashMap<String, Waiting>, ids: &[String]) -> (Vec<String>, Option<Instant>, Option<Instant>) {
+    // The row sits on the front card's view: shown when that card was.
+    let view_shown = map.values().filter_map(|w| w.shown_at).max();
+    let mut chosen: Vec<String> = Vec::new();
+    let mut newest: Option<Instant> = None;
+    for id in ids.iter().take(64) {
+        if chosen.contains(id) {
+            continue;
+        }
+        if let Some(w) = map.get(id).filter(|w| w.batchable()) {
+            newest = newest.max(Some(w.on_screen_since()));
+            chosen.push(id.clone());
+        }
+    }
+    (chosen, newest, view_shown)
+}
+
 /// The Allow button's rectangle in the island window, logical pixels.
-#[derive(Clone, Copy, Debug, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Deserialize)]
 pub struct Anchor {
     pub x: f64,
     pub y: f64,
@@ -983,7 +1285,7 @@ pub struct Choice<'a> {
 
 /// Called by the island's Allow / Deny controls and the global shortcuts.
 pub fn answer(app: &AppHandle, request_id: &str, c: Choice) -> Result<(), String> {
-    let (level, engine_level, grantable, since, session, tool, target, resolved, kind, agent) = {
+    let (level, engine_level, grantable, since, shown_at, session, tool, target, resolved, kind, agent, unsandboxed) = {
         let pending = app.state::<Pending>();
         let map = pending.0.lock().unwrap();
         match map.get(request_id) {
@@ -992,12 +1294,14 @@ pub fn answer(app: &AppHandle, request_id: &str, c: Choice) -> Result<(), String
                 w.engine_level,
                 w.grantable,
                 w.on_screen_since(),
+                w.shown_at,
                 w.session.clone(),
                 w.tool.clone(),
                 w.target.clone(),
                 w.resolved.clone(),
                 w.kind,
                 str_of(&w.payload, "agent_name").to_string(),
+                crate::rules::unsandboxed(w.payload.get("tool_input").unwrap_or(&Value::Null)),
             ),
             None => return Err("not_pending".into()),
         }
@@ -1024,24 +1328,24 @@ pub fn answer(app: &AppHandle, request_id: &str, c: Choice) -> Result<(), String
     // UI Automation invoke, not a click elsewhere a moment ago. A click is fresh
     // within seconds; a hold takes its own time.
     if word == "allow" {
-        let backing = if by == "hotkey" {
-            Backing::Hotkey
+        // The shortcut counts only from the card's first look (`hotkey_since`).
+        let since = if by == "hotkey" {
+            hotkey_since(shown_at).map_err(|why| {
+                log::line(format!(
+                    "decision id={request_id} via the allow hotkey: the card was never on screen — not allowed"
+                ));
+                why.to_string()
+            })?
         } else {
-            let settings = app.state::<crate::Shared>().settings.lock().unwrap().clone();
-            let held = level >= Level::High;
-            let hold_ms = if level == Level::Critical { settings.hold_critical_ms } else { settings.hold_ms };
-            Backing::Click {
-                hold: if held { Duration::from_millis(u64::from(hold_ms)) } else { Duration::ZERO },
-                guard: settings.input_guard || held,
-                anchor: c.anchor,
-            }
+            since
         };
+        let backing = backing_for(level, c.via, &app.state::<crate::Shared>().settings.lock().unwrap(), c.anchor);
         back_allow(app, &format!("approval id={request_id}"), since, backing)?;
     }
 
     let (reply, message) = if word == "allow" {
-        if c.remember && grantable && level <= Level::Medium {
-            app.state::<SessionGrants>().grant(&session, &tool, &target, &resolved);
+        if grants(c.remember, grantable, level) {
+            app.state::<SessionGrants>().grant_at(&session, &tool, &target, &resolved, unsandboxed, level);
         }
         (json!({ "behavior": "allow" }), String::new())
     } else {
@@ -1098,6 +1402,24 @@ fn deny_reply(message: &str, stop: bool) -> Value {
     json!({ "behavior": "deny", "message": message, "interrupt": stop, "stop": stop })
 }
 
+/// The answer to a request a rule, a trusted project or a session grant
+/// decided, and the message the history keeps with it. A deny is a plain Deny:
+/// the agent reads why and carries on. Its message goes as the relay passes it
+/// on (`clean_text`) — a rule's message has no length limit of its own — so
+/// the history holds exactly what the agent read.
+fn rule_answer(outcome: Outcome, message: Option<&str>) -> (Value, &'static str, String) {
+    if outcome == Outcome::Allow {
+        return (json!({ "behavior": "allow" }), "allow", String::new());
+    }
+    let mut message = clean_text(message.unwrap_or_default());
+    if message.is_empty() {
+        // Nothing of it would reach the agent (control characters alone): say
+        // who denied it rather than leave that to the relay's stock words.
+        message = pick("Denied by a Nobi rule.", "Nobi kuralı reddetti.").to_string();
+    }
+    (deny_reply(&message, false), "deny", message)
+}
+
 /// The user's answer to a question or a plan.
 pub enum Response {
     /// AskUserQuestion: question text → chosen label(s), or the user's own words.
@@ -1108,9 +1430,14 @@ pub enum Response {
     Revise(String),
 }
 
-/// Longest answer or feedback passed back to Claude.
+/// Longest answer, feedback or rule message passed back to the agent, in
+/// characters. The relay passes a deny message on up to its own `MAX_MESSAGE`
+/// (hook/src/main.rs), which must stay at least this: the history records
+/// what was sent here, and the agent has to read all of it.
 const MAX_ANSWER: usize = 2_000;
 
+/// Text as the relay passes it on: control characters but the newline dropped,
+/// at most `MAX_ANSWER` characters, trimmed.
 fn clean_text(text: &str) -> String {
     text.chars().filter(|c| !c.is_control() || *c == '\n').take(MAX_ANSWER).collect::<String>().trim().to_string()
 }
@@ -1195,27 +1522,17 @@ pub fn respond(app: &AppHandle, request_id: &str, response: Response, anchor: Op
 /// Allows, with one click, the low-risk permission requests the island listed in
 /// its batch row — those of them still waiting. Low means low twice over: as
 /// scored now, and as the engine scored it before any rule calmed it down.
-/// Medium and above, questions and plans are never part of it: they stay on their
-/// cards. Returns how many were allowed.
+/// Medium and above, questions, plans and file writes (the row shows a write's
+/// path, not what it writes) are never part of it: they stay on their cards.
+/// Returns how many were allowed.
 pub fn allow_low(app: &AppHandle, anchor: Option<Anchor>, ids: &[String]) -> Result<usize, String> {
-    let (chosen, newest) = {
-        let pending = app.state::<Pending>();
-        let map = pending.0.lock().unwrap();
-        let mut chosen: Vec<String> = Vec::new();
-        let mut newest: Option<Instant> = None;
-        for id in ids.iter().take(64) {
-            if chosen.contains(id) {
-                continue;
-            }
-            if let Some(w) = map.get(id).filter(|w| w.batchable()) {
-                newest = newest.max(Some(w.on_screen_since()));
-                chosen.push(id.clone());
-            }
-        }
-        (chosen, newest)
-    };
-    let Some(since) = newest else { return Ok(0) };
-    // One press, after the newest of them came up.
+    let (chosen, newest, view_shown) = batch_of(&app.state::<Pending>().0.lock().unwrap(), ids);
+    let Some(newest) = newest else { return Ok(0) };
+    // One press, after the newest of them came up and while the row was shown.
+    let since = batch_since(newest, view_shown).map_err(|why| {
+        log::line("batch approval: the approval view was never on screen — not allowed");
+        why.to_string()
+    })?;
     let guard = app.state::<crate::Shared>().settings.lock().unwrap().input_guard;
     back_allow(app, "batch approval", since, Backing::Click { hold: Duration::ZERO, guard, anchor })?;
     for id in &chosen {
@@ -1240,6 +1557,36 @@ mod tests {
             { "question": "Which framework?", "header": "Framework", "options": [{ "label": "React" }, { "label": "Vue" }] },
             { "question": "Tests?", "header": "Tests", "options": [{ "label": "Yes" }, { "label": "No" }], "multiSelect": true },
         ] })
+    }
+
+    #[test]
+    fn no_rule_answers_or_is_named_for_a_question_or_a_plan() {
+        use crate::settings::{Settings, UserRule};
+        let rule = |action: &str, pattern: &str| UserRule {
+            name: format!("{action} {pattern}"),
+            pattern: pattern.into(),
+            action: action.into(),
+            message: "no".into(),
+            ..UserRule::default()
+        };
+        let question = json!({ "questions": [{ "question": "Should I deploy now?", "header": "H", "options": [{ "label": "Yes" }] }] });
+        let plan = json!({ "plan": "1. Deploy" });
+        for (tool, input, action) in [
+            ("AskUserQuestion", &question, "deny"),
+            ("AskUserQuestion", &question, "allow"),
+            ("ExitPlanMode", &plan, "allow"),
+            ("ExitPlanMode", &plan, "deny"),
+        ] {
+            let settings = Settings { rules: vec![rule(action, "deploy")], ..Settings::default() };
+            let request = rules::Request { tool, input, cwd: "/work/app", session: "s", truncated: false };
+            let mut eval = rules::evaluate(&request, &settings, &SessionGrants::default());
+            assert!(eval.rule.is_some(), "{tool} {action}: the rule matches the text");
+            user_only(&mut eval);
+            assert_eq!(eval.outcome, Outcome::Ask, "{tool} {action}");
+            assert_eq!((eval.rule, eval.by, eval.message, eval.note), (None, None, None, None), "{tool} {action}");
+            assert_eq!((eval.assessment.level, eval.engine_level), (Level::Low, Level::Low));
+            assert!(eval.assessment.findings.is_empty() && !eval.grantable);
+        }
     }
 
     #[test]
@@ -1278,6 +1625,52 @@ mod tests {
         assert_eq!(response_reply("plan", &input, Response::Revise("".into())).err(), Some("unanswered"));
         assert_eq!(response_reply("question", &input, Response::ApprovePlan).err(), Some("wrong_kind"));
         assert_eq!(response_reply("permission", &input, Response::ApprovePlan).err(), Some("wrong_kind"));
+    }
+
+    #[test]
+    fn a_long_plan_note_is_sent_whole_up_to_what_the_relay_passes_on() {
+        // The island's note box takes 2 000 characters (src/ui/views.ts).
+        assert_eq!(MAX_ANSWER, 2_000);
+        let input = json!({ "plan": "## Plan" });
+        let note = "ş".repeat(MAX_ANSWER);
+        let (reply, _, message) = response_reply("plan", &input, Response::Revise(note.clone())).unwrap();
+        assert_eq!((reply["message"].as_str(), message.as_str()), (Some(note.as_str()), note.as_str()));
+        let longer = "ş".repeat(MAX_ANSWER + 100);
+        let (reply, _, message) = response_reply("plan", &input, Response::Revise(longer)).unwrap();
+        assert_eq!(message.chars().count(), MAX_ANSWER);
+        assert_eq!(reply["message"].as_str(), Some(message.as_str()), "the history keeps what was sent");
+    }
+
+    #[test]
+    fn the_relay_passes_on_the_longest_message_the_app_sends() {
+        // Two crates, one limit: the relay cuts a deny message at its
+        // MAX_MESSAGE, and the history records what was sent from here.
+        let relay = include_str!("../../hook/src/main.rs");
+        let cap: usize = relay
+            .lines()
+            .find_map(|line| line.strip_prefix("const MAX_MESSAGE: usize = "))
+            .and_then(|value| value.trim_end_matches(';').replace('_', "").parse().ok())
+            .expect("the relay's MAX_MESSAGE");
+        assert!(cap >= MAX_ANSWER, "the relay cuts at {cap} characters, the app sends up to {MAX_ANSWER}");
+    }
+
+    #[test]
+    fn a_rule_s_deny_message_is_recorded_as_the_agent_reads_it() {
+        // A rule's message has no length limit of its own.
+        let long = format!("{}\u{7}", "r".repeat(MAX_ANSWER + 1_000));
+        let (reply, decision, message) = rule_answer(Outcome::Deny, Some(&long));
+        assert_eq!(decision, "deny");
+        assert_eq!(message, "r".repeat(MAX_ANSWER));
+        assert_eq!(reply, deny_reply(&message, false), "a plain deny, carrying what the history keeps");
+        // Control characters go, as the relay drops them; line breaks stay.
+        let (_, _, message) = rule_answer(Outcome::Deny, Some(" Use the safe script\u{7}\r\nplease "));
+        assert_eq!(message, "Use the safe script\nplease");
+        // Nothing of it would reach the agent: it still learns a rule said no.
+        let (reply, _, message) = rule_answer(Outcome::Deny, Some("\u{7}\u{1b}"));
+        assert!(!message.is_empty());
+        assert_eq!(reply["message"].as_str(), Some(message.as_str()));
+        // An allow carries no message.
+        assert_eq!(rule_answer(Outcome::Allow, None), (json!({ "behavior": "allow" }), "allow", String::new()));
     }
 
     #[test]
@@ -1340,6 +1733,50 @@ mod tests {
         assert_eq!(f.get("hook_event_name").map(String::as_str), Some("Stop"));
         assert!(top_level_strings(b"", &["cwd"]).is_empty());
         assert!(top_level_strings(br#"{"cwd":"unterminated"#, &["cwd"]).is_empty());
+    }
+
+    #[test]
+    fn a_request_nobody_could_read_is_recorded_as_asked_elsewhere() {
+        let frame = json!({
+            "hook_event_name": "PermissionRequest",
+            "session_id": "s1",
+            "cwd": "/home/dev/app",
+            "tool_name": "Bash",
+            "entrypoint": "claude-desktop",
+            UNREADABLE: true,
+        });
+        let field = |key: &str| str_of(&frame, key).to_string();
+        let why = ("Unreadable: Nobi couldn't read this request", "Okunamadı: Nobi bu isteği okuyamadığı");
+        let e = unseen_entry(&field, why);
+        assert_eq!((e.session.as_str(), e.cwd.as_str(), e.tool.as_str()), ("s1", "/home/dev/app", "Bash"));
+        assert_eq!((e.level.as_str(), e.decision.as_str(), e.by.as_str()), ("high", "none", "app"));
+        assert!(e.target.is_empty(), "nothing of what was asked");
+        let said = [
+            "Unreadable: Nobi couldn't read this request, so the Claude app asked.",
+            "Okunamadı: Nobi bu isteği okuyamadığı için Claude uygulaması sordu.",
+        ];
+        assert!(said.contains(&e.message.as_str()), "{}", e.message);
+        // The relay's own field: an event can't bring it in (`prepare` strips
+        // every `nobi_*` field), so only the relay's record frame carries it.
+        assert_eq!(UNREADABLE, "nobi_unreadable");
+        // A tool Nobi only shows keeps its own wording.
+        let shown = json!({ "hook_event_name": "PermissionRequest", "session_id": "s", "nobi_agent": "aider" });
+        let e = unseen_entry(&|key: &str| str_of(&shown, key).to_string(), why);
+        assert_eq!(e.by, "agent");
+        assert!(e.message.contains("aider"), "{}", e.message);
+    }
+
+    #[test]
+    fn a_request_left_to_an_agent_nobi_only_shows_names_it() {
+        // Its tag comes first in the relay's frame (LEAD_KEYS), so even a request
+        // too large to take is recorded as left to that agent.
+        let mut cut = br#"{"hook_event_name":"PermissionRequest","session_id":"aider:/w","cwd":"/w","tool_name":"Bash","agent_name":"aider","entrypoint":"","nobi_agent":"aider","tool_input":{"command":"aaa"#.to_vec();
+        cut.extend(std::iter::repeat_n(b'a', 1000));
+        let f = top_level_strings(&cut, &["hook_event_name", "agent_name", "nobi_agent"]);
+        assert_eq!(f.get("nobi_agent").map(String::as_str), Some("aider"));
+        let note = left_to_agent_note("aider");
+        assert!(note.contains("aider") && note.contains("Nobi"), "{note}");
+        assert_eq!(ELSEWHERE_EVENT, "PermissionElsewhere", "the island's src/island/hooks.ts handles it by name");
     }
 
     /// Windows and macOS: the guard vouches for a hold.
@@ -1466,6 +1903,10 @@ mod tests {
         for reason in ["timeout", "unseen", "paused", "busy", "resolved"] {
             assert_eq!(taken_by(reason, "cursor"), reason);
         }
+        // The agent stopped waiting: answered elsewhere, as when the island
+        // sees it move on.
+        assert_eq!(taken_by(GONE, "terminal"), "resolved");
+        assert_eq!(taken_by(GONE, "cursor"), "resolved");
         assert_eq!(who_asks("Cursor", "cursor").0, "Cursor asked the user itself");
         assert_eq!(who_asks("", "app").1, "Claude uygulaması sordu");
         assert_eq!(who_asks("Codex", "terminal").0, "Codex asked in the terminal");
@@ -1475,7 +1916,13 @@ mod tests {
     #[test]
     fn the_island_hears_of_an_answer_that_never_arrived() {
         assert_eq!(UNDELIVERED_EVENT, "approval-undelivered");
-        assert_eq!(undelivered_notice("123-4"), json!({ "requestId": "123-4" }));
+        assert_eq!(request_notice("123-4"), json!({ "requestId": "123-4" }));
+    }
+
+    #[test]
+    fn the_island_hears_of_a_request_the_agent_stopped_waiting_for() {
+        // src/island/island.ts listens for it.
+        assert_eq!(GONE_EVENT, "approval-gone");
     }
 
     #[test]
@@ -1508,6 +1955,39 @@ mod tests {
         }
     }
 
+    /// unseen-card-counts-from-ack: a card the island never put in front of the
+    /// user (folded, quiet, another view) is not allowed by the shortcut, however
+    /// long ago it was queued; once shown, it counts from that moment.
+    #[test]
+    fn the_hotkey_allows_only_a_card_that_was_shown() {
+        assert_eq!(hotkey_since(None), Err("not_shown"));
+        let shown = Instant::now();
+        assert_eq!(hotkey_since(Some(shown)), Ok(shown));
+        let since = hotkey_since(Some(shown)).unwrap();
+        assert!(too_soon(since, shown + Duration::from_millis(100)));
+        assert_eq!(hotkey_backs(Some(shown + Duration::from_millis(400)), since), Ok(()));
+        if let Some(before) = shown.checked_sub(Duration::from_millis(10)) {
+            assert_eq!(hotkey_backs(Some(before), since), Err("too_soon"));
+        }
+        // A card queued long ago but never shown: its ack doesn't stand in.
+        let mut w = waiting("permission", Level::Low, Level::Low);
+        w.acked_at = Some(shown);
+        assert_eq!(hotkey_since(w.shown_at), Err("not_shown"));
+    }
+
+    /// The batch row's one press counts from the later of the newest request
+    /// it lists and the approval view's last showing; never without a showing.
+    #[test]
+    fn a_batch_counts_from_the_view_being_shown() {
+        let newest = Instant::now();
+        assert_eq!(batch_since(newest, None), Err("not_shown"));
+        let later = newest + Duration::from_millis(800);
+        assert_eq!(batch_since(newest, Some(later)), Ok(later), "never earlier than the view");
+        if let Some(earlier) = newest.checked_sub(Duration::from_millis(800)) {
+            assert_eq!(batch_since(newest, Some(earlier)), Ok(newest), "nor than the newest request");
+        }
+    }
+
     fn waiting(kind: &'static str, level: Level, engine_level: Level) -> Waiting {
         let (tx, _rx) = mpsc::channel(1);
         Waiting {
@@ -1523,6 +2003,7 @@ mod tests {
             target: String::new(),
             resolved: String::new(),
             kind,
+            writes: false,
             payload: Value::Null,
         }
     }
@@ -1536,6 +2017,15 @@ mod tests {
         assert!(!waiting("permission", Medium, Medium).batchable());
         assert!(!waiting("question", Low, Low).batchable());
         assert!(!waiting("plan", Low, Low).batchable());
+    }
+
+    #[test]
+    fn a_batch_never_takes_a_file_write() {
+        // The batch row shows a write's path, not what it writes (a LOW write
+        // to tests/conftest.py may hold anything): it is allowed on its card.
+        let mut write = waiting("permission", Level::Low, Level::Low);
+        write.writes = true;
+        assert!(!write.batchable());
     }
 
     #[test]
@@ -1573,6 +2063,84 @@ mod tests {
         });
     }
 
+    fn runtime() -> tokio::runtime::Runtime {
+        tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap()
+    }
+
+    /// A relay that is still connected is waited on; once it hangs up the wait
+    /// ends at once — before the island's moment to acknowledge is even over.
+    async fn watches_the_relay(mut server: impl AsyncRead + Unpin, relay: impl Sized) {
+        let (tx, mut rx) = mpsc::channel(4);
+        assert!(tx.try_send(Reply::Ack).is_ok());
+        let live = tokio::time::timeout(Duration::from_millis(300), wait_or_gone("w", &mut server, &mut rx)).await;
+        assert!(live.is_err(), "a relay that is still there is waited on");
+        drop(relay);
+        let gone = tokio::time::timeout(ACK_TIMEOUT / 2, wait_or_gone("w", &mut server, &mut rx)).await;
+        assert_eq!(gone.map(|outcome| outcome.err()), Ok(Some(GONE)));
+    }
+
+    #[test]
+    fn a_relay_that_hangs_up_ends_the_wait_and_one_that_waits_does_not() {
+        runtime().block_on(async {
+            let (server, relay) = tokio::io::duplex(64);
+            watches_the_relay(server, relay).await;
+
+            // Whatever a relay that is still there sends is no hang-up.
+            let (mut server, mut relay) = tokio::io::duplex(64);
+            relay.write_all(b"more\n").await.unwrap();
+            let (tx, mut rx) = mpsc::channel(4);
+            assert!(tx.try_send(Reply::Ack).is_ok());
+            let live = tokio::time::timeout(Duration::from_millis(200), wait_or_gone("w2", &mut server, &mut rx)).await;
+            assert!(live.is_err());
+            // An answer that is already there comes first, hang-up or not: it
+            // was given, and goes on to be delivered or recorded as undelivered.
+            drop(relay);
+            assert!(tx.try_send(answer_of("allow")).is_ok());
+            let outcome = wait_or_gone("w2", &mut server, &mut rx).await;
+            assert_eq!(outcome.map(|a| a.decision).ok(), Some("allow"));
+
+            // The island's other words end the wait as before.
+            let (mut server, _relay) = tokio::io::duplex(64);
+            let (tx, mut rx) = mpsc::channel(4);
+            assert!(tx.try_send(Reply::Decline("busy")).is_ok());
+            assert_eq!(wait_or_gone("w3", &mut server, &mut rx).await.err(), Some("busy"));
+        });
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_relay_that_hangs_up_its_socket_ends_the_wait() {
+        runtime().block_on(async {
+            let (server, relay) = tokio::net::UnixStream::pair().unwrap();
+            watches_the_relay(server, relay).await;
+        });
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_relay_that_hangs_up_its_pipe_ends_the_wait() {
+        use tokio::net::windows::named_pipe::ServerOptions;
+        runtime().block_on(async {
+            let name = format!(r"\\.\pipe\nobi-test-{}", next_id());
+            let server = ServerOptions::new().first_pipe_instance(true).create(&name).unwrap();
+            // Opened the way the relay opens it (hook/src/win.rs): a plain file.
+            let relay = std::fs::OpenOptions::new().read(true).write(true).open(&name).unwrap();
+            server.connect().await.unwrap();
+            watches_the_relay(server, relay).await;
+        });
+    }
+
+    #[test]
+    fn an_acknowledgement_says_whether_the_request_still_waits() {
+        let pending = Pending::default();
+        let now = Instant::now();
+        assert!(pending.ack("1-1", now).is_none(), "given up on, or over: the island drops the card");
+        pending.0.lock().unwrap().insert("1-2".into(), waiting("permission", Level::Low, Level::Low));
+        assert!(pending.ack("1-2", now).is_some());
+        assert!(pending.ack("1-2", now + Duration::from_secs(1)).is_some(), "again, after a reload");
+        assert_eq!(pending.0.lock().unwrap()["1-2"].acked_at, Some(now), "the first one counts");
+    }
+
     #[test]
     fn an_expired_card_is_recorded_as_a_timeout() {
         assert_eq!(decline_reason("expired"), "timeout");
@@ -1604,16 +2172,38 @@ mod tests {
     #[test]
     fn an_answer_the_relay_never_got_is_recorded_as_such() {
         let mut e = Entry { id: "x".into(), message: DEFAULT_DENY.0.into(), ..Entry::default() };
-        undelivered(&mut e, "deny");
+        undelivered(&mut e, "deny", "");
         assert_eq!((e.decision.as_str(), e.by.as_str()), ("none", "undelivered"));
         assert!(!e.message.contains('('), "the stock reason adds nothing: {}", e.message);
         let mut e = Entry { id: "y".into(), message: "Use the safe script".into(), ..Entry::default() };
-        undelivered(&mut e, "deny");
+        undelivered(&mut e, "deny", "Cursor");
         assert!(e.message.ends_with("(Use the safe script)"), "{}", e.message);
+        assert!(e.message.contains("Cursor") && !e.message.contains("Claude"), "{}", e.message);
         let mut e = Entry { id: "z".into(), ..Entry::default() };
-        undelivered(&mut e, "allow");
+        undelivered(&mut e, "allow", "Codex");
         assert_eq!(e.by, "undelivered");
-        assert!(!e.message.is_empty());
+        assert!(e.message.contains("Codex"), "{}", e.message);
+    }
+
+    #[test]
+    fn an_undelivered_answer_names_the_agent_that_asked() {
+        for allowed in [true, false] {
+            for (agent, name, suffixed) in [
+                ("Cursor", "Cursor", "Cursor'a"),
+                ("Codex", "Codex", "Codex'e"),
+                ("", "Claude Code", "Claude Code'a"),
+                ("Claude Code", "Claude Code", "Claude Code'a"),
+            ] {
+                let (en, tr) = undelivered_text(agent, allowed);
+                assert!(en.contains(&format!("{name} never got the answer")), "{en}");
+                assert!(tr.contains(&format!("cevap {suffixed} ulaşmadı")), "{tr}");
+                if name != "Claude Code" {
+                    assert!(!en.contains("Claude") && !tr.contains("Claude"), "{en} / {tr}");
+                }
+                assert_eq!(en.starts_with("Allowed"), allowed);
+                assert_eq!(tr.contains("izin verildi"), allowed);
+            }
+        }
     }
 
     #[test]
@@ -1621,5 +2211,73 @@ mod tests {
         assert_eq!(folder_name(r"C:\Users\dev\project\"), "project");
         assert_eq!(folder_name("/c/Users/dev/web"), "web");
         assert_eq!(folder_name(""), "");
+    }
+
+    fn holds(hold_ms: u32, hold_critical_ms: u32, input_guard: bool) -> crate::settings::Settings {
+        crate::settings::Settings { hold_ms, hold_critical_ms, input_guard, ..crate::settings::Settings::default() }
+    }
+
+    #[test]
+    fn a_hold_is_asked_for_by_level_and_always_checked() {
+        use Level::*;
+        let anchor = Some(Anchor { x: 10.0, y: 20.0, w: 80.0, h: 28.0 });
+        let click = |ms: u64, guard: bool| Backing::Click { hold: Duration::from_millis(ms), guard, anchor };
+        let off = holds(1500, 3000, false);
+        // A hold is checked by the click guard even with the guard switched off.
+        assert_eq!(backing_for(High, "click", &off, anchor), click(1500, true));
+        assert_eq!(backing_for(Critical, "click", &off, anchor), click(3000, true));
+        assert_eq!(backing_for(Medium, "click", &off, anchor), click(0, false));
+        assert_eq!(backing_for(Low, "click", &off, anchor), click(0, false));
+        let on = holds(1500, 3000, true);
+        assert_eq!(backing_for(Low, "click", &on, anchor), click(0, true));
+        assert_eq!(backing_for(Critical, "click", &on, anchor), click(3000, true));
+        // The shortcut is backed by its own press (`resolve` lets it allow LOW only).
+        assert_eq!(backing_for(Low, "hotkey", &on, anchor), Backing::Hotkey);
+        assert_eq!(backing_for(High, "hotkey", &off, None), Backing::Hotkey);
+    }
+
+    #[test]
+    fn dont_ask_again_holds_only_where_grants_count_and_never_above_medium() {
+        use Level::*;
+        assert!(grants(true, true, Low));
+        assert!(grants(true, true, Medium));
+        assert!(!grants(true, true, High));
+        assert!(!grants(true, true, Critical));
+        assert!(!grants(true, false, Medium), "the rules would not honour a grant");
+        assert!(!grants(false, true, Low), "not asked for");
+    }
+
+    #[test]
+    fn one_press_allows_each_listed_batchable_request_once() {
+        use Level::*;
+        let start = Instant::now();
+        let at = |ms: u64| start + Duration::from_millis(ms);
+        let mut map = HashMap::new();
+        let low = |shown: u64| {
+            let mut w = waiting("permission", Low, Low);
+            w.shown_at = Some(at(shown));
+            w
+        };
+        map.insert("a".to_string(), low(100));
+        map.insert("f".to_string(), low(900));
+        map.insert("b".to_string(), waiting("permission", Medium, Medium));
+        map.insert("e".to_string(), waiting("permission", Low, High));
+        map.insert("d".to_string(), waiting("question", Low, Low));
+        let mut write = waiting("permission", Low, Low);
+        write.writes = true;
+        map.insert("c".to_string(), write);
+        let mut front = waiting("permission", High, High);
+        front.shown_at = Some(at(1200));
+        map.insert("h".to_string(), front);
+        let ids: Vec<String> = ["a", "b", "c", "d", "e", "f", "a", "gone"].map(String::from).to_vec();
+        let (chosen, newest, view) = batch_of(&map, &ids);
+        assert_eq!(chosen, ["a", "f"]);
+        assert_eq!(newest, Some(at(900)), "the newest of those chosen");
+        assert_eq!(view, Some(at(1200)), "the view was last shown with the front card");
+        // Only the first 64 ids the island listed are read.
+        let mut many: Vec<String> = (0..64).map(|i| format!("gone{i}")).collect();
+        many.push("a".into());
+        assert_eq!(batch_of(&map, &many), (Vec::new(), None, Some(at(1200))));
+        assert_eq!(batch_of(&HashMap::new(), &ids), (Vec::new(), None, None));
     }
 }

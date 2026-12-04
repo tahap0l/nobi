@@ -4,6 +4,7 @@
 // Every string in an entry may have been chosen by a hostile prompt: it is only
 // ever set as textContent.
 
+import { appendRevealed, revealedText, type RevealWords } from "../../ui/reveal";
 import type { AuditFilter, AuditStats, RiskLevel } from "../../core/bridge";
 import { locale } from "../../i18n/core";
 import { h } from "../../ui/dom";
@@ -13,7 +14,7 @@ import { BY_KEYS, byLabel, cache, decisionLabel, findingLabel, findingLabels, lo
 import { countedFrom, localDayStarts } from "../days";
 import { t, type MsgKey } from "../i18n";
 import { icon } from "../icons";
-import { currentTab, devParam, rerender, type Tab } from "../nav";
+import { announce, currentTab, devParam, rerender, type Tab } from "../nav";
 import { settings, update } from "../store";
 import { kindLabel } from "../tester";
 import {
@@ -39,7 +40,9 @@ import {
 
 const PAGE = 50;
 
-type Range = "7" | "30" | "90";
+type Range = "7" | "30" | "90" | "365";
+/** The widest range: as far back as the stats can count (audit.rs keeps 366 days). */
+const WIDEST: Range = "365";
 
 /** A message is either one of ours or a Rust error, both put in words on render (so a language switch follows). */
 type Msg = { kind: "ok" | "error" | "info"; key?: MsgKey; vars?: Record<string, string>; err?: unknown };
@@ -69,7 +72,11 @@ const st = {
   offset: 0,
   showTable: false,
   exportMsg: null as Msg | null,
+  /** A failed clear, shown beside the button that tried it. */
+  clearMsg: null as Msg | null,
   stale: true,
+  /** The end of the stats' last day (the coming local midnight): past it they are a day behind. */
+  statsUntil: 0,
   // Stats and pages load on their own counters: a page asked for while the
   // stats are still loading must not throw the stats away.
   statsSeq: 0,
@@ -110,10 +117,13 @@ function currentFilter(since = rangeBounds().since): AuditFilter {
 
 /** An empty page with no filter: is the history empty, or only this range? */
 async function checkEmpty(page: HistoryPage | null) {
-  if (!page) return;
+  // An unreadable history says nothing about whether one was recorded.
+  if (!page || page.unreadable) return;
   if (page.total > 0) st.historyEmpty = false;
   else if (!filterActive()) st.historyEmpty = ((await api.auditQuery({ limit: 1 }))?.total ?? 1) === 0;
 }
+
+let midnightTimer = 0;
 
 /** Stats, the current page and (unless only a new decision came in) the project list. */
 async function loadAll(withProjects = true) {
@@ -132,6 +142,11 @@ async function loadAll(withProjects = true) {
   ]);
   if (my !== st.statsSeq) return;
   st.stats = stats;
+  st.statsUntil = starts[starts.length - 1];
+  // A window left open on this tab moves its days along at midnight. A timer
+  // can run late after a sleep: showing the tab and every page load check too.
+  window.clearTimeout(midnightTimer);
+  midnightTimer = window.setTimeout(historyChanged, Math.max(1000, st.statsUntil - Date.now() + 1000));
   allProjects = projects;
   st.stale = false;
   for (const [p] of stats?.topProjects ?? []) knownProjects.add(p);
@@ -147,7 +162,16 @@ async function loadAll(withProjects = true) {
   maybeDevDetail();
 }
 
+/** Past the stats' last day: they and the list are loaded again together (C-18). */
+function statsBehind(): boolean {
+  return !!st.stats && Date.now() >= st.statsUntil;
+}
+
 async function loadPage() {
+  if (statsBehind()) {
+    st.scrollToEntries = false;
+    return loadAll(false);
+  }
   const my = ++st.pageSeq;
   st.loading = true;
   paintLoading();
@@ -177,8 +201,13 @@ function paintLoading() {
   document.querySelectorAll(".hist-live").forEach((el) => el.classList.toggle("loading", st.loading));
 }
 
+/**
+ * An error is said with what failed first ("Couldn't export the history.") and
+ * the system's own words after it, put together at each drawing so the lead
+ * follows the language.
+ */
 function msgView(m: Msg): HTMLElement {
-  const text = m.key ? t(m.key, m.vars) : errText(m.err);
+  const text = m.key ? t(m.key, m.err === undefined ? m.vars : { ...m.vars, why: errText(m.err) }) : errText(m.err);
   return notice(m.kind, h("span", { class: "verbatim", text }));
 }
 
@@ -269,6 +298,40 @@ function topFindings(s: AuditStats | null): [string, number][] {
     merged.set(label, (merged.get(label) ?? 0) + n);
   }
   return [...merged.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], locale()));
+}
+
+/**
+ * History entries hold text an agent chose: a bidi override or a run of blank
+ * lines could make a recorded command read as another one. They are shown
+ * with the approval card's markers (src/ui/reveal.ts).
+ */
+/** How much of a target the row's hover shows (a native tooltip, not a page). */
+const HOVER_CHARS = 400;
+
+const REVEAL_WORDS: RevealWords = {
+  get hidden() {
+    return t("hist.hiddenChar");
+  },
+  get bidi() {
+    return t("hist.bidiChar");
+  },
+  get control() {
+    return t("hist.controlChar");
+  },
+  get oddSpace() {
+    return t("hist.oddSpace");
+  },
+  blankLines: (n) => t("hist.blankLines", { n }),
+  spaces: (n) => t("hist.spaces", { n }),
+};
+
+function revealed<E extends HTMLElement>(el: E, text: string): E {
+  appendRevealed(el, text, REVEAL_WORDS);
+  return el;
+}
+
+function revealedPre(text: string): HTMLElement {
+  return revealed(h("pre", { class: "target-full mono", tabindex: "0" }), text);
 }
 
 /** Rust's note that stands in for a missing target, or "". Only a request too
@@ -384,7 +447,7 @@ function openDetail(index: number) {
       h("div", { class: "target-head" }, h("span", { class: "field-label", text: t("hist.targetFull") }), copyBtn),
       // The drawer body scrolls; the full target, the point of the drawer, is
       // never the part that gives way (.target-full does not shrink).
-      h("pre", { class: "target-full mono", tabindex: "0", text: e.target || "—" }),
+      revealedPre(e.target || "—"),
       h("div", { class: "field-label", text: t("hist.findings") }),
       labels,
       facts,
@@ -462,6 +525,7 @@ function statsSection(): HTMLElement {
   const tableToggle = button(st.showTable ? t("hist.showChart") : t("hist.showTable"), {
     kind: "subtle",
     small: true,
+    fk: "hist:table",
     icon: st.showTable ? "chart" : "kurallar",
     onClick: () => {
       st.showTable = !st.showTable;
@@ -477,7 +541,8 @@ function statsSection(): HTMLElement {
       !s
         ? h("p", { class: "muted empty-line", text: t("common.loading") })
         : !hasData
-          ? h("p", { class: "muted empty-line", text: t("hist.noData") })
+          ? // Unreadable is not "nothing recorded" (the notice above says why).
+            h("p", { class: "muted empty-line", text: t(s.unreadable ? "hist.readFailed" : "hist.noData") })
           : st.showTable
             ? dailyTable(s.days)
             : chartHost,
@@ -529,16 +594,20 @@ function filterBar(): HTMLElement {
     h(
       "div",
       { class: "filter-selects" },
-      select(
-        [
-          ["", t("hist.anyLevel")],
-          ["medium", t("hist.minMedium")],
-          ["high", t("hist.minHigh")],
-          ["critical", t("hist.onlyCritical")],
-        ] as const,
-        f.level,
-        (v) => ((f.level = v), refilter()),
-        { fk: "fLevel", label: t("hist.minLevelAria") },
+      // A request a rule lowered matches by the engine's level too (audit.rs).
+      Object.assign(
+        select(
+          [
+            ["", t("hist.anyLevel")],
+            ["medium", t("hist.minMedium")],
+            ["high", t("hist.minHigh")],
+            ["critical", t("hist.onlyCritical")],
+          ] as const,
+          f.level,
+          (v) => ((f.level = v), refilter()),
+          { fk: "fLevel", label: t("hist.minLevelAria") },
+        ),
+        { title: t("hist.minLevelTip") },
       ),
       select(
         [
@@ -576,19 +645,38 @@ function filterBar(): HTMLElement {
   );
 }
 
+/** What went wrong reading or writing the history, above the list (audit.rs). */
+function ioNotices(page: HistoryPage | null): (HTMLElement | null)[] {
+  if (!page) return [];
+  const verbatim = (text: string) => h("span", { class: "verbatim", text });
+  return [
+    page.unreadable
+      ? notice(
+          "error",
+          verbatim(t(page.total ? "hist.readPartial" : "hist.readFailedErr", { err: page.unreadable })),
+        )
+      : null,
+    page.writeError ? notice("warn", verbatim(t("hist.writeFailed", { err: page.writeError }))) : null,
+  ];
+}
+
 function table(): HTMLElement {
   const page = st.page;
   if (!page)
     return h("p", { class: "muted empty-line", text: st.loading ? t("common.loading") : t("hist.readFailed") });
+  // Nothing could be read: the notice above says why, not "nothing recorded".
+  if (page.unreadable && !page.entries.length) return h("div", {});
   if (!page.entries.length) {
     // Say why there is nothing: filters, the range, or an empty history.
+    // At the widest range there is no wider one to advise.
+    const widest = st.range === WIDEST;
     const [title, text]: [MsgKey, MsgKey] = filterActive()
-      ? ["hist.noMatch", "hist.noMatchText"]
+      ? ["hist.noMatch", widest ? "hist.noMatchTextWidest" : "hist.noMatchText"]
       : st.historyEmpty
         ? settings().auditEnabled
           ? ["hist.emptyTitle", "hist.emptyText"]
           : ["hist.offTitle", "hist.offText"]
-        : ["hist.noRangeTitle", "hist.noRangeText"];
+        : ["hist.noRangeTitle", widest ? "hist.noRangeTextWidest" : "hist.noRangeText"];
     return h(
       "div",
       { class: "empty" },
@@ -603,8 +691,11 @@ function table(): HTMLElement {
     const level = asLevel(e.level);
     const engine = engineOf(e);
     const by = byLabel(e.by);
-    // The whole tool name and target on hover; the cell shows what fits.
-    const full = [e.tool, (e.target || note).slice(0, 400)].filter(Boolean).join("\n");
+    // The tool name and the start of the target on hover, cut between whole
+    // characters and marked when cut; the cell shows what fits, the drawer all.
+    const target = Array.from(revealedText(e.target || note, REVEAL_WORDS));
+    const shown = target.length > HOVER_CHARS ? `${target.slice(0, HOVER_CHARS).join("")}…` : target.join("");
+    const full = [e.tool, shown].filter(Boolean).join("\n");
     const tr = h(
       "tr",
       { tabindex: "0", "data-fk": `hrow:${e.id}` },
@@ -639,7 +730,7 @@ function table(): HTMLElement {
         { class: "t-target", title: full || undefined },
         e.tool ? toolChip(e.tool) : null,
         e.target
-          ? h("span", { class: "mono", text: e.target })
+          ? revealed(h("span", { class: "mono" }), e.target)
           : note
             ? h("span", { class: "t-note", text: note })
             : h("span", { class: "muted", text: "—" }),
@@ -751,6 +842,7 @@ function entriesCard(): HTMLElement {
           icon: "download",
           title: t("hist.exportCsvTitle"),
           disabled: none,
+          fk: "hist-export:csv",
           onClick: () => void doExport("csv"),
         }),
         button("JSON", {
@@ -759,11 +851,13 @@ function entriesCard(): HTMLElement {
           icon: "download",
           title: t("hist.exportJsonTitle"),
           disabled: none,
+          fk: "hist-export:json",
           onClick: () => void doExport("json"),
         }),
       ],
     },
     st.exportMsg ? msgView(st.exportMsg) : null,
+    ...ioNotices(st.page),
     filterBar(),
     h("div", { class: `hist-live${st.loading ? " loading" : ""}` }, table()),
   );
@@ -778,9 +872,15 @@ async function doExport(fmt: "csv" | "json") {
       ? { kind: "ok", key: "common.savedPath", vars: { path } }
       : { kind: "info", key: "hist.exportCancelled" };
   } catch (err) {
-    st.exportMsg = { kind: "error", err };
+    st.exportMsg = { kind: "error", key: "hist.exportFailed", err };
   }
   rerender("gecmis");
+  sayMsg(st.exportMsg);
+}
+
+/** An outcome note is not read out by itself; an error is an alert already. */
+function sayMsg(m: Msg | null) {
+  if (m && m.kind !== "error" && m.key) announce(t(m.key, m.vars));
 }
 
 function render(): HTMLElement {
@@ -815,6 +915,15 @@ function render(): HTMLElement {
         ),
       ),
       row(
+        t("hist.recap"),
+        t(s.auditEnabled ? "hist.recapHint" : "hist.recapNeedsHistory"),
+        toggle(s.recapEnabled, (v) => update((x) => (x.recapEnabled = v)), {
+          label: t("hist.recap"),
+          fk: "recapEnabled",
+          disabled: !s.auditEnabled,
+        }),
+      ),
+      row(
         t("hist.maxSize"),
         t("hist.maxSizeHint"),
         slider({
@@ -839,6 +948,7 @@ function render(): HTMLElement {
           ["7", t("hist.range7")],
           ["30", t("hist.range30")],
           ["90", t("hist.range90")],
+          ["365", t("hist.range365")],
         ] as const,
         st.range,
         (v) => {
@@ -867,19 +977,25 @@ function render(): HTMLElement {
         disabled: st.historyEmpty === true,
         question: t("hist.clearQ"),
         confirmLabel: t("hist.clearYes"),
+        fk: "hist:clear",
         onConfirm: async () => {
           try {
             await api.auditClear();
             st.offset = 0;
+            st.clearMsg = null;
             st.exportMsg = { kind: "ok", key: "hist.cleared" };
             await loadAll();
+            sayMsg(st.exportMsg);
           } catch (err) {
-            st.exportMsg = { kind: "error", err };
+            st.clearMsg = { kind: "error", key: "hist.clearFailed", err };
             rerender("gecmis");
+            // The page's last line: brought up, not left under the window's edge.
+            document.querySelector("[data-clear-msg]")?.scrollIntoView({ block: "nearest" });
           }
         },
       }),
     ),
+    st.clearMsg ? h("div", { "data-clear-msg": "" }, msgView(st.clearMsg)) : null,
   );
 }
 
@@ -897,7 +1013,7 @@ export const gecmisTab: Tab = {
   onShow: () => {
     const q = devParam("q");
     if (q && !st.stats) st.filter.text = q;
-    if (st.stale || !st.stats) void loadAll();
+    if (st.stale || !st.stats || statsBehind()) void loadAll();
   },
   onHide: () => closeDrawer?.(),
   onLang: () => {

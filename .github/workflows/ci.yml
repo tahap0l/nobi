@@ -51,8 +51,14 @@ jobs:
       - name: Check for invisible characters
         run: npm run check:invisible
 
+      - name: Check that no markup is written into a page
+        run: npm run check:dom
+
       - name: Typecheck the front end
         run: npx tsc --noEmit
+
+      - name: Front-end tests
+        run: npm run test:ts
 
       - name: Check Rust formatting
         run: cargo fmt --all --check
@@ -109,6 +115,9 @@ jobs:
 
       - name: Install npm dependencies
         run: npm ci
+
+      - name: Front-end tests
+        run: npm run test:ts
 
       # The app's build script bundles target/release/nobi-hook as a
       # resource, so the relay has to exist before clippy and the tests compile it.
@@ -176,6 +185,9 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
+      - name: Front-end tests
+        run: npm run test:ts
+
       - name: Build the relay
         run: cargo build --release --locked -p nobi-hook
 
@@ -209,3 +221,40 @@ jobs:
             release/*.AppImage
           if-no-files-found: error
           retention-days: 14
+
+  website:
+    name: Build the website
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      # The build website.yml deploys from main, here for every pull request
+      # (website.yml itself must not run on one: its deploy job may write
+      # Pages, and its queue would cancel a waiting deploy). npx, not npm run
+      # build: that one's prebuild step compiles the Rust relay.
+      - name: Build the website
+        run: npx --no-install vite build
+        env:
+          CF_PAGES: "1"
+          NOBI_WEBSITE_BASE: /${{ github.event.repository.name }}/
+
+      - name: Check every page was built
+        run: |
+          set -euo pipefail
+          for page in index.html privacy.html code-signing.html 404.html demo/index.html island/index.html mascot-engine.js; do
+            test -f "dist/$page" || { echo "::error::The website build made no $page."; exit 1; }
+          done
+          echo "Every page of the website was built."

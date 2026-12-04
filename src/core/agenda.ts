@@ -2,7 +2,7 @@
 // compact island's "next up" line. Rust keeps the file; this keeps a copy and
 // listens for changes. Outside the app (the browser demo) it lives in memory.
 
-import { Bridge, IS_TAURI, onEvent, type AgendaItem } from "./bridge";
+import { Bridge, IS_TAURI, onEvent, type AgendaItem, type AgendaNotice } from "./bridge";
 
 let items: AgendaItem[] = [];
 let loaded = false;
@@ -12,6 +12,8 @@ const listeners = new Set<() => void>();
  * rather than show an empty day, and Rust saves nothing over the file.
  */
 let unreadable = false;
+/** agenda.json was read but not whole: what was left out and where the file as it was is kept. */
+let notice: AgendaNotice | null = null;
 let askedAt = 0;
 /** How often a card on screen asks again whether the file can be read now. */
 const RECHECK_MS = 10_000;
@@ -21,6 +23,15 @@ function set(next: AgendaItem[] | null) {
   unreadable = false;
   items = [...next].sort((a, b) => `${a.date} ${a.time ?? ""}`.localeCompare(`${b.date} ${b.time ?? ""}`));
   for (const fn of listeners) fn();
+}
+
+/** Asks Rust whether the file was read but not whole (at start, and after it changed outside Nobi). */
+function fetchNotice() {
+  void Bridge.agendaNotice().then((next) => {
+    if (JSON.stringify(next) === JSON.stringify(notice)) return;
+    notice = next;
+    for (const fn of listeners) fn();
+  });
 }
 
 /** Asks Rust for the list; `agenda_unreadable` is not an empty day. */
@@ -52,6 +63,15 @@ export function addDays(key: string, days: number): string {
   return dayKey(d);
 }
 
+/**
+ * The day the agenda card shows once the date moved on from `seen` to `today`
+ * (Nobi runs for days): a card on the old today moves on with it, a day the
+ * user went to stays, and an open editor keeps the day its note was started for.
+ */
+export function dayAfterRollover(shown: string, seen: string, today: string, editing: boolean): string {
+  return shown === seen && !editing ? today : shown;
+}
+
 export const Agenda = {
   load() {
     if (loaded) return;
@@ -59,15 +79,29 @@ export const Agenda = {
     if (!IS_TAURI) {
       // `?agenda=unreadable` in the browser preview: the card as it looks when
       // agenda.json cannot be read.
-      if (new URLSearchParams(location.search).get("agenda") === "unreadable") {
+      const demo = new URLSearchParams(location.search).get("agenda");
+      if (demo === "unreadable") {
         unreadable = true;
         return;
       }
+      // `?agenda=damaged`: the card after an agenda.json that was read but not whole.
+      if (demo === "damaged") notice = { leftOut: 2, copy: "C:\\Users\\dev\\AppData\\Roaming\\Nobi\\agenda.json.unreadable-20261204-091500" };
       set(demoItems());
       return;
     }
     fetchList();
-    void onEvent<AgendaItem[]>("agenda-changed", set);
+    fetchNotice();
+    void onEvent<AgendaItem[]>("agenda-changed", (next) => {
+      set(next);
+      fetchNotice();
+    });
+  },
+  /** agenda.json was read but not whole, until the user dismisses it. */
+  notice: () => notice,
+  dismissNotice() {
+    notice = null;
+    for (const fn of listeners) fn();
+    if (IS_TAURI) void Bridge.agendaNoticeDismiss();
   },
   /** agenda.json is there but cannot be read (C-23). */
   unreadable: () => unreadable,

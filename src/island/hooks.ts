@@ -7,9 +7,13 @@
 // still queue and wait on the compact island.
 
 import { Bridge, IslandBridge, onEvent, type NotifyKind, type QuietReason, type RiskAssessment, type RiskLevel } from "../core/bridge";
+import {
+  fromEvent as limitFromEvent, restore as restoreSavedLimits, update as updateLimits, type PlanLimits,
+} from "../core/limits";
 import { Sound } from "../core/sound";
 import {
-  DECISION_WINDOW_MS, LEVEL_ORDER, MAX_QUEUE, State, handBackTo, needsHold, type CallSignature, type Session,
+  DECISION_WINDOW_MS, LEVEL_ORDER, MAX_QUEUE, State, handBackTo, lastPathComponent, needsHold, sessionName, showsSession,
+  type CallSignature, type Session,
 } from "../core/state";
 import { placed, t } from "../i18n/island";
 import type { Island } from "./island";
@@ -19,6 +23,10 @@ interface HookPayload {
   request_id?: string;
   session_id?: string;
   agent_name?: string;
+  /** Set by the relay for an agent Nobi only shows (`nobi-hook --agent <name>`): never a card. */
+  nobi_agent?: string;
+  /** The risk of a request such an agent asks in its own way (`PermissionElsewhere`). */
+  nobi_level?: string;
   agent_id?: string;
   agent_type?: string;
   cwd?: string;
@@ -47,6 +55,13 @@ interface HookPayload {
   nobi_quiet?: QuietReason;
   /** The relay had to cut a field of this event. */
   nobi_truncated?: boolean;
+  /**
+   * Claude Code only: the session's `/rename` title, else the one Claude Code
+   * gave it, and the folder it started in — both read by the relay from the
+   * transcript, cleaned and capped there.
+   */
+  nobi_title?: string;
+  nobi_root?: string;
   /** Set by Rust on a waiting request: a permission, or Claude's question or plan. */
   nobi_kind?: "permission" | "question" | "plan";
   /** PostToolUse of a file edit: what changed (the relay's summary). */
@@ -123,11 +138,7 @@ export function sameCall(request: CallSignature, done: CallSignature, doneWasCut
   return doneWasCut ? request.prefix === done.prefix : request.content === done.content;
 }
 
-export function lastPathComponent(p: string): string {
-  const cleaned = p.replace(/[\\/]+$/, "");
-  const idx = Math.max(cleaned.lastIndexOf("\\"), cleaned.lastIndexOf("/"));
-  return idx >= 0 ? cleaned.slice(idx + 1) : cleaned;
-}
+export { lastPathComponent };
 
 /** Tool name → message key for the step line. */
 const TOOL_KEYS: Record<string, Parameters<typeof t>[0]> = {
@@ -206,9 +217,16 @@ function sessionFor(p: HookPayload): Session {
   const cwd = p.cwd ?? "";
   const id = p.session_id || cwd || "oturum";
   const existing = State.session(id);
-  const base = lastPathComponent(cwd) || t("session.generic");
-  const name = existing?.name ?? uniqueName(id, p.agent_name ? `${p.agent_name} · ${base}` : base);
+  const title = p.nobi_title?.trim() ?? "";
+  const named = { title, root: p.nobi_root, cwd, agent: p.agent_name };
+  const name = existing?.name ?? uniqueName(id, sessionName(named, t("session.generic")));
   const s = State.touch(id, cwd, name);
+  // A title that comes later — a `/rename`, or the one Claude Code makes after
+  // the first prompts — renames the session. An event without one changes nothing.
+  if (title && title !== s.title) {
+    if (existing) s.name = uniqueName(id, title);
+    s.title = title;
+  }
   if (p.nobi_parents?.length) s.parents = p.nobi_parents.map((x) => x.pid);
   const term = terminalName(p);
   if (term) s.terminal = term;
@@ -216,27 +234,77 @@ function sessionFor(p: HookPayload): Session {
   return s;
 }
 
-/** Drops a session's cards: the request was answered somewhere else. Says whether any went. */
-function releaseApprovals(sessionId: string, done?: HookPayload): boolean {
-  const match = done && callSignature(done);
-  let released = false;
-  for (const a of [...State.approvals]) {
-    if (a.sessionId !== sessionId) continue;
-    if (match && !sameCall(a.signature, match, done.nobi_truncated === true)) continue;
-    State.removeApproval(a.requestId);
-    void Bridge.approvalDecline(a.requestId, "resolved");
-    released = true;
-  }
-  return released;
+/**
+ * Calls the island let run whose result (PostToolUse) is still to come. A
+ * permission request carries no tool_use_id, so a result finds its card by
+ * the tool and its input, and two identical requests can wait at once
+ * (parallel subagents share their parent's session): the result of the one
+ * the island allowed must not close the other.
+ */
+const expectedResults: { requestId: string; sessionId: string; signature: CallSignature }[] = [];
+/** As many as the island keeps answers for (island.ts ANSWERED_KEPT). */
+const EXPECTED_KEPT = 40;
+
+/**
+ * The island is letting `a` run: its result, when it comes, is its own. Called
+ * as the answer goes out (an allow, a question answered, a plan approved) —
+ * never for a deny, a hand-off or an expiry, which no result follows.
+ */
+export function expectResult(a: { requestId: string; sessionId: string; signature: CallSignature }): void {
+  if (a.signature.toolUseId) return; // matched by its id
+  expectedResults.push({ requestId: a.requestId, sessionId: a.sessionId, signature: a.signature });
+  if (expectedResults.length > EXPECTED_KEPT) expectedResults.shift();
+}
+
+/** The answer to `requestId` never went out after all: no result will come for it. */
+export function unexpectResult(requestId: string): void {
+  const at = expectedResults.findIndex((e) => e.requestId === requestId);
+  if (at >= 0) expectedResults.splice(at, 1);
 }
 
 /**
- * A desktop notification. The island "already shows it" only while it is open:
- * the compact pill at the top edge does not count (D4), so with the default
- * "only when the island isn't showing it" a request still notifies.
+ * Drops cards the agent no longer waits on, and says whether any went. With
+ * `done` — a tool's result — one card at most: the request it answers, unless
+ * the island answered that one itself. Without, the turn moved on (a new
+ * prompt, a stop, the end of the session): every card of the session.
  */
-function toast(kind: NotifyKind, title: string, body: string) {
-  void Bridge.notify(kind, title, body, State.mode === "expanded");
+function releaseApprovals(sessionId: string, done?: HookPayload): boolean {
+  if (!done) {
+    for (let i = expectedResults.length - 1; i >= 0; i--) {
+      if (expectedResults[i].sessionId === sessionId) expectedResults.splice(i, 1);
+    }
+    const mine = State.approvals.filter((a) => a.sessionId === sessionId);
+    for (const a of mine) {
+      State.removeApproval(a.requestId);
+      void Bridge.approvalDecline(a.requestId, "resolved");
+    }
+    return mine.length > 0;
+  }
+  const match = callSignature(done);
+  const cut = done.nobi_truncated === true;
+  const ours = expectedResults.findIndex((e) => e.sessionId === sessionId && sameCall(e.signature, match, cut));
+  if (ours >= 0) {
+    expectedResults.splice(ours, 1);
+    return false;
+  }
+  // One result answers one request: the first identical one, in arrival order.
+  const a = State.approvals.find((x) => x.sessionId === sessionId && sameCall(x.signature, match, cut));
+  if (!a) return false;
+  State.removeApproval(a.requestId);
+  void Bridge.approvalDecline(a.requestId, "resolved");
+  return true;
+}
+
+/**
+ * A desktop notification. `shown`: the island already shows this event, which
+ * the default "only when the island isn't showing it" leaves to the island.
+ * Only the open island can (the compact pill at the top edge does not count,
+ * D4): a request's card is about to take it over, and a session's news shows
+ * on the session list or that session's page (`showsSession`), not over the
+ * assistant, the agenda or another card.
+ */
+function toast(kind: NotifyKind, title: string, body: string, shown = State.mode === "expanded") {
+  void Bridge.notify(kind, title, body, shown);
 }
 
 /**
@@ -248,7 +316,7 @@ function toast(kind: NotifyKind, title: string, body: string) {
  * reader refuses. 4000 code points take at most 8000 UTF-16 units, so the
  * first cut only keeps a huge command from becoming a huge array.
  */
-function notifyText(text: string): string {
+export function notifyText(text: string): string {
   return Array.from(text.slice(0, 8000)).slice(0, 4000).join("");
 }
 
@@ -318,7 +386,6 @@ export async function restorePending(island: Island): Promise<number> {
   for (const raw of list ?? []) {
     const p = raw as HookPayload;
     if (!p || typeof p !== "object" || !p.request_id) continue;
-    if (State.approvals.some((a) => a.requestId === p.request_id)) continue;
     // Its quiet flag is from when it arrived; the island asked Rust afresh at boot.
     if (onPermissionRequest(island, p, true)) restored++;
   }
@@ -339,7 +406,12 @@ function handle(island: Island, p: HookPayload) {
   const event = p.hook_event_name ?? "";
   applyQuiet(p);
 
-  if (event === "PermissionRequest") {
+  // A Monday's recap waits for the first moment of work (island.ts showRecap).
+  if (event === "SessionStart" || event === "UserPromptSubmit") void island.showRecap(false);
+
+  // Rust never sends a request of an agent Nobi only shows as one (pipe.rs
+  // `left_to_agent`): if one came, it would still get no card.
+  if (event === "PermissionRequest" && !p.nobi_agent) {
     onPermissionRequest(island, p);
     return;
   }
@@ -422,9 +494,25 @@ function handle(island: Island, p: HookPayload) {
         State.setState(s, "question");
         if (!quiet) island.flash(t("fl.waiting", { name: s.name }), "warn");
         Sound.play("hoot");
-        toast("waiting", t("fl.waiting", { name: s.name }), msg || t("toast.waitingBody"));
+        toast("waiting", t("fl.waiting", { name: s.name }), msg || t("toast.waitingBody"), showsSession(State, s.id));
       }
       if (msg) State.step(s, msg);
+      break;
+    }
+
+    case "PermissionRequest":
+    case "PermissionElsewhere": {
+      // An agent Nobi only shows asks in its own way: the session says it waits
+      // there, and nothing here answers it.
+      State.setState(s, "question");
+      State.step(s, t("step.asksElsewhere", { agent: s.agent || s.name, tool: p.tool_name ?? t("tool.generic") }));
+      if (!quiet) island.flash(t("fl.waiting", { name: s.name }), "warn");
+      toast(
+        "waiting",
+        t("fl.waiting", { name: s.name }),
+        t("toast.asksElsewhere", { agent: s.agent || s.name }),
+        showsSession(State, s.id),
+      );
       break;
     }
 
@@ -434,7 +522,7 @@ function handle(island: Island, p: HookPayload) {
       State.step(s, t("step.turnDone"));
       island.react("happy");
       Sound.play("finish");
-      toast("finished", t("fl.finished", { name: s.name }), State.lastStep(s));
+      toast("finished", t("fl.finished", { name: s.name }), State.lastStep(s), showsSession(State, s.id));
       if (!quiet) {
         if (State.settings.expandOnFinish && !State.approvals.length) island.showSession(s.id);
         else island.flash(t("fl.finished", { name: s.name }), "ok");
@@ -448,7 +536,7 @@ function handle(island: Island, p: HookPayload) {
       State.step(s, p.error ? `✗ ${p.error}` : t("step.error"));
       if (!quiet) island.flash(t("fl.failed", { name: s.name }), "error");
       Sound.play("error");
-      toast("error", t("fl.failed", { name: s.name }), p.error ?? t("toast.errorBody"));
+      toast("error", t("fl.failed", { name: s.name }), p.error ?? t("toast.errorBody"), showsSession(State, s.id));
       island.afterApprovalChange();
       break;
 
@@ -485,6 +573,10 @@ function withinCeiling(level: RiskLevel): boolean {
 function onPermissionRequest(island: Island, p: HookPayload, restored = false): boolean {
   const requestId = p.request_id ?? "";
   if (!requestId) return false;
+  // Already on screen: its hook event and the boot's list of waiting requests
+  // can both bring it. Checked before the queue is full, which would decline
+  // a request whose card is still up.
+  if (State.approvals.some((a) => a.requestId === requestId)) return false;
 
   // Paused means paused: hand it to the terminal at once instead of letting the
   // relay wait for a card nobody will see.
@@ -516,7 +608,11 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
     expiresAt: now + Math.max(1_000, DECISION_WINDOW_MS - waited),
   });
   // Queued is as good as shown: a person can act on it, so the long wait begins.
-  void Bridge.approvalAck(requestId);
+  // Rust gives a card only a moment to be acknowledged: one acknowledged later
+  // than that was handed back already, and must not stay up as if it waited.
+  void Bridge.approvalAck(requestId).then((waiting) => {
+    if (waiting === false) island.dropApproval(requestId, placed("out.fellBack", handBackTo(s)));
+  });
 
   State.setState(s, "approval");
   const first = State.approvals.length === 1;
@@ -560,12 +656,47 @@ function onStatusLine(p: HookPayload) {
       at: Date.now(),
     };
   }
-  const win = (w?: { used: number | null; resets_at: number | null }) =>
-    w && typeof w.used === "number" ? { used: w.used, resetsAt: typeof w.resets_at === "number" ? w.resets_at * 1000 : null } : null;
-  const fiveHour = win(p.five_hour);
-  const sevenDay = win(p.seven_day);
-  if (fiveHour || sevenDay) State.limits = { fiveHour, sevenDay, at: Date.now() };
+  const now = Date.now();
+  const limits = updateLimits(State.limits, limitFromEvent(p.five_hour, now), limitFromEvent(p.seven_day, now), now);
+  if (limits !== State.limits) {
+    State.limits = limits;
+    keepLimits(limits, now);
+  }
   State.notify();
+}
+
+/** Where the island keeps the last plan limits for its next start (not secret: two percentages). */
+const LIMITS_KEY = "nobi.planLimits";
+let keptKey = "";
+let keptAt = 0;
+
+/**
+ * Saves the limits when a number changed, or every ten minutes so a window
+ * without a reset time is dated right. Storage that is off or full only means
+ * the next start waits for Claude Code's next status line.
+ */
+function keepLimits(limits: PlanLimits | null, now: number) {
+  if (!limits) return;
+  const key = [limits.fiveHour, limits.sevenDay].map((w) => `${w?.used}:${w?.resetsAt}`).join("|");
+  if (key === keptKey && now - keptAt < 600_000) return;
+  keptKey = key;
+  keptAt = now;
+  try {
+    localStorage.setItem(LIMITS_KEY, JSON.stringify(limits));
+  } catch {
+    /* off or full */
+  }
+}
+
+/** The plan limits from the last run, while they still say something (`limits.ts` `restore`). */
+export function restoreLimits(): void {
+  let text: string | null = null;
+  try {
+    text = localStorage.getItem(LIMITS_KEY);
+  } catch {
+    /* off: start without them */
+  }
+  State.limits = restoreSavedLimits(text, Date.now());
 }
 
 function onAutoDecision(island: Island, d: AutoDecision) {

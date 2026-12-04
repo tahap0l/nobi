@@ -1,12 +1,13 @@
 # Code signing policy
 
-[Türkçe](#kod-imzalama-politikası)
+**English** · [Türkçe](#kod-imzalama-politikası)
 
 Free code signing provided by [SignPath.io](https://signpath.io), certificate by
 [SignPath Foundation](https://signpath.org).
 
+> [!NOTE]
 > **Status:** Nobi has applied for SignPath Foundation's open-source code signing. No release
-> has been code-signed so far, v2.5.0 included, which is why SmartScreen may warn about the
+> has been code-signed so far, which is why SmartScreen may warn about the
 > installer. Once the application is accepted and signing is switched on, every Windows release is
 > signed as described below, and this note is updated with the first signed version. Until then,
 > check every download against the release's `SHA256SUMS.txt` (see
@@ -47,7 +48,9 @@ app is only ad-hoc signed. Linux packages are not signed; check them against the
 1. A release is started by hand from the `main` branch: **Actions → Release → Run workflow**, with
    the tag to create (`vX.Y.Z`). This is the only way to start one. The
    [Release workflow](.github/workflows/release.yml) runs only on GitHub-hosted runners; a run from
-   any other branch builds and tests everything but publishes nothing.
+   any other branch builds and tests everything but signs and publishes nothing: no signing secret
+   is handed to a step, the Windows files pass through unsigned and the macOS disk image stays
+   ad-hoc signed.
 2. The workflow checks that the tag matches the version in `package.json`, `tauri.conf.json` and
    `Cargo.toml`, runs the tests, and builds the app and the relay from that commit. These build
    jobs run third-party code (npm and cargo dependencies), so they get a read-only token and no
@@ -98,11 +101,11 @@ browser; Nobi does not send it. Details are in the [privacy policy](PRIVACY.md).
 ## Changes to your system
 
 Nobi installs for the current user only. It adds its hooks to `~/.claude/settings.json` — and, if
-you connect them, to Codex's and Cursor's hook files — only after showing you the exact change and a
-dated backup, and only when you click to apply it. The Windows uninstaller takes those entries out
-again, each file after another backup, and removes the app, the relay and, if you registered it,
-the ChatGPT Web bridge's browser registration. On macOS and Linux the
-[installation guide](docs/install.md) shows how to do the same.
+you connect them, to Codex's and Cursor's hook files and Gemini CLI's settings file — only after
+showing you the exact change and a dated backup, and only when you click to apply it. The Windows
+uninstaller takes those entries out again, each file after another backup, and removes the app, the
+relay and, if you registered it, the ChatGPT Web bridge's browser registration. On macOS and Linux
+the [installation guide](docs/install.md) shows how to do the same.
 
 ## Checking a signature
 
@@ -123,12 +126,15 @@ else that looks wrong, report it privately as described in [SECURITY.md](SECURIT
 
 # Kod imzalama politikası
 
+[English](#code-signing-policy) · **Türkçe**
+
 Ücretsiz kod imzalama [SignPath.io](https://signpath.io) tarafından, sertifika
 [SignPath Foundation](https://signpath.org) tarafından sağlanmaktadır.
 (Free code signing provided by SignPath.io, certificate by SignPath Foundation.)
 
+> [!NOTE]
 > **Durum:** Nobi, SignPath Foundation'ın açık kaynak kod imzalama programına başvurdu.
-> Şimdiye kadarki sürümlerin hiçbiri (v2.5.0 dahil) kod imzalı değil; Windows'ta SmartScreen bu
+> Şimdiye kadarki sürümlerin hiçbiri kod imzalı değil; Windows'ta SmartScreen bu
 > yüzden uyarı gösterebilir. Başvuru kabul edilip imzalama açılınca her Windows sürümü aşağıda
 > anlatıldığı gibi imzalanır; bu not ilk imzalı sürümle güncellenir. O zamana kadar her indirdiğin
 > dosyayı sürümdeki `SHA256SUMS.txt` ile doğrula (aşağıdaki "İmzayı kontrol etmek" bölümü nasıl
@@ -165,7 +171,9 @@ yalnızca ad-hoc imzalıdır. Linux paketleri imzalanmaz; sürümdeki `SHA256SUM
 1. Sürüm `main` dalından elle başlatılır: **Actions → Release → Run workflow**, oluşturulacak
    etiketle (`vX.Y.Z`). Bir sürüm başlatmanın tek yolu budur.
    [Release iş akışı](.github/workflows/release.yml) yalnızca GitHub'ın kendi sunucularında çalışır;
-   başka bir daldan başlatılan çalışma her şeyi derleyip test eder ama hiçbir şey yayımlamaz.
+   başka bir daldan başlatılan çalışma her şeyi derleyip test eder ama hiçbir şeyi imzalamaz ve
+   yayımlamaz: hiçbir adıma imzalama sırrı verilmez, Windows dosyaları imzasız geçer, macOS disk
+   görüntüsü ad-hoc imzalı kalır.
 2. İş akışı etiketin `package.json`, `tauri.conf.json` ve `Cargo.toml` sürümüyle aynı olduğunu
    denetler, testleri çalıştırır, uygulamayı ve aktarıcıyı o commit'ten derler. Bu derleme işleri
    üçüncü taraf kodu (npm ve cargo bağımlılıkları) çalıştırdığı için yalnızca okuma yetkili bir
@@ -217,11 +225,11 @@ verilir; Nobi göndermez. Ayrıntılar [gizlilik politikasında](PRIVACY.md).
 ## Sistemindeki değişiklikler
 
 Nobi yalnızca o anki kullanıcı için kurulur. Kancalarını `~/.claude/settings.json` dosyasına —
-bağlarsan Codex'in ve Cursor'un kanca dosyalarına da — ancak değişikliğin tamamını ve tarihli bir
-yedeği gösterdikten sonra, sen uygula dediğinde ekler. Windows'taki kaldırma aracı bu girdileri her
-dosyanın yedeğini alarak geri çıkarır; uygulamayı, aktarıcıyı ve kaydettiysen ChatGPT Web
-köprüsünün tarayıcı kaydını siler. macOS ve Linux'ta aynısını nasıl yapacağını
-[kurulum kılavuzu](docs/kurulum.md) anlatır.
+bağlarsan Codex'in ve Cursor'un kanca dosyalarına ve Gemini CLI'nin ayar dosyasına da — ancak
+değişikliğin tamamını ve tarihli bir yedeği gösterdikten sonra, sen uygula dediğinde ekler.
+Windows'taki kaldırma aracı bu girdileri her dosyanın yedeğini alarak geri çıkarır; uygulamayı,
+aktarıcıyı ve kaydettiysen ChatGPT Web köprüsünün tarayıcı kaydını siler. macOS ve Linux'ta aynısını
+nasıl yapacağını [kurulum kılavuzu](docs/kurulum.md) anlatır.
 
 ## İmzayı kontrol etmek
 

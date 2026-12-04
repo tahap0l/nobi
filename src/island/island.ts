@@ -7,12 +7,14 @@ import { applyMascotPalette } from "../core/mascot-theme";
 import { OwlGreeting } from "../baykus/greeting";
 import { Spring, Tracked, clamp } from "../core/anim";
 import { Bridge, IS_TAURI, IslandBridge, onEvent, type Anchor, type DecisionOptions, type InteractiveResponse } from "../core/bridge";
+import { lastWeek, recapDue, weekId } from "../core/recap";
 import { Sound } from "../core/sound";
 import { State, handBackTo, isPlainLow, type FlashTone, type IslandMode, type IslandView, type Step } from "../core/state";
 import { placed, t } from "../i18n/island";
-import { h } from "../ui/dom";
+import { h, watchScale } from "../ui/dom";
 import { buildCompact, buildViews, canStop, drawMinis, type ViewActions, type ViewHost } from "../ui/views";
 import { IslandStateMachine } from "./fsm";
+import { expectResult, unexpectResult } from "./hooks";
 import {
   COMPACT_CORNER, COMPACT_H, EXPANDED_CORNER, EXPANDED_W, GREETING_H, HIDDEN_W, HIT_MARGIN,
   OWL_OVERHANG, PANEL_W, islandSize, owlPlacement, setMascotScale,
@@ -68,10 +70,15 @@ export class Island {
   private lastFrame = 0;
   private dirty = true;
   private canvasPx = 0;
+  /** The pixel ratios the mascot's and the greeting's canvases were sized for. */
+  private canvasDpr = 0;
+  private greetingDpr = 0;
   private lastTick = 0;
 
-  // Rust starts the window at full size so the launch greeting has room.
-  private collapsed = false;
+  // Rust starts the window at full size so the launch greeting has room, but a
+  // reload (the webview's process died, C-11) may find it still the wake strip:
+  // the first shown mode asks for full size either way, harmless when it is.
+  private collapsed = true;
   private collapseTimer: number | null = null;
   private wasInIsland = false;
   private pushedRect = { x: -1, y: -1, w: -1, h: -1 };
@@ -102,6 +109,10 @@ export class Island {
   private assistantFromPill = false;
   /** A card interrupted the assistant: it comes back once nothing waits. */
   private resumeAssistant = false;
+  /** The weekly recap was opened from the pill: closing it folds back there. */
+  private recapFromPill = false;
+  /** A recap is being fetched: a second ask waits for it. */
+  private recapLoading = false;
   /** Wakes the loop when the mood can change with nothing happening (a finish fading, sleep). */
   private moodTimer: number | null = null;
   /** Clocks on an open island whose mascot sleeps (the frame loop is stopped). */
@@ -128,7 +139,7 @@ export class Island {
     // Rust before making a sound.
     void onEvent<unknown>("agenda-due", () => {
       this.react("surprised");
-      void this.refreshQuiet().then(() => Sound.play("blip"));
+      void this.refreshQuiet().then(() => Sound.play("reminder"));
     });
     // The desktop mascot asks where things stand when it (re)loads.
     void onEvent<null>("buddy-ready", () => {
@@ -140,6 +151,21 @@ export class Island {
     void onEvent<{ requestId?: string }>("approval-undelivered", (p) => {
       if (typeof p?.requestId === "string") this.markUndelivered(p.requestId);
     });
+    // The agent stopped waiting for a request (answered in the terminal, the
+    // turn interrupted, the session closed): nobody may answer its card now.
+    void onEvent<{ requestId?: string }>("approval-gone", (p) => {
+      if (typeof p?.requestId === "string") this.dropApproval(p.requestId, t("out.gone"));
+    });
+  }
+
+  /**
+   * Rust no longer waits for `requestId`, so its card goes, with `note` on the
+   * session's timeline. An answer given here meanwhile never reached the agent:
+   * its line says so instead (C-21).
+   */
+  dropApproval(requestId: string, note: string) {
+    if (State.approvals.some((a) => a.requestId === requestId)) this.finishApproval(requestId, note);
+    else this.markUndelivered(requestId);
   }
 
   /**
@@ -192,15 +218,18 @@ export class Island {
         void Bridge.openSettingsWindow(tab);
       },
       collapse: () => this.collapse(),
+      foldApproval: () => this.foldApproval(),
       togglePause: () => this.togglePause(),
       toggleDnd: () => void Bridge.setDnd(!State.settings.dnd),
       openAssistant: () => this.openAssistant(),
+      newSession: (folder) => this.newSession(folder),
       assistantMood: (m) => {
         this.moodOverride = m;
         this.dirty = true;
         this.ensureRunning();
       },
       react: (e) => this.react(e),
+      refreshQuiet: () => this.refreshQuiet(),
     };
     const { header, views } = buildViews(this.viewActions);
     this.header = header;
@@ -228,14 +257,24 @@ export class Island {
       this.owlCanvas,
     );
 
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    this.sizeGreeting(Math.min(2, window.devicePixelRatio || 1));
+    // On a display with another scale the canvases are resized as they are next
+    // drawn; a still mascot gets that one frame.
+    watchScale(() => {
+      this.dirty = true;
+      this.ensureRunning();
+    });
+
+    this.root.append(this.wakeStrip, this.islandEl);
+    this.applyGeometry();
+  }
+
+  private sizeGreeting(dpr: number) {
+    this.greetingDpr = dpr;
     this.greetingCanvas.width = Math.round(EXPANDED_W * dpr);
     this.greetingCanvas.height = Math.round(GREETING_H * dpr);
     this.greetingCanvas.style.width = `${EXPANDED_W}px`;
     this.greetingCanvas.style.height = `${GREETING_H}px`;
-
-    this.root.append(this.wakeStrip, this.islandEl);
-    this.applyGeometry();
   }
 
   // ── State machine ───────────────────────────────────────────────────────────
@@ -249,8 +288,11 @@ export class Island {
           this.setMode("hidden");
           break;
         case "petit":
-          if (from === "selam") this.greeting.interrupt();
-          else if (from === "hidden") Sound.play("peek");
+          if (from === "selam") {
+            this.greeting.interrupt();
+            // A Monday's recap comes once the greeting has had its moment.
+            window.setTimeout(() => void this.showRecap(false), 1200);
+          } else if (from === "hidden") Sound.play("peek");
           this.requestedView = null;
           this.setMode("compact");
           if (!this.wasInIsland) this.fsm.mouseLeft();
@@ -325,16 +367,23 @@ export class Island {
       // from the open island, it goes back to the overview.
       this.assistantFromPill = this.fsm.state !== "home";
     }
-    // A request waiting for an answer comes first; the assistant follows it.
+    // A request waiting for an answer comes first, opened even while quiet: it
+    // was asked for. The assistant follows it once it is answered on the card.
     if (State.approvals.length) {
-      this.resumeAssistant = true;
-      this.showApprovals();
+      this.showApprovals(true);
+      this.resumeAssistant = State.mode === "expanded";
       return;
     }
     this.fsm.pinned = true;
     this.setView("assistant");
     this.syncKeyboard();
     this.focusAssistant();
+  }
+
+  /** The assistant, set to start a Claude Code session (in `folder` when given). */
+  newSession(folder?: string) {
+    (this.views.get("assistant") as (ViewHost & { startSession?(folder?: string): void }) | undefined)?.startSession?.(folder);
+    this.openAssistant();
   }
 
   private focusAssistant() {
@@ -426,6 +475,25 @@ export class Island {
     if (this.fsm.state === "petit" && State.mode === "expanded") this.setMode("compact");
   }
 
+  /**
+   * Sets the waiting card aside ("Later", Esc, the open/fold hotkey): the island
+   * folds to the pill, which keeps saying a request waits, and the request keeps
+   * waiting — its time runs on, and at the end the terminal takes over as ever.
+   * A click on the pill, the hotkey or tray Open brings the card back, and
+   * views.ts arms it afresh (C-1): Rust hears it is shown again, and it takes
+   * no press for a moment.
+   */
+  foldApproval() {
+    if (!State.approvals.length || State.mode !== "expanded") return;
+    // The user went elsewhere: the assistant does not come back after the card.
+    this.resumeAssistant = false;
+    // Folded, never hidden: the pill keeps the request in sight.
+    this.fsm.pinned = true;
+    State.view = "approval";
+    this.fsm.forcePetit();
+    if (this.fsm.state === "petit" && State.mode === "expanded") this.setMode("compact");
+  }
+
   reveal() {
     this.fsm.reveal();
   }
@@ -438,9 +506,10 @@ export class Island {
 
   /**
    * Opens on the approval card and keeps the island open until it is answered.
-   * While quiet it only peeks out: the compact island says a request is waiting.
+   * While quiet a new card only peeks out — the compact island says a request
+   * is waiting — unless the user asked for it (`explicit`: a shortcut).
    */
-  showApprovals() {
+  showApprovals(explicit = false) {
     this.fsm.pinned = true;
     // The assistant comes back after the card only if it was in use when the
     // card came: it had the keyboard and the island the focus. If the user had
@@ -451,13 +520,64 @@ export class Island {
       this.resumeAssistant = this.keyboardOn && document.hasFocus();
     }
     if (State.mode === "expanded") this.setView("approval");
-    else if (State.isQuiet) {
+    else if (State.isQuiet && !explicit) {
       State.view = "approval";
       this.reveal();
     } else {
       this.setView("approval");
     }
     State.notify();
+  }
+
+  /**
+   * Last week's numbers from the history. `manual` (the tray): now, any day.
+   * Otherwise once a week from Monday morning (recap.ts `recapDue`), with the
+   * recap and the history on, and only while the island is free: no request
+   * waiting, not paused or quiet, not in use. A week without a request is
+   * marked seen without a word.
+   */
+  async showRecap(manual: boolean) {
+    if (this.recapLoading) return;
+    const now = new Date();
+    const auto = State.settings.recapEnabled && State.settings.auditEnabled;
+    const week = manual ? weekId(lastWeek(now)) : auto ? recapDue(now, seenRecap()) : null;
+    if (!week || (!manual && !this.freeForRecap())) return;
+    const starts = lastWeek(now);
+    this.recapLoading = true;
+    const data = await IslandBridge.recap(starts, now.getTimezoneOffset()).finally(() => {
+      this.recapLoading = false;
+    });
+    if (!data) {
+      if (manual) this.flash(t("recap.off"), "info");
+      else markRecapSeen(week);
+      return;
+    }
+    if (!manual) {
+      if (data.total === 0) {
+        markRecapSeen(week);
+        return;
+      }
+      // Still free after the wait, or it waits for the next chance.
+      if (!this.freeForRecap()) return;
+    }
+    // A waiting request comes first; the tray can ask again after it.
+    if (State.approvals.length) return;
+    markRecapSeen(week);
+    State.recap = { week, starts, data };
+    this.recapFromPill = this.fsm.state !== "home";
+    this.setView("recap");
+    State.notify();
+  }
+
+  private freeForRecap(): boolean {
+    return (
+      !State.paused &&
+      !State.isQuiet &&
+      !State.approvals.length &&
+      State.mode !== "expanded" &&
+      this.fsm.state !== "selam" &&
+      !this.keyboardOn
+    );
   }
 
   /** Session detail: timeline, counters, go to window. */
@@ -470,9 +590,10 @@ export class Island {
 
   /** Back from the session view or the assistant (its ← button, Esc, its hotkey). */
   backToOverview() {
-    const fromAssistant = State.view === "assistant";
+    const fromPill =
+      (State.view === "assistant" && this.assistantFromPill) || (State.view === "recap" && this.recapFromPill);
     State.detailId = null;
-    if (fromAssistant && this.assistantFromPill && !State.approvals.length) {
+    if (fromPill && !State.approvals.length) {
       // Opened from the pill: closing it puts the island back the way it was.
       this.collapse();
       return;
@@ -529,8 +650,9 @@ export class Island {
     const a = State.currentApproval;
     switch (action) {
       case "toggle":
-        if (State.mode === "expanded") this.collapse();
-        else this.setView(State.defaultView());
+        if (State.mode !== "expanded") this.setView(State.defaultView());
+        else if (State.approvals.length) this.foldApproval();
+        else this.collapse();
         break;
       case "deny":
         if (a) this.decide(a.requestId, "deny", { via: "hotkey" });
@@ -541,17 +663,25 @@ export class Island {
         break;
       case "allow":
         if (!a) break;
+        // A refusal opens the card even while quiet, so it says why: on the
+        // pill, "waiting" comes before any message and quiet mutes the sound.
         if (a.kind !== "permission") {
           // A question or a plan needs its answer, not a keystroke.
-          this.showApprovals();
+          this.showApprovals(true);
           this.flash(t("fl.answerOnCard"), "warn");
         } else if (!isPlainLow(a)) {
           // Keystrokes can be synthesised, so the hotkey only covers low risk, as
           // the engine scored it too (a rule re-scoring a request down does not
           // count). Rust would refuse it anyway; say so rather than fail silently.
-          this.showApprovals();
+          this.showApprovals(true);
           this.flash(t("fl.hotkeyLowOnly"), "error");
           Sound.play("error");
+        } else if (State.mode !== "expanded" || State.view !== "approval") {
+          // The shortcut allows the card in front of the user, never one they
+          // haven't seen (folded, quiet, another view): show it first, and the
+          // next press allows it. Rust refuses it as well (pipe.rs `hotkey_since`).
+          this.showApprovals(true);
+          this.flash(t("fl.hotkeyShowFirst"), "info");
         } else {
           this.decide(a.requestId, "allow", { via: "hotkey" });
         }
@@ -559,20 +689,29 @@ export class Island {
     }
   }
 
-  /** The queue changed: show the next card, or let the island relax. */
-  afterApprovalChange() {
+  /**
+   * The queue changed: show the next card, or let the island relax.
+   * `answeredHere`: the last card was answered on the island, with a click.
+   */
+  afterApprovalChange(answeredHere = false) {
     if (State.approvals.length) {
       if (State.view !== "approval") this.showApprovals();
       return;
     }
+    // The assistant comes back only after a card answered on the island. One
+    // that expired, was answered in the terminal, handed to it or dropped by a
+    // new prompt finds the user elsewhere, or a hotkey answered it from another
+    // app: taking the keyboard then would send their keys into the assistant
+    // (island-ui#0). The wish never outlives the queue (a card left on the
+    // pill while quiet).
+    const resume = this.resumeAssistant && answeredHere;
+    this.resumeAssistant = false;
     // A text box on the answered card (a plan note) is gone with it.
     if (this.typing && !document.activeElement?.closest?.("[data-typing]")) this.endTyping();
     // The assistant or a text field may still hold the keyboard: that pin stays.
     this.fsm.pinned = this.keyboardOn;
     if (State.mode === "expanded" && State.view === "approval") {
       // Back to what the card interrupted: the assistant, or the default view.
-      const resume = this.resumeAssistant;
-      this.resumeAssistant = false;
       if (resume) this.fsm.pinned = true;
       this.setView(resume ? "assistant" : State.defaultView());
       if (resume) this.focusAssistant();
@@ -626,6 +765,7 @@ export class Island {
     const a = State.approvals.find((x) => x.requestId === requestId);
     if (!a) return;
     void Bridge.log(`decide ${decision} req=${requestId} risk=${a.risk.level} via=${opts.via ?? "user"}`);
+    if (decision !== "deny") expectResult(a);
     Bridge.approvalDecision(requestId, decision, opts)
       .then(() => {
         const denied = decision === "deny";
@@ -642,7 +782,7 @@ export class Island {
           : opts.remember
             ? t("out.allowedRemember")
             : t("out.allowed");
-        this.finishApproval(requestId, note, { counted: denied ? "denied" : "approved" });
+        this.finishApproval(requestId, note, { counted: denied ? "denied" : "approved" }, opts.via !== "hotkey");
       })
       .catch((err: unknown) => this.decisionFailed(requestId, err));
   }
@@ -652,6 +792,7 @@ export class Island {
     const a = State.approvals.find((x) => x.requestId === requestId);
     if (!a) return;
     void Bridge.log(`respond ${response.kind} req=${requestId}`);
+    if (response.kind !== "revise") expectResult(a);
     Bridge.approvalRespond(requestId, response, anchor)
       .then(() => {
         const back = response.kind === "revise";
@@ -663,7 +804,7 @@ export class Island {
             : back
               ? t("out.planRevise")
               : t("out.planApproved");
-        this.finishApproval(requestId, note, { counted: back ? null : "approved" });
+        this.finishApproval(requestId, note, { counted: back ? null : "approved" }, true);
       })
       .catch((err: unknown) => this.decisionFailed(requestId, err));
   }
@@ -678,6 +819,7 @@ export class Island {
     if (!listed.length) return;
     const listedIds = listed.map((a) => a.requestId);
     void Bridge.log(`allow-low n=${listed.length}`);
+    for (const a of listed) expectResult(a);
     Bridge.approvalAllowLow(anchor, listedIds)
       .then(async (count) => {
         // Fewer allowed than listed: one was answered or handed over meanwhile.
@@ -687,16 +829,21 @@ export class Island {
           const pending = await IslandBridge.approvalPending();
           waiting = new Set((pending ?? []).map((p) => String(p.request_id ?? "")));
         }
+        for (const id of waiting) unexpectResult(id);
         const done = listed.filter((a) => !waiting.has(a.requestId));
         if (!done.length) return;
         Sound.play("allow");
         this.react("approve");
-        for (const a of done) this.finishApproval(a.requestId, t("out.allowedBatch"), { counted: "approved" });
+        for (const a of done) this.finishApproval(a.requestId, t("out.allowedBatch"), { counted: "approved" }, true);
       })
-      .catch((err: unknown) => this.decisionFailed(listedIds[0], err));
+      .catch((err: unknown) => {
+        for (const id of listedIds.slice(1)) unexpectResult(id);
+        this.decisionFailed(listedIds[0], err);
+      });
   }
 
   private decisionFailed(requestId: string, err: unknown) {
+    unexpectResult(requestId);
     const code = String(err).replace(/^Error:\s*/, "").trim();
     const a = State.approvals.find((x) => x.requestId === requestId);
     // What asks instead: the terminal, Cursor's own prompt or the Claude app.
@@ -720,6 +867,12 @@ export class Island {
         // The card had only just appeared: the click was meant for what was there
         // before (C-1). Nothing to say; the card stays.
         return;
+      case "not_shown":
+        // Rust saw no card on screen for this approval: show it, and the next
+        // press can allow it. Not an error, so no error sound.
+        if (State.approvals.length) this.showApprovals(true);
+        this.flash(t("fl.hotkeyShowFirst"), "info");
+        return;
       case "input_not_physical":
         // Something tried to approve without a real click. Keep the card, say
         // it loudly, on the card itself: this is exactly what the guard exists for.
@@ -730,7 +883,7 @@ export class Island {
         void Bridge.log(`card warning shown for req=${requestId}`);
         break;
       case "guard_unavailable":
-        State.cardWarning = { requestId, text: t("fl.guardUnavailable") };
+        State.cardWarning = { requestId, text: placed("fl.guardUnavailable", place) };
         this.showApprovals();
         break;
       case "hold_incomplete":
@@ -738,11 +891,13 @@ export class Island {
         this.flash(t("fl.holdRequired"), "error");
         break;
       case "hotkey_low_only":
+        if (State.approvals.length) this.showApprovals(true);
         this.flash(t("fl.hotkeyLowOnly"), "error");
         break;
       case "no_hotkey":
         // A "hotkey" decision with no real key press behind it (C-12).
         this.react("surprised");
+        if (State.approvals.length) this.showApprovals(true);
         this.flash(t("fl.noHotkey"), "error");
         break;
       case "needs_answer":
@@ -772,8 +927,9 @@ export class Island {
    * The card is done: its line goes on the session's timeline. `sent`: an
    * answer went to Rust, with the session counter it adds to; that line and
    * that count are taken back if Rust reports it never arrived (C-21).
+   * `answeredHere`: a click on the island answered it (see afterApprovalChange).
    */
-  private finishApproval(requestId: string, note: string, sent?: { counted: Counted }) {
+  private finishApproval(requestId: string, note: string, sent?: { counted: Counted }, answeredHere = false) {
     const a = State.approvals.find((x) => x.requestId === requestId);
     State.removeApproval(requestId);
     if (State.cardWarning?.requestId === requestId) State.cardWarning = null;
@@ -790,7 +946,7 @@ export class Island {
       if (!State.approvals.some((x) => x.sessionId === s.id)) State.setState(s, "working");
     }
     if (this.undelivered.delete(requestId)) this.markUndelivered(requestId);
-    this.afterApprovalChange();
+    this.afterApprovalChange(answeredHere);
     State.notify();
   }
 
@@ -1110,9 +1266,10 @@ export class Island {
 
     const greetingOn = State.mode === "expanded" && State.view === "greeting";
     if (greetingOn) {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (dpr !== this.greetingDpr) this.sizeGreeting(dpr);
       const g = this.greetingCanvas.getContext("2d");
       if (g) {
-        const dpr = Math.min(2, window.devicePixelRatio || 1);
         g.setTransform(dpr, 0, 0, dpr, 0, 0);
         this.greeting.draw(g);
       }
@@ -1200,8 +1357,10 @@ export class Island {
     const cw = w + 2 * margin;
     const hCss = w + Math.max(OWL_OVERHANG, Math.round(w * 0.7));
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    if (this.canvasPx !== w) {
+    // Its CSS size, or the display's scale (the window moved), changed.
+    if (this.canvasPx !== w || this.canvasDpr !== dpr) {
       this.canvasPx = w;
+      this.canvasDpr = dpr;
       this.owlCanvas.width = Math.round(cw * dpr);
       this.owlCanvas.height = Math.round(hCss * dpr);
       this.owlCanvas.style.width = `${cw}px`;
@@ -1322,6 +1481,8 @@ export class Island {
         return !State.approvals.length && !this.typing && State.sessions.length === 0;
       case "empty":
         return !State.approvals.length && !this.typing && State.sessions.length > 0;
+      case "recap":
+        return !State.recap;
       default:
         return false;
     }
@@ -1356,5 +1517,24 @@ export class Island {
     this.pushedRect = { x: -1, y: -1, w: -1, h: -1 };
     this.applyGeometry();
     State.notify();
+  }
+}
+
+/** Which week's recap was last shown (recap.ts `weekId`), kept by the island. */
+const RECAP_SEEN_KEY = "nobi.recapSeen";
+
+function seenRecap(): string | null {
+  try {
+    return localStorage.getItem(RECAP_SEEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function markRecapSeen(week: string) {
+  try {
+    localStorage.setItem(RECAP_SEEN_KEY, week);
+  } catch {
+    /* storage off: the recap may come again; nothing worse */
   }
 }

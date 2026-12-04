@@ -6,10 +6,12 @@ Partner Center requirements are completed.
 
 ## Status
 
-- **Not submittable yet.** Microsoft requires the installer and every program in it to be
-  code-signed. No Nobi release has been signed so far (see the
-  [code signing policy](../CODE_SIGNING_POLICY.md)): Windows signing through SignPath is ready in the
-  release workflow but not switched on.
+> [!WARNING]
+> **Not submittable yet.** Microsoft requires the installer and every program in it to be
+> code-signed. No Nobi release has been signed so far (see the
+> [code signing policy](../CODE_SIGNING_POLICY.md)): Windows signing through SignPath is ready in
+> the release workflow but not switched on.
+
 - **Built by hand.** The [release workflow](../.github/workflows/release.yml) builds and publishes
   the regular installer only. The Store package has to be built on a Windows machine and hosted
   separately (see below).
@@ -35,9 +37,9 @@ What the Store package shares with the regular installer:
 - It installs for the current user only, into `%LOCALAPPDATA%\Nobi`, without administrator
   rights, and speaks Turkish on a Turkish Windows and English elsewhere.
 - A silent `/S` install over an existing installation never shows the reinstall page, so it
-  overwrites the program files in place: the Claude Code, Codex and Cursor hooks, **Start with
-  Windows** and the user's data stay. (The interactive installer keeps them too: replacing one
-  version with another runs the old uninstaller in update mode.)
+  overwrites the program files in place: the Claude Code, Codex, Cursor and Gemini CLI hooks,
+  **Start with Windows** and the user's data stay. (The interactive installer keeps them too:
+  replacing one version with another runs the old uninstaller in update mode.)
 - The uninstaller asks about a running Nobi before it removes anything, removes only
   Nobi's own hook entries (with a dated backup of each file), keeps the relay and log if that
   fails, removes the ChatGPT Web bridge's per-user browser registration if the user made one, and
@@ -75,13 +77,13 @@ other installer behavior before switching packaging formats.
 **Short description:** Review Claude Code, Codex and Cursor permission requests and prepare clearer
 messages for AI agents.
 
-**Long description:** Nobi keeps your AI coding agents' permission requests visible while you
-work. It shows why a request may be risky and lets you decide whether to allow or deny it; risky
-requests need a deliberate press-and-hold, and nothing high-risk is ever approved automatically.
-Prompt Studio can help improve a message for Claude Code, Codex, Cursor, ChatGPT, Gemini, or
-another agent. Drafts stay local with Ollama, unless you choose a cloud model. If you select
-OpenAI, the draft is sent only when you choose Improve. Nobi never sends the rewritten message
-to an agent automatically; review and copy it yourself.
+**Long description:** Nobi keeps your AI coding agents' permission requests visible while you work.
+It shows why a request may be risky and lets you decide whether to allow or deny it; risky requests
+need a deliberate press-and-hold, and nothing high-risk is ever approved automatically. Prompt
+Studio can help improve a message for Claude Code, Codex, Cursor, ChatGPT, Gemini, or another agent.
+Drafts stay local with Ollama, unless you choose a cloud model. If you select OpenAI, the draft is
+sent only when you choose Improve message. Nobi never sends the rewritten message to an agent
+automatically; review and copy it yourself.
 
 **Category:** Developer tools
 

@@ -5,7 +5,7 @@ import { h } from "../../ui/dom";
 import { api, errCode, errText } from "../api";
 import { t, type MsgKey } from "../i18n";
 import { icon, owlMark, type IconName } from "../icons";
-import { app, refreshBadges, rerender, type Tab } from "../nav";
+import { announce, app, refreshBadges, rerender, type Tab } from "../nav";
 import { flush, replaceAll } from "../store";
 import { button, card, inlineConfirm, notice } from "../ui";
 import { openWizard } from "../wizard";
@@ -22,6 +22,34 @@ let message: { kind: "ok" | "error" | "info" | "warn"; key?: MsgKey; path?: stri
  * settings (and tells every window) before it writes them. Only a save error
  * means that; anything else (not a Nobi file, unreadable JSON) changed nothing.
  */
+/**
+ * The licences of the packages Nobi is built from (public/THIRD-PARTY-NOTICES.txt,
+ * written by scripts/third-party-notices.mjs and shipped in the app): read once,
+ * the first time they are shown, and shown as text.
+ */
+const notices: { open: boolean; text: string | null; failed: boolean } = { open: false, text: null, failed: false };
+
+async function toggleNotices(): Promise<void> {
+  notices.open = !notices.open;
+  if (notices.open && notices.text === null) {
+    try {
+      const res = await fetch("/THIRD-PARTY-NOTICES.txt");
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      notices.text = await res.text();
+      notices.failed = false;
+    } catch {
+      notices.failed = true;
+    }
+  }
+  rerender("hakkinda");
+}
+
+function noticesView(): HTMLElement | null {
+  if (!notices.open) return null;
+  if (notices.failed || notices.text === null) return notice("error", t("about.noticesFailed"));
+  return h("pre", { class: "notices", tabindex: 0, "aria-label": t("about.notices"), text: notices.text });
+}
+
 function appliedButUnsaved(err: unknown): boolean {
   const code = errCode(err)?.code;
   return code === "save_failed" || code === "settings_unreadable";
@@ -36,11 +64,20 @@ function promise(ic: IconName, title: string, text: string): HTMLElement {
   );
 }
 
+function messageText(m: NonNullable<typeof message>): string {
+  const why = m.err === undefined ? "" : errText(m.err);
+  return m.key ? t(m.key, { path: m.path ?? "", why }) : why;
+}
+
 function messageView(): HTMLElement | null {
   if (!message) return null;
-  const why = message.err === undefined ? "" : errText(message.err);
-  const text = message.key ? t(message.key, { path: message.path ?? "", why }) : why;
-  return notice(message.kind, h("span", { class: "verbatim", text }));
+  return notice(message.kind, h("span", { class: "verbatim", text: messageText(message) }));
+}
+
+/** Redraws the tab with `message`, said aloud unless it is an error (an alert already). */
+function showMessage() {
+  rerender("hakkinda");
+  if (message && message.kind !== "error") announce(messageText(message));
 }
 
 function render(): HTMLElement {
@@ -107,6 +144,7 @@ function render(): HTMLElement {
         { class: "btn-row" },
         button(t("about.export"), {
           kind: "ghost",
+          fk: "about:export",
           icon: "download",
           onClick: async () => {
             try {
@@ -116,13 +154,14 @@ function render(): HTMLElement {
                 ? { kind: "ok", key: "common.savedPath", path }
                 : { kind: "info", key: "about.exportCancelled" };
             } catch (err) {
-              message = { kind: "error", err };
+              message = { kind: "error", key: "about.exportFailed", err };
             }
-            rerender("hakkinda");
+            showMessage();
           },
         }),
         button(t("about.import"), {
           kind: "ghost",
+          fk: "about:import",
           icon: "upload",
           onClick: async () => {
             try {
@@ -138,9 +177,9 @@ function render(): HTMLElement {
               // already put them on screen.
               message = appliedButUnsaved(err)
                 ? { kind: "warn", key: "about.importUnsaved", err }
-                : { kind: "error", err };
+                : { kind: "error", key: "about.importFailed", err };
             }
-            rerender("hakkinda");
+            showMessage();
           },
         }),
         h("span", { class: "spacer" }),
@@ -149,6 +188,7 @@ function render(): HTMLElement {
           icon: "reset",
           question: t("about.resetQ"),
           confirmLabel: t("about.resetYes"),
+          fk: "about:reset",
           onConfirm: async () => {
             await flush();
             try {
@@ -162,7 +202,7 @@ function render(): HTMLElement {
                 ? { kind: "warn", key: "about.resetUnsaved", err }
                 : { kind: "error", key: "about.resetFailed", err };
             }
-            rerender("hakkinda");
+            showMessage();
           },
         }),
       ),
@@ -170,8 +210,16 @@ function render(): HTMLElement {
     ),
     card(
       { title: t("about.license"), icon: "file" },
-      h("p", { class: "prose" }, t("about.lic1a"), h("strong", { text: "Coucou" }), t("about.lic1b")),
+      h("p", { class: "prose", text: t("about.lic1") }),
       h("p", { class: "prose", text: t("about.lic2") }),
+      h("p", { class: "prose", text: t("about.noticesDesc") }),
+      button(notices.open ? t("about.noticesHide") : t("about.notices"), {
+        icon: "file",
+        small: true,
+        fk: "about:notices",
+        onClick: () => void toggleNotices(),
+      }),
+      noticesView(),
       h("p", { class: "fine", text: t("about.heuristic") }),
     ),
   );

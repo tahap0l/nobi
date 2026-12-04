@@ -21,7 +21,7 @@
 // change here — but the log says when such a press arrives, so a refused
 // touchpad click can be recognised (see the troubleshooting notes).
 
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -57,11 +57,48 @@ const BUTTONS: [(u16, u16); 5] =
     [(LEFT_DOWN, LEFT_UP), (RIGHT_DOWN, RIGHT_UP), (0x0010, 0x0020), (0x0040, 0x0080), (0x0100, 0x0200)];
 const ANY_DOWN: u16 = LEFT_DOWN | RIGHT_DOWN | 0x0010 | 0x0040 | 0x0100;
 const ANY_UP: u16 = LEFT_UP | RIGHT_UP | 0x0020 | 0x0080 | 0x0200;
-/// Our own message: wParam 1 = start listening, 0 = stop.
+/// Our own message: listen or stop, as `WISH` says now.
 const WM_ARM: u32 = WM_APP + 1;
 
-/// The listener thread, once it runs.
-static THREAD: AtomicU32 = AtomicU32::new(0);
+/// Whether the guard should listen, and the listener thread to tell. The first
+/// request can come before the thread runs: the wish is kept, and the thread
+/// applies it once it takes messages. Both sides store, then load what the
+/// other stores, all SeqCst, so at least one of them sees the other (with
+/// Acquire/Release both could miss, and the arm would be lost).
+struct Wish {
+    on: AtomicBool,
+    thread: AtomicU32,
+}
+
+impl Wish {
+    const fn new() -> Self {
+        Self { on: AtomicBool::new(false), thread: AtomicU32::new(0) }
+    }
+
+    /// Listen (`on`) or stop: the listener thread to wake, once it runs.
+    fn ask(&self, on: bool) -> Option<u32> {
+        self.on.store(on, Ordering::SeqCst);
+        match self.thread.load(Ordering::SeqCst) {
+            0 => None,
+            tid => Some(tid),
+        }
+    }
+
+    /// The listener thread `tid` takes messages from now on: whether it should
+    /// listen already.
+    fn ready(&self, tid: u32) -> bool {
+        self.thread.store(tid, Ordering::SeqCst);
+        self.on.load(Ordering::SeqCst)
+    }
+
+    /// The latest wish. A wake-up applies this, not what was asked when it was
+    /// sent: an arm and a disarm close together can be handled in any order.
+    fn now(&self) -> bool {
+        self.on.load(Ordering::SeqCst)
+    }
+}
+
+static WISH: Wish = Wish::new();
 
 unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) }
@@ -75,6 +112,28 @@ fn register(hwnd: HWND, on: bool) -> bool {
         hwndTarget: if on { hwnd } else { HWND::default() },
     };
     unsafe { RegisterRawInputDevices(&[device], std::mem::size_of::<RAWINPUTDEVICE>() as u32).is_ok() }
+}
+
+/// Switches raw input on or off, with one retry. A guard that cannot listen is
+/// off, never available and deaf: deaf, it would refuse every real click as
+/// made by a program. Off, as on a machine without raw input, LOW and MEDIUM
+/// take a plain click and a hold is refused (`guard_unavailable`).
+fn listen(hwnd: HWND, on: bool) {
+    let done = register(hwnd, on) || register(hwnd, on);
+    if !on {
+        if !done {
+            crate::log::line("input guard: raw input could not be switched off");
+        }
+        return;
+    }
+    if done != super::available() {
+        crate::log::line(if done {
+            "input guard: raw input works now — guard on"
+        } else {
+            "input guard: raw input could not be switched on — guard off"
+        });
+    }
+    super::set_available(done);
 }
 
 fn on_raw_input(lparam: LPARAM) {
@@ -106,15 +165,26 @@ fn on_raw_input(lparam: LPARAM) {
         if !physical {
             note_press_without_device();
         }
-        let mut p = POINT::default();
-        let _ = unsafe { GetCursorPos(&mut p) };
-        super::record(physical, p.x as f64, p.y as f64);
+        let (x, y) = cursor();
+        super::record(physical, x, y);
     }
     for button in BUTTONS.iter().map(|b| b.0).filter(|d| let_go & d != 0) {
         super::program_up(u64::from(button));
     }
     if flags & up != 0 {
-        super::release(physical);
+        // Where it was let go: a press dragged off the button clicks nothing.
+        let (x, y) = cursor();
+        super::release(physical, x, y);
+    }
+}
+
+/// Where the pointer is now, in physical screen pixels; NaN when Windows
+/// cannot say.
+fn cursor() -> (f64, f64) {
+    let mut p = POINT::default();
+    match unsafe { GetCursorPos(&mut p) } {
+        Ok(()) => (f64::from(p.x), f64::from(p.y)),
+        Err(_) => (f64::NAN, f64::NAN),
     }
 }
 
@@ -194,20 +264,22 @@ pub fn start(_app: &AppHandle) {
             crate::log::line("input guard: no message window — guard off");
             return;
         };
-        THREAD.store(GetCurrentThreadId(), Ordering::Release);
         // Probe once so a machine where raw input is unavailable is known up front.
         let ok = register(hwnd, true) && register(hwnd, false);
         super::set_available(ok);
         if !ok {
             crate::log::line("input guard: raw input unavailable — guard off");
         }
+        // From here on `arm` wakes this thread; a wish made before it ran is
+        // applied now.
+        if WISH.ready(GetCurrentThreadId()) {
+            listen(hwnd, true);
+        }
 
         let mut msg = MSG::default();
         while GetMessageW(&mut msg, None, 0, 0).as_bool() {
             match msg.message {
-                WM_ARM => {
-                    register(hwnd, msg.wParam.0 == 1);
-                }
+                WM_ARM => listen(hwnd, WISH.now()),
                 WM_INPUT => on_raw_input(msg.lParam),
                 _ => {}
             }
@@ -218,10 +290,9 @@ pub fn start(_app: &AppHandle) {
 }
 
 pub fn arm(on: bool) {
-    let tid = THREAD.load(Ordering::Acquire);
-    if tid != 0 {
+    if let Some(tid) = WISH.ask(on) {
         unsafe {
-            let _ = PostThreadMessageW(tid, WM_ARM, WPARAM(on as usize), LPARAM(0));
+            let _ = PostThreadMessageW(tid, WM_ARM, WPARAM(0), LPARAM(0));
         }
     }
 }
@@ -242,6 +313,47 @@ pub fn island_rect(win: &WebviewWindow, x: f64, y: f64, w: f64, h: f64) -> Optio
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_arm_before_the_listener_runs_is_kept() {
+        let wish = Wish::new();
+        assert_eq!(wish.ask(true), None, "no thread to wake yet");
+        assert!(wish.ready(7), "the thread listens as soon as it runs");
+        let wish = Wish::new();
+        assert!(!wish.ready(7), "nothing asked: the thread stays idle");
+    }
+
+    #[test]
+    fn a_wake_up_applies_the_latest_wish() {
+        let wish = Wish::new();
+        assert!(!wish.ready(7));
+        assert_eq!(wish.ask(true), Some(7));
+        assert_eq!(wish.ask(false), Some(7));
+        // Two wake-ups are queued; whichever is handled first, both stop.
+        assert!(!wish.now());
+        assert_eq!(wish.ask(true), Some(7));
+        assert!(wish.now());
+    }
+
+    /// An arm and the thread getting ready at the same moment: the thread is
+    /// woken, or it listens as soon as it runs; never neither.
+    #[test]
+    fn an_arm_racing_the_listener_is_never_lost() {
+        for _ in 0..2000 {
+            let wish = Wish::new();
+            let start = std::sync::Barrier::new(2);
+            let (woken, listens) = std::thread::scope(|s| {
+                let asked = s.spawn(|| {
+                    start.wait();
+                    wish.ask(true)
+                });
+                start.wait();
+                let listens = wish.ready(7);
+                (asked.join().unwrap(), listens)
+            });
+            assert!(woken == Some(7) || listens, "the arm was lost");
+        }
+    }
 
     #[test]
     fn the_primary_button_follows_the_swap_setting() {

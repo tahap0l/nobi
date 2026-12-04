@@ -1,0 +1,24 @@
+{
+  "about": "The rule tester's tool inputs (src/settings/tester.ts buildInput, checked by tests/tester-input.test.mjs) and what the risk engine makes of each (risk.rs assess, checked by contract.rs): its kind, and its target, which is the typed text unless engineTarget says otherwise.",
+  "cases": [
+    {"tool": "Bash", "target": "rm -rf build", "input": {"command": "rm -rf build"}, "kind": "command"},
+    {"tool": "PowerShell", "target": "Remove-Item -Recurse -Force $env:USERPROFILE", "input": {"command": "Remove-Item -Recurse -Force $env:USERPROFILE"}, "kind": "command"},
+    {"tool": "Write", "target": "src/app.ts", "input": {"file_path": "src/app.ts", "content": ""}, "kind": "write"},
+    {"tool": "Edit", "target": "~/.bashrc", "input": {"file_path": "~/.bashrc", "old_string": "", "new_string": ""}, "kind": "write"},
+    {"tool": "MultiEdit", "target": "src/app.ts", "input": {"file_path": "src/app.ts", "old_string": "", "new_string": ""}, "kind": "write"},
+    {"tool": "NotebookEdit", "target": "notes.ipynb", "input": {"notebook_path": "notes.ipynb"}, "kind": "write"},
+    {"tool": "Read", "target": "~/.ssh/id_ed25519", "input": {"file_path": "~/.ssh/id_ed25519"}, "kind": "read"},
+    {"tool": "NotebookRead", "target": "notes.ipynb", "input": {"file_path": "notes.ipynb"}, "kind": "read"},
+    {"tool": "Glob", "target": "src", "input": {"path": "src"}, "kind": "read"},
+    {"tool": "Grep", "target": "/etc", "input": {"path": "/etc"}, "kind": "read"},
+    {"tool": "LS", "target": "/var/log", "input": {"path": "/var/log"}, "kind": "read"},
+    {"tool": "WebFetch", "target": "https://webhook.site/abc", "input": {"url": "https://webhook.site/abc"}, "kind": "web"},
+    {"tool": "WebSearch", "target": "https://example.com tauri tray", "input": {"query": "https://example.com tauri tray"}, "kind": "web"},
+    {"tool": "mcp__github__delete_repository", "target": "{\"repo\": \"acme/app\", \"force\": true}", "input": {"repo": "acme/app", "force": true}, "kind": "mcp", "engineTarget": "{\"force\":true,\"repo\":\"acme/app\"}"},
+    {"tool": "mcp__github__get_issue", "target": "acme/app#12", "input": {"input": "acme/app#12"}, "kind": "mcp", "engineTarget": "{\"input\":\"acme/app#12\"}"},
+    {"tool": "mcp__notes__list", "target": "   ", "input": {}, "kind": "mcp", "engineTarget": "{}"},
+    {"tool": "Task", "target": "look around the repo", "input": {"prompt": "look around the repo"}, "kind": "other", "engineTarget": "{\"prompt\":\"look around the repo\"}"},
+    {"tool": "Skill", "target": "{\"command\": \"deploy\"}", "input": {"command": "deploy"}, "kind": "other", "engineTarget": "{\"command\":\"deploy\"}"},
+    {"tool": "SlashCommand", "target": "[1, 2]", "input": {"prompt": "[1, 2]"}, "kind": "other", "engineTarget": "{\"prompt\":\"[1, 2]\"}"}
+  ]
+}

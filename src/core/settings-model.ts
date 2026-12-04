@@ -103,6 +103,8 @@ export interface Settings {
   // History
   auditEnabled: boolean;
   auditMaxMb: number;
+  /** On a Monday, the island shows last week's numbers from the history once. */
+  recapEnabled: boolean;
 }
 
 export const ALL_EVENTS = [
@@ -125,6 +127,15 @@ export const ALL_EVENTS = [
 
 /** A fresh install's events: every hook, but not the opt-in status line. */
 export const DEFAULT_EVENTS: string[] = ALL_EVENTS.filter((e) => e !== "StatusLine");
+
+/**
+ * The hold times Rust keeps (settings.rs `sanitized`), in milliseconds: HIGH
+ * between the first two, CRITICAL from HIGH's up to the last. The sliders reach
+ * all of them, so an imported or hand-edited hold shows as it is.
+ */
+export const HOLD_MIN_MS = 400;
+export const HOLD_MAX_MS = 10_000;
+export const HOLD_CRITICAL_MAX_MS = 20_000;
 
 /**
  * The deny reasons a fresh install starts with, per language. Rust picks the
@@ -193,6 +204,7 @@ export const DEFAULT_SETTINGS: Settings = {
   hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "", assistant: "Ctrl+Alt+Space" },
   auditEnabled: true,
   auditMaxMb: 10,
+  recapEnabled: true,
 };
 
 export function newRule(): UserRule {

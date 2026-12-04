@@ -10,20 +10,50 @@ use std::process::Command;
 #[cfg(target_os = "linux")]
 use std::sync::atomic::{AtomicBool, Ordering};
 
-/// Linux: Nobi set GDK_BACKEND=x11 for itself (`use_x11`).
+/// Linux: Nobi put X11 first in GDK_BACKEND for itself (`use_x11`).
 #[cfg(target_os = "linux")]
 static X11_FORCED: AtomicBool = AtomicBool::new(false);
 
+/// Linux: the GDK_BACKEND Nobi found, given back to the programs it starts.
+#[cfg(target_os = "linux")]
+static ORIGINAL_BACKEND: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+
 /// Linux: runs Nobi on X11 (XWayland under Wayland). A Wayland window can
 /// neither place itself at the top of the screen nor stay above the others,
-/// and the click guard and "go to window" speak X11. Somebody who set
-/// GDK_BACKEND knows why, so their choice stands. Must run before GTK starts.
+/// and the click guard and "go to window" speak X11 (`backend_for_nobi`).
+/// Must run before GTK starts.
 #[cfg(target_os = "linux")]
 pub fn use_x11() {
-    if std::env::var_os("GDK_BACKEND").is_none() && std::env::var_os("DISPLAY").is_some() {
-        std::env::set_var("GDK_BACKEND", "x11");
+    let current = std::env::var("GDK_BACKEND").ok();
+    if let Some(backend) = backend_for_nobi(current.as_deref(), std::env::var_os("DISPLAY").is_some()) {
+        let _ = ORIGINAL_BACKEND.set(current);
+        std::env::set_var("GDK_BACKEND", backend);
         X11_FORCED.store(true, Ordering::Relaxed);
     }
+}
+
+/// The GDK_BACKEND Nobi runs with, or None to leave it as it is. With no X
+/// display there is nothing to choose. Unset: X11. A list that lets GDK use
+/// X11 (`wayland,x11,*`, or `*`, as some compositors' guides suggest) gets X11
+/// first and keeps its fallbacks, so a dead XWayland still falls back. One
+/// backend named on its own, or a list without X11, is the user's choice and
+/// stands.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn backend_for_nobi(current: Option<&str>, display: bool) -> Option<String> {
+    if !display {
+        return None;
+    }
+    let Some(current) = current.map(str::trim).filter(|c| !c.is_empty()) else { return Some("x11".into()) };
+    let parts: Vec<&str> = current.split(',').map(str::trim).filter(|p| !p.is_empty()).collect();
+    if parts.first() == Some(&"x11") || !parts.iter().any(|p| *p == "x11" || *p == "*") {
+        return None;
+    }
+    if parts.len() == 1 && parts[0] != "*" {
+        return None;
+    }
+    let mut ordered = vec!["x11"];
+    ordered.extend(parts.into_iter().filter(|p| *p != "x11"));
+    Some(ordered.join(","))
 }
 
 /// A program Nobi starts (a browser through xdg-open, VS Code, the relay).
@@ -40,7 +70,10 @@ pub fn command(program: impl AsRef<std::ffi::OsStr>) -> Command {
     #[cfg(target_os = "linux")]
     {
         if X11_FORCED.load(Ordering::Relaxed) {
-            cmd.env_remove("GDK_BACKEND");
+            match ORIGINAL_BACKEND.get() {
+                Some(Some(original)) => cmd.env("GDK_BACKEND", original),
+                _ => cmd.env_remove("GDK_BACKEND"),
+            };
         }
         for (name, value) in appimage_leftovers(|name| std::env::var_os(name)) {
             match value {
@@ -442,6 +475,30 @@ pub fn local_time() -> LocalTime {
     }
 }
 
+/// Linux: glibc's `localtime_r` reads the time zone (TZ, /etc/localtime) on its
+/// first call and never again, so after a zone change (automatic time zone
+/// while travelling, `timedatectl set-timezone`) quiet hours, agenda reminders,
+/// log stamps and the history export's offsets all kept the zone Nobi started
+/// in. `tzset()` reads it again when TZ changed or the zone file's inode or
+/// mtime did (one stat when TZ is unset); with TZ set to a fixed value glibc
+/// doesn't look at the file at all, which is its rule. The state is
+/// process-wide: the reminder thread calls this every 30 s, which covers every
+/// later call in every thread. macOS's `localtime_r` checks the zone itself and
+/// Windows asks the system each time, so there is nothing to do there.
+pub fn refresh_time_zone() {
+    #[cfg(target_os = "linux")]
+    {
+        // The libc crate declares no tzset for Linux.
+        extern "C" {
+            fn tzset();
+        }
+        // SAFETY: tzset takes nothing and only updates libc's own zone state.
+        // It reads TZ through getenv, and Nobi changes its environment only
+        // before any thread starts (`use_x11`).
+        unsafe { tzset() }
+    }
+}
+
 #[cfg(unix)]
 pub fn local_time() -> LocalTime {
     unsafe {
@@ -580,6 +637,24 @@ pub const PLATFORM: &str = if cfg!(target_os = "macos") {
     "windows"
 };
 
+/// Starts a helper Nobi doesn't wait for (an opener, an editor, a terminal) and
+/// says whether it started, with its pid. A child nobody waits for stays a
+/// zombie for as long as Nobi runs, which for a tray app is days, so a small
+/// thread waits for it — never the calling thread: `xdg-open`, a flatpak
+/// wrapper or `code` can live as long as the app they open. (Windows keeps no
+/// zombies: dropping the child closes its handle.)
+#[cfg(unix)]
+pub fn spawn_detached(cmd: &mut Command) -> std::io::Result<u32> {
+    let mut child = cmd.spawn()?;
+    let pid = child.id();
+    // A thread that can't be made leaves one zombie, nothing worse; a
+    // panicking std::thread::spawn would take the caller with it.
+    let _ = std::thread::Builder::new().name("helper-wait".into()).stack_size(64 * 1024).spawn(move || {
+        let _ = child.wait();
+    });
+    Ok(pid)
+}
+
 /// Opens a web page in the default browser. Anything but http(s) is refused.
 pub fn open_url(url: &str) -> bool {
     if !(url.starts_with("https://") || url.starts_with("http://")) {
@@ -588,9 +663,9 @@ pub fn open_url(url: &str) -> bool {
     #[cfg(windows)]
     return Command::new("rundll32.exe").args(["url.dll,FileProtocolHandler", url]).spawn().is_ok();
     #[cfg(target_os = "macos")]
-    return Command::new("/usr/bin/open").arg(url).spawn().is_ok();
+    return spawn_detached(Command::new("/usr/bin/open").arg(url)).is_ok();
     #[cfg(target_os = "linux")]
-    return command("xdg-open").arg(url).spawn().is_ok();
+    return spawn_detached(command("xdg-open").arg(url)).is_ok();
 }
 
 /// The name of the app that opens `scheme:` links, if one is installed.
@@ -676,11 +751,18 @@ fn scheme_handler_os(scheme: &str) -> Option<String> {
     out.status.success().then_some(name)
 }
 
+/// Schemes an app link may never use, whatever their letter case (schemes are
+/// case-insensitive, RFC 3986 §3.1, and so are the systems' handler lookups):
+/// the web, files, and script or data in place of a link.
+pub(crate) fn never_an_app_link(scheme: &str) -> bool {
+    matches!(scheme.to_ascii_lowercase().as_str(), "http" | "https" | "file" | "javascript" | "data")
+}
+
 /// Opens an app link (`claude://…`, `ms-copilot:`) with the app that handles it.
 /// Only for the fixed links in `assistant.rs`; web addresses go through `open_url`.
 pub fn open_app_link(url: &str) -> bool {
     let Some((scheme, _)) = url.split_once(':') else { return false };
-    if matches!(scheme, "http" | "https" | "file" | "javascript" | "data") || scheme_handler(scheme).is_none() {
+    if never_an_app_link(scheme) || scheme_handler(scheme).is_none() {
         return false;
     }
     #[cfg(windows)]
@@ -696,9 +778,9 @@ pub fn open_app_link(url: &str) -> bool {
         r.0 as isize > 32
     }
     #[cfg(target_os = "macos")]
-    return Command::new("/usr/bin/open").arg(url).spawn().is_ok();
+    return spawn_detached(Command::new("/usr/bin/open").arg(url)).is_ok();
     #[cfg(target_os = "linux")]
-    return command("xdg-open").arg(url).spawn().is_ok();
+    return spawn_detached(command("xdg-open").arg(url)).is_ok();
 }
 
 #[cfg(test)]
@@ -713,6 +795,75 @@ mod tests {
         );
         assert_eq!(escape_markup("ls -la ~/proje/çalışma"), "ls -la ~/proje/çalışma");
         assert_eq!(escape_markup("a &amp; b"), "a &amp;amp; b", "already-escaped text stays literal too");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_helper_nobody_waits_for_is_reaped() {
+        let pid = spawn_detached(Command::new("sh").args(["-c", "exit 0"])).expect("sh starts");
+        let pid = libc::pid_t::try_from(pid).unwrap();
+        // A zombie still answers signal 0; only a reaped child is gone.
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        while unsafe { libc::kill(pid, 0) } == 0 {
+            assert!(std::time::Instant::now() < deadline, "the helper was never reaped");
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        assert!(spawn_detached(&mut Command::new("/nonexistent/nobi-helper")).is_err(), "a missing program");
+    }
+
+    /// A zone change reaches the clock once `refresh_time_zone` runs. In a child
+    /// process (this test binary again, for the one test below), so this
+    /// process's environment never changes while other tests read the clock.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_time_zone_change_is_followed() {
+        let out = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["sys::tests::time_zone_child", "--exact", "--include-ignored", "--test-threads=1"])
+            .env("NOBI_TZ_CHILD", "1")
+            .env("TZ", "UTC0")
+            .output()
+            .unwrap();
+        let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+        assert!(out.status.success(), "{text}");
+        assert!(text.contains("1 passed"), "the child test must have run: {text}");
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    #[ignore = "run by a_time_zone_change_is_followed, in a process of its own"]
+    fn time_zone_child() {
+        if std::env::var_os("NOBI_TZ_CHILD").is_none() {
+            return;
+        }
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64;
+        assert_eq!(utc_offset_min_at(now), Some(0));
+        // POSIX zone strings need no zoneinfo files. Only this test runs in
+        // this process, on one thread, so nothing reads the environment meanwhile.
+        std::env::set_var("TZ", "JST-9");
+        refresh_time_zone();
+        assert_eq!(utc_offset_min_at(now), Some(540));
+        std::env::set_var("TZ", "UTC0");
+        refresh_time_zone();
+        assert_eq!(utc_offset_min_at(now), Some(0));
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn nobi_runs_on_x11_whenever_the_desktop_lets_it_choose() {
+        assert_eq!(backend_for_nobi(None, true).as_deref(), Some("x11"));
+        assert_eq!(backend_for_nobi(Some(" "), true).as_deref(), Some("x11"));
+        // A list that allows X11: X11 first, the fallbacks kept.
+        assert_eq!(backend_for_nobi(Some("wayland,x11,*"), true).as_deref(), Some("x11,wayland,*"));
+        assert_eq!(backend_for_nobi(Some("wayland, *"), true).as_deref(), Some("x11,wayland,*"));
+        assert_eq!(backend_for_nobi(Some("*"), true).as_deref(), Some("x11,*"));
+        // Already X11 first, one backend named, or no X11 at all: left alone.
+        assert_eq!(backend_for_nobi(Some("x11,wayland"), true), None);
+        assert_eq!(backend_for_nobi(Some("wayland"), true), None);
+        assert_eq!(backend_for_nobi(Some("x11"), true), None);
+        assert_eq!(backend_for_nobi(Some("wayland,broadway"), true), None);
+        // No X display: nothing to run on.
+        assert_eq!(backend_for_nobi(None, false), None);
+        assert_eq!(backend_for_nobi(Some("wayland,x11"), false), None);
     }
 
     #[cfg(target_os = "linux")]
@@ -868,6 +1019,16 @@ mod tests {
         let read: Vec<String> =
             exec_args(r#"env A=1 "/x y/z" '/p q/r' a\sb "c\\\\d" e\"f"#).into_iter().map(|a| a.value).collect();
         assert_eq!(read, ["env", "A=1", "/x y/z", "/p q/r", "a", "b", "c\\d", "e\"f"]);
+    }
+
+    #[test]
+    fn web_and_file_schemes_are_refused_in_any_case() {
+        for scheme in ["http", "HTTP", "Https", "FILE", "File", "JavaScript", "DATA", "data"] {
+            assert!(never_an_app_link(scheme), "{scheme}");
+        }
+        for scheme in ["claude", "codex", "chatgpt", "perplexity-app", "ms-copilot"] {
+            assert!(!never_an_app_link(scheme), "{scheme}");
+        }
     }
 
     #[test]

@@ -1,5 +1,11 @@
 # Weekly dependency updates. Minor and patch updates arrive as one grouped pull
 # request per ecosystem; major updates come on their own so they get a closer look.
+#
+# Tauri moves in lockstep: tauri-cli refuses to build when @tauri-apps/api and
+# the tauri crate differ in major.minor, and a plugin's new minor can pull a
+# new tauri minor in with it. So Dependabot takes only patch releases of
+# Tauri's packages, in both ecosystems; a new Tauri minor is a hand-made change
+# to both at once, once every plugin in use supports it.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -9,6 +15,7 @@ updates:
     groups:
       github-actions:
         patterns: ["*"]
+        update-types: ["minor", "patch"]
     commit-message:
       prefix: ci
 
@@ -20,6 +27,13 @@ updates:
       cargo-minor-and-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "tauri"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "tauri-build"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "tauri-plugin-*"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
     commit-message:
       prefix: deps
 
@@ -31,5 +45,8 @@ updates:
       npm-minor-and-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "@tauri-apps/*"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
     commit-message:
       prefix: deps

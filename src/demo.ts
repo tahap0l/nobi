@@ -1,12 +1,14 @@
 // Browser-only demo scenarios for `npm run dev` and the website's live demo: open
 // /?demo=<name> (optionally with &lang=en|tr, &theme=<mascot> and &media=1 for a
-// playing media card) to see a view without Claude Code or Rust. Only reachable
+// playing media card, &media=denied for a player macOS won't let Nobi see) to see
+// a view without Claude Code or Rust. Only reachable
 // behind import.meta.env.DEV or VITE_WEB_DEMO, so the app's build drops this file.
 // The data is made up — neutral paths and project names, fit for screenshots.
 
 import { OwlEngine, type OwlEmote, type OwlMood } from "./baykus/owl";
 import { Bridge, type RiskAssessment, type RiskFinding } from "./core/bridge";
 import { applyMascotPalette, MASCOT_THEMES, type MascotTheme } from "./core/mascot-theme";
+import { lastWeek, weekId } from "./core/recap";
 import { State } from "./core/state";
 import { getLang } from "./i18n/core";
 import { injectHook } from "./island/hooks";
@@ -309,7 +311,15 @@ export function runDemo(island: Island, name: string) {
     State.settings.mascotTheme = theme as MascotTheme;
     applyMascotPalette(State.settings.mascotTheme);
   }
-  if (params.has("media")) {
+  if (params.get("media") === "denied") {
+    // macOS with the Automation permission for Spotify refused.
+    State.settings.islandMedia = true;
+    Bridge.islandMedia = async () => ({
+      title: "", artist: "", source: "Spotify", playing: false, artwork: null,
+      canPrevious: false, canToggle: false, canNext: false,
+      positionMs: null, durationMs: null, canSeek: false, denied: true,
+    });
+  } else if (params.has("media")) {
     State.settings.islandMedia = true;
     Bridge.islandMedia = async () => ({
       title: "Night Watch", artist: "Nobi", source: "Spotify.exe", playing: true,
@@ -367,8 +377,67 @@ export function runDemo(island: Island, name: string) {
       sessions(island);
       island.setView("overview");
       break;
+    case "recap": {
+      // Last week's numbers as the history would give them (no Rust here).
+      sessions(island);
+      const starts = lastWeek(new Date());
+      const day = (i: number, allow: number, deny: number, none = 0) => {
+        const d = new Date(starts[i]);
+        const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        return { date, allow, deny, none };
+      };
+      const quiet = params.has("quiet");
+      const days = quiet
+        ? [0, 1, 2, 3, 4, 5, 6].map((i) => day(i, 0, 0))
+        : [day(0, 9, 1), day(1, 23, 2, 1), day(2, 14, 0), day(3, 11, 1), day(4, 17, 2, 1), day(5, 2, 0), day(6, 0, 0)];
+      const sum = (k: "allow" | "deny" | "none") => days.reduce((n, d) => n + d[k], 0);
+      State.recap = {
+        week: weekId(starts),
+        starts,
+        data: {
+          total: sum("allow") + sum("deny") + sum("none"),
+          allowed: sum("allow"),
+          denied: sum("deny"),
+          unanswered: sum("none"),
+          automatic: quiet ? 0 : 31,
+          serious: quiet ? 0 : 4,
+          days,
+          topProject: quiet ? null : ["nobi", 41],
+          topTool: quiet ? null : ["Bash", 52],
+          medianMs: quiet ? 0 : 3400,
+        },
+      };
+      island.setView("recap");
+      break;
+    }
+    case "agent": {
+      // A tool Nobi only shows (`nobi-hook --agent aider`): its request waits in
+      // its own window, and the island only says so.
+      sessions(island);
+      const tool = { session_id: `aider:${P.web}`, cwd: P.web, agent_name: "aider", nobi_agent: "aider" };
+      injectHook(island, { ...tool, hook_event_name: "SessionStart" });
+      injectHook(island, { ...tool, hook_event_name: "UserPromptSubmit", prompt: L("ödeme formunu sadeleştir", "simplify the checkout form") });
+      injectHook(island, {
+        ...tool,
+        hook_event_name: "PermissionElsewhere",
+        tool_name: "Bash",
+        tool_input: { command: "git push origin main" },
+        nobi_level: "medium",
+      });
+      island.setView("overview");
+      break;
+    }
     case "compact":
       sessions(island);
+      // &limit=92: the weekly plan window that close to its cap (the pill's chip).
+      if (params.has("limit")) {
+        injectHook(island, {
+          hook_event_name: "StatusLine",
+          session_id: "a",
+          five_hour: { used: 31, resets_at: Math.floor(Date.now() / 1000) + 7200 },
+          seven_day: { used: Number(params.get("limit")), resets_at: Math.floor(Date.now() / 1000) + 2 * 86400 },
+        });
+      }
       island.fsm.forcePetit();
       break;
     case "empty":
@@ -389,9 +458,28 @@ export function runDemo(island: Island, name: string) {
       }, 250);
       break;
     }
+    case "launch": {
+      // The assistant set to start a Claude Code session in a session's
+      // folder; `&text=` types a first message.
+      sessions(island);
+      island.newSession(P.web);
+      const first = params.get("text");
+      if (first) {
+        window.setTimeout(() => {
+          const input = document.querySelector<HTMLTextAreaElement>(".asst-input");
+          if (!input) return;
+          input.value = first;
+          input.dispatchEvent(new Event("input"));
+        }, 250);
+      }
+      break;
+    }
     case "session":
       sessions(island);
       workDone(island);
+      // `&title=` names the session the way a `/rename` would (the relay's nobi_title).
+      const title = params.get("title");
+      if (title) injectHook(island, { session_id: "a", cwd: P.app, hook_event_name: "Stop", nobi_title: title });
       island.showSession("a");
       if (params.has("diff")) {
         window.setTimeout(() => document.querySelector<HTMLButtonElement>(".change-row")?.click(), 300);

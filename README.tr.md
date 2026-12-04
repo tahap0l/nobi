@@ -1,13 +1,13 @@
 <div align="center">
 
-<img src="src-tauri/icons/128x128@2x.png" width="96" height="96" alt="Nobi'nin baykuşu">
+<img src="src-tauri/icons/128x128@2x.png" width="112" height="112" alt="Nobi'nin baykuşu">
 
 # Nobi
 
-**Nobi — AI agent guard.** Claude Code, Codex ve Cursor oturumlarını izleyen bir baykuş.
+**Nobi — AI agent guard.** Claude Code, Codex, Cursor ve Gemini CLI oturumlarını izleyen bir baykuş.
 
-<sub>Eski adıyla **Nöbetçi**. 3.0 ile adı değişti; mevcut kurulumun kendiliğinden taşınır.</sub>
-
+[![Son sürüm](https://img.shields.io/github/v/release/tahap0l/nobi?label=s%C3%BCr%C3%BCm&color=2EA043)](https://github.com/tahap0l/nobi/releases/latest)
+[![İndirmeler](https://img.shields.io/github/downloads/tahap0l/nobi/total?label=indirme&color=2EA043)](https://github.com/tahap0l/nobi/releases)
 [![CI](https://github.com/tahap0l/nobi/actions/workflows/ci.yml/badge.svg)](https://github.com/tahap0l/nobi/actions/workflows/ci.yml)
 ![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)
 ![macOS 11+](https://img.shields.io/badge/macOS-11%2B-555555)
@@ -15,56 +15,105 @@
 ![Tauri 2](https://img.shields.io/badge/Tauri-2-24C8DB)
 [![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-2EA043)](LICENSE)
 
+**[İndir](https://github.com/tahap0l/nobi/releases/latest)** · [Web sitesi](https://tahap0l.github.io/nobi/) · [Canlı demo](https://tahap0l.github.io/nobi/demo/) · [Kurulum kılavuzu](docs/kurulum.md) · [Sürüm notları](CHANGELOG.md)
+
 [English](README.md) · **Türkçe**
+
+<sub>Eski adıyla **Nöbetçi**. 3.0 ile adı değişti: mevcut kurulumun verisi kendiliğinden taşınır, bağlantıları da her biri incelenen tek bir tıkla yenilenir ([ayrıntılar](docs/kurulum.md#from-nobetci)).</sub>
 
 </div>
 
-## İndir ve kullan
+<br>
 
-**[Güncel Windows, macOS ve Linux kurulumları](https://github.com/tahap0l/nobi/releases/latest)**
-
-[Web sitesi](https://tahap0l.github.io/nobi/) · [Etkileşimli web demosu](https://tahap0l.github.io/nobi/demo/)
-
-Nobi ekranın üstünde küçük bir ada olarak durur. Adaya tıklayarak ajan oturumlarını ve kartları açabilirsin. İzin isteği geldiğinde onay kartı öne çıkar.
-
-- **Ajan takibi.** Claude Code, Codex ve Cursor oturumlarını ve desteklenen izin isteklerini izle. Windows’ta Chrome veya Edge’deki ChatGPT yanıt durumunu da görebilirsin (köprü yalnız Windows'ta kurulabiliyor). [ChatGPT Web kurulumu](integrations/chatgpt-web/README.tr.md)
-- **Beş ada sekmesi.** **Medya** (odak sayacıyla), **Ajanda**, **Takvim**, **Hava** ve **Sistem**: bir sekmeye tıkla ya da kartlar arasında kaydır. Takvimde oklarla haftalar arasında gez, hava durumu tablosunda seçtiğin şehrin sıcaklığını ve güncel koşullarını gör.
-- **Medya ve odak.** Oynatıcı çalan parçayı kartın arkasında bulanık kapak görseliyle, tıklayıp ileri sarabileceğin canlı bir süre çubuğuyla ve oynat, duraklat, sonraki, önceki düğmeleriyle gösterir. Windows'ta sistem medya kontrollerini (Spotify, tarayıcılar…), macOS'ta Spotify ve Müzik'i, Linux'ta MPRIS destekleyen her oynatıcıyı (Spotify, VLC, tarayıcılar…) izler. 25 dakikalık odak sayacı duraklatılabilir ve sıfırlanabilir. **Ayarlar → Genel → Ada bileşenleri** bölümünden hava durumu için şehir seçebilir ve medya kartını açabilirsin.
-- **Adada bir asistan.** `Ctrl+Alt+Space`'e (ya da ✦ düğmesine) bas, ne istediğini yaz ve ChatGPT, Claude, Gemini, Perplexity, Copilot, Grok, DeepSeek ya da Mistral'e gönder — uygulama ya da web sitesi açılır, mesajın panoya da kopyalanır. Web'de ChatGPT, Claude, Perplexity, Copilot ve Grok ile ChatGPT ve Perplexity uygulamaları mesajı açılırken alır ve hemen cevaplamaya başlayabilir (web'de mesaj sayfa adresinin içinde gider, bu yüzden tarayıcı geçmişin de onu saklar); Claude uygulaması mesajı yalnızca yazı kutusuna koyar, göndermek sana kalır; Gemini, DeepSeek, Mistral ve Copilot uygulaması mesajsız açılır, mesajı sen yapıştırırsın — bir adrese sığmayacak kadar uzun bir mesajı da. **Burada** seçeneği Mesaj Atölyesi modelinle yanıtı adanın üstünde verir. Aynı kutudan eğik çizgi komutlarıyla Nobi'yi yönetirsin: `/duraklat`, `/sessiz`, `/odak 25`, `/müzik`, `/sonraki`, `/önceki`, `/ayarlar` (medya komutları medya kartı kapalıyken de, zaten çalışan bir oynatıcıda çalışır); ↑ ve ↓ önceki mesajları geri getirir. Esc, ✕ ya da kısayol asistanı yeniden kapatır.
-- **Ses ve hazır promptlar.** 🎙 düğmesi sistemin dikte özelliğini başlatır (Windows'ta sesle yazma, macOS'ta Dikte; Linux'ta sistem dikte özelliği olmadığı için orada düğme yok); **Hazır promptlar** yapay zekâyı yeni kullananlara yirmiye yakın doldur-gönder kalıbı sunar. Claude, ChatGPT, Perplexity ya da Copilot uygulaması yüklüyse asistan tarayıcı yerine onu açar (**Ayarlar → Genel → Asistan → Yüklü uygulamaları kullan**).
-- **Ajanda, takvim, hava ve sistem.** Bir güne yapılacak not al, istersen saat ver hatırlatsın; takvimde dolu günleri gör; önümüzdeki 12 saatin animasyonlu tahmini; canlı CPU, RAM ve GPU kullanımı.
-
-<p align="center">
-  <img src="docs/media/tr/card-agenda.png" width="49%" alt="Ajanda sekmesi: saatleriyle bugünün notları, biri tamamlanmış, ve yeni not ekleme satırı">
-  <img src="docs/media/tr/card-calendar.png" width="49%" alt="Takvim sekmesi: gün haplarıyla bir hafta, dolu bir günde noktalar">
-  <img src="docs/media/tr/card-weather.png" width="49%" alt="Hava sekmesi: şehrin sıcaklığı, durumu, hissedilen sıcaklık ve rüzgâr, ardından önümüzdeki on iki saat">
-  <img src="docs/media/tr/card-system.png" width="49%" alt="Sistem sekmesi: halkalar hâlinde işlemci, bellek ve ekran kartı yükü ve işlemcinin son bir dakikası">
-</p>
-
-- **Claude Code her yerde.** Terminalden, VS Code'dan ve **Claude masaüstü uygulamasının Code sekmesinden** açılan oturumlar adada görünür; kart her birinin nerede çalıştığını söyler. Masaüstü uygulaması Claude Code'un `PermissionRequest` kancasını hiç çalıştırmadığından Nobi orada komutlar, düzenlemeler, web istekleri ve MCP araçları için `PreToolUse` üzerinden sorar — ekranın başında kimse yokken bunun bedeli için bkz. [Claude Code'u asla rehin tutmaz](#claude-codeu-asla-rehin-tutmaz).
-- **Sorular ve planlar adada.** Claude çoktan seçmeli bir soru sorduğunda ya da planını onayına sunduğunda kart adada açılır: bir cevap seç (ya da kendin yaz), planı onayla ya da notla geri gönder.
-- **Ne değişti, ne kadar kaldı.** Oturum ekranı her oturumun düzenlediği dosyaları eklenen ve silinen satır sayısıyla listeler; farkı bir tık uzakta. İsteğe bağlı durum satırıyla bağlam kullanımını, maliyeti, 5 saatlik ve haftalık plan limitlerini de gösterir.
-- **Yedi maskot.** Baykuş, kurt, şahin, ahtapot, aslan, kanarya ve kartal aynı şekilde hareket eder ve tepki verir: izin isteğinde el sallar, riskli istekte kabarır, oturum bitince zıplar, çalışan bir şey yokken uyuklar. Maskotu **Ayarlar → Genel → Görünüm** bölümünden seç; kart renkleri ve geçişler de ona göre değişir. Tepkileri web demosunda deneyebilirsin.
-
-<p align="center"><img src="docs/media/tr/mascots.png" width="720" alt="Yedi maskot yan yana, her biri farklı bir ruh halinde: baykuş boşta, kurt izin isteğine el sallıyor, şahin alarmda, ahtapot düşünüyor, aslan mutlu, kanarya sevinçli, kartal şaşkın"></p>
-
-- **Masaüstünde bir maskot.** Maskotu fareyle ekranın istediğin yerine sürükle; bıraktığın yerde kalır, taşırken kanatlarını açar, bırakınca zıplayarak konar. Adanın ruh hâlini taşır, tıklayınca dürtülür, çift tıklayınca adayı açar. **Ayarlar → Genel → Masaüstü maskotu** bölümünden ya da tepsi menüsünden açıp kapatabilirsin. Yalnızca gösterir; kararlar yine adadaki kartta verilir.
-- **Her karar yüzüne yansır.** Onaylayınca maskot gülümser, iki kez başını sallar, kanatlarını kaldırıp zıplar; parıltılar içinde yeşil bir tik kendini çizer. Reddedince kaşlarını çatar, kulaklarını geri yatırır, başını iki yana sallar ve kırmızı bir çarpı belirirken burnundan soluyarak hırslanır.
-
-<p align="center"><img src="docs/media/tr/reactions.png" width="720" alt="Kararlara tepki veren altı maskot: baykuş, kurt ve kanarya onaydan sonra yeşil tikin altında gülümsüyor; baykuş, aslan ve şahin retten sonra kırmızı çarpının altında kaşlarını çatıyor"></p>
-
-<p align="center"><img src="docs/media/tr/idle-island.png" width="720" alt="Kurt maskotlu açık ada: oturum listesinin üzerinde beş kart sekmesi (Medya, Ajanda, Takvim, Hava ve Sistem), çalan bir parça ve odak sayacı"></p>
-
-
-
-Nobi, ekranının üst kenarında siyah bir adada yaşayan küçük bir baykuş. Claude Code, Codex ve
-Cursor oturumlarını ve gönderilen mesajları izler; desteklenen izin isteklerini adaya taşır.
-Claude Code tam risk incelemesine sahiptir; Codex ve Cursor desteği her ajanın hook yeteneklerine
-bağlıdır. Ne çalışacağını ve riskini görüp doğru terminali aramadan karar verirsin.
+Nobi, ekranının üst kenarında siyah bir adada yaşayan küçük bir baykuş. Claude Code, Codex ve Cursor
+oturumlarını ve gönderilen mesajları izler; desteklenen izin isteklerini adaya taşır. Claude Code
+tam risk incelemesine sahiptir; Codex ve Cursor desteği her ajanın hook yeteneklerine bağlıdır,
+Gemini CLI oturumları ise cevap verilmeden gösterilir. Ne çalışacağını ve riskini görüp doğru
+terminali aramadan karar verirsin.
 
 <p align="center">
   <img src="docs/media/tr/critical.png" width="720" alt="KRİTİK bir istek için Nobi onay kartı: indirilen bir betiği bash'e veren ve AWS kimlik bilgilerini uzak bir makineye gönderen komut; riskli kısımlar vurgulu, dört bulgu listelenmiş, Reddet ve Basılı tut · İzin ver butonları">
 </p>
+
+## Öne çıkanlar
+
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <b>👀 Bütün oturumlar tek bakışta</b><br>
+      Claude Code, Codex, Cursor ve Gemini CLI ekranın üstündeki tek bir adada: her oturum ne
+      yapıyor, ne zamandır çalışıyor ve hangisi seni bekliyor.
+    </td>
+    <td width="33%" valign="top">
+      <b>🚦 Risk puanlı istekler</b><br>
+      Her izin isteği DÜŞÜK, ORTA, YÜKSEK ya da KRİTİK olarak puanlanır; gerekçeler listelenir,
+      riskli kısım vurgulanır. Kart tam olarak neyin çalışacağını gösterir.
+    </td>
+    <td width="33%" valign="top">
+      <b>✋ Tehlikeliye basılı tutma</b><br>
+      YÜKSEK ve KRİTİK istekler, Rust'ın zorladığı bilinçli bir basılı tutma ister (Linux'ta
+      terminalde cevap) ve asla sensiz onaylanmaz.
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top">
+      <b>🧭 Kurallar ve tavan senin</b><br>
+      Araca, desene ve klasöre göre izin ver, reddet, her zaman sor ya da yeniden puanla. Projelere
+      güven ya da onları sıkılaştır; sensiz geçebilecek olana bir tavan koy.
+    </td>
+    <td width="33%" valign="top">
+      <b>💬 Sorular ve planlar</b><br>
+      Claude'un çoktan seçmeli sorularını cevapla, planlarını onayla ya da notla geri gönder;
+      hepsi adada.
+    </td>
+    <td width="33%" valign="top">
+      <b>⚡ Ajanını rehin tutmaz</b><br>
+      Nobi kapalıysa ya da duraklatılmışsa relay hemen çekilir ve ajan her zamanki gibi kendi
+      terminalinde sorar; kimsenin cevaplamadığı istek de oraya döner.
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top">
+      <b>✨ Onaydan fazlası</b><br>
+      Medya kontrolleri ve odak sayacı, ajanda, takvim, hava ve sistem yükü, mesajını sekiz yapay
+      zekâ uygulamasına gönderen bir asistan ve adadan başlatılan yeni Claude Code oturumları.
+    </td>
+    <td width="33%" valign="top">
+      <b>🦉 Yedi maskot</b><br>
+      Baykuş, kurt, şahin, ahtapot, aslan, kanarya ve kartal isteklere ve kararlara tepki verir;
+      adada ya da masaüstünde.
+    </td>
+    <td width="33%" valign="top">
+      <b>🔒 Verin sende kalır</b><br>
+      Telemetri yok, hesap yok. Ayarlar ve geçmiş bilgisayarında durur; sırlar, istek geçmişe
+      yazılmadan önce maskelenir.
+    </td>
+  </tr>
+</table>
+
+## Hızlı başlangıç
+
+1. **İndir:** sistemine uygun kurulum dosyasını
+   [son sürümden](https://github.com/tahap0l/nobi/releases/latest) indir ve `SHA256SUMS.txt` ile
+   doğrula — nasıl yapılacağını [Kurulum](#kurulum) anlatır.
+2. **Nobi'yi aç ve Claude Code'a bağla.** İlk açılışta kısa bir hoş geldin sihirbazı açılır.
+   **Claude Code'a bağlan** adımı `~/.claude/settings.json` dosyasındaki değişikliği fark (diff)
+   olarak gösterir ve onu ancak sen tıklayınca, tarihli bir yedek aldıktan sonra yazar. Codex,
+   Cursor ve Gemini CLI de Ayarlar'dan aynı yoldan bağlanır.
+3. **Açık Claude Code oturumlarını yeniden başlat ve her zamanki gibi çalış.** Bir ajan izin
+   istediğinde ada isteği, riskini ve gerekçelerini gösterir. **İzin ver** DÜŞÜK ve ORTA için tek
+   tıklama, YÜKSEK ve KRİTİK için basılı tutmadır (Linux'ta bunlar terminalde cevaplanır);
+   **Reddet** ile Claude'a nedenini de söyleyebilirsin.
+
+> [!TIP]
+> Önce görmek mi istiyorsun? [Canlı demo](https://tahap0l.github.io/nobi/demo/), Nobi'nin gerçek
+> adasını tarayıcında çalıştırır — izin kartları, sorular ve planlar, asistan ve kartlar — hiçbir
+> şey kurmadan.
+
+**İçindekiler** — [Neden](#neden) · [Özellikler](#özellikler) · [Nasıl çalışır](#nasıl-çalışır) ·
+[Kurulum](#kurulum) · [Nobi'yi ilk açtığında](#nobiyi-ilk-açtığında) · [Kullanım](#kullanım) ·
+[Güvenlik modeli](#güvenlik-modeli) · [SSS](#sss) · [Kaldırma](#kaldırma) ·
+[Geliştirme](#geliştirme) · [Yol haritası](#yol-haritası) · [Lisans](#lisans)
 
 ## Neden
 
@@ -80,18 +129,43 @@ olmadığında ekranın üst kenarına çekilir.
 
 ## Özellikler
 
-### 👁 İzle
+### 👀 İzle
 
+- **Claude Code, Codex, Cursor ve Gemini CLI.** Claude Code, Codex ve Cursor oturumlarını ve
+  desteklenen izin isteklerini izle; Gemini CLI oturumlarını da gör (yalnız gösterilir: Gemini
+  onaylarını kendisi sorar). Windows'ta Chrome veya Edge'deki ChatGPT yanıt durumunu da
+  görebilirsin (köprü yalnız Windows'ta kurulabiliyor):
+  [ChatGPT Web kurulumu](integrations/chatgpt-web/README.tr.md).
 - **Her oturum ayrı satırda.** Paralel Claude Code oturumları — Windows Terminal'de,
-  Terminal.app'te, iTerm2'de, VS Code'da, Cursor'da ya da başka bir yerde — kendi satırında görünür: ne yapıyor, ne zamandır, bitti mi,
-  hata mı verdi, seni mi bekliyor.
-- **Oturum detayı.** Son adımların zaman çizelgesi, etkin alt ajanlar, sayaçlar (araç, izin, ret, otomatik karar) ve
-  oturumun terminalini ya da editörünü öne getiren **Pencereye git**.
+  Terminal.app'te, iTerm2'de, VS Code'da, Cursor'da ya da başka bir yerde — kendi satırında görünür:
+  ne yapıyor, ne zamandır, bitti mi, hata mı verdi, seni mi bekliyor. Satır, oturumun başlığıyla
+  adlanır — `/rename` ile verdiğin, yoksa Claude Code'un verdiği — başlık yoksa oturumun başladığı
+  klasörle.
+- **Claude Code her yerde.** Terminalden, VS Code'dan ve **Claude masaüstü uygulamasının Code
+  sekmesinden** açılan oturumlar adada görünür; kart her birinin nerede çalıştığını söyler.
+  Masaüstü uygulaması Claude Code'un `PermissionRequest` hook'unu hiç çalıştırmadığından Nobi
+  orada komutlar, düzenlemeler, web istekleri ve MCP araçları için `PreToolUse` üzerinden sorar
+  (plan modu dışında: orada Claude Code bir hook'un bunlara verdiği onayı yok sayar) — ekranın
+  başında kimse yokken bunun bedeli için bkz.
+  [Claude Code'u asla rehin tutmaz](#claude-codeu-asla-rehin-tutmaz).
+- **Oturum detayı.** Son adımların zaman çizelgesi, etkin alt ajanlar, sayaçlar (araç, izin, ret,
+  otomatik karar) ve oturumun terminalini ya da editörünü öne getiren **Pencereye git**.
+- **Ne değişti, ne kadar kaldı.** Oturum ekranı her oturumun düzenlediği dosyaları eklenen ve
+  silinen satır sayısıyla listeler; farkı bir tık uzakta. İsteğe bağlı durum satırıyla bağlam
+  kullanımını, maliyeti, 5 saatlik ve haftalık plan limitlerini de gösterir: üst satır sınırına
+  daha yakın olan pencereyi söyler, kompakt ada onu %80'den itibaren gösterir, sıfırlanan pencere
+  listeden düşer ve son değerler sıfırlanana kadar Nobi yeniden başlasa da kalır.
 - **Sadece gerektiğinde açılır.** İzin isteği, hata ya da Claude'un bir sorusu adayı açar;
   istersen biten oturum da. Geri kalan zamanda yoluna çıkmaz.
 - Ada açık değilken (kompakt hap da görünmüyor sayılır) **masaüstü bildirimleri**, kodla
   sentezlenen sesler ve ruh hali işe göre değişen bir baykuş — üç dakika sakin geçince uyuklar ve
   ada çizim yapmayı tamamen bırakır.
+- **Haftalık özet.** Pazartesi sabahından sonra ada boş olduğu ilk anda (bekleyen istek yokken,
+  duraklatılmamış ve sessizde değilken) geçen haftanın sayılarını geçmişinden bir kez gösterir:
+  istekler, izin, ret ve otomatik kararlar, her gün için bir çubuk, en yoğun gün, yüksek ya da
+  kritik istekler, ortanca karar süren ve en çok istek gelen proje ve araç. Tepsi menüsündeki
+  **Haftalık özet** onu her gün açar; Ayarlar → Geçmiş'ten kapatılır. Bilgisayarında sayılır,
+  hiçbir yere gitmez.
 
 ### ✋ Karar ver
 
@@ -111,7 +185,14 @@ olmadığında ekranın üst kenarına çekilir.
 - **Gerekçeyle reddet.** Claude gerekçeni okur ve başka bir yoldan devam eder; **Reddet ve
   Claude'u durdur** ayrıca turunu da bitirir. **Terminale bırak** kararı Claude Code'un kendi
   sorusuna geri verir.
-- **Küçükleri tek seferde.** İki ya da daha fazla DÜŞÜK riskli istek beklerken bir satır onları listeler; satırdaki **Hepsine izin ver** düğmesi tam olarak bu istekleri tek bir gerçek tıklamayla geçirir. DÜŞÜK'ün üstündeki her istek, bir de risk motorunun kendisinin DÜŞÜK'ün üstünde bulup bir kuralın düşürdüğü her istek kendi kartında kalır.
+- **Sorular ve planlar adada.** Claude çoktan seçmeli bir soru sorduğunda ya da planını onayına
+  sunduğunda kart adada açılır: bir cevap seç (ya da kendin yaz), planı onayla ya da notla geri
+  gönder.
+- **Küçükleri tek seferde.** İki ya da daha fazla DÜŞÜK riskli istek beklerken bir satır onları
+  araçlarıyla birlikte listeler; satırdaki **Hepsine izin ver** düğmesi tam olarak bu istekleri tek
+  bir gerçek tıklamayla geçirir. DÜŞÜK'ün üstündeki her istek, risk motorunun kendisinin DÜŞÜK'ün
+  üstünde bulup bir kuralın düşürdüğü her istek ve her dosya yazma ya da düzenleme (satır onun
+  yolunu gösterebilir, içeriğini değil) kendi kartında kalır.
 - **Yığılma değil, kuyruk.** Aynı anda gelen istekler sıraya girer — en fazla altı tane; fazlası
   terminale düşer, hiçbiri kaybolmaz.
 
@@ -139,10 +220,103 @@ olmadığında ekranın üst kenarına çekilir.
   içe ve dışa aktarma (içe aktarma yalnızca Nobi'nin kendi ayar dosyalarını kabul eder; içe
   aktarma da sıfırlama da yerini aldıkları ayarların tarihli bir kopyasını saklar); sistem diline
   göre kendiliğinden Türkçe ya da İngilizce arayüz.
+- **Ayarlarda arama.** Ayar sekmelerinin üstündeki alan (`Ctrl+K`, Mac'te `⌘K`) bir sekmeyi, bir
+  kartı ya da tek bir ayarı pencerenin gösterdiği sözcüklerle bulur; iki dilde de, Türkçe harflerle
+  ya da onlarsız (`guvenlik`, Güvenlik'i bulur). Enter ya da tıklama onu açar ve bir an parlatır.
+
+### 🎧 Adada
+
+Nobi ekranın üstünde küçük bir ada olarak durur. Adaya tıklayarak ajan oturumlarını ve kartları
+açabilirsin; izin isteği geldiğinde onay kartı öne çıkar.
+
+<p align="center"><img src="docs/media/tr/idle-island.png" width="720" alt="Kurt maskotlu açık ada: oturum listesinin üzerinde beş kart sekmesi (Medya, Ajanda, Takvim, Hava ve Sistem), çalan bir parça ve odak sayacı"></p>
+
+- **Beş ada sekmesi.** **Medya** (odak sayacıyla), **Ajanda**, **Takvim**, **Hava** ve **Sistem**:
+  bir sekmeye tıkla ya da kartlar arasında kaydır. Takvimde oklarla haftalar arasında gez, hava
+  durumu tablosunda seçtiğin şehrin sıcaklığını ve güncel koşullarını gör.
+- **Medya ve odak.** Oynatıcı çalan parçayı kartın arkasında bulanık kapak görseliyle, tıklayıp
+  ileri sarabileceğin canlı bir süre çubuğuyla ve oynat, duraklat, sonraki, önceki düğmeleriyle
+  gösterir. Windows'ta sistem medya kontrollerini (Spotify, tarayıcılar…), macOS'ta Spotify ve
+  Müzik'i, Linux'ta MPRIS destekleyen her oynatıcıyı (Spotify, VLC, tarayıcılar…) izler.
+  25 dakikalık odak sayacı duraklatılabilir ve sıfırlanabilir. **Ayarlar → Genel → Ada
+  bileşenleri** bölümünden hava durumu için şehir seçebilir ve medya kartını açabilirsin.
+- **Ajanda, takvim, hava ve sistem.** Bir güne yapılacak not al, istersen saat ver hatırlatsın;
+  takvimde dolu günleri gör; önümüzdeki 12 saatin animasyonlu tahmini; canlı CPU, RAM ve GPU
+  kullanımı.
+
+<p align="center">
+  <img src="docs/media/tr/card-agenda.png" width="49%" alt="Ajanda sekmesi: saatleriyle bugünün notları, biri tamamlanmış, ve yeni not ekleme satırı">
+  <img src="docs/media/tr/card-calendar.png" width="49%" alt="Takvim sekmesi: gün haplarıyla bir hafta, dolu bir günde noktalar">
+  <img src="docs/media/tr/card-weather.png" width="49%" alt="Hava sekmesi: şehrin sıcaklığı, durumu, hissedilen sıcaklık ve rüzgâr, ardından önümüzdeki on iki saat">
+  <img src="docs/media/tr/card-system.png" width="49%" alt="Sistem sekmesi: halkalar hâlinde işlemci, bellek ve ekran kartı yükü ve işlemcinin son bir dakikası">
+</p>
+
+- **Adada bir asistan.** `Ctrl+Alt+Space`'e (ya da ✦ düğmesine) bas, ne istediğini yaz ve
+  ChatGPT, Claude, Gemini, Perplexity, Copilot, Grok, DeepSeek ya da Mistral'e gönder — uygulama
+  ya da web sitesi açılır, mesajın panoya da kopyalanır. **Burada sor** seçeneği Mesaj Atölyesi
+  modelinle yanıtı adanın üstünde verir; eğik çizgi komutlarıyla (`/duraklat`, `/sessiz`,
+  `/odak 25`, `/müzik` …) aynı kutudan Nobi'yi yönetirsin.
+- **Adadan yeni oturum.** Asistanda **Claude Code**'u seç (ya da bir oturumun ayrıntısında
+  **+**'ya, hiç oturum yokken **Oturum başlat**'a bas), proje klasörünü seç ve **Başlat**'a bas:
+  terminalin orada `claude` ile açılır, bir şey yazdıysan o da ilk mesajı olur. Oturum sonra her
+  oturum gibi adada görünür.
+- **Ses ve hazır promptlar.** 🎙 düğmesi sistemin dikte özelliğini başlatır (Windows'ta sesle
+  yazma, macOS'ta Dikte; Linux'ta sistem dikte özelliği olmadığı için orada düğme yok); **Hazır
+  promptlar** yapay zekâyı yeni kullananlara yirmiye yakın doldur-gönder kalıbı sunar. Claude,
+  ChatGPT, Perplexity ya da Copilot uygulaması yüklüyse asistan tarayıcı yerine onu açar
+  (**Ayarlar → Genel → Asistan → Yüklü uygulamaları kullan**).
+
+<details>
+<summary><b>Asistanın mesajı nereye gider</b></summary>
+
+Web'de ChatGPT, Claude, Perplexity, Copilot ve Grok ile ChatGPT ve Perplexity uygulamaları mesajı
+açılırken alır ve hemen cevaplamaya başlayabilir (web'de mesaj sayfa adresinin içinde gider, bu
+yüzden tarayıcı geçmişin de onu saklar); Claude uygulaması mesajı yalnızca yazı kutusuna koyar,
+göndermek sana kalır; Gemini, DeepSeek, Mistral ve Copilot uygulaması mesajsız açılır, mesajı sen
+yapıştırırsın — bir adrese sığmayacak kadar uzun bir mesajı da.
+
+Eğik çizgi komutları `/duraklat`, `/sessiz`, `/odak 25`, `/müzik`, `/sonraki`, `/önceki` ve
+`/ayarlar`'dır (medya komutları medya kartı kapalıyken de, zaten çalışan bir oynatıcıda çalışır);
+↑ ve ↓ önceki mesajları geri getirir. Esc, ✕ ya da kısayol asistanı yeniden kapatır.
+
+</details>
+
+<details>
+<summary><b>Yeni bir oturum nasıl başlar</b></summary>
+
+Oturumlarının klasörleri hazır gelir, **Başka klasör…** bir seçici açar. Oturum senin kabuğunda
+çalışır, yani takma adların ve `PATH`'in geçerlidir; Windows'ta Nobi `claude.exe`'yi (ya da npm'in
+`claude.cmd`'sini) kendi konsol penceresinde başlatır. Mesaj hiçbir zaman bir komut ya da
+`claude`'un bir seçeneği olarak okunmaz: bir ortam değişkeniyle (macOS, Linux) ya da tek bir
+argüman olarak (Windows) gider. Linux'ta terminal, ayarladıysan `$TERMINAL`; yoksa
+x-terminal-emulator, GNOME Terminal, Ptyxis, Konsole, Xfce Terminal, kitty, Alacritty, WezTerm,
+foot ve xterm'den ilk bulunan; Mac'te Terminal.
+
+</details>
+
+### 🦉 Maskotlar
+
+- **Yedi maskot.** Baykuş, kurt, şahin, ahtapot, aslan, kanarya ve kartal aynı şekilde hareket eder
+  ve tepki verir: izin isteğinde el sallar, riskli istekte kabarır, oturum bitince zıplar, çalışan
+  bir şey yokken uyuklar. Maskotu **Ayarlar → Genel → Görünüm** bölümünden seç; kart renkleri ve
+  geçişler de ona göre değişir. Tepkileri web demosunda deneyebilirsin.
+
+<p align="center"><img src="docs/media/tr/mascots.png" width="720" alt="Yedi maskot yan yana, her biri farklı bir ruh halinde: baykuş boşta, kurt izin isteğine el sallıyor, şahin alarmda, ahtapot düşünüyor, aslan mutlu, kanarya sevinçli, kartal şaşkın"></p>
+
+- **Masaüstünde bir maskot.** Maskotu fareyle ekranın istediğin yerine sürükle; bıraktığın yerde
+  kalır, taşırken kanatlarını açar, bırakınca zıplayarak konar. Adanın ruh hâlini taşır, tıklayınca
+  dürtülür, çift tıklayınca adayı açar. **Ayarlar → Genel → Masaüstü maskotu** bölümünden ya da
+  tepsi menüsünden açıp kapatabilirsin. Yalnızca gösterir; kararlar yine adadaki kartta verilir.
+- **Her karar yüzüne yansır.** Onaylayınca maskot gülümser, iki kez başını sallar, kanatlarını
+  kaldırıp zıplar; parıltılar içinde yeşil bir tik kendini çizer. Reddedince kaşlarını çatar,
+  kulaklarını geri yatırır, başını iki yana sallar ve kırmızı bir çarpı belirirken burnundan
+  soluyarak hırslanır.
+
+<p align="center"><img src="docs/media/tr/reactions.png" width="720" alt="Kararlara tepki veren altı maskot: baykuş, kurt ve kanarya onaydan sonra yeşil tikin altında gülümsüyor; baykuş, aslan ve şahin retten sonra kırmızı çarpının altında kaşlarını çatıyor"></p>
 
 ### 🔒 Gizlilik
 
-- **Telemetri yok, hesap yok.** Açıkça istediğin mesaj incelemesi, **Burada** ile sorduğun asistan
+- **Telemetri yok, hesap yok.** Açıkça istediğin mesaj incelemesi, **Burada sor** ile sorduğun asistan
   sorusu ve şehir seçtiğinde hava durumu kartı dışında Nobi ağ isteği yapmaz. Bir yapay zekâ
   uygulamasına mesaj göndermek o uygulamayı ya da tarayıcını açar; Nobi kendisi bir şey
   göndermez — ama web'deki ChatGPT, Claude, Perplexity, Copilot ve Grok için mesaj sayfa adresinin
@@ -162,7 +336,7 @@ Ayrıntılar için [Gizlilik Politikası](PRIVACY.md) sayfasına bak.
 
 Ücretsiz kod imzalama [SignPath.io](https://signpath.io) tarafından, sertifika
 [SignPath Foundation](https://signpath.org) tarafından sağlanmaktadır. Şimdiye kadarki sürümlerin
-hiçbiri (v2.5.0 dahil) kod imzalı değil: başvuru kabul edilip imzalama açılınca Windows sürümleri
+hiçbiri kod imzalı değil: başvuru kabul edilip imzalama açılınca Windows sürümleri
 imzalı çıkar ve her sürümün notları dosyalarının imzalı olup olmadığını söyler. O zamana kadar her
 indirdiğin dosyayı `SHA256SUMS.txt` ile doğrula. Neyin imzalandığı, bir sürümün nasıl onaylandığı ve
 kimin onayladığı: [Kod imzalama politikası](CODE_SIGNING_POLICY.md).
@@ -198,17 +372,20 @@ relay'i kullanır.
 
 | Durum | Ne olur |
 | --- | --- |
-| Nobi çalışmıyor | Relay dinleyen kimseyi bulamaz, hiçbir çıktı vermeden hemen çıkar ve Claude Code her zamanki gibi terminalde sorar. Windows'ta var olan ama meşgul bir pipe için en fazla **300 ms** bekler. |
-| Ada kartı gösteremiyor | Uygulama, kartın ekranda ya da sırada olduğunu doğrulaması için adaya **800 ms** tanır. Doğrulama gelmezse istek terminale döner. |
+| Nobi çalışmıyor | Relay dinleyen kimseyi bulamaz, hiçbir çıktı vermeden hemen çıkar ve Claude Code her zamanki gibi terminalde sorar. Var olan ama meşgul bir pipe (Windows) ya da kuyruğu dolu kalan bir soket (Linux) için en fazla **300 ms** bekler. |
+| Nobi donmuş (askıya alınmış, hata ayıklayıcıda durdurulmuş) | Sistem relay'in bağlantısını yine alır ama kimse cevap vermez: kimsenin beklemediği bir olay 2 sn'si içinde biter, bir izin isteği ise Claude Code terminalde sormadan önce relay'in tam **110 sn**'sini bekler. |
+| Ada kartı gösteremiyor | Uygulama, kartın ekranda ya da sırada olduğunu doğrulaması için adaya **800 ms** tanır. Doğrulama gelmezse istek terminale döner; geç doğrulanan kart da adadan kalkar. |
 | Kimse yanıt vermiyor | Uygulama **108 sn**, relay **110 sn** sonra bırakır (hook'un kendisi 120 sn zaman aşımıyla kayıtlıdır). Ardından Claude Code terminalde sorar. |
+| İstek başka yerde biter | Terminalde cevaplarsan, turu kesersen ya da oturumu kapatırsan ajan beklemeyi bırakır, relay gider ve kart geri sayımı beklemeden adadan hemen kalkar. Geçmişte **Başka yerde yanıtlandı** yazar. |
 | Duraklatıldı ya da sırada zaten altı istek var | Yeni istekler doğrudan terminale gider. |
 | Diğer bütün hook olayları | Gönder ve unut: bağlan, yaz, çık — kesin bir 2 sn bütçeyle. |
 | Cursor'da Nobi cevap vermiyor | Nobi kapalı ya da duraklatılmışsa, isteği geri verdiysen, sıra doluysa ya da süre dolduysa relay "sor" (ask) cevabı verir ve Cursor sana kendisi sorar. Ama Nobi'nin Cursor izin hook'ları güvenli tarafta kapanır (fail-closed): relay hiç çalışamazsa (örneğin klasörü silindiyse) Cursor, hook'lar kaldırılana kadar kabuk ve MCP komutlarını engeller. |
-| Claude masaüstü uygulaması | `PermissionRequest` hook'unu hiç çalıştırmadığı için Nobi, uygulamanın kendi denetiminden önce gelen `PreToolUse` üzerinden sorar. Soru sorabilecek her komut, düzenleme, web isteği ve MCP çağrısı adayı bekler; **Claude izin kurallarının zaten izin verdikleri de dahil**. Kimse cevap vermezse uygulamanın kendi davranışı en fazla **108 sn** sonra devreye girer. Bir masaüstü oturumunu başında kimse olmadan çalışmaya bırakmadan önce Nobi'yi tepsiden duraklat (istekler o zaman doğrudan geri döner) ya da DÜŞÜK istekleri güvenilir bir proje veya kurallarla geçir. |
+| Claude masaüstü uygulaması | `PermissionRequest` hook'unu hiç çalıştırmadığı için Nobi, uygulamanın kendi denetiminden önce gelen `PreToolUse` üzerinden sorar. Soru sorabilecek her komut, düzenleme, web isteği ve MCP çağrısı adayı bekler; **Claude izin kurallarının zaten izin verdikleri de dahil**. Kimse cevap vermezse uygulamanın kendi davranışı en fazla **108 sn** sonra devreye girer. Bir masaüstü oturumunu başında kimse olmadan çalışmaya bırakmadan önce Nobi'yi tepsiden duraklat (istekler o zaman doğrudan geri döner) ya da DÜŞÜK istekleri güvenilir bir proje veya kurallarla geçir. Plan modunda Claude Code bir hook'un değişiklik yapan çağrılara verdiği onayı yok saydığından Nobi bu çağrıları adada bekletmez; Claude'un soruları ve planı yine adaya gelir. |
 
 ## Kurulum
 
-> 📖 [Kurulum kılavuzu](docs/kurulum.md) her adımı, güncellemeyi, kaldırmayı ve sorun gidermeyi
+> [!TIP]
+> [Kurulum kılavuzu](docs/kurulum.md) her adımı, güncellemeyi, kaldırmayı ve sorun gidermeyi
 > ayrıntılı anlatır.
 
 Nobi **Windows 10 ve 11**'de (64 bit), **macOS 11 ya da üstünde** (Apple Silicon ve Intel) ve
@@ -216,10 +393,20 @@ Nobi **Windows 10 ve 11**'de (64 bit), **macOS 11 ya da üstünde** (Apple Silic
 [Claude Code](https://code.claude.com/docs/en/overview) gerekir — WSL ya da bir konteyner içindeki
 Claude Code ayarlarını başka bir yerde tutar, kapsam dışıdır.
 
-Aşağıda `x.y.z`, indirdiğin sürümün yerini tutar. 2.4.1'den sonraki sürümler her dosyayı adında
+Aşağıda `x.y.z`, indirdiğin sürümün yerini tutar. 3.0.0'dan beri her sürüm her dosyayı adında
 sürüm olmadan da taşır (`Nobi-setup.exe`, `Nobi-macos-universal.dmg`,
 `Nobi-linux-amd64.deb`, `Nobi-linux-amd64.AppImage`); bunlar da `SHA256SUMS.txt` içinde
-listelenir.
+listelenir. 2.5.0'dakiler `Nobetci-…` adını taşır, 2.4.1 ve öncesinde yoktur.
+
+| Sistem | İndir | Sonra |
+| --- | --- | --- |
+| **Windows** 10 ve 11, 64 bit | `Nobi-x.y.z-setup.exe` | Çalıştır: yalnız senin hesabına, yönetici izni istemeden kurulur. |
+| **macOS** 11 ya da üstü, Apple Silicon ve Intel | `Nobi-x.y.z-macos-universal.dmg` | Baykuşu **Uygulamalar** klasörüne sürükle. |
+| **Linux** x86-64: Debian, Ubuntu, Mint… | `Nobi-x.y.z-linux-amd64.deb` | `sudo apt install ./Nobi-x.y.z-linux-amd64.deb` |
+| **Linux** x86-64: her dağıtım | `Nobi-x.y.z-linux-amd64.AppImage` | `chmod +x Nobi-*.AppImage`, sonra çalıştır. |
+
+Her indirdiğini önce sürümdeki `SHA256SUMS.txt` ile doğrula: aşağıda her sistemin adımları nasıl
+yapılacağını gösterir.
 
 ### Windows
 
@@ -256,9 +443,8 @@ programı onu indirir.
    cat ~/Downloads/SHA256SUMS.txt
    ```
 
-3. Disk görüntüsünü aç ve baykuşu **Uygulamalar** (Applications) klasörüne sürükle. (Finder onu
-   Nobi ya da Nobi diye gösterebilir; diskte her zaman `/Applications/Nobi.app` olarak
-   durur.)
+3. Disk görüntüsünü aç ve baykuşu **Uygulamalar** (Applications) klasörüne sürükle. (Diskte
+   `/Applications/Nobi.app` olarak durur.)
 4. Uygulamalar'dan aç. Uygulama henüz Apple tarafından onaylanmadığı (notarize edilmediği) için
    macOS ilk seferde açmayı reddeder: **Bitti**'yi seç, sonra **Sistem Ayarları → Gizlilik ve
    Güvenlik**'e git, uygulamanın engellendiğini söyleyen satıra in ve **Yine de Aç**'a tıkla.
@@ -302,15 +488,16 @@ bulamaz (onun yerine oturumun klasörünü açar) ve tam ekranda sessizlik yerel
 fark etmez. Nobi'nin senin için açtığı programlar — bağlantılar, VS Code, dosya yöneticisi — yine
 doğrudan Wayland'de açılır. Ayrıntılar [kurulum kılavuzunda](docs/kurulum.md#linux).
 
-**Linux'ta YÜKSEK ve KRİTİK istekler terminalde onaylanır.** X11, senin hesabınla çalışan her
-programın gerçek fare üzerinden tıklamasına izin verir ve böyle bir tıklamayı seninkinden ayıran
-hiçbir şey yoktur; bu yüzden ada orada yalnızca DÜŞÜK ve ORTA istekleri onaylar. YÜKSEK ya da
-KRİTİK bir kart nedenini söyler ve **Terminale bırak** (Cursor isteğinde **Cursor'a bırak**) ile
-**Reddet** sunar.
+> [!IMPORTANT]
+> **Linux'ta YÜKSEK ve KRİTİK istekler terminalde onaylanır.** X11, senin hesabınla çalışan her
+> programın gerçek fare üzerinden tıklamasına izin verir ve böyle bir tıklamayı seninkinden ayıran
+> hiçbir şey yoktur; bu yüzden ada orada yalnızca DÜŞÜK ve ORTA istekleri onaylar. YÜKSEK ya da
+> KRİTİK bir kart nedenini söyler ve **Terminale bırak** (Cursor isteğinde **Cursor'a bırak**) ile
+> **Reddet** sunar.
 
 ### Kaynaktan derleme
 
-[Rust](https://rustup.rs) (MSVC araç zinciriyle), Node.js 22 ya da üstü ve "Desktop development
+[Rust](https://rustup.rs) (MSVC araç zinciriyle), Node.js 22.12 ya da üstü ve "Desktop development
 with C++" iş yüküyle [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/)
 gerekir.
 
@@ -323,17 +510,17 @@ npm run pack     # → release\Nobi-<sürüm>-setup.exe
 ```
 
 Mac'te Xcode Command Line Tools (`xcode-select --install`), iki Apple hedefiyle Rust
-(`rustup target add aarch64-apple-darwin x86_64-apple-darwin`) ve Node.js 22 ya da üstü gerekir;
+(`rustup target add aarch64-apple-darwin x86_64-apple-darwin`) ve Node.js 22.12 ya da üstü gerekir;
 `npm run pack:mac`, `release/Nobi-<sürüm>-macos-universal.dmg` dosyasını üretir.
 
-Linux'ta Rust, Node.js 22 ya da üstü ve WebKitGTK geliştirme paketleri gerekir (Debian ve
+Linux'ta Rust, Node.js 22.12 ya da üstü ve WebKitGTK geliştirme paketleri gerekir (Debian ve
 Ubuntu'da `sudo apt install libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxi-dev libxdo-dev libdbus-1-dev libssl-dev`);
 `npm run pack:linux` `.deb` ve AppImage üretir. AppImage, derleyen makinede kurulu GStreamer
 eklentilerini taşır; bu yüzden önce
 `gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-pulseaudio gstreamer1.0-alsa`
 ve `patchelf` paketlerini kur, yoksa AppImage'ın sesleri çalmaz.
 
-## İlk çalıştırma
+## Nobi'yi ilk açtığında
 
 Nobi'yi Başlat menüsünden (Mac'te Uygulamalar'dan) aç. Baykuş ekranın üstünde — Mac'te menü
 çubuğunun hemen altında — selam verir, ardından ada kenara çekilir ve Nobi bildirim alanından
@@ -350,6 +537,9 @@ zaman **Ayarlar → Claude Code → Hook'ları kur…** — bunu dikkatle yapar:
 - yapılacak değişikliği, dosyaya dokunulmadan önce fark (diff) olarak görürsün;
 - dosyanın yanına önce tarihli bir yedek alınır (`settings.json.bak-YYYYMMDD-HHMMSS`);
 - diğer ayarların ve başka araçların hook'ları olduğu gibi kalır;
+- programı Nobi'nin relay'i olan hook Nobi'nin sayılır; kendi komutunu relay'inkinin arkasına
+  eklemek yerine ayrı bir hook girdisine yaz, güncelleme ve kaldırma ona dokunmaz. Nobi'nin durum
+  satırı, ona eklediğin `padding` ve diğer ayarları korur;
 - sen tıklamadan hiçbir şey yazılmaz; önizlemeyle tıklaman arasında dosya değişirse Nobi
   yazmayı reddeder ve sana yeni farkı gösterir.
 
@@ -361,21 +551,44 @@ Ardından **Ayarlar → Claude Code** sayfasında **Sağlık testi**'ne bas: rel
 çalıştırdığı gibi çalıştırır ve bir ping'in gidiş-dönüş süresini ölçer. Claude
 Code hook'ları oturum başlarken okur; o sırada açık olan oturumları yeniden başlat.
 
-Yerel ChatGPT Work ve Codex'i bağlamak için **Ayarlar → ChatGPT**, Cursor için **Ayarlar → Diğer
-ajanlar** sayfasını aç. **Bağla…** ile ayar dosyasındaki farkı incele ve onayla. Ardından
-ChatGPT masaüstü uygulamasında **Ayarlar → Hooks** bölümünde Nobi hook'larını inceleyip
+Yerel ChatGPT Work ve Codex'i bağlamak için **Ayarlar → ChatGPT**, Cursor ve Gemini CLI için
+**Ayarlar → Diğer ajanlar** sayfasını aç. **Bağla…** ile ayar dosyasındaki farkı incele ve onayla.
+Ardından ChatGPT masaüstü uygulamasında **Ayarlar → Hooks** bölümünde Nobi hook'larını inceleyip
 güvenilir olarak işaretle. Liste boşsa Codex görünümünde yerel bir proje ekleyip listeyi yenile.
 Codex CLI'da bunun için `/hooks` komutunu kullan. **Sağlık testi**, relay testini ve Codex'ten gelen
 son olayı ayrı ayrı gösterir. Windows eski girdiler bildirirse **Bağlantıyı güncelle…**'yi seç ve
 değişen hook'ları ChatGPT'de ya da Codex'te yeniden inceleyip güvenilir olarak işaretle. Teslimi
 doğrulamak için yeni bir yerel sohbette mesaj gönder ve **Sağlık testi**'ni yeniden çalıştır. Work
-Cloud yerel hook'ları çalıştırmaz.
-Yerel Work ve Codex'te gönderilen mesajlar ve desteklenen izin istekleri aynı hook'ları kullanır.
-Cursor'da gönderilen mesajlar ile kabuk/MCP istekleri izlenir. Nobi bir Cursor isteğine cevap
-vermezse (kapalı ya da duraklatılmışsa, isteği geri verdiysen ya da süre dolduysa) Cursor sana
-kendisi sorar; Cursor'un komutu engellemesi yalnız relay hiç çalışamadığında olur, çünkü izin
-hook'ları güvenli tarafta kapanacak (fail-closed) biçimde kuruludur. Mesajlar oturum akışında
-görünür; ajan hook'ları gönderilen metni alıcıya ulaşmadan değiştiremez.
+Cloud yerel hook'ları çalıştırmaz. Yerel Work ve Codex'te gönderilen mesajlar ve desteklenen izin
+istekleri aynı hook'ları kullanır. Cursor'da gönderilen mesajlar ile kabuk/MCP istekleri izlenir.
+Nobi bir Cursor isteğine cevap vermezse (kapalı ya da duraklatılmışsa, isteği geri verdiysen ya da
+süre dolduysa) Cursor sana kendisi sorar; Cursor'un komutu engellemesi yalnız relay hiç
+çalışamadığında olur, çünkü izin hook'ları güvenli tarafta kapanacak (fail-closed) biçimde
+kuruludur. Mesajlar oturum akışında görünür; ajan hook'ları gönderilen metni alıcıya ulaşmadan
+değiştiremez.
+
+**Gemini CLI** de aynı yoldan, kendi `settings.json` dosyası üzerinden bağlanır (`~/.gemini` içinde
+ya da `$GEMINI_CLI_HOME` içindeki `.gemini` klasöründe): Nobi oturum, mesaj, araç, sıkıştırma ve
+bildirim olaylarına `nobi` adlı bir hook ekler, diğer ayarları olduğu gibi bırakır. İçinde yorum
+satırı olan bir dosyaya dokunmaz; o zaman girdileri elle eklersin. Gemini CLI'nin oturumları,
+mesajları ve araç çağrıları adada görünür; Gemini kendi penceresinde onay istediğinde ada bunu
+söyler ve istek geçmişe Gemini'ye bırakılmış olarak yazılır. Nobi Gemini CLI adına hiçbir zaman
+cevap vermez: hook'ları her zaman "karar yok" alır ve uygulamayı hiç beklemez. Gemini CLI hook'ları
+açılışta okur; `/hooks` komutu onları listeler.
+
+Olaylarında bir komut çalıştırabilen **başka bir araç** (Ayarlar → Diğer ajanlar) da oturumlarını
+gösterebilir: olay adının önüne `--agent <ad>` yaz, olayın JSON'unu stdin'den ver ya da hiçbir şey
+verme. Ad küçük harf, rakam ya da tireden oluşur, en fazla 24 karakterdir; `claude`, `codex`,
+`cursor`, `chatgpt` ve Nobi'nin kendi adları alınamaz. Olay adları Claude Code'unkilerdir
+(`SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PermissionRequest`,
+`Notification`, `Stop`, `SessionEnd`); `session_id` taşımayan olaylar klasör başına tek oturum
+sayılır. Böyle bir araç yalnızca gösterilir: relay onu hiç bekletmez, izin isteklerine kart açılmaz
+ve cevap verilmez (ada, aracın kendi penceresinde sorduğunu söyler); her istek geçmişe "ajana
+bırakıldı" olarak yazılır. Terminalden denemek için:
+
+```bash
+echo '{"cwd":"/tmp/demo","prompt":"merhaba"}' | nobi-hook --agent arac-adi UserPromptSubmit
+```
 
 ## Kullanım
 
@@ -404,10 +617,11 @@ Ada klavyeyi almaz: ona ya da masaüstü maskotuna tıklamak terminalini ya da e
 Windows'ta ikisi de Alt-Tab'da görünmez. Klavyeyi yalnızca adanın yazı kutuları — asistan, oturum
 araması, ajanda ve soru ile plan kartlarındaki cevap ve not kutuları — sen içlerine yazarken alır.
 
-Tepsi simgesinde (Mac'te menü çubuğu simgesinde) **Nobi'yi aç**, **Ayarlar…**, **Duraklat /
-devam et**, **Rahatsız etme aç / kapat**, **Masaüstü maskotu aç / kapat** ve **Çıkış** var.
-Duraklatmak bekleyen her isteği terminale geri verir ve bunu oturumun zaman çizelgesine yazar.
-Gizli bir ada neredeyse hiç kaynak harcamaz: animasyon döngüsü durur, imleç takibi uykuya geçer.
+Tepsi simgesinde (Mac'te menü çubuğu simgesinde) **Nobi'yi aç**, **Haftalık özet**, **Ayarlar…**,
+**Duraklat / devam et**, **Rahatsız etme** ve **Masaüstü maskotu** (açıkken yanlarında onay işareti
+olur) ve **Çıkış** var. Duraklatmak bekleyen her isteği terminale geri verir ve bunu oturumun zaman
+çizelgesine yazar. Gizli bir ada neredeyse hiç kaynak harcamaz: animasyon döngüsü durur, imleç
+takibi uykuya geçer.
 
 ### Onay kartı
 
@@ -431,13 +645,21 @@ Gizli bir ada neredeyse hiç kaynak harcamaz: animasyon döngüsü durur, imleç
 - **Reddet** isteği geri çevirir ve Claude'a söyler; Claude başka bir yoldan devam eder. Yanındaki
   ok, Claude'a iletilen hazır gerekçeleri (Ayarlar → Kurallar'dan düzenlenir) ve **Reddet ve
   Claude'u durdur**'u açar; bu ikincisi Claude'un turunu da bitirir, Claude seni bekler. Codex ve
-  Cursor bir hook'tan durdurulamaz; bu yüzden onların kartları yalnızca gerekçeleri sunar.
+  Cursor bir hook'tan durdurulamaz; bu yüzden onların kartları yalnızca gerekçeleri sunar, bütün
+  gerekçeler silinmişse ok hiç çıkmaz.
 - **Bu oturumda … için tekrar sorma** yalnızca otomatik izin tavanının izin verdiği yerde çıkar:
   varsayılan tavanda DÜŞÜK için, *DÜŞÜK + ORTA* tavanında DÜŞÜK ve ORTA için; tavan kapalıyken hiç
   çıkmaz. Kutu neyi kapsadığını söyler — tam olarak bu komut, bu dosyadaki değişiklikler, bu adres
-  ya da aynı argümanlarla bu araç — ve o oturumda, Nobi yeniden başlayana kadar geçerlidir.
-  Sonraki her istek yine puanlanır; tavanın üstündeki her şey sana geri gelir.
+  ya da aynı argümanlarla bu araç — ve o oturumda, Nobi yeniden başlayana kadar geçerlidir. Bir
+  komut ya da MCP çağrısı yalnızca izin verildiği klasörde kapsanır: `./build.sh` ya da
+  `make install` bir sonraki depoda başka kod çalıştırır. Sonraki her istek yine puanlanır;
+  tavanın üstündeki her şey sana geri gelir.
 - **Terminale bırak**, soruyu Claude Code'un terminaline geri verir.
+- **Sonra** (istek beklerken adanın köşesindeki ✕ bir katlama okuna döner), Esc ya da adayı açma /
+  kapatma kısayolu kartı kenara koyar: ada küçülür, küçük ada bir isteğin beklediğini söylemeyi
+  sürdürür ve istek beklemeye devam eder — süresi işler, dolunca Claude Code her zamanki gibi
+  terminalde sorar. Küçük adaya tıklamak kartı geri getirir; kart, ilk geldiği zamanki gibi bir an
+  tıklama almaz. Yeni bir istek adayı yeniden açar.
 
 ### Sorular, planlar ve toplu onay
 
@@ -453,8 +675,9 @@ Gizli bir ada neredeyse hiç kaynak harcamaz: animasyon döngüsü durur, imleç
   İkisini de **Ayarlar → Claude Code → Sorular ve planlar**'dan kapatabilirsin.
 - **Toplu onay.** İki ya da daha fazla DÜŞÜK istek beklerken bir satır onları listeler ve
   **Hepsine izin ver** seçeneğini sunar: tek bir gerçek tıklama tam olarak listelenen isteklere
-  izin verir. Sorular, planlar ve DÜŞÜK'ün üstündeki hiçbir şey buna dahil olmaz. Geçmiş, bu
-  yolla izin verilen istekleri **Toplu izin (düşük risk)** diye işaretler.
+  izin verir. Sorular, planlar, dosya yazma ve düzenlemeleri (içerikleri kendi kartlarında) ve
+  DÜŞÜK'ün üstündeki hiçbir şey buna dahil olmaz. Geçmiş, bu yolla izin verilen istekleri
+  **Toplu izin (düşük risk)** diye işaretler.
 
 <p align="center">
   <img src="docs/media/tr/batch.png" width="49%" alt="DÜŞÜK riskli bir onay kartı ve altında, bekleyen üç düşük riskli isteği listeleyen ve hepsine tek tıkla izin veren satır">
@@ -464,10 +687,10 @@ Gizli bir ada neredeyse hiç kaynak harcamaz: animasyon döngüsü durur, imleç
 
 | Seviye | Anlamı | Örnekler |
 | --- | --- | --- |
-| **DÜŞÜK** | Belirgin bir şey yok — bu "güvenli" demek *değildir*. | `npm test`, `git status`, `cargo build --release`, `src/main.ts`'yi düzenlemek, `rm old.log` |
-| **ORTA** | Bir göz atmaya değer. | `git push origin feature`, `npm i -D left-pad`, `pip install requests`, `gh pr create`, proje klasörü dışına yazmak, `.github/workflows/ci.yml`'yi düzenlemek, `mcp__gmail__send_email` |
-| **YÜKSEK** | Bilinçli, görünür ya da geri alması zor. Basılı tutarak izin. | `rm -rf node_modules`, `git push --force`, `git reset --hard`, `npm publish`, `schtasks /create …`, `certutil -urlcache …`, `~/.ssh/id_rsa` ya da `.env` okumak, `.git/hooks/pre-commit` ya da `.mcp.json` yazmak, görünmez Unicode karakterleri |
-| **KRİTİK** | Geri dönüşü yok ya da klasik bir saldırı kalıbı. Daha uzun basılı tutma. | `curl … \| bash`, `irm … \| iex`, `powershell -enc …`, `Set-MpPreference -DisableRealtimeMonitoring $true`, `vssadmin delete shadows`, `rm -rf ~`, `gh repo delete`, `~/.claude/settings.json` yazmak, aynı istekte bir sırrı okuyup dışarı göndermek |
+| 🟢 **DÜŞÜK** | Belirgin bir şey yok — bu "güvenli" demek *değildir*. | `npm test`, `git status`, `cargo build --release`, `src/main.ts`'yi düzenlemek, `rm old.log` |
+| 🟡 **ORTA** | Bir göz atmaya değer. | `git push origin feature`, `npm i -D left-pad`, `pip install requests`, `gh pr create`, proje klasörü dışına yazmak, `.github/workflows/ci.yml`'yi düzenlemek, `mcp__gmail__send_email` |
+| 🟠 **YÜKSEK** | Bilinçli, görünür ya da geri alması zor. Basılı tutarak izin. | `rm -rf node_modules`, `git push --force`, `git reset --hard`, `npm publish`, `schtasks /create …`, `certutil -urlcache …`, `~/.ssh/id_rsa` ya da `.env` okumak, `.git/hooks/pre-commit` ya da `.mcp.json` yazmak, görünmez Unicode karakterleri |
+| 🔴 **KRİTİK** | Geri dönüşü yok ya da klasik bir saldırı kalıbı. Daha uzun basılı tutma. | `curl … \| bash`, `irm … \| iex`, `powershell -enc …`, `Set-MpPreference -DisableRealtimeMonitoring $true`, `vssadmin delete shadows`, `rm -rf ~`, `gh repo delete`, `~/.claude/settings.json` yazmak, aynı istekte bir sırrı okuyup dışarı göndermek |
 
 Linux'ta YÜKSEK ve KRİTİK istekler basılı tutmayla değil, terminalde onaylanır (bkz.
 [Linux](#linux)). İngilizce arayüzde seviyeler LOW, MEDIUM, HIGH ve CRITICAL olarak geçer.
@@ -484,32 +707,38 @@ Linux'ta YÜKSEK ve KRİTİK istekler basılı tutmayla değil, terminalde onayl
   kapatmak, gizlilik izinlerini sıfırlamak (`tccutil reset`) ya da birleşik günlüğü silmek; diski
   biçimlendirmek ya da üzerine yazmak (`diskutil erase…` dahil); ev dizinini, bir sürücüyü ya da
   kökü silmek; bir GitHub deposunu silmek ya da herkese açmak; Claude Code'un izin ya da hook
-  ayarlarını, Codex'in ya da Cursor'un hook ayarlarını değiştirmek; Nobi'nin kendi dosyalarını,
-  programlarını ya da relay'ini değiştirmek — Windows'ta, macOS'ta ve Linux'ta, yazma işini hangi
-  komut yaparsa yapsın; Nobi'nin hook'larını kaldırmak (`nobi --remove-hooks`); SSH
-  `authorized_keys`'e dokunmak.
+  ayarlarını, Codex'in ya da Cursor'un hook ayarlarını ya da Gemini CLI'nin ayarlarını değiştirmek;
+  Nobi'nin kendi dosyalarını, programlarını ya da relay'ini değiştirmek — Windows'ta, macOS'ta ve
+  Linux'ta, yazma işini hangi komut yaparsa yapsın; Nobi'nin hook'larını kaldırmak
+  (`nobi --remove-hooks`); SSH `authorized_keys`'e dokunmak.
 - **YÜKSEK** — Nobi'yi kapatmaya ya da kaldırmaya çalışmak; özyinelemeli silme; zorla push,
   işlenmemiş değişiklikleri atan git komutları (`git restore .`, `git checkout -f`,
   `git clean --force`) ve geri alınamaz diğer git işlemleri; paket ya da sürüm yayınlamak; `sudo`,
   `doas`, `pkexec`, `su`, `runas`, `gsudo` ve AppleScript'in `with administrator privileges`'ı;
   kalıcılık (zamanlanmış görevler, Run anahtarları, servisler, başlangıç klasörleri, cron ve
-  `crontab`, kullanıcı birimleri dahil systemd, LaunchAgents ve LaunchDaemons, oturum açma
-  öğeleri); macOS karantina işaretini kaldırmak
-  (`xattr -d`); macOS anahtar zincirini okumak (`security find-generic-password`,
-  `dump-keychain`); başka pencerelere sahte tıklama ya da tuş gönderen programlar (`xdotool`,
-  `ydotool`, `xte`, `xinput create-master`, XTest ya da uinput yükleyen bir betik); `mshta`, `regsvr32 /i:`, `certutil -urlcache`
-  ya da `bitsadmin /transfer` gibi şüpheli yerleşik Windows araçları; PowerShell betik
-  politikasını devre dışı bırakmak; kimlik ve sır dosyaları — bir programa `--env-file` ile
-  yüklenen `.env` dahil (program yüklediğini ekrana yazdırabilir); bilinen veri sızdırma servisleri
-  (paste siteleri, istek yakalayıcılar, tüneller, sohbet webhook'ları); aşırı geniş izinler
-  (`chmod 777`, `icacls … Everyone:F`, `takeown`); bilgisayarı kapatmak ya da yeniden başlatmak; veritabanında veri
-  silen komutlar; ayrıcalıklı ya da ana makineyi bağlayan Docker çalıştırmaları ve Docker
-  temizlikleri; bulutta kaynak silmek (`terraform destroy`, `kubectl delete`, `aws … delete-…` ve
-  benzerleri); GitHub API ile silmek; görünmez ya da yön değiştiren karakterler; uzun boş satır ya
-  da boşluk dizileriyle gözden kaçırılan içerik.
+  `crontab`, kullanıcı birimleri dahil systemd, LaunchAgents ve LaunchDaemons, oturum açma öğeleri);
+  macOS karantina işaretini kaldırmak (`xattr -d`); macOS anahtar zincirini okumak
+  (`security find-generic-password`, `dump-keychain`); başka pencerelere sahte tıklama ya da tuş
+  gönderen programlar (`xdotool`, `ydotool`, `xte`, `xinput create-master`, XTest ya da uinput
+  yükleyen bir betik); bir ajanı onayları ya da hook'ları kapalı başlatmak
+  (`claude --dangerously-skip-permissions`, `codex --yolo`, `gemini -y`) ve bir ajanın komut
+  satırıyla MCP sunucusu eklemek (`claude mcp add`); git'e komutun seçtiği bir programı çalıştırtmak
+  (`git -c diff.external=…`, `git config core.pager …`, `ext::` aktarımı); sahip olduğun tüm
+  süreçlere sinyal göndermek (`kill -1`); `mshta`, `regsvr32 /i:`, `certutil -urlcache` ya da
+  `bitsadmin /transfer` gibi şüpheli yerleşik Windows araçları; PowerShell betik politikasını devre
+  dışı bırakmak; kimlik ve sır dosyaları — bir programa `--env-file` ile yüklenen `.env` dahil
+  (program yüklediğini ekrana yazdırabilir); bilinen veri sızdırma servisleri (paste siteleri, istek
+  yakalayıcılar, tüneller, sohbet webhook'ları); aşırı geniş izinler (`chmod 777`,
+  `icacls … Everyone:F`, `takeown`); bilgisayarı kapatmak ya da yeniden başlatmak; veritabanında
+  veri silen komutlar; ana makineye uzanan konteynerler (`--privileged`, kökün, bir sistem
+  klasörünün ya da ev dizininin bağlanması, motorun soketi, eklenen yetkiler ya da ham disklerle
+  Docker, Podman ya da nerdctl) ve Docker temizlikleri; bulutta kaynak silmek (`terraform destroy`,
+  `kubectl delete`, `aws … delete-…` ve benzerleri); GitHub API ile silmek; görünmez ya da yön
+  değiştiren karakterler; uzun boş satır ya da boşluk dizileriyle gözden kaçırılan içerik.
 - **ORTA** — dışarı veri göndermek (`curl -d`, `nc`, `scp`, uzak bir hedefe `rsync`, FTP,
   `Send-MailMessage`); ortam değişkenlerini dökmek; kayıt defteri değişiklikleri ve `setx`;
-  süreç sonlandırmak; paket kurmak ya da paket deposundan indirip doğrudan çalıştırmak
+  süreçleri zorla ya da adıyla sonlandırmak (`kill -9`, `pkill`, `killall`, `taskkill /f`,
+  `Stop-Process`); paket kurmak ya da paket deposundan indirip doğrudan çalıştırmak
   (`npm i`, `npx -y`, `pip install`, `winget install`, `brew install` …); dinamik kod (`iex`,
   `eval`, `python -c`, `node -e`, `osascript -e`); `git push`; PR ya da issue açmak, yorum yazmak, gist oluşturmak gibi GitHub'da
   herkesin göreceği işlemler; Claude Code ayarlarına dokunmak; çok uzun komutlar.
@@ -525,13 +754,15 @@ Komut, içinde kelime aranarak değil komut olarak okunur: `git commit -m "grace
 `./.git/hooks/pre-commit` ya da `../../usr/local/bin/git` düz yazılışlarıyla aynı kurallara takılır,
 `~/../../etc/cron.d/x` ya da `$HOME/../..` da gerçekte vardığı yere sayılır. Claude Code ayar
 dosyaları (`~/.claude` içinde ya da `CLAUDE_CONFIG_DIR`'in gösterdiği klasörde), Codex'in ve
-Cursor'un hook dosyaları, Nobi'nin kendi dosyaları ve `~/.ssh` altındaki her şey için KRİTİK;
-Claude Code hook, agent, komut, skill ve eklentileri, `.mcp.json`, git hook'ları ve git ayarı, kabuk
-profilleri, başlangıç klasörleri ve LaunchAgents, sistem dosyaları, sır dosyaları (macOS anahtar
-zinciri dahil) ve özel anahtar ya da görünmez karakter içeren içerik için YÜKSEK; CI iş akışları,
-`CLAUDE.md`, kurulum betikleri (`postinstall`), koda gömülmüş görünen sırlar ve proje klasörü
-dışındaki her şey için ORTA; `package.json`, `Cargo.toml` ya da `Dockerfile` gibi build dosyaları
-için DÜŞÜK. `.env.example` gibi şablonlar yol kurallarını tetiklemez.
+Cursor'un hook dosyaları, Gemini CLI'nin `settings.json` dosyası, Nobi'nin kendi dosyaları ve
+`~/.ssh` altındaki her şey için KRİTİK; Claude Code hook, agent, komut, skill ve eklentileri (Gemini
+CLI'nin komut ve eklentileri de), `.mcp.json`, git hook'ları ve git ayarı, kabuk profilleri,
+başlangıç klasörleri ve LaunchAgents, sistem dosyaları, sır dosyaları (macOS anahtar zinciri dahil)
+ve özel anahtar ya da görünmez karakter içeren içerik için YÜKSEK; CI iş akışları, `CLAUDE.md` (ve
+`AGENTS.md`, `GEMINI.md`), kurulum betikleri (`postinstall` ve bir `package.json`'daki `prepare`),
+koda gömülmüş görünen sırlar ve proje klasörü dışındaki her şey için ORTA; `package.json`,
+`Cargo.toml` ya da `Dockerfile` gibi build dosyaları için DÜŞÜK. `.env.example` gibi şablonlar yol
+kurallarını tetiklemez.
 
 **Dosya okuma** — sırlar için YÜKSEK (SSH anahtarları, `.env`, kimlik dosyaları, bulut ve
 Kubernetes ayarları, tarayıcı çerezleri ve kayıtlı girişler).
@@ -546,6 +777,11 @@ yayınlıyor, itiyor, oluşturuyor, güncelliyor, yüklüyor, ödüyor, dağıt�
 çalıştırıyorsa ORTA; gerisi DÜŞÜK. Argümanları da denetlenir: bir komut, bir URL, bir dosya yolu
 ya da SQL (`execute_sql` çağrısındaki `DROP TABLE` YÜKSEK). Nobi'nin tanımadığı bir araç bütün
 argümanlarıyla gösterilir ve eşleştirilir.
+
+**Görünmez karakterler** — görünmez ya da yön değiştiren bir karakter nerede olursa olsun YÜKSEK:
+bir komutta, yazılan içerikte, bir dosya yolunda ya da glob'da, bir web adresinde ya da aramada,
+ya da bir aracın argümanlarında. İşi olan birkaçı (bir emojinin ya da Farsça bir kelimenin içindeki
+birleştirici, bir emojinin seçicisi, İngiltere, İskoçya ve Galler bayrakları) sıradan metindir.
 
 **Birleşimler** — aynı istekte bir sır ve dışarı giden bir yol varsa KRİTİK, sığması için kesilmek
 zorunda kalınan bir istek YÜKSEK; motorun tamamını okuyamayacağı kadar karışık bir komut da YÜKSEK
@@ -563,9 +799,9 @@ sayfada, her araç için bir isteği motorun yapacağı gibi puanlayan bir test 
 
 Kurallar, kart gösterilmeden önce yukarıdan aşağı denenir; ilk eşleşen kazanır — bir yolun
 çözülmesi reddetme kuralını hiçbir zaman bir soruya çevirmesin diye tek bir istisnayla: eşleşen ilk
-kural bir dosya yolunu yalnızca vardığı yerle (yazıldığı hâliyle değil) yakalamışsa ve reddetmiyorsa,
-aşağıda isteği kapsayan bir reddetme kuralı karar verir (kural test alanındaki not ikisinin de adını
-verir).
+kural bir dosya yolunu yalnızca vardığı yerle (yazıldığı hâliyle değil) ya da bir MCP aracının
+argümanlarındaki bir yolu yalnızca tek başına yakalamışsa ve reddetmiyorsa, aşağıda isteği kapsayan
+bir reddetme kuralı karar verir (kural test alanındaki not ikisinin de adını verir).
 
 | Bir kural… | Nasıl davranır |
 | --- | --- |
@@ -614,15 +850,29 @@ Desenler nasıl eşleşir:
   için "tekrar sorma" izni yalnızca o dosyayı kapsar, başka bir klasördeki aynı adı değil; bir Glob
   isteği de klasörünün altına yazılmış deseniyle (`/work/app/src/**/*.rs`) gösterilir ve
   eşleştirilir.
+- **Bir MCP aracının yolları da sayılır.** Bir MCP aracına (ya da Nobi'nin tanımadığı bir araca)
+  yazılmış kural, argümanlarla yazıldıkları gibi, bütün olarak eşleşir. Deseni olan, izin veren ya
+  da seviyeyi düşüren bir kural, argümanlardaki bir yol `..` ile yukarı çıkıyorsa geri çekilir
+  (`file://` adresi gösterdiği yol olarak okunur, `%2e%2e` dahil): `mcp__filesystem__*` için
+  `/work/app/` içeren kuralı `{"path": "/work/app/../other/x"}` isteğini kapsamaz, o istek sana
+  gelir. Yasaklayan, her zaman sorduran ve seviyeyi yükselten kurallar argümanlardaki her yolla tek
+  başına da eşleşir — yazıldığı gibi, vardığı yerde ve yukarıdaki başka yazılışlarıyla — böylece
+  `/etc/*`, `{"path": "/work/app/../../etc/hosts"}` isteğini yakalar. Boş desenli bir kural,
+  eskisi gibi aracın her isteğini kapsar.
 
-Şablonlar iyi bir başlangıç: `npm test`'e ve salt okuyan git komutlarına izin ver, `git push --force`
-ve paket yayınlamayı yasakla, Claude'u `.env` dosyalarından uzak tut, `rm -rf`'yi her zaman
-KRİTİK say, MCP araçları için her seferinde sor.
+Şablonlar iyi bir başlangıç: `npm test`'e ve salt okuyan git komutlarına izin ver, force push'u
+ve paket yayınlamayı yasakla, Claude'un `.env` dosyalarını Read ile okumasını engelle (başka
+yollar yine karta gelir: motor onları YÜKSEK sayar), `rm -rf`'yi her zaman KRİTİK say, MCP
+araçları için her seferinde sor.
 
 **Proje güveni** (Ayarlar → Kurallar) — *güvenilir*: DÜŞÜK istekler tavan izin veriyorsa
 kendiliğinden geçer; *normal*: varsayılan; *sıkı*: her istek bir seviye yüksek sayılır (ORTA
-YÜKSEK'e, YÜKSEK KRİTİK'e çıkar). İç içe klasörlerde en özel olan geçerlidir. Tırnak ya da
+YÜKSEK'e, YÜKSEK KRİTİK'e çıkar). İç içe klasörlerde en özel olan geçerlidir; aynı klasör için
+iki kayıt (`/w/app` ve `/w/app/`) sıraları ne olursa olsun daha sıkı olan sayılır. Tırnak ya da
 boşluklarla yapıştırılan veya içe aktarılan bir klasör (`"C:\src\app"`) önce temizlenir.
+`/srv/App` ile `/srv/app`'in iki ayrı klasör olduğu Linux'ta güven — ve bir klasörde izin veren ya
+da riski düşüren bir kural — yalnızca tam yazıldığı gibi büyük/küçük harfli klasör için geçerlidir;
+sıkılık ve reddeden, soran ya da riski yükselten bir kural her yazılışı kapsar.
 
 **Otomatik izin tavanı** (Ayarlar → Güvenlik) — *Kapalı*, *Sadece DÜŞÜK* (varsayılan) ya da
 *DÜŞÜK + ORTA*. Kuralların, güvenilir projelerin ve oturum izinlerinin sensiz onaylayabileceği en yüksek riski
@@ -664,11 +914,12 @@ Nobi klasörü olduğu gibi kullanır ve bunu kayıt dosyasına yazar.
 
 Mac'te Ctrl, ⌃ Control; Alt, ⌥ Option tuşudur. Kısayollar her pencerede çalışır (Linux'ta bir
 Wayland oturumunda yalnız bir X11 penceresi odaktayken). Her program klavye vuruşu taklit edebilir;
-bu yüzden izin kısayolu varsayılan olarak kapalıdır ve — Rust tarafından zorlanarak — risk
-motorunun kendisinin DÜŞÜK'ün üstünde bulduğu hiçbir şeyi, bir kural onu ne yapmış olursa olsun,
-onaylamaz. **Ayarlar → Bildirimler**'den değiştirebilirsin. Windows'ta ve Linux'ta bir harf,
-klavye düzeninin tuşun üstüne yazdığı harftir; macOS ise kısayolu tuşun yerine bağlar, bu yüzden
-orada harfler ABD klavyesindeki adlarıyla görünür.
+bu yüzden izin kısayolu varsayılan olarak kapalıdır ve — Rust tarafından zorlanarak — risk motorunun
+kendisinin DÜŞÜK'ün üstünde bulduğu hiçbir şeyi, bir kural onu ne yapmış olursa olsun, ve önünde
+olmayan bir kartı onaylamaz: ada küçükken, sessizken ya da başka bir görünümdeyken ilk basış kartı
+açar, ikincisi izin verir. **Ayarlar → Bildirimler**'den değiştirebilirsin. Windows'ta ve Linux'ta
+bir harf, klavye düzeninin tuşun üstüne yazdığı harftir; macOS ise kısayolu tuşun yerine bağlar, bu
+yüzden orada harfler ABD klavyesindeki adlarıyla görünür.
 
 ### Sessizlik
 
@@ -680,10 +931,12 @@ saatler hiç sessizlik demektir; bütün gün sessizlik için Rahatsız etme'yi 
 
 ## Güvenlik modeli
 
-Nobi ikinci bir göz, bir sandbox değil. Risk motoru sezgisel kurallardan oluşur: bariz olanı
-ve klasik olanı yakalar, kararlı bir saldırgan onu atlatabilir; DÜŞÜK "belirgin bir şey yok"
-demektir, asla "güvenli" değil. Kattığı şey görünürlük, tehlikeli işlerde bilinçli bir yavaşlama
-ve okuyabileceğin gerekçelerdir.
+> [!IMPORTANT]
+> Nobi ikinci bir göz, bir sandbox değil. Risk motoru sezgisel kurallardan oluşur: bariz olanı ve
+> klasik olanı yakalar, kararlı bir saldırgan onu atlatabilir; DÜŞÜK "belirgin bir şey yok"
+> demektir, asla "güvenli" değil.
+
+Kattığı şey görünürlük, tehlikeli işlerde bilinçli bir yavaşlama ve okuyabileceğin gerekçelerdir.
 
 <p align="center">
   <img src="docs/media/tr/settings-security.png" width="720" alt="Ayarlar'daki Güvenlik sayfası: her risk seviyesinin ne istediğiyle otomatik izin tavanı (YÜKSEK ve KRİTİK her zaman seni ve basılı tutmayı ister) ve risk motoru test alanı">
@@ -706,34 +959,53 @@ açığını nasıl bildireceğin için [SECURITY.md](SECURITY.md)'ye bak.
 
 ## SSS
 
-**Claude Code'u yavaşlatır ya da bloklar mı?**
+<details>
+<summary><b>Claude Code'u yavaşlatır ya da bloklar mı?</b></summary>
+
 Hayır. Relay küçük, yerel bir program: bağlanır, olayı teslim eder ve çıkar; kesin 2 saniyelik
 bir bütçesi vardır, pratikte çok daha azını kullanır (**Sağlık testi** senin makinendeki
 gidiş-dönüş süresini gösterir). Nobi çalışmıyorsa relay hemen çıkar. Sadece izin istekleri
 bekler; o da sadece kart gerçekten ekranındayken ve terminal devralmadan önce en fazla 110 saniye.
 
-**Bir yere veri gönderiyor mu?**
+</details>
+
+<details>
+<summary><b>Bir yere veri gönderiyor mu?</b></summary>
+
 Nobi telemetri, hata raporu, güncelleme denetimi ya da hesap kullanmaz. **Ayarlar → Mesaj
 Atölyesi**'nde Ollama varsayılan olarak yerel servise bağlanır; **cloud** etiketli Ollama modelleri
 taslağı dışarı iletebilir. OpenAI'yi seçip **Mesajı iyileştir** dediğinde yalnızca o anki taslak
 OpenAI API'sine gönderilir. Nobi mesajı ajana iletmez ve geçmişe kaydetmez. Asistanın
-**Burada** seçeneği aynı sağlayıcıyı kullanır; hava durumu kartı da seçtiğin şehri Open-Meteo'ya
+**Burada sor** seçeneği aynı sağlayıcıyı kullanır; hava durumu kartı da seçtiğin şehri Open-Meteo'ya
 sorar. Hepsini [gizlilik politikası](PRIVACY.md) sayar.
 
-**Nobi kapalıysa, duraklatılmışsa ya da çökerse ne olur?**
+</details>
+
+<details>
+<summary><b>Nobi kapalıysa, duraklatılmışsa ya da çökerse ne olur?</b></summary>
+
 Claude Code ve Codex, Nobi hiç kurulmamış gibi devam eder: dinleyen kimse yoksa (ya da ada
-duraklatılmışsa) relay çıktı vermeden çıkar ve terminalde sorarlar. Cursor sana kendisi sorar.
-Engelleyen tek durum, relay'i hiç çalışamayan bir Cursor hook'udur — bkz. [Kaldırma](#kaldırma).
+duraklatılmışsa) relay çıktı vermeden çıkar ve terminalde sorarlar. Cursor sana kendisi sorar,
+Gemini CLI ise Nobi'yi hiç beklemez. Engelleyen tek durum, relay'i hiç çalışamayan bir Cursor
+hook'udur — bkz. [Kaldırma](#kaldırma).
 
-**Kaldırınca ne olur?**
+</details>
+
+<details>
+<summary><b>Kaldırınca ne olur?</b></summary>
+
 Windows'ta kaldırma programı `nobi.exe --remove-hooks` komutunu çalıştırır; bu da
-`~/.claude/settings.json`'dan ve Codex'in ve Cursor'un `hooks.json` dosyalarından sadece
-Nobi'nin girdilerini siler — her dosyanın yanına tarihli bir yedek bırakarak — ve başka hiçbir
-şeye dokunmaz. Mac'te ve Linux'ta bunu senin yerine yapacak bir kaldırma programı yok; uygulamayı
-silmeden önce aynı komutu çalıştır (ya da bağlantıları Ayarlar'dan kaldır). Bkz.
-[Kaldırma](#kaldırma).
+`~/.claude/settings.json`'dan, Codex'in ve Cursor'un `hooks.json` dosyalarından ve Gemini CLI'nin
+`settings.json` dosyasından sadece Nobi'nin girdilerini siler — her dosyanın yanına tarihli bir
+yedek bırakarak — ve başka hiçbir şeye dokunmaz. Mac'te ve Linux'ta bunu senin yerine yapacak bir
+kaldırma programı yok; uygulamayı silmeden önce aynı komutu çalıştır (ya da bağlantıları Ayarlar'dan
+kaldır). Bkz. [Kaldırma](#kaldırma).
 
-**macOS'ta çalışır mı? Linux'ta?**
+</details>
+
+<details>
+<summary><b>macOS'ta çalışır mı? Linux'ta?</b></summary>
+
 İkisinde de evet. macOS 11 ve üstünde ada menü çubuğunun altında, hiç odak çalmayan bir panel
 olarak durur; tam ekranda sessizlik çalışır; **Pencereye git** belirli bir pencereyi değil oturumun
 uygulamasını öne getirir. Linux'ta ada X11'de (bir bileşikleştiriciyle) ya da XWayland üzerinden
@@ -741,23 +1013,39 @@ Wayland'de çalışır; Wayland'de genel kısayollar, **Pencereye git** ve tam e
 X11 pencerelerini görür. Medya kartı MPRIS destekleyen her oynatıcıyla çalışır. Linux'ta YÜKSEK ve
 KRİTİK istekler adada değil, terminalde onaylanır.
 
-**macOS neden açmayı reddediyor?**
+</details>
+
+<details>
+<summary><b>macOS neden açmayı reddediyor?</b></summary>
+
 Sürümler henüz Apple tarafından onaylanmıyor (notarize edilmiyor). SHA-256'yı doğrula, sonra bir
 kereliğine **Sistem Ayarları → Gizlilik ve Güvenlik → Yine de Aç** ile aç.
 [Kurulum kılavuzu](docs/kurulum.md#macos) adım adım anlatıyor.
 
-**SmartScreen ya da Defender neden uyarıyor?**
+</details>
+
+<details>
+<summary><b>SmartScreen ya da Defender neden uyarıyor?</b></summary>
+
 Kurulum dosyası henüz kod imzalı değil, bu yüzden SmartScreen'de itibarı yok. SHA-256'yı sürümle
 karşılaştır, ardından **Ek bilgi → Yine de çalıştır**'ı seç. Microsoft Defender bir sürümü
 işaretlerse lütfen [bir issue aç](https://github.com/tahap0l/nobi/issues); dosyayı Microsoft'a
 yanlış pozitif olarak bildirmek de işe yarar.
 
-**VS Code, Cursor, Windows Terminal, Terminal.app ya da iTerm2 ile çalışır mı?**
+</details>
+
+<details>
+<summary><b>VS Code, Cursor, Windows Terminal, Terminal.app ya da iTerm2 ile çalışır mı?</b></summary>
+
 Evet. Nobi doğrudan Claude Code'a bağlandığı için oturumun nerede çalıştığı fark etmez.
 **Pencereye git**, oturumun süreç zincirini izleyerek yaşadığı pencereyi (Mac'te uygulamayı)
 bulur; bulamazsa proje klasörünü açar.
 
-**Claude kendi isteklerini Nobi üzerinden onaylayabilir mi?**
+</details>
+
+<details>
+<summary><b>Claude kendi isteklerini Nobi üzerinden onaylayabilir mi?</b></summary>
+
 Ada üzerinden hayır: onaylar fiziksel bir tıklamadan gelmeli, izin kısayolu varsayılan olarak
 kapalı ve sadece DÜŞÜK risk için, YÜKSEK ve KRİTİK ise basılı tutma istiyor — Linux'ta, bir program
 gerçek fare üzerinden tıklayabildiği için, bunlar adada hiç onaylanamıyor. Ama onaylanmış bir
@@ -765,24 +1053,36 @@ komutun başlattığı her şey senin yetkilerinle çalışır ve örneğin Clau
 Nobi'nin kendi ayarlarını değiştirebilir ya da hook'larını kaldırabilir — tam da bu yüzden böyle
 istekler KRİTİK sayılır. Ayrıntılar [tehdit modelinde](SECURITY.md).
 
-**Claude masaüstü uygulamasında zaten izin verdiğim komutlar neden adayı bekliyor?**
+</details>
+
+<details>
+<summary><b>Claude masaüstü uygulamasında zaten izin verdiğim komutlar neden adayı bekliyor?</b></summary>
+
 Masaüstü uygulaması Claude Code'un `PermissionRequest` hook'unu hiç çalıştırmaz; bu yüzden Nobi,
 uygulamanın kendi izin denetiminden önce gelen ve Claude'daki izin listeni göremeyen `PreToolUse`
 üzerinden sorar. Kimsenin cevaplamadığı bir istek en fazla 108 sn bekler, sonra uygulama normalde
 nasıl karar verecekse öyle karar verir. Böyle bir oturumu başında kimse olmadan bırakmadan önce
-Nobi'yi duraklat ya da DÜŞÜK istekleri güvenilir bir proje veya kurallarla geçir.
+Nobi'yi duraklat ya da DÜŞÜK istekleri güvenilir bir proje veya kurallarla geçir. Plan modunda
+Claude Code bir hook'un komutlara ve düzenlemelere verdiği onayı yok saydığından Nobi onları
+uygulamaya bırakır; Claude'un soruları ve planı yine adaya gelir.
+
+</details>
 
 ## Kaldırma
 
 Nobi'nin hook'ları başka programların ayar dosyalarında durur: Claude Code için
 `~/.claude/settings.json`, bağladıysan Codex'in `hooks.json` dosyası (`$CODEX_HOME` içinde ya da
-`~/.codex` altında) ve `~/.cursor/hooks.json`. Uygulamayı silmeden önce onları çıkar. Relay yerinde
-durduğu sürece unutulan bir hook zarar vermez: Claude Code ve Codex her zamanki gibi sorar, Cursor da
-sana kendisi sorar. Ama relay silinince Claude Code her adımda bir hook hatası bildirir; Cursor ise —
-Nobi izin hook'larını güvenli tarafta kapanacak (fail-closed) biçimde kurduğu için — girdiler
-kaldırılana kadar her kabuk ve MCP komutunu engeller.
+`~/.codex` altında), `~/.cursor/hooks.json` ve Gemini CLI'nin `settings.json` dosyası
+(`$GEMINI_CLI_HOME/.gemini` içinde ya da `~/.gemini` altında).
 
-`nobi --remove-hooks` üç dosyadan da yalnızca Nobi'nin kendi girdilerini kaldırır; diğer
+> [!WARNING]
+> Uygulamayı silmeden önce bu hook'ları çıkar. Relay yerinde durduğu sürece unutulan bir hook zarar
+> vermez: Claude Code ve Codex her zamanki gibi sorar, Cursor sana kendisi sorar, Gemini CLI de
+> devam eder. Ama relay silinince Claude Code her adımda bir hook hatası bildirir (Gemini CLI bir
+> uyarı); Cursor ise — Nobi izin hook'larını güvenli tarafta kapanacak (fail-closed) biçimde
+> kurduğu için — girdiler kaldırılana kadar her kabuk ve MCP komutunu engeller.
+
+`nobi --remove-hooks` dört dosyadan da yalnızca Nobi'nin kendi girdilerini kaldırır; diğer
 ayarlara ve başka araçların hook'larına dokunmaz, her dosyanın yanına tarihli bir yedek bırakır
 (`settings.json.bak-…`, `hooks.json.bak-…`). Fark göstermez — kaldırma programının komutudur — ama
 macOS'ta ve Linux'ta terminalde her dosya için bir satır yazar; temizleyemediği bir dosya olursa da
@@ -798,21 +1098,24 @@ Bağlantıyı kaldır…** ve **Ayarlar → Diğer ajanlar → Bağlantıyı kal
 aç, **Nobi**'yi bul ve **Kaldır**'ı seç. Kaldırma programı:
 
 1. Nobi açıksa kapatmanı ister — orada **İptal** her şeyi olduğu gibi bırakır;
-2. Claude Code, Codex ve Cursor dosyalarında `nobi.exe --remove-hooks` (yukarıda) çalıştırır;
+2. Claude Code, Codex, Cursor ve Gemini CLI dosyalarında `nobi.exe --remove-hooks` (yukarıda)
+   çalıştırır;
 3. uygulamayı, relay'i (`%LOCALAPPDATA%\Nobi\bin`), kayıt dosyasını, **Windows açılınca
    başlat**'ı ve [ChatGPT Web köprüsünü](integrations/chatgpt-web/README.tr.md) kurduysan onun
    Chrome ve Edge'deki kaydını kaldırır (eklentinin kendisini tarayıcıdan sen kaldırırsın).
 
-Hook'lar kaldırılamazsa relay ve kayıt dosyası yerinde kalır; böylece Claude Code, Codex ve Cursor
-çalışmaya devam eder ve bir mesaj hangi girdileri elle sileceğini söyler.
+Hook'lar kaldırılamazsa relay ve kayıt dosyası yerinde kalır; böylece Claude Code, Codex, Cursor
+ve Gemini CLI çalışmaya devam eder ve bir mesaj hangi girdileri elle sileceğini söyler.
 
-Tercihlerin ve ajandan (`%APPDATA%\Nobi`) ve geçmişin (`%LOCALAPPDATA%\Nobi\audit.jsonl`)
-yerinde kalır; yeniden kurarsan kaldığın yerden devam edersin. Bunları da silmek için kaldırma
-programında **Uygulama verilerini sil** kutusunu işaretle. Kurulu sürümün üstüne daha yeni bir
-sürüm — ya da 2.4.1'den yeni bir kurulum programıyla daha eski bir sürüm — kurmak kaldırma değil
-güncellemedir: hook'lar, **Windows açılınca başlat** ve veriler kalır. 2.4.1'e ya da daha eskisine
-dönüp bunları korumak için onun kurulum programının gösterdiği sayfada **Kaldırma işlemini
-gerçekleştirme**'yi seç ([ayrıntılar](docs/kurulum.md#8-güncelleme)).
+Tercihlerin ve ajandan (`%APPDATA%\Nobi`) ve geçmişin (`%LOCALAPPDATA%\Nobi\audit.jsonl`) yerinde
+kalır; yeniden kurarsan kaldığın yerden devam edersin. Bunları da silmek için kaldırma programında
+**Uygulama verilerini sil** kutusunu işaretle — Nöbetçi'den geçtiysen bu, Nobi'nin başladığı Nöbetçi
+verisi kopyasını da (`%APPDATA%\Nobetci`, `%LOCALAPPDATA%\Nobetci`) siler; yeter ki hâlâ kurulu bir
+Nöbetçi olmasın. Kurulu sürümün üstüne Nobi'nin daha yeni bir sürümünü (3.0 ve sonrası) — ya da
+2.4.1'den yeni bir kurulum programıyla daha eski bir sürümü — kurmak kaldırma değil güncellemedir:
+hook'lar, **Windows açılınca başlat** ve veriler kalır. 2.4.1'e ya da daha eskisine dönüp bunları
+korumak için onun kurulum programının gösterdiği sayfada **Kaldırma işlemini gerçekleştirme**'yi seç
+([ayrıntılar](docs/kurulum.md#8-güncelleme)).
 
 ### macOS
 
@@ -822,7 +1125,9 @@ gerçekleştirme**'yi seç ([ayrıntılar](docs/kurulum.md#8-güncelleme)).
 3. Nobi'den menü çubuğundan çık ve onu Uygulamalar'dan Çöp Sepeti'ne taşı.
 
 Tercihlerin, ajandan, geçmişin ve relay `~/Library/Application Support/Nobi` klasöründe kalır;
-hiç iz kalmasın istiyorsan o klasörü de sil.
+bunların da gitmesini istiyorsan o klasörü de sil. Nöbetçi'den geçtiysen onun verisi
+`~/Library/Application Support/Nobetci` klasöründe kalır: 1. adımdan sonra (o adım Nöbetçi'nin eski
+hook girdilerini de çıkarır) onu da sil.
 
 ### Linux
 
@@ -835,7 +1140,10 @@ hiç iz kalmasın istiyorsan o klasörü de sil.
    gelmesi bu yüzden.
 
 Ayarlar ve ajanda `~/.config/nobi`, geçmiş, kayıt dosyası ve relay `~/.local/share/nobi`,
-soketin klasörü `~/.local/state/nobi` altında kalır; hiç iz kalmasın istiyorsan üçünü de sil.
+soketin klasörü `~/.local/state/nobi`, pencerenin WebView verisi
+`~/.local/share/io.github.tahap0l.nobi` altında kalır; hiç iz kalmasın istiyorsan dördünü de sil.
+Nöbetçi'den geçtiysen 1. adımdan sonra onun aynı yerlerdeki `nobetci` klasörlerini (ve
+`~/.local/share/io.github.tahap0l.nobetci` klasörünü) de sil.
 
 ## Geliştirme
 
@@ -855,7 +1163,7 @@ Geliştirme sunucusu çalışırken:
 
 - `http://127.0.0.1:1420/?demo=critical` adayı sahte oturumlar ve isteklerle gösterir. Diğer
   demolar: `low`, `medium`, `write`, `hidden`, `deny-menu`, `batch`, `question`, `plan`,
-  `overview`, `session`, `assistant`, `compact`, `empty`, `tour`, `mascots`, `reactions`,
+  `overview`, `session`, `assistant`, `launch`, `compact`, `empty`, `tour`, `mascots`, `reactions`,
   `installer-art`. Adada başka bir maskotu görmek için `&theme=wolf` (ya da başka bir maskot) ekle.
 - `http://127.0.0.1:1420/settings.html?tab=kurallar` Ayarlar'ı sahte verilerle açar. Sekmeler:
   `genel`, `claude`, `chatgpt`, `ajanlar`, `prompts`, `guvenlik`, `kurallar`, `bildirimler`,
@@ -864,8 +1172,11 @@ Geliştirme sunucusu çalışırken:
   `&platform=linux` Mac ya da Linux metinlerini gösterir.
 - Tarayıcı konsolunda `nobi.inject({ … })` adaya sahte bir hook olayı gönderir.
 
+<details>
+<summary><b>Proje yapısı</b></summary>
+
 ```text
-hook/                  nobi-hook — Claude Code, Codex ve Cursor'un her hook olayında çalıştırdığı relay
+hook/                  nobi-hook — Claude Code, Codex, Cursor ve Gemini CLI'nin her hook olayında çalıştırdığı relay
   src/win.rs · mac.rs · linux.rs   named pipe (Windows) / Unix soketi (macOS, Linux), üst süreç zinciri
   src/browser.rs       ChatGPT Web köprüsünün native-messaging sunucusu
 src-tauri/src/
@@ -878,11 +1189,12 @@ src-tauri/src/
   inputguard.rs        fiziksel tıklama koruması
   inputguard/          raw_input.rs (Windows Raw Input) · appkit.rs (macOS olay kaynağı) · x11.rs (XInput2)
   hooks.rs             ~/.claude/settings.json kurulumu ve kaldırılması (fark + yedek)
-  agent_hooks.rs       Codex ve Cursor için aynısı
+  agent_hooks.rs       Codex, Cursor ve Gemini CLI için aynısı
   settings.rs          tercihler ve sınırları
   island.rs            şeffaf, tıklama geçirgen ada penceresi
   sys.rs               işletim sistemine göre küçük yardımcılar: saat, dil, tam ekran, ev klasörü
   widgets.rs · widgets/  adanın kartları için medya, sistem yükü ve hava durumu
+  launch.rs            kullanıcının terminalinde yeni bir Claude Code oturumu
   agenda.rs · assistant.rs · buddy.rs · prompts.rs
   quiet.rs · focus.rs · hotkeys.rs · tray.rs · i18n.rs · x11.rs · mac_panel.rs
 src/
@@ -896,6 +1208,8 @@ src/
 scripts/               kurulum paketleme, ikon üretici, ekran görüntüleri, denetimler
 ```
 
+</details>
+
 | Ne | Windows | macOS | Linux |
 | --- | --- | --- | --- |
 | Tercihler, ajanda | `%APPDATA%\Nobi\` | `~/Library/Application Support/Nobi/` | `~/.config/nobi/` |
@@ -905,8 +1219,9 @@ scripts/               kurulum paketleme, ikon üretici, ekran görüntüleri, d
 | Claude Code hook'ları | `%USERPROFILE%\.claude\settings.json` | `~/.claude/settings.json` | `~/.claude/settings.json` |
 
 Claude Code ayarlarının yedekleri yanlarında `settings.json.bak-*`, Codex'in ve Cursor'unkiler
-`hooks.json.bak-*` adıyla durur. Linux'ta `$XDG_CONFIG_HOME` ve `$XDG_DATA_HOME` tanımlıysa ilk iki
-klasör onlara göre yer değiştirir.
+`hooks.json.bak-*`, Gemini CLI'ninkiler `.gemini` klasöründe `settings.json.bak-*` adıyla durur.
+Linux'ta `$XDG_CONFIG_HOME` ve `$XDG_DATA_HOME` tanımlıysa ilk iki klasör onlara göre yer
+değiştirir.
 
 Katkılara açığız — kurulum, temel kurallar ve yanlış pozitif bildirimi için
 [CONTRIBUTING.md](CONTRIBUTING.md)'ye bak (İngilizce).
@@ -928,4 +1243,5 @@ Söz değil, fikir:
 
 ## Lisans
 
-[MIT](LICENSE). Üçüncü taraf bildirimleri için [NOTICE.md](NOTICE.md)'ye bak.
+[MIT](LICENSE). Üçüncü taraf bildirimleri için [NOTICE.md](NOTICE.md)'ye bak; Nobi'nin derlendiği
+paketlerin lisansları uygulamayla birlikte gelir (**Ayarlar → Hakkında → Üçüncü taraf lisansları**).

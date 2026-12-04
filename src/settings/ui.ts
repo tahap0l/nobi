@@ -3,8 +3,9 @@
 // ever a text node.
 
 import type { RiskLevel } from "../core/bridge";
-import { getPlatform, locale } from "../i18n/core";
-import { h } from "../ui/dom";
+import { fmtNum, fmtPct } from "../i18n/core";
+import { h, rovingIndex } from "../ui/dom";
+import { keyLabel } from "../ui/keys";
 import { t } from "./i18n";
 import { icon, type IconName } from "./icons";
 
@@ -216,17 +217,9 @@ export function debounce<A extends unknown[]>(fn: (...args: A) => void, ms: numb
 }
 
 // Numbers, percentages and durations follow the UI language (Intl + locale()).
+// The plain number formats are shared with the island (i18n/core.ts).
 
-export function fmtNum(n: number, digits = 0): string {
-  return new Intl.NumberFormat(locale(), { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
-}
-
-/** "%51" in Turkish, "51%" in English; one decimal under 10 %. */
-export function fmtPct(part: number, total: number): string {
-  const p = total ? part / total : 0;
-  const digits = p > 0 && p < 0.1 ? 1 : 0;
-  return new Intl.NumberFormat(locale(), { style: "percent", maximumFractionDigits: digits }).format(p);
-}
+export { fmtNum, fmtPct };
 
 /** Seconds with one decimal: "1,2 sn" / "1.2 s". */
 export function fmtSec(sec: number): string {
@@ -322,6 +315,18 @@ export function notice(kind: "info" | "warn" | "error" | "ok", ...children: Chil
   );
 }
 
+/**
+ * An error that says how things stand (the relay is missing, the hooks were
+ * taken out) rather than what just went wrong. A tab's redraw builds it again
+ * at every change, so it is a note: as an alert, a screen reader would read it
+ * out once more each time.
+ */
+export function stateNotice(kind: "warn" | "error", ...children: Child[]): HTMLElement {
+  const el = notice(kind, ...children);
+  el.setAttribute("role", "note");
+  return el;
+}
+
 // ── Controls ──────────────────────────────────────────────────────────────────
 
 export interface BtnOpts {
@@ -330,6 +335,12 @@ export interface BtnOpts {
   small?: boolean;
   title?: string;
   disabled?: boolean;
+  /**
+   * Shown as unavailable and ignores presses, but keeps the keyboard: for a
+   * button that is busy with what it was just pressed for (a disabled button
+   * would send the focus to the top of the page).
+   */
+  busy?: boolean;
   fk?: string;
   onClick?: (ev: MouseEvent) => void;
 }
@@ -342,12 +353,17 @@ export function button(text: string, opts: BtnOpts = {}): HTMLButtonElement {
       class: `btn btn-${opts.kind ?? "plain"}${opts.small ? " btn-sm" : ""}`,
       title: opts.title,
       disabled: opts.disabled,
+      "aria-disabled": opts.busy ? "true" : undefined,
       "data-fk": opts.fk,
     },
     opts.icon ? icon(opts.icon, opts.small ? 15 : 16) : null,
     text ? h("span", { text }) : null,
   );
-  if (opts.onClick) b.addEventListener("click", opts.onClick);
+  const onClick = opts.onClick;
+  if (onClick)
+    b.addEventListener("click", (ev) => {
+      if (b.getAttribute("aria-disabled") !== "true") onClick(ev);
+    });
   return b;
 }
 
@@ -398,6 +414,29 @@ export function toggle(
 }
 
 /**
+ * A radio group's keyboard (the APG radio pattern): the checked radio is the
+ * one Tab stop, and the arrow keys, Home and End move to a radio and pick it,
+ * wrapping at the ends. Keys pressed anywhere else in `wrap` are left alone.
+ * Call `stops()` after the checked radio changed.
+ */
+export function rovingRadios(wrap: HTMLElement, radios: readonly HTMLButtonElement[]): { stops: () => void } {
+  const stops = () => {
+    const chosen = radios.findIndex((b) => b.getAttribute("aria-checked") === "true");
+    radios.forEach((b, i) => (b.tabIndex = i === (chosen < 0 ? 0 : chosen) ? 0 : -1));
+  };
+  wrap.addEventListener("keydown", (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const j = rovingIndex(e.key, radios.indexOf(document.activeElement as HTMLButtonElement), radios.length);
+    if (j < 0) return;
+    e.preventDefault();
+    radios[j].focus();
+    radios[j].click();
+  });
+  stops();
+  return { stops };
+}
+
+/**
  * A radio group drawn as one pill. Like any radio group it is a single Tab stop
  * (the chosen option); the arrow keys, Home and End move and choose.
  */
@@ -413,10 +452,6 @@ export function segmented<T extends string>(
     "aria-label": opts.label,
   });
   const buttons: HTMLButtonElement[] = [];
-  const stops = () => {
-    const chosen = buttons.findIndex((b) => b.classList.contains("on"));
-    buttons.forEach((b, i) => (b.tabIndex = i === (chosen < 0 ? 0 : chosen) ? 0 : -1));
-  };
   for (const [v, label] of options) {
     const b = h("button", {
       type: "button",
@@ -432,32 +467,13 @@ export function segmented<T extends string>(
         o.classList.toggle("on", on);
         o.setAttribute("aria-checked", String(on));
       }
-      stops();
+      roving.stops();
       onChange(v);
     });
     buttons.push(b);
     wrap.append(b);
   }
-  stops();
-  wrap.addEventListener("keydown", (e) => {
-    const i = buttons.indexOf(document.activeElement as HTMLButtonElement);
-    if (i < 0 || e.altKey || e.ctrlKey || e.metaKey) return;
-    const n = buttons.length;
-    const j =
-      e.key === "ArrowRight" || e.key === "ArrowDown"
-        ? (i + 1) % n
-        : e.key === "ArrowLeft" || e.key === "ArrowUp"
-          ? (i - 1 + n) % n
-          : e.key === "Home"
-            ? 0
-            : e.key === "End"
-              ? n - 1
-              : -1;
-    if (j < 0) return;
-    e.preventDefault();
-    buttons[j].focus();
-    buttons[j].click();
-  });
+  const roving = rovingRadios(wrap, buttons);
   return wrap;
 }
 
@@ -606,22 +622,12 @@ export function pill(kind: "ok" | "warn" | "bad" | "muted", text: string, ic?: I
   return h("span", { class: `pill pill-${kind}` }, ic ? icon(ic, 14) : h("span", { class: "pill-dot" }), text);
 }
 
-/** What a modifier is called on this keyboard: Super is Win on a PC, ⌘ on a Mac. */
-function keyName(part: string): string {
-  if (getPlatform() === "macos") {
-    const mac: Record<string, string> = { Ctrl: "⌃ Control", Alt: "⌥ Option", Shift: "⇧ Shift", Super: "⌘ Command" };
-    return mac[part] ?? part;
-  }
-  if (part === "Super") return getPlatform() === "linux" ? "Super" : "Win";
-  return part;
-}
-
 export function kbd(accel: string): HTMLElement {
   const wrap = h("span", { class: "kbd-combo" });
   const parts = accel.split("+").filter(Boolean);
   parts.forEach((p, i) => {
     if (i) wrap.append(h("span", { class: "kbd-plus", text: "+" }));
-    wrap.append(h("kbd", { text: keyName(p) }));
+    wrap.append(h("kbd", { text: keyLabel(p) }));
   });
   return wrap;
 }
@@ -637,6 +643,9 @@ export function inlineConfirm(o: {
   onConfirm: () => Promise<void> | void;
   /** Nothing to do (e.g. the history is already empty). */
   disabled?: boolean;
+  /** The trigger's focus key, so focus comes back to it after a re-render. */
+  fk?: string;
+  small?: boolean;
 }): HTMLElement {
   const wrap = h("div", { class: "confirm" });
   /** While asking, Esc cancels the question (not the whole window). */
@@ -645,20 +654,37 @@ export function inlineConfirm(o: {
     pop?.();
     pop = null;
     wrap.classList.remove("asking");
-    const trigger = button(o.label, { kind: o.kind ?? "ghost", icon: o.icon, disabled: o.disabled, onClick: ask });
+    const trigger = button(o.label, {
+      kind: o.kind ?? "ghost",
+      icon: o.icon,
+      disabled: o.disabled,
+      fk: o.fk,
+      small: o.small,
+      onClick: ask,
+    });
     wrap.replaceChildren(trigger);
     if (refocus && wrap.isConnected) trigger.focus();
   };
   const ask = () => {
     wrap.classList.add("asking");
+    let busy = false;
     const yes = button(o.confirmLabel, {
       kind: "danger",
       onClick: async () => {
-        yes.disabled = true;
+        // Not `disabled`: a disabled button drops the keyboard to the page.
+        if (busy) return;
+        busy = true;
+        yes.setAttribute("aria-disabled", "true");
         try {
           await o.onConfirm();
         } finally {
-          idle();
+          // The keyboard was on Yes, now gone: back to the trigger, here or in
+          // the redrawn tab (by its key), unless something else has it.
+          const now = document.activeElement;
+          const lost = !now || now === document.body || !now.isConnected || wrap.contains(now);
+          idle(lost && wrap.isConnected);
+          if (lost && !wrap.isConnected && o.fk)
+            document.querySelector<HTMLElement>(`[data-fk="${CSS.escape(o.fk)}"]`)?.focus({ preventScroll: true });
         }
       },
     });

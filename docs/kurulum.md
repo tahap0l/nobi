@@ -1,10 +1,11 @@
 # Nobi kurulum kılavuzu
 
-[English](install.md) · **Türkçe**
+[English](install.md) · **Türkçe** · [README'ye dön](../README.tr.md)
 
 Bu kılavuz Nobi'yi indirmekten Claude Code'a bağlamaya, güncellemekten kaldırmaya kadar her
 adımı anlatır. Sonda bir sorun giderme bölümü var.
 
+> [!NOTE]
 > **Mac ya da Linux mu kullanıyorsun?** 1–3. ve 8–10. bölümler Windows'u anlatır. Bu adımlar için
 > [macOS](#macos) ya da [Linux](#linux) bölümünü oku — geri kalanı her sistemde aynı.
 
@@ -14,7 +15,7 @@ adımı anlatır. Sonda bir sorun giderme bölümü var.
 2. [Dosyayı indirme ve doğrulama](#2-dosyayı-indirme-ve-doğrulama)
 3. [Kurulum](#3-kurulum)
 4. [Kurulum sihirbazı (ilk açılış)](#4-kurulum-sihirbazı-ilk-açılış)
-5. [Claude Code'a bağlama](#5-claude-codea-bağlama) (ve Codex, ChatGPT Work ve Cursor)
+5. [Claude Code'a bağlama](#5-claude-codea-bağlama) (ve Codex, ChatGPT Work, Cursor ve Gemini CLI)
 6. [Çalıştığını deneme](#6-çalıştığını-deneme)
 7. [Önerilen ilk ayarlar](#7-önerilen-ilk-ayarlar)
 8. [Güncelleme](#8-güncelleme)
@@ -30,14 +31,14 @@ adımı anlatır. Sonda bir sorun giderme bölümü var.
 | | |
 | --- | --- |
 | İşletim sistemi | Windows 10 ya da 11, 64 bit — ya da macOS 11 ve üstü, bkz. [macOS](#macos) — ya da Linux, bkz. [Linux](#linux) |
-| Claude Code | Windows üzerinde çalışan Claude Code (terminal, VS Code, Cursor, Claude masaüstü uygulaması…). WSL içindeki Claude Code ayarlarını başka yerde tuttuğu için kapsam dışıdır. Codex, ChatGPT Work ve Cursor isteğe bağlıdır. |
+| Claude Code | Windows üzerinde çalışan Claude Code (terminal, VS Code, Cursor, Claude masaüstü uygulaması…). WSL içindeki Claude Code ayarlarını başka yerde tuttuğu için kapsam dışıdır. Codex, ChatGPT Work, Cursor ve Gemini CLI isteğe bağlıdır. |
 | WebView2 | Windows 11'de ve güncel Windows 10'da hazır gelir; yoksa kurulum programı indirir. |
 | Yetki | Yönetici yetkisi **gerekmez**; Nobi sadece senin kullanıcı hesabına kurulur. |
 
 ## 2. Dosyayı indirme ve doğrulama
 
 1. [Son sürüm sayfasından](https://github.com/tahap0l/nobi/releases/latest) şunları indir:
-   - `Nobi-x.y.z-setup.exe` — kurulum programı (`x.y.z` sürüm numarasıdır; 2.4.1'den sonraki
+   - `Nobi-x.y.z-setup.exe` — kurulum programı (`x.y.z` sürüm numarasıdır; 3.0.0'dan beri
      sürümlerde aynı dosya `Nobi-setup.exe` adıyla da durur)
    - `SHA256SUMS.txt` — sürümdeki her dosyanın parmak izi
 2. İndirdiğin dosyanın yayınlananla aynı olduğunu kontrol et. İndirme klasöründe PowerShell aç ve
@@ -64,6 +65,7 @@ dosyanın yayımlanan dosya olduğunu sana bu kontrol söyler.
    **Nobi** olarak görünür. Kurulum programı Türkçe Windows'ta Türkçe, diğer her dilde İngilizce
    konuşur.
 
+> [!TIP]
 > Sessiz kurulum için: `.\Nobi-x.y.z-setup.exe /S` (`x.y.z` yerine kendi sürümünle).
 
 ## 4. Kurulum sihirbazı (ilk açılış)
@@ -98,7 +100,11 @@ kullandığı dosyayı **Ayarlar → Claude Code** gösterir.
 2. Nobi dosyada yapılacak değişikliği **fark (diff)** olarak gösterir: eklenen satırlar yeşil.
    Diğer ayarların ve başka araçların hook'ları olduğu gibi kalır. Fark dosyanın kendi metni
    üzerinden çıkarılır; yazma işlemi başka bir şeyin biçimini değiştirecekse onu da görürsün.
-   Önizleme açıkken sayfadaki başka hiçbir şey yazılacak olanı değiştiremez.
+   Önizleme açıkken sayfadaki başka hiçbir şey yazılacak olanı değiştiremez. Programı Nobi'nin
+   relay'i olan hook Nobi'nin sayılır: kendi komutunu relay'inkinin arkasına eklemek yerine ayrı
+   bir hook girdisine yaz, güncelleme ve kaldırma ona dokunmaz. Nobi'nin durum satırı, ona
+   eklediğin `padding` ve diğer ayarları korur ve Nobi'nin dilinde yazar (Türkçede "bağlam %23",
+   İngilizcede "ctx 23%").
 3. Değişikliğe göz at ve **Onayla ve yaz**'a tıkla. Yazmadan önce aynı klasöre tarihli bir yedek
    alınır (`settings.json.bak-YYYYMMDD-HHMMSS`; henüz dosya yoksa yedek de olmaz). Yalnızca
    önizlemede gördüğün değişiklik yazılır; dosya önizlemeden sonra değiştiyse Nobi yazmayı
@@ -114,7 +120,7 @@ kullandığı dosyayı **Ayarlar → Claude Code** gösterir.
 `PreToolUse` göründüğünden önemlidir: adanın cevapladığı soruları ve planları, `PermissionRequest`'i
 hiç çalıştırmayan Claude masaüstü uygulamasında da bütün onayları o taşır. Açık bırak.
 
-### Codex, ChatGPT Work ve Cursor (isteğe bağlı)
+### Codex, ChatGPT Work, Cursor ve Gemini CLI (isteğe bağlı)
 
 - **Codex ve ChatGPT Work:** **Ayarlar → ChatGPT → Bağla…** aynı türden incelenmiş bir farktan sonra
   Nobi'nin hook'larını Codex'in `hooks.json` dosyasına (`$CODEX_HOME` içinde ya da `~/.codex`
@@ -127,6 +133,13 @@ hiç çalıştırmayan Claude masaüstü uygulamasında da bütün onayları o t
   verdiysen ya da süre dolduysa — Cursor sana kendisi sorar. Ama Nobi Cursor izin hook'larını
   *güvenli tarafta kapanacak* (fail-closed) biçimde kurar: relay'in kendisi çalışamazsa Cursor
   komutu engeller. Nobi'yi kaldırmadan önce bağlantıyı kaldır (bkz. [Kaldırma](#9-kaldırma)).
+- **Gemini CLI:** **Ayarlar → Diğer ajanlar → Bağla…** aynı türden incelenmiş bir farktan sonra
+  Gemini CLI'nin kendi `settings.json` dosyasına (`~/.gemini` içinde ya da `$GEMINI_CLI_HOME`
+  içindeki `.gemini` klasöründe) `nobi` adlı bir hook ekler, diğer ayarları olduğu gibi bırakır.
+  İçinde yorum satırı olan bir dosyaya dokunmaz; o zaman girdileri elle eklersin. Gemini CLI
+  hook'ları açılışta okur; `/hooks` komutu onları listeler. Oturumları, mesajları ve araç
+  çağrıları adada görünür ama Nobi onun adına hiçbir zaman cevap vermez: Gemini onayı kendi
+  penceresinde ister, ada bunu söyler ve istek geçmişe Gemini'ye bırakılmış olarak yazılır.
 
 ## 6. Çalıştığını deneme
 
@@ -172,10 +185,11 @@ Yeni sürümün kurulum programını indirip (parmak izini doğrulayarak) çalı
 sırasında Nobi kapanır; kurulum bitince yeniden aç.
 
 Kurulu sürümün üstüne başka bir sürüm kurmak kaldırma değil güncellemedir: ayarların, ajandan ve
-geçmişin, Claude Code, Codex ve Cursor hook'ların ve **Windows açılınca başlat** hangi sürümden
-güncellersen güncelle korunur. Çalıştırdığın kurulum programı 2.4.1'den yeniyse daha eski bir
-sürüme dönerken de böyledir. Bunları yalnızca, zaten kurulu olan sürümü yeniden çalıştırdığında
-kurulum programının gösterdiği sayfada kaldırmayı seçmek siler.
+geçmişin, Claude Code, Codex, Cursor ve Gemini CLI hook'ların ve **Windows açılınca başlat**
+Nobi'nin hangi sürümünden güncellersen güncelle korunur (Nöbetçi'den geçiyorsan
+[aşağıya](#from-nobetci) bak). Çalıştırdığın kurulum programı 2.4.1'den yeniyse daha eski bir sürüme
+dönerken de böyledir. Bunları yalnızca, zaten kurulu olan sürümü yeniden çalıştırdığında kurulum
+programının gösterdiği sayfada kaldırmayı seçmek siler.
 
 2.4.1 ve önceki sürümlerin kurulum programları bunu bilmez. Bunlardan birine dönüp her şeyi korumak
 için gösterdiği sayfada **Kaldırma işlemini gerçekleştirme**'yi seç. Önceden seçili gelen **Yükleme
@@ -187,37 +201,80 @@ başlat**'ı yeniden aç.
 Yeni bir sürüm hook'ların ihtiyacını değiştirirse **Ayarlar → Claude Code** (ya da **ChatGPT**,
 **Diğer ajanlar**) bağlantının güncel olmadığını söyler; farkı inceleyip orada güncelle.
 
+<a id="from-nobetci"></a>
+
+### Nöbetçi'den (2.x) geçiş
+
+Nobi'nin 3.0'dan önceki adı Nöbetçi'ydi ve Windows için ikisi ayrı uygulamadır: Nöbetçi 2.x kurulum
+programı Nobi'nin yerine geçmez, yanına kurulur. Nobi'nin kurulum programı ise Nöbetçi'yi senin için
+kaldırır:
+
+1. Nöbetçi kurulumunu, onun için hangi klasörü seçtiysen orada bulur ve güncelleme olarak kaldırır:
+   uygulama, kaldırıcısı, kısayolları, **Windows açılınca başlat** girdisi ve ChatGPT Web köprüsünün
+   kaydı gider; Claude Code, Codex ve Cursor'daki hook girdileri ise olduğu gibi kalır, yani bu
+   dosyalara fark gösterilmeden hiçbir şey yazılmaz. Nöbetçi kaldırılamazsa kurulum programı bunu
+   ayrıntılarında söyler: sonra onu **Ayarlar → Uygulamalar**'dan kaldır (o zaman kendi kaldırıcısı
+   hook girdilerini, her dosyanın yanına tarihli bir yedek bırakarak çıkarır).
+2. Nobi ilk açılışta ayarlarını, kurallarını, geçmişini ve ajandanı `%APPDATA%\Nobetci` ve
+   `%LOCALAPPDATA%\Nobetci` klasörlerinden, kendi verisinin üstüne hiç yazmadan kopyalar; eski
+   klasörler yerinde kalır. **Windows açılınca başlat** açıktıysa kendiliğinden yeniden açılır.
+3. Eski hook girdileri hâlâ Nöbetçi'nin relay'ini çalıştırır; o da artık Nobi'ye ulaşır: kurulum
+   programı ve Nobi'nin her açılışı ona güncel relay'i verir. **Ayarlar → Claude Code**
+   kendiliğinden açılır; o, **ChatGPT** ve **Diğer ajanlar** sekmelerinin her biri bağlantının
+   güncel olmadığını söyler: farkı inceleyip orada güncelle, her biri tek tık.
+4. ChatGPT Web köprüsünün adı değişti: eklentiyi yeni `integrations\chatgpt-web\extension`
+   klasöründen yükle ve `register-windows.ps1` betiğini yeniden çalıştır
+   ([ayrıntılar](../integrations/chatgpt-web/README.tr.md)).
+
+Nobi 3.0.0'ın kurulum programı Nöbetçi'yi tam kaldırmayla kaldırıyordu; bu da hook girdilerini
+(tarihli yedekler bırakarak) çıkardı. Onunla geçtiysen her ajanı kendi sekmesinden yeniden bağla;
+geçişten sonraki iki hafta boyunca Ayarlar çıkarılan bağlantıları gösterir.
+
+Mac'te Nobi.app, Nobetci.app'in yerine geçmez: Nobi'yi Uygulamalar'a sürükle, sonra Nöbetçi'den
+çıkıp onu Çöp Sepeti'ne taşı. Linux'ta `.deb` paketi `nobetci` paketinin yerine geçer; eski bir
+AppImage'ı kendin sil. İkisinde de hook'lar, relay'leri ve verin ev klasöründe durur: Nobi veriyi
+ilk açılışta kopyalar, hook'lar da 3. adımdaki gibi çalışmaya devam eder ve güncel değil olarak
+görünür.
+
+Nöbetçi'nin verisi olduğu yerde kalır; onu Nobi'ninkiyle birlikte nasıl sileceğini
+[Kaldırma](#9-kaldırma) anlatır.
+
 ## 9. Kaldırma
 
 **Ayarlar → Uygulamalar → Yüklü uygulamalar** (Windows 10'da **Uygulamalar ve özellikler**) içinde
 **Nobi**'yi bulup **Kaldır**'a tıkla. Kaldırıcı:
 
 1. Nobi açıksa kapatmanı ister — orada **İptal** hiçbir şeyi değiştirmez;
-2. `nobi.exe --remove-hooks` çalıştırır; bu da `~/.claude/settings.json`'dan, Codex'in
-   `hooks.json` dosyasından ve `~/.cursor/hooks.json`'dan **yalnızca Nobi'ye ait** girdileri,
-   her birinin yanına tarihli bir yedek aldıktan sonra (`settings.json.bak-…`, `hooks.json.bak-…`)
-   siler. Bu dosyalarda başka hiçbir şey değişmez. Onlara ekranda fark göstermeden yapılan tek yazma
-   budur;
+2. `nobi.exe --remove-hooks` çalıştırır; bu da `~/.claude/settings.json`'dan, Codex'in `hooks.json`
+   dosyasından, `~/.cursor/hooks.json`'dan ve Gemini CLI'nin `settings.json` dosyasından
+   **yalnızca Nobi'ye ait** girdileri, her birinin yanına tarihli bir yedek aldıktan sonra
+   (`settings.json.bak-…`, `hooks.json.bak-…`) siler. Bu dosyalarda başka hiçbir şey değişmez.
+   Onlara ekranda fark göstermeden yapılan tek yazma budur;
 3. uygulamayı, relay'i, kayıt dosyasını, **Windows açılınca başlat** girdilerini ve
    [ChatGPT Web köprüsünü](../integrations/chatgpt-web/README.tr.md) kurduysan onun Chrome ve
    Edge'deki kaydını siler.
 
 Hook'lar kaldırılamazsa (örneğin salt okunur ya da kilitli bir dosya yüzünden) kaldırıcı relay'i ve
-kayıt dosyasını yerinde bırakır; böylece Claude Code, Codex ve Cursor çalışmaya devam eder. Hangi
-girdileri elle sileceğini de gösterir; neyin ters gittiğini kayıt dosyası söyler.
-`nobi.exe --remove-hooks` konsol penceresi açmaz, bu yüzden yazdığı hiçbir şey görünmez:
-temizlediği ya da temizleyemediği her dosyayı `%LOCALAPPDATA%\Nobi\nobi.log` dosyasına not
-eder, çıkış kodunu da kaldırıcı okur — temizleyemediği bir dosya olursa 1, Nobi'ye ait hiçbir
-girdi kalmadıysa 0. Kendin çalıştırıp bu kodu görmek istersen PowerShell'de şöyle başlat:
+kayıt dosyasını yerinde bırakır; böylece Claude Code, Codex, Cursor ve Gemini CLI çalışmaya devam
+eder. Hangi girdileri elle sileceğini de gösterir; neyin ters gittiğini kayıt dosyası söyler.
+`nobi.exe --remove-hooks` konsol penceresi açmaz, bu yüzden yazdığı hiçbir şey görünmez: temizlediği
+ya da temizleyemediği her dosyayı `%LOCALAPPDATA%\Nobi\nobi.log` dosyasına not eder, çıkış kodunu da
+kaldırıcı okur — temizleyemediği bir dosya olursa 1, Nobi'ye ait hiçbir girdi kalmadıysa 0. Kendin
+çalıştırıp bu kodu görmek istersen PowerShell'de şöyle başlat:
 
 ```powershell
 (Start-Process "$env:LOCALAPPDATA\Nobi\nobi.exe" -ArgumentList '--remove-hooks' -Wait -PassThru).ExitCode
 ```
 
-Ayarların ve ajandan (`%APPDATA%\Nobi`) ve geçmişin (`%LOCALAPPDATA%\Nobi\audit.jsonl`)
-kalır; yeniden kurarsan kaldığın yerden devam eder. `%APPDATA%\Nobi`, `%LOCALAPPDATA%\Nobi`
-ve WebView'ün kendi klasörlerini de silmek için kaldırıcıda **Uygulama verilerini sil** kutusunu
-işaretle.
+Ayarların ve ajandan (`%APPDATA%\Nobi`) ve geçmişin (`%LOCALAPPDATA%\Nobi\audit.jsonl`) kalır;
+yeniden kurarsan kaldığın yerden devam eder. `%APPDATA%\Nobi`, `%LOCALAPPDATA%\Nobi` ve WebView'ün
+kendi klasörlerini de silmek için kaldırıcıda **Uygulama verilerini sil** kutusunu işaretle.
+Nöbetçi'den geçtiysen bu, Nobi'nin kendi verisini kopyaladığı Nöbetçi verisini de
+(`%APPDATA%\Nobetci`, `%LOCALAPPDATA%\Nobetci` ve eski WebView klasörleri) siler; yeter ki hâlâ
+kurulu bir Nöbetçi olmasın. Nobi o veriyi bir kez kopyaladıktan sonra, kendi klasörleri silinse bile
+bir daha kopyalamaz. Mesaj Atölyesi için kaydettiğin bir OpenAI anahtarı her durumda Windows Kimlik
+Bilgisi Yöneticisi'nde (`Nobi`) kalır: kaldırmadan önce Mesaj Atölyesi'ndeki **Anahtarı sil** ile
+sil.
 
 Her değişikliği incelemek istersen önce bağlantıları **Ayarlar → Claude Code → Kaldır…**,
 **Ayarlar → ChatGPT → Bağlantıyı kaldır…** ve **Ayarlar → Diğer ajanlar → Bağlantıyı kaldır…** ile
@@ -242,9 +299,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\unregister-windows.ps1
 | Ajanda | `%APPDATA%\Nobi\agenda.json` |
 | Geçmiş | `%LOCALAPPDATA%\Nobi\audit.jsonl` (+ `audit.1.jsonl`) |
 | Kayıt (log) | `%LOCALAPPDATA%\Nobi\nobi.log` |
+| Pencerenin WebView verisi | `%LOCALAPPDATA%\io.github.tahap0l.nobi\` |
 | Claude Code hook'ları | `%USERPROFILE%\.claude\settings.json` (yedekler: `settings.json.bak-*`) |
 | Codex hook'ları | `%CODEX_HOME%\hooks.json` ya da `%USERPROFILE%\.codex\hooks.json` (yedekler: `hooks.json.bak-*`) |
 | Cursor hook'ları | `%USERPROFILE%\.cursor\hooks.json` (yedekler: `hooks.json.bak-*`) |
+| Gemini CLI hook'ları | `%GEMINI_CLI_HOME%\.gemini\settings.json` ya da `%USERPROFILE%\.gemini\settings.json` (yedekler: `settings.json.bak-*`) |
 
 **Ayarlar → Hakkında** sayfasındaki butonlar bu dosyaları Dosya Gezgini'nde gösterir.
 
@@ -267,11 +326,17 @@ Nobi'yi kapatıp yeniden aç; relay her açılışta yerine kopyalanır. Antivir
 `%LOCALAPPDATA%\Nobi\bin\nobi-hook.exe` dosyasını karantinaya aldıysa geri yükle ve istisna
 ekle. Relay eksikken Nobi hook kurmaz, çünkü o zaman her hook hata verirdi.
 
-### Sağlık testi: "Ping pipe'a ulaşmadı"
+### Sağlık testi: "Ping pipe'a ulaşmadı" (ya da "sokete")
 
 Nobi'nin çalıştığından emin ol (tepside baykuş). Başka bir güvenlik yazılımı named pipe'ları
 engelliyor olabilir. Sorun sürerse `%LOCALAPPDATA%\Nobi\nobi.log` dosyasındaki son satırlarla
 bir issue aç.
+
+macOS ve Linux'ta relay bunun yerine bir Unix soketiyle konuşur ve test *soket* der: Mac'te
+`~/Library/Application Support/Nobi/nobi.sock`, Linux'ta `~/.local/state/nobi/nobi.sock` (o
+klasör kullanılamazsa `/tmp/nobi-<uid>/`). Nobi'nin çalıştığından emin ol, sonra
+`~/Library/Application Support/Nobi/nobi.log` ya da `~/.local/share/nobi/nobi.log` dosyasının
+son satırlarına bak: Nobi soketi neden açamadığını oraya yazar.
 
 ### Onay reddedildi: fiziksel tıklama değil
 
@@ -295,9 +360,14 @@ Nobi onu reddeder. Dokunmatik yüzeyle yaptığın tıklama reddediliyorsa
 synthetic* diye başlayan bir satır ara. Varsa bir fareyle onayla ya da korumayı yukarıdaki gibi
 kapat. Korumanın bu aygıtı tanımayı öğrenebilmesi için dizüstünün modeliyle bir issue da aç.
 
+**Bir uzaktan kontrol ya da otomasyon aracı bir tıklamanın ortasında durduysa:** bekleyen istek
+kalmayana kadar Nobi tıklamaları reddetmeye devam eder. Bekleyenleri **Reddet** ya da **Terminale
+bırak** ile yanıtla; sonraki istek temiz başlar.
+
 Normal bir fareyle tıkladığın hâlde reddediliyorsa lütfen bir issue aç; bu bir hata olur. Fare
 düğmelerini yer değiştirdiysen (solak kullanım) koruma seçtiğin birincil düğmeyi izler.
 
+> [!WARNING]
 > Bu uyarıyı **sen tıklamadığın hâlde** görüyorsan, bilgisayarındaki bir program senin yerine
 > onaylamaya çalışmış demektir. İsteği reddet ve o sırada ne çalıştığını kontrol et.
 
@@ -344,12 +414,21 @@ okunamıyorsa okuyabildiği her değerle — açılır, dosyayı yanına `settin
 adıyla kopyalar ve ne olduğunu söylemek için Ayarlar'ı açar. Yeniden başlatana kadar asıl dosyanın
 üzerine kaydetmez. Dosyayı düzelt ya da geri yükle, sonra Nobi'yi yeniden başlat.
 
-`agenda.json` için de aynı özen gösterilir. Bir bayt sırası işareti (BOM) ya da bozuk bir öğe
-yalnızca o öğeyi kaybettirir; dosya olduğu gibi korunamıyorsa herhangi bir kayıttan önce
-`agenda.json.unreadable-<tarih>` adıyla kopyalanır; var olan ama okunamayan (kilitli ya da izni
-olmayan) bir dosyanın üzerine asla yazılmaz: dosya yeniden okunabilene kadar öğe eklemek ya da
-değiştirmek bir mesajla reddedilir. Ajanda en çok 300 öğe tutar; dolunca yeni öğeye en eski
-tamamlanmış öğe yer açar, tamamlanmış öğe yoksa yeni öğe bir mesajla reddedilir.
+`agenda.json` için de aynı özen gösterilir. Bayt sırası işaretli (BOM) ya da UTF-16 olarak
+kaydedilmiş (Windows PowerShell 5'in `Out-File` ve `>` komutları) bir dosya olduğu gibi okunur;
+bozuk bir öğe — örneğin takvimde olmayan bir tarih — yalnızca o öğeyi kaybettirir. Dosya olduğu gibi
+korunamıyorsa herhangi bir kayıttan önce `agenda.json.unreadable-<tarih>` adıyla kopyalanır ve
+ajanda kartı, sen kapatana kadar kaç öğenin dışarıda kaldığını söyler ve kopyanın adını verir. Var
+olan ama okunamayan (kilitli ya da izni olmayan) bir dosyanın üzerine asla yazılmaz: dosya yeniden
+okunabilene kadar öğe eklemek ya da değiştirmek bir mesajla reddedilir. Ajanda en çok 300 öğe tutar;
+dolunca yeni öğeye en eski tamamlanmış öğe yer açar, tamamlanmış öğe yoksa yeni öğe bir mesajla
+reddedilir.
+
+Nobi çalışırken `agenda.json`'da yapılan bir değişiklik — elle, geri yüklenen bir kopyadan, bağlı
+bir dotfiles klasörüne `git pull` ile ya da bir eşitleme uygulamasıyla — Nobi'nin bir sonraki
+değişikliğinden önce okunur ve bir dakika içinde adada görünür; Nobi kendi değişikliğini onun
+üzerine uygular, üstüne yazmaz. Silinen bir dosya, açılışta olacağı gibi boş bir ajanda olarak
+okunur.
 
 ### Windows açılınca başlat kendiliğinden kapandı
 
@@ -398,8 +477,9 @@ hook'ları silmek ya da normal yoldan kaldırmak. Alternatif olarak
 
 ## 12. Kaynaktan derleme
 
-Gerekenler: MSVC araç zinciriyle [Rust](https://rustup.rs), Node.js 22+, "Desktop development with
-C++" iş yüküyle [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/).
+Gerekenler: MSVC araç zinciriyle [Rust](https://rustup.rs), Node.js 22.12+, "Desktop development
+with C++" iş yüküyle [Visual Studio Build
+Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/).
 
 ```powershell
 git clone https://github.com/tahap0l/nobi.git
@@ -410,10 +490,10 @@ npm run pack      # → release\Nobi-<sürüm>-setup.exe
 ```
 
 Mac'te: Xcode Command Line Tools (`xcode-select --install`), iki Apple hedefiyle Rust
-(`rustup target add aarch64-apple-darwin x86_64-apple-darwin`) ve Node.js 22 ya da üstünü kur;
+(`rustup target add aarch64-apple-darwin x86_64-apple-darwin`) ve Node.js 22.12 ya da üstünü kur;
 sonra `npm ci`, `npm test` ve `npm run pack:mac` (→ `release/Nobi-<sürüm>-macos-universal.dmg`).
 
-Linux'ta: Rust, Node.js 22 ya da üstü ve [README](../README.tr.md#kaynaktan-derleme)'deki
+Linux'ta: Rust, Node.js 22.12 ya da üstü ve [README](../README.tr.md#kaynaktan-derleme)'deki
 geliştirme paketleri; sonra `npm ci`, `npm test` ve `npm run pack:linux`.
 
 Uygulamayı bu betiklerle ya da `npm run tauri build` ile derle. Yalnızca `cargo build --release`
@@ -453,8 +533,7 @@ olanları anlatır.
 ### Kurulum ve ilk açılış
 
 1. Disk görüntüsünü aç, baykuşu **Uygulamalar** (Applications) klasörüne sürükle, sonra disk
-   görüntüsünü çıkar. (Finder uygulamayı Nobi ya da Nobi diye gösterebilir; diskte her zaman
-   `/Applications/Nobi.app` olarak durur.)
+   görüntüsünü çıkar. (Diskte `/Applications/Nobi.app` olarak durur.)
 2. Uygulamayı Uygulamalar'dan ya da Spotlight'tan aç. Sürümler henüz Apple tarafından
    onaylanmadığı (notarize edilmediği) için macOS ilk seferde durdurur:
    - **macOS 15 Sequoia ve sonrası:** Apple'ın uygulamanın zararlı yazılım içermediğini
@@ -507,11 +586,12 @@ Baykuş menü çubuğunun hemen altında selam verir ve kurulum sihirbazı açı
 
 ### Güncelleme
 
-Yeni disk görüntüsünü indirip doğrula, Nobi'den menü çubuğundan çık, yeni uygulamayı
-Uygulamalar'a sürükle ve **Değiştir**'i seç. **Yine de Aç**'ı bir kez daha onaylaman gerekebilir.
-Ayarların, ajandan, geçmişin ve hook'ların korunur. 2.4.1 ya da daha eski bir sürümden geliyorsan
-masaüstü maskotu bir kereliğine yer değiştirebilir ya da köşesine dönebilir: konumu artık nokta
-(point) cinsinden tutuluyor; bu, ölçeklemesi farklı ekranlarda da doğru kalır.
+Yeni disk görüntüsünü indirip doğrula, Nobi'den menü çubuğundan çık, yeni uygulamayı Uygulamalar'a
+sürükle ve **Değiştir**'i seç (Nöbetçi'den geçiyorsan değiştirilecek bir şey yoktur: [Nöbetçi'den
+geçiş](#from-nobetci) bölümüne bak). **Yine de Aç**'ı bir kez daha onaylaman gerekebilir. Ayarların,
+ajandan, geçmişin ve hook'ların korunur. 2.4.1 ya da daha eski bir sürümden geliyorsan masaüstü
+maskotu bir kereliğine yer değiştirebilir ya da köşesine dönebilir: konumu artık nokta (point)
+cinsinden tutuluyor; bu, ölçeklemesi farklı ekranlarda da doğru kalır.
 
 ### Kaldırma
 
@@ -526,15 +606,19 @@ kabuk ve MCP komutunu engeller.
    /Applications/Nobi.app/Contents/MacOS/nobi --remove-hooks
    ```
 
-   Bu, `~/.claude/settings.json`'dan, Codex'in `hooks.json` dosyasından ve `~/.cursor/hooks.json`'dan
-   yalnızca Nobi'nin kendi girdilerini, her birinin yanına tarihli bir yedek bırakarak siler ve
-   fark göstermez. (Bir ajan onu çalıştırmak isterse Nobi bunu KRİTİK sayar — burada çalıştıran
-   sensin.) Her değişikliği incelemek istersen **Ayarlar → Claude Code → Kaldır…**, **Ayarlar →
-   ChatGPT → Bağlantıyı kaldır…** ve **Ayarlar → Diğer ajanlar → Bağlantıyı kaldır…** düğmelerini
-   kullan.
+   Bu, `~/.claude/settings.json`'dan, Codex'in `hooks.json` dosyasından, `~/.cursor/hooks.json`'dan
+   ve Gemini CLI'nin `settings.json` dosyasından yalnızca Nobi'nin kendi girdilerini, her birinin
+   yanına tarihli bir yedek bırakarak siler ve fark göstermez. (Bir ajan onu çalıştırmak isterse
+   Nobi bunu KRİTİK sayar — burada çalıştıran sensin.) Her değişikliği incelemek istersen
+   **Ayarlar → Claude Code → Kaldır…**, **Ayarlar → ChatGPT → Bağlantıyı kaldır…** ve
+   **Ayarlar → Diğer ajanlar → Bağlantıyı kaldır…** düğmelerini kullan.
 2. **Oturum açınca başlat** açıksa **Ayarlar → Genel**'den kapat.
 3. Nobi'den menü çubuğundan çık ve uygulamayı Uygulamalar'dan Çöp Sepeti'ne taşı.
-4. Hiç iz kalmasın istiyorsan `~/Library/Application Support/Nobi` klasörünü de sil.
+4. Verinin de gitmesini istiyorsan `~/Library/Application Support/Nobi` klasörünü de sil;
+   Nöbetçi'den geçtiysen `~/Library/Application Support/Nobetci` klasörünü (1. adım Nöbetçi'nin eski
+   hook girdilerini de çıkardı) ve hâlâ Uygulamalar'daysa Nobetci.app'i de. Mesaj Atölyesi için
+   kaydettiğin OpenAI anahtarı, önce Mesaj Atölyesi'ndeki **Anahtarı sil** ile silmedikçe anahtar
+   zincirinde (`Nobi`) kalır.
 
 ### Dosyalar nerede?
 
@@ -549,6 +633,7 @@ kabuk ve MCP komutunu engeller.
 | Relay soketi | `~/Library/Application Support/Nobi/nobi.sock` |
 | Claude Code hook'ları | `~/.claude/settings.json` (yedekler: `settings.json.bak-*`) |
 | Codex ve Cursor hook'ları | `$CODEX_HOME/hooks.json` ya da `~/.codex/hooks.json`; `~/.cursor/hooks.json` (yedekler: `hooks.json.bak-*`) |
+| Gemini CLI hook'ları | `$GEMINI_CLI_HOME/.gemini/settings.json` ya da `~/.gemini/settings.json` (yedekler: `settings.json.bak-*`) |
 
 Finder `~/Library` klasörünü gizler: **Git → Klasöre Git…** (⇧⌘G) ile yolu yapıştır ya da
 **Ayarlar → Hakkında**'daki butonları kullan.
@@ -616,7 +701,11 @@ chmod +x Nobi-x.y.z-linux-amd64.AppImage
   ekranın üstüne yerleşip diğer pencerelerin üstünde kalabilir. Senin için açtığı programlar —
   tarayıcıda bir bağlantı, VS Code, dosya yöneticisi — her zamanki gibi, doğrudan Wayland'de açılır;
   AppImage'dan açıldıklarında da AppImage'ın kendisi için kurduğu ayarları (GTK teması ve
-  modülleri, GStreamer eklentileri) değil, masaüstünün kendi ayarlarını alırlar.
+  modülleri, GStreamer eklentileri) değil, masaüstünün kendi ayarlarını alırlar. X11'e izin veren
+  bir `GDK_BACKEND` listesinde (bazı bileşikleştiricilerin rehberlerinin önerdiği `wayland,x11,*`
+  gibi) yalnızca Nobi için X11 öne alınır, yedekler korunur; tek başına adını verdiğin bir arka uç
+  olduğu gibi kalır. `wayland` olarak ayarlıysa ada kendini yerleştiremez ve tıklama koruması,
+  XWayland'siz bir Wayland oturumundaki gibi devreden çıkar.
 - **Ada klavyeyi almaz.** Ona tıklamak terminalini odakta bırakır; klavyeyi yalnızca yazı kutuları
   (asistan, oturum araması, ajanda ve soru ile plan kartlarındaki cevap ve not kutuları), sen
   içlerine yazarken alır. Kutudan çıkınca — onu kapatınca ya da ada katlanınca — klavye önceden
@@ -667,6 +756,7 @@ açınca başlat** açıksa ve yeni AppImage'ın dosya adı farklıysa yenisini 
 oturum açılış kaydını başlatıldığı AppImage'a yönlendirir. Kaydın `Exec=` satırında yalnızca bu yol
 değişir; onun çevresine senin eklediklerin (`env …`, `--minimized`) kalır, oraya kendi yazdığın
 bir sarmalayıcı betik koyduysan ona dokunulmaz. Ayarlar, ajanda, geçmiş ve hook'lar korunur.
+Nöbetçi'den geçiyorsan [Nöbetçi'den geçiş](#from-nobetci) bölümüne bak.
 
 ### Kaldırma
 
@@ -681,17 +771,22 @@ hook hatası bildirir, Cursor da her kabuk ve MCP komutunu engeller.
    ./Nobi-x.y.z-linux-amd64.AppImage --remove-hooks   # AppImage
    ```
 
-   Bu, `~/.claude/settings.json`'dan, Codex'in `hooks.json` dosyasından ve `~/.cursor/hooks.json`'dan
-   yalnızca Nobi'nin kendi girdilerini, her birinin yanına tarihli bir yedek bırakarak siler ve
-   fark göstermez. (Bir ajan onu çalıştırmak isterse Nobi bunu KRİTİK sayar — burada çalıştıran
-   sensin.) Her değişikliği incelemek istersen **Ayarlar → Claude Code → Kaldır…**, **Ayarlar →
-   ChatGPT → Bağlantıyı kaldır…** ve **Ayarlar → Diğer ajanlar → Bağlantıyı kaldır…** düğmelerini
-   kullan.
+   Bu, `~/.claude/settings.json`'dan, Codex'in `hooks.json` dosyasından, `~/.cursor/hooks.json`'dan
+   ve Gemini CLI'nin `settings.json` dosyasından yalnızca Nobi'nin kendi girdilerini, her birinin
+   yanına tarihli bir yedek bırakarak siler ve fark göstermez. (Bir ajan onu çalıştırmak isterse
+   Nobi bunu KRİTİK sayar — burada çalıştıran sensin.) Her değişikliği incelemek istersen
+   **Ayarlar → Claude Code → Kaldır…**, **Ayarlar → ChatGPT → Bağlantıyı kaldır…** ve
+   **Ayarlar → Diğer ajanlar → Bağlantıyı kaldır…** düğmelerini kullan.
 2. **Oturum açınca başlat** açıksa **Ayarlar → Genel**'den kapat
    (`~/.config/autostart/Nobi.desktop` dosyasıdır).
 3. Nobi'den tepsiden çık, sonra `sudo apt remove nobi` çalıştır ya da AppImage'ı sil.
-4. Hiç iz kalmasın istiyorsan `~/.config/nobi`, `~/.local/share/nobi` ve
-   `~/.local/state/nobi` klasörlerini de sil.
+4. Hiç iz kalmasın istiyorsan `~/.config/nobi`, `~/.local/share/nobi`, `~/.local/state/nobi` ve
+   `~/.local/share/io.github.tahap0l.nobi` (pencerenin WebView verisi ve önbelleği) klasörlerini de
+   sil. Nöbetçi'den geçtiysen onun klasörlerini de — `~/.config/nobetci`, `~/.local/share/nobetci`,
+   `~/.local/state/nobetci` ve `~/.local/share/io.github.tahap0l.nobetci` — 1. adımdan sonra sil;
+   o adım Nöbetçi'nin eski hook girdilerini de çıkardı. Mesaj Atölyesi için kaydettiğin OpenAI
+   anahtarı, önce Mesaj Atölyesi'ndeki **Anahtarı sil** ile silmedikçe Secret Service'te (`Nobi`)
+   kalır.
 
 ### Dosyalar nerede?
 
@@ -700,9 +795,10 @@ hook hatası bildirir, Cursor da her kabuk ve MCP komutunu engeller.
 | Ayarlar ve ajanda | `~/.config/nobi` (tanımlıysa `$XDG_CONFIG_HOME/nobi`) |
 | Geçmiş, günlük ve relay | `~/.local/share/nobi` (tanımlıysa `$XDG_DATA_HOME/nobi`) |
 | Relay soketi | `~/.local/state/nobi/nobi.sock` (yedek olarak `/tmp/nobi-<uid>/`) |
+| Pencerenin WebView verisi ve önbelleği | `~/.local/share/io.github.tahap0l.nobi` |
 | Oturum açınca başlat | `~/.config/autostart/Nobi.desktop` |
 | Uygulama (`.deb`) | `/usr/bin/nobi` |
-| Claude Code, Codex ve Cursor hook'ları | `~/.claude/settings.json`, `$CODEX_HOME/hooks.json` ya da `~/.codex/hooks.json`, `~/.cursor/hooks.json` |
+| Claude Code, Codex, Cursor ve Gemini CLI hook'ları | `~/.claude/settings.json`, `$CODEX_HOME/hooks.json` ya da `~/.codex/hooks.json`, `~/.cursor/hooks.json`, `$GEMINI_CLI_HOME/.gemini/settings.json` ya da `~/.gemini/settings.json` |
 
 ### Linux'ta sorun giderme
 

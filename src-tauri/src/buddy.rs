@@ -11,8 +11,7 @@
 // Windows and Linux, in points on macOS, where every display has a scale of its
 // own and tao converts pixels with the scale of the display the window is on.
 
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Mutex, PoisonError};
+use std::sync::{mpsc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use tauri::{
@@ -34,7 +33,8 @@ const H: f64 = 156.0;
 
 /// The window's logical size for a `buddy_size` percentage.
 fn size_for(percent: u32) -> (f64, f64) {
-    let k = f64::from(percent.clamp(60, 200)) / 100.0;
+    let (least, most) = crate::settings::BUDDY_SIZE;
+    let k = f64::from(percent.clamp(least, most)) / 100.0;
     ((W * k).round(), (H * k).round())
 }
 /// Distance from the screen corner where a first-time mascot appears.
@@ -42,8 +42,10 @@ const MARGIN: f64 = 28.0;
 /// A move is written to disk once the window has been still for this long.
 const SAVE_AFTER: Duration = Duration::from_millis(700);
 
-/// Bumped on every move; a pending save only runs if nothing moved since.
-static MOVES: AtomicU64 = AtomicU64::new(0);
+/// The one thread that writes the spot to disk once a drag stops: every move
+/// pokes it, and it saves when SAVE_AFTER passes with no move. Started at the
+/// first move; between drags it waits on its channel, using no CPU.
+static SAVER: Mutex<Option<mpsc::Sender<()>>> = Mutex::new(None);
 
 /// Saved positions are points on macOS, physical pixels elsewhere.
 const IN_POINTS: bool = cfg!(target_os = "macos");
@@ -177,15 +179,6 @@ pub fn create(app: &AppHandle, url: WebviewUrl, browser_args: &str, s: &Settings
         tauri::WindowEvent::CloseRequested { api, .. } => api.prevent_close(),
         _ => {}
     });
-    // What the island sends the mascot changes how it looks.
-    #[cfg(target_os = "linux")]
-    {
-        use tauri::Listener;
-        for event in ["buddy-mood", "buddy-emote", "buddy-accent"] {
-            let handle = app.clone();
-            app.listen_any(event, move |_| cut::again(&handle));
-        }
-    }
     if s.buddy {
         show(app);
     }
@@ -216,14 +209,71 @@ fn remember(app: &AppHandle, pos: PhysicalPosition<i32>) {
     }
     #[cfg(target_os = "linux")]
     cut::again(app);
-    let ticket = MOVES.fetch_add(1, Ordering::Relaxed) + 1;
-    let app = app.clone();
-    std::thread::spawn(move || {
-        std::thread::sleep(SAVE_AFTER);
-        if MOVES.load(Ordering::Relaxed) == ticket {
-            crate::persist(&app);
+    save_soon(app);
+}
+
+/// Has the saver write the settings once the moves stop, starting it if need be.
+fn save_soon(app: &AppHandle) {
+    let mut saver = SAVER.lock().unwrap_or_else(PoisonError::into_inner);
+    if saver.as_ref().is_some_and(|tx| tx.send(()).is_ok()) {
+        return;
+    }
+    let (tx, rx) = mpsc::channel();
+    let handle = app.clone();
+    let started = std::thread::Builder::new().name("nobi-buddy-save".into()).spawn(move || {
+        while settle(&rx, SAVE_AFTER) {
+            crate::persist(&handle);
         }
     });
+    if started.is_ok() && tx.send(()).is_ok() {
+        *saver = Some(tx);
+    } else {
+        // No thread to wait with (a failed spawn must not panic in a window
+        // event): save this move now.
+        drop(saver);
+        crate::persist(app);
+    }
+}
+
+/// Waits for a move, then until `quiet` passes without one: the time to save.
+/// False once no move can come any more.
+fn settle(moves: &mpsc::Receiver<()>, quiet: Duration) -> bool {
+    if moves.recv().is_err() {
+        return false;
+    }
+    loop {
+        match moves.recv_timeout(quiet) {
+            Ok(()) => continue,
+            Err(mpsc::RecvTimeoutError::Timeout | mpsc::RecvTimeoutError::Disconnected) => return true,
+        }
+    }
+}
+
+/// What the island tells the mascot: its mood, a reaction or its colour — a
+/// short word, or no colour at all. The island has no right to send events
+/// itself, so nothing else reaches any window this way, and the mascot only
+/// shows what it hears.
+#[tauri::command]
+pub fn buddy_tell(app: AppHandle, event: String, payload: serde_json::Value) {
+    if !tellable(&event, &payload) {
+        return;
+    }
+    let _ = tauri::Emitter::emit_to(&app, LABEL, &event, payload);
+    // What the island sends the mascot changes how it looks.
+    #[cfg(target_os = "linux")]
+    cut::again(&app);
+}
+
+/// One of the mascot's three events, with a payload it can take.
+fn tellable(event: &str, payload: &serde_json::Value) -> bool {
+    use serde_json::Value;
+    match (event, payload) {
+        ("buddy-mood" | "buddy-emote" | "buddy-accent", Value::String(word)) => {
+            word.len() <= 64 && !word.chars().any(char::is_control)
+        }
+        ("buddy-accent", Value::Null) => true,
+        _ => false,
+    }
 }
 
 pub fn show(app: &AppHandle) {
@@ -602,11 +652,28 @@ pub fn buddy_ready(app: AppHandle) {
     cut::ready(&app);
 }
 
+/// The page played a pose of its own (a wave, a poke, nodding off, waking up):
+/// on Linux without a compositor the window's cut is read again, so the pose
+/// is not clipped to what was drawn before. Answers nothing and emits nothing.
+#[tauri::command]
+pub fn buddy_redraw(app: AppHandle) {
+    redraw(&app);
+}
+
+/// The mascot's drawing may have changed in a way no event told Rust about.
+pub fn redraw(app: &AppHandle) {
+    #[cfg(target_os = "linux")]
+    cut::again(app);
+    #[cfg(not(target_os = "linux"))]
+    let _ = app;
+}
+
 /// Ctrl + wheel on the mascot: grows or shrinks it by `step` percent.
 #[tauri::command]
 pub fn buddy_resize_by(app: AppHandle, step: i32) {
     let mut s = crate::current(&app);
-    let next = (s.buddy_size as i32 + step.clamp(-50, 50)).clamp(60, 200) as u32;
+    let (least, most) = crate::settings::BUDDY_SIZE;
+    let next = (s.buddy_size as i32 + step.clamp(-50, 50)).clamp(least as i32, most as i32) as u32;
     if next != s.buddy_size {
         s.buddy_size = next;
         crate::store(&app, s);
@@ -616,6 +683,58 @@ pub fn buddy_resize_by(app: AppHandle, step: i32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A drag reports moves at the mouse's rate: one save for the lot, once they
+    /// stop, by the one saver thread (not a thread per move).
+    #[test]
+    fn a_drag_is_saved_once_its_moves_stop() {
+        let quiet = Duration::from_millis(250);
+        let (tx, rx) = mpsc::channel();
+        for _ in 0..100 {
+            tx.send(()).unwrap();
+        }
+        let last = Instant::now();
+        assert!(settle(&rx, quiet));
+        assert!(last.elapsed() >= quiet, "it waits for the moves to stop");
+        assert!(rx.try_recv().is_err(), "the whole burst went into one save");
+        drop(tx);
+        assert!(!settle(&rx, quiet), "no mover left: the saver ends");
+    }
+
+    #[test]
+    fn a_move_during_the_wait_puts_the_save_back() {
+        let quiet = Duration::from_millis(250);
+        let (tx, rx) = mpsc::channel();
+        tx.send(()).unwrap();
+        let mover = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(20));
+            let again = Instant::now();
+            tx.send(()).unwrap();
+            // Handed back, so the channel stays open as the real one does.
+            (again, tx)
+        });
+        assert!(settle(&rx, quiet));
+        let settled = Instant::now();
+        let (again, _tx) = mover.join().unwrap();
+        assert!(settled >= again + quiet);
+    }
+
+    /// The island's word to the mascot: its three events with a short word,
+    /// or no colour; nothing else is passed on.
+    #[test]
+    fn only_the_mascots_own_events_are_passed_on() {
+        use serde_json::json;
+        assert!(tellable("buddy-mood", &json!("happy")));
+        assert!(tellable("buddy-emote", &json!("wave")));
+        assert!(tellable("buddy-accent", &json!("#7c5cff")));
+        assert!(tellable("buddy-accent", &json!(null)));
+        assert!(!tellable("buddy-mood", &json!(null)), "only the colour may be none");
+        assert!(!tellable("settings-changed", &json!("x")), "no other event");
+        assert!(!tellable("hook", &json!({ "tool_name": "Bash" })));
+        assert!(!tellable("buddy-mood", &json!({ "inputGuard": false })), "a word, not an object");
+        assert!(!tellable("buddy-mood", &json!("x".repeat(65))));
+        assert!(!tellable("buddy-emote", &json!("wave\n")));
+    }
 
     #[test]
     fn a_saved_spot_counts_when_its_middle_is_on_a_display() {

@@ -6,13 +6,15 @@
 
 import type { OwlMood } from "../baykus/owl";
 import type { HandBackPlace } from "../i18n/island";
-import type { QuietReason, RiskAssessment, RiskLevel } from "./bridge";
+import type { HookConnections, QuietReason, RiskAssessment, RiskLevel } from "./bridge";
 import { DEFAULT_SETTINGS, type Settings } from "./settings-model";
+import type { PlanLimits } from "./limits";
+import type { Recap } from "./recap";
 
 export type { Settings } from "./settings-model";
 
 export type IslandMode = "hidden" | "compact" | "expanded";
-export type IslandView = "greeting" | "overview" | "empty" | "approval" | "session" | "assistant";
+export type IslandView = "greeting" | "overview" | "empty" | "approval" | "session" | "assistant" | "recap";
 
 export type SessionState =
   | "idle"
@@ -35,6 +37,11 @@ export interface Step {
 export interface Session {
   id: string;
   name: string;
+  /**
+   * The title the name was taken from: the session's `/rename`, else the one
+   * Claude Code gave it (the relay reads it from the transcript), or "".
+   */
+  title: string;
   cwd: string;
   accent: string;
   state: SessionState;
@@ -48,7 +55,10 @@ export interface Session {
   parents: number[];
   /** Terminal program the session runs in, when the relay could tell. */
   terminal: string;
-  /** The agent other than Claude Code that sent it ("Codex", "Cursor"), or "". */
+  /**
+   * The agent other than Claude Code that sent it ("Codex", "Cursor", or the
+   * name a tool gave with `nobi-hook --agent <name>`), or "".
+   */
   agent: string;
   tools: number;
   subagents: Set<string>;
@@ -91,11 +101,7 @@ export interface SessionUsage {
   at: number;
 }
 
-/** A claude.ai plan window: percent used and when it resets (ms). */
-export interface LimitWindow {
-  used: number;
-  resetsAt: number | null;
-}
+export type { LimitWindow, PlanLimits } from "./limits";
 
 export interface Approval {
   /** A permission request, or one of Claude's own questions or plans. */
@@ -158,10 +164,21 @@ export function needsHold(level: RiskLevel): boolean {
 /**
  * Whether a waiting request is low risk in every sense: as the engine scored it
  * and as the rules left it. Only these may go through the allow hotkey or a
- * batch click (Rust checks the same, C-2).
+ * batch click (Rust checks the same, C-2); a batch takes fewer (`isBatchable`).
  */
 export function isPlainLow(a: Approval): boolean {
   return a.kind === "permission" && a.risk.level === "low" && (a.risk.engineLevel ?? a.risk.level) === "low";
+}
+
+/**
+ * Whether one batch click may allow a waiting request: low in every sense, and
+ * shown whole in the batch row. A file write is not — its row would show the
+ * path, never what goes into the file — so it is answered on its own card,
+ * which shows the content (Rust checks the same, `pipe::Waiting::batchable`).
+ * The allow hotkey still covers it: it answers the card on screen.
+ */
+export function isBatchable(a: Approval): boolean {
+  return isPlainLow(a) && a.risk.kind !== "write";
 }
 
 /**
@@ -185,6 +202,48 @@ export function handBackTo(s: Session | undefined): HandBackPlace {
   return "terminal";
 }
 
+/** A path's last part: the file or folder it names. */
+export function lastPathComponent(p: string): string {
+  const cleaned = p.replace(/[\\/]+$/, "");
+  const idx = Math.max(cleaned.lastIndexOf("\\"), cleaned.lastIndexOf("/"));
+  return idx >= 0 ? cleaned.slice(idx + 1) : cleaned;
+}
+
+/** What a session's name is made from: the relay's event. */
+export interface NameSource {
+  /** The session's `/rename` or Claude Code's title for it (the relay, from the transcript). */
+  title?: string;
+  /** The folder the session started in (the relay, from the transcript). */
+  root?: string;
+  cwd?: string;
+  /** An agent other than Claude Code. */
+  agent?: string;
+}
+
+/**
+ * A session's name: its title, else the folder it started in — the agent may
+ * have moved into a subfolder since — under the agent's own name for any agent
+ * but Claude Code.
+ */
+export function sessionName(from: NameSource, generic: string): string {
+  const title = from.title?.trim();
+  if (title) return title;
+  const folder = lastPathComponent(from.root || from.cwd || "") || generic;
+  return from.agent ? `${from.agent} · ${folder}` : folder;
+}
+
+/**
+ * Whether the island shows session `id`'s news right now, so that a desktop
+ * notification about it would only say it twice. Only the open island counts
+ * — the compact pill never does (D4) — and only on the session list or that
+ * session's own page: the assistant, the agenda and widgets, the greeting,
+ * the recap and an approval card (it shows its own request alone) do not.
+ */
+export function showsSession(shown: { mode: IslandMode; view: IslandView; detailId: string | null }, id: string): boolean {
+  if (shown.mode !== "expanded") return false;
+  return shown.view === "overview" || (shown.view === "session" && shown.detailId === id);
+}
+
 type Listener = () => void;
 
 class AppState {
@@ -199,7 +258,9 @@ class AppState {
   sessions: Session[] = [];
   approvals: Approval[] = [];
   /** claude.ai plan limits from the newest status line, when Claude Code sent them. */
-  limits: { fiveHour: LimitWindow | null; sevenDay: LimitWindow | null; at: number } | null = null;
+  limits: PlanLimits | null = null;
+  /** The weekly recap on screen: its week (`starts`: the eight local midnights) and numbers. */
+  recap: { week: string; starts: number[]; data: Recap } | null = null;
   flash: Flash | null = null;
   /** A warning shown inside the card of one request (e.g. a refused synthetic click). */
   cardWarning: { requestId: string; text: string } | null = null;
@@ -213,6 +274,21 @@ class AppState {
    * offers no Allow on the island: it is decided where the hand-off sends it.
    */
   holdApprovals = true;
+  /**
+   * Which agents are connected (boot, then `hooks-changed`); null from a Rust
+   * that doesn't say, and in the browser preview.
+   */
+  hooks: HookConnections | null = null;
+
+  /**
+   * Whether any agent is connected, so a session can show up here. The stored
+   * `hooksInstalled` preference only stands in where Rust doesn't say: it is
+   * Claude Code's alone, and a save can bring back a value from before boot.
+   */
+  get hooked(): boolean {
+    const h = this.hooks;
+    return h ? h.claude || h.codex || h.cursor || h.gemini : this.settings.hooksInstalled;
+  }
 
   /** Cursor in window-logical pixels. */
   mouse = { x: 0, y: 0 };
@@ -249,6 +325,7 @@ class AppState {
       s = {
         id,
         name,
+        title: "",
         cwd,
         accent: this.nextAccent(cwd),
         state: "idle",
@@ -336,10 +413,10 @@ class AppState {
   /**
    * Waiting low-risk permission requests: what one batch click may allow. Low
    * as the engine scored it too — a rule that re-scored a request down to low
-   * does not make it batchable.
+   * does not make it batchable — and never a file write (`isBatchable`).
    */
   get lowApprovals(): Approval[] {
-    return this.approvals.filter(isPlainLow);
+    return this.approvals.filter(isBatchable);
   }
 
   removeApproval(requestId: string) {

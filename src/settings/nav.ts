@@ -1,6 +1,7 @@
 // Tab registry glue shared by the shell (main.ts) and the tabs, so tabs can ask
 // for a re-render or jump elsewhere without importing the shell.
 
+import type { AgentProvider } from "../core/bridge";
 import type { IconName } from "./icons";
 
 export type TabId = "genel" | "claude" | "chatgpt" | "ajanlar" | "prompts" | "guvenlik" | "kurallar" | "bildirimler" | "gecmis" | "hakkinda";
@@ -41,6 +42,8 @@ export const app = {
   hookPath: "",
   systemLang: "en" as "tr" | "en",
   hooksLost: false,
+  /** Codex and Cursor connections the move from Nöbetçi took out (agent-state.ts `lostInMove`). */
+  agentsLost: [] as AgentProvider[],
   fullscreenSupported: true,
   /**
    * The island may approve HIGH and CRITICAL with a hold. Not on Linux, where a
@@ -55,6 +58,8 @@ let impl = {
   go: (_tab: TabId) => {},
   current: (): TabId => "genel",
   badges: () => {},
+  focusPage: () => {},
+  announce: (_text: string) => {},
 };
 
 export function setNav(i: typeof impl) {
@@ -72,6 +77,19 @@ export function go(tab: TabId) {
 
 export function currentTab(): TabId {
   return impl.current();
+}
+
+/** Gives the keyboard to the page: the current tab's button in the sidebar. */
+export function focusPage() {
+  impl.focusPage();
+}
+
+/**
+ * Says what an action came to (saved, cancelled, sent) to a screen reader.
+ * The note on the tab says the same, but as a note it is not read out.
+ */
+export function announce(text: string) {
+  impl.announce(text);
 }
 
 /** Refresh the sidebar badges (rule count, hook warnings). */

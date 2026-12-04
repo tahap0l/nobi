@@ -3,9 +3,11 @@
 Thanks for helping the owl keep watch. Bug reports, false positives, new risk rules, translations
 and code are all welcome.
 
+> [!IMPORTANT]
+> **Security problems** go through private reporting, not issues — see [SECURITY.md](SECURITY.md).
+
 Before you start:
 
-- **Security problems** go through private reporting, not issues — see [SECURITY.md](SECURITY.md).
 - **A command scored too high or too low?** Open a
   [risk rule issue](https://github.com/tahap0l/nobi/issues/new?template=risk_rule.yml). That's
   one of the most useful contributions there is.
@@ -16,12 +18,19 @@ Before you start:
 Code, comments, commit messages and pull requests are in English. Issues and discussions are
 welcome in English or Turkish.
 
+**Contents** — [Setting up](#setting-up) · [Everyday commands](#everyday-commands) ·
+[Trying changes without Claude Code](#trying-changes-without-claude-code) ·
+[Where things live](#where-things-live) · [The ground rules](#the-ground-rules) ·
+[Proposing a risk rule](#proposing-a-risk-rule-or-reporting-a-false-positive) ·
+[Commits and pull requests](#commits-and-pull-requests) ·
+[Releasing](#releasing-maintainers)
+
 ## Setting up
 
 On **Windows 10 or 11** (64-bit) you need:
 
 - [Rust](https://rustup.rs), stable, with the MSVC toolchain (`rustup` installs it by default);
-- Node.js 22 or newer (CI uses 22);
+- Node.js 22.12 or newer (CI uses 22);
 - the [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with
   the "Desktop development with C++" workload;
 - the Microsoft Edge WebView2 runtime (already part of Windows 11 and current Windows 10).
@@ -31,9 +40,9 @@ On **macOS 11 or later** you need:
 - the Xcode Command Line Tools (`xcode-select --install`);
 - [Rust](https://rustup.rs), stable, plus both Apple targets for the universal build:
   `rustup target add aarch64-apple-darwin x86_64-apple-darwin`;
-- Node.js 22 or newer.
+- Node.js 22.12 or newer.
 
-On **Linux** (x86-64) you need Rust, stable, Node.js 22 or newer and the WebKitGTK development
+On **Linux** (x86-64) you need Rust, stable, Node.js 22.12 or newer and the WebKitGTK development
 packages; on Debian and Ubuntu:
 
 ```sh
@@ -59,6 +68,11 @@ the app, and the app's build script stops if the file isn't there — so on a fr
 `cargo clippy` fails until it exists. `npm test`, `npm run dev`, `npm run tauri dev`,
 `npm run build` and the `pack` scripts build it for you, which also means they all need Rust.
 
+`npm run build` also writes `public/THIRD-PARTY-NOTICES.txt` (`scripts/third-party-notices.mjs`):
+every crate the programs are built from on Windows, macOS and Linux, from `cargo metadata`, with
+its license text. The file is generated, not checked in. A build stops when a crate has no text
+the script can find; `npm run dev` only warns, and writes a stub when cargo can't list the crates.
+
 A custom `CARGO_TARGET_DIR` (or a `target-dir` in a cargo config) works: the relay still goes to
 `<repo>/target/release`, where the bundle configs look for it, and `scripts/pack.mjs` finds the
 bundles wherever cargo put them. On a Mac, every bundle — not just `npm run pack:mac` — makes the
@@ -71,7 +85,7 @@ app without an installer, run `npm run tauri build -- --no-bundle`, which builds
 `dist/` and turns the feature on, or do the same by hand:
 
 ```sh
-npm run build                                                      # the relay, then the pages into dist/
+npm run build                                                      # the relay, the license list, then the pages into dist/
 cargo build --release -p nobi --features tauri/custom-protocol  # → target/release/nobi
 ```
 
@@ -84,10 +98,12 @@ The `pack` scripts build the app the same way before they bundle it.
 | `npm run dev` | Builds the relay (so it needs Rust), then serves the UI alone in a browser at `http://127.0.0.1:1420`, with demo data. |
 | `npx vite` | The same browser preview without building the relay: no Rust involved. |
 | `npm run tauri dev` | The real app (debug build) with live reload. |
-| `npm test` | Every Rust test: risk engine, rules, history, relay, hooks installer, redaction, quiet hours… |
+| `npm test` | Every Rust test: risk engine, rules, history, relay, hooks installer, redaction, quiet hours… It also holds the approval card's marker list (`src/ui/reveal.ts`) and the repository scan to every character the engine scores, and reads the pages' sources against Rust (`contract.rs`): command names and argument keys, which window calls what, the values both sides keep a copy of, the error codes Settings puts in words, and the formats in `tests/fixtures/` (the reviewed diff, the rule tester's inputs, the history's day boundaries). |
+| `npm run test:ts` | The front-end tests in `tests/*.test.mjs`: Node's own test runner on the TypeScript sources, with no build step and no extra packages (Node 22.18 or newer). They cover the pure modules — the island's state machine, which call a result belongs to, the cards a reload brings back, the agenda's dates and the calendar's week across clock changes, the assistant's commands in either case, the history's day boundaries — the card's plan and question views on a small stand-in DOM (`tests/fake-dom.mjs`), and check that every message exists in Turkish and English with the same placeholders. The cases in `tests/fixtures/` are read by both sides: Rust's output there is checked by `contract.rs`, the pages' reading of it here. |
 | `npm run lint` | `cargo clippy --workspace --all-targets -- -D warnings`, then `tsc --noEmit`. |
 | `npm run fmt` | `cargo fmt --all` (settings in `rustfmt.toml`: 120 columns). |
-| `npm run check:invisible` | Fails if any text file git tracks — source, scripts, `.nsi`, `.ps1`, `.xml`, `.plist` and the rest — contains zero-width, bidirectional or other invisible or control characters. |
+| `npm run check:invisible` | Fails if any file git tracks — source, scripts, `.nsi`, `.ps1`, `.xml`, `.plist` and the rest; only images are skipped — contains zero-width, bidirectional, variation-selector or other invisible or control characters, or is not UTF-8. |
+| `npm run check:dom` | Fails if the front end (`src/` and the three window pages) writes markup into a page — `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `srcdoc`, `createContextualFragment`, `setHTMLUnsafe` or `DOMParser` — outside a comment. |
 | `npm run pack` | Windows: builds the installer into `release\Nobi-<version>-setup.exe`. |
 | `npm run pack:store:offline` | Windows: the Microsoft Store variant with the offline WebView2 installer, into `release/store/` (see [docs/microsoft-store.md](docs/microsoft-store.md)). |
 | `npm run pack:mac` | macOS: builds the universal disk image into `release/Nobi-<version>-macos-universal.dmg`. |
@@ -99,20 +115,24 @@ Before you open a pull request, run what CI runs:
 
 ```powershell
 npm run check:invisible
+npm run check:dom
 npx tsc --noEmit
+npm run test:ts
 cargo fmt --all --check
 npm run lint
 npm test
 ```
 
 CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the same checks as separate steps
-on `windows-latest` and, apart from formatting and the front-end checks, on `macos-latest` and
-`ubuntu-22.04`, then builds the Windows installer, the macOS disk image and the Linux packages and
-keeps them as workflow artifacts; on Linux it also checks that the AppImage carries its audio
-plugins. Code that only one OS compiles is easy to break from the others: if you touch
-`#[cfg(windows)]`, `#[cfg(target_os = "macos")]` or `#[cfg(target_os = "linux")]` code, check CI's
-run on all three. A separate workflow ([`.github/workflows/audit.yml`](.github/workflows/audit.yml))
-runs `cargo audit` whenever the Rust dependencies change and once a week.
+on `windows-latest` and, apart from formatting, the invisible-character check and the typecheck, on
+`macos-latest` and `ubuntu-22.04`, then builds the Windows installer, the macOS disk image and the
+Linux packages and keeps them as workflow artifacts; on Linux it also checks that the AppImage
+carries its audio plugins. Code that only one OS compiles is easy to break from the others: if you
+touch `#[cfg(windows)]`, `#[cfg(target_os = "macos")]` or `#[cfg(target_os = "linux")]` code, check
+CI's run on all three. A separate workflow
+([`.github/workflows/audit.yml`](.github/workflows/audit.yml)) runs `cargo audit` whenever the Rust
+dependencies change and once a week; it fails on a known vulnerability and on a release its authors
+yanked.
 
 ## Trying changes without Claude Code
 
@@ -221,8 +241,9 @@ src-tauri/src/
   redact.rs            secret masking for the history and notifications
   audit.rs             history: append, query, statistics, CSV/JSON export
   hooks.rs             ~/.claude/settings.json: preview, backup, install, removal
-  agent_hooks.rs       the same for Codex and Cursor
+  agent_hooks.rs       the same for Codex, Cursor and Gemini CLI
   settings.rs          preferences, defaults and the limits they're clamped to
+  contract.rs          tests only: the pages against Rust (commands, arguments, windows, copied values, tests/fixtures/)
   i18n.rs              Turkish/English for text produced in Rust
   widgets.rs · widgets/  media (SMTC, MPRIS, AppleScript), system load, weather
   agenda.rs · assistant.rs · prompts.rs · buddy.rs
@@ -237,7 +258,7 @@ src/
   i18n/                i18n core and the island's strings
   settings/            the settings window, its tabs, strings and mock data
 website/               the website (GitHub Pages)
-scripts/               packaging, icons, screenshots, the invisible-character check
+scripts/               packaging, icons, screenshots, the license list, the invisible-character check
 ```
 
 ## The ground rules
@@ -249,12 +270,14 @@ useful it is otherwise.
 
 Claude Code runs the relay on every hook event, so the relay must be fast and must give up
 gracefully. If the app isn't running, the relay exits at once without output. It waits for a busy
-pipe for at most 300 ms, and an event nobody waits on gets a hard 2-second budget. Only a
-permission request waits for an answer, and only once the island has confirmed that the card is
-on screen or queued (800 ms); the app lets go after 108 s and the relay after 110 s. Every
-failure ends the same way: no output, and Claude Code asks in the terminal. For Cursor, "no
-decision" is an explicit `ask`, so Cursor asks the user itself; its hooks stay fail-closed for a
-relay that can't run.
+pipe (Windows) or a full listen queue (Linux; macOS refuses one at once) for at most 300 ms, and an
+event nobody waits on gets a hard 2-second budget. Only a permission request waits for an answer,
+and only once the island has confirmed that the card is on screen or queued (800 ms); the app lets
+go after 108 s and the relay after 110 s. An app that is frozen — suspended, or stopped in a
+debugger — still has its connections queued by the system but answers nothing, so a permission
+request then waits the relay's full 110 s. Every failure ends the same way: no output, and Claude
+Code asks in the terminal. For Cursor, "no decision" is an explicit `ask`, so Cursor asks the user
+itself; its hooks stay fail-closed for a relay that can't run.
 
 Two kinds of `PreToolUse` wait like a permission request, with the same budget: in the Claude
 desktop app, which never runs `PermissionRequest`, a tool that would ask (`desktop_gate` in
@@ -340,7 +363,7 @@ the island is hidden, and keep looping CSS animations inside `#island[data-mode=
 
 The owl, the icons and the sounds are Nobi's own. Sounds are synthesised in code
 (`src/core/sound.ts`) and the icons are generated by `scripts/gen-icons.mjs`. Don't import
-anything from Coucou's Mochi character, icons or sounds: they are not MIT-licensed.
+another project's characters, icons or sounds.
 
 ### 11. Turkish and English, everywhere
 
@@ -364,8 +387,10 @@ help with the translation.
 
 Nobi flags zero-width, bidirectional and other invisible control characters as an obfuscation
 trick, so its own files must be free of them. If a test or a pattern needs one, write it as a
-Unicode escape sequence, never as the raw character. `npm run check:invisible` (and CI) scans
-every text file git tracks and will tell you.
+Unicode escape sequence, never as the raw character. `npm run check:invisible` (and CI) reads
+every file git tracks except images, whether or not git calls it text, and will tell you. Files are
+UTF-8 (save a PowerShell script as UTF-8, not UTF-16); the one invisible character allowed is an
+emoji's own presentation selector (U+FE0F right after the emoji).
 
 ### 13. Three platforms
 
@@ -429,7 +454,10 @@ like the rest of the project.
    `package-lock.json` too), in `[workspace.package]` in `Cargo.toml`, and in
    `src-tauri/tauri.conf.json`. Run `cargo check` so `Cargo.lock` follows.
 2. Move the **Unreleased** entries in `CHANGELOG.md` into a new `## [x.y.z] - YYYY-MM-DD` section
-   and update the comparison links at the bottom.
+   and update the comparison links at the bottom. If the privacy policy changed, `PRIVACY.md` and
+   `website/privacy.html` say the same, with the same date; once a release is code-signed, the
+   signing-status notes in `README.md`, `README.tr.md`, `CODE_SIGNING_POLICY.md` and
+   `website/code-signing.html` say from which version.
 3. Commit, and get the commit onto `main`.
 4. Start the release by hand: **Actions → Release → Run workflow**, on `main`, with the tag
    `vx.y.z`. Don't push the tag yourself: the workflow creates it on the commit it built. This is

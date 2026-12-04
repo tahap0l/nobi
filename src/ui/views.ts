@@ -10,17 +10,24 @@ import type { OwlEmote, OwlMood } from "../baykus/owl";
 import {
   IslandBridge, type Anchor, type DecisionOptions, type InteractiveResponse, type RiskAssessment, type RiskLevel,
 } from "../core/bridge";
+import { busiestDay } from "../core/recap";
 import { Sound } from "../core/sound";
 import {
-  LEVEL_ORDER, SESSION_QUIET_MS, State, handBackTo, isPlainLow, needsHold, terminalOnly,
+  LEVEL_ORDER, SESSION_QUIET_MS, State, handBackTo, isBatchable, isPlainLow, needsHold, terminalOnly,
   type Approval, type FlashTone, type IslandView, type Session, type SessionState,
 } from "../core/state";
-import { placed, t } from "../i18n/island";
+import { fmtNum, getLang } from "../i18n/core";
+import { placed, t, type HandBackPlace } from "../i18n/island";
 import { HEADER_H, PANEL_H } from "../island/layout";
 import { clear, h, icon } from "./dom";
+import { reveal as appendRevealed } from "./island-reveal";
+import { accelText } from "./keys";
 import { LEVEL_LABEL } from "./labels";
 import { SPARK_ICON, buildAssistant } from "./assistant";
-import { changeList, limitSummary, planView, questionForm, usageView, type QuestionForm } from "./interactive";
+import { changeList, limitChip, limitSummary, usageView } from "./interactive";
+import { planView } from "./plan";
+import { questionForm, type QuestionForm } from "./questions";
+import { findingMarks, prettyJson, type Shown } from "./target-box";
 import { buildWidgets, compactWidgetSummary, widgetHeight } from "./widgets";
 
 export interface ViewHost {
@@ -46,13 +53,22 @@ export interface ViewActions {
   forgetSession(id: string): void;
   openSettings(tab?: string): void;
   collapse(): void;
+  /**
+   * Sets the waiting card aside ("Later"): the island folds to the pill and
+   * the request keeps waiting; a click on the pill brings the card back.
+   */
+  foldApproval(): void;
   togglePause(): void;
   toggleDnd(): void;
   /** The assistant view, with the keyboard. */
   openAssistant(): void;
+  /** The assistant, set to start a new Claude Code session (in `folder` when given). */
+  newSession(folder?: string): void;
   /** Hold a mood on the mascot while the assistant works; null lets go. */
   assistantMood(m: OwlMood | null): void;
   react(e: OwlEmote): void;
+  /** Asks Rust whether it is quiet now (quiet hours, do-not-disturb, a full-screen app). */
+  refreshQuiet(): Promise<void>;
 }
 
 // ── Labels ────────────────────────────────────────────────────────────────────
@@ -110,6 +126,7 @@ const ICON = {
   play: "M6 4l14 8-14 8z",
   moon: "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z",
   folder: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
+  plus: "M12 5v14M5 12h14",
   window: "M3 5h18v14H3zM3 9h18",
   back: "M15 18l-6-6 6-6",
   trash: "M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14",
@@ -118,6 +135,7 @@ const ICON = {
   alert: "M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z",
   info: "M12 16v-4M12 8h.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z",
   chevron: "M6 9l6 6 6-6",
+  foldUp: "M6 15l6-6 6 6",
   stop: "M6 6h12v12H6z",
   rule: "M4 6h16M4 12h10M4 18h6",
   forward: "M9 18l6-6-6-6",
@@ -125,27 +143,32 @@ const ICON = {
 
 // ── Mini owls (session rows and the compact island) ───────────────────────────
 
-const minis = new Set<{ canvas: HTMLCanvasElement; session: Session }>();
+type Mini = { canvas: HTMLCanvasElement; session: Session; size: number };
+
+const minis = new Set<Mini>();
 
 function miniCanvas(session: Session, size: number): HTMLCanvasElement {
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
   const canvas = h("canvas", { class: "mini-owl" });
-  canvas.width = Math.round(size * dpr);
-  canvas.height = Math.round(size * dpr);
   canvas.style.width = `${size}px`;
   canvas.style.height = `${size}px`;
-  const m = { canvas, session };
+  const m = { canvas, session, size };
   minis.add(m);
   // Drawn right away: the frame loop may already be asleep when a row is rebuilt.
   paintMini(m, performance.now() / 1000);
   return canvas;
 }
 
-function paintMini(m: { canvas: HTMLCanvasElement; session: Session }, t: number) {
+function paintMini(m: Mini, t: number) {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
+  // Sized for the display's scale as it is drawn: the window may have moved.
+  const px = Math.round(m.size * dpr);
+  if (m.canvas.width !== px) {
+    m.canvas.width = px;
+    m.canvas.height = px;
+  }
   const ctx = m.canvas.getContext("2d");
   if (!ctx) return;
-  const size = m.canvas.width / dpr;
+  const size = m.size;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, size, size);
   drawOwlMini(ctx, size / 2, size / 2, size, sessionMood(m.session, Date.now()), m.session.accent, t);
@@ -175,7 +198,18 @@ function buildHeader(actions: ViewActions): ViewHost {
     { class: "icon-btn hdr-assistant", title: t("hdr.assistant"), onclick: () => actions.openAssistant() },
     icon(SPARK_ICON),
   );
-  const closeBtn = h("button", { class: "icon-btn", title: t("hdr.close"), onclick: () => actions.collapse() }, icon(ICON.close));
+  // While a request waits, ✕ becomes "Later": it folds the card away, and the
+  // request keeps waiting (A-13).
+  const closeBtn = h(
+    "button",
+    {
+      class: "icon-btn",
+      title: t("hdr.close"),
+      onclick: () => (State.approvals.length ? actions.foldApproval() : actions.collapse()),
+    },
+    icon(ICON.close),
+  );
+  let closeHeld = false;
   const el = h(
     "div",
     { id: "header" },
@@ -200,7 +234,15 @@ function buildHeader(actions: ViewActions): ViewHost {
       const waiting = State.approvals.length;
       const quiet = State.settings.dnd ? "dnd" : State.quiet;
       const limit = limitSummary(State.limits);
-      const next = `${n}|${waiting}|${State.paused}|${quiet}|${limit}`;
+      // A passing message (a session finished, failed or waits, a rate limit, a
+      // rule's deny) is the pill's to show: while the island is open, the header
+      // says it in place of the counts until it passes (the flash timer's
+      // notify brings them back). Not over a card, whose foot line shows its
+      // own refusals, nor over the greeting.
+      const f = State.flash;
+      const flash = f && f.until > Date.now() && State.view !== "approval" && State.view !== "greeting" ? f : null;
+      const said = flash ? `${flash.until}|${flash.tone}|${flash.text}` : "";
+      const next = `${n}|${waiting}|${State.paused}|${quiet}|${limit}|${said}`;
       if (next === key) return;
       key = next;
       const parts: string[] = [n === 0 ? t("hdr.noSessions") : t("hdr.sessions", { n })];
@@ -208,19 +250,25 @@ function buildHeader(actions: ViewActions): ViewHost {
       if (limit) parts.push(limit);
       if (State.paused) parts.push(t("hdr.paused"));
       if (quiet) parts.push(t("hdr.quiet", { why: quietLabel(quiet) }));
-      status.textContent = parts.join(" · ");
-      status.classList.toggle("warn", waiting > 0);
+      status.textContent = flash ? flash.text : parts.join(" · ");
+      status.title = flash ? flash.text : "";
+      if (flash) status.dataset.tone = flash.tone;
+      else delete status.dataset.tone;
+      status.classList.toggle("warn", !flash && waiting > 0);
       dndBtn.classList.toggle("on", State.settings.dnd);
       dndBtn.title = State.settings.dnd ? t("hdr.dndOn") : t("hdr.dnd");
       clear(pauseBtn);
       pauseBtn.append(icon(State.paused ? ICON.play : ICON.pause));
       pauseBtn.title = State.paused ? t("hdr.resume") : t("hdr.pause");
-      // While a request waits the island stays open, and the assistant waits its
-      // turn: the two buttons say so instead of looking as if they would act (A-13).
+      // While a request waits the assistant waits its turn, and ✕ only sets the
+      // card aside: the two buttons say so (A-13).
       const held = waiting > 0;
-      closeBtn.classList.toggle("blocked", held);
-      closeBtn.setAttribute("aria-disabled", String(held));
-      closeBtn.title = held ? t("ap.closeBlocked") : t("hdr.close");
+      if (held !== closeHeld) {
+        closeHeld = held;
+        closeBtn.replaceChildren(icon(held ? ICON.foldUp : ICON.close));
+      }
+      closeBtn.title = held ? t("ap.later") : t("hdr.close");
+      closeBtn.setAttribute("aria-label", closeBtn.title);
       assistantBtn.classList.toggle("deferred", held);
       assistantBtn.title = held ? t("ap.assistantLater") : t("hdr.assistant");
     },
@@ -245,6 +293,11 @@ const LIST_TOP_GUESS = 190;
 function isStale(session: Session, now: number): boolean {
   const active = session.state === "working" || session.state === "thinking";
   return active && now - session.lastEventAt >= SESSION_QUIET_MS;
+}
+
+/** A session name's tooltip: the whole title, which the row may cut, and the folder. */
+function nameTip(s: Session): string {
+  return s.title ? `${s.name}\n${s.cwd}` : s.cwd;
 }
 
 function sessionLabel(session: Session, now: number): string {
@@ -292,7 +345,10 @@ interface SessionRow {
 
 function buildOverview(actions: ViewActions): ViewHost {
   const list = h("div", { class: "sessions" });
-  const widgets = buildWidgets("overview", actions.openSettings, { react: actions.react });
+  const widgets = buildWidgets("overview", actions.openSettings, {
+    react: actions.react,
+    checkQuiet: () => actions.refreshQuiet(),
+  });
   const search = h("input", {
     class: "session-search", type: "search", placeholder: t("ov.search"),
     "aria-label": t("ov.search"), autocomplete: "off", spellcheck: "false",
@@ -396,7 +452,7 @@ function buildOverview(actions: ViewActions): ViewHost {
     const cls = `session state-${s.state}${State.paused ? " paused" : isStale(s, now) ? " stale" : ""}`;
     if (r.el.className !== cls) r.el.className = cls;
     if (r.name.textContent !== s.name) r.name.textContent = s.name;
-    r.name.title = s.cwd;
+    r.name.title = nameTip(s);
     const label = sessionLabel(s, now);
     if (r.state.textContent !== label) r.state.textContent = label;
     const since = ago(now - s.lastEventAt);
@@ -495,6 +551,11 @@ function buildSession(actions: ViewActions): ViewHost {
   const openDiffs = new Set<string>();
   const goBtn = h("button", { class: "btn btn-small" }, icon(ICON.window, 13), ` ${t("sd.goto")}`);
   const folderBtn = h("button", { class: "btn btn-small btn-ghost" }, icon(ICON.folder, 13), ` ${t("sd.folder")}`);
+  const newBtn = h(
+    "button",
+    { class: "btn btn-small btn-ghost", title: t("sd.newSessionTitle"), "aria-label": t("sd.newSessionTitle") },
+    icon(ICON.plus, 13),
+  );
   const forgetBtn = h("button", { class: "btn btn-small btn-ghost", title: t("sd.forget") }, icon(ICON.trash, 13));
   const el = h(
     "div",
@@ -509,6 +570,7 @@ function buildSession(actions: ViewActions): ViewHost {
       h("span", { class: "grow" }),
       goBtn,
       folderBtn,
+      newBtn,
       forgetBtn,
     ),
     meta,
@@ -525,6 +587,11 @@ function buildSession(actions: ViewActions): ViewHost {
     if (s?.cwd) actions.openFolder(s.cwd);
   });
   forgetBtn.addEventListener("click", () => shownId && actions.forgetSession(shownId));
+  // Another session in the same project, from the assistant's Claude Code target.
+  newBtn.addEventListener("click", () => {
+    const s = State.session(shownId);
+    actions.newSession(s?.cwd || undefined);
+  });
 
   // Esc goes back, as it does from the assistant. Wherever the focus is on the
   // page (a click on the view leaves it on the body); a later relocalised copy
@@ -554,10 +621,12 @@ function buildSession(actions: ViewActions): ViewHost {
         key = "";
       }
       name.textContent = s.name;
-      name.title = s.cwd;
+      name.title = nameTip(s);
       state.textContent = sessionLabel(s, Date.now());
       state.className = `session-state st-${s.state}`;
       goBtn.style.display = s.parents.length ? "" : "none";
+      // Only Claude Code's own sessions: another agent's folder is its business.
+      newBtn.style.display = s.cwd && !s.agent ? "" : "none";
       goBtn.title = s.terminal ? t("sd.gotoTitle", { terminal: s.terminal }) : t("sd.gotoTitleAny");
 
       // Every step's text is in the key: an earlier one can change too (an answer
@@ -627,8 +696,17 @@ function buildSession(actions: ViewActions): ViewHost {
 function buildEmpty(actions: ViewActions): ViewHost {
   const hint = h("span", { class: "empty-hint" });
   const setup = h("button", { class: "btn btn-primary", text: t("empty.install"), onclick: () => actions.openSettings("claude") });
-  const widgets = buildWidgets("empty", actions.openSettings, { react: actions.react });
-  const status = h("div", { class: "empty-status" }, h("strong", { text: t("empty.title") }), hint, setup);
+  const start = h(
+    "button",
+    { class: "btn btn-small btn-ghost", title: t("empty.startTitle"), onclick: () => actions.newSession() },
+    icon(ICON.plus, 13),
+    ` ${t("empty.start")}`,
+  );
+  const widgets = buildWidgets("empty", actions.openSettings, {
+    react: actions.react,
+    checkQuiet: () => actions.refreshQuiet(),
+  });
+  const status = h("div", { class: "empty-status" }, h("strong", { text: t("empty.title") }), hint, setup, start);
   const el = h("div", { class: "view view-empty" }, status, widgets.el);
   return {
     el,
@@ -637,9 +715,11 @@ function buildEmpty(actions: ViewActions): ViewHost {
     tick: widgets.refresh,
     sync() {
       widgets.refresh();
-      const hooked = State.settings.hooksInstalled;
+      const hooked = State.hooked;
       hint.textContent = hooked ? t("empty.hooked") : t("empty.unhooked");
       setup.style.display = hooked ? "none" : "";
+      // A session started from here shows up only through the hooks.
+      start.style.display = hooked ? "" : "none";
     },
   };
 }
@@ -649,12 +729,18 @@ function buildEmpty(actions: ViewActions): ViewHost {
 /**
  * How long a card — or a control on it that has just moved — ignores presses,
  * so a click meant for what was there before never lands on it (C-1). Rust
- * refuses an allow within 350 ms of the card coming up; the card waits a little
- * longer, so its own wait always covers Rust's.
+ * refuses an allow within 350 ms of the card coming up, and takes no press that
+ * began within this time as a click (pipe.rs `ARMED_AFTER`, the same 400 ms:
+ * keep them together), so a press the card ignored backs nothing later.
  */
 const ARM_MS = 400;
 /** A decision is on its way to Rust: the card takes no second one meanwhile. */
 const SENDING_MS = 1500;
+/**
+ * How far past Allow's edge a held press may stray before the hold lets go —
+ * the slack Rust gives a press on the button's very edge (pipe.rs ANCHOR_SLACK).
+ */
+const HOLD_SLACK = 4;
 /** The card's tallest: the island's cap (layout.ts) less the header and the gap under the card. */
 const CARD_MAX_H = PANEL_H - 8 - HEADER_H - 12;
 /** The strip at the bottom of the card's body that its "there's more" cue and fade take. */
@@ -666,207 +752,12 @@ const BODY_CUE_ROOM = 32;
  */
 const MIN_BOX_H = 72;
 
-/**
- * What would hide something on the card: runs of blank lines or spaces long
- * enough to push the rest of a command out of sight, a Windows line break (shown
- * as a plain one), and every character that draws nothing — or nothing like
- * itself — but still reaches the program: controls other than tab and newline,
- * format characters (bidi controls, zero-width spaces and joiners, the soft
- * hyphen, tag characters…), variation selectors, blank-looking letters, line and
- * paragraph separators, and every space that is not a plain one.
- */
-const HIDDEN =
-  /(?:\r?\n[ \t]*){4,}|[ \t]{40,}|\r\n|[\u0000-\u0008\u000B-\u001F\u007F-\u009F\p{Cf}\u00A0\u034F\u115F\u1160\u1680\u17B4\u17B5\u180B-\u180F\u2000-\u200A\u2028\u2029\u202F\u205F\u2800\u3000\u3164\uFE00-\uFE0F\uFFA0\u{E0100}-\u{E01EF}]/gu;
-const BIDI = /[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/;
-const CONTROL = /[\u0000-\u001F\u007F-\u009F]/;
-const ODD_SPACE = /[\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000]/;
-/**
- * Emoji, by block. Spelled out rather than \p{Extended_Pictographic}, which the
- * oldest WebKit the app runs on (Safari 14) may not know: a regex it cannot
- * parse would stop the whole island. Missing one only marks a joiner.
- */
-const PICTOGRAPH = /^[\u00A9\u00AE\u203C\u2049\u2122\u2139\u2194-\u21FF\u2300-\u23FF\u24C2\u25A0-\u27BF\u2900-\u297F\u2B00-\u2BFF\u3030\u303D\u3297\u3299\u{1F000}-\u{1FAFF}]$/u;
-const SKIN_TONE = /^[\u{1F3FB}-\u{1F3FF}]$/u;
-
-/** The character — a whole code point — that ends at `end`. */
-function charBefore(text: string, end: number): string {
-  if (end <= 0) return "";
-  const lo = text.charCodeAt(end - 1);
-  const hi = end >= 2 ? text.charCodeAt(end - 2) : 0;
-  return lo >= 0xdc00 && lo <= 0xdfff && hi >= 0xd800 && hi <= 0xdbff ? text.slice(end - 2, end) : text[end - 1];
-}
-
-/**
- * A joiner or presentation selector inside an emoji (woman + ZWJ + laptop, a heart
- * with VS16, the keycap 1) is how the emoji is drawn, not something hidden: it stays.
- */
-function emojiGlue(text: string, at: number, ch: string): boolean {
-  if (ch === "\uFE0F" || ch === "\uFE0E") {
-    const prev = charBefore(text, at);
-    return PICTOGRAPH.test(prev) || /^[0-9#*]$/.test(prev);
-  }
-  if (ch !== "\u200D") return false;
-  let prev = charBefore(text, at);
-  if (prev === "\uFE0F" || SKIN_TONE.test(prev)) prev = charBefore(text, at - prev.length);
-  const next = text.codePointAt(at + 1);
-  return PICTOGRAPH.test(prev) && next !== undefined && PICTOGRAPH.test(String.fromCodePoint(next));
-}
-
-function hiddenMarker(text: string, title: string): HTMLElement {
-  return h("span", { class: "hidden-char", title, text });
-}
-
-/**
- * Appends `text`, making what would hide something visible: every invisible,
- * direction-changing or control character becomes a ⟦U+XXXX⟧ marker (the
- * boxes also lay text out strictly left to right, so nothing can reorder it).
- */
-function appendRevealed(parent: Node, text: string) {
-  let i = 0;
-  for (const m of text.matchAll(HIDDEN)) {
-    const run = m[0];
-    const at = m.index;
-    if (emojiGlue(text, at, run)) continue;
-    parent.appendChild(document.createTextNode(text.slice(i, at)));
-    i = at + run.length;
-    if (run === "\r\n") {
-      parent.appendChild(document.createTextNode("\n"));
-    } else if (run.includes("\n")) {
-      // Keep one line break either side so the text stays readable, and say how
-      // many blank lines there were. The run ends with the next line's own
-      // indentation, which stays: the card keeps the code's shape (island-ui#4).
-      const blank = Math.max(1, (run.match(/\n/g) ?? []).length - 1);
-      const indent = /[ \t]*$/.exec(run)?.[0] ?? "";
-      parent.appendChild(document.createTextNode("\n"));
-      parent.appendChild(hiddenMarker(t("ap.blankLines", { n: blank }), t("ap.hiddenChar")));
-      parent.appendChild(document.createTextNode("\n"));
-      if (indent.length >= 40) parent.appendChild(hiddenMarker(t("ap.spaces", { n: indent.length }), t("ap.hiddenChar")));
-      else if (indent) parent.appendChild(document.createTextNode(indent));
-    } else if (/^[ \t]{2,}$/.test(run)) {
-      parent.appendChild(hiddenMarker(t("ap.spaces", { n: run.length }), t("ap.hiddenChar")));
-    } else {
-      const code = run.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0");
-      const title = BIDI.test(run)
-        ? t("ap.bidiChar")
-        : CONTROL.test(run)
-          ? t("ap.controlChar")
-          : ODD_SPACE.test(run)
-            ? t("ap.oddSpace")
-            : t("ap.hiddenChar");
-      parent.appendChild(hiddenMarker(`⟦U+${code}⟧`, title));
-    }
-  }
-  parent.appendChild(document.createTextNode(text.slice(i)));
-}
-
-/** A target as its box shows it, and where each character of the original went. */
-interface Shown {
-  text: string;
-  /** Index in `text` of each character of the original; null when nothing moved. */
-  map: number[] | null;
-}
-
-/**
- * JSON arguments laid out one value per line, for reading. Only whitespace is
- * added: every token stays exactly as sent (a long number is never rounded
- * through JSON.parse), so what the box shows is still what runs.
- */
-function prettyJson(src: string): Shown | null {
-  if (!/^[[{]/.test(src) || src.length > 200_000) return null;
-  try {
-    JSON.parse(src);
-  } catch {
-    return null;
-  }
-  let out = "";
-  let depth = 0;
-  let inString = false;
-  const map: number[] = new Array(src.length + 1);
-  const newline = () => {
-    out += `\n${"  ".repeat(Math.max(0, depth))}`;
-  };
-  for (let i = 0; i < src.length; i++) {
-    const c = src[i];
-    if (inString) {
-      map[i] = out.length;
-      out += c;
-      if (c === "\\" && i + 1 < src.length) {
-        map[++i] = out.length;
-        out += src[i];
-      } else if (c === '"') {
-        inString = false;
-      }
-      continue;
-    }
-    if (c === " " || c === "\t" || c === "\n" || c === "\r") {
-      map[i] = out.length;
-      continue;
-    }
-    if (c === "}" || c === "]") {
-      depth--;
-      newline();
-    }
-    map[i] = out.length;
-    out += c;
-    if (c === '"') {
-      inString = true;
-    } else if (c === ":") {
-      out += " ";
-    } else if (c === ",") {
-      newline();
-    } else if (c === "{" || c === "[") {
-      let k = i + 1;
-      while (k < src.length && /\s/.test(src[k])) k++;
-      if (src[k] === (c === "{" ? "}" : "]")) {
-        // {} and [] stay on one line.
-        for (let s = i + 1; s < k; s++) map[s] = out.length;
-        map[k] = out.length;
-        out += src[k];
-        i = k;
-      } else {
-        depth++;
-        newline();
-      }
-    }
-  }
-  map[src.length] = out.length;
-  return { text: out, map };
-}
-
-const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-/**
- * Where a finding's excerpt is in `text`: case-insensitive, but matched on the
- * text itself, so the offsets are right even after a dotted İ (which lower-cases
- * to two characters). In JSON a string's quotes and backslashes are escaped.
- */
-function locate(text: string, needle: string, json: boolean): [number, number] | null {
-  const forms = json ? [needle, JSON.stringify(needle).slice(1, -1)] : [needle];
-  for (const form of forms) {
-    const m = new RegExp(escapeRe(form), "iu").exec(text);
-    if (m) return [m.index, m.index + m[0].length];
-  }
-  return null;
-}
-
 /** The target as its box shows it, with every finding's excerpt marked in its level's colour. */
 function highlighted(risk: RiskAssessment, shown: Shown): DocumentFragment {
-  const marks: { start: number; end: number; level: RiskLevel }[] = [];
-  for (const f of risk.findings) {
-    const needle = f.excerpt.replace(/…$/, "").trim();
-    if (needle.length < 2) continue;
-    const at = locate(risk.target, needle, shown.map !== null);
-    if (!at) continue;
-    const start = shown.map ? shown.map[at[0]] : at[0];
-    const end = shown.map ? shown.map[at[1] - 1] + 1 : at[1];
-    if (marks.some((m) => start < m.end && end > m.start)) continue;
-    marks.push({ start, end, level: f.level });
-  }
-  marks.sort((a, b) => a.start - b.start);
   const text = shown.text;
   const out = document.createDocumentFragment();
   let i = 0;
-  for (const m of marks) {
+  for (const m of findingMarks(risk.target, risk.findings, shown.map)) {
     appendRevealed(out, text.slice(i, m.start));
     const mark = h("mark", { class: `lvl-${m.level}` });
     appendRevealed(mark, text.slice(m.start, m.end));
@@ -983,7 +874,9 @@ function buildApproval(actions: ViewActions): ViewHost {
   // ── Above the body: the click-guard warning, and a request that came cut ──
   const warning = h("div", { class: "appr-warning", role: "alert" });
   let warningText = "";
-  const cutBanner = h("div", { class: "appr-cut", role: "alert" }, icon(ICON.alert, 14), h("span", { text: t("ap.cutBanner") }));
+  // Names where the whole request can be read: set per card in render().
+  const cutText = h("span", { text: t("ap.cutBanner") });
+  const cutBanner = h("div", { class: "appr-cut", role: "alert" }, icon(ICON.alert, 14), cutText);
 
   // ── Body: what is being asked; it scrolls when it is taller than the panel ─
   const ruleNote = h("div", { class: "appr-rule" });
@@ -1017,9 +910,28 @@ function buildApproval(actions: ViewActions): ViewHost {
   const body = h("div", { class: "appr-body" }, standard, special);
   const bodyCue = scrollCue(body);
   const scroller = h("div", { class: "appr-scroll" }, body, bodyCue.el);
+  /** Scrolls the card's body, and nothing around it, to show `block` near its top. */
+  const revealInBody = (block: HTMLElement) => {
+    const smooth = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const top = body.scrollTop + block.getBoundingClientRect().top - body.getBoundingClientRect().top - 8;
+    body.scrollTo({ top: Math.max(0, top), behavior: smooth ? "smooth" : "auto" });
+  };
+  /**
+   * On a question card the body's cue says when what is below is a question
+   * still without an answer; elsewhere, just that there is more.
+   */
+  const paintBodyCue = () => {
+    const open = shown?.kind === "question" ? form?.progress().open : null;
+    const below = !!open && open.getBoundingClientRect().top > body.getBoundingClientRect().bottom - BODY_CUE_ROOM;
+    const text = t(below ? "q.moreBelow" : "ap.overflow");
+    if (bodyCue.el.textContent !== text) bodyCue.el.textContent = text;
+  };
+  body.addEventListener("scroll", () => paintBodyCue(), { passive: true });
   let planBox: HTMLElement | null = null;
   let planCue: ReturnType<typeof scrollCue> | null = null;
   let planText = "";
+  /** Where the shown card goes when the island does not decide it (`handBackTo`). */
+  let place: HandBackPlace = "terminal";
   // The body moving decides again which of the cues inside it may show.
   body.addEventListener(
     "scroll",
@@ -1037,7 +949,9 @@ function buildApproval(actions: ViewActions): ViewHost {
   const forms = new Map<string, QuestionForm>();
   const planNotes = new Map<string, string>();
   /** The boxes' heights from the stylesheet, and whether new content needs them again. */
-  const baseHeight = new Map<HTMLElement, number>();
+  // Weak: a plan's box is made anew for every plan shown, and the old one
+  // must be free to go with its DOM.
+  const baseHeight = new WeakMap<HTMLElement, number>();
   let refit = true;
 
   // ── Foot: the hints, or why something did not go through; the session grant
@@ -1114,7 +1028,20 @@ function buildApproval(actions: ViewActions): ViewHost {
     batchNote,
   );
 
-  const el = h("div", { class: "view view-approval" }, head, warning, cutBanner, scroller, foot, actionsRow, batchRow);
+  // Out of sight: what a screen reader says when another request comes up.
+  const announcer = h("div", { class: "sr-only", role: "status", "aria-live": "polite" });
+  const el = h(
+    "div",
+    { class: "view view-approval" },
+    head,
+    warning,
+    cutBanner,
+    scroller,
+    foot,
+    actionsRow,
+    batchRow,
+    announcer,
+  );
 
   let shown: Approval | null = null;
   /** The request on screen that a person can act on (C-1); null while the island is not open on it. */
@@ -1220,6 +1147,8 @@ function buildApproval(actions: ViewActions): ViewHost {
     const before = layoutKey ? layoutKey.split("|") : null;
     layoutKey = key;
     if (!before || !shown) return;
+    let approverMoved = false;
+    let batchMoved = false;
     controls.forEach((c, i) => {
       if (keys[i] === before[i] || c.getBoundingClientRect().width === 0) return;
       if (c === allowBtn && holdStart) {
@@ -1227,7 +1156,13 @@ function buildApproval(actions: ViewActions): ViewHost {
         setNote(t("ap.holdMoved"), "warn", 4000);
       }
       armControl(c);
+      if (c === allowBtn || c === sendBtn || c === approvePlanBtn) approverMoved = true;
+      if (c === batchBtn) batchMoved = true;
     });
+    // A button that approves waits again: Rust is told, so the press this card
+    // ignored meanwhile backs no approval either (pipe.rs `shown`).
+    if (approverMoved && front) void IslandBridge.approvalShown(front);
+    if (batchMoved) for (const id of batchIds) void IslandBridge.approvalShown(id);
   };
 
   const endSending = () => {
@@ -1275,7 +1210,11 @@ function buildApproval(actions: ViewActions): ViewHost {
       if (e.key !== "Enter" && e.key !== " ") return;
       const control = decisionOf(e.target);
       if (!control) return;
-      press = shown && !e.repeat && ready(control)
+      // A held key repeats; its press began at the first keydown. A repeat
+      // neither starts a press (a key held since before the card or the control
+      // was ready never answers it) nor drops one: Space clicks on its release.
+      if (e.repeat) return;
+      press = shown && ready(control)
         ? { id: shown.requestId, el: control, at: performance.now(), key: true }
         : null;
     },
@@ -1313,6 +1252,11 @@ function buildApproval(actions: ViewActions): ViewHost {
   });
 
   // ── Deny menu ─────────────────────────────────────────────────────────────
+  /**
+   * The menu would hold nothing: Settings can drop every reason, and Codex and
+   * Cursor take no "Deny and stop". Then there is no chevron, only Deny.
+   */
+  const menuEmpty = (a: Approval | null) => !canStop(a) && !State.settings.denyReasons.length;
   const menuOpen = () => denyMenu.classList.contains("open");
   const closeMenu = (focusButton: boolean) => {
     if (!menuOpen()) return;
@@ -1337,6 +1281,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     return b;
   };
   const openMenu = () => {
+    if (menuEmpty(shown)) return;
     // "Deny and stop" only where it can be carried out: Claude Code ends its
     // turn on it, while Codex and Cursor can only be told "no" (their hook
     // answers have no stop; relay#1).
@@ -1361,6 +1306,16 @@ function buildApproval(actions: ViewActions): ViewHost {
     denyMenu.classList.add("open");
     denyMore.setAttribute("aria-expanded", "true");
     menuFade();
+  };
+  /**
+   * The chevron only while its menu has something in it. Looked at on every
+   * sync: the reasons can change in Settings while the card waits.
+   */
+  const paintDenyMore = (a: Approval) => {
+    const empty = menuEmpty(a);
+    denyMore.hidden = empty;
+    denyGroup.classList.toggle("solo", empty);
+    if (empty) closeMenu(false);
   };
   /** A menu taller than its room fades out at the bottom while more is below. */
   const menuFade = () =>
@@ -1414,6 +1369,16 @@ function buildApproval(actions: ViewActions): ViewHost {
     e.preventDefault();
     closeMenu(true);
   });
+  // Esc sets the card aside, as the header's "Later" does: the request keeps
+  // waiting. Not from a text field, and not while the deny menu is open (the
+  // handler above closes it first).
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || e.defaultPrevented || menuOpen() || !el.isConnected || !shown) return;
+    if (State.mode !== "expanded" || State.view !== "approval") return;
+    if ((e.target as Element | null)?.closest?.("input, textarea, select, [contenteditable]")) return;
+    e.preventDefault();
+    actions.foldApproval();
+  });
 
   const holdStep = () => {
     if (!holdStart || !shown) return;
@@ -1458,6 +1423,19 @@ function buildApproval(actions: ViewActions): ViewHost {
       if (holdStart) holdReset();
     });
   }
+  // Sliding off the button lets go, as it does on any button: a hold ends on
+  // Allow or not at all. Under pointer capture no leave event comes before the
+  // release, so the pointer's place is checked as it moves. Coming back does
+  // not resume it: only a new press starts a hold.
+  allowBtn.addEventListener("pointermove", (e) => {
+    if (!holdStart || e.pointerId !== holdPointer) return;
+    const r = allowBtn.getBoundingClientRect();
+    const s = HOLD_SLACK;
+    if (e.clientX < r.left - s || e.clientX > r.right + s || e.clientY < r.top - s || e.clientY > r.bottom + s) {
+      holdReset();
+      setNote(t("ap.holdLeft"), "warn", 4000);
+    }
+  });
   allowBtn.addEventListener("click", (e) => {
     const v = verdict(e, allowBtn);
     if (v === "keys") {
@@ -1485,7 +1463,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     reviseBtn.setAttribute("aria-disabled", String(!written));
     reviseBtn.title = written ? "" : t("plan.reviseTitle");
     approvePlanBtn.setAttribute("aria-disabled", String(!planText));
-    approvePlanBtn.title = planText ? "" : t("plan.approveEmpty");
+    approvePlanBtn.title = planText ? "" : placed("plan.approveEmpty", place);
   };
   feedback.addEventListener("input", () => {
     if (shown?.kind === "plan") planNotes.set(shown.requestId, feedback.value);
@@ -1502,6 +1480,13 @@ function buildApproval(actions: ViewActions): ViewHost {
     const answers = form?.answers();
     if (!answers) {
       setNote(t("q.sendTitle"), "warn", 4000);
+      // Shows the first question still open and marks it; the focus stays
+      // put (its answer box would take the keyboard from the terminal).
+      const open = form?.progress().open;
+      if (open) {
+        open.classList.add("missing");
+        revealInBody(open);
+      }
       return;
     }
     const id = shown.requestId;
@@ -1517,7 +1502,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     if (v !== "act" || !shown) return;
     if (!planText) {
       // Nothing on the card to approve: the terminal or the app has the plan.
-      setNote(t("plan.approveEmpty"), "warn", 5000);
+      setNote(placed("plan.approveEmpty", place), "warn", 5000);
       return;
     }
     const id = shown.requestId;
@@ -1579,7 +1564,7 @@ function buildApproval(actions: ViewActions): ViewHost {
   };
   batchList.addEventListener("scroll", lookAtBatch, { passive: true });
 
-  const renderBatch = (lows: Approval[], lowered: number) => {
+  const renderBatch = (lows: Approval[], lowered: number, writes: number) => {
     const ids = lows.map((a) => a.requestId);
     if (ids.join("|") !== batchIds.join("|")) {
       // What the click covers changed: it has to be seen again, and the button
@@ -1597,10 +1582,14 @@ function buildApproval(actions: ViewActions): ViewHost {
         const isFront = a === State.approvals[0];
         const cmd = h("span", { class: "batch-cmd" });
         appendRevealed(cmd, a.risk.target);
+        // Which tool asks, named as in the card's head: the target alone does
+        // not say (a Read and a Grep of one folder look the same).
+        const mcp = mcpParts(a.tool);
         const item = h(
           "button",
           { class: `batch-item${isFront ? " front" : ""}`, type: "button", title: isFront ? "" : t("ap.batchShow") },
           h("span", { class: "batch-who", text: State.session(a.sessionId)?.name ?? t("ap.session") }),
+          h("span", { class: "batch-tool", text: mcp ? `MCP · ${mcp.server}` : a.tool, title: a.tool }),
           cmd,
           isFront ? h("span", { class: "batch-here", text: t("ap.batchHere") }) : null,
         );
@@ -1608,7 +1597,11 @@ function buildApproval(actions: ViewActions): ViewHost {
         return item;
       }),
     );
-    batchNote.textContent = lowered ? t("ap.batchLowered", { n: lowered }) : "";
+    // What waits but is not part of it, and why.
+    batchNote.textContent = [
+      lowered ? t("ap.batchLowered", { n: lowered }) : "",
+      writes ? t("ap.batchWrites", { n: writes }) : "",
+    ].filter(Boolean).join(" ");
   };
 
   // ── Rendering ─────────────────────────────────────────────────────────────
@@ -1624,14 +1617,14 @@ function buildApproval(actions: ViewActions): ViewHost {
     const hints: string[] = [];
     // Decided elsewhere (D23): the note above says where; no hold to explain.
     if (terminalOnly(a)) {
-      if (keys.deny) hints.push(t("ap.keyDeny", { key: keys.deny }));
+      if (keys.deny) hints.push(t("ap.keyDeny", { key: accelText(keys.deny, true) }));
       return hints.join(" · ");
     }
-    if (needsHold(r.level)) hints.push(t("ap.holdHint", { s: (holdFor(r.level) / 1000).toFixed(1) }));
+    if (needsHold(r.level)) hints.push(t("ap.holdHint", { s: fmtNum(holdFor(r.level) / 1000, 1) }));
     else hints.push(t(r.level === "low" ? "ap.heuristic" : "ap.heuristicMedium"));
-    if (keys.deny) hints.push(t("ap.keyDeny", { key: keys.deny }));
+    if (keys.deny) hints.push(t("ap.keyDeny", { key: accelText(keys.deny, true) }));
     // The allow hotkey only ever covers what is low by every count (C-2).
-    if (keys.allow && isPlainLow(a)) hints.push(t("ap.keyAllow", { key: keys.allow }));
+    if (keys.allow && isPlainLow(a)) hints.push(t("ap.keyAllow", { key: accelText(keys.allow, true) }));
     return hints.join(" · ");
   };
 
@@ -1723,9 +1716,11 @@ function buildApproval(actions: ViewActions): ViewHost {
         questionForm(a.input, {
           changed: () => {
             syncSpecial();
+            paintBodyCue();
             State.notify();
           },
           enter: () => setNote(t("q.enterHint"), "info", 5000),
+          reveal: revealInBody,
         });
       forms.set(a.requestId, form);
       special.replaceChildren(form.el);
@@ -1749,6 +1744,25 @@ function buildApproval(actions: ViewActions): ViewHost {
     timer.classList.toggle("urgent", left < 20_000);
   };
 
+  /**
+   * Says aloud, politely, which request came to the front: its level, who
+   * asks and for which tool — never the command, which only the card shows
+   * whole. Emptied first, so the same words for the next card are heard too.
+   */
+  const announce = (a: Approval) => {
+    const name = whoName.textContent ?? "";
+    const text =
+      a.kind === "question"
+        ? t("ap.announceQuestion", { name })
+        : a.kind === "plan"
+          ? t("ap.announcePlan", { name })
+          : t("ap.announce", { level: LEVEL_LABEL[a.risk.level], name, tool: whoTool.textContent ?? a.tool });
+    announcer.textContent = "";
+    requestAnimationFrame(() => {
+      if (shown === a) announcer.textContent = text;
+    });
+  };
+
   const render = (a: Approval, handOver: boolean) => {
     refit = true;
     endSending();
@@ -1767,7 +1781,8 @@ function buildApproval(actions: ViewActions): ViewHost {
     // So does Cursor, which shows its own prompt when Nobi hands a request
     // back (the relay answers "ask", D3). The note left after the hand-off
     // names the same place (`handBackTo`, island.ts).
-    const place = handBackTo(session);
+    place = handBackTo(session);
+    cutText.textContent = placed("ap.cutBanner", place);
     termIcon.replaceChildren(icon(place === "terminal" ? ICON.terminal : ICON.window, 13));
     termLabel.textContent = t(place === "cursor" ? "ap.toCursor" : place === "app" ? "ap.toApp" : "ap.toTerminal");
     termBtn.title = t(place === "cursor" ? "ap.toCursorTitle" : place === "app" ? "ap.toAppTitle" : "ap.toTerminalTitle");
@@ -1845,6 +1860,8 @@ function buildApproval(actions: ViewActions): ViewHost {
           "li",
           { class: `lvl-${f.level}` },
           icon(LEVEL_ORDER[f.level] >= LEVEL_ORDER.high ? ICON.alert : ICON.info, 13),
+          // The colour and the icon say the level on screen; this says it aloud.
+          h("span", { class: "sr-only", text: `${LEVEL_LABEL[f.level]}: ` }),
           h("span", { text: f.label }),
         ),
       ),
@@ -1861,7 +1878,16 @@ function buildApproval(actions: ViewActions): ViewHost {
     // honour one, and say what it covers — for a write, the file (A-6).
     remember.checked = false;
     rememberText.textContent = t(`ap.remember.${r.kind}`);
-    rememberRow.title = t(r.kind === "write" ? "ap.rememberWriteTitle" : "ap.rememberTitle");
+    // A grant passes later requests up to the ceiling in force then (rules.rs),
+    // so the tooltip names the ceiling, not a fixed level. With it off, no grant
+    // is offered at all.
+    const ceiling = State.settings.autoAllowMax;
+    rememberRow.title =
+      r.kind !== "write"
+        ? t("ap.rememberTitle")
+        : ceiling === "low" || ceiling === "medium"
+          ? t("ap.rememberWriteTitle", { level: LEVEL_LABEL[ceiling] })
+          : "";
   };
 
   /**
@@ -1912,6 +1938,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     }
     // The body's cue first: the boxes' own cues give way to it (`underBodyCue`).
     bodyCue.update();
+    paintBodyCue();
     targetCue.update();
     previewCue.update();
     planCue?.update();
@@ -1937,11 +1964,13 @@ function buildApproval(actions: ViewActions): ViewHost {
         const handOver = shown !== null;
         shown = a;
         render(a, handOver);
+        announce(a);
       } else if (shownHolds !== State.holdApprovals) {
         // Rust said this platform cannot vouch for a hold (`terminal_only`):
         // the same card, laid out without Allow.
         render(a, false);
       }
+      paintDenyMore(a);
       // Answers kept for requests that are gone go with them.
       for (const id of [...forms.keys(), ...planNotes.keys()]) {
         if (!State.approvals.some((x) => x.requestId === id)) {
@@ -1960,15 +1989,18 @@ function buildApproval(actions: ViewActions): ViewHost {
       nextBtn.disabled = pos >= list.length - 1;
 
       // The batch tray lists what its one click would allow — low by every
-      // count (C-2) — and says what a rule lowered is left out (Y-11).
+      // count (C-2), and shown whole on its row — and says what is left out:
+      // what a rule lowered (Y-11), and file writes, whose content only their
+      // own card shows.
       const lows = batchable();
       const lowered = State.approvals.filter((x) => x.kind === "permission" && x.risk.level === "low" && !isPlainLow(x)).length;
-      const key = `${lows.map((x) => x.requestId).join("|")}#${a.requestId}#${lowered}`;
+      const writes = State.approvals.filter((x) => isPlainLow(x) && !isBatchable(x)).length;
+      const key = `${lows.map((x) => x.requestId).join("|")}#${a.requestId}#${lowered}#${writes}`;
       batchRow.hidden = lows.length < 2;
       if (key !== batchKey) {
         if (sending === "batch") endSending();
         batchKey = key;
-        if (lows.length >= 2) renderBatch(lows, lowered);
+        if (lows.length >= 2) renderBatch(lows, lowered, writes);
         else batchIds = [];
       }
 
@@ -1994,6 +2026,10 @@ function buildApproval(actions: ViewActions): ViewHost {
         if (nowFront) {
           void IslandBridge.approvalShown(nowFront);
           arm();
+        } else {
+          // Folded away or covered: no press or hold carries over to its return.
+          press = null;
+          if (holdStart) holdReset();
         }
       }
       watchLayout();
@@ -2003,6 +2039,104 @@ function buildApproval(actions: ViewActions): ViewHost {
       paintTimer();
       if (note && note.until <= Date.now()) State.notify();
       watchLayout();
+    },
+  };
+}
+
+// ── Weekly recap ──────────────────────────────────────────────────────────────
+
+/**
+ * Last week's numbers from the history (State.recap): four counts, a bar a day,
+ * then the busiest day, the serious requests, decision time and the top project
+ * and tool. Project and tool names come from the history: text nodes only.
+ */
+function buildRecap(actions: ViewActions): ViewHost {
+  const range = h("span", { class: "recap-range" });
+  const head = h("div", { class: "recap-head" }, h("strong", { text: t("recap.title") }), range);
+  const tiles = h("div", { class: "recap-tiles" });
+  const bars = h("div", { class: "recap-bars" });
+  const facts = h("ul", { class: "recap-facts" });
+  const note = h("p", { class: "recap-note", text: t("recap.local") });
+  const history = h("button", { class: "btn btn-ghost btn-small", text: t("recap.history"), onclick: () => actions.openSettings("gecmis") });
+  const close = h("button", { class: "btn btn-primary btn-small", text: t("recap.close"), onclick: () => actions.back() });
+  const el = h(
+    "div",
+    { class: "view view-recap" },
+    head,
+    tiles,
+    bars,
+    facts,
+    h("div", { class: "recap-foot" }, note, history, close),
+  );
+  let shown = "";
+
+  // Esc closes it, as it leaves the session view.
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || e.defaultPrevented || !el.isConnected) return;
+    if (State.mode !== "expanded" || State.view !== "recap") return;
+    e.preventDefault();
+    actions.back();
+  });
+
+  const dayName = (date: string, style: "long" | "narrow") => {
+    const [y, m, d] = date.split("-").map(Number);
+    return new Intl.DateTimeFormat(getLang(), { weekday: style }).format(new Date(y, m - 1, d));
+  };
+
+  return {
+    el,
+    height: () => Math.max(200, HEADER_H + el.offsetHeight + 12),
+    sync() {
+      const recap = State.recap;
+      if (!recap) return;
+      const key = `${recap.week}|${getLang()}|${recap.data.total}`;
+      if (key === shown) return;
+      shown = key;
+      const r = recap.data;
+      const fmt = new Intl.DateTimeFormat(getLang(), { day: "numeric", month: "short" });
+      range.textContent = `${fmt.format(recap.starts[0])} – ${fmt.format(recap.starts[7] - 1)}`;
+
+      const tile = (n: number, label: string, tone = "") =>
+        h("div", { class: `recap-tile ${tone}` }, h("span", { class: "recap-n", text: String(n) }), h("span", { text: label }));
+      tiles.replaceChildren(
+        tile(r.total, t("recap.requests")),
+        tile(r.allowed, t("recap.allowed"), r.allowed ? "ok" : ""),
+        tile(r.denied, t("recap.denied"), r.denied ? "bad" : ""),
+        tile(r.automatic, t("recap.automatic")),
+      );
+
+      const most = Math.max(1, ...r.days.map((d) => d.allow + d.deny + d.none));
+      const busiest = busiestDay(r.days);
+      bars.replaceChildren(
+        ...r.days.map((d, i) => {
+          const n = d.allow + d.deny + d.none;
+          const fill = h("span", { class: "recap-fill" });
+          fill.style.height = `${Math.round((n / most) * 100)}%`;
+          return h(
+            "div",
+            {
+              class: `recap-day${i === busiest ? " top" : ""}`,
+              title: t("recap.dayTip", { day: dayName(d.date, "long"), n, allow: d.allow, deny: d.deny, none: d.none }),
+            },
+            h("span", { class: "recap-bar" }, fill),
+            h("span", { class: "recap-dow", text: dayName(d.date, "narrow") }),
+          );
+        }),
+      );
+      bars.hidden = r.total === 0;
+
+      const lines: string[] = [];
+      if (r.total === 0) lines.push(t("recap.quiet"));
+      if (busiest != null) {
+        const d = r.days[busiest];
+        lines.push(t("recap.busiest", { day: dayName(d.date, "long"), n: d.allow + d.deny + d.none }));
+      }
+      if (r.serious) lines.push(t("recap.serious", { n: r.serious }));
+      if (r.unanswered) lines.push(t("recap.unanswered", { n: r.unanswered }));
+      if (r.medianMs > 0) lines.push(t("recap.median", { d: duration(r.medianMs) }));
+      if (r.topProject) lines.push(t("recap.topProject", { name: r.topProject[0], n: r.topProject[1] }));
+      if (r.topTool) lines.push(t("recap.topTool", { name: r.topTool[0], n: r.topTool[1] }));
+      facts.replaceChildren(...lines.map((line) => h("li", { text: line })));
     },
   };
 }
@@ -2022,6 +2156,7 @@ export function buildViews(actions: ViewActions): { header: ViewHost; views: Map
       ["overview", buildOverview(actions)],
       ["session", buildSession(actions)],
       ["empty", buildEmpty(actions)],
+      ["recap", buildRecap(actions)],
       ["approval", buildApproval(actions)],
       [
         "assistant",
@@ -2048,7 +2183,9 @@ export function buildCompact(): { el: HTMLElement; sync(): void } {
   const quiet = h("span", { class: "compact-quiet", title: t("cp.quiet") }, icon(ICON.moon, 12));
   const row = h("span", { class: "compact-minis" });
   const more = h("span", { class: "compact-more", hidden: true });
-  const el = h("div", { id: "compact" }, text, quiet, row, more);
+  // A plan window close to its cap (limits.ts PILL_FROM): seen without opening.
+  const limit = h("span", { class: "compact-limit", hidden: true });
+  const el = h("div", { id: "compact" }, text, limit, quiet, row, more);
   let key = "";
   const summary = compactWidgetSummary(() => { if (el.isConnected) compact.sync(); });
   const compact = {
@@ -2085,6 +2222,13 @@ export function buildCompact(): { el: HTMLElement; sync(): void } {
       if (text.title !== msg) text.title = msg;
       text.dataset.tone = tone;
       quiet.style.display = State.isQuiet ? "" : "none";
+      const chip = limitChip(State.limits, now);
+      limit.hidden = !chip;
+      if (chip) {
+        if (limit.textContent !== chip.text) limit.textContent = chip.text;
+        limit.title = chip.title;
+        limit.dataset.tone = chip.tone;
+      }
 
       const shown = State.sessions.slice(0, PILL_MINIS);
       const next = shown.map((s) => s.id).join("|");

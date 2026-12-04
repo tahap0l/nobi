@@ -11,7 +11,7 @@ export const MASCOT_THEMES = {
 
 export type MascotTheme = keyof typeof MASCOT_THEMES;
 
-type RGB = readonly [number, number, number];
+export type RGB = readonly [number, number, number];
 
 const WHITE: RGB = [255, 255, 255];
 /** The owl's panel and the dashboard's accent: the stylesheet's own defaults (style.css). */
@@ -37,6 +37,28 @@ function mix(a: RGB, b: RGB, t: number): string {
   return toHex(mixRGB(a, b, t));
 }
 
+function luminance(c: RGB): number {
+  const [r, g, b] = c.map((v) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** WCAG contrast ratio of two colours. */
+export function contrast(a: RGB, b: RGB): number {
+  const la = luminance(a);
+  const lb = luminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+/** Moves `c` toward `to` in small steps until `ok` holds (or it gets there). */
+export function nudge(c: RGB, to: RGB, ok: (c: RGB) => boolean): RGB {
+  let out = c;
+  for (let i = 0; i < 40 && !ok(out); i++) out = mixRGB(c, to, (i + 1) / 40);
+  return out;
+}
+
 /** `c` at `alpha`, as color-mix(in srgb, c alpha, transparent) does. */
 function alpha(c: RGB, a: number): string {
   return `rgba(${c.join(", ")}, ${a})`;
@@ -56,6 +78,12 @@ export function mascotPalette(theme: MascotTheme): Record<string, string> {
   const panel = bg ? mixRGB(parseHex(bg), WHITE, 0.07) : parseHex(OWL_PANEL);
   const panelHex = toHex(panel);
   const tint = parseHex(accent || OWL_ACCENT);
+  const surface = mixRGB(panel, tint, 0.06);
+  // The pill under the chosen card's tab, opaque so the strip's sheen never
+  // lightens it, and that tab's label: the accent, lightened only as far as it
+  // takes to read on the pill's lighter end (4.6:1), so it stays the theme's.
+  const pillTop = mixRGB(surface, tint, 0.24);
+  const label = nudge(tint, WHITE, (c) => contrast(c, pillTop) >= 4.6);
   return {
     "--bg": bg,
     "--panel": bg ? panelHex : "",
@@ -67,7 +95,10 @@ export function mascotPalette(theme: MascotTheme): Record<string, string> {
     "--panel-focus": mix(panel, WHITE, 0.03),
     // The dashboard's cards: the panel with a touch of the accent, and the
     // glow the owl's cards carry (the other themes draw their own).
-    "--dash-surface": mix(panel, tint, 0.06),
+    "--dash-surface": toHex(surface),
+    "--dash-pill-top": toHex(pillTop),
+    "--dash-pill-bottom": mix(surface, tint, 0.12),
+    "--dash-accent-text": toHex(label),
     "--dash-glow": alpha(tint, 0.17),
     // The accent's own shades, for style.css's stand-ins where color-mix() is
     // missing: tints (rgba(var(--dash-accent-rgb), a)), today in the calendar,

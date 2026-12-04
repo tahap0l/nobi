@@ -1,4 +1,4 @@
-// The reviewed-diff dialog shared by Claude Code, ChatGPT/Codex and Cursor:
+// The reviewed-diff dialog shared by Claude Code, ChatGPT/Codex, Cursor and Gemini CLI:
 // what will be written, how many lines change, the dated backup, and one
 // Approve button. Nothing is written without that click. Rust keeps the exact
 // content it previewed under the fingerprint and writes only that, refusing if
@@ -12,23 +12,36 @@ import { t } from "./i18n";
 import { icon } from "./icons";
 import { button, modal, notice, type ModalHandle } from "./ui";
 
-export function diffView(diff: string): { el: HTMLElement; added: number; removed: number } {
-  const pre = h("pre", { class: "diff", tabindex: "0", "aria-label": t("claude.diffAria") });
+export type DiffClass = "ctx" | "meta" | "hunk" | "add" | "del";
+
+/**
+ * Rust's diff (`hooks::unified_diff`) line by line: "  " kept, "- " removed,
+ * "+ " added, "@@ … @@" a note, and "No change." when nothing differs. The
+ * counts decide whether there is anything to approve.
+ */
+export function diffLines(diff: string): { lines: { cls: DiffClass; text: string }[]; added: number; removed: number } {
   let added = 0;
   let removed = 0;
-  for (const line of diff.replace(/\n$/, "").split("\n")) {
-    let cls = "ctx";
-    if (line.startsWith("+++") || line.startsWith("---")) cls = "meta";
-    else if (line.startsWith("@@")) cls = "hunk";
-    else if (line.startsWith("+")) {
+  const lines = diff.replace(/\n$/, "").split("\n").map((text) => {
+    let cls: DiffClass = "ctx";
+    if (text.startsWith("+++") || text.startsWith("---")) cls = "meta";
+    else if (text.startsWith("@@")) cls = "hunk";
+    else if (text.startsWith("+")) {
       cls = "add";
       added++;
-    } else if (line.startsWith("-")) {
+    } else if (text.startsWith("-")) {
       cls = "del";
       removed++;
     }
-    pre.append(h("span", { class: `dl dl-${cls}`, text: line || " " }));
-  }
+    return { cls, text };
+  });
+  return { lines, added, removed };
+}
+
+export function diffView(diff: string): { el: HTMLElement; added: number; removed: number } {
+  const pre = h("pre", { class: "diff", tabindex: "0", "aria-label": t("claude.diffAria") });
+  const { lines, added, removed } = diffLines(diff);
+  for (const { cls, text } of lines) pre.append(h("span", { class: `dl dl-${cls}`, text: text || " " }));
   return { el: pre, added, removed };
 }
 
@@ -54,6 +67,8 @@ export interface ReviewOptions {
   again: () => void;
   /** Calls `invalidate` when what was previewed is no longer what would be written; returns a stop. */
   watch?: (invalidate: () => void) => () => void;
+  /** What a diff with nothing in it says (each caller's file and action differ); Claude Code's install wording otherwise. */
+  noChange?: string;
 }
 
 export function reviewDialog(o: ReviewOptions): ModalHandle {
@@ -83,8 +98,23 @@ export function reviewDialog(o: ReviewOptions): ModalHandle {
     disabled: nothing,
     fk: "review:confirm",
   });
+  /**
+   * Disabling the focused Approve lets the focus fall to the page (at once or
+   * at the next frame). When Approve had it and nothing else has taken it
+   * since, and the dialog is still up (not closed by Esc or Cancel meanwhile),
+   * it goes to `el`. Never back to Approve: a held Enter would write again.
+   */
+  const refocus = (hadFocus: boolean, el: HTMLElement | null) => {
+    const now = document.activeElement;
+    const lost = !now || now === document.body || now === confirm;
+    if (!hadFocus || !lost || !el || !m.root.isConnected || m.root.closest(".leaving")) return;
+    el.focus({ preventScroll: true });
+  };
+  const againButton = () => status.querySelector<HTMLElement>('[data-fk="review:again"]');
+
   confirm.addEventListener("click", async () => {
     if (stale) return;
+    const hadFocus = document.activeElement === confirm;
     confirm.disabled = true;
     status.replaceChildren();
     try {
@@ -95,9 +125,14 @@ export function reviewDialog(o: ReviewOptions): ModalHandle {
       if (isStale(err)) {
         stale = true;
         status.replaceChildren(staleNotice(t("review.staleWrite")));
+        refocus(hadFocus, againButton());
       } else {
-        status.replaceChildren(notice("error", h("strong", { text: t("claude.writeFailed") }), errText(err)));
-        confirm.disabled = false;
+        const failed = notice("error", h("strong", { text: t("claude.writeFailed") }), errText(err));
+        failed.tabIndex = -1;
+        // A change from elsewhere during the write still needs a new preview.
+        status.replaceChildren(failed, ...(stale ? [staleNotice(t("review.selectionChanged"))] : []));
+        confirm.disabled = stale;
+        refocus(hadFocus, stale ? againButton() : failed);
       }
       status.scrollIntoView({ block: "nearest" });
     }
@@ -132,7 +167,7 @@ export function reviewDialog(o: ReviewOptions): ModalHandle {
         h("span", { class: "ds-del", text: `−${removed}` }),
         h("span", { class: "muted", text: t("claude.lines") }),
       ),
-      nothing ? notice("info", t("claude.noChange")) : diff,
+      nothing ? notice("info", o.noChange ?? t("claude.noChange")) : diff,
       backupLine,
       nothing ? null : notice("info", t("claude.fileChangedNote")),
     ],
@@ -143,8 +178,11 @@ export function reviewDialog(o: ReviewOptions): ModalHandle {
   const stop = o.watch?.(() => {
     if (stale) return;
     stale = true;
+    // Only when the keyboard was on Approve: Cancel or the diff keep it.
+    const onApprove = document.activeElement === confirm;
     confirm.disabled = true;
     status.replaceChildren(staleNotice(t("review.selectionChanged")));
+    refocus(onApprove, againButton());
   });
   return m;
 }

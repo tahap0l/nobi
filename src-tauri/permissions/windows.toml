@@ -16,11 +16,12 @@
 
 [[permission]]
 identifier = "island-commands"
-description = "The island: requests and their answers, the dashboard, its widgets and the assistant."
+description = "The island: requests and their answers, the dashboard, its widgets, the assistant and new sessions. It changes only its own small preferences (do not disturb, the focus length, the assistant's target), never the safety settings, and its word to the mascot goes through buddy_tell."
 commands.allow = [
   "boot",
-  "save_settings",
   "set_dnd",
+  "set_focus_minutes",
+  "buddy_tell",
   "quiet_state",
   "notify",
   "log_line",
@@ -28,6 +29,9 @@ commands.allow = [
   "set_island_rect",
   "reposition",
   "open_folder",
+  "open_changed_file",
+  "launch_session",
+  "launch_pick_folder",
   "focus_session",
   "open_settings_window",
   "approval_ack",
@@ -42,6 +46,7 @@ commands.allow = [
   "island_media_control",
   "island_stats",
   "island_weather",
+  "island_recap",
   "assistant_open",
   "assistant_ask",
   "assistant_apps",
@@ -50,6 +55,8 @@ commands.allow = [
   "agenda_list",
   "agenda_put",
   "agenda_delete",
+  "agenda_notice",
+  "agenda_notice_dismiss",
 ]
 
 [[permission]]
@@ -64,6 +71,7 @@ commands.allow = [
   "open_location",
   "pick_folder",
   "close_settings_window",
+  "settings_visible",
   "buddy_reset_position",
   "hooks_status",
   "hooks_preview",
@@ -91,10 +99,11 @@ commands.allow = [
 
 [[permission]]
 identifier = "buddy-commands"
-description = "The desktop mascot: its settings, its size, opening the island, and saying it is listening."
+description = "The desktop mascot: its settings, its size, opening the island, saying it is listening, and asking for its shape to be read again."
 commands.allow = [
   "boot",
   "buddy_resize_by",
   "buddy_open_island",
   "buddy_ready",
+  "buddy_redraw",
 ]

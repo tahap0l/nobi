@@ -64,6 +64,10 @@ export type HistoryEntry = CoreAuditEntry;
 export interface HistoryPage {
   entries: HistoryEntry[];
   total: number;
+  /** A history file is there but couldn't be read: the page holds only what could be (audit.rs). */
+  unreadable?: string;
+  /** The last decision couldn't be written to the history (cleared by the next that could). */
+  writeError?: string;
 }
 
 /**
@@ -158,6 +162,7 @@ type BridgeUsed = Pick<
   | "hotkeysStatus"
   | "deleteOpenAiKey"
   | "closeSettingsWindow"
+  | "settingsVisible"
   | "buddyResetPosition"
   | "auditClear"
   | "agentHooksStatus"

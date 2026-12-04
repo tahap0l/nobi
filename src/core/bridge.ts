@@ -3,9 +3,10 @@
 // `npm run dev` alone.
 
 import { invoke } from "@tauri-apps/api/core";
-import { emit, listen } from "@tauri-apps/api/event";
+import { listen } from "@tauri-apps/api/event";
 import { defineMessages } from "../i18n/core";
 import type { Settings } from "./settings-model";
+import { asRecap } from "./recap";
 
 export const IS_TAURI =
   typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -43,6 +44,17 @@ export interface BootInfo {
   systemLang: "tr" | "en";
   /** Hooks were installed before but are gone from ~/.claude/settings.json now. */
   hooksLost: boolean;
+  /**
+   * ~/.claude/settings.json is there but can't be read or parsed, so nobody
+   * can tell whether the hooks are in it. Absent from older builds.
+   */
+  hooksUnreadable?: boolean;
+  /**
+   * Codex and Cursor connections the move from Nöbetçi took out (its
+   * uninstaller, which the Windows installer runs, removed their entries), for
+   * two weeks after the move. Settings says so until they are connected again.
+   */
+  agentsLost: AgentProvider[];
   /** Logical screen rect of the monitor the island lives on. */
   screen: { x: number; y: number; width: number; height: number; scale: number };
   version: string;
@@ -58,6 +70,20 @@ export interface BootInfo {
    * with `terminal_only` (C-25). Absent from older builds.
    */
   holdApprovals?: boolean;
+  /**
+   * Which agents' hooks are in their files now; `hooks-changed` brings it again
+   * after a connection changes. The island's empty view goes by this, not by
+   * the stored `hooksInstalled` preference. Absent from older builds.
+   */
+  hooks?: HookConnections;
+}
+
+/** Which agents are connected to Nobi right now (lib.rs `HookConnections`). */
+export interface HookConnections {
+  claude: boolean;
+  codex: boolean;
+  cursor: boolean;
+  gemini: boolean;
 }
 
 export interface HookStatus {
@@ -69,6 +95,11 @@ export interface HookStatus {
   events: string[];
   /** Some entry points at an old relay path. */
   stale: boolean;
+  /**
+   * The file is there but couldn't be read or parsed: `installed`, `events`
+   * and `stale` then say nothing about it. Absent from older builds.
+   */
+  readError?: string | null;
   /** settings.json has someone else's status line; Nobi leaves it alone. */
   foreignStatusLine?: boolean;
   /**
@@ -87,7 +118,7 @@ export interface HookPreview {
   fingerprint: string;
 }
 
-export type AgentProvider = "codex" | "cursor";
+export type AgentProvider = "codex" | "cursor" | "gemini";
 
 export interface AgentHookStatus {
   provider: AgentProvider;
@@ -97,6 +128,8 @@ export interface AgentHookStatus {
   hookReady: boolean;
   events: string[];
   stale: boolean;
+  /** As in HookStatus: the agent's file is there but couldn't be read or parsed. */
+  readError?: string | null;
 }
 
 export type AgentHookPreview = HookPreview;
@@ -235,6 +268,8 @@ export interface AuditStats {
   topLabels: [string, number][];
   days: { date: string; allow: number; deny: number; none: number }[];
   medianMs: number;
+  /** A history file couldn't be read: the counts cover only what could be. */
+  unreadable?: string;
 }
 
 export interface HotkeyStatus {
@@ -288,6 +323,9 @@ export interface IslandMedia {
   positionMs: number | null;
   durationMs: number | null;
   canSeek: boolean;
+  /** macOS: the user refused Nobi the Automation permission for this player
+   * (`source`): no track, and the card says where to allow it. */
+  denied?: boolean;
 }
 
 export type MediaAction = "previous" | "toggle" | "next" | "seek";
@@ -302,7 +340,8 @@ export interface IslandWeather {
   high?: number | null;
   low?: number | null;
   /** Every third hour from now. */
-  hours?: { time: string; temperature: number; code: number }[];
+  /** `isDay`: the sun is up then, at that city (missing from an older answer). */
+  hours?: { time: string; temperature: number; code: number; isDay?: boolean }[];
 }
 
 export interface IslandStats {
@@ -312,6 +351,16 @@ export interface IslandStats {
   memUsed: number;
   memTotal: number;
   gpu: number | null;
+}
+
+/**
+ * agenda.json was read but not whole (agenda.rs `Notice`): how many entries
+ * were left out (null: the whole file) and where the file as it was is kept
+ * (null: no copy yet, so nothing is saved over it). Never an item's text.
+ */
+export interface AgendaNotice {
+  leftOut: number | null;
+  copy: string | null;
 }
 
 export interface AgendaItem {
@@ -327,23 +376,23 @@ export interface AgendaItem {
 export const Bridge = {
   // ── Desktop mascot ────────────────────────────────────────────────────────
   /**
-   * The island tells the desktop mascot its mood, reactions and colour. Only
-   * the island sends: the mascot's page has no right to emit events (C-13).
+   * The island tells the desktop mascot its mood, reactions and colour. No page
+   * may emit events (C-13): Rust passes these three on (buddy.rs `buddy_tell`).
    */
-  toBuddy: async (event: string, payload: unknown) => {
-    if (!IS_TAURI) return;
-    try {
-      await emit(event, payload);
-    } catch (err) {
-      console.error(`[nobi] ${event} failed`, err);
-    }
-  },
+  toBuddy: (event: "buddy-mood" | "buddy-emote" | "buddy-accent", payload: string | null) =>
+    call<void>("buddy_tell", { event, payload }),
   buddyOpenIsland: () => call<void>("buddy_open_island"),
   /**
    * The mascot's page is listening: Rust asks the island ("buddy-ready") to
    * send its mood and colour, so the mascot never emits an event itself.
    */
   buddyReady: () => call<void>("buddy_ready"),
+  /**
+   * The mascot played a pose of its own (a wave, a poke, nodding off, waking
+   * up): on Linux without a compositor its window's shape is read again, so the
+   * pose is not cut to what was drawn before. Answers nothing.
+   */
+  buddyRedraw: () => call<void>("buddy_redraw"),
   // ── Assistant ─────────────────────────────────────────────────────────────
   /**
    * Opens an AI app with the prompt; `prefilled` says it went in the address,
@@ -392,11 +441,13 @@ export const Bridge = {
   agendaList: () => callOrThrow<AgendaItem[]>("agenda_list"),
   agendaPut: (item: AgendaItem) => callOrThrow<AgendaItem[]>("agenda_put", { item }),
   agendaDelete: (id: string) => callOrThrow<AgendaItem[]>("agenda_delete", { id }),
+  agendaNotice: () => call<AgendaNotice | null>("agenda_notice"),
+  agendaNoticeDismiss: () => call<void>("agenda_notice_dismiss"),
   boot: () => call<BootInfo>("boot"),
 
-  /** Saves and returns the sanitised settings Rust actually kept. */
-  saveSettings: (settings: Settings) => call<Settings>("save_settings", { settings }),
   setDnd: (on: boolean) => call<void>("set_dnd", { on }),
+  /** The island's focus length; the whole settings object is the settings window's alone. */
+  setFocusMinutes: (minutes: number) => call<void>("set_focus_minutes", { minutes }),
   quietState: () => call<QuietReason>("quiet_state"),
 
   /** Shrink the window down to the invisible wake strip (hidden) or back to full. */
@@ -419,6 +470,8 @@ export const Bridge = {
   /** Native folder picker; null when cancelled. */
   pickFolder: (start?: string) => call<string | null>("pick_folder", { start: start ?? null }),
   closeSettingsWindow: () => call<void>("close_settings_window"),
+  /** Whether the settings window is on screen (null outside the app). */
+  settingsVisible: () => call<boolean>("settings_visible"),
 
   /** Writes to nobi.log in Nobi's data folder, next to the Rust lines. */
   log: (message: string) => call<void>("log_line", { message }),
@@ -478,8 +531,10 @@ export const Bridge = {
   /**
    * "The card is up or queued" — until this lands the relay only waits a moment.
    * A repeat (a reloaded island putting its cards back) changes nothing.
+   * Resolves to false when Rust no longer waits for the request (this came too
+   * late, or the request is over): the card has to go. Null in the browser.
    */
-  approvalAck: (requestId: string) => call<void>("approval_ack", { requestId }),
+  approvalAck: (requestId: string) => call<boolean>("approval_ack", { requestId }),
   /**
    * Nobody will act on this here — Claude Code asks in the terminal right away.
    * `expired`: the card's countdown ran out on the island (C-6).
@@ -512,8 +567,8 @@ export const Bridge = {
   // ── Notifications & hotkeys ───────────────────────────────────────────────
   /**
    * A desktop notification, if settings allow it right now. `islandVisible`:
-   * the island is open (expanded) and so already shows it; the compact pill
-   * does not count (D4).
+   * the open island already shows this event (the compact pill does not count,
+   * D4; see `showsSession` in state.ts).
    */
   notify: (kind: NotifyKind, title: string, body: string, islandVisible: boolean) =>
     call<boolean>("notify", { kind, title, body, islandVisible }),
@@ -526,6 +581,15 @@ export const Bridge = {
  * its own api (and mocks in the browser preview).
  */
 export const IslandBridge = {
+  /** Opens a file a session changed in the editor (or shows it in the file manager). */
+  openChangedFile: (path: string) => invoke<boolean>("open_changed_file", { path }).catch(() => false),
+  /**
+   * Opens the user's terminal in `folder` with Claude Code, `prompt` its first
+   * message when there is one. Rejects with a sentence to show.
+   */
+  launchSession: (folder: string, prompt: string) => callOrThrow<void>("launch_session", { folder, prompt }),
+  /** "Other folder…": the system's folder picker; null when nothing was chosen. */
+  launchPickFolder: (start: string | null) => call<string | null>("launch_pick_folder", { start }),
   /**
    * A card just became the front, clickable one (C-1). Rust refuses an allow
    * that comes too soon after this (`too_soon`), so a click meant for the card
@@ -542,6 +606,13 @@ export const IslandBridge = {
    * call is never mistaken for "not quiet" (the island's 60 s check, C-14).
    */
   quietNow: () => callOrThrow<QuietReason>("quiet_state"),
+  /**
+   * Last week's recap from the history (`island_recap`): null while the history
+   * is off, outside the app, or when `dayStarts` aren't the week's eight local
+   * midnights (recap.ts `lastWeek`).
+   */
+  recap: (dayStarts: number[], tzOffsetMin: number) =>
+    call<unknown>("island_recap", { dayStarts, tzOffsetMin }).then(asRecap),
 };
 
 export async function onEvent<T>(name: string, handler: (payload: T) => void) {
