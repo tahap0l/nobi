@@ -111,9 +111,25 @@ fn main() {
     let event_arg = if provider == "claude" { first } else { args.next().unwrap_or_default() };
     // The event as named on the command line, for input that cannot be read.
     let named = event_name(&provider, &event_arg).to_string();
-    let Some((payload, event, gated)) = read_event(&provider, event_arg, &Context::from_env()) else {
+    let context = Context::from_env();
+    let as_named = event_arg.clone();
+    let (payload, event, gated) = match read_event(&provider, event_arg, &context) {
+        Input::Event(payload, event, gated) => (payload, event, gated),
+        Input::Unreadable(raw) => {
+            // Still no decision, as for any input that can't be read; a
+            // permission request only leaves its trace in the history.
+            if let Some(line) = unreadable_frame(&raw, &provider, &as_named, &context) {
+                let (tx, rx) = mpsc::channel::<()>();
+                std::thread::spawn(move || {
+                    let _ = talk(&line, false);
+                    let _ = tx.send(());
+                });
+                let _ = rx.recv_timeout(FIRE_AND_FORGET_BUDGET);
+            }
+            finish(no_decision_json(&provider, &named))
+        }
         // Nothing to relay, so nothing is decided either.
-        finish(no_decision_json(&provider, &named))
+        Input::Nothing => finish(no_decision_json(&provider, &named)),
     };
 
     // Only an agent Nobi can answer waits; one that is only shown never does.
@@ -499,20 +515,32 @@ impl Context {
     }
 }
 
-/// Reads stdin and returns the payload to forward, the event name, and whether it
-/// is a `PreToolUse` gated as a permission request (see `desktop_gate`).
-fn read_event(provider: &str, arg_event: String, context: &Context) -> Option<(String, String, bool)> {
+/// What came in on stdin.
+enum Input {
+    /// The payload to forward, the event name, and whether it is a `PreToolUse`
+    /// gated as a permission request (see `desktop_gate`).
+    Event(String, String, bool),
+    /// Nothing: no input, or none to read.
+    Nothing,
+    /// Input serde_json refuses — a string cut through an emoji leaves a lone
+    /// UTF-16 surrogate, a deep MCP argument nests past its limit — or that
+    /// isn't an object: the bytes, for `unreadable_frame`.
+    Unreadable(Vec<u8>),
+}
+
+/// Reads stdin and says what to forward.
+fn read_event(provider: &str, arg_event: String, context: &Context) -> Input {
     let mut raw = Vec::new();
     let generic = provider.starts_with(AGENT_PREFIX);
     // A tool may call `--agent` with nothing to say but the event (and from a
     // terminal, where reading would wait for the user): an empty object then.
     let typed = generic && std::io::IsTerminal::is_terminal(&std::io::stdin());
     if !typed && std::io::stdin().read_to_end(&mut raw).is_err() {
-        return None;
+        return Input::Nothing;
     }
     if raw.iter().all(u8::is_ascii_whitespace) {
         if !generic {
-            return None;
+            return Input::Nothing;
         }
         raw = b"{}".to_vec();
     }
@@ -537,7 +565,118 @@ fn read_event(provider: &str, arg_event: String, context: &Context) -> Option<(S
         || peek.contains("\"ExitPlanMode\"")
         || (context.entrypoint == DESKTOP_ENTRYPOINT && (arg_event == "PreToolUse" || peek.contains("\"PreToolUse\"")));
     let parents = wants_parents.then(|| os::ancestors(12));
-    prepare(&raw, provider, arg_event, parents, context)
+    // `prepare` refuses only what it cannot read as a JSON object.
+    match prepare(&raw, provider, arg_event, parents, context) {
+        Some((payload, event, gated)) => Input::Event(payload, event, gated),
+        None => Input::Unreadable(raw),
+    }
+}
+
+/// A request to record for input the relay could not read (`Input::Unreadable`),
+/// when it was a permission request and says which session it came from:
+/// the event, session, folder and tool, read off its top-level strings, and
+/// who asked — never anything of what was asked. The app writes it to the
+/// history and shows nothing (`unreadable` in src-tauri/src/pipe.rs); nothing
+/// waits for an answer, and the host asks as it would anyway.
+/// `arg_event` is the event as the command line names it (Cursor's
+/// `beforeShellExecution`), for input that doesn't say.
+fn unreadable_frame(raw: &[u8], provider: &str, arg_event: &str, context: &Context) -> Option<String> {
+    let raw = raw.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(raw);
+    let fields = top_level_strings(
+        raw,
+        &["hook_event_name", "session_id", "conversation_id", "generation_id", "cwd", "tool_name"],
+    );
+    let field = |key: &str| fields.get(key).map(String::as_str).filter(|v| !v.is_empty());
+    let source = field("hook_event_name").unwrap_or(arg_event);
+    let event = event_name(provider, source);
+    let tool = match source {
+        "beforeShellExecution" if provider == "cursor" => "Bash",
+        _ => field("tool_name").unwrap_or(""),
+    };
+    let asks =
+        event == "PermissionRequest" || (event == "PreToolUse" && provider == "claude" && interactive_tool(tool));
+    if !asks {
+        return None;
+    }
+    let session = field("session_id").or_else(|| field("conversation_id")).or_else(|| field("generation_id"))?;
+    let cwd = field("cwd").map(str::to_string).or_else(|| context.cwd.clone()).unwrap_or_default();
+    let mut frame = serde_json::json!({
+        "hook_event_name": "PermissionRequest",
+        "session_id": session,
+        "cwd": cwd,
+        "tool_name": tool,
+        "entrypoint": context.entrypoint,
+        "nobi_unreadable": true,
+    });
+    let agent = match provider {
+        "codex" => Some("Codex"),
+        "cursor" => Some("Cursor"),
+        "gemini" => Some("Gemini"),
+        other => other.strip_prefix(AGENT_PREFIX),
+    };
+    if let Some(agent) = agent {
+        frame["agent_name"] = serde_json::Value::String(agent.into());
+    }
+    let shown_only = if provider == "gemini" { Some("Gemini") } else { provider.strip_prefix(AGENT_PREFIX) };
+    if let Some(name) = shown_only {
+        frame["nobi_agent"] = serde_json::Value::String(name.into());
+    }
+    truncate_strings(&mut frame, MAX_FIELD_LEN);
+    let mut line = to_json(&frame);
+    line.push('\n');
+    Some(line)
+}
+
+/// The top-level string fields of a JSON object serde_json won't take whole:
+/// nested objects and arrays are skipped — however deep, the reader only
+/// counts — so a `session_id` inside the tool's input cannot pose as the
+/// request's, and a field that doesn't decode (a lone surrogate) is left
+/// out. The same reader as `top_level_strings` in src-tauri/src/pipe.rs.
+fn top_level_strings(data: &[u8], wanted: &[&str]) -> std::collections::HashMap<String, String> {
+    let mut found = std::collections::HashMap::new();
+    let (mut depth, mut i) = (0usize, 0usize);
+    let mut key: Option<String> = None;
+    let mut value_next = false;
+    while i < data.len() {
+        match data[i] {
+            b'"' => {
+                let start = i;
+                i += 1;
+                while i < data.len() && data[i] != b'"' {
+                    i += if data[i] == b'\\' { 2 } else { 1 };
+                }
+                let Some(token) = data.get(start..=i) else { break };
+                if depth == 1 {
+                    let text = serde_json::from_slice::<String>(token).ok();
+                    if value_next {
+                        if let (Some(k), Some(v)) = (key.take(), text) {
+                            if wanted.contains(&k.as_str()) {
+                                found.insert(k, v);
+                            }
+                        }
+                        value_next = false;
+                    } else {
+                        key = text;
+                    }
+                }
+            }
+            b':' if depth == 1 => value_next = true,
+            b',' if depth == 1 => {
+                key = None;
+                value_next = false;
+            }
+            b'{' | b'[' => {
+                depth += 1;
+                if depth > 1 {
+                    value_next = false;
+                }
+            }
+            b'}' | b']' => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+        i += 1;
+    }
+    found
 }
 
 /// How much of a transcript the relay reads: its start, for the folder the
@@ -1244,8 +1383,12 @@ fn truncate_strings(value: &mut serde_json::Value, limit: usize) -> bool {
 
 /// Connect, send, and — for a permission request — wait for the island's word.
 fn talk(payload: &str, waits_for_answer: bool) -> Option<String> {
-    let mut pipe = os::connect()?;
+    talk_on(os::connect()?, payload, waits_for_answer)
+}
 
+/// `talk` over a connection already open, whatever it runs on: sends the line
+/// and, when asked to, reads the app's one-line answer.
+fn talk_on(mut pipe: impl Read + Write, payload: &str, waits_for_answer: bool) -> Option<String> {
     if pipe.write_all(payload.as_bytes()).is_err() {
         return None;
     }
@@ -2077,6 +2220,134 @@ mod tests {
         // Claude Code, the one host that can be stopped, is.
         let claude: serde_json::Value = serde_json::from_str(&decision_json(stop).unwrap()).unwrap();
         assert_eq!(claude["continue"], false);
+    }
+
+    /// A connection that hands out scripted reads (each at most what the reader
+    /// asks for) and keeps what was written to it.
+    #[derive(Default)]
+    struct Scripted {
+        reads: std::collections::VecDeque<Vec<u8>>,
+        written: Vec<u8>,
+        read_from: bool,
+        refuse_writes: bool,
+    }
+
+    impl Read for Scripted {
+        fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+            self.read_from = true;
+            let Some(mut chunk) = self.reads.pop_front() else { return Ok(0) };
+            let n = chunk.len().min(buf.len());
+            buf[..n].copy_from_slice(&chunk[..n]);
+            if n < chunk.len() {
+                self.reads.push_front(chunk.split_off(n));
+            }
+            Ok(n)
+        }
+    }
+
+    impl Write for Scripted {
+        fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+            if self.refuse_writes {
+                return Err(std::io::Error::from(std::io::ErrorKind::BrokenPipe));
+            }
+            self.written.extend_from_slice(buf);
+            Ok(buf.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    fn answers(chunks: &[&[u8]]) -> Scripted {
+        Scripted { reads: chunks.iter().map(|c| c.to_vec()).collect(), ..Scripted::default() }
+    }
+
+    #[test]
+    fn the_answer_is_read_whole_across_partial_reads() {
+        let mut app = answers(&[b"{\"behavior\":", b"\"allow\"}\n"]);
+        assert_eq!(talk_on(&mut app, "event\n", true).as_deref(), Some(r#"{"behavior":"allow"}"#));
+        assert_eq!(app.written, b"event\n", "the line went out as it was");
+        // Longer than one read's buffer, as an answer echoing a long plan is.
+        let long = format!("{{\"behavior\":\"allow\",\"note\":\"{}\"}}", "x".repeat(20_000));
+        let mut app = answers(&[long.as_bytes(), b"\n"]);
+        assert_eq!(talk_on(&mut app, "event\n", true), Some(long));
+        // One line only: whatever follows the newline is not part of it.
+        let mut app = answers(&[b"allow\nanything else"]);
+        assert_eq!(talk_on(&mut app, "event\n", true).as_deref(), Some("allow"));
+        // No newline before the end: what came is the answer.
+        let mut app = answers(&[b"deny"]);
+        assert_eq!(talk_on(&mut app, "event\n", true).as_deref(), Some("deny"));
+    }
+
+    #[test]
+    fn silence_a_closed_pipe_or_a_failed_write_is_no_answer() {
+        assert_eq!(talk_on(&mut answers(&[]), "event\n", true), None, "closed before a byte");
+        assert_eq!(talk_on(&mut answers(&[b"  \n"]), "event\n", true), None, "a blank line");
+        let mut app = answers(&[b"allow\n"]);
+        app.refuse_writes = true;
+        assert_eq!(talk_on(&mut app, "event\n", true), None, "the event never went out");
+        assert!(!app.read_from, "nothing is read after a failed write");
+    }
+
+    #[test]
+    fn an_event_that_waits_for_nothing_reads_nothing() {
+        let mut app = answers(&[b"allow\n"]);
+        assert_eq!(talk_on(&mut app, "event\n", false), None);
+        assert_eq!(app.written, b"event\n");
+        assert!(!app.read_from, "a display event never waits on the app");
+    }
+
+    #[test]
+    fn an_unreadable_permission_request_is_recorded_by_where_it_came_from() {
+        let ctx = Context { cwd: Some("/fallback".into()), entrypoint: "cli".into(), ..Context::default() };
+        // A command cut through an emoji: Node writes the lone surrogate as is.
+        let raw = br#"{"hook_event_name":"PermissionRequest","session_id":"s1","cwd":"/w","tool_name":"Bash","tool_input":{"command":"echo \ud83d","session_id":"spoof"}}"#;
+        assert!(prepare(raw, "claude", String::new(), None, &ctx).is_none(), "serde_json refuses it");
+        let line = unreadable_frame(raw, "claude", "PermissionRequest", &ctx).expect("a record frame");
+        assert_eq!(app_frame(line.as_bytes()).map(|f| f.len()), Ok(line.len() - 1), "the app takes the line");
+        let frame: serde_json::Value = serde_json::from_str(&line).unwrap();
+        assert_eq!(frame["nobi_unreadable"], true);
+        assert_eq!(frame["hook_event_name"], "PermissionRequest");
+        assert_eq!((frame["session_id"].as_str(), frame["cwd"].as_str()), (Some("s1"), Some("/w")));
+        assert_eq!(frame["tool_name"], "Bash");
+        assert_eq!(frame["entrypoint"], "cli");
+        assert!(frame.get("tool_input").is_none() && !line.contains("echo"), "nothing of what was asked: {line}");
+
+        // Nested past serde_json's limit, with no folder of its own.
+        let deep = format!(
+            r#"{{"hook_event_name":"PermissionRequest","session_id":"s2","tool_name":"mcp__x__y","tool_input":{}1{}}}"#,
+            "[".repeat(300),
+            "]".repeat(300)
+        );
+        let frame: serde_json::Value =
+            serde_json::from_str(&unreadable_frame(deep.as_bytes(), "claude", "PermissionRequest", &ctx).unwrap())
+                .unwrap();
+        assert_eq!((frame["session_id"].as_str(), frame["cwd"].as_str()), (Some("s2"), Some("/fallback")));
+
+        // Cursor names its session by conversation; a shell command is Bash.
+        let cursor = br#"{"conversation_id":"c1","command":"rm \ud83d","workspace_roots":["/w"]}"#;
+        let frame: serde_json::Value =
+            serde_json::from_str(&unreadable_frame(cursor, "cursor", "beforeShellExecution", &ctx).unwrap()).unwrap();
+        assert_eq!((frame["session_id"].as_str(), frame["agent_name"].as_str()), (Some("c1"), Some("Cursor")));
+        assert_eq!(frame["tool_name"], "Bash");
+        // A question waits for the user like a permission request does.
+        let ask = br#"{"hook_event_name":"PreToolUse","session_id":"s3","tool_name":"AskUserQuestion","tool_input":"\ud83d"}"#;
+        assert!(unreadable_frame(ask, "claude", "PreToolUse", &ctx).is_some());
+    }
+
+    #[test]
+    fn nothing_is_recorded_without_a_request_or_a_session() {
+        let ctx = Context::default();
+        // Not a request: a display event the island simply misses.
+        let shown = br#"{"hook_event_name":"PostToolUse","session_id":"s","tool_response":"\ud83d"}"#;
+        assert!(unreadable_frame(shown, "claude", "PostToolUse", &ctx).is_none());
+        let pre = br#"{"hook_event_name":"PreToolUse","session_id":"s","tool_name":"Bash","tool_input":"\ud83d"}"#;
+        assert!(unreadable_frame(pre, "claude", "PreToolUse", &ctx).is_none());
+        // No session of its own (one inside the input doesn't count): nothing to file it under.
+        let anon = br#"{"hook_event_name":"PermissionRequest","tool_input":{"session_id":"spoof","x":"\ud83d"}}"#;
+        assert!(unreadable_frame(anon, "claude", "PermissionRequest", &ctx).is_none());
+        assert!(unreadable_frame(b"{not json", "cursor", "beforeShellExecution", &ctx).is_none());
+        assert!(unreadable_frame(b"", "claude", "PermissionRequest", &ctx).is_none());
     }
 
     #[test]

@@ -349,6 +349,13 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     if !payload.is_object() {
         return;
     }
+    // A request the relay could not read: history only — before any card,
+    // rule or grant could see it. Nothing waits for an answer.
+    if payload.get(UNREADABLE).and_then(Value::as_bool) == Some(true) {
+        pipe.close().await;
+        unreadable(&app, &payload);
+        return;
+    }
 
     let event = str_of(&payload, "hook_event_name").to_string();
     if event == PING_EVENT {
@@ -729,6 +736,59 @@ fn undelivered(entry: &mut Entry, decision: &str, agent: &str) {
 /// What Claude is told when the user denies without a reason: English, Turkish.
 const DEFAULT_DENY: (&str, &str) = ("The user denied this through Nobi.", "Kullanıcı Nobi üzerinden reddetti.");
 
+/// The relay's mark on a permission request it could not read
+/// (`unreadable_frame` in hook/src/main.rs): only where it came from is known.
+const UNREADABLE: &str = "nobi_unreadable";
+
+/// A permission request the relay could not read — a lone UTF-16 surrogate
+/// from a string cut through an emoji, nesting past the parser's limit — goes
+/// to the history like one too long to take: no decision, and what asked
+/// instead. Never a card, a rule or a grant.
+fn unreadable(app: &AppHandle, payload: &Value) {
+    let field = |key: &str| str_of(payload, key).to_string();
+    log::line(format!("the relay could not read a permission request (tool {})", field("tool_name")));
+    if str_of(payload, "hook_event_name") != "PermissionRequest" {
+        return;
+    }
+    let entry =
+        unseen_entry(&field, ("Unreadable: Nobi couldn't read this request", "Okunamadı: Nobi bu isteği okuyamadığı"));
+    let settings = app.state::<Shared>().settings.lock().unwrap().clone();
+    record(app, &settings, entry);
+}
+
+/// The history entry for a permission request Nobi never saw whole: where it
+/// came from, the tool, and who asked instead — `why` (English, Turkish) is
+/// the start of the sentence that says so ("…, so Claude Code asked in the
+/// terminal", "… için Claude Code terminalde sordu"). Never scored, and
+/// never shown: what a cut request gets.
+fn unseen_entry(field: &dyn Fn(&str) -> String, why: (&str, &str)) -> Entry {
+    let cwd = field("cwd");
+    let agent = field("agent_name");
+    let host = host_of(&agent, &field("entrypoint"));
+    let (who_en, who_tr) = who_asks(&agent, host);
+    let shown_only = field("nobi_agent");
+    let (by, message) = if !shown_only.is_empty() {
+        ("agent", left_to_agent_note(&shown_only))
+    } else if is_tr() {
+        (host, format!("{} için {who_tr}.", why.1))
+    } else {
+        (host, format!("{}, so {who_en}.", why.0))
+    };
+    Entry {
+        ts: audit::now_ms(),
+        id: next_id(),
+        session: field("session_id"),
+        project: folder_name(&cwd),
+        cwd,
+        tool: field("tool_name"),
+        level: "high".into(),
+        decision: "none".into(),
+        by: by.into(),
+        message,
+        ..Entry::default()
+    }
+}
+
 /// A frame over MAX_PAYLOAD is refused unread, and Claude Code asks in the
 /// terminal (Cursor asks itself, the Claude app shows its dialog). It is still
 /// logged and, if it was a permission request, written to the history — with
@@ -748,33 +808,11 @@ fn too_long(app: &AppHandle, start: &[u8]) {
     if event != "PermissionRequest" {
         return;
     }
+    let entry = unseen_entry(
+        &field,
+        ("Over 1 MiB: too large for Nobi to show whole", "1 MiB'tan büyük: Nobi tamamını gösteremeyeceği"),
+    );
     let settings = app.state::<Shared>().settings.lock().unwrap().clone();
-    let cwd = field("cwd");
-    let agent = field("agent_name");
-    let host = host_of(&agent, &field("entrypoint"));
-    let (who_en, who_tr) = who_asks(&agent, host);
-    let shown_only = field("nobi_agent");
-    let (by, message) = if !shown_only.is_empty() {
-        ("agent", left_to_agent_note(&shown_only))
-    } else if is_tr() {
-        (host, format!("1 MiB'tan büyük: Nobi tamamını gösteremeyeceği için {who_tr}."))
-    } else {
-        (host, format!("Over 1 MiB: too large for Nobi to show whole, so {who_en}."))
-    };
-    let entry = Entry {
-        ts: audit::now_ms(),
-        id: next_id(),
-        session: field("session_id"),
-        project: folder_name(&cwd),
-        cwd,
-        tool,
-        // Never scored, and it could not be shown whole: what a cut request gets.
-        level: "high".into(),
-        decision: "none".into(),
-        by: by.into(),
-        message,
-        ..Entry::default()
-    };
     record(app, &settings, entry);
 }
 
@@ -1678,6 +1716,37 @@ mod tests {
         assert_eq!(f.get("hook_event_name").map(String::as_str), Some("Stop"));
         assert!(top_level_strings(b"", &["cwd"]).is_empty());
         assert!(top_level_strings(br#"{"cwd":"unterminated"#, &["cwd"]).is_empty());
+    }
+
+    #[test]
+    fn a_request_nobody_could_read_is_recorded_as_asked_elsewhere() {
+        let frame = json!({
+            "hook_event_name": "PermissionRequest",
+            "session_id": "s1",
+            "cwd": "/home/dev/app",
+            "tool_name": "Bash",
+            "entrypoint": "claude-desktop",
+            UNREADABLE: true,
+        });
+        let field = |key: &str| str_of(&frame, key).to_string();
+        let why = ("Unreadable: Nobi couldn't read this request", "Okunamadı: Nobi bu isteği okuyamadığı");
+        let e = unseen_entry(&field, why);
+        assert_eq!((e.session.as_str(), e.cwd.as_str(), e.tool.as_str()), ("s1", "/home/dev/app", "Bash"));
+        assert_eq!((e.level.as_str(), e.decision.as_str(), e.by.as_str()), ("high", "none", "app"));
+        assert!(e.target.is_empty(), "nothing of what was asked");
+        let said = [
+            "Unreadable: Nobi couldn't read this request, so the Claude app asked.",
+            "Okunamadı: Nobi bu isteği okuyamadığı için Claude uygulaması sordu.",
+        ];
+        assert!(said.contains(&e.message.as_str()), "{}", e.message);
+        // The relay's own field: an event can't bring it in (`prepare` strips
+        // every `nobi_*` field), so only the relay's record frame carries it.
+        assert_eq!(UNREADABLE, "nobi_unreadable");
+        // A tool Nobi only shows keeps its own wording.
+        let shown = json!({ "hook_event_name": "PermissionRequest", "session_id": "s", "nobi_agent": "aider" });
+        let e = unseen_entry(&|key: &str| str_of(&shown, key).to_string(), why);
+        assert_eq!(e.by, "agent");
+        assert!(e.message.contains("aider"), "{}", e.message);
     }
 
     #[test]

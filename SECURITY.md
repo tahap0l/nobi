@@ -171,13 +171,17 @@ path only where it leads (or only an MCP tool's path on its own), and doesn't de
 deny rule further down: resolving a path can't turn your deny into a question.
 
 **What you see is what runs.** The relay forwards every field of a permission request whole, up to
-64 KiB. Anything longer is cut, flagged and scored HIGH, with a finding telling you to review the
-request in the terminal; that category can't be switched off, and the card marks the cut. A
+64 KiB. Anything longer is cut, flagged and scored HIGH, with a finding saying that what you see
+isn't all of it; that category can't be switched off, and the card marks the cut and names where
+to read the whole request (the terminal, the Claude app or Cursor). A
 request too large for the channel (over 1 MiB in all) has its longest fields cut evenly until it
 fits: it reaches the card cut and HIGH, and no rule or grant can approve it. Two kinds never reach
 a card: a request whose shape alone is too large (say, an argument holding a hundred thousand
 numbers), and a question or a plan that had to be cut, whose answer would hand the cut text back
 as if it were whole. Both are logged, recorded in the history and left to the agent's own prompt.
+So is a request the relay can't read at all (a string cut through an emoji leaves a lone UTF-16
+surrogate; an argument nested past the parser's limit): the relay sends only its session, folder
+and tool, for the history, and never what was asked.
 Write and edit requests show the whole content, and every edit of a multi-edit. On the card:
 
 - invisible and direction-changing characters — zero-width characters and direction marks, the

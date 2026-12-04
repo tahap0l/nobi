@@ -258,6 +258,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **A request the relay can't read is still recorded.** A permission request with a string cut
+  through an emoji (a lone UTF-16 surrogate) or an argument nested past the parser's limit never
+  reached Nobi: the terminal asked, and the history had no trace of it. The relay now sends its
+  session, folder and tool — never what was asked — and the history says "Unreadable: Nobi
+  couldn't read this request, so Claude Code asked in the terminal". Nothing waits on it, no
+  card or rule sees it, and Cursor still gets "ask".
 - **The relay speaks Turkish too.** The opt-in status line under Claude Code's prompt reads
   "bağlam %23 · 5 sa %41 · 7 gün %10" when Nobi is in Turkish: the app leaves its language in a
   small `lang` file next to the relay, which reads nothing else and falls back to English. The

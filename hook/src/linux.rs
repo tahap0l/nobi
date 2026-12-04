@@ -56,15 +56,20 @@ fn socket_path() -> Option<PathBuf> {
 /// Connects to the app. No socket, a stale one, or one that is not ours: `None`,
 /// at once — there is nothing to wait for.
 pub fn connect() -> Option<UnixStream> {
-    let path = socket_path()?;
     let me = unsafe { libc::getuid() };
-    let meta = std::fs::symlink_metadata(&path).ok()?;
-    if !meta.file_type().is_socket() || meta.uid() != me {
+    connect_at(&socket_path()?, me, me)
+}
+
+/// `connect` to `path`: a socket file, not a link to one, owned by `owner`,
+/// and served by a process running as `peer` — both us, outside the tests.
+fn connect_at(path: &Path, owner: libc::uid_t, peer: libc::uid_t) -> Option<UnixStream> {
+    let meta = std::fs::symlink_metadata(path).ok()?;
+    if !meta.file_type().is_socket() || meta.uid() != owner {
         return None;
     }
-    let stream = connect_within(&path, CONNECT_WAIT)?;
+    let stream = connect_within(path, CONNECT_WAIT)?;
     // Somebody else's server on our socket gets nothing from us.
-    (peer_uid(&stream) == Some(me)).then_some(stream)
+    (peer_uid(&stream) == Some(peer)).then_some(stream)
 }
 
 /// `UnixStream::connect` that gives up once the listen queue has stayed full
@@ -240,6 +245,37 @@ mod tests {
         assert!(connect_within(&path, CONNECT_WAIT).is_none());
         assert!(started.elapsed() < Duration::from_millis(200));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// What `connect` checks, on a socket of the test's own: the file must be a
+    /// socket (not a link to one) owned by us, and the process serving it must
+    /// run as us. Another account's file or server can't be made without root,
+    /// so the test asks for another owner or peer instead: the answer must be
+    /// the same refusal.
+    #[test]
+    fn only_our_own_socket_and_server_get_the_event() {
+        let dir = socket_dir("own");
+        let path = dir.join("s.sock");
+        let _app = std::os::unix::net::UnixListener::bind(&path).unwrap();
+        let me = unsafe { libc::getuid() };
+        let other = me.wrapping_add(1);
+        assert!(connect_at(&path, me, me).is_some(), "ours, served by us");
+        assert!(connect_at(&path, other, me).is_none(), "a socket file owned by someone else");
+        assert!(connect_at(&path, me, other).is_none(), "a server running as someone else");
+        let link = dir.join("l.sock");
+        std::os::unix::fs::symlink(&path, &link).unwrap();
+        assert!(connect_at(&link, me, me).is_none(), "a link is never followed");
+        let plain = dir.join("f.sock");
+        std::fs::write(&plain, b"").unwrap();
+        assert!(connect_at(&plain, me, me).is_none(), "a plain file");
+        assert!(connect_at(&dir.join("none.sock"), me, me).is_none(), "nothing there");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_peer_is_seen_as_the_account_it_runs_as() {
+        let (a, _b) = UnixStream::pair().unwrap();
+        assert_eq!(peer_uid(&a), Some(unsafe { libc::getuid() }));
     }
 
     #[test]
