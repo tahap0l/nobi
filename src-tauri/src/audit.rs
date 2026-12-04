@@ -246,7 +246,7 @@ const DAY_MS: i64 = 24 * HOUR_MS;
 /// around `days` days (C-18): `days + 1` whole numbers in the range a script
 /// can hold exactly, each day between 22 and 26 hours long (a daylight-saving
 /// day is 23 or 25), which also makes them ascending.
-fn local_midnights(day_starts: &[f64], days: usize) -> Option<Vec<i64>> {
+pub(crate) fn local_midnights(day_starts: &[f64], days: usize) -> Option<Vec<i64>> {
     const MAX_SAFE_INTEGER: f64 = 9_007_199_254_740_991.0;
     if day_starts.len() != days + 1 {
         return None;

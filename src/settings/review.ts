@@ -12,23 +12,36 @@ import { t } from "./i18n";
 import { icon } from "./icons";
 import { button, modal, notice, type ModalHandle } from "./ui";
 
-export function diffView(diff: string): { el: HTMLElement; added: number; removed: number } {
-  const pre = h("pre", { class: "diff", tabindex: "0", "aria-label": t("claude.diffAria") });
+export type DiffClass = "ctx" | "meta" | "hunk" | "add" | "del";
+
+/**
+ * Rust's diff (`hooks::unified_diff`) line by line: "  " kept, "- " removed,
+ * "+ " added, "@@ … @@" a note, and "No change." when nothing differs. The
+ * counts decide whether there is anything to approve.
+ */
+export function diffLines(diff: string): { lines: { cls: DiffClass; text: string }[]; added: number; removed: number } {
   let added = 0;
   let removed = 0;
-  for (const line of diff.replace(/\n$/, "").split("\n")) {
-    let cls = "ctx";
-    if (line.startsWith("+++") || line.startsWith("---")) cls = "meta";
-    else if (line.startsWith("@@")) cls = "hunk";
-    else if (line.startsWith("+")) {
+  const lines = diff.replace(/\n$/, "").split("\n").map((text) => {
+    let cls: DiffClass = "ctx";
+    if (text.startsWith("+++") || text.startsWith("---")) cls = "meta";
+    else if (text.startsWith("@@")) cls = "hunk";
+    else if (text.startsWith("+")) {
       cls = "add";
       added++;
-    } else if (line.startsWith("-")) {
+    } else if (text.startsWith("-")) {
       cls = "del";
       removed++;
     }
-    pre.append(h("span", { class: `dl dl-${cls}`, text: line || " " }));
-  }
+    return { cls, text };
+  });
+  return { lines, added, removed };
+}
+
+export function diffView(diff: string): { el: HTMLElement; added: number; removed: number } {
+  const pre = h("pre", { class: "diff", tabindex: "0", "aria-label": t("claude.diffAria") });
+  const { lines, added, removed } = diffLines(diff);
+  for (const { cls, text } of lines) pre.append(h("span", { class: `dl dl-${cls}`, text: text || " " }));
   return { el: pre, added, removed };
 }
 

@@ -43,3 +43,16 @@ test("countedFrom starts at the oldest midnight, or by the offset when Rust fall
   const fallback = countedFrom([], 7, now.getTimezoneOffset(), now.getTime());
   assert.equal(fallback, starts[0], "no DST change in the window: the offset gives the same midnight");
 });
+
+test("the boundaries Rust takes are the ones taken here (tests/fixtures/day-starts.json)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { cases } = JSON.parse(readFileSync(new URL("./fixtures/day-starts.json", import.meta.url), "utf8"));
+  for (const c of cases) assert.equal(validDayStarts(c.starts, c.days), c.valid, c.name);
+  // A real week from its zone: what the window sends is what Rust was shown.
+  for (const c of cases.filter((x) => x.zone)) {
+    process.env.TZ = c.zone;
+    const [y, m, d, hh, mm] = c.now;
+    assert.deepEqual(localDayStarts(c.days, new Date(y, m - 1, d, hh, mm)), c.starts, c.name);
+  }
+  process.env.TZ = "America/New_York";
+});

@@ -52,10 +52,10 @@ const MAX_TEXT: usize = 200;
 /// Finished items are dropped this many days after their date.
 const KEEP_DONE_DAYS: i64 = 30;
 /// What `agenda_put` answers when there is no room left (C-10).
-const FULL: &str = "agenda_full";
+pub(crate) const FULL: &str = "agenda_full";
 /// What `agenda_list` answers while agenda.json is there but cannot be read
 /// (C-23): the island says so instead of showing an empty day.
-const UNREADABLE: &str = "agenda_unreadable";
+pub(crate) const UNREADABLE: &str = "agenda_unreadable";
 
 fn path() -> PathBuf {
     settings::config_dir().join("agenda.json")

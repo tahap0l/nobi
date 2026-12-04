@@ -828,3 +828,92 @@ fn a_literal_is_read_as_the_page_writes_it() {
     let fields = "export interface X {\n  a: string;\n  /** b */\n  b?: number;\n  c: { d: number };\n}\nexport interface Y {\n  z: 1;\n}";
     assert_eq!(ts_fields(fields, "export interface X"), ["a", "b", "c"].map(String::from).into());
 }
+
+// ── Formats both sides read ─────────────────────────────────────────────────
+//
+// Fixtures under tests/fixtures/ hold what Rust writes and what the pages make
+// of it; the front-end tests (`npm run test:ts`) read the same files.
+
+/// The cases of a shared fixture.
+fn fixture(name: &str) -> Vec<Value> {
+    let doc: Value = serde_json::from_str(&read(&format!("tests/fixtures/{name}")))
+        .unwrap_or_else(|e| panic!("tests/fixtures/{name}: {e}"));
+    let cases = doc["cases"].as_array().unwrap_or_else(|| panic!("tests/fixtures/{name} has no cases")).clone();
+    assert!(!cases.is_empty(), "tests/fixtures/{name} has no cases");
+    cases
+}
+
+fn text<'a>(case: &'a Value, key: &str) -> &'a str {
+    case[key].as_str().unwrap_or_else(|| panic!("`{key}` in {case}"))
+}
+
+#[test]
+fn the_review_dialog_is_tested_with_the_diff_rust_writes() {
+    // review.ts counts the lines of this diff, and a diff with none added or
+    // removed leaves nothing to approve.
+    for case in fixture("hook-diff.json") {
+        let want = match case["diffTr"].as_str() {
+            Some(tr) if crate::i18n::is_tr() => tr,
+            _ => text(&case, "diff"),
+        };
+        assert_eq!(
+            crate::hooks::unified_diff(text(&case, "before"), text(&case, "after")),
+            want,
+            "{}",
+            text(&case, "name")
+        );
+    }
+}
+
+#[test]
+fn the_rule_tester_builds_the_inputs_the_engine_reads() {
+    // tester.ts shapes a typed target like a real request of the tool: the
+    // engine must read it as that kind of request, with that target.
+    for case in fixture("tester-inputs.json") {
+        let tool = text(&case, "tool");
+        let a = crate::risk::assess(tool, &case["input"], "/home/dev/app", false);
+        assert_eq!(serde_json::to_value(a.kind).unwrap(), case["kind"], "{tool}: kind");
+        let target = case.get("engineTarget").map_or_else(|| text(&case, "target"), |_| text(&case, "engineTarget"));
+        assert_eq!(a.target, target, "{tool}: target");
+    }
+}
+
+#[test]
+fn the_history_counts_by_the_day_boundaries_the_page_checks() {
+    // days.ts sends local midnights only when Rust will take them; otherwise
+    // both fall back to today's offset, so the list and the counts agree.
+    for case in fixture("day-starts.json") {
+        let starts: Vec<f64> =
+            case["starts"].as_array().expect("starts").iter().map(|v| v.as_f64().expect("a number")).collect();
+        let days = case["days"].as_u64().expect("days") as usize;
+        let valid = case["valid"].as_bool().expect("valid");
+        assert_eq!(crate::audit::local_midnights(&starts, days).is_some(), valid, "{}", text(&case, "name"));
+    }
+}
+
+#[test]
+fn the_pages_know_every_error_code_rust_answers_with() {
+    // Settings shows these in its own words (api.ts `errCode`, `errText`); an
+    // unknown code would reach the user as a bare `save_failed`.
+    let io = crate::settings::SaveError::Io(std::io::Error::other("disk full")).code();
+    let imported = crate::settings::parse_import(b"[]").expect_err("an array is not a settings file");
+    let rust: BTreeSet<String> = [
+        crate::hooks::STALE.to_string(),
+        crate::hooks::RELAY_MISSING.to_string(),
+        crate::settings::SaveError::Unreadable.code(),
+        io.split(':').next().unwrap_or_default().to_string(),
+        imported,
+    ]
+    .into();
+    let api = read("src/settings/api.ts");
+    let page: BTreeSet<String> = match ts_value(&api, "CODES", &BTreeMap::new()) {
+        Value::Array(codes) => codes.iter().map(|c| c.as_str().expect("a code").to_string()).collect(),
+        other => panic!("api.ts CODES: {other}"),
+    };
+    assert_eq!(rust, page, "settings/api.ts CODES");
+    // The island compares the agenda's answers as they are.
+    let island = read("src/ui/widgets.ts") + &read("src/core/agenda.ts");
+    for code in [crate::agenda::FULL, crate::agenda::UNREADABLE] {
+        assert!(island.contains(&format!("\"{code}\"")), "the island never checks for `{code}`");
+    }
+}

@@ -54,7 +54,7 @@ export type AssistantTarget = (typeof ASSISTANT_TARGETS)[number]["id"];
 /** What a command says: a plain string when it did what was asked. */
 type Said = string | { text: string; failed: true };
 
-interface Command {
+export interface Command {
   /** The Turkish name first, then the English one, then other spellings. */
   names: string[];
   hint: () => string;
@@ -134,7 +134,7 @@ function nameForms(typed: string): string[] {
   return [typed.toLocaleLowerCase("tr"), typed.toLowerCase().replace(/\u0307/g, "")];
 }
 
-function findCommand(text: string): { cmd: Command; arg: string } | null {
+export function findCommand(text: string): { cmd: Command; arg: string } | null {
   const m = /^\/(\S+)\s*(.*)$/s.exec(text.trim());
   if (!m) return null;
   const forms = nameForms(m[1]);
@@ -147,14 +147,14 @@ function findCommand(text: string): { cmd: Command; arg: string } | null {
  * "/usr/bin/env …") goes out as written, and "//…" goes out with one slash;
  * null for anything else, a command typed wrong.
  */
-function slashMessage(text: string): string | null {
+export function slashMessage(text: string): string | null {
   if (text.startsWith("//")) return text.slice(1);
   const first = /^\/(\S*)/.exec(text)?.[1] ?? "";
   return /[/.\\]/.test(first) ? text : null;
 }
 
 /** Commands whose name starts with what is typed after the slash. */
-function suggestions(text: string): Command[] {
+export function suggestions(text: string): Command[] {
   const m = /^\/(\S*)$/.exec(text.trim());
   if (!m) return [];
   const forms = nameForms(m[1]);

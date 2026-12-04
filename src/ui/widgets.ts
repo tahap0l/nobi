@@ -1,10 +1,11 @@
 import type { OwlEmote } from "../baykus/owl";
-import { addDays, Agenda, dayKey, parseDay } from "../core/agenda";
+import { addDays, Agenda, dayAfterRollover, dayKey, parseDay } from "../core/agenda";
 import { readClockTime } from "../core/clock-time";
 import { Bridge, type AgendaItem, type IslandMedia, type IslandStats, type IslandWeather, type MediaAction } from "../core/bridge";
 import { cityName } from "../core/island-widgets";
 import { Sound } from "../core/sound";
 import { State } from "../core/state";
+import { firstWeekday, weekCaption, weekDays } from "../core/week";
 import { fmtNum, fmtPercent, getLang } from "../i18n/core";
 import { t } from "../i18n/island";
 import { h, icon } from "./dom";
@@ -617,23 +618,6 @@ function buildAgenda(openDay: { day: string }) {
 
 // ── Calendar ─────────────────────────────────────────────────────────────────
 
-/**
- * The first day of the week, 1 (Monday) … 7 (Sunday): Monday in Turkish; in
- * English whatever the system's locale says (Sunday in the US), else Monday.
- */
-function firstWeekday(): number {
-  if (getLang() === "tr") return 1;
-  try {
-    type WeekInfo = { firstDay?: number };
-    const locale = new Intl.Locale(navigator.language || "en") as Intl.Locale & { getWeekInfo?(): WeekInfo; weekInfo?: WeekInfo };
-    const day = (locale.getWeekInfo?.() ?? locale.weekInfo)?.firstDay;
-    if (day && day >= 1 && day <= 7) return day;
-  } catch {
-    // An engine without week data: Monday.
-  }
-  return 1;
-}
-
 function buildCalendar(pickDay: (day: string) => void) {
   const caption = h("strong", { class: "island-calendar-month", "aria-live": "polite" });
   // A grid of one row: ARIA puts a grid's cells in a row.
@@ -647,25 +631,14 @@ function buildCalendar(pickDay: (day: string) => void) {
   let focusAfter = false;
   const refresh = (force = false) => {
     const today = new Date();
-    const start = firstWeekday() % 7;
-    const key = `${getLang()}/${start}/${today.toDateString()}/${offset}/${Agenda.all().length}`;
+    const firstDay = firstWeekday(getLang(), navigator.language);
+    const key = `${getLang()}/${firstDay}/${today.toDateString()}/${offset}/${Agenda.all().length}`;
     if (key === lastKey && !force) return;
     lastKey = key;
-    const first = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (today.getDay() - start + 7) % 7 + offset * 7, 12);
     const weekday = new Intl.DateTimeFormat(getLang(), { weekday: "short" });
     const full = new Intl.DateTimeFormat(getLang(), { dateStyle: "full" });
-    const days = Array.from({ length: 7 }, (_, index) =>
-      new Date(first.getFullYear(), first.getMonth(), first.getDate() + index, 12));
-    // A week across two months names both: "Kas – Ara 2026", "Dec 2026 – Jan 2027" (dashboard#25).
-    const last = days[6];
-    const monthYear = new Intl.DateTimeFormat(getLang(), { month: "long", year: "numeric" });
-    const short = new Intl.DateTimeFormat(getLang(), { month: "short" });
-    const shortYear = new Intl.DateTimeFormat(getLang(), { month: "short", year: "numeric" });
-    caption.textContent = first.getMonth() === last.getMonth()
-      ? monthYear.format(first)
-      : first.getFullYear() === last.getFullYear()
-        ? `${short.format(first)} – ${shortYear.format(last)}`
-        : `${shortYear.format(first)} – ${shortYear.format(last)}`;
+    const days = weekDays(today, firstDay, offset);
+    caption.textContent = weekCaption(days, getLang());
     const todayIndex = days.findIndex((date) => date.toDateString() === today.toDateString());
     const tabStop = cursor >= 0 ? cursor : todayIndex >= 0 ? todayIndex : 0;
     const buttons = days.map((date, i) => {
@@ -926,9 +899,8 @@ export function buildWidgets(view: "overview" | "empty", openSettings: (tab: str
   const focus = buildFocus();
   const openDay = { day: dayKey(new Date()) };
   // The day the agenda card last took for today. Nobi runs for days: when the
-  // date changes, a card on the old today moves on with it (a day the user went
-  // to stays, only its label changes), but not under an open editor, whose note
-  // keeps the day it was started for.
+  // date changes, the card follows `dayAfterRollover` (a day the user went to
+  // stays, only its label changes).
   let seenToday = openDay.day;
   const agenda = buildAgenda(openDay);
   const weather = buildWeather(openSettings);
@@ -1221,7 +1193,7 @@ export function buildWidgets(view: "overview" | "empty", openSettings: (tab: str
   function refresh() {
     const today = dayKey(new Date());
     if (today !== seenToday) {
-      if (openDay.day === seenToday && !agenda.editorOpen()) openDay.day = today;
+      openDay.day = dayAfterRollover(openDay.day, seenToday, today, agenda.editorOpen());
       seenToday = today;
       agenda.draw();
     }

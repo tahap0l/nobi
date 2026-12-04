@@ -316,7 +316,7 @@ function toast(kind: NotifyKind, title: string, body: string, shown = State.mode
  * reader refuses. 4000 code points take at most 8000 UTF-16 units, so the
  * first cut only keeps a huge command from becoming a huge array.
  */
-function notifyText(text: string): string {
+export function notifyText(text: string): string {
   return Array.from(text.slice(0, 8000)).slice(0, 4000).join("");
 }
 

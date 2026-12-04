@@ -89,8 +89,8 @@ The `pack` scripts build the app the same way before they bundle it.
 | `npm run dev` | Builds the relay (so it needs Rust), then serves the UI alone in a browser at `http://127.0.0.1:1420`, with demo data. |
 | `npx vite` | The same browser preview without building the relay: no Rust involved. |
 | `npm run tauri dev` | The real app (debug build) with live reload. |
-| `npm test` | Every Rust test: risk engine, rules, history, relay, hooks installer, redaction, quiet hours… It also holds the approval card's marker list (`src/ui/reveal.ts`) and the repository scan to every character the engine scores, and reads the pages' sources against Rust (`contract.rs`): command names and argument keys, which window calls what, and the values both sides keep a copy of. |
-| `npm run test:ts` | The front-end tests in `tests/*.test.mjs`: Node's own test runner on the TypeScript sources, with no build step and no extra packages (Node 22.18 or newer). They cover the pure modules — the island's state machine, the history's day boundaries — the card's plan and question views on a small stand-in DOM (`tests/fake-dom.mjs`), and check that every message exists in Turkish and English with the same placeholders. |
+| `npm test` | Every Rust test: risk engine, rules, history, relay, hooks installer, redaction, quiet hours… It also holds the approval card's marker list (`src/ui/reveal.ts`) and the repository scan to every character the engine scores, and reads the pages' sources against Rust (`contract.rs`): command names and argument keys, which window calls what, the values both sides keep a copy of, the error codes Settings puts in words, and the formats in `tests/fixtures/` (the reviewed diff, the rule tester's inputs, the history's day boundaries). |
+| `npm run test:ts` | The front-end tests in `tests/*.test.mjs`: Node's own test runner on the TypeScript sources, with no build step and no extra packages (Node 22.18 or newer). They cover the pure modules — the island's state machine, which call a result belongs to, the cards a reload brings back, the agenda's dates and the calendar's week across clock changes, the assistant's commands in either case, the history's day boundaries — the card's plan and question views on a small stand-in DOM (`tests/fake-dom.mjs`), and check that every message exists in Turkish and English with the same placeholders. The cases in `tests/fixtures/` are read by both sides: Rust's output there is checked by `contract.rs`, the pages' reading of it here. |
 | `npm run lint` | `cargo clippy --workspace --all-targets -- -D warnings`, then `tsc --noEmit`. |
 | `npm run fmt` | `cargo fmt --all` (settings in `rustfmt.toml`: 120 columns). |
 | `npm run check:invisible` | Fails if any file git tracks — source, scripts, `.nsi`, `.ps1`, `.xml`, `.plist` and the rest; only images are skipped — contains zero-width, bidirectional, variation-selector or other invisible or control characters, or is not UTF-8. |
@@ -233,7 +233,7 @@ src-tauri/src/
   hooks.rs             ~/.claude/settings.json: preview, backup, install, removal
   agent_hooks.rs       the same for Codex, Cursor and Gemini CLI
   settings.rs          preferences, defaults and the limits they're clamped to
-  contract.rs          tests only: the pages against Rust (commands, arguments, windows, copied values)
+  contract.rs          tests only: the pages against Rust (commands, arguments, windows, copied values, tests/fixtures/)
   i18n.rs              Turkish/English for text produced in Rust
   widgets.rs · widgets/  media (SMTC, MPRIS, AppleScript), system load, weather
   agenda.rs · assistant.rs · prompts.rs · buddy.rs

@@ -63,6 +63,15 @@ export function addDays(key: string, days: number): string {
   return dayKey(d);
 }
 
+/**
+ * The day the agenda card shows once the date moved on from `seen` to `today`
+ * (Nobi runs for days): a card on the old today moves on with it, a day the
+ * user went to stays, and an open editor keeps the day its note was started for.
+ */
+export function dayAfterRollover(shown: string, seen: string, today: string, editing: boolean): string {
+  return shown === seen && !editing ? today : shown;
+}
+
 export const Agenda = {
   load() {
     if (loaded) return;

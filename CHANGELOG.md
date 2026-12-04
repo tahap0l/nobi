@@ -63,6 +63,23 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
   regular file on a local disk is opened.
 
 ### Changed
+- **Tests: the front end's own logic, and the formats both sides read.** `npm run test:ts` grew from
+  119 tests to 167. The island: which call a result belongs to (the call's id when both sides have
+  one, else the tool and its input, by their start when the relay cut it), the cards a reload brings
+  back (each once, keeping the time it already waited, never announced again), which requests only
+  the terminal can allow, where the island opens, the 4000-character bound of a notification that
+  never splits a surrogate pair, and the reload keys and right-click menu on any keyboard layout.
+  The cards: the agenda's dates and "next up" across clock changes in Berlin, Santiago (a day with
+  no midnight) and Lord Howe (a half-hour shift), the day the agenda card moves to at midnight, the
+  calendar's first weekday and a caption across two months or years (the week's arithmetic now lives
+  in `src/core/week.ts`), the assistant's commands typed in capitals by Turkish or default rules,
+  and the weather codes. Settings: the error codes it puts in words, and the rule tester's inputs.
+  Three formats are now kept in `tests/fixtures/` and read by both sides: the reviewed diff
+  (`hooks.rs` writes it, `review.ts` counts its lines, and a diff with nothing in it leaves nothing
+  to approve), the rule tester's inputs (the risk engine must read each as the request it stands
+  for) and the history's day boundaries (the 22 h and 26 h edges, a millisecond either side, and
+  numbers a script can't hold exactly). `contract.rs` also checks that Settings knows every error
+  code Rust answers with, and that the island checks the agenda's codes as Rust writes them.
 - **The island's cards speak through the message tables.** The focus, agenda, calendar, weather,
   system and media cards and their tabs took their 90-odd strings from a helper of their own; they
   are in `src/i18n/island.ts` now, where the Turkish/English check covers them and a Mac can word

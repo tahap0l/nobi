@@ -1,0 +1,23 @@
+{
+  "about": "Day boundaries the History tab sends with audit_stats (src/settings/days.ts validDayStarts and localDayStarts, checked by tests/days.test.mjs) and whether Rust takes them or falls back to today's UTC offset (audit.rs local_midnights, checked by contract.rs). JSON has no NaN or Infinity: both sides test those on their own.",
+  "cases": [
+    {"name": "three 24-hour days", "days": 3, "starts": [0, 86400000, 172800000, 259200000], "valid": true},
+    {"name": "the shortest and the longest day taken, 22 and 26 hours", "days": 2, "starts": [0, 79200000, 172800000], "valid": true},
+    {"name": "a 23-hour spring day and a 25-hour fall day", "days": 2, "starts": [0, 82800000, 172800000], "valid": true},
+    {"name": "a day a millisecond short of 22 hours", "days": 2, "starts": [0, 79199999, 165599999], "valid": false},
+    {"name": "a day a millisecond past 26 hours", "days": 2, "starts": [0, 86400000, 180000001], "valid": false},
+    {"name": "a 21-hour day", "days": 1, "starts": [0, 75600000], "valid": false},
+    {"name": "a 48-hour day, where a zone skipped a date", "days": 1, "starts": [0, 172800000], "valid": false},
+    {"name": "one boundary too few", "days": 3, "starts": [0, 86400000, 172800000], "valid": false},
+    {"name": "one boundary too many", "days": 1, "starts": [0, 86400000, 172800000], "valid": false},
+    {"name": "out of order", "days": 2, "starts": [86400000, 0, 172800000], "valid": false},
+    {"name": "not a whole millisecond", "days": 1, "starts": [0.5, 86400000.5], "valid": false},
+    {"name": "past the whole numbers a script holds exactly", "days": 1, "starts": [9007199254740992, 9007199341140992], "valid": false},
+    {"name": "far past them", "days": 1, "starts": [10000000000000000, 10000000086400000], "valid": false},
+    {"name": "the last instant a script holds exactly", "days": 1, "starts": [9007199168340991, 9007199254740991], "valid": true},
+    {"name": "before 1970", "days": 1, "starts": [-86400000, 0], "valid": true},
+    {"name": "no days: one boundary", "days": 0, "starts": [1000], "valid": true},
+    {"name": "nothing at all", "days": 0, "starts": [], "valid": false},
+    {"name": "a Berlin week with the day the clocks go back", "days": 7, "starts": [1792447200000, 1792533600000, 1792620000000, 1792706400000, 1792792800000, 1792879200000, 1792969200000, 1793055600000], "valid": true, "zone": "Europe/Berlin", "now": [2026, 10, 26, 15, 0]}
+  ]
+}
