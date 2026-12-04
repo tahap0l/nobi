@@ -1804,6 +1804,13 @@ mark.lvl-critical { background: #f4505e; }
 .island-card-media:not(.has-track) .media-note { display: block; }
 .island-card-media:not(.has-track) .media-equalizer { display: none; }
 .island-card-media.is-off .island-card-value { color: #ffffffc8; }
+/* A player macOS won't let Nobi see: where to allow it, on two lines if needed. */
+.island-card-media.is-denied .island-card-hint {
+  display: -webkit-box;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
 /* Off: the settings button says "Turn on". */
 .island-card-media .island-card-action.labelled {
   display: inline-flex;

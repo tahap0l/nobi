@@ -261,6 +261,11 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **macOS: the music card says when Nobi isn't allowed to see the player.** After the Automation
+  prompt for Spotify or Music was refused (or switched off later), the card said "Nothing playing"
+  while music played, and /play said no player was running; macOS never asks again. Both now say
+  Nobi can't see that player and where to allow it (System Settings → Privacy & Security →
+  Automation). A player Nobi may see still wins over one it may not.
 - **A slow model is no longer reported as missing, and a long answer is no longer lost.** When a
   model took longer than Nobi waits, Prompt Studio and the island's assistant said Ollama wasn't
   running (or that the OpenAI API couldn't be reached). They now say the model took too long, and

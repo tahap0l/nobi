@@ -69,6 +69,7 @@ interface Command {
 async function media(action: "toggle" | "next" | "previous"): Promise<Said> {
   const now = await Bridge.islandMedia(false, true);
   if (!now) return { text: t("as.noPlayer"), failed: true };
+  if (now.denied) return { text: t("as.mediaDenied", { app: now.source }), failed: true };
   const ok = await Bridge.islandMediaControl(now.source, action, undefined, true);
   return ok ? t("as.mediaDone", { title: now.title }) : { text: t("as.mediaFailed"), failed: true };
 }

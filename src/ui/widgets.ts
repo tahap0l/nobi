@@ -1154,26 +1154,36 @@ export function buildWidgets(view: "overview" | "empty", openSettings: (tab: str
   const controls = h("div", { class: "island-media-buttons", hidden: true }, back, play, next);
   media.append(controls);
 
-  function drawMedia(result: IslandMedia | null) {
+  function drawMedia(answer: IslandMedia | null) {
+    // A player Nobi may not see (macOS Automation refused) has no track: the
+    // card says where to allow it instead of "Nothing playing".
+    const denied = answer?.denied ? answer.source : "";
+    const result = denied ? null : answer;
     currentMedia = result;
-    const spotify = result?.source.toLowerCase().includes("spotify") ?? false;
+    const spotify = (answer?.source.toLowerCase().includes("spotify") ?? false);
     const on = State.settings.islandMedia;
     media.classList.toggle("is-spotify", spotify);
     media.classList.toggle("is-playing", result?.playing ?? false);
     media.classList.toggle("has-track", !!result);
     media.classList.toggle("is-off", !on);
+    media.classList.toggle("is-denied", on && !!denied);
     const provider = spotify ? "Spotify" : local("Müzik", "Music");
     const playback = result?.playing ? local("Çalıyor", "Playing") : local("Duraklatıldı", "Paused");
     mediaHeading.textContent = result ? `${provider} · ${playback}` : provider;
     // Off, or on with nothing playing: the card says which, never "Now playing".
     mediaLabel.textContent = result
       ? result.title || local("Adsız parça", "Untitled track")
-      : on ? local("Çalan bir şey yok", "Nothing playing") : local("Müzik kartı kapalı", "Music card is off");
+      : !on ? local("Müzik kartı kapalı", "Music card is off")
+        : denied ? local(`Nobi ${denied} uygulamasını göremiyor`, `Nobi can't see ${denied}`)
+          : local("Çalan bir şey yok", "Nothing playing");
     mediaLabel.title = result?.title || "";
     mediaValue.textContent = result
       ? result.artist || ""
-      : on ? local("Bir çalar başlatınca burada görünür", "Start a player and it shows up here")
-        : local("Çalan parçayı görmek için aç", "Turn it on to see what's playing");
+      : !on ? local("Çalan parçayı görmek için aç", "Turn it on to see what's playing")
+        : denied ? local("Sistem Ayarları → Gizlilik ve Güvenlik → Otomasyon'dan izin ver",
+          "Allow it in System Settings → Privacy & Security → Automation")
+          : local("Bir çalar başlatınca burada görünür", "Start a player and it shows up here");
+    mediaValue.title = denied ? mediaValue.textContent : result?.artist || "";
     mediaValue.title = result?.artist || "";
     // Off: the settings button says what it is for.
     setupText.textContent = on ? "" : local("Aç", "Turn on");

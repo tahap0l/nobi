@@ -206,6 +206,11 @@ pub struct Media {
     position_ms: Option<u64>,
     duration_ms: Option<u64>,
     can_seek: bool,
+    /// macOS: the user refused Nobi the Automation permission for this player
+    /// (`source`), so what it plays can't be seen. No track; the card says
+    /// where to allow it. Sent only when true.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    denied: bool,
 }
 
 /// Turns a small local image into a data URL for the card; anything else, None.
@@ -413,6 +418,7 @@ mod windows_media {
             duration_ms,
             can_seek: duration_ms.is_some()
                 && controls.as_ref().and_then(|c| c.IsPlaybackPositionEnabled().ok()).unwrap_or(false),
+            denied: false,
         })
     }
 

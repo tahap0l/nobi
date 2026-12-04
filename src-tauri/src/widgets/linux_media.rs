@@ -93,6 +93,7 @@ fn read_player(conn: &Running, bus: BusName<'static>, include_artwork: bool) -> 
             position_ms: position_ms.zip(duration_ms).map(|(p, d)| p.min(d)),
             duration_ms,
             can_seek: duration_ms.is_some() && flag("CanSeek") && meta.contains_key("mpris:trackid"),
+            denied: false,
         },
     ))
 }

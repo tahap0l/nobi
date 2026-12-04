@@ -323,6 +323,9 @@ export interface IslandMedia {
   positionMs: number | null;
   durationMs: number | null;
   canSeek: boolean;
+  /** macOS: the user refused Nobi the Automation permission for this player
+   * (`source`): no track, and the card says where to allow it. */
+  denied?: boolean;
 }
 
 export type MediaAction = "previous" | "toggle" | "next" | "seek";

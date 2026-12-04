@@ -1,6 +1,7 @@
 // Browser-only demo scenarios for `npm run dev` and the website's live demo: open
 // /?demo=<name> (optionally with &lang=en|tr, &theme=<mascot> and &media=1 for a
-// playing media card) to see a view without Claude Code or Rust. Only reachable
+// playing media card, &media=denied for a player macOS won't let Nobi see) to see
+// a view without Claude Code or Rust. Only reachable
 // behind import.meta.env.DEV or VITE_WEB_DEMO, so the app's build drops this file.
 // The data is made up — neutral paths and project names, fit for screenshots.
 
@@ -310,7 +311,15 @@ export function runDemo(island: Island, name: string) {
     State.settings.mascotTheme = theme as MascotTheme;
     applyMascotPalette(State.settings.mascotTheme);
   }
-  if (params.has("media")) {
+  if (params.get("media") === "denied") {
+    // macOS with the Automation permission for Spotify refused.
+    State.settings.islandMedia = true;
+    Bridge.islandMedia = async () => ({
+      title: "", artist: "", source: "Spotify", playing: false, artwork: null,
+      canPrevious: false, canToggle: false, canNext: false,
+      positionMs: null, durationMs: null, canSeek: false, denied: true,
+    });
+  } else if (params.has("media")) {
     State.settings.islandMedia = true;
     Bridge.islandMedia = async () => ({
       title: "Night Watch", artist: "Nobi", source: "Spotify.exe", playing: true,
