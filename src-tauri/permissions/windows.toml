@@ -55,6 +55,8 @@ commands.allow = [
   "agenda_list",
   "agenda_put",
   "agenda_delete",
+  "agenda_notice",
+  "agenda_notice_dismiss",
 ]
 
 [[permission]]

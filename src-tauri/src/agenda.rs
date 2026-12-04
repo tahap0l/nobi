@@ -61,14 +61,30 @@ fn path() -> PathBuf {
     settings::config_dir().join("agenda.json")
 }
 
+/// A day on the calendar as "YYYY-MM-DD": 2026-02-30 is no day, and an item
+/// dated so could never be shown, ticked or deleted, and would remind at the
+/// next midnight (its key sorts between the 28th and March 1st).
 fn is_date(s: &str) -> bool {
     let b = s.as_bytes();
-    b.len() == 10
+    if !(b.len() == 10
         && b[4] == b'-'
         && b[7] == b'-'
-        && s.split('-').all(|p| p.bytes().all(|c| c.is_ascii_digit()))
-        && (1..=12).contains(&s[5..7].parse::<u8>().unwrap_or(0))
-        && (1..=31).contains(&s[8..10].parse::<u8>().unwrap_or(0))
+        && b.iter().enumerate().all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit()))
+    {
+        return false;
+    }
+    let (Ok(year), Ok(month), Ok(day)) = (s[..4].parse::<u32>(), s[5..7].parse::<u32>(), s[8..10].parse::<u32>())
+    else {
+        return false;
+    };
+    let days = match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 if (year % 4 == 0 && year % 100 != 0) || year % 400 == 0 => 29,
+        2 => 28,
+        _ => return false,
+    };
+    (1..=days).contains(&day)
 }
 
 fn is_time(s: &str) -> bool {
@@ -118,8 +134,21 @@ enum Problem {
     /// The file is there but could not be read: a lock, permissions, a failing disk.
     Unread(String),
     /// It was read, but not all of it could be used as it is: what was wrong,
-    /// and the file's bytes as they were.
-    Damaged { why: String, bytes: Vec<u8> },
+    /// the file's bytes as they were, and how many entries were left out (none
+    /// when nothing in it could be read: the whole file).
+    Damaged { why: String, bytes: Vec<u8>, left_out: Option<usize> },
+}
+
+/// What the island says after agenda.json was read but not whole: how much of
+/// it was left out and where the file as it was is kept. Never an item's text.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Notice {
+    /// Entries left out; none when the whole file could not be read.
+    pub left_out: Option<usize>,
+    /// The copy of the file as it was; none while no copy could be made (then
+    /// nothing is saved over the file until one is).
+    pub copy: Option<String>,
 }
 
 /// Reads the agenda at `path`: empty when there is no file yet (or an empty one:
@@ -131,20 +160,29 @@ fn load(path: &Path) -> Loaded {
         Err(err) => return Loaded { problem: Some(Problem::Unread(err.to_string())), ..Loaded::default() },
     };
     let seen = Some(crate::hooks::fingerprint(&bytes));
-    // Notepad and PowerShell 5 save UTF-8 with a byte-order mark, which serde_json refuses.
-    let text = settings::strip_bom(&bytes);
+    // Notepad saves UTF-8 with a byte-order mark, which serde_json refuses, and
+    // Windows PowerShell 5's `Out-File` and `>` save UTF-16 (`settings::json_bytes`).
+    let text = match settings::json_bytes(&bytes) {
+        Ok(text) => text,
+        Err(why) => {
+            let problem = Some(Problem::Damaged { why, bytes, left_out: None });
+            return Loaded { problem, seen, ..Loaded::default() };
+        }
+    };
     if text.iter().all(u8::is_ascii_whitespace) {
         return Loaded { seen, ..Loaded::default() };
     }
-    let (items, why) = match serde_json::from_slice::<Value>(text) {
+    let (items, why, left_out) = match serde_json::from_slice::<Value>(&text) {
         Ok(Value::Array(entries)) => {
             let (items, notes) = read_entries(&entries);
-            (items, (!notes.is_empty()).then(|| notes.join("; ")))
+            let left_out = entries.len() - items.len();
+            (items, (!notes.is_empty()).then(|| notes.join("; ")), Some(left_out))
         }
-        Ok(_) => (Vec::new(), Some("not a list of items".to_string())),
-        Err(err) => (Vec::new(), Some(err.to_string())),
+        Ok(_) => (Vec::new(), Some("not a list of items".to_string()), None),
+        Err(err) => (Vec::new(), Some(err.to_string()), None),
     };
-    let problem = why.map(|why| Problem::Damaged { why, bytes });
+    drop(text);
+    let problem = why.map(|why| Problem::Damaged { why, bytes, left_out });
     Loaded { items, problem, seen }
 }
 
@@ -176,7 +214,7 @@ fn read_entries(entries: &[Value]) -> (Vec<Item>, Vec<String>) {
             item.id = fresh_id(&ids, n);
         }
         let Some(item) = item.sanitized() else {
-            notes.push(format!("item {n}: left out (empty text or a date that is not YYYY-MM-DD)"));
+            notes.push(format!("item {n}: left out (empty text, or a date that is not a real YYYY-MM-DD day)"));
             continue;
         };
         if serde_json::from_value::<Item>(entry.clone()).ok().as_ref() != Some(&item) {
@@ -243,6 +281,9 @@ struct Agenda {
     /// The fingerprint of agenda.json as Nobi last read or wrote it: a file
     /// that no longer matches was changed outside Nobi.
     seen: Option<String>,
+    /// What the island says about a file read but not whole, until the user
+    /// dismisses it: a save doesn't bring back what was left out.
+    notice: Option<Notice>,
 }
 
 #[derive(Debug, PartialEq)]
@@ -263,14 +304,14 @@ impl Agenda {
     fn from_loaded(path: &Path, loaded: Loaded) -> (Agenda, Option<String>) {
         let Loaded { items, problem, seen } = loaded;
         match problem {
-            None => (Agenda { items, guard: Guard::Clear, seen }, None),
+            None => (Agenda { items, guard: Guard::Clear, seen, notice: None }, None),
             Some(Problem::Unread(why)) => (
-                Agenda { items, guard: Guard::Unread, seen },
+                Agenda { items, guard: Guard::Unread, seen, notice: None },
                 Some(format!(
                     "agenda: agenda.json could not be read ({why}); nothing is saved over it until it can be"
                 )),
             ),
-            Some(Problem::Damaged { why, bytes }) => {
+            Some(Problem::Damaged { why, bytes, left_out }) => {
                 let kept = keep_aside(path, &bytes);
                 let note = format!(
                     "agenda: agenda.json was not read whole ({why}); kept {} item(s); {}",
@@ -281,8 +322,11 @@ impl Agenda {
                             format!("no copy of it could be made ({err}); nothing is saved over it until one is"),
                     }
                 );
+                // Entries only changed to fit lose nothing worth a word on the island.
+                let notice = (left_out != Some(0))
+                    .then(|| Notice { left_out, copy: kept.as_ref().ok().map(|copy| copy.display().to_string()) });
                 let guard = if kept.is_ok() { Guard::Clear } else { Guard::Copy(bytes) };
-                (Agenda { items, guard, seen }, Some(note))
+                (Agenda { items, guard, seen, notice }, Some(note))
             }
         }
     }
@@ -309,7 +353,12 @@ impl Agenda {
             return None;
         }
         let (fresh, note) = Agenda::from_loaded(path, loaded);
+        // What was said about an earlier read stays until dismissed.
+        let earlier = self.notice.take();
         *self = fresh;
+        if self.notice.is_none() {
+            self.notice = earlier;
+        }
         Some(note.unwrap_or_else(|| {
             if unread {
                 "agenda: agenda.json can be read again".to_string()
@@ -346,6 +395,9 @@ impl Agenda {
             Guard::Copy(bytes) => match keep_aside(path, bytes) {
                 Ok(copy) => {
                     log.push(format!("agenda: the damaged agenda.json is kept as {}", copy.display()));
+                    if let Some(notice) = &mut self.notice {
+                        notice.copy = Some(copy.display().to_string());
+                    }
                     self.guard = Guard::Clear;
                 }
                 Err(err) => {
@@ -464,6 +516,17 @@ pub fn agenda_put(app: AppHandle, item: Item) -> Result<Vec<Item>, String> {
     let mut agenda = agenda();
     let next = with_item(&agenda.items, item, &today())?;
     commit(&app, &mut agenda, next)
+}
+
+/// What the island says about an agenda.json that was read but not whole, if anything.
+#[tauri::command(async)]
+pub fn agenda_notice() -> Option<Notice> {
+    agenda().notice.clone()
+}
+
+#[tauri::command(async)]
+pub fn agenda_notice_dismiss() {
+    agenda().notice = None;
 }
 
 #[tauri::command(async)]
@@ -619,8 +682,23 @@ mod tests {
 
     #[test]
     fn dates_and_times_are_checked() {
-        assert!(is_date("2026-11-15"));
-        for bad in ["2026-13-01", "2026-1-15", "26-11-15", "2026/11/15", "2026-11-00", "abcd-ef-gh"] {
+        for good in ["2026-11-15", "2026-01-31", "2026-04-30", "2024-02-29", "2000-02-29", "2026-12-31"] {
+            assert!(is_date(good), "{good}");
+        }
+        for bad in [
+            "2026-13-01",
+            "2026-1-15",
+            "26-11-15",
+            "2026/11/15",
+            "2026-11-00",
+            "abcd-ef-gh",
+            "2026-02-30",
+            "2026-04-31",
+            "2026-02-29",
+            "1900-02-29",
+            "2026-11-+1",
+            "+026-11-15",
+        ] {
             assert!(!is_date(bad), "{bad}");
         }
         assert!(is_time("09:30") && is_time("23:59"));
@@ -718,8 +796,9 @@ mod tests {
         assert_eq!(loaded.items[2].time, None, "a time that is not HH:MM is dropped, the item stays");
         assert!(loaded.items[3].done);
         match loaded.problem {
-            Some(Problem::Damaged { why, bytes }) => {
+            Some(Problem::Damaged { why, bytes, left_out }) => {
                 assert_eq!(bytes, file, "the copy is of the file exactly as it was");
+                assert_eq!(left_out, Some(3), "{why}");
                 for n in ["item 2", "item 3", "item 4", "item 5", "item 6"] {
                     assert!(why.contains(n), "{why}");
                 }
@@ -808,6 +887,57 @@ mod tests {
     }
 
     #[test]
+    fn a_file_read_but_not_whole_is_said_until_dismissed() {
+        let dir = Dir::new("notice");
+        // A clean file: nothing to say.
+        save_to(&dir.file(), &[item("a", "2026-11-20", None, false)]).unwrap();
+        let (agenda, _) = Agenda::from_loaded(&dir.file(), load(&dir.file()));
+        assert_eq!(agenda.notice, None);
+
+        // Saved as UTF-16 by Windows PowerShell 5: read whole, nothing to say.
+        let text = r#"[{"id": "a", "text": "Diş hekimi", "date": "2026-11-20", "time": "09:30", "done": false}]"#;
+        let utf16: Vec<u8> = [0xFF, 0xFE].into_iter().chain(text.encode_utf16().flat_map(u16::to_le_bytes)).collect();
+        std::fs::write(dir.file(), &utf16).unwrap();
+        let loaded = load(&dir.file());
+        assert_eq!(loaded.problem, None);
+        assert_eq!(loaded.items[0].text, "Diş hekimi");
+
+        // One entry on a day that doesn't exist, one that is fine.
+        let file =
+            br#"[{"id": "a", "text": "ok", "date": "2026-11-20"}, {"id": "b", "text": "never", "date": "2026-02-30"}]"#;
+        std::fs::write(dir.file(), file).unwrap();
+        let (mut agenda, _) = Agenda::from_loaded(&dir.file(), load(&dir.file()));
+        let notice = agenda.notice.clone().expect("a notice");
+        assert_eq!(notice.left_out, Some(1));
+        let copy = notice.copy.expect("the copy is named");
+        assert_eq!(std::fs::read(&copy).unwrap(), file, "{copy}");
+        assert_eq!(ids(&agenda.items), ["a"]);
+
+        // A save doesn't bring the entry back, so the notice stays.
+        let mut log = Vec::new();
+        agenda.apply(&dir.file(), vec![item("c", "2026-11-21", None, false)], &mut log).unwrap();
+        assert!(agenda.notice.is_some());
+        // Nor does a clean file written by hand meanwhile.
+        write_items(&dir.file(), &[item("d", "2026-11-22", None, false)]);
+        agenda.refresh(&dir.file());
+        assert_eq!(ids(&agenda.items), ["d"]);
+        assert!(agenda.notice.is_some());
+
+        // A file that isn't JSON at all: the whole file.
+        std::fs::write(dir.file(), b"[{\"id\": \"a\",, }]").unwrap();
+        let (agenda, _) = Agenda::from_loaded(&dir.file(), load(&dir.file()));
+        assert_eq!(agenda.notice.as_ref().map(|n| n.left_out), Some(None));
+        // Marked UTF-16 but not UTF-16: the whole file too, and copied aside.
+        std::fs::write(dir.file(), [0xFF, 0xFE, 0x5B]).unwrap();
+        let (agenda, _) = Agenda::from_loaded(&dir.file(), load(&dir.file()));
+        assert!(agenda.notice.is_some_and(|n| n.left_out.is_none() && n.copy.is_some()));
+        // An entry only changed to fit loses nothing: no notice.
+        std::fs::write(dir.file(), br#"[{"id": "a", "text": "ok", "date": "2026-11-20", "time": "9:30"}]"#).unwrap();
+        let (agenda, _) = Agenda::from_loaded(&dir.file(), load(&dir.file()));
+        assert_eq!(agenda.notice, None);
+    }
+
+    #[test]
     fn without_a_copy_nothing_is_saved_over_a_damaged_file() {
         // A folder that cannot be written to (it does not exist under a file).
         let dir = Dir::new("nocopy");
@@ -815,7 +945,11 @@ mod tests {
         let path = dir.0.join("blocker").join("agenda.json");
         let loaded = Loaded {
             items: vec![item("a", "2026-11-20", None, false)],
-            problem: Some(Problem::Damaged { why: "item 2: left out".into(), bytes: b"[...]".to_vec() }),
+            problem: Some(Problem::Damaged {
+                why: "item 2: left out".into(),
+                bytes: b"[...]".to_vec(),
+                left_out: Some(1),
+            }),
             seen: Some(crate::hooks::fingerprint(b"[...]")),
         };
         let (mut agenda, note) = Agenda::from_loaded(&path, loaded);
@@ -920,7 +1054,8 @@ mod tests {
         let dir = Dir::new("failed");
         std::fs::write(dir.0.join("blocker"), b"").unwrap();
         let path = dir.0.join("blocker").join("agenda.json");
-        let mut agenda = Agenda { items: vec![item("a", "2026-11-20", None, false)], guard: Guard::Clear, seen: None };
+        let mut agenda =
+            Agenda { items: vec![item("a", "2026-11-20", None, false)], guard: Guard::Clear, seen: None, notice: None };
         let next = with_item(&agenda.items, item("b", "2026-11-21", None, false), "2026-11-20").unwrap();
         let mut log = Vec::new();
         assert!(agenda.apply(&path, next, &mut log).is_err());

@@ -390,10 +390,12 @@ okunamıyorsa okuyabildiği her değerle — açılır, dosyayı yanına `settin
 adıyla kopyalar ve ne olduğunu söylemek için Ayarlar'ı açar. Yeniden başlatana kadar asıl dosyanın
 üzerine kaydetmez. Dosyayı düzelt ya da geri yükle, sonra Nobi'yi yeniden başlat.
 
-`agenda.json` için de aynı özen gösterilir. Bir bayt sırası işareti (BOM) ya da bozuk bir öğe
-yalnızca o öğeyi kaybettirir; dosya olduğu gibi korunamıyorsa herhangi bir kayıttan önce
-`agenda.json.unreadable-<tarih>` adıyla kopyalanır; var olan ama okunamayan (kilitli ya da izni
-olmayan) bir dosyanın üzerine asla yazılmaz: dosya yeniden okunabilene kadar öğe eklemek ya da
+`agenda.json` için de aynı özen gösterilir. Bayt sırası işaretli (BOM) ya da UTF-16 olarak
+kaydedilmiş (Windows PowerShell 5'in `Out-File` ve `>` komutları) bir dosya olduğu gibi okunur;
+bozuk bir öğe — örneğin takvimde olmayan bir tarih — yalnızca o öğeyi kaybettirir. Dosya olduğu
+gibi korunamıyorsa herhangi bir kayıttan önce `agenda.json.unreadable-<tarih>` adıyla kopyalanır ve
+ajanda kartı, sen kapatana kadar kaç öğenin dışarıda kaldığını söyler ve kopyanın adını verir. Var
+olan ama okunamayan (kilitli ya da izni olmayan) bir dosyanın üzerine asla yazılmaz: dosya yeniden okunabilene kadar öğe eklemek ya da
 değiştirmek bir mesajla reddedilir. Ajanda en çok 300 öğe tutar; dolunca yeni öğeye en eski
 tamamlanmış öğe yer açar, tamamlanmış öğe yoksa yeni öğe bir mesajla reddedilir.
 

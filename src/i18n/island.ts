@@ -363,6 +363,14 @@ const tr = {
   "focus.doneTitle": "Odak süresi doldu",
   "focus.doneBody": "{n} dakikalık odak bitti. Kısa bir mola ver.",
   "focus.doneBody#one": "1 dakikalık odak bitti. Kısa bir mola ver.",
+
+  // The agenda card, after agenda.json was read but not whole (agenda.rs `Notice`).
+  "agenda.damaged.whole": "agenda.json okunamadı, ajanda boş başladı.",
+  "agenda.damaged.items": "agenda.json'daki {n} kayıt okunamadı.",
+  "agenda.damaged.items#one": "agenda.json'daki 1 kayıt okunamadı.",
+  "agenda.damaged.kept": "Dosyanın eski hâli {file} adıyla saklanıyor.",
+  "agenda.damaged.noCopy": "Kopyası alınamadı; alınana kadar dosyanın üzerine yazılmaz.",
+  "agenda.damaged.dismiss": "Tamam",
 };
 
 const en: { [K in keyof typeof tr]: string } = {
@@ -705,6 +713,13 @@ const en: { [K in keyof typeof tr]: string } = {
   "focus.doneTitle": "Focus time is up",
   "focus.doneBody": "Your {n}-minute focus run is over. Take a short break.",
   "focus.doneBody#one": "Your 1-minute focus run is over. Take a short break.",
+
+  "agenda.damaged.whole": "agenda.json couldn't be read, so the agenda started empty.",
+  "agenda.damaged.items": "{n} items in agenda.json couldn't be read.",
+  "agenda.damaged.items#one": "1 item in agenda.json couldn't be read.",
+  "agenda.damaged.kept": "The file as it was is kept as {file}.",
+  "agenda.damaged.noCopy": "No copy of it could be made yet, so nothing is saved over it until one is.",
+  "agenda.damaged.dismiss": "Dismiss",
 };
 
 export const t = defineMessages(tr, en);

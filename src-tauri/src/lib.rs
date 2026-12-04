@@ -1467,6 +1467,8 @@ pub fn run() {
             agenda::agenda_list,
             agenda::agenda_put,
             agenda::agenda_delete,
+            agenda::agenda_notice,
+            agenda::agenda_notice_dismiss,
             assistant::assistant_dictate,
             assistant::island_keyboard,
             assistant::set_assistant_target,
@@ -1660,7 +1662,9 @@ mod tests {
             | "set_assistant_target"
             | "agenda_list"
             | "agenda_put"
-            | "agenda_delete" => ISLAND,
+            | "agenda_delete"
+            | "agenda_notice"
+            | "agenda_notice_dismiss" => ISLAND,
             "hotkeys_status"
             | "open_location"
             | "pick_folder"

@@ -1044,7 +1044,7 @@ pub(crate) fn strip_bom(bytes: &[u8]) -> &[u8] {
     bytes.strip_prefix(BOM).unwrap_or(bytes)
 }
 
-/// A settings file's bytes as the UTF-8 that serde_json reads. Notepad saves
+/// One of Nobi's own JSON files (settings, agenda) as the UTF-8 that serde_json reads. Notepad saves
 /// UTF-8 with a BOM, which serde_json refuses; Windows PowerShell 5's
 /// `Out-File` and `>` save UTF-16LE with its BOM (`FF FE`), and `-Encoding
 /// BigEndianUnicode` UTF-16BE (`FE FF`). Marked UTF-16 is decoded strictly: a
@@ -1052,7 +1052,7 @@ pub(crate) fn strip_bom(bytes: &[u8]) -> &[u8] {
 /// are read as UTF-8 (PowerShell always marks UTF-16). For Nobi's own files
 /// only: Claude Code can't read a UTF-16 settings.json, so hooks.rs keeps
 /// using `strip_bom`.
-fn json_bytes(bytes: &[u8]) -> Result<std::borrow::Cow<'_, [u8]>, String> {
+pub(crate) fn json_bytes(bytes: &[u8]) -> Result<std::borrow::Cow<'_, [u8]>, String> {
     fn utf16(rest: &[u8], unit: fn([u8; 2]) -> u16) -> Result<Vec<u8>, String> {
         let bad = || {
             crate::i18n::pick(

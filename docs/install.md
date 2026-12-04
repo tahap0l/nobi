@@ -385,10 +385,12 @@ with every value it could read — copies the file to `settings.json.unreadable-
 and opens Settings to say what happened. Until you restart, it doesn't save over the original. Fix
 or restore the file, then restart Nobi.
 
-`agenda.json` gets the same care. A byte-order mark or one bad entry costs only that entry; when
-the file can't be kept exactly as it was, it is copied to `agenda.json.unreadable-<date>` before
-anything is saved; and a file that exists but can't be read (locked, or no permission) is never
-written over: adding or changing items is refused with a message until it can be read again. The
+`agenda.json` gets the same care. A byte-order mark, or a file saved as UTF-16 (Windows
+PowerShell 5's `Out-File` and `>`), is read as it is, and one bad entry — a date that isn't a real
+day, say — costs only that entry. When the file can't be kept exactly as it was, it is copied to
+`agenda.json.unreadable-<date>` before anything is saved, and the agenda card says how many entries
+were left out and names the copy until you dismiss it. A file that exists but can't be read
+(locked, or no permission) is never written over: adding or changing items is refused with a message until it can be read again. The
 agenda holds up to 300 items; when it is full, the oldest finished item makes room for a new one,
 and with none finished the new one is refused with a message.
 

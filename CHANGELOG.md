@@ -258,6 +258,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **A damaged agenda says so.** When `agenda.json` was read but not whole — a stray comma, a file
+  saved as UTF-16 by Windows PowerShell 5 — the island listed what it could read, or an empty day,
+  and only `nobi.log` named the copy kept of the file as it was. The agenda card now says how many
+  entries were left out and names the copy until you dismiss it, and a UTF-16 file is read whole.
+  An entry dated on a day that doesn't exist (2026-02-30) is left out too, with the rest of the
+  file kept aside: it could never be shown, ticked or deleted, and it reminded at the next midnight.
 - **macOS and Linux: no leftover helper processes.** Each folder, file, page or app link Nobi
   opened (and each session the launcher started, once its terminal closed) left a finished helper
   process behind — a "zombie" — until Nobi quit, which for a tray app can be days. Nobi now waits

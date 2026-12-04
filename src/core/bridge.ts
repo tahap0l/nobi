@@ -335,6 +335,16 @@ export interface IslandStats {
   gpu: number | null;
 }
 
+/**
+ * agenda.json was read but not whole (agenda.rs `Notice`): how many entries
+ * were left out (null: the whole file) and where the file as it was is kept
+ * (null: no copy yet, so nothing is saved over it). Never an item's text.
+ */
+export interface AgendaNotice {
+  leftOut: number | null;
+  copy: string | null;
+}
+
 export interface AgendaItem {
   id: string;
   text: string;
@@ -407,6 +417,8 @@ export const Bridge = {
   agendaList: () => callOrThrow<AgendaItem[]>("agenda_list"),
   agendaPut: (item: AgendaItem) => callOrThrow<AgendaItem[]>("agenda_put", { item }),
   agendaDelete: (id: string) => callOrThrow<AgendaItem[]>("agenda_delete", { id }),
+  agendaNotice: () => call<AgendaNotice | null>("agenda_notice"),
+  agendaNoticeDismiss: () => call<void>("agenda_notice_dismiss"),
   boot: () => call<BootInfo>("boot"),
 
   setDnd: (on: boolean) => call<void>("set_dnd", { on }),

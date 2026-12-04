@@ -478,6 +478,24 @@ function buildAgenda(openDay: { day: string }) {
     return h("li", { class: `agenda-item${item.done ? " done" : ""}`, style: `--i:${index}` }, check, body, remove);
   }
 
+  /**
+   * agenda.json was read but not whole: how much was left out and where the
+   * file as it was is kept, until dismissed (a save doesn't bring it back).
+   */
+  function damagedRow(): HTMLElement | null {
+    const damage = Agenda.notice();
+    if (!damage) return null;
+    const file = damage.copy?.split(/[\\/]/).pop() ?? "";
+    const what = damage.leftOut == null ? t("agenda.damaged.whole") : t("agenda.damaged.items", { n: damage.leftOut });
+    const where = damage.copy ? t("agenda.damaged.kept", { file }) : t("agenda.damaged.noCopy");
+    return h("li", { class: "agenda-damaged" },
+      h("span", { class: "agenda-damaged-text", title: damage.copy ?? "", text: `${what} ${where}` }),
+      h("button", {
+        type: "button", class: "agenda-damaged-close", title: t("agenda.damaged.dismiss"),
+        "aria-label": t("agenda.damaged.dismiss"), onclick: () => Agenda.dismissNotice(),
+      }, icon(LINE_ICONS.close, 10)));
+  }
+
   function draw() {
     title.textContent = dayName(openDay.day);
     title.title = new Intl.DateTimeFormat(getLang(), { dateStyle: "full" }).format(parseDay(openDay.day));
@@ -492,7 +510,8 @@ function buildAgenda(openDay: { day: string }) {
         ? local(`${open} açık · ${items.length - open} bitti`, `${open} open · ${items.length - open} done`)
         : local("Boş gün", "Nothing planned"));
     count.title = count.textContent ?? "";
-    list.replaceChildren(...(items.length
+    const damaged = damagedRow();
+    list.replaceChildren(...(damaged ? [damaged] : []), ...(items.length
       ? items.map(row)
       : unreadable
         ? [h("li", { class: "agenda-empty agenda-unreadable", role: "alert", text: local(

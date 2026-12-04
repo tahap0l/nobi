@@ -2545,6 +2545,37 @@ mark.lvl-critical { background: #f4505e; }
 .agenda-empty { margin: auto; padding: 0 10px; color: #cfc8da; font-size: 11px; text-align: center; }
 /* agenda.json there but unreadable: not an empty day (C-23). */
 .agenda-empty.agenda-unreadable { color: #ffc2c8; line-height: 1.35; }
+/* agenda.json read but not whole: what was left out, until dismissed. */
+.agenda-damaged {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: 6px;
+  margin-bottom: 3px;
+  padding: 5px 4px 5px 8px;
+  border: 1px solid #ff9aa433;
+  border-radius: 7px;
+  background: #ff6b6b14;
+  color: #ffc2c8;
+  font-size: 10.5px;
+  line-height: 1.3;
+}
+.agenda-damaged-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.agenda-damaged-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.agenda-damaged-close:hover { background: #ffffff14; }
+.agenda-damaged-close:focus-visible { outline: 2px solid #ffc2c8; outline-offset: 1px; }
 
 /* Calendar: a week of day pills, with dots for agenda items. */
 .island-calendar { display: grid; grid-template-rows: auto 1fr; gap: 5px; }
