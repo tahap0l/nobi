@@ -790,6 +790,7 @@ pub fn ensure_hook_exe(app: &AppHandle) {
     if std::fs::create_dir_all(dir).is_err() {
         return;
     }
+    note_language();
 
     let name = settings::HOOK_EXE;
     let mut candidates: Vec<PathBuf> = Vec::new();
@@ -817,6 +818,44 @@ pub fn ensure_hook_exe(app: &AppHandle) {
     // still have Nöbetçi's relay in place.
     if let Some(legacy) = crate::migrate::legacy_relay_path() {
         refresh_legacy_relay(&src, &legacy);
+    }
+}
+
+/// The file next to the relay that holds the UI language, exactly "tr" or
+/// "en", for the few words the relay prints itself: the opt-in status line
+/// (`app_lang` in hook/src/main.rs).
+pub const RELAY_LANG: &str = "lang";
+
+/// One writer at a time, so the last language applied is the one on disk.
+static LANG_LOCK: Mutex<()> = Mutex::new(());
+
+/// Tells the relay the UI language: at every start and after every language
+/// change (`apply_settings`).
+pub fn note_language() {
+    let _one = LANG_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some(dir) = settings::hook_exe_path().parent() {
+        write_relay_lang(dir, is_tr());
+    }
+}
+
+/// Puts "tr" or "en" in `dir`'s language file, through a temporary file
+/// renamed over it, so the relay reads one or the other and never a part;
+/// whether it wrote. Only when it differs, and never into a folder that isn't
+/// there: without the relay nobody reads it.
+fn write_relay_lang(dir: &Path, tr: bool) -> bool {
+    let want: &[u8] = if tr { b"tr" } else { b"en" };
+    let target = dir.join(RELAY_LANG);
+    if !dir.is_dir() || std::fs::read(&target).is_ok_and(|have| have == want) {
+        return false;
+    }
+    let temp = dir.join(format!("{RELAY_LANG}.new-{}", std::process::id()));
+    match std::fs::write(&temp, want).and_then(|()| std::fs::rename(&temp, &target)) {
+        Ok(()) => true,
+        Err(err) => {
+            let _ = std::fs::remove_file(&temp);
+            crate::log::line(format!("could not tell the relay the language at {}: {err}", target.display()));
+            false
+        }
     }
 }
 
@@ -1154,6 +1193,24 @@ mod tests {
 
     fn merged(existing: &Value, events: &[String]) -> Value {
         with_events(existing, events).unwrap()
+    }
+
+    #[test]
+    fn the_relay_is_told_the_language_only_when_it_changes() {
+        let dir = std::env::temp_dir().join(format!("nobi-relay-lang-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(!write_relay_lang(&dir, true), "no relay folder, nothing written");
+        assert!(!dir.exists(), "and the folder is not made");
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join(RELAY_LANG);
+        assert!(write_relay_lang(&dir, true));
+        assert_eq!(std::fs::read(&file).unwrap(), b"tr");
+        assert!(!write_relay_lang(&dir, true), "the same language is not written again");
+        assert!(write_relay_lang(&dir, false));
+        assert_eq!(std::fs::read(&file).unwrap(), b"en");
+        let left: Vec<_> = std::fs::read_dir(&dir).unwrap().flatten().map(|e| e.file_name()).collect();
+        assert_eq!(left, vec![std::ffi::OsString::from(RELAY_LANG)], "no temporary file stays behind");
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

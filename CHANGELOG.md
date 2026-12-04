@@ -258,6 +258,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **The relay speaks Turkish too.** The opt-in status line under Claude Code's prompt reads
+  "bağlam %23 · 5 sa %41 · 7 gün %10" when Nobi is in Turkish: the app leaves its language in a
+  small `lang` file next to the relay, which reads nothing else and falls back to English. The
+  reasons the relay gives on its own ("Approved in Nobi.", the default deny and stop) carry both
+  languages, like the note Cursor gets.
+- **No unused translations.** Eight messages no screen showed any more are gone, and a test now
+  fails on a message that nothing reads.
 - **One shortcut, one name.** The approval card printed a shortcut as stored ("Alt+Super+D",
   "Ctrl+Alt+Space") while Settings said Win or ⌘: both now use the same names — Win on Windows,
   Super on Linux, ⌃⌥⇧⌘ on a Mac ("⌃⌥D: deny" on the card) — with "Boşluk" for the space bar in

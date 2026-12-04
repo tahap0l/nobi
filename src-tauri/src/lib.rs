@@ -229,6 +229,8 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
     }
     if prev.language != next.language {
         i18n::apply(&next.language);
+        // The relay's status line speaks it too.
+        hooks::note_language();
         tray::relabel(app);
         if let Some(win) = settings_window(app) {
             let _ = win.set_title(pick("Nobi — Settings", "Nobi — Ayarlar"));

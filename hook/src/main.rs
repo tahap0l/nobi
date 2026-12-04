@@ -321,7 +321,12 @@ fn clean_message(value: Option<&serde_json::Value>, fallback: &str) -> String {
 /// records what it sent, so a shorter cap here would cut what the history says
 /// the agent read.
 const MAX_MESSAGE: usize = 2_000;
-const DEFAULT_DENY: &str = "Denied through Nobi.";
+// Words the relay sends itself, where no person wrote any. It cannot know
+// the user's language there (no file is read on the decision path), so they
+// carry both, like `LEFT_TO_CURSOR`.
+const DEFAULT_DENY: &str = "Denied through Nobi. · Nobi üzerinden reddedildi.";
+const STOPPED: &str = "Stopped by Nobi. · Nobi durdurdu.";
+const APPROVED: &str = "Approved in Nobi. · Nobi'de onaylandı.";
 
 /// The documented PermissionRequest output, built from what the app answered.
 ///
@@ -369,7 +374,7 @@ fn decision_json(answer: &str) -> Option<String> {
     };
     // "Deny and stop": the universal `continue: false` ends the turn outright.
     if reply.get("stop").and_then(|v| v.as_bool()) == Some(true) {
-        let reason = clean(reply.get("message")).unwrap_or_else(|| "Stopped by Nobi.".to_string());
+        let reason = clean(reply.get("message")).unwrap_or_else(|| STOPPED.to_string());
         out["continue"] = serde_json::Value::Bool(false);
         out["stopReason"] = serde_json::Value::String(reason);
     }
@@ -389,7 +394,7 @@ fn pre_tool_use_json(answer: &str) -> Option<String> {
                 "hookSpecificOutput": {
                     "hookEventName": "PreToolUse",
                     "permissionDecision": "allow",
-                    "permissionDecisionReason": "Approved in Nobi."
+                    "permissionDecisionReason": APPROVED
                 }
             });
             // AskUserQuestion and ExitPlanMode only run when the answer comes back
@@ -410,7 +415,7 @@ fn pre_tool_use_json(answer: &str) -> Option<String> {
     };
     if reply.get("stop").and_then(|v| v.as_bool()) == Some(true) {
         out["continue"] = serde_json::Value::Bool(false);
-        out["stopReason"] = serde_json::Value::String(clean_message(reply.get("message"), "Stopped by Nobi."));
+        out["stopReason"] = serde_json::Value::String(clean_message(reply.get("message"), STOPPED));
     }
     Some(out.to_string())
 }
@@ -1094,7 +1099,7 @@ fn status_line() {
         let _ = rx.recv_timeout(Duration::from_millis(400));
     }
     let mut out = std::io::stdout();
-    let _ = writeln!(out, "{}", status_text(&data));
+    let _ = writeln!(out, "{}", status_text(&data, app_lang()));
     let _ = out.flush();
 }
 
@@ -1147,22 +1152,61 @@ fn status_payload(data: &serde_json::Value, entrypoint: &str) -> Option<String> 
     Some(line)
 }
 
+/// The language the app shows, for the words the relay prints itself.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Lang {
+    En,
+    Tr,
+}
+
+/// The app's language, from the file it leaves next to this program
+/// (`RELAY_LANG` in src-tauri/src/hooks.rs). Read from the relay's own folder,
+/// never through $HOME, a variable or an argument a project's settings could
+/// set; a few bytes at most, and anything amiss is English.
+fn app_lang() -> Lang {
+    let read = || -> Option<Vec<u8>> {
+        let exe = std::env::current_exe().ok()?;
+        let mut bytes = Vec::new();
+        std::fs::File::open(exe.parent()?.join("lang")).ok()?.take(8).read_to_end(&mut bytes).ok()?;
+        Some(bytes)
+    };
+    lang_from(read().as_deref())
+}
+
+/// Exactly "tr" is Turkish; anything else, or nothing, is English.
+fn lang_from(bytes: Option<&[u8]>) -> Lang {
+    if bytes == Some(b"tr") {
+        Lang::Tr
+    } else {
+        Lang::En
+    }
+}
+
 /// What Claude Code shows: the model, context use and plan limits, whatever of
-/// them it sent.
-fn status_text(data: &serde_json::Value) -> String {
-    let pct = |path: &[&str]| -> Option<String> {
+/// them it sent — "ctx 23%" in English, "bağlam %23" in Turkish, which puts
+/// the sign first, as the island does.
+fn status_text(data: &serde_json::Value, lang: Lang) -> String {
+    let pct = |path: &[&str], label: &str| -> Option<String> {
         let mut v = data;
         for key in path {
             v = v.get(*key)?;
         }
-        Some(format!("{}%", v.as_f64()?.round() as i64))
+        let n = v.as_f64()?.round() as i64;
+        Some(match lang {
+            Lang::En => format!("{label} {n}%"),
+            Lang::Tr => format!("{label} %{n}"),
+        })
+    };
+    let [ctx, five, seven] = match lang {
+        Lang::En => ["ctx", "5h", "7d"],
+        Lang::Tr => ["bağlam", "5 sa", "7 gün"],
     };
     let model = data.get("model").and_then(|m| m.get("display_name")).and_then(|v| v.as_str());
     let parts: Vec<String> = [
         model.map(|m| m.chars().filter(|c| !c.is_control()).take(40).collect()),
-        pct(&["context_window", "used_percentage"]).map(|p| format!("ctx {p}")),
-        pct(&["rate_limits", "five_hour", "used_percentage"]).map(|p| format!("5h {p}")),
-        pct(&["rate_limits", "seven_day", "used_percentage"]).map(|p| format!("7d {p}")),
+        pct(&["context_window", "used_percentage"], ctx),
+        pct(&["rate_limits", "five_hour", "used_percentage"], five),
+        pct(&["rate_limits", "seven_day", "used_percentage"], seven),
     ]
     .into_iter()
     .flatten()
@@ -2036,10 +2080,22 @@ mod tests {
     }
 
     #[test]
+    fn only_the_exact_word_tr_turns_the_status_line_turkish() {
+        assert_eq!(lang_from(Some(b"tr")), Lang::Tr);
+        for other in [&b"en"[..], b"TR", b"tr\n", b" tr", b"tr-TR", b"", b"\xff\xfe"] {
+            assert_eq!(lang_from(Some(other)), Lang::En, "{other:?}");
+        }
+        assert_eq!(lang_from(None), Lang::En, "no file: English");
+    }
+
+    #[test]
     fn pre_tool_use_decisions_match_the_documented_shape() {
         let allow: serde_json::Value = serde_json::from_str(&pre_tool_use_json("allow").unwrap()).unwrap();
         assert_eq!(allow["hookSpecificOutput"]["hookEventName"], "PreToolUse");
         assert_eq!(allow["hookSpecificOutput"]["permissionDecision"], "allow");
+        // Claude Code shows the reason; the relay can't know the language, so it says both.
+        let reason = allow["hookSpecificOutput"]["permissionDecisionReason"].as_str().unwrap();
+        assert!(reason.contains("Approved in Nobi.") && reason.contains("Nobi'de onaylandı."), "{reason}");
         let deny: serde_json::Value =
             serde_json::from_str(&pre_tool_use_json(r#"{"behavior":"deny","message":"Önce sor"}"#).unwrap()).unwrap();
         assert_eq!(deny["hookSpecificOutput"]["permissionDecision"], "deny");
@@ -2048,6 +2104,10 @@ mod tests {
         let stop: serde_json::Value =
             serde_json::from_str(&pre_tool_use_json(r#"{"behavior":"deny","stop":true}"#).unwrap()).unwrap();
         assert_eq!(stop["continue"], false);
+        let why = stop["stopReason"].as_str().unwrap();
+        assert!(why.contains("Stopped by Nobi.") && why.contains("Nobi durdurdu."), "{why}");
+        let plain = stop["hookSpecificOutput"]["permissionDecisionReason"].as_str().unwrap();
+        assert!(plain.contains("Denied through Nobi.") && plain.contains("Nobi üzerinden reddedildi."), "{plain}");
         // Anything unrecognised prints nothing: the app's own dialog takes over.
         assert!(pre_tool_use_json("maybe").is_none());
         assert!(pre_tool_use_json(r#"{"behavior":"ask"}"#).is_none());
@@ -2138,13 +2198,15 @@ mod tests {
             "cost": { "total_cost_usd": 0.5 },
             "rate_limits": { "five_hour": { "used_percentage": 41.0, "resets_at": 1700000000 } },
         });
-        assert_eq!(status_text(&data), "Nobi · Opus · ctx 23% · 5h 41%");
+        assert_eq!(status_text(&data, Lang::En), "Nobi · Opus · ctx 23% · 5h 41%");
+        assert_eq!(status_text(&data, Lang::Tr), "Nobi · Opus · bağlam %23 · 5 sa %41");
         let sent: serde_json::Value = serde_json::from_str(&status_payload(&data, "cli").unwrap()).unwrap();
         assert_eq!(sent["hook_event_name"], "StatusLine");
         assert_eq!(sent["entrypoint"], "cli");
         assert_eq!(sent["five_hour"]["used"], 41.0);
         assert!(sent["seven_day"]["used"].is_null());
-        assert_eq!(status_text(&serde_json::json!({})), "Nobi");
+        assert_eq!(status_text(&serde_json::json!({}), Lang::En), "Nobi");
+        assert_eq!(status_text(&serde_json::json!({}), Lang::Tr), "Nobi");
         assert!(status_payload(&serde_json::json!({}), "").is_none());
     }
 

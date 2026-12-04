@@ -101,7 +101,8 @@ kullandığı dosyayı **Ayarlar → Claude Code** gösterir.
    Önizleme açıkken sayfadaki başka hiçbir şey yazılacak olanı değiştiremez. Programı Nobi'nin
    relay'i olan hook Nobi'nin sayılır: kendi komutunu relay'inkinin arkasına eklemek yerine ayrı
    bir hook girdisine yaz, güncelleme ve kaldırma ona dokunmaz. Nobi'nin durum satırı, ona
-   eklediğin `padding` ve diğer ayarları korur.
+   eklediğin `padding` ve diğer ayarları korur ve Nobi'nin dilinde yazar (Türkçede "bağlam %23",
+   İngilizcede "ctx 23%").
 3. Değişikliğe göz at ve **Onayla ve yaz**'a tıkla. Yazmadan önce aynı klasöre tarihli bir yedek
    alınır (`settings.json.bak-YYYYMMDD-HHMMSS`; henüz dosya yoksa yedek de olmaz). Yalnızca
    önizlemede gördüğün değişiklik yazılır; dosya önizlemeden sonra değiştiyse Nobi yazmayı
