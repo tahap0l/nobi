@@ -10,6 +10,23 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
 
 ## [Unreleased]
 
+**What was tested where.** Everything below was built and tested on Linux: the Rust tests, the
+front-end tests, the island and Settings in a browser, and the app itself on X11 on a virtual
+display. For Windows, the code was linted from Linux against the GNU target only
+(`x86_64-pc-windows-gnu`; releases are built with MSVC) and the installer was compiled with NSIS;
+for macOS, the relay was checked and the app type-checked with a stand-in C compiler. CI builds and
+tests all three on a pull request to `main`, which these changes have not had yet. So these have not
+been tried in real use:
+
+- Windows: a session started from the island (`claude.exe` or `claude.cmd` in a console window of
+  its own), the click guard after a request that arrives while Nobi starts, the contrast themes,
+  installing over Nöbetçi, and the move to `windows` 0.62.
+- macOS: the music card's permission message, opening Nobi while it runs, the keyboard going back to
+  the window you were typing in, the Turkish app name in the system's prompts, exports readable by
+  your account only, no leftover helper processes, and a session started in Terminal.
+- Linux: Wayland (the `GDK_BACKEND` fix and what the island says Wayland limits) and a desktop with
+  its own compositor.
+
 ### Added
 - **A new Claude Code session from the island.** The assistant's **Claude Code** target (also
   **+** on a session's detail, and **Start a session** while none runs) opens your terminal in a
