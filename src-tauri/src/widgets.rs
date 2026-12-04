@@ -145,12 +145,19 @@ fn weather_cache() -> &'static WeatherCache {
     CACHE.get_or_init(|| std::sync::Mutex::new(None))
 }
 
-#[tauri::command]
-pub async fn island_weather(app: AppHandle, city_id: String) -> Option<Weather> {
-    if super::current(&app).island_weather_city != city_id {
+/// Where a forecast may be asked for: only the city saved in the settings, so
+/// the network is used for the one place the user chose and nothing else
+/// (none while no city is picked).
+fn weather_target(saved: &str, asked: &str) -> Option<(f64, f64)> {
+    if saved != asked {
         return None;
     }
-    let (latitude, longitude) = city(&city_id)?;
+    city(asked)
+}
+
+#[tauri::command]
+pub async fn island_weather(app: AppHandle, city_id: String) -> Option<Weather> {
+    let (latitude, longitude) = weather_target(&super::current(&app).island_weather_city, &city_id)?;
     if let Some((cached, at, w)) = weather_cache().lock().ok()?.as_ref() {
         if *cached == city_id && still_fresh(*at, std::time::SystemTime::now()) {
             return Some(w.clone());
@@ -517,6 +524,16 @@ mod weather_tests {
         let w = serde_json::from_str::<Forecast>(json).unwrap().into_weather();
         assert_eq!(w.hours[0].is_day, None);
         assert!(serde_json::to_value(&w.hours[0]).unwrap().get("isDay").is_none());
+    }
+
+    #[test]
+    fn only_the_saved_city_is_ever_asked_for() {
+        let (id, lat, lon) = CITIES[0];
+        assert_eq!(weather_target(id, id), Some((lat, lon)));
+        assert_eq!(weather_target("", id), None, "weather is off until a city is picked");
+        assert_eq!(weather_target("", ""), None);
+        assert_eq!(weather_target(id, CITIES[1].0), None, "not a city other than the saved one");
+        assert_eq!(weather_target("atlantis", "atlantis"), None, "nor one Nobi doesn't know");
     }
 
     /// The cache is aged by the wall clock: a night's sleep (which `Instant`

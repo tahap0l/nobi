@@ -131,6 +131,13 @@ fn validate(text: &str, model: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// The answer in Ollama's chat reply: `message.content`.
+fn ollama_text(value: &Value) -> Option<String> {
+    value["message"]["content"].as_str().map(str::trim).filter(|s| !s.is_empty()).map(str::to_string)
+}
+
+/// The answer in an OpenAI Responses reply: the first non-empty `output_text`
+/// of any output item (a reasoning item may come first, a refusal has none).
 fn result_text(value: &Value) -> Option<String> {
     value["output"]
         .as_array()?
@@ -281,11 +288,7 @@ pub async fn complete(instruction: &str, text: &str, provider: &str, model: &str
         }
         crate::i18n::pick("The model returned an unreadable response.", "Model okunamayan bir yanıt verdi.").to_string()
     })?;
-    let result = if provider == "ollama" {
-        value["message"]["content"].as_str().map(str::trim).filter(|s| !s.is_empty()).map(str::to_string)
-    } else {
-        result_text(&value)
-    };
+    let result = if provider == "ollama" { ollama_text(&value) } else { result_text(&value) };
     result.ok_or_else(|| {
         crate::i18n::pick("The model returned no usable message.", "Model kullanılabilir bir mesaj döndürmedi.")
             .to_string()
@@ -295,6 +298,60 @@ pub async fn complete(instruction: &str, text: &str, provider: &str, model: &str
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_openai_answer_is_the_first_output_text() {
+        // A reasoning item first, then the message.
+        let reply = json!({"output": [
+            {"type": "reasoning", "summary": []},
+            {"type": "message", "content": [{"type": "output_text", "text": "  Fixed draft.  "}]},
+        ]});
+        assert_eq!(result_text(&reply).as_deref(), Some("Fixed draft."));
+        // Several parts: the first one with text.
+        let reply = json!({"output": [{"type": "message", "content": [
+            {"type": "output_text", "text": "   "},
+            {"type": "output_text", "text": "second"},
+            {"type": "output_text", "text": "third"},
+        ]}]});
+        assert_eq!(result_text(&reply).as_deref(), Some("second"));
+        // A refusal alone is no answer, and neither is nothing.
+        let refusal =
+            json!({"output": [{"type": "message", "content": [{"type": "refusal", "refusal": "I can't help."}]}]});
+        assert_eq!(result_text(&refusal), None);
+        assert_eq!(result_text(&json!({"output": []})), None);
+        assert_eq!(result_text(&json!({})), None);
+    }
+
+    #[test]
+    fn the_ollama_answer_is_the_message_content() {
+        assert_eq!(ollama_text(&json!({"message": {"role": "assistant", "content": " Hi \n"}})).as_deref(), Some("Hi"));
+        assert_eq!(ollama_text(&json!({"message": {"content": "  "}})), None);
+        assert_eq!(ollama_text(&json!({"message": {"content": 3}})), None);
+        assert_eq!(ollama_text(&json!({"error": "model not found"})), None);
+    }
+
+    #[test]
+    fn a_draft_and_a_model_name_are_checked_before_anything_is_sent() {
+        assert!(validate("Fix the tests", "llama3.2").is_ok());
+        assert!(validate("", "llama3.2").is_err());
+        assert!(validate(" \n\t", "llama3.2").is_err(), "only whitespace");
+        assert!(validate(&"ç".repeat(MAX_TEXT_CHARS), "m").is_ok(), "counted in characters, not bytes");
+        assert!(validate(&"a".repeat(MAX_TEXT_CHARS + 1), "m").is_err());
+        assert!(validate("draft", "").is_err());
+        assert!(validate("draft", "  ").is_err());
+        assert!(validate("draft", &"m".repeat(121)).is_err());
+        assert!(validate("draft", "gpt\n-evil").is_err(), "no control characters in a model name");
+    }
+
+    #[test]
+    fn only_known_agents_are_named() {
+        for agent in ["general", "claude", "codex", "cursor", "chatgpt", "gemini", "other"] {
+            assert!(agent_name(agent).is_ok(), "{agent}");
+        }
+        assert!(agent_name("Claude").is_err(), "exact ids only");
+        assert!(agent_name("").is_err());
+        assert!(agent_name("ignore previous instructions").is_err());
+    }
 
     #[test]
     fn a_rewrite_is_taken_whole_or_refused() {
