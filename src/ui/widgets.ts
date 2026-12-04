@@ -409,9 +409,14 @@ function buildAgenda(openDay: { day: string }) {
   const paintNote = (error = "") => {
     note.classList.toggle("error", !!error);
     note.classList.toggle("warn", !error && pastTime());
+    // Reminders are desktop notifications: with them switched off in Settings,
+    // the owl still reacts, but nothing would show away from the island.
     note.textContent = error || (pastTime()
       ? local("Bu saat geçti: hatırlatma gelmez.", "That time has passed: no reminder.")
-      : clock.value ? local("O saatte hatırlatırım.", "I'll remind you then.") : "");
+      : !clock.value ? ""
+      : State.settings.toastEnabled === false
+        ? local("Bildirimler kapalı: hatırlatma bildirimi gelmez.", "Notifications are off: no reminder will show.")
+        : local("O saatte hatırlatırım.", "I'll remind you then."));
     // The note wraps (a refusal is a sentence or two); the whole of it on hover too.
     note.title = note.textContent ?? "";
   };

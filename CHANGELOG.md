@@ -258,6 +258,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **Agenda reminders follow the notifications switch.** With notifications switched off in
+  Settings, an agenda reminder still showed a desktop notification, though the focus timer's end
+  did not and the switch says it turns them off. Reminders now follow it (the owl still reacts on
+  the island), the switch's hint says what it covers, and the agenda editor says "Notifications
+  are off: no reminder will show" instead of promising one.
 - **The Claude desktop app's plan mode no longer waits on the island for nothing.** In plan mode
   Claude Code ignores a `PreToolUse` hook's approval of an edit or of a call that isn't read-only:
   the app blocks edits until the plan is approved, and asks for commands itself. Nobi still held

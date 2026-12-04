@@ -1438,6 +1438,10 @@ const M = {
     "Gösterilmedi: bildirimler kapalı, “Onay isteği” seçili değil ya da şu an sessizsin.",
     "Not shown: notifications are off, “Approval request” isn't selected, or you're in quiet mode.",
   ],
+  "toasts.titleHint": [
+    "Odak sayacının bitişi ve ajanda hatırlatmaları da bildirimdir; bu anahtar onları da kapatır.",
+    "The end of a focus run and agenda reminders are notifications too; this switch turns them off as well.",
+  ],
   "toasts.onlyInApp": ["Bildirimler sadece Nobi içinde çalışır.", "Notifications only work inside Nobi."],
   "toasts.onlyHidden": ["Sadece ada bunu göstermiyorken", "Only when the island isn't showing it"],
   "toasts.onlyHiddenHint": [

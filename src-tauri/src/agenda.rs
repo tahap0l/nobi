@@ -3,8 +3,9 @@
 // Kept in `agenda.json` next to the settings and written like them: a file only
 // the user can read (0600 in a 0700 folder on Linux and macOS), replaced in one
 // step through a temporary file. An item with a time gets a reminder: a desktop
-// notification (unless Nobi is quiet) and an `agenda-due` event the island
-// reacts to. The reminder thread wakes twice a minute and does nothing else.
+// notification (unless notifications are off in Settings or Nobi is quiet) and
+// an `agenda-due` event the island reacts to. The reminder thread wakes twice a
+// minute and does nothing else.
 //
 // The file is the user's, and a hand edit can break it. That never costs the
 // rest of it: a byte-order mark is skipped, every entry is read on its own (one
@@ -550,9 +551,13 @@ pub fn spawn_reminders(app: AppHandle) {
 }
 
 fn remind(app: &AppHandle, item: &Item) {
+    // The owl's reaction is the island's own, quiet or not (it checks for itself).
     let _ = app.emit("agenda-due", item);
     let s = crate::current(app);
-    if crate::quiet::reason(&s).is_some() {
+    // Like the focus timer's: off with the notifications switch, and while
+    // quiet. The island never shows the reminder's text, so an open island
+    // doesn't stand in for it.
+    if !crate::notification_wanted(&s, "agenda", false, crate::quiet::reason(&s).is_some()) {
         return;
     }
     let title = format!("{} · {}", pick("Agenda", "Ajanda"), item.time.as_deref().unwrap_or(""));

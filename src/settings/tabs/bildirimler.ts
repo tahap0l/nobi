@@ -660,7 +660,7 @@ function render(): HTMLElement {
       },
       row(
         t("toasts.title"),
-        null,
+        t("toasts.titleHint"),
         toggle(
           s.toastEnabled,
           (v) => {

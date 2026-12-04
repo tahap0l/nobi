@@ -1085,12 +1085,12 @@ fn settings_reset(app: AppHandle) -> Result<Settings, String> {
 
 /// Whether a desktop notification of `kind` may show now. Claude's session
 /// events (approval, finished, error, waiting) follow the chosen event list;
-/// `focus`, the end of the island's own focus timer, is the user's timer like
-/// an agenda reminder and needs no entry there. Never while notifications are
-/// off or it is quiet, nor while the open island already shows it if the
-/// settings say so.
+/// `focus`, the end of the island's own focus timer, and `agenda`, a reminder
+/// (`agenda.rs`), are the user's own timers and need no entry there. Never
+/// while notifications are off or it is quiet, nor while the open island
+/// already shows it if the settings say so.
 fn notification_wanted(s: &Settings, kind: &str, island_visible: bool, quiet: bool) -> bool {
-    let listed = kind == "focus" || s.toast_events.iter().any(|event| event == kind);
+    let listed = matches!(kind, "focus" | "agenda") || s.toast_events.iter().any(|event| event == kind);
     s.toast_enabled && listed && !quiet && !(s.toast_only_when_hidden && island_visible)
 }
 
@@ -1746,8 +1746,9 @@ mod tests {
         assert!(notification_wanted(&s, "approval", false, false));
         assert!(!notification_wanted(&s, "finished", false, false), "not in the default list");
         assert!(notification_wanted(&s, "focus", false, false), "the user's own timer");
+        assert!(notification_wanted(&s, "agenda", false, false), "the user's own reminder");
         assert!(!notification_wanted(&s, "unknown", false, false));
-        for kind in ["approval", "focus"] {
+        for kind in ["approval", "focus", "agenda"] {
             assert!(!notification_wanted(&s, kind, false, true), "{kind}: quiet");
             assert!(!notification_wanted(&s, kind, true, false), "{kind}: the open island shows it");
             let off = Settings { toast_enabled: false, ..Settings::default() };
