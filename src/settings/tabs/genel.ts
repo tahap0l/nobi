@@ -61,6 +61,10 @@ function hookTile(): HTMLElement {
   if (!hs) return tile({ ...base, value: t("genel.glance.unknown"), sub: t("genel.glance.noStatus"), tone: "muted" });
   if (hs.readError)
     return tile({ ...base, value: t("genel.glance.unknown"), sub: t("genel.glance.unreadable"), tone: "bad" });
+  // Entries that point at a relay that isn't there reach nothing (antivirus
+  // quarantine, a deleted folder). Before "stale": a reinstall is refused without it.
+  if (!hs.hookReady)
+    return tile({ ...base, value: t("genel.glance.relayMissing"), sub: t("genel.glance.relayMissingSub"), tone: "bad" });
   if (hs.stale) return tile({ ...base, value: t("genel.glance.reinstall"), sub: t("genel.glance.stale"), tone: "bad" });
   if (hs.installed)
     return tile({

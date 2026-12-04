@@ -17,6 +17,7 @@ import { devParam, go } from "./nav";
 import { settings, update } from "./store";
 import {
   checkHealth,
+  claudeSettingsPath,
   gitBashNote,
   healthPasses,
   healthRunningView,
@@ -227,7 +228,7 @@ function connectStatus(): HTMLElement {
           "div",
           {},
           h("strong", { text: tn(hs.events.length, "wz.connect.okOne", "wz.connect.okOther") }),
-          h("span", { text: t("wz.connect.okSub") }),
+          h("span", { text: t("wz.connect.okSub", { path: hs.settingsPath }) }),
         ),
       ),
       relay,
@@ -264,7 +265,7 @@ function connectStatus(): HTMLElement {
     "div",
     { class: "wz-connect-box" },
     hooksLost()
-      ? notice("error", t("claude.lost"))
+      ? notice("error", t("claude.lost", { path: claudeSettingsPath() }))
       : h("div", { class: "wz-status" }, icon("claude", 18), h("span", { text: t("wz.connect.none") })),
     button(hooksLost() ? t("claude.btn.reinstall") : t("claude.btn.install"), {
       kind: "primary",

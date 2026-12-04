@@ -229,6 +229,8 @@ const M = {
   "genel.glance.unknown": ["Bilinmiyor", "Unknown"],
   "genel.glance.noStatus": ["Durum okunamadı", "Couldn't read status"],
   "genel.glance.unreadable": ["settings.json okunamıyor", "settings.json can't be read"],
+  "genel.glance.relayMissing": ["Relay bulunamadı", "Relay missing"],
+  "genel.glance.relayMissingSub": ["Nobi'yi yeniden başlatmak onu geri koyar", "Restarting Nobi puts it back"],
   "genel.glance.reinstall": ["Yeniden kur", "Reinstall"],
   "genel.glance.stale": ["Eski konuma işaret eden girdi var", "An entry points to an old location"],
   "genel.glance.connected": ["Bağlı", "Connected"],
@@ -405,6 +407,11 @@ const M = {
     "The changes shown here will be written to the settings file; your other settings stay as they are.",
   ],
   "agents.removeText": ["Sadece Nobi'nin hook girdileri kaldırılır.", "Only Nobi hook entries will be removed."],
+  "agents.noChange": ["Değişiklik yok — bağlantı zaten güncel.", "Nothing to change — the connection is already up to date."],
+  "agents.noChangeRemove": [
+    "Kaldırılacak bir şey yok — bu dosyada Nobi girdisi yok.",
+    "Nothing to remove — this file has no Nobi entries.",
+  ],
   "agents.backup": ["Tarihli yedek: ", "Dated backup: "],
   "agents.confirmInstall": ["Onayla ve bağla", "Approve and connect"],
   "agents.confirmRemove": ["Onayla ve kaldır", "Approve and remove"],
@@ -561,8 +568,8 @@ const M = {
   "claude.reviewInstall": ["settings.json değişikliğini incele", "Review the change to settings.json"],
   "claude.reviewRemove": ["Hook'ların kaldırılmasını incele", "Review hook removal"],
   "claude.reviewInstallText": [
-    "Aşağıdaki değişiklik ~/.claude/settings.json dosyana yazılacak. Diğer hook'ların ve ayarların olduğu gibi kalır.",
-    "This change will be written to ~/.claude/settings.json. Your other hooks and settings stay as they are.",
+    "Aşağıdaki değişiklik {path} dosyana yazılacak. Diğer hook'ların ve ayarların olduğu gibi kalır.",
+    "This change will be written to {path}. Your other hooks and settings stay as they are.",
   ],
   "claude.reviewRemoveText": [
     "Sadece Nobi'nin girdileri silinecek; başka hiçbir şeye dokunulmaz.",
@@ -572,6 +579,10 @@ const M = {
   "claude.noChange": [
     "Değişiklik yok — settings.json zaten bu seçimle güncel.",
     "Nothing to change — settings.json already matches this selection.",
+  ],
+  "claude.noChangeRemove": [
+    "Kaldırılacak bir şey yok — settings.json'da Nobi girdisi kalmamış.",
+    "Nothing to remove — settings.json has no Nobi entries left.",
   ],
   "claude.backupFirst": ["Önce tarihli yedek alınacak: ", "A dated backup is made first: "],
   "review.noBackup": [
@@ -664,8 +675,8 @@ const M = {
     "Mouse input could not be verified. Decide on high and critical risk requests in the terminal.",
   ],
   "claude.lost": [
-    "Hook'lar daha önce kuruluydu ama artık ~/.claude/settings.json'da yok — muhtemelen başka bir araç dosyayı yeniden yazdı. Nobi şu an izin isteklerini göremiyor.",
-    "Your hooks were installed before but are gone from ~/.claude/settings.json — another tool probably rewrote the file. Nobi can't see permission requests right now.",
+    "Hook'lar daha önce kuruluydu ama artık {path} dosyasında yok — muhtemelen başka bir araç dosyayı yeniden yazdı. Nobi şu an izin isteklerini göremiyor.",
+    "Your hooks were installed before but are gone from {path} — another tool probably rewrote the file. Nobi can't see permission requests right now.",
   ],
   "claude.agentsLost#one": [
     "Nöbetçi'den Nobi'ye geçerken eski kurulum aşağıdaki bağlantıyı da kaldırdı. Kendi sekmesinde yeniden bağla; yazılacak değişiklik önce gösterilir.",
@@ -1681,8 +1692,8 @@ const M = {
   "about.reopenWizard": ["Kurulum sihirbazını yeniden aç", "Run the setup wizard again"],
   "about.backup": ["Ayarları yedekle", "Back up settings"],
   "about.backupDesc": [
-    "Kurallar, proje güveni ve bütün tercihler tek bir JSON dosyasında. Hook kurulumu dosyadan değil, ~/.claude/settings.json'ın gerçek durumundan okunur.",
-    "Rules, project trust and every preference in one JSON file. Whether hooks are installed is always read from ~/.claude/settings.json, never from the file.",
+    "Kurallar, proje güveni ve bütün tercihler tek bir JSON dosyasında. Hook kurulumu bu dosyadan değil, Claude Code'un settings.json dosyasının gerçek durumundan okunur.",
+    "Rules, project trust and every preference in one JSON file. Whether hooks are installed is always read from Claude Code's settings.json, never from this file.",
   ],
   "about.export": ["Dışa aktar…", "Export…"],
   "about.import": ["İçe aktar…", "Import…"],
@@ -1773,14 +1784,14 @@ const M = {
     "Nobi works through Claude Code's hooks: when Claude Code does something, a tiny relay passes the news to Nobi. If Nobi isn't running, the relay exits at once — Claude Code never waits.",
   ],
   "wz.connect.p2": [
-    "Kurulum ~/.claude/settings.json dosyana birkaç satır ekler. Önce değişikliği fark olarak görürsün ve tarihli bir yedek alınır; sen onaylamadan hiçbir şey yazılmaz.",
-    "Setup adds a few lines to ~/.claude/settings.json. You see the exact diff first and a dated backup is made — nothing is written until you approve.",
+    "Kurulum Claude Code'un settings.json dosyasına birkaç satır ekler. Önce değişikliği fark olarak görürsün ve tarihli bir yedek alınır; sen onaylamadan hiçbir şey yazılmaz.",
+    "Setup adds a few lines to Claude Code's settings.json. You see the exact diff first and a dated backup is made — nothing is written until you approve.",
   ],
   "wz.connect.okOne": ["Bağlı — {n} olay dinleniyor", "Connected — listening to {n} event"],
   "wz.connect.okOther": ["Bağlı — {n} olay dinleniyor", "Connected — listening to {n} events"],
   "wz.connect.okSub": [
-    "Hook'lar ~/.claude/settings.json içinde kurulu. İstersen olayları Ayarlar → Claude Code'dan seçebilirsin.",
-    "The hooks are in ~/.claude/settings.json. You can pick which events to use in Settings → Claude Code.",
+    "Hook'lar {path} dosyasında kurulu. İstersen olayları Ayarlar → Claude Code'dan seçebilirsin.",
+    "The hooks are in {path}. You can pick which events to use in Settings → Claude Code.",
   ],
   "wz.connect.stale": [
     "Hook'lar güncel değil; değişikliği inceleyip yeniden kurman gerekiyor.",

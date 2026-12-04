@@ -54,6 +54,8 @@ export interface ReviewOptions {
   again: () => void;
   /** Calls `invalidate` when what was previewed is no longer what would be written; returns a stop. */
   watch?: (invalidate: () => void) => () => void;
+  /** What a diff with nothing in it says (each caller's file and action differ); Claude Code's install wording otherwise. */
+  noChange?: string;
 }
 
 export function reviewDialog(o: ReviewOptions): ModalHandle {
@@ -132,7 +134,7 @@ export function reviewDialog(o: ReviewOptions): ModalHandle {
         h("span", { class: "ds-del", text: `−${removed}` }),
         h("span", { class: "muted", text: t("claude.lines") }),
       ),
-      nothing ? notice("info", t("claude.noChange")) : diff,
+      nothing ? notice("info", o.noChange ?? t("claude.noChange")) : diff,
       backupLine,
       nothing ? null : notice("info", t("claude.fileChangedNote")),
     ],

@@ -28,6 +28,8 @@
 // Windows: a notice on the Claude Code tab and on theirs until connected again).
 // ?histError=read|write: the history file can't be read (the page and the stats
 // say so, an export is refused) or the last decision couldn't be written.
+// ?claudeDir=1: CLAUDE_CONFIG_DIR is set, so Claude Code's settings are not in
+// ~/.claude (hooks.rs `settings_path`); every text that names the file names this one.
 // A hook preview with nothing to change says "No change." and has no backup,
 // as hooks.rs does.
 // In the console: __mockStale() makes the next hook write fail as a stale preview;
@@ -1769,7 +1771,12 @@ export function createMockApi(): Api {
   const noneThere = q.get("fresh") === "1" || lost || previewError;
   let hookStatus: HookStatus = {
     installed: !noneThere,
-    settingsPath: `${HOME}\\.claude\\settings.json`,
+    settingsPath:
+      q.get("claudeDir") === "1"
+        ? platform === "windows"
+          ? "D:\\claude-config\\settings.json"
+          : "/srv/claude-config/settings.json"
+        : `${HOME}\\.claude\\settings.json`,
     hookPath: `${HOME}\\AppData\\Local\\Nobi\\bin\\nobi-hook.exe`,
     hookReady: !relayMissing,
     events: noneThere

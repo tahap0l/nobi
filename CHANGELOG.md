@@ -258,6 +258,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **Settings names the file it writes.** With `CLAUDE_CONFIG_DIR` set, Nobi reads and writes
+  `$CLAUDE_CONFIG_DIR/settings.json`, but the review dialog still said the change "will be written
+  to ~/.claude/settings.json", under a title that named the real file; the lost-hooks warning and
+  the wizard's connected text named `~/.claude` too. They now name the file Nobi uses, and the
+  texts that are shown before the status is known say "Claude Code's settings.json". A preview with
+  nothing to change says what it means for each case: nothing left to remove, or an agent
+  connection that is already up to date (it said "settings.json already matches this selection"
+  for Cursor's and Codex's `hooks.json` too). The General tab's Claude Code tile no longer says
+  "Connected" while the relay its entries run is missing.
 - **An unreadable settings.json is no longer taken for missing hooks.** When Claude Code's
   `settings.json` (or Codex's, Cursor's or Gemini CLI's file) was there but couldn't be read or
   parsed — a hand edit with a stray comma, a lock, a change of owner — Settings said "Hooks not

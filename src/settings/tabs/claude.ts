@@ -101,7 +101,8 @@ export async function openPreview(install: boolean, hooks: PreviewHooks = {}): P
   const previewed = [...settings().hookEvents];
   reviewDialog({
     title: install ? t("claude.reviewInstall") : t("claude.reviewRemove"),
-    intro: install ? t("claude.reviewInstallText") : t("claude.reviewRemoveText"),
+    intro: install ? t("claude.reviewInstallText", { path: p.settingsPath }) : t("claude.reviewRemoveText"),
+    noChange: install ? t("claude.noChange") : t("claude.noChangeRemove"),
     preview: p,
     confirmLabel: install ? t("claude.approveWrite") : t("claude.approveRemove"),
     danger: !install,
@@ -146,6 +147,15 @@ export function hooksLost(): boolean {
   return app.hooksLost && cache.hookStatusLoaded && !cache.hookStatus?.installed && !cache.hookStatus?.readError;
 }
 
+/**
+ * Where Claude Code's settings are: `$CLAUDE_CONFIG_DIR/settings.json` when that
+ * is set (hooks.rs `settings_path`), as the status says; the usual place while
+ * there is no status to say it.
+ */
+export function claudeSettingsPath(): string {
+  return cache.hookStatus?.settingsPath ?? "~/.claude/settings.json";
+}
+
 /** The relay is not where the hooks would point: installing would only write dead entries. */
 function relayMissing(): boolean {
   return cache.hookStatusLoaded && !!cache.hookStatus && !cache.hookStatus.hookReady;
@@ -156,7 +166,7 @@ function lostWarning(): HTMLElement | null {
   return h(
     "div",
     { class: "lost" },
-    notice("error", t("claude.lost")),
+    notice("error", t("claude.lost", { path: claudeSettingsPath() })),
     h(
       "div",
       { class: "btn-row" },

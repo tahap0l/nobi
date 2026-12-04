@@ -129,6 +129,7 @@ async function openPreview(state: ProviderState, install: boolean) {
   reviewDialog({
     title: t(!install ? "agents.reviewRemove" : update ? "agents.reviewUpdate" : "agents.reviewInstall"),
     intro: install ? t("agents.installText") : t("agents.removeText"),
+    noChange: install ? t("agents.noChange") : t("agents.noChangeRemove"),
     preview,
     confirmLabel: t(!install ? "agents.confirmRemove" : update ? "agents.confirmUpdate" : "agents.confirmInstall"),
     danger: !install,
