@@ -82,18 +82,17 @@ Fixes land in the latest release only. Please update before reporting.
 
 Nobi is a **reviewer**, not a sandbox. It shows you the permission requests Claude Code would
 otherwise ask about in a terminal — and those of Codex and Cursor, as far as their hooks allow;
-Gemini CLI's it only shows —
-scores each one with a set of heuristics, and passes your decision back. It runs as you, on your
-machine. It decides on its own only where you told it to — a rule, a trusted project or a session
-grant — and never above MEDIUM risk.
+Gemini CLI's it only shows — scores each one with a set of heuristics, and passes your decision
+back. It runs as you, on your machine. It decides on its own only where you told it to — a rule, a
+trusted project or a session grant — and never above MEDIUM risk.
 
 Network access is limited to what you switch on: Prompt Studio's model request (Ollama on loopback,
 whose cloud-tagged models may forward the draft, or the OpenAI API after you select it and click
-**Improve message**), the island assistant's **Ask here** (the same provider), and the weather card, which asks
-Open-Meteo for the forecast of the city you pick. Sending a message to an AI app from the assistant
-opens that app through a fixed link, or your browser at a fixed `https://` address; for most
-targets the message travels in that link or address, and the service may answer it as soon as it
-opens (the [privacy policy](PRIVACY.md) says which).
+**Improve message**), the island assistant's **Ask here** (the same provider), and the weather card,
+which asks Open-Meteo for the forecast of the city you pick. Sending a message to an AI app from the
+assistant opens that app through a fixed link, or your browser at a fixed `https://` address; for
+most targets the message travels in that link or address, and the service may answer it as soon as
+it opens (the [privacy policy](PRIVACY.md) says which).
 
 Nobi runs on Windows, on macOS (since 0.2.0) and on Linux (since 2.3.0). Where they differ, this
 page says so.
@@ -126,21 +125,19 @@ or CRITICAL request from the island, click, hold or key alike (`terminal_only`):
 waiting until you deny it or hand it to the terminal. There is no "always allow" anywhere — not in
 the app, and not in what the relay understands.
 
-**Nothing HIGH or CRITICAL is approved automatically.** Rules, trusted projects and "don't ask
-again in this session" grants are capped in Rust (`src-tauri/src/rules.rs`). The auto-allow
-ceiling can be off, LOW or MEDIUM, and a hand-edited settings file can't raise it further
-(`src-tauri/src/settings.rs` sanitises it on load): a ceiling it doesn't recognise, such as
-`"off"` or `"high"`, is off. A settings file that can be read only in part
-can't widen anything either: when a rule that was switched on, or a project that wasn't trusted,
-can't be read, allow rules and rules that lower a risk to LOW are off and trusted projects count
-as normal until the file is fixed, and a ceiling that can't be read is off. On Linux, whose folder
-names tell letter case apart, a trusted project and a folder-scoped rule that allows or lowers a
-risk hold only for the folder in the case it is written in; strictness and denials match every
-spelling. A rule may re-score a
-false alarm, but a CRITICAL finding never drops below HIGH, and the cap also looks at the engine's
-own level: a request the engine scored HIGH that a rule lowered to LOW becomes a plain click —
-never an automatic pass, never something the allow hotkey or a batch approval can take. Rules may
-always deny.
+**Nothing HIGH or CRITICAL is approved automatically.** Rules, trusted projects and "don't ask again
+in this session" grants are capped in Rust (`src-tauri/src/rules.rs`). The auto-allow ceiling can be
+off, LOW or MEDIUM, and a hand-edited settings file can't raise it further
+(`src-tauri/src/settings.rs` sanitises it on load): a ceiling it doesn't recognise, such as `"off"`
+or `"high"`, is off. A settings file that can be read only in part can't widen anything either: when
+a rule that was switched on, or a project that wasn't trusted, can't be read, allow rules and rules
+that lower a risk to LOW are off and trusted projects count as normal until the file is fixed, and a
+ceiling that can't be read is off. On Linux, whose folder names tell letter case apart, a trusted
+project and a folder-scoped rule that allows or lowers a risk hold only for the folder in the case
+it is written in; strictness and denials match every spelling. A rule may re-score a false alarm,
+but a CRITICAL finding never drops below HIGH, and the cap also looks at the engine's own level: a
+request the engine scored HIGH that a rule lowered to LOW becomes a plain click — never an automatic
+pass, never something the allow hotkey or a batch approval can take. Rules may always deny.
 
 **Rules mean what they say.** A *starts with* pattern ends at a word boundary, glob patterns cross
 line breaks, and a loose pattern (*starts with*, *contains*, glob or empty) that allows or lowers a
@@ -152,47 +149,48 @@ command runs past it. Deny rules match anywhere. For a file path, an allow rule,
 the level and a "don't ask again" grant have to match the path both as written and where it really
 leads once `..`, `.`, `~`, `$HOME` and relative parts are resolved — an allow rule for `/work/app/*`
 doesn't cover `/work/app/../../etc/hosts`, nor one for `~/*` cover `~/../../etc/x` — and a path that
-climbs above a folder Nobi can't place (another user's `~bob`, `%APPDATA%`) never passes that
-way. A "don't ask again" grant for a command or an MCP tool's arguments holds only in the folder
-it was given in, spelled as it was: the same words run other code in another repository. Deny, always-ask and raising rules match the path as written or where it leads, and these
-other spellings of it: repeated leading slashes (`//etc/x`), a process's root folder on Linux
-(`/proc/self/root/etc/x`), `/private/etc/x` on macOS, Windows device and object-manager paths
-(`\\?\C:\x`, `\\.\C:\x`, `\??\C:\x`, `\\?\UNC\server\share\x`), this computer's administrative
-shares (`\\localhost\C$\x`, `\\127.0.0.1\C$\x`), trailing dots, spaces and `::$DATA` on Windows
-names (`C:\Windows.\x`), and an 8.3 short name of a folder or file the rule names (`C:\PROGRA~1\x`
-for `C:\Program Files\*`). Nothing else: links, junctions, mount points, substituted drives, a
-share reached by the computer's own name and short names of folders the rule doesn't name aren't
-followed, and a rule on a command matches the command's text as written. A rule on an MCP tool (or
-a tool Nobi doesn't know) matches its arguments as written, whole; one with a pattern that allows
-or lowers stands back when a path in them climbs with `..` (a `file://` address decoded), and deny,
-always-ask and raising rules also match each path in them on its own, as written, where it leads
-and in the spellings above. The first rule that matches decides, except that one which matched a
-path only where it leads (or only an MCP tool's path on its own), and doesn't deny, never hides a
-deny rule further down: resolving a path can't turn your deny into a question.
+climbs above a folder Nobi can't place (another user's `~bob`, `%APPDATA%`) never passes that way. A
+"don't ask again" grant for a command or an MCP tool's arguments holds only in the folder it was
+given in, spelled as it was: the same words run other code in another repository. Deny, always-ask
+and raising rules match the path as written or where it leads, and these other spellings of it:
+repeated leading slashes (`//etc/x`), a process's root folder on Linux (`/proc/self/root/etc/x`),
+`/private/etc/x` on macOS, Windows device and object-manager paths (`\\?\C:\x`, `\\.\C:\x`,
+`\??\C:\x`, `\\?\UNC\server\share\x`), this computer's administrative shares (`\\localhost\C$\x`,
+`\\127.0.0.1\C$\x`), trailing dots, spaces and `::$DATA` on Windows names (`C:\Windows.\x`), and an
+8.3 short name of a folder or file the rule names (`C:\PROGRA~1\x` for `C:\Program Files\*`).
+Nothing else: links, junctions, mount points, substituted drives, a share reached by the computer's
+own name and short names of folders the rule doesn't name aren't followed, and a rule on a command
+matches the command's text as written. A rule on an MCP tool (or a tool Nobi doesn't know) matches
+its arguments as written, whole; one with a pattern that allows or lowers stands back when a path in
+them climbs with `..` (a `file://` address decoded), and deny, always-ask and raising rules also
+match each path in them on its own, as written, where it leads and in the spellings above. The first
+rule that matches decides, except that one which matched a path only where it leads (or only an MCP
+tool's path on its own), and doesn't deny, never hides a deny rule further down: resolving a path
+can't turn your deny into a question.
 
 **What you see is what runs.** The relay forwards every field of a permission request whole, up to
 64 KiB. Anything longer is cut, flagged and scored HIGH, with a finding saying that what you see
-isn't all of it; that category can't be switched off, and the card marks the cut and names where
-to read the whole request (the terminal, the Claude app or Cursor). A
-request too large for the channel (over 1 MiB in all) has its longest fields cut evenly until it
-fits: it reaches the card cut and HIGH, and no rule or grant can approve it. Two kinds never reach
-a card: a request whose shape alone is too large (say, an argument holding a hundred thousand
-numbers), and a question or a plan that had to be cut, whose answer would hand the cut text back
-as if it were whole. Both are logged, recorded in the history and left to the agent's own prompt.
-So is a request the relay can't read at all (a string cut through an emoji leaves a lone UTF-16
-surrogate; an argument nested past the parser's limit): the relay sends only its session, folder
-and tool, for the history, and never what was asked.
-Write and edit requests show the whole content, and every edit of a multi-edit. On the card:
+isn't all of it; that category can't be switched off, and the card marks the cut and names where to
+read the whole request (the terminal, the Claude app or Cursor). A request too large for the channel
+(over 1 MiB in all) has its longest fields cut evenly until it fits: it reaches the card cut and
+HIGH, and no rule or grant can approve it. Two kinds never reach a card: a request whose shape alone
+is too large (say, an argument holding a hundred thousand numbers), and a question or a plan that
+had to be cut, whose answer would hand the cut text back as if it were whole. Both are logged,
+recorded in the history and left to the agent's own prompt. So is a request the relay can't read at
+all (a string cut through an emoji leaves a lone UTF-16 surrogate; an argument nested past the
+parser's limit): the relay sends only its session, folder and tool, for the history, and never what
+was asked. Write and edit requests show the whole content, and every edit of a multi-edit. On the
+card:
 
 - invisible and direction-changing characters — zero-width characters and direction marks, the
   Arabic letter mark, bidirectional embeddings, overrides and isolates, word joiners, the soft
   hyphen, the combining grapheme joiner, the Mongolian vowel separator, Hangul fillers, tag
-  characters, hieroglyph format controls, variation selectors, line and paragraph separators, the zero-width no-break space,
-  the characters Unicode reserves as invisible without having assigned them yet (U+2065,
-  U+FFF0–FFF8, the rest of U+E0000–E0FFF), control characters and a lone carriage return — are
-  shown as visible markers such as `⟦U+202E⟧`; they also score HIGH wherever they are — in a
-  command, content about to be written, a file path or glob, a web address or search, or a tool's
-  arguments. The few with a job to do are ordinary text, neither marked nor scored: a
+  characters, hieroglyph format controls, variation selectors, line and paragraph separators, the
+  zero-width no-break space, the characters Unicode reserves as invisible without having assigned
+  them yet (U+2065, U+FFF0–FFF8, the rest of U+E0000–E0FFF), control characters and a lone carriage
+  return — are shown as visible markers such as `⟦U+202E⟧`; they also score HIGH wherever they are —
+  in a command, content about to be written, a file path or glob, a web address or search, or a
+  tool's arguments. The few with a job to do are ordinary text, neither marked nor scored: a
   zero-width joiner or non-joiner inside an emoji or a Persian or Indic word, an emoji's
   presentation selector, a keycap's, and the tag characters that make the England, Scotland and
   Wales flags. Any other run of tag characters, or a selector after a bare digit, is marked and
@@ -327,14 +325,13 @@ variable; Settings → Claude Code shows which file it uses.
 `nobi --remove-hooks` is the one path without a preview. The Windows uninstaller runs it, and on
 macOS and Linux you run it by hand before deleting the app. Installing Nobi over Nöbetçi (its name
 before 3.0) is not such a path: the installer runs Nöbetçi's uninstaller as an update, which leaves
-every hook entry alone. It removes only Nobi's own hook
-commands — those whose program is the relay, also when an older version wrote its Windows 8.3
-short name — never another tool's hook, even one that shares a matcher group with Nobi's — from
-`~/.claude/settings.json`, Codex's `hooks.json` and `~/.cursor/hooks.json`, keeps a dated backup of
-each, and prints one line per file in a terminal on macOS and Linux (on Windows, where it has no
-console, `nobi.log` notes each file it cleaned or couldn't clean). It exits with status 1 when a
-file couldn't be cleaned (0 when no entry of Nobi's is left), in which case the Windows
-uninstaller keeps the relay in place and tells you what is left.
+every hook entry alone. It removes only Nobi's own hook commands — those whose program is the relay,
+also when an older version wrote its Windows 8.3 short name — never another tool's hook, even one
+that shares a matcher group with Nobi's — from `~/.claude/settings.json`, Codex's `hooks.json` and
+`~/.cursor/hooks.json`, keeps a dated backup of each, and prints one line per file in a terminal on
+macOS and Linux (on Windows, where it has no console, `nobi.log` notes each file it cleaned or
+couldn't clean). It exits with status 1 when a file couldn't be cleaned (0 when no entry of Nobi's
+is left), in which case the Windows uninstaller keeps the relay in place and tells you what is left.
 
 **Nobi guards itself.** A request from the agent to change Claude Code's permission or hook
 settings (`settings.json` or `settings.local.json` in `~/.claude`, or in the folder
@@ -369,12 +366,12 @@ Windows device and object-manager paths (`\\?\C:\…`, `\\.\C:\…`, `\??\C:\…
 administrative shares (`\\localhost\C$\…`), 8.3 short names such as `C:\PROGRA~1`, and Git Bash's
 `/c/…` — so a write into a system folder is HIGH in any of them, as it is in the plain spelling.
 
-**No telemetry; explicit provider requests only.** Nobi has no analytics, crash reporting or
-update checks. Prompt drafts are not saved. Ollama receives the draft at the local Ollama service;
-Ollama models marked cloud may forward it. The OpenAI API receives it only after the user selects
-OpenAI and clicks **Improve message**. The optional API key is stored in the operating system credential vault,
-never in settings, logs or history. Review OpenAI's data policies for how API requests are handled
-by the provider.
+**No telemetry; explicit provider requests only.** Nobi has no analytics, crash reporting or update
+checks. Prompt drafts are not saved. Ollama receives the draft at the local Ollama service; Ollama
+models marked cloud may forward it. The OpenAI API receives it only after the user selects OpenAI
+and clicks **Improve message**. The optional API key is stored in the operating system credential
+vault, never in settings, logs or history. Review OpenAI's data policies for how API requests are
+handled by the provider.
 
 **Secrets are masked in what lingers.** Before a request is written to the history, and before a
 notification is shown, its text goes through redaction: PEM and PGP private keys and a PuTTY key's
@@ -488,19 +485,17 @@ secret that's on it.
 
 **Release integrity.** Releases are started by hand from `main` and built by GitHub Actions from
 that commit, with every third-party action pinned to a full commit SHA; the build jobs get no
-signing secrets, the jobs that use one run nothing from the repository, npm or cargo, and a run
-from any other branch signs nothing and hands no signing secret to a step. A
-`cargo audit` job checks `Cargo.lock` against the RustSec advisory database, and for releases
-their authors yanked, whenever the Rust dependencies change and once a week; Dependabot watches
-the crates, npm and the actions. One advisory
-can't be fixed here yet: glib 0.18 (RUSTSEC-2024-0429), which Tauri's GTK 3 stack brings in on
-Linux, is unsound only in an iterator that neither Nobi nor any crate it builds calls, and goes
-away when Tauri moves to GTK 4. (rustix is at 1.1.6, past RUSTSEC-2026-0486.)
+signing secrets, the jobs that use one run nothing from the repository, npm or cargo, and a run from
+any other branch signs nothing and hands no signing secret to a step. A `cargo audit` job checks
+`Cargo.lock` against the RustSec advisory database, and for releases their authors yanked, whenever
+the Rust dependencies change and once a week; Dependabot watches the crates, npm and the actions.
+One advisory can't be fixed here yet: glib 0.18 (RUSTSEC-2024-0429), which Tauri's GTK 3 stack
+brings in on Linux, is unsound only in an iterator that neither Nobi nor any crate it builds calls,
+and goes away when Tauri moves to GTK 4. (rustix is at 1.1.6, past RUSTSEC-2026-0486.)
 `SHA256SUMS.txt` is published next to the Windows installer, the macOS disk image and the Linux
-packages. Releases are not code-signed yet (the macOS app is only ad-hoc signed and not
-notarized), so a matching hash proves that your download is the file on the release page — not
-that the release page itself was never tampered with. See the
-[code signing policy](CODE_SIGNING_POLICY.md).
+packages. Releases are not code-signed yet (the macOS app is only ad-hoc signed and not notarized),
+so a matching hash proves that your download is the file on the release page — not that the release
+page itself was never tampered with. See the [code signing policy](CODE_SIGNING_POLICY.md).
 
 ### The rules that keep it this way
 

@@ -1,4 +1,4 @@
-//! nobi-hook — the relay Claude Code, Codex and Cursor run on every hook event.
+//! nobi-hook — the relay Claude Code, Codex, Cursor and Gemini CLI run on every hook event.
 //!
 //! Reads the hook JSON on stdin, adds a little terminal context, and hands it to
 //! Nobi: over the named pipe `\\.\pipe\nobi-<sid>` on Windows (`win.rs`),

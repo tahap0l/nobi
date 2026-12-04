@@ -52,12 +52,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\unregister-windows.ps1
 This removes the registration for both browsers; add `-Browser Chrome` or `-Browser Edge` for one.
 Then remove the extension in `chrome://extensions` or `edge://extensions`.
 
-Uninstalling Nobi removes the registration for both browsers as well, so only the extension is
-left for you to remove; an update from one Nobi version to another keeps it. Coming from Nöbetçi
-is the exception: its bridge had another name, which the installer removes, so remove the old
-“Nöbetçi · ChatGPT Web” extension, load the one in this folder and register it again with the ID
-the browser shows for it (steps 2 and 3). The uninstallers of 2.4.1 and earlier leave the registration behind, pointing the browser at a relay that is no longer there: if you uninstall one
-of those, run the command above first.
+Uninstalling Nobi removes the registration for both browsers as well, so only the extension is left
+for you to remove; an update from one Nobi version to another keeps it. Coming from Nöbetçi is the
+exception: its bridge had another name, which the installer removes, so remove the old “Nöbetçi ·
+ChatGPT Web” extension, load the one in this folder and register it again with the ID the browser
+shows for it (steps 2 and 3). The uninstallers of 2.4.1 and earlier leave the registration behind,
+pointing the browser at a relay that is no longer there: if you uninstall one of those, run the
+command above first.
 
 ## When nothing shows up
 

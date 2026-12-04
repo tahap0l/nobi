@@ -30,10 +30,10 @@ Prompt Studio sends a draft only after you choose a provider and select **Improv
   to Ollama's address (`127.0.0.1:11434`) without checking which program listens there; on a
   computer other people also sign in to, start Ollama before you ask (see
   [SECURITY.md](SECURITY.md)).
-- **OpenAI:** If you select OpenAI and choose **Improve message**, the current draft is sent to the OpenAI
-  API. The optional API key is kept in your operating system's credential store. Nobi does not
-  save the draft to its history or forward the result to an AI agent. OpenAI handles API requests
-  under its own terms and data policies.
+- **OpenAI:** If you select OpenAI and choose **Improve message**, the current draft is sent to the
+  OpenAI API. The optional API key is kept in your operating system's credential store. Nobi does
+  not save the draft to its history or forward the result to an AI agent. OpenAI handles API
+  requests under its own terms and data policies.
 
 The rewritten message is shown for your review. You decide whether to copy it to another app.
 
@@ -101,27 +101,28 @@ açmanı gerektirmez.
 
 ## Bilgiler ve yerel kayıtlar
 
-Nobi telemetri, analiz, çökme raporu veya güncelleme kontrolü göndermez. Ayarlar, istek geçmişi
-ve kayıtlar bilgisayarında tutulur. Mesaj taslakları ve düzeltilmiş metinler geçmişe kaydedilmez.
-İstek geçmişe yazılmadan veya bildirimde gösterilmeden önce API anahtarı, parola ve özel anahtar gibi
+Nobi telemetri, analiz, çökme raporu veya güncelleme kontrolü göndermez. Ayarlar, istek geçmişi ve
+kayıtlar bilgisayarında tutulur. Mesaj taslakları ve düzeltilmiş metinler geçmişe kaydedilmez. İstek
+geçmişe yazılmadan veya bildirimde gösterilmeden önce API anahtarı, parola ve özel anahtar gibi
 tanınan sırlar maskelenir. Onay kartı, neye izin verdiğini inceleyebilmen için isteği eksiksiz
-gösterir. Haftalık özet bilgisayarındaki bu geçmişten sayılır; ada yalnızca Claude Code'un bildirdiği
-son plan limiti yüzdelerini ve en son hangi haftanın özetini gösterdiğini saklar. Bir Claude Code
-oturumuna ad vermek için Nobi'nin aktarıcısı, oturumun başlığını (`/rename` ile verdiğin ya da Claude
-Code'un verdiği) ve başladığı klasörü bilgisayarındaki oturum kaydının (transcript) başından ve
-sonundan okur; kayıttan başka hiçbir şey saklanmaz ya da aktarılmaz, başlık da geçmişe yazılmaz.
-Adadan yeni bir Claude Code oturumu başlattığında ada, yeniden sunmak için oturum başlattığın son sekiz
-klasörü bilgisayarında hatırlar; yazdığın ilk mesaj yalnızca Claude Code'a gider, saklanmaz ve kayda
-geçmez (Mac'te kendini silen, yalnızca sana açık bir dosyadan geçer).
+gösterir. Haftalık özet bilgisayarındaki bu geçmişten sayılır; ada yalnızca Claude Code'un
+bildirdiği son plan limiti yüzdelerini ve en son hangi haftanın özetini gösterdiğini saklar. Bir
+Claude Code oturumuna ad vermek için Nobi'nin aktarıcısı, oturumun başlığını (`/rename` ile verdiğin
+ya da Claude Code'un verdiği) ve başladığı klasörü bilgisayarındaki oturum kaydının (transcript)
+başından ve sonundan okur; kayıttan başka hiçbir şey saklanmaz ya da aktarılmaz, başlık da geçmişe
+yazılmaz. Adadan yeni bir Claude Code oturumu başlattığında ada, yeniden sunmak için oturum
+başlattığın son sekiz klasörü bilgisayarında hatırlar; yazdığın ilk mesaj yalnızca Claude Code'a
+gider, saklanmaz ve kayda geçmez (Mac'te kendini silen, yalnızca sana açık bir dosyadan geçer).
 
 ## İsteğe bağlı yapay zekâ ile mesaj inceleme
 
 Mesaj Atölyesi taslağı yalnızca bir sağlayıcı seçip **Mesajı iyileştir** dediğinde gönderir:
 
-- **Ollama:** Taslak, bilgisayarındaki Ollama servisine gönderilir. **Cloud** olarak işaretlenmiş bir
-  Ollama modeli seçersen sağlayıcı taslağı bilgisayarının dışına iletebilir. Nobi taslağı Ollama'nın
-  adresine (`127.0.0.1:11434`) orada hangi programın dinlediğine bakmadan gönderir; başka kişilerin
-  de oturum açtığı bir bilgisayarda sormadan önce Ollama'yı başlat (bkz. [SECURITY.md](SECURITY.md)).
+- **Ollama:** Taslak, bilgisayarındaki Ollama servisine gönderilir. **Cloud** olarak işaretlenmiş
+  bir Ollama modeli seçersen sağlayıcı taslağı bilgisayarının dışına iletebilir. Nobi taslağı
+  Ollama'nın adresine (`127.0.0.1:11434`) orada hangi programın dinlediğine bakmadan gönderir; başka
+  kişilerin de oturum açtığı bir bilgisayarda sormadan önce Ollama'yı başlat (bkz.
+  [SECURITY.md](SECURITY.md)).
 - **OpenAI:** OpenAI'yi seçip **Mesajı iyileştir** dediğinde o anki taslak OpenAI API'sine gönderilir.
   İsteğe bağlı API anahtarı işletim sisteminin parola kasasında tutulur. Nobi taslağı geçmişine
   kaydetmez ve sonucu bir yapay zekâ ajanına iletmez. API isteklerinin işlenmesi OpenAI'nin kendi

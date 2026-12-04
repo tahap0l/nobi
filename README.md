@@ -58,12 +58,11 @@ Nobi sits at the top of the screen. Click the compact island to open your agent 
 
 <p align="center"><img src="docs/media/en/reactions.png" width="720" alt="Six mascots reacting to decisions: the owl, wolf and canary beaming under a green tick after an approval; the owl, lion and hawk frowning under a red cross after a denial"></p>
 
-Nobi is a small owl on a black island at the top of your screen. It watches Claude Code, Codex
-and Cursor sessions, records submitted prompts and surfaces supported permission requests. Claude
-Code has the full safety review; Codex and Cursor support depends on each agent's hook API, and
-Gemini CLI's sessions are shown without being answered.
-Permission cards show what would run, how risky it looks and why, so you can decide without hunting
-for the right terminal. 
+Nobi is a small owl on a black island at the top of your screen. It watches Claude Code, Codex and
+Cursor sessions, records submitted prompts and surfaces supported permission requests. Claude Code
+has the full safety review; Codex and Cursor support depends on each agent's hook API, and Gemini
+CLI's sessions are shown without being answered. Permission cards show what would run, how risky it
+looks and why, so you can decide without hunting for the right terminal.
 
 <p align="center">
   <img src="docs/media/en/critical.png" width="720" alt="Nobi's approval card for a CRITICAL request: a command that pipes a downloaded script into bash and sends AWS credentials to a remote host, with the risky parts highlighted and four findings listed, a Deny button and a Hold · Allow button">
@@ -370,15 +369,14 @@ Claude Code would and times a ping through it. Claude Code reads hooks when a se
 starts, so restart any session that was already running.
 
 Open **Settings → ChatGPT** to connect local ChatGPT Work and Codex, or **Settings → Other agents**
-for Cursor and Gemini CLI. Choose **Connect…**, review the settings-file diff and confirm. In ChatGPT desktop, review and trust
-the Nobi hooks in **Settings → Hooks**. If the list is empty, add a local project in the
-Codex view and refresh it. In the Codex CLI, use `/hooks`. **Health check**
-shows the relay test and the last event received from Codex separately. If Windows reports
-outdated entries, choose **Update connection…** and review the changed hooks in ChatGPT or
-Codex. Send a message in a new local chat and rerun **Health check** to verify delivery. Work Cloud
-does not run local hooks.
-Local Work and Codex prompt submissions and supported permission requests use the same hooks.
-Cursor prompt submissions and shell/MCP requests are tracked. When Nobi gives no answer for a
+for Cursor and Gemini CLI. Choose **Connect…**, review the settings-file diff and confirm. In
+ChatGPT desktop, review and trust the Nobi hooks in **Settings → Hooks**. If the list is empty, add
+a local project in the Codex view and refresh it. In the Codex CLI, use `/hooks`. **Health check**
+shows the relay test and the last event received from Codex separately. If Windows reports outdated
+entries, choose **Update connection…** and review the changed hooks in ChatGPT or Codex. Send a
+message in a new local chat and rerun **Health check** to verify delivery. Work Cloud does not run
+local hooks. Local Work and Codex prompt submissions and supported permission requests use the same
+hooks. Cursor prompt submissions and shell/MCP requests are tracked. When Nobi gives no answer for a
 Cursor request (it is closed or paused, you handed the request back, or it timed out), Cursor asks
 you itself; only a relay that can't run at all makes Cursor block the command, because its
 permission hooks are fail-closed. Prompt text is shown in the timeline, but the agent hooks cannot
@@ -437,9 +435,8 @@ cards — take the keyboard, while you type in them.
 
 The tray icon (the menu bar icon on a Mac) has **Open Nobi**, **Weekly recap**, **Settings…**,
 **Pause / resume**, **Do not disturb** and **Desktop mascot** (each checked while it is on) and
-**Quit**. Pausing hands every waiting request
-back to the terminal and notes it on the session's timeline. A hidden island costs next to nothing:
-the animation loop stops and the cursor poll parks.
+**Quit**. Pausing hands every waiting request back to the terminal and notes it on the session's
+timeline. A hidden island costs next to nothing: the animation loop stops and the cursor poll parks.
 
 ### The approval card
 
@@ -518,47 +515,45 @@ On Linux, HIGH and CRITICAL requests are approved in the terminal instead of wit
 **Commands** (Bash and PowerShell)
 
 - **CRITICAL** — running code straight from the internet (`curl … | sh`, `bash -c "$(curl …)"`,
-  `bash <(curl …)`, `iex (irm …)`); encoded or base64-obfuscated commands; switching off Defender
-  or the firewall, deleting shadow copies or event logs, `bcdedit`; on macOS, switching off
-  Gatekeeper (`spctl --master-disable`), SIP, the application firewall or quarantine, resetting
-  privacy permissions (`tccutil reset`) or erasing the unified log; formatting or overwriting a
-  disk (including `diskutil erase…`); deleting the home folder, a drive or the root; deleting a
-  GitHub repository or making it public; changing Claude Code's permission or hook settings, or
-  Codex's and Cursor's hook settings or Gemini CLI's settings; changing Nobi's own files, programs or relay — on
+  `bash <(curl …)`, `iex (irm …)`); encoded or base64-obfuscated commands; switching off Defender or
+  the firewall, deleting shadow copies or event logs, `bcdedit`; on macOS, switching off Gatekeeper
+  (`spctl --master-disable`), SIP, the application firewall or quarantine, resetting privacy
+  permissions (`tccutil reset`) or erasing the unified log; formatting or overwriting a disk
+  (including `diskutil erase…`); deleting the home folder, a drive or the root; deleting a GitHub
+  repository or making it public; changing Claude Code's permission or hook settings, or Codex's and
+  Cursor's hook settings or Gemini CLI's settings; changing Nobi's own files, programs or relay — on
   Windows, macOS and Linux, whichever command does the writing; removing Nobi's hooks
   (`nobi --remove-hooks`); touching SSH `authorized_keys`.
-- **HIGH** — trying to stop or uninstall Nobi; recursive deletes; force pushes, git commands
-  that throw away uncommitted work (`git restore .`, `git checkout -f`, `git clean --force`) and
-  other irreversible git operations; publishing packages or releases; `sudo`, `doas`, `pkexec`,
-  `su`, `runas`, `gsudo` and AppleScript's `with administrator privileges`; persistence (scheduled
-  tasks, Run keys, services, startup folders, cron and `crontab`, systemd units including user
-  ones, LaunchAgents and LaunchDaemons, login items); removing the macOS quarantine flag (`xattr -d`);
-  reading the macOS keychain (`security find-generic-password`, `dump-keychain`); programs that
-  fake clicks or keystrokes in other windows (`xdotool`, `ydotool`, `xte`, `xinput create-master`,
-  a script that loads XTest or uinput); starting an agent with its approvals or hooks off
+- **HIGH** — trying to stop or uninstall Nobi; recursive deletes; force pushes, git commands that
+  throw away uncommitted work (`git restore .`, `git checkout -f`, `git clean --force`) and other
+  irreversible git operations; publishing packages or releases; `sudo`, `doas`, `pkexec`, `su`,
+  `runas`, `gsudo` and AppleScript's `with administrator privileges`; persistence (scheduled tasks,
+  Run keys, services, startup folders, cron and `crontab`, systemd units including user ones,
+  LaunchAgents and LaunchDaemons, login items); removing the macOS quarantine flag (`xattr -d`);
+  reading the macOS keychain (`security find-generic-password`, `dump-keychain`); programs that fake
+  clicks or keystrokes in other windows (`xdotool`, `ydotool`, `xte`, `xinput create-master`, a
+  script that loads XTest or uinput); starting an agent with its approvals or hooks off
   (`claude --dangerously-skip-permissions`, `codex --yolo`, `gemini -y`) and adding MCP servers
   through an agent's CLI (`claude mcp add`); git told to run a program of the command's choosing
   (`git -c diff.external=…`, `git config core.pager …`, the `ext::` transport); signalling every
-  process you own (`kill -1`); suspicious
-  built-in Windows tools such as `mshta`,
-  `regsvr32 /i:`, `certutil -urlcache` or `bitsadmin /transfer`; bypassing the PowerShell
-  execution policy; credential and secret files, including a `.env` loaded into a program with
-  `--env-file` (the program can print what it loads); known exfiltration services (paste sites,
-  request catchers, tunnels, chat webhooks); overly broad permissions (`chmod 777`,
-  `icacls … Everyone:F`, `takeown`); shutting down or rebooting; destructive database commands;
-  containers that reach the host (Docker, Podman or nerdctl with `--privileged`, the root, a
-  system folder or the home folder mounted, the engine's socket, added capabilities or raw disks)
-  and Docker prunes; cloud deletions
-  (`terraform destroy`, `kubectl delete`, `aws … delete-…` and friends); deletes through the
-  GitHub API; invisible or direction-changing characters; content pushed out of view by long runs
-  of blank lines or spaces.
+  process you own (`kill -1`); suspicious built-in Windows tools such as `mshta`, `regsvr32 /i:`,
+  `certutil -urlcache` or `bitsadmin /transfer`; bypassing the PowerShell execution policy;
+  credential and secret files, including a `.env` loaded into a program with `--env-file` (the
+  program can print what it loads); known exfiltration services (paste sites, request catchers,
+  tunnels, chat webhooks); overly broad permissions (`chmod 777`, `icacls … Everyone:F`, `takeown`);
+  shutting down or rebooting; destructive database commands; containers that reach the host (Docker,
+  Podman or nerdctl with `--privileged`, the root, a system folder or the home folder mounted, the
+  engine's socket, added capabilities or raw disks) and Docker prunes; cloud deletions
+  (`terraform destroy`, `kubectl delete`, `aws … delete-…` and friends); deletes through the GitHub
+  API; invisible or direction-changing characters; content pushed out of view by long runs of blank
+  lines or spaces.
 - **MEDIUM** — sending data out (`curl -d`, `nc`, `scp`, `rsync` to a remote, FTP,
   `Send-MailMessage`); dumping environment variables; registry changes and `setx`; force-killing
-  processes or killing them by name (`kill -9`, `pkill`, `killall`, `taskkill /f`, `Stop-Process`); installing packages or running them straight from a registry (`npm i`, `npx -y`,
-  `pip install`, `winget install`, `brew install` …); dynamic code (`iex`, `eval`, `python -c`,
-  `node -e`, `osascript -e`);
-  `git push`; public GitHub actions such as opening PRs or issues, commenting or creating gists;
-  touching Claude Code's settings; very long commands.
+  processes or killing them by name (`kill -9`, `pkill`, `killall`, `taskkill /f`, `Stop-Process`);
+  installing packages or running them straight from a registry (`npm i`, `npx -y`, `pip install`,
+  `winget install`, `brew install` …); dynamic code (`iex`, `eval`, `python -c`, `node -e`,
+  `osascript -e`); `git push`; public GitHub actions such as opening PRs or issues, commenting or
+  creating gists; touching Claude Code's settings; very long commands.
 - **LOW**, for context — network access, deleting or moving single files, rewriting git history.
 
 A command is read as a command, not searched for words: `git commit -m "graceful shutdown"`,
@@ -570,15 +565,14 @@ as data, not run) stay LOW. A command that writes a file — a redirect, `tee`, 
 `.claude//settings.json`, `./.git/hooks/pre-commit` or `../../usr/local/bin/git` meet the same rules
 as the plain spelling, and `~/../../etc/cron.d/x` or `$HOME/../..` land where they really lead.
 CRITICAL for Claude Code's settings files (in `~/.claude`, or in the folder `CLAUDE_CONFIG_DIR`
-names), Codex's and Cursor's hook files, Gemini CLI's `settings.json`, Nobi's own files and
-anything under `~/.ssh`; HIGH for Claude Code hooks, agents, commands, skills and plugins (and
-Gemini CLI's commands and extensions), `.mcp.json`, git hooks and git config,
-shell profiles, startup folders and LaunchAgents, system files, secrets files (the macOS keychain
-included), and content that contains a private key or invisible characters; MEDIUM for CI workflows,
-`CLAUDE.md` (and `AGENTS.md`, `GEMINI.md`), install scripts (`postinstall`, and a `package.json`'s
-`prepare`), secrets that look hard-coded, and anything outside the project folder; LOW for build
-files such as `package.json`, `Cargo.toml` or a `Dockerfile`.
-Templates such as `.env.example` don't trigger the path rules.
+names), Codex's and Cursor's hook files, Gemini CLI's `settings.json`, Nobi's own files and anything
+under `~/.ssh`; HIGH for Claude Code hooks, agents, commands, skills and plugins (and Gemini CLI's
+commands and extensions), `.mcp.json`, git hooks and git config, shell profiles, startup folders and
+LaunchAgents, system files, secrets files (the macOS keychain included), and content that contains a
+private key or invisible characters; MEDIUM for CI workflows, `CLAUDE.md` (and `AGENTS.md`,
+`GEMINI.md`), install scripts (`postinstall`, and a `package.json`'s `prepare`), secrets that look
+hard-coded, and anything outside the project folder; LOW for build files such as `package.json`,
+`Cargo.toml` or a `Dockerfile`. Templates such as `.env.example` don't trigger the path rules.
 
 **File reads** — HIGH for secrets (SSH keys, `.env`, credential files, cloud and Kubernetes
 configs, browser cookies and saved logins).
@@ -723,11 +717,11 @@ network shares), where Nobi uses the folder as it is and says so in its log.
 On a Mac, Ctrl is ⌃ Control and Alt is ⌥ Option. Hotkeys work from any window (on a Linux Wayland
 session, only while an X11 window has the focus). Any program can fake keystrokes, so the allow
 hotkey is off by default and — enforced in Rust — never approves anything the risk engine itself
-scored above LOW, whatever a rule made of it, nor a card that isn't in front of you: with the
-island folded, quiet or on another view, the first press opens the card and the next one allows
-it. Change them in **Settings → Notifications**. On
-Windows and Linux a letter is the one your keyboard layout prints on the key; macOS ties a
-shortcut to the key's position, so there letters are named as on a US keyboard.
+scored above LOW, whatever a rule made of it, nor a card that isn't in front of you: with the island
+folded, quiet or on another view, the first press opens the card and the next one allows it. Change
+them in **Settings → Notifications**. On Windows and Linux a letter is the one your keyboard layout
+prints on the key; macOS ties a shortcut to the key's position, so there letters are named as on a
+US keyboard.
 
 ### Quiet
 
@@ -781,19 +775,17 @@ Nobi never forwards it to the selected agent or saves it to history. The assista
 uses the same provider, and the weather card asks Open-Meteo for the city you pick. The
 [privacy policy](PRIVACY.md) lists everything.
 
-**What happens if Nobi is closed, paused or crashes?**
-Claude Code and Codex carry on as if Nobi weren't installed: with nobody listening (or the
-island paused), the relay exits without output and they ask in the terminal. Cursor asks you
-itself, and Gemini CLI never waits for Nobi at all. The one case that blocks is a Cursor hook whose relay can't run at all — see
-[Uninstall](#uninstall).
+**What happens if Nobi is closed, paused or crashes?** Claude Code and Codex carry on as if Nobi
+weren't installed: with nobody listening (or the island paused), the relay exits without output and
+they ask in the terminal. Cursor asks you itself, and Gemini CLI never waits for Nobi at all. The
+one case that blocks is a Cursor hook whose relay can't run at all — see [Uninstall](#uninstall).
 
-**What happens when I uninstall it?**
-On Windows the uninstaller runs `nobi.exe --remove-hooks`, which removes Nobi's own entries
-from `~/.claude/settings.json`, from Codex's and Cursor's `hooks.json` and from Gemini CLI's
-`settings.json` — each with a dated
-backup next to it — and touches nothing else. On a Mac and on Linux there is no uninstaller that
-can do it for you, so run the same command (or remove the connections in Settings) before you
-delete the app. See [Uninstall](#uninstall).
+**What happens when I uninstall it?** On Windows the uninstaller runs `nobi.exe --remove-hooks`,
+which removes Nobi's own entries from `~/.claude/settings.json`, from Codex's and Cursor's
+`hooks.json` and from Gemini CLI's `settings.json` — each with a dated backup next to it — and
+touches nothing else. On a Mac and on Linux there is no uninstaller that can do it for you, so run
+the same command (or remove the connections in Settings) before you delete the app. See
+[Uninstall](#uninstall).
 
 **Does it run on macOS? Linux?**
 Both, yes. On macOS 11 or later the island sits below the menu bar as a panel that never steals
@@ -837,15 +829,14 @@ an edit, Nobi leaves them to the app; Claude's questions and the plan still come
 
 ## Uninstall
 
-Nobi's hooks live in other programs' settings files: `~/.claude/settings.json` for Claude
-Code, and — if you connected them — Codex's `hooks.json` (in `$CODEX_HOME`, or `~/.codex`),
+Nobi's hooks live in other programs' settings files: `~/.claude/settings.json` for Claude Code, and
+— if you connected them — Codex's `hooks.json` (in `$CODEX_HOME`, or `~/.codex`),
 `~/.cursor/hooks.json` and Gemini CLI's `settings.json` (in `$GEMINI_CLI_HOME/.gemini`, or
-`~/.gemini`). Take them out before the app goes. While the relay is still in place, a
-forgotten hook does no harm: Claude Code and Codex ask as they always did, Cursor asks you
-itself and Gemini CLI carries on. Once the relay is deleted, though, Claude Code reports a hook
-error on every step (Gemini CLI a warning), and
-Cursor — whose permission hooks Nobi registers fail-closed — blocks every shell and MCP
-command until its entries are removed.
+`~/.gemini`). Take them out before the app goes. While the relay is still in place, a forgotten hook
+does no harm: Claude Code and Codex ask as they always did, Cursor asks you itself and Gemini CLI
+carries on. Once the relay is deleted, though, Claude Code reports a hook error on every step
+(Gemini CLI a warning), and Cursor — whose permission hooks Nobi registers fail-closed — blocks
+every shell and MCP command until its entries are removed.
 
 `nobi --remove-hooks` removes only Nobi's own entries from all four files, leaves every
 other setting and every other tool's hooks alone, and saves a dated backup next to each file
@@ -926,8 +917,8 @@ With the dev server running:
 
 - `http://127.0.0.1:1420/?demo=critical` shows the island with fake sessions and requests. Other
   demos: `low`, `medium`, `write`, `hidden`, `deny-menu`, `batch`, `question`, `plan`, `overview`,
-  `session`, `assistant`, `launch`, `compact`, `empty`, `tour`, `mascots`, `reactions`, `installer-art`.
-  Add `&theme=wolf` (or another mascot) to see it on the island.
+  `session`, `assistant`, `launch`, `compact`, `empty`, `tour`, `mascots`, `reactions`,
+  `installer-art`. Add `&theme=wolf` (or another mascot) to see it on the island.
 - `http://127.0.0.1:1420/settings.html?tab=kurallar` opens Settings with mock data. Tabs:
   `genel`, `claude`, `chatgpt`, `ajanlar`, `prompts`, `guvenlik`, `kurallar`, `bildirimler`,
   `gecmis`, `hakkinda`, plus `hosgeldin` for the welcome wizard.
@@ -976,9 +967,9 @@ scripts/               installer packaging, icon generator, screenshots, checks
 | Relay | `%LOCALAPPDATA%\Nobi\bin\nobi-hook.exe` | `~/Library/Application Support/Nobi/bin/nobi-hook` | `~/.local/share/nobi/bin/nobi-hook` |
 | Claude Code hooks | `%USERPROFILE%\.claude\settings.json` | `~/.claude/settings.json` | `~/.claude/settings.json` |
 
-Backups of the Claude Code settings sit next to them as `settings.json.bak-*`; Codex's and
-Cursor's as `hooks.json.bak-*`, Gemini CLI's as `settings.json.bak-*` in its `.gemini` folder. On Linux, `$XDG_CONFIG_HOME` and `$XDG_DATA_HOME` move the first
-two folders when they are set.
+Backups of the Claude Code settings sit next to them as `settings.json.bak-*`; Codex's and Cursor's
+as `hooks.json.bak-*`, Gemini CLI's as `settings.json.bak-*` in its `.gemini` folder. On Linux,
+`$XDG_CONFIG_HOME` and `$XDG_DATA_HOME` move the first two folders when they are set.
 
 Contributions are welcome — [CONTRIBUTING.md](CONTRIBUTING.md) has the setup, the ground rules and
 how to report a false positive.
@@ -1001,4 +992,5 @@ Ideas, not promises:
 
 ## License
 
-[MIT](LICENSE). [NOTICE.md](NOTICE.md) says what came from Coucou; the licenses of the packages Nobi is built from ship with the app (**Settings → About → Third-party licenses**).
+[MIT](LICENSE). [NOTICE.md](NOTICE.md) says what came from Coucou; the licenses of the packages Nobi
+is built from ship with the app (**Settings → About → Third-party licenses**).

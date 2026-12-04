@@ -1391,12 +1391,13 @@ fn close_settings_window(app: AppHandle) {
 ///
 /// `--remove-hooks` is what the Windows uninstaller calls (and what anybody can
 /// run by hand): it takes Nobi's own entries out of Claude Code's
-/// settings.json and Codex's and Cursor's hooks.json, each with a dated backup,
-/// and leaves every other setting and every other tool's hooks as they are.
-/// Hooks pointing at a relay that no longer exists make each tool report an
-/// error on every event (Cursor's would refuse every command).
+/// settings.json, Codex's and Cursor's hooks.json and Gemini CLI's
+/// settings.json, each with a dated backup, and leaves every other setting and
+/// every other tool's hooks as they are. Hooks pointing at a relay that no
+/// longer exists make each tool report an error (Gemini CLI a warning) on every
+/// event, and Cursor's would refuse every command.
 ///
-/// Exit code 0: none of the three files has an entry of ours left (or it never
+/// Exit code 0: none of the four files has an entry of ours left (or it never
 /// had one). 1: at least one could not be cleaned — unreadable, changed while
 /// being written, a shape Nobi will not overwrite — so the uninstaller keeps
 /// the relay those entries still point at. Each file's outcome goes to stderr

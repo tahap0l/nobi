@@ -29,10 +29,10 @@ releases come out signed. The policy users read is [CODE_SIGNING_POLICY.md](../C
 | Secret (macOS, optional) | `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY` | the Developer ID Application certificate (base64 .p12), its password and its name |
 | Secret (macOS, optional) | `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID` | the Apple ID, an app-specific password and the team, for notarization |
 
-Without `SIGNPATH_ORGANIZATION_ID` the workflow builds unsigned, exactly as before. Signing runs only
-for a run from `main`: from any other branch the workflow hands no signing secret to a step, passes
-the Windows files through unsigned and leaves the macOS disk image ad-hoc signed, and the release
-notes say "signed" only when the installer's signature checks out.
+Without `SIGNPATH_ORGANIZATION_ID` the workflow builds unsigned, exactly as before. Signing runs
+only for a run from `main`: from any other branch the workflow hands no signing secret to a step,
+passes the Windows files through unsigned and leaves the macOS disk image ad-hoc signed, and the
+release notes say "signed" only when the installer's signature checks out.
 
 ### Keeping the secrets to `main` (recommended)
 

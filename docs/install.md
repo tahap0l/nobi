@@ -14,7 +14,7 @@ updating and uninstalling. A troubleshooting section is at the end.
 2. [Download and verify](#2-download-and-verify)
 3. [Install](#3-install)
 4. [First run and the setup wizard](#4-first-run-and-the-setup-wizard)
-5. [Connect Claude Code](#5-connect-claude-code) (and Codex, ChatGPT Work and Cursor)
+5. [Connect Claude Code](#5-connect-claude-code) (and Codex, ChatGPT Work, Cursor and Gemini CLI)
 6. [Try it](#6-try-it)
 7. [Suggested first settings](#7-suggested-first-settings)
 8. [Update](#8-update)
@@ -30,7 +30,7 @@ updating and uninstalling. A troubleshooting section is at the end.
 | | |
 | --- | --- |
 | Operating system | Windows 10 or 11, 64-bit — or macOS 11 or later, see [macOS](#macos) — or Linux, see [Linux](#linux) |
-| Claude Code | Claude Code running on Windows itself (terminal, VS Code, Cursor, the Claude desktop app…). Claude Code inside WSL keeps its settings elsewhere and isn't covered. Codex, ChatGPT Work and Cursor are optional. |
+| Claude Code | Claude Code running on Windows itself (terminal, VS Code, Cursor, the Claude desktop app…). Claude Code inside WSL keeps its settings elsewhere and isn't covered. Codex, ChatGPT Work, Cursor and Gemini CLI are optional. |
 | WebView2 | Part of Windows 11 and current Windows 10; the installer fetches it if it's missing. |
 | Rights | **No** administrator rights needed; Nobi installs for your account only. |
 
@@ -114,7 +114,7 @@ variables for your account**). **Settings → Claude Code** shows the file Nobi 
 `PreToolUse` matters more than it looks: it carries the questions and plans the island answers, and
 in the Claude desktop app — which never runs `PermissionRequest` — every approval. Leave it on.
 
-### Codex, ChatGPT Work and Cursor (optional)
+### Codex, ChatGPT Work, Cursor and Gemini CLI (optional)
 
 - **Codex and ChatGPT Work:** **Settings → ChatGPT → Connect…** writes Nobi's hooks into Codex's
   `hooks.json` (in `$CODEX_HOME`, or `~/.codex`) after the same kind of reviewed diff. Then review
@@ -127,6 +127,13 @@ in the Claude desktop app — which never runs `PermissionRequest` — every app
   request back, or it timed out — Cursor asks you itself. Nobi registers its Cursor permission
   hooks *fail-closed*, though: if the relay itself can't run, Cursor blocks the command. Remove the
   connection before you remove Nobi (see [Uninstall](#9-uninstall)).
+- **Gemini CLI:** **Settings → Other agents → Connect…** adds a hook named `nobi` to Gemini CLI's
+  own `settings.json` (in `~/.gemini`, or in the `.gemini` folder inside `$GEMINI_CLI_HOME`) after
+  the same kind of reviewed diff, and leaves every other setting as it is. A file with comments in
+  it is left alone: add the entries by hand then. Gemini CLI reads its hooks when it starts, and
+  `/hooks` lists them. Its sessions, prompts and tool calls show on the island, but Nobi never
+  answers for it: Gemini asks for approval in its own window, the island says so, and the history
+  records the request as left to Gemini.
 
 ## 6. Try it
 
@@ -171,11 +178,11 @@ Download the new installer (check its fingerprint) and run it. Nobi closes durin
 start it again when the installer is done.
 
 Installing another version over the current one is an update, not an uninstall: your settings,
-agenda and history, your Claude Code, Codex and Cursor hooks and **Start with Windows** are all
-kept, whichever version of Nobi you update from (coming from Nöbetçi, see
-[below](#from-nobetci)). That holds for going back to an older version too, as long as the
-installer you run is newer than 2.4.1. Only choosing to uninstall, on the page the installer shows
-when you run the version you already have, removes them.
+agenda and history, your Claude Code, Codex, Cursor and Gemini CLI hooks and **Start with Windows**
+are all kept, whichever version of Nobi you update from (coming from Nöbetçi, see
+[below](#from-nobetci)). That holds for going back to an older version too, as long as the installer
+you run is newer than 2.4.1. Only choosing to uninstall, on the page the installer shows when you
+run the version you already have, removes them.
 
 The installers of 2.4.1 and earlier don't know this. To go back to one of them and keep
 everything, choose **Do not uninstall** on the page it shows. Its preselected choice, **Uninstall
@@ -232,20 +239,21 @@ choose **Uninstall**. The uninstaller:
 
 1. asks you to close Nobi if it is running — **Cancel** there changes nothing at all;
 2. runs `nobi.exe --remove-hooks`, which removes **only Nobi's own** entries from
-   `~/.claude/settings.json`, from Codex's `hooks.json` and from `~/.cursor/hooks.json`, after
-   saving a dated backup next to each one (`settings.json.bak-…`, `hooks.json.bak-…`). Nothing
-   else in those files changes. This is the one write to them without a diff on screen;
+   `~/.claude/settings.json`, from Codex's `hooks.json`, from `~/.cursor/hooks.json` and from Gemini
+   CLI's `settings.json`, after saving a dated backup next to each one (`settings.json.bak-…`,
+   `hooks.json.bak-…`). Nothing else in those files changes. This is the one write to them without a
+   diff on screen;
 3. removes the app, the relay, the log, the **Start with Windows** entries and, if you set up the
    [ChatGPT Web bridge](../integrations/chatgpt-web/README.md), its registration with Chrome and
    Edge.
 
 If the hooks can't be removed (a read-only or locked file, for example), the uninstaller keeps the
-relay and the log, so Claude Code, Codex and Cursor go on working, and shows which entries to delete
-by hand; the log says what went wrong. `nobi.exe --remove-hooks` opens no console window, so
-nothing it prints shows up: each file it cleans, or fails to clean, is noted in
-`%LOCALAPPDATA%\Nobi\nobi.log`, and the uninstaller reads its exit status — 1 when a file
-couldn't be cleaned, 0 when no entry of Nobi's is left. To see that status when you run it
-yourself, start it from PowerShell like this:
+relay and the log, so Claude Code, Codex, Cursor and Gemini CLI go on working, and shows which
+entries to delete by hand; the log says what went wrong. `nobi.exe --remove-hooks` opens no console
+window, so nothing it prints shows up: each file it cleans, or fails to clean, is noted in
+`%LOCALAPPDATA%\Nobi\nobi.log`, and the uninstaller reads its exit status — 1 when a file couldn't
+be cleaned, 0 when no entry of Nobi's is left. To see that status when you run it yourself, start it
+from PowerShell like this:
 
 ```powershell
 (Start-Process "$env:LOCALAPPDATA\Nobi\nobi.exe" -ArgumentList '--remove-hooks' -Wait -PassThru).ExitCode
@@ -288,6 +296,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\unregister-windows.ps1
 | Claude Code hooks | `%USERPROFILE%\.claude\settings.json` (backups: `settings.json.bak-*`) |
 | Codex hooks | `%CODEX_HOME%\hooks.json`, or `%USERPROFILE%\.codex\hooks.json` (backups: `hooks.json.bak-*`) |
 | Cursor hooks | `%USERPROFILE%\.cursor\hooks.json` (backups: `hooks.json.bak-*`) |
+| Gemini CLI hooks | `%GEMINI_CLI_HOME%\.gemini\settings.json`, or `%USERPROFILE%\.gemini\settings.json` (backups: `settings.json.bak-*`) |
 
 The buttons on **Settings → About** show these files in File Explorer.
 
@@ -395,14 +404,14 @@ with every value it could read — copies the file to `settings.json.unreadable-
 and opens Settings to say what happened. Until you restart, it doesn't save over the original. Fix
 or restore the file, then restart Nobi.
 
-`agenda.json` gets the same care. A byte-order mark, or a file saved as UTF-16 (Windows
-PowerShell 5's `Out-File` and `>`), is read as it is, and one bad entry — a date that isn't a real
-day, say — costs only that entry. When the file can't be kept exactly as it was, it is copied to
+`agenda.json` gets the same care. A byte-order mark, or a file saved as UTF-16 (Windows PowerShell
+5's `Out-File` and `>`), is read as it is, and one bad entry — a date that isn't a real day, say —
+costs only that entry. When the file can't be kept exactly as it was, it is copied to
 `agenda.json.unreadable-<date>` before anything is saved, and the agenda card says how many entries
-were left out and names the copy until you dismiss it. A file that exists but can't be read
-(locked, or no permission) is never written over: adding or changing items is refused with a message until it can be read again. The
-agenda holds up to 300 items; when it is full, the oldest finished item makes room for a new one,
-and with none finished the new one is refused with a message.
+were left out and names the copy until you dismiss it. A file that exists but can't be read (locked,
+or no permission) is never written over: adding or changing items is refused with a message until it
+can be read again. The agenda holds up to 300 items; when it is full, the oldest finished item makes
+room for a new one, and with none finished the new one is refused with a message.
 
 A change made to `agenda.json` while Nobi runs — by hand, from a restored copy, a `git pull` into a
 linked dotfiles folder or a sync client — is read before Nobi's next change and shows on the
@@ -586,11 +595,11 @@ fail-closed — blocks every shell and MCP command.
    /Applications/Nobi.app/Contents/MacOS/nobi --remove-hooks
    ```
 
-   It removes only Nobi's own entries from `~/.claude/settings.json`, Codex's `hooks.json` and
-   `~/.cursor/hooks.json`, with a dated backup next to each, and shows no diff. (If an agent asks to
-   run it, Nobi scores it CRITICAL — here it's you.) To review each change instead, use
-   **Settings → Claude Code → Remove…**, **Settings → ChatGPT → Remove connection…** and
-   **Settings → Other agents → Remove connection…**.
+   It removes only Nobi's own entries from `~/.claude/settings.json`, Codex's `hooks.json`,
+   `~/.cursor/hooks.json` and Gemini CLI's `settings.json`, with a dated backup next to each, and
+   shows no diff. (If an agent asks to run it, Nobi scores it CRITICAL — here it's you.) To review
+   each change instead, use **Settings → Claude Code → Remove…**,
+   **Settings → ChatGPT → Remove connection…** and **Settings → Other agents → Remove connection…**.
 2. If **Start at login** is on, switch it off in **Settings → General**.
 3. Quit Nobi from the menu bar and move the app from Applications to the Bin.
 4. To remove your data too, also delete `~/Library/Application Support/Nobi` — and, coming from
@@ -612,6 +621,7 @@ fail-closed — blocks every shell and MCP command.
 | Relay socket | `~/Library/Application Support/Nobi/nobi.sock` |
 | Claude Code hooks | `~/.claude/settings.json` (backups: `settings.json.bak-*`) |
 | Codex and Cursor hooks | `$CODEX_HOME/hooks.json` or `~/.codex/hooks.json`; `~/.cursor/hooks.json` (backups: `hooks.json.bak-*`) |
+| Gemini CLI hooks | `$GEMINI_CLI_HOME/.gemini/settings.json` or `~/.gemini/settings.json` (backups: `settings.json.bak-*`) |
 
 Finder hides `~/Library`: choose **Go → Go to Folder…** (⇧⌘G) and paste the path, or use the
 buttons on **Settings → About**.
@@ -749,11 +759,11 @@ command.
    ./Nobi-x.y.z-linux-amd64.AppImage --remove-hooks   # the AppImage
    ```
 
-   It removes only Nobi's own entries from `~/.claude/settings.json`, Codex's `hooks.json` and
-   `~/.cursor/hooks.json`, with a dated backup next to each, and shows no diff. (If an agent asks to
-   run it, Nobi scores it CRITICAL — here it's you.) To review each change instead, use
-   **Settings → Claude Code → Remove…**, **Settings → ChatGPT → Remove connection…** and
-   **Settings → Other agents → Remove connection…**.
+   It removes only Nobi's own entries from `~/.claude/settings.json`, Codex's `hooks.json`,
+   `~/.cursor/hooks.json` and Gemini CLI's `settings.json`, with a dated backup next to each, and
+   shows no diff. (If an agent asks to run it, Nobi scores it CRITICAL — here it's you.) To review
+   each change instead, use **Settings → Claude Code → Remove…**,
+   **Settings → ChatGPT → Remove connection…** and **Settings → Other agents → Remove connection…**.
 2. If **Start at login** is on, switch it off in **Settings → General** (it is
    `~/.config/autostart/Nobi.desktop`).
 3. Quit Nobi from the tray, then `sudo apt remove nobi`, or delete the AppImage.
@@ -775,7 +785,7 @@ command.
 | The window's WebView data and cache | `~/.local/share/io.github.tahap0l.nobi` |
 | Start at login | `~/.config/autostart/Nobi.desktop` |
 | The app (`.deb`) | `/usr/bin/nobi` |
-| Claude Code, Codex and Cursor hooks | `~/.claude/settings.json`, `$CODEX_HOME/hooks.json` or `~/.codex/hooks.json`, `~/.cursor/hooks.json` |
+| Claude Code, Codex, Cursor and Gemini CLI hooks | `~/.claude/settings.json`, `$CODEX_HOME/hooks.json` or `~/.codex/hooks.json`, `~/.cursor/hooks.json`, `$GEMINI_CLI_HOME/.gemini/settings.json` or `~/.gemini/settings.json` |
 
 ### Troubleshooting on Linux
 

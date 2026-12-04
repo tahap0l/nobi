@@ -115,14 +115,15 @@ npm test
 ```
 
 CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the same checks as separate steps
-on `windows-latest` and, apart from formatting, the invisible-character check and the typecheck,
-on `macos-latest` and `ubuntu-22.04`, then builds the Windows installer, the macOS disk image and the Linux packages and
-keeps them as workflow artifacts; on Linux it also checks that the AppImage carries its audio
-plugins. Code that only one OS compiles is easy to break from the others: if you touch
-`#[cfg(windows)]`, `#[cfg(target_os = "macos")]` or `#[cfg(target_os = "linux")]` code, check CI's
-run on all three. A separate workflow ([`.github/workflows/audit.yml`](.github/workflows/audit.yml))
-runs `cargo audit` whenever the Rust dependencies change and once a week; it fails on a known
-vulnerability and on a release its authors yanked.
+on `windows-latest` and, apart from formatting, the invisible-character check and the typecheck, on
+`macos-latest` and `ubuntu-22.04`, then builds the Windows installer, the macOS disk image and the
+Linux packages and keeps them as workflow artifacts; on Linux it also checks that the AppImage
+carries its audio plugins. Code that only one OS compiles is easy to break from the others: if you
+touch `#[cfg(windows)]`, `#[cfg(target_os = "macos")]` or `#[cfg(target_os = "linux")]` code, check
+CI's run on all three. A separate workflow
+([`.github/workflows/audit.yml`](.github/workflows/audit.yml)) runs `cargo audit` whenever the Rust
+dependencies change and once a week; it fails on a known vulnerability and on a release its authors
+yanked.
 
 ## Trying changes without Claude Code
 
@@ -260,15 +261,14 @@ useful it is otherwise.
 
 Claude Code runs the relay on every hook event, so the relay must be fast and must give up
 gracefully. If the app isn't running, the relay exits at once without output. It waits for a busy
-pipe (Windows) or a full listen queue (Linux; macOS refuses one at once) for at most 300 ms, and
-an event nobody waits on gets a hard 2-second budget. Only a permission request waits for an
-answer, and only once the island has confirmed that the card is on screen or queued (800 ms);
-the app lets go after 108 s and the relay after 110 s. An app that is frozen — suspended, or
-stopped in a debugger — still has its connections queued by the system but answers nothing, so a
-permission request then waits the relay's full 110 s. Every failure ends the same way: no output,
-and Claude Code asks in the terminal. For Cursor, "no
-decision" is an explicit `ask`, so Cursor asks the user itself; its hooks stay fail-closed for a
-relay that can't run.
+pipe (Windows) or a full listen queue (Linux; macOS refuses one at once) for at most 300 ms, and an
+event nobody waits on gets a hard 2-second budget. Only a permission request waits for an answer,
+and only once the island has confirmed that the card is on screen or queued (800 ms); the app lets
+go after 108 s and the relay after 110 s. An app that is frozen — suspended, or stopped in a
+debugger — still has its connections queued by the system but answers nothing, so a permission
+request then waits the relay's full 110 s. Every failure ends the same way: no output, and Claude
+Code asks in the terminal. For Cursor, "no decision" is an explicit `ask`, so Cursor asks the user
+itself; its hooks stay fail-closed for a relay that can't run.
 
 Two kinds of `PreToolUse` wait like a permission request, with the same budget: in the Claude
 desktop app, which never runs `PermissionRequest`, a tool that would ask (`desktop_gate` in
