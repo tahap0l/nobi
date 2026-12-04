@@ -342,6 +342,10 @@ line saying *a press without a device handle counts as synthetic*. If it is ther
 mouse, or switch the guard off as above. Please also open an issue with your laptop model, so the
 guard can learn to recognise it.
 
+**After a remote-control or automation tool stopped in the middle of a click:** Nobi keeps
+refusing clicks until no request is waiting. Answer the waiting ones with **Deny** or **Hand to
+terminal**, and the next request starts afresh.
+
 If it refuses ordinary mouse clicks, please open an issue — that would be a bug. If you swapped the
 mouse buttons (left-handed), the guard follows the primary button you chose.
 

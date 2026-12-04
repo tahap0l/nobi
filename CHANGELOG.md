@@ -261,6 +261,10 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **The install guide explains a click guard that keeps refusing.** After a remote-control or
+  automation tool stopped in the middle of a click, Nobi refuses island clicks until no request is
+  waiting, not just until the next card. The guide now says so and how to start afresh (deny the
+  waiting requests or hand them to the terminal), and tests pin the behaviour.
 - **nobi.log lines no longer run into each other.** Lines logged at the same moment from different
   threads (a session's relay, a window, a hotkey) could be cut into one another, and a line
   written while the log started afresh at 1 MB could be lost. Each line now goes in whole, one at

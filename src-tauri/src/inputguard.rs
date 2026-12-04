@@ -119,8 +119,9 @@ impl Rect {
 }
 
 /// The most buttons a program is followed holding at once. More than that is
-/// no hand at work: from then on, until the next card, every press counts as
-/// made while a program holds one (`Presses::overflow`).
+/// no hand at work: from then on, until the guard is armed afresh (`arm(true)`,
+/// when a request arrives and nothing else waits), every press counts as made
+/// while a program holds one (`Presses::overflow`).
 const MAX_HELD: usize = 32;
 
 /// What the guard has seen since it was armed.
@@ -171,7 +172,9 @@ fn record(physical: bool, x: f64, y: f64) {
 }
 
 /// A program pressed the button the platform half calls `key`: it counts as
-/// held until `program_up` with the same key (or the next card).
+/// held until `program_up` with the same key, or until the guard is armed
+/// afresh. Deliberately not at the next card: while requests keep waiting, the
+/// program could let go of it on the new card's Allow.
 fn program_down(key: u64) {
     let mut presses = GUARD.presses.lock().unwrap();
     if presses.program_held.contains(&key) {
@@ -205,7 +208,9 @@ pub fn start(app: &AppHandle) {
     imp::start(app);
 }
 
-/// Listen while requests wait; stop when none do.
+/// Listen while requests wait; stop when none do. Arming forgets the last press
+/// and every button a program held; the pipe arms only when a request arrives
+/// and nothing was waiting, so a card that follows another starts no afresh.
 pub fn arm(on: bool) {
     if on {
         // A press from before the card appeared must not count.
@@ -535,7 +540,7 @@ mod tests {
     }
 
     #[test]
-    fn a_program_holding_too_many_buttons_taints_every_press_until_the_next_card() {
+    fn a_program_holding_too_many_buttons_taints_every_press_until_nothing_waits() {
         let _turn = take_turn();
         set_available(true);
         arm(true);
@@ -549,11 +554,40 @@ mod tests {
         record(true, 300.0, 100.0);
         let_go_of_the_last_press();
         assert_eq!(verdict_now(since), Err("synthetic_click"), "one button went unfollowed");
+        // A second card while requests keep waiting: the guard is not armed again.
+        let since = Instant::now();
+        record(true, 300.0, 100.0);
+        let_go_of_the_last_press();
+        assert_eq!(verdict_now(since), Err("synthetic_click"), "a card that follows another is no fresh start");
+        // Once nothing waited, the next request arms it afresh.
         arm(true);
         let since = Instant::now();
         record(true, 300.0, 100.0);
         let_go_of_the_last_press();
-        assert_eq!(verdict_now(since), Ok(()), "a new card starts afresh");
+        assert_eq!(verdict_now(since), Ok(()), "the next request after none waited starts afresh");
+        arm(false);
+    }
+
+    /// A program's press whose release never came (a tool that stopped mid-click)
+    /// taints every press for as long as requests keep waiting: letting it go at
+    /// the next card would let the program let go on that card's Allow.
+    #[test]
+    fn a_button_a_program_never_let_go_counts_until_nothing_waits() {
+        let _turn = take_turn();
+        set_available(true);
+        arm(true);
+        program_down(1);
+        for card in ["first", "second"] {
+            let since = Instant::now();
+            record(true, 300.0, 100.0);
+            let_go_of_the_last_press();
+            assert_eq!(verdict_now(since), Err("synthetic_click"), "{card} card");
+        }
+        arm(true);
+        let since = Instant::now();
+        record(true, 300.0, 100.0);
+        let_go_of_the_last_press();
+        assert_eq!(verdict_now(since), Ok(()));
         arm(false);
     }
 

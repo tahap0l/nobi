@@ -348,6 +348,10 @@ Nobi onu reddeder. Dokunmatik yüzeyle yaptığın tıklama reddediliyorsa
 synthetic* diye başlayan bir satır ara. Varsa bir fareyle onayla ya da korumayı yukarıdaki gibi
 kapat. Korumanın bu aygıtı tanımayı öğrenebilmesi için dizüstünün modeliyle bir issue da aç.
 
+**Bir uzaktan kontrol ya da otomasyon aracı bir tıklamanın ortasında durduysa:** bekleyen istek
+kalmayana kadar Nobi tıklamaları reddetmeye devam eder. Bekleyenleri **Reddet** ya da **Terminale
+bırak** ile yanıtla; sonraki istek temiz başlar.
+
 Normal bir fareyle tıkladığın hâlde reddediliyorsa lütfen bir issue aç; bu bir hata olur. Fare
 düğmelerini yer değiştirdiysen (solak kullanım) koruma seçtiğin birincil düğmeyi izler.
 
