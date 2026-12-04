@@ -37,7 +37,7 @@ adımı anlatır. Sonda bir sorun giderme bölümü var.
 ## 2. Dosyayı indirme ve doğrulama
 
 1. [Son sürüm sayfasından](https://github.com/tahap0l/nobi/releases/latest) şunları indir:
-   - `Nobi-x.y.z-setup.exe` — kurulum programı (`x.y.z` sürüm numarasıdır; 2.4.1'den sonraki
+   - `Nobi-x.y.z-setup.exe` — kurulum programı (`x.y.z` sürüm numarasıdır; 3.0.0'dan beri
      sürümlerde aynı dosya `Nobi-setup.exe` adıyla da durur)
    - `SHA256SUMS.txt` — sürümdeki her dosyanın parmak izi
 2. İndirdiğin dosyanın yayınlananla aynı olduğunu kontrol et. İndirme klasöründe PowerShell aç ve
@@ -453,7 +453,7 @@ hook'ları silmek ya da normal yoldan kaldırmak. Alternatif olarak
 
 ## 12. Kaynaktan derleme
 
-Gerekenler: MSVC araç zinciriyle [Rust](https://rustup.rs), Node.js 22+, "Desktop development with
+Gerekenler: MSVC araç zinciriyle [Rust](https://rustup.rs), Node.js 22.12+, "Desktop development with
 C++" iş yüküyle [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/).
 
 ```powershell
@@ -465,10 +465,10 @@ npm run pack      # → release\Nobi-<sürüm>-setup.exe
 ```
 
 Mac'te: Xcode Command Line Tools (`xcode-select --install`), iki Apple hedefiyle Rust
-(`rustup target add aarch64-apple-darwin x86_64-apple-darwin`) ve Node.js 22 ya da üstünü kur;
+(`rustup target add aarch64-apple-darwin x86_64-apple-darwin`) ve Node.js 22.12 ya da üstünü kur;
 sonra `npm ci`, `npm test` ve `npm run pack:mac` (→ `release/Nobi-<sürüm>-macos-universal.dmg`).
 
-Linux'ta: Rust, Node.js 22 ya da üstü ve [README](../README.tr.md#kaynaktan-derleme)'deki
+Linux'ta: Rust, Node.js 22.12 ya da üstü ve [README](../README.tr.md#kaynaktan-derleme)'deki
 geliştirme paketleri; sonra `npm ci`, `npm test` ve `npm run pack:linux`.
 
 Uygulamayı bu betiklerle ya da `npm run tauri build` ile derle. Yalnızca `cargo build --release`
@@ -508,8 +508,7 @@ olanları anlatır.
 ### Kurulum ve ilk açılış
 
 1. Disk görüntüsünü aç, baykuşu **Uygulamalar** (Applications) klasörüne sürükle, sonra disk
-   görüntüsünü çıkar. (Finder uygulamayı Nobi ya da Nobi diye gösterebilir; diskte her zaman
-   `/Applications/Nobi.app` olarak durur.)
+   görüntüsünü çıkar. (Diskte `/Applications/Nobi.app` olarak durur.)
 2. Uygulamayı Uygulamalar'dan ya da Spotlight'tan aç. Sürümler henüz Apple tarafından
    onaylanmadığı (notarize edilmediği) için macOS ilk seferde durdurur:
    - **macOS 15 Sequoia ve sonrası:** Apple'ın uygulamanın zararlı yazılım içermediğini

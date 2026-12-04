@@ -37,7 +37,7 @@ updating and uninstalling. A troubleshooting section is at the end.
 ## 2. Download and verify
 
 1. From the [latest release](https://github.com/tahap0l/nobi/releases/latest), download:
-   - `Nobi-x.y.z-setup.exe` — the installer (`x.y.z` is the version; releases after 2.4.1
+   - `Nobi-x.y.z-setup.exe` — the installer (`x.y.z` is the version; since 3.0.0 releases
      also carry the same file as `Nobi-setup.exe`)
    - `SHA256SUMS.txt` — the fingerprints of every file in the release
 2. Check that your download is the published file. Open PowerShell in the download folder and run:
@@ -155,7 +155,7 @@ yourself; Nobi does not read or send messages in other apps automatically.
 | Start with Windows | Settings → General | On — while Nobi is closed, questions fall back to the terminal. |
 | Auto-allow ceiling | Settings → Safety | **LOW only** (the default). HIGH and CRITICAL are never approved automatically anyway. |
 | Physical click guard | Settings → Safety | On (the default). Using a touchscreen, a laptop touchpad or an accessibility tool? See [troubleshooting](#approval-refused-not-a-physical-click). |
-| Rules | Settings → Rules | Start from the templates: allow `npm test`, block force push, keep it out of `.env` files. |
+| Rules | Settings → Rules | Start from the templates: allow `npm test`, block force push, stop it reading `.env` files. |
 | Shortcuts | Settings → Notifications | Ctrl+Alt+N opens the island, Ctrl+Alt+D denies the request on the card. |
 | Do not disturb | The button in the island's header, or the tray menu | During a presentation or a game. Full screen goes quiet by itself. |
 
@@ -447,7 +447,7 @@ if you connected them), or uninstall it the normal way. You can also restore one
 
 ## 12. Build from source
 
-You need [Rust](https://rustup.rs) with the MSVC toolchain, Node.js 22+, and the
+You need [Rust](https://rustup.rs) with the MSVC toolchain, Node.js 22.12+, and the
 [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with the
 "Desktop development with C++" workload.
 
@@ -460,10 +460,10 @@ npm run pack      # → release\Nobi-<version>-setup.exe
 ```
 
 On a Mac: install the Xcode Command Line Tools (`xcode-select --install`), Rust with both Apple
-targets (`rustup target add aarch64-apple-darwin x86_64-apple-darwin`) and Node.js 22 or newer,
+targets (`rustup target add aarch64-apple-darwin x86_64-apple-darwin`) and Node.js 22.12 or newer,
 then `npm ci`, `npm test` and `npm run pack:mac` (→ `release/Nobi-<version>-macos-universal.dmg`).
 
-On Linux: Rust, Node.js 22 or newer and the development packages listed in the
+On Linux: Rust, Node.js 22.12 or newer and the development packages listed in the
 [README](../README.md#build-from-source), then `npm ci`, `npm test` and `npm run pack:linux`.
 
 Build the app with these scripts, or with `npm run tauri build`. A plain `cargo build --release`
@@ -502,8 +502,8 @@ way on a Mac. This section covers what's different.
 
 ### Install and open it the first time
 
-1. Open the disk image, drag the owl into **Applications**, then eject the disk image. (Finder may
-   call the app Nobi or Nobi; on disk it is always `/Applications/Nobi.app`.)
+1. Open the disk image, drag the owl into **Applications**, then eject the disk image. (On disk it
+   is `/Applications/Nobi.app`.)
 2. Open it from Applications or Spotlight. Releases aren't notarized by Apple yet, so the first
    time macOS stops it:
    - **macOS 15 Sequoia and later:** a message says Apple could not verify that the app is free of

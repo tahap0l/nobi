@@ -71,8 +71,8 @@ Report privately anything that breaks one of the promises below, for example:
 
 | Version | Supported |
 | --- | --- |
-| 2.4.x (the latest release) | ✅ Security fixes |
-| Earlier releases | ❌ Please update |
+| The latest release | ✅ Security fixes |
+| Earlier releases, Nöbetçi 2.x included | ❌ Please update |
 
 Fixes land in the latest release only. Please update before reporting.
 
@@ -89,7 +89,7 @@ grant — and never above MEDIUM risk.
 
 Network access is limited to what you switch on: Prompt Studio's model request (Ollama on loopback,
 whose cloud-tagged models may forward the draft, or the OpenAI API after you select it and click
-Improve), the island assistant's **Ask here** (the same provider), and the weather card, which asks
+**Improve message**), the island assistant's **Ask here** (the same provider), and the weather card, which asks
 Open-Meteo for the forecast of the city you pick. Sending a message to an AI app from the assistant
 opens that app through a fixed link, or your browser at a fixed `https://` address; for most
 targets the message travels in that link or address, and the service may answer it as soon as it
@@ -372,7 +372,7 @@ administrative shares (`\\localhost\C$\…`), 8.3 short names such as `C:\PROGRA
 **No telemetry; explicit provider requests only.** Nobi has no analytics, crash reporting or
 update checks. Prompt drafts are not saved. Ollama receives the draft at the local Ollama service;
 Ollama models marked cloud may forward it. The OpenAI API receives it only after the user selects
-OpenAI and clicks Improve. The optional API key is stored in the operating system credential vault,
+OpenAI and clicks **Improve message**. The optional API key is stored in the operating system credential vault,
 never in settings, logs or history. Review OpenAI's data policies for how API requests are handled
 by the provider.
 

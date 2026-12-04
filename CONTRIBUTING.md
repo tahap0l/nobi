@@ -21,7 +21,7 @@ welcome in English or Turkish.
 On **Windows 10 or 11** (64-bit) you need:
 
 - [Rust](https://rustup.rs), stable, with the MSVC toolchain (`rustup` installs it by default);
-- Node.js 22 or newer (CI uses 22);
+- Node.js 22.12 or newer (CI uses 22);
 - the [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with
   the "Desktop development with C++" workload;
 - the Microsoft Edge WebView2 runtime (already part of Windows 11 and current Windows 10).
@@ -31,9 +31,9 @@ On **macOS 11 or later** you need:
 - the Xcode Command Line Tools (`xcode-select --install`);
 - [Rust](https://rustup.rs), stable, plus both Apple targets for the universal build:
   `rustup target add aarch64-apple-darwin x86_64-apple-darwin`;
-- Node.js 22 or newer.
+- Node.js 22.12 or newer.
 
-On **Linux** (x86-64) you need Rust, stable, Node.js 22 or newer and the WebKitGTK development
+On **Linux** (x86-64) you need Rust, stable, Node.js 22.12 or newer and the WebKitGTK development
 packages; on Debian and Ubuntu:
 
 ```sh
@@ -443,7 +443,10 @@ like the rest of the project.
    `package-lock.json` too), in `[workspace.package]` in `Cargo.toml`, and in
    `src-tauri/tauri.conf.json`. Run `cargo check` so `Cargo.lock` follows.
 2. Move the **Unreleased** entries in `CHANGELOG.md` into a new `## [x.y.z] - YYYY-MM-DD` section
-   and update the comparison links at the bottom.
+   and update the comparison links at the bottom. If the privacy policy changed, `PRIVACY.md` and
+   `website/privacy.html` say the same, with the same date; once a release is code-signed, the
+   signing-status notes in `README.md`, `README.tr.md`, `CODE_SIGNING_POLICY.md` and
+   `website/code-signing.html` say from which version.
 3. Commit, and get the commit onto `main`.
 4. Start the release by hand: **Actions → Release → Run workflow**, on `main`, with the tag
    `vx.y.z`. Don't push the tag yourself: the workflow creates it on the commit it built. This is

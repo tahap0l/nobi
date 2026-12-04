@@ -964,7 +964,7 @@ const M = {
     "Force push yasak. Normal push kullan ya da önce bana sor.",
     "Force push isn't allowed. Use a normal push or ask me first.",
   ],
-  "tpl.env.title": [".env dosyalarını okumasın", "Keep it out of .env files"],
+  "tpl.env.title": [".env dosyalarını okumasın", "Keep it from reading .env files"],
   "tpl.env.hint": ["Read · glob “*.env*” → Otomatik reddet", "Read · glob “*.env*” → Auto-deny"],
   "tpl.env.name": [".env okuma yasak", "No .env reads"],
   "tpl.env.msg": [

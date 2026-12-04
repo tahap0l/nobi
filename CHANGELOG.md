@@ -5,6 +5,9 @@ All notable changes to Nobi are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+Entries before 3.0.0 call the app Nobi; at the time it was Nöbetçi, and its files, folders and
+commands were named `Nobetci`/`nobetci`, as those entries show.
+
 ## [Unreleased]
 
 ### Added
@@ -258,6 +261,21 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **The documents say what is true.** Building needs Node.js 22.12 or newer (what Vite 8 accepts),
+  not any 22; the security policy supports the latest release instead of calling 2.4.x the latest;
+  the signing notes no longer name a version that went stale; the website's privacy page says
+  what PRIVACY.md says again (session titles, the launcher's folders, the weekly recap, Ollama's
+  address); buttons are named as the app shows them (**Improve message**, **Ask here**); the
+  `.env` template is described as what it does (it stops the Read tool; other ways in are still
+  scored HIGH); and the entries before 3.0 name the files, folders and commands as they were then
+  (`nobetci --remove-hooks`, `~/.local/state/nobetci`, `Nobetci-setup.exe`). A leftover line
+  that gave Nöbetçi's pronunciation as Nobi's, and a Finder note that read "Nobi or Nobi", are
+  gone.
+- **The ChatGPT Web bridge after the rename.** Its register script named Nöbetçi in its messages
+  (its letters are escaped, so the rename missed them); it names Nobi now. The bridge's guide says
+  it needs Nobi 3.0 or later, and tells someone coming from Nöbetçi to remove the old
+  "Nöbetçi · ChatGPT Web" extension, load the new one and register it with its new ID: until
+  then the old extension calls a bridge that is gone and stays silent.
 - **The card for a screen reader.** The request that comes to the front is announced politely —
   its level, the session and the tool ("CRITICAL request from shop-web: Bash"), never the command,
   which only the card shows whole; a question or a plan says who asks. Each finding starts with
@@ -604,16 +622,16 @@ reworked release jobs; their signing steps have not run, because no code signing
   visible island. The second click of a double-click, or the release of a hold, meant for the card
   before can no longer approve the next request unread — and no longer raises a false "a program
   tried to approve" alarm either.
-- **Nobi guards itself on every system.** `nobi --remove-hooks` is CRITICAL however it is
+- **Nobi guards itself on every system.** `nobetci --remove-hooks` is CRITICAL however it is
   run — by any path, piped into a shell, through `xargs`, `$(…)` or a variable, or from an option
   of git, `script`, `tmux` or `env -S` — while a line that only prints, searches or records it (an
   `echo`, a `grep`, a commit message) isn't. Writing to Nobi's folders on Windows, macOS and
-  Linux (`~/.config/nobi`, `~/.local/share/nobi` and `~/.local/state/nobi` were not
+  Linux (`~/.config/nobetci`, `~/.local/share/nobetci` and `~/.local/state/nobetci` were not
   covered before), its installed programs, its relay or its socket's fallback folder is CRITICAL
   however the command writes — a redirection, `cp`, `curl -o`, `sed -i`, an editor, a one-liner,
   PowerShell's .NET file calls — and variables, braces, globs, Windows' 8.3 short names, `::$DATA`
   and trailing dots or spaces no longer get a write past these names. Stopping or uninstalling it
-  is HIGH, and so is `systemctl --user stop nobi`. Writing Codex's or Cursor's hook files, or
+  is HIGH, and so is `systemctl --user stop nobetci`. Writing Codex's or Cursor's hook files, or
   Codex's `config.toml`, is CRITICAL.
 - **Rules can't be slipped past.** Glob patterns cross line breaks, and a *starts with* pattern
   ends at a word boundary (`npm test` no longer matches `npm testing`). A loose rule that allows or
@@ -882,7 +900,7 @@ reworked release jobs; their signing steps have not run, because no code signing
   `settings.json` is written through the link, the preview is worked out on the file's own text
   and layout (a change of line endings is named at its top) and a file that needs no change isn't
   rewritten, the backup named in the preview is the one written (and none is announced when there
-  was no file), and `nobi --remove-hooks` reports failure with its exit code.
+  was no file), and `nobetci --remove-hooks` reports failure with its exit code.
 - **History.** Every outcome is recorded: requests too large for the channel, questions and plans
   handed straight to the terminal, and answers that never reached the agent, marked **Not
   delivered**. One damaged line no longer hides the whole file, a failed roll-over no longer drops
@@ -955,10 +973,10 @@ reworked release jobs; their signing steps have not run, because no code signing
   deny rule catches.
 - **Releases.** The notes list the Linux files and say whether the release is signed and
   notarized, and every file also comes without the version in its name
-  (`Nobi-setup.exe`, `Nobi-macos-universal.dmg`, `Nobi-linux-amd64.deb`,
-  `Nobi-linux-amd64.AppImage`) for links that always fetch the newest one.
+  (`Nobetci-setup.exe`, `Nobetci-macos-universal.dmg`, `Nobetci-linux-amd64.deb`,
+  `Nobetci-linux-amd64.AppImage`) for links that always fetch the newest one.
 - **macOS.** A Big Sur–style icon, a disk image whose labels are readable in light and dark mode,
-  and the name Nobi in Finder and the Dock (the app on disk is still `Nobi.app`). The app is
+  and the name Nöbetçi in Finder and the Dock (the app on disk is still `Nobetci.app`). The app is
   signed with the Apple Events entitlement that the media card's AppleScript needs under macOS's
   hardened runtime.
 - **The website** speaks your language from the first paint, covers 2.4 (questions, plans, batch
@@ -1080,7 +1098,7 @@ reworked release jobs; their signing steps have not run, because no code signing
 ### Added
 
 - **Linux.** A `.deb` and an AppImage for x86-64. The island runs on X11 and, through XWayland, on
-  Wayland desktops; the relay talks over a Unix socket in `~/.local/state/nobi` and checks the
+  Wayland desktops; the relay talks over a Unix socket in `~/.local/state/nobetci` and checks the
   peer's user id; the click guard reads XInput2 raw events and refuses XTEST clicks (`xdotool`);
   quiet in full screen, **Go to window**, start at login and the Secret Service keyring all work.
 - **An assistant on the island** (`Ctrl+Alt+Space` or the ✦ button). Write a message and send it to

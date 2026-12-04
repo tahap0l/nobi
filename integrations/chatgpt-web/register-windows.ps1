@@ -38,8 +38,8 @@ $name = 'io.github.tahap0l.nobi.chatgpt'
 $root = Join-Path $env:LOCALAPPDATA 'Nobi'
 $relay = Join-Path $root 'bin\nobi-hook.exe'
 if (-not (Test-Path -LiteralPath $relay -PathType Leaf)) {
-    throw ((Say 'N\u00f6bet\u00e7i''s relay was not found at {0}. Install N\u00f6bet\u00e7i, open it once, then run this script again.' `
-            'N\u00f6bet\u00e7i''nin aktar\u0131c\u0131s\u0131 {0} konumunda bulunamad\u0131. N\u00f6bet\u00e7i''yi kur, bir kez a\u00e7 ve bu beti\u011fi yeniden \u00e7al\u0131\u015ft\u0131r.') -f $relay)
+    throw ((Say 'Nobi''s relay was not found at {0}. Install Nobi, open it once, then run this script again.' `
+            'Nobi''nin aktar\u0131c\u0131s\u0131 {0} konumunda bulunamad\u0131. Nobi''yi kur, bir kez a\u00e7 ve bu beti\u011fi yeniden \u00e7al\u0131\u015ft\u0131r.') -f $relay)
 }
 
 # UTF-8 without a byte-order mark. The relay's path holds the profile folder,
@@ -68,6 +68,6 @@ $key = "HKCU:\Software\$vendor\NativeMessagingHosts\$name"
 New-Item -Path $key -Force | Out-Null
 Set-Item -Path $key -Value $manifest
 
-Write-Host ((Say 'Registered N\u00f6bet\u00e7i''s ChatGPT Web bridge for {0}. Reload the ChatGPT tab and start a response: the island shows it while it is being written.' `
-        'N\u00f6bet\u00e7i''nin ChatGPT Web k\u00f6pr\u00fcs\u00fc {0} i\u00e7in kaydedildi. ChatGPT sekmesini yenile ve bir yan\u0131t ba\u015flat: yan\u0131t yaz\u0131l\u0131rken adada g\u00f6r\u00fcn\u00fcr.') -f $Browser)
+Write-Host ((Say 'Registered Nobi''s ChatGPT Web bridge for {0}. Reload the ChatGPT tab and start a response: the island shows it while it is being written.' `
+        'Nobi''nin ChatGPT Web k\u00f6pr\u00fcs\u00fc {0} i\u00e7in kaydedildi. ChatGPT sekmesini yenile ve bir yan\u0131t ba\u015flat: yan\u0131t yaz\u0131l\u0131rken adada g\u00f6r\u00fcn\u00fcr.') -f $Browser)
 Write-Host ((Say 'To undo it: {0}' 'Geri almak i\u00e7in: {0}') -f 'powershell -NoProfile -ExecutionPolicy Bypass -File .\unregister-windows.ps1')

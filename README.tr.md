@@ -30,7 +30,7 @@ Nobi ekranın üstünde küçük bir ada olarak durur. Adaya tıklayarak ajan ot
 - **Ajan takibi.** Claude Code, Codex ve Cursor oturumlarını ve desteklenen izin isteklerini izle; Gemini CLI oturumlarını da gör (yalnız gösterilir: Gemini onaylarını kendisi sorar). Windows’ta Chrome veya Edge’deki ChatGPT yanıt durumunu da görebilirsin (köprü yalnız Windows'ta kurulabiliyor). [ChatGPT Web kurulumu](integrations/chatgpt-web/README.tr.md)
 - **Beş ada sekmesi.** **Medya** (odak sayacıyla), **Ajanda**, **Takvim**, **Hava** ve **Sistem**: bir sekmeye tıkla ya da kartlar arasında kaydır. Takvimde oklarla haftalar arasında gez, hava durumu tablosunda seçtiğin şehrin sıcaklığını ve güncel koşullarını gör.
 - **Medya ve odak.** Oynatıcı çalan parçayı kartın arkasında bulanık kapak görseliyle, tıklayıp ileri sarabileceğin canlı bir süre çubuğuyla ve oynat, duraklat, sonraki, önceki düğmeleriyle gösterir. Windows'ta sistem medya kontrollerini (Spotify, tarayıcılar…), macOS'ta Spotify ve Müzik'i, Linux'ta MPRIS destekleyen her oynatıcıyı (Spotify, VLC, tarayıcılar…) izler. 25 dakikalık odak sayacı duraklatılabilir ve sıfırlanabilir. **Ayarlar → Genel → Ada bileşenleri** bölümünden hava durumu için şehir seçebilir ve medya kartını açabilirsin.
-- **Adada bir asistan.** `Ctrl+Alt+Space`'e (ya da ✦ düğmesine) bas, ne istediğini yaz ve ChatGPT, Claude, Gemini, Perplexity, Copilot, Grok, DeepSeek ya da Mistral'e gönder — uygulama ya da web sitesi açılır, mesajın panoya da kopyalanır. Web'de ChatGPT, Claude, Perplexity, Copilot ve Grok ile ChatGPT ve Perplexity uygulamaları mesajı açılırken alır ve hemen cevaplamaya başlayabilir (web'de mesaj sayfa adresinin içinde gider, bu yüzden tarayıcı geçmişin de onu saklar); Claude uygulaması mesajı yalnızca yazı kutusuna koyar, göndermek sana kalır; Gemini, DeepSeek, Mistral ve Copilot uygulaması mesajsız açılır, mesajı sen yapıştırırsın — bir adrese sığmayacak kadar uzun bir mesajı da. **Burada** seçeneği Mesaj Atölyesi modelinle yanıtı adanın üstünde verir. Aynı kutudan eğik çizgi komutlarıyla Nobi'yi yönetirsin: `/duraklat`, `/sessiz`, `/odak 25`, `/müzik`, `/sonraki`, `/önceki`, `/ayarlar` (medya komutları medya kartı kapalıyken de, zaten çalışan bir oynatıcıda çalışır); ↑ ve ↓ önceki mesajları geri getirir. Esc, ✕ ya da kısayol asistanı yeniden kapatır.
+- **Adada bir asistan.** `Ctrl+Alt+Space`'e (ya da ✦ düğmesine) bas, ne istediğini yaz ve ChatGPT, Claude, Gemini, Perplexity, Copilot, Grok, DeepSeek ya da Mistral'e gönder — uygulama ya da web sitesi açılır, mesajın panoya da kopyalanır. Web'de ChatGPT, Claude, Perplexity, Copilot ve Grok ile ChatGPT ve Perplexity uygulamaları mesajı açılırken alır ve hemen cevaplamaya başlayabilir (web'de mesaj sayfa adresinin içinde gider, bu yüzden tarayıcı geçmişin de onu saklar); Claude uygulaması mesajı yalnızca yazı kutusuna koyar, göndermek sana kalır; Gemini, DeepSeek, Mistral ve Copilot uygulaması mesajsız açılır, mesajı sen yapıştırırsın — bir adrese sığmayacak kadar uzun bir mesajı da. **Burada sor** seçeneği Mesaj Atölyesi modelinle yanıtı adanın üstünde verir. Aynı kutudan eğik çizgi komutlarıyla Nobi'yi yönetirsin: `/duraklat`, `/sessiz`, `/odak 25`, `/müzik`, `/sonraki`, `/önceki`, `/ayarlar` (medya komutları medya kartı kapalıyken de, zaten çalışan bir oynatıcıda çalışır); ↑ ve ↓ önceki mesajları geri getirir. Esc, ✕ ya da kısayol asistanı yeniden kapatır.
 - **Adadan yeni oturum.** Asistanda **Claude Code**'u seç (ya da bir oturumun ayrıntısında **+**'ya, hiç oturum yokken **Oturum başlat**'a bas), proje klasörünü seç — oturumlarının klasörleri hazır gelir, **Başka klasör…** bir seçici açar — ve **Başlat**'a bas: terminalin orada `claude` ile açılır, bir şey yazdıysan o da ilk mesajı olur. Senin kabuğunda çalışır, yani takma adların ve `PATH`'in geçerlidir; Windows'ta Nobi `claude.exe`'yi (ya da npm'in `claude.cmd`'sini) kendi konsol penceresinde başlatır. Mesaj hiçbir zaman bir komut ya da `claude`'un bir seçeneği olarak okunmaz: bir ortam değişkeniyle (macOS, Linux) ya da tek bir argüman olarak (Windows) gider. Linux'ta terminal, ayarladıysan `$TERMINAL`; yoksa x-terminal-emulator, GNOME Terminal, Ptyxis, Konsole, Xfce Terminal, kitty, Alacritty, WezTerm, foot ve xterm'den ilk bulunan; Mac'te Terminal. Oturum sonra her oturum gibi adada görünür.
 - **Ses ve hazır promptlar.** 🎙 düğmesi sistemin dikte özelliğini başlatır (Windows'ta sesle yazma, macOS'ta Dikte; Linux'ta sistem dikte özelliği olmadığı için orada düğme yok); **Hazır promptlar** yapay zekâyı yeni kullananlara yirmiye yakın doldur-gönder kalıbı sunar. Claude, ChatGPT, Perplexity ya da Copilot uygulaması yüklüyse asistan tarayıcı yerine onu açar (**Ayarlar → Genel → Asistan → Yüklü uygulamaları kullan**).
 - **Ajanda, takvim, hava ve sistem.** Bir güne yapılacak not al, istersen saat ver hatırlatsın; takvimde dolu günleri gör; önümüzdeki 12 saatin animasyonlu tahmini; canlı CPU, RAM ve GPU kullanımı.
@@ -148,7 +148,7 @@ olmadığında ekranın üst kenarına çekilir.
 
 ### 🔒 Gizlilik
 
-- **Telemetri yok, hesap yok.** Açıkça istediğin mesaj incelemesi, **Burada** ile sorduğun asistan
+- **Telemetri yok, hesap yok.** Açıkça istediğin mesaj incelemesi, **Burada sor** ile sorduğun asistan
   sorusu ve şehir seçtiğinde hava durumu kartı dışında Nobi ağ isteği yapmaz. Bir yapay zekâ
   uygulamasına mesaj göndermek o uygulamayı ya da tarayıcını açar; Nobi kendisi bir şey
   göndermez — ama web'deki ChatGPT, Claude, Perplexity, Copilot ve Grok için mesaj sayfa adresinin
@@ -168,7 +168,7 @@ Ayrıntılar için [Gizlilik Politikası](PRIVACY.md) sayfasına bak.
 
 Ücretsiz kod imzalama [SignPath.io](https://signpath.io) tarafından, sertifika
 [SignPath Foundation](https://signpath.org) tarafından sağlanmaktadır. Şimdiye kadarki sürümlerin
-hiçbiri (v2.5.0 dahil) kod imzalı değil: başvuru kabul edilip imzalama açılınca Windows sürümleri
+hiçbiri kod imzalı değil: başvuru kabul edilip imzalama açılınca Windows sürümleri
 imzalı çıkar ve her sürümün notları dosyalarının imzalı olup olmadığını söyler. O zamana kadar her
 indirdiğin dosyayı `SHA256SUMS.txt` ile doğrula. Neyin imzalandığı, bir sürümün nasıl onaylandığı ve
 kimin onayladığı: [Kod imzalama politikası](CODE_SIGNING_POLICY.md).
@@ -224,10 +224,10 @@ Nobi **Windows 10 ve 11**'de (64 bit), **macOS 11 ya da üstünde** (Apple Silic
 [Claude Code](https://code.claude.com/docs/en/overview) gerekir — WSL ya da bir konteyner içindeki
 Claude Code ayarlarını başka bir yerde tutar, kapsam dışıdır.
 
-Aşağıda `x.y.z`, indirdiğin sürümün yerini tutar. 2.4.1'den sonraki sürümler her dosyayı adında
+Aşağıda `x.y.z`, indirdiğin sürümün yerini tutar. 3.0.0'dan beri her sürüm her dosyayı adında
 sürüm olmadan da taşır (`Nobi-setup.exe`, `Nobi-macos-universal.dmg`,
 `Nobi-linux-amd64.deb`, `Nobi-linux-amd64.AppImage`); bunlar da `SHA256SUMS.txt` içinde
-listelenir.
+listelenir. 2.5.0'dakiler `Nobetci-…` adını taşır, 2.4.1 ve öncesinde yoktur.
 
 ### Windows
 
@@ -264,9 +264,8 @@ programı onu indirir.
    cat ~/Downloads/SHA256SUMS.txt
    ```
 
-3. Disk görüntüsünü aç ve baykuşu **Uygulamalar** (Applications) klasörüne sürükle. (Finder onu
-   Nobi ya da Nobi diye gösterebilir; diskte her zaman `/Applications/Nobi.app` olarak
-   durur.)
+3. Disk görüntüsünü aç ve baykuşu **Uygulamalar** (Applications) klasörüne sürükle. (Diskte
+   `/Applications/Nobi.app` olarak durur.)
 4. Uygulamalar'dan aç. Uygulama henüz Apple tarafından onaylanmadığı (notarize edilmediği) için
    macOS ilk seferde açmayı reddeder: **Bitti**'yi seç, sonra **Sistem Ayarları → Gizlilik ve
    Güvenlik**'e git, uygulamanın engellendiğini söyleyen satıra in ve **Yine de Aç**'a tıkla.
@@ -318,7 +317,7 @@ KRİTİK bir kart nedenini söyler ve **Terminale bırak** (Cursor isteğinde **
 
 ### Kaynaktan derleme
 
-[Rust](https://rustup.rs) (MSVC araç zinciriyle), Node.js 22 ya da üstü ve "Desktop development
+[Rust](https://rustup.rs) (MSVC araç zinciriyle), Node.js 22.12 ya da üstü ve "Desktop development
 with C++" iş yüküyle [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/)
 gerekir.
 
@@ -331,10 +330,10 @@ npm run pack     # → release\Nobi-<sürüm>-setup.exe
 ```
 
 Mac'te Xcode Command Line Tools (`xcode-select --install`), iki Apple hedefiyle Rust
-(`rustup target add aarch64-apple-darwin x86_64-apple-darwin`) ve Node.js 22 ya da üstü gerekir;
+(`rustup target add aarch64-apple-darwin x86_64-apple-darwin`) ve Node.js 22.12 ya da üstü gerekir;
 `npm run pack:mac`, `release/Nobi-<sürüm>-macos-universal.dmg` dosyasını üretir.
 
-Linux'ta Rust, Node.js 22 ya da üstü ve WebKitGTK geliştirme paketleri gerekir (Debian ve
+Linux'ta Rust, Node.js 22.12 ya da üstü ve WebKitGTK geliştirme paketleri gerekir (Debian ve
 Ubuntu'da `sudo apt install libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxi-dev libxdo-dev libdbus-1-dev libssl-dev`);
 `npm run pack:linux` `.deb` ve AppImage üretir. AppImage, derleyen makinede kurulu GStreamer
 eklentilerini taşır; bu yüzden önce
@@ -680,9 +679,10 @@ Desenler nasıl eşleşir:
   `/etc/*`, `{"path": "/work/app/../../etc/hosts"}` isteğini yakalar. Boş desenli bir kural,
   eskisi gibi aracın her isteğini kapsar.
 
-Şablonlar iyi bir başlangıç: `npm test`'e ve salt okuyan git komutlarına izin ver, `git push --force`
-ve paket yayınlamayı yasakla, Claude'u `.env` dosyalarından uzak tut, `rm -rf`'yi her zaman
-KRİTİK say, MCP araçları için her seferinde sor.
+Şablonlar iyi bir başlangıç: `npm test`'e ve salt okuyan git komutlarına izin ver, force push'u
+ve paket yayınlamayı yasakla, Claude'un `.env` dosyalarını Read ile okumasını engelle (başka
+yollar yine karta gelir: motor onları YÜKSEK sayar), `rm -rf`'yi her zaman KRİTİK say, MCP
+araçları için her seferinde sor.
 
 **Proje güveni** (Ayarlar → Kurallar) — *güvenilir*: DÜŞÜK istekler tavan izin veriyorsa
 kendiliğinden geçer; *normal*: varsayılan; *sıkı*: her istek bir seviye yüksek sayılır (ORTA
@@ -787,7 +787,7 @@ Nobi telemetri, hata raporu, güncelleme denetimi ya da hesap kullanmaz. **Ayarl
 Atölyesi**'nde Ollama varsayılan olarak yerel servise bağlanır; **cloud** etiketli Ollama modelleri
 taslağı dışarı iletebilir. OpenAI'yi seçip **Mesajı iyileştir** dediğinde yalnızca o anki taslak
 OpenAI API'sine gönderilir. Nobi mesajı ajana iletmez ve geçmişe kaydetmez. Asistanın
-**Burada** seçeneği aynı sağlayıcıyı kullanır; hava durumu kartı da seçtiğin şehri Open-Meteo'ya
+**Burada sor** seçeneği aynı sağlayıcıyı kullanır; hava durumu kartı da seçtiğin şehri Open-Meteo'ya
 sorar. Hepsini [gizlilik politikası](PRIVACY.md) sayar.
 
 **Nobi kapalıysa, duraklatılmışsa ya da çökerse ne olur?**

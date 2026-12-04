@@ -20,8 +20,8 @@ there is nothing to approve.
 ## Set up
 
 1. Install the latest Nobi and open it once: it puts its relay in `%LOCALAPPDATA%\Nobi\bin`.
-   Nöbetçi (Nobi's name before 3.0) 2.1.4 to 2.4.1 drop the bridge's messages, so nothing appears
-   on the island with them. Nöbetçi 2.5.0 fixes this.
+   This folder needs Nobi 3.0 or later: Nöbetçi (Nobi's name before 3.0) knows the bridge by
+   another name.
 2. Open `chrome://extensions` in Chrome or `edge://extensions` in Edge. Turn on **Developer mode**,
    choose **Load unpacked** and pick the `extension` folder here.
 3. Copy the extension's ID (32 letters from a to p). Open PowerShell in this folder and run the
@@ -53,9 +53,10 @@ This removes the registration for both browsers; add `-Browser Chrome` or `-Brow
 Then remove the extension in `chrome://extensions` or `edge://extensions`.
 
 Uninstalling Nobi removes the registration for both browsers as well, so only the extension is
-left for you to remove; an update keeps it. Coming from Nöbetçi is the exception: its bridge had
-another name, which the installer removes, so load the extension from this folder and register it
-again (steps 2 and 3). The uninstallers of 2.4.1 and earlier leave the registration behind, pointing the browser at a relay that is no longer there: if you uninstall one
+left for you to remove; an update from one Nobi version to another keeps it. Coming from Nöbetçi
+is the exception: its bridge had another name, which the installer removes, so remove the old
+“Nöbetçi · ChatGPT Web” extension, load the one in this folder and register it again with the ID
+the browser shows for it (steps 2 and 3). The uninstallers of 2.4.1 and earlier leave the registration behind, pointing the browser at a relay that is no longer there: if you uninstall one
 of those, run the command above first.
 
 ## When nothing shows up

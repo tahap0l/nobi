@@ -1932,6 +1932,31 @@ mod tests {
     }
 
     #[test]
+    fn the_chatgpt_web_bridge_goes_by_nobis_name_everywhere() {
+        let repo = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let read = |file: &str| std::fs::read_to_string(repo.join(file)).unwrap();
+        // The extension, its two scripts and the uninstaller agree on the host name.
+        for file in [
+            "integrations/chatgpt-web/extension/worker.js",
+            "integrations/chatgpt-web/register-windows.ps1",
+            "integrations/chatgpt-web/unregister-windows.ps1",
+            "src-tauri/nsis/hooks.nsh",
+        ] {
+            assert!(read(file).contains("io.github.tahap0l.nobi.chatgpt"), "{file}");
+        }
+        // The scripts stay plain ASCII and escape their letters, which is how
+        // the 3.0 rename missed their messages once.
+        for file in ["integrations/chatgpt-web/register-windows.ps1", "integrations/chatgpt-web/unregister-windows.ps1"]
+        {
+            let text = read(file);
+            assert!(text.is_ascii(), "{file}");
+            for old in ["N\\u00f6bet", "Nobetci", "nobetci"] {
+                assert!(!text.contains(old), "{file} still names {old}");
+            }
+        }
+    }
+
+    #[test]
     fn remove_hooks_cleans_what_it_can_and_exits_1_for_what_it_cannot() {
         let home = hooks::TempHome::new("cli");
         let claude = home.dir.join(".claude").join("settings.json");

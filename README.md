@@ -33,7 +33,7 @@ Nobi sits at the top of the screen. Click the compact island to open your agent 
 - **Agent monitoring.** Track Claude Code, Codex, and Cursor sessions and supported permission requests, and see Gemini CLI's sessions too (shown only: Gemini asks for its own approvals). On Windows, you can also see ChatGPT response status from Chrome or Edge (the bridge registers on Windows only). [ChatGPT Web setup](integrations/chatgpt-web/README.md)
 - **Five island tabs.** **Media** (with the focus timer), **Agenda**, **Calendar**, **Weather** and **System**: click a tab, or scroll or swipe through the cards. Browse weeks with the calendar arrows and see the selected city's conditions and temperature in a table.
 - **Media and focus.** The player shows what is playing, with the artwork blurred behind the card, a live time bar you can click to seek, and play, pause, next and previous. It follows the system media controls on Windows (Spotify, browsers…), Spotify and Music on macOS, and every MPRIS player on Linux (Spotify, VLC, browsers…). The 25-minute focus timer can be paused or reset. Choose a weather city and enable media under **Settings → General → Island widgets**.
-- **An assistant on the island.** Press `Ctrl+Alt+Space` (or the ✦ button), write what you want and send it to ChatGPT, Claude, Gemini, Perplexity, Copilot, Grok, DeepSeek or Mistral — the app or website opens, and your message is on the clipboard too. ChatGPT, Claude, Perplexity, Copilot and Grok on the web, and the ChatGPT and Perplexity apps, get the message as they open and may answer right away (on the web it travels in the page address, so your browser history keeps it); the Claude app only puts it in its text box for you to send; Gemini, DeepSeek, Mistral and the Copilot app open without it, so you paste it, as you do with a message too long for an address. **Here** answers on the island itself with your Prompt Studio model. Slash commands control Nobi from the same box: `/pause`, `/dnd`, `/focus 25`, `/play`, `/next`, `/prev`, `/settings` (the media commands work even with the media card off, on a player that is already running); ↑ and ↓ bring back earlier messages. Esc, ✕ or the shortcut close it again.
+- **An assistant on the island.** Press `Ctrl+Alt+Space` (or the ✦ button), write what you want and send it to ChatGPT, Claude, Gemini, Perplexity, Copilot, Grok, DeepSeek or Mistral — the app or website opens, and your message is on the clipboard too. ChatGPT, Claude, Perplexity, Copilot and Grok on the web, and the ChatGPT and Perplexity apps, get the message as they open and may answer right away (on the web it travels in the page address, so your browser history keeps it); the Claude app only puts it in its text box for you to send; Gemini, DeepSeek, Mistral and the Copilot app open without it, so you paste it, as you do with a message too long for an address. **Ask here** answers on the island itself with your Prompt Studio model. Slash commands control Nobi from the same box: `/pause`, `/dnd`, `/focus 25`, `/play`, `/next`, `/prev`, `/settings` (the media commands work even with the media card off, on a player that is already running); ↑ and ↓ bring back earlier messages. Esc, ✕ or the shortcut close it again.
 - **A new session from the island.** Pick **Claude Code** in the assistant (or **+** on a session's detail, **Start a session** while none runs), choose the project folder — the folders of your sessions are offered, **Other folder…** opens a picker — and press **Start**: your terminal opens there with `claude`, your text as its first message when you typed one. It runs in your own shell, so your aliases and `PATH` apply; on Windows, Nobi starts `claude.exe` (or npm's `claude.cmd`) in a console window of its own. The message is never read as a command or as an option of `claude`'s: it travels in an environment variable (macOS, Linux) or as one argument (Windows). On Linux the terminal is `$TERMINAL` if you set one, else the first of x-terminal-emulator, GNOME Terminal, Ptyxis, Konsole, Xfce Terminal, kitty, Alacritty, WezTerm, foot and xterm; on a Mac, Terminal. The session then shows on the island like any other.
 - **Voice and ready-made prompts.** The 🎙 button starts your system's dictation (Windows voice typing, macOS Dictation; Linux has none, so there is no button there); **Prompt ideas** gives beginners about twenty fill-in-the-blanks prompts. If the Claude, ChatGPT, Perplexity or Copilot app is installed, the assistant opens it instead of the browser (**Settings → General → Assistant → Use installed apps**).
 - **Agenda, calendar, weather and system.** Note what to do on a day, with an optional reminder time; see busy days on the calendar; an animated forecast for the next twelve hours; and live CPU, RAM and GPU load.
@@ -68,8 +68,6 @@ for the right terminal.
 <p align="center">
   <img src="docs/media/en/critical.png" width="720" alt="Nobi's approval card for a CRITICAL request: a command that pipes a downloaded script into bash and sends AWS credentials to a remote host, with the risky parts highlighted and four findings listed, a Deny button and a Hold · Allow button">
 </p>
-
-*Nobi* (say "nuh-bet-CHEE") is Turkish for "the one on watch".
 
 ## Why
 
@@ -151,13 +149,13 @@ needs you, it folds away into the top edge of the screen.
 ### 🔒 Privacy
 
 - **No telemetry or accounts.** Outside an explicit prompt review, an assistant question you send
-  with **Here**, and the weather card once you pick a city, Nobi makes no network requests.
+  with **Ask here**, and the weather card once you pick a city, Nobi makes no network requests.
   Sending a message to an AI app opens that app or your browser; Nobi itself sends nothing — but
   for ChatGPT, Claude, Perplexity, Copilot and Grok on the web the message is in the page address,
   so the service gets it as the page opens and your browser history keeps it. Ollama uses its local
   service by default; Ollama models marked **cloud** may forward the draft. OpenAI receives it only
-  after you select it and click **Improve**. Optional API keys stay in the operating system
-  credential vault.
+  after you select it and click **Improve message**. Optional API keys stay in the operating
+  system credential vault.
 - **Local data.** Settings, history and log are JSON, JSON Lines and text. Drafts and rewrites are
   not saved to history.
 - **Secrets stay out of the record.** API keys, tokens, passwords and private keys are masked
@@ -169,8 +167,8 @@ See the full [Privacy Policy](PRIVACY.md).
 ### Code signing policy
 
 Free code signing provided by [SignPath.io](https://signpath.io), certificate by
-[SignPath Foundation](https://signpath.org). No release has been code-signed so far, v2.5.0
-included: Windows releases move to signed builds once the application is accepted and signing is
+[SignPath Foundation](https://signpath.org). No release has been code-signed so far:
+Windows releases move to signed builds once the application is accepted and signing is
 switched on, and each release's notes say whether its files are signed. Until then, check every
 download against `SHA256SUMS.txt`. What is signed, how a release is approved and who approves it:
 [Code signing policy](CODE_SIGNING_POLICY.md).
@@ -226,9 +224,10 @@ Intel) and on **Linux** (x86-64, X11 or Wayland). It needs [Claude Code](https:/
 running on the same system — Claude Code inside WSL or a container keeps its settings elsewhere
 and isn't covered.
 
-Below, `x.y.z` stands for the version you download. Releases after 2.4.1 also carry each file
-without the version in its name (`Nobi-setup.exe`, `Nobi-macos-universal.dmg`,
-`Nobi-linux-amd64.deb`, `Nobi-linux-amd64.AppImage`), listed in `SHA256SUMS.txt` too.
+Below, `x.y.z` stands for the version you download. Since 3.0.0 each release also carries every
+file without the version in its name (`Nobi-setup.exe`, `Nobi-macos-universal.dmg`,
+`Nobi-linux-amd64.deb`, `Nobi-linux-amd64.AppImage`), listed in `SHA256SUMS.txt` too; 2.5.0's
+are named `Nobetci-…`, and 2.4.1 and earlier have none.
 
 ### Windows
 
@@ -265,8 +264,8 @@ fetches it if it's missing.
    cat ~/Downloads/SHA256SUMS.txt
    ```
 
-3. Open the disk image and drag the owl into **Applications**. (Finder may call it Nobi or
-   Nobi; on disk it is always `/Applications/Nobi.app`.)
+3. Open the disk image and drag the owl into **Applications**. (On disk it is
+   `/Applications/Nobi.app`.)
 4. Open it from Applications. The app isn't notarized by Apple yet, so the first time macOS
    refuses: choose **Done**, then go to **System Settings → Privacy & Security**, scroll to the
    line saying the app was blocked and click **Open Anyway**. (On macOS 14 and earlier,
@@ -316,7 +315,7 @@ terminal** (**Hand to Cursor** for a Cursor request) and **Deny**.
 
 ### Build from source
 
-You need [Rust](https://rustup.rs) with the MSVC toolchain, Node.js 22 or newer, and the
+You need [Rust](https://rustup.rs) with the MSVC toolchain, Node.js 22.12 or newer, and the
 [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with the
 "Desktop development with C++" workload.
 
@@ -329,10 +328,10 @@ npm run pack     # → release\Nobi-<version>-setup.exe
 ```
 
 On a Mac you need the Xcode Command Line Tools (`xcode-select --install`), Rust with both Apple
-targets (`rustup target add aarch64-apple-darwin x86_64-apple-darwin`) and Node.js 22 or newer;
+targets (`rustup target add aarch64-apple-darwin x86_64-apple-darwin`) and Node.js 22.12 or newer;
 `npm run pack:mac` builds `release/Nobi-<version>-macos-universal.dmg`.
 
-On Linux you need Rust, Node.js 22 or newer and the WebKitGTK development packages
+On Linux you need Rust, Node.js 22.12 or newer and the WebKitGTK development packages
 (`sudo apt install libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxi-dev libxdo-dev libdbus-1-dev libssl-dev`
 on Debian and Ubuntu); `npm run pack:linux` builds the `.deb` and the AppImage. The AppImage
 carries the GStreamer plugins installed on the build machine, so install
@@ -673,8 +672,9 @@ How patterns match:
   an empty pattern covers every call of its tool, as before.
 
 The templates are a good start: allow `npm test` and read-only git commands, forbid
-`git push --force` and package publishing, keep Claude away from `.env` files, make `rm -rf`
-always CRITICAL, and ask every time for MCP tools.
+force pushes and package publishing, stop Claude reading `.env` files with Read (other ways in
+still reach a card: the engine scores them HIGH), make `rm -rf` always CRITICAL, and ask every
+time for MCP tools.
 
 **Project trust** (Settings → Rules) — *trusted*: LOW requests go through on their own, within the
 ceiling; *normal*: the default; *strict*: every request counts one level higher (MEDIUM becomes
@@ -776,9 +776,9 @@ over.
 **Does it send anything anywhere?**
 Nobi has no telemetry, crash reports, update checks or accounts. In **Settings → Prompt Studio**,
 Ollama requests go to its local service by default; Ollama models marked **cloud** may forward them.
-If you select OpenAI and click **Improve**, the current draft is sent to the OpenAI API. Nobi
-never forwards it to the selected agent or saves it to history. The assistant's **Here** uses the
-same provider, and the weather card asks Open-Meteo for the city you pick. The
+If you select OpenAI and click **Improve message**, the current draft is sent to the OpenAI API.
+Nobi never forwards it to the selected agent or saves it to history. The assistant's **Ask here**
+uses the same provider, and the weather card asks Open-Meteo for the city you pick. The
 [privacy policy](PRIVACY.md) lists everything.
 
 **What happens if Nobi is closed, paused or crashes?**

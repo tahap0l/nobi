@@ -23,14 +23,14 @@ is neither kept nor logged (on a Mac it passes through a private file that remov
 
 ## Optional AI message review
 
-Prompt Studio sends a draft only after you choose a provider and select **Improve**:
+Prompt Studio sends a draft only after you choose a provider and select **Improve message**:
 
 - **Ollama:** The draft is sent to the Ollama service on your computer. If you choose an Ollama
   model marked as cloud, that provider may forward the draft outside your computer. Nobi sends it
   to Ollama's address (`127.0.0.1:11434`) without checking which program listens there; on a
   computer other people also sign in to, start Ollama before you ask (see
   [SECURITY.md](SECURITY.md)).
-- **OpenAI:** If you select OpenAI and choose **Improve**, the current draft is sent to the OpenAI
+- **OpenAI:** If you select OpenAI and choose **Improve message**, the current draft is sent to the OpenAI
   API. The optional API key is kept in your operating system's credential store. Nobi does not
   save the draft to its history or forward the result to an AI agent. OpenAI handles API requests
   under its own terms and data policies.
