@@ -1100,10 +1100,12 @@ pub(crate) fn json_bytes(bytes: &[u8]) -> Result<std::borrow::Cow<'_, [u8]>, Str
             )
             .to_string()
         };
-        if !rest.len().is_multiple_of(2) {
+        // A byte left over after the last pair is half a unit: invalid.
+        let (pairs, odd) = rest.as_chunks::<2>();
+        if !odd.is_empty() {
             return Err(bad());
         }
-        let units: Vec<u16> = rest.chunks_exact(2).map(|pair| unit([pair[0], pair[1]])).collect();
+        let units: Vec<u16> = pairs.iter().copied().map(unit).collect();
         String::from_utf16(&units).map(String::into_bytes).map_err(|_| bad())
     }
     if let Some(rest) = bytes.strip_prefix(&[0xFF, 0xFE]) {

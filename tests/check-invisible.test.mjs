@@ -46,7 +46,9 @@ test("variation selectors, format controls, NULs and UTF-16 are caught", () => {
     "music.ts": "const a\u{1D173} = 1;\n",
     "shorthand.rs": "fn main() {}\u{1BCA0}\n",
     // A NUL makes git call the file binary; the override after it must still be found.
-    "nul.mjs": "// one\u{0000}two\n// \u{202E}desrever\n",
+    // (Not "nul.mjs": Windows keeps NUL, with any extension, for a device, and
+    // Git for Windows can't add a file of that name.)
+    "with-nul.mjs": "// one\u{0000}two\n// \u{202E}desrever\n",
     // A selector after a plain letter is not an emoji's.
     "letter.md": "a\u{FE0F}\n",
     "utf16.ps1": Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from("Write-Host hi\n", "utf16le")]),
@@ -54,6 +56,6 @@ test("variation selectors, format controls, NULs and UTF-16 are caught", () => {
   const { code, err } = check({ ...clean, ...bad });
   assert.equal(code, 1);
   for (const name of Object.keys(bad)) assert.match(err, new RegExp(`^${name.replace(".", "\\.")}`, "m"), name);
-  assert.match(err, /nul\.mjs:2:4 {2}U\+202E/);
+  assert.match(err, /^with-nul\.mjs:2:4 {2}U\+202E/m);
   for (const name of Object.keys(clean)) assert.doesNotMatch(err, new RegExp(`^${name.replace(".", "\\.")}`, "m"));
 });
