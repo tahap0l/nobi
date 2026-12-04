@@ -49,6 +49,11 @@ option. Nobi takes it under the MIT License. Its five changes are marked
 copyright line, are in `THIRD-PARTY-NOTICES.txt` under the tauri crates, which
 come under the same two licences.
 
+On Linux, Nobi grabs its global shortcuts itself (`src-tauri/src/hotkeys/x11.rs`)
+and finds each key as Tauri's `global-hotkey` 0.8 does (Copyright 2022 Tauri
+Programme within The Commons Conservancy, Apache-2.0 OR MIT): its key table
+follows that crate's, so that a recorded shortcut fires on the same key.
+
 ## Third-party packages
 
 Nobi's programs are built from open-source Rust crates and npm packages, each

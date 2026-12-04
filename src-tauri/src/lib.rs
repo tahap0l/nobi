@@ -1456,12 +1456,16 @@ pub fn run() {
     i18n::apply(&loaded.language);
     let gate = Arc::new(PollGate::new());
 
-    tauri::Builder::default()
+    let builder = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| open_island(app)))
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))
         .plugin(tauri_plugin_notification::init())
-        .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .plugin(tauri_plugin_dialog::init());
+    // Global shortcuts: the plugin on Windows and macOS; on Linux, whose
+    // backend for it wakes 20 times a second, Nobi's own X11 grabs (hotkeys.rs).
+    #[cfg(not(target_os = "linux"))]
+    let builder = builder.plugin(tauri_plugin_global_shortcut::Builder::new().build());
+    builder
         .manage(Shared { settings: Mutex::new(loaded.clone()), gate: gate.clone(), hotkeys: Mutex::new(Vec::new()) })
         .manage(Pending::default())
         .manage(Health::default())

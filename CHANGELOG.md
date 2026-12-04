@@ -278,6 +278,13 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **Linux: Nobi no longer wakes 20 times a second for its shortcuts.** The global-shortcut
+  plugin's X11 backend checked for key presses every 50 ms for as long as Nobi ran, shortcuts or
+  not, against the rule that a hidden island costs no CPU. On Linux Nobi now grabs its shortcuts
+  itself and sleeps until one is pressed: the same keys fire (each found as before, so recorded
+  shortcuts stay where they were), a held key still counts once, Caps Lock and Num Lock still
+  don't matter, and a chord another program holds is still reported. The keypad's Enter can now
+  be a shortcut, and a chord its keyboard layout has no key for says so.
 - **Tauri's installer template is credited.** The script the Windows installer is built from is a
   modified copy of Tauri's NSIS template, but only its header said so. Its header, `NOTICE.md`,
   `LICENSE` and the third-party notices (Settings → About) now name Tauri's copyright and its

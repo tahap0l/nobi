@@ -81,3 +81,6 @@ libc = "0.2"
 # is an X11 window it can see, or a native Wayland one it can't.
 raw-window-handle = "0.6"
 x11-dl = "2"
+# Global shortcuts (hotkeys/x11.rs): already in the tree through the shortcut
+# plugin's X11 backend, which Nobi doesn't start on Linux.
+x11rb = { version = "0.13", features = ["xkb"] }

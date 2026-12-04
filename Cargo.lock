@@ -2469,6 +2469,7 @@ dependencies = [
  "tokio",
  "windows",
  "x11-dl",
+ "x11rb",
 ]
 
 [[package]]

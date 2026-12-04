@@ -63,13 +63,14 @@ onSaveState((state) => {
 
 // ── Recorder ──────────────────────────────────────────────────────────────────
 //
-// What is recorded has to be what Rust registers. hotkeys.rs hands the
-// accelerator ("Ctrl+Alt+Z") to global-hotkey 0.8, which turns the key into a
-// `Code` and registers it per OS:
+// What is recorded has to be what Rust registers. hotkeys.rs turns the
+// accelerator ("Ctrl+Alt+Z") into a `Code` with global-hotkey 0.8's parser and
+// registers it per OS:
 // - Windows: RegisterHotKey with a virtual key (Code::KeyZ → VK_Z). Letter VKs
 //   follow the active layout's labels: on German QWERTZ, VK_Z is the key
 //   labelled Z, where a US keyboard has Y.
-// - Linux (X11): a grab on the first key whose keysyms include the letter
+// - Linux (X11): Nobi's own grab (hotkeys/x11.rs, which finds keys as
+//   global-hotkey does) on the first key whose keysyms include the letter
 //   (Code::KeyZ → XK_Z): again the key labelled Z.
 // - macOS: the physical key code (Code::KeyZ → kVK_ANSI_Z), the key in the US
 //   Z position whatever is printed on it.
@@ -104,7 +105,7 @@ async function loadLayoutMap(): Promise<void> {
   }
 }
 
-/** Punctuation whose key global-hotkey finds by label on Windows (VK_OEM_COMMA…) and X11 (keysyms). */
+/** Punctuation whose key is found by label on Windows (VK_OEM_COMMA…) and X11 (keysyms). */
 const LABELLED_PUNCT: Record<string, string> = { ",": "Comma", ".": "Period", "-": "Minus" };
 
 function hasLabel(map: LayoutMap, ch: string): boolean {
