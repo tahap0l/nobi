@@ -258,6 +258,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **Unanswered questions are pointed out.** On a card of Claude's questions, the cue at the bottom
+  says "an unanswered question is below" when one is, Send answer with one still open scrolls the
+  card to it and marks it until it has an answer (the focus stays where it was), and Enter in the
+  last answer box goes back to an earlier open question. 2.5.0 promised this; only the text was in.
 - **A request the relay can't read is still recorded.** A permission request with a string cut
   through an emoji (a lone UTF-16 surrogate) or an argument nested past the parser's limit never
   reached Nobi: the terminal asked, and the history had no trace of it. The relay now sends its

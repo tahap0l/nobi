@@ -897,6 +897,23 @@ function buildApproval(actions: ViewActions): ViewHost {
   const body = h("div", { class: "appr-body" }, standard, special);
   const bodyCue = scrollCue(body);
   const scroller = h("div", { class: "appr-scroll" }, body, bodyCue.el);
+  /** Scrolls the card's body, and nothing around it, to show `block` near its top. */
+  const revealInBody = (block: HTMLElement) => {
+    const smooth = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const top = body.scrollTop + block.getBoundingClientRect().top - body.getBoundingClientRect().top - 8;
+    body.scrollTo({ top: Math.max(0, top), behavior: smooth ? "smooth" : "auto" });
+  };
+  /**
+   * On a question card the body's cue says when what is below is a question
+   * still without an answer; elsewhere, just that there is more.
+   */
+  const paintBodyCue = () => {
+    const open = shown?.kind === "question" ? form?.progress().open : null;
+    const below = !!open && open.getBoundingClientRect().top > body.getBoundingClientRect().bottom - BODY_CUE_ROOM;
+    const text = t(below ? "q.moreBelow" : "ap.overflow");
+    if (bodyCue.el.textContent !== text) bodyCue.el.textContent = text;
+  };
+  body.addEventListener("scroll", () => paintBodyCue(), { passive: true });
   let planBox: HTMLElement | null = null;
   let planCue: ReturnType<typeof scrollCue> | null = null;
   let planText = "";
@@ -1435,6 +1452,13 @@ function buildApproval(actions: ViewActions): ViewHost {
     const answers = form?.answers();
     if (!answers) {
       setNote(t("q.sendTitle"), "warn", 4000);
+      // Shows the first question still open and marks it; the focus stays
+      // put (its answer box would take the keyboard from the terminal).
+      const open = form?.progress().open;
+      if (open) {
+        open.classList.add("missing");
+        revealInBody(open);
+      }
       return;
     }
     const id = shown.requestId;
@@ -1664,9 +1688,11 @@ function buildApproval(actions: ViewActions): ViewHost {
         questionForm(a.input, {
           changed: () => {
             syncSpecial();
+            paintBodyCue();
             State.notify();
           },
           enter: () => setNote(t("q.enterHint"), "info", 5000),
+          reveal: revealInBody,
         });
       forms.set(a.requestId, form);
       special.replaceChildren(form.el);
@@ -1863,6 +1889,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     }
     // The body's cue first: the boxes' own cues give way to it (`underBodyCue`).
     bodyCue.update();
+    paintBodyCue();
     targetCue.update();
     previewCue.update();
     planCue?.update();

@@ -66,6 +66,11 @@ export interface QuestionFormHooks {
   changed(): void;
   /** Enter in the last open answer box: keys cannot send, so the card says how. */
   enter(): void;
+  /**
+   * Brings a question into the card's view, scrolling the card's body alone
+   * (a plain focus would scroll the island around it too).
+   */
+  reveal?(block: HTMLElement): void;
 }
 
 /**
@@ -113,6 +118,8 @@ export function questionForm(input: Record<string, unknown>, hooks: QuestionForm
       }
       added.hidden = !(q.multi && picks[i].size > 0 && other.value.trim());
       block.classList.toggle("answered", !!answerOf(i));
+      // Pointed out as missing (Send pressed too soon) until it has an answer.
+      if (answerOf(i)) block.classList.remove("missing");
     };
     syncs.push(sync);
 
@@ -126,10 +133,16 @@ export function questionForm(input: Record<string, unknown>, hooks: QuestionForm
     other.addEventListener("keydown", (e) => {
       if (e.key !== "Enter" || e.isComposing) return;
       e.preventDefault();
-      // Keys never send (Rust wants a real click); Enter moves to the next open question.
-      const next = questions.findIndex((_, j) => j > i && !answerOf(j));
-      if (next >= 0) others[next].focus();
-      else hooks.enter();
+      // Keys never send (Rust wants a real click); Enter moves to the next open
+      // question, or back to an earlier one still open.
+      const after = questions.findIndex((_, j) => j > i && !answerOf(j));
+      const next = after >= 0 ? after : questions.findIndex((_, j) => j < i && !answerOf(j));
+      if (next < 0) {
+        hooks.enter();
+        return;
+      }
+      others[next].focus({ preventScroll: true });
+      hooks.reveal?.(blocks[next]);
     });
 
     for (const o of q.options) {

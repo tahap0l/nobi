@@ -2929,6 +2929,15 @@ mark.lvl-critical { background: #f4505e; }
 }
 .q-other:focus,
 .plan-feedback:focus { border-color: rgba(59, 158, 255, 0.6); }
+/* Send was pressed with this one still open: it says so until it has an answer. */
+.q-block.missing .q-other { border-color: var(--medium); }
+.q-block.missing .q-head::after {
+  content: "!";
+  margin-left: auto;
+  color: var(--medium);
+  font-size: 12px;
+  font-weight: 700;
+}
 .q-other::placeholder,
 .plan-feedback::placeholder { color: var(--muted); }
 
