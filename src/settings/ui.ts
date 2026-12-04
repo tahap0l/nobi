@@ -3,7 +3,7 @@
 // ever a text node.
 
 import type { RiskLevel } from "../core/bridge";
-import { getPlatform, locale } from "../i18n/core";
+import { fmtNum, fmtPct, getPlatform } from "../i18n/core";
 import { h } from "../ui/dom";
 import { t } from "./i18n";
 import { icon, type IconName } from "./icons";
@@ -216,17 +216,9 @@ export function debounce<A extends unknown[]>(fn: (...args: A) => void, ms: numb
 }
 
 // Numbers, percentages and durations follow the UI language (Intl + locale()).
+// The plain number formats are shared with the island (i18n/core.ts).
 
-export function fmtNum(n: number, digits = 0): string {
-  return new Intl.NumberFormat(locale(), { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
-}
-
-/** "%51" in Turkish, "51%" in English; one decimal under 10 %. */
-export function fmtPct(part: number, total: number): string {
-  const p = total ? part / total : 0;
-  const digits = p > 0 && p < 0.1 ? 1 : 0;
-  return new Intl.NumberFormat(locale(), { style: "percent", maximumFractionDigits: digits }).format(p);
-}
+export { fmtNum, fmtPct };
 
 /** Seconds with one decimal: "1,2 sn" / "1.2 s". */
 export function fmtSec(sec: number): string {

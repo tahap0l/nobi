@@ -8,7 +8,7 @@
 import { IslandBridge } from "../core/bridge";
 import { PILL_FROM, current, nearest, tone, type PlanLimits, type WindowKey } from "../core/limits";
 import type { FileChange, SessionUsage } from "../core/state";
-import { getLang } from "../i18n/core";
+import { fmtNum, fmtPercent, getLang } from "../i18n/core";
 import { t } from "../i18n/island";
 import { lastPathComponent } from "../island/hooks";
 import { h } from "./dom";
@@ -95,7 +95,7 @@ function meter(label: string, pct: number, note: string): HTMLElement {
     { class: "meter", title: note },
     h("span", { class: "meter-label", text: label }),
     h("span", { class: "meter-bar" }, fill),
-    h("span", { class: "meter-pct", text: `${Math.round(p)}%` }),
+    h("span", { class: "meter-pct", text: fmtPercent(p) }),
   );
 }
 
@@ -114,7 +114,7 @@ export function usageView(usage: SessionUsage | null, limits: PlanLimits | null,
     if (w) rows.push(meter(t(WINDOW_LABEL[key]), w.used, w.resetsAt ? resetNote(w.resetsAt) : ""));
   }
   if (!rows.length) return null;
-  const cost = usage?.costUsd != null && usage.costUsd > 0 ? t("use.cost", { usd: usage.costUsd.toFixed(2) }) : "";
+  const cost = usage?.costUsd != null && usage.costUsd > 0 ? t("use.cost", { usd: fmtNum(usage.costUsd, 2) }) : "";
   return h("div", { class: "usage" }, ...rows, cost ? h("div", { class: "usage-cost", text: cost }) : null);
 }
 

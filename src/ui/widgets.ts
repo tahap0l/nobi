@@ -4,7 +4,7 @@ import { Bridge, type AgendaItem, type IslandMedia, type IslandStats, type Islan
 import { WEATHER_CITIES } from "../core/island-widgets";
 import { Sound } from "../core/sound";
 import { State } from "../core/state";
-import { getLang } from "../i18n/core";
+import { fmtNum, fmtPercent, getLang } from "../i18n/core";
 import { t } from "../i18n/island";
 import { h, icon } from "./dom";
 import { weatherIcon, weatherLabel } from "./weather-icon";
@@ -785,9 +785,9 @@ function buildSystem() {
       el, sub,
       set(percent: number | null, detail = "") {
         g.set(percent == null ? 0 : percent / 100);
-        const shown = percent == null ? "—" : `${Math.round(percent)}%`;
+        const shown = percent == null ? "—" : fmtPercent(percent);
         value.textContent = shown;
-        // "100%" needs a smaller size to stay inside its ring.
+        // "100%" ("%100" in Turkish) needs a smaller size to stay inside its ring.
         value.classList.toggle("wide", shown.length > 3);
         sub.textContent = detail;
         el.classList.toggle("hot", (percent ?? 0) >= 85);
@@ -818,7 +818,7 @@ function buildSystem() {
     cpu.el, ram.el, gpu.el,
     h("div", { class: "sys-history" }, sparkLabel, sparkBox, name));
   const history: number[] = [];
-  const gb = (bytes: number) => (bytes / 1024 ** 3).toFixed(bytes >= 10 * 1024 ** 3 ? 0 : 1);
+  const gb = (bytes: number) => fmtNum(bytes / 1024 ** 3, bytes >= 10 * 1024 ** 3 ? 0 : 1);
 
   function drawHistory() {
     const pts = history.map((v, i) => [history.length === 1 ? 100 : (i / (history.length - 1)) * 100, 38 - (v / 100) * 34]);

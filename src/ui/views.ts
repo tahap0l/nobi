@@ -16,7 +16,7 @@ import {
   LEVEL_ORDER, SESSION_QUIET_MS, State, handBackTo, isBatchable, isPlainLow, needsHold, terminalOnly,
   type Approval, type FlashTone, type IslandView, type Session, type SessionState,
 } from "../core/state";
-import { getLang } from "../i18n/core";
+import { fmtNum, getLang } from "../i18n/core";
 import { placed, t } from "../i18n/island";
 import { HEADER_H, PANEL_H } from "../island/layout";
 import { clear, h, icon } from "./dom";
@@ -1563,7 +1563,7 @@ function buildApproval(actions: ViewActions): ViewHost {
       if (keys.deny) hints.push(t("ap.keyDeny", { key: keys.deny }));
       return hints.join(" · ");
     }
-    if (needsHold(r.level)) hints.push(t("ap.holdHint", { s: (holdFor(r.level) / 1000).toFixed(1) }));
+    if (needsHold(r.level)) hints.push(t("ap.holdHint", { s: fmtNum(holdFor(r.level) / 1000, 1) }));
     else hints.push(t(r.level === "low" ? "ap.heuristic" : "ap.heuristicMedium"));
     if (keys.deny) hints.push(t("ap.keyDeny", { key: keys.deny }));
     // The allow hotkey only ever covers what is low by every count (C-2).

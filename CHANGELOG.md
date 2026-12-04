@@ -258,6 +258,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **The island writes numbers the way Settings does.** In Turkish the card's hold hint said
+  "2.4 sn", the usage meters and the system card "38%", the session cost "$1.42" and memory "7.5/16
+  GB", while Settings wrote "2,4 sn" and "%38". The island now formats them for the language too.
 - **A damaged agenda says so.** When `agenda.json` was read but not whole — a stray comma, a file
   saved as UTF-16 by Windows PowerShell 5 — the island listed what it could read, or an empty day,
   and only `nobi.log` named the copy kept of the file as it was. The agenda card now says how many
