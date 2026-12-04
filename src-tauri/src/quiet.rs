@@ -13,6 +13,17 @@ fn minutes(hhmm: &str) -> Option<u32> {
     (h < 24 && m < 60).then_some(h * 60 + m)
 }
 
+/// A quiet-hour time as the settings keep it: "HH:MM", which the window reads
+/// exactly as `minutes` does, or None when it can't be read at all. "24:00"
+/// (the end of the day) is midnight. `Settings::sanitized` keeps every stored
+/// time this way, so a hand-edited or imported "7:5" or "24:00" can't mean one
+/// thing here and another in the window.
+pub(crate) fn normalized(hhmm: &str) -> Option<String> {
+    let trimmed = hhmm.trim();
+    let m = if trimmed == "24:00" { 0 } else { minutes(trimmed)? };
+    Some(format!("{:02}:{:02}", m / 60, m % 60))
+}
+
 /// Whether `now` falls in [from, to), wrapping past midnight when from > to.
 /// Equal ends make an empty window — no quiet hours at all; quiet all day is
 /// what do-not-disturb is for.
@@ -59,6 +70,25 @@ mod tests {
         assert_eq!(minutes(" 23:00 "), Some(1380));
         assert_eq!(minutes("24:00"), None);
         assert_eq!(minutes("nope"), None);
+    }
+
+    #[test]
+    fn times_are_kept_in_one_shape() {
+        for (raw, kept) in [
+            ("22:30", "22:30"),
+            ("7:5", "07:05"),
+            ("8:00", "08:00"),
+            (" 23:00 ", "23:00"),
+            ("+7:05", "07:05"),
+            ("24:00", "00:00"),
+        ] {
+            let got = normalized(raw);
+            assert_eq!(got.as_deref(), Some(kept), "{raw:?}");
+            assert!(minutes(kept).is_some(), "{kept:?} must read back");
+        }
+        for raw in ["25:30", "23:60", "", "23:00:00", "abc", "-1:00", "24:01"] {
+            assert_eq!(normalized(raw), None, "{raw:?}");
+        }
     }
 
     #[test]

@@ -475,6 +475,30 @@ pub fn local_time() -> LocalTime {
     }
 }
 
+/// Linux: glibc's `localtime_r` reads the time zone (TZ, /etc/localtime) on its
+/// first call and never again, so after a zone change (automatic time zone
+/// while travelling, `timedatectl set-timezone`) quiet hours, agenda reminders,
+/// log stamps and the history export's offsets all kept the zone Nobi started
+/// in. `tzset()` reads it again when TZ changed or the zone file's inode or
+/// mtime did (one stat when TZ is unset); with TZ set to a fixed value glibc
+/// doesn't look at the file at all, which is its rule. The state is
+/// process-wide: the reminder thread calls this every 30 s, which covers every
+/// later call in every thread. macOS's `localtime_r` checks the zone itself and
+/// Windows asks the system each time, so there is nothing to do there.
+pub fn refresh_time_zone() {
+    #[cfg(target_os = "linux")]
+    {
+        // The libc crate declares no tzset for Linux.
+        extern "C" {
+            fn tzset();
+        }
+        // SAFETY: tzset takes nothing and only updates libc's own zone state.
+        // It reads TZ through getenv, and Nobi changes its environment only
+        // before any thread starts (`use_x11`).
+        unsafe { tzset() }
+    }
+}
+
 #[cfg(unix)]
 pub fn local_time() -> LocalTime {
     unsafe {
@@ -753,6 +777,42 @@ mod tests {
         );
         assert_eq!(escape_markup("ls -la ~/proje/çalışma"), "ls -la ~/proje/çalışma");
         assert_eq!(escape_markup("a &amp; b"), "a &amp;amp; b", "already-escaped text stays literal too");
+    }
+
+    /// A zone change reaches the clock once `refresh_time_zone` runs. In a child
+    /// process (this test binary again, for the one test below), so this
+    /// process's environment never changes while other tests read the clock.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_time_zone_change_is_followed() {
+        let out = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["sys::tests::time_zone_child", "--exact", "--include-ignored", "--test-threads=1"])
+            .env("NOBI_TZ_CHILD", "1")
+            .env("TZ", "UTC0")
+            .output()
+            .unwrap();
+        let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+        assert!(out.status.success(), "{text}");
+        assert!(text.contains("1 passed"), "the child test must have run: {text}");
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    #[ignore = "run by a_time_zone_change_is_followed, in a process of its own"]
+    fn time_zone_child() {
+        if std::env::var_os("NOBI_TZ_CHILD").is_none() {
+            return;
+        }
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64;
+        assert_eq!(utc_offset_min_at(now), Some(0));
+        // POSIX zone strings need no zoneinfo files. Only this test runs in
+        // this process, on one thread, so nothing reads the environment meanwhile.
+        std::env::set_var("TZ", "JST-9");
+        refresh_time_zone();
+        assert_eq!(utc_offset_min_at(now), Some(540));
+        std::env::set_var("TZ", "UTC0");
+        refresh_time_zone();
+        assert_eq!(utc_offset_min_at(now), Some(0));
     }
 
     #[cfg(target_os = "linux")]

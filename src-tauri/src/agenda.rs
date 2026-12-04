@@ -532,6 +532,9 @@ pub fn spawn_reminders(app: AppHandle) {
         let mut reminders = Reminders::new(&minute());
         loop {
             std::thread::sleep(Duration::from_secs(30));
+            // Linux: follow a time-zone change (for quiet hours, log stamps and
+            // the rest too: the zone is process-wide).
+            crate::sys::refresh_time_zone();
             let now = minute();
             if now == reminders.last {
                 continue;

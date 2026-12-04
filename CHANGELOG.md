@@ -258,6 +258,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **Linux: a time-zone change is followed without a restart.** glibc reads the time zone once, so
+  after the zone changed (automatic time zone while travelling, `timedatectl set-timezone`) quiet
+  hours, agenda reminders, `nobi.log` times and the history export's offsets kept the zone Nobi
+  started in. Nobi now reads it again every 30 seconds, and before an export.
+- **Quiet-hour times mean one thing.** A time Nobi couldn't read (a hand edit or an import: `25:30`,
+  `07:30:00`, an empty value) switched quiet hours off without a word while Settings showed a quiet
+  window it guessed at, and `24:00` was midnight in Settings but no quiet hours at all to the app.
+  Times are now kept as `HH:MM`: `24:00` is midnight, `7:5` is `07:05`, and a time that can't be
+  read is that end's default (23:00 or 08:00), which Settings shows as it is.
 - **Settings names the file it writes.** With `CLAUDE_CONFIG_DIR` set, Nobi reads and writes
   `$CLAUDE_CONFIG_DIR/settings.json`, but the review dialog still said the change "will be written
   to ~/.claude/settings.json", under a title that named the real file; the lost-hooks warning and

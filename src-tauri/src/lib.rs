@@ -1017,6 +1017,8 @@ async fn audit_export(
     separator: Option<String>,
 ) -> Result<Option<String>, String> {
     let json = format == "json";
+    // Each row's offset is read with the zone as it is now (Linux reads it once otherwise).
+    crate::sys::refresh_time_zone();
     let page = {
         let log = app.state::<audit::Log>();
         log.query_up_to(&audit::Filter { offset: 0, ..filter }, usize::MAX)

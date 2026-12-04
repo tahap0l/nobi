@@ -314,6 +314,12 @@ impl Settings {
             self.assistant_target = "chatgpt".into();
         }
         let d = Settings::default();
+        // One reading of a quiet-hour time, Rust's: a value it couldn't read
+        // switched quiet hours off without a word while the window guessed at a
+        // window it then showed. Such a value is that end's default now, which
+        // the window shows as it is; "7:5" and "24:00" keep their meaning.
+        self.quiet_from = crate::quiet::normalized(&self.quiet_from).unwrap_or_else(|| d.quiet_from.clone());
+        self.quiet_to = crate::quiet::normalized(&self.quiet_to).unwrap_or_else(|| d.quiet_to.clone());
         self.hold_ms = self.hold_ms.clamp(400, 10_000);
         self.hold_critical_ms = self.hold_critical_ms.clamp(self.hold_ms, 20_000);
         // Read in any case and spacing, and failing closed: a limit spelled any
@@ -1229,9 +1235,16 @@ mod tests {
             auto_allow_max: "high".into(),
             position: "middle".into(),
             hook_events: vec!["Stop".into(), "Bogus".into()],
+            quiet_from: "25:30".into(),
+            quiet_to: "7:5".into(),
             ..Settings::default()
         }
         .sanitized();
+        // A time that can't be read is that end's default; one that can keeps its meaning.
+        assert_eq!((s.quiet_from.as_str(), s.quiet_to.as_str()), ("23:00", "07:05"));
+        let midnight =
+            Settings { quiet_from: "22:00".into(), quiet_to: "24:00".into(), ..Settings::default() }.sanitized();
+        assert_eq!((midnight.quiet_from.as_str(), midnight.quiet_to.as_str()), ("22:00", "00:00"));
         assert_eq!(s.hold_ms, 400);
         assert!(s.hold_critical_ms >= s.hold_ms);
         assert_eq!(s.auto_allow_max, "none", "high can never be auto-allowed");

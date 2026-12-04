@@ -1513,7 +1513,19 @@ function sanitize(x: Settings): Settings {
   }
   s.hookEvents = s.hookEvents.filter((e) => (ALL_EVENTS as readonly string[]).includes(e));
   s.denyReasons = s.denyReasons.filter((d) => d.trim()).slice(0, 12);
+  // As quiet.rs `normalized`: "HH:MM", "24:00" is midnight, an unreadable time is that end's default.
+  s.quietFrom = quietTime(s.quietFrom) ?? DEFAULT_SETTINGS.quietFrom;
+  s.quietTo = quietTime(s.quietTo) ?? DEFAULT_SETTINGS.quietTo;
   return s;
+}
+
+function quietTime(raw: unknown): string | null {
+  const text = String(raw ?? "").trim();
+  if (text === "24:00") return "00:00";
+  const m = /^\+?(\d+):\+?(\d+)$/.exec(text);
+  if (!m) return null;
+  const [hh, mm] = [Number(m[1]), Number(m[2])];
+  return hh < 24 && mm < 60 ? `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}` : null;
 }
 
 const delay = (ms: number) => new Promise((res) => window.setTimeout(res, ms));
