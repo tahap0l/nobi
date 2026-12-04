@@ -14,9 +14,6 @@ export interface EmbeddedMascot {
   destroy(): void;
 }
 
-/** How long the pose is given to settle when nothing may move (reduced motion). */
-const SETTLE_STEPS = 120;
-
 /**
  * Whether the page is on screen, for a page that is told rather than trusting
  * `document.visibilityState`: WebView2 goes on calling a hidden window's page
@@ -65,28 +62,29 @@ export function mountMascot(host: HTMLElement, theme: MascotTheme = "owl"): Embe
     engine.draw(ctx, size, h);
   }
 
+  /**
+   * One frame. With reduced motion the loop goes on only while the engine is
+   * busy: a reaction shows as an expression and a badge that fade in place, the
+   * eyes follow the pointer, and once the pose is calm (never mid-blink: calm
+   * waits for the eyes) nothing moves and no frame is drawn.
+   */
   function tick(now: number) {
     frame = 0;
     if (!alive) return;
-    engine.update(last ? (now - last) / 1000 : 1 / 60);
+    engine.update(last ? Math.max(0, now - last) / 1000 : 1 / 60);
     last = now;
     paint();
-    schedule();
+    if (!still.matches || engine.busy) schedule();
   }
 
   function schedule() {
-    if (!frame && alive && visible && pageShown && !still.matches && document.visibilityState === "visible") {
+    if (!frame && alive && visible && pageShown && document.visibilityState === "visible") {
       frame = requestAnimationFrame(tick);
     }
   }
 
-  /** After a change: animate towards it, or jump to the settled pose when motion is off. */
+  /** After a change: draw towards it. */
   function refresh() {
-    if (still.matches) {
-      for (let i = 0; i < SETTLE_STEPS; i++) engine.update(1 / 60);
-      paint();
-      return;
-    }
     last = 0;
     schedule();
   }
@@ -95,6 +93,8 @@ export function mountMascot(host: HTMLElement, theme: MascotTheme = "owl"): Embe
     const box = canvas.getBoundingClientRect();
     engine.lookX = Math.tanh((event.clientX - box.left - box.width / 2) / 260);
     engine.lookY = -Math.tanh((event.clientY - box.top - box.height / 2) / 200);
+    // A still mascot's loop stops once it is calm: the eyes need it again.
+    if (still.matches && !frame) refresh();
   }
 
   const seen = new IntersectionObserver((entries) => {

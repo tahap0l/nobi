@@ -261,6 +261,10 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **With reduced motion, the mascot in Settings and on the website no longer freezes mid-blink.**
+  It jumped two seconds ahead and drew that one frame, so about one picture in ten stayed with its
+  eyes shut, and the smile for a newly chosen theme or the welcome wave was never seen. It now
+  draws until the pose is calm, showing reactions in place as the island does, then stops.
 - **The desktop mascot keeps up with a drag, a scroll and a save.** Resting the hand for a moment
   mid-drag landed it for the rest of that drag; Ctrl or ⌘ with a sideways scroll shrank it; with
   reduced motion its eyes never followed the pointer; and every settings save (a rule, quiet
