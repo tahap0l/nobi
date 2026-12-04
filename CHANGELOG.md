@@ -725,6 +725,13 @@ version marks the rename: the app's identifier, folders, relay and package names
 existing install is moved over.
 
 ### Changed
+- **Builds: the website is checked on every pull request, and Tauri moves as one.** CI now builds
+  the website (its pages, the mascot engine and the live demo's island) and fails if a page is
+  missing, and `tsc` type-checks `website/` too; before, a change that broke only the website
+  merged green and failed at deploy. Dependabot takes only patch releases of Tauri's npm packages
+  and crates (a new minor on one side alone stops `tauri build`), `@tauri-apps/api` and
+  `@tauri-apps/cli` are pinned to 2.12, and major versions of GitHub Actions come in their own
+  pull request instead of grouped with patches.
 - The app, the relay (`nobi-hook`), the installers, the Linux package, the settings and history
   folders, the relay's pipe and socket, the credential-store entry and every user-visible string
   (Turkish included) are now named Nobi. The repository moves to `tahap0l/nobi` and the website
