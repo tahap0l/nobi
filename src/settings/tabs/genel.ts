@@ -446,7 +446,9 @@ function render(): HTMLElement {
         slider({
           value: s.autoCloseInterval,
           min: 3,
-          max: 120,
+          // The usual range, stretched to a longer hold a file brought in (Rust
+          // keeps up to 600 s), so the slider shows what the island uses.
+          max: Math.max(120, s.autoCloseInterval),
           step: 1,
           format: (v) => t("unit.sec", { n: v }),
           onChange: (v) => update((x) => (x.autoCloseInterval = v)),
@@ -472,7 +474,8 @@ function render(): HTMLElement {
         slider({
           value: s.staleMinutes,
           min: 5,
-          max: 240,
+          // As above: Rust keeps up to a day.
+          max: Math.max(240, s.staleMinutes),
           step: 5,
           format: (v) => fmtMinutes(v),
           onChange: (v) => update((x) => (x.staleMinutes = v)),

@@ -1140,6 +1140,23 @@ mod tests {
         s.days.iter().map(|d| (d.date.as_str(), d.allow + d.deny + d.none)).collect()
     }
 
+    /// The History tab's widest range: a year of local days, as the window sends them.
+    #[test]
+    fn a_year_of_days_counts_what_the_year_holds() {
+        let dir = tmp("year");
+        let log = Log::new(&dir);
+        let now = utc(2026, 12, 4, 15, 0);
+        let today = now.div_euclid(DAY_MS) * DAY_MS;
+        for days_ago in [0, 200, 364, 365, 400] {
+            log.append(entry((now - days_ago * DAY_MS) as u64, "low", "allow", "user", "x"), 10).unwrap();
+        }
+        let starts: Vec<f64> = (0..=365).map(|i| (today - (364 - i) * DAY_MS) as f64).collect();
+        let s = log.stats_at(now as u64, 365, 0, Some(&starts));
+        assert_eq!(s.days.len(), 365);
+        assert_eq!(s.total, 3, "today, 200 and 364 days back; 365 is the day before the first");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
     #[test]
     fn days_break_at_the_local_midnights_the_window_sends() {
         // C-18 / settings-tabs#17. Berlin leaves summer time on 2026-10-25 at

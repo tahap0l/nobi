@@ -261,6 +261,19 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **History reaches back a year.** The widest range was 90 days, while the history keeps far
+  older decisions, so they could be neither listed nor exported, and an empty 90-day page still
+  advised widening the range. **Last 365 days** joins the ranges, with a label every 30 days on
+  the chart and the year beside a day from another one; at the widest range an empty page says
+  where older entries are instead.
+- **History's days move on at midnight.** With the window left open, or hidden and shown again,
+  over midnight, the chart kept yesterday as "Today" and the totals a day behind, while a filter
+  changed afterwards listed entries from the new days: the stats and the list are loaded again
+  together when the day changes, at midnight, when the tab is shown and before a page loads.
+- **General's sliders show a value set outside their range.** The island closes after up to
+  600 seconds and a session counts as idle after up to a day when a settings file says so, but
+  the sliders stopped at 120 seconds and 4 hours and showed that instead. Such a value now
+  stretches its slider, which shows what the island uses.
 - **A shortcut's row no longer says "Saving…" for good.** When the settings file couldn't be
   written, the shortcut was registered all the same but its row kept "Saving…" until the tab was
   opened again. The row now says whether the shortcut was registered, or why not, either way.

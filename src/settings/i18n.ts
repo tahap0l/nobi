@@ -1587,8 +1587,13 @@ const M = {
   ],
   "hist.noMatch": ["Eşleşen kayıt yok", "No matching entries"],
   "hist.noMatchText": ["Filtreleri gevşet ya da aralığı genişlet.", "Loosen the filters or widen the range."],
+  "hist.noMatchTextWidest": ["Filtreleri gevşet.", "Loosen the filters."],
   "hist.noRangeTitle": ["Bu aralıkta kayıt yok", "Nothing in this range"],
   "hist.noRangeText": ["Daha eski kayıtlar için aralığı genişlet.", "Widen the range to see older entries."],
+  "hist.noRangeTextWidest": [
+    "Daha eski kayıtlar geçmiş dosyasında duruyor; yukarıdaki “Dosyayı göster” onu açar.",
+    "Older entries are still in the history file; Show file above opens it.",
+  ],
   "hist.emptyTitle": ["Henüz kayıt yok", "No decisions recorded yet"],
   "hist.emptyText": [
     "Claude bir izin istediğinde ve sen ya da bir kural karar verdiğinde burada görünür.",
@@ -1641,6 +1646,7 @@ const M = {
   "hist.range7": ["Son 7 gün", "Last 7 days"],
   "hist.range30": ["Son 30 gün", "Last 30 days"],
   "hist.range90": ["Son 90 gün", "Last 90 days"],
+  "hist.range365": ["Son 365 gün", "Last 365 days"],
   "hist.rangeNote": [
     "İstatistikler ve aşağıdaki kayıtlar bu aralığa göre.",
     "The stats and the entries below follow this range.",

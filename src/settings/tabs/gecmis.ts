@@ -40,7 +40,9 @@ import {
 
 const PAGE = 50;
 
-type Range = "7" | "30" | "90";
+type Range = "7" | "30" | "90" | "365";
+/** The widest range: as far back as the stats can count (audit.rs keeps 366 days). */
+const WIDEST: Range = "365";
 
 /** A message is either one of ours or a Rust error, both put in words on render (so a language switch follows). */
 type Msg = { kind: "ok" | "error" | "info"; key?: MsgKey; vars?: Record<string, string>; err?: unknown };
@@ -73,6 +75,8 @@ const st = {
   /** A failed clear, shown beside the button that tried it. */
   clearMsg: null as Msg | null,
   stale: true,
+  /** The end of the stats' last day (the coming local midnight): past it they are a day behind. */
+  statsUntil: 0,
   // Stats and pages load on their own counters: a page asked for while the
   // stats are still loading must not throw the stats away.
   statsSeq: 0,
@@ -119,6 +123,8 @@ async function checkEmpty(page: HistoryPage | null) {
   else if (!filterActive()) st.historyEmpty = ((await api.auditQuery({ limit: 1 }))?.total ?? 1) === 0;
 }
 
+let midnightTimer = 0;
+
 /** Stats, the current page and (unless only a new decision came in) the project list. */
 async function loadAll(withProjects = true) {
   const my = ++st.statsSeq;
@@ -136,6 +142,11 @@ async function loadAll(withProjects = true) {
   ]);
   if (my !== st.statsSeq) return;
   st.stats = stats;
+  st.statsUntil = starts[starts.length - 1];
+  // A window left open on this tab moves its days along at midnight. A timer
+  // can run late after a sleep: showing the tab and every page load check too.
+  window.clearTimeout(midnightTimer);
+  midnightTimer = window.setTimeout(historyChanged, Math.max(1000, st.statsUntil - Date.now() + 1000));
   allProjects = projects;
   st.stale = false;
   for (const [p] of stats?.topProjects ?? []) knownProjects.add(p);
@@ -151,7 +162,16 @@ async function loadAll(withProjects = true) {
   maybeDevDetail();
 }
 
+/** Past the stats' last day: they and the list are loaded again together (C-18). */
+function statsBehind(): boolean {
+  return !!st.stats && Date.now() >= st.statsUntil;
+}
+
 async function loadPage() {
+  if (statsBehind()) {
+    st.scrollToEntries = false;
+    return loadAll(false);
+  }
   const my = ++st.pageSeq;
   st.loading = true;
   paintLoading();
@@ -648,13 +668,15 @@ function table(): HTMLElement {
   if (page.unreadable && !page.entries.length) return h("div", {});
   if (!page.entries.length) {
     // Say why there is nothing: filters, the range, or an empty history.
+    // At the widest range there is no wider one to advise.
+    const widest = st.range === WIDEST;
     const [title, text]: [MsgKey, MsgKey] = filterActive()
-      ? ["hist.noMatch", "hist.noMatchText"]
+      ? ["hist.noMatch", widest ? "hist.noMatchTextWidest" : "hist.noMatchText"]
       : st.historyEmpty
         ? settings().auditEnabled
           ? ["hist.emptyTitle", "hist.emptyText"]
           : ["hist.offTitle", "hist.offText"]
-        : ["hist.noRangeTitle", "hist.noRangeText"];
+        : ["hist.noRangeTitle", widest ? "hist.noRangeTextWidest" : "hist.noRangeText"];
     return h(
       "div",
       { class: "empty" },
@@ -926,6 +948,7 @@ function render(): HTMLElement {
           ["7", t("hist.range7")],
           ["30", t("hist.range30")],
           ["90", t("hist.range90")],
+          ["365", t("hist.range365")],
         ] as const,
         st.range,
         (v) => {
@@ -990,7 +1013,7 @@ export const gecmisTab: Tab = {
   onShow: () => {
     const q = devParam("q");
     if (q && !st.stats) st.filter.text = q;
-    if (st.stale || !st.stats) void loadAll();
+    if (st.stale || !st.stats || statsBehind()) void loadAll();
   },
   onHide: () => closeDrawer?.(),
   onLang: () => {
