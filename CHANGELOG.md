@@ -62,6 +62,22 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
   Code, or shows it in the file manager when VS Code isn't installed. Only an absolute path to a
   regular file on a local disk is opened.
 
+### Changed
+- **Builds: the website is checked on every pull request, and Tauri moves as one.** CI now builds
+  the website (its pages, the mascot engine and the live demo's island) and fails if a page is
+  missing, and `tsc` type-checks `website/` too; before, a change that broke only the website
+  merged green and failed at deploy. Dependabot takes only patch releases of Tauri's npm packages
+  and crates (a new minor on one side alone stops `tauri build`), `@tauri-apps/api` and
+  `@tauri-apps/cli` are pinned to 2.12, and major versions of GitHub Actions come in their own
+  pull request instead of grouped with patches.
+- **Builds: fewer crates, and none their authors withdrew.** The HTTP client behind Prompt Studio
+  and the weather card no longer builds HTTP/2 or the legacy-charset decoders, which Nobi never
+  used (`h2` and `encoding_rs` leave the build; TLS stays as it was). Three crates in `Cargo.lock`
+  whose releases had been yanked (`async-executor`, `pin-project-lite`, `yoke-derive`) move to the
+  next patch, and `cargo audit`, run on every dependency change and every week, now fails on a
+  yanked crate as it does on a vulnerability: Dependabot's version updates leave alone the crates
+  that only other crates pull in.
+
 ### Security
 - **The history masks more passwords, and fewer names.** A password handed over with no `NAME=`
   before it reached the history and notifications as typed: a `.netrc` line, SQL's `PASSWORD '…'`
@@ -725,13 +741,6 @@ version marks the rename: the app's identifier, folders, relay and package names
 existing install is moved over.
 
 ### Changed
-- **Builds: the website is checked on every pull request, and Tauri moves as one.** CI now builds
-  the website (its pages, the mascot engine and the live demo's island) and fails if a page is
-  missing, and `tsc` type-checks `website/` too; before, a change that broke only the website
-  merged green and failed at deploy. Dependabot takes only patch releases of Tauri's npm packages
-  and crates (a new minor on one side alone stops `tauri build`), `@tauri-apps/api` and
-  `@tauri-apps/cli` are pinned to 2.12, and major versions of GitHub Actions come in their own
-  pull request instead of grouped with patches.
 - The app, the relay (`nobi-hook`), the installers, the Linux package, the settings and history
   folders, the relay's pipe and socket, the credential-store entry and every user-visible string
   (Turkish included) are now named Nobi. The repository moves to `tahap0l/nobi` and the website

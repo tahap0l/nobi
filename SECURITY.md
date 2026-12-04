@@ -490,8 +490,9 @@ secret that's on it.
 that commit, with every third-party action pinned to a full commit SHA; the build jobs get no
 signing secrets, the jobs that use one run nothing from the repository, npm or cargo, and a run
 from any other branch signs nothing and hands no signing secret to a step. A
-`cargo audit` job checks `Cargo.lock` against the RustSec advisory database whenever the Rust
-dependencies change and once a week, and Dependabot watches npm and the actions. One advisory
+`cargo audit` job checks `Cargo.lock` against the RustSec advisory database, and for releases
+their authors yanked, whenever the Rust dependencies change and once a week; Dependabot watches
+the crates, npm and the actions. One advisory
 can't be fixed here yet: glib 0.18 (RUSTSEC-2024-0429), which Tauri's GTK 3 stack brings in on
 Linux, is unsound only in an iterator that neither Nobi nor any crate it builds calls, and goes
 away when Tauri moves to GTK 4. (rustix is at 1.1.6, past RUSTSEC-2026-0486.)

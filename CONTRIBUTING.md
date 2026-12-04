@@ -121,7 +121,8 @@ keeps them as workflow artifacts; on Linux it also checks that the AppImage carr
 plugins. Code that only one OS compiles is easy to break from the others: if you touch
 `#[cfg(windows)]`, `#[cfg(target_os = "macos")]` or `#[cfg(target_os = "linux")]` code, check CI's
 run on all three. A separate workflow ([`.github/workflows/audit.yml`](.github/workflows/audit.yml))
-runs `cargo audit` whenever the Rust dependencies change and once a week.
+runs `cargo audit` whenever the Rust dependencies change and once a week; it fails on a known
+vulnerability and on a release its authors yanked.
 
 ## Trying changes without Claude Code
 

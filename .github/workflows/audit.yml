@@ -44,8 +44,10 @@ jobs:
           tool: cargo-audit@0.22.2
           fallback: none
 
-      # Fails on a vulnerability. Unmaintained and unsound crates are shown as
-      # warnings: so far they all come in through Tauri's GTK 3 and D-Bus
-      # stacks (glib, zvariant, …), which this project cannot swap on its own.
+      # Fails on a vulnerability, and on a crate its authors yanked (Dependabot's
+      # version updates leave transitive ones alone). Unmaintained and unsound
+      # crates are shown as warnings: so far they all come in through Tauri's
+      # GTK 3 and D-Bus stacks (glib, zvariant, …), which this project cannot
+      # swap on its own.
       - name: Audit Cargo.lock
-        run: cargo audit --file Cargo.lock
+        run: cargo audit --file Cargo.lock --deny yanked
