@@ -35,7 +35,10 @@ fn stored_key() -> Result<String, keyring::Error> {
     Ok(key)
 }
 
-#[tauri::command]
+// The key commands run off the main thread (`async`): the OS credential store
+// may show a prompt and wait for the user (a keychain asking again after an
+// update, a locked Secret Service), and inline they would freeze every window.
+#[tauri::command(async)]
 pub fn openai_api_key_status() -> Result<bool, String> {
     entry()?;
     match stored_key() {
@@ -49,7 +52,7 @@ pub fn openai_api_key_status() -> Result<bool, String> {
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn set_openai_api_key(api_key: String) -> Result<(), String> {
     let api_key = api_key.trim();
     if api_key.chars().count() < 20 || api_key.chars().count() > 500 {
@@ -66,7 +69,7 @@ pub fn set_openai_api_key(api_key: String) -> Result<(), String> {
     })
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn delete_openai_api_key() -> Result<(), String> {
     // Nöbetçi's copy goes too, or the next read would bring it back.
     if let Ok(legacy) = Entry::new(LEGACY_KEYRING_SERVICE, KEYRING_USER) {
@@ -172,13 +175,19 @@ pub async fn complete(instruction: &str, text: &str, provider: &str, model: &str
                 .to_string()
             })?,
         "openai" => {
-            let api_key = stored_key().map_err(|_| {
-                crate::i18n::pick(
-                    "Add an OpenAI API key in Prompt Studio first.",
-                    "Önce Mesaj Atölyesi'ne bir OpenAI API anahtarı ekle.",
-                )
-                .to_string()
-            })?;
+            // On a blocking thread: a credential-store prompt must not hold a
+            // worker the other async commands share.
+            let api_key = tauri::async_runtime::spawn_blocking(stored_key)
+                .await
+                .ok()
+                .and_then(Result::ok)
+                .ok_or_else(|| {
+                    crate::i18n::pick(
+                        "Add an OpenAI API key in Prompt Studio first.",
+                        "Önce Mesaj Atölyesi'ne bir OpenAI API anahtarı ekle.",
+                    )
+                    .to_string()
+                })?;
             client
                 .post("https://api.openai.com/v1/responses")
                 .bearer_auth(api_key)
@@ -230,4 +239,18 @@ pub async fn complete(instruction: &str, text: &str, provider: &str, model: &str
         crate::i18n::pick("The model returned no usable message.", "Model kullanılabilir bir mesaj döndürmedi.")
             .to_string()
     })
+}
+
+#[cfg(test)]
+mod tests {
+    /// The key commands are async: a credential-store prompt waiting for the
+    /// user never runs on the main thread, where it would freeze every window.
+    #[test]
+    fn the_key_commands_run_off_the_main_thread() {
+        let src = include_str!("prompts.rs");
+        for name in ["openai_api_key_status", "set_openai_api_key", "delete_openai_api_key"] {
+            let at = src.find(&format!("pub fn {name}(")).expect(name);
+            assert!(src[..at].trim_end().ends_with("#[tauri::command(async)]"), "{name} is an async command");
+        }
+    }
 }

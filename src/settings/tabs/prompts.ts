@@ -203,6 +203,9 @@ function render(): HTMLElement {
       clearResult();
       update((s) => (s.promptProvider = value));
       rerender("prompts");
+      // The key is asked about only where it is used (a credential store may
+      // prompt for it): now, when OpenAI is chosen.
+      if (value === "openai") void refreshKeyStatus();
     },
     { label: t("prompts.provider"), fk: "prompt-provider" },
   );
@@ -432,7 +435,9 @@ export const promptsTab: Tab = {
   subtitle: () => t("prompts.subtitle"),
   icon: "prompts",
   render,
-  onShow: () => void refreshKeyStatus(),
+  onShow: () => {
+    if (settings().promptProvider === "openai") void refreshKeyStatus();
+  },
   // Our messages follow the language; whatever Rust or a provider wrote does not, so it goes.
   onLang: () => {
     if (rewriteFeedback?.rust) rewriteFeedback = null;

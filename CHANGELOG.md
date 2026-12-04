@@ -261,6 +261,10 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **A keychain prompt for the OpenAI key no longer freezes Nobi.** Reading, saving or removing the
+  key ran on the app's main thread, so while macOS's keychain or a locked Secret Service waited
+  for an answer, every window stood still, the island and its cards included. They now run in the
+  background, and Prompt Studio asks for the key only while OpenAI is the chosen provider.
 - **Linux without a compositor: the desktop mascot's own poses are no longer cut off.** Its window
   is cut to what it drew after the island's last word, so a wave on double click, a poke, the z's
   of nodding off by itself, waking up under the pointer or a new theme's outline could fall
