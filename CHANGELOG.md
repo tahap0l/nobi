@@ -261,6 +261,9 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **Dragging the desktop mascot no longer starts a thread per move.** Each move the window
+  reported started its own thread to save the spot 0.7 s later, hundreds for a few seconds of
+  dragging; one saver now waits for the moves to stop and writes the spot once.
 - **With reduced motion, the mascot in Settings and on the website no longer freezes mid-blink.**
   It jumped two seconds ahead and drew that one frame, so about one picture in ten stayed with its
   eyes shut, and the smile for a newly chosen theme or the welcome wave was never seen. It now

@@ -11,8 +11,7 @@
 // Windows and Linux, in points on macOS, where every display has a scale of its
 // own and tao converts pixels with the scale of the display the window is on.
 
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Mutex, PoisonError};
+use std::sync::{mpsc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use tauri::{
@@ -42,8 +41,10 @@ const MARGIN: f64 = 28.0;
 /// A move is written to disk once the window has been still for this long.
 const SAVE_AFTER: Duration = Duration::from_millis(700);
 
-/// Bumped on every move; a pending save only runs if nothing moved since.
-static MOVES: AtomicU64 = AtomicU64::new(0);
+/// The one thread that writes the spot to disk once a drag stops: every move
+/// pokes it, and it saves when SAVE_AFTER passes with no move. Started at the
+/// first move; between drags it waits on its channel, using no CPU.
+static SAVER: Mutex<Option<mpsc::Sender<()>>> = Mutex::new(None);
 
 /// Saved positions are points on macOS, physical pixels elsewhere.
 const IN_POINTS: bool = cfg!(target_os = "macos");
@@ -207,14 +208,44 @@ fn remember(app: &AppHandle, pos: PhysicalPosition<i32>) {
     }
     #[cfg(target_os = "linux")]
     cut::again(app);
-    let ticket = MOVES.fetch_add(1, Ordering::Relaxed) + 1;
-    let app = app.clone();
-    std::thread::spawn(move || {
-        std::thread::sleep(SAVE_AFTER);
-        if MOVES.load(Ordering::Relaxed) == ticket {
-            crate::persist(&app);
+    save_soon(app);
+}
+
+/// Has the saver write the settings once the moves stop, starting it if need be.
+fn save_soon(app: &AppHandle) {
+    let mut saver = SAVER.lock().unwrap_or_else(PoisonError::into_inner);
+    if saver.as_ref().is_some_and(|tx| tx.send(()).is_ok()) {
+        return;
+    }
+    let (tx, rx) = mpsc::channel();
+    let handle = app.clone();
+    let started = std::thread::Builder::new().name("nobi-buddy-save".into()).spawn(move || {
+        while settle(&rx, SAVE_AFTER) {
+            crate::persist(&handle);
         }
     });
+    if started.is_ok() && tx.send(()).is_ok() {
+        *saver = Some(tx);
+    } else {
+        // No thread to wait with (a failed spawn must not panic in a window
+        // event): save this move now.
+        drop(saver);
+        crate::persist(app);
+    }
+}
+
+/// Waits for a move, then until `quiet` passes without one: the time to save.
+/// False once no move can come any more.
+fn settle(moves: &mpsc::Receiver<()>, quiet: Duration) -> bool {
+    if moves.recv().is_err() {
+        return false;
+    }
+    loop {
+        match moves.recv_timeout(quiet) {
+            Ok(()) => continue,
+            Err(mpsc::RecvTimeoutError::Timeout | mpsc::RecvTimeoutError::Disconnected) => return true,
+        }
+    }
 }
 
 /// What the island tells the mascot: its mood, a reaction or its colour — a
@@ -634,6 +665,41 @@ pub fn buddy_resize_by(app: AppHandle, step: i32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A drag reports moves at the mouse's rate: one save for the lot, once they
+    /// stop, by the one saver thread (not a thread per move).
+    #[test]
+    fn a_drag_is_saved_once_its_moves_stop() {
+        let quiet = Duration::from_millis(250);
+        let (tx, rx) = mpsc::channel();
+        for _ in 0..100 {
+            tx.send(()).unwrap();
+        }
+        let last = Instant::now();
+        assert!(settle(&rx, quiet));
+        assert!(last.elapsed() >= quiet, "it waits for the moves to stop");
+        assert!(rx.try_recv().is_err(), "the whole burst went into one save");
+        drop(tx);
+        assert!(!settle(&rx, quiet), "no mover left: the saver ends");
+    }
+
+    #[test]
+    fn a_move_during_the_wait_puts_the_save_back() {
+        let quiet = Duration::from_millis(250);
+        let (tx, rx) = mpsc::channel();
+        tx.send(()).unwrap();
+        let mover = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(20));
+            let again = Instant::now();
+            tx.send(()).unwrap();
+            // Handed back, so the channel stays open as the real one does.
+            (again, tx)
+        });
+        assert!(settle(&rx, quiet));
+        let settled = Instant::now();
+        let (again, _tx) = mover.join().unwrap();
+        assert!(settled >= again + quiet);
+    }
 
     /// The island's word to the mascot: its three events with a short word,
     /// or no colour; nothing else is passed on.
