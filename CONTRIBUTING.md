@@ -3,9 +3,11 @@
 Thanks for helping the owl keep watch. Bug reports, false positives, new risk rules, translations
 and code are all welcome.
 
+> [!IMPORTANT]
+> **Security problems** go through private reporting, not issues — see [SECURITY.md](SECURITY.md).
+
 Before you start:
 
-- **Security problems** go through private reporting, not issues — see [SECURITY.md](SECURITY.md).
 - **A command scored too high or too low?** Open a
   [risk rule issue](https://github.com/tahap0l/nobi/issues/new?template=risk_rule.yml). That's
   one of the most useful contributions there is.
@@ -15,6 +17,13 @@ Before you start:
 
 Code, comments, commit messages and pull requests are in English. Issues and discussions are
 welcome in English or Turkish.
+
+**Contents** — [Setting up](#setting-up) · [Everyday commands](#everyday-commands) ·
+[Trying changes without Claude Code](#trying-changes-without-claude-code) ·
+[Where things live](#where-things-live) · [The ground rules](#the-ground-rules) ·
+[Proposing a risk rule](#proposing-a-risk-rule-or-reporting-a-false-positive) ·
+[Commits and pull requests](#commits-and-pull-requests) ·
+[Releasing](#releasing-maintainers)
 
 ## Setting up
 

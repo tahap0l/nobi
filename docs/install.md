@@ -1,10 +1,11 @@
 # Installing Nobi
 
-**English** · [Türkçe](kurulum.md)
+**English** · [Türkçe](kurulum.md) · [Back to the README](../README.md)
 
 This guide walks through every step, from downloading Nobi to connecting it to Claude Code,
 updating and uninstalling. A troubleshooting section is at the end.
 
+> [!NOTE]
 > **On a Mac or on Linux?** Sections 1–3 and 8–10 describe Windows. Read [macOS](#macos) or
 > [Linux](#linux) for those steps — the rest is the same everywhere.
 
@@ -62,6 +63,7 @@ check is what tells you the file is the one that was published.
    menu as **Nobi**. The installer speaks Turkish on a Turkish Windows and English everywhere
    else.
 
+> [!TIP]
 > Silent install: `.\Nobi-x.y.z-setup.exe /S` (with your version in place of `x.y.z`).
 
 ## 4. First run and the setup wizard
@@ -358,6 +360,7 @@ terminal**, and the next request starts afresh.
 If it refuses ordinary mouse clicks, please open an issue — that would be a bug. If you swapped the
 mouse buttons (left-handed), the guard follows the primary button you chose.
 
+> [!WARNING]
 > If you see this warning **without having clicked**, a program on your machine tried to approve on
 > your behalf. Deny the request and check what was running.
 

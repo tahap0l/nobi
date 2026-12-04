@@ -5,8 +5,9 @@
 While chatgpt.com writes a response in Chrome or Edge, Nobi shows a **ChatGPT Web** session on
 the island. When the response is finished the session says so, and closing the tab removes it.
 
-**Windows only.** Only this folder's Windows script registers the bridge with the browser. macOS and
-Linux have no registration, so there the extension has nothing to talk to.
+> [!NOTE]
+> **Windows only.** Only this folder's Windows script registers the bridge with the browser.
+> macOS and Linux have no registration, so there the extension has nothing to talk to.
 
 ## What it sends
 

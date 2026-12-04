@@ -1,10 +1,11 @@
 # Nobi kurulum kılavuzu
 
-[English](install.md) · **Türkçe**
+[English](install.md) · **Türkçe** · [README'ye dön](../README.tr.md)
 
 Bu kılavuz Nobi'yi indirmekten Claude Code'a bağlamaya, güncellemekten kaldırmaya kadar her
 adımı anlatır. Sonda bir sorun giderme bölümü var.
 
+> [!NOTE]
 > **Mac ya da Linux mu kullanıyorsun?** 1–3. ve 8–10. bölümler Windows'u anlatır. Bu adımlar için
 > [macOS](#macos) ya da [Linux](#linux) bölümünü oku — geri kalanı her sistemde aynı.
 
@@ -64,6 +65,7 @@ dosyanın yayımlanan dosya olduğunu sana bu kontrol söyler.
    **Nobi** olarak görünür. Kurulum programı Türkçe Windows'ta Türkçe, diğer her dilde İngilizce
    konuşur.
 
+> [!TIP]
 > Sessiz kurulum için: `.\Nobi-x.y.z-setup.exe /S` (`x.y.z` yerine kendi sürümünle).
 
 ## 4. Kurulum sihirbazı (ilk açılış)
@@ -365,6 +367,7 @@ bırak** ile yanıtla; sonraki istek temiz başlar.
 Normal bir fareyle tıkladığın hâlde reddediliyorsa lütfen bir issue aç; bu bir hata olur. Fare
 düğmelerini yer değiştirdiysen (solak kullanım) koruma seçtiğin birincil düğmeyi izler.
 
+> [!WARNING]
 > Bu uyarıyı **sen tıklamadığın hâlde** görüyorsan, bilgisayarındaki bir program senin yerine
 > onaylamaya çalışmış demektir. İsteği reddet ve o sırada ne çalıştığını kontrol et.
 

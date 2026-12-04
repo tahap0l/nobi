@@ -1,5 +1,7 @@
 # Nobi Privacy Policy
 
+**English** · [Türkçe](#nobi-gizlilik-politikası)
+
 **Last updated: December 3, 2026**
 
 Nobi is a desktop application that helps you review AI coding-agent permission requests and
@@ -92,6 +94,8 @@ open an issue at <https://github.com/tahap0l/nobi/issues>.
 ---
 
 # Nobi Gizlilik Politikası
+
+[English](#nobi-privacy-policy) · **Türkçe**
 
 **Son güncelleme: 3 Aralık 2026**
 

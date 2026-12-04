@@ -5,8 +5,9 @@
 chatgpt.com Chrome'da ya da Edge'de yanıt yazarken Nobi adada bir **ChatGPT Web** oturumu
 gösterir. Yanıt bitince oturum bunu belirtir; sekmeyi kapattığında oturum kalkar.
 
-**Yalnız Windows.** Köprüyü tarayıcıya yalnız bu klasördeki Windows betiği kaydeder. macOS ve
-Linux'ta kayıt yok, bu yüzden orada eklentinin konuşacağı bir şey olmaz.
+> [!NOTE]
+> **Yalnız Windows.** Köprüyü tarayıcıya yalnız bu klasördeki Windows betiği kaydeder. macOS ve
+> Linux'ta kayıt yok, bu yüzden orada eklentinin konuşacağı bir şey olmaz.
 
 ## Ne gönderir?
 

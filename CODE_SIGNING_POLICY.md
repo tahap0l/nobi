@@ -1,10 +1,11 @@
 # Code signing policy
 
-[Türkçe](#kod-imzalama-politikası)
+**English** · [Türkçe](#kod-imzalama-politikası)
 
 Free code signing provided by [SignPath.io](https://signpath.io), certificate by
 [SignPath Foundation](https://signpath.org).
 
+> [!NOTE]
 > **Status:** Nobi has applied for SignPath Foundation's open-source code signing. No release
 > has been code-signed so far, which is why SmartScreen may warn about the
 > installer. Once the application is accepted and signing is switched on, every Windows release is
@@ -125,10 +126,13 @@ else that looks wrong, report it privately as described in [SECURITY.md](SECURIT
 
 # Kod imzalama politikası
 
+[English](#code-signing-policy) · **Türkçe**
+
 Ücretsiz kod imzalama [SignPath.io](https://signpath.io) tarafından, sertifika
 [SignPath Foundation](https://signpath.org) tarafından sağlanmaktadır.
 (Free code signing provided by SignPath.io, certificate by SignPath Foundation.)
 
+> [!NOTE]
 > **Durum:** Nobi, SignPath Foundation'ın açık kaynak kod imzalama programına başvurdu.
 > Şimdiye kadarki sürümlerin hiçbiri kod imzalı değil; Windows'ta SmartScreen bu
 > yüzden uyarı gösterebilir. Başvuru kabul edilip imzalama açılınca her Windows sürümü aşağıda

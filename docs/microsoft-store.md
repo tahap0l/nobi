@@ -6,10 +6,12 @@ Partner Center requirements are completed.
 
 ## Status
 
-- **Not submittable yet.** Microsoft requires the installer and every program in it to be
-  code-signed. No Nobi release has been signed so far (see the
-  [code signing policy](../CODE_SIGNING_POLICY.md)): Windows signing through SignPath is ready in the
-  release workflow but not switched on.
+> [!WARNING]
+> **Not submittable yet.** Microsoft requires the installer and every program in it to be
+> code-signed. No Nobi release has been signed so far (see the
+> [code signing policy](../CODE_SIGNING_POLICY.md)): Windows signing through SignPath is ready in
+> the release workflow but not switched on.
+
 - **Built by hand.** The [release workflow](../.github/workflows/release.yml) builds and publishes
   the regular installer only. The Store package has to be built on a Windows machine and hosted
   separately (see below).

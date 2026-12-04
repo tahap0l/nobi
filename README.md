@@ -1,16 +1,13 @@
 <div align="center">
 
-<p align="center"><img src="docs/media/en/idle-island.png" width="720" alt="The expanded island with the wolf mascot: five card tabs (Media, Agenda, Calendar, Weather and System), a playing track and the focus timer above the session list"></p>
-
-
-<img src="src-tauri/icons/128x128@2x.png" width="96" height="96" alt="Nobi's owl">
+<img src="src-tauri/icons/128x128@2x.png" width="112" height="112" alt="Nobi's owl">
 
 # Nobi
 
 **Nobi — AI agent guard.** A watchful owl for Claude Code, Codex, Cursor and Gemini CLI.
 
-<sub>Formerly **Nöbetçi** (Turkish for “the one on watch”). Renamed in 3.0: an existing install’s data moves over by itself, and its connections are renewed with one reviewed click each ([details](docs/install.md#from-nobetci)).</sub>
-
+[![Latest release](https://img.shields.io/github/v/release/tahap0l/nobi?label=release&color=2EA043)](https://github.com/tahap0l/nobi/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/tahap0l/nobi/total?label=downloads&color=2EA043)](https://github.com/tahap0l/nobi/releases)
 [![CI](https://github.com/tahap0l/nobi/actions/workflows/ci.yml/badge.svg)](https://github.com/tahap0l/nobi/actions/workflows/ci.yml)
 ![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)
 ![macOS 11+](https://img.shields.io/badge/macOS-11%2B-555555)
@@ -18,45 +15,15 @@
 ![Tauri 2](https://img.shields.io/badge/Tauri-2-24C8DB)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2EA043)](LICENSE)
 
+**[Download](https://github.com/tahap0l/nobi/releases/latest)** · [Website](https://tahap0l.github.io/nobi/) · [Live demo](https://tahap0l.github.io/nobi/demo/) · [Install guide](docs/install.md) · [Changelog](CHANGELOG.md)
+
 **English** · [Türkçe](README.tr.md)
+
+<sub>Formerly **Nöbetçi** (Turkish for “the one on watch”). Renamed in 3.0: an existing install’s data moves over by itself, and its connections are renewed with one reviewed click each ([details](docs/install.md#from-nobetci)).</sub>
 
 </div>
 
-## Download and use
-
-**[Latest Windows, macOS and Linux installers](https://github.com/tahap0l/nobi/releases/latest)**
-
-[Website](https://tahap0l.github.io/nobi/) · [Interactive web demo](https://tahap0l.github.io/nobi/demo/)
-
-Nobi sits at the top of the screen. Click the compact island to open your agent sessions and cards. Permission requests open the approval card first.
-
-- **Agent monitoring.** Track Claude Code, Codex, and Cursor sessions and supported permission requests, and see Gemini CLI's sessions too (shown only: Gemini asks for its own approvals). On Windows, you can also see ChatGPT response status from Chrome or Edge (the bridge registers on Windows only). [ChatGPT Web setup](integrations/chatgpt-web/README.md)
-- **Five island tabs.** **Media** (with the focus timer), **Agenda**, **Calendar**, **Weather** and **System**: click a tab, or scroll or swipe through the cards. Browse weeks with the calendar arrows and see the selected city's conditions and temperature in a table.
-- **Media and focus.** The player shows what is playing, with the artwork blurred behind the card, a live time bar you can click to seek, and play, pause, next and previous. It follows the system media controls on Windows (Spotify, browsers…), Spotify and Music on macOS, and every MPRIS player on Linux (Spotify, VLC, browsers…). The 25-minute focus timer can be paused or reset. Choose a weather city and enable media under **Settings → General → Island widgets**.
-- **An assistant on the island.** Press `Ctrl+Alt+Space` (or the ✦ button), write what you want and send it to ChatGPT, Claude, Gemini, Perplexity, Copilot, Grok, DeepSeek or Mistral — the app or website opens, and your message is on the clipboard too. ChatGPT, Claude, Perplexity, Copilot and Grok on the web, and the ChatGPT and Perplexity apps, get the message as they open and may answer right away (on the web it travels in the page address, so your browser history keeps it); the Claude app only puts it in its text box for you to send; Gemini, DeepSeek, Mistral and the Copilot app open without it, so you paste it, as you do with a message too long for an address. **Ask here** answers on the island itself with your Prompt Studio model. Slash commands control Nobi from the same box: `/pause`, `/dnd`, `/focus 25`, `/play`, `/next`, `/prev`, `/settings` (the media commands work even with the media card off, on a player that is already running); ↑ and ↓ bring back earlier messages. Esc, ✕ or the shortcut close it again.
-- **A new session from the island.** Pick **Claude Code** in the assistant (or **+** on a session's detail, **Start a session** while none runs), choose the project folder — the folders of your sessions are offered, **Other folder…** opens a picker — and press **Start**: your terminal opens there with `claude`, your text as its first message when you typed one. It runs in your own shell, so your aliases and `PATH` apply; on Windows, Nobi starts `claude.exe` (or npm's `claude.cmd`) in a console window of its own. The message is never read as a command or as an option of `claude`'s: it travels in an environment variable (macOS, Linux) or as one argument (Windows). On Linux the terminal is `$TERMINAL` if you set one, else the first of x-terminal-emulator, GNOME Terminal, Ptyxis, Konsole, Xfce Terminal, kitty, Alacritty, WezTerm, foot and xterm; on a Mac, Terminal. The session then shows on the island like any other.
-- **Voice and ready-made prompts.** The 🎙 button starts your system's dictation (Windows voice typing, macOS Dictation; Linux has none, so there is no button there); **Prompt ideas** gives beginners about twenty fill-in-the-blanks prompts. If the Claude, ChatGPT, Perplexity or Copilot app is installed, the assistant opens it instead of the browser (**Settings → General → Assistant → Use installed apps**).
-- **Agenda, calendar, weather and system.** Note what to do on a day, with an optional reminder time; see busy days on the calendar; an animated forecast for the next twelve hours; and live CPU, RAM and GPU load.
-
-<p align="center">
-  <img src="docs/media/en/card-agenda.png" width="49%" alt="The Agenda tab: today's notes with their times, one ticked off, and a row to add a new one">
-  <img src="docs/media/en/card-calendar.png" width="49%" alt="The Calendar tab: one week as day pills, with dots on a busy day">
-  <img src="docs/media/en/card-weather.png" width="49%" alt="The Weather tab: the city's temperature, conditions, feels-like and wind, and the next twelve hours">
-  <img src="docs/media/en/card-system.png" width="49%" alt="The System tab: processor, memory and graphics load as rings, and a minute of processor history">
-</p>
-
-- **Claude Code everywhere.** Sessions from the terminal, VS Code and the **Code tab of the Claude desktop app** all show on the island; the card tells you where each one runs. The desktop app never runs Claude Code's `PermissionRequest` hook, so there Nobi asks from `PreToolUse` for commands, edits, web fetches and MCP tools (outside plan mode, where Claude Code ignores a hook's approval of them) — see [Never holds Claude Code hostage](#never-holds-claude-code-hostage) for what that costs when nobody is at the screen.
-- **Questions and plans on the island.** When Claude asks a multiple-choice question or wants its plan approved, the card shows it: pick an answer (or write your own), approve the plan or send it back with a note.
-- **What changed, and how much is left.** The session view lists the files each session edited, with lines added and removed and the diff a click away. With the opt-in status line, it also shows context use, cost, and your 5-hour and weekly plan limits: the header names whichever window is nearer its cap, the compact island shows it from 80 % on, a window that has reset drops out, and the last numbers outlive a restart of Nobi until they reset.
-- **Weekly recap.** From Monday morning on, the first time the island is free (no request waiting, not paused or quiet), it shows last week's numbers from your history once: requests, allowed, denied and automatic decisions, a bar a day, the busiest day, high or critical requests, your median decision time and the project and tool with the most requests. **Weekly recap** in the tray menu opens it any day; Settings → History switches it off. It is counted on your computer and goes nowhere.
-- **Seven mascots.** The owl, a wolf, a hawk, an octopus, a lion, a canary and an eagle move and react the same way: they wave at a permission request, bristle at a risky one, hop when a session finishes and doze when nothing is running. Choose one under **Settings → General → Appearance**; it also sets the card colors and transitions. Try the reactions in the web demo.
-
-<p align="center"><img src="docs/media/en/mascots.png" width="720" alt="The seven mascots side by side, each in a different mood: the owl idle, the wolf waving at a permission request, the hawk alarmed, the octopus thinking, the lion happy, the canary delighted and the eagle puzzled"></p>
-
-- **A mascot on your desktop.** Drag the mascot anywhere on the screen with the mouse; it stays where you leave it, spreads its wings while you carry it and lands with a bounce. It shares the island's mood, pokes back when clicked and opens the island on a double click. Turn it on or off under **Settings → General → Desktop mascot** or from the tray menu. It only shows: decisions are still made on the island's card.
-- **Every decision shows on its face.** Approve, and the mascot beams, nods twice, hops with its wings up and a green tick draws itself in a burst of sparkles. Deny, and it frowns, pins its ears back, shakes its head and huffs while a red cross pops up.
-
-<p align="center"><img src="docs/media/en/reactions.png" width="720" alt="Six mascots reacting to decisions: the owl, wolf and canary beaming under a green tick after an approval; the owl, lion and hawk frowning under a red cross after a denial"></p>
+<br>
 
 Nobi is a small owl on a black island at the top of your screen. It watches Claude Code, Codex and
 Cursor sessions, records submitted prompts and surfaces supported permission requests. Claude Code
@@ -67,6 +34,86 @@ looks and why, so you can decide without hunting for the right terminal.
 <p align="center">
   <img src="docs/media/en/critical.png" width="720" alt="Nobi's approval card for a CRITICAL request: a command that pipes a downloaded script into bash and sends AWS credentials to a remote host, with the risky parts highlighted and four findings listed, a Deny button and a Hold · Allow button">
 </p>
+
+## Highlights
+
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <b>👀 Every session at a glance</b><br>
+      Claude Code, Codex, Cursor and Gemini CLI on one island at the top of the screen: what each
+      session is doing, for how long, and which one needs you.
+    </td>
+    <td width="33%" valign="top">
+      <b>🚦 Risk-scored requests</b><br>
+      Every permission request is rated LOW, MEDIUM, HIGH or CRITICAL, with the reasons listed and
+      the risky part highlighted. The card shows exactly what will run.
+    </td>
+    <td width="33%" valign="top">
+      <b>✋ A hold for the dangerous ones</b><br>
+      HIGH and CRITICAL take a deliberate press-and-hold, enforced in Rust (on Linux, an answer in
+      the terminal), and are never approved without you.
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top">
+      <b>🧭 Your rules, your ceiling</b><br>
+      Allow, deny, always ask or re-score by tool, pattern and folder. Trust or tighten whole
+      projects, and cap what may pass without you.
+    </td>
+    <td width="33%" valign="top">
+      <b>💬 Questions and plans</b><br>
+      Answer Claude's multiple-choice questions, and approve its plans or send them back with a
+      note, right on the island.
+    </td>
+    <td width="33%" valign="top">
+      <b>⚡ Never holds your agent hostage</b><br>
+      If Nobi is closed or paused, the relay steps aside at once and the agent asks in its own
+      terminal, as usual; a request nobody answers goes back there too.
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top">
+      <b>✨ More than approvals</b><br>
+      Media controls and a focus timer, agenda, calendar, weather and system load, an assistant for
+      eight AI apps, and new Claude Code sessions started from the island.
+    </td>
+    <td width="33%" valign="top">
+      <b>🦉 Seven mascots</b><br>
+      An owl, a wolf, a hawk, an octopus, a lion, a canary and an eagle react to requests and
+      decisions, on the island or on your desktop.
+    </td>
+    <td width="33%" valign="top">
+      <b>🔒 Private by design</b><br>
+      No telemetry, no accounts. Settings and history stay on your computer, and secrets are masked
+      before a request is written to the history.
+    </td>
+  </tr>
+</table>
+
+## Quick start
+
+1. **Download** the installer for your system from the
+   [latest release](https://github.com/tahap0l/nobi/releases/latest) and check it against
+   `SHA256SUMS.txt` — [Install](#install) shows how.
+2. **Start Nobi and connect Claude Code.** A short welcome wizard opens on the first launch. Its
+   **Connect** step shows the change to `~/.claude/settings.json` as a diff and writes it only when
+   you click, after saving a dated backup. Codex, Cursor and Gemini CLI connect the same way in
+   Settings.
+3. **Restart running Claude Code sessions, then work as usual.** When an agent asks for permission,
+   the island opens with the request, its risk and the reasons. **Allow** is a click for LOW and
+   MEDIUM and a press-and-hold for HIGH and CRITICAL (on Linux those are answered in the terminal);
+   **Deny** can tell Claude why.
+
+> [!TIP]
+> Want to see it first? The [live demo](https://tahap0l.github.io/nobi/demo/) runs Nobi's real
+> island in your browser — permission cards, questions and plans, the assistant and the cards —
+> with nothing to install.
+
+**Contents** — [Why](#why) · [Features](#features) · [How it works](#how-it-works) ·
+[Install](#install) · [First run](#first-run) · [Using it](#using-it) ·
+[Security model](#security-model) · [FAQ](#faq) · [Uninstall](#uninstall) ·
+[Development](#development) · [Roadmap](#roadmap) · [License](#license)
 
 ## Why
 
@@ -82,19 +129,42 @@ needs you, it folds away into the top edge of the screen.
 
 ## Features
 
-### 👁 Watch
+### 👀 Watch
 
+- **Claude Code, Codex, Cursor and Gemini CLI.** Track Claude Code, Codex and Cursor sessions and
+  their supported permission requests, and see Gemini CLI's sessions too (shown only: Gemini asks
+  for its own approvals). On Windows you can also see ChatGPT's response status from Chrome or Edge
+  (the bridge registers on Windows only): [ChatGPT Web setup](integrations/chatgpt-web/README.md).
 - **Every session on its own row.** Parallel Claude Code sessions — in Windows Terminal,
-  Terminal.app, iTerm2, VS Code, Cursor or anywhere else — each get a row: what it's doing, for how long, and whether it's done,
-  failed or waiting for you. A row is named after the session's title — the one you gave it with
-  `/rename`, else the one Claude Code made for it — or the folder it started in.
-- **Session detail.** A timeline of recent steps, active subagents, counters (tools, approvals, denials, automatic
-  decisions) and **Go to window**, which brings the session's terminal or editor to the front.
+  Terminal.app, iTerm2, VS Code, Cursor or anywhere else — each get a row: what it's doing, for
+  how long, and whether it's done, failed or waiting for you. A row is named after the session's
+  title — the one you gave it with `/rename`, else the one Claude Code made for it — or the folder
+  it started in.
+- **Claude Code everywhere.** Sessions from the terminal, VS Code and the **Code tab of the Claude
+  desktop app** all show on the island; the card tells you where each one runs. The desktop app
+  never runs Claude Code's `PermissionRequest` hook, so there Nobi asks from `PreToolUse` for
+  commands, edits, web fetches and MCP tools (outside plan mode, where Claude Code ignores a hook's
+  approval of them) — see [Never holds Claude Code hostage](#never-holds-claude-code-hostage) for
+  what that costs when nobody is at the screen.
+- **Session detail.** A timeline of recent steps, active subagents, counters (tools, approvals,
+  denials, automatic decisions) and **Go to window**, which brings the session's terminal or
+  editor to the front.
+- **What changed, and how much is left.** The session view lists the files each session edited,
+  with lines added and removed and the diff a click away. With the opt-in status line, it also
+  shows context use, cost, and your 5-hour and weekly plan limits: the header names whichever
+  window is nearer its cap, the compact island shows it from 80 % on, a window that has reset drops
+  out, and the last numbers outlive a restart of Nobi until they reset.
 - **Opens when it matters.** A permission request, an error or a question from Claude opens the
   island; a finished session can too, if you like. Otherwise it stays out of the way.
 - **Desktop notifications** when the island isn't open (the compact pill counts as out of sight),
   synthesised sounds, and an owl whose mood follows the work — and who dozes off after three calm
   minutes, when the island stops drawing altogether.
+- **Weekly recap.** From Monday morning on, the first time the island is free (no request waiting,
+  not paused or quiet), it shows last week's numbers from your history once: requests, allowed,
+  denied and automatic decisions, a bar a day, the busiest day, high or critical requests, your
+  median decision time and the project and tool with the most requests. **Weekly recap** in the
+  tray menu opens it any day; Settings → History switches it off. It is counted on your computer
+  and goes nowhere.
 
 ### ✋ Decide
 
@@ -113,7 +183,13 @@ needs you, it folds away into the top edge of the screen.
 - **Deny with a reason.** Claude reads your reason and carries on another way; **Deny and stop
   Claude** also ends its turn. **Hand to terminal** gives the decision back to Claude Code's own
   prompt.
-- **Many small ones at once.** When two or more LOW requests wait, a row lists them, each with its tool, and its **Allow all** button clears exactly those with one real click. Anything above LOW, anything the risk engine itself scored above LOW before a rule lowered it, and every file write or edit (a row could show its path, never its content) keeps its own card.
+- **Questions and plans on the island.** When Claude asks a multiple-choice question or wants its
+  plan approved, the card shows it: pick an answer (or write your own), approve the plan or send it
+  back with a note.
+- **Many small ones at once.** When two or more LOW requests wait, a row lists them, each with its
+  tool, and its **Allow all** button clears exactly those with one real click. Anything above LOW,
+  anything the risk engine itself scored above LOW before a rule lowered it, and every file write
+  or edit (a row could show its path, never its content) keeps its own card.
 - **A queue, not a pile-up.** Requests that arrive together line up, up to six at a time; any
   beyond that go to the terminal, so none are lost.
 
@@ -144,6 +220,95 @@ needs you, it folds away into the top edge of the screen.
 - **Search the settings.** The field over the settings tabs (`Ctrl+K`, `⌘K` on a Mac) finds a tab,
   a card or a single setting by the words the window shows, in either language and with or
   without Turkish letters (`guvenlik` finds Güvenlik); Enter or a click opens it and lights it up.
+
+### 🎧 On the island
+
+Nobi sits at the top of the screen. Click the compact island to open your agent sessions and
+cards; a permission request opens the approval card first.
+
+<p align="center"><img src="docs/media/en/idle-island.png" width="720" alt="The expanded island with the wolf mascot: five card tabs (Media, Agenda, Calendar, Weather and System), a playing track and the focus timer above the session list"></p>
+
+- **Five island tabs.** **Media** (with the focus timer), **Agenda**, **Calendar**, **Weather** and
+  **System**: click a tab, or scroll or swipe through the cards. Browse weeks with the calendar
+  arrows and see the selected city's conditions and temperature in a table.
+- **Media and focus.** The player shows what is playing, with the artwork blurred behind the card,
+  a live time bar you can click to seek, and play, pause, next and previous. It follows the system
+  media controls on Windows (Spotify, browsers…), Spotify and Music on macOS, and every MPRIS player
+  on Linux (Spotify, VLC, browsers…). The 25-minute focus timer can be paused or reset. Choose a
+  weather city and enable media under **Settings → General → Island widgets**.
+- **Agenda, calendar, weather and system.** Note what to do on a day, with an optional reminder
+  time; see busy days on the calendar; an animated forecast for the next twelve hours; and live
+  CPU, RAM and GPU load.
+
+<p align="center">
+  <img src="docs/media/en/card-agenda.png" width="49%" alt="The Agenda tab: today's notes with their times, one ticked off, and a row to add a new one">
+  <img src="docs/media/en/card-calendar.png" width="49%" alt="The Calendar tab: one week as day pills, with dots on a busy day">
+  <img src="docs/media/en/card-weather.png" width="49%" alt="The Weather tab: the city's temperature, conditions, feels-like and wind, and the next twelve hours">
+  <img src="docs/media/en/card-system.png" width="49%" alt="The System tab: processor, memory and graphics load as rings, and a minute of processor history">
+</p>
+
+- **An assistant on the island.** Press `Ctrl+Alt+Space` (or the ✦ button), write what you want
+  and send it to ChatGPT, Claude, Gemini, Perplexity, Copilot, Grok, DeepSeek or Mistral — the app
+  or website opens, and your message is on the clipboard too. **Ask here** answers on the island
+  itself with your Prompt Studio model, and slash commands (`/pause`, `/dnd`, `/focus 25`,
+  `/play` …) control Nobi from the same box.
+- **A new session from the island.** Pick **Claude Code** in the assistant (or **+** on a
+  session's detail, **Start a session** while none runs), choose the project folder and press
+  **Start**: your terminal opens there with `claude`, your text as its first message when you
+  typed one. The session then shows on the island like any other.
+- **Voice and ready-made prompts.** The 🎙 button starts your system's dictation (Windows voice
+  typing, macOS Dictation; Linux has none, so there is no button there); **Prompt ideas** gives
+  beginners about twenty fill-in-the-blanks prompts. If the Claude, ChatGPT, Perplexity or Copilot
+  app is installed, the assistant opens it instead of the browser (**Settings → General →
+  Assistant → Use installed apps**).
+
+<details>
+<summary><b>Where the assistant's message goes</b></summary>
+
+ChatGPT, Claude, Perplexity, Copilot and Grok on the web, and the ChatGPT and Perplexity apps, get
+the message as they open and may answer right away (on the web it travels in the page address, so
+your browser history keeps it); the Claude app only puts it in its text box for you to send;
+Gemini, DeepSeek, Mistral and the Copilot app open without it, so you paste it, as you do with a
+message too long for an address.
+
+The slash commands are `/pause`, `/dnd`, `/focus 25`, `/play`, `/next`, `/prev` and `/settings`
+(the media commands work even with the media card off, on a player that is already running);
+↑ and ↓ bring back earlier messages. Esc, ✕ or the shortcut close the assistant again.
+
+</details>
+
+<details>
+<summary><b>How a new session starts</b></summary>
+
+The folders of your sessions are offered, and **Other folder…** opens a picker. The session runs in
+your own shell, so your aliases and `PATH` apply; on Windows, Nobi starts `claude.exe` (or npm's
+`claude.cmd`) in a console window of its own. The message is never read as a command or as an
+option of `claude`'s: it travels in an environment variable (macOS, Linux) or as one argument
+(Windows). On Linux the terminal is `$TERMINAL` if you set one, else the first of
+x-terminal-emulator, GNOME Terminal, Ptyxis, Konsole, Xfce Terminal, kitty, Alacritty, WezTerm,
+foot and xterm; on a Mac, Terminal.
+
+</details>
+
+### 🦉 Mascots
+
+- **Seven mascots.** The owl, a wolf, a hawk, an octopus, a lion, a canary and an eagle move and
+  react the same way: they wave at a permission request, bristle at a risky one, hop when a session
+  finishes and doze when nothing is running. Choose one under **Settings → General → Appearance**;
+  it also sets the card colors and transitions. Try the reactions in the web demo.
+
+<p align="center"><img src="docs/media/en/mascots.png" width="720" alt="The seven mascots side by side, each in a different mood: the owl idle, the wolf waving at a permission request, the hawk alarmed, the octopus thinking, the lion happy, the canary delighted and the eagle puzzled"></p>
+
+- **A mascot on your desktop.** Drag the mascot anywhere on the screen with the mouse; it stays
+  where you leave it, spreads its wings while you carry it and lands with a bounce. It shares the
+  island's mood, pokes back when clicked and opens the island on a double click. Turn it on or off
+  under **Settings → General → Desktop mascot** or from the tray menu. It only shows: decisions are
+  still made on the island's card.
+- **Every decision shows on its face.** Approve, and the mascot beams, nods twice, hops with its
+  wings up and a green tick draws itself in a burst of sparkles. Deny, and it frowns, pins its ears
+  back, shakes its head and huffs while a red cross pops up.
+
+<p align="center"><img src="docs/media/en/reactions.png" width="720" alt="Six mascots reacting to decisions: the owl, wolf and canary beaming under a green tick after an approval; the owl, lion and hawk frowning under a red cross after a denial"></p>
 
 ### 🔒 Privacy
 
@@ -215,7 +380,8 @@ and Cursor use the same relay through their own hooks.
 
 ## Install
 
-> 📖 The [installation guide](docs/install.md) goes through every step in detail, plus updating,
+> [!TIP]
+> The [installation guide](docs/install.md) goes through every step in detail, plus updating,
 > uninstalling and troubleshooting.
 
 Nobi runs on **Windows 10 and 11** (64-bit), on **macOS 11 or later** (Apple silicon and
@@ -227,6 +393,16 @@ Below, `x.y.z` stands for the version you download. Since 3.0.0 each release als
 file without the version in its name (`Nobi-setup.exe`, `Nobi-macos-universal.dmg`,
 `Nobi-linux-amd64.deb`, `Nobi-linux-amd64.AppImage`), listed in `SHA256SUMS.txt` too; 2.5.0's
 are named `Nobetci-…`, and 2.4.1 and earlier have none.
+
+| System | Download | Then |
+| --- | --- | --- |
+| **Windows** 10 and 11, 64-bit | `Nobi-x.y.z-setup.exe` | Run it: it installs for your account only, with no administrator rights. |
+| **macOS** 11 or later, Apple silicon and Intel | `Nobi-x.y.z-macos-universal.dmg` | Drag the owl into **Applications**. |
+| **Linux** x86-64: Debian, Ubuntu, Mint… | `Nobi-x.y.z-linux-amd64.deb` | `sudo apt install ./Nobi-x.y.z-linux-amd64.deb` |
+| **Linux** x86-64: any distribution | `Nobi-x.y.z-linux-amd64.AppImage` | `chmod +x Nobi-*.AppImage`, then run it. |
+
+Check each download against the release's `SHA256SUMS.txt` first: the steps for each system below
+show how.
 
 ### Windows
 
@@ -307,10 +483,11 @@ the session's folder instead), and quiet in full screen doesn't notice native Wa
 Programs Nobi opens for you — links, VS Code, the file manager — still start natively on
 Wayland. The [installation guide](docs/install.md#linux) has the details.
 
-**On Linux, HIGH and CRITICAL requests are approved in the terminal.** X11 lets any program running
-as you click through the real mouse, and nothing in such a click tells it from yours, so the island
-approves only LOW and MEDIUM requests there. A HIGH or CRITICAL card says why and offers **Hand to
-terminal** (**Hand to Cursor** for a Cursor request) and **Deny**.
+> [!IMPORTANT]
+> **On Linux, HIGH and CRITICAL requests are approved in the terminal.** X11 lets any program
+> running as you click through the real mouse, and nothing in such a click tells it from yours, so
+> the island approves only LOW and MEDIUM requests there. A HIGH or CRITICAL card says why and
+> offers **Hand to terminal** (**Hand to Cursor** for a Cursor request) and **Deny**.
 
 ### Build from source
 
@@ -501,10 +678,10 @@ timeline. A hidden island costs next to nothing: the animation loop stops and th
 
 | Level | What it means | Examples |
 | --- | --- | --- |
-| **LOW** | Nothing obvious — which is *not* the same as safe. | `npm test`, `git status`, `cargo build --release`, editing `src/main.ts`, `rm old.log` |
-| **MEDIUM** | Worth a glance. | `git push origin feature`, `npm i -D left-pad`, `pip install requests`, `gh pr create`, writing outside the project folder, editing `.github/workflows/ci.yml`, `mcp__gmail__send_email` |
-| **HIGH** | Deliberate, visible or hard to undo. Press and hold to allow. | `rm -rf node_modules`, `git push --force`, `git reset --hard`, `npm publish`, `schtasks /create …`, `certutil -urlcache …`, reading `~/.ssh/id_rsa` or `.env`, writing `.git/hooks/pre-commit` or `.mcp.json`, invisible Unicode characters |
-| **CRITICAL** | Irreversible, or a classic attack shape. A longer hold. | `curl … \| bash`, `irm … \| iex`, `powershell -enc …`, `Set-MpPreference -DisableRealtimeMonitoring $true`, `vssadmin delete shadows`, `rm -rf ~`, `gh repo delete`, writing `~/.claude/settings.json`, reading a secret and sending it out in the same request |
+| 🟢 **LOW** | Nothing obvious — which is *not* the same as safe. | `npm test`, `git status`, `cargo build --release`, editing `src/main.ts`, `rm old.log` |
+| 🟡 **MEDIUM** | Worth a glance. | `git push origin feature`, `npm i -D left-pad`, `pip install requests`, `gh pr create`, writing outside the project folder, editing `.github/workflows/ci.yml`, `mcp__gmail__send_email` |
+| 🟠 **HIGH** | Deliberate, visible or hard to undo. Press and hold to allow. | `rm -rf node_modules`, `git push --force`, `git reset --hard`, `npm publish`, `schtasks /create …`, `certutil -urlcache …`, reading `~/.ssh/id_rsa` or `.env`, writing `.git/hooks/pre-commit` or `.mcp.json`, invisible Unicode characters |
+| 🔴 **CRITICAL** | Irreversible, or a classic attack shape. A longer hold. | `curl … \| bash`, `irm … \| iex`, `powershell -enc …`, `Set-MpPreference -DisableRealtimeMonitoring $true`, `vssadmin delete shadows`, `rm -rf ~`, `gh repo delete`, writing `~/.claude/settings.json`, reading a secret and sending it out in the same request |
 
 On Linux, HIGH and CRITICAL requests are approved in the terminal instead of with a hold (see
 [Linux](#linux)). The Turkish UI calls the levels DÜŞÜK, ORTA, YÜKSEK and KRİTİK.
@@ -734,10 +911,12 @@ use Do not disturb.
 
 ## Security model
 
-Nobi is a second pair of eyes, not a sandbox. The risk engine is a set of heuristics: it
-catches the obvious and the classic, a determined attacker can get past it, and LOW means
-"nothing obvious", never "safe". What it adds is visibility, friction for dangerous actions, and
-reasons you can read.
+> [!IMPORTANT]
+> Nobi is a second pair of eyes, not a sandbox. The risk engine is a set of heuristics: it catches
+> the obvious and the classic, a determined attacker can get past it, and LOW means "nothing
+> obvious", never "safe".
+
+What it adds is visibility, friction for dangerous actions, and reasons you can read.
 
 <p align="center">
   <img src="docs/media/en/settings-security.png" width="720" alt="The Safety page in Settings: the auto-allow ceiling with what each risk level needs (HIGH and CRITICAL always need you and a hold), and the risk-engine tester">
@@ -760,14 +939,20 @@ model and for how to report a vulnerability.
 
 ## FAQ
 
-**Does it slow Claude Code down, or block it?**
+<details>
+<summary><b>Does it slow Claude Code down, or block it?</b></summary>
+
 No. The relay is a small native program: it connects, hands the event over and exits, with a hard
 2-second budget — and far less in practice (**Health check** shows the round trip on your
 machine). If Nobi isn't running, the relay exits immediately. Only permission requests wait,
 and only while a card is really on your screen, for at most 110 seconds before the terminal takes
 over.
 
-**Does it send anything anywhere?**
+</details>
+
+<details>
+<summary><b>Does it send anything anywhere?</b></summary>
+
 Nobi has no telemetry, crash reports, update checks or accounts. In **Settings → Prompt Studio**,
 Ollama requests go to its local service by default; Ollama models marked **cloud** may forward them.
 If you select OpenAI and click **Improve message**, the current draft is sent to the OpenAI API.
@@ -775,19 +960,32 @@ Nobi never forwards it to the selected agent or saves it to history. The assista
 uses the same provider, and the weather card asks Open-Meteo for the city you pick. The
 [privacy policy](PRIVACY.md) lists everything.
 
-**What happens if Nobi is closed, paused or crashes?** Claude Code and Codex carry on as if Nobi
-weren't installed: with nobody listening (or the island paused), the relay exits without output and
-they ask in the terminal. Cursor asks you itself, and Gemini CLI never waits for Nobi at all. The
-one case that blocks is a Cursor hook whose relay can't run at all — see [Uninstall](#uninstall).
+</details>
 
-**What happens when I uninstall it?** On Windows the uninstaller runs `nobi.exe --remove-hooks`,
-which removes Nobi's own entries from `~/.claude/settings.json`, from Codex's and Cursor's
-`hooks.json` and from Gemini CLI's `settings.json` — each with a dated backup next to it — and
-touches nothing else. On a Mac and on Linux there is no uninstaller that can do it for you, so run
-the same command (or remove the connections in Settings) before you delete the app. See
-[Uninstall](#uninstall).
+<details>
+<summary><b>What happens if Nobi is closed, paused or crashes?</b></summary>
 
-**Does it run on macOS? Linux?**
+Claude Code and Codex carry on as if Nobi weren't installed: with nobody listening (or the island
+paused), the relay exits without output and they ask in the terminal. Cursor asks you itself, and
+Gemini CLI never waits for Nobi at all. The one case that blocks is a Cursor hook whose relay can't
+run at all — see [Uninstall](#uninstall).
+
+</details>
+
+<details>
+<summary><b>What happens when I uninstall it?</b></summary>
+
+On Windows the uninstaller runs `nobi.exe --remove-hooks`, which removes Nobi's own entries from
+`~/.claude/settings.json`, from Codex's and Cursor's `hooks.json` and from Gemini CLI's
+`settings.json` — each with a dated backup next to it — and touches nothing else. On a Mac and on
+Linux there is no uninstaller that can do it for you, so run the same command (or remove the
+connections in Settings) before you delete the app. See [Uninstall](#uninstall).
+
+</details>
+
+<details>
+<summary><b>Does it run on macOS? Linux?</b></summary>
+
 Both, yes. On macOS 11 or later the island sits below the menu bar as a panel that never steals
 focus, quiet in full screen works, and **Go to window** brings the session's app to the front
 rather than one particular window. On Linux the island runs on X11 (with a compositor) or,
@@ -795,23 +993,39 @@ through XWayland, on Wayland, where global shortcuts, **Go to window** and quiet
 only see X11 windows; the media card works with every MPRIS player. On Linux, HIGH and CRITICAL
 requests are approved in the terminal rather than on the island.
 
-**Why does macOS refuse to open it?**
+</details>
+
+<details>
+<summary><b>Why does macOS refuse to open it?</b></summary>
+
 Releases aren't notarized by Apple yet. Check the SHA-256, then open it once through **System
 Settings → Privacy & Security → Open Anyway**. The [installation guide](docs/install.md#macos)
 walks through it.
 
-**Why do SmartScreen or Defender warn about it?**
+</details>
+
+<details>
+<summary><b>Why do SmartScreen or Defender warn about it?</b></summary>
+
 The installer isn't code-signed yet, so SmartScreen has no reputation for it. Check the SHA-256
 against the release, then choose **More info → Run anyway**. If Microsoft Defender flags a
 release, please [open an issue](https://github.com/tahap0l/nobi/issues) — reporting the file to
 Microsoft as a false positive helps too.
 
-**Does it work with VS Code, Cursor, Windows Terminal, Terminal.app or iTerm2?**
+</details>
+
+<details>
+<summary><b>Does it work with VS Code, Cursor, Windows Terminal, Terminal.app or iTerm2?</b></summary>
+
 Yes. Nobi hooks into Claude Code itself, so it doesn't matter where a session runs. **Go to
 window** follows the session's process chain to the window (on a Mac, the app) it lives in, and
 opens the project folder if it can't find one.
 
-**Could Claude approve its own requests through Nobi?**
+</details>
+
+<details>
+<summary><b>Could Claude approve its own requests through Nobi?</b></summary>
+
 Not through the island: approvals must come from a physical click, the allow hotkey is off by
 default and LOW-only, and HIGH and CRITICAL need a hold — on Linux, where a program could click
 through the real mouse, they can't be approved on the island at all. But whatever an approved command starts
@@ -819,7 +1033,11 @@ runs with your rights and could, for instance, edit Claude Code's settings, rewr
 own settings or remove its hooks — which is exactly why such requests are scored CRITICAL. The
 [threat model](SECURITY.md) has the details.
 
-**In the Claude desktop app, why do commands I already allowed wait for the island?**
+</details>
+
+<details>
+<summary><b>In the Claude desktop app, why do commands I already allowed wait for the island?</b></summary>
+
 The desktop app never runs Claude Code's `PermissionRequest` hook, so Nobi asks from
 `PreToolUse`, which comes before the app's own permission check and can't see your Claude allow
 list. A request nobody answers waits up to 108 s, then the app decides as it would have. Pause
@@ -827,16 +1045,21 @@ Nobi before you leave such a session running unattended, or let LOW requests thr
 trusted project or rules. In plan mode, where Claude Code ignores a hook's approval of a command or
 an edit, Nobi leaves them to the app; Claude's questions and the plan still come to the island.
 
+</details>
+
 ## Uninstall
 
 Nobi's hooks live in other programs' settings files: `~/.claude/settings.json` for Claude Code, and
 — if you connected them — Codex's `hooks.json` (in `$CODEX_HOME`, or `~/.codex`),
 `~/.cursor/hooks.json` and Gemini CLI's `settings.json` (in `$GEMINI_CLI_HOME/.gemini`, or
-`~/.gemini`). Take them out before the app goes. While the relay is still in place, a forgotten hook
-does no harm: Claude Code and Codex ask as they always did, Cursor asks you itself and Gemini CLI
-carries on. Once the relay is deleted, though, Claude Code reports a hook error on every step
-(Gemini CLI a warning), and Cursor — whose permission hooks Nobi registers fail-closed — blocks
-every shell and MCP command until its entries are removed.
+`~/.gemini`).
+
+> [!WARNING]
+> Take these hooks out before the app goes. While the relay is still in place, a forgotten hook
+> does no harm: Claude Code and Codex ask as they always did, Cursor asks you itself and Gemini CLI
+> carries on. Once the relay is deleted, though, Claude Code reports a hook error on every step
+> (Gemini CLI a warning), and Cursor — whose permission hooks Nobi registers fail-closed — blocks
+> every shell and MCP command until its entries are removed.
 
 `nobi --remove-hooks` removes only Nobi's own entries from all four files, leaves every
 other setting and every other tool's hooks alone, and saves a dated backup next to each file
@@ -926,6 +1149,9 @@ With the dev server running:
   `&platform=linux` shows the Mac or Linux wording.
 - In the browser console, `nobi.inject({ … })` feeds the island a fake hook event.
 
+<details>
+<summary><b>Project layout</b></summary>
+
 ```text
 hook/                  nobi-hook — the relay Claude Code, Codex, Cursor and Gemini CLI run on every hook event
   src/win.rs · mac.rs · linux.rs   named pipe (Windows) / Unix socket (macOS, Linux), parent-process chain
@@ -958,6 +1184,8 @@ src/
   i18n/                Turkish and English strings
 scripts/               installer packaging, icon generator, screenshots, checks
 ```
+
+</details>
 
 | What | Windows | macOS | Linux |
 | --- | --- | --- | --- |

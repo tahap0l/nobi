@@ -145,6 +145,16 @@ itself on X11 on a virtual display. So these have not been tried in real use yet
   yanked crate as it does on a vulnerability: Dependabot's version updates leave alone the crates
   that only other crates pull in. Nobi and its relay now use the same `windows` crate as Tauri
   (0.62), so a Windows build no longer compiles nine `windows-*` crates twice.
+- **The README reads at a glance.** In both languages, nine highlights, a three-step quick start and
+  a line of contents follow the opening screenshot; the island's cards and the mascots have sections
+  of their own; the longer details (where the assistant's message goes, how a new session starts,
+  the FAQ, the project layout) fold away; and the install section has a table of the file for each
+  system. What must not be missed (on Linux, HIGH and CRITICAL are approved in the terminal; Nobi is
+  not a sandbox; take the hooks out before uninstalling) stands out as a GitHub alert, as it does in
+  the install guides, the security, contributing and Store guides and the code signing policy, and
+  the privacy and code signing policies link their English and Turkish halves.
+
+
 
 ### Security
 - **What `sort`, `uniq` and the search tools write or run is read.** `sort -o ~/.bashrc …` and

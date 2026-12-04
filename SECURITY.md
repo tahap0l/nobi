@@ -3,9 +3,13 @@
 Nobi sits between an AI coding agent and your machine, so we take reports about it seriously —
 including ones that turn out to be "only" a confusing card.
 
+**Contents** — [Reporting a vulnerability](#reporting-a-vulnerability) ·
+[Supported versions](#supported-versions) · [Threat model](#threat-model)
+
 ## Reporting a vulnerability
 
-**Please don't open a public issue, discussion or pull request for a vulnerability.**
+> [!IMPORTANT]
+> **Please don't open a public issue, discussion or pull request for a vulnerability.**
 
 Report it privately through GitHub instead: open the repository's **Security** tab and choose
 **Report a vulnerability**, or go straight to
