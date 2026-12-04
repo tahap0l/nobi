@@ -243,6 +243,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Ollama isn't running. Checking for your own account would refuse Linux's standard install,
   which runs Ollama as its own `ollama` account, so [SECURITY.md](SECURITY.md) and
   [PRIVACY.md](PRIVACY.md) now say it, and what to do on such a computer.
+- **A notebook edit says which cell, and whether it deletes one.** For a `NotebookEdit` the card
+  showed the notebook and the cell's new source, but not which cell it replaces, where an insert
+  goes, or that the request deletes a cell at all: a delete showed nothing. A line above the
+  source now says it (`── replace cell "abc" ──`, `── insert at the start ──`,
+  `── delete cell "abc" ──`, with the type of an inserted cell), the id quoted with its escapes so
+  it can't start a line of its own, and a delete is a LOW finding of its own, listed in Settings.
 
 ### Fixed
 - **Removing the OpenAI key asks first.** **Remove key** in Prompt Studio deleted the key from

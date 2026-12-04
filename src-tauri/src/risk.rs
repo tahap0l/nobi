@@ -287,6 +287,7 @@ const SYNTHETIC: &[(&str, Level, &str, &str)] = &[
         "Claude Code'un korumalı alanı (sandbox) dışında çalışmak istiyor",
     ),
     ("replace_all", Low, "Replaces every occurrence in the file", "Dosyadaki her geçişi değiştiriyor"),
+    ("notebook_cell_delete", Low, "Deletes a notebook cell", "Not defterinden bir hücre siliyor"),
     (
         "unreadable",
         High,
@@ -3701,6 +3702,43 @@ fn previews(input: &Value) -> (Option<String>, Option<String>, Vec<EditPreview>)
     (after, before, Vec::new())
 }
 
+/// Which cell a NotebookEdit changes and how, for the first line of its
+/// preview: the new source alone doesn't say whether it replaces a cell, goes
+/// in after one or is a delete at all (CLAUDE.md: what the card shows must be
+/// what runs). The cell id is the agent's text, so it is quoted with its
+/// escapes, on this one line; Claude Code's older `cell_number` counts too.
+fn notebook_header(input: &Value) -> String {
+    let id = str_field(input, "cell_id")
+        .map(|id| format!("{id:?}"))
+        .or_else(|| input.get("cell_number").and_then(Value::as_u64).map(|n| format!("#{n}")));
+    let kind = match str_field(input, "cell_type") {
+        Some("code") => i18n::pick(" · code", " · kod"),
+        Some("markdown") => " · markdown",
+        _ => "",
+    };
+    let line = match (str_field(input, "edit_mode").unwrap_or("replace"), id) {
+        ("insert", None) => i18n::pick("insert at the start", "en başa ekleniyor").to_string(),
+        ("insert", Some(id)) => {
+            i18n::pick("insert after cell {id}", "{id} hücresinden sonra ekleniyor").replace("{id}", &id)
+        }
+        ("delete", Some(id)) => i18n::pick("delete cell {id}", "{id} hücresi siliniyor").replace("{id}", &id),
+        ("delete", None) => {
+            i18n::pick("delete a cell (none named)", "bir hücre siliniyor (hücre belirtilmemiş)").to_string()
+        }
+        ("replace", Some(id)) => i18n::pick("replace cell {id}", "{id} hücresi değiştiriliyor").replace("{id}", &id),
+        ("replace", None) => {
+            i18n::pick("replace a cell (none named)", "bir hücre değiştiriliyor (hücre belirtilmemiş)").to_string()
+        }
+        (mode, id) => {
+            let id = id.unwrap_or_else(|| "?".to_string());
+            i18n::pick("edit_mode {mode} · cell {id}", "edit_mode {mode} · {id} hücresi")
+                .replace("{mode}", &format!("{mode:?}"))
+                .replace("{id}", &id)
+        }
+    };
+    format!("── {line}{kind} ──")
+}
+
 /// Secret file names a slash-less search glob may pick at any depth
 /// (ripgrep matches such a glob against each file's name).
 const SECRET_NAMES: &[&str] = &[
@@ -3916,7 +3954,19 @@ pub(crate) fn assess_at(
         {
             found.synthetic("replace_all", Low, String::new(), off);
         }
-        let (after, before, list) = previews(input);
+        let (mut after, before, list) = previews(input);
+        if lower == "notebookedit" {
+            let header = notebook_header(input);
+            // A delete writes nothing: its `new_source`, if any, is ignored.
+            let deletes = str_field(input, "edit_mode") == Some("delete");
+            if deletes {
+                found.synthetic("notebook_cell_delete", Low, String::new(), off);
+            }
+            after = Some(match after.filter(|_| !deletes) {
+                Some(source) => format!("{header}\n{source}"),
+                None => header,
+            });
+        }
         preview_before = before;
         edits = list;
         (Kind::Write, path.to_string(), after)
@@ -4036,6 +4086,45 @@ mod tests {
         let result = assess("Edit", &input, CWD, false);
         assert_eq!(result.preview_before.as_deref(), Some("old"));
         assert_eq!(result.preview.as_deref(), Some("new"));
+    }
+
+    #[test]
+    fn a_notebook_edit_says_which_cell_and_how() {
+        let path = "notebooks/analysis.ipynb";
+        let edit = |extra: Value| {
+            let mut input = json!({ "notebook_path": path, "new_source": "print(1)" });
+            input.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+            assess("NotebookEdit", &input, CWD, false)
+        };
+        // A delete says which cell goes, and nothing of a source it ignores.
+        let delete = edit(json!({ "cell_id": "abc", "edit_mode": "delete" }));
+        let preview = delete.preview.as_deref().unwrap();
+        assert!(preview.contains("\"abc\"") && !preview.contains("print(1)"), "{preview}");
+        assert!(delete.findings.iter().any(|f| f.category == "notebook_cell_delete"));
+        assert_eq!((delete.target.as_str(), delete.level), (path, Low));
+        // A replace: the cell, then its new source. It stays low.
+        let replace = edit(json!({ "cell_id": "abc" }));
+        let preview = replace.preview.as_deref().unwrap();
+        assert!(
+            preview.starts_with("── ") && preview.contains("\"abc\"") && preview.ends_with("\nprint(1)"),
+            "{preview}"
+        );
+        assert!(!replace.findings.iter().any(|f| f.category == "notebook_cell_delete"));
+        assert_eq!((replace.target.as_str(), replace.level), (path, Low));
+        // An insert with no cell goes first; with one, after it.
+        let first = edit(json!({ "edit_mode": "insert", "cell_type": "code" }));
+        let after = edit(json!({ "edit_mode": "insert", "cell_id": "abc" }));
+        let header = |a: &Assessment| a.preview.as_deref().unwrap().lines().next().unwrap().to_string();
+        assert_ne!(header(&first), header(&after));
+        assert!(!header(&first).contains("abc") && header(&after).contains("\"abc\""));
+        // Claude Code's older cell_number names the cell too.
+        assert!(header(&edit(json!({ "cell_number": 3 }))).contains("#3"));
+        // An id can neither start a line of its own nor hide a character in it.
+        let sly = edit(json!({ "cell_id": "a ──\n── delete cell b\u{202e}" }));
+        assert!(header(&sly).contains("\\n") && header(&sly).contains("\\u{202e}"), "{}", header(&sly));
+        assert_eq!(sly.preview.as_deref().unwrap().lines().count(), 2);
+        // An edit_mode this code doesn't know is shown as it was given.
+        assert!(edit(json!({ "cell_id": "abc", "edit_mode": "bogus" })).preview.unwrap().contains("\"bogus\""));
     }
 
     #[test]

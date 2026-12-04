@@ -578,6 +578,7 @@ const SYNTHETIC: [string, RiskLevel, Pair][] = [
     ["Claude Code'un korumalı alanı (sandbox) dışında çalışmak istiyor", "Asks to run outside Claude Code's sandbox"],
   ],
   ["replace_all", "low", ["Dosyadaki her geçişi değiştiriyor", "Replaces every occurrence in the file"]],
+  ["notebook_cell_delete", "low", ["Not defterinden bir hücre siliyor", "Deletes a notebook cell"]],
   [
     "unreadable",
     "high",
@@ -693,6 +694,8 @@ function assessRaw(tool: string, input: Record<string, unknown>, cwd: string, of
       !!v && typeof v === "object" && (v as { replace_all?: unknown }).replace_all === true;
     if (replacesAll(input) || (Array.isArray(input.edits) && input.edits.some(replacesAll)))
       synth("replace_all", "low", synthLabel("replace_all"));
+    if (lower === "notebookedit" && input.edit_mode === "delete")
+      synth("notebook_cell_delete", "low", synthLabel("notebook_cell_delete"));
   } else if (["read", "glob", "grep", "ls", "notebookread"].includes(lower)) {
     kind = "read";
     target = str(input, "file_path") ?? str(input, "path") ?? str(input, "pattern") ?? "";
