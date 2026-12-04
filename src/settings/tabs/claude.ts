@@ -11,7 +11,7 @@ import { icon } from "../icons";
 import { app, devParam, go, refreshBadges, rerender, type Tab } from "../nav";
 import { reviewDialog } from "../review";
 import { flush, onExternalChange, onLocalChange, same, settings, update } from "../store";
-import { button, card, checkbox, notice, pill, row, toggle } from "../ui";
+import { button, card, checkbox, notice, pill, row, stateNotice, toggle } from "../ui";
 import { AGENT_TAB, agentTabTitle, providerIcon, providerTitle } from "./ajanlar";
 
 let health: HealthReport | null = null;
@@ -166,7 +166,7 @@ function lostWarning(): HTMLElement | null {
   return h(
     "div",
     { class: "lost" },
-    notice("error", t("claude.lost", { path: claudeSettingsPath() })),
+    stateNotice("error", t("claude.lost", { path: claudeSettingsPath() })),
     h(
       "div",
       { class: "btn-row" },
@@ -250,9 +250,9 @@ function statusBlock(): HTMLElement {
       h("dd", {}, chips),
     ),
     s.readError
-      ? notice("error", t("claude.unreadable"), " ", h("span", { class: "verbatim", text: s.readError }))
+      ? stateNotice("error", t("claude.unreadable"), " ", h("span", { class: "verbatim", text: s.readError }))
       : null,
-    s.hookReady ? null : notice("error", t("err.relayMissing")),
+    s.hookReady ? null : stateNotice("error", t("err.relayMissing")),
     gitBashNote(s),
   );
 }

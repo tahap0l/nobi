@@ -26,7 +26,7 @@ import {
   openPreview,
 } from "./tabs/claude";
 import { ceilingControl, guardControls, holdControls } from "./tabs/guvenlik";
-import { button, holdKeyboard, kbd, notice, pushLayer } from "./ui";
+import { button, holdKeyboard, kbd, notice, pushLayer, stateNotice } from "./ui";
 
 const STEPS = ["welcome", "connect", "health", "safety", "done"] as const;
 type Step = (typeof STEPS)[number];
@@ -213,7 +213,7 @@ function connectStatus(): HTMLElement {
       h("span", { text: t("claude.readingStatus") }),
     );
   if (!hs) return notice("warn", t("claude.statusFailed"));
-  const relay = hs.hookReady ? null : notice("error", t("wz.connect.noRelay"));
+  const relay = hs.hookReady ? null : stateNotice("error", t("wz.connect.noRelay"));
   // Said before the install too: on this Windows profile the hooks run in Git Bash only.
   const gitBash = gitBashNote(hs);
   if (hs.installed && !hs.stale)
@@ -240,7 +240,7 @@ function connectStatus(): HTMLElement {
     return h(
       "div",
       { class: "wz-connect-box" },
-      notice("error", t("claude.unreadable"), " ", h("span", { class: "verbatim", text: hs.readError })),
+      stateNotice("error", t("claude.unreadable"), " ", h("span", { class: "verbatim", text: hs.readError })),
       button(t("claude.btn.recheck"), { kind: "primary", icon: "reset", fk: "wz:recheck", onClick: reload }),
       relay,
       gitBash,
@@ -265,7 +265,7 @@ function connectStatus(): HTMLElement {
     "div",
     { class: "wz-connect-box" },
     hooksLost()
-      ? notice("error", t("claude.lost", { path: claudeSettingsPath() }))
+      ? stateNotice("error", t("claude.lost", { path: claudeSettingsPath() }))
       : h("div", { class: "wz-status" }, icon("claude", 18), h("span", { text: t("wz.connect.none") })),
     button(hooksLost() ? t("claude.btn.reinstall") : t("claude.btn.install"), {
       kind: "primary",

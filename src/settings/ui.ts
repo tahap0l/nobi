@@ -315,6 +315,18 @@ export function notice(kind: "info" | "warn" | "error" | "ok", ...children: Chil
   );
 }
 
+/**
+ * An error that says how things stand (the relay is missing, the hooks were
+ * taken out) rather than what just went wrong. A tab's redraw builds it again
+ * at every change, so it is a note: as an alert, a screen reader would read it
+ * out once more each time.
+ */
+export function stateNotice(kind: "warn" | "error", ...children: Child[]): HTMLElement {
+  const el = notice(kind, ...children);
+  el.setAttribute("role", "note");
+  return el;
+}
+
 // ── Controls ──────────────────────────────────────────────────────────────────
 
 export interface BtnOpts {

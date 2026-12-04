@@ -347,9 +347,23 @@ function paintSave(s: SaveState) {
   paintAlerts();
 }
 
-/** The banners above the tab: a settings file that couldn't be read, a save that failed. */
+/** What the banners last said: a repaint that changes nothing leaves them, unannounced. */
+let alertsKey = "";
+
+/**
+ * The banners above the tab: a settings file that couldn't be read, a save that
+ * failed (until a save goes through, also while the next one is on its way).
+ * They are alerts, so they are put in only when what they say changes: every
+ * save state repaints, and each new alert would be read out again.
+ */
 function paintAlerts() {
-  const err = lastSave === "error" ? saveError() : null;
+  const failed = saveError();
+  // An unreadable file is already explained by the first banner.
+  const err = failed && !(loadError && failed.code === "settings_unreadable") ? failed : null;
+  const errText = err ? err.text() || t("common.saveFailed") : null;
+  const key = JSON.stringify([loadError, t("shell.loadErrorTitle"), t("shell.saveErrorTitle"), errText]);
+  if (key === alertsKey) return;
+  alertsKey = key;
   const items: HTMLElement[] = [];
   if (loadError) {
     items.push(
@@ -362,14 +376,14 @@ function paintAlerts() {
       ),
     );
   }
-  // An unreadable file is already explained above; anything else is shown as Rust said it.
-  if (err && !(loadError && err.code === "settings_unreadable")) {
+  // Anything else is shown as Rust said it.
+  if (errText !== null) {
     items.push(
       notice(
         "error",
         h("strong", { text: t("shell.saveErrorTitle") }),
         " ",
-        h("span", { class: "verbatim", text: err.text() || t("common.saveFailed") }),
+        h("span", { class: "verbatim", text: errText }),
       ),
     );
   }

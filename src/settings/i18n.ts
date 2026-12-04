@@ -634,6 +634,14 @@ const M = {
     "Relay çalıştırılıyor, pipe'a ping gönderiliyor…",
     "Running the relay and pinging the pipe…",
   ],
+  "claude.health.running@mac": [
+    "Relay çalıştırılıyor, sokete ping gönderiliyor…",
+    "Running the relay and pinging the socket…",
+  ],
+  "claude.health.running@linux": [
+    "Relay çalıştırılıyor, sokete ping gönderiliyor…",
+    "Running the relay and pinging the socket…",
+  ],
   "claude.health.pass": ["Her şey yolunda", "All good"],
   "claude.health.fail": ["Sorun var", "Something's wrong"],
   "claude.health.relayOk": ["Relay dosyası yerinde", "The relay is in place"],
@@ -665,7 +673,11 @@ const M = {
   ],
   "claude.health.noStale": ["Eski konum girdisi yok", "No entries point to an old location"],
   "claude.health.ping": ["Pipe ping: {ms} ms", "Pipe ping: {ms} ms"],
+  "claude.health.ping@mac": ["Soket ping: {ms} ms", "Socket ping: {ms} ms"],
+  "claude.health.ping@linux": ["Soket ping: {ms} ms", "Socket ping: {ms} ms"],
   "claude.health.noPing": ["Ping pipe'a ulaşmadı", "The ping never reached the pipe"],
+  "claude.health.noPing@mac": ["Ping sokete ulaşmadı", "The ping never reached the socket"],
+  "claude.health.noPing@linux": ["Ping sokete ulaşmadı", "The ping never reached the socket"],
   "claude.health.guardOk": ["Fiziksel tıklama koruması hazır", "Physical-click guard ready"],
   "claude.health.guardFail": ["Fiziksel tıklama koruması çalışmıyor", "Physical-click guard isn't working"],
   "claude.health.guardFailText": [
@@ -1813,6 +1825,14 @@ const M = {
   "wz.health.p": [
     "Relay'i Claude Code'un çalıştıracağı gibi çalıştırıp pipe üzerinden bir ping gönderiyoruz. Hiçbir şey değişmez.",
     "We run the relay exactly as Claude Code would and send a ping through the pipe. Nothing is changed.",
+  ],
+  "wz.health.p@mac": [
+    "Relay'i Claude Code'un çalıştıracağı gibi çalıştırıp soket üzerinden bir ping gönderiyoruz. Hiçbir şey değişmez.",
+    "We run the relay exactly as Claude Code would and send a ping through the socket. Nothing is changed.",
+  ],
+  "wz.health.p@linux": [
+    "Relay'i Claude Code'un çalıştıracağı gibi çalıştırıp soket üzerinden bir ping gönderiyoruz. Hiçbir şey değişmez.",
+    "We run the relay exactly as Claude Code would and send a ping through the socket. Nothing is changed.",
   ],
   "wz.health.again": ["Tekrar dene", "Run again"],
   "wz.health.needHooks": [

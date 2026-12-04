@@ -789,11 +789,19 @@ async fn hooks_health(app: AppHandle, provider: Option<agent_hooks::Provider>) -
             }
             let _ = child.wait();
             if report.roundtrip_ms.is_none() {
+                // A named pipe on Windows, a Unix socket elsewhere.
                 report.error = Some(
-                    pick(
-                        "The relay ran, but the ping never reached the pipe.",
-                        "Relay çalıştı ama ping pipe'a ulaşmadı.",
-                    )
+                    if cfg!(windows) {
+                        pick(
+                            "The relay ran, but the ping never reached the pipe.",
+                            "Relay çalıştı ama ping pipe'a ulaşmadı.",
+                        )
+                    } else {
+                        pick(
+                            "The relay ran, but the ping never reached the socket.",
+                            "Relay çalıştı ama ping sokete ulaşmadı.",
+                        )
+                    }
                     .into(),
                 );
             }

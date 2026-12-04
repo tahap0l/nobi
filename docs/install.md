@@ -310,10 +310,16 @@ Quit and restart Nobi; the relay is put back on every start. If your antivirus q
 `%LOCALAPPDATA%\Nobi\bin\nobi-hook.exe`, restore it and add an exclusion. Nobi won't
 install hooks while the relay is missing, because every hook would then fail.
 
-### Health check: the ping never reached the pipe
+### Health check: the ping never reached the pipe (or the socket)
 
 Make sure Nobi is running (the owl in the tray). Another security product may be blocking named
 pipes. If it persists, open an issue with the last lines of `%LOCALAPPDATA%\Nobi\nobi.log`.
+
+On macOS and Linux the relay talks to a Unix socket instead, and the check says *socket*: it is
+`~/Library/Application Support/Nobi/nobi.sock` on a Mac and `~/.local/state/nobi/nobi.sock` on
+Linux (`/tmp/nobi-<uid>/` when that folder can't be used). Make sure Nobi is running, then look
+at the last lines of `~/Library/Application Support/Nobi/nobi.log` or
+`~/.local/share/nobi/nobi.log`: Nobi notes there why it could not open the socket.
 
 ### Approval refused: not a physical click
 

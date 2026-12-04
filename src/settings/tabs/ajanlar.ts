@@ -12,7 +12,7 @@ import { t, tn, type MsgKey } from "../i18n";
 import { icon, type IconName } from "../icons";
 import { app, refreshBadges, rerender, type Tab, type TabId } from "../nav";
 import { reviewDialog } from "../review";
-import { button, card, notice, pill } from "../ui";
+import { button, card, notice, pill, stateNotice } from "../ui";
 
 /** The tab each agent's connection is on. */
 export const AGENT_TAB: Record<AgentProvider, TabId> = { codex: "chatgpt", cursor: "ajanlar", gemini: "ajanlar" };
@@ -318,10 +318,15 @@ function providerCard(state: ProviderState): HTMLElement {
               }),
             ),
             status.readError
-              ? notice("error", t("agents.unreadable"), " ", h("span", { class: "verbatim", text: status.readError }))
+              ? stateNotice(
+                  "error",
+                  t("agents.unreadable"),
+                  " ",
+                  h("span", { class: "verbatim", text: status.readError }),
+                )
               : null,
             // One "relay missing" is enough as a pill; this says what to do about it.
-            !status.hookReady ? notice("error", t("err.relayMissing")) : null,
+            !status.hookReady ? stateNotice("error", t("err.relayMissing")) : null,
           ),
     codex
       ? notice(status?.stale ? "warn" : "info", t(status?.stale ? "agents.codexRepair" : "agents.codexTrust"))

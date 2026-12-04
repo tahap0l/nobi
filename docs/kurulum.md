@@ -314,11 +314,17 @@ Nobi'yi kapatıp yeniden aç; relay her açılışta yerine kopyalanır. Antivir
 `%LOCALAPPDATA%\Nobi\bin\nobi-hook.exe` dosyasını karantinaya aldıysa geri yükle ve istisna
 ekle. Relay eksikken Nobi hook kurmaz, çünkü o zaman her hook hata verirdi.
 
-### Sağlık testi: "Ping pipe'a ulaşmadı"
+### Sağlık testi: "Ping pipe'a ulaşmadı" (ya da "sokete")
 
 Nobi'nin çalıştığından emin ol (tepside baykuş). Başka bir güvenlik yazılımı named pipe'ları
 engelliyor olabilir. Sorun sürerse `%LOCALAPPDATA%\Nobi\nobi.log` dosyasındaki son satırlarla
 bir issue aç.
+
+macOS ve Linux'ta relay bunun yerine bir Unix soketiyle konuşur ve test *soket* der: Mac'te
+`~/Library/Application Support/Nobi/nobi.sock`, Linux'ta `~/.local/state/nobi/nobi.sock` (o
+klasör kullanılamazsa `/tmp/nobi-<uid>/`). Nobi'nin çalıştığından emin ol, sonra
+`~/Library/Application Support/Nobi/nobi.log` ya da `~/.local/share/nobi/nobi.log` dosyasının
+son satırlarına bak: Nobi soketi neden açamadığını oraya yazar.
 
 ### Onay reddedildi: fiziksel tıklama değil
 

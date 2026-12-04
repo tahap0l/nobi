@@ -261,6 +261,16 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **Settings stop repeating their warnings to a screen reader.** The banner for a settings file
+  that couldn't be read was put in again at every save state, so one edit read it out three
+  times; a failed save's banner vanished while the next try was on its way and came back with
+  it. Both are now put in only when what they say changes (a language switch, a new error).
+  Notices that say how things stand — the relay is missing, the hooks were taken out, a file
+  can't be read — are notes rather than alerts, since every redraw of their tab builds them anew.
+- **"Socket" on a Mac and on Linux.** The health check said it pinged "the pipe" everywhere;
+  on macOS and Linux the relay talks to a Unix socket, and the check, its result and the welcome
+  wizard now say so in both languages. The troubleshooting guide says where the socket and the
+  log are there.
 - **Moving from Nöbetçi loses nothing quietly.** A file the move couldn't copy (unreadable after
   running Nöbetçi with `sudo` once, a full disk) was skipped without a word and never tried again,
   and a half-copied file kept a later try from copying it. Each file is now copied under a
