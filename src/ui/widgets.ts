@@ -1,5 +1,6 @@
 import type { OwlEmote } from "../baykus/owl";
 import { addDays, Agenda, dayKey, parseDay } from "../core/agenda";
+import { readClockTime } from "../core/clock-time";
 import { Bridge, type AgendaItem, type IslandMedia, type IslandStats, type IslandWeather, type MediaAction } from "../core/bridge";
 import { cityName } from "../core/island-widgets";
 import { Sound } from "../core/sound";
@@ -362,7 +363,16 @@ function buildAgenda(openDay: { day: string }) {
     placeholder: local("Yeni not ya da görev…", "New note or task…"),
     "aria-label": local("Not", "Note"),
   });
-  const clock = h("input", { type: "time", class: "agenda-time", "data-typing": "", "aria-label": local("Saat (isteğe bağlı)", "Time (optional)") });
+  // Typed, not the webview's own time field: that one follows the system's
+  // locale ("02:30 PM" in the Turkish UI), and the island writes 24-hour times.
+  const clock = h("input", {
+    type: "text", class: "agenda-time", "data-typing": "", maxlength: 12, autocomplete: "off", spellcheck: "false",
+    placeholder: local("SS:DD", "HH:MM"),
+    "aria-label": local("Saat (isteğe bağlı, SS:DD)", "Time (optional, HH:MM)"),
+  });
+  /** The time typed, as "HH:MM"; "" for none; null when it can't be read. */
+  const clockTime = () => readClockTime(clock.value);
+  const unreadableTime = () => local("Saati SS:DD olarak yaz, ör. 14:30.", "Write the time as HH:MM, e.g. 14:30.");
   const note = h("span", { class: "agenda-note", role: "status" });
   const save = h("button", { type: "submit", class: "agenda-save", title: local("Kaydet (Enter)", "Save (Enter)") },
     icon(LINE_ICONS.check, 13), h("span", { text: local("Kaydet", "Save") }));
@@ -411,19 +421,22 @@ function buildAgenda(openDay: { day: string }) {
   const targetDay = () => editing?.date ?? openDay.day;
   /** A time already gone by on the day being edited: its reminder can never come. */
   const pastTime = () => {
-    if (!clock.value) return false;
+    const at = clockTime();
+    if (!at) return false;
     const today = dayKey(new Date());
     const day = targetDay();
-    return day < today || (day === today && clock.value < hhmm(new Date()));
+    return day < today || (day === today && at < hhmm(new Date()));
   };
   const paintNote = (error = "") => {
     note.classList.toggle("error", !!error);
-    note.classList.toggle("warn", !error && pastTime());
+    note.classList.toggle("warn", !error && (clockTime() === null || pastTime()));
     // Reminders are desktop notifications: with them switched off in Settings,
     // the owl still reacts, but nothing would show away from the island.
-    note.textContent = error || (pastTime()
+    note.textContent = error || (clockTime() === null
+      ? unreadableTime()
+      : pastTime()
       ? local("Bu saat geçti: hatırlatma gelmez.", "That time has passed: no reminder.")
-      : !clock.value ? ""
+      : !clockTime() ? ""
       : State.settings.toastEnabled === false
         ? local("Bildirimler kapalı: hatırlatma bildirimi gelmez.", "Notifications are off: no reminder will show.")
         : local("O saatte hatırlatırım.", "I'll remind you then."));
@@ -546,12 +559,18 @@ function buildAgenda(openDay: { day: string }) {
       text.focus();
       return;
     }
+    const at = clockTime();
+    if (at === null) {
+      paintNote(unreadableTime());
+      clock.focus();
+      return;
+    }
     if (busy) return;
     busy = true;
     form.setAttribute("aria-busy", "true");
     const item: AgendaItem = editing
-      ? { ...editing, text: value, time: clock.value || null }
-      : { id: Agenda.newId(), text: value, date: openDay.day, time: clock.value || null, done: false };
+      ? { ...editing, text: value, time: at || null }
+      : { id: Agenda.newId(), text: value, date: openDay.day, time: at || null, done: false };
     try {
       await Agenda.put(item);
       closeEditor();
@@ -587,6 +606,12 @@ function buildAgenda(openDay: { day: string }) {
     }
   });
   clock.addEventListener("input", () => paintNote());
+  // Leaving the field shows what was read ("930" → "09:30").
+  clock.addEventListener("change", () => {
+    const at = clockTime();
+    if (at) clock.value = at;
+    paintNote();
+  });
   text.addEventListener("input", () => { if (note.classList.contains("error")) paintNote(); });
   cancel.addEventListener("click", () => closeEditor(true));
   add.addEventListener("click", () => openEditor(null));

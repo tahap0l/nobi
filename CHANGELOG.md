@@ -261,6 +261,15 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **The agenda's time is typed in 24 hours, in either language.** The field was the system's own,
+  which showed "02:30 PM" in the Turkish UI on an English system while the agenda lists 14:30. It
+  is now a text field that reads 14:30, 9.05, 930 or 2 pm alike, shows what it read when you
+  leave it, and says how to write a time it can't read instead of dropping it.
+- **A message that starts with "/" can be sent.** The assistant took any such message for a
+  command it didn't know. A path such as `/etc/hosts …` now goes out as written, and `//`
+  sends a message that starts with a slash; the "No such command" note says so.
+- **Picking a ready-made prompt can be undone.** It replaced what was typed with no way back;
+  Ctrl+Z (⌘Z) now brings the typed text back.
 - **A slash command runs once per Enter.** `/play`, `/next` and `/prev` ran again for every Enter
   pressed while the player was still being asked, and a held Enter ran them over and over. The
   assistant now waits for a command to finish, as it does for a message, and a held key counts

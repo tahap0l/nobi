@@ -141,6 +141,17 @@ function findCommand(text: string): { cmd: Command; arg: string } | null {
   return cmd ? { cmd, arg: m[2] } : null;
 }
 
+/**
+ * A message that starts with "/" and names no command: a path ("/etc/hosts",
+ * "/usr/bin/env …") goes out as written, and "//…" goes out with one slash;
+ * null for anything else, a command typed wrong.
+ */
+function slashMessage(text: string): string | null {
+  if (text.startsWith("//")) return text.slice(1);
+  const first = /^\/(\S*)/.exec(text)?.[1] ?? "";
+  return /[/.\\]/.test(first) ? text : null;
+}
+
 /** Commands whose name starts with what is typed after the slash. */
 function suggestions(text: string): Command[] {
   const m = /^\/(\S*)$/.exec(text.trim());
@@ -382,12 +393,21 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
     input.setSelectionRange(text.length, text.length);
   };
 
-  /** Puts `text` in the box and selects its first [placeholder]. */
+  /**
+   * Puts `text` in the box and selects its first [placeholder]. It replaces
+   * what was typed as an edit of the box, so Ctrl+Z (⌘Z) brings that back.
+   */
   const insertTemplate = (text: string) => {
-    input.value = draft = text;
     showLibrary(false);
-    input.dispatchEvent(new Event("input"));
     input.focus();
+    input.select();
+    // Typed in, the replacement joins the box's undo history (and fires its
+    // own input event); a value set from script would wipe the history.
+    if (!document.execCommand("insertText", false, text) || input.value !== text) {
+      input.value = text;
+      input.dispatchEvent(new Event("input"));
+    }
+    draft = input.value;
     const at = firstPlaceholder(text);
     if (at) input.setSelectionRange(at[0], at[1]);
     say(at ? t("as.fillIn") : "");
@@ -589,7 +609,8 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
       }
       return;
     }
-    if (text.startsWith("/")) {
+    const message = text.startsWith("/") ? slashMessage(text) : text;
+    if (message === null) {
       say(t("as.unknownCommand"), "error");
       return;
     }
@@ -601,7 +622,7 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
       say(t("as.thinkingWith", { who: hereProviderName() }));
       actions.mood("thinking");
       try {
-        const reply = await Bridge.assistantAsk(text);
+        const reply = await Bridge.assistantAsk(message);
         answerText.textContent = reply;
         answer.hidden = false;
         State.notify();
@@ -620,13 +641,13 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
       // On the clipboard first: an app that ignores the address only needs a paste.
       let copied = false;
       try {
-        await navigator.clipboard.writeText(text);
+        await navigator.clipboard.writeText(message);
         copied = true;
       } catch {
         copied = false;
       }
       try {
-        const opened = await Bridge.assistantOpen(target, text);
+        const opened = await Bridge.assistantOpen(target, message);
         const app = opened?.app ?? targetLabel(target);
         const paste = getPlatform() === "macos" ? "⌘V" : "Ctrl+V";
         // A prompt in the address may be sent as soon as the page opens (B-11):
