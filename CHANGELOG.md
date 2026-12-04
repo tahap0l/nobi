@@ -10,13 +10,20 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
 
 ## [Unreleased]
 
-**What was tested where.** Everything below was built and tested on Linux: the Rust tests, the
-front-end tests, the island and Settings in a browser, and the app itself on X11 on a virtual
-display. For Windows, the code was linted from Linux against the GNU target only
-(`x86_64-pc-windows-gnu`; releases are built with MSVC) and the installer was compiled with NSIS;
-for macOS, the relay was checked and the app type-checked with a stand-in C compiler. CI builds and
-tests all three on a pull request to `main`, which these changes have not had yet. So these have not
-been tried in real use:
+## [3.1.0] - 2026-12-04
+
+Two passes over 3.0.0 went into this release. A sweep for what was missing or wrong, across the risk
+engine, the approvals, the history, the island, Settings, accessibility, both languages, the three
+platforms, the build and the documents, brought the fixes below. A look at
+[Coucou](https://github.com/Louis-CFM/coucou) brought the new features that fit Nobi's rules, each
+written anew for Nobi: a Claude Code session started from the island, sessions named after their
+title, Gemini CLI and any other tool shown on the island, a weekly recap, plan limits at a glance
+and search in Settings.
+
+**What was tested where.** CI built all of it on Windows, macOS and Linux, ran the Rust and
+front-end tests on each, and made the Windows installer, the macOS disk image and the Linux
+packages. By hand it was tried on Linux only: the island and Settings in a browser, and the app
+itself on X11 on a virtual display. So these have not been tried in real use yet:
 
 - Windows: a session started from the island (`claude.exe` or `claude.cmd` in a console window of
   its own), the click guard after a request that arrives while Nobi starts, the contrast themes,
@@ -1644,7 +1651,8 @@ pipe relay, the reviewed-diff hook installer and the island window were adapted 
 [Coucou](https://github.com/Louis-CFM/coucou) (MIT). Everything they had, and much more, shipped
 publicly in 0.2.0.
 
-[Unreleased]: https://github.com/tahap0l/nobi/compare/v3.0.0...HEAD
+[Unreleased]: https://github.com/tahap0l/nobi/compare/v3.1.0...HEAD
+[3.1.0]: https://github.com/tahap0l/nobi/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/tahap0l/nobi/compare/v2.5.0...v3.0.0
 [2.5.0]: https://github.com/tahap0l/nobi/compare/v2.4.1...v2.5.0
 [2.4.1]: https://github.com/tahap0l/nobi/compare/v2.4.0...v2.4.1

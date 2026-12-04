@@ -30,11 +30,11 @@
     <meta name="twitter:image" content="https://tahap0l.github.io/nobi/social.png" />
     <meta name="twitter:image:alt" content="Nobi'nin adası: kritik riskli bir komut için onay kartı ve baykuş" />
     <link rel="icon" type="image/png" href="/assets/owl.png" />
-    <link rel="stylesheet" href="/styles.css?v=3.0.0" />
-    <link rel="stylesheet" href="/home-themes.css?v=3.0.0" />
-    <link rel="stylesheet" href="/mascot-motion.css?v=3.0.0" />
+    <link rel="stylesheet" href="/styles.css?v=3.1.0" />
+    <link rel="stylesheet" href="/home-themes.css?v=3.1.0" />
+    <link rel="stylesheet" href="/mascot-motion.css?v=3.1.0" />
     <title>Nobi — AI agent guard · Son karar sende</title>
-    <script src="/i18n.js?v=3.0.0"></script>
+    <script src="/i18n.js?v=3.1.0"></script>
   </head>
   <body>
     <a class="skip-link" href="#main" data-i18n="skip">İçeriğe atla</a>
@@ -67,7 +67,7 @@
         <!-- Hero: it is on screen at once, so it rises in with CSS rather than waiting for the scroll reveals. -->
         <section class="hero container">
           <div class="hero-copy">
-            <a class="release-pill rise" href="#new"><b>3.0.0</b><span data-i18n="pill">Daha keskin risk motoru, daha güvenli onaylar</span><span aria-hidden="true">→</span></a>
+            <a class="release-pill rise" href="#new"><b>3.1.0</b><span data-i18n="pill">Adadan yeni oturum, haftalık özet ve Gemini CLI</span><span aria-hidden="true">→</span></a>
             <h1 class="rise d1" data-i18n="heroTitle">Yapay zekâ kod yazsın.<br /><em>Son karar sende.</em></h1>
             <p class="hero-lede rise d2" data-i18n="heroText">Nobi, Claude Code oturumlarını (Codex ve Cursor'u da) ekranının üstündeki küçük bir adada izler. Bir izin isteği geldiğinde komutu ve riskini tek bakışta gösterir; onaylamak ya da reddetmek sana kalır.</p>
             <div class="hero-actions rise d3">
@@ -203,6 +203,18 @@
           </div>
           <div class="timeline">
             <article class="release reveal">
+              <span class="release-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-5-6-5M12 19h8"/></svg></span>
+              <div class="release-body">
+                <header><h3>3.1.0</h3><time datetime="2026-12-04" data-i18n="d310">4 Aralık 2026</time></header>
+                <ul>
+                  <li data-i18n="n310a">Adadan yeni bir Claude Code oturumu başlat; oturumlar başlıklarıyla adlanıyor</li>
+                  <li data-i18n="n310b">Gemini CLI ve başka araçlar adada görünüyor; haftalık özet, plan limitleri ve ayarlarda arama</li>
+                  <li data-i18n="n310c">Risk motoru daha çok tehlikeli komutu yakalıyor; onaylar daha sıkı</li>
+                  <li data-i18n="n310d">Windows, macOS ve Linux'ta, erişilebilirlikte ve iki dilde onlarca düzeltme</li>
+                </ul>
+              </div>
+            </article>
+            <article class="release reveal">
               <span class="release-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg></span>
               <div class="release-body">
                 <header><h3>3.0.0</h3><time datetime="2026-11-25" data-i18n="d300">25 Kasım 2026</time></header>
@@ -321,7 +333,7 @@
             <div class="eyebrow"><span class="eyebrow-dot"></span><span data-i18n="dlEyebrow">İndir</span></div>
             <h2 data-i18n="dlTitle">Nobi <em>nöbete hazır.</em></h2>
             <p data-i18n="dlIntro">Ücretsiz indir, kurulum sihirbazıyla Claude Code'a bağla, ilk izin isteğinde kararını ver.</p>
-            <p class="download-latest"><span data-i18n="dlLatest">Son sürüm</span> <b>3.0.0</b> · <time datetime="2026-11-25" data-i18n="d300">25 Kasım 2026</time> · <a href="https://github.com/tahap0l/nobi/blob/main/CHANGELOG.md" target="_blank" rel="noreferrer" data-i18n="footerChanges">Sürüm notları</a></p>
+            <p class="download-latest"><span data-i18n="dlLatest">Son sürüm</span> <b>3.1.0</b> · <time datetime="2026-12-04" data-i18n="d310">4 Aralık 2026</time> · <a href="https://github.com/tahap0l/nobi/blob/main/CHANGELOG.md" target="_blank" rel="noreferrer" data-i18n="footerChanges">Sürüm notları</a></p>
           </div>
           <div class="downloads">
             <a class="os-card reveal" data-os="windows" href="https://github.com/tahap0l/nobi/releases/latest" target="_blank" rel="noreferrer">
@@ -364,7 +376,7 @@
             <details class="reveal"><summary data-i18n="q2">Verilerim bir yere gönderiliyor mu?</summary><p data-i18n="a2">Hayır. Hesap, telemetri ya da analiz yok. Ağa yalnızca senin açtığın şeyler çıkar: Mesaj Atölyesi'nde ya da asistanın Burada sor seçeneğinde seçtiğin sağlayıcı ve şehir seçtiysen hava durumu. Asistan bir web uygulamasını ya da bağlantısıyla bir masaüstü uygulamasını açtığında mesajın, adresin içinde o servise gider ve hemen cevaplanabilir.</p></details>
             <details class="reveal"><summary data-i18n="q3">Yüksek riskli bir komut kendiliğinden onaylanabilir mi?</summary><p data-i18n="a3">Hayır. Kurallar, güvenilen projeler ve oturum izinleri en fazla orta riske kadar otomatik izin verebilir. Yüksek ve kritik istekler her zaman basılı tutmayla, gerçek bir tıklamayla onaylanır; Linux'ta ise, bir programın sahte tıklaması gerçeğinden ayırt edilemediği için, adada değil terminalde onaylanır.</p></details>
             <details class="reveal"><summary data-i18n="q4">Claude masaüstü uygulamasıyla da çalışıyor mu?</summary><p data-i18n="a4">Evet. Uygulamanın Code sekmesindeki Claude Code oturumları terminaldekiler gibi izlenir, izin istekleri de adaya gelir; ada her oturumun nerede çalıştığını yazar. Normal sohbet bölümü izlenmez.</p></details>
-            <details class="reveal"><summary data-i18n="q6">Codex ve Cursor ile de çalışıyor mu?</summary><p data-i18n="a6">Evet, ayarlardan bağladığında: Codex ve Cursor oturumları, gönderdiğin mesajlar ve desteklenen izin istekleri adada görünür. Ne kadarının desteklendiği her ajanın hook'larına bağlı; risk incelemesinin tamamı Claude Code içindir.</p></details>
+            <details class="reveal"><summary data-i18n="q6">Codex ve Cursor ile de çalışıyor mu?</summary><p data-i18n="a6">Evet, ayarlardan bağladığında: Codex ve Cursor oturumları, gönderdiğin mesajlar ve desteklenen izin istekleri adada görünür. Ne kadarının desteklendiği her ajanın hook'larına bağlı; risk incelemesinin tamamı Claude Code içindir. Gemini CLI ve bağladığın başka araçlar da adada görünür; onların izin istekleri kendilerine bırakılır.</p></details>
             <details class="reveal"><summary data-i18n="q5">Ücretli mi?</summary><p data-i18n="a5">Hayır. Nobi ücretsiz ve MIT lisanslı açık kaynak bir projedir.</p></details>
           </div>
         </section>
@@ -406,10 +418,10 @@
       </svg>
       <span class="owl-hint" data-i18n="owlHint">Tıkla, selam versin</span>
     </button>
-    <script src="/site.js?v=3.0.0" defer></script>
-    <script src="/live-demo.js?v=3.0.0" defer></script>
-    <script src="/mascot-themes.js?v=3.0.0" defer></script>
-    <script type="module" src="/mascot-engine.js?v=3.0.0"></script>
-    <script src="/home-themes.js?v=3.0.0" defer></script>
+    <script src="/site.js?v=3.1.0" defer></script>
+    <script src="/live-demo.js?v=3.1.0" defer></script>
+    <script src="/mascot-themes.js?v=3.1.0" defer></script>
+    <script type="module" src="/mascot-engine.js?v=3.1.0"></script>
+    <script src="/home-themes.js?v=3.1.0" defer></script>
   </body>
 </html>

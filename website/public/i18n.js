@@ -38,7 +38,7 @@
       nfHome: "Ana sayfaya dön", nfDemo: "Canlı demoyu aç",
 
       // Home: hero
-      pill: "Nöbetçi artık Nobi",
+      pill: "Adadan yeni oturum, haftalık özet ve Gemini CLI",
       heroTitle: "Yapay zekâ kod yazsın.<br /><em>Son karar sende.</em>",
       heroText: "Nobi, Claude Code oturumlarını (Codex ve Cursor'u da) ekranının üstündeki küçük bir adada izler. Bir izin isteği geldiğinde komutu ve riskini tek bakışta gösterir; onaylamak ya da reddetmek sana kalır.",
       download: "Ücretsiz indir", downloadFor: "{os} için indir", tryDemo: "Canlı demoyu dene",
@@ -79,6 +79,11 @@
 
       // Home: what's new
       newEyebrow: "Yenilikler", newTitle: "Her sürümde <em>biraz daha yetenekli.</em>", newAll: "Tüm sürüm notları →",
+      d310: "4 Aralık 2026",
+      n310a: "Adadan yeni bir Claude Code oturumu başlat; oturumlar başlıklarıyla adlanıyor",
+      n310b: "Gemini CLI ve başka araçlar adada görünüyor; haftalık özet, plan limitleri ve ayarlarda arama",
+      n310c: "Risk motoru daha çok tehlikeli komutu yakalıyor; onaylar daha sıkı",
+      n310d: "Windows, macOS ve Linux'ta, erişilebilirlikte ve iki dilde onlarca düzeltme",
       d300: "25 Kasım 2026",
       n300a: "Nöbetçi artık Nobi: yeni ad, aynı baykuş",
       n300b: "Ayarların, kuralların, geçmişin ve ajandan ilk açılışta kendiliğinden taşınıyor",
@@ -126,7 +131,7 @@
       q2: "Verilerim bir yere gönderiliyor mu?", a2: "Hayır. Hesap, telemetri ya da analiz yok. Ağa yalnızca senin açtığın şeyler çıkar: Mesaj Atölyesi'nde ya da asistanın Burada sor seçeneğinde seçtiğin sağlayıcı ve şehir seçtiysen hava durumu. Asistan bir web uygulamasını ya da bağlantısıyla bir masaüstü uygulamasını açtığında mesajın, adresin içinde o servise gider ve hemen cevaplanabilir.",
       q3: "Yüksek riskli bir komut kendiliğinden onaylanabilir mi?", a3: "Hayır. Kurallar, güvenilen projeler ve oturum izinleri en fazla orta riske kadar otomatik izin verebilir. Yüksek ve kritik istekler her zaman basılı tutmayla, gerçek bir tıklamayla onaylanır; Linux'ta ise, bir programın sahte tıklaması gerçeğinden ayırt edilemediği için, adada değil terminalde onaylanır.",
       q4: "Claude masaüstü uygulamasıyla da çalışıyor mu?", a4: "Evet. Uygulamanın Code sekmesindeki Claude Code oturumları terminaldekiler gibi izlenir, izin istekleri de adaya gelir; ada her oturumun nerede çalıştığını yazar. Normal sohbet bölümü izlenmez.",
-      q6: "Codex ve Cursor ile de çalışıyor mu?", a6: "Evet, ayarlardan bağladığında: Codex ve Cursor oturumları, gönderdiğin mesajlar ve desteklenen izin istekleri adada görünür. Ne kadarının desteklendiği her ajanın hook'larına bağlı; risk incelemesinin tamamı Claude Code içindir.",
+      q6: "Codex ve Cursor ile de çalışıyor mu?", a6: "Evet, ayarlardan bağladığında: Codex ve Cursor oturumları, gönderdiğin mesajlar ve desteklenen izin istekleri adada görünür. Ne kadarının desteklendiği her ajanın hook'larına bağlı; risk incelemesinin tamamı Claude Code içindir. Gemini CLI ve bağladığın başka araçlar da adada görünür; onların izin istekleri kendilerine bırakılır.",
       q5: "Ücretli mi?", a5: "Hayır. Nobi ücretsiz ve MIT lisanslı açık kaynak bir projedir.",
       ctaTitle: "Yapay zekâ çalışsın, <em>sen izle.</em>", ctaText: "Birkaç dakikada kur, ilk izin isteğinde farkı gör.",
       owlLabel: "Baykuşun başını döndür", owlHint: "Tıkla, selam versin",
@@ -155,7 +160,7 @@
       nfText: "The page you're looking for isn't here; it may have moved or been removed. You can carry on from the Nobi home page.",
       nfHome: "Back to the home page", nfDemo: "Open the live demo",
 
-      pill: "Nöbetçi is now Nobi",
+      pill: "New sessions from the island, a weekly recap and Gemini CLI",
       heroTitle: "Let AI write the code.<br /><em>You make the&nbsp;call.</em>",
       heroText: "Nobi watches your Claude Code sessions (Codex and Cursor too) from a small island at the top of your screen. When a permission request arrives, it shows the command and its risk at a glance; allowing or denying it is up to you.",
       download: "Download free", downloadFor: "Download for {os}", tryDemo: "Try the live demo",
@@ -194,6 +199,11 @@
       altSecurity: "The Safety page in the settings window",
 
       newEyebrow: "What's new", newTitle: "A little more capable <em>with every release.</em>", newAll: "All release notes →",
+      d310: "4 December 2026",
+      n310a: "Start a new Claude Code session from the island; sessions are named after their title",
+      n310b: "Gemini CLI and other tools show on the island; a weekly recap, plan limits and search in Settings",
+      n310c: "The risk engine catches more dangerous commands; approvals are stricter",
+      n310d: "Dozens of fixes on Windows, macOS and Linux, in accessibility and in both languages",
       d300: "25 November 2026",
       n300a: "Nöbetçi is now Nobi: a new name, the same owl",
       n300b: "Your settings, rules, history and agenda move over by themselves on first launch",
@@ -238,7 +248,7 @@
       q2: "Is my data sent anywhere?", a2: "No. No account, no telemetry, no analytics. Only what you switch on goes online: the provider you pick for Prompt Studio or the assistant's Here, and the weather if you choose a city. When the assistant opens a web app, or a desktop app through its link, your message travels to that service in the address and may be answered at once.",
       q3: "Can a high-risk command be approved automatically?", a3: "No. Rules, trusted projects and session grants can auto-allow up to medium risk at most. High and critical requests always need a press and hold with a real click; on Linux, where a program's fake click can't be told from a real one, they are approved in the terminal instead of on the island.",
       q4: "Does it work with the Claude desktop app?", a4: "Yes. Claude Code sessions in the app's Code tab are watched like terminal ones and their permission requests reach the island, which shows where each session runs. The regular chat isn't watched.",
-      q6: "Does it work with Codex and Cursor?", a6: "Yes, once you connect them in Settings: Codex and Cursor sessions, the prompts you send and supported permission requests show on the island. How much is covered depends on each agent's hooks; the full safety review is for Claude Code.",
+      q6: "Does it work with Codex and Cursor?", a6: "Yes, once you connect them in Settings: Codex and Cursor sessions, the prompts you send and supported permission requests show on the island. How much is covered depends on each agent's hooks; the full safety review is for Claude Code. Gemini CLI and other tools you connect show on the island too; their permission requests are left to them.",
       q5: "Does it cost anything?", a5: "No. Nobi is free, open source and MIT licensed.",
       ctaTitle: "Let AI work. <em>You keep watch.</em>", ctaText: "Set it up in a few minutes and see the difference at the first permission request.",
       owlLabel: "Make the owl turn its head", owlHint: "Click to say hello",
