@@ -936,7 +936,9 @@ function buildApproval(actions: ViewActions): ViewHost {
   const forms = new Map<string, QuestionForm>();
   const planNotes = new Map<string, string>();
   /** The boxes' heights from the stylesheet, and whether new content needs them again. */
-  const baseHeight = new Map<HTMLElement, number>();
+  // Weak: a plan's box is made anew for every plan shown, and the old one
+  // must be free to go with its DOM.
+  const baseHeight = new WeakMap<HTMLElement, number>();
   let refit = true;
 
   // ── Foot: the hints, or why something did not go through; the session grant
@@ -1013,7 +1015,20 @@ function buildApproval(actions: ViewActions): ViewHost {
     batchNote,
   );
 
-  const el = h("div", { class: "view view-approval" }, head, warning, cutBanner, scroller, foot, actionsRow, batchRow);
+  // Out of sight: what a screen reader says when another request comes up.
+  const announcer = h("div", { class: "sr-only", role: "status", "aria-live": "polite" });
+  const el = h(
+    "div",
+    { class: "view view-approval" },
+    head,
+    warning,
+    cutBanner,
+    scroller,
+    foot,
+    actionsRow,
+    batchRow,
+    announcer,
+  );
 
   let shown: Approval | null = null;
   /** The request on screen that a person can act on (C-1); null while the island is not open on it. */
@@ -1716,6 +1731,25 @@ function buildApproval(actions: ViewActions): ViewHost {
     timer.classList.toggle("urgent", left < 20_000);
   };
 
+  /**
+   * Says aloud, politely, which request came to the front: its level, who
+   * asks and for which tool — never the command, which only the card shows
+   * whole. Emptied first, so the same words for the next card are heard too.
+   */
+  const announce = (a: Approval) => {
+    const name = whoName.textContent ?? "";
+    const text =
+      a.kind === "question"
+        ? t("ap.announceQuestion", { name })
+        : a.kind === "plan"
+          ? t("ap.announcePlan", { name })
+          : t("ap.announce", { level: LEVEL_LABEL[a.risk.level], name, tool: whoTool.textContent ?? a.tool });
+    announcer.textContent = "";
+    requestAnimationFrame(() => {
+      if (shown === a) announcer.textContent = text;
+    });
+  };
+
   const render = (a: Approval, handOver: boolean) => {
     refit = true;
     endSending();
@@ -1813,6 +1847,8 @@ function buildApproval(actions: ViewActions): ViewHost {
           "li",
           { class: `lvl-${f.level}` },
           icon(LEVEL_ORDER[f.level] >= LEVEL_ORDER.high ? ICON.alert : ICON.info, 13),
+          // The colour and the icon say the level on screen; this says it aloud.
+          h("span", { class: "sr-only", text: `${LEVEL_LABEL[f.level]}: ` }),
           h("span", { text: f.label }),
         ),
       ),
@@ -1915,6 +1951,7 @@ function buildApproval(actions: ViewActions): ViewHost {
         const handOver = shown !== null;
         shown = a;
         render(a, handOver);
+        announce(a);
       } else if (shownHolds !== State.holdApprovals) {
         // Rust said this platform cannot vouch for a hold (`terminal_only`):
         // the same card, laid out without Allow.

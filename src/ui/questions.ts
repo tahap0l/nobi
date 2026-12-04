@@ -181,7 +181,9 @@ export function questionForm(input: Record<string, unknown>, hooks: QuestionForm
         ? h("div", { class: "q-text" }, revealed(q.text, "prose"))
         : h("div", { class: "q-text q-empty", text: t("q.emptyText") }),
     );
-    if (buttons.length) block.append(h("div", { class: "q-opts", role: "group" }, ...buttons));
+    // Named by its question: "Dark, toggle button" alone doesn't say what it answers.
+    const named = q.text || q.header || t("q.emptyText");
+    if (buttons.length) block.append(h("div", { class: "q-opts", role: "group", "aria-label": named }, ...buttons));
     block.append(other, added);
     el.append(block);
     sync();
