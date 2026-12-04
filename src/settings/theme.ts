@@ -6,9 +6,7 @@
 // buttons is picked for contrast: at least 4.5:1 against both ends of the
 // gradient, in every theme.
 
-import { MASCOT_THEMES, type MascotTheme } from "../core/mascot-theme";
-
-type RGB = readonly [number, number, number];
+import { MASCOT_THEMES, contrast, nudge, type MascotTheme, type RGB } from "../core/mascot-theme";
 
 const WHITE: RGB = [255, 255, 255];
 const INK: RGB = [11, 11, 14];
@@ -34,28 +32,6 @@ function rgbList(c: RGB): string {
 /** `b` mixed into `a` by `t` (0 = a, 1 = b), in sRGB like color-mix(in srgb). */
 function mix(a: RGB, b: RGB, t: number): RGB {
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-}
-
-function luminance(c: RGB): number {
-  const [r, g, b] = c.map((v) => {
-    const s = v / 255;
-    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
-/** WCAG contrast ratio. */
-export function contrast(a: RGB, b: RGB): number {
-  const la = luminance(a);
-  const lb = luminance(b);
-  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
-}
-
-/** Moves `c` toward `to` in small steps until `ok` holds (or it gets there). */
-function nudge(c: RGB, to: RGB, ok: (c: RGB) => boolean): RGB {
-  let out = c;
-  for (let i = 0; i < 40 && !ok(out); i++) out = mix(c, to, (i + 1) / 40);
-  return out;
 }
 
 export interface SettingsPalette {

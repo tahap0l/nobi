@@ -261,6 +261,13 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **Faint text is readable again.** The chosen card's tab in the island was under 4.5:1 in every
+  mascot theme where the strip's sheen lit its pill (3.2:1 in the hawk's): the pill is now opaque
+  and the label is the theme's accent, lightened only as far as it must be (4.8:1 or more in every
+  theme). Finished agenda items, the weather card's Open-Meteo credit and the settings window's
+  secondary text (shortcut help, the quiet-hours scale, rule numbers) were raised too. When quiet
+  hours, sounds or notifications are off, their settings below go grey instead of fading, since
+  they can still be changed.
 - **Keyboard focus shows on every island button and menu item.** The island's buttons fell back to
   the browser's own ring, faint on the white Allow and Send buttons and on the chosen assistant
   target; the prompt library and both menus (deny reasons, rule templates) showed focus only as a

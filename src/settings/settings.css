@@ -10,7 +10,9 @@
   --text: #f2f2f4;
   --text-2: rgba(242, 242, 244, 0.82);
   --muted: rgba(242, 242, 244, 0.58);
-  --faint: rgba(242, 242, 244, 0.38);
+  /* Secondary text (hints, scales, numbers): at least 5:1 on every surface, as
+     on the island (0.38 was 3.3:1). */
+  --faint: rgba(242, 242, 244, 0.55);
   --accent: #8b7bff;
   --accent-soft: rgba(var(--accent-rgb), 0.14);
   --low: #34d399;
@@ -2689,12 +2691,18 @@ code.path,
 }
 .quiet-box {
   padding: 2px 0 12px;
-  transition: opacity 0.15s;
+}
+/* A list whose switch is off. It stays editable, so it stays readable: the
+   colour goes (grey toggles, checks and strip), the text keeps its contrast. */
+.quiet-box,
+.sound-list,
+.toast-grid {
+  transition: filter 0.15s;
 }
 .quiet-box.dim,
 .sound-list.dim,
 .toast-grid.dim {
-  opacity: 0.45;
+  filter: grayscale(1);
 }
 .quiet-times {
   display: flex;
