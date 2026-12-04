@@ -261,6 +261,14 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **Moving from Nöbetçi loses nothing quietly.** A file the move couldn't copy (unreadable after
+  running Nöbetçi with `sudo` once, a full disk) was skipped without a word and never tried again,
+  and a half-copied file kept a later try from copying it. Each file is now copied under a
+  temporary name and renamed into place, a failure is written to the log, and the file is tried
+  again at the next starts — never over one Nobi has made since. A `settings.json` or
+  `agenda.json` that Nöbetçi kept as a symlink (a dotfiles setup) was skipped too, so Nobi
+  started with default settings and the welcome wizard; it now comes over as a link to the same
+  file (a copy of it on Windows), and a link to nothing is left behind and logged.
 - **The documents say what is true.** Building needs Node.js 22.12 or newer (what Vite 8 accepts),
   not any 22; the security policy supports the latest release instead of calling 2.4.x the latest;
   the signing notes no longer name a version that went stale; the website's privacy page says
