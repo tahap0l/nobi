@@ -132,6 +132,18 @@ impl Default for Hotkeys {
 /// The focus timer's length in minutes, lowest and highest: the island's − / +,
 /// the settings slider and the assistant's /focus keep to it as well.
 pub const FOCUS_MINUTES: (u32, u32) = (5, 180);
+/// The desktop mascot's size, percent of the default, lowest and highest: the
+/// settings slider and Ctrl + wheel on the mascot keep to it.
+pub const BUDDY_SIZE: (u32, u32) = (60, 200);
+/// The mascot's size inside the island, percent, lowest and highest.
+pub const ISLAND_MASCOT_SIZE: (u32, u32) = (80, 130);
+/// How long Allow is held for a HIGH request, ms, lowest and highest. A
+/// CRITICAL one is held at least as long as a HIGH one, and at most
+/// `HOLD_CRITICAL_MAX_MS`.
+pub const HOLD_MS: (u32, u32) = (400, 10_000);
+pub const HOLD_CRITICAL_MAX_MS: u32 = 20_000;
+/// The mascots a setting may name; mascot-theme.ts has their names and colours.
+pub const MASCOT_THEMES: &[&str] = &["owl", "wolf", "hawk", "octopus", "lion", "canary", "eagle"];
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -320,9 +332,9 @@ impl Settings {
     /// Clamps whatever came from disk or the settings window into sane ranges, so
     /// a hand-edited file cannot, say, set a zero-length hold.
     pub fn sanitized(mut self) -> Self {
-        self.buddy_size = self.buddy_size.clamp(60, 200);
+        self.buddy_size = self.buddy_size.clamp(BUDDY_SIZE.0, BUDDY_SIZE.1);
         self.focus_minutes = self.focus_minutes.clamp(FOCUS_MINUTES.0, FOCUS_MINUTES.1);
-        self.island_mascot_size = self.island_mascot_size.clamp(80, 130);
+        self.island_mascot_size = self.island_mascot_size.clamp(ISLAND_MASCOT_SIZE.0, ISLAND_MASCOT_SIZE.1);
         if !crate::assistant::is_target(&self.assistant_target) {
             self.assistant_target = "chatgpt".into();
         }
@@ -333,8 +345,8 @@ impl Settings {
         // the window shows as it is; "7:5" and "24:00" keep their meaning.
         self.quiet_from = crate::quiet::normalized(&self.quiet_from).unwrap_or_else(|| d.quiet_from.clone());
         self.quiet_to = crate::quiet::normalized(&self.quiet_to).unwrap_or_else(|| d.quiet_to.clone());
-        self.hold_ms = self.hold_ms.clamp(400, 10_000);
-        self.hold_critical_ms = self.hold_critical_ms.clamp(self.hold_ms, 20_000);
+        self.hold_ms = self.hold_ms.clamp(HOLD_MS.0, HOLD_MS.1);
+        self.hold_critical_ms = self.hold_critical_ms.clamp(self.hold_ms, HOLD_CRITICAL_MAX_MS);
         // Read in any case and spacing, and failing closed: a limit spelled any
         // other way ("off", "never", "", "high") approves nothing on its own,
         // as one that can't be read at all does (`salvage`). The default for a
@@ -342,7 +354,7 @@ impl Settings {
         let ceiling = self.auto_allow_max.trim().to_ascii_lowercase();
         self.auto_allow_max =
             if ["none", "low", "medium"].contains(&ceiling.as_str()) { ceiling } else { "none".into() };
-        if !["owl", "wolf", "hawk", "octopus", "lion", "canary", "eagle"].contains(&self.mascot_theme.as_str()) {
+        if !MASCOT_THEMES.contains(&self.mascot_theme.as_str()) {
             self.mascot_theme = d.mascot_theme;
         }
         if crate::widgets::city(&self.island_weather_city).is_none() {

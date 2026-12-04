@@ -7,7 +7,7 @@ use tauri::AppHandle;
 
 /// Cities the weather card offers: (id, latitude, longitude). The front end has
 /// their names, in Turkish and English, in `island-widgets.ts`.
-const CITIES: &[(&str, f64, f64)] = &[
+pub(crate) const CITIES: &[(&str, f64, f64)] = &[
     ("istanbul", 41.01, 28.97),
     ("ankara", 39.93, 32.86),
     ("izmir", 38.42, 27.14),

@@ -33,7 +33,8 @@ const H: f64 = 156.0;
 
 /// The window's logical size for a `buddy_size` percentage.
 fn size_for(percent: u32) -> (f64, f64) {
-    let k = f64::from(percent.clamp(60, 200)) / 100.0;
+    let (least, most) = crate::settings::BUDDY_SIZE;
+    let k = f64::from(percent.clamp(least, most)) / 100.0;
     ((W * k).round(), (H * k).round())
 }
 /// Distance from the screen corner where a first-time mascot appears.
@@ -671,7 +672,8 @@ pub fn redraw(app: &AppHandle) {
 #[tauri::command]
 pub fn buddy_resize_by(app: AppHandle, step: i32) {
     let mut s = crate::current(&app);
-    let next = (s.buddy_size as i32 + step.clamp(-50, 50)).clamp(60, 200) as u32;
+    let (least, most) = crate::settings::BUDDY_SIZE;
+    let next = (s.buddy_size as i32 + step.clamp(-50, 50)).clamp(least as i32, most as i32) as u32;
     if next != s.buddy_size {
         s.buddy_size = next;
         crate::store(&app, s);

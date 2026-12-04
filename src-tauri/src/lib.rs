@@ -9,6 +9,8 @@ mod agent_hooks;
 mod assistant;
 mod audit;
 mod buddy;
+#[cfg(test)]
+mod contract;
 mod focus;
 mod hooks;
 mod hotkeys;
@@ -1707,7 +1709,7 @@ mod tests {
     }
 
     /// The commands `run()` registers, read from this file.
-    fn registered_commands() -> Vec<String> {
+    pub(super) fn registered_commands() -> Vec<String> {
         let src = include_str!("lib.rs");
         let open = "generate_handler![";
         let start = src.find(open).expect("run() registers its commands") + open.len();

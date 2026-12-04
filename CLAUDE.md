@@ -5,7 +5,7 @@ black island at the top of the screen shows Claude Code sessions and lets the us
 approve permission requests, each scored by a risk engine.
 
 ## Build & test
-- `npm test` — Rust unit tests (risk engine, rules, history, relay, decision rules, quiet hours). Run after any change to `src-tauri/src/*.rs` or `hook/`. Builds on all three OSes; on Linux it needs the WebKitGTK, libxi and libdbus dev packages (see README).
+- `npm test` — Rust unit tests (risk engine, rules, history, relay, decision rules, quiet hours). Run after any change to `src-tauri/src/*.rs` or `hook/`. It also runs `contract.rs`, which reads the TypeScript: run it after changing a command or its wrapper (`src/core/bridge.ts`, `src/settings/api.ts`), the window that calls it, or a value both sides keep (settings fields and defaults, limits, event/city/mascot lists). Builds on all three OSes; on Linux it needs the WebKitGTK, libxi and libdbus dev packages (see README).
 - `npx tsc --noEmit` — typecheck the front end.
 - `npm run check:invisible` and `npm run check:dom` — the repository scans CI runs: no invisible or bidi characters in any tracked file, no markup written into a page.
 - `npm run test:ts` — front-end tests (`tests/*.test.mjs`, Node's own test runner on the TypeScript sources, no build; Node 22.18 or newer). Pure modules only: anything that reads `import.meta.env` at load time can't be imported. Includes the Turkish/English parity check of every `defineMessages` table.

@@ -63,6 +63,19 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
   regular file on a local disk is opened.
 
 ### Changed
+- **Tests: the pages and Rust are checked against each other.** `npm test` reads both sides' sources
+  (`src-tauri/src/contract.rs`). Every function in `core/bridge.ts` and `settings/api.ts` has to
+  name a command `run()` registers, send only keys that command reads, and leave out only what it
+  takes as an `Option`; every command has such a function. Each window may call exactly the commands
+  its pages call, followed from its HTML page down the imports. And the values both sides keep a
+  copy of are compared: the decision window (and that the relay waits longer), the hook events, the
+  weather cities, the mascots, the deny reasons in both languages, the hold, focus and mascot-size
+  limits, and every field and default of the settings and of what the pages learn at start. A rename
+  on one side used to show up only as a refused call or a silent `null` in the app. Tests now also
+  hold what an allow needs (which levels ask for a hold, when a click must be physical, where
+  **Don't ask again** counts, what one press of the batch row allows) and the relay socket's
+  promises on macOS and Linux (a private folder that has to be a folder, a socket only this account
+  can open, never served twice).
 - **Builds: the website is checked on every pull request, and Tauri moves as one.** CI now builds
   the website (its pages, the mascot engine and the live demo's island) and fails if a page is
   missing, and `tsc` type-checks `website/` too; before, a change that broke only the website
