@@ -33,6 +33,9 @@
 // A hook preview with nothing to change says "No change." and has no backup,
 // as hooks.rs does.
 // ?applyError=1: every hook write fails, as a file that can't be written does.
+// ?ioError=1: exporting or clearing the history and exporting or importing the
+// settings fail with the system's own words, as a file that can't be written
+// or read does.
 // In the console: __mockStale() makes the next hook write fail as a stale preview;
 // __mockRemoveHooks() removes every hook connection behind the window's back.
 
@@ -1577,6 +1580,9 @@ export function createMockApi(): Api {
   /** The next hook write fails as if the file changed after the preview. */
   let staleNext = false;
   const applyError = q.get("applyError") === "1";
+  const ioError = q.get("ioError") === "1";
+  /** An io::Error as Rust's `to_string` gives it on Linux and macOS: English only. */
+  const ioRefused = () => new Error("Permission denied (os error 13)");
   const writeRefused = () =>
     new Error(L(["Dosya yazılamadı: erişim reddedildi (os error 5)", "The file couldn't be written: access denied (os error 5)"]));
   const backupPath = (file: string) => (noFile ? null : `${file}.nobi-2026-10-01-1432.bak`);
@@ -2061,17 +2067,23 @@ export function createMockApi(): Api {
     },
     auditClear: async () => {
       await delay(80);
+      if (ioError) throw ioRefused();
       history = [];
       emit("history-changed", null);
     },
     auditExport: async (_f: AuditFilter, format: "csv" | "json", separator: CsvSeparator = ",") => {
       if (histUnreadable) throw new Error(L(["Geçmiş okunamadı: ", "The history couldn't be read: "]) + histUnreadable);
       console.info("[mock] auditExport", format, format === "csv" ? `separator ${separator}` : "");
+      if (ioError) throw ioRefused();
       return `${HOME}\\Downloads\\nobi-history-2026-10-01-14-32-05.${format}`;
     },
     // Rust writes a "nobiSettings": 1 marker into the export.
-    settingsExport: async () => `${HOME}\\Desktop\\nobi-settings.json`,
+    settingsExport: async () => {
+      if (ioError) throw ioRefused();
+      return `${HOME}\\Desktop\\nobi-settings.json`;
+    },
     settingsImport: async () => {
+      if (ioError) throw ioRefused();
       // Rust refuses JSON that isn't a Nobi settings file (Claude's own settings.json, say).
       if (importBad) throw new Error("not_nobi_settings");
       emit("settings-changed", settings);

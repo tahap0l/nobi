@@ -1571,6 +1571,8 @@ const M = {
   "hist.projectAria": ["Proje", "Project"],
   "hist.reset": ["Sıfırla", "Reset"],
   "hist.readFailed": ["Geçmiş okunamadı.", "Couldn't read the history."],
+  "hist.exportFailed": ["Geçmiş dışa aktarılamadı. {why}", "Couldn't export the history. {why}"],
+  "hist.clearFailed": ["Geçmiş temizlenemedi. {why}", "Couldn't clear the history. {why}"],
   "hist.readFailedErr": [
     "Geçmiş okunamadı — kayıtlar silinmedi, yalnızca şu an okunamıyor: {err}",
     "Couldn't read the history — nothing was deleted, it just can't be read right now: {err}",
@@ -1724,6 +1726,8 @@ const M = {
     "Back to the defaults. Your hooks were left in place.",
   ],
   "about.resetFailed": ["Sıfırlanamadı. {why}", "Couldn't reset. {why}"],
+  "about.exportFailed": ["Ayarlar dışa aktarılamadı. {why}", "Couldn't export the settings. {why}"],
+  "about.importFailed": ["Ayarlar içe aktarılamadı. {why}", "Couldn't import the settings. {why}"],
   "about.resetUnsaved": [
     "Şimdilik sıfırlandı: varsayılanlar Nobi yeniden başlayana kadar geçerli, ama kaydedilmedi. {why}",
     "Reset for now: the defaults are in effect until Nobi restarts, but they weren't saved. {why}",

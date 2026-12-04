@@ -261,6 +261,18 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **A shortcut's row no longer says "Saving…" for good.** When the settings file couldn't be
+  written, the shortcut was registered all the same but its row kept "Saving…" until the tab was
+  opened again. The row now says whether the shortcut was registered, or why not, either way.
+- **Failed exports, imports and clears say what failed.** Exporting or clearing the history and
+  exporting or importing the settings showed only the system's own error, in English on a Mac
+  and on Linux, with nothing saying which of them failed. Each now starts with what couldn't be
+  done, in Turkish or English, and keeps the system's words after it; a failed clear shows beside
+  its button instead of at the top of the list.
+- **The history's hover marks a target it cuts short.** It showed the first 400 characters of a
+  long command without a sign that more followed, and could cut a character such as an emoji in
+  half. It now cuts between whole characters and ends with "…"; the entry's details show all of
+  it.
 - **Risk categories count what is really off.** Security counted every id in the off list, so a
   locked category, or one that no longer exists, showed as "1 category off" with nothing off,
   and a group's "N off" stayed as it was after a switch until the page was drawn again. The

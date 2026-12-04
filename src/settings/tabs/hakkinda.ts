@@ -154,7 +154,7 @@ function render(): HTMLElement {
                 ? { kind: "ok", key: "common.savedPath", path }
                 : { kind: "info", key: "about.exportCancelled" };
             } catch (err) {
-              message = { kind: "error", err };
+              message = { kind: "error", key: "about.exportFailed", err };
             }
             showMessage();
           },
@@ -177,7 +177,7 @@ function render(): HTMLElement {
               // already put them on screen.
               message = appliedButUnsaved(err)
                 ? { kind: "warn", key: "about.importUnsaved", err }
-                : { kind: "error", err };
+                : { kind: "error", key: "about.importFailed", err };
             }
             showMessage();
           },

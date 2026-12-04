@@ -70,6 +70,8 @@ const st = {
   offset: 0,
   showTable: false,
   exportMsg: null as Msg | null,
+  /** A failed clear, shown beside the button that tried it. */
+  clearMsg: null as Msg | null,
   stale: true,
   // Stats and pages load on their own counters: a page asked for while the
   // stats are still loading must not throw the stats away.
@@ -179,8 +181,13 @@ function paintLoading() {
   document.querySelectorAll(".hist-live").forEach((el) => el.classList.toggle("loading", st.loading));
 }
 
+/**
+ * An error is said with what failed first ("Couldn't export the history.") and
+ * the system's own words after it, put together at each drawing so the lead
+ * follows the language.
+ */
 function msgView(m: Msg): HTMLElement {
-  const text = m.key ? t(m.key, m.vars) : errText(m.err);
+  const text = m.key ? t(m.key, m.err === undefined ? m.vars : { ...m.vars, why: errText(m.err) }) : errText(m.err);
   return notice(m.kind, h("span", { class: "verbatim", text }));
 }
 
@@ -278,6 +285,9 @@ function topFindings(s: AuditStats | null): [string, number][] {
  * lines could make a recorded command read as another one. They are shown
  * with the approval card's markers (src/ui/reveal.ts).
  */
+/** How much of a target the row's hover shows (a native tooltip, not a page). */
+const HOVER_CHARS = 400;
+
 const REVEAL_WORDS: RevealWords = {
   get hidden() {
     return t("hist.hiddenChar");
@@ -659,8 +669,11 @@ function table(): HTMLElement {
     const level = asLevel(e.level);
     const engine = engineOf(e);
     const by = byLabel(e.by);
-    // The whole tool name and target on hover; the cell shows what fits.
-    const full = [e.tool, revealedText(e.target || note, REVEAL_WORDS).slice(0, 400)].filter(Boolean).join("\n");
+    // The tool name and the start of the target on hover, cut between whole
+    // characters and marked when cut; the cell shows what fits, the drawer all.
+    const target = Array.from(revealedText(e.target || note, REVEAL_WORDS));
+    const shown = target.length > HOVER_CHARS ? `${target.slice(0, HOVER_CHARS).join("")}…` : target.join("");
+    const full = [e.tool, shown].filter(Boolean).join("\n");
     const tr = h(
       "tr",
       { tabindex: "0", "data-fk": `hrow:${e.id}` },
@@ -837,7 +850,7 @@ async function doExport(fmt: "csv" | "json") {
       ? { kind: "ok", key: "common.savedPath", vars: { path } }
       : { kind: "info", key: "hist.exportCancelled" };
   } catch (err) {
-    st.exportMsg = { kind: "error", err };
+    st.exportMsg = { kind: "error", key: "hist.exportFailed", err };
   }
   rerender("gecmis");
   sayMsg(st.exportMsg);
@@ -946,16 +959,20 @@ function render(): HTMLElement {
           try {
             await api.auditClear();
             st.offset = 0;
+            st.clearMsg = null;
             st.exportMsg = { kind: "ok", key: "hist.cleared" };
             await loadAll();
             sayMsg(st.exportMsg);
           } catch (err) {
-            st.exportMsg = { kind: "error", err };
+            st.clearMsg = { kind: "error", key: "hist.clearFailed", err };
             rerender("gecmis");
+            // The page's last line: brought up, not left under the window's edge.
+            document.querySelector("[data-clear-msg]")?.scrollIntoView({ block: "nearest" });
           }
         },
       }),
     ),
+    st.clearMsg ? h("div", { "data-clear-msg": "" }, msgView(st.clearMsg)) : null,
   );
 }
 

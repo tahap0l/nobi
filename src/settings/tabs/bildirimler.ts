@@ -10,7 +10,7 @@ import { api } from "../api";
 import { t, type MsgKey } from "../i18n";
 import { icon } from "../icons";
 import { announce, app, rerender, type Tab } from "../nav";
-import { onSaved, settings, update } from "../store";
+import { onSaveState, onSaved, settings, update } from "../store";
 import { button, card, checkbox, fmtMinutes, fmtPct, kbd, notice, row, select, slider, toggle } from "../ui";
 
 const SOUNDS: SoundName[] = ["approval", "danger", "finish", "error", "hoot", "allow", "deny", "peek", "open", "close"];
@@ -23,6 +23,8 @@ const HOTKEYS: (keyof Hotkeys)[] = ["toggle", "assistant", "deny", "allow", "dnd
 
 let statuses: HotkeyStatus[] | null = null;
 let hotkeysDirty = false;
+/** The last save with a shortcut edit in it failed. */
+let hotkeysSaveFailed = false;
 /** Key of the last test-notification result, so it follows a language switch. */
 let testResult: MsgKey | null = null;
 
@@ -31,10 +33,19 @@ async function loadStatuses() {
   rerender("bildirimler");
 }
 
-onSaved(() => {
-  if (!hotkeysDirty) return;
+// A failed save registers the shortcuts all the same: lib.rs apply_settings
+// applies them before it writes settings.json (save_failed, settings_unreadable).
+// So the statuses are read again after either outcome, and a row whose edit
+// never reached Rust says the save failed instead of "Saving…" for good.
+function afterSave(failed: boolean) {
+  if (!hotkeysDirty && !hotkeysSaveFailed) return;
   hotkeysDirty = false;
+  hotkeysSaveFailed = failed;
   window.setTimeout(() => void loadStatuses(), 300);
+}
+onSaved(() => afterSave(false));
+onSaveState((state) => {
+  if (state === "error") afterSave(true);
 });
 
 // ── Recorder ──────────────────────────────────────────────────────────────────
@@ -310,6 +321,8 @@ function hotkeysCard(): HTMLElement {
             h("span", { class: "verbatim", text: st.error ?? t("hk.failed") }),
           );
     } else if (accel && hotkeysDirty) status = h("span", { class: "hk-status muted" }, t("common.saving"));
+    else if (accel && hotkeysSaveFailed)
+      status = h("span", { class: "hk-status bad" }, icon("warn", 13), t("common.saveFailed"));
     return h(
       "div",
       { class: `hk-row${action === "allow" ? " hk-allow" : ""}` },
