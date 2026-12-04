@@ -63,6 +63,13 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
   regular file on a local disk is opened.
 
 ### Changed
+- **The island's cards speak through the message tables.** The focus, agenda, calendar, weather,
+  system and media cards and their tabs took their 90-odd strings from a helper of their own; they
+  are in `src/i18n/island.ts` now, where the Turkish/English check covers them and a Mac can word
+  one its own way: with nothing playing, the music card there names Spotify and Music, the two
+  players Nobi reads on a Mac. The weather card's tint follows the condition's kind instead of its
+  English name, and the music card's long macOS permission hint now shows whole on hover (the line
+  after the one that set it cleared it again).
 - **Tests: the pages and Rust are checked against each other.** `npm test` reads both sides' sources
   (`src-tauri/src/contract.rs`). Every function in `core/bridge.ts` and `settings/api.ts` has to
   name a command `run()` registers, send only keys that command reads, and leave out only what it

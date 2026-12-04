@@ -2662,11 +2662,11 @@ mark.lvl-critical { background: #f4505e; }
   transition: background 0.6s;
 }
 .island-weather { isolation: isolate; }
-.island-weather[data-kind^="clear"]::before, .island-weather[data-kind^="mainly"]::before, .island-weather[data-kind^="partly"]::before {
+.island-weather[data-kind^="clear"]::before, .island-weather[data-kind^="mostly"]::before, .island-weather[data-kind^="partly"]::before {
   background: radial-gradient(ellipse at 12% 30%, #ffb34740, transparent 60%), linear-gradient(120deg, #3a7bd51f, transparent);
 }
 .island-weather[data-kind$="night"]::before { background: radial-gradient(ellipse at 12% 30%, #8f8cff38, transparent 60%), linear-gradient(120deg, #1b2a5a55, transparent); }
-.island-weather[data-kind^="rain"]::before, .island-weather[data-kind^="drizzle"]::before, .island-weather[data-kind^="thunder"]::before {
+.island-weather[data-kind^="rain"]::before, .island-weather[data-kind^="drizzle"]::before, .island-weather[data-kind^="storm"]::before {
   background: radial-gradient(ellipse at 12% 30%, #6aa9ff33, transparent 60%), linear-gradient(120deg, #33415555, transparent);
 }
 .island-weather[data-kind^="snow"]::before { background: radial-gradient(ellipse at 12% 30%, #ffffff30, transparent 60%), linear-gradient(120deg, #cfe3ff22, transparent); }

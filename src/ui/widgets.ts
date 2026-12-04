@@ -8,9 +8,8 @@ import { State } from "../core/state";
 import { fmtNum, fmtPercent, getLang } from "../i18n/core";
 import { t } from "../i18n/island";
 import { h, icon } from "./dom";
-import { weatherIcon, weatherLabel } from "./weather-icon";
+import { weatherIcon, weatherKind, weatherLabel } from "./weather-icon";
 
-const local = (tr: string, en: string) => getLang() === "tr" ? tr : en;
 const SVG_NS = "http://www.w3.org/2000/svg";
 const MEDIA_ICONS = {
   previous: "M4 4h2v12H4zm3 6 9-6v12z",
@@ -38,11 +37,11 @@ const LINE_ICONS = {
   check: "M5 12.5l4.5 4.5L19 7.5",
 } as const;
 const DASHBOARD_TABS = [
-  ["media", "Medya", "Media", LINE_ICONS.music],
-  ["agenda", "Ajanda", "Agenda", LINE_ICONS.agenda],
-  ["calendar", "Takvim", "Calendar", LINE_ICONS.calendar],
-  ["weather", "Hava", "Weather", LINE_ICONS.sun],
-  ["system", "Sistem", "System", LINE_ICONS.chip],
+  ["media", "w.tab.media", LINE_ICONS.music],
+  ["agenda", "w.tab.agenda", LINE_ICONS.agenda],
+  ["calendar", "w.tab.calendar", LINE_ICONS.calendar],
+  ["weather", "w.tab.weather", LINE_ICONS.sun],
+  ["system", "w.tab.system", LINE_ICONS.chip],
 ] as const;
 type PageKey = (typeof DASHBOARD_TABS)[number][0];
 
@@ -243,17 +242,17 @@ function buildFocus() {
   const gauge = ring(64, 5, "focus-ring");
   const time = h("strong", { class: "focus-time" });
   const toggle = h("button", { type: "button", class: "focus-play" });
-  const minus = h("button", { type: "button", class: "focus-step", title: local("5 dk azalt", "5 min less"),
-    "aria-label": local("5 dk azalt", "5 min less") }, icon(LINE_ICONS.minus, 11));
-  const plus = h("button", { type: "button", class: "focus-step", title: local("5 dk artır", "5 min more"),
-    "aria-label": local("5 dk artır", "5 min more") }, icon(LINE_ICONS.plus, 11));
+  const minus = h("button", { type: "button", class: "focus-step", title: t("w.focus.less"),
+    "aria-label": t("w.focus.less") }, icon(LINE_ICONS.minus, 11));
+  const plus = h("button", { type: "button", class: "focus-step", title: t("w.focus.more"),
+    "aria-label": t("w.focus.more") }, icon(LINE_ICONS.plus, 11));
   const length = h("span", { class: "focus-length", "aria-live": "polite" });
-  const reset = h("button", { type: "button", class: "focus-step", title: local("Sayacı sıfırla", "Reset timer"),
-    "aria-label": local("Sayacı sıfırla", "Reset timer") }, icon(LINE_ICONS.reset, 11));
+  const reset = h("button", { type: "button", class: "focus-step", title: t("w.focus.reset"),
+    "aria-label": t("w.focus.reset") }, icon(LINE_ICONS.reset, 11));
   // The button comes after the dial: it sits on top of the ring's corner, and
   // a click anywhere on it is its own (G-3).
   const el = h("div", { class: "island-card island-card-focus" },
-    h("span", { class: "island-card-label", text: local("Odak", "Focus") }),
+    h("span", { class: "island-card-label", text: t("w.focus.title") }),
     h("div", { class: "focus-dial" }, gauge.svg, time),
     h("div", { class: "focus-row" }, minus, length, plus, reset),
     toggle);
@@ -292,15 +291,15 @@ function buildFocus() {
     minus.hidden = plus.hidden = running || paused || done;
     reset.hidden = !(running || paused || done);
     const status = done
-      ? local("süre doldu", "time's up")
-      : running ? local("odakta", "focusing") : paused ? local("duraklatıldı", "paused") : local(`${focusMinutes()} dk`, `${focusMinutes()} min`);
+      ? t("w.focus.done")
+      : running ? t("w.focus.running") : paused ? t("w.focus.paused") : t("time.min", { n: focusMinutes() });
     if (length.textContent !== status) length.textContent = status;
     const next = running ? "pause" : "play";
     if (glyph !== next) {
       glyph = next;
       toggle.replaceChildren(mediaIcon(next));
     }
-    const action = running ? local("Sayacı duraklat", "Pause timer") : paused ? local("Sayaca devam et", "Resume timer") : local("Sayacı başlat", "Start timer");
+    const action = running ? t("w.focus.pause") : paused ? t("w.focus.resume") : t("w.focus.start");
     toggle.title = action;
     toggle.setAttribute("aria-label", action);
   }
@@ -339,9 +338,9 @@ function buildFocus() {
 function agendaError(err: unknown): string {
   const raw = (err instanceof Error ? err.message : String(err ?? "")).replace(/^Error:\s*/, "").trim();
   if (raw === "agenda_full") {
-    return local("Ajanda dolu: önce eski ya da bitmiş kayıtları sil.", "The agenda is full: delete old or finished items first.");
+    return t("w.agenda.full");
   }
-  if (!raw || raw.startsWith("save_failed")) return local("Ajanda kaydedilemedi.", "Couldn't save the agenda.");
+  if (!raw || raw.startsWith("save_failed")) return t("w.agenda.saveFailed");
   // Rust's own messages already come in the app's language.
   return raw;
 }
@@ -360,24 +359,24 @@ function buildAgenda(openDay: { day: string }) {
   // gives the island the keyboard, and it keeps it while the focus stays inside.
   const text = h("input", {
     type: "text", class: "agenda-input", maxlength: 200, "data-typing": "", enterkeyhint: "done",
-    placeholder: local("Yeni not ya da görev…", "New note or task…"),
-    "aria-label": local("Not", "Note"),
+    placeholder: t("w.agenda.placeholder"),
+    "aria-label": t("w.agenda.note"),
   });
   // Typed, not the webview's own time field: that one follows the system's
   // locale ("02:30 PM" in the Turkish UI), and the island writes 24-hour times.
   const clock = h("input", {
     type: "text", class: "agenda-time", "data-typing": "", maxlength: 12, autocomplete: "off", spellcheck: "false",
-    placeholder: local("SS:DD", "HH:MM"),
-    "aria-label": local("Saat (isteğe bağlı, SS:DD)", "Time (optional, HH:MM)"),
+    placeholder: t("w.agenda.timePlaceholder"),
+    "aria-label": t("w.agenda.time"),
   });
   /** The time typed, as "HH:MM"; "" for none; null when it can't be read. */
   const clockTime = () => readClockTime(clock.value);
-  const unreadableTime = () => local("Saati SS:DD olarak yaz, ör. 14:30.", "Write the time as HH:MM, e.g. 14:30.");
+  const unreadableTime = () => t("w.agenda.badTime");
   const note = h("span", { class: "agenda-note", role: "status" });
-  const save = h("button", { type: "submit", class: "agenda-save", title: local("Kaydet (Enter)", "Save (Enter)") },
-    icon(LINE_ICONS.check, 13), h("span", { text: local("Kaydet", "Save") }));
-  const cancel = h("button", { type: "button", class: "agenda-cancel", title: local("Vazgeç (Esc)", "Cancel (Esc)"),
-    "aria-label": local("Vazgeç", "Cancel") }, icon(LINE_ICONS.close, 12));
+  const save = h("button", { type: "submit", class: "agenda-save", title: t("w.agenda.saveTitle") },
+    icon(LINE_ICONS.check, 13), h("span", { text: t("w.agenda.save") }));
+  const cancel = h("button", { type: "button", class: "agenda-cancel", title: t("w.agenda.cancelTitle"),
+    "aria-label": t("w.agenda.cancel") }, icon(LINE_ICONS.close, 12));
   const editorTitle = h("span", { class: "agenda-editor-title" });
   // The editor covers the whole card, so the note and its time get the room
   // they need (dashboard#8); it adds a note or changes one (dashboard#21).
@@ -385,11 +384,11 @@ function buildAgenda(openDay: { day: string }) {
     h("div", { class: "agenda-editor-head" }, editorTitle, cancel),
     text,
     h("div", { class: "agenda-editor-row" }, clock, note, save));
-  const add = h("button", { type: "button", class: "agenda-new", "data-typing": "", title: local("Not ya da görev ekle", "Add a note or task") },
-    icon(LINE_ICONS.plus, 12), h("span", { text: local("Ekle", "Add") }));
+  const add = h("button", { type: "button", class: "agenda-new", "data-typing": "", title: t("w.agenda.addTitle") },
+    icon(LINE_ICONS.plus, 12), h("span", { text: t("w.agenda.add") }));
   const el = h("div", { class: "island-agenda" },
     h("div", { class: "agenda-side" },
-      h("div", { class: "agenda-head" }, move(-1, local("Önceki gün", "Previous day")), title, move(1, local("Sonraki gün", "Next day"))),
+      h("div", { class: "agenda-head" }, move(-1, t("w.agenda.prevDay")), title, move(1, t("w.agenda.nextDay"))),
       count,
       add),
     list,
@@ -403,9 +402,9 @@ function buildAgenda(openDay: { day: string }) {
 
   const dayName = (key: string) => {
     const today = dayKey(new Date());
-    if (key === today) return local("Bugün", "Today");
-    if (key === addDays(today, 1)) return local("Yarın", "Tomorrow");
-    if (key === addDays(today, -1)) return local("Dün", "Yesterday");
+    if (key === today) return t("w.today");
+    if (key === addDays(today, 1)) return t("w.agenda.tomorrow");
+    if (key === addDays(today, -1)) return t("w.agenda.yesterday");
     return new Intl.DateTimeFormat(getLang(), { weekday: "short", day: "numeric", month: "short" }).format(parseDay(key));
   };
 
@@ -435,17 +434,17 @@ function buildAgenda(openDay: { day: string }) {
     note.textContent = error || (clockTime() === null
       ? unreadableTime()
       : pastTime()
-      ? local("Bu saat geçti: hatırlatma gelmez.", "That time has passed: no reminder.")
+      ? t("w.agenda.past")
       : !clockTime() ? ""
       : State.settings.toastEnabled === false
-        ? local("Bildirimler kapalı: hatırlatma bildirimi gelmez.", "Notifications are off: no reminder will show.")
-        : local("O saatte hatırlatırım.", "I'll remind you then."));
+        ? t("w.agenda.noToasts")
+        : t("w.agenda.willRemind"));
     // The note wraps (a refusal is a sentence or two); the whole of it on hover too.
     note.title = note.textContent ?? "";
   };
 
   const paintEditorTitle = () => {
-    editorTitle.textContent = `${dayName(targetDay())} · ${editing ? local("düzenle", "edit") : local("yeni not", "new note")}`;
+    editorTitle.textContent = `${dayName(targetDay())} · ${editing ? t("w.agenda.editing") : t("w.agenda.newNote")}`;
   };
 
   function openEditor(item: AgendaItem | null) {
@@ -453,7 +452,7 @@ function buildAgenda(openDay: { day: string }) {
     text.value = item?.text ?? text.value;
     clock.value = item?.time ?? (item ? "" : clock.value);
     paintEditorTitle();
-    save.lastElementChild!.textContent = item ? local("Kaydet", "Save") : local("Ekle", "Add");
+    save.lastElementChild!.textContent = item ? t("w.agenda.save") : t("w.agenda.add");
     form.hidden = false;
     el.classList.add("editing");
     paintNote();
@@ -486,16 +485,16 @@ function buildAgenda(openDay: { day: string }) {
   function row(item: AgendaItem, index: number) {
     const check = h("button", {
       type: "button", class: "agenda-check", role: "checkbox", "aria-checked": String(item.done),
-      "aria-label": item.done ? local("Yapılmadı say", "Mark as not done") : local("Yapıldı", "Mark as done"),
+      "aria-label": item.done ? t("w.agenda.undone") : t("w.agenda.done"),
       onclick: () => void Agenda.put({ ...item, done: !item.done }).catch((err: unknown) => showCountError(agendaError(err))),
     });
     const remove = h("button", {
-      type: "button", class: "agenda-remove", title: local("Sil", "Delete"), "aria-label": local("Sil", "Delete"),
+      type: "button", class: "agenda-remove", title: t("w.agenda.delete"), "aria-label": t("w.agenda.delete"),
       onclick: () => void Agenda.remove(item.id).catch((err: unknown) => showCountError(agendaError(err))),
     }, icon(LINE_ICONS.trash, 11));
     const body = h("button", {
       type: "button", class: "agenda-text", "data-typing": "",
-      title: `${item.text}\n${local("Düzenlemek için tıkla", "Click to edit")}`,
+      title: `${item.text}\n${t("w.agenda.clickToEdit")}`,
       onclick: () => openEditor(item),
     }, item.time ? h("time", { class: "agenda-at", text: item.time }) : null, h("span", { class: "agenda-label", text: item.text }));
     return h("li", { class: `agenda-item${item.done ? " done" : ""}`, style: `--i:${index}` }, check, body, remove);
@@ -528,20 +527,17 @@ function buildAgenda(openDay: { day: string }) {
     const unreadable = Agenda.unreadable();
     count.classList.toggle("error", !!countNote || unreadable);
     count.textContent = countNote || (unreadable
-      ? local("agenda.json okunamadı — dosyayı kontrol et", "Couldn't read agenda.json — check the file")
+      ? t("w.agenda.unreadableCount")
       : items.length
-        ? local(`${open} açık · ${items.length - open} bitti`, `${open} open · ${items.length - open} done`)
-        : local("Boş gün", "Nothing planned"));
+        ? t("w.agenda.count", { open, done: items.length - open })
+        : t("w.agenda.empty"));
     count.title = count.textContent ?? "";
     const damaged = damagedRow();
     list.replaceChildren(...(damaged ? [damaged] : []), ...(items.length
       ? items.map(row)
       : unreadable
-        ? [h("li", { class: "agenda-empty agenda-unreadable", role: "alert", text: local(
-          "Nobi agenda.json dosyasını okuyamıyor; okuyabilene kadar üzerine hiçbir şey yazmaz. Dosyanın iznini ya da içeriğini kontrol et — düzelince ajandan burada görünür.",
-          "Nobi can't read agenda.json, and won't write over it until it can. Check the file's permissions or contents — once it can be read, your agenda shows up here.",
-        ) })]
-        : [h("li", { class: "agenda-empty", text: local("Ekle'ye bas, yaz, Enter ile kaydet. Saat verirsen hatırlatırım.", "Press Add, type, save with Enter. Give it a time and I'll remind you.") })]));
+        ? [h("li", { class: "agenda-empty agenda-unreadable", role: "alert", text: t("w.agenda.unreadable") })]
+        : [h("li", { class: "agenda-empty", text: t("w.agenda.emptyHint") })]));
     // An item changed elsewhere while being edited here: let go of the old copy.
     if (editing && !Agenda.all().some((i) => i.id === editing!.id)) closeEditor();
     // An open editor names the day it saves to, after a pick in the calendar
@@ -555,7 +551,7 @@ function buildAgenda(openDay: { day: string }) {
   async function submit() {
     const value = text.value.trim();
     if (!value) {
-      paintNote(local("Önce bir şey yaz.", "Type something first."));
+      paintNote(t("w.agenda.typeFirst"));
       text.focus();
       return;
     }
@@ -642,7 +638,7 @@ function buildCalendar(pickDay: (day: string) => void) {
   const caption = h("strong", { class: "island-calendar-month", "aria-live": "polite" });
   // A grid of one row: ARIA puts a grid's cells in a row.
   const week = h("div", { class: "cal-week", role: "row" });
-  const grid = h("div", { class: "cal-grid", role: "grid", "aria-label": local("Haftalık takvim", "Weekly calendar") }, week);
+  const grid = h("div", { class: "cal-grid", role: "grid", "aria-label": t("w.cal.label") }, week);
   let offset = 0;
   let lastKey = "";
   let direction = 0;
@@ -679,7 +675,7 @@ function buildCalendar(pickDay: (day: string) => void) {
       const open = items.filter((x) => !x.done).length;
       const dots = h("span", { class: "cal-dots", "aria-hidden": "true" },
         ...items.slice(0, 3).map((x) => h("i", { class: x.done ? "done" : "" })));
-      const label = `${full.format(date)}${items.length ? local(` · ${open} açık iş`, ` · ${open} open`) : ""}`;
+      const label = `${full.format(date)}${items.length ? t("w.cal.open", { open }) : ""}`;
       // One day in the Tab order; the arrow keys move between them.
       return h("button", {
         type: "button", role: "gridcell", class: `cal-day${current ? " today" : ""}${date.getDay() % 6 === 0 ? " weekend" : ""}`,
@@ -737,10 +733,10 @@ function buildCalendar(pickDay: (day: string) => void) {
     type: "button", class: "island-calendar-button", title: label, "aria-label": label,
     onclick: () => goWeek(step),
   }, icon(step < 0 ? LINE_ICONS.previous : LINE_ICONS.next, 13));
-  const todayButton = h("button", { type: "button", class: "cal-today", text: local("Bugün", "Today"),
+  const todayButton = h("button", { type: "button", class: "cal-today", text: t("w.today"),
     onclick: () => { direction = -offset; offset = 0; cursor = -1; refresh(); } });
   const header = h("div", { class: "island-calendar-head" }, caption, todayButton,
-    move(-1, local("Önceki hafta", "Previous week")), move(1, local("Sonraki hafta", "Next week")));
+    move(-1, t("w.cal.prevWeek")), move(1, t("w.cal.nextWeek")));
   Agenda.subscribe(() => refresh(true));
   return { el: h("div", { class: "island-calendar" }, header, grid), refresh };
 }
@@ -760,10 +756,10 @@ function buildWeather(openSettings: (tab: string) => void) {
     art,
     h("div", { class: "wx-main" }, temp, condition, h("span", { class: "wx-meta" }, h("span", {}, place, range), extra)),
     hours,
-    h("small", { class: "wx-source", text: local("Open-Meteo · °C, km/sa", "Open-Meteo · °C, km/h") }));
+    h("small", { class: "wx-source", text: t("w.wx.source") }));
   const setup = h("div", { class: "island-weather-setup" },
-    h("span", { text: local("Hava durumunu görmek için bir şehir seç.", "Choose a city to see its weather.") }),
-    h("button", { type: "button", class: "btn btn-small", text: local("Şehir seç", "Choose city"),
+    h("span", { text: t("w.wx.pick") }),
+    h("button", { type: "button", class: "btn btn-small", text: t("w.wx.pickButton"),
       onclick: () => openSettings("genel") }));
   const el = h("div", { class: "island-weather" }, data, setup);
   let shownKey = "";
@@ -774,7 +770,7 @@ function buildWeather(openSettings: (tab: string) => void) {
     place.textContent = cityName(city, getLang());
     if (!w) {
       temp.textContent = "—";
-      condition.textContent = !city ? "" : failed ? local("Veri alınamadı", "Weather unavailable") : local("Yükleniyor…", "Loading…");
+      condition.textContent = !city ? "" : failed ? t("w.wx.failed") : t("w.wx.loading");
       range.textContent = "";
       extra.textContent = "";
       hours.replaceChildren();
@@ -782,21 +778,20 @@ function buildWeather(openSettings: (tab: string) => void) {
       shownKey = "";
       return;
     }
-    const tr = getLang() === "tr";
     const isDay = w.isDay ?? true;
     const key = `${w.code}/${isDay}`;
     if (key !== shownKey) {
       shownKey = key;
       art.replaceChildren(weatherIcon(w.code, isDay, 58));
     }
-    el.dataset.kind = `${weatherLabel(w.code, false).toLowerCase().replace(/\s+/g, "-")}${isDay ? "" : " night"}`;
+    el.dataset.kind = `${weatherKind(w.code)}${isDay ? "" : " night"}`;
     temp.textContent = `${Math.round(w.temperature)}°`;
-    condition.textContent = weatherLabel(w.code, tr);
+    condition.textContent = weatherLabel(w.code);
     range.textContent = w.high != null && w.low != null ? ` · ↑${Math.round(w.high)}° ↓${Math.round(w.low)}°` : "";
     extra.textContent = [
-      w.feelsLike != null ? local(`Hissedilen ${Math.round(w.feelsLike)}°`, `Feels like ${Math.round(w.feelsLike)}°`) : "",
+      w.feelsLike != null ? t("w.wx.feels", { deg: Math.round(w.feelsLike) }) : "",
       // "km/s" reads as kilometres per second in Turkish; per hour is "km/sa".
-      w.wind != null ? local(`Rüzgâr ${Math.round(w.wind)} km/sa`, `Wind ${Math.round(w.wind)} km/h`) : "",
+      w.wind != null ? t("w.wx.wind", { speed: Math.round(w.wind) }) : "",
     ].filter(Boolean).join(" · ");
     hours.replaceChildren(...(w.hours ?? []).map((hour, i) => h("div", { class: "wx-hour", style: `--i:${i}` },
       h("span", { text: hour.time }),
@@ -853,7 +848,7 @@ function buildSystem() {
   // on, when a single point draws no line yet (dashboard#24).
   const now = h("span", { class: "sys-spark-now", hidden: true });
   const sparkBox = h("div", { class: "sys-spark-box" }, spark, now);
-  const sparkLabel = h("span", { class: "sys-spark-label", text: local("CPU · son 1 dk", "CPU · last minute") });
+  const sparkLabel = h("span", { class: "sys-spark-label", text: t("w.sys.spark") });
   const name = h("span", { class: "sys-model" });
   const el = h("div", { class: "island-system" },
     cpu.el, ram.el, gpu.el,
@@ -884,11 +879,11 @@ function buildSystem() {
       // Nothing to show: no stale line or name from before either.
       cpu.set(null);
       ram.set(null);
-      gpu.set(null, local("yok", "n/a"));
+      gpu.set(null, t("w.sys.noGpu"));
       history.length = 0;
       lastAt = 0;
       drawHistory();
-      name.textContent = local("Okunamadı", "Unavailable");
+      name.textContent = t("w.sys.unreadableName");
       name.title = "";
       return false;
     }
@@ -896,7 +891,7 @@ function buildSystem() {
     const priming = !lastAt || at - lastAt > SYSTEM_GAP_MS;
     lastAt = at;
     ram.set(s.memTotal ? (s.memUsed / s.memTotal) * 100 : null, `${gb(s.memUsed)}/${gb(s.memTotal)} GB`);
-    gpu.set(s.gpu, s.gpu == null ? local("okunamadı", "unavailable") : "3D");
+    gpu.set(s.gpu, s.gpu == null ? t("w.sys.unreadableGpu") : "3D");
     name.textContent = s.cpuName;
     name.title = s.cpuName;
     if (priming) {
@@ -904,7 +899,7 @@ function buildSystem() {
       drawHistory();
       return true;
     }
-    cpu.set(s.cpu, local(`${s.cores} çekirdek`, `${s.cores} cores`));
+    cpu.set(s.cpu, t("w.sys.cores", { n: s.cores }));
     history.push({ at, cpu: s.cpu });
     while (history.length && at - history[0].at > 60_000) history.shift();
     drawHistory();
@@ -926,7 +921,7 @@ export function buildWidgets(view: "overview" | "empty", openSettings: (tab: str
   Agenda.load();
   if (hooks.react) focusReact = hooks.react;
   if (hooks.checkQuiet) focusQuiet = hooks.checkQuiet;
-  const label = (tr: string, en: string) => h("span", { class: "island-card-label", text: local(tr, en) });
+  const label = (text: string) => h("span", { class: "island-card-label", text });
   const value = () => h("strong", { class: "island-card-value" });
   const focus = buildFocus();
   const openDay = { day: dayKey(new Date()) };
@@ -939,7 +934,7 @@ export function buildWidgets(view: "overview" | "empty", openSettings: (tab: str
   const weather = buildWeather(openSettings);
   const system = buildSystem();
 
-  const mediaHeading = label("Müzik", "Music");
+  const mediaHeading = label(t("w.media.music"));
   const equalizer = h("span", { class: "media-equalizer", "aria-hidden": "true" },
     h("i"), h("i"), h("i"), h("i"));
   const artwork = h("img", { class: "media-artwork", alt: "", hidden: true });
@@ -954,15 +949,15 @@ export function buildWidgets(view: "overview" | "empty", openSettings: (tab: str
   const mediaValue = h("span", { class: "island-card-hint" });
   const setupText = h("span", { class: "island-card-action-text" });
   const mediaSetup = h("button", {
-    type: "button", class: "island-card-action", title: local("Medya ayarları", "Media settings"),
-    "aria-label": local("Medya ayarları", "Media settings"), onclick: () => openSettings("genel"),
+    type: "button", class: "island-card-action", title: t("w.media.settings"),
+    "aria-label": t("w.media.settings"), onclick: () => openSettings("genel"),
   }, icon(LINE_ICONS.sliders, 13), setupText);
   const elapsed = h("span", { class: "media-time" });
   const total = h("span", { class: "media-time" });
   const fill = h("span", { class: "media-progress-fill" });
   const bar = h("div", {
     class: "media-progress-bar", role: "slider", tabindex: 0,
-    "aria-label": local("Parçadaki konum", "Position in track"), "aria-valuemin": 0,
+    "aria-label": t("w.media.position"), "aria-valuemin": 0,
   }, fill);
   const progress = h("div", { class: "media-progress", hidden: true }, elapsed, bar, total);
   const media = h("div", { class: "island-card island-card-media" },
@@ -982,15 +977,15 @@ export function buildWidgets(view: "overview" | "empty", openSettings: (tab: str
       h("div", { class: "island-dashboard-content" }, contents[key]));
   });
   const viewport = h("div", { class: "island-widget-slides" }, ...panels);
-  const tabs = DASHBOARD_TABS.map(([key, tr, en, path], i) => {
+  const tabs = DASHBOARD_TABS.map(([key, name, path], i) => {
     const id = `${view}-${key}`;
     return h("button", { type: "button", class: "island-widget-tab", role: "tab", id: `${id}-tab`,
       "aria-controls": `${id}-panel`, onclick: () => selectPage(i) },
-      icon(path, 13), h("span", { text: local(tr, en) }));
+      icon(path, 13), h("span", { text: t(name) }));
   });
   const indicator = h("span", { class: "island-widget-indicator", "aria-hidden": "true" });
   const navigation = h("div", { class: "island-widget-tabs", role: "tablist",
-    "aria-label": local("Ada kartları", "Island cards") }, indicator, ...tabs);
+    "aria-label": t("w.tabs") }, indicator, ...tabs);
   const el = h("div", { class: "island-widgets", hidden: true }, navigation, viewport);
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   let activePage = 0;
@@ -1110,7 +1105,7 @@ export function buildWidgets(view: "overview" | "empty", openSettings: (tab: str
     try {
       ok = Boolean(await Bridge.islandMediaControl(source, name, positionMs));
       if (!ok && currentMedia?.source === source) {
-        mediaValue.textContent = local("Medya komutu uygulanamadı", "Media command unavailable");
+        mediaValue.textContent = t("w.media.commandFailed");
       }
     } finally {
       busy = false;
@@ -1148,9 +1143,9 @@ export function buildWidgets(view: "overview" | "empty", openSettings: (tab: str
     button.addEventListener("click", () => void send(name));
     return button;
   };
-  const back = action("previous", local("Önceki parça", "Previous track"), "previous");
-  const play = action("play", local("Oynat", "Play"), "toggle");
-  const next = action("next", local("Sonraki parça", "Next track"), "next");
+  const back = action("previous", t("w.media.previous"), "previous");
+  const play = action("play", t("w.media.play"), "toggle");
+  const next = action("next", t("w.media.next"), "next");
   const controls = h("div", { class: "island-media-buttons", hidden: true }, back, play, next);
   media.append(controls);
 
@@ -1167,28 +1162,26 @@ export function buildWidgets(view: "overview" | "empty", openSettings: (tab: str
     media.classList.toggle("has-track", !!result);
     media.classList.toggle("is-off", !on);
     media.classList.toggle("is-denied", on && !!denied);
-    const provider = spotify ? "Spotify" : local("Müzik", "Music");
-    const playback = result?.playing ? local("Çalıyor", "Playing") : local("Duraklatıldı", "Paused");
+    const provider = spotify ? "Spotify" : t("w.media.music");
+    const playback = result?.playing ? t("w.media.playing") : t("w.media.paused");
     mediaHeading.textContent = result ? `${provider} · ${playback}` : provider;
     // Off, or on with nothing playing: the card says which, never "Now playing".
     mediaLabel.textContent = result
-      ? result.title || local("Adsız parça", "Untitled track")
-      : !on ? local("Müzik kartı kapalı", "Music card is off")
-        : denied ? local(`Nobi ${denied} uygulamasını göremiyor`, `Nobi can't see ${denied}`)
-          : local("Çalan bir şey yok", "Nothing playing");
+      ? result.title || t("w.media.untitled")
+      : !on ? t("w.media.off")
+        : denied ? t("w.media.denied", { app: denied })
+          : t("w.media.idle");
     mediaLabel.title = result?.title || "";
     mediaValue.textContent = result
       ? result.artist || ""
-      : !on ? local("Çalan parçayı görmek için aç", "Turn it on to see what's playing")
-        : denied ? local("Sistem Ayarları → Gizlilik ve Güvenlik → Otomasyon'dan izin ver",
-          "Allow it in System Settings → Privacy & Security → Automation")
-          : local("Bir çalar başlatınca burada görünür", "Start a player and it shows up here");
+      : !on ? t("w.media.offHint")
+        : denied ? t("w.media.deniedHint")
+          : t("w.media.idleHint");
     mediaValue.title = denied ? mediaValue.textContent : result?.artist || "";
-    mediaValue.title = result?.artist || "";
     // Off: the settings button says what it is for.
-    setupText.textContent = on ? "" : local("Aç", "Turn on");
+    setupText.textContent = on ? "" : t("w.media.turnOn");
     mediaSetup.classList.toggle("labelled", !on);
-    mediaSetup.title = on ? local("Medya ayarları", "Media settings") : local("Müzik kartını Ayarlar'dan aç", "Turn the music card on in Settings");
+    mediaSetup.title = on ? t("w.media.settings") : t("w.media.turnOnTitle");
     if (result?.artwork) {
       if (artwork.getAttribute("src") !== result.artwork) {
         artwork.src = result.artwork;
@@ -1211,7 +1204,7 @@ export function buildWidgets(view: "overview" | "empty", openSettings: (tab: str
       play.dataset.playing = String(Boolean(result?.playing));
       play.replaceChildren(mediaIcon(result?.playing ? "pause" : "play"));
     }
-    const playLabel = result?.playing ? local("Duraklat", "Pause") : local("Oynat", "Play");
+    const playLabel = result?.playing ? t("w.media.pause") : t("w.media.play");
     play.title = playLabel;
     play.setAttribute("aria-label", playLabel);
     back.disabled = !result?.canPrevious;
