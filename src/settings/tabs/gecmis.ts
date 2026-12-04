@@ -111,7 +111,8 @@ function currentFilter(since = rangeBounds().since): AuditFilter {
 
 /** An empty page with no filter: is the history empty, or only this range? */
 async function checkEmpty(page: HistoryPage | null) {
-  if (!page) return;
+  // An unreadable history says nothing about whether one was recorded.
+  if (!page || page.unreadable) return;
   if (page.total > 0) st.historyEmpty = false;
   else if (!filterActive()) st.historyEmpty = ((await api.auditQuery({ limit: 1 }))?.total ?? 1) === 0;
 }
@@ -510,7 +511,8 @@ function statsSection(): HTMLElement {
       !s
         ? h("p", { class: "muted empty-line", text: t("common.loading") })
         : !hasData
-          ? h("p", { class: "muted empty-line", text: t("hist.noData") })
+          ? // Unreadable is not "nothing recorded" (the notice above says why).
+            h("p", { class: "muted empty-line", text: t(s.unreadable ? "hist.readFailed" : "hist.noData") })
           : st.showTable
             ? dailyTable(s.days)
             : chartHost,
@@ -613,10 +615,27 @@ function filterBar(): HTMLElement {
   );
 }
 
+/** What went wrong reading or writing the history, above the list (audit.rs). */
+function ioNotices(page: HistoryPage | null): (HTMLElement | null)[] {
+  if (!page) return [];
+  const verbatim = (text: string) => h("span", { class: "verbatim", text });
+  return [
+    page.unreadable
+      ? notice(
+          "error",
+          verbatim(t(page.total ? "hist.readPartial" : "hist.readFailedErr", { err: page.unreadable })),
+        )
+      : null,
+    page.writeError ? notice("warn", verbatim(t("hist.writeFailed", { err: page.writeError }))) : null,
+  ];
+}
+
 function table(): HTMLElement {
   const page = st.page;
   if (!page)
     return h("p", { class: "muted empty-line", text: st.loading ? t("common.loading") : t("hist.readFailed") });
+  // Nothing could be read: the notice above says why, not "nothing recorded".
+  if (page.unreadable && !page.entries.length) return h("div", {});
   if (!page.entries.length) {
     // Say why there is nothing: filters, the range, or an empty history.
     const [title, text]: [MsgKey, MsgKey] = filterActive()
@@ -801,6 +820,7 @@ function entriesCard(): HTMLElement {
       ],
     },
     st.exportMsg ? msgView(st.exportMsg) : null,
+    ...ioNotices(st.page),
     filterBar(),
     h("div", { class: `hist-live${st.loading ? " loading" : ""}` }, table()),
   );

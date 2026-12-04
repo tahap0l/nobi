@@ -24,6 +24,8 @@
 // out of date, with a warning on their tab in the sidebar), ?agentsLost=codex,cursor
 // (the move from Nöbetçi took those connections out, as its uninstaller does on
 // Windows: a notice on the Claude Code tab and on theirs until connected again).
+// ?histError=read|write: the history file can't be read (the page and the stats
+// say so, an export is refused) or the last decision couldn't be written.
 // A hook preview with nothing to change says "No change." and has no backup,
 // as hooks.rs does.
 // In the console: __mockStale() makes the next hook write fail as a stale preview;
@@ -1534,6 +1536,9 @@ export function createMockApi(): Api {
   const saveError = q.get("saveError");
   const autostartFail = q.get("autostartFail") === "1";
   const importBad = q.get("importBad") === "1";
+  const histError = q.get("histError");
+  const histUnreadable = histError === "read" ? `${HOME}\\AppData\\Roaming\\Nobi\\audit.jsonl: Access is denied. (os error 5)` : undefined;
+  const histWriteError = histError === "write" ? "Access is denied. (os error 5)" : undefined;
   /** The next hook write fails as if the file changed after the preview. */
   let staleNext = false;
   const backupPath = (file: string) => (noFile ? null : `${file}.nobi-2026-10-01-1432.bak`);
@@ -1974,14 +1979,21 @@ export function createMockApi(): Api {
     riskCategories: async () => categories(),
     auditQuery: async (f: AuditFilter) => {
       await delay(40);
-      const hits = query(history.map(localise), f);
+      // As audit.rs: an unreadable history is an empty page that says why.
+      const hits = histUnreadable ? [] : query(history.map(localise), f);
       const limit = f.limit || 200;
       const offset = f.offset ?? 0;
-      return { entries: clone(hits.slice(offset, offset + limit)), total: hits.length };
+      return {
+        entries: clone(hits.slice(offset, offset + limit)),
+        total: hits.length,
+        ...(histUnreadable ? { unreadable: histUnreadable } : {}),
+        ...(histWriteError ? { writeError: histWriteError } : {}),
+      };
     },
     auditStats: async (days: number, dayStarts?: number[]) => {
       await delay(50);
-      return stats(history.map(localise), Math.max(1, Math.min(366, days)), dayStarts);
+      const s = stats(histUnreadable ? [] : history.map(localise), Math.max(1, Math.min(366, days)), dayStarts);
+      return histUnreadable ? { ...s, unreadable: histUnreadable } : s;
     },
     auditProjects: async () => {
       await delay(30);
@@ -1995,6 +2007,7 @@ export function createMockApi(): Api {
       emit("history-changed", null);
     },
     auditExport: async (_f: AuditFilter, format: "csv" | "json", separator: CsvSeparator = ",") => {
+      if (histUnreadable) throw new Error(L(["Geçmiş okunamadı: ", "The history couldn't be read: "]) + histUnreadable);
       console.info("[mock] auditExport", format, format === "csv" ? `separator ${separator}` : "");
       return `${HOME}\\Downloads\\nobi-history-2026-10-01-14-32-05.${format}`;
     },

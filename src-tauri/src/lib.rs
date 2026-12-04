@@ -979,10 +979,19 @@ async fn audit_export(
     separator: Option<String>,
 ) -> Result<Option<String>, String> {
     let json = format == "json";
-    let entries = {
+    let page = {
         let log = app.state::<audit::Log>();
-        log.query_up_to(&audit::Filter { offset: 0, ..filter }, usize::MAX).entries
+        log.query_up_to(&audit::Filter { offset: 0, ..filter }, usize::MAX)
     };
+    // An unreadable history is not an empty one: no file that says it was.
+    if let Some(err) = page.unreadable {
+        return Err(if crate::i18n::is_tr() {
+            format!("Geçmiş okunamadı: {err}")
+        } else {
+            format!("The history couldn't be read: {err}")
+        });
+    }
+    let entries = page.entries;
     let name = format!(
         "{}-{}.{}",
         pick("nobi-history", "nobi-gecmis"),

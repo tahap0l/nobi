@@ -242,6 +242,8 @@ export interface AuditStats {
   topLabels: [string, number][];
   days: { date: string; allow: number; deny: number; none: number }[];
   medianMs: number;
+  /** A history file couldn't be read: the counts cover only what could be. */
+  unreadable?: string;
 }
 
 export interface HotkeyStatus {

@@ -258,6 +258,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **A history that can't be read or written says so.** If the history file couldn't be opened — a
+  lock held by another program, a change of owner or mode, a network home — History said "No
+  decisions recorded yet", the stats showed zeros, and every new decision went unrecorded with only
+  a line in `nobi.log` to show for it. History now says the file couldn't be read (nothing was
+  deleted), shows what could be read when only the older, rotated file is the problem, and warns
+  while decisions can't be written; an export of an unreadable history is refused rather than
+  saved empty, and the island's weekly recap skips a week it couldn't count. A failed read is no
+  longer cached as an empty history: the next look reads again.
 - **A settings file saved as UTF-16 is read.** Windows PowerShell 5's `Out-File` and `>` save
   UTF-16. A `settings.json` saved that way couldn't be read, so Nobi started from the defaults —
   your deny rules and strict projects off — and wouldn't save until restarted; an import of such a

@@ -143,6 +143,16 @@ pub struct Filter {
 pub struct Page {
     pub entries: Vec<Entry>,
     pub total: usize,
+    /// A history file is there but couldn't be read (a lock held by another
+    /// program, permissions, a network home): the page holds only what could
+    /// be read — perhaps nothing, for that reason and not because nothing was
+    /// recorded.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unreadable: Option<String>,
+    /// The last decision couldn't be written to the history; cleared by the
+    /// next one that could.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub write_error: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -174,6 +184,10 @@ pub struct Stats {
     pub days: Vec<Day>,
     /// Median time a person took to decide, ms.
     pub median_ms: u64,
+    /// A history file couldn't be read: the counts above cover only what could
+    /// be (`Page::unreadable`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unreadable: Option<String>,
 }
 
 /// The island's weekly recap: last week's counts, the busiest day and the most
@@ -316,6 +330,8 @@ fn tail_of(path: &Path, end: u64) -> Vec<u8> {
 pub struct Log {
     dir: PathBuf,
     cache: Mutex<Cache>,
+    /// Why the last append failed, until one succeeds (`Page::write_error`).
+    write_error: Mutex<Option<String>>,
 }
 
 /// Parses JSON lines. A damaged line — bad JSON, a character cut in half — is
@@ -331,19 +347,24 @@ fn parse_lines(bytes: &[u8], out: &mut Vec<Entry>) {
 
 /// The bytes of `path` from `from`; with `whole_lines`, up to the end of its
 /// last full line (one being written right now is left for the next read).
-/// Returns them and the offset they end at.
-fn read_from(path: &Path, from: u64, whole_lines: bool) -> (Vec<u8>, u64) {
+/// Returns them and the offset they end at. No file is no bytes; a file that
+/// is there but can't be read is an error, never an empty history.
+fn read_from(path: &Path, from: u64, whole_lines: bool) -> Result<(Vec<u8>, u64), String> {
+    let failed = |err: std::io::Error| format!("{}: {err}", path.display());
     let mut bytes = Vec::new();
-    let Ok(mut file) = std::fs::File::open(path) else { return (bytes, from) };
-    if file.seek(SeekFrom::Start(from)).is_err() || file.read_to_end(&mut bytes).is_err() {
-        return (Vec::new(), from);
-    }
+    let mut file = match std::fs::File::open(path) {
+        Ok(file) => file,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok((bytes, from)),
+        Err(err) => return Err(failed(err)),
+    };
+    file.seek(SeekFrom::Start(from)).map_err(failed)?;
+    file.read_to_end(&mut bytes).map_err(failed)?;
     if whole_lines {
         let keep = bytes.iter().rposition(|b| *b == b'\n').map_or(0, |i| i + 1);
         bytes.truncate(keep);
     }
     let end = from + bytes.len() as u64;
-    (bytes, end)
+    Ok((bytes, end))
 }
 
 /// The history folder, owner-only on Linux and macOS where the file system
@@ -386,7 +407,7 @@ fn ends_mid_line(file: &mut std::fs::File) -> std::io::Result<bool> {
 
 impl Log {
     pub fn new(dir: impl Into<PathBuf>) -> Self {
-        Self { dir: dir.into(), cache: Mutex::new(Cache::default()) }
+        Self { dir: dir.into(), cache: Mutex::new(Cache::default()), write_error: Mutex::new(None) }
     }
 
     pub fn current(&self) -> PathBuf {
@@ -397,8 +418,17 @@ impl Log {
         self.dir.join("audit.1.jsonl")
     }
 
+    /// Writes one decision. A failure is also kept until the next append that
+    /// works, for the History tab to show (`Page::write_error`).
     pub fn append(&self, entry: Entry, max_mb: u32) -> std::io::Result<()> {
         let _guard = WRITE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let result = self.append_locked(entry, max_mb);
+        *self.write_error.lock().unwrap_or_else(|e| e.into_inner()) = result.as_ref().err().map(|err| err.to_string());
+        result
+    }
+
+    /// `append`, with the write lock held.
+    fn append_locked(&self, entry: Entry, max_mb: u32) -> std::io::Result<()> {
         private_dir(&self.dir)?;
         let path = self.current();
         let limit = u64::from(max_mb.max(1)) * 1024 * 1024;
@@ -430,18 +460,39 @@ impl Log {
     }
 
     /// Runs `f` on everything on disk, oldest first, reading only what changed
-    /// since the last time.
-    fn with<R>(&self, f: impl FnOnce(&[Entry]) -> R) -> R {
+    /// since the last time. A file that can't be read is left out and its
+    /// error returned with `f`'s result, which then covers only part of the
+    /// history; nothing read that way is cached, so the next call reads again.
+    fn with<R>(&self, f: impl FnOnce(&[Entry]) -> R) -> (R, Option<String>) {
         let (previous, current) = (stamp(&self.previous()), stamp(&self.current()));
         let size = previous.map_or(0, |s| s.len) + current.map_or(0, |s| s.len);
         let mut cache = self.cache.lock().unwrap_or_else(|e| e.into_inner());
+        // Both files whole, and the first error, if any; the end of the current
+        // file's last whole line too.
+        let read_both = || {
+            let mut entries = Vec::new();
+            let mut error = None;
+            match read_from(&self.previous(), 0, false) {
+                Ok((bytes, _)) => parse_lines(&bytes, &mut entries),
+                Err(err) => error = Some(err),
+            }
+            let end = match read_from(&self.current(), 0, true) {
+                Ok((bytes, end)) => {
+                    parse_lines(&bytes, &mut entries);
+                    end
+                }
+                Err(err) => {
+                    error.get_or_insert(err);
+                    0
+                }
+            };
+            (entries, end, error)
+        };
         if size > CACHE_MAX {
             *cache = Cache::default();
             drop(cache);
-            let mut entries = Vec::new();
-            parse_lines(&read_from(&self.previous(), 0, false).0, &mut entries);
-            parse_lines(&read_from(&self.current(), 0, true).0, &mut entries);
-            return f(&entries);
+            let (entries, _, error) = read_both();
+            return (f(&entries), error);
         }
         // Appended to: the same file, longer, and still holding what was read
         // where it was read. A file emptied or replaced and then grown past
@@ -455,21 +506,27 @@ impl Log {
                     && tail_of(&self.current(), cache.read_to) == cache.tail
             });
         if grown {
-            let (bytes, end) = read_from(&self.current(), cache.read_to, true);
-            parse_lines(&bytes, &mut cache.entries);
-            cache.read_to = end;
-            cache.tail = tail_of(&self.current(), end);
-            cache.current = current;
+            match read_from(&self.current(), cache.read_to, true) {
+                Ok((bytes, end)) => {
+                    parse_lines(&bytes, &mut cache.entries);
+                    cache.read_to = end;
+                    cache.tail = tail_of(&self.current(), end);
+                    cache.current = current;
+                }
+                // What was read before still holds; the rest is tried next time.
+                Err(err) => return (f(&cache.entries), Some(err)),
+            }
         } else if cache.previous != previous || cache.current != current || cache.used.is_none() {
-            let mut entries = Vec::new();
-            parse_lines(&read_from(&self.previous(), 0, false).0, &mut entries);
-            let (bytes, end) = read_from(&self.current(), 0, true);
-            parse_lines(&bytes, &mut entries);
+            let (entries, end, error) = read_both();
+            if error.is_some() {
+                *cache = Cache::default();
+                return (f(&entries), error);
+            }
             let tail = tail_of(&self.current(), end);
             *cache = Cache { previous, current, read_to: end, tail, entries, used: None };
         }
         cache.used = Some(Instant::now());
-        f(&cache.entries)
+        (f(&cache.entries), None)
     }
 
     /// Lets go of the parsed history (the settings window, its only reader,
@@ -482,7 +539,7 @@ impl Log {
     /// Everything on disk, oldest first. A damaged line is skipped, not fatal.
     #[cfg(test)]
     pub fn all(&self) -> Vec<Entry> {
-        self.with(<[Entry]>::to_vec)
+        self.with(<[Entry]>::to_vec).0
     }
 
     pub fn query(&self, f: &Filter) -> Page {
@@ -493,7 +550,8 @@ impl Log {
     /// Every project name in the history, most frequent first.
     pub fn projects(&self) -> Vec<(String, usize)> {
         let mut counts: std::collections::HashMap<String, usize> = Default::default();
-        self.with(|entries| {
+        // What could be read (the page says if that is not all).
+        let _ = self.with(|entries| {
             for e in entries.iter().filter(|e| !e.project.is_empty()) {
                 *counts.entry(e.project.clone()).or_default() += 1;
             }
@@ -514,7 +572,7 @@ impl Log {
         } else {
             current_labels().into_iter().map(|(id, l)| (id, fold(l))).collect()
         };
-        self.with(|entries| {
+        let page = self.with(|entries| {
             let hits: Vec<&Entry> = entries
                 .iter()
                 .filter(|e| {
@@ -538,8 +596,12 @@ impl Log {
             let total = hits.len();
             // Newest first.
             let entries = hits.into_iter().rev().skip(f.offset).take(limit).cloned().collect();
-            Page { entries, total }
-        })
+            Page { entries, total, ..Page::default() }
+        });
+        let (mut page, unreadable) = page;
+        page.unreadable = unreadable;
+        page.write_error = self.write_error.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        page
     }
 
     /// Totals for the last `days` days, which break at the viewer's local
@@ -569,7 +631,7 @@ impl Log {
         // in English after a switch (C-24).
         let labels_now = current_labels();
 
-        self.with(|entries| {
+        let read = self.with(|entries| {
             for e in entries {
                 let ts = e.ts as i64;
                 if ts < from || ts >= to {
@@ -611,6 +673,7 @@ impl Log {
                 }
             }
         });
+        s.unreadable = read.1;
         let top = |m: std::collections::HashMap<String, usize>| {
             let mut v: Vec<(String, usize)> = m.into_iter().filter(|(k, _)| !k.is_empty()).collect();
             v.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
@@ -632,6 +695,10 @@ impl Log {
     pub fn recap(&self, day_starts: &[f64], tz_offset_min: i32) -> Option<Recap> {
         local_midnights(day_starts, RECAP_DAYS)?;
         let s = self.stats(RECAP_DAYS as u32, tz_offset_min, Some(day_starts));
+        // A week counted from part of the history would be a lie.
+        if s.unreadable.is_some() {
+            return None;
+        }
         Some(Recap {
             total: s.total,
             allowed: s.allowed,
@@ -797,6 +864,33 @@ mod tests {
     }
 
     #[test]
+    fn a_history_that_cant_be_read_or_written_says_so() {
+        let dir = tmp("io");
+        let log = Log::new(&dir);
+        // No file yet: an empty history, and nothing wrong.
+        let empty = log.query(&Filter::default());
+        assert_eq!((empty.total, &empty.unreadable, &empty.write_error), (0, &None, &None));
+
+        // Something that can't be read where the history goes: the page and
+        // the stats say why they are empty, and no recap is made of it.
+        std::fs::create_dir_all(log.current()).unwrap();
+        let page = log.query(&Filter::default());
+        assert!(page.unreadable.is_some(), "an error, not an empty history");
+        assert!(log.stats(7, 0, None).unreadable.is_some());
+        // Nor can a decision be written there: the error stays until one can.
+        assert!(log.append(entry(now_ms(), "low", "allow", "user", "npm test"), 10).is_err());
+        assert!(log.query(&Filter::default()).write_error.is_some());
+
+        // Fixed: the failed read cached nothing, so the entry is there, and
+        // the write that worked cleared the error.
+        std::fs::remove_dir(log.current()).unwrap();
+        log.append(entry(now_ms(), "low", "allow", "user", "npm test"), 10).unwrap();
+        let page = log.query(&Filter::default());
+        assert_eq!((page.total, page.unreadable, page.write_error), (1, None, None));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
     fn append_query_and_filters() {
         let dir = tmp("q");
         let log = Log::new(&dir);
@@ -893,6 +987,10 @@ mod tests {
             log.append(entry(i, "low", "allow", "user", &big), 1).unwrap();
         }
         assert_eq!(log.all().len(), 300, "every decision is kept in the full file");
+        // The rotated file can't be read: the page says so, with what could be.
+        let page = log.query(&Filter { limit: 1, ..Filter::default() });
+        assert_eq!(page.total, 300);
+        assert!(page.unreadable.is_some());
         let _ = std::fs::remove_dir_all(dir);
     }
 

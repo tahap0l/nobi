@@ -1532,6 +1532,18 @@ const M = {
   "hist.projectAria": ["Proje", "Project"],
   "hist.reset": ["Sıfırla", "Reset"],
   "hist.readFailed": ["Geçmiş okunamadı.", "Couldn't read the history."],
+  "hist.readFailedErr": [
+    "Geçmiş okunamadı — kayıtlar silinmedi, yalnızca şu an okunamıyor: {err}",
+    "Couldn't read the history — nothing was deleted, it just can't be read right now: {err}",
+  ],
+  "hist.readPartial": [
+    "Geçmişin bir kısmı okunamadı; aşağıdakiler ve sayılar yalnızca okunabilenleri kapsar: {err}",
+    "Part of the history couldn't be read; the entries and counts below cover only the rest: {err}",
+  ],
+  "hist.writeFailed": [
+    "Son karar geçmişe yazılamadı (bir sonraki yazılabilene kadar bu uyarı kalır): {err}",
+    "The last decision couldn't be written to the history (this stays until one can be): {err}",
+  ],
   "hist.noMatch": ["Eşleşen kayıt yok", "No matching entries"],
   "hist.noMatchText": ["Filtreleri gevşet ya da aralığı genişlet.", "Loosen the filters or widen the range."],
   "hist.noRangeTitle": ["Bu aralıkta kayıt yok", "Nothing in this range"],
