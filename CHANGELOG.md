@@ -258,6 +258,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **Weather cities are named in both languages.** The city picker and the weather card showed
+  "London" in Turkish and "İstanbul", "İzmir" in English; they now say "Londra" in Turkish and
+  "Istanbul", "Izmir" in English.
 - **The island writes numbers the way Settings does.** In Turkish the card's hold hint said
   "2.4 sn", the usage meters and the system card "38%", the session cost "$1.42" and memory "7.5/16
   GB", while Settings wrote "2,4 sn" and "%38". The island now formats them for the language too.

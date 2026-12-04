@@ -5,7 +5,7 @@
 import { mountMascot, type EmbeddedMascot } from "../../baykus/embed";
 import { OwlEngine } from "../../baykus/owl";
 import { MASCOT_THEMES, type MascotTheme } from "../../core/mascot-theme";
-import { WEATHER_CITIES } from "../../core/island-widgets";
+import { cityName, WEATHER_CITIES } from "../../core/island-widgets";
 import { getLang } from "../../i18n/core";
 import type { AuditStats } from "../../core/bridge";
 import type { Settings } from "../../core/settings-model";
@@ -303,7 +303,10 @@ function render(): HTMLElement {
   const s = settings();
   const preview = screenPreview(s.position);
   const weather = select<string>(
-    [["", t("genel.widgets.off")], ...Object.entries(WEATHER_CITIES)],
+    [
+      ["", t("genel.widgets.off")],
+      ...Object.keys(WEATHER_CITIES).map((id): [string, string] => [id, cityName(id, getLang())]),
+    ],
     s.islandWeatherCity,
     (v) => update((x) => (x.islandWeatherCity = v)),
     { label: t("genel.widgets.weather"), fk: "islandWeatherCity", cls: "select-weather" },

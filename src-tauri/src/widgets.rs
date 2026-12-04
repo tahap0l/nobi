@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
 
 /// Cities the weather card offers: (id, latitude, longitude). The front end has
-/// the matching names in `island-widgets.ts`.
+/// their names, in Turkish and English, in `island-widgets.ts`.
 const CITIES: &[(&str, f64, f64)] = &[
     ("istanbul", 41.01, 28.97),
     ("ankara", 39.93, 32.86),
@@ -446,6 +446,24 @@ mod windows_media {
 #[cfg(test)]
 mod weather_tests {
     use super::*;
+
+    /// Every city Rust can forecast has a name in the front end's table, and
+    /// the table offers no city Rust can't (it would read as "off").
+    #[test]
+    fn the_front_end_names_exactly_these_cities() {
+        let table = include_str!("../../src/core/island-widgets.ts");
+        let start = table.find("export const WEATHER_CITIES = {").expect("the table");
+        let body = &table[start..table[start..].find("} as const").map(|end| start + end).expect("its end")];
+        let named: Vec<&str> = body
+            .lines()
+            .filter_map(|line| line.trim().split_once(": [").map(|(key, _)| key.trim_matches('"')))
+            .collect();
+        let ours: Vec<&str> = CITIES.iter().map(|(id, _, _)| *id).collect();
+        assert_eq!(named, ours);
+        for line in body.lines().filter(|l| l.contains(": [")) {
+            assert_eq!(line.matches('"').count(), if line.trim().starts_with('"') { 6 } else { 4 }, "{line}");
+        }
+    }
 
     #[test]
     fn a_forecast_becomes_the_card() {

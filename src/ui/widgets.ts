@@ -1,7 +1,7 @@
 import type { OwlEmote } from "../baykus/owl";
 import { addDays, Agenda, dayKey, parseDay } from "../core/agenda";
 import { Bridge, type AgendaItem, type IslandMedia, type IslandStats, type IslandWeather, type MediaAction } from "../core/bridge";
-import { WEATHER_CITIES } from "../core/island-widgets";
+import { cityName } from "../core/island-widgets";
 import { Sound } from "../core/sound";
 import { State } from "../core/state";
 import { fmtNum, fmtPercent, getLang } from "../i18n/core";
@@ -734,7 +734,7 @@ function buildWeather(openSettings: (tab: string) => void) {
   function draw(city: string, w: IslandWeather | null, failed = false) {
     setup.hidden = !!city;
     data.hidden = !city;
-    place.textContent = WEATHER_CITIES[city as keyof typeof WEATHER_CITIES] ?? "";
+    place.textContent = cityName(city, getLang());
     if (!w) {
       temp.textContent = "—";
       condition.textContent = !city ? "" : failed ? local("Veri alınamadı", "Weather unavailable") : local("Yükleniyor…", "Loading…");
