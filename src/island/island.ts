@@ -134,7 +134,7 @@ export class Island {
     // Rust before making a sound.
     void onEvent<unknown>("agenda-due", () => {
       this.react("surprised");
-      void this.refreshQuiet().then(() => Sound.play("blip"));
+      void this.refreshQuiet().then(() => Sound.play("reminder"));
     });
     // The desktop mascot asks where things stand when it (re)loads.
     void onEvent<null>("buddy-ready", () => {

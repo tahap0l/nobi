@@ -20,7 +20,7 @@ import { State } from "../core/state";
 import { getLang, getPlatform } from "../i18n/core";
 import { t } from "../i18n/island";
 import { HEADER_H } from "../island/layout";
-import { h, icon } from "./dom";
+import { h, icon, refocus, rovingKeys } from "./dom";
 import type { ViewHost } from "./views";
 import { firstPlaceholder, pick, PROMPT_LIBRARY } from "./prompt-library";
 import { startFocusTimer } from "./widgets";
@@ -217,6 +217,9 @@ function folderLabel(folder: string): string {
   return folderLabels([folder]).get(folder) ?? folder;
 }
 
+/** Numbers each assistant built, for ids that tie its library tabs to their panel. */
+let built = 0;
+
 export function buildAssistant(actions: AssistantActions): ViewHost & {
   focus(): void;
   setTarget(id: string): void;
@@ -243,7 +246,8 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
   const answer = h("div", { class: "asst-answer", hidden: true }, answerText, h("div", { class: "asst-answer-actions" }, copy));
   // Ready-made prompts, for people who don't know what to ask yet.
   const libraryCats = h("div", { class: "asst-lib-cats", role: "tablist", "aria-label": t("as.library") });
-  const libraryList = h("div", { class: "asst-lib-list" });
+  const uid = `asst${++built}`;
+  const libraryList = h("div", { class: "asst-lib-list", role: "tabpanel", id: `${uid}-prompts` });
   const library = h("div", { class: "asst-lib", hidden: true }, libraryCats, libraryList);
   const libraryToggle = h("button", {
     type: "button", class: "asst-lib-toggle", "aria-expanded": "false", title: t("as.libraryTitle"),
@@ -318,7 +322,8 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
     if (key === foldersKey) return;
     foldersKey = key;
     const labels = folderLabels(list);
-    folders.replaceChildren(
+    // Folders are absolute paths, so no folder's key is "other".
+    refocus(folders, [
       h("span", { class: "asst-folders-label", text: t("as.folder") }),
       ...list.map((folder) => {
         const on = folder === launchFolder;
@@ -329,6 +334,8 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
             class: `asst-chip asst-folder${on ? " on" : ""}`,
             role: "radio",
             "aria-checked": on ? "true" : "false",
+            tabindex: on ? 0 : -1,
+            "data-key": folder,
             title: folder,
             onclick: () => {
               launchFolder = folder;
@@ -342,10 +349,10 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
         );
       }),
       h("button", {
-        type: "button", class: "asst-chip asst-folder-other", title: t("as.otherFolderTitle"),
+        type: "button", class: "asst-chip asst-folder-other", title: t("as.otherFolderTitle"), "data-key": "other",
         onclick: () => void pickFolder(),
       }, t("as.otherFolder")),
-    );
+    ]);
     if (!list.length) say(t("as.pickFolder"));
   };
 
@@ -373,6 +380,17 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
     paintSend();
     paintHints();
   };
+  // An arrow key chooses where the focus lands and keeps it there (a click goes
+  // on to the message box).
+  rovingKeys(chips, '[role="radio"]', (chip) => {
+    if (chip.dataset.key) chooseTarget(chip.dataset.key);
+  });
+  rovingKeys(folders, '[role="radio"]', (chip) => {
+    if (!chip.dataset.key) return;
+    launchFolder = chip.dataset.key;
+    paintFolders();
+    paintSend();
+  });
 
   /** Grows the box with its text, up to six lines. */
   const fitInput = () => {
@@ -413,13 +431,19 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
     say(at ? t("as.fillIn") : "");
   };
 
+  // One Tab stop for the categories (the shown one); Left, Right, Home and End
+  // move between them and show theirs.
   const paintLibrary = () => {
-    libraryCats.replaceChildren(...PROMPT_LIBRARY.map((c) => h("button", {
-      type: "button", role: "tab", class: `asst-lib-cat${c.id === category ? " on" : ""}`,
-      "aria-selected": String(c.id === category),
-      onclick: () => { category = c.id; paintLibrary(); },
-    }, icon(c.icon, 12), h("span", { text: pick(c.name) }))));
     const cat = PROMPT_LIBRARY.find((c) => c.id === category) ?? PROMPT_LIBRARY[0];
+    refocus(libraryCats, PROMPT_LIBRARY.map((c) => {
+      const on = c.id === cat.id;
+      return h("button", {
+        type: "button", role: "tab", id: `${uid}-cat-${c.id}`, class: `asst-lib-cat${on ? " on" : ""}`,
+        "aria-selected": String(on), "aria-controls": libraryList.id, tabindex: on ? 0 : -1, "data-key": c.id,
+        onclick: () => { category = c.id; paintLibrary(); },
+      }, icon(c.icon, 12), h("span", { text: pick(c.name) }));
+    }));
+    libraryList.setAttribute("aria-labelledby", `${uid}-cat-${cat.id}`);
     libraryList.replaceChildren(...cat.prompts.map((p, i) => h("button", {
       type: "button", class: "asst-lib-item", style: `--i:${i}`, title: pick(p.text),
       onclick: () => insertTemplate(pick(p.text)),
@@ -435,6 +459,10 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
     State.notify();
   }
   libraryToggle.addEventListener("click", () => showLibrary(libraryToggle.getAttribute("aria-expanded") !== "true"));
+  rovingKeys(libraryCats, '[role="tab"]', (tab) => {
+    category = tab.dataset.key ?? category;
+    paintLibrary();
+  }, false);
 
   let listening: number | undefined;
   mic.addEventListener("click", async () => {
@@ -452,10 +480,14 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
 
   /** Who the Here chip said answers, when it was last painted. */
   let paintedProvider = "";
+  // The radio group's one Tab stop is the chosen target (the first while none
+  // is); the arrow keys, Home and End move and choose.
   const paintChips = () => {
     paintedProvider = hereProvider();
-    chips.replaceChildren(
-      ...ASSISTANT_TARGETS.map((x) => {
+    const stop = ASSISTANT_TARGETS.some((x) => x.id === target) ? target : ASSISTANT_TARGETS[0].id;
+    refocus(
+      chips,
+      ASSISTANT_TARGETS.map((x) => {
         const on = x.id === target;
         return h(
           "button",
@@ -464,6 +496,8 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
             class: `asst-chip${on ? " on" : ""}${x.id === "here" ? " here" : ""}${viaApp(x.id) ? " app" : ""}`,
             role: "radio",
             "aria-checked": on ? "true" : "false",
+            tabindex: x.id === stop ? 0 : -1,
+            "data-key": x.id,
             title: viaApp(x.id)
               ? t("as.inApp", { app: apps.get(x.id) ?? "" })
               : x.id === "here"

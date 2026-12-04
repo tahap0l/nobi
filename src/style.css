@@ -2591,6 +2591,8 @@ mark.lvl-critical { background: #f4505e; }
   cursor: pointer;
 }
 .cal-today:hover { background: #ffffff21; }
+/* The grid around the week's one row: a grid itself, so the row still fills the height. */
+.cal-grid { display: grid; }
 .cal-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .cal-week[data-slide="next"] .cal-day { animation: cal-next 0.36s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i) * 18ms); }
 .cal-week[data-slide="prev"] .cal-day { animation: cal-prev 0.36s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc((6 - var(--i)) * 18ms); }

@@ -13,7 +13,20 @@ import { announce, app, rerender, type Tab } from "../nav";
 import { onSaveState, onSaved, settings, update } from "../store";
 import { button, card, checkbox, fmtMinutes, fmtPct, kbd, notice, row, select, slider, toggle } from "../ui";
 
-const SOUNDS: SoundName[] = ["approval", "danger", "finish", "error", "hoot", "allow", "deny", "peek", "open", "close"];
+const SOUNDS: SoundName[] = [
+  "approval",
+  "danger",
+  "finish",
+  "error",
+  "focus",
+  "reminder",
+  "hoot",
+  "allow",
+  "deny",
+  "peek",
+  "open",
+  "close",
+];
 
 const TOAST_EVENTS = ["approval", "finished", "error", "waiting"] as const;
 

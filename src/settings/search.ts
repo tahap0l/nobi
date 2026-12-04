@@ -28,7 +28,7 @@ export interface IndexCard {
 }
 
 const SOUND_ROWS: readonly IndexRow[] = (
-  ["approval", "danger", "finish", "error", "hoot", "allow", "deny", "peek", "open", "close"] as const
+  ["approval", "danger", "finish", "error", "focus", "reminder", "hoot", "allow", "deny", "peek", "open", "close"] as const
 ).map((n) => ({ label: `snd.${n}`, hint: `snd.${n}Desc` }) as IndexRow);
 
 const HOTKEY_ROWS: readonly IndexRow[] = (["toggle", "assistant", "deny", "allow", "dnd"] as const).map(

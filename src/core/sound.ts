@@ -19,7 +19,9 @@ export type SoundName =
   | "tick"
   | "poke"
   | "dizzy"
-  | "blip";
+  | "blip"
+  | "focus"
+  | "reminder";
 
 type Wave = OscillatorType;
 
@@ -80,6 +82,17 @@ const SOUNDS: Record<SoundName, Note[]> = {
     { at: 0.25, freq: 900, to: 400, dur: 0.35, wave: "sine", gain: 0.4, vibrato: 30 },
   ],
   blip: [{ at: 0, freq: 740, dur: 0.05, wave: "sine", gain: 0.35 }],
+  // A focus run is over: three bell-like notes, lighter than "finish".
+  focus: [
+    { at: 0, freq: 880, dur: 0.16, wave: "sine", gain: 0.42 },
+    { at: 0.15, freq: 1175, dur: 0.16, wave: "sine", gain: 0.4 },
+    { at: 0.3, freq: 1568, dur: 0.42, wave: "sine", gain: 0.32 },
+  ],
+  // An agenda item's time: a soft double ping.
+  reminder: [
+    { at: 0, freq: 988, dur: 0.09, wave: "sine", gain: 0.38 },
+    { at: 0.15, freq: 988, dur: 0.16, wave: "sine", gain: 0.32 },
+  ],
 };
 
 class SoundEngine {

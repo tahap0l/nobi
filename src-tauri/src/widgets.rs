@@ -44,6 +44,10 @@ pub struct Hour {
     time: String,
     temperature: f64,
     code: u8,
+    /// Whether the sun is up then, at that city on that day (Open-Meteo's
+    /// `is_day`); missing from an answer that lacks it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    is_day: Option<bool>,
 }
 
 #[derive(Serialize, Clone, Debug)]
@@ -73,6 +77,8 @@ struct Hourly {
     time: Vec<String>,
     temperature_2m: Vec<f64>,
     weather_code: Vec<u8>,
+    #[serde(default)]
+    is_day: Vec<u8>,
 }
 
 #[derive(Deserialize, Default)]
@@ -102,6 +108,7 @@ impl Forecast {
                     time: time.get(11..16).unwrap_or(time).to_string(),
                     temperature: *self.hourly.temperature_2m.get(at)?,
                     code: *self.hourly.weather_code.get(at)?,
+                    is_day: self.hourly.is_day.get(at).map(|d| *d == 1),
                 })
             })
             .collect();
@@ -149,7 +156,7 @@ pub async fn island_weather(app: AppHandle, city_id: String) -> Option<Weather> 
         .get(format!(
             "https://api.open-meteo.com/v1/forecast?latitude={latitude}&longitude={longitude}\
              &current=temperature_2m,weather_code,apparent_temperature,is_day,wind_speed_10m\
-             &hourly=temperature_2m,weather_code&forecast_hours=13\
+             &hourly=temperature_2m,weather_code,is_day&forecast_hours=13\
              &daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto"
         ))
         .send()
@@ -471,7 +478,8 @@ mod weather_tests {
           "current": {"temperature_2m": 12.4, "weather_code": 3, "apparent_temperature": 10.1, "is_day": 0, "wind_speed_10m": 14.2},
           "hourly": {"time": ["2026-11-15T02:00","2026-11-15T03:00","2026-11-15T04:00","2026-11-15T05:00","2026-11-15T06:00","2026-11-15T07:00","2026-11-15T08:00","2026-11-15T09:00","2026-11-15T10:00","2026-11-15T11:00","2026-11-15T12:00","2026-11-15T13:00","2026-11-15T14:00"],
                      "temperature_2m": [12,11,11,10,10,10,11,12,13,14,15,15,16],
-                     "weather_code": [3,3,3,61,61,61,3,3,2,2,1,1,0]},
+                     "weather_code": [3,3,3,61,61,61,3,3,2,2,1,1,0],
+                     "is_day": [0,0,0,0,0,0,0,0,1,1,1,1,1]},
           "daily": {"temperature_2m_max": [16.2], "temperature_2m_min": [9.8]}
         }"#;
         let w = serde_json::from_str::<Forecast>(json).unwrap().into_weather();
@@ -481,6 +489,11 @@ mod weather_tests {
         assert_eq!(w.hours[0].time, "05:00");
         assert_eq!(w.hours[0].code, 61);
         assert_eq!(w.hours[3].time, "14:00");
+        // The city's own daylight: 08:00 in a November dawn is still dark.
+        let days: Vec<Option<bool>> = w.hours.iter().map(|h| h.is_day).collect();
+        assert_eq!(days, [Some(false), Some(false), Some(true), Some(true)]);
+        let sent = serde_json::to_value(&w.hours[2]).unwrap();
+        assert_eq!(sent["isDay"], true);
     }
 
     #[test]
@@ -489,6 +502,12 @@ mod weather_tests {
         let w = serde_json::from_str::<Forecast>(json).unwrap().into_weather();
         assert_eq!(w.feels_like, 20.0);
         assert!(w.hours.is_empty());
+        // Hours without a word on daylight leave it to the island's guess.
+        let json = r#"{"current": {"temperature_2m": 20.0, "weather_code": 0},
+          "hourly": {"time": ["a","b","c","2026-11-15T12:00"], "temperature_2m": [1,2,3,4], "weather_code": [0,0,0,0]}}"#;
+        let w = serde_json::from_str::<Forecast>(json).unwrap().into_weather();
+        assert_eq!(w.hours[0].is_day, None);
+        assert!(serde_json::to_value(&w.hours[0]).unwrap().get("isDay").is_none());
     }
 
     #[test]

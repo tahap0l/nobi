@@ -323,7 +323,8 @@ export interface IslandWeather {
   high?: number | null;
   low?: number | null;
   /** Every third hour from now. */
-  hours?: { time: string; temperature: number; code: number }[];
+  /** `isDay`: the sun is up then, at that city (missing from an older answer). */
+  hours?: { time: string; temperature: number; code: number; isDay?: boolean }[];
 }
 
 export interface IslandStats {

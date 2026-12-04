@@ -4,7 +4,7 @@
 
 import type { RiskLevel } from "../core/bridge";
 import { fmtNum, fmtPct } from "../i18n/core";
-import { h } from "../ui/dom";
+import { h, rovingIndex } from "../ui/dom";
 import { keyLabel } from "../ui/keys";
 import { t } from "./i18n";
 import { icon, type IconName } from "./icons";
@@ -414,10 +414,6 @@ export function toggle(
 }
 
 /**
- * A radio group drawn as one pill. Like any radio group it is a single Tab stop
- * (the chosen option); the arrow keys, Home and End move and choose.
- */
-/**
  * A radio group's keyboard (the APG radio pattern): the checked radio is the
  * one Tab stop, and the arrow keys, Home and End move to a radio and pick it,
  * wrapping at the ends. Keys pressed anywhere else in `wrap` are left alone.
@@ -429,19 +425,8 @@ export function rovingRadios(wrap: HTMLElement, radios: readonly HTMLButtonEleme
     radios.forEach((b, i) => (b.tabIndex = i === (chosen < 0 ? 0 : chosen) ? 0 : -1));
   };
   wrap.addEventListener("keydown", (e) => {
-    const i = radios.indexOf(document.activeElement as HTMLButtonElement);
-    if (i < 0 || e.altKey || e.ctrlKey || e.metaKey) return;
-    const n = radios.length;
-    const j =
-      e.key === "ArrowRight" || e.key === "ArrowDown"
-        ? (i + 1) % n
-        : e.key === "ArrowLeft" || e.key === "ArrowUp"
-          ? (i - 1 + n) % n
-          : e.key === "Home"
-            ? 0
-            : e.key === "End"
-              ? n - 1
-              : -1;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const j = rovingIndex(e.key, radios.indexOf(document.activeElement as HTMLButtonElement), radios.length);
     if (j < 0) return;
     e.preventDefault();
     radios[j].focus();
@@ -451,6 +436,10 @@ export function rovingRadios(wrap: HTMLElement, radios: readonly HTMLButtonEleme
   return { stops };
 }
 
+/**
+ * A radio group drawn as one pill. Like any radio group it is a single Tab stop
+ * (the chosen option); the arrow keys, Home and End move and choose.
+ */
 export function segmented<T extends string>(
   options: readonly (readonly [T, string])[],
   value: T,

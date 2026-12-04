@@ -210,7 +210,7 @@ function checkFocusEnd() {
   void (focusQuiet?.() ?? Promise.resolve())
     .catch(() => {})
     .then(() => {
-      Sound.play("finish");
+      Sound.play("focus");
       if (!State.isQuiet) {
         State.flash = { text: `⏱ ${t("focus.doneTitle")}`, tone: "ok", until: Date.now() + 6_000 };
         window.setTimeout(() => State.notify(), 6_100);
@@ -640,7 +640,9 @@ function firstWeekday(): number {
 
 function buildCalendar(pickDay: (day: string) => void) {
   const caption = h("strong", { class: "island-calendar-month", "aria-live": "polite" });
-  const week = h("div", { class: "cal-week", role: "grid", "aria-label": local("Haftalık takvim", "Weekly calendar") });
+  // A grid of one row: ARIA puts a grid's cells in a row.
+  const week = h("div", { class: "cal-week", role: "row" });
+  const grid = h("div", { class: "cal-grid", role: "grid", "aria-label": local("Haftalık takvim", "Weekly calendar") }, week);
   let offset = 0;
   let lastKey = "";
   let direction = 0;
@@ -740,7 +742,7 @@ function buildCalendar(pickDay: (day: string) => void) {
   const header = h("div", { class: "island-calendar-head" }, caption, todayButton,
     move(-1, local("Önceki hafta", "Previous week")), move(1, local("Sonraki hafta", "Next week")));
   Agenda.subscribe(() => refresh(true));
-  return { el: h("div", { class: "island-calendar" }, header, week), refresh };
+  return { el: h("div", { class: "island-calendar" }, header, grid), refresh };
 }
 
 // ── Weather ──────────────────────────────────────────────────────────────────
@@ -798,13 +800,17 @@ function buildWeather(openSettings: (tab: string) => void) {
     ].filter(Boolean).join(" · ");
     hours.replaceChildren(...(w.hours ?? []).map((hour, i) => h("div", { class: "wx-hour", style: `--i:${i}` },
       h("span", { text: hour.time }),
-      weatherIcon(hour.code, Number(hour.time.slice(0, 2)) >= 6 && Number(hour.time.slice(0, 2)) < 19, 24),
+      // The city's own daylight; a guess only for an answer that doesn't say.
+      weatherIcon(hour.code, hour.isDay ?? (Number(hour.time.slice(0, 2)) >= 6 && Number(hour.time.slice(0, 2)) < 19), 24),
       h("strong", { text: `${Math.round(hour.temperature)}°` }))));
   }
   return { el, draw };
 }
 
 // ── System ───────────────────────────────────────────────────────────────────
+
+/** Readings further apart than this have a gap between them (they come every 2 s). */
+const SYSTEM_GAP_MS = 5_000;
 
 function buildSystem() {
   const gauge = (name: string, cls: string) => {
@@ -852,11 +858,14 @@ function buildSystem() {
   const el = h("div", { class: "island-system" },
     cpu.el, ram.el, gpu.el,
     h("div", { class: "sys-history" }, sparkLabel, sparkBox, name));
-  const history: number[] = [];
+  /** CPU load over the last minute, each reading with when it came. */
+  const history: { at: number; cpu: number }[] = [];
+  /** When the last reading came; 0 before the first. */
+  let lastAt = 0;
   const gb = (bytes: number) => fmtNum(bytes / 1024 ** 3, bytes >= 10 * 1024 ** 3 ? 0 : 1);
 
   function drawHistory() {
-    const pts = history.map((v, i) => [history.length === 1 ? 100 : (i / (history.length - 1)) * 100, 38 - (v / 100) * 34]);
+    const pts = history.map((v, i) => [history.length === 1 ? 100 : (i / (history.length - 1)) * 100, 38 - (v.cpu / 100) * 34]);
     const d = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join(" ");
     line.setAttribute("d", history.length > 1 ? d : "");
     area.setAttribute("d", history.length > 1 ? `${d} L100 40 L${pts[0][0].toFixed(1)} 40 Z` : "");
@@ -864,26 +873,42 @@ function buildSystem() {
     if (history.length) now.style.top = `${(pts[pts.length - 1][1] / 40) * 100}%`;
   }
 
-  function draw(s: IslandStats | null) {
+  /**
+   * Shows a reading. True when it only primed the next one: CPU load is
+   * measured since the reading before, so the first after a gap (the card was
+   * away, the island hidden) is the average over the whole gap — neither shown
+   * nor kept, and the line starts again.
+   */
+  function draw(s: IslandStats | null): boolean {
     if (!s) {
       // Nothing to show: no stale line or name from before either.
       cpu.set(null);
       ram.set(null);
       gpu.set(null, local("yok", "n/a"));
       history.length = 0;
+      lastAt = 0;
       drawHistory();
       name.textContent = local("Okunamadı", "Unavailable");
       name.title = "";
-      return;
+      return false;
     }
-    cpu.set(s.cpu, local(`${s.cores} çekirdek`, `${s.cores} cores`));
+    const at = performance.now();
+    const priming = !lastAt || at - lastAt > SYSTEM_GAP_MS;
+    lastAt = at;
     ram.set(s.memTotal ? (s.memUsed / s.memTotal) * 100 : null, `${gb(s.memUsed)}/${gb(s.memTotal)} GB`);
     gpu.set(s.gpu, s.gpu == null ? local("okunamadı", "unavailable") : "3D");
     name.textContent = s.cpuName;
     name.title = s.cpuName;
-    history.push(s.cpu);
-    if (history.length > 30) history.shift();
+    if (priming) {
+      history.length = 0;
+      drawHistory();
+      return true;
+    }
+    cpu.set(s.cpu, local(`${s.cores} çekirdek`, `${s.cores} cores`));
+    history.push({ at, cpu: s.cpu });
+    while (history.length && at - history[0].at > 60_000) history.shift();
     drawHistory();
+    return false;
   }
   return { el, draw };
 }
@@ -1251,7 +1276,8 @@ export function buildWidgets(view: "overview" | "empty", openSettings: (tab: str
       statsPending = true;
       void Bridge.islandStats().then((result) => {
         statsPending = false;
-        system.draw(result);
+        // A priming reading: the real one at the next tick.
+        if (system.draw(result)) statsAt = 0;
       }, () => { statsPending = false; });
     }
   }

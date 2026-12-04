@@ -261,6 +261,20 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **The assistant's choices work from the keyboard.** The targets and the session folders were a
+  Tab stop each and the arrow keys did nothing; each row is now one Tab stop (the chosen one) and
+  the arrow keys, Home and End move and choose. The prompt library's categories are tabs with a
+  panel and arrow keys, and a click on one no longer drops the focus. The calendar's days sit in
+  a row, as a grid's cells must for screen readers.
+- **The weather's hourly icons know day from night.** They guessed from the clock (6 to 19), so a
+  winter evening showed a sun and a summer morning a moon; they now use Open-Meteo's own day/night
+  flag for the place, and the old guess only when the forecast doesn't carry it.
+- **The system card's chart shows the last minute.** It kept the last 30 readings whenever they
+  came, so after the card was off screen the line joined points minutes apart; readings older than
+  a minute are dropped, and the first reading after a gap waits for a second before drawing.
+- **The focus timer's end and agenda reminders have sounds of their own.** The focus end played
+  "Session finished", so muting one muted both, and a reminder's blip could only be silenced with
+  every other sound; each is now its own row under Notifications → Sounds, on by default.
 - **The agenda's time is typed in 24 hours, in either language.** The field was the system's own,
   which showed "02:30 PM" in the Turkish UI on an English system while the agenda lists 14:30. It
   is now a text field that reads 14:30, 9.05, 930 or 2 pm alike, shows what it read when you
