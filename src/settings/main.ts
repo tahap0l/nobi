@@ -97,7 +97,9 @@ const content = h("div", { class: "content", id: "content" });
 /** Window-wide problems (settings unreadable, saves failing); outside the tab so redraws keep them. */
 const alerts = h("div", { class: "content-alerts" });
 const inner = h("div", { class: "content-inner" });
-content.append(alerts, inner);
+/** Read out, never seen: what an action came to (`announce`). Outside the tab, so redraws keep it. */
+const live = h("div", { class: "sr-only", role: "status", "aria-live": "polite" });
+content.append(alerts, inner, live);
 const navButtons = new Map<TabId, { btn: HTMLButtonElement; label: HTMLElement; badge: HTMLElement }>();
 /** Search across every tab (search.ts); its results stand in for the tab list while it holds a query. */
 const searchIn = h("input", {
@@ -759,7 +761,18 @@ async function start() {
   initLanguage(app.systemLang);
 
   installKeyboardTraps();
-  setNav({ rerender: rerenderActive, go, current: () => active, badges: paintBadges });
+  setNav({
+    rerender: rerenderActive,
+    go,
+    current: () => active,
+    badges: paintBadges,
+    focusPage: () => navButtons.get(active)?.btn.focus({ preventScroll: true }),
+    // Emptied first, so the same words twice in a row are heard twice.
+    announce: (text) => {
+      live.textContent = "";
+      requestAnimationFrame(() => (live.textContent = text));
+    },
+  });
   buildShell();
   onSaveState(paintSave);
   onExternalChange(() => {

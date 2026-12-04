@@ -32,6 +32,7 @@
 // ~/.claude (hooks.rs `settings_path`); every text that names the file names this one.
 // A hook preview with nothing to change says "No change." and has no backup,
 // as hooks.rs does.
+// ?applyError=1: every hook write fails, as a file that can't be written does.
 // In the console: __mockStale() makes the next hook write fail as a stale preview;
 // __mockRemoveHooks() removes every hook connection behind the window's back.
 
@@ -1557,6 +1558,9 @@ export function createMockApi(): Api {
   const histWriteError = histError === "write" ? "Access is denied. (os error 5)" : undefined;
   /** The next hook write fails as if the file changed after the preview. */
   let staleNext = false;
+  const applyError = q.get("applyError") === "1";
+  const writeRefused = () =>
+    new Error(L(["Dosya yazılamadı: erişim reddedildi (os error 5)", "The file couldn't be written: access denied (os error 5)"]));
   const backupPath = (file: string) => (noFile ? null : `${file}.nobi-2026-10-01-1432.bak`);
   /** ?saveError=…: what Rust's settings save answers after it has applied the settings. */
   const throwSaveError = () => {
@@ -1918,6 +1922,7 @@ export function createMockApi(): Api {
         throw new Error("stale_preview");
       }
       if (install && relayMissing) throw new Error("relay_missing");
+      if (applyError) throw writeRefused();
       const status = agentStatus(provider);
       // Nothing to change: nothing written, no backup (hooks.rs).
       if (!changes(agentDiff(provider, install))) return null;
@@ -1954,6 +1959,7 @@ export function createMockApi(): Api {
         throw new Error("stale_preview");
       }
       if (install && relayMissing) throw new Error("relay_missing");
+      if (applyError) throw writeRefused();
       // Nothing to change: nothing written, no backup (hooks.rs).
       if (!changes(diff(install))) return null;
       const backup = backupPath(hookStatus.settingsPath);

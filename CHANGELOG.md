@@ -261,6 +261,15 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **The keyboard stays where you were in Settings.** After an action the focus no longer falls to
+  the top of the page: History's exports and Clear, About's export, import and reset, the test
+  notification, a shortcut's × (the focus goes to its recorder), removing the OpenAI key (to the
+  key's field) and **Improve message**, which stays reachable while it works. A refused write in
+  the reviewed-diff dialog puts the focus on **New preview** when the file changed, or on the
+  error otherwise — never back on Approve, where a held Enter would write again. The welcome
+  wizard leaves the focus on the page when it closes, even when it opened by itself, keeps it on
+  its step when a result lands, and says the health check's result and a finished install
+  aloud; outcomes such as "Saved: …" or "Notification sent." are read out too.
 - **Settings stop repeating their warnings to a screen reader.** The banner for a settings file
   that couldn't be read was put in again at every save state, so one edit read it out three
   times; a failed save's banner vanished while the next try was on its way and came back with

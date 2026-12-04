@@ -85,8 +85,23 @@ export function reviewDialog(o: ReviewOptions): ModalHandle {
     disabled: nothing,
     fk: "review:confirm",
   });
+  /**
+   * Disabling the focused Approve lets the focus fall to the page (at once or
+   * at the next frame). When Approve had it and nothing else has taken it
+   * since, and the dialog is still up (not closed by Esc or Cancel meanwhile),
+   * it goes to `el`. Never back to Approve: a held Enter would write again.
+   */
+  const refocus = (hadFocus: boolean, el: HTMLElement | null) => {
+    const now = document.activeElement;
+    const lost = !now || now === document.body || now === confirm;
+    if (!hadFocus || !lost || !el || !m.root.isConnected || m.root.closest(".leaving")) return;
+    el.focus({ preventScroll: true });
+  };
+  const againButton = () => status.querySelector<HTMLElement>('[data-fk="review:again"]');
+
   confirm.addEventListener("click", async () => {
     if (stale) return;
+    const hadFocus = document.activeElement === confirm;
     confirm.disabled = true;
     status.replaceChildren();
     try {
@@ -97,9 +112,14 @@ export function reviewDialog(o: ReviewOptions): ModalHandle {
       if (isStale(err)) {
         stale = true;
         status.replaceChildren(staleNotice(t("review.staleWrite")));
+        refocus(hadFocus, againButton());
       } else {
-        status.replaceChildren(notice("error", h("strong", { text: t("claude.writeFailed") }), errText(err)));
-        confirm.disabled = false;
+        const failed = notice("error", h("strong", { text: t("claude.writeFailed") }), errText(err));
+        failed.tabIndex = -1;
+        // A change from elsewhere during the write still needs a new preview.
+        status.replaceChildren(failed, ...(stale ? [staleNotice(t("review.selectionChanged"))] : []));
+        confirm.disabled = stale;
+        refocus(hadFocus, stale ? againButton() : failed);
       }
       status.scrollIntoView({ block: "nearest" });
     }
@@ -145,8 +165,11 @@ export function reviewDialog(o: ReviewOptions): ModalHandle {
   const stop = o.watch?.(() => {
     if (stale) return;
     stale = true;
+    // Only when the keyboard was on Approve: Cancel or the diff keep it.
+    const onApprove = document.activeElement === confirm;
     confirm.disabled = true;
     status.replaceChildren(staleNotice(t("review.selectionChanged")));
+    refocus(onApprove, againButton());
   });
   return m;
 }

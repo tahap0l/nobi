@@ -4,7 +4,7 @@
 import { h } from "../../ui/dom";
 import { api, errCode, errText } from "../api";
 import { t, type MsgKey } from "../i18n";
-import { rerender, type Tab } from "../nav";
+import { announce, rerender, type Tab } from "../nav";
 import { settings, update } from "../store";
 import { button, card, field, inlineConfirm, notice, select, textInput } from "../ui";
 
@@ -213,7 +213,7 @@ function render(): HTMLElement {
   const source = textarea(draftText, t("prompts.draft"), t("prompts.placeholder"), "prompt-draft", (value) => {
     draftText = value;
     clearResult();
-    if (reviewButton) reviewButton.disabled = !draftText.trim() || busy;
+    if (reviewButton) reviewButton.disabled = !busy && !draftText.trim();
   });
   source.maxLength = 30_000;
   source.disabled = busy;
@@ -264,7 +264,9 @@ function render(): HTMLElement {
   reviewButton = button(t(busy ? "prompts.busy" : "prompts.review"), {
     kind: "primary",
     icon: busy ? undefined : "sparkle",
-    disabled: busy || !draftText.trim(),
+    // Busy, it keeps the keyboard (a disabled button would drop it to the page).
+    busy,
+    disabled: !busy && !draftText.trim(),
     fk: "prompt-review",
     onClick: async () => {
       if (!draftText.trim()) {
@@ -406,6 +408,11 @@ function keyControls(): HTMLElement {
             keyFeedback = fromError(err);
           }
           rerender("prompts");
+          if (keyFeedback?.kind === "ok") {
+            announce(t("prompts.keyDeleted"));
+            // Remove is gone with the key: the keyboard goes to the key's field.
+            document.querySelector<HTMLElement>('[data-fk="openai-key"]')?.focus({ preventScroll: true });
+          }
         },
       })
     : null;

@@ -9,7 +9,7 @@ import { h } from "../../ui/dom";
 import { api } from "../api";
 import { t, type MsgKey } from "../i18n";
 import { icon } from "../icons";
-import { app, rerender, type Tab } from "../nav";
+import { announce, app, rerender, type Tab } from "../nav";
 import { onSaved, settings, update } from "../store";
 import { button, card, checkbox, fmtMinutes, fmtPct, kbd, notice, row, select, slider, toggle } from "../ui";
 
@@ -275,7 +275,17 @@ function recorder(action: keyof Hotkeys, label: string): HTMLElement {
     { class: "rec-wrap" },
     btn,
     value
-      ? button("", { kind: "subtle", small: true, icon: "close", title: t("hk.clear"), onClick: () => set("") })
+      ? button("", {
+          kind: "subtle",
+          small: true,
+          icon: "close",
+          title: t("hk.clear"),
+          onClick: () => {
+            set("");
+            // The × goes with the shortcut; the keyboard stays on its row.
+            document.querySelector<HTMLElement>(`[data-fk="hk:${action}"]`)?.focus({ preventScroll: true });
+          },
+        })
       : null,
     err,
   );
@@ -650,10 +660,12 @@ function render(): HTMLElement {
             kind: "subtle",
             small: true,
             icon: "play",
+            fk: "toasts:test",
             onClick: async () => {
               const shown = await api.notify("approval", "Nobi", t("toasts.testBody"), false);
               testResult = shown ? "toasts.sent" : shown === false ? "toasts.notShown" : "toasts.onlyInApp";
               rerender("bildirimler");
+              announce(t(testResult));
             },
           }),
         ],

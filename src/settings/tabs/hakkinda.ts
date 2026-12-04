@@ -5,7 +5,7 @@ import { h } from "../../ui/dom";
 import { api, errCode, errText } from "../api";
 import { t, type MsgKey } from "../i18n";
 import { icon, owlMark, type IconName } from "../icons";
-import { app, refreshBadges, rerender, type Tab } from "../nav";
+import { announce, app, refreshBadges, rerender, type Tab } from "../nav";
 import { flush, replaceAll } from "../store";
 import { button, card, inlineConfirm, notice } from "../ui";
 import { openWizard } from "../wizard";
@@ -64,11 +64,20 @@ function promise(ic: IconName, title: string, text: string): HTMLElement {
   );
 }
 
+function messageText(m: NonNullable<typeof message>): string {
+  const why = m.err === undefined ? "" : errText(m.err);
+  return m.key ? t(m.key, { path: m.path ?? "", why }) : why;
+}
+
 function messageView(): HTMLElement | null {
   if (!message) return null;
-  const why = message.err === undefined ? "" : errText(message.err);
-  const text = message.key ? t(message.key, { path: message.path ?? "", why }) : why;
-  return notice(message.kind, h("span", { class: "verbatim", text }));
+  return notice(message.kind, h("span", { class: "verbatim", text: messageText(message) }));
+}
+
+/** Redraws the tab with `message`, said aloud unless it is an error (an alert already). */
+function showMessage() {
+  rerender("hakkinda");
+  if (message && message.kind !== "error") announce(messageText(message));
 }
 
 function render(): HTMLElement {
@@ -147,7 +156,7 @@ function render(): HTMLElement {
             } catch (err) {
               message = { kind: "error", err };
             }
-            rerender("hakkinda");
+            showMessage();
           },
         }),
         button(t("about.import"), {
@@ -170,7 +179,7 @@ function render(): HTMLElement {
                 ? { kind: "warn", key: "about.importUnsaved", err }
                 : { kind: "error", err };
             }
-            rerender("hakkinda");
+            showMessage();
           },
         }),
         h("span", { class: "spacer" }),
@@ -179,6 +188,7 @@ function render(): HTMLElement {
           icon: "reset",
           question: t("about.resetQ"),
           confirmLabel: t("about.resetYes"),
+          fk: "about:reset",
           onConfirm: async () => {
             await flush();
             try {
@@ -192,7 +202,7 @@ function render(): HTMLElement {
                 ? { kind: "warn", key: "about.resetUnsaved", err }
                 : { kind: "error", key: "about.resetFailed", err };
             }
-            rerender("hakkinda");
+            showMessage();
           },
         }),
       ),

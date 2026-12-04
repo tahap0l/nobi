@@ -13,7 +13,7 @@ import { cache, loadHookStatus } from "./data";
 import { t, tn, type MsgKey } from "./i18n";
 import { icon, owlMark, type IconName } from "./icons";
 import { languagePicker } from "./lang";
-import { devParam, go } from "./nav";
+import { devParam, focusPage, go } from "./nav";
 import { settings, update } from "./store";
 import {
   checkHealth,
@@ -55,6 +55,12 @@ const w = {
   pop: null as (() => void) | null,
   release: null as (() => void) | null,
   unlisten: null as (() => void) | null,
+  /**
+   * Says aloud what lands while a step is on screen (a health result, an
+   * install). Outside the panel each paint replaces, so it stays the same
+   * live region and what it is given is heard.
+   */
+  live: null as HTMLElement | null,
   /** The user's own mascot on the welcome step, alive while the wizard is open. */
   mascot: null as EmbeddedMascot | null,
   mascotHost: null as HTMLElement | null,
@@ -80,7 +86,8 @@ export function openWizard(step?: number) {
   w.seen = new Set();
   w.connectError = null;
   w.panel = h("div", { class: "wz", role: "dialog", "aria-modal": "true" });
-  w.overlay = h("div", { class: "wz-overlay" }, w.panel);
+  w.live = h("div", { class: "sr-only", role: "status", "aria-live": "polite" });
+  w.overlay = h("div", { class: "wz-overlay" }, w.panel, w.live);
   document.body.append(w.overlay);
   // The settings page behind is inert until the wizard closes; Tab stays inside.
   w.release = holdKeyboard(w.overlay);
@@ -104,12 +111,27 @@ function close(then: "kurallar" | null) {
   w.unlisten = null;
   w.mascot = null;
   w.mascotHost = null;
+  w.live = null;
   overlay.classList.add("leaving");
   window.setTimeout(() => overlay.remove(), 160);
   if (then) go(then);
   // The page comes back to life, and the focus to where it was before.
   w.release?.();
   w.release = null;
+  // Opened by itself at start, nothing had the focus before: it would stay
+  // in the overlay that is going. The page's own place takes it instead.
+  const now = document.activeElement;
+  if (!now || now === document.body || overlay.contains(now)) focusPage();
+}
+
+/** Says `text` through the wizard's live region; emptied first so the same words are heard again. */
+function say(text: string) {
+  const live = w.live;
+  if (!live) return;
+  live.textContent = "";
+  requestAnimationFrame(() => {
+    if (w.live === live) live.textContent = text;
+  });
 }
 
 function goStep(i: number) {
@@ -121,9 +143,11 @@ async function runHealth() {
   w.healthRunning = true;
   w.healthRan = true;
   paint();
-  w.health = await checkHealth();
+  const report = await checkHealth();
+  w.health = report;
   w.healthRunning = false;
   paint();
+  if (report) say(t(healthPasses(report) ? "claude.health.pass" : "claude.health.fail"));
 }
 
 // ── Steps ─────────────────────────────────────────────────────────────────────
@@ -182,7 +206,11 @@ function connectStatus(): HTMLElement {
   const hs = cache.hookStatus;
   const reload = () => {
     w.connectError = null;
-    void loadHookStatus().then(() => paint());
+    void loadHookStatus().then(() => {
+      paint();
+      const now = cache.hookStatus;
+      if (now?.installed) say(tn(now.events.length, "wz.connect.okOne", "wz.connect.okOther"));
+    });
   };
   // A preview that could not be made (settings.json is not valid JSON, the relay
   // is missing…) is said here, in the wizard — not on a tab hidden behind it.
@@ -300,7 +328,12 @@ function health(): HTMLElement {
       h(
         "div",
         { class: "btn-row" },
-        button(t("wz.health.backToConnect"), { kind: "ghost", icon: "left", onClick: () => goStep(1) }),
+        button(t("wz.health.backToConnect"), {
+          kind: "ghost",
+          icon: "left",
+          fk: "wz:health-back",
+          onClick: () => goStep(1),
+        }),
       ),
     );
   } else if (w.healthRunning) {
@@ -311,7 +344,12 @@ function health(): HTMLElement {
       h(
         "div",
         { class: "btn-row" },
-        button(t("wz.health.again"), { kind: "ghost", icon: "pulse", onClick: () => void runHealth() }),
+        button(t("wz.health.again"), {
+          kind: "ghost",
+          icon: "pulse",
+          fk: "wz:health-again",
+          onClick: () => void runHealth(),
+        }),
       ),
     );
   }
@@ -530,15 +568,23 @@ function paint() {
 
   const scroll = w.panel.querySelector(".wz-body")?.scrollTop ?? 0;
   const sameStep = w.painted === w.step;
-  // A repaint of the same step (language, health result) keeps the focus where it was.
+  // A repaint of the same step (language, health result, the hooks' status
+  // arriving) keeps the focus where it was: on the same control, else on the
+  // step's title when that control is gone or can't take it (Install once the
+  // hooks are in, Run again while it runs). Never on the page behind.
   const focused = document.activeElement as HTMLElement | null;
-  const fk = sameStep && focused && w.panel.contains(focused) ? focused.getAttribute("data-fk") : null;
+  const hadFocus = sameStep && !!focused && w.panel.contains(focused);
+  const fk = hadFocus ? focused?.getAttribute("data-fk") : null;
   w.panel.setAttribute("aria-label", t("wz.aria"));
   w.panel.replaceChildren(rail(), main);
   w.painted = w.step;
+  const title = w.panel.querySelector<HTMLElement>(".wz-title");
+  title?.setAttribute("data-fk", `wz-title:${w.step}`);
   const newBody = w.panel.querySelector<HTMLElement>(".wz-body");
   if (sameStep && newBody) newBody.scrollTop = scroll;
-  if (fk) w.panel.querySelector<HTMLElement>(`[data-fk="${CSS.escape(fk)}"]`)?.focus({ preventScroll: true });
-  else if (!sameStep)
-    window.setTimeout(() => w.panel?.querySelector<HTMLElement>(".wz-title")?.focus({ preventScroll: true }), 0);
+  if (hadFocus) {
+    const again = fk ? w.panel.querySelector<HTMLElement>(`[data-fk="${CSS.escape(fk)}"]`) : null;
+    again?.focus({ preventScroll: true });
+    if (!again || document.activeElement !== again) title?.focus({ preventScroll: true });
+  } else if (!sameStep) window.setTimeout(() => title?.focus({ preventScroll: true }), 0);
 }

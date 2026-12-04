@@ -667,14 +667,24 @@ export function inlineConfirm(o: {
   };
   const ask = () => {
     wrap.classList.add("asking");
+    let busy = false;
     const yes = button(o.confirmLabel, {
       kind: "danger",
       onClick: async () => {
-        yes.disabled = true;
+        // Not `disabled`: a disabled button drops the keyboard to the page.
+        if (busy) return;
+        busy = true;
+        yes.setAttribute("aria-disabled", "true");
         try {
           await o.onConfirm();
         } finally {
-          idle();
+          // The keyboard was on Yes, now gone: back to the trigger, here or in
+          // the redrawn tab (by its key), unless something else has it.
+          const now = document.activeElement;
+          const lost = !now || now === document.body || !now.isConnected || wrap.contains(now);
+          idle(lost && wrap.isConnected);
+          if (lost && !wrap.isConnected && o.fk)
+            document.querySelector<HTMLElement>(`[data-fk="${CSS.escape(o.fk)}"]`)?.focus({ preventScroll: true });
         }
       },
     });

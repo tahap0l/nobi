@@ -58,6 +58,8 @@ let impl = {
   go: (_tab: TabId) => {},
   current: (): TabId => "genel",
   badges: () => {},
+  focusPage: () => {},
+  announce: (_text: string) => {},
 };
 
 export function setNav(i: typeof impl) {
@@ -75,6 +77,19 @@ export function go(tab: TabId) {
 
 export function currentTab(): TabId {
   return impl.current();
+}
+
+/** Gives the keyboard to the page: the current tab's button in the sidebar. */
+export function focusPage() {
+  impl.focusPage();
+}
+
+/**
+ * Says what an action came to (saved, cancelled, sent) to a screen reader.
+ * The note on the tab says the same, but as a note it is not read out.
+ */
+export function announce(text: string) {
+  impl.announce(text);
 }
 
 /** Refresh the sidebar badges (rule count, hook warnings). */

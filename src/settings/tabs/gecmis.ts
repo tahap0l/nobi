@@ -14,7 +14,7 @@ import { BY_KEYS, byLabel, cache, decisionLabel, findingLabel, findingLabels, lo
 import { countedFrom, localDayStarts } from "../days";
 import { t, type MsgKey } from "../i18n";
 import { icon } from "../icons";
-import { currentTab, devParam, rerender, type Tab } from "../nav";
+import { announce, currentTab, devParam, rerender, type Tab } from "../nav";
 import { settings, update } from "../store";
 import { kindLabel } from "../tester";
 import {
@@ -807,6 +807,7 @@ function entriesCard(): HTMLElement {
           icon: "download",
           title: t("hist.exportCsvTitle"),
           disabled: none,
+          fk: "hist-export:csv",
           onClick: () => void doExport("csv"),
         }),
         button("JSON", {
@@ -815,6 +816,7 @@ function entriesCard(): HTMLElement {
           icon: "download",
           title: t("hist.exportJsonTitle"),
           disabled: none,
+          fk: "hist-export:json",
           onClick: () => void doExport("json"),
         }),
       ],
@@ -838,6 +840,12 @@ async function doExport(fmt: "csv" | "json") {
     st.exportMsg = { kind: "error", err };
   }
   rerender("gecmis");
+  sayMsg(st.exportMsg);
+}
+
+/** An outcome note is not read out by itself; an error is an alert already. */
+function sayMsg(m: Msg | null) {
+  if (m && m.kind !== "error" && m.key) announce(t(m.key, m.vars));
 }
 
 function render(): HTMLElement {
@@ -933,12 +941,14 @@ function render(): HTMLElement {
         disabled: st.historyEmpty === true,
         question: t("hist.clearQ"),
         confirmLabel: t("hist.clearYes"),
+        fk: "hist:clear",
         onConfirm: async () => {
           try {
             await api.auditClear();
             st.offset = 0;
             st.exportMsg = { kind: "ok", key: "hist.cleared" };
             await loadAll();
+            sayMsg(st.exportMsg);
           } catch (err) {
             st.exportMsg = { kind: "error", err };
             rerender("gecmis");
