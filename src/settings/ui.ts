@@ -417,6 +417,40 @@ export function toggle(
  * A radio group drawn as one pill. Like any radio group it is a single Tab stop
  * (the chosen option); the arrow keys, Home and End move and choose.
  */
+/**
+ * A radio group's keyboard (the APG radio pattern): the checked radio is the
+ * one Tab stop, and the arrow keys, Home and End move to a radio and pick it,
+ * wrapping at the ends. Keys pressed anywhere else in `wrap` are left alone.
+ * Call `stops()` after the checked radio changed.
+ */
+export function rovingRadios(wrap: HTMLElement, radios: readonly HTMLButtonElement[]): { stops: () => void } {
+  const stops = () => {
+    const chosen = radios.findIndex((b) => b.getAttribute("aria-checked") === "true");
+    radios.forEach((b, i) => (b.tabIndex = i === (chosen < 0 ? 0 : chosen) ? 0 : -1));
+  };
+  wrap.addEventListener("keydown", (e) => {
+    const i = radios.indexOf(document.activeElement as HTMLButtonElement);
+    if (i < 0 || e.altKey || e.ctrlKey || e.metaKey) return;
+    const n = radios.length;
+    const j =
+      e.key === "ArrowRight" || e.key === "ArrowDown"
+        ? (i + 1) % n
+        : e.key === "ArrowLeft" || e.key === "ArrowUp"
+          ? (i - 1 + n) % n
+          : e.key === "Home"
+            ? 0
+            : e.key === "End"
+              ? n - 1
+              : -1;
+    if (j < 0) return;
+    e.preventDefault();
+    radios[j].focus();
+    radios[j].click();
+  });
+  stops();
+  return { stops };
+}
+
 export function segmented<T extends string>(
   options: readonly (readonly [T, string])[],
   value: T,
@@ -429,10 +463,6 @@ export function segmented<T extends string>(
     "aria-label": opts.label,
   });
   const buttons: HTMLButtonElement[] = [];
-  const stops = () => {
-    const chosen = buttons.findIndex((b) => b.classList.contains("on"));
-    buttons.forEach((b, i) => (b.tabIndex = i === (chosen < 0 ? 0 : chosen) ? 0 : -1));
-  };
   for (const [v, label] of options) {
     const b = h("button", {
       type: "button",
@@ -448,32 +478,13 @@ export function segmented<T extends string>(
         o.classList.toggle("on", on);
         o.setAttribute("aria-checked", String(on));
       }
-      stops();
+      roving.stops();
       onChange(v);
     });
     buttons.push(b);
     wrap.append(b);
   }
-  stops();
-  wrap.addEventListener("keydown", (e) => {
-    const i = buttons.indexOf(document.activeElement as HTMLButtonElement);
-    if (i < 0 || e.altKey || e.ctrlKey || e.metaKey) return;
-    const n = buttons.length;
-    const j =
-      e.key === "ArrowRight" || e.key === "ArrowDown"
-        ? (i + 1) % n
-        : e.key === "ArrowLeft" || e.key === "ArrowUp"
-          ? (i - 1 + n) % n
-          : e.key === "Home"
-            ? 0
-            : e.key === "End"
-              ? n - 1
-              : -1;
-    if (j < 0) return;
-    e.preventDefault();
-    buttons[j].focus();
-    buttons[j].click();
-  });
+  const roving = rovingRadios(wrap, buttons);
   return wrap;
 }
 

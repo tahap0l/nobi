@@ -261,6 +261,20 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **Risk categories count what is really off.** Security counted every id in the off list, so a
+  locked category, or one that no longer exists, showed as "1 category off" with nothing off,
+  and a group's "N off" stayed as it was after a switch until the page was drawn again. The
+  counts now come from the categories the engine knows and lets you switch off, and the group's
+  count follows each switch. A settings file from before 3.0 kept its three Nöbetçi categories
+  under their old names (`nobetci_self`, `nobetci_unhook`, `nobetci_kill`), which the engine no
+  longer read: they are off again under their new names, as chosen, and locked ids leave the
+  list.
+- **The hold sliders reach every hold Nobi keeps.** HIGH's stopped at 5 s and CRITICAL's at
+  10 s, while an imported or hand-edited file can hold for up to 10 s and 20 s: the slider showed
+  its end, not the hold, which the ladder beside it did show. They now go to 10 s and 20 s.
+- **The rule editor's action picker works from the keyboard.** It is one Tab stop, the arrow keys,
+  Home and End move through all seven choices and pick them, and a screen reader hears each
+  re-score as "Set risk to LOW" instead of "LOW".
 - **The keyboard stays where you were in Settings.** After an action the focus no longer falls to
   the top of the page: History's exports and Clear, About's export, import and reset, the test
   notification, a shortcut's × (the focus goes to its recorder), removing the OpenAI key (to the

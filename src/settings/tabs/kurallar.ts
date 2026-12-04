@@ -25,6 +25,7 @@ import {
   modal,
   notice,
   openMenu,
+  rovingRadios,
   segmented,
   textInput,
   toast,
@@ -683,10 +684,11 @@ function openEditor(original: UserRule, index: number) {
     },
   });
 
-  // Action picker: three decisions, then four re-scores.
+  // Action picker: three decisions, then four re-scores — one radio group,
+  // walked with the arrow keys across both rows.
   const actionWrap = h("div", { class: "action-pick", role: "radiogroup", "aria-label": t("editor.action") });
   const actBtns: [RuleAction, HTMLButtonElement][] = [];
-  const addAct = (a: RuleAction, parent: HTMLElement, content: (Node | string)[]) => {
+  const addAct = (a: RuleAction, parent: HTMLElement, content: (Node | string)[], label?: string) => {
     const b = h(
       "button",
       {
@@ -694,6 +696,7 @@ function openEditor(original: UserRule, index: number) {
         class: `ap-btn ap-${a}${draft.action === a ? " on" : ""}`,
         role: "radio",
         "aria-checked": String(draft.action === a),
+        "aria-label": label,
       },
       ...content,
     );
@@ -703,6 +706,7 @@ function openEditor(original: UserRule, index: number) {
         el.classList.toggle("on", k === a);
         el.setAttribute("aria-checked", String(k === a));
       }
+      actionKeys.stops();
       changed();
     });
     actBtns.push([a, b]);
@@ -715,10 +719,16 @@ function openEditor(original: UserRule, index: number) {
   const rescore = h(
     "div",
     { class: "ap-row ap-levels" },
-    h("span", { class: "ap-caption", text: t("editor.setRiskTo") }),
+    // Each re-score says it in its own name ("Set risk to LOW").
+    h("span", { class: "ap-caption", "aria-hidden": "true", text: t("editor.setRiskTo") }),
   );
-  for (const l of ["low", "medium", "high", "critical"] as const) addAct(l, rescore, [levelChip(l, true)]);
+  for (const l of ["low", "medium", "high", "critical"] as const)
+    addAct(l, rescore, [levelChip(l, true)], actionLabel(l));
   actionWrap.append(decide, rescore);
+  const actionKeys = rovingRadios(
+    actionWrap,
+    actBtns.map(([, b]) => b),
+  );
 
   const actionNote = h("div", { class: "action-note" });
   const msgIn = h("textarea", {

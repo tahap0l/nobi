@@ -311,6 +311,11 @@ impl Default for Settings {
     }
 }
 
+/// Risk categories Nobi named for itself before 3.0, as Nöbetçi, with their
+/// names since: a file from then keeps them off under the new names.
+const RENAMED_CATEGORIES: &[(&str, &str)] =
+    &[("nobetci_self", "nobi_self"), ("nobetci_unhook", "nobi_unhook"), ("nobetci_kill", "nobi_kill")];
+
 impl Settings {
     /// Clamps whatever came from disk or the settings window into sane ranges, so
     /// a hand-edited file cannot, say, set a zero-length hold.
@@ -362,6 +367,20 @@ impl Settings {
         self.ollama_model = clean_model(&self.ollama_model, &d.ollama_model);
         self.openai_model = clean_model(&self.openai_model, &d.openai_model);
         self.hook_events.retain(|e| ALL_EVENTS.contains(&e.as_str()));
+        // The off list as the engine reads it: an id from before 3.0 under its
+        // name since, no locked category (it can't be switched off, and the
+        // window would count it), each id once. An id this version doesn't know
+        // stays: it changes nothing here, and the newer version that wrote it
+        // still finds it.
+        let mut seen = std::collections::HashSet::new();
+        self.disabled_categories = std::mem::take(&mut self.disabled_categories)
+            .into_iter()
+            .map(|id| match RENAMED_CATEGORIES.iter().find(|(old, _)| *old == id) {
+                Some((_, new)) => (*new).to_string(),
+                None => id,
+            })
+            .filter(|id| !crate::risk::LOCKED.contains(&id.as_str()) && seen.insert(id.clone()))
+            .collect();
         self.deny_reasons.retain(|r| !r.trim().is_empty());
         self.deny_reasons.truncate(12);
         // Folders compare as written: a quoted or padded one (an import, a
@@ -1258,6 +1277,35 @@ mod tests {
         assert_eq!(s.auto_allow_max, "none", "high can never be auto-allowed");
         assert_eq!(s.position, "center");
         assert_eq!(s.hook_events, vec!["Stop".to_string()]);
+    }
+
+    /// The window's sliders reach these ends (HOLD_MAX_MS and
+    /// HOLD_CRITICAL_MAX_MS in settings-model.ts); a hold chosen inside them
+    /// stays as it is.
+    #[test]
+    fn holds_keep_their_upper_ends() {
+        let long = Settings { hold_ms: 60_000, hold_critical_ms: 60_000, ..Settings::default() }.sanitized();
+        assert_eq!((long.hold_ms, long.hold_critical_ms), (10_000, 20_000));
+        let short_critical = Settings { hold_ms: 3_000, hold_critical_ms: 1_000, ..Settings::default() }.sanitized();
+        assert_eq!((short_critical.hold_ms, short_critical.hold_critical_ms), (3_000, 3_000), "never under HIGH's");
+        let chosen = Settings { hold_ms: 8_000, hold_critical_ms: 15_000, ..Settings::default() }.sanitized();
+        assert_eq!((chosen.hold_ms, chosen.hold_critical_ms), (8_000, 15_000));
+    }
+
+    #[test]
+    fn switched_off_categories_read_as_the_engine_reads_them() {
+        let list = |ids: &[&str]| Settings {
+            disabled_categories: ids.iter().map(|id| id.to_string()).collect(),
+            ..Settings::default()
+        };
+        // Before 3.0 the three that guard Nobi itself had Nöbetçi's name; a
+        // locked one can't be off; each id once, in the order given.
+        let s = list(&["truncated", "nobetci_self", "nobi_self", "network", "nobetci_kill", "nobetci_unhook"]);
+        assert_eq!(s.sanitized().disabled_categories, ["nobi_self", "network", "nobi_kill", "nobi_unhook"]);
+        // An everyday choice stays as chosen, and so does an id from a newer version.
+        let s = list(&["network", "file_delete", "from_a_newer_version"]);
+        assert_eq!(s.sanitized().disabled_categories, ["network", "file_delete", "from_a_newer_version"]);
+        assert!(list(&["secret_exfil", "unreadable"]).sanitized().disabled_categories.is_empty());
     }
 
     /// An automatic-approval limit is read in any case and spacing; one it

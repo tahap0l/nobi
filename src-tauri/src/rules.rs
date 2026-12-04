@@ -1099,6 +1099,19 @@ mod tests {
         json!({ "command": c })
     }
 
+    /// A Nöbetçi file switched the category off by its old name; read through
+    /// `sanitized`, as every load is, the engine still has it off.
+    #[test]
+    fn a_category_switched_off_before_the_rename_stays_off() {
+        let kill = "taskkill /f /im nobi.exe";
+        let finds =
+            |s: &Settings| run(s, "Bash", bash(kill)).assessment.findings.iter().any(|f| f.category == "nobi_kill");
+        assert!(finds(&Settings::default()));
+        let old = Settings { disabled_categories: vec!["nobetci_kill".into()], ..Settings::default() };
+        assert!(finds(&old), "the old name alone means nothing to the engine");
+        assert!(!finds(&old.sanitized()));
+    }
+
     #[test]
     fn nothing_matches_so_a_person_decides() {
         let e = run(&Settings::default(), "Bash", bash("npm test"));

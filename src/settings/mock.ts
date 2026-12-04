@@ -48,7 +48,16 @@ import type {
   RiskFinding,
   RiskLevel,
 } from "../core/bridge";
-import { ALL_EVENTS, DEFAULT_SETTINGS, type RuleMode, type Settings, type UserRule } from "../core/settings-model";
+import {
+  ALL_EVENTS,
+  DEFAULT_SETTINGS,
+  HOLD_CRITICAL_MAX_MS,
+  HOLD_MAX_MS,
+  HOLD_MIN_MS,
+  type RuleMode,
+  type Settings,
+  type UserRule,
+} from "../core/settings-model";
 import { getLang, getPlatform, type Lang } from "../i18n/core";
 // The preview shows the version being built, so screenshots never carry a stale one.
 import { version } from "../../package.json";
@@ -1497,8 +1506,8 @@ const DENY_REASONS: Record<Lang, string[]> = {
 function sanitize(x: Settings): Settings {
   const s = clone(x);
   if (!["auto", "tr", "en"].includes(s.language)) s.language = "auto";
-  s.holdMs = Math.min(10_000, Math.max(400, Math.round(s.holdMs)));
-  s.holdCriticalMs = Math.min(20_000, Math.max(s.holdMs, Math.round(s.holdCriticalMs)));
+  s.holdMs = Math.min(HOLD_MAX_MS, Math.max(HOLD_MIN_MS, Math.round(s.holdMs)));
+  s.holdCriticalMs = Math.min(HOLD_CRITICAL_MAX_MS, Math.max(s.holdMs, Math.round(s.holdCriticalMs)));
   // As Rust: read in any case and spacing; a limit it doesn't know approves nothing.
   const ceiling = String(s.autoAllowMax ?? "").trim().toLowerCase();
   s.autoAllowMax = ceiling === "low" || ceiling === "medium" ? ceiling : "none";
@@ -1513,6 +1522,15 @@ function sanitize(x: Settings): Settings {
     s[key] = !model || model.length > 120 || /[\u0000-\u001f\u007f]/.test(model) ? DEFAULT_SETTINGS[key] : model;
   }
   s.hookEvents = s.hookEvents.filter((e) => (ALL_EVENTS as readonly string[]).includes(e));
+  // As Rust: an id from before 3.0 under its name since, no locked category, each id once.
+  const renamed: Record<string, string> = {
+    nobetci_self: "nobi_self",
+    nobetci_unhook: "nobi_unhook",
+    nobetci_kill: "nobi_kill",
+  };
+  s.disabledCategories = [
+    ...new Set(s.disabledCategories.map((id) => renamed[id] ?? id).filter((id) => !LOCKED.includes(id))),
+  ];
   s.denyReasons = s.denyReasons.filter((d) => d.trim()).slice(0, 12);
   // As quiet.rs `normalized`: "HH:MM", "24:00" is midnight, an unreadable time is that end's default.
   s.quietFrom = quietTime(s.quietFrom) ?? DEFAULT_SETTINGS.quietFrom;

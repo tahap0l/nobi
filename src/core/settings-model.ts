@@ -129,6 +129,15 @@ export const ALL_EVENTS = [
 export const DEFAULT_EVENTS: string[] = ALL_EVENTS.filter((e) => e !== "StatusLine");
 
 /**
+ * The hold times Rust keeps (settings.rs `sanitized`), in milliseconds: HIGH
+ * between the first two, CRITICAL from HIGH's up to the last. The sliders reach
+ * all of them, so an imported or hand-edited hold shows as it is.
+ */
+export const HOLD_MIN_MS = 400;
+export const HOLD_MAX_MS = 10_000;
+export const HOLD_CRITICAL_MAX_MS = 20_000;
+
+/**
  * The deny reasons a fresh install starts with, per language. Rust picks the
  * list by the language it starts in (settings.rs); these copies only matter where
  * there is no Rust (the browser preview, the website's demo).
