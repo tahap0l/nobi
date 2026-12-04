@@ -224,6 +224,7 @@ export class Island {
         this.ensureRunning();
       },
       react: (e) => this.react(e),
+      refreshQuiet: () => this.refreshQuiet(),
     };
     const { header, views } = buildViews(this.viewActions);
     this.header = header;

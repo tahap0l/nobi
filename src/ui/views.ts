@@ -67,6 +67,8 @@ export interface ViewActions {
   /** Hold a mood on the mascot while the assistant works; null lets go. */
   assistantMood(m: OwlMood | null): void;
   react(e: OwlEmote): void;
+  /** Asks Rust whether it is quiet now (quiet hours, do-not-disturb, a full-screen app). */
+  refreshQuiet(): Promise<void>;
 }
 
 // ── Labels ────────────────────────────────────────────────────────────────────
@@ -338,7 +340,10 @@ interface SessionRow {
 
 function buildOverview(actions: ViewActions): ViewHost {
   const list = h("div", { class: "sessions" });
-  const widgets = buildWidgets("overview", actions.openSettings, { react: actions.react });
+  const widgets = buildWidgets("overview", actions.openSettings, {
+    react: actions.react,
+    checkQuiet: () => actions.refreshQuiet(),
+  });
   const search = h("input", {
     class: "session-search", type: "search", placeholder: t("ov.search"),
     "aria-label": t("ov.search"), autocomplete: "off", spellcheck: "false",
@@ -692,7 +697,10 @@ function buildEmpty(actions: ViewActions): ViewHost {
     icon(ICON.plus, 13),
     ` ${t("empty.start")}`,
   );
-  const widgets = buildWidgets("empty", actions.openSettings, { react: actions.react });
+  const widgets = buildWidgets("empty", actions.openSettings, {
+    react: actions.react,
+    checkQuiet: () => actions.refreshQuiet(),
+  });
   const status = h("div", { class: "empty-status" }, h("strong", { text: t("empty.title") }), hint, setup, start);
   const el = h("div", { class: "view view-empty" }, status, widgets.el);
   return {

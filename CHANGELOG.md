@@ -261,6 +261,13 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **A slash command runs once per Enter.** `/play`, `/next` and `/prev` ran again for every Enter
+  pressed while the player was still being asked, and a held Enter ran them over and over. The
+  assistant now waits for a command to finish, as it does for a message, and a held key counts
+  once.
+- **The end of a focus run respects quiet hours that began meanwhile.** Its chime and flash went
+  by a quiet state up to a minute old, or older while the island was paused; it now asks first,
+  as an agenda reminder does.
 - **History reaches back a year.** The widest range was 90 days, while the history keeps far
   older decisions, so they could be neither listed nor exported, and an empty 90-day page still
   advised widening the range. **Last 365 days** joins the ranges, with a label every 30 days on

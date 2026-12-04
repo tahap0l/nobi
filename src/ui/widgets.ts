@@ -168,6 +168,8 @@ let focusDoneSeenAt = 0;
 let focusTimer: number | undefined;
 /** The mascot's reaction to a run ending (set by the dashboards). */
 let focusReact: ((e: OwlEmote) => void) | undefined;
+/** Asks Rust whether it is quiet now (the island's own state can be a minute old). */
+let focusQuiet: (() => Promise<void>) | undefined;
 const focusMinutes = () => clampFocus(State.settings.focusMinutes || 25);
 /** How long the end stays on the card once it is on screen. */
 const FOCUS_DONE_SHOWN_MS = 6_000;
@@ -200,12 +202,20 @@ function checkFocusEnd() {
   focusDoneAt = Date.now();
   focusDoneSeenAt = 0;
   armFocusEnd();
-  Sound.play("finish");
   focusReact?.("happy");
-  if (!State.isQuiet) {
-    State.flash = { text: `⏱ ${t("focus.doneTitle")}`, tone: "ok", until: Date.now() + 6_000 };
-    window.setTimeout(() => State.notify(), 6_100);
-  }
+  // Quiet hours may have begun since the last hook event, and the island's poll
+  // stops while it is paused: ask Rust before the chime and the flash. When it
+  // can't say, the last known state stands.
+  void (focusQuiet?.() ?? Promise.resolve())
+    .catch(() => {})
+    .then(() => {
+      Sound.play("finish");
+      if (!State.isQuiet) {
+        State.flash = { text: `⏱ ${t("focus.doneTitle")}`, tone: "ok", until: Date.now() + 6_000 };
+        window.setTimeout(() => State.notify(), 6_100);
+        State.notify();
+      }
+    });
   // A desktop notification too, for someone away from the island: Rust shows
   // it unless notifications are off or it is quiet, or the open island already
   // shows it (dashboard#5, P2 handoff).
@@ -858,11 +868,14 @@ function buildSystem() {
 export interface WidgetHooks {
   /** The mascot's reaction (a focus run ending). */
   react?(e: OwlEmote): void;
+  /** Brings the island's quiet state up to date with Rust's (before a focus run's chime). */
+  checkQuiet?(): Promise<void>;
 }
 
 export function buildWidgets(view: "overview" | "empty", openSettings: (tab: string) => void, hooks: WidgetHooks = {}) {
   Agenda.load();
   if (hooks.react) focusReact = hooks.react;
+  if (hooks.checkQuiet) focusQuiet = hooks.checkQuiet;
   const label = (tr: string, en: string) => h("span", { class: "island-card-label", text: local(tr, en) });
   const value = () => h("strong", { class: "island-card-value" });
   const focus = buildFocus();

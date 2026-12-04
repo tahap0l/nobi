@@ -566,6 +566,10 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
 
     const command = findCommand(text);
     if (command) {
+      // Busy while it runs (a media command asks the player, then tells it):
+      // another Enter meanwhile would run it twice.
+      busy = true;
+      paintSend();
       try {
         const said = await command.cmd.run(command.arg, actions);
         if (typeof said === "string") {
@@ -577,10 +581,12 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
         }
       } catch {
         say(t("as.failed"), "error");
+      } finally {
+        busy = false;
+        input.value = draft = "";
+        paintSend();
+        paintHints();
       }
-      input.value = draft = "";
-      paintSend();
-      paintHints();
       return;
     }
     if (text.startsWith("/")) {
@@ -668,8 +674,9 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
       return;
     }
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+      // A held Enter repeats: one send, and no new lines typed meanwhile.
       e.preventDefault();
-      void submit();
+      if (!e.repeat) void submit();
     } else if (e.key === "Tab" && suggestions(input.value).length === 1) {
       e.preventDefault();
       setInput(`/${shown(suggestions(input.value)[0])} `);
