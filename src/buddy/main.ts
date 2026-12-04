@@ -19,6 +19,7 @@ import { Bridge, IS_TAURI, onEvent } from "../core/bridge";
 import type { MascotTheme } from "../core/mascot-theme";
 import type { Settings } from "../core/settings-model";
 import { guardWebview } from "../core/webview";
+import { watchScale } from "../ui/dom";
 
 /** How far the pointer must travel with the button down before it is a drag. */
 const DRAG_SLOP = 4;
@@ -69,6 +70,15 @@ function size() {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   canvas.width = Math.round(window.innerWidth * dpr);
   canvas.height = Math.round(window.innerHeight * dpr);
+}
+
+/**
+ * The canvas no longer fits the window at the display's scale: it was dragged
+ * to a display with another one, which changes no CSS size and fires no resize.
+ */
+function ratioChanged(): boolean {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  return canvas.width !== Math.round(window.innerWidth * dpr) || canvas.height !== Math.round(window.innerHeight * dpr);
 }
 
 /** Wakes the mascot up: something happened. */
@@ -135,6 +145,7 @@ function frame(now: number) {
   if (owl.flight < 0.01) owl.flight = 0;
   owl.update(dt);
 
+  if (ratioChanged()) size();
   const dpr = canvas.width / window.innerWidth;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
@@ -294,6 +305,12 @@ async function main() {
   });
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) stir();
+  });
+  // A display with another scale while it sits still or sleeps: redrawn sharp
+  // in the pose it is in (wake, not stir, leaves the mood alone).
+  watchScale(() => {
+    size();
+    wake();
   });
 
   const boot = await Bridge.boot();

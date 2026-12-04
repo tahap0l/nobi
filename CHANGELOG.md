@@ -261,6 +261,10 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **The mascots stay sharp on a display with another scale.** When the island or the desktop
+  mascot moved to a monitor with different scaling, the owl kept the old scale: cut off below the
+  pill, or blurry, until something resized it. The island's owl, the session list's small owls,
+  the greeting and the desktop mascot now follow the display's scale, still or asleep too.
 - **A request that comes in while the island starts keeps its card.** The launch greeting played
   over it and folded it into the pill, and when the request also came back in the list of waiting
   ones it could get a second card. The greeting now steps aside for a card, and a request already

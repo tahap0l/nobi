@@ -11,7 +11,7 @@ import { lastWeek, recapDue, weekId } from "../core/recap";
 import { Sound } from "../core/sound";
 import { State, handBackTo, isPlainLow, type FlashTone, type IslandMode, type IslandView, type Step } from "../core/state";
 import { placed, t } from "../i18n/island";
-import { h } from "../ui/dom";
+import { h, watchScale } from "../ui/dom";
 import { buildCompact, buildViews, canStop, drawMinis, type ViewActions, type ViewHost } from "../ui/views";
 import { IslandStateMachine } from "./fsm";
 import { expectResult, unexpectResult } from "./hooks";
@@ -70,6 +70,9 @@ export class Island {
   private lastFrame = 0;
   private dirty = true;
   private canvasPx = 0;
+  /** The pixel ratios the mascot's and the greeting's canvases were sized for. */
+  private canvasDpr = 0;
+  private greetingDpr = 0;
   private lastTick = 0;
 
   // Rust starts the window at full size so the launch greeting has room, but a
@@ -254,14 +257,24 @@ export class Island {
       this.owlCanvas,
     );
 
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    this.sizeGreeting(Math.min(2, window.devicePixelRatio || 1));
+    // On a display with another scale the canvases are resized as they are next
+    // drawn; a still mascot gets that one frame.
+    watchScale(() => {
+      this.dirty = true;
+      this.ensureRunning();
+    });
+
+    this.root.append(this.wakeStrip, this.islandEl);
+    this.applyGeometry();
+  }
+
+  private sizeGreeting(dpr: number) {
+    this.greetingDpr = dpr;
     this.greetingCanvas.width = Math.round(EXPANDED_W * dpr);
     this.greetingCanvas.height = Math.round(GREETING_H * dpr);
     this.greetingCanvas.style.width = `${EXPANDED_W}px`;
     this.greetingCanvas.style.height = `${GREETING_H}px`;
-
-    this.root.append(this.wakeStrip, this.islandEl);
-    this.applyGeometry();
   }
 
   // ── State machine ───────────────────────────────────────────────────────────
@@ -1253,9 +1266,10 @@ export class Island {
 
     const greetingOn = State.mode === "expanded" && State.view === "greeting";
     if (greetingOn) {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (dpr !== this.greetingDpr) this.sizeGreeting(dpr);
       const g = this.greetingCanvas.getContext("2d");
       if (g) {
-        const dpr = Math.min(2, window.devicePixelRatio || 1);
         g.setTransform(dpr, 0, 0, dpr, 0, 0);
         this.greeting.draw(g);
       }
@@ -1343,8 +1357,10 @@ export class Island {
     const cw = w + 2 * margin;
     const hCss = w + Math.max(OWL_OVERHANG, Math.round(w * 0.7));
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    if (this.canvasPx !== w) {
+    // Its CSS size, or the display's scale (the window moved), changed.
+    if (this.canvasPx !== w || this.canvasDpr !== dpr) {
       this.canvasPx = w;
+      this.canvasDpr = dpr;
       this.owlCanvas.width = Math.round(cw * dpr);
       this.owlCanvas.height = Math.round(hCss * dpr);
       this.owlCanvas.style.width = `${cw}px`;

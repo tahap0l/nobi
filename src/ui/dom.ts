@@ -111,3 +111,21 @@ export function refocus(wrap: HTMLElement, children: Node[]): void {
     : [...wrap.querySelectorAll<HTMLElement>("[data-key]")].find((el) => el.dataset.key === key);
   (same ?? wrap.querySelector<HTMLElement>('[tabindex="0"]'))?.focus();
 }
+
+/**
+ * Calls `onChange` each time the window lands on a display with another scale
+ * (devicePixelRatio), so canvases sized for the old one are redrawn: a media
+ * query's change event, re-armed after each change, never a poll.
+ */
+export function watchScale(onChange: () => void): void {
+  const arm = () =>
+    matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`).addEventListener(
+      "change",
+      () => {
+        arm();
+        onChange();
+      },
+      { once: true },
+    );
+  arm();
+}

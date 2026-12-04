@@ -143,27 +143,32 @@ const ICON = {
 
 // ── Mini owls (session rows and the compact island) ───────────────────────────
 
-const minis = new Set<{ canvas: HTMLCanvasElement; session: Session }>();
+type Mini = { canvas: HTMLCanvasElement; session: Session; size: number };
+
+const minis = new Set<Mini>();
 
 function miniCanvas(session: Session, size: number): HTMLCanvasElement {
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
   const canvas = h("canvas", { class: "mini-owl" });
-  canvas.width = Math.round(size * dpr);
-  canvas.height = Math.round(size * dpr);
   canvas.style.width = `${size}px`;
   canvas.style.height = `${size}px`;
-  const m = { canvas, session };
+  const m = { canvas, session, size };
   minis.add(m);
   // Drawn right away: the frame loop may already be asleep when a row is rebuilt.
   paintMini(m, performance.now() / 1000);
   return canvas;
 }
 
-function paintMini(m: { canvas: HTMLCanvasElement; session: Session }, t: number) {
+function paintMini(m: Mini, t: number) {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
+  // Sized for the display's scale as it is drawn: the window may have moved.
+  const px = Math.round(m.size * dpr);
+  if (m.canvas.width !== px) {
+    m.canvas.width = px;
+    m.canvas.height = px;
+  }
   const ctx = m.canvas.getContext("2d");
   if (!ctx) return;
-  const size = m.canvas.width / dpr;
+  const size = m.size;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, size, size);
   drawOwlMini(ctx, size / 2, size / 2, size, sessionMood(m.session, Date.now()), m.session.accent, t);
