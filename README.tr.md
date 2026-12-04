@@ -438,8 +438,9 @@ Ada klavyeyi almaz: ona ya da masaüstü maskotuna tıklamak terminalini ya da e
 Windows'ta ikisi de Alt-Tab'da görünmez. Klavyeyi yalnızca adanın yazı kutuları — asistan, oturum
 araması, ajanda ve soru ile plan kartlarındaki cevap ve not kutuları — sen içlerine yazarken alır.
 
-Tepsi simgesinde (Mac'te menü çubuğu simgesinde) **Nobi'yi aç**, **Ayarlar…**, **Duraklat /
-devam et**, **Rahatsız etme aç / kapat**, **Masaüstü maskotu aç / kapat** ve **Çıkış** var.
+Tepsi simgesinde (Mac'te menü çubuğu simgesinde) **Nobi'yi aç**, **Haftalık özet**, **Ayarlar…**,
+**Duraklat / devam et**, **Rahatsız etme** ve **Masaüstü maskotu** (açıkken yanlarında onay işareti
+olur) ve **Çıkış** var.
 Duraklatmak bekleyen her isteği terminale geri verir ve bunu oturumun zaman çizelgesine yazar.
 Gizli bir ada neredeyse hiç kaynak harcamaz: animasyon döngüsü durur, imleç takibi uykuya geçer.
 

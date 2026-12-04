@@ -436,8 +436,9 @@ editor active, and on Windows neither shows up in Alt-Tab. Only the island's tex
 assistant, the session search, the agenda, and the answer and note boxes on question and plan
 cards — take the keyboard, while you type in them.
 
-The tray icon (the menu bar icon on a Mac) has **Open Nobi**, **Settings…**, **Pause / resume**,
-**Do not disturb on / off**, **Desktop mascot on / off** and **Quit**. Pausing hands every waiting request
+The tray icon (the menu bar icon on a Mac) has **Open Nobi**, **Weekly recap**, **Settings…**,
+**Pause / resume**, **Do not disturb** and **Desktop mascot** (each checked while it is on) and
+**Quit**. Pausing hands every waiting request
 back to the terminal and notes it on the session's timeline. A hidden island costs next to nothing:
 the animation loop stops and the cursor poll parks.
 

@@ -2056,13 +2056,13 @@ export function createMockApi(): Api {
       return clone(settings);
     },
     settingsReset: async () => {
-      const lang: Lang = settings.language === "auto" ? systemLang : settings.language;
       // Like Rust: everything back to the defaults except `onboarded`, so a reset
-      // never brings the first-run wizard back.
+      // never brings the first-run wizard back. The language goes back to
+      // "auto", so the deny reasons are in the system's language.
       settings = sanitize({
         ...DEFAULT_SETTINGS,
         onboarded: settings.onboarded,
-        denyReasons: DENY_REASONS[lang],
+        denyReasons: DENY_REASONS[systemLang],
         hooksInstalled: hookStatus.installed,
       });
       emit("settings-changed", settings);

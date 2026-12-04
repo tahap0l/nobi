@@ -456,7 +456,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         entry.message = message;
         if !delivered {
             log::line(format!("id={id} {decision} by rule could not be delivered: the relay was gone"));
-            undelivered(&mut entry, decision);
+            undelivered(&mut entry, decision, &agent);
             record(&app, &settings, entry);
             return;
         }
@@ -545,7 +545,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
                 entry.by = answer.by.into();
             } else {
                 log::line(format!("id={id} {} could not be delivered: the relay was gone", answer.decision));
-                undelivered(&mut entry, answer.decision);
+                undelivered(&mut entry, answer.decision, &agent);
                 // The island already wrote the decision on its timeline (C-21).
                 let _ = app.emit_to(WINDOW_LABEL, UNDELIVERED_EVENT, request_notice(&id));
             }
@@ -676,20 +676,45 @@ async fn deliver<C: Conn>(pipe: &mut C, reply: &impl std::fmt::Display) -> bool 
     tokio::time::timeout(WRITE_TIMEOUT, write).await.unwrap_or(false)
 }
 
-/// The history says what happened — an answer nobody received — rather than
-/// claiming a decision Claude Code never got.
-fn undelivered(entry: &mut Entry, decision: &str) {
-    let what = if decision == "allow" {
-        pick(
+/// What the history says about an answer the relay never got, naming the
+/// agent that asked, as (English, Turkish). Whole sentences for each agent:
+/// a Turkish suffix follows the name's vowels ("Cursor'a", "Codex'e",
+/// "Claude Code'a"), so none is ever added to a name. The Claude desktop app
+/// runs Claude Code.
+fn undelivered_text(agent: &str, allowed: bool) -> (&'static str, &'static str) {
+    match (agent, allowed) {
+        ("Cursor", true) => (
+            "Allowed through Nobi, but the request had already ended: Cursor never got the answer.",
+            "Nobi üzerinden izin verildi, ama istek çoktan bitmişti: cevap Cursor'a ulaşmadı.",
+        ),
+        ("Cursor", false) => (
+            "Denied through Nobi, but the request had already ended: Cursor never got the answer.",
+            "Nobi üzerinden reddedildi, ama istek çoktan bitmişti: cevap Cursor'a ulaşmadı.",
+        ),
+        ("Codex", true) => (
+            "Allowed through Nobi, but the request had already ended: Codex never got the answer.",
+            "Nobi üzerinden izin verildi, ama istek çoktan bitmişti: cevap Codex'e ulaşmadı.",
+        ),
+        ("Codex", false) => (
+            "Denied through Nobi, but the request had already ended: Codex never got the answer.",
+            "Nobi üzerinden reddedildi, ama istek çoktan bitmişti: cevap Codex'e ulaşmadı.",
+        ),
+        (_, true) => (
             "Allowed through Nobi, but the request had already ended: Claude Code never got the answer.",
             "Nobi üzerinden izin verildi, ama istek çoktan bitmişti: cevap Claude Code'a ulaşmadı.",
-        )
-    } else {
-        pick(
+        ),
+        (_, false) => (
             "Denied through Nobi, but the request had already ended: Claude Code never got the answer.",
             "Nobi üzerinden reddedildi, ama istek çoktan bitmişti: cevap Claude Code'a ulaşmadı.",
-        )
-    };
+        ),
+    }
+}
+
+/// The history says what happened — an answer nobody received — rather than
+/// claiming a decision the agent never got.
+fn undelivered(entry: &mut Entry, decision: &str, agent: &str) {
+    let (en, tr) = undelivered_text(agent, decision == "allow");
+    let what = pick(en, tr);
     // A reason the user gave is kept; the stock one says nothing new.
     let stock = [DEFAULT_DENY.0, DEFAULT_DENY.1];
     entry.message = if entry.message.is_empty() || stock.contains(&entry.message.as_str()) {
@@ -2061,16 +2086,38 @@ mod tests {
     #[test]
     fn an_answer_the_relay_never_got_is_recorded_as_such() {
         let mut e = Entry { id: "x".into(), message: DEFAULT_DENY.0.into(), ..Entry::default() };
-        undelivered(&mut e, "deny");
+        undelivered(&mut e, "deny", "");
         assert_eq!((e.decision.as_str(), e.by.as_str()), ("none", "undelivered"));
         assert!(!e.message.contains('('), "the stock reason adds nothing: {}", e.message);
         let mut e = Entry { id: "y".into(), message: "Use the safe script".into(), ..Entry::default() };
-        undelivered(&mut e, "deny");
+        undelivered(&mut e, "deny", "Cursor");
         assert!(e.message.ends_with("(Use the safe script)"), "{}", e.message);
+        assert!(e.message.contains("Cursor") && !e.message.contains("Claude"), "{}", e.message);
         let mut e = Entry { id: "z".into(), ..Entry::default() };
-        undelivered(&mut e, "allow");
+        undelivered(&mut e, "allow", "Codex");
         assert_eq!(e.by, "undelivered");
-        assert!(!e.message.is_empty());
+        assert!(e.message.contains("Codex"), "{}", e.message);
+    }
+
+    #[test]
+    fn an_undelivered_answer_names_the_agent_that_asked() {
+        for allowed in [true, false] {
+            for (agent, name, suffixed) in [
+                ("Cursor", "Cursor", "Cursor'a"),
+                ("Codex", "Codex", "Codex'e"),
+                ("", "Claude Code", "Claude Code'a"),
+                ("Claude Code", "Claude Code", "Claude Code'a"),
+            ] {
+                let (en, tr) = undelivered_text(agent, allowed);
+                assert!(en.contains(&format!("{name} never got the answer")), "{en}");
+                assert!(tr.contains(&format!("cevap {suffixed} ulaşmadı")), "{tr}");
+                if name != "Claude Code" {
+                    assert!(!en.contains("Claude") && !tr.contains("Claude"), "{en} / {tr}");
+                }
+                assert_eq!(en.starts_with("Allowed"), allowed);
+                assert_eq!(tr.contains("izin verildi"), allowed);
+            }
+        }
     }
 
     #[test]

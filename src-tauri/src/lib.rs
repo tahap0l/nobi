@@ -219,6 +219,10 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
     } else if prev.buddy_size != next.buddy_size {
         buddy::resize(app, next.buddy_size);
     }
+    // The tray's check marks, wherever the change came from.
+    if prev.dnd != next.dnd || prev.buddy != next.buddy {
+        tray::sync(&next);
+    }
     if prev.screen != next.screen || prev.position != next.position {
         let collapsed = shared.gate.collapsed.load(Ordering::Relaxed);
         apply_geometry(app, &next, collapsed);
@@ -1123,15 +1127,29 @@ async fn settings_import(app: AppHandle) -> Result<Option<Settings>, String> {
 /// are kept in a dated copy.
 #[tauri::command]
 fn settings_reset(app: AppHandle) -> Result<Settings, String> {
-    let fresh = Settings {
-        hooks_installed: hooks_installed_now(&hooks::status(), current(&app).hooks_installed),
-        onboarded: current(&app).onboarded,
-        ..Settings::default()
-    };
+    let fresh = reset_settings(
+        current(&app).onboarded,
+        hooks_installed_now(&hooks::status(), current(&app).hooks_installed),
+        sys::system_is_turkish(),
+    );
     if let Some(copy) = settings::keep_copy() {
         log::line(format!("settings reset; the previous ones are kept as {}", copy.display()));
     }
     try_store(&app, fresh)
+}
+
+/// What a reset leaves: the defaults, `onboarded` kept (a reset never brings
+/// the first-run wizard back) and the hooks as they are. The language goes
+/// back to "auto", the system's, so the ready-made deny reasons are in that
+/// language (`system_tr`), not in the one the UI is leaving: the defaults
+/// would otherwise be made while the old language is still in force.
+fn reset_settings(onboarded: bool, hooks_installed: bool, system_tr: bool) -> Settings {
+    Settings {
+        onboarded,
+        hooks_installed,
+        deny_reasons: settings::default_deny_reasons(system_tr),
+        ..Settings::default()
+    }
 }
 
 // ── Notifications and hotkeys ─────────────────────────────────────────────────
@@ -1575,6 +1593,20 @@ fn context() -> tauri::Context<tauri::Wry> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_reset_speaks_the_language_it_switches_to() {
+        let english = reset_settings(true, false, false);
+        assert_eq!(english.language, "auto");
+        assert!(english.onboarded && !english.hooks_installed);
+        assert_eq!(english.deny_reasons, settings::default_deny_reasons(false));
+        assert!(english.deny_reasons[0].starts_with("Don't"));
+        let turkish = reset_settings(false, true, true);
+        assert!(!turkish.onboarded && turkish.hooks_installed);
+        assert_eq!(turkish.deny_reasons, settings::default_deny_reasons(true));
+        assert_eq!(turkish.deny_reasons[0], "Bunu yapma.");
+        assert_eq!(settings::default_deny_reasons(true).len(), settings::default_deny_reasons(false).len());
+    }
 
     #[test]
     fn an_unreadable_claude_settings_file_says_nothing_about_the_hooks() {

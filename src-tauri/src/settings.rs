@@ -229,6 +229,28 @@ pub struct Settings {
     pub recap_enabled: bool,
 }
 
+/// The ready-made reasons a denial can carry to the agent, in Turkish or
+/// English: the island lists them and the agent reads them, so they are in
+/// the language the UI speaks when they are made.
+pub fn default_deny_reasons(tr: bool) -> Vec<String> {
+    let reasons: [&str; 4] = if tr {
+        [
+            "Bunu yapma.",
+            "Önce ne yapacağını açıkla, sonra tekrar sor.",
+            "Başka, daha güvenli bir yol dene.",
+            "Bu dosyaya/klasöre dokunma.",
+        ]
+    } else {
+        [
+            "Don't do this.",
+            "Explain what you are about to do first, then ask again.",
+            "Try a different, safer approach.",
+            "Don't touch this file or folder.",
+        ]
+    };
+    reasons.map(String::from).to_vec()
+}
+
 impl Default for Settings {
     fn default() -> Self {
         let tr = crate::i18n::is_tr();
@@ -267,21 +289,7 @@ impl Default for Settings {
             disabled_categories: Vec::new(),
             rules: Vec::new(),
             projects: Vec::new(),
-            deny_reasons: if tr {
-                vec![
-                    "Bunu yapma.".into(),
-                    "Önce ne yapacağını açıkla, sonra tekrar sor.".into(),
-                    "Başka, daha güvenli bir yol dene.".into(),
-                    "Bu dosyaya/klasöre dokunma.".into(),
-                ]
-            } else {
-                vec![
-                    "Don't do this.".into(),
-                    "Explain what you are about to do first, then ask again.".into(),
-                    "Try a different, safer approach.".into(),
-                    "Don't touch this file or folder.".into(),
-                ]
-            },
+            deny_reasons: default_deny_reasons(tr),
 
             sound_enabled: true,
             sound_volume: 0.35,

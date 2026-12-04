@@ -258,6 +258,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   an MCP tool's deletes, which are HIGH: switching it off dropped more than it said.
 
 ### Fixed
+- **The tray shows what is on.** "Do not disturb on / off" and "Desktop mascot on / off" didn't
+  say which they were: they are now "Do not disturb" and "Desktop mascot", with a check mark while
+  on, which follows a change made on the island, with a hotkey or in Settings.
+- **A reset speaks the language it switches to.** Reset to defaults sets the language back to
+  "auto" but made the ready-made deny reasons in the language being left, so with the UI in
+  English on a Turkish system (or the other way round) the reasons came out in the other language.
+- **"Not delivered" names the agent that asked.** An answer the relay never got was recorded as
+  "Claude Code never got the answer" for Cursor's and Codex's requests too.
 - **Weather cities are named in both languages.** The city picker and the weather card showed
   "London" in Turkish and "İstanbul", "İzmir" in English; they now say "Londra" in Turkish and
   "Istanbul", "Izmir" in English.
