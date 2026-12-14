@@ -510,6 +510,7 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn codex_repair_replaces_the_legacy_windows_command() {
+        let _home = hooks::home_lock();
         let exe = settings::hook_exe_path().to_string_lossy().replace('\\', "/");
         let old = json!({ "type": "command", "command": format!("\"{exe}\" codex Stop"), "timeout": 10 });
         assert!(hook_is_stale(Provider::Codex, "Stop", &old));
