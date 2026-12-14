@@ -29,7 +29,7 @@ her oturumu gör, riskli her isteğe gerekçeleri önündeyken karar ver.
   <img src="docs/media/tr/critical.png" width="720" alt="KRİTİK bir istek için Nobi onay kartı: indirilen bir betiği bash'e veren ve AWS kimlik bilgilerini uzak bir makineye gönderen komut; riskli kısımlar vurgulu, dört bulgu listelenmiş, Reddet ve Basılı tut · İzin ver butonları">
 </p>
 
-Nobi, ekranının üst kenarında siyah bir adada yaşayan küçük bir baykuş. Bir ajan izin istediğinde
+Nobi, ekranının üst kenarında (istersen altında) siyah bir adada yaşayan küçük bir baykuş. Bir ajan izin istediğinde
 kart ne çalışacağını, ne kadar riskli göründüğünü ve nedenini gösterir; doğru terminali aramadan
 karar verirsin. Sana ihtiyaç olmadığında kenara çekilir.
 
@@ -43,7 +43,7 @@ karar verirsin. Sana ihtiyaç olmadığında kenara çekilir.
 | **Claude Code** | Oturumlar, mesajlar ve araç etkinliği | İzin istekleri, sorular ve planlar; tam risk incelemesiyle |
 | **Codex** | Oturumlar ve mesajlar | Hook'larının desteklediği izin istekleri |
 | **Cursor** | Oturumlar ve mesajlar | Kabuk ve MCP istekleri |
-| **Gemini CLI**, **Qwen Code** | Oturumlar, mesajlar ve araç çağrıları | Hiçbiri: her biri kendi onayını kendi sorar |
+| **Gemini CLI**, **Qwen Code**, **Copilot CLI**, **Antigravity**, **Amp**, **OpenCode** | Oturumlar, mesajlar ve araç çağrıları | Hiçbiri: her biri kendi onayını kendi sorar |
 
 <sub>Eski adıyla **Nöbetçi**. 3.0 ile adı değişti: mevcut kurulumun verisi kendiliğinden taşınır, bağlantıları da her biri incelenen tek bir tıkla yenilenir ([ayrıntılar](docs/kurulum.md#from-nobetci)).</sub>
 
@@ -138,7 +138,7 @@ sorular ya fark edilmeden bekler ya da refleksle onaylanır — üstelik termina
 Nobi bu kararı her zaman görebileceğin tek bir yere taşır. Her isteği dikkatli bir gözden
 geçirici gibi okur, göze batanı ve nedenini söyler; tehlikeli olanlarda tek tıklama yetmez,
 butonu bilerek basılı tutman (Linux'ta ise terminalde cevap vermen) gerekir. Sana ihtiyaç
-olmadığında ekranın üst kenarına çekilir.
+olmadığında adanın durduğu kenara çekilir.
 
 ## Özellikler
 
@@ -149,6 +149,11 @@ olmadığında ekranın üst kenarına çekilir.
   (yalnız gösterilir: her biri onaylarını kendisi sorar). Windows'ta Chrome veya Edge'deki ChatGPT
   yanıt durumunu da görebilirsin (köprü yalnız Windows'ta kurulabiliyor):
   [ChatGPT Web kurulumu](integrations/chatgpt-web/README.tr.md).
+- **Copilot CLI, Antigravity, Amp ve OpenCode** da yalnız gösterilir: her birini **Ayarlar → Diğer
+  ajanlar**'dan bağlarsın. Her aracın belgelerine göre yazıldılar; henüz çalışan bir kurulumla
+  denenmediler.
+- **Düzenlemeler olurken.** Claude Code bir dosyayı düzenlerken kompakt ada dosyanın adını ve
+  eklenen, silinen satırları gösterir; Ayarlar → Genel'den kapatılır.
 - **Her oturum ayrı satırda.** Paralel Claude Code oturumları — Windows Terminal'de,
   Terminal.app'te, iTerm2'de, VS Code'da, Cursor'da ya da başka bir yerde — kendi satırında görünür:
   ne yapıyor, ne zamandır, bitti mi, hata mı verdi, seni mi bekliyor. Satır, oturumun başlığıyla
@@ -178,14 +183,17 @@ olmadığında ekranın üst kenarına çekilir.
 - **Sadece gerektiğinde açılır.** İzin isteği, hata ya da Claude'un bir sorusu adayı açar;
   istersen biten oturum da. Geri kalan zamanda yoluna çıkmaz.
 - Ada açık değilken (kompakt hap da görünmüyor sayılır) **masaüstü bildirimleri**, kodla
-  sentezlenen sesler ve ruh hali işe göre değişen bir baykuş — üç dakika sakin geçince uyuklar ve
+  sentezlenen sesler (ya da Nobi'nin ses klasöründeki kendi dosyaların) ve ruh hali işe göre değişen bir baykuş — üç dakika sakin geçince uyuklar ve
   ada çizim yapmayı tamamen bırakır.
 - **Haftalık özet.** Pazartesi sabahından sonra ada boş olduğu ilk anda (bekleyen istek yokken,
   duraklatılmamış ve sessizde değilken) geçen haftanın sayılarını geçmişinden bir kez gösterir:
   istekler, izin, ret ve otomatik kararlar, her gün için bir çubuk, en yoğun gün, yüksek ya da
   kritik istekler, ortanca karar süren ve en çok istek gelen proje ve araç. Tepsi menüsündeki
   **Haftalık özet** onu her gün açar; Ayarlar → Geçmiş'ten kapatılır. Bilgisayarında sayılır,
-  hiçbir yere gitmez.
+  hiçbir yere gitmez. **Resim olarak kaydet** onu 1080 × 1920 bir PNG olarak çizer ve nereye
+  kaydedeceğini sorar; en yoğun projenin adı, sen işaretlemedikçe resme girmez.
+- **Üstte ya da altta, ortada ya da köşede.** Ayarlar → Genel → Kenar adayı alt kenara, görev
+  çubuğunun ya da Dock'un üstüne koyar; sol ya da sağ ile birlikte köşede durur.
 
 ### ✋ Karar ver
 
@@ -626,6 +634,25 @@ belgelerine ve kaynak koduna göre yazıldı; henüz çalışan bir Qwen Code il
 </details>
 
 <details>
+<summary><b>Copilot CLI, Antigravity, Amp ve OpenCode (yalnızca gösterilir)</b></summary>
+
+Her biri **Ayarlar → Diğer ajanlar**'dan, aynı incelenen önizlemeden sonra bağlanır ve yalnızca
+gösterilir: hook'ları uygulamayı hiç beklemez ve karar almaz.
+
+| Ajan | Nobi'nin yazdığı |
+| --- | --- |
+| **Copilot CLI** | kendi dosyası, `~/.copilot/hooks/nobi.json` |
+| **Antigravity** | `~/.gemini/config/hooks.json` içinde `nobi` adlı bir girdi |
+| **Amp** | `$XDG_CONFIG_HOME` ya da `~/.config` altındaki `amp/plugins` içinde `nobi.ts` eklentisi |
+| **OpenCode** | aynı klasörün altındaki `opencode/plugins` içinde `nobi.js` eklentisi |
+
+Dördü de araçların belgelerine göre yazıldı ve henüz çalışan bir kurulumla denenmedi; bu yüzden
+gerçekte bir olay eksik ya da farklı adla gelebilir. Antigravity ve Amp oturumun bittiğini
+bildirmez; satırları sessiz kalınca adadan çıkar.
+
+</details>
+
+<details>
 <summary><b>Başka bir araç, <code>--agent</code> ile (yalnızca gösterilir)</b></summary>
 
 Olaylarında bir komut çalıştırabilen **başka bir araç** (Ayarlar → Diğer ajanlar) da oturumlarını
@@ -652,7 +679,7 @@ echo '{"cwd":"/tmp/demo","prompt":"merhaba"}' | nobi-hook --agent arac-adi UserP
   <img src="docs/media/tr/overview.png" width="720" alt="Açık ada: kart sekmeleri, medya kartı ve odak sayacının altında üç Claude Code oturumu, durumları ve son adımlarıyla">
 </p>
 
-- **Gizli** — üst kenarda ince, görünmez bir şerit. Fareyi oraya götürünce ada uyanır.
+- **Gizli** — adanın kenarında (alt kenarı seçmediysen üstte) ince, görünmez bir şerit. Fareyi oraya götürünce ada uyanır.
 - **Kompakt** — tek satır durum ("2/3 çalışıyor", "Onay bekliyor — tıkla") ve her oturum için
   mini bir baykuş taşıyan küçük siyah bir hap. Tıklayınca açılır.
 - **Açık** — oturumların, bir oturumun detayı, asistan ya da onay kartı. Fare çıktıktan 15 sn
@@ -1282,7 +1309,9 @@ src-tauri/src/
   inputguard.rs        fiziksel tıklama koruması
   inputguard/          raw_input.rs (Windows Raw Input) · appkit.rs (macOS olay kaynağı) · x11.rs (XInput2)
   hooks.rs             ~/.claude/settings.json kurulumu ve kaldırılması (fark + yedek)
-  agent_hooks.rs       Codex, Cursor, Gemini CLI ve Qwen Code için aynısı
+  agent_hooks.rs       Codex, Cursor, Gemini CLI, Qwen Code, Copilot CLI, Antigravity, Amp ve OpenCode için aynısı
+  sounds.rs            kullanıcının kendi ses dosyaları
+  update.rs            güncelleme denetimi, yalnızca istenince
   settings.rs          tercihler ve sınırları
   island.rs            şeffaf, tıklama geçirgen ada penceresi
   sys.rs               işletim sistemine göre küçük yardımcılar: saat, dil, tam ekran, ev klasörü
@@ -1294,7 +1323,7 @@ src/
   baykus/              maskotlar, selamlamaları ve mini kafalar (Canvas 2D)
   island/              durum makinesi, hook olayları, geometri
   ui/                  ada görünümleri, onay kartı dahil
-  core/                durum, Rust köprüsü, sentez sesler
+  core/                durum, Rust köprüsü, sesler
   buddy/               masaüstü maskotu
   settings/            ayarlar penceresi
   i18n/                Türkçe ve İngilizce metinler

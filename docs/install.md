@@ -141,6 +141,11 @@ in the Claude desktop app — which never runs `PermissionRequest` — every app
   calls show on the island, but Nobi never answers for it: Qwen asks for approval in its own
   window, and the history records the request as left to Qwen. If hooks are switched off in Qwen
   Code (its `disableAllHooks` setting), nothing reaches the island.
+- **Copilot CLI, Antigravity, Amp and OpenCode:** shown only, from the same tab. Nobi writes its
+  own file for Copilot CLI (`~/.copilot/hooks/nobi.json`), an entry named `nobi` in Antigravity's
+  `~/.gemini/config/hooks.json`, and a plugin file for Amp (`amp/plugins/nobi.ts`) and OpenCode
+  (`opencode/plugins/nobi.js`) under `$XDG_CONFIG_HOME` or `~/.config`. These four follow each
+  tool's documentation and have not been run against a live install yet.
 
 ## 6. Try it
 
@@ -297,6 +302,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\unregister-windows.ps1
 | Relay | `%LOCALAPPDATA%\Nobi\bin\nobi-hook.exe` |
 | Preferences | `%APPDATA%\Nobi\settings.json` |
 | Agenda | `%APPDATA%\Nobi\agenda.json` |
+| Your own sounds | `%APPDATA%\Nobi\sounds` |
 | History | `%LOCALAPPDATA%\Nobi\audit.jsonl` (+ `audit.1.jsonl`) |
 | Log | `%LOCALAPPDATA%\Nobi\nobi.log` |
 | The window's WebView data | `%LOCALAPPDATA%\io.github.tahap0l.nobi\` |
@@ -624,6 +630,7 @@ fail-closed — blocks every shell and MCP command.
 | App | `/Applications/Nobi.app` |
 | Preferences | `~/Library/Application Support/Nobi/settings.json` |
 | Agenda | `~/Library/Application Support/Nobi/agenda.json` |
+| Your own sounds | `~/Library/Application Support/Nobi/sounds` |
 | History | `~/Library/Application Support/Nobi/audit.jsonl` (+ `audit.1.jsonl`) |
 | Log | `~/Library/Application Support/Nobi/nobi.log` |
 | Relay | `~/Library/Application Support/Nobi/bin/nobi-hook` |
@@ -789,7 +796,7 @@ command.
 
 | | |
 | --- | --- |
-| Settings and agenda | `~/.config/nobi` (`$XDG_CONFIG_HOME/nobi` when that is set) |
+| Settings, agenda and your own sounds (`sounds`) | `~/.config/nobi` (`$XDG_CONFIG_HOME/nobi` when that is set) |
 | History, log and the relay | `~/.local/share/nobi` (`$XDG_DATA_HOME/nobi` when that is set) |
 | The relay's socket | `~/.local/state/nobi/nobi.sock` (`/tmp/nobi-<uid>/` as a fallback) |
 | The window's WebView data and cache | `~/.local/share/io.github.tahap0l.nobi` |

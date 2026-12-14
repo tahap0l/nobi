@@ -43,7 +43,7 @@ the right terminal. When nothing needs you, it folds away.
 | **Claude Code** | Sessions, prompts and tool activity | Permission requests, questions and plans, with the full risk review |
 | **Codex** | Sessions and prompts | The permission requests its hooks support |
 | **Cursor** | Sessions and prompts | Shell and MCP requests |
-| **Gemini CLI**, **Qwen Code** | Sessions, prompts and tool calls | Nothing: each asks for its own approvals |
+| **Gemini CLI**, **Qwen Code**, **Copilot CLI**, **Antigravity**, **Amp**, **OpenCode** | Sessions, prompts and tool calls | Nothing: each asks for its own approvals |
 
 <sub>Formerly **Nöbetçi** (Turkish for “the one on watch”). Renamed in 3.0: an existing install’s data moves over by itself, and its connections are renewed with one reviewed click each ([details](docs/install.md#from-nobetci)).</sub>
 
@@ -138,7 +138,7 @@ exactly the same.
 Nobi moves that decision to one place you can always see. It reads each request the way a
 careful reviewer would, tells you what stands out and why, and makes the dangerous ones take a
 deliberate press-and-hold instead of a click (on Linux, an answer in the terminal). When nothing
-needs you, it folds away into the top edge of the screen.
+needs you, it folds away into the top edge of the screen (or the bottom one, if you put it there).
 
 ## Features
 
@@ -149,6 +149,11 @@ needs you, it folds away into the top edge of the screen.
   too (shown only: each asks for its own approvals). On Windows you can also see ChatGPT's response
   status from Chrome or Edge (the bridge registers on Windows only):
   [ChatGPT Web setup](integrations/chatgpt-web/README.md).
+- **Copilot CLI, Antigravity, Amp and OpenCode**, shown only as well: connect each in **Settings →
+  Other agents**. They were written from each tool's documentation and have not been run against
+  a live install yet.
+- **Edits as they happen.** While Claude Code edits a file, the compact island shows the file's
+  name and the lines added and removed; Settings → General switches it off.
 - **Every session on its own row.** Parallel Claude Code sessions — in Windows Terminal,
   Terminal.app, iTerm2, VS Code, Cursor or anywhere else — each get a row: what it's doing, for
   how long, and whether it's done, failed or waiting for you. A row is named after the session's
@@ -178,14 +183,17 @@ needs you, it folds away into the top edge of the screen.
 - **Opens when it matters.** A permission request, an error or a question from Claude opens the
   island; a finished session can too, if you like. Otherwise it stays out of the way.
 - **Desktop notifications** when the island isn't open (the compact pill counts as out of sight),
-  synthesised sounds, and an owl whose mood follows the work — and who dozes off after three calm
+  synthesised sounds (or your own files, from Nobi's sounds folder), and an owl whose mood follows the work — and who dozes off after three calm
   minutes, when the island stops drawing altogether.
 - **Weekly recap.** From Monday morning on, the first time the island is free (no request waiting,
   not paused or quiet), it shows last week's numbers from your history once: requests, allowed,
   denied and automatic decisions, a bar a day, the busiest day, high or critical requests, your
   median decision time and the project and tool with the most requests. **Weekly recap** in the
   tray menu opens it any day; Settings → History switches it off. It is counted on your computer
-  and goes nowhere.
+  and goes nowhere. **Save as image** draws it as a 1080 × 1920 PNG and asks where to keep it; the
+  busiest project's name stays out unless you tick it in.
+- **Top or bottom, centre or corner.** Settings → General → Edge stands the island on the bottom
+  edge, above the taskbar or the Dock; with left or right it sits in a corner.
 
 ### ✋ Decide
 
@@ -619,6 +627,25 @@ Code's official documentation and source; it has not been run against a live Qwe
 </details>
 
 <details>
+<summary><b>Copilot CLI, Antigravity, Amp and OpenCode (shown only)</b></summary>
+
+Each connects from **Settings → Other agents** after the same reviewed preview, and each is shown
+only: its hooks never wait for the app and get no decision.
+
+| Agent | What Nobi writes |
+| --- | --- |
+| **Copilot CLI** | its own file, `~/.copilot/hooks/nobi.json` |
+| **Antigravity** | an entry named `nobi` in `~/.gemini/config/hooks.json` |
+| **Amp** | a plugin, `nobi.ts`, in `amp/plugins` under `$XDG_CONFIG_HOME` or `~/.config` |
+| **OpenCode** | a plugin, `nobi.js`, in `opencode/plugins` under the same folder |
+
+All four follow each tool's documentation and have not been run against a live install yet, so
+an event may be missing or named differently in practice. Antigravity and Amp report no end of a
+session; their rows leave the island when they go quiet.
+
+</details>
+
+<details>
 <summary><b>Any other tool, with <code>--agent</code> (shown only)</b></summary>
 
 **Any other tool** (Settings → Other agents) that can run a command on its events can show its
@@ -645,7 +672,7 @@ echo '{"cwd":"/tmp/demo","prompt":"hello"}' | nobi-hook --agent my-tool UserProm
   <img src="docs/media/en/overview.png" width="720" alt="The expanded island: the card tabs, the media card and the focus timer above three Claude Code sessions, each with its state and last step">
 </p>
 
-- **Hidden** — a thin, invisible strip along the top edge. Move the mouse there to wake it.
+- **Hidden** — a thin, invisible strip along the island's edge (the top, unless you chose the bottom). Move the mouse there to wake it.
 - **Compact** — a small black pill with one line of status ("2/3 working", "Needs approval —
   click") and a mini owl for each session. Click it to open.
 - **Expanded** — your sessions, a session's detail, the assistant, or the approval card. It folds
@@ -1256,7 +1283,9 @@ src-tauri/src/
   inputguard.rs        physical-click guard
   inputguard/          raw_input.rs (Windows Raw Input) · appkit.rs (macOS event source) · x11.rs (XInput2)
   hooks.rs             ~/.claude/settings.json install and removal (diff + backup)
-  agent_hooks.rs       the same for Codex, Cursor, Gemini CLI and Qwen Code
+  agent_hooks.rs       the same for Codex, Cursor, Gemini CLI, Qwen Code, Copilot CLI, Antigravity, Amp and OpenCode
+  sounds.rs            the user's own sound files
+  update.rs            the update check, only when asked
   settings.rs          preferences and their limits
   island.rs            the transparent, click-through island window
   sys.rs               small per-OS helpers: clock, language, full screen, home folder
@@ -1268,7 +1297,7 @@ src/
   baykus/              the mascots, their greeting and mini heads (Canvas 2D)
   island/              state machine, hook events, geometry
   ui/                  island views, including the approval card
-  core/                state, bridge to Rust, synthesised sounds
+  core/                state, bridge to Rust, sounds
   buddy/               the desktop mascot
   settings/            the settings window
   i18n/                Turkish and English strings

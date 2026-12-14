@@ -11,6 +11,8 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
 ## [Unreleased]
 
 ### Added
+- **A Homebrew cask file** in `packaging/homebrew/nobi.rb`, ready for a tap. No tap is published
+  yet, so there is no `brew install` for Nobi so far.
 - **The island at the bottom of the screen.** **Settings → General → Edge** stands the island on
   the bottom edge instead of hanging it from the top, above the taskbar or the Dock; with left or
   right it sits in a bottom corner. The top stays the default.

@@ -145,6 +145,12 @@ hiç çalıştırmayan Claude masaüstü uygulamasında da bütün onayları o t
   çağrıları adada görünür ama Nobi onun adına hiçbir zaman cevap vermez: Qwen onayı kendi
   penceresinde ister ve istek geçmişe Qwen'e bırakılmış olarak yazılır. Qwen Code'da hook'lar
   kapalıysa (`disableAllHooks` ayarı) adaya hiçbir şey ulaşmaz.
+- **Copilot CLI, Antigravity, Amp ve OpenCode:** aynı sekmeden bağlanır, yalnızca gösterilir. Nobi
+  Copilot CLI için kendi dosyasını (`~/.copilot/hooks/nobi.json`), Antigravity'nin
+  `~/.gemini/config/hooks.json` dosyasına `nobi` adlı bir girdi, Amp (`amp/plugins/nobi.ts`) ve
+  OpenCode (`opencode/plugins/nobi.js`) için de `$XDG_CONFIG_HOME` ya da `~/.config` altına bir
+  eklenti dosyası yazar. Bu dördü araçların belgelerine göre yazıldı; henüz çalışan bir kurulumla
+  denenmedi.
 
 ## 6. Çalıştığını deneme
 
@@ -302,6 +308,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\unregister-windows.ps1
 | Relay | `%LOCALAPPDATA%\Nobi\bin\nobi-hook.exe` |
 | Ayarlar | `%APPDATA%\Nobi\settings.json` |
 | Ajanda | `%APPDATA%\Nobi\agenda.json` |
+| Kendi seslerin | `%APPDATA%\Nobi\sounds` |
 | Geçmiş | `%LOCALAPPDATA%\Nobi\audit.jsonl` (+ `audit.1.jsonl`) |
 | Kayıt (log) | `%LOCALAPPDATA%\Nobi\nobi.log` |
 | Pencerenin WebView verisi | `%LOCALAPPDATA%\io.github.tahap0l.nobi\` |
@@ -633,6 +640,7 @@ kabuk ve MCP komutunu engeller.
 | Uygulama | `/Applications/Nobi.app` |
 | Ayarlar | `~/Library/Application Support/Nobi/settings.json` |
 | Ajanda | `~/Library/Application Support/Nobi/agenda.json` |
+| Kendi seslerin | `~/Library/Application Support/Nobi/sounds` |
 | Geçmiş | `~/Library/Application Support/Nobi/audit.jsonl` (+ `audit.1.jsonl`) |
 | Kayıt (log) | `~/Library/Application Support/Nobi/nobi.log` |
 | Relay | `~/Library/Application Support/Nobi/bin/nobi-hook` |
@@ -799,7 +807,7 @@ hook hatası bildirir, Cursor da her kabuk ve MCP komutunu engeller.
 
 | | |
 | --- | --- |
-| Ayarlar ve ajanda | `~/.config/nobi` (tanımlıysa `$XDG_CONFIG_HOME/nobi`) |
+| Ayarlar, ajanda ve kendi seslerin (`sounds`) | `~/.config/nobi` (tanımlıysa `$XDG_CONFIG_HOME/nobi`) |
 | Geçmiş, günlük ve relay | `~/.local/share/nobi` (tanımlıysa `$XDG_DATA_HOME/nobi`) |
 | Relay soketi | `~/.local/state/nobi/nobi.sock` (yedek olarak `/tmp/nobi-<uid>/`) |
 | Pencerenin WebView verisi ve önbelleği | `~/.local/share/io.github.tahap0l.nobi` |

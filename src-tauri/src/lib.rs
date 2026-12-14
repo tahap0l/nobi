@@ -1465,10 +1465,11 @@ fn close_settings_window(app: AppHandle) {
 ///
 /// `--remove-hooks` is what the Windows uninstaller calls (and what anybody can
 /// run by hand): it takes Nobi's own entries out of Claude Code's
-/// settings.json, Codex's and Cursor's hooks.json and Gemini CLI's
-/// and Qwen Code's settings.json, Antigravity's hooks.json, and removes the files that are
-/// Nobi's alone (Copilot CLI's hook file, Amp's and OpenCode's plugin), each with a dated backup, and leaves every other setting and
-/// every other tool's hooks as they are. Hooks pointing at a relay that no
+/// settings.json, Codex's and Cursor's hooks.json, Gemini CLI's and Qwen
+/// Code's settings.json and Antigravity's hooks.json, and removes the files
+/// that are Nobi's alone (Copilot CLI's hook file, Amp's and OpenCode's
+/// plugin), each with a dated backup, and leaves every other setting and every
+/// other tool's hooks as they are. Hooks pointing at a relay that no
 /// longer exists make each tool report an error (Gemini CLI a warning) on every
 /// event, and Cursor's would refuse every command.
 ///
