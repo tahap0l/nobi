@@ -11,6 +11,9 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
 ## [Unreleased]
 
 ### Added
+- **The weekly recap as an image.** **Save as image** in the recap draws it as a 1080 × 1920 PNG
+  and asks where to keep it. The picture is made on this computer and goes nowhere by itself. It
+  leaves the busiest project's name out unless you tick **Include the project's name**.
 - **Rules as a file.** **Settings → Rules → Rules file** exports your rules to one file and
   imports someone else's. An export leaves out each rule's folder, since a path on your computer
   means nothing on another and says where you keep things. An import adds nothing by itself: it

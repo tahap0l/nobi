@@ -8,11 +8,13 @@ import { OwlGreeting } from "../baykus/greeting";
 import { Spring, Tracked, clamp } from "../core/anim";
 import { Bridge, IS_TAURI, IslandBridge, onEvent, type Anchor, type DecisionOptions, type InteractiveResponse } from "../core/bridge";
 import { lastWeek, recapDue, weekId } from "../core/recap";
+import { cardFileName, type CardModel } from "../core/recap-card";
 import { Sound } from "../core/sound";
 import { TICK_MS } from "../core/edit-ticker";
 import { State, handBackTo, isPlainLow, type FlashTone, type IslandMode, type IslandView, type Step } from "../core/state";
 import { placed, t } from "../i18n/island";
 import { h, watchScale } from "../ui/dom";
+import { paintRecap, pngBase64 } from "../ui/recap-image";
 import { buildCompact, buildViews, canStop, drawMinis, type ViewActions, type ViewHost } from "../ui/views";
 import { IslandStateMachine } from "./fsm";
 import { expectResult, unexpectResult } from "./hooks";
@@ -232,6 +234,7 @@ export class Island {
       },
       react: (e) => this.react(e),
       refreshQuiet: () => this.refreshQuiet(),
+      saveRecap: (model, week) => void this.saveRecap(model, week),
     };
     const { header, views } = buildViews(this.viewActions);
     this.header = header;
@@ -719,6 +722,32 @@ export class Island {
       if (resume) this.focusAssistant();
       // Nothing left to decide: fold back unless the mouse is on the island.
       if (!this.wasInIsland) this.fsm.mouseLeft();
+    }
+  }
+
+  /**
+   * The weekly recap as a PNG the user saves where they choose. In the app Rust
+   * asks where and writes it; in the browser demo the page downloads it.
+   */
+  private async saveRecap(model: CardModel, week: string) {
+    const name = cardFileName(week);
+    const canvas = name ? paintRecap(model, State.settings.mascotTheme) : null;
+    const png = canvas ? pngBase64(canvas) : null;
+    if (!name || !png) {
+      this.flash(t("recap.saveFailed"), "error");
+      return;
+    }
+    if (!IS_TAURI) {
+      const link = h("a", { href: `data:image/png;base64,${png}`, download: name });
+      link.click();
+      this.flash(t("recap.saved"), "ok");
+      return;
+    }
+    try {
+      const path = await IslandBridge.saveRecapImage(week, png);
+      if (path) this.flash(t("recap.saved"), "ok");
+    } catch {
+      this.flash(t("recap.saveFailed"), "error");
     }
   }
 

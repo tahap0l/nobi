@@ -47,6 +47,7 @@ commands.allow = [
   "island_stats",
   "island_weather",
   "island_recap",
+  "island_recap_save",
   "assistant_open",
   "assistant_ask",
   "assistant_apps",

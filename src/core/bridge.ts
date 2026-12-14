@@ -621,6 +621,12 @@ export const IslandBridge = {
    */
   recap: (dayStarts: number[], tzOffsetMin: number) =>
     call<unknown>("island_recap", { dayStarts, tzOffsetMin }).then(asRecap),
+  /**
+   * Asks where to keep the recap's picture and writes it there
+   * (`island_recap_save`): the path, or null when the dialog was cancelled.
+   * Rejects when the file could not be written or isn't a PNG.
+   */
+  saveRecapImage: (week: string, png: string) => callOrThrow<string | null>("island_recap_save", { week, png }),
 };
 
 export async function onEvent<T>(name: string, handler: (payload: T) => void) {

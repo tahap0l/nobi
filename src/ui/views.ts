@@ -14,6 +14,7 @@ import { tickLine } from "../core/edit-ticker";
 import { findOverlap } from "../core/file-overlap";
 import { queueSummary } from "../core/queue-summary";
 import { busiestDay } from "../core/recap";
+import type { CardModel } from "../core/recap-card";
 import { Sound } from "../core/sound";
 import {
   LEVEL_ORDER, SESSION_QUIET_MS, State, handBackTo, isBatchable, isPlainLow, needsHold, terminalOnly,
@@ -73,6 +74,8 @@ export interface ViewActions {
   react(e: OwlEmote): void;
   /** Asks Rust whether it is quiet now (quiet hours, do-not-disturb, a full-screen app). */
   refreshQuiet(): Promise<void>;
+  /** Saves the weekly recap as a picture; the card holds what `model` says and nothing else. */
+  saveRecap(model: CardModel, week: string): void;
 }
 
 // ── Labels ────────────────────────────────────────────────────────────────────
@@ -2217,6 +2220,20 @@ function buildRecap(actions: ViewActions): ViewHost {
   const note = h("p", { class: "recap-note", text: t("recap.local") });
   const history = h("button", { class: "btn btn-ghost btn-small", text: t("recap.history"), onclick: () => actions.openSettings("gecmis") });
   const close = h("button", { class: "btn btn-primary btn-small", text: t("recap.close"), onclick: () => actions.back() });
+  // The picture leaves the project's name out unless this is ticked.
+  const withProject = h("input", { type: "checkbox", class: "check", id: "recap-with-project" }) as HTMLInputElement;
+  const withProjectRow = h("label", { class: "recap-option", for: "recap-with-project" }, withProject, h("span", { text: t("recap.withProject") }));
+  let card: ((project: boolean) => CardModel) | null = null;
+  const save = h("button", {
+    class: "btn btn-ghost btn-small",
+    type: "button",
+    text: t("recap.save"),
+    title: t("recap.saveTip"),
+    onclick: () => {
+      const recap = State.recap;
+      if (recap && card) actions.saveRecap(card(withProject.checked), recap.week);
+    },
+  });
   const el = h(
     "div",
     { class: "view view-recap" },
@@ -2224,6 +2241,7 @@ function buildRecap(actions: ViewActions): ViewHost {
     tiles,
     bars,
     facts,
+    h("div", { class: "recap-share" }, withProjectRow, save),
     h("div", { class: "recap-foot" }, note, history, close),
   );
   let shown = "";
@@ -2236,7 +2254,7 @@ function buildRecap(actions: ViewActions): ViewHost {
     actions.back();
   });
 
-  const dayName = (date: string, style: "long" | "narrow") => {
+  const dayName = (date: string, style: "long" | "short" | "narrow") => {
     const [y, m, d] = date.split("-").map(Number);
     return new Intl.DateTimeFormat(getLang(), { weekday: style }).format(new Date(y, m - 1, d));
   };
@@ -2283,18 +2301,38 @@ function buildRecap(actions: ViewActions): ViewHost {
       );
       bars.hidden = r.total === 0;
 
-      const lines: string[] = [];
-      if (r.total === 0) lines.push(t("recap.quiet"));
-      if (busiest != null) {
-        const d = r.days[busiest];
-        lines.push(t("recap.busiest", { day: dayName(d.date, "long"), n: d.allow + d.deny + d.none }));
-      }
-      if (r.serious) lines.push(t("recap.serious", { n: r.serious }));
-      if (r.unanswered) lines.push(t("recap.unanswered", { n: r.unanswered }));
-      if (r.medianMs > 0) lines.push(t("recap.median", { d: duration(r.medianMs) }));
-      if (r.topProject) lines.push(t("recap.topProject", { name: r.topProject[0], n: r.topProject[1] }));
-      if (r.topTool) lines.push(t("recap.topTool", { name: r.topTool[0], n: r.topTool[1] }));
-      facts.replaceChildren(...lines.map((line) => h("li", { text: line })));
+      const factLines = (project: boolean) => {
+        const lines: string[] = [];
+        if (r.total === 0) lines.push(t("recap.quiet"));
+        if (busiest != null) {
+          const d = r.days[busiest];
+          lines.push(t("recap.busiest", { day: dayName(d.date, "long"), n: d.allow + d.deny + d.none }));
+        }
+        if (r.serious) lines.push(t("recap.serious", { n: r.serious }));
+        if (r.unanswered) lines.push(t("recap.unanswered", { n: r.unanswered }));
+        if (r.medianMs > 0) lines.push(t("recap.median", { d: duration(r.medianMs) }));
+        if (project && r.topProject) lines.push(t("recap.topProject", { name: r.topProject[0], n: r.topProject[1] }));
+        if (r.topTool) lines.push(t("recap.topTool", { name: r.topTool[0], n: r.topTool[1] }));
+        return lines;
+      };
+      facts.replaceChildren(...factLines(true).map((line) => h("li", { text: line })));
+
+      withProject.checked = false;
+      withProjectRow.hidden = !r.topProject;
+      const rangeText = range.textContent ?? "";
+      card = (project) => ({
+        title: t("recap.title"),
+        range: rangeText,
+        total: { n: r.total, label: t("recap.requests") },
+        tiles: [
+          { n: r.allowed, label: t("recap.allowed"), tone: "ok" },
+          { n: r.denied, label: t("recap.denied"), tone: "bad" },
+          { n: r.automatic, label: t("recap.automatic") },
+        ],
+        days: r.days.map((d) => ({ n: d.allow + d.deny + d.none, label: dayName(d.date, "short") })),
+        facts: factLines(project),
+        foot: t("recap.cardFoot"),
+      });
     },
   };
 }

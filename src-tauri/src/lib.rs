@@ -1058,6 +1058,23 @@ fn island_recap(log: State<'_, audit::Log>, day_starts: Vec<f64>, tz_offset_min:
     log.recap(&day_starts, tz_offset_min)
 }
 
+/// Keeps the recap's picture where the user says. The island draws it; this
+/// only checks that it is a PNG of a sane size for a week it could have drawn,
+/// asks for the place and writes it. `None` when cancelled.
+#[tauri::command]
+async fn island_recap_save(app: AppHandle, week: String, png: String) -> Result<Option<String>, String> {
+    let (name, bytes) = audit::recap_image(&week, &png)?;
+    let dialog = app
+        .dialog()
+        .file()
+        .set_title(pick("Save the weekly recap", "Haftalık özeti kaydet"))
+        .set_file_name(name)
+        .add_filter("PNG", &["png"]);
+    let Some(path) = dialog.blocking_save_file().and_then(|p| p.into_path().ok()) else { return Ok(None) };
+    std::fs::write(&path, bytes).map_err(|e| e.to_string())?;
+    Ok(Some(path.to_string_lossy().to_string()))
+}
+
 /// Every project in the history, most frequent first — for filters and suggestions.
 #[tauri::command(async)]
 fn audit_projects(log: State<'_, audit::Log>) -> Vec<(String, usize)> {
@@ -1574,6 +1591,7 @@ pub fn run() {
             audit_query,
             audit_stats,
             island_recap,
+            island_recap_save,
             audit_clear,
             audit_export,
             audit_projects,
@@ -1820,6 +1838,7 @@ mod tests {
             | "island_stats"
             | "island_weather"
             | "island_recap"
+            | "island_recap_save"
             | "assistant_open"
             | "assistant_ask"
             | "assistant_apps"

@@ -837,9 +837,50 @@ pub fn write_export(
     crate::settings::write_private(path, body.as_bytes())
 }
 
+/// The largest picture of a recap this will write: the card is 1080 × 1920 of
+/// flat colour, a few hundred kilobytes.
+const RECAP_IMAGE_MAX: usize = 8 * 1024 * 1024;
+
+/// The recap's picture as the island sent it (base64), checked before it is
+/// written anywhere: a PNG, of a size the card could have, for a week written
+/// as a date. Gives the file's suggested name and its bytes.
+pub fn recap_image(week: &str, png_base64: &str) -> Result<(String, Vec<u8>), String> {
+    use base64::{engine::general_purpose::STANDARD, Engine};
+    const INVALID: &str = "recap_image_invalid";
+    let w = week.as_bytes();
+    let dated = w.len() == 10
+        && w.iter().enumerate().all(|(i, b)| if i == 4 || i == 7 { *b == b'-' } else { b.is_ascii_digit() });
+    if !dated || png_base64.len() > RECAP_IMAGE_MAX / 3 * 4 + 4 {
+        return Err(INVALID.into());
+    }
+    let bytes = STANDARD.decode(png_base64).map_err(|_| INVALID.to_string())?;
+    if bytes.len() > RECAP_IMAGE_MAX || !bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+        return Err(INVALID.into());
+    }
+    Ok((format!("nobi-recap-{week}.png"), bytes))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_recap_image_is_a_png_for_a_dated_week() {
+        use base64::{engine::general_purpose::STANDARD, Engine};
+        let png = STANDARD.encode(b"\x89PNG\r\n\x1a\n....");
+        let (name, bytes) = recap_image("2026-11-23", &png).expect("a png for a week");
+        assert_eq!(name, "nobi-recap-2026-11-23.png");
+        assert!(bytes.starts_with(b"\x89PNG"));
+
+        // The week ends up in a file name: only a date gets there.
+        for week in ["", "../../etc/x", "2026-11-2", "2026/11/23", "2026-11-23.exe"] {
+            assert!(recap_image(week, &png).is_err(), "{week}");
+        }
+        // Not a PNG, not base64, or far larger than the card.
+        assert!(recap_image("2026-11-23", &STANDARD.encode(b"<html>hello</html>")).is_err());
+        assert!(recap_image("2026-11-23", "not base64 !!").is_err());
+        assert!(recap_image("2026-11-23", &"A".repeat(RECAP_IMAGE_MAX * 2)).is_err());
+    }
 
     fn tmp(name: &str) -> PathBuf {
         let d = std::env::temp_dir().join(format!("nobi-audit-{name}-{}", std::process::id()));
