@@ -5,7 +5,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { defineMessages } from "../i18n/core";
-import type { Settings } from "./settings-model";
+import type { Settings, UserRule } from "./settings-model";
 import { asRecap } from "./recap";
 
 export const IS_TAURI =
@@ -563,6 +563,9 @@ export const Bridge = {
   // ── Settings file ─────────────────────────────────────────────────────────
   settingsExport: () => callOrThrow<string | null>("settings_export"),
   settingsImport: () => callOrThrow<Settings | null>("settings_import"),
+  rulesExport: () => callOrThrow<string | null>("rules_export"),
+  /** The rules of a picked file, not added yet: ids empty, the ones that loosen switched off. */
+  rulesImportRead: () => callOrThrow<UserRule[] | null>("rules_import_read"),
   settingsReset: () => call<Settings>("settings_reset"),
 
   // ── Notifications & hotkeys ───────────────────────────────────────────────

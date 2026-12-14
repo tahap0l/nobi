@@ -153,6 +153,8 @@ type BridgeUsed = Pick<
   | "auditProjects"
   | "settingsImport"
   | "settingsExport"
+  | "rulesExport"
+  | "rulesImportRead"
   | "saveOpenAiKey"
   | "riskCategories"
   | "rewritePrompt"
@@ -193,6 +195,7 @@ const CODES = [
   "settings_unreadable",
   "save_failed",
   "not_nobi_settings",
+  "not_nobi_rules",
 ] as const;
 export type ErrCode = (typeof CODES)[number];
 
@@ -227,5 +230,7 @@ export function errText(err: unknown): string {
       return c.detail ? t("err.saveFailedDetail", { detail: c.detail }) : t("err.saveFailed");
     case "not_nobi_settings":
       return t("err.notNobi");
+    case "not_nobi_rules":
+      return t("err.notNobiRules");
   }
 }

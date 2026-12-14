@@ -10,6 +10,16 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
 
 ## [Unreleased]
 
+### Added
+- **Rules as a file.** **Settings → Rules → Rules file** exports your rules to one file and
+  imports someone else's. An export leaves out each rule's folder, since a path on your computer
+  means nothing on another and says where you keep things. An import adds nothing by itself: it
+  lists the file's rules, marks the ones you already have, and adds only the ones you tick, after
+  your own. Rules that make a request easier to pass (allow, or a lower risk) arrive switched off,
+  so a shared file can't loosen anything until you have read the rule and turned it on. A whole
+  settings export is accepted too (only its rules are read); a Claude Code `settings.json` is
+  refused.
+
 ## [4.0.0] - 2026-12-14
 
 This release shows Qwen Code on the island, sums up each turn when it ends, brings the right

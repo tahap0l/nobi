@@ -1061,6 +1061,107 @@ pub fn parse_import(bytes: &[u8]) -> Result<Settings, String> {
     serde_json::from_value::<Settings>(Value::Object(map)).map_err(|e| invalid(e.to_string()))
 }
 
+// ── A rule set on its own ─────────────────────────────────────────────────────
+
+/// The key a rule set carries (`{"nobiRules": 1, "rules": [...]}`): only the
+/// rules, so one can be handed to a colleague without the rest of the settings.
+pub const RULES_MARKER: &str = "nobiRules";
+
+/// What an import of rules answers for any other file.
+pub const NOT_RULES: &str = "not_nobi_rules";
+
+/// The most rules one file may bring, and the longest text one field may hold.
+/// A rule set is something a person reads before adding it.
+pub const RULES_IMPORT_MAX: usize = 200;
+const RULE_TEXT_MAX: usize = 4000;
+
+/// The rules as a file of their own. Each rule goes without its id (the
+/// importing side gives it one) and without its folder: a path on this
+/// computer means nothing on another, and says where the user keeps things.
+pub fn export_rules_json(rules: &[UserRule]) -> Result<String, String> {
+    let portable: Vec<Value> = rules
+        .iter()
+        .map(|rule| {
+            let mut rule = rule.clone();
+            rule.id.clear();
+            rule.project.clear();
+            let mut value = serde_json::to_value(rule).map_err(|e| e.to_string())?;
+            if let Value::Object(fields) = &mut value {
+                fields.remove("id");
+                fields.remove("project");
+            }
+            Ok(value)
+        })
+        .collect::<Result<_, String>>()?;
+    let mut body = Map::new();
+    body.insert(RULES_MARKER.into(), Value::from(1));
+    body.insert("rules".into(), Value::Array(portable));
+    let mut text = serde_json::to_string_pretty(&Value::Object(body)).map_err(|e| e.to_string())?;
+    text.push('\n');
+    Ok(text)
+}
+
+/// Reads the rules of a file picked for import: a rule set, or a whole Nobi
+/// settings export (its rules only). Nothing is added here: the window shows
+/// what was read and the user picks.
+///
+/// Every rule that would let something through arrives switched off, whatever
+/// the file says: a rule somebody else wrote approves nothing until the user
+/// has turned it on. Ids and folders are dropped, as an export drops them.
+pub fn parse_rules_import(bytes: &[u8]) -> Result<Vec<UserRule>, String> {
+    let invalid = |err: String| {
+        if crate::i18n::is_tr() {
+            format!("Geçerli bir Nobi kural dosyası değil: {err}")
+        } else {
+            format!("Not a valid Nobi rules file: {err}")
+        }
+    };
+    let text = json_bytes(bytes).map_err(invalid)?;
+    let value: Value = serde_json::from_slice(&text).map_err(|e| invalid(e.to_string()))?;
+    let Value::Object(mut map) = value else { return Err(NOT_RULES.into()) };
+    let marked = map.get(RULES_MARKER).and_then(Value::as_u64).is_some_and(|v| v >= 1);
+    if CLAUDE_KEYS.iter().any(|key| map.contains_key(*key)) || !(marked || is_nobi_settings(&map)) {
+        return Err(NOT_RULES.into());
+    }
+    let Some(Value::Array(list)) = map.remove("rules") else { return Err(NOT_RULES.into()) };
+    if list.len() > RULES_IMPORT_MAX {
+        return Err(invalid(if crate::i18n::is_tr() {
+            format!("{} kural var, en fazla {RULES_IMPORT_MAX} alınır", list.len())
+        } else {
+            format!("it holds {} rules, {RULES_IMPORT_MAX} at most are read", list.len())
+        }));
+    }
+    let mut rules = Vec::with_capacity(list.len());
+    for (i, item) in list.into_iter().enumerate() {
+        let mut rule: UserRule = serde_json::from_value(item).map_err(|e| invalid(format!("#{}: {e}", i + 1)))?;
+        let longest = [&rule.name, &rule.tool, &rule.pattern, &rule.message].map(|t| t.len()).into_iter().max();
+        if longest.unwrap_or(0) > RULE_TEXT_MAX {
+            return Err(invalid(if crate::i18n::is_tr() {
+                format!("#{}: bir alan {RULE_TEXT_MAX} bayttan uzun", i + 1)
+            } else {
+                format!("#{}: a field is longer than {RULE_TEXT_MAX} bytes", i + 1)
+            }));
+        }
+        rule.id.clear();
+        rule.project.clear();
+        if rule.tool.trim().is_empty() {
+            rule.tool = "*".into();
+        }
+        if loosens(&rule.action) {
+            rule.enabled = false;
+        }
+        rules.push(rule);
+    }
+    Ok(rules)
+}
+
+/// Whether a rule with this action can make a request easier to pass: an
+/// allow, or a re-score below high. `deny`, `ask`, `high` and `critical` only
+/// ever tighten; a word Nobi doesn't know counts as loosening.
+fn loosens(action: &str) -> bool {
+    !matches!(action.trim().to_ascii_lowercase().as_str(), "deny" | "ask" | "high" | "critical")
+}
+
 fn is_nobi_settings(map: &Map<String, Value>) -> bool {
     if CLAUDE_KEYS.iter().any(|key| map.contains_key(*key)) {
         return false;
@@ -1832,6 +1933,81 @@ mod tests {
         assert_eq!(parse_import(plain.as_bytes()).unwrap().hold_ms, 1700);
         // An older or hand-made file with a few of Nobi's keys.
         assert_eq!(parse_import(br#"{"holdMs":900,"inputGuard":true,"language":"tr"}"#).unwrap().hold_ms, 900);
+    }
+
+    #[test]
+    fn a_rule_set_exports_without_ids_or_folders_and_reads_back() {
+        let rules = vec![
+            UserRule {
+                id: "r1".into(),
+                name: "no force push".into(),
+                tool: "Bash".into(),
+                pattern: "git push --force".into(),
+                project: "C:/work/secret-client".into(),
+                action: "deny".into(),
+                message: "ask first".into(),
+                ..UserRule::default()
+            },
+            UserRule { id: "r2".into(), pattern: "npm test".into(), action: "allow".into(), ..UserRule::default() },
+        ];
+        let text = export_rules_json(&rules).unwrap();
+        assert!(text.starts_with("{\n  \"nobiRules\": 1,"), "{}", text.chars().take(60).collect::<String>());
+        assert!(!text.contains("secret-client") && !text.contains("\"id\""), "{text}");
+        let back = parse_rules_import(text.as_bytes()).unwrap();
+        assert_eq!(back.len(), 2);
+        assert_eq!(
+            (back[0].pattern.as_str(), back[0].action.as_str(), back[0].message.as_str()),
+            ("git push --force", "deny", "ask first")
+        );
+        assert!(back.iter().all(|r| r.id.is_empty() && r.project.is_empty()));
+        // A whole settings export gives its rules too.
+        let whole = export_json(&Settings { rules, ..Settings::default() }).unwrap();
+        assert_eq!(parse_rules_import(whole.as_bytes()).unwrap().len(), 2);
+    }
+
+    #[test]
+    fn an_imported_rule_that_loosens_arrives_switched_off() {
+        let file = br#"{"nobiRules":1,"rules":[
+            {"pattern":"a","action":"allow","enabled":true},
+            {"pattern":"b","action":"low","enabled":true},
+            {"pattern":"c","action":"MEDIUM","enabled":true},
+            {"pattern":"d","action":"always","enabled":true},
+            {"pattern":"e","action":"deny","enabled":true},
+            {"pattern":"f","action":"ask","enabled":true},
+            {"pattern":"g","action":"high","enabled":true},
+            {"pattern":"h","action":"critical","enabled":true},
+            {"pattern":"i","action":"deny","enabled":false,"id":"x","project":"/home/u/p","tool":" "}
+        ]}"#;
+        let rules = parse_rules_import(file).unwrap();
+        let on: Vec<&str> = rules.iter().filter(|r| r.enabled).map(|r| r.pattern.as_str()).collect();
+        assert_eq!(on, ["e", "f", "g", "h"], "only rules that tighten stay on");
+        let last = rules.last().unwrap();
+        assert_eq!((last.id.as_str(), last.project.as_str(), last.tool.as_str()), ("", "", "*"));
+    }
+
+    #[test]
+    fn a_rules_import_refuses_other_files_and_oversized_ones() {
+        for foreign in [
+            &br#"{"model":"opus","permissions":{"allow":[]},"hooks":{}}"#[..],
+            br#"{"nobiRules":1,"rules":[],"hooks":{}}"#,
+            br#"{"rules":[{"pattern":"x","action":"allow"}]}"#,
+            br#"{"nobiRules":1}"#,
+            br#"{"nobiRules":1,"rules":"all"}"#,
+            br#"{"nobiRules":0,"rules":[]}"#,
+            b"[]",
+            b"{}",
+        ] {
+            assert_eq!(parse_rules_import(foreign).unwrap_err(), NOT_RULES, "{}", String::from_utf8_lossy(foreign));
+        }
+        let many =
+            format!("{{\"nobiRules\":1,\"rules\":[{}]}}", vec![r#"{"pattern":"x"}"#; RULES_IMPORT_MAX + 1].join(","));
+        let err = parse_rules_import(many.as_bytes()).unwrap_err();
+        assert!(err.contains(&RULES_IMPORT_MAX.to_string()) && err != NOT_RULES, "{err}");
+        let long = format!("{{\"nobiRules\":1,\"rules\":[{{\"pattern\":\"{}\"}}]}}", "x".repeat(RULE_TEXT_MAX + 1));
+        assert!(parse_rules_import(long.as_bytes()).unwrap_err().contains("#1"));
+        let err = parse_rules_import(br#"{"nobiRules":1,"rules":[{"pattern":7}]}"#).unwrap_err();
+        assert!(err.contains("#1"), "{err}");
+        assert!(parse_rules_import(br#"{"nobiRules":1,"rules":[]}"#).unwrap().is_empty());
     }
 
     #[test]

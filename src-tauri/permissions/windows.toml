@@ -90,6 +90,8 @@ commands.allow = [
   "audit_export",
   "settings_export",
   "settings_import",
+  "rules_export",
+  "rules_import_read",
   "settings_reset",
   "rewrite_prompt",
   "openai_api_key_status",

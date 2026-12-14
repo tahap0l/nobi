@@ -903,6 +903,7 @@ fn the_pages_know_every_error_code_rust_answers_with() {
         crate::settings::SaveError::Unreadable.code(),
         io.split(':').next().unwrap_or_default().to_string(),
         imported,
+        crate::settings::parse_rules_import(b"[]").expect_err("an array is not a rule set"),
     ]
     .into();
     let api = read("src/settings/api.ts");

@@ -1176,6 +1176,45 @@ async fn settings_import(app: AppHandle) -> Result<Option<Settings>, String> {
     try_store(&app, imported).map(Some)
 }
 
+/// Saves the rules as a file of their own (no ids, no folders): something to
+/// hand to a colleague. Resolves to the path, or `None` when cancelled.
+#[tauri::command]
+async fn rules_export(app: AppHandle) -> Result<Option<String>, String> {
+    let mut dialog = app
+        .dialog()
+        .file()
+        .set_title(pick("Export rules", "Kuralları dışa aktar"))
+        .set_file_name(pick("nobi-rules.json", "nobi-kurallar.json"))
+        .add_filter("JSON", &["json"]);
+    if let Some(win) = settings_window(&app) {
+        dialog = dialog.set_parent(&win);
+    }
+    let Some(path) = dialog.blocking_save_file().and_then(|p| p.into_path().ok()) else { return Ok(None) };
+    let body = settings::export_rules_json(&current(&app).rules)?;
+    settings::write_private(&path, body.as_bytes()).map_err(|e| e.to_string())?;
+    Ok(Some(path.to_string_lossy().to_string()))
+}
+
+/// Reads the rules of a picked file and hands them to the window, which shows
+/// them and adds the ones the user ticks: nothing is stored here. Rules that
+/// loosen arrive switched off (`settings::parse_rules_import`). `None` when
+/// cancelled.
+#[tauri::command]
+async fn rules_import_read(app: AppHandle) -> Result<Option<Vec<settings::UserRule>>, String> {
+    let mut dialog =
+        app.dialog().file().set_title(pick("Import rules", "Kuralları içe aktar")).add_filter("JSON", &["json"]);
+    if let Some(win) = settings_window(&app) {
+        dialog = dialog.set_parent(&win);
+    }
+    let Some(path) = dialog.blocking_pick_file().and_then(|p| p.into_path().ok()) else { return Ok(None) };
+    // A rule set is small; anything larger is not one.
+    if std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0) > 2 * 1024 * 1024 {
+        return Err(settings::NOT_RULES.into());
+    }
+    let bytes = std::fs::read(&path).map_err(|e| e.to_string())?;
+    settings::parse_rules_import(&bytes).map(Some)
+}
+
 /// Everything back to the defaults, except what is a fact rather than a
 /// preference: whether hooks are installed, and that the welcome was seen (a
 /// reset must not bring the first-run wizard back). The settings it replaces
@@ -1528,6 +1567,8 @@ pub fn run() {
             pick_folder,
             settings_export,
             settings_import,
+            rules_export,
+            rules_import_read,
             settings_reset,
             notify,
             hotkeys_status,
@@ -1799,6 +1840,8 @@ mod tests {
             | "audit_export"
             | "settings_export"
             | "settings_import"
+            | "rules_export"
+            | "rules_import_read"
             | "settings_reset"
             | "rewrite_prompt"
             | "openai_api_key_status"

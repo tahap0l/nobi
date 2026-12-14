@@ -2109,6 +2109,34 @@ export function createMockApi(): Api {
       throwSaveError();
       return clone(settings);
     },
+    // Rust writes a "nobiRules": 1 marker, and no ids or folders.
+    rulesExport: async () => {
+      if (ioError) throw ioRefused();
+      return `${HOME}\\Desktop\\nobi-rules.json`;
+    },
+    // As Rust hands them over: no ids, no folders, the ones that loosen switched off.
+    rulesImportRead: async (): Promise<UserRule[] | null> => {
+      if (ioError) throw ioRefused();
+      if (importBad) throw new Error("not_nobi_rules");
+      const rule = (r: Partial<UserRule>): UserRule => ({
+        id: "",
+        enabled: true,
+        name: "",
+        tool: "*",
+        pattern: "",
+        mode: "contains",
+        project: "",
+        action: "ask",
+        message: "",
+        ...r,
+      });
+      return [
+        rule({ name: L(["Zorla push yok", "No force push"]), tool: "Bash", pattern: "git push --force", action: "deny" }),
+        rule({ tool: "Bash", pattern: "terraform apply", mode: "prefix", action: "critical" }),
+        rule({ tool: "Bash", pattern: "npm test", mode: "exact", action: "allow", enabled: false }),
+        ...clone(settings.rules.slice(0, 1)).map((r) => ({ ...r, id: "", project: "" })),
+      ];
+    },
     settingsReset: async () => {
       // Like Rust: everything back to the defaults except `onboarded`, so a reset
       // never brings the first-run wizard back. The language goes back to
