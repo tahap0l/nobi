@@ -78,6 +78,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
     rows: [
       { label: "genel.screen", hint: "genel.screenHint" },
       { label: "genel.position", hint: "genel.positionHint" },
+      { label: "genel.edge", hint: "genel.edgeHint" },
       { label: "genel.autoClose", hint: "genel.autoCloseHint" },
       { label: "genel.expandOnFinish", hint: "genel.expandOnFinishHint" },
       { label: "genel.editTicker", hint: "genel.editTickerHint" },

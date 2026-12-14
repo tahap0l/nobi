@@ -1766,6 +1766,10 @@ code.path,
 .pos-right .sp-island {
   left: calc(100% - 27px);
 }
+.edge-bottom .sp-island {
+  top: auto;
+  bottom: 8px;
+}
 .sp-bar {
   position: absolute;
   left: 0;

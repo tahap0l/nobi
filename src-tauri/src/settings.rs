@@ -159,8 +159,10 @@ pub struct Settings {
     pub autostart: bool,
     /// "primary" = the main display, "cursor" = whichever display the mouse is on.
     pub screen: String,
-    /// Where along the top edge the island sits: "center", "left" or "right".
+    /// Where along its edge the island sits: "center", "left" or "right".
     pub position: String,
+    /// The edge of the screen the island hangs from: "top" or "bottom".
+    pub edge: String,
     /// Seconds before an open island folds back once the mouse leaves.
     pub auto_close_interval: f64,
     /// Minutes of silence before a session drops off the list.
@@ -277,6 +279,7 @@ impl Default for Settings {
             autostart: false,
             screen: "primary".into(),
             position: "center".into(),
+            edge: "top".into(),
             auto_close_interval: 15.0,
             stale_minutes: 45,
             expand_on_finish: false,
@@ -368,6 +371,9 @@ impl Settings {
         }
         if !["center", "left", "right"].contains(&self.position.as_str()) {
             self.position = d.position;
+        }
+        if !["top", "bottom"].contains(&self.edge.as_str()) {
+            self.edge = d.edge;
         }
         if !["primary", "cursor"].contains(&self.screen.as_str()) {
             self.screen = d.screen;
@@ -1379,6 +1385,7 @@ mod tests {
             hold_critical_ms: 1,
             auto_allow_max: "high".into(),
             position: "middle".into(),
+            edge: "side".into(),
             hook_events: vec!["Stop".into(), "Bogus".into()],
             quiet_from: "25:30".into(),
             quiet_to: "7:5".into(),
@@ -1394,6 +1401,7 @@ mod tests {
         assert!(s.hold_critical_ms >= s.hold_ms);
         assert_eq!(s.auto_allow_max, "none", "high can never be auto-allowed");
         assert_eq!(s.position, "center");
+        assert_eq!(s.edge, "top");
         assert_eq!(s.hook_events, vec!["Stop".to_string()]);
     }
 

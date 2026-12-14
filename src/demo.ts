@@ -372,6 +372,11 @@ export function runDemo(island: Island, name: string) {
     State.settings.mascotTheme = theme as MascotTheme;
     applyMascotPalette(State.settings.mascotTheme);
   }
+  // Where the island sits: `&edge=bottom`, `&position=left|right`.
+  if (params.get("edge") === "bottom") State.settings.edge = "bottom";
+  const position = params.get("position");
+  if (position === "left" || position === "right") State.settings.position = position;
+  if (params.has("edge") || position) island.applySettings();
   if (params.get("media") === "denied") {
     // macOS with the Automation permission for Spotify refused.
     State.settings.islandMedia = true;

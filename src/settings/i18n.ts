@@ -279,8 +279,8 @@ const M = {
   ],
   "genel.island": ["Ada", "Island"],
   "genel.islandDesc": [
-    "Baykuşun ekranın üst kenarındaki yeri ve ne kadar açık kalacağı.",
-    "Where the owl sits on the top edge of the screen, and how long it stays open.",
+    "Baykuşun ekrandaki yeri ve ne kadar açık kalacağı.",
+    "Where the owl sits on the screen, and how long it stays open.",
   ],
   "genel.screen": ["Ekran", "Display"],
   "genel.screenHint": [
@@ -290,7 +290,18 @@ const M = {
   "genel.screen.primary": ["Ana ekran", "Main display"],
   "genel.screen.cursor": ["İmlecin olduğu ekran", "Display with the pointer"],
   "genel.position": ["Konum", "Position"],
-  "genel.positionHint": ["Üst kenarda adanın durduğu yer.", "Where along the top edge the island sits."],
+  "genel.positionHint": ["O kenarda adanın durduğu yer.", "Where along that edge the island sits."],
+  "genel.edge": ["Kenar", "Edge"],
+  "genel.edgeHint": [
+    "Ada ekranın üstünden sarkar ya da altında durur. Altta görev çubuğunun üstünde kalır; sol ya da sağ ile birlikte bir köşeye yerleşir.",
+    "The island hangs from the top of the screen or stands at the bottom. At the bottom it stays above the taskbar; with left or right it sits in a corner.",
+  ],
+  "genel.edgeHint@mac": [
+    "Ada menü çubuğunun altından sarkar ya da ekranın altında durur. Altta Dock'un üstünde kalır; sol ya da sağ ile birlikte bir köşeye yerleşir.",
+    "The island hangs below the menu bar or stands at the bottom of the screen. At the bottom it stays above the Dock; with left or right it sits in a corner.",
+  ],
+  "genel.edge.top": ["Üst", "Top"],
+  "genel.edge.bottom": ["Alt", "Bottom"],
   "genel.pos.left": ["Sol", "Left"],
   "genel.pos.center": ["Orta", "Center"],
   "genel.pos.right": ["Sağ", "Right"],

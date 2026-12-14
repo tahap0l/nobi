@@ -83,12 +83,22 @@ button {
   transform: none;
 }
 
-/* Horizontal position is set from script (centre, left or right of the panel). */
+#wake-strip[data-edge="bottom"] {
+  top: auto;
+  bottom: 0;
+}
+
+/* Its place in the panel is set from script: centre, left or right, hanging
+   from the top or standing on the bottom. */
 #island {
   position: absolute;
   top: 0;
   background: var(--bg);
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45), inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+}
+
+#island[data-edge="bottom"] {
+  box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 #island-clip {
@@ -991,6 +1001,13 @@ mark.lvl-critical { background: #f4505e; }
   visibility: hidden;
   transition: opacity 0.1s cubic-bezier(0.4, 0, 1, 1), visibility 0s linear 0.1s;
   pointer-events: none;
+}
+
+/* Standing on the bottom edge the island grows upwards, so the pill keeps to
+   the bottom instead. */
+#island[data-edge="bottom"] #compact {
+  top: auto;
+  bottom: 0;
 }
 
 /* It arrives once a closing island has nearly shrunk to the pill (the cards are

@@ -83,7 +83,7 @@ fn current(app: &AppHandle) -> Settings {
 }
 
 fn apply_geometry(app: &AppHandle, s: &Settings, collapsed: bool) {
-    island::apply_geometry(app, &s.screen, &s.position, collapsed);
+    island::apply_geometry(app, &s.screen, &s.position, &s.edge, collapsed);
 }
 
 #[derive(Serialize)]
@@ -273,7 +273,7 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
     if prev.dnd != next.dnd || prev.buddy != next.buddy {
         tray::sync(&next);
     }
-    if prev.screen != next.screen || prev.position != next.position {
+    if prev.screen != next.screen || prev.position != next.position || prev.edge != next.edge {
         let collapsed = shared.gate.collapsed.load(Ordering::Relaxed);
         apply_geometry(app, &next, collapsed);
     }

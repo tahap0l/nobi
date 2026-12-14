@@ -20,7 +20,7 @@ import { IslandStateMachine } from "./fsm";
 import { expectResult, unexpectResult } from "./hooks";
 import {
   COMPACT_CORNER, COMPACT_H, EXPANDED_CORNER, EXPANDED_W, GREETING_H, HIDDEN_W, HIT_MARGIN,
-  OWL_OVERHANG, PANEL_W, islandSize, owlPlacement, setMascotScale,
+  OWL_OVERHANG, PANEL_H, PANEL_W, islandSize, owlPlacement, setMascotScale,
 } from "./layout";
 
 const modeOrder = (m: IslandMode) => (m === "hidden" ? 0 : m === "compact" ? 1 : 2);
@@ -1071,19 +1071,28 @@ export class Island {
     }
   }
 
+  /** Top edge of the island inside the panel: it hangs from the top or stands on the bottom. */
+  private islandY(hh: number): number {
+    return State.settings.edge === "bottom" ? PANEL_H - hh : 0;
+  }
+
   private applyGeometry() {
     const w = this.width.value;
     const hh = this.height.value;
     const r = this.radius.value;
     this.islandEl.style.left = `${this.islandX(w)}px`;
+    this.islandEl.style.top = `${this.islandY(hh)}px`;
     this.islandEl.style.width = `${w}px`;
     this.islandEl.style.height = `${hh}px`;
-    this.islandEl.style.borderRadius = `0 0 ${r}px ${r}px`;
+    this.islandEl.style.borderRadius = State.settings.edge === "bottom" ? `${r}px ${r}px 0 0` : `0 0 ${r}px ${r}px`;
     this.greetingCanvas.style.left = `${(w - EXPANDED_W) / 2}px`;
 
-    const rect = { x: this.islandX(w), y: 0, w, h: hh };
+    const rect = { x: this.islandX(w), y: this.islandY(hh), w, h: hh };
     const p = this.pushedRect;
-    if (Math.abs(p.x - rect.x) > 0.5 || Math.abs(p.w - rect.w) > 0.5 || Math.abs(p.h - rect.h) > 0.5) {
+    if (
+      Math.abs(p.x - rect.x) > 0.5 || Math.abs(p.y - rect.y) > 0.5 ||
+      Math.abs(p.w - rect.w) > 0.5 || Math.abs(p.h - rect.h) > 0.5
+    ) {
       this.pushedRect = rect;
       void Bridge.setIslandRect(rect.x, rect.y, rect.w, rect.h);
     }
@@ -1091,7 +1100,7 @@ export class Island {
 
   private islandRect() {
     const w = this.width.value;
-    return { x: this.islandX(w), y: 0, w, h: this.height.value };
+    return { x: this.islandX(w), y: this.islandY(this.height.value), w, h: this.height.value };
   }
 
   /** Hidden → shrink the window to the wake strip so the OS stops sending cursor events. */
@@ -1428,7 +1437,7 @@ export class Island {
     if (!ctx) return;
     const rect = this.islandRect();
     this.owl.lookX = Math.tanh((State.mouse.x - (rect.x + this.owlX.value)) / 260);
-    this.owl.lookY = -Math.tanh((State.mouse.y - this.owlY.value) / 200);
+    this.owl.lookY = -Math.tanh((State.mouse.y - (rect.y + this.owlY.value)) / 200);
     this.owl.update(dt);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, cw, hCss);
@@ -1569,6 +1578,8 @@ export class Island {
     Sound.quiet = State.isQuiet;
     this.fsm.homeToPetitDelay = State.settings.autoCloseInterval;
     this.wakeStrip.dataset.position = State.settings.position;
+    this.wakeStrip.dataset.edge = State.settings.edge;
+    this.islandEl.dataset.edge = State.settings.edge;
     this.pushedRect = { x: -1, y: -1, w: -1, h: -1 };
     this.applyGeometry();
     State.notify();

@@ -132,10 +132,14 @@ function glance(): HTMLElement {
   );
 }
 
-function screenPreview(pos: Settings["position"]): HTMLElement {
+function previewClass(pos: Settings["position"], edge: Settings["edge"]): string {
+  return `screen-preview pos-${pos} edge-${edge}`;
+}
+
+function screenPreview(pos: Settings["position"], edge: Settings["edge"]): HTMLElement {
   return h(
     "div",
-    { class: `screen-preview pos-${pos}`, "aria-hidden": "true" },
+    { class: previewClass(pos, edge), "aria-hidden": "true" },
     h("span", { class: "sp-island" }),
     h("span", { class: "sp-bar" }),
   );
@@ -301,7 +305,7 @@ function appearanceCard(s: Settings): HTMLElement {
 
 function render(): HTMLElement {
   const s = settings();
-  const preview = screenPreview(s.position);
+  const preview = screenPreview(s.position, s.edge);
   const weather = select<string>(
     [
       ["", t("genel.widgets.off")],
@@ -433,11 +437,27 @@ function render(): HTMLElement {
             ] as const,
             s.position,
             (v) => {
-              preview.className = `screen-preview pos-${v}`;
+              preview.className = previewClass(v, settings().edge);
               update((x) => (x.position = v));
             },
             { fk: "position", label: t("genel.position") },
           ),
+        ),
+      ),
+      row(
+        t("genel.edge"),
+        t("genel.edgeHint"),
+        segmented(
+          [
+            ["top", t("genel.edge.top")],
+            ["bottom", t("genel.edge.bottom")],
+          ] as const,
+          s.edge,
+          (v) => {
+            preview.className = previewClass(settings().position, v);
+            update((x) => (x.edge = v));
+          },
+          { fk: "edge", label: t("genel.edge") },
         ),
       ),
       row(

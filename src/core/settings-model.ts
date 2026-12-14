@@ -47,6 +47,8 @@ export interface Settings {
   autostart: boolean;
   screen: "primary" | "cursor";
   position: "center" | "left" | "right";
+  /** The edge of the screen the island hangs from. */
+  edge: "top" | "bottom";
   autoCloseInterval: number;
   staleMinutes: number;
   expandOnFinish: boolean;
@@ -168,6 +170,7 @@ export const DEFAULT_SETTINGS: Settings = {
   autostart: false,
   screen: "primary",
   position: "center",
+  edge: "top",
   autoCloseInterval: 15,
   staleMinutes: 45,
   expandOnFinish: false,
