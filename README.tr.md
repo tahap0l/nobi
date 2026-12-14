@@ -4,36 +4,54 @@
 
 # Nobi
 
-**Nobi — AI agent guard.** Claude Code, Codex, Cursor, Gemini CLI ve Qwen Code oturumlarını izleyen bir baykuş.
+**Yapay zekâ kod ajanlarının başında nöbet tutan baykuş.**<br>
+Claude Code, Codex, Cursor, Gemini CLI ve Qwen Code için ekranın üstünde tek bir ada:<br>
+her oturumu gör, riskli her isteğe gerekçeleri önündeyken karar ver.
 
-[![Son sürüm](https://img.shields.io/github/v/release/tahap0l/nobi?label=s%C3%BCr%C3%BCm&color=2EA043)](https://github.com/tahap0l/nobi/releases/latest)
-[![İndirmeler](https://img.shields.io/github/downloads/tahap0l/nobi/total?label=indirme&color=2EA043)](https://github.com/tahap0l/nobi/releases)
-[![CI](https://github.com/tahap0l/nobi/actions/workflows/ci.yml/badge.svg)](https://github.com/tahap0l/nobi/actions/workflows/ci.yml)
-![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)
-![macOS 11+](https://img.shields.io/badge/macOS-11%2B-555555)
-![Linux](https://img.shields.io/badge/Linux-x86__64-555555)
-![Tauri 2](https://img.shields.io/badge/Tauri-2-24C8DB)
-[![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-2EA043)](LICENSE)
+[![Windows](https://img.shields.io/badge/Windows-setup.exe-0078D4?style=for-the-badge)](https://github.com/tahap0l/nobi/releases/latest/download/Nobi-setup.exe)
+[![macOS](https://img.shields.io/badge/macOS-universal.dmg-333333?style=for-the-badge)](https://github.com/tahap0l/nobi/releases/latest/download/Nobi-macos-universal.dmg)
+[![Linux .deb](https://img.shields.io/badge/Linux-.deb-A81D33?style=for-the-badge)](https://github.com/tahap0l/nobi/releases/latest/download/Nobi-linux-amd64.deb)
+[![Linux AppImage](https://img.shields.io/badge/Linux-AppImage-1F6FEB?style=for-the-badge)](https://github.com/tahap0l/nobi/releases/latest/download/Nobi-linux-amd64.AppImage)
 
-**[İndir](https://github.com/tahap0l/nobi/releases/latest)** · [Web sitesi](https://tahap0l.github.io/nobi/) · [Canlı demo](https://tahap0l.github.io/nobi/demo/) · [Kurulum kılavuzu](docs/kurulum.md) · [Sürüm notları](CHANGELOG.md)
+<sub>İndirdiğin dosyayı çalıştırmadan önce [`SHA256SUMS.txt`](https://github.com/tahap0l/nobi/releases/latest/download/SHA256SUMS.txt) ile doğrula — nasıl yapılacağını [Kurulum](#kurulum) anlatır.</sub>
 
-[English](README.md) · **Türkçe**
+[![Son sürüm](https://img.shields.io/github/v/release/tahap0l/nobi?style=flat-square&label=s%C3%BCr%C3%BCm&color=2EA043)](https://github.com/tahap0l/nobi/releases/latest)
+[![İndirmeler](https://img.shields.io/github/downloads/tahap0l/nobi/total?style=flat-square&label=indirme&color=2EA043)](https://github.com/tahap0l/nobi/releases)
+[![CI](https://img.shields.io/github/actions/workflow/status/tahap0l/nobi/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/tahap0l/nobi/actions/workflows/ci.yml)
+![Tauri 2](https://img.shields.io/badge/Tauri-2-24C8DB?style=flat-square)
+[![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-2EA043?style=flat-square)](LICENSE)
 
-<sub>Eski adıyla **Nöbetçi**. 3.0 ile adı değişti: mevcut kurulumun verisi kendiliğinden taşınır, bağlantıları da her biri incelenen tek bir tıkla yenilenir ([ayrıntılar](docs/kurulum.md#from-nobetci)).</sub>
+[Web sitesi](https://tahap0l.github.io/nobi/) · [Canlı demo](https://tahap0l.github.io/nobi/demo/) · [Kurulum kılavuzu](docs/kurulum.md) · [Sürüm notları](CHANGELOG.md) · [English](README.md) · **Türkçe**
 
 </div>
-
-<br>
-
-Nobi, ekranının üst kenarında siyah bir adada yaşayan küçük bir baykuş. Claude Code, Codex ve Cursor
-oturumlarını ve gönderilen mesajları izler; desteklenen izin isteklerini adaya taşır. Claude Code
-tam risk incelemesine sahiptir; Codex ve Cursor desteği her ajanın hook yeteneklerine bağlıdır,
-Gemini CLI ve Qwen Code oturumları ise cevap verilmeden gösterilir. Ne çalışacağını ve riskini
-görüp doğru terminali aramadan karar verirsin.
 
 <p align="center">
   <img src="docs/media/tr/critical.png" width="720" alt="KRİTİK bir istek için Nobi onay kartı: indirilen bir betiği bash'e veren ve AWS kimlik bilgilerini uzak bir makineye gönderen komut; riskli kısımlar vurgulu, dört bulgu listelenmiş, Reddet ve Basılı tut · İzin ver butonları">
 </p>
+
+Nobi, ekranının üst kenarında siyah bir adada yaşayan küçük bir baykuş. Bir ajan izin istediğinde
+kart ne çalışacağını, ne kadar riskli göründüğünü ve nedenini gösterir; doğru terminali aramadan
+karar verirsin. Sana ihtiyaç olmadığında kenara çekilir.
+
+> [!NOTE]
+> **4.0 ile gelenler** — Qwen Code adada, tur bitince özet, en riskli isteği gösteren kuyruk,
+> aynı dosyayı başka bir oturum değiştirdiyse not ve isteği geri verdiğinde öne gelen pencere.
+> [Neler değişti](CHANGELOG.md)
+
+| Ajan | Adada görünen | Adadan cevaplanan |
+| --- | --- | --- |
+| **Claude Code** | Oturumlar, mesajlar ve araç etkinliği | İzin istekleri, sorular ve planlar; tam risk incelemesiyle |
+| **Codex** | Oturumlar ve mesajlar | Hook'larının desteklediği izin istekleri |
+| **Cursor** | Oturumlar ve mesajlar | Kabuk ve MCP istekleri |
+| **Gemini CLI**, **Qwen Code** | Oturumlar, mesajlar ve araç çağrıları | Hiçbiri: her biri kendi onayını kendi sorar |
+
+<sub>Eski adıyla **Nöbetçi**. 3.0 ile adı değişti: mevcut kurulumun verisi kendiliğinden taşınır, bağlantıları da her biri incelenen tek bir tıkla yenilenir ([ayrıntılar](docs/kurulum.md#from-nobetci)).</sub>
+
+**İçindekiler** — [Öne çıkanlar](#öne-çıkanlar) · [Hızlı başlangıç](#hızlı-başlangıç) ·
+[Neden](#neden) · [Özellikler](#özellikler) · [Nasıl çalışır](#nasıl-çalışır) ·
+[Kurulum](#kurulum) · [Nobi'yi ilk açtığında](#nobiyi-ilk-açtığında) · [Kullanım](#kullanım) ·
+[Güvenlik modeli](#güvenlik-modeli) · [SSS](#sss) · [Kaldırma](#kaldırma) ·
+[Geliştirme](#geliştirme) · [Yol haritası](#yol-haritası) · [Lisans](#lisans)
 
 ## Öne çıkanlar
 
@@ -109,11 +127,6 @@ görüp doğru terminali aramadan karar verirsin.
 > Önce görmek mi istiyorsun? [Canlı demo](https://tahap0l.github.io/nobi/demo/), Nobi'nin gerçek
 > adasını tarayıcında çalıştırır — izin kartları, sorular ve planlar, asistan ve kartlar — hiçbir
 > şey kurmadan.
-
-**İçindekiler** — [Neden](#neden) · [Özellikler](#özellikler) · [Nasıl çalışır](#nasıl-çalışır) ·
-[Kurulum](#kurulum) · [Nobi'yi ilk açtığında](#nobiyi-ilk-açtığında) · [Kullanım](#kullanım) ·
-[Güvenlik modeli](#güvenlik-modeli) · [SSS](#sss) · [Kaldırma](#kaldırma) ·
-[Geliştirme](#geliştirme) · [Yol haritası](#yol-haritası) · [Lisans](#lisans)
 
 ## Neden
 
@@ -558,6 +571,11 @@ Ardından **Ayarlar → Claude Code** sayfasında **Sağlık testi**'ne bas: rel
 çalıştırdığı gibi çalıştırır ve bir ping'in gidiş-dönüş süresini ölçer. Claude
 Code hook'ları oturum başlarken okur; o sırada açık olan oturumları yeniden başlat.
 
+Nobi yalnızca Claude Code'u göstermez. Kullandığın ajanı aç:
+
+<details>
+<summary><b>ChatGPT Work, Codex ve Cursor</b></summary>
+
 Yerel ChatGPT Work ve Codex'i bağlamak için **Ayarlar → ChatGPT**, Cursor, Gemini CLI ve Qwen Code
 için **Ayarlar → Diğer ajanlar** sayfasını aç. **Bağla…** ile ayar dosyasındaki farkı incele ve
 onayla.
@@ -575,6 +593,11 @@ süre dolduysa) Cursor sana kendisi sorar; Cursor'un komutu engellemesi yalnız 
 kuruludur. Mesajlar oturum akışında görünür; ajan hook'ları gönderilen metni alıcıya ulaşmadan
 değiştiremez.
 
+</details>
+
+<details>
+<summary><b>Gemini CLI (yalnızca gösterilir)</b></summary>
+
 **Gemini CLI** de aynı yoldan, kendi `settings.json` dosyası üzerinden bağlanır (`~/.gemini` içinde
 ya da `$GEMINI_CLI_HOME` içindeki `.gemini` klasöründe): Nobi oturum, mesaj, araç, sıkıştırma ve
 bildirim olaylarına `nobi` adlı bir hook ekler, diğer ayarları olduğu gibi bırakır. İçinde yorum
@@ -583,6 +606,11 @@ mesajları ve araç çağrıları adada görünür; Gemini kendi penceresinde on
 söyler ve istek geçmişe Gemini'ye bırakılmış olarak yazılır. Nobi Gemini CLI adına hiçbir zaman
 cevap vermez: hook'ları her zaman "karar yok" alır ve uygulamayı hiç beklemez. Gemini CLI hook'ları
 açılışta okur; `/hooks` komutu onları listeler.
+
+</details>
+
+<details>
+<summary><b>Qwen Code (yalnızca gösterilir)</b></summary>
 
 **Qwen Code** da aynı yoldan, kendi `settings.json` dosyası üzerinden bağlanır (`~/.qwen` içinde ya
 da mutlak bir yola ayarlıysa `QWEN_HOME`'un gösterdiği klasörde): farkı inceleyip onaylarsın, Nobi
@@ -593,6 +621,11 @@ olarak yazılır ve onayı Qwen'in kendi penceresinde verirsin. Nobi Qwen Code a
 cevap vermez: hook'ları uygulamayı hiç beklemez ve karar almaz — relay sessiz kalır. Qwen Code'da
 hook'lar kapalıysa (`disableAllHooks` ayarı) adaya hiçbir şey ulaşmaz. Bağlantı, Qwen Code'un resmî
 belgelerine ve kaynak koduna göre yazıldı; henüz çalışan bir Qwen Code ile denenmedi.
+
+</details>
+
+<details>
+<summary><b>Başka bir araç, <code>--agent</code> ile (yalnızca gösterilir)</b></summary>
 
 Olaylarında bir komut çalıştırabilen **başka bir araç** (Ayarlar → Diğer ajanlar) da oturumlarını
 gösterebilir: olay adının önüne `--agent <ad>` yaz, olayın JSON'unu stdin'den ver ya da hiçbir şey
@@ -607,6 +640,8 @@ bırakıldı" olarak yazılır. Terminalden denemek için:
 ```bash
 echo '{"cwd":"/tmp/demo","prompt":"merhaba"}' | nobi-hook --agent arac-adi UserPromptSubmit
 ```
+
+</details>
 
 ## Kullanım
 
@@ -851,7 +886,8 @@ bir reddetme kuralı karar verir (kural test alanındaki not ikisinin de adını
 | **Her zaman sordurabilir** | Güvenilir bir projenin ya da oturum izninin geçireceği yerde bile. |
 | **Yeniden puanlayabilir** | Seviyeyi DÜŞÜK'ten KRİTİK'e kadar ayarlar — yanlış alarmlar için kullanışlı. KRİTİK bir bulgu asla YÜKSEK'in altına inmez, yani yine basılı tutman gerekir. Motorun kendisinin YÜKSEK ya da KRİTİK bulduğu bir istek, kural seviyesini düşürse bile asla otomatik onaylanmaz: tek tıkla onaylanır hâle gelir, sessizce geçmez. |
 
-Desenler nasıl eşleşir:
+<details>
+<summary><b>Desenler nasıl eşleşir</b></summary>
 
 - **İle başlar** bir kelime sınırında biter: `npm test`, `npm test -- --watch` ile eşleşir,
   `npm testing` ile eşleşmez.
@@ -900,6 +936,8 @@ Desenler nasıl eşleşir:
   başına da eşleşir — yazıldığı gibi, vardığı yerde ve yukarıdaki başka yazılışlarıyla — böylece
   `/etc/*`, `{"path": "/work/app/../../etc/hosts"}` isteğini yakalar. Boş desenli bir kural,
   eskisi gibi aracın her isteğini kapsar.
+
+</details>
 
 Şablonlar iyi bir başlangıç: `npm test`'e ve salt okuyan git komutlarına izin ver, force push'u
 ve paket yayınlamayı yasakla, Claude'un `.env` dosyalarını Read ile okumasını engelle (başka
@@ -1202,7 +1240,8 @@ npm run pack:mac     # macOS disk görüntüsü (universal), release/ klasörün
 npm run pack:linux   # .deb ve AppImage, release/ klasörüne
 ```
 
-Geliştirme sunucusu çalışırken:
+<details>
+<summary><b>Geliştirme sunucusundaki demo sayfaları</b></summary>
 
 - `http://127.0.0.1:1420/?demo=critical` adayı sahte oturumlar ve isteklerle gösterir. Diğer
   demolar: `low`, `medium`, `write`, `hidden`, `deny-menu`, `batch`, `review`, `question`, `plan`,
@@ -1221,6 +1260,8 @@ Geliştirme sunucusu çalışırken:
 - Dili seçmek için `&lang=tr` ya da `&lang=en` ekle. Ayarlar'da `&platform=macos` ya da
   `&platform=linux` Mac ya da Linux metinlerini gösterir.
 - Tarayıcı konsolunda `nobi.inject({ … })` adaya sahte bir hook olayı gönderir.
+
+</details>
 
 <details>
 <summary><b>Proje yapısı</b></summary>
