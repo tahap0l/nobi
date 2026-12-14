@@ -37,7 +37,7 @@ What the Store package shares with the regular installer:
 - It installs for the current user only, into `%LOCALAPPDATA%\Nobi`, without administrator
   rights, and speaks Turkish on a Turkish Windows and English elsewhere.
 - A silent `/S` install over an existing installation never shows the reinstall page, so it
-  overwrites the program files in place: the Claude Code, Codex, Cursor and Gemini CLI hooks,
+  overwrites the program files in place: the Claude Code, Codex, Cursor, Gemini CLI and Qwen Code hooks,
   **Start with Windows** and the user's data stay. (The interactive installer keeps them too:
   replacing one version with another runs the old uninstaller in update mode.)
 - The uninstaller asks about a running Nobi before it removes anything, removes only

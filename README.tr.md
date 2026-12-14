@@ -4,7 +4,7 @@
 
 # Nobi
 
-**Nobi — AI agent guard.** Claude Code, Codex, Cursor ve Gemini CLI oturumlarını izleyen bir baykuş.
+**Nobi — AI agent guard.** Claude Code, Codex, Cursor, Gemini CLI ve Qwen Code oturumlarını izleyen bir baykuş.
 
 [![Son sürüm](https://img.shields.io/github/v/release/tahap0l/nobi?label=s%C3%BCr%C3%BCm&color=2EA043)](https://github.com/tahap0l/nobi/releases/latest)
 [![İndirmeler](https://img.shields.io/github/downloads/tahap0l/nobi/total?label=indirme&color=2EA043)](https://github.com/tahap0l/nobi/releases)
@@ -28,8 +28,8 @@
 Nobi, ekranının üst kenarında siyah bir adada yaşayan küçük bir baykuş. Claude Code, Codex ve Cursor
 oturumlarını ve gönderilen mesajları izler; desteklenen izin isteklerini adaya taşır. Claude Code
 tam risk incelemesine sahiptir; Codex ve Cursor desteği her ajanın hook yeteneklerine bağlıdır,
-Gemini CLI oturumları ise cevap verilmeden gösterilir. Ne çalışacağını ve riskini görüp doğru
-terminali aramadan karar verirsin.
+Gemini CLI ve Qwen Code oturumları ise cevap verilmeden gösterilir. Ne çalışacağını ve riskini
+görüp doğru terminali aramadan karar verirsin.
 
 <p align="center">
   <img src="docs/media/tr/critical.png" width="720" alt="KRİTİK bir istek için Nobi onay kartı: indirilen bir betiği bash'e veren ve AWS kimlik bilgilerini uzak bir makineye gönderen komut; riskli kısımlar vurgulu, dört bulgu listelenmiş, Reddet ve Basılı tut · İzin ver butonları">
@@ -41,8 +41,8 @@ terminali aramadan karar verirsin.
   <tr>
     <td width="33%" valign="top">
       <b>👀 Bütün oturumlar tek bakışta</b><br>
-      Claude Code, Codex, Cursor ve Gemini CLI ekranın üstündeki tek bir adada: her oturum ne
-      yapıyor, ne zamandır çalışıyor ve hangisi seni bekliyor.
+      Claude Code, Codex, Cursor, Gemini CLI ve Qwen Code ekranın üstündeki tek bir adada: her
+      oturum ne yapıyor, ne zamandır çalışıyor ve hangisi seni bekliyor.
     </td>
     <td width="33%" valign="top">
       <b>🚦 Risk puanlı istekler</b><br>
@@ -99,7 +99,7 @@ terminali aramadan karar verirsin.
 2. **Nobi'yi aç ve Claude Code'a bağla.** İlk açılışta kısa bir hoş geldin sihirbazı açılır.
    **Claude Code'a bağlan** adımı `~/.claude/settings.json` dosyasındaki değişikliği fark (diff)
    olarak gösterir ve onu ancak sen tıklayınca, tarihli bir yedek aldıktan sonra yazar. Codex,
-   Cursor ve Gemini CLI de Ayarlar'dan aynı yoldan bağlanır.
+   Cursor, Gemini CLI ve Qwen Code da Ayarlar'dan aynı yoldan bağlanır.
 3. **Açık Claude Code oturumlarını yeniden başlat ve her zamanki gibi çalış.** Bir ajan izin
    istediğinde ada isteği, riskini ve gerekçelerini gösterir. **İzin ver** DÜŞÜK ve ORTA için tek
    tıklama, YÜKSEK ve KRİTİK için basılı tutmadır (Linux'ta bunlar terminalde cevaplanır);
@@ -131,10 +131,10 @@ olmadığında ekranın üst kenarına çekilir.
 
 ### 👀 İzle
 
-- **Claude Code, Codex, Cursor ve Gemini CLI.** Claude Code, Codex ve Cursor oturumlarını ve
-  desteklenen izin isteklerini izle; Gemini CLI oturumlarını da gör (yalnız gösterilir: Gemini
-  onaylarını kendisi sorar). Windows'ta Chrome veya Edge'deki ChatGPT yanıt durumunu da
-  görebilirsin (köprü yalnız Windows'ta kurulabiliyor):
+- **Claude Code, Codex, Cursor, Gemini CLI ve Qwen Code.** Claude Code, Codex ve Cursor
+  oturumlarını ve desteklenen izin isteklerini izle; Gemini CLI ve Qwen Code oturumlarını da gör
+  (yalnız gösterilir: her biri onaylarını kendisi sorar). Windows'ta Chrome veya Edge'deki ChatGPT
+  yanıt durumunu da görebilirsin (köprü yalnız Windows'ta kurulabiliyor):
   [ChatGPT Web kurulumu](integrations/chatgpt-web/README.tr.md).
 - **Her oturum ayrı satırda.** Paralel Claude Code oturumları — Windows Terminal'de,
   Terminal.app'te, iTerm2'de, VS Code'da, Cursor'da ya da başka bir yerde — kendi satırında görünür:
@@ -150,6 +150,13 @@ olmadığında ekranın üst kenarına çekilir.
   [Claude Code'u asla rehin tutmaz](#claude-codeu-asla-rehin-tutmaz).
 - **Oturum detayı.** Son adımların zaman çizelgesi, etkin alt ajanlar, sayaçlar (araç, izin, ret,
   otomatik karar) ve oturumun terminalini ya da editörünü öne getiren **Pencereye git**.
+- **Son tur ne yaptı.** Bir oturumun turu bittiğinde (Claude'un Stop olayı) ada, o oturumun zaman
+  çizelgesine ve "bitti" bildirimine tek satır yazar: kaç dosya değişti, kaç satır eklendi ve
+  silindi, kaç araç kullanıldı, kaç isteğe izin verildi, kaçı reddedildi, kaçı otomatik karara
+  bağlandı ve tur ne kadar sürdü — tur, gönderdiğin mesajdan Stop'a kadar sürer. Oturum detayı
+  aynısını küçük etiketlerden oluşan bir **Son tur** satırında gösterir. Yalnız sayılar ve süre;
+  hiçbir zaman bir dosya adı ya da komut değil. Bellekte tutulur, diske yazılmaz, hiçbir yere
+  gönderilmez; Nobi kapanınca gider. Sayacak bir şeyi olmayan tur özet almaz.
 - **Ne değişti, ne kadar kaldı.** Oturum ekranı her oturumun düzenlediği dosyaları eklenen ve
   silinen satır sayısıyla listeler; farkı bir tık uzakta. İsteğe bağlı durum satırıyla bağlam
   kullanımını, maliyeti, 5 saatlik ve haftalık plan limitlerini de gösterir: üst satır sınırına
@@ -184,7 +191,7 @@ olmadığında ekranın üst kenarına çekilir.
   yönelik çift tıklama ya da basılı tutmanın bırakılışı sıradaki kartı onaylayamaz.
 - **Gerekçeyle reddet.** Claude gerekçeni okur ve başka bir yoldan devam eder; **Reddet ve
   Claude'u durdur** ayrıca turunu da bitirir. **Terminale bırak** kararı Claude Code'un kendi
-  sorusuna geri verir.
+  sorusuna geri verir ve o oturumun penceresini öne getirir.
 - **Sorular ve planlar adada.** Claude çoktan seçmeli bir soru sorduğunda ya da planını onayına
   sunduğunda kart adada açılır: bir cevap seç (ya da kendin yaz), planı onayla ya da notla geri
   gönder.
@@ -551,8 +558,9 @@ Ardından **Ayarlar → Claude Code** sayfasında **Sağlık testi**'ne bas: rel
 çalıştırdığı gibi çalıştırır ve bir ping'in gidiş-dönüş süresini ölçer. Claude
 Code hook'ları oturum başlarken okur; o sırada açık olan oturumları yeniden başlat.
 
-Yerel ChatGPT Work ve Codex'i bağlamak için **Ayarlar → ChatGPT**, Cursor ve Gemini CLI için
-**Ayarlar → Diğer ajanlar** sayfasını aç. **Bağla…** ile ayar dosyasındaki farkı incele ve onayla.
+Yerel ChatGPT Work ve Codex'i bağlamak için **Ayarlar → ChatGPT**, Cursor, Gemini CLI ve Qwen Code
+için **Ayarlar → Diğer ajanlar** sayfasını aç. **Bağla…** ile ayar dosyasındaki farkı incele ve
+onayla.
 Ardından ChatGPT masaüstü uygulamasında **Ayarlar → Hooks** bölümünde Nobi hook'larını inceleyip
 güvenilir olarak işaretle. Liste boşsa Codex görünümünde yerel bir proje ekleyip listeyi yenile.
 Codex CLI'da bunun için `/hooks` komutunu kullan. **Sağlık testi**, relay testini ve Codex'ten gelen
@@ -575,6 +583,16 @@ mesajları ve araç çağrıları adada görünür; Gemini kendi penceresinde on
 söyler ve istek geçmişe Gemini'ye bırakılmış olarak yazılır. Nobi Gemini CLI adına hiçbir zaman
 cevap vermez: hook'ları her zaman "karar yok" alır ve uygulamayı hiç beklemez. Gemini CLI hook'ları
 açılışta okur; `/hooks` komutu onları listeler.
+
+**Qwen Code** da aynı yoldan, kendi `settings.json` dosyası üzerinden bağlanır (`~/.qwen` içinde ya
+da mutlak bir yola ayarlıysa `QWEN_HOME`'un gösterdiği klasörde): farkı inceleyip onaylarsın, Nobi
+tarihli bir yedek alır ve yalnızca kendi hook girdilerini ekler. İçinde yorum satırı olan bir
+dosyaya dokunmaz; o zaman girdileri elle eklersin. Qwen Code'un oturumları, mesajları ve araç
+çağrıları adada görünür; Qwen izin istediğinde ada bunu söyler, istek geçmişe Qwen'e bırakılmış
+olarak yazılır ve onayı Qwen'in kendi penceresinde verirsin. Nobi Qwen Code adına hiçbir zaman
+cevap vermez: hook'ları uygulamayı hiç beklemez ve karar almaz — relay sessiz kalır. Qwen Code'da
+hook'lar kapalıysa (`disableAllHooks` ayarı) adaya hiçbir şey ulaşmaz. Bağlantı, Qwen Code'un resmî
+belgelerine ve kaynak koduna göre yazıldı; henüz çalışan bir Qwen Code ile denenmedi.
 
 Olaylarında bir komut çalıştırabilen **başka bir araç** (Ayarlar → Diğer ajanlar) da oturumlarını
 gösterebilir: olay adının önüne `--agent <ad>` yaz, olayın JSON'unu stdin'den ver ya da hiçbir şey
@@ -672,7 +690,10 @@ takibi uykuya geçer.
   komut ya da MCP çağrısı yalnızca izin verildiği klasörde kapsanır: `./build.sh` ya da
   `make install` bir sonraki depoda başka kod çalıştırır. Sonraki her istek yine puanlanır;
   tavanın üstündeki her şey sana geri gelir.
-- **Terminale bırak**, soruyu Claude Code'un terminaline geri verir.
+- **Terminale bırak**, soruyu Claude Code'un terminaline geri verir. Bir isteği geri vermek —
+  terminale, Cursor'a ya da uygulamaya — o oturumun penceresini de öne getirir (Mac'te belirli bir
+  sekmeyi ya da pencereyi değil, uygulamayı); böylece sorunun sorulduğu yere varırsın. Pencere
+  bulunamazsa istek yine geri verilir, başka bir şey olmaz.
 - **Sonra** (istek beklerken adanın köşesindeki ✕ bir katlama okuna döner), Esc ya da adayı açma /
   kapatma kısayolu kartı kenara koyar: ada küçülür, küçük ada bir isteğin beklediğini söylemeyi
   sürdürür ve istek beklemeye devam eder — süresi işler, dolunca Claude Code her zamanki gibi
@@ -725,7 +746,8 @@ Linux'ta YÜKSEK ve KRİTİK istekler basılı tutmayla değil, terminalde onayl
   kapatmak, gizlilik izinlerini sıfırlamak (`tccutil reset`) ya da birleşik günlüğü silmek; diski
   biçimlendirmek ya da üzerine yazmak (`diskutil erase…` dahil); ev dizinini, bir sürücüyü ya da
   kökü silmek; bir GitHub deposunu silmek ya da herkese açmak; Claude Code'un izin ya da hook
-  ayarlarını, Codex'in ya da Cursor'un hook ayarlarını ya da Gemini CLI'nin ayarlarını değiştirmek;
+  ayarlarını, Codex'in ya da Cursor'un hook ayarlarını ya da Gemini CLI'nin ya da Qwen Code'un
+  ayarlarını değiştirmek;
   Nobi'nin kendi dosyalarını, programlarını ya da relay'ini değiştirmek — Windows'ta, macOS'ta ve
   Linux'ta, yazma işini hangi komut yaparsa yapsın; Nobi'nin hook'larını kaldırmak
   (`nobi --remove-hooks`); SSH `authorized_keys`'e dokunmak.
@@ -739,7 +761,7 @@ Linux'ta YÜKSEK ve KRİTİK istekler basılı tutmayla değil, terminalde onayl
   (`security find-generic-password`, `dump-keychain`); başka pencerelere sahte tıklama ya da tuş
   gönderen programlar (`xdotool`, `ydotool`, `xte`, `xinput create-master`, XTest ya da uinput
   yükleyen bir betik); bir ajanı onayları ya da hook'ları kapalı başlatmak
-  (`claude --dangerously-skip-permissions`, `codex --yolo`, `gemini -y`) ve bir ajanın komut
+  (`claude --dangerously-skip-permissions`, `codex --yolo`, `gemini -y`, `qwen -y`) ve bir ajanın komut
   satırıyla MCP sunucusu eklemek (`claude mcp add`); git'e komutun seçtiği bir programı çalıştırtmak
   (`git -c diff.external=…`, `git config core.pager …`, `ext::` aktarımı); sahip olduğun tüm
   süreçlere sinyal göndermek (`kill -1`); `mshta`, `regsvr32 /i:`, `certutil -urlcache` ya da
@@ -772,8 +794,9 @@ Komut, içinde kelime aranarak değil komut olarak okunur: `git commit -m "grace
 `./.git/hooks/pre-commit` ya da `../../usr/local/bin/git` düz yazılışlarıyla aynı kurallara takılır,
 `~/../../etc/cron.d/x` ya da `$HOME/../..` da gerçekte vardığı yere sayılır. Claude Code ayar
 dosyaları (`~/.claude` içinde ya da `CLAUDE_CONFIG_DIR`'in gösterdiği klasörde), Codex'in ve
-Cursor'un hook dosyaları, Gemini CLI'nin `settings.json` dosyası, Nobi'nin kendi dosyaları ve
-`~/.ssh` altındaki her şey için KRİTİK; Claude Code hook, agent, komut, skill ve eklentileri (Gemini
+Cursor'un hook dosyaları, Gemini CLI'nin ve Qwen Code'un `settings.json` dosyaları, Nobi'nin kendi
+dosyaları ve `~/.ssh` altındaki her şey için KRİTİK; Claude Code hook, agent, komut, skill ve
+eklentileri (Gemini
 CLI'nin komut ve eklentileri de), `.mcp.json`, git hook'ları ve git ayarı, kabuk profilleri,
 başlangıç klasörleri ve LaunchAgents, sistem dosyaları, sır dosyaları (macOS anahtar zinciri dahil)
 ve özel anahtar ya da görünmez karakter içeren içerik için YÜKSEK; CI iş akışları, `CLAUDE.md` (ve
@@ -1004,8 +1027,8 @@ sorar. Hepsini [gizlilik politikası](PRIVACY.md) sayar.
 
 Claude Code ve Codex, Nobi hiç kurulmamış gibi devam eder: dinleyen kimse yoksa (ya da ada
 duraklatılmışsa) relay çıktı vermeden çıkar ve terminalde sorarlar. Cursor sana kendisi sorar,
-Gemini CLI ise Nobi'yi hiç beklemez. Engelleyen tek durum, relay'i hiç çalışamayan bir Cursor
-hook'udur — bkz. [Kaldırma](#kaldırma).
+Gemini CLI ve Qwen Code ise Nobi'yi hiç beklemez. Engelleyen tek durum, relay'i hiç çalışamayan
+bir Cursor hook'udur — bkz. [Kaldırma](#kaldırma).
 
 </details>
 
@@ -1014,10 +1037,10 @@ hook'udur — bkz. [Kaldırma](#kaldırma).
 
 Windows'ta kaldırma programı `nobi.exe --remove-hooks` komutunu çalıştırır; bu da
 `~/.claude/settings.json`'dan, Codex'in ve Cursor'un `hooks.json` dosyalarından ve Gemini CLI'nin
-`settings.json` dosyasından sadece Nobi'nin girdilerini siler — her dosyanın yanına tarihli bir
-yedek bırakarak — ve başka hiçbir şeye dokunmaz. Mac'te ve Linux'ta bunu senin yerine yapacak bir
-kaldırma programı yok; uygulamayı silmeden önce aynı komutu çalıştır (ya da bağlantıları Ayarlar'dan
-kaldır). Bkz. [Kaldırma](#kaldırma).
+ve Qwen Code'un `settings.json` dosyalarından sadece Nobi'nin girdilerini siler — her dosyanın
+yanına tarihli bir yedek bırakarak — ve başka hiçbir şeye dokunmaz. Mac'te ve Linux'ta bunu senin
+yerine yapacak bir kaldırma programı yok; uygulamayı silmeden önce aynı komutu çalıştır (ya da
+bağlantıları Ayarlar'dan kaldır). Bkz. [Kaldırma](#kaldırma).
 
 </details>
 
@@ -1090,17 +1113,19 @@ uygulamaya bırakır; Claude'un soruları ve planı yine adaya gelir.
 
 Nobi'nin hook'ları başka programların ayar dosyalarında durur: Claude Code için
 `~/.claude/settings.json`, bağladıysan Codex'in `hooks.json` dosyası (`$CODEX_HOME` içinde ya da
-`~/.codex` altında), `~/.cursor/hooks.json` ve Gemini CLI'nin `settings.json` dosyası
-(`$GEMINI_CLI_HOME/.gemini` içinde ya da `~/.gemini` altında).
+`~/.codex` altında), `~/.cursor/hooks.json`, Gemini CLI'nin `settings.json` dosyası
+(`$GEMINI_CLI_HOME/.gemini` içinde ya da `~/.gemini` altında) ve Qwen Code'un `settings.json`
+dosyası (`$QWEN_HOME` içinde ya da `~/.qwen` altında).
 
 > [!WARNING]
 > Uygulamayı silmeden önce bu hook'ları çıkar. Relay yerinde durduğu sürece unutulan bir hook zarar
-> vermez: Claude Code ve Codex her zamanki gibi sorar, Cursor sana kendisi sorar, Gemini CLI de
-> devam eder. Ama relay silinince Claude Code her adımda bir hook hatası bildirir (Gemini CLI bir
-> uyarı); Cursor ise — Nobi izin hook'larını güvenli tarafta kapanacak (fail-closed) biçimde
-> kurduğu için — girdiler kaldırılana kadar her kabuk ve MCP komutunu engeller.
+> vermez: Claude Code ve Codex her zamanki gibi sorar, Cursor sana kendisi sorar, Gemini CLI ve
+> Qwen Code da devam eder. Ama relay silinince Claude Code her adımda bir hook hatası bildirir
+> (Gemini CLI bir uyarı); Cursor ise — Nobi izin hook'larını güvenli tarafta kapanacak
+> (fail-closed) biçimde kurduğu için — girdiler kaldırılana kadar her kabuk ve MCP komutunu
+> engeller.
 
-`nobi --remove-hooks` dört dosyadan da yalnızca Nobi'nin kendi girdilerini kaldırır; diğer
+`nobi --remove-hooks` beş dosyadan da yalnızca Nobi'nin kendi girdilerini kaldırır; diğer
 ayarlara ve başka araçların hook'larına dokunmaz, her dosyanın yanına tarihli bir yedek bırakır
 (`settings.json.bak-…`, `hooks.json.bak-…`). Fark göstermez — kaldırma programının komutudur — ama
 macOS'ta ve Linux'ta terminalde her dosya için bir satır yazar; temizleyemediği bir dosya olursa da
@@ -1116,14 +1141,14 @@ Bağlantıyı kaldır…** ve **Ayarlar → Diğer ajanlar → Bağlantıyı kal
 aç, **Nobi**'yi bul ve **Kaldır**'ı seç. Kaldırma programı:
 
 1. Nobi açıksa kapatmanı ister — orada **İptal** her şeyi olduğu gibi bırakır;
-2. Claude Code, Codex, Cursor ve Gemini CLI dosyalarında `nobi.exe --remove-hooks` (yukarıda)
-   çalıştırır;
+2. Claude Code, Codex, Cursor, Gemini CLI ve Qwen Code dosyalarında `nobi.exe --remove-hooks`
+   (yukarıda) çalıştırır;
 3. uygulamayı, relay'i (`%LOCALAPPDATA%\Nobi\bin`), kayıt dosyasını, **Windows açılınca
    başlat**'ı ve [ChatGPT Web köprüsünü](integrations/chatgpt-web/README.tr.md) kurduysan onun
    Chrome ve Edge'deki kaydını kaldırır (eklentinin kendisini tarayıcıdan sen kaldırırsın).
 
-Hook'lar kaldırılamazsa relay ve kayıt dosyası yerinde kalır; böylece Claude Code, Codex, Cursor
-ve Gemini CLI çalışmaya devam eder ve bir mesaj hangi girdileri elle sileceğini söyler.
+Hook'lar kaldırılamazsa relay ve kayıt dosyası yerinde kalır; böylece Claude Code, Codex, Cursor,
+Gemini CLI ve Qwen Code çalışmaya devam eder ve bir mesaj hangi girdileri elle sileceğini söyler.
 
 Tercihlerin ve ajandan (`%APPDATA%\Nobi`) ve geçmişin (`%LOCALAPPDATA%\Nobi\audit.jsonl`) yerinde
 kalır; yeniden kurarsan kaldığın yerden devam edersin. Bunları da silmek için kaldırma programında
@@ -1188,6 +1213,8 @@ Geliştirme sunucusu çalışırken:
   istek ve sırada üçüncü bekleyen KRİTİK bir istek, bir de başka bir oturumun 42 saniye önce
   değiştirdiği dosyaya yapılan bir düzenleme. İçindeki hiçbir şey gerçek değil: dosya, komut,
   anahtar ya da ajan yok.
+- `http://127.0.0.1:1420/?demo=session&turn` oturum detayını turu bitmiş olarak açar; **Son tur**
+  satırı turun özetini gösterir.
 - `http://127.0.0.1:1420/settings.html?tab=kurallar` Ayarlar'ı sahte verilerle açar. Sekmeler:
   `genel`, `claude`, `chatgpt`, `ajanlar`, `prompts`, `guvenlik`, `kurallar`, `bildirimler`,
   `gecmis`, `hakkinda`; hoş geldin sihirbazı için `hosgeldin`.
@@ -1199,7 +1226,7 @@ Geliştirme sunucusu çalışırken:
 <summary><b>Proje yapısı</b></summary>
 
 ```text
-hook/                  nobi-hook — Claude Code, Codex, Cursor ve Gemini CLI'nin her hook olayında çalıştırdığı relay
+hook/                  nobi-hook — Claude Code, Codex, Cursor, Gemini CLI ve Qwen Code'un her hook olayında çalıştırdığı relay
   src/win.rs · mac.rs · linux.rs   named pipe (Windows) / Unix soketi (macOS, Linux), üst süreç zinciri
   src/browser.rs       ChatGPT Web köprüsünün native-messaging sunucusu
 src-tauri/src/
@@ -1212,7 +1239,7 @@ src-tauri/src/
   inputguard.rs        fiziksel tıklama koruması
   inputguard/          raw_input.rs (Windows Raw Input) · appkit.rs (macOS olay kaynağı) · x11.rs (XInput2)
   hooks.rs             ~/.claude/settings.json kurulumu ve kaldırılması (fark + yedek)
-  agent_hooks.rs       Codex, Cursor ve Gemini CLI için aynısı
+  agent_hooks.rs       Codex, Cursor, Gemini CLI ve Qwen Code için aynısı
   settings.rs          tercihler ve sınırları
   island.rs            şeffaf, tıklama geçirgen ada penceresi
   sys.rs               işletim sistemine göre küçük yardımcılar: saat, dil, tam ekran, ev klasörü
@@ -1242,7 +1269,8 @@ scripts/               kurulum paketleme, ikon üretici, ekran görüntüleri, d
 | Claude Code hook'ları | `%USERPROFILE%\.claude\settings.json` | `~/.claude/settings.json` | `~/.claude/settings.json` |
 
 Claude Code ayarlarının yedekleri yanlarında `settings.json.bak-*`, Codex'in ve Cursor'unkiler
-`hooks.json.bak-*`, Gemini CLI'ninkiler `.gemini` klasöründe `settings.json.bak-*` adıyla durur.
+`hooks.json.bak-*`, Gemini CLI'ninkiler `.gemini` klasöründe, Qwen Code'unkiler kendi
+`settings.json` dosyasının yanında `settings.json.bak-*` adıyla durur.
 Linux'ta `$XDG_CONFIG_HOME` ve `$XDG_DATA_HOME` tanımlıysa ilk iki klasör onlara göre yer
 değiştirir.
 

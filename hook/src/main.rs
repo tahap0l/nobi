@@ -1,4 +1,4 @@
-//! nobi-hook — the relay Claude Code, Codex, Cursor and Gemini CLI run on every hook event.
+//! nobi-hook — the relay Claude Code, Codex, Cursor, Gemini CLI and Qwen Code run on every hook event.
 //!
 //! Reads the hook JSON on stdin, adds a little terminal context, and hands it to
 //! Nobi: over the named pipe `\\.\pipe\nobi-<sid>` on Windows (`win.rs`),
@@ -103,7 +103,7 @@ fn main() {
         // A name that isn't one: nothing is relayed and nothing printed.
         let Some(tag) = agent_tag(&name) else { finish(None) };
         format!("{AGENT_PREFIX}{tag}")
-    } else if first == "codex" || first == "cursor" || first == "gemini" {
+    } else if matches!(first.as_str(), "codex" | "cursor" | "gemini" | "qwen") {
         first.clone()
     } else {
         "claude".into()
@@ -181,10 +181,20 @@ fn agent_tag(name: &str) -> Option<&str> {
 }
 
 /// Whether Nobi may answer this agent's requests: Claude Code, Codex and
-/// Cursor. An `--agent` tool is only shown: its requests never wait and get no
+/// Cursor. Gemini CLI, Qwen Code and an `--agent` tool are only shown: its requests never wait and get no
 /// card, and nothing is ever printed for it.
 fn takes_decisions(provider: &str) -> bool {
     matches!(provider, "claude" | "codex" | "cursor")
+}
+
+/// The name of an agent Nobi shows and never answers (`nobi_agent`): Gemini
+/// CLI, Qwen Code and any `--agent` tool.
+fn shown_only(provider: &str) -> Option<&str> {
+    match provider {
+        "gemini" => Some("Gemini"),
+        "qwen" => Some("Qwen"),
+        other => other.strip_prefix(AGENT_PREFIX),
+    }
 }
 
 /// Prints the host's answer, if there is one, and exits.
@@ -201,7 +211,8 @@ fn finish(json: Option<String>) -> ! {
 /// paused, the island handed the request back or let it expire, the answer made
 /// no sense, or the input could not be read.
 ///
-/// Claude Code and Codex get silence and ask in their own way. Cursor's
+/// Claude Code, Codex and Qwen Code get silence and ask in their own way
+/// (Qwen would take any other text on stdout as context for the model). Cursor's
 /// permission hooks are fail-closed — silence would block the tool, and saying
 /// "unavailable" would be untrue for a paused or handed-back request — so Cursor
 /// is told to ask the user itself. (A relay that crashes still blocks: that is
@@ -612,12 +623,13 @@ fn unreadable_frame(raw: &[u8], provider: &str, arg_event: &str, context: &Conte
         "codex" => Some("Codex"),
         "cursor" => Some("Cursor"),
         "gemini" => Some("Gemini"),
+        "qwen" => Some("Qwen"),
         other => other.strip_prefix(AGENT_PREFIX),
     };
     if let Some(agent) = agent {
         frame["agent_name"] = serde_json::Value::String(agent.into());
     }
-    let shown_only = if provider == "gemini" { Some("Gemini") } else { provider.strip_prefix(AGENT_PREFIX) };
+    let shown_only = shown_only(provider);
     if let Some(name) = shown_only {
         frame["nobi_agent"] = serde_json::Value::String(name.into());
     }
@@ -859,13 +871,14 @@ fn prepare(
         "codex" => Some("Codex"),
         "cursor" => Some("Cursor"),
         "gemini" => Some("Gemini"),
+        "qwen" => Some("Qwen"),
         other => other.strip_prefix(AGENT_PREFIX),
     };
     if let Some(agent) = agent {
         map.insert("agent_name".into(), serde_json::Value::String(agent.into()));
     }
     // Shown, never answered: the app records its requests and gives them no card.
-    let shown_only = if provider == "gemini" { Some("Gemini") } else { provider.strip_prefix(AGENT_PREFIX) };
+    let shown_only = shown_only(provider);
     if let Some(name) = shown_only {
         map.insert("nobi_agent".into(), serde_json::Value::String(name.into()));
     }
@@ -874,6 +887,10 @@ fn prepare(
             event = "PermissionRequest".to_string();
             map.insert("hook_event_name".into(), serde_json::Value::String(event.clone()));
         }
+        gemini_tool_names(map);
+    }
+    // Qwen Code names its events as Claude Code does and its tools as Gemini CLI does.
+    if provider == "qwen" {
         gemini_tool_names(map);
     }
     if provider == "cursor" {
@@ -1789,6 +1806,53 @@ mod tests {
             prepare(b"{}", "agent:my-bot", "SessionStart".into(), None, &Context::default()).unwrap();
         assert_eq!((event.as_str(), gated), ("SessionStart", false));
         assert!(line.contains(r#""agent_name":"my-bot""#), "{line}");
+    }
+
+    #[test]
+    fn qwen_code_is_shown_and_never_answered() {
+        assert!(!takes_decisions("qwen"));
+        for event in ["SessionStart", "PreToolUse", "PermissionRequest", "Stop", "SessionEnd"] {
+            assert_eq!(event_name("qwen", event), event, "Qwen names its events as Claude Code does");
+            // Silence: Qwen adds any other stdout to the model's context.
+            assert_eq!(no_decision_json("qwen", event), None, "{event}");
+        }
+        for answer in ["allow", "deny", r#"{"behavior":"allow"}"#] {
+            assert_eq!(output_json("qwen", "PermissionRequest", answer), None, "{answer}");
+        }
+
+        let asks = serde_json::json!({
+            "hook_event_name": "PermissionRequest",
+            "session_id": "q-1",
+            "cwd": "/work/app",
+            "permission_mode": "default",
+            "tool_name": "run_shell_command",
+            "tool_input": { "command": "rm -rf build" },
+        });
+        let (payload, event) = through_the_app(&asks, "qwen");
+        assert_eq!(event, "PermissionRequest");
+        assert_eq!(
+            (payload["tool_name"].as_str(), payload["tool_input"]["command"].as_str()),
+            (Some("Bash"), Some("rm -rf build"))
+        );
+        assert_eq!((payload["agent_name"].as_str(), payload["nobi_agent"].as_str()), (Some("Qwen"), Some("Qwen")));
+        assert_eq!(payload["session_id"], "q-1", "Qwen's own session");
+
+        // A tool Nobi has no name for keeps its own, arguments untouched.
+        let other = serde_json::json!({
+            "hook_event_name": "PreToolUse",
+            "session_id": "q-1",
+            "tool_name": "edit",
+            "tool_input": { "file_path": "/work/app/a.rs" },
+        });
+        let (payload, _) = through_the_app(&other, "qwen");
+        assert_eq!(payload["tool_name"], "edit");
+        assert_eq!(payload["nobi_agent"], "Qwen");
+
+        // Input cut mid-way is still recorded as Qwen's, shown only.
+        let cut = br#"{"hook_event_name":"PermissionRequest","session_id":"q-1","cwd":"/w","tool_name":"x","tool_input":{"command":"aaa"#;
+        let frame = unreadable_frame(cut, "qwen", "PermissionRequest", &Context::default()).unwrap();
+        let frame: serde_json::Value = serde_json::from_str(frame.trim_end()).unwrap();
+        assert_eq!((frame["agent_name"].as_str(), frame["nobi_agent"].as_str()), (Some("Qwen"), Some("Qwen")));
     }
 
     #[test]

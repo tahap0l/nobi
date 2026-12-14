@@ -10,12 +10,34 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
 
 ## [Unreleased]
 
-**What was tested where.** The island in a browser (`?demo=review` in both languages, and the
-`critical`, `write`, `batch`, `question`, `plan` and `compact` demos) and the front-end tests. The
-app itself was not run, so the click guard and the hold on the new line's target card have not
-been tried with a real mouse on any platform.
+## [4.0.0] - 2026-12-14
+
+This release shows Qwen Code on the island, sums up each turn when it ends, brings the right
+window forward when a request is handed back, and helps with a queue of waiting requests: the
+riskiest one is a click away, and a file-write card says when another session changed that file.
+
+**What was tested where.** The island and Settings in a browser, in both languages (`?demo=review`,
+`?demo=session&turn`, the `critical`, `write`, `batch`, `question`, `plan` and `compact` demos and
+`settings.html?tab=ajanlar`), read as page text rather than by eye, plus the Rust and front-end
+tests. The app itself was not run, so the click guard, the hold on the new line's target card and
+the window that comes forward on a hand-back have not been tried on any platform. The Qwen Code
+connection was written from Qwen Code's documentation and source, and has not been run against
+Qwen Code itself.
 
 ### Added
+- **Qwen Code on the island, shown only.** **Settings → Other agents** connects Qwen Code the way
+  it connects Gemini CLI: a reviewed diff of its `settings.json` (in `~/.qwen`, or in `QWEN_HOME`
+  when that is an absolute path), a dated backup, and only Nobi's own entries added. Its sessions,
+  prompts and tool calls appear on the island; when Qwen asks for permission the island says so
+  and the request goes in the history as left to the agent. Nobi never answers for Qwen Code: its
+  hooks never wait for the app. Nothing arrives while Qwen Code's `disableAllHooks` is on.
+  `--remove-hooks` and the uninstaller clean its file too.
+- **A summary when a turn ends.** When a session stops, its timeline and its notification say what
+  the turn came to — *2 files · +4 −1 · 3 tools · 4 min* — and the session's detail keeps it as a
+  **Last turn** row. It counts files changed, lines added and removed, tools used and requests
+  allowed, denied or decided automatically, from the prompt you sent to the stop. Counts and a
+  duration only, never a file name or a command; kept in memory, written nowhere, sent nowhere. A
+  turn with nothing to count gets no summary. `?demo=session&turn` shows it in the browser.
 - **The riskiest waiting request, one click away.** With several requests waiting, the pill says
   how many of them are CRITICAL (HIGH when none is) — *3 waiting · 1 critical* — and a card of a
   lower level offers **Go to the critical request**: it opens the oldest request of the highest
@@ -31,6 +53,18 @@ been tried with a real mouse on any platform.
   history, no file is read. Such a card's deny reasons gain **Read the file again and prepare the
   change against its current version.**, which sends those words alone.
 - **`?demo=review`** shows both in the browser with three made-up sessions.
+
+### Changed
+- **Handing a request back brings its window forward.** The approval card's hand-back button now
+  also brings the session's terminal, editor or app to the front, as **Go to window** does, so you
+  land where the question is asked. On macOS that is the application, not a particular tab. When
+  the window can't be found the request is handed back all the same.
+- **The risk engine guards Qwen Code's settings.** Writing to Qwen Code's `settings.json` is scored
+  like writing to Gemini CLI's, and starting Qwen Code with its approvals switched off (`--yolo`)
+  is flagged like the other agents' equivalents.
+- **Buttons answer a press.** Buttons on the island darken while pressed and change colour over a
+  short transition rather than at once; nothing moves, and the transition is off under *reduce
+  motion*.
 
 ## [3.1.0] - 2026-12-04
 
@@ -1894,7 +1928,8 @@ requests, approval payloads that are never cut silently, and a Turkish-only inte
 pipe relay, the reviewed-diff hook installer and the island window were adapted from MIT-licensed
 code (see NOTICE.md). Everything they had, and much more, shipped publicly in 0.2.0.
 
-[Unreleased]: https://github.com/tahap0l/nobi/compare/v3.1.0...HEAD
+[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.0.0...HEAD
+[4.0.0]: https://github.com/tahap0l/nobi/compare/v3.1.0...v4.0.0
 [3.1.0]: https://github.com/tahap0l/nobi/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/tahap0l/nobi/compare/v2.5.0...v3.0.0
 [2.5.0]: https://github.com/tahap0l/nobi/compare/v2.4.1...v2.5.0

@@ -917,8 +917,12 @@ export class Island {
   private handToTerminal(requestId: string) {
     // The note names the place the card's button named: Cursor, the Claude app or the terminal.
     const a = State.approvals.find((x) => x.requestId === requestId);
-    const place = handBackTo(a && State.session(a.sessionId));
+    const session = a && State.session(a.sessionId);
+    const place = handBackTo(session);
     void Bridge.approvalDecline(requestId);
+    // The answer is now given there: bring that window forward, so the right
+    // terminal need not be looked for. Quietly: no window, no fuss.
+    if (session?.parents.length) void Bridge.focusSession(session.parents).catch(() => false);
     Sound.play("blip");
     this.finishApproval(requestId, t(place === "cursor" ? "out.toCursor" : place === "app" ? "out.toApp" : "out.toTerminal"));
   }

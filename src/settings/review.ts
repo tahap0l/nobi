@@ -1,4 +1,4 @@
-// The reviewed-diff dialog shared by Claude Code, ChatGPT/Codex, Cursor and Gemini CLI:
+// The reviewed-diff dialog shared by Claude Code, ChatGPT/Codex, Cursor, Gemini CLI and Qwen Code:
 // what will be written, how many lines change, the dated backup, and one
 // Approve button. Nothing is written without that click. Rust keeps the exact
 // content it previewed under the fingerprint and writes only that, refusing if

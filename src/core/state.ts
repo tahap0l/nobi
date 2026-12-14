@@ -10,6 +10,7 @@ import type { HookConnections, QuietReason, RiskAssessment, RiskLevel } from "./
 import { DEFAULT_SETTINGS, type Settings } from "./settings-model";
 import type { PlanLimits } from "./limits";
 import type { Recap } from "./recap";
+import { noteChange, startTurn, type Turn, type TurnSummary } from "./session-summary";
 
 export type { Settings } from "./settings-model";
 
@@ -68,6 +69,10 @@ export interface Session {
   /** Files changed this session, newest first (kept short). */
   changes: FileChange[];
   usage: SessionUsage | null;
+  /** The turn being counted: since the last prompt, or since the session was first seen. */
+  turn: Turn;
+  /** What the last finished turn did; null while one runs, or when it did nothing to count. */
+  lastTurn: TurnSummary | null;
 }
 
 /** What identifies the tool call behind a request, to recognise the event that resolves it. */
@@ -301,7 +306,7 @@ class AppState {
    */
   get hooked(): boolean {
     const h = this.hooks;
-    return h ? h.claude || h.codex || h.cursor || h.gemini : this.settings.hooksInstalled;
+    return h ? h.claude || h.codex || h.cursor || h.gemini || h.qwen : this.settings.hooksInstalled;
   }
 
   /** Cursor in window-logical pixels. */
@@ -357,6 +362,8 @@ class AppState {
         automatic: 0,
         changes: [],
         usage: null,
+        turn: startTurn({ tools: 0, approved: 0, denied: 0, automatic: 0 }, now),
+        lastTurn: null,
       };
       this.sessions.push(s);
     }
@@ -422,6 +429,7 @@ class AppState {
     if (prev) {
       c = { ...c, added: c.added + prev.added, removed: c.removed + prev.removed, created: prev.created || c.created };
     }
+    noteChange(s.turn, c.key ?? c.file, c.added, c.removed);
     s.changes = [c, ...s.changes.filter((x) => x.file !== c.file)].slice(0, MAX_CHANGES);
   }
 

@@ -541,6 +541,8 @@ export function runDemo(island: Island, name: string) {
       // `&title=` names the session the way a `/rename` would (the relay's nobi_title).
       const title = params.get("title");
       if (title) injectHook(island, { session_id: "a", cwd: P.app, hook_event_name: "Stop", nobi_title: title });
+      // `&turn` ends the turn, so the detail shows its summary.
+      if (params.has("turn")) injectHook(island, { session_id: "a", cwd: P.app, hook_event_name: "Stop" });
       island.showSession("a");
       if (params.has("diff")) {
         window.setTimeout(() => document.querySelector<HTMLButtonElement>(".change-row")?.click(), 300);

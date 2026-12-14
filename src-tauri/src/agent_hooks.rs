@@ -1,4 +1,4 @@
-// User-level hook installation for Codex, Cursor and Gemini CLI. Like Claude's installer,
+// User-level hook installation for Codex, Cursor, Gemini CLI and Qwen Code. Like Claude's installer,
 // this previews a merge in the file's own layout, backs up the original and
 // writes exactly the previewed bytes, only while the file still holds what the
 // preview was made from, so unrelated settings are never silently overwritten.
@@ -22,7 +22,12 @@ pub enum Provider {
     /// Gemini CLI: shown on the island and in the history, never answered —
     /// the relay always gives it "no decision" (`takes_decisions`).
     Gemini,
+    /// Qwen Code: shown and never answered, like Gemini CLI.
+    Qwen,
 }
+
+/// Qwen Code's events that take no matcher (its hooks reference, "Matcher Patterns").
+const QWEN_NO_MATCHER: &[&str] = &["UserPromptSubmit", "Stop"];
 
 impl Provider {
     pub fn name(self) -> &'static str {
@@ -30,6 +35,7 @@ impl Provider {
             Self::Codex => "codex",
             Self::Cursor => "cursor",
             Self::Gemini => "gemini",
+            Self::Qwen => "qwen",
         }
     }
 
@@ -70,11 +76,30 @@ impl Provider {
                 ("PreCompress", 10_000),
                 ("Notification", 10_000),
             ],
+            // Seconds, as Qwen Code reads a command hook's timeout. The relay
+            // never waits for the app here either.
+            Self::Qwen => &[
+                ("SessionStart", 10),
+                ("SessionEnd", 3),
+                ("UserPromptSubmit", 10),
+                ("PreToolUse", 10),
+                ("PostToolUse", 10),
+                ("PostToolUseFailure", 10),
+                ("PermissionRequest", 10),
+                ("Notification", 10),
+                ("Stop", 10),
+                ("StopFailure", 10),
+                ("SubagentStart", 10),
+                ("SubagentStop", 10),
+                ("PreCompact", 10),
+                ("PostCompact", 10),
+            ],
         }
     }
 
     /// The file each one reads: `CODEX_HOME` moves Codex's folder itself,
-    /// `GEMINI_CLI_HOME` the folder Gemini CLI's `.gemini` lies in. A relative
+    /// `GEMINI_CLI_HOME` the folder Gemini CLI's `.gemini` lies in, `QWEN_HOME`
+    /// Qwen Code's `.qwen` itself. A relative
     /// one is ignored: it would be read from wherever the agent starts.
     fn settings_path(self) -> PathBuf {
         let moved = |var: &str| std::env::var_os(var).filter(|path| Path::new(path).is_absolute()).map(PathBuf::from);
@@ -84,6 +109,7 @@ impl Provider {
             Self::Gemini => {
                 moved("GEMINI_CLI_HOME").unwrap_or_else(crate::sys::home).join(".gemini").join("settings.json")
             }
+            Self::Qwen => moved("QWEN_HOME").unwrap_or_else(|| crate::sys::home().join(".qwen")).join("settings.json"),
         }
     }
 }
@@ -120,8 +146,9 @@ fn command(provider: Provider, event: &str) -> String {
     #[cfg(windows)]
     let quoted = match provider {
         // Codex and Gemini CLI execute hooks through PowerShell on native
-        // Windows. A quoted path by itself is a string expression, not a command.
-        Provider::Codex | Provider::Gemini => format!("& '{}'", exe.replace('\'', "''")),
+        // Windows, and Qwen Code is told to (`shell` in its entry). A quoted
+        // path by itself is a string expression, not a command.
+        Provider::Codex | Provider::Gemini | Provider::Qwen => format!("& '{}'", exe.replace('\'', "''")),
         Provider::Cursor => format!("\"{}\"", exe.replace('\\', "/")),
     };
     #[cfg(not(windows))]
@@ -129,10 +156,10 @@ fn command(provider: Provider, event: &str) -> String {
     format!("{quoted} {} {event}", provider.name())
 }
 
-/// The hooks of one entry: a Codex or Gemini matcher group's `hooks`, or Cursor's entry itself.
+/// The hooks of one entry: a Codex, Gemini or Qwen matcher group's `hooks`, or Cursor's entry itself.
 fn hooks_of(provider: Provider, entry: &Value) -> &[Value] {
     match provider {
-        Provider::Codex | Provider::Gemini => {
+        Provider::Codex | Provider::Gemini | Provider::Qwen => {
             entry.get("hooks").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default()
         }
         Provider::Cursor => std::slice::from_ref(entry),
@@ -154,17 +181,19 @@ fn hook_is_stale(provider: Provider, event: &str, hook: &Value) -> bool {
     hook_is_ours(provider, event, hook)
         && (hook["command"].as_str() != Some(command(provider, event).as_str())
             || hook["timeout"].as_u64()
-                != provider.events().iter().find_map(|(name, timeout)| (*name == event).then_some(*timeout)))
+                != provider.events().iter().find_map(|(name, timeout)| (*name == event).then_some(*timeout))
+            // Without it Qwen Code would run the PowerShell command in its default shell.
+            || (cfg!(windows) && provider == Provider::Qwen && hook["shell"].as_str() != Some("powershell")))
 }
 
-/// `list` without Nobi's commands; None when none was there. A Codex or Gemini
+/// `list` without Nobi's commands; None when none was there. A Codex, Gemini or Qwen
 /// group loses only our commands, and goes only when nothing else was in it.
 fn strip_ours(provider: Provider, event: &str, list: &[Value]) -> Option<Vec<Value>> {
     let mut found = false;
     let kept = list
         .iter()
         .filter_map(|entry| match provider {
-            Provider::Codex | Provider::Gemini => {
+            Provider::Codex | Provider::Gemini | Provider::Qwen => {
                 let Some(hooks) = entry.get("hooks").and_then(Value::as_array) else { return Some(entry.clone()) };
                 let others: Vec<Value> = hooks.iter().filter(|h| !hook_is_ours(provider, event, h)).cloned().collect();
                 if others.len() == hooks.len() {
@@ -233,6 +262,23 @@ fn merged(provider: Provider, existing: &Value, install: bool) -> Result<Value, 
                         "timeout": timeout
                     }]
                 }),
+                Provider::Qwen => {
+                    let mut hook = json!({
+                        "name": "nobi",
+                        "type": "command",
+                        "command": command(provider, event),
+                        "timeout": timeout
+                    });
+                    // The command is written for PowerShell there (`command`).
+                    if cfg!(windows) {
+                        hook["shell"] = json!("powershell");
+                    }
+                    let mut group = json!({ "hooks": [hook] });
+                    if !QWEN_NO_MATCHER.contains(event) {
+                        group["matcher"] = json!("*");
+                    }
+                    group
+                }
                 Provider::Cursor => json!({
                     "command": command(provider, event),
                     "timeout": timeout,
@@ -744,6 +790,92 @@ mod tests {
         assert!(merged(Provider::Gemini, &bare, true).unwrap()["hooks"]["SessionStart"].is_array());
         assert_eq!(merged(Provider::Gemini, &bare, false).unwrap(), bare);
         assert!(merged(Provider::Gemini, &bare, true).unwrap().get("version").is_none(), "Cursor's key only");
+    }
+
+    #[test]
+    fn qwen_merge_follows_its_hook_format_and_touches_only_its_own_entries() {
+        // Our command names the relay's path, which follows the home folder other tests move.
+        let _home = hooks::home_lock();
+        let start = json!({
+            "model": { "name": "qwen3-coder" },
+            "hooks": {
+                "PreToolUse": [{ "matcher": "write_file", "hooks": [{ "type": "command", "command": "lint.sh" }] }],
+                "Stop": [{ "hooks": [{ "type": "command", "command": "notify-send done" }] }]
+            }
+        });
+        let installed = merged(Provider::Qwen, &start, true).unwrap();
+        assert_eq!(installed["model"], start["model"]);
+        let groups = installed["hooks"]["PreToolUse"].as_array().unwrap();
+        assert_eq!(groups[0], start["hooks"]["PreToolUse"][0], "theirs first, untouched");
+        assert_eq!(groups[1]["matcher"], "*");
+        let hook = &groups[1]["hooks"][0];
+        assert_eq!((hook["name"].as_str(), hook["type"].as_str()), (Some("nobi"), Some("command")));
+        assert!(hook["command"].as_str().unwrap().ends_with(" qwen PreToolUse"));
+        // Seconds: Qwen Code reads 1000 and above as milliseconds.
+        assert!(Provider::Qwen.events().iter().all(|(_, timeout)| (1..1000).contains(timeout)));
+        // Nothing here waits for an answer: no event gets a permission hook's long timeout.
+        assert_eq!(hook["timeout"], 10);
+        assert_eq!(installed["hooks"]["PermissionRequest"][0]["hooks"][0]["timeout"], 10);
+        assert_eq!(hook.get("shell").and_then(Value::as_str), cfg!(windows).then_some("powershell"));
+        assert!(hook.get("async").is_none());
+        // Events without matcher support get none.
+        for event in QWEN_NO_MATCHER {
+            let ours = installed["hooks"][event].as_array().unwrap().last().unwrap();
+            assert!(ours.get("matcher").is_none(), "{event}");
+            assert!(Provider::Qwen.events().iter().any(|(name, _)| name == event), "{event}");
+        }
+        assert_eq!(installed["hooks"]["SessionStart"][0]["matcher"], "*");
+
+        let (events, stale) = installed_events(Provider::Qwen, &installed);
+        assert_eq!(events.len(), Provider::Qwen.events().len());
+        assert!(!stale);
+        assert_eq!(merged(Provider::Qwen, &installed, true).unwrap(), installed);
+        // The same event names as Codex's, but neither reads the other's entries.
+        assert!(installed_events(Provider::Codex, &installed).0.is_empty());
+        assert!(installed_events(Provider::Gemini, &installed).0.is_empty());
+        let removed = merged(Provider::Qwen, &installed, false).unwrap();
+        assert_eq!(serde_json::to_string(&removed).unwrap(), serde_json::to_string(&start).unwrap());
+    }
+
+    #[test]
+    fn qwen_settings_follow_qwen_home_and_take_only_the_reviewed_bytes() {
+        let home = hooks::TempHome::new("qwen-files");
+        let relay = settings::hook_exe_path();
+        assert!(relay.starts_with(&home.dir), "the test must not touch the real home");
+        std::fs::create_dir_all(relay.parent().unwrap()).unwrap();
+        std::fs::write(&relay, b"relay").unwrap();
+
+        // QWEN_HOME is the config folder itself; a relative one is ignored.
+        let default = home.dir.join(".qwen").join("settings.json");
+        assert_eq!(Provider::Qwen.settings_path(), default);
+        std::env::set_var("QWEN_HOME", "relative/qwen");
+        assert_eq!(Provider::Qwen.settings_path(), default);
+        let qwen_home = home.dir.join("qwen-home");
+        std::env::set_var("QWEN_HOME", &qwen_home);
+        let path = Provider::Qwen.settings_path();
+        assert_eq!(path, qwen_home.join("settings.json"));
+
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let original = b"{\n  \"ui\": { \"theme\": \"Qwen Dark\" }\n}\n".to_vec();
+        std::fs::write(&path, &original).unwrap();
+        let plan = preview(Provider::Qwen, true).unwrap();
+        assert_eq!(plan.settings_path, path.to_string_lossy());
+        assert!(plan.diff.contains("qwen PermissionRequest"), "{}", plan.diff);
+        assert_eq!(apply(Provider::Gemini, true, &plan.fingerprint).unwrap_err(), hooks::STALE);
+        let backup = apply(Provider::Qwen, true, &plan.fingerprint).unwrap().expect("a backup");
+        assert_eq!(std::fs::read(&backup).unwrap(), original);
+        let written: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        assert_eq!(written["ui"]["theme"], "Qwen Dark");
+        let now = status(Provider::Qwen);
+        assert!(now.installed && !now.stale, "{:?}", now.events);
+        assert!(!status(Provider::Gemini).installed);
+
+        let plan = preview(Provider::Qwen, false).unwrap();
+        apply(Provider::Qwen, false, &plan.fingerprint).unwrap();
+        let left: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        assert_eq!(left, json!({ "ui": { "theme": "Qwen Dark" } }));
+        assert!(!status(Provider::Qwen).installed);
+        drop(home);
     }
 
     #[test]

@@ -30,6 +30,7 @@ import { changeList, diffView, limitChip, limitSummary, usageView } from "./inte
 import { planView } from "./plan";
 import { questionForm, type QuestionForm } from "./questions";
 import { findingMarks, prettyJson, type Shown } from "./target-box";
+import { turnLine, turnParts } from "./turn-line";
 import { buildWidgets, compactWidgetSummary, widgetHeight } from "./widgets";
 
 export interface ViewHost {
@@ -548,6 +549,7 @@ function buildSession(actions: ViewActions): ViewHost {
   const state = h("span", { class: "session-state" });
   const meta = h("div", { class: "detail-meta" });
   const usageSlot = h("div", { class: "detail-usage" });
+  const turnSlot = h("div", { class: "detail-turn" });
   const changesSlot = h("div", { class: "detail-changes" });
   const timeline = h("ol", { class: "timeline" });
   const openDiffs = new Set<string>();
@@ -576,6 +578,7 @@ function buildSession(actions: ViewActions): ViewHost {
       forgetBtn,
     ),
     meta,
+    turnSlot,
     usageSlot,
     changesSlot,
     timeline,
@@ -633,9 +636,17 @@ function buildSession(actions: ViewActions): ViewHost {
 
       // Every step's text is in the key: an earlier one can change too (an answer
       // that turned out undelivered, C-21).
-      const next = `${s.steps.length}:${s.steps.map((st) => st.text).join("\u0001")}:${s.tools}:${s.approved}:${s.denied}:${s.subagents.size}:${s.usage?.at ?? 0}:${State.limits?.at ?? 0}:${s.changes[0]?.t ?? 0}:${[...openDiffs].join("|")}`;
+      const next = `${s.steps.length}:${s.steps.map((st) => st.text).join("\u0001")}:${s.tools}:${s.approved}:${s.denied}:${s.subagents.size}:${s.usage?.at ?? 0}:${State.limits?.at ?? 0}:${s.changes[0]?.t ?? 0}:${[...openDiffs].join("|")}:${s.lastTurn ? turnLine(s.lastTurn) : ""}`;
       if (next === key) return;
       key = next;
+      turnSlot.replaceChildren(
+        ...(s.lastTurn
+          ? [
+              h("span", { class: "turn-title", text: t("turn.title") }),
+              ...turnParts(s.lastTurn).map((text) => h("span", { class: "turn-chip", text })),
+            ]
+          : []),
+      );
       const usage = usageView(s.usage, State.limits);
       usageSlot.replaceChildren(...(usage ? [usage] : []));
       changesSlot.replaceChildren(

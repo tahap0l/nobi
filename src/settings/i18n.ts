@@ -312,7 +312,10 @@ const M = {
   "claude.subtitle": ["Hook bağlantısı, sağlık testi ve olaylar", "Hook connection, health check and events"],
   // ── Other coding agents ────────────────────────────────────────────────────
   "agents.title": ["Diğer ajanlar", "Other agents"],
-  "agents.subtitle": ["Cursor, Gemini CLI ve diğer araçların oturumlarını bağla", "Connect Cursor, Gemini CLI and any other tool"],
+  "agents.subtitle": [
+    "Cursor, Gemini CLI, Qwen Code ve diğer araçların oturumlarını bağla",
+    "Connect Cursor, Gemini CLI, Qwen Code and any other tool",
+  ],
   "agents.chatgptSubtitle": ["Masaüstü bağlantısı, sağlık testi ve web desteği", "Desktop connection, health check, and web support"],
   "agents.hooksEmpty": [
     "ChatGPT masaüstü “Hook bulunamadı” diyorsa Codex görünümünde bir yerel proje ekle, sonra Ayarlar → Hook'lar ekranında listeyi yenile.",
@@ -340,6 +343,15 @@ const M = {
   "agents.geminiNote": [
     "Nobi, Gemini CLI'nin settings.json dosyasına yalnızca kendi hook girdilerini ekler; diğer ayarların olduğu gibi kalır. Dosyada yorum satırı varsa Nobi ona dokunmaz, girdileri elle eklemen gerekir. Gemini CLI'de hook'lar kapalıysa (hooksConfig.enabled) adaya bir şey gelmez.",
     "Nobi adds only its own hook entries to Gemini CLI's settings.json; your other settings stay as they are. A file with comments is left alone — add the entries by hand then. If hooks are turned off in Gemini CLI (hooksConfig.enabled), nothing reaches the island.",
+  ],
+  "agents.qwen": ["Qwen Code", "Qwen Code"],
+  "agents.qwenDesc": [
+    "Qwen Code oturumlarını adada gösterir, isteklerini geçmişe yazar. Nobi Qwen adına onay vermez: Qwen sorduğunda cevabı kendi penceresinde verirsin, ada da sana haber verir.",
+    "Shows Qwen Code sessions on the island and puts its requests in the history. Nobi never approves for Qwen: when it asks, you answer in its own window, and the island lets you know.",
+  ],
+  "agents.qwenNote": [
+    "Nobi, Qwen Code'un settings.json dosyasına yalnızca kendi hook girdilerini ekler; diğer ayarların olduğu gibi kalır. Dosyada yorum satırı varsa Nobi ona dokunmaz, girdileri elle eklemen gerekir. Qwen Code'da hook'lar kapalıysa (disableAllHooks) adaya bir şey gelmez.",
+    "Nobi adds only its own hook entries to Qwen Code's settings.json; your other settings stay as they are. A file with comments is left alone — add the entries by hand then. If hooks are turned off in Qwen Code (disableAllHooks), nothing reaches the island.",
   ],
   "agents.pill.showOnly": ["Yalnız gösterir", "Display only"],
   "agents.statusInstalled": ["Hook kayıtları var", "Hook entries present"],

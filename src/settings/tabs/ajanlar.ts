@@ -1,4 +1,4 @@
-// Global Codex, Cursor and Gemini CLI hook connections. Each install is shown as a diff,
+// Global Codex, Cursor, Gemini CLI and Qwen Code hook connections. Each install is shown as a diff,
 // backed up and written only after the user confirms it — the same reviewed
 // dialog as Claude Code's (review.ts).
 
@@ -15,7 +15,12 @@ import { reviewDialog } from "../review";
 import { button, card, notice, pill, stateNotice } from "../ui";
 
 /** The tab each agent's connection is on. */
-export const AGENT_TAB: Record<AgentProvider, TabId> = { codex: "chatgpt", cursor: "ajanlar", gemini: "ajanlar" };
+export const AGENT_TAB: Record<AgentProvider, TabId> = {
+  codex: "chatgpt",
+  cursor: "ajanlar",
+  gemini: "ajanlar",
+  qwen: "ajanlar",
+};
 
 /** A message for the card. Our own wording re-translates; Rust's (`rust`) is dropped on a language switch. */
 interface Message {
@@ -56,14 +61,21 @@ const fresh = (provider: AgentProvider, tab: TabId): ProviderState => ({
 const desktop = fresh("codex", AGENT_TAB.codex);
 const cursor = fresh("cursor", AGENT_TAB.cursor);
 const gemini = fresh("gemini", AGENT_TAB.gemini);
+const qwen = fresh("qwen", AGENT_TAB.qwen);
 
 export function providerTitle(provider: AgentProvider): string {
-  return t(provider === "codex" ? "agents.codex" : provider === "gemini" ? "agents.gemini" : "agents.cursor");
+  const titles: Record<AgentProvider, MsgKey> = {
+    codex: "agents.codex",
+    cursor: "agents.cursor",
+    gemini: "agents.gemini",
+    qwen: "agents.qwen",
+  };
+  return t(titles[provider]);
 }
 
 /** The icon of the agent's card and tab. */
 export function providerIcon(provider: AgentProvider): IconName {
-  return provider === "codex" ? "agents" : provider === "gemini" ? "sparkle" : "cursor";
+  return provider === "codex" ? "agents" : provider === "cursor" ? "cursor" : "sparkle";
 }
 
 /** The title of the tab the agent's connection is on, as the sidebar shows it. */
@@ -272,9 +284,16 @@ function providerCard(state: ProviderState): HTMLElement {
   }
 
   const codex = state.provider === "codex";
-  // Gemini CLI is only shown: its hooks can't answer, so Nobi never does (hook/src/main.rs `takes_decisions`).
-  const showOnly = state.provider === "gemini";
-  const desc: MsgKey = codex ? "agents.codexDesc" : showOnly ? "agents.geminiDesc" : "agents.intro";
+  // Gemini CLI and Qwen Code are only shown: Nobi never answers for them (hook/src/main.rs `takes_decisions`).
+  const qwenCode = state.provider === "qwen";
+  const showOnly = state.provider === "gemini" || qwenCode;
+  const desc: MsgKey = codex
+    ? "agents.codexDesc"
+    : qwenCode
+      ? "agents.qwenDesc"
+      : showOnly
+        ? "agents.geminiDesc"
+        : "agents.intro";
   return card(
     { title: providerTitle(state.provider), icon: providerIcon(state.provider), desc: t(desc) },
     // Nöbetçi's uninstaller (3.0.0's Windows installer ran it) took the entries out.
@@ -331,7 +350,7 @@ function providerCard(state: ProviderState): HTMLElement {
     codex
       ? notice(status?.stale ? "warn" : "info", t(status?.stale ? "agents.codexRepair" : "agents.codexTrust"))
       : showOnly
-        ? notice("info", t("agents.geminiNote"))
+        ? notice("info", t(qwenCode ? "agents.qwenNote" : "agents.geminiNote"))
         : notice("warn", t("agents.cursorApproval")),
     controls,
     state.message
@@ -416,12 +435,13 @@ export const ajanlarTab: Tab = {
   title: () => t("agents.title"),
   subtitle: () => t("agents.subtitle"),
   icon: providerIcon("cursor"),
-  render: () => h("div", { class: "tab-body" }, providerCard(cursor), providerCard(gemini), otherToolCard()),
+  render: () => h("div", { class: "tab-body" }, providerCard(cursor), providerCard(gemini), providerCard(qwen), otherToolCard()),
   onShow: () => {
-    void Promise.all([refresh(cursor), refresh(gemini)]).then(() => rerender("ajanlar"));
+    void Promise.all([refresh(cursor), refresh(gemini), refresh(qwen)]).then(() => rerender("ajanlar"));
   },
   onLang: () => {
     clearRustText(cursor);
     clearRustText(gemini);
+    clearRustText(qwen);
   },
 };

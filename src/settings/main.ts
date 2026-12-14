@@ -298,7 +298,7 @@ function paintBadges() {
     cb.className = `nav-badge${warn ? " warn" : ""}`;
     cb.title = warn ? t("shell.hookWarn") : "";
   }
-  // Codex, Cursor and Gemini CLI: a connection that is there and needs the user
+  // Codex, Cursor, Gemini CLI and Qwen Code: a connection that is there and needs the user
   // (after a move from Nöbetçi its entries still run the old relay until
   // updated), or one the move took out (Nöbetçi's uninstaller, which 3.0.0's
   // Windows installer ran). One badge per tab, for any agent on it.

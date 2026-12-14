@@ -124,6 +124,9 @@ const tr = {
   "sd.denied": "{n} ret",
   "sd.auto": "{n} otomatik",
   "sd.started": "{d} önce başladı",
+  "turn.title": "Son tur",
+  "turn.files": "{n} dosya",
+  "turn.files#one": "{n} dosya",
 
   // Empty
   "empty.title": "Nöbetteyim.",
@@ -624,6 +627,9 @@ const en: { [K in keyof typeof tr]: string } = {
   "sd.denied": "{n} denied",
   "sd.auto": "{n} automatic",
   "sd.started": "started {d} ago",
+  "turn.title": "Last turn",
+  "turn.files": "{n} files",
+  "turn.files#one": "{n} file",
 
   "empty.title": "On watch.",
   "empty.hooked": "Waiting for a session",

@@ -424,6 +424,7 @@ button {
   background: #1a1a20;
   font-weight: 600;
   overflow: hidden;
+  transition: background-color 0.12s, border-color 0.12s, color 0.12s;
 }
 
 .btn:hover {
@@ -478,6 +479,22 @@ button {
 
 .btn-allow.needs-hold:hover {
   background: #331719;
+}
+
+/* A press is felt before the answer lands; no movement, so nothing under the
+   pointer shifts while a card is being answered. After the hover rules, which
+   also match a pressed button. The hold button shows its own fill instead. */
+.btn:not(.needs-hold):active {
+  background: #2a2a33;
+}
+
+.btn-ghost:active {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.btn-primary:active,
+.btn-allow:not(.needs-hold):active {
+  background: #dcdce0;
 }
 
 .hold-fill {
@@ -936,6 +953,10 @@ mark.lvl-critical { background: #f4505e; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .btn {
+    transition: none;
+  }
+
   #island[data-mode="expanded"] .view-approval.on .risk-chip.lvl-critical,
   #island[data-mode="expanded"] .view-approval.card-in .appr-head,
   #island[data-mode="expanded"] .view-approval.card-in .appr-scroll {
@@ -1089,6 +1110,36 @@ mark.lvl-critical { background: #f4505e; }
 
 .detail-stats {
   color: var(--muted);
+}
+
+/* The last finished turn: counts and a duration, never a file name. */
+.detail-turn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin: 0 0 8px 38px;
+  font-size: 11.5px;
+}
+
+.detail-turn:empty {
+  display: none;
+}
+
+.turn-title {
+  margin-right: 2px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.turn-chip {
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .timeline {

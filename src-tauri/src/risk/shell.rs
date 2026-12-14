@@ -5257,6 +5257,8 @@ fn agent_cli<'a>(c: &'a Cmd) -> Option<(&'static str, &'a [String])> {
         "claude" | "@anthropic-ai/claude-code" => Some("claude"),
         "codex" | "@openai/codex" => Some("codex"),
         "gemini" | "@google/gemini-cli" => Some("gemini"),
+        // Qwen Code takes Gemini CLI's approval flags.
+        "qwen" | "@qwen-code/qwen-code" => Some("gemini"),
         _ => None,
     };
     if let Some(a) = agent(name) {

@@ -84,6 +84,7 @@ export interface HookConnections {
   codex: boolean;
   cursor: boolean;
   gemini: boolean;
+  qwen: boolean;
 }
 
 export interface HookStatus {
@@ -118,7 +119,7 @@ export interface HookPreview {
   fingerprint: string;
 }
 
-export type AgentProvider = "codex" | "cursor" | "gemini";
+export type AgentProvider = "codex" | "cursor" | "gemini" | "qwen";
 
 export interface AgentHookStatus {
   provider: AgentProvider;

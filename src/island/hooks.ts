@@ -11,12 +11,14 @@ import {
   fromEvent as limitFromEvent, restore as restoreSavedLimits, update as updateLimits, type PlanLimits,
 } from "../core/limits";
 import { pathKey, requestFileKey } from "../core/file-overlap";
+import { hasWork, startTurn, summariseTurn } from "../core/session-summary";
 import { Sound } from "../core/sound";
 import {
   DECISION_WINDOW_MS, LEVEL_ORDER, MAX_QUEUE, State, handBackTo, lastPathComponent, needsHold, sessionName, showsSession,
   type CallSignature, type Session,
 } from "../core/state";
 import { placed, t } from "../i18n/island";
+import { turnLine } from "../ui/turn-line";
 import type { Island } from "./island";
 
 interface HookPayload {
@@ -438,6 +440,8 @@ function handle(island: Island, p: HookPayload) {
     case "UserPromptSubmit": {
       // A new prompt means the terminal moved on: its waiting cards are dead.
       const released = releaseApprovals(s.id);
+      s.turn = startTurn(s, Date.now());
+      s.lastTurn = null;
       State.setState(s, "thinking");
       if (p.prompt ?? p.message) State.step(s, `» ${p.prompt ?? p.message}`);
       if (released) island.afterApprovalChange();
@@ -523,7 +527,11 @@ function handle(island: Island, p: HookPayload) {
     case "Stop":
       releaseApprovals(s.id);
       State.setState(s, "finished");
-      State.step(s, t("step.turnDone"));
+      {
+        const sum = summariseTurn(s.turn, s, Date.now());
+        s.lastTurn = hasWork(sum) ? sum : null;
+        State.step(s, s.lastTurn ? `${t("step.turnDone")} · ${turnLine(s.lastTurn)}` : t("step.turnDone"));
+      }
       island.react("happy");
       Sound.play("finish");
       toast("finished", t("fl.finished", { name: s.name }), State.lastStep(s), showsSession(State, s.id));
