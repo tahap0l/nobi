@@ -70,6 +70,8 @@ commands.allow = [
   "notify",
   "hotkeys_status",
   "open_location",
+  "update_check",
+  "update_open",
   "pick_folder",
   "close_settings_window",
   "settings_visible",

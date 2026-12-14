@@ -67,6 +67,14 @@ goes from there depends on what you picked:
 **Ask here** sends the message to the provider you chose in Prompt Studio (Ollama or OpenAI). Voice
 input (Windows and macOS) is your operating system's own dictation; Nobi records no audio.
 
+## Checking for updates
+
+Nobi does not look for updates by itself. If you click **Check for updates** in **Settings → About**,
+one request goes to GitHub's API asking for the latest Nobi release. GitHub receives your connection's
+IP address, as with any request; nothing about your computer, your install or your agents is sent, not
+even the version you run. Nothing is downloaded or installed: Nobi shows the version number and can
+open the releases page in your browser.
+
 ## Installer and code signing
 
 The installer does not collect or send information. Windows releases are not code-signed yet; once
@@ -162,6 +170,14 @@ yere bağlıdır:
 **Burada sor** seçeneği mesajı Mesaj Atölyesi'nde seçtiğin sağlayıcıya (Ollama ya da OpenAI)
 gönderir. Sesle yazma (Windows ve macOS) işletim sisteminin kendi dikte özelliğidir; Nobi ses
 kaydetmez.
+
+## Güncelleme denetimi
+
+Nobi kendiliğinden güncelleme aramaz. **Ayarlar → Hakkında**'da **Güncellemeleri denetle**'ye
+basarsan GitHub'ın API'sine tek bir istek gider ve Nobi'nin son sürümü sorulur. Her istekte olduğu gibi
+GitHub bağlantının IP adresini görür; bilgisayarın, kurulumun ya da ajanların hakkında hiçbir şey,
+kullandığın sürüm bile gönderilmez. Hiçbir şey indirilmez ya da kurulmaz: Nobi sürüm numarasını gösterir
+ve sürümler sayfasını tarayıcında açabilir.
 
 ## Kurulum dosyası ve kod imzalama
 

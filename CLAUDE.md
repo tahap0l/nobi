@@ -29,8 +29,10 @@ approve permission requests, each scored by a risk engine.
 - No telemetry. Network access is limited to things the user switches on: an explicit Prompt
   Studio provider call — Ollama on loopback (cloud-tagged models may forward the draft) or OpenAI
   after the user selects it and asks for a rewrite, or asks the island's assistant with **Here** —
-  and the island's weather card, which asks Open-Meteo for the chosen city's forecast (off until a
-  city is picked). The assistant's other targets only open a fixed `https://` address from
+  the island's weather card, which asks Open-Meteo for the chosen city's forecast (off until a
+  city is picked), and the update check (`update.rs`), which asks GitHub's API for the latest
+  release only when the user clicks its button in Settings → About: never by itself, sending
+  nothing about the install, downloading nothing, and opening only its own fixed releases page. The assistant's other targets only open a fixed `https://` address from
   `assistant.rs`'s table through `sys::open_url` (http(s) only); Nobi itself sends nothing.
 - The assistant may open a desktop AI app only through the fixed links in `assistant.rs`'s `APPS`
   table (`sys::open_app_link`, never http/file schemes), and only when the scheme's handler name

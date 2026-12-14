@@ -334,7 +334,8 @@ foot and xterm; on a Mac, Terminal.
 ### 🔒 Privacy
 
 - **No telemetry or accounts.** Outside an explicit prompt review, an assistant question you send
-  with **Ask here**, and the weather card once you pick a city, Nobi makes no network requests.
+  with **Ask here**, the weather card once you pick a city, and **Check for updates** when you
+  click it, Nobi makes no network requests.
   Sending a message to an AI app opens that app or your browser; Nobi itself sends nothing — but
   for ChatGPT, Claude, Perplexity, Copilot and Grok on the web the message is in the page address,
   so the service gets it as the page opens and your browser history keeps it. Ollama uses its local
@@ -1036,7 +1037,8 @@ Nobi has no telemetry, crash reports, update checks or accounts. In **Settings �
 Ollama requests go to its local service by default; Ollama models marked **cloud** may forward them.
 If you select OpenAI and click **Improve message**, the current draft is sent to the OpenAI API.
 Nobi never forwards it to the selected agent or saves it to history. The assistant's **Ask here**
-uses the same provider, and the weather card asks Open-Meteo for the city you pick. The
+uses the same provider, the weather card asks Open-Meteo for the city you pick, and **Check for
+updates** in **Settings → About** asks GitHub for the latest release when you click it. The
 [privacy policy](PRIVACY.md) lists everything.
 
 </details>

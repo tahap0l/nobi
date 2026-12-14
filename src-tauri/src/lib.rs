@@ -1,7 +1,7 @@
 // Nobi — app wiring and the commands the two windows call.
 //
-// Network access is limited to the explicit prompt-review provider call and the
-// opt-in weather card (widgets.rs). Optional API credentials use the OS vault.
+// Network access is limited to the explicit prompt-review provider call, the
+// opt-in weather card (widgets.rs) and the update check the user clicks (update.rs). Optional API credentials use the OS vault.
 // Safety decisions (risk, rules, hold) stay in Rust; the windows only ask.
 
 mod agenda;
@@ -33,6 +33,7 @@ mod rules;
 mod settings;
 mod sys;
 mod tray;
+mod update;
 mod widgets;
 #[cfg(windows)]
 mod win_user;
@@ -1562,6 +1563,8 @@ pub fn run() {
             launch::launch_pick_folder,
             focus_session,
             open_location,
+            update::update_check,
+            update::update_open,
             quit_app,
             hooks_status,
             hooks_preview,
@@ -1851,6 +1854,8 @@ mod tests {
             | "agenda_notice_dismiss" => ISLAND,
             "hotkeys_status"
             | "open_location"
+            | "update_check"
+            | "update_open"
             | "pick_folder"
             | "close_settings_window"
             | "settings_visible"

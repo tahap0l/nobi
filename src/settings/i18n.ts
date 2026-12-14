@@ -1782,8 +1782,8 @@ const M = {
   "about.privacy": ["Gizlilik", "Privacy"],
   "about.noNet": ["İstek üzerine bağlantı", "On-demand connections"],
   "about.noNetText": [
-    "Varsayılan olarak ağ isteği yapılmaz. Mesaj Atölyesi ve adadaki asistanın “Burada sor”u yalnız seçtiğin modeli, yalnız sen istediğinde kullanır: Ollama bu bilgisayarda (“cloud” etiketli modeller taslağı dışarı gönderebilir) ya da seçtiysen OpenAI. Hava durumu kartı, bir şehir seçersen Open-Meteo'ya yalnız o şehrin koordinatlarını sorar.",
-    "No network request is made by default. Prompt Studio and the island assistant's “Ask here” use only the model you choose, only when you ask: Ollama on this computer (models marked “cloud” may send the draft out) or OpenAI if you picked it. The weather card, once you pick a city, asks Open-Meteo with that city's coordinates only.",
+    "Varsayılan olarak ağ isteği yapılmaz. Mesaj Atölyesi ve adadaki asistanın “Burada sor”u yalnız seçtiğin modeli, yalnız sen istediğinde kullanır: Ollama bu bilgisayarda (“cloud” etiketli modeller taslağı dışarı gönderebilir) ya da seçtiysen OpenAI. Hava durumu kartı, bir şehir seçersen Open-Meteo'ya yalnız o şehrin koordinatlarını sorar. Güncelleme denetimi, yalnız düğmesine bastığında GitHub'a son sürümü sorar.",
+    "No network request is made by default. Prompt Studio and the island assistant's “Ask here” use only the model you choose, only when you ask: Ollama on this computer (models marked “cloud” may send the draft out) or OpenAI if you picked it. The weather card, once you pick a city, asks Open-Meteo with that city's coordinates only. The update check asks GitHub for the latest release only when you click its button.",
   ],
   "about.noTelemetry": ["Telemetri yok", "No telemetry"],
   "about.noTelemetryText": [
@@ -1794,6 +1794,25 @@ const M = {
   "about.noSecretsText": [
     "OpenAI anahtarı yalnızca işletim sisteminin güvenli parola kasasında tutulur; ayarlara ve kayıtlara yazılmaz. Taslaklar geçmişe kaydedilmez.",
     "The OpenAI key stays in your operating system's secure credential vault, never in settings or logs. Drafts are not saved to history.",
+  ],
+  "about.update": ["Güncellemeler", "Updates"],
+  "about.updateDesc": [
+    "Nobi kendiliğinden güncelleme aramaz. Bu düğmeye bastığında GitHub'a tek bir istek gider: son sürümün numarası sorulur. Bu bilgisayar ya da kurulum hakkında hiçbir şey gönderilmez; hiçbir şey indirilmez ya da kurulmaz.",
+    "Nobi never looks for updates by itself. Clicking this button sends one request to GitHub asking for the latest release's number. Nothing about this computer or this install is sent; nothing is downloaded or installed.",
+  ],
+  "about.updateCheck": ["Güncellemeleri denetle", "Check for updates"],
+  "about.updateChecking": ["Denetleniyor…", "Checking…"],
+  "about.updateNewer": ["Yeni sürüm var: {latest} (sende {current}).", "A newer version is out: {latest} (you have {current})."],
+  "about.updateCurrent": ["Güncelsin: {current} son sürüm.", "You're up to date: {current} is the latest release."],
+  "about.updateAhead": ["Sendeki sürüm ({current}) son yayından ({latest}) daha yeni.", "Your version ({current}) is ahead of the latest release ({latest})."],
+  "about.updateUnreachable": [
+    "GitHub'a ulaşılamadı ya da yanıt anlaşılamadı. Sürümler sayfasına kendin bakabilirsin.",
+    "Couldn't reach GitHub, or its answer made no sense. You can look at the releases page yourself.",
+  ],
+  "about.updateOpen": ["Sürümler sayfasını aç", "Open the releases page"],
+  "about.updateStore": [
+    "Microsoft Store'dan kurduysan güncellemeyi Store getirir.",
+    "Installed from the Microsoft Store? The Store brings the update.",
   ],
   "about.files": ["Dosyalar", "Files"],
   "about.filesDesc": ["Hepsi düz metin; Gezgin'de açılır.", "All plain text; they open in File Explorer."],

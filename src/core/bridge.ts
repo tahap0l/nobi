@@ -378,6 +378,12 @@ export interface AgendaItem {
   done: boolean;
 }
 
+/** What the update check found (`update.rs`). `latest` is a version like `4.1.0`. */
+export interface UpdateCheck {
+  status: "newer" | "current" | "unreachable";
+  latest: string | null;
+}
+
 export const Bridge = {
   // ── Desktop mascot ────────────────────────────────────────────────────────
   /**
@@ -468,6 +474,13 @@ export const Bridge = {
   focusSession: (pids: number[]) => call<boolean>("focus_session", { pids }),
   /** "log" | "audit" | "settings" | "claude" | "data" — shown in Explorer / Finder. */
   openLocation: (what: string) => call<boolean>("open_location", { what }),
+  /**
+   * Asks GitHub for Nobi's latest release, only when the user clicks the button
+   * (`update.rs`). Null outside the app.
+   */
+  updateCheck: () => call<UpdateCheck>("update_check"),
+  /** Opens Nobi's releases page in the browser. */
+  updateOpen: () => call<boolean>("update_open"),
 
   quit: () => call<void>("quit_app"),
   /** Opens the settings window, optionally on a tab (genel, claude, prompts, guvenlik, kurallar, bildirimler, gecmis, hakkinda). */

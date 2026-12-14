@@ -337,7 +337,8 @@ foot ve xterm'den ilk bulunan; Mac'te Terminal.
 ### 🔒 Gizlilik
 
 - **Telemetri yok, hesap yok.** Açıkça istediğin mesaj incelemesi, **Burada sor** ile sorduğun asistan
-  sorusu ve şehir seçtiğinde hava durumu kartı dışında Nobi ağ isteği yapmaz. Bir yapay zekâ
+  sorusu, şehir seçtiğinde hava durumu kartı ve bastığında **Güncellemeleri denetle** dışında Nobi
+  ağ isteği yapmaz. Bir yapay zekâ
   uygulamasına mesaj göndermek o uygulamayı ya da tarayıcını açar; Nobi kendisi bir şey
   göndermez — ama web'deki ChatGPT, Claude, Perplexity, Copilot ve Grok için mesaj sayfa adresinin
   içindedir: servis onu sayfa açılırken alır, tarayıcı geçmişin de saklar. Ollama varsayılan olarak
@@ -1056,6 +1057,7 @@ Atölyesi**'nde Ollama varsayılan olarak yerel servise bağlanır; **cloud** et
 taslağı dışarı iletebilir. OpenAI'yi seçip **Mesajı iyileştir** dediğinde yalnızca o anki taslak
 OpenAI API'sine gönderilir. Nobi mesajı ajana iletmez ve geçmişe kaydetmez. Asistanın
 **Burada sor** seçeneği aynı sağlayıcıyı kullanır; hava durumu kartı da seçtiğin şehri Open-Meteo'ya
+sorar; **Ayarlar → Hakkında**'daki **Güncellemeleri denetle** de bastığında GitHub'a son sürümü
 sorar. Hepsini [gizlilik politikası](PRIVACY.md) sayar.
 
 </details>

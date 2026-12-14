@@ -148,6 +148,8 @@ const settingsCommands = {
 type BridgeUsed = Pick<
   typeof Bridge,
   | "openLocation"
+  | "updateCheck"
+  | "updateOpen"
   | "rulesTest"
   | "pickFolder"
   | "auditProjects"

@@ -1960,6 +1960,17 @@ export function createMockApi(): Api {
       return clone(settings);
     },
     quietState: async () => (settings.dnd ? "dnd" : null),
+    // ?update=<newer|current|unreachable>: what the update check answers.
+    updateCheck: async () => {
+      const status = q.get("update") ?? "newer";
+      if (status === "current") return { status: "current" as const, latest: version };
+      if (status === "unreachable") return { status: "unreachable" as const, latest: null };
+      return { status: "newer" as const, latest: "9.0.0" };
+    },
+    updateOpen: async () => {
+      console.info("[mock] updateOpen");
+      return true;
+    },
     openLocation: async (what: string) => {
       console.info("[mock] openLocation", what);
       return true;

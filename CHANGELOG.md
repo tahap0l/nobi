@@ -11,6 +11,10 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
 ## [Unreleased]
 
 ### Added
+- **Check for updates, when you ask.** **Settings → About → Check for updates** asks GitHub for
+  the latest release and says whether yours is older. Nobi never checks by itself, sends nothing
+  about your computer or install, and downloads nothing: it shows the version and can open the
+  releases page.
 - **The weekly recap as an image.** **Save as image** in the recap draws it as a 1080 × 1920 PNG
   and asks where to keep it. The picture is made on this computer and goes nowhere by itself. It
   leaves the busiest project's name out unless you tick **Include the project's name**.
