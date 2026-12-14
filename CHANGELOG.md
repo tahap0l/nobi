@@ -66,6 +66,11 @@ Qwen Code itself.
   short transition rather than at once; nothing moves, and the transition is off under *reduce
   motion*.
 
+### Security
+- **`serde_json` 1.0.157.** The JSON parser moves past three advisories (RUSTSEC-2026-0649, -0650,
+  -0659), one of which let deeply nested input overflow the stack, and `serde` leaves a release its
+  authors withdrew.
+
 ## [3.1.0] - 2026-12-04
 
 This release starts a Claude Code session from the island, names sessions after their title, shows
