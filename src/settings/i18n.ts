@@ -304,6 +304,11 @@ const M = {
     "Kapalıyken sadece kısa bir işaret verir; açıkken ada açılıp sonucu gösterir.",
     "Off: just a brief flash. On: the island opens and shows the result.",
   ],
+  "genel.editTicker": ["Düzenlenen dosyayı kapalı adada göster", "Show edited files on the folded island"],
+  "genel.editTickerHint": [
+    "Bir oturum dosya değiştirdiğinde adı ile eklenen ve silinen satır sayısı birkaç saniye görünür. Ada bunun için açılmaz.",
+    "When a session changes a file, its name and the lines added and removed show for a few seconds. The island does not open for it.",
+  ],
   "genel.sessions": ["Oturumlar", "Sessions"],
   "genel.stale": ["Sessiz oturumu listeden düşür", "Drop quiet sessions from the list"],
   "genel.staleHint": [

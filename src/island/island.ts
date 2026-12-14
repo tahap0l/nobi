@@ -9,6 +9,7 @@ import { Spring, Tracked, clamp } from "../core/anim";
 import { Bridge, IS_TAURI, IslandBridge, onEvent, type Anchor, type DecisionOptions, type InteractiveResponse } from "../core/bridge";
 import { lastWeek, recapDue, weekId } from "../core/recap";
 import { Sound } from "../core/sound";
+import { TICK_MS } from "../core/edit-ticker";
 import { State, handBackTo, isPlainLow, type FlashTone, type IslandMode, type IslandView, type Step } from "../core/state";
 import { placed, t } from "../i18n/island";
 import { h, watchScale } from "../ui/dom";
@@ -83,6 +84,7 @@ export class Island {
   private wasInIsland = false;
   private pushedRect = { x: -1, y: -1, w: -1, h: -1 };
   private flashTimer: number | null = null;
+  private tickTimer: number | null = null;
   private lastMood = "";
   private lastAccent: string | null = null;
   /** A mood the assistant holds on the mascot while it waits for an answer. */
@@ -729,6 +731,21 @@ export class Island {
       this.flashTimer = null;
       State.notify();
     }, 6100);
+    State.notify();
+  }
+
+  /**
+   * Names an edit on the folded island for a moment. It only shows: a hidden
+   * island stays hidden, and a waiting request or a message keeps the pill.
+   */
+  tick(session: string, file: string, c: { added: number; removed: number; created: boolean }) {
+    State.tick = { file, session, added: c.added, removed: c.removed, created: c.created, until: Date.now() + TICK_MS };
+    if (this.tickTimer != null) window.clearTimeout(this.tickTimer);
+    this.tickTimer = window.setTimeout(() => {
+      this.tickTimer = null;
+      State.tick = null;
+      State.notify();
+    }, TICK_MS + 100);
     State.notify();
   }
 

@@ -167,6 +167,8 @@ pub struct Settings {
     pub stale_minutes: u32,
     /// Open the island when a session finishes (otherwise just a compact flash).
     pub expand_on_finish: bool,
+    /// The folded island names each file a session edits, with its line counts, for a moment.
+    pub edit_ticker: bool,
     /// The desktop mascot: a copy of the island's mascot that can be dragged anywhere.
     pub buddy: bool,
     /// Where the desktop mascot was left, physical desktop pixels; null = the corner.
@@ -278,6 +280,7 @@ impl Default for Settings {
             auto_close_interval: 15.0,
             stale_minutes: 45,
             expand_on_finish: false,
+            edit_ticker: true,
             buddy: true,
             buddy_pos: None,
             buddy_size: 100,

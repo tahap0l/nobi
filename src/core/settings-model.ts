@@ -50,6 +50,8 @@ export interface Settings {
   autoCloseInterval: number;
   staleMinutes: number;
   expandOnFinish: boolean;
+  /** The folded island names each edited file, with its line counts, for a moment. */
+  editTicker: boolean;
   /** The desktop mascot, dragged anywhere on screen. */
   buddy: boolean;
   /** Where it was left (physical desktop pixels), kept by Rust; null = the corner. */
@@ -169,6 +171,7 @@ export const DEFAULT_SETTINGS: Settings = {
   autoCloseInterval: 15,
   staleMinutes: 45,
   expandOnFinish: false,
+  editTicker: true,
   buddy: true,
   buddyPos: null,
   buddySize: 100,

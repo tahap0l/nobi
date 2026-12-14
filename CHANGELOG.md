@@ -28,6 +28,10 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
   Amp and OpenCode a small plugin file (`nobi.ts`, `nobi.js`) in their plugins folder; removing
   takes exactly that back. These four were written from each tool's documentation and have not
   been tried against a real install yet.
+- **Live edit ticker.** While a session edits files, the folded island names each one for a few
+  seconds with the lines it added and removed (`✎ cart.ts +12 −3`), and says which session when
+  several run. It only shows: a hidden island stays hidden, and a waiting request or a message keeps
+  the pill. On by default; **General → Show edited files on the folded island** turns it off.
 
 ### Security
 - The risk engine guards the new agents' hook files and plugin folders like the others: a command

@@ -10,6 +10,7 @@ import type { OwlEmote, OwlMood } from "../baykus/owl";
 import {
   IslandBridge, type Anchor, type DecisionOptions, type InteractiveResponse, type RiskAssessment, type RiskLevel,
 } from "../core/bridge";
+import { tickLine } from "../core/edit-ticker";
 import { findOverlap } from "../core/file-overlap";
 import { queueSummary } from "../core/queue-summary";
 import { busiestDay } from "../core/recap";
@@ -2344,7 +2345,11 @@ export function buildCompact(): { el: HTMLElement; sync(): void } {
   const more = h("span", { class: "compact-more", hidden: true });
   // A plan window close to its cap (limits.ts PILL_FROM): seen without opening.
   const limit = h("span", { class: "compact-limit", hidden: true });
-  const el = h("div", { id: "compact" }, risk, text, limit, quiet, row, more);
+  // The live edit ticker's counts: lines added and removed by the edit it names.
+  const added = h("span", { class: "compact-added" });
+  const removed = h("span", { class: "compact-removed" });
+  const delta = h("span", { class: "compact-delta", hidden: true }, added, removed);
+  const el = h("div", { id: "compact" }, risk, text, delta, limit, quiet, row, more);
   let key = "";
   const summary = compactWidgetSummary(() => { if (el.isConnected) compact.sync(); });
   const compact = {
@@ -2358,6 +2363,7 @@ export function buildCompact(): { el: HTMLElement; sync(): void } {
       const working = State.sessions.filter((s) => (s.state === "working" || s.state === "thinking") && !isStale(s, now)).length;
       let msg: string;
       let tone = "";
+      let edit: ReturnType<typeof tickLine> = null;
       // The widget line (date, weather, agenda, music) is asked for only when it
       // is what the pill shows: the media player is read for nothing otherwise.
       if (waiting) {
@@ -2379,6 +2385,9 @@ export function buildCompact(): { el: HTMLElement; sync(): void } {
         msg = t("cp.paused");
       } else if (State.sessions.length === 0) {
         msg = summary() || t("cp.idle");
+      } else if ((edit = tickLine(State.tick, now, State.sessions.length, t("step.created")))) {
+        msg = edit.label;
+        tone = "info";
       } else if (working) {
         msg = t("cp.working", { w: working, n: State.sessions.length });
       } else {
@@ -2388,6 +2397,13 @@ export function buildCompact(): { el: HTMLElement; sync(): void } {
       // A long message is cut at the pill's edge: the whole of it on hover.
       if (text.title !== msg) text.title = msg;
       text.dataset.tone = tone;
+      delta.hidden = !edit;
+      if (edit) {
+        if (added.textContent !== edit.added) added.textContent = edit.added;
+        if (removed.textContent !== edit.removed) removed.textContent = edit.removed;
+        removed.hidden = !edit.removed;
+        text.title = `${edit.label} ${edit.added} ${edit.removed}`.trimEnd();
+      }
       risk.hidden = !(waiting && tone === "error");
       quiet.style.display = State.isQuiet ? "" : "none";
       const chip = limitChip(State.limits, now);

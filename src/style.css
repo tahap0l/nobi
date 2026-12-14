@@ -1017,6 +1017,19 @@ mark.lvl-critical { background: #f4505e; }
 .compact-text[data-tone="error"] { color: var(--critical); }
 .compact-text[data-tone="info"] { color: var(--text); }
 
+/* The live edit ticker: the lines an edit added and removed. */
+.compact-delta {
+  flex: none;
+  display: flex;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.compact-delta[hidden] { display: none; }
+.compact-added { color: var(--low); }
+.compact-removed { color: var(--critical); }
+
 .compact-minis {
   display: flex;
   gap: 3px;

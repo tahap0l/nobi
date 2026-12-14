@@ -465,6 +465,14 @@ function render(): HTMLElement {
           fk: "expandOnFinish",
         }),
       ),
+      row(
+        t("genel.editTicker"),
+        t("genel.editTickerHint"),
+        toggle(s.editTicker, (v) => update((x) => (x.editTicker = v)), {
+          label: t("genel.editTicker"),
+          fk: "editTicker",
+        }),
+      ),
     ),
     card(
       { title: t("genel.sessions"), icon: "sessions" },

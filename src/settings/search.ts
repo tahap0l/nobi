@@ -80,6 +80,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
       { label: "genel.position", hint: "genel.positionHint" },
       { label: "genel.autoClose", hint: "genel.autoCloseHint" },
       { label: "genel.expandOnFinish", hint: "genel.expandOnFinishHint" },
+      { label: "genel.editTicker", hint: "genel.editTickerHint" },
     ],
   },
   { tab: "genel", title: "genel.sessions", rows: [{ label: "genel.stale", hint: "genel.staleHint" }] },

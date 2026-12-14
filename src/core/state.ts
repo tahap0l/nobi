@@ -8,6 +8,7 @@ import type { OwlMood } from "../baykus/owl";
 import type { HandBackPlace } from "../i18n/island";
 import type { HookConnections, QuietReason, RiskAssessment, RiskLevel } from "./bridge";
 import { DEFAULT_SETTINGS, type Settings } from "./settings-model";
+import type { Tick } from "./edit-ticker";
 import type { PlanLimits } from "./limits";
 import type { Recap } from "./recap";
 import { noteChange, startTurn, type Turn, type TurnSummary } from "./session-summary";
@@ -281,6 +282,8 @@ class AppState {
   /** The weekly recap on screen: its week (`starts`: the eight local midnights) and numbers. */
   recap: { week: string; starts: number[]; data: Recap } | null = null;
   flash: Flash | null = null;
+  /** The edit the folded island is naming right now (edit-ticker.ts). */
+  tick: Tick | null = null;
   /** A warning shown inside the card of one request (e.g. a refused synthetic click). */
   cardWarning: { requestId: string; text: string } | null = null;
 
