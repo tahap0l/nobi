@@ -1555,8 +1555,21 @@ const M = {
   ],
   "sounds.title": ["Sesler", "Sounds"],
   "sounds.desc": [
-    "Bütün sesler kodla sentezlenir; dosya yok. ▶ ile dinle, anahtarla tek tek kapat.",
-    "Every sound is synthesised in code — no audio files. ▶ to listen, switch off the ones you don't want.",
+    "Nobi'nin kendi sesleri kodla sentezlenir; hiçbir ses dosyasıyla gelmez. ▶ ile dinle, anahtarla tek tek kapat.",
+    "Nobi's own sounds are synthesised in code; it ships no audio files. ▶ to listen, switch off the ones you don't want.",
+  ],
+  "sounds.own": ["Kendi seslerin", "Your own sounds"],
+  "sounds.ownHint": [
+    "Ses klasörüne bir sesin adını taşıyan dosya koy (örneğin finish.wav), o sesin yerine çalsın. Adlar: {names}. wav, mp3, m4a, ogg ya da flac; en çok 1 MB, ilk 10 saniyesi çalar. Çalınamayan dosyada Nobi'nin kendi sesi kalır. Dosyalar yalnızca bu bilgisayardan okunur.",
+    "Put a file named after a sound in the sounds folder (finish.wav, say) and it plays in that sound's place. Names: {names}. wav, mp3, m4a, ogg or flac; 1 MB at most, and its first 10 seconds play. A file that can't be played leaves Nobi's own sound. The files are read from this computer only.",
+  ],
+  "sounds.ownOpen": ["Ses klasörünü aç", "Open the sounds folder"],
+  "sounds.ownReload": ["Yeniden oku", "Read again"],
+  "sounds.ownTag": ["Bu ses için senin dosyan", "Your file for this sound"],
+  "sounds.ownFound": ["Klasör okundu: {n} ses senin dosyandan.", "Folder read: {n} of the sounds come from your files."],
+  "sounds.ownTooLarge": [
+    "1 MB'tan büyük olduğu için okunmadı: {files}",
+    "Not read, because it is over 1 MB: {files}",
   ],
   "sounds.volume": ["Ses düzeyi", "Volume"],
   "sounds.play": ["“{label}” sesini dinle", "Play “{label}”"],

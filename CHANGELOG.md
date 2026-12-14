@@ -11,6 +11,10 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
 ## [Unreleased]
 
 ### Added
+- **Your own sounds.** A file named after a sound in Nobi's sounds folder (`finish.wav`, say)
+  plays in that sound's place; **Settings → Notifications → Sounds** opens the folder and reads
+  it again. wav, mp3, m4a, ogg or flac, 1 MB at most, and the first 10 seconds play. Nobi still
+  ships no audio files and downloads none: a file that can't be played leaves its own sound.
 - **Check for updates, when you ask.** **Settings → About → Check for updates** asks GitHub for
   the latest release and says whether yours is older. Nobi never checks by itself, sends nothing
   about your computer or install, and downloads nothing: it shows the version and can open the

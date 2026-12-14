@@ -28,6 +28,8 @@
 // Windows: a notice on the Claude Code tab and on theirs until connected again).
 // ?histError=read|write: the history file can't be read (the page and the stats
 // say so, an export is refused) or the last decision couldn't be written.
+// ?update=newer|current|unreachable: what the update check in About answers.
+// ?sounds=own|large: files of the user's in the sounds folder (large: one over the limit).
 // ?claudeDir=1: CLAUDE_CONFIG_DIR is set, so Claude Code's settings are not in
 // ~/.claude (hooks.rs `settings_path`); every text that names the file names this one.
 // A hook preview with nothing to change says "No change." and has no backup,
@@ -1960,6 +1962,29 @@ export function createMockApi(): Api {
       return clone(settings);
     },
     quietState: async () => (settings.dnd ? "dnd" : null),
+    // ?sounds=own: two files of the user's (neither is real audio, so the
+    // built-in cue plays, as for a file the browser can't decode); =large: one
+    // over the limit as well.
+    customSounds: async () => {
+      const mode = q.get("sounds");
+      const folder =
+        platform === "windows"
+          ? "C:\\Users\\dev\\AppData\\Roaming\\Nobi\\sounds"
+          : platform === "macos"
+            ? "/Users/dev/Library/Application Support/Nobi/sounds"
+            : "/home/dev/.config/nobi/sounds";
+      const own = mode === "own" || mode === "large";
+      return {
+        folder,
+        sounds: own
+          ? [
+              { name: "finish", file: "finish.wav", data: "UklGRg==" },
+              { name: "approval", file: "approval.mp3", data: "SUQz" },
+            ]
+          : [],
+        tooLarge: mode === "large" ? ["error.wav"] : [],
+      };
+    },
     // ?update=<newer|current|unreachable>: what the update check answers.
     updateCheck: async () => {
       const status = q.get("update") ?? "newer";

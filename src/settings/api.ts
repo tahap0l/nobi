@@ -161,6 +161,7 @@ type BridgeUsed = Pick<
   | "riskCategories"
   | "rewritePrompt"
   | "quietState"
+  | "customSounds"
   | "openAiKeyStatus"
   | "notify"
   | "hotkeysStatus"

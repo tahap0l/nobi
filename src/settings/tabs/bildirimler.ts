@@ -3,7 +3,7 @@
 
 import type { HotkeyStatus } from "../../core/bridge";
 import type { Hotkeys } from "../../core/settings-model";
-import { Sound, type SoundName } from "../../core/sound";
+import { Sound, SOUND_NAMES, type CustomSounds, type SoundName } from "../../core/sound";
 import { getPlatform, locale, type Platform } from "../../i18n/core";
 import { h } from "../../ui/dom";
 import { api } from "../api";
@@ -40,6 +40,19 @@ let hotkeysDirty = false;
 let hotkeysSaveFailed = false;
 /** Key of the last test-notification result, so it follows a language switch. */
 let testResult: MsgKey | null = null;
+
+/** The user's own sound files, as Rust last read the folder. Null outside the app. */
+let custom: CustomSounds | null = null;
+/** The folder was just read again at the user's request: say what was found. */
+let customReread = false;
+
+async function loadCustom(announceIt = false) {
+  custom = await api.customSounds(announceIt);
+  Sound.setCustom(custom?.sounds ?? []);
+  customReread = announceIt;
+  rerender("bildirimler");
+  if (announceIt) announce(t("sounds.ownFound", { n: custom?.sounds.length ?? 0 }));
+}
 
 async function loadStatuses() {
   statuses = await api.hotkeysStatus();
@@ -511,9 +524,11 @@ function render(): HTMLElement {
   stopRecording?.();
 
   const soundList = h("div", { class: `sound-list${s.soundEnabled ? "" : " dim"}` });
+  const ownFiles = new Map((custom?.sounds ?? []).map((f) => [f.name, f.file]));
   for (const name of SOUNDS) {
     const muted = s.mutedSounds.includes(name);
     const label = t(`snd.${name}` as MsgKey);
+    const ownFile = ownFiles.get(name);
     const soundRow = h(
       "div",
       { class: `sound-row${muted ? " muted-row" : ""}` },
@@ -535,7 +550,12 @@ function render(): HTMLElement {
       h(
         "div",
         { class: "row-text" },
-        h("div", { class: "row-label", text: label }),
+        h(
+          "div",
+          { class: "row-label" },
+          label,
+          ownFile ? h("span", { class: "tag tag-accent own-sound", title: t("sounds.ownTag"), text: ownFile }) : null,
+        ),
         h("div", { class: "row-hint", text: t(`snd.${name}Desc` as MsgKey) }),
       ),
       toggle(
@@ -676,6 +696,30 @@ function render(): HTMLElement {
         }),
       ),
       soundList,
+      row(
+        t("sounds.own"),
+        t("sounds.ownHint", { names: SOUND_NAMES.join(", ") }),
+        h(
+          "div",
+          { class: "btn-row" },
+          button(t("sounds.ownOpen"), {
+            kind: "ghost",
+            icon: "folder",
+            small: true,
+            fk: "soundsFolder",
+            onClick: () => void api.openLocation("sounds"),
+          }),
+          button(t("sounds.ownReload"), {
+            kind: "ghost",
+            icon: "reset",
+            small: true,
+            fk: "soundsReload",
+            onClick: () => void loadCustom(true),
+          }),
+        ),
+      ),
+      customReread ? notice("info", t("sounds.ownFound", { n: custom?.sounds.length ?? 0 })) : null,
+      custom?.tooLarge.length ? notice("warn", t("sounds.ownTooLarge", { files: custom.tooLarge.join(", ") })) : null,
     ),
     card(
       {
@@ -733,7 +777,10 @@ export const bildirimlerTab: Tab = {
   subtitle: () => t("notif.subtitle"),
   icon: "bildirimler",
   render,
-  onShow: () => void loadStatuses(),
+  onShow: () => {
+    void loadStatuses();
+    void loadCustom();
+  },
   onHide: () => stopRecording?.(),
   // Registration errors are Rust's text: fetch them again in the new language.
   onLang: () => {

@@ -147,7 +147,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
       { label: "quiet.fullscreen", hint: "quiet.fullscreenHint" },
     ],
   },
-  { tab: "bildirimler", title: "sounds.title", desc: "sounds.desc", rows: [{ label: "sounds.volume" }, ...SOUND_ROWS] },
+  { tab: "bildirimler", title: "sounds.title", desc: "sounds.desc", rows: [{ label: "sounds.volume" }, ...SOUND_ROWS, { label: "sounds.own", hint: "sounds.ownHint" }] },
   {
     tab: "bildirimler",
     title: "toasts.title",

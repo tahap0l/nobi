@@ -2821,6 +2821,11 @@ code.path,
   background: var(--accent-soft);
   color: var(--text);
 }
+.own-sound {
+  margin-left: 8px;
+  font-family: var(--mono);
+  font-weight: 500;
+}
 .sound-row.muted-row .row-label {
   color: var(--muted);
 }

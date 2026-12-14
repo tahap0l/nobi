@@ -145,6 +145,11 @@ export class Island {
       this.react("surprised");
       void this.refreshQuiet().then(() => Sound.play("reminder"));
     });
+    // The user's own sound files: read now, and again when the settings window
+    // says the folder was read again.
+    const loadSounds = () => void Bridge.customSounds().then((found) => Sound.setCustom(found?.sounds ?? []));
+    loadSounds();
+    void onEvent<unknown>("sounds-changed", loadSounds);
     // The desktop mascot asks where things stand when it (re)loads.
     void onEvent<null>("buddy-ready", () => {
       void Bridge.toBuddy("buddy-mood", this.lastMood || State.mood);

@@ -7,6 +7,7 @@ import { listen } from "@tauri-apps/api/event";
 import { defineMessages } from "../i18n/core";
 import type { Settings, UserRule } from "./settings-model";
 import { asRecap } from "./recap";
+import type { CustomSounds } from "./sound";
 
 export const IS_TAURI =
   typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -460,6 +461,12 @@ export const Bridge = {
   /** The island's focus length; the whole settings object is the settings window's alone. */
   setFocusMinutes: (minutes: number) => call<void>("set_focus_minutes", { minutes }),
   quietState: () => call<QuietReason>("quiet_state"),
+  /**
+   * The user's own sound files (`sounds.rs`). `announce` (the settings window,
+   * after the user asks for the folder to be read again) tells the island to
+   * read them too.
+   */
+  customSounds: (announce = false) => call<CustomSounds>("custom_sounds", { announce }),
 
   /** Shrink the window down to the invisible wake strip (hidden) or back to full. */
   setCollapsed: (collapsed: boolean) => call<void>("set_collapsed", { collapsed }),
@@ -472,7 +479,7 @@ export const Bridge = {
   openFolder: (path: string | null) => call<boolean>("open_folder", { path }),
   /** Raises the terminal/editor window of a session from its process chain. */
   focusSession: (pids: number[]) => call<boolean>("focus_session", { pids }),
-  /** "log" | "audit" | "settings" | "claude" | "data" — shown in Explorer / Finder. */
+  /** "log" | "audit" | "settings" | "claude" | "sounds" | "data" — shown in Explorer / Finder. */
   openLocation: (what: string) => call<boolean>("open_location", { what }),
   /**
    * Asks GitHub for Nobi's latest release, only when the user clicks the button

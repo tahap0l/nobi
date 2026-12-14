@@ -31,6 +31,7 @@ mod redact;
 mod risk;
 mod rules;
 mod settings;
+mod sounds;
 mod sys;
 mod tray;
 mod update;
@@ -650,6 +651,12 @@ fn open_location(what: String) -> bool {
         "audit" => (settings::local_dir().join("audit.jsonl"), true),
         "settings" => (settings::settings_path(), true),
         "claude" => (hooks::settings_path(), true),
+        // The folder the user's own sounds go in: made on the first visit.
+        "sounds" => {
+            let dir = sounds::dir();
+            let _ = std::fs::create_dir_all(&dir);
+            (dir, false)
+        }
         _ => (settings::local_dir(), false),
     };
     reveal(&path, select)
@@ -1565,6 +1572,7 @@ pub fn run() {
             open_location,
             update::update_check,
             update::update_open,
+            sounds::custom_sounds,
             quit_app,
             hooks_status,
             hooks_preview,
@@ -1814,7 +1822,7 @@ mod tests {
         const NOBODY: &[&str] = &[];
         Some(match command {
             "boot" => ALL,
-            "quiet_state" | "notify" => ISLAND_AND_SETTINGS,
+            "quiet_state" | "notify" | "custom_sounds" => ISLAND_AND_SETTINGS,
             "set_dnd"
             | "set_focus_minutes"
             | "buddy_tell"

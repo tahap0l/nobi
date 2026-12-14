@@ -2,6 +2,10 @@
 // envelope, so the app ships nothing it did not make itself and each sound can
 // be tuned in code.
 //
+// The user may put a file of their own in Nobi's sounds folder, named after a
+// cue (`finish.wav`): Rust reads it (`sounds.rs`) and it plays in the cue's
+// place. A file the browser can't decode leaves the synthesised cue playing.
+//
 // The AudioContext is suspended whenever the island goes quiet, and after each
 // preview in Settings — a running one keeps an audio thread busy even when silent.
 
@@ -22,6 +26,43 @@ export type SoundName =
   | "blip"
   | "focus"
   | "reminder";
+
+/** A file of the user's for one cue, as `sounds.rs` reads it. */
+export interface CustomSoundFile {
+  name: string;
+  file: string;
+  /** The file, base64. */
+  data: string;
+}
+
+export interface CustomSounds {
+  folder: string;
+  sounds: CustomSoundFile[];
+  /** Files named after a cue that are over the size limit. */
+  tooLarge: string[];
+}
+
+/** A cue is short; a longer file is cut here. */
+const CUSTOM_MAX_SECONDS = 10;
+
+interface CustomCue {
+  bytes: ArrayBuffer;
+  buffer: AudioBuffer | null;
+  /** The browser couldn't decode it: the synthesised cue plays. */
+  failed: boolean;
+}
+
+/** The bytes of a base64 string, or null when it isn't one. */
+export function bytesOf(data: string): ArrayBuffer | null {
+  try {
+    const raw = atob(data);
+    const out = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out.length ? out.buffer : null;
+  } catch {
+    return null;
+  }
+}
 
 type Wave = OscillatorType;
 
@@ -95,6 +136,9 @@ const SOUNDS: Record<SoundName, Note[]> = {
   ],
 };
 
+/** Every cue's name: the names a file of the user's may carry. */
+export const SOUND_NAMES = Object.keys(SOUNDS) as SoundName[];
+
 class SoundEngine {
   enabled = true;
   volume = 0.35;
@@ -102,6 +146,8 @@ class SoundEngine {
   private muted = new Set<string>();
   /** Do-not-disturb, quiet hours or a full-screen app: stay silent. */
   quiet = false;
+  /** The user's own files, by cue. */
+  private custom = new Map<SoundName, CustomCue>();
 
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
@@ -149,6 +195,22 @@ class SoundEngine {
     this.muted = new Set(names);
   }
 
+  /** The user's files replace the cues they are named after; the rest stay synthesised. */
+  setCustom(files: readonly CustomSoundFile[]) {
+    this.custom.clear();
+    for (const f of files) {
+      if (!Object.hasOwn(SOUNDS, f.name)) continue;
+      const bytes = bytesOf(f.data);
+      if (bytes) this.custom.set(f.name as SoundName, { bytes, buffer: null, failed: false });
+    }
+  }
+
+  /** Whether a file of the user's plays for this cue. */
+  hasCustom(name: SoundName): boolean {
+    const cue = this.custom.get(name);
+    return !!cue && !cue.failed;
+  }
+
   play(name: SoundName) {
     if (!this.enabled || this.quiet || this.volume <= 0 || this.muted.has(name)) return;
     this.force(name);
@@ -164,7 +226,11 @@ class SoundEngine {
     this.force(name);
     if (!this.ctx) return;
     // Armed whatever the state: a resume() just asked for may not have happened yet.
-    const length = Math.max(...SOUNDS[name].map((n) => n.at + n.dur));
+    const own = this.custom.get(name);
+    const length =
+      own && !own.failed
+        ? Math.min(own.buffer?.duration ?? CUSTOM_MAX_SECONDS, CUSTOM_MAX_SECONDS)
+        : Math.max(...SOUNDS[name].map((n) => n.at + n.dur));
     this.cancelIdle();
     this.idleTimer = window.setTimeout(() => {
       this.idleTimer = null;
@@ -180,8 +246,44 @@ class SoundEngine {
     this.cancelIdle();
     if (ctx.state === "suspended") void ctx.resume();
 
+    const own = this.custom.get(name);
+    if (own && !own.failed) {
+      if (own.buffer) {
+        this.file(ctx, master, own.buffer);
+        return;
+      }
+      // First play: decode, then play. decodeAudioData takes the buffer it is
+      // given, so it gets a copy.
+      ctx.decodeAudioData(own.bytes.slice(0)).then(
+        (buffer) => {
+          own.buffer = buffer;
+          this.file(ctx, master, buffer);
+        },
+        () => {
+          own.failed = true;
+          this.synth(ctx, master, name);
+        },
+      );
+      return;
+    }
+    this.synth(ctx, master, name);
+  }
+
+  private synth(ctx: AudioContext, out: AudioNode, name: SoundName) {
     const t0 = ctx.currentTime + 0.01;
-    for (const n of SOUNDS[name]) this.note(ctx, master, t0, n);
+    for (const n of SOUNDS[name]) this.note(ctx, out, t0, n);
+  }
+
+  private file(ctx: AudioContext, out: AudioNode, buffer: AudioBuffer) {
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    // The master is halved for the synthesised cues; a recording is not that loud.
+    const gain = ctx.createGain();
+    gain.gain.value = 2;
+    src.connect(gain).connect(out);
+    const t0 = ctx.currentTime + 0.01;
+    src.start(t0);
+    src.stop(t0 + CUSTOM_MAX_SECONDS);
   }
 
   private note(ctx: AudioContext, out: AudioNode, t0: number, n: Note) {
