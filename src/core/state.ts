@@ -90,6 +90,14 @@ export interface FileChange {
   diff: string;
   cut: boolean;
   t: number;
+  /**
+   * The file as one comparable absolute path, worked out against the cwd of
+   * the event that reported it (file-overlap.ts `pathKey`). Absent when that
+   * could not be told, or the event named no session of its own.
+   */
+  key?: string | null;
+  /** The line counts of `diff` alone; `added` / `removed` add up over the session. */
+  last?: { added: number; removed: number };
 }
 
 /** What Claude Code's status line last said about a session. */
@@ -122,6 +130,12 @@ export interface Approval {
   receivedAt: number;
   /** When the relay gives up and the terminal takes over. */
   expiresAt: number;
+  /**
+   * The file a write asks for, as one comparable absolute path from the
+   * request's own cwd (file-overlap.ts `requestFileKey`); absent or null when
+   * there is nothing reliable to compare.
+   */
+  fileKey?: string | null;
 }
 
 export type FlashTone = "ok" | "warn" | "error" | "info";
@@ -404,6 +418,7 @@ class AppState {
   /** Records a file change on a session, newest first; one row per file. */
   addChange(s: Session, c: FileChange) {
     const prev = s.changes.find((x) => x.file === c.file);
+    c = { ...c, last: { added: c.added, removed: c.removed } };
     if (prev) {
       c = { ...c, added: c.added + prev.added, removed: c.removed + prev.removed, created: prev.created || c.created };
     }

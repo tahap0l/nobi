@@ -140,8 +140,9 @@ yanked.
 
 - `/?demo=critical` shows the island with fake sessions and requests. The other demos are `low`,
   `medium` (a MEDIUM card that a rule wanted to allow), `write`, `hidden` (whitespace obfuscation),
-  `deny-menu`, `batch`, `question`, `plan`, `overview`, `session`, `assistant`, `compact`, `empty`,
-  `tour`, `mascots` (all seven mascots side by side), `reactions` and `installer-art` (the Windows
+  `deny-menu`, `batch`, `review` (a CRITICAL request behind a LOW one, and an edit to a file
+  another session just changed), `question`, `plan`, `overview`, `session`, `assistant`,
+  `compact`, `empty`, `tour`, `mascots` (all seven mascots side by side), `reactions` and `installer-art` (the Windows
   installer's pictures, which `scripts/installer-art.mjs` captures). `&theme=wolf` (or any other
   mascot) picks the mascot, `&media=1` fills the media card (`&media=art` with artwork),
   `&holdApprovals=0` shows the cards as on Linux (HIGH and CRITICAL handed to the terminal instead

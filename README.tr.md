@@ -632,6 +632,24 @@ takibi uykuya geçer.
 - **Başlıkta** risk seviyesi, oturum ve araç (MCP aracında sunucusu da), sıradaki yerin ve
   terminalin devralmasına kalan süre görünür. Birden fazla istek bekliyorsa sayının yanındaki
   oklarla, cevap vermeden diğerlerine bakabilirsin.
+- **Arkada bekleyen daha riskli istek** öndekinin arkasında kaybolmaz. Küçük ada kaç isteğin
+  beklediğini ve bunların kaçının KRİTİK olduğunu söyler (hiç yoksa YÜKSEK): *3 bekliyor · 1
+  kritik*. Daha düşük seviyeli bir kartta bir satır aynı şeyi söyler ve **Kritik isteğe git**
+  (ya da **Yüksek riskli isteğe git**) butonunu sunar: tek tıklama, en yüksek seviyedeki en eski
+  isteği açar. Yalnızca kartı açar — hiçbir şey cevaplanmaz, sıra değişmez; o kartın basılı tutma
+  ve tıklama denetimleri her zamanki gibi geçerlidir. Sorular ve planlar toplamda sayılır, risk
+  sayımına girmez.
+- **"Başka bir oturum bu dosyayı değiştirdi."** Dosya yazacak bir kart, başka bir oturum aynı
+  dosyada son beş dakika içinde bir değişikliği bitirdiyse bunu söyler: oturum, ne kadar önce,
+  dosya yolu ve kaç oturumun daha değiştirdiği. **Son değişikliği göster**, o oturumun son
+  diff'ini salt okunur olarak, şimdi istenenin üstünde açar. Bu bir bilgi notudur, çakışma
+  denetimi değildir ve risk seviyesini değiştirmez: Nobi yalnızca kendisine ulaşan olayları
+  karşılaştırır (Edit, MultiEdit, Write, NotebookEdit; her olayın kendi klasörüne göre çözülen
+  mutlak yollar) ve hiçbir dosyayı okumaz; bu oturumların dışında yapılan bir değişikliği görmez,
+  otomatik izin verilen bir istek de notu taşıyacak bir kart açmaz. İki yol güvenilir biçimde
+  karşılaştırılamıyorsa hiçbir iddiada bulunulmaz. Böyle bir kartta Reddet'in altındaki gerekçeler arasında **Dosyayı
+  yeniden oku ve değişikliği güncel sürüme göre hazırla.** da çıkar — ajana yalnızca bu sözler
+  gider, o da sen seçersen.
 - **İstek** eksiksiz gösterilir — komut, yazılacak içerikle birlikte dosya yolu (çoklu
   düzenlemenin her düzenlemesi), URL ya da MCP argümanları — ve her bulgunun dayandığı kısım
   vurgulanır. Kutu kaydırılacak kadar uzunsa bunu söyler. Bütün olarak taşınamayacak kadar uzun bir
@@ -1162,9 +1180,14 @@ npm run pack:linux   # .deb ve AppImage, release/ klasörüne
 Geliştirme sunucusu çalışırken:
 
 - `http://127.0.0.1:1420/?demo=critical` adayı sahte oturumlar ve isteklerle gösterir. Diğer
-  demolar: `low`, `medium`, `write`, `hidden`, `deny-menu`, `batch`, `question`, `plan`,
-  `overview`, `session`, `assistant`, `launch`, `compact`, `empty`, `tour`, `mascots`, `reactions`,
-  `installer-art`. Adada başka bir maskotu görmek için `&theme=wolf` (ya da başka bir maskot) ekle.
+  demolar: `low`, `medium`, `write`, `hidden`, `deny-menu`, `batch`, `review`, `question`, `plan`,
+  `overview`, `session`, `assistant`, `launch`, `compact`, `empty`, `tour`, `mascots`,
+  `reactions`, `installer-art`. Adada başka bir maskotu görmek için `&theme=wolf` (ya da başka bir
+  maskot) ekle.
+- `http://127.0.0.1:1420/?demo=review&lang=tr` elle denemek için olanı: üç oturum, önde DÜŞÜK bir
+  istek ve sırada üçüncü bekleyen KRİTİK bir istek, bir de başka bir oturumun 42 saniye önce
+  değiştirdiği dosyaya yapılan bir düzenleme. İçindeki hiçbir şey gerçek değil: dosya, komut,
+  anahtar ya da ajan yok.
 - `http://127.0.0.1:1420/settings.html?tab=kurallar` Ayarlar'ı sahte verilerle açar. Sekmeler:
   `genel`, `claude`, `chatgpt`, `ajanlar`, `prompts`, `guvenlik`, `kurallar`, `bildirimler`,
   `gecmis`, `hakkinda`; hoş geldin sihirbazı için `hosgeldin`.

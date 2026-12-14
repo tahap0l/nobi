@@ -10,6 +10,28 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
 
 ## [Unreleased]
 
+**What was tested where.** The island in a browser (`?demo=review` in both languages, and the
+`critical`, `write`, `batch`, `question`, `plan` and `compact` demos) and the front-end tests. The
+app itself was not run, so the click guard and the hold on the new line's target card have not
+been tried with a real mouse on any platform.
+
+### Added
+- **The riskiest waiting request, one click away.** With several requests waiting, the pill says
+  how many of them are CRITICAL (HIGH when none is) — *3 waiting · 1 critical* — and a card of a
+  lower level offers **Go to the critical request**: it opens the oldest request of the highest
+  level and answers nothing. The queue keeps its arrival order, the arrows still work, and a
+  request that arrives meanwhile does not take the open card away. In the demo the critical
+  request was two clicks on the arrows away; it is one now.
+- **A note when another session changed the same file.** A file-write card says when a different
+  session finished a change to that file within the last five minutes, with **Show the last
+  change** for that session's last diff next to what is asked now. Paths are compared as absolute
+  paths resolved against each event's own folder, by Windows or POSIX rules, and nothing is
+  claimed when they can't be compared reliably, for a request that was cut, or for a session
+  without an id. It is information only: no risk level changes, nothing is written to the
+  history, no file is read. Such a card's deny reasons gain **Read the file again and prepare the
+  change against its current version.**, which sends those words alone.
+- **`?demo=review`** shows both in the browser with three made-up sessions.
+
 ## [3.1.0] - 2026-12-04
 
 This release starts a Claude Code session from the island, names sessions after their title, shows

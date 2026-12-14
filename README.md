@@ -624,6 +624,24 @@ timeline. A hidden island costs next to nothing: the animation loop stops and th
 - **The header** shows the risk level, the session and tool (for an MCP tool, its server too),
   your place in the queue and a countdown to when the terminal takes over. With more than one
   request waiting, the arrows next to the count let you look at the others without answering.
+- **A riskier request further back** is never hidden behind the one in front. The pill says how
+  many wait and how many of them are CRITICAL (HIGH when none is): *3 waiting · 1 critical*. On a
+  card of a lower level, a line says the same with **Go to the critical request** (or **Go to the
+  high-risk request**): one click opens the oldest request of the highest level. It only opens
+  the card — nothing is answered, the queue keeps its order, and that card's own hold and click
+  checks apply as usual. Questions and plans count in the total, never in the risk.
+- **"Another session changed this file."** A card that would write a file says so when a
+  different session finished a change to that same file within the last five minutes: the
+  session, how long ago, the path, and how many more sessions did. **Show the last change** opens
+  that session's last diff, read-only, above what is asked now. It is a note, not a conflict
+  check, and it changes no risk level: Nobi compares only the events that reached it (Edit,
+  MultiEdit, Write, NotebookEdit; absolute paths resolved against each event's own folder) and
+  reads no file, so a change made outside these sessions is not seen, and a request that is
+  allowed automatically opens no card to carry the note. When the two paths can't be compared
+  reliably, nothing is claimed.
+  On such a card the reasons under Deny include **Read the file again and prepare the change
+  against its current version.** — only those words are sent to the agent, and only if you pick
+  them.
 - **The request** is shown in full — the command, the file path with the content that would be
   written (every edit of a multi-edit), the URL or the MCP arguments — with the parts behind each
   finding highlighted. If the box has to scroll, it says so. A request that was too long to carry
@@ -1139,9 +1157,12 @@ npm run pack:linux   # the .deb and the AppImage, into release/
 With the dev server running:
 
 - `http://127.0.0.1:1420/?demo=critical` shows the island with fake sessions and requests. Other
-  demos: `low`, `medium`, `write`, `hidden`, `deny-menu`, `batch`, `question`, `plan`, `overview`,
-  `session`, `assistant`, `launch`, `compact`, `empty`, `tour`, `mascots`, `reactions`,
-  `installer-art`. Add `&theme=wolf` (or another mascot) to see it on the island.
+  demos: `low`, `medium`, `write`, `hidden`, `deny-menu`, `batch`, `review`, `question`, `plan`,
+  `overview`, `session`, `assistant`, `launch`, `compact`, `empty`, `tour`, `mascots`,
+  `reactions`, `installer-art`. Add `&theme=wolf` (or another mascot) to see it on the island.
+- `http://127.0.0.1:1420/?demo=review&lang=en` is the one to try by hand: three sessions, a LOW
+  request in front and a CRITICAL one third in the queue, and an edit to a file another session
+  changed 42 seconds ago. Nothing in it is real: no file, command, key or agent.
 - `http://127.0.0.1:1420/settings.html?tab=kurallar` opens Settings with mock data. Tabs:
   `genel`, `claude`, `chatgpt`, `ajanlar`, `prompts`, `guvenlik`, `kurallar`, `bildirimler`,
   `gecmis`, `hakkinda`, plus `hosgeldin` for the welcome wizard.

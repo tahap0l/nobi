@@ -10,6 +10,7 @@ import { Bridge, IslandBridge, onEvent, type NotifyKind, type QuietReason, type 
 import {
   fromEvent as limitFromEvent, restore as restoreSavedLimits, update as updateLimits, type PlanLimits,
 } from "../core/limits";
+import { pathKey, requestFileKey } from "../core/file-overlap";
 import { Sound } from "../core/sound";
 import {
   DECISION_WINDOW_MS, LEVEL_ORDER, MAX_QUEUE, State, handBackTo, lastPathComponent, needsHold, sessionName, showsSession,
@@ -465,7 +466,10 @@ function handle(island: Island, p: HookPayload) {
       releaseApprovals(s.id, p);
       const c = event === "PostToolUse" ? p.nobi_change : undefined;
       if (c && c.file) {
-        State.addChange(s, { ...c, t: Date.now() });
+        // The path is pinned to this event's cwd: a later `cd` must not change
+        // what a relative path meant. No session id of its own, no comparing.
+        const key = p.session_id ? pathKey(c.file, p.cwd) : null;
+        State.addChange(s, { ...c, t: Date.now(), key });
         const what = c.created ? t("step.created", { file: lastPathComponent(c.file) }) : lastPathComponent(c.file);
         State.step(s, `✎ ${what} +${c.added} −${c.removed}`);
       }
@@ -606,6 +610,10 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
     signature: callSignature(p),
     receivedAt: now - waited,
     expiresAt: now + Math.max(1_000, DECISION_WINDOW_MS - waited),
+    fileKey:
+      kind === "permission"
+        ? requestFileKey({ tool: p.tool_name, input: p.tool_input, cwd: p.cwd, realSession: !!p.session_id, risk: p.risk })
+        : null,
   });
   // Queued is as good as shown: a person can act on it, so the long wait begins.
   // Rust gives a card only a moment to be acknowledged: one acknowledged later
