@@ -4,36 +4,54 @@
 
 # Nobi
 
-**Nobi — AI agent guard.** A watchful owl for Claude Code, Codex, Cursor, Gemini CLI and Qwen Code.
+**A watchful owl for your AI coding agents.**<br>
+One island at the top of the screen for Claude Code, Codex, Cursor, Gemini CLI and Qwen Code:<br>
+see every session, and decide every risky request with the reasons in front of you.
 
-[![Latest release](https://img.shields.io/github/v/release/tahap0l/nobi?label=release&color=2EA043)](https://github.com/tahap0l/nobi/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/tahap0l/nobi/total?label=downloads&color=2EA043)](https://github.com/tahap0l/nobi/releases)
-[![CI](https://github.com/tahap0l/nobi/actions/workflows/ci.yml/badge.svg)](https://github.com/tahap0l/nobi/actions/workflows/ci.yml)
-![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)
-![macOS 11+](https://img.shields.io/badge/macOS-11%2B-555555)
-![Linux](https://img.shields.io/badge/Linux-x86__64-555555)
-![Tauri 2](https://img.shields.io/badge/Tauri-2-24C8DB)
-[![License: MIT](https://img.shields.io/badge/license-MIT-2EA043)](LICENSE)
+[![Windows](https://img.shields.io/badge/Windows-setup.exe-0078D4?style=for-the-badge)](https://github.com/tahap0l/nobi/releases/latest/download/Nobi-setup.exe)
+[![macOS](https://img.shields.io/badge/macOS-universal.dmg-333333?style=for-the-badge)](https://github.com/tahap0l/nobi/releases/latest/download/Nobi-macos-universal.dmg)
+[![Linux .deb](https://img.shields.io/badge/Linux-.deb-A81D33?style=for-the-badge)](https://github.com/tahap0l/nobi/releases/latest/download/Nobi-linux-amd64.deb)
+[![Linux AppImage](https://img.shields.io/badge/Linux-AppImage-1F6FEB?style=for-the-badge)](https://github.com/tahap0l/nobi/releases/latest/download/Nobi-linux-amd64.AppImage)
 
-**[Download](https://github.com/tahap0l/nobi/releases/latest)** · [Website](https://tahap0l.github.io/nobi/) · [Live demo](https://tahap0l.github.io/nobi/demo/) · [Install guide](docs/install.md) · [Changelog](CHANGELOG.md)
+<sub>Check a download against [`SHA256SUMS.txt`](https://github.com/tahap0l/nobi/releases/latest/download/SHA256SUMS.txt) before you run it — [Install](#install) shows how.</sub>
 
-**English** · [Türkçe](README.tr.md)
+[![Latest release](https://img.shields.io/github/v/release/tahap0l/nobi?style=flat-square&label=release&color=2EA043)](https://github.com/tahap0l/nobi/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/tahap0l/nobi/total?style=flat-square&label=downloads&color=2EA043)](https://github.com/tahap0l/nobi/releases)
+[![CI](https://img.shields.io/github/actions/workflow/status/tahap0l/nobi/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/tahap0l/nobi/actions/workflows/ci.yml)
+![Tauri 2](https://img.shields.io/badge/Tauri-2-24C8DB?style=flat-square)
+[![License: MIT](https://img.shields.io/badge/license-MIT-2EA043?style=flat-square)](LICENSE)
 
-<sub>Formerly **Nöbetçi** (Turkish for “the one on watch”). Renamed in 3.0: an existing install’s data moves over by itself, and its connections are renewed with one reviewed click each ([details](docs/install.md#from-nobetci)).</sub>
+[Website](https://tahap0l.github.io/nobi/) · [Live demo](https://tahap0l.github.io/nobi/demo/) · [Install guide](docs/install.md) · [Changelog](CHANGELOG.md) · **English** · [Türkçe](README.tr.md)
 
 </div>
-
-<br>
-
-Nobi is a small owl on a black island at the top of your screen. It watches Claude Code, Codex and
-Cursor sessions, records submitted prompts and surfaces supported permission requests. Claude Code
-has the full safety review; Codex and Cursor support depends on each agent's hook API, and Gemini
-CLI's and Qwen Code's sessions are shown without being answered. Permission cards show what would
-run, how risky it looks and why, so you can decide without hunting for the right terminal.
 
 <p align="center">
   <img src="docs/media/en/critical.png" width="720" alt="Nobi's approval card for a CRITICAL request: a command that pipes a downloaded script into bash and sends AWS credentials to a remote host, with the risky parts highlighted and four findings listed, a Deny button and a Hold · Allow button">
 </p>
+
+Nobi is a small owl on a black island at the top of your screen. When an agent asks for permission,
+the card shows what would run, how risky it looks and why, so you can decide without hunting for
+the right terminal. When nothing needs you, it folds away.
+
+> [!NOTE]
+> **New in 4.0** — Qwen Code on the island, a summary when a turn ends, the queue pointing at its
+> riskiest request, a note when another session changed the same file, and your window brought
+> forward when you hand a request back. [What changed](CHANGELOG.md)
+
+| Agent | Shown on the island | Answered from the island |
+| --- | --- | --- |
+| **Claude Code** | Sessions, prompts and tool activity | Permission requests, questions and plans, with the full risk review |
+| **Codex** | Sessions and prompts | The permission requests its hooks support |
+| **Cursor** | Sessions and prompts | Shell and MCP requests |
+| **Gemini CLI**, **Qwen Code** | Sessions, prompts and tool calls | Nothing: each asks for its own approvals |
+
+<sub>Formerly **Nöbetçi** (Turkish for “the one on watch”). Renamed in 3.0: an existing install’s data moves over by itself, and its connections are renewed with one reviewed click each ([details](docs/install.md#from-nobetci)).</sub>
+
+**Contents** — [Highlights](#highlights) · [Quick start](#quick-start) · [Why](#why) ·
+[Features](#features) · [How it works](#how-it-works) · [Install](#install) ·
+[First run](#first-run) · [Using it](#using-it) · [Security model](#security-model) ·
+[FAQ](#faq) · [Uninstall](#uninstall) · [Development](#development) · [Roadmap](#roadmap) ·
+[License](#license)
 
 ## Highlights
 
@@ -109,11 +127,6 @@ run, how risky it looks and why, so you can decide without hunting for the right
 > Want to see it first? The [live demo](https://tahap0l.github.io/nobi/demo/) runs Nobi's real
 > island in your browser — permission cards, questions and plans, the assistant and the cards —
 > with nothing to install.
-
-**Contents** — [Why](#why) · [Features](#features) · [How it works](#how-it-works) ·
-[Install](#install) · [First run](#first-run) · [Using it](#using-it) ·
-[Security model](#security-model) · [FAQ](#faq) · [Uninstall](#uninstall) ·
-[Development](#development) · [Roadmap](#roadmap) · [License](#license)
 
 ## Why
 

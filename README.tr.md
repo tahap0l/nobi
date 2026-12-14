@@ -4,36 +4,54 @@
 
 # Nobi
 
-**Nobi — AI agent guard.** Claude Code, Codex, Cursor, Gemini CLI ve Qwen Code oturumlarını izleyen bir baykuş.
+**Yapay zekâ kod ajanlarının başında nöbet tutan baykuş.**<br>
+Claude Code, Codex, Cursor, Gemini CLI ve Qwen Code için ekranın üstünde tek bir ada:<br>
+her oturumu gör, riskli her isteğe gerekçeleri önündeyken karar ver.
 
-[![Son sürüm](https://img.shields.io/github/v/release/tahap0l/nobi?label=s%C3%BCr%C3%BCm&color=2EA043)](https://github.com/tahap0l/nobi/releases/latest)
-[![İndirmeler](https://img.shields.io/github/downloads/tahap0l/nobi/total?label=indirme&color=2EA043)](https://github.com/tahap0l/nobi/releases)
-[![CI](https://github.com/tahap0l/nobi/actions/workflows/ci.yml/badge.svg)](https://github.com/tahap0l/nobi/actions/workflows/ci.yml)
-![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)
-![macOS 11+](https://img.shields.io/badge/macOS-11%2B-555555)
-![Linux](https://img.shields.io/badge/Linux-x86__64-555555)
-![Tauri 2](https://img.shields.io/badge/Tauri-2-24C8DB)
-[![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-2EA043)](LICENSE)
+[![Windows](https://img.shields.io/badge/Windows-setup.exe-0078D4?style=for-the-badge)](https://github.com/tahap0l/nobi/releases/latest/download/Nobi-setup.exe)
+[![macOS](https://img.shields.io/badge/macOS-universal.dmg-333333?style=for-the-badge)](https://github.com/tahap0l/nobi/releases/latest/download/Nobi-macos-universal.dmg)
+[![Linux .deb](https://img.shields.io/badge/Linux-.deb-A81D33?style=for-the-badge)](https://github.com/tahap0l/nobi/releases/latest/download/Nobi-linux-amd64.deb)
+[![Linux AppImage](https://img.shields.io/badge/Linux-AppImage-1F6FEB?style=for-the-badge)](https://github.com/tahap0l/nobi/releases/latest/download/Nobi-linux-amd64.AppImage)
 
-**[İndir](https://github.com/tahap0l/nobi/releases/latest)** · [Web sitesi](https://tahap0l.github.io/nobi/) · [Canlı demo](https://tahap0l.github.io/nobi/demo/) · [Kurulum kılavuzu](docs/kurulum.md) · [Sürüm notları](CHANGELOG.md)
+<sub>İndirdiğin dosyayı çalıştırmadan önce [`SHA256SUMS.txt`](https://github.com/tahap0l/nobi/releases/latest/download/SHA256SUMS.txt) ile doğrula — nasıl yapılacağını [Kurulum](#kurulum) anlatır.</sub>
 
-[English](README.md) · **Türkçe**
+[![Son sürüm](https://img.shields.io/github/v/release/tahap0l/nobi?style=flat-square&label=s%C3%BCr%C3%BCm&color=2EA043)](https://github.com/tahap0l/nobi/releases/latest)
+[![İndirmeler](https://img.shields.io/github/downloads/tahap0l/nobi/total?style=flat-square&label=indirme&color=2EA043)](https://github.com/tahap0l/nobi/releases)
+[![CI](https://img.shields.io/github/actions/workflow/status/tahap0l/nobi/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/tahap0l/nobi/actions/workflows/ci.yml)
+![Tauri 2](https://img.shields.io/badge/Tauri-2-24C8DB?style=flat-square)
+[![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-2EA043?style=flat-square)](LICENSE)
 
-<sub>Eski adıyla **Nöbetçi**. 3.0 ile adı değişti: mevcut kurulumun verisi kendiliğinden taşınır, bağlantıları da her biri incelenen tek bir tıkla yenilenir ([ayrıntılar](docs/kurulum.md#from-nobetci)).</sub>
+[Web sitesi](https://tahap0l.github.io/nobi/) · [Canlı demo](https://tahap0l.github.io/nobi/demo/) · [Kurulum kılavuzu](docs/kurulum.md) · [Sürüm notları](CHANGELOG.md) · [English](README.md) · **Türkçe**
 
 </div>
-
-<br>
-
-Nobi, ekranının üst kenarında siyah bir adada yaşayan küçük bir baykuş. Claude Code, Codex ve Cursor
-oturumlarını ve gönderilen mesajları izler; desteklenen izin isteklerini adaya taşır. Claude Code
-tam risk incelemesine sahiptir; Codex ve Cursor desteği her ajanın hook yeteneklerine bağlıdır,
-Gemini CLI ve Qwen Code oturumları ise cevap verilmeden gösterilir. Ne çalışacağını ve riskini
-görüp doğru terminali aramadan karar verirsin.
 
 <p align="center">
   <img src="docs/media/tr/critical.png" width="720" alt="KRİTİK bir istek için Nobi onay kartı: indirilen bir betiği bash'e veren ve AWS kimlik bilgilerini uzak bir makineye gönderen komut; riskli kısımlar vurgulu, dört bulgu listelenmiş, Reddet ve Basılı tut · İzin ver butonları">
 </p>
+
+Nobi, ekranının üst kenarında siyah bir adada yaşayan küçük bir baykuş. Bir ajan izin istediğinde
+kart ne çalışacağını, ne kadar riskli göründüğünü ve nedenini gösterir; doğru terminali aramadan
+karar verirsin. Sana ihtiyaç olmadığında kenara çekilir.
+
+> [!NOTE]
+> **4.0 ile gelenler** — Qwen Code adada, tur bitince özet, en riskli isteği gösteren kuyruk,
+> aynı dosyayı başka bir oturum değiştirdiyse not ve isteği geri verdiğinde öne gelen pencere.
+> [Neler değişti](CHANGELOG.md)
+
+| Ajan | Adada görünen | Adadan cevaplanan |
+| --- | --- | --- |
+| **Claude Code** | Oturumlar, mesajlar ve araç etkinliği | İzin istekleri, sorular ve planlar; tam risk incelemesiyle |
+| **Codex** | Oturumlar ve mesajlar | Hook'larının desteklediği izin istekleri |
+| **Cursor** | Oturumlar ve mesajlar | Kabuk ve MCP istekleri |
+| **Gemini CLI**, **Qwen Code** | Oturumlar, mesajlar ve araç çağrıları | Hiçbiri: her biri kendi onayını kendi sorar |
+
+<sub>Eski adıyla **Nöbetçi**. 3.0 ile adı değişti: mevcut kurulumun verisi kendiliğinden taşınır, bağlantıları da her biri incelenen tek bir tıkla yenilenir ([ayrıntılar](docs/kurulum.md#from-nobetci)).</sub>
+
+**İçindekiler** — [Öne çıkanlar](#öne-çıkanlar) · [Hızlı başlangıç](#hızlı-başlangıç) ·
+[Neden](#neden) · [Özellikler](#özellikler) · [Nasıl çalışır](#nasıl-çalışır) ·
+[Kurulum](#kurulum) · [Nobi'yi ilk açtığında](#nobiyi-ilk-açtığında) · [Kullanım](#kullanım) ·
+[Güvenlik modeli](#güvenlik-modeli) · [SSS](#sss) · [Kaldırma](#kaldırma) ·
+[Geliştirme](#geliştirme) · [Yol haritası](#yol-haritası) · [Lisans](#lisans)
 
 ## Öne çıkanlar
 
@@ -109,11 +127,6 @@ görüp doğru terminali aramadan karar verirsin.
 > Önce görmek mi istiyorsun? [Canlı demo](https://tahap0l.github.io/nobi/demo/), Nobi'nin gerçek
 > adasını tarayıcında çalıştırır — izin kartları, sorular ve planlar, asistan ve kartlar — hiçbir
 > şey kurmadan.
-
-**İçindekiler** — [Neden](#neden) · [Özellikler](#özellikler) · [Nasıl çalışır](#nasıl-çalışır) ·
-[Kurulum](#kurulum) · [Nobi'yi ilk açtığında](#nobiyi-ilk-açtığında) · [Kullanım](#kullanım) ·
-[Güvenlik modeli](#güvenlik-modeli) · [SSS](#sss) · [Kaldırma](#kaldırma) ·
-[Geliştirme](#geliştirme) · [Yol haritası](#yol-haritası) · [Lisans](#lisans)
 
 ## Neden
 
