@@ -19,6 +19,20 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
   so a shared file can't loosen anything until you have read the rule and turned it on. A whole
   settings export is accepted too (only its rules are read); a Claude Code `settings.json` is
   refused.
+- **Four more agents on the island: GitHub Copilot CLI, Antigravity, Amp and OpenCode.**
+  **Settings → Other agents** connects each one after the same reviewed diff as the others. All
+  four are display only: their sessions show on the island, Nobi never answers a request for them
+  and never holds up one of their tools. Copilot CLI gets a hook file of Nobi's own
+  (`~/.copilot/hooks/nobi.json`, without the before-a-tool event, which Copilot treats as a
+  refusal when a hook fails), Antigravity one entry named `nobi` in `~/.gemini/config/hooks.json`,
+  Amp and OpenCode a small plugin file (`nobi.ts`, `nobi.js`) in their plugins folder; removing
+  takes exactly that back. These four were written from each tool's documentation and have not
+  been tried against a real install yet.
+
+### Security
+- The risk engine guards the new agents' hook files and plugin folders like the others: a command
+  or edit that writes them is CRITICAL, one that only names them is MEDIUM, and a project's own
+  `.opencode/plugins`, `.amp/plugins` and `.github/hooks` folders are HIGH.
 
 ## [4.0.0] - 2026-12-14
 

@@ -21,7 +21,16 @@ export async function loadHookStatus(): Promise<HookStatus | null> {
   return cache.hookStatus;
 }
 
-export const AGENT_PROVIDERS: readonly AgentProvider[] = ["codex", "cursor", "gemini", "qwen"];
+export const AGENT_PROVIDERS: readonly AgentProvider[] = [
+  "codex",
+  "cursor",
+  "gemini",
+  "qwen",
+  "copilot",
+  "antigravity",
+  "amp",
+  "opencode",
+];
 
 export async function loadAgentStatuses(): Promise<void> {
   await Promise.all(

@@ -123,7 +123,7 @@ pub struct BootInfo {
 
 /// Which agents are connected: their hooks are in their own files now (Claude
 /// Code's as `hooks_installed_now` reads it).
-#[derive(Serialize, Clone, Copy, Debug, PartialEq)]
+#[derive(Serialize, Clone, Copy, Debug, Default, PartialEq)]
 #[serde(rename_all = "camelCase")]
 struct HookConnections {
     claude: bool,
@@ -131,6 +131,10 @@ struct HookConnections {
     cursor: bool,
     gemini: bool,
     qwen: bool,
+    copilot: bool,
+    antigravity: bool,
+    amp: bool,
+    opencode: bool,
 }
 
 fn hook_connections(claude: &hooks::HookStatus, recorded: bool) -> HookConnections {
@@ -141,6 +145,10 @@ fn hook_connections(claude: &hooks::HookStatus, recorded: bool) -> HookConnectio
         cursor: agent_hooks::status(Provider::Cursor).installed,
         gemini: agent_hooks::status(Provider::Gemini).installed,
         qwen: agent_hooks::status(Provider::Qwen).installed,
+        copilot: agent_hooks::status(Provider::Copilot).installed,
+        antigravity: agent_hooks::status(Provider::Antigravity).installed,
+        amp: agent_hooks::status(Provider::Amp).installed,
+        opencode: agent_hooks::status(Provider::Opencode).installed,
     }
 }
 
@@ -1433,12 +1441,13 @@ fn close_settings_window(app: AppHandle) {
 /// `--remove-hooks` is what the Windows uninstaller calls (and what anybody can
 /// run by hand): it takes Nobi's own entries out of Claude Code's
 /// settings.json, Codex's and Cursor's hooks.json and Gemini CLI's
-/// and Qwen Code's settings.json, each with a dated backup, and leaves every other setting and
+/// and Qwen Code's settings.json, Antigravity's hooks.json, and removes the files that are
+/// Nobi's alone (Copilot CLI's hook file, Amp's and OpenCode's plugin), each with a dated backup, and leaves every other setting and
 /// every other tool's hooks as they are. Hooks pointing at a relay that no
 /// longer exists make each tool report an error (Gemini CLI a warning) on every
 /// event, and Cursor's would refuse every command.
 ///
-/// Exit code 0: none of the four files has an entry of ours left (or it never
+/// Exit code 0: none of the files has an entry of ours left (or it never
 /// had one). 1: at least one could not be cleaned — unreadable, changed while
 /// being written, a shape Nobi will not overwrite — so the uninstaller keeps
 /// the relay those entries still point at. Each file's outcome goes to stderr
@@ -1459,6 +1468,10 @@ fn remove_all_hooks(out: &mut impl Write) -> i32 {
         ("Cursor", agent_hooks::remove_for_uninstall(agent_hooks::Provider::Cursor)),
         ("Gemini CLI", agent_hooks::remove_for_uninstall(agent_hooks::Provider::Gemini)),
         ("Qwen Code", agent_hooks::remove_for_uninstall(agent_hooks::Provider::Qwen)),
+        ("Copilot CLI", agent_hooks::remove_for_uninstall(agent_hooks::Provider::Copilot)),
+        ("Antigravity", agent_hooks::remove_for_uninstall(agent_hooks::Provider::Antigravity)),
+        ("Amp", agent_hooks::remove_for_uninstall(agent_hooks::Provider::Amp)),
+        ("OpenCode", agent_hooks::remove_for_uninstall(agent_hooks::Provider::Opencode)),
     ] {
         let line = match result {
             Ok(Some(backup)) => {
@@ -1904,7 +1917,7 @@ mod tests {
             fullscreen_supported: sys::FULLSCREEN_SUPPORTED,
             settings_load_error: None,
             hold_approvals: inputguard::vouches_for_holds(),
-            hooks: HookConnections { claude: false, codex: true, cursor: false, gemini: false, qwen: false },
+            hooks: HookConnections { codex: true, ..Default::default() },
         };
         let sent = serde_json::to_value(&info).unwrap();
         assert_eq!(sent["holdApprovals"], serde_json::json!(!cfg!(target_os = "linux")));
@@ -1913,7 +1926,10 @@ mod tests {
         // The island's empty view: which agents are connected, by the names bridge.ts `HookConnections` uses.
         assert_eq!(
             sent["hooks"],
-            serde_json::json!({ "claude": false, "codex": true, "cursor": false, "gemini": false, "qwen": false })
+            serde_json::json!({
+                "claude": false, "codex": true, "cursor": false, "gemini": false, "qwen": false,
+                "copilot": false, "antigravity": false, "amp": false, "opencode": false
+            })
         );
     }
 

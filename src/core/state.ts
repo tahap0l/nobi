@@ -306,7 +306,7 @@ class AppState {
    */
   get hooked(): boolean {
     const h = this.hooks;
-    return h ? h.claude || h.codex || h.cursor || h.gemini || h.qwen : this.settings.hooksInstalled;
+    return h ? Object.values(h).some(Boolean) : this.settings.hooksInstalled;
   }
 
   /** Cursor in window-logical pixels. */

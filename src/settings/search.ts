@@ -93,10 +93,14 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   { tab: "chatgpt", title: "agents.codex", desc: "agents.codexDesc" },
   { tab: "chatgpt", title: "agents.web.title", desc: "agents.web.desc" },
 
-  // Cursor, Gemini CLI, Qwen Code and any other tool
+  // Cursor, the agents that are only shown, and any other tool
   { tab: "ajanlar", title: "agents.cursor", desc: "agents.intro" },
   { tab: "ajanlar", title: "agents.gemini", desc: "agents.geminiDesc" },
   { tab: "ajanlar", title: "agents.qwen", desc: "agents.qwenDesc" },
+  { tab: "ajanlar", title: "agents.copilot", desc: "agents.copilotDesc" },
+  { tab: "ajanlar", title: "agents.antigravity", desc: "agents.antigravityDesc" },
+  { tab: "ajanlar", title: "agents.amp", desc: "agents.ampDesc" },
+  { tab: "ajanlar", title: "agents.opencode", desc: "agents.opencodeDesc" },
   { tab: "ajanlar", title: "agents.other.title", desc: "agents.other.desc" },
 
   // Prompt Studio

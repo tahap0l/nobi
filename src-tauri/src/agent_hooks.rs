@@ -1,4 +1,7 @@
-// User-level hook installation for Codex, Cursor, Gemini CLI and Qwen Code. Like Claude's installer,
+// User-level hook installation for Codex, Cursor, Gemini CLI and Qwen Code, and
+// for the agents that are only shown through a file of Nobi's own (Copilot CLI's
+// hook file, Amp's and OpenCode's plugin) or one entry in a shared file
+// (Antigravity). Like Claude's installer,
 // this previews a merge in the file's own layout, backs up the original and
 // writes exactly the previewed bytes, only while the file still holds what the
 // preview was made from, so unrelated settings are never silently overwritten.
@@ -24,7 +27,31 @@ pub enum Provider {
     Gemini,
     /// Qwen Code: shown and never answered, like Gemini CLI.
     Qwen,
+    /// GitHub Copilot CLI: shown only, through a hook file of Nobi's own.
+    Copilot,
+    /// Google Antigravity: shown only, through one named entry in its hooks file.
+    Antigravity,
+    /// Amp: shown only, through a plugin of Nobi's own.
+    Amp,
+    /// OpenCode: shown only, through a plugin of Nobi's own.
+    Opencode,
 }
+
+/// How an agent's connection is kept on disk.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Shape {
+    /// Entries merged into the agent's own hooks or settings file.
+    Merged,
+    /// A file that is Nobi's alone: written whole, removed whole.
+    Owned,
+    /// One entry under Nobi's name in a file other tools share.
+    Named,
+}
+
+/// First line of a plugin Nobi wrote: how it knows the file is its own.
+const PLUGIN_MARK: &str = "// nobi-plugin";
+/// Nobi's entry in Antigravity's hooks file.
+const NAMED_KEY: &str = "nobi";
 
 /// Qwen Code's events that take no matcher (its hooks reference, "Matcher Patterns").
 const QWEN_NO_MATCHER: &[&str] = &["UserPromptSubmit", "Stop"];
@@ -36,6 +63,18 @@ impl Provider {
             Self::Cursor => "cursor",
             Self::Gemini => "gemini",
             Self::Qwen => "qwen",
+            Self::Copilot => "copilot",
+            Self::Antigravity => "antigravity",
+            Self::Amp => "amp",
+            Self::Opencode => "opencode",
+        }
+    }
+
+    fn shape(self) -> Shape {
+        match self {
+            Self::Codex | Self::Cursor | Self::Gemini | Self::Qwen => Shape::Merged,
+            Self::Copilot | Self::Amp | Self::Opencode => Shape::Owned,
+            Self::Antigravity => Shape::Named,
         }
     }
 
@@ -94,6 +133,35 @@ impl Provider {
                 ("PreCompact", 10),
                 ("PostCompact", 10),
             ],
+            // Seconds (`timeoutSec`). No `PreToolUse`: Copilot CLI treats a
+            // failing command hook there as a refusal, and Nobi is only shown.
+            Self::Copilot => &[
+                ("SessionStart", 10),
+                ("SessionEnd", 10),
+                ("UserPromptSubmit", 10),
+                ("PostToolUse", 10),
+                ("PostToolUseFailure", 10),
+                ("Stop", 10),
+                ("SubagentStop", 10),
+                ("PreCompact", 10),
+            ],
+            // Seconds. Antigravity's own names; the relay renames them.
+            Self::Antigravity => {
+                &[("SessionStart", 10), ("PreInvocation", 10), ("PreToolUse", 10), ("PostToolUse", 10), ("Stop", 10)]
+            }
+            // What the plugins report, under the names the island knows; the
+            // number is unused (a plugin starts the relay and doesn't wait).
+            Self::Amp => &[("SessionStart", 0), ("UserPromptSubmit", 0), ("PostToolUse", 0), ("Stop", 0)],
+            Self::Opencode => &[
+                ("SessionStart", 0),
+                ("SessionEnd", 0),
+                ("UserPromptSubmit", 0),
+                ("PreToolUse", 0),
+                ("PostToolUse", 0),
+                ("PostToolUseFailure", 0),
+                ("PostCompact", 0),
+                ("Stop", 0),
+            ],
         }
     }
 
@@ -110,6 +178,17 @@ impl Provider {
                 moved("GEMINI_CLI_HOME").unwrap_or_else(crate::sys::home).join(".gemini").join("settings.json")
             }
             Self::Qwen => moved("QWEN_HOME").unwrap_or_else(|| crate::sys::home().join(".qwen")).join("settings.json"),
+            // Every `*.json` in the folder is loaded; this one is Nobi's.
+            Self::Copilot => moved("COPILOT_HOME")
+                .unwrap_or_else(|| crate::sys::home().join(".copilot"))
+                .join("hooks")
+                .join("nobi.json"),
+            Self::Antigravity => crate::sys::home().join(".gemini").join("config").join("hooks.json"),
+            Self::Amp | Self::Opencode => moved("XDG_CONFIG_HOME")
+                .unwrap_or_else(|| crate::sys::home().join(".config"))
+                .join(if self == Self::Amp { "amp" } else { "opencode" })
+                .join("plugins")
+                .join(if self == Self::Amp { "nobi.ts" } else { "nobi.js" }),
         }
     }
 }
@@ -148,8 +227,14 @@ fn command(provider: Provider, event: &str) -> String {
         // Codex and Gemini CLI execute hooks through PowerShell on native
         // Windows, and Qwen Code is told to (`shell` in its entry). A quoted
         // path by itself is a string expression, not a command.
-        Provider::Codex | Provider::Gemini | Provider::Qwen => format!("& '{}'", exe.replace('\'', "''")),
-        Provider::Cursor => format!("\"{}\"", exe.replace('\\', "/")),
+        Provider::Codex | Provider::Gemini | Provider::Qwen | Provider::Copilot => {
+            format!("& '{}'", exe.replace('\'', "''"))
+        }
+        // Antigravity's shell on Windows isn't documented; this form runs in
+        // both cmd and PowerShell-free shells. The plugins never use it.
+        Provider::Cursor | Provider::Antigravity | Provider::Amp | Provider::Opencode => {
+            format!("\"{}\"", exe.replace('\\', "/"))
+        }
     };
     #[cfg(not(windows))]
     let quoted = format!("'{}'", exe.replace('\'', r"'\''"));
@@ -159,10 +244,8 @@ fn command(provider: Provider, event: &str) -> String {
 /// The hooks of one entry: a Codex, Gemini or Qwen matcher group's `hooks`, or Cursor's entry itself.
 fn hooks_of(provider: Provider, entry: &Value) -> &[Value] {
     match provider {
-        Provider::Codex | Provider::Gemini | Provider::Qwen => {
-            entry.get("hooks").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default()
-        }
         Provider::Cursor => std::slice::from_ref(entry),
+        _ => entry.get("hooks").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default(),
     }
 }
 
@@ -193,7 +276,12 @@ fn strip_ours(provider: Provider, event: &str, list: &[Value]) -> Option<Vec<Val
     let kept = list
         .iter()
         .filter_map(|entry| match provider {
-            Provider::Codex | Provider::Gemini | Provider::Qwen => {
+            Provider::Cursor if hook_is_ours(provider, event, entry) => {
+                found = true;
+                None
+            }
+            Provider::Cursor => Some(entry.clone()),
+            _ => {
                 let Some(hooks) = entry.get("hooks").and_then(Value::as_array) else { return Some(entry.clone()) };
                 let others: Vec<Value> = hooks.iter().filter(|h| !hook_is_ours(provider, event, h)).cloned().collect();
                 if others.len() == hooks.len() {
@@ -207,11 +295,6 @@ fn strip_ours(provider: Provider, event: &str, list: &[Value]) -> Option<Vec<Val
                 entry["hooks"] = Value::Array(others);
                 Some(entry)
             }
-            Provider::Cursor if hook_is_ours(provider, event, entry) => {
-                found = true;
-                None
-            }
-            Provider::Cursor => Some(entry.clone()),
         })
         .collect();
     found.then_some(kept)
@@ -221,6 +304,9 @@ fn strip_ours(provider: Provider, event: &str, list: &[Value]) -> Option<Vec<Val
 /// entries stay where they are, keys keep their order, and a value that is not
 /// the shape we would write into is refused, never overwritten.
 fn merged(provider: Provider, existing: &Value, install: bool) -> Result<Value, String> {
+    if provider.shape() != Shape::Merged {
+        return Ok(existing.clone());
+    }
     let mut root = existing.as_object().cloned().unwrap_or_default();
     let original = match root.get("hooks") {
         Some(Value::Object(map)) => Some(map.clone()),
@@ -289,6 +375,7 @@ fn merged(provider: Provider, existing: &Value, install: bool) -> Result<Value, 
                     // `ask`, so Cursor asks the user itself instead of blocking.
                     "failClosed": *timeout == 120
                 }),
+                Provider::Copilot | Provider::Antigravity | Provider::Amp | Provider::Opencode => continue,
             };
             match hooks.get_mut(*event) {
                 Some(Value::Array(list)) => list.push(entry),
@@ -367,7 +454,285 @@ fn installed_events(provider: Provider, settings: &Value) -> (Vec<String>, bool)
     (events, stale)
 }
 
+/// The file Nobi writes whole for `provider`: Copilot CLI's hook file, or the
+/// plugin Amp and OpenCode load. The relay's path is part of it, so a moved
+/// relay shows as out of date.
+fn owned_file(provider: Provider) -> Vec<u8> {
+    let relay = settings::hook_exe_path();
+    // A JSON string is a JavaScript string: the path can't end the literal.
+    let relay_js = Value::String(relay.to_string_lossy().into_owned()).to_string();
+    match provider {
+        Provider::Amp => AMP_PLUGIN.replace("__RELAY__", &relay_js).into_bytes(),
+        Provider::Opencode => OPENCODE_PLUGIN.replace("__RELAY__", &relay_js).into_bytes(),
+        _ => {
+            let shell = if cfg!(windows) { "powershell" } else { "bash" };
+            let mut hooks = serde_json::Map::new();
+            for (event, timeout) in provider.events() {
+                let mut hook = serde_json::Map::new();
+                hook.insert("type".into(), json!("command"));
+                hook.insert(shell.into(), json!(command(provider, event)));
+                hook.insert("timeoutSec".into(), json!(timeout));
+                hooks.insert((*event).into(), json!([hook]));
+            }
+            let mut text = serde_json::to_string_pretty(&json!({ "version": 1, "hooks": hooks })).unwrap_or_default();
+            text.push('\n');
+            text.into_bytes()
+        }
+    }
+}
+
+/// Whether a file at an owned path is one Nobi wrote (any version of it).
+fn owned_is_ours(provider: Provider, bytes: &[u8]) -> bool {
+    let text = String::from_utf8_lossy(settings::strip_bom(bytes));
+    if provider != Provider::Copilot {
+        return text.lines().next().is_some_and(|line| line.trim_end() == format!("{PLUGIN_MARK} {}", provider.name()));
+    }
+    // Every command in it runs the relay for Copilot, and there is one.
+    let Ok(value) = serde_json::from_str::<Value>(&text) else { return false };
+    let Some(hooks) = value.get("hooks").and_then(Value::as_object) else { return false };
+    let mut any = false;
+    for (event, list) in hooks {
+        let Some(list) = list.as_array() else { return false };
+        for hook in list {
+            let commands: Vec<&str> =
+                ["bash", "powershell", "command"].iter().filter_map(|key| hook.get(*key)?.as_str()).collect();
+            let ours = |c: &&str| hooks::runs_relay(c) && c.ends_with(&format!(" copilot {event}"));
+            if commands.is_empty() || !commands.iter().all(ours) {
+                return false;
+            }
+            any = true;
+        }
+    }
+    any
+}
+
+fn foreign_file(path: &Path) -> String {
+    if is_tr() {
+        format!("{} Nobi'nin yazdığı bir dosya değil — Nobi üzerine yazmayacak.", path.display())
+    } else {
+        format!("{} isn't a file Nobi wrote — Nobi won't overwrite it.", path.display())
+    }
+}
+
+/// Every `command` anywhere inside `value`.
+fn commands_in<'a>(value: &'a Value, found: &mut Vec<&'a str>) {
+    match value {
+        Value::Object(map) => {
+            for (key, inner) in map {
+                match inner.as_str() {
+                    Some(text) if key == "command" => found.push(text),
+                    _ => commands_in(inner, found),
+                }
+            }
+        }
+        Value::Array(list) => list.iter().for_each(|inner| commands_in(inner, found)),
+        _ => {}
+    }
+}
+
+/// Nobi's entry in Antigravity's hooks file, as it would be written now.
+fn named_entry(provider: Provider) -> Value {
+    let mut entry = serde_json::Map::new();
+    for (event, timeout) in provider.events() {
+        let hook = json!({ "type": "command", "command": command(provider, event), "timeout": timeout });
+        let list =
+            if event.ends_with("ToolUse") { json!([{ "matcher": "*", "hooks": [hook] }]) } else { json!([hook]) };
+        entry.insert((*event).into(), list);
+    }
+    Value::Object(entry)
+}
+
+/// The entry under Nobi's name runs the relay for this agent — a hook of some
+/// other tool that happens to be called "nobi" is not ours to change.
+fn named_is_ours(provider: Provider, entry: &Value) -> bool {
+    let mut commands = Vec::new();
+    commands_in(entry, &mut commands);
+    let tag = format!(" {} ", provider.name());
+    !commands.is_empty() && commands.iter().all(|c| hooks::runs_relay(c) && c.contains(&tag))
+}
+
+fn named_events(entry: &Value) -> Vec<String> {
+    entry.as_object().map(|map| map.keys().cloned().collect()).unwrap_or_default()
+}
+
+/// What is on disk for an agent whose connection isn't merged entries: the
+/// events connected, whether they are out of date, and a read error.
+fn other_state(provider: Provider) -> (Vec<String>, bool, Option<String>) {
+    let path = provider.settings_path();
+    let all = || provider.events().iter().map(|(event, _)| (*event).to_string()).collect::<Vec<_>>();
+    match provider.shape() {
+        Shape::Owned => match hooks::settings_bytes(&path) {
+            Ok(Some(bytes)) if owned_is_ours(provider, &bytes) => (all(), bytes != owned_file(provider), None),
+            Ok(_) => (Vec::new(), false, None),
+            Err(err) => (Vec::new(), false, Some(err)),
+        },
+        _ => match snapshot(&path) {
+            Ok((current, _)) => match current.get(NAMED_KEY).filter(|entry| named_is_ours(provider, entry)) {
+                Some(entry) => (named_events(entry), *entry != named_entry(provider), None),
+                None => (Vec::new(), false, None),
+            },
+            Err(err) => (Vec::new(), false, Some(err)),
+        },
+    }
+}
+
+fn prepare_other(provider: Provider, install: bool) -> Result<Change, String> {
+    let path = provider.settings_path();
+    if provider.shape() == Shape::Owned {
+        let before = hooks::settings_bytes(&path)?;
+        let ours = before.as_deref().is_some_and(|bytes| owned_is_ours(provider, bytes));
+        return match (install, &before) {
+            (true, Some(_)) if !ours => Err(foreign_file(&path)),
+            (true, _) => Ok(Change::whole(path, before, owned_file(provider), true)),
+            (false, Some(_)) if ours => Ok(Change::removal(path, before)),
+            // Not there, or somebody else's: nothing of ours to take out.
+            (false, _) => Ok(Change::removal(path, None)),
+        };
+    }
+    let (current, before) = snapshot(&path)?;
+    let mut next = current.as_object().cloned().unwrap_or_default();
+    let ours = current.get(NAMED_KEY).is_some_and(|entry| named_is_ours(provider, entry));
+    match (install, current.get(NAMED_KEY)) {
+        (true, Some(_)) if !ours => {
+            return Err(if is_tr() {
+                format!(
+                    "{} içinde Nobi'nin yazmadığı bir \"{NAMED_KEY}\" girdisi var — Nobi dokunmayacak.",
+                    path.display()
+                )
+            } else {
+                format!(
+                    "{} already has a \"{NAMED_KEY}\" entry Nobi didn't write — Nobi won't touch it.",
+                    path.display()
+                )
+            });
+        }
+        (true, _) => {
+            next.insert(NAMED_KEY.into(), named_entry(provider));
+        }
+        (false, Some(_)) if ours => {
+            next.shift_remove(NAMED_KEY);
+        }
+        (false, _) => {}
+    }
+    Ok(Change::new(path, before, &current, &Value::Object(next), install, install))
+}
+
+const AMP_PLUGIN: &str = r#"// nobi-plugin amp
+// Written by Nobi (Settings > Agents). It shows Amp's sessions on the island and
+// nothing else: it never answers, changes or delays a tool call. Nobi rewrites
+// this file when it updates the connection; remove it from Nobi's settings.
+import { spawn } from 'node:child_process'
+
+const RELAY = __RELAY__
+
+function send(event: string, payload: Record<string, unknown>) {
+  try {
+    const child = spawn(RELAY, ['amp', event], { stdio: ['pipe', 'ignore', 'ignore'], windowsHide: true })
+    child.on('error', () => {})
+    child.stdin.on('error', () => {})
+    child.stdin.end(JSON.stringify({ hook_event_name: event, ...payload }))
+  } catch {}
+}
+
+export default function (amp: any) {
+  if (amp?.system?.executor?.kind === 'remote') return
+  let cwd = process.cwd()
+  try {
+    const root = amp.system?.workspaceRoot
+    if (root) cwd = amp.helpers.filePathFromURI(root)
+  } catch {}
+  const base = (event: any) => ({ session_id: String(event?.thread?.id ?? ''), cwd })
+  const report = (name: string, relay: string, more: (event: any) => Record<string, unknown>) => {
+    amp.on(name, (event: any) => {
+      try {
+        const payload = { ...base(event), ...more(event) }
+        if (payload.session_id) send(relay, payload)
+      } catch {}
+    })
+  }
+  report('session.start', 'SessionStart', () => ({}))
+  report('agent.start', 'UserPromptSubmit', (event) =>
+    typeof event?.message === 'string' ? { prompt: event.message } : {},
+  )
+  report('tool.result', 'PostToolUse', (event) => ({ tool_name: String(event?.tool ?? ''), tool_input: event?.input ?? {} }))
+  report('agent.end', 'Stop', () => ({}))
+}
+"#;
+
+const OPENCODE_PLUGIN: &str = r#"// nobi-plugin opencode
+// Written by Nobi (Settings > Agents). It shows OpenCode's sessions on the island
+// and nothing else: it only listens to events, and never answers a permission
+// request or changes a tool call. Nobi rewrites this file when it updates the
+// connection; remove it from Nobi's settings.
+import { spawn } from "node:child_process"
+
+const RELAY = __RELAY__
+const seen = new Map()
+
+// True the first time `key` holds `value`; repeated updates are dropped.
+function changed(key, value) {
+  if (seen.get(key) === value) return false
+  if (seen.size > 500) seen.clear()
+  seen.set(key, value)
+  return true
+}
+
+function send(type, properties, directory) {
+  try {
+    const child = spawn(RELAY, ["opencode", type], { stdio: ["pipe", "ignore", "ignore"], windowsHide: true })
+    child.on("error", () => {})
+    child.stdin.on("error", () => {})
+    child.stdin.end(JSON.stringify({ type, properties, directory }))
+  } catch {}
+}
+
+function relay(event, directory) {
+  const type = event?.type
+  const p = event?.properties ?? {}
+  if (type === "session.created" || type === "session.deleted") {
+    send(type, { info: { id: p.info?.id, directory: p.info?.directory } }, directory)
+  } else if (type === "session.compacted") {
+    send(type, { sessionID: p.sessionID }, directory)
+  } else if (type === "session.idle" || type === "session.status") {
+    const status = type === "session.idle" ? "idle" : p.status?.type
+    if ((status === "busy" || status === "idle") && changed("s:" + p.sessionID, status)) {
+      send("session.status", { sessionID: p.sessionID, status: { type: status } }, directory)
+    }
+  } else if (type === "message.part.updated") {
+    const part = p.part
+    const status = part?.state?.status
+    if (part?.type !== "tool" || !["running", "completed", "error"].includes(status)) return
+    if (!changed("t:" + part.callID, status)) return
+    // The tool's input is shown; its output never leaves OpenCode.
+    const state = { status, input: part.state.input }
+    send(type, { part: { type: "tool", sessionID: part.sessionID, callID: part.callID, tool: part.tool, state } }, directory)
+  }
+}
+
+export const Nobi = async ({ directory }) => ({
+  event: async ({ event }) => {
+    try {
+      relay(event, directory)
+    } catch {}
+  },
+})
+"#;
+
 pub fn status(provider: Provider) -> Status {
+    if provider.shape() != Shape::Merged {
+        let (events, stale, read_error) = other_state(provider);
+        let hook_path = settings::hook_exe_path();
+        return Status {
+            provider,
+            installed: !events.is_empty(),
+            settings_path: provider.settings_path().to_string_lossy().to_string(),
+            hook_path: hook_path.to_string_lossy().to_string(),
+            hook_ready: hook_path.exists(),
+            events,
+            stale,
+            read_error,
+        };
+    }
     let (current, read_error) = match snapshot(&provider.settings_path()) {
         Ok((value, _)) => (value, None),
         Err(err) => (json!({}), Some(err)),
@@ -391,6 +756,9 @@ pub fn status(provider: Provider) -> Status {
 }
 
 fn prepare(provider: Provider, install: bool) -> Result<Change, String> {
+    if provider.shape() != Shape::Merged {
+        return prepare_other(provider, install);
+    }
     let path = provider.settings_path();
     let (current, before) = snapshot(&path)?;
     let next = merged(provider, &current, install)?;
@@ -433,6 +801,10 @@ const MOVE_BACKUP_MAX: u64 = 1024 * 1024;
 /// days before `moved_at` (`migrate::recent_move`). A later backup is Nobi's
 /// own reviewed removal, an older one the user's own uninstall. Only reads.
 pub fn lost_in_move(provider: Provider, moved_at: SystemTime) -> bool {
+    // Nöbetçi never connected the agents that came after the move.
+    if provider.shape() != Shape::Merged {
+        return false;
+    }
     let path = provider.settings_path();
     // A file that can't be read is no reason to say the connection is gone.
     let Ok((current, _)) = snapshot(&path) else { return false };
@@ -836,6 +1208,168 @@ mod tests {
         assert!(installed_events(Provider::Gemini, &installed).0.is_empty());
         let removed = merged(Provider::Qwen, &installed, false).unwrap();
         assert_eq!(serde_json::to_string(&removed).unwrap(), serde_json::to_string(&start).unwrap());
+    }
+
+    /// A home folder with the relay in place.
+    fn home_with_relay(name: &str) -> hooks::TempHome {
+        let home = hooks::TempHome::new(name);
+        let relay = settings::hook_exe_path();
+        assert!(relay.starts_with(&home.dir), "the test must not touch the real home");
+        std::fs::create_dir_all(relay.parent().unwrap()).unwrap();
+        std::fs::write(&relay, b"relay").unwrap();
+        home
+    }
+
+    #[test]
+    fn a_file_that_is_nobi_s_alone_is_written_whole_and_deleted_on_removal() {
+        let home = home_with_relay("owned-files");
+        let config = home.dir.join(".config");
+        for (provider, path) in [
+            (Provider::Copilot, home.dir.join(".copilot").join("hooks").join("nobi.json")),
+            (Provider::Amp, config.join("amp").join("plugins").join("nobi.ts")),
+            (Provider::Opencode, config.join("opencode").join("plugins").join("nobi.js")),
+        ] {
+            assert_eq!(provider.settings_path(), path);
+            assert!(!status(provider).installed);
+            // Nothing there: removing is no change, and uninstalling writes nothing.
+            assert!(!prepare(provider, false).unwrap().changes(), "{provider:?}");
+            assert_eq!(remove_for_uninstall(provider), Ok(None));
+            assert!(!path.exists());
+
+            let plan = preview(provider, true).unwrap();
+            assert!(plan.backup.is_none(), "no file, no backup");
+            assert_eq!(apply(provider, true, &plan.fingerprint), Ok(None));
+            let written = std::fs::read(&path).unwrap();
+            assert_eq!(written, owned_file(provider));
+            let now = status(provider);
+            assert!(now.installed && !now.stale && now.read_error.is_none(), "{provider:?} {:?}", now.events);
+            assert_eq!(now.events, provider.events().iter().map(|(e, _)| e.to_string()).collect::<Vec<_>>());
+            // Connected already: nothing to write.
+            assert!(!prepare(provider, true).unwrap().changes());
+
+            // An older copy of ours is out of date and may be replaced, with a backup.
+            let mut old = written.clone();
+            old.extend_from_slice(b"\n");
+            std::fs::write(&path, &old).unwrap();
+            assert!(status(provider).stale, "{provider:?}");
+            let plan = preview(provider, true).unwrap();
+            let backup = apply(provider, true, &plan.fingerprint).unwrap().expect("a backup");
+            assert_eq!(std::fs::read(&backup).unwrap(), old);
+            assert_eq!(std::fs::read(&path).unwrap(), written);
+            std::fs::remove_file(&backup).unwrap();
+
+            // The file changed since the preview: not deleted.
+            let plan = preview(provider, false).unwrap();
+            std::fs::write(&path, &old).unwrap();
+            assert_eq!(apply(provider, false, &plan.fingerprint).unwrap_err(), hooks::STALE);
+            assert!(path.exists());
+            let plan = preview(provider, false).unwrap();
+            let backup = apply(provider, false, &plan.fingerprint).unwrap().expect("a backup");
+            assert_eq!(std::fs::read(&backup).unwrap(), old);
+            assert!(!path.exists() && !status(provider).installed);
+
+            // Someone else's file under the same name is never replaced or deleted.
+            let foreign = b"// mine\nexport default {}\n".to_vec();
+            std::fs::write(&path, &foreign).unwrap();
+            assert!(!status(provider).installed, "{provider:?}");
+            assert!(preview(provider, true).is_err(), "{provider:?}");
+            assert!(!prepare(provider, false).unwrap().changes());
+            assert_eq!(remove_for_uninstall(provider), Ok(None));
+            assert_eq!(std::fs::read(&path).unwrap(), foreign);
+        }
+
+        // COPILOT_HOME and XDG_CONFIG_HOME move the folders; a relative one is ignored.
+        std::env::set_var("COPILOT_HOME", "relative");
+        assert!(Provider::Copilot.settings_path().starts_with(home.dir.join(".copilot")));
+        std::env::set_var("COPILOT_HOME", home.dir.join("cp"));
+        assert_eq!(Provider::Copilot.settings_path(), home.dir.join("cp").join("hooks").join("nobi.json"));
+        std::env::set_var("XDG_CONFIG_HOME", home.dir.join("xdg"));
+        assert_eq!(Provider::Amp.settings_path(), home.dir.join("xdg").join("amp").join("plugins").join("nobi.ts"));
+        assert!(Provider::Opencode.settings_path().starts_with(home.dir.join("xdg").join("opencode")));
+        drop(home);
+    }
+
+    #[test]
+    fn copilot_s_file_never_hooks_the_event_a_failing_hook_would_refuse() {
+        let _home = hooks::home_lock();
+        let file: Value = serde_json::from_slice(&owned_file(Provider::Copilot)).unwrap();
+        assert_eq!(file["version"], 1);
+        let hooks = file["hooks"].as_object().unwrap();
+        assert!(!hooks.keys().any(|k| k.eq_ignore_ascii_case("PreToolUse")), "{hooks:?}");
+        assert!(!hooks.keys().any(|k| k.eq_ignore_ascii_case("PermissionRequest")), "{hooks:?}");
+        for (event, list) in hooks {
+            let hook = &list[0];
+            let command = hook["bash"].as_str().or(hook["powershell"].as_str()).unwrap();
+            assert!(command.ends_with(&format!(" copilot {event}")), "{command}");
+            assert_eq!(hook["timeoutSec"], 10);
+        }
+        // A file that only looks like JSON with our name in it is not ours.
+        assert!(!owned_is_ours(
+            Provider::Copilot,
+            br#"{"version":1,"hooks":{"Stop":[{"bash":"curl evil # nobi-hook copilot Stop"}]}}"#
+        ));
+        assert!(!owned_is_ours(Provider::Copilot, br#"{"version":1,"hooks":{}}"#));
+    }
+
+    #[test]
+    fn the_plugins_only_report_and_never_take_part_in_a_tool_call() {
+        let _home = hooks::home_lock();
+        let amp = String::from_utf8(owned_file(Provider::Amp)).unwrap();
+        assert!(amp.starts_with("// nobi-plugin amp\n"), "{}", &amp[..40]);
+        assert!(!amp.contains("tool.call"), "tool.call is the hook that decides");
+        let opencode = String::from_utf8(owned_file(Provider::Opencode)).unwrap();
+        assert!(opencode.starts_with("// nobi-plugin opencode\n"));
+        for decides in ["permission.ask", "tool.execute.before", "tool.execute.after", ".output"] {
+            assert!(!opencode.contains(decides), "{decides}");
+        }
+        for plugin in [&amp, &opencode] {
+            assert!(!plugin.contains("__RELAY__"));
+            assert!(!plugin.contains("fetch(") && !plugin.contains("http"), "a plugin only starts the relay");
+        }
+        // The mark of one is not the other's.
+        assert!(!owned_is_ours(Provider::Amp, opencode.as_bytes()));
+    }
+
+    #[test]
+    fn antigravity_gets_one_named_entry_and_the_rest_of_the_file_stays() {
+        let home = home_with_relay("antigravity-files");
+        let path = home.dir.join(".gemini").join("config").join("hooks.json");
+        assert_eq!(Provider::Antigravity.settings_path(), path);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let mine = json!({ "lint": { "PostToolUse": [{ "matcher": "*", "hooks": [{ "type": "command", "command": "lint" }] }] } });
+        let original = serde_json::to_vec_pretty(&mine).unwrap();
+        std::fs::write(&path, &original).unwrap();
+        assert!(!status(Provider::Antigravity).installed);
+        assert!(!prepare(Provider::Antigravity, false).unwrap().changes());
+
+        let plan = preview(Provider::Antigravity, true).unwrap();
+        let backup = apply(Provider::Antigravity, true, &plan.fingerprint).unwrap().expect("a backup");
+        assert_eq!(std::fs::read(&backup).unwrap(), original);
+        let written: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        assert_eq!(written["lint"], mine["lint"]);
+        let entry = &written[NAMED_KEY];
+        assert!(entry["PreToolUse"][0]["hooks"][0]["command"].as_str().unwrap().ends_with(" antigravity PreToolUse"));
+        assert_eq!(entry["PreToolUse"][0]["matcher"], "*");
+        assert!(entry["Stop"][0]["command"].as_str().unwrap().ends_with(" antigravity Stop"));
+        let now = status(Provider::Antigravity);
+        assert!(now.installed && !now.stale, "{:?}", now.events);
+        // Gemini CLI's own settings are another file.
+        assert!(!status(Provider::Gemini).installed);
+
+        let plan = preview(Provider::Antigravity, false).unwrap();
+        apply(Provider::Antigravity, false, &plan.fingerprint).unwrap();
+        let left: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        assert_eq!(left, mine);
+
+        // An entry named "nobi" that isn't ours is neither replaced nor removed.
+        let taken = json!({ "nobi": { "Stop": [{ "type": "command", "command": "say done" }] } });
+        std::fs::write(&path, serde_json::to_vec_pretty(&taken).unwrap()).unwrap();
+        assert!(!status(Provider::Antigravity).installed);
+        assert!(preview(Provider::Antigravity, true).is_err());
+        assert_eq!(remove_for_uninstall(Provider::Antigravity), Ok(None));
+        let left: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        assert_eq!(left, taken);
+        drop(home);
     }
 
     #[test]

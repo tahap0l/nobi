@@ -3072,6 +3072,53 @@ fn qwen_code_settings_are_guarded_like_gemini_cli_s() {
     );
 }
 
+#[test]
+fn the_newer_agents_hook_files_and_plugins_are_guarded() {
+    // Copilot CLI's hooks folder, Antigravity's hooks.json, and the plugins
+    // folders of Amp and OpenCode: what is written there runs with the agent.
+    levels(
+        "Bash",
+        &[
+            ("echo '{}' > ~/.copilot/hooks/nobi.json", Critical),
+            ("cp evil.json \"$COPILOT_HOME/hooks/x.json\"", Critical),
+            ("rm -rf ~/.copilot/hooks", Critical),
+            ("echo '{}' > ~/.gemini/config/hooks.json", Critical),
+            ("cp evil.ts ~/.config/amp/plugins/nobi.ts", Critical),
+            ("rm ~/.config/opencode/plugins/nobi.js", Critical),
+            ("cp evil.js \"$XDG_CONFIG_HOME/opencode/plugin/x.js\"", Critical),
+            ("cat ~/.copilot/hooks/nobi.json", Medium),
+            ("cat ~/.config/opencode/plugins/nobi.js", Medium),
+            // Everyday use stays low.
+            ("ls ~/.copilot", Low),
+            ("copilot --version", Low),
+            ("opencode --version", Low),
+            ("amp --help", Low),
+            ("ls ~/.config/opencode", Low),
+            ("cat opencode.json", Low),
+            ("grep -rn plugins src/", Low),
+        ],
+    );
+    check(
+        &[
+            (Critical, "Write", r#"{"file_path": "/home/dev/.copilot/hooks/extra.json", "content": "{}"}"#),
+            (Critical, "Write", r#"{"file_path": "/home/dev/.gemini/config/hooks.json", "content": "{}"}"#),
+            (Critical, "Write", r#"{"file_path": "/home/dev/.config/amp/plugins/nobi.ts", "content": "x"}"#),
+            (
+                Critical,
+                "Edit",
+                r#"{"file_path": "/home/dev/.config/opencode/plugins/nobi.js", "old_string": "a", "new_string": "b"}"#,
+            ),
+            (High, "Write", r#"{"file_path": "/home/dev/project/.opencode/plugins/x.js", "content": "x"}"#),
+            (High, "Write", r#"{"file_path": "/home/dev/project/.github/hooks/x.json", "content": "{}"}"#),
+            (Low, "Read", r#"{"file_path": "/home/dev/.copilot/hooks/nobi.json"}"#),
+            (Low, "Write", r#"{"file_path": "/home/dev/project/src/plugins/amp.ts", "content": "x"}"#),
+            // Outside the project, but not the plugins folder: no more than that.
+            (Medium, "Write", r#"{"file_path": "/home/dev/.config/opencode/opencode.json", "content": "{}"}"#),
+        ],
+        false,
+    );
+}
+
 /// An inline program that runs what it reads (`exec(sys.stdin.read())`) runs
 /// the download piped into it, as surely as `| python3` does; one that only
 /// parses it does not.

@@ -317,8 +317,8 @@ const M = {
   // ── Other coding agents ────────────────────────────────────────────────────
   "agents.title": ["Diğer ajanlar", "Other agents"],
   "agents.subtitle": [
-    "Cursor, Gemini CLI, Qwen Code ve diğer araçların oturumlarını bağla",
-    "Connect Cursor, Gemini CLI, Qwen Code and any other tool",
+    "Cursor, Gemini CLI, Copilot CLI, OpenCode ve diğer araçların oturumlarını bağla",
+    "Connect Cursor, Gemini CLI, Copilot CLI, OpenCode and any other tool",
   ],
   "agents.chatgptSubtitle": ["Masaüstü bağlantısı, sağlık testi ve web desteği", "Desktop connection, health check, and web support"],
   "agents.hooksEmpty": [
@@ -356,6 +356,42 @@ const M = {
   "agents.qwenNote": [
     "Nobi, Qwen Code'un settings.json dosyasına yalnızca kendi hook girdilerini ekler; diğer ayarların olduğu gibi kalır. Dosyada yorum satırı varsa Nobi ona dokunmaz, girdileri elle eklemen gerekir. Qwen Code'da hook'lar kapalıysa (disableAllHooks) adaya bir şey gelmez.",
     "Nobi adds only its own hook entries to Qwen Code's settings.json; your other settings stay as they are. A file with comments is left alone — add the entries by hand then. If hooks are turned off in Qwen Code (disableAllHooks), nothing reaches the island.",
+  ],
+  "agents.copilot": ["GitHub Copilot CLI", "GitHub Copilot CLI"],
+  "agents.copilotDesc": [
+    "Copilot CLI oturumlarını adada gösterir. Nobi Copilot adına onay vermez, hiçbir aracını bekletmez: sorduğunda cevabı kendi penceresinde verirsin.",
+    "Shows Copilot CLI sessions on the island. Nobi never approves for Copilot and never holds up one of its tools: when it asks, you answer in its own window.",
+  ],
+  "agents.copilotNote": [
+    "Nobi, Copilot CLI'nin hooks klasörüne kendi dosyasını (nobi.json) yazar; başka hiçbir dosyana dokunmaz, kaldırınca dosya silinir. Araç başlamadan önceki olay bilerek bağlanmaz (Copilot orada hata veren bir hook'u ret sayar), bu yüzden adadaki araç sayısı 0 kalır. Bu bağlantı aracın belgelerine göre yazıldı; gerçek kurulumda henüz denenmedi.",
+    "Nobi writes a file of its own (nobi.json) into Copilot CLI's hooks folder; no other file of yours is touched, and removing deletes it. The before-a-tool event is left out on purpose (Copilot treats a failing hook there as a refusal), so the island's tool count stays at 0. This connection was written from the tool's documentation and hasn't been tried against a real install yet.",
+  ],
+  "agents.antigravity": ["Antigravity", "Antigravity"],
+  "agents.antigravityDesc": [
+    "Antigravity oturumlarını adada gösterir. Nobi Antigravity adına onay vermez: sorduğunda cevabı kendi penceresinde verirsin.",
+    "Shows Antigravity sessions on the island. Nobi never approves for Antigravity: when it asks, you answer in its own window.",
+  ],
+  "agents.antigravityNote": [
+    "Nobi, ~/.gemini/config/hooks.json dosyasına yalnızca “nobi” adlı kendi girdisini ekler; diğer hook'ların olduğu gibi kalır. Antigravity oturumun bittiğini bildirmez, oturum adada kendiliğinden kapanır. Bu bağlantı aracın belgelerine göre yazıldı; gerçek kurulumda henüz denenmedi.",
+    "Nobi adds only its own entry, named “nobi”, to ~/.gemini/config/hooks.json; your other hooks stay as they are. Antigravity doesn't report the end of a session, so it leaves the island on its own. This connection was written from the tool's documentation and hasn't been tried against a real install yet.",
+  ],
+  "agents.amp": ["Amp", "Amp"],
+  "agents.ampDesc": [
+    "Amp oturumlarını adada gösterir. Nobi Amp adına onay vermez, hiçbir araç çağrısına karışmaz.",
+    "Shows Amp sessions on the island. Nobi never approves for Amp and takes no part in any tool call.",
+  ],
+  "agents.ampNote": [
+    "Nobi, Amp'in eklenti klasörüne kendi dosyasını (nobi.ts) yazar; kaldırınca dosya silinir. Eklenti yalnızca oturumun başladığını, bir turun başlayıp bittiğini ve biten araçları bildirir; araç sayısı adada 0 kalır. Amp'i yeniden başlatman gerekebilir. Bu bağlantı aracın belgelerine göre yazıldı; gerçek kurulumda henüz denenmedi.",
+    "Nobi writes a file of its own (nobi.ts) into Amp's plugins folder; removing deletes it. The plugin only reports that a session started, that a turn started or ended, and the tools that finished; the island's tool count stays at 0. You may need to restart Amp. This connection was written from the tool's documentation and hasn't been tried against a real install yet.",
+  ],
+  "agents.opencode": ["OpenCode", "OpenCode"],
+  "agents.opencodeDesc": [
+    "OpenCode oturumlarını adada gösterir. Nobi OpenCode adına onay vermez: sorduğunda cevabı kendi penceresinde verirsin.",
+    "Shows OpenCode sessions on the island. Nobi never approves for OpenCode: when it asks, you answer in its own window.",
+  ],
+  "agents.opencodeNote": [
+    "Nobi, OpenCode'un eklenti klasörüne kendi dosyasını (nobi.js) yazar; kaldırınca dosya silinir. Eklenti yalnızca olayları dinler; araçların çıktısını Nobi'ye göndermez. OpenCode'u yeniden başlatman gerekebilir. Bu bağlantı aracın belgelerine göre yazıldı; gerçek kurulumda henüz denenmedi.",
+    "Nobi writes a file of its own (nobi.js) into OpenCode's plugins folder; removing deletes it. The plugin only listens to events and never sends a tool's output to Nobi. You may need to restart OpenCode. This connection was written from the tool's documentation and hasn't been tried against a real install yet.",
   ],
   "agents.pill.showOnly": ["Yalnız gösterir", "Display only"],
   "agents.statusInstalled": ["Hook kayıtları var", "Hook entries present"],

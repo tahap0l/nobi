@@ -183,8 +183,8 @@ const COMMAND: MockRule[] = [
   r(
     "agent_hooks",
     "critical",
-    "Codex, Cursor, Gemini veya Qwen hook/onay ayarlarını değiştiriyor",
-    "Changes Codex, Cursor, Gemini or Qwen hook or approval settings",
+    "Bir kodlama ajanının hook, eklenti veya onay ayarlarını değiştiriyor",
+    "Changes a coding agent's hook, plugin or approval settings",
     /(>|\btee\b|set-content|out-file|add-content|\bcp\b|\bcopy\b|\bmv\b|\bmove\b|sed\s+-i)[^\n;&|]*\.(codex|cursor)[\\/]+(hooks\.json|config\.toml)/i,
   ),
   r("ssh", "critical", "SSH erişim anahtarlarına dokunuyor", "Touches SSH authorized keys", /authorized_keys/i),
@@ -449,8 +449,8 @@ const WRITE_PATH: MockRule[] = [
   r(
     "agent_hooks",
     "critical",
-    "Codex, Cursor, Gemini veya Qwen hook/onay ayarlarını değiştiriyor",
-    "Changes Codex, Cursor, Gemini or Qwen hook or approval settings",
+    "Bir kodlama ajanının hook, eklenti veya onay ayarlarını değiştiriyor",
+    "Changes a coding agent's hook, plugin or approval settings",
     /(^|[\\/])\.(codex|cursor)[\\/]hooks\.json$|(^|[\\/])\.codex[\\/]config\.toml$/i,
   ),
   r("ssh", "critical", "SSH anahtarı / erişim dosyası", "SSH key or access file", /[\\/]\.ssh[\\/]|authorized_keys/i),
@@ -1650,10 +1650,15 @@ export function createMockApi(): Api {
     .split(",")
     .filter((p): p is AgentProvider => p === "codex" || p === "cursor");
   /** Gemini CLI's and Qwen Code's hooks are in their settings.json, the others' in a hooks.json of their own. */
-  const agentFile = (provider: AgentProvider) =>
-    provider === "gemini" || provider === "qwen"
-      ? `${HOME}\\.${provider}\\settings.json`
-      : `${HOME}\\.${provider}\\hooks.json`;
+  const AGENT_FILES: Partial<Record<AgentProvider, string>> = {
+    gemini: ".gemini\\settings.json",
+    qwen: ".qwen\\settings.json",
+    copilot: ".copilot\\hooks\\nobi.json",
+    antigravity: ".gemini\\config\\hooks.json",
+    amp: ".config\\amp\\plugins\\nobi.ts",
+    opencode: ".config\\opencode\\plugins\\nobi.js",
+  };
+  const agentFile = (provider: AgentProvider) => `${HOME}\\${AGENT_FILES[provider] ?? `.${provider}\\hooks.json`}`;
   const agentStatuses = new Map<AgentProvider, AgentHookStatus>();
   const agentStatus = (provider: AgentProvider): AgentHookStatus => {
     const existing = agentStatuses.get(provider);
@@ -1713,6 +1718,28 @@ export function createMockApi(): Api {
       "SubagentStop",
       "PreCompact",
       "PostCompact",
+    ],
+    copilot: [
+      "SessionStart",
+      "SessionEnd",
+      "UserPromptSubmit",
+      "PostToolUse",
+      "PostToolUseFailure",
+      "Stop",
+      "SubagentStop",
+      "PreCompact",
+    ],
+    antigravity: ["SessionStart", "PreInvocation", "PreToolUse", "PostToolUse", "Stop"],
+    amp: ["SessionStart", "UserPromptSubmit", "PostToolUse", "Stop"],
+    opencode: [
+      "SessionStart",
+      "SessionEnd",
+      "UserPromptSubmit",
+      "PreToolUse",
+      "PostToolUse",
+      "PostToolUseFailure",
+      "PostCompact",
+      "Stop",
     ],
   };
   /** What connecting (or removing) an agent would change in its hooks file. */
