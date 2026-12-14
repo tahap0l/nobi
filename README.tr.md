@@ -571,6 +571,11 @@ Ardından **Ayarlar → Claude Code** sayfasında **Sağlık testi**'ne bas: rel
 çalıştırdığı gibi çalıştırır ve bir ping'in gidiş-dönüş süresini ölçer. Claude
 Code hook'ları oturum başlarken okur; o sırada açık olan oturumları yeniden başlat.
 
+Nobi yalnızca Claude Code'u göstermez. Kullandığın ajanı aç:
+
+<details>
+<summary><b>ChatGPT Work, Codex ve Cursor</b></summary>
+
 Yerel ChatGPT Work ve Codex'i bağlamak için **Ayarlar → ChatGPT**, Cursor, Gemini CLI ve Qwen Code
 için **Ayarlar → Diğer ajanlar** sayfasını aç. **Bağla…** ile ayar dosyasındaki farkı incele ve
 onayla.
@@ -588,6 +593,11 @@ süre dolduysa) Cursor sana kendisi sorar; Cursor'un komutu engellemesi yalnız 
 kuruludur. Mesajlar oturum akışında görünür; ajan hook'ları gönderilen metni alıcıya ulaşmadan
 değiştiremez.
 
+</details>
+
+<details>
+<summary><b>Gemini CLI (yalnızca gösterilir)</b></summary>
+
 **Gemini CLI** de aynı yoldan, kendi `settings.json` dosyası üzerinden bağlanır (`~/.gemini` içinde
 ya da `$GEMINI_CLI_HOME` içindeki `.gemini` klasöründe): Nobi oturum, mesaj, araç, sıkıştırma ve
 bildirim olaylarına `nobi` adlı bir hook ekler, diğer ayarları olduğu gibi bırakır. İçinde yorum
@@ -596,6 +606,11 @@ mesajları ve araç çağrıları adada görünür; Gemini kendi penceresinde on
 söyler ve istek geçmişe Gemini'ye bırakılmış olarak yazılır. Nobi Gemini CLI adına hiçbir zaman
 cevap vermez: hook'ları her zaman "karar yok" alır ve uygulamayı hiç beklemez. Gemini CLI hook'ları
 açılışta okur; `/hooks` komutu onları listeler.
+
+</details>
+
+<details>
+<summary><b>Qwen Code (yalnızca gösterilir)</b></summary>
 
 **Qwen Code** da aynı yoldan, kendi `settings.json` dosyası üzerinden bağlanır (`~/.qwen` içinde ya
 da mutlak bir yola ayarlıysa `QWEN_HOME`'un gösterdiği klasörde): farkı inceleyip onaylarsın, Nobi
@@ -606,6 +621,11 @@ olarak yazılır ve onayı Qwen'in kendi penceresinde verirsin. Nobi Qwen Code a
 cevap vermez: hook'ları uygulamayı hiç beklemez ve karar almaz — relay sessiz kalır. Qwen Code'da
 hook'lar kapalıysa (`disableAllHooks` ayarı) adaya hiçbir şey ulaşmaz. Bağlantı, Qwen Code'un resmî
 belgelerine ve kaynak koduna göre yazıldı; henüz çalışan bir Qwen Code ile denenmedi.
+
+</details>
+
+<details>
+<summary><b>Başka bir araç, <code>--agent</code> ile (yalnızca gösterilir)</b></summary>
 
 Olaylarında bir komut çalıştırabilen **başka bir araç** (Ayarlar → Diğer ajanlar) da oturumlarını
 gösterebilir: olay adının önüne `--agent <ad>` yaz, olayın JSON'unu stdin'den ver ya da hiçbir şey
@@ -620,6 +640,8 @@ bırakıldı" olarak yazılır. Terminalden denemek için:
 ```bash
 echo '{"cwd":"/tmp/demo","prompt":"merhaba"}' | nobi-hook --agent arac-adi UserPromptSubmit
 ```
+
+</details>
 
 ## Kullanım
 
@@ -864,7 +886,8 @@ bir reddetme kuralı karar verir (kural test alanındaki not ikisinin de adını
 | **Her zaman sordurabilir** | Güvenilir bir projenin ya da oturum izninin geçireceği yerde bile. |
 | **Yeniden puanlayabilir** | Seviyeyi DÜŞÜK'ten KRİTİK'e kadar ayarlar — yanlış alarmlar için kullanışlı. KRİTİK bir bulgu asla YÜKSEK'in altına inmez, yani yine basılı tutman gerekir. Motorun kendisinin YÜKSEK ya da KRİTİK bulduğu bir istek, kural seviyesini düşürse bile asla otomatik onaylanmaz: tek tıkla onaylanır hâle gelir, sessizce geçmez. |
 
-Desenler nasıl eşleşir:
+<details>
+<summary><b>Desenler nasıl eşleşir</b></summary>
 
 - **İle başlar** bir kelime sınırında biter: `npm test`, `npm test -- --watch` ile eşleşir,
   `npm testing` ile eşleşmez.
@@ -913,6 +936,8 @@ Desenler nasıl eşleşir:
   başına da eşleşir — yazıldığı gibi, vardığı yerde ve yukarıdaki başka yazılışlarıyla — böylece
   `/etc/*`, `{"path": "/work/app/../../etc/hosts"}` isteğini yakalar. Boş desenli bir kural,
   eskisi gibi aracın her isteğini kapsar.
+
+</details>
 
 Şablonlar iyi bir başlangıç: `npm test`'e ve salt okuyan git komutlarına izin ver, force push'u
 ve paket yayınlamayı yasakla, Claude'un `.env` dosyalarını Read ile okumasını engelle (başka
@@ -1215,7 +1240,8 @@ npm run pack:mac     # macOS disk görüntüsü (universal), release/ klasörün
 npm run pack:linux   # .deb ve AppImage, release/ klasörüne
 ```
 
-Geliştirme sunucusu çalışırken:
+<details>
+<summary><b>Geliştirme sunucusundaki demo sayfaları</b></summary>
 
 - `http://127.0.0.1:1420/?demo=critical` adayı sahte oturumlar ve isteklerle gösterir. Diğer
   demolar: `low`, `medium`, `write`, `hidden`, `deny-menu`, `batch`, `review`, `question`, `plan`,
@@ -1234,6 +1260,8 @@ Geliştirme sunucusu çalışırken:
 - Dili seçmek için `&lang=tr` ya da `&lang=en` ekle. Ayarlar'da `&platform=macos` ya da
   `&platform=linux` Mac ya da Linux metinlerini gösterir.
 - Tarayıcı konsolunda `nobi.inject({ … })` adaya sahte bir hook olayı gönderir.
+
+</details>
 
 <details>
 <summary><b>Proje yapısı</b></summary>

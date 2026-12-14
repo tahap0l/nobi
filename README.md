@@ -566,6 +566,11 @@ Then press **Health check** in **Settings → Claude Code**: it runs the relay e
 Claude Code would and times a ping through it. Claude Code reads hooks when a session
 starts, so restart any session that was already running.
 
+Claude Code is not the only agent Nobi can show. Open the one you use:
+
+<details>
+<summary><b>ChatGPT Work, Codex and Cursor</b></summary>
+
 Open **Settings → ChatGPT** to connect local ChatGPT Work and Codex, or **Settings → Other agents**
 for Cursor, Gemini CLI and Qwen Code. Choose **Connect…**, review the settings-file diff and
 confirm. In ChatGPT desktop, review and trust the Nobi hooks in **Settings → Hooks**. If the list
@@ -581,6 +586,11 @@ you itself; only a relay that can't run at all makes Cursor block the command, b
 permission hooks are fail-closed. Prompt text is shown in the timeline, but the agent hooks cannot
 rewrite it before the agent receives it.
 
+</details>
+
+<details>
+<summary><b>Gemini CLI (shown only)</b></summary>
+
 **Gemini CLI** connects the same way, through its own `settings.json` (in `~/.gemini`, or in the
 `.gemini` folder inside `$GEMINI_CLI_HOME`): Nobi adds a hook named `nobi` to the session, prompt,
 tool, compression and notification events and leaves every other setting as it is. A file with
@@ -589,6 +599,11 @@ tool calls show on the island; when Gemini asks you to approve something in its 
 island says so and the request goes in the history as left to Gemini. Nobi never answers for
 Gemini CLI: its hooks always get "no decision" and never wait for the app. Gemini CLI reads its
 hooks when it starts, and `/hooks` lists them.
+
+</details>
+
+<details>
+<summary><b>Qwen Code (shown only)</b></summary>
 
 **Qwen Code** connects the same way, through its own `settings.json` (in `~/.qwen`, or in the
 folder `QWEN_HOME` names when it is set to an absolute path): review the diff and confirm, and Nobi
@@ -599,6 +614,11 @@ to Qwen, and you approve it in Qwen's own window. Nobi never answers for Qwen Co
 wait for the app and get no decision — the relay stays silent. If hooks are switched off in Qwen
 Code (its `disableAllHooks` setting), nothing reaches the island. The integration follows Qwen
 Code's official documentation and source; it has not been run against a live Qwen Code yet.
+
+</details>
+
+<details>
+<summary><b>Any other tool, with <code>--agent</code> (shown only)</b></summary>
 
 **Any other tool** (Settings → Other agents) that can run a command on its events can show its
 sessions too: put `--agent <name>` before the event name and pass the event's JSON on stdin, or
@@ -613,6 +633,8 @@ as "left to the agent". To try it from a terminal:
 ```bash
 echo '{"cwd":"/tmp/demo","prompt":"hello"}' | nobi-hook --agent my-tool UserPromptSubmit
 ```
+
+</details>
 
 ## Using it
 
@@ -850,7 +872,8 @@ decides (the rule tester's note names both).
 | **Always ask** | Even where a trusted project or a session grant would have let it through. |
 | **Re-score** | Set the level from LOW to CRITICAL — useful for a false alarm. A CRITICAL finding never drops below HIGH, so it still needs a hold. A request the engine itself scored HIGH or CRITICAL is never approved automatically, even after a rule lowers it: it becomes a plain click, not a silent pass. |
 
-How patterns match:
+<details>
+<summary><b>How patterns match</b></summary>
 
 - **Starts with** ends at a word boundary: `npm test` matches `npm test -- --watch`, not
   `npm testing`.
@@ -895,6 +918,8 @@ How patterns match:
   rules also match each path in the arguments on its own — as written, where it leads and in the
   other spellings above — so `/etc/*` catches `{"path": "/work/app/../../etc/hosts"}`. A rule with
   an empty pattern covers every call of its tool, as before.
+
+</details>
 
 The templates are a good start: allow `npm test` and read-only git commands, forbid
 force pushes and package publishing, stop Claude reading `.env` files with Read (other ways in
@@ -1191,7 +1216,8 @@ npm run pack:mac     # the macOS disk image (universal), into release/
 npm run pack:linux   # the .deb and the AppImage, into release/
 ```
 
-With the dev server running:
+<details>
+<summary><b>Demo pages on the dev server</b></summary>
 
 - `http://127.0.0.1:1420/?demo=critical` shows the island with fake sessions and requests. Other
   demos: `low`, `medium`, `write`, `hidden`, `deny-menu`, `batch`, `review`, `question`, `plan`,
@@ -1208,6 +1234,8 @@ With the dev server running:
 - Add `&lang=en` or `&lang=tr` to pick the language. In Settings, `&platform=macos` or
   `&platform=linux` shows the Mac or Linux wording.
 - In the browser console, `nobi.inject({ … })` feeds the island a fake hook event.
+
+</details>
 
 <details>
 <summary><b>Project layout</b></summary>
