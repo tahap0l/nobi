@@ -1159,11 +1159,12 @@ impl TempHome {
             "CLAUDE_CONFIG_DIR",
             "CODEX_HOME",
             "GEMINI_CLI_HOME",
+            "QWEN_HOME",
         ];
         let saved = vars.iter().map(|v| (*v, std::env::var_os(v))).collect();
         std::env::set_var(if cfg!(windows) { "USERPROFILE" } else { "HOME" }, &dir);
         std::env::set_var("LOCALAPPDATA", &dir);
-        for var in ["XDG_DATA_HOME", "CLAUDE_CONFIG_DIR", "CODEX_HOME", "GEMINI_CLI_HOME"] {
+        for var in ["XDG_DATA_HOME", "CLAUDE_CONFIG_DIR", "CODEX_HOME", "GEMINI_CLI_HOME", "QWEN_HOME"] {
             std::env::remove_var(var);
         }
         TempHome { dir, saved, _lock: lock }

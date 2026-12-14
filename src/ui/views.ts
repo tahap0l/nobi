@@ -10,6 +10,8 @@ import type { OwlEmote, OwlMood } from "../baykus/owl";
 import {
   IslandBridge, type Anchor, type DecisionOptions, type InteractiveResponse, type RiskAssessment, type RiskLevel,
 } from "../core/bridge";
+import { findOverlap } from "../core/file-overlap";
+import { queueSummary } from "../core/queue-summary";
 import { busiestDay } from "../core/recap";
 import { Sound } from "../core/sound";
 import {
@@ -24,10 +26,11 @@ import { reveal as appendRevealed } from "./island-reveal";
 import { accelText } from "./keys";
 import { LEVEL_LABEL } from "./labels";
 import { SPARK_ICON, buildAssistant } from "./assistant";
-import { changeList, limitChip, limitSummary, usageView } from "./interactive";
+import { changeList, diffView, limitChip, limitSummary, usageView } from "./interactive";
 import { planView } from "./plan";
 import { questionForm, type QuestionForm } from "./questions";
 import { findingMarks, prettyJson, type Shown } from "./target-box";
+import { turnLine, turnParts } from "./turn-line";
 import { buildWidgets, compactWidgetSummary, widgetHeight } from "./widgets";
 
 export interface ViewHost {
@@ -546,6 +549,7 @@ function buildSession(actions: ViewActions): ViewHost {
   const state = h("span", { class: "session-state" });
   const meta = h("div", { class: "detail-meta" });
   const usageSlot = h("div", { class: "detail-usage" });
+  const turnSlot = h("div", { class: "detail-turn" });
   const changesSlot = h("div", { class: "detail-changes" });
   const timeline = h("ol", { class: "timeline" });
   const openDiffs = new Set<string>();
@@ -574,6 +578,7 @@ function buildSession(actions: ViewActions): ViewHost {
       forgetBtn,
     ),
     meta,
+    turnSlot,
     usageSlot,
     changesSlot,
     timeline,
@@ -631,9 +636,17 @@ function buildSession(actions: ViewActions): ViewHost {
 
       // Every step's text is in the key: an earlier one can change too (an answer
       // that turned out undelivered, C-21).
-      const next = `${s.steps.length}:${s.steps.map((st) => st.text).join("\u0001")}:${s.tools}:${s.approved}:${s.denied}:${s.subagents.size}:${s.usage?.at ?? 0}:${State.limits?.at ?? 0}:${s.changes[0]?.t ?? 0}:${[...openDiffs].join("|")}`;
+      const next = `${s.steps.length}:${s.steps.map((st) => st.text).join("\u0001")}:${s.tools}:${s.approved}:${s.denied}:${s.subagents.size}:${s.usage?.at ?? 0}:${State.limits?.at ?? 0}:${s.changes[0]?.t ?? 0}:${[...openDiffs].join("|")}:${s.lastTurn ? turnLine(s.lastTurn) : ""}`;
       if (next === key) return;
       key = next;
+      turnSlot.replaceChildren(
+        ...(s.lastTurn
+          ? [
+              h("span", { class: "turn-title", text: t("turn.title") }),
+              ...turnParts(s.lastTurn).map((text) => h("span", { class: "turn-chip", text })),
+            ]
+          : []),
+      );
       const usage = usageView(s.usage, State.limits);
       usageSlot.replaceChildren(...(usage ? [usage] : []));
       changesSlot.replaceChildren(
@@ -869,7 +882,16 @@ function buildApproval(actions: ViewActions): ViewHost {
   const pagePos = h("span", { class: "pager-pos" });
   const pager = h("span", { class: "appr-pager" }, prevBtn, pagePos, nextBtn);
   const timer = h("span", { class: "appr-timer" });
-  const head = h("div", { class: "appr-head" }, chip, who, pager, timer);
+  const head = h("div", { class: "appr-head", tabindex: -1 }, chip, who, pager, timer);
+  // A riskier request waits behind this card: said in words, with one button
+  // that opens it. It only turns the page — nothing is answered by it.
+  const jumpText = h("span", { class: "appr-jump-text" });
+  const jumpLabel = h("span");
+  const jumpBtn = h("button", { class: "appr-jump-btn", type: "button" }, jumpLabel, icon(ICON.forward, 12));
+  const jumpRow = h("div", { class: "appr-jump", hidden: true }, icon(ICON.alert, 13), jumpText, jumpBtn);
+  /** The request the button was painted for: a click opens that one or nothing. */
+  let jumpTarget: string | null = null;
+  let jumpKey = "";
 
   // ── Above the body: the click-guard warning, and a request that came cut ──
   const warning = h("div", { class: "appr-warning", role: "alert" });
@@ -895,6 +917,32 @@ function buildApproval(actions: ViewActions): ViewHost {
   const previewCue = scrollCue(preview, underBodyCue(preview));
   const previewBox = h("div", { class: "appr-box appr-preview-box" }, preview, previewCue.el);
   const findings = h("ul", { class: "appr-findings" });
+  // Another session changed the same file a moment ago (file-overlap.ts):
+  // said under the path, with that session's last diff one click away. It
+  // informs only — no level, rule or decision reads it.
+  const overlapText = h("span", { class: "overlap-text" });
+  const overlapPath = h("div", { class: "overlap-path" });
+  const overlapPanel = h("div", { class: "overlap-panel", id: "appr-overlap-panel", hidden: true });
+  const overlapToggle = h("button", {
+    class: "overlap-toggle",
+    type: "button",
+    "aria-expanded": "false",
+    "aria-controls": "appr-overlap-panel",
+  });
+  const overlapNote = h(
+    "div",
+    { class: "appr-overlap", role: "note", hidden: true },
+    h("div", { class: "overlap-line" }, icon(ICON.info, 13), overlapText),
+    overlapPath,
+    h("div", { class: "overlap-scope", text: t("ap.overlapScope") }),
+    overlapToggle,
+    overlapPanel,
+  );
+  const nowLabel = h("div", { class: "overlap-label", text: t("ap.overlapNow"), hidden: true });
+  /** Which change the notice is about (session, time, how many more); "" for none. */
+  let overlapKey = "";
+  let overlapAt = 0;
+  let overlapOpen = false;
   const standard = h(
     "div",
     { class: "appr-standard" },
@@ -902,6 +950,8 @@ function buildApproval(actions: ViewActions): ViewHost {
     project,
     kind,
     h("div", { class: "appr-box" }, target, targetCue.el),
+    overlapNote,
+    nowLabel,
     previewBox,
     findings,
   );
@@ -1034,6 +1084,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     "div",
     { class: "view view-approval" },
     head,
+    jumpRow,
     warning,
     cutBanner,
     scroller,
@@ -1256,7 +1307,8 @@ function buildApproval(actions: ViewActions): ViewHost {
    * The menu would hold nothing: Settings can drop every reason, and Codex and
    * Cursor take no "Deny and stop". Then there is no chevron, only Deny.
    */
-  const menuEmpty = (a: Approval | null) => !canStop(a) && !State.settings.denyReasons.length;
+  const menuEmpty = (a: Approval | null) =>
+    !canStop(a) && !State.settings.denyReasons.length && !(a !== null && a === shown && overlapKey);
   const menuOpen = () => denyMenu.classList.contains("open");
   const closeMenu = (focusButton: boolean) => {
     if (!menuOpen()) return;
@@ -1291,6 +1343,9 @@ function buildApproval(actions: ViewActions): ViewHost {
     denyMenu.replaceChildren(
       h("div", { class: "menu-title", text: menuTitle }),
       ...State.settings.denyReasons.map((reason) => menuItem(reason, { message: reason })),
+      // Only on a card with the notice, and only these fixed words: nothing of
+      // the other session (its name, path or content) goes to the agent.
+      ...(overlapKey ? [menuItem(t("ap.overlapReread"), { message: t("ap.overlapReread") })] : []),
       ...(stoppable
         ? [
             h("div", { class: "menu-sep", role: "separator" }),
@@ -1529,6 +1584,82 @@ function buildApproval(actions: ViewActions): ViewHost {
   };
   prevBtn.addEventListener("click", () => page(-1));
   nextBtn.addEventListener("click", () => page(1));
+  jumpBtn.addEventListener("click", () => {
+    // Asked again at the click: if the request it was painted for is gone, or
+    // is no longer the one to go to, the click opens nothing — it is never
+    // passed on to another request.
+    const jump = shown ? queueSummary(inArrivalOrder(), shown.requestId).jump : null;
+    if (!jump || jump.requestId !== jumpTarget) {
+      State.notify();
+      return;
+    }
+    const focused = document.activeElement === jumpBtn;
+    bringToFront(jump.requestId);
+    // The button goes with the old card: the focus moves to the new card's
+    // head, never onto a button that decides.
+    if (focused) head.focus();
+  });
+
+  /** The words of the notice; the time in them moves on with the card's tick. */
+  const paintOverlapText = (name: string, others: number, at: number) => {
+    const text =
+      t("ap.overlap", { name, ago: ago(Date.now() - at) }) + (others > 0 ? ` · ${t("ap.overlapOthers", { n: others })}` : "");
+    if (overlapText.textContent !== text) overlapText.textContent = text;
+  };
+  const paintOverlapOpen = () => {
+    overlapPanel.hidden = !overlapOpen;
+    nowLabel.hidden = !overlapOpen || previewBox.hidden;
+    overlapToggle.setAttribute("aria-expanded", String(overlapOpen));
+    overlapToggle.textContent = t(overlapOpen ? "ap.overlapHide" : "ap.overlapShow");
+  };
+  /**
+   * Looks for the notice of the card on screen again. When it is about another
+   * change than before, or about none any more, the old one is taken down —
+   * diff closed — and, on a card that was already up, the buttons wait again
+   * and a hold starts over: the card under the pointer has changed.
+   */
+  const syncOverlap = (a: Approval, fresh: boolean) => {
+    const found = findOverlap(a, State.sessions, Date.now());
+    const key = found ? `${found.session.id}|${found.change.t}|${found.others}` : "";
+    // Another card: nothing of the last one's notice stays, an open diff least of all.
+    if (key === overlapKey && !(fresh && overlapOpen)) {
+      if (found) paintOverlapText(found.session.name, found.others, found.change.t);
+      return;
+    }
+    overlapKey = key;
+    overlapOpen = false;
+    overlapNote.hidden = !found;
+    overlapPanel.replaceChildren();
+    overlapPath.replaceChildren();
+    if (found) {
+      const c = found.change;
+      overlapAt = c.t;
+      paintOverlapText(found.session.name, found.others, c.t);
+      overlapText.title = new Date(c.t).toLocaleTimeString();
+      appendRevealed(overlapPath, c.file);
+      overlapPath.title = c.file;
+      const size = c.last ? ` · +${c.last.added} −${c.last.removed}` : "";
+      overlapPanel.append(
+        h("div", { class: "overlap-label", text: `${t("ap.overlapPrev")}${size}` }),
+        c.diff ? diffView(c) : h("div", { class: "overlap-missing", text: t("ap.overlapNoDiff") }),
+        h("div", { class: "overlap-scope", text: t("ap.overlapScopeMore") }),
+      );
+    }
+    paintOverlapOpen();
+    closeMenu(false);
+    refit = true;
+    if (!fresh) {
+      if (holdStart) holdReset();
+      arm();
+    }
+  };
+  overlapToggle.addEventListener("click", () => {
+    if (!overlapKey) return;
+    overlapOpen = !overlapOpen;
+    paintOverlapOpen();
+    refit = true;
+    State.notify();
+  });
 
   batchBtn.addEventListener("click", (e) => {
     const v = verdict(e, batchBtn);
@@ -1960,6 +2091,7 @@ function buildApproval(actions: ViewActions): ViewHost {
         return;
       }
       el.classList.remove("over");
+      const fresh = a !== shown;
       if (a !== shown) {
         const handOver = shown !== null;
         shown = a;
@@ -1970,6 +2102,7 @@ function buildApproval(actions: ViewActions): ViewHost {
         // the same card, laid out without Allow.
         render(a, false);
       }
+      syncOverlap(a, fresh);
       paintDenyMore(a);
       // Answers kept for requests that are gone go with them.
       for (const id of [...forms.keys(), ...planNotes.keys()]) {
@@ -1987,6 +2120,22 @@ function buildApproval(actions: ViewActions): ViewHost {
       pager.title = t("ap.pagerTitle", { n: list.length });
       prevBtn.disabled = pos <= 0;
       nextBtn.disabled = pos >= list.length - 1;
+
+      // A riskier request behind this card: how many, and the way to the oldest.
+      const queue = queueSummary(list, a.requestId);
+      jumpTarget = queue.jump?.requestId ?? null;
+      const nextJumpKey = queue.jump ? `${queue.jump.requestId}|${queue.level}|${queue.count}` : "";
+      if (nextJumpKey !== jumpKey) {
+        jumpKey = nextJumpKey;
+        jumpRow.hidden = !queue.jump;
+        if (queue.jump) {
+          const critical = queue.jump.level === "critical";
+          jumpRow.dataset.level = queue.jump.level;
+          jumpText.textContent = t(critical ? "ap.waitCritical" : "ap.waitHigh", { n: queue.count });
+          jumpLabel.textContent = t(critical ? "ap.jumpCritical" : "ap.jumpHigh");
+        }
+        refit = true;
+      }
 
       // The batch tray lists what its one click would allow — low by every
       // count (C-2), and shown whole on its row — and says what is left out:
@@ -2037,6 +2186,14 @@ function buildApproval(actions: ViewActions): ViewHost {
     tick() {
       if (!shown) return;
       paintTimer();
+      // The notice ages with the card's own tick, and leaves once its change is
+      // older than the window: sync() takes it down.
+      if (overlapKey) {
+        const found = findOverlap(shown, State.sessions, Date.now());
+        const key = found ? `${found.session.id}|${found.change.t}|${found.others}` : "";
+        if (key !== overlapKey) State.notify();
+        else if (found) paintOverlapText(found.session.name, found.others, overlapAt);
+      }
       if (note && note.until <= Date.now()) State.notify();
       watchLayout();
     },
@@ -2180,12 +2337,14 @@ const PILL_MINIS = 4;
 
 export function buildCompact(): { el: HTMLElement; sync(): void } {
   const text = h("span", { class: "compact-text" });
+  // A HIGH or CRITICAL request waits: an icon next to the words, not colour alone.
+  const risk = h("span", { class: "compact-risk", "aria-hidden": "true", hidden: true }, icon(ICON.alert, 12));
   const quiet = h("span", { class: "compact-quiet", title: t("cp.quiet") }, icon(ICON.moon, 12));
   const row = h("span", { class: "compact-minis" });
   const more = h("span", { class: "compact-more", hidden: true });
   // A plan window close to its cap (limits.ts PILL_FROM): seen without opening.
   const limit = h("span", { class: "compact-limit", hidden: true });
-  const el = h("div", { id: "compact" }, text, limit, quiet, row, more);
+  const el = h("div", { id: "compact" }, risk, text, limit, quiet, row, more);
   let key = "";
   const summary = compactWidgetSummary(() => { if (el.isConnected) compact.sync(); });
   const compact = {
@@ -2203,8 +2362,16 @@ export function buildCompact(): { el: HTMLElement; sync(): void } {
       // is what the pill shows: the media player is read for nothing otherwise.
       if (waiting) {
         // A waiting request outranks any passing message.
-        msg = waiting === 1 ? t("cp.waitingOne") : t("cp.waitingMany", { n: waiting });
-        tone = needsHold(State.approvals[0].risk.level) ? "error" : "warn";
+        // The whole queue speaks, not just the card at its front: a critical
+        // request behind a low one is said here (queue-summary.ts).
+        const queue = queueSummary(State.approvals, null);
+        if (queue.level) {
+          msg = t(queue.level === "critical" ? "cp.queueCritical" : "cp.queueHigh", { n: queue.total, k: queue.count });
+          tone = "error";
+        } else {
+          msg = waiting === 1 ? t("cp.waitingOne") : t("cp.waitingMany", { n: waiting });
+          tone = "warn";
+        }
       } else if (flash) {
         msg = flash.text;
         tone = flash.tone;
@@ -2221,6 +2388,7 @@ export function buildCompact(): { el: HTMLElement; sync(): void } {
       // A long message is cut at the pill's edge: the whole of it on hover.
       if (text.title !== msg) text.title = msg;
       text.dataset.tone = tone;
+      risk.hidden = !(waiting && tone === "error");
       quiet.style.display = State.isQuiet ? "" : "none";
       const chip = limitChip(State.limits, now);
       limit.hidden = !chip;

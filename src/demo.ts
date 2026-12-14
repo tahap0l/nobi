@@ -110,6 +110,67 @@ function approval(island: Island, id: string, session: string, tool: string, ris
   });
 }
 
+/**
+ * Three sessions, three requests: a LOW one first, then an edit to a file
+ * another session changed 42 seconds ago, then a CRITICAL one at the back.
+ * Everything goes through the hook events the relay would send; no file is
+ * read and nothing runs. The story: "Cart tests" raised the free-shipping
+ * threshold from 500 to 750, and the second session's edit still starts from 500.
+ */
+function review(island: Island) {
+  const file = `${P.web}\\src\\cart.ts`;
+  const ev = (session_id: string, cwd: string, rest: Record<string, unknown>) =>
+    injectHook(island, { session_id, cwd, ...rest });
+  ev("rv-tests", P.web, {
+    hook_event_name: "UserPromptSubmit",
+    prompt: L("sepet testlerini yeni kargo eşiğine göre güncelle", "update the cart tests for the new shipping threshold"),
+    nobi_title: L("Sepet testleri", "Cart tests"),
+  });
+  // Its finished edit, as the relay describes it: a relative path, pinned to
+  // the cwd the event came with.
+  ev("rv-tests", P.web, {
+    hook_event_name: "PostToolUse",
+    tool_name: "Edit",
+    tool_input: { file_path: "src/cart.ts" },
+    nobi_change: {
+      file: "src/cart.ts",
+      added: 1,
+      removed: 1,
+      created: false,
+      diff: "@@ -12,3 +12,3 @@\n export const SHIPPING_FEE = 49;\n-export const FREE_SHIPPING_THRESHOLD = 500;\n+export const FREE_SHIPPING_THRESHOLD = 750;\n export const MAX_ITEMS = 40;",
+      cut: false,
+    },
+  });
+  const made = State.session("rv-tests")?.changes.find((c) => c.file === "src/cart.ts");
+  if (made) made.t = Date.now() - 42_000;
+  ev("rv-ship", P.web, {
+    hook_event_name: "UserPromptSubmit",
+    prompt: L("ücretsiz kargo eşiğini adlandırılmış bir sabite taşı", "move the free-shipping threshold into a named constant"),
+    nobi_title: L("Kargo kuralları", "Shipping rules"),
+  });
+  ev("rv-deploy", P.ml, {
+    hook_event_name: "UserPromptSubmit",
+    prompt: L("kurulum betiğini çalıştır", "run the setup script"),
+    nobi_title: L("Kurulum", "Setup"),
+  });
+
+  const request = (id: string, session: string, cwd: string, tool: string, tool_input: Record<string, unknown>, risk: RiskAssessment) =>
+    ev(session, cwd, { hook_event_name: "PermissionRequest", request_id: id, tool_name: tool, tool_input, risk, rule_note: null, policy: "normal" });
+  request("rv1", "rv-tests", P.web, "Bash", { command: "npm test -- --run src/cart" }, { ...low(), target: "npm test -- --run src/cart" });
+  const before = "export const FREE_SHIPPING_THRESHOLD = 500;";
+  const after = "const FREE_SHIPPING_MIN = 500;\nexport const FREE_SHIPPING_THRESHOLD = FREE_SHIPPING_MIN;";
+  request("rv2", "rv-ship", P.web, "Edit", { file_path: file, old_string: before, new_string: after }, {
+    level: "low",
+    kind: "write",
+    target: file,
+    preview: after,
+    previewBefore: before,
+    truncated: false,
+    findings: [],
+  });
+  request("rv3", "rv-deploy", P.ml, "Bash", { command: critical().target }, critical());
+}
+
 /** One of Claude's own questions, the way the relay forwards it. */
 function question(island: Island) {
   injectHook(island, {
@@ -480,6 +541,8 @@ export function runDemo(island: Island, name: string) {
       // `&title=` names the session the way a `/rename` would (the relay's nobi_title).
       const title = params.get("title");
       if (title) injectHook(island, { session_id: "a", cwd: P.app, hook_event_name: "Stop", nobi_title: title });
+      // `&turn` ends the turn, so the detail shows its summary.
+      if (params.has("turn")) injectHook(island, { session_id: "a", cwd: P.app, hook_event_name: "Stop" });
       island.showSession("a");
       if (params.has("diff")) {
         window.setTimeout(() => document.querySelector<HTMLButtonElement>(".change-row")?.click(), 300);
@@ -503,6 +566,9 @@ export function runDemo(island: Island, name: string) {
       approval(island, "r1", "a", "Bash", low());
       approval(island, "r2", "a", "Bash", { ...low(), target: "npm run lint" });
       approval(island, "r3", "b", "Bash", { ...low(), target: "git status" });
+      break;
+    case "review":
+      review(island);
       break;
     case "low":
       sessions(island);

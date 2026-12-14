@@ -15,7 +15,7 @@ adımı anlatır. Sonda bir sorun giderme bölümü var.
 2. [Dosyayı indirme ve doğrulama](#2-dosyayı-indirme-ve-doğrulama)
 3. [Kurulum](#3-kurulum)
 4. [Kurulum sihirbazı (ilk açılış)](#4-kurulum-sihirbazı-ilk-açılış)
-5. [Claude Code'a bağlama](#5-claude-codea-bağlama) (ve Codex, ChatGPT Work, Cursor ve Gemini CLI)
+5. [Claude Code'a bağlama](#5-claude-codea-bağlama) (ve Codex, ChatGPT Work, Cursor, Gemini CLI ve Qwen Code)
 6. [Çalıştığını deneme](#6-çalıştığını-deneme)
 7. [Önerilen ilk ayarlar](#7-önerilen-ilk-ayarlar)
 8. [Güncelleme](#8-güncelleme)
@@ -31,7 +31,7 @@ adımı anlatır. Sonda bir sorun giderme bölümü var.
 | | |
 | --- | --- |
 | İşletim sistemi | Windows 10 ya da 11, 64 bit — ya da macOS 11 ve üstü, bkz. [macOS](#macos) — ya da Linux, bkz. [Linux](#linux) |
-| Claude Code | Windows üzerinde çalışan Claude Code (terminal, VS Code, Cursor, Claude masaüstü uygulaması…). WSL içindeki Claude Code ayarlarını başka yerde tuttuğu için kapsam dışıdır. Codex, ChatGPT Work, Cursor ve Gemini CLI isteğe bağlıdır. |
+| Claude Code | Windows üzerinde çalışan Claude Code (terminal, VS Code, Cursor, Claude masaüstü uygulaması…). WSL içindeki Claude Code ayarlarını başka yerde tuttuğu için kapsam dışıdır. Codex, ChatGPT Work, Cursor, Gemini CLI ve Qwen Code isteğe bağlıdır. |
 | WebView2 | Windows 11'de ve güncel Windows 10'da hazır gelir; yoksa kurulum programı indirir. |
 | Yetki | Yönetici yetkisi **gerekmez**; Nobi sadece senin kullanıcı hesabına kurulur. |
 
@@ -120,7 +120,7 @@ kullandığı dosyayı **Ayarlar → Claude Code** gösterir.
 `PreToolUse` göründüğünden önemlidir: adanın cevapladığı soruları ve planları, `PermissionRequest`'i
 hiç çalıştırmayan Claude masaüstü uygulamasında da bütün onayları o taşır. Açık bırak.
 
-### Codex, ChatGPT Work, Cursor ve Gemini CLI (isteğe bağlı)
+### Codex, ChatGPT Work, Cursor, Gemini CLI ve Qwen Code (isteğe bağlı)
 
 - **Codex ve ChatGPT Work:** **Ayarlar → ChatGPT → Bağla…** aynı türden incelenmiş bir farktan sonra
   Nobi'nin hook'larını Codex'in `hooks.json` dosyasına (`$CODEX_HOME` içinde ya da `~/.codex`
@@ -140,6 +140,11 @@ hiç çalıştırmayan Claude masaüstü uygulamasında da bütün onayları o t
   hook'ları açılışta okur; `/hooks` komutu onları listeler. Oturumları, mesajları ve araç
   çağrıları adada görünür ama Nobi onun adına hiçbir zaman cevap vermez: Gemini onayı kendi
   penceresinde ister, ada bunu söyler ve istek geçmişe Gemini'ye bırakılmış olarak yazılır.
+- **Qwen Code:** aynı yoldan, kendi `settings.json` dosyası üzerinden bağlanır (`~/.qwen` içinde ya da
+  mutlak bir yola ayarlıysa `QWEN_HOME`'un gösterdiği klasörde). Oturumları, mesajları ve araç
+  çağrıları adada görünür ama Nobi onun adına hiçbir zaman cevap vermez: Qwen onayı kendi
+  penceresinde ister ve istek geçmişe Qwen'e bırakılmış olarak yazılır. Qwen Code'da hook'lar
+  kapalıysa (`disableAllHooks` ayarı) adaya hiçbir şey ulaşmaz.
 
 ## 6. Çalıştığını deneme
 
@@ -185,7 +190,7 @@ Yeni sürümün kurulum programını indirip (parmak izini doğrulayarak) çalı
 sırasında Nobi kapanır; kurulum bitince yeniden aç.
 
 Kurulu sürümün üstüne başka bir sürüm kurmak kaldırma değil güncellemedir: ayarların, ajandan ve
-geçmişin, Claude Code, Codex, Cursor ve Gemini CLI hook'ların ve **Windows açılınca başlat**
+geçmişin, Claude Code, Codex, Cursor, Gemini CLI ve Qwen Code hook'ların ve **Windows açılınca başlat**
 Nobi'nin hangi sürümünden güncellersen güncelle korunur (Nöbetçi'den geçiyorsan
 [aşağıya](#from-nobetci) bak). Çalıştırdığın kurulum programı 2.4.1'den yeniyse daha eski bir sürüme
 dönerken de böyledir. Bunları yalnızca, zaten kurulu olan sürümü yeniden çalıştırdığında kurulum
@@ -246,7 +251,7 @@ Nöbetçi'nin verisi olduğu yerde kalır; onu Nobi'ninkiyle birlikte nasıl sil
 
 1. Nobi açıksa kapatmanı ister — orada **İptal** hiçbir şeyi değiştirmez;
 2. `nobi.exe --remove-hooks` çalıştırır; bu da `~/.claude/settings.json`'dan, Codex'in `hooks.json`
-   dosyasından, `~/.cursor/hooks.json`'dan ve Gemini CLI'nin `settings.json` dosyasından
+   dosyasından, `~/.cursor/hooks.json`'dan ve Gemini CLI ile Qwen Code'un `settings.json` dosyalarından
    **yalnızca Nobi'ye ait** girdileri, her birinin yanına tarihli bir yedek aldıktan sonra
    (`settings.json.bak-…`, `hooks.json.bak-…`) siler. Bu dosyalarda başka hiçbir şey değişmez.
    Onlara ekranda fark göstermeden yapılan tek yazma budur;
@@ -255,7 +260,7 @@ Nöbetçi'nin verisi olduğu yerde kalır; onu Nobi'ninkiyle birlikte nasıl sil
    Edge'deki kaydını siler.
 
 Hook'lar kaldırılamazsa (örneğin salt okunur ya da kilitli bir dosya yüzünden) kaldırıcı relay'i ve
-kayıt dosyasını yerinde bırakır; böylece Claude Code, Codex, Cursor ve Gemini CLI çalışmaya devam
+kayıt dosyasını yerinde bırakır; böylece Claude Code, Codex, Cursor, Gemini CLI ve Qwen Code çalışmaya devam
 eder. Hangi girdileri elle sileceğini de gösterir; neyin ters gittiğini kayıt dosyası söyler.
 `nobi.exe --remove-hooks` konsol penceresi açmaz, bu yüzden yazdığı hiçbir şey görünmez: temizlediği
 ya da temizleyemediği her dosyayı `%LOCALAPPDATA%\Nobi\nobi.log` dosyasına not eder, çıkış kodunu da
@@ -304,6 +309,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\unregister-windows.ps1
 | Codex hook'ları | `%CODEX_HOME%\hooks.json` ya da `%USERPROFILE%\.codex\hooks.json` (yedekler: `hooks.json.bak-*`) |
 | Cursor hook'ları | `%USERPROFILE%\.cursor\hooks.json` (yedekler: `hooks.json.bak-*`) |
 | Gemini CLI hook'ları | `%GEMINI_CLI_HOME%\.gemini\settings.json` ya da `%USERPROFILE%\.gemini\settings.json` (yedekler: `settings.json.bak-*`) |
+| Qwen Code hook'ları | `%QWEN_HOME%\settings.json` ya da `%USERPROFILE%\.qwen\settings.json` (yedekler: `settings.json.bak-*`) |
 
 **Ayarlar → Hakkında** sayfasındaki butonlar bu dosyaları Dosya Gezgini'nde gösterir.
 
@@ -607,7 +613,7 @@ kabuk ve MCP komutunu engeller.
    ```
 
    Bu, `~/.claude/settings.json`'dan, Codex'in `hooks.json` dosyasından, `~/.cursor/hooks.json`'dan
-   ve Gemini CLI'nin `settings.json` dosyasından yalnızca Nobi'nin kendi girdilerini, her birinin
+   ve Gemini CLI ile Qwen Code'un `settings.json` dosyalarından yalnızca Nobi'nin kendi girdilerini, her birinin
    yanına tarihli bir yedek bırakarak siler ve fark göstermez. (Bir ajan onu çalıştırmak isterse
    Nobi bunu KRİTİK sayar — burada çalıştıran sensin.) Her değişikliği incelemek istersen
    **Ayarlar → Claude Code → Kaldır…**, **Ayarlar → ChatGPT → Bağlantıyı kaldır…** ve
@@ -634,6 +640,7 @@ kabuk ve MCP komutunu engeller.
 | Claude Code hook'ları | `~/.claude/settings.json` (yedekler: `settings.json.bak-*`) |
 | Codex ve Cursor hook'ları | `$CODEX_HOME/hooks.json` ya da `~/.codex/hooks.json`; `~/.cursor/hooks.json` (yedekler: `hooks.json.bak-*`) |
 | Gemini CLI hook'ları | `$GEMINI_CLI_HOME/.gemini/settings.json` ya da `~/.gemini/settings.json` (yedekler: `settings.json.bak-*`) |
+| Qwen Code hook'ları | `$QWEN_HOME/settings.json` ya da `~/.qwen/settings.json` (yedekler: `settings.json.bak-*`) |
 
 Finder `~/Library` klasörünü gizler: **Git → Klasöre Git…** (⇧⌘G) ile yolu yapıştır ya da
 **Ayarlar → Hakkında**'daki butonları kullan.
@@ -772,7 +779,7 @@ hook hatası bildirir, Cursor da her kabuk ve MCP komutunu engeller.
    ```
 
    Bu, `~/.claude/settings.json`'dan, Codex'in `hooks.json` dosyasından, `~/.cursor/hooks.json`'dan
-   ve Gemini CLI'nin `settings.json` dosyasından yalnızca Nobi'nin kendi girdilerini, her birinin
+   ve Gemini CLI ile Qwen Code'un `settings.json` dosyalarından yalnızca Nobi'nin kendi girdilerini, her birinin
    yanına tarihli bir yedek bırakarak siler ve fark göstermez. (Bir ajan onu çalıştırmak isterse
    Nobi bunu KRİTİK sayar — burada çalıştıran sensin.) Her değişikliği incelemek istersen
    **Ayarlar → Claude Code → Kaldır…**, **Ayarlar → ChatGPT → Bağlantıyı kaldır…** ve
@@ -798,7 +805,7 @@ hook hatası bildirir, Cursor da her kabuk ve MCP komutunu engeller.
 | Pencerenin WebView verisi ve önbelleği | `~/.local/share/io.github.tahap0l.nobi` |
 | Oturum açınca başlat | `~/.config/autostart/Nobi.desktop` |
 | Uygulama (`.deb`) | `/usr/bin/nobi` |
-| Claude Code, Codex, Cursor ve Gemini CLI hook'ları | `~/.claude/settings.json`, `$CODEX_HOME/hooks.json` ya da `~/.codex/hooks.json`, `~/.cursor/hooks.json`, `$GEMINI_CLI_HOME/.gemini/settings.json` ya da `~/.gemini/settings.json` |
+| Claude Code, Codex, Cursor, Gemini CLI ve Qwen Code hook'ları | `~/.claude/settings.json`, `$CODEX_HOME/hooks.json` ya da `~/.codex/hooks.json`, `~/.cursor/hooks.json`, `$GEMINI_CLI_HOME/.gemini/settings.json` ya da `~/.gemini/settings.json`, `$QWEN_HOME/settings.json` ya da `~/.qwen/settings.json` |
 
 ### Linux'ta sorun giderme
 

@@ -10,6 +10,7 @@ import type { HookConnections, QuietReason, RiskAssessment, RiskLevel } from "./
 import { DEFAULT_SETTINGS, type Settings } from "./settings-model";
 import type { PlanLimits } from "./limits";
 import type { Recap } from "./recap";
+import { noteChange, startTurn, type Turn, type TurnSummary } from "./session-summary";
 
 export type { Settings } from "./settings-model";
 
@@ -68,6 +69,10 @@ export interface Session {
   /** Files changed this session, newest first (kept short). */
   changes: FileChange[];
   usage: SessionUsage | null;
+  /** The turn being counted: since the last prompt, or since the session was first seen. */
+  turn: Turn;
+  /** What the last finished turn did; null while one runs, or when it did nothing to count. */
+  lastTurn: TurnSummary | null;
 }
 
 /** What identifies the tool call behind a request, to recognise the event that resolves it. */
@@ -90,6 +95,14 @@ export interface FileChange {
   diff: string;
   cut: boolean;
   t: number;
+  /**
+   * The file as one comparable absolute path, worked out against the cwd of
+   * the event that reported it (file-overlap.ts `pathKey`). Absent when that
+   * could not be told, or the event named no session of its own.
+   */
+  key?: string | null;
+  /** The line counts of `diff` alone; `added` / `removed` add up over the session. */
+  last?: { added: number; removed: number };
 }
 
 /** What Claude Code's status line last said about a session. */
@@ -122,6 +135,12 @@ export interface Approval {
   receivedAt: number;
   /** When the relay gives up and the terminal takes over. */
   expiresAt: number;
+  /**
+   * The file a write asks for, as one comparable absolute path from the
+   * request's own cwd (file-overlap.ts `requestFileKey`); absent or null when
+   * there is nothing reliable to compare.
+   */
+  fileKey?: string | null;
 }
 
 export type FlashTone = "ok" | "warn" | "error" | "info";
@@ -287,7 +306,7 @@ class AppState {
    */
   get hooked(): boolean {
     const h = this.hooks;
-    return h ? h.claude || h.codex || h.cursor || h.gemini : this.settings.hooksInstalled;
+    return h ? h.claude || h.codex || h.cursor || h.gemini || h.qwen : this.settings.hooksInstalled;
   }
 
   /** Cursor in window-logical pixels. */
@@ -343,6 +362,8 @@ class AppState {
         automatic: 0,
         changes: [],
         usage: null,
+        turn: startTurn({ tools: 0, approved: 0, denied: 0, automatic: 0 }, now),
+        lastTurn: null,
       };
       this.sessions.push(s);
     }
@@ -404,9 +425,11 @@ class AppState {
   /** Records a file change on a session, newest first; one row per file. */
   addChange(s: Session, c: FileChange) {
     const prev = s.changes.find((x) => x.file === c.file);
+    c = { ...c, last: { added: c.added, removed: c.removed } };
     if (prev) {
       c = { ...c, added: c.added + prev.added, removed: c.removed + prev.removed, created: prev.created || c.created };
     }
+    noteChange(s.turn, c.key ?? c.file, c.added, c.removed);
     s.changes = [c, ...s.changes.filter((x) => x.file !== c.file)].slice(0, MAX_CHANGES);
   }
 

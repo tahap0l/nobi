@@ -806,7 +806,7 @@ fn settings_and_the_boot_info_have_the_same_fields_and_defaults_on_both_sides() 
         fullscreen_supported: false,
         settings_load_error: Some(String::new()),
         hold_approvals: false,
-        hooks: crate::HookConnections { claude: false, codex: false, cursor: false, gemini: false },
+        hooks: crate::HookConnections { claude: false, codex: false, cursor: false, gemini: false, qwen: false },
     };
     let mut page_fields = ts_fields(&bridge, "export interface BootInfo");
     page_fields.extend(ts_fields(&read("src/settings/api.ts"), "export type BootInfo ="));

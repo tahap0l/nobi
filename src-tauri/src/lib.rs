@@ -130,6 +130,7 @@ struct HookConnections {
     codex: bool,
     cursor: bool,
     gemini: bool,
+    qwen: bool,
 }
 
 fn hook_connections(claude: &hooks::HookStatus, recorded: bool) -> HookConnections {
@@ -139,6 +140,7 @@ fn hook_connections(claude: &hooks::HookStatus, recorded: bool) -> HookConnectio
         codex: agent_hooks::status(Provider::Codex).installed,
         cursor: agent_hooks::status(Provider::Cursor).installed,
         gemini: agent_hooks::status(Provider::Gemini).installed,
+        qwen: agent_hooks::status(Provider::Qwen).installed,
     }
 }
 
@@ -865,7 +867,7 @@ fn agent_hooks_status(provider: agent_hooks::Provider) -> agent_hooks::Status {
     agent_hooks::status(provider)
 }
 
-/// Like `hooks_preview`, for Codex's or Cursor's hooks.json or Gemini CLI's settings.json.
+/// Like `hooks_preview`, for Codex's or Cursor's hooks.json or Gemini CLI's or Qwen Code's settings.json.
 #[tauri::command]
 fn agent_hooks_preview(provider: agent_hooks::Provider, install: bool) -> Result<agent_hooks::Preview, String> {
     agent_hooks::preview(provider, install)
@@ -1392,7 +1394,7 @@ fn close_settings_window(app: AppHandle) {
 /// `--remove-hooks` is what the Windows uninstaller calls (and what anybody can
 /// run by hand): it takes Nobi's own entries out of Claude Code's
 /// settings.json, Codex's and Cursor's hooks.json and Gemini CLI's
-/// settings.json, each with a dated backup, and leaves every other setting and
+/// and Qwen Code's settings.json, each with a dated backup, and leaves every other setting and
 /// every other tool's hooks as they are. Hooks pointing at a relay that no
 /// longer exists make each tool report an error (Gemini CLI a warning) on every
 /// event, and Cursor's would refuse every command.
@@ -1417,6 +1419,7 @@ fn remove_all_hooks(out: &mut impl Write) -> i32 {
         ("Codex", agent_hooks::remove_for_uninstall(agent_hooks::Provider::Codex)),
         ("Cursor", agent_hooks::remove_for_uninstall(agent_hooks::Provider::Cursor)),
         ("Gemini CLI", agent_hooks::remove_for_uninstall(agent_hooks::Provider::Gemini)),
+        ("Qwen Code", agent_hooks::remove_for_uninstall(agent_hooks::Provider::Qwen)),
     ] {
         let line = match result {
             Ok(Some(backup)) => {
@@ -1858,7 +1861,7 @@ mod tests {
             fullscreen_supported: sys::FULLSCREEN_SUPPORTED,
             settings_load_error: None,
             hold_approvals: inputguard::vouches_for_holds(),
-            hooks: HookConnections { claude: false, codex: true, cursor: false, gemini: false },
+            hooks: HookConnections { claude: false, codex: true, cursor: false, gemini: false, qwen: false },
         };
         let sent = serde_json::to_value(&info).unwrap();
         assert_eq!(sent["holdApprovals"], serde_json::json!(!cfg!(target_os = "linux")));
@@ -1867,7 +1870,7 @@ mod tests {
         // The island's empty view: which agents are connected, by the names bridge.ts `HookConnections` uses.
         assert_eq!(
             sent["hooks"],
-            serde_json::json!({ "claude": false, "codex": true, "cursor": false, "gemini": false })
+            serde_json::json!({ "claude": false, "codex": true, "cursor": false, "gemini": false, "qwen": false })
         );
     }
 
@@ -2075,11 +2078,32 @@ mod tests {
         )
         .unwrap();
 
+        // Qwen Code's too.
+        let qwen = home.dir.join(".qwen").join("settings.json");
+        std::fs::create_dir_all(qwen.parent().unwrap()).unwrap();
+        std::fs::write(
+            &qwen,
+            serde_json::to_vec_pretty(&serde_json::json!({
+                "model": { "name": "qwen3-coder" },
+                "hooks": {
+                    "PreToolUse": group("'/opt/nobi/bin/nobi-hook' qwen PreToolUse"),
+                    "Stop": group("notify-send done")
+                }
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+
         let mut out = Vec::new();
         assert_eq!(remove_all_hooks(&mut out), 1, "a file that could not be cleaned must fail the run");
         let said = String::from_utf8(out).unwrap();
         assert!(said.contains("Claude Code") && said.contains("Codex") && said.contains("Cursor"), "{said}");
-        assert!(said.contains("Gemini CLI"), "{said}");
+        assert!(said.contains("Gemini CLI") && said.contains("Qwen Code"), "{said}");
+        let left: Value = serde_json::from_slice(&std::fs::read(&qwen).unwrap()).unwrap();
+        assert_eq!(
+            left,
+            serde_json::json!({ "model": { "name": "qwen3-coder" }, "hooks": { "Stop": group("notify-send done") } })
+        );
         let left: Value = serde_json::from_slice(&std::fs::read(&gemini).unwrap()).unwrap();
         assert_eq!(
             left,

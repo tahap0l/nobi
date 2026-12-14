@@ -183,8 +183,8 @@ const COMMAND: MockRule[] = [
   r(
     "agent_hooks",
     "critical",
-    "Codex veya Cursor hook/onay ayarlarını değiştiriyor",
-    "Changes Codex, Cursor or Gemini hook or approval settings",
+    "Codex, Cursor, Gemini veya Qwen hook/onay ayarlarını değiştiriyor",
+    "Changes Codex, Cursor, Gemini or Qwen hook or approval settings",
     /(>|\btee\b|set-content|out-file|add-content|\bcp\b|\bcopy\b|\bmv\b|\bmove\b|sed\s+-i)[^\n;&|]*\.(codex|cursor)[\\/]+(hooks\.json|config\.toml)/i,
   ),
   r("ssh", "critical", "SSH erişim anahtarlarına dokunuyor", "Touches SSH authorized keys", /authorized_keys/i),
@@ -449,8 +449,8 @@ const WRITE_PATH: MockRule[] = [
   r(
     "agent_hooks",
     "critical",
-    "Codex veya Cursor hook/onay ayarlarını değiştiriyor",
-    "Changes Codex, Cursor or Gemini hook or approval settings",
+    "Codex, Cursor, Gemini veya Qwen hook/onay ayarlarını değiştiriyor",
+    "Changes Codex, Cursor, Gemini or Qwen hook or approval settings",
     /(^|[\\/])\.(codex|cursor)[\\/]hooks\.json$|(^|[\\/])\.codex[\\/]config\.toml$/i,
   ),
   r("ssh", "critical", "SSH anahtarı / erişim dosyası", "SSH key or access file", /[\\/]\.ssh[\\/]|authorized_keys/i),
@@ -1643,15 +1643,17 @@ export function createMockApi(): Api {
       .join(" ");
   };
   let mockOpenAiKeyStored = false;
-  /** ?agentStale=codex,cursor,gemini: these agents' entries are out of date (Codex's and Cursor's run Nöbetçi's relay). */
+  /** ?agentStale=codex,cursor,gemini,qwen: these agents' entries are out of date (Codex's and Cursor's run Nöbetçi's relay). */
   const staleAgents = (q.get("agentStale") ?? "").split(",");
   /** ?agentsLost=codex,cursor: the move from Nöbetçi took these connections out. */
   const lostAgents = (q.get("agentsLost") ?? "")
     .split(",")
     .filter((p): p is AgentProvider => p === "codex" || p === "cursor");
-  /** Gemini CLI's hooks are in its settings.json, the others' in a hooks.json of their own. */
+  /** Gemini CLI's and Qwen Code's hooks are in their settings.json, the others' in a hooks.json of their own. */
   const agentFile = (provider: AgentProvider) =>
-    provider === "gemini" ? `${HOME}\\.gemini\\settings.json` : `${HOME}\\.${provider}\\hooks.json`;
+    provider === "gemini" || provider === "qwen"
+      ? `${HOME}\\.${provider}\\settings.json`
+      : `${HOME}\\.${provider}\\hooks.json`;
   const agentStatuses = new Map<AgentProvider, AgentHookStatus>();
   const agentStatus = (provider: AgentProvider): AgentHookStatus => {
     const existing = agentStatuses.get(provider);
@@ -1696,6 +1698,22 @@ export function createMockApi(): Api {
       "afterAgentResponse",
     ],
     gemini: ["SessionStart", "SessionEnd", "BeforeAgent", "AfterAgent", "BeforeTool", "AfterTool", "PreCompress", "Notification"],
+    qwen: [
+      "SessionStart",
+      "SessionEnd",
+      "UserPromptSubmit",
+      "PreToolUse",
+      "PostToolUse",
+      "PostToolUseFailure",
+      "PermissionRequest",
+      "Notification",
+      "Stop",
+      "StopFailure",
+      "SubagentStart",
+      "SubagentStop",
+      "PreCompact",
+      "PostCompact",
+    ],
   };
   /** What connecting (or removing) an agent would change in its hooks file. */
   const agentDiff = (provider: AgentProvider, install: boolean): string => {

@@ -4,7 +4,7 @@
 
 # Nobi
 
-**Nobi — AI agent guard.** A watchful owl for Claude Code, Codex, Cursor and Gemini CLI.
+**Nobi — AI agent guard.** A watchful owl for Claude Code, Codex, Cursor, Gemini CLI and Qwen Code.
 
 [![Latest release](https://img.shields.io/github/v/release/tahap0l/nobi?label=release&color=2EA043)](https://github.com/tahap0l/nobi/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/tahap0l/nobi/total?label=downloads&color=2EA043)](https://github.com/tahap0l/nobi/releases)
@@ -28,8 +28,8 @@
 Nobi is a small owl on a black island at the top of your screen. It watches Claude Code, Codex and
 Cursor sessions, records submitted prompts and surfaces supported permission requests. Claude Code
 has the full safety review; Codex and Cursor support depends on each agent's hook API, and Gemini
-CLI's sessions are shown without being answered. Permission cards show what would run, how risky it
-looks and why, so you can decide without hunting for the right terminal.
+CLI's and Qwen Code's sessions are shown without being answered. Permission cards show what would
+run, how risky it looks and why, so you can decide without hunting for the right terminal.
 
 <p align="center">
   <img src="docs/media/en/critical.png" width="720" alt="Nobi's approval card for a CRITICAL request: a command that pipes a downloaded script into bash and sends AWS credentials to a remote host, with the risky parts highlighted and four findings listed, a Deny button and a Hold · Allow button">
@@ -41,8 +41,8 @@ looks and why, so you can decide without hunting for the right terminal.
   <tr>
     <td width="33%" valign="top">
       <b>👀 Every session at a glance</b><br>
-      Claude Code, Codex, Cursor and Gemini CLI on one island at the top of the screen: what each
-      session is doing, for how long, and which one needs you.
+      Claude Code, Codex, Cursor, Gemini CLI and Qwen Code on one island at the top of the screen:
+      what each session is doing, for how long, and which one needs you.
     </td>
     <td width="33%" valign="top">
       <b>🚦 Risk-scored requests</b><br>
@@ -98,8 +98,8 @@ looks and why, so you can decide without hunting for the right terminal.
    `SHA256SUMS.txt` — [Install](#install) shows how.
 2. **Start Nobi and connect Claude Code.** A short welcome wizard opens on the first launch. Its
    **Connect** step shows the change to `~/.claude/settings.json` as a diff and writes it only when
-   you click, after saving a dated backup. Codex, Cursor and Gemini CLI connect the same way in
-   Settings.
+   you click, after saving a dated backup. Codex, Cursor, Gemini CLI and Qwen Code connect the same
+   way in Settings.
 3. **Restart running Claude Code sessions, then work as usual.** When an agent asks for permission,
    the island opens with the request, its risk and the reasons. **Allow** is a click for LOW and
    MEDIUM and a press-and-hold for HIGH and CRITICAL (on Linux those are answered in the terminal);
@@ -131,10 +131,11 @@ needs you, it folds away into the top edge of the screen.
 
 ### 👀 Watch
 
-- **Claude Code, Codex, Cursor and Gemini CLI.** Track Claude Code, Codex and Cursor sessions and
-  their supported permission requests, and see Gemini CLI's sessions too (shown only: Gemini asks
-  for its own approvals). On Windows you can also see ChatGPT's response status from Chrome or Edge
-  (the bridge registers on Windows only): [ChatGPT Web setup](integrations/chatgpt-web/README.md).
+- **Claude Code, Codex, Cursor, Gemini CLI and Qwen Code.** Track Claude Code, Codex and Cursor
+  sessions and their supported permission requests, and see Gemini CLI's and Qwen Code's sessions
+  too (shown only: each asks for its own approvals). On Windows you can also see ChatGPT's response
+  status from Chrome or Edge (the bridge registers on Windows only):
+  [ChatGPT Web setup](integrations/chatgpt-web/README.md).
 - **Every session on its own row.** Parallel Claude Code sessions — in Windows Terminal,
   Terminal.app, iTerm2, VS Code, Cursor or anywhere else — each get a row: what it's doing, for
   how long, and whether it's done, failed or waiting for you. A row is named after the session's
@@ -149,6 +150,13 @@ needs you, it folds away into the top edge of the screen.
 - **Session detail.** A timeline of recent steps, active subagents, counters (tools, approvals,
   denials, automatic decisions) and **Go to window**, which brings the session's terminal or
   editor to the front.
+- **What the last turn did.** When a session's turn ends (Claude's Stop event), the island writes
+  one line into that session's timeline and its "finished" notification: how many files changed,
+  lines added and removed, tools used, requests allowed, denied and decided automatically, and how
+  long the turn took — a turn runs from the prompt you sent to the Stop. The session detail shows
+  the same as a **Last turn** row of small chips. Counts and a duration only, never a file name or
+  a command; it is kept in memory, never written to disk or sent anywhere, and is gone when Nobi
+  closes. A turn with nothing to count gets no summary.
 - **What changed, and how much is left.** The session view lists the files each session edited,
   with lines added and removed and the diff a click away. With the opt-in status line, it also
   shows context use, cost, and your 5-hour and weekly plan limits: the header names whichever
@@ -182,7 +190,7 @@ needs you, it folds away into the top edge of the screen.
   double-click, or the release of a hold, meant for one card can't approve the next one.
 - **Deny with a reason.** Claude reads your reason and carries on another way; **Deny and stop
   Claude** also ends its turn. **Hand to terminal** gives the decision back to Claude Code's own
-  prompt.
+  prompt and brings that session's window to the front.
 - **Questions and plans on the island.** When Claude asks a multiple-choice question or wants its
   plan approved, the card shows it: pick an answer (or write your own), approve the plan or send it
   back with a note.
@@ -546,9 +554,10 @@ Claude Code would and times a ping through it. Claude Code reads hooks when a se
 starts, so restart any session that was already running.
 
 Open **Settings → ChatGPT** to connect local ChatGPT Work and Codex, or **Settings → Other agents**
-for Cursor and Gemini CLI. Choose **Connect…**, review the settings-file diff and confirm. In
-ChatGPT desktop, review and trust the Nobi hooks in **Settings → Hooks**. If the list is empty, add
-a local project in the Codex view and refresh it. In the Codex CLI, use `/hooks`. **Health check**
+for Cursor, Gemini CLI and Qwen Code. Choose **Connect…**, review the settings-file diff and
+confirm. In ChatGPT desktop, review and trust the Nobi hooks in **Settings → Hooks**. If the list
+is empty, add a local project in the Codex view and refresh it. In the Codex CLI, use `/hooks`.
+**Health check**
 shows the relay test and the last event received from Codex separately. If Windows reports outdated
 entries, choose **Update connection…** and review the changed hooks in ChatGPT or Codex. Send a
 message in a new local chat and rerun **Health check** to verify delivery. Work Cloud does not run
@@ -567,6 +576,16 @@ tool calls show on the island; when Gemini asks you to approve something in its 
 island says so and the request goes in the history as left to Gemini. Nobi never answers for
 Gemini CLI: its hooks always get "no decision" and never wait for the app. Gemini CLI reads its
 hooks when it starts, and `/hooks` lists them.
+
+**Qwen Code** connects the same way, through its own `settings.json` (in `~/.qwen`, or in the
+folder `QWEN_HOME` names when it is set to an absolute path): review the diff and confirm, and Nobi
+saves a dated backup, then adds only its own hook entries. A file with comments in it is left
+alone — add the entries by hand then. Qwen Code's sessions, prompts and tool calls show on the
+island; when Qwen asks for permission, the island says so, the request goes in the history as left
+to Qwen, and you approve it in Qwen's own window. Nobi never answers for Qwen Code: its hooks never
+wait for the app and get no decision — the relay stays silent. If hooks are switched off in Qwen
+Code (its `disableAllHooks` setting), nothing reaches the island. The integration follows Qwen
+Code's official documentation and source; it has not been run against a live Qwen Code yet.
 
 **Any other tool** (Settings → Other agents) that can run a command on its events can show its
 sessions too: put `--agent <name>` before the event name and pass the event's JSON on stdin, or
@@ -624,6 +643,24 @@ timeline. A hidden island costs next to nothing: the animation loop stops and th
 - **The header** shows the risk level, the session and tool (for an MCP tool, its server too),
   your place in the queue and a countdown to when the terminal takes over. With more than one
   request waiting, the arrows next to the count let you look at the others without answering.
+- **A riskier request further back** is never hidden behind the one in front. The pill says how
+  many wait and how many of them are CRITICAL (HIGH when none is): *3 waiting · 1 critical*. On a
+  card of a lower level, a line says the same with **Go to the critical request** (or **Go to the
+  high-risk request**): one click opens the oldest request of the highest level. It only opens
+  the card — nothing is answered, the queue keeps its order, and that card's own hold and click
+  checks apply as usual. Questions and plans count in the total, never in the risk.
+- **"Another session changed this file."** A card that would write a file says so when a
+  different session finished a change to that same file within the last five minutes: the
+  session, how long ago, the path, and how many more sessions did. **Show the last change** opens
+  that session's last diff, read-only, above what is asked now. It is a note, not a conflict
+  check, and it changes no risk level: Nobi compares only the events that reached it (Edit,
+  MultiEdit, Write, NotebookEdit; absolute paths resolved against each event's own folder) and
+  reads no file, so a change made outside these sessions is not seen, and a request that is
+  allowed automatically opens no card to carry the note. When the two paths can't be compared
+  reliably, nothing is claimed.
+  On such a card the reasons under Deny include **Read the file again and prepare the change
+  against its current version.** — only those words are sent to the agent, and only if you pick
+  them.
 - **The request** is shown in full — the command, the file path with the content that would be
   written (every edit of a multi-edit), the URL or the MCP arguments — with the parts behind each
   finding highlighted. If the box has to scroll, it says so. A request that was too long to carry
@@ -646,7 +683,10 @@ timeline. A hidden island costs next to nothing: the animation loop stops and th
   covered only in the folder it was allowed in: `./build.sh` or `make install` runs other code in
   the next repository. Each later request is still scored, and anything above the ceiling comes
   back to you.
-- **Hand to terminal** lets Claude Code ask in the terminal instead.
+- **Hand to terminal** lets Claude Code ask in the terminal instead. Handing a request back —
+  to the terminal, to Cursor or to the app — also brings that session's window to the front (on a
+  Mac, the app rather than one tab or window), so you land where the question is being asked; if
+  the window can't be found, the request is still handed back and nothing else happens.
 - **Later** (the ✕ in the island's corner turns into a fold arrow while a request waits), Esc or
   the open/fold hotkey sets the card aside: the island folds to its pill, which keeps saying a
   request waits, and the request keeps waiting — its time runs on, and when it is up Claude Code
@@ -698,9 +738,9 @@ On Linux, HIGH and CRITICAL requests are approved in the terminal instead of wit
   permissions (`tccutil reset`) or erasing the unified log; formatting or overwriting a disk
   (including `diskutil erase…`); deleting the home folder, a drive or the root; deleting a GitHub
   repository or making it public; changing Claude Code's permission or hook settings, or Codex's and
-  Cursor's hook settings or Gemini CLI's settings; changing Nobi's own files, programs or relay — on
-  Windows, macOS and Linux, whichever command does the writing; removing Nobi's hooks
-  (`nobi --remove-hooks`); touching SSH `authorized_keys`.
+  Cursor's hook settings or Gemini CLI's or Qwen Code's settings; changing Nobi's own files,
+  programs or relay — on Windows, macOS and Linux, whichever command does the writing; removing
+  Nobi's hooks (`nobi --remove-hooks`); touching SSH `authorized_keys`.
 - **HIGH** — trying to stop or uninstall Nobi; recursive deletes; force pushes, git commands that
   throw away uncommitted work (`git restore .`, `git checkout -f`, `git clean --force`) and other
   irreversible git operations; publishing packages or releases; `sudo`, `doas`, `pkexec`, `su`,
@@ -710,7 +750,7 @@ On Linux, HIGH and CRITICAL requests are approved in the terminal instead of wit
   reading the macOS keychain (`security find-generic-password`, `dump-keychain`); programs that fake
   clicks or keystrokes in other windows (`xdotool`, `ydotool`, `xte`, `xinput create-master`, a
   script that loads XTest or uinput); starting an agent with its approvals or hooks off
-  (`claude --dangerously-skip-permissions`, `codex --yolo`, `gemini -y`) and adding MCP servers
+  (`claude --dangerously-skip-permissions`, `codex --yolo`, `gemini -y`, `qwen -y`) and adding MCP servers
   through an agent's CLI (`claude mcp add`); git told to run a program of the command's choosing
   (`git -c diff.external=…`, `git config core.pager …`, the `ext::` transport); signalling every
   process you own (`kill -1`); suspicious built-in Windows tools such as `mshta`, `regsvr32 /i:`,
@@ -742,8 +782,9 @@ as data, not run) stay LOW. A command that writes a file — a redirect, `tee`, 
 `.claude//settings.json`, `./.git/hooks/pre-commit` or `../../usr/local/bin/git` meet the same rules
 as the plain spelling, and `~/../../etc/cron.d/x` or `$HOME/../..` land where they really lead.
 CRITICAL for Claude Code's settings files (in `~/.claude`, or in the folder `CLAUDE_CONFIG_DIR`
-names), Codex's and Cursor's hook files, Gemini CLI's `settings.json`, Nobi's own files and anything
-under `~/.ssh`; HIGH for Claude Code hooks, agents, commands, skills and plugins (and Gemini CLI's
+names), Codex's and Cursor's hook files, Gemini CLI's and Qwen Code's `settings.json`, Nobi's own
+files and anything under `~/.ssh`; HIGH for Claude Code hooks, agents, commands, skills and
+plugins (and Gemini CLI's
 commands and extensions), `.mcp.json`, git hooks and git config, shell profiles, startup folders and
 LaunchAgents, system files, secrets files (the macOS keychain included), and content that contains a
 private key or invisible characters; MEDIUM for CI workflows, `CLAUDE.md` (and `AGENTS.md`,
@@ -967,8 +1008,8 @@ uses the same provider, and the weather card asks Open-Meteo for the city you pi
 
 Claude Code and Codex carry on as if Nobi weren't installed: with nobody listening (or the island
 paused), the relay exits without output and they ask in the terminal. Cursor asks you itself, and
-Gemini CLI never waits for Nobi at all. The one case that blocks is a Cursor hook whose relay can't
-run at all — see [Uninstall](#uninstall).
+Gemini CLI and Qwen Code never wait for Nobi at all. The one case that blocks is a Cursor hook whose
+relay can't run at all — see [Uninstall](#uninstall).
 
 </details>
 
@@ -976,9 +1017,9 @@ run at all — see [Uninstall](#uninstall).
 <summary><b>What happens when I uninstall it?</b></summary>
 
 On Windows the uninstaller runs `nobi.exe --remove-hooks`, which removes Nobi's own entries from
-`~/.claude/settings.json`, from Codex's and Cursor's `hooks.json` and from Gemini CLI's
-`settings.json` — each with a dated backup next to it — and touches nothing else. On a Mac and on
-Linux there is no uninstaller that can do it for you, so run the same command (or remove the
+`~/.claude/settings.json`, from Codex's and Cursor's `hooks.json` and from Gemini CLI's and Qwen
+Code's `settings.json` — each with a dated backup next to it — and touches nothing else. On a Mac
+and on Linux there is no uninstaller that can do it for you, so run the same command (or remove the
 connections in Settings) before you delete the app. See [Uninstall](#uninstall).
 
 </details>
@@ -1051,17 +1092,17 @@ an edit, Nobi leaves them to the app; Claude's questions and the plan still come
 
 Nobi's hooks live in other programs' settings files: `~/.claude/settings.json` for Claude Code, and
 — if you connected them — Codex's `hooks.json` (in `$CODEX_HOME`, or `~/.codex`),
-`~/.cursor/hooks.json` and Gemini CLI's `settings.json` (in `$GEMINI_CLI_HOME/.gemini`, or
-`~/.gemini`).
+`~/.cursor/hooks.json`, Gemini CLI's `settings.json` (in `$GEMINI_CLI_HOME/.gemini`, or
+`~/.gemini`) and Qwen Code's `settings.json` (in `$QWEN_HOME`, or `~/.qwen`).
 
 > [!WARNING]
 > Take these hooks out before the app goes. While the relay is still in place, a forgotten hook
-> does no harm: Claude Code and Codex ask as they always did, Cursor asks you itself and Gemini CLI
-> carries on. Once the relay is deleted, though, Claude Code reports a hook error on every step
-> (Gemini CLI a warning), and Cursor — whose permission hooks Nobi registers fail-closed — blocks
-> every shell and MCP command until its entries are removed.
+> does no harm: Claude Code and Codex ask as they always did, Cursor asks you itself, and Gemini CLI
+> and Qwen Code carry on. Once the relay is deleted, though, Claude Code reports a hook error on
+> every step (Gemini CLI a warning), and Cursor — whose permission hooks Nobi registers
+> fail-closed — blocks every shell and MCP command until its entries are removed.
 
-`nobi --remove-hooks` removes only Nobi's own entries from all four files, leaves every
+`nobi --remove-hooks` removes only Nobi's own entries from all five files, leaves every
 other setting and every other tool's hooks alone, and saves a dated backup next to each file
 (`settings.json.bak-…`, `hooks.json.bak-…`). It shows no diff — it is the uninstaller's command —
 but in a terminal on macOS and Linux it prints one line per file, and it exits with status 1 if a
@@ -1077,13 +1118,14 @@ Open **Settings → Apps → Installed apps** (**Apps & features** on Windows 10
 and choose **Uninstall**. The uninstaller:
 
 1. asks you to close Nobi if it is running — **Cancel** there leaves everything as it was;
-2. runs `nobi.exe --remove-hooks` (above) on the Claude Code, Codex, Cursor and Gemini CLI files;
+2. runs `nobi.exe --remove-hooks` (above) on the Claude Code, Codex, Cursor, Gemini CLI and Qwen
+   Code files;
 3. removes the app, the relay (`%LOCALAPPDATA%\Nobi\bin`), the log, **Start with Windows** and,
    if you set up the [ChatGPT Web bridge](integrations/chatgpt-web/README.md), its registration with
    Chrome and Edge (the extension itself you remove in the browser).
 
 If removing the hooks fails, the relay and the log stay where they are, so Claude Code, Codex,
-Cursor and Gemini CLI keep working, and a message says which entries to delete by hand.
+Cursor, Gemini CLI and Qwen Code keep working, and a message says which entries to delete by hand.
 
 Your preferences and agenda (`%APPDATA%\Nobi`) and history (`%LOCALAPPDATA%\Nobi\audit.jsonl`)
 stay, so a reinstall picks up where you left off. Tick **Delete the application data** in the
@@ -1139,9 +1181,14 @@ npm run pack:linux   # the .deb and the AppImage, into release/
 With the dev server running:
 
 - `http://127.0.0.1:1420/?demo=critical` shows the island with fake sessions and requests. Other
-  demos: `low`, `medium`, `write`, `hidden`, `deny-menu`, `batch`, `question`, `plan`, `overview`,
-  `session`, `assistant`, `launch`, `compact`, `empty`, `tour`, `mascots`, `reactions`,
-  `installer-art`. Add `&theme=wolf` (or another mascot) to see it on the island.
+  demos: `low`, `medium`, `write`, `hidden`, `deny-menu`, `batch`, `review`, `question`, `plan`,
+  `overview`, `session`, `assistant`, `launch`, `compact`, `empty`, `tour`, `mascots`,
+  `reactions`, `installer-art`. Add `&theme=wolf` (or another mascot) to see it on the island.
+- `http://127.0.0.1:1420/?demo=review&lang=en` is the one to try by hand: three sessions, a LOW
+  request in front and a CRITICAL one third in the queue, and an edit to a file another session
+  changed 42 seconds ago. Nothing in it is real: no file, command, key or agent.
+- `http://127.0.0.1:1420/?demo=session&turn` opens the session detail with its turn ended, so the
+  **Last turn** row shows the turn's summary.
 - `http://127.0.0.1:1420/settings.html?tab=kurallar` opens Settings with mock data. Tabs:
   `genel`, `claude`, `chatgpt`, `ajanlar`, `prompts`, `guvenlik`, `kurallar`, `bildirimler`,
   `gecmis`, `hakkinda`, plus `hosgeldin` for the welcome wizard.
@@ -1153,7 +1200,7 @@ With the dev server running:
 <summary><b>Project layout</b></summary>
 
 ```text
-hook/                  nobi-hook — the relay Claude Code, Codex, Cursor and Gemini CLI run on every hook event
+hook/                  nobi-hook — the relay Claude Code, Codex, Cursor, Gemini CLI and Qwen Code run on every hook event
   src/win.rs · mac.rs · linux.rs   named pipe (Windows) / Unix socket (macOS, Linux), parent-process chain
   src/browser.rs       the ChatGPT Web bridge's native-messaging host
 src-tauri/src/
@@ -1166,7 +1213,7 @@ src-tauri/src/
   inputguard.rs        physical-click guard
   inputguard/          raw_input.rs (Windows Raw Input) · appkit.rs (macOS event source) · x11.rs (XInput2)
   hooks.rs             ~/.claude/settings.json install and removal (diff + backup)
-  agent_hooks.rs       the same for Codex, Cursor and Gemini CLI
+  agent_hooks.rs       the same for Codex, Cursor, Gemini CLI and Qwen Code
   settings.rs          preferences and their limits
   island.rs            the transparent, click-through island window
   sys.rs               small per-OS helpers: clock, language, full screen, home folder
@@ -1196,8 +1243,9 @@ scripts/               installer packaging, icon generator, screenshots, checks
 | Claude Code hooks | `%USERPROFILE%\.claude\settings.json` | `~/.claude/settings.json` | `~/.claude/settings.json` |
 
 Backups of the Claude Code settings sit next to them as `settings.json.bak-*`; Codex's and Cursor's
-as `hooks.json.bak-*`, Gemini CLI's as `settings.json.bak-*` in its `.gemini` folder. On Linux,
-`$XDG_CONFIG_HOME` and `$XDG_DATA_HOME` move the first two folders when they are set.
+as `hooks.json.bak-*`, Gemini CLI's as `settings.json.bak-*` in its `.gemini` folder, Qwen Code's as
+`settings.json.bak-*` next to its `settings.json`. On Linux, `$XDG_CONFIG_HOME` and
+`$XDG_DATA_HOME` move the first two folders when they are set.
 
 Contributions are welcome — [CONTRIBUTING.md](CONTRIBUTING.md) has the setup, the ground rules and
 how to report a false positive.
