@@ -5,7 +5,7 @@
 # Nobi
 
 **Yapay zekâ kod ajanlarının başında nöbet tutan baykuş.**<br>
-Claude Code, Codex, Cursor, Gemini CLI ve Qwen Code için ekranın üstünde tek bir ada:<br>
+Claude Code, Codex, Cursor ve altı ajan daha için ekranın üstünde tek bir ada:<br>
 her oturumu gör, riskli her isteğe gerekçeleri önündeyken karar ver.
 
 [![Windows](https://img.shields.io/badge/Windows-setup.exe-0078D4?style=for-the-badge)](https://github.com/tahap0l/nobi/releases/latest/download/Nobi-setup.exe)
@@ -59,7 +59,7 @@ karar verirsin. Sana ihtiyaç olmadığında kenara çekilir.
   <tr>
     <td width="33%" valign="top">
       <b>👀 Bütün oturumlar tek bakışta</b><br>
-      Claude Code, Codex, Cursor, Gemini CLI ve Qwen Code ekranın üstündeki tek bir adada: her
+      Claude Code, Codex, Cursor ve altı ajan daha ekranın üstündeki tek bir adada: her
       oturum ne yapıyor, ne zamandır çalışıyor ve hangisi seni bekliyor.
     </td>
     <td width="33%" valign="top">
@@ -117,7 +117,7 @@ karar verirsin. Sana ihtiyaç olmadığında kenara çekilir.
 2. **Nobi'yi aç ve Claude Code'a bağla.** İlk açılışta kısa bir hoş geldin sihirbazı açılır.
    **Claude Code'a bağlan** adımı `~/.claude/settings.json` dosyasındaki değişikliği fark (diff)
    olarak gösterir ve onu ancak sen tıklayınca, tarihli bir yedek aldıktan sonra yazar. Codex,
-   Cursor, Gemini CLI ve Qwen Code da Ayarlar'dan aynı yoldan bağlanır.
+   Cursor ve yalnızca gösterilen ajanlar da Ayarlar'dan aynı yoldan bağlanır.
 3. **Açık Claude Code oturumlarını yeniden başlat ve her zamanki gibi çalış.** Bir ajan izin
    istediğinde ada isteği, riskini ve gerekçelerini gösterir. **İzin ver** DÜŞÜK ve ORTA için tek
    tıklama, YÜKSEK ve KRİTİK için basılı tutmadır (Linux'ta bunlar terminalde cevaplanır);
@@ -585,8 +585,8 @@ Nobi yalnızca Claude Code'u göstermez. Kullandığın ajanı aç:
 <details>
 <summary><b>ChatGPT Work, Codex ve Cursor</b></summary>
 
-Yerel ChatGPT Work ve Codex'i bağlamak için **Ayarlar → ChatGPT**, Cursor, Gemini CLI ve Qwen Code
-için **Ayarlar → Diğer ajanlar** sayfasını aç. **Bağla…** ile ayar dosyasındaki farkı incele ve
+Yerel ChatGPT Work ve Codex'i bağlamak için **Ayarlar → ChatGPT**, Cursor ve yalnızca gösterilen
+ajanlar için **Ayarlar → Diğer ajanlar** sayfasını aç. **Bağla…** ile ayar dosyasındaki farkı incele ve
 onayla.
 Ardından ChatGPT masaüstü uygulamasında **Ayarlar → Hooks** bölümünde Nobi hook'larını inceleyip
 güvenilir olarak işaretle. Liste boşsa Codex görünümünde yerel bir proje ekleyip listeyi yenile.
@@ -648,7 +648,8 @@ gösterilir: hook'ları uygulamayı hiç beklemez ve karar almaz.
 
 Dördü de araçların belgelerine göre yazıldı ve henüz çalışan bir kurulumla denenmedi; bu yüzden
 gerçekte bir olay eksik ya da farklı adla gelebilir. Antigravity ve Amp oturumun bittiğini
-bildirmez; satırları sessiz kalınca adadan çıkar.
+bildirmez; sessiz kalan her oturum gibi onların satırları da **Ayarlar → Genel → Sessiz oturumu
+listeden düşür**'deki süre dolunca (değiştirmediysen 45 dakika) adadan çıkar.
 
 </details>
 
@@ -809,8 +810,9 @@ Linux'ta YÜKSEK ve KRİTİK istekler basılı tutmayla değil, terminalde onayl
   kapatmak, gizlilik izinlerini sıfırlamak (`tccutil reset`) ya da birleşik günlüğü silmek; diski
   biçimlendirmek ya da üzerine yazmak (`diskutil erase…` dahil); ev dizinini, bir sürücüyü ya da
   kökü silmek; bir GitHub deposunu silmek ya da herkese açmak; Claude Code'un izin ya da hook
-  ayarlarını, Codex'in ya da Cursor'un hook ayarlarını ya da Gemini CLI'nin ya da Qwen Code'un
-  ayarlarını değiştirmek;
+  ayarlarını, Codex'in ya da Cursor'un hook ayarlarını Gemini CLI'nin ya da Qwen Code'un
+  ayarlarını, Copilot CLI'nin hook klasörünü, Antigravity'nin `hooks.json` dosyasını ya da Amp'in
+  ya da OpenCode'un eklenti klasörünü değiştirmek;
   Nobi'nin kendi dosyalarını, programlarını ya da relay'ini değiştirmek — Windows'ta, macOS'ta ve
   Linux'ta, yazma işini hangi komut yaparsa yapsın; Nobi'nin hook'larını kaldırmak
   (`nobi --remove-hooks`); SSH `authorized_keys`'e dokunmak.
@@ -857,16 +859,17 @@ Komut, içinde kelime aranarak değil komut olarak okunur: `git commit -m "grace
 `./.git/hooks/pre-commit` ya da `../../usr/local/bin/git` düz yazılışlarıyla aynı kurallara takılır,
 `~/../../etc/cron.d/x` ya da `$HOME/../..` da gerçekte vardığı yere sayılır. Claude Code ayar
 dosyaları (`~/.claude` içinde ya da `CLAUDE_CONFIG_DIR`'in gösterdiği klasörde), Codex'in ve
-Cursor'un hook dosyaları, Gemini CLI'nin ve Qwen Code'un `settings.json` dosyaları, Nobi'nin kendi
-dosyaları ve `~/.ssh` altındaki her şey için KRİTİK; Claude Code hook, agent, komut, skill ve
-eklentileri (Gemini
-CLI'nin komut ve eklentileri de), `.mcp.json`, git hook'ları ve git ayarı, kabuk profilleri,
-başlangıç klasörleri ve LaunchAgents, sistem dosyaları, sır dosyaları (macOS anahtar zinciri dahil)
-ve özel anahtar ya da görünmez karakter içeren içerik için YÜKSEK; CI iş akışları, `CLAUDE.md` (ve
-`AGENTS.md`, `GEMINI.md`), kurulum betikleri (`postinstall` ve bir `package.json`'daki `prepare`),
-koda gömülmüş görünen sırlar ve proje klasörü dışındaki her şey için ORTA; `package.json`,
-`Cargo.toml` ya da `Dockerfile` gibi build dosyaları için DÜŞÜK. `.env.example` gibi şablonlar yol
-kurallarını tetiklemez.
+Cursor'un hook dosyaları, Gemini CLI'nin ve Qwen Code'un `settings.json` dosyaları, Copilot CLI'nin
+hook klasöründeki dosyalar, Antigravity'nin `hooks.json` dosyası, Amp'in ve OpenCode'un eklenti
+klasörleri, Nobi'nin kendi dosyaları ve `~/.ssh` altındaki her şey için KRİTİK; Claude Code hook,
+agent, komut, skill ve eklentileri (Gemini CLI'nin ve Qwen Code'un komut ve eklentileri, bir
+projenin `.opencode` ya da `.amp` eklentileri ve `.github/hooks` da), `.mcp.json`, git hook'ları ve
+git ayarı, kabuk profilleri, başlangıç klasörleri ve LaunchAgents, sistem dosyaları, sır dosyaları
+(macOS anahtar zinciri dahil) ve özel anahtar ya da görünmez karakter içeren içerik için YÜKSEK; CI
+iş akışları, `CLAUDE.md` (ve `AGENTS.md`, `GEMINI.md`), kurulum betikleri (`postinstall` ve bir
+`package.json`'daki `prepare`), koda gömülmüş görünen sırlar ve proje klasörü dışındaki her şey için
+ORTA; `package.json`, `Cargo.toml` ya da `Dockerfile` gibi build dosyaları için DÜŞÜK.
+`.env.example` gibi şablonlar yol kurallarını tetiklemez.
 
 **Dosya okuma** — sırlar için YÜKSEK (SSH anahtarları, `.env`, kimlik dosyaları, bulut ve
 Kubernetes ayarları, tarayıcı çerezleri ve kayıtlı girişler).
@@ -906,6 +909,11 @@ Kurallar, kart gösterilmeden önce yukarıdan aşağı denenir; ilk eşleşen k
 kural bir dosya yolunu yalnızca vardığı yerle (yazıldığı hâliyle değil) ya da bir MCP aracının
 argümanlarındaki bir yolu yalnızca tek başına yakalamışsa ve reddetmiyorsa, aşağıda isteği kapsayan
 bir reddetme kuralı karar verir (kural test alanındaki not ikisinin de adını verir).
+
+Aynı sayfadaki **Kural dosyası**, kurallarını tek bir dosyaya aktarır ve başkasınınkini içe alır.
+Dışa aktarılan dosyada kuralların klasörü yer almaz. İçe alma, dosyadaki kuralları listeler ve
+yalnızca işaretlediklerini, seninkilerin arkasına ekler; izin veren ya da riski düşüren kurallar
+kapalı gelir, yani paylaşılan bir dosya sen kuralı okuyup açana kadar hiçbir şeyi gevşetmez.
 
 | Bir kural… | Nasıl davranır |
 | --- | --- |
@@ -1094,7 +1102,7 @@ sorar. Hepsini [gizlilik politikası](PRIVACY.md) sayar.
 
 Claude Code ve Codex, Nobi hiç kurulmamış gibi devam eder: dinleyen kimse yoksa (ya da ada
 duraklatılmışsa) relay çıktı vermeden çıkar ve terminalde sorarlar. Cursor sana kendisi sorar,
-Gemini CLI ve Qwen Code ise Nobi'yi hiç beklemez. Engelleyen tek durum, relay'i hiç çalışamayan
+yalnızca gösterilen ajanlar ise Nobi'yi hiç beklemez. Engelleyen tek durum, relay'i hiç çalışamayan
 bir Cursor hook'udur — bkz. [Kaldırma](#kaldırma).
 
 </details>
@@ -1103,11 +1111,13 @@ bir Cursor hook'udur — bkz. [Kaldırma](#kaldırma).
 <summary><b>Kaldırınca ne olur?</b></summary>
 
 Windows'ta kaldırma programı `nobi.exe --remove-hooks` komutunu çalıştırır; bu da
-`~/.claude/settings.json`'dan, Codex'in ve Cursor'un `hooks.json` dosyalarından ve Gemini CLI'nin
-ve Qwen Code'un `settings.json` dosyalarından sadece Nobi'nin girdilerini siler — her dosyanın
-yanına tarihli bir yedek bırakarak — ve başka hiçbir şeye dokunmaz. Mac'te ve Linux'ta bunu senin
-yerine yapacak bir kaldırma programı yok; uygulamayı silmeden önce aynı komutu çalıştır (ya da
-bağlantıları Ayarlar'dan kaldır). Bkz. [Kaldırma](#kaldırma).
+`~/.claude/settings.json`'dan, Codex'in ve Cursor'un `hooks.json` dosyalarından, Gemini CLI'nin ve
+Qwen Code'un `settings.json` dosyalarından ve Antigravity'nin `hooks.json` dosyasından sadece
+Nobi'nin girdilerini siler, yalnızca Nobi'nin olan dosyaları (Copilot CLI'deki `nobi.json`, Amp ve
+OpenCode eklentileri) da kaldırır — her dosyanın yanına tarihli bir yedek bırakarak — ve başka
+hiçbir şeye dokunmaz. Mac'te ve Linux'ta bunu senin yerine yapacak bir kaldırma programı yok;
+uygulamayı silmeden önce aynı komutu çalıştır (ya da bağlantıları Ayarlar'dan kaldır). Bkz.
+[Kaldırma](#kaldırma).
 
 </details>
 
@@ -1181,8 +1191,12 @@ uygulamaya bırakır; Claude'un soruları ve planı yine adaya gelir.
 Nobi'nin hook'ları başka programların ayar dosyalarında durur: Claude Code için
 `~/.claude/settings.json`, bağladıysan Codex'in `hooks.json` dosyası (`$CODEX_HOME` içinde ya da
 `~/.codex` altında), `~/.cursor/hooks.json`, Gemini CLI'nin `settings.json` dosyası
-(`$GEMINI_CLI_HOME/.gemini` içinde ya da `~/.gemini` altında) ve Qwen Code'un `settings.json`
-dosyası (`$QWEN_HOME` içinde ya da `~/.qwen` altında).
+(`$GEMINI_CLI_HOME/.gemini` içinde ya da `~/.gemini` altında) , Qwen Code'un `settings.json`
+dosyası (`$QWEN_HOME` içinde ya da `~/.qwen` altında) ve Antigravity'nin
+`~/.gemini/config/hooks.json` dosyası. Copilot CLI, Amp ve OpenCode'da ise aracın klasöründe
+Nobi'nin kendi dosyası durur: `~/.copilot/hooks/nobi.json` (tanımlıysa `$COPILOT_HOME` içinde),
+`amp/plugins/nobi.ts` ve `opencode/plugins/nobi.js` (ikisi de `$XDG_CONFIG_HOME` içinde ya da
+`~/.config` altında).
 
 > [!WARNING]
 > Uygulamayı silmeden önce bu hook'ları çıkar. Relay yerinde durduğu sürece unutulan bir hook zarar
@@ -1192,9 +1206,11 @@ dosyası (`$QWEN_HOME` içinde ya da `~/.qwen` altında).
 > (fail-closed) biçimde kurduğu için — girdiler kaldırılana kadar her kabuk ve MCP komutunu
 > engeller.
 
-`nobi --remove-hooks` beş dosyadan da yalnızca Nobi'nin kendi girdilerini kaldırır; diğer
-ayarlara ve başka araçların hook'larına dokunmaz, her dosyanın yanına tarihli bir yedek bırakır
-(`settings.json.bak-…`, `hooks.json.bak-…`). Fark göstermez — kaldırma programının komutudur — ama
+`nobi --remove-hooks` bu dosyalardan yalnızca Nobi'nin kendi girdilerini kaldırır, yalnızca
+Nobi'nin olan üç dosyayı da siler; diğer ayarlara ve başka araçların hook'larına dokunmaz, her
+dosyanın yanına tarihli bir yedek bırakır (`settings.json.bak-…`, `hooks.json.bak-…`,
+`nobi.json.bak-…`). Nobi'nin adlarından birini taşıyan ama Nobi'nin yazmadığı bir dosya yerinde
+kalır. Fark göstermez — kaldırma programının komutudur — ama
 macOS'ta ve Linux'ta terminalde her dosya için bir satır yazar; temizleyemediği bir dosya olursa da
 1 koduyla çıkar. Windows'ta konsolu yoktur: neyi kaldırdığı ya da kaldıramadığı
 `%LOCALAPPDATA%\Nobi\nobi.log` dosyasına yazılır, çıkış kodunu da kaldırma programı okur. (Bir
@@ -1208,14 +1224,13 @@ Bağlantıyı kaldır…** ve **Ayarlar → Diğer ajanlar → Bağlantıyı kal
 aç, **Nobi**'yi bul ve **Kaldır**'ı seç. Kaldırma programı:
 
 1. Nobi açıksa kapatmanı ister — orada **İptal** her şeyi olduğu gibi bırakır;
-2. Claude Code, Codex, Cursor, Gemini CLI ve Qwen Code dosyalarında `nobi.exe --remove-hooks`
-   (yukarıda) çalıştırır;
+2. bağladığın her ajanın dosyalarında `nobi.exe --remove-hooks` (yukarıda) çalıştırır;
 3. uygulamayı, relay'i (`%LOCALAPPDATA%\Nobi\bin`), kayıt dosyasını, **Windows açılınca
    başlat**'ı ve [ChatGPT Web köprüsünü](integrations/chatgpt-web/README.tr.md) kurduysan onun
    Chrome ve Edge'deki kaydını kaldırır (eklentinin kendisini tarayıcıdan sen kaldırırsın).
 
-Hook'lar kaldırılamazsa relay ve kayıt dosyası yerinde kalır; böylece Claude Code, Codex, Cursor,
-Gemini CLI ve Qwen Code çalışmaya devam eder ve bir mesaj hangi girdileri elle sileceğini söyler.
+Hook'lar kaldırılamazsa relay ve kayıt dosyası yerinde kalır; böylece bağladığın ajanlar
+çalışmaya devam eder ve bir mesaj hangi girdileri elle sileceğini söyler.
 
 Tercihlerin ve ajandan (`%APPDATA%\Nobi`) ve geçmişin (`%LOCALAPPDATA%\Nobi\audit.jsonl`) yerinde
 kalır; yeniden kurarsan kaldığın yerden devam edersin. Bunları da silmek için kaldırma programında
@@ -1296,7 +1311,7 @@ npm run pack:linux   # .deb ve AppImage, release/ klasörüne
 <summary><b>Proje yapısı</b></summary>
 
 ```text
-hook/                  nobi-hook — Claude Code, Codex, Cursor, Gemini CLI ve Qwen Code'un her hook olayında çalıştırdığı relay
+hook/                  nobi-hook — bağlı her ajanın her hook olayında çalıştırdığı relay
   src/win.rs · mac.rs · linux.rs   named pipe (Windows) / Unix soketi (macOS, Linux), üst süreç zinciri
   src/browser.rs       ChatGPT Web köprüsünün native-messaging sunucusu
 src-tauri/src/
@@ -1342,7 +1357,8 @@ scripts/               kurulum paketleme, ikon üretici, ekran görüntüleri, d
 
 Claude Code ayarlarının yedekleri yanlarında `settings.json.bak-*`, Codex'in ve Cursor'unkiler
 `hooks.json.bak-*`, Gemini CLI'ninkiler `.gemini` klasöründe, Qwen Code'unkiler kendi
-`settings.json` dosyasının yanında `settings.json.bak-*` adıyla durur.
+`settings.json` dosyasının yanında `settings.json.bak-*` adıyla durur; Copilot CLI'deki `nobi.json`,
+Antigravity'nin `hooks.json` dosyası ve Amp ile OpenCode eklentileri de aynı biçimde yedeklenir.
 Linux'ta `$XDG_CONFIG_HOME` ve `$XDG_DATA_HOME` tanımlıysa ilk iki klasör onlara göre yer
 değiştirir.
 

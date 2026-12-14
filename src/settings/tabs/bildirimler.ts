@@ -26,6 +26,10 @@ const SOUNDS: SoundName[] = [
   "peek",
   "open",
   "close",
+  "blip",
+  "tick",
+  "poke",
+  "dizzy",
 ];
 
 const TOAST_EVENTS = ["approval", "finished", "error", "waiting"] as const;

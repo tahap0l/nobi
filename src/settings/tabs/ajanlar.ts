@@ -85,6 +85,9 @@ const SHOWN_NOTE: Partial<Record<AgentProvider, MsgKey>> = {
   opencode: "agents.opencodeNote",
 };
 
+/** The file is Nobi's alone (agent_hooks.rs `Shape::Owned`): written whole, deleted on removal. */
+const ownsFile = (provider: AgentProvider) => provider === "copilot" || provider === "amp" || provider === "opencode";
+
 /** Shown and never answered (hook/src/main.rs `takes_decisions`): everything but Codex and Cursor. */
 const showsOnly = (provider: AgentProvider) => provider !== "codex" && provider !== "cursor";
 
@@ -167,10 +170,15 @@ async function openPreview(state: ProviderState, install: boolean) {
   state.busy = false;
   rerender(state.tab);
   const update = install && !!state.status?.installed;
+  const owned = ownsFile(state.provider);
   reviewDialog({
     title: t(!install ? "agents.reviewRemove" : update ? "agents.reviewUpdate" : "agents.reviewInstall"),
-    intro: install ? t("agents.installText") : t("agents.removeText"),
-    noChange: install ? t("agents.noChange") : t("agents.noChangeRemove"),
+    intro: owned
+      ? t(install ? "agents.installOwned" : "agents.removeOwned")
+      : install
+        ? t("agents.installText")
+        : t("agents.removeText"),
+    noChange: install ? t("agents.noChange") : t(owned ? "agents.noChangeRemoveOwned" : "agents.noChangeRemove"),
     preview,
     confirmLabel: t(!install ? "agents.confirmRemove" : update ? "agents.confirmUpdate" : "agents.confirmInstall"),
     danger: !install,
@@ -340,7 +348,9 @@ function providerCard(state: ProviderState): HTMLElement {
                 ? pill("bad", t("agents.statusUnreadable"), "warn")
                 : pill(
                     status.installed ? "ok" : "warn",
-                    status.installed ? t("agents.statusInstalled") : t("agents.statusMissing"),
+                    status.installed
+                      ? t(ownsFile(state.provider) ? "agents.statusOwned" : "agents.statusInstalled")
+                      : t("agents.statusMissing"),
                     status.installed ? "check" : "warn",
                   ),
               pill(
@@ -354,7 +364,7 @@ function providerCard(state: ProviderState): HTMLElement {
             h(
               "dl",
               { class: "kv" },
-              h("dt", { text: t("agents.path") }),
+              h("dt", { text: t(ownsFile(state.provider) ? "agents.pathOwned" : "agents.path") }),
               h("dd", {}, h("code", { class: "mono path", text: status.settingsPath })),
               h("dt", { text: t("agents.events") }),
               h("dd", {

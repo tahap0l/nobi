@@ -48,6 +48,12 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
   seconds with the lines it added and removed (`✎ cart.ts +12 −3`), and says which session when
   several run. It only shows: a hidden island stays hidden, and a waiting request or a message keeps
   the pill. On by default; **General → Show edited files on the folded island** turns it off.
+- **Four more sounds in the list.** **Settings → Notifications** now shows the next-request,
+  hold, poke and dizzy sounds as well, so each can be switched off, played or replaced like the
+  other twelve.
+- **Other agents says what connecting does to a file that is Nobi's alone.** For Copilot CLI, Amp
+  and OpenCode the page and the review dialog say that connecting adds Nobi's own file and that
+  removing deletes it (after a dated backup), instead of speaking of entries in a settings file.
 
 ### Security
 - The risk engine guards the new agents' hook files and plugin folders like the others: a command

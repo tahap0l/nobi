@@ -399,7 +399,8 @@ açık değilken gönderir (**Ayarlar → Bildirimler**).
 ### Ada yanlış ekranda ya da bir şeyin üstünü kapatıyor
 
 **Ayarlar → Genel**'den **Konum** (sol / orta / sağ) ve **Ekran** (ana ekran / imlecin olduğu
-ekran) ayarlarını değiştir.
+ekran) ayarlarını değiştir. Aynı sayfadaki **Kenar**, adayı üstten sarkıtmak yerine ekranın altına
+oturtur.
 
 ### Cursor her komutta soruyor ya da her komutu engelliyor
 

@@ -1748,6 +1748,28 @@ export function createMockApi(): Api {
   const agentDiff = (provider: AgentProvider, install: boolean): string => {
     const status = agentStatus(provider);
     const settingsPath = status.settingsPath;
+    // A file that is Nobi's alone comes or goes whole.
+    if (provider === "copilot" || provider === "amp" || provider === "opencode") {
+      const file = (relay: string) =>
+        provider === "copilot"
+          ? [
+              "{",
+              '  "version": 1,',
+              '  "hooks": {',
+              ...AGENT_EVENTS[provider].map(
+                (ev, i, all) => `    "${ev}": [{ "bash": "${relay} copilot ${ev}" }]${i < all.length - 1 ? "," : ""}`,
+              ),
+              "  }",
+              "}",
+            ]
+          : [`// nobi-plugin ${provider}`, `const RELAY = "${relay}";`, "export default …"];
+      const signed = (sign: string, relay: string) => file(relay).map((line) => `${sign}${line}`);
+      const stale = status.installed && status.stale;
+      const body = stale
+        ? [...signed("-", "nobetci-hook"), ...(install ? signed("+", "nobi-hook") : [])]
+        : signed(install === status.installed ? " " : install ? "+" : "-", "nobi-hook");
+      return [`--- ${settingsPath}`, `+++ ${settingsPath} (Nobi)`, "@@ @@", ...body].join("\n");
+    }
     const lines = [`--- ${settingsPath}`, `+++ ${settingsPath} (Nobi)`, "@@ hooks @@", '   "hooks": {'];
     for (const ev of AGENT_EVENTS[provider]) {
       const entry = (relay: string) => `     "${ev}": [{ "command": "${relay} ${provider} ${ev}" }],`;
@@ -1763,6 +1785,12 @@ export function createMockApi(): Api {
     lines.push("   }");
     return lines.join("\n");
   };
+
+  /** agent_hooks.rs backs up what was there: a file of Nobi's own that doesn't exist yet has nothing to keep. */
+  const agentBackup = (provider: AgentProvider, status: { installed: boolean; settingsPath: string }) =>
+    (provider === "copilot" || provider === "amp" || provider === "opencode") && !status.installed
+      ? null
+      : backupPath(status.settingsPath);
 
   let settings: Settings = sanitize({
     ...DEFAULT_SETTINGS,
@@ -2018,7 +2046,8 @@ export function createMockApi(): Api {
       const status = agentStatus(provider);
       if (install && relayMissing) throw new Error("relay_missing");
       if (previewError) throw invalidJson();
-      return preview(agentDiff(provider, install), status.settingsPath, "mock-agent-fp");
+      const made = preview(agentDiff(provider, install), status.settingsPath, "mock-agent-fp");
+      return made.backup ? { ...made, backup: agentBackup(provider, status) } : made;
     },
     agentHooksApply: async (provider: AgentProvider, install: boolean, _fingerprint: string) => {
       await delay(150);
@@ -2031,7 +2060,7 @@ export function createMockApi(): Api {
       const status = agentStatus(provider);
       // Nothing to change: nothing written, no backup (hooks.rs).
       if (!changes(agentDiff(provider, install))) return null;
-      const backup = backupPath(status.settingsPath);
+      const backup = agentBackup(provider, status);
       status.installed = install;
       status.stale = false;
       status.events = install ? [...AGENT_EVENTS[provider]] : [];

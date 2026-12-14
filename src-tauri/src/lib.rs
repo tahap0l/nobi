@@ -2186,9 +2186,56 @@ mod tests {
         )
         .unwrap();
 
+        // Copilot CLI's hook file and Amp's plugin are Nobi's alone and go whole;
+        // Antigravity keeps the rest of its file; a plugin under Nobi's file
+        // name that Nobi didn't write is somebody else's and stays.
+        let relay = "'/opt/nobi/bin/nobi-hook'";
+        let copilot = home.dir.join(".copilot").join("hooks").join("nobi.json");
+        let antigravity = home.dir.join(".gemini").join("config").join("hooks.json");
+        let amp = home.dir.join(".config").join("amp").join("plugins").join("nobi.ts");
+        let opencode = home.dir.join(".config").join("opencode").join("plugins").join("nobi.js");
+        for path in [&copilot, &antigravity, &amp, &opencode] {
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        }
+        let copilot_file = serde_json::to_vec_pretty(&serde_json::json!({
+            "version": 1,
+            "hooks": { "Stop": [{ "type": "command", "bash": format!("{relay} copilot Stop"), "timeoutSec": 10 }] }
+        }))
+        .unwrap();
+        std::fs::write(&copilot, &copilot_file).unwrap();
+        let lint = serde_json::json!({ "Stop": [{ "type": "command", "command": "lint" }] });
+        std::fs::write(
+            &antigravity,
+            serde_json::to_vec_pretty(&serde_json::json!({
+                "lint": lint,
+                "nobi": { "Stop": [{ "type": "command", "command": format!("{relay} antigravity Stop") }] }
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+        std::fs::write(&amp, b"// nobi-plugin amp\nexport default function () {}\n").unwrap();
+        let foreign = b"// mine\nexport default {}\n";
+        std::fs::write(&opencode, foreign).unwrap();
+
         let mut out = Vec::new();
         assert_eq!(remove_all_hooks(&mut out), 1, "a file that could not be cleaned must fail the run");
         let said = String::from_utf8(out).unwrap();
+        for name in ["Copilot CLI", "Antigravity", "Amp", "OpenCode"] {
+            assert!(said.contains(name), "{said}");
+        }
+        assert!(!copilot.exists() && !amp.exists(), "a file that is Nobi's alone is deleted");
+        let kept = |path: &std::path::Path| {
+            let name = format!("{}.bak-", path.file_name().unwrap().to_string_lossy());
+            std::fs::read_dir(path.parent().unwrap())
+                .unwrap()
+                .flatten()
+                .find(|entry| entry.file_name().to_string_lossy().starts_with(&name))
+                .map(|entry| std::fs::read(entry.path()).unwrap())
+        };
+        assert_eq!(kept(&copilot), Some(copilot_file), "the deleted file is kept as a dated backup");
+        let left: Value = serde_json::from_slice(&std::fs::read(&antigravity).unwrap()).unwrap();
+        assert_eq!(left, serde_json::json!({ "lint": lint }));
+        assert_eq!(std::fs::read(&opencode).unwrap(), foreign);
         assert!(said.contains("Claude Code") && said.contains("Codex") && said.contains("Cursor"), "{said}");
         assert!(said.contains("Gemini CLI") && said.contains("Qwen Code"), "{said}");
         let left: Value = serde_json::from_slice(&std::fs::read(&qwen).unwrap()).unwrap();

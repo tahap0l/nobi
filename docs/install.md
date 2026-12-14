@@ -391,7 +391,8 @@ island isn't open (**Settings → Notifications**).
 ### The island is on the wrong screen or covers something
 
 Change **Position** (left / centre / right) and **Display** (main display / display with the
-pointer) in **Settings → General**.
+pointer) in **Settings → General**. **Edge**, on the same page, stands the island on the bottom
+of the screen instead of hanging it from the top.
 
 ### Cursor asks about every command, or blocks every command
 

@@ -5,7 +5,7 @@
 # Nobi
 
 **A watchful owl for your AI coding agents.**<br>
-One island at the top of the screen for Claude Code, Codex, Cursor, Gemini CLI and Qwen Code:<br>
+One island at the top of the screen for Claude Code, Codex, Cursor and six more agents:<br>
 see every session, and decide every risky request with the reasons in front of you.
 
 [![Windows](https://img.shields.io/badge/Windows-setup.exe-0078D4?style=for-the-badge)](https://github.com/tahap0l/nobi/releases/latest/download/Nobi-setup.exe)
@@ -59,7 +59,7 @@ the right terminal. When nothing needs you, it folds away.
   <tr>
     <td width="33%" valign="top">
       <b>👀 Every session at a glance</b><br>
-      Claude Code, Codex, Cursor, Gemini CLI and Qwen Code on one island at the top of the screen:
+      Claude Code, Codex, Cursor and six more agents on one island at the top of the screen:
       what each session is doing, for how long, and which one needs you.
     </td>
     <td width="33%" valign="top">
@@ -116,8 +116,8 @@ the right terminal. When nothing needs you, it folds away.
    `SHA256SUMS.txt` — [Install](#install) shows how.
 2. **Start Nobi and connect Claude Code.** A short welcome wizard opens on the first launch. Its
    **Connect** step shows the change to `~/.claude/settings.json` as a diff and writes it only when
-   you click, after saving a dated backup. Codex, Cursor, Gemini CLI and Qwen Code connect the same
-   way in Settings.
+   you click, after saving a dated backup. Codex, Cursor and the agents that
+   are only shown connect the same way in Settings.
 3. **Restart running Claude Code sessions, then work as usual.** When an agent asks for permission,
    the island opens with the request, its risk and the reasons. **Allow** is a click for LOW and
    MEDIUM and a press-and-hold for HIGH and CRITICAL (on Linux those are answered in the terminal);
@@ -581,7 +581,7 @@ Claude Code is not the only agent Nobi can show. Open the one you use:
 <summary><b>ChatGPT Work, Codex and Cursor</b></summary>
 
 Open **Settings → ChatGPT** to connect local ChatGPT Work and Codex, or **Settings → Other agents**
-for Cursor, Gemini CLI and Qwen Code. Choose **Connect…**, review the settings-file diff and
+for Cursor and the agents that are only shown. Choose **Connect…**, review the settings-file diff and
 confirm. In ChatGPT desktop, review and trust the Nobi hooks in **Settings → Hooks**. If the list
 is empty, add a local project in the Codex view and refresh it. In the Codex CLI, use `/hooks`.
 **Health check**
@@ -641,7 +641,8 @@ only: its hooks never wait for the app and get no decision.
 
 All four follow each tool's documentation and have not been run against a live install yet, so
 an event may be missing or named differently in practice. Antigravity and Amp report no end of a
-session; their rows leave the island when they go quiet.
+session; like any quiet session, their rows leave the island after the time set in **Settings →
+General → Drop quiet sessions from the list** (45 minutes unless you change it).
 
 </details>
 
@@ -801,7 +802,8 @@ On Linux, HIGH and CRITICAL requests are approved in the terminal instead of wit
   permissions (`tccutil reset`) or erasing the unified log; formatting or overwriting a disk
   (including `diskutil erase…`); deleting the home folder, a drive or the root; deleting a GitHub
   repository or making it public; changing Claude Code's permission or hook settings, or Codex's and
-  Cursor's hook settings or Gemini CLI's or Qwen Code's settings; changing Nobi's own files,
+  Cursor's hook settings, Gemini CLI's or Qwen Code's settings, Copilot CLI's hooks folder,
+  Antigravity's `hooks.json` or Amp's or OpenCode's plugins folder; changing Nobi's own files,
   programs or relay — on Windows, macOS and Linux, whichever command does the writing; removing
   Nobi's hooks (`nobi --remove-hooks`); touching SSH `authorized_keys`.
 - **HIGH** — trying to stop or uninstall Nobi; recursive deletes; force pushes, git commands that
@@ -845,15 +847,17 @@ as data, not run) stay LOW. A command that writes a file — a redirect, `tee`, 
 `.claude//settings.json`, `./.git/hooks/pre-commit` or `../../usr/local/bin/git` meet the same rules
 as the plain spelling, and `~/../../etc/cron.d/x` or `$HOME/../..` land where they really lead.
 CRITICAL for Claude Code's settings files (in `~/.claude`, or in the folder `CLAUDE_CONFIG_DIR`
-names), Codex's and Cursor's hook files, Gemini CLI's and Qwen Code's `settings.json`, Nobi's own
-files and anything under `~/.ssh`; HIGH for Claude Code hooks, agents, commands, skills and
-plugins (and Gemini CLI's
-commands and extensions), `.mcp.json`, git hooks and git config, shell profiles, startup folders and
-LaunchAgents, system files, secrets files (the macOS keychain included), and content that contains a
-private key or invisible characters; MEDIUM for CI workflows, `CLAUDE.md` (and `AGENTS.md`,
-`GEMINI.md`), install scripts (`postinstall`, and a `package.json`'s `prepare`), secrets that look
-hard-coded, and anything outside the project folder; LOW for build files such as `package.json`,
-`Cargo.toml` or a `Dockerfile`. Templates such as `.env.example` don't trigger the path rules.
+names), Codex's and Cursor's hook files, Gemini CLI's and Qwen Code's `settings.json`, the files in
+Copilot CLI's hooks folder, Antigravity's `hooks.json`, Amp's and OpenCode's plugins folders, Nobi's
+own files and anything under `~/.ssh`; HIGH for Claude Code hooks, agents, commands, skills and
+plugins (and Gemini CLI's and Qwen Code's commands and extensions, a project's `.opencode` or `.amp`
+plugins and `.github/hooks`), `.mcp.json`, git hooks and git config, shell profiles, startup folders
+and LaunchAgents, system files, secrets files (the macOS keychain included), and content that
+contains a private key or invisible characters; MEDIUM for CI workflows, `CLAUDE.md` (and
+`AGENTS.md`, `GEMINI.md`), install scripts (`postinstall`, and a `package.json`'s `prepare`),
+secrets that look hard-coded, and anything outside the project folder; LOW for build files such as
+`package.json`, `Cargo.toml` or a `Dockerfile`. Templates such as `.env.example` don't trigger the
+path rules.
 
 **File reads** — HIGH for secrets (SSH keys, `.env`, credential files, cloud and Kubernetes
 configs, browser cookies and saved logins).
@@ -892,6 +896,11 @@ exception, so that resolving a path never turns your deny into a question: when 
 that matches caught a file path only where it leads (not as written), or only a path in an MCP
 tool's arguments on its own, and doesn't deny, a deny rule further down that covers the request
 decides (the rule tester's note names both).
+
+**Rules file**, on the same page, exports your rules to one file and imports someone else's. An
+export leaves out each rule's folder. An import lists the file's rules and adds only the ones you
+tick, after your own; rules that allow or lower a risk arrive switched off, so a shared file
+loosens nothing until you have read the rule and turned it on.
 
 | A rule can… | How it behaves |
 | --- | --- |
@@ -1075,7 +1084,7 @@ updates** in **Settings → About** asks GitHub for the latest release when you 
 
 Claude Code and Codex carry on as if Nobi weren't installed: with nobody listening (or the island
 paused), the relay exits without output and they ask in the terminal. Cursor asks you itself, and
-Gemini CLI and Qwen Code never wait for Nobi at all. The one case that blocks is a Cursor hook whose
+the agents that are only shown never wait for Nobi at all. The one case that blocks is a Cursor hook whose
 relay can't run at all — see [Uninstall](#uninstall).
 
 </details>
@@ -1084,8 +1093,10 @@ relay can't run at all — see [Uninstall](#uninstall).
 <summary><b>What happens when I uninstall it?</b></summary>
 
 On Windows the uninstaller runs `nobi.exe --remove-hooks`, which removes Nobi's own entries from
-`~/.claude/settings.json`, from Codex's and Cursor's `hooks.json` and from Gemini CLI's and Qwen
-Code's `settings.json` — each with a dated backup next to it — and touches nothing else. On a Mac
+`~/.claude/settings.json`, from Codex's and Cursor's `hooks.json`, from Gemini CLI's and Qwen
+Code's `settings.json` and from Antigravity's `hooks.json`, and deletes the files that are Nobi's
+alone (Copilot CLI's `nobi.json`, the Amp and OpenCode plugins) — each with a dated backup next to
+it — and touches nothing else. On a Mac
 and on Linux there is no uninstaller that can do it for you, so run the same command (or remove the
 connections in Settings) before you delete the app. See [Uninstall](#uninstall).
 
@@ -1160,7 +1171,10 @@ an edit, Nobi leaves them to the app; Claude's questions and the plan still come
 Nobi's hooks live in other programs' settings files: `~/.claude/settings.json` for Claude Code, and
 — if you connected them — Codex's `hooks.json` (in `$CODEX_HOME`, or `~/.codex`),
 `~/.cursor/hooks.json`, Gemini CLI's `settings.json` (in `$GEMINI_CLI_HOME/.gemini`, or
-`~/.gemini`) and Qwen Code's `settings.json` (in `$QWEN_HOME`, or `~/.qwen`).
+`~/.gemini`), Qwen Code's `settings.json` (in `$QWEN_HOME`, or `~/.qwen`) and Antigravity's
+`~/.gemini/config/hooks.json`. For Copilot CLI, Amp and OpenCode it is a file of Nobi's own in the
+tool's folder: `~/.copilot/hooks/nobi.json` (in `$COPILOT_HOME` when that is set), `amp/plugins/nobi.ts`
+and `opencode/plugins/nobi.js` (both under `$XDG_CONFIG_HOME`, or `~/.config`).
 
 > [!WARNING]
 > Take these hooks out before the app goes. While the relay is still in place, a forgotten hook
@@ -1169,15 +1183,16 @@ Nobi's hooks live in other programs' settings files: `~/.claude/settings.json` f
 > every step (Gemini CLI a warning), and Cursor — whose permission hooks Nobi registers
 > fail-closed — blocks every shell and MCP command until its entries are removed.
 
-`nobi --remove-hooks` removes only Nobi's own entries from all five files, leaves every
-other setting and every other tool's hooks alone, and saves a dated backup next to each file
-(`settings.json.bak-…`, `hooks.json.bak-…`). It shows no diff — it is the uninstaller's command —
-but in a terminal on macOS and Linux it prints one line per file, and it exits with status 1 if a
-file couldn't be cleaned. On Windows it has no console: what it removed, or couldn't, goes to
-`%LOCALAPPDATA%\Nobi\nobi.log`, and the uninstaller reads the exit status.
-(If an agent asks to run it, Nobi scores it CRITICAL: only you should.) To review each change
-instead, use **Settings → Claude Code → Remove…**, **Settings → ChatGPT → Remove connection…**
-and **Settings → Other agents → Remove connection…**.
+`nobi --remove-hooks` removes only Nobi's own entries from those files and deletes the three files
+that are Nobi's alone, leaves every other setting and every other tool's hooks alone, and saves a
+dated backup next to each file (`settings.json.bak-…`, `hooks.json.bak-…`, `nobi.json.bak-…`). A
+file under one of Nobi's names that Nobi didn't write stays where it is. It shows no diff — it is
+the uninstaller's command — but in a terminal on macOS and Linux it prints one line per file, and it
+exits with status 1 if a file couldn't be cleaned. On Windows it has no console: what it removed, or
+couldn't, goes to `%LOCALAPPDATA%\Nobi\nobi.log`, and the uninstaller reads the exit status. (If an
+agent asks to run it, Nobi scores it CRITICAL: only you should.) To review each change instead, use
+**Settings → Claude Code → Remove…**, **Settings → ChatGPT → Remove connection…** and **Settings →
+Other agents → Remove connection…**.
 
 ### Windows
 
@@ -1185,14 +1200,13 @@ Open **Settings → Apps → Installed apps** (**Apps & features** on Windows 10
 and choose **Uninstall**. The uninstaller:
 
 1. asks you to close Nobi if it is running — **Cancel** there leaves everything as it was;
-2. runs `nobi.exe --remove-hooks` (above) on the Claude Code, Codex, Cursor, Gemini CLI and Qwen
-   Code files;
+2. runs `nobi.exe --remove-hooks` (above) on the files of every agent you connected;
 3. removes the app, the relay (`%LOCALAPPDATA%\Nobi\bin`), the log, **Start with Windows** and,
    if you set up the [ChatGPT Web bridge](integrations/chatgpt-web/README.md), its registration with
    Chrome and Edge (the extension itself you remove in the browser).
 
-If removing the hooks fails, the relay and the log stay where they are, so Claude Code, Codex,
-Cursor, Gemini CLI and Qwen Code keep working, and a message says which entries to delete by hand.
+If removing the hooks fails, the relay and the log stay where they are, so the agents you connected
+keep working, and a message says which entries to delete by hand.
 
 Your preferences and agenda (`%APPDATA%\Nobi`) and history (`%LOCALAPPDATA%\Nobi\audit.jsonl`)
 stay, so a reinstall picks up where you left off. Tick **Delete the application data** in the
@@ -1270,7 +1284,7 @@ npm run pack:linux   # the .deb and the AppImage, into release/
 <summary><b>Project layout</b></summary>
 
 ```text
-hook/                  nobi-hook — the relay Claude Code, Codex, Cursor, Gemini CLI and Qwen Code run on every hook event
+hook/                  nobi-hook — the relay every connected agent runs on every hook event
   src/win.rs · mac.rs · linux.rs   named pipe (Windows) / Unix socket (macOS, Linux), parent-process chain
   src/browser.rs       the ChatGPT Web bridge's native-messaging host
 src-tauri/src/
@@ -1316,7 +1330,8 @@ scripts/               installer packaging, icon generator, screenshots, checks
 
 Backups of the Claude Code settings sit next to them as `settings.json.bak-*`; Codex's and Cursor's
 as `hooks.json.bak-*`, Gemini CLI's as `settings.json.bak-*` in its `.gemini` folder, Qwen Code's as
-`settings.json.bak-*` next to its `settings.json`. On Linux, `$XDG_CONFIG_HOME` and
+`settings.json.bak-*` next to its `settings.json`, and the same way for Copilot CLI's `nobi.json`,
+Antigravity's `hooks.json` and the Amp and OpenCode plugins. On Linux, `$XDG_CONFIG_HOME` and
 `$XDG_DATA_HOME` move the first two folders when they are set.
 
 Contributions are welcome — [CONTRIBUTING.md](CONTRIBUTING.md) has the setup, the ground rules and
