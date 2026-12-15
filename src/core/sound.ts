@@ -152,6 +152,8 @@ class SoundEngine {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private idleTimer: number | null = null;
+  /** When the user's file that is playing ends (`performance.now()`), 0 for none. */
+  private fileEnds = 0;
 
   private ensure(): AudioContext | null {
     if (this.ctx) return this.ctx;
@@ -173,13 +175,26 @@ class SoundEngine {
     void this.ctx?.resume();
   }
 
-  /** The island went quiet: suspend after the tail of whatever just played. */
+  /**
+   * The island went quiet: suspend after the tail of whatever just played. A
+   * file of the user's can outlast a synthesised cue by seconds, and a context
+   * suspended under it would keep the rest for the next cue.
+   */
   idle() {
     if (!this.ctx || this.ctx.state !== "running" || this.idleTimer != null) return;
-    this.idleTimer = window.setTimeout(() => {
-      this.idleTimer = null;
-      void this.ctx?.suspend();
-    }, 1500);
+    this.suspendAfter(0);
+  }
+
+  /** Suspends once `ms` and the file that is playing have passed, plus the tail. */
+  private suspendAfter(ms: number) {
+    this.cancelIdle();
+    this.idleTimer = window.setTimeout(
+      () => {
+        this.idleTimer = null;
+        void this.ctx?.suspend();
+      },
+      Math.max(ms, this.fileEnds - performance.now()) + 1500,
+    );
   }
 
   setVolume(v: number) {
@@ -231,11 +246,7 @@ class SoundEngine {
       own && !own.failed
         ? Math.min(own.buffer?.duration ?? CUSTOM_MAX_SECONDS, CUSTOM_MAX_SECONDS)
         : Math.max(...SOUNDS[name].map((n) => n.at + n.dur));
-    this.cancelIdle();
-    this.idleTimer = window.setTimeout(() => {
-      this.idleTimer = null;
-      void this.ctx?.suspend();
-    }, length * 1000 + 1500);
+    this.suspendAfter(length * 1000);
   }
 
   /** Plays regardless of mute and quiet: play() checks those first. */
@@ -284,6 +295,10 @@ class SoundEngine {
     const t0 = ctx.currentTime + 0.01;
     src.start(t0);
     src.stop(t0 + CUSTOM_MAX_SECONDS);
+    const ends = performance.now() + Math.min(buffer.duration, CUSTOM_MAX_SECONDS) * 1000;
+    this.fileEnds = Math.max(this.fileEnds, ends);
+    // Decoding can finish after the island asked to go quiet: ask again, with the file's length.
+    if (this.idleTimer != null) this.suspendAfter(0);
   }
 
   private note(ctx: AudioContext, out: AudioNode, t0: number, n: Note) {

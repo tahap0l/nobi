@@ -33,8 +33,11 @@ extern "C-unwind" fn no(_this: &AnyObject, _cmd: Sel) -> Bool {
 }
 
 /// The panel class for a window that may take the keyboard (`keyboard`), or
-/// for one that never does.
-fn panel_class(keyboard: bool) -> Option<&'static AnyClass> {
+/// for one that never does. `size` is the instance size of the class the
+/// window has now: tao's window class keeps a variable of its own after
+/// NSWindow's, so the panel class is padded to the same size — an object must
+/// not change to a class of another size.
+fn panel_class(keyboard: bool, size: usize) -> Option<&'static AnyClass> {
     static ISLAND: OnceLock<Option<usize>> = OnceLock::new();
     static MASCOT: OnceLock<Option<usize>> = OnceLock::new();
     let (cell, name) = if keyboard { (&ISLAND, c"NobiIslandPanel") } else { (&MASCOT, c"NobiMascotPanel") };
@@ -50,6 +53,11 @@ fn panel_class(keyboard: bool) -> Option<&'static AnyClass> {
                         builder.add_method(sel!(canBecomeKeyWindow), no as extern "C-unwind" fn(_, _) -> _);
                     }
                     builder.add_method(sel!(canBecomeMainWindow), no as extern "C-unwind" fn(_, _) -> _);
+                }
+                let word = std::mem::size_of::<usize>();
+                for i in 0..size.saturating_sub(superclass.instance_size()).div_ceil(word) {
+                    let pad = std::ffi::CString::new(format!("_nobiPad{i}")).ok()?;
+                    builder.add_ivar::<usize>(&pad);
                 }
                 builder.register()
             }
@@ -127,12 +135,21 @@ pub fn make_panel(win: &WebviewWindow, keyboard: bool) {
     if raw.is_null() {
         return;
     }
-    let Some(panel) = panel_class(keyboard) else {
+    // SAFETY: `raw` is a live NSWindow of ours.
+    let size = unsafe { (*(raw as *const AnyObject)).class().instance_size() };
+    let Some(panel) = panel_class(keyboard, size) else {
         crate::log::line("no NSPanel class — the window stays an ordinary window");
         return;
     };
-    // SAFETY: `raw` is a live NSWindow of ours; NSPanel is a subclass of
-    // NSWindow that adds no instance variables, so the object's layout fits it.
+    if panel.instance_size() != size {
+        crate::log::line(format!(
+            "the panel class is {} bytes and the window {size} — the window stays an ordinary window",
+            panel.instance_size()
+        ));
+        return;
+    }
+    // SAFETY: `raw` is a live NSWindow of ours; the panel class is an NSWindow
+    // subclass of the very size the object has, so its layout fits.
     unsafe {
         let window = &*(raw as *const AnyObject);
         let visible: Bool = msg_send![window, isVisible];

@@ -10,6 +10,23 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
 
 ## [Unreleased]
 
+**What was tested where.** The relay lookup and the panel fix were run on macOS 27.3 with a debug
+build started from `/tmp`; the recap layout and the edit line have front-end tests; the sound fix
+was only read, not heard.
+
+### Fixed
+- **macOS: the relay is installed when Nobi's path has a symlink in it.** Started from such a path
+  (`/tmp`, or a folder linked from another disk), 4.1.0 logged "nobi-hook not found" and installed
+  no relay, so no hook could reach the island. Nobi now also looks in its own bundle's `Resources`.
+- **macOS: debug builds start again.** Turning the island's window into a panel changed it to a
+  class of another size than tao's window class, which stops a debug build at launch. The panel
+  class now has the window's size, and a window whose size can't be matched stays a plain window.
+- **The recap image's fifth line no longer runs into the footer** in a week that draws the daily
+  bars.
+- **A sound file of your own longer than about 1.5 seconds is no longer cut off** when the island
+  goes quiet, with its rest playing over the next cue.
+- **The folded island's "created" line shows a file name with `$&` or `` $` `` in it as it is.**
+
 ## [4.1.0] - 2026-12-15
 
 This release shows four more agents on the island (GitHub Copilot CLI, Antigravity, Amp and

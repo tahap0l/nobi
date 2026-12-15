@@ -30,7 +30,8 @@ export interface TickLine {
  */
 export function tickLine(tick: Tick | null, now: number, sessions: number, created: string): TickLine | null {
   if (!tick || tick.until <= now || !tick.file) return null;
-  const file = tick.created ? created.replace("{file}", tick.file) : tick.file;
+  // A function, so a `$&` in the file's name stays what it is.
+  const file = tick.created ? created.replace("{file}", () => tick.file) : tick.file;
   const who = sessions > 1 && tick.session ? `${tick.session} · ` : "";
   // A new file removes nothing: "−0" would only be noise.
   const removed = tick.created && !(tick.removed > 0) ? "" : `−${count(tick.removed)}`;
