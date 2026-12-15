@@ -65,6 +65,11 @@ export const CARD_MASCOT = { cx: MARGIN + 84, cy: 236, size: 168 };
 /** How many facts fit under the bars. */
 export const CARD_FACTS = 5;
 
+const FOOT_Y = CARD_H - 84;
+const FOOT_SIZE = 30;
+/** From the footer's baseline up to the lowest baseline a fact may have. */
+const FOOT_CLEAR = FOOT_SIZE + 36;
+
 const text = (
   x: number,
   y: number,
@@ -112,7 +117,7 @@ export function recapCard(model: CardModel): CardOp[] {
   const most = Math.max(0, ...model.days.map((d) => count(d.n)));
   let y = 1200;
   if (most > 0 && model.days.length) {
-    const barsH = 260;
+    const barsH = 220;
     const slot = inner / model.days.length;
     const barW = Math.min(88, slot - 24);
     const top = model.days.findIndex((d) => count(d.n) === most);
@@ -123,14 +128,18 @@ export function recapCard(model: CardModel): CardOp[] {
       ops.push(rect(x, y + barsH - fill, barW, fill, 20, i === top ? "accent" : "muted"));
       ops.push(text(x + barW / 2, y + barsH + 52, day.label, 32, 500, "muted", "center", slot));
     });
-    y += barsH + 130;
+    y += barsH + 110;
   }
 
-  model.facts.slice(0, CARD_FACTS).forEach((fact, i) => {
-    ops.push(text(MARGIN, y + i * 66, fact, 40, 500, "text"));
+  // The facts share what is left above the footer: under the bars five of
+  // them need a tighter step than a quiet week's.
+  const facts = model.facts.slice(0, CARD_FACTS);
+  const step = Math.min(66, (FOOT_Y - FOOT_CLEAR - y) / Math.max(1, facts.length - 1));
+  facts.forEach((fact, i) => {
+    ops.push(text(MARGIN, y + i * step, fact, 40, 500, "text"));
   });
 
-  ops.push(text(MARGIN, CARD_H - 84, model.foot, 30, 500, "muted"));
+  ops.push(text(MARGIN, FOOT_Y, model.foot, FOOT_SIZE, 500, "muted"));
   return ops;
 }
 

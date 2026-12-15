@@ -533,9 +533,14 @@ fn poll_fast(r: IslandRect, x: f64, y: f64) -> bool {
     x >= r.x - NEAR && x <= r.x + r.w + NEAR && y >= r.y - NEAR && y <= r.y + r.h + NEAR
 }
 
-/// Position, size and scale of the monitor the island lives on. Any change here
-/// means the island has to be placed again.
-fn current_screen_key(app: &AppHandle) -> Option<(i32, i32, u32, u32, u64)> {
+/// What `current_screen_key` compares between two checks.
+type ScreenKey = ((i32, i32, u32, u32), (i32, i32, u32, u32), u64);
+
+/// Position, size, work area and scale of the monitor the island lives on. Any
+/// change here means the island has to be placed again; the work area is in it
+/// because a taskbar or Dock that grows, hides or changes sides moves the edge
+/// the island stands on without changing the monitor.
+fn current_screen_key(app: &AppHandle) -> Option<ScreenKey> {
     let pref = app
         .try_state::<crate::Shared>()
         .map(|s| s.settings.lock().unwrap().screen.clone())
@@ -543,7 +548,12 @@ fn current_screen_key(app: &AppHandle) -> Option<(i32, i32, u32, u32, u64)> {
     let m = target_monitor(app, &pref)?;
     let p = m.position();
     let size = m.size();
-    Some((p.x, p.y, size.width, size.height, m.scale_factor().to_bits()))
+    let work = m.work_area();
+    Some((
+        (p.x, p.y, size.width, size.height),
+        (work.position.x, work.position.y, work.size.width, work.size.height),
+        m.scale_factor().to_bits(),
+    ))
 }
 
 /// Whether the window ignores the mouse, given what the poll asked for: never
@@ -575,7 +585,7 @@ pub fn spawn_cursor_poll(app: AppHandle, gate: Arc<PollGate>) {
     let _ = std::thread::Builder::new().name("cursor-poll".into()).spawn(move || {
         // Remembered across wakes so a display change while hidden is noticed the
         // moment the island comes back.
-        let mut last_screen: Option<(i32, i32, u32, u32, u64)> = None;
+        let mut last_screen: Option<ScreenKey> = None;
         loop {
             gate.wait_until_active();
             let mut last = (f64::MIN, f64::MIN);

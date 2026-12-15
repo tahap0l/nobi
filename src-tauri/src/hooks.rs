@@ -836,6 +836,11 @@ pub fn ensure_hook_exe(app: &AppHandle) {
             // Installed build, then `tauri dev` (target/debug) next to the
             // release hook the pre-build step produces.
             candidates.push(parent.join(name));
+            // The bundle's own Resources, by hand: on macOS Tauri resolves
+            // nothing when the app's path has a symlink in it (/tmp, or a
+            // folder linked from another disk).
+            #[cfg(target_os = "macos")]
+            candidates.push(parent.join("../Resources").join(name));
             candidates.push(parent.join("../release").join(name));
             // Belt and braces: where the old glob form used to land it.
             candidates.push(parent.join("_up_/target/release").join(name));

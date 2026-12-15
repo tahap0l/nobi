@@ -47,6 +47,20 @@ test("no more facts than fit", () => {
   assert.equal(drawn.length, CARD_FACTS);
 });
 
+test("the facts stay clear of each other and of the footer", () => {
+  for (const days of [undefined, []]) {
+    const facts = Array.from({ length: CARD_FACTS }, (_, i) => `fact ${i}`);
+    const ops = recapCard(model({ facts, ...(days ? { days } : {}) }));
+    const drawn = ops.filter((op) => op.kind === "text" && op.text.startsWith("fact "));
+    const foot = ops.find((op) => op.kind === "text" && op.text === model().foot);
+    drawn.forEach((op, i) => {
+      if (i) assert.ok(op.y - drawn[i - 1].y >= op.size, `facts ${i - 1} and ${i} overlap`);
+    });
+    // A fact's descenders end above where the footer's letters begin.
+    assert.ok(drawn.at(-1).y + drawn.at(-1).size * 0.3 <= foot.y - foot.size, JSON.stringify(drawn.at(-1)));
+  }
+});
+
 test("the busiest day's bar is the tall, accented one", () => {
   const bars = recapCard(model()).filter((op) => op.kind === "rect" && (op.tone === "accent" || op.tone === "muted"));
   assert.equal(bars.length, 7);

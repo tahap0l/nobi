@@ -23,6 +23,7 @@ test("a new file is said to be created, in the caller's wording", () => {
   assert.equal(tickLine(tick({ created: true }), 1000, 1, "{file} oluşturuldu").label, "✎ cart.ts oluşturuldu");
   assert.equal(tickLine(tick({ created: true, added: 48, removed: 0 }), 1000, 1, "created {file}").removed, "");
   assert.equal(tickLine(tick({ created: true }), 1000, 1, "created {file}").removed, "−3");
+  assert.equal(tickLine(tick({ created: true, file: "$&.ts" }), 1000, 1, "{file} (new)").label, "✎ $&.ts (new)");
 });
 
 test("counts that are not whole positive numbers show as they can be read", () => {

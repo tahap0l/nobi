@@ -10,6 +10,34 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
 
 ## [Unreleased]
 
+## [4.1.1] - 2026-12-15
+
+**What was tested where.** The relay lookup and the panel fix were run on macOS 27.3 with a debug
+build started from `/tmp`; the recap layout and the edit line have front-end tests; the sound fix
+was only read, not heard, and the bottom-edge fix was compiled and never watched on a screen.
+Nothing here was run on Windows or Linux beyond CI's builds and tests.
+
+### Fixed
+- **macOS: the relay is installed when Nobi's path has a symlink in it.** Started from such a path
+  (`/tmp`, or a folder linked from another disk), 4.1.0 logged "nobi-hook not found" and installed
+  no relay, so no hook could reach the island. Nobi now also looks in its own bundle's `Resources`.
+- **macOS: debug builds start again.** Turning the island's window into a panel changed it to a
+  class of another size than tao's window class, which stops a debug build at launch. The panel
+  class now has the window's size, and a window whose size can't be matched stays a plain window.
+- **The island on the bottom edge follows the taskbar or the Dock.** When it grew, hid or moved to
+  another side, the island stayed where it was until something else placed it again. Not tried on
+  screen.
+- **The recap image's fifth line no longer runs into the footer** in a week that draws the daily
+  bars.
+- **A sound file of your own longer than about 1.5 seconds is no longer cut off** when the island
+  goes quiet, with its rest playing over the next cue.
+- **The folded island's "created" line shows a file name with `$&` or `` $` `` in it as it is.**
+
+### Changed
+- **The Homebrew cask** says `depends_on macos: :big_sur`, the form `brew style` asks for. In the
+  tap, `brew style` and `brew audit --cask --strict --online` pass and `brew fetch` gets the disk
+  image with the right checksum; it has still not been installed from.
+
 ## [4.1.0] - 2026-12-15
 
 This release shows four more agents on the island (GitHub Copilot CLI, Antigravity, Amp and
@@ -1998,7 +2026,8 @@ requests, approval payloads that are never cut silently, and a Turkish-only inte
 pipe relay, the reviewed-diff hook installer and the island window were adapted from MIT-licensed
 code (see NOTICE.md). Everything they had, and much more, shipped publicly in 0.2.0.
 
-[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.1.0...HEAD
+[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.1.1...HEAD
+[4.1.1]: https://github.com/tahap0l/nobi/compare/v4.1.0...v4.1.1
 [4.1.0]: https://github.com/tahap0l/nobi/compare/v4.0.0...v4.1.0
 [4.0.0]: https://github.com/tahap0l/nobi/compare/v3.1.0...v4.0.0
 [3.1.0]: https://github.com/tahap0l/nobi/compare/v3.0.0...v3.1.0
