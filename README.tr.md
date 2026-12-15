@@ -34,9 +34,9 @@ kart ne çalışacağını, ne kadar riskli göründüğünü ve nedenini göste
 karar verirsin. Sana ihtiyaç olmadığında kenara çekilir.
 
 > [!NOTE]
-> **4.0 ile gelenler** — Qwen Code adada, tur bitince özet, en riskli isteği gösteren kuyruk,
-> aynı dosyayı başka bir oturum değiştirdiyse not ve isteği geri verdiğinde öne gelen pencere.
-> [Neler değişti](CHANGELOG.md)
+> **4.1 ile gelenler** — GitHub Copilot CLI, Antigravity, Amp ve OpenCode adada, ekranın altında
+> duran ada, kendi seslerin, görsel olarak haftalık özet, dosya olarak kurallar ve sen isteyince
+> güncelleme denetimi. [Neler değişti](CHANGELOG.md)
 
 | Ajan | Adada görünen | Adadan cevaplanan |
 | --- | --- | --- |

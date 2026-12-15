@@ -10,6 +10,21 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
 
 ## [Unreleased]
 
+## [4.1.0] - 2026-12-15
+
+This release shows four more agents on the island (GitHub Copilot CLI, Antigravity, Amp and
+OpenCode), lets the island stand on the bottom edge, plays your own sound files, saves the weekly
+recap as an image, shares rules as a file, names edited files on the folded island, and checks for
+updates when you ask.
+
+**What was tested where.** The island and Settings in a browser, in both languages, read as page
+text rather than by eye, plus the Rust and front-end tests. The app itself was not run, so the
+island on the bottom edge, a sound file of your own, the saved recap image, the rules file dialogs
+and the update check have not been tried in the running app on any platform. Antigravity's hook was
+run against a real install on macOS, headless and from a project's hook file only; Copilot CLI, Amp
+and OpenCode were written from each tool's documentation and have not been run against the tools
+themselves. The Homebrew cask has not been installed by anyone.
+
 ### Added
 - **A Homebrew cask file** in `packaging/homebrew/nobi.rb`, and a contributor's tap that carries
   it: `tolgacodes-dev/homebrew-nobi`. Nobody has installed from it yet, so the install guides don't
@@ -43,8 +58,7 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
   (`~/.copilot/hooks/nobi.json`, without the before-a-tool event, which Copilot treats as a
   refusal when a hook fails), Antigravity one entry named `nobi` in `~/.gemini/config/hooks.json`,
   Amp and OpenCode a small plugin file (`nobi.ts`, `nobi.js`) in their plugins folder; removing
-  takes exactly that back. These four were written from each tool's documentation and have not
-  been tried against a real install yet.
+  takes exactly that back. Only Antigravity's has been run against the tool itself.
 - **Live edit ticker.** While a session edits files, the folded island names each one for a few
   seconds with the lines it added and removed (`✎ cart.ts +12 −3`), and says which session when
   several run. It only shows: a hidden island stays hidden, and a waiting request or a message keeps
@@ -1984,7 +1998,8 @@ requests, approval payloads that are never cut silently, and a Turkish-only inte
 pipe relay, the reviewed-diff hook installer and the island window were adapted from MIT-licensed
 code (see NOTICE.md). Everything they had, and much more, shipped publicly in 0.2.0.
 
-[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.0.0...HEAD
+[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.1.0...HEAD
+[4.1.0]: https://github.com/tahap0l/nobi/compare/v4.0.0...v4.1.0
 [4.0.0]: https://github.com/tahap0l/nobi/compare/v3.1.0...v4.0.0
 [3.1.0]: https://github.com/tahap0l/nobi/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/tahap0l/nobi/compare/v2.5.0...v3.0.0

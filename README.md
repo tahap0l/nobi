@@ -34,9 +34,9 @@ the card shows what would run, how risky it looks and why, so you can decide wit
 the right terminal. When nothing needs you, it folds away.
 
 > [!NOTE]
-> **New in 4.0** — Qwen Code on the island, a summary when a turn ends, the queue pointing at its
-> riskiest request, a note when another session changed the same file, and your window brought
-> forward when you hand a request back. [What changed](CHANGELOG.md)
+> **New in 4.1** — GitHub Copilot CLI, Antigravity, Amp and OpenCode on the island, the island on
+> the bottom edge, your own sounds, the weekly recap as an image, rules as a file, and a check for
+> updates when you ask. [What changed](CHANGELOG.md)
 
 | Agent | Shown on the island | Answered from the island |
 | --- | --- | --- |

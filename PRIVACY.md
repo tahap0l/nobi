@@ -2,28 +2,28 @@
 
 **English** · [Türkçe](#nobi-gizlilik-politikası)
 
-**Last updated: December 3, 2026**
+**Last updated: December 15, 2026**
 
 Nobi is a desktop application that helps you review AI coding-agent permission requests and
 prepare messages for AI agents. It runs on your computer and does not require an account.
 
 ## Information and local storage
 
-Nobi does not send telemetry, analytics, crash reports, or update checks. Settings, request history,
-and logs are stored locally on your computer. Prompt drafts and rewritten messages are not saved to
-history. Before request text is written to history or shown in a notification, Nobi masks recognized
-secrets such as API tokens, passwords, and private keys. The approval card shows the request in full
-so you can review what you are approving. The weekly recap is counted from that history on your
-computer, and the island keeps only the last plan-limit percentages Claude Code reported and which
-week's recap it last showed. The recap's image is drawn on your computer and saved only where you
-choose. Sound files you put in Nobi's sounds folder are read from there and sent nowhere. To name a
-Claude Code session, Nobi's relay reads the session's title (the one you gave it with `/rename`, or
-the one Claude Code made) and the folder it started in from the start and end of that session's
-transcript on your computer; nothing else from the transcript is kept or passed on, and the title is
-not written to history. When you start a new Claude Code session from the island, the island
-remembers the last eight folders you started one in, on your computer, to offer them again; the
-first message you typed goes to Claude Code only and is neither kept nor logged (on a Mac it passes
-through a private file that removes itself).
+Nobi does not send telemetry, analytics or crash reports, and never checks for updates by itself.
+Settings, request history, and logs are stored locally on your computer. Prompt drafts and rewritten
+messages are not saved to history. Before request text is written to history or shown in a
+notification, Nobi masks recognized secrets such as API tokens, passwords, and private keys. The
+approval card shows the request in full so you can review what you are approving. The weekly recap
+is counted from that history on your computer, and the island keeps only the last plan-limit
+percentages Claude Code reported and which week's recap it last showed. The recap's image is drawn
+on your computer and saved only where you choose. Sound files you put in Nobi's sounds folder are
+read from there and sent nowhere. To name a Claude Code session, Nobi's relay reads the session's
+title (the one you gave it with `/rename`, or the one Claude Code made) and the folder it started in
+from the start and end of that session's transcript on your computer; nothing else from the
+transcript is kept or passed on, and the title is not written to history. When you start a new
+Claude Code session from the island, the island remembers the last eight folders you started one in,
+on your computer, to offer them again; the first message you typed goes to Claude Code only and is
+neither kept nor logged (on a Mac it passes through a private file that removes itself).
 
 ## Optional AI message review
 
@@ -107,7 +107,7 @@ open an issue at <https://github.com/tahap0l/nobi/issues>.
 
 [English](#nobi-privacy-policy) · **Türkçe**
 
-**Son güncelleme: 3 Aralık 2026**
+**Son güncelleme: 15 Aralık 2026**
 
 Nobi, yapay zekâ kodlama ajanlarının izin isteklerini incelemene ve ajanlara göndereceğin
 mesajları hazırlamana yardımcı olan bir masaüstü uygulamasıdır. Bilgisayarında çalışır ve hesap
@@ -115,18 +115,20 @@ açmanı gerektirmez.
 
 ## Bilgiler ve yerel kayıtlar
 
-Nobi telemetri, analiz, çökme raporu veya güncelleme kontrolü göndermez. Ayarlar, istek geçmişi ve
-kayıtlar bilgisayarında tutulur. Mesaj taslakları ve düzeltilmiş metinler geçmişe kaydedilmez. İstek
-geçmişe yazılmadan veya bildirimde gösterilmeden önce API anahtarı, parola ve özel anahtar gibi
-tanınan sırlar maskelenir. Onay kartı, neye izin verdiğini inceleyebilmen için isteği eksiksiz
-gösterir. Haftalık özet bilgisayarındaki bu geçmişten sayılır; ada yalnızca Claude Code'un
-bildirdiği son plan limiti yüzdelerini ve en son hangi haftanın özetini gösterdiğini saklar. Bir
-Claude Code oturumuna ad vermek için Nobi'nin aktarıcısı, oturumun başlığını (`/rename` ile verdiğin
-ya da Claude Code'un verdiği) ve başladığı klasörü bilgisayarındaki oturum kaydının (transcript)
-başından ve sonundan okur; kayıttan başka hiçbir şey saklanmaz ya da aktarılmaz, başlık da geçmişe
-yazılmaz. Adadan yeni bir Claude Code oturumu başlattığında ada, yeniden sunmak için oturum
-başlattığın son sekiz klasörü bilgisayarında hatırlar; yazdığın ilk mesaj yalnızca Claude Code'a
-gider, saklanmaz ve kayda geçmez (Mac'te kendini silen, yalnızca sana açık bir dosyadan geçer).
+Nobi telemetri, analiz ya da çökme raporu göndermez, kendiliğinden güncelleme de aramaz. Ayarlar,
+istek geçmişi ve kayıtlar bilgisayarında tutulur. Mesaj taslakları ve düzeltilmiş metinler geçmişe
+kaydedilmez. İstek geçmişe yazılmadan veya bildirimde gösterilmeden önce API anahtarı, parola ve
+özel anahtar gibi tanınan sırlar maskelenir. Onay kartı, neye izin verdiğini inceleyebilmen için
+isteği eksiksiz gösterir. Haftalık özet bilgisayarındaki bu geçmişten sayılır; ada yalnızca Claude
+Code'un bildirdiği son plan limiti yüzdelerini ve en son hangi haftanın özetini gösterdiğini saklar.
+Özetin görseli bilgisayarında çizilir ve yalnızca senin seçtiğin yere kaydedilir. Nobi'nin sesler
+klasörüne koyduğun ses dosyaları oradan okunur ve hiçbir yere gönderilmez. Bir Claude Code oturumuna
+ad vermek için Nobi'nin aktarıcısı, oturumun başlığını (`/rename` ile verdiğin ya da Claude Code'un
+verdiği) ve başladığı klasörü bilgisayarındaki oturum kaydının (transcript) başından ve sonundan
+okur; kayıttan başka hiçbir şey saklanmaz ya da aktarılmaz, başlık da geçmişe yazılmaz. Adadan yeni
+bir Claude Code oturumu başlattığında ada, yeniden sunmak için oturum başlattığın son sekiz klasörü
+bilgisayarında hatırlar; yazdığın ilk mesaj yalnızca Claude Code'a gider, saklanmaz ve kayda geçmez
+(Mac'te kendini silen, yalnızca sana açık bir dosyadan geçer).
 
 ## İsteğe bağlı yapay zekâ ile mesaj inceleme
 

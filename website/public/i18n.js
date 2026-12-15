@@ -38,7 +38,7 @@
       nfHome: "Ana sayfaya dön", nfDemo: "Canlı demoyu aç",
 
       // Home: hero
-      pill: "Qwen Code, tur özeti ve doğru pencereye dönüş",
+      pill: "Dört yeni ajan, altta duran ada ve kendi seslerin",
       heroTitle: "Yapay zekâ kod yazsın.<br /><em>Son karar sende.</em>",
       heroText: "Nobi, Claude Code oturumlarını (Codex ve Cursor'u da) ekranının üstündeki küçük bir adada izler. Bir izin isteği geldiğinde komutu ve riskini tek bakışta gösterir; onaylamak ya da reddetmek sana kalır.",
       download: "Ücretsiz indir", downloadFor: "{os} için indir", tryDemo: "Canlı demoyu dene",
@@ -79,6 +79,11 @@
 
       // Home: what's new
       newEyebrow: "Yenilikler", newTitle: "Her sürümde <em>biraz daha yetenekli.</em>", newAll: "Tüm sürüm notları →",
+      d410: "15 Aralık 2026",
+      n410a: "GitHub Copilot CLI, Antigravity, Amp ve OpenCode oturumları adada görünüyor",
+      n410b: "Ada ekranın altında da durabiliyor; katlıyken düzenlenen dosyayı gösteriyor",
+      n410c: "Kendi ses dosyaların, görsel olarak haftalık özet ve dosya olarak kurallar",
+      n410d: "Güncelleme denetimi yalnızca sen isteyince: kendiliğinden hiçbir şey sormuyor, indirmiyor",
       d400: "14 Aralık 2026",
       n400a: "Qwen Code oturumları adada görünüyor; izin isteklerini Qwen kendi soruyor",
       n400b: "Her turun sonunda yerel bir özet: değişen dosyalar, satırlar, araçlar ve süre",
@@ -165,7 +170,7 @@
       nfText: "The page you're looking for isn't here; it may have moved or been removed. You can carry on from the Nobi home page.",
       nfHome: "Back to the home page", nfDemo: "Open the live demo",
 
-      pill: "Qwen Code, a turn summary and a way back to the right window",
+      pill: "Four more agents, the island at the bottom and your own sounds",
       heroTitle: "Let AI write the code.<br /><em>You make the&nbsp;call.</em>",
       heroText: "Nobi watches your Claude Code sessions (Codex and Cursor too) from a small island at the top of your screen. When a permission request arrives, it shows the command and its risk at a glance; allowing or denying it is up to you.",
       download: "Download free", downloadFor: "Download for {os}", tryDemo: "Try the live demo",
@@ -204,6 +209,11 @@
       altSecurity: "The Safety page in the settings window",
 
       newEyebrow: "What's new", newTitle: "A little more capable <em>with every release.</em>", newAll: "All release notes →",
+      d410: "15 December 2026",
+      n410a: "GitHub Copilot CLI, Antigravity, Amp and OpenCode sessions show on the island",
+      n410b: "The island can stand on the bottom edge; folded, it names the file being edited",
+      n410c: "Your own sound files, the weekly recap as an image and rules as a file",
+      n410d: "A check for updates only when you ask: nothing is asked or downloaded by itself",
       d400: "14 December 2026",
       n400a: "Qwen Code sessions show on the island; Qwen asks for its own approvals",
       n400b: "A local summary when a turn ends: files changed, lines, tools and time",
