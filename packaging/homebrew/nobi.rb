@@ -1,8 +1,8 @@
 # The cask for a tap (a repository named homebrew-nobi). Each release sets
 # `version` and `sha256` from its SHA256SUMS.txt; nothing else changes.
 cask "nobi" do
-  version "4.1.0"
-  sha256 "f51f39daddb674fa590280fc89adc3528084bb7d76dd10a959f47e409e05f64c"
+  version "4.1.1"
+  sha256 "362b86ded57770ba67547bedd44e32787d5e8efb7fcc982076eef142757cf93d"
 
   url "https://github.com/tahap0l/nobi/releases/download/v#{version}/Nobi-#{version}-macos-universal.dmg"
   name "Nobi"
