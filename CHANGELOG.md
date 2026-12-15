@@ -10,6 +10,12 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
 
 ## [Unreleased]
 
+### Changed
+- **The Homebrew cask** is at 4.1.1 and says `depends_on :macos`. 4.1.1's note named
+  `depends_on macos: :big_sur` as the form `brew style` asks for; it is not, `brew style` calls that
+  minimum redundant. With this form `brew style` and `brew audit --cask --strict --online` pass in
+  the tap. The cask has still not been installed from.
+
 ## [4.1.1] - 2026-12-15
 
 **What was tested where.** The relay lookup and the panel fix were run on macOS 27.3 with a debug
