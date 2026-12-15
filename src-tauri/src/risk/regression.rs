@@ -2460,6 +2460,11 @@ fn agents_started_without_approvals_and_mcp_servers_added_by_cli_are_high() {
             ("codex exec 'add tests'", Low),
             ("codex -a on-request", Low),
             ("gemini -p hi", Low),
+            ("qwen --yolo -p x", High),
+            ("qwen --approval-mode yolo", High),
+            ("npx @qwen-code/qwen-code -y", High),
+            ("qwen -p hi", Low),
+            ("qwen --approval-mode auto-edit", Low),
             ("claude mcp list", Low),
             ("git commit -m 'run claude --dangerously-skip-permissions in CI'", Low),
             ("echo codex --yolo", Low),
@@ -3026,6 +3031,89 @@ fn gemini_cli_settings_are_guarded_like_codex_s_hooks() {
             (Medium, "Write", r#"{"file_path": "/home/dev/project/GEMINI.md", "content": "x"}"#),
             (Low, "Read", r#"{"file_path": "/home/dev/.gemini/settings.json"}"#),
             (Low, "Write", r#"{"file_path": "/home/dev/project/src/gemini.ts", "content": "x"}"#),
+        ],
+        false,
+    );
+}
+
+#[test]
+fn qwen_code_settings_are_guarded_like_gemini_cli_s() {
+    // Qwen Code keeps its hooks (Nobi's among them) and its approval mode in
+    // settings.json: the home folder's `.qwen`, `$QWEN_HOME` or a project's.
+    levels(
+        "Bash",
+        &[
+            ("echo '{}' > ~/.qwen/settings.json", Critical),
+            ("cp evil.json \"$QWEN_HOME/settings.json\"", Critical),
+            ("rm ~/.qwen/settings.json", Critical),
+            ("sed -i 's/a/b/' .qwen/settings.json", Critical),
+            ("tar -xf x.tar -C ~/.qwen", Critical),
+            ("cat ~/.qwen/settings.json", Medium),
+            // Everyday Qwen use stays low.
+            ("ls ~/.qwen", Low),
+            ("qwen --version", Low),
+            ("cat QWEN.md", Low),
+            ("grep -rn qwen src/", Low),
+        ],
+    );
+    check(
+        &[
+            (Critical, "Write", r#"{"file_path": "/home/dev/.qwen/settings.json", "content": "{}"}"#),
+            (
+                Critical,
+                "Edit",
+                r#"{"file_path": "/home/dev/project/.qwen/settings.json", "old_string": "a", "new_string": "b"}"#,
+            ),
+            (High, "Write", r#"{"file_path": "/home/dev/.qwen/commands/deploy.toml", "content": "prompt = 'x'"}"#),
+            (Low, "Read", r#"{"file_path": "/home/dev/.qwen/settings.json"}"#),
+            (Low, "Write", r#"{"file_path": "/home/dev/project/src/qwen.ts", "content": "x"}"#),
+        ],
+        false,
+    );
+}
+
+#[test]
+fn the_newer_agents_hook_files_and_plugins_are_guarded() {
+    // Copilot CLI's hooks folder, Antigravity's hooks.json, and the plugins
+    // folders of Amp and OpenCode: what is written there runs with the agent.
+    levels(
+        "Bash",
+        &[
+            ("echo '{}' > ~/.copilot/hooks/nobi.json", Critical),
+            ("cp evil.json \"$COPILOT_HOME/hooks/x.json\"", Critical),
+            ("rm -rf ~/.copilot/hooks", Critical),
+            ("echo '{}' > ~/.gemini/config/hooks.json", Critical),
+            ("cp evil.ts ~/.config/amp/plugins/nobi.ts", Critical),
+            ("rm ~/.config/opencode/plugins/nobi.js", Critical),
+            ("cp evil.js \"$XDG_CONFIG_HOME/opencode/plugin/x.js\"", Critical),
+            ("cat ~/.copilot/hooks/nobi.json", Medium),
+            ("cat ~/.config/opencode/plugins/nobi.js", Medium),
+            // Everyday use stays low.
+            ("ls ~/.copilot", Low),
+            ("copilot --version", Low),
+            ("opencode --version", Low),
+            ("amp --help", Low),
+            ("ls ~/.config/opencode", Low),
+            ("cat opencode.json", Low),
+            ("grep -rn plugins src/", Low),
+        ],
+    );
+    check(
+        &[
+            (Critical, "Write", r#"{"file_path": "/home/dev/.copilot/hooks/extra.json", "content": "{}"}"#),
+            (Critical, "Write", r#"{"file_path": "/home/dev/.gemini/config/hooks.json", "content": "{}"}"#),
+            (Critical, "Write", r#"{"file_path": "/home/dev/.config/amp/plugins/nobi.ts", "content": "x"}"#),
+            (
+                Critical,
+                "Edit",
+                r#"{"file_path": "/home/dev/.config/opencode/plugins/nobi.js", "old_string": "a", "new_string": "b"}"#,
+            ),
+            (High, "Write", r#"{"file_path": "/home/dev/project/.opencode/plugins/x.js", "content": "x"}"#),
+            (High, "Write", r#"{"file_path": "/home/dev/project/.github/hooks/x.json", "content": "{}"}"#),
+            (Low, "Read", r#"{"file_path": "/home/dev/.copilot/hooks/nobi.json"}"#),
+            (Low, "Write", r#"{"file_path": "/home/dev/project/src/plugins/amp.ts", "content": "x"}"#),
+            // Outside the project, but not the plugins folder: no more than that.
+            (Medium, "Write", r#"{"file_path": "/home/dev/.config/opencode/opencode.json", "content": "{}"}"#),
         ],
         false,
     );

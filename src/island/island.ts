@@ -8,16 +8,19 @@ import { OwlGreeting } from "../baykus/greeting";
 import { Spring, Tracked, clamp } from "../core/anim";
 import { Bridge, IS_TAURI, IslandBridge, onEvent, type Anchor, type DecisionOptions, type InteractiveResponse } from "../core/bridge";
 import { lastWeek, recapDue, weekId } from "../core/recap";
+import { cardFileName, type CardModel } from "../core/recap-card";
 import { Sound } from "../core/sound";
+import { TICK_MS } from "../core/edit-ticker";
 import { State, handBackTo, isPlainLow, type FlashTone, type IslandMode, type IslandView, type Step } from "../core/state";
 import { placed, t } from "../i18n/island";
 import { h, watchScale } from "../ui/dom";
+import { paintRecap, pngBase64 } from "../ui/recap-image";
 import { buildCompact, buildViews, canStop, drawMinis, type ViewActions, type ViewHost } from "../ui/views";
 import { IslandStateMachine } from "./fsm";
 import { expectResult, unexpectResult } from "./hooks";
 import {
   COMPACT_CORNER, COMPACT_H, EXPANDED_CORNER, EXPANDED_W, GREETING_H, HIDDEN_W, HIT_MARGIN,
-  OWL_OVERHANG, PANEL_W, islandSize, owlPlacement, setMascotScale,
+  OWL_OVERHANG, PANEL_H, PANEL_W, islandSize, owlPlacement, setMascotScale,
 } from "./layout";
 
 const modeOrder = (m: IslandMode) => (m === "hidden" ? 0 : m === "compact" ? 1 : 2);
@@ -83,6 +86,7 @@ export class Island {
   private wasInIsland = false;
   private pushedRect = { x: -1, y: -1, w: -1, h: -1 };
   private flashTimer: number | null = null;
+  private tickTimer: number | null = null;
   private lastMood = "";
   private lastAccent: string | null = null;
   /** A mood the assistant holds on the mascot while it waits for an answer. */
@@ -141,6 +145,11 @@ export class Island {
       this.react("surprised");
       void this.refreshQuiet().then(() => Sound.play("reminder"));
     });
+    // The user's own sound files: read now, and again when the settings window
+    // says the folder was read again.
+    const loadSounds = () => void Bridge.customSounds().then((found) => Sound.setCustom(found?.sounds ?? []));
+    loadSounds();
+    void onEvent<unknown>("sounds-changed", loadSounds);
     // The desktop mascot asks where things stand when it (re)loads.
     void onEvent<null>("buddy-ready", () => {
       void Bridge.toBuddy("buddy-mood", this.lastMood || State.mood);
@@ -230,6 +239,7 @@ export class Island {
       },
       react: (e) => this.react(e),
       refreshQuiet: () => this.refreshQuiet(),
+      saveRecap: (model, week) => void this.saveRecap(model, week),
     };
     const { header, views } = buildViews(this.viewActions);
     this.header = header;
@@ -720,6 +730,32 @@ export class Island {
     }
   }
 
+  /**
+   * The weekly recap as a PNG the user saves where they choose. In the app Rust
+   * asks where and writes it; in the browser demo the page downloads it.
+   */
+  private async saveRecap(model: CardModel, week: string) {
+    const name = cardFileName(week);
+    const canvas = name ? paintRecap(model, State.settings.mascotTheme) : null;
+    const png = canvas ? pngBase64(canvas) : null;
+    if (!name || !png) {
+      this.flash(t("recap.saveFailed"), "error");
+      return;
+    }
+    if (!IS_TAURI) {
+      const link = h("a", { href: `data:image/png;base64,${png}`, download: name });
+      link.click();
+      this.flash(t("recap.saved"), "ok");
+      return;
+    }
+    try {
+      const path = await IslandBridge.saveRecapImage(week, png);
+      if (path) this.flash(t("recap.saved"), "ok");
+    } catch {
+      this.flash(t("recap.saveFailed"), "error");
+    }
+  }
+
   /** A short message in the compact island (✓ bitti, seni bekliyor…). */
   flash(text: string, tone: FlashTone) {
     State.flash = { text, tone, until: Date.now() + 6000 };
@@ -729,6 +765,21 @@ export class Island {
       this.flashTimer = null;
       State.notify();
     }, 6100);
+    State.notify();
+  }
+
+  /**
+   * Names an edit on the folded island for a moment. It only shows: a hidden
+   * island stays hidden, and a waiting request or a message keeps the pill.
+   */
+  tick(session: string, file: string, c: { added: number; removed: number; created: boolean }) {
+    State.tick = { file, session, added: c.added, removed: c.removed, created: c.created, until: Date.now() + TICK_MS };
+    if (this.tickTimer != null) window.clearTimeout(this.tickTimer);
+    this.tickTimer = window.setTimeout(() => {
+      this.tickTimer = null;
+      State.tick = null;
+      State.notify();
+    }, TICK_MS + 100);
     State.notify();
   }
 
@@ -917,8 +968,12 @@ export class Island {
   private handToTerminal(requestId: string) {
     // The note names the place the card's button named: Cursor, the Claude app or the terminal.
     const a = State.approvals.find((x) => x.requestId === requestId);
-    const place = handBackTo(a && State.session(a.sessionId));
+    const session = a && State.session(a.sessionId);
+    const place = handBackTo(session);
     void Bridge.approvalDecline(requestId);
+    // The answer is now given there: bring that window forward, so the right
+    // terminal need not be looked for. Quietly: no window, no fuss.
+    if (session?.parents.length) void Bridge.focusSession(session.parents).catch(() => false);
     Sound.play("blip");
     this.finishApproval(requestId, t(place === "cursor" ? "out.toCursor" : place === "app" ? "out.toApp" : "out.toTerminal"));
   }
@@ -1016,19 +1071,28 @@ export class Island {
     }
   }
 
+  /** Top edge of the island inside the panel: it hangs from the top or stands on the bottom. */
+  private islandY(hh: number): number {
+    return State.settings.edge === "bottom" ? PANEL_H - hh : 0;
+  }
+
   private applyGeometry() {
     const w = this.width.value;
     const hh = this.height.value;
     const r = this.radius.value;
     this.islandEl.style.left = `${this.islandX(w)}px`;
+    this.islandEl.style.top = `${this.islandY(hh)}px`;
     this.islandEl.style.width = `${w}px`;
     this.islandEl.style.height = `${hh}px`;
-    this.islandEl.style.borderRadius = `0 0 ${r}px ${r}px`;
+    this.islandEl.style.borderRadius = State.settings.edge === "bottom" ? `${r}px ${r}px 0 0` : `0 0 ${r}px ${r}px`;
     this.greetingCanvas.style.left = `${(w - EXPANDED_W) / 2}px`;
 
-    const rect = { x: this.islandX(w), y: 0, w, h: hh };
+    const rect = { x: this.islandX(w), y: this.islandY(hh), w, h: hh };
     const p = this.pushedRect;
-    if (Math.abs(p.x - rect.x) > 0.5 || Math.abs(p.w - rect.w) > 0.5 || Math.abs(p.h - rect.h) > 0.5) {
+    if (
+      Math.abs(p.x - rect.x) > 0.5 || Math.abs(p.y - rect.y) > 0.5 ||
+      Math.abs(p.w - rect.w) > 0.5 || Math.abs(p.h - rect.h) > 0.5
+    ) {
       this.pushedRect = rect;
       void Bridge.setIslandRect(rect.x, rect.y, rect.w, rect.h);
     }
@@ -1036,7 +1100,7 @@ export class Island {
 
   private islandRect() {
     const w = this.width.value;
-    return { x: this.islandX(w), y: 0, w, h: this.height.value };
+    return { x: this.islandX(w), y: this.islandY(this.height.value), w, h: this.height.value };
   }
 
   /** Hidden → shrink the window to the wake strip so the OS stops sending cursor events. */
@@ -1373,7 +1437,7 @@ export class Island {
     if (!ctx) return;
     const rect = this.islandRect();
     this.owl.lookX = Math.tanh((State.mouse.x - (rect.x + this.owlX.value)) / 260);
-    this.owl.lookY = -Math.tanh((State.mouse.y - this.owlY.value) / 200);
+    this.owl.lookY = -Math.tanh((State.mouse.y - (rect.y + this.owlY.value)) / 200);
     this.owl.update(dt);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, cw, hCss);
@@ -1514,6 +1578,8 @@ export class Island {
     Sound.quiet = State.isQuiet;
     this.fsm.homeToPetitDelay = State.settings.autoCloseInterval;
     this.wakeStrip.dataset.position = State.settings.position;
+    this.wakeStrip.dataset.edge = State.settings.edge;
+    this.islandEl.dataset.edge = State.settings.edge;
     this.pushedRect = { x: -1, y: -1, w: -1, h: -1 };
     this.applyGeometry();
     State.notify();

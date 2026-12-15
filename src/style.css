@@ -83,12 +83,22 @@ button {
   transform: none;
 }
 
-/* Horizontal position is set from script (centre, left or right of the panel). */
+#wake-strip[data-edge="bottom"] {
+  top: auto;
+  bottom: 0;
+}
+
+/* Its place in the panel is set from script: centre, left or right, hanging
+   from the top or standing on the bottom. */
 #island {
   position: absolute;
   top: 0;
   background: var(--bg);
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45), inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+}
+
+#island[data-edge="bottom"] {
+  box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 #island-clip {
@@ -424,6 +434,7 @@ button {
   background: #1a1a20;
   font-weight: 600;
   overflow: hidden;
+  transition: background-color 0.12s, border-color 0.12s, color 0.12s;
 }
 
 .btn:hover {
@@ -478,6 +489,22 @@ button {
 
 .btn-allow.needs-hold:hover {
   background: #331719;
+}
+
+/* A press is felt before the answer lands; no movement, so nothing under the
+   pointer shifts while a card is being answered. After the hover rules, which
+   also match a pressed button. The hold button shows its own fill instead. */
+.btn:not(.needs-hold):active {
+  background: #2a2a33;
+}
+
+.btn-ghost:active {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.btn-primary:active,
+.btn-allow:not(.needs-hold):active {
+  background: #dcdce0;
 }
 
 .hold-fill {
@@ -936,6 +963,10 @@ mark.lvl-critical { background: #f4505e; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .btn {
+    transition: none;
+  }
+
   #island[data-mode="expanded"] .view-approval.on .risk-chip.lvl-critical,
   #island[data-mode="expanded"] .view-approval.card-in .appr-head,
   #island[data-mode="expanded"] .view-approval.card-in .appr-scroll {
@@ -972,6 +1003,13 @@ mark.lvl-critical { background: #f4505e; }
   pointer-events: none;
 }
 
+/* Standing on the bottom edge the island grows upwards, so the pill keeps to
+   the bottom instead. */
+#island[data-edge="bottom"] #compact {
+  top: auto;
+  bottom: 0;
+}
+
 /* It arrives once a closing island has nearly shrunk to the pill (the cards are
    gone by then) and once a waking one is tall enough to hold it. */
 #compact.on {
@@ -995,6 +1033,19 @@ mark.lvl-critical { background: #f4505e; }
 .compact-text[data-tone="warn"] { color: var(--medium); }
 .compact-text[data-tone="error"] { color: var(--critical); }
 .compact-text[data-tone="info"] { color: var(--text); }
+
+/* The live edit ticker: the lines an edit added and removed. */
+.compact-delta {
+  flex: none;
+  display: flex;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.compact-delta[hidden] { display: none; }
+.compact-added { color: var(--low); }
+.compact-removed { color: var(--critical); }
 
 .compact-minis {
   display: flex;
@@ -1091,6 +1142,36 @@ mark.lvl-critical { background: #f4505e; }
   color: var(--muted);
 }
 
+/* The last finished turn: counts and a duration, never a file name. */
+.detail-turn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin: 0 0 8px 38px;
+  font-size: 11.5px;
+}
+
+.detail-turn:empty {
+  display: none;
+}
+
+.turn-title {
+  margin-right: 2px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.turn-chip {
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .timeline {
   list-style: none;
   margin: 0;
@@ -1169,6 +1250,156 @@ mark.lvl-critical { background: #f4505e; }
   font-size: 11.5px;
   color: var(--violet);
 }
+
+/* A riskier request waits behind the open card: one line under the head, with
+   the button that opens it. No animation: it is there or it is not. */
+.appr-jump {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 6px;
+  min-width: 0;
+  margin: -2px 0 8px;
+  padding: 4px 4px 4px 10px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  background: rgba(251, 146, 60, 0.12);
+  border: 1px solid rgba(251, 146, 60, 0.5);
+  color: #ffc9a3;
+}
+
+.appr-jump[data-level="critical"] {
+  background: rgba(244, 80, 94, 0.14);
+  border-color: rgba(244, 80, 94, 0.45);
+  color: #ffb3ba;
+}
+
+.appr-jump svg { flex: none; }
+
+.appr-jump-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.appr-jump-btn {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 4px;
+  min-height: 24px;
+  padding: 0 8px;
+  border: 1px solid currentColor;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.appr-jump-btn:hover { background: rgba(255, 255, 255, 0.08); }
+
+.appr-jump-btn:focus-visible,
+.overlap-toggle:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+
+.appr-head:focus { outline: none; }
+
+/* Another session changed the same file: a quiet note under the path. */
+.appr-overlap {
+  margin: 6px 0;
+  padding: 6px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(59, 158, 255, 0.4);
+  background: rgba(59, 158, 255, 0.1);
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.overlap-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  font-weight: 600;
+}
+
+.overlap-line svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--blue);
+}
+
+.overlap-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.overlap-path {
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: ltr;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.overlap-scope {
+  margin-top: 2px;
+  color: var(--muted);
+}
+
+.overlap-toggle {
+  margin-top: 5px;
+  min-height: 24px;
+  padding: 0 8px;
+  border: 1px solid rgba(59, 158, 255, 0.55);
+  border-radius: 7px;
+  background: transparent;
+  color: #9ccbff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.overlap-toggle:hover { background: rgba(59, 158, 255, 0.14); }
+
+.overlap-panel { margin-top: 6px; }
+
+.overlap-label {
+  margin: 6px 0 3px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.overlap-panel .overlap-label { margin-top: 0; }
+
+.overlap-panel .diff { max-height: 120px; }
+
+.overlap-missing {
+  color: var(--medium);
+  font-style: italic;
+}
+
+.compact-risk {
+  display: inline-flex;
+  flex: none;
+  margin-right: -3px;
+  color: var(--critical);
+}
+
+.compact-risk[hidden] { display: none; }
 
 .appr-remember {
   display: flex;
@@ -3251,6 +3482,9 @@ mark.lvl-critical { background: #f4505e; }
 .recap-dow { color: var(--muted); font-size: 10.5px; line-height: 1; }
 .recap-facts { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 12.5px; }
 .recap-facts li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recap-share { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 10px; }
+.recap-option { display: flex; align-items: center; gap: 6px; margin-right: auto; color: var(--muted); font-size: 12px; cursor: pointer; }
+.recap-option[hidden] { display: none; }
 .recap-foot { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
 .recap-note { flex: 1; margin: 0; color: var(--muted); font-size: 11px; min-width: 0; }
 

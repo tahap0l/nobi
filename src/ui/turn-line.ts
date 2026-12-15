@@ -1,0 +1,26 @@
+// The last turn's summary as text (core/session-summary.ts): only counts and a
+// duration, never a file name or a command, so it is safe in a notification.
+
+import type { TurnSummary } from "../core/session-summary";
+import { t } from "../i18n/island";
+
+function took(ms: number): string {
+  const m = Math.floor(ms / 60_000);
+  if (m < 1) return t("time.s", { n: Math.max(0, Math.round(ms / 1000)) });
+  if (m < 60) return t("time.min", { n: m });
+  return t("time.hmin", { h: Math.floor(m / 60), m: m % 60 });
+}
+
+export function turnParts(s: TurnSummary): string[] {
+  return [
+    s.files ? t("turn.files", { n: s.files }) : null,
+    s.added || s.removed ? `+${s.added} \u2212${s.removed}` : null,
+    s.tools ? t("sd.tools", { n: s.tools }) : null,
+    s.approved ? t("sd.allowed", { n: s.approved }) : null,
+    s.denied ? t("sd.denied", { n: s.denied }) : null,
+    s.automatic ? t("sd.auto", { n: s.automatic }) : null,
+    s.ms >= 1000 ? took(s.ms) : null,
+  ].filter((x): x is string => !!x);
+}
+
+export const turnLine = (s: TurnSummary): string => turnParts(s).join(" · ");

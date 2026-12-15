@@ -10,12 +10,15 @@ import { Bridge, IslandBridge, onEvent, type NotifyKind, type QuietReason, type 
 import {
   fromEvent as limitFromEvent, restore as restoreSavedLimits, update as updateLimits, type PlanLimits,
 } from "../core/limits";
+import { pathKey, requestFileKey } from "../core/file-overlap";
+import { hasWork, startTurn, summariseTurn } from "../core/session-summary";
 import { Sound } from "../core/sound";
 import {
   DECISION_WINDOW_MS, LEVEL_ORDER, MAX_QUEUE, State, handBackTo, lastPathComponent, needsHold, sessionName, showsSession,
   type CallSignature, type Session,
 } from "../core/state";
 import { placed, t } from "../i18n/island";
+import { turnLine } from "../ui/turn-line";
 import type { Island } from "./island";
 
 interface HookPayload {
@@ -437,6 +440,8 @@ function handle(island: Island, p: HookPayload) {
     case "UserPromptSubmit": {
       // A new prompt means the terminal moved on: its waiting cards are dead.
       const released = releaseApprovals(s.id);
+      s.turn = startTurn(s, Date.now());
+      s.lastTurn = null;
       State.setState(s, "thinking");
       if (p.prompt ?? p.message) State.step(s, `» ${p.prompt ?? p.message}`);
       if (released) island.afterApprovalChange();
@@ -465,9 +470,13 @@ function handle(island: Island, p: HookPayload) {
       releaseApprovals(s.id, p);
       const c = event === "PostToolUse" ? p.nobi_change : undefined;
       if (c && c.file) {
-        State.addChange(s, { ...c, t: Date.now() });
+        // The path is pinned to this event's cwd: a later `cd` must not change
+        // what a relative path meant. No session id of its own, no comparing.
+        const key = p.session_id ? pathKey(c.file, p.cwd) : null;
+        State.addChange(s, { ...c, t: Date.now(), key });
         const what = c.created ? t("step.created", { file: lastPathComponent(c.file) }) : lastPathComponent(c.file);
         State.step(s, `✎ ${what} +${c.added} −${c.removed}`);
+        if (State.settings.editTicker) island.tick(s.name, lastPathComponent(c.file), c);
       }
       if (!State.approvals.some((a) => a.sessionId === s.id)) State.setState(s, "working");
       if (event === "PostToolUseFailure") State.step(s, t("step.toolFailed"));
@@ -519,7 +528,11 @@ function handle(island: Island, p: HookPayload) {
     case "Stop":
       releaseApprovals(s.id);
       State.setState(s, "finished");
-      State.step(s, t("step.turnDone"));
+      {
+        const sum = summariseTurn(s.turn, s, Date.now());
+        s.lastTurn = hasWork(sum) ? sum : null;
+        State.step(s, s.lastTurn ? `${t("step.turnDone")} · ${turnLine(s.lastTurn)}` : t("step.turnDone"));
+      }
       island.react("happy");
       Sound.play("finish");
       toast("finished", t("fl.finished", { name: s.name }), State.lastStep(s), showsSession(State, s.id));
@@ -606,6 +619,10 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
     signature: callSignature(p),
     receivedAt: now - waited,
     expiresAt: now + Math.max(1_000, DECISION_WINDOW_MS - waited),
+    fileKey:
+      kind === "permission"
+        ? requestFileKey({ tool: p.tool_name, input: p.tool_input, cwd: p.cwd, realSession: !!p.session_id, risk: p.risk })
+        : null,
   });
   // Queued is as good as shown: a person can act on it, so the long wait begins.
   // Rust gives a card only a moment to be acknowledged: one acknowledged later

@@ -253,9 +253,17 @@ pub fn screen_info(app: &AppHandle, pref: &str) -> ScreenInfo {
 const EDGE_GAP: f64 = 12.0;
 
 /// Where the window goes and how big it is, all in pixels of the target display:
-/// `(x, y, width, height)`. `left` and `width` are the display's, `top` the y
-/// the window hangs from.
-fn placement(left: i32, width: u32, scale: f64, top: i32, position: &str, collapsed: bool) -> (i32, i32, u32, u32) {
+/// `(x, y, width, height)`. `left` and `width` are the display's; `hang` is the
+/// y the window hangs from, or with `bottom` the y it stands on.
+fn placement(
+    left: i32,
+    width: u32,
+    scale: f64,
+    hang: i32,
+    position: &str,
+    bottom: bool,
+    collapsed: bool,
+) -> (i32, i32, u32, u32) {
     let (lw, lh) = if collapsed { (STRIP_W, STRIP_H) } else { (PANEL_W, PANEL_H) };
     let pw = (lw * scale).round().max(1.0) as u32;
     let ph = (lh * scale).round().max(1.0) as u32;
@@ -265,13 +273,14 @@ fn placement(left: i32, width: u32, scale: f64, top: i32, position: &str, collap
         "right" => left + width as i32 - pw as i32 - gap,
         _ => left + (width as i32 - pw as i32) / 2,
     };
-    (x, top, pw, ph)
+    (x, if bottom { hang - ph as i32 } else { hang }, pw, ph)
 }
 
 /// Places and sizes the window. `collapsed` picks the wake strip instead of the
-/// panel; `position` ("center", "left", "right") picks where along the top edge.
-/// Off-centre, the front end draws the island against the panel's matching side.
-pub fn apply_geometry(app: &AppHandle, pref: &str, position: &str, collapsed: bool) {
+/// panel; `position` ("center", "left", "right") picks where along the edge and
+/// `edge` ("top", "bottom") which edge. The front end draws the island against
+/// the panel's matching side.
+pub fn apply_geometry(app: &AppHandle, pref: &str, position: &str, edge: &str, collapsed: bool) {
     let Some(win) = window(app) else { return };
     let Some(m) = target_monitor(app, pref) else { return };
 
@@ -279,7 +288,11 @@ pub fn apply_geometry(app: &AppHandle, pref: &str, position: &str, collapsed: bo
     let (mp, ms) = (*m.position(), *m.size());
     // macOS: below the menu bar (and the notch). The work area starts there.
     let top = if cfg!(target_os = "macos") { m.work_area().position.y } else { mp.y };
-    let (x, y, pw, ph) = placement(mp.x, ms.width, scale, top, position, collapsed);
+    // At the bottom it stands on the work area: above the taskbar or the Dock.
+    let bottom = edge == "bottom";
+    let work = m.work_area();
+    let hang = if bottom { work.position.y + work.size.height as i32 } else { top };
+    let (x, y, pw, ph) = placement(mp.x, ms.width, scale, hang, position, bottom, collapsed);
 
     // macOS: tao turns a physical value into points with the scale of the
     // display the window is on *now*, not the one it is going to, so a move
@@ -520,9 +533,14 @@ fn poll_fast(r: IslandRect, x: f64, y: f64) -> bool {
     x >= r.x - NEAR && x <= r.x + r.w + NEAR && y >= r.y - NEAR && y <= r.y + r.h + NEAR
 }
 
-/// Position, size and scale of the monitor the island lives on. Any change here
-/// means the island has to be placed again.
-fn current_screen_key(app: &AppHandle) -> Option<(i32, i32, u32, u32, u64)> {
+/// What `current_screen_key` compares between two checks.
+type ScreenKey = ((i32, i32, u32, u32), (i32, i32, u32, u32), u64);
+
+/// Position, size, work area and scale of the monitor the island lives on. Any
+/// change here means the island has to be placed again; the work area is in it
+/// because a taskbar or Dock that grows, hides or changes sides moves the edge
+/// the island stands on without changing the monitor.
+fn current_screen_key(app: &AppHandle) -> Option<ScreenKey> {
     let pref = app
         .try_state::<crate::Shared>()
         .map(|s| s.settings.lock().unwrap().screen.clone())
@@ -530,7 +548,12 @@ fn current_screen_key(app: &AppHandle) -> Option<(i32, i32, u32, u32, u64)> {
     let m = target_monitor(app, &pref)?;
     let p = m.position();
     let size = m.size();
-    Some((p.x, p.y, size.width, size.height, m.scale_factor().to_bits()))
+    let work = m.work_area();
+    Some((
+        (p.x, p.y, size.width, size.height),
+        (work.position.x, work.position.y, work.size.width, work.size.height),
+        m.scale_factor().to_bits(),
+    ))
 }
 
 /// Whether the window ignores the mouse, given what the poll asked for: never
@@ -562,7 +585,7 @@ pub fn spawn_cursor_poll(app: AppHandle, gate: Arc<PollGate>) {
     let _ = std::thread::Builder::new().name("cursor-poll".into()).spawn(move || {
         // Remembered across wakes so a display change while hidden is noticed the
         // moment the island comes back.
-        let mut last_screen: Option<(i32, i32, u32, u32, u64)> = None;
+        let mut last_screen: Option<ScreenKey> = None;
         loop {
             gate.wait_until_active();
             let mut last = (f64::MIN, f64::MIN);
@@ -825,17 +848,22 @@ mod tests {
     #[test]
     fn the_panel_is_placed_in_target_display_pixels() {
         // A 1x display to the right of another one.
-        assert_eq!(placement(1512, 1920, 1.0, 0, "center", false), (2112, 0, 720, 460));
-        assert_eq!(placement(1512, 1920, 1.0, 0, "left", false), (1524, 0, 720, 460));
-        assert_eq!(placement(1512, 1920, 1.0, 0, "right", false), (1512 + 1920 - 720 - 12, 0, 720, 460));
+        assert_eq!(placement(1512, 1920, 1.0, 0, "center", false, false), (2112, 0, 720, 460));
+        assert_eq!(placement(1512, 1920, 1.0, 0, "left", false, false), (1524, 0, 720, 460));
+        assert_eq!(placement(1512, 1920, 1.0, 0, "right", false, false), (1512 + 1920 - 720 - 12, 0, 720, 460));
         // A Retina display: twice the pixels, and below a 37 pt menu bar.
-        let (x, y, w, h) = placement(0, 3024, 2.0, 74, "center", false);
+        let (x, y, w, h) = placement(0, 3024, 2.0, 74, "center", false, false);
         assert_eq!((x, y, w, h), (792, 74, 1440, 920));
         // In points, which is what macOS gets: the same size on every display,
         // whatever the scale of the display the window comes from (shell#2).
         assert_eq!((x as f64 / 2.0, y as f64 / 2.0, w as f64 / 2.0, h as f64 / 2.0), (396.0, 37.0, 720.0, 460.0));
         // The wake strip.
-        assert_eq!(placement(0, 1920, 1.0, 0, "center", true), (840, 0, 240, 6));
+        assert_eq!(placement(0, 1920, 1.0, 0, "center", false, true), (840, 0, 240, 6));
+        // At the bottom the window stands on the y it is given: the work area's
+        // lower edge, so above a 40 px taskbar. The wake strip does too.
+        assert_eq!(placement(0, 1920, 1.0, 1040, "right", true, false), (1920 - 720 - 12, 580, 720, 460));
+        assert_eq!(placement(0, 1920, 1.0, 1040, "center", true, true), (840, 1034, 240, 6));
+        assert_eq!(placement(0, 3024, 2.0, 1900, "left", true, false), (24, 980, 1440, 920));
     }
 
     #[test]

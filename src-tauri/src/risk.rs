@@ -310,8 +310,8 @@ const L_CLAUDE_HOOKS: Label = (
 const L_SETTINGS_TOUCH: Label =
     ("Ajanın izin/hook ayarlarına dokunuyor", "Touches an agent's permission or hook settings");
 const L_AGENT_HOOKS: Label = (
-    "Codex, Cursor veya Gemini hook/onay ayarlarını değiştiriyor",
-    "Changes Codex, Cursor or Gemini hook or approval settings",
+    "Bir kodlama ajanının hook, eklenti veya onay ayarlarını değiştiriyor",
+    "Changes a coding agent's hook, plugin or approval settings",
 );
 const L_MCP_CONFIG: Label =
     ("MCP sunucu yapılandırması (komut çalıştırır)", "MCP server configuration (runs commands)");
@@ -601,7 +601,7 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             L_AGENT_HOOKS,
             Tag::None,
             &format!(
-                r"{WRITE_VERBS}[^\n;&|]*((\.(codex|cursor)|(\$\{{?|\$env:|%)codex_home[}}%]?)[\\/]+(\.[\\/]+)*(hooks\.json|config\.toml|cli(-config)?\.json)|\.gemini[\\/]+(\.[\\/]+)*settings\.json)"
+                r"{WRITE_VERBS}[^\n;&|]*((\.(codex|cursor)|(\$\{{?|\$env:|%)codex_home[}}%]?)[\\/]+(\.[\\/]+)*(hooks\.json|config\.toml|cli(-config)?\.json)|(\.(gemini|qwen)|(\$\{{?|\$env:|%)qwen_home[}}%]?)[\\/]+(\.[\\/]+)*settings\.json|(\.copilot|(\$\{{?|\$env:|%)copilot_home[}}%]?)[\\/]+(\.[\\/]+)*hooks\b|\.gemini[\\/]+(\.[\\/]+)*config[\\/]+(\.[\\/]+)*hooks\.json|(\.config|(\$\{{?|\$env:|%)xdg_config_home[}}%]?)[\\/]+(\.[\\/]+)*(amp|opencode)[\\/]+(\.[\\/]+)*plugins?\b)"
             ),
         ),
         rule("ssh", Critical, ("SSH erişim anahtarlarına dokunuyor", "Touches SSH authorized keys"), Tag::None, r"authorized_keys")
@@ -890,7 +890,7 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             Tag::None,
             // `$CLAUDE_CONFIG_DIR` (also `${…}`, `%…%`, `$env:…`) is where Claude
             // Code keeps what is otherwise in ~/.claude.
-            r"(\.claude|claude_config_dir[}%]?)[\\/]+(\.[\\/]+)*(settings(\.local)?|managed-settings)\.json|\.mcp\.json|\.(codex|cursor)[\\/]+(\.[\\/]+)*hooks\.json|\.codex[\\/]+config\.toml|\.gemini[\\/]+(\.[\\/]+)*settings\.json",
+            r"(\.claude|claude_config_dir[}%]?)[\\/]+(\.[\\/]+)*(settings(\.local)?|managed-settings)\.json|\.mcp\.json|\.(codex|cursor)[\\/]+(\.[\\/]+)*hooks\.json|\.codex[\\/]+config\.toml|(\.(gemini|qwen)|qwen_home[}%]?)[\\/]+(\.[\\/]+)*settings\.json|(\.copilot|copilot_home[}%]?)[\\/]+hooks[\\/]+[^\s\\/]+\.json|\.gemini[\\/]+config[\\/]+hooks\.json|(\.config|xdg_config_home[}%]?)[\\/]+(amp|opencode)[\\/]+plugins?[\\/]+[^\s\\/]+\.[jt]s",
         ),
         // Low — context, not alarm.
         rule(
@@ -1352,8 +1352,11 @@ static WRITE_PATH_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             L_AGENT_HOOKS,
             Tag::None,
             // Gemini CLI keeps its hooks with the rest of its settings, in the
-            // home folder's `.gemini` or `$GEMINI_CLI_HOME/.gemini`, and a project's.
-            r"(^|[\\/])\.(codex|cursor)[\\/]hooks\.json$|(^|[\\/])\.codex[\\/]config\.toml$|(^|[\\/])\.cursor[\\/]cli(-config)?\.json$|(^|[\\/])(\$\{?|\$env:|%)codex_home[}%]?[\\/](hooks\.json|config\.toml)$|(^|[\\/])\.gemini[\\/]settings\.json$",
+            // home folder's `.gemini` or `$GEMINI_CLI_HOME/.gemini`, and a project's;
+            // Qwen Code in `.qwen` or `$QWEN_HOME`. Copilot CLI reads every file in
+            // its hooks folder, Antigravity a hooks.json under `.gemini/config`, and
+            // Amp and OpenCode run whatever is in their plugins folder.
+            r"(^|[\\/])\.(codex|cursor)[\\/]hooks\.json$|(^|[\\/])\.codex[\\/]config\.toml$|(^|[\\/])\.cursor[\\/]cli(-config)?\.json$|(^|[\\/])(\$\{?|\$env:|%)codex_home[}%]?[\\/](hooks\.json|config\.toml)$|(^|[\\/])(\.(gemini|qwen)|(\$\{?|\$env:|%)qwen_home[}%]?)[\\/]settings\.json$|(^|[\\/])(\.copilot|(\$\{?|\$env:|%)copilot_home[}%]?)[\\/]hooks[\\/][^\\/]+\.json$|(^|[\\/])\.gemini[\\/]config[\\/]hooks\.json$|(^|[\\/])(\.config|(\$\{?|\$env:|%)xdg_config_home[}%]?)[\\/](amp|opencode)[\\/]plugins?[\\/]",
         ),
         rule(
             "ssh",
@@ -1367,7 +1370,7 @@ static WRITE_PATH_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             High,
             L_CLAUDE_HOOKS,
             Tag::None,
-            r"(^|[\\/])(\.claude|(\$\{?|\$env:|%)claude_config_dir[}%]?)[\\/](hooks|agents|commands|skills|plugins)([\\/]|$)|(^|[\\/])\.codex[\\/](prompts|skills)([\\/]|$)|(^|[\\/])\.cursor[\\/]commands([\\/]|$)|(^|[\\/])\.gemini[\\/](commands|extensions)([\\/]|$)",
+            r"(^|[\\/])(\.claude|(\$\{?|\$env:|%)claude_config_dir[}%]?)[\\/](hooks|agents|commands|skills|plugins)([\\/]|$)|(^|[\\/])\.codex[\\/](prompts|skills)([\\/]|$)|(^|[\\/])\.cursor[\\/]commands([\\/]|$)|(^|[\\/])\.(gemini|qwen)[\\/](commands|extensions)([\\/]|$)|(^|[\\/])\.(opencode|amp)[\\/]plugins?([\\/]|$)|(^|[\\/])\.github[\\/]hooks([\\/]|$)",
         ),
         rule(
             "mcp_config",
@@ -2156,6 +2159,11 @@ const IN_HOME: &[&str] = &[
     ".codex/config.toml",
     ".cursor/hooks.json",
     ".gemini/settings.json",
+    ".qwen/settings.json",
+    ".copilot/hooks/nobi.json",
+    ".gemini/config/hooks.json",
+    ".config/amp/plugins/nobi.ts",
+    ".config/opencode/plugins/nobi.js",
     ".config/nobi/settings.json",
     ".local/share/nobi/bin/nobi-hook",
     ".local/state/nobi/nobi.sock",
@@ -2265,6 +2273,13 @@ const PLACE_NAMES: &[&str] = &[
     ".codex",
     ".cursor",
     ".gemini",
+    ".qwen",
+    ".copilot",
+    "amp",
+    "opencode",
+    "nobi.json",
+    "nobi.ts",
+    "nobi.js",
     ".git",
     "hooks",
     ".husky",

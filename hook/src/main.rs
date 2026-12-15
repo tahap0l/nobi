@@ -1,4 +1,4 @@
-//! nobi-hook — the relay Claude Code, Codex, Cursor and Gemini CLI run on every hook event.
+//! nobi-hook — the relay Claude Code, Codex, Cursor, Gemini CLI and Qwen Code run on every hook event.
 //!
 //! Reads the hook JSON on stdin, adds a little terminal context, and hands it to
 //! Nobi: over the named pipe `\\.\pipe\nobi-<sid>` on Windows (`win.rs`),
@@ -103,7 +103,10 @@ fn main() {
         // A name that isn't one: nothing is relayed and nothing printed.
         let Some(tag) = agent_tag(&name) else { finish(None) };
         format!("{AGENT_PREFIX}{tag}")
-    } else if first == "codex" || first == "cursor" || first == "gemini" {
+    } else if matches!(
+        first.as_str(),
+        "codex" | "cursor" | "gemini" | "qwen" | "copilot" | "antigravity" | "amp" | "opencode"
+    ) {
         first.clone()
     } else {
         "claude".into()
@@ -181,10 +184,35 @@ fn agent_tag(name: &str) -> Option<&str> {
 }
 
 /// Whether Nobi may answer this agent's requests: Claude Code, Codex and
-/// Cursor. An `--agent` tool is only shown: its requests never wait and get no
-/// card, and nothing is ever printed for it.
+/// Cursor. Every other agent (`shown_only`) is only shown: its requests never
+/// wait and get no card, and it is never given a decision.
 fn takes_decisions(provider: &str) -> bool {
     matches!(provider, "claude" | "codex" | "cursor")
+}
+
+/// The name of an agent Nobi shows and never answers (`nobi_agent`): Gemini
+/// CLI, Qwen Code, Copilot CLI, Antigravity, Amp, OpenCode and any `--agent`
+/// tool.
+fn shown_only(provider: &str) -> Option<&str> {
+    match provider {
+        "gemini" => Some("Gemini"),
+        "qwen" => Some("Qwen"),
+        "copilot" => Some("Copilot"),
+        "antigravity" => Some("Antigravity"),
+        "amp" => Some("Amp"),
+        "opencode" => Some("OpenCode"),
+        other => other.strip_prefix(AGENT_PREFIX),
+    }
+}
+
+/// The name an agent's sessions carry (`agent_name`); Claude Code has none.
+fn agent_name(provider: &str) -> Option<&str> {
+    match provider {
+        "claude" => None,
+        "codex" => Some("Codex"),
+        "cursor" => Some("Cursor"),
+        other => shown_only(other),
+    }
 }
 
 /// Prints the host's answer, if there is one, and exits.
@@ -201,7 +229,8 @@ fn finish(json: Option<String>) -> ! {
 /// paused, the island handed the request back or let it expire, the answer made
 /// no sense, or the input could not be read.
 ///
-/// Claude Code and Codex get silence and ask in their own way. Cursor's
+/// Claude Code, Codex and Qwen Code get silence and ask in their own way
+/// (Qwen would take any other text on stdout as context for the model). Cursor's
 /// permission hooks are fail-closed — silence would block the tool, and saying
 /// "unavailable" would be untrue for a paused or handed-back request — so Cursor
 /// is told to ask the user itself. (A relay that crashes still blocks: that is
@@ -212,8 +241,9 @@ fn no_decision_json(provider: &str, event: &str) -> Option<String> {
             Some(serde_json::json!({ "permission": "ask", "user_message": LEFT_TO_CURSOR }).to_string())
         }
         ("cursor", "UserPromptSubmit") => Some(serde_json::json!({ "continue": true }).to_string()),
-        // Gemini CLI reads stdout as JSON: an empty object is "no decision".
-        ("gemini", _) => Some("{}".into()),
+        // Gemini CLI and Antigravity read stdout as JSON: an empty object is
+        // "no decision". Copilot CLI, Amp's and OpenCode's plugins get silence.
+        ("gemini" | "antigravity", _) => Some("{}".into()),
         _ => None,
     }
 }
@@ -556,6 +586,8 @@ fn read_event(provider: &str, arg_event: String, context: &Context) -> Input {
         "beforeShellExecution",
         "beforeMCPExecution",
         "BeforeAgent",
+        "PreInvocation",
+        "session.created",
     ]
     .iter()
     .any(|e| arg_event == *e || peek.contains(&format!("\"{e}\"")))
@@ -608,16 +640,10 @@ fn unreadable_frame(raw: &[u8], provider: &str, arg_event: &str, context: &Conte
         "entrypoint": context.entrypoint,
         "nobi_unreadable": true,
     });
-    let agent = match provider {
-        "codex" => Some("Codex"),
-        "cursor" => Some("Cursor"),
-        "gemini" => Some("Gemini"),
-        other => other.strip_prefix(AGENT_PREFIX),
-    };
-    if let Some(agent) = agent {
+    if let Some(agent) = agent_name(provider) {
         frame["agent_name"] = serde_json::Value::String(agent.into());
     }
-    let shown_only = if provider == "gemini" { Some("Gemini") } else { provider.strip_prefix(AGENT_PREFIX) };
+    let shown_only = shown_only(provider);
     if let Some(name) = shown_only {
         frame["nobi_agent"] = serde_json::Value::String(name.into());
     }
@@ -854,18 +880,11 @@ fn prepare(
     let mut event = event_name(provider, &source_event).to_string();
     map.insert("hook_event_name".into(), serde_json::Value::String(event.clone()));
 
-    let agent = match provider {
-        "claude" => None,
-        "codex" => Some("Codex"),
-        "cursor" => Some("Cursor"),
-        "gemini" => Some("Gemini"),
-        other => other.strip_prefix(AGENT_PREFIX),
-    };
-    if let Some(agent) = agent {
+    if let Some(agent) = agent_name(provider) {
         map.insert("agent_name".into(), serde_json::Value::String(agent.into()));
     }
     // Shown, never answered: the app records its requests and gives them no card.
-    let shown_only = if provider == "gemini" { Some("Gemini") } else { provider.strip_prefix(AGENT_PREFIX) };
+    let shown_only = shown_only(provider);
     if let Some(name) = shown_only {
         map.insert("nobi_agent".into(), serde_json::Value::String(name.into()));
     }
@@ -874,6 +893,10 @@ fn prepare(
             event = "PermissionRequest".to_string();
             map.insert("hook_event_name".into(), serde_json::Value::String(event.clone()));
         }
+        gemini_tool_names(map);
+    }
+    // Qwen Code names its events as Claude Code does and its tools as Gemini CLI does.
+    if provider == "qwen" {
         gemini_tool_names(map);
     }
     if provider == "cursor" {
@@ -914,6 +937,17 @@ fn prepare(
             }
             _ => {}
         }
+    }
+    // Antigravity and OpenCode speak their own shapes: an event Nobi has no
+    // name for is not relayed at all.
+    let reshaped = match provider {
+        "antigravity" => Some(antigravity_event(map, &source_event)),
+        "opencode" => Some(opencode_event(map, &source_event)),
+        _ => None,
+    };
+    if let Some(named) = reshaped {
+        event = named?.to_string();
+        map.insert("hook_event_name".into(), serde_json::Value::String(event.clone()));
     }
 
     let change = (event == "PostToolUse").then(|| file_change(map)).flatten();
@@ -1120,6 +1154,174 @@ fn gemini_tool_names(map: &mut serde_json::Map<String, serde_json::Value>) {
             }
         }
     }
+}
+
+/// Antigravity's hook input under Claude Code's names. Its JSON is camelCase
+/// and names the event `hookEventName`, so the command line says which it is.
+/// A turn starts at the first model call (`PreInvocation` number 0, which
+/// carries what the user wrote); later calls say nothing new and are dropped.
+/// Tools Nobi knows get its names, with its argument keys added beside
+/// Antigravity's own. Display only: Antigravity is never answered.
+fn antigravity_event(map: &mut serde_json::Map<String, serde_json::Value>, source: &str) -> Option<&'static str> {
+    use serde_json::Value;
+    let source = map.get("hookEventName").and_then(|v| v.as_str()).unwrap_or(source).to_string();
+    let event = match source.as_str() {
+        "SessionStart" => "SessionStart",
+        "Stop" => "Stop",
+        "PreToolUse" => "PreToolUse",
+        "PostToolUse" => "PostToolUse",
+        "PreInvocation" => {
+            if map.get("invocationNum").and_then(|v| v.as_f64()).unwrap_or(0.0) != 0.0 {
+                return None;
+            }
+            if let Some(text) = map.get("lastUserInput").filter(|v| v.is_string()).cloned() {
+                map.entry("prompt").or_insert(text);
+            }
+            "UserPromptSubmit"
+        }
+        _ => return None,
+    };
+    if !map.contains_key("session_id") {
+        let id = map.get("conversationId").and_then(|v| v.as_str())?.to_string();
+        map.insert("session_id".into(), Value::String(id));
+    }
+    if map.get("cwd").and_then(|v| v.as_str()).unwrap_or_default().is_empty() {
+        if let Some(root) = map.get("workspacePaths").and_then(|v| v.as_array()).and_then(|a| a.first()).cloned() {
+            map.insert("cwd".into(), root);
+        }
+    }
+    let call = map.get("toolCall").and_then(|v| v.as_object()).cloned();
+    if let Some(call) = call {
+        let own = call.get("name").and_then(|v| v.as_str()).unwrap_or_default();
+        let (name, keys): (&str, &[(&str, &str)]) = match own {
+            "run_command" => ("Bash", &[("CommandLine", "command")]),
+            "write_file" | "write_to_file" => ("Write", &[("Path", "file_path"), ("Content", "content")]),
+            "edit_file" | "replace_file_content" => {
+                ("Edit", &[("Path", "file_path"), ("Target", "old_string"), ("Replacement", "new_string")])
+            }
+            "read_file" | "view_file" => ("Read", &[("Path", "file_path")]),
+            other => (other, &[]),
+        };
+        let mut input = call.get("args").cloned().unwrap_or(Value::Null);
+        add_keys(&mut input, keys);
+        if !name.is_empty() {
+            map.insert("tool_name".into(), Value::String(name.into()));
+            map.insert("tool_input".into(), input);
+        }
+    }
+    Some(event)
+}
+
+/// Adds Nobi's name for an argument beside the agent's own, never in its place.
+fn add_keys(input: &mut serde_json::Value, keys: &[(&str, &str)]) {
+    let Some(input) = input.as_object_mut() else { return };
+    for (theirs, ours) in keys {
+        if !input.contains_key(*ours) {
+            if let Some(value) = input.get(*theirs).cloned() {
+                input.insert((*ours).into(), value);
+            }
+        }
+    }
+}
+
+/// An OpenCode event, as Nobi's plugin forwards it (`{ type, properties | data,
+/// directory }`), rewritten into Claude Code's shape. Both plugin APIs are read:
+/// the first one's bus events (`session.status`, `message.part.updated`) and
+/// the second one's (`session.tool.called`, …). Only what the island shows is
+/// kept — the session, the folder, the tool and its input — and an event that
+/// maps to nothing, or names no session, is not relayed. Permission events are
+/// never forwarded by the plugin and have no name here.
+fn opencode_event(map: &mut serde_json::Map<String, serde_json::Value>, source: &str) -> Option<&'static str> {
+    use serde_json::Value;
+    let kind = map.get("type").and_then(|v| v.as_str()).filter(|s| !s.is_empty()).unwrap_or(source).to_string();
+    let body = ["properties", "data"]
+        .iter()
+        .find_map(|key| map.get(*key).filter(|v| v.is_object()).cloned())
+        .unwrap_or_else(|| serde_json::json!({}));
+    let text = |path: &[&str]| -> Option<String> {
+        let found = path.iter().try_fold(&body, |at, key| at.get(*key))?;
+        found.as_str().filter(|s| !s.is_empty()).map(str::to_string)
+    };
+    let mut tool: Option<(String, Value)> = None;
+    let event = match kind.as_str() {
+        "session.created" => "SessionStart",
+        "session.deleted" => "SessionEnd",
+        "session.idle" => "Stop",
+        "session.compacted" => "PostCompact",
+        "session.status" => match text(&["status", "type"])?.as_str() {
+            "busy" => "UserPromptSubmit",
+            "idle" => "Stop",
+            _ => return None,
+        },
+        "message.part.updated" => {
+            if text(&["part", "type"])? != "tool" {
+                return None;
+            }
+            tool = Some((text(&["part", "tool"])?, body["part"]["state"]["input"].clone()));
+            match text(&["part", "state", "status"])?.as_str() {
+                "running" => "PreToolUse",
+                "completed" => "PostToolUse",
+                "error" => "PostToolUseFailure",
+                _ => return None,
+            }
+        }
+        "session.execution.started" => "UserPromptSubmit",
+        "session.execution.succeeded" | "session.execution.failed" | "session.execution.interrupted" => "Stop",
+        "session.compaction.started" => "PreCompact",
+        "session.tool.called" | "session.tool.success" | "session.tool.failed" => {
+            let name = text(&["tool"]).or_else(|| text(&["tool", "name"])).or_else(|| text(&["name"]))?;
+            let input = ["input", "args"].iter().find_map(|key| body.get(*key).cloned()).unwrap_or(Value::Null);
+            tool = Some((name, input));
+            match kind.as_str() {
+                "session.tool.called" => "PreToolUse",
+                "session.tool.success" => "PostToolUse",
+                _ => "PostToolUseFailure",
+            }
+        }
+        _ => return None,
+    };
+    let own_id = matches!(kind.as_str(), "session.created" | "session.deleted").then(|| text(&["id"])).flatten();
+    let session = [
+        &["sessionID"][..],
+        &["sessionId"],
+        &["session_id"],
+        &["part", "sessionID"],
+        &["info", "id"],
+        &["session", "id"],
+    ]
+    .iter()
+    .find_map(|path| text(path))
+    .or(own_id)?;
+    let cwd = map
+        .get("directory")
+        .and_then(|v| v.as_str())
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+        .or_else(|| text(&["info", "directory"]))
+        .or_else(|| text(&["directory"]));
+    for key in ["type", "properties", "data", "directory"] {
+        map.remove(key);
+    }
+    map.insert("session_id".into(), Value::String(session));
+    if let Some(cwd) = cwd {
+        map.insert("cwd".into(), Value::String(cwd));
+    }
+    if let Some((own, mut input)) = tool {
+        let name = match own.as_str() {
+            "bash" => "Bash",
+            "edit" => "Edit",
+            "write" => "Write",
+            "read" => "Read",
+            "grep" => "Grep",
+            "glob" => "Glob",
+            "webfetch" => "WebFetch",
+            other => other,
+        };
+        add_keys(&mut input, &[("filePath", "file_path"), ("oldString", "old_string"), ("newString", "new_string")]);
+        map.insert("tool_name".into(), Value::String(name.into()));
+        map.insert("tool_input".into(), input);
+    }
+    Some(event)
 }
 
 /// Gemini CLI asking the user in its own window: a `Notification` of type
@@ -1789,6 +1991,251 @@ mod tests {
             prepare(b"{}", "agent:my-bot", "SessionStart".into(), None, &Context::default()).unwrap();
         assert_eq!((event.as_str(), gated), ("SessionStart", false));
         assert!(line.contains(r#""agent_name":"my-bot""#), "{line}");
+    }
+
+    #[test]
+    fn qwen_code_is_shown_and_never_answered() {
+        assert!(!takes_decisions("qwen"));
+        for event in ["SessionStart", "PreToolUse", "PermissionRequest", "Stop", "SessionEnd"] {
+            assert_eq!(event_name("qwen", event), event, "Qwen names its events as Claude Code does");
+            // Silence: Qwen adds any other stdout to the model's context.
+            assert_eq!(no_decision_json("qwen", event), None, "{event}");
+        }
+        for answer in ["allow", "deny", r#"{"behavior":"allow"}"#] {
+            assert_eq!(output_json("qwen", "PermissionRequest", answer), None, "{answer}");
+        }
+
+        let asks = serde_json::json!({
+            "hook_event_name": "PermissionRequest",
+            "session_id": "q-1",
+            "cwd": "/work/app",
+            "permission_mode": "default",
+            "tool_name": "run_shell_command",
+            "tool_input": { "command": "rm -rf build" },
+        });
+        let (payload, event) = through_the_app(&asks, "qwen");
+        assert_eq!(event, "PermissionRequest");
+        assert_eq!(
+            (payload["tool_name"].as_str(), payload["tool_input"]["command"].as_str()),
+            (Some("Bash"), Some("rm -rf build"))
+        );
+        assert_eq!((payload["agent_name"].as_str(), payload["nobi_agent"].as_str()), (Some("Qwen"), Some("Qwen")));
+        assert_eq!(payload["session_id"], "q-1", "Qwen's own session");
+
+        // A tool Nobi has no name for keeps its own, arguments untouched.
+        let other = serde_json::json!({
+            "hook_event_name": "PreToolUse",
+            "session_id": "q-1",
+            "tool_name": "edit",
+            "tool_input": { "file_path": "/work/app/a.rs" },
+        });
+        let (payload, _) = through_the_app(&other, "qwen");
+        assert_eq!(payload["tool_name"], "edit");
+        assert_eq!(payload["nobi_agent"], "Qwen");
+
+        // Input cut mid-way is still recorded as Qwen's, shown only.
+        let cut = br#"{"hook_event_name":"PermissionRequest","session_id":"q-1","cwd":"/w","tool_name":"x","tool_input":{"command":"aaa"#;
+        let frame = unreadable_frame(cut, "qwen", "PermissionRequest", &Context::default()).unwrap();
+        let frame: serde_json::Value = serde_json::from_str(frame.trim_end()).unwrap();
+        assert_eq!((frame["agent_name"].as_str(), frame["nobi_agent"].as_str()), (Some("Qwen"), Some("Qwen")));
+    }
+
+    /// What `prepare` makes of an event named only on the command line.
+    fn named_on_the_command_line(raw: &serde_json::Value, provider: &str, event: &str) -> Option<serde_json::Value> {
+        let (line, _, _) = prepare(raw.to_string().as_bytes(), provider, event.into(), None, &Context::default())?;
+        Some(serde_json::from_str(line.trim_end()).unwrap())
+    }
+
+    #[test]
+    fn the_newer_agents_are_shown_and_never_answered() {
+        for (provider, name) in
+            [("copilot", "Copilot"), ("antigravity", "Antigravity"), ("amp", "Amp"), ("opencode", "OpenCode")]
+        {
+            assert!(!takes_decisions(provider), "{provider}");
+            assert_eq!(shown_only(provider), Some(name));
+            assert_eq!(agent_name(provider), Some(name));
+            for answer in ["allow", "deny", r#"{"behavior":"allow"}"#] {
+                for event in ["PermissionRequest", "PreToolUse", "UserPromptSubmit"] {
+                    assert_eq!(output_json(provider, event, answer), None, "{provider} {event} {answer}");
+                }
+            }
+        }
+        // Antigravity reads stdout as JSON; the others take silence as "carry on".
+        for event in ["SessionStart", "PreInvocation", "PreToolUse", "PostToolUse", "Stop"] {
+            assert_eq!(no_decision_json("antigravity", event).as_deref(), Some("{}"), "{event}");
+        }
+        for provider in ["copilot", "amp", "opencode"] {
+            for event in ["SessionStart", "PreToolUse", "PermissionRequest", "PostToolUse", "Stop"] {
+                assert_eq!(no_decision_json(provider, event), None, "{provider} {event}");
+            }
+        }
+    }
+
+    #[test]
+    fn copilot_cli_and_amp_arrive_in_claude_codes_shape() {
+        let done = serde_json::json!({
+            "hook_event_name": "PostToolUse",
+            "session_id": "c-1",
+            "cwd": "/work/app",
+            "tool_name": "Edit",
+            "tool_input": { "file_path": "/work/app/a.rs", "old_string": "a", "new_string": "b\nc" },
+            "nobi_agent": "Claude",
+        });
+        for (provider, name) in [("copilot", "Copilot"), ("amp", "Amp")] {
+            let (payload, event) = through_the_app(&done, provider);
+            assert_eq!(event, "PostToolUse");
+            assert_eq!((payload["agent_name"].as_str(), payload["nobi_agent"].as_str()), (Some(name), Some(name)));
+            assert_eq!(payload["session_id"], "c-1");
+            assert_eq!(payload["nobi_change"]["file"], "/work/app/a.rs", "an edit shows what it changed");
+        }
+        // A tool under a name Nobi doesn't know is passed on as it came.
+        let other =
+            serde_json::json!({ "session_id": "c-1", "tool_name": "str_replace", "tool_input": { "path": "a" } });
+        let payload = named_on_the_command_line(&other, "copilot", "PostToolUse").unwrap();
+        assert_eq!(
+            (payload["hook_event_name"].as_str(), payload["tool_name"].as_str()),
+            (Some("PostToolUse"), Some("str_replace"))
+        );
+        assert_eq!(payload["tool_input"]["path"], "a");
+    }
+
+    #[test]
+    fn antigravity_is_read_under_claude_codes_names() {
+        let turn = serde_json::json!({
+            "hookEventName": "PreInvocation",
+            "conversationId": "ag-1",
+            "workspacePaths": ["/work/app"],
+            "invocationNum": 0,
+            "lastUserInput": "fix the test",
+        });
+        let payload = named_on_the_command_line(&turn, "antigravity", "PreInvocation").unwrap();
+        assert_eq!(payload["hook_event_name"], "UserPromptSubmit");
+        assert_eq!((payload["session_id"].as_str(), payload["cwd"].as_str()), (Some("ag-1"), Some("/work/app")));
+        assert_eq!(payload["prompt"], "fix the test");
+        assert_eq!(
+            (payload["agent_name"].as_str(), payload["nobi_agent"].as_str()),
+            (Some("Antigravity"), Some("Antigravity"))
+        );
+
+        // A later model call of the same turn, and events Nobi has no name for.
+        let mut later = turn.clone();
+        later["invocationNum"] = 3.into();
+        assert!(named_on_the_command_line(&later, "antigravity", "PreInvocation").is_none());
+        let after = serde_json::json!({ "hookEventName": "PostInvocation", "conversationId": "ag-1" });
+        assert!(named_on_the_command_line(&after, "antigravity", "PostInvocation").is_none());
+        // No conversation: nothing to show it under.
+        assert!(named_on_the_command_line(&serde_json::json!({}), "antigravity", "Stop").is_none());
+
+        let runs = serde_json::json!({
+            "conversationId": "ag-1",
+            "cwd": "/work/app",
+            "toolCall": { "id": "t1", "name": "run_command", "args": { "CommandLine": "cargo test", "Cwd": "/work/app" } },
+        });
+        let payload = named_on_the_command_line(&runs, "antigravity", "PreToolUse").unwrap();
+        assert_eq!(payload["hook_event_name"], "PreToolUse");
+        assert_eq!(
+            (payload["tool_name"].as_str(), payload["tool_input"]["command"].as_str()),
+            (Some("Bash"), Some("cargo test"))
+        );
+        assert_eq!(payload["tool_input"]["CommandLine"], "cargo test", "its own key stays");
+
+        let edits = serde_json::json!({
+            "conversationId": "ag-1",
+            "cwd": "/work/app",
+            "toolCall": { "name": "edit_file", "args": { "Path": "/work/app/a.rs", "Target": "a", "Replacement": "b" } },
+        });
+        let payload = named_on_the_command_line(&edits, "antigravity", "PostToolUse").unwrap();
+        assert_eq!(payload["tool_name"], "Edit");
+        assert_eq!(payload["nobi_change"]["file"], "/work/app/a.rs");
+
+        let other = serde_json::json!({ "conversationId": "ag-1", "toolCall": { "name": "browser_open", "args": { "Url": "x" } } });
+        let payload = named_on_the_command_line(&other, "antigravity", "PreToolUse").unwrap();
+        assert_eq!(
+            (payload["tool_name"].as_str(), payload["tool_input"]["Url"].as_str()),
+            (Some("browser_open"), Some("x"))
+        );
+    }
+
+    #[test]
+    fn opencode_events_are_rewritten_and_the_rest_dropped() {
+        let read = |raw: serde_json::Value| {
+            let kind = raw["type"].as_str().unwrap().to_string();
+            named_on_the_command_line(&raw, "opencode", &kind)
+        };
+        let started = read(serde_json::json!({
+            "type": "session.created",
+            "directory": "/work/app",
+            "properties": { "info": { "id": "ses_1", "directory": "/elsewhere", "title": "x" } },
+        }))
+        .unwrap();
+        assert_eq!(started["hook_event_name"], "SessionStart");
+        assert_eq!((started["session_id"].as_str(), started["cwd"].as_str()), (Some("ses_1"), Some("/work/app")));
+        assert_eq!(
+            (started["agent_name"].as_str(), started["nobi_agent"].as_str()),
+            (Some("OpenCode"), Some("OpenCode"))
+        );
+        assert!(started.get("properties").is_none() && started.get("type").is_none(), "only what is shown goes on");
+
+        for (status, event) in [("busy", Some("UserPromptSubmit")), ("idle", Some("Stop")), ("retry", None)] {
+            let got = read(serde_json::json!({
+                "type": "session.status",
+                "properties": { "sessionID": "ses_1", "status": { "type": status } },
+            }));
+            assert_eq!(got.as_ref().and_then(|p| p["hook_event_name"].as_str()), event, "{status}");
+        }
+
+        let part = |status: &str, kind: &str| {
+            serde_json::json!({
+                "type": "message.part.updated",
+                "directory": "/work/app",
+                "properties": { "part": {
+                    "type": kind, "sessionID": "ses_1", "callID": "c1", "tool": "edit",
+                    "state": { "status": status, "input": { "filePath": "/work/app/a.rs", "oldString": "a", "newString": "b" }, "output": "secret" },
+                } },
+            })
+        };
+        let before = read(part("running", "tool")).unwrap();
+        assert_eq!(
+            (before["hook_event_name"].as_str(), before["tool_name"].as_str()),
+            (Some("PreToolUse"), Some("Edit"))
+        );
+        assert_eq!(before["tool_input"]["filePath"], "/work/app/a.rs");
+        let after = read(part("completed", "tool")).unwrap();
+        assert_eq!(after["hook_event_name"], "PostToolUse");
+        assert_eq!(after["nobi_change"]["file"], "/work/app/a.rs");
+        assert!(!after.to_string().contains("secret"), "a tool's output is not passed on");
+        assert_eq!(read(part("error", "tool")).unwrap()["hook_event_name"], "PostToolUseFailure");
+        assert!(read(part("pending", "tool")).is_none());
+        assert!(read(part("running", "text")).is_none(), "text parts are not relayed");
+
+        // The second plugin API's names.
+        let called = read(serde_json::json!({
+            "type": "session.tool.called",
+            "data": { "sessionID": "ses_2", "tool": "bash", "input": { "command": "ls" } },
+        }))
+        .unwrap();
+        assert_eq!(
+            (called["hook_event_name"].as_str(), called["tool_name"].as_str()),
+            (Some("PreToolUse"), Some("Bash"))
+        );
+        assert_eq!(
+            (called["session_id"].as_str(), called["tool_input"]["command"].as_str()),
+            (Some("ses_2"), Some("ls"))
+        );
+        let ended =
+            read(serde_json::json!({ "type": "session.execution.succeeded", "data": { "sessionID": "ses_2" } }));
+        assert_eq!(ended.unwrap()["hook_event_name"], "Stop");
+
+        // Nothing Nobi shows, a permission event, or no session to show it under.
+        for raw in [
+            serde_json::json!({ "type": "permission.asked", "properties": { "sessionID": "ses_1" } }),
+            serde_json::json!({ "type": "permission.replied", "properties": { "sessionID": "ses_1" } }),
+            serde_json::json!({ "type": "file.edited", "properties": { "file": "a" } }),
+            serde_json::json!({ "type": "session.idle", "properties": {} }),
+            serde_json::json!({ "type": "session.tool.called", "data": { "id": "call_1", "tool": "bash" } }),
+        ] {
+            assert!(read(raw.clone()).is_none(), "{raw}");
+        }
     }
 
     #[test]

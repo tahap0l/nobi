@@ -2,7 +2,10 @@
 // reset, licence.
 
 import { h } from "../../ui/dom";
+import type { UpdateCheck } from "../../core/bridge";
+import { compareVersions } from "../../core/version";
 import { api, errCode, errText } from "../api";
+import { getPlatform } from "../../i18n/core";
 import { t, type MsgKey } from "../i18n";
 import { icon, owlMark, type IconName } from "../icons";
 import { announce, app, refreshBadges, rerender, type Tab } from "../nav";
@@ -48,6 +51,43 @@ function noticesView(): HTMLElement | null {
   if (!notices.open) return null;
   if (notices.failed || notices.text === null) return notice("error", t("about.noticesFailed"));
   return h("pre", { class: "notices", tabindex: 0, "aria-label": t("about.notices"), text: notices.text });
+}
+
+/** The last answer of the update check; nothing is asked until the button is clicked. */
+const update: { busy: boolean; found: UpdateCheck | null } = { busy: false, found: null };
+
+async function checkForUpdate(): Promise<void> {
+  if (update.busy) return;
+  update.busy = true;
+  rerender("hakkinda");
+  let found: UpdateCheck | null = null;
+  try {
+    found = await api.updateCheck();
+  } catch {
+    found = null;
+  }
+  update.found = found ?? { status: "unreachable", latest: null };
+  update.busy = false;
+  rerender("hakkinda");
+  const said = updateText();
+  if (said && update.found.status !== "unreachable") announce(said);
+}
+
+function updateText(): string | null {
+  const found = update.found;
+  if (!found) return null;
+  const current = app.version ?? "";
+  const latest = found.latest ?? "";
+  if (found.status === "newer") return t("about.updateNewer", { latest, current });
+  if (found.status === "unreachable") return t("about.updateUnreachable");
+  return compareVersions(current, latest) > 0 ? t("about.updateAhead", { latest, current }) : t("about.updateCurrent", { current });
+}
+
+function updateView(): HTMLElement | null {
+  const said = updateText();
+  const found = update.found;
+  if (!said || !found) return null;
+  return notice(found.status === "newer" ? "info" : found.status === "unreachable" ? "error" : "ok", h("span", { text: said }));
 }
 
 function appliedButUnsaved(err: unknown): boolean {
@@ -109,6 +149,25 @@ function render(): HTMLElement {
         promise("eye", t("about.noTelemetry"), t("about.noTelemetryText")),
         promise("key", t("about.noSecrets"), t("about.noSecretsText")),
       ),
+    ),
+    card(
+      { title: t("about.update"), icon: "download", desc: t("about.updateDesc") },
+      updateView(),
+      h(
+        "div",
+        { class: "btn-row" },
+        button(update.busy ? t("about.updateChecking") : t("about.updateCheck"), {
+          kind: "ghost",
+          icon: "reset",
+          fk: "about:update",
+          busy: update.busy,
+          onClick: () => void checkForUpdate(),
+        }),
+        update.found && update.found.status !== "current"
+          ? button(t("about.updateOpen"), { kind: update.found.status === "newer" ? "primary" : "ghost", icon: "external", onClick: () => void api.updateOpen() })
+          : null,
+      ),
+      update.found?.status === "newer" && getPlatform() === "windows" ? h("p", { class: "row-hint", text: t("about.updateStore") }) : null,
     ),
     card(
       { title: t("about.setup"), icon: "sparkle", desc: t("about.setupDesc") },

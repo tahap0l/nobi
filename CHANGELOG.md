@@ -10,6 +10,160 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
 
 ## [Unreleased]
 
+## [4.1.1] - 2026-12-15
+
+**What was tested where.** The relay lookup and the panel fix were run on macOS 27.3 with a debug
+build started from `/tmp`; the recap layout and the edit line have front-end tests; the sound fix
+was only read, not heard, and the bottom-edge fix was compiled and never watched on a screen.
+Nothing here was run on Windows or Linux beyond CI's builds and tests.
+
+### Fixed
+- **macOS: the relay is installed when Nobi's path has a symlink in it.** Started from such a path
+  (`/tmp`, or a folder linked from another disk), 4.1.0 logged "nobi-hook not found" and installed
+  no relay, so no hook could reach the island. Nobi now also looks in its own bundle's `Resources`.
+- **macOS: debug builds start again.** Turning the island's window into a panel changed it to a
+  class of another size than tao's window class, which stops a debug build at launch. The panel
+  class now has the window's size, and a window whose size can't be matched stays a plain window.
+- **The island on the bottom edge follows the taskbar or the Dock.** When it grew, hid or moved to
+  another side, the island stayed where it was until something else placed it again. Not tried on
+  screen.
+- **The recap image's fifth line no longer runs into the footer** in a week that draws the daily
+  bars.
+- **A sound file of your own longer than about 1.5 seconds is no longer cut off** when the island
+  goes quiet, with its rest playing over the next cue.
+- **The folded island's "created" line shows a file name with `$&` or `` $` `` in it as it is.**
+
+### Changed
+- **The Homebrew cask** says `depends_on macos: :big_sur`, the form `brew style` asks for. In the
+  tap, `brew style` and `brew audit --cask --strict --online` pass and `brew fetch` gets the disk
+  image with the right checksum; it has still not been installed from.
+
+## [4.1.0] - 2026-12-15
+
+This release shows four more agents on the island (GitHub Copilot CLI, Antigravity, Amp and
+OpenCode), lets the island stand on the bottom edge, plays your own sound files, saves the weekly
+recap as an image, shares rules as a file, names edited files on the folded island, and checks for
+updates when you ask.
+
+**What was tested where.** The island and Settings in a browser, in both languages, read as page
+text rather than by eye, plus the Rust and front-end tests. The app itself was not run, so the
+island on the bottom edge, a sound file of your own, the saved recap image, the rules file dialogs
+and the update check have not been tried in the running app on any platform. Antigravity's hook was
+run against a real install on macOS, headless and from a project's hook file only; Copilot CLI, Amp
+and OpenCode were written from each tool's documentation and have not been run against the tools
+themselves. The Homebrew cask has not been installed by anyone.
+
+### Added
+- **A Homebrew cask file** in `packaging/homebrew/nobi.rb`, and a contributor's tap that carries
+  it: `tolgacodes-dev/homebrew-nobi`. Nobody has installed from it yet, so the install guides don't
+  offer it so far.
+- **The island at the bottom of the screen.** **Settings → General → Edge** stands the island on
+  the bottom edge instead of hanging it from the top, above the taskbar or the Dock; with left or
+  right it sits in a bottom corner. The top stays the default.
+- **Your own sounds.** A file named after a sound in Nobi's sounds folder (`finish.wav`, say)
+  plays in that sound's place; **Settings → Notifications → Sounds** opens the folder and reads
+  it again. wav, mp3, m4a, ogg or flac, 1 MB at most, and the first 10 seconds play. Nobi still
+  ships no audio files and downloads none: a file that can't be played leaves its own sound.
+- **Check for updates, when you ask.** **Settings → About → Check for updates** asks GitHub for
+  the latest release and says whether yours is older. Nobi never checks by itself, sends nothing
+  about your computer or install, and downloads nothing: it shows the version and can open the
+  releases page.
+- **The weekly recap as an image.** **Save as image** in the recap draws it as a 1080 × 1920 PNG
+  and asks where to keep it. The picture is made on this computer and goes nowhere by itself. It
+  leaves the busiest project's name out unless you tick **Include the project's name**.
+- **Rules as a file.** **Settings → Rules → Rules file** exports your rules to one file and
+  imports someone else's. An export leaves out each rule's folder, since a path on your computer
+  means nothing on another and says where you keep things. An import adds nothing by itself: it
+  lists the file's rules, marks the ones you already have, and adds only the ones you tick, after
+  your own. Rules that make a request easier to pass (allow, or a lower risk) arrive switched off,
+  so a shared file can't loosen anything until you have read the rule and turned it on. A whole
+  settings export is accepted too (only its rules are read); a Claude Code `settings.json` is
+  refused.
+- **Four more agents on the island: GitHub Copilot CLI, Antigravity, Amp and OpenCode.**
+  **Settings → Other agents** connects each one after the same reviewed diff as the others. All
+  four are display only: their sessions show on the island, Nobi never answers a request for them
+  and never holds up one of their tools. Copilot CLI gets a hook file of Nobi's own
+  (`~/.copilot/hooks/nobi.json`, without the before-a-tool event, which Copilot treats as a
+  refusal when a hook fails), Antigravity one entry named `nobi` in `~/.gemini/config/hooks.json`,
+  Amp and OpenCode a small plugin file (`nobi.ts`, `nobi.js`) in their plugins folder; removing
+  takes exactly that back. Only Antigravity's has been run against the tool itself.
+- **Live edit ticker.** While a session edits files, the folded island names each one for a few
+  seconds with the lines it added and removed (`✎ cart.ts +12 −3`), and says which session when
+  several run. It only shows: a hidden island stays hidden, and a waiting request or a message keeps
+  the pill. On by default; **General → Show edited files on the folded island** turns it off.
+- **Four more sounds in the list.** **Settings → Notifications** now shows the next-request,
+  hold, poke and dizzy sounds as well, so each can be switched off, played or replaced like the
+  other twelve.
+- **Other agents says what connecting does to a file that is Nobi's alone.** For Copilot CLI, Amp
+  and OpenCode the page and the review dialog say that connecting adds Nobi's own file and that
+  removing deletes it (after a dated backup), instead of speaking of entries in a settings file.
+
+### Security
+- The risk engine guards the new agents' hook files and plugin folders like the others: a command
+  or edit that writes them is CRITICAL, one that only names them is MEDIUM, and a project's own
+  `.opencode/plugins`, `.amp/plugins` and `.github/hooks` folders are HIGH.
+
+## [4.0.0] - 2026-12-14
+
+This release shows Qwen Code on the island, sums up each turn when it ends, brings the right
+window forward when a request is handed back, and helps with a queue of waiting requests: the
+riskiest one is a click away, and a file-write card says when another session changed that file.
+
+**What was tested where.** The island and Settings in a browser, in both languages (`?demo=review`,
+`?demo=session&turn`, the `critical`, `write`, `batch`, `question`, `plan` and `compact` demos and
+`settings.html?tab=ajanlar`), read as page text rather than by eye, plus the Rust and front-end
+tests. The app itself was not run, so the click guard, the hold on the new line's target card and
+the window that comes forward on a hand-back have not been tried on any platform. The Qwen Code
+connection was written from Qwen Code's documentation and source, and has not been run against
+Qwen Code itself.
+
+### Added
+- **Qwen Code on the island, shown only.** **Settings → Other agents** connects Qwen Code the way
+  it connects Gemini CLI: a reviewed diff of its `settings.json` (in `~/.qwen`, or in `QWEN_HOME`
+  when that is an absolute path), a dated backup, and only Nobi's own entries added. Its sessions,
+  prompts and tool calls appear on the island; when Qwen asks for permission the island says so
+  and the request goes in the history as left to the agent. Nobi never answers for Qwen Code: its
+  hooks never wait for the app. Nothing arrives while Qwen Code's `disableAllHooks` is on.
+  `--remove-hooks` and the uninstaller clean its file too.
+- **A summary when a turn ends.** When a session stops, its timeline and its notification say what
+  the turn came to — *2 files · +4 −1 · 3 tools · 4 min* — and the session's detail keeps it as a
+  **Last turn** row. It counts files changed, lines added and removed, tools used and requests
+  allowed, denied or decided automatically, from the prompt you sent to the stop. Counts and a
+  duration only, never a file name or a command; kept in memory, written nowhere, sent nowhere. A
+  turn with nothing to count gets no summary. `?demo=session&turn` shows it in the browser.
+- **The riskiest waiting request, one click away.** With several requests waiting, the pill says
+  how many of them are CRITICAL (HIGH when none is) — *3 waiting · 1 critical* — and a card of a
+  lower level offers **Go to the critical request**: it opens the oldest request of the highest
+  level and answers nothing. The queue keeps its arrival order, the arrows still work, and a
+  request that arrives meanwhile does not take the open card away. In the demo the critical
+  request was two clicks on the arrows away; it is one now.
+- **A note when another session changed the same file.** A file-write card says when a different
+  session finished a change to that file within the last five minutes, with **Show the last
+  change** for that session's last diff next to what is asked now. Paths are compared as absolute
+  paths resolved against each event's own folder, by Windows or POSIX rules, and nothing is
+  claimed when they can't be compared reliably, for a request that was cut, or for a session
+  without an id. It is information only: no risk level changes, nothing is written to the
+  history, no file is read. Such a card's deny reasons gain **Read the file again and prepare the
+  change against its current version.**, which sends those words alone.
+- **`?demo=review`** shows both in the browser with three made-up sessions.
+
+### Changed
+- **Handing a request back brings its window forward.** The approval card's hand-back button now
+  also brings the session's terminal, editor or app to the front, as **Go to window** does, so you
+  land where the question is asked. On macOS that is the application, not a particular tab. When
+  the window can't be found the request is handed back all the same.
+- **The risk engine guards Qwen Code's settings.** Writing to Qwen Code's `settings.json` is scored
+  like writing to Gemini CLI's, and starting Qwen Code with its approvals switched off (`--yolo`)
+  is flagged like the other agents' equivalents.
+- **Buttons answer a press.** Buttons on the island darken while pressed and change colour over a
+  short transition rather than at once; nothing moves, and the transition is off under *reduce
+  motion*.
+
+### Security
+- **`serde_json` 1.0.157.** The JSON parser moves past three advisories (RUSTSEC-2026-0649, -0650,
+  -0659), one of which let deeply nested input overflow the stack, and `serde` leaves a release its
+  authors withdrew.
+
 ## [3.1.0] - 2026-12-04
 
 This release starts a Claude Code session from the island, names sessions after their title, shows
@@ -1872,7 +2026,10 @@ requests, approval payloads that are never cut silently, and a Turkish-only inte
 pipe relay, the reviewed-diff hook installer and the island window were adapted from MIT-licensed
 code (see NOTICE.md). Everything they had, and much more, shipped publicly in 0.2.0.
 
-[Unreleased]: https://github.com/tahap0l/nobi/compare/v3.1.0...HEAD
+[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.1.1...HEAD
+[4.1.1]: https://github.com/tahap0l/nobi/compare/v4.1.0...v4.1.1
+[4.1.0]: https://github.com/tahap0l/nobi/compare/v4.0.0...v4.1.0
+[4.0.0]: https://github.com/tahap0l/nobi/compare/v3.1.0...v4.0.0
 [3.1.0]: https://github.com/tahap0l/nobi/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/tahap0l/nobi/compare/v2.5.0...v3.0.0
 [2.5.0]: https://github.com/tahap0l/nobi/compare/v2.4.1...v2.5.0
