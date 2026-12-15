@@ -10,6 +10,71 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
 
 ## [Unreleased]
 
+## [4.1.0] - 2026-12-15
+
+This release shows four more agents on the island (GitHub Copilot CLI, Antigravity, Amp and
+OpenCode), lets the island stand on the bottom edge, plays your own sound files, saves the weekly
+recap as an image, shares rules as a file, names edited files on the folded island, and checks for
+updates when you ask.
+
+**What was tested where.** The island and Settings in a browser, in both languages, read as page
+text rather than by eye, plus the Rust and front-end tests. The app itself was not run, so the
+island on the bottom edge, a sound file of your own, the saved recap image, the rules file dialogs
+and the update check have not been tried in the running app on any platform. Antigravity's hook was
+run against a real install on macOS, headless and from a project's hook file only; Copilot CLI, Amp
+and OpenCode were written from each tool's documentation and have not been run against the tools
+themselves. The Homebrew cask has not been installed by anyone.
+
+### Added
+- **A Homebrew cask file** in `packaging/homebrew/nobi.rb`, and a contributor's tap that carries
+  it: `tolgacodes-dev/homebrew-nobi`. Nobody has installed from it yet, so the install guides don't
+  offer it so far.
+- **The island at the bottom of the screen.** **Settings → General → Edge** stands the island on
+  the bottom edge instead of hanging it from the top, above the taskbar or the Dock; with left or
+  right it sits in a bottom corner. The top stays the default.
+- **Your own sounds.** A file named after a sound in Nobi's sounds folder (`finish.wav`, say)
+  plays in that sound's place; **Settings → Notifications → Sounds** opens the folder and reads
+  it again. wav, mp3, m4a, ogg or flac, 1 MB at most, and the first 10 seconds play. Nobi still
+  ships no audio files and downloads none: a file that can't be played leaves its own sound.
+- **Check for updates, when you ask.** **Settings → About → Check for updates** asks GitHub for
+  the latest release and says whether yours is older. Nobi never checks by itself, sends nothing
+  about your computer or install, and downloads nothing: it shows the version and can open the
+  releases page.
+- **The weekly recap as an image.** **Save as image** in the recap draws it as a 1080 × 1920 PNG
+  and asks where to keep it. The picture is made on this computer and goes nowhere by itself. It
+  leaves the busiest project's name out unless you tick **Include the project's name**.
+- **Rules as a file.** **Settings → Rules → Rules file** exports your rules to one file and
+  imports someone else's. An export leaves out each rule's folder, since a path on your computer
+  means nothing on another and says where you keep things. An import adds nothing by itself: it
+  lists the file's rules, marks the ones you already have, and adds only the ones you tick, after
+  your own. Rules that make a request easier to pass (allow, or a lower risk) arrive switched off,
+  so a shared file can't loosen anything until you have read the rule and turned it on. A whole
+  settings export is accepted too (only its rules are read); a Claude Code `settings.json` is
+  refused.
+- **Four more agents on the island: GitHub Copilot CLI, Antigravity, Amp and OpenCode.**
+  **Settings → Other agents** connects each one after the same reviewed diff as the others. All
+  four are display only: their sessions show on the island, Nobi never answers a request for them
+  and never holds up one of their tools. Copilot CLI gets a hook file of Nobi's own
+  (`~/.copilot/hooks/nobi.json`, without the before-a-tool event, which Copilot treats as a
+  refusal when a hook fails), Antigravity one entry named `nobi` in `~/.gemini/config/hooks.json`,
+  Amp and OpenCode a small plugin file (`nobi.ts`, `nobi.js`) in their plugins folder; removing
+  takes exactly that back. Only Antigravity's has been run against the tool itself.
+- **Live edit ticker.** While a session edits files, the folded island names each one for a few
+  seconds with the lines it added and removed (`✎ cart.ts +12 −3`), and says which session when
+  several run. It only shows: a hidden island stays hidden, and a waiting request or a message keeps
+  the pill. On by default; **General → Show edited files on the folded island** turns it off.
+- **Four more sounds in the list.** **Settings → Notifications** now shows the next-request,
+  hold, poke and dizzy sounds as well, so each can be switched off, played or replaced like the
+  other twelve.
+- **Other agents says what connecting does to a file that is Nobi's alone.** For Copilot CLI, Amp
+  and OpenCode the page and the review dialog say that connecting adds Nobi's own file and that
+  removing deletes it (after a dated backup), instead of speaking of entries in a settings file.
+
+### Security
+- The risk engine guards the new agents' hook files and plugin folders like the others: a command
+  or edit that writes them is CRITICAL, one that only names them is MEDIUM, and a project's own
+  `.opencode/plugins`, `.amp/plugins` and `.github/hooks` folders are HIGH.
+
 ## [4.0.0] - 2026-12-14
 
 This release shows Qwen Code on the island, sums up each turn when it ends, brings the right
@@ -1933,7 +1998,8 @@ requests, approval payloads that are never cut silently, and a Turkish-only inte
 pipe relay, the reviewed-diff hook installer and the island window were adapted from MIT-licensed
 code (see NOTICE.md). Everything they had, and much more, shipped publicly in 0.2.0.
 
-[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.0.0...HEAD
+[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.1.0...HEAD
+[4.1.0]: https://github.com/tahap0l/nobi/compare/v4.0.0...v4.1.0
 [4.0.0]: https://github.com/tahap0l/nobi/compare/v3.1.0...v4.0.0
 [3.1.0]: https://github.com/tahap0l/nobi/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/tahap0l/nobi/compare/v2.5.0...v3.0.0

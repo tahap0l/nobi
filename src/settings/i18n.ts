@@ -115,6 +115,10 @@ const M = {
     "Bu bir Nobi ayar dosyası değil (Claude Code'un settings.json'ı olabilir). Hiçbir şey değiştirilmedi.",
     "This isn't a Nobi settings file (it may be Claude Code's settings.json). Nothing was changed.",
   ],
+  "err.notNobiRules": [
+    "Bu bir Nobi kural dosyası değil. Hiçbir şey eklenmedi.",
+    "This isn't a Nobi rules file. Nothing was added.",
+  ],
   "lang.tr": ["Türkçe", "Türkçe"],
   "lang.en": ["English", "English"],
 
@@ -275,8 +279,8 @@ const M = {
   ],
   "genel.island": ["Ada", "Island"],
   "genel.islandDesc": [
-    "Baykuşun ekranın üst kenarındaki yeri ve ne kadar açık kalacağı.",
-    "Where the owl sits on the top edge of the screen, and how long it stays open.",
+    "Baykuşun ekrandaki yeri ve ne kadar açık kalacağı.",
+    "Where the owl sits on the screen, and how long it stays open.",
   ],
   "genel.screen": ["Ekran", "Display"],
   "genel.screenHint": [
@@ -286,7 +290,18 @@ const M = {
   "genel.screen.primary": ["Ana ekran", "Main display"],
   "genel.screen.cursor": ["İmlecin olduğu ekran", "Display with the pointer"],
   "genel.position": ["Konum", "Position"],
-  "genel.positionHint": ["Üst kenarda adanın durduğu yer.", "Where along the top edge the island sits."],
+  "genel.positionHint": ["O kenarda adanın durduğu yer.", "Where along that edge the island sits."],
+  "genel.edge": ["Kenar", "Edge"],
+  "genel.edgeHint": [
+    "Ada ekranın üstünden sarkar ya da altında durur. Altta görev çubuğunun üstünde kalır; sol ya da sağ ile birlikte bir köşeye yerleşir.",
+    "The island hangs from the top of the screen or stands at the bottom. At the bottom it stays above the taskbar; with left or right it sits in a corner.",
+  ],
+  "genel.edgeHint@mac": [
+    "Ada menü çubuğunun altından sarkar ya da ekranın altında durur. Altta Dock'un üstünde kalır; sol ya da sağ ile birlikte bir köşeye yerleşir.",
+    "The island hangs below the menu bar or stands at the bottom of the screen. At the bottom it stays above the Dock; with left or right it sits in a corner.",
+  ],
+  "genel.edge.top": ["Üst", "Top"],
+  "genel.edge.bottom": ["Alt", "Bottom"],
   "genel.pos.left": ["Sol", "Left"],
   "genel.pos.center": ["Orta", "Center"],
   "genel.pos.right": ["Sağ", "Right"],
@@ -299,6 +314,11 @@ const M = {
   "genel.expandOnFinishHint": [
     "Kapalıyken sadece kısa bir işaret verir; açıkken ada açılıp sonucu gösterir.",
     "Off: just a brief flash. On: the island opens and shows the result.",
+  ],
+  "genel.editTicker": ["Düzenlenen dosyayı kapalı adada göster", "Show edited files on the folded island"],
+  "genel.editTickerHint": [
+    "Bir oturum dosya değiştirdiğinde adı ile eklenen ve silinen satır sayısı birkaç saniye görünür. Ada bunun için açılmaz.",
+    "When a session changes a file, its name and the lines added and removed show for a few seconds. The island does not open for it.",
   ],
   "genel.sessions": ["Oturumlar", "Sessions"],
   "genel.stale": ["Sessiz oturumu listeden düşür", "Drop quiet sessions from the list"],
@@ -313,8 +333,8 @@ const M = {
   // ── Other coding agents ────────────────────────────────────────────────────
   "agents.title": ["Diğer ajanlar", "Other agents"],
   "agents.subtitle": [
-    "Cursor, Gemini CLI, Qwen Code ve diğer araçların oturumlarını bağla",
-    "Connect Cursor, Gemini CLI, Qwen Code and any other tool",
+    "Cursor, Gemini CLI, Copilot CLI, OpenCode ve diğer araçların oturumlarını bağla",
+    "Connect Cursor, Gemini CLI, Copilot CLI, OpenCode and any other tool",
   ],
   "agents.chatgptSubtitle": ["Masaüstü bağlantısı, sağlık testi ve web desteği", "Desktop connection, health check, and web support"],
   "agents.hooksEmpty": [
@@ -353,11 +373,49 @@ const M = {
     "Nobi, Qwen Code'un settings.json dosyasına yalnızca kendi hook girdilerini ekler; diğer ayarların olduğu gibi kalır. Dosyada yorum satırı varsa Nobi ona dokunmaz, girdileri elle eklemen gerekir. Qwen Code'da hook'lar kapalıysa (disableAllHooks) adaya bir şey gelmez.",
     "Nobi adds only its own hook entries to Qwen Code's settings.json; your other settings stay as they are. A file with comments is left alone — add the entries by hand then. If hooks are turned off in Qwen Code (disableAllHooks), nothing reaches the island.",
   ],
+  "agents.copilot": ["GitHub Copilot CLI", "GitHub Copilot CLI"],
+  "agents.copilotDesc": [
+    "Copilot CLI oturumlarını adada gösterir. Nobi Copilot adına onay vermez, hiçbir aracını bekletmez: sorduğunda cevabı kendi penceresinde verirsin.",
+    "Shows Copilot CLI sessions on the island. Nobi never approves for Copilot and never holds up one of its tools: when it asks, you answer in its own window.",
+  ],
+  "agents.copilotNote": [
+    "Nobi, Copilot CLI'nin hooks klasörüne kendi dosyasını (nobi.json) yazar; başka hiçbir dosyana dokunmaz, kaldırınca dosya silinir. Araç başlamadan önceki olay bilerek bağlanmaz (Copilot orada hata veren bir hook'u ret sayar), bu yüzden adadaki araç sayısı 0 kalır. Bu bağlantı aracın belgelerine göre yazıldı; gerçek kurulumda henüz denenmedi.",
+    "Nobi writes a file of its own (nobi.json) into Copilot CLI's hooks folder; no other file of yours is touched, and removing deletes it. The before-a-tool event is left out on purpose (Copilot treats a failing hook there as a refusal), so the island's tool count stays at 0. This connection was written from the tool's documentation and hasn't been tried against a real install yet.",
+  ],
+  "agents.antigravity": ["Antigravity", "Antigravity"],
+  "agents.antigravityDesc": [
+    "Antigravity oturumlarını adada gösterir. Nobi Antigravity adına onay vermez: sorduğunda cevabı kendi penceresinde verirsin.",
+    "Shows Antigravity sessions on the island. Nobi never approves for Antigravity: when it asks, you answer in its own window.",
+  ],
+  "agents.antigravityNote": [
+    "Nobi, ~/.gemini/config/hooks.json dosyasına yalnızca “nobi” adlı kendi girdisini ekler; diğer hook'ların olduğu gibi kalır. Antigravity oturumun bittiğini bildirmez, oturum adada kendiliğinden kapanır. Bu bağlantı aracın belgelerine göre yazıldı; gerçek kurulumda henüz denenmedi.",
+    "Nobi adds only its own entry, named “nobi”, to ~/.gemini/config/hooks.json; your other hooks stay as they are. Antigravity doesn't report the end of a session, so it leaves the island on its own. This connection was written from the tool's documentation and hasn't been tried against a real install yet.",
+  ],
+  "agents.amp": ["Amp", "Amp"],
+  "agents.ampDesc": [
+    "Amp oturumlarını adada gösterir. Nobi Amp adına onay vermez, hiçbir araç çağrısına karışmaz.",
+    "Shows Amp sessions on the island. Nobi never approves for Amp and takes no part in any tool call.",
+  ],
+  "agents.ampNote": [
+    "Nobi, Amp'in eklenti klasörüne kendi dosyasını (nobi.ts) yazar; kaldırınca dosya silinir. Eklenti yalnızca oturumun başladığını, bir turun başlayıp bittiğini ve biten araçları bildirir; araç sayısı adada 0 kalır. Amp'i yeniden başlatman gerekebilir. Bu bağlantı aracın belgelerine göre yazıldı; gerçek kurulumda henüz denenmedi.",
+    "Nobi writes a file of its own (nobi.ts) into Amp's plugins folder; removing deletes it. The plugin only reports that a session started, that a turn started or ended, and the tools that finished; the island's tool count stays at 0. You may need to restart Amp. This connection was written from the tool's documentation and hasn't been tried against a real install yet.",
+  ],
+  "agents.opencode": ["OpenCode", "OpenCode"],
+  "agents.opencodeDesc": [
+    "OpenCode oturumlarını adada gösterir. Nobi OpenCode adına onay vermez: sorduğunda cevabı kendi penceresinde verirsin.",
+    "Shows OpenCode sessions on the island. Nobi never approves for OpenCode: when it asks, you answer in its own window.",
+  ],
+  "agents.opencodeNote": [
+    "Nobi, OpenCode'un eklenti klasörüne kendi dosyasını (nobi.js) yazar; kaldırınca dosya silinir. Eklenti yalnızca olayları dinler; araçların çıktısını Nobi'ye göndermez. OpenCode'u yeniden başlatman gerekebilir. Bu bağlantı aracın belgelerine göre yazıldı; gerçek kurulumda henüz denenmedi.",
+    "Nobi writes a file of its own (nobi.js) into OpenCode's plugins folder; removing deletes it. The plugin only listens to events and never sends a tool's output to Nobi. You may need to restart OpenCode. This connection was written from the tool's documentation and hasn't been tried against a real install yet.",
+  ],
   "agents.pill.showOnly": ["Yalnız gösterir", "Display only"],
   "agents.statusInstalled": ["Hook kayıtları var", "Hook entries present"],
+  "agents.statusOwned": ["Bağlı", "Connected"],
   "agents.statusMissing": ["Bağlı değil", "Not connected"],
   "agents.statusUnreadable": ["Dosya okunamıyor", "Can't read the file"],
   "agents.path": ["Ayar dosyası", "Settings file"],
+  "agents.pathOwned": ["Nobi'nin dosyası", "Nobi's file"],
   "agents.events": ["İzlenen olaylar", "Watched events"],
   "agents.relayReady": ["Relay hazır", "Relay ready"],
   "agents.relayMissing": ["Relay bulunamadı", "Relay missing"],
@@ -417,6 +475,18 @@ const M = {
   "agents.installText": [
     "Görüntülenen değişiklik ayar dosyana yazılacak; diğer ayarlar olduğu gibi kalır.",
     "The changes shown here will be written to the settings file; your other settings stay as they are.",
+  ],
+  "agents.installOwned": [
+    "Bu dosya yalnızca Nobi'nindir ve görüntülendiği gibi yazılır; aracın başka hiçbir dosyasına dokunulmaz.",
+    "This file is Nobi's alone and is written as shown; no other file of the tool is touched.",
+  ],
+  "agents.removeOwned": [
+    "Nobi'nin dosyası silinir; tarihli bir kopyası yanında kalır.",
+    "Nobi's file is deleted; a dated copy stays beside it.",
+  ],
+  "agents.noChangeRemoveOwned": [
+    "Kaldırılacak bir şey yok — burada Nobi'nin yazdığı bir dosya yok.",
+    "Nothing to remove — there is no file of Nobi's here.",
   ],
   "agents.removeText": ["Sadece Nobi'nin hook girdileri kaldırılır.", "Only Nobi hook entries will be removed."],
   "agents.noChange": ["Değişiklik yok — bağlantı zaten güncel.", "Nothing to change — the connection is already up to date."],
@@ -963,6 +1033,39 @@ const M = {
     "Rules are checked top to bottom; the first match wins and the rest are skipped. Disabled rules are ignored.",
   ],
   "rules.add": ["Kural ekle", "Add rule"],
+  "rules.more": ["Kural dosyası", "Rules file"],
+  "rules.moreTitle": ["Kuralları paylaş", "Share rules"],
+  "rules.export": ["Dışa aktar…", "Export…"],
+  "rules.exportHint": [
+    "Kuralların tek dosyada. Klasör yolları dosyaya yazılmaz.",
+    "Your rules in one file. Folder paths are left out.",
+  ],
+  "rules.import": ["İçe aktar…", "Import…"],
+  "rules.importHint": [
+    "Dosyadaki kuralları önce gösterir; seçtiklerin eklenir.",
+    "Shows the file's rules first; the ones you pick are added.",
+  ],
+  "rules.exportEmpty": ["Dışa aktarılacak kural yok.", "There are no rules to export."],
+  "rules.exportFailed": ["Kurallar dışa aktarılamadı. {why}", "Couldn't export the rules. {why}"],
+  "rules.importFailed": ["Kurallar içe aktarılamadı. {why}", "Couldn't import the rules. {why}"],
+  "rules.importNone": ["Bu dosyada kural yok.", "This file holds no rules."],
+  "rules.importTitle": ["Kuralları içe aktar", "Import rules"],
+  "rules.importSub": [
+    "Hiçbiri henüz eklenmedi. Eklemek istediklerini seç; listenin sonuna eklenirler, yani kendi kuralların önce bakılmaya devam eder.",
+    "None of these is added yet. Pick the ones you want; they go to the end of the list, so your own rules are still checked first.",
+  ],
+  "rules.importLoose": [
+    "Bir isteğin geçmesini kolaylaştıran kurallar (izin ver, riski düşür) kapalı eklenir. Okuduktan sonra listeden kendin açarsın.",
+    "Rules that make a request easier to pass (allow, lower the risk) are added switched off. Turn them on from the list once you have read them.",
+  ],
+  "rules.importOff": ["kapalı eklenir", "added switched off"],
+  "rules.importHave": ["sende zaten var", "you already have it"],
+  "rules.importPick": ["{name} kuralını ekle", "Add the rule {name}"],
+  "rules.importAddNone": ["Kural seç", "Pick a rule"],
+  "rules.importAddOne": ["{n} kuralı ekle", "Add {n} rule"],
+  "rules.importAddOther": ["{n} kuralı ekle", "Add {n} rules"],
+  "rules.importedOne": ["{n} kural eklendi.", "{n} rule added."],
+  "rules.importedOther": ["{n} kural eklendi.", "{n} rules added."],
   "rules.empty": ["Henüz kural yok", "No rules yet"],
   "rules.emptyText": [
     "Sık onayladığın zararsız komutlara izin ver, asla istemediklerini reddet. Şablonlarla başlamak kolay.",
@@ -1352,6 +1455,17 @@ const M = {
   "snd.openDesc": ["Ada genişlediğinde", "The island expands"],
   "snd.close": ["Ada kapandı", "Island closes"],
   "snd.closeDesc": ["Ada küçüldüğünde", "The island folds up"],
+  "snd.blip": ["Sıradaki istek", "Next request"],
+  "snd.blipDesc": [
+    "Kart açıkken yeni bir istek sıraya girdiğinde ve bir isteği ajana geri bıraktığında",
+    "Another request joins the queue behind the card, or you hand one back to the agent",
+  ],
+  "snd.tick": ["Basılı tutma", "Hold"],
+  "snd.tickDesc": ["Riskli bir isteği onaylamak için basılı tutarken", "While you hold to approve a risky request"],
+  "snd.poke": ["Dürtme", "Poke"],
+  "snd.pokeDesc": ["Maskota tıkladığında", "You click the mascot"],
+  "snd.dizzy": ["Baş dönmesi", "Dizzy"],
+  "snd.dizzyDesc": ["Maskotu üst üste dürtüp başını döndürdüğünde", "You poke the mascot until its head spins"],
   "toastEv.approval": ["Onay isteği", "Approval request"],
   "toastEv.approvalDesc": ["Bir istek kararını bekliyor", "A request is waiting for you"],
   "toastEv.finished": ["Oturum bitti", "Session finished"],
@@ -1477,8 +1591,21 @@ const M = {
   ],
   "sounds.title": ["Sesler", "Sounds"],
   "sounds.desc": [
-    "Bütün sesler kodla sentezlenir; dosya yok. ▶ ile dinle, anahtarla tek tek kapat.",
-    "Every sound is synthesised in code — no audio files. ▶ to listen, switch off the ones you don't want.",
+    "Nobi'nin kendi sesleri kodla sentezlenir; hiçbir ses dosyasıyla gelmez. ▶ ile dinle, anahtarla tek tek kapat.",
+    "Nobi's own sounds are synthesised in code; it ships no audio files. ▶ to listen, switch off the ones you don't want.",
+  ],
+  "sounds.own": ["Kendi seslerin", "Your own sounds"],
+  "sounds.ownHint": [
+    "Ses klasörüne bir sesin adını taşıyan dosya koy (örneğin finish.wav), o sesin yerine çalsın. Adlar: {names}. wav, mp3, m4a, ogg ya da flac; en çok 1 MB, ilk 10 saniyesi çalar. Çalınamayan dosyada Nobi'nin kendi sesi kalır. Dosyalar yalnızca bu bilgisayardan okunur.",
+    "Put a file named after a sound in the sounds folder (finish.wav, say) and it plays in that sound's place. Names: {names}. wav, mp3, m4a, ogg or flac; 1 MB at most, and its first 10 seconds play. A file that can't be played leaves Nobi's own sound. The files are read from this computer only.",
+  ],
+  "sounds.ownOpen": ["Ses klasörünü aç", "Open the sounds folder"],
+  "sounds.ownReload": ["Yeniden oku", "Read again"],
+  "sounds.ownTag": ["Bu ses için senin dosyan", "Your file for this sound"],
+  "sounds.ownFound": ["Klasör okundu: {n} ses senin dosyandan.", "Folder read: {n} of the sounds come from your files."],
+  "sounds.ownTooLarge": [
+    "1 MB'tan büyük olduğu için okunmadı: {files}",
+    "Not read, because it is over 1 MB: {files}",
   ],
   "sounds.volume": ["Ses düzeyi", "Volume"],
   "sounds.play": ["“{label}” sesini dinle", "Play “{label}”"],
@@ -1704,8 +1831,8 @@ const M = {
   "about.privacy": ["Gizlilik", "Privacy"],
   "about.noNet": ["İstek üzerine bağlantı", "On-demand connections"],
   "about.noNetText": [
-    "Varsayılan olarak ağ isteği yapılmaz. Mesaj Atölyesi ve adadaki asistanın “Burada sor”u yalnız seçtiğin modeli, yalnız sen istediğinde kullanır: Ollama bu bilgisayarda (“cloud” etiketli modeller taslağı dışarı gönderebilir) ya da seçtiysen OpenAI. Hava durumu kartı, bir şehir seçersen Open-Meteo'ya yalnız o şehrin koordinatlarını sorar.",
-    "No network request is made by default. Prompt Studio and the island assistant's “Ask here” use only the model you choose, only when you ask: Ollama on this computer (models marked “cloud” may send the draft out) or OpenAI if you picked it. The weather card, once you pick a city, asks Open-Meteo with that city's coordinates only.",
+    "Varsayılan olarak ağ isteği yapılmaz. Mesaj Atölyesi ve adadaki asistanın “Burada sor”u yalnız seçtiğin modeli, yalnız sen istediğinde kullanır: Ollama bu bilgisayarda (“cloud” etiketli modeller taslağı dışarı gönderebilir) ya da seçtiysen OpenAI. Hava durumu kartı, bir şehir seçersen Open-Meteo'ya yalnız o şehrin koordinatlarını sorar. Güncelleme denetimi, yalnız düğmesine bastığında GitHub'a son sürümü sorar.",
+    "No network request is made by default. Prompt Studio and the island assistant's “Ask here” use only the model you choose, only when you ask: Ollama on this computer (models marked “cloud” may send the draft out) or OpenAI if you picked it. The weather card, once you pick a city, asks Open-Meteo with that city's coordinates only. The update check asks GitHub for the latest release only when you click its button.",
   ],
   "about.noTelemetry": ["Telemetri yok", "No telemetry"],
   "about.noTelemetryText": [
@@ -1716,6 +1843,25 @@ const M = {
   "about.noSecretsText": [
     "OpenAI anahtarı yalnızca işletim sisteminin güvenli parola kasasında tutulur; ayarlara ve kayıtlara yazılmaz. Taslaklar geçmişe kaydedilmez.",
     "The OpenAI key stays in your operating system's secure credential vault, never in settings or logs. Drafts are not saved to history.",
+  ],
+  "about.update": ["Güncellemeler", "Updates"],
+  "about.updateDesc": [
+    "Nobi kendiliğinden güncelleme aramaz. Bu düğmeye bastığında GitHub'a tek bir istek gider: son sürümün numarası sorulur. Bu bilgisayar ya da kurulum hakkında hiçbir şey gönderilmez; hiçbir şey indirilmez ya da kurulmaz.",
+    "Nobi never looks for updates by itself. Clicking this button sends one request to GitHub asking for the latest release's number. Nothing about this computer or this install is sent; nothing is downloaded or installed.",
+  ],
+  "about.updateCheck": ["Güncellemeleri denetle", "Check for updates"],
+  "about.updateChecking": ["Denetleniyor…", "Checking…"],
+  "about.updateNewer": ["Yeni sürüm var: {latest} (sende {current}).", "A newer version is out: {latest} (you have {current})."],
+  "about.updateCurrent": ["Güncelsin: {current} son sürüm.", "You're up to date: {current} is the latest release."],
+  "about.updateAhead": ["Sendeki sürüm ({current}) son yayından ({latest}) daha yeni.", "Your version ({current}) is ahead of the latest release ({latest})."],
+  "about.updateUnreachable": [
+    "GitHub'a ulaşılamadı ya da yanıt anlaşılamadı. Sürümler sayfasına kendin bakabilirsin.",
+    "Couldn't reach GitHub, or its answer made no sense. You can look at the releases page yourself.",
+  ],
+  "about.updateOpen": ["Sürümler sayfasını aç", "Open the releases page"],
+  "about.updateStore": [
+    "Microsoft Store'dan kurduysan güncellemeyi Store getirir.",
+    "Installed from the Microsoft Store? The Store brings the update.",
   ],
   "about.files": ["Dosyalar", "Files"],
   "about.filesDesc": ["Hepsi düz metin; Gezgin'de açılır.", "All plain text; they open in File Explorer."],

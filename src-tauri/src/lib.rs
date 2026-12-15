@@ -1,7 +1,7 @@
 // Nobi — app wiring and the commands the two windows call.
 //
-// Network access is limited to the explicit prompt-review provider call and the
-// opt-in weather card (widgets.rs). Optional API credentials use the OS vault.
+// Network access is limited to the explicit prompt-review provider call, the
+// opt-in weather card (widgets.rs) and the update check the user clicks (update.rs). Optional API credentials use the OS vault.
 // Safety decisions (risk, rules, hold) stay in Rust; the windows only ask.
 
 mod agenda;
@@ -31,8 +31,10 @@ mod redact;
 mod risk;
 mod rules;
 mod settings;
+mod sounds;
 mod sys;
 mod tray;
+mod update;
 mod widgets;
 #[cfg(windows)]
 mod win_user;
@@ -81,7 +83,7 @@ fn current(app: &AppHandle) -> Settings {
 }
 
 fn apply_geometry(app: &AppHandle, s: &Settings, collapsed: bool) {
-    island::apply_geometry(app, &s.screen, &s.position, collapsed);
+    island::apply_geometry(app, &s.screen, &s.position, &s.edge, collapsed);
 }
 
 #[derive(Serialize)]
@@ -123,7 +125,7 @@ pub struct BootInfo {
 
 /// Which agents are connected: their hooks are in their own files now (Claude
 /// Code's as `hooks_installed_now` reads it).
-#[derive(Serialize, Clone, Copy, Debug, PartialEq)]
+#[derive(Serialize, Clone, Copy, Debug, Default, PartialEq)]
 #[serde(rename_all = "camelCase")]
 struct HookConnections {
     claude: bool,
@@ -131,6 +133,10 @@ struct HookConnections {
     cursor: bool,
     gemini: bool,
     qwen: bool,
+    copilot: bool,
+    antigravity: bool,
+    amp: bool,
+    opencode: bool,
 }
 
 fn hook_connections(claude: &hooks::HookStatus, recorded: bool) -> HookConnections {
@@ -141,6 +147,10 @@ fn hook_connections(claude: &hooks::HookStatus, recorded: bool) -> HookConnectio
         cursor: agent_hooks::status(Provider::Cursor).installed,
         gemini: agent_hooks::status(Provider::Gemini).installed,
         qwen: agent_hooks::status(Provider::Qwen).installed,
+        copilot: agent_hooks::status(Provider::Copilot).installed,
+        antigravity: agent_hooks::status(Provider::Antigravity).installed,
+        amp: agent_hooks::status(Provider::Amp).installed,
+        opencode: agent_hooks::status(Provider::Opencode).installed,
     }
 }
 
@@ -263,7 +273,7 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
     if prev.dnd != next.dnd || prev.buddy != next.buddy {
         tray::sync(&next);
     }
-    if prev.screen != next.screen || prev.position != next.position {
+    if prev.screen != next.screen || prev.position != next.position || prev.edge != next.edge {
         let collapsed = shared.gate.collapsed.load(Ordering::Relaxed);
         apply_geometry(app, &next, collapsed);
     }
@@ -641,6 +651,12 @@ fn open_location(what: String) -> bool {
         "audit" => (settings::local_dir().join("audit.jsonl"), true),
         "settings" => (settings::settings_path(), true),
         "claude" => (hooks::settings_path(), true),
+        // The folder the user's own sounds go in: made on the first visit.
+        "sounds" => {
+            let dir = sounds::dir();
+            let _ = std::fs::create_dir_all(&dir);
+            (dir, false)
+        }
         _ => (settings::local_dir(), false),
     };
     reveal(&path, select)
@@ -1050,6 +1066,23 @@ fn island_recap(log: State<'_, audit::Log>, day_starts: Vec<f64>, tz_offset_min:
     log.recap(&day_starts, tz_offset_min)
 }
 
+/// Keeps the recap's picture where the user says. The island draws it; this
+/// only checks that it is a PNG of a sane size for a week it could have drawn,
+/// asks for the place and writes it. `None` when cancelled.
+#[tauri::command]
+async fn island_recap_save(app: AppHandle, week: String, png: String) -> Result<Option<String>, String> {
+    let (name, bytes) = audit::recap_image(&week, &png)?;
+    let dialog = app
+        .dialog()
+        .file()
+        .set_title(pick("Save the weekly recap", "Haftalık özeti kaydet"))
+        .set_file_name(name)
+        .add_filter("PNG", &["png"]);
+    let Some(path) = dialog.blocking_save_file().and_then(|p| p.into_path().ok()) else { return Ok(None) };
+    std::fs::write(&path, bytes).map_err(|e| e.to_string())?;
+    Ok(Some(path.to_string_lossy().to_string()))
+}
+
 /// Every project in the history, most frequent first — for filters and suggestions.
 #[tauri::command(async)]
 fn audit_projects(log: State<'_, audit::Log>) -> Vec<(String, usize)> {
@@ -1174,6 +1207,45 @@ async fn settings_import(app: AppHandle) -> Result<Option<Settings>, String> {
         ));
     }
     try_store(&app, imported).map(Some)
+}
+
+/// Saves the rules as a file of their own (no ids, no folders): something to
+/// hand to a colleague. Resolves to the path, or `None` when cancelled.
+#[tauri::command]
+async fn rules_export(app: AppHandle) -> Result<Option<String>, String> {
+    let mut dialog = app
+        .dialog()
+        .file()
+        .set_title(pick("Export rules", "Kuralları dışa aktar"))
+        .set_file_name(pick("nobi-rules.json", "nobi-kurallar.json"))
+        .add_filter("JSON", &["json"]);
+    if let Some(win) = settings_window(&app) {
+        dialog = dialog.set_parent(&win);
+    }
+    let Some(path) = dialog.blocking_save_file().and_then(|p| p.into_path().ok()) else { return Ok(None) };
+    let body = settings::export_rules_json(&current(&app).rules)?;
+    settings::write_private(&path, body.as_bytes()).map_err(|e| e.to_string())?;
+    Ok(Some(path.to_string_lossy().to_string()))
+}
+
+/// Reads the rules of a picked file and hands them to the window, which shows
+/// them and adds the ones the user ticks: nothing is stored here. Rules that
+/// loosen arrive switched off (`settings::parse_rules_import`). `None` when
+/// cancelled.
+#[tauri::command]
+async fn rules_import_read(app: AppHandle) -> Result<Option<Vec<settings::UserRule>>, String> {
+    let mut dialog =
+        app.dialog().file().set_title(pick("Import rules", "Kuralları içe aktar")).add_filter("JSON", &["json"]);
+    if let Some(win) = settings_window(&app) {
+        dialog = dialog.set_parent(&win);
+    }
+    let Some(path) = dialog.blocking_pick_file().and_then(|p| p.into_path().ok()) else { return Ok(None) };
+    // A rule set is small; anything larger is not one.
+    if std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0) > 2 * 1024 * 1024 {
+        return Err(settings::NOT_RULES.into());
+    }
+    let bytes = std::fs::read(&path).map_err(|e| e.to_string())?;
+    settings::parse_rules_import(&bytes).map(Some)
 }
 
 /// Everything back to the defaults, except what is a fact rather than a
@@ -1393,13 +1465,15 @@ fn close_settings_window(app: AppHandle) {
 ///
 /// `--remove-hooks` is what the Windows uninstaller calls (and what anybody can
 /// run by hand): it takes Nobi's own entries out of Claude Code's
-/// settings.json, Codex's and Cursor's hooks.json and Gemini CLI's
-/// and Qwen Code's settings.json, each with a dated backup, and leaves every other setting and
-/// every other tool's hooks as they are. Hooks pointing at a relay that no
+/// settings.json, Codex's and Cursor's hooks.json, Gemini CLI's and Qwen
+/// Code's settings.json and Antigravity's hooks.json, and removes the files
+/// that are Nobi's alone (Copilot CLI's hook file, Amp's and OpenCode's
+/// plugin), each with a dated backup, and leaves every other setting and every
+/// other tool's hooks as they are. Hooks pointing at a relay that no
 /// longer exists make each tool report an error (Gemini CLI a warning) on every
 /// event, and Cursor's would refuse every command.
 ///
-/// Exit code 0: none of the four files has an entry of ours left (or it never
+/// Exit code 0: none of the files has an entry of ours left (or it never
 /// had one). 1: at least one could not be cleaned — unreadable, changed while
 /// being written, a shape Nobi will not overwrite — so the uninstaller keeps
 /// the relay those entries still point at. Each file's outcome goes to stderr
@@ -1420,6 +1494,10 @@ fn remove_all_hooks(out: &mut impl Write) -> i32 {
         ("Cursor", agent_hooks::remove_for_uninstall(agent_hooks::Provider::Cursor)),
         ("Gemini CLI", agent_hooks::remove_for_uninstall(agent_hooks::Provider::Gemini)),
         ("Qwen Code", agent_hooks::remove_for_uninstall(agent_hooks::Provider::Qwen)),
+        ("Copilot CLI", agent_hooks::remove_for_uninstall(agent_hooks::Provider::Copilot)),
+        ("Antigravity", agent_hooks::remove_for_uninstall(agent_hooks::Provider::Antigravity)),
+        ("Amp", agent_hooks::remove_for_uninstall(agent_hooks::Provider::Amp)),
+        ("OpenCode", agent_hooks::remove_for_uninstall(agent_hooks::Provider::Opencode)),
     ] {
         let line = match result {
             Ok(Some(backup)) => {
@@ -1493,6 +1571,9 @@ pub fn run() {
             launch::launch_pick_folder,
             focus_session,
             open_location,
+            update::update_check,
+            update::update_open,
+            sounds::custom_sounds,
             quit_app,
             hooks_status,
             hooks_preview,
@@ -1522,12 +1603,15 @@ pub fn run() {
             audit_query,
             audit_stats,
             island_recap,
+            island_recap_save,
             audit_clear,
             audit_export,
             audit_projects,
             pick_folder,
             settings_export,
             settings_import,
+            rules_export,
+            rules_import_read,
             settings_reset,
             notify,
             hotkeys_status,
@@ -1739,7 +1823,7 @@ mod tests {
         const NOBODY: &[&str] = &[];
         Some(match command {
             "boot" => ALL,
-            "quiet_state" | "notify" => ISLAND_AND_SETTINGS,
+            "quiet_state" | "notify" | "custom_sounds" => ISLAND_AND_SETTINGS,
             "set_dnd"
             | "set_focus_minutes"
             | "buddy_tell"
@@ -1766,6 +1850,7 @@ mod tests {
             | "island_stats"
             | "island_weather"
             | "island_recap"
+            | "island_recap_save"
             | "assistant_open"
             | "assistant_ask"
             | "assistant_apps"
@@ -1778,6 +1863,8 @@ mod tests {
             | "agenda_notice_dismiss" => ISLAND,
             "hotkeys_status"
             | "open_location"
+            | "update_check"
+            | "update_open"
             | "pick_folder"
             | "close_settings_window"
             | "settings_visible"
@@ -1799,6 +1886,8 @@ mod tests {
             | "audit_export"
             | "settings_export"
             | "settings_import"
+            | "rules_export"
+            | "rules_import_read"
             | "settings_reset"
             | "rewrite_prompt"
             | "openai_api_key_status"
@@ -1861,7 +1950,7 @@ mod tests {
             fullscreen_supported: sys::FULLSCREEN_SUPPORTED,
             settings_load_error: None,
             hold_approvals: inputguard::vouches_for_holds(),
-            hooks: HookConnections { claude: false, codex: true, cursor: false, gemini: false, qwen: false },
+            hooks: HookConnections { codex: true, ..Default::default() },
         };
         let sent = serde_json::to_value(&info).unwrap();
         assert_eq!(sent["holdApprovals"], serde_json::json!(!cfg!(target_os = "linux")));
@@ -1870,7 +1959,10 @@ mod tests {
         // The island's empty view: which agents are connected, by the names bridge.ts `HookConnections` uses.
         assert_eq!(
             sent["hooks"],
-            serde_json::json!({ "claude": false, "codex": true, "cursor": false, "gemini": false, "qwen": false })
+            serde_json::json!({
+                "claude": false, "codex": true, "cursor": false, "gemini": false, "qwen": false,
+                "copilot": false, "antigravity": false, "amp": false, "opencode": false
+            })
         );
     }
 
@@ -2094,9 +2186,56 @@ mod tests {
         )
         .unwrap();
 
+        // Copilot CLI's hook file and Amp's plugin are Nobi's alone and go whole;
+        // Antigravity keeps the rest of its file; a plugin under Nobi's file
+        // name that Nobi didn't write is somebody else's and stays.
+        let relay = "'/opt/nobi/bin/nobi-hook'";
+        let copilot = home.dir.join(".copilot").join("hooks").join("nobi.json");
+        let antigravity = home.dir.join(".gemini").join("config").join("hooks.json");
+        let amp = home.dir.join(".config").join("amp").join("plugins").join("nobi.ts");
+        let opencode = home.dir.join(".config").join("opencode").join("plugins").join("nobi.js");
+        for path in [&copilot, &antigravity, &amp, &opencode] {
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        }
+        let copilot_file = serde_json::to_vec_pretty(&serde_json::json!({
+            "version": 1,
+            "hooks": { "Stop": [{ "type": "command", "bash": format!("{relay} copilot Stop"), "timeoutSec": 10 }] }
+        }))
+        .unwrap();
+        std::fs::write(&copilot, &copilot_file).unwrap();
+        let lint = serde_json::json!({ "Stop": [{ "type": "command", "command": "lint" }] });
+        std::fs::write(
+            &antigravity,
+            serde_json::to_vec_pretty(&serde_json::json!({
+                "lint": lint,
+                "nobi": { "Stop": [{ "type": "command", "command": format!("{relay} antigravity Stop") }] }
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+        std::fs::write(&amp, b"// nobi-plugin amp\nexport default function () {}\n").unwrap();
+        let foreign = b"// mine\nexport default {}\n";
+        std::fs::write(&opencode, foreign).unwrap();
+
         let mut out = Vec::new();
         assert_eq!(remove_all_hooks(&mut out), 1, "a file that could not be cleaned must fail the run");
         let said = String::from_utf8(out).unwrap();
+        for name in ["Copilot CLI", "Antigravity", "Amp", "OpenCode"] {
+            assert!(said.contains(name), "{said}");
+        }
+        assert!(!copilot.exists() && !amp.exists(), "a file that is Nobi's alone is deleted");
+        let kept = |path: &std::path::Path| {
+            let name = format!("{}.bak-", path.file_name().unwrap().to_string_lossy());
+            std::fs::read_dir(path.parent().unwrap())
+                .unwrap()
+                .flatten()
+                .find(|entry| entry.file_name().to_string_lossy().starts_with(&name))
+                .map(|entry| std::fs::read(entry.path()).unwrap())
+        };
+        assert_eq!(kept(&copilot), Some(copilot_file), "the deleted file is kept as a dated backup");
+        let left: Value = serde_json::from_slice(&std::fs::read(&antigravity).unwrap()).unwrap();
+        assert_eq!(left, serde_json::json!({ "lint": lint }));
+        assert_eq!(std::fs::read(&opencode).unwrap(), foreign);
         assert!(said.contains("Claude Code") && said.contains("Codex") && said.contains("Cursor"), "{said}");
         assert!(said.contains("Gemini CLI") && said.contains("Qwen Code"), "{said}");
         let left: Value = serde_json::from_slice(&std::fs::read(&qwen).unwrap()).unwrap();

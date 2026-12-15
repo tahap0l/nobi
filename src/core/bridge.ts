@@ -5,8 +5,9 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { defineMessages } from "../i18n/core";
-import type { Settings } from "./settings-model";
+import type { Settings, UserRule } from "./settings-model";
 import { asRecap } from "./recap";
+import type { CustomSounds } from "./sound";
 
 export const IS_TAURI =
   typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -85,6 +86,10 @@ export interface HookConnections {
   cursor: boolean;
   gemini: boolean;
   qwen: boolean;
+  copilot: boolean;
+  antigravity: boolean;
+  amp: boolean;
+  opencode: boolean;
 }
 
 export interface HookStatus {
@@ -119,7 +124,7 @@ export interface HookPreview {
   fingerprint: string;
 }
 
-export type AgentProvider = "codex" | "cursor" | "gemini" | "qwen";
+export type AgentProvider = "codex" | "cursor" | "gemini" | "qwen" | "copilot" | "antigravity" | "amp" | "opencode";
 
 export interface AgentHookStatus {
   provider: AgentProvider;
@@ -374,6 +379,12 @@ export interface AgendaItem {
   done: boolean;
 }
 
+/** What the update check found (`update.rs`). `latest` is a version like `4.1.0`. */
+export interface UpdateCheck {
+  status: "newer" | "current" | "unreachable";
+  latest: string | null;
+}
+
 export const Bridge = {
   // ── Desktop mascot ────────────────────────────────────────────────────────
   /**
@@ -450,6 +461,12 @@ export const Bridge = {
   /** The island's focus length; the whole settings object is the settings window's alone. */
   setFocusMinutes: (minutes: number) => call<void>("set_focus_minutes", { minutes }),
   quietState: () => call<QuietReason>("quiet_state"),
+  /**
+   * The user's own sound files (`sounds.rs`). `announce` (the settings window,
+   * after the user asks for the folder to be read again) tells the island to
+   * read them too.
+   */
+  customSounds: (announce = false) => call<CustomSounds>("custom_sounds", { announce }),
 
   /** Shrink the window down to the invisible wake strip (hidden) or back to full. */
   setCollapsed: (collapsed: boolean) => call<void>("set_collapsed", { collapsed }),
@@ -462,8 +479,15 @@ export const Bridge = {
   openFolder: (path: string | null) => call<boolean>("open_folder", { path }),
   /** Raises the terminal/editor window of a session from its process chain. */
   focusSession: (pids: number[]) => call<boolean>("focus_session", { pids }),
-  /** "log" | "audit" | "settings" | "claude" | "data" — shown in Explorer / Finder. */
+  /** "log" | "audit" | "settings" | "claude" | "sounds" | "data" — shown in Explorer / Finder. */
   openLocation: (what: string) => call<boolean>("open_location", { what }),
+  /**
+   * Asks GitHub for Nobi's latest release, only when the user clicks the button
+   * (`update.rs`). Null outside the app.
+   */
+  updateCheck: () => call<UpdateCheck>("update_check"),
+  /** Opens Nobi's releases page in the browser. */
+  updateOpen: () => call<boolean>("update_open"),
 
   quit: () => call<void>("quit_app"),
   /** Opens the settings window, optionally on a tab (genel, claude, prompts, guvenlik, kurallar, bildirimler, gecmis, hakkinda). */
@@ -563,6 +587,9 @@ export const Bridge = {
   // ── Settings file ─────────────────────────────────────────────────────────
   settingsExport: () => callOrThrow<string | null>("settings_export"),
   settingsImport: () => callOrThrow<Settings | null>("settings_import"),
+  rulesExport: () => callOrThrow<string | null>("rules_export"),
+  /** The rules of a picked file, not added yet: ids empty, the ones that loosen switched off. */
+  rulesImportRead: () => callOrThrow<UserRule[] | null>("rules_import_read"),
   settingsReset: () => call<Settings>("settings_reset"),
 
   // ── Notifications & hotkeys ───────────────────────────────────────────────
@@ -614,6 +641,12 @@ export const IslandBridge = {
    */
   recap: (dayStarts: number[], tzOffsetMin: number) =>
     call<unknown>("island_recap", { dayStarts, tzOffsetMin }).then(asRecap),
+  /**
+   * Asks where to keep the recap's picture and writes it there
+   * (`island_recap_save`): the path, or null when the dialog was cancelled.
+   * Rejects when the file could not be written or isn't a PNG.
+   */
+  saveRecapImage: (week: string, png: string) => callOrThrow<string | null>("island_recap_save", { week, png }),
 };
 
 export async function onEvent<T>(name: string, handler: (payload: T) => void) {

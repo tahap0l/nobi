@@ -9,7 +9,7 @@ approve permission requests, each scored by a risk engine.
 - `npx tsc --noEmit` — typecheck the front end.
 - `npm run check:invisible` and `npm run check:dom` — the repository scans CI runs: no invisible or bidi characters in any tracked file, no markup written into a page.
 - `npm run test:ts` — front-end tests (`tests/*.test.mjs`, Node's own test runner on the TypeScript sources, no build; Node 22.18 or newer). Pure modules only: anything that reads `import.meta.env` at load time can't be imported. Includes the Turkish/English parity check of every `defineMessages` table, and reads the same `tests/fixtures/` cases `contract.rs` checks Rust's side of.
-- `npm run dev` (or `npx vite`, which skips building the relay) then `http://127.0.0.1:1420/?demo=<critical|medium|low|write|hidden|deny-menu|batch|review|question|plan|overview|agent|recap|session|assistant|launch|compact|empty|tour|mascots|reactions|installer-art>` (`&theme=<mascot>` picks the mascot, `&lang=<tr|en>` the language; `session&turn` ends the turn so the detail shows its summary) — island without the Rust app; `settings.html?tab=<id>` — settings with mock data.
+- `npm run dev` (or `npx vite`, which skips building the relay) then `http://127.0.0.1:1420/?demo=<critical|medium|low|write|hidden|deny-menu|batch|review|question|plan|overview|agent|recap|session|assistant|launch|compact|empty|tour|mascots|reactions|installer-art>` (`&theme=<mascot>` picks the mascot, `&lang=<tr|en>` the language, `&edge=bottom` and `&position=<left|right>` where it sits; `session&turn` ends the turn so the detail shows its summary, `compact&edit` runs the live edit ticker) — island without the Rust app; `settings.html?tab=<id>` — settings with mock data.
 - Claude's own Bash tool is sandboxed: the relay's same-user check refuses the pipe there. Feed fake hook events from PowerShell.
 - `npm run pack` — Windows installer into `release/`; `npm run pack:mac` — universal macOS disk image (on a Mac); `npm run pack:linux` — .deb and AppImage. CI builds and tests all three OSes.
 
@@ -29,8 +29,10 @@ approve permission requests, each scored by a risk engine.
 - No telemetry. Network access is limited to things the user switches on: an explicit Prompt
   Studio provider call — Ollama on loopback (cloud-tagged models may forward the draft) or OpenAI
   after the user selects it and asks for a rewrite, or asks the island's assistant with **Here** —
-  and the island's weather card, which asks Open-Meteo for the chosen city's forecast (off until a
-  city is picked). The assistant's other targets only open a fixed `https://` address from
+  the island's weather card, which asks Open-Meteo for the chosen city's forecast (off until a
+  city is picked), and the update check (`update.rs`), which asks GitHub's API for the latest
+  release only when the user clicks its button in Settings → About: never by itself, sending
+  nothing about the install, downloading nothing, and opening only its own fixed releases page. The assistant's other targets only open a fixed `https://` address from
   `assistant.rs`'s table through `sys::open_url` (http(s) only); Nobi itself sends nothing.
 - The assistant may open a desktop AI app only through the fixed links in `assistant.rs`'s `APPS`
   table (`sys::open_app_link`, never http/file schemes), and only when the scheme's handler name
@@ -43,7 +45,7 @@ approve permission requests, each scored by a risk engine.
   running) and never download artwork: only local files or data the player hands over. Optional API keys stay in
   the OS credential store, never settings JSON, logs or audit. Drafts and rewrites are not persisted.
 - 0 % CPU while hidden: the frame loop stops and the cursor poll parks.
-- The owl, icons and sounds are original. Do not import another project's characters, icons or sounds.
+- The owl, icons and sounds are original. Do not import another project's characters, icons or sounds. Nobi ships no audio file: a user's own file in the `sounds` folder next to the settings (`sounds.rs`: a cue's name, a regular file, 1 MB at most) plays in a cue's place, read locally and never downloaded.
 - **Every user-visible string exists in Turkish and English.** Front end: `defineMessages(tr, en)` from `src/i18n/core.ts` (island strings in `src/i18n/island.ts`, settings strings under `src/settings/`); Rust: `i18n::pick(en, tr)`. The language follows the `language` setting ("auto" = the system language). Wording that differs on a Mac or on Linux goes in a `key@mac` / `key@linux` entry next to the key. Code comments are English.
 - **The desktop mascot (`buddy.rs`, `src/buddy/`) only shows.** It mirrors the island's mood and reactions over `buddy-*` events and opens the island on a double click; it never answers a request. Its window never takes focus, and its position belongs to Rust (`store()` keeps `buddy_pos`).
 - **Approvals need a physical click** (`inputguard.rs`): Raw Input on Windows and the event's source pid on macOS tell real presses from synthesised ones and accessibility "presses"; Linux's XInput2 check stops XTEST-device clicks but not a click a program presses through the real mouse, so `inputguard::vouches_for_holds()` is false there and `pipe.rs::resolve` refuses every island allow of a HIGH/CRITICAL request with `terminal_only` (those are decided in the terminal). Keep the check in `pipe::answer`; the allow hotkey stays LOW-only.

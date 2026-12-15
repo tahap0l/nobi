@@ -372,6 +372,11 @@ export function runDemo(island: Island, name: string) {
     State.settings.mascotTheme = theme as MascotTheme;
     applyMascotPalette(State.settings.mascotTheme);
   }
+  // Where the island sits: `&edge=bottom`, `&position=left|right`.
+  if (params.get("edge") === "bottom") State.settings.edge = "bottom";
+  const position = params.get("position");
+  if (position === "left" || position === "right") State.settings.position = position;
+  if (params.has("edge") || position) island.applySettings();
   if (params.get("media") === "denied") {
     // macOS with the Automation permission for Spotify refused.
     State.settings.islandMedia = true;
@@ -490,6 +495,24 @@ export function runDemo(island: Island, name: string) {
     }
     case "compact":
       sessions(island);
+      // &edit: the live edit ticker, an edit every few seconds.
+      if (params.has("edit")) {
+        const edits = [
+          { file: "src/cart.ts", added: 12, removed: 3, created: false },
+          { file: "tests/cart.test.ts", added: 48, removed: 0, created: true },
+        ];
+        let n = 0;
+        const edit = () =>
+          injectHook(island, {
+            session_id: "a",
+            cwd: P.app,
+            hook_event_name: "PostToolUse",
+            tool_name: "Edit",
+            nobi_change: { ...edits[n++ % edits.length], diff: "", cut: false },
+          });
+        edit();
+        window.setInterval(edit, 6000);
+      }
       // &limit=92: the weekly plan window that close to its cap (the pill's chip).
       if (params.has("limit")) {
         injectHook(island, {

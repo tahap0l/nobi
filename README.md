@@ -5,7 +5,7 @@
 # Nobi
 
 **A watchful owl for your AI coding agents.**<br>
-One island at the top of the screen for Claude Code, Codex, Cursor, Gemini CLI and Qwen Code:<br>
+One island at the top of the screen for Claude Code, Codex, Cursor and six more agents:<br>
 see every session, and decide every risky request with the reasons in front of you.
 
 [![Windows](https://img.shields.io/badge/Windows-setup.exe-0078D4?style=for-the-badge)](https://github.com/tahap0l/nobi/releases/latest/download/Nobi-setup.exe)
@@ -34,16 +34,16 @@ the card shows what would run, how risky it looks and why, so you can decide wit
 the right terminal. When nothing needs you, it folds away.
 
 > [!NOTE]
-> **New in 4.0** — Qwen Code on the island, a summary when a turn ends, the queue pointing at its
-> riskiest request, a note when another session changed the same file, and your window brought
-> forward when you hand a request back. [What changed](CHANGELOG.md)
+> **New in 4.1** — GitHub Copilot CLI, Antigravity, Amp and OpenCode on the island, the island on
+> the bottom edge, your own sounds, the weekly recap as an image, rules as a file, and a check for
+> updates when you ask. [What changed](CHANGELOG.md)
 
 | Agent | Shown on the island | Answered from the island |
 | --- | --- | --- |
 | **Claude Code** | Sessions, prompts and tool activity | Permission requests, questions and plans, with the full risk review |
 | **Codex** | Sessions and prompts | The permission requests its hooks support |
 | **Cursor** | Sessions and prompts | Shell and MCP requests |
-| **Gemini CLI**, **Qwen Code** | Sessions, prompts and tool calls | Nothing: each asks for its own approvals |
+| **Gemini CLI**, **Qwen Code**, **Copilot CLI**, **Antigravity**, **Amp**, **OpenCode** | Sessions, prompts and tool calls | Nothing: each asks for its own approvals |
 
 <sub>Formerly **Nöbetçi** (Turkish for “the one on watch”). Renamed in 3.0: an existing install’s data moves over by itself, and its connections are renewed with one reviewed click each ([details](docs/install.md#from-nobetci)).</sub>
 
@@ -59,7 +59,7 @@ the right terminal. When nothing needs you, it folds away.
   <tr>
     <td width="33%" valign="top">
       <b>👀 Every session at a glance</b><br>
-      Claude Code, Codex, Cursor, Gemini CLI and Qwen Code on one island at the top of the screen:
+      Claude Code, Codex, Cursor and six more agents on one island at the top of the screen:
       what each session is doing, for how long, and which one needs you.
     </td>
     <td width="33%" valign="top">
@@ -116,8 +116,8 @@ the right terminal. When nothing needs you, it folds away.
    `SHA256SUMS.txt` — [Install](#install) shows how.
 2. **Start Nobi and connect Claude Code.** A short welcome wizard opens on the first launch. Its
    **Connect** step shows the change to `~/.claude/settings.json` as a diff and writes it only when
-   you click, after saving a dated backup. Codex, Cursor, Gemini CLI and Qwen Code connect the same
-   way in Settings.
+   you click, after saving a dated backup. Codex, Cursor and the agents that
+   are only shown connect the same way in Settings.
 3. **Restart running Claude Code sessions, then work as usual.** When an agent asks for permission,
    the island opens with the request, its risk and the reasons. **Allow** is a click for LOW and
    MEDIUM and a press-and-hold for HIGH and CRITICAL (on Linux those are answered in the terminal);
@@ -138,7 +138,7 @@ exactly the same.
 Nobi moves that decision to one place you can always see. It reads each request the way a
 careful reviewer would, tells you what stands out and why, and makes the dangerous ones take a
 deliberate press-and-hold instead of a click (on Linux, an answer in the terminal). When nothing
-needs you, it folds away into the top edge of the screen.
+needs you, it folds away into the top edge of the screen (or the bottom one, if you put it there).
 
 ## Features
 
@@ -149,6 +149,11 @@ needs you, it folds away into the top edge of the screen.
   too (shown only: each asks for its own approvals). On Windows you can also see ChatGPT's response
   status from Chrome or Edge (the bridge registers on Windows only):
   [ChatGPT Web setup](integrations/chatgpt-web/README.md).
+- **Copilot CLI, Antigravity, Amp and OpenCode**, shown only as well: connect each in **Settings →
+  Other agents**. They were written from each tool's documentation and have not been run against
+  a live install yet.
+- **Edits as they happen.** While Claude Code edits a file, the compact island shows the file's
+  name and the lines added and removed; Settings → General switches it off.
 - **Every session on its own row.** Parallel Claude Code sessions — in Windows Terminal,
   Terminal.app, iTerm2, VS Code, Cursor or anywhere else — each get a row: what it's doing, for
   how long, and whether it's done, failed or waiting for you. A row is named after the session's
@@ -178,14 +183,17 @@ needs you, it folds away into the top edge of the screen.
 - **Opens when it matters.** A permission request, an error or a question from Claude opens the
   island; a finished session can too, if you like. Otherwise it stays out of the way.
 - **Desktop notifications** when the island isn't open (the compact pill counts as out of sight),
-  synthesised sounds, and an owl whose mood follows the work — and who dozes off after three calm
+  synthesised sounds (or your own files, from Nobi's sounds folder), and an owl whose mood follows the work — and who dozes off after three calm
   minutes, when the island stops drawing altogether.
 - **Weekly recap.** From Monday morning on, the first time the island is free (no request waiting,
   not paused or quiet), it shows last week's numbers from your history once: requests, allowed,
   denied and automatic decisions, a bar a day, the busiest day, high or critical requests, your
   median decision time and the project and tool with the most requests. **Weekly recap** in the
   tray menu opens it any day; Settings → History switches it off. It is counted on your computer
-  and goes nowhere.
+  and goes nowhere. **Save as image** draws it as a 1080 × 1920 PNG and asks where to keep it; the
+  busiest project's name stays out unless you tick it in.
+- **Top or bottom, centre or corner.** Settings → General → Edge stands the island on the bottom
+  edge, above the taskbar or the Dock; with left or right it sits in a corner.
 
 ### ✋ Decide
 
@@ -334,7 +342,8 @@ foot and xterm; on a Mac, Terminal.
 ### 🔒 Privacy
 
 - **No telemetry or accounts.** Outside an explicit prompt review, an assistant question you send
-  with **Ask here**, and the weather card once you pick a city, Nobi makes no network requests.
+  with **Ask here**, the weather card once you pick a city, and **Check for updates** when you
+  click it, Nobi makes no network requests.
   Sending a message to an AI app opens that app or your browser; Nobi itself sends nothing — but
   for ChatGPT, Claude, Perplexity, Copilot and Grok on the web the message is in the page address,
   so the service gets it as the page opens and your browser history keeps it. Ollama uses its local
@@ -572,7 +581,7 @@ Claude Code is not the only agent Nobi can show. Open the one you use:
 <summary><b>ChatGPT Work, Codex and Cursor</b></summary>
 
 Open **Settings → ChatGPT** to connect local ChatGPT Work and Codex, or **Settings → Other agents**
-for Cursor, Gemini CLI and Qwen Code. Choose **Connect…**, review the settings-file diff and
+for Cursor and the agents that are only shown. Choose **Connect…**, review the settings-file diff and
 confirm. In ChatGPT desktop, review and trust the Nobi hooks in **Settings → Hooks**. If the list
 is empty, add a local project in the Codex view and refresh it. In the Codex CLI, use `/hooks`.
 **Health check**
@@ -618,6 +627,26 @@ Code's official documentation and source; it has not been run against a live Qwe
 </details>
 
 <details>
+<summary><b>Copilot CLI, Antigravity, Amp and OpenCode (shown only)</b></summary>
+
+Each connects from **Settings → Other agents** after the same reviewed preview, and each is shown
+only: its hooks never wait for the app and get no decision.
+
+| Agent | What Nobi writes |
+| --- | --- |
+| **Copilot CLI** | its own file, `~/.copilot/hooks/nobi.json` |
+| **Antigravity** | an entry named `nobi` in `~/.gemini/config/hooks.json` |
+| **Amp** | a plugin, `nobi.ts`, in `amp/plugins` under `$XDG_CONFIG_HOME` or `~/.config` |
+| **OpenCode** | a plugin, `nobi.js`, in `opencode/plugins` under the same folder |
+
+All four follow each tool's documentation and have not been run against a live install yet, so
+an event may be missing or named differently in practice. Antigravity and Amp report no end of a
+session; like any quiet session, their rows leave the island after the time set in **Settings →
+General → Drop quiet sessions from the list** (45 minutes unless you change it).
+
+</details>
+
+<details>
 <summary><b>Any other tool, with <code>--agent</code> (shown only)</b></summary>
 
 **Any other tool** (Settings → Other agents) that can run a command on its events can show its
@@ -644,7 +673,7 @@ echo '{"cwd":"/tmp/demo","prompt":"hello"}' | nobi-hook --agent my-tool UserProm
   <img src="docs/media/en/overview.png" width="720" alt="The expanded island: the card tabs, the media card and the focus timer above three Claude Code sessions, each with its state and last step">
 </p>
 
-- **Hidden** — a thin, invisible strip along the top edge. Move the mouse there to wake it.
+- **Hidden** — a thin, invisible strip along the island's edge (the top, unless you chose the bottom). Move the mouse there to wake it.
 - **Compact** — a small black pill with one line of status ("2/3 working", "Needs approval —
   click") and a mini owl for each session. Click it to open.
 - **Expanded** — your sessions, a session's detail, the assistant, or the approval card. It folds
@@ -773,7 +802,8 @@ On Linux, HIGH and CRITICAL requests are approved in the terminal instead of wit
   permissions (`tccutil reset`) or erasing the unified log; formatting or overwriting a disk
   (including `diskutil erase…`); deleting the home folder, a drive or the root; deleting a GitHub
   repository or making it public; changing Claude Code's permission or hook settings, or Codex's and
-  Cursor's hook settings or Gemini CLI's or Qwen Code's settings; changing Nobi's own files,
+  Cursor's hook settings, Gemini CLI's or Qwen Code's settings, Copilot CLI's hooks folder,
+  Antigravity's `hooks.json` or Amp's or OpenCode's plugins folder; changing Nobi's own files,
   programs or relay — on Windows, macOS and Linux, whichever command does the writing; removing
   Nobi's hooks (`nobi --remove-hooks`); touching SSH `authorized_keys`.
 - **HIGH** — trying to stop or uninstall Nobi; recursive deletes; force pushes, git commands that
@@ -817,15 +847,17 @@ as data, not run) stay LOW. A command that writes a file — a redirect, `tee`, 
 `.claude//settings.json`, `./.git/hooks/pre-commit` or `../../usr/local/bin/git` meet the same rules
 as the plain spelling, and `~/../../etc/cron.d/x` or `$HOME/../..` land where they really lead.
 CRITICAL for Claude Code's settings files (in `~/.claude`, or in the folder `CLAUDE_CONFIG_DIR`
-names), Codex's and Cursor's hook files, Gemini CLI's and Qwen Code's `settings.json`, Nobi's own
-files and anything under `~/.ssh`; HIGH for Claude Code hooks, agents, commands, skills and
-plugins (and Gemini CLI's
-commands and extensions), `.mcp.json`, git hooks and git config, shell profiles, startup folders and
-LaunchAgents, system files, secrets files (the macOS keychain included), and content that contains a
-private key or invisible characters; MEDIUM for CI workflows, `CLAUDE.md` (and `AGENTS.md`,
-`GEMINI.md`), install scripts (`postinstall`, and a `package.json`'s `prepare`), secrets that look
-hard-coded, and anything outside the project folder; LOW for build files such as `package.json`,
-`Cargo.toml` or a `Dockerfile`. Templates such as `.env.example` don't trigger the path rules.
+names), Codex's and Cursor's hook files, Gemini CLI's and Qwen Code's `settings.json`, the files in
+Copilot CLI's hooks folder, Antigravity's `hooks.json`, Amp's and OpenCode's plugins folders, Nobi's
+own files and anything under `~/.ssh`; HIGH for Claude Code hooks, agents, commands, skills and
+plugins (and Gemini CLI's and Qwen Code's commands and extensions, a project's `.opencode` or `.amp`
+plugins and `.github/hooks`), `.mcp.json`, git hooks and git config, shell profiles, startup folders
+and LaunchAgents, system files, secrets files (the macOS keychain included), and content that
+contains a private key or invisible characters; MEDIUM for CI workflows, `CLAUDE.md` (and
+`AGENTS.md`, `GEMINI.md`), install scripts (`postinstall`, and a `package.json`'s `prepare`),
+secrets that look hard-coded, and anything outside the project folder; LOW for build files such as
+`package.json`, `Cargo.toml` or a `Dockerfile`. Templates such as `.env.example` don't trigger the
+path rules.
 
 **File reads** — HIGH for secrets (SSH keys, `.env`, credential files, cloud and Kubernetes
 configs, browser cookies and saved logins).
@@ -864,6 +896,11 @@ exception, so that resolving a path never turns your deny into a question: when 
 that matches caught a file path only where it leads (not as written), or only a path in an MCP
 tool's arguments on its own, and doesn't deny, a deny rule further down that covers the request
 decides (the rule tester's note names both).
+
+**Rules file**, on the same page, exports your rules to one file and imports someone else's. An
+export leaves out each rule's folder. An import lists the file's rules and adds only the ones you
+tick, after your own; rules that allow or lower a risk arrive switched off, so a shared file
+loosens nothing until you have read the rule and turned it on.
 
 | A rule can… | How it behaves |
 | --- | --- |
@@ -1036,7 +1073,8 @@ Nobi has no telemetry, crash reports, update checks or accounts. In **Settings �
 Ollama requests go to its local service by default; Ollama models marked **cloud** may forward them.
 If you select OpenAI and click **Improve message**, the current draft is sent to the OpenAI API.
 Nobi never forwards it to the selected agent or saves it to history. The assistant's **Ask here**
-uses the same provider, and the weather card asks Open-Meteo for the city you pick. The
+uses the same provider, the weather card asks Open-Meteo for the city you pick, and **Check for
+updates** in **Settings → About** asks GitHub for the latest release when you click it. The
 [privacy policy](PRIVACY.md) lists everything.
 
 </details>
@@ -1046,7 +1084,7 @@ uses the same provider, and the weather card asks Open-Meteo for the city you pi
 
 Claude Code and Codex carry on as if Nobi weren't installed: with nobody listening (or the island
 paused), the relay exits without output and they ask in the terminal. Cursor asks you itself, and
-Gemini CLI and Qwen Code never wait for Nobi at all. The one case that blocks is a Cursor hook whose
+the agents that are only shown never wait for Nobi at all. The one case that blocks is a Cursor hook whose
 relay can't run at all — see [Uninstall](#uninstall).
 
 </details>
@@ -1055,8 +1093,10 @@ relay can't run at all — see [Uninstall](#uninstall).
 <summary><b>What happens when I uninstall it?</b></summary>
 
 On Windows the uninstaller runs `nobi.exe --remove-hooks`, which removes Nobi's own entries from
-`~/.claude/settings.json`, from Codex's and Cursor's `hooks.json` and from Gemini CLI's and Qwen
-Code's `settings.json` — each with a dated backup next to it — and touches nothing else. On a Mac
+`~/.claude/settings.json`, from Codex's and Cursor's `hooks.json`, from Gemini CLI's and Qwen
+Code's `settings.json` and from Antigravity's `hooks.json`, and deletes the files that are Nobi's
+alone (Copilot CLI's `nobi.json`, the Amp and OpenCode plugins) — each with a dated backup next to
+it — and touches nothing else. On a Mac
 and on Linux there is no uninstaller that can do it for you, so run the same command (or remove the
 connections in Settings) before you delete the app. See [Uninstall](#uninstall).
 
@@ -1131,7 +1171,10 @@ an edit, Nobi leaves them to the app; Claude's questions and the plan still come
 Nobi's hooks live in other programs' settings files: `~/.claude/settings.json` for Claude Code, and
 — if you connected them — Codex's `hooks.json` (in `$CODEX_HOME`, or `~/.codex`),
 `~/.cursor/hooks.json`, Gemini CLI's `settings.json` (in `$GEMINI_CLI_HOME/.gemini`, or
-`~/.gemini`) and Qwen Code's `settings.json` (in `$QWEN_HOME`, or `~/.qwen`).
+`~/.gemini`), Qwen Code's `settings.json` (in `$QWEN_HOME`, or `~/.qwen`) and Antigravity's
+`~/.gemini/config/hooks.json`. For Copilot CLI, Amp and OpenCode it is a file of Nobi's own in the
+tool's folder: `~/.copilot/hooks/nobi.json` (in `$COPILOT_HOME` when that is set), `amp/plugins/nobi.ts`
+and `opencode/plugins/nobi.js` (both under `$XDG_CONFIG_HOME`, or `~/.config`).
 
 > [!WARNING]
 > Take these hooks out before the app goes. While the relay is still in place, a forgotten hook
@@ -1140,15 +1183,16 @@ Nobi's hooks live in other programs' settings files: `~/.claude/settings.json` f
 > every step (Gemini CLI a warning), and Cursor — whose permission hooks Nobi registers
 > fail-closed — blocks every shell and MCP command until its entries are removed.
 
-`nobi --remove-hooks` removes only Nobi's own entries from all five files, leaves every
-other setting and every other tool's hooks alone, and saves a dated backup next to each file
-(`settings.json.bak-…`, `hooks.json.bak-…`). It shows no diff — it is the uninstaller's command —
-but in a terminal on macOS and Linux it prints one line per file, and it exits with status 1 if a
-file couldn't be cleaned. On Windows it has no console: what it removed, or couldn't, goes to
-`%LOCALAPPDATA%\Nobi\nobi.log`, and the uninstaller reads the exit status.
-(If an agent asks to run it, Nobi scores it CRITICAL: only you should.) To review each change
-instead, use **Settings → Claude Code → Remove…**, **Settings → ChatGPT → Remove connection…**
-and **Settings → Other agents → Remove connection…**.
+`nobi --remove-hooks` removes only Nobi's own entries from those files and deletes the three files
+that are Nobi's alone, leaves every other setting and every other tool's hooks alone, and saves a
+dated backup next to each file (`settings.json.bak-…`, `hooks.json.bak-…`, `nobi.json.bak-…`). A
+file under one of Nobi's names that Nobi didn't write stays where it is. It shows no diff — it is
+the uninstaller's command — but in a terminal on macOS and Linux it prints one line per file, and it
+exits with status 1 if a file couldn't be cleaned. On Windows it has no console: what it removed, or
+couldn't, goes to `%LOCALAPPDATA%\Nobi\nobi.log`, and the uninstaller reads the exit status. (If an
+agent asks to run it, Nobi scores it CRITICAL: only you should.) To review each change instead, use
+**Settings → Claude Code → Remove…**, **Settings → ChatGPT → Remove connection…** and **Settings →
+Other agents → Remove connection…**.
 
 ### Windows
 
@@ -1156,14 +1200,13 @@ Open **Settings → Apps → Installed apps** (**Apps & features** on Windows 10
 and choose **Uninstall**. The uninstaller:
 
 1. asks you to close Nobi if it is running — **Cancel** there leaves everything as it was;
-2. runs `nobi.exe --remove-hooks` (above) on the Claude Code, Codex, Cursor, Gemini CLI and Qwen
-   Code files;
+2. runs `nobi.exe --remove-hooks` (above) on the files of every agent you connected;
 3. removes the app, the relay (`%LOCALAPPDATA%\Nobi\bin`), the log, **Start with Windows** and,
    if you set up the [ChatGPT Web bridge](integrations/chatgpt-web/README.md), its registration with
    Chrome and Edge (the extension itself you remove in the browser).
 
-If removing the hooks fails, the relay and the log stay where they are, so Claude Code, Codex,
-Cursor, Gemini CLI and Qwen Code keep working, and a message says which entries to delete by hand.
+If removing the hooks fails, the relay and the log stay where they are, so the agents you connected
+keep working, and a message says which entries to delete by hand.
 
 Your preferences and agenda (`%APPDATA%\Nobi`) and history (`%LOCALAPPDATA%\Nobi\audit.jsonl`)
 stay, so a reinstall picks up where you left off. Tick **Delete the application data** in the
@@ -1241,7 +1284,7 @@ npm run pack:linux   # the .deb and the AppImage, into release/
 <summary><b>Project layout</b></summary>
 
 ```text
-hook/                  nobi-hook — the relay Claude Code, Codex, Cursor, Gemini CLI and Qwen Code run on every hook event
+hook/                  nobi-hook — the relay every connected agent runs on every hook event
   src/win.rs · mac.rs · linux.rs   named pipe (Windows) / Unix socket (macOS, Linux), parent-process chain
   src/browser.rs       the ChatGPT Web bridge's native-messaging host
 src-tauri/src/
@@ -1254,7 +1297,9 @@ src-tauri/src/
   inputguard.rs        physical-click guard
   inputguard/          raw_input.rs (Windows Raw Input) · appkit.rs (macOS event source) · x11.rs (XInput2)
   hooks.rs             ~/.claude/settings.json install and removal (diff + backup)
-  agent_hooks.rs       the same for Codex, Cursor, Gemini CLI and Qwen Code
+  agent_hooks.rs       the same for Codex, Cursor, Gemini CLI, Qwen Code, Copilot CLI, Antigravity, Amp and OpenCode
+  sounds.rs            the user's own sound files
+  update.rs            the update check, only when asked
   settings.rs          preferences and their limits
   island.rs            the transparent, click-through island window
   sys.rs               small per-OS helpers: clock, language, full screen, home folder
@@ -1266,7 +1311,7 @@ src/
   baykus/              the mascots, their greeting and mini heads (Canvas 2D)
   island/              state machine, hook events, geometry
   ui/                  island views, including the approval card
-  core/                state, bridge to Rust, synthesised sounds
+  core/                state, bridge to Rust, sounds
   buddy/               the desktop mascot
   settings/            the settings window
   i18n/                Turkish and English strings
@@ -1285,7 +1330,8 @@ scripts/               installer packaging, icon generator, screenshots, checks
 
 Backups of the Claude Code settings sit next to them as `settings.json.bak-*`; Codex's and Cursor's
 as `hooks.json.bak-*`, Gemini CLI's as `settings.json.bak-*` in its `.gemini` folder, Qwen Code's as
-`settings.json.bak-*` next to its `settings.json`. On Linux, `$XDG_CONFIG_HOME` and
+`settings.json.bak-*` next to its `settings.json`, and the same way for Copilot CLI's `nobi.json`,
+Antigravity's `hooks.json` and the Amp and OpenCode plugins. On Linux, `$XDG_CONFIG_HOME` and
 `$XDG_DATA_HOME` move the first two folders when they are set.
 
 Contributions are welcome — [CONTRIBUTING.md](CONTRIBUTING.md) has the setup, the ground rules and

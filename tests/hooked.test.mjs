@@ -7,7 +7,8 @@ import assert from "node:assert/strict";
 
 const { State } = await import("../src/core/state.ts");
 
-const none = { claude: false, codex: false, cursor: false, gemini: false, qwen: false };
+const AGENTS = ["claude", "codex", "cursor", "gemini", "qwen", "copilot", "antigravity", "amp", "opencode"];
+const none = Object.fromEntries(AGENTS.map((agent) => [agent, false]));
 
 afterEach(() => {
   State.hooks = null;
@@ -15,7 +16,7 @@ afterEach(() => {
 });
 
 test("any connected agent counts, Claude Code's or another's", () => {
-  for (const agent of ["claude", "codex", "cursor", "gemini", "qwen"]) {
+  for (const agent of AGENTS) {
     State.hooks = { ...none, [agent]: true };
     assert.equal(State.hooked, true, agent);
   }

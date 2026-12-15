@@ -1,4 +1,5 @@
-// Global Codex, Cursor, Gemini CLI and Qwen Code hook connections. Each install is shown as a diff,
+// Global hook connections of Codex, Cursor and the agents that are only shown
+// (Gemini CLI, Qwen Code, Copilot CLI, Antigravity, Amp, OpenCode). Each install is shown as a diff,
 // backed up and written only after the user confirms it — the same reviewed
 // dialog as Claude Code's (review.ts).
 
@@ -7,7 +8,7 @@ import { getPlatform, locale } from "../../i18n/core";
 import { h } from "../../ui/dom";
 import { lostInMove } from "../agent-state";
 import { api, errCode, errText, type HealthReport, type HookPreview } from "../api";
-import { cache } from "../data";
+import { AGENT_PROVIDERS, cache } from "../data";
 import { t, tn, type MsgKey } from "../i18n";
 import { icon, type IconName } from "../icons";
 import { app, refreshBadges, rerender, type Tab, type TabId } from "../nav";
@@ -20,6 +21,10 @@ export const AGENT_TAB: Record<AgentProvider, TabId> = {
   cursor: "ajanlar",
   gemini: "ajanlar",
   qwen: "ajanlar",
+  copilot: "ajanlar",
+  antigravity: "ajanlar",
+  amp: "ajanlar",
+  opencode: "ajanlar",
 };
 
 /** A message for the card. Our own wording re-translates; Rust's (`rust`) is dropped on a language switch. */
@@ -59,9 +64,32 @@ const fresh = (provider: AgentProvider, tab: TabId): ProviderState => ({
 });
 
 const desktop = fresh("codex", AGENT_TAB.codex);
-const cursor = fresh("cursor", AGENT_TAB.cursor);
-const gemini = fresh("gemini", AGENT_TAB.gemini);
-const qwen = fresh("qwen", AGENT_TAB.qwen);
+/** The cards of the "Other agents" tab, in the order they are drawn. */
+const others = AGENT_PROVIDERS.filter((p) => AGENT_TAB[p] === "ajanlar").map((p) => fresh(p, "ajanlar"));
+
+/** What each shown-only tool's card says, and the note under it. */
+const SHOWN_DESC: Partial<Record<AgentProvider, MsgKey>> = {
+  gemini: "agents.geminiDesc",
+  qwen: "agents.qwenDesc",
+  copilot: "agents.copilotDesc",
+  antigravity: "agents.antigravityDesc",
+  amp: "agents.ampDesc",
+  opencode: "agents.opencodeDesc",
+};
+const SHOWN_NOTE: Partial<Record<AgentProvider, MsgKey>> = {
+  gemini: "agents.geminiNote",
+  qwen: "agents.qwenNote",
+  copilot: "agents.copilotNote",
+  antigravity: "agents.antigravityNote",
+  amp: "agents.ampNote",
+  opencode: "agents.opencodeNote",
+};
+
+/** The file is Nobi's alone (agent_hooks.rs `Shape::Owned`): written whole, deleted on removal. */
+const ownsFile = (provider: AgentProvider) => provider === "copilot" || provider === "amp" || provider === "opencode";
+
+/** Shown and never answered (hook/src/main.rs `takes_decisions`): everything but Codex and Cursor. */
+const showsOnly = (provider: AgentProvider) => provider !== "codex" && provider !== "cursor";
 
 export function providerTitle(provider: AgentProvider): string {
   const titles: Record<AgentProvider, MsgKey> = {
@@ -69,6 +97,10 @@ export function providerTitle(provider: AgentProvider): string {
     cursor: "agents.cursor",
     gemini: "agents.gemini",
     qwen: "agents.qwen",
+    copilot: "agents.copilot",
+    antigravity: "agents.antigravity",
+    amp: "agents.amp",
+    opencode: "agents.opencode",
   };
   return t(titles[provider]);
 }
@@ -138,10 +170,15 @@ async function openPreview(state: ProviderState, install: boolean) {
   state.busy = false;
   rerender(state.tab);
   const update = install && !!state.status?.installed;
+  const owned = ownsFile(state.provider);
   reviewDialog({
     title: t(!install ? "agents.reviewRemove" : update ? "agents.reviewUpdate" : "agents.reviewInstall"),
-    intro: install ? t("agents.installText") : t("agents.removeText"),
-    noChange: install ? t("agents.noChange") : t("agents.noChangeRemove"),
+    intro: owned
+      ? t(install ? "agents.installOwned" : "agents.removeOwned")
+      : install
+        ? t("agents.installText")
+        : t("agents.removeText"),
+    noChange: install ? t("agents.noChange") : t(owned ? "agents.noChangeRemoveOwned" : "agents.noChangeRemove"),
     preview,
     confirmLabel: t(!install ? "agents.confirmRemove" : update ? "agents.confirmUpdate" : "agents.confirmInstall"),
     danger: !install,
@@ -284,16 +321,12 @@ function providerCard(state: ProviderState): HTMLElement {
   }
 
   const codex = state.provider === "codex";
-  // Gemini CLI and Qwen Code are only shown: Nobi never answers for them (hook/src/main.rs `takes_decisions`).
-  const qwenCode = state.provider === "qwen";
-  const showOnly = state.provider === "gemini" || qwenCode;
+  const showOnly = showsOnly(state.provider);
   const desc: MsgKey = codex
     ? "agents.codexDesc"
-    : qwenCode
-      ? "agents.qwenDesc"
-      : showOnly
-        ? "agents.geminiDesc"
-        : "agents.intro";
+    : showOnly
+      ? (SHOWN_DESC[state.provider] ?? "agents.intro")
+      : "agents.intro";
   return card(
     { title: providerTitle(state.provider), icon: providerIcon(state.provider), desc: t(desc) },
     // Nöbetçi's uninstaller (3.0.0's Windows installer ran it) took the entries out.
@@ -315,7 +348,9 @@ function providerCard(state: ProviderState): HTMLElement {
                 ? pill("bad", t("agents.statusUnreadable"), "warn")
                 : pill(
                     status.installed ? "ok" : "warn",
-                    status.installed ? t("agents.statusInstalled") : t("agents.statusMissing"),
+                    status.installed
+                      ? t(ownsFile(state.provider) ? "agents.statusOwned" : "agents.statusInstalled")
+                      : t("agents.statusMissing"),
                     status.installed ? "check" : "warn",
                   ),
               pill(
@@ -329,7 +364,7 @@ function providerCard(state: ProviderState): HTMLElement {
             h(
               "dl",
               { class: "kv" },
-              h("dt", { text: t("agents.path") }),
+              h("dt", { text: t(ownsFile(state.provider) ? "agents.pathOwned" : "agents.path") }),
               h("dd", {}, h("code", { class: "mono path", text: status.settingsPath })),
               h("dt", { text: t("agents.events") }),
               h("dd", {
@@ -350,7 +385,7 @@ function providerCard(state: ProviderState): HTMLElement {
     codex
       ? notice(status?.stale ? "warn" : "info", t(status?.stale ? "agents.codexRepair" : "agents.codexTrust"))
       : showOnly
-        ? notice("info", t(qwenCode ? "agents.qwenNote" : "agents.geminiNote"))
+        ? notice("info", t(SHOWN_NOTE[state.provider] ?? "agents.intro"))
         : notice("warn", t("agents.cursorApproval")),
     controls,
     state.message
@@ -435,13 +470,9 @@ export const ajanlarTab: Tab = {
   title: () => t("agents.title"),
   subtitle: () => t("agents.subtitle"),
   icon: providerIcon("cursor"),
-  render: () => h("div", { class: "tab-body" }, providerCard(cursor), providerCard(gemini), providerCard(qwen), otherToolCard()),
+  render: () => h("div", { class: "tab-body" }, ...others.map(providerCard), otherToolCard()),
   onShow: () => {
-    void Promise.all([refresh(cursor), refresh(gemini), refresh(qwen)]).then(() => rerender("ajanlar"));
+    void Promise.all(others.map(refresh)).then(() => rerender("ajanlar"));
   },
-  onLang: () => {
-    clearRustText(cursor);
-    clearRustText(gemini);
-    clearRustText(qwen);
-  },
+  onLang: () => others.forEach(clearRustText),
 };

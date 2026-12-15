@@ -19,6 +19,7 @@ const island = {
   showApprovals() {},
   dropApproval() {},
   afterApprovalChange() {},
+  tick() {},
   showRecap: async () => {},
 };
 

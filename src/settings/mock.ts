@@ -28,6 +28,8 @@
 // Windows: a notice on the Claude Code tab and on theirs until connected again).
 // ?histError=read|write: the history file can't be read (the page and the stats
 // say so, an export is refused) or the last decision couldn't be written.
+// ?update=newer|current|unreachable: what the update check in About answers.
+// ?sounds=own|large: files of the user's in the sounds folder (large: one over the limit).
 // ?claudeDir=1: CLAUDE_CONFIG_DIR is set, so Claude Code's settings are not in
 // ~/.claude (hooks.rs `settings_path`); every text that names the file names this one.
 // A hook preview with nothing to change says "No change." and has no backup,
@@ -183,8 +185,8 @@ const COMMAND: MockRule[] = [
   r(
     "agent_hooks",
     "critical",
-    "Codex, Cursor, Gemini veya Qwen hook/onay ayarlarını değiştiriyor",
-    "Changes Codex, Cursor, Gemini or Qwen hook or approval settings",
+    "Bir kodlama ajanının hook, eklenti veya onay ayarlarını değiştiriyor",
+    "Changes a coding agent's hook, plugin or approval settings",
     /(>|\btee\b|set-content|out-file|add-content|\bcp\b|\bcopy\b|\bmv\b|\bmove\b|sed\s+-i)[^\n;&|]*\.(codex|cursor)[\\/]+(hooks\.json|config\.toml)/i,
   ),
   r("ssh", "critical", "SSH erişim anahtarlarına dokunuyor", "Touches SSH authorized keys", /authorized_keys/i),
@@ -449,8 +451,8 @@ const WRITE_PATH: MockRule[] = [
   r(
     "agent_hooks",
     "critical",
-    "Codex, Cursor, Gemini veya Qwen hook/onay ayarlarını değiştiriyor",
-    "Changes Codex, Cursor, Gemini or Qwen hook or approval settings",
+    "Bir kodlama ajanının hook, eklenti veya onay ayarlarını değiştiriyor",
+    "Changes a coding agent's hook, plugin or approval settings",
     /(^|[\\/])\.(codex|cursor)[\\/]hooks\.json$|(^|[\\/])\.codex[\\/]config\.toml$/i,
   ),
   r("ssh", "critical", "SSH anahtarı / erişim dosyası", "SSH key or access file", /[\\/]\.ssh[\\/]|authorized_keys/i),
@@ -1650,10 +1652,15 @@ export function createMockApi(): Api {
     .split(",")
     .filter((p): p is AgentProvider => p === "codex" || p === "cursor");
   /** Gemini CLI's and Qwen Code's hooks are in their settings.json, the others' in a hooks.json of their own. */
-  const agentFile = (provider: AgentProvider) =>
-    provider === "gemini" || provider === "qwen"
-      ? `${HOME}\\.${provider}\\settings.json`
-      : `${HOME}\\.${provider}\\hooks.json`;
+  const AGENT_FILES: Partial<Record<AgentProvider, string>> = {
+    gemini: ".gemini\\settings.json",
+    qwen: ".qwen\\settings.json",
+    copilot: ".copilot\\hooks\\nobi.json",
+    antigravity: ".gemini\\config\\hooks.json",
+    amp: ".config\\amp\\plugins\\nobi.ts",
+    opencode: ".config\\opencode\\plugins\\nobi.js",
+  };
+  const agentFile = (provider: AgentProvider) => `${HOME}\\${AGENT_FILES[provider] ?? `.${provider}\\hooks.json`}`;
   const agentStatuses = new Map<AgentProvider, AgentHookStatus>();
   const agentStatus = (provider: AgentProvider): AgentHookStatus => {
     const existing = agentStatuses.get(provider);
@@ -1714,11 +1721,55 @@ export function createMockApi(): Api {
       "PreCompact",
       "PostCompact",
     ],
+    copilot: [
+      "SessionStart",
+      "SessionEnd",
+      "UserPromptSubmit",
+      "PostToolUse",
+      "PostToolUseFailure",
+      "Stop",
+      "SubagentStop",
+      "PreCompact",
+    ],
+    antigravity: ["SessionStart", "PreInvocation", "PreToolUse", "PostToolUse", "Stop"],
+    amp: ["SessionStart", "UserPromptSubmit", "PostToolUse", "Stop"],
+    opencode: [
+      "SessionStart",
+      "SessionEnd",
+      "UserPromptSubmit",
+      "PreToolUse",
+      "PostToolUse",
+      "PostToolUseFailure",
+      "PostCompact",
+      "Stop",
+    ],
   };
   /** What connecting (or removing) an agent would change in its hooks file. */
   const agentDiff = (provider: AgentProvider, install: boolean): string => {
     const status = agentStatus(provider);
     const settingsPath = status.settingsPath;
+    // A file that is Nobi's alone comes or goes whole.
+    if (provider === "copilot" || provider === "amp" || provider === "opencode") {
+      const file = (relay: string) =>
+        provider === "copilot"
+          ? [
+              "{",
+              '  "version": 1,',
+              '  "hooks": {',
+              ...AGENT_EVENTS[provider].map(
+                (ev, i, all) => `    "${ev}": [{ "bash": "${relay} copilot ${ev}" }]${i < all.length - 1 ? "," : ""}`,
+              ),
+              "  }",
+              "}",
+            ]
+          : [`// nobi-plugin ${provider}`, `const RELAY = "${relay}";`, "export default …"];
+      const signed = (sign: string, relay: string) => file(relay).map((line) => `${sign}${line}`);
+      const stale = status.installed && status.stale;
+      const body = stale
+        ? [...signed("-", "nobetci-hook"), ...(install ? signed("+", "nobi-hook") : [])]
+        : signed(install === status.installed ? " " : install ? "+" : "-", "nobi-hook");
+      return [`--- ${settingsPath}`, `+++ ${settingsPath} (Nobi)`, "@@ @@", ...body].join("\n");
+    }
     const lines = [`--- ${settingsPath}`, `+++ ${settingsPath} (Nobi)`, "@@ hooks @@", '   "hooks": {'];
     for (const ev of AGENT_EVENTS[provider]) {
       const entry = (relay: string) => `     "${ev}": [{ "command": "${relay} ${provider} ${ev}" }],`;
@@ -1734,6 +1785,12 @@ export function createMockApi(): Api {
     lines.push("   }");
     return lines.join("\n");
   };
+
+  /** agent_hooks.rs backs up what was there: a file of Nobi's own that doesn't exist yet has nothing to keep. */
+  const agentBackup = (provider: AgentProvider, status: { installed: boolean; settingsPath: string }) =>
+    (provider === "copilot" || provider === "amp" || provider === "opencode") && !status.installed
+      ? null
+      : backupPath(status.settingsPath);
 
   let settings: Settings = sanitize({
     ...DEFAULT_SETTINGS,
@@ -1933,6 +1990,40 @@ export function createMockApi(): Api {
       return clone(settings);
     },
     quietState: async () => (settings.dnd ? "dnd" : null),
+    // ?sounds=own: two files of the user's (neither is real audio, so the
+    // built-in cue plays, as for a file the browser can't decode); =large: one
+    // over the limit as well.
+    customSounds: async () => {
+      const mode = q.get("sounds");
+      const folder =
+        platform === "windows"
+          ? "C:\\Users\\dev\\AppData\\Roaming\\Nobi\\sounds"
+          : platform === "macos"
+            ? "/Users/dev/Library/Application Support/Nobi/sounds"
+            : "/home/dev/.config/nobi/sounds";
+      const own = mode === "own" || mode === "large";
+      return {
+        folder,
+        sounds: own
+          ? [
+              { name: "finish", file: "finish.wav", data: "UklGRg==" },
+              { name: "approval", file: "approval.mp3", data: "SUQz" },
+            ]
+          : [],
+        tooLarge: mode === "large" ? ["error.wav"] : [],
+      };
+    },
+    // ?update=<newer|current|unreachable>: what the update check answers.
+    updateCheck: async () => {
+      const status = q.get("update") ?? "newer";
+      if (status === "current") return { status: "current" as const, latest: version };
+      if (status === "unreachable") return { status: "unreachable" as const, latest: null };
+      return { status: "newer" as const, latest: "9.0.0" };
+    },
+    updateOpen: async () => {
+      console.info("[mock] updateOpen");
+      return true;
+    },
     openLocation: async (what: string) => {
       console.info("[mock] openLocation", what);
       return true;
@@ -1955,7 +2046,8 @@ export function createMockApi(): Api {
       const status = agentStatus(provider);
       if (install && relayMissing) throw new Error("relay_missing");
       if (previewError) throw invalidJson();
-      return preview(agentDiff(provider, install), status.settingsPath, "mock-agent-fp");
+      const made = preview(agentDiff(provider, install), status.settingsPath, "mock-agent-fp");
+      return made.backup ? { ...made, backup: agentBackup(provider, status) } : made;
     },
     agentHooksApply: async (provider: AgentProvider, install: boolean, _fingerprint: string) => {
       await delay(150);
@@ -1968,7 +2060,7 @@ export function createMockApi(): Api {
       const status = agentStatus(provider);
       // Nothing to change: nothing written, no backup (hooks.rs).
       if (!changes(agentDiff(provider, install))) return null;
-      const backup = backupPath(status.settingsPath);
+      const backup = agentBackup(provider, status);
       status.installed = install;
       status.stale = false;
       status.events = install ? [...AGENT_EVENTS[provider]] : [];
@@ -2108,6 +2200,34 @@ export function createMockApi(): Api {
       // In effect even when the write then fails (lib.rs try_store).
       throwSaveError();
       return clone(settings);
+    },
+    // Rust writes a "nobiRules": 1 marker, and no ids or folders.
+    rulesExport: async () => {
+      if (ioError) throw ioRefused();
+      return `${HOME}\\Desktop\\nobi-rules.json`;
+    },
+    // As Rust hands them over: no ids, no folders, the ones that loosen switched off.
+    rulesImportRead: async (): Promise<UserRule[] | null> => {
+      if (ioError) throw ioRefused();
+      if (importBad) throw new Error("not_nobi_rules");
+      const rule = (r: Partial<UserRule>): UserRule => ({
+        id: "",
+        enabled: true,
+        name: "",
+        tool: "*",
+        pattern: "",
+        mode: "contains",
+        project: "",
+        action: "ask",
+        message: "",
+        ...r,
+      });
+      return [
+        rule({ name: L(["Zorla push yok", "No force push"]), tool: "Bash", pattern: "git push --force", action: "deny" }),
+        rule({ tool: "Bash", pattern: "terraform apply", mode: "prefix", action: "critical" }),
+        rule({ tool: "Bash", pattern: "npm test", mode: "exact", action: "allow", enabled: false }),
+        ...clone(settings.rules.slice(0, 1)).map((r) => ({ ...r, id: "", project: "" })),
+      ];
     },
     settingsReset: async () => {
       // Like Rust: everything back to the defaults except `onboarded`, so a reset

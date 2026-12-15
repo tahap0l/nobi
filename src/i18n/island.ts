@@ -390,6 +390,12 @@ const tr = {
   "recap.local": "Bu bilgisayardaki geçmişten; hiçbir yere gönderilmez.",
   "recap.history": "Geçmişi aç",
   "recap.close": "Kapat",
+  "recap.save": "Görsel olarak kaydet",
+  "recap.saveTip": "Bu özeti 1080 × 1920 bir PNG olarak kaydeder. Dosya bu bilgisayarda oluşturulur; hiçbir yere gönderilmez.",
+  "recap.withProject": "Proje adını ekle",
+  "recap.cardFoot": "Claude Code izin istekleri · bu bilgisayarda sayıldı",
+  "recap.saved": "✓ Görsel kaydedildi",
+  "recap.saveFailed": "Görsel kaydedilemedi",
   "recap.off": "Geçmiş kapalı: özetlenecek bir hafta yok.",
 
   // The focus timer's end, in the pill and as a desktop notification.
@@ -879,6 +885,12 @@ const en: { [K in keyof typeof tr]: string } = {
   "recap.local": "From this computer's history; it goes nowhere.",
   "recap.history": "Open history",
   "recap.close": "Close",
+  "recap.save": "Save as image",
+  "recap.saveTip": "Saves this recap as a 1080 × 1920 PNG. The file is made on this computer; it is sent nowhere.",
+  "recap.withProject": "Include the project's name",
+  "recap.cardFoot": "Claude Code permission requests · counted on this computer",
+  "recap.saved": "✓ Image saved",
+  "recap.saveFailed": "Couldn't save the image",
   "recap.off": "The history is off: there's no week to sum up.",
 
   "focus.doneTitle": "Focus time is up",

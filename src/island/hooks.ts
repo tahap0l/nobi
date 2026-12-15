@@ -476,6 +476,7 @@ function handle(island: Island, p: HookPayload) {
         State.addChange(s, { ...c, t: Date.now(), key });
         const what = c.created ? t("step.created", { file: lastPathComponent(c.file) }) : lastPathComponent(c.file);
         State.step(s, `✎ ${what} +${c.added} −${c.removed}`);
+        if (State.settings.editTicker) island.tick(s.name, lastPathComponent(c.file), c);
       }
       if (!State.approvals.some((a) => a.sessionId === s.id)) State.setState(s, "working");
       if (event === "PostToolUseFailure") State.step(s, t("step.toolFailed"));

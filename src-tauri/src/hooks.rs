@@ -587,6 +587,8 @@ pub(crate) struct Change {
     pub install: bool,
     /// The new content runs the relay, so the relay must be in place first.
     pub needs_relay: bool,
+    /// The file is Nobi's own and goes away whole, after its backup is kept.
+    pub delete: bool,
 }
 
 impl Change {
@@ -604,11 +606,30 @@ impl Change {
         let after = if same { before.clone().unwrap_or_default() } else { Layout::of(before.as_deref()).render(next) };
         let diff = unified_diff(&text_of(before.as_deref()), &text_of(Some(&after)));
         let backup = before.as_ref().filter(|_| !same).map(|_| backup_path(&path));
-        Change { path, before, after, diff, backup, install, needs_relay }
+        Change { path, before, after, diff, backup, install, needs_relay, delete: false }
+    }
+
+    /// A file Nobi writes whole (a hook file or plugin of its own): `after`
+    /// replaces whatever is there. When nothing changes, nothing is rewritten.
+    pub(crate) fn whole(path: PathBuf, before: Option<Vec<u8>>, after: Vec<u8>, needs_relay: bool) -> Change {
+        let diff = unified_diff(&text_of(before.as_deref()), &text_of(Some(&after)));
+        let backup = before.as_ref().filter(|now| **now != after).map(|_| backup_path(&path));
+        Change { path, before, after, diff, backup, install: true, needs_relay, delete: false }
+    }
+
+    /// Taking Nobi's own file away: the diff shows every line going.
+    pub(crate) fn removal(path: PathBuf, before: Option<Vec<u8>>) -> Change {
+        let diff = unified_diff(&text_of(before.as_deref()), "");
+        let backup = before.as_ref().map(|_| backup_path(&path));
+        let delete = before.is_some();
+        Change { path, before, after: Vec::new(), diff, backup, install: false, needs_relay: false, delete }
     }
 
     /// Whether applying it writes anything.
     pub(crate) fn changes(&self) -> bool {
+        if self.delete {
+            return self.before.is_some();
+        }
         match &self.before {
             Some(before) => *before != self.after,
             None => !self.after.is_empty(),
@@ -635,6 +656,7 @@ impl Change {
         part(self.before.as_deref().unwrap_or_default());
         part(&self.after);
         part(if self.install { b"install" } else { b"remove" });
+        part(if self.delete { b"delete" } else { b"write" });
         fingerprint(&bytes)
     }
 }
@@ -716,7 +738,8 @@ fn io_failure(path: &Path, err: std::io::Error) -> WriteError {
 }
 
 /// Writes `change.after` in place of the file — through a symlink, into the file
-/// it names — after keeping `change.before` as the backup. Refuses when the file
+/// it names — after keeping `change.before` as the backup; a `delete` change
+/// removes the file instead, backup first. Refuses when the file
 /// no longer holds `change.before`. Returns where the backup went.
 pub(crate) fn write_change(change: &Change) -> Result<Option<PathBuf>, WriteError> {
     if !change.changes() {
@@ -734,6 +757,17 @@ pub(crate) fn write_change(change: &Change) -> Result<Option<PathBuf>, WriteErro
     let target = settings::real_path(path);
     if let Some(dir) = target.parent().filter(|d| !d.as_os_str().is_empty()) {
         std::fs::create_dir_all(dir).map_err(|e| io_failure(path, e))?;
+    }
+    if change.delete {
+        let kept = match (&change.before, &change.backup) {
+            (Some(bytes), Some(backup)) => {
+                Some(settings::write_new_private(backup, bytes).map_err(|e| io_failure(backup, e))?)
+            }
+            _ => None,
+        };
+        unchanged()?;
+        std::fs::remove_file(path).map_err(|e| io_failure(path, e))?;
+        return Ok(kept);
     }
     let temp = settings::temp_beside(&target, "nobi");
     let result = (|| {
@@ -1160,11 +1194,21 @@ impl TempHome {
             "CODEX_HOME",
             "GEMINI_CLI_HOME",
             "QWEN_HOME",
+            "COPILOT_HOME",
+            "XDG_CONFIG_HOME",
         ];
         let saved = vars.iter().map(|v| (*v, std::env::var_os(v))).collect();
         std::env::set_var(if cfg!(windows) { "USERPROFILE" } else { "HOME" }, &dir);
         std::env::set_var("LOCALAPPDATA", &dir);
-        for var in ["XDG_DATA_HOME", "CLAUDE_CONFIG_DIR", "CODEX_HOME", "GEMINI_CLI_HOME", "QWEN_HOME"] {
+        for var in [
+            "XDG_DATA_HOME",
+            "CLAUDE_CONFIG_DIR",
+            "CODEX_HOME",
+            "GEMINI_CLI_HOME",
+            "QWEN_HOME",
+            "COPILOT_HOME",
+            "XDG_CONFIG_HOME",
+        ] {
             std::env::remove_var(var);
         }
         TempHome { dir, saved, _lock: lock }

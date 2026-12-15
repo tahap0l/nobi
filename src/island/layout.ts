@@ -1,6 +1,6 @@
 // Island geometry, in logical pixels. The window is a fixed PANEL_W × PANEL_H
-// transparent panel glued to the top edge of the screen; the island is drawn
-// inside it, horizontally centred. Everything outside the island shape is
+// transparent panel glued to the top or the bottom edge of the screen; the
+// island is drawn inside it, against that edge. Everything outside the island shape is
 // click-through (decided in Rust from the rect we push).
 
 import type { IslandMode, IslandView } from "../core/state";

@@ -738,6 +738,13 @@ fn the_lists_both_sides_keep_are_the_same() {
     let cities = object_keys(&ts_value(&read("src/core/island-widgets.ts"), "WEATHER_CITIES", &none));
     let rust_cities: BTreeSet<String> = crate::widgets::CITIES.iter().map(|(id, ..)| id.to_string()).collect();
     assert_eq!(cities, rust_cities, "island-widgets.ts WEATHER_CITIES");
+    // The sound cues a file of the user's may replace.
+    let sound = read("src/core/sound.ts");
+    let union = Regex::new(r"(?s)export type SoundName =(.*?);").unwrap().captures(&sound).expect("SoundName is there");
+    let cues: BTreeSet<String> =
+        Regex::new(r#""([a-z]+)""#).unwrap().captures_iter(&union[1]).map(|c| c[1].to_string()).collect();
+    let rust_cues: BTreeSet<String> = crate::sounds::CUES.iter().map(|c| c.to_string()).collect();
+    assert_eq!(cues, rust_cues, "sound.ts SOUNDS");
     // The mascots.
     let mascots = object_keys(&ts_value(&read("src/core/mascot-theme.ts"), "MASCOT_THEMES", &none));
     let rust_mascots: BTreeSet<String> = settings::MASCOT_THEMES.iter().map(|m| m.to_string()).collect();
@@ -806,7 +813,7 @@ fn settings_and_the_boot_info_have_the_same_fields_and_defaults_on_both_sides() 
         fullscreen_supported: false,
         settings_load_error: Some(String::new()),
         hold_approvals: false,
-        hooks: crate::HookConnections { claude: false, codex: false, cursor: false, gemini: false, qwen: false },
+        hooks: crate::HookConnections::default(),
     };
     let mut page_fields = ts_fields(&bridge, "export interface BootInfo");
     page_fields.extend(ts_fields(&read("src/settings/api.ts"), "export type BootInfo ="));
@@ -903,6 +910,7 @@ fn the_pages_know_every_error_code_rust_answers_with() {
         crate::settings::SaveError::Unreadable.code(),
         io.split(':').next().unwrap_or_default().to_string(),
         imported,
+        crate::settings::parse_rules_import(b"[]").expect_err("an array is not a rule set"),
     ]
     .into();
     let api = read("src/settings/api.ts");

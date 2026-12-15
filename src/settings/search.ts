@@ -28,7 +28,7 @@ export interface IndexCard {
 }
 
 const SOUND_ROWS: readonly IndexRow[] = (
-  ["approval", "danger", "finish", "error", "focus", "reminder", "hoot", "allow", "deny", "peek", "open", "close"] as const
+  ["approval", "danger", "finish", "error", "focus", "reminder", "hoot", "allow", "deny", "peek", "open", "close", "blip", "tick", "poke", "dizzy"] as const
 ).map((n) => ({ label: `snd.${n}`, hint: `snd.${n}Desc` }) as IndexRow);
 
 const HOTKEY_ROWS: readonly IndexRow[] = (["toggle", "assistant", "deny", "allow", "dnd"] as const).map(
@@ -78,8 +78,10 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
     rows: [
       { label: "genel.screen", hint: "genel.screenHint" },
       { label: "genel.position", hint: "genel.positionHint" },
+      { label: "genel.edge", hint: "genel.edgeHint" },
       { label: "genel.autoClose", hint: "genel.autoCloseHint" },
       { label: "genel.expandOnFinish", hint: "genel.expandOnFinishHint" },
+      { label: "genel.editTicker", hint: "genel.editTickerHint" },
     ],
   },
   { tab: "genel", title: "genel.sessions", rows: [{ label: "genel.stale", hint: "genel.staleHint" }] },
@@ -93,10 +95,14 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   { tab: "chatgpt", title: "agents.codex", desc: "agents.codexDesc" },
   { tab: "chatgpt", title: "agents.web.title", desc: "agents.web.desc" },
 
-  // Cursor, Gemini CLI, Qwen Code and any other tool
+  // Cursor, the agents that are only shown, and any other tool
   { tab: "ajanlar", title: "agents.cursor", desc: "agents.intro" },
   { tab: "ajanlar", title: "agents.gemini", desc: "agents.geminiDesc" },
   { tab: "ajanlar", title: "agents.qwen", desc: "agents.qwenDesc" },
+  { tab: "ajanlar", title: "agents.copilot", desc: "agents.copilotDesc" },
+  { tab: "ajanlar", title: "agents.antigravity", desc: "agents.antigravityDesc" },
+  { tab: "ajanlar", title: "agents.amp", desc: "agents.ampDesc" },
+  { tab: "ajanlar", title: "agents.opencode", desc: "agents.opencodeDesc" },
   { tab: "ajanlar", title: "agents.other.title", desc: "agents.other.desc" },
 
   // Prompt Studio
@@ -142,7 +148,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
       { label: "quiet.fullscreen", hint: "quiet.fullscreenHint" },
     ],
   },
-  { tab: "bildirimler", title: "sounds.title", desc: "sounds.desc", rows: [{ label: "sounds.volume" }, ...SOUND_ROWS] },
+  { tab: "bildirimler", title: "sounds.title", desc: "sounds.desc", rows: [{ label: "sounds.volume" }, ...SOUND_ROWS, { label: "sounds.own", hint: "sounds.ownHint" }] },
   {
     tab: "bildirimler",
     title: "toasts.title",
@@ -186,6 +192,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
       { label: "about.noSecrets", hint: "about.noSecretsText" },
     ],
   },
+  { tab: "hakkinda", title: "about.update", desc: "about.updateDesc", rows: [{ label: "about.updateCheck" }] },
   { tab: "hakkinda", title: "about.setup", desc: "about.setupDesc", rows: [{ label: "about.reopenWizard" }] },
   {
     tab: "hakkinda",

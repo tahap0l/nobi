@@ -47,9 +47,13 @@ export interface Settings {
   autostart: boolean;
   screen: "primary" | "cursor";
   position: "center" | "left" | "right";
+  /** The edge of the screen the island hangs from. */
+  edge: "top" | "bottom";
   autoCloseInterval: number;
   staleMinutes: number;
   expandOnFinish: boolean;
+  /** The folded island names each edited file, with its line counts, for a moment. */
+  editTicker: boolean;
   /** The desktop mascot, dragged anywhere on screen. */
   buddy: boolean;
   /** Where it was left (physical desktop pixels), kept by Rust; null = the corner. */
@@ -166,9 +170,11 @@ export const DEFAULT_SETTINGS: Settings = {
   autostart: false,
   screen: "primary",
   position: "center",
+  edge: "top",
   autoCloseInterval: 15,
   staleMinutes: 45,
   expandOnFinish: false,
+  editTicker: true,
   buddy: true,
   buddyPos: null,
   buddySize: 100,

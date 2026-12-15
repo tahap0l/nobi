@@ -11,7 +11,7 @@ import { t, tn, type MsgKey } from "../i18n";
 import { icon } from "../icons";
 import { devParam, refreshBadges, rerender, type Tab } from "../nav";
 import { FORCE_PUSH_PATTERN, PUBLISH_PATTERN, RM_RF_PATTERN } from "../rule-templates";
-import { settings, update } from "../store";
+import { flush, settings, update } from "../store";
 import { buildInput, evaluationView } from "../tester";
 import {
   button,
@@ -500,12 +500,26 @@ function rulesCard(): HTMLElement {
     ),
   );
 
+  const fileBtn = button(t("rules.more"), { kind: "ghost", icon: "download", fk: "rules:file" });
+  fileBtn.setAttribute("aria-haspopup", "menu");
+  fileBtn.addEventListener("click", () =>
+    openMenu(
+      fileBtn,
+      [
+        { label: t("rules.export"), hint: t("rules.exportHint"), onClick: () => void exportRules() },
+        { label: t("rules.import"), hint: t("rules.importHint"), onClick: () => void importRules() },
+      ],
+      t("rules.moreTitle"),
+    ),
+  );
+
   return card(
     {
       title: t("rules.title"),
       icon: "kurallar",
       desc: t("rules.cardDesc"),
       actions: [
+        fileBtn,
         tplBtn,
         button(t("rules.add"), {
           kind: "primary",
@@ -526,6 +540,119 @@ function rulesCard(): HTMLElement {
           h("span", { text: t("rules.emptyText") }),
         ),
   );
+}
+
+// ── Rules as a file ───────────────────────────────────────────────────────────
+// Rust does the reading and the tightening (settings.rs parse_rules_import): the
+// rules come without ids or folders, and the ones that loosen switched off.
+// Here they are only shown and, once picked, added after the user's own.
+
+async function exportRules() {
+  if (!settings().rules.length) {
+    toast(t("rules.exportEmpty"), "info");
+    return;
+  }
+  try {
+    await flush();
+    const path = await api.rulesExport();
+    if (path) toast(t("common.savedPath", { path }));
+  } catch (err) {
+    toast(t("rules.exportFailed", { why: errText(err) }), "error");
+  }
+}
+
+/** What makes two rules the same rule: everything that decides a request. */
+function ruleKey(r: UserRule): string {
+  return JSON.stringify([r.tool.trim() || "*", r.pattern, r.mode, r.project.trim(), r.action, r.message]);
+}
+
+async function importRules() {
+  let found: UserRule[] | null;
+  try {
+    found = await api.rulesImportRead();
+  } catch (err) {
+    toast(t("rules.importFailed", { why: errText(err) }), "error");
+    return;
+  }
+  if (!found) return;
+  if (!found.length) {
+    toast(t("rules.importNone"), "info");
+    return;
+  }
+  const rules = found;
+  const have = new Set(settings().rules.map(ruleKey));
+  const picked = rules.map((r) => !have.has(ruleKey(r)));
+  const addBtn = button(t("rules.importAddNone"), {
+    kind: "primary",
+    icon: "plus",
+    fk: "rules:import-add",
+    onClick: () => add(),
+  });
+  const count = () => picked.filter(Boolean).length;
+  const label = addBtn.querySelector("span") ?? addBtn;
+  const refresh = () => {
+    const n = count();
+    label.textContent = n ? tn(n, "rules.importAddOne", "rules.importAddOther") : t("rules.importAddNone");
+    addBtn.disabled = n === 0;
+  };
+  const list = h("div", { class: "rule-list import-list" });
+  rules.forEach((r, i) => {
+    const unknown = unknownWord(r);
+    const tags = [
+      have.has(ruleKey(r)) ? h("span", { class: "import-tag", text: t("rules.importHave") }) : null,
+      r.enabled ? null : h("span", { class: "import-tag", text: t("rules.importOff") }),
+    ];
+    const pick = h("input", {
+      type: "checkbox",
+      "aria-label": t("rules.importPick", { name: ruleTitle(r) }),
+      "data-fk": `rules:import-pick:${i}`,
+    });
+    pick.checked = picked[i];
+    pick.addEventListener("change", () => {
+      picked[i] = pick.checked;
+      refresh();
+    });
+    list.append(
+      h(
+        "label",
+        { class: "rule-row import-row" },
+        h("span", { class: "rule-idx", text: String(i + 1) }),
+        pick,
+        h(
+          "span",
+          { class: "rule-main" },
+          h("span", { class: "rule-name" }, ruleTitle(r), ...tags),
+          summary(r),
+          r.message.trim() ? h("span", { class: "field-hint", text: r.message.trim() }) : null,
+          unknown ? h("span", { class: "field-hint bad" }, icon("warn", 13), " ", unknown) : null,
+        ),
+      ),
+    );
+  });
+  const m = modal({
+    title: t("rules.importTitle"),
+    subtitle: t("rules.importSub"),
+    wide: true,
+    body: [rules.some((r) => !r.enabled) ? notice("info", t("rules.importLoose")) : null, list].filter(
+      (n): n is HTMLElement => n !== null,
+    ),
+    foot: [
+      h("span", { class: "spacer" }),
+      button(t("common.cancel"), { kind: "subtle", onClick: () => m.close() }),
+      addBtn,
+    ],
+  });
+  refresh();
+  function add() {
+    const stamp = Date.now().toString(16);
+    const chosen = rules.filter((_, i) => picked[i]).map((r, i) => ({ ...r, id: `r${stamp}-${i}` }));
+    if (!chosen.length) return;
+    update((x) => x.rules.push(...chosen));
+    m.close();
+    refreshBadges();
+    rerender("kurallar");
+    toast(tn(chosen.length, "rules.importedOne", "rules.importedOther"));
+  }
 }
 
 // ── Rule editor ───────────────────────────────────────────────────────────────

@@ -21,9 +21,9 @@
     <meta property="og:image" content="https://tahap0l.github.io/nobi/social.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/png" href="/assets/owl.png" />
-    <link rel="stylesheet" href="/styles.css?v=4.0.0" />
+    <link rel="stylesheet" href="/styles.css?v=4.1.0" />
     <title>Gizlilik politikası — Nobi</title>
-    <script src="/i18n.js?v=4.0.0"></script>
+    <script src="/i18n.js?v=4.1.0"></script>
   </head>
   <body>
     <a class="skip-link" href="#main" data-i18n="skip">İçeriğe atla</a>
@@ -50,10 +50,10 @@
         <article class="policy-content" lang="tr" data-lang-block="tr">
           <div class="eyebrow"><span class="eyebrow-dot"></span>Şeffaf ve yerel</div>
           <h1>Nobi Gizlilik Politikası</h1>
-          <p class="policy-date">Son güncelleme: 3 Aralık 2026</p>
+          <p class="policy-date">Son güncelleme: 15 Aralık 2026</p>
           <p class="policy-intro">Nobi, yapay zekâ kodlama ajanlarının izin isteklerini incelemene ve ajanlara göndereceğin mesajları hazırlamana yardımcı olan bir masaüstü uygulamasıdır. Bilgisayarında çalışır ve hesap açmanı gerektirmez.</p>
           <h2>Bilgiler ve yerel kayıtlar</h2>
-          <p>Nobi telemetri, analiz, çökme raporu veya güncelleme kontrolü göndermez. Ayarlar, istek geçmişi ve kayıtlar bilgisayarında tutulur. Mesaj taslakları ve düzeltilmiş metinler geçmişe kaydedilmez. İstek geçmişe yazılmadan veya bildirimde gösterilmeden önce API anahtarı, parola ve özel anahtar gibi tanınan sırlar maskelenir. Onay kartı, neye izin verdiğini inceleyebilmen için isteği eksiksiz gösterir. Haftalık özet bilgisayarındaki bu geçmişten sayılır; ada yalnızca Claude Code'un bildirdiği son plan limiti yüzdelerini ve en son hangi haftanın özetini gösterdiğini saklar. Bir Claude Code oturumuna ad vermek için Nobi'nin aktarıcısı, oturumun başlığını (<code>/rename</code> ile verdiğin ya da Claude Code'un verdiği) ve başladığı klasörü bilgisayarındaki oturum kaydının (transcript) başından ve sonundan okur; kayıttan başka hiçbir şey saklanmaz ya da aktarılmaz, başlık da geçmişe yazılmaz. Adadan yeni bir Claude Code oturumu başlattığında ada, yeniden sunmak için oturum başlattığın son sekiz klasörü bilgisayarında hatırlar; yazdığın ilk mesaj yalnızca Claude Code'a gider, saklanmaz ve kayda geçmez (Mac'te kendini silen, yalnızca sana açık bir dosyadan geçer).</p>
+          <p>Nobi telemetri, analiz ya da çökme raporu göndermez, kendiliğinden güncelleme de aramaz. Ayarlar, istek geçmişi ve kayıtlar bilgisayarında tutulur. Mesaj taslakları ve düzeltilmiş metinler geçmişe kaydedilmez. İstek geçmişe yazılmadan veya bildirimde gösterilmeden önce API anahtarı, parola ve özel anahtar gibi tanınan sırlar maskelenir. Onay kartı, neye izin verdiğini inceleyebilmen için isteği eksiksiz gösterir. Haftalık özet bilgisayarındaki bu geçmişten sayılır; ada yalnızca Claude Code'un bildirdiği son plan limiti yüzdelerini ve en son hangi haftanın özetini gösterdiğini saklar. Özetin görseli bilgisayarında çizilir ve yalnızca senin seçtiğin yere kaydedilir. Nobi'nin sesler klasörüne koyduğun ses dosyaları oradan okunur ve hiçbir yere gönderilmez. Bir Claude Code oturumuna ad vermek için Nobi'nin aktarıcısı, oturumun başlığını (<code>/rename</code> ile verdiğin ya da Claude Code'un verdiği) ve başladığı klasörü bilgisayarındaki oturum kaydının (transcript) başından ve sonundan okur; kayıttan başka hiçbir şey saklanmaz ya da aktarılmaz, başlık da geçmişe yazılmaz. Adadan yeni bir Claude Code oturumu başlattığında ada, yeniden sunmak için oturum başlattığın son sekiz klasörü bilgisayarında hatırlar; yazdığın ilk mesaj yalnızca Claude Code'a gider, saklanmaz ve kayda geçmez (Mac'te kendini silen, yalnızca sana açık bir dosyadan geçer).</p>
           <h2>İsteğe bağlı yapay zekâ ile mesaj inceleme</h2>
           <p>Mesaj Atölyesi taslağı yalnızca bir sağlayıcı seçip <strong>Mesajı iyileştir</strong> dediğinde gönderir:</p>
           <ul>
@@ -72,6 +72,8 @@
             <li><strong>Gemini, DeepSeek, Mistral ve Copilot uygulaması:</strong> Sayfa ya da uygulama mesajsız açılır; mesajı panodan sen yapıştırır ve gönderirsin. Bir adrese sığmayacak kadar uzun bir mesaj için de böyledir.</li>
           </ul>
           <p><strong>Burada sor</strong> seçeneği mesajı Mesaj Atölyesi'nde seçtiğin sağlayıcıya (Ollama ya da OpenAI) gönderir. Sesle yazma (Windows ve macOS) işletim sisteminin kendi dikte özelliğidir; Nobi ses kaydetmez.</p>
+          <h2>Güncelleme denetimi</h2>
+          <p>Nobi kendiliğinden güncelleme aramaz. <strong>Ayarlar → Hakkında</strong>'da <strong>Güncellemeleri denetle</strong>'ye basarsan GitHub'ın API'sine tek bir istek gider ve Nobi'nin son sürümü sorulur. Her istekte olduğu gibi GitHub bağlantının IP adresini görür; bilgisayarın, kurulumun ya da ajanların hakkında hiçbir şey, kullandığın sürüm bile gönderilmez. Hiçbir şey indirilmez ya da kurulmaz: Nobi sürüm numarasını gösterir ve sürümler sayfasını tarayıcında açabilir.</p>
           <h2>Kurulum dosyası ve kod imzalama</h2>
           <p>Kurulum dosyası bilgi toplamaz ve göndermez. Windows sürümleri henüz kod imzalı değil; SignPath üzerinden imzalama açıldığında bu iş sürüm derlenirken yapılır ve bilgisayarından hiçbir veri içermez (bkz. <a href="/code-signing.html">kod imzalama politikası</a>).</p>
           <h2>Seçimlerin</h2>
@@ -84,10 +86,10 @@
         <article class="policy-content" lang="en" data-lang-block="en">
           <div class="eyebrow"><span class="eyebrow-dot"></span>Transparent and local</div>
           <h1>Nobi Privacy Policy</h1>
-          <p class="policy-date">Last updated: December 3, 2026</p>
+          <p class="policy-date">Last updated: December 15, 2026</p>
           <p class="policy-intro">Nobi is a desktop application that helps you review AI coding-agent permission requests and prepare messages for AI agents. It runs on your computer and does not require an account.</p>
           <h2>Information and local storage</h2>
-          <p>Nobi does not send telemetry, analytics, crash reports, or update checks. Settings, request history, and logs are stored locally on your computer. Prompt drafts and rewritten messages are not saved to history. Before request text is written to history or shown in a notification, Nobi masks recognized secrets such as API tokens, passwords, and private keys. The approval card shows the request in full so you can review what you are approving. The weekly recap is counted from that history on your computer, and the island keeps only the last plan-limit percentages Claude Code reported and which week's recap it last showed. To name a Claude Code session, Nobi's relay reads the session's title (the one you gave it with <code>/rename</code>, or the one Claude Code made) and the folder it started in from the start and end of that session's transcript on your computer; nothing else from the transcript is kept or passed on, and the title is not written to history. When you start a new Claude Code session from the island, the island remembers the last eight folders you started one in, on your computer, to offer them again; the first message you typed goes to Claude Code only and is neither kept nor logged (on a Mac it passes through a private file that removes itself).</p>
+          <p>Nobi does not send telemetry, analytics or crash reports, and never checks for updates by itself. Settings, request history, and logs are stored locally on your computer. Prompt drafts and rewritten messages are not saved to history. Before request text is written to history or shown in a notification, Nobi masks recognized secrets such as API tokens, passwords, and private keys. The approval card shows the request in full so you can review what you are approving. The weekly recap is counted from that history on your computer, and the island keeps only the last plan-limit percentages Claude Code reported and which week's recap it last showed. The recap's image is drawn on your computer and saved only where you choose. Sound files you put in Nobi's sounds folder are read from there and sent nowhere. To name a Claude Code session, Nobi's relay reads the session's title (the one you gave it with <code>/rename</code>, or the one Claude Code made) and the folder it started in from the start and end of that session's transcript on your computer; nothing else from the transcript is kept or passed on, and the title is not written to history. When you start a new Claude Code session from the island, the island remembers the last eight folders you started one in, on your computer, to offer them again; the first message you typed goes to Claude Code only and is neither kept nor logged (on a Mac it passes through a private file that removes itself).</p>
           <h2>Optional AI message review</h2>
           <p>Prompt Studio sends a draft only after you choose a provider and select <strong>Improve message</strong>:</p>
           <ul>
@@ -106,6 +108,8 @@
             <li><strong>Gemini, DeepSeek, Mistral and the Copilot app:</strong> The page or app opens without the message; you paste it from the clipboard and send it yourself. The same goes for a message too long for an address.</li>
           </ul>
           <p><strong>Ask here</strong> sends the message to the provider you chose in Prompt Studio (Ollama or OpenAI). Voice input (Windows and macOS) is your operating system's own dictation; Nobi records no audio.</p>
+          <h2>Checking for updates</h2>
+          <p>Nobi does not look for updates by itself. If you click <strong>Check for updates</strong> in <strong>Settings → About</strong>, one request goes to GitHub's API asking for the latest Nobi release. GitHub receives your connection's IP address, as with any request; nothing about your computer, your install or your agents is sent, not even the version you run. Nothing is downloaded or installed: Nobi shows the version number and can open the releases page in your browser.</p>
           <h2>Installer and code signing</h2>
           <p>The installer does not collect or send information. Windows releases are not code-signed yet; once signing through SignPath is switched on, it happens when a release is built and involves no data from your computer (see the <a href="/code-signing.html">code signing policy</a>).</p>
           <h2>Your choices</h2>
@@ -126,6 +130,6 @@
         </div>
       </footer>
     </div>
-    <script src="/site.js?v=4.0.0" defer></script>
+    <script src="/site.js?v=4.1.0" defer></script>
   </body>
 </html>
