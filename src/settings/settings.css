@@ -490,6 +490,9 @@ button:disabled {
 }
 
 .content {
+  /* Holds what is placed absolutely in it (the texts for screen readers): else
+     they stretch the page, and jumping to a card pushes the window's top away. */
+  position: relative;
   flex: 1;
   overflow: auto;
   scroll-behavior: auto;
