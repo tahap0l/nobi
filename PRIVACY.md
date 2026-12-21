@@ -2,7 +2,7 @@
 
 **English** · [Türkçe](#nobi-gizlilik-politikası)
 
-**Last updated: December 15, 2026**
+**Last updated: December 22, 2026**
 
 Nobi is a desktop application that helps you review AI coding-agent permission requests and
 prepare messages for AI agents. It runs on your computer and does not require an account.
@@ -23,7 +23,10 @@ from the start and end of that session's transcript on your computer; nothing el
 transcript is kept or passed on, and the title is not written to history. When you start a new
 Claude Code session from the island, the island remembers the last eight folders you started one in,
 on your computer, to offer them again; the first message you typed goes to Claude Code only and is
-neither kept nor logged (on a Mac it passes through a private file that removes itself).
+neither kept nor logged (on a Mac it passes through a private file that removes itself). To tell you
+when an MCP server is not the one you allowed before, Nobi reads the MCP servers from Claude Code's,
+Codex's and Cursor's own configuration files on your computer and keeps a fingerprint of each, and its
+command or address with secrets masked, in a `mcp-servers.json` file there.
 
 ## Optional AI message review
 
@@ -40,6 +43,29 @@ Prompt Studio sends a draft only after you choose a provider and select **Improv
   requests under its own terms and data policies.
 
 The rewritten message is shown for your review. You decide whether to copy it to another app.
+
+## Optional package check
+
+Off until you switch it on in **Settings → Safety**. When an agent asks to install packages from npm,
+PyPI or crates.io, Nobi asks the registry the command would ask anyway (registry.npmjs.org, pypi.org or
+crates.io) about them by name. The ones it knows are then looked up, by name and version, on the open
+list of malicious packages at api.osv.dev. As with any request, these services see your connection's IP
+address; nothing about the command, your project or your computer is sent. When the command, an
+`.npmrc` or a `pip.conf` names a registry of its own, nobody is asked about those packages. Answers are
+kept in memory for ten minutes and are not written down.
+
+## Optional approvals on your phone
+
+Off until you connect a phone in **Settings → Safety**. From then on Nobi sends the requests nobody
+answers at the computer to a Telegram bot you made yourself, and asks Telegram which button you pressed,
+only while such a request waits or a phone is being connected. A message holds the request's text (the
+command, or the file and what goes into it), the names of the tool, the agent and the project folder,
+and the risk with its reasons. What looks like a secret is taken out first; an unusual one can slip
+through. A question or a plan is only announced, without its text. Telegram carries and stores these
+messages and can read them, under its own privacy policy. When a request is over, Nobi replaces its
+message with one line that no longer holds the command. The bot's token and name, your chat's number and
+your first name are kept in your operating system's credential store; **Disconnect** deletes them there.
+The bot and the chat stay in Telegram until you delete them.
 
 ## Optional island widgets
 
@@ -86,8 +112,8 @@ your computer (see the [code signing policy](CODE_SIGNING_POLICY.md)).
 ## Your choices
 
 You can use Nobi without Prompt Studio, choose local Ollama, or choose OpenAI with your own API
-key. You can remove the saved OpenAI key in Prompt Studio. You control the local history and settings
-from the app.
+key. You can remove the saved OpenAI key in Prompt Studio, switch the package check off and disconnect
+your phone in **Settings → Safety**. You control the local history and settings from the app.
 
 ## This website
 
@@ -107,7 +133,7 @@ open an issue at <https://github.com/tahap0l/nobi/issues>.
 
 [English](#nobi-privacy-policy) · **Türkçe**
 
-**Son güncelleme: 15 Aralık 2026**
+**Son güncelleme: 22 Aralık 2026**
 
 Nobi, yapay zekâ kodlama ajanlarının izin isteklerini incelemene ve ajanlara göndereceğin
 mesajları hazırlamana yardımcı olan bir masaüstü uygulamasıdır. Bilgisayarında çalışır ve hesap
@@ -128,7 +154,10 @@ verdiği) ve başladığı klasörü bilgisayarındaki oturum kaydının (transc
 okur; kayıttan başka hiçbir şey saklanmaz ya da aktarılmaz, başlık da geçmişe yazılmaz. Adadan yeni
 bir Claude Code oturumu başlattığında ada, yeniden sunmak için oturum başlattığın son sekiz klasörü
 bilgisayarında hatırlar; yazdığın ilk mesaj yalnızca Claude Code'a gider, saklanmaz ve kayda geçmez
-(Mac'te kendini silen, yalnızca sana açık bir dosyadan geçer).
+(Mac'te kendini silen, yalnızca sana açık bir dosyadan geçer). Bir MCP sunucusu daha önce izin
+verdiğin değilse sana söyleyebilmek için Nobi, MCP sunucularını Claude Code'un, Codex'in ve Cursor'un
+bilgisayarındaki kendi ayar dosyalarından okur; her birinin parmak izini ve sırları maskelenmiş
+komutunu ya da adresini yine bilgisayarındaki `mcp-servers.json` dosyasında tutar.
 
 ## İsteğe bağlı yapay zekâ ile mesaj inceleme
 
@@ -145,6 +174,28 @@ Mesaj Atölyesi taslağı yalnızca bir sağlayıcı seçip **Mesajı iyileştir
   koşullarına ve veri politikalarına tabidir.
 
 Düzenlenmiş mesajı önce sen incelersin. Başka bir uygulamaya kopyalamaya sen karar verirsin.
+
+## İsteğe bağlı paket denetimi
+
+**Ayarlar → Güvenlik**'te sen açana kadar kapalıdır. Bir ajan npm, PyPI ya da crates.io'dan paket kurmak
+istediğinde Nobi bu paketleri, komutun zaten soracağı kayda (registry.npmjs.org, pypi.org ya da
+crates.io) adlarıyla sorar. Orada bulunanlar, adları ve sürümleriyle, api.osv.dev'deki zararlı
+paketlerin açık listesinde aranır. Her istekte olduğu gibi bu servisler bağlantının IP adresini görür;
+komutun, projen ya da bilgisayarın hakkında hiçbir şey gönderilmez. Komut, bir `.npmrc` ya da `pip.conf`
+kendi kayıt sunucusunu gösteriyorsa o paketler kimseye sorulmaz. Cevaplar on dakika bellekte tutulur,
+bir yere yazılmaz.
+
+## İsteğe bağlı telefondan onay
+
+**Ayarlar → Güvenlik**'te bir telefon bağlayana kadar kapalıdır. Bağladığında Nobi, bilgisayarda
+cevaplanmayan istekleri senin açtığın bir Telegram botuna gönderir ve hangi düğmeye bastığını Telegram'a
+sorar; bunu yalnızca böyle bir istek beklerken ya da telefon bağlanırken yapar. Mesajda isteğin metni
+(komut ya da dosya ve içine yazılacak olan), aracın, ajanın ve proje klasörünün adı, risk ve gerekçeleri
+bulunur. Gizli görünen değerler önce çıkarılır; alışılmadık bir tanesi gözden kaçabilir. Bir soru ya da
+plan, metni olmadan yalnızca haber verilir. Bu mesajları Telegram taşır ve saklar, kendi gizlilik
+politikasına göre okuyabilir. İstek bitince Nobi mesajı, komutu içermeyen tek bir satırla değiştirir.
+Botun anahtarı ve adı, sohbetinin numarası ve adın işletim sisteminin parola kasasında tutulur;
+**Bağlantıyı kaldır** onları oradan siler. Bot ve sohbet, sen silene kadar Telegram'da kalır.
 
 ## İsteğe bağlı ada bileşenleri
 
@@ -192,8 +243,9 @@ Kurulum dosyası bilgi toplamaz ve göndermez. Windows sürümleri henüz kod im
 ## Seçimlerin
 
 Nobi'yi Mesaj Atölyesi olmadan kullanabilir, yerel Ollama'yı seçebilir veya kendi API anahtarınla
-OpenAI'yi seçebilirsin. Kayıtlı OpenAI anahtarını Mesaj Atölyesi'nden silebilirsin. Yerel geçmişini
-ve ayarlarını uygulama içinden yönetirsin.
+OpenAI'yi seçebilirsin. Kayıtlı OpenAI anahtarını Mesaj Atölyesi'nden silebilir, paket denetimini
+kapatabilir ve telefonunun bağlantısını **Ayarlar → Güvenlik**'ten kaldırabilirsin. Yerel geçmişini ve
+ayarlarını uygulama içinden yönetirsin.
 
 ## Bu web sitesi
 

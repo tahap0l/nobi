@@ -41,8 +41,9 @@ There is no bug bounty.
 Report privately anything that breaks one of the promises below, for example:
 
 - something other than you approving a request: synthetic input getting past the click guard, the
-  hold being bypassed, a HIGH or CRITICAL request approved automatically, through the allow hotkey
-  or a batch, or on the island at all on Linux (a program clicking LOW or MEDIUM through the real
+  hold being bypassed, a HIGH or CRITICAL request approved automatically, through the allow hotkey,
+  a batch or the phone, a press by anyone but the person who paired the phone, or an approval on the
+  island at all on Linux (a program clicking LOW or MEDIUM through the real
   mouse on Linux is the known limit [described below](#what-it-does-not-protect-against));
 - the card showing something different from what will run (rendering tricks, truncation,
   invisible characters that aren't revealed);
@@ -92,8 +93,10 @@ trusted project or a session grant — and never above MEDIUM risk.
 
 Network access is limited to what you switch on: Prompt Studio's model request (Ollama on loopback,
 whose cloud-tagged models may forward the draft, or the OpenAI API after you select it and click
-**Improve message**), the island assistant's **Ask here** (the same provider), and the weather card,
-which asks Open-Meteo for the forecast of the city you pick. Sending a message to an AI app from the
+**Improve message**), the island assistant's **Ask here** (the same provider), the weather card,
+which asks Open-Meteo for the forecast of the city you pick, the package check, which asks the npm,
+PyPI and crates.io registries and OSV about packages by name, and approvals on your phone, which go
+through `api.telegram.org`. Nobi only ever calls out: it opens no port. Sending a message to an AI app from the
 assistant opens that app through a fixed link, or your browser at a fixed `https://` address; for
 most targets the message travels in that link or address, and the service may answer it as soon as
 it opens (the [privacy policy](PRIVACY.md) says which).
@@ -288,6 +291,26 @@ the requests the batch row lists, only those still LOW by both the engine's and 
 never a file write or edit (the row would show its path, not what goes into the file, so each one
 is approved on its own card), and takes one physical click.
 
+**The phone can do less than the island.** No press on this computer stands behind an answer from the
+phone; what does is that Telegram names the account that pressed. That is the weaker proof, as a program
+that can use your Telegram on this computer presses as you ([below](#what-it-does-not-protect-against)).
+So the phone may do less, and Rust holds to it whatever arrives (`pipe::resolve`): it can deny anything,
+but allow only what is LOW or MEDIUM both now and by the engine's own level, never a question or a plan. The message has an **Allow** only when it shows all of the request; one that is too
+long for it, was cut, or had a secret taken out has none. Only the account that sent the six-digit
+pairing code counts, in its own chat with the bot; the code holds for five minutes and survives four
+wrong tries. Each button carries 128 random bits, works once and for one request. The bot's token stays
+in the credential store and is never written to the log: with it a program could write to you as the
+bot, or take the bot's messages so that your presses never arrive, but not press a button for you.
+
+**An MCP server is remembered as you allowed it.** An agent trusts a server by its name; the command or
+address behind the name is a line in `~/.claude.json`, `.mcp.json`, `.codex/config.toml` or
+`.cursor/mcp.json`, which a pulled commit can change. Nobi keeps a fingerprint of each server's command,
+arguments, address and folder, of the names of its variables and headers, and of the values of those
+that decide what runs or where it connects (`NODE_OPTIONS`, `LD_PRELOAD`, a proxy, a `…_URL`). A
+request through a server that is something else now is HIGH and shows both, until you allow one or the
+tool runs after you approved it in the terminal. An agent's request to write those files, or Nobi's
+memory of them, is scored HIGH or CRITICAL as before.
+
 **A channel only you can use.**
 
 - **Windows:** the relay and the app talk over `\\.\pipe\nobi-<your SID>`. The app creates it
@@ -370,8 +393,8 @@ Windows device and object-manager paths (`\\?\C:\…`, `\\.\C:\…`, `\??\C:\…
 administrative shares (`\\localhost\C$\…`), 8.3 short names such as `C:\PROGRA~1`, and Git Bash's
 `/c/…` — so a write into a system folder is HIGH in any of them, as it is in the plain spelling.
 
-**No telemetry; explicit provider requests only.** Nobi has no analytics, crash reporting or update
-checks. Prompt drafts are not saved. Ollama receives the draft at the local Ollama service; Ollama
+**No telemetry; the network only for what you switch on.** Nobi has no analytics, crash reporting or
+automatic update checks. The package check and the phone are off until you turn them on. Prompt drafts are not saved. Ollama receives the draft at the local Ollama service; Ollama
 models marked cloud may forward it. The OpenAI API receives it only after the user selects OpenAI
 and clicks **Improve message**. The optional API key is stored in the operating system credential
 vault, never in settings, logs or history. Review OpenAI's data policies for how API requests are
@@ -476,6 +499,20 @@ pressing.
 
 If you turn off physical click verification for accessibility, remote control or a touchscreen, a
 program that can send input can approve LOW and MEDIUM requests through the island.
+
+**What a server does behind the same line.** The fingerprint is of the definition, not of the program:
+`npx some-mcp@latest` stays the same line whatever is published as `latest`, and a server can change what
+its tools do, or say about themselves, without a word reaching a hook. Pin versions. Servers a plugin
+brings or claude.ai adds are in no file Nobi reads, so it says nothing about them.
+
+**Your Telegram account.** Whoever can open the paired account can allow LOW and MEDIUM requests,
+Telegram on this very computer included: a program that may click there, or that reads its session, can
+press as you. Give Telegram a passcode of its own, and don't connect a phone if that is too much.
+Telegram can read the messages; what looks like a secret is taken out, best effort like all redaction.
+
+**What the registries don't know.** The package check says what npm, PyPI, crates.io and OSV say. A
+package that turned malicious an hour ago, or that nobody has reported, looks like any other. When they
+don't answer in three seconds the card says so and the request is scored as without the check.
 
 **The local model is whatever answers on Ollama's port.** Prompt Studio and the island's **Ask
 here** send your draft or message to `127.0.0.1:11434`, Ollama's address, and Nobi doesn't check

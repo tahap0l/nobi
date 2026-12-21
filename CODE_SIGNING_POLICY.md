@@ -94,8 +94,9 @@ This program will not transfer any information to other networked systems unless
 requested by the user or the person installing or operating it.
 
 The features that reach the network are all off until you turn them on: Prompt Studio's Ollama or
-OpenAI review, the island assistant's **Ask here**, and the weather card (Open-Meteo, once you pick a
-city). Opening an AI app or website from the assistant hands your message to that app or your
+OpenAI review, the island assistant's **Ask here**, the weather card (Open-Meteo, once you pick a
+city), the package check (npm, PyPI, crates.io and OSV) and approvals on your phone (Telegram, through
+a bot of your own). **Check for updates** asks GitHub when you click it. Opening an AI app or website from the assistant hands your message to that app or your
 browser; Nobi does not send it. Details are in the [privacy policy](PRIVACY.md).
 
 ## Changes to your system
@@ -218,8 +219,9 @@ Bu program, kullanıcı ya da programı kuran veya kullanan kişi özellikle ist
 sistemlerine hiçbir bilgi aktarmaz.
 
 Ağa çıkan özelliklerin hepsi sen açana kadar kapalıdır: Mesaj Atölyesi'nin Ollama veya OpenAI
-incelemesi, ada asistanının **Burada sor** seçeneği ve hava durumu kartı (şehir seçince Open-Meteo).
-Asistandan bir yapay zekâ uygulaması ya da sitesi açıldığında mesajın o uygulamaya ya da tarayıcına
+incelemesi, ada asistanının **Burada sor** seçeneği, hava durumu kartı (şehir seçince Open-Meteo),
+paket denetimi (npm, PyPI, crates.io ve OSV) ve telefondan onay (kendi botunla, Telegram üzerinden).
+**Güncellemeleri denetle** bastığında GitHub'a sorar. Asistandan bir yapay zekâ uygulaması ya da sitesi açıldığında mesajın o uygulamaya ya da tarayıcına
 verilir; Nobi göndermez. Ayrıntılar [gizlilik politikasında](PRIVACY.md).
 
 ## Sistemindeki değişiklikler

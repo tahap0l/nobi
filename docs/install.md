@@ -175,6 +175,8 @@ yourself; Nobi does not read or send messages in other apps automatically.
 | Auto-allow ceiling | Settings → Safety | **LOW only** (the default). HIGH and CRITICAL are never approved automatically anyway. |
 | Physical click guard | Settings → Safety | On (the default). Using a touchscreen, a laptop touchpad or an accessibility tool? See [troubleshooting](#approval-refused-not-a-physical-click). |
 | Rules | Settings → Rules | Start from the templates: allow `npm test`, block force push, stop it reading `.env` files. |
+| Package check | Settings → Safety | Off until you switch it on, as it asks npm, PyPI, crates.io and OSV about a package by name. Worth it if your agents install things: the card then says how new a package is, whether it runs a script and whether it is known malware. |
+| Approvals on your phone | Settings → Safety | Off until you connect one. For when you leave the computer while an agent works; [how to](#approvals-on-your-phone). |
 | Shortcuts | Settings → Notifications | Ctrl+Alt+N opens the island, Ctrl+Alt+D denies the request on the card. |
 | Do not disturb | The button in the island's header, or the tray menu | During a presentation or a game. Full screen goes quiet by itself. |
 
@@ -183,6 +185,28 @@ another. An import takes only Nobi's own settings (an exported file carries
 `"nobiSettings": 1`) and refuses any other JSON, Claude Code's `settings.json` included. An
 import and **Reset to defaults** both keep the settings they replace as `settings.json.bak-<date>`
 next to the file; a reset leaves your hooks alone and doesn't bring the setup wizard back.
+
+### Approvals on your phone
+
+A request nobody answers at the computer can come to your phone, through a Telegram bot of your own:
+
+1. In Telegram, send `/newbot` to `@BotFather` and give your bot a name. It answers with the bot's
+   token.
+2. Paste the token in **Settings → Safety → Approvals on your phone** and click **Connect**.
+3. Nobi shows a six-digit code. Send it to your bot from your phone within five minutes.
+
+From then on a request goes there once it has waited 20 seconds; choose anything from 5 to 60. A
+request lives for 108 seconds in all, so that is what you have left to answer. LOW and MEDIUM can be
+allowed on the phone, HIGH and CRITICAL only denied, and a question or a plan is only announced. The
+card on the island stays, and whichever is answered first counts.
+
+- **Lock Telegram.** Anyone who can open it can answer for you. Give it a passcode and switch on its
+  two-step verification.
+- **Telegram can read what passes through it.** Nobi takes out what looks like a secret first, but an
+  unusual one can slip through. Leave the phone off for work whose commands nobody else may see.
+- **Nothing arrives?** The computer has to be awake with Nobi running, and do not disturb and quiet
+  hours hold for the phone too. The bot has to be Nobi's alone, as Telegram hands each message to one
+  reader. **Send a test message** on the card says what is wrong.
 
 ## 8. Update
 
@@ -277,8 +301,9 @@ uninstaller to remove `%APPDATA%\Nobi`, `%LOCALAPPDATA%\Nobi` and the WebView's 
 too. Coming from Nöbetçi, that also removes the data Nobi copied its own from (`%APPDATA%\Nobetci`,
 `%LOCALAPPDATA%\Nobetci` and the old WebView folders), unless a Nöbetçi install is still there. Once
 Nobi has copied that data, it never copies it again, even after its own folders are gone. An OpenAI
-key saved for Prompt Studio stays in Windows Credential Manager (`Nobi`) either way: remove it with
-**Remove key** in Prompt Studio before you uninstall.
+key saved for Prompt Studio and the token of your phone's bot stay in Windows Credential Manager
+(`Nobi`) either way: before you uninstall, remove them with **Remove key** in Prompt Studio and
+**Disconnect** in **Settings → Safety**.
 
 To review each change instead, remove the connections first in **Settings → Claude Code →
 Remove…**, **Settings → ChatGPT → Remove connection…** and **Settings → Other agents → Remove
@@ -304,6 +329,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\unregister-windows.ps1
 | Agenda | `%APPDATA%\Nobi\agenda.json` |
 | Your own sounds | `%APPDATA%\Nobi\sounds` |
 | History | `%LOCALAPPDATA%\Nobi\audit.jsonl` (+ `audit.1.jsonl`) |
+| MCP servers as you allowed them | `%LOCALAPPDATA%\Nobi\mcp-servers.json` |
 | Log | `%LOCALAPPDATA%\Nobi\nobi.log` |
 | The window's WebView data | `%LOCALAPPDATA%\io.github.tahap0l.nobi\` |
 | Claude Code hooks | `%USERPROFILE%\.claude\settings.json` (backups: `settings.json.bak-*`) |
@@ -621,8 +647,8 @@ fail-closed — blocks every shell and MCP command.
 4. To remove your data too, also delete `~/Library/Application Support/Nobi` — and, coming from
    Nöbetçi, `~/Library/Application Support/Nobetci` (step 1 has taken Nöbetçi's old hook entries
    out as well) and Nobetci.app, if it is still in Applications. An OpenAI key saved for Prompt
-   Studio stays in the keychain (`Nobi`) unless you remove it first with **Remove key** in Prompt
-   Studio.
+   Studio and the token of your phone's bot stay in the keychain (`Nobi`) unless you remove them
+   first, with **Remove key** in Prompt Studio and **Disconnect** in **Settings → Safety**.
 
 ### Where things live
 
@@ -633,6 +659,7 @@ fail-closed — blocks every shell and MCP command.
 | Agenda | `~/Library/Application Support/Nobi/agenda.json` |
 | Your own sounds | `~/Library/Application Support/Nobi/sounds` |
 | History | `~/Library/Application Support/Nobi/audit.jsonl` (+ `audit.1.jsonl`) |
+| MCP servers as you allowed them | `~/Library/Application Support/Nobi/mcp-servers.json` |
 | Log | `~/Library/Application Support/Nobi/nobi.log` |
 | Relay | `~/Library/Application Support/Nobi/bin/nobi-hook` |
 | Relay socket | `~/Library/Application Support/Nobi/nobi.sock` |
@@ -732,7 +759,8 @@ chmod +x Nobi-x.y.z-linux-amd64.AppImage
 - **No voice input.** Linux has no system dictation, so the assistant has no 🎙 button there.
 - **Notifications** show a command as plain text, even where the notification server reads
   markup: nothing in it can turn into a link.
-- **Secrets** (an optional OpenAI key) go to the Secret Service (GNOME Keyring, KWallet).
+- **Secrets** (an optional OpenAI key, the token of your phone's bot) go to the Secret Service (GNOME
+  Keyring, KWallet).
 
 ### Wayland
 
@@ -790,15 +818,16 @@ command.
    and cache). Coming from Nöbetçi, delete its folders too — `~/.config/nobetci`,
    `~/.local/share/nobetci`, `~/.local/state/nobetci` and `~/.local/share/io.github.tahap0l.nobetci`
    — after step 1, which has taken Nöbetçi's old hook entries out as well. An OpenAI key saved for
-   Prompt Studio stays in the Secret Service (`Nobi`) unless you remove it first with **Remove key**
-   in Prompt Studio.
+   Prompt Studio and the token of your phone's bot stay in the Secret Service (`Nobi`) unless you
+   remove them first, with **Remove key** in Prompt Studio and **Disconnect** in **Settings →
+   Safety**.
 
 ### Where things live
 
 | | |
 | --- | --- |
 | Settings, agenda and your own sounds (`sounds`) | `~/.config/nobi` (`$XDG_CONFIG_HOME/nobi` when that is set) |
-| History, log and the relay | `~/.local/share/nobi` (`$XDG_DATA_HOME/nobi` when that is set) |
+| History, log, the relay and the MCP servers as you allowed them (`mcp-servers.json`) | `~/.local/share/nobi` (`$XDG_DATA_HOME/nobi` when that is set) |
 | The relay's socket | `~/.local/state/nobi/nobi.sock` (`/tmp/nobi-<uid>/` as a fallback) |
 | The window's WebView data and cache | `~/.local/share/io.github.tahap0l.nobi` |
 | Start at login | `~/.config/autostart/Nobi.desktop` |

@@ -139,7 +139,9 @@ yanked.
 **In the browser** (`npm run dev`, or `npx vite` without Rust):
 
 - `/?demo=critical` shows the island with fake sessions and requests. The other demos are `low`,
-  `medium` (a MEDIUM card that a rule wanted to allow), `write`, `hidden` (whitespace obfuscation),
+  `medium` (a MEDIUM card that a rule wanted to allow), `package` (what the package check says), `mcp`
+  (a server that is not the one it was), `phone` (answered from the phone after a moment), `write`,
+  `hidden` (whitespace obfuscation),
   `deny-menu`, `batch`, `review` (a CRITICAL request behind a LOW one, and an edit to a file
   another session just changed), `question`, `plan`, `overview`, `session`, `assistant`,
   `compact`, `empty`, `tour`, `mascots` (all seven mascots side by side), `reactions` and `installer-art` (the Windows
@@ -150,7 +152,7 @@ yanked.
 - `/settings.html?tab=kurallar` opens Settings with mock data. Tabs: `genel`, `claude`, `chatgpt`,
   `ajanlar`, `prompts`, `guvenlik`, `kurallar`, `bildirimler`, `gecmis`, `hakkinda`, plus
   `hosgeldin` for the welcome wizard. The mock in `src/settings/mock.ts` takes extra switches to
-  show error and edge states (`?relay=missing`, `?loadError=1`, `?foreignStatus=1`…); look for
+  show error and edge states (`?relay=missing`, `?loadError=1`, `?phone=on|pairing|blocked`…); look for
   `devParam()` calls and the list at the top of that file.
 - Add `&lang=en` or `&lang=tr` to either. In Settings, `&platform=macos` or `&platform=linux` shows
   the Mac or Linux wording; the island follows the browser's own system.
@@ -232,9 +234,14 @@ src-tauri/src/
   risk.rs              risk engine: rule tables, categories, tests
   risk/shell.rs        the reading of shell commands: what runs, what gets written where
   risk/reach.rs        what reaches past this computer: shells, tokens, databases, web deletes, access
+  risk/detour.rs       whom a command lets in, and through whom it sends things: tunnels, registries, proxies, TLS
+  risk/packages.rs     which packages a command installs, from which registry
   risk/regression.rs   the audit's cases, each pinned to the level it must get
   rules.rs             user rules, project trust, session grants, the auto-allow ceiling
-  pipe.rs              the relay server: decisions, the hold rule, the batch and the hotkey
+  packages.rs          the package check: npm, PyPI, crates.io and OSV, once the user switched it on
+  mcp.rs               whether an MCP server is still the one the user allowed
+  phone.rs             approvals from the phone, through the user's own Telegram bot
+  pipe.rs              the relay server: decisions, the hold rule, the batch, the hotkey and the phone
   pipe/named_pipe.rs   Windows: the pipe and its DACL
   pipe/unix_socket.rs  macOS and Linux: the socket, its folder's permissions, the peer check
   inputguard.rs        physical-click guard: the decision
@@ -317,6 +324,10 @@ CRITICAL. The tests in `hooks.rs` and `agent_hooks.rs` guard this; extend them w
   Rust accepts it only right after a real press of the shortcut. Batch approval covers LOW only,
   the same way, only the requests the island listed, with one physical click
   (`pipe::allow_low`); never medium or above, never a question or a plan.
+- The phone (`phone.rs`, `pipe::answer_from_phone`) is the one approval without a press on this
+  computer. It allows LOW and MEDIUM only, by the engine's own level as well as the current one,
+  only the paired person's press counts, and only on a message that shows the whole request. Don't
+  widen any of that.
 
 ### 4. No `innerHTML`
 
@@ -351,8 +362,11 @@ and carries on; **Deny and stop Claude** is `true` with `stop: true`.
 No analytics, crash reporters or update checks. Prompt Studio may use local Ollama or the OpenAI
 API only after the user selects a provider and asks for a rewrite (the island assistant's **Ask
 here** uses the same provider); the weather card asks Open-Meteo only once a city is picked; the
-assistant's other targets only open a fixed `https://` address from `assistant.rs`. Keep drafts
-out of logs, settings and history; keep the optional OpenAI key in the OS credential store.
+package check (`packages.rs`) asks the registries and OSV only when it is on, by package name and
+nothing else; the phone (`phone.rs`) reaches `api.telegram.org` only once one is connected and only
+while a request waits. The assistant's other targets only open a fixed `https://` address from
+`assistant.rs`. Nothing listens on a port. Keep drafts out of logs, settings and history; keep the
+optional OpenAI key and the bot's token in the OS credential store.
 
 ### 9. Idle means idle
 

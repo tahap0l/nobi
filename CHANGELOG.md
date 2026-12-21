@@ -10,6 +10,66 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
 
 ## [Unreleased]
 
+The card now introduces the packages an agent wants to install, says when an MCP server is not the
+one you allowed before, and can find you on your phone. The first and the last ask the internet, so
+both are off until you switch them on.
+
+**What was tested where.** The app was run on Linux only: a debug build in Turkish, with requests
+sent through the real relay by hand instead of by an agent. There a changed MCP server was noticed,
+shown and learned; the package check asked the real npm; and the phone was paired, answered from both
+sides, restarted and cut off, against a stand-in for Telegram, as that computer could reach neither
+Telegram nor OSV. The new cards and settings were looked at in a browser in both languages. The new
+rules were run against the same 60,000 commands as 4.1.2's: 130 more score higher, none lower. 65 of
+them add a package; the other 65 are examples from tldr pages that open a tunnel or a terminal, go
+through another server or skip a certificate check.
+
+**Not tried:** a real Telegram bot, a real answer from OSV, Codex or Cursor with any of this, and
+anything here on Windows or macOS beyond CI's builds and tests.
+
+### Added
+- **Package check.** Models make package names up, and attackers register the names they make up.
+  **Settings → Safety → Package check** has the card say what an agent is about to install from npm,
+  PyPI or crates.io: whether there is such a package, how long it has been there, whether it runs a
+  script while installing. A name less than a month old, one a letter away from a well-known package,
+  a release out of nowhere after half a year of silence and a package the registry took down are HIGH;
+  one on OSV's open list of malware is CRITICAL. The check only ever raises the level and holds the
+  card up for 3 seconds at most. The registry gets the package's name, and OSV its name and version;
+  nothing about your command, project or computer goes along, and packages from a registry of your own
+  are not asked about.
+- **A changed MCP server says so.** An agent trusts a server by its name, but the command or address
+  behind the name is a line in a file that a pulled commit can change. Nobi remembers the servers in
+  Claude Code's, Codex's and Cursor's own files as you allowed them. When one is another than it was,
+  the island says so as the session starts, and the server's next request is HIGH and shows both. A
+  new token is no change. Nobi can't see the servers a plugin or claude.ai brings, nor that a server
+  changed what its tools say.
+- **Approvals on your phone.** A request nobody answers at the computer for 20 seconds (or 5 to 60) can
+  go to a Telegram bot of your own, with **Deny** and, up to MEDIUM, **Allow once** under it. HIGH and
+  CRITICAL can only be denied there; so can a request that doesn't fit the message whole, or that had
+  a secret taken out. Connect it in **Settings → Safety → Approvals on your phone** with the token
+  BotFather gives you and a six-digit code. There is no app to install, no server of ours and no open
+  port, and the token stays in the system's credential store. Telegram can read what passes through
+  it; once a request is over, its message shrinks to one line without the command.
+
+### Security
+- **Tunnels, detours and switched-off certificate checks are MEDIUM.** They were LOW, so a trusted
+  project let them through: `ngrok`, `cloudflared tunnel run`, `code tunnel`, `tailscale funnel` and
+  `ssh -R`; another package registry, another address for a model's API (`ANTHROPIC_BASE_URL`) or a
+  proxy; `curl -k`, `NODE_TLS_REJECT_UNAUTHORIZED=0` and `git config http.sslVerify false`. This
+  computer, its own network and the registries' usual addresses stay LOW.
+- **A terminal opened to whoever has the link is HIGH**: `tmate`, `sshx`, `upterm host`, `ttyd`,
+  `gotty`.
+- **Adding a package is MEDIUM with more managers**: `cargo add`, `poetry add`, `pdm add`,
+  `pipenv install`, `npm create`, `yarn global add`, `uv tool run` and others were LOW. Installing what
+  the project already lists stays LOW.
+
+### Changed
+- **The Homebrew cask** is at 4.1.2.
+
+### Fixed
+- **Settings no longer slides out of its window** when a search or a link jumps to a card near the end
+  of a page.
+- **The card marks the whole name of a package**, not only its first letter.
+
 ## [4.1.2] - 2026-12-22
 
 This release changes only how Nobi scores a request. Update if you let LOW requests through by
