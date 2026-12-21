@@ -10,6 +10,8 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
 
 ## [Unreleased]
 
+## [4.2.0] - 2026-12-22
+
 The card now introduces the packages an agent wants to install, says when an MCP server is not the
 one you allowed before, and can find you on your phone. The first and the last ask the internet, so
 both are off until you switch them on.
@@ -2146,7 +2148,8 @@ requests, approval payloads that are never cut silently, and a Turkish-only inte
 pipe relay, the reviewed-diff hook installer and the island window were adapted from MIT-licensed
 code (see NOTICE.md). Everything they had, and much more, shipped publicly in 0.2.0.
 
-[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.1.2...HEAD
+[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.2.0...HEAD
+[4.2.0]: https://github.com/tahap0l/nobi/compare/v4.1.2...v4.2.0
 [4.1.2]: https://github.com/tahap0l/nobi/compare/v4.1.1...v4.1.2
 [4.1.1]: https://github.com/tahap0l/nobi/compare/v4.1.0...v4.1.1
 [4.1.0]: https://github.com/tahap0l/nobi/compare/v4.0.0...v4.1.0

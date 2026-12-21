@@ -17,6 +17,8 @@
   const SCENES = [
     { id: "tour", q: "demo=tour", dot: "violet", name: ["Tur", "Tour"], note: ["Her şey sırayla", "Everything, in turn"] },
     { id: "critical", q: "demo=critical", dot: "red", name: ["Kritik istek", "Critical request"], note: ["Basılı tutarak onay", "Approve by holding"] },
+    { id: "package", q: "demo=package", dot: "red", name: ["Yeni bir paket", "A brand-new package"], note: ["Kurulmadan önce tanı", "Know it before it's installed"] },
+    { id: "mcp", q: "demo=mcp", dot: "red", name: ["Değişen MCP sunucusu", "A changed MCP server"], note: ["Eski ve yeni komut", "The old command and the new"] },
     { id: "low", q: "demo=low", dot: "green", name: ["Düşük riskli istek", "Low-risk request"], note: ["Tek tıkla onay", "One click to allow"] },
     { id: "question", q: "demo=question", dot: "cyan", name: ["Claude'un sorusu", "Claude's question"], note: ["Seç ya da kendin yaz", "Pick or write your own"] },
     { id: "plan", q: "demo=plan", dot: "violet", name: ["Plan onayı", "A plan to approve"], note: ["Onayla ya da notla geri gönder", "Approve, or send back a note"] },
