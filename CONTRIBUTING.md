@@ -231,6 +231,7 @@ hook/src/browser.rs    the ChatGPT Web bridge's native-messaging host
 src-tauri/src/
   risk.rs              risk engine: rule tables, categories, tests
   risk/shell.rs        the reading of shell commands: what runs, what gets written where
+  risk/reach.rs        what reaches past this computer: shells, tokens, databases, web deletes, access
   risk/regression.rs   the audit's cases, each pinned to the level it must get
   rules.rs             user rules, project trust, session grants, the auto-allow ceiling
   pipe.rs              the relay server: decisions, the hold rule, the batch and the hotkey

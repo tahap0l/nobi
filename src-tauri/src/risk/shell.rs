@@ -1377,6 +1377,8 @@ const WRAPPERS: &[(&str, &[&str])] = &[
     // The applet is the program (`busybox cp …`); `busybox sh -c` hands its text over.
     ("busybox", &[]),
     ("toybox", &[]),
+    // Windows' console host: `conhost --headless powershell …` runs it unseen.
+    ("conhost", &["--width", "--height", "--signal", "--server"]),
     // zsh's precommand modifiers.
     ("nocorrect", &[]),
     ("noglob", &[]),
@@ -1433,7 +1435,7 @@ pub fn base_name(word: &str) -> String {
     file
 }
 
-fn is_assignment(word: &str) -> bool {
+pub fn is_assignment(word: &str) -> bool {
     let Some(eq) = word.find('=') else { return false };
     let name = word[..eq].strip_suffix('+').unwrap_or(&word[..eq]);
     name.chars().next().is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
@@ -1517,7 +1519,7 @@ pub fn command(words: &[String]) -> Option<Cmd<'_>> {
 }
 
 /// `-c`, `-lc`, `-ec`… : a short-option group holding `letter`.
-fn short_group_has(arg: &str, letter: char) -> bool {
+pub fn short_group_has(arg: &str, letter: char) -> bool {
     arg.len() > 1 && arg.starts_with('-') && !arg.starts_with("--") && arg[1..].contains(letter)
 }
 
@@ -1528,7 +1530,7 @@ fn ps_param(arg: &str, full: &str, min: usize) -> bool {
     name.len() >= min && full.starts_with(name)
 }
 
-fn ps_value<'a>(args: &'a [String], full: &str, min: usize) -> Option<&'a str> {
+pub fn ps_value<'a>(args: &'a [String], full: &str, min: usize) -> Option<&'a str> {
     let i = args.iter().position(|a| ps_param(a, full, min))?;
     args.get(i + 1).map(String::as_str)
 }
@@ -1598,7 +1600,7 @@ fn positional(args: &[String], dos: bool) -> Vec<&str> {
 }
 
 /// Places that swallow output: no file is written there.
-fn is_device(path: &str) -> bool {
+pub fn is_device(path: &str) -> bool {
     let p = path.trim().to_ascii_lowercase();
     matches!(
         p.as_str(),
@@ -1710,7 +1712,7 @@ fn url_name(url: &str) -> Option<String> {
 }
 
 /// curl's short options that take a value.
-const CURL_VALUE: &str = "oDcdHuXAebTwxmrKEFYyzCPQtU";
+pub const CURL_VALUE: &str = "oDcdHuXAebTwxmrKEFYyzCPQtU";
 
 fn curl_saves(args: &[String]) -> Saved {
     let mut o = Saved::default();
@@ -2242,7 +2244,7 @@ pub fn code_writes(code: &str) -> Vec<String> {
 }
 
 /// Every quoted string of code, up to 512 characters.
-fn quoted_strings(code: &str) -> Vec<String> {
+pub fn quoted_strings(code: &str) -> Vec<String> {
     static QUOTED: std::sync::LazyLock<regex::Regex> =
         std::sync::LazyLock::new(|| regex::Regex::new(r#""([^"\n]{1,512})"|'([^'\n]{1,512})'"#).expect("bad pattern"));
     QUOTED.captures_iter(code).filter_map(|c| c.get(1).or_else(|| c.get(2))).map(|m| m.as_str().to_string()).collect()
@@ -2270,7 +2272,7 @@ fn bare_file_name(quoted: &str) -> Option<String> {
 }
 
 /// The program an awk is handed on its command line (not `-f file`).
-fn awk_program(args: &[String]) -> Option<&str> {
+pub fn awk_program(args: &[String]) -> Option<&str> {
     let mut i = 0;
     while let Some(a) = args.get(i) {
         match a.as_str() {
@@ -2288,7 +2290,7 @@ fn awk_program(args: &[String]) -> Option<&str> {
 /// here-string when it reads its program from standard input
 /// (`python3 - <<'EOF'`, `node <<EOF`). A shell's here-document is read as
 /// commands instead (`handed_over`).
-fn code_of(s: &Simple, cmd: &Cmd) -> Option<String> {
+pub fn code_of(s: &Simple, cmd: &Cmd) -> Option<String> {
     if let Some(code) = inline_code(cmd) {
         return Some(code);
     }
@@ -3760,10 +3762,70 @@ pub fn first(pipes: &[Pipeline], test: impl Fn(&Simple, &Cmd) -> bool) -> Option
     hit
 }
 
+/// Every command as it runs, in order: with the variables earlier ones set
+/// put in, never the spelling they were put into.
+pub fn each(pipes: &[Pipeline], mut f: impl FnMut(&Simple, &Cmd)) {
+    walk(pipes, "", |_, s, cmd, _, runs| {
+        if let Some(c) = cmd.filter(|_| runs) {
+            f(s, &c);
+        }
+    });
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Source {
     Download,
     Decode,
+}
+
+/// Programs that only carry bytes between this computer and another one:
+/// netcat by its names, telnet, `socat … TCP:host:port`, `openssl s_client`.
+pub fn carries(cmd: &Cmd) -> bool {
+    let n = cmd.name.as_str();
+    matches!(n, "nc" | "ncat" | "netcat" | "telnet")
+        || n.starts_with("nc.")
+        || n == "socat" && cmd.args.iter().any(|a| socat_network(a))
+        || n == "openssl" && cmd.args.first().is_some_and(|a| a == "s_client")
+}
+
+/// One of socat's addresses that is a network connection: `tcp:h:1`,
+/// `TCP4-LISTEN:1,fork`, `openssl:h:1`.
+pub fn socat_network(address: &str) -> bool {
+    let a = address.to_ascii_lowercase();
+    let kind = a.split([':', ',']).next().unwrap_or("");
+    let kind = kind.split('-').next().unwrap_or("").trim_end_matches(['4', '6']);
+    a.contains(':') && matches!(kind, "tcp" | "udp" | "ssl" | "openssl" | "sctp" | "socks" | "proxy" | "vsock")
+}
+
+/// Whether `words` come one after another among the first plain words of
+/// `args`: `--profile prod secretsmanager get-secret-value` says
+/// `secretsmanager get-secret-value` (what an option takes may stand before
+/// them). In any case; no words are always said.
+pub fn says(args: &[String], words: &[&str]) -> bool {
+    let plain: Vec<&str> = args.iter().map(String::as_str).filter(|a| !a.starts_with('-')).collect();
+    let starts = plain.len().saturating_sub(words.len().max(1)) + 1;
+    words.is_empty()
+        || plain.len() >= words.len()
+            && (0..starts.min(5)).any(|i| plain[i..].iter().zip(words).all(|(a, w)| a.eq_ignore_ascii_case(w)))
+}
+
+/// What fetches text from another machine without being a web client: a DNS
+/// lookup (a TXT record holds a script as well as a page does), `finger`, a
+/// raw connection, a text browser's dump, a cloud store's `cat`.
+fn fetches_otherwise(cmd: &Cmd) -> bool {
+    let has = |names: &[&str]| cmd.args.iter().any(|a| names.contains(&a.as_str()));
+    match cmd.name.as_str() {
+        "dig" | "drill" | "kdig" | "delv" | "doggo" | "host" | "nslookup" | "resolve-dnsname" | "finger" => true,
+        "lynx" | "links" | "elinks" => has(&["-source", "-dump", "--source", "--dump"]),
+        "w3m" => has(&["-dump", "-dump_source"]),
+        "gh" => {
+            says(cmd.args, &["gist", "view"]) || says(cmd.args, &["api"]) || says(cmd.args, &["release", "download"])
+        }
+        "aws" => says(cmd.args, &["s3", "cp"]) && has(&["-"]),
+        "gsutil" | "rclone" => says(cmd.args, &["cat"]),
+        "gcloud" => says(cmd.args, &["storage", "cat"]),
+        _ => carries(cmd),
+    }
 }
 
 fn source_of(cmd: &Cmd) -> Option<Source> {
@@ -3775,10 +3837,11 @@ fn source_of(cmd: &Cmd) -> Option<Source> {
             .iter()
             .any(|a| a == "--decode" || short_group_has(a, 'd') || short_group_has(a, 'D'))
             .then_some(Source::Decode),
-        "openssl" => (args.iter().any(|a| a == "base64" || a == "enc") && args.iter().any(|a| a == "-d"))
-            .then_some(Source::Decode),
+        "openssl" if !carries(cmd) => (args.iter().any(|a| a == "base64" || a == "enc")
+            && args.iter().any(|a| a == "-d"))
+        .then_some(Source::Decode),
         "xxd" => args.iter().any(|a| short_group_has(a, 'r')).then_some(Source::Decode),
-        _ => None,
+        _ => fetches_otherwise(cmd).then_some(Source::Download),
     }
 }
 
@@ -3976,6 +4039,27 @@ fn shell_c_text<'a>(name: &str, args: &'a [String]) -> Option<&'a str> {
     None
 }
 
+/// PowerShell, its `iex` or cmd when it runs what is piped into it: `irm … |
+/// iex`, `… | powershell -`, `curl … | cmd` — also inside `powershell -c "…"`.
+fn windows_shell_reads(cmd: &Cmd) -> bool {
+    match cmd.name.as_str() {
+        "iex" | "invoke-expression" => cmd.args.is_empty(),
+        "pwsh" | "powershell" => ps_reads_input(cmd.args),
+        "cmd" => !cmd.args.iter().any(|a| cmd_switch(a)),
+        _ => false,
+    }
+}
+
+/// A shell that xargs hands its input as the command: `… | xargs -I{} sh -c
+/// '{}'`, `… | xargs -0 bash -c`. As an argument of one (`sh -c 'wget {}'`)
+/// it is data.
+fn xargs_shell_reads(cmd: &Cmd) -> bool {
+    cmd.wrappers.iter().any(|w| w == "xargs")
+        && SHELLS.contains(&cmd.name.as_str())
+        && cmd.args.iter().any(|a| short_group_has(a, 'c'))
+        && shell_c_text(&cmd.name, cmd.args).is_none_or(|t| matches!(t.trim(), "{}" | "%" | "$0" | "$@" | "$*"))
+}
+
 /// A download or a decoded blob piped into a program that runs what it reads.
 pub fn piped(pipes: &[Pipeline], want: Source) -> Option<String> {
     let mut vars = Vars::default();
@@ -3987,7 +4071,8 @@ pub fn piped(pipes: &[Pipeline], want: Source) -> Option<String> {
             let ran = as_run(s, &vars);
             for words in std::iter::once(&s.words).chain(ran.as_ref()) {
                 let Some(cmd) = command(words) else { continue };
-                if seen && (reads_program(&cmd) || evals_input(&cmd)) {
+                let runs = |c| reads_program(c) || evals_input(c) || windows_shell_reads(c) || xargs_shell_reads(c);
+                if seen && runs(&cmd) {
                     return Some(pipe.stages.iter().map(Simple::text).collect::<Vec<_>>().join(" | "));
                 }
                 seen |= source_of(&cmd) == Some(want);
@@ -4101,6 +4186,19 @@ fn runs_one_of(cmd: &Cmd, names: &[String], any: bool) -> bool {
     if cmd.word.contains(['/', '\\']) && named(cmd.word) {
         return true;
     }
+    // cmd starts a program of the folder it is in by its bare name:
+    // `curl -o a.bat … && a.bat`.
+    const STARTS: &[&str] = &[".exe", ".bat", ".cmd", ".com", ".scr", ".msi", ".vbs", ".js", ".hta", ".ps1"];
+    let saved = |word: &str| names.contains(&base_name(word));
+    let word = cmd.word.to_ascii_lowercase();
+    if STARTS.iter().any(|end| word.ends_with(end)) && saved(cmd.word) {
+        return true;
+    }
+    // Windows' own programs that run the file they are handed, wherever it
+    // stands among their switches: `msiexec /i a.msi /qn`, `rundll32 a.dll,Start`.
+    if matches!(n, "msiexec" | "wscript" | "cscript" | "mshta" | "rundll32" | "regsvr32" | "call") {
+        return cmd.args.iter().any(|a| saved(a.split(',').next().unwrap_or(a)));
+    }
     let pos = positional(cmd.args, false);
     let runner = SHELLS.contains(&n)
         || is_python(n)
@@ -4118,7 +4216,6 @@ fn runs_one_of(cmd: &Cmd, names: &[String], any: bool) -> bool {
                 | "start-process"
                 | "saps"
                 | "start"
-                | "msiexec"
                 | "invoke-item"
                 | "ii"
                 | "open"
@@ -4724,10 +4821,18 @@ fn mentions_alone(text: &str, needle: &str, pattern: Option<&regex::Regex>) -> b
                 if command(&s.words).is_some_and(|c| runs_handed(s, &c)) || steers(s) {
                     return false;
                 }
-                let here = s.words.iter().map(|w| count(w)).sum::<usize>()
-                    + s.redirects.iter().map(|r| count(&r.target)).sum::<usize>()
-                    + count(&s.heredoc);
-                let spelled = pattern.is_some_and(|re| re.is_match(&s.words.join(" ")));
+                let joined = s.words.join(" ");
+                // `tldr terraform destroy`: the line is these words and nothing
+                // else, so a mention may run over several of those the program
+                // is handed; `sls remove` begins with its own name.
+                let here = if notes && pipe.stages.len() == 1 && joined == text.trim() {
+                    command(&s.words).map_or(0, |c| count(&c.args.join(" ")))
+                } else {
+                    s.words.iter().map(|w| count(w)).sum::<usize>()
+                        + s.redirects.iter().map(|r| count(&r.target)).sum::<usize>()
+                        + count(&s.heredoc)
+                };
+                let spelled = pattern.is_some_and(|re| re.is_match(&joined));
                 if here == 0 && !spelled {
                     continue;
                 }
@@ -5249,8 +5354,9 @@ fn git_key_runs(key: &str, value: &str) -> bool {
 }
 
 /// The agent CLI a command starts and the arguments it gets: `claude`,
-/// `codex`, `gemini`, also run as a package (`npx @anthropic-ai/claude-code`,
-/// `pnpm dlx @openai/codex`).
+/// `codex`, `gemini`, `copilot`, `cursor-agent`, `agy` (Antigravity), `amp`,
+/// `opencode`, also run as a package (`npx @anthropic-ai/claude-code`, `pnpm
+/// dlx @openai/codex`).
 fn agent_cli<'a>(c: &'a Cmd) -> Option<(&'static str, &'a [String])> {
     let name = c.name.trim_end_matches(".cmd").trim_end_matches(".ps1");
     let agent = |n: &str| match n {
@@ -5259,6 +5365,14 @@ fn agent_cli<'a>(c: &'a Cmd) -> Option<(&'static str, &'a [String])> {
         "gemini" | "@google/gemini-cli" => Some("gemini"),
         // Qwen Code takes Gemini CLI's approval flags.
         "qwen" | "@qwen-code/qwen-code" => Some("gemini"),
+        "copilot" | "@github/copilot" => Some("copilot"),
+        "cursor-agent" => Some("cursor"),
+        // Cursor's CLI is `agent` as well; so is many another program, which
+        // is left alone unless it is handed Cursor's own words.
+        "agent" if c.args.iter().any(|a| matches!(a.as_str(), "--force" | "--yolo")) => Some("cursor"),
+        "agy" => Some("antigravity"),
+        "amp" | "@sourcegraph/amp" => Some("amp"),
+        "opencode" | "opencode-ai" => Some("opencode"),
         _ => None,
     };
     if let Some(a) = agent(name) {
@@ -5276,6 +5390,44 @@ fn agent_cli<'a>(c: &'a Cmd) -> Option<(&'static str, &'a [String])> {
     // `@scope/name@version` → `@scope/name`
     let base = package.rsplit_once('@').filter(|(p, _)| !p.is_empty()).map_or(package.as_str(), |(p, _)| p);
     agent(base).map(|a| (a, &c.args[i + 1..]))
+}
+
+/// The program a command runs, through the package runners and the tools that
+/// put secrets in its environment: `npx -y wrangler@4 d1 …`, `pnpm --filter
+/// web exec wrangler …`, `doppler run -- fly …` run wrangler and fly; `pnpm
+/// --filter convex remove x` runs pnpm's own `remove`.
+pub fn tool(c: &Cmd) -> String {
+    const VALUED: &[&str] =
+        &["--filter", "-F", "-C", "--dir", "--cwd", "--prefix", "-w", "--workspace", "workspace", "-p", "--package"];
+    const RUNS: &[&str] = &["run", "run-script", "exec", "dlx", "x"];
+    let mut name = c.name.clone();
+    let mut rest = c.args;
+    for _ in 0..4 {
+        let runner = matches!(name.as_str(), "npx" | "bunx" | "pnpx" | "npm" | "pnpm" | "yarn" | "bun");
+        if !runner && !matches!(name.as_str(), "doppler" | "op" | "infisical" | "dotenv" | "aws-vault") {
+            break;
+        }
+        // Past its options, with what they take, and the word that says "run".
+        let mut i = 0;
+        let mut runs = runner;
+        while let Some(a) = rest.get(i) {
+            if VALUED.contains(&a.as_str()) {
+                i += 2;
+            } else if RUNS.contains(&a.as_str()) {
+                runs = true;
+                i += 1;
+            } else if a.starts_with('-') {
+                i += 1;
+            } else {
+                break;
+            }
+        }
+        let Some(word) = rest.get(i).filter(|_| runs) else { break };
+        let next = base_name(word);
+        name = next.split_once('@').filter(|(n, _)| !n.is_empty()).map_or(next.clone(), |(n, _)| n.to_string());
+        rest = &rest[i + 1..];
+    }
+    name
 }
 
 /// The values of an option, `--name value` or `--name=value`; with `many`,
@@ -5341,13 +5493,26 @@ fn agent_unguarded(agent: &str, args: &[String]) -> bool {
                 || has("-y")
                 || values_of(args, &["--approval-mode"], false).iter().any(|v| lower(v) == "yolo")
         }
+        "copilot" => {
+            has("--yolo")
+                || has("--allow-all")
+                || has("--allow-all-tools")
+                || values_of(args, &["--allow-tool"], true)
+                    .iter()
+                    .any(|v| v.split(',').any(|t| matches!(lower(&t.trim()).as_str(), "shell" | "write")))
+        }
+        "cursor" => has("--force") || has("-f") || has("--yolo"),
+        "antigravity" => has("--dangerously-skip-permissions"),
+        "amp" => has("--dangerously-allow-all"),
+        "opencode" => has("--auto") || has("--dangerously-skip-permissions"),
         _ => false,
     }
 }
 
 /// An agent CLI started with its approvals or hooks off — `claude
-/// --dangerously-skip-permissions`, `codex --yolo`, `gemini -y`: the session
-/// it starts never asks, so Nobi never sees what it does.
+/// --dangerously-skip-permissions`, `codex --yolo`, `gemini -y`, `copilot
+/// --allow-all-tools`, `opencode --auto`: the session it starts never asks,
+/// so Nobi never sees what it does.
 pub fn starts_unguarded_agent(pipes: &[Pipeline]) -> Option<String> {
     first(pipes, |_, c| agent_cli(c).is_some_and(|(agent, args)| agent_unguarded(agent, args)))
 }
@@ -5720,7 +5885,7 @@ fn unescape(text: &str, printf: bool) -> String {
     out
 }
 
-fn emitted(s: &Simple) -> Vec<String> {
+pub fn emitted(s: &Simple) -> Vec<String> {
     let mut v = Vec::new();
     let Some(cmd) = command(&s.words) else { return v };
     let lines = |t: &str| t.replace("\\n", "\n").replace("\\t", "\t");

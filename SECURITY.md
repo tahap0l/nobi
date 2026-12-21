@@ -441,7 +441,8 @@ timeout, a pause, or while Nobi isn't running) are never reviewed by it. (In the
 app, where Nobi asks from `PreToolUse`, it does see calls the app's allow list would have let
 through — and makes them wait for the island. In plan mode it leaves commands and edits to the
 app, which ignores a hook's approval of them there.) An agent's request to start such a session —
-`claude --dangerously-skip-permissions`, `codex --yolo`, `gemini -y` — is itself scored HIGH, so
+`claude --dangerously-skip-permissions`, `codex --yolo`, `gemini -y`, and the same for every agent
+Nobi shows — is itself scored HIGH, so
 it needs your hold and is never approved automatically.
 
 **Fake keystrokes.** Any program can trigger a global hotkey. That's why the allow hotkey is off by
