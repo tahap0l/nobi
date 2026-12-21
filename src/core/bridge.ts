@@ -162,6 +162,8 @@ export interface RiskFinding {
   category: string;
   level: RiskLevel;
   label: string;
+  /** What there is to say about this one request: which package, how old it is. */
+  detail?: string;
   excerpt: string;
 }
 

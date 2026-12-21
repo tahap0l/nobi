@@ -19,8 +19,8 @@ const L = (tr: string, en: string) => (getLang() === "tr" ? tr : en);
 const HOME = "C:\\Users\\dev\\src";
 const P = { app: `${HOME}\\nobi`, web: `${HOME}\\shop-web`, ml: `${HOME}\\ml-pipeline` };
 
-function finding(category: string, level: RiskFinding["level"], tr: string, en: string, excerpt = ""): RiskFinding {
-  return { category, level, label: L(tr, en), excerpt };
+function finding(category: string, level: RiskFinding["level"], tr: string, en: string, excerpt = "", detail = ""): RiskFinding {
+  return { category, level, label: L(tr, en), excerpt, ...(detail ? { detail } : {}) };
 }
 
 function critical(): RiskAssessment {
@@ -52,6 +52,36 @@ function medium(): RiskAssessment {
     preview: null,
     truncated: false,
     findings: [finding("git_push", "medium", "Uzak depoya gönderiyor", "Pushes to a remote repository", "git push")],
+  };
+}
+
+/** What the package check (src-tauri/src/packages.rs) says about a name nobody knows and one everybody does. */
+function packages(): RiskAssessment {
+  const checked = (tr: string, en: string) => finding("package_check", "low", "Paket denetimi", "Package check", "", L(tr, en));
+  return {
+    level: "high",
+    kind: "command",
+    target: "npm install zod acme-cart-helpers",
+    preview: null,
+    truncated: false,
+    findings: [
+      finding(
+        "package_check",
+        "high",
+        "Çok yeni paket",
+        "Brand-new package",
+        "acme-cart-helpers",
+        L("acme-cart-helpers 1.0.2 · ilk sürümü 2 gün önce çıktı", "acme-cart-helpers 1.0.2 · first published 2 days ago"),
+      ),
+      finding(
+        "package_install",
+        "medium",
+        "Paket kuruyor veya indirip çalıştırıyor (tedarik zinciri)",
+        "Installs, or downloads and runs, a package (supply chain)",
+        "npm install zod",
+      ),
+      checked("zod 4.3.0 · 6 yıldır npm kaydında · kurulum betiği yok", "zod 4.3.0 · on npm for 6 years · no install script"),
+    ],
   };
 }
 
@@ -607,6 +637,10 @@ export function runDemo(island: Island, name: string) {
       sessions(island);
       approval(island, "r1", "b", "Bash", critical());
       approval(island, "r2", "a", "Bash", medium(), pushRuleNote());
+      break;
+    case "package":
+      sessions(island);
+      approval(island, "r1", "a", "Bash", packages());
       break;
     case "write":
       sessions(island);

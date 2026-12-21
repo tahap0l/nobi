@@ -918,6 +918,20 @@ const M = {
     "Kapalıyken düşük ve orta riskli istekleri başka bir program onaylayabilir. YÜKSEK ve KRİTİK istekler yine yalnızca terminalde onaylanır.",
     "While it's off, another program could approve low and medium risk requests. HIGH and CRITICAL ones are still approved only in the terminal.",
   ],
+  "guv.pkgTitle": ["Paket denetimi", "Package check"],
+  "guv.pkgDesc": [
+    "Yapay zekâ bazen olmayan paket adları uydurur; saldırganlar da o adları kaydeder. Bu açıkken, ajan bir paket kurmak istediğinde kart paketi tanıtır: gerçekten var mı, ne kadar yeni, kurulurken betik çalıştırıyor mu, bilinen bir zararlı mı.",
+    "AI sometimes makes package names up, and attackers register those names. With this on, the card introduces a package an agent wants to install: whether it exists, how new it is, whether it runs a script while installing, and whether it is known malware.",
+  ],
+  "guv.pkgRow": ["Paketleri kurulmadan önce denetle", "Check packages before they are installed"],
+  "guv.pkgRowHint": [
+    "npm, PyPI ve crates.io paketleri. Kurulum isteğini en çok 3 saniye bekletir.",
+    "For npm, PyPI and crates.io packages. Holds an install request up for 3 seconds at most.",
+  ],
+  "guv.pkgSends": [
+    "Bunun için internete sorulur: paketin adı, komutun zaten soracağı kayda gider (registry.npmjs.org, pypi.org, crates.io), orada bulunanlar adı ve sürümüyle zararlı paketlerin açık listesine (api.osv.dev). Komutun, projen ve bilgisayarın hakkında hiçbir şey gitmez. Komut, .npmrc ya da pip.conf kendi kayıt sunucunu gösteriyorsa o paketler kimseye sorulmaz.",
+    "This asks the internet: a package's name goes to the registry the command would ask anyway (registry.npmjs.org, pypi.org, crates.io), and the names found there, with their versions, to the open list of malicious packages (api.osv.dev). Nothing about the command, your project or your computer goes along. When the command, an .npmrc or a pip.conf names a registry of your own, nobody is asked about those packages.",
+  ],
   "guv.catTitle": ["Risk kategorileri", "Risk categories"],
   "guv.catDesc": [
     "Kapalı bir kategori hiçbir araçta bulgu üretmez. Gürültü yapanı kapat; gizlemek istediğini gösterenler kilitli.",
@@ -1831,8 +1845,8 @@ const M = {
   "about.privacy": ["Gizlilik", "Privacy"],
   "about.noNet": ["İstek üzerine bağlantı", "On-demand connections"],
   "about.noNetText": [
-    "Varsayılan olarak ağ isteği yapılmaz. Mesaj Atölyesi ve adadaki asistanın “Burada sor”u yalnız seçtiğin modeli, yalnız sen istediğinde kullanır: Ollama bu bilgisayarda (“cloud” etiketli modeller taslağı dışarı gönderebilir) ya da seçtiysen OpenAI. Hava durumu kartı, bir şehir seçersen Open-Meteo'ya yalnız o şehrin koordinatlarını sorar. Güncelleme denetimi, yalnız düğmesine bastığında GitHub'a son sürümü sorar.",
-    "No network request is made by default. Prompt Studio and the island assistant's “Ask here” use only the model you choose, only when you ask: Ollama on this computer (models marked “cloud” may send the draft out) or OpenAI if you picked it. The weather card, once you pick a city, asks Open-Meteo with that city's coordinates only. The update check asks GitHub for the latest release only when you click its button.",
+    "Varsayılan olarak ağ isteği yapılmaz. Mesaj Atölyesi ve adadaki asistanın “Burada sor”u yalnız seçtiğin modeli, yalnız sen istediğinde kullanır: Ollama bu bilgisayarda (“cloud” etiketli modeller taslağı dışarı gönderebilir) ya da seçtiysen OpenAI. Hava durumu kartı, bir şehir seçersen Open-Meteo'ya yalnız o şehrin koordinatlarını sorar. Güncelleme denetimi, yalnız düğmesine bastığında GitHub'a son sürümü sorar. Paket denetimi, açarsan, kurulmak istenen paketlerin adını kendi kayıtlarına ve api.osv.dev'e sorar.",
+    "No network request is made by default. Prompt Studio and the island assistant's “Ask here” use only the model you choose, only when you ask: Ollama on this computer (models marked “cloud” may send the draft out) or OpenAI if you picked it. The weather card, once you pick a city, asks Open-Meteo with that city's coordinates only. The update check asks GitHub for the latest release only when you click its button. The package check, if you turn it on, asks the packages' registries and api.osv.dev about the names an agent wants to install.",
   ],
   "about.noTelemetry": ["Telemetri yok", "No telemetry"],
   "about.noTelemetryText": [

@@ -105,6 +105,9 @@ struct Waiting {
     engine_level: Level,
     /// The rules would honour a session grant for this request.
     grantable: bool,
+    /// What went by before the card could come up (`packages::look`): it comes
+    /// off the time a person has.
+    spent: Duration,
     queued_at: Instant,
     /// When the island said the card is on screen or queued.
     acked_at: Option<Instant>,
@@ -396,8 +399,18 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     let truncated = payload.get("nobi_truncated").and_then(Value::as_bool).unwrap_or(false);
 
     let interactive = interactive_kind(&tool);
-    let mut eval = rules::evaluate(
+    // What the registries say about the packages it installs, before anything
+    // could let it through: a cut command may hide one, so it goes unasked.
+    let arrived = Instant::now();
+    let learned = if settings.package_check && interactive.is_none() && !truncated {
+        crate::packages::look(&tool, &input, &cwd).await
+    } else {
+        Vec::new()
+    };
+    let spent = arrived.elapsed();
+    let mut eval = rules::evaluate_with(
         &rules::Request { tool: &tool, input: &input, cwd: &cwd, session: &session, truncated },
+        &learned,
         &settings,
         &app.state::<SessionGrants>(),
     );
@@ -498,6 +511,9 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     payload["rule_note"] = json!(eval.note);
     payload["policy"] = json!(eval.policy);
     payload["grantable"] = json!(eval.grantable);
+    if !learned.is_empty() {
+        payload["nobi_spent_ms"] = json!(u64::try_from(spent.as_millis()).unwrap_or(u64::MAX));
+    }
 
     let (tx, mut rx) = mpsc::channel::<Reply>(4);
     {
@@ -513,6 +529,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
                 level: a.level,
                 engine_level: eval.engine_level,
                 grantable: eval.grantable,
+                spent,
                 queued_at: Instant::now(),
                 acked_at: None,
                 shown_at: None,
@@ -528,7 +545,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     }
     let _ = app.emit_to(WINDOW_LABEL, "hook", payload);
 
-    let outcome = wait_or_gone(&id, &mut pipe, &mut rx).await;
+    let outcome = wait_or_gone(&id, &mut pipe, &mut rx, DECISION_TIMEOUT.saturating_sub(spent)).await;
     forget(&app, &id);
     // A decision that came in as the relay went was still given: it goes the
     // way of any other, delivered if the relay can take it, else recorded as
@@ -843,8 +860,9 @@ async fn wait_or_gone(
     id: &str,
     pipe: &mut (impl AsyncRead + Unpin),
     rx: &mut mpsc::Receiver<Reply>,
+    within: Duration,
 ) -> Result<Answer, &'static str> {
-    let mut decision = std::pin::pin!(wait_for_decision(id, rx));
+    let mut decision = std::pin::pin!(wait_for_decision(id, rx, within));
     let mut gone = std::pin::pin!(hung_up(pipe));
     std::future::poll_fn(|cx| {
         if let Poll::Ready(outcome) = decision.as_mut().poll(cx) {
@@ -871,8 +889,9 @@ async fn hung_up(pipe: &mut (impl AsyncRead + Unpin)) {
     }
 }
 
-/// Two waits: a short one for "the card is up", then the long one for a person.
-async fn wait_for_decision(id: &str, rx: &mut mpsc::Receiver<Reply>) -> Result<Answer, &'static str> {
+/// Two waits: a short one for "the card is up", then the long one for a
+/// person, who has `within`.
+async fn wait_for_decision(id: &str, rx: &mut mpsc::Receiver<Reply>, within: Duration) -> Result<Answer, &'static str> {
     match tokio::time::timeout(ACK_TIMEOUT, rx.recv()).await {
         Ok(Some(Reply::Ack)) => {}
         // A click that beats the ack is still a click.
@@ -891,7 +910,7 @@ async fn wait_for_decision(id: &str, rx: &mut mpsc::Receiver<Reply>) -> Result<A
         }
     }
 
-    let deadline = tokio::time::Instant::now() + DECISION_TIMEOUT;
+    let deadline = tokio::time::Instant::now() + within;
     loop {
         match tokio::time::timeout_at(deadline, rx.recv()).await {
             // Acknowledged again — an island that reloaded and put its cards
@@ -994,7 +1013,7 @@ fn payloads(map: &HashMap<String, Waiting>, now: Instant) -> Vec<Value> {
         .into_iter()
         .map(|w| {
             // The long wait (DECISION_TIMEOUT) starts at the ack.
-            let waited = now.saturating_duration_since(w.acked_at.unwrap_or(w.queued_at));
+            let waited = w.spent + now.saturating_duration_since(w.acked_at.unwrap_or(w.queued_at));
             let mut payload = w.payload.clone();
             payload["nobi_waited_ms"] = json!(u64::try_from(waited.as_millis()).unwrap_or(u64::MAX));
             payload
@@ -1995,6 +2014,7 @@ mod tests {
             level,
             engine_level,
             grantable: false,
+            spent: Duration::ZERO,
             queued_at: Instant::now(),
             acked_at: None,
             shown_at: None,
@@ -2053,13 +2073,13 @@ mod tests {
             for reply in [Reply::Ack, Reply::Ack, answer_of("deny")] {
                 assert!(tx.try_send(reply).is_ok());
             }
-            assert_eq!(wait_for_decision("t1", &mut rx).await.map(|a| a.decision).ok(), Some("deny"));
+            assert_eq!(wait_for_decision("t1", &mut rx, DECISION_TIMEOUT).await.map(|a| a.decision).ok(), Some("deny"));
 
             let (tx, mut rx) = mpsc::channel(4);
             for reply in [Reply::Ack, Reply::Ack, Reply::Decline(decline_reason("expired"))] {
                 assert!(tx.try_send(reply).is_ok());
             }
-            assert_eq!(wait_for_decision("t2", &mut rx).await.err(), Some("timeout"));
+            assert_eq!(wait_for_decision("t2", &mut rx, DECISION_TIMEOUT).await.err(), Some("timeout"));
         });
     }
 
@@ -2072,10 +2092,13 @@ mod tests {
     async fn watches_the_relay(mut server: impl AsyncRead + Unpin, relay: impl Sized) {
         let (tx, mut rx) = mpsc::channel(4);
         assert!(tx.try_send(Reply::Ack).is_ok());
-        let live = tokio::time::timeout(Duration::from_millis(300), wait_or_gone("w", &mut server, &mut rx)).await;
+        let live =
+            tokio::time::timeout(Duration::from_millis(300), wait_or_gone("w", &mut server, &mut rx, DECISION_TIMEOUT))
+                .await;
         assert!(live.is_err(), "a relay that is still there is waited on");
         drop(relay);
-        let gone = tokio::time::timeout(ACK_TIMEOUT / 2, wait_or_gone("w", &mut server, &mut rx)).await;
+        let gone =
+            tokio::time::timeout(ACK_TIMEOUT / 2, wait_or_gone("w", &mut server, &mut rx, DECISION_TIMEOUT)).await;
         assert_eq!(gone.map(|outcome| outcome.err()), Ok(Some(GONE)));
     }
 
@@ -2090,20 +2113,24 @@ mod tests {
             relay.write_all(b"more\n").await.unwrap();
             let (tx, mut rx) = mpsc::channel(4);
             assert!(tx.try_send(Reply::Ack).is_ok());
-            let live = tokio::time::timeout(Duration::from_millis(200), wait_or_gone("w2", &mut server, &mut rx)).await;
+            let live = tokio::time::timeout(
+                Duration::from_millis(200),
+                wait_or_gone("w2", &mut server, &mut rx, DECISION_TIMEOUT),
+            )
+            .await;
             assert!(live.is_err());
             // An answer that is already there comes first, hang-up or not: it
             // was given, and goes on to be delivered or recorded as undelivered.
             drop(relay);
             assert!(tx.try_send(answer_of("allow")).is_ok());
-            let outcome = wait_or_gone("w2", &mut server, &mut rx).await;
+            let outcome = wait_or_gone("w2", &mut server, &mut rx, DECISION_TIMEOUT).await;
             assert_eq!(outcome.map(|a| a.decision).ok(), Some("allow"));
 
             // The island's other words end the wait as before.
             let (mut server, _relay) = tokio::io::duplex(64);
             let (tx, mut rx) = mpsc::channel(4);
             assert!(tx.try_send(Reply::Decline("busy")).is_ok());
-            assert_eq!(wait_or_gone("w3", &mut server, &mut rx).await.err(), Some("busy"));
+            assert_eq!(wait_or_gone("w3", &mut server, &mut rx, DECISION_TIMEOUT).await.err(), Some("busy"));
         });
     }
 

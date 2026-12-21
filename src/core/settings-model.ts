@@ -85,6 +85,8 @@ export interface Settings {
    * program (SendInput, UI Automation) are refused. Off only for accessibility tools.
    */
   inputGuard: boolean;
+  /** Ask npm, PyPI and crates.io (and OSV) about the packages a request installs. Off by default. */
+  packageCheck: boolean;
   autoAllowMax: "none" | "low" | "medium";
   disabledCategories: string[];
   rules: UserRule[];
@@ -191,6 +193,7 @@ export const DEFAULT_SETTINGS: Settings = {
   holdMs: 1200,
   holdCriticalMs: 2400,
   inputGuard: true,
+  packageCheck: false,
   autoAllowMax: "low",
   disabledCategories: [],
   rules: [],

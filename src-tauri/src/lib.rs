@@ -24,6 +24,7 @@ mod mac_fullscreen;
 #[cfg(target_os = "macos")]
 mod mac_panel;
 mod migrate;
+mod packages;
 mod pipe;
 mod prompts;
 mod quiet;

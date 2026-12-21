@@ -208,6 +208,10 @@ pub struct Settings {
     /// Approvals must come from a physical mouse click; synthesised input
     /// (SendInput, UI Automation) is refused. Off only for accessibility tools.
     pub input_guard: bool,
+    /// Ask the public registries about the packages a request installs, before
+    /// its card comes up (`packages`). Off until the user switches it on: it is
+    /// a network request.
+    pub package_check: bool,
     /// Highest level a rule or a trusted project may approve on its own:
     /// "none", "low" or "medium". High and critical never are.
     pub auto_allow_max: String,
@@ -303,6 +307,7 @@ impl Default for Settings {
             hold_ms: 1200,
             hold_critical_ms: 2400,
             input_guard: true,
+            package_check: false,
             auto_allow_max: "low".into(),
             disabled_categories: Vec::new(),
             rules: Vec::new(),

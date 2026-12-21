@@ -1,7 +1,7 @@
 // Güvenlik: the auto-allow ceiling, a live "try the risk engine" box that
-// evaluates with the unsaved settings, hold durations, the physical-click guard
-// and risk categories. The ceiling, hold and guard controls are shared with the
-// first-run wizard.
+// evaluates with the unsaved settings, hold durations, the physical-click guard,
+// the package check and risk categories. The ceiling, hold and guard controls
+// are shared with the first-run wizard.
 
 import type { CategoryInfo, Evaluation, RiskLevel } from "../../core/bridge";
 import { HOLD_CRITICAL_MAX_MS, HOLD_MAX_MS, HOLD_MIN_MS, type Settings } from "../../core/settings-model";
@@ -617,8 +617,31 @@ function guardCard(): HTMLElement {
   );
 }
 
+/** The package check: off until switched on, with where the names go said beside it. */
+function packageCard(): HTMLElement {
+  const s = settings();
+  return card(
+    { title: t("guv.pkgTitle"), icon: "search", desc: t("guv.pkgDesc"), cls: "card-packages" },
+    row(
+      t("guv.pkgRow"),
+      t("guv.pkgRowHint"),
+      toggle(s.packageCheck, (v) => update((x) => (x.packageCheck = v)), { label: t("guv.pkgRow"), fk: "packageCheck" }),
+    ),
+    notice("info", t("guv.pkgSends")),
+  );
+}
+
 function render(): HTMLElement {
-  return h("div", { class: "tab-body" }, ceilingCard(), testerCard(), holdCard(), guardCard(), categoriesCard());
+  return h(
+    "div",
+    { class: "tab-body" },
+    ceilingCard(),
+    testerCard(),
+    holdCard(),
+    guardCard(),
+    packageCard(),
+    categoriesCard(),
+  );
 }
 
 export const guvenlikTab: Tab = {

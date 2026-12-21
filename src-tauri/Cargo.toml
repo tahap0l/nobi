@@ -26,9 +26,9 @@ tauri-plugin-dialog = "2"
 tauri-plugin-global-shortcut = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
-tokio = { version = "1", features = ["net", "io-util", "sync", "time", "rt"] }
+tokio = { version = "1", features = ["macros", "net", "io-util", "sync", "time", "rt"] }
 regex = "1"
-reqwest = { version = "0.13", default-features = false, features = ["json", "rustls", "system-proxy"] }
+reqwest = { version = "0.13", default-features = false, features = ["gzip", "json", "rustls", "system-proxy"] }
 # The island's system card: CPU and memory load.
 sysinfo = { version = "0.40", default-features = false, features = ["system"] }
 

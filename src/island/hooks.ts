@@ -81,6 +81,8 @@ interface HookPayload {
    * how long it has been waiting already: the card's countdown starts from there.
    */
   nobi_waited_ms?: number;
+  /** What Rust spent looking its packages up before the card could come up: it comes off the countdown. */
+  nobi_spent_ms?: number;
   /** StatusLine (Claude Code's status line, via the relay). */
   model?: string;
   context_used?: number | null;
@@ -605,7 +607,8 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
   const s = sessionFor(p);
   const now = Date.now();
   const kind = p.nobi_kind ?? "permission";
-  const waited = restored && typeof p.nobi_waited_ms === "number" && p.nobi_waited_ms > 0 ? p.nobi_waited_ms : 0;
+  const before = restored ? p.nobi_waited_ms : p.nobi_spent_ms;
+  const waited = typeof before === "number" && before > 0 ? before : 0;
   State.approvals.push({
     kind,
     input: p.tool_input ?? {},

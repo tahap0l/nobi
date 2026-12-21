@@ -129,6 +129,12 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
     desc: "guv.guardDesc",
     rows: [{ label: "guv.guardRow", hint: "guv.guardRowHint" }],
   },
+  {
+    tab: "guvenlik",
+    title: "guv.pkgTitle",
+    desc: "guv.pkgDesc",
+    rows: [{ label: "guv.pkgRow", hint: "guv.pkgRowHint" }],
+  },
   { tab: "guvenlik", title: "guv.catTitle", desc: "guv.catDesc" },
   { tab: "guvenlik", title: "tester.title", desc: "tester.desc" },
 

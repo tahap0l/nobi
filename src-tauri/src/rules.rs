@@ -911,20 +911,46 @@ fn rule_name(rule: &UserRule) -> String {
 }
 
 pub fn evaluate(req: &Request, settings: &Settings, grants: &SessionGrants) -> Evaluation {
+    evaluate_with(req, &[], settings, grants)
+}
+
+/// `evaluate`, with what was learned about the request before it is judged:
+/// `learned` counts like the engine's own findings, so nothing it raised to
+/// high goes through on its own.
+pub fn evaluate_with(
+    req: &Request,
+    learned: &[risk::Finding],
+    settings: &Settings,
+    grants: &SessionGrants,
+) -> Evaluation {
     let (home, claude) = risk::user_folders();
-    evaluate_at(req, settings, grants, (&home, claude.as_deref()))
+    judge(req, learned, settings, grants, (&home, claude.as_deref()))
 }
 
 /// `evaluate` for a user whose home folder and Claude Code configuration
-/// folder are `folders` (`risk::user_folders`; tests hand in their own).
+/// folder are `folders`.
+#[cfg(test)]
 fn evaluate_at(
     req: &Request,
     settings: &Settings,
     grants: &SessionGrants,
     folders: (&str, Option<&str>),
 ) -> Evaluation {
+    judge(req, &[], settings, grants, folders)
+}
+
+/// The judgement itself, for the folders of `risk::user_folders` (tests hand
+/// in their own).
+fn judge(
+    req: &Request,
+    learned: &[risk::Finding],
+    settings: &Settings,
+    grants: &SessionGrants,
+    folders: (&str, Option<&str>),
+) -> Evaluation {
     let off: risk::Disabled = settings.disabled_categories.iter().cloned().collect();
     let mut a = risk::assess_at(req.tool, req.input, req.cwd, req.truncated, &off, folders);
+    a.learn(learned);
     let policy = policy_for_at(&settings.projects, req.cwd, folders.0)
         .map(|p| p.mode.clone())
         .unwrap_or_else(|| "normal".into());

@@ -192,6 +192,9 @@ test("a restored card keeps the time it already waited; a live one starts afresh
   injectHook(island, request("live", { nobi_waited_ms: 30_000 }));
   assert.equal(card("live").receivedAt, now);
   assert.equal(card("live").expiresAt, now + DECISION_WINDOW_MS);
+  // Unless Rust itself spent some of it, looking its packages up.
+  injectHook(island, request("checked", { nobi_spent_ms: 900 }));
+  assert.equal(card("checked").expiresAt, now + DECISION_WINDOW_MS - 900);
 });
 
 test("a restored card is not announced again, and its old quiet flag is not taken", async () => {
