@@ -379,8 +379,18 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         app.state::<SessionGrants>().forget_session(str_of(&payload, "session_id"));
     }
     if event != "PermissionRequest" {
+        if matches!(event.as_str(), "PostToolUse" | "PostToolUseFailure") {
+            crate::mcp::ran(str_of(&payload, "session_id"), str_of(&payload, "tool_name"));
+        }
+        let starts = (event == "SessionStart" && !off(&settings, crate::mcp::CHANGED)).then(|| {
+            let of = |key: &str| str_of(&payload, key).to_string();
+            (of("session_id"), of("cwd"), of("agent_name"))
+        });
         let _ = app.emit_to(WINDOW_LABEL, "hook", payload);
         pipe.close().await;
+        if let Some((session, cwd, agent)) = starts {
+            tell_mcp_changes(&app, session, cwd, agent).await;
+        }
         return;
     }
 
@@ -402,12 +412,19 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     // What the registries say about the packages it installs, before anything
     // could let it through: a cut command may hide one, so it goes unasked.
     let arrived = Instant::now();
-    let learned = if settings.package_check && interactive.is_none() && !truncated {
+    let mut learned = if settings.package_check && interactive.is_none() && !truncated {
         crate::packages::look(&tool, &input, &cwd).await
     } else {
         Vec::new()
     };
     let spent = arrived.elapsed();
+    // Whether the MCP server behind it is still the one allowed before.
+    let mut server = if off(&settings, crate::mcp::CHANGED) {
+        crate::mcp::Look::default()
+    } else {
+        crate::mcp::look(&tool, &cwd, str_of(&payload, "agent_name")).await
+    };
+    learned.append(&mut server.findings);
     let mut eval = rules::evaluate_with(
         &rules::Request { tool: &tool, input: &input, cwd: &cwd, session: &session, truncated },
         &learned,
@@ -482,6 +499,9 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         }
         entry.decision = decision.into();
         entry.by = eval.by.unwrap_or("rule").into();
+        if eval.outcome == Outcome::Allow {
+            crate::mcp::remember(server);
+        }
         record(&app, &settings, entry);
         let _ = app.emit_to(
             WINDOW_LABEL,
@@ -511,7 +531,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     payload["rule_note"] = json!(eval.note);
     payload["policy"] = json!(eval.policy);
     payload["grantable"] = json!(eval.grantable);
-    if !learned.is_empty() {
+    if spent >= Duration::from_millis(1) {
         payload["nobi_spent_ms"] = json!(u64::try_from(spent.as_millis()).unwrap_or(u64::MAX));
     }
 
@@ -567,6 +587,9 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
             if delivered {
                 entry.decision = answer.decision.into();
                 entry.by = answer.by.into();
+                if answer.decision == "allow" {
+                    crate::mcp::remember(server);
+                }
             } else {
                 log::line(format!("id={id} {} could not be delivered: the relay was gone", answer.decision));
                 undelivered(&mut entry, answer.decision, &agent);
@@ -580,6 +603,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         Err(reason) => {
             entry.decision = "none".into();
             entry.by = taken_by(reason, host).into();
+            crate::mcp::left(&session, &tool, server);
             if reason == GONE {
                 // The agent stopped waiting: nobody should be left looking at
                 // the card, let alone answering it.
@@ -589,6 +613,25 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     }
     pipe.close().await;
     record(&app, &settings, entry);
+}
+
+/// Whether the user switched a risk category off.
+fn off(settings: &crate::settings::Settings, category: &str) -> bool {
+    settings.disabled_categories.iter().any(|c| c == category)
+}
+
+/// Tells the island, once, that MCP servers of a session that just started are
+/// something else than they were.
+async fn tell_mcp_changes(app: &AppHandle, session: String, cwd: String, agent: String) {
+    let place = cwd.clone();
+    let looked = tauri::async_runtime::spawn_blocking(move || crate::mcp::changes(&place, &agent)).await;
+    let servers = looked.unwrap_or_default();
+    if servers.is_empty() {
+        return;
+    }
+    let names: Vec<&str> = servers.iter().map(|s| s.name.as_str()).collect();
+    log::line(format!("MCP servers changed since the last session: {}", names.join(", ")));
+    let _ = app.emit_to(WINDOW_LABEL, "mcp-changed", json!({ "sessionId": session, "cwd": cwd, "servers": servers }));
 }
 
 /// What the island is told when an answer it sent never reached the relay.

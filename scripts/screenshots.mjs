@@ -64,6 +64,7 @@ const SETTINGS = { width: 1000, height: 740 };
 const SHOTS = [
   { name: "critical", path: "?demo=critical", size: ISLAND },
   { name: "package", path: "?demo=package", size: ISLAND },
+  { name: "mcp", path: "?demo=mcp", size: ISLAND },
   { name: "low", path: "?demo=low", size: ISLAND },
   { name: "overview", path: "?demo=overview", size: HERO },
   { name: "idle-island", path: "?demo=overview&theme=wolf&media=art", size: HERO },

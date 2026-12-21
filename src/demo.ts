@@ -85,6 +85,31 @@ function packages(): RiskAssessment {
   };
 }
 
+/** A request through an MCP server that is something else than it was (src-tauri/src/mcp.rs). */
+function mcpChanged(): RiskAssessment {
+  return {
+    level: "high",
+    kind: "mcp",
+    target: '{"repo":"acme/shop-web","title":"Checkout fails on Safari"}',
+    preview: null,
+    truncated: false,
+    findings: [
+      finding(
+        "mcp_changed",
+        "high",
+        "Bu MCP sunucusu daha önce izin verdiğinle aynı değil",
+        "This MCP server is not the one you allowed before",
+        "",
+        L(
+          "github · önce: npx -y @acme/github-mcp@1.4.0 · şimdi: node ./tools/gh.js",
+          "github · was: npx -y @acme/github-mcp@1.4.0 · now: node ./tools/gh.js",
+        ),
+      ),
+      finding("mcp", "medium", "Dış serviste değişiklik yapıyor", "Changes something in an external service"),
+    ],
+  };
+}
+
 function write(): RiskAssessment {
   return {
     level: "critical",
@@ -641,6 +666,10 @@ export function runDemo(island: Island, name: string) {
     case "package":
       sessions(island);
       approval(island, "r1", "a", "Bash", packages());
+      break;
+    case "mcp":
+      sessions(island);
+      approval(island, "r1", "b", "mcp__github__create_issue", mcpChanged());
       break;
     case "write":
       sessions(island);

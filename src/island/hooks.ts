@@ -104,6 +104,13 @@ interface AutoDecision {
   note: string | null;
 }
 
+/** MCP servers of a session that just started and are something else than they were (mcp.rs). */
+interface McpChanged {
+  sessionId: string;
+  cwd: string;
+  servers: { name: string; before: string; after: string }[];
+}
+
 /**
  * Longest string prefix compared when the relay cut one side. It forwards a
  * permission request whole but caps the fields of display-only events at
@@ -337,6 +344,10 @@ export function registerHookHandlers(island: Island) {
   });
   void onEvent<AutoDecision>("auto-decision", (d) => {
     onAutoDecision(island, d);
+    State.notify();
+  });
+  void onEvent<McpChanged>("mcp-changed", (m) => {
+    onMcpChanged(island, m);
     State.notify();
   });
 
@@ -717,6 +728,14 @@ export function restoreLimits(): void {
     /* off: start without them */
   }
   State.limits = restoreSavedLimits(text, Date.now());
+}
+
+/** Said once, as the session starts; the server's next request says it again on its card, and needs a hold. */
+export function onMcpChanged(island: Island, m: McpChanged) {
+  if (State.paused || !m.servers.length) return;
+  const s = sessionFor({ session_id: m.sessionId, cwd: m.cwd });
+  for (const server of m.servers) State.step(s, t("step.mcpChanged", server));
+  if (!State.isQuiet) island.flash(t("fl.mcpChanged", { names: m.servers.map((x) => x.name).join(", ") }), "warn");
 }
 
 function onAutoDecision(island: Island, d: AutoDecision) {

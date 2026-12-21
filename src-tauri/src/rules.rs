@@ -1386,6 +1386,42 @@ mod tests {
         }
     }
 
+    /// What Nobi learned beside the text — a package nobody knows, an MCP
+    /// server that became another — counts like the engine's own findings:
+    /// neither trust, nor a rule, nor an earlier "don't ask again" lets it by.
+    #[test]
+    fn what_was_learned_about_a_request_is_never_let_through_unseen() {
+        let learned =
+            |level| [risk::Finding { category: "x", level, label: "x", detail: "y".into(), excerpt: String::new() }];
+        let trusted = Settings {
+            projects: vec![ProjectPolicy { path: CWD.into(), mode: "trusted".into(), ..ProjectPolicy::default() }],
+            ..Settings::default()
+        };
+        let allow = |action: &str| {
+            with_rule(UserRule { tool: "mcp__*".into(), action: action.into(), ..rule("", "contains", action) })
+        };
+        let args = json!({ "query": "weather" });
+        let (tool, session) = ("mcp__notes__search", "s1");
+        let grants = SessionGrants::default();
+        let first = run(&Settings::default(), tool, args.clone());
+        grants.grant(session, tool, &first.assessment.target, &first.grant_place);
+        let req = Request { tool, input: &args, cwd: CWD, session, truncated: false };
+        for (what, settings) in
+            [("trust", trusted), ("allow", allow("allow")), ("low", allow("low")), ("grant", Settings::default())]
+        {
+            // Nothing to say, or only a word of information: it goes through as before.
+            for calm in
+                [evaluate(&req, &settings, &grants), evaluate_with(&req, &learned(Level::Low), &settings, &grants)]
+            {
+                assert_eq!(calm.outcome, Outcome::Allow, "{what}");
+            }
+            for level in [Level::High, Level::Critical] {
+                let e = evaluate_with(&req, &learned(level), &settings, &grants);
+                assert_eq!(e.outcome, Outcome::Ask, "{what} {level:?}");
+            }
+        }
+    }
+
     #[test]
     fn trusted_and_strict_projects() {
         let trusted = Settings {

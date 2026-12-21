@@ -607,6 +607,11 @@ const SYNTHETIC: [string, RiskLevel, Pair][] = [
     ],
   ],
   ["mcp", "high", ["Harici MCP aracı (silme/değişiklik)", "External MCP tool (delete/change)"]],
+  [
+    "mcp_changed",
+    "high",
+    ["Bu MCP sunucusu daha önce izin verdiğinle aynı değil", "This MCP server is not the one you allowed before"],
+  ],
   ["long_command", "medium", ["Çok uzun komut — tamamını dikkatle oku", "Very long command — read all of it"]],
   ["outside_project", "medium", ["Proje klasörü dışında çalışıyor", "Works outside the project folder"]],
   [

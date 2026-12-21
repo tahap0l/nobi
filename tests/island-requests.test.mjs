@@ -8,7 +8,9 @@ import assert from "node:assert/strict";
 await import("./fake-dom.mjs");
 const { State, DECISION_WINDOW_MS, terminalOnly } = await import("../src/core/state.ts");
 const { Bridge, IslandBridge } = await import("../src/core/bridge.ts");
-const { callSignature, sameCall, notifyText, restorePending, injectHook } = await import("../src/island/hooks.ts");
+const { callSignature, sameCall, notifyText, restorePending, injectHook, onMcpChanged } = await import(
+  "../src/island/hooks.ts"
+);
 
 const declined = [];
 const notified = [];
@@ -22,8 +24,11 @@ Bridge.notify = async (kind, title, body) => {
 Bridge.log = async () => {};
 
 /** Just what the handler calls on the island. */
+const flashed = [];
 const island = {
-  flash() {},
+  flash(text, tone) {
+    flashed.push([text, tone]);
+  },
   react() {},
   showApprovals() {},
   dropApproval() {},
@@ -52,6 +57,7 @@ afterEach(() => {
   State.quiet = null;
   declined.length = 0;
   notified.length = 0;
+  flashed.length = 0;
   mock.timers.reset();
 });
 
@@ -205,4 +211,20 @@ test("a restored card is not announced again, and its old quiet flag is not take
   assert.equal(State.quiet, null);
   injectHook(island, request("r2"));
   assert.equal(notified.length, 1, "a new request is announced");
+});
+
+// ── An MCP server that became another (src-tauri/src/mcp.rs) ────────────────
+
+test("a changed MCP server is named on the island and on its session's timeline", () => {
+  const servers = [{ name: "github", before: "npx -y @acme/gh@1", after: "node x.js" }];
+  onMcpChanged(island, { sessionId: "s1", cwd: "/home/dev/app", servers });
+  assert.equal(flashed.length, 1);
+  assert.ok(flashed[0][0].includes("github") && flashed[0][1] === "warn");
+  const said = State.session("s1").steps.at(-1).text;
+  assert.ok(said.includes("npx -y @acme/gh@1") && said.includes("node x.js"), said);
+
+  // In quiet hours the timeline says it; the island keeps still.
+  State.quiet = { reason: "dnd" };
+  onMcpChanged(island, { sessionId: "s1", cwd: "/home/dev/app", servers });
+  assert.equal(flashed.length, 1);
 });

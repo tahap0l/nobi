@@ -394,6 +394,12 @@ const SYNTHETIC: &[(&str, Level, &str, &str)] = &[
         "İstek çok uzun ve kesildi — gördüğün, isteğin tamamı değil",
     ),
     ("mcp", High, "External MCP tool (delete/change)", "Harici MCP aracı (silme/değişiklik)"),
+    (
+        crate::mcp::CHANGED,
+        High,
+        "This MCP server is not the one you allowed before",
+        "Bu MCP sunucusu daha önce izin verdiğinle aynı değil",
+    ),
     ("long_command", Medium, "Very long command — read all of it", "Çok uzun komut — tamamını dikkatle oku"),
     ("outside_project", Medium, "Works outside the project folder", "Proje klasörü dışında çalışıyor"),
     (

@@ -23,6 +23,7 @@ mod log;
 mod mac_fullscreen;
 #[cfg(target_os = "macos")]
 mod mac_panel;
+mod mcp;
 mod migrate;
 mod packages;
 mod pipe;
