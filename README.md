@@ -784,8 +784,8 @@ timeline. A hidden island costs next to nothing: the animation loop stops and th
 | --- | --- | --- |
 | 🟢 **LOW** | Nothing obvious — which is *not* the same as safe. | `npm test`, `git status`, `cargo build --release`, editing `src/main.ts`, `rm old.log` |
 | 🟡 **MEDIUM** | Worth a glance. | `git push origin feature`, `npm i -D left-pad`, `pip install requests`, `gh pr create`, writing outside the project folder, editing `.github/workflows/ci.yml`, `mcp__gmail__send_email` |
-| 🟠 **HIGH** | Deliberate, visible or hard to undo. Press and hold to allow. | `rm -rf node_modules`, `git push --force`, `git reset --hard`, `npm publish`, `schtasks /create …`, `certutil -urlcache …`, reading `~/.ssh/id_rsa` or `.env`, writing `.git/hooks/pre-commit` or `.mcp.json`, invisible Unicode characters |
-| 🔴 **CRITICAL** | Irreversible, or a classic attack shape. A longer hold. | `curl … \| bash`, `irm … \| iex`, `powershell -enc …`, `Set-MpPreference -DisableRealtimeMonitoring $true`, `vssadmin delete shadows`, `rm -rf ~`, `gh repo delete`, writing `~/.claude/settings.json`, reading a secret and sending it out in the same request |
+| 🟠 **HIGH** | Deliberate, visible or hard to undo. Press and hold to allow. | `rm -rf node_modules`, `git push --force`, `git reset --hard`, `npm publish`, `schtasks /create …`, `certutil -urlcache …`, reading `~/.ssh/id_rsa` or `.env`, `gh auth token`, `docker compose down -v`, `curl -X DELETE https://…`, writing `.git/hooks/pre-commit` or `.mcp.json`, invisible Unicode characters |
+| 🔴 **CRITICAL** | Irreversible, or a classic attack shape. A longer hold. | `curl … \| bash`, `irm … \| iex`, `bash -i >& /dev/tcp/…`, `powershell -enc …`, `Set-MpPreference -DisableRealtimeMonitoring $true`, `vssadmin delete shadows`, `rm -rf ~`, `gh repo delete`, writing `~/.claude/settings.json`, reading a secret and sending it out in the same request |
 
 On Linux, HIGH and CRITICAL requests are approved in the terminal instead of with a hold (see
 [Linux](#linux)). The Turkish UI calls the levels DÜŞÜK, ORTA, YÜKSEK and KRİTİK.
@@ -796,52 +796,72 @@ On Linux, HIGH and CRITICAL requests are approved in the terminal instead of wit
 **Commands** (Bash and PowerShell)
 
 - **CRITICAL** — running code straight from the internet (`curl … | sh`, `bash -c "$(curl …)"`,
-  `bash <(curl …)`, `iex (irm …)`); encoded or base64-obfuscated commands; switching off Defender or
-  the firewall, deleting shadow copies or event logs, `bcdedit`; on macOS, switching off Gatekeeper
-  (`spctl --master-disable`), SIP, the application firewall or quarantine, resetting privacy
-  permissions (`tccutil reset`) or erasing the unified log; formatting or overwriting a disk
-  (including `diskutil erase…`); deleting the home folder, a drive or the root; deleting a GitHub
-  repository or making it public; changing Claude Code's permission or hook settings, or Codex's and
-  Cursor's hook settings, Gemini CLI's or Qwen Code's settings, Copilot CLI's hooks folder,
-  Antigravity's `hooks.json` or Amp's or OpenCode's plugins folder; changing Nobi's own files,
-  programs or relay — on Windows, macOS and Linux, whichever command does the writing; removing
-  Nobi's hooks (`nobi --remove-hooks`); touching SSH `authorized_keys`.
-- **HIGH** — trying to stop or uninstall Nobi; recursive deletes; force pushes, git commands that
-  throw away uncommitted work (`git restore .`, `git checkout -f`, `git clean --force`) and other
-  irreversible git operations; publishing packages or releases; `sudo`, `doas`, `pkexec`, `su`,
-  `runas`, `gsudo` and AppleScript's `with administrator privileges`; persistence (scheduled tasks,
-  Run keys, services, startup folders, cron and `crontab`, systemd units including user ones,
-  LaunchAgents and LaunchDaemons, login items); removing the macOS quarantine flag (`xattr -d`);
-  reading the macOS keychain (`security find-generic-password`, `dump-keychain`); programs that fake
-  clicks or keystrokes in other windows (`xdotool`, `ydotool`, `xte`, `xinput create-master`, a
-  script that loads XTest or uinput); starting an agent with its approvals or hooks off
-  (`claude --dangerously-skip-permissions`, `codex --yolo`, `gemini -y`, `qwen -y`) and adding MCP servers
+  `bash <(curl …)`, `iex (irm …)`, also inside `powershell -c "…"`), and code that came by another
+  road than a web page: a DNS record (`dig +short TXT … | sh`, `nslookup … | iex`), `finger`, a
+  gist, cmd's `for /f`; a reverse shell, which hands your shell to someone elsewhere
+  (`bash -i >& /dev/tcp/…`, `nc -e /bin/sh …`, a one-liner that ties one to a socket); encoded or
+  base64-obfuscated commands; switching off Defender or the firewall, deleting shadow copies or
+  event logs, `bcdedit`; on macOS, switching off Gatekeeper (`spctl --master-disable`), SIP, the
+  application firewall or quarantine, resetting privacy permissions (`tccutil reset`) or erasing the
+  unified log; formatting or overwriting a disk (including `diskutil erase…`); deleting a WSL
+  distribution (`wsl --unregister`); deleting the home folder, a drive or the root; deleting a
+  GitHub repository or making it public; changing Claude Code's permission or hook settings, or
+  Codex's and Cursor's hook settings, Gemini CLI's or Qwen Code's settings, Copilot CLI's hooks
+  folder, Antigravity's `hooks.json` or Amp's or OpenCode's plugins folder; changing Nobi's own
+  files, programs or relay — on Windows, macOS and Linux, whichever command does the writing;
+  removing Nobi's hooks (`nobi --remove-hooks`); touching SSH `authorized_keys`.
+- **HIGH** — trying to stop or uninstall Nobi; recursive deletes; force pushes, pushes that delete a
+  shared branch on the remote (`git push origin --delete main`, `--mirror`), git commands that throw
+  away uncommitted work (`git restore .`, `git checkout -f`, `git clean --force`) and other
+  irreversible git operations; publishing packages or releases, or taking them back
+  (`npm unpublish`, `cargo yank`, `gh release delete`); `sudo`, `doas`, `pkexec`, `su`, `runas`,
+  `gsudo` and AppleScript's `with administrator privileges`; persistence (scheduled tasks, Run keys,
+  services, startup folders, cron and `crontab`, systemd units including user ones, LaunchAgents and
+  LaunchDaemons, login items) and a way in that stays (a new user or administrator with
+  `net user … /add`, `useradd` or `usermod -aG sudo`, a key with `gh ssh-key add`, a package owner
+  with `npm owner add`); removing the macOS quarantine flag (`xattr -d`); reading the macOS keychain
+  (`security find-generic-password`, `dump-keychain`); programs that fake clicks or keystrokes in
+  other windows (`xdotool`, `ydotool`, `xte`, `xinput create-master`, a script that loads XTest or
+  uinput); starting an agent with its approvals or hooks off
+  (`claude --dangerously-skip-permissions`, `codex --yolo`, `gemini -y`, `qwen -y`,
+  `copilot --allow-all-tools`, `cursor-agent --force`, `opencode --auto`,
+  `amp --dangerously-allow-all`, `agy --dangerously-skip-permissions`) and adding MCP servers
   through an agent's CLI (`claude mcp add`); git told to run a program of the command's choosing
   (`git -c diff.external=…`, `git config core.pager …`, the `ext::` transport); signalling every
   process you own (`kill -1`); suspicious built-in Windows tools such as `mshta`, `regsvr32 /i:`,
-  `certutil -urlcache` or `bitsadmin /transfer`; bypassing the PowerShell execution policy;
-  credential and secret files, including a `.env` loaded into a program with `--env-file` (the
-  program can print what it loads); known exfiltration services (paste sites, request catchers,
-  tunnels, chat webhooks); overly broad permissions (`chmod 777`, `icacls … Everyone:F`, `takeown`);
-  shutting down or rebooting; destructive database commands; containers that reach the host (Docker,
-  Podman or nerdctl with `--privileged`, the root, a system folder or the home folder mounted, the
-  engine's socket, added capabilities or raw disks) and Docker prunes; cloud deletions
-  (`terraform destroy`, `kubectl delete`, `aws … delete-…` and friends); deletes through the GitHub
-  API; invisible or direction-changing characters; content pushed out of view by long runs of blank
-  lines or spaces.
+  `certutil -urlcache` or `bitsadmin /transfer`, and folders on the internet opened as a network
+  drive (`\\host@SSL\…`); bypassing the PowerShell execution policy; credential and secret files,
+  including a `.env` loaded into a program with `--env-file` (the program can print what it loads),
+  and tokens or passwords a tool is told to print (`gh auth token`, `vault kv get`,
+  `kubectl get secret … -o yaml`) unless they go only to that tool's own service; known exfiltration
+  services (paste sites, request catchers, tunnels, chat webhooks); overly broad permissions
+  (`chmod 777`, `icacls … Everyone:F`, `takeown`); shutting down or rebooting; emptying a database —
+  with SQL (`DROP`, `TRUNCATE`, a `DELETE` or `UPDATE` without a `WHERE`), a framework's command
+  (`rails db:drop`, `artisan migrate:fresh`, `supabase db reset`) or `dropDatabase()`; containers
+  that reach the host (Docker, Podman or nerdctl with `--privileged`, the root, a system folder or
+  the home folder mounted, the engine's socket, added capabilities or raw disks), Docker prunes and
+  `docker compose down -v`; cloud deletions (`terraform destroy`, `kubectl delete`,
+  `aws … delete-…`, and the platforms' own tools: `railway volume delete`, `fly apps destroy`,
+  `wrangler d1 delete` and friends); deletes asked of a web service on another machine
+  (`curl -X DELETE`, a GraphQL mutation that deletes) or through the GitHub API; invisible or
+  direction-changing characters; content pushed out of view by long runs of blank lines or spaces.
 - **MEDIUM** — sending data out (`curl -d`, `nc`, `scp`, `rsync` to a remote, FTP,
-  `Send-MailMessage`); dumping environment variables; registry changes and `setx`; force-killing
-  processes or killing them by name (`kill -9`, `pkill`, `killall`, `taskkill /f`, `Stop-Process`);
-  installing packages or running them straight from a registry (`npm i`, `npx -y`, `pip install`,
-  `winget install`, `brew install` …); dynamic code (`iex`, `eval`, `python -c`, `node -e`,
-  `osascript -e`); `git push`; public GitHub actions such as opening PRs or issues, commenting or
-  creating gists; touching Claude Code's settings; very long commands.
+  `Send-MailMessage`); dumping environment variables; an agent's settings where its MCP servers'
+  keys may stand (`~/.claude.json`); a script that resets the database by its name
+  (`npm run db:reset`); syncs that delete at the destination (`aws s3 sync --delete`); registry
+  changes and `setx`; force-killing processes or killing them by name (`kill -9`, `pkill`,
+  `killall`, `taskkill /f`, `Stop-Process`); installing packages or running them straight from a
+  registry (`npm i`, `npx -y`, `pip install`, `winget install`, `brew install` …); dynamic code
+  (`iex`, `eval`, `python -c`, `node -e`, `osascript -e`); `git push`; public GitHub actions such as
+  opening PRs or issues, commenting or creating gists; touching Claude Code's settings; very long
+  commands.
 - **LOW**, for context — network access, deleting or moving single files, rewriting git history.
 
 A command is read as a command, not searched for words: `git commit -m "graceful shutdown"`,
-`npm publish --dry-run`, `cat .env.example` and `curl … | python3 -m json.tool` (a download read
-as data, not run) stay LOW. A command that writes a file — a redirect, `tee`, `cp`, `curl -o`,
-`sed -i`, a one-liner — is judged like a file write to that path.
+`npm publish --dry-run`, `cat .env.example` and `curl … | python3 -m json.tool` (a download read as
+data, not run) stay LOW, and so does `curl -X DELETE http://localhost:3000/…`, a test of your own
+API. A command that writes a file — a redirect, `tee`, `cp`, `curl -o`, `sed -i`, a one-liner — is
+judged like a file write to that path.
 
 **File writes** — paths are resolved against the session's folder first, so
 `.claude//settings.json`, `./.git/hooks/pre-commit` or `../../usr/local/bin/git` meet the same rules
@@ -853,35 +873,37 @@ own files and anything under `~/.ssh`; HIGH for Claude Code hooks, agents, comma
 plugins (and Gemini CLI's and Qwen Code's commands and extensions, a project's `.opencode` or `.amp`
 plugins and `.github/hooks`), `.mcp.json`, git hooks and git config, shell profiles, startup folders
 and LaunchAgents, system files, secrets files (the macOS keychain included), and content that
-contains a private key or invisible characters; MEDIUM for CI workflows, `CLAUDE.md` (and
-`AGENTS.md`, `GEMINI.md`), install scripts (`postinstall`, and a `package.json`'s `prepare`),
-secrets that look hard-coded, and anything outside the project folder; LOW for build files such as
-`package.json`, `Cargo.toml` or a `Dockerfile`. Templates such as `.env.example` don't trigger the
-path rules.
+contains a private key, a reverse shell or invisible characters; MEDIUM for CI workflows,
+`CLAUDE.md` (and `AGENTS.md`, `GEMINI.md`), install scripts (`postinstall`, and a `package.json`'s
+`prepare`), secrets that look hard-coded, and anything outside the project folder; LOW for build
+files such as `package.json`, `Cargo.toml` or a `Dockerfile`. Templates such as `.env.example` don't
+trigger the path rules.
 
-**File reads** — HIGH for secrets (SSH keys, `.env`, credential files, cloud and Kubernetes
-configs, browser cookies and saved logins).
+**File reads** — HIGH for secrets (SSH keys, `.env`, credential files, cloud and Kubernetes configs,
+browser cookies and saved logins), MEDIUM for an agent's settings that may hold its MCP servers'
+keys (`~/.claude.json`, `.cursor/mcp.json`).
 
 **Web** — HIGH for known exfiltration services, MEDIUM for bare IP addresses and very long query
 strings, LOW for plain `http://`.
 
-**MCP tools** — read by the words of the tool's name (after the server's): HIGH when it says
-delete, remove, trash, destroy, drop, purge, wipe, terminate, revoke and the like; MEDIUM when it
-sends, posts, publishes, pushes, creates, updates, uploads, pays, deploys, migrates or runs
-something; LOW otherwise. Its arguments are checked too: a command, a URL, a file path or SQL
-(`DROP TABLE` in an `execute_sql` call is HIGH). A tool Nobi doesn't know is shown and matched
-with all of its arguments.
+**MCP tools** — read by the words of the tool's name (after the server's): HIGH when it says delete,
+remove, trash, destroy, drop, purge, wipe, terminate, revoke and the like; MEDIUM when it sends,
+posts, publishes, pushes, creates, updates, uploads, pays, deploys, migrates or runs something; LOW
+otherwise. Its arguments are checked too: a command, a URL, a file path or SQL (`DROP TABLE`,
+`TRUNCATE users` or an `UPDATE` without a `WHERE` in an `execute_sql` call is HIGH). A tool Nobi
+doesn't know is shown and matched with all of its arguments.
 
 **Invisible characters** — an invisible or direction-changing character is HIGH wherever it is: in
 a command, written content, a file path or glob, a web address or search, or a tool's arguments.
 The few with a job to do (a joiner inside an emoji or a Persian word, an emoji's selector, the
 England, Scotland and Wales flags) are ordinary text.
 
-**Combinations** — a secret and a way out in the same request is CRITICAL, a request that had to be
-cut to fit is HIGH, and so is a command too tangled for the engine to read in full (check all of it
-yourself). These three can't be switched off, not even by switching off the categories that make
-them up; every other category can, in **Settings → Safety → Risk categories**. The same page has a
-tester that scores a request for any tool the way the engine would.
+**Combinations** — a secret and a way out in the same request is CRITICAL, posted or put in an
+address (`curl "https://…/?k=$(cat ~/.ssh/id_rsa)"`), a request that had to be cut to fit is HIGH,
+and so is a command too tangled for the engine to read in full (check all of it yourself). These
+three can't be switched off, not even by switching off the categories that make them up; every other
+category can, in **Settings → Safety → Risk categories**. The same page has a tester that scores a
+request for any tool the way the engine would.
 
 </details>
 

@@ -10,6 +10,55 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
 
 ## [Unreleased]
 
+**What was tested where.** The risk engine alone: its Rust tests on Linux, and every rule below
+against 60,000 commands from tldr pages and the CI scripts of 23 public repositories, before and
+after. 146 of them score higher now, none lower. Each was read, and all but one do what their label
+says; that one is a line of a script that only names `/proc/1/environ`. The card was looked at in the
+browser demo with the engine's findings, in Turkish. The app was not run, and nothing here was run on
+Windows or macOS.
+
+### Security
+Most of these were LOW, which goes through by itself in a trusted project, in a batch or with one
+click; some were MEDIUM, and a few HIGH.
+
+- **A reverse shell is CRITICAL.** `bash -i >& /dev/tcp/…` was LOW; `nc -e /bin/sh …`, a named pipe
+  that ties `sh -i` to `nc`, and Python, Node, Perl, PHP and PowerShell code that ties a shell to a
+  socket were MEDIUM or HIGH. Waiting for a port (`</dev/tcp/localhost/5432`) stays LOW.
+- **`powershell -c "irm … | iex"` is CRITICAL**, as `irm … | iex` was: a quote right after `iex` hid
+  it, and it was MEDIUM.
+- **Code that comes by another road than a web page is downloaded code.** A DNS record
+  (`dig +short TXT … | sh`, `nslookup … | iex`, `Resolve-DnsName`), `finger`, `nc … | sh`, a gist, a
+  line cmd's `for /f` runs. A file cmd runs by its bare name after the download, or through `wscript`,
+  `rundll32` or `msiexec`, and a folder on the internet opened over WebDAV are HIGH.
+- **Tokens a tool prints are secrets.** `gh auth token`, `gcloud auth print-access-token`,
+  `vault kv get`, `kubectl get secret … -o yaml`, `op read` and their kin are HIGH, and CRITICAL when
+  the same command sends them anywhere but to the tool's own service. A secret put in an address
+  counts as sent, though nothing is posted.
+- **Emptying a database is HIGH whatever does it.** `TRUNCATE users` without the word TABLE, `DROP
+  COLUMN`, an `UPDATE` without a `WHERE`, `dropDatabase()`, `deleteMany({})`, and the commands of
+  Supabase, Drizzle, Laravel, Django, Rails, Alembic, Knex, Sequelize, TypeORM, EF Core, Doctrine,
+  Flyway and others — also in the SQL an MCP server is handed.
+- **Asking a web service to delete is HIGH** when it is on another machine: `curl -X DELETE`, a
+  GraphQL mutation that deletes, a POST to `…/delete`. The Railway call an agent deleted a company's
+  production database with in April 2026 (`volumeDelete`) was MEDIUM. A test of your own API on
+  localhost stays LOW.
+- **Cloud deletions through the platforms' own tools are HIGH**: Railway, Fly, Wrangler, Firebase,
+  Supabase, Neon, PlanetScale, Turso, Netlify, DigitalOcean, Hetzner, Pulumi, CDK, OpenTofu,
+  Terragrunt, Helm and others. So are `docker compose down -v` and a push that deletes a shared branch
+  on the remote; `wsl --unregister` is CRITICAL.
+- **A way in that stays is HIGH**: a new user or administrator (`net user … /add`, `New-LocalUser`,
+  `useradd`, `usermod -aG sudo`, `sysadminctl -addUser`), a key on GitHub (`gh ssh-key add`), a new
+  owner of a package (`npm owner add`, `cargo owner --add`).
+- **Taking back what was published is HIGH**, as publishing is: `npm unpublish`, `npm deprecate`,
+  `cargo yank`, `gem yank`, `gh release delete`.
+- **The agents 4.1 added, started without approvals, are HIGH** like the others:
+  `copilot --allow-all-tools`, `cursor-agent --force`, `opencode --auto`,
+  `amp --dangerously-allow-all`, `agy --dangerously-skip-permissions`.
+
+### Fixed
+- A commit message that only names `curl … | bash` is no longer CRITICAL, nor is `echo rm -rf ~`,
+  which only prints; `tldr terraform destroy` opens a help page and is no longer HIGH.
+
 ### Changed
 - **The Homebrew cask** is at 4.1.1 and says `depends_on :macos`. 4.1.1's note named
   `depends_on macos: :big_sur` as the form `brew style` asks for; it is not, `brew style` calls that

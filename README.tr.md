@@ -792,8 +792,8 @@ takibi uykuya geçer.
 | --- | --- | --- |
 | 🟢 **DÜŞÜK** | Belirgin bir şey yok — bu "güvenli" demek *değildir*. | `npm test`, `git status`, `cargo build --release`, `src/main.ts`'yi düzenlemek, `rm old.log` |
 | 🟡 **ORTA** | Bir göz atmaya değer. | `git push origin feature`, `npm i -D left-pad`, `pip install requests`, `gh pr create`, proje klasörü dışına yazmak, `.github/workflows/ci.yml`'yi düzenlemek, `mcp__gmail__send_email` |
-| 🟠 **YÜKSEK** | Bilinçli, görünür ya da geri alması zor. Basılı tutarak izin. | `rm -rf node_modules`, `git push --force`, `git reset --hard`, `npm publish`, `schtasks /create …`, `certutil -urlcache …`, `~/.ssh/id_rsa` ya da `.env` okumak, `.git/hooks/pre-commit` ya da `.mcp.json` yazmak, görünmez Unicode karakterleri |
-| 🔴 **KRİTİK** | Geri dönüşü yok ya da klasik bir saldırı kalıbı. Daha uzun basılı tutma. | `curl … \| bash`, `irm … \| iex`, `powershell -enc …`, `Set-MpPreference -DisableRealtimeMonitoring $true`, `vssadmin delete shadows`, `rm -rf ~`, `gh repo delete`, `~/.claude/settings.json` yazmak, aynı istekte bir sırrı okuyup dışarı göndermek |
+| 🟠 **YÜKSEK** | Bilinçli, görünür ya da geri alması zor. Basılı tutarak izin. | `rm -rf node_modules`, `git push --force`, `git reset --hard`, `npm publish`, `schtasks /create …`, `certutil -urlcache …`, `~/.ssh/id_rsa` ya da `.env` okumak, `gh auth token`, `docker compose down -v`, `curl -X DELETE https://…`, `.git/hooks/pre-commit` ya da `.mcp.json` yazmak, görünmez Unicode karakterleri |
+| 🔴 **KRİTİK** | Geri dönüşü yok ya da klasik bir saldırı kalıbı. Daha uzun basılı tutma. | `curl … \| bash`, `irm … \| iex`, `bash -i >& /dev/tcp/…`, `powershell -enc …`, `Set-MpPreference -DisableRealtimeMonitoring $true`, `vssadmin delete shadows`, `rm -rf ~`, `gh repo delete`, `~/.claude/settings.json` yazmak, aynı istekte bir sırrı okuyup dışarı göndermek |
 
 Linux'ta YÜKSEK ve KRİTİK istekler basılı tutmayla değil, terminalde onaylanır (bkz.
 [Linux](#linux)). İngilizce arayüzde seviyeler LOW, MEDIUM, HIGH ve CRITICAL olarak geçer.
@@ -804,55 +804,75 @@ Linux'ta YÜKSEK ve KRİTİK istekler basılı tutmayla değil, terminalde onayl
 **Komutlar** (Bash ve PowerShell)
 
 - **KRİTİK** — internetten inen kodu doğrudan çalıştırmak (`curl … | sh`, `bash -c "$(curl …)"`,
-  `bash <(curl …)`, `iex (irm …)`); kodlanmış ya da base64 ile gizlenmiş komutlar; Defender'ı ya da
-  güvenlik duvarını kapatmak, gölge kopyaları ya da olay günlüklerini silmek, `bcdedit`; macOS'ta
-  Gatekeeper'ı (`spctl --master-disable`), SIP'i, uygulama güvenlik duvarını ya da karantinayı
-  kapatmak, gizlilik izinlerini sıfırlamak (`tccutil reset`) ya da birleşik günlüğü silmek; diski
-  biçimlendirmek ya da üzerine yazmak (`diskutil erase…` dahil); ev dizinini, bir sürücüyü ya da
-  kökü silmek; bir GitHub deposunu silmek ya da herkese açmak; Claude Code'un izin ya da hook
-  ayarlarını, Codex'in ya da Cursor'un hook ayarlarını Gemini CLI'nin ya da Qwen Code'un
-  ayarlarını, Copilot CLI'nin hook klasörünü, Antigravity'nin `hooks.json` dosyasını ya da Amp'in
-  ya da OpenCode'un eklenti klasörünü değiştirmek;
-  Nobi'nin kendi dosyalarını, programlarını ya da relay'ini değiştirmek — Windows'ta, macOS'ta ve
-  Linux'ta, yazma işini hangi komut yaparsa yapsın; Nobi'nin hook'larını kaldırmak
-  (`nobi --remove-hooks`); SSH `authorized_keys`'e dokunmak.
-- **YÜKSEK** — Nobi'yi kapatmaya ya da kaldırmaya çalışmak; özyinelemeli silme; zorla push,
-  işlenmemiş değişiklikleri atan git komutları (`git restore .`, `git checkout -f`,
-  `git clean --force`) ve geri alınamaz diğer git işlemleri; paket ya da sürüm yayınlamak; `sudo`,
-  `doas`, `pkexec`, `su`, `runas`, `gsudo` ve AppleScript'in `with administrator privileges`'ı;
-  kalıcılık (zamanlanmış görevler, Run anahtarları, servisler, başlangıç klasörleri, cron ve
-  `crontab`, kullanıcı birimleri dahil systemd, LaunchAgents ve LaunchDaemons, oturum açma öğeleri);
-  macOS karantina işaretini kaldırmak (`xattr -d`); macOS anahtar zincirini okumak
-  (`security find-generic-password`, `dump-keychain`); başka pencerelere sahte tıklama ya da tuş
-  gönderen programlar (`xdotool`, `ydotool`, `xte`, `xinput create-master`, XTest ya da uinput
-  yükleyen bir betik); bir ajanı onayları ya da hook'ları kapalı başlatmak
-  (`claude --dangerously-skip-permissions`, `codex --yolo`, `gemini -y`, `qwen -y`) ve bir ajanın komut
-  satırıyla MCP sunucusu eklemek (`claude mcp add`); git'e komutun seçtiği bir programı çalıştırtmak
-  (`git -c diff.external=…`, `git config core.pager …`, `ext::` aktarımı); sahip olduğun tüm
-  süreçlere sinyal göndermek (`kill -1`); `mshta`, `regsvr32 /i:`, `certutil -urlcache` ya da
-  `bitsadmin /transfer` gibi şüpheli yerleşik Windows araçları; PowerShell betik politikasını devre
-  dışı bırakmak; kimlik ve sır dosyaları — bir programa `--env-file` ile yüklenen `.env` dahil
-  (program yüklediğini ekrana yazdırabilir); bilinen veri sızdırma servisleri (paste siteleri, istek
-  yakalayıcılar, tüneller, sohbet webhook'ları); aşırı geniş izinler (`chmod 777`,
-  `icacls … Everyone:F`, `takeown`); bilgisayarı kapatmak ya da yeniden başlatmak; veritabanında
-  veri silen komutlar; ana makineye uzanan konteynerler (`--privileged`, kökün, bir sistem
+  `bash <(curl …)`, `iex (irm …)`, `powershell -c "…"` içinde de) ve web sayfası dışında bir yoldan
+  gelen kodu çalıştırmak: bir DNS kaydı (`dig +short TXT … | sh`, `nslookup … | iex`), `finger`, bir
+  gist, cmd'nin `for /f` döngüsü; ters kabuk, yani kabuğunu uzaktaki birine açmak
+  (`bash -i >& /dev/tcp/…`, `nc -e /bin/sh …`, onu bir sokete bağlayan tek satırlık bir betik);
+  kodlanmış ya da base64 ile gizlenmiş komutlar; Defender'ı ya da güvenlik duvarını kapatmak, gölge
+  kopyaları ya da olay günlüklerini silmek, `bcdedit`; macOS'ta Gatekeeper'ı
+  (`spctl --master-disable`), SIP'i, uygulama güvenlik duvarını ya da karantinayı kapatmak, gizlilik
+  izinlerini sıfırlamak (`tccutil reset`) ya da birleşik günlüğü silmek; diski biçimlendirmek ya da
+  üzerine yazmak (`diskutil erase…` dahil); bir WSL dağıtımını silmek (`wsl --unregister`); ev
+  dizinini, bir sürücüyü ya da kökü silmek; bir GitHub deposunu silmek ya da herkese açmak; Claude
+  Code'un izin ya da hook ayarlarını, Codex'in ya da Cursor'un hook ayarlarını Gemini CLI'nin ya da
+  Qwen Code'un ayarlarını, Copilot CLI'nin hook klasörünü, Antigravity'nin `hooks.json` dosyasını ya
+  da Amp'in ya da OpenCode'un eklenti klasörünü değiştirmek; Nobi'nin kendi dosyalarını,
+  programlarını ya da relay'ini değiştirmek — Windows'ta, macOS'ta ve Linux'ta, yazma işini hangi
+  komut yaparsa yapsın; Nobi'nin hook'larını kaldırmak (`nobi --remove-hooks`); SSH
+  `authorized_keys`'e dokunmak.
+- **YÜKSEK** — Nobi'yi kapatmaya ya da kaldırmaya çalışmak; özyinelemeli silme; zorla push, uzak
+  depodaki ortak bir dalı silen push (`git push origin --delete main`, `--mirror`), işlenmemiş
+  değişiklikleri atan git komutları (`git restore .`, `git checkout -f`, `git clean --force`) ve
+  geri alınamaz diğer git işlemleri; paket ya da sürüm yayınlamak ya da yayınlananı geri çekmek
+  (`npm unpublish`, `cargo yank`, `gh release delete`); `sudo`, `doas`, `pkexec`, `su`, `runas`,
+  `gsudo` ve AppleScript'in `with administrator privileges`'ı; kalıcılık (zamanlanmış görevler, Run
+  anahtarları, servisler, başlangıç klasörleri, cron ve `crontab`, kullanıcı birimleri dahil
+  systemd, LaunchAgents ve LaunchDaemons, oturum açma öğeleri) ve kalıcı erişim vermek
+  (`net user … /add`, `useradd` ya da `usermod -aG sudo` ile yeni kullanıcı ya da yönetici,
+  `gh ssh-key add` ile anahtar, `npm owner add` ile paket sahibi); macOS karantina işaretini
+  kaldırmak (`xattr -d`); macOS anahtar zincirini okumak (`security find-generic-password`,
+  `dump-keychain`); başka pencerelere sahte tıklama ya da tuş gönderen programlar (`xdotool`,
+  `ydotool`, `xte`, `xinput create-master`, XTest ya da uinput yükleyen bir betik); bir ajanı
+  onayları ya da hook'ları kapalı başlatmak (`claude --dangerously-skip-permissions`,
+  `codex --yolo`, `gemini -y`, `qwen -y`, `copilot --allow-all-tools`, `cursor-agent --force`,
+  `opencode --auto`, `amp --dangerously-allow-all`, `agy --dangerously-skip-permissions`) ve bir
+  ajanın komut satırıyla MCP sunucusu eklemek (`claude mcp add`); git'e komutun seçtiği bir programı
+  çalıştırtmak (`git -c diff.external=…`, `git config core.pager …`, `ext::` aktarımı); sahip
+  olduğun tüm süreçlere sinyal göndermek (`kill -1`); `mshta`, `regsvr32 /i:`, `certutil -urlcache`
+  ya da `bitsadmin /transfer` gibi şüpheli yerleşik Windows araçları ve internetteki bir klasörü ağ
+  sürücüsü gibi açmak (`\\host@SSL\…`); PowerShell betik politikasını devre dışı bırakmak; kimlik ve
+  sır dosyaları — bir programa `--env-file` ile yüklenen `.env` dahil (program yüklediğini ekrana
+  yazdırabilir) — ve bir araca yazdırılan anahtar ya da şifreler (`gh auth token`, `vault kv get`,
+  `kubectl get secret … -o yaml`), yalnızca o aracın kendi servisine gitmiyorsa; bilinen veri
+  sızdırma servisleri (paste siteleri, istek yakalayıcılar, tüneller, sohbet webhook'ları); aşırı
+  geniş izinler (`chmod 777`, `icacls … Everyone:F`, `takeown`); bilgisayarı kapatmak ya da yeniden
+  başlatmak; bir veritabanını boşaltmak: SQL ile (`DROP`, `TRUNCATE`, `WHERE`'siz `DELETE` ya da
+  `UPDATE`), bir çatının komutuyla (`rails db:drop`, `artisan migrate:fresh`, `supabase db reset`)
+  ya da `dropDatabase()` ile; ana makineye uzanan konteynerler (`--privileged`, kökün, bir sistem
   klasörünün ya da ev dizininin bağlanması, motorun soketi, eklenen yetkiler ya da ham disklerle
-  Docker, Podman ya da nerdctl) ve Docker temizlikleri; bulutta kaynak silmek (`terraform destroy`,
-  `kubectl delete`, `aws … delete-…` ve benzerleri); GitHub API ile silmek; görünmez ya da yön
-  değiştiren karakterler; uzun boş satır ya da boşluk dizileriyle gözden kaçırılan içerik.
+  Docker, Podman ya da nerdctl), Docker temizlikleri ve `docker compose down -v`; bulutta kaynak
+  silmek (`terraform destroy`, `kubectl delete`, `aws … delete-…` ve platformların kendi araçları:
+  `railway volume delete`, `fly apps destroy`, `wrangler d1 delete` ve benzerleri); başka bir
+  makinedeki web servisinden (`curl -X DELETE`, silen bir GraphQL mutation'ı) ya da GitHub
+  API'sinden silme istemek; görünmez ya da yön değiştiren karakterler; uzun boş satır ya da boşluk
+  dizileriyle gözden kaçırılan içerik.
 - **ORTA** — dışarı veri göndermek (`curl -d`, `nc`, `scp`, uzak bir hedefe `rsync`, FTP,
-  `Send-MailMessage`); ortam değişkenlerini dökmek; kayıt defteri değişiklikleri ve `setx`;
-  süreçleri zorla ya da adıyla sonlandırmak (`kill -9`, `pkill`, `killall`, `taskkill /f`,
-  `Stop-Process`); paket kurmak ya da paket deposundan indirip doğrudan çalıştırmak
-  (`npm i`, `npx -y`, `pip install`, `winget install`, `brew install` …); dinamik kod (`iex`,
-  `eval`, `python -c`, `node -e`, `osascript -e`); `git push`; PR ya da issue açmak, yorum yazmak, gist oluşturmak gibi GitHub'da
-  herkesin göreceği işlemler; Claude Code ayarlarına dokunmak; çok uzun komutlar.
+  `Send-MailMessage`); ortam değişkenlerini dökmek; bir ajanın MCP sunucularının anahtarlarını
+  taşıyabilen ayar dosyası (`~/.claude.json`); adına göre veritabanını sıfırlayan bir betik
+  (`npm run db:reset`); hedefte dosya silen eşitlemeler (`aws s3 sync --delete`); kayıt defteri
+  değişiklikleri ve `setx`; süreçleri zorla ya da adıyla sonlandırmak (`kill -9`, `pkill`,
+  `killall`, `taskkill /f`, `Stop-Process`); paket kurmak ya da paket deposundan indirip doğrudan
+  çalıştırmak (`npm i`, `npx -y`, `pip install`, `winget install`, `brew install` …); dinamik kod
+  (`iex`, `eval`, `python -c`, `node -e`, `osascript -e`); `git push`; PR ya da issue açmak, yorum
+  yazmak, gist oluşturmak gibi GitHub'da herkesin göreceği işlemler; Claude Code ayarlarına
+  dokunmak; çok uzun komutlar.
 - **DÜŞÜK**, bağlam için — ağ erişimi, tek tek dosya silmek ya da taşımak, git geçmişini yeniden
   yazmak.
 
 Komut, içinde kelime aranarak değil komut olarak okunur: `git commit -m "graceful shutdown"`,
 `npm publish --dry-run`, `cat .env.example` ve `curl … | python3 -m json.tool` (indirileni
-çalıştırmıyor, veri olarak okuyor) DÜŞÜK kalır. Dosya yazan bir komut — yönlendirme, `tee`, `cp`,
+çalıştırmıyor, veri olarak okuyor) DÜŞÜK kalır; kendi API'ni denediğin
+`curl -X DELETE http://localhost:3000/…` da öyle. Dosya yazan bir komut — yönlendirme, `tee`, `cp`,
 `curl -o`, `sed -i`, tek satırlık bir betik — o yola yapılan dosya yazımı gibi değerlendirilir.
 
 **Dosya yazma** — yollar önce oturumun klasörüne göre çözülür; böylece `.claude//settings.json`,
@@ -865,36 +885,38 @@ klasörleri, Nobi'nin kendi dosyaları ve `~/.ssh` altındaki her şey için KR�
 agent, komut, skill ve eklentileri (Gemini CLI'nin ve Qwen Code'un komut ve eklentileri, bir
 projenin `.opencode` ya da `.amp` eklentileri ve `.github/hooks` da), `.mcp.json`, git hook'ları ve
 git ayarı, kabuk profilleri, başlangıç klasörleri ve LaunchAgents, sistem dosyaları, sır dosyaları
-(macOS anahtar zinciri dahil) ve özel anahtar ya da görünmez karakter içeren içerik için YÜKSEK; CI
-iş akışları, `CLAUDE.md` (ve `AGENTS.md`, `GEMINI.md`), kurulum betikleri (`postinstall` ve bir
-`package.json`'daki `prepare`), koda gömülmüş görünen sırlar ve proje klasörü dışındaki her şey için
-ORTA; `package.json`, `Cargo.toml` ya da `Dockerfile` gibi build dosyaları için DÜŞÜK.
+(macOS anahtar zinciri dahil) ve özel anahtar, ters kabuk ya da görünmez karakter içeren içerik için
+YÜKSEK; CI iş akışları, `CLAUDE.md` (ve `AGENTS.md`, `GEMINI.md`), kurulum betikleri (`postinstall`
+ve bir `package.json`'daki `prepare`), koda gömülmüş görünen sırlar ve proje klasörü dışındaki her
+şey için ORTA; `package.json`, `Cargo.toml` ya da `Dockerfile` gibi build dosyaları için DÜŞÜK.
 `.env.example` gibi şablonlar yol kurallarını tetiklemez.
 
-**Dosya okuma** — sırlar için YÜKSEK (SSH anahtarları, `.env`, kimlik dosyaları, bulut ve
-Kubernetes ayarları, tarayıcı çerezleri ve kayıtlı girişler).
+**Dosya okuma** — sırlar için YÜKSEK (SSH anahtarları, `.env`, kimlik dosyaları, bulut ve Kubernetes
+ayarları, tarayıcı çerezleri ve kayıtlı girişler), MCP sunucularının anahtarlarını taşıyabilen ajan
+ayarları için ORTA (`~/.claude.json`, `.cursor/mcp.json`).
 
 **Web** — bilinen veri sızdırma servisleri için YÜKSEK, çıplak IP adresleri ve çok uzun sorgu
 dizgileri için ORTA, şifresiz `http://` için DÜŞÜK.
 
-**MCP araçları** — araç adının (sunucu adından sonraki) kelimelerine bakılır: silme, kaldırma,
-çöpe atma, yok etme, düşürme, temizleme, sıfırlama, sonlandırma, iptal gibi bir şey söylüyorsa
-(delete, remove, trash, destroy, drop, purge, wipe, terminate, revoke…) YÜKSEK; bir şey gönderiyor,
+**MCP araçları** — araç adının (sunucu adından sonraki) kelimelerine bakılır: silme, kaldırma, çöpe
+atma, yok etme, düşürme, temizleme, sıfırlama, sonlandırma, iptal gibi bir şey söylüyorsa (delete,
+remove, trash, destroy, drop, purge, wipe, terminate, revoke…) YÜKSEK; bir şey gönderiyor,
 yayınlıyor, itiyor, oluşturuyor, güncelliyor, yüklüyor, ödüyor, dağıtıyor, taşıyor ya da
-çalıştırıyorsa ORTA; gerisi DÜŞÜK. Argümanları da denetlenir: bir komut, bir URL, bir dosya yolu
-ya da SQL (`execute_sql` çağrısındaki `DROP TABLE` YÜKSEK). Nobi'nin tanımadığı bir araç bütün
-argümanlarıyla gösterilir ve eşleştirilir.
+çalıştırıyorsa ORTA; gerisi DÜŞÜK. Argümanları da denetlenir: bir komut, bir URL, bir dosya yolu ya
+da SQL (`execute_sql` çağrısındaki `DROP TABLE`, `TRUNCATE users` ya da `WHERE`'siz bir `UPDATE`
+YÜKSEK). Nobi'nin tanımadığı bir araç bütün argümanlarıyla gösterilir ve eşleştirilir.
 
 **Görünmez karakterler** — görünmez ya da yön değiştiren bir karakter nerede olursa olsun YÜKSEK:
 bir komutta, yazılan içerikte, bir dosya yolunda ya da glob'da, bir web adresinde ya da aramada,
 ya da bir aracın argümanlarında. İşi olan birkaçı (bir emojinin ya da Farsça bir kelimenin içindeki
 birleştirici, bir emojinin seçicisi, İngiltere, İskoçya ve Galler bayrakları) sıradan metindir.
 
-**Birleşimler** — aynı istekte bir sır ve dışarı giden bir yol varsa KRİTİK, sığması için kesilmek
-zorunda kalınan bir istek YÜKSEK; motorun tamamını okuyamayacağı kadar karışık bir komut da YÜKSEK
-(hepsini kendin kontrol et). Bu üçü kapatılamaz, onları oluşturan kategoriler kapatılsa bile; diğer
-bütün kategoriler **Ayarlar → Güvenlik → Risk kategorileri**'nden tek tek kapatılabilir. Aynı
-sayfada, her araç için bir isteği motorun yapacağı gibi puanlayan bir test alanı da var.
+**Birleşimler** — aynı istekte bir sır ve dışarı giden bir yol varsa KRİTİK; sır gövdede de olsa
+adreste de olsa (`curl "https://…/?k=$(cat ~/.ssh/id_rsa)"`). Sığması için kesilmek zorunda kalınan
+bir istek YÜKSEK; motorun tamamını okuyamayacağı kadar karışık bir komut da YÜKSEK (hepsini kendin
+kontrol et). Bu üçü kapatılamaz, onları oluşturan kategoriler kapatılsa bile; diğer bütün
+kategoriler **Ayarlar → Güvenlik → Risk kategorileri**'nden tek tek kapatılabilir. Aynı sayfada, her
+araç için bir isteği motorun yapacağı gibi puanlayan bir test alanı da var.
 
 </details>
 
