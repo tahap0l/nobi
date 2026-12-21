@@ -404,6 +404,28 @@ const COMMAND: MockRule[] = [
     "Installs, or downloads and runs, a package (supply chain)",
     /\b(npm|pnpm|yarn|bun)\s+(i|install|add)\b\s+[^\s-]|\bpip3?\s+install\b|\bcargo\s+install\b|\bnpx\s+(-y\s+)?[a-z@]|\bwinget\s+install\b|\bchoco\s+install\b/i,
   ),
+  // risk.rs reads these three from the commands (`detour.rs`).
+  r(
+    "tunnel",
+    "medium",
+    "Bu bilgisayarı bir tünelle internete açıyor",
+    "Opens this computer to the internet through a tunnel",
+    /\bngrok\s+(http|tcp|tls|start)\b|\bcloudflared\s+tunnel\s+(run|--url)\b|\btailscale\s+funnel\s+(--\S+\s+)*\d|\bcode\s+tunnel\b(?!\s+status)|\blocaltunnel\b|\bssh\s+(-\S+\s+)*-\w*R\s*\d/i,
+  ),
+  r(
+    "detour",
+    "medium",
+    "Kurulumları, API isteklerini veya trafiği başka bir sunucudan geçiriyor",
+    "Sends installs, API requests or traffic through another server",
+    /\b(npm|pnpm|yarn)\s+(config\s+)?set\s+\S*registry\S*\s+https?:\/\/(?!registry\.(npmjs|yarnpkg)|localhost)|\b(anthropic|openai)_base_url=["']?https?:\/\/(?!api\.|localhost|127\.)|--(extra-)?index-url[\s=]https?:\/\/(?!pypi\.org)/i,
+  ),
+  r(
+    "tls_off",
+    "medium",
+    "Sunucunun sertifikasını denetlemiyor (TLS)",
+    "Skips the check of the server's certificate (TLS)",
+    /\bnode_tls_reject_unauthorized=["']?0|\bstrict-ssl\s+false\b|\bhttp\.sslverify[\s=]false\b|\bcurl\s[^\n;&|]*(\s-k|--insecure)\b(?![^\n;&|]*(localhost|127\.))|--no-check-certificate\b/i,
+  ),
   r(
     "dynamic_exec",
     "medium",

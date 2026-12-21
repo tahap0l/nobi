@@ -4371,7 +4371,7 @@ fn system_unit(s: &Simple, c: &Cmd) -> bool {
 
 /// git's subcommand and the words after it, past git's own options
 /// (`git -C repo -c k=v commit`).
-fn git_sub(args: &[String]) -> Option<(&str, &[String])> {
+pub fn git_sub(args: &[String]) -> Option<(&str, &[String])> {
     let mut i = 0;
     while let Some(a) = args.get(i) {
         if !a.starts_with('-') {
@@ -5432,7 +5432,7 @@ pub fn tool(c: &Cmd) -> String {
 
 /// The values of an option, `--name value` or `--name=value`; with `many`,
 /// every word up to the next option (`--allowedTools Read Bash`).
-fn values_of<'a>(args: &'a [String], names: &[&str], many: bool) -> Vec<&'a str> {
+pub fn values_of<'a>(args: &'a [String], names: &[&str], many: bool) -> Vec<&'a str> {
     let mut out = Vec::new();
     for (i, a) in args.iter().enumerate() {
         if names.contains(&a.as_str()) {
@@ -5598,7 +5598,7 @@ fn git_enables_ext(key: &str, value: &str) -> bool {
 }
 
 /// The `-c key=value` pairs among git's own options (before its subcommand).
-fn git_c_pairs(opts: &[String]) -> Vec<(&str, &str)> {
+pub fn git_c_pairs(opts: &[String]) -> Vec<(&str, &str)> {
     let mut pairs = Vec::new();
     let mut i = 0;
     while let Some(a) = opts.get(i) {
@@ -5626,7 +5626,7 @@ fn git_ext_enabled(opts: &[String]) -> bool {
 /// The key and value `git config` sets: `git config [--global] key value` and
 /// git 2.46's `git config set [--global] key value`. Reading, listing,
 /// unsetting and editing set nothing.
-fn git_config_sets(rest: &[String]) -> Option<(&str, &str)> {
+pub fn git_config_sets(rest: &[String]) -> Option<(&str, &str)> {
     let mut words = rest;
     match words.first().map(String::as_str) {
         Some("set") => words = &words[1..],

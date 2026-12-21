@@ -26,6 +26,7 @@ use serde_json::Value;
 
 use crate::i18n;
 
+mod detour;
 pub mod packages;
 mod reach;
 #[cfg(test)]
@@ -368,6 +369,16 @@ const L_ACCESS: Label = (
     "Kalıcı erişim veriyor (kullanıcı, yönetici hakkı, anahtar)",
     "Gives lasting access (a user, administrator rights, a key)",
 );
+const L_TUNNEL: Label =
+    ("Bu bilgisayarı bir tünelle internete açıyor", "Opens this computer to the internet through a tunnel");
+const L_SHARED_TERMINAL: Label =
+    ("Bu bilgisayarda bir terminali başkalarına açıyor", "Opens a terminal on this computer to others");
+const L_DETOUR: Label = (
+    "Kurulumları, API isteklerini veya trafiği başka bir sunucudan geçiriyor",
+    "Sends installs, API requests or traffic through another server",
+);
+const L_NO_CERTIFICATE: Label =
+    ("Sunucunun sertifikasını denetlemiyor (TLS)", "Skips the check of the server's certificate (TLS)");
 const L_API_DELETE: Label = ("Bir web servisine silme isteği gönderiyor", "Asks a web service to delete something");
 const L_GH_API_DELETE: Label = ("GitHub API ile silme", "Deletes through the GitHub API");
 const L_EXFIL: Label = ("Dışarıya veri gönderiyor", "Sends data out");
@@ -1203,6 +1214,14 @@ const DETECTORS: &[Detector] = &[
     detector("api_delete", High, L_API_DELETE, reach::deletes_over_http),
     detector("publish", High, L_WITHDRAW, reach::withdraws_release),
     detector("persistence", High, L_ACCESS, reach::gives_access),
+    // `tmate`, `ttyd bash`: a terminal for whoever has the link.
+    detector("tunnel", High, L_SHARED_TERMINAL, detour::shares_terminal),
+    // `ngrok http 3000`, `cloudflared tunnel run`, `ssh -R …`.
+    detector("tunnel", Medium, L_TUNNEL, detour::opens_tunnel),
+    // `npm config set registry …`, `ANTHROPIC_BASE_URL=…`, a proxy.
+    detector("detour", Medium, L_DETOUR, detour::goes_through_another),
+    // `curl -k`, `NODE_TLS_REJECT_UNAUTHORIZED=0`, `http.sslVerify false`.
+    detector("tls_off", Medium, L_NO_CERTIFICATE, detour::skips_certificates),
     detector("gh_api_delete", High, L_GH_API_DELETE, reach::deletes_over_github_graphql),
 ];
 

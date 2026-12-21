@@ -358,6 +358,7 @@ fn starter(written: &str) -> Option<Spec> {
 const PIP_VALUED: &[&str] = &[
     "-r",
     "--requirement",
+    "--group",
     "-c",
     "--constraint",
     "-e",

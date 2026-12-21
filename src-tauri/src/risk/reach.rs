@@ -16,7 +16,7 @@ use regex::Regex;
 use super::shell::{self, base_name, Cmd, Pipeline, Simple};
 
 /// A pattern in any case, with word boundaries in ASCII as risk.rs has them.
-fn re(pattern: &str) -> Regex {
+pub fn re(pattern: &str) -> Regex {
     Regex::new(&format!("(?i){}", super::ascii_boundaries(pattern))).expect("bad pattern")
 }
 
@@ -112,7 +112,7 @@ pub fn code_opens_shell(code: &str) -> Option<&str> {
 }
 
 /// The program an interpreter is handed in the command itself.
-fn program(s: &Simple, c: &Cmd) -> Option<String> {
+pub fn program(s: &Simple, c: &Cmd) -> Option<String> {
     match c.name.as_str() {
         "awk" | "gawk" | "mawk" | "nawk" => shell::awk_program(c.args).map(str::to_string),
         "lua" | "luajit" => c.args.iter().position(|a| a == "-e").and_then(|i| c.args.get(i + 1)).cloned(),
@@ -173,7 +173,7 @@ pub fn runs_received_text(pipes: &[Pipeline]) -> Option<String> {
 
 /// The host an address names, in lower case; None when it is not spelled out
 /// (`$API/items`). `:3000/x` is HTTPie's for this computer.
-fn host_of(address: &str) -> Option<String> {
+pub fn host_of(address: &str) -> Option<String> {
     let a = address.trim_matches(['"', '\'']);
     let rest = a.split_once("://").map_or(a, |(_, rest)| rest);
     if rest.starts_with(['$', '%', '{', '`']) {
@@ -200,9 +200,9 @@ pub fn is_local(host: &str) -> bool {
 
 /// A request a command line client makes.
 #[derive(Default)]
-struct Request {
+pub struct Request {
     method: String,
-    addresses: Vec<String>,
+    pub addresses: Vec<String>,
     /// It has a body, so it is a POST when no method is named.
     sends: bool,
 }
@@ -286,7 +286,7 @@ fn curl_request(args: &[String]) -> Request {
 
 /// The request `c` makes, when it is a web client this module knows: curl,
 /// wget, HTTPie and xh, PowerShell's Invoke-WebRequest and Invoke-RestMethod.
-fn request(c: &Cmd) -> Option<Request> {
+pub fn request(c: &Cmd) -> Option<Request> {
     let args = c.args;
     let mut q = match c.name.as_str() {
         "curl" => curl_request(args),
