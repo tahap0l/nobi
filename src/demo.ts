@@ -671,6 +671,15 @@ export function runDemo(island: Island, name: string) {
       sessions(island);
       approval(island, "r1", "b", "mcp__github__create_issue", mcpChanged());
       break;
+    case "phone":
+      // Answered on the phone a moment later: the card goes, the timeline says so.
+      sessions(island);
+      approval(island, "r1", "a", "Bash", medium());
+      window.setTimeout(() => {
+        island.answeredOnPhone("r1", false);
+        island.showSession("a");
+      }, 1200);
+      break;
     case "write":
       sessions(island);
       approval(island, "r1", "a", "Write", write());

@@ -49,6 +49,7 @@ import type {
   CategoryInfo,
   Evaluation,
   HotkeyStatus,
+  PhoneStatus,
   RiskAssessment,
   RiskFinding,
   RiskLevel,
@@ -1688,6 +1689,14 @@ export function createMockApi(): Api {
       .join(" ");
   };
   let mockOpenAiKeyStored = false;
+  /** ?phone=on: a phone is connected; ?phone=pairing: it waits for the code; ?phone=blocked…: something is wrong. */
+  const phoneParam = q.get("phone");
+  const mockPhone: PhoneStatus = {
+    bot: phoneParam && phoneParam !== "pairing" ? "my_nobi_bot" : null,
+    name: phoneParam && phoneParam !== "pairing" ? "Deniz" : null,
+    pairing: phoneParam === "pairing" ? { bot: "my_nobi_bot", code: "482913", seconds: 300 } : null,
+    trouble: phoneParam && !["on", "pairing"].includes(phoneParam) ? phoneParam : null,
+  };
   /** ?agentStale=codex,cursor,gemini,qwen: these agents' entries are out of date (Codex's and Cursor's run Nöbetçi's relay). */
   const staleAgents = (q.get("agentStale") ?? "").split(",");
   /** ?agentsLost=codex,cursor: the move from Nöbetçi took these connections out. */
@@ -1839,6 +1848,7 @@ export function createMockApi(): Api {
     ...DEFAULT_SETTINGS,
     language: pref,
     onboarded: q.get("fresh") !== "1",
+    phoneApprovals: phoneParam !== null && phoneParam !== "pairing",
     hooksInstalled: true,
     denyReasons: DENY_REASONS[lang0],
     rules: [
@@ -2123,6 +2133,22 @@ export function createMockApi(): Api {
     deleteOpenAiKey: async () => {
       mockOpenAiKeyStored = false;
     },
+    phoneStatus: async () => ({ ...mockPhone }),
+    phoneConnect: async (token: string) => {
+      await delay(400);
+      if (!/^\d{5,20}:[\w-]{20,100}$/.test(token.trim())) throw new Error("shape");
+      mockPhone.pairing = { bot: "my_nobi_bot", code: "482913", seconds: 300 };
+      return { ...mockPhone };
+    },
+    phoneCancel: async () => {
+      mockPhone.pairing = null;
+      return { ...mockPhone };
+    },
+    phoneDisconnect: async () => {
+      mockPhone.bot = mockPhone.name = mockPhone.trouble = null;
+      return { ...mockPhone };
+    },
+    phoneTest: async () => void (await delay(300)),
     hooksPreview: async (install: boolean): Promise<HookPreview> => {
       await delay(120);
       if (install && relayMissing) throw new Error("relay_missing");

@@ -1,7 +1,7 @@
 // Güvenlik: the auto-allow ceiling, a live "try the risk engine" box that
 // evaluates with the unsaved settings, hold durations, the physical-click guard,
-// the package check and risk categories. The ceiling, hold and guard controls
-// are shared with the first-run wizard.
+// the package check, the phone (phone.ts) and risk categories. The ceiling, hold
+// and guard controls are shared with the first-run wizard.
 
 import type { CategoryInfo, Evaluation, RiskLevel } from "../../core/bridge";
 import { HOLD_CRITICAL_MAX_MS, HOLD_MAX_MS, HOLD_MIN_MS, type Settings } from "../../core/settings-model";
@@ -12,6 +12,7 @@ import { cache, ceilingLabel, loadCategories } from "../data";
 import { t, tn } from "../i18n";
 import { icon } from "../icons";
 import { app, devParam, rerender, type Tab } from "../nav";
+import { loadPhone, phoneCard } from "../phone";
 import { settings, update } from "../store";
 import { TESTER_TOOLS, buildInput, evaluationView, toolHint, type TesterTool } from "../tester";
 import {
@@ -640,6 +641,7 @@ function render(): HTMLElement {
     holdCard(),
     guardCard(),
     packageCard(),
+    phoneCard(),
     categoriesCard(),
   );
 }
@@ -658,6 +660,7 @@ export const guvenlikTab: Tab = {
       rerender("guvenlik");
     }
     if (!cache.categories) void loadCategories().then(() => rerender("guvenlik"));
+    void loadPhone();
     // Settings (or the language) may have changed; re-evaluate what is in the box.
     if (tester.target.trim()) runTester();
   },

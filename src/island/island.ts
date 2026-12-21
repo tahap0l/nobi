@@ -165,6 +165,10 @@ export class Island {
     void onEvent<{ requestId?: string }>("approval-gone", (p) => {
       if (typeof p?.requestId === "string") this.dropApproval(p.requestId, t("out.gone"));
     });
+    // The connected phone answered it (src-tauri/src/phone.rs).
+    void onEvent<{ requestId?: string; decision?: string }>("approval-answered", (p) => {
+      if (typeof p?.requestId === "string") this.answeredOnPhone(p.requestId, p.decision !== "allow");
+    });
   }
 
   /**
@@ -836,6 +840,17 @@ export class Island {
         this.finishApproval(requestId, note, { counted: denied ? "denied" : "approved" }, opts.via !== "hotkey");
       })
       .catch((err: unknown) => this.decisionFailed(requestId, err));
+  }
+
+  /** Its card goes, and the timeline says where the answer came from. */
+  answeredOnPhone(requestId: string, denied: boolean) {
+    const a = State.approvals.find((x) => x.requestId === requestId);
+    if (!a) return;
+    if (!denied) expectResult(a);
+    this.react(denied ? "deny" : "approve");
+    this.finishApproval(requestId, t(denied ? "out.deniedPhone" : "out.allowedPhone"), {
+      counted: denied ? "denied" : "approved",
+    });
   }
 
   /** A question answered or a plan approved / sent back from its card. */

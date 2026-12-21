@@ -930,8 +930,31 @@ textarea.input {
 .prompt-key-controls .input {
   flex: 1;
 }
-.prompt-privacy-card .notice + .notice {
+.prompt-privacy-card .notice + .notice,
+.card-phone .notice + .notice {
   margin-top: 8px;
+}
+.phone-steps {
+  margin: 0 0 12px;
+  padding-inline-start: 20px;
+  display: grid;
+  gap: 6px;
+}
+.phone-pairing {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.phone-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 12px;
+}
+.phone-code {
+  font-size: 28px;
+  letter-spacing: 0.08em;
+  user-select: all;
 }
 @media (max-width: 720px) {
   .prompt-top-grid {

@@ -102,6 +102,11 @@ commands.allow = [
   "openai_api_key_status",
   "set_openai_api_key",
   "delete_openai_api_key",
+  "phone_status",
+  "phone_connect",
+  "phone_cancel",
+  "phone_disconnect",
+  "phone_test",
 ]
 
 [[permission]]

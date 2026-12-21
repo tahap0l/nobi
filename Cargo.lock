@@ -2519,6 +2519,7 @@ dependencies = [
  "base64 0.23.1",
  "block2",
  "dbus",
+ "getrandom 0.4.3",
  "keyring",
  "libc",
  "objc2",

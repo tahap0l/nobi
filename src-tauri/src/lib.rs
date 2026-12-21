@@ -26,6 +26,7 @@ mod mac_panel;
 mod mcp;
 mod migrate;
 mod packages;
+mod phone;
 mod pipe;
 mod prompts;
 mod quiet;
@@ -1625,6 +1626,11 @@ pub fn run() {
             buddy::buddy_resize_by,
             buddy::buddy_ready,
             buddy::buddy_redraw,
+            phone::phone_status,
+            phone::phone_connect,
+            phone::phone_cancel,
+            phone::phone_disconnect,
+            phone::phone_test,
             assistant::assistant_open,
             assistant::assistant_ask,
             assistant::assistant_apps,
@@ -1656,6 +1662,7 @@ pub fn run() {
             }
 
             let handle = app.handle().clone();
+            app.manage(phone::Phone::new(handle.clone()));
             tray::build(&handle)?;
             // The island's webview exists already (tauri.conf.json); these two
             // ask for its browser arguments: see create_settings_window.
@@ -1895,6 +1902,11 @@ mod tests {
             | "openai_api_key_status"
             | "set_openai_api_key"
             | "delete_openai_api_key"
+            | "phone_status"
+            | "phone_connect"
+            | "phone_cancel"
+            | "phone_disconnect"
+            | "phone_test"
             | "save_settings" => SETTINGS,
             "buddy_resize_by" | "buddy_open_island" | "buddy_ready" | "buddy_redraw" => BUDDY,
             // No page calls it; the tray quits.

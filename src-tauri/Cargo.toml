@@ -31,6 +31,8 @@ regex = "1"
 # Both already in the tree: whether an MCP server is still what it was (mcp.rs),
 # and Codex's configuration, which defines its servers.
 sha2 = "0.10"
+# In the tree as well: the words that make a phone's buttons work once (phone.rs).
+getrandom = "0.4"
 toml = { version = "1", default-features = false, features = ["std", "parse", "serde"] }
 reqwest = { version = "0.13", default-features = false, features = ["gzip", "json", "rustls", "system-proxy"] }
 # The island's system card: CPU and memory load.

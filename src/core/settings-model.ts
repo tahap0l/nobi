@@ -87,6 +87,10 @@ export interface Settings {
   inputGuard: boolean;
   /** Ask npm, PyPI and crates.io (and OSV) about the packages a request installs. Off by default. */
   packageCheck: boolean;
+  /** Send requests nobody answers here to the connected phone. Connecting one switches it on. */
+  phoneApprovals: boolean;
+  /** How long a request waits here alone before it goes there, seconds (5–60). */
+  phoneAfterSecs: number;
   autoAllowMax: "none" | "low" | "medium";
   disabledCategories: string[];
   rules: UserRule[];
@@ -194,6 +198,8 @@ export const DEFAULT_SETTINGS: Settings = {
   holdCriticalMs: 2400,
   inputGuard: true,
   packageCheck: false,
+  phoneApprovals: false,
+  phoneAfterSecs: 20,
   autoAllowMax: "low",
   disabledCategories: [],
   rules: [],

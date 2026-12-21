@@ -564,6 +564,22 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         );
     }
     let _ = app.emit_to(WINDOW_LABEL, "hook", payload);
+    // The connected phone hears of it too, when nobody answers it here first.
+    let phone = crate::phone::offer(
+        &app,
+        &settings,
+        &crate::phone::Asked {
+            id: &id,
+            agent: &agent,
+            project: &entry.project,
+            tool: &tool,
+            input: &input,
+            kind,
+            risk: a,
+            engine_level: eval.engine_level,
+            truncated,
+        },
+    );
 
     let outcome = wait_or_gone(&id, &mut pipe, &mut rx, DECISION_TIMEOUT.saturating_sub(spent)).await;
     forget(&app, &id);
@@ -612,6 +628,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         }
     }
     pipe.close().await;
+    phone.over(&entry.decision, &entry.by);
     record(&app, &settings, entry);
 }
 
@@ -639,6 +656,9 @@ const UNDELIVERED_EVENT: &str = "approval-undelivered";
 /// What the island is told when the agent stopped waiting for a request, so
 /// its card goes.
 const GONE_EVENT: &str = "approval-gone";
+
+/// What the island is told when the phone answered a request, so its card goes.
+const PHONE_EVENT: &str = "approval-answered";
 
 /// Which request an event to the island is about.
 fn request_notice(request_id: &str) -> Value {
@@ -1186,6 +1206,10 @@ fn resolve(
         // allow from the island stands, click, hold or key alike: the request
         // is decided in the terminal.
         ("allow" | "allow_confirmed", _) if level >= Level::High && !holds => Err("terminal_only"),
+        // The phone has no button to hold and shows less than the card, so it
+        // allows up to medium, as scored now and as the engine scored it.
+        ("allow", "phone") if level <= Level::Medium && engine_level <= Level::Medium => Ok("allow"),
+        ("allow" | "allow_confirmed", "phone") => Err("computer_only"),
         // Keystrokes can be synthesised by any program and cannot be told apart
         // from real ones, so the allow hotkey only ever covers low risk — low as
         // scored now and as the engine scored it before a rule calmed it down.
@@ -1438,6 +1462,38 @@ pub fn answer(app: &AppHandle, request_id: &str, c: Choice) -> Result<(), String
         false,
     );
     Ok(())
+}
+
+/// An answer from the connected phone (`phone.rs`, which made sure who sent it).
+/// It needs no press on this computer: no program here can make one of these.
+/// What it may allow is less instead (`resolve`), and a question or a plan it
+/// cannot answer at all.
+pub fn answer_from_phone(app: &AppHandle, request_id: &str, allow: bool) -> Result<(), &'static str> {
+    let (level, engine_level, kind) = {
+        let pending = app.state::<Pending>();
+        let map = pending.0.lock().unwrap();
+        map.get(request_id).map(|w| (w.level, w.engine_level, w.kind)).ok_or("not_pending")?
+    };
+    if kind != "permission" {
+        return Err("computer_only");
+    }
+    let asked = if allow { "allow" } else { "deny" };
+    let decision =
+        resolve(asked, level, engine_level, "phone", inputguard::vouches_for_holds()).inspect_err(|why| {
+            log::line(format!("decision id={request_id} from the phone rejected: {why}"));
+        })?;
+    let (reply, message) = if decision == "allow" {
+        (json!({ "behavior": "allow" }), String::new())
+    } else {
+        let message = pick(DEFAULT_DENY.0, DEFAULT_DENY.1).to_string();
+        (deny_reply(&message, false), message)
+    };
+    // Said first: the agent's next event must not reach the island before this.
+    let mut notice = request_notice(request_id);
+    notice["decision"] = json!(decision);
+    let _ = app.emit_to(WINDOW_LABEL, PHONE_EVENT, notice);
+    let answer = Answer { reply: reply.to_string(), decision, by: "phone", message };
+    send(app, request_id, Reply::Decision(answer), false).then_some(()).ok_or("not_pending")
 }
 
 /// Whether "Deny and stop" can end the agent's turn: Claude Code's hooks can
@@ -1868,6 +1924,18 @@ mod tests {
         // "git push" → low must not let `git push --force` through on a keystroke.
         assert_eq!(resolve("allow", Low, High, "hotkey", HOLDS), Err("hotkey_low_only"));
         assert_eq!(resolve("allow", Low, Medium, "hotkey", HOLDS), Err("hotkey_low_only"));
+        // The phone: up to medium, whatever a rule made of it, and any deny.
+        for holds in [true, false] {
+            assert_eq!(resolve("allow", Low, Medium, "phone", holds), Ok("allow"));
+            assert_eq!(resolve("allow", Medium, Medium, "phone", holds), Ok("allow"));
+            assert_eq!(resolve("deny", Critical, Critical, "phone", holds), Ok("deny"));
+            for (level, engine) in [(High, High), (Medium, High), (High, Medium), (Critical, Critical), (Low, Critical)]
+            {
+                assert!(resolve("allow", level, engine, "phone", holds).is_err(), "{level:?} {engine:?}");
+                assert!(resolve("allow_confirmed", level, engine, "phone", holds).is_err(), "{level:?} {engine:?}");
+            }
+            assert!(resolve("allow_confirmed", Low, Low, "phone", holds).is_err());
+        }
     }
 
     /// D23 / C-25: where the guard cannot vouch for a hold (Linux), nothing

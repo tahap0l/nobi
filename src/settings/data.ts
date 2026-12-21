@@ -60,7 +60,7 @@ export function outcomeLabel(o: Evaluation["outcome"]): string {
 }
 
 /**
- * Who decided (audit.rs `by`): user, hotkey, batch, rule, trusted, session,
+ * Who decided (audit.rs `by`): user, hotkey, batch, phone, rule, trusted, session,
  * timeout, terminal, paused, busy, unseen, resolved — undelivered, an answer
  * given here that never reached Claude Code (the request had already ended) —
  * and, for a request handed back or left undecided, what took it over instead
@@ -72,6 +72,7 @@ export const BY_KEYS = [
   "user",
   "hotkey",
   "batch",
+  "phone",
   "rule",
   "trusted",
   "session",
