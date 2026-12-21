@@ -147,6 +147,14 @@ const COMMAND: MockRule[] = [
     "Runs an obfuscated (base64-encoded) command",
     /(powershell|pwsh)(\.exe)?\b[^\n]*\s-(e|ec|enc|encodedcommand)\s+[a-z0-9+/=]{16,}/i,
   ),
+  // risk.rs reads the programs and the code that do this (`reach::opens_reverse_shell`).
+  r(
+    "reverse_shell",
+    "critical",
+    "Bu bilgisayarın kabuğunu uzaktaki birine açıyor (ters kabuk)",
+    "Hands this computer's shell to someone elsewhere (reverse shell)",
+    /\b(ba|z|da|k|a)?sh(\s+-\w+)*\s+\d*(>&|&>|<>|<|>)\s*["']?\/dev\/(tcp|udp)\/|\b(nc|ncat|netcat)\b[^\n;&|]*\s(-\w*e\s*|--(sh-)?exec[\s=])["']?(\/\w+)*\/?(ba|z|da|k|a)?sh\b/i,
+  ),
   r(
     "security_tamper",
     "critical",
@@ -216,7 +224,7 @@ const COMMAND: MockRule[] = [
     "high",
     "Paket veya sürüm yayınlıyor (herkese açık)",
     "Publishes a package or release (public)",
-    /\b(npm|pnpm|yarn|bun)(\s+-\S+(\s+[^-\s]\S*)?)*\s+(npm\s+)?publish\b|\bcargo(\s+(\+\S+|-\S+(\s+[^-\s]\S*)?))*\s+publish\b|\b(lerna|changeset)\s+publish\b|twine\s+upload|gh\s+release\s+create|docker\s+push/i,
+    /\b(npm|pnpm|yarn|bun)(\s+-\S+(\s+[^-\s]\S*)?)*\s+(npm\s+)?publish\b|\bcargo(\s+(\+\S+|-\S+(\s+[^-\s]\S*)?))*\s+publish\b|\b(lerna|changeset)\s+publish\b|twine\s+upload|gh\s+release\s+(create|delete)|docker\s+push|\b(npm|pnpm|yarn|bun)\s+(unpublish|deprecate)\b|\b(cargo|gem)\s+yank\b/i,
   ),
   r(
     "privilege",
@@ -230,7 +238,7 @@ const COMMAND: MockRule[] = [
     "high",
     "Kalıcılık: açılışta otomatik çalışacak bir şey kuruyor",
     "Persistence: installs something that runs at startup",
-    /schtasks(\.exe)?\s+\/create|register-scheduledtask|\\currentversion\\run(once)?\b|\bnew-service\b|systemctl\s+enable/i,
+    /schtasks(\.exe)?\s+\/create|register-scheduledtask|\\currentversion\\run(once)?\b|\bnew-service\b|systemctl\s+enable|\bnet(\.exe)?\s+(user|localgroup)\s[^\n;&|]*\/add\b|\bnew-localuser\b|\buseradd\s+[^\n;&|]*\w|\bgh\s+ssh-key\s+add\b|\bnpm\s+owner\s+add\b/i,
   ),
   r(
     "git_hooks",
@@ -295,21 +303,29 @@ const COMMAND: MockRule[] = [
     "high",
     "Veritabanında veri siliyor",
     "Deletes data in a database",
-    /\bdrop\s+(table|database|schema)\b|\btruncate\s+table\b|\bflushall\b|prisma\s+migrate\s+reset/i,
+    /\bdrop\s+(table|database|schema)\b|\b(psql|mysql|mariadb|sqlite3)\b[^\n]*\btruncate\s+\w|\btruncate\s+table\b|\bflushall\b|prisma\s+migrate\s+reset|\bsupabase\s+db\s+reset\b|\bartisan\s+migrate:fresh\b|\bdropdatabase\s*\(/i,
   ),
   r(
     "docker",
     "high",
     "Tehlikeli Docker işlemi",
     "Dangerous Docker operation",
-    /\b(docker|podman|nerdctl)\b[^\n;&|]*\b(run|create|exec)\b[^\n;&|]*(--privileged\b|\s(-v|--volume)[\s=]+["']?(\/|~|\$home)["']?:|docker\.sock|--(pid|userns)[= ]host|--cap-add[= ]\S*(all|sys_admin))|docker\s+system\s+prune\b[^\n]*\s-a/i,
+    /\b(docker|podman|nerdctl)\b[^\n;&|]*\b(run|create|exec)\b[^\n;&|]*(--privileged\b|\s(-v|--volume)[\s=]+["']?(\/|~|\$home)["']?:|docker\.sock|--(pid|userns)[= ]host|--cap-add[= ]\S*(all|sys_admin))|docker\s+system\s+prune\b[^\n]*\s-a|\bdocker(\s+|-)compose\b[^\n;&|]*\sdown\b[^\n;&|]*\s(-v|--volumes)\b/i,
   ),
   r(
     "cloud_delete",
     "high",
     "Bulutta kaynak siliyor",
     "Deletes cloud resources",
-    /\b(aws|az|gcloud)\b[^\n]*\b(delete|rm|remove|destroy)\b|terraform\s+destroy/i,
+    /\b(aws|az|gcloud|railway|fly|flyctl|wrangler|firebase|vercel|netlify|heroku|doctl)\b[^\n;&|]*[\s:](delete|rm|remove|destroy)\b|\b(terraform|tofu|pulumi|cdk)\s+destroy\b/i,
+  ),
+  // risk.rs leaves requests to this computer out and reads GraphQL mutations too (`reach::deletes_over_http`).
+  r(
+    "api_delete",
+    "high",
+    "Bir web servisine silme isteği gönderiyor",
+    "Asks a web service to delete something",
+    /\bcurl\b[^\n;&|]*\s(-X\s*|--request[\s=])["']?DELETE\b[^\n;&|]*https:\/\/|\bcurl\b[^\n;&|]*https:\/\/[^\n;&|]*\s(-X\s*|--request[\s=])["']?DELETE\b|\bmutation\b[^\n]*\w*Delete\w*\s*\(/i,
   ),
   r(
     "gh_api_delete",
