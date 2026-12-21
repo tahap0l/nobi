@@ -10,12 +10,17 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
 
 ## [Unreleased]
 
+## [4.1.2] - 2026-12-22
+
+This release changes only how Nobi scores a request. Update if you let LOW requests through by
+themselves in a trusted project: some attacks and data losses scored LOW until now.
+
 **What was tested where.** The risk engine alone: its Rust tests on Linux, and every rule below
 against 60,000 commands from tldr pages and the CI scripts of 23 public repositories, before and
 after. 146 of them score higher now, none lower. Each was read, and all but one do what their label
 says; that one is a line of a script that only names `/proc/1/environ`. The card was looked at in the
-browser demo with the engine's findings, in Turkish. The app was not run, and nothing here was run on
-Windows or macOS.
+browser demo with the engine's findings, in Turkish. The app itself was not run, and nothing here was
+run on Windows or macOS beyond CI's builds and tests.
 
 ### Security
 Most of these were LOW, which goes through by itself in a trusted project, in a batch or with one
@@ -2081,7 +2086,8 @@ requests, approval payloads that are never cut silently, and a Turkish-only inte
 pipe relay, the reviewed-diff hook installer and the island window were adapted from MIT-licensed
 code (see NOTICE.md). Everything they had, and much more, shipped publicly in 0.2.0.
 
-[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.1.1...HEAD
+[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.1.2...HEAD
+[4.1.2]: https://github.com/tahap0l/nobi/compare/v4.1.1...v4.1.2
 [4.1.1]: https://github.com/tahap0l/nobi/compare/v4.1.0...v4.1.1
 [4.1.0]: https://github.com/tahap0l/nobi/compare/v4.0.0...v4.1.0
 [4.0.0]: https://github.com/tahap0l/nobi/compare/v3.1.0...v4.0.0
