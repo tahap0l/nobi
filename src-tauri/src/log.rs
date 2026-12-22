@@ -6,41 +6,90 @@
 // log is still written and says so (`settings::tighten`); where it cannot be
 // written at all, the line goes to stderr, so a failure is never silent.
 
+//
+// Lines are written by a thread of their own: whoever has something to say may
+// be the main thread, which every window waits for, and never waits for a disk.
+
 use std::io::Write;
 use std::path::Path;
-use std::sync::{Mutex, PoisonError};
+use std::sync::{mpsc, Mutex, PoisonError};
+use std::time::Duration;
 
 use crate::settings;
 
-/// One line at a time, the size check and the fresh start included: lines come
-/// from many threads (a relay connection each, the windows, the hotkeys, the
-/// click guard), and a fresh start must not delete a file another thread has
-/// just opened. Never log while holding it.
+/// One line at a time, the size check and the fresh start included: a fresh
+/// start must not delete a file another thread has just opened. Never log
+/// while holding it.
 static LOCK: Mutex<()> = Mutex::new(());
 
 /// Past this size the log starts afresh, so it never grows for good.
 const MAX_LEN: u64 = 1_000_000;
 
+enum Entry {
+    Line(String),
+    /// Everything before this is in the file: tell whoever asked.
+    Done(mpsc::Sender<()>),
+}
+
+static WRITER: Mutex<Option<mpsc::Sender<Entry>>> = Mutex::new(None);
+
 pub fn line(message: impl AsRef<str>) {
-    let stamp = crate::sys::local_time().stamp();
-    let message = message.as_ref();
+    send(Entry::Line(format!("{} {}", crate::sys::local_time().stamp(), message.as_ref())));
+}
+
+/// Nobi is about to end: what was said is in the file first.
+pub fn finish() {
+    let (tx, rx) = mpsc::channel();
+    send(Entry::Done(tx));
+    let _ = rx.recv_timeout(Duration::from_secs(2));
+}
+
+fn send(entry: Entry) {
+    let mut writer = WRITER.lock().unwrap_or_else(PoisonError::into_inner);
+    let entry = match writer.as_ref() {
+        Some(tx) => match tx.send(entry) {
+            Ok(()) => return,
+            Err(mpsc::SendError(entry)) => entry,
+        },
+        None => entry,
+    };
+    let (tx, rx) = mpsc::channel::<Entry>();
+    let started = std::thread::Builder::new().name("nobi-log".into()).spawn(move || rx.into_iter().for_each(write));
+    if started.is_ok() {
+        let _ = tx.send(entry);
+        *writer = Some(tx);
+    } else {
+        drop(writer);
+        write(entry);
+    }
+}
+
+fn write(entry: Entry) {
+    let text = match entry {
+        Entry::Line(text) => text,
+        Entry::Done(tx) => {
+            let _ = tx.send(());
+            return;
+        }
+    };
     let dir = settings::local_dir();
     let _in_turn = LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    let stamp = || crate::sys::local_time().stamp();
     let written = settings::private_dir(&dir).and_then(|()| {
         append(&dir.join("nobi.log"), || {
             // Notes about files that could not be made private, the log's own
             // included: they go in after the line that found them.
-            let mut text = format!("{stamp} {message}\n");
+            let mut text = format!("{text}\n");
             for note in settings::take_loose() {
-                text.push_str(&format!("{stamp} {note}\n"));
+                text.push_str(&format!("{} {note}\n", stamp()));
             }
             text
         })
     });
     if let Err(err) = written {
-        eprintln!("{stamp} {message} (nobi.log could not be written: {err})");
+        eprintln!("{text} (nobi.log could not be written: {err})");
         for note in settings::take_loose() {
-            eprintln!("{stamp} {note}");
+            eprintln!("{} {note}", stamp());
         }
     }
 }

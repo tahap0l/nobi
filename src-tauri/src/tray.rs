@@ -20,14 +20,16 @@ static CHECKS: Mutex<Vec<CheckMenuItem<Wry>>> = Mutex::new(Vec::new());
 
 /// Which items are checked for these settings, by menu id.
 fn checks(s: &Settings) -> [(&'static str, bool); 2] {
-    [("dnd", s.dnd), ("buddy", s.buddy)]
+    [("dnd", s.dnd), ("buddy", s.buddy && !crate::presence::is_away_now(s))]
 }
 
 /// Puts the marks where the settings are. Also after a click on the item
 /// itself: the menu flips its own mark, and the setting decides.
 pub fn sync(s: &Settings) {
-    let items = CHECKS.lock().unwrap_or_else(PoisonError::into_inner);
-    for item in items.iter() {
+    // The marks are put in on the main thread, which may be waiting for this
+    // list itself: not while holding it.
+    let items = CHECKS.lock().unwrap_or_else(PoisonError::into_inner).clone();
+    for item in &items {
         if let Some((_, on)) = checks(s).into_iter().find(|(id, _)| item.id() == *id) {
             let _ = item.set_checked(on);
         }
@@ -62,6 +64,10 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
 pub fn build(app: &AppHandle) -> tauri::Result<()> {
     let mut builder =
         TrayIconBuilder::with_id(TRAY_ID).tooltip("Nobi").menu(&menu(app)?).on_menu_event(|app: &AppHandle, event| {
+            // Every menu's choices come here, the mascot's own too.
+            if crate::mascot_menu::chosen(app, event.id.as_ref()) {
+                return;
+            }
             match event.id.as_ref() {
                 "quit" => app.exit(0),
                 "settings" => crate::show_settings_window(app, None),
@@ -70,7 +76,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
                     sync(&crate::current(app));
                 }
                 "buddy" => {
-                    crate::toggle_buddy(app);
+                    crate::presence::toggle(app);
                     sync(&crate::current(app));
                 }
                 id => {

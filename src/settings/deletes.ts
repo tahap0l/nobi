@@ -9,9 +9,9 @@ import { UNDO_DAYS } from "../core/settings-model";
 import { h } from "../ui/dom";
 import { api, errText } from "./api";
 import { t, tn } from "./i18n";
-import { announce, rerender } from "./nav";
+import { announce, rerender, rerenderSoon } from "./nav";
 import { revealed } from "./revealed";
-import { settings, update } from "./store";
+import { same, settings, update } from "./store";
 import { button, card, fmtBytes, fmtNum, fmtWhen, iconButton, inlineConfirm, notice, row, segmented } from "./ui";
 
 /** Shown until all of them are asked for. */
@@ -26,8 +26,10 @@ let busy = "";
 let said: { kind: "ok" | "warn" | "error"; text: () => string } | null = null;
 
 export async function loadDeletes(): Promise<void> {
-  list = (await api.undoList()) ?? [];
-  rerender("gecmis");
+  const now = (await api.undoList()) ?? [];
+  if (list && same(list, now)) return;
+  list = now;
+  rerenderSoon("gecmis");
 }
 
 /** "src/old", "a.ts +2": what the command named. */

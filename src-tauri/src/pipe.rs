@@ -2554,7 +2554,7 @@ mod tests {
 
     #[test]
     fn the_button_s_place_is_a_button_inside_the_visible_island() {
-        // The island window is 720×460; the island shows a
+        // The island window is 760×500; the island shows a
         // 640×300 card at the top centre, the rest is transparent and lets
         // clicks through to the windows behind it.
         let window = (720.0, 460.0);

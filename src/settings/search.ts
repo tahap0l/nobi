@@ -31,7 +31,7 @@ const SOUND_ROWS: readonly IndexRow[] = (
   ["approval", "danger", "finish", "error", "focus", "reminder", "hoot", "allow", "deny", "peek", "open", "close", "blip", "tick", "poke", "dizzy"] as const
 ).map((n) => ({ label: `snd.${n}`, hint: `snd.${n}Desc` }) as IndexRow);
 
-const HOTKEY_ROWS: readonly IndexRow[] = (["toggle", "assistant", "deny", "allow", "stop", "dnd"] as const).map(
+const HOTKEY_ROWS: readonly IndexRow[] = (["toggle", "assistant", "deny", "allow", "stop", "dnd", "mascot"] as const).map(
   (n) => ({ label: `hk.${n}`, hint: `hk.${n}Desc` }) as IndexRow,
 );
 
@@ -57,6 +57,8 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
     desc: "genel.buddy.desc",
     rows: [
       { label: "genel.buddy.show", hint: "genel.buddy.showHint" },
+      { label: "genel.buddy.when", hint: "genel.buddy.whenHint" },
+      { label: "genel.buddy.hide", hint: "genel.buddy.hideHint" },
       { label: "genel.buddy.size", hint: "genel.buddy.sizeHint" },
       { label: "genel.buddy.roam", hint: "genel.buddy.roamHint" },
       { label: "genel.buddy.reset", hint: "genel.buddy.resetHint" },

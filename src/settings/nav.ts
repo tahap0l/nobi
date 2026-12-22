@@ -72,6 +72,22 @@ export function rerender(only?: TabId) {
   if (!only || only === impl.current()) impl.rerender();
 }
 
+/** Tabs whose data came in: drawn together, a moment later. */
+const news = new Set<TabId>();
+/** What a tab asks for as it opens comes in a few milliseconds apart: one redraw for all of it. */
+const NEWS_MS = 40;
+
+/** `only` has something new to show, which nobody has just clicked for. */
+export function rerenderSoon(only: TabId) {
+  news.add(only);
+  if (news.size > 1) return;
+  window.setTimeout(() => {
+    const tabs = [...news];
+    news.clear();
+    if (tabs.includes(impl.current())) impl.rerender();
+  }, NEWS_MS);
+}
+
 export function go(tab: TabId) {
   impl.go(tab);
 }

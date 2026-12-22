@@ -123,7 +123,8 @@ function irisColor(iris: string, C: Palette, amber: number, red: number): string
 
 // ── Geometry (owl units) ────────────────────────────────────────────────────
 
-const GROUND = 48; // feet line; squash and breathing are anchored here
+/** The line its feet stand on, in hundredths of its width below its middle; squash and breathing are anchored here. */
+export const GROUND = 48;
 const NECK_Y = 8; // head pivot
 
 const DIZZY_EP = 2.4; // one swivel + wobble after three quick pokes

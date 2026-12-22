@@ -194,6 +194,8 @@ type BridgeUsed = Pick<
   | "closeSettingsWindow"
   | "settingsVisible"
   | "buddyResetPosition"
+  | "buddyAway"
+  | "tryMascotSize"
   | "auditClear"
   | "agentHooksStatus"
   | "undoRestore"

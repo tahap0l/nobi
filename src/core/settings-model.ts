@@ -37,6 +37,8 @@ export interface Hotkeys {
   assistant: string;
   /** Stop every agent that is working. */
   stop: string;
+  /** Send the desktop mascot away, or call it back. */
+  mascot: string;
 }
 
 /** The days what a command deleted may be kept for (settings.rs UNDO_DAYS); 0 is not at all. */
@@ -78,6 +80,12 @@ export interface Settings {
   buddySize: number;
   /** How far it goes on its own: not at all, a few steps, or over the whole screen and back (stroll.rs). */
   buddyRoam: (typeof BUDDY_ROAM)[number];
+  /** Always there, or only while something is needed of the user and when something ends (presence.rs). */
+  buddyWhen: "always" | "needed";
+  /** Sent away for now: 0 = no, -1 = until it is called, or the Unix second it comes back at. Kept by Rust. */
+  buddyAway: number;
+  /** The side of the screen it hides behind. Kept by Rust. */
+  buddyEdge: "" | "left" | "right";
   /** Where the assistant sends a prompt: "here" or an AI app. */
   assistantTarget: string;
   /** Open an AI app installed on this computer instead of its website. */
@@ -221,6 +229,9 @@ export const DEFAULT_SETTINGS: Settings = {
   buddyPos: null,
   buddySize: 100,
   buddyRoam: "near",
+  buddyWhen: "always",
+  buddyAway: 0,
+  buddyEdge: "",
   assistantTarget: "chatgpt",
   assistantUseApps: true,
   focusMinutes: 25,
@@ -260,7 +271,7 @@ export const DEFAULT_SETTINGS: Settings = {
   quietFrom: "23:00",
   quietTo: "08:00",
   quietFullscreen: true,
-  hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "", assistant: "Ctrl+Alt+Space", stop: "" },
+  hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "", assistant: "Ctrl+Alt+Space", stop: "", mascot: "" },
   auditEnabled: true,
   auditMaxMb: 10,
   recapEnabled: true,

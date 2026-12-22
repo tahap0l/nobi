@@ -1993,7 +1993,7 @@ export async function createMockApi(): Promise<Api> {
       { path: P.nobi, mode: "trusted", note: U(["Kendi projem", "My own project"]) },
       { path: P.infra, mode: "strict", note: U(["Üretim betikleri", "Production scripts"]) },
     ],
-    hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "Ctrl+Alt+M", assistant: "Ctrl+Alt+Space", stop: "" },
+    hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "Ctrl+Alt+M", assistant: "Ctrl+Alt+Space", stop: "", mascot: "" },
     disabledCategories: ["network", "file_delete"],
   });
   let history = makeHistory(settings, lang0);
@@ -2160,6 +2160,14 @@ export async function createMockApi(): Promise<Api> {
       emit("undo-changed", null);
     },
     buddyResetPosition: async () => null,
+    tryMascotSize: async () => null,
+    // What Rust does (presence.rs), without a mascot to show for it.
+    buddyAway: async (choice) => {
+      const now = Math.floor(Date.now() / 1000);
+      settings = { ...settings, buddyAway: choice === "back" ? 0 : choice === "called" ? -1 : now + (choice === "morning" ? 8 * 60 : Number(choice)) * 60 };
+      emit("settings-changed", settings);
+      return null;
+    },
     onEvent: async <T>(name: string, handler: (payload: T) => void) => {
       const set = listeners.get(name) ?? new Set();
       const fn = (p: unknown) => handler(p as T);

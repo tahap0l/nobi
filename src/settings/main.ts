@@ -553,6 +553,7 @@ const POINT_TRIES_MS = [0, 120, 300, 700, 1200];
 /** Scrolls to what a result names, lights it up for a moment and moves the keyboard there. */
 function pointAt(hit: Hit, attempt = 0) {
   if (active !== hit.tab) return;
+  unfoldNow();
   const target = findTarget(hit);
   if (!target) {
     const next = POINT_TRIES_MS[attempt + 1];
@@ -580,7 +581,56 @@ function openHit(hit: Hit) {
 
 // ── Routing ───────────────────────────────────────────────────────────────────
 
+/**
+ * A hand is on something in the tab: a slider being dragged, a list that is
+ * open, a button held down. A redraw would put a new one in its place and the
+ * drag would end there (a slider stuck half way: the settings it had just
+ * saved had come back with something else changed), so it waits until the hand
+ * is off.
+ */
+let handOn: HTMLElement | null = null;
+let redrawOwed = false;
+/** A list that was opened and closed again with nothing chosen says so to nobody: it is let go of after this long. */
+const LIST_OPEN_MS = 8_000;
+
+function handOff() {
+  if (!handOn) return;
+  handOn = null;
+  if (!redrawOwed) return;
+  redrawOwed = false;
+  // After the click or the change that letting go brings.
+  window.setTimeout(() => rerenderActive(), 0);
+}
+
+content.addEventListener(
+  "pointerdown",
+  (e) => {
+    if (e.button !== 0 || !(e.target instanceof HTMLElement)) return;
+    const control = e.target.closest<HTMLElement>("input, select, textarea, button, [role=slider], [role=switch]");
+    if (!control) return;
+    handOn = control;
+    if (control instanceof HTMLSelectElement) window.setTimeout(() => handOn === control && handOff(), LIST_OPEN_MS);
+  },
+  true,
+);
+for (const name of ["pointerup", "pointercancel", "blur"] as const) {
+  window.addEventListener(
+    name,
+    () => {
+      // A list stays open after the press that opened it: until something is chosen in it, or it is left.
+      if (!(handOn instanceof HTMLSelectElement) || name === "blur") handOff();
+    },
+    true,
+  );
+}
+content.addEventListener("change", handOff, true);
+content.addEventListener("focusout", (e) => e.target === handOn && handOff(), true);
+
 function rerenderActive() {
+  if (handOn?.isConnected) {
+    redrawOwed = true;
+    return;
+  }
   const scroll = content.scrollTop;
   const focused = document.activeElement as HTMLElement | null;
   // Only the keyboard inside the tab is put back: the sidebar, the header, a
@@ -597,6 +647,9 @@ function rerenderActive() {
     }
   }
   inner.replaceChildren(TABS[active].render());
+  // Further down, the cards above have to have their heights for the place to be the same.
+  if (scroll === 0 && !inside) unfold();
+  else later = [];
   content.scrollTop = scroll;
   relight();
   if (fk) {
@@ -621,6 +674,35 @@ function rerenderActive() {
   paintBadges();
 }
 
+/** The cards of the tab that are not laid out yet, first one next. */
+let later: HTMLElement[] = [];
+
+/**
+ * A long tab opens as fast as a short one: what lies further down than one can
+ * see is laid out after the tab is on the screen, a card at a time.
+ */
+function unfold() {
+  later = [...inner.querySelectorAll<HTMLElement>(".card")].slice(FIRST_CARDS);
+  for (const card of later) card.classList.add("later");
+  const mine = later;
+  const next = () => {
+    if (mine !== later) return;
+    later.shift()?.classList.remove("later");
+    if (later.length) requestAnimationFrame(next);
+  };
+  if (later.length) requestAnimationFrame(() => requestAnimationFrame(next));
+}
+
+/** Somebody wants to go further down now: all of it is laid out. */
+function unfoldNow() {
+  for (const card of later) card.classList.remove("later");
+  later = [];
+}
+content.addEventListener("wheel", unfoldNow, { passive: true });
+
+/** So many cards fill the window at its usual size. */
+const FIRST_CARDS = 3;
+
 const stillMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 /** A short entrance when a tab is opened. Redraws of the same tab never replay it. */
@@ -641,6 +723,9 @@ function go(id: TabId) {
   active = id;
   rememberTab(id);
   paintCompanion();
+  // Another tab is a new page: nothing of the old one is owed a redraw.
+  handOn = null;
+  redrawOwed = false;
   for (const [tid, { btn }] of navButtons) {
     btn.classList.toggle("on", tid === id);
     if (tid === id) btn.setAttribute("aria-current", "page");
@@ -655,6 +740,7 @@ function go(id: TabId) {
     /* not critical */
   }
   inner.replaceChildren(TABS[id].render());
+  unfold();
   content.scrollTop = 0;
   enter();
   paintBadges();

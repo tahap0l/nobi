@@ -15,10 +15,10 @@
         user-select: none;
         -webkit-user-select: none;
       }
+      /* Where it stands: src/buddy/main.ts. Fixed, so that what lies outside of
+         the window counts for nothing: GTK makes the window as big as its page. */
       #mascot {
-        display: block;
-        width: 100%;
-        height: 100%;
+        position: fixed;
         cursor: grab;
         touch-action: none;
       }

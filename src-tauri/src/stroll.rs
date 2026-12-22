@@ -7,22 +7,19 @@
 //! that is where the user left it (`buddy_pos`), and it goes back there. A hand
 //! on the mascot ends it at once.
 
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Mutex, PoisonError};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
-use tauri::{AppHandle, PhysicalPosition};
+use tauri::{AppHandle, WebviewWindow};
 
-use crate::buddy;
+use crate::{buddy, stand};
 
 /// How far the mascot may go (`buddy_roam`), least first.
 pub const ROAM: [&str; 3] = ["still", "near", "far"];
 
 /// A step a frame.
 const STEP: Duration = Duration::from_millis(16);
-/// How long the system may take to report the last of a stroll's moves.
-const SETTLE: Duration = Duration::from_millis(600);
 /// Steps on foot: this many widths of the mascot a second.
 const WALK: f64 = 0.62;
 /// In the air: this many a second, and never longer than so many seconds.
@@ -31,8 +28,8 @@ const FLIGHT: (f64, f64) = (1.1, 3.4);
 
 /// The stroll that is on: raising it ends any other.
 static TURN: AtomicU64 = AtomicU64::new(0);
-/// Until when a report of the window's place is a stroll's doing and not the user's.
-static OURS: Mutex<Option<Instant>> = Mutex::new(None);
+/// One is on its way.
+static ON: AtomicBool = AtomicBool::new(false);
 
 /// What the page draws meanwhile.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
@@ -44,18 +41,18 @@ pub struct Stroll {
     pub flies: bool,
 }
 
-/// Whether the window's moves are a stroll's.
+/// Whether it is on its way somewhere.
 pub fn is_on() -> bool {
-    OURS.lock().unwrap_or_else(PoisonError::into_inner).is_some_and(|until| Instant::now() < until)
+    ON.load(Ordering::SeqCst)
 }
 
 /// Ends the stroll where the mascot is.
 pub fn end() {
     TURN.fetch_add(1, Ordering::SeqCst);
-    *OURS.lock().unwrap_or_else(PoisonError::into_inner) = None;
+    ON.store(false, Ordering::SeqCst);
 }
 
-/// Where a stroll goes, in physical pixels.
+/// Where a stroll goes, in the unit places are saved in.
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Way {
     from: (f64, f64),
@@ -143,8 +140,9 @@ fn dice() -> (f64, f64) {
 #[tauri::command]
 pub fn buddy_stroll(app: AppHandle) -> Option<Stroll> {
     let s = crate::current(&app);
-    // A film, a presentation or a quiet hour: nothing hops about in it.
-    if crate::quiet::reason(&s).is_some() {
+    // A film, a presentation or a quiet hour: nothing hops about in it. Behind
+    // the edge it stays where it hides.
+    if crate::quiet::reason(&s).is_some() || !s.buddy_edge.is_empty() {
         return None;
     }
     let far = match s.buddy_roam.as_str() {
@@ -153,22 +151,21 @@ pub fn buddy_stroll(app: AppHandle) -> Option<Stroll> {
         _ => return None,
     };
     let win = buddy::window(&app).filter(|w| s.buddy && w.is_visible().unwrap_or(false))?;
-    let at = win.outer_position().ok()?;
-    let size = win.outer_size().ok()?;
-    let monitor = win.current_monitor().ok().flatten()?;
-    let work = monitor.work_area();
-    let room = (
-        f64::from(work.position.x),
-        f64::from(work.position.y),
-        f64::from(work.size.width),
-        f64::from(work.size.height),
-    );
-    let at = (f64::from(at.x), f64::from(at.y));
-    let home = buddy::home(&app, &win).unwrap_or(at);
-    let way = way(at, home, (f64::from(size.width), f64::from(size.height)), room, far, dice())?;
+    let (at, size) = stand::mascot()?;
+    let middle = (at.0 + size.0 / 2.0, at.1 + size.1 / 2.0);
+    let holds = |a: &buddy::Area| middle.0 >= a.x && middle.0 < a.x + a.w && middle.1 >= a.y && middle.1 < a.y + a.h;
+    let room = buddy::displays(&app).into_iter().find(|d| holds(&d.whole))?.work;
+    let home = buddy::home(&app, &s).unwrap_or(at);
+    let way = way(at, home, size, (room.x, room.y, room.w, room.h), far, dice())?;
+    stand::fit(&app);
+    carry(win, way)
+}
+
+/// Carries the window along, a step a frame, until it is there or another turn begins.
+fn carry(win: WebviewWindow, way: Way) -> Option<Stroll> {
     let turn = TURN.fetch_add(1, Ordering::SeqCst) + 1;
+    ON.store(true, Ordering::SeqCst);
     let length = Duration::from_millis(way.ms);
-    *OURS.lock().unwrap_or_else(PoisonError::into_inner) = Some(Instant::now() + length + SETTLE);
     let started = std::thread::Builder::new().name("mascot-stroll".into()).stack_size(128 * 1024).spawn(move || {
         let from = Instant::now();
         loop {
@@ -176,12 +173,15 @@ pub fn buddy_stroll(app: AppHandle) -> Option<Stroll> {
             if TURN.load(Ordering::SeqCst) != turn {
                 return;
             }
-            let (x, y) = along(&way, t);
-            let _ = win.set_position(PhysicalPosition::new(x.round() as i32, y.round() as i32));
+            stand::step(&win, along(&way, t));
             if t >= 1.0 {
-                return;
+                break;
             }
             std::thread::sleep(STEP);
+        }
+        // Another turn may have begun meanwhile: then it is that one's to end.
+        if TURN.load(Ordering::SeqCst) == turn {
+            ON.store(false, Ordering::SeqCst);
         }
     });
     if started.is_err() {
@@ -189,6 +189,20 @@ pub fn buddy_stroll(app: AppHandle) -> Option<Stroll> {
         return None;
     }
     Some(Stroll { side: if way.to.0 < way.from.0 { -1 } else { 1 }, ms: way.ms, flies: way.flies })
+}
+
+/// Off to one place through the air: behind the edge, or home. At once when
+/// nothing is to move by itself (`still`), or it is as good as there.
+pub fn fly(app: &AppHandle, at: (f64, f64), to: (f64, f64), wide: f64, still: bool) -> Option<Stroll> {
+    let distance = (to.0 - at.0).hypot(to.1 - at.1);
+    if still || distance < 0.5 * wide {
+        buddy::go_home(app);
+        return None;
+    }
+    let win = buddy::window(app)?;
+    stand::fit(app);
+    let seconds = (distance / (FLY * wide)).clamp(0.5, FLIGHT.1);
+    carry(win, Way { from: at, to, ms: (seconds * 1000.0) as u64, flies: true })
 }
 
 /// A hand is on the mascot, or it has something better to do.
@@ -202,11 +216,11 @@ pub fn buddy_halt() {
 /// can follow; nothing is kept. None where the system does not say.
 #[tauri::command]
 pub fn buddy_cursor(app: AppHandle) -> Option<(f64, f64)> {
-    let win = buddy::window(&app)?;
+    let (at, size) = stand::mascot()?;
     let mouse = app.cursor_position().ok()?;
-    let at = win.outer_position().ok()?;
-    let size = win.outer_size().ok()?;
-    face_to((mouse.x, mouse.y), (f64::from(at.x), f64::from(at.y)), (f64::from(size.width), f64::from(size.height)))
+    // macOS: tao makes these pixels from points with the main display's scale.
+    let k = if buddy::IN_POINTS { app.primary_monitor().ok().flatten().map_or(1.0, |m| m.scale_factor()) } else { 1.0 };
+    face_to((mouse.x / k, mouse.y / k), at, size)
 }
 
 fn face_to(mouse: (f64, f64), at: (f64, f64), size: (f64, f64)) -> Option<(f64, f64)> {

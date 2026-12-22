@@ -193,6 +193,71 @@ fn rust_commands() -> BTreeMap<String, Vec<Arg>> {
     out
 }
 
+/// The commands that run on the main thread. The windows, the tray and the
+/// menus all hang on it, so nothing here may read or write a file, start a
+/// program, or wait for anything: they change what is in memory, or the
+/// windows themselves. (Preferences are written by `keeper`, the log by a thread
+/// of its own.)
+const ON_THE_MAIN_THREAD: &[&str] = &[
+    // What waits for an answer, and the answers.
+    "approval_ack",
+    "approval_allow_low",
+    "approval_decision",
+    "approval_decline",
+    "approval_pending",
+    "approval_respond",
+    "approval_shown",
+    "session_untell",
+    // Small preferences, and facts already in memory.
+    "hotkeys_status",
+    "island_paused",
+    "log_line",
+    "risk_categories",
+    "set_assistant_target",
+    "set_dnd",
+    "set_focus_minutes",
+    "update_state",
+    // The windows, and the mascot's.
+    "buddy_away",
+    "buddy_cursor",
+    "buddy_dropped",
+    "buddy_gone",
+    "buddy_halt",
+    "buddy_menu",
+    "buddy_open_island",
+    "buddy_ready",
+    "buddy_reset_position",
+    "buddy_resize_by",
+    "buddy_shape",
+    "buddy_stroll",
+    "buddy_tell",
+    "buddy_travel",
+    "close_settings_window",
+    "island_keyboard",
+    "open_settings_window",
+    "quit_app",
+    "reposition",
+    "set_collapsed",
+    "set_island_rect",
+    "settings_visible",
+    "try_mascot_size",
+];
+
+/// A new command runs beside the main thread (`#[tauri::command(async)]`, or an
+/// `async fn`) unless it is named above, by somebody who made sure of it.
+#[test]
+fn nothing_that_may_take_a_while_runs_on_the_main_thread() {
+    let on_it = Regex::new(r"(?m)^#\[tauri::command\]\n(?:#\[[^\n]*\]\n)*(?:pub(?:\([a-z]+\))? )?fn (\w+)").unwrap();
+    let mut found: Vec<String> = files("src-tauri/src", ".rs")
+        .iter()
+        .flat_map(|path| on_it.captures_iter(&read(path)).map(|c| c[1].to_string()).collect::<Vec<_>>())
+        .collect();
+    let mut named: Vec<String> = ON_THE_MAIN_THREAD.iter().map(|name| name.to_string()).collect();
+    found.sort();
+    named.sort();
+    assert_eq!(found, named);
+}
+
 // ── The functions the pages call them through ───────────────────────────────
 
 /// One function of a wrapper object: the command it invokes and the argument
@@ -792,6 +857,19 @@ fn the_ranges_the_pages_offer_are_the_ones_rust_keeps() {
     assert_eq!(slider(&general, "focusMinutes"), settings::FOCUS_MINUTES, "the focus slider");
     assert_eq!(slider(&general, "buddySize"), settings::BUDDY_SIZE, "the desktop mascot's size slider");
     assert_eq!(slider(&general, "islandMascotSize"), settings::ISLAND_MASCOT_SIZE, "the island mascot's size slider");
+}
+
+/// The mascot's window and what its page draws in it: the page has to know where
+/// in the window its feet are, or it would jump whenever the window is fitted.
+#[test]
+fn the_mascot_stands_where_both_sides_say() {
+    let none = BTreeMap::new();
+    let page = read("src/buddy/main.ts");
+    let (w, h) = crate::buddy::size_for(100);
+    assert!(page.contains(&format!("const ROOM = {{ width: {w}, height: {h} }} as const;")), "main.ts ROOM");
+    assert_eq!(number(&ts_value(&page, "GROUND_GAP", &none)), crate::buddy::GROUND, "main.ts GROUND_GAP");
+    let (_, most) = settings::BUDDY_SIZE;
+    assert_eq!(most, 200, "main.ts WIDE and TALL are twice the window at 100 %");
 }
 
 #[test]

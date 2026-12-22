@@ -7,7 +7,7 @@
 // Risk levels keep the island's status colours and always carry a text label.
 
 import type { AuditStats, RiskLevel } from "../core/bridge";
-import { locale } from "../i18n/core";
+import { dateFormat } from "../i18n/core";
 import { h } from "../ui/dom";
 import { decisionLabel } from "./data";
 import { t, tn } from "./i18n";
@@ -57,14 +57,14 @@ function parseDay(d: string): Date {
 function longDate(d: string): string {
   const dt = parseDay(d);
   const year = dt.getFullYear() === new Date().getFullYear() ? undefined : "numeric";
-  return dt.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long", year });
+  return dateFormat({ weekday: "long", day: "numeric", month: "long", year }).format(dt);
 }
 
 /** Axis label: "Pzt 29" / "Mon 29" for a week, "6 Eyl" / "Sep 6" otherwise. */
 function shortLabel(d: string, n: number): string {
   const dt = parseDay(d);
-  if (n <= 7) return `${dt.toLocaleDateString(locale(), { weekday: "short" })} ${dt.getDate()}`;
-  return dt.toLocaleDateString(locale(), { day: "numeric", month: "short" });
+  if (n <= 7) return `${dateFormat({ weekday: "short" }).format(dt)} ${dt.getDate()}`;
+  return dateFormat({ day: "numeric", month: "short" }).format(dt);
 }
 
 /** Rect with rounded top corners only (data end), square at the baseline. */

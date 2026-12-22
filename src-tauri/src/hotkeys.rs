@@ -48,10 +48,12 @@ fn pressed(app: &AppHandle, action: &'static str) {
     if action == "allow" {
         *ALLOW_PRESSED.lock().unwrap() = Some(Instant::now());
     }
-    if action == "dnd" {
-        crate::toggle_dnd(app);
-    } else {
-        let _ = app.emit_to(WINDOW_LABEL, "hotkey", action);
+    match action {
+        "dnd" => crate::toggle_dnd(app),
+        "mascot" => crate::presence::toggle(app),
+        _ => {
+            let _ = app.emit_to(WINDOW_LABEL, "hotkey", action);
+        }
     }
 }
 
@@ -79,6 +81,7 @@ pub fn apply(app: &AppHandle, hotkeys: &Hotkeys) -> Vec<HotkeyStatus> {
         ("dnd", &hotkeys.dnd),
         ("assistant", &hotkeys.assistant),
         ("stop", &hotkeys.stop),
+        ("mascot", &hotkeys.mascot),
     ] {
         let accel = accel.trim().to_string();
         if accel.is_empty() {

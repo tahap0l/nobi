@@ -42,6 +42,8 @@ const AFTER_GREETING_MS = 5_000;
  * itself (the window stops being focusable), not the user going elsewhere.
  */
 const RELEASE_BLUR_MS = 400;
+/** Opened to show its mascot's size, the island folds again this long after the last change. */
+const SIZE_SHOWN_MS = 2_600;
 /** Answered requests whose timeline line can still be corrected. */
 const ANSWERED_KEPT = 40;
 
@@ -147,6 +149,8 @@ export class Island {
   private quietAt = -Infinity;
   /** A dead view (an answered card, a gone session) is being replaced. */
   private settleQueued = false;
+  /** Opened to show its mascot's size: until this timer folds it again. */
+  private sizeTimer: number | null = null;
 
   constructor(root: HTMLElement) {
     this.root = root;
@@ -190,6 +194,7 @@ export class Island {
         if (!State.isQuiet) this.flash(t("upd.found", { v }), "info");
       });
     });
+    void onEvent<number>("mascot-size", (percent) => this.trySize(percent));
     // The desktop mascot asks where things stand when it (re)loads.
     void onEvent<null>("buddy-ready", () => {
       void Bridge.toBuddy("buddy-mood", this.lastMood || State.mood);
@@ -574,6 +579,25 @@ export class Island {
   yieldToSettings() {
     if (State.approvals.length || State.mode !== "expanded") return;
     this.collapse();
+  }
+
+  /**
+   * The size slider in Settings is being dragged: the mascot shows the size at
+   * once. A folded island opens for it, and folds again a moment after the last
+   * change unless the mouse has come over.
+   */
+  trySize(percent: number) {
+    State.settings.islandMascotSize = percent;
+    this.dirty = true;
+    this.ensureRunning();
+    const folded = this.fsm.state === "petit" || this.fsm.state === "hidden";
+    if (this.sizeTimer != null) window.clearTimeout(this.sizeTimer);
+    else if (!folded || State.paused || State.approvals.length) return;
+    else this.setView("overview");
+    this.sizeTimer = window.setTimeout(() => {
+      this.sizeTimer = null;
+      if (!this.wasInIsland && State.view === "overview") this.collapse();
+    }, SIZE_SHOWN_MS);
   }
 
   /**
@@ -1419,8 +1443,13 @@ export class Island {
     this.islandEl.addEventListener("mousedown", (e) => {
       Sound.resume();
       this.noteActivity();
-      // Only the main button opens the pill or pokes the mascot: a right-click
-      // or a middle-click on the pill does nothing.
+      // A right click on the mascot, or anywhere on the pill, brings up the
+      // mascot's menu: the way back for one that was sent off the desktop.
+      if (e.button === 2 && (State.mode !== "expanded" || this.isOwlHit(e.clientX, e.clientY))) {
+        void Bridge.buddyMenu();
+        return;
+      }
+      // Only the main button opens the pill or pokes the mascot.
       if (e.button !== 0) return;
       if (State.mode !== "expanded") {
         this.fsm.click();

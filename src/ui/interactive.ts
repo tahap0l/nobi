@@ -8,7 +8,7 @@
 import { IslandBridge } from "../core/bridge";
 import { PILL_FROM, current, nearest, tone, type PlanLimits, type WindowKey } from "../core/limits";
 import type { FileChange, SessionUsage } from "../core/state";
-import { fmtNum, fmtPercent, getLang } from "../i18n/core";
+import { dateFormat, fmtNum, fmtPercent, getLang } from "../i18n/core";
 import { t } from "../i18n/island";
 import { lastPathComponent } from "../island/hooks";
 import { h } from "./dom";
@@ -82,7 +82,7 @@ function resetNote(ms: number, now = new Date()): string {
   const days = Math.round((midnight(d) - midnight(now)) / 86_400_000);
   if (days <= 0) return t("use.resets", { at });
   if (days === 1) return t("use.resetsOn", { day: t("use.tomorrow"), at });
-  const day = new Intl.DateTimeFormat(getLang(), days < 7 ? { weekday: "long" } : { day: "numeric", month: "short" }).format(d);
+  const day = dateFormat(days < 7 ? { weekday: "long" } : { day: "numeric", month: "short" }, getLang()).format(d);
   return t("use.resetsOn", { day, at });
 }
 

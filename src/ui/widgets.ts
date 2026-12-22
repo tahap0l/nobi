@@ -6,7 +6,7 @@ import { cityName } from "../core/island-widgets";
 import { Sound } from "../core/sound";
 import { State } from "../core/state";
 import { firstWeekday, weekCaption, weekDays } from "../core/week";
-import { fmtNum, fmtPercent, getLang } from "../i18n/core";
+import { dateFormat, fmtNum, fmtPercent, getLang } from "../i18n/core";
 import { t } from "../i18n/island";
 import { h, icon } from "./dom";
 import { weatherIcon, weatherLabel } from "./weather-icon";
@@ -140,7 +140,7 @@ export function compactWidgetSummary(redraw: () => void) {
         redraw();
       }, () => { mediaPending = false; });
     }
-    const date = new Intl.DateTimeFormat(getLang(), { weekday: "short", day: "numeric", month: "short" }).format(now);
+    const date = dateFormat({ weekday: "short", day: "numeric", month: "short" }, getLang()).format(now);
     const weather = temperature === undefined ? "" : `${Math.round(temperature)} °C`;
     const next = Agenda.next();
     const summaries = [date, weather, next && `${next.time} · ${next.text}`, track && `♪ ${track}`].filter(Boolean);
@@ -399,7 +399,7 @@ function buildAgenda(openDay: { day: string }) {
     if (key === today) return t("w.today");
     if (key === addDays(today, 1)) return t("w.agenda.tomorrow");
     if (key === addDays(today, -1)) return t("w.agenda.yesterday");
-    return new Intl.DateTimeFormat(getLang(), { weekday: "short", day: "numeric", month: "short" }).format(parseDay(key));
+    return dateFormat({ weekday: "short", day: "numeric", month: "short" }, getLang()).format(parseDay(key));
   };
 
   /** A failed tick or delete says so on the card for a while. */
@@ -514,7 +514,7 @@ function buildAgenda(openDay: { day: string }) {
 
   function draw() {
     title.textContent = dayName(openDay.day);
-    title.title = new Intl.DateTimeFormat(getLang(), { dateStyle: "full" }).format(parseDay(openDay.day));
+    title.title = dateFormat({ dateStyle: "full" }, getLang()).format(parseDay(openDay.day));
     const items = Agenda.on(openDay.day);
     const open = items.filter((i) => !i.done).length;
     // agenda.json is there but cannot be read: not an empty day.
@@ -628,8 +628,8 @@ function buildCalendar(pickDay: (day: string) => void) {
     const key = `${getLang()}/${firstDay}/${today.toDateString()}/${offset}/${Agenda.all().length}`;
     if (key === lastKey && !force) return;
     lastKey = key;
-    const weekday = new Intl.DateTimeFormat(getLang(), { weekday: "short" });
-    const full = new Intl.DateTimeFormat(getLang(), { dateStyle: "full" });
+    const weekday = dateFormat({ weekday: "short" }, getLang());
+    const full = dateFormat({ dateStyle: "full" }, getLang());
     const days = weekDays(today, firstDay, offset);
     caption.textContent = weekCaption(days, getLang());
     const todayIndex = days.findIndex((date) => date.toDateString() === today.toDateString());

@@ -20,7 +20,7 @@ import { languageNote, languagePicker } from "../lang";
 import { mascotPicker } from "../mascot-picker";
 import { app, go, rerender, type Tab, type TabId } from "../nav";
 import { settings, update } from "../store";
-import { button, card, fmtMinutes, fmtNum, fmtPct, row, segmented, select, slider, toast, toggle } from "../ui";
+import { button, card, fmtClock, fmtMinutes, fmtNum, fmtPct, row, segmented, select, slider, toast, toggle } from "../ui";
 import { clockText, noQuietHours } from "./bildirimler";
 
 let week: AuditStats | null = null;
@@ -239,6 +239,19 @@ function stageCard(s: Settings): HTMLElement {
   );
 }
 
+/** Hiding the desktop mascot for a while, or, while it is hidden, until when and how to have it back. */
+function awayRow(s: Settings): HTMLElement {
+  const label = t("genel.buddy.hide");
+  const send = (choice: "15" | "60" | "morning" | "called" | "back") => void api.buddyAway(choice);
+  if (s.buddyAway === -1 || s.buddyAway * 1000 > Date.now()) {
+    const note = s.buddyAway === -1 ? t("genel.buddy.awayCalled") : t("genel.buddy.awayUntil", { at: fmtClock(s.buddyAway * 1000) });
+    return row(label, note, button(t("genel.buddy.back"), { small: true, kind: "primary", fk: "buddyBack", onClick: () => send("back") }));
+  }
+  const choices = (["15", "60", "morning", "called"] as const).map((choice) =>
+    button(t(`genel.buddy.hide.${choice}`), { small: true, fk: `buddyHide-${choice}`, onClick: () => send(choice) }));
+  return row(label, t("genel.buddy.hideHint"), h("div", { class: "btn-row", role: "group", "aria-label": label }, ...choices));
+}
+
 function lookCard(s: Settings): HTMLElement {
   return card(
     { title: t("genel.appearance"), icon: "palette" },
@@ -266,7 +279,10 @@ function lookCard(s: Settings): HTMLElement {
         max: 130,
         step: 5,
         format: (v) => fmtPct(v, 100),
-        onChange: (v) => update((x) => (x.islandMascotSize = v)),
+        onChange: (v) => {
+          void api.tryMascotSize("island", v);
+          update((x) => (x.islandMascotSize = v));
+        },
         fk: "islandMascotSize",
         label: t("genel.islandMascot"),
         ends: true,
@@ -302,15 +318,29 @@ function render(): HTMLElement {
         toggle(s.buddy, (v) => update((x) => (x.buddy = v)), { label: t("genel.buddy.show"), fk: "buddy" }),
       ),
       row(
+        t("genel.buddy.when"),
+        t("genel.buddy.whenHint"),
+        segmented(
+          (["always", "needed"] as const).map((w) => [w, t(`genel.buddy.when.${w}`)] as const),
+          s.buddyWhen,
+          (v) => update((x) => (x.buddyWhen = v)),
+          { label: t("genel.buddy.when"), fk: "buddyWhen" },
+        ),
+      ),
+      s.buddy ? awayRow(s) : null,
+      row(
         t("genel.buddy.size"),
         t("genel.buddy.sizeHint"),
         slider({
           value: s.buddySize,
           min: 60,
           max: 200,
-          step: 10,
+          step: 5,
           format: (v) => fmtPct(v, 100),
-          onChange: (v) => update((x) => (x.buddySize = v)),
+          onChange: (v) => {
+            void api.tryMascotSize("desktop", v);
+            update((x) => (x.buddySize = v));
+          },
           fk: "buddySize",
           label: t("genel.buddy.size"),
           ends: true,

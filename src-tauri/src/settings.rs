@@ -118,6 +118,8 @@ pub struct Hotkeys {
     pub assistant: String,
     /// Stop every agent that is working.
     pub stop: String,
+    /// Send the desktop mascot away, or call it back.
+    pub mascot: String,
 }
 
 impl Default for Hotkeys {
@@ -130,6 +132,7 @@ impl Default for Hotkeys {
             dnd: String::new(),
             assistant: "Ctrl+Alt+Space".into(),
             stop: String::new(),
+            mascot: String::new(),
         }
     }
 }
@@ -213,6 +216,14 @@ pub struct Settings {
     /// How far the desktop mascot goes on its own (`stroll::ROAM`): "still", a few
     /// steps "near" where it was left, or "far", over the whole screen and back.
     pub buddy_roam: String,
+    /// When the desktop mascot is there (`presence::WHEN`): "always", or only when
+    /// something is "needed" of the user, or has just finished.
+    pub buddy_when: String,
+    /// Sent away for now: 0 = no, `presence::UNTIL_CALLED`, or the Unix second it
+    /// comes back at. Kept by Rust, like its place.
+    pub buddy_away: i64,
+    /// The side of the screen it hides behind (`presence::EDGES`), or "". Kept by Rust.
+    pub buddy_edge: String,
     /// Where the assistant sends a prompt: "here" or an AI app (assistant.rs).
     pub assistant_target: String,
     /// Open a target's desktop app, when installed, instead of the browser.
@@ -341,6 +352,9 @@ impl Default for Settings {
             buddy_pos: None,
             buddy_size: 100,
             buddy_roam: "near".into(),
+            buddy_when: "always".into(),
+            buddy_away: 0,
+            buddy_edge: String::new(),
             assistant_target: "chatgpt".into(),
             assistant_use_apps: true,
             focus_minutes: 25,
@@ -405,6 +419,13 @@ impl Settings {
         self.buddy_size = self.buddy_size.clamp(BUDDY_SIZE.0, BUDDY_SIZE.1);
         if !crate::stroll::ROAM.contains(&self.buddy_roam.as_str()) {
             self.buddy_roam = "near".into();
+        }
+        if !crate::presence::WHEN.contains(&self.buddy_when.as_str()) {
+            self.buddy_when = "always".into();
+        }
+        self.buddy_away = self.buddy_away.max(crate::presence::UNTIL_CALLED);
+        if !crate::presence::EDGES.contains(&self.buddy_edge.as_str()) {
+            self.buddy_edge = String::new();
         }
         self.focus_minutes = self.focus_minutes.clamp(FOCUS_MINUTES.0, FOCUS_MINUTES.1);
         self.island_mascot_size = self.island_mascot_size.clamp(ISLAND_MASCOT_SIZE.0, ISLAND_MASCOT_SIZE.1);

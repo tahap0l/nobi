@@ -6,7 +6,7 @@
 
 import { revealedText } from "../../ui/reveal";
 import type { AuditFilter, AuditStats, RiskLevel } from "../../core/bridge";
-import { locale } from "../../i18n/core";
+import { dateFormat, locale } from "../../i18n/core";
 import { h } from "../../ui/dom";
 import { api, errText, type CsvSeparator, type HistoryEntry, type HistoryPage } from "../api";
 import { SERIES, dailyChart, dailyTable, legend, rankList, riskBar } from "../charts";
@@ -217,7 +217,7 @@ function msgView(m: Msg): HTMLElement {
 // ── Formatting ────────────────────────────────────────────────────────────────
 
 function fullWhen(ts: number): string {
-  return new Date(ts).toLocaleString(locale(), {
+  return dateFormat({
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -225,7 +225,7 @@ function fullWhen(ts: number): string {
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",
-  });
+  }).format(ts);
 }
 
 function decisionChip(d: string): HTMLElement {

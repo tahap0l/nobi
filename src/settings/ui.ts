@@ -3,7 +3,7 @@
 // ever a text node.
 
 import type { RiskLevel } from "../core/bridge";
-import { fmtNum, fmtPct, locale } from "../i18n/core";
+import { dateFormat, fmtNum, fmtPct } from "../i18n/core";
 import { h, rovingIndex } from "../ui/dom";
 import { keyLabel } from "../ui/keys";
 import { t } from "./i18n";
@@ -216,7 +216,7 @@ export function debounce<A extends unknown[]>(fn: (...args: A) => void, ms: numb
   };
 }
 
-// Numbers, percentages and durations follow the UI language (Intl + locale()).
+// Numbers, percentages and durations follow the UI language (i18n/core.ts).
 // The plain number formats are shared with the island (i18n/core.ts).
 
 export { fmtNum, fmtPct };
@@ -249,11 +249,16 @@ export function fmtMinutes(min: number): string {
   return mm ? t("unit.hourMin", { h: hh, m: mm }) : t("unit.hour", { n: hh });
 }
 
+/** A time of day, as the language writes it. */
+export function fmtClock(ts: number): string {
+  return dateFormat({ hour: "numeric", minute: "2-digit" }).format(ts);
+}
+
 /** When something happened: today's and yesterday's by the clock, older ones by the day. */
 export function fmtWhen(ts: number): string {
   const d = new Date(ts);
   const now = new Date();
-  const time = d.toLocaleTimeString(locale(), { hour: "numeric", minute: "2-digit" });
+  const time = fmtClock(ts);
   const dayDiff = Math.round(
     (new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() -
       new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) /
@@ -261,7 +266,7 @@ export function fmtWhen(ts: number): string {
   );
   if (dayDiff === 0) return t("hist.today", { time });
   if (dayDiff === 1) return t("hist.yesterday", { time });
-  return `${d.toLocaleDateString(locale(), { day: "numeric", month: "short" })} ${time}`;
+  return `${dateFormat({ day: "numeric", month: "short" }).format(d)} ${time}`;
 }
 
 /** "34 KB", "1.2 MB": never less than a kilobyte. */

@@ -1342,7 +1342,9 @@ code.path,
 .wz-h3 .ico { color: var(--accent); }
 .wz-section .fine,
 .wz .health,
-.wz .btn-row { margin-top: 0; }
+.wz .btn-row,
+.row-ctl .btn-row { margin-top: 0; }
+.row-ctl .btn-row { justify-content: flex-end; }
 
 /* ── Narrow and short windows ─────────────────────────────────────────────── */
 
@@ -1427,7 +1429,12 @@ code.path,
 }
 
 /* Short windows (down to the 520 px minimum): a tighter sidebar. */
-@media (max-height: 700px) { .side-mascot { display: none; } }
+/* Not laid out yet (main.ts `unfold`): it holds about the room it will need. */
+.card.later { content-visibility: hidden; contain-intrinsic-size: auto 300px; }
+
+/* Every tab in sight at once, whatever the window's height: the mascot makes way first. */
+@media (max-height: 790px) { .side { gap: 14px; } .nav-item { height: 38px; } }
+@media (max-height: 736px) { .side-mascot { display: none; } }
 @media (max-height: 640px) {
   .side { gap: 10px; padding-top: 12px; padding-bottom: 10px; }
   .nav-item { height: 33px; }

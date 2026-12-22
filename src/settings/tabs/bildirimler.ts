@@ -5,15 +5,15 @@ import type { HotkeyStatus } from "../../core/bridge";
 import type { Hotkeys } from "../../core/settings-model";
 import { Sound, SOUND_NAMES, type CustomSounds, type SoundName } from "../../core/sound";
 import { Speech, speechVoices, type SpeechVoice } from "../../core/speech";
-import { getLang, getPlatform, LANGS, locale, type Platform } from "../../i18n/core";
+import { dateFormat, getLang, getPlatform, LANGS, type Platform } from "../../i18n/core";
 import { t as islandText } from "../../i18n/island";
 import { mascotName } from "../../ui/labels";
 import { h } from "../../ui/dom";
 import { api } from "../api";
 import { t, type MsgKey } from "../i18n";
 import { icon } from "../icons";
-import { announce, app, rerender, type Tab } from "../nav";
-import { onSaveState, onSaved, settings, update } from "../store";
+import { announce, app, rerender, rerenderSoon, type Tab } from "../nav";
+import { onSaveState, onSaved, same, settings, update } from "../store";
 import { button, card, checkbox, fmtMinutes, fmtPct, kbd, notice, row, select, slider, toggle } from "../ui";
 
 const SOUNDS: SoundName[] = [
@@ -37,7 +37,7 @@ const SOUNDS: SoundName[] = [
 
 const TOAST_EVENTS = ["approval", "finished", "error", "waiting"] as const;
 
-const HOTKEYS: (keyof Hotkeys)[] = ["toggle", "assistant", "deny", "allow", "stop", "dnd"];
+const HOTKEYS: (keyof Hotkeys)[] = ["toggle", "assistant", "deny", "allow", "stop", "dnd", "mascot"];
 
 // ── Hotkey status after saves ─────────────────────────────────────────────────
 
@@ -45,6 +45,8 @@ let statuses: HotkeyStatus[] | null = null;
 let hotkeysDirty = false;
 /** The last save with a shortcut edit in it failed. */
 let hotkeysSaveFailed = false;
+/** Rows are waiting to hear what became of their edit. */
+let hotkeysAsked = false;
 /** Key of the last test-notification result, so it follows a language switch. */
 let testResult: MsgKey | null = null;
 
@@ -54,10 +56,12 @@ let custom: CustomSounds | null = null;
 let customReread = false;
 
 async function loadCustom(announceIt = false) {
+  const was = custom;
   custom = await api.customSounds(announceIt);
   Sound.setCustom(custom?.sounds ?? []);
+  const said = customReread;
   customReread = announceIt;
-  rerender("bildirimler");
+  if (announceIt || said || !same(was, custom)) rerenderSoon("bildirimler");
   if (announceIt) announce(t("sounds.ownFound", { n: custom?.sounds.length ?? 0 }));
 }
 
@@ -67,8 +71,9 @@ let voices: { lang: string; list: SpeechVoice[] } | null = null;
 async function loadVoices() {
   const lang = getLang();
   const list = await speechVoices(lang);
+  const was = voices;
   voices = { lang, list };
-  rerender("bildirimler");
+  if (!same(was, voices)) rerenderSoon("bildirimler");
 }
 
 /** The buttons here play as the island would: its volume, its mascot, its voice. */
@@ -79,8 +84,10 @@ function tuneSounds() {
 }
 
 async function loadStatuses() {
+  const was = statuses;
   statuses = await api.hotkeysStatus();
-  rerender("bildirimler");
+  if (hotkeysAsked || !same(was, statuses)) rerenderSoon("bildirimler");
+  hotkeysAsked = false;
 }
 
 // A failed save registers the shortcuts all the same: lib.rs apply_settings
@@ -91,6 +98,7 @@ function afterSave(failed: boolean) {
   if (!hotkeysDirty && !hotkeysSaveFailed) return;
   hotkeysDirty = false;
   hotkeysSaveFailed = failed;
+  hotkeysAsked = true;
   window.setTimeout(() => void loadStatuses(), 300);
 }
 onSaved(() => afterSave(false));
@@ -409,7 +417,7 @@ function hhmm(min: number): string {
 
 /** Whether the UI language reads the clock in 12 hours (English: en-US). */
 function twelveHour(): boolean {
-  const cycle = new Intl.DateTimeFormat(locale(), { hour: "numeric" }).resolvedOptions().hourCycle;
+  const cycle = dateFormat({ hour: "numeric" }).resolvedOptions().hourCycle;
   return cycle === "h12" || cycle === "h11";
 }
 
@@ -420,7 +428,7 @@ function at(min: number): Date {
 /** "23:00" / "11:00 PM". */
 function fmtClock(min: number): string {
   if (!twelveHour()) return hhmm(min);
-  return new Intl.DateTimeFormat(locale(), { hour: "numeric", minute: "2-digit" }).format(at(min));
+  return dateFormat({ hour: "numeric", minute: "2-digit" }).format(at(min));
 }
 
 /** A stored "HH:MM" in the UI language's clock, as this tab shows it (General's summary too). */
@@ -436,12 +444,12 @@ export function noQuietHours(from: string, to: string): boolean {
 /** Axis label for a whole hour (0…24): "06" / "6 AM"; the day's end reads 24 or 12 AM. */
 function fmtHourTick(hour: number): string {
   if (!twelveHour()) return String(hour).padStart(2, "0");
-  return new Intl.DateTimeFormat(locale(), { hour: "numeric" }).format(at((hour % 24) * 60));
+  return dateFormat({ hour: "numeric" }).format(at((hour % 24) * 60));
 }
 
 /** "AM" / "PM" in the UI language. */
 function dayPeriod(pm: boolean): string {
-  const parts = new Intl.DateTimeFormat(locale(), { hour: "numeric", hourCycle: "h12" }).formatToParts(
+  const parts = dateFormat({ hour: "numeric", hourCycle: "h12" }).formatToParts(
     at(pm ? 13 * 60 : 60),
   );
   return parts.find((p) => p.type === "dayPeriod")?.value ?? (pm ? "PM" : "AM");

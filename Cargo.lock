@@ -2536,6 +2536,7 @@ dependencies = [
  "block2",
  "dbus",
  "getrandom 0.4.3",
+ "gtk",
  "keyring",
  "libc",
  "objc2",

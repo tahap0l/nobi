@@ -1,0 +1,411 @@
+//! Where the desktop mascot stands, and how big its window is.
+//!
+//! What stays put is its feet: the line it stands on, a little above the
+//! window's bottom edge. While its size is being changed the window has room for
+//! the biggest mascot there is, and the page draws the size asked for: every
+//! step is only a drawing, and nothing on the way waits for a window to be made
+//! bigger. Left alone for a moment, the window is fitted to the mascot again.
+//! Near a side of the screen a big mascot stands a little further in than a
+//! small one; made small again it is back where it was.
+//!
+//! Nobi remembers where it put the window instead of asking the system, which
+//! answers late and, under some window managers, says something else on the
+//! way. A window that is found elsewhere once all has been still for a moment
+//! was taken there: that is where the mascot lives from then on.
+
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::{Mutex, PoisonError};
+use std::time::Duration;
+
+use serde::Serialize;
+use tauri::{AppHandle, Emitter, WebviewWindow};
+
+use crate::buddy::{self, size_for, Area, Pair, GROUND, LABEL};
+use crate::later::Later;
+use crate::settings::BUDDY_SIZE;
+
+/// The window has room for the biggest mascot until its size has been left alone for this long.
+static FIT: Later = Later::new("mascot-fit", Duration::from_millis(450), fit);
+/// A place the window is found at counts once it has been still for this long.
+static FOUND: Later = Later::new("mascot-place", Duration::from_millis(700), found);
+
+/// Closer than this to where it was put, it is where it was put: a system that
+/// scales coordinates gives them back a little off.
+const CLOSE: f64 = 2.5;
+
+/// While its window changes its size the page shows nothing: what it drew last
+/// would be seen in the wrong place until it has drawn again. It is told this
+/// long before, a few frames.
+const HUSH: Duration = Duration::from_millis(50);
+
+/// The mascot on the screen. All lengths in the unit places are saved in.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Stand {
+    /// The middle of its feet where it was put, and how big it was there, in percent.
+    foot: Pair,
+    first: u32,
+    /// How big it is now.
+    percent: u32,
+    /// The side of the screen it hides behind: -1 left, 1 right, 0 in the open.
+    side: i32,
+    /// The display it stands on, without its taskbar or panels.
+    screen: Area,
+    /// What a logical pixel is long there.
+    k: f64,
+    /// Its window: the top-left, and how big a mascot there is room for.
+    corner: Pair,
+    room: u32,
+}
+
+/// The size of a window that fits a mascot of so many percent.
+fn size(percent: u32, k: f64) -> Pair {
+    let (w, h) = size_for(percent);
+    ((w * k).round(), (h * k).round())
+}
+
+/// How far down in it the mascot stands.
+fn ground(percent: u32, k: f64) -> f64 {
+    size(percent, k).1 - (GROUND * f64::from(percent) / 100.0 * k).round()
+}
+
+/// `v`, but in `low..=high`; in the middle when that is no room at all.
+fn within(v: f64, low: f64, high: f64) -> f64 {
+    if low > high {
+        (low + high) / 2.0
+    } else {
+        v.clamp(low, high)
+    }
+}
+
+fn close(a: Pair, b: Pair) -> bool {
+    (a.0 - b.0).abs() <= CLOSE && (a.1 - b.1).abs() <= CLOSE
+}
+
+impl Stand {
+    /// A mascot of `percent` in a window that fits it, with its top-left at `corner`.
+    fn at(corner: Pair, percent: u32, side: i32, screen: Area, k: f64) -> Stand {
+        let foot = (corner.0 + size(percent, k).0 / 2.0, corner.1 + ground(percent, k));
+        Stand { foot, first: percent, percent, side, screen, k, corner, room: percent }
+    }
+
+    /// The middle of its feet: where it was put, unless it has grown so big
+    /// since that the side of the screen would cut it off there. As far over
+    /// the side as it was put it may be.
+    fn stands(&self) -> Pair {
+        let (a, right, bottom) = (self.screen, self.screen.x + self.screen.w, self.screen.y + self.screen.h);
+        let (own, was) = (size(self.percent, self.k), size(self.first, self.k));
+        if self.side != 0 {
+            let x = if self.side < 0 { a.x + own.0 / 2.0 } else { right - own.0 / 2.0 };
+            return (x, self.foot.1);
+        }
+        let (above, above_was) = (ground(self.percent, self.k), ground(self.first, self.k));
+        let (below, below_was) = (own.1 - above, was.1 - above_was);
+        let left = a.x.min(self.foot.0 - was.0 / 2.0);
+        let right = right.max(self.foot.0 + was.0 / 2.0);
+        let top = a.y.min(self.foot.1 - above_was);
+        let bottom = bottom.max(self.foot.1 + below_was);
+        (within(self.foot.0, left + own.0 / 2.0, right - own.0 / 2.0), within(self.foot.1, top + above, bottom - below))
+    }
+
+    /// The top-left of a window that fits it.
+    fn own_corner(&self) -> Pair {
+        let foot = self.stands();
+        ((foot.0 - size(self.percent, self.k).0 / 2.0).round(), foot.1 - ground(self.percent, self.k))
+    }
+
+    /// The same mascot in a window that fits it.
+    fn fitted(&self) -> Stand {
+        Stand { corner: self.own_corner(), room: self.percent, ..*self }
+    }
+
+    /// The same mascot in a window with room for the biggest there is, all of
+    /// it on the screen: some window managers push one that isn't back there.
+    fn roomy(&self) -> Stand {
+        let (a, most, foot) = (self.screen, BUDDY_SIZE.1, self.stands());
+        let (w, h) = size(most, self.k);
+        let corner = (
+            within(foot.0 - w / 2.0, a.x, a.x + a.w - w).round(),
+            within(foot.1 - ground(most, self.k), a.y, a.y + a.h - h).round(),
+        );
+        Stand { corner, room: most, ..*self }
+    }
+
+    /// Where in its window a point of the screen is, in logical pixels.
+    fn inside(&self, point: Pair) -> Pair {
+        ((point.0 - self.corner.0) / self.k, (point.1 - self.corner.1) / self.k)
+    }
+}
+
+/// What the page has to know to draw it (`buddy-stand`).
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+struct Told {
+    percent: u32,
+    /// Where in the window its feet are, in logical pixels.
+    x: f64,
+    y: f64,
+    /// The window it is so in.
+    width: f64,
+    height: f64,
+    /// Where in that window its feet were until now, for one that grows or
+    /// shrinks; none for one that is put somewhere.
+    was: Option<Pair>,
+    /// The window is about to change: nothing is to be seen until `buddy-there`.
+    hush: bool,
+}
+
+fn told(to: &Stand, was: Option<&Stand>, hush: bool) -> Told {
+    let ((x, y), (width, height)) = (to.inside(to.stands()), size_for(to.room));
+    Told { percent: to.percent, x, y, width, height, was: was.map(|was| to.inside(was.stands())), hush }
+}
+
+/// The mascot as it was put last.
+static NOW: Mutex<Option<Stand>> = Mutex::new(None);
+
+fn now() -> Option<Stand> {
+    *NOW.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Runs `what` on the main thread: a window that changes its size there and its
+/// place a moment later is seen to jump.
+fn on_main(app: &AppHandle, what: impl FnOnce(&AppHandle, &WebviewWindow) + Send + 'static) {
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        if let Some(win) = buddy::window(&handle) {
+            what(&handle, &win);
+        }
+    });
+}
+
+fn bounds(win: &WebviewWindow, to: &Stand) {
+    buddy::bounds(win, to.corner, size(to.room, to.k), size_for(to.room));
+}
+
+/// Puts the mascot and its window as `to` has them. `grown`: it is the same
+/// mascot, bigger or smaller than before. On the main thread.
+fn set(app: &AppHandle, win: &WebviewWindow, to: Stand, grown: bool) {
+    let was = NOW.lock().unwrap_or_else(PoisonError::into_inner).replace(to);
+    // Whether what is on the screen now would be in the wrong place in the new window.
+    let shifts = was
+        .is_some_and(|was| was.room != to.room || (grown && !close(was.inside(was.stands()), to.inside(was.stands()))));
+    let hush = shifts && crate::presence::is_out();
+    let _ = app.emit_to(LABEL, "buddy-stand", told(&to, was.as_ref().filter(|_| grown), hush));
+    if !hush {
+        bounds(win, &to);
+        return;
+    }
+    let handle = app.clone();
+    let started = std::thread::Builder::new().name("mascot-room".into()).spawn(move || {
+        std::thread::sleep(HUSH);
+        on_main(&handle, |app, win| {
+            // As it is wanted by now: something else may have been asked for meanwhile.
+            if let Some(now) = now() {
+                bounds(win, &now);
+            }
+            let _ = app.emit_to(LABEL, "buddy-there", ());
+        });
+    });
+    if started.is_err() {
+        bounds(win, &to);
+        let _ = app.emit_to(LABEL, "buddy-there", ());
+    }
+}
+
+/// Puts a mascot of `percent` at `corner` (the top-left of a window that fits it).
+pub fn put(app: &AppHandle, corner: Pair, percent: u32, edge: &str) {
+    let side = match edge {
+        "left" => -1,
+        "right" => 1,
+        _ => 0,
+    };
+    on_main(app, move |app, win| {
+        if let Some((screen, k)) = buddy::screen_at(app, corner, percent) {
+            set(app, win, Stand::at(corner, percent, side, screen, k), false);
+        }
+    });
+}
+
+/// One step of a stroll: the window that fits it is at `corner` now, on its way.
+pub fn step(win: &WebviewWindow, corner: Pair) {
+    {
+        let mut now = NOW.lock().unwrap_or_else(PoisonError::into_inner);
+        let Some(now) = now.as_mut() else { return };
+        *now = Stand::at(corner, now.percent, now.side, now.screen, now.k);
+    }
+    let _ = win.set_position(buddy::position(corner));
+}
+
+/// The mascot itself, whatever room its window has just now: the top-left and
+/// the size of a window that fits it.
+pub fn mascot() -> Option<(Pair, Pair)> {
+    now().map(|now| (now.own_corner(), size(now.percent, now.k)))
+}
+
+/// Another size: drawn at once, and the window follows when it has to.
+pub fn resize(app: &AppHandle, percent: u32) {
+    let percent = percent.clamp(BUDDY_SIZE.0, BUDDY_SIZE.1);
+    crate::stroll::end();
+    on_main(app, move |app, win| {
+        let Some(was) = now() else { return };
+        let to = Stand { percent, ..was };
+        if percent > was.room {
+            set(app, win, to.roomy(), true);
+        } else if percent != was.percent {
+            *NOW.lock().unwrap_or_else(PoisonError::into_inner) = Some(to);
+            let _ = app.emit_to(LABEL, "buddy-stand", told(&to, Some(&was), false));
+        }
+    });
+    FIT.poke(app);
+}
+
+/// Fits the window to the mascot, after a change of its size or before it goes anywhere.
+pub fn fit(app: &AppHandle) {
+    on_main(app, |app, win| {
+        if let Some(now) = now().filter(|now| now.room != now.percent) {
+            set(app, win, now.fitted(), true);
+        }
+    });
+}
+
+/// The system reported a move, or a new size.
+pub fn moved(app: &AppHandle) {
+    FOUND.poke(app);
+}
+
+/// Where the system says the mascot is: the top-left and the size of a window
+/// that fits it. Right after a drag, of which only the system knows where it
+/// ended. On the main thread.
+pub fn reported(app: &AppHandle) -> Option<(Pair, Pair)> {
+    let (at, now) = (buddy::reported(&buddy::window(app)?)?, now()?);
+    let own = now.own_corner();
+    Some(((own.0 + at.0 - now.corner.0, own.1 + at.1 - now.corner.1), size(now.percent, now.k)))
+}
+
+/// Everything has been still for a moment: is the window as it was put?
+fn found(app: &AppHandle) {
+    /// How often it was asked again to be as big as it should.
+    static AGAIN: AtomicU32 = AtomicU32::new(0);
+    on_main(app, |app, win| {
+        if crate::stroll::is_on() || !crate::presence::is_out() {
+            return;
+        }
+        let (Some(now), Some(at)) = (now(), buddy::reported(win)) else { return };
+        // Asked for quickly one after the other, the last size can get lost on the way (seen with GTK).
+        let is = win.inner_size().map(|s| (f64::from(s.width), f64::from(s.height)));
+        let k = if buddy::IN_POINTS { win.scale_factor().unwrap_or(1.0) } else { 1.0 };
+        let (w, h) = size(now.room, now.k);
+        if is.is_ok_and(|is| !close(is, (w * k, h * k))) && AGAIN.fetch_add(1, Ordering::Relaxed) < 3 {
+            bounds(win, &now);
+            return;
+        }
+        AGAIN.store(0, Ordering::Relaxed);
+        if now.room != now.percent || close(at, now.corner) {
+            return;
+        }
+        // Taken there past the page, by the window manager (a key held and any
+        // part of a window dragged): it stands in the open there.
+        let there = Stand::at(at, now.percent, 0, now.screen, now.k);
+        *NOW.lock().unwrap_or_else(PoisonError::into_inner) = Some(there);
+        crate::presence::lives_at(app, at, "");
+    });
+}
+
+/// `pos`, the saved place of a mascot of `from` percent, for one of `to`.
+pub fn regrown(pos: [i32; 2], from: u32, to: u32) -> [i32; 2] {
+    let Some(now) = now() else { return pos };
+    let at = (f64::from(pos[0]), f64::from(pos[1]));
+    // On a stroll it lives somewhere else than it stands.
+    let home = Some(Stand { percent: from, ..now })
+        .filter(|here| close(here.own_corner(), at))
+        .unwrap_or_else(|| Stand::at(at, from, now.side, now.screen, now.k));
+    buddy::whole(Stand { percent: to, ..home }.own_corner())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SCREEN: Area = Area { x: 0.0, y: 0.0, w: 1920.0, h: 1040.0, scale: 1.0 };
+
+    fn screen(k: f64) -> Area {
+        Area { w: 1920.0 * k, h: 1040.0 * k, scale: k, ..SCREEN }
+    }
+
+    fn with(stand: &Stand, percent: u32) -> Stand {
+        Stand { percent, ..*stand }
+    }
+
+    /// Its feet stay where they are, whatever size it goes through and
+    /// whatever room its window has meanwhile.
+    #[test]
+    fn its_feet_stay_where_they_are() {
+        for k in [1.0, 1.25, 1.5, 2.0] {
+            let start = Stand::at((900.0, 500.0), 100, 0, screen(k), k);
+            assert_eq!(start.own_corner(), (900.0, 500.0));
+            for percent in [110, 125, 200, 130, 60, 75, 200, 100] {
+                let now = with(&start, percent);
+                assert_eq!(now.stands(), start.foot, "{k}x {percent} %");
+                for window in [now.fitted(), now.roomy()] {
+                    let (x, y) = window.inside(window.stands());
+                    let (w, h) = size_for(window.room);
+                    assert!((x - w / 2.0).abs() <= 1.0, "{k}x {percent} %: in the middle of its window, not at {x}");
+                    let floor = h * (1.0 - GROUND / 156.0);
+                    assert!((y - floor).abs() <= 1.0, "{k}x {percent} %: the page has the floor at {floor}, not {y}");
+                }
+            }
+            assert_eq!(with(&start, 100).fitted(), start);
+        }
+    }
+
+    /// In a corner of the screen: a big one stands further in, all of it to be
+    /// seen; a small one is back where it was put.
+    #[test]
+    fn near_the_side_it_grows_inwards() {
+        let start = Stand::at((1920.0 - 124.0 - 10.0, 1040.0 - 156.0 - 4.0), 100, 0, SCREEN, 1.0);
+        let on_it = |s: &Stand| {
+            let ((x, y), (w, h)) = (s.corner, size(s.room, 1.0));
+            x >= 0.0 && y >= 0.0 && x + w <= 1920.0 && y + h <= 1040.0
+        };
+        for percent in [100, 130, 160, 200] {
+            let now = with(&start, percent);
+            assert!(on_it(&now.fitted()) && on_it(&now.roomy()), "{percent} %: {:?}", now.fitted());
+            // All the way there, the window with room for the biggest shows all of it.
+            let (foot, roomy) = (now.stands(), now.roomy());
+            let (own, room) = (size(percent, 1.0), size(roomy.room, 1.0));
+            assert!(foot.0 - own.0 / 2.0 >= roomy.corner.0 && foot.0 + own.0 / 2.0 <= roomy.corner.0 + room.0);
+        }
+        assert_eq!(with(&with(&start, 200), 100).fitted(), start);
+        // Put half over the side, that is where it is wanted.
+        let over = Stand::at((1880.0, 300.0), 100, 0, SCREEN, 1.0);
+        assert_eq!(over.stands().0, 1880.0 + 62.0);
+        assert_eq!(with(&over, 60).stands().0, 1880.0 + 62.0);
+    }
+
+    /// Behind an edge its window stays right at it.
+    #[test]
+    fn behind_an_edge_its_window_ends_there() {
+        for percent in [60, 100, 200] {
+            let right = with(&Stand::at((1796.0, 500.0), 100, 1, SCREEN, 1.0), percent).fitted();
+            assert_eq!(right.corner.0 + size(percent, 1.0).0, 1920.0);
+            let left = with(&Stand::at((0.0, 500.0), 100, -1, SCREEN, 1.0), percent).fitted();
+            assert_eq!(left.corner.0, 0.0);
+            assert_eq!(right.stands().1, left.stands().1, "and on the same line");
+        }
+    }
+
+    /// What the page is told: the feet it had, in the window it is going to
+    /// have, so that it grows from there.
+    #[test]
+    fn the_page_is_told_where_it_was_and_where_it_goes() {
+        let start = Stand::at((1786.0, 500.0), 100, 0, SCREEN, 1.0);
+        let grown = with(&start, 200).roomy();
+        let said = told(&grown, Some(&start), true);
+        assert_eq!((said.width, said.height, said.percent), (248.0, 312.0, 200));
+        // 10 pixels from the side at 100 %; at 200 % half a window's width is 62 more.
+        assert_eq!(said.was.unwrap().0 - said.x, 52.0);
+        assert_eq!(said.was.unwrap().1, said.y);
+        let back = told(&with(&grown, 100).fitted(), Some(&with(&grown, 100)), true);
+        assert_eq!((back.x, back.y), (62.0, 124.0));
+        assert_eq!(back.was, Some((62.0, 124.0)), "fitting the window moves nothing on the screen");
+        assert_eq!(told(&start, None, false).was, None);
+    }
+}

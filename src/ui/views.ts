@@ -23,7 +23,7 @@ import {
   type Approval, type FlashTone, type IslandView, type Session, type SessionDelete, type SessionState,
 } from "../core/state";
 import { Update, updateChip } from "../core/update";
-import { fmtNum, fmtPercent, getLang } from "../i18n/core";
+import { dateFormat, fmtNum, fmtPercent, getLang } from "../i18n/core";
 import { placed, t, type HandBackPlace } from "../i18n/island";
 import { HEADER_H, PANEL_H, VIEW_GAP } from "../island/layout";
 import { clear, h, icon, refocus } from "./dom";
@@ -2547,7 +2547,7 @@ function buildRecap(actions: ViewActions): ViewHost {
 
   const dayName = (date: string, style: "long" | "short" | "narrow") => {
     const [y, m, d] = date.split("-").map(Number);
-    return new Intl.DateTimeFormat(getLang(), { weekday: style }).format(new Date(y, m - 1, d));
+    return dateFormat({ weekday: style }, getLang()).format(new Date(y, m - 1, d));
   };
 
   return {
@@ -2560,7 +2560,7 @@ function buildRecap(actions: ViewActions): ViewHost {
       if (key === shown) return;
       shown = key;
       const r = recap.data;
-      const fmt = new Intl.DateTimeFormat(getLang(), { day: "numeric", month: "short" });
+      const fmt = dateFormat({ day: "numeric", month: "short" }, getLang());
       range.textContent = `${fmt.format(recap.starts[0])} – ${fmt.format(recap.starts[7] - 1)}`;
 
       const tile = (n: number, label: string, tone = "") =>

@@ -23,6 +23,7 @@ commands.allow = [
   "set_focus_minutes",
   "island_paused",
   "buddy_tell",
+  "buddy_menu",
   "quiet_state",
   "notify",
   "custom_sounds",
@@ -97,6 +98,8 @@ commands.allow = [
   "close_settings_window",
   "settings_visible",
   "buddy_reset_position",
+  "buddy_away",
+  "try_mascot_size",
   "hooks_status",
   "hooks_preview",
   "hooks_apply",
@@ -132,13 +135,17 @@ commands.allow = [
 
 [[permission]]
 identifier = "buddy-commands"
-description = "The desktop mascot: its settings, its size, opening the island, saying it is listening, asking for its shape to be read again, a stroll and its end, and where the mouse is from its face."
+description = "The desktop mascot: its settings, its size, opening the island, saying it is listening, what it draws of its window (on Linux without a compositor), its menu, saying that it has gone out of sight or was let go of, a way to the edge or home, a stroll and its end, and where the mouse is from its face."
 commands.allow = [
   "boot",
   "buddy_resize_by",
   "buddy_open_island",
   "buddy_ready",
-  "buddy_redraw",
+  "buddy_shape",
+  "buddy_gone",
+  "buddy_menu",
+  "buddy_dropped",
+  "buddy_travel",
   "buddy_stroll",
   "buddy_halt",
   "buddy_cursor",

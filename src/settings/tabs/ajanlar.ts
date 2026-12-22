@@ -4,14 +4,14 @@
 // dialog as Claude Code's (review.ts).
 
 import type { AgentHookStatus, AgentProvider } from "../../core/bridge";
-import { getPlatform, locale } from "../../i18n/core";
+import { dateFormat, getPlatform } from "../../i18n/core";
 import { h } from "../../ui/dom";
 import { lostInMove } from "../agent-state";
 import { api, errCode, errText, type HealthReport, type HookPreview } from "../api";
 import { AGENT_PROVIDERS, cache } from "../data";
 import { t, tn, type MsgKey } from "../i18n";
 import { icon, type IconName } from "../icons";
-import { app, refreshBadges, rerender, type Tab, type TabId } from "../nav";
+import { app, refreshBadges, rerender, rerenderSoon, type Tab, type TabId } from "../nav";
 import { reviewDialog } from "../review";
 import { button, card, notice, pill, stateNotice } from "../ui";
 
@@ -146,6 +146,14 @@ async function refresh(state: ProviderState) {
   refreshBadges();
 }
 
+/** The tab is shown: what it says of its agents may be old. It is drawn again only if it was. */
+async function reread(states: ProviderState[], tab: TabId) {
+  const said = () => JSON.stringify(states.map((s) => [s.loaded, s.status, s.health, s.healthFailed, !!s.message]));
+  const was = said();
+  await Promise.all(states.map(refresh));
+  if (said() !== was) rerenderSoon(tab);
+}
+
 function errorMessage(prefix: MsgKey | null, err: unknown): Message {
   const coded = !!errCode(err);
   const text = errText(err);
@@ -269,7 +277,7 @@ function healthView(state: ProviderState): HTMLElement | null {
               "ok",
               t("agents.testCodexEvent", {
                 event: activity.event,
-                time: new Date(activity.at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }),
+                time: dateFormat({ hour: "2-digit", minute: "2-digit" }).format(activity.at),
               }),
             )
           : line("note", t("agents.testCodexWaiting"))
@@ -461,7 +469,7 @@ export const chatgptTab: Tab = {
   icon: providerIcon("codex"),
   render: () => h("div", { class: "tab-body" }, providerCard(desktop), chatGptWebCard()),
   onShow: () => {
-    void refresh(desktop).then(() => rerender("chatgpt"));
+    void reread([desktop], "chatgpt");
   },
   onLang: () => clearRustText(desktop),
 };
@@ -473,7 +481,7 @@ export const ajanlarTab: Tab = {
   icon: providerIcon("cursor"),
   render: () => h("div", { class: "tab-body" }, ...others.map(providerCard), otherToolCard()),
   onShow: () => {
-    void Promise.all(others.map(refresh)).then(() => rerender("ajanlar"));
+    void reread(others, "ajanlar");
   },
   onLang: () => others.forEach(clearRustText),
 };

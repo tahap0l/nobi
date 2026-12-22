@@ -84,6 +84,9 @@ objc2-core-graphics = { version = "0.3", default-features = false, features = ["
 # reaches media players (MPRIS) and the Secret Service for the optional API key.
 [target.'cfg(target_os = "linux")'.dependencies]
 dbus = "0.9"
+# Already in the tree through Tauri: asks for the mascot's window size
+# (buddy.rs `hold_size`).
+gtk = "0.18"
 keyring = { version = "3.6", default-features = false, features = ["sync-secret-service", "crypto-rust"] }
 libc = "0.2"
 # Already in the tree through Tauri: tells the click guard whether the island

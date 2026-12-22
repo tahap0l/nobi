@@ -5,7 +5,7 @@
 // Keys are grouped by area: common, units, labels, shell, then one block per tab,
 // and the first-run wizard last. Brand name stays "Nobi" in both languages.
 
-import { defineMessages, locale, type Vars } from "../i18n/core";
+import { defineMessages, numberFormat, type Vars } from "../i18n/core";
 
 type Pair = readonly [tr: string, en: string];
 
@@ -53,18 +53,37 @@ const M = {
   "genel.trait.chameleon": ["Riskin rengine bürünür.", "Turns the colour of the risk."],
   "genel.buddy.title": ["Masaüstü maskotu", "Desktop mascot"],
   "genel.buddy.desc": [
-    "Maskotun ekranda serbest dolaşan bir kopyası: fareyle istediğin yere sürükle. Adanın ruh hâlini taşır, onay ve retlere tepki verir; kararlar yine adadaki kartta verilir.",
-    "A copy of the mascot that roams free on your screen: drag it anywhere with the mouse. It shares the island's mood and reacts to approvals and denials; decisions are still made on the island's card.",
+    "Maskotun ekranda serbest dolaşan bir kopyası: fareyle istediğin yere sürükle; ekranın kenarından dışarı bırakırsan arkasına saklanır, yalnızca yüzü görünür. Adanın ruh hâlini taşır, onay ve retlere tepki verir; kararlar yine adadaki kartta verilir.",
+    "A copy of the mascot that roams free on your screen: drag it anywhere with the mouse; let go of it past a side of the screen and it hides there, with only its face peeking out. It shares the island's mood and reacts to approvals and denials; decisions are still made on the island's card.",
   ],
   "genel.buddy.show": ["Masaüstü maskotunu göster", "Show the desktop mascot"],
   "genel.buddy.showHint": [
-    "Tek tık dürter, çift tık adayı açar. Tepsi menüsünden de açıp kapatabilirsin.",
-    "A click pokes it, a double click opens the island. You can also switch it from the tray menu.",
+    "Tek tık dürter, çift tık adayı açar, sağ tık menüsünü getirir.",
+    "A click pokes it, a double click opens the island, a right click brings up its menu.",
   ],
-  "genel.buddy.showHint@mac": [
-    "Tek tık dürter, çift tık adayı açar. Menü çubuğundaki Nobi menüsünden de açıp kapatabilirsin.",
-    "A click pokes it, a double click opens the island. You can also switch it from Nobi's menu in the menu bar.",
+  "genel.buddy.when": ["Ne zaman orada olsun", "When it is there"],
+  "genel.buddy.whenHint": [
+    "“Gerekince” seçiliyken ortada durmaz: bir istek ya da soru gelince ve bir iş bitince çıkar, sonra gider.",
+    "With “When needed” it keeps out of the way: it comes when something is asked of you or a turn ends, then leaves.",
   ],
+  "genel.buddy.when.always": ["Hep", "Always"],
+  "genel.buddy.when.needed": ["Gerekince", "When needed"],
+  "genel.buddy.hide": ["Şimdilik gizle", "Hide it for now"],
+  "genel.buddy.hideHint": [
+    "Tepsi menüsünden, kısayolla ya da buradan geri çağırırsın.",
+    "Call it back from the tray menu, with a shortcut or here.",
+  ],
+  "genel.buddy.hideHint@mac": [
+    "Menü çubuğundaki Nobi menüsünden, kısayolla ya da buradan geri çağırırsın.",
+    "Call it back from Nobi's menu in the menu bar, with a shortcut or here.",
+  ],
+  "genel.buddy.hide.15": ["15 dakika", "15 minutes"],
+  "genel.buddy.hide.60": ["1 saat", "1 hour"],
+  "genel.buddy.hide.morning": ["Sabaha kadar", "Until the morning"],
+  "genel.buddy.hide.called": ["Ben çağırana kadar", "Until I call it"],
+  "genel.buddy.awayUntil": ["Şu an gizli, {at} gibi döner.", "Hidden now; it comes back around {at}."],
+  "genel.buddy.awayCalled": ["Şu an gizli, sen çağırana kadar gelmez.", "Hidden now; it waits for you to call it."],
+  "genel.buddy.back": ["Geri çağır", "Call it back"],
   "genel.buddy.size": ["Boyut", "Size"],
   "genel.buddy.sizeHint": [
     "Maskotu küçült ya da büyüt; ayakları durduğu yerde kalır. Maskotun üstünde Ctrl + fare tekerleği de çalışır.",
@@ -330,8 +349,8 @@ const M = {
   ],
   "genel.island": ["Ada", "Island"],
   "genel.islandDesc": [
-    "Baykuşun ekrandaki yeri ve ne kadar açık kalacağı.",
-    "Where the owl sits on the screen, and how long it stays open.",
+    "Adanın ekrandaki yeri ve ne kadar açık kalacağı.",
+    "Where the island sits on the screen, and how long it stays open.",
   ],
   "genel.screen": ["Ekran", "Display"],
   "genel.screenHint": [
@@ -1674,6 +1693,8 @@ const M = {
   ],
   "hk.stop": ["Ajanları durdur", "Stop the agents"],
   "hk.stopDesc": ["Çalışan bütün ajanları durdurur.", "Stops every agent that is working."],
+  "hk.mascot": ["Maskotu gizle/çağır", "Hide/call the mascot"],
+  "hk.mascotDesc": ["Masaüstü maskotunu gizler ya da geri çağırır.", "Hides the desktop mascot, or calls it back."],
   "hk.dnd": ["Rahatsız etme", "Do not disturb"],
   "hk.dndDesc": ["Sessiz modu açar ya da kapatır.", "Turns quiet mode on or off."],
   "hk.aria": ["{label} kısayolu", "{label} shortcut"],
@@ -2409,5 +2430,5 @@ export const t = defineMessages(side(0), side(1));
 
 /** Plural-aware lookup; `{n}` is filled in as a locale-formatted number. */
 export function tn(n: number, one: MsgKey, other: MsgKey, vars: Vars = {}): string {
-  return t(other, { n: new Intl.NumberFormat(locale()).format(n), ...vars }, { n, one });
+  return t(other, { n: numberFormat({}).format(n), ...vars }, { n, one });
 }
