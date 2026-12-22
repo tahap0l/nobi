@@ -210,10 +210,22 @@ card on the island stays, and whichever is answered first counts.
 
 ## 8. Update
 
-Download the new installer (check its fingerprint) and run it. Nobi closes during the update;
-start it again when the installer is done.
+From 4.3.0 on, Nobi updates itself with one click:
 
-Installing another version over the current one is an update, not an uninstall: your settings,
+1. Open **Settings → About** and click **Check for updates**. Or switch on **Tell me about new
+   versions** there: Nobi then asks GitHub once a day and shows a new one on the island.
+2. Click **Update now**. Nobi downloads the file for your system, checks that it carries Nobi's own
+   signature, installs it over the one you have, and opens again. If a request is waiting on the
+   island, it waits for your answer first.
+
+Nothing is downloaded or installed without that click. Where Nobi can't replace itself (you built it
+from source, for example, or that release came without a signature), the button opens the releases page
+instead.
+
+By hand, and to come from 4.2.0 or earlier: download the new installer (check its fingerprint) and run
+it. Nobi closes during the update; start it again when the installer is done.
+
+Installing another version over the current one, either way, is an update, not an uninstall: your settings,
 agenda and history, your Claude Code, Codex, Cursor, Gemini CLI and Qwen Code hooks and **Start with Windows**
 are all kept, whichever version of Nobi you update from (coming from Nöbetçi, see
 [below](#from-nobetci)). That holds for going back to an older version too, as long as the installer
@@ -617,10 +629,11 @@ The owl says hello just below the menu bar, and the setup wizard opens — carry
 
 ### Update
 
-Download the new disk image and check it, quit Nobi from the menu bar, drag the new app into
-Applications and choose **Replace** (coming from Nöbetçi, there is nothing to replace: see
-[Coming from Nöbetçi](#from-nobetci)). You may have to confirm **Open Anyway** once more. Your
-settings, agenda, history and hooks stay. Coming from 2.4.1 or earlier, the desktop mascot may move,
+[One click](#8-update) in **Settings → About** does it from 4.3.0 on, once Nobi sits in Applications
+(not while it runs from the disk image). By hand: download the new disk image and check it, quit Nobi
+from the menu bar, drag the new app into Applications and choose **Replace** (coming from Nöbetçi, there
+is nothing to replace: see [Coming from Nöbetçi](#from-nobetci)). You may have to confirm **Open
+Anyway** once more. Your settings, agenda, history and hooks stay. Coming from 2.4.1 or earlier, the desktop mascot may move,
 or go back to its corner, once: its position is now kept in points, which stay right on displays
 with different scaling.
 
@@ -783,8 +796,9 @@ requests are approved in the terminal on X11 too.
 
 ### Update
 
-Download the new files and check them as above. Quit Nobi from the tray, then install the new
-`.deb` with `sudo apt install ./Nobi-x.y.z-linux-amd64.deb`, or replace the AppImage. If
+[One click](#8-update) in **Settings → About** does it from 4.3.0 on, for the `.deb` and the AppImage:
+for the `.deb` your system asks for your password, and an AppImage is replaced where it lies. By hand:
+download the new files and check them as above. Quit Nobi from the tray, then install the new `.deb` with `sudo apt install ./Nobi-x.y.z-linux-amd64.deb`, or replace the AppImage. If
 **Start at login** is on and the new AppImage has a different file name, start the new one once by
 hand: Nobi points its login entry at the AppImage it was started from. Only that path changes in
 the entry's `Exec=` line; what you added around it (`env …`, `--minimized`) stays, and a wrapper

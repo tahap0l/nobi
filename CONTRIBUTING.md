@@ -378,7 +378,8 @@ and carries on; **Deny and stop Claude** is `true` with `stop: true`.
 
 ### 8. No telemetry; network only when the user switches it on
 
-No analytics, crash reporters or update checks. Prompt Studio may use local Ollama or the OpenAI
+No analytics or crash reporters. Nobi looks for a new version when the user asks, or once a day after
+switching that on, and installs one only on a click. Prompt Studio may use local Ollama or the OpenAI
 API only after the user selects a provider and asks for a rewrite (the island assistant's **Ask
 here** uses the same provider); the weather card asks Open-Meteo only once a city is picked; the
 package check (`packages.rs`) asks the registries and OSV only when it is on, by package name and
@@ -511,7 +512,38 @@ without it (`Nobi-setup.exe`, `Nobi-macos-universal.dmg`, `Nobi-linux-amd64.deb`
 pre-release; its notes may come from **Unreleased**. A run from another branch builds and tests
 everything but publishes nothing.
 
+Once there is an [update key](#the-update-key), the run also signs each file for one-click updates and
+adds `latest.json`, the list of those signatures, and the macOS app in a `.tar.gz`, which is what the
+update replaces there. Those two are for Nobi itself; people download the other files.
+
+Before a release that changes anything an update passes through (`update.rs`, the installer, the
+bundler's settings), run **Actions → Update test**: on Windows, macOS and Linux it installs a test
+build, lets it update itself and checks what is installed afterwards.
+
 If the tag or the release already exists, the run stops rather than publish files built from
 another commit. To rebuild a published version without a new number, run it again with
 **replace**: the tag moves to the commit just built and the release's files and notes are
 replaced (or the release is created, if only the tag was there).
+
+### The update key
+
+One-click updates are signed with a key of Nobi's own (minisign, the format Tauri's updater reads).
+Its public half is in [`src-tauri/update.pub`](src-tauri/update.pub) and is built into every Nobi; the
+private half is a secret of the release workflow, used only by the `sign-update` job. While
+`update.pub` holds no key, releases go out without signatures and **Update now** is not offered: the
+button opens the releases page.
+
+To set it up, once, the repository's owner:
+
+1. runs `npx tauri signer generate -w ../nobi-update.key` in the repository's folder and gives it a
+   password (the file lands outside the repository; `*.key` is ignored in it too);
+2. adds two secrets under **Settings → Secrets and variables → Actions**: `UPDATE_KEY`, the content of
+   `nobi-update.key`, and `UPDATE_KEY_PASSWORD`;
+3. puts the content of `nobi-update.key.pub` on a line of its own below the comment in `update.pub`, and
+   gets that onto `main`;
+4. keeps the key and its password somewhere safe outside GitHub, and shows them to nobody.
+
+A copy of Nobi accepts only what the key built into it signed. **If the private key is lost**, make a new
+one: every install made before then has to be updated by hand once. **If someone else may have it**,
+make a new one at once, release with it, and say in the notes and in a security advisory that older
+installs should be updated by hand and not through the button.

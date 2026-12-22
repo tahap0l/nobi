@@ -288,6 +288,10 @@ needs you, it folds away into the top edge of the screen (or the bottom one, if 
   export (an import takes only Nobi's own settings files, and both an import and a reset keep a
   dated copy of the settings they replace), and an English or Turkish UI that follows your system
   language.
+- **Updates in one click, never by themselves.** **Settings → About** looks for a new version when you
+  ask, or once a day if you switch that on, and shows it on the island. One click downloads it, checks
+  that it carries Nobi's own signature, installs it and opens Nobi again. A request waiting on the
+  island is answered first ([details](docs/install.md#8-update)).
 - **Search the settings.** The field over the settings tabs (`Ctrl+K`, `⌘K` on a Mac) finds a tab,
   a card or a single setting by the words the window shows, in either language and with or
   without Turkish letters (`guvenlik` finds Güvenlik); Enter or a click opens it and lights it up.
@@ -393,8 +397,9 @@ foot and xterm; on a Mac, Terminal.
 ### 🔒 Privacy
 
 - **No telemetry or accounts.** Outside an explicit prompt review, an assistant question you send
-  with **Ask here**, the weather card once you pick a city, **Check for updates** when you click it,
-  and the package check and your phone once you switch them on, Nobi makes no network requests.
+  with **Ask here**, the weather card once you pick a city, **Check for updates** when you click it (or
+  once a day, if you switch that on), and the package check and your phone once you switch them on, Nobi
+  makes no network requests.
   The package check sends a package's name and version, nothing about the command or the project.
   What goes to your phone passes through Telegram, which can read it; secrets are taken out first.
   Sending a message to an AI app opens that app or your browser; Nobi itself sends nothing — but
@@ -1152,13 +1157,13 @@ for the registries before its card comes up.
 <details>
 <summary><b>Does it send anything anywhere?</b></summary>
 
-Nobi has no telemetry, crash reports, update checks or accounts. In **Settings → Prompt Studio**,
+Nobi has no telemetry, crash reports or accounts. In **Settings → Prompt Studio**,
 Ollama requests go to its local service by default; Ollama models marked **cloud** may forward them.
 If you select OpenAI and click **Improve message**, the current draft is sent to the OpenAI API.
 Nobi never forwards it to the selected agent or saves it to history. The assistant's **Ask here**
 uses the same provider, the weather card asks Open-Meteo for the city you pick, and **Check for
-updates** in **Settings → About** asks GitHub for the latest release when you click it. The package
-check, once you switch it on, asks the package registries and OSV about packages by name. A phone,
+updates** in **Settings → About** asks GitHub for the latest release when you click it, or once a day if
+you switch that on; a new version is downloaded only when you click **Update now**. The package check, once you switch it on, asks the package registries and OSV about packages by name. A phone,
 once you connect one, gets unanswered requests through Telegram, with secrets taken out. The
 [privacy policy](PRIVACY.md) lists everything.
 
@@ -1389,7 +1394,7 @@ src-tauri/src/
   hooks.rs             ~/.claude/settings.json install and removal (diff + backup)
   agent_hooks.rs       the same for Codex, Cursor, Gemini CLI, Qwen Code, Copilot CLI, Antigravity, Amp and OpenCode
   sounds.rs            the user's own sound files
-  update.rs            the update check, only when asked
+  update.rs            looking for a new version and installing it, only when asked
   settings.rs          preferences and their limits
   island.rs            the transparent, click-through island window
   sys.rs               small per-OS helpers: clock, language, full screen, home folder

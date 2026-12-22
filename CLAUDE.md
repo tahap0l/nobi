@@ -33,10 +33,15 @@ approve permission requests, each scored by a risk engine.
   city is picked), the package check (`packages.rs`, off until switched on), which asks npm, PyPI or
   crates.io and OSV about the packages a request installs, by name and version and nothing else, the
   phone (`phone.rs`, off until one is connected), which reaches `api.telegram.org` only while a request
-  waits, and the update check (`update.rs`), which asks GitHub's API for the latest
-  release only when the user clicks its button in Settings → About: never by itself, sending
-  nothing about the install, downloading nothing, and opening only its own fixed releases page. The assistant's other targets only open a fixed `https://` address from
+  waits, and updates (`update.rs`): the latest release's number, asked of GitHub's API when the user
+  clicks the button in Settings → About or once a day after switching that on (`update_notify`, off by
+  default), sending nothing about the install. The assistant's other targets only open a fixed `https://` address from
   `assistant.rs`'s table through `sys::open_url` (http(s) only); Nobi itself sends nothing.
+- **Nothing installs by itself.** An update is downloaded only on a click, only from this repository's
+  own release (`is_ours`), and installed only with a signature by the key in `src-tauri/update.pub` that
+  names the same version. A request waiting on the island is answered first. The private key is a secret
+  of the release workflow's `sign-update` job and nowhere else. Try changes with
+  `scripts/update-test.mjs` (CI's **Update test** does it on all three systems).
 - The assistant may open a desktop AI app only through the fixed links in `assistant.rs`'s `APPS`
   table (`sys::open_app_link`, never http/file schemes), and only when the scheme's handler name
   matches. Dictation is the OS's own (Win+H, `startDictation:`); Nobi never records audio.

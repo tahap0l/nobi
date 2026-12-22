@@ -291,6 +291,10 @@ olmadığında adanın durduğu kenara çekilir.
   içe ve dışa aktarma (içe aktarma yalnızca Nobi'nin kendi ayar dosyalarını kabul eder; içe
   aktarma da sıfırlama da yerini aldıkları ayarların tarihli bir kopyasını saklar); sistem diline
   göre kendiliğinden Türkçe ya da İngilizce arayüz.
+- **Tek tıkla güncelleme, ama asla kendiliğinden değil.** **Ayarlar → Hakkında** yeni sürümü sen
+  isteyince, ya da açarsan günde bir kez arar ve adada gösterir. Tek tık onu indirir, Nobi'nin kendi
+  imzasını taşıdığını doğrular, kurar ve Nobi'yi yeniden açar. Adada bekleyen bir istek varsa önce
+  onu yanıtlarsın ([ayrıntılar](docs/kurulum.md#8-güncelleme)).
 - **Ayarlarda arama.** Ayar sekmelerinin üstündeki alan (`Ctrl+K`, Mac'te `⌘K`) bir sekmeyi, bir
   kartı ya da tek bir ayarı pencerenin gösterdiği sözcüklerle bulur; iki dilde de, Türkçe harflerle
   ya da onlarsız (`guvenlik`, Güvenlik'i bulur). Enter ya da tıklama onu açar ve bir an parlatır.
@@ -397,8 +401,8 @@ foot ve xterm'den ilk bulunan; Mac'te Terminal.
 ### 🔒 Gizlilik
 
 - **Telemetri yok, hesap yok.** Açıkça istediğin mesaj incelemesi, **Burada sor** ile sorduğun asistan
-  sorusu, şehir seçtiğinde hava durumu kartı, bastığında **Güncellemeleri denetle** ve sen açınca paket
-  denetimi ile telefonun dışında Nobi ağ isteği yapmaz. Paket denetimi yalnızca paketin adını ve
+  sorusu, şehir seçtiğinde hava durumu kartı, bastığında (ya da açarsan günde bir kez) **Güncellemeleri
+  denetle** ve sen açınca paket denetimi ile telefonun dışında Nobi ağ isteği yapmaz. Paket denetimi yalnızca paketin adını ve
   sürümünü gönderir; komut ya da proje hakkında hiçbir şey gitmez. Telefonuna giden mesaj Telegram'dan
   geçer ve Telegram onu okuyabilir; gizli değerler önce çıkarılır. Bir yapay zekâ
   uygulamasına mesaj göndermek o uygulamayı ya da tarayıcını açar; Nobi kendisi bir şey
@@ -1173,13 +1177,12 @@ sunucularını bekleyerek geçirir.
 <details>
 <summary><b>Bir yere veri gönderiyor mu?</b></summary>
 
-Nobi telemetri, hata raporu, güncelleme denetimi ya da hesap kullanmaz. **Ayarlar → Mesaj
-Atölyesi**'nde Ollama varsayılan olarak yerel servise bağlanır; **cloud** etiketli Ollama modelleri
+Nobi telemetri, hata raporu ya da hesap kullanmaz. **Ayarlar → Mesaj Atölyesi**'nde Ollama varsayılan olarak yerel servise bağlanır; **cloud** etiketli Ollama modelleri
 taslağı dışarı iletebilir. OpenAI'yi seçip **Mesajı iyileştir** dediğinde yalnızca o anki taslak
 OpenAI API'sine gönderilir. Nobi mesajı ajana iletmez ve geçmişe kaydetmez. Asistanın
 **Burada sor** seçeneği aynı sağlayıcıyı kullanır; hava durumu kartı da seçtiğin şehri Open-Meteo'ya
-sorar; **Ayarlar → Hakkında**'daki **Güncellemeleri denetle** de bastığında GitHub'a son sürümü
-sorar. Paket denetimini açarsan paketler adlarıyla paket kayıtlarına ve OSV'ye sorulur. Bir telefon
+sorar; **Ayarlar → Hakkında**'daki **Güncellemeleri denetle** de bastığında, ya da açarsan günde bir
+kez, GitHub'a son sürümü sorar; yeni sürüm yalnızca **Şimdi güncelle** dediğinde iner. Paket denetimini açarsan paketler adlarıyla paket kayıtlarına ve OSV'ye sorulur. Bir telefon
 bağlarsan cevaplanmayan istekler, gizli değerler çıkarılarak, Telegram üzerinden ona gider. Hepsini
 [gizlilik politikası](PRIVACY.md) sayar.
 
@@ -1418,7 +1421,7 @@ src-tauri/src/
   hooks.rs             ~/.claude/settings.json kurulumu ve kaldırılması (fark + yedek)
   agent_hooks.rs       Codex, Cursor, Gemini CLI, Qwen Code, Copilot CLI, Antigravity, Amp ve OpenCode için aynısı
   sounds.rs            kullanıcının kendi ses dosyaları
-  update.rs            güncelleme denetimi, yalnızca istenince
+  update.rs            yeni sürümü sormak ve kurmak, yalnızca istenince
   settings.rs          tercihler ve sınırları
   island.rs            şeffaf, tıklama geçirgen ada penceresi
   sys.rs               işletim sistemine göre küçük yardımcılar: saat, dil, tam ekran, ev klasörü

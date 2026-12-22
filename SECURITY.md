@@ -394,12 +394,23 @@ Windows device and object-manager paths (`\\?\C:\…`, `\\.\C:\…`, `\??\C:\…
 administrative shares (`\\localhost\C$\…`), 8.3 short names such as `C:\PROGRA~1`, and Git Bash's
 `/c/…` — so a write into a system folder is HIGH in any of them, as it is in the plain spelling.
 
-**No telemetry; the network only for what you switch on.** Nobi has no analytics, crash reporting or
-automatic update checks. The package check and the phone are off until you turn them on. Prompt drafts are not saved. Ollama receives the draft at the local Ollama service; Ollama
+**No telemetry; the network only for what you switch on.** Nobi has no analytics or crash reporting,
+and looks for a new version by itself only if you switch that on. The package check and the phone are off until you turn them on. Prompt drafts are not saved. Ollama receives the draft at the local Ollama service; Ollama
 models marked cloud may forward it. The OpenAI API receives it only after the user selects OpenAI
 and clicks **Improve message**. The optional API key is stored in the operating system credential
 vault, never in settings, logs or history. Review OpenAI's data policies for how API requests are
 handled by the provider.
+
+**An update is Nobi's own or it is not installed.** Nothing is downloaded until you click **Update
+now**. The file then comes from this repository's release on GitHub, over HTTPS, and has to carry a
+signature (minisign, Ed25519) by the key whose public half is built into the Nobi you run
+(`src-tauri/update.pub`). The version is part of what is signed, so an old release cannot be passed
+off as a new one, and a file that fails either check is thrown away. The release's list of files is
+not signed; it may only name files of the same release. The private half of the key is a secret of the
+release workflow, used in one job that runs nothing from the repository, npm or cargo. What this does
+not cover: someone who takes over the repository itself could change the workflow that signs. A request
+waiting on the island is answered before anything is replaced. A `.deb` is installed as root after the
+system's own password prompt, from the very bytes that were checked.
 
 **Secrets are masked in what lingers.** Before a request is written to the history, and before a
 notification is shown, its text goes through redaction: PEM and PGP private keys and a PuTTY key's

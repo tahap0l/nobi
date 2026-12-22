@@ -25,6 +25,14 @@ and 33 % (46 % and 38 % before).
 theme.
 
 ### Added
+- **Updates in one click.** Settings → About has an **Update now** button, and the island shows a small
+  one of its own: Nobi downloads the file for your system, checks that it is signed with Nobi's key and
+  names that very version, installs it over the one you have and opens again. A request waiting on the
+  island is answered first. Nothing installs without the click. This version still has to be installed
+  by hand; the ones after it can come this way.
+- **Tell me about new versions**, off until you switch it on in Settings → About or on the welcome
+  wizard's last page: Nobi asks GitHub once a day for the latest release's number, sends nothing else,
+  and shows a newer one on the island. The ✕ on it puts that version away.
 - **Seven more mascots.** A fox, a Kangal dog, a Van cat with an eye of each colour, a panda, a
   penguin, a dragon, and a chameleon that takes on the colour of what is going on. The welcome wizard
   lets you pick yours on its first page.
