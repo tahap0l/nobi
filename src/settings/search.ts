@@ -57,6 +57,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
     rows: [
       { label: "genel.buddy.show", hint: "genel.buddy.showHint" },
       { label: "genel.buddy.size", hint: "genel.buddy.sizeHint" },
+      { label: "genel.buddy.roam", hint: "genel.buddy.roamHint" },
       { label: "genel.buddy.reset", hint: "genel.buddy.resetHint" },
     ],
   },
@@ -162,7 +163,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
       { label: "quiet.fullscreen", hint: "quiet.fullscreenHint" },
     ],
   },
-  { tab: "bildirimler", title: "sounds.title", desc: "sounds.desc", rows: [{ label: "sounds.volume" }, ...SOUND_ROWS, { label: "sounds.own", hint: "sounds.ownHint" }] },
+  { tab: "bildirimler", title: "sounds.title", desc: "sounds.desc", rows: [{ label: "sounds.volume" }, { label: "sounds.mascot", hint: "sounds.mascotHint" }, { label: "speech.title", hint: "speech.hint" }, ...SOUND_ROWS, { label: "sounds.own", hint: "sounds.ownHint" }] },
   {
     tab: "bildirimler",
     title: "toasts.title",

@@ -1,0 +1,89 @@
+// The mascots' voices (src/core/voice.ts) and their sentences (src/core/speech.ts).
+
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { MASCOT_THEMES } from "../src/core/mascot-theme.ts";
+import { pickVoice, spoken, toneOf, voicesFor } from "../src/core/speech.ts";
+import { VOICE_MOODS, VOICE_RATE, loudness, renderVoice } from "../src/core/voice.ts";
+
+const THEMES = Object.keys(MASCOT_THEMES);
+
+test("every mascot has a call for everything it can say, short and never too loud", () => {
+  for (const theme of THEMES) {
+    for (const mood of VOICE_MOODS) {
+      const what = `${theme} ${mood}`;
+      const sound = renderVoice(theme, mood);
+      const seconds = sound.length / VOICE_RATE;
+      assert.ok(seconds >= 0.06 && seconds <= 1.7, `${what}: ${seconds.toFixed(2)} s`);
+      let peak = 0;
+      for (const v of sound) {
+        assert.ok(Number.isFinite(v), what);
+        peak = Math.max(peak, Math.abs(v));
+      }
+      assert.ok(peak > 0.1 && peak <= 1, `${what}: peak ${peak.toFixed(2)}`);
+      const loud = loudness(sound);
+      assert.ok(loud > 0.1 && loud < 0.22, `${what}: loudness ${loud.toFixed(3)}`);
+      // It neither starts nor stops with a click.
+      assert.ok(Math.abs(sound[0]) < 0.05 && Math.abs(sound[sound.length - 1]) < 0.02, `${what}: clicks`);
+    }
+  }
+});
+
+test("a poke is answered at once: that call is the shortest", () => {
+  for (const theme of THEMES) {
+    const length = (mood) => renderVoice(theme, mood).length;
+    assert.ok(length("poke") <= VOICE_RATE * 0.45, theme);
+    assert.ok(length("poke") < length("done"), theme);
+  }
+});
+
+test("a call always sounds like itself, and like nobody else's", () => {
+  const seen = new Map();
+  for (const theme of THEMES) {
+    for (const mood of VOICE_MOODS) {
+      const a = renderVoice(theme, mood);
+      assert.deepEqual(a, renderVoice(theme, mood), `${theme} ${mood} changes from one time to the next`);
+      const key = Buffer.from(a.buffer).toString("base64");
+      assert.ok(!seen.has(key), `${theme} ${mood} is ${seen.get(key)}'s`);
+      seen.set(key, `${theme} ${mood}`);
+    }
+  }
+});
+
+test("a line of the island is read as somebody would say it", () => {
+  assert.equal(spoken("✓ shop-web finished"), "shop web finished");
+  assert.equal(spoken("⚠ my_app/api: something"), "my app api: something");
+  assert.equal(spoken("↻  a\u0007b"), "a b");
+  assert.equal(spoken("Dikkat! ödeme-servisi tehlikeli"), "Dikkat! ödeme servisi tehlikeli");
+  assert.equal(spoken("✓ "), "");
+  assert.ok(spoken("x".repeat(900)).length <= 160);
+});
+
+test("only a voice that speaks the language is ever used", () => {
+  const voices = [
+    { name: "Tolga", lang: "tr-TR" },
+    { name: "Zira", lang: "en-US" },
+    { name: "Hazel", lang: "en-GB" },
+    { name: "Yelda", lang: "tr_TR" },
+    { name: "Hanhan", lang: "zh-TW" },
+    { name: "Huihui", lang: "zh-CN" },
+    { name: "Maria", lang: "pt-BR" },
+    { name: "Helia", lang: "pt-PT" },
+  ];
+  assert.deepEqual(voicesFor(voices, "tr").map((v) => v.name), ["Tolga", "Yelda"]);
+  assert.equal(pickVoice(voices, "tr", "").name, "Tolga");
+  assert.equal(pickVoice(voices, "tr", "Yelda").name, "Yelda");
+  assert.equal(pickVoice(voices, "tr", "Zira").name, "Tolga", "a voice of another language is not used, picked or not");
+  assert.equal(pickVoice(voices, "de", ""), null, "silence rather than German in English");
+  assert.equal(pickVoice(voices, "zh-Hant", "").name, "Hanhan");
+  assert.equal(pickVoice(voices, "zh-Hans", "").name, "Huihui");
+  assert.equal(pickVoice(voices, "pt-BR", "").name, "Maria");
+});
+
+test("each mascot talks in a tone every engine can speak", () => {
+  for (const theme of THEMES) {
+    const { pitch, rate } = toneOf(theme);
+    assert.ok(pitch >= 0.5 && pitch <= 2 && rate >= 0.8 && rate <= 1.25, theme);
+  }
+  assert.ok(toneOf("canary").pitch > toneOf("lion").pitch);
+});

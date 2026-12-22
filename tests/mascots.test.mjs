@@ -7,6 +7,7 @@ const { ACTIVITIES } = await import("../src/baykus/props.ts");
 const { drawMascot } = await import("../src/baykus/mascot.ts");
 const { OwlEngine } = await import("../src/baykus/owl.ts");
 const { safely } = await import("../src/baykus/safely.ts");
+const { EVERYONE, OWN } = await import("../src/baykus/tricks.ts");
 const { MASCOT_THEMES } = await import("../src/core/mascot-theme.ts");
 
 const THEMES = Object.keys(MASCOT_THEMES);
@@ -171,4 +172,82 @@ test("a mascot that cannot be drawn takes nothing with it, and says so once", ()
   }
   assert.equal(cleared, 3, "what was left open on the canvas is dropped");
   assert.equal(told.length, 1);
+});
+
+test("every trick is drawn from its first moment to its last, and leaves nothing behind", () => {
+  for (const theme of THEMES) {
+    for (const [n, trick] of [["own", OWN[theme]], ...EVERYONE.entries()]) {
+      const { ctx, state } = paper();
+      const engine = new OwlEngine(3);
+      engine.reducedMotion = false;
+      engine.ambientIdle = false;
+      engine.setSkin(theme);
+      run(engine, 1.5);
+      engine.play(n);
+      assert.ok(engine.playing, `${theme}: ${n} did not start`);
+      assert.ok(engine.brisk && engine.busy);
+      run(engine, trick.dur - 0.05, () => {
+        for (const size of [24, 48, 96]) engine.draw(ctx, size, size * 1.7);
+        assert.equal(state.depth, 0, `${theme} ${n}: a save without its restore`);
+        assert.ok(Math.abs(ctx.globalAlpha - 1) < 1e-9, `${theme} ${n}: left faded`);
+      });
+      run(engine, 0.2);
+      assert.ok(!engine.playing, `${theme}: ${n} never ends`);
+    }
+  }
+});
+
+test("a trick is dropped the moment something happens, and never starts in the middle of something", () => {
+  const engine = new OwlEngine(3);
+  engine.reducedMotion = false;
+  run(engine, 1);
+  engine.play();
+  run(engine, 1);
+  assert.ok(engine.playing);
+  engine.setMood("approval");
+  run(engine, 0.3);
+  assert.ok(!engine.playing, "a request comes before a trick");
+  engine.play();
+  assert.ok(!engine.playing, "nor is there one while a request waits");
+  engine.setMood("idle");
+  engine.reducedMotion = true;
+  run(engine, 1);
+  engine.play();
+  assert.ok(!engine.playing, "and none with reduced motion");
+});
+
+test("left alone it finds something to do by itself, but only where it can be seen", () => {
+  const plays = (size) => {
+    const { ctx } = paper();
+    const engine = new OwlEngine(3);
+    engine.reducedMotion = false;
+    let seen = 0;
+    let was = false;
+    for (let i = 0; i < 110 * 60; i++) {
+      engine.update(1 / 60);
+      if (i % 30 === 0) engine.draw(ctx, size, size * 1.7);
+      if (engine.playing && !was) seen++;
+      was = engine.playing;
+    }
+    return seen;
+  };
+  assert.equal(plays(24), 0, "in the folded island nobody could tell what it does");
+  const seen = plays(96);
+  assert.ok(seen >= 2 && seen <= 8, `${seen} tricks in under two minutes`);
+});
+
+test("walking, it steps, looks ahead, and stands still again", () => {
+  const { ctx } = paper();
+  const engine = new OwlEngine(3);
+  engine.reducedMotion = false;
+  engine.ambient = false;
+  run(engine, 1);
+  engine.walk = 1;
+  run(engine, 1.2, () => engine.draw(ctx, 96, 163));
+  assert.ok(engine.brisk, "a walk wants every frame");
+  engine.play();
+  assert.ok(!engine.playing, "no tricks on the way");
+  engine.walk = 0;
+  run(engine, 3);
+  assert.ok(!engine.brisk);
 });

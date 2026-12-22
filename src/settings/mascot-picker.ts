@@ -4,6 +4,7 @@
 import { OwlEngine } from "../baykus/owl";
 import { safely } from "../baykus/safely";
 import { MASCOT_THEMES, type MascotTheme } from "../core/mascot-theme";
+import { Sound } from "../core/sound";
 import { mascotName } from "../ui/labels";
 import { h, rovingKeys } from "../ui/dom";
 import { settings, update } from "./store";
@@ -42,6 +43,15 @@ function portrait(theme: MascotTheme): HTMLCanvasElement {
   return canvas;
 }
 
+/** The mascot that was chosen says hello, where mascots have a voice. */
+function greet(theme: MascotTheme) {
+  const s = settings();
+  if (!s.soundEnabled || !s.mascotVoice || s.soundVolume <= 0) return;
+  Sound.setVolume(s.soundVolume);
+  Sound.setVoice(theme);
+  Sound.preview("poke");
+}
+
 export interface MascotPickerOptions {
   /** Prefix of the tiles' focus keys, one per place the picker is shown in. */
   fk: string;
@@ -70,6 +80,7 @@ export function mascotPicker(opts: MascotPickerOptions): HTMLElement {
     }
     opts.onPreview(theme);
     if (changed) opts.onChoose(theme);
+    greet(theme);
   };
   for (const theme of Object.keys(MASCOT_THEMES) as MascotTheme[]) {
     const on = theme === now;

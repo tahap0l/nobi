@@ -10,6 +10,7 @@ const tr = {
   "cap.work": "Çalışıyor",
   "cap.read": "Dosya okuyor",
   "cap.write": "Kod yazıyor",
+  "cap.along": "Seninle yazıyor",
   "cap.run": "Komut çalıştırıyor",
   "cap.search": "Arıyor",
   "cap.web": "İnternette",
@@ -409,6 +410,7 @@ const tr = {
   "toast.waitingBody": "Claude Code girdi bekliyor.",
   "toast.errorBody": "Tur bir hatayla bitti.",
   "toast.approval": "{name} onay bekliyor",
+  "say.danger": "Dikkat! {name} tehlikeli bir şey yapmak istiyor.",
 
   // Outcomes on the card's session
   "out.denyStopped": "Reddedildi ve durduruldu",
@@ -641,6 +643,7 @@ const en: { [K in keyof typeof tr]: string } = {
   "cap.work": "Working",
   "cap.read": "Reading a file",
   "cap.write": "Writing code",
+  "cap.along": "Writing with you",
   "cap.run": "Running a command",
   "cap.search": "Searching",
   "cap.web": "On the web",
@@ -1027,6 +1030,7 @@ const en: { [K in keyof typeof tr]: string } = {
   "toast.waitingBody": "Claude Code is waiting for input.",
   "toast.errorBody": "The turn ended with an error.",
   "toast.approval": "{name} needs approval",
+  "say.danger": "Careful! {name} wants to do something dangerous.",
 
   "out.denyStopped": "Denied and stopped",
   "out.deniedWhy": "Denied: {why}",

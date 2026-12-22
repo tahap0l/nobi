@@ -87,6 +87,14 @@ const M = {
     "ChatGPT, Claude, Perplexity ya da Copilot bilgisayarında yüklüyse mesajın tarayıcı yerine o uygulamada açılır. Claude uygulaması mesajı yalnızca kutuya yazar, göndermek sana kalır; ChatGPT ve Perplexity açılır açılmaz gönderebilir. Mesajı alamayan bir uygulama için mesaj panoya kopyalanır.",
     "If ChatGPT, Claude, Perplexity or Copilot is installed, your message opens in that app instead of the browser. The Claude app only fills in the box, so you send it; ChatGPT and Perplexity may send it as soon as they open. For an app that can't take the message, it is copied for you to paste.",
   ],
+  "genel.buddy.roam": ["Gezinme", "Moving about"],
+  "genel.buddy.roamHint": [
+    "Boş kalınca kendi kendine gezinir, sonra bıraktığın yere döner. Fareni üstüne getirince, sessizken ve tam ekranda durur.",
+    "Left alone, it wanders about and comes back to where you put it. It stays put under your mouse, in quiet mode and in full screen.",
+  ],
+  "genel.buddy.roam.still": ["Yerinde dursun", "Stay put"],
+  "genel.buddy.roam.near": ["Birkaç adım", "A few steps"],
+  "genel.buddy.roam.far": ["Bütün ekran", "Whole screen"],
   "genel.buddy.reset": ["Konumu sıfırla", "Reset position"],
   "genel.buddy.resetHint": [
     "Maskotu ana ekranın sağ alt köşesine geri getirir.",
@@ -1783,6 +1791,31 @@ const M = {
     "Not read, because it is over 1 MB: {files}",
   ],
   "sounds.volume": ["Ses düzeyi", "Volume"],
+  "sounds.mascot": ["Haberi maskot versin", "The mascot tells the news"],
+  "sounds.mascotHint": [
+    "{mascot} bir şey sorarken, iş bitince ve tehlikede kendi sesini çıkarır. Kapalıyken kısa tonlar çalar.",
+    "{mascot} makes its own sound when something needs you, is done or looks dangerous. Off, short tones play.",
+  ],
+  "speech.title": ["Cümleyle de söylesin", "Say it in words too"],
+  "speech.hint": [
+    "“{example}” gibi kısa cümleleri bilgisayarının kendi sesiyle okur. Komutları okumaz ve internete hiçbir şey göndermez.",
+    "Reads short sentences like “{example}” with your computer's own voice. It never reads commands out, and nothing goes to the internet.",
+  ],
+  "speech.voice": ["Konuşan ses", "Voice"],
+  "speech.auto": ["Bilgisayar seçsin", "Let the computer choose"],
+  "speech.try": ["Dinle", "Listen"],
+  "speech.none": [
+    "Bu bilgisayarda {language} konuşan bir ses yok. Windows'ta eklemek için: Ayarlar → Saat ve dil → Konuşma → Ses ekle.",
+    "This computer has no voice that speaks {language}. To add one in Windows: Settings → Time & language → Speech → Add voices.",
+  ],
+  "speech.none@mac": [
+    "Bu bilgisayarda {language} konuşan bir ses yok. Eklemek için: Sistem Ayarları → Erişilebilirlik → Seslendirilen İçerik → Sistem Sesi.",
+    "This computer has no voice that speaks {language}. To add one: System Settings → Accessibility → Spoken Content → System Voice.",
+  ],
+  "speech.none@linux": [
+    "Bu bilgisayarda {language} konuşan bir ses yok. speech-dispatcher ve espeak-ng paketleri kurulunca burada görünür.",
+    "This computer has no voice that speaks {language}. One shows up here once the speech-dispatcher and espeak-ng packages are installed.",
+  ],
   "sounds.play": ["“{label}” sesini dinle", "Play “{label}”"],
   "sounds.muteAria": ["{label} sesi", "{label} sound"],
   "toasts.title": ["Windows bildirimleri", "Windows notifications"],

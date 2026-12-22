@@ -205,6 +205,9 @@ pub struct Settings {
     pub buddy_pos: Option<[i32; 2]>,
     /// The desktop mascot's size, percent of the default (60–200).
     pub buddy_size: u32,
+    /// How far the desktop mascot goes on its own (`stroll::ROAM`): "still", a few
+    /// steps "near" where it was left, or "far", over the whole screen and back.
+    pub buddy_roam: String,
     /// Where the assistant sends a prompt: "here" or an AI app (assistant.rs).
     pub assistant_target: String,
     /// Open a target's desktop app, when installed, instead of the browser.
@@ -271,6 +274,12 @@ pub struct Settings {
     pub sound_volume: f64,
     /// Sounds switched off individually (approval, danger, finish, error…).
     pub muted_sounds: Vec<String>,
+    /// The mascot says the news in its own voice (`src/core/voice.ts`); off, short tones play.
+    pub mascot_voice: bool,
+    /// The mascot also says it in words, with the computer's own speech engine (`speech`).
+    pub speak: bool,
+    /// The voice it speaks with, by the engine's name for it; "" = the first that speaks the language.
+    pub speak_voice: String,
     pub toast_enabled: bool,
     /// Which moments raise a desktop notification: approval, finished, error, waiting.
     pub toast_events: Vec<String>,
@@ -325,6 +334,7 @@ impl Default for Settings {
             buddy: true,
             buddy_pos: None,
             buddy_size: 100,
+            buddy_roam: "near".into(),
             assistant_target: "chatgpt".into(),
             assistant_use_apps: true,
             focus_minutes: 25,
@@ -357,6 +367,9 @@ impl Default for Settings {
             sound_enabled: true,
             sound_volume: 0.35,
             muted_sounds: Vec::new(),
+            mascot_voice: true,
+            speak: false,
+            speak_voice: String::new(),
             toast_enabled: true,
             toast_events: vec!["approval".into(), "error".into(), "waiting".into()],
             toast_only_when_hidden: true,
@@ -384,6 +397,9 @@ impl Settings {
     /// a hand-edited file cannot, say, set a zero-length hold.
     pub fn sanitized(mut self) -> Self {
         self.buddy_size = self.buddy_size.clamp(BUDDY_SIZE.0, BUDDY_SIZE.1);
+        if !crate::stroll::ROAM.contains(&self.buddy_roam.as_str()) {
+            self.buddy_roam = "near".into();
+        }
         self.focus_minutes = self.focus_minutes.clamp(FOCUS_MINUTES.0, FOCUS_MINUTES.1);
         self.island_mascot_size = self.island_mascot_size.clamp(ISLAND_MASCOT_SIZE.0, ISLAND_MASCOT_SIZE.1);
         if !crate::assistant::is_target(&self.assistant_target) {

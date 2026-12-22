@@ -7,7 +7,7 @@ import type { Activity, OwlEmote, OwlMood } from "../../baykus/owl";
 import type { MascotTheme } from "../../core/mascot-theme";
 import { cityName, WEATHER_CITIES } from "../../core/island-widgets";
 import type { AuditStats } from "../../core/bridge";
-import type { Settings } from "../../core/settings-model";
+import { BUDDY_ROAM, type Settings } from "../../core/settings-model";
 import { h } from "../../ui/dom";
 import { api } from "../api";
 import { cache, ceilingLabel, loadHookStatus } from "../data";
@@ -300,6 +300,16 @@ function render(): HTMLElement {
           label: t("genel.buddy.size"),
           ends: true,
         }),
+      ),
+      row(
+        t("genel.buddy.roam"),
+        t("genel.buddy.roamHint"),
+        segmented(
+          BUDDY_ROAM.map((r) => [r, t(`genel.buddy.roam.${r}`)] as const),
+          s.buddyRoam,
+          (v) => update((x) => (x.buddyRoam = v)),
+          { label: t("genel.buddy.roam"), fk: "buddyRoam" },
+        ),
       ),
       row(
         t("genel.buddy.reset"),

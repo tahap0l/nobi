@@ -26,6 +26,8 @@ commands.allow = [
   "quiet_state",
   "notify",
   "custom_sounds",
+  "speech_voices",
+  "speech_say",
   "log_line",
   "set_collapsed",
   "set_island_rect",
@@ -80,6 +82,8 @@ commands.allow = [
   "quiet_state",
   "notify",
   "custom_sounds",
+  "speech_voices",
+  "speech_say",
   "hotkeys_status",
   "open_location",
   "undo_list",
@@ -128,11 +132,14 @@ commands.allow = [
 
 [[permission]]
 identifier = "buddy-commands"
-description = "The desktop mascot: its settings, its size, opening the island, saying it is listening, and asking for its shape to be read again."
+description = "The desktop mascot: its settings, its size, opening the island, saying it is listening, asking for its shape to be read again, a stroll and its end, and where the mouse is from its face."
 commands.allow = [
   "boot",
   "buddy_resize_by",
   "buddy_open_island",
   "buddy_ready",
   "buddy_redraw",
+  "buddy_stroll",
+  "buddy_halt",
+  "buddy_cursor",
 ]

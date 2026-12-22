@@ -8,6 +8,7 @@ import { defineMessages, type Lang } from "../i18n/core";
 import type { Settings, UserRule } from "./settings-model";
 import { asRecap } from "./recap";
 import type { CustomSounds } from "./sound";
+import type { SpeechVoice } from "./speech";
 
 export const IS_TAURI =
   typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -488,6 +489,12 @@ export const Bridge = {
    * pose is not cut to what was drawn before. Answers nothing.
    */
   buddyRedraw: () => call<void>("buddy_redraw"),
+  /** The desktop mascot feels like moving: Rust picks where to, moves its window, and says what to draw meanwhile. Null: it stays. */
+  buddyStroll: () => call<{ side: number; ms: number; flies: boolean }>("buddy_stroll"),
+  /** A hand is on it, or something happened: the stroll is over. */
+  buddyHalt: () => call<void>("buddy_halt"),
+  /** Where the mouse is from its face, in its own widths (right and up are +). */
+  buddyCursor: () => call<[number, number]>("buddy_cursor"),
   // ── Assistant ─────────────────────────────────────────────────────────────
   /**
    * Opens an AI app with the prompt; `prefilled` says it went in the address,
@@ -552,6 +559,11 @@ export const Bridge = {
    * read them too.
    */
   customSounds: (announce = false) => call<CustomSounds>("custom_sounds", { announce }),
+  /** The voices that speak a language where the web view has none of its own (Linux); empty elsewhere. */
+  speechVoices: (lang: string) => call<SpeechVoice[]>("speech_voices", { lang }),
+  /** Reads a sentence aloud there. Pitch and rate: 1 is the voice's own. */
+  speechSay: (text: string, lang: string, voice: string, pitch: number, rate: number, volume: number) =>
+    call<void>("speech_say", { text, lang, voice, pitch, rate, volume }),
 
   /** Shrink the window down to the invisible wake strip (hidden) or back to full. */
   setCollapsed: (collapsed: boolean) => call<void>("set_collapsed", { collapsed }),

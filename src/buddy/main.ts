@@ -14,10 +14,11 @@
 // only hides its window, and a hidden WebView2 page still gets frames.
 
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { HALF_RATE_MS, OwlEngine, type Activity, type OwlEmote, type OwlMood } from "../baykus/owl";
+import { HALF_RATE_MS, OwlEngine, prefersReducedMotion, type Activity, type OwlEmote, type OwlMood } from "../baykus/owl";
 import { Bridge, IS_TAURI, onEvent } from "../core/bridge";
 import type { MascotTheme } from "../core/mascot-theme";
 import type { Settings } from "../core/settings-model";
+import { Sound } from "../core/sound";
 import { guardWebview } from "../core/webview";
 import { watchScale } from "../ui/dom";
 
@@ -32,6 +33,13 @@ const LANDING_MS = 180;
 const RELEASE_MS = 1500;
 /** Calm for this long and the mascot falls asleep (and the loop stops). */
 const DOZE_MS = 120_000;
+/** Idle for this long, it stretches its legs (`Settings.buddyRoam`): at least, and up to so much more. */
+const STROLL_MS = [18_000, 26_000] as const;
+/** A mouse this near (in the mascot's own widths) is busy there, or about to grab it: it stays put. */
+const MOUSE_NEAR = 1.4;
+/** Its eyes ask where the mouse is this often, and lose interest once it has been still for so long. */
+const LOOK_EVERY_MS = 130;
+const LOOK_FOR_MS = 2600;
 /**
  * A single click waits this long for a second one before it counts as a poke:
  * the two presses of a double click (which opens the island) are not pokes.
@@ -105,6 +113,73 @@ function redrawn() {
   void Bridge.buddyRedraw();
 }
 
+// ── On its own ──────────────────────────────────────────────────────────────
+
+/** How far it may go, and when it next feels like it. */
+let roam: Settings["buddyRoam"] = "still";
+let strollAt = Infinity;
+/** The stroll it is on: until when, and whether by air. */
+let stroll: { until: number; flies: boolean } | null = null;
+/** The pointer is on the mascot; where it was last, and when it last moved, wherever it is. */
+let hovered = false;
+let mouse: readonly [number, number] | null = null;
+let mouseMovedAt = -Infinity;
+let lookedAt = -Infinity;
+
+function planStroll() {
+  strollAt = performance.now() + STROLL_MS[0] + Math.random() * STROLL_MS[1];
+}
+
+/** Out of a stroll where it is: grabbed, or something happened. */
+function halt() {
+  if (!stroll) return;
+  stroll = null;
+  owl.walk = 0;
+  void Bridge.buddyHalt();
+}
+
+/** Now and then an idle mascot goes for a stroll. Rust moves the window; this draws the feet, or the wings. */
+function wander(now: number) {
+  if (stroll) {
+    if (now >= stroll.until) {
+      if (stroll.flies) owl.land(1);
+      stroll = null;
+      owl.walk = 0;
+    }
+    return;
+  }
+  if (now < strollAt) return;
+  planStroll();
+  const near = mouse !== null && Math.hypot(mouse[0], mouse[1]) < MOUSE_NEAR;
+  if (roam === "still" || islandMood !== "idle" || carried || down || hovered || near || owl.playing || prefersReducedMotion()) return;
+  void Bridge.buddyStroll().then((way) => {
+    if (!way) return;
+    if (carried || down || islandMood !== "idle") {
+      void Bridge.buddyHalt();
+      return;
+    }
+    stroll = { until: performance.now() + way.ms, flies: way.flies };
+    if (!way.flies) owl.walk = way.side;
+    redrawn();
+    wake();
+  });
+}
+
+/** Its eyes follow the mouse over the whole screen, while the mouse has something to do. */
+function follow(now: number) {
+  if (!IS_TAURI || hovered || prefersReducedMotion() || now - lookedAt < LOOK_EVERY_MS) return;
+  lookedAt = now;
+  void Bridge.buddyCursor().then((at) => {
+    if (!at || hovered) return;
+    // On a stroll it is the mascot that moves.
+    if (!stroll && mouse && Math.hypot(at[0] - mouse[0], at[1] - mouse[1]) > 0.02) mouseMovedAt = performance.now();
+    mouse = at;
+    const interested = performance.now() - mouseMovedAt < LOOK_FOR_MS;
+    owl.lookX = interested ? Math.tanh(at[0] / 2.4) : 0;
+    owl.lookY = interested ? Math.tanh(at[1] / 2.4) : 0;
+  });
+}
+
 /** Wakes the mascot up: something happened. */
 function stir() {
   lastStir = performance.now();
@@ -173,7 +248,11 @@ function frame(now: number) {
     redrawn();
   }
 
-  owl.flight += ((carried ? 1 : 0) - owl.flight) * Math.min(1, dt * 10);
+  if (!asleep) {
+    wander(now);
+    follow(now);
+  }
+  owl.flight += ((carried || stroll?.flies ? 1 : 0) - owl.flight) * Math.min(1, dt * 10);
   if (owl.flight < 0.01) owl.flight = 0;
   owl.update(dt);
 
@@ -186,6 +265,8 @@ function frame(now: number) {
   ctx.translate((window.innerWidth - body) / 2, top);
   owl.draw(ctx, body, body + owl.overhang);
 
+  // What a trick holds, or a waddle, reaches past the shape it was cut to.
+  if (owl.playing || stroll) redrawn();
   if (owl.busy && !document.hidden) requestAnimationFrame(frame);
   else {
     running = false;
@@ -208,6 +289,7 @@ function buttonUp() {
 }
 
 canvas.addEventListener("pointermove", (e) => {
+  hovered = true;
   const cx = window.innerWidth / 2;
   const cy = window.innerHeight - body * 0.7;
   owl.lookX = Math.tanh((e.clientX - cx) / 50);
@@ -223,6 +305,7 @@ canvas.addEventListener("pointermove", (e) => {
 
 // The eyes come back to the front without waking a sleeping mascot.
 canvas.addEventListener("pointerleave", () => {
+  hovered = false;
   owl.lookX = 0;
   owl.lookY = 0;
   wake();
@@ -230,6 +313,7 @@ canvas.addEventListener("pointerleave", () => {
 
 canvas.addEventListener("pointerdown", (e) => {
   if (e.button !== 0) return;
+  halt();
   buttonUp();
   down = { x: e.clientX, y: e.clientY };
   dragged = false;
@@ -259,6 +343,8 @@ canvas.addEventListener("click", (e) => {
     pokeTimer = null;
     pokedAt = performance.now();
     owl.poke();
+    Sound.play("poke");
+    if (Sound.enabled) Sound.idle(Sound.length("poke"));
     stir();
     redrawn();
   }, POKE_DELAY_MS);
@@ -334,6 +420,15 @@ function applySettings(s: Settings) {
   const newLook = s.mascotTheme !== theme;
   theme = s.mascotTheme;
   if (newLook) owl.setSkin(s.mascotTheme as MascotTheme);
+  // Poked, it answers in the voice it has on the island. All other news is the island's to tell.
+  Sound.setEnabled(s.soundEnabled);
+  Sound.setVolume(s.soundVolume);
+  Sound.setMuted(s.mutedSounds);
+  Sound.setVoice(s.mascotVoice ? (s.mascotTheme as MascotTheme) : null);
+  if (s.buddyRoam !== roam) {
+    roam = s.buddyRoam;
+    planStroll();
+  }
   const was = enabled;
   enabled = s.buddy;
   if (!enabled) return;
@@ -351,6 +446,10 @@ let settle: number | null = null;
 
 /** The island's mood (`buddy-mood`). */
 function islandSays(mood: OwlMood) {
+  if (mood !== islandMood) {
+    halt();
+    planStroll();
+  }
   islandMood = mood;
   // The island lets "finished" and "error" fade after a few seconds; so do we,
   // even if the island itself has folded away and stopped looking.

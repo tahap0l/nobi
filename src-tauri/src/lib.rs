@@ -39,6 +39,8 @@ mod risk;
 mod rules;
 mod settings;
 mod sounds;
+mod speech;
+mod stroll;
 mod suggest;
 mod sys;
 mod tell;
@@ -277,6 +279,9 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
         buddy::apply(app, next.buddy);
     } else if prev.buddy_size != next.buddy_size {
         buddy::resize(app, next.buddy_size);
+    }
+    if prev.buddy_roam != next.buddy_roam && next.buddy_roam == "still" {
+        buddy::go_home(app);
     }
     // Another theme draws another outline (a mane, a tail).
     if prev.mascot_theme != next.mascot_theme {
@@ -1669,6 +1674,8 @@ pub fn run() {
             update::update_put_away,
             update::update_state,
             sounds::custom_sounds,
+            speech::speech_voices,
+            speech::speech_say,
             quit_app,
             hooks_status,
             hooks_preview,
@@ -1720,6 +1727,9 @@ pub fn run() {
             buddy::buddy_resize_by,
             buddy::buddy_ready,
             buddy::buddy_redraw,
+            stroll::buddy_stroll,
+            stroll::buddy_halt,
+            stroll::buddy_cursor,
             phone::phone_status,
             phone::phone_connect,
             phone::phone_cancel,
@@ -1932,6 +1942,7 @@ mod tests {
         Some(match command {
             "boot" => ALL,
             "quiet_state" | "notify" | "custom_sounds" => ISLAND_AND_SETTINGS,
+            "speech_voices" | "speech_say" => ISLAND_AND_SETTINGS,
             "update_install" | "update_open" | "update_state" => ISLAND_AND_SETTINGS,
             "undo_restore" => ISLAND_AND_SETTINGS,
             "set_dnd"
@@ -2019,6 +2030,7 @@ mod tests {
             | "phone_test"
             | "save_settings" => SETTINGS,
             "buddy_resize_by" | "buddy_open_island" | "buddy_ready" | "buddy_redraw" => BUDDY,
+            "buddy_stroll" | "buddy_halt" | "buddy_cursor" => BUDDY,
             // No page calls it; the tray quits.
             "quit_app" => NOBODY,
             _ => return None,

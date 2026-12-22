@@ -4,7 +4,10 @@
 import type { HotkeyStatus } from "../../core/bridge";
 import type { Hotkeys } from "../../core/settings-model";
 import { Sound, SOUND_NAMES, type CustomSounds, type SoundName } from "../../core/sound";
-import { getPlatform, locale, type Platform } from "../../i18n/core";
+import { Speech, speechVoices, type SpeechVoice } from "../../core/speech";
+import { getLang, getPlatform, LANGS, locale, type Platform } from "../../i18n/core";
+import { t as islandText } from "../../i18n/island";
+import { mascotName } from "../../ui/labels";
 import { h } from "../../ui/dom";
 import { api } from "../api";
 import { t, type MsgKey } from "../i18n";
@@ -56,6 +59,23 @@ async function loadCustom(announceIt = false) {
   customReread = announceIt;
   rerender("bildirimler");
   if (announceIt) announce(t("sounds.ownFound", { n: custom?.sounds.length ?? 0 }));
+}
+
+/** The voices that speak the window's language, by that language. Null until the engine has listed them. */
+let voices: { lang: string; list: SpeechVoice[] } | null = null;
+
+async function loadVoices() {
+  const lang = getLang();
+  const list = await speechVoices(lang);
+  voices = { lang, list };
+  rerender("bildirimler");
+}
+
+/** The buttons here play as the island would: its volume, its mascot, its voice. */
+function tuneSounds() {
+  const s = settings();
+  Sound.setVolume(s.soundVolume);
+  Sound.setVoice(s.mascotVoice ? s.mascotTheme : null);
 }
 
 async function loadStatuses() {
@@ -518,6 +538,41 @@ function quietSummary(fromHhmm: string, toHhmm: string): HTMLElement {
   });
 }
 
+/** Which voice speaks, and a button that lets it; or how to get one. */
+function speechRow(example: string): HTMLElement | null {
+  const lang = getLang();
+  if (voices?.lang !== lang) {
+    void loadVoices();
+    return null;
+  }
+  if (!voices.list.length) return notice("info", t("speech.none", { language: LANGS[lang] }));
+  const chosen = settings().speakVoice;
+  return row(
+    t("speech.voice"),
+    null,
+    h(
+      "div",
+      { class: "btn-row" },
+      select(
+        [["", t("speech.auto")] as const, ...voices.list.map((v) => [v.name, v.name] as const)],
+        voices.list.some((v) => v.name === chosen) ? chosen : "",
+        (v) => update((x) => (x.speakVoice = v)),
+        { fk: "speakVoice", label: t("speech.voice") },
+      ),
+      button(t("speech.try"), {
+        kind: "ghost",
+        icon: "play",
+        small: true,
+        fk: "speakTry",
+        onClick: () => {
+          Speech.apply(settings(), lang);
+          Speech.preview(example);
+        },
+      }),
+    ),
+  );
+}
+
 // ── Render ────────────────────────────────────────────────────────────────────
 
 function render(): HTMLElement {
@@ -545,7 +600,7 @@ function render(): HTMLElement {
           "aria-label": t("sounds.play", { label }),
           "data-fk": `play:${name}`,
           onclick: () => {
-            Sound.setVolume(settings().soundVolume);
+            tuneSounds();
             Sound.preview(name);
           },
         },
@@ -579,6 +634,8 @@ function render(): HTMLElement {
     );
     soundList.append(soundRow);
   }
+
+  const example = islandText("toast.approval", { name: "shop-web" });
 
   const toastOn = new Set(s.toastEvents);
   const toastGrid = h("div", { class: `toast-grid${s.toastEnabled ? "" : " dim"}` });
@@ -699,6 +756,28 @@ function render(): HTMLElement {
           label: t("sounds.volume"),
         }),
       ),
+      row(
+        t("sounds.mascot"),
+        t("sounds.mascotHint", { mascot: mascotName(s.mascotTheme) }),
+        toggle(s.mascotVoice, (v) => update((x) => (x.mascotVoice = v)), {
+          label: t("sounds.mascot"),
+          fk: "mascotVoice",
+          disabled: !s.soundEnabled,
+        }),
+      ),
+      row(
+        t("speech.title"),
+        t("speech.hint", { example }),
+        toggle(
+          s.speak,
+          (v) => {
+            update((x) => (x.speak = v));
+            rerender("bildirimler");
+          },
+          { label: t("speech.title"), fk: "speak", disabled: !s.soundEnabled },
+        ),
+      ),
+      s.speak && s.soundEnabled ? speechRow(example) : null,
       soundList,
       row(
         t("sounds.own"),

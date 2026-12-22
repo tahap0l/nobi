@@ -46,6 +46,9 @@ export const UNDO_DAYS = [0, 1, 7, 30] as const;
 export const BRAKE = ["high", "critical", "off"] as const;
 export type Brake = (typeof BRAKE)[number];
 
+/** How far the desktop mascot may go on its own (stroll.rs ROAM). */
+export const BUDDY_ROAM = ["still", "near", "far"] as const;
+
 export interface Settings {
   // General
   /** "auto" follows the system's language, as far as Nobi speaks it. */
@@ -71,6 +74,8 @@ export interface Settings {
   buddyPos: [number, number] | null;
   /** The desktop mascot's size, percent of the default (60–200). */
   buddySize: number;
+  /** How far it goes on its own: not at all, a few steps, or over the whole screen and back (stroll.rs). */
+  buddyRoam: (typeof BUDDY_ROAM)[number];
   /** Where the assistant sends a prompt: "here" or an AI app. */
   assistantTarget: string;
   /** Open an AI app installed on this computer instead of its website. */
@@ -122,6 +127,12 @@ export interface Settings {
   soundEnabled: boolean;
   soundVolume: number;
   mutedSounds: string[];
+  /** The mascot says the news in its own voice; off, short tones play. */
+  mascotVoice: boolean;
+  /** The mascot also says it in words, with the computer's own speech engine. Off by default. */
+  speak: boolean;
+  /** The voice it speaks with, by the engine's name for it; "" = the first that speaks the language. */
+  speakVoice: string;
   toastEnabled: boolean;
   /** approval | finished | error | waiting */
   toastEvents: string[];
@@ -206,6 +217,7 @@ export const DEFAULT_SETTINGS: Settings = {
   buddy: true,
   buddyPos: null,
   buddySize: 100,
+  buddyRoam: "near",
   assistantTarget: "chatgpt",
   assistantUseApps: true,
   focusMinutes: 25,
@@ -234,6 +246,9 @@ export const DEFAULT_SETTINGS: Settings = {
   soundEnabled: true,
   soundVolume: 0.35,
   mutedSounds: [],
+  mascotVoice: true,
+  speak: false,
+  speakVoice: "",
   toastEnabled: true,
   toastEvents: ["approval", "error", "waiting"],
   toastOnlyWhenHidden: true,

@@ -202,14 +202,39 @@ fn remember(app: &AppHandle, pos: PhysicalPosition<i32>) {
     if !win.is_visible().unwrap_or(false) {
         return;
     }
-    app.state::<Shared>().settings.lock().unwrap().buddy_pos = Some(to_saved(&win, pos));
+    // Out for a stroll it is not where it lives, only where a new size finds it.
+    let strolling = crate::stroll::is_on();
+    if !strolling {
+        app.state::<Shared>().settings.lock().unwrap().buddy_pos = Some(to_saved(&win, pos));
+    }
     // Dragged by the user: the next resize keeps its feet where they are now.
     if let Some(placed) = PLACED.lock().unwrap_or_else(PoisonError::into_inner).as_mut() {
         placed.moved((pos.x, pos.y), Instant::now());
     }
+    if strolling {
+        return;
+    }
     #[cfg(target_os = "linux")]
     cut::again(app);
     save_soon(app);
+}
+
+/// Where the mascot lives, in physical pixels: where the user left it, or the
+/// corner it starts in. A stroll (`stroll`) goes out from there.
+pub fn home(app: &AppHandle, win: &WebviewWindow) -> Option<(f64, f64)> {
+    let scale = win.scale_factor().unwrap_or(1.0);
+    Some(match start_position(app, &crate::current(app))? {
+        Position::Physical(p) => (f64::from(p.x), f64::from(p.y)),
+        Position::Logical(p) => (p.x * scale, p.y * scale),
+    })
+}
+
+/// Back to where it lives, at once: it may not stroll any more.
+pub fn go_home(app: &AppHandle) {
+    crate::stroll::end();
+    if crate::current(app).buddy {
+        show(app);
+    }
 }
 
 /// Has the saver write the settings once the moves stop, starting it if need be.
@@ -278,6 +303,7 @@ fn tellable(event: &str, payload: &serde_json::Value) -> bool {
 
 pub fn show(app: &AppHandle) {
     let Some(win) = window(app) else { return };
+    crate::stroll::end();
     // The display it was on may be gone since it was hidden.
     let s = app.state::<Shared>().settings.lock().unwrap().clone();
     // Where it starts is the top-left for its size, in pixels — or, on macOS,
@@ -407,6 +433,7 @@ fn hold_size(_win: &WebviewWindow, _size: (f64, f64)) {}
 
 /// Applies a new `buddy_size`.
 pub fn resize(app: &AppHandle, percent: u32) {
+    crate::stroll::end();
     if let Some(win) = window(app) {
         fit(&win, percent, None);
         #[cfg(target_os = "linux")]
@@ -609,6 +636,7 @@ fn grown(mask: &[bool], width: usize, height: usize, by: usize) -> Vec<bool> {
 }
 
 pub fn hide(app: &AppHandle) {
+    crate::stroll::end();
     if let Some(win) = window(app) {
         let _ = win.hide();
     }
