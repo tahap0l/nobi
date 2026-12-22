@@ -90,8 +90,9 @@ jobs:
 
   preview-mac:
     name: Disk image screenshot (macOS)
-    # An Intel Mac: free sooner than Apple silicon.
-    runs-on: macos-26-intel
+    # An Intel Mac: free sooner than Apple silicon. With macOS 15, as Finder on
+    # GitHub's Intel Macs with macOS 26 draws no icon at all, not even Apple's own.
+    runs-on: macos-15-intel
     timeout-minutes: 60
     steps:
       - name: Check out
@@ -125,8 +126,8 @@ jobs:
           hdiutil attach "$dmg" -nobrowse -noautoopen | tee attach.txt
           vol=$(grep -o '/Volumes/.*' attach.txt | head -1)
           open "$vol"
-          # Finder draws the icons last, and a new machine takes its time over them.
-          sleep 30
+          # Finder draws the icons last.
+          sleep 15
           screencapture -x shots/mac-dmg.png
           hdiutil detach "$vol" -force || true
 
