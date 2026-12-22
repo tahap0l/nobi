@@ -18,7 +18,7 @@ and commands too.
   the installation guides and in CONTRIBUTING.md; the readmes keep the short version and link there.
 
 ### Removed
-- Code, styles and an icon file that nothing used any more.
+- Code, styles and an icon file that nothing used any more, and the website's news from before 3.0.
 
 ## [4.3.0] - 2026-12-22
 
