@@ -140,8 +140,10 @@ in the Claude desktop app — which never runs `PermissionRequest` — every app
 - **Qwen Code:** connects the same way, through its own `settings.json` (in `~/.qwen`, or in the
   folder `QWEN_HOME` names when it is set to an absolute path). Its sessions, prompts and tool
   calls show on the island, but Nobi never answers for it: Qwen asks for approval in its own
-  window, and the history records the request as left to Qwen. If hooks are switched off in Qwen
-  Code (its `disableAllHooks` setting), nothing reaches the island.
+  window, and the history records the request as left to Qwen. A file with comments in it is left
+  alone here too, and if hooks are switched off in Qwen Code (its `disableAllHooks` setting), nothing
+  reaches the island. This follows Qwen Code's documentation and source; it has not been run against
+  a live Qwen Code yet.
 - **Copilot CLI, Antigravity, Amp and OpenCode:** shown only, from the same tab. Nobi writes its
   own file for Copilot CLI (`~/.copilot/hooks/nobi.json`), an entry named `nobi` in Antigravity's
   `~/.gemini/config/hooks.json`, and a plugin file for Amp (`amp/plugins/nobi.ts`) and OpenCode
@@ -281,10 +283,11 @@ choose **Uninstall**. The uninstaller:
 
 1. asks you to close Nobi if it is running — **Cancel** there changes nothing at all;
 2. runs `nobi.exe --remove-hooks`, which removes **only Nobi's own** entries from
-   `~/.claude/settings.json`, from Codex's `hooks.json`, from `~/.cursor/hooks.json` and from Gemini
-   CLI's and Qwen Code's `settings.json`, after saving a dated backup next to each one (`settings.json.bak-…`,
-   `hooks.json.bak-…`). Nothing else in those files changes. This is the one write to them without a
-   diff on screen;
+   `~/.claude/settings.json`, from Codex's `hooks.json`, from `~/.cursor/hooks.json`, from Gemini
+   CLI's and Qwen Code's `settings.json` and from Antigravity's `hooks.json`, and deletes the files that
+   are Nobi's alone (Copilot CLI's `nobi.json`, the Amp and OpenCode plugins), after saving a dated
+   backup next to each one (`settings.json.bak-…`, `hooks.json.bak-…`). Nothing else in those files
+   changes. This is the one write to them without a diff on screen;
 3. removes the app, the relay, the log, the **Start with Windows** entries and, if you set up the
    [ChatGPT Web bridge](../integrations/chatgpt-web/README.md), its registration with Chrome and
    Edge.
@@ -632,10 +635,10 @@ fail-closed — blocks every shell and MCP command.
    /Applications/Nobi.app/Contents/MacOS/nobi --remove-hooks
    ```
 
-   It removes only Nobi's own entries from `~/.claude/settings.json`, Codex's `hooks.json`,
-   `~/.cursor/hooks.json` and Gemini CLI's and Qwen Code's `settings.json`, with a dated backup next to each, and
-   shows no diff. (If an agent asks to run it, Nobi scores it CRITICAL — here it's you.) To review
-   each change instead, use **Settings → Claude Code → Remove…**,
+   It removes only Nobi's own entries from the files of every agent you connected (see
+   [Uninstall](#9-uninstall)), with a dated backup next to each, and shows no diff: it prints a line
+   for each file, and ends with status 1 when one couldn't be cleaned. (If an agent asks to run it,
+   Nobi scores it CRITICAL — here it's you.) To review each change instead, use **Settings → Claude Code → Remove…**,
    **Settings → ChatGPT → Remove connection…** and **Settings → Other agents → Remove connection…**.
 2. If **Start at login** is on, switch it off in **Settings → General**.
 3. Quit Nobi from the menu bar and move the app from Applications to the Bin.
@@ -801,10 +804,10 @@ command.
    ./Nobi-x.y.z-linux-amd64.AppImage --remove-hooks   # the AppImage
    ```
 
-   It removes only Nobi's own entries from `~/.claude/settings.json`, Codex's `hooks.json`,
-   `~/.cursor/hooks.json` and Gemini CLI's and Qwen Code's `settings.json`, with a dated backup next to each, and
-   shows no diff. (If an agent asks to run it, Nobi scores it CRITICAL — here it's you.) To review
-   each change instead, use **Settings → Claude Code → Remove…**,
+   It removes only Nobi's own entries from the files of every agent you connected (see
+   [Uninstall](#9-uninstall)), with a dated backup next to each, and shows no diff: it prints a line
+   for each file, and ends with status 1 when one couldn't be cleaned. (If an agent asks to run it,
+   Nobi scores it CRITICAL — here it's you.) To review each change instead, use **Settings → Claude Code → Remove…**,
    **Settings → ChatGPT → Remove connection…** and **Settings → Other agents → Remove connection…**.
 2. If **Start at login** is on, switch it off in **Settings → General** (it is
    `~/.config/autostart/Nobi.desktop`).

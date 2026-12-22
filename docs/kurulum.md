@@ -145,8 +145,10 @@ hiç çalıştırmayan Claude masaüstü uygulamasında da bütün onayları o t
 - **Qwen Code:** aynı yoldan, kendi `settings.json` dosyası üzerinden bağlanır (`~/.qwen` içinde ya da
   mutlak bir yola ayarlıysa `QWEN_HOME`'un gösterdiği klasörde). Oturumları, mesajları ve araç
   çağrıları adada görünür ama Nobi onun adına hiçbir zaman cevap vermez: Qwen onayı kendi
-  penceresinde ister ve istek geçmişe Qwen'e bırakılmış olarak yazılır. Qwen Code'da hook'lar
-  kapalıysa (`disableAllHooks` ayarı) adaya hiçbir şey ulaşmaz.
+  penceresinde ister ve istek geçmişe Qwen'e bırakılmış olarak yazılır. İçinde yorum satırı olan bir
+  dosyaya burada da dokunmaz; Qwen Code'da hook'lar kapalıysa (`disableAllHooks` ayarı) adaya hiçbir
+  şey ulaşmaz. Bağlantı, Qwen Code'un belgelerine ve kaynak koduna göre yazıldı; henüz çalışan bir
+  Qwen Code ile denenmedi.
 - **Copilot CLI, Antigravity, Amp ve OpenCode:** aynı sekmeden bağlanır, yalnızca gösterilir. Nobi
   Copilot CLI için kendi dosyasını (`~/.copilot/hooks/nobi.json`), Antigravity'nin
   `~/.gemini/config/hooks.json` dosyasına `nobi` adlı bir girdi, Amp (`amp/plugins/nobi.ts`) ve
@@ -287,10 +289,11 @@ kalanlar:
 
 1. Nobi açıksa kapatmanı ister — orada **İptal** hiçbir şeyi değiştirmez;
 2. `nobi.exe --remove-hooks` çalıştırır; bu da `~/.claude/settings.json`'dan, Codex'in `hooks.json`
-   dosyasından, `~/.cursor/hooks.json`'dan ve Gemini CLI ile Qwen Code'un `settings.json` dosyalarından
-   **yalnızca Nobi'ye ait** girdileri, her birinin yanına tarihli bir yedek aldıktan sonra
-   (`settings.json.bak-…`, `hooks.json.bak-…`) siler. Bu dosyalarda başka hiçbir şey değişmez.
-   Onlara ekranda fark göstermeden yapılan tek yazma budur;
+   dosyasından, `~/.cursor/hooks.json`'dan, Gemini CLI ile Qwen Code'un `settings.json` dosyalarından ve
+   Antigravity'nin `hooks.json` dosyasından **yalnızca Nobi'ye ait** girdileri, her birinin yanına
+   tarihli bir yedek aldıktan sonra (`settings.json.bak-…`, `hooks.json.bak-…`) siler; yalnızca Nobi'nin
+   olan dosyaları da (Copilot CLI'deki `nobi.json`, Amp ve OpenCode eklentileri) kaldırır. Bu dosyalarda
+   başka hiçbir şey değişmez. Onlara ekranda fark göstermeden yapılan tek yazma budur;
 3. uygulamayı, relay'i, kayıt dosyasını, **Windows açılınca başlat** girdilerini ve
    [ChatGPT Web köprüsünü](../integrations/chatgpt-web/README.tr.md) kurduysan onun Chrome ve
    Edge'deki kaydını siler.
@@ -643,9 +646,9 @@ kabuk ve MCP komutunu engeller.
    /Applications/Nobi.app/Contents/MacOS/nobi --remove-hooks
    ```
 
-   Bu, `~/.claude/settings.json`'dan, Codex'in `hooks.json` dosyasından, `~/.cursor/hooks.json`'dan
-   ve Gemini CLI ile Qwen Code'un `settings.json` dosyalarından yalnızca Nobi'nin kendi girdilerini, her birinin
-   yanına tarihli bir yedek bırakarak siler ve fark göstermez. (Bir ajan onu çalıştırmak isterse
+   Bu, bağladığın her ajanın dosyasından (bkz. [Kaldırma](#9-kaldırma)) yalnızca Nobi'nin kendi
+   girdilerini, her birinin yanına tarihli bir yedek bırakarak siler ve fark göstermez: her dosya için bir
+   satır yazar, temizleyemediği bir dosya olursa da 1 koduyla çıkar. (Bir ajan onu çalıştırmak isterse
    Nobi bunu KRİTİK sayar — burada çalıştıran sensin.) Her değişikliği incelemek istersen
    **Ayarlar → Claude Code → Kaldır…**, **Ayarlar → ChatGPT → Bağlantıyı kaldır…** ve
    **Ayarlar → Diğer ajanlar → Bağlantıyı kaldır…** düğmelerini kullan.
@@ -814,9 +817,9 @@ hook hatası bildirir, Cursor da her kabuk ve MCP komutunu engeller.
    ./Nobi-x.y.z-linux-amd64.AppImage --remove-hooks   # AppImage
    ```
 
-   Bu, `~/.claude/settings.json`'dan, Codex'in `hooks.json` dosyasından, `~/.cursor/hooks.json`'dan
-   ve Gemini CLI ile Qwen Code'un `settings.json` dosyalarından yalnızca Nobi'nin kendi girdilerini, her birinin
-   yanına tarihli bir yedek bırakarak siler ve fark göstermez. (Bir ajan onu çalıştırmak isterse
+   Bu, bağladığın her ajanın dosyasından (bkz. [Kaldırma](#9-kaldırma)) yalnızca Nobi'nin kendi
+   girdilerini, her birinin yanına tarihli bir yedek bırakarak siler ve fark göstermez: her dosya için bir
+   satır yazar, temizleyemediği bir dosya olursa da 1 koduyla çıkar. (Bir ajan onu çalıştırmak isterse
    Nobi bunu KRİTİK sayar — burada çalıştıran sensin.) Her değişikliği incelemek istersen
    **Ayarlar → Claude Code → Kaldır…**, **Ayarlar → ChatGPT → Bağlantıyı kaldır…** ve
    **Ayarlar → Diğer ajanlar → Bağlantıyı kaldır…** düğmelerini kullan.
