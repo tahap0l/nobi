@@ -1,117 +1,168 @@
-// The site's mascot: the corner companion, the closing call to action and the
-// hero's mascot picker. A mascot also tints the page's accents (home-themes.css).
-// The app's own engine draws them when it loaded (website/mascot-engine.ts);
-// otherwise the static heads from mascot-themes.js stand in.
+// The site's mascot: the corner companion, the closing call to action, the
+// hero's picker and the tile that shows what a mascot does. A mascot also tints
+// the page's accents (home-themes.css). The app's own engine draws them all
+// (website/mascot-engine.ts); without it the owl in index.html stays, and the
+// pickers and the tile's buttons never appear.
 
 (() => {
-  const { animals, avatar, gaze, read, save } = window.NobiThemes;
-  const ids = Object.keys(animals);
-  const englishNames = { owl: "Owl", wolf: "Wolf", hawk: "Hawk", octopus: "Octopus", lion: "Lion", canary: "Canary", eagle: "Eagle" };
-  const english = () => document.documentElement.lang === "en";
-  const nameOf = (id) => (english() ? englishNames[id] : animals[id][0]);
+  const engine = window.NobiEngine;
+  const site = window.NobiSite;
+  if (!engine || !site) return;
+  const ids = engine.themes.map((mascot) => mascot.id);
+  const nameOf = (id) => engine.themes.find((mascot) => mascot.id === id)[site.lang()];
 
-  const companion = document.querySelector(".owl-companion");
-  const mascot = document.createElement("span");
-  mascot.className = "home-mascot";
-  companion.append(mascot);
-  const ctaHost = document.querySelector("[data-cta-mascot]");
-  const pickerRow = document.querySelector(".home-theme");
-  const picker = document.getElementById("home-theme-picker");
+  const KEY = "nobi-demo-theme";
+  function read() {
+    try {
+      const saved = localStorage.getItem(KEY);
+      if (ids.includes(saved)) return saved;
+    } catch { /* storage is optional */ }
+    return "owl";
+  }
+  function save(id) {
+    try { localStorage.setItem(KEY, id); } catch { /* storage is optional */ }
+  }
 
   let theme = read();
-  let greetingTimer;
-  // The app's own mascot engine when it loaded: every theme, the owl included, is the animated character.
-  const live = window.NobiEngine?.mount(mascot, theme);
-  if (live) {
-    companion.classList.add("is-live");
-    companion.querySelector(".owl-art")?.remove();
+  /** Every live mascot on the page. */
+  const live = [];
+  function mount(host) {
+    const mascot = engine.mount(host, theme);
+    host.classList.add("is-live");
+    live.push(mascot);
+    return mascot;
   }
-  // The closing call to action shows the same mascot, drawn at the screen's own resolution.
-  let ctaLive = null;
+
+  // ── The companion and the closing call to action ──────────────────────────
+  const companion = document.querySelector(".owl-companion");
+  const perch = document.createElement("span");
+  perch.className = "home-mascot";
+  companion.querySelector(".owl-art")?.remove();
+  companion.append(perch);
+  companion.classList.add("is-live");
+  const friend = mount(perch);
+  companion.addEventListener("click", () => {
+    friend.wave();
+    friend.emote("happy");
+  });
+  const ctaHost = document.querySelector("[data-cta-mascot]");
   if (ctaHost) {
-    ctaLive = window.NobiEngine?.mount(ctaHost, theme) ?? null;
-    ctaHost.classList.toggle("is-live", !!ctaLive);
-    ctaHost.closest(".cta")?.querySelector(".button-primary")?.addEventListener("pointerenter", () => ctaLive?.wave());
+    const host = mount(ctaHost);
+    ctaHost.closest(".cta")?.querySelector(".button-primary")?.addEventListener("pointerenter", () => host.wave());
   }
 
-  // ── The picker: a radio group of heads, arrow keys move the choice ────────
-  const choices = ids.map((id) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "theme-choice";
-    button.setAttribute("role", "radio");
-    button.dataset.theme = id;
-    button.append(avatar(id, "idle", false));
-    button.addEventListener("click", () => choose(id, true));
-    picker?.append(button);
-    return button;
-  });
-  picker?.addEventListener("keydown", (event) => {
-    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
-    const index = ids.indexOf(theme);
-    let next = null;
-    if (step) next = (index + step + ids.length) % ids.length;
-    else if (event.key === "Home") next = 0;
-    else if (event.key === "End") next = ids.length - 1;
-    if (next == null) return;
-    event.preventDefault();
-    choose(ids[next], true);
-    choices[next].focus();
-  });
-  if (pickerRow && picker) pickerRow.hidden = false;
+  // ── Pickers: radio groups of heads, arrow keys move the choice ────────────
+  /** Every head on the page that chooses a mascot. */
+  const heads = [];
+  function fill(group, size) {
+    for (const id of ids) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "theme-choice";
+      button.setAttribute("role", "radio");
+      button.dataset.theme = id;
+      button.append(engine.head(id, size));
+      button.addEventListener("click", () => choose(id));
+      group.append(button);
+      heads.push(button);
+    }
+    group.addEventListener("keydown", (event) => {
+      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+      const index = ids.indexOf(theme);
+      let next = null;
+      if (step) next = (index + step + ids.length) % ids.length;
+      else if (event.key === "Home") next = 0;
+      else if (event.key === "End") next = ids.length - 1;
+      if (next == null) return;
+      event.preventDefault();
+      choose(ids[next]);
+      group.querySelector(`[data-theme="${ids[next]}"]`)?.focus();
+    });
+  }
+  const pickerRow = document.querySelector(".home-theme");
+  const picker = document.getElementById("home-theme-picker");
+  if (pickerRow && picker) {
+    fill(picker, 30);
+    pickerRow.hidden = false;
+  }
 
-  function updateLanguage() {
-    for (const button of choices) {
+  // ── The mascot tile: pick one, see what it does ───────────────────────────
+  // What it does (its text in i18n.js), the mood, and what it holds or how it reacts.
+  const ACTS = [
+    ["actWrite", "working", "write"], ["actRead", "working", "read"], ["actRun", "working", "run"],
+    ["actSearch", "working", "search"], ["actWeb", "working", "web"], ["actAgents", "working", "agents"],
+    ["actAsk", "approval"], ["actDanger", "danger"], ["actAllow", "idle", "approve"], ["actDeny", "idle", "deny"],
+    ["actMusic", "idle", "music"], ["actSleep", "sleeping"],
+  ];
+  const show = document.querySelector("[data-mascot-show]");
+  const acts = [];
+  if (show) {
+    const stage = document.createElement("div");
+    stage.className = "mshow-stage";
+    const side = document.createElement("div");
+    side.className = "mshow-side";
+    const group = document.createElement("div");
+    group.className = "mshow-heads";
+    group.setAttribute("role", "radiogroup");
+    group.setAttribute("aria-labelledby", "home-theme-label");
+    const row = document.createElement("div");
+    row.className = "mshow-acts";
+    row.setAttribute("role", "group");
+    side.append(group, row);
+    show.replaceChildren(stage, side);
+    show.classList.add("is-live");
+    fill(group, 40);
+    const star = mount(stage);
+    const play = (button) => {
+      const [, mood, what] = ACTS[acts.indexOf(button)];
+      for (const other of acts) other.setAttribute("aria-pressed", String(other === button));
+      star.setMood(mood);
+      star.setActivity(mood === "working" ? what : null);
+      star.setMusic(what === "music");
+      if (what === "approve" || what === "deny") star.emote(what);
+    };
+    for (const [key] of ACTS) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "mshow-act";
+      button.dataset.key = key;
+      button.addEventListener("click", () => play(button));
+      acts.push(button);
+      row.append(button);
+    }
+    play(acts[0]);
+  }
+
+  function label() {
+    for (const button of heads) {
       const name = nameOf(button.dataset.theme);
       button.setAttribute("aria-label", name);
       button.title = name;
     }
-    const greeting = english() ? `Say hello to ${nameOf(theme)}` : `${nameOf(theme)} maskotuna selam ver`;
+    for (const button of acts) button.textContent = site.t(button.dataset.key);
+    const greeting = site.lang() === "en" ? `Say hello to the ${nameOf(theme)}` : `${nameOf(theme)} maskotuna selam ver`;
     companion.setAttribute("aria-label", greeting);
     companion.title = greeting;
   }
 
   function apply(id) {
-    clearTimeout(greetingTimer);
     theme = id;
     document.documentElement.dataset.mascotTheme = theme;
-    for (const button of choices) {
+    for (const button of heads) {
       const on = button.dataset.theme === theme;
       button.setAttribute("aria-checked", String(on));
       button.tabIndex = on ? 0 : -1;
     }
-    if (live) live.setTheme(theme);
-    else mascot.replaceChildren(avatar(theme, "idle", true));
-    if (ctaLive) ctaLive.setTheme(theme);
-    else ctaHost?.replaceChildren(avatar(theme, "idle", true));
-    updateLanguage();
+    for (const mascot of live) mascot.setTheme(theme);
+    label();
   }
-
-  function choose(id, remember) {
-    if (!Object.hasOwn(animals, id)) return;
+  function choose(id) {
     apply(id);
-    if (remember) save(theme);
+    save(id);
   }
 
   apply(theme);
-  companion.addEventListener("click", () => {
-    if (live) {
-      live.wave();
-      live.emote("happy");
-      return;
-    }
-    if (theme === "owl") return;
-    clearTimeout(greetingTimer);
-    mascot.replaceChildren(avatar(theme, "greeting", true));
-    greetingTimer = setTimeout(() => mascot.replaceChildren(avatar(theme, "idle", true)), 700);
-  });
-  window.addEventListener("pointermove", (event) => {
-    if (live || theme === "owl") return;
-    const box = mascot.getBoundingClientRect();
-    gaze(mascot, Math.tanh((event.clientX - box.left - box.width / 2) / 180) * 2.3,
-      Math.tanh((event.clientY - box.top - box.height / 2) / 160) * 2);
-  }, { passive: true });
-  document.documentElement.addEventListener("pointerleave", () => live || gaze(mascot, 0, 0));
-  new MutationObserver(updateLanguage).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+  site.onLanguage(label);
+  // Back from another page, or from the browser's cache: the last choice holds.
   window.addEventListener("pageshow", () => apply(read()));
 })();
