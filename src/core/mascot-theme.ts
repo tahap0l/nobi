@@ -1,12 +1,19 @@
 // Mascot palettes are independent of the approval risk colors.
 export const MASCOT_THEMES = {
-  owl: { tr: "Baykuş", en: "Owl", bg: "", accent: "", face: "" },
-  wolf: { tr: "Kurt", en: "Wolf", bg: "#16191e", accent: "#b9c7d7", face: "#738396" },
-  hawk: { tr: "Şahin", en: "Hawk", bg: "#221711", accent: "#eca777", face: "#9c5837" },
-  octopus: { tr: "Ahtapot", en: "Octopus", bg: "#20182c", accent: "#61ddcb", face: "#a775d2" },
-  lion: { tr: "Aslan", en: "Lion", bg: "#251b10", accent: "#ffc775", face: "#a95c29" },
-  canary: { tr: "Kanarya", en: "Canary", bg: "#1d1e17", accent: "#f1e465", face: "#c49d37" },
-  eagle: { tr: "Kartal", en: "Eagle", bg: "#121e30", accent: "#a0d5ff", face: "#748ead" },
+  owl: { tr: "Baykuş", en: "Owl", bg: "", accent: "" },
+  wolf: { tr: "Kurt", en: "Wolf", bg: "#16191e", accent: "#b9c7d7" },
+  hawk: { tr: "Şahin", en: "Hawk", bg: "#221711", accent: "#eca777" },
+  octopus: { tr: "Ahtapot", en: "Octopus", bg: "#20182c", accent: "#61ddcb" },
+  lion: { tr: "Aslan", en: "Lion", bg: "#251b10", accent: "#ffc775" },
+  canary: { tr: "Kanarya", en: "Canary", bg: "#1d1e17", accent: "#f1e465" },
+  eagle: { tr: "Kartal", en: "Eagle", bg: "#121e30", accent: "#a0d5ff" },
+  fox: { tr: "Tilki", en: "Fox", bg: "#23150f", accent: "#ffad7d" },
+  kangal: { tr: "Kangal", en: "Kangal", bg: "#1f1a14", accent: "#f0cf9b" },
+  vancat: { tr: "Van kedisi", en: "Van cat", bg: "#171a22", accent: "#9fd0ff" },
+  panda: { tr: "Panda", en: "Panda", bg: "#141915", accent: "#a5e3a0" },
+  penguin: { tr: "Penguen", en: "Penguin", bg: "#111a26", accent: "#ffc36b" },
+  dragon: { tr: "Ejderha", en: "Dragon", bg: "#0f1f1c", accent: "#7be8b6" },
+  chameleon: { tr: "Bukalemun", en: "Chameleon", bg: "#16200f", accent: "#c3ea6c" },
 } as const;
 
 export type MascotTheme = keyof typeof MASCOT_THEMES;

@@ -14,7 +14,7 @@
 // only hides its window, and a hidden WebView2 page still gets frames.
 
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { OwlEngine, type OwlEmote, type OwlMood } from "../baykus/owl";
+import { HALF_RATE_MS, OwlEngine, type Activity, type OwlEmote, type OwlMood } from "../baykus/owl";
 import { Bridge, IS_TAURI, onEvent } from "../core/bridge";
 import type { MascotTheme } from "../core/mascot-theme";
 import type { Settings } from "../core/settings-model";
@@ -159,6 +159,10 @@ function scheduleDoze() {
 function frame(now: number) {
   if (!enabled) {
     running = false;
+    return;
+  }
+  if (last && !carried && !owl.brisk && now - last < HALF_RATE_MS) {
+    requestAnimationFrame(frame);
     return;
   }
   const dt = last ? Math.min(0.05, Math.max(0, now - last) / 1000) : 1 / 60;
@@ -393,6 +397,10 @@ async function main() {
   await onEvent<OwlEmote>("buddy-emote", (emote) => {
     stir();
     owl.triggerEmote(emote);
+  });
+  await onEvent<Activity | null>("buddy-activity", (activity) => {
+    owl.setActivity(activity);
+    stir();
   });
   await onEvent<string | null>("buddy-accent", (accent) => {
     owl.accent = accent;

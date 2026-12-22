@@ -2028,7 +2028,7 @@ mod tests {
             }
         }
         // No page sends events: the island's word to the mascot goes through
-        // `buddy_tell`, which passes on its three events and nothing else.
+        // `buddy_tell`, which passes on its four events and nothing else.
         for w in WINDOWS {
             assert!(!can(w, "plugin:event|emit"), "{w} must not emit events");
         }

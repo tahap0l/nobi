@@ -1127,6 +1127,7 @@ export function buildWidgets(view: "overview" | "empty", openSettings: (tab: str
     const denied = answer?.denied ? answer.source : "";
     const result = denied ? null : answer;
     currentMedia = result;
+    State.media = { playing: result?.playing ?? false, at: Date.now() };
     const spotify = (answer?.source.toLowerCase().includes("spotify") ?? false);
     const on = State.settings.islandMedia;
     media.classList.toggle("is-spotify", spotify);

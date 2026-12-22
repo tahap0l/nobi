@@ -16,9 +16,11 @@
 
 import { Ease, Spring, clamp, lerp, seg } from "../core/anim";
 import type { MascotTheme } from "../core/mascot-theme";
-import { OWL_COLORS, SKINS, type Skin } from "./skins";
+import { CAST, type Character, type Palette } from "./cast";
+import { book, glasses, globe, headphones, helpers, laptop, magnifier, type Activity } from "./props";
+import { Stage, type Glow } from "./stage";
 
-export { OWL_COLORS };
+export type { Activity };
 
 export type OwlMood =
   | "idle"
@@ -57,6 +59,20 @@ const FX = {
   huff: "#E8ECF4",
 } as const;
 
+/** The light each mood throws on the mascot's edges, and how strong it is. */
+const LIGHT: Record<OwlMood, readonly [color: string, a: number, tint?: number]> = {
+  idle: ["#DCE6FF", 0.34],
+  working: ["#5CAEFF", 0.6],
+  thinking: ["#B39BFF", 0.6],
+  approval: ["#FFB53F", 0.8, 0.8],
+  danger: ["#FF4B5B", 0.95, 0.84],
+  question: ["#FFB53F", 0.7, 0.7],
+  error: ["#FF7A6B", 0.45, 0.5],
+  finished: ["#4BE39C", 0.75, 0.66],
+  sleeping: ["#9FB0FF", 0.3],
+  dizzy: ["#B39BFF", 0.6],
+};
+
 /** Parse "#rgb", "#rrggbb" or "#rrggbbaa" (the "#" is optional). Invalid input yields black. */
 export function hexToRGB(hex: string): [number, number, number] {
   let s = hex.trim();
@@ -69,26 +85,6 @@ export function hexToRGB(hex: string): [number, number, number] {
 
 function rgb(r: number, g: number, b: number): string {
   return `rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`;
-}
-
-// Blends of two palette colours, quantised like the iris so a blend that changes
-// every frame never allocates a new string.
-const mixCache = new Map<string, string>();
-
-function mixColor(a: string, b: string, t: number): string {
-  const q = Math.round(clamp(t, 0, 1) * 16);
-  if (q === 0) return a;
-  if (q === 16) return b;
-  const key = `${a}${b}${q}`;
-  let c = mixCache.get(key);
-  if (c === undefined) {
-    const [r0, g0, b0] = hexToRGB(a);
-    const [r1, g1, b1] = hexToRGB(b);
-    const u = q / 16;
-    c = rgb(lerp(r0, r1, u), lerp(g0, g1, u), lerp(b0, b1, u));
-    mixCache.set(key, c);
-  }
-  return c;
 }
 
 /** 0 at or below `a`, 1 at or above `b`, with an eased step in between. */
@@ -117,21 +113,21 @@ export function prefersReducedMotion(): boolean {
 }
 
 // Iris colours are quantised to a small grid so tint blends never allocate
-// a new colour string per frame. One grid per skin: each has its own iris.
+// a new colour string per frame. One grid per iris colour.
 const IRIS_STEPS = 16;
-const irisCaches = new Map<Skin, string[]>();
+const irisCaches = new Map<string, string[]>();
 
-function irisColor(skin: Skin, amber: number, red: number): string {
-  let cache = irisCaches.get(skin);
-  if (!cache) irisCaches.set(skin, (cache = []));
+function irisColor(iris: string, C: Palette, amber: number, red: number): string {
+  let cache = irisCaches.get(iris);
+  if (!cache) irisCaches.set(iris, (cache = []));
   const ai = Math.round(clamp(amber, 0, 1) * IRIS_STEPS);
   const ri = Math.round(clamp(red, 0, 1) * IRIS_STEPS);
   const key = ai * (IRIS_STEPS + 1) + ri;
   let c = cache[key];
   if (c === undefined) {
-    const [r0, g0, b0] = hexToRGB(skin.colors.iris);
-    const [r1, g1, b1] = hexToRGB(skin.colors.irisAmber);
-    const [r2, g2, b2] = hexToRGB(skin.colors.irisRed);
+    const [r0, g0, b0] = hexToRGB(iris);
+    const [r1, g1, b1] = hexToRGB(C.irisAmber);
+    const [r2, g2, b2] = hexToRGB(C.irisRed);
     const a = ai / IRIS_STEPS;
     const r = ri / IRIS_STEPS;
     c = rgb(lerp(lerp(r0, r1, a), r2, r), lerp(lerp(g0, g1, a), g2, r), lerp(lerp(b0, b1, a), b2, r));
@@ -144,24 +140,6 @@ function irisColor(skin: Skin, amber: number, red: number): string {
 
 const GROUND = 48; // feet line; squash and breathing are anchored here
 const NECK_Y = 8; // head pivot
-const HEAD_CY = -15;
-const HEAD_A = 36; // head half-width (also the yaw projection radius)
-const HEAD_B = 27; // head half-height
-const HEAD_N = 2.4; // superellipse exponent: a wide, slightly boxy owl head
-const BODY_CY = 16;
-const BODY_A = 30.5;
-const BODY_B = 32;
-const BODY_EGG = 0.1; // widens the lower half into an egg
-const EYE_X = 13.8;
-const EYE_Y = -15;
-const EYE_R = 10.4;
-const PHI_EYE = Math.asin(EYE_X / HEAD_A);
-const COS_EYE = Math.cos(PHI_EYE);
-const PHI_TUFT = 0.74;
-const SIN_TUFT = Math.sin(PHI_TUFT);
-const WING_X = 25;
-const TENTACLES = [-25, -8.5, 8.5, 25] as const; // the octopus's skirt, x of each lobe
-const WING_Y = 12;
 
 const DIZZY_EP = 2.4; // one swivel + wobble after three quick pokes
 const BLINK_DUR = 0.3;
@@ -169,6 +147,7 @@ const POKE_DUR = 0.45;
 const WAVE_DUR = 1.1;
 const APPROVE_DUR = 1.8;
 const DENY_DUR = 1.7;
+const YAWN_DUR = 1.7;
 /** The "no" head shake inside a deny, seconds. */
 const SHAKE_DUR = 1.05;
 /** How long a reaction takes to hand over to the one that replaces it, seconds. */
@@ -177,33 +156,6 @@ const XFADE = 0.18;
 const CROUCH = 0.07;
 /** Between two bounces the feet stay down this long, so the landing squash happens on the ground. */
 const GROUND_HOLD = 0.075;
-/** Silhouette samples and feather-puff spikes; the same at every size, so nothing jumps while resizing. */
-const OUTLINE_N = 48;
-const OUTLINE_SPIKES = 12;
-
-// Scratch buffers (shared: drawing is synchronous).
-const PTS = new Float32Array(2 * 72);
-/** The octopus's skirt: x, y of each lobe this frame. */
-const SKIRT = new Float32Array(2 * 4);
-
-function headTopY(x: number): number {
-  const u = Math.min(1, Math.abs(x) / HEAD_A);
-  return HEAD_CY - HEAD_B * Math.pow(1 - Math.pow(u, HEAD_N), 1 / HEAD_N);
-}
-
-/** Closed quadratic B-spline through the first n points of PTS. */
-function tracePts(ctx: CanvasRenderingContext2D, n: number): void {
-  const p = PTS;
-  ctx.moveTo((p[2 * n - 2] + p[0]) / 2, (p[2 * n - 1] + p[1]) / 2);
-  for (let i = 0; i < n; i++) {
-    const j = i + 1 < n ? i + 1 : 0;
-    const x = p[2 * i];
-    const y = p[2 * i + 1];
-    ctx.quadraticCurveTo(x, y, (x + p[2 * j]) / 2, (y + p[2 * j + 1]) / 2);
-  }
-  ctx.closePath();
-}
-
 /** Attack/release envelope over a one-shot of length `dur`. */
 function envelope(t: number, dur: number, attack: number, release: number): number {
   return Ease.inOut(seg(t, 0, attack)) * (1 - Ease.inOut(seg(t, dur - release, dur)));
@@ -340,7 +292,7 @@ const EMOTES: Record<OwlEmote, EmoteDef> = {
   happy: { dur: 1.2, pose: overlayPose({ happy: 1, tuft: 0.55, spiral: 0 }) },
   love: {
     dur: 1.6,
-    pose: overlayPose({ open: 0.8, slant: -0.15, pupil: 1.42, blush: 1, happy: 0, spiral: 0, gazeY: 0 }),
+    pose: overlayPose({ open: 1, slant: -0.1, eye: 1.16, blush: 1, tuft: 0.35, happy: 0, squint: 0, spiral: 0, gazeX: 0, gazeY: 0 }),
   },
   annoyed: {
     dur: 1.2,
@@ -369,6 +321,17 @@ const EMOTES: Record<OwlEmote, EmoteDef> = {
   },
 };
 
+/** What a frame's motion adds up to, for the parts the engine places itself. */
+interface Frame {
+  headDy: number;
+  roll: number;
+  shakeX: number;
+  sx: number;
+  sy: number;
+  puff: number;
+  lag: number;
+}
+
 let seedCounter = 0x2f6b1;
 
 function mulberry32(seed: number): () => number {
@@ -383,6 +346,9 @@ function mulberry32(seed: number): () => number {
 }
 
 // ── Engine ──────────────────────────────────────────────────────────────────
+
+/** A loop that shows a mascot which is not `brisk` may let frames this soon after the last one go by. */
+export const HALF_RATE_MS = 25;
 
 export class OwlEngine {
   /** Where the cursor is horizontally, −1..1 (right = +). */
@@ -412,7 +378,8 @@ export class OwlEngine {
 
   private _accent: string | null = null;
   private accentDark = "";
-  private skin: Skin = SKINS.owl;
+  private who: Character = CAST.owl;
+  private readonly stage = new Stage();
 
   private mood: OwlMood = "idle";
   private moodI = 0;
@@ -441,6 +408,16 @@ export class OwlEngine {
   private readonly tailFlick = new Spring(0, 0.24, 0.3);
   /** How far the right wing is up for a wave, eased in and out. */
   private readonly waveAmp = new Spring(0, 0.2, 1);
+
+  /** What it holds while it works, and what it will hold once that is put away. */
+  private prop: Activity | null = null;
+  private wanted: Activity | null = null;
+  private readonly propW = new Spring(0, 0.32, 0.72);
+  /** Headphones on while music plays. */
+  private music = false;
+  private readonly musicW = new Spring(0, 0.4, 0.7);
+  /** Seconds into the yawn before it falls asleep, −1 otherwise. */
+  private yawnT = -1;
 
   private emote: OwlEmote | null = null;
   private emoteT = 0;
@@ -486,19 +463,18 @@ export class OwlEngine {
   private idleTilt = 0;
 
   // Per-frame derived values shared by the draw helpers.
-  private fYaw = 0;
   private fDizzy = 0;
-  private fBeak = 0;
   private fSmall = 0; // 1 at island size, 0 from ~30 px: blends the small-size tweaks
   private fStill = false;
-  private fD2 = 1; // fine detail that shows from 68 px (fades in from 64 px)
 
   private cacheCtx: CanvasRenderingContext2D | null = null;
-  private gHead: CanvasGradient | string = OWL_COLORS.headBottom;
-  private gBody: CanvasGradient | string = OWL_COLORS.bodyBottom;
-  private gWing: CanvasGradient | string = OWL_COLORS.wing;
 
   constructor(seed?: number) {
+    this.stage.iris = (side) => {
+      const C = this.who.colors;
+      const own = side > 0 ? this.who.eye.right ?? C.iris : C.iris;
+      return irisColor(own, C, this.springs[P.amber].value, this.springs[P.red].value);
+    };
     const s = seed ?? (seedCounter = (seedCounter * 1103515245 + 12345) >>> 0);
     this.rnd = mulberry32(s);
     this.rndIdle = mulberry32(s ^ 0x5bd1e995);
@@ -543,9 +519,9 @@ export class OwlEngine {
 
   /** Which mascot to draw. Movement, moods and emotes are the same for all of them. */
   setSkin(theme: MascotTheme): void {
-    const skin = Object.prototype.hasOwnProperty.call(SKINS, theme) ? SKINS[theme] : SKINS.owl;
-    if (skin === this.skin) return;
-    this.skin = skin;
+    const who = Object.prototype.hasOwnProperty.call(CAST, theme) ? CAST[theme] : CAST.owl;
+    if (who === this.who) return;
+    this.who = who;
     this.cacheCtx = null; // gradients are per palette
   }
 
@@ -574,9 +550,28 @@ export class OwlEngine {
       case "dizzy":
         this.spinT = 0;
         break;
+      case "sleeping":
+        if (!this.fStill && this.ambient) this.yawnT = 0;
+        break;
       default:
         break;
     }
+    if (m !== "sleeping") this.yawnT = -1;
+  }
+
+  /** What belongs in its hands now: only while it works, and never in the middle of a reaction. */
+  private get holds(): Activity | null {
+    return this.mood === "working" && this.emote === null ? this.wanted : null;
+  }
+
+  /** What the agent is doing while the mood is `working`; null for nothing in particular. */
+  setActivity(a: Activity | null): void {
+    this.wanted = a;
+  }
+
+  /** Whether music is playing: an idle mascot puts its headphones on and nods along. */
+  setMusic(on: boolean): void {
+    this.music = on;
   }
 
   triggerEmote(e: OwlEmote): void {
@@ -671,7 +666,8 @@ export class OwlEngine {
     ) {
       return false;
     }
-    if (this.moodW[this.moodI] < 0.995) return false;
+    if (this.moodW[this.moodI] < 0.995 || this.yawnT >= 0) return false;
+    if (this.holds !== this.prop || !this.propW.settled || !this.musicW.settled) return false;
     if (Math.abs(this.live - (this.ambient && !this.fStill ? 1 : 0)) > 0.002) return false;
     for (let i = 0; i < NP; i++) if (!this.springs[i].settled) return false;
     return (
@@ -689,6 +685,23 @@ export class OwlEngine {
   get busy(): boolean {
     if (!this.calm) return true;
     return this.mood !== "sleeping" && !this.fStill;
+  }
+
+  /**
+   * Whether it moves fast enough to want every frame of the display. Breathing,
+   * a swaying tail and typing paws look the same at every other one (`HALF_RATE_MS`),
+   * for half the work; hops, reactions and a head that turns do not.
+   */
+  get brisk(): boolean {
+    if (
+      this.emote !== null || this.prevEmote !== null || this.lift > 0 || this.liftV !== 0 || this.crouchT >= 0 ||
+      this.groundT >= 0 || this.flapT >= 0 || this.waveT >= 0 || this.pokeT >= 0 || this.dizzyT >= 0 || this.flight > 0
+    ) {
+      return true;
+    }
+    if (this.moodW[this.moodI] < 0.98 || Math.abs(this.yaw.velocity) > 0.5) return true;
+    if (this.fStill) return false;
+    return this.mood === "dizzy" || (this.mood === "danger" && (this.t - this.dangerT) % 1.5 < 0.4);
   }
 
   // ── Simulation ──────────────────────────────────────────────────────────
@@ -730,6 +743,7 @@ export class OwlEngine {
     if (this.pokeT >= 0 && (this.pokeT += dt) > POKE_DUR) this.pokeT = -1;
     if (this.waveT >= 0 && (this.waveT += dt) > WAVE_DUR) this.waveT = -1;
     if (this.flapT >= 0 && (this.flapT += dt) > this.flapDur) this.flapT = -1;
+    if (this.yawnT >= 0 && (this.yawnT += dt) > YAWN_DUR) this.yawnT = -1;
     this.stepHop(dt);
     this.stepBlink(dt);
     this.stepIdle(dt);
@@ -737,9 +751,19 @@ export class OwlEngine {
     const sleepW = this.moodW[M_SLEEP];
     if (this.live > 0) this.breathPh = (this.breathPh + dt * lerp(2.25, 1.55, sleepW)) % TAU;
 
+    // One prop is put away before the next is taken out.
+    const holds = this.holds;
+    if (holds !== this.prop && this.propW.value < 0.04) this.prop = holds;
+    this.propW.target = holds !== null && holds === this.prop ? 1 : 0;
+    this.propW.step(dt);
+    this.musicW.target = this.music && this.mood === "idle" ? 1 : 0;
+    this.musicW.step(dt);
+
     // Pose targets: mood, then emote overlay, then transient overrides.
     const tg = this.target;
     tg.set(MOOD_POSE[this.mood]);
+    if (this.prop !== null) this.workPose(tg, clamp(this.propW.value, 0, 1));
+    if (this.yawnT >= 0) tg[P.nod] = lerp(tg[P.nod], -4, bump(this.yawnT, 0.1, YAWN_DUR));
     if (this.emote !== null) {
       const def = EMOTES[this.emote];
       const env = envelope(this.emoteT, def.dur, 0.12, 0.3);
@@ -779,7 +803,8 @@ export class OwlEngine {
 
     // Gaze: the head follows the cursor slowly, the pupils quickly.
     const awake = 1 - sleepW;
-    const wk = still ? 0 : this.moodW[M_WORK];
+    // With something in its hands it looks at that instead of from side to side.
+    const wk = still ? 0 : this.moodW[M_WORK] * (1 - clamp(this.propW.value, 0, 1));
     const lx = clamp(clamp(this.lookX, -1, 1) + this.glanceX, -1, 1) * awake;
     const ly = clamp(clamp(this.lookY, -1, 1) + this.glanceY, -1, 1) * awake;
     this.yaw.target = lx * 0.44 + Math.sin(t * 1.25) * 0.12 * wk;
@@ -802,6 +827,49 @@ export class OwlEngine {
     this.waveAmp.target = this.waveT >= 0 && this.waveT < WAVE_DUR - 0.28 ? 1 : 0;
     this.waveAmp.step(dt);
     if (this.waveAmp.value > 0.001) this.wavePh += dt * 17;
+  }
+
+  /** How it stands and where it looks with a prop in its hands, by weight `w`. */
+  private workPose(tg: Float32Array, w: number): void {
+    const t = this.fStill ? 0 : this.t;
+    const to = (k: number, v: number) => {
+      tg[k] = lerp(tg[k], v, w);
+    };
+    switch (this.prop) {
+      case "read": {
+        // Along a line, then quickly back to the start of the next.
+        const u = (t / 1.5) % 1;
+        to(P.gazeX, u < 0.84 ? -0.8 + (1.6 * u) / 0.84 : 0.8 - (1.6 * (u - 0.84)) / 0.16);
+        to(P.gazeY, -0.85);
+        to(P.nod, 2.6);
+        break;
+      }
+      case "write":
+      case "run":
+        to(P.gazeX, 0.3 * Math.sin(t * 1.1));
+        to(P.gazeY, -0.8);
+        to(P.nod, 2.2);
+        break;
+      case "search":
+        to(P.gazeX, 0.85 * Math.sin(t * 1.3));
+        to(P.gazeY, 0.4 * Math.cos(t * 1.7));
+        to(P.tilt, 0.1);
+        to(P.wingR, 0.92);
+        break;
+      case "web":
+        to(P.gazeY, -0.9);
+        to(P.nod, 2.4);
+        break;
+      case "agents":
+        to(P.gazeX, 0.9 * Math.sin(t * 4.2));
+        to(P.gazeY, 0.9);
+        to(P.eye, 1.08);
+        to(P.wingL, 0.56 + 0.2 * Math.sin(t * 4.2));
+        to(P.wingR, 0.56 - 0.2 * Math.sin(t * 4.2));
+        break;
+      default:
+        break;
+    }
   }
 
   /** Starts `count` hops of `height` units, each `dur` seconds in the air. */
@@ -939,7 +1007,7 @@ export class OwlEngine {
       this.flickSide = side;
       this.flick.velocity += 7 + 3 * this.rndIdle();
       this.idleLen = 0.5;
-    } else if (r < 0.88 && this.skin.tail !== "none") {
+    } else if (r < 0.88 && this.who.hasTail) {
       this.tailFlick.velocity += (5 + 2 * this.rndIdle()) * side;
       this.idleLen = 0.6;
     } else {
@@ -957,11 +1025,6 @@ export class OwlEngine {
     return p < 0.4 ? Ease.inOut(p / 0.4) : 1 - Ease.inOut((p - 0.4) / 0.6);
   }
 
-  /** The body's offset from the ground, owl units (negative = up). */
-  private hopY(): number {
-    return -this.lift;
-  }
-
   /** Full 360° swivel then a wobble, alternating direction each cycle. */
   private static spin(tt: number): number {
     const cyc = 2.4;
@@ -975,34 +1038,47 @@ export class OwlEngine {
 
   // ── Rendering ───────────────────────────────────────────────────────────
 
-  private buildCache(ctx: CanvasRenderingContext2D): void {
-    this.cacheCtx = ctx;
-    const C = this.skin.colors;
-    const gh = ctx.createLinearGradient(0, -44, 0, 12);
-    gh.addColorStop(0, C.headTop);
-    gh.addColorStop(1, C.headBottom);
-    this.gHead = gh;
-    const gb = ctx.createLinearGradient(0, -2, 0, GROUND);
-    gb.addColorStop(0, C.bodyTop);
-    gb.addColorStop(1, C.bodyBottom);
-    this.gBody = gb;
-    const gw = ctx.createLinearGradient(0, 0, 0, 30);
-    gw.addColorStop(0, C.wing);
-    gw.addColorStop(1, C.wingTip);
-    this.gWing = gw;
+  /**
+   * The light of the island on the mascot's edges: a cool white at rest, and the
+   * colour of what is going on otherwise. Two colours never mix; one fades out
+   * before the next comes up.
+   */
+  private light(out: Glow): void {
+    let most = 0;
+    for (let i = 1; i < MOODS.length; i++) if (this.moodW[i] > this.moodW[most]) most = i;
+    const [color, a, tint = 0] = LIGHT[MOODS[most]];
+    const full = smooth(this.moodW[most], 0.5, 1);
+    out.color = color;
+    out.a = a * full;
+    this.stage.tint = tint * full;
+    const e = this.emote;
+    if (e !== "approve" && e !== "deny") return;
+    const k = envelope(this.emoteT, EMOTES[e].dur, 0.24, 0.5);
+    if (k < 0.5) {
+      out.a *= 1 - 2 * k;
+      this.stage.tint *= 1 - 2 * k;
+    } else {
+      out.color = e === "approve" ? FX.ok : FX.no;
+      out.a = 2 * k - 1;
+      this.stage.tint = 0.7 * out.a;
+    }
   }
 
-  draw(ctx: CanvasRenderingContext2D, w: number, h: number): void {
-    if (!(w > 0)) return;
-    if (ctx !== this.cacheCtx) this.buildCache(ctx);
-    const s = w / 100;
-    const px = 1 / s; // one CSS pixel in owl units
+  /**
+   * Fills in the stage: where the pose is this frame, for a mascot `w` px wide.
+   * Returns the head's roll and drop and the body's shake, stretch and puff.
+   */
+  private frame(ctx: CanvasRenderingContext2D, w: number): Frame {
+    const g = this.stage;
+    const who = this.who;
+    if (ctx !== this.cacheCtx) {
+      this.cacheCtx = ctx;
+      g.reset(); // gradients are per canvas and palette
+    }
     // Detail fades in with size instead of switching at one pixel: the compact
     // island's 24 px mascot stays the plainest, and the 64 px card mascot and the
     // 68 px overview one blend into each other while the island resizes.
     const d1 = smooth(w, 24, 30);
-    const d2 = smooth(w, 64, 68);
-    this.fD2 = d2;
     const still = this.fStill;
     const live = this.live;
     const sp = this.springs;
@@ -1031,9 +1107,6 @@ export class OwlEngine {
       head.roll = lerp(was.roll, head.roll, k);
       head.beak = lerp(was.beak, head.beak, k);
     }
-    this.fYaw = this.yaw.value + spin + head.yaw;
-    this.fBeak = head.beak;
-    this.fSmall = clamp((30 - w) / 8, 0, 1);
 
     const breath = Math.sin(this.breathPh) * lerp(1, 1.8, W[M_SLEEP]) * live;
     const pulse = still ? 0 : W[M_APPROVAL] * (0.5 - 0.5 * Math.cos((TAU * t) / 1.3));
@@ -1057,6 +1130,74 @@ export class OwlEngine {
     const sx = (1 + 0.075 * sq) * (1 + 0.05 * puff + 0.022 * pulse);
     const sy = (1 - 0.09 * sq) * (1 + 0.013 * breath) * (1 + 0.03 * puff + 0.022 * pulse);
 
+    // What the character's parts read.
+    const tuft = sp[P.tuft].value;
+    g.ctx = ctx;
+    g.px = 100 / w;
+    g.d1 = d1;
+    g.d2 = smooth(w, 64, 68);
+    g.small = this.fSmall = clamp((30 - w) / 8, 0, 1);
+    g.t = t;
+    g.live = live;
+    g.still = still;
+    g.yaw = this.yaw.value + spin + head.yaw;
+    g.c0 = Math.cos(g.yaw);
+    g.a = who.head.a;
+    g.py = -this.pitch.value * 3.2;
+    g.up = Math.max(0, tuft);
+    g.down = Math.max(0, -tuft);
+    g.quiver = quiver;
+    g.flick = this.flick.value;
+    g.flickSide = this.flickSide;
+    g.lag = lag;
+    g.puff = puff;
+    g.happy = clamp(sp[P.happy].value, 0, 1);
+    g.open = clamp(sp[P.open].value, 0, 1);
+    g.slant = sp[P.slant].value;
+    g.surprise = clamp((sp[P.eye].value - 1) / 0.3, 0, 1);
+    // A yawn opens the beak too, slowly and wide.
+    g.mouth = Math.max(head.beak, this.yawnT >= 0 ? 0.95 * bump(this.yawnT, 0.2, YAWN_DUR - 0.1) : 0);
+    g.blush = Math.max(sp[P.blush].value, who.blush ?? 0);
+    g.danger = dW;
+    g.approval = W[M_APPROVAL];
+    g.asleep = W[M_SLEEP];
+    g.dizzy = dz;
+    g.love = Math.max(
+      this.emote === "love" ? envelope(this.emoteT, EMOTES.love.dur, 0.2, 0.25) : 0,
+      this.prevEmote === "love" ? envelope(this.prevEmoteT, EMOTES.love.dur, 0.2, 0.25) * (1 - smooth(this.xfadeT, 0, XFADE)) : 0,
+    );
+    // A tail wags when the mascot is pleased (eased in and out with the joy and
+    // the blush), sways a little otherwise, and trails the body on a hop.
+    const pleased = g.happy + 0.8 * clamp(sp[P.blush].value, 0, 1);
+    g.wag =
+      (still ? 0 : Math.sin(t * 10) * 0.22 * Math.min(1, pleased) + Math.sin(t * 1.4) * 0.05 * live) +
+      lag * 0.45 + this.tailFlick.value;
+    this.light(g.glow);
+    g.tint = who.changes ? who.changes * g.tint : 0;
+    g.gazeX = this.pupilX.value;
+    g.gazeY = this.pupilY.value;
+
+    // Head: it bobs on the neck a beat behind the body.
+    const workBob = still ? 0 : -Math.abs(Math.sin(t * 3.6)) * 1.2 * W[M_WORK];
+    const beat = still ? 0 : clamp(this.musicW.value, 0, 1) * Math.abs(Math.sin(t * 5.2)) * 1.8;
+    const headDy = sp[P.nod].value - 0.75 * breath - head.beak * 2.2 + workBob + head.nod + lag * 1.1 + beat;
+    const roll =
+      head.roll + sp[P.tilt].value + this.jolt.value * 0.12 + this.yaw.value * 0.12 +
+      (still ? 0 : Math.sin(t * 5.2) * 0.13 * dz + Math.sin(t * 2) * 0.04 * W[M_FINISHED]);
+    return { headDy, roll, shakeX, sx, sy, puff, lag };
+  }
+
+  draw(ctx: CanvasRenderingContext2D, w: number, h: number): void {
+    if (!(w > 0)) return;
+    const g = this.stage;
+    const who = this.who;
+    const C = who.colors;
+    const { headDy, roll, shakeX, sx, sy, puff, lag } = this.frame(ctx, w);
+    const s = w / 100;
+    const { still, t, d1 } = g;
+    const sp = this.springs;
+    const W = this.moodW;
+
     // Wings: pose raise (flaps included, through their springs) + greeting flight + wave.
     const fl = clamp(this.flight, 0, 1);
     const flightRaise = fl * (still ? 0.95 : 0.95 + 0.42 * Math.sin(t * TAU * 3.3));
@@ -1075,844 +1216,232 @@ export class OwlEngine {
     ctx.lineJoin = "round";
 
     ctx.save();
-    ctx.translate(shakeX, this.hopY());
+    ctx.translate(shakeX, -this.lift);
     ctx.translate(0, GROUND);
     ctx.scale(sx, sy);
     ctx.translate(0, -GROUND);
 
-    // A tail wags when the mascot is pleased (eased in and out with the joy and
-    // the blush), sways a little otherwise, and trails the body on a hop.
-    const pleased = clamp(sp[P.happy].value, 0, 1) + 0.8 * clamp(sp[P.blush].value, 0, 1);
-    const wag = still ? 0 : Math.sin(t * 10) * 0.22 * Math.min(1, pleased) + Math.sin(t * 1.4) * 0.05 * live;
-    this.drawTail(ctx, wag + lag * 0.45 + this.tailFlick.value, d1);
-    this.drawBody(ctx, d1, d2, px, puff, lag);
-    // Wings fold behind the head; arms would vanish behind a mane or cheek ruff, so they go in front.
-    const armsInFront = this.skin.limbs === "arms";
-    if (!armsInFront) {
-      this.drawWing(ctx, -1, wingL, 0, d1, d2, px);
-      this.drawWing(ctx, 1, wingR, waveWiggle + wiggleR, d1, d2, px);
-    }
+    who.tail?.(g, C);
+    who.body.path(ctx, 0.09 * puff * (who.fluff ?? 1), 1, true);
+    ctx.fillStyle = g.down2("body", who.body.top, GROUND, C.bodyTop, C.bodyBottom);
+    ctx.fill();
+    g.wash();
+    g.solid("body", 0, 20, 34, C.shadow, 0.8, 0.4);
+    who.torso(g, C);
 
-    // Head: it bobs on the neck a beat behind the body.
-    const workBob = still ? 0 : -Math.abs(Math.sin(t * 3.6)) * 1.2 * W[M_WORK];
-    const headDy = sp[P.nod].value - 0.75 * breath - this.fBeak * 2.2 + workBob + head.nod + lag * 1.1;
-    const roll =
-      head.roll + sp[P.tilt].value + this.jolt.value * 0.12 + this.yaw.value * 0.12 +
-      (still ? 0 : Math.sin(t * 5.2) * 0.13 * dz + Math.sin(t * 2) * 0.04 * W[M_FINISHED]);
+    // Wings fold behind the head; arms would vanish behind a mane or a ruff, so they go in front.
+    const prop = this.prop;
+    const pw = clamp(this.propW.value, 0, 1.1);
+    const typing = prop === "write" || prop === "run";
+    // Both hands come together on what they hold, and take turns on the keys.
+    const hold = typing ? 0.5 * pw : prop === "read" || prop === "web" ? 0.4 * pw : 0;
+    const tap = typing && !still ? 0.1 * pw : 0;
+    const limbs = () => {
+      if (prop === "read") book(g, pw);
+      else if (prop === "web") globe(g, pw);
+      this.drawLimb(g, -1, wingL, -hold + tap * Math.sin(t * 21));
+      this.drawLimb(g, 1, wingR, waveWiggle + wiggleR - hold + tap * Math.sin(t * 21 + 2.4));
+      if (typing) laptop(g, pw, prop === "run");
+    };
+    if (!who.limbsInFront) limbs();
+
+    // The head's shadow on the chest, and on what is folded beside it.
+    if (d1 > 0.01) {
+      who.body.path(ctx, 0.09 * puff * (who.fluff ?? 1), 1, true);
+      g.shadow("neck", 0, who.head.bottom - 3 + headDy * 0.6, who.head.a * 0.94, 13, who.neck ?? 0.5, C.shadow);
+    }
     ctx.save();
     ctx.translate(0, NECK_Y + headDy);
     ctx.rotate(roll);
     ctx.translate(0, -NECK_Y);
-    this.drawHead(ctx, d1, px, puff, sp[P.tuft].value, quiver, lag);
+    this.drawHead(g);
     ctx.restore();
-    if (armsInFront) {
-      this.drawWing(ctx, -1, wingL, 0, d1, d2, px);
-      this.drawWing(ctx, 1, wingR, waveWiggle + wiggleR, d1, d2, px);
-    }
+    if (who.limbsInFront) limbs();
+    if (prop === "agents") helpers(g, pw);
 
-    if (this._accent !== null) this.drawCollar(ctx, d1, px, headDy);
+    if (who.neckwear) who.neckwear(g, C, this._accent, who.head.bottom + 1.6 + headDy * 0.6);
+    else if (this._accent !== null) this.drawCollar(ctx, d1, 1 / s, headDy);
     ctx.restore();
 
     this.drawParticles(ctx, s, h / s, d1);
     ctx.restore();
   }
 
-  /** Behind the body: a wolf's brush, a lion's tufted tail, a bird's tail feathers. */
-  private drawTail(ctx: CanvasRenderingContext2D, wag: number, d1: number): void {
-    const C = this.skin.colors;
-    switch (this.skin.tail) {
-      case "bushy":
-        ctx.save();
-        ctx.translate(19, 41);
-        ctx.rotate(wag);
-        ctx.beginPath();
-        ctx.moveTo(-2, 1);
-        ctx.bezierCurveTo(11, 6, 27, 0, 27, -21);
-        ctx.bezierCurveTo(21, -12, 9, -11, -3, -9);
-        ctx.closePath();
-        ctx.fillStyle = this.gWing;
-        ctx.fill();
-        if (d1 > 0.01) {
-          ctx.globalAlpha = d1;
-          ctx.beginPath();
-          ctx.moveTo(27, -21);
-          ctx.bezierCurveTo(27.5, -11, 22, -4, 15, -2.5);
-          ctx.bezierCurveTo(20, -8, 23.5, -13, 27, -21);
-          ctx.fillStyle = C.belly;
-          ctx.fill();
-          ctx.globalAlpha = 1;
-        }
-        ctx.restore();
-        break;
-      case "tuft":
-        ctx.save();
-        ctx.translate(20, 42);
-        ctx.rotate(wag);
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.quadraticCurveTo(17, 3, 22, -13);
-        ctx.strokeStyle = C.bodyTop;
-        ctx.lineWidth = 3.6;
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.ellipse(22.6, -17, 4.4, 6.2, 0.22, 0, TAU);
-        ctx.fillStyle = C.mark;
-        ctx.fill();
-        ctx.restore();
-        break;
-      case "fan":
-        ctx.save();
-        ctx.translate(0, 40);
-        ctx.rotate(wag * 0.5);
-        ctx.beginPath();
-        ctx.moveTo(-8, 0);
-        ctx.lineTo(8, 0);
-        ctx.lineTo(11, 11);
-        ctx.lineTo(4, 10);
-        ctx.lineTo(0, 13);
-        ctx.lineTo(-4, 10);
-        ctx.lineTo(-11, 11);
-        ctx.closePath();
-        ctx.fillStyle = C.wing;
-        ctx.fill();
-        ctx.restore();
-        break;
-      default:
-        break;
-    }
-  }
-
   /**
-   * Where the octopus's four skirt lobes are this frame: each sways on its own
-   * phase, they spread when it is startled or alert, curl up with joy, droop
-   * when it is low and trail the body on a hop.
+   * The head alone, fitted into `size` px round cx, cy: for session rows, the
+   * pill and pictures. The mascot is the same one, only closer.
    */
-  private layoutSkirt(puff: number, lag: number): void {
-    const sp = this.springs;
-    const happy = clamp(sp[P.happy].value, 0, 1);
-    const tuft = sp[P.tuft].value;
-    const up = Math.max(0, tuft);
-    const down = Math.max(0, -tuft);
-    const splay = 0.5 * Math.min(1.2, Math.max(0, puff)) + 0.5 * up;
-    const live = this.live;
-    const t = this.t;
-    for (let i = 0; i < 4; i++) {
-      const x0 = TENTACLES[i];
-      const outer = Math.abs(x0) > 10;
-      const side = Math.sign(x0);
-      const ph = t * 1.7 + i * 1.9;
-      SKIRT[2 * i] = x0 + side * splay * (outer ? 3.2 : 1.2) + Math.sin(ph) * 1.3 * live;
-      SKIRT[2 * i + 1] =
-        (outer ? 40.5 : 44) + lag * 2.6 + down * 1.8 - happy * (outer ? 3 : 1.4) + Math.cos(ph) * 0.6 * live;
-    }
-  }
-
-  private drawBody(ctx: CanvasRenderingContext2D, d1: number, d2: number, px: number, puff: number, lag: number): void {
-    const C = this.skin.colors;
-    const skin = this.skin;
-    if (skin.feet === "tentacles") {
-      // A skirt of tentacles under the mantle.
-      this.layoutSkirt(puff, lag);
-      ctx.beginPath();
-      for (let i = 0; i < 4; i++) {
-        const x = SKIRT[2 * i];
-        const y = SKIRT[2 * i + 1];
-        ctx.moveTo(x + 9, y);
-        ctx.arc(x, y, 9, 0, TAU);
-      }
-      ctx.fillStyle = this.gBody;
-      ctx.fill();
-    }
-    const n = OUTLINE_N;
-    const amp = 0.09 * puff;
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * TAU;
-      const c = Math.cos(a);
-      const sn = Math.sin(a);
-      const lower = Math.max(0, sn);
-      const f = 1 + amp * (1 - lower * lower * lower) * (1 - Math.abs(Math.sin((a * OUTLINE_SPIKES) / 2)));
-      PTS[2 * i] = BODY_A * c * (1 + BODY_EGG * sn) * f;
-      PTS[2 * i + 1] = BODY_CY + BODY_B * sn * (sn < 0 ? f : 1);
-    }
-    ctx.beginPath();
-    tracePts(ctx, n);
-    ctx.fillStyle = this.gBody;
-    ctx.fill();
-
-    if (skin.feet === "tentacles") {
-      if (d1 > 0.01) {
-        ctx.globalAlpha = d1;
-        ctx.beginPath();
-        for (let i = 0; i < 4; i++) {
-          const x = SKIRT[2 * i];
-          const y = SKIRT[2 * i + 1] + 4.2;
-          ctx.moveTo(x + 1.9, y);
-          ctx.arc(x, y, 1.9, 0, TAU);
-        }
-        ctx.fillStyle = C.feet;
-        ctx.fill();
-        ctx.globalAlpha = 1;
-      }
-      return;
-    }
-
-    // Belly patch and chevron feather marks.
-    ctx.beginPath();
-    ctx.ellipse(0, 31, 19.5, 15.5, 0, 0, TAU);
-    ctx.fillStyle = C.belly;
-    ctx.globalAlpha = lerp(0.55, 0.8, d1);
-    ctx.fill();
-    ctx.globalAlpha = 1;
-    if (d1 <= 0.01) return;
-    ctx.globalAlpha = d1;
-    if (skin.feet === "paws") {
-      ctx.beginPath();
-      for (let side = -1; side <= 1; side += 2) {
-        ctx.moveTo(side * 10.5 + 6.8, GROUND - 0.6);
-        ctx.ellipse(side * 10.5, GROUND - 0.6, 6.8, 3.8, 0, 0, TAU);
-      }
-      ctx.fillStyle = C.feet;
-      ctx.fill();
-      if (d2 > 0.01) {
-        ctx.globalAlpha = d1 * d2;
-        ctx.beginPath();
-        for (let side = -1; side <= 1; side += 2) {
-          for (let k = -1; k <= 1; k += 2) {
-            ctx.moveTo(side * 10.5 + k * 2.2, GROUND - 1.6);
-            ctx.lineTo(side * 10.5 + k * 2.2, GROUND + 1.6);
-          }
-        }
-        ctx.strokeStyle = C.bellyMark;
-        ctx.lineWidth = 1;
-        ctx.stroke();
-      }
-    } else if (skin.belly !== "chevrons") {
-      this.drawTalons(ctx);
-    } else {
-      // Two rows of chevrons, and a third that fades in on a big mascot; the rows
-      // close up as it appears, so the pattern never jumps to new places.
-      const y0 = lerp(26, 23.5, d2);
-      const dy = lerp(9, 7.5, d2);
-      const gap = lerp(10, 8, d2);
-      ctx.strokeStyle = C.bellyMark;
-      ctx.lineWidth = Math.max(1.3, 0.8 * px);
-      for (let r = 0; r < 3; r++) {
-        const a = r < 2 ? d1 : d1 * d2;
-        if (a <= 0.01) continue;
-        ctx.globalAlpha = a;
-        ctx.beginPath();
-        const y = y0 + r * dy;
-        const cnt = r % 2 === 0 ? 3 : 4;
-        for (let k = 0; k < cnt; k++) {
-          const x = (k - (cnt - 1) / 2) * gap;
-          ctx.moveTo(x - 2.6, y - 1.3);
-          ctx.lineTo(x, y + 1.1);
-          ctx.lineTo(x + 2.6, y - 1.3);
-        }
-        ctx.stroke();
-      }
-      ctx.globalAlpha = d1;
-      this.drawTalons(ctx);
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  private drawTalons(ctx: CanvasRenderingContext2D): void {
-    ctx.beginPath();
-    for (let side = -1; side <= 1; side += 2) {
-      for (let k = -1; k <= 1; k++) {
-        const x = side * 10 + k * 3.6;
-        ctx.moveTo(x + 2.5, GROUND);
-        ctx.ellipse(x, GROUND, 2.5, 2.1, 0, 0, TAU);
-      }
-    }
-    ctx.fillStyle = this.skin.colors.feet;
-    ctx.fill();
-  }
-
-  private drawWing(
-    ctx: CanvasRenderingContext2D, side: number, raise: number, wiggle: number, d1: number, d2: number, px: number,
-  ): void {
-    const C = this.skin.colors;
-    const limbs = this.skin.limbs;
-    const r = clamp(raise, 0, 1.5);
-    const ang = 0.12 + r * 2.05 + wiggle;
-    const len = 1 - 0.24 * Math.min(r, 1); // raised wings foreshorten
+  drawBust(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: number): void {
+    if (!(size > 0)) return;
+    const g = this.stage;
+    const who = this.who;
+    const [half, top, bottom = who.head.bottom] = who.bust;
+    const s = size / Math.max(2 * half, bottom - top);
+    const { roll } = this.frame(ctx, s * 100);
+    // A head this small has room for its shading well before a whole mascot does.
+    g.d1 = smooth(size, 15, 24);
+    g.d2 = smooth(size, 40, 56);
+    g.small = this.fSmall = clamp((34 - size) / 14, 0, 1);
     ctx.save();
-    ctx.translate(side * WING_X, WING_Y);
-    if (side > 0) ctx.scale(-1, 1);
-    ctx.rotate(ang);
-    ctx.scale(1, len);
-    if (limbs === "arms") {
-      // An arm ends in a paw.
-      ctx.beginPath();
-      ctx.moveTo(0, -3);
-      ctx.bezierCurveTo(-8.5, 1, -9, 16, -4.6, 24);
-      ctx.quadraticCurveTo(-1.6, 28.5, 1.6, 24.5);
-      ctx.bezierCurveTo(4.6, 18, 5.4, 5, 0, -3);
-      ctx.closePath();
-      ctx.fillStyle = this.gWing;
-      ctx.fill();
-      if (d1 > 0.01) {
-        ctx.globalAlpha = d1;
-        ctx.beginPath();
-        ctx.ellipse(-1.6, 23.6, 4.3, 3.9, 0, 0, TAU);
-        ctx.fillStyle = C.feet;
-        ctx.fill();
-        ctx.globalAlpha = 1;
-      }
-      ctx.restore();
-      return;
-    }
-    if (limbs === "tentacles") {
-      // A tentacle bends along its length: a slow sway of its own, a curl as it
-      // is raised, and it trails the body on a hop.
-      const b = this.live * Math.sin(this.t * 2.3 + side * 1.3) * 0.16 + r * 0.2 + this.lag.value * 0.35;
-      const bx = (y: number) => b * (y / 30) * (y / 30) * 11;
-      ctx.beginPath();
-      ctx.moveTo(0, -3);
-      ctx.bezierCurveTo(-8.5 + bx(1), 1, -9.5 + bx(19), 19, -4 + bx(28.5), 28.5);
-      ctx.quadraticCurveTo(-1.5 + bx(32), 32, 1.2 + bx(29), 29);
-      ctx.bezierCurveTo(4.4 + bx(22), 22, 5.4 + bx(5), 5, 0, -3);
-      ctx.closePath();
-      ctx.fillStyle = this.gWing;
-      ctx.fill();
-      if (d1 > 0.01) {
-        // A light rim like a wing's leading edge, so it reads against the body.
-        ctx.beginPath();
-        ctx.moveTo(-1.5, -1);
-        ctx.bezierCurveTo(-8 + bx(3), 3, -8.6 + bx(18), 18, -3.6 + bx(27), 27);
-        ctx.strokeStyle = C.wingEdge;
-        ctx.globalAlpha = 0.5 * d1;
-        ctx.lineWidth = Math.max(1.2, 0.7 * px);
-        ctx.stroke();
-        ctx.globalAlpha = d1;
-        ctx.beginPath();
-        for (let k = 0; k < 3; k++) {
-          const y = 11 + k * 6.6;
-          const x = -1.4 + bx(y);
-          ctx.moveTo(x + 1.5, y);
-          ctx.arc(x, y, 1.5, 0, TAU);
-        }
-        ctx.fillStyle = C.feet;
-        ctx.fill();
-        ctx.globalAlpha = 1;
-      }
-      ctx.restore();
-      return;
-    }
-    ctx.beginPath();
-    ctx.moveTo(0, -3);
-    ctx.bezierCurveTo(-9.5, 1, -10, 19, -1.5, 30.5);
-    ctx.bezierCurveTo(4.5, 22, 6, 5, 0, -3);
-    ctx.closePath();
-    ctx.fillStyle = this.gWing;
-    ctx.fill();
-    if (d1 > 0.01) {
-      // Light leading edge separates the wing from the body.
-      ctx.beginPath();
-      ctx.moveTo(-1.5, -1);
-      ctx.bezierCurveTo(-8.5, 3, -8.8, 18, -1.8, 28.5);
-      ctx.strokeStyle = C.wingEdge;
-      ctx.globalAlpha = 0.55 * d1;
-      ctx.lineWidth = Math.max(1.2, 0.7 * px);
-      ctx.stroke();
-      if (d2 > 0.01) {
-        ctx.globalAlpha = d1 * d2;
-        ctx.beginPath();
-        ctx.moveTo(-5.5, 13);
-        ctx.quadraticCurveTo(-2, 15.5, 1.8, 13.5);
-        ctx.moveTo(-5.2, 19);
-        ctx.quadraticCurveTo(-2, 21.5, 1.2, 19.5);
-        ctx.strokeStyle = C.wingTip;
-        ctx.lineWidth = 1.1;
-        ctx.stroke();
-      }
-      ctx.globalAlpha = 1;
-    }
+    ctx.translate(cx, cy);
+    ctx.scale(s, s);
+    ctx.translate(0, -(top + bottom) / 2);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.translate(0, NECK_Y);
+    ctx.rotate(roll);
+    ctx.translate(0, -NECK_Y);
+    this.drawHead(g);
     ctx.restore();
   }
 
-  private drawHead(
-    ctx: CanvasRenderingContext2D, d1: number, px: number, puff: number, tuft: number, quiver: number, lag: number,
-  ): void {
-    const C = this.skin.colors;
-    const skin = this.skin;
-    const ears = skin.ears;
-    const yaw = this.fYaw;
-    // An idle flick twitches one ear (tuft, crest feather) for a moment.
-    const flick = this.flick.value;
-    const flickOn = (side: number) => (side === this.flickSide ? flick : 0);
+  private drawLimb(g: Stage, side: number, raise: number, wiggle: number): void {
+    const { ctx } = g;
+    const { shoulder, colors } = this.who;
+    const r = clamp(raise, 0, 1.5);
+    ctx.save();
+    ctx.translate(side * shoulder.x, shoulder.y);
+    if (side > 0) ctx.scale(-1, 1);
+    ctx.rotate(0.12 + r * 2.05 + wiggle);
+    ctx.scale(1, 1 - 0.24 * Math.min(r, 1)); // a raised limb foreshortens
+    this.who.limb(g, colors, r, side);
+    ctx.restore();
+  }
 
-    // Ear tufts sit behind the head and slide with its yaw.
-    const up = Math.max(0, tuft);
-    const down = Math.max(0, -tuft);
-    const L = 15 * (1 + 0.26 * up - 0.18 * down) * (1 + 0.22 * this.fSmall);
-    const lean0 = 0.42 - 0.3 * up + 1.08 * down + quiver + lag * 0.6;
+  private drawHead(g: Stage): void {
+    const { ctx, d1 } = g;
+    const who = this.who;
+    const C = who.colors;
+    const sp = this.springs;
+    who.behind?.(g, C, who.head);
 
-    if (skin.mane) {
-      // A scalloped mane all round the head; it fluffs up with the feather puff
-      // and sags a little behind a hop. Small mascots get fewer, bigger scallops,
-      // and the two cross-fade between 24 and 30 px.
-      const rr = 8.2 * (1 + 0.22 * puff);
-      const dy = lag * 1.4;
-      ctx.fillStyle = C.mark;
-      for (const [lobes, a] of [[10, 1 - d1], [14, d1]] as const) {
-        if (a <= 0.01) continue;
-        ctx.globalAlpha = a;
-        ctx.beginPath();
-        for (let i = 0; i < lobes; i++) {
-          const ang = ((i + 0.5) / lobes) * TAU;
-          const x = Math.cos(ang) * (HEAD_A - 0.5);
-          const y = HEAD_CY + Math.sin(ang) * (HEAD_B + 2.5) + dy * (0.5 + 0.5 * Math.sin(ang));
-          ctx.moveTo(x + rr, y);
-          ctx.arc(x, y, rr, 0, TAU);
-        }
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-    }
-    if (ears === "pointed") {
-      // Cheek ruffs: two fur points either side of the jaw.
-      ctx.beginPath();
-      for (let side = -1; side <= 1; side += 2) {
-        const k = side * (1 + 0.12 * puff);
-        ctx.moveTo(side * 27, -13);
-        ctx.lineTo(k * 43.5, -2 + lag * 1.5);
-        ctx.lineTo(side * 33, 0);
-        ctx.lineTo(k * 38, 8 + lag * 1.5);
-        ctx.lineTo(side * 22, 10);
-        ctx.closePath();
-      }
-      ctx.fillStyle = C.headBottom;
-      ctx.fill();
-    }
-    if (ears === "crest") {
-      // Three crest feathers on the crown: they stand up when alert and flatten when low.
-      const bx = HEAD_A * Math.sin(yaw) * 0.55 + 3;
-      const by = headTopY(bx) + 3.5;
-      const CL = 10.5 * (1 + 0.4 * up - 0.3 * down) * (1 + 0.22 * this.fSmall);
-      ctx.fillStyle = C.headTop;
-      for (let k = -1; k <= 1; k++) {
-        const l = CL * (k === 0 ? 1.18 : 1);
-        ctx.save();
-        ctx.translate(bx + k * 2.6, by);
-        ctx.rotate(
-          k * (0.5 - 0.22 * up + 0.35 * down) + 0.18 + 0.5 * down + quiver + lag * 0.5 + flick * (k === 0 ? 1 : 0.6),
-        );
-        ctx.beginPath();
-        ctx.moveTo(-2.6, 2);
-        ctx.quadraticCurveTo(-3.2, -l * 0.6, 0.8, -l);
-        ctx.quadraticCurveTo(3.6, -l * 0.5, 2.6, 2);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
-      }
-    }
-    if (ears === "none" && skin.brow) {
-      // A raptor's hackles: a few crown feathers behind the head that rise when it
-      // is alert and lie flat (out of sight) otherwise. They take the place of
-      // the ears the other mascots move.
-      const show = smooth(up + flick * 0.8, 0.08, 0.6);
-      if (show > 0.01) {
-        const bx0 = -HEAD_A * Math.sin(yaw) * 0.45;
-        ctx.fillStyle = skin.marks === "cap" ? C.mark : C.headTop;
-        for (let k = -1; k <= 1; k++) {
-          const x = bx0 + k * 8.5;
-          const len = (4 + 5 * up) * show * (k === 0 ? 1.15 : 1) * (1 + 0.22 * this.fSmall);
-          ctx.save();
-          ctx.translate(x, headTopY(x) + 5);
-          ctx.rotate(k * 0.42 + quiver + lag * 0.4);
-          ctx.beginPath();
-          ctx.moveTo(-3, 2);
-          ctx.quadraticCurveTo(-2.4, -len * 0.55, 0.4, -len - 3);
-          ctx.quadraticCurveTo(2.8, -len * 0.5, 3, 2);
-          ctx.closePath();
-          ctx.fill();
-          ctx.restore();
-        }
-      }
-    }
-    for (let side = -1; side <= 1 && (ears === "pointed" || ears === "round"); side += 2) {
-      const phi = side * PHI_TUFT + yaw;
-      const sn = Math.sin(phi);
-      const bx = HEAD_A * sn;
-      const by = headTopY(bx) + 3;
-      const facing = 0.55 + 0.45 * Math.abs(Math.cos(phi));
-      ctx.save();
-      ctx.translate(bx, by);
-      if (sn < 0) ctx.scale(-1, 1);
-      if (ears === "pointed") {
-        // Tall triangular ears: pricked when alert, laid back when low.
-        const EL = 19 * (1 + 0.16 * up - 0.2 * down) * (1 + 0.22 * this.fSmall);
-        const hw = 10.5 * facing;
-        ctx.rotate(
-          (0.24 - 0.2 * up + 0.95 * down + quiver + lag * 0.5 + flickOn(side)) * Math.min(1.4, Math.abs(sn) / SIN_TUFT),
-        );
-        ctx.beginPath();
-        ctx.moveTo(-hw, 6);
-        ctx.quadraticCurveTo(-hw * 0.62, -EL * 0.5, hw * 0.08, -EL);
-        ctx.quadraticCurveTo(hw * 0.86, -EL * 0.42, hw, 6);
-        ctx.closePath();
-        ctx.fillStyle = C.headTop;
-        ctx.fill();
-        if (d1 > 0.01) {
-          ctx.globalAlpha = d1;
-          ctx.beginPath();
-          ctx.moveTo(-hw * 0.5, 4);
-          ctx.quadraticCurveTo(-hw * 0.3, -EL * 0.4, hw * 0.1, -EL * 0.74);
-          ctx.quadraticCurveTo(hw * 0.5, -EL * 0.34, hw * 0.56, 4);
-          ctx.closePath();
-          ctx.fillStyle = C.tuftInner;
-          ctx.fill();
-          ctx.globalAlpha = 1;
-        }
-      } else {
-        // Round ears sitting on the mane.
-        const er = 7.6 * (1 + 0.22 * this.fSmall);
-        ctx.translate(1.5, -2.5 - 2.2 * up + 2.4 * down + lag * 2 + flickOn(side) * 4);
-        ctx.rotate(quiver + flickOn(side) * 0.5);
-        ctx.beginPath();
-        ctx.ellipse(0, 0, er * facing, er, 0, 0, TAU);
-        ctx.fillStyle = C.headTop;
-        ctx.fill();
-        if (d1 > 0.01) {
-          ctx.globalAlpha = d1;
-          ctx.beginPath();
-          ctx.ellipse(0, 0.6, er * 0.52 * facing, er * 0.52, 0, 0, TAU);
-          ctx.fillStyle = C.shade;
-          ctx.fill();
-          ctx.globalAlpha = 1;
-        }
-      }
-      ctx.restore();
-    }
-    for (let side = -1; side <= 1 && ears === "tufts"; side += 2) {
-      const phi = side * PHI_TUFT + yaw;
-      const sn = Math.sin(phi);
-      const bx = HEAD_A * sn;
-      const by = headTopY(bx) + 3;
-      const lean = (lean0 + flickOn(side)) * Math.min(1.4, Math.abs(sn) / SIN_TUFT);
-      const hw = 7.4 * (0.55 + 0.45 * Math.abs(Math.cos(phi)));
-      ctx.save();
-      ctx.translate(bx, by);
-      if (sn < 0) ctx.scale(-1, 1);
-      ctx.rotate(lean);
-      ctx.beginPath();
-      ctx.moveTo(-hw, 4);
-      ctx.quadraticCurveTo(-hw * 0.3, -L * 0.5, hw * 0.15, -L);
-      ctx.quadraticCurveTo(hw * 0.95, -L * 0.42, hw, 4);
-      ctx.closePath();
-      ctx.fillStyle = C.headTop;
-      ctx.fill();
-      if (d1 > 0.01) {
-        ctx.globalAlpha = d1;
-        ctx.beginPath();
-        ctx.moveTo(-hw * 0.05, 1);
-        ctx.quadraticCurveTo(hw * 0.05, -L * 0.5, hw * 0.13, -L * 0.9);
-        ctx.quadraticCurveTo(hw * 0.62, -L * 0.42, hw * 0.55, 1);
-        ctx.closePath();
-        ctx.fillStyle = C.tuftInner;
-        ctx.fill();
-        ctx.globalAlpha = 1;
-      }
-      ctx.restore();
-    }
-
-    // Head silhouette. The octopus has no ears: its mantle rises when it is
-    // alert, sags when it is low and twitches on a flick instead.
-    const n = OUTLINE_N;
-    const amp = 0.035 * puff;
-    const e = 2 / HEAD_N;
-    const crown = skin.feet === "tentacles" ? 1 + 0.1 * up - 0.08 * down + 0.06 * flick : 1;
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * TAU;
-      const c = Math.cos(a);
-      const sn = Math.sin(a);
-      const f = 1 + amp * (1 - Math.abs(Math.sin((a * OUTLINE_SPIKES) / 2)));
-      PTS[2 * i] = HEAD_A * Math.sign(c) * Math.pow(Math.abs(c), e) * f;
-      PTS[2 * i + 1] = HEAD_CY + HEAD_B * (sn < 0 ? crown : 1) * Math.sign(sn) * Math.pow(Math.abs(sn), e) * f;
-    }
-    ctx.beginPath();
-    tracePts(ctx, n);
-    ctx.fillStyle = this.gHead;
+    who.head.path(ctx, 0.045 * g.puff * (who.fluff ?? 1), who.crown?.(g) ?? 1);
+    ctx.fillStyle = g.down2("head", who.head.top, who.head.bottom, C.headTop, C.headBottom);
     ctx.fill();
+    g.wash();
+    g.solid("head", 0, (who.head.top + who.head.bottom) / 2, 37, C.shadow, 0.85, 1);
 
     ctx.save();
     ctx.clip();
-    this.drawFace(ctx, d1, px);
-    ctx.restore();
-  }
-
-  private discPath(
-    ctx: CanvasRenderingContext2D,
-    xL: number, fL: number, xR: number, fR: number, x0: number, y: number, R: number, chin: boolean,
-  ): void {
-    ctx.beginPath();
-    if (fL > 0) {
-      ctx.moveTo(xL + R * fL, y);
-      ctx.ellipse(xL, y, R * fL, R, 0, 0, TAU);
-    }
-    if (fR > 0) {
-      ctx.moveTo(xR + R * fR, y);
-      ctx.ellipse(xR, y, R * fR, R, 0, 0, TAU);
-    }
-    if (chin && fL > 0 && fR > 0) {
-      // Heart-shaped chin: same winding as the ellipses so the union fills.
-      ctx.moveTo(xR - R * fR * 0.62, y + R * 0.78);
-      ctx.lineTo(x0, y + R + 4.5);
-      ctx.lineTo(xL + R * fL * 0.62, y + R * 0.78);
-      ctx.closePath();
-    }
-  }
-
-  private drawFace(ctx: CanvasRenderingContext2D, d1: number, px: number): void {
-    const C = this.skin.colors;
-    const skin = this.skin;
-    const sp = this.springs;
-    const yaw = this.fYaw;
-    const py = -this.pitch.value * 3.2;
-    const aL = -PHI_EYE + yaw;
-    const aR = PHI_EYE + yaw;
-    const cL = Math.cos(aL);
-    const cR = Math.cos(aR);
-    const c0 = Math.cos(yaw);
-    const fL = Math.min(1, cL / COS_EYE);
-    const fR = Math.min(1, cR / COS_EYE);
-    const xL = HEAD_A * Math.sin(aL);
-    const xR = HEAD_A * Math.sin(aR);
-    const x0 = HEAD_A * Math.sin(yaw);
-    const ey = EYE_Y + py;
-
-    this.drawMarks(ctx, x0, c0, ey, d1);
-
-    // Facial disc with a darker rim.
-    const disc = skin.disc;
-    if (d1 > 0.01) {
-      ctx.globalAlpha = d1;
-      this.discPath(ctx, xL, fL, xR, fR, x0, ey, disc.r + disc.rim, disc.chin);
-      ctx.fillStyle = C.discRim;
-      ctx.fill();
+    // From behind, during a swivel, there is no face to see.
+    who.face?.(g, C);
+    const { eye } = who;
+    const ey = eye.y + g.py;
+    if (g.blush > 0.02) {
+      ctx.globalAlpha = 0.6 * Math.min(1, g.blush);
+      for (const side of [-1, 1]) {
+        const f = g.facing(side * (eye.x + 7));
+        if (f > 0.1) g.dot(g.at(side * (eye.x + 7)), ey + eye.r + 3.2, 5.2 * f, 2.9, C.blush);
+      }
       ctx.globalAlpha = 1;
     }
-    this.discPath(ctx, xL, fL, xR, fR, x0, ey, disc.r, disc.chin);
-    ctx.fillStyle = C.disc;
-    ctx.fill();
-
-    const blush = Math.max(sp[P.blush].value, skin.blush);
-    if (blush > 0.02) {
-      ctx.globalAlpha = 0.55 * Math.min(1, blush);
-      ctx.fillStyle = C.blush;
-      ctx.beginPath();
-      if (fL > 0.1) {
-        ctx.moveTo(xL - 3 + 5 * fL, ey + 11.5);
-        ctx.ellipse(xL - 3, ey + 11.5, 5 * fL, 2.6, 0, 0, TAU);
-      }
-      if (fR > 0.1) {
-        ctx.moveTo(xR + 3 + 5 * fR, ey + 11.5);
-        ctx.ellipse(xR + 3, ey + 11.5, 5 * fR, 2.6, 0, 0, TAU);
-      }
-      ctx.fill();
-      ctx.globalAlpha = 1;
-    }
-
-    // Eyes.
-    const r = EYE_R * clamp(sp[P.eye].value, 0.6, 1.5);
-    const open = clamp(sp[P.open].value, 0, 1);
+    const r = eye.r * clamp(sp[P.eye].value, 0.6, 1.5);
     const squint = clamp(sp[P.squint].value, 0, 1);
-    if (fL > 0.02) {
+    for (const side of [-1, 1]) {
+      const f = g.facing(side * eye.x);
+      if (f <= 0.02) continue;
       ctx.save();
-      ctx.translate(xL, ey);
-      ctx.scale(fL, 1);
-      this.drawEye(ctx, -1, r, open * (1 - squint) * (1 - this.blinkClose(-1)), d1, px);
-      if (skin.brow) this.drawBrow(ctx, -1, r);
+      ctx.translate(g.at(side * eye.x), ey);
+      ctx.scale(f, 1);
+      ctx.save();
+      ctx.rotate(-side * (eye.tilt ?? 0));
+      ctx.scale(1, eye.tall ?? 1);
+      const lid = (side < 0 ? 1 - squint : 1) * (1 - this.blinkClose(side));
+      if (who.eyeball) who.eyeball(g, C, side, r, g.open * lid);
+      else this.drawEye(g, side, r, g.open * lid);
+      ctx.restore();
+      who.brow?.(g, C, side, r);
       ctx.restore();
     }
-    if (fR > 0.02) {
-      ctx.save();
-      ctx.translate(xR, ey);
-      ctx.scale(fR, 1);
-      this.drawEye(ctx, 1, r, open * (1 - this.blinkClose(1)), d1, px);
-      if (skin.brow) this.drawBrow(ctx, 1, r);
-      ctx.restore();
-    }
-
-    // Beak.
-    if (c0 > 0.05) {
-      ctx.save();
-      ctx.translate(x0, py);
-      ctx.scale(c0, 1);
-      this.drawBeak(ctx, this.fBeak, d1, px);
-      ctx.restore();
-    } else if (c0 < -0.25 && d1 > 0.01) {
-      // Back of the head during a swivel: a small dark feather chevron.
-      const xb = -x0;
+    if (g.c0 < -0.25 && d1 > 0.01) {
+      // The back of the head: two small creases of fur or feathers.
+      const xb = -g.a * Math.sin(g.yaw);
+      const k = -g.c0;
       ctx.globalAlpha = d1;
-      ctx.beginPath();
-      ctx.moveTo(xb - 6 * -c0, -26);
-      ctx.lineTo(xb, -20);
-      ctx.lineTo(xb + 6 * -c0, -26);
-      ctx.moveTo(xb - 4 * -c0, -15);
-      ctx.lineTo(xb, -10);
-      ctx.lineTo(xb + 4 * -c0, -15);
-      ctx.strokeStyle = C.tuftInner;
-      ctx.lineWidth = 2.2;
-      ctx.stroke();
+      g.strokes(C.mark, 2.2, (c) => {
+        for (const [y, half] of [[-24, 6], [-14, 4]] as const) {
+          c.moveTo(xb - half * k, y - 5);
+          c.lineTo(xb, y);
+          c.lineTo(xb + half * k, y - 5);
+        }
+      });
       ctx.globalAlpha = 1;
     }
-  }
+    ctx.restore();
 
-  /**
-   * Head markings: they slide with the head's yaw like the face does, narrow as
-   * it turns and fade out before the head shows its back, so a swivel never
-   * shows a face patch on the back of the head.
-   */
-  private drawMarks(ctx: CanvasRenderingContext2D, x0: number, c0: number, ey: number, d1: number): void {
-    const C = this.skin.colors;
-    const top = HEAD_CY - HEAD_B - 4;
-    const edge = HEAD_A + 3;
-    const front = clamp(c0 * 4, 0, 1);
-    const kx = Math.max(0, c0);
-    switch (this.skin.marks) {
-      case "blaze":
-        if (front > 0.01) {
-          // Pale cheeks and a dark blaze running down between the eyes.
-          ctx.globalAlpha = front;
-          ctx.beginPath();
-          ctx.ellipse(x0, ey + 19, 31 * Math.max(0.6, kx), 17.5, 0, 0, TAU);
-          ctx.fillStyle = C.shade;
-          ctx.fill();
-          ctx.beginPath();
-          ctx.moveTo(x0 - 18 * kx, top);
-          ctx.lineTo(x0 + 18 * kx, top);
-          ctx.quadraticCurveTo(x0 + 9 * kx, ey - 17, x0, ey - 3);
-          ctx.quadraticCurveTo(x0 - 9 * kx, ey - 17, x0 - 18 * kx, top);
-          ctx.closePath();
-          ctx.fillStyle = C.mark;
-          ctx.fill();
-          ctx.globalAlpha = 1;
-        }
-        if (c0 < -0.05) {
-          // From behind: the dark saddle of fur on the back of the head.
-          const xb = -x0;
-          ctx.globalAlpha = clamp(-c0 * 4, 0, 1) * 0.9;
-          ctx.beginPath();
-          ctx.ellipse(xb, HEAD_CY - 6, 24 * -c0 + 4, 15, 0, 0, TAU);
-          ctx.fillStyle = C.mark;
-          ctx.fill();
-          ctx.globalAlpha = 1;
-        }
-        break;
-      case "cap":
-      case "crown": {
-        // A raptor's throat patch (hawk) and the cap over its brow. The cap covers
-        // the back of the head too; only its dip towards the beak is a face mark.
-        const cap = this.skin.marks === "cap";
-        if (cap && front > 0.01) {
-          ctx.globalAlpha = front;
-          ctx.beginPath();
-          ctx.ellipse(x0, HEAD_CY + HEAD_B - 3, 25 * Math.max(0.6, kx), 14.5, 0, 0, TAU);
-          ctx.fillStyle = C.shade;
-          ctx.fill();
-          ctx.globalAlpha = 1;
-        }
-        const side = cap ? HEAD_CY - 7 : HEAD_CY - 13;
-        const dip = lerp(side - 4, cap ? ey - 2 : ey - 9, front);
-        const reach = 17 * Math.max(0.35, kx);
-        ctx.beginPath();
-        ctx.moveTo(-edge, top);
-        ctx.lineTo(edge, top);
-        ctx.lineTo(edge, side);
-        ctx.quadraticCurveTo(x0 + reach, side - 9, x0, dip);
-        ctx.quadraticCurveTo(x0 - reach, side - 9, -edge, side);
-        ctx.closePath();
-        ctx.fillStyle = cap ? C.mark : C.shade;
-        ctx.fill();
-        break;
-      }
-      case "spots":
-        if (d1 <= 0.01 || c0 <= 0.05) break;
-        ctx.globalAlpha = d1 * front;
-        ctx.beginPath();
-        for (const [dx, dy, r] of [[-17, -19, 3.4], [-9, -24, 1.9], [13, -22, 2.6], [21, -15, 1.7]] as const) {
-          ctx.moveTo(x0 + dx * c0 + r * c0, HEAD_CY + dy);
-          ctx.ellipse(x0 + dx * c0, HEAD_CY + dy, r * c0, r, 0, 0, TAU);
-        }
-        ctx.fillStyle = C.shade;
-        ctx.fill();
-        ctx.globalAlpha = 1;
-        break;
-      default:
-        break;
+    if (g.c0 > 0.05) {
+      ctx.save();
+      ctx.translate(g.at(0, who.out ?? 2), g.py * (1 + (who.out ?? 2) * 0.03));
+      ctx.scale(lerp(1, g.c0, 0.8), 1);
+      ctx.globalAlpha = clamp((g.c0 - 0.05) * 8, 0, 1);
+      who.muzzle(g, C);
+      ctx.globalAlpha = 1;
+      ctx.restore();
+    }
+    if (g.c0 > 0.2) who.front?.(g, C, who.head);
+
+    // What it wears for the job. Turrets are wider than the eyes in them.
+    const mw = this.musicW.value;
+    if (mw > 0.02) headphones(g, mw, who.head.a, who.head.top, eye.y + 4);
+    if (g.c0 < 0.3) return;
+    const wide = who.eyeball ? r * 1.62 : r;
+    if (this.prop === "read") glasses(g, this.propW.value, eye.x, ey, wide);
+    else if (this.prop === "search") {
+      magnifier(g, this.propW.value, eye.x, ey, wide, () => {
+        if (who.eyeball) who.eyeball(g, C, 1, r, g.open);
+        else this.drawEye(g, 1, r, g.open);
+      });
     }
   }
 
-  /**
-   * A raptor's brow, drawn in the eye's own frame: a dark bar over the eye whose
-   * angle and height follow the face. Keen at rest, a frown when stern, raised
-   * and softened with joy, lifted in surprise, worried when sad, flat in sleep.
-   */
-  private drawBrow(ctx: CanvasRenderingContext2D, side: number, r: number): void {
+  private drawEye(g: Stage, side: number, r: number, o: number): void {
+    const { ctx, d1, px, happy, slant } = g;
+    const C = this.who.colors;
     const sp = this.springs;
-    const slant = sp[P.slant].value;
-    const happy = clamp(sp[P.happy].value, 0, 1);
-    const open = clamp(sp[P.open].value, 0, 1);
-    const surprise = clamp((sp[P.eye].value - 1) / 0.3, 0, 1);
-    const tuft = sp[P.tuft].value;
-    const up = Math.max(0, tuft);
-    const down = Math.max(0, -tuft);
-    // + inner end low (stern), − inner end high (worried, or delighted).
-    const tilt = (0.16 + 0.48 * slant) * (1 - 0.75 * happy) * lerp(0.35, 1, open) - 0.22 * happy - 0.1 * down;
-    const lift = r * (0.32 * surprise + 0.16 * happy + 0.08 * up - 0.14 * (1 - open));
-    const out = side * (r + 3.4);
-    const inn = -side * r * 0.82;
-    const base = -r - 2.3 - lift;
-    const yo = base - tilt * r * 0.3;
-    const yi = base + tilt * r * 0.95;
-    ctx.beginPath();
-    ctx.moveTo(out, yo - 1.1);
-    ctx.lineTo(inn, yi);
-    ctx.lineTo(inn, yi + 4);
-    ctx.lineTo(out, yo + 2.5);
-    ctx.closePath();
-    ctx.fillStyle = this.skin.colors.mark;
-    ctx.fill();
-  }
-
-  private drawEye(
-    ctx: CanvasRenderingContext2D, side: number, r: number, openIn: number, d1: number, px: number,
-  ): void {
-    const C = this.skin.colors;
-    const sp = this.springs;
-    const happy = clamp(sp[P.happy].value, 0, 1);
     const spiral = Math.max(clamp(sp[P.spiral].value, 0, 1), this.fDizzy);
-    const slant = sp[P.slant].value;
     // At island size a heavy rim merges both eyes into one band; keep it hairline.
-    const rim = lerp(Math.max(1.5, 0.6 * px), 1, this.fSmall);
-    const lidColor = mixColor(C.disc, C.lid, d1);
+    const R = r + lerp(Math.max(1.4, 0.55 * px), 1, this.fSmall);
     const lineW = Math.max(2.1, lerp(1.15, 0.9, d1) * px);
-    const R = r + rim;
-    const o = openIn;
     // The happy ^: an arc whose shape the lower lid takes on its way up.
-    const hw = lerp(0.95, 0.78, d1);
-    const ctrl = lerp(-0.9, -0.72, d1);
+    const hw = lerp(0.95, 0.82, d1);
+    const ctrl = lerp(-0.9, -0.76, d1);
     const arc = smooth(happy, 0.45, 0.75);
 
-    // From 0.9 on the lower lid covers the whole eye in the colour of the face:
-    // only the ^ is left to draw.
+    // From 0.9 on the lower lid covers the whole eye: only the ^ is left to draw.
     if (happy < 0.9) {
+      // Joy closes the eye from below, as a smile pushes the cheeks up: the lower
+      // lid rises in the shape of the ^, lands on it as the ^ takes over, then
+      // hides the rest of the eye. (A top lid coming down instead read as bored
+      // for a few frames of every cheer.) The lid is the face itself, so the eye
+      // is cut off along it rather than painted over.
+      const a2 = R + 1;
+      const K = (a2 * a2 * (0.3 - ctrl)) / (2 * hw * hw * r);
+      const arcApex = ((0.3 + ctrl) / 2) * r;
+      const apex =
+        happy < 0.6 ? lerp(R + 1, arcApex, smooth(happy, 0, 0.6)) : lerp(arcApex, -1.7 * R, smooth(happy, 0.6, 1));
+      ctx.save();
+      if (happy > 0.005) {
+        ctx.beginPath();
+        ctx.moveTo(-a2, -R - 2);
+        ctx.lineTo(a2, -R - 2);
+        ctx.lineTo(a2, apex + K);
+        ctx.quadraticCurveTo(0, apex - K, -a2, apex + K);
+        ctx.closePath();
+        ctx.clip();
+      }
       ctx.fillStyle = C.irisRim;
       ctx.beginPath();
       ctx.arc(0, 0, R, 0, TAU);
       ctx.fill();
-      ctx.fillStyle = irisColor(this.skin, sp[P.amber].value, sp[P.red].value);
+      ctx.fillStyle = g.iris(side);
       ctx.beginPath();
       ctx.arc(0, 0, r, 0, TAU);
       ctx.fill();
+      if (d1 > 0.01) this.drawIrisDepth(g, r);
 
       if (spiral < 0.98) {
-        // Pupil follows the gaze, shrinking away as the spiral takes over.
-        const pr = r * 0.54 * clamp(sp[P.pupil].value, 0.4, 1.5) * (1 - spiral) * (1 + 0.12 * this.fSmall);
+        // Pupil follows the gaze, shrinking away as the spiral or a heart takes over.
+        const pr = r * 0.56 * clamp(sp[P.pupil].value, 0.4, 1.5) * (1 - spiral) * (1 - g.love) * (1 + 0.12 * this.fSmall);
         const reach = Math.max(0, r - pr - 0.6);
         let ox = this.pupilX.value * r * 0.34;
         let oy = -this.pupilY.value * r * 0.34;
@@ -1923,19 +1452,22 @@ export class OwlEngine {
         }
         ctx.fillStyle = C.pupil;
         ctx.beginPath();
-        ctx.arc(ox, oy, pr, 0, TAU);
+        // A slit is widest when it is calm.
+        const slit = lerp(1, lerp(0.42, 1, clamp(sp[P.pupil].value - 0.5, 0, 1) * 1.1), this.who.eye.slit ?? 0);
+        ctx.ellipse(ox, oy, pr * Math.min(1, slit), pr * (1 + 0.18 * (this.who.eye.slit ?? 0)), 0, 0, TAU);
         ctx.fill();
+        g.heartEye(r);
         const hl = Math.max(d1, r * 0.22 > 0.45 * px ? 1 : 0);
         if (hl > 0.01) {
           ctx.globalAlpha = hl;
           ctx.fillStyle = "#FFFFFF";
           ctx.beginPath();
-          ctx.arc(ox * 0.4 - r * 0.27, oy * 0.4 - r * 0.3, r * lerp(0.26, 0.21, d1), 0, TAU);
+          ctx.ellipse(ox * 0.4 - r * 0.28, oy * 0.4 - r * 0.34, r * lerp(0.26, 0.24, d1), r * 0.27, 0.5, 0, TAU);
           ctx.fill();
-          if (this.fD2 > 0.01) {
-            ctx.globalAlpha = 0.8 * this.fD2;
+          if (g.d2 > 0.01) {
+            ctx.globalAlpha = 0.85 * g.d2;
             ctx.beginPath();
-            ctx.arc(ox * 0.4 + r * 0.2, oy * 0.4 + r * 0.22, r * 0.09, 0, TAU);
+            ctx.arc(ox * 0.4 + r * 0.24, oy * 0.4 + r * 0.28, r * 0.11, 0, TAU);
             ctx.fill();
           }
           ctx.globalAlpha = 1;
@@ -1962,7 +1494,7 @@ export class OwlEngine {
         ctx.globalAlpha = 1;
       }
 
-      // Eyelid: feathered lid coming down from the top, optionally slanted.
+      // Upper lid: it comes down from the top, optionally slanted.
       const y0 = -r + (1 - o) * 2 * r;
       const ds = slant * r * 0.55;
       const xin = -side * R;
@@ -1974,7 +1506,7 @@ export class OwlEngine {
         const cy = (yin + yout) / 2 + curve;
         ctx.save();
         ctx.beginPath();
-        ctx.arc(0, 0, R, 0, TAU);
+        ctx.arc(0, 0, R + 0.2, 0, TAU);
         ctx.clip();
         ctx.beginPath();
         ctx.moveTo(xout, -R - 1);
@@ -1982,7 +1514,7 @@ export class OwlEngine {
         ctx.lineTo(xin, yin);
         ctx.quadraticCurveTo(0, cy, xout, yout);
         ctx.closePath();
-        ctx.fillStyle = lidColor;
+        ctx.fillStyle = C.lid;
         ctx.fill();
         if (o > 0.03) {
           ctx.beginPath();
@@ -1994,53 +1526,32 @@ export class OwlEngine {
         }
         ctx.restore();
       }
-      if (happy > 0.005) {
-        // Joy closes the eye from below, as a smile pushes the cheeks up: the lower
-        // lid rises in the shape of the ^, lands on it as the ^ takes over, then
-        // covers the rest of the eye in the colour of the face. (A top lid coming
-        // down instead read as bored for a few frames of every cheer.)
-        const a2 = R + 1;
-        const K = (a2 * a2 * (0.3 - ctrl)) / (2 * hw * hw * r);
-        const arcApex = ((0.3 + ctrl) / 2) * r;
-        const apex =
-          happy < 0.6 ? lerp(R + 1, arcApex, smooth(happy, 0, 0.6)) : lerp(arcApex, -1.7 * R, smooth(happy, 0.6, 1));
-        const ye = apex + K;
-        const yc = apex - K;
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(0, 0, R, 0, TAU);
-        ctx.clip();
-        ctx.beginPath();
-        ctx.moveTo(-a2, R + 2);
-        ctx.lineTo(-a2, ye);
-        ctx.quadraticCurveTo(0, yc, a2, ye);
-        ctx.lineTo(a2, R + 2);
-        ctx.closePath();
-        ctx.fillStyle = mixColor(C.disc, C.lid, d1 * (1 - smooth(happy, 0.55, 0.9)));
-        ctx.fill();
-        if (arc < 0.995) {
-          ctx.globalAlpha = 1 - arc;
-          ctx.beginPath();
-          ctx.moveTo(-a2, ye);
-          ctx.quadraticCurveTo(0, yc, a2, ye);
-          ctx.strokeStyle = C.line;
-          ctx.lineWidth = Math.max(1.8, 0.75 * px);
-          ctx.stroke();
-          ctx.globalAlpha = 1;
-        }
-        ctx.restore();
-      }
       if (o < 0.14) {
         // Closed: a relaxed lash line.
         ctx.globalAlpha = 1 - o / 0.14;
         ctx.beginPath();
         const tilt = -slant * r * 0.25 * side;
-        ctx.moveTo(-0.78 * r, -tilt);
-        ctx.quadraticCurveTo(0, 0.5 * r, 0.78 * r, tilt);
-        ctx.strokeStyle = C.line;
+        ctx.moveTo(-0.82 * r, -tilt);
+        ctx.quadraticCurveTo(0, 0.56 * r, 0.82 * r, tilt);
+        ctx.strokeStyle = C.lash ?? C.line;
         ctx.lineWidth = lineW;
         ctx.stroke();
         ctx.globalAlpha = 1;
+      }
+      ctx.restore();
+      if (happy > 0.005 && arc < 0.995) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(0, 0, R, 0, TAU);
+        ctx.clip();
+        ctx.globalAlpha = 1 - arc;
+        ctx.beginPath();
+        ctx.moveTo(-a2, apex + K);
+        ctx.quadraticCurveTo(0, apex - K, a2, apex + K);
+        ctx.strokeStyle = C.line;
+        ctx.lineWidth = Math.max(1.8, 0.75 * px);
+        ctx.stroke();
+        ctx.restore();
       }
     }
 
@@ -2050,149 +1561,71 @@ export class OwlEngine {
       ctx.beginPath();
       ctx.moveTo(-hw * r, 0.3 * r);
       ctx.quadraticCurveTo(0, ctrl * r, hw * r, 0.3 * r);
-      ctx.strokeStyle = C.line;
-      ctx.lineWidth = Math.max(2.6, lerp(1.3, 1.05, d1) * px);
+      ctx.strokeStyle = C.lash ?? C.line;
+      ctx.lineWidth = Math.max(2.8, lerp(1.3, 1.05, d1) * px);
       ctx.stroke();
       ctx.globalAlpha = 1;
     }
   }
 
-  private drawBeak(ctx: CanvasRenderingContext2D, open: number, d1: number, px: number): void {
-    const C = this.skin.colors;
-    const kind = this.skin.muzzle;
-    const d2 = this.fD2;
-    if (kind === "snout" || kind === "jowls") {
-      // A soft muzzle with a nose; the mouth opens for a howl or a roar.
-      ctx.beginPath();
-      if (kind === "snout") {
-        ctx.ellipse(0, -3.4, 8.6, 6.4, 0, 0, TAU);
-      } else {
-        ctx.ellipse(-4.3, -2.8, 5.6, 5.3, 0, 0, TAU);
-        ctx.moveTo(4.3 + 5.6, -2.8);
-        ctx.ellipse(4.3, -2.8, 5.6, 5.3, 0, 0, TAU);
-      }
-      ctx.fillStyle = C.muzzle;
-      ctx.fill();
-      if (open > 0.02) {
-        ctx.beginPath();
-        ctx.ellipse(0, -1.4 + 1.6 * open, 3 + 0.6 * open, 0.8 + 3 * open, 0, 0, TAU);
-        ctx.fillStyle = C.mouth;
-        ctx.fill();
-      } else if (d1 > 0.01) {
-        ctx.globalAlpha = d1;
-        ctx.beginPath();
-        ctx.moveTo(0, -5.2);
-        ctx.lineTo(0, -2.6);
-        ctx.moveTo(-3.8, -1.6);
-        ctx.quadraticCurveTo(-1.8, -0.4, 0, -2.6);
-        ctx.quadraticCurveTo(1.8, -0.4, 3.8, -1.6);
-        ctx.strokeStyle = C.line;
-        ctx.lineWidth = Math.max(1.1, 0.5 * px);
-        ctx.stroke();
-        ctx.globalAlpha = 1;
-      }
-      const nw = kind === "snout" ? 3.4 : 3.9;
-      ctx.beginPath();
-      ctx.moveTo(-nw, -8.6);
-      ctx.quadraticCurveTo(0, -10, nw, -8.6);
-      ctx.quadraticCurveTo(nw * 0.6, -5.4, 0, -4.9);
-      ctx.quadraticCurveTo(-nw * 0.6, -5.4, -nw, -8.6);
-      ctx.closePath();
-      ctx.fillStyle = C.nose;
-      ctx.fill();
-      return;
-    }
-    if (kind === "smile") {
-      ctx.beginPath();
-      if (open > 0.02) {
-        ctx.ellipse(0, -2.6, 2.2 + 0.8 * open, 0.9 + 2.8 * open, 0, 0, TAU);
-        ctx.fillStyle = C.mouth;
-        ctx.fill();
-      } else {
-        ctx.moveTo(-4.2, -3.6);
-        ctx.quadraticCurveTo(0, 0.6, 4.2, -3.6);
-        ctx.strokeStyle = C.line;
-        ctx.lineWidth = Math.max(1.6, 0.7 * px);
-        ctx.stroke();
-      }
-      return;
-    }
-    if (kind === "hooked") {
-      // The same beak, heavier, with a dark hooked tip.
-      ctx.translate(0, 2.2);
-      ctx.scale(1.34, 1.36);
-    }
-    if (open > 0.02) {
-      const my = -1.6 + 3 * open;
-      const mh = 1 + 4.4 * open;
-      ctx.fillStyle = C.mouth;
-      ctx.beginPath();
-      ctx.ellipse(0, my, 4.2, mh, 0, 0, TAU);
-      ctx.fill();
-      ctx.fillStyle = C.beak;
-      ctx.beginPath();
-      ctx.ellipse(0, my + mh * 0.78, 2.6, 1.3 * open + 0.3, 0, 0, TAU);
-      ctx.fill();
-    }
-    const tip = 1.2 - 2.6 * open;
-    const hw = lerp(5, 4.5, d1);
+  /** The brow's shade on the top of the iris, and the light that gathers at its bottom. */
+  private drawIrisDepth(g: Stage, r: number): void {
+    const { ctx } = g;
+    const was = ctx.globalAlpha;
+    ctx.globalAlpha = was * g.d1;
+    ctx.save();
+    ctx.scale(r / 10, r / 10);
     ctx.beginPath();
-    ctx.moveTo(-hw, -9);
-    ctx.quadraticCurveTo(0, -11.4, hw, -9);
-    ctx.quadraticCurveTo(hw * 0.78, -3.4, 0, tip);
-    ctx.quadraticCurveTo(-hw * 0.78, -3.4, -hw, -9);
-    ctx.closePath();
-    ctx.fillStyle = C.beak;
+    ctx.arc(0, 0, 10, 0, TAU);
+    ctx.fillStyle = g.grad("eye/shade", (c) => {
+      const q = c.createLinearGradient(0, -10, 0, 3);
+      q.addColorStop(0, "#1a082080");
+      q.addColorStop(1, "#1a082000");
+      return q;
+    });
     ctx.fill();
-    if (d1 > 0.01) {
-      ctx.globalAlpha = d1;
-      ctx.strokeStyle = C.beakDark;
-      ctx.lineWidth = Math.max(0.9, 0.45 * px);
-      ctx.stroke();
-      if (d2 > 0.01) {
-        ctx.globalAlpha = d1 * d2;
-        ctx.beginPath();
-        ctx.moveTo(-2.2, -8.6);
-        ctx.quadraticCurveTo(-1.6, -5.5, -0.5, -3.5);
-        ctx.strokeStyle = "rgba(255,230,190,0.55)";
-        ctx.lineWidth = 0.9;
-        ctx.stroke();
-        ctx.globalAlpha = d1;
-      }
-      if (kind === "hooked") {
-        ctx.beginPath();
-        ctx.moveTo(-hw * 0.5, -3.3);
-        ctx.quadraticCurveTo(0, -1.9, hw * 0.5, -3.3);
-        ctx.quadraticCurveTo(hw * 0.3, -0.9, 0, tip);
-        ctx.quadraticCurveTo(-hw * 0.3, -0.9, -hw * 0.5, -3.3);
-        ctx.closePath();
-        ctx.fillStyle = C.beakDark;
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-    }
+    ctx.fillStyle = g.grad("eye/light", (c) => {
+      const q = c.createRadialGradient(0, 8.4, 0, 0, 8.4, 9.4);
+      q.addColorStop(0, "#fffbe08c");
+      q.addColorStop(1, "#fffbe000");
+      return q;
+    });
+    ctx.fill();
+    ctx.restore();
+    ctx.globalAlpha = was;
   }
 
   /** Session colour as a slim collar along the neck line (plus a scarf tail when large). */
   private drawCollar(ctx: CanvasRenderingContext2D, d1: number, px: number, headDy: number): void {
-    const y = 14 + headDy * 0.6; // lowest point of the band
+    const y = this.who.head.bottom + 1.6 + headDy * 0.6; // lowest point of the band
+    const half = Math.min(23, this.who.head.a * 0.6);
     if (d1 > 0.01) {
       ctx.globalAlpha = d1;
       ctx.beginPath();
       ctx.moveTo(8, y - 1);
-      ctx.quadraticCurveTo(13, y + 5, 11.5, y + 11);
-      ctx.lineTo(16, y + 10);
-      ctx.quadraticCurveTo(16.5, y + 4, 13, y - 2);
+      ctx.quadraticCurveTo(13.4, y + 5, 11.6, y + 12);
+      ctx.quadraticCurveTo(14, y + 10.4, 17, y + 11);
+      ctx.quadraticCurveTo(17.4, y + 4, 13.4, y - 2);
       ctx.closePath();
       ctx.fillStyle = this.accentDark;
       ctx.fill();
       ctx.globalAlpha = 1;
     }
     ctx.beginPath();
-    ctx.ellipse(0, y - 9, 22, 9, 0, 0.12 * Math.PI, 0.88 * Math.PI);
+    ctx.ellipse(0, y - 9, half, 9, 0, 0.12 * Math.PI, 0.88 * Math.PI);
     ctx.strokeStyle = this._accent as string;
-    ctx.lineWidth = Math.max(4.2, 2 * px);
+    ctx.lineWidth = Math.max(4.6, 2 * px);
     ctx.stroke();
+    if (d1 > 0.01) {
+      // A thread of light along its upper edge.
+      ctx.globalAlpha = 0.45 * d1;
+      ctx.beginPath();
+      ctx.ellipse(0, y - 10.4, half, 9, 0, 0.16 * Math.PI, 0.84 * Math.PI);
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
   }
 
   // ── Particles ───────────────────────────────────────────────────────────
@@ -2343,7 +1776,6 @@ export class OwlEngine {
   ): void {
     const still = this.fStill;
     if (e === "love") {
-      ctx.fillStyle = FX.heart;
       for (let i = 0; i < 3; i++) {
         const q = (u - i * 0.22) / 1.05;
         if (q <= 0 || q >= 1) continue;
@@ -2351,11 +1783,7 @@ export class OwlEngine {
         const y = (still ? -40 : -30 - q * 26) - (k - 1) * 3;
         const sz = 11 * k * (still ? 1 : 0.6 + 0.4 * Ease.out(Math.min(1, q * 3)));
         ctx.globalAlpha = alpha * seg(q, 0, 0.12) * (1 - seg(q, 0.65, 1));
-        ctx.beginPath();
-        ctx.moveTo(x, y + sz * 0.38);
-        ctx.bezierCurveTo(x - sz * 0.6, y - sz * 0.02, x - sz * 0.32, y - sz * 0.52, x, y - sz * 0.2);
-        ctx.bezierCurveTo(x + sz * 0.32, y - sz * 0.52, x + sz * 0.6, y - sz * 0.02, x, y + sz * 0.38);
-        ctx.fill();
+        this.stage.heart(x, y, sz, FX.heart);
       }
     } else if (e === "approve") {
       this.drawApproveFx(ctx, u, alpha, k, lw, d1);

@@ -231,8 +231,9 @@ a request. The island, which shows text an agent controls, changes only its own 
 preferences — do not disturb, the focus timer's length and the assistant's target — and never
 the safety settings (the click guard, the auto-allow ceiling, rules, projects): saving settings
 is the settings window's alone. No window sends events of its own; the island's word to the
-mascot (its mood, a reaction, its colour) goes through a command that passes on those three and
-nothing else.
+mascot (its mood, a reaction, its colour and whether the agent reads, writes, runs, searches, is
+on the web or has subagents at work) goes through a command that passes on those four and nothing
+else.
 
 **Physical-click guard.** While a request is waiting, Nobi records every press of the primary
 mouse button and whether it came from a real device:

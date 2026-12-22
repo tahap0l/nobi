@@ -264,14 +264,14 @@ pub fn buddy_tell(app: AppHandle, event: String, payload: serde_json::Value) {
     cut::again(&app);
 }
 
-/// One of the mascot's three events, with a payload it can take.
+/// One of the mascot's four events, with a payload it can take.
 fn tellable(event: &str, payload: &serde_json::Value) -> bool {
     use serde_json::Value;
     match (event, payload) {
-        ("buddy-mood" | "buddy-emote" | "buddy-accent", Value::String(word)) => {
+        ("buddy-mood" | "buddy-emote" | "buddy-accent" | "buddy-activity", Value::String(word)) => {
             word.len() <= 64 && !word.chars().any(char::is_control)
         }
-        ("buddy-accent", Value::Null) => true,
+        ("buddy-accent" | "buddy-activity", Value::Null) => true,
         _ => false,
     }
 }
@@ -719,8 +719,8 @@ mod tests {
         assert!(settled >= again + quiet);
     }
 
-    /// The island's word to the mascot: its three events with a short word,
-    /// or no colour; nothing else is passed on.
+    /// The island's word to the mascot: its four events with a short word (or
+    /// none, for the colour and what it holds); nothing else is passed on.
     #[test]
     fn only_the_mascots_own_events_are_passed_on() {
         use serde_json::json;
@@ -728,7 +728,9 @@ mod tests {
         assert!(tellable("buddy-emote", &json!("wave")));
         assert!(tellable("buddy-accent", &json!("#7c5cff")));
         assert!(tellable("buddy-accent", &json!(null)));
-        assert!(!tellable("buddy-mood", &json!(null)), "only the colour may be none");
+        assert!(tellable("buddy-activity", &json!("read")));
+        assert!(tellable("buddy-activity", &json!(null)), "nothing in its hands");
+        assert!(!tellable("buddy-mood", &json!(null)), "a mood is never none");
         assert!(!tellable("settings-changed", &json!("x")), "no other event");
         assert!(!tellable("hook", &json!({ "tool_name": "Bash" })));
         assert!(!tellable("buddy-mood", &json!({ "inputGuard": false })), "a word, not an object");

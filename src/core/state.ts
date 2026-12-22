@@ -4,7 +4,9 @@
 // Claude Code windows show up as three rows rather than one blurred status.
 // Permission requests queue up instead of bouncing to the terminal.
 
+import { ACTIVITY_LINGERS_MS } from "./activity";
 import type { OwlMood } from "../baykus/owl";
+import type { Activity } from "../baykus/props";
 import type { HandBackPlace } from "../i18n/island";
 import type { HookConnections, QuietReason, RiskAssessment, RiskLevel } from "./bridge";
 import { DEFAULT_SETTINGS, type Settings } from "./settings-model";
@@ -62,8 +64,12 @@ export interface Session {
    * name a tool gave with `nobi-hook --agent <name>`), or "".
    */
   agent: string;
+  /** What its tool call looks like, and when that was over (null while it runs). */
+  activity: { kind: Activity; doneAt: number | null } | null;
   tools: number;
   subagents: Set<string>;
+  /** When the last of them started. */
+  subagentAt: number;
   approved: number;
   denied: number;
   automatic: number;
@@ -360,13 +366,14 @@ class AppState {
         agent: "",
         tools: 0,
         subagents: new Set(),
+        subagentAt: 0,
         approved: 0,
         denied: 0,
         automatic: 0,
         changes: [],
         usage: null,
         turn: startTurn({ tools: 0, approved: 0, denied: 0, automatic: 0 }, now),
-        lastTurn: null,
+        lastTurn: null, activity: null,
       };
       this.sessions.push(s);
     }
@@ -473,6 +480,34 @@ class AppState {
     if (this.sessions.some((s) => s.state === "thinking" && live(s))) return "thinking";
     if (this.settings.dnd) return "sleeping";
     return performance.now() - this.lastActivity > IDLE_SLEEP_MS ? "sleeping" : "idle";
+  }
+
+  /**
+   * What the mascot is seen doing while the mood is `working`: what the session
+   * heard from last does. It goes on for a moment after the tool is done, so
+   * that a run of quick calls does not have it putting things down every time.
+   */
+  get activity(): Activity | null {
+    // Subagents share their parent's session, so what it is heard doing is
+    // theirs. One left over from an earlier turn (its end was never heard of)
+    // does not count.
+    const helped = (s: Session) => s.subagents.size > 0 && s.subagentAt >= s.turn.at;
+    let latest: Session | null = null;
+    for (const s of this.sessions) {
+      if (s.state !== "working" || !(s.activity || helped(s))) continue;
+      if (!latest || s.lastEventAt > latest.lastEventAt) latest = s;
+    }
+    if (latest && helped(latest)) return "agents";
+    const a = latest?.activity;
+    return a && (a.doneAt === null || Date.now() - a.doneAt < ACTIVITY_LINGERS_MS) ? a.kind : null;
+  }
+
+  /** What the media card last read: whether something is playing, and when it looked. */
+  media = { playing: false, at: 0 };
+
+  /** Music is on, as far as the card on screen can tell. */
+  get music(): boolean {
+    return this.media.playing && Date.now() - this.media.at < 10_000;
   }
 
   /**

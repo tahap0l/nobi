@@ -3,11 +3,15 @@
 // (website/mascot-engine.ts); the island has its own loop.
 
 import type { MascotTheme } from "../core/mascot-theme";
-import { OwlEngine, type OwlEmote, type OwlMood } from "./owl";
+import { HALF_RATE_MS, OwlEngine, type Activity, type OwlEmote, type OwlMood } from "./owl";
 
 export interface EmbeddedMascot {
   setTheme(theme: MascotTheme): void;
   setMood(mood: OwlMood): void;
+  /** What it does while its mood is "working"; null for nothing in particular. */
+  setActivity(activity: Activity | null): void;
+  /** Music plays: idle, it puts its headphones on. */
+  setMusic(on: boolean): void;
   emote(emote: OwlEmote): void;
   wave(): void;
   poke(): void;
@@ -56,10 +60,11 @@ export function mountMascot(host: HTMLElement, theme: MascotTheme = "owl"): Embe
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    // The body is a square; the rest of the height is headroom for "!", "?" and z's.
-    const size = Math.min(w, h / 1.3);
-    ctx.translate((w - size) / 2, 0);
-    engine.draw(ctx, size, h);
+    // The body is a square that stands near the host's lower edge: above it is
+    // headroom for "!", ticks and hops, beside it room for tails and wings.
+    const size = Math.min(w / 1.2, h / 1.36);
+    ctx.translate((w - size) / 2, h - 1.36 * size);
+    engine.draw(ctx, size, 1.64 * size);
   }
 
   /**
@@ -71,6 +76,10 @@ export function mountMascot(host: HTMLElement, theme: MascotTheme = "owl"): Embe
   function tick(now: number) {
     frame = 0;
     if (!alive) return;
+    if (last && !engine.brisk && now - last < HALF_RATE_MS) {
+      schedule();
+      return;
+    }
     engine.update(last ? Math.max(0, now - last) / 1000 : 1 / 60);
     last = now;
     paint();
@@ -117,6 +126,14 @@ export function mountMascot(host: HTMLElement, theme: MascotTheme = "owl"): Embe
     },
     setMood(mood) {
       engine.setMood(mood);
+      refresh();
+    },
+    setActivity(activity) {
+      engine.setActivity(activity);
+      refresh();
+    },
+    setMusic(on) {
+      engine.setMusic(on);
       refresh();
     },
     emote(emote) {
