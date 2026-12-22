@@ -11,6 +11,7 @@ import { applyMascotPalette, MASCOT_THEMES, type MascotTheme } from "./core/masc
 import { lastWeek, weekId } from "./core/recap";
 import { State } from "./core/state";
 import { getLang } from "./i18n/core";
+import { mascotName } from "./ui/labels";
 import { injectHook } from "./island/hooks";
 import type { Island } from "./island/island";
 import { h } from "./ui/dom";
@@ -407,7 +408,7 @@ function mascotLineup() {
   };
   lineup(
     7,
-    (Object.keys(MASCOT_THEMES) as MascotTheme[]).map((theme) => ({ theme, ...poses[theme], caption: MASCOT_THEMES[theme][getLang()] })),
+    (Object.keys(MASCOT_THEMES) as MascotTheme[]).map((theme) => ({ theme, ...poses[theme], caption: mascotName(theme) })),
   );
 }
 

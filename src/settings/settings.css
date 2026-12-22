@@ -3681,11 +3681,28 @@ code.path,
 
 /* ── Language, click guard, lost hooks ────────────────────────────────── */
 
-.card-lang .seg-lang {
-  margin-top: 2px;
+.lang-pick {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
 }
-.seg-lang .seg-btn {
-  padding: 6px 14px;
+.select-lang {
+  justify-self: start;
+  min-width: 240px;
+  max-width: 100%;
+}
+.lang-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0;
+}
+.wz-lang .select-lang {
+  justify-self: end;
+}
+.wz-lang .lang-note {
+  max-width: 380px;
 }
 .lost {
   margin-bottom: 14px;

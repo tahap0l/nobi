@@ -732,8 +732,8 @@ fn the_lists_both_sides_keep_are_the_same() {
     assert_eq!(defaults, settings::default_events(), "settings-model.ts DEFAULT_EVENTS");
     // The deny reasons a fresh install offers, in both languages.
     let reasons = ts_value(&model, "DEFAULT_DENY_REASONS", &none);
-    assert_eq!(strings(&reasons["tr"]), settings::default_deny_reasons(true), "DEFAULT_DENY_REASONS.tr");
-    assert_eq!(strings(&reasons["en"]), settings::default_deny_reasons(false), "DEFAULT_DENY_REASONS.en");
+    assert_eq!(strings(&reasons["tr"]), settings::default_deny_reasons("tr"), "DEFAULT_DENY_REASONS.tr");
+    assert_eq!(strings(&reasons["en"]), settings::default_deny_reasons("en"), "DEFAULT_DENY_REASONS.en");
     // The weather card's cities: Rust has where they are, the page their names.
     let cities = object_keys(&ts_value(&read("src/core/island-widgets.ts"), "WEATHER_CITIES", &none));
     let rust_cities: BTreeSet<String> = crate::widgets::CITIES.iter().map(|(id, ..)| id.to_string()).collect();

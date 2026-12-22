@@ -67,7 +67,7 @@ import {
   type Settings,
   type UserRule,
 } from "../core/settings-model";
-import { getLang, getPlatform, type Lang } from "../i18n/core";
+import { browserLang, getLang, getPlatform, isLang, type Lang } from "../i18n/core";
 // The preview shows the version being built, so screenshots never carry a stale one.
 import { version } from "../../package.json";
 import type {
@@ -1540,7 +1540,7 @@ function clone<T>(v: T): T {
   return JSON.parse(JSON.stringify(v)) as T;
 }
 
-const DENY_REASONS: Record<Lang, string[]> = {
+const DENY_REASONS: Record<"tr" | "en", string[]> = {
   tr: [
     "Bunu yapma.",
     "Önce ne yapacağını açıkla, sonra tekrar sor.",
@@ -1605,9 +1605,8 @@ export function createMockApi(): Api {
   const q = new URLSearchParams(location.search);
   const forced = q.get("lang");
   const sysParam = q.get("sys");
-  const systemLang: Lang =
-    sysParam === "tr" || sysParam === "en" ? sysParam : navigator.language.toLowerCase().startsWith("tr") ? "tr" : "en";
-  const pref: Settings["language"] = forced === "tr" || forced === "en" ? forced : "auto";
+  const systemLang: Lang = isLang(sysParam) ? sysParam : browserLang();
+  const pref: Settings["language"] = isLang(forced) ? forced : "auto";
   // `?platform=macos|linux` previews another OS's wording.
   const pq = q.get("platform");
   const platform: "windows" | "macos" | "linux" = pq === "macos" || pq === "linux" ? pq : "windows";
@@ -1853,7 +1852,7 @@ export function createMockApi(): Api {
     onboarded: q.get("fresh") !== "1",
     phoneApprovals: phoneParam !== null && phoneParam !== "pairing",
     hooksInstalled: true,
-    denyReasons: DENY_REASONS[lang0],
+    denyReasons: DENY_REASONS[lang0 === "tr" ? "tr" : "en"],
     rules: [
       {
         id: "r1",
@@ -2340,7 +2339,7 @@ export function createMockApi(): Api {
       settings = sanitize({
         ...DEFAULT_SETTINGS,
         onboarded: settings.onboarded,
-        denyReasons: DENY_REASONS[systemLang],
+        denyReasons: DENY_REASONS[systemLang === "tr" ? "tr" : "en"],
         hooksInstalled: hookStatus.installed,
       });
       emit("settings-changed", settings);

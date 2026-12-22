@@ -4,13 +4,17 @@
 
 /**
  * The first day of the week, 1 (Monday) … 7 (Sunday): Monday in Turkish; in
- * English whatever the system's locale says (Sunday in the US), else Monday.
+ * English whatever the system's locale says (Sunday in the US); in any other
+ * language that too if the system speaks it, else what its own country does.
+ * Monday where the engine doesn't know.
  */
 export function firstWeekday(lang: string, systemLocale: string): number {
   if (lang === "tr") return 1;
   try {
     type WeekInfo = { firstDay?: number };
-    const locale = new Intl.Locale(systemLocale || "en") as Intl.Locale & { getWeekInfo?(): WeekInfo; weekInfo?: WeekInfo };
+    const system = new Intl.Locale(systemLocale || "en");
+    const own = lang === "en" ? system : new Intl.Locale(lang);
+    const locale = (system.language === own.language ? system : own) as Intl.Locale & { getWeekInfo?(): WeekInfo; weekInfo?: WeekInfo };
     const day = (locale.getWeekInfo?.() ?? locale.weekInfo)?.firstDay;
     if (day && day >= 1 && day <= 7) return day;
   } catch {

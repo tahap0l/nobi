@@ -61,7 +61,7 @@ use tauri_plugin_notification::NotificationExt;
 
 use hooks::{HookPreview, HookStatus};
 use hotkeys::HotkeyStatus;
-use i18n::{is_tr, pick};
+use i18n::{is_tr, pick, say};
 use island::{PollGate, ScreenInfo};
 use pipe::{Health, Pending};
 use rules::SessionGrants;
@@ -646,8 +646,11 @@ fn chatgpt_web_guide(turkish: bool) -> &'static str {
 /// ChatGPT Web guide, in Turkish when the interface is.
 #[tauri::command]
 fn open_location(what: String) -> bool {
-    if what == "chatgpt-web" {
-        return sys::open_url(chatgpt_web_guide(is_tr()));
+    match what.as_str() {
+        "chatgpt-web" => return sys::open_url(chatgpt_web_guide(is_tr())),
+        // Where a wrong translation is put right.
+        "issues" => return sys::open_url("https://github.com/tahap0l/nobi/issues"),
+        _ => {}
     }
     let (path, select) = match what.as_str() {
         "log" => (settings::local_dir().join("nobi.log"), true),
@@ -868,11 +871,7 @@ async fn hooks_health(app: AppHandle, provider: Option<agent_hooks::Provider>) -
             }
         }
         Err(err) => {
-            report.error = Some(if is_tr() {
-                format!("Relay başlatılamadı: {err}")
-            } else {
-                format!("Couldn't start the relay: {err}")
-            })
+            report.error = Some(say!("Couldn't start the relay: {err}", "Relay başlatılamadı: {err}", err = err));
         }
     }
     if provider == Some(agent_hooks::Provider::Codex) {
@@ -1124,11 +1123,7 @@ async fn audit_export(
     };
     // An unreadable history is not an empty one: no file that says it was.
     if let Some(err) = page.unreadable {
-        return Err(if crate::i18n::is_tr() {
-            format!("Geçmiş okunamadı: {err}")
-        } else {
-            format!("The history couldn't be read: {err}")
-        });
+        return Err(say!("The history couldn't be read: {err}", "Geçmiş okunamadı: {err}", err = err));
     }
     let entries = page.entries;
     let name = format!(
@@ -1260,7 +1255,7 @@ fn settings_reset(app: AppHandle) -> Result<Settings, String> {
     let fresh = reset_settings(
         current(&app).onboarded,
         hooks_installed_now(&hooks::status(), current(&app).hooks_installed),
-        sys::system_is_turkish(),
+        i18n::system_lang(),
     );
     if let Some(copy) = settings::keep_copy() {
         log::line(format!("settings reset; the previous ones are kept as {}", copy.display()));
@@ -1271,13 +1266,13 @@ fn settings_reset(app: AppHandle) -> Result<Settings, String> {
 /// What a reset leaves: the defaults, `onboarded` kept (a reset never brings
 /// the first-run wizard back) and the hooks as they are. The language goes
 /// back to "auto", the system's, so the ready-made deny reasons are in that
-/// language (`system_tr`), not in the one the UI is leaving: the defaults
+/// language (`system_lang`), not in the one the UI is leaving: the defaults
 /// would otherwise be made while the old language is still in force.
-fn reset_settings(onboarded: bool, hooks_installed: bool, system_tr: bool) -> Settings {
+fn reset_settings(onboarded: bool, hooks_installed: bool, system_lang: &str) -> Settings {
     Settings {
         onboarded,
         hooks_installed,
-        deny_reasons: settings::default_deny_reasons(system_tr),
+        deny_reasons: settings::default_deny_reasons(system_lang),
         ..Settings::default()
     }
 }
@@ -1505,22 +1500,23 @@ fn remove_all_hooks(out: &mut impl Write) -> i32 {
         let line = match result {
             Ok(Some(backup)) => {
                 log::line(format!("uninstall: {name} hooks removed (backup {backup})"));
-                if is_tr() {
-                    format!("{name}: Nobi'nin hook'ları kaldırıldı (yedek: {backup})")
-                } else {
-                    format!("{name}: Nobi's hooks removed (backup: {backup})")
-                }
+                say!(
+                    "{name}: Nobi's hooks removed (backup: {backup})",
+                    "{name}: Nobi'nin hook'ları kaldırıldı (yedek: {backup})",
+                    name = name,
+                    backup = backup
+                )
             }
-            Ok(None) if is_tr() => format!("{name}: kaldırılacak Nobi hook'u yok"),
-            Ok(None) => format!("{name}: no Nobi hooks to remove"),
+            Ok(None) => say!("{name}: no Nobi hooks to remove", "{name}: kaldırılacak Nobi hook'u yok", name = name),
             Err(err) => {
                 failed = true;
                 log::line(format!("uninstall: could not remove the {name} hooks: {err}"));
-                if is_tr() {
-                    format!("{name}: Nobi'nin hook'ları kaldırılamadı: {err}")
-                } else {
-                    format!("{name}: couldn't remove Nobi's hooks: {err}")
-                }
+                say!(
+                    "{name}: couldn't remove Nobi's hooks: {err}",
+                    "{name}: Nobi'nin hook'ları kaldırılamadı: {err}",
+                    name = name,
+                    err = err
+                )
             }
         };
         let _ = writeln!(out, "{line}");
@@ -1773,16 +1769,16 @@ mod tests {
 
     #[test]
     fn a_reset_speaks_the_language_it_switches_to() {
-        let english = reset_settings(true, false, false);
+        let english = reset_settings(true, false, "en");
         assert_eq!(english.language, "auto");
         assert!(english.onboarded && !english.hooks_installed);
-        assert_eq!(english.deny_reasons, settings::default_deny_reasons(false));
+        assert_eq!(english.deny_reasons, settings::default_deny_reasons("en"));
         assert!(english.deny_reasons[0].starts_with("Don't"));
-        let turkish = reset_settings(false, true, true);
+        let turkish = reset_settings(false, true, "tr");
         assert!(!turkish.onboarded && turkish.hooks_installed);
-        assert_eq!(turkish.deny_reasons, settings::default_deny_reasons(true));
+        assert_eq!(turkish.deny_reasons, settings::default_deny_reasons("tr"));
         assert_eq!(turkish.deny_reasons[0], "Bunu yapma.");
-        assert_eq!(settings::default_deny_reasons(true).len(), settings::default_deny_reasons(false).len());
+        assert_eq!(settings::default_deny_reasons("tr").len(), settings::default_deny_reasons("en").len());
     }
 
     #[test]

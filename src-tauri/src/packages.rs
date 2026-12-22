@@ -25,7 +25,7 @@ use serde::de::DeserializeOwned;
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-use crate::i18n::{is_tr, pick};
+use crate::i18n::{both, count, is_tr, pick, say, told, Both};
 use crate::risk::packages::{Registry, Wanted};
 use crate::risk::{self, Finding, Level};
 
@@ -569,19 +569,15 @@ fn http_ms(text: &str) -> Option<i64> {
     utc_ms(year, month, day, clock(parts.next()?)?)
 }
 
-/// A length of time in words: "5 hours" / "5 saat".
-fn span(ms: i64, tr: bool) -> String {
-    let (n, en, unit) = match ms.max(0) {
-        t if t < 2 * DAY => (t / HOUR, "hour", "saat"),
-        t if t < 60 * DAY => (t / DAY, "day", "gün"),
-        t if t < 730 * DAY => (t / (30 * DAY), "month", "ay"),
-        t => (t / (365 * DAY), "year", "yıl"),
-    };
-    let n = n.max(1);
-    if tr {
-        format!("{n} {unit}")
-    } else {
-        format!("{n} {en}{}", if n == 1 { "" } else { "s" })
+/// A length of time in words: "5 hours" / "5 saat". It goes into "… ago",
+/// "for …" and "after …": a language that bends it there has that form.
+fn span(ms: i64) -> String {
+    let of = |unit: i64| (ms / unit).max(1) as u64;
+    match ms.max(0) {
+        t if t < 2 * DAY => count(of(HOUR), "{n} hour", "{n} hours", "{n} saat"),
+        t if t < 60 * DAY => count(of(DAY), "{n} day", "{n} days", "{n} gün"),
+        t if t < 730 * DAY => count(of(30 * DAY), "{n} month", "{n} months", "{n} ay"),
+        _ => count(of(365 * DAY), "{n} year", "{n} years", "{n} yıl"),
     }
 }
 
@@ -828,31 +824,30 @@ fn one_slip(a: &str, b: &str) -> bool {
 
 const CATEGORY: &str = "package_check";
 
-fn finding(level: Level, label: (&'static str, &'static str), detail: String, mark: &str) -> Finding {
-    Finding { category: CATEGORY, level, label: pick(label.0, label.1), detail, excerpt: mark.to_string() }
+fn finding(level: Level, label: Both, detail: String, mark: &str) -> Finding {
+    Finding { category: CATEGORY, level, label: told(label), detail, excerpt: mark.to_string() }
 }
 
 /// What the card says about the packages, worst first within a package.
 fn say(packages: &[Wanted], known: &Known, left_out: usize, elsewhere: bool, now: i64) -> Vec<Finding> {
-    let tr = is_tr();
     let mut out = Vec::new();
     let mut fine = Vec::new();
     let mut unanswered = Vec::new();
     for (w, facts) in packages.iter().zip(&known.facts) {
         match facts {
             None => unanswered.push(w.name.as_str()),
-            Some(facts) => match worry(w, facts, now, tr) {
+            Some(facts) => match worry(w, facts, now) {
                 Some(found) => out.push(found),
                 None => fine.push((w, facts)),
             },
         }
     }
-    const CHECKED: (&str, &str) = ("Package check", "Paket denetimi");
+    const CHECKED: Both = both("Package check", "Paket denetimi");
     // A few are worth a line each. Of many, only those with something to say.
     let brief = fine.len() > 3;
-    let mut quiet = 0;
+    let mut quiet = 0u64;
     for (w, facts) in &fine {
-        let (line, remarkable) = passport(w, facts, now, tr);
+        let (line, remarkable) = passport(w, facts, now);
         if brief && !remarkable {
             quiet += 1;
         } else {
@@ -860,30 +855,30 @@ fn say(packages: &[Wanted], known: &Known, left_out: usize, elsewhere: bool, now
         }
     }
     if quiet > 0 {
-        let line = if tr {
-            format!("{quiet} paket daha denetlendi, dikkat çeken bir şey yok")
-        } else {
-            format!("{quiet} more checked, nothing stands out")
-        };
+        let line = count(
+            quiet,
+            "{n} more checked, nothing stands out",
+            "{n} more checked, nothing stands out",
+            "{n} paket daha denetlendi, dikkat çeken bir şey yok",
+        );
         out.push(finding(Level::Low, CHECKED, line, ""));
     }
     let mut unchecked = Vec::new();
     if !unanswered.is_empty() {
-        let names = unanswered.join(", ");
-        unchecked.push(if tr { format!("{names} (yanıt yok)") } else { format!("{names} (no answer)") });
+        unchecked.push(say!("{what} (no answer)", "{what} (yanıt yok)", what = unanswered.join(", ")));
     }
     if !known.listed {
         let list = pick("the list of known malicious packages", "bilinen zararlı paketler listesi");
-        unchecked.push(if tr { format!("{list} (yanıt yok)") } else { format!("{list} (no answer)") });
+        unchecked.push(say!("{what} (no answer)", "{what} (yanıt yok)", what = list));
     }
     if left_out > 0 {
-        unchecked.push(if tr { format!("{left_out} paket daha") } else { format!("{left_out} more") });
+        unchecked.push(count(left_out as u64, "{n} more package", "{n} more packages", "{n} paket daha"));
     }
     if elsewhere {
         unchecked.push(pick("comes from a registry of your own", "kendi kayıt sunucundan geliyor").to_string());
     }
     if !unchecked.is_empty() {
-        out.push(finding(Level::Low, ("Not checked", "Denetlenmedi"), unchecked.join("; "), ""));
+        out.push(finding(Level::Low, both("Not checked", "Denetlenmedi"), unchecked.join("; "), ""));
     }
     out
 }
@@ -905,63 +900,68 @@ fn named(w: &Wanted, facts: &Facts) -> String {
 }
 
 /// The worst thing there is to say about a package, if there is one.
-fn worry(w: &Wanted, f: &Facts, now: i64, tr: bool) -> Option<Finding> {
+fn worry(w: &Wanted, f: &Facts, now: i64) -> Option<Finding> {
     let name = named(w, f);
-    let since = |t: i64| span(now - t, tr);
+    let since = |t: i64| span(now - t);
     if !f.malware.is_empty() {
-        let label = ("Known malicious package", "Bilinen kötü amaçlı paket");
+        let label = both("Known malicious package", "Bilinen kötü amaçlı paket");
         return Some(finding(Level::Critical, label, format!("{name} ({})", f.malware.join(", ")), &w.written));
     }
     if f.held {
         let label =
-            ("Taken down by the registry for security", "Kayıt sunucusu bu paketi güvenlik nedeniyle kaldırmış");
+            both("Taken down by the registry for security", "Kayıt sunucusu bu paketi güvenlik nedeniyle kaldırmış");
         return Some(finding(Level::High, label, w.name.clone(), &w.written));
     }
     if !f.found {
         let registry = registry_name(w.registry);
         if f.other_versions {
-            let label = ("No such version of this package", "Paketin böyle bir sürümü yok");
+            let label = both("No such version of this package", "Paketin böyle bir sürümü yok");
             let version = w.version.as_deref().unwrap_or("latest");
             return Some(finding(Level::Medium, label, format!("{} {version} ({registry})", w.name), &w.written));
         }
-        let label = ("No such package in the public registry", "Herkese açık kayıtta böyle bir paket yok");
-        let detail = if tr {
-            format!("{} ({registry}) · ajan adı uydurmuş olabilir ya da paket özeldir", w.name)
-        } else {
-            format!("{} ({registry}) · the agent may have made it up, or it is private", w.name)
-        };
+        let label = both("No such package in the public registry", "Herkese açık kayıtta böyle bir paket yok");
+        let detail = say!(
+            "{name} ({registry}) · the agent may have made it up, or it is private",
+            "{name} ({registry}) · ajan adı uydurmuş olabilir ya da paket özeldir",
+            name = w.name,
+            registry = registry
+        );
         return Some(finding(Level::Medium, label, detail, &w.written));
     }
     if let Some(born) = f.born {
         let age = now - born;
         if let Some(known) = looks_like(w.registry, &w.name).filter(|_| age < YOUNG_NAME) {
-            let label = ("Its name looks like a well-known package's", "Adı çok bilinen bir pakete benziyor");
-            let detail = if tr {
-                format!("{name}, {known} değil · ilk sürümü {} önce çıktı", since(born))
-            } else {
-                format!("{name}, not {known} · first published {} ago", since(born))
-            };
+            let label = both("Its name looks like a well-known package's", "Adı çok bilinen bir pakete benziyor");
+            let detail = say!(
+                "{name}, not {known} · first published {age} ago",
+                "{name}, {known} değil · ilk sürümü {age} önce çıktı",
+                name = name,
+                known = known,
+                age = since(born)
+            );
             return Some(finding(Level::High, label, detail, &w.written));
         }
         if age < NEW_NAME {
-            let label = ("Brand-new package", "Çok yeni paket");
-            let detail = if tr {
-                format!("{name} · ilk sürümü {} önce çıktı", since(born))
-            } else {
-                format!("{name} · first published {} ago", since(born))
-            };
+            let label = both("Brand-new package", "Çok yeni paket");
+            let detail = say!(
+                "{name} · first published {age} ago",
+                "{name} · ilk sürümü {age} önce çıktı",
+                name = name,
+                age = since(born)
+            );
             return Some(finding(Level::High, label, detail, &w.written));
         }
     }
     if let (Some(released), Some(before)) = (f.released, f.before) {
         if now - released < SUDDEN && released - before >= SILENCE {
-            let label = ("New release after a long silence", "Uzun sessizlikten sonra yeni sürüm");
-            let (fresh, quiet) = (since(released), span(released - before, tr));
-            let detail = if tr {
-                format!("{name} · {quiet} aradan sonra {fresh} önce çıktı; ele geçirilmiş bir hesap da böyle görünür")
-            } else {
-                format!("{name} · out {fresh} ago, after {quiet} of none; a hijacked account looks like this too")
-            };
+            let label = both("New release after a long silence", "Uzun sessizlikten sonra yeni sürüm");
+            let detail = say!(
+                "{name} · out {fresh} ago, after {quiet} of none; a hijacked account looks like this too",
+                "{name} · {quiet} aradan sonra {fresh} önce çıktı; ele geçirilmiş bir hesap da böyle görünür",
+                name = name,
+                fresh = since(released),
+                quiet = span(released - before)
+            );
             return Some(finding(Level::High, label, detail, &w.written));
         }
     }
@@ -970,38 +970,33 @@ fn worry(w: &Wanted, f: &Facts, now: i64, tr: bool) -> Option<Finding> {
 
 /// One line about a package with nothing wrong, and whether it says something
 /// worth reading: `express 5.1.0 · on npm for 15 years · no install script`.
-fn passport(w: &Wanted, f: &Facts, now: i64, tr: bool) -> (String, bool) {
+fn passport(w: &Wanted, f: &Facts, now: i64) -> (String, bool) {
     let mut parts = vec![named(w, f)];
     let mut remarkable = false;
     let registry = registry_name(w.registry);
     parts.push(match f.born {
         Some(born) => {
-            let age = span(now - born, tr);
-            if tr {
-                format!("{} {registry} kaydında", for_so_long(&age))
-            } else {
-                format!("on {registry} for {age}")
-            }
+            let age = span(now - born);
+            let age = if is_tr() { for_so_long(&age) } else { age };
+            say!("on {registry} for {age}", "{age} {registry} kaydında", registry = registry, age = age)
         }
-        None if tr => format!("{registry} kaydında uzun geçmişi var"),
-        None => format!("a long history on {registry}"),
+        None => say!("a long history on {registry}", "{registry} kaydında uzun geçmişi var", registry = registry),
     });
     if let Some(released) = f.released.filter(|r| now - r < FRESH_RELEASE) {
         remarkable = true;
-        let fresh = span(now - released, tr);
-        parts.push(if tr {
-            format!("bu sürüm {fresh} önce çıktı")
-        } else {
-            format!("this release came out {fresh} ago")
-        });
+        parts.push(say!(
+            "this release came out {fresh} ago",
+            "bu sürüm {fresh} önce çıktı",
+            fresh = span(now - released)
+        ));
     }
     if let Some(script) = &f.script {
         remarkable = true;
-        parts.push(if tr {
-            format!("kurulurken betik çalıştırıyor ({script})")
-        } else {
-            format!("runs a script while installing ({script})")
-        });
+        parts.push(say!(
+            "runs a script while installing ({script})",
+            "kurulurken betik çalıştırıyor ({script})",
+            script = script
+        ));
     } else if w.registry != Registry::Crates {
         parts.push(pick("no install script", "kurulum betiği yok").to_string());
     }
@@ -1064,13 +1059,21 @@ mod tests {
 
     #[test]
     fn a_length_of_time_is_said_in_one_unit() {
-        let both = |ms| (span(ms, false), span(ms, true), for_so_long(&span(ms, true)));
-        let three = |a: &str, b: &str, c: &str| (a.to_string(), b.to_string(), c.to_string());
-        assert_eq!(both(0), three("1 hour", "1 saat", "1 saattir"));
-        assert_eq!(both(5 * HOUR), three("5 hours", "5 saat", "5 saattir"));
-        assert_eq!(both(3 * DAY), three("3 days", "3 gün", "3 gündür"));
-        assert_eq!(both(100 * DAY), three("3 months", "3 ay", "3 aydır"));
-        assert_eq!(both(15 * 365 * DAY), three("15 years", "15 yıl", "15 yıldır"));
+        for (ms, said) in [
+            (0, "1 hour"),
+            (5 * HOUR, "5 hours"),
+            (3 * DAY, "3 days"),
+            (100 * DAY, "3 months"),
+            (15 * 365 * DAY, "15 years"),
+        ] {
+            assert_eq!(span(ms), said);
+        }
+        // Turkish: for how long, with the unit's own vowel.
+        for (age, long) in
+            [("1 saat", "1 saattir"), ("3 gün", "3 gündür"), ("3 ay", "3 aydır"), ("15 yıl", "15 yıldır")]
+        {
+            assert_eq!(for_so_long(age), long);
+        }
     }
 
     #[test]

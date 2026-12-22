@@ -3,7 +3,7 @@
 // a shape of answer. The parts in [square brackets] are for the user to fill in;
 // the assistant selects the first one after inserting a template.
 
-import { getLang } from "../i18n/core";
+import { ofPair } from "../i18n/core";
 
 export interface PromptTemplate {
   id: string;
@@ -225,7 +225,7 @@ export const PROMPT_LIBRARY: PromptCategory[] = [
   },
 ];
 
-export const pick = (pair: [string, string]) => pair[getLang() === "tr" ? 0 : 1];
+export const pick = ofPair;
 
 /** The first [placeholder] in `text`, as a selection range. */
 export function firstPlaceholder(text: string): [number, number] | null {

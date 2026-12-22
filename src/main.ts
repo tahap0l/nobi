@@ -6,7 +6,7 @@ import { DEFAULT_DENY_REASONS } from "./core/settings-model";
 import { Sound } from "./core/sound";
 import { State, type Settings } from "./core/state";
 import { guardWebview } from "./core/webview";
-import { getLang, resolveLang, setLang, setPlatform, setSystemLang, type Lang } from "./i18n/core";
+import { getLang, isLang, onLangChange, resolveLang, setLang, setPlatform, setSystemLang, type Lang } from "./i18n/core";
 import { t } from "./i18n/island";
 import { Island } from "./island/island";
 import { injectHook, registerHookHandlers, restoreLimits, restorePending } from "./island/hooks";
@@ -24,9 +24,9 @@ async function main() {
   // The website's live demo is this page, built with VITE_WEB_DEMO=1 (vite.config.ts);
   // the app's own build has neither flag, so the demo code is dropped from it.
   const demoBuild = import.meta.env.DEV || import.meta.env.VITE_WEB_DEMO === "1";
-  // `?lang=tr|en` forces a language in the browser preview (README screenshots).
+  // `?lang=de` forces a language in the browser preview (README screenshots).
   const forced = demoBuild ? new URLSearchParams(location.search).get("lang") : null;
-  const pickLang = (): Lang => (forced === "tr" || forced === "en" ? forced : resolveLang(State.settings.language));
+  const pickLang = (): Lang => (isLang(forced) ? forced : resolveLang(State.settings.language));
 
   const boot = await Bridge.boot();
   if (boot) {
@@ -40,15 +40,11 @@ async function main() {
     State.holdApprovals = boot.holdApprovals ?? boot.platform !== "linux";
     State.hooks = boot.hooks ?? null;
   }
-  if (pickLang() !== getLang()) {
-    setLang(pickLang());
-    island.relocalize();
-  } else {
-    setLang(pickLang());
-  }
+  onLangChange(() => island.relocalize());
+  await setLang(pickLang());
   // Without Rust (the browser preview, the website's demo) the deny reasons are
   // the built-in ones, in the page's language as Rust would pick them.
-  if (!boot) State.settings.denyReasons = [...DEFAULT_DENY_REASONS[getLang()]];
+  if (!boot) State.settings.denyReasons = [...DEFAULT_DENY_REASONS[getLang() === "tr" ? "tr" : "en"]];
   // Quiet hours or a full-screen app may already be on: ask before the greeting's hoot.
   await island.refreshQuiet();
   island.applySettings();
@@ -81,10 +77,7 @@ async function main() {
   await onEvent<Settings>("settings-changed", (s) => {
     const wasDnd = State.settings.dnd;
     State.settings = { ...State.settings, ...s };
-    if (pickLang() !== getLang()) {
-      setLang(pickLang());
-      island.relocalize();
-    }
+    void setLang(pickLang());
     island.applySettings();
     if (wasDnd !== s.dnd) island.flash(s.dnd ? t("fl.dndOn") : t("fl.dndOff"), "info");
     // Quiet hours may have been switched on or moved.

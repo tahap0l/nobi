@@ -25,7 +25,7 @@ use serde::Serialize;
 use serde_json::{json, Value};
 use tauri::{AppHandle, Manager};
 
-use crate::i18n::is_tr;
+use crate::i18n::{pick, say};
 use crate::settings;
 
 /// Every event the island reacts to, with the hook timeout written to settings.json.
@@ -150,8 +150,7 @@ pub(crate) fn settings_bytes(path: &Path) -> Result<Option<Vec<u8>>, String> {
     match std::fs::read(path) {
         Ok(bytes) => Ok(Some(bytes)),
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(err) if is_tr() => Err(format!("{} okunamadı: {err}", path.display())),
-        Err(err) => Err(format!("Can't read {}: {err}", path.display())),
+        Err(err) => Err(say!("Can't read {path}: {err}", "{path} okunamadı: {err}", path = path.display(), err = err)),
     }
 }
 
@@ -167,14 +166,17 @@ fn parse_settings(bytes: &[u8], path: &str) -> Result<Value, String> {
     }
     match serde_json::from_slice::<Value>(text) {
         Ok(v) if v.is_object() => Ok(v),
-        Ok(_) if is_tr() => Err(format!("{path} bir JSON nesnesi değil — Nobi dokunmayacak.")),
-        Ok(_) => Err(format!("{path} isn't a JSON object — Nobi won't touch it.")),
-        Err(err) if is_tr() => Err(format!(
-            "{path} geçerli bir JSON değil ({err}). Düzeltip ya da taşıyıp tekrar dene — Nobi üzerine yazmayacak."
+        Ok(_) => Err(say!(
+            "{path} isn't a JSON object — Nobi won't touch it.",
+            "{path} bir JSON nesnesi değil — Nobi dokunmayacak.",
+            path = path
         )),
-        Err(err) => {
-            Err(format!("{path} isn't valid JSON ({err}). Fix or move it, then try again — Nobi won't overwrite it."))
-        }
+        Err(err) => Err(say!(
+            "{path} isn't valid JSON ({err}). Fix or move it, then try again — Nobi won't overwrite it.",
+            "{path} geçerli bir JSON değil ({err}). Düzeltip ya da taşıyıp tekrar dene — Nobi üzerine yazmayacak.",
+            path = path,
+            err = err
+        )),
     }
 }
 
@@ -347,20 +349,20 @@ fn strip_ours(list: &[Value]) -> Option<Vec<Value>> {
     found.then_some(kept)
 }
 
-fn not_an_object(what: &str) -> String {
-    if is_tr() {
-        format!("{what} ayarı bir JSON nesnesi değil — Nobi dokunmayacak.")
-    } else {
-        format!("The {what} setting isn't a JSON object — Nobi won't touch it.")
-    }
+pub(crate) fn not_an_object(what: &str) -> String {
+    say!(
+        "The {what} setting isn't a JSON object — Nobi won't touch it.",
+        "{what} ayarı bir JSON nesnesi değil — Nobi dokunmayacak.",
+        what = what
+    )
 }
 
-fn not_a_list(what: &str) -> String {
-    if is_tr() {
-        format!("{what} bir liste değil — Nobi bu ayarı ezmeyecek.")
-    } else {
-        format!("{what} isn't a list — Nobi won't overwrite it.")
-    }
+pub(crate) fn not_a_list(what: &str) -> String {
+    say!(
+        "{what} isn't a list — Nobi won't overwrite it.",
+        "{what} bir liste değil — Nobi bu ayarı ezmeyecek.",
+        what = what
+    )
 }
 
 /// Settings with Nobi's entries for exactly `events` (none: every entry of
@@ -721,20 +723,19 @@ pub(crate) enum WriteError {
 impl WriteError {
     /// In words, for a log or a message (the settings window gets `stale_preview`).
     pub(crate) fn describe(&self, path: &Path) -> String {
-        match (self, is_tr()) {
-            (Self::Stale, true) => format!("{} bu sırada değişti; hiçbir şey yazılmadı.", path.display()),
-            (Self::Stale, false) => format!("{} changed meanwhile; nothing was written.", path.display()),
-            (Self::Io(err), _) => err.clone(),
+        match self {
+            Self::Stale => say!(
+                "{path} changed meanwhile; nothing was written.",
+                "{path} bu sırada değişti; hiçbir şey yazılmadı.",
+                path = path.display()
+            ),
+            Self::Io(err) => err.clone(),
         }
     }
 }
 
 fn io_failure(path: &Path, err: std::io::Error) -> WriteError {
-    WriteError::Io(if is_tr() {
-        format!("{} yazılamadı: {err}", path.display())
-    } else {
-        format!("Couldn't write {}: {err}", path.display())
-    })
+    WriteError::Io(say!("Couldn't write {path}: {err}", "{path} yazılamadı: {err}", path = path.display(), err = err))
 }
 
 /// Writes `change.after` in place of the file — through a symlink, into the file
@@ -860,8 +861,8 @@ pub fn ensure_hook_exe(app: &AppHandle) {
     }
 }
 
-/// The file next to the relay that holds the UI language, exactly "tr" or
-/// "en", for the few words the relay prints itself: the opt-in status line
+/// The file next to the relay that holds the UI language (one of `i18n::codes`),
+/// for the few words the relay prints itself: the opt-in status line
 /// (`app_lang` in hook/src/main.rs).
 pub const RELAY_LANG: &str = "lang";
 
@@ -873,16 +874,16 @@ static LANG_LOCK: Mutex<()> = Mutex::new(());
 pub fn note_language() {
     let _one = LANG_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
     if let Some(dir) = settings::hook_exe_path().parent() {
-        write_relay_lang(dir, is_tr());
+        write_relay_lang(dir, crate::i18n::current());
     }
 }
 
-/// Puts "tr" or "en" in `dir`'s language file, through a temporary file
-/// renamed over it, so the relay reads one or the other and never a part;
-/// whether it wrote. Only when it differs, and never into a folder that isn't
-/// there: without the relay nobody reads it.
-fn write_relay_lang(dir: &Path, tr: bool) -> bool {
-    let want: &[u8] = if tr { b"tr" } else { b"en" };
+/// Puts `lang` in `dir`'s language file, through a temporary file renamed over
+/// it, so the relay reads one language or the other and never a part; whether
+/// it wrote. Only when it differs, and never into a folder that isn't there:
+/// without the relay nobody reads it.
+fn write_relay_lang(dir: &Path, lang: &str) -> bool {
+    let want = lang.as_bytes();
     let target = dir.join(RELAY_LANG);
     if !dir.is_dir() || std::fs::read(&target).is_ok_and(|have| have == want) {
         return false;
@@ -1131,7 +1132,7 @@ pub(crate) fn unified_diff(before: &str, after: &str) -> String {
     let changed: Vec<usize> =
         out.iter().enumerate().filter(|(_, l)| l.starts_with('+') || l.starts_with('-')).map(|(i, _)| i).collect();
     if changed.is_empty() {
-        return if is_tr() { "Değişiklik yok.".into() } else { "No change.".into() };
+        return pick("No change.", "Değişiklik yok.").into();
     }
     let mut keep = vec![false; out.len()];
     for idx in changed {
@@ -1141,12 +1142,12 @@ pub(crate) fn unified_diff(before: &str, after: &str) -> String {
     }
     let mut result = String::new();
     if endings_change {
-        let note = match (now.0, is_tr()) {
-            (true, true) => "Satır sonları baştan sona CRLF olacak; \u{240D} bir CR'yi gösterir.",
-            (true, false) => "Line endings become CRLF throughout; \u{240D} marks a CR.",
-            (false, true) => "Satır sonları baştan sona LF olacak; \u{240D} bir CR'yi gösterir.",
-            (false, false) => "Line endings become LF throughout; \u{240D} marks a CR.",
-        };
+        let note = say!(
+            "Line endings become {ending} throughout; {mark} marks a CR.",
+            "Satır sonları baştan sona {ending} olacak; {mark} bir CR'yi gösterir.",
+            ending = if now.0 { "CRLF" } else { "LF" },
+            mark = '\u{240D}'
+        );
         result.push_str(&format!("@@ {note} @@\n"));
     }
     let mut gap = false;
@@ -1249,14 +1250,14 @@ mod tests {
     fn the_relay_is_told_the_language_only_when_it_changes() {
         let dir = std::env::temp_dir().join(format!("nobi-relay-lang-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
-        assert!(!write_relay_lang(&dir, true), "no relay folder, nothing written");
+        assert!(!write_relay_lang(&dir, "tr"), "no relay folder, nothing written");
         assert!(!dir.exists(), "and the folder is not made");
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join(RELAY_LANG);
-        assert!(write_relay_lang(&dir, true));
+        assert!(write_relay_lang(&dir, "tr"));
         assert_eq!(std::fs::read(&file).unwrap(), b"tr");
-        assert!(!write_relay_lang(&dir, true), "the same language is not written again");
-        assert!(write_relay_lang(&dir, false));
+        assert!(!write_relay_lang(&dir, "tr"), "the same language is not written again");
+        assert!(write_relay_lang(&dir, "en"));
         assert_eq!(std::fs::read(&file).unwrap(), b"en");
         let left: Vec<_> = std::fs::read_dir(&dir).unwrap().flatten().map(|e| e.file_name()).collect();
         assert_eq!(left, vec![std::ffi::OsString::from(RELAY_LANG)], "no temporary file stays behind");
@@ -1517,7 +1518,7 @@ mod tests {
             "{}",
             change.diff
         );
-        assert_eq!(unified_diff("a\r\nb\n", "a\r\nb\n"), if is_tr() { "Değişiklik yok." } else { "No change." });
+        assert_eq!(unified_diff("a\r\nb\n", "a\r\nb\n"), pick("No change.", "Değişiklik yok."));
     }
 
     #[test]

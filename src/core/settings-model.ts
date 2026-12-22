@@ -1,6 +1,8 @@
 // Preferences, mirroring src-tauri/src/settings.rs (camelCase). Rust sanitises
 // whatever it is sent and hands back what it kept.
 
+import type { LangPref } from "../i18n/core";
+
 export type RuleMode = "contains" | "prefix" | "exact" | "glob" | "regex";
 export type RuleAction = "allow" | "deny" | "ask" | "low" | "medium" | "high" | "critical";
 
@@ -37,8 +39,8 @@ export interface Hotkeys {
 
 export interface Settings {
   // General
-  /** "auto" follows the Windows display language (Turkish → tr, anything else → en). */
-  language: "auto" | "tr" | "en";
+  /** "auto" follows the system's language, as far as Nobi speaks it. */
+  language: LangPref;
   mascotTheme: import("./mascot-theme").MascotTheme;
   islandMedia: boolean;
   islandWeatherCity: string;
