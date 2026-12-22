@@ -143,9 +143,11 @@ yanked.
   (a server that is not the one it was), `phone` (answered from the phone after a moment), `write`,
   `hidden` (whitespace obfuscation),
   `deny-menu`, `batch`, `review` (a CRITICAL request behind a LOW one, and an edit to a file
-  another session just changed), `question`, `plan`, `overview`, `session`, `assistant`,
-  `compact`, `empty`, `tour`, `mascots` (every mascot side by side), `activities` (what the agent
-  does, in their hands), `reactions`, `languages`, `social` (the website's link preview), and
+  another session just changed: the one to try by hand), `question`, `plan`, `overview`, `agent`,
+  `recap`, `session` (`&turn` ends the turn, so the detail shows its summary), `assistant`, `launch`,
+  `compact` (`&edit` runs the live edit ticker), `empty`, `tour`, `mascots` (every mascot side by
+  side), `activities` (what the agent does, in their hands), `reactions`, `languages`, `social` (the
+  website's link preview), and
   `app-icon` and `installer-art` (the icons and the installers' pictures, which
   `scripts/gen-icons.mjs` and `scripts/installer-art.mjs` read from the page). `&theme=wolf` (or any other
   mascot) picks the mascot, `&media=1` fills the media card (`&media=art` with artwork),
@@ -251,12 +253,15 @@ src-tauri/src/
   redact.rs            secret masking for the history and notifications
   audit.rs             history: append, query, statistics, CSV/JSON export
   hooks.rs             ~/.claude/settings.json: preview, backup, install, removal
-  agent_hooks.rs       the same for Codex, Cursor and Gemini CLI
+  agent_hooks.rs       the same for Codex, Cursor, Gemini CLI, Qwen Code, Copilot CLI, Antigravity, Amp and OpenCode
+  launch.rs            a new Claude Code session in the user's own terminal
+  update.rs            looking for a new version and installing it, only when asked
   settings.rs          preferences, defaults and the limits they're clamped to
+  migrate.rs           what an install from before 3.0 left, brought over once
   contract.rs          tests only: the pages against Rust (commands, arguments, windows, copied values, tests/fixtures/)
   i18n.rs              the language of the texts Rust writes (locales/ has all but Turkish and English)
   widgets.rs · widgets/  media (SMTC, MPRIS, AppleScript), system load, weather
-  agenda.rs · assistant.rs · prompts.rs · buddy.rs
+  agenda.rs · assistant.rs · prompts.rs · buddy.rs · sounds.rs
   island.rs · quiet.rs · focus.rs · hotkeys.rs · tray.rs · x11.rs · mac_panel.rs · lib.rs
 src/
   ui/views.ts          island views, including the approval card
@@ -269,6 +274,7 @@ src/
   i18n/                i18n core and the island's strings
   settings/            the settings window, its tabs, strings and mock data
 website/               the website (GitHub Pages)
+dev/                   a page for drawing mascots (see below)
 scripts/               packaging, icons, screenshots, the license list, the invisible-character check
 ```
 
@@ -287,7 +293,9 @@ same springs, moods, reactions and things to hold.
    `src/style.css`), a line about it (`genel.trait.…` in `src/settings/i18n.ts`), a pose for
    `?demo=mascots` (`src/demo.ts`) and its tints for the website (`website/public/home-themes.css`).
 4. Look at it from 16 px in a session row up to the stage in Settings, turned away (three quick
-   clicks make it dizzy), asleep, and at a high risk. `npm run test:ts` draws it in every pose, with
+   clicks make it dizzy), asleep, and at a high risk. `npx vite --config dev/vite.preview.config.mjs`
+   serves a page with every mood at three sizes, slow motion and a timer for the drawing at
+   `http://127.0.0.1:1430/dev/baykus.html?skin=<id>` (`&bench`). `npm run test:ts` draws it in every pose, with
    the canvas calls Safari 14 knows and no others.
 
 ## The ground rules
@@ -516,7 +524,9 @@ like the rest of the project.
    `package-lock.json` too), in `[workspace.package]` in `Cargo.toml`, and in
    `src-tauri/tauri.conf.json`. Run `cargo check` so `Cargo.lock` follows.
 2. Move the **Unreleased** entries in `CHANGELOG.md` into a new `## [x.y.z] - YYYY-MM-DD` section
-   and update the comparison links at the bottom. If the privacy policy changed, `PRIVACY.md` and
+   and update the comparison links at the bottom. Say what is new in both readmes (the note under the
+   first picture) and on the website (`website/index.html`, `website/public/i18n.js`, the `?v=` of its
+   files). If the privacy policy changed, `PRIVACY.md` and
    `website/privacy.html` say the same, with the same date; once a release is code-signed, the
    signing-status notes in `README.md`, `README.tr.md`, `CODE_SIGNING_POLICY.md` and
    `website/code-signing.html` say from which version.

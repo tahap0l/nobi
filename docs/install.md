@@ -15,7 +15,7 @@ updating and uninstalling. A troubleshooting section is at the end.
 2. [Download and verify](#2-download-and-verify)
 3. [Install](#3-install)
 4. [First run and the setup wizard](#4-first-run-and-the-setup-wizard)
-5. [Connect Claude Code](#5-connect-claude-code) (and Codex, ChatGPT Work, Cursor, Gemini CLI and Qwen Code)
+5. [Connect Claude Code](#5-connect-claude-code) and [other agents](#other-agents-optional)
 6. [Try it](#6-try-it)
 7. [Suggested first settings](#7-suggested-first-settings)
 8. [Update](#8-update)
@@ -116,14 +116,15 @@ variables for your account**). **Settings → Claude Code** shows the file Nobi 
 `PreToolUse` matters more than it looks: it carries the questions and plans the island answers, and
 in the Claude desktop app — which never runs `PermissionRequest` — every approval. Leave it on.
 
-### Codex, ChatGPT Work, Cursor, Gemini CLI and Qwen Code (optional)
+### Other agents (optional)
 
 - **Codex and ChatGPT Work:** **Settings → ChatGPT → Connect…** writes Nobi's hooks into Codex's
   `hooks.json` (in `$CODEX_HOME`, or `~/.codex`) after the same kind of reviewed diff. Then review
   and trust the hooks in the ChatGPT desktop app under **Settings → Hooks** (if the list is empty,
   add a local project in the Codex view and refresh it), or with `/hooks` in the Codex CLI. Send a
-  message in a new local chat and run **Health check** to see it arrive. Work Cloud doesn't run
-  local hooks.
+  message in a new local chat and run **Health check** to see it arrive. If the tab says later that
+  the entries are out of date, choose **Update connection…** and trust the changed hooks again. Work
+  Cloud doesn't run local hooks.
 - **Cursor:** **Settings → Other agents → Connect…** writes `~/.cursor/hooks.json`. When Nobi
   gives no answer for a Cursor shell or MCP request — it is closed or paused, you handed the
   request back, or it timed out — Cursor asks you itself. Nobi registers its Cursor permission
@@ -145,7 +146,27 @@ in the Claude desktop app — which never runs `PermissionRequest` — every app
   own file for Copilot CLI (`~/.copilot/hooks/nobi.json`), an entry named `nobi` in Antigravity's
   `~/.gemini/config/hooks.json`, and a plugin file for Amp (`amp/plugins/nobi.ts`) and OpenCode
   (`opencode/plugins/nobi.js`) under `$XDG_CONFIG_HOME` or `~/.config`. These four follow each
-  tool's documentation and have not been run against a live install yet.
+  tool's documentation and have not been run against a live install yet, so an event may be missing
+  or named differently. Antigravity and Amp report no end of a session; like any quiet session, their
+  rows leave the island after the time set in **Settings → General → Drop quiet sessions from the
+  list** (45 minutes unless you change it).
+
+### Any other tool
+
+A tool that can run a command on its events can show its sessions too: put `--agent <name>` before
+the event name and pass the event's JSON on stdin, or nothing. The name is lowercase letters, digits
+or dashes, up to 24 characters; `claude`, `codex`, `cursor`, `chatgpt` and Nobi's own names are taken.
+Event names are Claude Code's (`SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`,
+`PermissionRequest`, `Notification`, `Stop`, `SessionEnd`), and an event without a `session_id` counts
+as one session per folder. Such a tool is only shown: the relay never waits for it, its permission
+requests get no card and no answer (the island says it asks in its own window), and each one goes in
+the history as "left to the agent". To try it from a terminal:
+
+```bash
+echo '{"cwd":"/tmp/demo","prompt":"hello"}' | nobi-hook --agent my-tool UserPromptSubmit
+```
+
+**Settings → Other agents** shows the whole command, with the relay's path on your computer.
 
 ## 6. Try it
 
@@ -312,6 +333,7 @@ If you set up the ChatGPT Web bridge, remove its extension in `chrome://extensio
 | Cursor hooks | `%USERPROFILE%\.cursor\hooks.json` (backups: `hooks.json.bak-*`) |
 | Gemini CLI hooks | `%GEMINI_CLI_HOME%\.gemini\settings.json`, or `%USERPROFILE%\.gemini\settings.json` (backups: `settings.json.bak-*`) |
 | Qwen Code hooks | `%QWEN_HOME%\settings.json`, or `%USERPROFILE%\.qwen\settings.json` (backups: `settings.json.bak-*`) |
+| Copilot CLI, Antigravity, Amp and OpenCode | the files named under [Other agents](#other-agents-optional) |
 
 The buttons on **Settings → About** show these files in File Explorer.
 
@@ -499,8 +521,8 @@ On a Mac: install the Xcode Command Line Tools (`xcode-select --install`), Rust 
 targets (`rustup target add aarch64-apple-darwin x86_64-apple-darwin`) and Node.js 22.12 or newer,
 then `npm ci`, `npm test` and `npm run pack:mac` (→ `release/Nobi-<version>-macos-universal.dmg`).
 
-On Linux: Rust, Node.js 22.12 or newer and the development packages listed in the
-[README](../README.md#build-from-source), then `npm ci`, `npm test` and `npm run pack:linux`.
+On Linux: Rust, Node.js 22.12 or newer and the development packages listed in
+[CONTRIBUTING.md](../CONTRIBUTING.md#setting-up), then `npm ci`, `npm test` and `npm run pack:linux`.
 
 Build the app with these scripts, or with `npm run tauri build`. A plain `cargo build --release`
 makes a development build that loads its pages from a dev server at `http://localhost:1420` and,
@@ -639,6 +661,7 @@ fail-closed — blocks every shell and MCP command.
 | Codex and Cursor hooks | `$CODEX_HOME/hooks.json` or `~/.codex/hooks.json`; `~/.cursor/hooks.json` (backups: `hooks.json.bak-*`) |
 | Gemini CLI hooks | `$GEMINI_CLI_HOME/.gemini/settings.json` or `~/.gemini/settings.json` (backups: `settings.json.bak-*`) |
 | Qwen Code hooks | `$QWEN_HOME/settings.json` or `~/.qwen/settings.json` (backups: `settings.json.bak-*`) |
+| Copilot CLI, Antigravity, Amp and OpenCode | the files named under [Other agents](#other-agents-optional) |
 
 Finder hides `~/Library`: choose **Go → Go to Folder…** (⇧⌘G) and paste the path, or use the
 buttons on **Settings → About**.
@@ -803,6 +826,7 @@ command.
 | Start at login | `~/.config/autostart/Nobi.desktop` |
 | The app (`.deb`) | `/usr/bin/nobi` |
 | Claude Code, Codex, Cursor, Gemini CLI and Qwen Code hooks | `~/.claude/settings.json`, `$CODEX_HOME/hooks.json` or `~/.codex/hooks.json`, `~/.cursor/hooks.json`, `$GEMINI_CLI_HOME/.gemini/settings.json` or `~/.gemini/settings.json`, `$QWEN_HOME/settings.json` or `~/.qwen/settings.json` |
+| Copilot CLI, Antigravity, Amp and OpenCode | the files named under [Other agents](#other-agents-optional) |
 
 ### Troubleshooting on Linux
 

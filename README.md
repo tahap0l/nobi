@@ -35,9 +35,9 @@ to. The card on the island at the top of your screen shows what would run, how r
 why, so you can decide without hunting for the right terminal. When nothing needs you, it folds away.
 
 > [!NOTE]
-> **New in 4.2** — the card introduces the packages an agent wants to install, says when an MCP server
-> is not the one you allowed before, and can find you on your phone. Tunnels, other people's
-> registries and switched-off certificate checks no longer pass as LOW. [What changed](CHANGELOG.md)
+> **New in 4.3** — seven more mascots, and all fourteen show what the agent is doing. Nobi speaks
+> seventeen languages now, tells you when a new version is out, and has a new icon.
+> [What changed](CHANGELOG.md)
 
 | Agent | Shown on the island | Answered from the island |
 | --- | --- | --- |
@@ -311,7 +311,7 @@ cards; a permission request opens the approval card first.
 
 - **Five island tabs.** **Media** (with the focus timer), **Agenda**, **Calendar**, **Weather** and
   **System**: click a tab, or scroll or swipe through the cards. Browse weeks with the calendar
-  arrows and see the selected city's conditions and temperature in a table.
+  arrows.
 - **Media and focus.** The player shows what is playing, with the artwork blurred behind the card,
   a live time bar you can click to seek, and play, pause, next and previous. It follows the system
   media controls on Windows (Spotify, browsers…), Spotify and Music on macOS, and every MPRIS player
@@ -474,18 +474,10 @@ and Cursor use the same relay through their own hooks.
 
 ## Install
 
-> [!TIP]
-> The [installation guide](docs/install.md) goes through every step in detail, plus updating,
-> uninstalling and troubleshooting.
-
 Nobi runs on **Windows 10 and 11** (64-bit), on **macOS 11 or later** (Apple silicon and
 Intel) and on **Linux** (x86-64, X11 or Wayland). It needs [Claude Code](https://code.claude.com/docs/en/overview)
 running on the same system — Claude Code inside WSL or a container keeps its settings elsewhere
 and isn't covered.
-
-Below, `x.y.z` stands for the version you download. Each release also carries every file without
-the version in its name (`Nobi-setup.exe`, `Nobi-macos-universal.dmg`, `Nobi-linux-amd64.deb`,
-`Nobi-linux-amd64.AppImage`), listed in `SHA256SUMS.txt` too.
 
 | System | Download | Then |
 | --- | --- | --- |
@@ -494,86 +486,25 @@ the version in its name (`Nobi-setup.exe`, `Nobi-macos-universal.dmg`, `Nobi-lin
 | **Linux** x86-64: Debian, Ubuntu, Mint… | `Nobi-x.y.z-linux-amd64.deb` | `sudo apt install ./Nobi-x.y.z-linux-amd64.deb` |
 | **Linux** x86-64: any distribution | `Nobi-x.y.z-linux-amd64.AppImage` | `chmod +x Nobi-*.AppImage`, then run it. |
 
-Check each download against the release's `SHA256SUMS.txt` first: the steps for each system below
-show how.
+1. **Download** the file for your system and `SHA256SUMS.txt` from the
+   [latest release](https://github.com/tahap0l/nobi/releases/latest). `x.y.z` is its version; every
+   file is there without the version in its name too (`Nobi-setup.exe`…).
+2. **Check it.** The value you get has to be the one `SHA256SUMS.txt` gives for that file:
 
-### Windows
+   | System | Command |
+   | --- | --- |
+   | Windows, in PowerShell | `Get-FileHash .\Nobi*setup.exe -Algorithm SHA256` |
+   | macOS | `shasum -a 256 Nobi*macos-universal.dmg` |
+   | Linux | `sha256sum --check --ignore-missing SHA256SUMS.txt`, which says `OK` |
 
-The Microsoft Edge WebView2 runtime is part of Windows 11 and current Windows 10; the installer
-fetches it if it's missing.
+3. **Open it.** Releases are neither code-signed nor notarized by Apple yet, so the first time you
+   have to insist: on Windows **More info → Run anyway**; on a Mac **Done**, then **System Settings →
+   Privacy & Security → Open Anyway**.
 
-1. Download `Nobi-x.y.z-setup.exe` and `SHA256SUMS.txt` from the
-   [latest release](https://github.com/tahap0l/nobi/releases/latest).
-2. Check that the installer is the one that was published:
-
-   ```powershell
-   Get-FileHash .\Nobi*setup.exe -Algorithm SHA256
-   Get-Content .\SHA256SUMS.txt
-   ```
-
-   The two hashes must be identical (upper or lower case doesn't matter).
-3. Run the installer. It installs for your Windows account only, into `%LOCALAPPDATA%\Nobi`,
-   and needs no administrator rights. It speaks your Windows's language where Nobi does, and
-   English everywhere else. Add `/S` for a silent install.
-
-> [!NOTE]
-> **"Windows protected your PC"?** Releases aren't code-signed yet, so a new installer has no
-> SmartScreen reputation. Once you've checked the hash, choose **More info → Run anyway**. Signed
-> releases are on the [roadmap](#roadmap).
-
-### macOS
-
-1. Download `Nobi-x.y.z-macos-universal.dmg` and `SHA256SUMS.txt` from the
-   [latest release](https://github.com/tahap0l/nobi/releases/latest).
-2. Check the disk image in Terminal:
-
-   ```sh
-   shasum -a 256 ~/Downloads/Nobi-x.y.z-macos-universal.dmg
-   cat ~/Downloads/SHA256SUMS.txt
-   ```
-
-3. Open the disk image and drag the owl into **Applications**. (On disk it is
-   `/Applications/Nobi.app`.)
-4. Open it from Applications. The app isn't notarized by Apple yet, so the first time macOS
-   refuses: choose **Done**, then go to **System Settings → Privacy & Security**, scroll to the
-   line saying the app was blocked and click **Open Anyway**. (On macOS 14 and earlier,
-   Control-click the app → **Open** → **Open** works too.)
-
-Nobi lives in the menu bar, with no Dock icon. The [installation guide](docs/install.md#macos)
-has the details.
-
-### Linux
-
-Nobi runs on X11 and, through XWayland, on Wayland desktops (GNOME, KDE Plasma, Xfce,
-Cinnamon…). It needs WebKitGTK 4.1, which current Ubuntu, Debian, Fedora and Arch ship, and — on
-X11 — a compositing window manager, because the island is a transparent window. GNOME, KDE Plasma
-and Cinnamon composite by themselves; on Xfce turn on **Window Manager Tweaks → Compositor**, and
-on a bare window manager run a compositor such as `picom`. Without one, Nobi cuts its window
-down to the island (square corners, no shadow) and the desktop mascot's down to the mascot and a
-narrow edge around it; a compositor gives both their full look.
-
-1. Download `Nobi-x.y.z-linux-amd64.deb` (Debian, Ubuntu, Mint…) or
-   `Nobi-x.y.z-linux-amd64.AppImage` (any distribution) and `SHA256SUMS.txt` from the
-   [latest release](https://github.com/tahap0l/nobi/releases/latest).
-2. Check the download (each file you downloaded must say `OK`):
-
-   ```sh
-   sha256sum --check --ignore-missing SHA256SUMS.txt
-   ```
-
-3. Install the package with `sudo apt install ./Nobi-x.y.z-linux-amd64.deb`, or make the
-   AppImage executable (`chmod +x Nobi-*.AppImage`) and run it.
-
-Nobi lives in the system tray. On GNOME the tray needs the *AppIndicator* extension (Ubuntu has
-it already). The relay's socket is `~/.local/state/nobi/nobi.sock`, settings are in
-`~/.config/nobi`, the history in `~/.local/share/nobi`.
-
-On a **Wayland** session (the default on current Ubuntu, Fedora and KDE Plasma) Nobi's window
-runs on XWayland, and three things only see X11 windows: global shortcuts work only while an X11
-window has the focus, **Go to window** can't find terminals that run natively on Wayland (it opens
-the session's folder instead), and quiet in full screen doesn't notice native Wayland apps.
-Programs Nobi opens for you — links, VS Code, the file manager — still start natively on
-Wayland. The [installation guide](docs/install.md#linux) has the details.
+The [installation guide](docs/install.md) goes through every step on
+[Windows](docs/install.md#3-install), [macOS](docs/install.md#macos) and
+[Linux](docs/install.md#linux) (the compositor, the tray and Wayland included), and covers updating,
+uninstalling, troubleshooting and [building from source](docs/install.md#12-build-from-source).
 
 > [!IMPORTANT]
 > **On Linux, HIGH and CRITICAL requests are approved in the terminal.** X11 lets any program
@@ -581,151 +512,28 @@ Wayland. The [installation guide](docs/install.md#linux) has the details.
 > the island approves only LOW and MEDIUM requests there. A HIGH or CRITICAL card says why and
 > offers **Hand to terminal** (**Hand to Cursor** for a Cursor request) and **Deny**.
 
-### Build from source
-
-You need [Rust](https://rustup.rs) with the MSVC toolchain, Node.js 22.12 or newer, and the
-[Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with the
-"Desktop development with C++" workload.
-
-```powershell
-git clone https://github.com/tahap0l/nobi.git
-cd nobi
-npm ci
-npm test         # builds the relay, then the Rust tests: risk engine, rules, relay, history…
-npm run pack     # → release\Nobi-<version>-setup.exe
-```
-
-On a Mac you need the Xcode Command Line Tools (`xcode-select --install`), Rust with both Apple
-targets (`rustup target add aarch64-apple-darwin x86_64-apple-darwin`) and Node.js 22.12 or newer;
-`npm run pack:mac` builds `release/Nobi-<version>-macos-universal.dmg`.
-
-On Linux you need Rust, Node.js 22.12 or newer and the WebKitGTK development packages
-(`sudo apt install libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxi-dev libxdo-dev libdbus-1-dev libssl-dev`
-on Debian and Ubuntu); `npm run pack:linux` builds the `.deb` and the AppImage. The AppImage
-carries the GStreamer plugins installed on the build machine, so install
-`gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-pulseaudio gstreamer1.0-alsa`
-and `patchelf` first, or its sounds won't play.
-
 ## First run
 
-Start Nobi from the Start menu (on a Mac, from Applications). The owl says hello at the top of
-the screen — on a Mac just below the menu bar — then the island folds away and Nobi keeps watch
-from the notification area (the menu bar on a Mac). On the very first launch a short
-welcome wizard opens as well: pick a language, connect Claude Code, run a health check, set the
-safety basics, done. You can skip it — everything in it is also in Settings.
-
-Nobi can only see Claude Code once its hooks are in `~/.claude/settings.json` (or in
-`$CLAUDE_CONFIG_DIR/settings.json`, if you keep Claude Code's settings in a folder of your own and
-Nobi sees that variable too; **Settings → Claude Code** shows which file it uses). The wizard's
-**Connect** step — or **Settings → Claude Code → Install hooks…** at any time — adds them the
-careful way:
-
-- you see the exact change as a diff before anything is written;
-- a dated backup is saved next to the file first (`settings.json.bak-YYYYMMDD-HHMMSS`);
-- your other settings and every other tool's hooks stay exactly as they were;
-- a hook whose program is Nobi's relay counts as Nobi's, so give a command of your own a hook
-  entry of its own, which updates and removal keep, rather than adding it after the relay's;
-  Nobi's status line keeps your `padding` and any other key you set on it;
-- nothing is written until you click, and if the file changes between the preview and your click,
-  Nobi refuses and shows you a fresh diff.
+The owl says hello at the top of the screen, then the island folds away and Nobi keeps watch from
+the notification area (the menu bar on a Mac, the system tray on Linux). On the very first launch a
+short welcome wizard opens as well: pick a mascot and a language, connect Claude Code, run a health
+check, set the safety basics, done. You can skip it — everything in it is also in Settings.
 
 <p align="center">
   <img src="docs/media/en/wizard.png" width="720" alt="The welcome wizard that opens on first launch: five steps (Welcome, Connect, Health check, Safety, Done), the language choice and the fourteen mascots to pick from">
 </p>
 
-Then press **Health check** in **Settings → Claude Code**: it runs the relay exactly the way
-Claude Code would and times a ping through it. Claude Code reads hooks when a session
-starts, so restart any session that was already running.
+Nobi sees Claude Code through hooks in `~/.claude/settings.json`. The wizard's **Connect** step — or
+**Settings → Claude Code → Install hooks…** at any time — adds them the careful way: you see the exact
+change as a diff, a dated backup is saved first, your other settings and every other tool's hooks stay
+exactly as they were, and nothing is written until you click. Then press **Health check**, which runs
+the relay the way Claude Code would, and restart any session that was already running: Claude Code
+reads hooks when a session starts.
 
-Claude Code is not the only agent Nobi can show. Open the one you use:
-
-<details>
-<summary><b>ChatGPT Work, Codex and Cursor</b></summary>
-
-Open **Settings → ChatGPT** to connect local ChatGPT Work and Codex, or **Settings → Other agents**
-for Cursor and the agents that are only shown. Choose **Connect…**, review the settings-file diff and
-confirm. In ChatGPT desktop, review and trust the Nobi hooks in **Settings → Hooks**. If the list
-is empty, add a local project in the Codex view and refresh it. In the Codex CLI, use `/hooks`.
-**Health check**
-shows the relay test and the last event received from Codex separately. If Windows reports outdated
-entries, choose **Update connection…** and review the changed hooks in ChatGPT or Codex. Send a
-message in a new local chat and rerun **Health check** to verify delivery. Work Cloud does not run
-local hooks. Local Work and Codex prompt submissions and supported permission requests use the same
-hooks. Cursor prompt submissions and shell/MCP requests are tracked. When Nobi gives no answer for a
-Cursor request (it is closed or paused, you handed the request back, or it timed out), Cursor asks
-you itself; only a relay that can't run at all makes Cursor block the command, because its
-permission hooks are fail-closed. Prompt text is shown in the timeline, but the agent hooks cannot
-rewrite it before the agent receives it.
-
-</details>
-
-<details>
-<summary><b>Gemini CLI (shown only)</b></summary>
-
-**Gemini CLI** connects the same way, through its own `settings.json` (in `~/.gemini`, or in the
-`.gemini` folder inside `$GEMINI_CLI_HOME`): Nobi adds a hook named `nobi` to the session, prompt,
-tool, compression and notification events and leaves every other setting as it is. A file with
-comments in it is left alone — add the entries by hand then. Gemini CLI's sessions, prompts and
-tool calls show on the island; when Gemini asks you to approve something in its own window, the
-island says so and the request goes in the history as left to Gemini. Nobi never answers for
-Gemini CLI: its hooks always get "no decision" and never wait for the app. Gemini CLI reads its
-hooks when it starts, and `/hooks` lists them.
-
-</details>
-
-<details>
-<summary><b>Qwen Code (shown only)</b></summary>
-
-**Qwen Code** connects the same way, through its own `settings.json` (in `~/.qwen`, or in the
-folder `QWEN_HOME` names when it is set to an absolute path): review the diff and confirm, and Nobi
-saves a dated backup, then adds only its own hook entries. A file with comments in it is left
-alone — add the entries by hand then. Qwen Code's sessions, prompts and tool calls show on the
-island; when Qwen asks for permission, the island says so, the request goes in the history as left
-to Qwen, and you approve it in Qwen's own window. Nobi never answers for Qwen Code: its hooks never
-wait for the app and get no decision — the relay stays silent. If hooks are switched off in Qwen
-Code (its `disableAllHooks` setting), nothing reaches the island. The integration follows Qwen
-Code's official documentation and source; it has not been run against a live Qwen Code yet.
-
-</details>
-
-<details>
-<summary><b>Copilot CLI, Antigravity, Amp and OpenCode (shown only)</b></summary>
-
-Each connects from **Settings → Other agents** after the same reviewed preview, and each is shown
-only: its hooks never wait for the app and get no decision.
-
-| Agent | What Nobi writes |
-| --- | --- |
-| **Copilot CLI** | its own file, `~/.copilot/hooks/nobi.json` |
-| **Antigravity** | an entry named `nobi` in `~/.gemini/config/hooks.json` |
-| **Amp** | a plugin, `nobi.ts`, in `amp/plugins` under `$XDG_CONFIG_HOME` or `~/.config` |
-| **OpenCode** | a plugin, `nobi.js`, in `opencode/plugins` under the same folder |
-
-All four follow each tool's documentation and have not been run against a live install yet, so
-an event may be missing or named differently in practice. Antigravity and Amp report no end of a
-session; like any quiet session, their rows leave the island after the time set in **Settings →
-General → Drop quiet sessions from the list** (45 minutes unless you change it).
-
-</details>
-
-<details>
-<summary><b>Any other tool, with <code>--agent</code> (shown only)</b></summary>
-
-**Any other tool** (Settings → Other agents) that can run a command on its events can show its
-sessions too: put `--agent <name>` before the event name and pass the event's JSON on stdin, or
-nothing. The name is lowercase letters, digits or dashes, up to 24 characters; `claude`, `codex`,
-`cursor`, `chatgpt` and Nobi's own names are taken. Event names are Claude Code's
-(`SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PermissionRequest`,
-`Notification`, `Stop`, `SessionEnd`), and an event without a `session_id` counts as one session per
-folder. Such a tool is only shown: the relay never waits for it, its permission requests get no
-card and no answer (the island says it asks in its own window), and each one goes in the history
-as "left to the agent". To try it from a terminal:
-
-```bash
-echo '{"cwd":"/tmp/demo","prompt":"hello"}' | nobi-hook --agent my-tool UserPromptSubmit
-```
-
-</details>
+ChatGPT Work and Codex connect in **Settings → ChatGPT**, and Cursor, Gemini CLI, Qwen Code, Copilot
+CLI, Antigravity, Amp and OpenCode in **Settings → Other agents**, each after the same reviewed diff.
+The guide says [what each of them shows](docs/install.md#other-agents-optional) and how
+[any other tool](docs/install.md#any-other-tool) can show its sessions.
 
 ## Using it
 
@@ -850,7 +658,7 @@ timeline. A hidden island costs next to nothing: the animation loop stops and th
 | 🔴 **CRITICAL** | Irreversible, or a classic attack shape. A longer hold. | `curl … \| bash`, `irm … \| iex`, `bash -i >& /dev/tcp/…`, `powershell -enc …`, `Set-MpPreference -DisableRealtimeMonitoring $true`, `vssadmin delete shadows`, `rm -rf ~`, `gh repo delete`, writing `~/.claude/settings.json`, reading a secret and sending it out in the same request |
 
 On Linux, HIGH and CRITICAL requests are approved in the terminal instead of with a hold (see
-[Linux](#linux)). The levels are named in the language Nobi speaks: DÜŞÜK, ORTA, YÜKSEK and KRİTİK
+[Install](#install)). The levels are named in the language Nobi speaks: DÜŞÜK, ORTA, YÜKSEK and KRİTİK
 in Turkish.
 
 <details>
@@ -1082,7 +890,7 @@ the most frequent projects, findings and tools, and export everything that match
 The CSV uses a comma, or a semicolon for spreadsheets in languages that expect one (Turkish Excel,
 for example), and is safe to open: cells that would be read as formulas are defused.
 
-The history lives in `audit.jsonl` in Nobi's data folder (see [Development](#development)),
+The history lives in `audit.jsonl` in [Nobi's data folder](docs/install.md#10-where-things-live),
 rolls over to `audit.1.jsonl` at 10 MB (adjustable), and can be switched off or cleared in
 **Settings → History**. A damaged line is skipped, never the whole file, and on macOS and Linux
 only your account can read it — except on a file system without Unix permissions (FAT, exFAT, some
@@ -1185,19 +993,6 @@ relay can't run at all — see [Uninstall](#uninstall).
 </details>
 
 <details>
-<summary><b>What happens when I uninstall it?</b></summary>
-
-On Windows the uninstaller runs `nobi.exe --remove-hooks`, which removes Nobi's own entries from
-`~/.claude/settings.json`, from Codex's and Cursor's `hooks.json`, from Gemini CLI's and Qwen
-Code's `settings.json` and from Antigravity's `hooks.json`, and deletes the files that are Nobi's
-alone (Copilot CLI's `nobi.json`, the Amp and OpenCode plugins) — each with a dated backup next to
-it — and touches nothing else. On a Mac
-and on Linux there is no uninstaller that can do it for you, so run the same command (or remove the
-connections in Settings) before you delete the app. See [Uninstall](#uninstall).
-
-</details>
-
-<details>
 <summary><b>Does it run on macOS? Linux?</b></summary>
 
 Both, yes. On macOS 11 or later the island sits below the menu bar as a panel that never steals
@@ -1264,172 +1059,33 @@ an edit, Nobi leaves them to the app; Claude's questions and the plan still come
 
 ## Uninstall
 
-Nobi's hooks live in other programs' settings files: `~/.claude/settings.json` for Claude Code, and
-— if you connected them — Codex's `hooks.json` (in `$CODEX_HOME`, or `~/.codex`),
-`~/.cursor/hooks.json`, Gemini CLI's `settings.json` (in `$GEMINI_CLI_HOME/.gemini`, or
-`~/.gemini`), Qwen Code's `settings.json` (in `$QWEN_HOME`, or `~/.qwen`) and Antigravity's
-`~/.gemini/config/hooks.json`. For Copilot CLI, Amp and OpenCode it is a file of Nobi's own in the
-tool's folder: `~/.copilot/hooks/nobi.json` (in `$COPILOT_HOME` when that is set), `amp/plugins/nobi.ts`
-and `opencode/plugins/nobi.js` (both under `$XDG_CONFIG_HOME`, or `~/.config`).
-
 > [!WARNING]
-> Take these hooks out before the app goes. While the relay is still in place, a forgotten hook
-> does no harm: Claude Code and Codex ask as they always did, Cursor asks you itself, and Gemini CLI
-> and Qwen Code carry on. Once the relay is deleted, though, Claude Code reports a hook error on
-> every step (Gemini CLI a warning), and Cursor — whose permission hooks Nobi registers
-> fail-closed — blocks every shell and MCP command until its entries are removed.
+> Nobi's hooks live in the agents' own settings files. Take them out before the app goes: once the
+> relay is deleted, Claude Code reports a hook error on every step, and Cursor blocks every shell and
+> MCP command until its entries are removed.
 
-`nobi --remove-hooks` removes only Nobi's own entries from those files and deletes the three files
-that are Nobi's alone, leaves every other setting and every other tool's hooks alone, and saves a
-dated backup next to each file (`settings.json.bak-…`, `hooks.json.bak-…`, `nobi.json.bak-…`). A
-file under one of Nobi's names that Nobi didn't write stays where it is. It shows no diff — it is
-the uninstaller's command — but in a terminal on macOS and Linux it prints one line per file, and it
-exits with status 1 if a file couldn't be cleaned. On Windows it has no console: what it removed, or
-couldn't, goes to `%LOCALAPPDATA%\Nobi\nobi.log`, and the uninstaller reads the exit status. (If an
-agent asks to run it, Nobi scores it CRITICAL: only you should.) To review each change instead, use
-**Settings → Claude Code → Remove…**, **Settings → ChatGPT → Remove connection…** and **Settings →
-Other agents → Remove connection…**.
+| System | What to do |
+| --- | --- |
+| **Windows** | **Settings → Apps → Installed apps → Nobi → Uninstall**. The uninstaller takes the hooks out too. |
+| **macOS** | Run `/Applications/Nobi.app/Contents/MacOS/nobi --remove-hooks` in Terminal, quit Nobi from the menu bar and move it from Applications to the Bin. |
+| **Linux** | Run `nobi --remove-hooks` (the AppImage takes the same option), quit Nobi from the tray, then `sudo apt remove nobi`, or delete the AppImage. |
 
-### Windows
-
-Open **Settings → Apps → Installed apps** (**Apps & features** on Windows 10), find **Nobi**
-and choose **Uninstall**. The uninstaller:
-
-1. asks you to close Nobi if it is running — **Cancel** there leaves everything as it was;
-2. runs `nobi.exe --remove-hooks` (above) on the files of every agent you connected;
-3. removes the app, the relay (`%LOCALAPPDATA%\Nobi\bin`), the log, **Start with Windows** and,
-   if you set up the [ChatGPT Web bridge](integrations/chatgpt-web/README.md), its registration with
-   Chrome and Edge (the extension itself you remove in the browser).
-
-If removing the hooks fails, the relay and the log stay where they are, so the agents you connected
-keep working, and a message says which entries to delete by hand.
-
-Your preferences and agenda (`%APPDATA%\Nobi`) and history (`%LOCALAPPDATA%\Nobi\audit.jsonl`)
-stay, so a reinstall picks up where you left off. Tick **Delete the application data** in the
-uninstaller to remove them too, with what a version before 3.0 left. Installing another version of
-Nobi over the current one is an update, not an uninstall: hooks, **Start with Windows** and data
-all stay ([details](docs/install.md#8-update)).
-
-### macOS
-
-1. In Terminal, run `/Applications/Nobi.app/Contents/MacOS/nobi --remove-hooks` — or remove
-   each connection in Settings, as above.
-2. If **Start at login** is on, switch it off in **Settings → General**.
-3. Quit Nobi from the menu bar and move it from Applications to the Bin.
-
-Your preferences, agenda, history and the relay stay in `~/Library/Application Support/Nobi`;
-delete that folder to remove them.
-
-### Linux
-
-1. Run `nobi --remove-hooks` (`.deb`), or `./Nobi-x.y.z-linux-amd64.AppImage --remove-hooks`
-   — or remove each connection in Settings, as above.
-2. If **Start at login** is on, switch it off in **Settings → General**
-   (it is `~/.config/autostart/Nobi.desktop`).
-3. Quit Nobi from the tray, then `sudo apt remove nobi`, or delete the AppImage. The package
-   manager runs as root and can't take the hooks out of your home folder, which is why step 1
-   comes first.
-
-Settings and the agenda stay in `~/.config/nobi`, history, log and the relay in
-`~/.local/share/nobi`, the socket's folder in `~/.local/state/nobi`, the window's WebView data in
-`~/.local/share/io.github.tahap0l.nobi`; delete all four to remove every trace.
+`--remove-hooks` removes only Nobi's own entries, each file after a dated backup, and leaves every
+other setting and every other tool's hooks alone. To review each change instead, remove the
+connections in Settings first. Your settings, agenda and history stay on your computer; the guide says
+where they are and how to remove them as well: [Windows](docs/install.md#9-uninstall),
+[macOS](docs/install.md#uninstall), [Linux](docs/install.md#uninstall-1).
 
 ## Development
 
 ```powershell
-npm run dev          # builds the relay (needs Rust), then the UI alone in a browser, with demo data
-npx vite             # the same browser preview without building the relay: no Rust needed
+npm run dev          # the UI alone in a browser, with demo data
 npm run tauri dev    # the real app, with live reload
-npm test             # Rust tests
-npm run lint         # clippy (warnings are errors) and the TypeScript typecheck
-npm run pack         # the Windows installer, into release\
-npm run pack:store:offline # Store-path Windows installer, into release/store\ (unsigned)
-npm run pack:mac     # the macOS disk image (universal), into release/
-npm run pack:linux   # the .deb and the AppImage, into release/
+npm test             # the Rust tests; npm run test:ts has the front end's
 ```
 
-<details>
-<summary><b>Demo pages on the dev server</b></summary>
-
-- `http://127.0.0.1:1420/?demo=critical` shows the island with fake sessions and requests. Other
-  demos: `low`, `medium`, `package`, `mcp`, `phone`, `write`, `hidden`, `deny-menu`, `batch`, `review`, `question`, `plan`,
-  `overview`, `session`, `assistant`, `launch`, `compact`, `empty`, `tour`, `mascots`, `activities`,
-  `reactions`, `installer-art`. Add `&theme=wolf` (or another mascot) to see it on the island.
-- `http://127.0.0.1:1420/?demo=review&lang=en` is the one to try by hand: three sessions, a LOW
-  request in front and a CRITICAL one third in the queue, and an edit to a file another session
-  changed 42 seconds ago. Nothing in it is real: no file, command, key or agent.
-- `http://127.0.0.1:1420/?demo=session&turn` opens the session detail with its turn ended, so the
-  **Last turn** row shows the turn's summary.
-- `http://127.0.0.1:1420/settings.html?tab=kurallar` opens Settings with mock data. Tabs:
-  `genel`, `claude`, `chatgpt`, `ajanlar`, `prompts`, `guvenlik`, `kurallar`, `bildirimler`,
-  `gecmis`, `hakkinda`, plus `hosgeldin` for the welcome wizard. `tab=guvenlik&phone=on` shows a
-  connected phone, `&phone=pairing` one that waits for its code.
-- Add `&lang=en` or `&lang=tr` to pick the language. In Settings, `&platform=macos` or
-  `&platform=linux` shows the Mac or Linux wording.
-- In the browser console, `nobi.inject({ … })` feeds the island a fake hook event.
-
-</details>
-
-<details>
-<summary><b>Project layout</b></summary>
-
-```text
-hook/                  nobi-hook — the relay every connected agent runs on every hook event
-  src/win.rs · mac.rs · linux.rs   named pipe (Windows) / Unix socket (macOS, Linux), parent-process chain
-  src/browser.rs       the ChatGPT Web bridge's native-messaging host
-src-tauri/src/
-  risk.rs · risk/      risk engine, categories and the reading of shell commands (+ tests)
-  rules.rs             user rules, project trust, session grants (+ tests)
-  packages.rs          the package check: npm, PyPI, crates.io and OSV, once switched on
-  mcp.rs               whether an MCP server is still the one the user allowed
-  phone.rs             approvals from the phone, through the user's own Telegram bot
-  pipe.rs              relay server and approval decisions
-  pipe/                named_pipe.rs (Windows) · unix_socket.rs (macOS, Linux)
-  audit.rs             history, statistics, CSV/JSON export (+ tests)
-  redact.rs            secret masking for the history and notifications
-  inputguard.rs        physical-click guard
-  inputguard/          raw_input.rs (Windows Raw Input) · appkit.rs (macOS event source) · x11.rs (XInput2)
-  hooks.rs             ~/.claude/settings.json install and removal (diff + backup)
-  agent_hooks.rs       the same for Codex, Cursor, Gemini CLI, Qwen Code, Copilot CLI, Antigravity, Amp and OpenCode
-  sounds.rs            the user's own sound files
-  update.rs            looking for a new version and installing it, only when asked
-  settings.rs          preferences and their limits
-  island.rs            the transparent, click-through island window
-  sys.rs               small per-OS helpers: clock, language, full screen, home folder
-  widgets.rs · widgets/  media, system load and weather for the island's cards
-  launch.rs            a new Claude Code session in the user's terminal
-  agenda.rs · assistant.rs · buddy.rs · prompts.rs
-  quiet.rs · focus.rs · hotkeys.rs · tray.rs · i18n.rs · x11.rs · mac_panel.rs
-src/
-  baykus/              the mascots, their greeting and mini heads (Canvas 2D)
-  island/              state machine, hook events, geometry
-  ui/                  island views, including the approval card
-  core/                state, bridge to Rust, sounds
-  buddy/               the desktop mascot
-  settings/            the settings window
-  i18n/                Turkish and English strings, and a file for each other language
-scripts/               installer packaging, icon generator, screenshots, checks
-```
-
-</details>
-
-| What | Windows | macOS | Linux |
-| --- | --- | --- | --- |
-| Preferences, agenda | `%APPDATA%\Nobi\` | `~/Library/Application Support/Nobi/` | `~/.config/nobi/` |
-| History | `%LOCALAPPDATA%\Nobi\audit.jsonl` (+ `audit.1.jsonl`) | `~/Library/Application Support/Nobi/audit.jsonl` | `~/.local/share/nobi/audit.jsonl` |
-| MCP servers as you allowed them | `%LOCALAPPDATA%\Nobi\mcp-servers.json` | `~/Library/Application Support/Nobi/mcp-servers.json` | `~/.local/share/nobi/mcp-servers.json` |
-| Log | `%LOCALAPPDATA%\Nobi\nobi.log` | `~/Library/Application Support/Nobi/nobi.log` | `~/.local/share/nobi/nobi.log` |
-| Relay | `%LOCALAPPDATA%\Nobi\bin\nobi-hook.exe` | `~/Library/Application Support/Nobi/bin/nobi-hook` | `~/.local/share/nobi/bin/nobi-hook` |
-| Claude Code hooks | `%USERPROFILE%\.claude\settings.json` | `~/.claude/settings.json` | `~/.claude/settings.json` |
-
-Backups of the Claude Code settings sit next to them as `settings.json.bak-*`; Codex's and Cursor's
-as `hooks.json.bak-*`, Gemini CLI's as `settings.json.bak-*` in its `.gemini` folder, Qwen Code's as
-`settings.json.bak-*` next to its `settings.json`, and the same way for Copilot CLI's `nobi.json`,
-Antigravity's `hooks.json` and the Amp and OpenCode plugins. On Linux, `$XDG_CONFIG_HOME` and
-`$XDG_DATA_HOME` move the first two folders when they are set.
-
-Contributions are welcome — [CONTRIBUTING.md](CONTRIBUTING.md) has the setup, the ground rules and
-how to report a false positive.
+Contributions are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) has the setup, every command, the demo
+pages, where things live in the code, the ground rules and how to report a false positive.
 
 ## Roadmap
 

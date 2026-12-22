@@ -10,6 +10,16 @@ and commands too.
 
 ## [Unreleased]
 
+### Changed
+- **Nobi goes by its name everywhere.** The one it had before 3.0 is gone from the settings, the
+  installer, the website and the documents, in all seventeen languages; where an install from back then
+  is meant, its version says so. Moving from one works as it did.
+- **Shorter readmes.** Installing, the first start, uninstalling and building are told in full once, in
+  the installation guides and in CONTRIBUTING.md; the readmes keep the short version and link there.
+
+### Removed
+- Code, styles and an icon file that nothing used any more.
+
 ## [4.3.0] - 2026-12-22
 
 The mascots are drawn anew and there are twice as many of them. They show what the agent is doing,

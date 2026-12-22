@@ -15,7 +15,7 @@ adımı anlatır. Sonda bir sorun giderme bölümü var.
 2. [Dosyayı indirme ve doğrulama](#2-dosyayı-indirme-ve-doğrulama)
 3. [Kurulum](#3-kurulum)
 4. [Kurulum sihirbazı (ilk açılış)](#4-kurulum-sihirbazı-ilk-açılış)
-5. [Claude Code'a bağlama](#5-claude-codea-bağlama) (ve Codex, ChatGPT Work, Cursor, Gemini CLI ve Qwen Code)
+5. [Claude Code'a bağlama](#5-claude-codea-bağlama) ve [diğer ajanlar](#diğer-ajanlar-isteğe-bağlı)
 6. [Çalıştığını deneme](#6-çalıştığını-deneme)
 7. [Önerilen ilk ayarlar](#7-önerilen-ilk-ayarlar)
 8. [Güncelleme](#8-güncelleme)
@@ -120,14 +120,16 @@ kullandığı dosyayı **Ayarlar → Claude Code** gösterir.
 `PreToolUse` göründüğünden önemlidir: adanın cevapladığı soruları ve planları, `PermissionRequest`'i
 hiç çalıştırmayan Claude masaüstü uygulamasında da bütün onayları o taşır. Açık bırak.
 
-### Codex, ChatGPT Work, Cursor, Gemini CLI ve Qwen Code (isteğe bağlı)
+### Diğer ajanlar (isteğe bağlı)
 
 - **Codex ve ChatGPT Work:** **Ayarlar → ChatGPT → Bağla…** aynı türden incelenmiş bir farktan sonra
   Nobi'nin hook'larını Codex'in `hooks.json` dosyasına (`$CODEX_HOME` içinde ya da `~/.codex`
   altında) yazar. Ardından hook'ları ChatGPT masaüstü uygulamasında **Ayarlar → Hooks**
   bölümünde inceleyip güvenilir olarak işaretle (liste boşsa Codex görünümünde yerel bir proje ekleyip
   listeyi yenile) ya da Codex CLI'da `/hooks` komutunu kullan. Yeni bir yerel sohbette mesaj gönder
-  ve geldiğini görmek için **Sağlık testi**'ni çalıştır. Work Cloud yerel hook'ları çalıştırmaz.
+  ve geldiğini görmek için **Sağlık testi**'ni çalıştır. Sekme sonradan girdilerin güncel olmadığını
+  söylerse **Bağlantıyı güncelle…**'yi seç ve değişen hook'ları yeniden güvenilir olarak işaretle.
+  Work Cloud yerel hook'ları çalıştırmaz.
 - **Cursor:** **Ayarlar → Diğer ajanlar → Bağla…** `~/.cursor/hooks.json` dosyasını yazar. Nobi
   bir Cursor kabuk ya da MCP isteğine cevap vermezse — kapalı ya da duraklatılmışsa, isteği geri
   verdiysen ya da süre dolduysa — Cursor sana kendisi sorar. Ama Nobi Cursor izin hook'larını
@@ -150,7 +152,26 @@ hiç çalıştırmayan Claude masaüstü uygulamasında da bütün onayları o t
   `~/.gemini/config/hooks.json` dosyasına `nobi` adlı bir girdi, Amp (`amp/plugins/nobi.ts`) ve
   OpenCode (`opencode/plugins/nobi.js`) için de `$XDG_CONFIG_HOME` ya da `~/.config` altına bir
   eklenti dosyası yazar. Bu dördü araçların belgelerine göre yazıldı; henüz çalışan bir kurulumla
-  denenmedi.
+  denenmedi, bu yüzden bir olay eksik ya da farklı adla gelebilir. Antigravity ve Amp oturumun
+  bittiğini bildirmez; sessiz kalan her oturum gibi onların satırları da **Ayarlar → Genel → Sessiz
+  oturumu listeden düşür**'deki süre dolunca (değiştirmediysen 45 dakika) adadan çıkar.
+
+### Başka bir araç
+
+Olaylarında bir komut çalıştırabilen bir araç da oturumlarını gösterebilir: olay adının önüne
+`--agent <ad>` yaz, olayın JSON'unu stdin'den ver ya da hiçbir şey verme. Ad küçük harf, rakam ya da
+tireden oluşur, en fazla 24 karakterdir; `claude`, `codex`, `cursor`, `chatgpt` ve Nobi'nin kendi
+adları alınamaz. Olay adları Claude Code'unkilerdir (`SessionStart`, `UserPromptSubmit`, `PreToolUse`,
+`PostToolUse`, `PermissionRequest`, `Notification`, `Stop`, `SessionEnd`); `session_id` taşımayan
+olaylar klasör başına tek oturum sayılır. Böyle bir araç yalnızca gösterilir: relay onu hiç
+bekletmez, izin isteklerine kart açılmaz ve cevap verilmez (ada, aracın kendi penceresinde sorduğunu
+söyler); her istek geçmişe "ajana bırakıldı" olarak yazılır. Terminalden denemek için:
+
+```bash
+echo '{"cwd":"/tmp/demo","prompt":"merhaba"}' | nobi-hook --agent arac-adi UserPromptSubmit
+```
+
+Komutun tamamını, relay'in bilgisayarındaki yoluyla birlikte, **Ayarlar → Diğer ajanlar** gösterir.
 
 ## 6. Çalıştığını deneme
 
@@ -319,6 +340,7 @@ sayfasından kaldır.
 | Cursor hook'ları | `%USERPROFILE%\.cursor\hooks.json` (yedekler: `hooks.json.bak-*`) |
 | Gemini CLI hook'ları | `%GEMINI_CLI_HOME%\.gemini\settings.json` ya da `%USERPROFILE%\.gemini\settings.json` (yedekler: `settings.json.bak-*`) |
 | Qwen Code hook'ları | `%QWEN_HOME%\settings.json` ya da `%USERPROFILE%\.qwen\settings.json` (yedekler: `settings.json.bak-*`) |
+| Copilot CLI, Antigravity, Amp ve OpenCode | [Diğer ajanlar](#diğer-ajanlar-isteğe-bağlı) altında adı geçen dosyalar |
 
 **Ayarlar → Hakkında** sayfasındaki butonlar bu dosyaları Dosya Gezgini'nde gösterir.
 
@@ -509,7 +531,7 @@ Mac'te: Xcode Command Line Tools (`xcode-select --install`), iki Apple hedefiyle
 (`rustup target add aarch64-apple-darwin x86_64-apple-darwin`) ve Node.js 22.12 ya da üstünü kur;
 sonra `npm ci`, `npm test` ve `npm run pack:mac` (→ `release/Nobi-<sürüm>-macos-universal.dmg`).
 
-Linux'ta: Rust, Node.js 22.12 ya da üstü ve [README](../README.tr.md#kaynaktan-derleme)'deki
+Linux'ta: Rust, Node.js 22.12 ya da üstü ve [CONTRIBUTING.md](../CONTRIBUTING.md#setting-up)'deki
 geliştirme paketleri; sonra `npm ci`, `npm test` ve `npm run pack:linux`.
 
 Uygulamayı bu betiklerle ya da `npm run tauri build` ile derle. Yalnızca `cargo build --release`
@@ -651,6 +673,7 @@ kabuk ve MCP komutunu engeller.
 | Codex ve Cursor hook'ları | `$CODEX_HOME/hooks.json` ya da `~/.codex/hooks.json`; `~/.cursor/hooks.json` (yedekler: `hooks.json.bak-*`) |
 | Gemini CLI hook'ları | `$GEMINI_CLI_HOME/.gemini/settings.json` ya da `~/.gemini/settings.json` (yedekler: `settings.json.bak-*`) |
 | Qwen Code hook'ları | `$QWEN_HOME/settings.json` ya da `~/.qwen/settings.json` (yedekler: `settings.json.bak-*`) |
+| Copilot CLI, Antigravity, Amp ve OpenCode | [Diğer ajanlar](#diğer-ajanlar-isteğe-bağlı) altında adı geçen dosyalar |
 
 Finder `~/Library` klasörünü gizler: **Git → Klasöre Git…** (⇧⌘G) ile yolu yapıştır ya da
 **Ayarlar → Hakkında**'daki butonları kullan.
@@ -817,6 +840,7 @@ hook hatası bildirir, Cursor da her kabuk ve MCP komutunu engeller.
 | Oturum açınca başlat | `~/.config/autostart/Nobi.desktop` |
 | Uygulama (`.deb`) | `/usr/bin/nobi` |
 | Claude Code, Codex, Cursor, Gemini CLI ve Qwen Code hook'ları | `~/.claude/settings.json`, `$CODEX_HOME/hooks.json` ya da `~/.codex/hooks.json`, `~/.cursor/hooks.json`, `$GEMINI_CLI_HOME/.gemini/settings.json` ya da `~/.gemini/settings.json`, `$QWEN_HOME/settings.json` ya da `~/.qwen/settings.json` |
+| Copilot CLI, Antigravity, Amp ve OpenCode | [Diğer ajanlar](#diğer-ajanlar-isteğe-bağlı) altında adı geçen dosyalar |
 
 ### Linux'ta sorun giderme
 
