@@ -5,3 +5,6 @@
 "CFBundleDisplayName" = "Nobi";
 "CFBundleName" = "Nobi";
 "NSAppleEventsUsageDescription" = "Nobi 顯示並控制 Spotify 或「音樂」中正在播放的歌曲。它也會在「終端機」或 iTerm2 中開啟工作階段所在的分頁。";
+"NSDesktopFolderUsageDescription" = "Nobi 會保留代理在這裡刪除的檔案，方便你還原。";
+"NSDocumentsFolderUsageDescription" = "Nobi 會保留代理在這裡刪除的檔案，方便你還原。";
+"NSDownloadsFolderUsageDescription" = "Nobi 會保留代理在這裡刪除的檔案，方便你還原。";

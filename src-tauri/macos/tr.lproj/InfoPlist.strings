@@ -5,3 +5,6 @@
 "CFBundleDisplayName" = "Nobi";
 "CFBundleName" = "Nobi";
 "NSAppleEventsUsageDescription" = "Nobi, Spotify veya Müzik'te çalan şarkıyı gösterir ve kontrol eder. Bir oturumun kendi sekmesini de Terminal'de veya iTerm2'de açar.";
+"NSDesktopFolderUsageDescription" = "Bir ajanın burada sildiği dosyaları Nobi saklar, istersen geri alırsın.";
+"NSDocumentsFolderUsageDescription" = "Bir ajanın burada sildiği dosyaları Nobi saklar, istersen geri alırsın.";
+"NSDownloadsFolderUsageDescription" = "Bir ajanın burada sildiği dosyaları Nobi saklar, istersen geri alırsın.";

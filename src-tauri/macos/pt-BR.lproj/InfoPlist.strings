@@ -5,3 +5,6 @@
 "CFBundleDisplayName" = "Nobi";
 "CFBundleName" = "Nobi";
 "NSAppleEventsUsageDescription" = "O Nobi mostra e controla a música que está tocando no Spotify ou no app Música. Também abre a aba de uma sessão no Terminal ou no iTerm2.";
+"NSDesktopFolderUsageDescription" = "O Nobi guarda os arquivos que um agente apaga aqui, para que você possa restaurá-los.";
+"NSDocumentsFolderUsageDescription" = "O Nobi guarda os arquivos que um agente apaga aqui, para que você possa restaurá-los.";
+"NSDownloadsFolderUsageDescription" = "O Nobi guarda os arquivos que um agente apaga aqui, para que você possa restaurá-los.";

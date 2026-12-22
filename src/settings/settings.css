@@ -3513,6 +3513,9 @@ code.path,
 .del-cmd {
   color: var(--muted);
 }
+.del-sub::first-letter {
+  text-transform: uppercase;
+}
 .del-row .btn {
   flex: none;
 }

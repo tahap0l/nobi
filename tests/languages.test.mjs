@@ -167,7 +167,12 @@ test("the installer and macOS speak every language too", () => {
     assert.ok(!marked(path), `${path} has a byte order mark`);
   }
   const files = JSON.parse(read("tauri.macos.conf.json")).bundle.macOS.files;
+  // Every question macOS puts to the user in Nobi's name, in each language.
+  const asks = [...read("Info.plist").matchAll(/<key>(NS\w+UsageDescription)<\/key>/g)].map(([, key]) => key);
+  assert.ok(asks.includes("NSAppleEventsUsageDescription") && asks.includes("NSDocumentsFolderUsageDescription"));
   for (const lang of Object.keys(LANGS)) {
-    assert.match(read(files[`Resources/${lang}.lproj/InfoPlist.strings`]), /"NSAppleEventsUsageDescription" = "[^"]*Nobi[^"]*Spotify[^"]*";/, lang);
+    const texts = read(files[`Resources/${lang}.lproj/InfoPlist.strings`]);
+    for (const key of asks) assert.match(texts, new RegExp(`"${key}" = "[^"]*Nobi[^"]*";`), `${lang} ${key}`);
+    assert.match(texts, /"NSAppleEventsUsageDescription" = "[^"]*Spotify[^"]*";/, lang);
   }
 });

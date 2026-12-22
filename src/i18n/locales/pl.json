@@ -150,6 +150,11 @@
   "{n} allowed": "zgoda: {n}",
   "{n} denied": "odmowa: {n}",
   "{n} automatic": "automatycznie: {n}",
+  "{n} unasked": "bez pytania: {n}",
+  "Last answer": "Ostatnia odpowiedź",
+  "A long answer: the rest is in the terminal.": "Długa odpowiedź: reszta jest w terminalu.",
+  "Copy the answer as it was written": "Skopiuj odpowiedź tak, jak została napisana",
+  "Copied": "Skopiowano",
   "started {d} ago": "początek {d} temu",
   "Last turn": "Ostatnia tura",
   "{n} files": {
@@ -158,6 +163,33 @@
     "many": "{n} plików",
     "other": "{n} plików"
   },
+  "{n} deleted": "usunięto: {n}",
+  "Can be restored": "Można przywrócić",
+  "Restore": {
+    "other": "Przywróć",
+    "@del.title": "Przywracanie"
+  },
+  "Put it back where it was": "Odłóż na dawne miejsce",
+  "changes in {n} files": {
+    "one": "zmiany w {n} pliku",
+    "few": "zmiany w {n} plikach",
+    "many": "zmiany w {n} plikach",
+    "other": "zmiany w {n} plikach"
+  },
+  "{n} files are back": {
+    "one": "{n} plik wrócił",
+    "few": "{n} pliki wróciły",
+    "many": "{n} plików wróciło",
+    "other": "{n} plików wróciło"
+  },
+  "{back} back; {n} files have another file in their place now": {
+    "one": "wróciło: {back}; na miejscu {n} pliku jest teraz inny",
+    "few": "wróciło: {back}; na miejscu {n} plików są teraz inne",
+    "many": "wróciło: {back}; na miejscu {n} plików są teraz inne",
+    "other": "wróciło: {back}; na miejscu {n} plików są teraz inne"
+  },
+  "No longer kept": "Już nie jest przechowywane",
+  "Couldn't be put back": "Nie udało się przywrócić",
   "On watch.": "Na straży.",
   "Waiting for a session": "Czekam na sesję",
   "Connect an agent to get started": "Połącz agenta, aby zacząć",
@@ -251,6 +283,20 @@
   "Deny and stop Claude": "Odmów i zatrzymaj Claude'a",
   "Session": "Sesja",
   "Strict project": "Projekt ścisły",
+  "It deletes {n} files. Nobi keeps them: you can restore them.": {
+    "one": "Usuwa {n} plik. Nobi go przechowuje: możesz go przywrócić.",
+    "few": "Usuwa {n} pliki. Nobi je przechowuje: możesz je przywrócić.",
+    "many": "Usuwa {n} plików. Nobi je przechowuje: możesz je przywrócić.",
+    "other": "Usuwa {n} plików. Nobi je przechowuje: możesz je przywrócić."
+  },
+  "It throws away changes in {n} files. Nobi keeps them: you can restore them.": {
+    "one": "Odrzuca zmiany w {n} pliku. Nobi je przechowuje: możesz je przywrócić.",
+    "few": "Odrzuca zmiany w {n} plikach. Nobi je przechowuje: możesz je przywrócić.",
+    "many": "Odrzuca zmiany w {n} plikach. Nobi je przechowuje: możesz je przywrócić.",
+    "other": "Odrzuca zmiany w {n} plikach. Nobi je przechowuje: możesz je przywrócić."
+  },
+  "Nobi keeps what goes: you can restore it.": "Nobi przechowuje to, co znika: możesz to przywrócić.",
+  "Nobi couldn't keep this: what goes can't be restored.": "Nobi nie zdołał tego zachować: tego, co zniknie, nie da się przywrócić.",
   "Trusted project": "Zaufany projekt",
   "No obvious risk signs.": "Brak wyraźnych oznak ryzyka.",
   "Hold the button for {s} s to allow.": "Przytrzymaj przycisk {s} s, aby zezwolić.",
@@ -306,6 +352,7 @@
   "⏸ Paused — decision handed to the Claude app": "⏸ Wstrzymano: decyzja przekazana do aplikacji Claude",
   "✓ Auto-allowed ({who}) · {target}": "✓ Automatyczna zgoda ({who}) · {target}",
   "⛔ Auto-denied ({who}) · {target}": "⛔ Automatyczna odmowa ({who}) · {target}",
+  "⚠ {level} · ran unasked · {target}": "⚠ {level} · wykonano bez pytania · {target}",
   "⚠ MCP server changed · {name} · was: {before} · now: {after}": "⚠ Serwer MCP się zmienił · {name} · było: {before} · jest: {after}",
   "trusted project": "zaufany projekt",
   "session grant": "zgoda na sesję",
@@ -317,6 +364,7 @@
   "✓ {name} finished": "✓ {name}: gotowe",
   "✗ {name} failed": "✗ {name}: błąd",
   "⛔ {who} denied: {target}": "⛔ Odmowa ({who}): {target}",
+  "⚠ {level}, ran unasked: {target}": "⚠ {level}, wykonano bez pytania: {target}",
   "⚠ MCP server changed: {names}": "⚠ Serwer MCP się zmienił: {names}",
   "Do not disturb on": "„Nie przeszkadzać” włączone",
   "Do not disturb off": "„Nie przeszkadzać” wyłączone",
@@ -354,6 +402,24 @@
   "Answered elsewhere": "Odpowiedziano gdzie indziej",
   "On watch!": "Na straży!",
   "created {file}": "utworzono {file}",
+  "Deleted: {name} ({n} files)": {
+    "one": "Usunięto: {name} ({n} plik)",
+    "few": "Usunięto: {name} ({n} pliki)",
+    "many": "Usunięto: {name} ({n} plików)",
+    "other": "Usunięto: {name} ({n} plików)"
+  },
+  "Changes thrown away: {name} ({n} files)": {
+    "one": "Odrzucono zmiany: {name} ({n} plik)",
+    "few": "Odrzucono zmiany: {name} ({n} pliki)",
+    "many": "Odrzucono zmiany: {name} ({n} plików)",
+    "other": "Odrzucono zmiany: {name} ({n} plików)"
+  },
+  "Restored: {name} ({n} files)": {
+    "one": "Przywrócono: {name} ({n} plik)",
+    "few": "Przywrócono: {name} ({n} pliki)",
+    "many": "Przywrócono: {name} ({n} plików)",
+    "other": "Przywrócono: {name} ({n} plików)"
+  },
   "{name} has a question for you": "{name} ma do ciebie pytanie",
   "{name} wants you to approve a plan": "{name} prosi cię o zatwierdzenie planu",
   "Read it on the island, approve it or leave a note.": "Przeczytaj go na wyspie, zatwierdź lub zostaw uwagę.",
@@ -607,7 +673,6 @@
   "Discard your unsaved changes?": "Odrzucić niezapisane zmiany?",
   "Keep editing": "Edytuj dalej",
   "Discard changes": "Odrzuć zmiany",
-  "Copied": "Skopiowano",
   "Couldn't copy": "Nie skopiowano",
   "The file changed after this preview, so nothing was written. Make a new preview.": "Plik zmienił się po tym podglądzie, więc nic nie zapisano. Zrób nowy podgląd.",
   "The relay (nobi-hook) isn't in place, and the hooks would point at it, so nothing was installed. Restarting Nobi puts it back.": "Przekaźnika (nobi-hook) nie ma na miejscu, a hooki by na niego wskazywały, więc nic nie zainstalowano. Ponowne uruchomienie Nobi go przywróci.",
@@ -634,6 +699,10 @@
   "From the phone": "Z telefonu",
   "Rule": "Reguła",
   "Session grant": "Zgoda na sesję",
+  "Nobody to ask": "Nie ma kogo zapytać",
+  "Auto mode": "Tryb automatyczny",
+  "Never-ask mode": "Tryb bez pytań",
+  "Already allowed": "Już dozwolone",
   "Timed out": "Czas minął",
   "Busy": "Zajęte",
   "Not seen": "Nie wyświetlono",
@@ -643,6 +712,7 @@
   "Normal": "Zwykły",
   "Strict": "Ścisły",
   "No answer": "Bez odpowiedzi",
+  "Unasked": "Bez pytania",
   "command": "polecenie",
   "file write": "zapis pliku",
   "file read": "odczyt pliku",
@@ -995,6 +1065,16 @@
   "Always you · hold for {d}": "Zawsze ty · przytrzymaj {d}",
   "Always you · in the terminal": "Zawsze ty · w terminalu",
   "Always your call": "Zawsze decydujesz ty",
+  "Auto mode brake": "Hamulec trybu automatycznego",
+  "Claude Code now runs most commands without asking. The brake has it ask you first about what can't be undone: Nobi's card opens, and without your answer the question waits in the terminal.": "Claude Code wykonuje już większość poleceń bez pytania. Hamulec sprawia, że najpierw pyta cię o to, czego nie da się cofnąć: otwiera się karta Nobi, a bez twojej odpowiedzi pytanie czeka w terminalu.",
+  "HIGH and CRITICAL": "WYSOKIE i KRYTYCZNE",
+  "Only CRITICAL": "Tylko KRYTYCZNE",
+  "When Claude Code decides by itself": "Gdy Claude Code decyduje sam",
+  "In auto mode, for commands on its allow list, and for edits it accepts on its own.": "W trybie automatycznym, dla poleceń z jego listy dozwolonych i dla zmian, które przyjmuje sam.",
+  "When you told it never to ask": "Gdy ma nigdy nie pytać",
+  "In sessions with its permission prompts switched off (bypass permissions).": "W sesjach z wyłączonymi pytaniami o zgodę (bypass permissions).",
+  "Deleting installed packages, build output and temporary files isn't asked about: they are made again. Your “deny” and “always ask” rules hold in every mode. While Nobi is closed or paused there is no brake.": "O usuwanie zainstalowanych pakietów, wyników kompilacji i plików tymczasowych nie ma pytania: powstaną na nowo. Twoje reguły „odmów” i „zawsze pytaj” działają w każdym trybie. Gdy Nobi jest zamknięty lub wstrzymany, hamulca nie ma.",
+  "The brake doesn't work without these events: {events}. Switch them on in Settings → Claude Code.": "Hamulec nie działa bez tych zdarzeń: {events}. Włącz je w Ustawienia → Claude Code.",
   "Auto-allow ceiling": "Limit automatycznej zgody",
   "The highest risk a rule or a “don't ask again this session” grant may approve on its own (a trusted project approves LOW only). For a file path, such a grant covers that one file, where the path really leads.": "Najwyższe ryzyko, na które reguła lub zgoda „nie pytaj więcej w tej sesji” może zezwolić samodzielnie (zaufany projekt tylko na NISKIE). W przypadku ścieżki do pliku taka zgoda dotyczy tylko tego jednego pliku, tam, dokąd ścieżka naprawdę prowadzi.",
   "HIGH and CRITICAL requests are never approved automatically, whatever the settings — Rust enforces this. Rules can still deny at any level.": "Prośby o WYSOKIM i KRYTYCZNYM ryzyku nigdy nie są zatwierdzane automatycznie, bez względu na ustawienia: pilnuje tego rdzeń w Ruście. Reguły nadal mogą odmawiać na każdym poziomie.",
@@ -1413,6 +1493,7 @@
   "Time": "Godzina",
   "Project": "Projekt",
   "Kind": "Rodzaj",
+  "Stopped by the brake in": "Zatrzymane przez hamulec",
   "Risk engine:": "Silnik ryzyka:",
   "A rule changed the level the risk engine found: {engine} → {level}.": "Reguła zmieniła poziom ustalony przez silnik ryzyka: {engine} → {level}.",
   "Took": "Trwało",
@@ -1432,6 +1513,20 @@
   "last {n} days": "ostatnie {n} dni",
   "{pct} · not asked": "{pct} · bez pytania",
   "your median": "twoja mediana",
+  "The brake asked you {n} times.": {
+    "one": "Hamulec zapytał cię {n} raz.",
+    "few": "Hamulec zapytał cię {n} razy.",
+    "many": "Hamulec zapytał cię {n} razy.",
+    "other": "Hamulec zapytał cię {n} razy."
+  },
+  "{n} HIGH or CRITICAL calls ran unasked.": {
+    "one": "{n} wywołanie o WYSOKIM lub KRYTYCZNYM ryzyku wykonano bez pytania.",
+    "few": "{n} wywołania o WYSOKIM lub KRYTYCZNYM ryzyku wykonano bez pytania.",
+    "many": "{n} wywołań o WYSOKIM lub KRYTYCZNYM ryzyku wykonano bez pytania.",
+    "other": "{n} wywołań o WYSOKIM lub KRYTYCZNYM ryzyku wykonano bez pytania."
+  },
+  "Show them": "Pokaż",
+  "Set the brake": "Ustaw hamulec",
   "Daily decisions": "Decyzje dziennie",
   "Show chart": "Pokaż wykres",
   "Show as table": "Pokaż jako tabelę",
@@ -1506,6 +1601,37 @@
   "Delete the whole history?": "Usunąć całą historię?",
   "Yes, clear it": "Tak, wyczyść",
   "History cleared.": "Historia wyczyszczona.",
+  "Before an agent's command deletes files or has git throw away your changes, Nobi keeps them, and you can restore them here. They never leave this computer.": "Zanim polecenie agenta usunie pliki lub każe gitowi odrzucić twoje zmiany, Nobi je zachowuje, a ty możesz je tu przywrócić. Nigdy nie opuszczają tego komputera.",
+  "Keep for": "Przechowuj przez",
+  "Takes up to 1 GB; when that's full, the oldest go first. Not kept: what is installed or built again (node_modules), what a script deletes on its own, dropped stashes and deleted branches.": "Zajmuje najwyżej 1 GB; gdy się zapełni, najpierw znikają najstarsze. Nie są przechowywane: to, co instaluje się lub buduje od nowa (node_modules), to, co skrypt usuwa sam, odrzucone stashe i usunięte gałęzie.",
+  "Off: what is deleted from now on isn't kept. What is here stays until you delete it, 30 days at most.": "Wyłączone: to, co zostanie usunięte od teraz, nie jest przechowywane. To, co jest tutaj, zostaje, dopóki tego nie usuniesz, najwyżej 30 dni.",
+  "{n} days": {
+    "one": "{n} dzień",
+    "few": "{n} dni",
+    "many": "{n} dni",
+    "other": "{n} dni"
+  },
+  "Nothing is kept right now.": "Teraz nic nie jest przechowywane.",
+  "Delete for good": "Usuń na stałe",
+  "{n} files are back: {name}": {
+    "one": "{n} plik wrócił: {name}",
+    "few": "{n} pliki wróciły: {name}",
+    "many": "{n} plików wróciło: {name}",
+    "other": "{n} plików wróciło: {name}"
+  },
+  "{back} back. {n} files have other files in their place now, so they stay here.": {
+    "one": "Wróciło: {back}. Na miejscu {n} pliku jest teraz inny, więc ten zostaje tutaj.",
+    "few": "Wróciło: {back}. Na miejscu {n} plików są teraz inne, więc te zostają tutaj.",
+    "many": "Wróciło: {back}. Na miejscu {n} plików są teraz inne, więc te zostają tutaj.",
+    "other": "Wróciło: {back}. Na miejscu {n} plików są teraz inne, więc te zostają tutaj."
+  },
+  "Couldn't put it back. {why}": "Nie udało się przywrócić. {why}",
+  "Empty…": "Opróżnij…",
+  "Delete everything here for good?": "Usunąć na stałe wszystko, co tu jest?",
+  "Yes, delete": "Tak, usuń",
+  "Show all ({n})": "Pokaż wszystkie ({n})",
+  "Show fewer": "Pokaż mniej",
+  "This is no longer kept.": "To nie jest już przechowywane.",
   "Daily decisions chart": "Wykres decyzji dziennie",
   "Total {n}": "Razem {n}",
   "Day": "Dzień",

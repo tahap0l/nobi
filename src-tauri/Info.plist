@@ -9,6 +9,14 @@
        entitlements.plist (also for the osascript it starts). -->
   <key>NSAppleEventsUsageDescription</key>
   <string>Nobi shows and controls the song playing in Spotify or Music. It also opens a session's own tab in Terminal or iTerm2. · Nobi, Spotify veya Müzik'te çalan şarkıyı gösterir ve kontrol eder. Bir oturumun kendi sekmesini de Terminal'de veya iTerm2'de açar.</string>
+  <!-- What an agent deletes in one of these folders is kept first (undo.rs): macOS
+       asks before an app looks into them, and shows this. -->
+  <key>NSDesktopFolderUsageDescription</key>
+  <string>Nobi keeps the files an agent deletes here, so that you can restore them. · Bir ajanın burada sildiği dosyaları Nobi saklar, istersen geri alırsın.</string>
+  <key>NSDocumentsFolderUsageDescription</key>
+  <string>Nobi keeps the files an agent deletes here, so that you can restore them. · Bir ajanın burada sildiği dosyaları Nobi saklar, istersen geri alırsın.</string>
+  <key>NSDownloadsFolderUsageDescription</key>
+  <string>Nobi keeps the files an agent deletes here, so that you can restore them. · Bir ajanın burada sildiği dosyaları Nobi saklar, istersen geri alırsın.</string>
   <!-- The bundle is Nobi.app (ASCII, like every path the app uses), but Finder,
        the Dock and the disk image show "Nobi" from macos/*.lproj/InfoPlist.strings,
        which also carry the text above in each language. -->

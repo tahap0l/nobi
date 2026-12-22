@@ -80,7 +80,7 @@ function deleteRow(d: DeletedFiles): HTMLElement {
       { class: "del-text" },
       name,
       h("span", {
-        class: "muted",
+        class: "muted del-sub",
         text: [countOf(d), fmtBytes(d.bytes), d.project, fmtWhen(d.at)].filter(Boolean).join(" · "),
       }),
       revealed(h("span", { class: "mono del-cmd", title: d.command }), d.command),

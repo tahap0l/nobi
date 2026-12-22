@@ -5,3 +5,6 @@
 "CFBundleDisplayName" = "Nobi";
 "CFBundleName" = "Nobi";
 "NSAppleEventsUsageDescription" = "Nobi menampilkan dan mengendalikan lagu yang diputar di Spotify atau Musik. Nobi juga membuka tab milik sesi di Terminal atau iTerm2.";
+"NSDesktopFolderUsageDescription" = "Nobi menyimpan file yang dihapus agen di sini supaya kamu bisa memulihkannya.";
+"NSDocumentsFolderUsageDescription" = "Nobi menyimpan file yang dihapus agen di sini supaya kamu bisa memulihkannya.";
+"NSDownloadsFolderUsageDescription" = "Nobi menyimpan file yang dihapus agen di sini supaya kamu bisa memulihkannya.";
