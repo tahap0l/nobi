@@ -182,9 +182,13 @@ function translate(english: string, key = "", one?: string, n?: number): string 
   return typeof single === "string" ? single : text;
 }
 
-/** One of a pair kept outside the message tables: a city, a mascot, a ready-made prompt. */
-export function ofPair([tr, en]: readonly [tr: string, en: string]): string {
-  return current === "tr" ? tr : current === "en" ? en : (translate(en) ?? en);
+/**
+ * One of a pair kept outside the message tables: a city, a mascot, a ready-made
+ * prompt. `place` stands in for the message's key, where a file tells two uses
+ * of an English word apart.
+ */
+export function ofPair([tr, en]: readonly [tr: string, en: string], place?: string): string {
+  return current === "tr" ? tr : current === "en" ? en : (translate(en, place) ?? en);
 }
 
 export type Vars = Record<string, string | number>;

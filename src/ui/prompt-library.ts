@@ -225,7 +225,7 @@ export const PROMPT_LIBRARY: PromptCategory[] = [
   },
 ];
 
-export const pick = ofPair;
+export const pick = (pair: [string, string]) => ofPair(pair, "library");
 
 /** The first [placeholder] in `text`, as a selection range. */
 export function firstPlaceholder(text: string): [number, number] | null {

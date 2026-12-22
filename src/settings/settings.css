@@ -245,6 +245,7 @@ button:disabled {
   height: 32px;
   padding-right: 46px;
   font-size: 12.5px;
+  text-overflow: ellipsis;
 }
 .side-search-key {
   position: absolute;
@@ -1752,6 +1753,15 @@ code.path,
 .glance-top .ico {
   color: var(--tone);
 }
+.glance-top svg {
+  flex: none;
+}
+.glance-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .glance-value {
   font-size: 15px;
   font-weight: 620;
@@ -1779,6 +1789,7 @@ code.path,
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
+  overflow-wrap: anywhere;
 }
 
 .pos-ctl {
@@ -3054,6 +3065,8 @@ code.path,
   gap: 6px;
   color: var(--muted);
   font-size: 12px;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 .kpi-key {
   width: 8px;
@@ -3681,13 +3694,7 @@ code.path,
 
 /* ── Language, click guard, lost hooks ────────────────────────────────── */
 
-.lang-pick {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-}
 .select-lang {
-  justify-self: start;
   min-width: 240px;
   max-width: 100%;
 }
@@ -3696,13 +3703,7 @@ code.path,
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 10px;
-  margin: 0;
-}
-.wz-lang .select-lang {
-  justify-self: end;
-}
-.wz-lang .lang-note {
-  max-width: 380px;
+  margin: 10px 0 0;
 }
 .lost {
   margin-bottom: 14px;

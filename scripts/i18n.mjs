@@ -98,8 +98,8 @@ function rustTexts() {
       add(texts, en, tr, name, { counted: true });
     }
     // The risk engine's labels: (Turkish, English).
-    if (/^risk(\/|\.rs$)/.test(name)) {
-      for (const [tr, en] of all(String.raw`\(\s*${LITERAL},\s*${LITERAL},?\s*\)`)) if (/ /.test(en) && /^[A-Z]/.test(en)) add(texts, en, tr, name);
+    if (name === "risk.rs") {
+      for (const [tr, en] of all(String.raw`(?<!pick)\(\s*${LITERAL},\s*${LITERAL},?\s*\)`)) if (/ /.test(en) && /^[A-Z]/.test(en)) add(texts, en, tr, name);
     }
   }
   return texts;
@@ -116,9 +116,17 @@ export function forms(lang) {
   return [...new Set(Array.from({ length: 200 }, (_, n) => rules.select(n)))];
 }
 
-/** Whether a language needs its own text for this one: the English singular goes by forms where there are more, and by nothing where there are none. */
-export function wanted(lang, text) {
-  return !text.one || forms(lang).join() === "one,other" || forms(lang).join() === "other,one";
+/** Said the same everywhere: a path, a command, a file's name, the columns of an exported file. */
+const SAME = /^(?:[A-Z]:\\\S*$|\/(?:Users|home)\/\S*$|curl -s |rust regex |nobi-[\w.]+$|time,project,)/;
+
+/**
+ * Whether a language needs its own text for this one. Not for names, which are
+ * the same in Turkish too (a file may still have them: "パリ"), and not for an
+ * English singular where the language has other forms, or none.
+ */
+export function wanted(lang, en, text) {
+  if (en === text.tr || SAME.test(en)) return false;
+  return !text.one || forms(lang).sort().join() === "one,other";
 }
 
 /** What is wrong with a translation; empty when nothing is. */
@@ -152,8 +160,8 @@ export async function report(langs) {
       const has = read(FILES[side](lang));
       return {
         side,
-        total: [...from.values()].filter((t) => wanted(lang, t)).length,
-        missing: [...from].filter(([en, t]) => wanted(lang, t) && !(en in has)),
+        total: [...from].filter(([en, t]) => wanted(lang, en, t)).length,
+        missing: [...from].filter(([en, t]) => wanted(lang, en, t) && !(en in has)),
         gone: Object.keys(has).filter((en) => !from.has(en)),
         wrong: Object.entries(has).flatMap(([en, said]) => (from.has(en) ? wrong(lang, en, from.get(en), said).map((p) => `${JSON.stringify(en)}: ${p}`) : [])),
       };

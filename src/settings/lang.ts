@@ -35,30 +35,24 @@ async function setLanguagePref(pref: LangPref) {
   await applyLanguage();
 }
 
-/**
- * Automatic, then every language by its own name. Under it, in a language
- * nobody of ours speaks from home, how it was translated and where to put it right.
- */
+/** Automatic, then every language by its own name. */
 export function languagePicker(fk: string): HTMLElement {
   const names = Object.entries(LANGS) as [Lang, string][];
-  const picker = select<LangPref>(
+  return select<LangPref>(
     [["auto", t("genel.langAuto", { lang: LANGS[app.systemLang] })], ...names],
     settings().language,
     (v) => void setLanguagePref(v),
     { fk, label: t("genel.langTitle"), cls: "select-lang" },
   );
-  const ours = getLang() === "tr" || getLang() === "en";
+}
+
+/** How this language came to be, and where to put a mistake right; nothing for the two Nobi is written in. */
+export function languageNote(): HTMLElement | null {
+  if (getLang() === "tr" || getLang() === "en") return null;
   return h(
-    "div",
-    { class: "lang-pick" },
-    picker,
-    ours
-      ? null
-      : h(
-          "p",
-          { class: "row-hint lang-note" },
-          h("span", { text: t("genel.langNote") }),
-          button(t("genel.langReport"), { kind: "ghost", small: true, icon: "external", fk: `${fk}:report`, onClick: () => void api.openLocation("issues") }),
-        ),
+    "p",
+    { class: "row-hint lang-note" },
+    h("span", { text: t("genel.langNote") }),
+    button(t("genel.langReport"), { kind: "ghost", small: true, icon: "external", fk: "lang:report", onClick: () => void api.openLocation("issues") }),
   );
 }

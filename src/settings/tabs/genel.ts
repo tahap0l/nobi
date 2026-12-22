@@ -15,7 +15,7 @@ import { localDayStarts } from "../days";
 import { mascotName } from "../../ui/labels";
 import { t, tn, type MsgKey } from "../i18n";
 import { icon, type IconName } from "../icons";
-import { languagePicker } from "../lang";
+import { languageNote, languagePicker } from "../lang";
 import { mascotPicker } from "../mascot-picker";
 import { app, go, rerender, type Tab, type TabId } from "../nav";
 import { settings, update } from "../store";
@@ -274,6 +274,7 @@ function render(): HTMLElement {
     card(
       { title: t("genel.langTitle"), icon: "globe", desc: t("genel.langDesc"), cls: "card-lang" },
       languagePicker("lang"),
+      languageNote(),
     ),
     // The summary belongs at the top: that is what "at a glance" means.
     glance(),
