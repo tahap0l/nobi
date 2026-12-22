@@ -12,9 +12,11 @@ on:
     paths:
       - src-tauri/nsis/**
       - src-tauri/dmg/**
+      - src-tauri/icons/**
       - src-tauri/tauri.macos.conf.json
       - src-tauri/tauri.windows.conf.json
       - src/baykus/installer-art.ts
+      - src/baykus/night.ts
       - scripts/installer-art.mjs
       - scripts/dmg-background.mjs
       - .github/workflows/installer-preview.yml
