@@ -1,0 +1,16 @@
+# A throwaway: which Mac runners start a job soon. Lives only on this branch.
+name: Probe Mac runners
+on:
+  push:
+    branches: [probe-mac-runners]
+permissions: {}
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15, macos-26-intel, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 3
+    steps:
+      - run: sw_vers && uname -m
