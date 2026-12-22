@@ -299,7 +299,7 @@ export interface AuditStats {
 }
 
 export interface HotkeyStatus {
-  action: "toggle" | "deny" | "allow" | "dnd" | "assistant";
+  action: "toggle" | "deny" | "allow" | "dnd" | "assistant" | "stop" | "mascot";
   accel: string;
   ok: boolean;
   error: string | null;
@@ -523,6 +523,8 @@ export const Bridge = {
   tryMascotSize: (place: "desktop" | "island", percent: number) => call<void>("try_mascot_size", { place, percent }),
   /** Sends the desktop mascot away: for so many minutes, until the "morning", until it is "called"; or "back". */
   buddyAway: (choice: "15" | "60" | "morning" | "called" | "back") => call<void>("buddy_away", { choice }),
+  /** Has the desktop mascot do what its menu offers: go behind the "edge" of the screen, come "home", take a "nap". */
+  buddyDo: (what: "edge" | "home" | "nap") => call<void>("buddy_do", { what }),
 
   /**
    * The player that is playing (or paused). Read only while the music card is

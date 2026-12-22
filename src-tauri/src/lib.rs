@@ -449,8 +449,50 @@ fn set_dnd(app: AppHandle, on: bool) {
 /// stops nothing, as there is nobody to ask (`brake`). Not a setting: a restart
 /// is on watch.
 #[tauri::command]
-fn island_paused(paused: bool) {
+fn island_paused(app: AppHandle, paused: bool) {
     brake::set_paused(paused);
+    let _ = app.emit_to("settings", "paused", paused);
+}
+
+/// Whether the island is paused, for the settings window, which hears of a
+/// change by `paused`.
+#[tauri::command]
+fn watch_paused() -> bool {
+    brake::paused()
+}
+
+/// The settings window's Pause and Resume: the island does it, as from the tray.
+#[tauri::command]
+fn watch_pause(app: AppHandle, on: bool) {
+    if brake::paused() != on {
+        let _ = app.emit_to(island::WINDOW_LABEL, "tray", "pause".to_string());
+    }
+}
+
+/// The settings window's way to the island.
+#[tauri::command]
+fn show_island(app: AppHandle) {
+    open_island(&app);
+}
+
+/// What "don't ask again in this session" allows now (`rules::SessionGrants`), the newest first.
+#[tauri::command]
+fn session_grants(grants: tauri::State<'_, rules::SessionGrants>) -> Vec<rules::Grant> {
+    grants.list()
+}
+
+/// Takes one of them back: the next such request asks again.
+#[tauri::command]
+fn session_grant_take_back(grants: tauri::State<'_, rules::SessionGrants>, id: String) -> Vec<rules::Grant> {
+    if grants.take_back(&id) {
+        log::line("a session's permission was taken back");
+    }
+    grants.list()
+}
+
+/// The settings window lists what sessions may do unasked: there is something else to list.
+pub fn grants_changed(app: &AppHandle) {
+    let _ = app.emit_to("settings", "grants-changed", ());
 }
 
 /// The focus timer's length, from the island's − / +. The island renders text
@@ -707,6 +749,18 @@ fn find_on_path(stem: &str) -> Option<std::path::PathBuf> {
 
 /// The ChatGPT Web guide: its Turkish page for a Turkish interface, otherwise
 /// the folder, whose page is the English README.md.
+const SITE: &str = "https://tahap0l.github.io/nobi/";
+const SOURCE: &str = "https://github.com/tahap0l/nobi";
+
+/// How Nobi is installed and used, written out.
+fn guide(turkish: bool) -> &'static str {
+    if turkish {
+        "https://github.com/tahap0l/nobi/blob/main/docs/kurulum.md"
+    } else {
+        "https://github.com/tahap0l/nobi/blob/main/docs/install.md"
+    }
+}
+
 fn chatgpt_web_guide(turkish: bool) -> &'static str {
     if turkish {
         "https://github.com/tahap0l/nobi/blob/main/integrations/chatgpt-web/README.tr.md"
@@ -721,8 +775,11 @@ fn chatgpt_web_guide(turkish: bool) -> &'static str {
 fn open_location(what: String) -> bool {
     match what.as_str() {
         "chatgpt-web" => return sys::open_url(chatgpt_web_guide(is_tr())),
+        "site" => return sys::open_url(SITE),
+        "guide" => return sys::open_url(guide(is_tr())),
+        "source" => return sys::open_url(SOURCE),
         // Where a wrong translation is put right.
-        "issues" => return sys::open_url("https://github.com/tahap0l/nobi/issues"),
+        "issues" => return sys::open_url(&format!("{SOURCE}/issues")),
         _ => {}
     }
     let (path, select) = match what.as_str() {
@@ -1651,6 +1708,11 @@ pub fn run() {
             set_dnd,
             set_focus_minutes,
             island_paused,
+            watch_paused,
+            watch_pause,
+            show_island,
+            session_grants,
+            session_grant_take_back,
             quiet_state,
             set_collapsed,
             set_island_rect,
@@ -1729,6 +1791,7 @@ pub fn run() {
             presence::buddy_dropped,
             presence::buddy_travel,
             presence::buddy_away,
+            presence::buddy_do,
             buddy::buddy_shape,
             stroll::buddy_stroll,
             stroll::buddy_halt,
@@ -2007,7 +2070,13 @@ mod tests {
             | "settings_visible"
             | "buddy_reset_position"
             | "buddy_away"
+            | "buddy_do"
             | "try_mascot_size"
+            | "watch_paused"
+            | "watch_pause"
+            | "show_island"
+            | "session_grants"
+            | "session_grant_take_back"
             | "hooks_status"
             | "hooks_preview"
             | "hooks_apply"

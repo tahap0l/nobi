@@ -213,13 +213,18 @@ const ON_THE_MAIN_THREAD: &[&str] = &[
     "island_paused",
     "log_line",
     "risk_categories",
+    "session_grants",
+    "session_grant_take_back",
     "set_assistant_target",
     "set_dnd",
     "set_focus_minutes",
     "update_state",
+    "watch_pause",
+    "watch_paused",
     // The windows, and the mascot's.
     "buddy_away",
     "buddy_cursor",
+    "buddy_do",
     "buddy_dropped",
     "buddy_gone",
     "buddy_halt",
@@ -240,6 +245,7 @@ const ON_THE_MAIN_THREAD: &[&str] = &[
     "set_collapsed",
     "set_island_rect",
     "settings_visible",
+    "show_island",
     "try_mascot_size",
 ];
 
@@ -732,7 +738,7 @@ fn rust_fields(value: &impl serde::Serialize) -> BTreeSet<String> {
     object_keys(&serde_json::to_value(value).expect("serialisable"))
 }
 
-/// The `min` and `max` of the settings slider whose value is `s.field` (genel.ts).
+/// The `min` and `max` of the settings slider whose value is `s.field`.
 fn slider(src: &str, field: &str) -> (u32, u32) {
     let at = src.find(&format!("value: s.{field},")).unwrap_or_else(|| panic!("a slider for {field}"));
     let options = &src[at..at + src[at..].find("})").expect("the slider's options end")];
@@ -825,6 +831,9 @@ fn the_lists_both_sides_keep_are_the_same() {
     assert_eq!(tones, settings::TONES, "ui/tone.ts TONES");
     let roam = strings(&ts_value(&read("src/core/settings-model.ts"), "BUDDY_ROAM", &none));
     assert_eq!(roam, crate::stroll::ROAM, "settings-model.ts BUDDY_ROAM");
+    // The island's pages, any of which can be hidden.
+    let pages = strings(&ts_value(&read("src/core/settings-model.ts"), "ISLAND_PAGES", &none));
+    assert_eq!(pages, crate::widgets::PAGES, "settings-model.ts ISLAND_PAGES");
     // The days a deleted file may be kept for.
     let days = ts_value(&read("src/core/settings-model.ts"), "UNDO_DAYS", &none);
     let rust_days: Vec<f64> = settings::UNDO_DAYS.iter().map(|d| f64::from(*d)).collect();
@@ -853,10 +862,10 @@ fn the_ranges_the_pages_offer_are_the_ones_rust_keeps() {
     let widgets = read("src/ui/widgets.ts");
     let focus = |name: &str| number(&ts_value(&widgets, name, &none)) as u32;
     assert_eq!((focus("FOCUS_MIN"), focus("FOCUS_MAX")), settings::FOCUS_MINUTES, "the island's focus − / +");
-    let general = read("src/settings/tabs/genel.ts");
-    assert_eq!(slider(&general, "focusMinutes"), settings::FOCUS_MINUTES, "the focus slider");
-    assert_eq!(slider(&general, "buddySize"), settings::BUDDY_SIZE, "the desktop mascot's size slider");
-    assert_eq!(slider(&general, "islandMascotSize"), settings::ISLAND_MASCOT_SIZE, "the island mascot's size slider");
+    let (island, mascot) = (read("src/settings/tabs/ada.ts"), read("src/settings/tabs/maskot.ts"));
+    assert_eq!(slider(&island, "focusMinutes"), settings::FOCUS_MINUTES, "the focus slider");
+    assert_eq!(slider(&mascot, "buddySize"), settings::BUDDY_SIZE, "the desktop mascot's size slider");
+    assert_eq!(slider(&mascot, "islandMascotSize"), settings::ISLAND_MASCOT_SIZE, "the island mascot's size slider");
 }
 
 /// The mascot's window and what its page draws in it: the page has to know where

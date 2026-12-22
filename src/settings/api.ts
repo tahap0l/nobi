@@ -21,6 +21,7 @@ import {
   type HealthReport as CoreHealthReport,
   type HookPreview as CoreHookPreview,
   type HookStatus as CoreHookStatus,
+  type RiskLevel,
 } from "../core/bridge";
 import type { RuleMode, Settings, UserRule } from "../core/settings-model";
 import { localDayStarts } from "./days";
@@ -95,6 +96,20 @@ export interface RuleSuggestion {
   examples: string[];
 }
 
+/** A request a session may make again without asking (rules.rs `Grant`). In memory only: it ends with the session. */
+export interface SessionGrant {
+  id: string;
+  tool: string;
+  target: string;
+  /** The folder it holds in; "" for a file, which says itself where it is. */
+  folder: string;
+  level: RiskLevel;
+  /** It was asked for outside the sandbox. */
+  unsandboxed: boolean;
+  /** When it was given, milliseconds. */
+  at: number;
+}
+
 async function invokeOrThrow<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
   if (!IS_TAURI) throw new Error(t("common.onlyInApp"));
   return invoke<T>(cmd, args);
@@ -158,6 +173,16 @@ const settingsCommands = {
   ruleSuggestions: () => invokeOrNull<RuleSuggestion[]>("rule_suggestions"),
   /** A suggested rule isn't wanted, now or later. */
   ruleSuggestionDrop: (id: string) => invokeOrNull<void>("rule_suggestion_drop", { id }),
+  /** What "don't ask again in this session" allows now, the newest first. */
+  sessionGrants: () => invokeOrNull<SessionGrant[]>("session_grants"),
+  /** Takes one of them back; resolves to what is left. */
+  sessionGrantTakeBack: (id: string) => invokeOrNull<SessionGrant[]>("session_grant_take_back", { id }),
+  /** Whether the island is paused; a change is told with the `paused` event. */
+  watchPaused: () => invokeOrNull<boolean>("watch_paused"),
+  /** Pauses the island, or has it on watch again. */
+  watchPause: (on: boolean) => invokeOrNull<void>("watch_pause", { on }),
+  /** Opens the island, as from the tray. */
+  showIsland: () => invokeOrNull<void>("show_island"),
   /** Compiles a rule pattern exactly as rules.rs would; rejects with the error text. */
   rulePatternCheck: (mode: RuleMode, pattern: string) => invokeOrThrow<void>("rule_pattern_check", { mode, pattern }),
 };
@@ -195,6 +220,7 @@ type BridgeUsed = Pick<
   | "settingsVisible"
   | "buddyResetPosition"
   | "buddyAway"
+  | "buddyDo"
   | "tryMascotSize"
   | "auditClear"
   | "agentHooksStatus"

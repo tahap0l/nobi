@@ -41,43 +41,48 @@ const TOAST_ROWS: readonly IndexRow[] = (["approval", "finished", "error", "wait
 
 export const SEARCH_INDEX: readonly IndexCard[] = [
   // General
-  { tab: "genel", title: "genel.mascotTheme", desc: "genel.mascotThemeHint" },
   {
     tab: "genel",
     title: "genel.appearance",
     rows: [
       { label: "genel.langTitle", hint: "genel.langDesc" },
       { label: "genel.tone", hint: "genel.toneHint" },
-      { label: "genel.islandMascot", hint: "genel.islandMascotHint" },
     ],
   },
+  { tab: "genel", title: "genel.startup", rows: [{ label: "genel.autostart", hint: "genel.autostartHint" }] },
+
+  // Mascot
+  { tab: "maskot", title: "genel.mascotTheme", desc: "genel.mascotThemeHint" },
   {
-    tab: "genel",
+    tab: "maskot",
     title: "genel.buddy.title",
     desc: "genel.buddy.desc",
     rows: [
       { label: "genel.buddy.show", hint: "genel.buddy.showHint" },
       { label: "genel.buddy.when", hint: "genel.buddy.whenHint" },
       { label: "genel.buddy.hide", hint: "genel.buddy.hideHint" },
+      { label: "genel.buddy.edge", hint: "genel.buddy.edgeHint" },
       { label: "genel.buddy.size", hint: "genel.buddy.sizeHint" },
       { label: "genel.buddy.roam", hint: "genel.buddy.roamHint" },
       { label: "genel.buddy.reset", hint: "genel.buddy.resetHint" },
     ],
   },
   {
-    tab: "genel",
-    title: "genel.widgets.title",
+    tab: "maskot",
+    title: "maskot.voice",
+    desc: "maskot.voiceDesc",
     rows: [
-      { label: "genel.widgets.media", hint: "genel.widgets.mediaHint" },
-      { label: "genel.widgets.weather", hint: "genel.widgets.weatherHint" },
-      { label: "genel.widgets.focus", hint: "genel.widgets.focusHint" },
+      { label: "sounds.mascot", hint: "sounds.mascotHint" },
+      { label: "speech.title", hint: "speech.hint" },
+      { label: "speech.voice" },
     ],
   },
-  { tab: "genel", title: "genel.assistant.title", rows: [{ label: "genel.assistant.apps", hint: "genel.assistant.appsHint" }] },
-  { tab: "genel", title: "genel.startup", rows: [{ label: "genel.autostart", hint: "genel.autostartHint" }] },
+  { tab: "maskot", title: "maskot.onIsland", rows: [{ label: "genel.islandMascot", hint: "genel.islandMascotHint" }] },
+
+  // The island
   {
-    tab: "genel",
-    title: "genel.island",
+    tab: "ada",
+    title: "ada.place",
     desc: "genel.islandDesc",
     rows: [
       { label: "genel.screen", hint: "genel.screenHint" },
@@ -88,7 +93,26 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
       { label: "genel.editTicker", hint: "genel.editTickerHint" },
     ],
   },
-  { tab: "genel", title: "genel.sessions", rows: [{ label: "genel.stale", hint: "genel.staleHint" }] },
+  {
+    tab: "ada",
+    title: "genel.widgets.title",
+    rows: [
+      { label: "ada.pages", hint: "ada.pagesHint" },
+      { label: "genel.widgets.media", hint: "genel.widgets.mediaHint" },
+      { label: "genel.widgets.weather", hint: "genel.widgets.weatherHint" },
+      { label: "genel.widgets.focus", hint: "genel.widgets.focusHint" },
+    ],
+  },
+  {
+    tab: "ada",
+    title: "genel.assistant.title",
+    desc: "ada.assistantDesc",
+    rows: [
+      { label: "ada.assistantTo", hint: "ada.assistantToHint" },
+      { label: "genel.assistant.apps", hint: "genel.assistant.appsHint" },
+    ],
+  },
+  { tab: "ada", title: "genel.sessions", rows: [{ label: "genel.stale", hint: "genel.staleHint" }] },
 
   // Claude Code
   { tab: "claude", title: "claude.connection", desc: "claude.connectionDesc" },
@@ -152,33 +176,9 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   // Rules
   { tab: "kurallar", title: "rules.title", desc: "rules.cardDesc", rows: [{ label: "rules.templatesTitle" }] },
   { tab: "kurallar", title: "sug.title", desc: "sug.desc" },
+  { tab: "kurallar", title: "grants.title", desc: "grants.desc" },
   { tab: "kurallar", title: "proj.title", desc: "proj.desc" },
   { tab: "kurallar", title: "reasons.title", desc: "reasons.desc" },
-
-  // Notifications
-  {
-    tab: "bildirimler",
-    title: "quiet.title",
-    desc: "quiet.desc",
-    rows: [
-      { label: "quiet.dnd", hint: "quiet.dndOffHint" },
-      { label: "quiet.hours", hint: "quiet.hoursHint" },
-      { label: "quiet.fullscreen", hint: "quiet.fullscreenHint" },
-    ],
-  },
-  { tab: "bildirimler", title: "sounds.title", desc: "sounds.desc", rows: [{ label: "sounds.volume" }, { label: "sounds.mascot", hint: "sounds.mascotHint" }, { label: "speech.title", hint: "speech.hint" }, ...SOUND_ROWS, { label: "sounds.own", hint: "sounds.ownHint" }] },
-  {
-    tab: "bildirimler",
-    title: "toasts.title",
-    desc: "toasts.desc",
-    rows: [...TOAST_ROWS, { label: "toasts.onlyHidden", hint: "toasts.onlyHiddenHint" }],
-  },
-  {
-    tab: "bildirimler",
-    title: "hk.title",
-    desc: "hk.desc",
-    rows: HOTKEY_ROWS,
-  },
 
   // History
   {
@@ -206,6 +206,29 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   { tab: "gecmis", title: "hist.tools" },
   { tab: "gecmis", title: "hist.entries", desc: "hist.entriesDesc" },
 
+  // Notifications
+  {
+    tab: "bildirimler",
+    title: "quiet.title",
+    desc: "quiet.desc",
+    rows: [
+      { label: "quiet.dnd", hint: "quiet.dndOffHint" },
+      { label: "quiet.hours", hint: "quiet.hoursHint" },
+      { label: "quiet.fullscreen", hint: "quiet.fullscreenHint" },
+    ],
+  },
+  { tab: "bildirimler", title: "sounds.title", desc: "sounds.desc", rows: [{ label: "sounds.volume" }, { label: "sounds.voiceRow" }, ...SOUND_ROWS, { label: "sounds.own", hint: "sounds.ownHint" }] },
+  {
+    tab: "bildirimler",
+    title: "toasts.title",
+    desc: "toasts.desc",
+    rows: [...TOAST_ROWS, { label: "toasts.onlyHidden", hint: "toasts.onlyHiddenHint" }],
+  },
+
+  // Shortcuts
+  { tab: "kisayollar", title: "hk.cardTitle", desc: "hk.desc", rows: HOTKEY_ROWS },
+  { tab: "kisayollar", title: "keys.title", desc: "keys.desc" },
+
   // About
   {
     tab: "hakkinda",
@@ -222,6 +245,18 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   },
   { tab: "hakkinda", title: "about.update", desc: "about.updateDesc", rows: [{ label: "about.updateCheck" }, { label: "about.updateNotify", hint: "about.updateNotifyHint" }] },
   { tab: "hakkinda", title: "about.setup", desc: "about.setupDesc", rows: [{ label: "about.reopenWizard" }] },
+  {
+    tab: "hakkinda",
+    title: "about.help",
+    desc: "about.helpDesc",
+    rows: [
+      { label: "about.help.guide" },
+      { label: "about.help.news" },
+      { label: "about.help.issue" },
+      { label: "about.help.site" },
+      { label: "about.help.source" },
+    ],
+  },
   {
     tab: "hakkinda",
     title: "about.files",

@@ -8,7 +8,7 @@ import { api, errCode, errText } from "../api";
 import { fmtPercent, getPlatform } from "../../i18n/core";
 import { t, type MsgKey } from "../i18n";
 import { appIcon, icon, type IconName } from "../icons";
-import { announce, app, refreshBadges, rerender, type Tab } from "../nav";
+import { announce, app, refreshBadges, rerender, rerenderSoon, type Tab } from "../nav";
 import { flush, replaceAll, settings, update as change } from "../store";
 import { button, card, inlineConfirm, notice, row, toggle } from "../ui";
 import { openWizard } from "../wizard";
@@ -82,6 +82,7 @@ export async function followUpdate(): Promise<void> {
     const before = update.state;
     update.state = s;
     rerender("hakkinda");
+    if (s.newer !== before.newer) rerenderSoon("genel");
     // Said aloud when it moves on, not with every percent.
     if (s.step !== before.step || s.failed !== before.failed) {
       const said = updateText();
@@ -89,11 +90,14 @@ export async function followUpdate(): Promise<void> {
     }
   });
   update.state = (await api.updateState()) ?? NO_UPDATE;
-  if (update.state.newer || update.state.failed) rerender("hakkinda");
+  if (update.state.newer || update.state.failed) {
+    rerender("hakkinda");
+    rerenderSoon("genel");
+  }
 }
 
 /** The version one click installs or the releases page offers, if there is one. */
-function offered(): string | null {
+export function updateOffered(): string | null {
   return update.state.newer ?? (update.found?.status === "newer" ? update.found.latest : null);
 }
 
@@ -107,7 +111,7 @@ const FAILED: Record<NonNullable<UpdateState["failed"]>, MsgKey> = {
 function updateText(): string | null {
   const s = update.state;
   const current = app.version ?? "";
-  const v = offered() ?? "";
+  const v = updateOffered() ?? "";
   if (s.step === "download") return t("about.updateDownload", { v });
   if (s.step === "waiting") return t("about.updateWaiting", { v });
   if (s.step === "install") return t("about.updateInstalling", { v });
@@ -137,13 +141,13 @@ function updateView(): HTMLElement | null {
       ),
     );
   }
-  const bad = !!s.failed || (!offered() && update.found?.status === "unreachable");
-  return notice(bad ? "error" : offered() ? "info" : "ok", h("span", { text: said }));
+  const bad = !!s.failed || (!updateOffered() && update.found?.status === "unreachable");
+  return notice(bad ? "error" : updateOffered() ? "info" : "ok", h("span", { text: said }));
 }
 
 function updateCard(): HTMLElement {
   const s = update.state;
-  const v = offered();
+  const v = updateOffered();
   const running = s.step !== "idle";
   const here = !!v && s.here && !running;
   const page = !running && (!!v || update.found?.status === "unreachable");
@@ -288,6 +292,22 @@ function render(): HTMLElement {
           fk: "wizard:open",
           onClick: () => openWizard(),
         }),
+      ),
+    ),
+    card(
+      { title: t("about.help"), icon: "question", desc: t("about.helpDesc") },
+      h(
+        "div",
+        { class: "btn-row" },
+        ...(
+          [
+            ["about.help.guide", "file", () => api.openLocation("guide")],
+            ["about.help.news", "sparkle", () => api.updateOpen()],
+            ["about.help.issue", "edit", () => api.openLocation("issues")],
+            ["about.help.site", "globe", () => api.openLocation("site")],
+            ["about.help.source", "claude", () => api.openLocation("source")],
+          ] as const
+        ).map(([label, ic, open]) => button(t(label), { kind: "ghost", icon: ic, fk: label, onClick: () => void open() })),
       ),
     ),
     card(

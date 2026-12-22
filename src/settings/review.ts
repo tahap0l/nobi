@@ -56,6 +56,8 @@ export function isStale(err: unknown): boolean {
 export interface ReviewOptions {
   title: string;
   intro: string;
+  /** What else to know before agreeing, over the diff. */
+  note?: string;
   preview: HookPreview;
   confirmLabel: string;
   danger?: boolean;
@@ -160,6 +162,7 @@ export function reviewDialog(o: ReviewOptions): ModalHandle {
     cls: "modal-diff",
     body: [
       h("p", { class: "modal-text" }, o.intro),
+      o.note && !nothing ? notice("info", o.note) : null,
       h(
         "div",
         { class: "diff-stats" },

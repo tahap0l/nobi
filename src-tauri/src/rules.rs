@@ -96,18 +96,47 @@ pub struct Evaluation {
 /// request again only at that level or lower, and sandboxed and unsandboxed
 /// runs are different requests.
 #[derive(Default)]
-pub struct SessionGrants(Mutex<HashMap<GrantKey, Level>>);
+pub struct SessionGrants(Mutex<HashMap<GrantKey, Granted>>);
 
 type GrantKey = (String, String, String, String, bool);
+
+struct Granted {
+    level: Level,
+    /// When, in milliseconds.
+    at: u64,
+}
+
+/// One of them, as the settings window lists it.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Grant {
+    /// What `take_back` knows it by.
+    pub id: String,
+    pub tool: String,
+    pub target: String,
+    /// The folder a command or an MCP call runs in; "" where the target says where.
+    pub folder: String,
+    pub level: Level,
+    /// It holds for the request outside the sandbox.
+    pub unsandboxed: bool,
+    pub at: u64,
+}
+
+/// The same for a key as long as Nobi runs, which is as long as a grant holds.
+fn grant_id(key: &GrantKey) -> String {
+    use std::hash::{DefaultHasher, Hash, Hasher};
+    let mut hasher = DefaultHasher::new();
+    key.hash(&mut hasher);
+    format!("{:016x}", hasher.finish())
+}
 
 impl SessionGrants {
     pub fn grant_at(&self, session: &str, tool: &str, target: &str, place: &str, unsandboxed: bool, level: Level) {
         let key = (session.into(), tool.into(), target.into(), place.into(), unsandboxed);
         let mut map = self.0.lock().unwrap();
-        let stored = map.entry(key).or_insert(level);
-        if level > *stored {
-            *stored = level;
-        }
+        let stored = map.entry(key).or_insert(Granted { level, at: 0 });
+        stored.level = stored.level.max(level);
+        stored.at = crate::audit::now_ms();
     }
 
     /// A grant for a sandboxed request at MEDIUM, as the card gives one.
@@ -126,20 +155,55 @@ impl SessionGrants {
         level: Level,
     ) -> bool {
         let key = (session.into(), tool.into(), target.into(), place.into(), unsandboxed);
-        self.0.lock().unwrap().get(&key).is_some_and(|granted| level <= *granted)
+        self.0.lock().unwrap().get(&key).is_some_and(|granted| level <= granted.level)
     }
 
-    pub fn forget_session(&self, session: &str) {
-        self.0.lock().unwrap().retain(|(s, ..), _| s != session);
+    /// The session is over, and what it was allowed with it. Whether there was anything.
+    pub fn forget_session(&self, session: &str) -> bool {
+        self.forget(|(s, ..)| s == session)
+    }
+
+    /// The user wants to be asked again.
+    pub fn take_back(&self, id: &str) -> bool {
+        self.forget(|key| grant_id(key) == id)
+    }
+
+    fn forget(&self, gone: impl Fn(&GrantKey) -> bool) -> bool {
+        let mut map = self.0.lock().unwrap();
+        let before = map.len();
+        map.retain(|key, _| !gone(key));
+        map.len() != before
+    }
+
+    /// All that hold now, the newest first.
+    pub fn list(&self) -> Vec<Grant> {
+        let map = self.0.lock().unwrap();
+        let mut all: Vec<Grant> = map
+            .iter()
+            .map(|(key, granted)| Grant {
+                id: grant_id(key),
+                tool: key.1.clone(),
+                target: key.2.clone(),
+                folder: key.3.strip_prefix(FOLDER).unwrap_or_default().to_string(),
+                level: granted.level,
+                unsandboxed: key.4,
+                at: granted.at,
+            })
+            .collect();
+        all.sort_by(|a, b| b.at.cmp(&a.at).then_with(|| a.target.cmp(&b.target)));
+        all
     }
 }
+
+/// Where a grant holds that is for a folder, not for one file.
+const FOLDER: &str = "folder:";
 
 /// Where a grant for `a` holds: the file a path resolved to; for a command or
 /// an MCP call, the folder it runs in, as named (`risk::work_folder_as_named`);
 /// a web address in any folder. Anything else is never approved automatically.
 fn grant_place(a: &Assessment, cwd: &str, home: &str) -> String {
     match a.kind {
-        Kind::Command | Kind::Mcp => format!("folder:{}", risk::work_folder_as_named(cwd, home)),
+        Kind::Command | Kind::Mcp => format!("{FOLDER}{}", risk::work_folder_as_named(cwd, home)),
         _ => a.resolved_path().to_string(),
     }
 }
@@ -1162,6 +1226,26 @@ mod tests {
         let old = Settings { disabled_categories: vec!["nobetci_kill".into()], ..Settings::default() };
         assert!(finds(&old), "the old name alone means nothing to the engine");
         assert!(!finds(&old.sanitized()));
+    }
+
+    #[test]
+    fn what_a_session_may_do_is_listed_and_taken_back() {
+        let grants = SessionGrants::default();
+        grants.grant("s1", "Bash", "npm run build", "folder:/w/shop");
+        grants.grant("s2", "Bash", "npm run build", "folder:/w/shop");
+        grants.grant("s1", "Write", "src/a.ts", "/w/shop/src/a.ts");
+        let all = grants.list();
+        assert_eq!(all.len(), 3);
+        let build = all.iter().find(|g| g.tool == "Bash").unwrap();
+        assert_eq!((build.target.as_str(), build.folder.as_str()), ("npm run build", "/w/shop"));
+        assert_eq!(all.iter().find(|g| g.tool == "Write").unwrap().folder, "", "a file says itself where it is");
+        // One of the two alike goes; the other session keeps its own.
+        assert!(grants.take_back(&build.id) && !grants.take_back(&build.id));
+        let covers = |session| grants.covers(session, "Bash", "npm run build", "folder:/w/shop", false, Level::Low);
+        assert_eq!((covers("s1"), covers("s2")).0 as u8 + covers("s2") as u8, 1);
+        assert!(grants.forget_session("s1") && !grants.forget_session("s1"));
+        grants.forget_session("s2");
+        assert!(grants.list().is_empty());
     }
 
     #[test]

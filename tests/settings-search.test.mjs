@@ -12,14 +12,17 @@ import { MAX_HITS, SEARCH_INDEX, fold, queryWords, searchSettings } from "../src
 /** Where each tab is drawn, with the cards that have a file of their own. */
 const SOURCE = {
   genel: "genel.ts",
+  maskot: "maskot.ts",
+  ada: "ada.ts",
   claude: "claude.ts",
   chatgpt: "ajanlar.ts",
   ajanlar: "ajanlar.ts",
   prompts: "prompts.ts",
   guvenlik: ["guvenlik.ts", "../phone.ts"],
   kurallar: "kurallar.ts",
-  bildirimler: "bildirimler.ts",
   gecmis: ["gecmis.ts", "../deletes.ts"],
+  bildirimler: "bildirimler.ts",
+  kisayollar: "kisayollar.ts",
   hakkinda: "hakkinda.ts",
 };
 const source = (tab) =>
@@ -30,25 +33,31 @@ const source = (tab) =>
 
 const TITLE_KEYS = {
   genel: "genel.title",
+  maskot: "maskot.title",
+  ada: "ada.title",
   claude: "claude.title",
   ajanlar: "agents.title",
   prompts: "prompts.title",
   guvenlik: "guv.title",
   kurallar: "rules.title",
-  bildirimler: "notif.title",
   gecmis: "hist.title",
+  bildirimler: "notif.title",
+  kisayollar: "hk.title",
   hakkinda: "about.title",
 };
 const SUBTITLE_KEYS = {
   genel: "genel.subtitle",
+  maskot: "maskot.subtitle",
+  ada: "ada.subtitle",
   claude: "claude.subtitle",
   chatgpt: "agents.chatgptSubtitle",
   ajanlar: "agents.subtitle",
   prompts: "prompts.subtitle",
   guvenlik: "guv.subtitle",
   kurallar: "rules.subtitle",
-  bildirimler: "notif.subtitle",
   gecmis: "hist.subtitle",
+  bildirimler: "notif.subtitle",
+  kisayollar: "hk.subtitle",
   hakkinda: "about.subtitle",
 };
 /** The tabs as the shell names them (main.ts builds the same from its TABS). */
@@ -81,8 +90,8 @@ test("every key the index names is one its tab shows", () => {
   assert.deepEqual(problems, []);
 });
 
-test("the sound, notification and shortcut rows are the ones the Notifications tab lists", () => {
-  const text = source("bildirimler");
+test("the sound, notification and shortcut rows are the ones their tabs list", () => {
+  const text = source("bildirimler") + source("kisayollar");
   const list = (name) => [...text.match(new RegExp(`const ${name}[^=]*= \\[([^\\]]*)\\]`))[1].matchAll(/"(\w+)"/g)].map((m) => m[1]);
   const rows = (title) => SEARCH_INDEX.find((c) => c.title === title).rows.map((r) => r.label);
   assert.deepEqual(
@@ -94,7 +103,7 @@ test("the sound, notification and shortcut rows are the ones the Notifications t
     list("TOAST_EVENTS").map((n) => `toastEv.${n}`),
   );
   assert.deepEqual(
-    rows("hk.title"),
+    rows("hk.cardTitle"),
     list("HOTKEYS").map((n) => `hk.${n}`),
   );
 });
@@ -162,8 +171,8 @@ test("every word must match, and a card's rows are not listed for the card's tit
   assert.deepEqual(searchSettings("volume zzzz", tabs()), []);
   assert.deepEqual(searchSettings("", tabs()), []);
   const hits = searchSettings("shortcuts", tabs());
-  assert.ok(hits.some((h) => h.kind === "card" && h.card === "Shortcuts"));
-  // "Deny" sits on the Shortcuts card but says nothing about shortcuts itself.
+  assert.ok(hits.some((h) => h.kind === "tab" && h.tab === "kisayollar"));
+  // "Deny" sits on the Shortcuts tab but says nothing about shortcuts itself.
   assert.ok(!hits.some((h) => h.kind === "row" && h.row === "Deny"), JSON.stringify(hits));
   // Words may come from the row and its card together: "sounds peek".
   const peek = searchSettings("sounds peek", tabs());

@@ -1,20 +1,15 @@
-// Bildirimler: sounds (with previews), Windows notifications, do-not-disturb and
-// quiet hours, and global shortcuts recorded from the keyboard.
+// Bildirimler: do not disturb and quiet hours, sounds (with previews), and the
+// system's notifications.
 
-import type { HotkeyStatus } from "../../core/bridge";
-import type { Hotkeys } from "../../core/settings-model";
 import { Sound, SOUND_NAMES, type CustomSounds, type SoundName } from "../../core/sound";
-import { Speech, speechVoices, type SpeechVoice } from "../../core/speech";
-import { dateFormat, getLang, getPlatform, LANGS, type Platform } from "../../i18n/core";
-import { t as islandText } from "../../i18n/island";
-import { mascotName } from "../../ui/labels";
+import { dateFormat } from "../../i18n/core";
 import { h } from "../../ui/dom";
 import { api } from "../api";
 import { t, type MsgKey } from "../i18n";
 import { icon } from "../icons";
-import { announce, app, rerender, rerenderSoon, type Tab } from "../nav";
-import { onSaveState, onSaved, same, settings, update } from "../store";
-import { button, card, checkbox, fmtMinutes, fmtPct, kbd, notice, row, select, slider, toggle } from "../ui";
+import { announce, app, go, rerender, rerenderSoon, type Tab } from "../nav";
+import { same, settings, update } from "../store";
+import { button, card, checkbox, fmtMinutes, fmtPct, notice, row, select, slider, toggle } from "../ui";
 
 const SOUNDS: SoundName[] = [
   "approval",
@@ -37,16 +32,6 @@ const SOUNDS: SoundName[] = [
 
 const TOAST_EVENTS = ["approval", "finished", "error", "waiting"] as const;
 
-const HOTKEYS: (keyof Hotkeys)[] = ["toggle", "assistant", "deny", "allow", "stop", "dnd", "mascot"];
-
-// ── Hotkey status after saves ─────────────────────────────────────────────────
-
-let statuses: HotkeyStatus[] | null = null;
-let hotkeysDirty = false;
-/** The last save with a shortcut edit in it failed. */
-let hotkeysSaveFailed = false;
-/** Rows are waiting to hear what became of their edit. */
-let hotkeysAsked = false;
 /** Key of the last test-notification result, so it follows a language switch. */
 let testResult: MsgKey | null = null;
 
@@ -65,337 +50,11 @@ async function loadCustom(announceIt = false) {
   if (announceIt) announce(t("sounds.ownFound", { n: custom?.sounds.length ?? 0 }));
 }
 
-/** The voices that speak the window's language, by that language. Null until the engine has listed them. */
-let voices: { lang: string; list: SpeechVoice[] } | null = null;
-
-async function loadVoices() {
-  const lang = getLang();
-  const list = await speechVoices(lang);
-  const was = voices;
-  voices = { lang, list };
-  if (!same(was, voices)) rerenderSoon("bildirimler");
-}
-
 /** The buttons here play as the island would: its volume, its mascot, its voice. */
 function tuneSounds() {
   const s = settings();
   Sound.setVolume(s.soundVolume);
   Sound.setVoice(s.mascotVoice ? s.mascotTheme : null);
-}
-
-async function loadStatuses() {
-  const was = statuses;
-  statuses = await api.hotkeysStatus();
-  if (hotkeysAsked || !same(was, statuses)) rerenderSoon("bildirimler");
-  hotkeysAsked = false;
-}
-
-// A failed save registers the shortcuts all the same: lib.rs apply_settings
-// applies them before it writes settings.json (save_failed, settings_unreadable).
-// So the statuses are read again after either outcome, and a row whose edit
-// never reached Rust says the save failed instead of "Saving…" for good.
-function afterSave(failed: boolean) {
-  if (!hotkeysDirty && !hotkeysSaveFailed) return;
-  hotkeysDirty = false;
-  hotkeysSaveFailed = failed;
-  hotkeysAsked = true;
-  window.setTimeout(() => void loadStatuses(), 300);
-}
-onSaved(() => afterSave(false));
-onSaveState((state) => {
-  if (state === "error") afterSave(true);
-});
-
-// ── Recorder ──────────────────────────────────────────────────────────────────
-//
-// What is recorded has to be what Rust registers. hotkeys.rs turns the
-// accelerator ("Ctrl+Alt+Z") into a `Code` with global-hotkey 0.8's parser and
-// registers it per OS:
-// - Windows: RegisterHotKey with a virtual key (Code::KeyZ → VK_Z). Letter VKs
-//   follow the active layout's labels: on German QWERTZ, VK_Z is the key
-//   labelled Z, where a US keyboard has Y.
-// - Linux (X11): Nobi's own grab (hotkeys/x11.rs, which finds keys as
-//   global-hotkey does) on the first key whose keysyms include the letter
-//   (Code::KeyZ → XK_Z): again the key labelled Z.
-// - macOS: the physical key code (Code::KeyZ → kVK_ANSI_Z), the key in the US
-//   Z position whatever is printed on it.
-// So on Windows and Linux a letter is recorded by its label in the current
-// layout (the key pressed is the key shown is the key that fires), and on macOS
-// by its position (KeyboardEvent.code). Digits, F-keys, arrows and the numpad
-// are positional everywhere (VK_1…, the top row's keysyms…), and so is a key
-// whose label is no Latin letter (Cyrillic, ö, ü…): those layouts keep the US
-// letter names in place. Turkish layouts are the one twist: the key that types
-// "ı" is the OS's I (its capital is I), and the key that types "i" (capital İ)
-// has no letter name at all.
-
-const MODIFIER_KEYS = new Set(["Control", "Alt", "Shift", "Meta", "OS", "AltGraph", "Hyper", "Super"]);
-
-type LayoutMap = ReadonlyMap<string, string>;
-
-/**
- * The active layout's unshifted character for each physical key, where the
- * webview can tell (Chromium's Keyboard Map API: WebView2 on Windows). Without
- * it the typed character stands in, which Shift and AltGr may have changed.
- */
-let layoutMap: LayoutMap | null = null;
-
-async function loadLayoutMap(): Promise<void> {
-  const kb = (navigator as Navigator & { keyboard?: { getLayoutMap?: () => Promise<Iterable<[string, string]>> } })
-    .keyboard;
-  if (!kb?.getLayoutMap) return;
-  try {
-    layoutMap = new Map(await kb.getLayoutMap());
-  } catch {
-    layoutMap = null;
-  }
-}
-
-/** Punctuation whose key is found by label on Windows (VK_OEM_COMMA…) and X11 (keysyms). */
-const LABELLED_PUNCT: Record<string, string> = { ",": "Comma", ".": "Period", "-": "Minus" };
-
-function hasLabel(map: LayoutMap, ch: string): boolean {
-  for (const v of map.values()) if (v.toLowerCase() === ch) return true;
-  return false;
-}
-
-/** A Turkish layout: it has a dotless ı (or, with no layout map, an "i" where only Turkish Q and F put one). */
-function turkishLayout(map: LayoutMap | null, code: string): boolean {
-  return map ? hasLabel(map, "ı") : code === "Quote" || code === "KeyS";
-}
-
-/**
- * The key name to record for a press of `code` that typed `key`, as Rust will
- * register it on `platform` (see above); null when no registered key would be
- * the one pressed.
- */
-function recordedKey(code: string, key: string, platform: Platform, map: LayoutMap | null): string | null {
-  const positional = keyFromCode(code);
-  if (platform === "macos") return positional;
-  const label = (map?.get(code) ?? (key.length === 1 ? key : "")).toLowerCase();
-  if (label === "ı") return "I";
-  if (/^[a-z]$/.test(label)) {
-    // The "i" of a Turkish layout is not the OS's I: keep it where it is, unless
-    // that position is another letter's name (Turkish F), which would fire elsewhere.
-    if (label === "i" && code !== "KeyI" && turkishLayout(map, code))
-      return /^Key[A-Z]$/.test(code) ? null : positional;
-    return label.toUpperCase();
-  }
-  if (LABELLED_PUNCT[label]) return LABELLED_PUNCT[label];
-  // A letter position whose letter this layout types on another key (Turkish F's
-  // ğ where US has E): registering the position's letter would pick that key.
-  if (map && positional && /^Key[A-Z]$/.test(code) && hasLabel(map, positional.toLowerCase())) return null;
-  return positional;
-}
-
-function keyFromCode(code: string): string | null {
-  let m = /^Key([A-Z])$/.exec(code);
-  if (m) return m[1];
-  m = /^Digit(\d)$/.exec(code);
-  if (m) return m[1];
-  if (/^F([1-9]|1\d|2[0-4])$/.test(code)) return code;
-  if (/^Numpad(\d|Add|Subtract|Multiply|Divide|Decimal|Enter)$/.test(code)) return code;
-  // No Tab: it moves the focus, here and in every other app, so it is never a
-  // shortcut (Tab and Shift+Tab leave the recorder instead).
-  const named = [
-    "Space",
-    "Enter",
-    "Backspace",
-    "Delete",
-    "Insert",
-    "Home",
-    "End",
-    "PageUp",
-    "PageDown",
-    "ArrowUp",
-    "ArrowDown",
-    "ArrowLeft",
-    "ArrowRight",
-    "Minus",
-    "Equal",
-    "BracketLeft",
-    "BracketRight",
-    "Backslash",
-    "Semicolon",
-    "Quote",
-    "Backquote",
-    "Comma",
-    "Period",
-    "Slash",
-    "Pause",
-    "PrintScreen",
-    "ScrollLock",
-  ];
-  return named.includes(code) ? code : null;
-}
-
-function modsOf(e: KeyboardEvent): string[] {
-  return [e.ctrlKey && "Ctrl", e.altKey && "Alt", e.shiftKey && "Shift", e.metaKey && "Super"].filter(
-    (x): x is string => !!x,
-  );
-}
-
-/**
- * Ends the recording in progress, if any. A redraw (a save landing, a change
- * from the island or the tray) or leaving the tab replaces the button: its
- * window-wide key listener must go with it, or it would keep eating keys and
- * record the next chord typed anywhere as a global shortcut.
- */
-let stopRecording: (() => void) | null = null;
-/** The shortcut being recorded. */
-let recording: keyof Hotkeys | null = null;
-/**
- * The recording a redraw cut off: the button drawn in place of the old one takes
- * it up, with a listener of its own (the hotkey status a save brings back redraws
- * the tab about half a second after a recording, which must not cancel the next).
- */
-let resumeRecording: keyof Hotkeys | null = null;
-
-function recorder(action: keyof Hotkeys, label: string): HTMLElement {
-  const value = settings().hotkeys[action];
-  const btn = h("button", {
-    type: "button",
-    class: "recorder",
-    "data-fk": `hk:${action}`,
-    "aria-label": t("hk.aria", { label }),
-  });
-  const err = h("span", { class: "rec-err", role: "alert" });
-  const paintIdle = () => {
-    btn.classList.remove("recording");
-    const v = settings().hotkeys[action];
-    btn.replaceChildren(
-      v ? kbd(v) : h("span", { class: "muted", text: t("hk.notSet") }),
-      h("span", { class: "rec-edit" }, icon("keyboard", 15)),
-    );
-  };
-  let onKey: ((e: KeyboardEvent) => void) | null = null;
-  const stop = () => {
-    if (onKey) window.removeEventListener("keydown", onKey, true);
-    onKey = null;
-    window.removeEventListener("mousedown", outside, true);
-    if (stopRecording === stop) {
-      stopRecording = null;
-      recording = null;
-    }
-    paintIdle();
-  };
-  const outside = (e: MouseEvent) => {
-    if (!btn.contains(e.target as Node)) stop();
-  };
-  const set = (accel: string) => {
-    err.textContent = "";
-    hotkeysDirty = true;
-    update((x) => (x.hotkeys = { ...x.hotkeys, [action]: accel }));
-    stop();
-    rerender("bildirimler");
-  };
-  const start = () => {
-    if (onKey) return;
-    // One recorder at a time.
-    stopRecording?.();
-    err.textContent = "";
-    // The layout may have changed since the last recording.
-    void loadLayoutMap();
-    btn.classList.add("recording");
-    btn.replaceChildren(
-      h("span", { class: "rec-live", text: t("hk.pressKeys") }),
-      h("span", { class: "rec-help", text: t("hk.recHelp") }),
-    );
-    onKey = (e: KeyboardEvent) => {
-      // A redraw took this button away: the key is not ours to take.
-      if (!btn.isConnected) return stop();
-      // Tab and Shift+Tab move on, as they would anywhere else.
-      if (e.key === "Tab" && !e.ctrlKey && !e.altKey && !e.metaKey) return stop();
-      e.preventDefault();
-      e.stopPropagation();
-      const mods = modsOf(e);
-      if (e.key === "Escape" && !mods.length) return stop();
-      if (e.key === "Backspace" && !mods.length) return set("");
-      if (MODIFIER_KEYS.has(e.key)) {
-        btn.replaceChildren(kbd([...mods, "…"].join("+")), h("span", { class: "rec-help", text: t("hk.recHelp") }));
-        return;
-      }
-      const key = recordedKey(e.code, e.key, getPlatform(), layoutMap);
-      if (!key) {
-        err.textContent = t("hk.badKey", { key: e.key });
-        return;
-      }
-      // Shift alone would fire on every capital letter typed anywhere: F-keys
-      // aside, a shortcut needs Ctrl, Alt or Super (⌃, ⌥ or ⌘).
-      if (!e.ctrlKey && !e.altKey && !e.metaKey && !/^F\d+$/.test(key)) {
-        err.textContent = t("hk.needMod");
-        return;
-      }
-      set([...mods, key].join("+"));
-    };
-    stopRecording = stop;
-    recording = action;
-    window.addEventListener("keydown", onKey, true);
-    window.setTimeout(() => {
-      if (onKey) window.addEventListener("mousedown", outside, true);
-    }, 0);
-  };
-  btn.addEventListener("click", start);
-  paintIdle();
-  if (resumeRecording === action) {
-    resumeRecording = null;
-    start();
-  }
-  return h(
-    "div",
-    { class: "rec-wrap" },
-    btn,
-    value
-      ? button("", {
-          kind: "subtle",
-          small: true,
-          icon: "close",
-          title: t("hk.clear"),
-          onClick: () => {
-            set("");
-            // The × goes with the shortcut; the keyboard stays on its row.
-            document.querySelector<HTMLElement>(`[data-fk="hk:${action}"]`)?.focus({ preventScroll: true });
-          },
-        })
-      : null,
-    err,
-  );
-}
-
-function hotkeysCard(): HTMLElement {
-  const hk = settings().hotkeys;
-  const label = (a: keyof Hotkeys) => t(`hk.${a}`);
-  const rows = HOTKEYS.map((action) => {
-    const accel = hk[action].trim();
-    const st = statuses?.find((s) => s.action === action);
-    const dup = accel && HOTKEYS.find((o) => o !== action && hk[o].trim().toLowerCase() === accel.toLowerCase());
-    let status: HTMLElement | null = null;
-    if (dup) status = h("span", { class: "hk-status bad" }, icon("warn", 13), t("hk.same", { name: label(dup) }));
-    else if (st && st.accel.toLowerCase() === accel.toLowerCase() && accel) {
-      status = st.ok
-        ? h("span", { class: "hk-status ok" }, icon("check", 13), t("hk.registered"))
-        : h(
-            "span",
-            { class: "hk-status bad", title: st.error ?? "" },
-            icon("warn", 13),
-            h("span", { class: "verbatim", text: st.error ?? t("hk.failed") }),
-          );
-    } else if (accel && hotkeysDirty) status = h("span", { class: "hk-status muted" }, t("common.saving"));
-    else if (accel && hotkeysSaveFailed)
-      status = h("span", { class: "hk-status bad" }, icon("warn", 13), t("common.saveFailed"));
-    return h(
-      "div",
-      { class: `hk-row${action === "allow" ? " hk-allow" : ""}` },
-      h(
-        "div",
-        { class: "row-text" },
-        h("div", { class: "row-label", text: label(action) }),
-        h("div", { class: "row-hint", text: t(`hk.${action}Desc`) }),
-      ),
-      h("div", { class: "hk-ctl" }, recorder(action, label(action)), status),
-      action === "allow" ? notice("warn", h("strong", { text: t("hk.allowWarnLead") }), t("hk.allowWarn")) : null,
-    );
-  });
-  return card({ title: t("hk.title"), icon: "keyboard", desc: t("hk.desc") }, h("div", { class: "hk-list" }, ...rows));
 }
 
 // ── Quiet hours ───────────────────────────────────────────────────────────────
@@ -546,50 +205,10 @@ function quietSummary(fromHhmm: string, toHhmm: string): HTMLElement {
   });
 }
 
-/** Which voice speaks, and a button that lets it; or how to get one. */
-function speechRow(example: string): HTMLElement | null {
-  const lang = getLang();
-  if (voices?.lang !== lang) {
-    void loadVoices();
-    return null;
-  }
-  if (!voices.list.length) return notice("info", t("speech.none", { language: LANGS[lang] }));
-  const chosen = settings().speakVoice;
-  return row(
-    t("speech.voice"),
-    null,
-    h(
-      "div",
-      { class: "btn-row" },
-      select(
-        [["", t("speech.auto")] as const, ...voices.list.map((v) => [v.name, v.name] as const)],
-        voices.list.some((v) => v.name === chosen) ? chosen : "",
-        (v) => update((x) => (x.speakVoice = v)),
-        { fk: "speakVoice", label: t("speech.voice") },
-      ),
-      button(t("speech.try"), {
-        kind: "ghost",
-        icon: "play",
-        small: true,
-        fk: "speakTry",
-        onClick: () => {
-          Speech.apply(settings(), lang);
-          Speech.preview(example);
-        },
-      }),
-    ),
-  );
-}
-
 // ── Render ────────────────────────────────────────────────────────────────────
 
 function render(): HTMLElement {
   const s = settings();
-  // The recorder being drawn over is gone, and its key listener with it; the
-  // recording itself goes on in the button drawn in its place.
-  resumeRecording = recording;
-  stopRecording?.();
-
   const soundList = h("div", { class: `sound-list${s.soundEnabled ? "" : " dim"}` });
   const ownFiles = new Map((custom?.sounds ?? []).map((f) => [f.name, f.file]));
   for (const name of SOUNDS) {
@@ -643,8 +262,6 @@ function render(): HTMLElement {
     soundList.append(soundRow);
   }
 
-  const example = islandText("toast.approval", { name: "shop-web" });
-
   const toastOn = new Set(s.toastEvents);
   const toastGrid = h("div", { class: `toast-grid${s.toastEnabled ? "" : " dim"}` });
   for (const id of TOAST_EVENTS) {
@@ -683,7 +300,7 @@ function render(): HTMLElement {
     paintQuiet();
   });
 
-  const view = h(
+  return h(
     "div",
     { class: "tab-body" },
     card(
@@ -765,27 +382,10 @@ function render(): HTMLElement {
         }),
       ),
       row(
-        t("sounds.mascot"),
-        t("sounds.mascotHint", { mascot: mascotName(s.mascotTheme) }),
-        toggle(s.mascotVoice, (v) => update((x) => (x.mascotVoice = v)), {
-          label: t("sounds.mascot"),
-          fk: "mascotVoice",
-          disabled: !s.soundEnabled,
-        }),
+        t("sounds.voiceRow"),
+        t(s.mascotVoice ? "sounds.byMascot" : "sounds.byTones"),
+        button(t("sounds.toMascot"), { small: true, fk: "toMascot", onClick: () => go("maskot") }),
       ),
-      row(
-        t("speech.title"),
-        t("speech.hint", { example }),
-        toggle(
-          s.speak,
-          (v) => {
-            update((x) => (x.speak = v));
-            rerender("bildirimler");
-          },
-          { label: t("speech.title"), fk: "speak", disabled: !s.soundEnabled },
-        ),
-      ),
-      s.speak && s.soundEnabled ? speechRow(example) : null,
       soundList,
       row(
         t("sounds.own"),
@@ -855,11 +455,7 @@ function render(): HTMLElement {
       ),
       testResult ? notice("info", t(testResult)) : null,
     ),
-    hotkeysCard(),
   );
-  // Taken up by its recorder above; never by a later redraw.
-  resumeRecording = null;
-  return view;
 }
 
 export const bildirimlerTab: Tab = {
@@ -868,13 +464,5 @@ export const bildirimlerTab: Tab = {
   subtitle: () => t("notif.subtitle"),
   icon: "bildirimler",
   render,
-  onShow: () => {
-    void loadStatuses();
-    void loadCustom();
-  },
-  onHide: () => stopRecording?.(),
-  // Registration errors are Rust's text: fetch them again in the new language.
-  onLang: () => {
-    statuses = null;
-  },
+  onShow: () => void loadCustom(),
 };

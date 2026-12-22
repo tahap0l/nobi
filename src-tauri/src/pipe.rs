@@ -412,7 +412,9 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         settle_deletes(&app, &mut payload, true).await;
     }
     if event == "SessionEnd" {
-        app.state::<SessionGrants>().forget_session(str_of(&payload, "session_id"));
+        if app.state::<SessionGrants>().forget_session(str_of(&payload, "session_id")) {
+            crate::grants_changed(&app);
+        }
         brake::forget_session(str_of(&payload, "session_id"));
         crate::jump::forget(str_of(&payload, "session_id"));
         crate::trap::forget(str_of(&payload, "session_id"));
@@ -2030,6 +2032,7 @@ pub fn answer(app: &AppHandle, request_id: &str, c: Choice) -> Result<(), String
     let (reply, message, stops) = if word == "allow" {
         if grants(c.remember, grantable, level) {
             app.state::<SessionGrants>().grant_at(&session, &tool, &target, &resolved, unsandboxed, level);
+            crate::grants_changed(app);
         }
         (json!({ "behavior": "allow" }), String::new(), false)
     } else {

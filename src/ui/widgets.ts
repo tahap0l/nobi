@@ -726,7 +726,7 @@ function buildWeather(openSettings: (tab: string) => void) {
   const setup = h("div", { class: "island-weather-setup" },
     h("span", { text: t("w.wx.pick") }),
     h("button", { type: "button", class: "dash-btn", text: t("w.wx.pickButton"),
-      onclick: () => openSettings("genel") }));
+      onclick: () => openSettings("ada") }));
   const el = h("div", { class: "island-weather" }, data, setup);
   let shownKey = "";
 
@@ -915,7 +915,7 @@ export function buildWidgets(
   const mediaLabel = h("strong", { class: "media-title" });
   const mediaValue = h("span", { class: "media-by" });
   // The card switched off, or nothing playing: the way to its settings.
-  const mediaSetup = h("button", { type: "button", onclick: () => openSettings("genel") });
+  const mediaSetup = h("button", { type: "button", onclick: () => openSettings("ada") });
   const elapsed = h("span", { class: "media-time" });
   const fill = h("span", { class: "media-progress-fill" });
   const bar = h("div", {
@@ -930,7 +930,8 @@ export function buildWidgets(
   const calendar = buildCalendar((day) => {
     openDay.day = day;
     agenda.draw();
-    selectPage(DASHBOARD_TABS.findIndex(([k]) => k === "agenda"));
+    const at = DASHBOARD_TABS.findIndex(([k]) => k === "agenda");
+    if (pages.includes(at)) selectPage(at);
   });
   const contents: Record<PageKey, HTMLElement> = {
     media: home, agenda: agenda.el, calendar: calendar.el, weather: weather.el, system: system.el,
@@ -952,6 +953,26 @@ export function buildWidgets(
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   let activePage = 0;
   let scrollTimer: number | undefined;
+  /** The pages that are shown, by their place in DASHBOARD_TABS; Settings can hide any of them. */
+  let pages: number[] = DASHBOARD_TABS.map((_, i) => i);
+  let hiddenKey = "";
+
+  /** Hides what Settings says; with nothing left, the page's own tools stay. */
+  function pickPages() {
+    const hidden = State.settings.islandHidden ?? [];
+    const key = hidden.join();
+    if (key === hiddenKey) return;
+    hiddenKey = key;
+    pages = DASHBOARD_TABS.flatMap(([name], i) => (hidden.includes(name) ? [] : [i]));
+    DASHBOARD_TABS.forEach((_, i) => {
+      tabs[i].hidden = panels[i].hidden = !pages.includes(i);
+    });
+    navigation.hidden = viewport.hidden = !pages.length;
+    if (pages.length) {
+      markPage(pages.includes(activePage) ? activePage : pages[0]);
+      viewport.scrollTop = pages.indexOf(activePage) * viewport.clientHeight;
+    }
+  }
 
   function markPage(index: number) {
     if (index !== activePage && panels[activePage].contains(document.activeElement)) {
@@ -973,29 +994,30 @@ export function buildWidgets(
   function selectPage(index: number) {
     markPage(index);
     viewport.scrollTo({
-      top: index * viewport.clientHeight,
+      top: pages.indexOf(index) * viewport.clientHeight,
       behavior: reducedMotion.matches || document.documentElement.dataset.still ? "instant" : "smooth",
     });
   }
 
   navigation.addEventListener("keydown", (event) => {
-    let index: number;
+    const here = pages.indexOf(activePage);
+    let to: number;
     switch (event.key) {
-      case "ArrowLeft": index = (activePage + tabs.length - 1) % tabs.length; break;
-      case "ArrowRight": index = (activePage + 1) % tabs.length; break;
-      case "Home": index = 0; break;
-      case "End": index = tabs.length - 1; break;
+      case "ArrowLeft": to = (here + pages.length - 1) % pages.length; break;
+      case "ArrowRight": to = (here + 1) % pages.length; break;
+      case "Home": to = 0; break;
+      case "End": to = pages.length - 1; break;
       default: return;
     }
     event.preventDefault();
-    selectPage(index);
-    tabs[index].focus({ preventScroll: true });
+    selectPage(pages[to]);
+    tabs[pages[to]].focus({ preventScroll: true });
   });
   viewport.addEventListener("scroll", () => {
     window.clearTimeout(scrollTimer);
     scrollTimer = window.setTimeout(() => {
-      if (!viewport.clientHeight) return;
-      const index = Math.max(0, Math.min(panels.length - 1, Math.round(viewport.scrollTop / viewport.clientHeight)));
+      if (!viewport.clientHeight || !pages.length) return;
+      const index = pages[Math.max(0, Math.min(pages.length - 1, Math.round(viewport.scrollTop / viewport.clientHeight)))];
       if (index !== activePage) markPage(index);
     }, 100);
   }, { passive: true });
@@ -1013,8 +1035,8 @@ export function buildWidgets(
     const dy = start.clientY - end.clientY;
     if (Math.abs(dy) < 26 || Math.abs(dy) <= Math.abs(start.clientX - end.clientX)) return;
     event.preventDefault();
-    const index = activePage + Math.sign(dy);
-    if (index >= 0 && index < panels.length) selectPage(index);
+    const next = pages[pages.indexOf(activePage) + Math.sign(dy)];
+    if (next !== undefined) selectPage(next);
   }, { passive: false });
 
   let currentMedia: IslandMedia | null = null;
@@ -1171,12 +1193,14 @@ export function buildWidgets(
     mediaLine.hidden = !result;
   }
 
-  const page = () => DASHBOARD_TABS[activePage][0];
+  /** The page on the screen, if any is left to show. */
+  const page = () => (pages.length ? DASHBOARD_TABS[activePage][0] : null);
   // One read of each at a time: a player that hangs must not pile up calls.
   let mediaPending = false;
   let statsPending = false;
 
   function refresh() {
+    pickPages();
     const today = dayKey(new Date());
     if (today !== seenToday) {
       openDay.day = dayAfterRollover(openDay.day, seenToday, today, agenda.editorOpen());
@@ -1212,7 +1236,7 @@ export function buildWidgets(
       }, 1_000);
     }
     const now = Date.now();
-    if (city && now >= weatherAt) {
+    if (city && !State.settings.islandHidden.includes("weather") && now >= weatherAt) {
       const version = ++weatherVersion;
       weatherAt = now + 60_000;
       void Bridge.islandWeather(city).then((result) => {

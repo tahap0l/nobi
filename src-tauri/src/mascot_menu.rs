@@ -156,7 +156,7 @@ pub fn chosen(app: &AppHandle, id: &str) -> bool {
                 change(&|s| s.buddy_when = if s.buddy_when == "needed" { "always" } else { "needed" }.into());
             }
             "sound" => change(&|s| s.sound_enabled = !s.sound_enabled),
-            "settings" => crate::show_settings_window(app, Some("genel")),
+            "settings" => crate::show_settings_window(app, Some("maskot")),
             "off" => change(&|s| s.buddy = false),
             _ => {}
         },

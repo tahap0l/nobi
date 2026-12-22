@@ -5,20 +5,30 @@ import type { AgentProvider } from "../core/bridge";
 import type { Lang } from "../i18n/core";
 import type { IconName } from "./icons";
 
-export type TabId = "genel" | "claude" | "chatgpt" | "ajanlar" | "prompts" | "guvenlik" | "kurallar" | "bildirimler" | "gecmis" | "hakkinda";
+export type TabId =
+  | "genel"
+  | "maskot"
+  | "ada"
+  | "claude"
+  | "chatgpt"
+  | "ajanlar"
+  | "prompts"
+  | "guvenlik"
+  | "kurallar"
+  | "gecmis"
+  | "bildirimler"
+  | "kisayollar"
+  | "hakkinda";
 
-export const TAB_IDS: readonly TabId[] = [
-  "genel",
-  "claude",
-  "chatgpt",
-  "ajanlar",
-  "prompts",
-  "guvenlik",
-  "kurallar",
-  "bildirimler",
-  "gecmis",
-  "hakkinda",
+/** The side menu, top to bottom; a space between one group and the next. */
+export const TAB_GROUPS: readonly (readonly TabId[])[] = [
+  ["genel", "maskot", "ada"],
+  ["claude", "chatgpt", "ajanlar", "prompts"],
+  ["guvenlik", "kurallar", "gecmis"],
+  ["bildirimler", "kisayollar", "hakkinda"],
 ];
+
+export const TAB_IDS: readonly TabId[] = TAB_GROUPS.flat();
 
 /** Not a tab: `settings-tab` / `?tab=` with this id opens the first-run wizard. */
 export const WIZARD_ID = "hosgeldin";

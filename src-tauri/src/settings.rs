@@ -224,6 +224,8 @@ pub struct Settings {
     pub buddy_away: i64,
     /// The side of the screen it hides behind (`presence::EDGES`), or "". Kept by Rust.
     pub buddy_edge: String,
+    /// The pages of the island's dashboard the user does not want to see (`widgets::PAGES`).
+    pub island_hidden: Vec<String>,
     /// Where the assistant sends a prompt: "here" or an AI app (assistant.rs).
     pub assistant_target: String,
     /// Open a target's desktop app, when installed, instead of the browser.
@@ -355,6 +357,7 @@ impl Default for Settings {
             buddy_when: "always".into(),
             buddy_away: 0,
             buddy_edge: String::new(),
+            island_hidden: Vec::new(),
             assistant_target: "chatgpt".into(),
             assistant_use_apps: true,
             focus_minutes: 25,
@@ -429,6 +432,9 @@ impl Settings {
         }
         self.focus_minutes = self.focus_minutes.clamp(FOCUS_MINUTES.0, FOCUS_MINUTES.1);
         self.island_mascot_size = self.island_mascot_size.clamp(ISLAND_MASCOT_SIZE.0, ISLAND_MASCOT_SIZE.1);
+        self.island_hidden.sort();
+        self.island_hidden.dedup();
+        self.island_hidden.retain(|page| crate::widgets::PAGES.contains(&page.as_str()));
         if !crate::assistant::is_target(&self.assistant_target) {
             self.assistant_target = "chatgpt".into();
         }

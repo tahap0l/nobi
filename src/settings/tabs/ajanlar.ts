@@ -190,6 +190,7 @@ async function openPreview(state: ProviderState, install: boolean) {
       : install
         ? t("agents.installText")
         : t("agents.removeText"),
+    note: install && !update ? (noteOf(state.provider) ?? undefined) : undefined,
     noChange: install ? t("agents.noChange") : t(owned ? "agents.noChangeRemoveOwned" : "agents.noChangeRemove"),
     preview,
     confirmLabel: t(!install ? "agents.confirmRemove" : update ? "agents.confirmUpdate" : "agents.confirmInstall"),
@@ -286,123 +287,199 @@ function healthView(state: ProviderState): HTMLElement | null {
   );
 }
 
-function providerCard(state: ProviderState): HTMLElement {
-  const status = state.status;
-  const controls = h("div", { class: "btn-row" });
-  if (status?.installed) {
-    controls.append(
-      button(t("agents.update"), {
-        kind: "primary",
-        icon: "reset",
-        disabled: state.busy || !status.hookReady,
-        fk: `agent:${state.provider}:update`,
-        onClick: () => void openPreview(state, true),
-      }),
-    );
-  } else {
-    controls.append(
-      button(t("agents.install"), {
-        kind: "primary",
-        icon: "download",
-        disabled: state.busy || !status?.hookReady,
-        fk: `agent:${state.provider}:install`,
-        onClick: () => void openPreview(state, true),
-      }),
-    );
-  }
-  controls.append(
-    button(t("claude.btn.health"), {
-      kind: "ghost",
-      icon: "pulse",
-      disabled: state.testing || state.busy || !status?.hookReady,
-      fk: `agent:${state.provider}:health`,
-      onClick: () => void checkHealth(state),
+const connectButton = (state: ProviderState, small = false) =>
+  button(t("agents.install"), {
+    kind: "primary",
+    icon: "download",
+    small,
+    disabled: state.busy || !state.status?.hookReady,
+    fk: `agent:${state.provider}:install`,
+    onClick: () => void openPreview(state, true),
+  });
+
+const updateButton = (state: ProviderState, small = false) =>
+  button(t("agents.update"), {
+    kind: small && !state.status?.stale ? "ghost" : "primary",
+    icon: "reset",
+    small,
+    disabled: state.busy || !state.status?.hookReady,
+    fk: `agent:${state.provider}:update`,
+    onClick: () => void openPreview(state, true),
+  });
+
+const healthButton = (state: ProviderState, small = false) =>
+  button(t("claude.btn.health"), {
+    kind: "ghost",
+    icon: "pulse",
+    small,
+    disabled: state.testing || state.busy || !state.status?.hookReady,
+    fk: `agent:${state.provider}:health`,
+    onClick: () => void checkHealth(state),
+  });
+
+const removeButton = (state: ProviderState, small = false) =>
+  button(t("agents.remove"), {
+    kind: "subtle",
+    icon: "trash",
+    small,
+    disabled: state.busy,
+    fk: `agent:${state.provider}:remove`,
+    onClick: () => void openPreview(state, false),
+  });
+
+/** Whether it is connected; a file that can't be read says nothing about that either way. */
+function connectionPill(state: ProviderState, status: AgentHookStatus): HTMLElement {
+  if (status.readError) return pill("bad", t("agents.statusUnreadable"), "warn");
+  if (!status.installed) return state.provider === "codex" ? pill("warn", t("agents.statusMissing"), "warn") : pill("muted", t("agents.statusMissing"));
+  // Codex runs them once they are trusted there, which can't be seen from here.
+  return pill("ok", t(state.provider === "codex" ? "agents.statusInstalled" : "agents.statusOwned"), "check");
+}
+
+const relayPill = (status: AgentHookStatus) =>
+  pill(
+    status.hookReady ? "ok" : "bad",
+    status.hookReady ? t("agents.relayReady") : t("agents.relayMissing"),
+    status.hookReady ? "check" : "cross",
+  );
+
+/** Where the connection is written, and what it hears of. */
+function facts(state: ProviderState, status: AgentHookStatus): HTMLElement {
+  return h(
+    "dl",
+    { class: "kv" },
+    h("dt", { text: t(ownsFile(state.provider) ? "agents.pathOwned" : "agents.path") }),
+    h("dd", {}, h("code", { class: "mono path", text: status.settingsPath })),
+    h("dt", { text: t("agents.events") }),
+    h("dd", {
+      text: status.events.length ? status.events.join(", ") : status.readError ? "—" : t("agents.empty"),
     }),
   );
-  if (status?.installed) {
-    controls.append(
-      h("span", { class: "spacer" }),
-      button(t("agents.remove"), {
-        kind: "subtle",
-        icon: "trash",
-        disabled: state.busy,
-        fk: `agent:${state.provider}:remove`,
-        onClick: () => void openPreview(state, false),
-      }),
-    );
-  }
+}
 
-  const codex = state.provider === "codex";
-  const desc: MsgKey = codex ? "agents.codexDesc" : (DESC[state.provider] ?? "agents.intro");
-  const note = NOTE[state.provider];
-  const answered = answeredIn(state.provider);
-  return card(
-    { title: providerTitle(state.provider), icon: providerIcon(state.provider), desc: t(desc) },
+/** What keeps the connection from working, if anything does. */
+function troubles(state: ProviderState): (HTMLElement | null)[] {
+  const status = state.status;
+  return [
     // The old uninstaller (3.0.0's Windows installer ran it) took the entries out.
     lostInMove(status, app.agentsLost.includes(state.provider))
       ? h("div", { class: "lost" }, notice("warn", t("agents.lostInMove")))
       : null,
+    state.loaded && !status ? notice("warn", t("agents.readFailed")) : null,
+    status?.readError
+      ? stateNotice("error", t("agents.unreadable"), " ", h("span", { class: "verbatim", text: status.readError }))
+      : null,
+    // One "relay missing" is enough as a pill; this says what to do about it.
+    status && !status.hookReady ? stateNotice("error", t("err.relayMissing")) : null,
+  ];
+}
+
+const messageView = (state: ProviderState) =>
+  state.message ? notice(state.message.ok ? "ok" : "error", h("span", { class: "verbatim", text: state.message.text() })) : null;
+
+/** ChatGPT's Work and Codex sessions: a page of their own, so all of it is in sight. */
+function desktopCard(state: ProviderState): HTMLElement {
+  const status = state.status;
+  const answered = answeredIn(state.provider);
+  return card(
+    { title: providerTitle(state.provider), icon: providerIcon(state.provider), desc: t("agents.codexDesc") },
     !state.loaded
       ? notice("info", t("agents.loading"))
-      : !status
-        ? notice("warn", t("agents.readFailed"))
-        : h(
+      : status
+        ? h(
             "div",
             { class: "agent-hook-status" },
             h(
               "div",
               { class: "pill-row" },
-              // A file that can't be read says nothing about the connection either way.
-              status.readError
-                ? pill("bad", t("agents.statusUnreadable"), "warn")
-                : pill(
-                    status.installed ? "ok" : "warn",
-                    status.installed
-                      ? t(ownsFile(state.provider) ? "agents.statusOwned" : "agents.statusInstalled")
-                      : t("agents.statusMissing"),
-                    status.installed ? "check" : "warn",
-                  ),
-              pill(
-                status.hookReady ? "ok" : "bad",
-                status.hookReady ? t("agents.relayReady") : t("agents.relayMissing"),
-                status.hookReady ? "check" : "cross",
-              ),
+              connectionPill(state, status),
+              relayPill(status),
               status.stale ? pill("bad", t("agents.pill.stale"), "warn") : null,
               pill("muted", t(answered.label), answered.icon),
             ),
-            h(
-              "dl",
-              { class: "kv" },
-              h("dt", { text: t(ownsFile(state.provider) ? "agents.pathOwned" : "agents.path") }),
-              h("dd", {}, h("code", { class: "mono path", text: status.settingsPath })),
-              h("dt", { text: t("agents.events") }),
-              h("dd", {
-                text: status.events.length ? status.events.join(", ") : status.readError ? "—" : t("agents.empty"),
-              }),
-            ),
-            status.readError
-              ? stateNotice(
-                  "error",
-                  t("agents.unreadable"),
-                  " ",
-                  h("span", { class: "verbatim", text: status.readError }),
-                )
-              : null,
-            // One "relay missing" is enough as a pill; this says what to do about it.
-            !status.hookReady ? stateNotice("error", t("err.relayMissing")) : null,
-          ),
-    codex
-      ? notice(status?.stale ? "warn" : "info", t(status?.stale ? "agents.codexRepair" : "agents.codexTrust"))
-      : note
-        ? notice("info", t(note))
-        : notice("warn", t("agents.cursorApproval")),
-    controls,
-    state.message
-      ? notice(state.message.ok ? "ok" : "error", h("span", { class: "verbatim", text: state.message.text() }))
-      : null,
+            facts(state, status),
+          )
+        : null,
+    ...troubles(state),
+    notice(status?.stale ? "warn" : "info", t(status?.stale ? "agents.codexRepair" : "agents.codexTrust")),
+    h(
+      "div",
+      { class: "btn-row" },
+      status?.installed ? updateButton(state) : connectButton(state),
+      healthButton(state),
+      ...(status?.installed ? [h("span", { class: "spacer" }), removeButton(state)] : []),
+    ),
+    messageView(state),
     healthView(state),
-    codex ? h("p", { class: "fine" }, icon("hakkinda", 13), h("span", { text: t("agents.hooksEmpty") })) : null,
+    h("p", { class: "fine" }, icon("hakkinda", 13), h("span", { text: t("agents.hooksEmpty") })),
   );
+}
+
+/** What it is good to know about an agent's connection: said as it is made, and with its details. */
+const noteOf = (provider: AgentProvider): string | null =>
+  provider === "codex" ? null : t(NOTE[provider] ?? "agents.cursorApproval");
+
+/** Cards whose details are open. */
+const opened = new Set<AgentProvider>();
+
+/**
+ * One of the other agents: whether it is connected, where it is answered, and
+ * one button. The file, the events and what there is to know about it are
+ * under "Details"; a card that has more to say takes the whole width.
+ */
+function agentCard(state: ProviderState): HTMLElement {
+  const status = state.status;
+  const { provider } = state;
+  const open = opened.has(provider);
+  const answered = answeredIn(provider);
+  const trouble = troubles(state).filter(Boolean);
+  const more = [messageView(state), healthView(state)].filter(Boolean);
+  const wide = open || trouble.length > 0 || more.length > 0;
+  const details = button(t(open ? "agents.less" : "agents.more"), {
+    kind: "subtle",
+    small: true,
+    icon: open ? "up" : "down",
+    fk: `agent:${provider}:more`,
+    onClick: () => {
+      if (!opened.delete(provider)) opened.add(provider);
+      rerender(state.tab);
+    },
+  });
+  details.setAttribute("aria-expanded", String(open));
+  const el = card(
+    { title: providerTitle(provider), icon: providerIcon(provider), desc: t(DESC[provider] ?? "agents.intro") },
+    h(
+      "div",
+      { class: "pill-row" },
+      !state.loaded
+        ? pill("muted", t("agents.loading"))
+        : status
+          ? connectionPill(state, status)
+          : pill("bad", t("genel.glance.unknown"), "warn"),
+      status?.stale ? pill("warn", t("agents.pill.old"), "warn") : null,
+      pill("muted", t(answered.label), answered.icon),
+    ),
+    ...trouble,
+    open && status ? facts(state, status) : null,
+    open ? notice(provider === "cursor" ? "warn" : "info", noteOf(provider) ?? "") : null,
+    h(
+      "div",
+      { class: "btn-row" },
+      status?.installed ? (status.stale || open ? updateButton(state, true) : healthButton(state, true)) : connectButton(state, true),
+      open && (status?.stale || status?.installed) ? healthButton(state, true) : null,
+      open && status?.installed ? removeButton(state, true) : null,
+      h("span", { class: "spacer" }),
+      details,
+    ),
+    ...more,
+  );
+  // Told apart at a glance by two letters, as elements are: their makers' marks are not ours to show.
+  el.querySelector(".card-title .ico")?.replaceWith(
+    h("span", { class: "agent-mark", "aria-hidden": "true", text: provider === "copilot" ? "Co" : providerTitle(provider).slice(0, 2) }),
+  );
+  el.classList.add("agent-card");
+  el.classList.toggle("wide", wide);
+  el.classList.toggle("there", !!status?.installed);
+  return el;
 }
 
 /** The ChatGPT Web bridge: a browser extension plus a native host only Windows can register today. */
@@ -467,7 +544,7 @@ export const chatgptTab: Tab = {
   title: () => "ChatGPT",
   subtitle: () => t("agents.chatgptSubtitle"),
   icon: providerIcon("codex"),
-  render: () => h("div", { class: "tab-body" }, providerCard(desktop), chatGptWebCard()),
+  render: () => h("div", { class: "tab-body" }, desktopCard(desktop), chatGptWebCard()),
   onShow: () => {
     void reread([desktop], "chatgpt");
   },
@@ -479,7 +556,7 @@ export const ajanlarTab: Tab = {
   title: () => t("agents.title"),
   subtitle: () => t("agents.subtitle"),
   icon: providerIcon("cursor"),
-  render: () => h("div", { class: "tab-body" }, ...others.map(providerCard), otherToolCard()),
+  render: () => h("div", { class: "tab-body" }, h("div", { class: "agent-grid" }, ...others.map(agentCard)), otherToolCard()),
   onShow: () => {
     void reread(others, "ajanlar");
   },

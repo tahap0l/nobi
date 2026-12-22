@@ -81,6 +81,7 @@ import type {
   HookStatus,
   StatusLineOwner,
   RuleSuggestion,
+  SessionGrant,
 } from "./api";
 import { validDayStarts } from "./days";
 
@@ -1679,6 +1680,12 @@ export async function createMockApi(): Promise<Api> {
   const saveError = q.get("saveError");
   const autostartFail = q.get("autostartFail") === "1";
   const importBad = q.get("importBad") === "1";
+  let paused = q.get("paused") === "1";
+  /** What sessions may do unasked; `?grants=none` for a list with nothing in it. */
+  let grants: SessionGrant[] = q.get("grants") === "none" ? [] : [
+    { id: "g1", tool: "Bash", target: "npm run build", folder: "C:\\Users\\dev\\src\\web-shop", level: "low", unsandboxed: false, at: Date.now() - 6 * 60_000 },
+    { id: "g2", tool: "Edit", target: "C:\\Users\\dev\\src\\nobi\\src\\main.ts", folder: "", level: "medium", unsandboxed: false, at: Date.now() - 48 * 60_000 },
+  ];
   const histError = q.get("histError");
   const histUnreadable = histError === "read" ? `${HOME}\\AppData\\Roaming\\Nobi\\audit.jsonl: Access is denied. (os error 5)` : undefined;
   const histWriteError = histError === "write" ? "Access is denied. (os error 5)" : undefined;
@@ -2161,6 +2168,22 @@ export async function createMockApi(): Promise<Api> {
     },
     buddyResetPosition: async () => null,
     tryMascotSize: async () => null,
+    buddyDo: async (what) => {
+      if (what !== "nap") settings = { ...settings, buddyEdge: what === "edge" ? "right" : "" };
+      emit("settings-changed", settings);
+      return null;
+    },
+    sessionGrants: async () => clone(grants),
+    sessionGrantTakeBack: async (id: string) => {
+      grants = grants.filter((g) => g.id !== id);
+      return clone(grants);
+    },
+    watchPaused: async () => paused,
+    watchPause: async (on: boolean) => {
+      paused = on;
+      emit("paused", on);
+    },
+    showIsland: async () => null,
     // What Rust does (presence.rs), without a mascot to show for it.
     buddyAway: async (choice) => {
       const now = Math.floor(Date.now() / 1000);

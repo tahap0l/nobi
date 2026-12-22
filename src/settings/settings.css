@@ -78,13 +78,14 @@ button:disabled { cursor: default; }
   overflow-y: auto;
   scrollbar-width: thin;
 }
+/* Every tab in sight at once, whatever the window's height: they share what there is. */
 .nav-item {
   position: relative;
   display: flex;
   align-items: center;
-  flex: none;
+  flex: 0 1 40px;
   gap: 12px;
-  height: 40px;
+  min-height: 26px;
   padding: 0 12px;
   border: 0;
   border-radius: 14px;
@@ -94,6 +95,8 @@ button:disabled { cursor: default; }
   text-align: left;
   transition: background-color 0.12s, color 0.12s;
 }
+/* Where one group of tabs ends and the next begins. */
+.nav-item.first:not(:first-child) { margin-top: 11px; }
 .nav-item .ico { flex-shrink: 0; }
 .nav-item:hover { background: var(--sunk); color: var(--text); }
 .nav-item.on { background: var(--raised); color: var(--text); font-weight: 600; }
@@ -676,6 +679,50 @@ code.path,
 
 /* ── General ──────────────────────────────────────────────────────────────── */
 
+/* How Nobi stands: the mascot in its light, a sentence, and what needs the user. */
+.now-card { display: grid; grid-template-columns: 196px minmax(0, 1fr); align-items: center; column-gap: 22px; padding: 0 26px 0 18px; overflow: hidden; }
+.now-light {
+  position: absolute;
+  top: -170px;
+  left: 116px;
+  width: 520px;
+  height: 520px;
+  margin-left: -260px;
+  background: radial-gradient(closest-side at 50% 34%, rgba(var(--accent-rgb), calc(var(--beam) * 0.62)), rgba(var(--accent-rgb), calc(var(--beam) * 0.2)) 52%, transparent);
+  -webkit-mask-image: conic-gradient(from 148deg at 50% 6%, transparent, #000 16deg, #000 48deg, transparent 64deg);
+  mask-image: conic-gradient(from 148deg at 50% 6%, transparent, #000 16deg, #000 48deg, transparent 64deg);
+  transition: opacity 0.6s;
+  pointer-events: none;
+}
+.now-mascot { position: relative; display: flex; height: 196px; padding: 0; border: 0; border-radius: 24px; background: none; }
+.now-mascot::before {
+  content: "";
+  position: absolute;
+  right: 18px;
+  bottom: -8px;
+  left: 18px;
+  height: 34px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(var(--accent-rgb), calc(var(--beam) * 0.62)), transparent);
+  transition: opacity 0.6s;
+}
+.now-mascot:focus-visible { outline-offset: -4px; }
+.now-canvas { position: relative; flex: 1; min-width: 0; }
+/* Paused: nobody on watch, and the lantern is turned down. */
+.now-card.resting .now-light,
+.now-card.resting .now-mascot::before { opacity: 0.22; }
+.now-text { position: relative; min-width: 0; padding: 20px 0; }
+.now-title { font: 500 31px/1.16 var(--display); letter-spacing: -0.9px; overflow-wrap: anywhere; }
+.now-sub { max-width: 54ch; margin: 7px 0 0; color: var(--text-2); font-size: 15px; }
+.now-needs { position: relative; display: flex; flex-direction: column; grid-column: 1 / -1; gap: 6px; margin: 0 -8px 18px 0; padding: 0; list-style: none; }
+.now-needs li { display: flex; align-items: center; gap: 13px; padding: 9px 9px 9px 16px; border-radius: 17px; background: rgba(var(--accent-rgb), 0.13); }
+.now-needs li.bad { background: rgba(var(--medium-rgb), 0.15); }
+.now-ic { display: inline-flex; flex: none; color: var(--accent); }
+.now-needs li.bad .now-ic { color: var(--amber-ink); }
+.now-need { flex: 1; min-width: 0; font-weight: 500; }
+
+/* ── The mascot ───────────────────────────────────────────────────────────── */
+
 /* The stage: the chosen mascot in the light, the others waiting in the dark
    along its edge. */
 .stage-card { padding: 0 24px 18px; overflow: hidden; }
@@ -739,8 +786,8 @@ code.path,
 :root[data-tone="day"] .mascot-choice:not(.on) canvas { opacity: 0.66; }
 :root[data-tone="day"] .mascot-choice:not(.on):hover canvas { opacity: 1; }
 
-/* How things stand, in five short answers; each opens its tab. */
-.glance-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 4px; }
+/* How things stand, in six short answers; each opens its tab. */
+.glance-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
 .glance { --at: var(--ink); display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 12px 14px; border: 0; border-radius: 18px; background: transparent; text-align: left; transition: background-color 0.12s; }
 .glance:hover { background: var(--sunk); }
 .glance.tone-ok { --at: var(--low-rgb); }
@@ -766,6 +813,20 @@ code.path,
 
 .lang-note { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 10px 0 0; }
 
+/* ── The island ───────────────────────────────────────────────────────────── */
+
+/* A row whose control has the line under the words to itself. */
+.row-stack { flex-direction: column; align-items: stretch; gap: 11px; }
+.pick-row { display: flex; flex-wrap: wrap; gap: 7px; }
+.pick { display: inline-flex; align-items: center; gap: 9px; height: 36px; padding: 0 14px 0 9px; border: 0; border-radius: 12px; background: var(--sunk); color: var(--muted); font-weight: 500; transition: background-color 0.12s, color 0.12s; }
+.pick:hover { background: var(--raised); color: var(--text); }
+.pick.on { background: var(--raised); color: var(--text); }
+.pick.on:hover { background: var(--raised-hover); }
+.pick-mark { display: grid; place-items: center; width: 19px; height: 19px; border-radius: 7px; box-shadow: inset 0 0 0 1.6px rgba(var(--ink), 0.38); }
+.pick-mark svg { visibility: hidden; }
+.pick.on .pick-mark { background: rgb(var(--accent-rgb)); box-shadow: none; color: var(--on-accent); }
+.pick.on .pick-mark svg { visibility: visible; }
+
 /* Where on the screen: a small screen with the island on it. */
 .pos-ctl { display: flex; align-items: center; gap: 16px; }
 .screen-preview { position: relative; width: 78px; height: 48px; overflow: hidden; border-radius: 9px; background: var(--raised-hover); }
@@ -777,6 +838,20 @@ code.path,
 .sp-bar { position: absolute; right: 0; bottom: 0; left: 0; height: 5px; background: rgba(var(--ink), 0.16); }
 
 /* ── Claude Code and the other agents ─────────────────────────────────────── */
+
+/* Two agents side by side; one with more to say has the line to itself. */
+.agent-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; gap: 12px; }
+.agent-card { display: flex; flex-direction: column; padding: 18px 18px 16px 20px; }
+.agent-card.wide { grid-column: 1 / -1; }
+.agent-card .card-head { margin-bottom: 11px; }
+.agent-card .pill-row { gap: 6px; margin-bottom: 0; }
+.agent-card .kv { margin-top: 16px; }
+.agent-card .btn-row { margin-top: auto; padding-top: 15px; }
+.agent-card .lost { margin: 14px 0 0; }
+.agent-card:not(.wide) .card-desc { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.agent-mark { display: grid; flex: none; place-items: center; width: 34px; height: 34px; margin: -4px 0; border-radius: 11px; background: var(--raised); color: var(--text-2); font: 600 14.5px/1 var(--display); letter-spacing: 0; }
+.agent-card.there .agent-mark { background: rgba(var(--accent-rgb), 0.22); color: var(--accent); }
+.modal .notice + .diff-stats { margin-top: 14px; }
 
 .event-chips { display: flex; flex-wrap: wrap; gap: 5px; }
 .ev-chip { padding: 2px 10px; border-radius: 999px; background: var(--raised); color: var(--text-2); font-size: 12.5px; }
@@ -947,6 +1022,8 @@ code.path,
 .sug-examples { display: flex; flex-wrap: wrap; gap: 5px; }
 .sug-examples code { max-width: 100%; padding: 1px 9px; overflow: hidden; border-radius: 8px; background: var(--raised); color: var(--text-2); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
 .sug-btns { display: flex; align-items: center; flex: none; gap: 6px; }
+.grant-what { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.grant-what code { display: -webkit-box; overflow: hidden; color: var(--text); font-size: 13px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 
 .import-list { max-height: min(52vh, 460px); overflow-y: auto; }
 .import-row { grid-template-columns: 20px auto minmax(0, 1fr); cursor: pointer; }
@@ -1063,6 +1140,14 @@ code.path,
 .rec-help { color: var(--faint); font-size: 12px; }
 .rec-err { flex-basis: 100%; color: var(--red-ink); font-size: 12.5px; text-align: right; }
 .rec-err:empty { display: none; }
+/* The keys inside Nobi, a group for each window. */
+.keys-group + .keys-group { margin-top: 18px; }
+.keys-where { margin: 0 0 4px; color: var(--muted); font: 600 13px/1.4 var(--sans); }
+.keys-list { margin: 0; }
+.keys-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 40px; padding: 5px 0; border-top: 1px solid var(--line); }
+.keys-row dd { flex: none; margin: 0; }
+.keys-word { color: var(--text-2); font-size: 13.5px; font-weight: 600; }
+
 .hk-status { display: inline-flex; align-items: center; gap: 5px; max-width: 340px; font-size: 12.5px; text-align: right; }
 .hk-status .ico { flex-shrink: 0; }
 .hk-status.ok { color: var(--green-ink); }
@@ -1124,61 +1209,57 @@ code.path,
 .filter-selects .select { flex: 1 1 auto; min-width: max-content; }
 .filter-selects .btn { flex-shrink: 0; }
 .table-wrap { margin: 0 -10px; overflow-x: auto; }
-/* The date, the project, the level and the decision with who made it; the tool
-   and the target take the rest. Fixed, so nothing moves from page to page. */
+/* What was asked for, with the tool and the project under it, takes what the
+   level, the decision with who made it, and the time leave. Fixed, so nothing
+   moves from page to page. */
 .hist-table {
-  /* "Yesterday 10:11 PM" whole. */
-  --when: 150px;
   /* A small chip and the arrow a rule's re-score leaves. */
-  --level: 108px;
-  --decision: 172px;
+  --level: 106px;
+  --decision: 142px;
   width: 100%;
-  min-width: 640px;
+  min-width: 520px;
   border-collapse: separate;
   border-spacing: 0;
   font-size: 13.5px;
   table-layout: fixed;
 }
-.hist-table:lang(de),
-.hist-table:lang(es),
-.hist-table:lang(fr),
-.hist-table:lang(id),
-.hist-table:lang(it),
-.hist-table:lang(nl),
-.hist-table:lang(pt) { --when: 137px; --level: 114px; --decision: 186px; }
 .hist-table:lang(pl),
-.hist-table:lang(uk) { --when: 127px; --level: 124px; --decision: 186px; }
+.hist-table:lang(uk) { --level: 122px; }
 .hist-table:lang(ru),
-.hist-table:lang(vi) { --when: 127px; --level: 140px; }
-.hist-table:lang(ja),
-.hist-table:lang(ko),
-.hist-table:lang(zh) { --when: 155px; --level: 90px; --decision: 190px; }
+.hist-table:lang(vi) { --level: 138px; }
 .hist-table th { padding: 6px 10px 9px; color: var(--muted); font-size: 13px; font-weight: 500; text-align: left; white-space: nowrap; }
-.hist-table th:nth-child(1) { width: var(--when); }
-.hist-table th:nth-child(2) { width: 100px; }
-.hist-table th:nth-child(3) { width: var(--level); }
-.hist-table th:nth-child(4) { width: var(--decision); }
-.hist-table td { padding: 9px 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hist-table td:first-child { border-radius: 12px 0 0 12px; }
-.hist-table td:last-child { border-radius: 0 12px 12px 0; }
-.hist-table tbody tr { cursor: pointer; }
-.hist-table tbody tr:hover td { background: var(--raised); }
-.hist-table tbody tr:focus-visible { outline-offset: -2px; border-radius: 12px; }
-.t-when { color: var(--text-2); font-variant-numeric: tabular-nums; }
-/* Never wider than half the cell: a long MCP name leaves the target its room. */
-.t-tool { display: inline-block; max-width: 45%; margin-right: 9px; overflow: hidden; color: var(--muted); font-size: 12.5px; text-overflow: ellipsis; vertical-align: bottom; }
+.hist-table thead th:nth-child(2) { width: var(--level); }
+.hist-table thead th:nth-child(3) { width: var(--decision); }
+.hist-table thead th:nth-child(4) { width: 92px; }
+.hist-table .t-day th { padding: 18px 10px 6px; color: var(--text); font: 600 14px/1.3 var(--display); }
+.hist-table tbody .t-day:first-child th { padding-top: 6px; }
+.hist-table td { padding: 8px 10px; overflow: hidden; text-overflow: ellipsis; vertical-align: top; white-space: nowrap; }
+.hist-table td:first-child { border-radius: 14px 0 0 14px; }
+.hist-table td:last-child { border-radius: 0 14px 14px 0; }
+.hist-table tbody tr:not(.t-day) { cursor: pointer; }
+.hist-table tbody tr:not(.t-day):hover td { background: var(--sunk); }
+.hist-table tbody tr:focus-visible { outline-offset: -2px; border-radius: 14px; }
+.hist-table .t-when { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+/* Two lines of a cell: what it is, and what goes with it. */
+.t-line { display: block; overflow: hidden; line-height: 1.5; text-overflow: ellipsis; white-space: nowrap; }
+.t-under { display: flex; gap: 9px; color: var(--muted); font-size: 12.5px; }
+.t-under > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.t-tool { flex: 0 1 auto; max-width: 62%; }
+.t-proj::before { content: "·"; margin-right: 9px; }
+.t-proj:first-child::before { content: none; }
 /* An MCP tool: "server › tool", the server's name the first to give way. */
-.t-tool.t-mcp { display: inline-flex; max-width: 55%; }
+.t-tool.t-mcp { display: inline-flex; }
 .t-mcp .t-srv,
 .t-mcp .t-act { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .t-mcp .t-srv { flex: 0 1000 auto; min-width: 1.5em; }
-.t-mcp .t-act { flex: 0 1 auto; }
-.t-by { margin-left: 8px; color: var(--muted); }
+.t-mcp .t-act { flex: 0 1 auto; white-space: pre; }
+/* Beside its dot, not under it. */
+.t-under.t-by { display: block; padding-left: 16px; }
 /* A rule moved the level: which way (the cell's title says from what). */
 .t-moved { margin-left: 6px; color: var(--muted); font-size: 13px; }
 /* History drawer: "Risk engine: HIGH" beside a rule-changed level. */
 .engine-level { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; }
-.t-target { font-size: 12.5px; }
+.t-target .t-line:first-child { font-size: 13px; }
 /* A request with no target (too large to read): what Rust noted instead. */
 .t-note { color: var(--muted); }
 .dec { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; }
@@ -1358,9 +1439,9 @@ code.path,
   .side-meta,
   .side-mascot { display: none; }
   .nav { width: 100%; }
-  .nav-item { justify-content: center; height: 44px; padding: 0; }
+  .nav-item { flex-basis: 44px; justify-content: center; padding: 0; }
   /* The search is its magnifier until it is used, and then opens over the page. */
-  .side-search { z-index: 20; width: 50px; height: 38px; }
+  .side-search { z-index: 20; flex: none; width: 50px; height: 38px; }
   .side-search .input { position: absolute; top: 0; left: 0; width: 50px; padding: 0; cursor: pointer; }
   .side-search .input::placeholder { color: transparent; }
   .side-search .ico { z-index: 1; left: 17px; }
@@ -1395,7 +1476,8 @@ code.path,
   .close-btn { padding: 0 14px 0 11px; }
   .slider { width: 230px; }
   .event-grid,
-  .toast-grid { grid-template-columns: minmax(0, 1fr); }
+  .toast-grid,
+  .agent-grid { grid-template-columns: minmax(0, 1fr); }
   .ladder { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kpi-grid,
   .glance-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -1404,10 +1486,11 @@ code.path,
   .rule-test { position: static; }
   .proj-row { grid-template-columns: minmax(0, 1fr) auto auto; }
   .proj-row .proj-path { grid-column: 1 / -1; }
-  /* Narrow: who decided stays in the cell's title and the drawer. */
-  .hist-table .t-dec .t-by { display: none; }
-  .hist-table th:nth-child(4) { width: 126px; }
   .row { flex-wrap: wrap; }
+  .now-card { grid-template-columns: 158px minmax(0, 1fr); column-gap: 16px; padding: 0 20px 0 12px; }
+  .now-light { left: 91px; }
+  .now-mascot { height: 168px; }
+  .now-title { font-size: 26px; }
   .mascot-stage { grid-template-columns: 220px minmax(0, 1fr); }
   .mascot-stage-light { left: 110px; }
   .mascot-stage-name { font-size: 36px; }
@@ -1432,12 +1515,18 @@ code.path,
 /* Not laid out yet (main.ts `unfold`): it holds about the room it will need. */
 .card.later { content-visibility: hidden; contain-intrinsic-size: auto 300px; }
 
-/* Every tab in sight at once, whatever the window's height: the mascot makes way first. */
-@media (max-height: 790px) { .side { gap: 14px; } .nav-item { height: 38px; } }
-@media (max-height: 736px) { .side-mascot { display: none; } }
+/* The tabs keep their places in a short window: the mascot makes way first, then the small print. */
+@media (max-height: 860px) { .side-mascot { display: none; } }
+@media (max-height: 790px) { .side { gap: 14px; } }
 @media (max-height: 640px) {
   .side { gap: 10px; padding-top: 12px; padding-bottom: 10px; }
-  .nav-item { height: 33px; }
+  .side-meta { display: none; }
+  .nav { gap: 0; }
+  .nav-item.first:not(:first-child) { margin-top: 5px; }
+}
+@media (max-height: 600px) and (max-width: 920px) {
+  .brand { display: none; }
+  .nav-badge.count { top: 1px; right: 1px; font-size: 10px; }
 }
 
 /* ── Contrast themes ──────────────────────────────────────────────────────
@@ -1447,9 +1536,11 @@ code.path,
    strip, the hold demo's fill — vanishes. System colours are kept: a chosen
    item is Highlight with HighlightText, as everywhere else in the system. */
 @media (forced-colors: active) {
-  .btn, .close-btn, .input, .select, .check, .recorder, .ap-btn, .play-btn, .seg { outline: 1px solid ButtonText; outline-offset: -1px; }
+  .btn, .close-btn, .input, .select, .check, .recorder, .ap-btn, .play-btn, .seg, .pick { outline: 1px solid ButtonText; outline-offset: -1px; }
   .btn[aria-disabled="true"] { outline-color: GrayText; color: GrayText; }
-  .check-box { outline: 1.5px solid ButtonText; outline-offset: -1.5px; }
+  .check-box,
+  .pick-mark { outline: 1.5px solid ButtonText; outline-offset: -1.5px; }
+  .pick.on .pick-mark { background: Highlight; color: HighlightText; }
   .modal, .drawer, .menu, .toast, .tip, .wz { outline: 1px solid CanvasText; }
   .switch { outline: 1px solid ButtonText; outline-offset: -1px; }
   .switch-knob { background: ButtonText; }

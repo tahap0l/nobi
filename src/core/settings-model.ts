@@ -51,6 +51,10 @@ export type Brake = (typeof BRAKE)[number];
 /** How far the desktop mascot may go on its own (stroll.rs ROAM). */
 export const BUDDY_ROAM = ["still", "near", "far"] as const;
 
+/** The pages of the island's dashboard, in its order (widgets.rs PAGES): any of them can be hidden. */
+export const ISLAND_PAGES = ["media", "agenda", "calendar", "weather", "system"] as const;
+export type IslandPage = (typeof ISLAND_PAGES)[number];
+
 export interface Settings {
   // General
   /** "auto" follows the system's language, as far as Nobi speaks it. */
@@ -86,6 +90,8 @@ export interface Settings {
   buddyAway: number;
   /** The side of the screen it hides behind. Kept by Rust. */
   buddyEdge: "" | "left" | "right";
+  /** The pages of the island's dashboard that are not shown (ISLAND_PAGES). */
+  islandHidden: string[];
   /** Where the assistant sends a prompt: "here" or an AI app. */
   assistantTarget: string;
   /** Open an AI app installed on this computer instead of its website. */
@@ -232,6 +238,7 @@ export const DEFAULT_SETTINGS: Settings = {
   buddyWhen: "always",
   buddyAway: 0,
   buddyEdge: "",
+  islandHidden: [],
   assistantTarget: "chatgpt",
   assistantUseApps: true,
   focusMinutes: 25,

@@ -20,6 +20,7 @@ import { State } from "../core/state";
 import { getLang, getPlatform } from "../i18n/core";
 import { t } from "../i18n/island";
 import { HEADER_H, VIEW_GAP } from "../island/layout";
+import { ASSISTANT_TARGETS } from "./assistant-targets";
 import { h, icon, refocus, rovingKeys } from "./dom";
 import type { ViewHost } from "./views";
 import { firstPlaceholder, pick, PROMPT_LIBRARY } from "./prompt-library";
@@ -34,20 +35,6 @@ export interface AssistantActions {
   mood(m: OwlMood | null): void;
   react(e: OwlEmote): void;
 }
-
-/** Every place a prompt can go. Rust has the matching table of addresses. */
-const ASSISTANT_TARGETS = [
-  { id: "here", label: "" },
-  { id: "code", label: "Claude Code" },
-  { id: "chatgpt", label: "ChatGPT" },
-  { id: "claude", label: "Claude" },
-  { id: "gemini", label: "Gemini" },
-  { id: "perplexity", label: "Perplexity" },
-  { id: "copilot", label: "Copilot" },
-  { id: "grok", label: "Grok" },
-  { id: "deepseek", label: "DeepSeek" },
-  { id: "mistral", label: "Le Chat" },
-] as const;
 
 /** What a command says: a plain string when it did what was asked. */
 type Said = string | { text: string; failed: true };

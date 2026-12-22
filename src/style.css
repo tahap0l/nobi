@@ -615,6 +615,11 @@ button {
   margin: 0 -4px 0 -6px;
 }
 
+/* No page left to show (Settings → Island): what stands beside the tabs stays where it was. */
+.island-widget-tabs[hidden] + * { margin-left: auto; }
+.island-widget-tabs[hidden],
+.island-widget-tab[hidden] { display: none !important; }
+
 /* Icons; the chosen one says its name. */
 .island-widget-tabs {
   display: flex;

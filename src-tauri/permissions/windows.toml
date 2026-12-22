@@ -76,7 +76,7 @@ commands.allow = [
 
 [[permission]]
 identifier = "settings-commands"
-description = "The settings window: preferences, hooks behind a reviewed diff, rules, history and Prompt Studio."
+description = "The settings window: preferences, hooks behind a reviewed diff, rules, what sessions may do unasked, history and Prompt Studio."
 commands.allow = [
   "boot",
   "save_settings",
@@ -99,7 +99,13 @@ commands.allow = [
   "settings_visible",
   "buddy_reset_position",
   "buddy_away",
+  "buddy_do",
   "try_mascot_size",
+  "watch_paused",
+  "watch_pause",
+  "show_island",
+  "session_grants",
+  "session_grant_take_back",
   "hooks_status",
   "hooks_preview",
   "hooks_apply",

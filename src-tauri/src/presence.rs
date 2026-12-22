@@ -365,6 +365,15 @@ pub fn to_the_corner(app: &AppHandle) {
     });
 }
 
+/// The settings window asks something of the mascot that its menu offers too:
+/// "edge", "home" or "nap".
+#[tauri::command]
+pub fn buddy_do(app: AppHandle, what: String) {
+    if ["edge", "home", "nap"].contains(&what.as_str()) {
+        let _ = app.emit_to(buddy::LABEL, "buddy-do", what);
+    }
+}
+
 /// Off to somewhere on its own: behind the nearer "edge", or back out of it and
 /// "home". `still`: the system asks for no movement, so it is there at once.
 /// Answers with what to draw on the way.
