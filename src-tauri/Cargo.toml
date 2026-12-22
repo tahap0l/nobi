@@ -24,6 +24,9 @@ auto-launch = "0.6"
 tauri-plugin-notification = "2"
 tauri-plugin-dialog = "2"
 tauri-plugin-global-shortcut = "2"
+# One-click updates (update.rs). Its own TLS and zip features stay off: it uses
+# the app's TLS, and no Nobi update is a zip.
+tauri-plugin-updater = { version = "2.14", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 tokio = { version = "1", features = ["macros", "net", "io-util", "sync", "time", "rt"] }
@@ -90,3 +93,8 @@ x11-dl = "2"
 # Global shortcuts (hotkeys/x11.rs): already in the tree through the shortcut
 # plugin's X11 backend, which Nobi doesn't start on Linux.
 x11rb = { version = "0.13", features = ["xkb"] }
+
+[features]
+# Only for .github/workflows/update-test.yml: a release server and a key of the
+# test's own, given at build time. Never in a build people get.
+update-test = []

@@ -27,7 +27,7 @@ import {
   openPreview,
 } from "./tabs/claude";
 import { ceilingControl, guardControls, holdControls } from "./tabs/guvenlik";
-import { button, holdKeyboard, kbd, notice, pushLayer, stateNotice } from "./ui";
+import { button, holdKeyboard, kbd, notice, pushLayer, row, stateNotice, toggle } from "./ui";
 
 const STEPS = ["welcome", "connect", "health", "safety", "done"] as const;
 type Step = (typeof STEPS)[number];
@@ -445,6 +445,16 @@ function done(): HTMLElement {
       tip("eye", t("wz.tip.row")),
       tip("hand", t("wz.tip.hold")),
       tip("kurallar", t("wz.tip.rules")),
+    ),
+    // Asked, never assumed: off unless the user turns it on.
+    h(
+      "div",
+      { class: "wz-extra" },
+      row(
+        t("about.updateNotify"),
+        t("about.updateNotifyHint"),
+        toggle(settings().updateNotify, (on) => update((s) => (s.updateNotify = on)), { label: t("about.updateNotify"), fk: "wz:updateNotify" }),
+      ),
     ),
   );
 }

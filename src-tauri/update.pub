@@ -1,0 +1,3 @@
+# The public half of the key every Nobi update is signed with; the private half
+# is a secret of the release workflow (CONTRIBUTING.md, "The update key").
+# With no key below, Nobi does not install updates: it opens the releases page.

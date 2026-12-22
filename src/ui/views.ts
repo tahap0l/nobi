@@ -22,6 +22,7 @@ import {
   DECISION_WINDOW_MS, LEVEL_ORDER, SESSION_QUIET_MS, State, handBackTo, isBatchable, isPlainLow, needsHold, terminalOnly,
   type Approval, type FlashTone, type IslandView, type Session, type SessionState,
 } from "../core/state";
+import { Update, updateChip } from "../core/update";
 import { fmtNum, fmtPercent, getLang } from "../i18n/core";
 import { placed, t, type HandBackPlace } from "../i18n/island";
 import { HEADER_H, PANEL_H, VIEW_GAP } from "../island/layout";
@@ -131,6 +132,7 @@ function clock(t: number): string {
 const ICON = {
   gear: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
   close: "M18 6 6 18M6 6l12 12",
+  download: "M12 3v12M7 10l5 5 5-5M5 21h14",
   pause: "M10 4H6v16h4zM18 4h-4v16h4z",
   play: "M6 4l14 8-14 8z",
   moon: "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z",
@@ -221,12 +223,26 @@ function buildHeader(actions: ViewActions): ViewHost {
     icon(ICON.close),
   );
   let closeHeld = false;
+  // A newer version, and its install as it goes.
+  const updLabel = h("span");
+  const updBtn = h(
+    "button",
+    {
+      class: "hdr-update-go",
+      onclick: () => (Update.state().failed ? actions.openSettings("hakkinda") : Update.go()),
+    },
+    icon(ICON.download, 13),
+    updLabel,
+  );
+  const updClose = h("button", { class: "hdr-update-x", title: t("upd.later"), "aria-label": t("upd.later"), onclick: () => Update.putAway() }, icon(ICON.close, 11));
+  const upd = h("span", { class: "hdr-update", hidden: true }, updBtn, updClose);
   const el = h(
     "div",
     { id: "header" },
     h("span", { class: "hdr-title", text: "Nobi" }),
     status,
     h("span", { class: "grow" }),
+    upd,
     assistantBtn,
     dndBtn,
     pauseBtn,
@@ -253,9 +269,25 @@ function buildHeader(actions: ViewActions): ViewHost {
       const f = State.flash;
       const flash = f && f.until > Date.now() && State.view !== "approval" && State.view !== "greeting" ? f : null;
       const said = flash ? `${flash.until}|${flash.tone}|${flash.text}` : "";
-      const next = `${n}|${waiting}|${State.paused}|${quiet}|${limit}|${said}`;
+      const u = Update.state();
+      const chip = updateChip(u, State.view === "approval" || State.view === "greeting");
+      const next = `${n}|${waiting}|${State.paused}|${quiet}|${limit}|${said}|${chip ? JSON.stringify(u) : ""}`;
       if (next === key) return;
       key = next;
+      upd.hidden = !chip;
+      if (chip) {
+        const v = u.newer ?? "";
+        upd.dataset.kind = chip.kind;
+        upd.style.setProperty("--part", String((chip.percent ?? 0) / 100));
+        updClose.hidden = !chip.closable;
+        updBtn.disabled = chip.kind === "busy";
+        updLabel.textContent =
+          chip.kind !== "busy" ? t(`upd.${chip.kind}`, { v })
+          : u.step !== "download" ? t(u.step === "waiting" ? "upd.waiting" : "upd.install")
+          : u.percent == null ? t("upd.download")
+          : t("upd.downloadPct", { pct: fmtPercent(u.percent) });
+        updBtn.title = t(chip.kind === "busy" ? (u.step === "waiting" ? "upd.waitingHint" : "upd.busyHint") : `upd.${chip.kind}Hint`, { v });
+      }
       const parts: string[] = [n === 0 ? t("hdr.noSessions") : t("hdr.sessions", { n })];
       if (waiting) parts.push(t("hdr.waiting", { n: waiting }));
       if (limit) parts.push(limit);

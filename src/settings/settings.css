@@ -3913,6 +3913,51 @@ code.path,
   background: rgba(var(--accent-rgb), 0.1);
   color: var(--accent-text);
 }
+.wz-extra {
+  margin-top: 6px;
+  padding: 2px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--sunk);
+}
+
+.update-how { margin: 9px 0 0; }
+.update-notify { margin-top: 12px; }
+
+/* An update on its way: what it is doing, and how much of it is here. */
+.update-run {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--sunk);
+}
+.update-say {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.update-say b { font-variant-numeric: tabular-nums; }
+.update-bar {
+  overflow: hidden;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+}
+.update-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 0.25s linear;
+}
+.update-bar.unknown span { animation: update-slide 1.4s ease-in-out infinite alternate; }
+@keyframes update-slide { to { transform: translateX(233%); } }
+@media (prefers-reduced-motion: reduce) {
+  .update-bar.unknown span { width: 100% !important; animation: none; }
+}
+
 .wz-lang {
   display: flex;
   flex-wrap: wrap;

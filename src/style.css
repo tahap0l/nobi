@@ -238,6 +238,55 @@ button {
   flex: 1;
 }
 
+/* A newer version: one click installs it, and the chip fills as it comes. */
+.hdr-update {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  overflow: hidden;
+  border: 1px solid rgba(var(--accent-rgb, 174, 188, 255), 0.45);
+  border-radius: 999px;
+  background: rgba(var(--accent-rgb, 174, 188, 255), 0.16);
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.hdr-update[data-kind="busy"]::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(var(--part, 0) * 100%);
+  background: rgba(var(--accent-rgb, 174, 188, 255), 0.32);
+  content: "";
+  transition: width 0.25s linear;
+}
+.hdr-update[data-kind="failed"] {
+  border-color: rgba(244, 80, 94, 0.5);
+  background: rgba(244, 80, 94, 0.14);
+}
+.hdr-update button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+}
+.hdr-update[hidden],
+.hdr-update [hidden] { display: none; }
+.hdr-update-go { padding: 0 4px 0 8px; }
+.hdr-update[data-kind="busy"] .hdr-update-go { padding-right: 10px; }
+.hdr-update-go:disabled { opacity: 1; cursor: default; }
+.hdr-update-x { padding: 0 8px 0 4px; color: var(--muted); }
+.hdr-update-go:not(:disabled):hover,
+.hdr-update-x:hover { background: rgba(255, 255, 255, 0.08); }
+
 .icon-btn {
   display: grid;
   place-items: center;

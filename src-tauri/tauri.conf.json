@@ -73,5 +73,14 @@
         "uninstallerHeaderImage": "nsis/art/header.bmp"
       }
     }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "",
+      "requireSignedVersion": true,
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }

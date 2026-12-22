@@ -36,7 +36,7 @@ import { claudeTab } from "./tabs/claude";
 import { gecmisTab, historyChanged } from "./tabs/gecmis";
 import { genelTab } from "./tabs/genel";
 import { guvenlikTab } from "./tabs/guvenlik";
-import { hakkindaTab } from "./tabs/hakkinda";
+import { followUpdate, hakkindaTab } from "./tabs/hakkinda";
 import { kurallarTab } from "./tabs/kurallar";
 import { promptsTab } from "./tabs/prompts";
 import { applySettingsTheme } from "./theme";
@@ -846,6 +846,7 @@ async function start() {
   void api.onEvent<SettingsWarning>("settings-warning", showWarning);
   void api.onEvent<null>("history-changed", () => historyChanged());
   void api.onEvent<null>("phone-changed", () => void loadPhone());
+  void followUpdate();
   // Rust sends a plain id whenever the (already created, hidden) window is opened
   // for something specific: a tab, or "hosgeldin" for the wizard. Unknown ids are ignored.
   void api.onEvent<string>("settings-tab", (target) => openTarget(target));

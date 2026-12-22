@@ -183,6 +183,11 @@ impl Pending {
         waiting.acked_at.get_or_insert(now);
         Some(waiting.tx.clone())
     }
+
+    /// Whether a request is waiting for its answer right now. An update waits for it.
+    pub fn is_waiting(&self) -> bool {
+        !self.0.lock().unwrap().is_empty()
+    }
 }
 
 #[derive(Default)]
