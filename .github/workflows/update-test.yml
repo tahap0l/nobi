@@ -42,7 +42,8 @@ jobs:
       matrix:
         include:
           - { name: Windows, os: windows-latest }
-          - { name: macOS, os: macos-latest }
+          # An Intel Mac: free sooner than Apple silicon.
+          - { name: macOS, os: macos-26-intel }
           - { name: Linux, os: ubuntu-22.04 }
     steps:
       - name: Check out

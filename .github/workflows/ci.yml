@@ -6,6 +6,15 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      mac:
+        description: "The Mac that builds. When GitHub has no Apple silicon free (the job \"was not acquired by Runner\"), an Intel one starts sooner; what it builds is universal either way"
+        required: false
+        type: choice
+        default: macos-latest
+        options:
+          - macos-latest
+          - macos-26-intel
 
 # Read-only token; nothing in this workflow writes to the repository.
 permissions:
@@ -87,7 +96,7 @@ jobs:
 
   macos:
     name: Build and test (macOS)
-    runs-on: macos-latest
+    runs-on: ${{ inputs.mac || 'macos-latest' }}
     timeout-minutes: 60
     steps:
       - name: Check out

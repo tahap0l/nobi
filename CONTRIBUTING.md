@@ -538,6 +538,11 @@ without it (`Nobi-setup.exe`, `Nobi-macos-universal.dmg`, `Nobi-linux-amd64.deb`
 pre-release; its notes may come from **Unreleased**. A run from another branch builds and tests
 everything but publishes nothing.
 
+When GitHub has no Apple silicon runner free, the macOS job ends after 15 minutes as "not acquired by
+Runner". **Re-run failed jobs** tries again and keeps what the other systems built; a new run (CI's or the
+release's) can take an Intel Mac instead, with `mac` = `macos-26-intel`. The disk image is universal
+either way.
+
 Once there is an [update key](#the-update-key), the run also signs each file for one-click updates and
 adds `latest.json`, the list of those signatures, and the macOS app in a `.tar.gz`, which is what the
 update replaces there. Those two are for Nobi itself; people download the other files.

@@ -90,7 +90,8 @@ jobs:
 
   preview-mac:
     name: Disk image screenshot (macOS)
-    runs-on: macos-latest
+    # An Intel Mac: free sooner than Apple silicon.
+    runs-on: macos-26-intel
     timeout-minutes: 60
     steps:
       - name: Check out
