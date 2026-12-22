@@ -47,9 +47,9 @@ body:
         - History
         - Notifications, quiet hours or hotkeys
         - Hooks or Claude Code integration
-        - Codex, ChatGPT or Cursor
+        - Codex, Cursor or another connected agent
         - Desktop mascot or mascots
-        - Other agents or platforms
+        - An agent or a platform Nobi does not have yet
         - Something else
     validations:
       required: false
