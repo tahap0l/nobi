@@ -38,7 +38,7 @@
       nfHome: "Ana sayfaya dön", nfDemo: "Canlı demoyu aç",
 
       // Home: hero
-      pill: "14 maskot, 17 dil ve yeni bir görünüm",
+      pill: "Ajanına adadan yaz, sildiğini geri al",
       heroTitle: "Yapay zekâ kod yazsın.<br /><em>Son karar sende.</em>",
       heroText: "Nobi'nin risk motoru Claude Code'un, Codex'in, Cursor'un ve başka kod ajanlarının yapmak istediğini okur: ne çalışacak, ne kadar riskli ve neden. Ekranının üstündeki küçük adada onaylamak ya da reddetmek sana kalır.",
       download: "Ücretsiz indir", downloadFor: "{os} için indir", tryDemo: "Canlı demoyu dene",
@@ -100,6 +100,11 @@
 
       // Home: what's new
       newEyebrow: "Yenilikler", newTitle: "Her sürümde <em>biraz daha yetenekli.</em>", newAll: "Tüm sürüm notları →",
+      d440: "22 Aralık 2026",
+      n440a: "Adadan ajana yazıyor, onu tek tıkla durduruyorsun; dönüp duruyorsa ada söylüyor",
+      n440b: "Geri alınamayacak komut otomatik modda bile sana soruluyor; silinen dosyalar tek tıkla geri geliyor",
+      n440c: "Okuduğu bir metin ajana emir veriyorsa ajan da sen de uyarılıyorsun",
+      n440d: "Qwen Code, Copilot CLI ve OpenCode da adadan cevaplanıyor; bundan sonra güncelleme tek tık",
       d430: "22 Aralık 2026",
       n430a: "Yedi maskot daha; on dördü de ajanın ne yaptığını gösteriyor: okurken kitap, yazarken dizüstü",
       n430b: "Nobi artık 17 dil konuşuyor ve sisteminin dilini kendisi seçiyor",
@@ -185,7 +190,7 @@
       nfText: "The page you're looking for isn't here; it may have moved or been removed. You can carry on from the Nobi home page.",
       nfHome: "Back to the home page", nfDemo: "Open the live demo",
 
-      pill: "14 mascots, 17 languages and a new look",
+      pill: "Write to your agent, and get back what it deleted",
       heroTitle: "Let AI write the code.<br /><em>You make the&nbsp;call.</em>",
       heroText: "Nobi's risk engine reads what Claude Code, Codex, Cursor and other coding agents ask to do: what would run, how risky it is and why. Allowing or denying it, on a small island at the top of your screen, is up to you.",
       download: "Download free", downloadFor: "Download for {os}", tryDemo: "Try the live demo",
@@ -245,6 +250,11 @@
       altSecurity: "The Safety page in the settings window",
 
       newEyebrow: "What's new", newTitle: "A little more capable <em>with every release.</em>", newAll: "All release notes →",
+      d440: "22 December 2026",
+      n440a: "Write to an agent from the island, or stop it with one click; the island says when it goes in circles",
+      n440b: "What can't be undone is asked about even in auto mode, and deleted files come back with one click",
+      n440c: "When something an agent read gives it orders, both of you are warned",
+      n440d: "Qwen Code, Copilot CLI and OpenCode are answered from the island too; from now on an update takes one click",
       d430: "22 December 2026",
       n430a: "Seven more mascots; all fourteen show what the agent is doing: a book while it reads, a laptop while it writes",
       n430b: "Nobi now speaks 17 languages and picks your system's by itself",

@@ -10,6 +10,8 @@ and commands too.
 
 ## [Unreleased]
 
+## [4.4.0] - 2026-12-22
+
 Nobi has a way back now. You write to an agent from the island, stop it, and hear of it when it goes in
 circles or when something it read gives it orders. Agents run most commands without asking these days: what
 can't be undone is asked about all the same, in every mode, and what a command deletes can be put back. All
@@ -2336,7 +2338,8 @@ requests, approval payloads that are never cut silently, and a Turkish-only inte
 pipe relay, the reviewed-diff hook installer and the island window were adapted from MIT-licensed
 code (see NOTICE.md). Everything they had, and much more, shipped publicly in 0.2.0.
 
-[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.3.0...HEAD
+[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.4.0...HEAD
+[4.4.0]: https://github.com/tahap0l/nobi/compare/v4.3.0...v4.4.0
 [4.3.0]: https://github.com/tahap0l/nobi/compare/v4.2.0...v4.3.0
 [4.2.0]: https://github.com/tahap0l/nobi/compare/v4.1.2...v4.2.0
 [4.1.2]: https://github.com/tahap0l/nobi/compare/v4.1.1...v4.1.2

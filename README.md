@@ -35,8 +35,9 @@ to. The card on the island at the top of your screen shows what would run, how r
 why, so you can decide without hunting for the right terminal. When nothing needs you, it folds away.
 
 > [!NOTE]
-> **New in 4.3** — seven more mascots, and all fourteen show what the agent is doing. Nobi speaks
-> seventeen languages now, tells you when a new version is out, and has a new icon.
+> **New in 4.4** — write to an agent from the island or stop it, get back what it deleted, and hear of it
+> when it goes in circles or reads text that gives it orders. What can't be undone is asked about in every
+> mode, more agents are answered from the island, and from now on an update takes one click.
 > [What changed](CHANGELOG.md)
 
 | Agent | Shown on the island | Answered from the island |

@@ -36,8 +36,9 @@ göründüğünü ve nedenini gösterir; doğru terminali aramadan karar verirsi
 kenara çekilir.
 
 > [!NOTE]
-> **4.3 ile gelenler** — yedi yeni maskot; on dördü de ajanın ne yaptığını gösteriyor. Nobi artık on
-> yedi dil konuşuyor, yeni sürüm çıkınca haber veriyor ve yeni bir simgesi var.
+> **4.4 ile gelenler** — adadan ajana yaz ya da onu durdur, sildiğini geri al; dönüp duruyorsa ya da okuduğu
+> bir metin ona emir veriyorsa haberin olsun. Geri alınamayacak olan her modda sana soruluyor, daha çok ajan
+> adadan cevaplanıyor ve bundan sonra güncelleme tek tık.
 > [Neler değişti](CHANGELOG.md)
 
 | Ajan | Adada görünen | Adadan cevaplanan |
