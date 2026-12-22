@@ -22,12 +22,12 @@ test("a current connection, or none at all, is no warning", () => {
   assert.equal(needsAttention(undefined), false, "not read yet");
 });
 
-test("entries that still run Nöbetçi's relay, or no relay where they point, are", () => {
+test("entries that still run an old relay, or no relay where they point, are", () => {
   assert.equal(needsAttention(status({ stale: true })), true);
   assert.equal(needsAttention(status({ hookReady: false })), true);
 });
 
-test("a connection the move from Nöbetçi took out is, until it is back", () => {
+test("a connection the move from 2.x took out is, until it is back", () => {
   const gone = status({ installed: false, events: [] });
   assert.equal(lostInMove(gone, true), true);
   assert.equal(needsAttention(gone, true), true);

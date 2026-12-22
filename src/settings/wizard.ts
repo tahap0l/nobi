@@ -26,7 +26,7 @@ import {
   hooksLost,
   openPreview,
 } from "./tabs/claude";
-import { ceilingControl, guardControls, holdControls } from "./tabs/guvenlik";
+import { brakeControls, ceilingControl, guardControls, holdControls } from "./tabs/guvenlik";
 import { button, holdKeyboard, kbd, notice, pushLayer, row, stateNotice, toggle } from "./ui";
 
 const STEPS = ["welcome", "connect", "health", "safety", "done"] as const;
@@ -395,6 +395,13 @@ function safety(): HTMLElement {
     h(
       "section",
       { class: "wz-section" },
+      h("h3", { class: "wz-h3" }, icon("hand", 15), t("guv.brakeTitle")),
+      h("p", { class: "wz-hint", text: t("guv.brakeDesc") }),
+      brakeControls(() => paint(), false),
+    ),
+    h(
+      "section",
+      { class: "wz-section" },
       h("h3", { class: "wz-h3" }, icon("guvenlik", 15), t("guv.ceilingTitle")),
       ceilingControl(() => paintCeiling()),
       ceilingText,
@@ -403,7 +410,7 @@ function safety(): HTMLElement {
     h(
       "section",
       { class: "wz-section" },
-      h("h3", { class: "wz-h3" }, icon("hand", 15), t("guv.holdTitle")),
+      h("h3", { class: "wz-h3" }, icon("lock", 15), t("guv.holdTitle")),
       holdControls(),
     ),
     h(

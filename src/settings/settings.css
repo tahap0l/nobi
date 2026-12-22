@@ -21,7 +21,7 @@
   --critical: #f4505e;
   /* Risk levels, as on the island's card (src/style.css): MEDIUM leans yellow and
      HIGH red-orange, so the two cannot be mistaken (HIGH needs a hold, MEDIUM does
-     not; A-19). --medium and --high stay the window's warning colours. */
+     not). --medium and --high stay the window's warning colours. */
   --risk-medium: #f2c94c;
   --risk-high: #f97a3c;
   --ok-text: #7ee2b8;
@@ -237,6 +237,18 @@ button:disabled {
   font-size: 11px;
   text-align: center;
   font-variant-numeric: tabular-nums;
+}
+/* Something new stands in that tab: a dot, at the corner of the number if there is one. */
+.nav-badge.news { display: inline-block; position: relative; min-width: 8px; min-height: 8px; }
+.nav-badge.news::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
 }
 .nav-badge.warn {
   display: inline-block;
@@ -1024,10 +1036,6 @@ textarea.input {
   height: 28px;
   border-radius: 8px;
   font-size: 12.5px;
-}
-.time-input {
-  width: 120px;
-  font-variant-numeric: tabular-nums;
 }
 
 .field {
@@ -2089,6 +2097,49 @@ code.path,
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
+/* The brake: what it is about on the left, where it stands on the right. */
+.brake {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.brake-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--sunk);
+}
+.brake-text {
+  display: flex;
+  flex: 1 1 250px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.brake-text strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+.brake-text .muted {
+  font-size: 12px;
+  line-height: 1.45;
+}
+.brake-row .seg {
+  flex: 0 1 auto;
+}
+.notice-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-inline-start: 8px;
+  vertical-align: middle;
+}
+
 .hold-row {
   display: flex;
   flex-direction: column;
@@ -2386,6 +2437,31 @@ code.path,
   background: var(--sunk);
   transition: border-color 0.12s;
 }
+.sug-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 10px 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--sunk);
+}
+.sug-none { margin: 0; color: var(--muted); font-size: 12.5px; }
+.sug-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.sug-why { color: var(--muted); font-size: 12.5px; }
+.sug-examples { display: flex; flex-wrap: wrap; gap: 5px; }
+.sug-examples code {
+  max-width: 100%;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--muted);
+  font-size: 11.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sug-btns { flex: none; display: flex; align-items: center; gap: 6px; }
 .import-list {
   max-height: min(52vh, 460px);
   overflow-y: auto;
@@ -3299,7 +3375,7 @@ code.path,
 .hist-table {
   /* "Yesterday 10:11 PM" whole. */
   --when: 142px;
-  /* A small chip and the arrow a rule's re-score leaves (C-22). */
+  /* A small chip and the arrow a rule's re-score leaves. */
   --level: 104px;
   --decision: 164px;
 }
@@ -3412,7 +3488,7 @@ code.path,
   color: var(--muted);
   font-size: 12px;
 }
-/* History drawer: "Risk engine: HIGH" beside a rule-changed level (C-22). */
+/* History drawer: "Risk engine: HIGH" beside a rule-changed level. */
 .engine-level {
   display: inline-flex;
   align-items: center;
@@ -3437,6 +3513,48 @@ code.path,
   width: 8px;
   height: 8px;
   border-radius: 2px;
+}
+/* What agents' commands deleted, each with its way back. */
+.del-list {
+  display: flex;
+  flex-direction: column;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.del-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.del-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 12px;
+}
+.del-name,
+.del-cmd {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.del-name {
+  color: var(--text);
+  font-size: 13px;
+}
+.del-cmd {
+  color: var(--muted);
+}
+.del-sub::first-letter {
+  text-transform: uppercase;
+}
+.del-row .btn {
+  flex: none;
 }
 .pager {
   display: flex;

@@ -95,7 +95,7 @@ export function pathKey(file: unknown, cwd: unknown): string | null {
 }
 
 /** The part of a recorded change the matcher reads (`FileChange` in state.ts). */
-export interface OverlapChange {
+interface OverlapChange {
   file: string;
   /** `pathKey` at the time of the event; absent when it could not be told. */
   key?: string | null;

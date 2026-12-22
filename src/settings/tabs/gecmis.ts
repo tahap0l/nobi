@@ -4,7 +4,7 @@
 // Every string in an entry may have been chosen by a hostile prompt: it is only
 // ever set as textContent.
 
-import { appendRevealed, revealedText, type RevealWords } from "../../ui/reveal";
+import { revealedText } from "../../ui/reveal";
 import type { AuditFilter, AuditStats, RiskLevel } from "../../core/bridge";
 import { locale } from "../../i18n/core";
 import { h } from "../../ui/dom";
@@ -12,9 +12,11 @@ import { api, errText, type CsvSeparator, type HistoryEntry, type HistoryPage } 
 import { SERIES, dailyChart, dailyTable, legend, rankList, riskBar } from "../charts";
 import { BY_KEYS, byLabel, cache, decisionLabel, findingLabel, findingLabels, loadCategories } from "../data";
 import { countedFrom, localDayStarts } from "../days";
-import { t, type MsgKey } from "../i18n";
+import { deletesCard, loadDeletes } from "../deletes";
+import { t, tn, type MsgKey } from "../i18n";
 import { icon } from "../icons";
-import { announce, currentTab, devParam, rerender, type Tab } from "../nav";
+import { announce, currentTab, devParam, go, rerender, type Tab } from "../nav";
+import { REVEAL_WORDS, revealed } from "../revealed";
 import { settings, update } from "../store";
 import { kindLabel } from "../tester";
 import {
@@ -24,6 +26,7 @@ import {
   fmtDuration,
   fmtNum,
   fmtPct,
+  fmtWhen,
   iconButton,
   inlineConfirm,
   levelChip,
@@ -65,7 +68,7 @@ const st = {
   filter: {
     text: "",
     level: "" as "" | RiskLevel,
-    decision: "" as "" | "allow" | "deny" | "none",
+    decision: "" as "" | "allow" | "deny" | "none" | "ran",
     by: "",
     project: "",
   },
@@ -94,7 +97,7 @@ const knownProjects = new Set<string>();
 let allProjects: [string, number][] | null = null;
 
 /**
- * The range's day boundaries for audit_stats (C-18: the real local midnights,
+ * The range's day boundaries for audit_stats (the real local midnights,
  * so a day before a daylight-saving change keeps its own hours) and where the
  * list starts: the first instant audit_stats counts. The entries listed are
  * then exactly the ones counted.
@@ -137,7 +140,7 @@ async function loadAll(withProjects = true) {
     api.auditStats(Number(st.range), starts),
     api.auditQuery({ ...currentFilter(since), limit: PAGE, offset: st.offset }),
     withProjects || !allProjects ? api.auditProjects() : Promise.resolve(allProjects),
-    // Findings are named by their category in the UI language (C-24).
+    // Findings are named by their category in the UI language.
     loadCategories(),
   ]);
   if (my !== st.statsSeq) return;
@@ -162,7 +165,7 @@ async function loadAll(withProjects = true) {
   maybeDevDetail();
 }
 
-/** Past the stats' last day: they and the list are loaded again together (C-18). */
+/** Past the stats' last day: they and the list are loaded again together. */
 function statsBehind(): boolean {
   return !!st.stats && Date.now() >= st.statsUntil;
 }
@@ -213,20 +216,6 @@ function msgView(m: Msg): HTMLElement {
 
 // ── Formatting ────────────────────────────────────────────────────────────────
 
-function when(ts: number): string {
-  const d = new Date(ts);
-  const now = new Date();
-  const time = d.toLocaleTimeString(locale(), { hour: "numeric", minute: "2-digit" });
-  const dayDiff = Math.round(
-    (new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() -
-      new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) /
-      86_400_000,
-  );
-  if (dayDiff === 0) return t("hist.today", { time });
-  if (dayDiff === 1) return t("hist.yesterday", { time });
-  return `${d.toLocaleDateString(locale(), { day: "numeric", month: "short" })} ${time}`;
-}
-
 function fullWhen(ts: number): string {
   return new Date(ts).toLocaleString(locale(), {
     weekday: "long",
@@ -240,7 +229,7 @@ function fullWhen(ts: number): string {
 }
 
 function decisionChip(d: string): HTMLElement {
-  const s = SERIES.find((x) => x.key === d);
+  const s = SERIES.find((x) => x.key === d) ?? (d === "ran" ? { color: "#d9a14c" } : null);
   return h(
     "span",
     { class: `dec dec-${d}` },
@@ -255,7 +244,7 @@ function asLevel(l: string): RiskLevel {
 
 const RANK: Record<RiskLevel, number> = { low: 0, medium: 1, high: 2, critical: 3 };
 
-/** The risk engine's own level when a rule changed it (C-22), else null. */
+/** The risk engine's own level when a rule changed it, else null. */
 function engineOf(e: HistoryEntry): RiskLevel | null {
   if (!e.engineLevel) return null;
   const engine = asLevel(e.engineLevel);
@@ -286,7 +275,7 @@ function toolChip(tool: string): HTMLElement {
 }
 
 /**
- * Top findings in the UI language (C-24). Rust names each finding it can by its
+ * Top findings in the UI language. Rust names each finding it can by its
  * category in the language of the day; an id that comes through as it is gets
  * its label here, and labels that turn out the same are counted together.
  */
@@ -300,35 +289,8 @@ function topFindings(s: AuditStats | null): [string, number][] {
   return [...merged.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], locale()));
 }
 
-/**
- * History entries hold text an agent chose: a bidi override or a run of blank
- * lines could make a recorded command read as another one. They are shown
- * with the approval card's markers (src/ui/reveal.ts).
- */
 /** How much of a target the row's hover shows (a native tooltip, not a page). */
 const HOVER_CHARS = 400;
-
-const REVEAL_WORDS: RevealWords = {
-  get hidden() {
-    return t("hist.hiddenChar");
-  },
-  get bidi() {
-    return t("hist.bidiChar");
-  },
-  get control() {
-    return t("hist.controlChar");
-  },
-  get oddSpace() {
-    return t("hist.oddSpace");
-  },
-  blankLines: (n) => t("hist.blankLines", { n }),
-  spaces: (n) => t("hist.spaces", { n }),
-};
-
-function revealed<E extends HTMLElement>(el: E, text: string): E {
-  appendRevealed(el, text, REVEAL_WORDS);
-  return el;
-}
 
 function revealedPre(text: string): HTMLElement {
   return revealed(h("pre", { class: "target-full mono", tabindex: "0" }), text);
@@ -384,6 +346,7 @@ function openDetail(index: number) {
   fact(t("hist.f.tool"), e.tool, true);
   fact(t("hist.f.kind"), kindLabel(e.kind));
   fact(t("hist.f.by"), byLabel(e.by));
+  fact(t("hist.f.brake"), e.stoppedIn ? byLabel(e.stoppedIn) : null);
   fact(t("hist.f.rule"), e.rule, true);
   // With no answer delivered (timed out, handed to the terminal, too large,
   // undelivered…) Claude was told nothing: the text is Nobi's note on why.
@@ -392,7 +355,7 @@ function openDetail(index: number) {
   fact(t("hist.f.session"), e.session, true);
   fact(t("hist.f.id"), e.id, true);
 
-  // Named in the UI language where the entry kept its finding ids (C-24); older
+  // Named in the UI language where the entry kept its finding ids; older
   // entries keep the words of the day they were recorded.
   const names = findingLabels(e);
   const labels = h("ul", { class: "findings" });
@@ -415,7 +378,7 @@ function openDetail(index: number) {
         "div",
         {},
         h("h2", { class: "modal-title", text: t("hist.detail") }),
-        h("p", { class: "modal-sub", text: when(e.ts) }),
+        h("p", { class: "modal-sub", text: fmtWhen(e.ts) }),
       ),
       h(
         "div",
@@ -432,7 +395,7 @@ function openDetail(index: number) {
         "div",
         { class: "eval-head" },
         levelChip(asLevel(e.level)),
-        // A rule changed the level: what the risk engine itself found (C-22).
+        // A rule changed the level: what the risk engine itself found.
         engine
           ? h(
               "span",
@@ -517,6 +480,39 @@ function kpis(s: AuditStats | null): HTMLElement {
   );
 }
 
+/** What the brake did, and what ran with nobody asked; nothing when there is neither. */
+function brakeLine(s: AuditStats | null): HTMLElement | null {
+  if (!s || !(s.stopped || s.ran)) return null;
+  return notice(
+    s.ran ? "warn" : "info",
+    h("span", {
+      text: [
+        s.stopped ? tn(s.stopped, "hist.brake.stoppedOne", "hist.brake.stoppedOther") : "",
+        s.ran ? tn(s.ran, "hist.brake.ranOne", "hist.brake.ranOther") : "",
+      ]
+        .filter(Boolean)
+        .join(" "),
+    }),
+    s.ran
+      ? h(
+          "span",
+          { class: "notice-actions" },
+          button(t("hist.brake.show"), {
+            kind: "subtle",
+            small: true,
+            fk: "hist:ran",
+            onClick: () => {
+              st.filter.decision = "ran";
+              st.offset = 0;
+              void loadPage();
+            },
+          }),
+          button(t("hist.brake.set"), { kind: "subtle", small: true, fk: "hist:brake", onClick: () => go("guvenlik") }),
+        )
+      : null,
+  );
+}
+
 function statsSection(): HTMLElement {
   const s = st.stats;
   const chartHost = h("div", { class: "chart-host" });
@@ -536,6 +532,7 @@ function statsSection(): HTMLElement {
     "div",
     { class: "hist-live" },
     kpis(s),
+    brakeLine(s),
     card(
       { title: t("hist.daily"), icon: "chart", actions: hasData ? [legend(), tableToggle] : [] },
       !s
@@ -615,6 +612,7 @@ function filterBar(): HTMLElement {
           ["allow", decisionLabel("allow")],
           ["deny", decisionLabel("deny")],
           ["none", decisionLabel("none")],
+          ["ran", decisionLabel("ran")],
         ] as const,
         f.decision,
         (v) => ((f.decision = v), refilter()),
@@ -699,9 +697,9 @@ function table(): HTMLElement {
     const tr = h(
       "tr",
       { tabindex: "0", "data-fk": `hrow:${e.id}` },
-      h("td", { class: "t-when", title: fullWhen(e.ts), text: when(e.ts) }),
+      h("td", { class: "t-when", title: fullWhen(e.ts), text: fmtWhen(e.ts) }),
       h("td", { class: "t-proj", title: e.cwd, text: e.project || "—" }),
-      // A rule moved the level: an arrow says which way, the title from what (C-22).
+      // A rule moved the level: an arrow says which way, the title from what.
       h(
         "td",
         { class: "t-risk", title: engine ? engineTitle(e, engine) : undefined },
@@ -888,6 +886,8 @@ function render(): HTMLElement {
   return h(
     "div",
     { class: "tab-body" },
+    // First: whoever looks for a lost file is in a hurry.
+    deletesCard(),
     card(
       {
         title: t("hist.recording"),
@@ -1014,6 +1014,7 @@ export const gecmisTab: Tab = {
     const q = devParam("q");
     if (q && !st.stats) st.filter.text = q;
     if (st.stale || !st.stats || statsBehind()) void loadAll();
+    void loadDeletes();
   },
   onHide: () => closeDrawer?.(),
   onLang: () => {

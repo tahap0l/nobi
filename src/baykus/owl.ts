@@ -74,7 +74,7 @@ const LIGHT: Record<OwlMood, readonly [color: string, a: number, tint?: number]>
 };
 
 /** Parse "#rgb", "#rrggbb" or "#rrggbbaa" (the "#" is optional). Invalid input yields black. */
-export function hexToRGB(hex: string): [number, number, number] {
+function hexToRGB(hex: string): [number, number, number] {
   let s = hex.trim();
   if (s.charCodeAt(0) === 35) s = s.slice(1);
   if (/^[0-9a-f]{3,4}$/i.test(s)) s = s[0] + s[0] + s[1] + s[1] + s[2] + s[2];

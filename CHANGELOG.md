@@ -5,10 +5,117 @@ All notable changes to Nobi are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-Entries before 3.0.0 call the app Nobi; at the time it was Nöbetçi, and its files, folders and
-commands were named `Nobetci`/`nobetci`, as those entries show.
+The app had another name before 3.0.0. The entries before it use today's name, for its files, folders
+and commands too.
 
 ## [Unreleased]
+
+## [4.4.0] - 2026-12-22
+
+Nobi has a way back now. You write to an agent from the island, stop it, and hear of it when it goes in
+circles or when something it read gives it orders. Agents run most commands without asking these days: what
+can't be undone is asked about all the same, in every mode, and what a command deletes can be put back. All
+of this reaches beyond Claude Code, to five more agents. And from this version on, Nobi updates itself with
+one click.
+
+**What was tested where.** On Linux only, with the real app on a virtual screen and the real Claude Code
+2.1.355, Codex 0.179.0, Qwen Code 0.31.0, Gemini CLI 0.74.1, Copilot CLI 1.0.129 and OpenCode 1.19.6; the
+model behind each was a stand-in that asked for the commands.
+
+- *The brake:* in Claude Code's auto mode, with its prompts switched off, with an allow list and in a script
+  (`claude -p`), and in the other five each in the way it has: Gemini CLI asked in its own window even in its
+  yolo mode, and cards for the rest were allowed, denied and left unanswered.
+- *Messages and Stop:* read at the next step by all six, typed into Claude Code's prompt in tmux and kitty, put
+  on the clipboard elsewhere; stopped one by one, and two at once with the shortcut.
+- *Orders in what an agent reads:* the warning reached the model in all six. Before that, the patterns were run
+  over 41,000 files of ordinary projects, where they spoke up on five, each part of an AI agent's own source.
+- *Restoring:* files deleted by a command came back from the island and from Settings, for Claude Code, Codex
+  and OpenCode, and were kept for the other three. For git, the calls came through the real relay and app, and
+  the files were changed as git would have changed them.
+- The new pages were looked at in all seventeen languages.
+
+**Not tried:** anything here on Windows or macOS beyond what CI builds and tests. That takes in holding a HIGH or
+CRITICAL call of Codex, Qwen Code, Copilot CLI or OpenCode on the island, which Linux can't do, and session tabs
+in Terminal.app and iTerm2. Nor a real `git reset --hard`, `git checkout -- .`, `git restore .` or `git clean`
+under Nobi, end to end; WezTerm; the Claude desktop app; keeping files that lie on another drive; what a real
+model makes of a message or a warning.
+
+### Added
+- **Write to an agent.** A session's page has a box for a message. While the agent works, it reads it with the
+  result of the step it is at, or as its turn would have ended, and goes on with it; until then the message can
+  be taken back. When its turn is over, Nobi types it into Claude Code's own prompt in tmux and kitty (never
+  over a draft, never into a shell), and puts it on the clipboard anywhere else.
+- **Stop one agent, or all of them.** **Stop** ends an agent's turn when the step it is at is done; Claude Code in
+  tmux or kitty stops at once. The button above the list does it for every agent at work, and so does a
+  shortcut, not set until you choose one.
+- **A word when an agent goes in circles:** the same steps again and again with the same results, one thing that
+  keeps failing, an edit made, undone and made again. It is told from what the agent does, once, with the message
+  box and **Stop** below it, and stops nothing by itself.
+- **Orders in what an agent reads are pointed out.** A page, an issue or a file can tell an agent to ignore its
+  user, sometimes in letters no screen shows. Nobi looks for such text in what an agent reads, tells the agent
+  that it isn't yours, quotes it on the island, and counts that session's requests one level higher until you
+  click **It's fine**. It knows the usual wordings in English, Turkish and a dozen other languages, and misses
+  the rest.
+- **Qwen Code, Copilot CLI and OpenCode are answered from the island,** where they were only shown. The brake
+  below works for them too, for Codex where it was told never to ask, and for Gemini CLI, which then asks in its
+  own window. [The guide](docs/install.md#other-agents-optional) says what to expect of each.
+- **Suggested rules.** **Settings → Rules** offers a rule for what you have allowed or denied every time in the
+  last 30 days, tried against your own history first. One click adds it, another makes sure it isn't suggested
+  again. None lets HIGH or CRITICAL through.
+- **Updates in one click.** This is the first release signed with Nobi's update key: install it by hand once, and
+  the next one is a click on **Update now**.
+- **A brake for what runs without asking.** In auto mode, with its prompts switched off, or for a command on
+  its allow list, Claude Code asks nobody, and no request ever reached Nobi. It now reads every call as it is
+  about to run and has Claude Code ask about the ones that can't be undone: HIGH and CRITICAL when Claude
+  Code decides by itself, CRITICAL when you told it never to ask. The card opens as for any other request,
+  and without your answer the question waits in the terminal. Deleting `node_modules`, build output or
+  temporary files doesn't count, as they are made again. The brake only ever adds a question. **Settings →
+  Safety → Auto mode brake** sets it, or switches it off.
+- **Your deny and always-ask rules hold in every mode,** where Claude Code used to run the command without
+  Nobi's knowing.
+- **What ran with nobody asked** is counted on the session's page; from HIGH up it is marked on the timeline
+  and listed in the history, as is what the brake stopped in a script, where there is nobody to ask.
+- **What a command deletes can be restored.** `rm` has no trash, and Claude Code's own rewind covers the files
+  it edits, not what its commands do. Before a command deletes files, Nobi now gives each a second name in its
+  own folder, which takes neither room nor time, and one click on **Restore**, on the session's page or in
+  **Settings → History**, puts them back where they were, never over anything that came there since. They are
+  kept for 7 days (1, 30 or not at all, if you like) and take 1 GB at most. The card says how many files are
+  kept, or that they couldn't be.
+- **So can changes git throws away.** `git reset --hard`, `git checkout -- .`, `git restore .` and
+  `git clean` name no file, and what they take is the work git has no copy of. Nobi keeps the files with
+  changes no commit has, and the ones git doesn't know.
+- **What the agent said last** is on the session's page, laid out as it was written and one click to copy; the
+  session list and the notification that a turn is over have its first words. It is kept in memory only.
+- **The git branch** a session is on stands in its row and on its page, so worktrees side by side can be told
+  apart.
+- **Go to window goes to the tab:** the session's own pane in tmux, WezTerm and kitty (with its remote control
+  on), its own tab in Terminal.app and iTerm2. A session inside tmux had no window to go to at all before.
+
+### Security
+- **What Nobi keeps of deleted files counts as a secret:** an agent's request to read there is HIGH, as a
+  deleted `.env` lies there under a number for a name.
+- **What a tool gives an agent is read in Nobi's relay and dropped there.** The app learns whether the call
+  failed, a number that stands for the result, and the one line that gives orders, if there is one.
+
+### Changed
+- **Codex, Qwen Code, Copilot CLI and OpenCode have to be connected anew:** Settings says that their connection is
+  out of date. Review the change and update it there; Codex then wants the changed hooks trusted again, and open
+  sessions a restart.
+- **Before each call an agent makes, the relay waits for Nobi's word:** a few milliseconds, more when a
+  command deletes thousands of files or installs packages with the check on, and 3 seconds at most when Nobi
+  doesn't answer (8 when it asked for more time); after a call and as a turn ends, 1.5 seconds at most. With Nobi
+  closed nothing waits, as before.
+- **On a Mac,** the system may ask whether Nobi may open your Desktop, Documents or Downloads folder when an
+  agent's command deletes something there, and whether it may control Terminal or iTerm2 when you go to a
+  session's tab. With no, everything else works as before.
+- **Nobi goes by its name everywhere.** The one it had before 3.0 is gone from the settings, the
+  installer, the website and the documents, in all seventeen languages; where an install from back then
+  is meant, its version says so. Moving from one works as it did.
+- **Shorter readmes.** Installing, the first start, uninstalling and building are told in full once, in
+  the installation guides and in CONTRIBUTING.md; the readmes keep the short version and link there.
+
+### Removed
+- Code, styles and an icon file that nothing used any more, and the website's news from before 3.0.
 
 ## [4.3.0] - 2026-12-22
 
@@ -393,7 +500,7 @@ itself on X11 on a virtual display. So these have not been tried in real use yet
 
 - Windows: a session started from the island (`claude.exe` or `claude.cmd` in a console window of
   its own), the click guard after a request that arrives while Nobi starts, the contrast themes,
-  installing over Nöbetçi, and the move to `windows` 0.62.
+  installing over 2.x, and the move to `windows` 0.62.
 - macOS: the music card's permission message, opening Nobi while it runs, the keyboard going back to
   the window you were typing in, the Turkish app name in the system's prompts, exports readable by
   your account only, no leftover helper processes, and a session started in Terminal.
@@ -737,16 +844,15 @@ itself on X11 on a virtual display. So these have not been tried in real use yet
   risk engine flags. It now reads every tracked file but the images, reports one that is not
   UTF-8, lets an emoji keep its own presentation selector, and a test keeps its table in step with
   the engine's.
-- **Windows: installing Nobi over Nöbetçi no longer rewrites the agents' settings without a diff.**
-  The installer ran Nöbetçi's uninstaller as a full uninstall, whose `--remove-hooks` took every
+- **Windows: installing Nobi over 2.x no longer rewrites the agents' settings without a diff.** The
+  installer ran the old version's uninstaller as a full uninstall, whose `--remove-hooks` took every
   hook entry out of Claude Code's, Codex's and Cursor's settings with no diff and no click. It now
   runs it as an update: the entries stay, show as out of date on each agent's tab and are replaced
   through the reviewed diff. What an update keeps for a version that never comes goes (the
-  shortcuts, **Start with Windows**, the old bridge registration), and the old relay, which
-  Nöbetçi's uninstallers up to 2.4.1 delete even in an update, is put back with the current relay,
-  so the old entries reach Nobi and Cursor does not block every command. A Nöbetçi installed in a
-  folder of your choosing is found too, and an uninstaller that fails stays in place instead of
-  being deleted.
+  shortcuts, **Start with Windows**, the old bridge registration), and the old relay, which the
+  uninstallers up to 2.4.1 delete even in an update, is put back with the current relay, so the old
+  entries reach Nobi and Cursor does not block every command. An old install in a folder of your
+  choosing is found too, and an uninstaller that fails stays in place instead of being deleted.
 - **An automatic-approval limit Nobi doesn't recognise is off.** A settings file whose limit was
   spelled another way — `"off"`, `"None"`, `"never"`, an empty string or `"high"` — got the default
   LOW, so a hand edit or an import meant to switch automatic approval off switched it on for
@@ -1061,10 +1167,9 @@ itself on X11 on a virtual display. So these have not been tried in real use yet
   locked category, or one that no longer exists, showed as "1 category off" with nothing off,
   and a group's "N off" stayed as it was after a switch until the page was drawn again. The
   counts now come from the categories the engine knows and lets you switch off, and the group's
-  count follows each switch. A settings file from before 3.0 kept its three Nöbetçi categories
-  under their old names (`nobetci_self`, `nobetci_unhook`, `nobetci_kill`), which the engine no
-  longer read: they are off again under their new names, as chosen, and locked ids leave the
-  list.
+  count follows each switch. A settings file from before 3.0 kept the three categories that guard
+  Nobi itself under their old names, which the engine no longer read: they are off again under their
+  new names, as chosen, and locked ids leave the list.
 - **The hold sliders reach every hold Nobi keeps.** HIGH's stopped at 5 s and CRITICAL's at
   10 s, while an imported or hand-edited file can hold for up to 10 s and 20 s: the slider showed
   its end, not the hold, which the ladder beside it did show. They now go to 10 s and 20 s.
@@ -1090,23 +1195,23 @@ itself on X11 on a virtual display. So these have not been tried in real use yet
   on macOS and Linux the relay talks to a Unix socket, and the check, its result and the welcome
   wizard now say so in both languages. The troubleshooting guide says where the socket and the
   log are there.
-- **Moving from Nöbetçi loses nothing quietly.** A file the move couldn't copy (unreadable after
-  running Nöbetçi with `sudo` once, a full disk) was skipped without a word and never tried again,
-  and a half-copied file kept a later try from copying it. Each file is now copied under a
-  temporary name and renamed into place, a failure is written to the log, and the file is tried
-  again at the next starts — never over one Nobi has made since. A `settings.json` or
-  `agenda.json` that Nöbetçi kept as a symlink (a dotfiles setup) was skipped too, so Nobi
-  started with default settings and the welcome wizard; it now comes over as a link to the same
-  file (a copy of it on Windows), and a link to nothing is left behind and logged.
-- **macOS and Linux: Nöbetçi's old relay no longer makes Cursor refuse commands.** Hook entries
-  written before 3.0 keep running Nöbetçi's relay until they are updated, and up to 2.4.1 that relay
-  answers every Cursor shell and MCP command with a deny once nothing serves its socket. At every
+- **Moving from 2.x loses nothing quietly.** A file the move couldn't copy (unreadable after running
+  the app with `sudo` once, a full disk) was skipped without a word and never tried again, and a
+  half-copied file kept a later try from copying it. Each file is now copied under a temporary name
+  and renamed into place, a failure is written to the log, and the file is tried again at the next
+  starts — never over one Nobi has made since. A `settings.json` or `agenda.json` that the old
+  install kept as a symlink (a dotfiles setup) was skipped too, so Nobi started with default settings
+  and the welcome wizard; it now comes over as a link to the same file (a copy of it on Windows), and
+  a link to nothing is left behind and logged.
+- **macOS and Linux: the relay of 2.x no longer makes Cursor refuse commands.** Hook entries written
+  before 3.0 keep running the old relay until they are updated, and up to 2.4.1 that relay answers
+  every Cursor shell and MCP command with a deny once nothing serves its socket. At every
   start Nobi now gives it the current relay's bytes, where it is still a plain file of yours; no
   agent's settings are touched, and the entries are still updated only through the reviewed diff.
   The ChatGPT and Other agents items in the sidebar now warn about an old relay or missing events,
   as Claude Code's did.
 - **Settings says when the move to Nobi took out the Codex or Cursor connection.** On Windows,
-  installing 3.0.0 over Nöbetçi ran Nöbetçi's uninstaller, whose `--remove-hooks` took Codex's and
+  installing 3.0.0 over 2.x ran the old version's uninstaller, whose `--remove-hooks` took Codex's and
   Cursor's entries out (keeping a dated backup) as well as Claude Code's, and only Claude Code's was
   mentioned, so the other two stopped reaching the island without a word. For two weeks after a
   move, Nobi compares each agent's `hooks.json` with its backups, reading each backup's time from
@@ -1118,15 +1223,13 @@ itself on X11 on a virtual display. So these have not been tried in real use yet
   what PRIVACY.md says again (session titles, the launcher's folders, the weekly recap, Ollama's
   address); buttons are named as the app shows them (**Improve message**, **Ask here**); the
   `.env` template is described as what it does (it stops the Read tool; other ways in are still
-  scored HIGH); and the entries before 3.0 name the files, folders and commands as they were then
-  (`nobetci --remove-hooks`, `~/.local/state/nobetci`, `Nobetci-setup.exe`). A leftover line
-  that gave Nöbetçi's pronunciation as Nobi's, and a Finder note that read "Nobi or Nobi", are
-  gone.
-- **The ChatGPT Web bridge after the rename.** Its register script named Nöbetçi in its messages
-  (its letters are escaped, so the rename missed them); it names Nobi now. The bridge's guide says
-  it needs Nobi 3.0 or later, and tells someone coming from Nöbetçi to remove the old
-  "Nöbetçi · ChatGPT Web" extension, load the new one and register it with its new ID: until
-  then the old extension calls a bridge that is gone and stays silent.
+  scored HIGH). A leftover line that gave the old name's pronunciation as Nobi's, and a Finder note
+  that read "Nobi or Nobi", are gone.
+- **The ChatGPT Web bridge after the rename.** Its register script still used the old name in its
+  messages (its letters are escaped, so the rename missed them); it names Nobi now. The bridge's guide
+  says it needs Nobi 3.0 or later, and tells someone coming from 2.x to remove the old extension, load
+  the new one and register it with its new ID: until then the old extension calls a bridge that is
+  gone and stays silent.
 - **The card for a screen reader.** The request that comes to the front is announced politely —
   its level, the session and the tool ("CRITICAL request from shop-web: Bash"), never the command,
   which only the card shows whole; a question or a plan says who asks. Each finding starts with
@@ -1401,13 +1504,13 @@ itself on X11 on a virtual display. So these have not been tried in real use yet
   assistant or a text box on the island, the island stayed the key window: the terminal took no
   keys until you clicked it, and what you typed meanwhile was lost. The island now hands the
   keyboard back, as it already did on Windows and Linux.
-- **Deleting Nobi's data deletes Nöbetçi's copy too, and it never comes back.** **Delete the
-  application data** left the Nöbetçi folders Nobi had copied its data from (settings, rules and the
-  whole history), and the next install copied them back. The uninstaller now removes them and the
-  old WebView folders as well, unless a Nöbetçi install is still there, and on every platform a mark
-  in the old folders keeps Nobi from copying them a second time. The install guides walk through
-  the move from Nöbetçi, list the old folders on macOS and Linux and the WebView's own folder on
-  Linux, and say that an OpenAI key stays in the credential vault until **Remove key**.
+- **Deleting Nobi's data deletes what 2.x left too, and it never comes back.** **Delete the
+  application data** left the old version's folders Nobi had copied its data from (settings, rules and
+  the whole history), and the next install copied them back. The uninstaller now removes them and the
+  old WebView folders as well, unless the old version is still installed, and on every platform a mark
+  in the old folders keeps Nobi from copying them a second time. The install guides walk through the
+  move from 2.x, list the old folders on macOS and Linux and the WebView's own folder on Linux, and
+  say that an OpenAI key stays in the credential vault until **Remove key**.
 - **Linux: a `GDK_BACKEND` list no longer leaves the island on Wayland.** With
   `GDK_BACKEND=wayland,x11,*` (as some compositors' guides suggest) GTK put the island on Wayland,
   where it can't place itself and X11 never sees a click on it, so the click guard refused every
@@ -1417,7 +1520,7 @@ itself on X11 on a virtual display. So these have not been tried in real use yet
 
 ## [3.0.0] - 2026-11-25
 
-**Nöbetçi is now Nobi.** The new name is short, easy to say in any language and works as a
+**The app is now called Nobi.** The new name is short, easy to say in any language and works as a
 domain and a handle; the owl, the risk engine and every rule stay as they were. The major
 version marks the rename: the app's identifier, folders, relay and package names change, and an
 existing install is moved over.
@@ -1430,21 +1533,18 @@ existing install is moved over.
 
 ### Migration
 - **Data.** On its first start Nobi copies the old install's settings, rules, history and agenda
-  from the Nöbetçi folders (`%APPDATA%\Nobetci` and `%LOCALAPPDATA%\Nobetci` on Windows,
-  `~/Library/Application Support/Nobetci` on macOS, `~/.config/nobetci` and
-  `~/.local/share/nobetci` on Linux), once, and never over data Nobi already has. The old
-  folders are left in place.
-- **Hooks.** Hooks that still run `nobetci-hook` are recognised as Nobi's and shown as out of date
+  from its folders, once, and never over data Nobi already has. The old folders are left in place.
+- **Hooks.** Hooks that still run the old relay are recognised as Nobi's and shown as out of date
   on the Claude tab, which opens by itself after a migration; one click on the reviewed diff
   replaces them. `~/.claude/settings.json` is never written without that click.
-- **Windows.** The installer runs the old Nöbetçi uninstaller silently first: its hook entries
+- **Windows.** The installer runs the old version's uninstaller silently first: its hook entries
   come out with dated backups, its shortcuts and relay go, and its data stays for the step above.
-- **Start at login.** Nöbetçi's login entry is removed and Nobi's own is made when the copied
-  setting has it on.
-- **OpenAI key.** A key saved by Nöbetçi moves to Nobi's credential-store entry the first time it
-  is read.
-- **Linux.** The `.deb` replaces the `nobetci` package. An old AppImage file can simply be deleted.
-- **macOS.** Move the old Nöbetçi app to the Trash after installing Nobi.
+- **Start at login.** The old login entry is removed and Nobi's own is made when the copied setting
+  has it on.
+- **OpenAI key.** A key saved by the old version moves to Nobi's credential-store entry the first
+  time it is read.
+- **Linux.** The `.deb` replaces the old package. An old AppImage file can simply be deleted.
+- **macOS.** Move the old app to the Trash after installing Nobi.
 
 ### Security
 - The self-protection rules guard the old names' folders, relay and processes too, while an old
@@ -1501,16 +1601,16 @@ reworked release jobs; their signing steps have not run, because no code signing
   visible island. The second click of a double-click, or the release of a hold, meant for the card
   before can no longer approve the next request unread — and no longer raises a false "a program
   tried to approve" alarm either.
-- **Nobi guards itself on every system.** `nobetci --remove-hooks` is CRITICAL however it is
+- **Nobi guards itself on every system.** `nobi --remove-hooks` is CRITICAL however it is
   run — by any path, piped into a shell, through `xargs`, `$(…)` or a variable, or from an option
   of git, `script`, `tmux` or `env -S` — while a line that only prints, searches or records it (an
   `echo`, a `grep`, a commit message) isn't. Writing to Nobi's folders on Windows, macOS and
-  Linux (`~/.config/nobetci`, `~/.local/share/nobetci` and `~/.local/state/nobetci` were not
-  covered before), its installed programs, its relay or its socket's fallback folder is CRITICAL
+  Linux (`~/.config/nobi`, `~/.local/share/nobi` and `~/.local/state/nobi` were not covered
+  before), its installed programs, its relay or its socket's fallback folder is CRITICAL
   however the command writes — a redirection, `cp`, `curl -o`, `sed -i`, an editor, a one-liner,
   PowerShell's .NET file calls — and variables, braces, globs, Windows' 8.3 short names, `::$DATA`
   and trailing dots or spaces no longer get a write past these names. Stopping or uninstalling it
-  is HIGH, and so is `systemctl --user stop nobetci`. Writing Codex's or Cursor's hook files, or
+  is HIGH, and so is `systemctl --user stop nobi`. Writing Codex's or Cursor's hook files, or
   Codex's `config.toml`, is CRITICAL.
 - **Rules can't be slipped past.** Glob patterns cross line breaks, and a *starts with* pattern
   ends at a word boundary (`npm test` no longer matches `npm testing`). A loose rule that allows or
@@ -1779,7 +1879,7 @@ reworked release jobs; their signing steps have not run, because no code signing
   `settings.json` is written through the link, the preview is worked out on the file's own text
   and layout (a change of line endings is named at its top) and a file that needs no change isn't
   rewritten, the backup named in the preview is the one written (and none is announced when there
-  was no file), and `nobetci --remove-hooks` reports failure with its exit code.
+  was no file), and `nobi --remove-hooks` reports failure with its exit code.
 - **History.** Every outcome is recorded: requests too large for the channel, questions and plans
   handed straight to the terminal, and answers that never reached the agent, marked **Not
   delivered**. One damaged line no longer hides the whole file, a failed roll-over no longer drops
@@ -1851,13 +1951,11 @@ reworked release jobs; their signing steps have not run, because no code signing
   the terminal, how to go back to 2.4.1 without losing the hooks, and which spellings of a path a
   deny rule catches.
 - **Releases.** The notes list the Linux files and say whether the release is signed and
-  notarized, and every file also comes without the version in its name
-  (`Nobetci-setup.exe`, `Nobetci-macos-universal.dmg`, `Nobetci-linux-amd64.deb`,
-  `Nobetci-linux-amd64.AppImage`) for links that always fetch the newest one.
+  notarized, and every file also comes without the version in its name, for links that always fetch
+  the newest one.
 - **macOS.** A Big Sur–style icon, a disk image whose labels are readable in light and dark mode,
-  and the name Nöbetçi in Finder and the Dock (the app on disk is still `Nobetci.app`). The app is
-  signed with the Apple Events entitlement that the media card's AppleScript needs under macOS's
-  hardened runtime.
+  and the app's name with its Turkish letters in Finder and the Dock. The app is signed with the Apple
+  Events entitlement that the media card's AppleScript needs under macOS's hardened runtime.
 - **The website** speaks your language from the first paint, covers 2.4 (questions, plans, batch
   approval, Codex and Cursor), works on phones (the live demo pans, pauses off screen and has a
   Pause button), shows a new link-preview image, carries its security policy in the pages
@@ -1977,7 +2075,7 @@ reworked release jobs; their signing steps have not run, because no code signing
 ### Added
 
 - **Linux.** A `.deb` and an AppImage for x86-64. The island runs on X11 and, through XWayland, on
-  Wayland desktops; the relay talks over a Unix socket in `~/.local/state/nobetci` and checks the
+  Wayland desktops; the relay talks over a Unix socket in `~/.local/state/nobi` and checks the
   peer's user id; the click guard reads XInput2 raw events and refuses XTEST clicks (`xdotool`);
   quiet in full screen, **Go to window**, start at login and the Secret Service keyring all work.
 - **An assistant on the island** (`Ctrl+Alt+Space` or the ✦ button). Write a message and send it to
@@ -2240,7 +2338,8 @@ requests, approval payloads that are never cut silently, and a Turkish-only inte
 pipe relay, the reviewed-diff hook installer and the island window were adapted from MIT-licensed
 code (see NOTICE.md). Everything they had, and much more, shipped publicly in 0.2.0.
 
-[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.3.0...HEAD
+[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.4.0...HEAD
+[4.4.0]: https://github.com/tahap0l/nobi/compare/v4.3.0...v4.4.0
 [4.3.0]: https://github.com/tahap0l/nobi/compare/v4.2.0...v4.3.0
 [4.2.0]: https://github.com/tahap0l/nobi/compare/v4.1.2...v4.2.0
 [4.1.2]: https://github.com/tahap0l/nobi/compare/v4.1.1...v4.1.2

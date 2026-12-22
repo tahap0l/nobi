@@ -3,7 +3,7 @@
 
 import type { AgentHookStatus, AgentProvider, CategoryInfo, Evaluation } from "../core/bridge";
 import { lostInMove, needsAttention } from "./agent-state";
-import { api, type HookStatus } from "./api";
+import { api, type HookStatus, type RuleSuggestion } from "./api";
 import { t, type MsgKey } from "./i18n";
 import { app } from "./nav";
 
@@ -13,7 +13,13 @@ export const cache: {
   /** Codex's, Cursor's, Gemini CLI's and Qwen Code's connections as last read; absent until read, null when the read failed. */
   agentStatus: Partial<Record<AgentProvider, AgentHookStatus | null>>;
   categories: CategoryInfo[] | null;
-} = { hookStatus: null, hookStatusLoaded: false, agentStatus: {}, categories: null };
+  /** Rules the history suggests, as last read. */
+  suggestions: RuleSuggestion[];
+} = { hookStatus: null, hookStatusLoaded: false, agentStatus: {}, categories: null, suggestions: [] };
+
+export async function loadSuggestions(): Promise<void> {
+  cache.suggestions = (await api.ruleSuggestions()) ?? [];
+}
 
 export async function loadHookStatus(): Promise<HookStatus | null> {
   cache.hookStatus = await api.hooksStatus();
@@ -45,7 +51,7 @@ export function agentNeedsAttention(provider: AgentProvider): boolean {
   return needsAttention(cache.agentStatus[provider], app.agentsLost.includes(provider));
 }
 
-/** The move from Nöbetçi took this agent's connection out, and it is not back yet. */
+/** The move from 2.x took this agent's connection out, and it is not back yet. */
 export function agentLostInMove(provider: AgentProvider): boolean {
   return lostInMove(cache.agentStatus[provider], app.agentsLost.includes(provider));
 }
@@ -86,6 +92,10 @@ export const BY_KEYS = [
   "unseen",
   "resolved",
   "undelivered",
+  "unattended",
+  "auto",
+  "bypass",
+  "listed",
 ] as const;
 
 export function byLabel(by: string): string {
@@ -93,7 +103,7 @@ export function byLabel(by: string): string {
 }
 
 /**
- * A finding's name in the UI language (C-24): by its category id through
+ * A finding's name in the UI language: by its category id through
  * `risk_categories` when the history recorded one, else the label as it was
  * recorded (in the language of that day). An id the engine no longer knows
  * keeps its recorded label too.
@@ -123,7 +133,7 @@ export function policyLabel(p: string): string {
 }
 
 export function decisionLabel(d: string): string {
-  return d === "allow" || d === "deny" || d === "none" ? t(`decision.${d}`) : d;
+  return d === "allow" || d === "deny" || d === "none" || d === "ran" ? t(`decision.${d}`) : d;
 }
 
 export function ceilingLabel(c: "none" | "low" | "medium"): string {

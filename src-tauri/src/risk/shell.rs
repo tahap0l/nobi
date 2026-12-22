@@ -5154,6 +5154,106 @@ pub fn wipes(pipes: &[Pipeline], cwd: &str) -> Vec<(String, String)> {
     out
 }
 
+/// Everything the commands delete by name, made absolute: `wipes`, and what
+/// `rm`, `del` or `Remove-Item` delete without going into a folder. True for
+/// what a command destroys on purpose, so that nothing can be read from the
+/// disk afterwards (`shred`).
+pub fn deletes(pipes: &[Pipeline], cwd: &str) -> Vec<(String, bool)> {
+    let mut out = Vec::new();
+    walk(pipes, cwd, |dir, _, cmd, prev, _| {
+        let Some(cmd) = cmd else { return };
+        let n = cmd.name.as_str();
+        let destroys = matches!(n, "shred" | "srm" | "wipe" | "sdelete" | "sdelete64");
+        let mut targets = wiped(&cmd, prev);
+        if targets.is_empty()
+            && (destroys || matches!(n, "rm" | "unlink" | "del" | "erase" | "rmdir" | "rd" | "remove-item" | "ri"))
+        {
+            targets = positional(cmd.args, DOS.contains(&n)).into_iter().map(String::from).collect();
+        }
+        out.extend(targets.iter().map(|t| (resolve(dir, t), destroys)));
+    });
+    out
+}
+
+/// A git command that throws work away without naming the files.
+pub struct Discard {
+    /// The folder it runs in.
+    pub dir: String,
+    pub what: Thrown,
+    /// It throws something away only if one of these is a file or a folder:
+    /// `git checkout main` changes branches, `git checkout main.ts` a file.
+    pub names: Vec<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Thrown {
+    /// Changes to files git knows: `git reset --hard`, `git checkout -- .`.
+    Changes,
+    /// Files git doesn't know: `git clean -fd`, and, with `-x`, those it was told
+    /// to ignore.
+    Unknown { ignored: bool },
+}
+
+/// The git commands that throw work away without naming the files.
+pub fn discards(pipes: &[Pipeline], cwd: &str) -> Vec<Discard> {
+    let mut out = Vec::new();
+    walk(pipes, cwd, |dir, _, cmd, _, _| {
+        let Some(cmd) = cmd.filter(|c| c.name == "git") else { return };
+        let Some((sub, rest)) = git_sub(cmd.args) else { return };
+        let own = &cmd.args[..cmd.args.len() - rest.len() - 1];
+        // Another repository than the one the folder is in: not followed.
+        if own.iter().any(|a| a.starts_with("--git-dir") || a.starts_with("--work-tree")) {
+            return;
+        }
+        let mut dir = dir.to_string();
+        for pair in own.windows(2).filter(|pair| pair[0] == "-C") {
+            dir = resolve(&dir, &pair[1]);
+        }
+        let end = rest.iter().position(|a| a == "--").unwrap_or(rest.len());
+        let options = &rest[..end];
+        let long = |name: &str| options.iter().any(|a| a == name);
+        let short = |c: char| options.iter().any(|a| a.starts_with('-') && !a.starts_with("--") && a[1..].contains(c));
+        let force = long("--force") || short('f');
+        let mut names = Vec::new();
+        let what = match sub {
+            "reset" if long("--hard") || long("--merge") => Thrown::Changes,
+            "clean" if force && !short('n') && !long("--dry-run") => {
+                Thrown::Unknown { ignored: short('x') || short('X') }
+            }
+            "switch" if force || long("--discard-changes") => Thrown::Changes,
+            "restore" if !(long("--staged") || short('S')) || long("--worktree") || short('W') => Thrown::Changes,
+            "rm" if force && !long("--cached") => Thrown::Changes,
+            "checkout" => {
+                if !force && end == rest.len() {
+                    names = options.iter().filter(|a| !a.starts_with('-')).map(|a| resolve(&dir, a)).collect();
+                    if names.is_empty() {
+                        return;
+                    }
+                }
+                Thrown::Changes
+            }
+            "merge" | "rebase" | "am" | "cherry-pick" | "revert" if long("--abort") || long("--skip") => {
+                Thrown::Changes
+            }
+            _ => return,
+        };
+        out.push(Discard { dir, what, names });
+    });
+    out
+}
+
+/// `wipes`, a command at a time: its words, and all it deletes.
+pub fn removals(pipes: &[Pipeline], cwd: &str) -> Vec<(Vec<String>, Vec<String>)> {
+    let mut out = Vec::new();
+    walk(pipes, cwd, |dir, s, cmd, prev, _| {
+        let targets = cmd.map(|cmd| wiped(&cmd, prev)).unwrap_or_default();
+        if !targets.is_empty() {
+            out.push((s.words.clone(), targets.iter().map(|t| resolve(dir, t)).collect()));
+        }
+    });
+    out
+}
+
 /// A `find` that removes what it finds (`-delete`, `-exec rm …`).
 pub struct Sweep {
     /// The folders it starts from, as written and made absolute.

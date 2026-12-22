@@ -10,9 +10,10 @@ import { guardWebview } from "../core/webview";
 import { getPlatform, onLangChange, setPlatform } from "../i18n/core";
 import { h } from "../ui/dom";
 import { api, initApi, type SettingsWarning } from "./api";
-import { AGENT_PROVIDERS, agentNeedsAttention, cache, loadAgentStatuses, loadHookStatus } from "./data";
+import { AGENT_PROVIDERS, agentNeedsAttention, cache, loadAgentStatuses, loadHookStatus, loadSuggestions } from "./data";
+import { loadDeletes } from "./deletes";
 import { loadPhone } from "./phone";
-import { t } from "./i18n";
+import { t, tn } from "./i18n";
 import { appIcon, icon } from "./icons";
 import { applyLanguage, initLanguage } from "./lang";
 import { TAB_IDS, WIZARD_ID, app, setNav, type Tab, type TabId } from "./nav";
@@ -306,8 +307,10 @@ function paintBadges() {
   const rules = s.rules.filter((r) => r.enabled).length;
   const kb = navButtons.get("kurallar")?.badge;
   if (kb) {
+    const found = cache.suggestions.length;
     kb.textContent = rules ? String(rules) : "";
-    kb.className = `nav-badge${rules ? " count" : ""}`;
+    kb.className = `nav-badge${rules ? " count" : ""}${found ? " news" : ""}`;
+    kb.title = found ? tn(found, "sug.badgeOne", "sug.badgeOther") : "";
   }
   const cb = navButtons.get("claude")?.badge;
   if (cb) {
@@ -318,8 +321,8 @@ function paintBadges() {
     cb.title = warn ? t("shell.hookWarn") : "";
   }
   // Codex, Cursor, Gemini CLI and Qwen Code: a connection that is there and needs the user
-  // (after a move from Nöbetçi its entries still run the old relay until
-  // updated), or one the move took out (Nöbetçi's uninstaller, which 3.0.0's
+  // (after a move from 2.x its entries still run the old relay until
+  // updated), or one the move took out (the old uninstaller, which 3.0.0's
   // Windows installer ran). One badge per tab, for any agent on it.
   const tabsWarn = new Map<TabId, boolean>();
   for (const provider of AGENT_PROVIDERS) {
@@ -696,7 +699,7 @@ window.addEventListener("keydown", (e) => {
   }
 });
 
-// The window is a page in a webview (D12): a reload would only throw away what
+// The window is a page in a webview: a reload would only throw away what
 // is on screen, so the reload keys do nothing and the webview's own right-click
 // menu (Reload, Back…) stays shut — the island's guard, shared. Only in the app:
 // the browser preview keeps F5.
@@ -747,6 +750,7 @@ function setShown(next: boolean) {
   void refreshQuiet();
   void loadHookStatus().then(paintBadges);
   void loadAgentStatuses().then(paintBadges);
+  void loadSuggestions().then(paintBadges);
   TABS[active].onShow?.();
 }
 
@@ -776,7 +780,7 @@ async function start() {
   loadError = boot?.settingsLoadError ?? null;
   if (boot?.platform) setPlatform(boot.platform);
   // Rust says whether the island may approve a hold; a build that doesn't say
-  // follows D23 by platform. The Linux wording (`key@linux`) says the same.
+  // goes by the platform. The Linux wording (`key@linux`) says the same.
   app.holdApprovals = boot?.holdApprovals ?? getPlatform() !== "linux";
   await initLanguage(app.systemLang);
 
@@ -829,6 +833,7 @@ async function start() {
   paintAlerts();
   void loadHookStatus().then(paintBadges);
   void loadAgentStatuses().then(paintBadges);
+  void loadSuggestions().then(paintBadges);
   void refreshQuiet();
 
   if (OPENED_WITH === WIZARD_ID || !settings().onboarded) openWizard();
@@ -845,6 +850,7 @@ async function start() {
   });
   void api.onEvent<SettingsWarning>("settings-warning", showWarning);
   void api.onEvent<null>("history-changed", () => historyChanged());
+  void api.onEvent<null>("undo-changed", () => void loadDeletes());
   void api.onEvent<null>("phone-changed", () => void loadPhone());
   void followUpdate();
   // Rust sends a plain id whenever the (already created, hidden) window is opened

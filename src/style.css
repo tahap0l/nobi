@@ -1,7 +1,7 @@
 /* Nobi island. The window is transparent; only #island is painted. */
 
 :root {
-  /* Form controls, scrollbars and the like follow the dark island (A-17). */
+  /* Form controls, scrollbars and the like follow the dark island. */
   color-scheme: dark;
   --bg: #0a0a0c;
   --panel: #141418;
@@ -23,14 +23,13 @@
   --text: #f2f2f4;
   --muted: rgba(242, 242, 244, 0.56);
   /* Secondary text (ages, times, hints): at least 4.8:1 on every theme's panel
-     (0.34 was 2.8:1, dashboard#15). */
+     (0.34 was 2.8:1). */
   --faint: rgba(242, 242, 244, 0.55);
   --low: #34d399;
   --medium: #f5a524;
-  --high: #fb923c;
   --critical: #f4505e;
   /* Risk levels on the card: MEDIUM leans yellow and HIGH red-orange, so the two
-     cannot be mistaken (HIGH needs a hold, MEDIUM does not; A-19). */
+     cannot be mistaken (HIGH needs a hold, MEDIUM does not). */
   --risk-medium: #f2c94c;
   --risk-high: #f97a3c;
   --blue: #3b9eff;
@@ -336,7 +335,7 @@ button {
   display: flex;
   flex-direction: column;
 }
-.view-overview .island-widgets, .view-overview .session-search, .view-overview .paused-note { flex: none; }
+.view-overview .island-widgets, .view-overview .session-bar, .view-overview .paused-note { flex: none; }
 .view-overview .sessions { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.18) transparent; }
 .view-overview .session, .view-overview .more { flex: none; }
 
@@ -363,12 +362,12 @@ button {
   transition: background-color 0.15s, opacity 0.2s;
 }
 
-/* Lighter on hover in every theme: the panel colour, lifted (dashboard#13). */
+/* Lighter on hover in every theme: the panel colour, lifted. */
 .session:hover {
   background: var(--panel-hover);
 }
 
-/* Paused: nothing is watched, so the rows step back and say so (dashboard#26). */
+/* Paused: nothing is watched, so the rows step back and say so. */
 .session.paused {
   opacity: 0.62;
 }
@@ -427,12 +426,15 @@ button {
   gap: 8px;
 }
 
+/* The search, and beside it "Stop all" while agents work. */
+.session-bar { display: flex; align-items: center; gap: 6px; margin: 4px 0 8px; }
+
 /* As wide as the cards and rows, with their corners; a drawn magnifier and
-   clear button instead of the engine's blue one (dashboard#29). */
+   clear button instead of the engine's blue one. */
 .session-search {
   display: block;
-  width: 100%;
-  margin: 4px 0 8px;
+  flex: 1;
+  min-width: 0;
   padding: 6px 9px 6px 30px;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -522,11 +524,37 @@ button {
 
 /* What the session last did: the most useful line of a row, so not the faintest. */
 .session-step {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
   font-size: 11.5px;
   color: var(--muted);
+}
+.session-text {
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* The git branch a session works on: beside its steps, and on its page. */
+.branch {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 3px;
+  min-width: 0;
+  max-width: 130px;
+  color: #a9b2d6;
+  font: 10.5px var(--mono);
+}
+.branch[hidden] { display: none; }
+.branch svg { flex: none; opacity: 0.8; }
+.branch-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .state-working .session-state { color: var(--blue); }
@@ -554,12 +582,6 @@ button {
 
 .view-empty {
   padding-top: 14px;
-}
-
-.empty-title {
-  margin: 0 0 4px;
-  font-size: 15px;
-  font-weight: 650;
 }
 
 .empty-hint {
@@ -673,7 +695,7 @@ button {
 
 /* A column the island's height caps (CARD_MAX_H in views.ts): the head, the
    foot, the buttons and the batch tray keep their place, the body between them
-   scrolls (Y-13). Nothing in the card can push the buttons out of the island. */
+   scrolls. Nothing in the card can push the buttons out of the island. */
 .view-approval {
   padding-right: 18px;
   scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
@@ -751,7 +773,7 @@ button {
 
 .risk-chip.lvl-medium { background: var(--risk-medium); }
 .risk-chip.lvl-high { background: var(--risk-high); }
-/* Dark text on the red, as on every other chip: white was 3.4:1 (A-19). */
+/* Dark text on the red, as on every other chip: white was 3.4:1. */
 .risk-chip.lvl-critical { background: var(--critical); }
 
 /* One bar for LOW up to four for CRITICAL. */
@@ -780,7 +802,7 @@ button {
 .kind-plan .risk-bars { display: none; }
 
 /* The pulse runs only on the open card, never while the island is folded and
-   never for someone who asked for less motion (A-20). */
+   never for someone who asked for less motion. */
 #island[data-mode="expanded"] .view-approval.on .risk-chip.lvl-critical {
   animation: pulse 1.4s ease-in-out infinite;
 }
@@ -937,7 +959,7 @@ button {
   color: var(--muted);
 }
 
-/* The full MCP tool: server › tool, never cut (A-1). */
+/* The full MCP tool: server › tool, never cut. */
 .appr-tool-id {
   color: var(--text);
   font-weight: 600;
@@ -961,7 +983,7 @@ button {
   background: #050506;
   font: 12px/1.45 var(--mono);
   white-space: pre-wrap;
-  /* Lines break at spaces first, inside a word only when it has to (A-21);
+  /* Lines break at spaces first, inside a word only when it has to;
      break-word says the same to WebKit before 15.4, which lacks "anywhere". */
   word-break: break-word;
   overflow-wrap: anywhere;
@@ -971,12 +993,12 @@ button {
   user-select: text;
   cursor: text;
   /* What runs is shown in the order it runs: no right-to-left run may reorder
-     it on screen (A-4). Hidden direction marks are drawn as ⟦U+…⟧ besides. */
+     it on screen. Hidden direction marks are drawn as ⟦U+…⟧ besides. */
   direction: ltr;
   unicode-bidi: bidi-override;
 }
 
-/* Base heights; the card grows them into whatever room the panel has (A-21). */
+/* Base heights; the card grows them into whatever room the panel has. */
 .appr-target {
   max-height: 124px;
   color: #e9e9ee;
@@ -1039,7 +1061,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 .appr-target.pointing mark { opacity: 0.4; }
 .appr-target.pointing mark.on { background: rgba(var(--at), 0.6); opacity: 1; }
 
-/* A hidden character, drawn: white on a deep red reads at 7:1 (A-19). It reads
+/* A hidden character, drawn: white on a deep red reads at 7:1. It reads
    left to right inside a right-to-left sentence too. */
 .hidden-char {
   direction: ltr;
@@ -1052,7 +1074,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
   font-size: 10px;
 }
 
-/* Where a request that came cut short ends (A-3). */
+/* Where a request that came cut short ends. */
 .cut-marker {
   display: inline-block;
   margin-left: 2px;
@@ -1103,13 +1125,13 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 .appr-findings .lvl-critical { color: #ff9aa3; font-weight: 600; }
 .appr-findings .lvl-critical .finding-icon { --at: 255, 96, 110; background: rgba(var(--at), 0.24); }
 
-/* The foot: hints, or why the last try did not go through (A-7). */
+/* The foot: hints, or why the last try did not go through. */
 .appr-foot {
   flex: none;
 }
 
 /* A request the island cannot allow on this platform (HIGH or CRITICAL on
-   Linux, D23): why, right above the hand-off that decides it instead. */
+   Linux): why, right above the hand-off that decides it instead. */
 .appr-terminal-only {
   display: flex;
   align-items: flex-start;
@@ -1173,7 +1195,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 }
 
 /* A card that has just come up — or a button that has just appeared or moved —
-   takes no press for a moment; the buttons come up with it (C-1, approvals#2). */
+   takes no press for a moment; the buttons come up with it. */
 .view-approval.arming .appr-actions .btn,
 .view-approval.arming .btn-batch,
 .view-approval.arming .appr-remember,
@@ -1311,7 +1333,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
   gap: 3px;
 }
 
-/* More sessions than the pill has mascots for: how many (dashboard#27). */
+/* More sessions than the pill has mascots for: how many. */
 .compact-more {
   flex: none;
   padding: 0 5px;
@@ -1358,7 +1380,13 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
   display: inline-flex;
 }
 
+/* The buttons keep their size; a long name gives way first. */
+.detail-head > .btn { flex: none; }
+.detail-head > .btn svg { flex: none; }
+
 .detail-name {
+  flex: 0 1 auto;
+  min-width: 48px;
   font-size: 14px;
   font-weight: 650;
   max-width: 180px;
@@ -1366,6 +1394,8 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+.detail-name.short { min-width: max-content; }
 
 .st-working { color: var(--blue); }
 .st-thinking { color: var(--violet); }
@@ -1414,6 +1444,160 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 .detail-turn:empty {
   display: none;
 }
+
+/* What the agent said last, as it wrote it. */
+.detail-answer {
+  margin: 0 0 9px 38px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--panel);
+  overflow: hidden;
+}
+.detail-answer[hidden] { display: none; }
+.answer-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 5px 3px 11px;
+  font-size: 11.5px;
+}
+.answer-said { color: var(--low); }
+.answer-body {
+  max-height: 190px;
+  overflow: auto;
+  padding: 0 11px 9px;
+  user-select: text;
+  overscroll-behavior: contain;
+}
+.answer-body:focus-visible {
+  outline: 1.5px solid var(--violet);
+  outline-offset: -2px;
+  border-radius: 9px;
+}
+.answer-body .plan > :first-child { margin-top: 0; }
+.answer-cut { margin: 6px 0 0; color: var(--muted); font-size: 11.5px; }
+
+/* Stopping an agent: the colour of a refusal, quiet until the pointer is on it. */
+.btn-stop {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #ffb0a8;
+  background: rgba(255, 92, 80, 0.12);
+}
+.btn-stop[hidden] { display: none; }
+.btn-stop path { fill: currentColor; stroke-width: 4; }
+.btn-stop:hover:not(:disabled) { background: rgba(255, 92, 80, 0.24); color: #ffd5d0; }
+.btn-stop:disabled { opacity: 0.65; cursor: default; }
+.stop-all { flex: none; min-width: 30px; height: 30px; justify-content: center; border-radius: 10px; }
+.stop-all.is-sure { background: var(--critical); color: #fff; }
+
+/* What is wrong with a session, above what can be done about it. */
+.detail-alerts { display: flex; flex-direction: column; gap: 7px; margin: 0 0 9px 38px; }
+.detail-alerts:empty { display: none; }
+.detail-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 8px 8px 9px 11px;
+  border: 1px solid rgba(245, 165, 36, 0.32);
+  border-radius: 11px;
+  background: rgba(245, 165, 36, 0.08);
+}
+.detail-alert > .btn { flex: none; }
+.alert-icon { flex: none; margin-top: 2px; color: var(--medium); }
+.alert-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.alert-title { padding-top: 2px; font-size: 12.5px; font-weight: 600; }
+.alert-where { color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.alert-quote {
+  margin: 2px 0;
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.35);
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+}
+.alert-text { font-size: 11.5px; line-height: 16px; overflow-wrap: anywhere; }
+.alert-text.dim { color: var(--muted); }
+.session-text.is-alert { color: var(--medium); }
+
+/* What the user writes to the agent, and what of it waits to be read. */
+.detail-tell { margin: 0 0 9px 38px; }
+.detail-tell[hidden] { display: none; }
+.tell-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 3px 3px 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--panel);
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.tell-form:focus-within { border-color: rgba(255, 255, 255, 0.22); background: var(--panel-focus); }
+.tell-box {
+  flex: 1;
+  min-width: 0;
+  max-height: 96px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 18px;
+  resize: none;
+  outline: none;
+}
+.tell-box::placeholder { color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tell-send {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 8px;
+  color: #fff;
+  background: var(--blue);
+  cursor: pointer;
+  transition: opacity 0.15s, background-color 0.15s;
+}
+.tell-send:disabled { color: var(--faint); background: rgba(255, 255, 255, 0.06); cursor: default; }
+.tell-send:focus-visible, .tell-back:focus-visible { outline: 2px solid var(--violet); outline-offset: 1px; }
+.tell-waiting { display: flex; flex-direction: column; gap: 2px; }
+.tell-waiting:not(:empty) { margin-top: 5px; }
+.tell-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 1px 3px 1px 10px;
+  border-radius: 7px;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 11.5px;
+}
+.tell-note > svg { flex: none; color: var(--violet); }
+.tell-when { flex: none; color: var(--violet); }
+.tell-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tell-back {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--muted);
+  background: none;
+  cursor: pointer;
+}
+.tell-back:hover { color: var(--text); background: rgba(255, 255, 255, 0.08); }
 
 .turn-title {
   margin-right: 2px;
@@ -1480,6 +1664,12 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
   color: var(--text);
 }
 
+/* A call that took, or would have taken, a hold. */
+.timeline li.lvl-high::before { background: var(--risk-high); }
+.timeline li.lvl-critical::before { background: var(--critical); }
+.timeline li.lvl-high .tl-text { color: #ffc9a8; }
+.timeline li.lvl-critical .tl-text { color: #ffb0b0; }
+
 .tl-time {
   flex: none;
   width: 38px;
@@ -1522,7 +1712,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
   color: #ffb3ba;
 }
 
-/* A request that reached Nobi cut short (A-3). */
+/* A request that reached Nobi cut short. */
 .appr-cut {
   background: rgba(251, 146, 60, 0.12);
   border: 1px solid rgba(251, 146, 60, 0.5);
@@ -1537,6 +1727,22 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
   font-size: 11.5px;
   color: var(--violet);
 }
+
+/* Whether what the command deletes can be taken back: a line like the findings
+   above it. */
+.appr-undo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 21px;
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #8fe6c1;
+}
+.appr-undo[hidden] { display: none; }
+.appr-undo .finding-icon { --at: 52, 211, 153; }
+.appr-undo.no-way-back { color: #ffc9a3; }
+.appr-undo.no-way-back .finding-icon { --at: 251, 146, 60; }
 
 /* A riskier request waits behind the open card: one line under the head, with
    the button that opens it. No animation: it is there or it is not. */
@@ -1702,7 +1908,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
   color: var(--text);
 }
 
-/* The card's own checkbox, drawn like the rest of the card (A-17). */
+/* The card's own checkbox, drawn like the rest of the card. */
 .check {
   appearance: none;
   -webkit-appearance: none;
@@ -1772,7 +1978,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 }
 
 /* Opens upward, never past the top of the screen: its height is set to the room
-   above the button when it opens, and the reasons scroll past that (A-8). */
+   above the button when it opens, and the reasons scroll past that. */
 .deny-menu {
   display: block;
   position: absolute;
@@ -1871,7 +2077,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
   background: var(--line);
 }
 
-/* The assistant button while a request waits (A-13): it opens once the card is answered. */
+/* The assistant button while a request waits: it opens once the card is answered. */
 #header .icon-btn.deferred {
   opacity: 0.6;
 }
@@ -1897,7 +2103,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
   --dash-accent: var(--accent, #aebcff);
   /* The cards' surface (--dash-surface) comes from :root as a plain colour:
      without color-mix() older WebKit would drop the cards' backgrounds
-     altogether (settings-shell#12; the glow's stand-in is at the end). */
+     altogether (the glow's stand-in is at the end). */
   --dash-sheen: radial-gradient(ellipse at 15% 0%, color-mix(in srgb, var(--dash-accent) 17%, transparent), transparent 70%);
   --dash-entry: 8px;
   --dash-time: 280ms;
@@ -2050,7 +2256,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 .island-media-buttons[hidden] {
   display: none;
 }
-.island-media-buttons, .empty-actions {
+.island-media-buttons {
   display: flex;
   gap: 6px;
   align-items: center;
@@ -2083,36 +2289,6 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
   background: #ffffff09;
 }
 .island-calendar-button:hover { background: #ffffff21; }
-.island-calendar-table, .island-weather-table {
-  width: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
-  font-variant-numeric: tabular-nums;
-}
-.island-calendar-table {
-  margin-top: 2px;
-  text-align: center;
-}
-.island-calendar-table th { height: 18px; color: #c7c7d3; font-size: 10px; font-weight: 500; }
-.island-calendar-table td { height: 28px; border-top: 1px solid var(--line); }
-.island-calendar-table td span {
-  display: inline-grid;
-  place-items: center;
-  width: 23px;
-  height: 23px;
-  border-radius: 7px;
-}
-.island-calendar-table [aria-current="date"] span {
-  background: var(--dash-accent);
-  color: #11141c;
-  font-weight: 700;
-}
-.island-weather-table { text-align: left; font-size: 11px; }
-.island-weather-table tr + tr { border-top: 1px solid var(--line); }
-.island-weather-table th { width: 35%; color: #c7c7d3; font-weight: 500; }
-.island-weather-table th, .island-weather-table td { height: 20px; padding: 0 4px; }
-.island-weather-temperature { color: var(--dash-accent); font-weight: 750; }
-.island-weather-source { display: block; padding: 2px 4px 0; color: #c7c7d3; font-size: 9px; }
 .island-weather-setup { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 100%; }
 .island-weather-setup .btn { flex: none; }
 
@@ -2226,8 +2402,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 .island-card-action[hidden] { display: none; }
 .island-card-action { padding: 0; }
 .island-card-focus .island-card-action svg { width: 10px; height: 10px; fill: currentColor; }
-.island-focus-reset { display: grid; place-items: center; padding: 2px; }
-.island-card-action, .island-focus-reset { cursor: pointer; }
+.island-card-action { cursor: pointer; }
 .island-card-value, .island-card-hint {
   max-width: 100%;
   white-space: nowrap;
@@ -2236,14 +2411,6 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 }
 .island-card-value { font-size: 20px; line-height: 1.15; }
 .island-card-hint { font-size: 10px; color: #fff1fa; }
-.island-focus-reset {
-  position: absolute;
-  bottom: 7px;
-  right: 7px;
-  border: 0;
-  color: inherit;
-  background: transparent;
-}
 @media (prefers-reduced-motion: reduce) {
   .view.on .island-dashboard-page[data-active="true"] .island-dashboard-content { animation: none; }
   .island-widget-tab { transition: none; }
@@ -2357,7 +2524,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 .media-toggle:hover:not(:disabled) { background: color-mix(in srgb, var(--media-accent), white 25%); }
 .island-card-media:has(.island-media-buttons:not([hidden])) .island-card-action { display: none; }
 /* Nothing playing (or the card switched off): a note on the cover instead of
-   still equaliser bars, which looked like something loading (dashboard#20). */
+   still equaliser bars, which looked like something loading. */
 .media-note { display: none; color: color-mix(in srgb, var(--media-accent) 75%, white); opacity: 0.85; }
 .island-card-media:not(.has-track) .media-note { display: block; }
 .island-card-media:not(.has-track) .media-equalizer { display: none; }
@@ -2388,7 +2555,6 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 .island-card-focus .island-card-label { top: 6px; left: 8px; }
 .island-card-focus .island-card-action { top: 5px; right: 5px; width: 20px; height: 20px; }
 .island-card-focus .island-card-value { font-size: 23px; font-variant-numeric: tabular-nums; }
-.island-card-focus .island-focus-reset { bottom: 4px; right: 4px; }
 @media (max-width: 390px) {
   .island-dashboard-media { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 27px; }
   .island-card-focus { flex-direction: row; align-items: center; justify-content: center; }
@@ -2403,7 +2569,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 
 /* As tall as what it shows, up to the panel's cap (406 px, as the session
    view); past that it scrolls, so the end of an answer and its Copy button are
-   always reachable (dashboard#10). views.ts measures it. */
+   always reachable. views.ts measures it. */
 .view-assistant.on {
   display: flex;
   flex-direction: column;
@@ -2528,7 +2694,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 }
 
 /* Every target in view: the chips wrap instead of hiding in a strip the
-   mouse wheel could not scroll (dashboard#9). */
+   mouse wheel could not scroll. */
 .asst-targets {
   display: flex;
   flex: 1;
@@ -2698,7 +2864,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
   animation: asst-pop 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
 }
 .asst-lib[hidden] { display: none; }
-/* The category tabs wrap rather than hide one behind the edge (dashboard#18). */
+/* The category tabs wrap rather than hide one behind the edge. */
 .asst-lib-cats { display: flex; flex-wrap: wrap; gap: 3px; }
 .asst-lib-cat {
   flex: none;
@@ -2758,7 +2924,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 .asst-input-wrap { position: relative; }
 .asst-input-wrap .asst-input { padding-right: 42px; }
 .asst-input-wrap.no-mic .asst-input { padding-right: 12px; }
-/* `hidden` must win over .icon-btn's display: no dictation button on Linux (island-ui#13). */
+/* `hidden` must win over .icon-btn's display: no dictation button on Linux. */
 .asst-mic[hidden] { display: none; }
 .asst-mic {
   position: absolute;
@@ -2836,7 +3002,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 
 /* Focus: a ring that empties as the time runs. One full-width column, so the
    ring sits in the middle of the card and never under the play button at its
-   corner (the card's flex-end packing used to push it there, G-3). */
+   corner (the card's flex-end packing used to push it there). */
 .island-dashboard-media { grid-template-columns: minmax(0, 1fr) minmax(128px, 27%); }
 .island-card-focus {
   display: grid;
@@ -2890,7 +3056,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 .focus-step:hover { background: #ffffff22; }
 .island-card-focus.running .focus-time { color: var(--dash-accent); }
 .island-card-focus.running .ring-arc { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--dash-accent) 70%, transparent)); }
-/* A run that ended stays marked until it has been seen (dashboard#5); the glow
+/* A run that ended stays marked until it has been seen; the glow
    plays when the island is open to show it. */
 .island-card-focus.done { border-color: color-mix(in srgb, var(--dash-accent) 60%, transparent); }
 .island-card-focus.done .focus-time,
@@ -2915,7 +3081,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 
 /* Agenda: the day on the left with its Add button, its items on the right; the
    editor (a new note, or one being changed) covers the whole card, so the text
-   and its time get the room they need (dashboard#8, #21). */
+   and its time get the room they need. */
 .island-agenda {
   position: relative;
   display: grid;
@@ -2991,7 +3157,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 }
 .agenda-cancel:hover { color: var(--text); background: #ffffff18; }
 .agenda-editor-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
-/* A refusal is a sentence or two: it wraps, never cut (C-23, live L-C). */
+/* A refusal is a sentence or two: it wraps, never cut. */
 .agenda-note { flex: 1; min-width: 0; color: #cfc8da; font-size: 10.5px; line-height: 1.25; overflow-wrap: anywhere; }
 .agenda-note.warn { color: var(--medium); }
 .agenda-note.error { color: #ff9aa4; }
@@ -3121,7 +3287,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 .agenda-item:hover .agenda-remove, .agenda-remove:focus-visible { opacity: 1; }
 .agenda-remove:hover { background: #ff6b6b2a; color: #ffb3b3; }
 .agenda-empty { margin: auto; padding: 0 10px; color: #cfc8da; font-size: 11px; text-align: center; }
-/* agenda.json there but unreadable: not an empty day (C-23). */
+/* agenda.json there but unreadable: not an empty day. */
 .agenda-empty.agenda-unreadable { color: #ffc2c8; line-height: 1.35; }
 /* agenda.json read but not whole: what was left out, until dismissed. */
 .agenda-damaged {
@@ -3289,7 +3455,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 @keyframes wi-twinkle { 50% { opacity: 0.2; } }
 @keyframes wi-drift { from { transform: translateX(-1.5px); } to { transform: translateX(2px); } }
 @keyframes wi-fall { from { transform: translateY(-4px); opacity: 0; } 30% { opacity: 1; } to { transform: translateY(6px); opacity: 0; } }
-/* Flakes drift and dim but never vanish, so snow always reads as snow (dashboard#23). */
+/* Flakes drift and dim but never vanish, so snow always reads as snow. */
 @keyframes wi-flake { 0% { transform: translate(0, -4px); opacity: 0.45; } 30% { opacity: 1; } 100% { transform: translate(2px, 7px); opacity: 0.45; } }
 @keyframes wi-flash { 0%, 72%, 100% { opacity: 0.25; } 76%, 84% { opacity: 1; } 80% { opacity: 0.4; } }
 @keyframes wi-slide { to { transform: translateX(4px); } }
@@ -3312,7 +3478,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 .sys-ram { --ring-color: #c4b5fd; }
 .sys-gpu { --ring-color: #86efac; }
 /* 85 % and up: the ring and its number turn rose (the ring inherits the colour
-   from its gauge, dashboard#4). */
+   from its gauge). */
 .sys-gauge.hot { --ring-color: #fb7185; }
 .sys-gauge.hot .sys-value { color: #fecdd3; }
 .sys-gauge.off .sys-value { color: #ffffff70; }
@@ -3344,7 +3510,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 .sys-gauge { padding: 5px 2px 4px; }
 .sys-dial { width: 42px; height: 42px; }
 .sys-value { font-size: 10.5px; }
-/* "100%" in the 42 px ring: a size down, so it clears the stroke (dashboard#24). */
+/* "100%" in the 42 px ring: a size down, so it clears the stroke. */
 .sys-value.wide { font-size: 9px; letter-spacing: -0.03em; }
 .sys-name { font-size: 9.5px; }
 .island-system { grid-template-rows: minmax(0, 1fr); }
@@ -3427,7 +3593,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 
 /* ── 2.4.0: questions, plans, batch approval ─────────────────────────────── */
 
-/* Dark text on the blue: white was 2.8:1 (A-19). */
+/* Dark text on the blue: white was 2.8:1. */
 .risk-chip.kind-question { background: var(--blue); color: #0a0a0c; }
 .risk-chip.kind-plan { background: var(--violet); color: #0a0a0c; }
 
@@ -3454,7 +3620,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
   white-space: nowrap;
   border: 0;
 }
-/* An answered question says so; one still open does not (A-9). */
+/* An answered question says so; one still open does not. */
 .q-block.answered .q-head::after {
   content: "✓";
   margin-left: auto;
@@ -3589,7 +3755,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-/* What was written after the opening fence, on top of its block (island-ui#2). */
+/* What was written after the opening fence, on top of its block. */
 .plan-code-block { margin: 4px 0; }
 .plan-code-block .plan-code { margin: 0; border-top-left-radius: 0; }
 .plan-code-info {
@@ -3604,7 +3770,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 }
 .plan-empty { color: var(--muted); }
 
-/* The batch tray: what one click would allow, request by request (A-5). */
+/* The batch tray: what one click would allow, request by request. */
 .appr-batch {
   flex: none;
   margin-top: 8px;
@@ -3617,7 +3783,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 .batch-head svg { flex: none; }
 .batch-title { flex: 1 1 auto; min-width: 0; }
 .btn-batch { flex: none; color: var(--low); border-color: rgba(52, 211, 153, 0.35); }
-/* Room for six one-line rows, the most that can wait (island-ui#1); longer
+/* Room for six one-line rows, the most that can wait; longer
    commands scroll, with the "there's more" cue. */
 .batch-box {
   position: relative;
@@ -3687,10 +3853,29 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 .meter-fill.hot { background: var(--critical); }
 .meter-pct { font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; }
 
-.detail-changes { margin: 0 0 8px 38px; }
+.detail-changes,
+.detail-deletes { margin: 0 0 8px 38px; }
+.detail-deletes:empty { display: none; }
+.deletes { display: flex; flex-direction: column; gap: 2px; }
+.delete-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  padding: 2px 3px 2px 8px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 12px;
+}
+.delete-name { min-width: 0; font-family: var(--mono); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.delete-said { flex: none; max-width: 60%; color: var(--muted); font-size: 11.5px; }
+.delete-row.is-back .delete-said { color: var(--low); }
+.delete-row.is-part .delete-said,
+.delete-row.is-failed .delete-said { color: #ffc9a3; }
+.delete-row .btn { flex: none; }
 .detail-sub { font-size: 11px; color: var(--faint); margin-bottom: 4px; }
 .changes { display: flex; flex-direction: column; gap: 2px; max-height: 190px; overflow: auto; overscroll-behavior: contain; }
-/* The list scrolls; its rows and an open diff keep their own heights (dashboard#3). */
+/* The list scrolls; its rows and an open diff keep their own heights. */
 .changes > * { flex: none; }
 .change-row {
   display: flex;
@@ -3744,7 +3929,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 
 /* A long session (meters, changed files, an open diff) scrolls inside the island.
    As tall as its content up to the panel's cap (PANEL_H − 8 − header − 6 =
-   406 px), never stretched to the island: views.ts measures it (G-2). */
+   406 px), never stretched to the island: views.ts measures it. */
 .view-session.on {
   max-height: 406px;
   overflow-y: auto;
@@ -3756,7 +3941,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 /* WebKit before Safari 16.2 (macOS 11 and 12 without Safari updates) has no
    color-mix(): a background, border or shadow that uses one is dropped there,
    and today's date in the calendar would be dark text on nothing. Plain
-   stand-ins, from the shades mascot-theme.ts works out (settings-shell#12). */
+   stand-ins, from the shades mascot-theme.ts works out. */
 @supports not (color: color-mix(in srgb, red, red)) {
   .island-widgets { --dash-sheen: radial-gradient(ellipse at 15% 0%, var(--dash-glow), transparent 70%); }
   .island-widget-indicator {

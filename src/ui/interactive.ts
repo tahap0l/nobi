@@ -73,7 +73,7 @@ function hm(ms: number): string {
 /**
  * When a plan window resets: the clock time today, "tomorrow 17:14", the
  * weekday within a week ("Tue 17:14"), else the date — a weekly window can be
- * days away (dashboard#30).
+ * days away.
  */
 function resetNote(ms: number, now = new Date()): string {
   const at = hm(ms);

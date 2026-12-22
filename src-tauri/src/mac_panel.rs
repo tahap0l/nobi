@@ -83,7 +83,7 @@ pub fn make_key(win: &WebviewWindow) {
     }
 }
 
-/// Gives the keyboard back once typing in the panel is over (C-20). A key
+/// Gives the keyboard back once typing in the panel is over. A key
 /// panel stays key until something takes that from it, so keys meant for the
 /// terminal would land in a field the island has just let go of. Taking a
 /// non-activating panel off screen makes it resign key, and the window server

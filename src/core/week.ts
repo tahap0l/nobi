@@ -39,7 +39,7 @@ export function weekDays(today: Date, firstDay: number, offset = 0): Date[] {
 
 /**
  * The week's caption: its month, or both months when it spans two — "Kas – Ara
- * 2026", "Dec 2026 – Jan 2027" (dashboard#25).
+ * 2026", "Dec 2026 – Jan 2027".
  */
 export function weekCaption(days: readonly Date[], lang: string): string {
   const first = days[0];

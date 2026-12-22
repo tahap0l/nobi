@@ -4,4 +4,7 @@
    text below in the system's language. */
 "CFBundleDisplayName" = "Nobi";
 "CFBundleName" = "Nobi";
-"NSAppleEventsUsageDescription" = "Nobi muestra y controla la canción que suena en Spotify o Música.";
+"NSAppleEventsUsageDescription" = "Nobi muestra y controla la canción que suena en Spotify o Música. También abre la pestaña de una sesión en Terminal o iTerm2.";
+"NSDesktopFolderUsageDescription" = "Nobi guarda los archivos que un agente borra aquí para que puedas restaurarlos.";
+"NSDocumentsFolderUsageDescription" = "Nobi guarda los archivos que un agente borra aquí para que puedas restaurarlos.";
+"NSDownloadsFolderUsageDescription" = "Nobi guarda los archivos que un agente borra aquí para que puedas restaurarlos.";

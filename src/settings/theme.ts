@@ -34,7 +34,7 @@ function mix(a: RGB, b: RGB, t: number): RGB {
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 }
 
-export interface SettingsPalette {
+interface SettingsPalette {
   /** CSS custom property → value. */
   vars: Record<string, string>;
   /** Contrast of the button text against the lighter and darker gradient end. */
@@ -46,7 +46,7 @@ export interface SettingsPalette {
  * reads well enough on it, otherwise near-black; if neither reaches 4.5:1 at
  * both ends, the gradient itself is nudged until it does.
  */
-export function settingsPalette(theme: MascotTheme): SettingsPalette {
+function settingsPalette(theme: MascotTheme): SettingsPalette {
   const def = MASCOT_THEMES[theme] ?? MASCOT_THEMES.owl;
   const owl = !def.accent;
   const accent = parseHex(owl ? OWL.accent : def.accent);

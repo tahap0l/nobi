@@ -9,7 +9,7 @@ export type WeatherKind =
 /** WMO weather code (Open-Meteo) → icon kind. */
 export function weatherKind(code: number): WeatherKind {
   if (code === 0) return "clear";
-  // 1 is "mainly clear": mostly sky, not the same as partly cloudy (dashboard#23).
+  // 1 is "mainly clear": mostly sky, not the same as partly cloudy.
   if (code === 1) return "mostly";
   if (code === 2) return "partly";
   if (code === 3) return "cloudy";
@@ -90,7 +90,7 @@ export function weatherIcon(code: number, isDay: boolean, size: number): SVGSVGE
     return svg;
   }
   // The moon sits higher and further out than the sun: a crescent has no rays
-  // to show past the cloud's edge (dashboard#23).
+  // to show past the cloud's edge.
   if (kind === "partly") svg.append(isDay ? sky(24, 22, 9) : sky(19, 16, 10));
   const cloud = el("g", { class: kind === "storm" || kind === "rain" ? "wi-cloud wi-cloud-dark" : "wi-cloud" });
   cloud.append(el("path", { d: CLOUD }));

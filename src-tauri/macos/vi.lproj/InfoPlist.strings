@@ -4,4 +4,7 @@
    text below in the system's language. */
 "CFBundleDisplayName" = "Nobi";
 "CFBundleName" = "Nobi";
-"NSAppleEventsUsageDescription" = "Nobi hiện và điều khiển bài hát đang phát trong Spotify hoặc Nhạc.";
+"NSAppleEventsUsageDescription" = "Nobi hiện và điều khiển bài hát đang phát trong Spotify hoặc Nhạc. Nobi cũng mở thẻ của một phiên trong Terminal hoặc iTerm2.";
+"NSDesktopFolderUsageDescription" = "Nobi giữ lại các tệp mà tác nhân xóa ở đây để bạn có thể khôi phục.";
+"NSDocumentsFolderUsageDescription" = "Nobi giữ lại các tệp mà tác nhân xóa ở đây để bạn có thể khôi phục.";
+"NSDownloadsFolderUsageDescription" = "Nobi giữ lại các tệp mà tác nhân xóa ở đây để bạn có thể khôi phục.";

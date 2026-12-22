@@ -1,4 +1,4 @@
-//! Nobi was called Nöbetçi before 3.0. On the first start after the rename the
+//! Before 3.0 the app had another name. On the first start after the rename the
 //! old install's settings, rules, history and agenda are copied over, the old
 //! OpenAI key moves to the new credential-store entry, and the old login entry
 //! is taken out (the new one is made when the copied settings ask for it).
@@ -8,9 +8,9 @@
 //! Settings and are replaced through the reviewed diff like any other update.
 //! Until then they keep working: at every start the old relay, where it is
 //! still in place, gets the current relay's bytes (`hooks::ensure_hook_exe`).
-//! Nöbetçi's own relay talks only to Nöbetçi's socket, and up to 2.4.1 it
+//! The old relay itself talks only to the old app's socket, and up to 2.4.1 it
 //! denies every Cursor command it cannot ask about. On Windows the installer
-//! runs Nöbetçi's uninstaller as an update, which leaves the hooks alone, and
+//! runs the old uninstaller as an update, which leaves the hooks alone, and
 //! puts the relay back where an uninstaller up to 2.4.1 deleted it
 //! (src-tauri/nsis/hooks.nsh). 3.0.0's installer ran it as a full uninstall,
 //! which took every agent's entries out: for two weeks after such a move
@@ -20,12 +20,12 @@
 //! The copy happens once. A marker in the new config folder says so, and one
 //! in the old folders too, so data deleted from Nobi's own folders later (by
 //! the uninstaller's "Delete the application data", or by hand) is never
-//! brought back from Nöbetçi's. A file that could not be copied (unreadable, a
+//! brought back from the old ones. A file that could not be copied (unreadable, a
 //! full disk) is named in a list beside the marker and tried again at the next
 //! starts, never over a file Nobi has made since. A file the old install kept as
 //! a symlink (a dotfiles setup) stays a link to the same file. The old folders
-//! are otherwise left as they are: a user may go back to Nöbetçi, and its hooks
-//! may still run its relay.
+//! are otherwise left as they are: a user may go back to the old version, and
+//! its hooks may still run its relay.
 
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
@@ -51,13 +51,13 @@ const PENDING: &str = ".migrate-pending";
 /// move took out (`agent_hooks::lost_in_move`).
 const RECENT: Duration = Duration::from_secs(14 * 24 * 60 * 60);
 
-/// The old folder beside a new one: `…/Nobi` → `…/Nobetci`.
+/// The old install's folder beside a new one.
 fn legacy_of(new: &Path) -> Option<PathBuf> {
     new.parent().map(|p| p.join(LEGACY_DIR))
 }
 
-/// Where Nöbetçi kept its relay, beside Nobi's: the program that hook entries
-/// written before 3.0 still run.
+/// Where the old install kept its relay, beside Nobi's: the program that hook
+/// entries written before 3.0 still run.
 pub fn legacy_relay_path() -> Option<PathBuf> {
     legacy_of(&settings::local_dir()).map(|dir| dir.join("bin").join(LEGACY_RELAY))
 }
@@ -164,7 +164,7 @@ fn copy_into_place(src: &Path, dest: &Path, copy: &Copier) -> std::io::Result<()
 }
 
 /// A file the old install kept as a link stays a link to the same file where
-/// links can be made: Nobi writes through it, as Nöbetçi did.
+/// links can be made: Nobi writes through it, as the old version did.
 fn link_or_copy(target: &Path, dest: &Path, copy: &Copier) -> std::io::Result<()> {
     #[cfg(unix)]
     if std::os::unix::fs::symlink(target, dest).is_ok() {
@@ -183,7 +183,7 @@ pub fn run() -> Outcome {
         crate::log::line(note);
     }
     if outcome.copied > 0 || !outcome.failed.is_empty() {
-        let mut summary = format!("migrated {} file(s) from the Nöbetçi install", outcome.copied);
+        let mut summary = format!("migrated {} file(s) from the install before 3.0", outcome.copied);
         if !outcome.failed.is_empty() {
             summary.push_str(&format!(
                 ", {} could not be copied and are tried again at the next start",
@@ -272,7 +272,7 @@ fn mark_legacy(olds: &[PathBuf]) {
     }
 }
 
-/// When this install's data came over from Nöbetçi (the marker's time), if
+/// When this install's data came over from an old one (the marker's time), if
 /// that was in the last two weeks: also for installs moved by an earlier
 /// start, 3.0.0's included.
 pub fn recent_move() -> Option<SystemTime> {
@@ -299,11 +299,11 @@ pub fn remove_legacy_login_entry() -> bool {
     match old.is_enabled() {
         Ok(true) => match old.disable() {
             Ok(()) => {
-                crate::log::line("removed the Nöbetçi login entry");
+                crate::log::line("removed the login entry from before 3.0");
                 true
             }
             Err(err) => {
-                crate::log::line(format!("could not remove the Nöbetçi login entry: {err}"));
+                crate::log::line(format!("could not remove the login entry from before 3.0: {err}"));
                 false
             }
         },
@@ -423,10 +423,10 @@ mod tests {
         let dotfiles = root.join("dotfiles");
         std::fs::create_dir_all(&old).unwrap();
         std::fs::create_dir_all(&dotfiles).unwrap();
-        std::fs::write(dotfiles.join("nobetci.json"), "linked settings").unwrap();
+        std::fs::write(dotfiles.join("nobi.json"), "linked settings").unwrap();
         std::fs::write(dotfiles.join("agenda.json"), "linked agenda").unwrap();
         // A relative link, an absolute one, one to nothing and one to a folder.
-        symlink("../../dotfiles/nobetci.json", old.join("settings.json")).unwrap();
+        symlink("../../dotfiles/nobi.json", old.join("settings.json")).unwrap();
         symlink(dotfiles.join("agenda.json"), old.join("agenda.json")).unwrap();
         symlink(root.join("gone.json"), old.join("rules.json")).unwrap();
         symlink(&dotfiles, old.join("folder")).unwrap();
@@ -435,7 +435,7 @@ mod tests {
         assert_eq!((outcome.copied, outcome.failed.len()), (2, 0));
         assert_eq!(outcome.notes.len(), 2, "{:?}", outcome.notes);
         let real = std::fs::canonicalize(&dotfiles).unwrap();
-        for (name, target) in [("settings.json", "nobetci.json"), ("agenda.json", "agenda.json")] {
+        for (name, target) in [("settings.json", "nobi.json"), ("agenda.json", "agenda.json")] {
             let dest = cfg.join(name);
             assert!(std::fs::symlink_metadata(&dest).unwrap().file_type().is_symlink(), "{name}");
             assert_eq!(std::fs::read_link(&dest).unwrap(), real.join(target));
@@ -497,10 +497,10 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
-    /// Where Nöbetçi's relay was, so hooks written before 3.0 keep a relay that
+    /// Where the old relay was, so hooks written before 3.0 keep a relay that
     /// reaches Nobi (`hooks::ensure_hook_exe`).
     #[test]
-    fn the_old_relay_is_where_nobetci_kept_it() {
+    fn the_old_relay_is_where_the_old_install_kept_it() {
         let home = crate::hooks::TempHome::new("legacy-relay-path");
         let path = legacy_relay_path().unwrap();
         #[cfg(target_os = "linux")]

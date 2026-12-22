@@ -35,7 +35,7 @@ const str = (v: unknown): string => (typeof v === "string" ? v : "");
  * string is one: Rust wants an answer for each of them (pipe.rs), so none may be
  * left off the card, however odd it looks.
  */
-export function questionsOf(input: Record<string, unknown>): Question[] {
+function questionsOf(input: Record<string, unknown>): Question[] {
   const list = Array.isArray(input.questions) ? input.questions : [];
   const out: Question[] = [];
   for (const q of list) {

@@ -20,13 +20,13 @@ import type { CardModel } from "../core/recap-card";
 import { Sound } from "../core/sound";
 import {
   DECISION_WINDOW_MS, LEVEL_ORDER, SESSION_QUIET_MS, State, handBackTo, isBatchable, isPlainLow, needsHold, terminalOnly,
-  type Approval, type FlashTone, type IslandView, type Session, type SessionState,
+  type Approval, type FlashTone, type IslandView, type Session, type SessionDelete, type SessionState,
 } from "../core/state";
 import { Update, updateChip } from "../core/update";
 import { fmtNum, fmtPercent, getLang } from "../i18n/core";
 import { placed, t, type HandBackPlace } from "../i18n/island";
 import { HEADER_H, PANEL_H, VIEW_GAP } from "../island/layout";
-import { clear, h, icon } from "./dom";
+import { clear, h, icon, refocus } from "./dom";
 import { reveal as appendRevealed } from "./island-reveal";
 import { accelText } from "./keys";
 import { LEVEL_LABEL } from "./labels";
@@ -35,6 +35,8 @@ import { changeList, diffView, limitChip, limitSummary, usageView } from "./inte
 import { planView } from "./plan";
 import { questionForm, type QuestionForm } from "./questions";
 import { findingMarks, prettyJson, type Shown } from "./target-box";
+import { alertLine, buildAlerts } from "./alerts";
+import { agentName, buildTell, canStopNow } from "./tell";
 import { turnLine, turnParts } from "./turn-line";
 import { buildWidgets, compactWidgetSummary, widgetHeight } from "./widgets";
 
@@ -52,13 +54,25 @@ export interface ViewActions {
   handToTerminal(requestId: string): void;
   /** Answers a question or a plan (`anchor`: the button pressed). */
   respond(requestId: string, response: InteractiveResponse, anchor: Anchor): void;
-  /** Allows, with one click, exactly the low-risk requests the batch tray listed (C-2). */
+  /** Allows, with one click, exactly the low-risk requests the batch tray listed. */
   allowLow(anchor: Anchor, ids: string[]): void;
   openFolder(cwd: string): void;
   focusSession(id: string): void;
   showSession(id: string): void;
   back(): void;
   forgetSession(id: string): void;
+  /** Puts back what a command of the session deleted. */
+  takeBack(sessionId: string, id: string): void;
+  /** Hands a message to the session's agent; false when it went nowhere. */
+  tell(sessionId: string, text: string): Promise<boolean>;
+  /** Takes back a message its agent hasn't read yet. */
+  untell(sessionId: string, id: number): void;
+  /** Stops the session's agent, or with null every one that works. */
+  stop(sessionId: string | null): void;
+  /** A text that gives agents orders is fine, whichever session read it. */
+  fine(trapId: string): void;
+  /** The user has seen that the session goes in circles. */
+  seen(sessionId: string): void;
   openSettings(tab?: string): void;
   collapse(): void;
   /**
@@ -146,6 +160,9 @@ const ICON = {
   alert: "M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z",
   info: "M12 16v-4M12 8h.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z",
   chevron: "M6 9l6 6 6-6",
+  branch: "M6 4v11M18 8a2 2 0 100-4 2 2 0 000 4zM6 20a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM18 8c0 5-5 4.5-10.5 7.5",
+  copy: "M9 9h10v11H9zM5 15V4h10",
+  undo: "M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3",
   foldUp: "M6 15l6-6 6 6",
   stop: "M6 6h12v12H6z",
   rule: "M4 6h16M4 12h10M4 18h6",
@@ -212,7 +229,7 @@ function buildHeader(actions: ViewActions): ViewHost {
     icon(SPARK_ICON),
   );
   // While a request waits, ✕ becomes "Later": it folds the card away, and the
-  // request keeps waiting (A-13).
+  // request keeps waiting.
   const closeBtn = h(
     "button",
     {
@@ -304,7 +321,7 @@ function buildHeader(actions: ViewActions): ViewHost {
       pauseBtn.append(icon(State.paused ? ICON.play : ICON.pause));
       pauseBtn.title = State.paused ? t("hdr.resume") : t("hdr.pause");
       // While a request waits the assistant waits its turn, and ✕ only sets the
-      // card aside: the two buttons say so (A-13).
+      // card aside: the two buttons say so.
       const held = waiting > 0;
       if (held !== closeHeld) {
         closeHeld = held;
@@ -338,6 +355,14 @@ function isStale(session: Session, now: number): boolean {
   return active && now - session.lastEventAt >= SESSION_QUIET_MS;
 }
 
+/** The git branch beside a session's steps; hidden outside a repository. */
+function paintBranch(el: HTMLElement, branch: string) {
+  if (el.title === branch && el.hidden === !branch) return;
+  el.hidden = !branch;
+  el.title = branch;
+  el.replaceChildren(icon(ICON.branch, 10), h("span", { class: "branch-name", text: branch }));
+}
+
 /** A session name's tooltip: the whole title, which the row may cut, and the folder. */
 function nameTip(s: Session): string {
   return s.title ? `${s.name}\n${s.cwd}` : s.cwd;
@@ -359,6 +384,12 @@ const SESSION_PRIORITY: Record<SessionState, number> = {
   approval: 0, question: 1, error: 2, ratelimit: 3,
   thinking: 4, working: 4, finished: 5, idle: 5,
 };
+
+/** Where a session stands in the list: one that wants a look right after what waits. */
+function priority(s: Session): number {
+  const own = SESSION_PRIORITY[s.state];
+  return s.traps.length || s.circle ? Math.min(own, SESSION_PRIORITY.error) : own;
+}
 
 /**
  * The ways a name can be lower-cased for a search: by Turkish rules (İ → i,
@@ -384,7 +415,48 @@ interface SessionRow {
   state: HTMLElement;
   context: HTMLElement;
   age: HTMLElement;
+  branch: HTMLElement;
   step: HTMLElement;
+}
+
+/** How long "Stop all" waits for the press that means it. */
+const SURE_MS = 3_000;
+
+/** Stops every agent at once: a first press asks, a second one within a moment does it. */
+function buildStopAll(stop: () => void): { el: HTMLElement; sync(working: number): void } {
+  const text = h("span", { class: "stop-all-text" });
+  const el = h("button", { class: "btn btn-small btn-stop stop-all", type: "button", hidden: true }, icon(ICON.stop, 11), text);
+  let working = 0;
+  let sureUntil = 0;
+  const paint = () => {
+    const sure = performance.now() < sureUntil;
+    el.hidden = !working;
+    el.classList.toggle("is-sure", sure);
+    text.textContent = sure ? t("stop.sure", { n: working }) : "";
+    text.hidden = !sure;
+    const label = t("stop.all", { n: working });
+    el.title = label;
+    el.setAttribute("aria-label", sure ? t("stop.sure", { n: working }) : label);
+  };
+  el.addEventListener("click", () => {
+    if (performance.now() < sureUntil) {
+      sureUntil = 0;
+      stop();
+    } else {
+      sureUntil = performance.now() + SURE_MS;
+      window.setTimeout(paint, SURE_MS + 20);
+    }
+    paint();
+  });
+  return {
+    el,
+    sync(n) {
+      // Fewer or more than it asked about: the question is another one.
+      if (n !== working) sureUntil = 0;
+      working = n;
+      paint();
+    },
+  };
 }
 
 function buildOverview(actions: ViewActions): ViewHost {
@@ -408,14 +480,18 @@ function buildOverview(actions: ViewActions): ViewHost {
   const moreText = h("span");
   const moreCue = h("button", { class: "sessions-more", type: "button", tabindex: -1 }, moreText, icon(ICON.chevron, 11));
   const moreRow = h("div", { class: "sessions-more-row", hidden: true }, moreCue);
-  const el = h("div", { class: "view view-overview" }, widgets.el, search, pausedNote, list, moreRow);
+  const stopAll = buildStopAll(() => actions.stop(null));
+  const el = h(
+    "div", { class: "view view-overview" },
+    widgets.el, h("div", { class: "session-bar" }, search, stopAll.el), pausedNote, list, moreRow,
+  );
   const rows = new Map<string, SessionRow>();
   const empty = h("p", { class: "more", role: "status" });
   let results: Session[] = [];
 
   /**
    * Whole rows only: as many as the panel leaves room for under the widgets and
-   * the search; past that the list scrolls and the "+N more" line shows (G-2).
+   * the search; past that the list scrolls and the "+N more" line shows.
    */
   const layout = () => {
     const fixed = HEADER_H + (list.offsetTop || LIST_TOP_GUESS) + LIST_PAD + VIEW_PAD_BOTTOM;
@@ -476,20 +552,21 @@ function buildOverview(actions: ViewActions): ViewHost {
   });
 
   // One element per session, updated in place: a click whose press and release
-  // straddle a hook event still lands on the row it began on (island-ui#18).
+  // straddle a hook event still lands on the row it began on.
   const makeRow = (s: Session): SessionRow => {
     const name = h("span", { class: "session-name" });
     const state = h("span", { class: "session-state" });
     const context = h("span", { class: "session-context", hidden: true });
     const age = h("span", { class: "session-age" });
-    const step = h("span", { class: "session-step" });
+    const branch = h("span", { class: "branch", hidden: true });
+    const step = h("span", { class: "session-text" });
     const button = h(
       "button",
       { class: "session", type: "button", "data-session-id": s.id, title: t("ov.details"), onclick: () => actions.showSession(s.id) },
       miniCanvas(s, 28),
-      h("span", { class: "session-main" }, h("span", { class: "session-top" }, name, state, context, age), step),
+      h("span", { class: "session-main" }, h("span", { class: "session-top" }, name, state, context, age), h("span", { class: "session-step" }, branch, step)),
     );
-    return { el: button, session: s, name, state, context, age, step };
+    return { el: button, session: s, name, state, context, age, branch, step };
   };
 
   const paintRow = (r: SessionRow, now: number) => {
@@ -513,7 +590,11 @@ function buildOverview(actions: ViewActions): ViewHost {
     const since = ago(now - s.lastEventAt);
     if (r.age.textContent !== since) r.age.textContent = since;
     r.age.title = t("ov.lastEvent", { age: since });
-    const step = State.lastStep(s) || "—";
+    paintBranch(r.branch, s.branch);
+    const alert = alertLine(s);
+    r.step.classList.toggle("is-alert", !!alert);
+    // Once it is done, what it said tells more than how many tools it took.
+    const step = alert || (s.state === "finished" && s.answer?.line) || State.lastStep(s) || "—";
     if (r.step.textContent !== step) {
       r.step.textContent = step;
       r.step.title = step;
@@ -548,11 +629,12 @@ function buildOverview(actions: ViewActions): ViewHost {
       widgets.refresh();
       const now = Date.now();
       pausedNote.hidden = !State.paused;
+      stopAll.sync(State.sessions.filter((s) => canStopNow(s) && !s.stopping && !isStale(s, now)).length);
       const raw = search.value.trim();
       const query = searchForms(raw);
       results = State.sessions
         .filter((session) => !raw || matchesSearch(session, query))
-        .sort((a, b) => SESSION_PRIORITY[a.state] - SESSION_PRIORITY[b.state] || b.lastEventAt - a.lastEventAt);
+        .sort((a, b) => priority(a) - priority(b) || b.lastEventAt - a.lastEventAt);
 
       const wanted: HTMLElement[] = [];
       const live = new Set<string>();
@@ -602,17 +684,29 @@ function buildSession(actions: ViewActions): ViewHost {
   const meta = h("div", { class: "detail-meta" });
   const usageSlot = h("div", { class: "detail-usage" });
   const turnSlot = h("div", { class: "detail-turn" });
+  const answerSlot = h("div", { class: "detail-answer", hidden: true });
+  const branch = h("span", { class: "branch", hidden: true });
   const changesSlot = h("div", { class: "detail-changes" });
+  const deletesSlot = h("div", { class: "detail-deletes" });
   const timeline = h("ol", { class: "timeline" });
   const openDiffs = new Set<string>();
-  const goBtn = h("button", { class: "btn btn-small" }, icon(ICON.window, 13), ` ${t("sd.goto")}`);
-  const folderBtn = h("button", { class: "btn btn-small btn-ghost" }, icon(ICON.folder, 13), ` ${t("sd.folder")}`);
+  const goText = h("span", { text: t("sd.goto") });
+  const goBtn = h("button", { class: "btn btn-small", "aria-label": t("sd.goto") }, icon(ICON.window, 13), goText);
+  const folderBtn = h(
+    "button",
+    { class: "btn btn-small btn-ghost", title: t("sd.folder"), "aria-label": t("sd.folder") },
+    icon(ICON.folder, 13),
+  );
   const newBtn = h(
     "button",
     { class: "btn btn-small btn-ghost", title: t("sd.newSessionTitle"), "aria-label": t("sd.newSessionTitle") },
     icon(ICON.plus, 13),
   );
   const forgetBtn = h("button", { class: "btn btn-small btn-ghost", title: t("sd.forget") }, icon(ICON.trash, 13));
+  const stopText = h("span");
+  const stopBtn = h("button", { class: "btn btn-small btn-stop", type: "button" }, icon(ICON.stop, 11), stopText);
+  const tell = buildTell(actions);
+  const alerts = buildAlerts(actions);
   const el = h(
     "div",
     { class: "view view-session" },
@@ -624,13 +718,18 @@ function buildSession(actions: ViewActions): ViewHost {
       name,
       state,
       h("span", { class: "grow" }),
+      stopBtn,
       goBtn,
       folderBtn,
       newBtn,
       forgetBtn,
     ),
     meta,
+    alerts.el,
+    answerSlot,
+    tell.el,
     turnSlot,
+    deletesSlot,
     usageSlot,
     changesSlot,
     timeline,
@@ -642,7 +741,37 @@ function buildSession(actions: ViewActions): ViewHost {
   };
   let shownId = "";
   let key = "";
+  /** The answer on the page; drawn once, not with every step. */
+  let shownAnswer: Session["answer"] = null;
+  const paintAnswer = (s: Session) => {
+    if (s.answer === shownAnswer) return;
+    shownAnswer = s.answer;
+    answerSlot.hidden = !s.answer;
+    if (!s.answer) return answerSlot.replaceChildren();
+    const { text, cut } = s.answer;
+    const said = h("span", { class: "answer-said", role: "status" });
+    const copy = h("button", { class: "btn btn-small btn-ghost", type: "button", title: t("sd.copyTitle") }, icon(ICON.copy, 12), ` ${t("as.copy")}`);
+    copy.addEventListener("click", () => {
+      void navigator.clipboard.writeText(text).then(
+        () => (said.textContent = t("sd.copied")),
+        () => (said.textContent = t("as.failed")),
+      );
+    });
+    const body = h("div", { class: "answer-body", tabindex: "0", role: "region", "aria-label": t("sd.answer") }, planView(text));
+    if (cut) body.append(h("p", { class: "answer-cut", text: t("sd.answerCut") }));
+    answerSlot.replaceChildren(h("div", { class: "answer-head" }, h("span", { class: "turn-title", text: t("sd.answer") }), h("span", { class: "grow" }), said, copy), body);
+  };
 
+  const paintStop = (s: Session) => {
+    stopBtn.hidden = !canStopNow(s);
+    // The two of them leave no room for the session's name.
+    goText.hidden = !stopBtn.hidden;
+    stopBtn.disabled = s.stopping;
+    const text = t(s.stopping ? "stop.going" : "stop.one");
+    if (stopText.textContent !== text) stopText.textContent = text;
+    stopBtn.title = s.stopping ? t("stop.goingTitle", { agent: agentName(s) }) : t("stop.oneTitle", { agent: agentName(s) });
+  };
+  stopBtn.addEventListener("click", () => shownId && actions.stop(shownId));
   goBtn.addEventListener("click", () => shownId && actions.focusSession(shownId));
   folderBtn.addEventListener("click", () => {
     const s = State.session(shownId);
@@ -671,7 +800,7 @@ function buildSession(actions: ViewActions): ViewHost {
     // Measured, like the approval card: meters, changed files and an open diff
     // all add height. The view is as tall as what it holds, up to the panel's
     // cap (style.css), where it scrolls; it never stretches to the island, so
-    // measuring it can never feed the island's own height back (G-2).
+    // measuring it can never feed the island's own height back.
     height: () => Math.max(170, HEADER_H + el.offsetHeight + VIEW_GAP),
     sync() {
       const s = State.detailId ? State.session(State.detailId) : undefined;
@@ -683,17 +812,24 @@ function buildSession(actions: ViewActions): ViewHost {
         key = "";
       }
       name.textContent = s.name;
+      // Short enough to stand whole, and to take no more room than it needs.
+      name.classList.toggle("short", s.name.length < 7);
       name.title = nameTip(s);
       state.textContent = sessionLabel(s, Date.now());
       state.className = `session-state st-${s.state}`;
       goBtn.style.display = s.parents.length ? "" : "none";
       // Only Claude Code's own sessions: another agent's folder is its business.
       newBtn.style.display = s.cwd && !s.agent ? "" : "none";
+      paintAnswer(s);
+      paintStop(s);
+      alerts.sync(s);
+      tell.sync(s);
+      paintBranch(branch, s.branch);
       goBtn.title = s.terminal ? t("sd.gotoTitle", { terminal: s.terminal }) : t("sd.gotoTitleAny");
 
       // Every step's text is in the key: an earlier one can change too (an answer
-      // that turned out undelivered, C-21).
-      const next = `${s.steps.length}:${s.steps.map((st) => st.text).join("\u0001")}:${s.tools}:${s.approved}:${s.denied}:${s.subagents.size}:${s.usage?.at ?? 0}:${State.limits?.at ?? 0}:${s.changes[0]?.t ?? 0}:${[...openDiffs].join("|")}:${s.lastTurn ? turnLine(s.lastTurn) : ""}`;
+      // that turned out undelivered).
+      const next = `${s.steps.length}:${s.steps.map((st) => st.text).join("\u0001")}:${s.tools}:${s.approved}:${s.denied}:${s.unasked}:${s.subagents.size}:${s.usage?.at ?? 0}:${State.limits?.at ?? 0}:${s.changes[0]?.t ?? 0}:${[...openDiffs].join("|")}:${s.lastTurn ? turnLine(s.lastTurn) : ""}:${s.branch}:${s.deletes.map((d) => d.id + d.state + d.left).join("|")}`;
       if (next === key) return;
       key = next;
       turnSlot.replaceChildren(
@@ -718,6 +854,7 @@ function buildSession(actions: ViewActions): ViewHost {
             ]
           : []),
       );
+      refocus(deletesSlot, deleteList(s.deletes, (id) => actions.takeBack(s.id, id)));
       const bits = [
         s.terminal || null,
         t("sd.tools", { n: s.tools }),
@@ -725,9 +862,11 @@ function buildSession(actions: ViewActions): ViewHost {
         t("sd.allowed", { n: s.approved }),
         t("sd.denied", { n: s.denied }),
         s.automatic ? t("sd.auto", { n: s.automatic }) : null,
+        s.unasked ? t("sd.unasked", { n: s.unasked }) : null,
       ].filter(Boolean);
       meta.replaceChildren(
         h("span", { class: "detail-cwd", text: s.cwd || "—" }),
+        branch,
         h("span", { class: "detail-stats", text: bits.join(" · ") }),
         age,
       );
@@ -741,7 +880,7 @@ function buildSession(actions: ViewActions): ViewHost {
           .map((st) =>
             h(
               "li",
-              { title: st.title },
+              { title: st.title, class: st.level ? `lvl-${st.level}` : undefined },
               h("span", { class: "tl-time", text: clock(st.t) }),
               h("span", { class: "tl-text", text: st.text }),
             ),
@@ -758,6 +897,45 @@ function buildSession(actions: ViewActions): ViewHost {
       if (session) paintAge(session);
     },
   };
+}
+
+/** What the session's commands deleted, each with its way back. */
+function deleteList(deletes: SessionDelete[], takeBack: (id: string) => void): HTMLElement[] {
+  if (!deletes.length) return [];
+  const rows = deletes.map((d) => {
+    const name = h("span", { class: "delete-name", title: d.command });
+    appendRevealed(name, d.name);
+    const said =
+      d.state === "back" ? t("undo.back", { n: d.back })
+      : d.state === "part" ? t("undo.part", { back: d.back, n: d.left })
+      : d.state === "gone" ? t("undo.gone")
+      : d.state === "failed" ? t("undo.failed")
+      : t(d.changes ? "undo.changes" : "turn.files", { n: d.files });
+    const again = d.state === "kept" || d.state === "asked" || d.state === "part" || d.state === "failed";
+    return h(
+      "div",
+      { class: `delete-row is-${d.state}` },
+      name,
+      h("span", { class: "delete-said", role: "status", text: said }),
+      h("span", { class: "grow" }),
+      again
+        ? h(
+            "button",
+            {
+              class: "btn btn-small",
+              type: "button",
+              "data-key": d.id,
+              disabled: d.state === "asked",
+              title: t("undo.takeTitle"),
+              onclick: () => takeBack(d.id),
+            },
+            icon(ICON.undo, 12),
+            ` ${t("undo.take")}`,
+          )
+        : null,
+    );
+  });
+  return [h("div", { class: "detail-sub", text: t("undo.title") }), h("div", { class: "deletes" }, ...rows)];
 }
 
 // ── Empty ─────────────────────────────────────────────────────────────────────
@@ -797,7 +975,7 @@ function buildEmpty(actions: ViewActions): ViewHost {
 
 /**
  * How long a card — or a control on it that has just moved — ignores presses,
- * so a click meant for what was there before never lands on it (C-1). Rust
+ * so a click meant for what was there before never lands on it. Rust
  * refuses an allow within 350 ms of the card coming up, and takes no press that
  * began within this time as a click (pipe.rs `ARMED_AFTER`, the same 400 ms:
  * keep them together), so a press the card ignored backs nothing later.
@@ -863,15 +1041,15 @@ function editsOf(risk: RiskAssessment): NonNullable<RiskAssessment["edits"]> {
   return risk.edits.filter((e) => !!e && typeof e.after === "string" && typeof e.before === "string");
 }
 
-/** Messages the island raises when Rust or the hotkey refuses something on the card (A-7). */
+/** Messages the island raises when Rust or the hotkey refuses something on the card. */
 const REFUSALS = ["fl.holdRequired", "fl.hotkeyLowOnly", "fl.noHotkey", "fl.answerOnCard"] as const;
 
-/**
- * Whether "Deny and stop" can stop the agent that asked: Claude Code ends its
- * turn on it; Codex and Cursor take only a plain deny (relay#1).
- */
+/** Agents that go on after a deny, whatever it says (agents.rs `can_stop`). */
+export const GO_ON = ["Codex", "Cursor", "Qwen"];
+
+/** Whether "Deny and stop" can stop the agent that asked. */
 export function canStop(a: Approval | null): boolean {
-  return !!a && !State.session(a.sessionId)?.agent;
+  return !!a && !GO_ON.includes(State.session(a.sessionId)?.agent ?? "");
 }
 
 /** When each waiting request arrived: the pager's order (the queue itself is reordered by it). */
@@ -884,7 +1062,7 @@ function inArrivalOrder(): Approval[] {
 }
 
 /**
- * What one batch click may allow: the requests low by every count (C-2), in the
+ * What one batch click may allow: the requests low by every count, in the
  * order they arrived, so the tray's list stays put while the cards are paged.
  */
 function batchable(): Approval[] {
@@ -893,7 +1071,7 @@ function batchable(): Approval[] {
 }
 
 /**
- * Brings a waiting request to the front without answering anything (A-5). The
+ * Brings a waiting request to the front without answering anything. The
  * card, the hotkeys and the mascot all follow the front of the queue, so the
  * deny shortcut always denies what is on screen.
  */
@@ -966,11 +1144,13 @@ function buildApproval(actions: ViewActions): ViewHost {
 
   // ── Body: what is being asked; it scrolls when it is taller than the panel ─
   const ruleNote = h("div", { class: "appr-rule" });
+  /** What a delete can be taken back from, or that it can't (undo.rs). */
+  const undoNote = h("div", { class: "appr-undo", hidden: true });
   const project = h("span", { class: "appr-project" });
   const kind = h("span", { class: "appr-kind" });
   /**
    * A box inside the body whose end is where the body's own "there's more" cue
-   * sits (or below it): that one cue speaks for both (live L-A: two cues stacked
+   * sits (or below it): that one cue speaks for both (two cues stacked
    * on a cut MultiEdit). Scrolling the body down brings the box's own back.
    */
   const underBodyCue = (box: HTMLElement) => () =>
@@ -1016,6 +1196,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     nowLabel,
     previewBox,
     findings,
+    undoNote,
   );
   // Claude's questions and plans: their own body and buttons on the same card.
   const special = h("div", { class: "appr-special" });
@@ -1056,7 +1237,7 @@ function buildApproval(actions: ViewActions): ViewHost {
   );
   /**
    * Answers being written on a question or a plan card, kept while another
-   * request is paged to and back (island-ui#3); dropped with the request.
+   * request is paged to and back; dropped with the request.
    */
   const forms = new Map<string, QuestionForm>();
   const planNotes = new Map<string, string>();
@@ -1068,7 +1249,7 @@ function buildApproval(actions: ViewActions): ViewHost {
 
   // ── Foot: the hints, or why something did not go through; the session grant
   // A request this platform cannot let the island allow (HIGH or CRITICAL on
-  // Linux, D23): why, and where it is decided instead.
+  // Linux): why, and where it is decided instead.
   const terminalText = h("span");
   const terminalNote = h("div", { class: "appr-terminal-only", role: "note" }, icon(ICON.terminal, 14), terminalText);
   terminalNote.hidden = true;
@@ -1124,12 +1305,12 @@ function buildApproval(actions: ViewActions): ViewHost {
 
   // ── Batch tray: every waiting low-risk request, listed, for one click ─────
   // Below the action row: when it appears the buttons above it stay where they
-  // were (approvals#2), and its own button sits on the tray's first line.
+  // were, and its own button sits on the tray's first line.
   const batchTitle = h("span", { class: "batch-title" });
   const batchBtn = h("button", { class: "btn btn-small btn-batch", type: "button", "data-decision": "allow" });
   const batchList = h("div", { class: "batch-list" });
   // Six one-line rows fit; longer commands scroll, with the cue, and the button
-  // waits until the list has been seen to its end (island-ui#1).
+  // waits until the list has been seen to its end.
   const batchCue = scrollCue(batchList);
   const batchNote = h("div", { class: "batch-note" });
   const batchRow = h(
@@ -1157,7 +1338,7 @@ function buildApproval(actions: ViewActions): ViewHost {
   );
 
   let shown: Approval | null = null;
-  /** The request on screen that a person can act on (C-1); null while the island is not open on it. */
+  /** The request on screen that a person can act on; null while the island is not open on it. */
   let front: string | null = null;
   /** Presses count only when they start at or after this (performance.now()). */
   let armedAt = 0;
@@ -1183,7 +1364,7 @@ function buildApproval(actions: ViewActions): ViewHost {
   let batchKey = "";
   /** Every row of the tray's list has been on screen since it last changed. */
   let batchSeen = true;
-  /** `State.holdApprovals` when the card on screen was laid out (it can change, C-25). */
+  /** `State.holdApprovals` when the card on screen was laid out (it can change). */
   let shownHolds = State.holdApprovals;
 
   // ── Hold to confirm ───────────────────────────────────────────────────────
@@ -1218,7 +1399,7 @@ function buildApproval(actions: ViewActions): ViewHost {
   };
 
   /**
-   * The whole card takes no press for a moment: it has just come up (C-1). Its
+   * The whole card takes no press for a moment: it has just come up. Its
    * controls fade in meanwhile.
    */
   const arm = () => {
@@ -1249,7 +1430,7 @@ function buildApproval(actions: ViewActions): ViewHost {
 
   /**
    * A control that has appeared or moved since the last look takes no press
-   * for a moment (approvals#2): a click aimed at what was under the pointer
+   * for a moment: a click aimed at what was under the pointer
    * before must not land on it. The others stay ready.
    */
   const watchLayout = () => {
@@ -1338,10 +1519,10 @@ function buildApproval(actions: ViewActions): ViewHost {
 
   /**
    * Whether a click on `control` may answer the card: the press began on this
-   * very control, on this card, once it was ready (C-1, Y-2) — so neither the
+   * very control, on this card, once it was ready — so neither the
    * second half of a double click nor the release that ends a hold can answer
    * the card that came up next. Keys may deny but never approve: Rust would take
-   * a keyboard approval for a program and raise the alarm (A-11).
+   * a keyboard approval for a program and raise the alarm.
    */
   const verdict = (e: MouseEvent, control: HTMLElement): "act" | "keys" | "ignore" => {
     watchLayout();
@@ -1400,7 +1581,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     if (menuEmpty(shown)) return;
     // "Deny and stop" only where it can be carried out: Claude Code ends its
     // turn on it, while Codex and Cursor can only be told "no" (their hook
-    // answers have no stop; relay#1).
+    // answers have no stop).
     const stoppable = canStop(shown);
     const menuTitle = t(stoppable ? "ap.menuTitle" : "ap.menuTitleAgent");
     denyMenu.setAttribute("aria-label", menuTitle);
@@ -1417,7 +1598,7 @@ function buildApproval(actions: ViewActions): ViewHost {
           ]
         : []),
     );
-    // Never past the top of the screen (A-8): as tall as the room above the
+    // Never past the top of the screen: as tall as the room above the
     // button allows; the reasons scroll past that.
     const room = Math.floor(denyGroup.getBoundingClientRect().top) - 6 - 8;
     denyMenu.style.maxHeight = `${Math.max(96, Math.min(300, room))}px`;
@@ -1482,7 +1663,7 @@ function buildApproval(actions: ViewActions): ViewHost {
   });
   // Esc closes the menu wherever the focus is, and hands it to the chevron: a
   // click does not focus a button in every webview (WebKit leaves it on the
-  // page), so the handlers above would not hear it (website#6).
+  // page), so the handlers above would not hear it.
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape" || e.defaultPrevented || !menuOpen() || !el.isConnected) return;
     e.preventDefault();
@@ -1764,7 +1945,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     if (ids.join("|") !== batchIds.join("|")) {
       // What the click covers changed: it has to be seen again, and the button
       // takes no press for a moment — a click aimed at the old list must not
-      // allow a request that has just joined it (island-ui#1).
+      // allow a request that has just joined it.
       batchSeen = false;
       paintBatchButton();
       if (shown) armControl(batchBtn);
@@ -1818,7 +1999,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     const r = a.risk;
     const keys = State.settings.hotkeys;
     const hints: (string | [string, string])[] = [];
-    // Decided elsewhere (D23): the note above says where; no hold to explain.
+    // Decided elsewhere: the note above says where; no hold to explain.
     if (terminalOnly(a)) {
       if (keys.deny) hints.push([accelText(keys.deny, true), t("ap.keyDeny")]);
       return hints;
@@ -1826,7 +2007,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     if (needsHold(r.level)) hints.push(t("ap.holdHint", { s: fmtNum(holdFor(r.level) / 1000, 1) }));
     else hints.push(t(r.level === "low" ? "ap.heuristic" : "ap.heuristicMedium"));
     if (keys.deny) hints.push([accelText(keys.deny, true), t("ap.keyDeny")]);
-    // The allow hotkey only ever covers what is low by every count (C-2).
+    // The allow hotkey only ever covers what is low by every count.
     if (keys.allow && isPlainLow(a)) hints.push([accelText(keys.allow, true), t("ap.keyAllow")]);
     return hints;
   };
@@ -1848,7 +2029,7 @@ function buildApproval(actions: ViewActions): ViewHost {
   };
 
   /**
-   * A refusal for this card (A-7): the island says it in a passing message that
+   * A refusal for this card: the island says it in a passing message that
    * the open card would otherwise never show. Shown on the card's own foot line.
    */
   const watchRefusals = (a: Approval) => {
@@ -1991,9 +2172,10 @@ function buildApproval(actions: ViewActions): ViewHost {
     // A session from the Claude desktop app asks in its own window, not a
     // terminal: its button says so, with the app's icon rather than a prompt.
     // So does Cursor, which shows its own prompt when Nobi hands a request
-    // back (the relay answers "ask", D3). The note left after the hand-off
+    // back (the relay answers "ask"). The note left after the hand-off
     // names the same place (`handBackTo`, island.ts).
-    place = handBackTo(session);
+    place = handBackTo(session, a);
+    termBtn.hidden = place === "nowhere";
     cutText.textContent = placed("ap.cutBanner", place);
     termIcon.replaceChildren(icon(place === "terminal" ? ICON.terminal : ICON.window, 13));
     termLabel.textContent = t(place === "cursor" ? "ap.toCursor" : place === "app" ? "ap.toApp" : "ap.toTerminal");
@@ -2002,7 +2184,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     const more = t(canStop(a) ? "ap.denyMore" : "ap.denyReason");
     denyMore.title = more;
     denyMore.setAttribute("aria-label", more);
-    // Where the island cannot allow it (D23), the hand-off is the way to approve
+    // Where the island cannot allow it, the hand-off is the way to approve
     // it: the first, primary button, with the reason above it — and no Allow.
     shownHolds = State.holdApprovals;
     const handOffOnly = terminalOnly(a);
@@ -2010,7 +2192,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     if (handOffOnly) terminalText.textContent = placed("ap.terminalOnly", place);
     termBtn.classList.toggle("btn-primary", handOffOnly);
     termBtn.classList.toggle("btn-ghost", !handOffOnly);
-    // The next request comes in with a short fade, so the hand-over is seen (approvals#12).
+    // The next request comes in with a short fade, so the hand-over is seen.
     if (handOver) {
       el.classList.remove("card-in");
       void el.offsetWidth;
@@ -2025,8 +2207,8 @@ function buildApproval(actions: ViewActions): ViewHost {
     el.dataset.level = r.level;
     chip.className = `risk-chip lvl-${r.level}`;
     chipText.textContent = LEVEL_LABEL[r.level];
-    // The tool's own name: a waiting request is not "running" yet (A-22), and an
-    // MCP tool says which server it belongs to (A-1).
+    // The tool's own name: a waiting request is not "running" yet, and an
+    // MCP tool says which server it belongs to.
     const mcp = mcpParts(a.tool);
     whoTool.textContent = mcp ? `MCP · ${mcp.server}` : a.tool;
     who.title = `${whoName.textContent} · ${a.tool}`;
@@ -2046,7 +2228,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     // Arguments as JSON are laid out for reading; every character stays as sent.
     const shownText = (r.kind === "mcp" || r.kind === "other" ? prettyJson(r.target) : null) ?? { text: r.target, map: null };
     target.replaceChildren(highlighted(r, shownText));
-    // Cut on the way here: the box says where (A-3); a write's content is what gets cut.
+    // Cut on the way here: the box says where; a write's content is what gets cut.
     const cutInPreview = r.truncated && r.kind === "write" && r.preview != null;
     if (r.truncated && !cutInPreview) target.append(h("span", { class: "cut-marker", text: t("ap.cut") }));
     target.scrollTop = 0;
@@ -2057,7 +2239,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     preview.scrollTop = 0;
 
     const policyNote = a.policy === "strict" ? t("ap.strict") : a.policy === "trusted" ? t("ap.trusted") : "";
-    // A rule re-scored it: say what the engine itself found (Y-11, C-2).
+    // A rule re-scored it: say what the engine itself found.
     const engine = r.engineLevel && r.engineLevel !== r.level
       ? t("ap.rescored", { engine: LEVEL_LABEL[r.engineLevel], level: LEVEL_LABEL[r.level] })
       : "";
@@ -2065,6 +2247,23 @@ function buildApproval(actions: ViewActions): ViewHost {
     ruleNote.replaceChildren();
     if (ruleText) ruleNote.append(icon(ICON.rule, 12), document.createTextNode(` ${ruleText}`));
     ruleNote.hidden = !ruleText;
+
+    // A delete says whether there is a way back, before anybody decides.
+    undoNote.hidden = !a.keeps;
+    undoNote.replaceChildren();
+    if (a.keeps) {
+      const { files, changes, about } = a.keeps;
+      const none = !files && !changes;
+      const text = none
+        ? t("ap.keepsNot")
+        : about || (files && changes)
+          ? t("ap.keepsAll")
+          : files
+            ? t("ap.keeps", { n: files })
+            : t("ap.keepsWork", { n: changes });
+      undoNote.classList.toggle("no-way-back", none);
+      undoNote.append(h("span", { class: "finding-icon" }, icon(none ? ICON.alert : ICON.undo, 12)), h("span", { text }));
+    }
 
     findings.replaceChildren(
       ...r.findings.map((f, i) =>
@@ -2089,7 +2288,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     allowBtn.classList.toggle("needs-hold", hold);
     allowBtn.hidden = handOffOnly;
     // A session grant is an automatic approval: offer it only where Rust would
-    // honour one, and say what it covers — for a write, the file (A-6).
+    // honour one, and say what it covers — for a write, the file.
     remember.checked = false;
     rememberText.textContent = t(`ap.remember.${r.kind}`);
     // A grant passes later requests up to the ceiling in force then (rules.rs),
@@ -2105,10 +2304,10 @@ function buildApproval(actions: ViewActions): ViewHost {
   };
 
   /**
-   * Lets the boxes that scroll grow into the room the panel has left (A-21) —
+   * Lets the boxes that scroll grow into the room the panel has left —
    * the command first, then a file's content or the plan — and decides every
    * "there's more" cue in the same frame, before the island measures the card
-   * (A-18: no cue that flashes, no island a size too tall).
+   * (no cue that flashes, no island a size too tall).
    */
   const fit = () => {
     const boxes = [target, preview, planBox].filter((b): b is HTMLElement => !!b && b.offsetParent !== null);
@@ -2126,7 +2325,7 @@ function buildApproval(actions: ViewActions): ViewHost {
       // give room back, the last box first — what was added first (so a box
       // being read keeps its scroll position), then a file's content or a plan
       // down to a few lines, so what is below it (the findings, the note) stays
-      // in view rather than under a second "there's more" (live L-A). The
+      // in view rather than under a second "there's more". The
       // command keeps its own height.
       for (const deep of [false, true]) {
         for (const b of [...boxes].reverse()) {
@@ -2162,7 +2361,7 @@ function buildApproval(actions: ViewActions): ViewHost {
   return {
     el,
     // The card's own height: up to the panel's cap, where its body scrolls and
-    // the buttons stay in view (Y-13).
+    // the buttons stay in view.
     height: () => Math.max(200, HEADER_H + el.offsetHeight + VIEW_GAP),
     sync() {
       const a = State.currentApproval;
@@ -2195,7 +2394,7 @@ function buildApproval(actions: ViewActions): ViewHost {
         }
       }
 
-      // The queue: where this one is, and arrows to look at the others (A-5).
+      // The queue: where this one is, and arrows to look at the others.
       const list = inArrivalOrder();
       const pos = list.indexOf(a);
       pager.hidden = list.length < 2;
@@ -2221,8 +2420,8 @@ function buildApproval(actions: ViewActions): ViewHost {
       }
 
       // The batch tray lists what its one click would allow — low by every
-      // count (C-2), and shown whole on its row — and says what is left out:
-      // what a rule lowered (Y-11), and file writes, whose content only their
+      // count, and shown whole on its row — and says what is left out:
+      // what a rule lowered, and file writes, whose content only their
       // own card shows.
       const lows = batchable();
       const lowered = State.approvals.filter((x) => x.kind === "permission" && x.risk.level === "low" && !isPlainLow(x)).length;
@@ -2249,7 +2448,7 @@ function buildApproval(actions: ViewActions): ViewHost {
       renderFoot(a);
       fit();
 
-      // The card a person can see and act on: tell Rust (C-1), and take no
+      // The card a person can see and act on: tell Rust, and take no
       // press for a moment — it may have come up under a moving pointer.
       const visible = State.mode === "expanded" && State.view === "approval";
       const nowFront = visible ? a.requestId : null;

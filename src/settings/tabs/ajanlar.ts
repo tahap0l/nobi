@@ -1,4 +1,4 @@
-// Global hook connections of Codex, Cursor and the agents that are only shown
+// Global hook connections of Codex, Cursor and the other agents
 // (Gemini CLI, Qwen Code, Copilot CLI, Antigravity, Amp, OpenCode). Each install is shown as a diff,
 // backed up and written only after the user confirms it — the same reviewed
 // dialog as Claude Code's (review.ts).
@@ -67,8 +67,8 @@ const desktop = fresh("codex", AGENT_TAB.codex);
 /** The cards of the "Other agents" tab, in the order they are drawn. */
 const others = AGENT_PROVIDERS.filter((p) => AGENT_TAB[p] === "ajanlar").map((p) => fresh(p, "ajanlar"));
 
-/** What each shown-only tool's card says, and the note under it. */
-const SHOWN_DESC: Partial<Record<AgentProvider, MsgKey>> = {
+/** What each agent's card says, and the note under it; Codex and Cursor have their own. */
+const DESC: Partial<Record<AgentProvider, MsgKey>> = {
   gemini: "agents.geminiDesc",
   qwen: "agents.qwenDesc",
   copilot: "agents.copilotDesc",
@@ -76,7 +76,7 @@ const SHOWN_DESC: Partial<Record<AgentProvider, MsgKey>> = {
   amp: "agents.ampDesc",
   opencode: "agents.opencodeDesc",
 };
-const SHOWN_NOTE: Partial<Record<AgentProvider, MsgKey>> = {
+const NOTE: Partial<Record<AgentProvider, MsgKey>> = {
   gemini: "agents.geminiNote",
   qwen: "agents.qwenNote",
   copilot: "agents.copilotNote",
@@ -88,8 +88,12 @@ const SHOWN_NOTE: Partial<Record<AgentProvider, MsgKey>> = {
 /** The file is Nobi's alone (agent_hooks.rs `Shape::Owned`): written whole, deleted on removal. */
 const ownsFile = (provider: AgentProvider) => provider === "copilot" || provider === "amp" || provider === "opencode";
 
-/** Shown and never answered (hook/src/main.rs `takes_decisions`): everything but Codex and Cursor. */
-const showsOnly = (provider: AgentProvider) => provider !== "codex" && provider !== "cursor";
+/** Where an agent's own questions are answered (hook/src/main.rs `takes_decisions`, `shown_only`). */
+function answeredIn(provider: AgentProvider): { label: MsgKey; icon: "check" | "external" | "eye" } {
+  if (provider === "antigravity" || provider === "amp") return { label: "agents.pill.showOnly", icon: "eye" };
+  if (provider === "gemini") return { label: "agents.pill.ownWindow", icon: "external" };
+  return { label: "agents.pill.island", icon: "check" };
+}
 
 export function providerTitle(provider: AgentProvider): string {
   const titles: Record<AgentProvider, MsgKey> = {
@@ -321,15 +325,12 @@ function providerCard(state: ProviderState): HTMLElement {
   }
 
   const codex = state.provider === "codex";
-  const showOnly = showsOnly(state.provider);
-  const desc: MsgKey = codex
-    ? "agents.codexDesc"
-    : showOnly
-      ? (SHOWN_DESC[state.provider] ?? "agents.intro")
-      : "agents.intro";
+  const desc: MsgKey = codex ? "agents.codexDesc" : (DESC[state.provider] ?? "agents.intro");
+  const note = NOTE[state.provider];
+  const answered = answeredIn(state.provider);
   return card(
     { title: providerTitle(state.provider), icon: providerIcon(state.provider), desc: t(desc) },
-    // Nöbetçi's uninstaller (3.0.0's Windows installer ran it) took the entries out.
+    // The old uninstaller (3.0.0's Windows installer ran it) took the entries out.
     lostInMove(status, app.agentsLost.includes(state.provider))
       ? h("div", { class: "lost" }, notice("warn", t("agents.lostInMove")))
       : null,
@@ -359,7 +360,7 @@ function providerCard(state: ProviderState): HTMLElement {
                 status.hookReady ? "check" : "cross",
               ),
               status.stale ? pill("bad", t("agents.pill.stale"), "warn") : null,
-              showOnly ? pill("muted", t("agents.pill.showOnly"), "eye") : null,
+              pill("muted", t(answered.label), answered.icon),
             ),
             h(
               "dl",
@@ -384,8 +385,8 @@ function providerCard(state: ProviderState): HTMLElement {
           ),
     codex
       ? notice(status?.stale ? "warn" : "info", t(status?.stale ? "agents.codexRepair" : "agents.codexTrust"))
-      : showOnly
-        ? notice("info", t(SHOWN_NOTE[state.provider] ?? "agents.intro"))
+      : note
+        ? notice("info", t(note))
         : notice("warn", t("agents.cursorApproval")),
     controls,
     state.message

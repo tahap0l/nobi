@@ -248,7 +248,7 @@ use mac_media as platform_media;
 use windows_media as platform_media;
 
 /// Whether the island may ask about the player: when the media card is on, or
-/// when the user typed a media command in the assistant (`explicit`, C-19).
+/// when the user typed a media command in the assistant (`explicit`).
 /// Either way only a player that is already running is asked; none is started.
 fn media_allowed(card_on: bool, explicit: Option<bool>) -> bool {
     card_on || explicit == Some(true)
@@ -325,15 +325,33 @@ pub async fn island_media_control(
         .unwrap_or(false)
 }
 
-/// Runs one of the small programs the cards ask (osascript, ioreg, nvidia-smi)
-/// and returns what it printed, or None when it fails or is still running after
-/// `limit`; then it is stopped. A program that hangs must not hold a thread, or
-/// pile up, while the card keeps asking.
-#[cfg(unix)]
-pub(crate) fn output_within(mut command: std::process::Command, limit: Duration) -> Option<std::process::Output> {
-    use std::io::Read;
+/// Runs one of the small programs the cards ask (osascript, ioreg, nvidia-smi),
+/// or a terminal's own (`jump`), and returns what it printed, or None when it
+/// fails or is still running after `limit`; then it is stopped. A program that
+/// hangs must not hold a thread, or pile up, while the card keeps asking.
+pub(crate) fn output_within(command: std::process::Command, limit: Duration) -> Option<std::process::Output> {
+    output_of(command, None, limit)
+}
+
+/// `output_within`, with `input` on its standard input: what is no other user's to
+/// read in the list of processes, as an argument would be.
+pub(crate) fn output_of(
+    mut command: std::process::Command,
+    input: Option<&[u8]>,
+    limit: Duration,
+) -> Option<std::process::Output> {
+    use std::io::{Read, Write};
     use std::process::Stdio;
-    let mut child = command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().ok()?;
+    let mut child = crate::quiet_spawn(&mut command)
+        .stdin(if input.is_some() { Stdio::piped() } else { Stdio::null() })
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .ok()?;
+    // A few kilobytes at most: a pipe takes them before anyone reads.
+    if let (Some(input), Some(mut stdin)) = (input, child.stdin.take()) {
+        let _ = stdin.write_all(input);
+    }
     // Read while it runs: a full pipe must not stall it.
     let mut stdout = child.stdout.take();
     let reader = std::thread::spawn(move || {
@@ -569,7 +587,7 @@ mod media_tests {
     use super::*;
     use std::sync::mpsc;
 
-    /// shell-widgets#1: a click on the time bar sends a fractional position
+    /// A click on the time bar sends a fractional position
     /// (62 % of a 215 s track is 133886.36… ms); it is taken, rounded.
     #[test]
     fn a_seek_position_need_not_be_a_whole_number() {
@@ -590,7 +608,7 @@ mod media_tests {
         assert!(media_allowed(true, Some(false)));
         assert!(!media_allowed(false, None), "the card is off and nobody asked");
         assert!(!media_allowed(false, Some(false)));
-        assert!(media_allowed(false, Some(true)), "/play typed in the assistant (C-19)");
+        assert!(media_allowed(false, Some(true)), "/play typed in the assistant");
     }
 
     fn track(title: &str) -> Option<Media> {

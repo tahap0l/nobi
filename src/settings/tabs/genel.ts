@@ -28,7 +28,7 @@ let loading = false;
 async function load() {
   if (loading) return;
   loading = true;
-  // The same local-midnight boundaries as History's 7-day range (C-18).
+  // The same local-midnight boundaries as History's 7-day range.
   const [, stats] = await Promise.all([loadHookStatus(), api.auditStats(7, localDayStarts(7))]);
   week = stats;
   loading = false;
@@ -81,7 +81,7 @@ function hookTile(): HTMLElement {
 function glance(): HTMLElement {
   const s = settings();
   const activeRules = s.rules.filter((r) => r.enabled).length;
-  // Equal ends are no quiet hours at all (D1), as the Notifications tab says.
+  // Equal ends are no quiet hours at all, as the Notifications tab says.
   const quiet = s.dnd
     ? t("genel.glance.dndOn")
     : s.quietEnabled && noQuietHours(s.quietFrom, s.quietTo)

@@ -17,11 +17,12 @@ import {
   type AuditFilter,
   type AuditStats,
   type BootInfo as CoreBootInfo,
+  type DeletedFiles,
   type HealthReport as CoreHealthReport,
   type HookPreview as CoreHookPreview,
   type HookStatus as CoreHookStatus,
 } from "../core/bridge";
-import type { RuleMode, Settings } from "../core/settings-model";
+import type { RuleMode, Settings, UserRule } from "../core/settings-model";
 import { localDayStarts } from "./days";
 import { t } from "./i18n";
 
@@ -47,17 +48,17 @@ export type BootInfo = Omit<CoreBootInfo, "settingsLoadError" | "holdApprovals">
   settingsLoadError?: string | null;
   /**
    * Whether the island may approve a request that needs a hold (HIGH and
-   * CRITICAL). False on Linux, where those are approved in the terminal (D23,
-   * C-25). Absent from older builds.
+   * CRITICAL). False on Linux, where those are approved in the terminal.
+   * Absent from older builds.
    */
   holdApprovals?: boolean;
 };
 
 /**
  * A history entry as audit.rs writes it. `engineLevel`: the risk engine's own
- * level, present when a rule changed it (C-22). `categories`: the findings' ids,
+ * level, present when a rule changed it. `categories`: the findings' ids,
  * in the order of `labels`, which are kept in the language of the day they were
- * recorded (C-24); entries from before C-24 have labels only.
+ * recorded; entries from before ids were kept have labels only.
  */
 export type HistoryEntry = CoreAuditEntry;
 
@@ -84,6 +85,15 @@ export interface SettingsWarning {
 }
 
 export type CsvSeparator = "," | ";";
+
+/** A rule for what the user has answered the same way every time. */
+export interface RuleSuggestion {
+  id: string;
+  rule: UserRule;
+  times: number;
+  /** Some of the requests it was made from, when they weren't all the same. */
+  examples: string[];
+}
 
 async function invokeOrThrow<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
   if (!IS_TAURI) throw new Error(t("common.onlyInApp"));
@@ -116,7 +126,7 @@ const settingsCommands = {
    */
   settingsReset: () => invokeOrThrow<Settings>("settings_reset"),
   /**
-   * Totals for the last `days` days in per-day buckets (C-18): `dayStarts` are
+   * Totals for the last `days` days in per-day buckets: `dayStarts` are
    * the local midnights, days + 1 of them, oldest first (days.ts). Rust buckets
    * by them when they are valid and by `tzOffsetMin` otherwise.
    */
@@ -140,6 +150,14 @@ const settingsCommands = {
       tzOffsetMin: new Date().getTimezoneOffset(),
       separator,
     }),
+  /** What agents' commands deleted and Nobi keeps, newest first. */
+  undoList: () => invokeOrNull<DeletedFiles[]>("undo_list"),
+  /** Lets one delete go for good, or, with null, all of them. */
+  undoForget: (id: string | null) => invokeOrThrow<void>("undo_forget", { id }),
+  /** Rules the history suggests: what the user answers the same way every time (suggest.rs). */
+  ruleSuggestions: () => invokeOrNull<RuleSuggestion[]>("rule_suggestions"),
+  /** A suggested rule isn't wanted, now or later. */
+  ruleSuggestionDrop: (id: string) => invokeOrNull<void>("rule_suggestion_drop", { id }),
   /** Compiles a rule pattern exactly as rules.rs would; rejects with the error text. */
   rulePatternCheck: (mode: RuleMode, pattern: string) => invokeOrThrow<void>("rule_pattern_check", { mode, pattern }),
 };
@@ -178,6 +196,7 @@ type BridgeUsed = Pick<
   | "buddyResetPosition"
   | "auditClear"
   | "agentHooksStatus"
+  | "undoRestore"
 >;
 
 export type Api = BridgeUsed &
@@ -206,6 +225,7 @@ const CODES = [
   "save_failed",
   "not_nobi_settings",
   "not_nobi_rules",
+  "undo_gone",
 ] as const;
 export type ErrCode = (typeof CODES)[number];
 
@@ -242,5 +262,7 @@ export function errText(err: unknown): string {
       return t("err.notNobi");
     case "not_nobi_rules":
       return t("err.notNobiRules");
+    case "undo_gone":
+      return t("err.undoGone");
   }
 }

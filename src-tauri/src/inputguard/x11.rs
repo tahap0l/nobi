@@ -21,7 +21,7 @@
 // property — sets it apart from a hand on that mouse. So this half cannot vouch
 // for a press (`VOUCHES_FOR_HOLDS` is false): HIGH and CRITICAL requests, the
 // ones that need a hold, are never approved on the island on Linux and are
-// decided in the terminal (D23). For LOW and MEDIUM the check stays as a speed
+// decided in the terminal. For LOW and MEDIUM the check stays as a speed
 // bump that stops the common tools, nothing more.
 //
 // XInput 2.2 is asked for: from 2.1 on, raw events arrive even while another
@@ -83,7 +83,7 @@ use x11_dl::xlib::{self, Xlib};
 use super::Rect;
 
 /// A program can press through the real mouse device here (see above): the
-/// guard cannot vouch for a hold, and the island approves none (D23).
+/// guard cannot vouch for a hold, and the island approves none.
 pub const VOUCHES_FOR_HOLDS: bool = false;
 
 static ARMED: AtomicBool = AtomicBool::new(false);
@@ -118,7 +118,7 @@ pub fn start(app: &AppHandle) {
     // GTK put the island on Wayland itself (a GDK_BACKEND the user chose, see
     // sys::use_x11): X11 never sees a click on it, and a guard listening there
     // would refuse every one. It stands down, as without XWayland — HIGH and
-    // CRITICAL stay in the terminal on Linux either way (D23). Decided from the
+    // CRITICAL stay in the terminal on Linux either way. Decided from the
     // window itself, never from failing to find a press.
     if island_on_wayland(app) {
         crate::log::line("input guard: the island is a native Wayland window, X11 never sees its clicks — guard off");

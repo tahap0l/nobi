@@ -6,8 +6,10 @@
 
 mod agenda;
 mod agent_hooks;
+mod agents;
 mod assistant;
 mod audit;
+mod brake;
 mod buddy;
 #[cfg(test)]
 mod contract;
@@ -17,6 +19,7 @@ mod hotkeys;
 mod i18n;
 mod inputguard;
 mod island;
+mod jump;
 mod launch;
 mod log;
 #[cfg(target_os = "macos")]
@@ -25,6 +28,7 @@ mod mac_fullscreen;
 mod mac_panel;
 mod mcp;
 mod migrate;
+mod noted;
 mod packages;
 mod phone;
 mod pipe;
@@ -35,12 +39,18 @@ mod risk;
 mod rules;
 mod settings;
 mod sounds;
+mod suggest;
 mod sys;
+mod tell;
+mod trap;
 mod tray;
+mod typing;
+mod undo;
 mod update;
 mod widgets;
 #[cfg(windows)]
 mod win_user;
+mod worktree;
 #[cfg(target_os = "linux")]
 mod x11;
 
@@ -100,7 +110,7 @@ pub struct BootInfo {
     /// ~/.claude/settings.json is there but couldn't be read: whether the
     /// hooks are in it is unknown (`hooks::HookStatus::read_error`).
     hooks_unreadable: bool,
-    /// Codex and Cursor connections the move from Nöbetçi took out, for two
+    /// Codex and Cursor connections the move from 2.x took out, for two
     /// weeks after it (`agent_hooks::lost_in_move`); Settings says so until
     /// they are connected again.
     agents_lost: Vec<agent_hooks::Provider>,
@@ -118,7 +128,7 @@ pub struct BootInfo {
     /// Whether the island may approve a request that needs a hold (HIGH and
     /// CRITICAL). False on Linux, where a program's fake click cannot be told
     /// from a real one: there such requests are decided in the terminal, and
-    /// Rust refuses an island approval with `terminal_only` (D23).
+    /// Rust refuses an island approval with `terminal_only`.
     hold_approvals: bool,
     /// Which agents' hooks are in their files now. The island's empty view goes
     /// by this, not by the stored `hooksInstalled` preference; `hooks-changed`
@@ -162,12 +172,12 @@ fn tell_hooks(app: &AppHandle, connections: HookConnections) {
     let _ = app.emit_to(island::WINDOW_LABEL, "hooks-changed", connections);
 }
 
-/// Codex and Cursor connections the move from Nöbetçi took out, worked out once
+/// Codex and Cursor connections the move from 2.x took out, worked out once
 /// at start (`BootInfo::agents_lost`).
 struct AgentsLost(Vec<agent_hooks::Provider>);
 
 /// Which agents' connections the move took out: 3.0.0's Windows installer ran
-/// Nöbetçi's uninstaller as a full uninstall, whose `--remove-hooks` removed
+/// the old uninstaller as a full uninstall, whose `--remove-hooks` removed
 /// them, and nothing recorded them (later installers run it as an update,
 /// which leaves them alone). Looked for only in the two weeks after a move.
 fn agents_lost_in_move(migrated: bool) -> Vec<agent_hooks::Provider> {
@@ -291,6 +301,10 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
     }
     if prev.hotkeys != next.hotkeys || prev.language != next.language {
         *shared.hotkeys.lock().unwrap() = hotkeys::apply(app, &next.hotkeys);
+    }
+    if prev.undo_days != next.undo_days {
+        let days = next.undo_days;
+        std::thread::spawn(move || undo::tidy(days));
     }
     // Keep both windows in step.
     let _ = app.emit("settings-changed", next.clone());
@@ -429,6 +443,14 @@ fn set_dnd(app: AppHandle, on: bool) {
         s.dnd = on;
         store(&app, s);
     }
+}
+
+/// The island was paused, or is on watch again: while it is paused the brake
+/// stops nothing, as there is nobody to ask (`brake`). Not a setting: a restart
+/// is on watch.
+#[tauri::command]
+fn island_paused(paused: bool) {
+    brake::set_paused(paused);
 }
 
 /// The focus timer's length, from the island's − / +. The island renders text
@@ -608,10 +630,61 @@ fn open_file_in_editor(p: &str) -> bool {
         .is_ok()
 }
 
-/// Raises the terminal or editor window a session runs in.
+/// Shows the tab or pane a session runs in, where its terminal can, and raises
+/// that terminal's window, or the editor's (`jump`, `focus`). Beside the main
+/// thread: a terminal takes a moment to answer.
+#[tauri::command(async)]
+fn focus_session(session: String, pids: Vec<u32>) -> bool {
+    jump::go(&session, &pids)
+}
+
+/// How a message written on the island went.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Told {
+    /// "typed" into the session's terminal and sent there, or "queued" for its
+    /// agent's next result.
+    way: &'static str,
+    /// The queued message's, to take it back with.
+    id: Option<u64>,
+}
+
+/// Hands the user's message to a session's agent: typed where they would type it,
+/// if Claude Code's terminal lets Nobi do that (`typing`), else with the next thing
+/// the agent's hooks are asked (`tell`). Beside the main thread: a terminal takes a
+/// moment to answer.
+#[tauri::command(async)]
+fn session_tell(session: String, text: String) -> Result<Told, String> {
+    let text = tell::clean(&text);
+    if text.is_empty() {
+        return Err("empty".into());
+    }
+    if tell::agent_of(&session).is_some_and(|agent| agent.is_empty()) && typing::send(&session, &text) {
+        return Ok(Told { way: "typed", id: None });
+    }
+    let note = tell::tell(&session, &text)?;
+    Ok(Told { way: "queued", id: Some(note.id) })
+}
+
+/// Takes a message back that its agent hasn't read; false when it has.
 #[tauri::command]
-fn focus_session(pids: Vec<u32>) -> bool {
-    focus::focus_chain(&pids)
+fn session_untell(session: String, id: u64) -> bool {
+    tell::untell(&session, id)
+}
+
+/// The user looked at a text that gives agents orders, and it is fine: no session is
+/// held to it any more, and it is no news the next time.
+#[tauri::command]
+fn text_fine(id: String) {
+    trap::fine(&id);
+}
+
+/// Stops a session's agent, or every one that is working. Returns the sessions that
+/// stop, each with the messages it won't read any more.
+#[tauri::command(async)]
+fn session_stop(app: AppHandle, session: Option<String>) -> Vec<pipe::Stopping> {
+    let sessions = session.map_or_else(tell::busy, |session| vec![session]);
+    sessions.iter().filter_map(|session| pipe::stop(&app, session)).collect()
 }
 
 /// Our own `where`: walks %PATH% against %PATHEXT%, no shell involved.
@@ -1029,6 +1102,20 @@ fn rule_pattern_check(mode: String, pattern: String) -> Result<(), String> {
     rules::pattern_error(&mode, &pattern).map_or(Ok(()), Err)
 }
 
+/// The rules the history suggests: what the user answers the same way every time.
+#[tauri::command(async)]
+fn rule_suggestions(app: AppHandle, log: State<'_, audit::Log>) -> Vec<suggest::Suggestion> {
+    let unwanted = noted::read(&noted::file(noted::UNWANTED_RULES));
+    let now = audit::now_ms();
+    suggest::from_history(&suggest::answers(&log, now), &current(&app), now, &unwanted)
+}
+
+/// The user doesn't want a suggested rule, now or later.
+#[tauri::command]
+fn rule_suggestion_drop(id: String) {
+    noted::add(&noted::file(noted::UNWANTED_RULES), &id);
+}
+
 #[tauri::command]
 fn risk_categories() -> Vec<risk::CategoryInfo> {
     risk::categories()
@@ -1044,7 +1131,7 @@ fn audit_query(log: State<'_, audit::Log>, filter: audit::Filter) -> audit::Page
     log.query(&filter)
 }
 
-/// Totals per day. `day_starts` (optional, C-18) are the viewer's local
+/// Totals per day. `day_starts` (optional) are the viewer's local
 /// midnights, `days + 1` of them; without valid ones, days break at local
 /// midnight by today's `tz_offset_min`.
 #[tauri::command(async)]
@@ -1532,7 +1619,7 @@ pub fn run() {
 
     // Language first: default settings (deny reasons) depend on it.
     i18n::apply("auto");
-    // Before the first read: a Nöbetçi install's data comes over once (3.0).
+    // Before the first read: the data of an install from before 3.0 comes over once.
     let migrated = migrate::run().copied > 0;
     let agents_lost = agents_lost_in_move(migrated);
     let loaded = settings::load();
@@ -1561,6 +1648,7 @@ pub fn run() {
             save_settings,
             set_dnd,
             set_focus_minutes,
+            island_paused,
             quiet_state,
             set_collapsed,
             set_island_rect,
@@ -1570,6 +1658,10 @@ pub fn run() {
             launch::launch_session,
             launch::launch_pick_folder,
             focus_session,
+            session_tell,
+            session_untell,
+            session_stop,
+            text_fine,
             open_location,
             update::update_check,
             update::update_install,
@@ -1602,6 +1694,8 @@ pub fn run() {
             approval_allow_low,
             rules_test,
             rule_pattern_check,
+            rule_suggestions,
+            rule_suggestion_drop,
             risk_categories,
             audit_query,
             audit_stats,
@@ -1644,6 +1738,9 @@ pub fn run() {
             assistant::set_assistant_target,
             buddy::buddy_open_island,
             buddy::buddy_tell,
+            undo::undo_list,
+            undo::undo_restore,
+            undo::undo_forget,
         ])
         .setup(move |app| {
             // macOS: a menu-bar app — no Dock icon, not in Cmd-Tab.
@@ -1656,7 +1753,7 @@ pub fn run() {
             if !agents_lost.is_empty() {
                 let names: Vec<&str> = agents_lost.iter().map(|p| p.name()).collect();
                 log::line(format!(
-                    "the move from Nöbetçi took out the {} hooks; Settings asks to connect them again",
+                    "the move from 2.x took out the {} hooks; Settings asks to connect them again",
                     names.join(" and ")
                 ));
             }
@@ -1688,10 +1785,11 @@ pub fn run() {
             pipe::start(handle.clone());
             agenda::spawn_reminders(handle.clone());
             update::start(&handle);
+            undo::start(&handle);
             let reconcile = handle.clone();
             std::thread::spawn(move || {
-                // Nöbetçi's login entry goes; the copied switch makes Nobi's own.
-                // (Its uninstaller may already have removed it: a migration counts too.)
+                // The old login entry goes; the copied switch makes Nobi's own.
+                // (The old uninstaller may already have removed it: a migration counts too.)
                 if (migrate::remove_legacy_login_entry() || migrated) && current(&reconcile).autostart {
                     if let Err(err) = set_autostart(&reconcile, true) {
                         log::line(format!("autostart: {err}"));
@@ -1707,7 +1805,7 @@ pub fn run() {
             // is saved over it.
             let unreadable = settings::load_problem().is_some();
             if migrated && loaded.onboarded && !unreadable {
-                // Moved from Nöbetçi: its hooks still run the old relay and show
+                // Moved from 2.x: its hooks still run the old relay and show
                 // as out of date on the Claude tab, one reviewed click away (or,
                 // moved by 3.0.0 on Windows, the tab says they were taken out).
                 let tab = handle.clone();
@@ -1822,7 +1920,7 @@ mod tests {
 
     const WINDOWS: [&str; 3] = ["island", "settings", "buddy"];
 
-    /// Who may call each registered command (C-13). Every command must be
+    /// Who may call each registered command. Every command must be
     /// listed here: a new one fails this test until it is given a window.
     fn expected_callers(command: &str) -> Option<&'static [&'static str]> {
         const ISLAND: &[&str] = &["island"];
@@ -1835,8 +1933,10 @@ mod tests {
             "boot" => ALL,
             "quiet_state" | "notify" | "custom_sounds" => ISLAND_AND_SETTINGS,
             "update_install" | "update_open" | "update_state" => ISLAND_AND_SETTINGS,
+            "undo_restore" => ISLAND_AND_SETTINGS,
             "set_dnd"
             | "set_focus_minutes"
+            | "island_paused"
             | "buddy_tell"
             | "log_line"
             | "set_collapsed"
@@ -1847,6 +1947,10 @@ mod tests {
             | "launch_session"
             | "launch_pick_folder"
             | "focus_session"
+            | "session_tell"
+            | "session_untell"
+            | "session_stop"
+            | "text_fine"
             | "open_settings_window"
             | "approval_ack"
             | "approval_shown"
@@ -1875,6 +1979,8 @@ mod tests {
             | "update_put_away" => ISLAND,
             "hotkeys_status"
             | "open_location"
+            | "undo_list"
+            | "undo_forget"
             | "update_check"
             | "pick_folder"
             | "close_settings_window"
@@ -1889,6 +1995,8 @@ mod tests {
             | "agent_hooks_apply"
             | "rules_test"
             | "rule_pattern_check"
+            | "rule_suggestions"
+            | "rule_suggestion_drop"
             | "risk_categories"
             | "audit_query"
             | "audit_stats"
@@ -1949,8 +2057,8 @@ mod tests {
         }
     }
 
-    /// C-25: the island learns at boot whether it may approve a request that
-    /// needs a hold — never on Linux (D23).
+    /// The island learns at boot whether it may approve a request that
+    /// needs a hold — never on Linux.
     #[test]
     fn boot_says_whether_the_island_may_approve_holds() {
         let info = BootInfo {
@@ -1998,7 +2106,7 @@ mod tests {
             assert_eq!(callers, expected, "who may call {command}");
         }
         // Answering a request is the island's alone (and no page can claim a
-        // hotkey press: that is checked in Rust, C-12).
+        // hotkey press: that is checked in Rust).
         for command in ["approval_decision", "approval_respond", "approval_allow_low", "approval_shown"] {
             assert!(!can("buddy", command) && !can("settings", command), "{command}");
         }
@@ -2070,7 +2178,7 @@ mod tests {
         }
     }
 
-    /// redaction-history#4: a command cut to 160 UTF-16 units, where the
+    /// A command cut to 160 UTF-16 units, where the
     /// island used to cut it before it asked for a notification, shows no part
     /// of a secret the cut ends in, and short bodies keep their ordinary endings.
     #[test]
@@ -2139,15 +2247,10 @@ mod tests {
         ] {
             assert!(read(file).contains("io.github.tahap0l.nobi.chatgpt"), "{file}");
         }
-        // The scripts stay plain ASCII and escape their letters, which is how
-        // the 3.0 rename missed their messages once.
+        // The scripts stay plain ASCII and escape their letters.
         for file in ["integrations/chatgpt-web/register-windows.ps1", "integrations/chatgpt-web/unregister-windows.ps1"]
         {
-            let text = read(file);
-            assert!(text.is_ascii(), "{file}");
-            for old in ["N\\u00f6bet", "Nobetci", "nobetci"] {
-                assert!(!text.contains(old), "{file} still names {old}");
-            }
+            assert!(read(file).is_ascii(), "{file}");
         }
     }
 

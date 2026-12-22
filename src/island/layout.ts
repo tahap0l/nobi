@@ -11,7 +11,7 @@ export const PANEL_H = 460;
 
 /** Width the island retracts to before it slides into the top edge. */
 export const HIDDEN_W = 184;
-export const COMPACT_W = 300;
+const COMPACT_W = 300;
 export const COMPACT_H = 34;
 export const EXPANDED_W = 640;
 

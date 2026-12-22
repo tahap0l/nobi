@@ -33,8 +33,8 @@ test("the script knows every text Rust says in Turkish", async () => {
     const code = readFileSync(join(dir, file), "utf8").replace(/\r\n/g, "\n").split(/#\[cfg\(test\)\]\s*mod tests/)[0].replace(/^\s*\/\/.*$/gm, "");
     for (const [, literal] of code.matchAll(/"((?:[^"\\\n]|\\[\s\S])*)"/g)) {
       const text = literal.replace(/\\\n\s*/g, "").replace(/\\(["\\])/g, "$1").replace(/\\n/g, "\n");
-      // Not said: the old name of the app, in log lines, a suffix, and what stands in for no text at all.
-      if (/[ğşıİĞŞüöçÜÖÇ]/.test(text) && !known.has(text) && !/Nöbetçi|^(?:gün|dür|dır|Diğer)$/.test(text)) problems.push(`${file}: ${text}`);
+      // Not said: a suffix, and what stands in for no text at all.
+      if (/[ğşıİĞŞüöçÜÖÇ]/.test(text) && !known.has(text) && !/^(?:gün|dür|dır|Diğer)$/.test(text)) problems.push(`${file}: ${text}`);
     }
   }
   assert.deepEqual(problems, []);
@@ -167,7 +167,12 @@ test("the installer and macOS speak every language too", () => {
     assert.ok(!marked(path), `${path} has a byte order mark`);
   }
   const files = JSON.parse(read("tauri.macos.conf.json")).bundle.macOS.files;
+  // Every question macOS puts to the user in Nobi's name, in each language.
+  const asks = [...read("Info.plist").matchAll(/<key>(NS\w+UsageDescription)<\/key>/g)].map(([, key]) => key);
+  assert.ok(asks.includes("NSAppleEventsUsageDescription") && asks.includes("NSDocumentsFolderUsageDescription"));
   for (const lang of Object.keys(LANGS)) {
-    assert.match(read(files[`Resources/${lang}.lproj/InfoPlist.strings`]), /"NSAppleEventsUsageDescription" = "[^"]*Nobi[^"]*Spotify[^"]*";/, lang);
+    const texts = read(files[`Resources/${lang}.lproj/InfoPlist.strings`]);
+    for (const key of asks) assert.match(texts, new RegExp(`"${key}" = "[^"]*Nobi[^"]*";`), `${lang} ${key}`);
+    assert.match(texts, /"NSAppleEventsUsageDescription" = "[^"]*Spotify[^"]*";/, lang);
   }
 });

@@ -51,9 +51,9 @@ export interface BootInfo {
    */
   hooksUnreadable?: boolean;
   /**
-   * Codex and Cursor connections the move from Nöbetçi took out (its
-   * uninstaller, which the Windows installer runs, removed their entries), for
-   * two weeks after the move. Settings says so until they are connected again.
+   * Codex and Cursor connections the move from 2.x took out (its uninstaller,
+   * which the Windows installer runs, removed their entries), for two weeks
+   * after the move. Settings says so until they are connected again.
    */
   agentsLost: AgentProvider[];
   /** Logical screen rect of the monitor the island lives on. */
@@ -67,8 +67,8 @@ export interface BootInfo {
   /**
    * Whether the island may approve a request that needs a hold (HIGH,
    * CRITICAL): false where the click guard cannot tell a program's click from a
-   * hand's (Linux, D23). Rust then refuses any island allow for such a request
-   * with `terminal_only` (C-25). Absent from older builds.
+   * hand's (Linux). Rust then refuses any island allow for such a request
+   * with `terminal_only`. Absent from older builds.
    */
   holdApprovals?: boolean;
   /**
@@ -180,7 +180,7 @@ export interface RiskFinding {
 export interface RiskAssessment {
   level: RiskLevel;
   /**
-   * The engine's own level, before a rule re-scored the request (C-2). The allow
+   * The engine's own level, before a rule re-scored the request. The allow
    * hotkey and a batch click only cover requests that are low by both. Absent
    * from older payloads: then `level` is the engine's level.
    */
@@ -232,21 +232,25 @@ export interface AuditEntry {
   target: string;
   /** The level the request was decided at. */
   level: RiskLevel;
-  /** The risk engine's own level, only where a user rule changed it (C-22). */
+  /** The risk engine's own level, only where a user rule changed it. */
   engineLevel?: RiskLevel;
   /** The findings as the card showed them, in the language of that day. */
   labels: string[];
   /**
    * The findings' category ids (`risk_categories`), one per label in the same
-   * order (C-24). Absent when there were no findings, and in older entries.
+   * order. Absent when there were no findings, and in older entries.
    */
   categories?: string[];
-  decision: "allow" | "deny" | "none";
+  /** `ran`: no request — Claude Code ran it without asking anybody (brake.rs). */
+  decision: "allow" | "deny" | "none" | "ran";
   /**
    * user, hotkey, batch, rule, trusted, session, timeout, terminal, cursor,
-   * app, paused, busy, unseen, resolved or undelivered (pipe.rs).
+   * app, paused, busy, unseen, resolved or undelivered (pipe.rs); for what ran
+   * unasked: auto, bypass or listed.
    */
   by: string;
+  /** Asked only because of the brake or a rule: the mode it would have run in (auto, bypass, listed). */
+  stoppedIn?: string;
   rule: string;
   message: string;
   ms: number;
@@ -256,7 +260,7 @@ export interface AuditFilter {
   text?: string;
   /** Minimum level. */
   level?: "" | RiskLevel;
-  decision?: "" | "allow" | "deny" | "none";
+  decision?: "" | "allow" | "deny" | "none" | "ran";
   by?: string;
   project?: string;
   since?: number;
@@ -285,6 +289,10 @@ export interface AuditStats {
   topLabels: [string, number][];
   days: { date: string; allow: number; deny: number; none: number }[];
   medianMs: number;
+  /** Requests that came only because the brake or a rule asked for them. */
+  stopped: number;
+  /** HIGH and CRITICAL calls that ran with nobody asked; in none of the counts above. */
+  ran: number;
   /** A history file couldn't be read: the counts cover only what could be. */
   unreadable?: string;
 }
@@ -391,6 +399,41 @@ export interface AgendaItem {
 }
 
 /** What the update check found (`update.rs`). `latest` is a version like `4.1.0`. */
+/** What a command deleted, while it can be put back (undo.rs). Every text in it is the agent's. */
+export interface DeletedFiles {
+  id: string;
+  /** ms since epoch. */
+  at: number;
+  session: string;
+  project: string;
+  command: string;
+  /** What the command named, from the project's folder where it lies in it. */
+  names: string[];
+  /** So many more names. */
+  more: number;
+  files: number;
+  /** So many of them weren't deleted: git threw away the changes in them. */
+  changes: number;
+  bytes: number;
+}
+
+/**
+ * On a request that deletes something: how many files of it are kept, and in how
+ * many more the changes git would throw away. Neither: nothing could be kept.
+ */
+export interface KeptNote {
+  files: number;
+  changes: number;
+  /** git decides which files go: the number is only about right. */
+  about: boolean;
+}
+
+/** What came of putting it back; `left`: something else is there by that name now. */
+export interface TakenBack {
+  files: number;
+  left: number;
+}
+
 export interface UpdateCheck {
   status: "newer" | "current" | "unreachable";
   latest: string | null;
@@ -429,7 +472,7 @@ export const Bridge = {
   // ── Desktop mascot ────────────────────────────────────────────────────────
   /**
    * The island tells the desktop mascot its mood, reactions and colour. No page
-   * may emit events (C-13): Rust passes these three on (buddy.rs `buddy_tell`).
+   * may emit events: Rust passes these three on (buddy.rs `buddy_tell`).
    */
   toBuddy: (event: "buddy-mood" | "buddy-emote" | "buddy-accent" | "buddy-activity", payload: string | null) =>
     call<void>("buddy_tell", { event, payload }),
@@ -468,14 +511,14 @@ export const Bridge = {
   /**
    * The player that is playing (or paused). Read only while the music card is
    * on, unless `explicit`: the user typed /play, /next or /prev in the
-   * assistant (C-19). Either way Rust only asks a player that already runs.
+   * assistant. Either way Rust only asks a player that already runs.
    */
   islandMedia: (includeArtwork = false, explicit = false) =>
     call<IslandMedia>("island_media", { includeArtwork, explicit }),
   /**
    * `positionMs` goes as whole milliseconds. Rust also takes a fraction and
    * rounds it; a value that is not a number, is negative or is past any track
-   * makes it refuse the call (widgets.rs `seek_position`, shell-widgets#1).
+   * makes it refuse the call (widgets.rs `seek_position`).
    */
   islandMediaControl: (source: string, action: MediaAction, positionMs?: number, explicit = false) =>
     call<boolean>("island_media_control", {
@@ -488,7 +531,7 @@ export const Bridge = {
   islandStats: () => call<IslandStats>("island_stats"),
   /**
    * The agenda. Rejects with `agenda_unreadable` when agenda.json is there but
-   * cannot be read (C-23): that is not an empty day.
+   * cannot be read: that is not an empty day.
    */
   agendaList: () => callOrThrow<AgendaItem[]>("agenda_list"),
   agendaPut: (item: AgendaItem) => callOrThrow<AgendaItem[]>("agenda_put", { item }),
@@ -500,6 +543,8 @@ export const Bridge = {
   setDnd: (on: boolean) => call<void>("set_dnd", { on }),
   /** The island's focus length; the whole settings object is the settings window's alone. */
   setFocusMinutes: (minutes: number) => call<void>("set_focus_minutes", { minutes }),
+  /** Whether anybody is on watch: the brake stops nothing while the island is paused (brake.rs). */
+  islandPaused: (paused: boolean) => call<void>("island_paused", { paused }),
   quietState: () => call<QuietReason>("quiet_state"),
   /**
    * The user's own sound files (`sounds.rs`). `announce` (the settings window,
@@ -515,10 +560,13 @@ export const Bridge = {
     call<void>("set_island_rect", { x, y, width, height }),
   reposition: () => call<void>("reposition"),
 
+  /** Puts back what a command deleted; rejects with `undo_gone` when it is no longer kept. */
+  undoRestore: (id: string) => callOrThrow<TakenBack>("undo_restore", { id }),
   /** Opens a session folder in VS Code (or Explorer / Finder). */
   openFolder: (path: string | null) => call<boolean>("open_folder", { path }),
   /** Raises the terminal/editor window of a session from its process chain. */
-  focusSession: (pids: number[]) => call<boolean>("focus_session", { pids }),
+  /** Shows the tab or pane the session runs in, where its terminal can, and raises the window. */
+  focusSession: (session: string, pids: number[]) => call<boolean>("focus_session", { session, pids }),
   /** "log" | "audit" | "settings" | "claude" | "sounds" | "data" — shown in Explorer / Finder. */
   openLocation: (what: string) => call<boolean>("open_location", { what }),
   /**
@@ -605,7 +653,7 @@ export const Bridge = {
     callOrThrow<void>("approval_respond", { requestId, response, anchor: anchor ?? null }),
   /**
    * Allows, with one click, the waiting requests the batch row listed (`ids`);
-   * Rust skips any that are no longer pending or not low by both levels (C-2).
+   * Rust skips any that are no longer pending or not low by both levels.
    * Resolves to how many it allowed.
    */
   approvalAllowLow: (anchor: Anchor | undefined, ids: string[]) =>
@@ -619,7 +667,7 @@ export const Bridge = {
   approvalAck: (requestId: string) => call<boolean>("approval_ack", { requestId }),
   /**
    * Nobody will act on this here — Claude Code asks in the terminal right away.
-   * `expired`: the card's countdown ran out on the island (C-6).
+   * `expired`: the card's countdown ran out on the island.
    */
   approvalDecline: (requestId: string, reason: "terminal" | "paused" | "busy" | "resolved" | "expired" = "terminal") =>
     call<void>("approval_decline", { requestId, reason }),
@@ -652,8 +700,8 @@ export const Bridge = {
   // ── Notifications & hotkeys ───────────────────────────────────────────────
   /**
    * A desktop notification, if settings allow it right now. `islandVisible`:
-   * the open island already shows this event (the compact pill does not count,
-   * D4; see `showsSession` in state.ts).
+   * the open island already shows this event (the compact pill does not count;
+   * see `showsSession` in state.ts).
    */
   notify: (kind: NotifyKind, title: string, body: string, islandVisible: boolean) =>
     call<boolean>("notify", { kind, title, body, islandVisible }),
@@ -662,7 +710,7 @@ export const Bridge = {
 
 /**
  * Commands only the island calls (the window permissions let no other window
- * call them, C-13). Kept off `Bridge`, which the settings window takes whole as
+ * call them). Kept off `Bridge`, which the settings window takes whole as
  * its own api (and mocks in the browser preview).
  */
 export const IslandBridge = {
@@ -673,22 +721,36 @@ export const IslandBridge = {
    * message when there is one. Rejects with a sentence to show.
    */
   launchSession: (folder: string, prompt: string) => callOrThrow<void>("launch_session", { folder, prompt }),
+  /**
+   * Hands a message to a session's agent: typed into its terminal, or queued for its
+   * next step (with the id to take it back by). Rejects with `not_listening` when it
+   * can be neither, and with `too_many` while enough of them wait.
+   */
+  sessionTell: (session: string, text: string) =>
+    callOrThrow<{ way: "typed" | "queued"; id: number | null }>("session_tell", { session, text }),
+  /** Takes back a message its agent hasn't read; false when it has. */
+  sessionUntell: (session: string, id: number) => call<boolean>("session_untell", { session, id }),
+  /** A text that gives agents orders is fine: no session is held to it any more. */
+  textFine: (id: string) => call<void>("text_fine", { id }),
+  /** Stops a session's agent, or every one that works; `unread`: what they won't get to any more. */
+  sessionStop: (session: string | null) =>
+    call<{ session: string; unread: string[] }[]>("session_stop", { session }),
   /** "Other folder…": the system's folder picker; null when nothing was chosen. */
   launchPickFolder: (start: string | null) => call<string | null>("launch_pick_folder", { start }),
   /**
-   * A card just became the front, clickable one (C-1). Rust refuses an allow
+   * A card just became the front, clickable one. Rust refuses an allow
    * that comes too soon after this (`too_soon`), so a click meant for the card
    * before can never land on this one.
    */
   approvalShown: (requestId: string) => call<void>("approval_shown", { requestId }),
   /**
-   * Every request still waiting for an answer, as the `hook` event carried it
-   * (C-11): the island re-adds the cards when it (re)loads.
+   * Every request still waiting for an answer, as the `hook` event carried it:
+   * the island re-adds the cards when it (re)loads.
    */
   approvalPending: () => call<Record<string, unknown>[]>("approval_pending"),
   /**
    * Why it is quiet right now; rejects when Rust could not be asked, so a failed
-   * call is never mistaken for "not quiet" (the island's 60 s check, C-14).
+   * call is never mistaken for "not quiet" (the island's 60 s check).
    */
   quietNow: () => callOrThrow<QuietReason>("quiet_state"),
   /**

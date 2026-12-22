@@ -78,6 +78,7 @@ pub fn apply(app: &AppHandle, hotkeys: &Hotkeys) -> Vec<HotkeyStatus> {
         ("allow", &hotkeys.allow),
         ("dnd", &hotkeys.dnd),
         ("assistant", &hotkeys.assistant),
+        ("stop", &hotkeys.stop),
     ] {
         let accel = accel.trim().to_string();
         if accel.is_empty() {

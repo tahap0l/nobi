@@ -21,8 +21,7 @@ yüzden onaylanacak bir şey de olmaz.
 ## Kurulum
 
 1. Nobi'nin son sürümünü kur ve bir kez aç: aktarıcısını `%LOCALAPPDATA%\Nobi\bin`
-   klasörüne koyar. Bu klasör Nobi 3.0 ya da üstünü ister: Nöbetçi (Nobi'nin 3.0'dan önceki
-   adı) köprüyü başka bir adla tanır.
+   klasörüne koyar.
 2. Chrome'da `chrome://extensions`, Edge'de `edge://extensions` sayfasını aç. **Geliştirici
    modu**nu aç, **Paketlenmemiş öğe yükle**'yi seç ve buradaki `extension` klasörünü göster.
 3. Eklentinin kimliğini kopyala (a ile p arasındaki harflerden 32 karakter). Bu klasörde
@@ -55,12 +54,9 @@ Bu komut kaydı iki tarayıcı için de kaldırır; yalnız birini kaldırmak i�
 sayfasından kaldır.
 
 Nobi'yi kaldırmak da kaydı iki tarayıcı için siler; sana yalnızca eklentiyi kaldırmak kalır.
-Bir Nobi sürümünden ötekine güncelleme kaydı korur. Nöbetçi'den geçiş bunun istisnasıdır: onun
-köprüsünün adı başkaydı ve kurulum programı o kaydı kaldırır; eski “Nöbetçi · ChatGPT Web”
-eklentisini kaldır, bu klasördekini yükle ve tarayıcının ona gösterdiği kimlikle yeniden kaydet
-(2. ve 3. adımlar). 2.4.1 ve önceki sürümlerin kaldırıcıları ise kaydı geride bırakır ve
-tarayıcı artık orada olmayan bir aktarıcıyı gösterir: bunlardan birini kaldıracaksan önce
-yukarıdaki komutu çalıştır.
+Güncelleme kaydı korur. Yalnızca 2.x'ten geçişte korumaz, çünkü onun köprüsünün adı başkaydı:
+eski eklentiyi kaldır, bu klasördekini yükle ve tarayıcının ona gösterdiği kimlikle kaydet (2. ve
+3. adımlar).
 
 ## Adada bir şey görünmüyorsa
 

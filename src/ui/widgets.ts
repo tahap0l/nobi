@@ -97,14 +97,14 @@ export function compactWidgetSummary(redraw: () => void) {
   let track = "";
   let weatherAfter = 0;
   let mediaAfter = 0;
-  // One read at a time: a player that hangs must not pile up calls (widgets#9).
+  // One read at a time: a player that hangs must not pile up calls.
   let weatherPending = false;
   let mediaPending = false;
   let timer: number | undefined;
   Agenda.load();
 
   // Called only while the pill shows this line (views.ts), so the player is
-  // never read for a line nobody sees (island-ui#11).
+  // never read for a line nobody sees.
   return () => {
     if (State.mode !== "compact") return "";
     if (timer === undefined) {
@@ -154,7 +154,7 @@ export function compactWidgetSummary(redraw: () => void) {
 
 // ── Focus timer ──────────────────────────────────────────────────────────────
 
-/** The timer's length in minutes: 5–180 here, in Settings and in Rust alike (S-22). */
+/** The timer's length in minutes: 5–180 here, in Settings and in Rust alike. */
 const FOCUS_MIN = 5;
 const FOCUS_MAX = 180;
 const clampFocus = (m: number) => Math.max(FOCUS_MIN, Math.min(FOCUS_MAX, Math.round(m)));
@@ -177,7 +177,7 @@ const FOCUS_DONE_SHOWN_MS = 6_000;
 
 /**
  * Wakes up when a run is due to end, whatever the island is doing: folded and
- * asleep, it draws no frames that would notice (dashboard#5).
+ * asleep, it draws no frames that would notice.
  */
 function armFocusEnd() {
   window.clearTimeout(focusTimer);
@@ -219,7 +219,7 @@ function checkFocusEnd() {
     });
   // A desktop notification too, for someone away from the island: Rust shows
   // it unless notifications are off or it is quiet, or the open island already
-  // shows it (dashboard#5, P2 handoff).
+  // shows it.
   void Bridge.notify("focus", t("focus.doneTitle"), t("focus.doneBody", { n: minutes }), State.mode === "expanded");
   State.notify();
 }
@@ -251,7 +251,7 @@ function buildFocus() {
   const reset = h("button", { type: "button", class: "focus-step", title: t("w.focus.reset"),
     "aria-label": t("w.focus.reset") }, icon(LINE_ICONS.reset, 11));
   // The button comes after the dial: it sits on top of the ring's corner, and
-  // a click anywhere on it is its own (G-3).
+  // a click anywhere on it is its own.
   const el = h("div", { class: "island-card island-card-focus" },
     h("span", { class: "island-card-label", text: t("w.focus.title") }),
     h("div", { class: "focus-dial" }, gauge.svg, time),
@@ -335,7 +335,7 @@ function buildFocus() {
 
 // ── Agenda ───────────────────────────────────────────────────────────────────
 
-/** What Rust said when it refused an agenda change, in the island's language (C-10). */
+/** What Rust said when it refused an agenda change, in the island's language. */
 function agendaError(err: unknown): string {
   const raw = (err instanceof Error ? err.message : String(err ?? "")).replace(/^Error:\s*/, "").trim();
   if (raw === "agenda_full") {
@@ -380,7 +380,7 @@ function buildAgenda(openDay: { day: string }) {
     "aria-label": t("w.agenda.cancel") }, icon(LINE_ICONS.close, 12));
   const editorTitle = h("span", { class: "agenda-editor-title" });
   // The editor covers the whole card, so the note and its time get the room
-  // they need (dashboard#8); it adds a note or changes one (dashboard#21).
+  // they need; it adds a note or changes one.
   const form = h("form", { class: "agenda-editor", "data-typing": "", hidden: true },
     h("div", { class: "agenda-editor-head" }, editorTitle, cancel),
     text,
@@ -409,7 +409,7 @@ function buildAgenda(openDay: { day: string }) {
     return new Intl.DateTimeFormat(getLang(), { weekday: "short", day: "numeric", month: "short" }).format(parseDay(key));
   };
 
-  /** A failed tick or delete says so on the card for a while (island-ui#21). */
+  /** A failed tick or delete says so on the card for a while. */
   const showCountError = (message: string) => {
     countNote = message;
     window.clearTimeout(countNoteTimer);
@@ -524,7 +524,7 @@ function buildAgenda(openDay: { day: string }) {
     title.title = new Intl.DateTimeFormat(getLang(), { dateStyle: "full" }).format(parseDay(openDay.day));
     const items = Agenda.on(openDay.day);
     const open = items.filter((i) => !i.done).length;
-    // agenda.json is there but cannot be read (C-23): not an empty day.
+    // agenda.json is there but cannot be read: not an empty day.
     const unreadable = Agenda.unreadable();
     count.classList.toggle("error", !!countNote || unreadable);
     count.textContent = countNote || (unreadable
@@ -572,7 +572,7 @@ function buildAgenda(openDay: { day: string }) {
       await Agenda.put(item);
       closeEditor();
     } catch (err) {
-      // Nothing is lost: the editor stays open with what was typed (C-10).
+      // Nothing is lost: the editor stays open with what was typed.
       paintNote(agendaError(err));
     } finally {
       busy = false;
@@ -585,7 +585,7 @@ function buildAgenda(openDay: { day: string }) {
     void submit();
   });
   // Enter saves from either field, whatever the engine thinks of implicit
-  // submission with a time field in the form (island-ui#21).
+  // submission with a time field in the form.
   for (const field of [text, clock]) {
     field.addEventListener("keydown", (event) => {
       if (event.isComposing) return;
@@ -724,7 +724,7 @@ function buildWeather(openSettings: (tab: string) => void) {
   const range = h("span", { class: "wx-range" });
   const extra = h("span", { class: "wx-extra" });
   const hours = h("div", { class: "wx-hours" });
-  // Metric only (°C, km/h): said where the source is credited (dashboard#22).
+  // Metric only (°C, km/h): said where the source is credited.
   const data = h("div", { class: "wx", hidden: true },
     art,
     h("div", { class: "wx-main" }, temp, condition, h("span", { class: "wx-meta" }, h("span", {}, place, range), extra)),
@@ -783,7 +783,7 @@ const SYSTEM_GAP_MS = 5_000;
 function buildSystem() {
   const gauge = (name: string, cls: string) => {
     // The ring takes its colour from the gauge, so the gauge's "hot" can change
-    // it (the class on the ring itself used to pin it, dashboard#4).
+    // it (the class on the ring itself used to pin it).
     const g = ring(56, 6, "sys-ring");
     const value = h("strong", { class: "sys-value", text: "—" });
     const sub = h("span", { class: "sys-sub" });
@@ -818,7 +818,7 @@ function buildSystem() {
   line.setAttribute("class", "sys-spark-line");
   spark.append(area, line);
   // The latest reading, as a dot at the right end: there from the first reading
-  // on, when a single point draws no line yet (dashboard#24).
+  // on, when a single point draws no line yet.
   const now = h("span", { class: "sys-spark-now", hidden: true });
   const sparkBox = h("div", { class: "sys-spark-box" }, spark, now);
   const sparkLabel = h("span", { class: "sys-spark-label", text: t("w.sys.spark") });
@@ -913,7 +913,7 @@ export function buildWidgets(view: "overview" | "empty", openSettings: (tab: str
   // The same picture, blurred, behind the whole card.
   const backdrop = h("img", { class: "media-backdrop", alt: "", "aria-hidden": "true", hidden: true });
   artwork.addEventListener("error", () => { artwork.hidden = true; backdrop.hidden = true; });
-  // A note while nothing plays; the bars only move to a track (dashboard#20).
+  // A note while nothing plays; the bars only move to a track.
   const noteIcon = icon(LINE_ICONS.music, 18);
   noteIcon.classList.add("media-note");
   const cover = h("div", { class: "media-cover", "aria-hidden": "true" }, artwork, equalizer, noteIcon);
@@ -1089,7 +1089,7 @@ export function buildWidgets(view: "overview" | "empty", openSettings: (tab: str
   const seek = (ms: number) => {
     if (!snapshot || !currentMedia?.canSeek || !Number.isFinite(ms)) return;
     // Whole milliseconds: a click lands between them, and Rust reads the
-    // position as an integer — a fraction was refused outright (shell-widgets#1).
+    // position as an integer — a fraction was refused outright.
     const target = Math.round(Math.max(0, Math.min(snapshot.duration - 1_000, ms)));
     snapshot = { ...snapshot, position: target, at: Date.now() };
     drawProgress();
@@ -1219,7 +1219,7 @@ export function buildWidgets(view: "overview" | "empty", openSettings: (tab: str
     focus.refresh(shown && page() === "media");
     drawProgress();
     if (!shown) return;
-    // An agenda.json that could not be read is asked for again while its card shows (C-23).
+    // An agenda.json that could not be read is asked for again while its card shows.
     if (page() === "agenda") Agenda.recheck();
     if (wake === undefined) {
       wake = window.setTimeout(() => {

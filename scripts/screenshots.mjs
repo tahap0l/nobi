@@ -70,6 +70,9 @@ const SHOTS = [
   { name: "critical", path: "?demo=critical", size: ISLAND, site: true },
   { name: "package", path: "?demo=package", size: ISLAND, site: true },
   { name: "mcp", path: "?demo=mcp", size: ISLAND },
+  // A delete whose files are kept, and the page that puts them back.
+  { name: "delete", path: "?demo=delete&theme=lion", size: ISLAND, site: true },
+  { name: "restore", path: "?demo=session&deleted&turn&theme=lion", size: ISLAND, site: true },
   { name: "low", path: "?demo=low", size: ISLAND },
   { name: "overview", path: "?demo=overview", size: HERO },
   { name: "idle-island", path: "?demo=overview&theme=wolf&media=art", size: HERO, site: true },
@@ -79,6 +82,9 @@ const SHOTS = [
   { name: "activities", path: "?demo=activities", size: { width: 720, height: 210 }, motion: true },
   { name: "reactions", path: "?demo=reactions", size: { width: 720, height: 210 }, motion: true },
   { name: "session", path: "?demo=session&theme=vancat", size: ISLAND, site: true },
+  // Written to while it works, and something it read gives it orders.
+  { name: "told", path: "?demo=session&told&theme=fox", size: ISLAND, site: true },
+  { name: "trap", path: "?demo=session&trap&theme=kangal", size: ISLAND, site: true },
   // Four languages at once, so it is one picture whatever the README's language.
   { name: "languages", path: "?demo=languages", size: { width: 1440, height: 730 }, once: true },
   { name: "question", path: "?demo=question&theme=fox", size: ISLAND, site: true },

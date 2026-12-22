@@ -36,13 +36,13 @@ export interface CardText {
 
 export type CardOp = CardRect | CardText;
 
-export interface CardTile {
+interface CardTile {
   n: number;
   label: string;
   tone?: "ok" | "bad";
 }
 
-export interface CardDay {
+interface CardDay {
   n: number;
   /** The weekday's short name. */
   label: string;

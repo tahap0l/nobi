@@ -5,10 +5,12 @@
 // Permission requests queue up instead of bouncing to the terminal.
 
 import { ACTIVITY_LINGERS_MS } from "./activity";
+import type { Answer } from "./answer";
+import type { Circle, Rounds } from "./circles";
 import type { OwlMood } from "../baykus/owl";
 import type { Activity } from "../baykus/props";
 import type { HandBackPlace } from "../i18n/island";
-import type { HookConnections, QuietReason, RiskAssessment, RiskLevel } from "./bridge";
+import type { DeletedFiles, HookConnections, KeptNote, QuietReason, RiskAssessment, RiskLevel } from "./bridge";
 import { DEFAULT_SETTINGS, type Settings } from "./settings-model";
 import type { Tick } from "./edit-ticker";
 import type { PlanLimits } from "./limits";
@@ -36,6 +38,20 @@ export interface Step {
   text: string;
   /** More about it, on hover. */
   title?: string;
+  /** How risky the call was, from HIGH on: the timeline marks it. */
+  level?: RiskLevel;
+}
+
+/** Text that gives an agent orders, in something it read (trap.rs). */
+export interface Trap {
+  /** Stands for the text, whichever session reads it. */
+  id: string;
+  /** `hidden`: written in characters that draw nothing. */
+  kind: "orders" | "hidden";
+  /** The words themselves, on one line. */
+  excerpt: string;
+  /** What it read, as the timeline names it. */
+  where: string;
 }
 
 export interface Session {
@@ -73,6 +89,12 @@ export interface Session {
   approved: number;
   denied: number;
   automatic: number;
+  /** Commands, edits and requests to other services that ran with nobody asked (brake.rs). */
+  unasked: number;
+  /** Files its commands deleted, as far as Nobi keeps them (undo.rs). */
+  deleted: number;
+  /** Those deletes, newest first (kept short). */
+  deletes: SessionDelete[];
   /** Files changed this session, newest first (kept short). */
   changes: FileChange[];
   usage: SessionUsage | null;
@@ -80,6 +102,26 @@ export interface Session {
   turn: Turn;
   /** What the last finished turn did; null while one runs, or when it did nothing to count. */
   lastTurn: TurnSummary | null;
+  /** What the agent said at the end of it; null while one runs, or when it said nothing. */
+  answer: Answer | null;
+  /** The git branch its folder is on, "" outside a repository. */
+  branch: string;
+  /** Its agent's hooks take what the user tells it from here (tell.rs). */
+  hears: boolean;
+  /** What the user wrote to it and it hasn't read yet, oldest first. */
+  told: { id: number; text: string }[];
+  /** What stands in the box on its page. */
+  draft: string;
+  /** The user stopped it, and it hasn't stopped yet. */
+  stopping: boolean;
+  /** Its last turn was ended from here: the agent's own word that it ended is no news. */
+  stopped: boolean;
+  /** Texts that gave its agent orders, newest first, until the user calls them fine. */
+  traps: Trap[];
+  /** It goes around in circles, until it finds a way out or the user has seen it. */
+  circle: Circle | null;
+  /** What each of its agents did this turn: "" is its own, the others its subagents. */
+  rounds: Map<string, Rounds>;
 }
 
 /** What identifies the tool call behind a request, to recognise the event that resolves it. */
@@ -112,6 +154,25 @@ export interface FileChange {
   last?: { added: number; removed: number };
 }
 
+/** What a command of the session deleted, and what came of taking it back. */
+export interface SessionDelete {
+  id: string;
+  /** What it named: a file or a folder, and how many more. */
+  name: string;
+  command: string;
+  files: number;
+  /** It deleted none of them: git threw away the changes in them. */
+  changes: boolean;
+  /**
+   * `asked`: Rust is at it. `back`: all of it is there again. `part`: `left`
+   * files have something else in their place and are still kept. `gone`: no
+   * longer kept.
+   */
+  state: "kept" | "asked" | "back" | "part" | "gone" | "failed";
+  back: number;
+  left: number;
+}
+
 /** What Claude Code's status line last said about a session. */
 export interface SessionUsage {
   model: string;
@@ -120,8 +181,6 @@ export interface SessionUsage {
   costUsd: number | null;
   at: number;
 }
-
-export type { LimitWindow, PlanLimits } from "./limits";
 
 export interface Approval {
   /** A permission request, or one of Claude's own questions or plans. */
@@ -134,9 +193,16 @@ export interface Approval {
   risk: RiskAssessment;
   /** Why the rules sent it to a person (a rule wanting to allow, a strict project…). */
   note: string | null;
+  /** Whether what it deletes is kept; null when it deletes nothing Nobi can name. */
+  keeps: KeptNote | null;
   policy: "trusted" | "normal" | "strict";
   /** Whether "don't ask again in this session" can take effect, as Rust decided. */
   grantable: boolean;
+  /**
+   * Nobody else asks about it: the agent has no question of its own, and its hook
+   * waits for the island. Without an answer the call isn't run.
+   */
+  hereOnly: boolean;
   /** Lives and dies with the card, so nothing is kept for answered requests. */
   signature: CallSignature;
   receivedAt: number;
@@ -152,24 +218,24 @@ export interface Approval {
 
 export type FlashTone = "ok" | "warn" | "error" | "info";
 
-export interface Flash {
+interface Flash {
   text: string;
   tone: FlashTone;
   until: number;
 }
-
-export { DEFAULT_SETTINGS };
 
 /** Matches the Rust side: the relay waits 110 s, Rust answers within 108 s. */
 export const DECISION_WINDOW_MS = 108_000;
 /** More than this many waiting requests and the rest go straight to the terminal. */
 export const MAX_QUEUE = 6;
 /** Files kept per session in the change list. */
-export const MAX_CHANGES = 12;
+const MAX_CHANGES = 12;
+/** Deletes shown per session; Settings, History has them all. */
+const MAX_DELETES = 4;
 const MAX_STEPS = 40;
 
 /** How long a session's "finished" or "error" shows on the mascot. */
-export const MOOD_FLASH_MS = 6_000;
+const MOOD_FLASH_MS = 6_000;
 /**
  * A working, thinking or waiting session with no event for this long no longer
  * keeps the mascot busy (the overview calls it "no recent events"): a closed
@@ -177,7 +243,7 @@ export const MOOD_FLASH_MS = 6_000;
  */
 export const SESSION_QUIET_MS = 3 * 60_000;
 /** Calm for this long and the mascot falls asleep (the frame loop then stops). */
-export const IDLE_SLEEP_MS = 180_000;
+const IDLE_SLEEP_MS = 180_000;
 
 const ACCENTS = ["#60A5FA", "#34D399", "#F472B6", "#FBBF24", "#A78BFA", "#22D3EE", "#FB923C", "#A3E635"];
 
@@ -190,7 +256,7 @@ export function needsHold(level: RiskLevel): boolean {
 /**
  * Whether a waiting request is low risk in every sense: as the engine scored it
  * and as the rules left it. Only these may go through the allow hotkey or a
- * batch click (Rust checks the same, C-2); a batch takes fewer (`isBatchable`).
+ * batch click (Rust checks the same); a batch takes fewer (`isBatchable`).
  */
 export function isPlainLow(a: Approval): boolean {
   return a.kind === "permission" && a.risk.level === "low" && (a.risk.engineLevel ?? a.risk.level) === "low";
@@ -208,7 +274,7 @@ export function isBatchable(a: Approval): boolean {
 }
 
 /**
- * A request this island cannot allow at all (D23, C-25): it needs a hold, and
+ * A request this island cannot allow at all: it needs a hold, and
  * the platform cannot vouch for one. Rust refuses any allow for it with
  * `terminal_only`; the card offers the hand-off and Deny instead.
  */
@@ -218,11 +284,13 @@ export function terminalOnly(a: Approval): boolean {
 
 /**
  * Where a request goes when the island hands it back: Cursor shows its own
- * prompt (the relay answers "ask", D3), a session of the Claude desktop app
- * asks in the app's window, anything else in its terminal. The card's button
- * and the note the hand-off leaves on the session both follow this.
+ * prompt (the relay answers "ask"), a session of the Claude desktop app
+ * asks in the app's window, anything else in its terminal — or nowhere, when only
+ * the island asks. The card's button and the note the hand-off leaves on the
+ * session both follow this.
  */
-export function handBackTo(s: Session | undefined): HandBackPlace {
+export function handBackTo(s: Session | undefined, a?: Approval): HandBackPlace {
+  if (a?.hereOnly) return "nowhere";
   if (s?.agent === "Cursor") return "cursor";
   if (s?.terminal === "Claude") return "app";
   return "terminal";
@@ -261,7 +329,7 @@ export function sessionName(from: NameSource, generic: string): string {
 /**
  * Whether the island shows session `id`'s news right now, so that a desktop
  * notification about it would only say it twice. Only the open island counts
- * — the compact pill never does (D4) — and only on the session list or that
+ * — the compact pill never does — and only on the session list or that
  * session's own page: the assistant, the agenda and widgets, the greeting,
  * the recap and an approval card (it shows its own request alone) do not.
  */
@@ -297,8 +365,8 @@ class AppState {
   version = "";
   /**
    * Whether this platform can vouch that a hold on Allow was a hand (boot's
-   * `holdApprovals`, C-25). Where it cannot — Linux, where a program can click
-   * through the real mouse (D23) — a request that needs a hold (HIGH, CRITICAL)
+   * `holdApprovals`). Where it cannot — Linux, where a program can click
+   * through the real mouse — a request that needs a hold (HIGH, CRITICAL)
    * offers no Allow on the island: it is decided where the hand-off sends it.
    */
   holdApprovals = true;
@@ -370,10 +438,24 @@ class AppState {
         approved: 0,
         denied: 0,
         automatic: 0,
+        unasked: 0,
+        deleted: 0,
+        deletes: [],
         changes: [],
         usage: null,
-        turn: startTurn({ tools: 0, approved: 0, denied: 0, automatic: 0 }, now),
-        lastTurn: null, activity: null,
+        turn: startTurn({ tools: 0, approved: 0, denied: 0, automatic: 0, unasked: 0, deleted: 0 }, now),
+        lastTurn: null,
+        activity: null,
+        answer: null,
+        branch: "",
+        hears: false,
+        told: [],
+        draft: "",
+        stopping: false,
+        stopped: false,
+        traps: [],
+        circle: null,
+        rounds: new Map(),
       };
       this.sessions.push(s);
     }
@@ -389,10 +471,10 @@ class AppState {
     s.stateSince = Date.now();
   }
 
-  step(s: Session, text: string) {
+  step(s: Session, text: string, level?: RiskLevel) {
     const t = text.replace(/\s+/g, " ").trim();
     if (!t) return;
-    s.steps.push({ t: Date.now(), text: t });
+    s.steps.push({ t: Date.now(), text: t, ...(level && needsHold(level) ? { level } : {}) });
     if (s.steps.length > MAX_STEPS) s.steps.shift();
   }
 
@@ -441,6 +523,19 @@ class AppState {
     }
     noteChange(s.turn, c.key ?? c.file, c.added, c.removed);
     s.changes = [c, ...s.changes.filter((x) => x.file !== c.file)].slice(0, MAX_CHANGES);
+  }
+
+  /** Records what a command of the session deleted, newest first. */
+  addDelete(s: Session, d: DeletedFiles) {
+    const others = d.names.length - 1 + d.more;
+    const name = others > 0 ? `${d.names[0]} +${others}` : (d.names[0] ?? "");
+    const changes = d.changes === d.files;
+    s.deleted += d.files - d.changes;
+    s.deletes = [
+      { id: d.id, name, command: d.command, files: d.files, changes, state: "kept" as const, back: 0, left: 0 },
+      ...s.deletes.filter((x) => x.id !== d.id),
+    ].slice(0, MAX_DELETES);
+    return name;
   }
 
   /**

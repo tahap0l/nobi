@@ -14,7 +14,7 @@ import { t, type MsgKey } from "./i18n";
 import type { TabId } from "./nav";
 
 /** A row on a card: its label and the hint under it. */
-export interface IndexRow {
+interface IndexRow {
   label: MsgKey;
   hint?: MsgKey;
 }
@@ -31,7 +31,7 @@ const SOUND_ROWS: readonly IndexRow[] = (
   ["approval", "danger", "finish", "error", "focus", "reminder", "hoot", "allow", "deny", "peek", "open", "close", "blip", "tick", "poke", "dizzy"] as const
 ).map((n) => ({ label: `snd.${n}`, hint: `snd.${n}Desc` }) as IndexRow);
 
-const HOTKEY_ROWS: readonly IndexRow[] = (["toggle", "assistant", "deny", "allow", "dnd"] as const).map(
+const HOTKEY_ROWS: readonly IndexRow[] = (["toggle", "assistant", "deny", "allow", "stop", "dnd"] as const).map(
   (n) => ({ label: `hk.${n}`, hint: `hk.${n}Desc` }) as IndexRow,
 );
 
@@ -95,7 +95,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   { tab: "chatgpt", title: "agents.codex", desc: "agents.codexDesc" },
   { tab: "chatgpt", title: "agents.web.title", desc: "agents.web.desc" },
 
-  // Cursor, the agents that are only shown, and any other tool
+  // Cursor, the other agents, and any other tool
   { tab: "ajanlar", title: "agents.cursor", desc: "agents.intro" },
   { tab: "ajanlar", title: "agents.gemini", desc: "agents.geminiDesc" },
   { tab: "ajanlar", title: "agents.qwen", desc: "agents.qwenDesc" },
@@ -116,6 +116,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   { tab: "prompts", title: "prompts.privacyTitle" },
 
   // Safety
+  { tab: "guvenlik", title: "guv.brakeTitle", desc: "guv.brakeDesc" },
   { tab: "guvenlik", title: "guv.ceilingTitle", desc: "guv.ceilingDesc" },
   {
     tab: "guvenlik",
@@ -146,6 +147,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
 
   // Rules
   { tab: "kurallar", title: "rules.title", desc: "rules.cardDesc", rows: [{ label: "rules.templatesTitle" }] },
+  { tab: "kurallar", title: "sug.title", desc: "sug.desc" },
   { tab: "kurallar", title: "proj.title", desc: "proj.desc" },
   { tab: "kurallar", title: "reasons.title", desc: "reasons.desc" },
 
@@ -175,6 +177,12 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   },
 
   // History
+  {
+    tab: "gecmis",
+    title: "del.title",
+    desc: "del.desc",
+    rows: [{ label: "del.days", hint: "del.daysHint" }],
+  },
   {
     tab: "gecmis",
     title: "hist.recording",
@@ -258,7 +266,7 @@ export interface TabText {
   subtitle: string;
 }
 
-export type HitKind = "tab" | "card" | "row";
+type HitKind = "tab" | "card" | "row";
 
 export interface Hit {
   kind: HitKind;

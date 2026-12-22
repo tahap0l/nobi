@@ -19,7 +19,7 @@ const SOURCE = {
   guvenlik: ["guvenlik.ts", "../phone.ts"],
   kurallar: "kurallar.ts",
   bildirimler: "bildirimler.ts",
-  gecmis: "gecmis.ts",
+  gecmis: ["gecmis.ts", "../deletes.ts"],
   hakkinda: "hakkinda.ts",
 };
 const source = (tab) =>

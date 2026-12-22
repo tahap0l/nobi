@@ -116,6 +116,8 @@ pub struct Hotkeys {
     pub dnd: String,
     /// Open the assistant (and hand it the keyboard).
     pub assistant: String,
+    /// Stop every agent that is working.
+    pub stop: String,
 }
 
 impl Default for Hotkeys {
@@ -127,6 +129,7 @@ impl Default for Hotkeys {
             allow: String::new(),
             dnd: String::new(),
             assistant: "Ctrl+Alt+Space".into(),
+            stop: String::new(),
         }
     }
 }
@@ -144,6 +147,10 @@ pub const ISLAND_MASCOT_SIZE: (u32, u32) = (80, 130);
 /// `HOLD_CRITICAL_MAX_MS`.
 pub const HOLD_MS: (u32, u32) = (400, 10_000);
 pub const HOLD_CRITICAL_MAX_MS: u32 = 20_000;
+/// Where the brake may stand, strictest first.
+pub const BRAKE: &[&str] = &["high", "critical", "off"];
+/// The days what a command deleted may be kept for (`undo`); 0 is not at all.
+pub const UNDO_DAYS: &[u32] = &[0, 1, 7, 30];
 /// How long a request waits here before the phone hears of it, seconds. Not
 /// longer: a request lives 108 seconds, and the phone needs most of them.
 pub const PHONE_AFTER_SECS: (u32, u32) = (5, 60);
@@ -225,6 +232,15 @@ pub struct Settings {
     pub hold_ms: u32,
     /// …and for a critical one.
     pub hold_critical_ms: u32,
+    /// The lowest level at which Claude Code is to ask about what it would run
+    /// on its own (auto mode, its allow list): "high", "critical" or "off"
+    /// (`brake`).
+    pub brake: String,
+    /// The same where the user told Claude Code never to ask.
+    pub brake_bypass: String,
+    /// Days to keep what an agent's command deletes, so that it can be put back
+    /// (`undo`); 0 keeps nothing.
+    pub undo_days: u32,
     /// Approvals must come from a physical mouse click; synthesised input
     /// (SendInput, UI Automation) is refused. Off only for accessibility tools.
     pub input_guard: bool,
@@ -324,6 +340,9 @@ impl Default for Settings {
 
             hold_ms: 1200,
             hold_critical_ms: 2400,
+            brake: "high".into(),
+            brake_bypass: "critical".into(),
+            undo_days: 7,
             input_guard: true,
             update_notify: false,
             package_check: false,
@@ -355,8 +374,8 @@ impl Default for Settings {
     }
 }
 
-/// Risk categories Nobi named for itself before 3.0, as Nöbetçi, with their
-/// names since: a file from then keeps them off under the new names.
+/// The risk categories that guard Nobi itself, by their names before 3.0 and
+/// since: a file from then keeps them off under the new names.
 const RENAMED_CATEGORIES: &[(&str, &str)] =
     &[("nobetci_self", "nobi_self"), ("nobetci_unhook", "nobi_unhook"), ("nobetci_kill", "nobi_kill")];
 
@@ -380,6 +399,14 @@ impl Settings {
         self.hold_ms = self.hold_ms.clamp(HOLD_MS.0, HOLD_MS.1);
         self.phone_after_secs = self.phone_after_secs.clamp(PHONE_AFTER_SECS.0, PHONE_AFTER_SECS.1);
         self.hold_critical_ms = self.hold_critical_ms.clamp(self.hold_ms, HOLD_CRITICAL_MAX_MS);
+        // A brake that can't be read is the one a new install has, never none.
+        for (value, default) in [(&mut self.brake, d.brake), (&mut self.brake_bypass, d.brake_bypass)] {
+            let word = value.trim().to_ascii_lowercase();
+            *value = if BRAKE.contains(&word.as_str()) { word } else { default };
+        }
+        if !UNDO_DAYS.contains(&self.undo_days) {
+            self.undo_days = d.undo_days;
+        }
         // Read in any case and spacing, and failing closed: a limit spelled any
         // other way ("off", "never", "", "high") approves nothing on its own,
         // as one that can't be read at all does (`salvage`). The default for a
@@ -1313,6 +1340,30 @@ pub(crate) fn take_loose() -> Vec<String> {
 
 /// Writes a whole file only the user can read (0600 on Unix), flushed to disk.
 pub(crate) fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    write_as_private(path, bytes)?.sync_all()
+}
+
+/// Puts `bytes` in the place of a private file, or leaves the file as it was: whoever
+/// reads it meanwhile finds one or the other, whole.
+pub(crate) fn replace_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    if let Some(dir) = path.parent() {
+        private_dir(dir)?;
+    }
+    let fresh = path.with_extension("json.tmp");
+    let written = write_private(&fresh, bytes).and_then(|()| std::fs::rename(&fresh, path));
+    if written.is_err() {
+        let _ = std::fs::remove_file(&fresh);
+    }
+    written
+}
+
+/// `write_private` without the wait for the disk, where something waits for it
+/// and a power cut would only lose a list of files (undo.rs).
+pub(crate) fn write_private_quick(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    write_as_private(path, bytes).map(drop)
+}
+
+fn write_as_private(path: &Path, bytes: &[u8]) -> std::io::Result<std::fs::File> {
     let mut options = std::fs::OpenOptions::new();
     options.write(true).create(true).truncate(true);
     #[cfg(unix)]
@@ -1322,7 +1373,7 @@ pub(crate) fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     }
     let mut file = options.open(path)?;
     file.write_all(bytes)?;
-    file.sync_all()
+    Ok(file)
 }
 
 /// Like `write_private`, but never over an existing file: `path` when it is
@@ -1449,7 +1500,7 @@ mod tests {
             disabled_categories: ids.iter().map(|id| id.to_string()).collect(),
             ..Settings::default()
         };
-        // Before 3.0 the three that guard Nobi itself had Nöbetçi's name; a
+        // Before 3.0 the three that guard Nobi itself had other names; a
         // locked one can't be off; each id once, in the order given.
         let s = list(&["truncated", "nobetci_self", "nobi_self", "network", "nobetci_kill", "nobetci_unhook"]);
         assert_eq!(s.sanitized().disabled_categories, ["nobi_self", "network", "nobi_kill", "nobi_unhook"]);
@@ -1471,6 +1522,26 @@ mod tests {
         assert_eq!(limit("Medium "), "medium");
         assert_eq!(limit("medium"), "medium");
         assert_eq!(Settings::default().sanitized().auto_allow_max, "low", "a new install keeps its default");
+    }
+
+    /// A brake that can't be read stands where a new install has it: only the
+    /// word itself takes it off.
+    #[test]
+    fn an_unknown_brake_is_on() {
+        let read = |v: &str| {
+            let s = Settings { brake: v.into(), brake_bypass: v.into(), ..Settings::default() }.sanitized();
+            (s.brake, s.brake_bypass)
+        };
+        let both = |a: &str, b: &str| (a.to_string(), b.to_string());
+        for odd in ["", "none", "low", "medium", "yes", "hi gh"] {
+            assert_eq!(read(odd), both("high", "critical"), "{odd:?}");
+        }
+        assert_eq!(read(" OFF "), both("off", "off"));
+        assert_eq!(read("High"), both("high", "high"));
+        assert_eq!(read("critical"), both("critical", "critical"));
+        // A file from before there was a brake.
+        let old: Settings = serde_json::from_str(r#"{"holdMs":1200}"#).unwrap();
+        assert_eq!((old.brake, old.brake_bypass), both("high", "critical"));
     }
 
     /// A file that means "off" in its own words keeps a trusted project from
@@ -1516,7 +1587,7 @@ mod tests {
 
     #[test]
     fn folder_paths_lose_the_quotes_and_spaces_around_them() {
-        // settings-tabs#11: an import or a hand-edited file, cleaned the way the
+        // An import or a hand-edited file, cleaned the way the
         // settings window cleans what is typed (kurallar.ts cleanPath).
         let paths = [
             "\"C:\\work\\prod\"",
@@ -1758,7 +1829,7 @@ mod tests {
         loaded
     }
 
-    /// hooks-settings#1: a broken field in a deny rule or a strict project
+    /// A broken field in a deny rule or a strict project
     /// costs that field, not the rule — the file's restrictions stay in force.
     #[test]
     fn a_restriction_with_a_broken_note_still_restricts() {
@@ -1795,7 +1866,7 @@ mod tests {
         assert_eq!(decide(s, "/work/api", "ls"), Outcome::Allow, "trusted, as the file meant");
     }
 
-    /// hooks-settings#1: a rule or project that cannot be kept turns off what
+    /// A rule or project that cannot be kept turns off what
     /// could let its requests through instead: allow and lower-to-LOW rules,
     /// and trust.
     #[test]

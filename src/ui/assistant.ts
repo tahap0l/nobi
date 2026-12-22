@@ -36,7 +36,7 @@ export interface AssistantActions {
 }
 
 /** Every place a prompt can go. Rust has the matching table of addresses. */
-export const ASSISTANT_TARGETS = [
+const ASSISTANT_TARGETS = [
   { id: "here", label: "" },
   { id: "code", label: "Claude Code" },
   { id: "chatgpt", label: "ChatGPT" },
@@ -48,8 +48,6 @@ export const ASSISTANT_TARGETS = [
   { id: "deepseek", label: "DeepSeek" },
   { id: "mistral", label: "Le Chat" },
 ] as const;
-
-export type AssistantTarget = (typeof ASSISTANT_TARGETS)[number]["id"];
 
 /** What a command says: a plain string when it did what was asked. */
 type Said = string | { text: string; failed: true };
@@ -63,7 +61,7 @@ export interface Command {
 
 /**
  * /play, /next, /prev. Typed by the user, so they work with the music card off
- * too (`explicit`, C-19): Rust still only talks to a player that is already
+ * too (`explicit`): Rust still only talks to a player that is already
  * running and never starts one, so with none open the answer says so.
  */
 async function media(action: "toggle" | "next" | "previous"): Promise<Said> {
@@ -74,7 +72,7 @@ async function media(action: "toggle" | "next" | "previous"): Promise<Said> {
   return ok ? t("as.mediaDone", { title: now.title }) : { text: t("as.mediaFailed"), failed: true };
 }
 
-/** An error as a sentence: never "Error: …" (dashboard#19). */
+/** An error as a sentence: never "Error: …". */
 function errorText(err: unknown): string {
   const text = (err instanceof Error ? err.message : String(err ?? "")).replace(/^Error:\s*/, "").trim();
   return text || t("as.failed");
@@ -102,7 +100,7 @@ const COMMANDS: Command[] = [
     hint: () => t("as.cmd.focus"),
     run: (arg) => {
       const minutes = Number.parseInt(arg, 10);
-      // Held to the same 5–180 minutes as the card and Settings (S-22).
+      // Held to the same 5–180 minutes as the card and Settings.
       const n = startFocusTimer(Number.isFinite(minutes) && minutes > 0 ? minutes : 25);
       return t("as.focusStarted", { n });
     },
@@ -128,7 +126,7 @@ function shown(c: Command): string {
 /**
  * A typed command name lower-cased both ways: by Turkish rules ("AYARLAR",
  * "İLERİ") and by the default ones ("SETTINGS", "PREVIOUS" — Turkish rules
- * would make their I a dotless ı). Either may match (island-ui#20).
+ * would make their I a dotless ı). Either may match.
  */
 function nameForms(typed: string): string[] {
   return [typed.toLocaleLowerCase("tr"), typed.toLowerCase().replace(/\u0307/g, "")];
@@ -402,7 +400,7 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
   /**
    * Puts `text` in the box the way typing would: the draft follows, so the next
    * sync does not put the old text back (a completed command, a hint picked, a
-   * prompt recalled with the arrows; island-ui#5).
+   * prompt recalled with the arrows).
    */
   const setInput = (text: string) => {
     input.value = draft = text;
@@ -607,7 +605,7 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
    */
   const submit = async (pressed = false) => {
     const text = input.value.trim();
-    // A draft nobody sees is never sent (C-20): a folded island may still hold
+    // A draft nobody sees is never sent: a folded island may still hold
     // the window's focus for a moment, and Enter meant for the terminal lands here.
     if (busy || !onScreen() || !(text || (pressed && isCode()))) return;
     if (text && history[history.length - 1] !== text) history.push(text);
@@ -757,7 +755,7 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
     }
   });
   // Esc anywhere in the assistant: first it closes the prompt library, then the
-  // assistant itself (dashboard#18).
+  // assistant itself.
   const escape = (e: KeyboardEvent) => {
     if (e.key !== "Escape" || e.isComposing || e.defaultPrevented) return;
     e.preventDefault();
@@ -770,7 +768,7 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
   };
   el.addEventListener("keydown", escape);
   // Esc while the assistant is up but nothing in it has the focus yet — just
-  // opened by its hotkey, the caret not in the box (C-20, live L-B test 11).
+  // opened by its hotkey, the caret not in the box.
   // A copy of the view built for another language has its own; this one goes
   // quiet with its element.
   document.addEventListener("keydown", (e) => {
@@ -799,7 +797,7 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
     el,
     // Measured: the view is as tall as what it shows, up to the panel's cap
     // (style.css), past which it scrolls — the Copy button and the end of an
-    // answer are never cut off (dashboard#10).
+    // answer are never cut off.
     height: () => HEADER_H + (el.offsetHeight || 220) + VIEW_GAP,
     sync() {
       // The platform is known only after boot, so this is checked here too.

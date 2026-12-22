@@ -5,7 +5,7 @@
 // Every string here comes from Claude: text nodes only, never innerHTML, and
 // what would hide or reorder something in it is marked (src/ui/reveal.ts).
 // "Approve plan" sends the plan back whole, so every character of it stays on
-// the card (island-ui#2). A plan can be as long as the relay forwards (64 KiB)
+// the card. A plan can be as long as the relay forwards (64 KiB)
 // and is read on the island's only thread: nothing here may take more than
 // linear time on any input — no search repeats one that already failed, and no
 // pattern can backtrack over a long run.
@@ -143,7 +143,7 @@ function linkAt(text: string, i: number, seen: Seen): { label: string; url: stri
 /**
  * A link is shown as its text and where it points — and its title, as written:
  * "Approve plan" sends the plan back whole, so nothing in it may be left off
- * the card (island-ui#2). Nothing on the card opens it.
+ * the card. Nothing on the card opens it.
  */
 function linkText(label: string, url: string, title = ""): Node[] {
   const nodes: Node[] = [];
@@ -360,7 +360,7 @@ export function planView(markdown: string): HTMLElement {
       for (; j < lines.length && !close.test(lines[j]); j++) body.push(lines[j]);
       const pre = h("pre", { class: "plan-code" }, revealed(body.join("\n")));
       // What follows the fence ("bash", or anything else written there) is part
-      // of the plan too: shown on the block, never dropped (island-ui#2).
+      // of the plan too: shown on the block, never dropped.
       const info = trimBlanks(line.slice(fence[1].length));
       const block = info
         ? h("div", { class: "plan-code-block" }, h("span", { class: "plan-code-info" }, revealed(info)), pre)
@@ -416,8 +416,8 @@ export function planView(markdown: string): HTMLElement {
       let j = i + 2;
       for (; j < lines.length && trimBlanks(lines[j]) && lines[j].includes("|"); j++) rows.push(cellsOf(lines[j]));
       // Every cell is shown, a row longer than the header's too: a cell left
-      // off would be plan text the card hides but "Approve plan" sends
-      // (island-ui#2). The header gets empty cells for the extra columns.
+      // off would be plan text the card hides but "Approve plan" sends.
+      // The header gets empty cells for the extra columns.
       let columns = head.length;
       for (const r of rows) columns = Math.max(columns, r.length);
       const fill = columns <= FILL_COLUMNS ? columns : 0;

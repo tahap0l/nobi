@@ -11,7 +11,7 @@
 // Dev URL switches: ?lang=tr|en (UI language), ?sys=tr|en (Windows language the
 // mock reports), ?fresh=1 (not onboarded yet: the wizard opens),
 // ?platform=macos|linux (the wording of another OS; on Linux the island also
-// approves no hold, D23). Failure switches, to see every error path without a
+// approves no hold). Failure switches, to see every error path without a
 // broken machine: ?relay=missing, ?previewError=1 (settings.json and the
 // agents' files are not valid JSON: the status says it can't tell whether the
 // hooks are there, as Rust's does, the island says so at start, and a preview
@@ -22,9 +22,9 @@
 // effect first and then fails to be written), ?autostartFail=1 (a
 // `settings-warning` after changing autostart), ?importBad=1, ?gitBash=1
 // (Windows: hooks written for Git Bash only), ?agentStale=codex,cursor (those
-// agents' entries still run Nöbetçi's relay, as after a move from Nöbetçi:
+// agents' entries still run an old relay, as after a move from 2.x:
 // out of date, with a warning on their tab in the sidebar), ?agentsLost=codex,cursor
-// (the move from Nöbetçi took those connections out, as its uninstaller does on
+// (the move from 2.x took those connections out, as its uninstaller does on
 // Windows: a notice on the Claude Code tab and on theirs until connected again).
 // ?histError=read|write: the history file can't be read (the page and the stats
 // say so, an export is refused) or the last decision couldn't be written.
@@ -49,6 +49,7 @@ import type {
   AgentHookStatus,
   AgentProvider,
   CategoryInfo,
+  DeletedFiles,
   Evaluation,
   HotkeyStatus,
   PhoneStatus,
@@ -79,6 +80,7 @@ import type {
   HookPreview,
   HookStatus,
   StatusLineOwner,
+  RuleSuggestion,
 } from "./api";
 import { validDayStarts } from "./days";
 
@@ -1065,7 +1067,7 @@ function evaluate(tool: string, input: Record<string, unknown>, cwd: string, s: 
     note = L(["Sıkı proje: risk bir seviye yükseltildi.", "Strict project: risk raised one level."]);
   }
   // The engine's own level, a strict project's bump included, before a rule
-  // re-scores it (rules.rs `engine_level`, C-2 / C-22).
+  // re-scores it (rules.rs `engine_level`).
   a.engineLevel = a.level;
   const cap = s.autoAllowMax === "low" ? 0 : s.autoAllowMax === "medium" ? 1 : -1;
   // As in Rust: what the engine itself found high or critical is never
@@ -1213,13 +1215,13 @@ const SAMPLES: [string, string, Record<string, unknown>, number][] = [
 /**
  * History as audit.rs stores it: finding labels in the language of the day the
  * entry was recorded (here: the language the window starts in), next to their
- * category ids (C-24) — except entries from before that, which have labels
- * only — and the engine's own level when a rule changed it (C-22). Nobi's
+ * category ids — except entries from before that, which have labels
+ * only — and the engine's own level when a rule changed it. Nobi's
  * notes stay bilingual until read.
  */
 type MockEntry = Omit<HistoryEntry, "message"> & { message: Pair | string };
 
-/** Entries older than this many days were "recorded before C-24": labels only. */
+/** Entries older than this many days were recorded before ids were kept: labels only. */
 const LABELS_ONLY_AFTER_DAYS = 20;
 
 /** `lang`: the language Claude wrote its question in (user data, like a real history's). */
@@ -1384,6 +1386,44 @@ function makeHistory(s: Settings, lang: Lang): MockEntry[] {
       ms: 0,
     },
   );
+  // What the brake did (brake.rs): a push auto mode would have made on its own,
+  // asked about and allowed; and one that ran where the user said never to ask.
+  const push = (extra: Partial<MockEntry> & Pick<MockEntry, "ts" | "id" | "decision" | "by">): MockEntry => ({
+    session: sessions[3],
+    project: "web-shop",
+    cwd: P.shop,
+    tool: "Bash",
+    kind: "command",
+    target: "git push --force-with-lease origin checkout",
+    level: "high",
+    labels: [ofRust("Zorla push: uzak geçmişi eziyor", "Force push: overwrites remote history", lang)],
+    categories: ["force_push"],
+    rule: "",
+    message: "",
+    ms: 0,
+    ...extra,
+  });
+  out.push(
+    push({ ts: ago(1, 12), id: "req-0128", decision: "allow", by: "user", ms: 6_300, stoppedIn: "auto" }),
+    push({
+      ts: ago(3, 40),
+      id: "req-0129",
+      decision: "deny",
+      by: "user",
+      ms: 9_100,
+      stoppedIn: "auto",
+      target: "git reset --hard origin/main",
+      labels: [
+        ofRust(
+          "Geri alınamaz git işlemi (yerel değişiklikler kaybolabilir)",
+          "Irreversible git operation (local changes may be lost)",
+          lang,
+        ),
+      ],
+      categories: ["git_destructive"],
+    }),
+    push({ ts: ago(28, 5), id: "req-0130", decision: "ran", by: "bypass" }),
+  );
   out.sort((x, y) => x.ts - y.ts);
   return out;
 }
@@ -1426,7 +1466,7 @@ function changes(diffText: string): boolean {
 function query(all: HistoryEntry[], f: AuditFilter): HistoryEntry[] {
   const text = fold((f.text ?? "").trim());
   const project = (f.project ?? "").trim().toLowerCase();
-  // A finding is found by its name in the UI language too (audit.rs, C-24).
+  // A finding is found by its name in the UI language too (audit.rs).
   const named = new Map(categories().map((c) => [c.id, fold(c.label)] as const));
   return all
     .filter(
@@ -1450,9 +1490,9 @@ function query(all: HistoryEntry[], f: AuditFilter): HistoryEntry[] {
 
 function stats(all: HistoryEntry[], days: number, dayStarts?: number[]): AuditStats {
   // Findings named in the UI language by their category where the entry kept
-  // it (as audit.rs does for C-24), else as recorded.
+  // it (as audit.rs does), else as recorded.
   const named = new Map(categories().map((c) => [c.id, c.label] as const));
-  // As audit.rs (C-18): the buckets are the local midnights the window sent,
+  // As audit.rs: the buckets are the local midnights the window sent,
   // when they are valid; otherwise days break at local midnight by today's UTC
   // offset. The labels are the last `days` calendar dates either way.
   const off = new Date().getTimezoneOffset() * 60_000;
@@ -1488,6 +1528,8 @@ function stats(all: HistoryEntry[], days: number, dayStarts?: number[]): AuditSt
     topLabels: [],
     days: rows,
     medianMs: 0,
+    stopped: 0,
+    ran: 0,
   };
   const projects = new Map<string, number>();
   const tools = new Map<string, number>();
@@ -1496,7 +1538,12 @@ function stats(all: HistoryEntry[], days: number, dayStarts?: number[]): AuditSt
   for (const e of all) {
     const idx = bucket(e.ts);
     if (idx < 0 || idx >= days) continue;
+    if (e.decision === "ran") {
+      s.ran++;
+      continue;
+    }
     s.total++;
+    if (e.stoppedIn) s.stopped++;
     if (e.decision === "allow") {
       s.allowed++;
       rows[idx].allow++;
@@ -1575,15 +1622,8 @@ function sanitize(x: Settings): Settings {
     s[key] = !model || model.length > 120 || /[\u0000-\u001f\u007f]/.test(model) ? DEFAULT_SETTINGS[key] : model;
   }
   s.hookEvents = s.hookEvents.filter((e) => (ALL_EVENTS as readonly string[]).includes(e));
-  // As Rust: an id from before 3.0 under its name since, no locked category, each id once.
-  const renamed: Record<string, string> = {
-    nobetci_self: "nobi_self",
-    nobetci_unhook: "nobi_unhook",
-    nobetci_kill: "nobi_kill",
-  };
-  s.disabledCategories = [
-    ...new Set(s.disabledCategories.map((id) => renamed[id] ?? id).filter((id) => !LOCKED.includes(id))),
-  ];
+  // As Rust: no locked category, each id once.
+  s.disabledCategories = [...new Set(s.disabledCategories.filter((id) => !LOCKED.includes(id)))];
   s.denyReasons = s.denyReasons.filter((d) => d.trim()).slice(0, 12);
   // As quiet.rs `normalized`: "HH:MM", "24:00" is midnight, an unreadable time is that end's default.
   s.quietFrom = quietTime(s.quietFrom) ?? DEFAULT_SETTINGS.quietFrom;
@@ -1601,6 +1641,21 @@ function quietTime(raw: unknown): string | null {
 }
 
 const delay = (ms: number) => new Promise((res) => window.setTimeout(res, ms));
+
+/** What the made-up history suggests (suggest.rs), `?suggest=0` for nothing. */
+let suggested: RuleSuggestion[] = (
+  [
+    ["Bash", "prefix", "npm run build", "/home/dev/shop", "allow", 23, ["npm run build", "npm run build -- --mode dev"]],
+    ["mcp__github__get_issue", "contains", "", "", "allow", 9, ['{"number":128}', '{"number":131}']],
+    ["Bash", "exact", "git push", "/home/dev/shop", "deny", 4, []],
+  ] as const
+).map(([tool, mode, pattern, project, action, times, examples]) => ({
+  id: `${tool} ${pattern}`,
+  rule: { id: "", enabled: true, name: pattern ? "" : tool, tool, mode, pattern, project, action, message: "" },
+  times,
+  examples: [...examples],
+}));
+if (new URLSearchParams(location.search).get("suggest") === "0") suggested = [];
 
 export async function createMockApi(): Promise<Api> {
   const q = new URLSearchParams(location.search);
@@ -1701,9 +1756,9 @@ export async function createMockApi(): Promise<Api> {
     pairing: phoneParam === "pairing" ? { bot: "my_nobi_bot", code: "482913", seconds: 300 } : null,
     trouble: phoneParam && !["on", "pairing"].includes(phoneParam) ? phoneParam : null,
   };
-  /** ?agentStale=codex,cursor,gemini,qwen: these agents' entries are out of date (Codex's and Cursor's run Nöbetçi's relay). */
+  /** ?agentStale=codex,cursor,gemini,qwen: these agents' entries are out of date (Codex's and Cursor's run an old relay). */
   const staleAgents = (q.get("agentStale") ?? "").split(",");
-  /** ?agentsLost=codex,cursor: the move from Nöbetçi took these connections out. */
+  /** ?agentsLost=codex,cursor: the move from 2.x took these connections out. */
   const lostAgents = (q.get("agentsLost") ?? "")
     .split(",")
     .filter((p): p is AgentProvider => p === "codex" || p === "cursor");
@@ -1781,8 +1836,10 @@ export async function createMockApi(): Promise<Api> {
       "SessionStart",
       "SessionEnd",
       "UserPromptSubmit",
+      "PermissionRequest",
       "PostToolUse",
       "PostToolUseFailure",
+      "Notification",
       "Stop",
       "SubagentStop",
       "PreCompact",
@@ -1794,6 +1851,7 @@ export async function createMockApi(): Promise<Api> {
       "SessionEnd",
       "UserPromptSubmit",
       "PreToolUse",
+      "PermissionRequest",
       "PostToolUse",
       "PostToolUseFailure",
       "PostCompact",
@@ -1822,15 +1880,15 @@ export async function createMockApi(): Promise<Api> {
       const signed = (sign: string, relay: string) => file(relay).map((line) => `${sign}${line}`);
       const stale = status.installed && status.stale;
       const body = stale
-        ? [...signed("-", "nobetci-hook"), ...(install ? signed("+", "nobi-hook") : [])]
+        ? [...signed("-", "old-hook"), ...(install ? signed("+", "nobi-hook") : [])]
         : signed(install === status.installed ? " " : install ? "+" : "-", "nobi-hook");
       return [`--- ${settingsPath}`, `+++ ${settingsPath} (Nobi)`, "@@ @@", ...body].join("\n");
     }
     const lines = [`--- ${settingsPath}`, `+++ ${settingsPath} (Nobi)`, "@@ hooks @@", '   "hooks": {'];
     for (const ev of AGENT_EVENTS[provider]) {
       const entry = (relay: string) => `     "${ev}": [{ "command": "${relay} ${provider} ${ev}" }],`;
-      // Out of date here means Nöbetçi's relay (?agentStale): its entry goes, ours comes.
-      const now = entry(status.installed && status.stale ? "nobetci-hook" : "nobi-hook");
+      // Out of date here means an old relay (?agentStale): its entry goes, ours comes.
+      const now = entry(status.installed && status.stale ? "old-hook" : "nobi-hook");
       if (status.installed && status.stale) {
         lines.push(`-${now.slice(1)}`);
         if (install) lines.push(`+${entry("nobi-hook").slice(1)}`);
@@ -1933,7 +1991,7 @@ export async function createMockApi(): Promise<Api> {
       { path: P.nobi, mode: "trusted", note: U(["Kendi projem", "My own project"]) },
       { path: P.infra, mode: "strict", note: U(["Üretim betikleri", "Production scripts"]) },
     ],
-    hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "Ctrl+Alt+M", assistant: "Ctrl+Alt+Space" },
+    hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "Ctrl+Alt+M", assistant: "Ctrl+Alt+Space", stop: "" },
     disabledCategories: ["network", "file_delete"],
   });
   let history = makeHistory(settings, lang0);
@@ -2021,8 +2079,84 @@ export async function createMockApi(): Promise<Api> {
     emit("update-state", standing);
   };
 
+  // ?deletes=none: nothing is kept; ?deletes=there: something else has a name by now.
+  const minutes = 60_000;
+  let deletes: DeletedFiles[] =
+    q.get("deletes") === "none"
+      ? []
+      : [
+          {
+            id: "19b-1",
+            at: Date.now() - 12 * minutes,
+            session: "s1",
+            project: "webshop",
+            command: "rm -rf src/legacy",
+            names: ["src/legacy"],
+            more: 0,
+            files: 14,
+            changes: 0,
+            bytes: 48_213,
+          },
+          {
+            id: "19b-2",
+            at: Date.now() - 3 * 60 * minutes,
+            session: "s2",
+            project: "nobi",
+            command: "rm notes.md todo.md .env.local && npm run build",
+            names: ["notes.md", "todo.md", ".env.local"],
+            more: 0,
+            files: 3,
+            changes: 0,
+            bytes: 2_310,
+          },
+          {
+            id: "19b-4",
+            at: Date.now() - 5 * 60 * minutes,
+            session: "s2",
+            project: "nobi",
+            command: "git fetch && git reset --hard origin/main",
+            names: ["src/ui/views.ts", "src/style.css", "docs/guide.md"],
+            more: 0,
+            files: 3,
+            changes: 3,
+            bytes: 131_072,
+          },
+          {
+            id: "19b-3",
+            at: Date.now() - 26 * 60 * minutes,
+            session: "s2",
+            project: "atlas-data",
+            command: "find data -name '*.parquet' -delete",
+            names: Array.from({ length: 20 }, (_, i) => `data/part-${i}.parquet`),
+            more: 61,
+            files: 81,
+            changes: 0,
+            bytes: 214_748_364,
+          },
+        ];
+
   const api: Api = {
     mock: true,
+    undoList: async () => {
+      await delay(30);
+      return clone(deletes);
+    },
+    undoRestore: async (id: string) => {
+      await delay(200);
+      const d = deletes.find((x) => x.id === id);
+      if (!d) throw new Error("undo_gone");
+      const left = q.get("deletes") === "there" ? 1 : 0;
+      const files = d.files - left;
+      deletes = deletes.filter((x) => x.id !== id);
+      if (left) deletes = [{ ...d, files: left, names: d.names.slice(0, 1), more: 0 }, ...deletes];
+      emit("undo-changed", null);
+      return { files, left };
+    },
+    undoForget: async (id: string | null) => {
+      await delay(40);
+      deletes = id === null ? [] : deletes.filter((x) => x.id !== id);
+      emit("undo-changed", null);
+    },
     buddyResetPosition: async () => null,
     onEvent: async <T>(name: string, handler: (payload: T) => void) => {
       const set = listeners.get(name) ?? new Set();
@@ -2043,7 +2177,7 @@ export async function createMockApi(): Promise<Api> {
       platform,
       fullscreenSupported: true,
       settingsLoadError: loadProblem(),
-      // D23 / C-25: the island approves no hold on Linux.
+      // The island approves no hold on Linux.
       holdApprovals: platform !== "linux",
     }),
     saveSettings: async (s: Settings) => {
@@ -2256,6 +2390,13 @@ export async function createMockApi(): Promise<Api> {
       return evaluate(tool, input, cwd, draft ?? settings);
     },
     riskCategories: async () => categories(),
+    ruleSuggestions: async () => {
+      await delay(40);
+      return clone(suggested.filter((x) => !settings.rules.some((r) => r.pattern === x.rule.pattern && r.tool === x.rule.tool)));
+    },
+    ruleSuggestionDrop: async (id: string) => {
+      suggested = suggested.filter((x) => x.id !== id);
+    },
     auditQuery: async (f: AuditFilter) => {
       await delay(40);
       // As audit.rs: an unreadable history is an empty page that says why.

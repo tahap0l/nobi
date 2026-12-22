@@ -5,9 +5,7 @@
 :root {
   color-scheme: dark;
   --bg: #070b14;
-  --bg-deep: #04070d;
   --panel: #0e1626;
-  --panel-2: #121c30;
   --line: rgba(170, 196, 230, .12);
   --line-2: rgba(170, 196, 230, .22);
   --text: #f1f5fb;

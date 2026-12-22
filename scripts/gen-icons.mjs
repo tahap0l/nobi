@@ -1,9 +1,9 @@
 // Draws the app's icons (src/baykus/app-icon.ts) with headless Edge or Chrome
 // from a running dev server, and packs them for each system:
 //
-//   src-tauri/icons/    32x32.png, 128x128.png, 128x128@2x.png and icon.png (Linux, the
-//                       readmes, the website and Settings), icon.ico (Windows and its
-//                       installer), icon.icns (macOS) and tray-template.png (the macOS menu bar)
+//   src-tauri/icons/    32x32.png, 128x128.png and 128x128@2x.png (Linux, the readmes,
+//                       the website and Settings), icon.ico (Windows and its installer),
+//                       icon.icns (macOS) and tray-template.png (the macOS menu bar)
 //   integrations/chatgpt-web/extension/icons/    the browser extension's
 //
 //   npm run dev                   # terminal 1
@@ -151,7 +151,6 @@ const files = [
   [icons, "32x32.png", png("win-32")],
   [icons, "128x128.png", png("win-128")],
   [icons, "128x128@2x.png", png("win-256")],
-  [icons, "icon.png", png("win-512")],
   [icons, "icon.ico", ico([32, 16, 20, 24, 40, 48, 64, 128, 256])],
   // What Apple's iconutil makes of an iconset: every size, plain and @2x. The two smallest are no
   // PNGs: macOS draws a PNG in a small slot (icp4, icp5) as noise. is32 to l8mk are the same two for

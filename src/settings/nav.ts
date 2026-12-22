@@ -43,13 +43,13 @@ export const app = {
   hookPath: "",
   systemLang: "en" as Lang,
   hooksLost: false,
-  /** Codex and Cursor connections the move from Nöbetçi took out (agent-state.ts `lostInMove`). */
+  /** Codex and Cursor connections the move from 2.x took out (agent-state.ts `lostInMove`). */
   agentsLost: [] as AgentProvider[],
   fullscreenSupported: true,
   /**
    * The island may approve HIGH and CRITICAL with a hold. Not on Linux, where a
    * program's fake click can't be told from a real one: there those requests
-   * are approved in the terminal (D23, C-25), and hold times do nothing.
+   * are approved in the terminal, and hold times do nothing.
    */
   holdApprovals: true,
 };

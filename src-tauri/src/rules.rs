@@ -56,7 +56,8 @@ pub struct Evaluation {
     pub note: Option<String>,
     /// What Claude is told on an automatic denial.
     pub message: Option<String>,
-    /// "trusted", "normal" or "strict" for the session's folder.
+    /// "trusted", "normal" or "strict" for the session's folder; "wary" while the
+    /// session has read text that gives it orders (`trap.rs`), whatever its folder is.
     pub policy: String,
     /// Whether "don't ask again in this session" could take effect for this
     /// request — what the card's checkbox follows, so it is never offered for a
@@ -71,6 +72,14 @@ pub struct Evaluation {
     /// pipe.rs stores exactly what this evaluation checked.
     #[serde(skip)]
     pub grant_place: String,
+    /// The rule that decided is one that always asks.
+    #[serde(skip)]
+    pub always_ask: bool,
+    /// The rule that decided says what it is about, rather than "everything":
+    /// what the brake goes by (brake.rs), which sees every call and not only
+    /// what an agent asks for.
+    #[serde(skip)]
+    pub by_pattern: bool,
 }
 
 /// "Don't ask again in this session", granted from the card. In memory only:
@@ -951,17 +960,26 @@ fn judge(
     let off: risk::Disabled = settings.disabled_categories.iter().cloned().collect();
     let mut a = risk::assess_at(req.tool, req.input, req.cwd, req.truncated, &off, folders);
     a.learn(learned);
-    let policy = policy_for_at(&settings.projects, req.cwd, folders.0)
-        .map(|p| p.mode.clone())
-        .unwrap_or_else(|| "normal".into());
+    let policy = if !off.contains(crate::trap::TRAP) && crate::trap::wary(req.session) {
+        "wary".to_string()
+    } else {
+        policy_for_at(&settings.projects, req.cwd, folders.0).map_or_else(|| "normal".into(), |p| p.mode.clone())
+    };
     let mut note: Option<String> = None;
 
-    if policy == "strict" {
+    if matches!(policy.as_str(), "strict" | "wary") {
         let raised = bump(a.level);
         if raised != a.level {
             a.level = raised;
-            note =
-                Some(pick("Strict project: risk raised one level.", "Sıkı proje: risk bir seviye yükseltildi.").into());
+            let why = if policy == "wary" {
+                pick(
+                    "This session read text that gives it orders: risk raised one level.",
+                    "Bu oturum kendisine emir veren bir metin okudu: risk bir seviye yükseltildi.",
+                )
+            } else {
+                pick("Strict project: risk raised one level.", "Sıkı proje: risk bir seviye yükseltildi.")
+            };
+            note = Some(why.into());
         }
     }
 
@@ -980,11 +998,25 @@ fn judge(
     let verdict = |outcome, by, rule: Option<String>, note: Option<String>, message: Option<String>, a: Assessment| {
         let grantable = a.level <= Level::Medium && may_auto_allow(a.level);
         let (policy, grant_place) = (policy.clone(), place.clone());
-        Evaluation { assessment: a, outcome, by, rule, note, message, policy, grantable, engine_level, grant_place }
+        Evaluation {
+            assessment: a,
+            outcome,
+            by,
+            rule,
+            note,
+            message,
+            policy,
+            grantable,
+            engine_level,
+            grant_place,
+            always_ask: false,
+            by_pattern: false,
+        }
     };
 
     if let Some((rule, passed)) = deciding_rule(&settings.rules, req, &a, folders.0) {
         let name = rule_name(rule);
+        let by_pattern = !rule.pattern.trim().is_empty();
         match rule.action.as_str() {
             "deny" => {
                 let message = if rule.message.trim().is_empty() {
@@ -1004,7 +1036,9 @@ fn judge(
                         None => why,
                     });
                 }
-                return verdict(Outcome::Deny, Some("rule"), Some(name), note, Some(message), a);
+                let mut e = verdict(Outcome::Deny, Some("rule"), Some(name), note, Some(message), a);
+                e.by_pattern = by_pattern;
+                return e;
             }
             "allow" => {
                 if may_auto_allow(a.level) {
@@ -1044,6 +1078,7 @@ fn judge(
                 // doesn't offer one that could never take effect.
                 let mut e = verdict(Outcome::Ask, None, Some(name), Some(why), None, a);
                 e.grantable = false;
+                (e.always_ask, e.by_pattern) = (true, by_pattern);
                 return e;
             }
             action => {
@@ -1116,7 +1151,7 @@ mod tests {
         json!({ "command": c })
     }
 
-    /// A Nöbetçi file switched the category off by its old name; read through
+    /// A file from before 3.0 has the category off by its old name; read through
     /// `sanitized`, as every load is, the engine still has it off.
     #[test]
     fn a_category_switched_off_before_the_rename_stays_off() {
@@ -1708,7 +1743,7 @@ mod tests {
 
     #[test]
     fn an_allow_rule_covers_one_command_in_powershell_and_zsh_too() {
-        // The review's cases (approval-safety#1): each runs a second command in
+        // The review's cases: each runs a second command in
         // PowerShell, fish or zsh, which the engine alone scores low.
         let s = npm_test_template();
         for (tool, chained) in [
@@ -2065,7 +2100,7 @@ mod tests {
 
     #[test]
     fn a_deny_rule_meets_the_other_spellings_os_spellings_lists() {
-        // approval-safety#3: Linux and macOS read leading slashes as one; Linux
+        // Linux and macOS read leading slashes as one; Linux
         // reaches / through a process's root, macOS keeps /etc in /private.
         let s = with_rule(for_writes(rule("/etc/*", "glob", "deny")));
         for path in [
@@ -2186,8 +2221,8 @@ mod tests {
         assert_eq!(long_name_spellings(r"C:\PROGRA~1\x", r"C:\Program Files\*"), [r"C:\Program Files\x"]);
         assert!(short_name("PROGRA~1").is_some_and(|s| s.fits("Program Files") && s.fits("ProgramData")));
         assert!(short_name("SETTIN~1.JSO").is_some_and(|s| s.fits("settings.json") && !s.fits("settings")));
-        assert!(short_name("NBETI~1").is_some_and(|s| !s.fits("Nöbetçi")));
-        assert!(short_name("N_BET_~1").is_some_and(|s| s.fits("Nöbetçi")));
+        assert!(short_name("GZETI~1").is_some_and(|s| !s.fits("Gözetçi")));
+        assert!(short_name("G_ZET_~1").is_some_and(|s| s.fits("Gözetçi")));
         for not_short in ["PROGRAM~1", "PROGRA~", "PROGRA~X", "~1", "A~1.JSON", "PRO*~1", "notes.txt"] {
             assert!(short_name(not_short).is_none(), "{not_short}");
         }
@@ -2545,7 +2580,7 @@ mod tests {
 
     #[test]
     fn a_trusted_project_asks_before_a_system_folder_however_it_is_spelled() {
-        // approval-safety#3, engine part: these were low with no finding, and a
+        // These were low with no finding, and a
         // trusted project let them through without a card.
         let trusted = |path: &str| Settings {
             projects: vec![ProjectPolicy { path: path.into(), mode: "trusted".into(), ..ProjectPolicy::default() }],

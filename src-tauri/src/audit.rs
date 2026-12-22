@@ -25,6 +25,10 @@ use serde::{Deserialize, Serialize};
 use crate::i18n::pick;
 use crate::risk::Level;
 
+/// The `decision` of what Claude Code ran without asking anybody (`brake.rs`):
+/// no request, and counted apart from them.
+pub const RAN: &str = "ran";
+
 /// Longest target kept per line; the card shows more, the history needs less.
 const MAX_TARGET: usize = 4000;
 
@@ -58,20 +62,26 @@ pub struct Entry {
     /// low, medium, high or critical: the level the request was decided at.
     pub level: String,
     /// The risk engine's own level (same values), present only when a user
-    /// rule re-scored the request to `level` (C-22).
+    /// rule re-scored the request to `level`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub engine_level: Option<String>,
     /// The findings as the card showed them, in the language of that moment.
     pub labels: Vec<String>,
     /// The findings' category ids (`risk_categories`), one per label and in
-    /// the same order (C-24). Absent in entries written before they were kept.
+    /// the same order. Absent in entries written before they were kept.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub categories: Vec<String>,
-    /// allow, deny or none (nobody decided here).
+    /// allow, deny or none (nobody decided here); `RAN` for what ran unasked.
     pub decision: String,
-    /// user, hotkey, batch, rule, trusted, session, timeout, terminal, paused,
-    /// busy, undelivered.
+    /// user, hotkey, batch, phone, rule, trusted, session, timeout, terminal,
+    /// paused, busy, undelivered, unattended (a script, with nobody to ask);
+    /// for what ran unasked how that came: auto,
+    /// bypass or listed (`brake::Mode::word`).
     pub by: String,
+    /// The mode it would have run in unasked, in the same words, when the brake
+    /// or a rule had Claude Code ask first.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub stopped_in: String,
     pub rule: String,
     pub message: String,
     /// Time from request to decision.
@@ -126,7 +136,7 @@ pub struct Filter {
     /// Free text, matched against target, project, tool, labels and rule.
     pub text: String,
     /// Minimum level: "", low, medium, high or critical — by the higher of
-    /// the decided level and the engine's own (C-22), so a rule that lowered
+    /// the decided level and the engine's own, so a rule that lowered
     /// a request never hides it from a level filter or an export.
     pub level: String,
     pub decision: String,
@@ -184,6 +194,11 @@ pub struct Stats {
     pub days: Vec<Day>,
     /// Median time a person took to decide, ms.
     pub median_ms: u64,
+    /// Requests that came only because the brake or a rule asked for them.
+    pub stopped: usize,
+    /// HIGH and CRITICAL calls that ran with nobody asked. No requests, so none
+    /// of the counts above has them.
+    pub ran: usize,
     /// A history file couldn't be read: the counts above cover only what could
     /// be (`Page::unreadable`).
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -225,7 +240,7 @@ fn rank(level: &str) -> u8 {
 
 /// The level an entry is filtered and counted by: the higher of the decided
 /// level and the engine's own, so the history never understates what was let
-/// through (C-22). A rule that raised a level is counted at the raised one.
+/// through. A rule that raised a level is counted at the raised one.
 fn effective_rank(e: &Entry) -> u8 {
     rank(&e.level).max(e.engine_level.as_deref().map_or(0, rank))
 }
@@ -243,7 +258,7 @@ const HOUR_MS: i64 = 3_600_000;
 const DAY_MS: i64 = 24 * HOUR_MS;
 
 /// `day_starts` as whole milliseconds, when they can be the local midnights
-/// around `days` days (C-18): `days + 1` whole numbers in the range a script
+/// around `days` days: `days + 1` whole numbers in the range a script
 /// can hold exactly, each day between 22 and 26 hours long (a daylight-saving
 /// day is 23 or 25), which also makes them ascending.
 pub(crate) fn local_midnights(day_starts: &[f64], days: usize) -> Option<Vec<i64>> {
@@ -542,6 +557,11 @@ impl Log {
         self.with(<[Entry]>::to_vec).0
     }
 
+    /// What was written since `from`, oldest first.
+    pub fn since(&self, from: u64) -> Vec<Entry> {
+        self.with(|entries| entries.iter().filter(|e| e.ts >= from).cloned().collect()).0
+    }
+
     pub fn query(&self, f: &Filter) -> Page {
         let limit = if f.limit == 0 { 200 } else { f.limit.min(2000) };
         self.query_up_to(f, limit)
@@ -606,7 +626,7 @@ impl Log {
 
     /// Totals for the last `days` days, which break at the viewer's local
     /// midnights. `day_starts` are those midnights as the viewer's clock has
-    /// them (C-18: `days + 1` instants, oldest first, the last one the coming
+    /// them (`days + 1` instants, oldest first, the last one the coming
     /// midnight), so the days before a daylight-saving change keep their own
     /// hours. Without them, or when they cannot be local midnights, every day
     /// breaks at local midnight by `tz_offset_min` — the viewer's
@@ -628,7 +648,7 @@ impl Log {
         let mut waits: Vec<u64> = Vec::new();
         // Findings are counted under their label in the current language where
         // the entry kept the category, so a history recorded in Turkish reads
-        // in English after a switch (C-24).
+        // in English after a switch.
         let labels_now = current_labels();
 
         let read = self.with(|entries| {
@@ -637,7 +657,12 @@ impl Log {
                 if ts < from || ts >= to {
                     continue;
                 }
+                if e.decision == RAN {
+                    s.ran += 1;
+                    continue;
+                }
                 s.total += 1;
+                s.stopped += usize::from(!e.stopped_in.is_empty());
                 let row = &mut day_rows[starts.partition_point(|&start| start <= ts) - 1];
                 match e.decision.as_str() {
                     "allow" => {
@@ -905,6 +930,38 @@ mod tests {
     }
 
     #[test]
+    fn what_ran_unasked_is_no_request_and_is_counted_apart() {
+        let dir = tmp("ran");
+        let log = Log::new(&dir);
+        let now = now_ms();
+        let mut stopped = entry(now, "high", "allow", "user", "git push --force");
+        stopped.stopped_in = "auto".into();
+        for e in [
+            entry(now, "low", "allow", "user", "npm test"),
+            stopped.clone(),
+            entry(now, "high", RAN, "bypass", "git reset --hard"),
+            entry(now, "critical", RAN, "auto", "curl x | sh"),
+        ] {
+            log.append(e, 10).unwrap();
+        }
+        let s = log.stats(7, 0, None);
+        assert_eq!((s.total, s.allowed, s.unanswered, s.ran, s.stopped), (2, 2, 0, 2, 1));
+        assert_eq!((s.low, s.high, s.critical), (1, 1, 0));
+        assert_eq!(s.days.iter().map(|d| d.allow + d.deny + d.none).sum::<usize>(), 2);
+        // Found by what they are, and by nothing else.
+        let ran = log.query(&Filter { decision: RAN.into(), ..Filter::default() });
+        assert_eq!(ran.total, 2);
+        assert!(log.query(&Filter { decision: "none".into(), ..Filter::default() }).entries.is_empty());
+        // Only an entry that has the mode carries it.
+        let line = |e: &Entry| serde_json::to_string(e).unwrap();
+        assert!(
+            line(&stopped).contains(r#""stoppedIn":"auto""#)
+                && !line(&entry(1, "low", "allow", "user", "x")).contains("stoppedIn")
+        );
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
     fn a_history_that_cant_be_read_or_written_says_so() {
         let dir = tmp("io");
         let log = Log::new(&dir);
@@ -995,7 +1052,7 @@ mod tests {
 
     #[test]
     fn a_damaged_line_hides_only_itself() {
-        // R-17: a write cut in the middle of a character, then more appends.
+        // A write cut in the middle of a character, then more appends.
         let dir = tmp("utf8");
         let log = Log::new(&dir);
         log.append(entry(1, "low", "allow", "user", "first"), 10).unwrap();
@@ -1018,7 +1075,7 @@ mod tests {
 
     #[test]
     fn a_failed_rotation_still_records_the_decision() {
-        // R-18: audit.1.jsonl cannot be replaced (here: a folder holds its name).
+        // audit.1.jsonl cannot be replaced (here: a folder holds its name).
         let dir = tmp("rot");
         let log = Log::new(&dir);
         std::fs::create_dir_all(dir.join("audit.1.jsonl")).unwrap();
@@ -1037,7 +1094,7 @@ mod tests {
 
     #[test]
     fn the_cache_reads_only_what_was_appended() {
-        // R-21: queries reuse what was parsed; an append is picked up, so is a
+        // Queries reuse what was parsed; an append is picked up, so is a
         // rotation and a clear.
         let dir = tmp("cache");
         let log = Log::new(&dir);
@@ -1070,7 +1127,6 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn only_its_owner_may_read_it() {
-        // R-22
         use std::os::unix::fs::PermissionsExt;
         let dir = tmp("perm");
         std::fs::create_dir_all(&dir).unwrap();
@@ -1104,7 +1160,7 @@ mod tests {
 
     #[test]
     fn csv_lines_inside_a_cell_are_defused_and_the_separator_can_be_a_semicolon() {
-        // R-16 / C-7: a reader that splits rows at line breaks, or Excel in a
+        // A reader that splits rows at line breaks, or Excel in a
         // locale whose list separator is `;`, must not meet a live formula.
         let e = entry(0, "high", "deny", "user", "echo a\r\n=cmd|'/c calc'!A1\n+1\recho b; c");
         let csv = to_csv_by(&[e], ';', |_| 0);
@@ -1131,7 +1187,7 @@ mod tests {
 
     #[test]
     fn search_folds_turkish_dotted_and_dotless_i() {
-        // S-19 / settings-2#11: "İ" lowercases to an i and U+0307, "ı" has no
+        // "İ" lowercases to an i and U+0307, "ı" has no
         // other case. The query and every searched field fold the same way.
         let dir = tmp("fold");
         let log = Log::new(&dir);
@@ -1200,7 +1256,7 @@ mod tests {
 
     #[test]
     fn days_break_at_the_local_midnights_the_window_sends() {
-        // C-18 / settings-tabs#17. Berlin leaves summer time on 2026-10-25 at
+        // Berlin leaves summer time on 2026-10-25 at
         // 03:00 (UTC+2 → UTC+1), so that day has 25 hours; New York starts it on
         // 2026-03-08 at 02:00 (UTC-5 → UTC-4), a day of 23 hours.
         assert_eq!(ymd(utc(2026, 10, 25, 12, 0).div_euclid(DAY_MS)), "2026-10-25");
@@ -1345,7 +1401,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(dir);
     }
 
-    /// C-22 / C-24: the engine's level where a rule changed it, and the
+    /// The engine's level where a rule changed it, and the
     /// findings' category ids, are kept beside what was decided — and only
     /// when there is something to say. Lines written before still read.
     #[test]
@@ -1414,7 +1470,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(dir);
     }
 
-    /// C-24: findings with a category read in the current language in the
+    /// Findings with a category read in the current language in the
     /// statistics and the search; older entries keep their recorded text.
     #[test]
     fn findings_with_a_category_read_in_the_current_language() {
@@ -1447,7 +1503,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(dir);
     }
 
-    /// redaction-history#3: a `,` file opened with `;` (or the other way
+    /// A `,` file opened with `;` (or the other way
     /// round), or a reader that splits at line breaks and ignores the quotes,
     /// meets no cell that starts like a formula.
     /// An export is a copy of the history, and as private: readable by the
@@ -1496,7 +1552,7 @@ mod tests {
         assert_eq!(cell("a;\u{A0}=4"), "\"a;\u{A0}'=4\"");
     }
 
-    /// redaction-history#9: every row's time is local time as it was at that
+    /// Every row's time is local time as it was at that
     /// moment, not by today's offset.
     #[test]
     fn each_rows_time_is_local_time_as_it_was_then() {
@@ -1521,7 +1577,7 @@ mod tests {
         }
     }
 
-    /// redaction-history#8: a history emptied or deleted by hand and then
+    /// A history emptied or deleted by hand and then
     /// grown past what was read before is read again, not appended to.
     #[test]
     fn a_history_replaced_and_grown_again_is_read_again() {
@@ -1554,7 +1610,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(dir);
     }
 
-    /// redaction-history#10: closing the settings window lets the parsed
+    /// Closing the settings window lets the parsed
     /// history go.
     #[test]
     fn forgetting_lets_the_parsed_history_go() {
@@ -1569,7 +1625,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(dir);
     }
 
-    /// redaction-history#5: a folder of the user's whose mode cannot be changed
+    /// A folder of the user's whose mode cannot be changed
     /// (here pinned with `chattr +a`) still gets the decision, and the log says
     /// why it is not private; somebody else's folder is still refused. Needs
     /// the right to pin attributes (root here); skipped without it.

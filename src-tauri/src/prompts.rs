@@ -7,7 +7,7 @@ use keyring::Entry;
 use serde_json::{json, Value};
 
 const KEYRING_SERVICE: &str = "Nobi";
-/// Where the key lived before 3.0 (Nöbetçi). Moved to the new entry on first read.
+/// Where the key lived before 3.0. Moved to the new entry on first read.
 const LEGACY_KEYRING_SERVICE: &str = "Nobetci";
 const KEYRING_USER: &str = "openai-api-key";
 const MAX_TEXT_CHARS: usize = 30_000;
@@ -27,7 +27,7 @@ fn entry() -> Result<Entry, String> {
     })
 }
 
-/// The stored key. A key only Nöbetçi's entry holds is moved to Nobi's first;
+/// The stored key. A key only the old entry holds is moved to Nobi's first;
 /// if the move fails the old entry stays and is read again next time.
 fn stored_key() -> Result<String, keyring::Error> {
     let current = entry().map_err(|_| keyring::Error::NoEntry)?;
@@ -79,7 +79,7 @@ pub fn set_openai_api_key(api_key: String) -> Result<(), String> {
 
 #[tauri::command(async)]
 pub fn delete_openai_api_key() -> Result<(), String> {
-    // Nöbetçi's copy goes too, or the next read would bring it back.
+    // The old entry's copy goes too, or the next read would bring it back.
     if let Ok(legacy) = Entry::new(LEGACY_KEYRING_SERVICE, KEYRING_USER) {
         let _ = legacy.delete_credential();
     }

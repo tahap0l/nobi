@@ -433,7 +433,7 @@ static BEFORE: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::
 /// Lets the island take the keyboard (`on`), remembering the window that was
 /// in front, or go back to never taking focus — and give that window the
 /// foreground again if the island still has it, so keys meant for it do not
-/// land in a field nobody sees (C-20).
+/// land in a field nobody sees.
 #[cfg(windows)]
 pub fn set_typing(win: &WebviewWindow, on: bool) {
     TYPING.store(on, Ordering::Relaxed);
@@ -457,7 +457,7 @@ pub fn set_typing(win: &WebviewWindow, on: bool) {
 
 /// macOS: the panel becomes the key window without activating the app, and
 /// stops being it when typing is over, so the window the user was typing in
-/// gets the keys again (C-20). Must run on the main thread (the island's
+/// gets the keys again. Must run on the main thread (the island's
 /// commands do).
 #[cfg(target_os = "macos")]
 pub fn set_typing(win: &WebviewWindow, on: bool) {
@@ -473,7 +473,7 @@ pub fn set_typing(win: &WebviewWindow, on: bool) {
 #[cfg(target_os = "linux")]
 static BEFORE: Mutex<Option<std::os::raw::c_ulong>> = Mutex::new(None);
 
-/// Linux (C-20): `on` makes the island focusable and focused and gives its web
+/// Linux: `on` makes the island focusable and focused and gives its web
 /// view GTK's focus too — a window that holds the X focus without a focus
 /// widget drops every key, so the assistant opened by its hotkey would take no
 /// typing until clicked. The window that had the keyboard is remembered.
@@ -614,7 +614,7 @@ pub fn spawn_cursor_poll(app: AppHandle, gate: Arc<PollGate>) {
                         }
                     }
                     // A compositor started or stopped since: the main thread
-                    // re-cuts the window (Linux without one, K-4).
+                    // re-cuts the window (Linux without one).
                     #[cfg(target_os = "linux")]
                     {
                         let (handle, g) = (app.clone(), gate.clone());
@@ -711,7 +711,7 @@ static SHAPE: Mutex<Shape> = Mutex::new(Shape { checked: None, xid: None, applie
 const COMPOSITOR_CHECK: Duration = Duration::from_secs(3);
 
 /// Keeps the island's window cut to the island while no compositing manager
-/// runs (K-4). Runs on the main thread: when the island changes shape or folds
+/// runs. Runs on the main thread: when the island changes shape or folds
 /// away, and now and then from the cursor poll, so a compositor started or
 /// stopped later is noticed. Under Wayland, XWayland's windows are always
 /// composited.
@@ -855,7 +855,7 @@ mod tests {
         let (x, y, w, h) = placement(0, 3024, 2.0, 74, "center", false, false);
         assert_eq!((x, y, w, h), (792, 74, 1440, 920));
         // In points, which is what macOS gets: the same size on every display,
-        // whatever the scale of the display the window comes from (shell#2).
+        // whatever the scale of the display the window comes from.
         assert_eq!((x as f64 / 2.0, y as f64 / 2.0, w as f64 / 2.0, h as f64 / 2.0), (396.0, 37.0, 720.0, 460.0));
         // The wake strip.
         assert_eq!(placement(0, 1920, 1.0, 0, "center", false, true), (840, 0, 240, 6));

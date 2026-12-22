@@ -1,4 +1,4 @@
-//! nobi-hook — the relay Claude Code, Codex, Cursor, Gemini CLI and Qwen Code run on every hook event.
+//! nobi-hook — the relay Claude Code and the other agents run on every hook event.
 //!
 //! Reads the hook JSON on stdin, adds a little terminal context, and hands it to
 //! Nobi: over the named pipe `\\.\pipe\nobi-<sid>` on Windows (`win.rs`),
@@ -15,11 +15,18 @@
 //! * Only `PermissionRequest` waits for an answer, because approving from the
 //!   island is the whole point. No answer means empty stdout, and Claude Code
 //!   asks in the terminal exactly as if Nobi were not installed.
-//! * The one exception is the Code tab of the Claude desktop app, which shows
+//! * One exception is the Code tab of the Claude desktop app, which shows
 //!   its own permission dialog and never runs `PermissionRequest` hooks. There a
 //!   `PreToolUse` for a tool that would ask (see `desktop_gate`) is relayed as a
 //!   permission request and answered with a `PreToolUse` decision. Same budget,
 //!   same silence when nobody answers: the app's own dialog then appears.
+//! * The other is a word, not an answer (`words.rs`). An agent runs much without
+//!   asking (auto mode, its allow list), so before a call the relay gives the app a
+//!   moment to say that this one is to be asked about: the brake (`brake.rs` in the
+//!   app). It only ever adds a question. A moment after the call, and one as the
+//!   turn ends, take what the user told the agent from the island: a message, or
+//!   to stop (`tell.rs`). Nobi closed, nothing to say, or no word in time, and the
+//!   agent goes on as it would have.
 //! * Cursor is the one host that needs words instead of silence: its permission
 //!   hooks are installed fail-closed (a crashed relay must not let a command
 //!   through), so an empty answer would block the tool. Whenever Nobi gives
@@ -42,10 +49,15 @@ use std::time::Duration;
 const FIRE_AND_FORGET_BUDGET: Duration = Duration::from_secs(2);
 /// How long a permission prompt may stay on screen before the terminal takes over.
 const DECISION_BUDGET: Duration = Duration::from_secs(110);
+/// The same for Qwen Code, which gives up on a permission hook after 60 s,
+/// whatever its timeout says, and asks in its own window.
+const QWEN_BUDGET: Duration = Duration::from_secs(57);
+/// Set on an event whose sender waits for the app's word (`words.rs`).
+const CHECK_FLAG: &str = "nobi_check";
 
 /// Fields that are pointless to forward and can be enormous (a whole file read,
 /// a full command output). The island never shows them.
-const DROPPED_FIELDS: &[&str] = &["tool_response", "transcript_path"];
+const DROPPED_FIELDS: &[&str] = &["tool_response", "tool_result", "transcript_path"];
 /// Longest string forwarded for a field of an event that is only displayed.
 const MAX_FIELD_LEN: usize = 2_000;
 /// Longest string forwarded for a field of a permission request. What the user
@@ -72,13 +84,17 @@ const KEEP_TOP_LEVEL: usize = 4096;
 const LEAD_KEYS: &[&str] =
     &["hook_event_name", "session_id", "cwd", "tool_name", "agent_name", "entrypoint", "nobi_agent"];
 
+mod agents;
 mod browser;
 #[cfg(target_os = "linux")]
 mod linux;
 #[cfg(target_os = "macos")]
 mod mac;
+mod result;
+mod trap;
 #[cfg(windows)]
 mod win;
+mod words;
 
 // The halves that differ by OS: `connect()` and `ancestors()`.
 #[cfg(target_os = "linux")]
@@ -116,8 +132,8 @@ fn main() {
     let named = event_name(&provider, &event_arg).to_string();
     let context = Context::from_env();
     let as_named = event_arg.clone();
-    let (payload, event, gated) = match read_event(&provider, event_arg, &context) {
-        Input::Event(payload, event, gated) => (payload, event, gated),
+    let Ready { line: payload, event, gated, checked } = match read_event(&provider, event_arg, &context) {
+        Input::Event(ready) => ready,
         Input::Unreadable(raw) => {
             // Still no decision, as for any input that can't be read; a
             // permission request only leaves its trace in the history.
@@ -137,10 +153,23 @@ fn main() {
 
     // Only an agent Nobi can answer waits; one that is only shown never does.
     let waits_for_answer = event == "PermissionRequest" && takes_decisions(&provider);
-    let budget = if waits_for_answer { DECISION_BUDGET } else { FIRE_AND_FORGET_BUDGET };
+    let budget = match provider.as_str() {
+        _ if !waits_for_answer => FIRE_AND_FORGET_BUDGET,
+        "qwen" => QWEN_BUDGET,
+        _ => DECISION_BUDGET,
+    };
 
     // The worker owns every blocking call. If it overruns the budget we simply
     // stop listening and exit: the process dying takes the connection with it.
+    if checked {
+        let (tx, rx) = mpsc::channel::<String>();
+        std::thread::spawn(move || {
+            if let Some(pipe) = os::connect() {
+                converse(pipe, &payload, |line| tx.send(line).is_ok());
+            }
+        });
+        finish(words::listen(&rx, std::time::Instant::now(), &provider, &event));
+    }
     let (tx, rx) = mpsc::channel::<Option<String>>();
     std::thread::spawn(move || {
         let _ = tx.send(talk(&payload, waits_for_answer));
@@ -183,24 +212,21 @@ fn agent_tag(name: &str) -> Option<&str> {
     (well_formed && !RESERVED_AGENTS.contains(&name)).then_some(name)
 }
 
-/// Whether Nobi may answer this agent's requests: Claude Code, Codex and
-/// Cursor. Every other agent (`shown_only`) is only shown: its requests never
-/// wait and get no card, and it is never given a decision.
+/// Whether Nobi may answer this agent's requests. Copilot CLI isn't here: its one
+/// hook runs before every call, asked about or not, so its answer is a word
+/// (`words.rs`). Every other agent (`shown_only`) asks in its own way: its
+/// requests never wait and get no card, and it is never given a decision.
 fn takes_decisions(provider: &str) -> bool {
-    matches!(provider, "claude" | "codex" | "cursor")
+    matches!(provider, "claude" | "codex" | "cursor" | "qwen" | "opencode")
 }
 
-/// The name of an agent Nobi shows and never answers (`nobi_agent`): Gemini
-/// CLI, Qwen Code, Copilot CLI, Antigravity, Amp, OpenCode and any `--agent`
-/// tool.
+/// The name of an agent whose requests no hook can answer (`nobi_agent`): Gemini
+/// CLI, Antigravity, Amp and any `--agent` tool.
 fn shown_only(provider: &str) -> Option<&str> {
     match provider {
         "gemini" => Some("Gemini"),
-        "qwen" => Some("Qwen"),
-        "copilot" => Some("Copilot"),
         "antigravity" => Some("Antigravity"),
         "amp" => Some("Amp"),
-        "opencode" => Some("OpenCode"),
         other => other.strip_prefix(AGENT_PREFIX),
     }
 }
@@ -211,6 +237,9 @@ fn agent_name(provider: &str) -> Option<&str> {
         "claude" => None,
         "codex" => Some("Codex"),
         "cursor" => Some("Cursor"),
+        "qwen" => Some("Qwen"),
+        "copilot" => Some("Copilot"),
+        "opencode" => Some("OpenCode"),
         other => shown_only(other),
     }
 }
@@ -282,8 +311,11 @@ fn event_name<'a>(provider: &str, event: &'a str) -> &'a str {
 fn output_json(provider: &str, event: &str, answer: &str) -> Option<String> {
     match provider {
         "claude" => decision_json(answer),
-        "codex" => codex_decision_json(event, answer),
+        // Qwen Code reads the same answer as Codex, and has no use for more:
+        // asked to interrupt as well, it goes on all the same.
+        "codex" | "qwen" => codex_decision_json(event, answer),
         "cursor" => cursor_decision_json(event, answer),
+        "opencode" => opencode_decision_json(event, answer),
         // An agent that is only shown is never answered, whatever came back.
         _ => None,
     }
@@ -311,6 +343,24 @@ fn codex_decision_json(event: &str, answer: &str) -> Option<String> {
         })
         .to_string(),
     )
+}
+
+/// What OpenCode's plugin is told: allow, or deny with its message and whether to
+/// end the turn. It answers OpenCode's own request with it.
+fn opencode_decision_json(event: &str, answer: &str) -> Option<String> {
+    if event != "PermissionRequest" {
+        return None;
+    }
+    let reply = parse_internal_decision(answer)?;
+    match reply.get("behavior")?.as_str()? {
+        "allow" => Some(serde_json::json!({ "behavior": "allow" }).to_string()),
+        "deny" => {
+            let message = clean_message(reply.get("message"), DEFAULT_DENY);
+            let stop = reply.get("stop").and_then(serde_json::Value::as_bool).unwrap_or(false);
+            Some(serde_json::json!({ "behavior": "deny", "message": message, "stop": stop }).to_string())
+        }
+        _ => None,
+    }
 }
 
 /// Cursor's permission answer: allow, or deny with the message for the user and
@@ -373,6 +423,7 @@ const MAX_MESSAGE: usize = 2_000;
 const DEFAULT_DENY: &str = "Denied through Nobi. · Nobi üzerinden reddedildi.";
 const STOPPED: &str = "Stopped by Nobi. · Nobi durdurdu.";
 const APPROVED: &str = "Approved in Nobi. · Nobi'de onaylandı.";
+const DEFAULT_ASK: &str = "Nobi wants you to look at this first. · Nobi önce senin bakmanı istiyor.";
 
 /// The documented PermissionRequest output, built from what the app answered.
 ///
@@ -498,8 +549,9 @@ fn desktop_gate(entrypoint: &str, tool: &str, mode: &str) -> bool {
         // asks or uses its classifier for commands. Held on the island, such a
         // call would wait for an Allow that changes nothing. Claude's questions
         // and the plan itself still come (`interactive_tool`).
-        // bypassPermissions, dontAsk, auto and anything newer: the user chose not
-        // to be asked, so Nobi does not ask either.
+        // bypassPermissions, dontAsk, auto and anything newer: the app would not
+        // ask, so neither does this. What must not run unseen is the brake's
+        // (`check`).
         _ => false,
     }
 }
@@ -529,7 +581,25 @@ struct Context {
     /// Reads a session's transcript (`read_transcript`). Tests leave it out, or
     /// hand in their own.
     transcript: Option<fn(&str) -> Option<Transcript>>,
+    /// Reads which git branch a folder is on (`read_branch`), likewise.
+    branch: Option<fn(&str) -> Option<String>>,
+    /// Where in its terminal the session runs: the variables of `PLACE` that are set.
+    place: Vec<(&'static str, String)>,
 }
+
+/// What a terminal, or a multiplexer in it, says about the tab or pane a program
+/// runs in. The app selects that one when the user wants to go there (`jump.rs`).
+const PLACE: &[&str] = &[
+    "TMUX",
+    "TMUX_PANE",
+    "WEZTERM_PANE",
+    "WEZTERM_UNIX_SOCKET",
+    "KITTY_WINDOW_ID",
+    "KITTY_LISTEN_ON",
+    "ITERM_SESSION_ID",
+];
+/// Longest value of one of them passed on: a socket's path is the longest.
+const MAX_PLACE: usize = 512;
 
 impl Context {
     fn from_env() -> Self {
@@ -541,15 +611,32 @@ impl Context {
             entrypoint: var("CLAUDE_CODE_ENTRYPOINT"),
             cwd: std::env::current_dir().ok().map(|dir| dir.to_string_lossy().to_string()),
             transcript: Some(read_transcript),
+            branch: Some(read_branch),
+            place: PLACE
+                .iter()
+                .map(|name| (*name, var(name)))
+                .filter(|(_, value)| !value.is_empty() && value.len() <= MAX_PLACE)
+                .collect(),
         }
     }
 }
 
+/// An event as it is sent to the app.
+struct Ready {
+    /// The line, its newline included.
+    line: String,
+    /// Its name in Claude Code's words.
+    event: String,
+    /// A `PreToolUse` answered like a permission request (see `desktop_gate`).
+    gated: bool,
+    /// The app gets a word in (`words.rs`).
+    checked: bool,
+}
+
 /// What came in on stdin.
 enum Input {
-    /// The payload to forward, the event name, and whether it is a `PreToolUse`
-    /// gated as a permission request (see `desktop_gate`).
-    Event(String, String, bool),
+    /// Something to forward.
+    Event(Ready),
     /// Nothing: no input, or none to read.
     Nothing,
     /// Input serde_json refuses — a string cut through an emoji leaves a lone
@@ -599,7 +686,7 @@ fn read_event(provider: &str, arg_event: String, context: &Context) -> Input {
     let parents = wants_parents.then(|| os::ancestors(12));
     // `prepare` refuses only what it cannot read as a JSON object.
     match prepare(&raw, provider, arg_event, parents, context) {
-        Some((payload, event, gated)) => Input::Event(payload, event, gated),
+        Some(ready) => Input::Event(ready),
         None => Input::Unreadable(raw),
     }
 }
@@ -794,6 +881,84 @@ fn session_names(transcript: &Transcript) -> (Option<String>, Option<String>) {
     (made, root)
 }
 
+/// The longest answer passed on, in bytes: a long one is read in the terminal.
+const MAX_ANSWER: usize = 16 * 1024;
+
+/// The agent's last words of a turn, taken out of its `Stop` event, and whether
+/// they had to be cut: Claude Code, Codex and Qwen Code call them
+/// `last_assistant_message`, Gemini CLI `prompt_response`, Cursor `text`.
+fn last_answer(map: &mut serde_json::Map<String, serde_json::Value>) -> Option<(String, bool)> {
+    let mut found = None;
+    for field in ["last_assistant_message", "prompt_response", "text"] {
+        let value = map.remove(field);
+        found = found.or_else(|| value.and_then(|v| v.as_str().map(str::trim).map(String::from)));
+    }
+    let mut text = found.filter(|text| !text.is_empty())?;
+    let cut = text.len() > MAX_ANSWER;
+    if cut {
+        let mut end = MAX_ANSWER;
+        while !text.is_char_boundary(end) {
+            end -= 1;
+        }
+        text.truncate(end);
+    }
+    Some((text, cut))
+}
+
+/// Folders looked at for a `.git`, the session's own first.
+const MOST_FOLDERS: usize = 24;
+/// Longest branch name passed on, in characters.
+const MAX_BRANCH: usize = 80;
+
+/// The git branch `cwd` is on, read from the repository's own files: no git is
+/// run, whose settings may start a program of the repository's choice. On a
+/// thread of its own, like the transcript, and for as long at most.
+fn read_branch(cwd: &str) -> Option<String> {
+    let cwd = std::path::PathBuf::from(cwd);
+    let (tx, rx) = mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = tx.send(branch_of(&cwd));
+    });
+    rx.recv_timeout(TRANSCRIPT_WAIT).ok().flatten()
+}
+
+/// The branch of the repository `cwd` is in, or the start of the commit it is at
+/// where it is on none. A worktree's and a submodule's `.git` is a file that says
+/// where the real folder is.
+fn branch_of(cwd: &Path) -> Option<String> {
+    if !cwd.is_absolute() {
+        return None;
+    }
+    let small = |path: &Path| {
+        let meta = std::fs::metadata(path).ok().filter(|m| m.is_file() && m.len() <= 4096)?;
+        let mut text = String::new();
+        os::open_plain_file(path)?.take(meta.len()).read_to_string(&mut text).ok()?;
+        Some(text)
+    };
+    let (folder, git) = cwd
+        .ancestors()
+        .take(MOST_FOLDERS)
+        .map(|folder| (folder, folder.join(".git")))
+        .find(|(_, git)| std::fs::symlink_metadata(git).is_ok())?;
+    let git = match small(&git) {
+        Some(says) => folder.join(says.trim().strip_prefix("gitdir:")?.trim()),
+        None => git,
+    };
+    let head = small(&git.join("HEAD"))?;
+    let head = head.trim();
+    let name = match head.strip_prefix("ref:") {
+        Some(branch) => {
+            let branch = branch.trim();
+            let branch = branch.strip_prefix("refs/heads/").unwrap_or(branch);
+            // What a repository with git's newer ref storage leaves here.
+            clean_name(if branch == ".invalid" { "" } else { branch }, MAX_BRANCH)
+        }
+        None if head.len() >= 40 && head.bytes().all(|b| b.is_ascii_hexdigit()) => head[..7].to_string(),
+        None => return None,
+    };
+    (!name.is_empty()).then_some(name)
+}
+
 /// Text a person or a model chose, made fit to show as a name: controls and
 /// characters that draw nothing or turn the text around are dropped, any run of
 /// spaces becomes one, and it is cut to `max` characters.
@@ -860,7 +1025,7 @@ fn prepare(
     arg_event: String,
     parents: Option<Vec<(u32, String)>>,
     context: &Context,
-) -> Option<(String, String, bool)> {
+) -> Option<Ready> {
     // Some shells hand us a UTF-8 BOM; serde_json would choke on it.
     let raw = raw.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(raw);
 
@@ -889,16 +1054,28 @@ fn prepare(
         map.insert("nobi_agent".into(), serde_json::Value::String(name.into()));
     }
     if provider == "gemini" {
-        if gemini_permission(map) {
+        if agents::gemini_permission(map) {
             event = "PermissionRequest".to_string();
             map.insert("hook_event_name".into(), serde_json::Value::String(event.clone()));
         }
-        gemini_tool_names(map);
+        agents::gemini_tool_names(map);
     }
     // Qwen Code names its events as Claude Code does and its tools as Gemini CLI does.
     if provider == "qwen" {
-        gemini_tool_names(map);
+        agents::gemini_tool_names(map);
+        // Its own questions and plans want more than a yes: it asks them itself.
+        let tool = map.get("tool_name").and_then(|v| v.as_str()).unwrap_or_default();
+        if matches!(tool, "ask_user_question" | "exit_plan_mode") {
+            map.insert("nobi_agent".into(), serde_json::Value::String("Qwen".into()));
+        }
     }
+    if provider == "copilot" {
+        event = agents::copilot_event(map, event);
+        map.insert("hook_event_name".into(), serde_json::Value::String(event.clone()));
+    }
+    // OpenCode's plugin says whether it takes the app's words: one from before it
+    // did doesn't, and would lose them.
+    let hears = map.remove("hears").and_then(|v| v.as_bool()).unwrap_or(false) || provider != "opencode";
     if provider == "cursor" {
         if !map.contains_key("session_id") {
             if let Some(id) = map
@@ -941,8 +1118,8 @@ fn prepare(
     // Antigravity and OpenCode speak their own shapes: an event Nobi has no
     // name for is not relayed at all.
     let reshaped = match provider {
-        "antigravity" => Some(antigravity_event(map, &source_event)),
-        "opencode" => Some(opencode_event(map, &source_event)),
+        "antigravity" => Some(agents::antigravity_event(map, &source_event)),
+        "opencode" => Some(agents::opencode_event(map, &source_event)),
         _ => None,
     };
     if let Some(named) = reshaped {
@@ -951,6 +1128,8 @@ fn prepare(
     }
 
     let change = (event == "PostToolUse").then(|| file_change(map)).flatten();
+
+    result::read(map, &event, provider);
 
     // Claude Code's session title and the folder it started in, from its
     // transcript, which itself is never passed on (`DROPPED_FIELDS`).
@@ -966,6 +1145,9 @@ fn prepare(
             }
         }
     }
+
+    // What the agent said last, for the island to show at the end of a turn.
+    let answer = (event == "Stop").then(|| last_answer(map)).flatten();
 
     for field in DROPPED_FIELDS {
         map.remove(*field);
@@ -1005,6 +1187,18 @@ fn prepare(
         let list: Vec<serde_json::Value> =
             chain.into_iter().map(|(pid, name)| serde_json::json!({ "pid": pid, "name": name })).collect();
         map.insert("nobi_parents".into(), serde_json::Value::Array(list));
+        if !context.place.is_empty() {
+            let place: serde_json::Map<String, serde_json::Value> =
+                context.place.iter().map(|(name, value)| ((*name).to_string(), value.clone().into())).collect();
+            map.insert("nobi_place".into(), serde_json::Value::Object(place));
+        }
+    }
+
+    if NAMING_EVENTS.contains(&event.as_str()) {
+        let cwd = map.get("cwd").and_then(|v| v.as_str()).filter(|cwd| !cwd.is_empty());
+        if let Some(branch) = context.branch.zip(cwd).and_then(|(read, cwd)| read(cwd)) {
+            map.insert("nobi_branch".into(), serde_json::Value::String(branch));
+        }
     }
 
     let text = |key: &str| map.get(key).and_then(|v| v.as_str()).unwrap_or_default().to_string();
@@ -1018,21 +1212,31 @@ fn prepare(
         map.insert("nobi_via".into(), serde_json::Value::String("PreToolUse".into()));
     }
 
-    let limit = if event == "PermissionRequest" { MAX_APPROVAL_FIELD_LEN } else { MAX_FIELD_LEN };
+    // The brake has to see all of what would run, as an approval does.
+    let checked = hears && words::wanted(provider, &event, gated);
+    if checked {
+        map.insert(CHECK_FLAG.into(), serde_json::Value::Bool(true));
+    }
+
+    let whole = event == "PermissionRequest" || (checked && event == "PreToolUse");
+    let limit = if whole { MAX_APPROVAL_FIELD_LEN } else { MAX_FIELD_LEN };
     if truncate_strings(&mut payload, limit) {
         flag_cut(&mut payload);
     }
 
-    // Added after the cut: the diff has its own, larger cap.
+    // Added after the cut: the diff and the answer have their own, larger caps.
     if let (Some(change), Some(map)) = (change, payload.as_object_mut()) {
         map.insert("nobi_change".into(), change);
+    }
+    if let (Some((text, cut)), Some(map)) = (answer, payload.as_object_mut()) {
+        map.insert("nobi_answer".into(), serde_json::json!({ "text": text, "cut": cut }));
     }
 
     // One line, ended by a newline: the app reads up to it and drops a frame
     // that ends without one.
     let mut line = fit_frame(&mut payload, limit);
     line.push('\n');
-    Some((line, event, gated))
+    Some(Ready { line, event, gated, checked })
 }
 
 fn flag_cut(payload: &mut serde_json::Value) {
@@ -1126,241 +1330,6 @@ const MAX_DIFF_LEN: usize = 12_000;
 /// lines added and removed, and a short diff. Taken from Claude Code's own patch
 /// (`tool_response.structuredPatch`) when it sends one, else from the edit's
 /// input. Display only: nothing here is ever approved.
-/// Gemini CLI's tools under the names Nobi knows from Claude Code, where the
-/// arguments mean the same: the island words them, the history scores them and
-/// an edit shows its diff. Any other tool keeps its own name.
-fn gemini_tool(name: &str) -> Option<&'static str> {
-    Some(match name {
-        "run_shell_command" => "Bash",
-        "write_file" => "Write",
-        "replace" => "Edit",
-        "read_file" => "Read",
-        "glob" => "Glob",
-        "search_file_content" | "grep_search" => "Grep",
-        "google_web_search" => "WebSearch",
-        _ => return None,
-    })
-}
-
-fn gemini_tool_names(map: &mut serde_json::Map<String, serde_json::Value>) {
-    let Some(name) = map.get("tool_name").and_then(|v| v.as_str()).and_then(gemini_tool) else { return };
-    map.insert("tool_name".into(), serde_json::Value::String(name.into()));
-    // Older Gemini CLIs name the file `absolute_path`: the field Nobi reads is
-    // added beside it, never in its place.
-    if let Some(input) = map.get_mut("tool_input").and_then(|v| v.as_object_mut()) {
-        if !input.contains_key("file_path") {
-            if let Some(path) = input.get("absolute_path").cloned() {
-                input.insert("file_path".into(), path);
-            }
-        }
-    }
-}
-
-/// Antigravity's hook input under Claude Code's names. Its JSON is camelCase
-/// and names the event `hookEventName`, so the command line says which it is.
-/// A turn starts at the first model call (`PreInvocation` number 0, which
-/// carries what the user wrote); later calls say nothing new and are dropped.
-/// Tools Nobi knows get its names, with its argument keys added beside
-/// Antigravity's own. Display only: Antigravity is never answered.
-fn antigravity_event(map: &mut serde_json::Map<String, serde_json::Value>, source: &str) -> Option<&'static str> {
-    use serde_json::Value;
-    let source = map.get("hookEventName").and_then(|v| v.as_str()).unwrap_or(source).to_string();
-    let event = match source.as_str() {
-        "SessionStart" => "SessionStart",
-        "Stop" => "Stop",
-        "PreToolUse" => "PreToolUse",
-        "PostToolUse" => "PostToolUse",
-        "PreInvocation" => {
-            if map.get("invocationNum").and_then(|v| v.as_f64()).unwrap_or(0.0) != 0.0 {
-                return None;
-            }
-            if let Some(text) = map.get("lastUserInput").filter(|v| v.is_string()).cloned() {
-                map.entry("prompt").or_insert(text);
-            }
-            "UserPromptSubmit"
-        }
-        _ => return None,
-    };
-    if !map.contains_key("session_id") {
-        let id = map.get("conversationId").and_then(|v| v.as_str())?.to_string();
-        map.insert("session_id".into(), Value::String(id));
-    }
-    if map.get("cwd").and_then(|v| v.as_str()).unwrap_or_default().is_empty() {
-        if let Some(root) = map.get("workspacePaths").and_then(|v| v.as_array()).and_then(|a| a.first()).cloned() {
-            map.insert("cwd".into(), root);
-        }
-    }
-    let call = map.get("toolCall").and_then(|v| v.as_object()).cloned();
-    if let Some(call) = call {
-        let own = call.get("name").and_then(|v| v.as_str()).unwrap_or_default();
-        let (name, keys): (&str, &[(&str, &str)]) = match own {
-            "run_command" => ("Bash", &[("CommandLine", "command")]),
-            "write_file" | "write_to_file" => ("Write", &[("Path", "file_path"), ("Content", "content")]),
-            "edit_file" | "replace_file_content" => {
-                ("Edit", &[("Path", "file_path"), ("Target", "old_string"), ("Replacement", "new_string")])
-            }
-            "read_file" | "view_file" => ("Read", &[("Path", "file_path")]),
-            other => (other, &[]),
-        };
-        let mut input = call.get("args").cloned().unwrap_or(Value::Null);
-        add_keys(&mut input, keys);
-        if !name.is_empty() {
-            map.insert("tool_name".into(), Value::String(name.into()));
-            map.insert("tool_input".into(), input);
-        }
-    }
-    Some(event)
-}
-
-/// Adds Nobi's name for an argument beside the agent's own, never in its place.
-fn add_keys(input: &mut serde_json::Value, keys: &[(&str, &str)]) {
-    let Some(input) = input.as_object_mut() else { return };
-    for (theirs, ours) in keys {
-        if !input.contains_key(*ours) {
-            if let Some(value) = input.get(*theirs).cloned() {
-                input.insert((*ours).into(), value);
-            }
-        }
-    }
-}
-
-/// An OpenCode event, as Nobi's plugin forwards it (`{ type, properties | data,
-/// directory }`), rewritten into Claude Code's shape. Both plugin APIs are read:
-/// the first one's bus events (`session.status`, `message.part.updated`) and
-/// the second one's (`session.tool.called`, …). Only what the island shows is
-/// kept — the session, the folder, the tool and its input — and an event that
-/// maps to nothing, or names no session, is not relayed. Permission events are
-/// never forwarded by the plugin and have no name here.
-fn opencode_event(map: &mut serde_json::Map<String, serde_json::Value>, source: &str) -> Option<&'static str> {
-    use serde_json::Value;
-    let kind = map.get("type").and_then(|v| v.as_str()).filter(|s| !s.is_empty()).unwrap_or(source).to_string();
-    let body = ["properties", "data"]
-        .iter()
-        .find_map(|key| map.get(*key).filter(|v| v.is_object()).cloned())
-        .unwrap_or_else(|| serde_json::json!({}));
-    let text = |path: &[&str]| -> Option<String> {
-        let found = path.iter().try_fold(&body, |at, key| at.get(*key))?;
-        found.as_str().filter(|s| !s.is_empty()).map(str::to_string)
-    };
-    let mut tool: Option<(String, Value)> = None;
-    let event = match kind.as_str() {
-        "session.created" => "SessionStart",
-        "session.deleted" => "SessionEnd",
-        "session.idle" => "Stop",
-        "session.compacted" => "PostCompact",
-        "session.status" => match text(&["status", "type"])?.as_str() {
-            "busy" => "UserPromptSubmit",
-            "idle" => "Stop",
-            _ => return None,
-        },
-        "message.part.updated" => {
-            if text(&["part", "type"])? != "tool" {
-                return None;
-            }
-            tool = Some((text(&["part", "tool"])?, body["part"]["state"]["input"].clone()));
-            match text(&["part", "state", "status"])?.as_str() {
-                "running" => "PreToolUse",
-                "completed" => "PostToolUse",
-                "error" => "PostToolUseFailure",
-                _ => return None,
-            }
-        }
-        "session.execution.started" => "UserPromptSubmit",
-        "session.execution.succeeded" | "session.execution.failed" | "session.execution.interrupted" => "Stop",
-        "session.compaction.started" => "PreCompact",
-        "session.tool.called" | "session.tool.success" | "session.tool.failed" => {
-            let name = text(&["tool"]).or_else(|| text(&["tool", "name"])).or_else(|| text(&["name"]))?;
-            let input = ["input", "args"].iter().find_map(|key| body.get(*key).cloned()).unwrap_or(Value::Null);
-            tool = Some((name, input));
-            match kind.as_str() {
-                "session.tool.called" => "PreToolUse",
-                "session.tool.success" => "PostToolUse",
-                _ => "PostToolUseFailure",
-            }
-        }
-        _ => return None,
-    };
-    let own_id = matches!(kind.as_str(), "session.created" | "session.deleted").then(|| text(&["id"])).flatten();
-    let session = [
-        &["sessionID"][..],
-        &["sessionId"],
-        &["session_id"],
-        &["part", "sessionID"],
-        &["info", "id"],
-        &["session", "id"],
-    ]
-    .iter()
-    .find_map(|path| text(path))
-    .or(own_id)?;
-    let cwd = map
-        .get("directory")
-        .and_then(|v| v.as_str())
-        .filter(|s| !s.is_empty())
-        .map(str::to_string)
-        .or_else(|| text(&["info", "directory"]))
-        .or_else(|| text(&["directory"]));
-    for key in ["type", "properties", "data", "directory"] {
-        map.remove(key);
-    }
-    map.insert("session_id".into(), Value::String(session));
-    if let Some(cwd) = cwd {
-        map.insert("cwd".into(), Value::String(cwd));
-    }
-    if let Some((own, mut input)) = tool {
-        let name = match own.as_str() {
-            "bash" => "Bash",
-            "edit" => "Edit",
-            "write" => "Write",
-            "read" => "Read",
-            "grep" => "Grep",
-            "glob" => "Glob",
-            "webfetch" => "WebFetch",
-            other => other,
-        };
-        add_keys(&mut input, &[("filePath", "file_path"), ("oldString", "old_string"), ("newString", "new_string")]);
-        map.insert("tool_name".into(), Value::String(name.into()));
-        map.insert("tool_input".into(), input);
-    }
-    Some(event)
-}
-
-/// Gemini CLI asking the user in its own window: a `Notification` of type
-/// `ToolPermission`, which Gemini lets no hook answer. It becomes a request
-/// Nobi only shows and records (`nobi_agent`), named from the confirmation's
-/// details where they say what runs; otherwise the details go as they came.
-fn gemini_permission(map: &mut serde_json::Map<String, serde_json::Value>) -> bool {
-    if map.get("notification_type").and_then(|v| v.as_str()) != Some("ToolPermission") {
-        return false;
-    }
-    let details = map.remove("details").unwrap_or(serde_json::Value::Null);
-    let text = |key: &str| details.get(key).and_then(|v| v.as_str()).filter(|s| !s.is_empty()).map(str::to_string);
-    let named = match details.get("type").and_then(|v| v.as_str()) {
-        Some("exec") => text("command").map(|command| ("Bash".to_string(), serde_json::json!({ "command": command }))),
-        Some("edit") => text("filePath")
-            .or_else(|| text("fileName"))
-            .map(|file| ("Edit".to_string(), serde_json::json!({ "file_path": file }))),
-        Some("mcp") => match (text("serverName"), text("toolName")) {
-            (Some(server), Some(tool)) => Some((
-                format!("mcp__{server}__{tool}"),
-                details.get("toolArgs").filter(|v| v.is_object()).cloned().unwrap_or_else(|| serde_json::json!({})),
-            )),
-            _ => None,
-        },
-        _ => None,
-    };
-    match named {
-        Some((tool, input)) => {
-            map.insert("tool_name".into(), serde_json::Value::String(tool));
-            map.insert("tool_input".into(), input);
-        }
-        None if details.is_object() => {
-            map.insert("tool_input".into(), details);
-        }
-        None => {}
-    }
-    true
-}
-
 fn file_change(map: &serde_json::Map<String, serde_json::Value>) -> Option<serde_json::Value> {
     let tool = map.get("tool_name")?.as_str()?;
     if !matches!(tool, "Edit" | "MultiEdit" | "Write" | "NotebookEdit") {
@@ -1598,36 +1567,59 @@ fn talk(payload: &str, waits_for_answer: bool) -> Option<String> {
 /// `talk` over a connection already open, whatever it runs on: sends the line
 /// and, when asked to, reads the app's one-line answer.
 fn talk_on(mut pipe: impl Read + Write, payload: &str, waits_for_answer: bool) -> Option<String> {
-    if pipe.write_all(payload.as_bytes()).is_err() {
+    if !waits_for_answer {
+        if pipe.write_all(payload.as_bytes()).is_ok() {
+            let _ = pipe.flush();
+        }
         return None;
+    }
+    let mut answer = None;
+    converse(pipe, payload, |line| {
+        answer = Some(line);
+        false
+    });
+    answer
+}
+
+/// Sends the line and hands each line the app sends back to `say`, until it has
+/// heard enough (false) or the app hangs up.
+fn converse(mut pipe: impl Read + Write, payload: &str, mut say: impl FnMut(String) -> bool) {
+    if pipe.write_all(payload.as_bytes()).is_err() {
+        return;
     }
     let _ = pipe.flush();
-
-    if !waits_for_answer {
-        return None;
-    }
 
     // Only read from here on, and never shut the sending half: the app watches
     // the connection while the card waits, and end-of-file there means we are
     // gone — the agent stopped waiting — so the card leaves the island.
-    // The answer is one line. An answer to a question or a plan echoes the tool's
-    // input and can be long, so each chunk is searched once, not the whole buffer.
+    // An answer to a question or a plan echoes the tool's input and can be long,
+    // so each chunk is searched once, not the whole buffer.
     let mut buf = Vec::new();
     let mut chunk = [0u8; 8192];
+    let line = |buf: &mut Vec<u8>| {
+        let text = String::from_utf8_lossy(buf).trim().to_string();
+        buf.clear();
+        (!text.is_empty()).then_some(text)
+    };
     loop {
-        match pipe.read(&mut chunk) {
+        let n = match pipe.read(&mut chunk) {
             Ok(0) | Err(_) => break,
-            Ok(n) => {
-                if let Some(end) = chunk[..n].iter().position(|&b| b == b'\n') {
-                    buf.extend_from_slice(&chunk[..end]);
-                    break;
-                }
-                buf.extend_from_slice(&chunk[..n]);
+            Ok(n) => n,
+        };
+        let mut rest = &chunk[..n];
+        while let Some(end) = rest.iter().position(|&b| b == b'\n') {
+            buf.extend_from_slice(&rest[..end]);
+            rest = &rest[end + 1..];
+            if line(&mut buf).is_some_and(|text| !say(text)) {
+                return;
             }
         }
+        buf.extend_from_slice(rest);
     }
-    let answer = String::from_utf8_lossy(&buf).trim().to_string();
-    (!answer.is_empty()).then_some(answer)
+    // An answer the app sent without its newline before it hung up.
+    if let Some(text) = line(&mut buf) {
+        say(text);
+    }
 }
 
 /// The app's rules for a line from the relay (`read_frame` in
@@ -1666,7 +1658,7 @@ mod tests {
     /// Runs a hook payload through `prepare` and the app's frame rules, and
     /// returns what the app would read.
     fn through_the_app(raw: &serde_json::Value, provider: &str) -> (serde_json::Value, String) {
-        let (line, event, _) =
+        let Ready { line, event, .. } =
             prepare(raw.to_string().as_bytes(), provider, String::new(), None, &Context::default()).unwrap();
         let frame = app_frame(line.as_bytes()).expect("the app takes the frame");
         assert_eq!(frame.len() + 1, line.len(), "one frame, ended by its newline");
@@ -1700,6 +1692,148 @@ mod tests {
         let plain = parsed(r#"{"behavior":"deny","message":"Use the script","interrupt":false,"stop":false}"#);
         assert_eq!(plain["hookSpecificOutput"]["decision"]["interrupt"], false);
         assert!(plain.get("continue").is_none());
+    }
+
+    #[test]
+    fn every_call_of_claude_code_is_checked_whole() {
+        let long = "x".repeat(MAX_FIELD_LEN * 3);
+        let call = |tool: &str, input: serde_json::Value| {
+            serde_json::json!({
+                "hook_event_name": "PreToolUse", "session_id": "s", "cwd": "/w", "permission_mode": "auto",
+                "tool_name": tool, "tool_input": input, "tool_use_id": "t1", "nobi_check": "forged"
+            })
+        };
+        // The dangerous half of a command may be past the cut of an event that
+        // is only shown: the app gets as much of it as of a permission request.
+        let (sent, event) = through_the_app(&call("Bash", serde_json::json!({ "command": long })), "claude");
+        assert_eq!((event.as_str(), &sent[CHECK_FLAG]), ("PreToolUse", &serde_json::Value::Bool(true)));
+        assert_eq!(sent["tool_input"]["command"].as_str().unwrap().len(), long.len());
+        assert!(sent.get(TRUNCATED_FLAG).is_none());
+        // An event that is only told what the user wrote comes as short as ever.
+        let mut done = call("Bash", serde_json::json!({ "command": long }));
+        done["hook_event_name"] = "PostToolUse".into();
+        let (sent, _) = through_the_app(&done, "claude");
+        assert_eq!(sent[CHECK_FLAG], true);
+        assert!(sent["tool_input"]["command"].as_str().unwrap().len() < long.len());
+        // Codex's and Qwen Code's calls come the same way. Cursor asks about every
+        // command as it is, and the others take no word.
+        for provider in ["codex", "qwen"] {
+            let (sent, _) = through_the_app(&call("Bash", serde_json::json!({ "command": long })), provider);
+            assert_eq!(sent[CHECK_FLAG], true, "{provider}");
+            assert_eq!(sent["tool_input"]["command"].as_str().unwrap().len(), long.len(), "{provider}");
+        }
+        for provider in ["cursor", "amp", "agent:aider"] {
+            let (sent, _) = through_the_app(&call("Bash", serde_json::json!({ "command": "ls" })), provider);
+            assert!(sent.get(CHECK_FLAG).is_none(), "{provider}");
+        }
+    }
+
+    #[test]
+    fn the_app_may_say_more_than_one_thing() {
+        let mut app = answers(&[b"{\"behavior\":\"wait\"}\n{\"beh", b"avior\":\"ask\"}\n", b"last"]);
+        let mut heard = Vec::new();
+        converse(&mut app, "event\n", |line| {
+            heard.push(line);
+            true
+        });
+        assert_eq!(heard, [r#"{"behavior":"wait"}"#, r#"{"behavior":"ask"}"#, "last"]);
+    }
+
+    #[test]
+    fn the_last_answer_of_a_turn_comes_whole_and_once() {
+        let long = "Bitti. ".repeat(700);
+        let stop = |field: &str, text: &str| serde_json::json!({ "hook_event_name": "Stop", "cwd": "/w", field: text });
+        for (provider, field) in [
+            ("claude", "last_assistant_message"),
+            ("codex", "last_assistant_message"),
+            ("qwen", "last_assistant_message"),
+        ] {
+            let (sent, _) = through_the_app(&stop(field, &long), provider);
+            assert_eq!(sent["nobi_answer"], serde_json::json!({ "text": long.trim(), "cut": false }), "{provider}");
+            assert!(sent.get(field).is_none(), "not a second time");
+            assert!(sent.get(TRUNCATED_FLAG).is_none());
+        }
+        let gemini = serde_json::json!({ "hook_event_name": "AfterAgent", "cwd": "/w", "prompt_response": "Done" });
+        assert_eq!(through_the_app(&gemini, "gemini").0["nobi_answer"]["text"], "Done");
+        let cursor = serde_json::json!({ "hook_event_name": "afterAgentResponse", "text": "Done" });
+        assert_eq!(through_the_app(&cursor, "cursor").0["nobi_answer"]["text"], "Done");
+        // Longer than anybody reads on an island: cut, and said so.
+        let (sent, _) = through_the_app(&stop("last_assistant_message", &"ş".repeat(MAX_ANSWER)), "claude");
+        assert_eq!(sent["nobi_answer"]["cut"], true);
+        assert!(sent["nobi_answer"]["text"].as_str().unwrap().len() <= MAX_ANSWER);
+        // Nothing said, nothing sent; and only the end of a turn has it.
+        assert!(through_the_app(&stop("last_assistant_message", "  "), "claude").0.get("nobi_answer").is_none());
+        let sub = serde_json::json!({ "hook_event_name": "SubagentStop", "cwd": "/w", "last_assistant_message": "x" });
+        assert!(through_the_app(&sub, "claude").0.get("nobi_answer").is_none());
+    }
+
+    /// A folder for one test, gone with it.
+    struct Folder(std::path::PathBuf);
+
+    impl Folder {
+        fn new(tag: &str) -> Self {
+            let dir = std::env::temp_dir().join(format!("nobi-relay-{tag}-{}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&dir);
+            std::fs::create_dir_all(&dir).unwrap();
+            Self(dir)
+        }
+
+        fn write(&self, path: &str, text: &str) {
+            let file = self.0.join(path);
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(file, text).unwrap();
+        }
+    }
+
+    impl Drop for Folder {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn the_branch_is_read_without_git() {
+        let f = Folder::new("branch");
+        f.write("repo/.git/HEAD", "ref: refs/heads/fix/parser\n");
+        f.write("repo/packages/app/a.txt", "");
+        assert_eq!(branch_of(&f.0.join("repo")).as_deref(), Some("fix/parser"));
+        assert_eq!(branch_of(&f.0.join("repo/packages/app")).as_deref(), Some("fix/parser"), "from below");
+        // A worktree: a file that names the real folder, from its own place or in full.
+        f.write("repo/.git/worktrees/second/HEAD", "ref: refs/heads/second\n");
+        f.write("second/.git", "gitdir: ../repo/.git/worktrees/second\n");
+        assert_eq!(branch_of(&f.0.join("second")).as_deref(), Some("second"));
+        // On no branch: the commit.
+        f.write("repo/.git/HEAD", "346f474a1b2c3d4e5f60718293a4b5c6d7e8f901\n");
+        assert_eq!(branch_of(&f.0.join("repo")).as_deref(), Some("346f474"));
+        // A name made to look like something else shows as what it is.
+        f.write("repo/.git/HEAD", "ref: refs/heads/a\u{202e}b\u{200b}c\n");
+        assert_eq!(branch_of(&f.0.join("repo")).as_deref(), Some("abc"));
+        for odd in ["", "garbage", "ref: refs/heads/.invalid", "ref:"] {
+            f.write("repo/.git/HEAD", odd);
+            assert_eq!(branch_of(&f.0.join("repo")), None, "{odd:?}");
+        }
+        assert_eq!(branch_of(Path::new("relative")), None);
+        f.write("odd/.git", "not a pointer");
+        assert_eq!(branch_of(&f.0.join("odd")), None);
+    }
+
+    #[test]
+    fn a_session_says_its_branch_and_its_tab_where_they_matter() {
+        let context = Context {
+            branch: Some(|cwd| Some(format!("on {cwd}"))),
+            place: vec![("TMUX_PANE", "%3".into())],
+            ..Context::default()
+        };
+        let sent = |event: &str, parents: Option<Vec<(u32, String)>>| {
+            let raw = serde_json::json!({ "hook_event_name": event, "session_id": "s", "cwd": "/w" }).to_string();
+            let Ready { line, .. } = prepare(raw.as_bytes(), "claude", String::new(), parents, &context).unwrap();
+            serde_json::from_str::<serde_json::Value>(&line).unwrap()
+        };
+        let prompt = sent("UserPromptSubmit", Some(vec![(7, "zsh".into())]));
+        assert_eq!((&prompt["nobi_branch"], &prompt["nobi_place"]["TMUX_PANE"]), (&"on /w".into(), &"%3".into()));
+        // Many a second: neither is looked up, nor sent.
+        let tool = sent("PostToolUse", None);
+        assert!(tool.get("nobi_branch").is_none() && tool.get("nobi_place").is_none());
     }
 
     #[test]
@@ -1877,7 +2011,7 @@ mod tests {
             "session_id": "s1", "cwd": "/w", "hook_event_name": "PermissionRequest",
             "tool_input": { "rows": vec![12345; 200_000] }, "tool_name": "mcp__db__insert",
         });
-        let (line, _, _) =
+        let Ready { line, .. } =
             prepare(raw.to_string().as_bytes(), "claude", String::new(), None, &Context::default()).unwrap();
         assert!(line.len() > MAX_FRAME + 1);
         assert!(app_frame(line.as_bytes()).is_err(), "refused by the app");
@@ -1994,70 +2128,78 @@ mod tests {
         let named = serde_json::json!({ "hook_event_name": "Stop", "session_id": "run-7", "cwd": "/w" });
         assert_eq!(through_the_app(&named, "agent:aider").0["session_id"], "run-7");
         // Nothing but the event on the command line.
-        let (line, event, gated) =
+        let Ready { line, event, gated, .. } =
             prepare(b"{}", "agent:my-bot", "SessionStart".into(), None, &Context::default()).unwrap();
         assert_eq!((event.as_str(), gated), ("SessionStart", false));
         assert!(line.contains(r#""agent_name":"my-bot""#), "{line}");
     }
 
     #[test]
-    fn qwen_code_is_shown_and_never_answered() {
-        assert!(!takes_decisions("qwen"));
+    fn qwen_code_takes_an_answer_to_its_requests() {
+        assert!(takes_decisions("qwen"));
+        // It gives up on the hook after 60 s: the relay has to be done by then.
+        assert!(QWEN_BUDGET < Duration::from_secs(60));
         for event in ["SessionStart", "PreToolUse", "PermissionRequest", "Stop", "SessionEnd"] {
             assert_eq!(event_name("qwen", event), event, "Qwen names its events as Claude Code does");
             // Silence: Qwen adds any other stdout to the model's context.
             assert_eq!(no_decision_json("qwen", event), None, "{event}");
         }
-        for answer in ["allow", "deny", r#"{"behavior":"allow"}"#] {
-            assert_eq!(output_json("qwen", "PermissionRequest", answer), None, "{answer}");
-        }
+        let said = |answer: &str| -> serde_json::Value {
+            serde_json::from_str(&output_json("qwen", "PermissionRequest", answer).unwrap()).unwrap()
+        };
+        assert_eq!(said("allow")["hookSpecificOutput"]["decision"], serde_json::json!({ "behavior": "allow" }));
+        let no = said(r#"{"behavior":"deny","message":"Not here.","interrupt":true,"stop":true}"#);
+        assert_eq!(
+            no["hookSpecificOutput"]["decision"],
+            serde_json::json!({ "behavior": "deny", "message": "Not here." })
+        );
+        assert!(no.get("continue").is_none());
 
-        let asks = serde_json::json!({
-            "hook_event_name": "PermissionRequest",
-            "session_id": "q-1",
-            "cwd": "/work/app",
-            "permission_mode": "default",
-            "tool_name": "run_shell_command",
-            "tool_input": { "command": "rm -rf build" },
-        });
-        let (payload, event) = through_the_app(&asks, "qwen");
+        let asks = |tool: &str, input: serde_json::Value| {
+            serde_json::json!({
+                "hook_event_name": "PermissionRequest",
+                "session_id": "q-1",
+                "cwd": "/work/app",
+                "permission_mode": "default",
+                "tool_name": tool,
+                "tool_input": input,
+            })
+        };
+        let command = asks("run_shell_command", serde_json::json!({ "command": "rm -rf build" }));
+        let (payload, event) = through_the_app(&command, "qwen");
         assert_eq!(event, "PermissionRequest");
         assert_eq!(
             (payload["tool_name"].as_str(), payload["tool_input"]["command"].as_str()),
             (Some("Bash"), Some("rm -rf build"))
         );
-        assert_eq!((payload["agent_name"].as_str(), payload["nobi_agent"].as_str()), (Some("Qwen"), Some("Qwen")));
+        assert_eq!(payload["agent_name"], "Qwen");
+        assert!(payload.get("nobi_agent").is_none(), "it gets a card");
         assert_eq!(payload["session_id"], "q-1", "Qwen's own session");
+        let edit = asks("edit", serde_json::json!({ "file_path": "/w/a.rs", "old_string": "a", "new_string": "b" }));
+        assert_eq!(through_the_app(&edit, "qwen").0["tool_name"], "Edit");
+        // Its questions and plans want more than a yes: it asks them itself.
+        for own in ["ask_user_question", "exit_plan_mode"] {
+            let (payload, _) = through_the_app(&asks(own, serde_json::json!({})), "qwen");
+            assert_eq!((payload["tool_name"].as_str(), payload["nobi_agent"].as_str()), (Some(own), Some("Qwen")));
+        }
 
-        // A tool Nobi has no name for keeps its own, arguments untouched.
-        let other = serde_json::json!({
-            "hook_event_name": "PreToolUse",
-            "session_id": "q-1",
-            "tool_name": "edit",
-            "tool_input": { "file_path": "/work/app/a.rs" },
-        });
-        let (payload, _) = through_the_app(&other, "qwen");
-        assert_eq!(payload["tool_name"], "edit");
-        assert_eq!(payload["nobi_agent"], "Qwen");
-
-        // Input cut mid-way is still recorded as Qwen's, shown only.
+        // Input cut mid-way is still recorded as Qwen's.
         let cut = br#"{"hook_event_name":"PermissionRequest","session_id":"q-1","cwd":"/w","tool_name":"x","tool_input":{"command":"aaa"#;
         let frame = unreadable_frame(cut, "qwen", "PermissionRequest", &Context::default()).unwrap();
         let frame: serde_json::Value = serde_json::from_str(frame.trim_end()).unwrap();
-        assert_eq!((frame["agent_name"].as_str(), frame["nobi_agent"].as_str()), (Some("Qwen"), Some("Qwen")));
+        assert_eq!(frame["agent_name"], "Qwen");
     }
 
     /// What `prepare` makes of an event named only on the command line.
     fn named_on_the_command_line(raw: &serde_json::Value, provider: &str, event: &str) -> Option<serde_json::Value> {
-        let (line, _, _) = prepare(raw.to_string().as_bytes(), provider, event.into(), None, &Context::default())?;
+        let Ready { line, .. } =
+            prepare(raw.to_string().as_bytes(), provider, event.into(), None, &Context::default())?;
         Some(serde_json::from_str(line.trim_end()).unwrap())
     }
 
     #[test]
-    fn the_newer_agents_are_shown_and_never_answered() {
-        for (provider, name) in
-            [("copilot", "Copilot"), ("antigravity", "Antigravity"), ("amp", "Amp"), ("opencode", "OpenCode")]
-        {
+    fn agents_no_hook_can_answer_are_only_shown() {
+        for (provider, name) in [("antigravity", "Antigravity"), ("amp", "Amp")] {
             assert!(!takes_decisions(provider), "{provider}");
             assert_eq!(shown_only(provider), Some(name));
             assert_eq!(agent_name(provider), Some(name));
@@ -2088,10 +2230,10 @@ mod tests {
             "tool_input": { "file_path": "/work/app/a.rs", "old_string": "a", "new_string": "b\nc" },
             "nobi_agent": "Claude",
         });
-        for (provider, name) in [("copilot", "Copilot"), ("amp", "Amp")] {
+        for (provider, name, shown) in [("copilot", "Copilot", None), ("amp", "Amp", Some("Amp"))] {
             let (payload, event) = through_the_app(&done, provider);
             assert_eq!(event, "PostToolUse");
-            assert_eq!((payload["agent_name"].as_str(), payload["nobi_agent"].as_str()), (Some(name), Some(name)));
+            assert_eq!((payload["agent_name"].as_str(), payload["nobi_agent"].as_str()), (Some(name), shown));
             assert_eq!(payload["session_id"], "c-1");
             assert_eq!(payload["nobi_change"]["file"], "/work/app/a.rs", "an edit shows what it changed");
         }
@@ -2104,6 +2246,80 @@ mod tests {
             (Some("PostToolUse"), Some("str_replace"))
         );
         assert_eq!(payload["tool_input"]["path"], "a");
+    }
+
+    /// As Copilot CLI 1.0.129 sent them.
+    #[test]
+    fn copilot_clis_one_hook_is_a_call_about_to_run() {
+        let asks = |tool: &str, input: serde_json::Value| {
+            let raw = serde_json::json!({
+                "hookName": "permissionRequest", "sessionId": "c-1", "timestamp": 1797959433590u64,
+                "cwd": "/work/app", "toolName": tool, "toolInput": input, "permissionSuggestions": [],
+            });
+            named_on_the_command_line(&raw, "copilot", "PermissionRequest").unwrap()
+        };
+        let command = asks("bash", serde_json::json!({ "command": "rm -rf build" }));
+        assert_eq!(command["hook_event_name"], "PreToolUse");
+        assert_eq!(command[CHECK_FLAG], true, "the app gets a word in");
+        assert_eq!((command["agent_name"].as_str(), command["nobi_agent"].as_str()), (Some("Copilot"), None));
+        assert_eq!(
+            (command["session_id"].as_str(), command["tool_name"].as_str(), command["tool_input"]["command"].as_str()),
+            (Some("c-1"), Some("Bash"), Some("rm -rf build"))
+        );
+        // The result of the same call says more about it; what identifies it is the same.
+        let done = serde_json::json!({
+            "hook_event_name": "PostToolUse", "session_id": "c-1", "cwd": "/work/app", "tool_use_id": "call_1",
+            "tool_name": "Bash", "tool_input": { "command": "rm -rf build", "description": "Clean up" },
+            "tool_result": { "result_type": "success", "text_result_for_llm": "" },
+        });
+        let done = named_on_the_command_line(&done, "copilot", "PostToolUse").unwrap();
+        assert_eq!(done["tool_input"], command["tool_input"]);
+
+        let send = asks("demo/send_note", serde_json::json!({ "to": "a@example.com" }));
+        assert_eq!(send["tool_name"], "mcp__demo__send_note");
+
+        // A file's change comes as a patch: the card and the rules read the edit.
+        let made = asks(
+            "edit",
+            serde_json::json!({
+                "file_path": "/work/app/n.txt",
+                "diff": "\ndiff --git a/n.txt b/n.txt\ncreate file mode 100644\nindex 0000000..0000000\n--- a/dev/null\n+++ b/n.txt\n@@ -1,0 +1,2 @@\n+hello\n+--- not a header\n",
+            }),
+        );
+        assert_eq!(made["tool_name"], "Write");
+        assert_eq!(
+            made["tool_input"],
+            serde_json::json!({ "file_path": "/work/app/n.txt", "content": "hello\n--- not a header" })
+        );
+        let edit = asks(
+            "edit",
+            serde_json::json!({
+                "file_path": "/work/app/n.txt",
+                "diff": "\ndiff --git a/n.txt b/n.txt\n--- a/n.txt\n+++ b/n.txt\n@@ -1,3 +1,3 @@\n one\n-two\n+2\n three\n\\ No newline at end of file\n",
+            }),
+        );
+        assert_eq!(edit["tool_name"], "Edit");
+        assert_eq!(
+            (edit["tool_input"]["old_string"].as_str(), edit["tool_input"]["new_string"].as_str()),
+            (Some("one\ntwo\nthree"), Some("one\n2\nthree"))
+        );
+        // A patch nobody can read stays as it came.
+        let odd = asks("edit", serde_json::json!({ "file_path": "/work/app/n.txt", "diff": "binary files differ" }));
+        assert_eq!(
+            (odd["tool_name"].as_str(), odd["tool_input"]["diff"].as_str()),
+            (Some("Edit"), Some("binary files differ"))
+        );
+
+        let told = serde_json::json!({
+            "sessionId": "c-1", "cwd": "/work/app", "message": "Run command: touch b.txt", "title": "Permission needed",
+            "hook_event_name": "Notification", "notification_type": "permission_prompt",
+        });
+        let told = named_on_the_command_line(&told, "copilot", "Notification").unwrap();
+        assert_eq!(
+            (told["session_id"].as_str(), told["hook_event_name"].as_str()),
+            (Some("c-1"), Some("Notification"))
+        );
+        assert!(told.get(CHECK_FLAG).is_none());
     }
 
     #[test]
@@ -2177,10 +2393,7 @@ mod tests {
         .unwrap();
         assert_eq!(started["hook_event_name"], "SessionStart");
         assert_eq!((started["session_id"].as_str(), started["cwd"].as_str()), (Some("ses_1"), Some("/work/app")));
-        assert_eq!(
-            (started["agent_name"].as_str(), started["nobi_agent"].as_str()),
-            (Some("OpenCode"), Some("OpenCode"))
-        );
+        assert_eq!((started["agent_name"].as_str(), started["nobi_agent"].as_str()), (Some("OpenCode"), None));
         assert!(started.get("properties").is_none() && started.get("type").is_none(), "only what is shown goes on");
 
         for (status, event) in [("busy", Some("UserPromptSubmit")), ("idle", Some("Stop")), ("retry", None)] {
@@ -2233,7 +2446,7 @@ mod tests {
             read(serde_json::json!({ "type": "session.execution.succeeded", "data": { "sessionID": "ses_2" } }));
         assert_eq!(ended.unwrap()["hook_event_name"], "Stop");
 
-        // Nothing Nobi shows, a permission event, or no session to show it under.
+        // Nothing Nobi shows, a request about nothing, or no session to show it under.
         for raw in [
             serde_json::json!({ "type": "permission.asked", "properties": { "sessionID": "ses_1" } }),
             serde_json::json!({ "type": "permission.replied", "properties": { "sessionID": "ses_1" } }),
@@ -2243,6 +2456,86 @@ mod tests {
         ] {
             assert!(read(raw.clone()).is_none(), "{raw}");
         }
+    }
+
+    #[test]
+    fn opencodes_plugin_waits_for_a_word_and_passes_requests_on() {
+        let read = |raw: serde_json::Value| {
+            let kind = raw["type"].as_str().unwrap().to_string();
+            named_on_the_command_line(&raw, "opencode", &kind)
+        };
+        let before = serde_json::json!({
+            "type": "tool.execute.before", "directory": "/work/app", "hears": true,
+            "properties": { "sessionID": "ses_1", "callID": "c1", "tool": "bash", "args": { "command": "rm -rf build" } },
+        });
+        let call = read(before.clone()).unwrap();
+        assert_eq!((call["hook_event_name"].as_str(), call[CHECK_FLAG].as_bool()), (Some("PreToolUse"), Some(true)));
+        assert_eq!(
+            (call["tool_name"].as_str(), call["tool_input"]["command"].as_str(), call["tool_use_id"].as_str()),
+            (Some("Bash"), Some("rm -rf build"), Some("c1"))
+        );
+        assert!(call.get("hears").is_none());
+        // A plugin from before it took any words would lose them.
+        let part = |hears: bool| {
+            serde_json::json!({
+                "type": "message.part.updated", "directory": "/work/app", "hears": hears,
+                "properties": { "part": { "type": "tool", "sessionID": "ses_1", "callID": "c1", "tool": "bash",
+                    "state": { "status": "completed", "input": { "command": "ls" } } } },
+            })
+        };
+        assert_eq!(read(part(true)).unwrap()[CHECK_FLAG], true);
+        assert!(read(part(false)).unwrap().get(CHECK_FLAG).is_none());
+
+        // What it asks: with the call the plugin saw start, or by what the request says.
+        assert!(takes_decisions("opencode"));
+        let asked = |more: serde_json::Value| {
+            let mut raw = serde_json::json!({ "type": "permission.asked", "directory": "/work/app", "hears": true });
+            raw["properties"] = more;
+            read(raw).unwrap()
+        };
+        let known = asked(serde_json::json!({
+            "sessionID": "ses_1", "permission": "bash", "patterns": ["rm *"], "metadata": {}, "callID": "c1",
+            "tool": "bash", "args": { "command": "rm -rf build" },
+        }));
+        assert_eq!(
+            (known["hook_event_name"].as_str(), known["tool_name"].as_str()),
+            (Some("PermissionRequest"), Some("Bash"))
+        );
+        assert_eq!(
+            (known["tool_input"].clone(), known["tool_use_id"].as_str()),
+            (call["tool_input"].clone(), Some("c1"))
+        );
+        assert!(known.get(CHECK_FLAG).is_none(), "answered as a request");
+        let command = asked(serde_json::json!({
+            "sessionID": "ses_1", "permission": "bash", "patterns": ["touch *"], "metadata": { "command": "touch a" },
+        }));
+        assert_eq!(
+            (command["tool_name"].as_str(), command["tool_input"]["command"].as_str()),
+            (Some("Bash"), Some("touch a"))
+        );
+        let edit = asked(serde_json::json!({
+            "sessionID": "ses_1", "permission": "edit", "patterns": ["a.rs"],
+            "metadata": { "filepath": "/work/app/a.rs", "diff": "--- a.rs\n+++ a.rs\n@@ -1,1 +1,1 @@\n-a\n+b\n" },
+        }));
+        assert_eq!((edit["tool_name"].as_str(), edit["tool_input"]["new_string"].as_str()), (Some("Edit"), Some("b")));
+        let other = asked(serde_json::json!({
+            "sessionID": "ses_1", "permission": "external_directory", "patterns": ["/etc/*"], "metadata": {},
+        }));
+        assert_eq!(
+            (other["tool_name"].as_str(), other["tool_input"]["patterns"][0].as_str()),
+            (Some("external_directory"), Some("/etc/*"))
+        );
+
+        let said = |answer: &str| -> serde_json::Value {
+            serde_json::from_str(&output_json("opencode", "PermissionRequest", answer).unwrap()).unwrap()
+        };
+        assert_eq!(said(r#"{"behavior":"allow"}"#), serde_json::json!({ "behavior": "allow" }));
+        assert_eq!(
+            said(r#"{"behavior":"deny","message":"Not here.","stop":true}"#),
+            serde_json::json!({ "behavior": "deny", "message": "Not here.", "stop": true })
+        );
+        assert_eq!(output_json("opencode", "PermissionRequest", r#"{"behavior":"later"}"#), None);
+        assert_eq!(output_json("opencode", "Stop", "allow"), None);
     }
 
     #[test]
@@ -2420,7 +2713,8 @@ mod tests {
             "tool_input": { "command": command },
         })
         .to_string();
-        let (line, event, _) = prepare(raw.as_bytes(), "claude", String::new(), None, &Context::default()).unwrap();
+        let Ready { line, event, .. } =
+            prepare(raw.as_bytes(), "claude", String::new(), None, &Context::default()).unwrap();
         assert_eq!(event, "PermissionRequest");
         let sent: serde_json::Value = serde_json::from_str(&line).unwrap();
         assert_eq!(sent["tool_input"]["command"].as_str().unwrap(), command);
@@ -2463,7 +2757,8 @@ mod tests {
             "workspace_roots": ["C:/work/project"]
         })
         .to_string();
-        let (line, event, _) = prepare(raw.as_bytes(), "cursor", String::new(), None, &Context::default()).unwrap();
+        let Ready { line, event, .. } =
+            prepare(raw.as_bytes(), "cursor", String::new(), None, &Context::default()).unwrap();
         let payload: serde_json::Value = serde_json::from_str(&line).unwrap();
         assert_eq!(event, "UserPromptSubmit");
         assert_eq!(payload["agent_name"], "Cursor");
@@ -2480,7 +2775,7 @@ mod tests {
             "tool_input": { "command": "x".repeat(MAX_APPROVAL_FIELD_LEN + 10) },
         })
         .to_string();
-        let (line, _, _) = prepare(raw.as_bytes(), "claude", String::new(), None, &Context::default()).unwrap();
+        let Ready { line, .. } = prepare(raw.as_bytes(), "claude", String::new(), None, &Context::default()).unwrap();
         let sent: serde_json::Value = serde_json::from_str(&line).unwrap();
         assert_eq!(sent[TRUNCATED_FLAG], serde_json::Value::Bool(true));
     }
@@ -2488,12 +2783,12 @@ mod tests {
     #[test]
     fn display_only_events_are_still_capped() {
         let raw = serde_json::json!({
-            "hook_event_name": "PreToolUse",
+            "hook_event_name": "PostToolUse",
             "cwd": "C:/work",
             "tool_input": { "command": "y".repeat(5000) },
         })
         .to_string();
-        let (line, _, _) = prepare(raw.as_bytes(), "claude", String::new(), None, &Context::default()).unwrap();
+        let Ready { line, .. } = prepare(raw.as_bytes(), "claude", String::new(), None, &Context::default()).unwrap();
         let sent: serde_json::Value = serde_json::from_str(&line).unwrap();
         assert!(sent["tool_input"]["command"].as_str().unwrap().len() <= MAX_FIELD_LEN + 4);
     }
@@ -2502,7 +2797,7 @@ mod tests {
     fn the_process_chain_is_attached_when_given() {
         let raw = br#"{"hook_event_name":"SessionStart","cwd":"C:/w"}"#;
         let chain = vec![(10, "claude.exe".to_string()), (9, "pwsh.exe".to_string())];
-        let (line, _, _) = prepare(raw, "claude", String::new(), Some(chain), &Context::default()).unwrap();
+        let Ready { line, .. } = prepare(raw, "claude", String::new(), Some(chain), &Context::default()).unwrap();
         let sent: serde_json::Value = serde_json::from_str(&line).unwrap();
         assert_eq!(sent["nobi_parents"][0]["name"], "claude.exe");
         assert_eq!(sent["nobi_parents"][1]["pid"], 9);
@@ -2520,7 +2815,7 @@ mod tests {
     fn a_bom_and_argv_event_are_handled() {
         let mut raw = vec![0xEF, 0xBB, 0xBF];
         raw.extend_from_slice(br#"{"cwd":"C:/w"}"#);
-        let (_, event, _) = prepare(&raw, "claude", "Stop".into(), None, &Context::default()).unwrap();
+        let Ready { event, .. } = prepare(&raw, "claude", "Stop".into(), None, &Context::default()).unwrap();
         assert_eq!(event, "Stop");
     }
 
@@ -2560,7 +2855,8 @@ mod tests {
             "tool_input": { "command": "rm -rf build" },
         })
         .to_string();
-        let (line, event, gated) = prepare(raw.as_bytes(), "claude", String::new(), None, &Context::default()).unwrap();
+        let Ready { line, event, gated, .. } =
+            prepare(raw.as_bytes(), "claude", String::new(), None, &Context::default()).unwrap();
         assert!(gated);
         assert_eq!(event, "PermissionRequest");
         let sent: serde_json::Value = serde_json::from_str(&line).unwrap();
@@ -2570,14 +2866,15 @@ mod tests {
 
         // The same event from the terminal is only displayed.
         let cli = raw.replace(DESKTOP_ENTRYPOINT, "cli");
-        let (_, event, gated) = prepare(cli.as_bytes(), "claude", String::new(), None, &Context::default()).unwrap();
+        let Ready { event, gated, .. } =
+            prepare(cli.as_bytes(), "claude", String::new(), None, &Context::default()).unwrap();
         assert!(!gated);
         assert_eq!(event, "PreToolUse");
 
         // In plan mode the command is the app's to decide; Claude's questions
         // and its plan still come to the island.
         let plan_mode = raw.replace("\"default\"", "\"plan\"");
-        let (_, event, gated) =
+        let Ready { event, gated, .. } =
             prepare(plan_mode.as_bytes(), "claude", String::new(), None, &Context::default()).unwrap();
         assert_eq!((event.as_str(), gated), ("PreToolUse", false));
         for (tool, input) in [
@@ -2587,7 +2884,7 @@ mod tests {
             let mut event = serde_json::from_str::<serde_json::Value>(&plan_mode).unwrap();
             event["tool_name"] = serde_json::json!(tool);
             event["tool_input"] = input;
-            let (_, name, gated) =
+            let Ready { event: name, gated, .. } =
                 prepare(event.to_string().as_bytes(), "claude", String::new(), None, &Context::default()).unwrap();
             assert_eq!((name.as_str(), gated), ("PermissionRequest", true), "{tool}");
         }
@@ -2595,7 +2892,7 @@ mod tests {
 
     #[test]
     fn the_session_s_surroundings_come_from_the_context_never_the_environment() {
-        // relay#0: whatever CLAUDE_CODE_ENTRYPOINT the test run itself has (the
+        // Whatever CLAUDE_CODE_ENTRYPOINT the test run itself has (the
         // Claude desktop app's Code tab sets claude-desktop), a PreToolUse is
         // gated by the context handed in, and nothing else.
         let raw = serde_json::json!({
@@ -2603,7 +2900,8 @@ mod tests {
             "tool_name": "Bash", "tool_input": { "command": "rm -rf build" },
         })
         .to_string();
-        let (line, event, gated) = prepare(raw.as_bytes(), "claude", String::new(), None, &Context::default()).unwrap();
+        let Ready { line, event, gated, .. } =
+            prepare(raw.as_bytes(), "claude", String::new(), None, &Context::default()).unwrap();
         assert_eq!((event.as_str(), gated), ("PreToolUse", false));
         let sent: serde_json::Value = serde_json::from_str(&line).unwrap();
         assert_eq!(sent["entrypoint"], "");
@@ -2613,7 +2911,8 @@ mod tests {
             cwd: Some("/elsewhere".into()),
             ..Context::default()
         };
-        let (line, event, gated) = prepare(raw.as_bytes(), "claude", String::new(), None, &desktop).unwrap();
+        let Ready { line, event, gated, .. } =
+            prepare(raw.as_bytes(), "claude", String::new(), None, &desktop).unwrap();
         assert_eq!((event.as_str(), gated), ("PermissionRequest", true));
         let sent: serde_json::Value = serde_json::from_str(&line).unwrap();
         assert_eq!(
@@ -2623,10 +2922,10 @@ mod tests {
         assert_eq!(sent["cwd"], "/w", "the event's own folder wins");
         // An event that names no folder takes the context's.
         let bare = br#"{"hook_event_name":"Stop","session_id":"s"}"#;
-        let (line, _, _) = prepare(bare, "claude", String::new(), None, &desktop).unwrap();
+        let Ready { line, .. } = prepare(bare, "claude", String::new(), None, &desktop).unwrap();
         assert!(line.contains(r#""cwd":"/elsewhere""#), "{line}");
         // What the event itself says about its entrypoint is kept.
-        let (_, _, gated) = prepare(
+        let Ready { gated, .. } = prepare(
             raw.replace("\"permission_mode\"", "\"entrypoint\":\"cli\",\"permission_mode\"").as_bytes(),
             "claude",
             String::new(),
@@ -2646,7 +2945,7 @@ mod tests {
             "tool_input": { "rows": vec![12345; 200_000] }, "tool_name": "mcp__db__insert",
         });
         let desktop = Context { entrypoint: DESKTOP_ENTRYPOINT.into(), ..Context::default() };
-        let (line, _, _) = prepare(raw.to_string().as_bytes(), "claude", String::new(), None, &desktop).unwrap();
+        let Ready { line, .. } = prepare(raw.to_string().as_bytes(), "claude", String::new(), None, &desktop).unwrap();
         assert!(line.len() > MAX_FRAME, "too large: the app refuses it");
         let head = &line[..200];
         assert!(head.contains(r#""entrypoint":"claude-desktop""#), "{head}");
@@ -2654,7 +2953,7 @@ mod tests {
 
     #[test]
     fn deny_and_stop_reaches_codex_and_cursor_as_a_plain_deny() {
-        // relay#1: neither host can be stopped from a hook. Codex fails a hook
+        // Neither host can be stopped from a hook. Codex fails a hook
         // answer that sets `interrupt`, and Cursor's permission answer has no
         // field to end the turn; both get the deny and its words, nothing more —
         // whatever an older app sends.
@@ -2854,15 +3153,16 @@ mod tests {
             "tool_input": { "questions": [{ "question": "Which?", "header": "H", "options": [{ "label": "A" }] }] },
         })
         .to_string();
-        let (line, event, gated) = prepare(raw.as_bytes(), "claude", String::new(), None, &Context::default()).unwrap();
+        let Ready { line, event, gated, .. } =
+            prepare(raw.as_bytes(), "claude", String::new(), None, &Context::default()).unwrap();
         assert!(gated);
         assert_eq!(event, "PermissionRequest");
         assert!(line.contains("\"nobi_via\":\"PreToolUse\""));
         let plan = raw.replace("AskUserQuestion", "ExitPlanMode");
-        assert!(prepare(plan.as_bytes(), "claude", String::new(), None, &Context::default()).unwrap().2);
+        assert!(prepare(plan.as_bytes(), "claude", String::new(), None, &Context::default()).unwrap().gated);
         // Other tools in the terminal are only displayed.
         let read = raw.replace("AskUserQuestion", "Read");
-        assert!(!prepare(read.as_bytes(), "claude", String::new(), None, &Context::default()).unwrap().2);
+        assert!(!prepare(read.as_bytes(), "claude", String::new(), None, &Context::default()).unwrap().gated);
     }
 
     #[test]
@@ -2894,7 +3194,8 @@ mod tests {
                 "lines": [" keep", "-old", "+new", "+more"] }] },
         })
         .to_string();
-        let (line, _, _) = prepare(from_patch.as_bytes(), "claude", String::new(), None, &Context::default()).unwrap();
+        let Ready { line, .. } =
+            prepare(from_patch.as_bytes(), "claude", String::new(), None, &Context::default()).unwrap();
         let v: serde_json::Value = serde_json::from_str(&line).unwrap();
         let c = &v["nobi_change"];
         assert_eq!(c["file"], "/w/a.rs");
@@ -2908,13 +3209,14 @@ mod tests {
             "tool_response": { "type": "create", "filePath": "/w/new.md" },
         })
         .to_string();
-        let (line, _, _) = prepare(from_input.as_bytes(), "claude", String::new(), None, &Context::default()).unwrap();
+        let Ready { line, .. } =
+            prepare(from_input.as_bytes(), "claude", String::new(), None, &Context::default()).unwrap();
         let v: serde_json::Value = serde_json::from_str(&line).unwrap();
         assert_eq!(v["nobi_change"]["added"], 3);
         assert_eq!(v["nobi_change"]["created"], true);
 
         let read = from_input.replace("\"Write\"", "\"Read\"");
-        let (line, _, _) = prepare(read.as_bytes(), "claude", String::new(), None, &Context::default()).unwrap();
+        let Ready { line, .. } = prepare(read.as_bytes(), "claude", String::new(), None, &Context::default()).unwrap();
         assert!(!line.contains("nobi_change"));
     }
 
@@ -3028,7 +3330,7 @@ mod tests {
             .to_string()
         };
         for name in ["SessionStart", "UserPromptSubmit", "PermissionRequest", "Notification", "Stop"] {
-            let (line, _, _) = prepare(event(name).as_bytes(), "claude", String::new(), None, &context).unwrap();
+            let Ready { line, .. } = prepare(event(name).as_bytes(), "claude", String::new(), None, &context).unwrap();
             let v: serde_json::Value = serde_json::from_str(&line).unwrap();
             assert_eq!(v["nobi_title"], "Login bug", "{name}");
             assert_eq!(v["nobi_root"], "/srv/project", "{name}");
@@ -3040,7 +3342,7 @@ mod tests {
             ("UserPromptSubmit", "codex", &context),
             ("UserPromptSubmit", "claude", &Context::default()),
         ] {
-            let (line, _, _) = prepare(event(name).as_bytes(), provider, String::new(), None, context).unwrap();
+            let Ready { line, .. } = prepare(event(name).as_bytes(), provider, String::new(), None, context).unwrap();
             let v: serde_json::Value = serde_json::from_str(&line).unwrap();
             assert!(v.get("nobi_title").is_none() && v.get("nobi_root").is_none(), "{name} {provider}");
             assert!(v.get("transcript_path").is_none());

@@ -38,7 +38,7 @@ function el<K extends keyof SVGElementTagNameMap>(
  * steps. Counts are integers, so a step of 2.5 (labelled "3", "8") is never used
  * below 25.
  */
-export function niceMax(v: number): { max: number; step: number } {
+function niceMax(v: number): { max: number; step: number } {
   if (v <= 4) return { max: 4, step: 1 };
   const raw = v / 4;
   const pow = 10 ** Math.floor(Math.log10(raw));
@@ -54,7 +54,7 @@ function parseDay(d: string): Date {
 }
 
 /** "Perşembe 4 Aralık" / "Thursday, December 4", with the year when it isn't this one. */
-export function longDate(d: string): string {
+function longDate(d: string): string {
   const dt = parseDay(d);
   const year = dt.getFullYear() === new Date().getFullYear() ? undefined : "numeric";
   return dt.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long", year });

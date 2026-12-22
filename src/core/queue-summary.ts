@@ -2,7 +2,7 @@
 // whether a HIGH or CRITICAL one is among them. Pure: it reads the list it is
 // given (in arrival order) and never reorders the real queue.
 
-export type QueueRiskLevel = "high" | "critical";
+type QueueRiskLevel = "high" | "critical";
 
 /** The part of a waiting request the summary reads. */
 export interface QueueEntry {

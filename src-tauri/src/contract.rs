@@ -745,6 +745,20 @@ fn the_lists_both_sides_keep_are_the_same() {
         Regex::new(r#""([a-z]+)""#).unwrap().captures_iter(&union[1]).map(|c| c[1].to_string()).collect();
     let rust_cues: BTreeSet<String> = crate::sounds::CUES.iter().map(|c| c.to_string()).collect();
     assert_eq!(cues, rust_cues, "sound.ts SOUNDS");
+    // The agents whose turn "Deny and stop" can't end, and the longest message to one.
+    let go_on = strings(&ts_value(&read("src/ui/views.ts"), "GO_ON", &none));
+    let known = ["", "Codex", "Cursor", "Qwen", "Gemini", "Copilot", "OpenCode"];
+    let rust_go_on: Vec<&str> = known.into_iter().filter(|agent| !crate::agents::can_stop(agent)).collect();
+    assert_eq!(go_on, rust_go_on, "views.ts GO_ON");
+    let longest = number(&ts_value(&read("src/ui/tell.ts"), "MAX_TOLD", &none));
+    assert_eq!(longest, crate::tell::MAX_TEXT as f64, "tell.ts MAX_TOLD");
+    // Where the brake may stand, in the order the settings window shows.
+    let brake = strings(&ts_value(&read("src/core/settings-model.ts"), "BRAKE", &none));
+    assert_eq!(brake, settings::BRAKE, "settings-model.ts BRAKE");
+    // The days a deleted file may be kept for.
+    let days = ts_value(&read("src/core/settings-model.ts"), "UNDO_DAYS", &none);
+    let rust_days: Vec<f64> = settings::UNDO_DAYS.iter().map(|d| f64::from(*d)).collect();
+    assert_eq!(days, serde_json::json!(rust_days), "settings-model.ts UNDO_DAYS");
     // The mascots.
     let mascots = object_keys(&ts_value(&read("src/core/mascot-theme.ts"), "MASCOT_THEMES", &none));
     let rust_mascots: BTreeSet<String> = settings::MASCOT_THEMES.iter().map(|m| m.to_string()).collect();
@@ -919,6 +933,7 @@ fn the_pages_know_every_error_code_rust_answers_with() {
         io.split(':').next().unwrap_or_default().to_string(),
         imported,
         crate::settings::parse_rules_import(b"[]").expect_err("an array is not a rule set"),
+        crate::undo::GONE.to_string(),
     ]
     .into();
     let api = read("src/settings/api.ts");
@@ -927,6 +942,8 @@ fn the_pages_know_every_error_code_rust_answers_with() {
         other => panic!("api.ts CODES: {other}"),
     };
     assert_eq!(rust, page, "settings/api.ts CODES");
+    let code = format!("\"{}\"", crate::undo::GONE);
+    assert!(read("src/island/island.ts").contains(&code), "the island never checks for {code}");
     // The island compares the agenda's answers as they are.
     let island = read("src/ui/widgets.ts") + &read("src/core/agenda.ts");
     for code in [crate::agenda::FULL, crate::agenda::UNREADABLE] {

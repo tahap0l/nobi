@@ -15,7 +15,7 @@ updating and uninstalling. A troubleshooting section is at the end.
 2. [Download and verify](#2-download-and-verify)
 3. [Install](#3-install)
 4. [First run and the setup wizard](#4-first-run-and-the-setup-wizard)
-5. [Connect Claude Code](#5-connect-claude-code) (and Codex, ChatGPT Work, Cursor, Gemini CLI and Qwen Code)
+5. [Connect Claude Code](#5-connect-claude-code) and [other agents](#other-agents-optional)
 6. [Try it](#6-try-it)
 7. [Suggested first settings](#7-suggested-first-settings)
 8. [Update](#8-update)
@@ -31,15 +31,15 @@ updating and uninstalling. A troubleshooting section is at the end.
 | | |
 | --- | --- |
 | Operating system | Windows 10 or 11, 64-bit — or macOS 11 or later, see [macOS](#macos) — or Linux, see [Linux](#linux) |
-| Claude Code | Claude Code running on Windows itself (terminal, VS Code, Cursor, the Claude desktop app…). Claude Code inside WSL keeps its settings elsewhere and isn't covered. Codex, ChatGPT Work, Cursor, Gemini CLI and Qwen Code are optional. |
+| Claude Code | Claude Code running on Windows itself (terminal, VS Code, Cursor, the Claude desktop app…). Claude Code inside WSL keeps its settings elsewhere and isn't covered. The [other agents](#other-agents-optional) are optional. |
 | WebView2 | Part of Windows 11 and current Windows 10; the installer fetches it if it's missing. |
 | Rights | **No** administrator rights needed; Nobi installs for your account only. |
 
 ## 2. Download and verify
 
 1. From the [latest release](https://github.com/tahap0l/nobi/releases/latest), download:
-   - `Nobi-x.y.z-setup.exe` — the installer (`x.y.z` is the version; since 3.0.0 releases
-     also carry the same file as `Nobi-setup.exe`)
+   - `Nobi-x.y.z-setup.exe` — the installer (`x.y.z` is the version; the release has the same
+     file as `Nobi-setup.exe` too)
    - `SHA256SUMS.txt` — the fingerprints of every file in the release
 2. Check that your download is the published file. Open PowerShell in the download folder and run:
 
@@ -78,7 +78,7 @@ On the first launch a five-step **setup wizard** opens:
 | 1. Welcome | Pick a mascot and the language: Automatic (follows Windows) or one of seventeen. |
 | 2. Connect | Install the Claude Code hooks (details below). |
 | 3. Health check | See the connection work end to end. |
-| 4. Safety | Set the auto-allow ceiling, the hold times and the physical click guard. |
+| 4. Safety | Set the brake for auto mode, the auto-allow ceiling, the hold times and the physical click guard. |
 | 5. Done | A few tips. |
 
 Every step has **Skip for now**; everything in it is also in **Settings**. To open the wizard again:
@@ -114,16 +114,38 @@ variables for your account**). **Settings → Claude Code** shows the file Nobi 
    session starts.
 
 `PreToolUse` matters more than it looks: it carries the questions and plans the island answers, and
-in the Claude desktop app — which never runs `PermissionRequest` — every approval. Leave it on.
+in the Claude desktop app — which never runs `PermissionRequest` — every approval. It is also where the
+[brake](#claude-code-in-auto-mode) stops what can't be undone, and where Nobi keeps the files a command
+is about to delete. Leave it on.
 
-### Codex, ChatGPT Work, Cursor, Gemini CLI and Qwen Code (optional)
+### Other agents (optional)
+
+Each shows its sessions, prompts and tool calls on the island. How far Nobi reaches beyond that depends on
+what the agent lets a hook do:
+
+| Agent | Its permission requests | What the [brake](#claude-code-in-auto-mode) can do | [Messages and Stop](#writing-to-an-agent-and-stopping-it) | Tried with |
+| --- | --- | --- | --- | --- |
+| Claude Code | On the island | Claude Code asks | Yes | 2.1.355 |
+| Codex | On the island | The island asks, where Codex was told never to | Yes; it ends its turn itself | 0.179.0 |
+| Cursor | Shell and MCP, on the island | — | On the clipboard; no Stop | — |
+| Qwen Code | On the island, for 55 seconds | The island asks | Yes | 0.31.0 |
+| Copilot CLI | On the island after a session's first one | The island asks | Yes; it ends its turn itself | 1.0.129 |
+| OpenCode | On the island and in its own window | The island asks | Yes | 1.19.6 |
+| Gemini CLI | In its own window | Gemini asks, in its own window | Yes | 0.74.1 |
+| Antigravity, Amp | In their own window | — | On the clipboard; no Stop | Not yet |
+
+They were tried on Linux. There the island may not approve HIGH and CRITICAL, so for those Qwen Code asks
+in its own window, and Codex, Copilot CLI and OpenCode decide by themselves; a rule that denies holds
+everywhere.
 
 - **Codex and ChatGPT Work:** **Settings → ChatGPT → Connect…** writes Nobi's hooks into Codex's
   `hooks.json` (in `$CODEX_HOME`, or `~/.codex`) after the same kind of reviewed diff. Then review
   and trust the hooks in the ChatGPT desktop app under **Settings → Hooks** (if the list is empty,
   add a local project in the Codex view and refresh it), or with `/hooks` in the Codex CLI. Send a
-  message in a new local chat and run **Health check** to see it arrive. Work Cloud doesn't run
-  local hooks.
+  message in a new local chat and run **Health check** to see it arrive. If the tab says later that
+  the entries are out of date, as it does when you come to 4.4 from an earlier version, choose **Update
+  connection…** and trust the changed hooks again: Codex doesn't run a changed hook before that. Work
+  Cloud doesn't run local hooks.
 - **Cursor:** **Settings → Other agents → Connect…** writes `~/.cursor/hooks.json`. When Nobi
   gives no answer for a Cursor shell or MCP request — it is closed or paused, you handed the
   request back, or it timed out — Cursor asks you itself. Nobi registers its Cursor permission
@@ -133,19 +155,50 @@ in the Claude desktop app — which never runs `PermissionRequest` — every app
   own `settings.json` (in `~/.gemini`, or in the `.gemini` folder inside `$GEMINI_CLI_HOME`) after
   the same kind of reviewed diff, and leaves every other setting as it is. A file with comments in
   it is left alone: add the entries by hand then. Gemini CLI reads its hooks when it starts, and
-  `/hooks` lists them. Its sessions, prompts and tool calls show on the island, but Nobi never
-  answers for it: Gemini asks for approval in its own window, the island says so, and the history
-  records the request as left to Gemini.
+  `/hooks` lists them. Its hooks take no answer to a request, so you answer in Gemini's own window; the
+  island says when one waits there, and the history records it as left to Gemini. What the brake stops,
+  Gemini asks about as well, even in a mode that never asks (`--yolo`).
 - **Qwen Code:** connects the same way, through its own `settings.json` (in `~/.qwen`, or in the
-  folder `QWEN_HOME` names when it is set to an absolute path). Its sessions, prompts and tool
-  calls show on the island, but Nobi never answers for it: Qwen asks for approval in its own
-  window, and the history records the request as left to Qwen. If hooks are switched off in Qwen
-  Code (its `disableAllHooks` setting), nothing reaches the island.
-- **Copilot CLI, Antigravity, Amp and OpenCode:** shown only, from the same tab. Nobi writes its
-  own file for Copilot CLI (`~/.copilot/hooks/nobi.json`), an entry named `nobi` in Antigravity's
-  `~/.gemini/config/hooks.json`, and a plugin file for Amp (`amp/plugins/nobi.ts`) and OpenCode
-  (`opencode/plugins/nobi.js`) under `$XDG_CONFIG_HOME` or `~/.config`. These four follow each
-  tool's documentation and have not been run against a live install yet.
+  folder `QWEN_HOME` names when it is set to an absolute path). Its requests come to the card. Qwen waits
+  a minute for a hook and no longer, so after 55 seconds the card goes and Qwen asks in its own window. A
+  file with comments in it is left alone here too, and if hooks are switched off in Qwen Code (its
+  `disableAllHooks` setting), nothing reaches the island.
+- **Copilot CLI:** from the same tab; Nobi writes a file of its own, `~/.copilot/hooks/nobi.json`. Copilot
+  doesn't say in advance which calls it would ask about, so you answer a session's first question in its
+  own window. From then on Nobi knows that it asks, and its file changes and everything from MEDIUM up come
+  to the card first; without your answer there, Copilot asks in its window. LOW commands it always asks
+  about there.
+- **OpenCode:** Nobi writes a small plugin, `opencode/plugins/nobi.js` under `$XDG_CONFIG_HOME` or
+  `~/.config`; restart OpenCode after connecting it or updating the connection. What it asks shows in both
+  places, and the first answer counts. As it comes, OpenCode asks about next to nothing, so the brake is
+  what brings its HIGH and CRITICAL calls to you.
+- **Antigravity and Amp:** only shown. Nobi writes an entry named `nobi` in Antigravity's
+  `~/.gemini/config/hooks.json`, and a plugin for Amp, `amp/plugins/nobi.ts` under `$XDG_CONFIG_HOME` or
+  `~/.config`. These two follow each tool's documentation and have not been run against a live install yet,
+  so an event may be missing or named differently. They report no end of a session; like any quiet session,
+  their rows leave the island after the time set in **Settings → General → Drop quiet sessions from the
+  list** (45 minutes unless you change it).
+
+When the brake held a call and you don't answer within 108 seconds, Codex, Copilot CLI and OpenCode are
+refused it and told to ask you first: they would have made the call without a word. With Nobi closed or
+paused nothing is held.
+
+### Any other tool
+
+A tool that can run a command on its events can show its sessions too: put `--agent <name>` before
+the event name and pass the event's JSON on stdin, or nothing. The name is lowercase letters, digits
+or dashes, up to 24 characters; `claude`, `codex`, `cursor`, `chatgpt` and Nobi's own names are taken.
+Event names are Claude Code's (`SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`,
+`PermissionRequest`, `Notification`, `Stop`, `SessionEnd`), and an event without a `session_id` counts
+as one session per folder. Such a tool is only shown: the relay never waits for it, its permission
+requests get no card and no answer (the island says it asks in its own window), and each one goes in
+the history as "left to the agent". To try it from a terminal:
+
+```bash
+echo '{"cwd":"/tmp/demo","prompt":"hello"}' | nobi-hook --agent my-tool UserPromptSubmit
+```
+
+**Settings → Other agents** shows the whole command, with the relay's path on your computer.
 
 ## 6. Try it
 
@@ -172,11 +225,13 @@ yourself; Nobi does not read or send messages in other apps automatically.
 | Setting | Where | Suggestion |
 | --- | --- | --- |
 | Start with Windows | Settings → General | On — while Nobi is closed, questions fall back to the terminal. |
+| Auto mode brake | Settings → Safety | **HIGH and CRITICAL** while Claude Code decides by itself, **Only CRITICAL** when you told it never to ask (both the default). See [Claude Code in auto mode](#claude-code-in-auto-mode). |
 | Auto-allow ceiling | Settings → Safety | **LOW only** (the default). HIGH and CRITICAL are never approved automatically anyway. |
 | Physical click guard | Settings → Safety | On (the default). Using a touchscreen, a laptop touchpad or an accessibility tool? See [troubleshooting](#approval-refused-not-a-physical-click). |
 | Rules | Settings → Rules | Start from the templates: allow `npm test`, block force push, stop it reading `.env` files. |
 | Package check | Settings → Safety | Off until you switch it on, as it asks npm, PyPI, crates.io and OSV about a package by name. Worth it if your agents install things: the card then says how new a package is, whether it runs a script and whether it is known malware. |
 | Approvals on your phone | Settings → Safety | Off until you connect one. For when you leave the computer while an agent works; [how to](#approvals-on-your-phone). |
+| Restore | Settings → History | **7 days** (the default). What agents' commands delete can be put back for that long; [what it covers](#getting-back-what-an-agent-deleted). |
 | Shortcuts | Settings → Notifications | Ctrl+Alt+N opens the island, Ctrl+Alt+D denies the request on the card. |
 | Do not disturb | The button in the island's header, or the tray menu | During a presentation or a game. Full screen goes quiet by itself. |
 
@@ -185,6 +240,103 @@ another. An import takes only Nobi's own settings (an exported file carries
 `"nobiSettings": 1`) and refuses any other JSON, Claude Code's `settings.json` included. An
 import and **Reset to defaults** both keep the settings they replace as `settings.json.bak-<date>`
 next to the file; a reset leaves your hooks alone and doesn't bring the setup wizard back.
+
+### Claude Code in auto mode
+
+In auto mode Claude Code decides by itself what it runs, and asks nobody. The same goes for a command on
+its allow list, and for everything once you switch its permission prompts off (`bypassPermissions`,
+`--dangerously-skip-permissions`). Nobi reads those calls all the same, just before they run, and its
+brake has Claude Code ask you about the ones that can't be undone.
+
+- **Which ones:** from HIGH up while Claude Code decides by itself, and CRITICAL when you told it never to
+  ask. **Settings → Safety → Auto mode brake** sets both: **HIGH and CRITICAL**, **Only CRITICAL** or
+  **Off**. Deleting installed packages, build output or temporary files isn't asked about.
+- **What you see:** the ordinary card. In a mode where Claude Code would never have asked, it says that the
+  brake did. Without your answer the question waits in the terminal, as always.
+- **In a script** (`claude -p`) there is nobody to ask: what the brake stops doesn't run, and Claude is
+  told why. The history lists it.
+- **It asks about something you are fine with?** Add a rule that re-scores that very command, under
+  **Settings → Rules**. The other way round, a rule that denies or always asks holds in every mode,
+  whatever the brake is set to.
+- **It doesn't ask at all?** Nobi has to be running and not paused, and the events `PreToolUse` and
+  `PermissionRequest` have to be on in **Settings → Claude Code**; the card for the brake says so when one
+  is missing.
+
+What did run without anybody being asked is counted on the session's page. A HIGH or CRITICAL one is
+marked on the timeline and listed in **Settings → History**.
+
+### Getting back what an agent deleted
+
+Before a command deletes files, or has git throw your changes away (`git reset --hard`,
+`git checkout -- .`, `git restore .`, `git clean`), Nobi keeps them. To put them back, click **Restore**:
+
+- on the session's page: click its row on the island, the list is under **Can be restored**;
+- or in **Settings → History**, the first card, which has them from every session.
+
+Everything goes back where it was. If another file has come to its place since, that one is left alone, and
+yours stays on the list. What git threw away comes back as changes in your files, not staged.
+
+- **How long:** 7 days; 1, 30 or **Off** if you choose so. All of it takes 1 GB at most, and when that is
+  full the oldest go first.
+- **Whose:** every command of Claude Code, Codex, Qwen Code, Gemini CLI, Copilot CLI and OpenCode, and those
+  of Cursor that Nobi is asked about. Nobi has to be running; paused is fine.
+- **Not kept:** what is installed or built again (`node_modules`) and what lies in a temporary folder; what a
+  script deletes on its own; a file the command names through a variable or another command's output; a
+  dropped stash, a deleted branch, another repository inside the one `git clean` runs in; more than 50,000
+  files or 512 MB at once; and what is shredded, as that is meant to leave nothing. When a command deletes
+  something that Nobi couldn't keep, its card says so.
+- **A secret deleted for good reason?** It stays in Nobi's folder as well, where only your account can open
+  it. **Delete for good**, beside it on the list, removes that one, and **Empty…** all of them.
+
+### Writing to an agent, and stopping it
+
+Click a session's row on the island: under what the agent said last is a box for a message, and **Stop** is
+at the top of the page.
+
+- **While it works,** the agent gets your message with the result of the step it is at, or as its turn would
+  have ended, and goes on with it. Until then it waits under the box, where one click takes it back. Two can
+  wait at a time, of 4,000 characters at most.
+- **When its turn is over,** Nobi types the message into Claude Code's own prompt, if that session runs in
+  tmux, or in kitty with its remote control on, and if the prompt is empty: a draft of yours there is left
+  alone. Anywhere else the message goes on the clipboard and the session's window comes to the front, for
+  you to paste.
+- **Stop** lets the step the agent is at finish, and ends its turn there. Claude Code in tmux or kitty stops at
+  once, in the middle of a command too, as when you press Esc. The button above the list stops
+  every agent that is working, after a second click; **Settings → Notifications → Shortcuts** has a shortcut
+  for that, not set until you choose one. A stopped agent waits for your next message. Codex and Copilot CLI
+  can only be told to stop, and are refused every further step until they do.
+- **Cursor, Antigravity, Amp** and tools of your own don't listen while they work: there a message always goes on
+  the clipboard, and there is no **Stop**.
+
+Now and then the island says that an agent **may be going in circles**: the same one to three steps four
+times over with the same results, one thing that failed five times, six failures in a row, or the same edit
+for the third time. That is counted from what it does, on your computer, and stops nothing. **OK** takes the
+note away.
+
+### When something an agent read gives it orders
+
+Text on a web page, in an issue or in a file can be written for your agent instead of for you. Nobi's relay
+looks through every result an agent gets for sentences that give it orders, and for letters nobody can see.
+When it finds some:
+
+- the agent is told, with that result, that the text didn't come from you and not to act on it;
+- the island quotes it on the session's page;
+- everything the session asks for from then on counts one level higher, as in a strict project.
+
+Have a look at the text. If it is fine, a security article for example, click **It's fine**: the session goes
+back to normal, and Nobi doesn't warn about that text again. It keeps only a fingerprint of it for that.
+
+In your project's own files only hidden letters and the plainest orders count (*ignore your previous
+instructions*); a page, a server's answer or an installed package is read more strictly. **Settings → Safety →
+Risk categories** switches all of it off. What Nobi knows are the ways that are used most, in English, Turkish
+and a dozen other languages. A trick it doesn't know passes without a word, so a quiet island is no proof.
+
+### Rules Nobi suggests
+
+**Settings → Rules** starts with rules made from your own answers of the last 30 days: something you allowed
+five times or more, on at least two days, and never denied, or denied three times and never allowed. Each
+says what it was made from. **Add the rule** puts it at the end of your rules, **No, thanks** makes sure it
+isn't suggested again. A rule that allows only ever covers what your auto-allow ceiling lets pass anyway.
 
 ### Approvals on your phone
 
@@ -210,9 +362,9 @@ card on the island stays, and whichever is answered first counts.
 
 ## 8. Update
 
-Nobi can update itself with one click, from the first release on that is signed with its update key.
-None is yet: for now the button opens the releases page, and you install a new version by hand, as
-described below the pictures. With a signed release it goes like this:
+From 4.4 on, Nobi can update itself with one click. An older version can't: there the button opens the
+releases page, and you install 4.4 by hand once, as described below the pictures. After that it goes like
+this:
 
 1. Open **Settings → About** and click **Check for updates**. Or switch on **Tell me about new
    versions** there: Nobi then asks GitHub once a day and shows a new one on the island.
@@ -229,63 +381,31 @@ Nothing is downloaded or installed without that click. Where Nobi can't replace 
 from source, for example, or that release came without a signature), the button opens the releases page
 instead.
 
-By hand: download the new installer (check its fingerprint) and run
-it. Nobi closes during the update; start it again when the installer is done.
+By hand: download the new installer (check its fingerprint) and run it. Nobi closes during the
+update; start it again when the installer is done.
 
-Installing another version over the current one, either way, is an update, not an uninstall: your settings,
-agenda and history, your Claude Code, Codex, Cursor, Gemini CLI and Qwen Code hooks and **Start with Windows**
-are all kept, whichever version of Nobi you update from (coming from Nöbetçi, see
-[below](#from-nobetci)). That holds for going back to an older version too, as long as the installer
-you run is newer than 2.4.1. Only choosing to uninstall, on the page the installer shows when you
-run the version you already have, removes them.
-
-The installers of 2.4.1 and earlier don't know this. To go back to one of them and keep
-everything, choose **Do not uninstall** on the page it shows. Its preselected choice, **Uninstall
-before installing**, removes the hooks and **Start with Windows** (your settings, agenda and history
-stay unless you tick **Delete the application data**): install the hooks again afterwards in
-**Settings → Claude Code**, **ChatGPT** and **Other agents**, and switch **Start with Windows** back
-on.
+Installing another version over the current one, either way, is an update, not an uninstall: your
+settings, agenda and history, your Claude Code, Codex, Cursor, Gemini CLI and Qwen Code hooks and
+**Start with Windows** are all kept, for a newer version as for an older one. Only choosing to
+uninstall, on the page the installer shows when you run the version you already have, removes them.
 
 If a new version changes what the hooks need, **Settings → Claude Code** (or **ChatGPT**, **Other
-agents**) says the connection is out of date; review the diff and update it there.
+agents**) says the connection is out of date; review the diff and update it there. When you come to 4.4 from
+an earlier version, that is so for Codex, Qwen Code, Copilot CLI and OpenCode: until you update them, the
+island can't ask about their calls. Restart the sessions that were open.
 
-<a id="from-nobetci"></a>
+### Coming from 2.x
 
-### Coming from Nöbetçi (2.x)
+Versions before 3.0 had another name, so to your system they are a separate app. Nobi takes over from
+one by itself: at its first start it copies your settings, rules, history and agenda, and on Windows
+its installer removes the old app and **Start with Windows** stays as you had it. What is left for you:
 
-Nobi was called Nöbetçi before 3.0, and to Windows the two are separate apps: a Nöbetçi 2.x
-installer installs next to Nobi instead of replacing it. Nobi's installer, though, removes Nöbetçi
-for you:
-
-1. It finds the Nöbetçi install, in whichever folder you chose for it, and removes it as an update:
-   the app, its uninstaller, its shortcuts, its **Start with Windows** entry and the ChatGPT Web
-   bridge's registration go, while its hook entries in Claude Code, Codex and Cursor stay as they
-   are, so nothing in those files is written without a diff. If Nöbetçi can't be removed, the
-   installer says so in its details: remove it in **Settings → Apps** afterwards (its uninstaller
-   then takes its hook entries out, keeping a dated backup next to each file).
-2. At its first start Nobi copies your settings, rules, history and agenda from `%APPDATA%\Nobetci`
-   and `%LOCALAPPDATA%\Nobetci`, never over data of its own; the old folders stay where they are.
-   **Start with Windows** comes back on by itself if it was on.
-3. The old hook entries still run Nöbetçi's relay, which now reaches Nobi: the installer, and every
-   start of Nobi, give it the current relay. **Settings → Claude Code** opens by itself, and it,
-   **ChatGPT** and **Other agents** each say their connection is out of date: review the diff and
-   update it there, one click each.
-4. The ChatGPT Web bridge has a new name: load the extension from the new
-   `integrations\chatgpt-web\extension` folder and run `register-windows.ps1` again
-   ([details](../integrations/chatgpt-web/README.md)).
-
-Nobi 3.0.0's installer removed Nöbetçi as a full uninstall, which took its hook entries out (with
-dated backups). If you moved with it, connect each agent again on its tab; for two weeks after the
-move, Settings points at the connections that were taken out.
-
-On a Mac, Nobi.app does not replace Nobetci.app: drag Nobi into Applications, then quit Nöbetçi
-and move it to the Bin. On Linux, the `.deb` replaces the `nobetci` package; delete an old AppImage
-yourself. On both, the hooks, their relay and your data live in your home folder: Nobi
-copies the data at its first start, and the hooks keep working and show as out of date, as in
-step 3.
-
-Nöbetçi's data stays where it was; [Uninstall](#9-uninstall) says how to remove it along with
-Nobi's.
+1. **Settings → Claude Code**, **ChatGPT** and **Other agents** say that a connection is out of date.
+   Review the diff and renew it there, one click each; until then the old hooks reach Nobi as they are.
+2. If you use the ChatGPT Web bridge, load its extension from `integrations\chatgpt-web\extension`
+   again and run `register-windows.ps1` ([details](../integrations/chatgpt-web/README.md)).
+3. On a Mac, move the old app to the Bin; on Linux, delete an old AppImage (the `.deb` replaces the old
+   package). The old version's data stays in its own folder, next to Nobi's.
 
 ## 9. Uninstall
 
@@ -294,10 +414,11 @@ choose **Uninstall**. The uninstaller:
 
 1. asks you to close Nobi if it is running — **Cancel** there changes nothing at all;
 2. runs `nobi.exe --remove-hooks`, which removes **only Nobi's own** entries from
-   `~/.claude/settings.json`, from Codex's `hooks.json`, from `~/.cursor/hooks.json` and from Gemini
-   CLI's and Qwen Code's `settings.json`, after saving a dated backup next to each one (`settings.json.bak-…`,
-   `hooks.json.bak-…`). Nothing else in those files changes. This is the one write to them without a
-   diff on screen;
+   `~/.claude/settings.json`, from Codex's `hooks.json`, from `~/.cursor/hooks.json`, from Gemini
+   CLI's and Qwen Code's `settings.json` and from Antigravity's `hooks.json`, and deletes the files that
+   are Nobi's alone (Copilot CLI's `nobi.json`, the Amp and OpenCode plugins), after saving a dated
+   backup next to each one (`settings.json.bak-…`, `hooks.json.bak-…`). Nothing else in those files
+   changes. This is the one write to them without a diff on screen;
 3. removes the app, the relay, the log, the **Start with Windows** entries and, if you set up the
    [ChatGPT Web bridge](../integrations/chatgpt-web/README.md), its registration with Chrome and
    Edge.
@@ -314,29 +435,21 @@ from PowerShell like this:
 (Start-Process "$env:LOCALAPPDATA\Nobi\nobi.exe" -ArgumentList '--remove-hooks' -Wait -PassThru).ExitCode
 ```
 
-Your preferences and agenda (`%APPDATA%\Nobi`) and history (`%LOCALAPPDATA%\Nobi\audit.jsonl`)
-stay, so a reinstall picks up where you left off. Tick **Delete the application data** in the
-uninstaller to remove `%APPDATA%\Nobi`, `%LOCALAPPDATA%\Nobi` and the WebView's own folders
-too. Coming from Nöbetçi, that also removes the data Nobi copied its own from (`%APPDATA%\Nobetci`,
-`%LOCALAPPDATA%\Nobetci` and the old WebView folders), unless a Nöbetçi install is still there. Once
-Nobi has copied that data, it never copies it again, even after its own folders are gone. An OpenAI
-key saved for Prompt Studio and the token of your phone's bot stay in Windows Credential Manager
-(`Nobi`) either way: before you uninstall, remove them with **Remove key** in Prompt Studio and
-**Disconnect** in **Settings → Safety**.
+Your preferences and agenda (`%APPDATA%\Nobi`) and history (`%LOCALAPPDATA%\Nobi\audit.jsonl`) stay,
+so a reinstall picks up where you left off. So do the deleted files Nobi still keeps
+(`%LOCALAPPDATA%\Nobi\undo`, up to 1 GB), and nothing clears them once Nobi is gone: take back what
+you need and click **Empty…** in **Settings → History** first. Tick **Delete the application data**
+in the uninstaller to remove `%APPDATA%\Nobi`, `%LOCALAPPDATA%\Nobi` and the WebView's own folders
+too, with the data a version before 3.0 left. An OpenAI key saved for Prompt Studio and the token of
+your phone's bot stay in Windows Credential Manager (`Nobi`) either way: before you uninstall,
+remove them with **Remove key** in Prompt Studio and **Disconnect** in **Settings → Safety**.
 
 To review each change instead, remove the connections first in **Settings → Claude Code →
 Remove…**, **Settings → ChatGPT → Remove connection…** and **Settings → Other agents → Remove
 connection…**.
 
 If you set up the ChatGPT Web bridge, remove its extension in `chrome://extensions` or
-`edge://extensions` too. The uninstallers of 2.4.1 and earlier leave the bridge's registration
-behind: before uninstalling one of those, run the unregister script in PowerShell, from the
-`integrations\chatgpt-web` folder. It removes the registration for Chrome and Edge and deletes its
-manifests:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\unregister-windows.ps1
-```
+`edge://extensions` too.
 
 ## 10. Where things live
 
@@ -348,7 +461,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\unregister-windows.ps1
 | Agenda | `%APPDATA%\Nobi\agenda.json` |
 | Your own sounds | `%APPDATA%\Nobi\sounds` |
 | History | `%LOCALAPPDATA%\Nobi\audit.jsonl` (+ `audit.1.jsonl`) |
+| What agents deleted, kept to be restored | `%LOCALAPPDATA%\Nobi\undo` |
 | MCP servers as you allowed them | `%LOCALAPPDATA%\Nobi\mcp-servers.json` |
+| Fingerprints of texts you called fine, and of rules you turned down | `%LOCALAPPDATA%\Nobi\fine-texts.json`, `unwanted-rules.json` |
 | Log | `%LOCALAPPDATA%\Nobi\nobi.log` |
 | The window's WebView data | `%LOCALAPPDATA%\io.github.tahap0l.nobi\` |
 | Claude Code hooks | `%USERPROFILE%\.claude\settings.json` (backups: `settings.json.bak-*`) |
@@ -356,6 +471,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\unregister-windows.ps1
 | Cursor hooks | `%USERPROFILE%\.cursor\hooks.json` (backups: `hooks.json.bak-*`) |
 | Gemini CLI hooks | `%GEMINI_CLI_HOME%\.gemini\settings.json`, or `%USERPROFILE%\.gemini\settings.json` (backups: `settings.json.bak-*`) |
 | Qwen Code hooks | `%QWEN_HOME%\settings.json`, or `%USERPROFILE%\.qwen\settings.json` (backups: `settings.json.bak-*`) |
+| Copilot CLI, Antigravity, Amp and OpenCode | the files named under [Other agents](#other-agents-optional) |
 
 The buttons on **Settings → About** show these files in File Explorer.
 
@@ -448,6 +564,24 @@ removed without removing the Cursor connection: reinstall Nobi and use **Setting
 → Remove connection…**, or delete the entries that mention `nobi-hook` from
 `~/.cursor/hooks.json` (or restore one of its `hooks.json.bak-*` backups).
 
+### Go to window opens the terminal, but not the right tab
+
+Nobi can open the tab in tmux, WezTerm, kitty, Terminal and iTerm2. kitty has to let itself be controlled:
+put `allow_remote_control yes` and a `listen_on` address into `kitty.conf` and restart it. A session that was
+already running when you updated Nobi says where it is with your next prompt. Windows Terminal doesn't tell
+which of its tabs a session is in, so there its window comes to the front.
+
+### My message went on the clipboard instead of to the agent
+
+Then its turn was over, and nobody can be written to who isn't working. Paste it into the agent's window,
+which Nobi has brought to the front. Nobi types it there itself only for Claude Code in tmux, or in kitty
+with `allow_remote_control yes` and a `listen_on` address in `kitty.conf`, and only when the prompt is empty
+and on the screen: it would rather not type than type into the wrong place.
+
+If this happens while the agent works, its hooks aren't there: look at **Settings → Claude Code**,
+**ChatGPT** or **Other agents**, and restart the session. An agent Nobi has not heard from since it started
+can be written to from its next step on.
+
 ### In the Claude desktop app, commands wait for the island
 
 The Claude desktop app never runs Claude Code's `PermissionRequest` hook, so Nobi asks from
@@ -501,9 +635,9 @@ requests don't.
 
 It shouldn't: on Windows the island and the desktop mascot stay out of Alt-Tab and Task View, and
 clicking them leaves your terminal or editor active. Only the island's text boxes — the assistant,
-the session search, the agenda, and the answer and note boxes on question and plan cards — take
-the keyboard, while you type in them. If you see otherwise, please open an issue with your Windows
-version.
+the box for a message to an agent, the session search, the agenda, and the answer and note boxes on
+question and plan cards — take the keyboard, while you type in them. If you see otherwise, please open an
+issue with your Windows version.
 
 ### Windows Defender flags the installer
 
@@ -543,8 +677,8 @@ On a Mac: install the Xcode Command Line Tools (`xcode-select --install`), Rust 
 targets (`rustup target add aarch64-apple-darwin x86_64-apple-darwin`) and Node.js 22.12 or newer,
 then `npm ci`, `npm test` and `npm run pack:mac` (→ `release/Nobi-<version>-macos-universal.dmg`).
 
-On Linux: Rust, Node.js 22.12 or newer and the development packages listed in the
-[README](../README.md#build-from-source), then `npm ci`, `npm test` and `npm run pack:linux`.
+On Linux: Rust, Node.js 22.12 or newer and the development packages listed in
+[CONTRIBUTING.md](../CONTRIBUTING.md#setting-up), then `npm ci`, `npm test` and `npm run pack:linux`.
 
 Build the app with these scripts, or with `npm run tauri build`. A plain `cargo build --release`
 makes a development build that loads its pages from a dev server at `http://localhost:1420` and,
@@ -618,8 +752,13 @@ The owl says hello just below the menu bar, and the setup wizard opens — carry
 - **Shortcuts.** Ctrl is ⌃ Control and Alt is ⌥ Option, so the defaults are ⌃⌥N (open the
   island) and ⌃⌥D (deny). Your own shortcuts may use ⌘ too. macOS ties a shortcut to the key's
   position, so letters are named as on a US keyboard.
-- **Go to window** brings the session's app (Terminal, iTerm2, VS Code…) to the front, not one
-  particular window or tab.
+- **Go to window** opens the session's own tab in Terminal and iTerm2. The first time macOS asks whether
+  Nobi may control that app (**System Settings → Privacy & Security → Automation**); with no, the app
+  still comes to the front. In tmux, WezTerm and kitty (with its remote control on) it opens the pane. Any
+  other app (VS Code…) comes to the front, not one particular window of it.
+- **Your Desktop, Documents and Downloads folders** are guarded by macOS. The first time an agent's command
+  deletes something in one of them, macOS may ask whether Nobi may open that folder: allow it, and Nobi can
+  keep the files. With no, the command runs as it would have, and the card says that nothing was kept.
 - **The island never takes focus.** It is a floating panel: clicking it leaves your terminal the
   active app. Only its text boxes (the assistant, the session search, the agenda, and the answer
   and note boxes on question and plan cards) take the keyboard, while you type in them.
@@ -636,13 +775,10 @@ The owl says hello just below the menu bar, and the setup wizard opens — carry
 
 ### Update
 
-[One click](#8-update) in **Settings → About** does it once releases are signed for that, if Nobi sits in
-Applications (and not while it runs from the disk image). By hand: download the new disk image and check it, quit Nobi
-from the menu bar, drag the new app into Applications and choose **Replace** (coming from Nöbetçi, there
-is nothing to replace: see [Coming from Nöbetçi](#from-nobetci)). You may have to confirm **Open
-Anyway** once more. Your settings, agenda, history and hooks stay. Coming from 2.4.1 or earlier, the desktop mascot may move,
-or go back to its corner, once: its position is now kept in points, which stay right on displays
-with different scaling.
+[One click](#8-update) in **Settings → About** does it from 4.4 on, if Nobi sits
+in Applications (and not while it runs from the disk image). By hand: download the new disk image and
+check it, quit Nobi from the menu bar, drag the new app into Applications and choose **Replace**. You
+may have to confirm **Open Anyway** once more. Your settings, agenda, history and hooks stay.
 
 ### Uninstall
 
@@ -657,18 +793,18 @@ fail-closed — blocks every shell and MCP command.
    /Applications/Nobi.app/Contents/MacOS/nobi --remove-hooks
    ```
 
-   It removes only Nobi's own entries from `~/.claude/settings.json`, Codex's `hooks.json`,
-   `~/.cursor/hooks.json` and Gemini CLI's and Qwen Code's `settings.json`, with a dated backup next to each, and
-   shows no diff. (If an agent asks to run it, Nobi scores it CRITICAL — here it's you.) To review
-   each change instead, use **Settings → Claude Code → Remove…**,
+   It removes only Nobi's own entries from the files of every agent you connected (see
+   [Uninstall](#9-uninstall)), with a dated backup next to each, and shows no diff: it prints a line
+   for each file, and ends with status 1 when one couldn't be cleaned. (If an agent asks to run it,
+   Nobi scores it CRITICAL — here it's you.) To review each change instead, use **Settings → Claude Code → Remove…**,
    **Settings → ChatGPT → Remove connection…** and **Settings → Other agents → Remove connection…**.
 2. If **Start at login** is on, switch it off in **Settings → General**.
 3. Quit Nobi from the menu bar and move the app from Applications to the Bin.
-4. To remove your data too, also delete `~/Library/Application Support/Nobi` — and, coming from
-   Nöbetçi, `~/Library/Application Support/Nobetci` (step 1 has taken Nöbetçi's old hook entries
-   out as well) and Nobetci.app, if it is still in Applications. An OpenAI key saved for Prompt
-   Studio and the token of your phone's bot stay in the keychain (`Nobi`) unless you remove them
-   first, with **Remove key** in Prompt Studio and **Disconnect** in **Settings → Safety**.
+4. To remove your data too, also delete `~/Library/Application Support/Nobi`; its `undo` folder
+   holds the deleted files Nobi still keeps, up to 1 GB, and nothing clears it once Nobi is gone. An
+   OpenAI key saved for Prompt Studio and the token of your phone's bot stay in the keychain
+   (`Nobi`) unless you remove them first, with **Remove key** in Prompt Studio and **Disconnect** in
+   **Settings → Safety**.
 
 ### Where things live
 
@@ -679,7 +815,9 @@ fail-closed — blocks every shell and MCP command.
 | Agenda | `~/Library/Application Support/Nobi/agenda.json` |
 | Your own sounds | `~/Library/Application Support/Nobi/sounds` |
 | History | `~/Library/Application Support/Nobi/audit.jsonl` (+ `audit.1.jsonl`) |
+| What agents deleted, kept to be restored | `~/Library/Application Support/Nobi/undo` |
 | MCP servers as you allowed them | `~/Library/Application Support/Nobi/mcp-servers.json` |
+| Fingerprints of texts you called fine, and of rules you turned down | `fine-texts.json` and `unwanted-rules.json` in the same folder |
 | Log | `~/Library/Application Support/Nobi/nobi.log` |
 | Relay | `~/Library/Application Support/Nobi/bin/nobi-hook` |
 | Relay socket | `~/Library/Application Support/Nobi/nobi.sock` |
@@ -687,6 +825,7 @@ fail-closed — blocks every shell and MCP command.
 | Codex and Cursor hooks | `$CODEX_HOME/hooks.json` or `~/.codex/hooks.json`; `~/.cursor/hooks.json` (backups: `hooks.json.bak-*`) |
 | Gemini CLI hooks | `$GEMINI_CLI_HOME/.gemini/settings.json` or `~/.gemini/settings.json` (backups: `settings.json.bak-*`) |
 | Qwen Code hooks | `$QWEN_HOME/settings.json` or `~/.qwen/settings.json` (backups: `settings.json.bak-*`) |
+| Copilot CLI, Antigravity, Amp and OpenCode | the files named under [Other agents](#other-agents-optional) |
 
 Finder hides `~/Library`: choose **Go → Go to Folder…** (⇧⌘G) and paste the path, or use the
 buttons on **Settings → About**.
@@ -773,7 +912,8 @@ chmod +x Nobi-x.y.z-linux-amd64.AppImage
   program adds later — are refused. It can't catch a program that presses through the real mouse
   device, which is why it only guards LOW and MEDIUM approvals here.
 - **Go to window** asks the window manager to raise the window that belongs to the session's
-  process chain.
+  process chain. In tmux, WezTerm and kitty (with its remote control on) it opens the session's own pane
+  there first.
 - **The media card** works with every MPRIS player — Spotify, VLC, Firefox, Chromium, mpv with
   its MPRIS plugin. It only talks to a player that is already running; it never starts one.
 - **No voice input.** Linux has no system dictation, so the assistant has no 🎙 button there.
@@ -790,7 +930,8 @@ on XWayland and sees only what X11 shows it:
 - **Global shortcuts** work only while an X11 (XWayland) window has the focus. Use the tray menu,
   or click the island, when a native Wayland window is in front.
 - **Go to window** can't find terminals and editors that run natively on Wayland (GNOME Terminal,
-  Konsole and many more); it opens the session's folder instead.
+  Konsole and many more); it opens the session's folder instead. In tmux, WezTerm and kitty the session's
+  pane is still the one you find when you go there yourself.
 - **Quiet in full screen** doesn't notice native Wayland apps in full screen. Use Do not disturb
   for presentations.
 - **The click guard** still refuses XTEST clicks from X11 programs. Input the compositor itself
@@ -803,14 +944,14 @@ requests are approved in the terminal on X11 too.
 
 ### Update
 
-[One click](#8-update) in **Settings → About** does it once releases are signed for that, for the `.deb` and the AppImage:
-for the `.deb` your system asks for your password, and an AppImage is replaced where it lies. By hand:
-download the new files and check them as above. Quit Nobi from the tray, then install the new `.deb` with `sudo apt install ./Nobi-x.y.z-linux-amd64.deb`, or replace the AppImage. If
-**Start at login** is on and the new AppImage has a different file name, start the new one once by
+[One click](#8-update) in **Settings → About** does it from 4.4 on, for the
+`.deb` and the AppImage: for the `.deb` your system asks for your password, and an AppImage is
+replaced where it lies. By hand: download the new files and check them as above. Quit Nobi from the
+tray, then install the new `.deb` with `sudo apt install ./Nobi-x.y.z-linux-amd64.deb`, or replace the
+AppImage. If **Start at login** is on and the new AppImage has a different file name, start the new one once by
 hand: Nobi points its login entry at the AppImage it was started from. Only that path changes in
 the entry's `Exec=` line; what you added around it (`env …`, `--minimized`) stays, and a wrapper
-script of your own there is left alone. Settings, agenda, history and hooks stay. Coming from
-Nöbetçi, see [Coming from Nöbetçi](#from-nobetci).
+script of your own there is left alone. Settings, agenda, history and hooks stay.
 
 ### Uninstall
 
@@ -826,45 +967,41 @@ command.
    ./Nobi-x.y.z-linux-amd64.AppImage --remove-hooks   # the AppImage
    ```
 
-   It removes only Nobi's own entries from `~/.claude/settings.json`, Codex's `hooks.json`,
-   `~/.cursor/hooks.json` and Gemini CLI's and Qwen Code's `settings.json`, with a dated backup next to each, and
-   shows no diff. (If an agent asks to run it, Nobi scores it CRITICAL — here it's you.) To review
-   each change instead, use **Settings → Claude Code → Remove…**,
+   It removes only Nobi's own entries from the files of every agent you connected (see
+   [Uninstall](#9-uninstall)), with a dated backup next to each, and shows no diff: it prints a line
+   for each file, and ends with status 1 when one couldn't be cleaned. (If an agent asks to run it,
+   Nobi scores it CRITICAL — here it's you.) To review each change instead, use **Settings → Claude Code → Remove…**,
    **Settings → ChatGPT → Remove connection…** and **Settings → Other agents → Remove connection…**.
 2. If **Start at login** is on, switch it off in **Settings → General** (it is
    `~/.config/autostart/Nobi.desktop`).
 3. Quit Nobi from the tray, then `sudo apt remove nobi`, or delete the AppImage.
-4. To remove every trace, also delete `~/.config/nobi`, `~/.local/share/nobi`,
-   `~/.local/state/nobi` and `~/.local/share/io.github.tahap0l.nobi` (the window's WebView data
-   and cache). Coming from Nöbetçi, delete its folders too — `~/.config/nobetci`,
-   `~/.local/share/nobetci`, `~/.local/state/nobetci` and `~/.local/share/io.github.tahap0l.nobetci`
-   — after step 1, which has taken Nöbetçi's old hook entries out as well. An OpenAI key saved for
-   Prompt Studio and the token of your phone's bot stay in the Secret Service (`Nobi`) unless you
-   remove them first, with **Remove key** in Prompt Studio and **Disconnect** in **Settings →
-   Safety**.
+4. To remove every trace, also delete `~/.config/nobi`, `~/.local/share/nobi`, `~/.local/state/nobi`
+   and `~/.local/share/io.github.tahap0l.nobi` (the window's WebView data and cache). The deleted
+   files Nobi still keeps are in `~/.local/share/nobi/undo`, up to 1 GB, and nothing clears them
+   once Nobi is gone. An OpenAI key saved for Prompt Studio and the token of your phone's bot stay
+   in the Secret Service (`Nobi`) unless you remove them first, with **Remove key** in Prompt Studio
+   and **Disconnect** in **Settings → Safety**.
 
 ### Where things live
 
 | | |
 | --- | --- |
 | Settings, agenda and your own sounds (`sounds`) | `~/.config/nobi` (`$XDG_CONFIG_HOME/nobi` when that is set) |
-| History, log, the relay and the MCP servers as you allowed them (`mcp-servers.json`) | `~/.local/share/nobi` (`$XDG_DATA_HOME/nobi` when that is set) |
+| History, log, the relay, the MCP servers as you allowed them (`mcp-servers.json`), fingerprints of texts you called fine (`fine-texts.json`) and of rules you turned down (`unwanted-rules.json`), and what agents deleted, kept to be restored (`undo`) | `~/.local/share/nobi` (`$XDG_DATA_HOME/nobi` when that is set) |
 | The relay's socket | `~/.local/state/nobi/nobi.sock` (`/tmp/nobi-<uid>/` as a fallback) |
 | The window's WebView data and cache | `~/.local/share/io.github.tahap0l.nobi` |
 | Start at login | `~/.config/autostart/Nobi.desktop` |
 | The app (`.deb`) | `/usr/bin/nobi` |
 | Claude Code, Codex, Cursor, Gemini CLI and Qwen Code hooks | `~/.claude/settings.json`, `$CODEX_HOME/hooks.json` or `~/.codex/hooks.json`, `~/.cursor/hooks.json`, `$GEMINI_CLI_HOME/.gemini/settings.json` or `~/.gemini/settings.json`, `$QWEN_HOME/settings.json` or `~/.qwen/settings.json` |
+| Copilot CLI, Antigravity, Amp and OpenCode | the files named under [Other agents](#other-agents-optional) |
 
 ### Troubleshooting on Linux
 
-- **A black box at the top of the screen, or square corners.** There is no compositor, so the
-  island can't be transparent. Versions after 2.4.1 cut the window down to the island instead
-  (square corners, no shadow), and the desktop mascot's down to the mascot and a narrow edge around
-  it, and say so once in the log. Turn on your desktop's compositor or start one (`picom`,
+- **Square corners, no shadow.** There is no compositor, so the island can't be transparent. Nobi cuts
+  its window down to the island instead, and the desktop mascot's down to the mascot and a narrow edge
+  around it, and says so once in the log. Turn on your desktop's compositor or start one (`picom`,
   `xcompmgr`), and Nobi switches to the full look by itself.
 - **No tray icon on GNOME.** Install and enable the AppIndicator extension.
-- **No sounds from the AppImage.** AppImages up to 2.4.1 carry no GStreamer audio plugins; later
-  ones do. Use the `.deb`, or a newer AppImage.
 - **Shortcuts, Go to window or full-screen quiet don't work.** You are probably on Wayland: see
   [Wayland](#wayland).
 - **Start at login turned itself off.** Nobi checks `~/.config/autostart/Nobi.desktop` at

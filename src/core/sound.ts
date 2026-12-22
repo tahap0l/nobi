@@ -28,7 +28,7 @@ export type SoundName =
   | "reminder";
 
 /** A file of the user's for one cue, as `sounds.rs` reads it. */
-export interface CustomSoundFile {
+interface CustomSoundFile {
   name: string;
   file: string;
   /** The file, base64. */
