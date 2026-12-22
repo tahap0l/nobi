@@ -9,7 +9,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { defineMessages, getLang, knownLang, ofPair, onLangChange, setLang, setPlatform, setTranslations } from "../src/i18n/core.ts";
+import { defineMessages, getLang, knownLang, LANGS, ofPair, onLangChange, setLang, setPlatform, setTranslations } from "../src/i18n/core.ts";
 import { firstWeekday } from "../src/core/week.ts";
 import { FILES, languages, report, texts, wanted, wrong } from "../scripts/i18n.mjs";
 
@@ -139,5 +139,29 @@ test("the week starts where the system or the language's country starts it", () 
     ["de", "en-US", 1], ["ja", "en-US", 7], ["pt-BR", "en-US", 7], ["pt-BR", "pt-PT", 7],
   ]) {
     assert.equal(firstWeekday(lang, system), day, `${lang} on ${system}`);
+  }
+});
+
+// What the system shows of Nobi before a window of its own does: the Windows
+// installer, and macOS's question whether Nobi may see what is playing.
+test("the installer and macOS speak every language too", () => {
+  const read = (path) => readFileSync(new URL(`../src-tauri/${path}`, import.meta.url), "utf8");
+  const NSIS = {
+    en: "English", tr: "Turkish", de: "German", es: "Spanish", fr: "French", id: "Indonesian", it: "Italian", ja: "Japanese", ko: "Korean",
+    nl: "Dutch", pl: "Polish", "pt-BR": "PortugueseBR", ru: "Russian", uk: "Ukrainian", vi: "Vietnamese", "zh-Hans": "SimpChinese", "zh-Hant": "TradChinese",
+  };
+  assert.deepEqual(Object.keys(NSIS).sort(), Object.keys(LANGS).sort());
+  const { languages: installer, customLanguageFiles } = JSON.parse(read("tauri.conf.json")).bundle.windows.nsis;
+  assert.deepEqual([...installer].sort(), Object.values(NSIS).sort());
+  const strings = (path) => [...read(path).matchAll(/^LangString (\w+) \$\{LANG_(\w+)\} "/gm)].map(([, name, lang]) => `${lang} ${name}`);
+  const names = strings("nsis/installer-ui.nsh").filter((s) => s.startsWith("ENGLISH ")).map((s) => s.slice(8));
+  assert.ok(names.length > 5);
+  const has = new Set([...strings("nsis/installer-ui.nsh"), ...strings("nsis/languages.nsh")]);
+  // makensis only warns about a text a language lacks, and then shows an empty one.
+  assert.deepEqual(Object.values(NSIS).flatMap((l) => names.map((n) => `${l.toUpperCase()} ${n}`)).filter((s) => !has.has(s)), []);
+  for (const [lang, path] of Object.entries(customLanguageFiles)) assert.ok(strings(path).every((s) => s.startsWith(`${lang.toUpperCase()} `)), path);
+  const files = JSON.parse(read("tauri.macos.conf.json")).bundle.macOS.files;
+  for (const lang of Object.keys(LANGS)) {
+    assert.match(read(files[`Resources/${lang}.lproj/InfoPlist.strings`]), /"NSAppleEventsUsageDescription" = "[^"]*Nobi[^"]*Spotify[^"]*";/, lang);
   }
 });

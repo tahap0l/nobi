@@ -64,8 +64,27 @@
         "installMode": "currentUser",
         "languages": [
           "English",
-          "Turkish"
+          "Turkish",
+          "German",
+          "Spanish",
+          "French",
+          "Indonesian",
+          "Italian",
+          "Japanese",
+          "Korean",
+          "Dutch",
+          "Polish",
+          "PortugueseBR",
+          "Russian",
+          "Ukrainian",
+          "Vietnamese",
+          "SimpChinese",
+          "TradChinese"
         ],
+        "customLanguageFiles": {
+          "Indonesian": "nsis/lang/Indonesian.nsh",
+          "Polish": "nsis/lang/Polish.nsh"
+        },
         "installerHooks": "nsis/hooks.nsh",
         "template": "nsis/installer.nsi",
         "sidebarImage": "nsis/art/sidebar.bmp",
