@@ -408,7 +408,7 @@ export function clockText(stored: string): string {
   return fmtClock(toMin(stored));
 }
 
-/** Equal ends are an empty window: Rust's quiet::in_window is never true for it (D1). */
+/** Equal ends are an empty window: Rust's quiet::in_window is never true for it. */
 export function noQuietHours(from: string, to: string): boolean {
   return toMin(from) === toMin(to);
 }
@@ -504,7 +504,7 @@ function quietStrip(from: string, to: string, on: boolean): HTMLElement {
   return h("div", { class: "quiet-vis" }, strip, ticks);
 }
 
-/** What the window does, in words; equal ends mean no quiet hours at all (D1). */
+/** What the window does, in words; equal ends mean no quiet hours at all. */
 function quietSummary(fromHhmm: string, toHhmm: string): HTMLElement {
   const a = toMin(fromHhmm);
   const b = toMin(toHhmm);

@@ -93,7 +93,7 @@ export function byLabel(by: string): string {
 }
 
 /**
- * A finding's name in the UI language (C-24): by its category id through
+ * A finding's name in the UI language: by its category id through
  * `risk_categories` when the history recorded one, else the label as it was
  * recorded (in the language of that day). An id the engine no longer knows
  * keeps its recorded label too.

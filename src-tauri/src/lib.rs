@@ -118,7 +118,7 @@ pub struct BootInfo {
     /// Whether the island may approve a request that needs a hold (HIGH and
     /// CRITICAL). False on Linux, where a program's fake click cannot be told
     /// from a real one: there such requests are decided in the terminal, and
-    /// Rust refuses an island approval with `terminal_only` (D23).
+    /// Rust refuses an island approval with `terminal_only`.
     hold_approvals: bool,
     /// Which agents' hooks are in their files now. The island's empty view goes
     /// by this, not by the stored `hooksInstalled` preference; `hooks-changed`
@@ -1044,7 +1044,7 @@ fn audit_query(log: State<'_, audit::Log>, filter: audit::Filter) -> audit::Page
     log.query(&filter)
 }
 
-/// Totals per day. `day_starts` (optional, C-18) are the viewer's local
+/// Totals per day. `day_starts` (optional) are the viewer's local
 /// midnights, `days + 1` of them; without valid ones, days break at local
 /// midnight by today's `tz_offset_min`.
 #[tauri::command(async)]
@@ -1822,7 +1822,7 @@ mod tests {
 
     const WINDOWS: [&str; 3] = ["island", "settings", "buddy"];
 
-    /// Who may call each registered command (C-13). Every command must be
+    /// Who may call each registered command. Every command must be
     /// listed here: a new one fails this test until it is given a window.
     fn expected_callers(command: &str) -> Option<&'static [&'static str]> {
         const ISLAND: &[&str] = &["island"];
@@ -1949,8 +1949,8 @@ mod tests {
         }
     }
 
-    /// C-25: the island learns at boot whether it may approve a request that
-    /// needs a hold — never on Linux (D23).
+    /// The island learns at boot whether it may approve a request that
+    /// needs a hold — never on Linux.
     #[test]
     fn boot_says_whether_the_island_may_approve_holds() {
         let info = BootInfo {
@@ -1998,7 +1998,7 @@ mod tests {
             assert_eq!(callers, expected, "who may call {command}");
         }
         // Answering a request is the island's alone (and no page can claim a
-        // hotkey press: that is checked in Rust, C-12).
+        // hotkey press: that is checked in Rust).
         for command in ["approval_decision", "approval_respond", "approval_allow_low", "approval_shown"] {
             assert!(!can("buddy", command) && !can("settings", command), "{command}");
         }
@@ -2070,7 +2070,7 @@ mod tests {
         }
     }
 
-    /// redaction-history#4: a command cut to 160 UTF-16 units, where the
+    /// A command cut to 160 UTF-16 units, where the
     /// island used to cut it before it asked for a notification, shows no part
     /// of a secret the cut ends in, and short bodies keep their ordinary endings.
     #[test]

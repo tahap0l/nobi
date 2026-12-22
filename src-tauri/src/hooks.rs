@@ -1412,7 +1412,7 @@ mod tests {
         assert!(installed_events(&theirs).0.is_empty());
     }
 
-    /// hooks-settings#0: with a space in the profile path, versions up to 2.4.1
+    /// With a space in the profile path, versions up to 2.4.1
     /// wrote the relay under its 8.3 name (…/Nobi/bin/NOBETC~1.EXE). Those
     /// entries are Nobi's for status, update and removal; new ones keep
     /// the file's own name and shorten only the folders.
@@ -1489,7 +1489,7 @@ mod tests {
         assert_eq!(with_short_folders("nobi-hook.exe", short), None);
     }
 
-    /// hooks-settings#3: a file whose lines end in CRLF and LF alike is written
+    /// A file whose lines end in CRLF and LF alike is written
     /// with one of them throughout, and the diff shows every line that changes.
     #[test]
     fn a_line_ending_that_changes_shows_in_the_diff() {

@@ -39,7 +39,7 @@ const AFTER_GREETING_MS = 5_000;
  * itself (the window stops being focusable), not the user going elsewhere.
  */
 const RELEASE_BLUR_MS = 400;
-/** Answered requests whose timeline line can still be corrected (C-21). */
+/** Answered requests whose timeline line can still be corrected. */
 const ANSWERED_KEPT = 40;
 
 /** The mascot's position and size springs (Spring's defaults). */
@@ -92,7 +92,7 @@ export class Island {
   private lastTick = 0;
 
   // Rust starts the window at full size so the launch greeting has room, but a
-  // reload (the webview's process died, C-11) may find it still the wake strip:
+  // reload (the webview's process died) may find it still the wake strip:
   // the first shown mode asks for full size either way, harmless when it is.
   private collapsed = true;
   private collapseTimer: number | null = null;
@@ -112,11 +112,11 @@ export class Island {
   private keyboardOffAt = -Infinity;
   /** A text field on a card (the agenda) has the keyboard. */
   private typing = false;
-  /** The field that asked for the keyboard, focused again once the window has it (C-20). */
+  /** The field that asked for the keyboard, focused again once the window has it. */
   private typingField: HTMLElement | null = null;
   /**
    * The timeline line each answered request left, so an answer that never
-   * reached the agent can say so instead (C-21); and the ids Rust reported
+   * reached the agent can say so instead; and the ids Rust reported
    * undelivered before the island had written that line.
    */
   private answered = new Map<string, { step: Step; sessionId: string; counted: Counted }>();
@@ -208,7 +208,7 @@ export class Island {
   /**
    * Rust no longer waits for `requestId`, so its card goes, with `note` on the
    * session's timeline. An answer given here meanwhile never reached the agent:
-   * its line says so instead (C-21).
+   * its line says so instead.
    */
   dropApproval(requestId: string, note: string) {
     if (State.approvals.some((a) => a.requestId === requestId)) this.finishApproval(requestId, note);
@@ -217,7 +217,7 @@ export class Island {
 
   /**
    * Says on the session's timeline that the answer to `requestId` did not
-   * arrive, in place of the decision it named (C-21). Rust may report it before
+   * arrive, in place of the decision it named. Rust may report it before
    * the island has written that line: then the line says so when it is written.
    */
   markUndelivered(requestId: string) {
@@ -442,7 +442,7 @@ export class Island {
   /**
    * Puts the caret back in the field that has the keyboard — the assistant's
    * box, or the card field that asked for it — unless the focus is already in
-   * that view. Run once Rust has made the window the keyboard focus (C-20): a
+   * that view. Run once Rust has made the window the keyboard focus: a
    * field focused before that shows no caret and takes no key on Linux.
    */
   private refocusField() {
@@ -456,7 +456,7 @@ export class Island {
   }
 
   /**
-   * No field the island stops showing keeps the focus (C-20): with the window
+   * No field the island stops showing keeps the focus: with the window
    * still focused, keys meant for the terminal would land in a hidden draft.
    */
   private releaseFields() {
@@ -476,7 +476,7 @@ export class Island {
     if (on === this.keyboardOn) return;
     this.keyboardOn = on;
     if (on) {
-      // Rust makes the window the keyboard focus (C-20); the field takes it
+      // Rust makes the window the keyboard focus; the field takes it
       // once it has — here, and on the window's focus event.
       void Bridge.islandKeyboard(true).then(() => this.refocusField());
     } else {
@@ -529,7 +529,7 @@ export class Island {
    * folds to the pill, which keeps saying a request waits, and the request keeps
    * waiting — its time runs on, and at the end the terminal takes over as ever.
    * A click on the pill, the hotkey or tray Open brings the card back, and
-   * views.ts arms it afresh (C-1): Rust hears it is shown again, and it takes
+   * views.ts arms it afresh: Rust hears it is shown again, and it takes
    * no press for a moment.
    */
   foldApproval() {
@@ -563,8 +563,8 @@ export class Island {
     // The assistant comes back after the card only if it was in use when the
     // card came: it had the keyboard and the island the focus. If the user had
     // already gone back to the terminal or the browser, taking the keyboard
-    // from them later would send their next keys into the assistant
-    // (island-ui#0). Asked before the card takes the keyboard back.
+    // from them later would send their next keys into the assistant.
+    // Asked before the card takes the keyboard back.
     if (State.mode === "expanded" && State.view === "assistant") {
       this.resumeAssistant = this.keyboardOn && document.hasFocus();
     }
@@ -750,8 +750,8 @@ export class Island {
     // The assistant comes back only after a card answered on the island. One
     // that expired, was answered in the terminal, handed to it or dropped by a
     // new prompt finds the user elsewhere, or a hotkey answered it from another
-    // app: taking the keyboard then would send their keys into the assistant
-    // (island-ui#0). The wish never outlives the queue (a card left on the
+    // app: taking the keyboard then would send their keys into the assistant.
+    // The wish never outlives the queue (a card left on the
     // pill while quiet).
     const resume = this.resumeAssistant && answeredHere;
     this.resumeAssistant = false;
@@ -862,7 +862,7 @@ export class Island {
         Sound.play(denied ? "deny" : "allow");
         this.react(denied ? "deny" : "approve");
         // "Denied and stopped" only where the agent can be stopped: Codex and
-        // Cursor take a plain deny (relay#1), and the card does not offer it there.
+        // Cursor take a plain deny, and the card does not offer it there.
         const note = denied
           ? opts.stop && canStop(a)
             ? t("out.denyStopped")
@@ -913,7 +913,7 @@ export class Island {
   /**
    * One click for the waiting low-risk requests the batch row listed (`ids`; the
    * ones low right now when it does not say). Rust allows only those still
-   * pending and low by both levels (C-2).
+   * pending and low by both levels.
    */
   private allowLow(anchor: Anchor, ids?: string[]) {
     const listed = (ids ? State.approvals.filter((a) => ids.includes(a.requestId)) : State.lowApprovals).filter(isPlainLow);
@@ -955,7 +955,7 @@ export class Island {
         this.finishApproval(requestId, placed("out.fellBack", place));
         return;
       case "terminal_only":
-        // This platform cannot vouch for a hold (D23, C-25): Rust allows nothing
+        // This platform cannot vouch for a hold: Rust allows nothing
         // that needs one from the island. The card loses its Allow and says
         // where to decide; the request still waits there.
         if (State.holdApprovals) {
@@ -966,7 +966,7 @@ export class Island {
         break;
       case "too_soon":
         // The card had only just appeared: the click was meant for what was there
-        // before (C-1). Nothing to say; the card stays.
+        // before. Nothing to say; the card stays.
         return;
       case "not_shown":
         // Rust saw no card on screen for this approval: show it, and the next
@@ -996,7 +996,7 @@ export class Island {
         this.flash(t("fl.hotkeyLowOnly"), "error");
         break;
       case "no_hotkey":
-        // A "hotkey" decision with no real key press behind it (C-12).
+        // A "hotkey" decision with no real key press behind it.
         this.react("surprised");
         if (State.approvals.length) this.showApprovals(true);
         this.flash(t("fl.noHotkey"), "error");
@@ -1031,7 +1031,7 @@ export class Island {
   /**
    * The card is done: its line goes on the session's timeline. `sent`: an
    * answer went to Rust, with the session counter it adds to; that line and
-   * that count are taken back if Rust reports it never arrived (C-21).
+   * that count are taken back if Rust reports it never arrived.
    * `answeredHere`: a click on the island answered it (see afterApprovalChange).
    */
   private finishApproval(requestId: string, note: string, sent?: { counted: Counted }, answeredHere = false) {
@@ -1067,7 +1067,7 @@ export class Island {
     // Like a phone's island: opening, the width leads with a little overshoot
     // and the height follows a beat later; closing, the height goes first.
     // With the system's "reduce motion" it eases both ways, with no overshoot
-    // and no bounce (M-5).
+    // and no bounce.
     if (shrinking || prefersReducedMotion()) {
       this.width.curveTowards(w, 360);
       this.height.curveTowards(hh, 270);
@@ -1101,7 +1101,7 @@ export class Island {
     const { h: hh } = islandSize(State.mode, State.view, this.viewHeight());
     if (prefersReducedMotion()) {
       // An ease to the new height, started again only when that height moves:
-      // a spring would overshoot it, as after an Allow (M-5).
+      // a spring would overshoot it, as after an Allow.
       if (Math.abs(this.height.target - hh) > 0.5) this.height.curveTowards(hh, 270);
       return;
     }
@@ -1183,7 +1183,7 @@ export class Island {
 
   /**
    * Asks Rust whether it is quiet right now. Hook events carry the answer too,
-   * but quiet hours begin and end with no event at all (C-14).
+   * but quiet hours begin and end with no event at all.
    */
   async refreshQuiet(): Promise<void> {
     if (!IS_TAURI) return;
@@ -1226,7 +1226,7 @@ export class Island {
       this.syncKeyboard();
       window.setTimeout(() => field.focus(), 60);
     });
-    // A field the island does not show takes no key (C-20): the island folded
+    // A field the island does not show takes no key: the island folded
     // or hidden, or the field's view not the one on screen. Enter in a draft
     // nobody sees would send it; a key meant for the terminal would land in it.
     const offScreen = (e: Event) => {
@@ -1255,7 +1255,7 @@ export class Island {
     window.addEventListener("blur", () => {
       this.endTyping();
       // Gone elsewhere while a card waits over the assistant: the assistant
-      // comes back after it without taking the keyboard (island-ui#0). A blur
+      // comes back after it without taking the keyboard. A blur
       // just after the island gave the keyboard back is that hand-back itself.
       if (State.approvals.length && performance.now() - this.keyboardOffAt > RELEASE_BLUR_MS) {
         this.resumeAssistant = false;
@@ -1269,7 +1269,7 @@ export class Island {
     });
     window.addEventListener("focus", () => {
       if (State.mode === "expanded" && State.view === "assistant") this.fsm.pinned = true;
-      // The window has the keyboard now (Rust gave it, C-20): the field that
+      // The window has the keyboard now (Rust gave it): the field that
       // asked for it takes it, so the first key typed is not lost.
       this.refocusField();
       if (performance.now() - this.quietAt > 5_000) void this.refreshQuiet();
@@ -1287,7 +1287,7 @@ export class Island {
       Sound.resume();
       this.noteActivity();
       // Only the main button opens the pill or pokes the mascot: a right-click
-      // or a middle-click on the pill does nothing (live L-B).
+      // or a middle-click on the pill does nothing.
       if (e.button !== 0) return;
       if (State.mode !== "expanded") {
         this.fsm.click();
@@ -1381,7 +1381,7 @@ export class Island {
     this.owlY.target = place.cy;
     this.owlSize.target = place.size;
     // With "reduce motion" the mascot glides into place without overshooting
-    // (critically damped), like the island around it (M-5).
+    // (critically damped), like the island around it.
     const damping = prefersReducedMotion() ? 1 : OWL_DAMPING;
     if (this.owlX.zeta !== damping) {
       for (const s of [this.owlX, this.owlY, this.owlSize]) s.configure(OWL_RESPONSE, damping);
@@ -1470,7 +1470,7 @@ export class Island {
     return mood === "working" ? this.activityOverride ?? State.activity : null;
   }
 
-  /** Wakes the loop when the mood can change with nothing happening (Y-4). */
+  /** Wakes the loop when the mood can change with nothing happening. */
   private scheduleMoodCheck() {
     if (this.moodTimer != null) window.clearTimeout(this.moodTimer);
     this.moodTimer = null;
@@ -1486,7 +1486,7 @@ export class Island {
   private drawOwl(dt: number) {
     const size = this.owlSize.value;
     const w = Math.max(1, Math.round(size));
-    // The canvas is wider than the mascot (D15) so spread wings, tails, manes and
+    // The canvas is wider than the mascot so spread wings, tails, manes and
     // the deny huffs are not cut by its edges, and it has headroom in proportion
     // to the mascot for the badges and sparkles. It stays centred on the mascot,
     // which therefore sits exactly where it did; the canvas takes no clicks.

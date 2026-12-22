@@ -47,17 +47,17 @@ export type BootInfo = Omit<CoreBootInfo, "settingsLoadError" | "holdApprovals">
   settingsLoadError?: string | null;
   /**
    * Whether the island may approve a request that needs a hold (HIGH and
-   * CRITICAL). False on Linux, where those are approved in the terminal (D23,
-   * C-25). Absent from older builds.
+   * CRITICAL). False on Linux, where those are approved in the terminal.
+   * Absent from older builds.
    */
   holdApprovals?: boolean;
 };
 
 /**
  * A history entry as audit.rs writes it. `engineLevel`: the risk engine's own
- * level, present when a rule changed it (C-22). `categories`: the findings' ids,
+ * level, present when a rule changed it. `categories`: the findings' ids,
  * in the order of `labels`, which are kept in the language of the day they were
- * recorded (C-24); entries from before C-24 have labels only.
+ * recorded; entries from before ids were kept have labels only.
  */
 export type HistoryEntry = CoreAuditEntry;
 
@@ -116,7 +116,7 @@ const settingsCommands = {
    */
   settingsReset: () => invokeOrThrow<Settings>("settings_reset"),
   /**
-   * Totals for the last `days` days in per-day buckets (C-18): `dayStarts` are
+   * Totals for the last `days` days in per-day buckets: `dayStarts` are
    * the local midnights, days + 1 of them, oldest first (days.ts). Rust buckets
    * by them when they are valid and by `tzOffsetMin` otherwise.
    */

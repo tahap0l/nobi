@@ -75,7 +75,7 @@ function alpha(c: RGB, a: number): string {
  * The island's colours for a mascot theme. Every value is a plain hex or rgba
  * string worked out here: WebKit before Safari 16.2 (macOS 11 and 12 without
  * Safari updates) has no color-mix(), and a background that uses one is
- * dropped there, rows and cards and all (settings-shell#12). The owl keeps
+ * dropped there, rows and cards and all. The owl keeps
  * the stylesheet's own panel and accent; the derived shades are set for every
  * theme, the owl included.
  */

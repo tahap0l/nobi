@@ -94,7 +94,7 @@ const knownProjects = new Set<string>();
 let allProjects: [string, number][] | null = null;
 
 /**
- * The range's day boundaries for audit_stats (C-18: the real local midnights,
+ * The range's day boundaries for audit_stats (the real local midnights,
  * so a day before a daylight-saving change keeps its own hours) and where the
  * list starts: the first instant audit_stats counts. The entries listed are
  * then exactly the ones counted.
@@ -137,7 +137,7 @@ async function loadAll(withProjects = true) {
     api.auditStats(Number(st.range), starts),
     api.auditQuery({ ...currentFilter(since), limit: PAGE, offset: st.offset }),
     withProjects || !allProjects ? api.auditProjects() : Promise.resolve(allProjects),
-    // Findings are named by their category in the UI language (C-24).
+    // Findings are named by their category in the UI language.
     loadCategories(),
   ]);
   if (my !== st.statsSeq) return;
@@ -162,7 +162,7 @@ async function loadAll(withProjects = true) {
   maybeDevDetail();
 }
 
-/** Past the stats' last day: they and the list are loaded again together (C-18). */
+/** Past the stats' last day: they and the list are loaded again together. */
 function statsBehind(): boolean {
   return !!st.stats && Date.now() >= st.statsUntil;
 }
@@ -255,7 +255,7 @@ function asLevel(l: string): RiskLevel {
 
 const RANK: Record<RiskLevel, number> = { low: 0, medium: 1, high: 2, critical: 3 };
 
-/** The risk engine's own level when a rule changed it (C-22), else null. */
+/** The risk engine's own level when a rule changed it, else null. */
 function engineOf(e: HistoryEntry): RiskLevel | null {
   if (!e.engineLevel) return null;
   const engine = asLevel(e.engineLevel);
@@ -286,7 +286,7 @@ function toolChip(tool: string): HTMLElement {
 }
 
 /**
- * Top findings in the UI language (C-24). Rust names each finding it can by its
+ * Top findings in the UI language. Rust names each finding it can by its
  * category in the language of the day; an id that comes through as it is gets
  * its label here, and labels that turn out the same are counted together.
  */
@@ -392,7 +392,7 @@ function openDetail(index: number) {
   fact(t("hist.f.session"), e.session, true);
   fact(t("hist.f.id"), e.id, true);
 
-  // Named in the UI language where the entry kept its finding ids (C-24); older
+  // Named in the UI language where the entry kept its finding ids; older
   // entries keep the words of the day they were recorded.
   const names = findingLabels(e);
   const labels = h("ul", { class: "findings" });
@@ -432,7 +432,7 @@ function openDetail(index: number) {
         "div",
         { class: "eval-head" },
         levelChip(asLevel(e.level)),
-        // A rule changed the level: what the risk engine itself found (C-22).
+        // A rule changed the level: what the risk engine itself found.
         engine
           ? h(
               "span",
@@ -701,7 +701,7 @@ function table(): HTMLElement {
       { tabindex: "0", "data-fk": `hrow:${e.id}` },
       h("td", { class: "t-when", title: fullWhen(e.ts), text: when(e.ts) }),
       h("td", { class: "t-proj", title: e.cwd, text: e.project || "—" }),
-      // A rule moved the level: an arrow says which way, the title from what (C-22).
+      // A rule moved the level: an arrow says which way, the title from what.
       h(
         "td",
         { class: "t-risk", title: engine ? engineTitle(e, engine) : undefined },

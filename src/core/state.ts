@@ -186,7 +186,7 @@ export function needsHold(level: RiskLevel): boolean {
 /**
  * Whether a waiting request is low risk in every sense: as the engine scored it
  * and as the rules left it. Only these may go through the allow hotkey or a
- * batch click (Rust checks the same, C-2); a batch takes fewer (`isBatchable`).
+ * batch click (Rust checks the same); a batch takes fewer (`isBatchable`).
  */
 export function isPlainLow(a: Approval): boolean {
   return a.kind === "permission" && a.risk.level === "low" && (a.risk.engineLevel ?? a.risk.level) === "low";
@@ -204,7 +204,7 @@ export function isBatchable(a: Approval): boolean {
 }
 
 /**
- * A request this island cannot allow at all (D23, C-25): it needs a hold, and
+ * A request this island cannot allow at all: it needs a hold, and
  * the platform cannot vouch for one. Rust refuses any allow for it with
  * `terminal_only`; the card offers the hand-off and Deny instead.
  */
@@ -214,7 +214,7 @@ export function terminalOnly(a: Approval): boolean {
 
 /**
  * Where a request goes when the island hands it back: Cursor shows its own
- * prompt (the relay answers "ask", D3), a session of the Claude desktop app
+ * prompt (the relay answers "ask"), a session of the Claude desktop app
  * asks in the app's window, anything else in its terminal. The card's button
  * and the note the hand-off leaves on the session both follow this.
  */
@@ -257,7 +257,7 @@ export function sessionName(from: NameSource, generic: string): string {
 /**
  * Whether the island shows session `id`'s news right now, so that a desktop
  * notification about it would only say it twice. Only the open island counts
- * — the compact pill never does (D4) — and only on the session list or that
+ * — the compact pill never does — and only on the session list or that
  * session's own page: the assistant, the agenda and widgets, the greeting,
  * the recap and an approval card (it shows its own request alone) do not.
  */
@@ -293,8 +293,8 @@ class AppState {
   version = "";
   /**
    * Whether this platform can vouch that a hold on Allow was a hand (boot's
-   * `holdApprovals`, C-25). Where it cannot — Linux, where a program can click
-   * through the real mouse (D23) — a request that needs a hold (HIGH, CRITICAL)
+   * `holdApprovals`). Where it cannot — Linux, where a program can click
+   * through the real mouse — a request that needs a hold (HIGH, CRITICAL)
    * offers no Allow on the island: it is decided where the hand-off sends it.
    */
   holdApprovals = true;

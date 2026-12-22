@@ -78,7 +78,7 @@ interface HookPayload {
     cut: boolean;
   };
   /**
-   * Only on a request handed back by `approval_pending` (C-11), when Rust says
+   * Only on a request handed back by `approval_pending`, when Rust says
    * how long it has been waiting already: the card's countdown starts from there.
    */
   nobi_waited_ms?: number;
@@ -311,8 +311,8 @@ function releaseApprovals(sessionId: string, done?: HookPayload): boolean {
 /**
  * A desktop notification. `shown`: the island already shows this event, which
  * the default "only when the island isn't showing it" leaves to the island.
- * Only the open island can (the compact pill at the top edge does not count,
- * D4): a request's card is about to take it over, and a session's news shows
+ * Only the open island can (the compact pill at the top edge does not
+ * count): a request's card is about to take it over, and a session's news shows
  * on the session list or that session's page (`showsSession`), not over the
  * assistant, the agenda or another card.
  */
@@ -372,7 +372,7 @@ export function registerHookHandlers(island: Island) {
       if (now >= a.expiresAt) {
         State.removeApproval(a.requestId);
         // The countdown ran out here: Rust hands it to the terminal right away and
-        // records a timeout, rather than keep waiting on a card nobody sees (C-6).
+        // records a timeout, rather than keep waiting on a card nobody sees.
         void Bridge.approvalDecline(a.requestId, "expired");
         if (State.cardWarning?.requestId === a.requestId) State.cardWarning = null;
         const s = State.session(a.sessionId);
@@ -395,7 +395,7 @@ export function registerHookHandlers(island: Island) {
 /**
  * Re-adds the cards of requests that were still waiting when the island
  * (re)loaded — a reload must not leave a request on neither the island nor the
- * terminal (C-11). Resolves to how many came back.
+ * terminal. Resolves to how many came back.
  */
 export async function restorePending(island: Island): Promise<number> {
   const list = await IslandBridge.approvalPending();
@@ -600,7 +600,7 @@ function withinCeiling(level: RiskLevel): boolean {
 
 /**
  * Queues a request's card. `restored`: the island (re)loaded while it waited
- * (C-11) — it was announced the first time, so not again. It is acknowledged
+ * — it was announced the first time, so not again. It is acknowledged
  * again: Rust ignores a second acknowledgement, and starts the long wait on one
  * that never arrived. Says whether a card was added.
  */

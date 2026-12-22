@@ -239,7 +239,7 @@ const tr = {
   "ap.toCursor": "Cursor'a bırak",
   "ap.toCursorTitle": "Kararı Cursor'da ver",
   "ap.menuTitle": "Claude'a gerekçeyle reddet",
-  // Codex and Cursor: a reason, but no stop (their hook answers have none; relay#1).
+  // Codex and Cursor: a reason, but no stop (their hook answers have none).
   "ap.menuTitleAgent": "Ajana gerekçeyle reddet",
   "ap.denyReason": "Gerekçeyle reddet",
   "ap.stopMessage": "Kullanıcı Nobi üzerinden durdurdu.",
@@ -259,7 +259,7 @@ const tr = {
   "ap.holdAllow": "Basılı tut · İzin ver",
   "ap.allow": "İzin ver",
   "ap.overflow": "↓ devamı var — kaydır",
-  // D23: where a program's click cannot be told from a hand's (Linux), a request
+  // Where a program's click cannot be told from a hand's (Linux), a request
   // that needs a hold is approved where the hand-off sends it.
   "ap.terminalOnly": "Linux'ta bir programın sahte tıklaması gerçek tıklamadan ayırt edilemiyor; YÜKSEK ve KRİTİK istekleri terminalde onayla.",
   "ap.terminalOnly.cursor": "Linux'ta bir programın sahte tıklaması gerçek tıklamadan ayırt edilemiyor; YÜKSEK ve KRİTİK istekleri Cursor'da onayla.",
@@ -351,7 +351,7 @@ const tr = {
   "out.fellBack": "Terminale düştü",
   "out.fellBack.cursor": "Cursor'a düştü",
   "out.fellBack.app": "Claude uygulamasına düştü",
-  // C-21: the answer was sent, but the request was already over (answered in the
+  // The answer was sent, but the request was already over (answered in the
   // terminal, or the agent stopped waiting): it never arrived.
   "out.undelivered": "Ulaşmadı",
   "out.undeliveredTitle": "Cevap gönderildi ama istek çoktan bitmişti; ajana ulaşmadı.",

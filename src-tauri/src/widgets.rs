@@ -248,7 +248,7 @@ use mac_media as platform_media;
 use windows_media as platform_media;
 
 /// Whether the island may ask about the player: when the media card is on, or
-/// when the user typed a media command in the assistant (`explicit`, C-19).
+/// when the user typed a media command in the assistant (`explicit`).
 /// Either way only a player that is already running is asked; none is started.
 fn media_allowed(card_on: bool, explicit: Option<bool>) -> bool {
     card_on || explicit == Some(true)
@@ -569,7 +569,7 @@ mod media_tests {
     use super::*;
     use std::sync::mpsc;
 
-    /// shell-widgets#1: a click on the time bar sends a fractional position
+    /// A click on the time bar sends a fractional position
     /// (62 % of a 215 s track is 133886.36… ms); it is taken, rounded.
     #[test]
     fn a_seek_position_need_not_be_a_whole_number() {
@@ -590,7 +590,7 @@ mod media_tests {
         assert!(media_allowed(true, Some(false)));
         assert!(!media_allowed(false, None), "the card is off and nobody asked");
         assert!(!media_allowed(false, Some(false)));
-        assert!(media_allowed(false, Some(true)), "/play typed in the assistant (C-19)");
+        assert!(media_allowed(false, Some(true)), "/play typed in the assistant");
     }
 
     fn track(title: &str) -> Option<Media> {

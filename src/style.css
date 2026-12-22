@@ -1,7 +1,7 @@
 /* Nobi island. The window is transparent; only #island is painted. */
 
 :root {
-  /* Form controls, scrollbars and the like follow the dark island (A-17). */
+  /* Form controls, scrollbars and the like follow the dark island. */
   color-scheme: dark;
   --bg: #0a0a0c;
   --panel: #141418;
@@ -23,13 +23,13 @@
   --text: #f2f2f4;
   --muted: rgba(242, 242, 244, 0.56);
   /* Secondary text (ages, times, hints): at least 4.8:1 on every theme's panel
-     (0.34 was 2.8:1, dashboard#15). */
+     (0.34 was 2.8:1). */
   --faint: rgba(242, 242, 244, 0.55);
   --low: #34d399;
   --medium: #f5a524;
   --critical: #f4505e;
   /* Risk levels on the card: MEDIUM leans yellow and HIGH red-orange, so the two
-     cannot be mistaken (HIGH needs a hold, MEDIUM does not; A-19). */
+     cannot be mistaken (HIGH needs a hold, MEDIUM does not). */
   --risk-medium: #f2c94c;
   --risk-high: #f97a3c;
   --blue: #3b9eff;
@@ -362,12 +362,12 @@ button {
   transition: background-color 0.15s, opacity 0.2s;
 }
 
-/* Lighter on hover in every theme: the panel colour, lifted (dashboard#13). */
+/* Lighter on hover in every theme: the panel colour, lifted. */
 .session:hover {
   background: var(--panel-hover);
 }
 
-/* Paused: nothing is watched, so the rows step back and say so (dashboard#26). */
+/* Paused: nothing is watched, so the rows step back and say so. */
 .session.paused {
   opacity: 0.62;
 }
@@ -427,7 +427,7 @@ button {
 }
 
 /* As wide as the cards and rows, with their corners; a drawn magnifier and
-   clear button instead of the engine's blue one (dashboard#29). */
+   clear button instead of the engine's blue one. */
 .session-search {
   display: block;
   width: 100%;
@@ -666,7 +666,7 @@ button {
 
 /* A column the island's height caps (CARD_MAX_H in views.ts): the head, the
    foot, the buttons and the batch tray keep their place, the body between them
-   scrolls (Y-13). Nothing in the card can push the buttons out of the island. */
+   scrolls. Nothing in the card can push the buttons out of the island. */
 .view-approval {
   padding-right: 18px;
   scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
@@ -744,7 +744,7 @@ button {
 
 .risk-chip.lvl-medium { background: var(--risk-medium); }
 .risk-chip.lvl-high { background: var(--risk-high); }
-/* Dark text on the red, as on every other chip: white was 3.4:1 (A-19). */
+/* Dark text on the red, as on every other chip: white was 3.4:1. */
 .risk-chip.lvl-critical { background: var(--critical); }
 
 /* One bar for LOW up to four for CRITICAL. */
@@ -773,7 +773,7 @@ button {
 .kind-plan .risk-bars { display: none; }
 
 /* The pulse runs only on the open card, never while the island is folded and
-   never for someone who asked for less motion (A-20). */
+   never for someone who asked for less motion. */
 #island[data-mode="expanded"] .view-approval.on .risk-chip.lvl-critical {
   animation: pulse 1.4s ease-in-out infinite;
 }
@@ -930,7 +930,7 @@ button {
   color: var(--muted);
 }
 
-/* The full MCP tool: server › tool, never cut (A-1). */
+/* The full MCP tool: server › tool, never cut. */
 .appr-tool-id {
   color: var(--text);
   font-weight: 600;
@@ -954,7 +954,7 @@ button {
   background: #050506;
   font: 12px/1.45 var(--mono);
   white-space: pre-wrap;
-  /* Lines break at spaces first, inside a word only when it has to (A-21);
+  /* Lines break at spaces first, inside a word only when it has to;
      break-word says the same to WebKit before 15.4, which lacks "anywhere". */
   word-break: break-word;
   overflow-wrap: anywhere;
@@ -964,12 +964,12 @@ button {
   user-select: text;
   cursor: text;
   /* What runs is shown in the order it runs: no right-to-left run may reorder
-     it on screen (A-4). Hidden direction marks are drawn as ⟦U+…⟧ besides. */
+     it on screen. Hidden direction marks are drawn as ⟦U+…⟧ besides. */
   direction: ltr;
   unicode-bidi: bidi-override;
 }
 
-/* Base heights; the card grows them into whatever room the panel has (A-21). */
+/* Base heights; the card grows them into whatever room the panel has. */
 .appr-target {
   max-height: 124px;
   color: #e9e9ee;
@@ -1032,7 +1032,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 .appr-target.pointing mark { opacity: 0.4; }
 .appr-target.pointing mark.on { background: rgba(var(--at), 0.6); opacity: 1; }
 
-/* A hidden character, drawn: white on a deep red reads at 7:1 (A-19). It reads
+/* A hidden character, drawn: white on a deep red reads at 7:1. It reads
    left to right inside a right-to-left sentence too. */
 .hidden-char {
   direction: ltr;
@@ -1045,7 +1045,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
   font-size: 10px;
 }
 
-/* Where a request that came cut short ends (A-3). */
+/* Where a request that came cut short ends. */
 .cut-marker {
   display: inline-block;
   margin-left: 2px;
@@ -1096,13 +1096,13 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 .appr-findings .lvl-critical { color: #ff9aa3; font-weight: 600; }
 .appr-findings .lvl-critical .finding-icon { --at: 255, 96, 110; background: rgba(var(--at), 0.24); }
 
-/* The foot: hints, or why the last try did not go through (A-7). */
+/* The foot: hints, or why the last try did not go through. */
 .appr-foot {
   flex: none;
 }
 
 /* A request the island cannot allow on this platform (HIGH or CRITICAL on
-   Linux, D23): why, right above the hand-off that decides it instead. */
+   Linux): why, right above the hand-off that decides it instead. */
 .appr-terminal-only {
   display: flex;
   align-items: flex-start;
@@ -1166,7 +1166,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 }
 
 /* A card that has just come up — or a button that has just appeared or moved —
-   takes no press for a moment; the buttons come up with it (C-1, approvals#2). */
+   takes no press for a moment; the buttons come up with it. */
 .view-approval.arming .appr-actions .btn,
 .view-approval.arming .btn-batch,
 .view-approval.arming .appr-remember,
@@ -1304,7 +1304,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
   gap: 3px;
 }
 
-/* More sessions than the pill has mascots for: how many (dashboard#27). */
+/* More sessions than the pill has mascots for: how many. */
 .compact-more {
   flex: none;
   padding: 0 5px;
@@ -1515,7 +1515,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
   color: #ffb3ba;
 }
 
-/* A request that reached Nobi cut short (A-3). */
+/* A request that reached Nobi cut short. */
 .appr-cut {
   background: rgba(251, 146, 60, 0.12);
   border: 1px solid rgba(251, 146, 60, 0.5);
@@ -1695,7 +1695,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
   color: var(--text);
 }
 
-/* The card's own checkbox, drawn like the rest of the card (A-17). */
+/* The card's own checkbox, drawn like the rest of the card. */
 .check {
   appearance: none;
   -webkit-appearance: none;
@@ -1765,7 +1765,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 }
 
 /* Opens upward, never past the top of the screen: its height is set to the room
-   above the button when it opens, and the reasons scroll past that (A-8). */
+   above the button when it opens, and the reasons scroll past that. */
 .deny-menu {
   display: block;
   position: absolute;
@@ -1864,7 +1864,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
   background: var(--line);
 }
 
-/* The assistant button while a request waits (A-13): it opens once the card is answered. */
+/* The assistant button while a request waits: it opens once the card is answered. */
 #header .icon-btn.deferred {
   opacity: 0.6;
 }
@@ -1890,7 +1890,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
   --dash-accent: var(--accent, #aebcff);
   /* The cards' surface (--dash-surface) comes from :root as a plain colour:
      without color-mix() older WebKit would drop the cards' backgrounds
-     altogether (settings-shell#12; the glow's stand-in is at the end). */
+     altogether (the glow's stand-in is at the end). */
   --dash-sheen: radial-gradient(ellipse at 15% 0%, color-mix(in srgb, var(--dash-accent) 17%, transparent), transparent 70%);
   --dash-entry: 8px;
   --dash-time: 280ms;
@@ -2311,7 +2311,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 .media-toggle:hover:not(:disabled) { background: color-mix(in srgb, var(--media-accent), white 25%); }
 .island-card-media:has(.island-media-buttons:not([hidden])) .island-card-action { display: none; }
 /* Nothing playing (or the card switched off): a note on the cover instead of
-   still equaliser bars, which looked like something loading (dashboard#20). */
+   still equaliser bars, which looked like something loading. */
 .media-note { display: none; color: color-mix(in srgb, var(--media-accent) 75%, white); opacity: 0.85; }
 .island-card-media:not(.has-track) .media-note { display: block; }
 .island-card-media:not(.has-track) .media-equalizer { display: none; }
@@ -2356,7 +2356,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 
 /* As tall as what it shows, up to the panel's cap (406 px, as the session
    view); past that it scrolls, so the end of an answer and its Copy button are
-   always reachable (dashboard#10). views.ts measures it. */
+   always reachable. views.ts measures it. */
 .view-assistant.on {
   display: flex;
   flex-direction: column;
@@ -2481,7 +2481,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 }
 
 /* Every target in view: the chips wrap instead of hiding in a strip the
-   mouse wheel could not scroll (dashboard#9). */
+   mouse wheel could not scroll. */
 .asst-targets {
   display: flex;
   flex: 1;
@@ -2651,7 +2651,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
   animation: asst-pop 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
 }
 .asst-lib[hidden] { display: none; }
-/* The category tabs wrap rather than hide one behind the edge (dashboard#18). */
+/* The category tabs wrap rather than hide one behind the edge. */
 .asst-lib-cats { display: flex; flex-wrap: wrap; gap: 3px; }
 .asst-lib-cat {
   flex: none;
@@ -2711,7 +2711,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 .asst-input-wrap { position: relative; }
 .asst-input-wrap .asst-input { padding-right: 42px; }
 .asst-input-wrap.no-mic .asst-input { padding-right: 12px; }
-/* `hidden` must win over .icon-btn's display: no dictation button on Linux (island-ui#13). */
+/* `hidden` must win over .icon-btn's display: no dictation button on Linux. */
 .asst-mic[hidden] { display: none; }
 .asst-mic {
   position: absolute;
@@ -2789,7 +2789,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 
 /* Focus: a ring that empties as the time runs. One full-width column, so the
    ring sits in the middle of the card and never under the play button at its
-   corner (the card's flex-end packing used to push it there, G-3). */
+   corner (the card's flex-end packing used to push it there). */
 .island-dashboard-media { grid-template-columns: minmax(0, 1fr) minmax(128px, 27%); }
 .island-card-focus {
   display: grid;
@@ -2843,7 +2843,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 .focus-step:hover { background: #ffffff22; }
 .island-card-focus.running .focus-time { color: var(--dash-accent); }
 .island-card-focus.running .ring-arc { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--dash-accent) 70%, transparent)); }
-/* A run that ended stays marked until it has been seen (dashboard#5); the glow
+/* A run that ended stays marked until it has been seen; the glow
    plays when the island is open to show it. */
 .island-card-focus.done { border-color: color-mix(in srgb, var(--dash-accent) 60%, transparent); }
 .island-card-focus.done .focus-time,
@@ -2868,7 +2868,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 
 /* Agenda: the day on the left with its Add button, its items on the right; the
    editor (a new note, or one being changed) covers the whole card, so the text
-   and its time get the room they need (dashboard#8, #21). */
+   and its time get the room they need. */
 .island-agenda {
   position: relative;
   display: grid;
@@ -2944,7 +2944,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 }
 .agenda-cancel:hover { color: var(--text); background: #ffffff18; }
 .agenda-editor-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
-/* A refusal is a sentence or two: it wraps, never cut (C-23, live L-C). */
+/* A refusal is a sentence or two: it wraps, never cut. */
 .agenda-note { flex: 1; min-width: 0; color: #cfc8da; font-size: 10.5px; line-height: 1.25; overflow-wrap: anywhere; }
 .agenda-note.warn { color: var(--medium); }
 .agenda-note.error { color: #ff9aa4; }
@@ -3074,7 +3074,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 .agenda-item:hover .agenda-remove, .agenda-remove:focus-visible { opacity: 1; }
 .agenda-remove:hover { background: #ff6b6b2a; color: #ffb3b3; }
 .agenda-empty { margin: auto; padding: 0 10px; color: #cfc8da; font-size: 11px; text-align: center; }
-/* agenda.json there but unreadable: not an empty day (C-23). */
+/* agenda.json there but unreadable: not an empty day. */
 .agenda-empty.agenda-unreadable { color: #ffc2c8; line-height: 1.35; }
 /* agenda.json read but not whole: what was left out, until dismissed. */
 .agenda-damaged {
@@ -3242,7 +3242,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 @keyframes wi-twinkle { 50% { opacity: 0.2; } }
 @keyframes wi-drift { from { transform: translateX(-1.5px); } to { transform: translateX(2px); } }
 @keyframes wi-fall { from { transform: translateY(-4px); opacity: 0; } 30% { opacity: 1; } to { transform: translateY(6px); opacity: 0; } }
-/* Flakes drift and dim but never vanish, so snow always reads as snow (dashboard#23). */
+/* Flakes drift and dim but never vanish, so snow always reads as snow. */
 @keyframes wi-flake { 0% { transform: translate(0, -4px); opacity: 0.45; } 30% { opacity: 1; } 100% { transform: translate(2px, 7px); opacity: 0.45; } }
 @keyframes wi-flash { 0%, 72%, 100% { opacity: 0.25; } 76%, 84% { opacity: 1; } 80% { opacity: 0.4; } }
 @keyframes wi-slide { to { transform: translateX(4px); } }
@@ -3265,7 +3265,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 .sys-ram { --ring-color: #c4b5fd; }
 .sys-gpu { --ring-color: #86efac; }
 /* 85 % and up: the ring and its number turn rose (the ring inherits the colour
-   from its gauge, dashboard#4). */
+   from its gauge). */
 .sys-gauge.hot { --ring-color: #fb7185; }
 .sys-gauge.hot .sys-value { color: #fecdd3; }
 .sys-gauge.off .sys-value { color: #ffffff70; }
@@ -3297,7 +3297,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 .sys-gauge { padding: 5px 2px 4px; }
 .sys-dial { width: 42px; height: 42px; }
 .sys-value { font-size: 10.5px; }
-/* "100%" in the 42 px ring: a size down, so it clears the stroke (dashboard#24). */
+/* "100%" in the 42 px ring: a size down, so it clears the stroke. */
 .sys-value.wide { font-size: 9px; letter-spacing: -0.03em; }
 .sys-name { font-size: 9.5px; }
 .island-system { grid-template-rows: minmax(0, 1fr); }
@@ -3380,7 +3380,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 
 /* ── 2.4.0: questions, plans, batch approval ─────────────────────────────── */
 
-/* Dark text on the blue: white was 2.8:1 (A-19). */
+/* Dark text on the blue: white was 2.8:1. */
 .risk-chip.kind-question { background: var(--blue); color: #0a0a0c; }
 .risk-chip.kind-plan { background: var(--violet); color: #0a0a0c; }
 
@@ -3407,7 +3407,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
   white-space: nowrap;
   border: 0;
 }
-/* An answered question says so; one still open does not (A-9). */
+/* An answered question says so; one still open does not. */
 .q-block.answered .q-head::after {
   content: "✓";
   margin-left: auto;
@@ -3542,7 +3542,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-/* What was written after the opening fence, on top of its block (island-ui#2). */
+/* What was written after the opening fence, on top of its block. */
 .plan-code-block { margin: 4px 0; }
 .plan-code-block .plan-code { margin: 0; border-top-left-radius: 0; }
 .plan-code-info {
@@ -3557,7 +3557,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 }
 .plan-empty { color: var(--muted); }
 
-/* The batch tray: what one click would allow, request by request (A-5). */
+/* The batch tray: what one click would allow, request by request. */
 .appr-batch {
   flex: none;
   margin-top: 8px;
@@ -3570,7 +3570,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 .batch-head svg { flex: none; }
 .batch-title { flex: 1 1 auto; min-width: 0; }
 .btn-batch { flex: none; color: var(--low); border-color: rgba(52, 211, 153, 0.35); }
-/* Room for six one-line rows, the most that can wait (island-ui#1); longer
+/* Room for six one-line rows, the most that can wait; longer
    commands scroll, with the "there's more" cue. */
 .batch-box {
   position: relative;
@@ -3643,7 +3643,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 .detail-changes { margin: 0 0 8px 38px; }
 .detail-sub { font-size: 11px; color: var(--faint); margin-bottom: 4px; }
 .changes { display: flex; flex-direction: column; gap: 2px; max-height: 190px; overflow: auto; overscroll-behavior: contain; }
-/* The list scrolls; its rows and an open diff keep their own heights (dashboard#3). */
+/* The list scrolls; its rows and an open diff keep their own heights. */
 .changes > * { flex: none; }
 .change-row {
   display: flex;
@@ -3697,7 +3697,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 
 /* A long session (meters, changed files, an open diff) scrolls inside the island.
    As tall as its content up to the panel's cap (PANEL_H − 8 − header − 6 =
-   406 px), never stretched to the island: views.ts measures it (G-2). */
+   406 px), never stretched to the island: views.ts measures it. */
 .view-session.on {
   max-height: 406px;
   overflow-y: auto;
@@ -3709,7 +3709,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 /* WebKit before Safari 16.2 (macOS 11 and 12 without Safari updates) has no
    color-mix(): a background, border or shadow that uses one is dropped there,
    and today's date in the calendar would be dark text on nothing. Plain
-   stand-ins, from the shades mascot-theme.ts works out (settings-shell#12). */
+   stand-ins, from the shades mascot-theme.ts works out. */
 @supports not (color: color-mix(in srgb, red, red)) {
   .island-widgets { --dash-sheen: radial-gradient(ellipse at 15% 0%, var(--dash-glow), transparent 70%); }
   .island-widget-indicator {

@@ -898,7 +898,7 @@ const M = {
   ],
   "guv.holdTitle": ["Basılı tutarak onay", "Press and hold to approve"],
   "guv.holdTitle@linux": ["YÜKSEK ve KRİTİK: terminalde", "HIGH and CRITICAL: in the terminal"],
-  // D23 / C-25: the island's own wording, word for word.
+  // The island's own wording, word for word.
   "guv.terminalOnly": [
     "Linux'ta bir programın sahte tıklaması gerçek tıklamadan ayırt edilemiyor; YÜKSEK ve KRİTİK istekleri terminalde onayla.",
     "On Linux, Nobi can't tell a program's fake click from a real one, so HIGH and CRITICAL requests are approved in the terminal.",
@@ -1774,7 +1774,7 @@ const M = {
   "hist.f.message": ["Claude'a mesaj", "Message to Claude"],
   // No answer reached Claude Code (decision "none"): the message is Nobi's note on why.
   "hist.f.note": ["Not", "Note"],
-  // C-22: a rule changed the level the risk engine found; both are shown.
+  // A rule changed the level the risk engine found; both are shown.
   "hist.engineLevel": ["Risk motoru:", "Risk engine:"],
   "hist.engineLevelTitle": [
     "Bir kural, risk motorunun bulduğu seviyeyi değiştirdi: {engine} → {level}.",

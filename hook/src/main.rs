@@ -2595,7 +2595,7 @@ mod tests {
 
     #[test]
     fn the_session_s_surroundings_come_from_the_context_never_the_environment() {
-        // relay#0: whatever CLAUDE_CODE_ENTRYPOINT the test run itself has (the
+        // Whatever CLAUDE_CODE_ENTRYPOINT the test run itself has (the
         // Claude desktop app's Code tab sets claude-desktop), a PreToolUse is
         // gated by the context handed in, and nothing else.
         let raw = serde_json::json!({
@@ -2654,7 +2654,7 @@ mod tests {
 
     #[test]
     fn deny_and_stop_reaches_codex_and_cursor_as_a_plain_deny() {
-        // relay#1: neither host can be stopped from a hook. Codex fails a hook
+        // Neither host can be stopped from a hook. Codex fails a hook
         // answer that sets `interrupt`, and Cursor's permission answer has no
         // field to end the turn; both get the deny and its words, nothing more —
         // whatever an older app sends.

@@ -801,7 +801,7 @@ mod tests {
         assert!(grown(&vec![false; w * h], w, h, 3).iter().all(|d| !d), "nothing drawn: nothing kept");
     }
 
-    /// item 7 (repair): live without a window manager, the first read came
+    /// Without a window manager, the first read came
     /// before the page painted — the window opaque from edge to edge — and
     /// the cut stayed the whole window. Such a read, like an empty one, says
     /// nothing; the mascot's real pose makes the cut.
@@ -874,7 +874,7 @@ mod tests {
     #[test]
     fn on_macos_spots_are_points_on_every_display() {
         // A Retina laptop (2x, 1512 × 982 pt) as the main display and a 1x
-        // monitor to its right at x = 1512 pt (shell#3).
+        // monitor to its right at x = 1512 pt.
         let areas = [area(0.0, 0.0, 3024.0, 1964.0, 2.0, true), area(1512.0, 0.0, 1920.0, 1080.0, 1.0, true)];
         assert_eq!((areas[0].w, areas[0].h), (1512.0, 982.0));
         // A mascot parked on the external monitor, saved in points, is still

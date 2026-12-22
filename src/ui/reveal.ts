@@ -175,7 +175,7 @@ function revealParts(text: string, words: RevealWords, mode: RevealMode = "code"
     } else if (run.includes("\n")) {
       // Keep one line break either side so the text stays readable, and say how
       // many blank lines there were. The run ends with the next line's own
-      // indentation, which stays: the card keeps the code's shape (island-ui#4).
+      // indentation, which stays: the card keeps the code's shape.
       const blank = Math.max(1, (run.match(/\n/g) ?? []).length - 1);
       const indent = /[ \t]*$/.exec(run)?.[0] ?? "";
       plain("\n");

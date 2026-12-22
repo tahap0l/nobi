@@ -1516,7 +1516,7 @@ mod tests {
 
     #[test]
     fn folder_paths_lose_the_quotes_and_spaces_around_them() {
-        // settings-tabs#11: an import or a hand-edited file, cleaned the way the
+        // An import or a hand-edited file, cleaned the way the
         // settings window cleans what is typed (kurallar.ts cleanPath).
         let paths = [
             "\"C:\\work\\prod\"",
@@ -1758,7 +1758,7 @@ mod tests {
         loaded
     }
 
-    /// hooks-settings#1: a broken field in a deny rule or a strict project
+    /// A broken field in a deny rule or a strict project
     /// costs that field, not the rule — the file's restrictions stay in force.
     #[test]
     fn a_restriction_with_a_broken_note_still_restricts() {
@@ -1795,7 +1795,7 @@ mod tests {
         assert_eq!(decide(s, "/work/api", "ls"), Outcome::Allow, "trusted, as the file meant");
     }
 
-    /// hooks-settings#1: a rule or project that cannot be kept turns off what
+    /// A rule or project that cannot be kept turns off what
     /// could let its requests through instead: allow and lower-to-LOW rules,
     /// and trust.
     #[test]

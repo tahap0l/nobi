@@ -66,7 +66,7 @@ let landing: number | null = null;
 let dozeTimer: number | null = null;
 /**
  * It has nodded off: nothing is left to wait for, so no timer and no frame
- * until something stirs it (mascots-buddy#0 — a doze check that kept coming
+ * until something stirs it (a doze check that kept coming
  * back redrew the sleeping mascot about 15 times a second, forever).
  */
 let asleep = false;
@@ -283,7 +283,7 @@ canvas.addEventListener("wheel", (e) => {
 // A double click opens the island — on the waiting card, if there is one — and
 // the mascot waves to say so. A double click slower than the poke's wait (a
 // system set to a long double-click time) let the first press poke already:
-// its frown gives way to a smile (M-16, mascots-buddy#1).
+// its frown gives way to a smile.
 canvas.addEventListener("dblclick", () => {
   cancelPoke();
   if (performance.now() - pokedAt < POKE_REGRET_MS) {
@@ -370,7 +370,7 @@ function islandSays(mood: OwlMood) {
 }
 
 async function main() {
-  // No webview context menu or reload keys in the app window (D12).
+  // No webview context menu or reload keys in the app window.
   if (IS_TAURI) guardWebview();
   size();
   window.addEventListener("resize", () => {
@@ -412,7 +412,7 @@ async function main() {
     });
   }
   // Ask the island where things stand. Rust passes the question on, so this
-  // window never sends an event of its own (it has no right to, C-13).
+  // window never sends an event of its own (it has no right to).
   await Bridge.buddyReady();
   stir();
 

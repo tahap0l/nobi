@@ -155,7 +155,7 @@ function sessions(island: Island) {
 
 /**
  * What rules.rs says when an allow rule meets a request above the auto-allow
- * cap (LOW by default): only a MEDIUM request carries it (website#16).
+ * cap (LOW by default): only a MEDIUM request carries it.
  */
 function pushRuleNote(): string {
   return L(
@@ -474,7 +474,7 @@ export async function runDemo(island: Island, name: string) {
   if (params.get("bg") === "none") document.documentElement.style.colorScheme = "dark";
   State.settings.hooksInstalled = name !== "empty";
   // &holdApprovals=0: the island of a platform that cannot vouch for a hold
-  // (Linux, D23) — HIGH and CRITICAL cards offer the hand-off, not Allow.
+  // (Linux) — HIGH and CRITICAL cards offer the hand-off, not Allow.
   if (params.get("holdApprovals") === "0") State.holdApprovals = false;
   // &still=1: every CSS animation at its end state, for screenshots.
   if (params.has("still")) {
@@ -483,7 +483,7 @@ export async function runDemo(island: Island, name: string) {
     // (ambient), and none of the loops a mood plays on its own, such as the
     // approval pulse or the danger shake (the engine's still mode). A capture
     // then never lands mid-blink or mid-shake, and comes out the same every
-    // time (assets#3, mascot-context#22).
+    // time.
     island.owl.ambient = false;
     island.owl.reducedMotion = true;
   }
@@ -807,7 +807,7 @@ function showCard(page: string) {
  * It plays whenever it is loaded, "reduce motion" or not: the page decides.
  * With reduce motion the website shows a still scene and loads the tour only
  * when the visitor asks for it (Play, or the lab's Tour), so refusing here
- * would break exactly that request (website#20, live-demo.js).
+ * would break exactly that request (live-demo.js).
  */
 function tour(island: Island) {
   // Nobody hovers a frame on a web page: keep the island open.

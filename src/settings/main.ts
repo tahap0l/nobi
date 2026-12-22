@@ -696,7 +696,7 @@ window.addEventListener("keydown", (e) => {
   }
 });
 
-// The window is a page in a webview (D12): a reload would only throw away what
+// The window is a page in a webview: a reload would only throw away what
 // is on screen, so the reload keys do nothing and the webview's own right-click
 // menu (Reload, Back…) stays shut — the island's guard, shared. Only in the app:
 // the browser preview keeps F5.
@@ -776,7 +776,7 @@ async function start() {
   loadError = boot?.settingsLoadError ?? null;
   if (boot?.platform) setPlatform(boot.platform);
   // Rust says whether the island may approve a hold; a build that doesn't say
-  // follows D23 by platform. The Linux wording (`key@linux`) says the same.
+  // goes by the platform. The Linux wording (`key@linux`) says the same.
   app.holdApprovals = boot?.holdApprovals ?? getPlatform() !== "linux";
   await initLanguage(app.systemLang);
 

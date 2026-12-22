@@ -52,7 +52,7 @@ export interface ViewActions {
   handToTerminal(requestId: string): void;
   /** Answers a question or a plan (`anchor`: the button pressed). */
   respond(requestId: string, response: InteractiveResponse, anchor: Anchor): void;
-  /** Allows, with one click, exactly the low-risk requests the batch tray listed (C-2). */
+  /** Allows, with one click, exactly the low-risk requests the batch tray listed. */
   allowLow(anchor: Anchor, ids: string[]): void;
   openFolder(cwd: string): void;
   focusSession(id: string): void;
@@ -212,7 +212,7 @@ function buildHeader(actions: ViewActions): ViewHost {
     icon(SPARK_ICON),
   );
   // While a request waits, ✕ becomes "Later": it folds the card away, and the
-  // request keeps waiting (A-13).
+  // request keeps waiting.
   const closeBtn = h(
     "button",
     {
@@ -304,7 +304,7 @@ function buildHeader(actions: ViewActions): ViewHost {
       pauseBtn.append(icon(State.paused ? ICON.play : ICON.pause));
       pauseBtn.title = State.paused ? t("hdr.resume") : t("hdr.pause");
       // While a request waits the assistant waits its turn, and ✕ only sets the
-      // card aside: the two buttons say so (A-13).
+      // card aside: the two buttons say so.
       const held = waiting > 0;
       if (held !== closeHeld) {
         closeHeld = held;
@@ -415,7 +415,7 @@ function buildOverview(actions: ViewActions): ViewHost {
 
   /**
    * Whole rows only: as many as the panel leaves room for under the widgets and
-   * the search; past that the list scrolls and the "+N more" line shows (G-2).
+   * the search; past that the list scrolls and the "+N more" line shows.
    */
   const layout = () => {
     const fixed = HEADER_H + (list.offsetTop || LIST_TOP_GUESS) + LIST_PAD + VIEW_PAD_BOTTOM;
@@ -476,7 +476,7 @@ function buildOverview(actions: ViewActions): ViewHost {
   });
 
   // One element per session, updated in place: a click whose press and release
-  // straddle a hook event still lands on the row it began on (island-ui#18).
+  // straddle a hook event still lands on the row it began on.
   const makeRow = (s: Session): SessionRow => {
     const name = h("span", { class: "session-name" });
     const state = h("span", { class: "session-state" });
@@ -671,7 +671,7 @@ function buildSession(actions: ViewActions): ViewHost {
     // Measured, like the approval card: meters, changed files and an open diff
     // all add height. The view is as tall as what it holds, up to the panel's
     // cap (style.css), where it scrolls; it never stretches to the island, so
-    // measuring it can never feed the island's own height back (G-2).
+    // measuring it can never feed the island's own height back.
     height: () => Math.max(170, HEADER_H + el.offsetHeight + VIEW_GAP),
     sync() {
       const s = State.detailId ? State.session(State.detailId) : undefined;
@@ -692,7 +692,7 @@ function buildSession(actions: ViewActions): ViewHost {
       goBtn.title = s.terminal ? t("sd.gotoTitle", { terminal: s.terminal }) : t("sd.gotoTitleAny");
 
       // Every step's text is in the key: an earlier one can change too (an answer
-      // that turned out undelivered, C-21).
+      // that turned out undelivered).
       const next = `${s.steps.length}:${s.steps.map((st) => st.text).join("\u0001")}:${s.tools}:${s.approved}:${s.denied}:${s.subagents.size}:${s.usage?.at ?? 0}:${State.limits?.at ?? 0}:${s.changes[0]?.t ?? 0}:${[...openDiffs].join("|")}:${s.lastTurn ? turnLine(s.lastTurn) : ""}`;
       if (next === key) return;
       key = next;
@@ -797,7 +797,7 @@ function buildEmpty(actions: ViewActions): ViewHost {
 
 /**
  * How long a card — or a control on it that has just moved — ignores presses,
- * so a click meant for what was there before never lands on it (C-1). Rust
+ * so a click meant for what was there before never lands on it. Rust
  * refuses an allow within 350 ms of the card coming up, and takes no press that
  * began within this time as a click (pipe.rs `ARMED_AFTER`, the same 400 ms:
  * keep them together), so a press the card ignored backs nothing later.
@@ -863,12 +863,12 @@ function editsOf(risk: RiskAssessment): NonNullable<RiskAssessment["edits"]> {
   return risk.edits.filter((e) => !!e && typeof e.after === "string" && typeof e.before === "string");
 }
 
-/** Messages the island raises when Rust or the hotkey refuses something on the card (A-7). */
+/** Messages the island raises when Rust or the hotkey refuses something on the card. */
 const REFUSALS = ["fl.holdRequired", "fl.hotkeyLowOnly", "fl.noHotkey", "fl.answerOnCard"] as const;
 
 /**
  * Whether "Deny and stop" can stop the agent that asked: Claude Code ends its
- * turn on it; Codex and Cursor take only a plain deny (relay#1).
+ * turn on it; Codex and Cursor take only a plain deny.
  */
 export function canStop(a: Approval | null): boolean {
   return !!a && !State.session(a.sessionId)?.agent;
@@ -884,7 +884,7 @@ function inArrivalOrder(): Approval[] {
 }
 
 /**
- * What one batch click may allow: the requests low by every count (C-2), in the
+ * What one batch click may allow: the requests low by every count, in the
  * order they arrived, so the tray's list stays put while the cards are paged.
  */
 function batchable(): Approval[] {
@@ -893,7 +893,7 @@ function batchable(): Approval[] {
 }
 
 /**
- * Brings a waiting request to the front without answering anything (A-5). The
+ * Brings a waiting request to the front without answering anything. The
  * card, the hotkeys and the mascot all follow the front of the queue, so the
  * deny shortcut always denies what is on screen.
  */
@@ -970,7 +970,7 @@ function buildApproval(actions: ViewActions): ViewHost {
   const kind = h("span", { class: "appr-kind" });
   /**
    * A box inside the body whose end is where the body's own "there's more" cue
-   * sits (or below it): that one cue speaks for both (live L-A: two cues stacked
+   * sits (or below it): that one cue speaks for both (two cues stacked
    * on a cut MultiEdit). Scrolling the body down brings the box's own back.
    */
   const underBodyCue = (box: HTMLElement) => () =>
@@ -1056,7 +1056,7 @@ function buildApproval(actions: ViewActions): ViewHost {
   );
   /**
    * Answers being written on a question or a plan card, kept while another
-   * request is paged to and back (island-ui#3); dropped with the request.
+   * request is paged to and back; dropped with the request.
    */
   const forms = new Map<string, QuestionForm>();
   const planNotes = new Map<string, string>();
@@ -1068,7 +1068,7 @@ function buildApproval(actions: ViewActions): ViewHost {
 
   // ── Foot: the hints, or why something did not go through; the session grant
   // A request this platform cannot let the island allow (HIGH or CRITICAL on
-  // Linux, D23): why, and where it is decided instead.
+  // Linux): why, and where it is decided instead.
   const terminalText = h("span");
   const terminalNote = h("div", { class: "appr-terminal-only", role: "note" }, icon(ICON.terminal, 14), terminalText);
   terminalNote.hidden = true;
@@ -1124,12 +1124,12 @@ function buildApproval(actions: ViewActions): ViewHost {
 
   // ── Batch tray: every waiting low-risk request, listed, for one click ─────
   // Below the action row: when it appears the buttons above it stay where they
-  // were (approvals#2), and its own button sits on the tray's first line.
+  // were, and its own button sits on the tray's first line.
   const batchTitle = h("span", { class: "batch-title" });
   const batchBtn = h("button", { class: "btn btn-small btn-batch", type: "button", "data-decision": "allow" });
   const batchList = h("div", { class: "batch-list" });
   // Six one-line rows fit; longer commands scroll, with the cue, and the button
-  // waits until the list has been seen to its end (island-ui#1).
+  // waits until the list has been seen to its end.
   const batchCue = scrollCue(batchList);
   const batchNote = h("div", { class: "batch-note" });
   const batchRow = h(
@@ -1157,7 +1157,7 @@ function buildApproval(actions: ViewActions): ViewHost {
   );
 
   let shown: Approval | null = null;
-  /** The request on screen that a person can act on (C-1); null while the island is not open on it. */
+  /** The request on screen that a person can act on; null while the island is not open on it. */
   let front: string | null = null;
   /** Presses count only when they start at or after this (performance.now()). */
   let armedAt = 0;
@@ -1183,7 +1183,7 @@ function buildApproval(actions: ViewActions): ViewHost {
   let batchKey = "";
   /** Every row of the tray's list has been on screen since it last changed. */
   let batchSeen = true;
-  /** `State.holdApprovals` when the card on screen was laid out (it can change, C-25). */
+  /** `State.holdApprovals` when the card on screen was laid out (it can change). */
   let shownHolds = State.holdApprovals;
 
   // ── Hold to confirm ───────────────────────────────────────────────────────
@@ -1218,7 +1218,7 @@ function buildApproval(actions: ViewActions): ViewHost {
   };
 
   /**
-   * The whole card takes no press for a moment: it has just come up (C-1). Its
+   * The whole card takes no press for a moment: it has just come up. Its
    * controls fade in meanwhile.
    */
   const arm = () => {
@@ -1249,7 +1249,7 @@ function buildApproval(actions: ViewActions): ViewHost {
 
   /**
    * A control that has appeared or moved since the last look takes no press
-   * for a moment (approvals#2): a click aimed at what was under the pointer
+   * for a moment: a click aimed at what was under the pointer
    * before must not land on it. The others stay ready.
    */
   const watchLayout = () => {
@@ -1338,10 +1338,10 @@ function buildApproval(actions: ViewActions): ViewHost {
 
   /**
    * Whether a click on `control` may answer the card: the press began on this
-   * very control, on this card, once it was ready (C-1, Y-2) — so neither the
+   * very control, on this card, once it was ready — so neither the
    * second half of a double click nor the release that ends a hold can answer
    * the card that came up next. Keys may deny but never approve: Rust would take
-   * a keyboard approval for a program and raise the alarm (A-11).
+   * a keyboard approval for a program and raise the alarm.
    */
   const verdict = (e: MouseEvent, control: HTMLElement): "act" | "keys" | "ignore" => {
     watchLayout();
@@ -1400,7 +1400,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     if (menuEmpty(shown)) return;
     // "Deny and stop" only where it can be carried out: Claude Code ends its
     // turn on it, while Codex and Cursor can only be told "no" (their hook
-    // answers have no stop; relay#1).
+    // answers have no stop).
     const stoppable = canStop(shown);
     const menuTitle = t(stoppable ? "ap.menuTitle" : "ap.menuTitleAgent");
     denyMenu.setAttribute("aria-label", menuTitle);
@@ -1417,7 +1417,7 @@ function buildApproval(actions: ViewActions): ViewHost {
           ]
         : []),
     );
-    // Never past the top of the screen (A-8): as tall as the room above the
+    // Never past the top of the screen: as tall as the room above the
     // button allows; the reasons scroll past that.
     const room = Math.floor(denyGroup.getBoundingClientRect().top) - 6 - 8;
     denyMenu.style.maxHeight = `${Math.max(96, Math.min(300, room))}px`;
@@ -1482,7 +1482,7 @@ function buildApproval(actions: ViewActions): ViewHost {
   });
   // Esc closes the menu wherever the focus is, and hands it to the chevron: a
   // click does not focus a button in every webview (WebKit leaves it on the
-  // page), so the handlers above would not hear it (website#6).
+  // page), so the handlers above would not hear it.
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape" || e.defaultPrevented || !menuOpen() || !el.isConnected) return;
     e.preventDefault();
@@ -1764,7 +1764,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     if (ids.join("|") !== batchIds.join("|")) {
       // What the click covers changed: it has to be seen again, and the button
       // takes no press for a moment — a click aimed at the old list must not
-      // allow a request that has just joined it (island-ui#1).
+      // allow a request that has just joined it.
       batchSeen = false;
       paintBatchButton();
       if (shown) armControl(batchBtn);
@@ -1818,7 +1818,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     const r = a.risk;
     const keys = State.settings.hotkeys;
     const hints: (string | [string, string])[] = [];
-    // Decided elsewhere (D23): the note above says where; no hold to explain.
+    // Decided elsewhere: the note above says where; no hold to explain.
     if (terminalOnly(a)) {
       if (keys.deny) hints.push([accelText(keys.deny, true), t("ap.keyDeny")]);
       return hints;
@@ -1826,7 +1826,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     if (needsHold(r.level)) hints.push(t("ap.holdHint", { s: fmtNum(holdFor(r.level) / 1000, 1) }));
     else hints.push(t(r.level === "low" ? "ap.heuristic" : "ap.heuristicMedium"));
     if (keys.deny) hints.push([accelText(keys.deny, true), t("ap.keyDeny")]);
-    // The allow hotkey only ever covers what is low by every count (C-2).
+    // The allow hotkey only ever covers what is low by every count.
     if (keys.allow && isPlainLow(a)) hints.push([accelText(keys.allow, true), t("ap.keyAllow")]);
     return hints;
   };
@@ -1848,7 +1848,7 @@ function buildApproval(actions: ViewActions): ViewHost {
   };
 
   /**
-   * A refusal for this card (A-7): the island says it in a passing message that
+   * A refusal for this card: the island says it in a passing message that
    * the open card would otherwise never show. Shown on the card's own foot line.
    */
   const watchRefusals = (a: Approval) => {
@@ -1991,7 +1991,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     // A session from the Claude desktop app asks in its own window, not a
     // terminal: its button says so, with the app's icon rather than a prompt.
     // So does Cursor, which shows its own prompt when Nobi hands a request
-    // back (the relay answers "ask", D3). The note left after the hand-off
+    // back (the relay answers "ask"). The note left after the hand-off
     // names the same place (`handBackTo`, island.ts).
     place = handBackTo(session);
     cutText.textContent = placed("ap.cutBanner", place);
@@ -2002,7 +2002,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     const more = t(canStop(a) ? "ap.denyMore" : "ap.denyReason");
     denyMore.title = more;
     denyMore.setAttribute("aria-label", more);
-    // Where the island cannot allow it (D23), the hand-off is the way to approve
+    // Where the island cannot allow it, the hand-off is the way to approve
     // it: the first, primary button, with the reason above it — and no Allow.
     shownHolds = State.holdApprovals;
     const handOffOnly = terminalOnly(a);
@@ -2010,7 +2010,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     if (handOffOnly) terminalText.textContent = placed("ap.terminalOnly", place);
     termBtn.classList.toggle("btn-primary", handOffOnly);
     termBtn.classList.toggle("btn-ghost", !handOffOnly);
-    // The next request comes in with a short fade, so the hand-over is seen (approvals#12).
+    // The next request comes in with a short fade, so the hand-over is seen.
     if (handOver) {
       el.classList.remove("card-in");
       void el.offsetWidth;
@@ -2025,8 +2025,8 @@ function buildApproval(actions: ViewActions): ViewHost {
     el.dataset.level = r.level;
     chip.className = `risk-chip lvl-${r.level}`;
     chipText.textContent = LEVEL_LABEL[r.level];
-    // The tool's own name: a waiting request is not "running" yet (A-22), and an
-    // MCP tool says which server it belongs to (A-1).
+    // The tool's own name: a waiting request is not "running" yet, and an
+    // MCP tool says which server it belongs to.
     const mcp = mcpParts(a.tool);
     whoTool.textContent = mcp ? `MCP · ${mcp.server}` : a.tool;
     who.title = `${whoName.textContent} · ${a.tool}`;
@@ -2046,7 +2046,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     // Arguments as JSON are laid out for reading; every character stays as sent.
     const shownText = (r.kind === "mcp" || r.kind === "other" ? prettyJson(r.target) : null) ?? { text: r.target, map: null };
     target.replaceChildren(highlighted(r, shownText));
-    // Cut on the way here: the box says where (A-3); a write's content is what gets cut.
+    // Cut on the way here: the box says where; a write's content is what gets cut.
     const cutInPreview = r.truncated && r.kind === "write" && r.preview != null;
     if (r.truncated && !cutInPreview) target.append(h("span", { class: "cut-marker", text: t("ap.cut") }));
     target.scrollTop = 0;
@@ -2057,7 +2057,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     preview.scrollTop = 0;
 
     const policyNote = a.policy === "strict" ? t("ap.strict") : a.policy === "trusted" ? t("ap.trusted") : "";
-    // A rule re-scored it: say what the engine itself found (Y-11, C-2).
+    // A rule re-scored it: say what the engine itself found.
     const engine = r.engineLevel && r.engineLevel !== r.level
       ? t("ap.rescored", { engine: LEVEL_LABEL[r.engineLevel], level: LEVEL_LABEL[r.level] })
       : "";
@@ -2089,7 +2089,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     allowBtn.classList.toggle("needs-hold", hold);
     allowBtn.hidden = handOffOnly;
     // A session grant is an automatic approval: offer it only where Rust would
-    // honour one, and say what it covers — for a write, the file (A-6).
+    // honour one, and say what it covers — for a write, the file.
     remember.checked = false;
     rememberText.textContent = t(`ap.remember.${r.kind}`);
     // A grant passes later requests up to the ceiling in force then (rules.rs),
@@ -2105,10 +2105,10 @@ function buildApproval(actions: ViewActions): ViewHost {
   };
 
   /**
-   * Lets the boxes that scroll grow into the room the panel has left (A-21) —
+   * Lets the boxes that scroll grow into the room the panel has left —
    * the command first, then a file's content or the plan — and decides every
    * "there's more" cue in the same frame, before the island measures the card
-   * (A-18: no cue that flashes, no island a size too tall).
+   * (no cue that flashes, no island a size too tall).
    */
   const fit = () => {
     const boxes = [target, preview, planBox].filter((b): b is HTMLElement => !!b && b.offsetParent !== null);
@@ -2126,7 +2126,7 @@ function buildApproval(actions: ViewActions): ViewHost {
       // give room back, the last box first — what was added first (so a box
       // being read keeps its scroll position), then a file's content or a plan
       // down to a few lines, so what is below it (the findings, the note) stays
-      // in view rather than under a second "there's more" (live L-A). The
+      // in view rather than under a second "there's more". The
       // command keeps its own height.
       for (const deep of [false, true]) {
         for (const b of [...boxes].reverse()) {
@@ -2162,7 +2162,7 @@ function buildApproval(actions: ViewActions): ViewHost {
   return {
     el,
     // The card's own height: up to the panel's cap, where its body scrolls and
-    // the buttons stay in view (Y-13).
+    // the buttons stay in view.
     height: () => Math.max(200, HEADER_H + el.offsetHeight + VIEW_GAP),
     sync() {
       const a = State.currentApproval;
@@ -2195,7 +2195,7 @@ function buildApproval(actions: ViewActions): ViewHost {
         }
       }
 
-      // The queue: where this one is, and arrows to look at the others (A-5).
+      // The queue: where this one is, and arrows to look at the others.
       const list = inArrivalOrder();
       const pos = list.indexOf(a);
       pager.hidden = list.length < 2;
@@ -2221,8 +2221,8 @@ function buildApproval(actions: ViewActions): ViewHost {
       }
 
       // The batch tray lists what its one click would allow — low by every
-      // count (C-2), and shown whole on its row — and says what is left out:
-      // what a rule lowered (Y-11), and file writes, whose content only their
+      // count, and shown whole on its row — and says what is left out:
+      // what a rule lowered, and file writes, whose content only their
       // own card shows.
       const lows = batchable();
       const lowered = State.approvals.filter((x) => x.kind === "permission" && x.risk.level === "low" && !isPlainLow(x)).length;
@@ -2249,7 +2249,7 @@ function buildApproval(actions: ViewActions): ViewHost {
       renderFoot(a);
       fit();
 
-      // The card a person can see and act on: tell Rust (C-1), and take no
+      // The card a person can see and act on: tell Rust, and take no
       // press for a moment — it may have come up under a moving pointer.
       const visible = State.mode === "expanded" && State.view === "approval";
       const nowFront = visible ? a.requestId : null;

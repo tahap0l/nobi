@@ -1,5 +1,5 @@
 // Windows: the extended style that keeps the island and the desktop mascot out
-// of the way (D16).
+// of the way.
 //
 // tao keeps its own idea of a window's flags and, whenever one changes (the
 // click-through flag on every crossing of the island, a show, focusable), it

@@ -1708,7 +1708,7 @@ mod tests {
 
     #[test]
     fn an_allow_rule_covers_one_command_in_powershell_and_zsh_too() {
-        // The review's cases (approval-safety#1): each runs a second command in
+        // The review's cases: each runs a second command in
         // PowerShell, fish or zsh, which the engine alone scores low.
         let s = npm_test_template();
         for (tool, chained) in [
@@ -2065,7 +2065,7 @@ mod tests {
 
     #[test]
     fn a_deny_rule_meets_the_other_spellings_os_spellings_lists() {
-        // approval-safety#3: Linux and macOS read leading slashes as one; Linux
+        // Linux and macOS read leading slashes as one; Linux
         // reaches / through a process's root, macOS keeps /etc in /private.
         let s = with_rule(for_writes(rule("/etc/*", "glob", "deny")));
         for path in [
@@ -2545,7 +2545,7 @@ mod tests {
 
     #[test]
     fn a_trusted_project_asks_before_a_system_folder_however_it_is_spelled() {
-        // approval-safety#3, engine part: these were low with no finding, and a
+        // These were low with no finding, and a
         // trusted project let them through without a card.
         let trusted = |path: &str| Settings {
             projects: vec![ProjectPolicy { path: path.into(), mode: "trusted".into(), ..ProjectPolicy::default() }],

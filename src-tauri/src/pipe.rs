@@ -612,7 +612,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
             } else {
                 log::line(format!("id={id} {} could not be delivered: the relay was gone", answer.decision));
                 undelivered(&mut entry, answer.decision, &agent);
-                // The island already wrote the decision on its timeline (C-21).
+                // The island already wrote the decision on its timeline.
                 let _ = app.emit_to(WINDOW_LABEL, UNDELIVERED_EVENT, request_notice(&id));
             }
         }
@@ -1203,7 +1203,7 @@ fn resolve(
     match (decision, via) {
         ("deny", _) => Ok("deny"),
         // High and critical need a hold. Where nothing can vouch for one — on
-        // Linux a program can press through the real mouse device (D23) — no
+        // Linux a program can press through the real mouse device — no
         // allow from the island stands, click, hold or key alike: the request
         // is decided in the terminal.
         ("allow" | "allow_confirmed", _) if level >= Level::High && !holds => Err("terminal_only"),
@@ -1938,7 +1938,7 @@ mod tests {
         }
     }
 
-    /// D23 / C-25: where the guard cannot vouch for a hold (Linux), nothing
+    /// Where the guard cannot vouch for a hold (Linux), nothing
     /// that needs one is approved on the island; the request stays for the
     /// terminal, and deny still works. LOW and MEDIUM are as before.
     #[test]
@@ -1974,7 +1974,7 @@ mod tests {
 
     #[test]
     fn the_button_s_place_is_a_button_inside_the_visible_island() {
-        // approval-safety#5: the island window is 720×460; the island shows a
+        // The island window is 720×460; the island shows a
         // 640×300 card at the top centre, the rest is transparent and lets
         // clicks through to the windows behind it.
         let window = (720.0, 460.0);

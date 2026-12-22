@@ -11,7 +11,7 @@
 // Dev URL switches: ?lang=tr|en (UI language), ?sys=tr|en (Windows language the
 // mock reports), ?fresh=1 (not onboarded yet: the wizard opens),
 // ?platform=macos|linux (the wording of another OS; on Linux the island also
-// approves no hold, D23). Failure switches, to see every error path without a
+// approves no hold). Failure switches, to see every error path without a
 // broken machine: ?relay=missing, ?previewError=1 (settings.json and the
 // agents' files are not valid JSON: the status says it can't tell whether the
 // hooks are there, as Rust's does, the island says so at start, and a preview
@@ -1065,7 +1065,7 @@ function evaluate(tool: string, input: Record<string, unknown>, cwd: string, s: 
     note = L(["Sıkı proje: risk bir seviye yükseltildi.", "Strict project: risk raised one level."]);
   }
   // The engine's own level, a strict project's bump included, before a rule
-  // re-scores it (rules.rs `engine_level`, C-2 / C-22).
+  // re-scores it (rules.rs `engine_level`).
   a.engineLevel = a.level;
   const cap = s.autoAllowMax === "low" ? 0 : s.autoAllowMax === "medium" ? 1 : -1;
   // As in Rust: what the engine itself found high or critical is never
@@ -1213,13 +1213,13 @@ const SAMPLES: [string, string, Record<string, unknown>, number][] = [
 /**
  * History as audit.rs stores it: finding labels in the language of the day the
  * entry was recorded (here: the language the window starts in), next to their
- * category ids (C-24) — except entries from before that, which have labels
- * only — and the engine's own level when a rule changed it (C-22). Nobi's
+ * category ids — except entries from before that, which have labels
+ * only — and the engine's own level when a rule changed it. Nobi's
  * notes stay bilingual until read.
  */
 type MockEntry = Omit<HistoryEntry, "message"> & { message: Pair | string };
 
-/** Entries older than this many days were "recorded before C-24": labels only. */
+/** Entries older than this many days were recorded before ids were kept: labels only. */
 const LABELS_ONLY_AFTER_DAYS = 20;
 
 /** `lang`: the language Claude wrote its question in (user data, like a real history's). */
@@ -1426,7 +1426,7 @@ function changes(diffText: string): boolean {
 function query(all: HistoryEntry[], f: AuditFilter): HistoryEntry[] {
   const text = fold((f.text ?? "").trim());
   const project = (f.project ?? "").trim().toLowerCase();
-  // A finding is found by its name in the UI language too (audit.rs, C-24).
+  // A finding is found by its name in the UI language too (audit.rs).
   const named = new Map(categories().map((c) => [c.id, fold(c.label)] as const));
   return all
     .filter(
@@ -1450,9 +1450,9 @@ function query(all: HistoryEntry[], f: AuditFilter): HistoryEntry[] {
 
 function stats(all: HistoryEntry[], days: number, dayStarts?: number[]): AuditStats {
   // Findings named in the UI language by their category where the entry kept
-  // it (as audit.rs does for C-24), else as recorded.
+  // it (as audit.rs does), else as recorded.
   const named = new Map(categories().map((c) => [c.id, c.label] as const));
-  // As audit.rs (C-18): the buckets are the local midnights the window sent,
+  // As audit.rs: the buckets are the local midnights the window sent,
   // when they are valid; otherwise days break at local midnight by today's UTC
   // offset. The labels are the last `days` calendar dates either way.
   const off = new Date().getTimezoneOffset() * 60_000;
@@ -2036,7 +2036,7 @@ export async function createMockApi(): Promise<Api> {
       platform,
       fullscreenSupported: true,
       settingsLoadError: loadProblem(),
-      // D23 / C-25: the island approves no hold on Linux.
+      // The island approves no hold on Linux.
       holdApprovals: platform !== "linux",
     }),
     saveSettings: async (s: Settings) => {

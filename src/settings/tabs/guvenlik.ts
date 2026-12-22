@@ -138,7 +138,7 @@ function holdDemo(level: "high" | "critical"): HTMLElement {
  * The two hold sliders (critical can never be shorter than high), with try-it
  * buttons. `onChange` runs after a hold time changed (the tab repaints its ladder).
  *
- * On Linux the island never approves HIGH or CRITICAL (D23, C-25): there is
+ * On Linux the island never approves HIGH or CRITICAL: there is
  * no hold to time or to try, so this says where they are approved instead.
  */
 export function holdControls(onChange?: () => void): HTMLElement {

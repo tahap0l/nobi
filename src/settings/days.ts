@@ -1,4 +1,4 @@
-// Local day boundaries for the history statistics (C-18).
+// Local day boundaries for the history statistics.
 //
 // audit_stats counts the last `days` days in per-day buckets. Bucketing by
 // today's UTC offset puts a day on the wrong side of a daylight-saving change

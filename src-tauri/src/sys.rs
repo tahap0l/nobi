@@ -86,8 +86,8 @@ pub fn command(program: impl AsRef<std::ffi::OsStr>) -> Command {
 }
 
 /// What an AppImage's start-up hooks put in Nobi's environment for its own
-/// GTK (linuxdeploy-plugin-gtk) and GStreamer (linuxdeploy-plugin-gstreamer,
-/// D19), plus the AppImage runtime's own markers: none of it belongs to a
+/// GTK (linuxdeploy-plugin-gtk) and GStreamer (linuxdeploy-plugin-gstreamer),
+/// plus the AppImage runtime's own markers: none of it belongs to a
 /// program Nobi starts.
 #[cfg(any(target_os = "linux", test))]
 const APPIMAGE_VARS: &[&str] = &[
@@ -888,7 +888,7 @@ mod tests {
         X11_FORCED.store(false, Ordering::Relaxed);
     }
 
-    /// shell-widgets#2: a program started from Nobi's AppImage gets none of
+    /// A program started from Nobi's AppImage gets none of
     /// the image's GTK and GStreamer set-up, and XDG_DATA_DIRS as it was.
     #[test]
     fn programs_started_from_the_appimage_get_the_desktops_environment() {
@@ -940,7 +940,7 @@ mod tests {
         assert!(appimage_leftovers(env(&stray)).is_empty(), "an APPDIR of somebody else's");
     }
 
-    /// hooks-settings#2: a login entry the desktop switched off counts as
+    /// A login entry the desktop switched off counts as
     /// removed, and a refresh changes its Exec= line and nothing else.
     #[test]
     fn a_login_entry_switched_off_by_the_desktop_is_recognised_and_kept() {
@@ -972,7 +972,7 @@ mod tests {
         );
     }
 
-    /// hooks-settings#2 (repair): what the user wrote around the program in
+    /// What the user wrote around the program in
     /// `Exec=` stays — `env`, arguments, quotes — and only a program path
     /// that differs is replaced.
     #[test]

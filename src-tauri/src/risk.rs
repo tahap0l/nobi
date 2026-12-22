@@ -5142,7 +5142,7 @@ mod tests {
     #[cfg(not(windows))]
     #[test]
     fn leading_slashes_and_a_process_root_reach_the_system_folders() {
-        // approval-safety#3: Linux and macOS read `//etc` as /etc, and a
+        // Linux and macOS read `//etc` as /etc, and a
         // process's root folder is /. These were low with no finding, which a
         // trusted project let through without a card.
         for c in [

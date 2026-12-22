@@ -34,8 +34,8 @@ async function main() {
     State.version = boot.version;
     setSystemLang(boot.systemLang);
     setPlatform(boot.platform);
-    // Where the click guard cannot vouch for a hold (Linux, D23), HIGH and
-    // CRITICAL requests are not allowed from the island (C-25). An older Rust
+    // Where the click guard cannot vouch for a hold (Linux), HIGH and
+    // CRITICAL requests are not allowed from the island. An older Rust
     // that does not say goes by the platform.
     State.holdApprovals = boot.holdApprovals ?? boot.platform !== "linux";
     State.hooks = boot.hooks ?? null;
@@ -110,7 +110,7 @@ async function main() {
     await runDemo(island, demo);
   } else {
     // Requests still waiting when the island (re)loaded come back first, without
-    // the greeting: Claude Code is waiting on them (C-11). So does a card whose
+    // the greeting: Claude Code is waiting on them. So does a card whose
     // hook event came in while the island booted: the greeting would fold it away.
     const restored = IS_TAURI ? await restorePending(island) : 0;
     if (!restored && !State.approvals.length) island.launch();

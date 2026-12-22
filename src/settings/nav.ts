@@ -49,7 +49,7 @@ export const app = {
   /**
    * The island may approve HIGH and CRITICAL with a hold. Not on Linux, where a
    * program's fake click can't be told from a real one: there those requests
-   * are approved in the terminal (D23, C-25), and hold times do nothing.
+   * are approved in the terminal, and hold times do nothing.
    */
   holdApprovals: true,
 };

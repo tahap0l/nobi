@@ -51,10 +51,10 @@ const MAX_ITEMS: usize = 300;
 const MAX_TEXT: usize = 200;
 /// Finished items are dropped this many days after their date.
 const KEEP_DONE_DAYS: i64 = 30;
-/// What `agenda_put` answers when there is no room left (C-10).
+/// What `agenda_put` answers when there is no room left.
 pub(crate) const FULL: &str = "agenda_full";
-/// What `agenda_list` answers while agenda.json is there but cannot be read
-/// (C-23): the island says so instead of showing an empty day.
+/// What `agenda_list` answers while agenda.json is there but cannot be read:
+/// the island says so instead of showing an empty day.
 pub(crate) const UNREADABLE: &str = "agenda_unreadable";
 
 fn path() -> PathBuf {
@@ -369,7 +369,7 @@ impl Agenda {
     }
 
     /// The list to show, in order: refused while the file cannot be read, so
-    /// an unreadable agenda never looks like an empty one (C-23).
+    /// an unreadable agenda never looks like an empty one.
     fn listed(&self, today: &str) -> Result<Vec<Item>, String> {
         if self.guard == Guard::Unread {
             return Err(UNREADABLE.to_string());
@@ -380,7 +380,7 @@ impl Agenda {
     }
 
     /// Saves `next` over the file at `path` and only then makes it the agenda,
-    /// so a change that could not be saved leaves the list as it was (C-10).
+    /// so a change that could not be saved leaves the list as it was.
     /// Lines for the log go to `log`.
     fn apply(&mut self, path: &Path, next: Vec<Item>, log: &mut Vec<String>) -> Result<(), String> {
         match &self.guard {
@@ -740,7 +740,7 @@ mod tests {
         assert_eq!(ids(&items), ["old-open", "early", "late"]);
     }
 
-    // ── Reading (D8, Y-14) ───────────────────────────────────────────────────
+    // ── Reading ───────────────────────────────────────────────────
 
     #[test]
     fn no_file_or_an_empty_one_is_an_empty_agenda() {
@@ -828,7 +828,7 @@ mod tests {
 
     #[test]
     fn a_readable_agenda_lists_its_items_and_a_missing_one_is_empty() {
-        // C-23: only a file that is there and cannot be read is an error.
+        // Only a file that is there and cannot be read is an error.
         let dir = Dir::new("listed");
         let (empty, _) = Agenda::from_loaded(&dir.file(), load(&dir.file()));
         assert_eq!(empty.listed("2026-11-20"), Ok(Vec::new()));
@@ -876,7 +876,7 @@ mod tests {
         let (mut agenda, note) = Agenda::from_loaded(&dir.file(), loaded);
         assert_eq!(agenda.guard, Guard::Unread);
         assert!(note.is_some());
-        // C-23: the list says so instead of looking like an empty day.
+        // The list says so instead of looking like an empty day.
         assert_eq!(agenda.listed("2026-11-20"), Err(UNREADABLE.to_string()));
         let mut log = Vec::new();
         let refused = agenda.apply(&dir.file(), vec![item("n", "2026-11-20", None, false)], &mut log);
@@ -1047,7 +1047,7 @@ mod tests {
         assert_eq!(ids(&agenda.items), ["b"]);
     }
 
-    // ── Writing (R-22, C-10) ─────────────────────────────────────────────────
+    // ── Writing ─────────────────────────────────────────────────
 
     #[test]
     fn a_failed_save_leaves_the_list_as_it_was() {
@@ -1134,7 +1134,7 @@ mod tests {
         assert_eq!(toggled.len(), big.len());
     }
 
-    // ── Reminders (widgets#4) ────────────────────────────────────────────────
+    // ── Reminders ────────────────────────────────────────────────
 
     fn reminded<'a>(r: &mut Reminders, items: &'a [Item], now: &str) -> Vec<&'a str> {
         r.step(items, now).into_iter().map(|i| i.id.as_str()).collect()

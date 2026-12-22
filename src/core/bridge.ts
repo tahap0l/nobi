@@ -67,8 +67,8 @@ export interface BootInfo {
   /**
    * Whether the island may approve a request that needs a hold (HIGH,
    * CRITICAL): false where the click guard cannot tell a program's click from a
-   * hand's (Linux, D23). Rust then refuses any island allow for such a request
-   * with `terminal_only` (C-25). Absent from older builds.
+   * hand's (Linux). Rust then refuses any island allow for such a request
+   * with `terminal_only`. Absent from older builds.
    */
   holdApprovals?: boolean;
   /**
@@ -180,7 +180,7 @@ export interface RiskFinding {
 export interface RiskAssessment {
   level: RiskLevel;
   /**
-   * The engine's own level, before a rule re-scored the request (C-2). The allow
+   * The engine's own level, before a rule re-scored the request. The allow
    * hotkey and a batch click only cover requests that are low by both. Absent
    * from older payloads: then `level` is the engine's level.
    */
@@ -232,13 +232,13 @@ export interface AuditEntry {
   target: string;
   /** The level the request was decided at. */
   level: RiskLevel;
-  /** The risk engine's own level, only where a user rule changed it (C-22). */
+  /** The risk engine's own level, only where a user rule changed it. */
   engineLevel?: RiskLevel;
   /** The findings as the card showed them, in the language of that day. */
   labels: string[];
   /**
    * The findings' category ids (`risk_categories`), one per label in the same
-   * order (C-24). Absent when there were no findings, and in older entries.
+   * order. Absent when there were no findings, and in older entries.
    */
   categories?: string[];
   decision: "allow" | "deny" | "none";
@@ -429,7 +429,7 @@ export const Bridge = {
   // ── Desktop mascot ────────────────────────────────────────────────────────
   /**
    * The island tells the desktop mascot its mood, reactions and colour. No page
-   * may emit events (C-13): Rust passes these three on (buddy.rs `buddy_tell`).
+   * may emit events: Rust passes these three on (buddy.rs `buddy_tell`).
    */
   toBuddy: (event: "buddy-mood" | "buddy-emote" | "buddy-accent" | "buddy-activity", payload: string | null) =>
     call<void>("buddy_tell", { event, payload }),
@@ -468,14 +468,14 @@ export const Bridge = {
   /**
    * The player that is playing (or paused). Read only while the music card is
    * on, unless `explicit`: the user typed /play, /next or /prev in the
-   * assistant (C-19). Either way Rust only asks a player that already runs.
+   * assistant. Either way Rust only asks a player that already runs.
    */
   islandMedia: (includeArtwork = false, explicit = false) =>
     call<IslandMedia>("island_media", { includeArtwork, explicit }),
   /**
    * `positionMs` goes as whole milliseconds. Rust also takes a fraction and
    * rounds it; a value that is not a number, is negative or is past any track
-   * makes it refuse the call (widgets.rs `seek_position`, shell-widgets#1).
+   * makes it refuse the call (widgets.rs `seek_position`).
    */
   islandMediaControl: (source: string, action: MediaAction, positionMs?: number, explicit = false) =>
     call<boolean>("island_media_control", {
@@ -488,7 +488,7 @@ export const Bridge = {
   islandStats: () => call<IslandStats>("island_stats"),
   /**
    * The agenda. Rejects with `agenda_unreadable` when agenda.json is there but
-   * cannot be read (C-23): that is not an empty day.
+   * cannot be read: that is not an empty day.
    */
   agendaList: () => callOrThrow<AgendaItem[]>("agenda_list"),
   agendaPut: (item: AgendaItem) => callOrThrow<AgendaItem[]>("agenda_put", { item }),
@@ -605,7 +605,7 @@ export const Bridge = {
     callOrThrow<void>("approval_respond", { requestId, response, anchor: anchor ?? null }),
   /**
    * Allows, with one click, the waiting requests the batch row listed (`ids`);
-   * Rust skips any that are no longer pending or not low by both levels (C-2).
+   * Rust skips any that are no longer pending or not low by both levels.
    * Resolves to how many it allowed.
    */
   approvalAllowLow: (anchor: Anchor | undefined, ids: string[]) =>
@@ -619,7 +619,7 @@ export const Bridge = {
   approvalAck: (requestId: string) => call<boolean>("approval_ack", { requestId }),
   /**
    * Nobody will act on this here — Claude Code asks in the terminal right away.
-   * `expired`: the card's countdown ran out on the island (C-6).
+   * `expired`: the card's countdown ran out on the island.
    */
   approvalDecline: (requestId: string, reason: "terminal" | "paused" | "busy" | "resolved" | "expired" = "terminal") =>
     call<void>("approval_decline", { requestId, reason }),
@@ -652,8 +652,8 @@ export const Bridge = {
   // ── Notifications & hotkeys ───────────────────────────────────────────────
   /**
    * A desktop notification, if settings allow it right now. `islandVisible`:
-   * the open island already shows this event (the compact pill does not count,
-   * D4; see `showsSession` in state.ts).
+   * the open island already shows this event (the compact pill does not count;
+   * see `showsSession` in state.ts).
    */
   notify: (kind: NotifyKind, title: string, body: string, islandVisible: boolean) =>
     call<boolean>("notify", { kind, title, body, islandVisible }),
@@ -662,7 +662,7 @@ export const Bridge = {
 
 /**
  * Commands only the island calls (the window permissions let no other window
- * call them, C-13). Kept off `Bridge`, which the settings window takes whole as
+ * call them). Kept off `Bridge`, which the settings window takes whole as
  * its own api (and mocks in the browser preview).
  */
 export const IslandBridge = {
@@ -676,19 +676,19 @@ export const IslandBridge = {
   /** "Other folder…": the system's folder picker; null when nothing was chosen. */
   launchPickFolder: (start: string | null) => call<string | null>("launch_pick_folder", { start }),
   /**
-   * A card just became the front, clickable one (C-1). Rust refuses an allow
+   * A card just became the front, clickable one. Rust refuses an allow
    * that comes too soon after this (`too_soon`), so a click meant for the card
    * before can never land on this one.
    */
   approvalShown: (requestId: string) => call<void>("approval_shown", { requestId }),
   /**
-   * Every request still waiting for an answer, as the `hook` event carried it
-   * (C-11): the island re-adds the cards when it (re)loads.
+   * Every request still waiting for an answer, as the `hook` event carried it:
+   * the island re-adds the cards when it (re)loads.
    */
   approvalPending: () => call<Record<string, unknown>[]>("approval_pending"),
   /**
    * Why it is quiet right now; rejects when Rust could not be asked, so a failed
-   * call is never mistaken for "not quiet" (the island's 60 s check, C-14).
+   * call is never mistaken for "not quiet" (the island's 60 s check).
    */
   quietNow: () => callOrThrow<QuietReason>("quiet_state"),
   /**

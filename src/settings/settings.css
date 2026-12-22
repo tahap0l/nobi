@@ -21,7 +21,7 @@
   --critical: #f4505e;
   /* Risk levels, as on the island's card (src/style.css): MEDIUM leans yellow and
      HIGH red-orange, so the two cannot be mistaken (HIGH needs a hold, MEDIUM does
-     not; A-19). --medium and --high stay the window's warning colours. */
+     not). --medium and --high stay the window's warning colours. */
   --risk-medium: #f2c94c;
   --risk-high: #f97a3c;
   --ok-text: #7ee2b8;
@@ -3295,7 +3295,7 @@ code.path,
 .hist-table {
   /* "Yesterday 10:11 PM" whole. */
   --when: 142px;
-  /* A small chip and the arrow a rule's re-score leaves (C-22). */
+  /* A small chip and the arrow a rule's re-score leaves. */
   --level: 104px;
   --decision: 164px;
 }
@@ -3408,7 +3408,7 @@ code.path,
   color: var(--muted);
   font-size: 12px;
 }
-/* History drawer: "Risk engine: HIGH" beside a rule-changed level (C-22). */
+/* History drawer: "Risk engine: HIGH" beside a rule-changed level. */
 .engine-level {
   display: inline-flex;
   align-items: center;

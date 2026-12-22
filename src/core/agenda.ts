@@ -9,7 +9,7 @@ let items: AgendaItem[] = [];
 let loaded = false;
 const listeners = new Set<() => void>();
 /**
- * agenda.json is there but Nobi cannot read it (C-23): the card says so
+ * agenda.json is there but Nobi cannot read it: the card says so
  * rather than show an empty day, and Rust saves nothing over the file.
  */
 let unreadable = false;
@@ -104,7 +104,7 @@ export const Agenda = {
     for (const fn of listeners) fn();
     if (IS_TAURI) void Bridge.agendaNoticeDismiss();
   },
-  /** agenda.json is there but cannot be read (C-23). */
+  /** agenda.json is there but cannot be read. */
   unreadable: () => unreadable,
   /**
    * While the file cannot be read, a card on screen asks again now and then:

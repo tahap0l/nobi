@@ -498,7 +498,7 @@ mod tests {
 
     #[test]
     fn a_program_s_held_press_is_not_vouched_for_by_a_real_one() {
-        // approval-safety#2: a program presses on Allow and keeps the button
+        // A program presses on Allow and keeps the button
         // down; the user clicks somewhere else (the program moves the pointer
         // onto Allow before the guard reads it); the program lets go on Allow,
         // and the page gets its click. The real press must not stand behind it.
@@ -605,7 +605,7 @@ mod tests {
         arm(false);
     }
 
-    /// D23: on Linux a program can press through the real mouse device, so the
+    /// On Linux a program can press through the real mouse device, so the
     /// guard cannot vouch for a hold there and refuses one outright, whatever
     /// it saw; Windows and macOS vouch as before.
     #[test]
