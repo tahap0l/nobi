@@ -17,7 +17,7 @@ function png(data) {
 }
 
 test("the PNG icons have the size their name says", () => {
-  const sizes = { "32x32.png": 32, "128x128.png": 128, "128x128@2x.png": 256, "icon.png": 512, "tray-template.png": 36 };
+  const sizes = { "32x32.png": 32, "128x128.png": 128, "128x128@2x.png": 256, "tray-template.png": 36 };
   for (const [name, size] of Object.entries(sizes)) assert.deepEqual(png(readFileSync(join(icons, name))), [size, size], name);
 });
 

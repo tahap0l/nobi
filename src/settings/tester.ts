@@ -67,7 +67,7 @@ export function buildInput(tool: string, target: string): Record<string, unknown
   return jsonObject(target) ?? (target.trim() ? { prompt: target } : {});
 }
 
-export function outcomeBadge(outcome: Evaluation["outcome"]): HTMLElement {
+function outcomeBadge(outcome: Evaluation["outcome"]): HTMLElement {
   const ic = outcome === "allow" ? "check" : outcome === "deny" ? "cross" : "hand";
   return h("span", { class: `outcome outcome-${outcome}` }, icon(ic, 15), outcomeLabel(outcome));
 }

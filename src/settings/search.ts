@@ -14,7 +14,7 @@ import { t, type MsgKey } from "./i18n";
 import type { TabId } from "./nav";
 
 /** A row on a card: its label and the hint under it. */
-export interface IndexRow {
+interface IndexRow {
   label: MsgKey;
   hint?: MsgKey;
 }
@@ -258,7 +258,7 @@ export interface TabText {
   subtitle: string;
 }
 
-export type HitKind = "tab" | "card" | "row";
+type HitKind = "tab" | "card" | "row";
 
 export interface Hit {
   kind: HitKind;

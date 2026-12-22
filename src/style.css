@@ -27,7 +27,6 @@
   --faint: rgba(242, 242, 244, 0.55);
   --low: #34d399;
   --medium: #f5a524;
-  --high: #fb923c;
   --critical: #f4505e;
   /* Risk levels on the card: MEDIUM leans yellow and HIGH red-orange, so the two
      cannot be mistaken (HIGH needs a hold, MEDIUM does not; A-19). */
@@ -554,12 +553,6 @@ button {
 
 .view-empty {
   padding-top: 14px;
-}
-
-.empty-title {
-  margin: 0 0 4px;
-  font-size: 15px;
-  font-weight: 650;
 }
 
 .empty-hint {
@@ -2050,7 +2043,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 .island-media-buttons[hidden] {
   display: none;
 }
-.island-media-buttons, .empty-actions {
+.island-media-buttons {
   display: flex;
   gap: 6px;
   align-items: center;
@@ -2083,36 +2076,6 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
   background: #ffffff09;
 }
 .island-calendar-button:hover { background: #ffffff21; }
-.island-calendar-table, .island-weather-table {
-  width: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
-  font-variant-numeric: tabular-nums;
-}
-.island-calendar-table {
-  margin-top: 2px;
-  text-align: center;
-}
-.island-calendar-table th { height: 18px; color: #c7c7d3; font-size: 10px; font-weight: 500; }
-.island-calendar-table td { height: 28px; border-top: 1px solid var(--line); }
-.island-calendar-table td span {
-  display: inline-grid;
-  place-items: center;
-  width: 23px;
-  height: 23px;
-  border-radius: 7px;
-}
-.island-calendar-table [aria-current="date"] span {
-  background: var(--dash-accent);
-  color: #11141c;
-  font-weight: 700;
-}
-.island-weather-table { text-align: left; font-size: 11px; }
-.island-weather-table tr + tr { border-top: 1px solid var(--line); }
-.island-weather-table th { width: 35%; color: #c7c7d3; font-weight: 500; }
-.island-weather-table th, .island-weather-table td { height: 20px; padding: 0 4px; }
-.island-weather-temperature { color: var(--dash-accent); font-weight: 750; }
-.island-weather-source { display: block; padding: 2px 4px 0; color: #c7c7d3; font-size: 9px; }
 .island-weather-setup { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 100%; }
 .island-weather-setup .btn { flex: none; }
 
@@ -2226,8 +2189,7 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 .island-card-action[hidden] { display: none; }
 .island-card-action { padding: 0; }
 .island-card-focus .island-card-action svg { width: 10px; height: 10px; fill: currentColor; }
-.island-focus-reset { display: grid; place-items: center; padding: 2px; }
-.island-card-action, .island-focus-reset { cursor: pointer; }
+.island-card-action { cursor: pointer; }
 .island-card-value, .island-card-hint {
   max-width: 100%;
   white-space: nowrap;
@@ -2236,14 +2198,6 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 }
 .island-card-value { font-size: 20px; line-height: 1.15; }
 .island-card-hint { font-size: 10px; color: #fff1fa; }
-.island-focus-reset {
-  position: absolute;
-  bottom: 7px;
-  right: 7px;
-  border: 0;
-  color: inherit;
-  background: transparent;
-}
 @media (prefers-reduced-motion: reduce) {
   .view.on .island-dashboard-page[data-active="true"] .island-dashboard-content { animation: none; }
   .island-widget-tab { transition: none; }
@@ -2388,7 +2342,6 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 .island-card-focus .island-card-label { top: 6px; left: 8px; }
 .island-card-focus .island-card-action { top: 5px; right: 5px; width: 20px; height: 20px; }
 .island-card-focus .island-card-value { font-size: 23px; font-variant-numeric: tabular-nums; }
-.island-card-focus .island-focus-reset { bottom: 4px; right: 4px; }
 @media (max-width: 390px) {
   .island-dashboard-media { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 27px; }
   .island-card-focus { flex-direction: row; align-items: center; justify-content: center; }

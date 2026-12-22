@@ -140,7 +140,7 @@ function turkishLayout(map: LayoutMap | null, code: string): boolean {
  * register it on `platform` (see above); null when no registered key would be
  * the one pressed.
  */
-export function recordedKey(code: string, key: string, platform: Platform, map: LayoutMap | null): string | null {
+function recordedKey(code: string, key: string, platform: Platform, map: LayoutMap | null): string | null {
   const positional = keyFromCode(code);
   if (platform === "macos") return positional;
   const label = (map?.get(code) ?? (key.length === 1 ? key : "")).toLowerCase();

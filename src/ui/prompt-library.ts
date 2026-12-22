@@ -5,7 +5,7 @@
 
 import { ofPair } from "../i18n/core";
 
-export interface PromptTemplate {
+interface PromptTemplate {
   id: string;
   title: [tr: string, en: string];
   text: [tr: string, en: string];

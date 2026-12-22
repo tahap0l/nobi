@@ -172,7 +172,7 @@ const TOOL_KEYS: Record<string, Parameters<typeof t>[0]> = {
   Agent: "tool.agent",
 };
 
-export function toolLabel(tool: string): string {
+function toolLabel(tool: string): string {
   if (tool.startsWith("mcp__")) return `MCP · ${tool.split("__").pop() ?? tool}`;
   const key = TOOL_KEYS[tool];
   return key ? t(key) : tool;

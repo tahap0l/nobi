@@ -1025,10 +1025,6 @@ textarea.input {
   border-radius: 8px;
   font-size: 12.5px;
 }
-.time-input {
-  width: 120px;
-  font-variant-numeric: tabular-nums;
-}
 
 .field {
   display: flex;

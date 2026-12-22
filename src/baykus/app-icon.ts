@@ -53,7 +53,7 @@ function blank(size: number): CanvasRenderingContext2D {
   return ctx;
 }
 
-export function drawAppIcon(ctx: CanvasRenderingContext2D, size: number, mac: boolean): void {
+function drawAppIcon(ctx: CanvasRenderingContext2D, size: number, mac: boolean): void {
   const c = size / 2;
   // Even, so that the straight edges fall on whole pixels.
   const half = mac ? Math.ceil((size * MAC_BODY) / 2) : c;
@@ -127,14 +127,14 @@ export function drawAppIcon(ctx: CanvasRenderingContext2D, size: number, mac: bo
  * The owl's face in one colour, for the macOS menu bar (which tints it) and
  * other small places: 32 units square. The face is cut out, the eyes stand in it.
  */
-export const GLYPH = {
+const GLYPH = {
   head: "M16 8.1C18.2 8 20.6 7.7 23 8L27 1.3L28.1 4.6L29.3 3.5C29.6 6.2 29.7 9 29.8 11.6C30.6 14.4 31 17.6 30.4 20.8C29.6 25.8 24 29.2 16 29.2C8 29.2 2.4 25.8 1.6 20.8C1 17.6 1.4 14.4 2.2 11.6C2.3 9 2.4 6.2 2.7 3.5L3.9 4.6L5 1.3L9 8C11.4 7.7 13.8 8 16 8.1Z",
   face: "M16 13.9C17.6 10.8 20.4 9.8 23.2 10C27 10.4 28.9 13.4 28.8 17.4C28.7 21.6 25.6 24.4 20.4 25.2C18.4 25.5 17 26.4 16 28.2C15 26.4 13.6 25.5 11.6 25.2C6.4 24.4 3.3 21.6 3.2 17.4C3.1 13.4 5 10.4 8.8 10C11.6 9.8 14.4 10.8 16 13.9Z",
   eyes: [[10.3, 17.6, 4.7], [21.7, 17.6, 4.7]],
   beak: "M14.3 20.2C15.2 19.6 16.8 19.6 17.7 20.2C17.6 22 16.9 23.5 16 24.7C15.1 23.5 14.4 22 14.3 20.2Z",
 } as const;
 
-export function drawGlyph(ctx: CanvasRenderingContext2D, size: number): void {
+function drawGlyph(ctx: CanvasRenderingContext2D, size: number): void {
   const k = size / 32;
   ctx.save();
   ctx.scale(k, k);
@@ -182,7 +182,7 @@ export function renderAppIcons(): void {
     art[`${name}-${size}`] = base64(ctx);
     if (size < 256) art[`${name}-${size}-raw`] = pixels(ctx);
   };
-  for (const size of [16, 20, 24, 32, 40, 48, 64, 128, 256, 512]) draw("win", size, (ctx) => drawAppIcon(ctx, size, false));
+  for (const size of [16, 20, 24, 32, 40, 48, 64, 128, 256]) draw("win", size, (ctx) => drawAppIcon(ctx, size, false));
   for (const size of [16, 32, 64, 128, 256, 512, 1024]) draw("mac", size, (ctx) => drawAppIcon(ctx, size, true));
   draw("glyph", 36, (ctx) => drawGlyph(ctx, 36));
   const pre = document.createElement("pre");

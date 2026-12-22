@@ -14,10 +14,10 @@ import { OwlEngine, type OwlEmote } from "./owl";
 /** Everything is drawn at twice the installer's 96-DPI size, for sharp high-DPI screens. */
 const S = 2;
 /** MUI2's welcome/finish sidebar and header sizes, in 96-DPI pixels. */
-export const SIDEBAR = { w: 164, h: 314 };
-export const HEADER = { w: 150, h: 57 };
+const SIDEBAR = { w: 164, h: 314 };
+const HEADER = { w: 150, h: 57 };
 /** Where the owl tile sits on the sidebar, in 96-DPI pixels (installer-ui.nsh uses the same numbers). */
-export const TILE = { x: 22, y: 58, w: 120, h: 150 };
+const TILE = { x: 22, y: 58, w: 120, h: 150 };
 /** The owl's body size inside the tile. */
 const OWL = 96;
 
@@ -80,7 +80,7 @@ function drawOwl(ctx: CanvasRenderingContext2D, engine: OwlEngine, x: number, y:
 }
 
 /** The disk image window, in points, and where Finder puts the two icons' centres. */
-export const DMG = { w: 660, h: 400, app: { x: 180, y: 196 }, folder: { x: 480, y: 196 } };
+const DMG = { w: 660, h: 400, app: { x: 180, y: 196 }, folder: { x: 480, y: 196 } };
 
 /**
  * The background of the macOS disk image window: the same night as the

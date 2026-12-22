@@ -144,7 +144,7 @@ function hiddenMarker(text: string, title: string): HTMLElement {
 }
 
 /** A piece of revealed text: plain text, or a marker with its tooltip. */
-export interface RevealPart {
+interface RevealPart {
   text: string;
   /** Set for a marker: what it stands for. */
   title?: string;
@@ -155,7 +155,7 @@ export interface RevealPart {
  * invisible, direction-changing or control character becomes a ⟦U+XXXX⟧
  * marker, and (as code) long runs of blank lines or spaces a count.
  */
-export function revealParts(text: string, words: RevealWords, mode: RevealMode = "code"): RevealPart[] {
+function revealParts(text: string, words: RevealWords, mode: RevealMode = "code"): RevealPart[] {
   const parts: RevealPart[] = [];
   const plain = (t: string) => {
     if (t) parts.push({ text: t });

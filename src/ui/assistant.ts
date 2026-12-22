@@ -36,7 +36,7 @@ export interface AssistantActions {
 }
 
 /** Every place a prompt can go. Rust has the matching table of addresses. */
-export const ASSISTANT_TARGETS = [
+const ASSISTANT_TARGETS = [
   { id: "here", label: "" },
   { id: "code", label: "Claude Code" },
   { id: "chatgpt", label: "ChatGPT" },
@@ -48,8 +48,6 @@ export const ASSISTANT_TARGETS = [
   { id: "deepseek", label: "DeepSeek" },
   { id: "mistral", label: "Le Chat" },
 ] as const;
-
-export type AssistantTarget = (typeof ASSISTANT_TARGETS)[number]["id"];
 
 /** What a command says: a plain string when it did what was asked. */
 type Said = string | { text: string; failed: true };

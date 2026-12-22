@@ -653,7 +653,6 @@ export function inlineConfirm(o: {
   const idle = (refocus = false) => {
     pop?.();
     pop = null;
-    wrap.classList.remove("asking");
     const trigger = button(o.label, {
       kind: o.kind ?? "ghost",
       icon: o.icon,
@@ -666,7 +665,6 @@ export function inlineConfirm(o: {
     if (refocus && wrap.isConnected) trigger.focus();
   };
   const ask = () => {
-    wrap.classList.add("asking");
     let busy = false;
     const yes = button(o.confirmLabel, {
       kind: "danger",

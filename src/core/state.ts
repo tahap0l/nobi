@@ -121,8 +121,6 @@ export interface SessionUsage {
   at: number;
 }
 
-export type { LimitWindow, PlanLimits } from "./limits";
-
 export interface Approval {
   /** A permission request, or one of Claude's own questions or plans. */
   kind: "permission" | "question" | "plan";
@@ -152,24 +150,22 @@ export interface Approval {
 
 export type FlashTone = "ok" | "warn" | "error" | "info";
 
-export interface Flash {
+interface Flash {
   text: string;
   tone: FlashTone;
   until: number;
 }
-
-export { DEFAULT_SETTINGS };
 
 /** Matches the Rust side: the relay waits 110 s, Rust answers within 108 s. */
 export const DECISION_WINDOW_MS = 108_000;
 /** More than this many waiting requests and the rest go straight to the terminal. */
 export const MAX_QUEUE = 6;
 /** Files kept per session in the change list. */
-export const MAX_CHANGES = 12;
+const MAX_CHANGES = 12;
 const MAX_STEPS = 40;
 
 /** How long a session's "finished" or "error" shows on the mascot. */
-export const MOOD_FLASH_MS = 6_000;
+const MOOD_FLASH_MS = 6_000;
 /**
  * A working, thinking or waiting session with no event for this long no longer
  * keeps the mascot busy (the overview calls it "no recent events"): a closed
@@ -177,7 +173,7 @@ export const MOOD_FLASH_MS = 6_000;
  */
 export const SESSION_QUIET_MS = 3 * 60_000;
 /** Calm for this long and the mascot falls asleep (the frame loop then stops). */
-export const IDLE_SLEEP_MS = 180_000;
+const IDLE_SLEEP_MS = 180_000;
 
 const ACCENTS = ["#60A5FA", "#34D399", "#F472B6", "#FBBF24", "#A78BFA", "#22D3EE", "#FB923C", "#A3E635"];
 

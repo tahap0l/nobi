@@ -10,7 +10,7 @@ import { lastPathComponent } from "./state";
 
 /** How many folders the island remembers, and how many it shows at once. */
 export const REMEMBERED_FOLDERS = 8;
-export const SHOWN_FOLDERS = 4;
+const SHOWN_FOLDERS = 4;
 
 /** Two spellings of a folder count as one: trailing separators aside. */
 function sameFolder(a: string, b: string): boolean {
