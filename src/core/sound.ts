@@ -214,7 +214,7 @@ class SoundEngine {
   setCustom(files: readonly CustomSoundFile[]) {
     this.custom.clear();
     for (const f of files) {
-      if (!Object.hasOwn(SOUNDS, f.name)) continue;
+      if (!Object.prototype.hasOwnProperty.call(SOUNDS, f.name)) continue;
       const bytes = bytesOf(f.data);
       if (bytes) this.custom.set(f.name as SoundName, { bytes, buffer: null, failed: false });
     }

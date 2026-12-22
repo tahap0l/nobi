@@ -11,6 +11,7 @@ import { getPlatform, onLangChange, setPlatform } from "../i18n/core";
 import { h } from "../ui/dom";
 import { api, initApi, type SettingsWarning } from "./api";
 import { AGENT_PROVIDERS, agentNeedsAttention, cache, loadAgentStatuses, loadHookStatus } from "./data";
+import { loadPhone } from "./phone";
 import { t } from "./i18n";
 import { icon, owlMark } from "./icons";
 import { applyLanguage, initLanguage } from "./lang";
@@ -825,6 +826,7 @@ async function start() {
   });
   void api.onEvent<SettingsWarning>("settings-warning", showWarning);
   void api.onEvent<null>("history-changed", () => historyChanged());
+  void api.onEvent<null>("phone-changed", () => void loadPhone());
   // Rust sends a plain id whenever the (already created, hidden) window is opened
   // for something specific: a tab, or "hosgeldin" for the wizard. Unknown ids are ignored.
   void api.onEvent<string>("settings-tab", (target) => openTarget(target));

@@ -450,6 +450,13 @@ h1 em, h2 em {
 .pd-after .pd-tag { background: rgba(255, 200, 121, .16); color: var(--amber); }
 .pd-arrow { justify-self: center; color: var(--amber); }
 
+/* The phone's tile: a request as the bot sends it. */
+.phone-demo { display: grid; gap: 8px; margin: auto 0 0; padding: 14px; border: 1px solid var(--line); border-radius: 14px 14px 14px 4px; background: #17212b; color: #d6dfeb; font-size: .9rem; }
+.phone-demo code { padding: 10px 12px; border-radius: 8px; background: rgba(0, 0, 0, .35); font: 500 .86rem/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.phone-demo > span { color: var(--muted); }
+.phone-keys { display: grid; grid-template-columns: 1fr 1.4fr; gap: 6px; margin-top: 4px; }
+.phone-keys span { padding: 9px 6px; border-radius: 8px; background: rgba(255, 255, 255, .1); font-weight: 650; text-align: center; }
+
 /* Card carousel inside a tile: one screenshot at a time, crossfading. */
 .carousel { position: relative; margin-top: auto; aspect-ratio: 16 / 9; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #090c14; }
 .carousel img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; opacity: 0; transform: scale(1.03); transition: opacity .8s ease, transform 1.4s ease; }

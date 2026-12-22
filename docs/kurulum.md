@@ -180,6 +180,8 @@ mesajlarını otomatik okumaz ya da göndermez.
 | Otomatik izin tavanı | Ayarlar → Güvenlik | **Sadece DÜŞÜK** (varsayılan). YÜKSEK ve KRİTİK zaten asla otomatik onaylanmaz. |
 | Fiziksel tıklama koruması | Ayarlar → Güvenlik | Açık (varsayılan). Dokunmatik ekran, dizüstü dokunmatik yüzeyi ya da erişilebilirlik aracı kullanıyorsan bkz. [sorun giderme](#onay-reddedildi-fiziksel-tıklama-değil). |
 | Kurallar | Ayarlar → Kurallar | Şablonlardan başla: `npm test`'e izin ver, force push yasak, `.env` dosyalarını okumasın. |
+| Paket denetimi | Ayarlar → Güvenlik | Sen açana kadar kapalı, çünkü bir paketi adıyla npm'e, PyPI'ye, crates.io'ya ve OSV'ye sorar. Ajanların bir şeyler kuruyorsa açmaya değer: kart o zaman paketin ne kadar yeni olduğunu, betik çalıştırıp çalıştırmadığını ve bilinen bir zararlı olup olmadığını söyler. |
+| Telefondan onay | Ayarlar → Güvenlik | Sen bir telefon bağlayana kadar kapalı. Ajan çalışırken bilgisayarın başından kalkıyorsan işe yarar; [nasıl bağlanır](#telefondan-onay). |
 | Kısayollar | Ayarlar → Bildirimler | Ctrl+Alt+N adayı açar, Ctrl+Alt+D karttaki isteği reddeder. |
 | Rahatsız etme | Adanın başlığındaki buton ya da tepsi menüsü | Sunum ya da oyun sırasında. Tam ekranda zaten kendiliğinden sessizleşir. |
 
@@ -189,6 +191,27 @@ dosyada `"nobiSettings": 1` bulunur); Claude Code'un `settings.json` dosyası da
 JSON'u almaz. İçe aktarma da **Varsayılanlara dön** de yerini aldıkları ayarları dosyanın yanında
 `settings.json.bak-<tarih>` adıyla saklar; sıfırlama hook'larına dokunmaz ve kurulum sihirbazını
 geri getirmez.
+
+### Telefondan onay
+
+Bilgisayarda kimsenin cevaplamadığı bir istek, kendi Telegram botunla telefonuna gelebilir:
+
+1. Telegram'da `@BotFather`'a `/newbot` yaz ve botuna bir ad ver. Cevabında botun anahtarı gelir.
+2. Anahtarı **Ayarlar → Güvenlik → Telefondan onay** bölümüne yapıştırıp **Bağla**'ya bas.
+3. Nobi altı haneli bir kod gösterir. Beş dakika içinde o kodu telefonundan botuna gönder.
+
+Bundan sonra bir istek, 20 saniye cevapsız kalınca telefonuna gider; süreyi 5 ile 60 arasında
+seçebilirsin. Bir istek toplam 108 saniye yaşar, cevaplamak için kalan süre budur. Telefondan DÜŞÜK ve
+ORTA riske izin verebilirsin; YÜKSEK ve KRİTİK orada yalnızca reddedilir, bir soru ya da plan ise
+yalnızca haber verilir. Adadaki kart yerinde kalır; hangisi önce cevaplanırsa o geçerlidir.
+
+- **Telegram'ı kilitle.** Onu açabilen herkes senin yerine cevap verebilir. Telegram'a bir kilit kodu
+  koy ve iki adımlı doğrulamayı aç.
+- **Telegram, taşıdığı mesajı okuyabilir.** Nobi gizli görünen değerleri önce çıkarır, ama alışılmadık
+  bir tanesi gözden kaçabilir. Komutlarını başkasının görmemesi gereken işlerde telefonu kapalı tut.
+- **Bir şey gelmiyor mu?** Bilgisayarın uyanık, Nobi'nin çalışıyor olması gerekir; rahatsız etme ve
+  sessiz saatler telefon için de geçerlidir. Botu yalnızca Nobi kullanmalı, çünkü Telegram her mesajı
+  tek bir okuyucuya verir. Karttaki **Deneme mesajı gönder** neyin yanlış olduğunu söyler.
 
 ## 8. Güncelleme
 
@@ -283,8 +306,9 @@ kendi klasörlerini de silmek için kaldırıcıda **Uygulama verilerini sil** k
 Nöbetçi'den geçtiysen bu, Nobi'nin kendi verisini kopyaladığı Nöbetçi verisini de
 (`%APPDATA%\Nobetci`, `%LOCALAPPDATA%\Nobetci` ve eski WebView klasörleri) siler; yeter ki hâlâ
 kurulu bir Nöbetçi olmasın. Nobi o veriyi bir kez kopyaladıktan sonra, kendi klasörleri silinse bile
-bir daha kopyalamaz. Mesaj Atölyesi için kaydettiğin bir OpenAI anahtarı her durumda Windows Kimlik
-Bilgisi Yöneticisi'nde (`Nobi`) kalır: kaldırmadan önce Mesaj Atölyesi'ndeki **Anahtarı sil** ile
+bir daha kopyalamaz. Mesaj Atölyesi için kaydettiğin bir OpenAI anahtarı ve telefonunun botuna ait
+anahtar her durumda Windows Kimlik Bilgisi Yöneticisi'nde (`Nobi`) kalır: kaldırmadan önce birini
+Mesaj Atölyesi'ndeki **Anahtarı sil**, ötekini **Ayarlar → Güvenlik**'teki **Bağlantıyı kaldır** ile
 sil.
 
 Her değişikliği incelemek istersen önce bağlantıları **Ayarlar → Claude Code → Kaldır…**,
@@ -310,6 +334,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\unregister-windows.ps1
 | Ajanda | `%APPDATA%\Nobi\agenda.json` |
 | Kendi seslerin | `%APPDATA%\Nobi\sounds` |
 | Geçmiş | `%LOCALAPPDATA%\Nobi\audit.jsonl` (+ `audit.1.jsonl`) |
+| İzin verdiğin hâliyle MCP sunucuları | `%LOCALAPPDATA%\Nobi\mcp-servers.json` |
 | Kayıt (log) | `%LOCALAPPDATA%\Nobi\nobi.log` |
 | Pencerenin WebView verisi | `%LOCALAPPDATA%\io.github.tahap0l.nobi\` |
 | Claude Code hook'ları | `%USERPROFILE%\.claude\settings.json` (yedekler: `settings.json.bak-*`) |
@@ -631,8 +656,9 @@ kabuk ve MCP komutunu engeller.
 4. Verinin de gitmesini istiyorsan `~/Library/Application Support/Nobi` klasörünü de sil;
    Nöbetçi'den geçtiysen `~/Library/Application Support/Nobetci` klasörünü (1. adım Nöbetçi'nin eski
    hook girdilerini de çıkardı) ve hâlâ Uygulamalar'daysa Nobetci.app'i de. Mesaj Atölyesi için
-   kaydettiğin OpenAI anahtarı, önce Mesaj Atölyesi'ndeki **Anahtarı sil** ile silmedikçe anahtar
-   zincirinde (`Nobi`) kalır.
+   kaydettiğin OpenAI anahtarı ve telefonunun botuna ait anahtar, önce Mesaj Atölyesi'ndeki **Anahtarı
+   sil** ve **Ayarlar → Güvenlik**'teki **Bağlantıyı kaldır** ile silmedikçe anahtar zincirinde
+   (`Nobi`) kalır.
 
 ### Dosyalar nerede?
 
@@ -643,6 +669,7 @@ kabuk ve MCP komutunu engeller.
 | Ajanda | `~/Library/Application Support/Nobi/agenda.json` |
 | Kendi seslerin | `~/Library/Application Support/Nobi/sounds` |
 | Geçmiş | `~/Library/Application Support/Nobi/audit.jsonl` (+ `audit.1.jsonl`) |
+| İzin verdiğin hâliyle MCP sunucuları | `~/Library/Application Support/Nobi/mcp-servers.json` |
 | Kayıt (log) | `~/Library/Application Support/Nobi/nobi.log` |
 | Relay | `~/Library/Application Support/Nobi/bin/nobi-hook` |
 | Relay soketi | `~/Library/Application Support/Nobi/nobi.sock` |
@@ -742,7 +769,8 @@ chmod +x Nobi-x.y.z-linux-amd64.AppImage
 - **Sesle yazma yok.** Linux'ta sistem dikte özelliği olmadığı için asistanda 🎙 düğmesi yok.
 - **Bildirimler** bir komutu, bildirim sunucusu biçimlendirme okusa bile düz metin olarak gösterir:
   içindeki hiçbir şey bağlantıya dönüşemez.
-- **Gizli bilgiler** (isteğe bağlı OpenAI anahtarı) Secret Service'e (GNOME Keyring, KWallet) gider.
+- **Gizli bilgiler** (isteğe bağlı OpenAI anahtarı, telefonunun botuna ait anahtar) Secret Service'e
+  (GNOME Keyring, KWallet) gider.
 
 ### Wayland
 
@@ -801,15 +829,15 @@ hook hatası bildirir, Cursor da her kabuk ve MCP komutunu engeller.
    sil. Nöbetçi'den geçtiysen onun klasörlerini de — `~/.config/nobetci`, `~/.local/share/nobetci`,
    `~/.local/state/nobetci` ve `~/.local/share/io.github.tahap0l.nobetci` — 1. adımdan sonra sil;
    o adım Nöbetçi'nin eski hook girdilerini de çıkardı. Mesaj Atölyesi için kaydettiğin OpenAI
-   anahtarı, önce Mesaj Atölyesi'ndeki **Anahtarı sil** ile silmedikçe Secret Service'te (`Nobi`)
-   kalır.
+   anahtarı ve telefonunun botuna ait anahtar, önce Mesaj Atölyesi'ndeki **Anahtarı sil** ve **Ayarlar →
+   Güvenlik**'teki **Bağlantıyı kaldır** ile silmedikçe Secret Service'te (`Nobi`) kalır.
 
 ### Dosyalar nerede?
 
 | | |
 | --- | --- |
 | Ayarlar, ajanda ve kendi seslerin (`sounds`) | `~/.config/nobi` (tanımlıysa `$XDG_CONFIG_HOME/nobi`) |
-| Geçmiş, günlük ve relay | `~/.local/share/nobi` (tanımlıysa `$XDG_DATA_HOME/nobi`) |
+| Geçmiş, günlük, relay ve izin verdiğin hâliyle MCP sunucuları (`mcp-servers.json`) | `~/.local/share/nobi` (tanımlıysa `$XDG_DATA_HOME/nobi`) |
 | Relay soketi | `~/.local/state/nobi/nobi.sock` (yedek olarak `/tmp/nobi-<uid>/`) |
 | Pencerenin WebView verisi ve önbelleği | `~/.local/share/io.github.tahap0l.nobi` |
 | Oturum açınca başlat | `~/.config/autostart/Nobi.desktop` |

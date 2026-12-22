@@ -142,6 +142,9 @@ pub const ISLAND_MASCOT_SIZE: (u32, u32) = (80, 130);
 /// `HOLD_CRITICAL_MAX_MS`.
 pub const HOLD_MS: (u32, u32) = (400, 10_000);
 pub const HOLD_CRITICAL_MAX_MS: u32 = 20_000;
+/// How long a request waits here before the phone hears of it, seconds. Not
+/// longer: a request lives 108 seconds, and the phone needs most of them.
+pub const PHONE_AFTER_SECS: (u32, u32) = (5, 60);
 /// The mascots a setting may name; mascot-theme.ts has their names and colours.
 pub const MASCOT_THEMES: &[&str] = &["owl", "wolf", "hawk", "octopus", "lion", "canary", "eagle"];
 
@@ -208,6 +211,15 @@ pub struct Settings {
     /// Approvals must come from a physical mouse click; synthesised input
     /// (SendInput, UI Automation) is refused. Off only for accessibility tools.
     pub input_guard: bool,
+    /// Ask the public registries about the packages a request installs, before
+    /// its card comes up (`packages`). Off until the user switches it on: it is
+    /// a network request.
+    pub package_check: bool,
+    /// Send requests nobody answers here to the connected phone (`phone`).
+    /// Switched on by connecting one, and off by taking it away.
+    pub phone_approvals: bool,
+    /// How long a request waits here alone before it goes there, seconds.
+    pub phone_after_secs: u32,
     /// Highest level a rule or a trusted project may approve on its own:
     /// "none", "low" or "medium". High and critical never are.
     pub auto_allow_max: String,
@@ -303,6 +315,9 @@ impl Default for Settings {
             hold_ms: 1200,
             hold_critical_ms: 2400,
             input_guard: true,
+            package_check: false,
+            phone_approvals: false,
+            phone_after_secs: 20,
             auto_allow_max: "low".into(),
             disabled_categories: Vec::new(),
             rules: Vec::new(),
@@ -352,6 +367,7 @@ impl Settings {
         self.quiet_from = crate::quiet::normalized(&self.quiet_from).unwrap_or_else(|| d.quiet_from.clone());
         self.quiet_to = crate::quiet::normalized(&self.quiet_to).unwrap_or_else(|| d.quiet_to.clone());
         self.hold_ms = self.hold_ms.clamp(HOLD_MS.0, HOLD_MS.1);
+        self.phone_after_secs = self.phone_after_secs.clamp(PHONE_AFTER_SECS.0, PHONE_AFTER_SECS.1);
         self.hold_critical_ms = self.hold_critical_ms.clamp(self.hold_ms, HOLD_CRITICAL_MAX_MS);
         // Read in any case and spacing, and failing closed: a limit spelled any
         // other way ("off", "never", "", "high") approves nothing on its own,

@@ -9,20 +9,24 @@ import { messageTables, setLang, setPlatform } from "../src/i18n/core.ts";
 import { t } from "../src/settings/i18n.ts";
 import { MAX_HITS, SEARCH_INDEX, fold, queryWords, searchSettings } from "../src/settings/search.ts";
 
-/** Where each tab is drawn. */
+/** Where each tab is drawn, with the cards that have a file of their own. */
 const SOURCE = {
   genel: "genel.ts",
   claude: "claude.ts",
   chatgpt: "ajanlar.ts",
   ajanlar: "ajanlar.ts",
   prompts: "prompts.ts",
-  guvenlik: "guvenlik.ts",
+  guvenlik: ["guvenlik.ts", "../phone.ts"],
   kurallar: "kurallar.ts",
   bildirimler: "bildirimler.ts",
   gecmis: "gecmis.ts",
   hakkinda: "hakkinda.ts",
 };
-const source = (tab) => readFileSync(new URL(`../src/settings/tabs/${SOURCE[tab]}`, import.meta.url), "utf8");
+const source = (tab) =>
+  [SOURCE[tab]]
+    .flat()
+    .map((file) => readFileSync(new URL(`../src/settings/tabs/${file}`, import.meta.url), "utf8"))
+    .join("\n");
 
 const TITLE_KEYS = {
   genel: "genel.title",

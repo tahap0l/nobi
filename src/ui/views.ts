@@ -1997,7 +1997,7 @@ function buildApproval(actions: ViewActions): ViewHost {
           icon(LEVEL_ORDER[f.level] >= LEVEL_ORDER.high ? ICON.alert : ICON.info, 13),
           // The colour and the icon say the level on screen; this says it aloud.
           h("span", { class: "sr-only", text: `${LEVEL_LABEL[f.level]}: ` }),
-          h("span", { text: f.label }),
+          h("span", { text: f.detail ? `${f.label}: ${f.detail}` : f.label }),
         ),
       ),
     );

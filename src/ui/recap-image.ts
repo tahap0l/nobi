@@ -5,6 +5,7 @@
 import { drawMascot } from "../baykus/mascot";
 import type { MascotTheme } from "../core/mascot-theme";
 import { CARD_H, CARD_MASCOT, CARD_W, recapCard, type CardModel, type CardText, type CardTone } from "../core/recap-card";
+import { roundRect } from "../core/round-rect";
 
 // The island's own colours (style.css).
 const TONE: Record<CardTone, string> = {
@@ -40,7 +41,7 @@ export function paintRecap(model: CardModel, theme: MascotTheme): HTMLCanvasElem
     ctx.fillStyle = TONE[op.tone];
     if (op.kind === "rect") {
       ctx.beginPath();
-      ctx.roundRect(op.x, op.y, op.w, op.h, Math.min(op.r, op.w / 2, op.h / 2));
+      roundRect(ctx, op.x, op.y, op.w, op.h, Math.min(op.r, op.w / 2, op.h / 2));
       ctx.fill();
     } else {
       ctx.font = `${op.weight} ${op.size}px ${FONT}`;

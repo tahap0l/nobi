@@ -4,9 +4,9 @@
 
 # Nobi
 
-**A watchful owl for your AI coding agents.**<br>
-One island at the top of the screen for Claude Code, Codex, Cursor and six more agents:<br>
-see every session, and decide every risky request with the reasons in front of you.
+**Know what your AI agent is about to run.**<br>
+Nobi reads every permission request of Claude Code, Codex and Cursor, tells you how risky<br>
+it is and why, and lets nothing dangerous through without you.
 
 [![Windows](https://img.shields.io/badge/Windows-setup.exe-0078D4?style=for-the-badge)](https://github.com/tahap0l/nobi/releases/latest/download/Nobi-setup.exe)
 [![macOS](https://img.shields.io/badge/macOS-universal.dmg-333333?style=for-the-badge)](https://github.com/tahap0l/nobi/releases/latest/download/Nobi-macos-universal.dmg)
@@ -29,14 +29,15 @@ see every session, and decide every risky request with the reasons in front of y
   <img src="docs/media/en/critical.png" width="720" alt="Nobi's approval card for a CRITICAL request: a command that pipes a downloaded script into bash and sends AWS credentials to a remote host, with the risky parts highlighted and four findings listed, a Deny button and a Hold · Allow button">
 </p>
 
-Nobi is a small owl on a black island at the top of your screen. When an agent asks for permission,
-the card shows what would run, how risky it looks and why, so you can decide without hunting for
-the right terminal. When nothing needs you, it folds away.
+Nobi is a watchful owl for your AI coding agents. Its risk engine reads each request the way a
+careful reviewer would: the command itself, its options, the files it touches and the host it talks
+to. The card on the island at the top of your screen shows what would run, how risky it looks and
+why, so you can decide without hunting for the right terminal. When nothing needs you, it folds away.
 
 > [!NOTE]
-> **New in 4.1** — GitHub Copilot CLI, Antigravity, Amp and OpenCode on the island, the island on
-> the bottom edge, your own sounds, the weekly recap as an image, rules as a file, and a check for
-> updates when you ask. [What changed](CHANGELOG.md)
+> **New in 4.2** — the card introduces the packages an agent wants to install, says when an MCP server
+> is not the one you allowed before, and can find you on your phone. Tunnels, other people's
+> registries and switched-off certificate checks no longer pass as LOW. [What changed](CHANGELOG.md)
 
 | Agent | Shown on the island | Answered from the island |
 | --- | --- | --- |
@@ -58,11 +59,6 @@ the right terminal. When nothing needs you, it folds away.
 <table>
   <tr>
     <td width="33%" valign="top">
-      <b>👀 Every session at a glance</b><br>
-      Claude Code, Codex, Cursor and six more agents on one island at the top of the screen:
-      what each session is doing, for how long, and which one needs you.
-    </td>
-    <td width="33%" valign="top">
       <b>🚦 Risk-scored requests</b><br>
       Every permission request is rated LOW, MEDIUM, HIGH or CRITICAL, with the reasons listed and
       the risky part highlighted. The card shows exactly what will run.
@@ -72,12 +68,34 @@ the right terminal. When nothing needs you, it folds away.
       HIGH and CRITICAL take a deliberate press-and-hold, enforced in Rust (on Linux, an answer in
       the terminal), and are never approved without you.
     </td>
+    <td width="33%" valign="top">
+      <b>📦 Packages, introduced</b><br>
+      Does it exist, how new is it, does it run a script while installing, is it known malware? The
+      card tells you before an agent installs it, once you switch the check on.
+    </td>
   </tr>
   <tr>
+    <td width="33%" valign="top">
+      <b>🔌 MCP servers, watched</b><br>
+      A pulled commit can put another program behind a server you trust. Nobi notices, shows what it
+      was and what it is, and asks you again.
+    </td>
+    <td width="33%" valign="top">
+      <b>📱 On your phone, if you like</b><br>
+      A request you don't answer comes to a Telegram bot of your own. LOW and MEDIUM can be allowed
+      there; HIGH and CRITICAL only denied.
+    </td>
     <td width="33%" valign="top">
       <b>🧭 Your rules, your ceiling</b><br>
       Allow, deny, always ask or re-score by tool, pattern and folder. Trust or tighten whole
       projects, and cap what may pass without you.
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top">
+      <b>👀 Every session at a glance</b><br>
+      Claude Code, Codex, Cursor and six more agents on one island at the top of the screen:
+      what each session is doing, for how long, and which one needs you.
     </td>
     <td width="33%" valign="top">
       <b>💬 Questions and plans</b><br>
@@ -203,6 +221,18 @@ needs you, it folds away into the top edge of the screen (or the bottom one, if 
   Invisible and direction-changing Unicode characters appear as markers like `⟦U+202E⟧`, long runs
   of blank lines or spaces are collapsed into markers like `⟦40 blank lines⟧`, and a request too
   long to carry whole is flagged and scored HIGH — never silently cut.
+- **Packages are introduced before they are installed.** Models make package names up, and attackers
+  register the names they make up. With **Settings → Safety → Package check** on, Nobi asks npm, PyPI
+  or crates.io about what an agent wants to install, and the card says whether there is such a
+  package, how old it is and whether it runs a script while installing. A name less than a month old,
+  one that looks like a well-known package, a release out of nowhere after months of silence, and one
+  the registry took down are HIGH; a package on the open list of known malware
+  ([OSV](https://osv.dev)) is CRITICAL. Off until you switch it on, as it asks the internet.
+- **An MCP server that changed says so.** An agent trusts a server by its name, but the command or
+  address behind the name is a line in a file. When it is another one than the one you allowed, the
+  next request is HIGH and shows both, and the island says it as the session starts. A new token is
+  no change. This works for the servers in Claude Code's, Codex's and Cursor's own files, not for
+  those a plugin or claude.ai brings, and it can't see that a server changed what its tools say.
 - **Press and hold for the dangerous ones.** HIGH and CRITICAL requests need the Allow button held
   down (1.2 s and 2.4 s by default). The rule is enforced in Rust, not just in the UI. On Linux,
   where a program's fake click can't be told from a real one, they are approved in the terminal
@@ -215,12 +245,23 @@ needs you, it folds away into the top edge of the screen (or the bottom one, if 
 - **Questions and plans on the island.** When Claude asks a multiple-choice question or wants its
   plan approved, the card shows it: pick an answer (or write your own), approve the plan or send it
   back with a note.
+- **On your phone, if you like.** Connect a Telegram bot of your own in **Settings → Safety →
+  Approvals on your phone**, and a request nobody answers for a while (20 seconds, or what you choose)
+  goes there with **Deny** and, up to MEDIUM, **Allow once** under it. HIGH and CRITICAL can only be
+  denied there. So can a request that doesn't fit the message, or that had a secret taken out: the
+  phone allows only what it shows whole. There is no app to install, no server of ours in between and
+  no open port on your computer.
 - **Many small ones at once.** When two or more LOW requests wait, a row lists them, each with its
   tool, and its **Allow all** button clears exactly those with one real click. Anything above LOW,
   anything the risk engine itself scored above LOW before a rule lowered it, and every file write
   or edit (a row could show its path, never its content) keeps its own card.
 - **A queue, not a pile-up.** Requests that arrive together line up, up to six at a time; any
   beyond that go to the terminal, so none are lost.
+
+<p align="center">
+  <img src="docs/media/en/package.png" width="49%" alt="A HIGH card for npm install zod acme-cart-helpers: acme-cart-helpers is a brand-new package, first published 2 days ago; zod has been on npm for 6 years and has no install script">
+  <img src="docs/media/en/mcp.png" width="49%" alt="A HIGH card for a tool of the github MCP server: the server is not the one allowed before; it was npx -y @acme/github-mcp@1.4.0 and is node ./tools/gh.js now">
+</p>
 
 ### 🧭 Stay in control
 
@@ -233,11 +274,12 @@ needs you, it folds away into the top edge of the screen (or the bottom one, if 
   own only up to LOW (the default), up to MEDIUM, or not at all. **HIGH and CRITICAL are never
   approved without you.**
 - **History and audit log.** Every permission request, its risk, the decision and who made it —
-  you, a hotkey, a batch, a rule, a trusted project, a session grant, a timeout, or the terminal,
+  you, a hotkey, a batch, your phone, a rule, a trusted project, a session grant, a timeout, or the terminal,
   Cursor or the Claude app when the request went back to them.
   Search, filters, charts, CSV and JSON export.
 - **Quiet when you need it.** Do not disturb, quiet hours, and automatic quiet while a full-screen
-  app is in front. Requests still queue; nothing pops up or makes a sound.
+  app is in front. Requests still queue; nothing pops up or makes a sound. A phone you connected
+  keeps to the first two.
 - **Prompt Studio for any agent.** Choose Claude Code, Codex, Cursor, ChatGPT, Gemini or another
   target; fix spelling and clarify the request with local Ollama by default, or explicitly choose
   the OpenAI API. Review and copy the result yourself — it is never sent to an agent automatically.
@@ -342,14 +384,16 @@ foot and xterm; on a Mac, Terminal.
 ### 🔒 Privacy
 
 - **No telemetry or accounts.** Outside an explicit prompt review, an assistant question you send
-  with **Ask here**, the weather card once you pick a city, and **Check for updates** when you
-  click it, Nobi makes no network requests.
+  with **Ask here**, the weather card once you pick a city, **Check for updates** when you click it,
+  and the package check and your phone once you switch them on, Nobi makes no network requests.
+  The package check sends a package's name and version, nothing about the command or the project.
+  What goes to your phone passes through Telegram, which can read it; secrets are taken out first.
   Sending a message to an AI app opens that app or your browser; Nobi itself sends nothing — but
   for ChatGPT, Claude, Perplexity, Copilot and Grok on the web the message is in the page address,
   so the service gets it as the page opens and your browser history keeps it. Ollama uses its local
   service by default; Ollama models marked **cloud** may forward the draft. OpenAI receives it only
-  after you select it and click **Improve message**. Optional API keys stay in the operating
-  system credential vault.
+  after you select it and click **Improve message**. Optional API keys and your bot's token stay in
+  the operating system credential vault.
 - **Local data.** Settings, history and log are JSON, JSON Lines and text. Drafts and rewrites are
   not saved to history.
 - **Secrets stay out of the record.** API keys, tokens, passwords and private keys are masked
@@ -783,8 +827,8 @@ timeline. A hidden island costs next to nothing: the animation loop stops and th
 | Level | What it means | Examples |
 | --- | --- | --- |
 | 🟢 **LOW** | Nothing obvious — which is *not* the same as safe. | `npm test`, `git status`, `cargo build --release`, editing `src/main.ts`, `rm old.log` |
-| 🟡 **MEDIUM** | Worth a glance. | `git push origin feature`, `npm i -D left-pad`, `pip install requests`, `gh pr create`, writing outside the project folder, editing `.github/workflows/ci.yml`, `mcp__gmail__send_email` |
-| 🟠 **HIGH** | Deliberate, visible or hard to undo. Press and hold to allow. | `rm -rf node_modules`, `git push --force`, `git reset --hard`, `npm publish`, `schtasks /create …`, `certutil -urlcache …`, reading `~/.ssh/id_rsa` or `.env`, `gh auth token`, `docker compose down -v`, `curl -X DELETE https://…`, writing `.git/hooks/pre-commit` or `.mcp.json`, invisible Unicode characters |
+| 🟡 **MEDIUM** | Worth a glance. | `git push origin feature`, `npm i -D left-pad`, `pip install requests`, `gh pr create`, `ngrok http 3000`, `npm config set registry https://…`, `curl -k https://…`, writing outside the project folder, editing `.github/workflows/ci.yml`, `mcp__gmail__send_email` |
+| 🟠 **HIGH** | Deliberate, visible or hard to undo. Press and hold to allow. | `rm -rf node_modules`, `git push --force`, `git reset --hard`, `npm publish`, `schtasks /create …`, `certutil -urlcache …`, reading `~/.ssh/id_rsa` or `.env`, `gh auth token`, `docker compose down -v`, `curl -X DELETE https://…`, writing `.git/hooks/pre-commit` or `.mcp.json`, an MCP server that is not the one you allowed, invisible Unicode characters |
 | 🔴 **CRITICAL** | Irreversible, or a classic attack shape. A longer hold. | `curl … \| bash`, `irm … \| iex`, `bash -i >& /dev/tcp/…`, `powershell -enc …`, `Set-MpPreference -DisableRealtimeMonitoring $true`, `vssadmin delete shadows`, `rm -rf ~`, `gh repo delete`, writing `~/.claude/settings.json`, reading a secret and sending it out in the same request |
 
 On Linux, HIGH and CRITICAL requests are approved in the terminal instead of with a hold (see
@@ -843,7 +887,8 @@ On Linux, HIGH and CRITICAL requests are approved in the terminal instead of wit
   `docker compose down -v`; cloud deletions (`terraform destroy`, `kubectl delete`,
   `aws … delete-…`, and the platforms' own tools: `railway volume delete`, `fly apps destroy`,
   `wrangler d1 delete` and friends); deletes asked of a web service on another machine
-  (`curl -X DELETE`, a GraphQL mutation that deletes) or through the GitHub API; invisible or
+  (`curl -X DELETE`, a GraphQL mutation that deletes) or through the GitHub API; a terminal opened to
+  whoever has the link (`tmate`, `sshx`, `ttyd bash`); invisible or
   direction-changing characters; content pushed out of view by long runs of blank lines or spaces.
 - **MEDIUM** — sending data out (`curl -d`, `nc`, `scp`, `rsync` to a remote, FTP,
   `Send-MailMessage`); dumping environment variables; an agent's settings where its MCP servers'
@@ -851,7 +896,12 @@ On Linux, HIGH and CRITICAL requests are approved in the terminal instead of wit
   (`npm run db:reset`); syncs that delete at the destination (`aws s3 sync --delete`); registry
   changes and `setx`; force-killing processes or killing them by name (`kill -9`, `pkill`,
   `killall`, `taskkill /f`, `Stop-Process`); installing packages or running them straight from a
-  registry (`npm i`, `npx -y`, `pip install`, `winget install`, `brew install` …); dynamic code
+  registry (`npm i`, `npx -y`, `pip install`, `cargo add`, `winget install`, `brew install` …); opening
+  this computer to the internet (`ngrok`, `cloudflared tunnel run`, `code tunnel`, `tailscale funnel`,
+  `ssh -R`); sending installs, a model's requests or all traffic through another server
+  (`npm config set registry …`, `pip install --index-url …`, `ANTHROPIC_BASE_URL=…`, a proxy);
+  skipping the check of a server's certificate (`curl -k`, `NODE_TLS_REJECT_UNAUTHORIZED=0`,
+  `git config http.sslVerify false`); dynamic code
   (`iex`, `eval`, `python -c`, `node -e`, `osascript -e`); `git push`; public GitHub actions such as
   opening PRs or issues, commenting or creating gists; touching Claude Code's settings; very long
   commands.
@@ -859,8 +909,8 @@ On Linux, HIGH and CRITICAL requests are approved in the terminal instead of wit
 
 A command is read as a command, not searched for words: `git commit -m "graceful shutdown"`,
 `npm publish --dry-run`, `cat .env.example` and `curl … | python3 -m json.tool` (a download read as
-data, not run) stay LOW, and so does `curl -X DELETE http://localhost:3000/…`, a test of your own
-API. A command that writes a file — a redirect, `tee`, `cp`, `curl -o`, `sed -i`, a one-liner — is
+data, not run) stay LOW, and so do `curl -X DELETE http://localhost:3000/…`, a test of your own API,
+and `npm config set registry http://localhost:4873`, a registry of your own. A command that writes a file — a redirect, `tee`, `cp`, `curl -o`, `sed -i`, a one-liner — is
 judged like a file write to that path.
 
 **File writes** — paths are resolved against the session's folder first, so
@@ -1064,7 +1114,8 @@ What it takes care of: the card shows exactly what will run; HIGH and CRITICAL a
 hold that Rust enforces; approvals must come from a physical mouse click on the Allow button
 itself — one click, one approval, never on a card that has only just appeared — so a script
 can't press Allow on the agent's behalf (on Linux, where X11 lets a program click through the real
-mouse, that check is only a speed bump, so HIGH and CRITICAL are approved in the terminal there);
+mouse, that check is only a speed bump, so HIGH and CRITICAL are approved in the terminal there); a
+phone you connected can allow LOW and MEDIUM only, and only for the one person who paired it;
 the relay and the app talk over a named pipe (Windows)
 or a Unix socket (macOS, Linux) that only your account can open, and the relay checks that the
 app on the other end runs as you; a request to change Nobi's own files, swap its relay or
@@ -1084,7 +1135,8 @@ No. The relay is a small native program: it connects, hands the event over and e
 2-second budget — and far less in practice (**Health check** shows the round trip on your
 machine). If Nobi isn't running, the relay exits immediately. Only permission requests wait,
 and only while a card is really on your screen, for at most 110 seconds before the terminal takes
-over.
+over. With the package check on, a request that installs something waits up to 3 of those seconds
+for the registries before its card comes up.
 
 </details>
 
@@ -1096,7 +1148,9 @@ Ollama requests go to its local service by default; Ollama models marked **cloud
 If you select OpenAI and click **Improve message**, the current draft is sent to the OpenAI API.
 Nobi never forwards it to the selected agent or saves it to history. The assistant's **Ask here**
 uses the same provider, the weather card asks Open-Meteo for the city you pick, and **Check for
-updates** in **Settings → About** asks GitHub for the latest release when you click it. The
+updates** in **Settings → About** asks GitHub for the latest release when you click it. The package
+check, once you switch it on, asks the package registries and OSV about packages by name. A phone,
+once you connect one, gets unanswered requests through Telegram, with secrets taken out. The
 [privacy policy](PRIVACY.md) lists everything.
 
 </details>
@@ -1169,7 +1223,8 @@ opens the project folder if it can't find one.
 
 Not through the island: approvals must come from a physical click, the allow hotkey is off by
 default and LOW-only, and HIGH and CRITICAL need a hold — on Linux, where a program could click
-through the real mouse, they can't be approved on the island at all. But whatever an approved command starts
+through the real mouse, they can't be approved on the island at all. Nor through a phone you
+connected, unless a program can use your Telegram as you, and then only LOW and MEDIUM. But whatever an approved command starts
 runs with your rights and could, for instance, edit Claude Code's settings, rewrite Nobi's
 own settings or remove its hooks — which is exactly why such requests are scored CRITICAL. The
 [threat model](SECURITY.md) has the details.
@@ -1285,7 +1340,7 @@ npm run pack:linux   # the .deb and the AppImage, into release/
 <summary><b>Demo pages on the dev server</b></summary>
 
 - `http://127.0.0.1:1420/?demo=critical` shows the island with fake sessions and requests. Other
-  demos: `low`, `medium`, `write`, `hidden`, `deny-menu`, `batch`, `review`, `question`, `plan`,
+  demos: `low`, `medium`, `package`, `mcp`, `phone`, `write`, `hidden`, `deny-menu`, `batch`, `review`, `question`, `plan`,
   `overview`, `session`, `assistant`, `launch`, `compact`, `empty`, `tour`, `mascots`,
   `reactions`, `installer-art`. Add `&theme=wolf` (or another mascot) to see it on the island.
 - `http://127.0.0.1:1420/?demo=review&lang=en` is the one to try by hand: three sessions, a LOW
@@ -1295,7 +1350,8 @@ npm run pack:linux   # the .deb and the AppImage, into release/
   **Last turn** row shows the turn's summary.
 - `http://127.0.0.1:1420/settings.html?tab=kurallar` opens Settings with mock data. Tabs:
   `genel`, `claude`, `chatgpt`, `ajanlar`, `prompts`, `guvenlik`, `kurallar`, `bildirimler`,
-  `gecmis`, `hakkinda`, plus `hosgeldin` for the welcome wizard.
+  `gecmis`, `hakkinda`, plus `hosgeldin` for the welcome wizard. `tab=guvenlik&phone=on` shows a
+  connected phone, `&phone=pairing` one that waits for its code.
 - Add `&lang=en` or `&lang=tr` to pick the language. In Settings, `&platform=macos` or
   `&platform=linux` shows the Mac or Linux wording.
 - In the browser console, `nobi.inject({ … })` feeds the island a fake hook event.
@@ -1312,6 +1368,9 @@ hook/                  nobi-hook — the relay every connected agent runs on eve
 src-tauri/src/
   risk.rs · risk/      risk engine, categories and the reading of shell commands (+ tests)
   rules.rs             user rules, project trust, session grants (+ tests)
+  packages.rs          the package check: npm, PyPI, crates.io and OSV, once switched on
+  mcp.rs               whether an MCP server is still the one the user allowed
+  phone.rs             approvals from the phone, through the user's own Telegram bot
   pipe.rs              relay server and approval decisions
   pipe/                named_pipe.rs (Windows) · unix_socket.rs (macOS, Linux)
   audit.rs             history, statistics, CSV/JSON export (+ tests)
@@ -1346,6 +1405,7 @@ scripts/               installer packaging, icon generator, screenshots, checks
 | --- | --- | --- | --- |
 | Preferences, agenda | `%APPDATA%\Nobi\` | `~/Library/Application Support/Nobi/` | `~/.config/nobi/` |
 | History | `%LOCALAPPDATA%\Nobi\audit.jsonl` (+ `audit.1.jsonl`) | `~/Library/Application Support/Nobi/audit.jsonl` | `~/.local/share/nobi/audit.jsonl` |
+| MCP servers as you allowed them | `%LOCALAPPDATA%\Nobi\mcp-servers.json` | `~/Library/Application Support/Nobi/mcp-servers.json` | `~/.local/share/nobi/mcp-servers.json` |
 | Log | `%LOCALAPPDATA%\Nobi\nobi.log` | `~/Library/Application Support/Nobi/nobi.log` | `~/.local/share/nobi/nobi.log` |
 | Relay | `%LOCALAPPDATA%\Nobi\bin\nobi-hook.exe` | `~/Library/Application Support/Nobi/bin/nobi-hook` | `~/.local/share/nobi/bin/nobi-hook` |
 | Claude Code hooks | `%USERPROFILE%\.claude\settings.json` | `~/.claude/settings.json` | `~/.claude/settings.json` |

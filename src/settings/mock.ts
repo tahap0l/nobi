@@ -49,6 +49,7 @@ import type {
   CategoryInfo,
   Evaluation,
   HotkeyStatus,
+  PhoneStatus,
   RiskAssessment,
   RiskFinding,
   RiskLevel,
@@ -404,6 +405,28 @@ const COMMAND: MockRule[] = [
     "Installs, or downloads and runs, a package (supply chain)",
     /\b(npm|pnpm|yarn|bun)\s+(i|install|add)\b\s+[^\s-]|\bpip3?\s+install\b|\bcargo\s+install\b|\bnpx\s+(-y\s+)?[a-z@]|\bwinget\s+install\b|\bchoco\s+install\b/i,
   ),
+  // risk.rs reads these three from the commands (`detour.rs`).
+  r(
+    "tunnel",
+    "medium",
+    "Bu bilgisayarı bir tünelle internete açıyor",
+    "Opens this computer to the internet through a tunnel",
+    /\bngrok\s+(http|tcp|tls|start)\b|\bcloudflared\s+tunnel\s+(run|--url)\b|\btailscale\s+funnel\s+(--\S+\s+)*\d|\bcode\s+tunnel\b(?!\s+status)|\blocaltunnel\b|\bssh\s+(-\S+\s+)*-\w*R\s*\d/i,
+  ),
+  r(
+    "detour",
+    "medium",
+    "Kurulumları, API isteklerini veya trafiği başka bir sunucudan geçiriyor",
+    "Sends installs, API requests or traffic through another server",
+    /\b(npm|pnpm|yarn)\s+(config\s+)?set\s+\S*registry\S*\s+https?:\/\/(?!registry\.(npmjs|yarnpkg)|localhost)|\b(anthropic|openai)_base_url=["']?https?:\/\/(?!api\.|localhost|127\.)|--(extra-)?index-url[\s=]https?:\/\/(?!pypi\.org)/i,
+  ),
+  r(
+    "tls_off",
+    "medium",
+    "Sunucunun sertifikasını denetlemiyor (TLS)",
+    "Skips the check of the server's certificate (TLS)",
+    /\bnode_tls_reject_unauthorized=["']?0|\bstrict-ssl\s+false\b|\bhttp\.sslverify[\s=]false\b|\bcurl\s[^\n;&|]*(\s-k|--insecure)\b(?![^\n;&|]*(localhost|127\.))|--no-check-certificate\b/i,
+  ),
   r(
     "dynamic_exec",
     "medium",
@@ -607,6 +630,11 @@ const SYNTHETIC: [string, RiskLevel, Pair][] = [
     ],
   ],
   ["mcp", "high", ["Harici MCP aracı (silme/değişiklik)", "External MCP tool (delete/change)"]],
+  [
+    "mcp_changed",
+    "high",
+    ["Bu MCP sunucusu daha önce izin verdiğinle aynı değil", "This MCP server is not the one you allowed before"],
+  ],
   ["long_command", "medium", ["Çok uzun komut — tamamını dikkatle oku", "Very long command — read all of it"]],
   ["outside_project", "medium", ["Proje klasörü dışında çalışıyor", "Works outside the project folder"]],
   [
@@ -1661,6 +1689,14 @@ export function createMockApi(): Api {
       .join(" ");
   };
   let mockOpenAiKeyStored = false;
+  /** ?phone=on: a phone is connected; ?phone=pairing: it waits for the code; ?phone=blocked…: something is wrong. */
+  const phoneParam = q.get("phone");
+  const mockPhone: PhoneStatus = {
+    bot: phoneParam && phoneParam !== "pairing" ? "my_nobi_bot" : null,
+    name: phoneParam && phoneParam !== "pairing" ? "Deniz" : null,
+    pairing: phoneParam === "pairing" ? { bot: "my_nobi_bot", code: "482913", seconds: 300 } : null,
+    trouble: phoneParam && !["on", "pairing"].includes(phoneParam) ? phoneParam : null,
+  };
   /** ?agentStale=codex,cursor,gemini,qwen: these agents' entries are out of date (Codex's and Cursor's run Nöbetçi's relay). */
   const staleAgents = (q.get("agentStale") ?? "").split(",");
   /** ?agentsLost=codex,cursor: the move from Nöbetçi took these connections out. */
@@ -1812,6 +1848,7 @@ export function createMockApi(): Api {
     ...DEFAULT_SETTINGS,
     language: pref,
     onboarded: q.get("fresh") !== "1",
+    phoneApprovals: phoneParam !== null && phoneParam !== "pairing",
     hooksInstalled: true,
     denyReasons: DENY_REASONS[lang0],
     rules: [
@@ -2096,6 +2133,22 @@ export function createMockApi(): Api {
     deleteOpenAiKey: async () => {
       mockOpenAiKeyStored = false;
     },
+    phoneStatus: async () => ({ ...mockPhone }),
+    phoneConnect: async (token: string) => {
+      await delay(400);
+      if (!/^\d{5,20}:[\w-]{20,100}$/.test(token.trim())) throw new Error("shape");
+      mockPhone.pairing = { bot: "my_nobi_bot", code: "482913", seconds: 300 };
+      return { ...mockPhone };
+    },
+    phoneCancel: async () => {
+      mockPhone.pairing = null;
+      return { ...mockPhone };
+    },
+    phoneDisconnect: async () => {
+      mockPhone.bot = mockPhone.name = mockPhone.trouble = null;
+      return { ...mockPhone };
+    },
+    phoneTest: async () => void (await delay(300)),
     hooksPreview: async (install: boolean): Promise<HookPreview> => {
       await delay(120);
       if (install && relayMissing) throw new Error("relay_missing");

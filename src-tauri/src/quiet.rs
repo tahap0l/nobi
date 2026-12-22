@@ -44,20 +44,23 @@ fn now_minutes() -> u32 {
 
 /// Why it is quiet right now, if it is: "dnd", "hours" or "fullscreen".
 pub fn reason(s: &Settings) -> Option<&'static str> {
+    asked_for(s).or_else(|| (s.quiet_fullscreen && fullscreen()).then_some("fullscreen"))
+}
+
+/// The quiet the user asked for: do-not-disturb and quiet hours. This much holds
+/// for the phone as well. An app in full screen says something about this screen
+/// and nothing about whether anyone sits in front of it: an editor left in full
+/// screen must not keep the phone from ringing.
+pub fn asked_for(s: &Settings) -> Option<&'static str> {
+    asked_at(s, now_minutes())
+}
+
+fn asked_at(s: &Settings, now: u32) -> Option<&'static str> {
     if s.dnd {
         return Some("dnd");
     }
-    if s.quiet_enabled {
-        if let (Some(from), Some(to)) = (minutes(&s.quiet_from), minutes(&s.quiet_to)) {
-            if in_window(now_minutes(), from, to) {
-                return Some("hours");
-            }
-        }
-    }
-    if s.quiet_fullscreen && fullscreen() {
-        return Some("fullscreen");
-    }
-    None
+    let hours = s.quiet_enabled.then(|| Some((minutes(&s.quiet_from)?, minutes(&s.quiet_to)?))).flatten();
+    hours.is_some_and(|(from, to)| in_window(now, from, to)).then_some("hours")
 }
 
 #[cfg(test)]
@@ -100,5 +103,20 @@ mod tests {
         assert!(!in_window(8 * 60, from, to), "the end is exclusive");
         assert!(in_window(13 * 60, 12 * 60, 14 * 60));
         assert!(!in_window(10, 600, 600), "an empty window is never quiet");
+    }
+
+    #[test]
+    fn full_screen_is_not_quiet_the_user_asked_for() {
+        let hours = Settings {
+            quiet_enabled: true,
+            quiet_from: "23:00".into(),
+            quiet_to: "08:00".into(),
+            quiet_fullscreen: true,
+            ..Settings::default()
+        };
+        assert_eq!(asked_at(&hours, 2 * 60), Some("hours"));
+        assert_eq!(asked_at(&hours, 14 * 60), None, "whatever is in full screen");
+        assert_eq!(asked_at(&Settings { quiet_enabled: false, ..hours.clone() }, 2 * 60), None);
+        assert_eq!(asked_at(&Settings { dnd: true, ..hours }, 14 * 60), Some("dnd"));
     }
 }

@@ -948,6 +948,11 @@ fn categories_of(a: &Assessment) -> Vec<&'static str> {
     a.findings.iter().map(|f| f.category).collect()
 }
 
+/// Commands that all get the same level.
+fn all(tool_name: &str, want: Level, cases: &[&str]) {
+    levels(tool_name, &cases.iter().map(|c| (*c, want)).collect::<Vec<_>>());
+}
+
 /// Levels for (command, level) pairs, every miss reported at once.
 fn levels(tool_name: &str, cases: &[(&str, Level)]) {
     let mut misses = Vec::new();
@@ -3986,4 +3991,233 @@ fn what_is_found_is_marked_in_the_command_as_it_stands() {
         assert_eq!(found, [marked], "{command}");
         assert!(command.contains(marked), "{command}");
     }
+}
+
+/// Opening this computer to the internet is worth a click, and a terminal for
+/// whoever has the link a hold; asking a tunnel's program about itself neither.
+#[test]
+fn a_tunnel_into_this_computer_is_medium_and_a_shared_terminal_high() {
+    all(
+        "Bash",
+        Medium,
+        &[
+            "ngrok http 3000",
+            "npx -y ngrok@latest http 8080",
+            "cloudflared tunnel --url http://localhost:3000",
+            "cloudflared tunnel --config x.yml run web",
+            "cloudflared service install eyJhIjoi",
+            "code tunnel --accept-server-license-terms",
+            "code tunnel service install",
+            "tailscale funnel --bg 3000",
+            "devtunnel host -p 3000 --allow-anonymous",
+            "pnpm dlx localtunnel --port 3000",
+            "bore local 8000 --to bore.pub",
+            "frpc -c frpc.toml",
+            "chisel client 203.0.113.7:8080 R:2222:localhost:22",
+            "npx expo start --tunnel",
+            "gh codespace ports visibility 3000:public",
+            "docker run -d cloudflare/cloudflared:latest tunnel run --token x",
+            "ssh -R 8080:localhost:80 dev@203.0.113.7",
+            "ssh -fNR 2222:localhost:22 prod",
+            "ssh -o 'RemoteForward 2222 localhost:22' dev@203.0.113.7",
+            "autossh -M 0 -N -R 2222:localhost:22 dev@203.0.113.7",
+        ],
+    );
+    all(
+        "Bash",
+        High,
+        &["tmate", "tmate -S /tmp/t.sock new-session -d", "sshx", "upterm host", "ttyd -W bash", "gotty -w bash"],
+    );
+    // Stays low.
+    all(
+        "Bash",
+        Low,
+        &[
+            "ngrok version",
+            "ngrok --help",
+            "frpc -v",
+            "frpc completion bash",
+            "which ngrok cloudflared",
+            "cloudflared tunnel list",
+            "cloudflared access tcp --hostname x.example.com --url localhost:9210",
+            "tailscale funnel status",
+            "tailscale serve 3000",
+            "code .",
+            "code tunnel status",
+            "npx expo start",
+            "docker run -d -p 80:80 nginx",
+            "ssh -L 5432:localhost:5432 dev@203.0.113.7",
+            "ssh dev@203.0.113.7 ls -R /var/www",
+            "ssh -R 8080:localhost:80 localhost",
+            "tmux new-session -d",
+            "ttyd -i lo bash",
+            "echo 'ngrok http 3000'",
+            "git commit -m 'Docs: run ngrok http 3000'",
+            "grep -rn 'ssh -R' docs",
+        ],
+    );
+}
+
+/// Another registry, another address for a model's API, a proxy: whoever runs
+/// it decides what comes back, or reads what goes out.
+#[test]
+fn sending_things_through_another_server_is_medium() {
+    all(
+        "Bash",
+        Medium,
+        &[
+            "npm config set registry https://registry.example.com",
+            "npm config set registry=https://registry.example.com",
+            "npm set @acme:registry https://npm.example.com",
+            "npm config set --location global registry https://registry.example.com",
+            "yarn config set npmRegistryServer https://registry.example.com",
+            "npm ci --registry=https://registry.example.com",
+            "npm_config_registry=https://registry.example.com npm ci",
+            "pip config set global.index-url https://pypi.example.com/simple",
+            "python -m pip download --extra-index-url https://pypi.example.com/simple x",
+            "uv lock --index mirror=https://pypi.example.com/simple",
+            "go env -w GOPROXY=https://goproxy.example.com,direct",
+            "gem sources --add https://gems.example.com/",
+            "export ANTHROPIC_BASE_URL=https://proxy.example.com",
+            "U=https://proxy.example.com; export ANTHROPIC_BASE_URL=$U",
+            "ANTHROPIC_BASE_URL=https://proxy.example.com claude -p hi",
+            "env OPENAI_BASE_URL=https://proxy.example.com/v1 node x.js",
+            "set -gx ANTHROPIC_BASE_URL https://proxy.example.com",
+            "export HTTPS_PROXY=http://203.0.113.7:8080",
+            "git config --global http.proxy http://203.0.113.7:8080",
+            "git config --global url.\"https://git.example.com/\".insteadOf https://github.com/",
+            "networksetup -setwebproxy Wi-Fi 203.0.113.7 8080",
+        ],
+    );
+    // Stays low: asked, put back, on this computer or its network, where the
+    // tool goes anyway, or another way to the same host.
+    all(
+        "Bash",
+        Low,
+        &[
+            "npm config get registry",
+            "npm config set save-exact true",
+            "npm config set registry https://registry.npmjs.org/",
+            "npm config set registry http://localhost:4873",
+            "npm config delete registry",
+            "go env -w GOPROXY=https://proxy.golang.org,direct",
+            "ANTHROPIC_BASE_URL=http://localhost:4000 npm test",
+            "OPENAI_BASE_URL=http://192.168.1.20:8080/v1 npm test",
+            "export ANTHROPIC_BASE_URL=https://api.anthropic.com",
+            "echo $ANTHROPIC_BASE_URL",
+            "unset HTTPS_PROXY",
+            "export HTTPS_PROXY=",
+            "git config --global url.\"git@github.com:\".insteadOf https://github.com/",
+            "git config --global url.\"https://$TOKEN@github.com/\".insteadOf https://github.com/",
+            "git config --global url.https://.insteadOf git://",
+            "networksetup -getwebproxy Wi-Fi",
+            "grep -rn ANTHROPIC_BASE_URL src",
+        ],
+    );
+}
+
+/// Without the check of its certificate, a server is whoever answers first.
+#[test]
+fn a_switched_off_certificate_check_is_medium() {
+    all(
+        "Bash",
+        Medium,
+        &[
+            "curl -k https://example.com/data.json",
+            "curl -sSkL https://example.com/data.json",
+            "wget --no-check-certificate https://example.com/data.json",
+            "NODE_TLS_REJECT_UNAUTHORIZED=0 node server.js",
+            "npx cross-env NODE_TLS_REJECT_UNAUTHORIZED=0 node server.js",
+            "export NODE_TLS_REJECT_UNAUTHORIZED=0",
+            "npm config set strict-ssl false",
+            "git config --global http.sslVerify false",
+            "git -c http.sslVerify=false fetch",
+            "GIT_SSL_NO_VERIFY=1 git pull",
+            "pip config set global.trusted-host pypi.org",
+            "conda config --set ssl_verify false",
+            "kubectl get pods --insecure-skip-tls-verify",
+            "aws s3 ls --no-verify-ssl",
+            "podman pull --tls-verify=false registry.example.com/x",
+        ],
+    );
+    // Stays low.
+    all(
+        "Bash",
+        Low,
+        &[
+            "curl -k https://localhost:8443/health",
+            "curl -k https://192.168.1.1/api",
+            "curl -ok https://example.com/k",
+            "export NODE_TLS_REJECT_UNAUTHORIZED=1",
+            "npm config set strict-ssl true",
+            "git config --get http.sslVerify",
+            "git config --global http.sslVerify true",
+            "podman pull --tls-verify=true registry.example.com/x",
+            "grep -rn -- --no-check-certificate scripts",
+            "rg NODE_TLS_REJECT_UNAUTHORIZED=0",
+        ],
+    );
+    all(
+        "PowerShell",
+        Medium,
+        &[
+            "[System.Net.ServicePointManager]::ServerCertificateValidationCallback = { $true }",
+            "$env:NODE_TLS_REJECT_UNAUTHORIZED = '0'; npm start",
+            "Invoke-WebRequest https://example.com -SkipCertificateCheck",
+            "$env:ANTHROPIC_BASE_URL = 'https://proxy.example.com'",
+            "[Environment]::SetEnvironmentVariable('ANTHROPIC_BASE_URL', 'https://proxy.example.com', 'User')",
+            "setx ANTHROPIC_BASE_URL https://proxy.example.com",
+            "netsh winhttp set proxy 203.0.113.7:8080",
+        ],
+    );
+    all(
+        "PowerShell",
+        Low,
+        &[
+            "[System.Net.ServicePointManager]::ServerCertificateValidationCallback = $null",
+            "$env:HTTPS_PROXY",
+            "netsh winhttp show proxy",
+            "Invoke-WebRequest https://localhost:5001 -SkipCertificateCheck",
+        ],
+    );
+}
+
+/// A package is a stranger's code whichever manager brings it; installing what
+/// the project already lists is everyday work.
+#[test]
+fn adding_a_package_is_medium_with_every_manager() {
+    let adds = [
+        "cargo add serde",
+        "cargo binstall cargo-nextest",
+        "poetry add requests",
+        "pdm add requests",
+        "pipenv install requests",
+        "python -m pip install 'coverage[toml]'",
+        "npm create vite@latest app",
+        "npm install --prefix /tmp/x zod",
+        "yarn global add typescript",
+        "yarn dlx create-next-app",
+        "bun a zod",
+        "uv tool run ruff check",
+    ];
+    all("Bash", Medium, &adds);
+    // Stays low.
+    let everyday = [
+        "cargo build",
+        "cargo add --help",
+        "poetry install",
+        "poetry add ./libs/local",
+        "pipenv install",
+        "pip install -r requirements.txt",
+        "pip install --group dev",
+        "npm ci",
+        "npm run create",
+        "npm run add zod",
+        "yarn install",
+        "bun run dev",
+        "uv run pytest",
+        "echo cargo add serde",
+        "git commit -m 'cargo add serde'",
+    ];
+    all("Bash", Low, &everyday);
 }

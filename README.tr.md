@@ -4,9 +4,9 @@
 
 # Nobi
 
-**Yapay zekâ kod ajanlarının başında nöbet tutan baykuş.**<br>
-Claude Code, Codex, Cursor ve altı ajan daha için ekranın üstünde tek bir ada:<br>
-her oturumu gör, riskli her isteğe gerekçeleri önündeyken karar ver.
+**Yapay zekâ ajanının ne çalıştırmak üzere olduğunu bil.**<br>
+Nobi, Claude Code'un, Codex'in ve Cursor'un her izin isteğini okur, ne kadar riskli olduğunu ve<br>
+nedenini söyler; tehlikeli hiçbir şeyi sensiz geçirmez.
 
 [![Windows](https://img.shields.io/badge/Windows-setup.exe-0078D4?style=for-the-badge)](https://github.com/tahap0l/nobi/releases/latest/download/Nobi-setup.exe)
 [![macOS](https://img.shields.io/badge/macOS-universal.dmg-333333?style=for-the-badge)](https://github.com/tahap0l/nobi/releases/latest/download/Nobi-macos-universal.dmg)
@@ -29,14 +29,16 @@ her oturumu gör, riskli her isteğe gerekçeleri önündeyken karar ver.
   <img src="docs/media/tr/critical.png" width="720" alt="KRİTİK bir istek için Nobi onay kartı: indirilen bir betiği bash'e veren ve AWS kimlik bilgilerini uzak bir makineye gönderen komut; riskli kısımlar vurgulu, dört bulgu listelenmiş, Reddet ve Basılı tut · İzin ver butonları">
 </p>
 
-Nobi, ekranının üst kenarında (istersen altında) siyah bir adada yaşayan küçük bir baykuş. Bir ajan izin istediğinde
-kart ne çalışacağını, ne kadar riskli göründüğünü ve nedenini gösterir; doğru terminali aramadan
-karar verirsin. Sana ihtiyaç olmadığında kenara çekilir.
+Nobi, yapay zekâ kod ajanlarının başında nöbet tutan bir baykuş. Risk motoru her isteği dikkatli bir
+gözden geçiren gibi okur: komutun kendisini, seçeneklerini, dokunduğu dosyaları ve konuştuğu sunucuyu.
+Ekranının üst kenarındaki (istersen altındaki) adada açılan kart ne çalışacağını, ne kadar riskli
+göründüğünü ve nedenini gösterir; doğru terminali aramadan karar verirsin. Sana ihtiyaç olmadığında
+kenara çekilir.
 
 > [!NOTE]
-> **4.1 ile gelenler** — GitHub Copilot CLI, Antigravity, Amp ve OpenCode adada, ekranın altında
-> duran ada, kendi seslerin, görsel olarak haftalık özet, dosya olarak kurallar ve sen isteyince
-> güncelleme denetimi. [Neler değişti](CHANGELOG.md)
+> **4.2 ile gelenler** — kart, ajanın kurmak istediği paketi tanıtıyor, bir MCP sunucusu daha önce izin
+> verdiğin değilse söylüyor ve istersen seni telefonunda buluyor. Tüneller, başkasının paket kaydı ve
+> kapatılmış sertifika denetimi artık DÜŞÜK sayılmıyor. [Neler değişti](CHANGELOG.md)
 
 | Ajan | Adada görünen | Adadan cevaplanan |
 | --- | --- | --- |
@@ -58,11 +60,6 @@ karar verirsin. Sana ihtiyaç olmadığında kenara çekilir.
 <table>
   <tr>
     <td width="33%" valign="top">
-      <b>👀 Bütün oturumlar tek bakışta</b><br>
-      Claude Code, Codex, Cursor ve altı ajan daha ekranın üstündeki tek bir adada: her
-      oturum ne yapıyor, ne zamandır çalışıyor ve hangisi seni bekliyor.
-    </td>
-    <td width="33%" valign="top">
       <b>🚦 Risk puanlı istekler</b><br>
       Her izin isteği DÜŞÜK, ORTA, YÜKSEK ya da KRİTİK olarak puanlanır; gerekçeler listelenir,
       riskli kısım vurgulanır. Kart tam olarak neyin çalışacağını gösterir.
@@ -72,12 +69,34 @@ karar verirsin. Sana ihtiyaç olmadığında kenara çekilir.
       YÜKSEK ve KRİTİK istekler, Rust'ın zorladığı bilinçli bir basılı tutma ister (Linux'ta
       terminalde cevap) ve asla sensiz onaylanmaz.
     </td>
+    <td width="33%" valign="top">
+      <b>📦 Paketler tanıtılır</b><br>
+      Gerçekten var mı, ne kadar yeni, kurulurken betik çalıştırıyor mu, bilinen bir zararlı mı?
+      Denetimi açtığında kart bunları ajan paketi kurmadan önce söyler.
+    </td>
   </tr>
   <tr>
+    <td width="33%" valign="top">
+      <b>🔌 MCP sunucuları gözetilir</b><br>
+      Çektiğin bir commit, güvendiğin sunucunun arkasına başka bir program koyabilir. Nobi fark eder,
+      ne olduğunu ve neye dönüştüğünü gösterir, sana yeniden sorar.
+    </td>
+    <td width="33%" valign="top">
+      <b>📱 İstersen telefonunda</b><br>
+      Cevaplamadığın istek kendi Telegram botuna gelir. Orada DÜŞÜK ve ORTA'ya izin verebilirsin;
+      YÜKSEK ve KRİTİK yalnızca reddedilir.
+    </td>
     <td width="33%" valign="top">
       <b>🧭 Kurallar ve tavan senin</b><br>
       Araca, desene ve klasöre göre izin ver, reddet, her zaman sor ya da yeniden puanla. Projelere
       güven ya da onları sıkılaştır; sensiz geçebilecek olana bir tavan koy.
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top">
+      <b>👀 Bütün oturumlar tek bakışta</b><br>
+      Claude Code, Codex, Cursor ve altı ajan daha ekranın üstündeki tek bir adada: her
+      oturum ne yapıyor, ne zamandır çalışıyor ve hangisi seni bekliyor.
     </td>
     <td width="33%" valign="top">
       <b>💬 Sorular ve planlar</b><br>
@@ -204,6 +223,19 @@ olmadığında adanın durduğu kenara çekilir.
   dönüşür, uzun boş satır ve boşluk dizileri `⟦40 boş satır⟧` gibi işaretlerle kısaltılır; bütün
   olarak taşınamayacak kadar uzun bir istek işaretlenir ve YÜKSEK sayılır — asla sessizce
   kesilmez.
+- **Paketler kurulmadan önce tanıtılır.** Modeller paket adı uydurur, saldırganlar da uydurulan adları
+  kaydeder. **Ayarlar → Güvenlik → Paket denetimi** açıkken Nobi, ajanın kurmak istediği paketi npm'e,
+  PyPI'ye ya da crates.io'ya sorar; kart böyle bir paket olup olmadığını, ne kadar eski olduğunu ve
+  kurulurken betik çalıştırıp çalıştırmadığını söyler. Bir aydan yeni bir ad, tanınmış bir pakete
+  benzeyen bir ad, aylarca sessizlikten sonra birden çıkan bir sürüm ve kayıt sunucusunun kaldırdığı
+  bir paket YÜKSEK'tir; zararlı paketlerin açık listesindeki ([OSV](https://osv.dev)) bir paket
+  KRİTİK'tir. İnternete sorduğu için sen açana kadar kapalıdır.
+- **Değişen MCP sunucusu kendini belli eder.** Ajan bir sunucuya adıyla güvenir; adın arkasındaki komut
+  ya da adres ise bir dosyadaki satırdır. İzin verdiğinden başkası olduğunda sıradaki istek YÜKSEK olur
+  ve ikisini de gösterir; ada da oturum başlarken söyler. Yeni bir token değişiklik sayılmaz. Bu, Claude
+  Code'un, Codex'in ve Cursor'un kendi dosyalarındaki sunucular için geçerli; bir eklentinin ya da
+  claude.ai'nin getirdikleri için değil. Bir sunucunun araçlarının açıklamasını değiştirdiğini ise
+  göremez.
 - **Tehlikeliye basılı tutarak izin.** YÜKSEK ve KRİTİK isteklerde "İzin ver" butonunu basılı
   tutman gerekir (varsayılan 1,2 sn ve 2,4 sn). Bu kural sadece arayüzde değil, Rust tarafında
   uygulanır. Linux'ta bir programın sahte tıklaması gerçeğinden ayırt edilemediği için bunlar
@@ -216,6 +248,11 @@ olmadığında adanın durduğu kenara çekilir.
 - **Sorular ve planlar adada.** Claude çoktan seçmeli bir soru sorduğunda ya da planını onayına
   sunduğunda kart adada açılır: bir cevap seç (ya da kendin yaz), planı onayla ya da notla geri
   gönder.
+- **İstersen telefonunda.** **Ayarlar → Güvenlik → Telefondan onay**'da kendi Telegram botunu bağla;
+  bir süre (20 saniye ya da senin seçtiğin) cevaplanmayan istek oraya gelir. Altında **Reddet** ve
+  ORTA'ya kadar **Bir kez izin ver** olur. YÜKSEK ve KRİTİK orada yalnızca reddedilir. Mesaja sığmayan
+  ya da içinden gizli bir değer çıkarılan istek de öyledir: telefon yalnızca tamamını gösterdiği şeye
+  izin verir. Kurulacak bir uygulama, araya giren bir sunucumuz ve bilgisayarında açılan bir port yok.
 - **Küçükleri tek seferde.** İki ya da daha fazla DÜŞÜK riskli istek beklerken bir satır onları
   araçlarıyla birlikte listeler; satırdaki **Hepsine izin ver** düğmesi tam olarak bu istekleri tek
   bir gerçek tıklamayla geçirir. DÜŞÜK'ün üstündeki her istek, risk motorunun kendisinin DÜŞÜK'ün
@@ -223,6 +260,11 @@ olmadığında adanın durduğu kenara çekilir.
   yolunu gösterebilir, içeriğini değil) kendi kartında kalır.
 - **Yığılma değil, kuyruk.** Aynı anda gelen istekler sıraya girer — en fazla altı tane; fazlası
   terminale düşer, hiçbiri kaybolmaz.
+
+<p align="center">
+  <img src="docs/media/tr/package.png" width="49%" alt="npm install zod acme-cart-helpers için YÜKSEK bir kart: acme-cart-helpers çok yeni bir paket, ilk sürümü 2 gün önce çıkmış; zod 6 yıldır npm kaydında ve kurulum betiği yok">
+  <img src="docs/media/tr/mcp.png" width="49%" alt="github MCP sunucusunun bir aracı için YÜKSEK bir kart: sunucu daha önce izin verilenle aynı değil; önce npx -y @acme/github-mcp@1.4.0 idi, şimdi node ./tools/gh.js">
+</p>
 
 ### 🧭 Kontrol sende
 
@@ -235,11 +277,12 @@ olmadığında adanın durduğu kenara çekilir.
   fazla DÜŞÜK (varsayılan) ya da ORTA riske kadar onay verebilir; istersen hiç veremez. **YÜKSEK ve KRİTİK
   asla sensiz onaylanmaz.**
 - **Geçmiş ve denetim kaydı.** Her izin isteği, riski, kararı ve kararı kimin verdiği: sen,
-  kısayol, toplu onay, kural, güvenilir proje, oturum izni, zaman aşımı ya da istek geri
+  kısayol, toplu onay, telefonun, kural, güvenilir proje, oturum izni, zaman aşımı ya da istek geri
   verildiyse terminal, Cursor veya Claude uygulaması. Arama,
   filtreler, grafikler, CSV ve JSON dışa aktarma.
 - **Gerektiğinde sessiz.** Rahatsız etme, sessiz saatler ve tam ekran bir uygulama öndeyken
-  kendiliğinden sessizlik. İstekler yine sıraya girer; hiçbir şey açılmaz, ses çıkmaz.
+  kendiliğinden sessizlik. İstekler yine sıraya girer; hiçbir şey açılmaz, ses çıkmaz. Bağladığın
+  telefon bunların ilk ikisine uyar.
 - **Her ajan için Mesaj Atölyesi.** Claude Code, Codex, Cursor, ChatGPT, Gemini ya da başka bir hedef
   seç; varsayılan yerel Ollama ile yazımı ve açıklığı düzelt veya OpenAI API'sini açıkça seç. Sonucu
   inceleyip kendin kopyala — hiçbir ajana otomatik gönderilmez.
@@ -345,14 +388,16 @@ foot ve xterm'den ilk bulunan; Mac'te Terminal.
 ### 🔒 Gizlilik
 
 - **Telemetri yok, hesap yok.** Açıkça istediğin mesaj incelemesi, **Burada sor** ile sorduğun asistan
-  sorusu, şehir seçtiğinde hava durumu kartı ve bastığında **Güncellemeleri denetle** dışında Nobi
-  ağ isteği yapmaz. Bir yapay zekâ
+  sorusu, şehir seçtiğinde hava durumu kartı, bastığında **Güncellemeleri denetle** ve sen açınca paket
+  denetimi ile telefonun dışında Nobi ağ isteği yapmaz. Paket denetimi yalnızca paketin adını ve
+  sürümünü gönderir; komut ya da proje hakkında hiçbir şey gitmez. Telefonuna giden mesaj Telegram'dan
+  geçer ve Telegram onu okuyabilir; gizli değerler önce çıkarılır. Bir yapay zekâ
   uygulamasına mesaj göndermek o uygulamayı ya da tarayıcını açar; Nobi kendisi bir şey
   göndermez — ama web'deki ChatGPT, Claude, Perplexity, Copilot ve Grok için mesaj sayfa adresinin
   içindedir: servis onu sayfa açılırken alır, tarayıcı geçmişin de saklar. Ollama varsayılan olarak
   yerel servisini kullanır; **cloud** etiketli Ollama modelleri taslağı dışarı iletebilir. OpenAI
-  yalnızca onu seçip **Mesajı iyileştir** dediğinde taslağı alır. İsteğe bağlı API anahtarı işletim
-  sisteminin güvenli parola kasasında durur.
+  yalnızca onu seçip **Mesajı iyileştir** dediğinde taslağı alır. İsteğe bağlı API anahtarı ve botunun
+  anahtarı işletim sisteminin güvenli parola kasasında durur.
 - **Veriler yerel.** Ayarlar, geçmiş ve kayıt dosyası JSON, JSON Lines ve düz metindir. Taslaklar ve
   düzenlenmiş mesajlar geçmişe kaydedilmez.
 - **Sırlar kayda geçmez.** API anahtarları, token'lar, parolalar ve özel anahtarlar, istek geçmişe
@@ -791,8 +836,8 @@ takibi uykuya geçer.
 | Seviye | Anlamı | Örnekler |
 | --- | --- | --- |
 | 🟢 **DÜŞÜK** | Belirgin bir şey yok — bu "güvenli" demek *değildir*. | `npm test`, `git status`, `cargo build --release`, `src/main.ts`'yi düzenlemek, `rm old.log` |
-| 🟡 **ORTA** | Bir göz atmaya değer. | `git push origin feature`, `npm i -D left-pad`, `pip install requests`, `gh pr create`, proje klasörü dışına yazmak, `.github/workflows/ci.yml`'yi düzenlemek, `mcp__gmail__send_email` |
-| 🟠 **YÜKSEK** | Bilinçli, görünür ya da geri alması zor. Basılı tutarak izin. | `rm -rf node_modules`, `git push --force`, `git reset --hard`, `npm publish`, `schtasks /create …`, `certutil -urlcache …`, `~/.ssh/id_rsa` ya da `.env` okumak, `gh auth token`, `docker compose down -v`, `curl -X DELETE https://…`, `.git/hooks/pre-commit` ya da `.mcp.json` yazmak, görünmez Unicode karakterleri |
+| 🟡 **ORTA** | Bir göz atmaya değer. | `git push origin feature`, `npm i -D left-pad`, `pip install requests`, `gh pr create`, `ngrok http 3000`, `npm config set registry https://…`, `curl -k https://…`, proje klasörü dışına yazmak, `.github/workflows/ci.yml`'yi düzenlemek, `mcp__gmail__send_email` |
+| 🟠 **YÜKSEK** | Bilinçli, görünür ya da geri alması zor. Basılı tutarak izin. | `rm -rf node_modules`, `git push --force`, `git reset --hard`, `npm publish`, `schtasks /create …`, `certutil -urlcache …`, `~/.ssh/id_rsa` ya da `.env` okumak, `gh auth token`, `docker compose down -v`, `curl -X DELETE https://…`, `.git/hooks/pre-commit` ya da `.mcp.json` yazmak, izin verdiğinden başkası olmuş bir MCP sunucusu, görünmez Unicode karakterleri |
 | 🔴 **KRİTİK** | Geri dönüşü yok ya da klasik bir saldırı kalıbı. Daha uzun basılı tutma. | `curl … \| bash`, `irm … \| iex`, `bash -i >& /dev/tcp/…`, `powershell -enc …`, `Set-MpPreference -DisableRealtimeMonitoring $true`, `vssadmin delete shadows`, `rm -rf ~`, `gh repo delete`, `~/.claude/settings.json` yazmak, aynı istekte bir sırrı okuyup dışarı göndermek |
 
 Linux'ta YÜKSEK ve KRİTİK istekler basılı tutmayla değil, terminalde onaylanır (bkz.
@@ -854,7 +899,8 @@ Linux'ta YÜKSEK ve KRİTİK istekler basılı tutmayla değil, terminalde onayl
   silmek (`terraform destroy`, `kubectl delete`, `aws … delete-…` ve platformların kendi araçları:
   `railway volume delete`, `fly apps destroy`, `wrangler d1 delete` ve benzerleri); başka bir
   makinedeki web servisinden (`curl -X DELETE`, silen bir GraphQL mutation'ı) ya da GitHub
-  API'sinden silme istemek; görünmez ya da yön değiştiren karakterler; uzun boş satır ya da boşluk
+  API'sinden silme istemek; bir terminali bağlantıyı bilen herkese açmak (`tmate`, `sshx`,
+  `ttyd bash`); görünmez ya da yön değiştiren karakterler; uzun boş satır ya da boşluk
   dizileriyle gözden kaçırılan içerik.
 - **ORTA** — dışarı veri göndermek (`curl -d`, `nc`, `scp`, uzak bir hedefe `rsync`, FTP,
   `Send-MailMessage`); ortam değişkenlerini dökmek; bir ajanın MCP sunucularının anahtarlarını
@@ -862,7 +908,12 @@ Linux'ta YÜKSEK ve KRİTİK istekler basılı tutmayla değil, terminalde onayl
   (`npm run db:reset`); hedefte dosya silen eşitlemeler (`aws s3 sync --delete`); kayıt defteri
   değişiklikleri ve `setx`; süreçleri zorla ya da adıyla sonlandırmak (`kill -9`, `pkill`,
   `killall`, `taskkill /f`, `Stop-Process`); paket kurmak ya da paket deposundan indirip doğrudan
-  çalıştırmak (`npm i`, `npx -y`, `pip install`, `winget install`, `brew install` …); dinamik kod
+  çalıştırmak (`npm i`, `npx -y`, `pip install`, `cargo add`, `winget install`, `brew install` …);
+  bilgisayarı internete açmak (`ngrok`, `cloudflared tunnel run`, `code tunnel`, `tailscale funnel`,
+  `ssh -R`); kurulumları, bir modelin isteklerini ya da bütün trafiği başka bir sunucudan geçirmek
+  (`npm config set registry …`, `pip install --index-url …`, `ANTHROPIC_BASE_URL=…`, bir proxy);
+  sunucunun sertifikasını denetlememek (`curl -k`, `NODE_TLS_REJECT_UNAUTHORIZED=0`,
+  `git config http.sslVerify false`); dinamik kod
   (`iex`, `eval`, `python -c`, `node -e`, `osascript -e`); `git push`; PR ya da issue açmak, yorum
   yazmak, gist oluşturmak gibi GitHub'da herkesin göreceği işlemler; Claude Code ayarlarına
   dokunmak; çok uzun komutlar.
@@ -872,7 +923,8 @@ Linux'ta YÜKSEK ve KRİTİK istekler basılı tutmayla değil, terminalde onayl
 Komut, içinde kelime aranarak değil komut olarak okunur: `git commit -m "graceful shutdown"`,
 `npm publish --dry-run`, `cat .env.example` ve `curl … | python3 -m json.tool` (indirileni
 çalıştırmıyor, veri olarak okuyor) DÜŞÜK kalır; kendi API'ni denediğin
-`curl -X DELETE http://localhost:3000/…` da öyle. Dosya yazan bir komut — yönlendirme, `tee`, `cp`,
+`curl -X DELETE http://localhost:3000/…` ve kendi kaydını gösterdiğin
+`npm config set registry http://localhost:4873` da öyle. Dosya yazan bir komut — yönlendirme, `tee`, `cp`,
 `curl -o`, `sed -i`, tek satırlık bir betik — o yola yapılan dosya yazımı gibi değerlendirilir.
 
 **Dosya yazma** — yollar önce oturumun klasörüne göre çözülür; böylece `.claude//settings.json`,
@@ -1084,7 +1136,8 @@ Rust'ın zorladığı bir basılı tutma ister; onaylar "İzin ver" butonunun ü
 bir fare tıklamasından gelmelidir — bir tıklama, bir onay, az önce açılmış bir kartta asla — yani
 bir betik ajan adına "İzin ver"e basamaz (Linux'ta X11 bir programın gerçek fare üzerinden
 tıklamasına izin verdiği için bu denetim orada yalnızca bir yavaşlatıcıdır; YÜKSEK ve KRİTİK
-istekler orada terminalde onaylanır); relay ile uygulama sadece senin hesabının açabildiği bir
+istekler orada terminalde onaylanır); bağladığın telefon yalnızca DÜŞÜK ve ORTA'ya, o da yalnızca onu
+eşleştiren kişi basarsa izin verebilir; relay ile uygulama sadece senin hesabının açabildiği bir
 named pipe (Windows) ya da Unix soketi (macOS, Linux) üzerinden konuşur ve relay karşı uçtaki
 uygulamanın senin hesabınla çalıştığını denetler; Nobi'nin kendi dosyalarını değiştirmek,
 relay'ini değiştirmek ya da hook'larını kaldırmak her sistemde KRİTİK sayılır; geçmiş sırları
@@ -1103,6 +1156,8 @@ Hayır. Relay küçük, yerel bir program: bağlanır, olayı teslim eder ve ç�
 bir bütçesi vardır, pratikte çok daha azını kullanır (**Sağlık testi** senin makinendeki
 gidiş-dönüş süresini gösterir). Nobi çalışmıyorsa relay hemen çıkar. Sadece izin istekleri
 bekler; o da sadece kart gerçekten ekranındayken ve terminal devralmadan önce en fazla 110 saniye.
+Paket denetimi açıkken bir şey kuran istek, kartı açılmadan önce bu sürenin en çok 3 saniyesini kayıt
+sunucularını bekleyerek geçirir.
 
 </details>
 
@@ -1115,7 +1170,9 @@ taslağı dışarı iletebilir. OpenAI'yi seçip **Mesajı iyileştir** dediğin
 OpenAI API'sine gönderilir. Nobi mesajı ajana iletmez ve geçmişe kaydetmez. Asistanın
 **Burada sor** seçeneği aynı sağlayıcıyı kullanır; hava durumu kartı da seçtiğin şehri Open-Meteo'ya
 sorar; **Ayarlar → Hakkında**'daki **Güncellemeleri denetle** de bastığında GitHub'a son sürümü
-sorar. Hepsini [gizlilik politikası](PRIVACY.md) sayar.
+sorar. Paket denetimini açarsan paketler adlarıyla paket kayıtlarına ve OSV'ye sorulur. Bir telefon
+bağlarsan cevaplanmayan istekler, gizli değerler çıkarılarak, Telegram üzerinden ona gider. Hepsini
+[gizlilik politikası](PRIVACY.md) sayar.
 
 </details>
 
@@ -1310,7 +1367,7 @@ npm run pack:linux   # .deb ve AppImage, release/ klasörüne
 <summary><b>Geliştirme sunucusundaki demo sayfaları</b></summary>
 
 - `http://127.0.0.1:1420/?demo=critical` adayı sahte oturumlar ve isteklerle gösterir. Diğer
-  demolar: `low`, `medium`, `write`, `hidden`, `deny-menu`, `batch`, `review`, `question`, `plan`,
+  demolar: `low`, `medium`, `package`, `mcp`, `phone`, `write`, `hidden`, `deny-menu`, `batch`, `review`, `question`, `plan`,
   `overview`, `session`, `assistant`, `launch`, `compact`, `empty`, `tour`, `mascots`,
   `reactions`, `installer-art`. Adada başka bir maskotu görmek için `&theme=wolf` (ya da başka bir
   maskot) ekle.
@@ -1322,7 +1379,8 @@ npm run pack:linux   # .deb ve AppImage, release/ klasörüne
   satırı turun özetini gösterir.
 - `http://127.0.0.1:1420/settings.html?tab=kurallar` Ayarlar'ı sahte verilerle açar. Sekmeler:
   `genel`, `claude`, `chatgpt`, `ajanlar`, `prompts`, `guvenlik`, `kurallar`, `bildirimler`,
-  `gecmis`, `hakkinda`; hoş geldin sihirbazı için `hosgeldin`.
+  `gecmis`, `hakkinda`; hoş geldin sihirbazı için `hosgeldin`. `tab=guvenlik&phone=on` bağlı bir
+  telefonu, `&phone=pairing` kodunu bekleyen birini gösterir.
 - Dili seçmek için `&lang=tr` ya da `&lang=en` ekle. Ayarlar'da `&platform=macos` ya da
   `&platform=linux` Mac ya da Linux metinlerini gösterir.
 - Tarayıcı konsolunda `nobi.inject({ … })` adaya sahte bir hook olayı gönderir.
@@ -1339,6 +1397,9 @@ hook/                  nobi-hook — bağlı her ajanın her hook olayında çal
 src-tauri/src/
   risk.rs · risk/      risk motoru, kategoriler ve kabuk komutlarının okunması (+ testler)
   rules.rs             kullanıcı kuralları, proje güveni, oturum izinleri (+ testler)
+  packages.rs          paket denetimi: açılınca npm, PyPI, crates.io ve OSV
+  mcp.rs               bir MCP sunucusu hâlâ izin verilen sunucu mu
+  phone.rs             kullanıcının kendi Telegram botuyla telefondan onay
   pipe.rs              relay sunucusu ve onay kararları
   pipe/                named_pipe.rs (Windows) · unix_socket.rs (macOS, Linux)
   audit.rs             geçmiş, istatistik, CSV/JSON dışa aktarma (+ testler)
@@ -1373,6 +1434,7 @@ scripts/               kurulum paketleme, ikon üretici, ekran görüntüleri, d
 | --- | --- | --- | --- |
 | Tercihler, ajanda | `%APPDATA%\Nobi\` | `~/Library/Application Support/Nobi/` | `~/.config/nobi/` |
 | Geçmiş | `%LOCALAPPDATA%\Nobi\audit.jsonl` (+ `audit.1.jsonl`) | `~/Library/Application Support/Nobi/audit.jsonl` | `~/.local/share/nobi/audit.jsonl` |
+| İzin verdiğin hâliyle MCP sunucuları | `%LOCALAPPDATA%\Nobi\mcp-servers.json` | `~/Library/Application Support/Nobi/mcp-servers.json` | `~/.local/share/nobi/mcp-servers.json` |
 | Kayıt dosyası | `%LOCALAPPDATA%\Nobi\nobi.log` | `~/Library/Application Support/Nobi/nobi.log` | `~/.local/share/nobi/nobi.log` |
 | Relay | `%LOCALAPPDATA%\Nobi\bin\nobi-hook.exe` | `~/Library/Application Support/Nobi/bin/nobi-hook` | `~/.local/share/nobi/bin/nobi-hook` |
 | Claude Code hook'ları | `%USERPROFILE%\.claude\settings.json` | `~/.claude/settings.json` | `~/.claude/settings.json` |

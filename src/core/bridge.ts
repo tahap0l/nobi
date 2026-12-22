@@ -158,10 +158,21 @@ export interface HealthReport {
 
 export type RiskLevel = "low" | "medium" | "high" | "critical";
 
+/** The phone requests may go to: the bot, the person it writes to, or the pairing under way. */
+export interface PhoneStatus {
+  bot: string | null;
+  name: string | null;
+  pairing: { bot: string; code: string; seconds: number } | null;
+  /** What last went wrong with Telegram, as a code. */
+  trouble: string | null;
+}
+
 export interface RiskFinding {
   category: string;
   level: RiskLevel;
   label: string;
+  /** What there is to say about this one request: which package, how old it is. */
+  detail?: string;
   excerpt: string;
 }
 
@@ -522,6 +533,14 @@ export const Bridge = {
   openAiKeyStatus: () => callOrThrow<boolean>("openai_api_key_status"),
   saveOpenAiKey: (apiKey: string) => callOrThrow<void>("set_openai_api_key", { apiKey }),
   deleteOpenAiKey: () => callOrThrow<void>("delete_openai_api_key"),
+
+  // ── The phone (src-tauri/src/phone.rs) ────────────────────────────────────
+  // A refusal is a code: shape, token, busy, blocked, offline, refused, store.
+  phoneStatus: () => callOrThrow<PhoneStatus>("phone_status"),
+  phoneConnect: (token: string) => callOrThrow<PhoneStatus>("phone_connect", { token }),
+  phoneCancel: () => callOrThrow<PhoneStatus>("phone_cancel"),
+  phoneDisconnect: () => callOrThrow<PhoneStatus>("phone_disconnect"),
+  phoneTest: () => callOrThrow<void>("phone_test"),
 
   // ── Permission requests ───────────────────────────────────────────────────
   /**

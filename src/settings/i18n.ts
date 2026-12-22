@@ -143,6 +143,7 @@ const M = {
   "by.user": ["Sen", "You"],
   "by.hotkey": ["Kısayol", "Hotkey"],
   "by.batch": ["Toplu izin (düşük risk)", "Batch (low risk)"],
+  "by.phone": ["Telefondan", "From the phone"],
   "by.rule": ["Kural", "Rule"],
   "by.trusted": ["Güvenilir proje", "Trusted project"],
   "by.session": ["Oturum izni", "Session grant"],
@@ -917,6 +918,94 @@ const M = {
   "guv.guardOff@linux": [
     "Kapalıyken düşük ve orta riskli istekleri başka bir program onaylayabilir. YÜKSEK ve KRİTİK istekler yine yalnızca terminalde onaylanır.",
     "While it's off, another program could approve low and medium risk requests. HIGH and CRITICAL ones are still approved only in the terminal.",
+  ],
+  "guv.pkgTitle": ["Paket denetimi", "Package check"],
+  "guv.pkgDesc": [
+    "Yapay zekâ bazen olmayan paket adları uydurur; saldırganlar da o adları kaydeder. Bu açıkken, ajan bir paket kurmak istediğinde kart paketi tanıtır: gerçekten var mı, ne kadar yeni, kurulurken betik çalıştırıyor mu, bilinen bir zararlı mı.",
+    "AI sometimes makes package names up, and attackers register those names. With this on, the card introduces a package an agent wants to install: whether it exists, how new it is, whether it runs a script while installing, and whether it is known malware.",
+  ],
+  "guv.pkgRow": ["Paketleri kurulmadan önce denetle", "Check packages before they are installed"],
+  "guv.pkgRowHint": [
+    "npm, PyPI ve crates.io paketleri. Kurulum isteğini en çok 3 saniye bekletir.",
+    "For npm, PyPI and crates.io packages. Holds an install request up for 3 seconds at most.",
+  ],
+  "guv.pkgSends": [
+    "Bunun için internete sorulur: paketin adı, komutun zaten soracağı kayda gider (registry.npmjs.org, pypi.org, crates.io), orada bulunanlar adı ve sürümüyle zararlı paketlerin açık listesine (api.osv.dev). Komutun, projen ve bilgisayarın hakkında hiçbir şey gitmez. Komut, .npmrc ya da pip.conf kendi kayıt sunucunu gösteriyorsa o paketler kimseye sorulmaz.",
+    "This asks the internet: a package's name goes to the registry the command would ask anyway (registry.npmjs.org, pypi.org, crates.io), and the names found there, with their versions, to the open list of malicious packages (api.osv.dev). Nothing about the command, your project or your computer goes along. When the command, an .npmrc or a pip.conf names a registry of your own, nobody is asked about those packages.",
+  ],
+  "phone.title": ["Telefondan onay", "Approvals on your phone"],
+  "phone.desc": [
+    "Bilgisayarda cevaplamadığın istek telefonuna gelsin; orada izin ver ya da reddet. Kendi Telegram botunu kullanır: ayrı bir uygulama yok, araya bizim bir sunucumuz girmez, bilgisayarında port açılmaz.",
+    "A request you don't answer here comes to your phone, to allow or deny there. It uses a Telegram bot of your own: no extra app, no server of ours in between, and no port opened on this computer.",
+  ],
+  "phone.step1": [
+    "Telegram'da @BotFather'a /newbot yaz ve botuna bir ad ver.",
+    "In Telegram, send /newbot to @BotFather and give your bot a name.",
+  ],
+  "phone.step2": [
+    "Verdiği anahtarı kopyalayıp aşağıya yapıştır.",
+    "Copy the token it gives you and paste it below.",
+  ],
+  "phone.step3": [
+    "Nobi sana bir kod gösterecek; o kodu telefonundan bota gönder.",
+    "Nobi will show you a code; send it to the bot from your phone.",
+  ],
+  "phone.token": ["Botun anahtarı", "The bot's token"],
+  "phone.connect": ["Bağla", "Connect"],
+  "phone.sendCode": ["{bot} hazır. Telefonundan ona bu kodu gönder:", "{bot} is ready. Send it this code from your phone:"],
+  "phone.codeHint": ["Botun adresi: {link}. Kod 5 dakika geçerli.", "The bot is at {link}. The code holds for 5 minutes."],
+  "phone.cancel": ["Vazgeç", "Cancel"],
+  "phone.connected": ["Bağlı", "Connected"],
+  "phone.on": ["İstekleri telefona gönder", "Send requests to the phone"],
+  "phone.onHint": [
+    "Cevaplanmayan istekler telefona gider. Rahatsız etme ve sessiz saatler telefon için de geçerli; tam ekran yalnızca adayı susturur.",
+    "Requests nobody answers go to the phone. Do not disturb and quiet hours hold for it, too; full screen quiets only the island.",
+  ],
+  "phone.after": ["Ne zaman gitsin", "When to send"],
+  "phone.afterHint": [
+    "Bir istek toplam 108 saniye yaşar; kalanı telefonda cevaplamak için.",
+    "A request lives for 108 seconds in all; the rest is for answering on the phone.",
+  ],
+  "phone.afterN": ["{n} sn cevaplanmazsa", "After {n} s unanswered"],
+  "phone.test": ["Deneme mesajı gönder", "Send a test message"],
+  "phone.testSent": ["Deneme mesajı gönderildi", "Test message sent"],
+  "phone.remove": ["Bağlantıyı kaldır", "Disconnect"],
+  "phone.removeQ": ["Telefonun bağlantısı kaldırılsın mı?", "Disconnect the phone?"],
+  "phone.removeYes": ["Kaldır", "Disconnect"],
+  "phone.removed": ["Telefonun bağlantısı kaldırıldı", "Phone disconnected"],
+  "phone.sends": [
+    "Ne gider: isteğin metni (gizli görünen değerler çıkarılarak), proje klasörünün adı ve risk nedenleri, Telegram üzerinden. Telegram bunları okuyabilir. İstek bitince mesaj, komutu içermeyen tek satıra iner. Anahtar sistemin parola kasasında durur.",
+    "What goes out: the request's text (with anything that looks like a secret taken out), the project folder's name and the reasons for its risk, through Telegram, which can read them. Once a request is over, its message shrinks to one line without the command. The token stays in the system's credential store.",
+  ],
+  "phone.limits": [
+    "Telefondan yalnızca DÜŞÜK ve ORTA riske izin verilir; YÜKSEK ve KRİTİK orada ancak reddedilir. Telegram'ını açabilen herkes cevap verebilir, bu yüzden Telegram'a kendi kilidini koy.",
+    "Only LOW and MEDIUM risk can be allowed from the phone; HIGH and CRITICAL can only be denied there. Anyone who can open your Telegram can answer, so give Telegram a lock of its own.",
+  ],
+  "phone.errShape": [
+    "Bu bir bot anahtarına benzemiyor. BotFather'ın verdiği anahtar 123456789:AAE… biçimindedir.",
+    "This doesn't look like a bot token. BotFather's look like 123456789:AAE…",
+  ],
+  "phone.errToken": [
+    "Telegram bu anahtarı tanımıyor. BotFather'dan yeni bir anahtar al ve yeniden bağla.",
+    "Telegram doesn't know this token. Get a new one from BotFather and connect again.",
+  ],
+  "phone.errBusy": [
+    "Bu botun mesajlarını başka bir program okuyor. Nobi için ayrı bir bot aç.",
+    "Another program reads this bot's messages. Make a bot just for Nobi.",
+  ],
+  "phone.errBlocked": [
+    "Bot sana yazamıyor: Telegram'da engellenmiş ya da sohbet silinmiş olabilir. Bota bir mesaj yaz ve yeniden dene.",
+    "The bot can't write to you: it may be blocked in Telegram, or the chat deleted. Send it a message and try again.",
+  ],
+  "phone.errOffline": ["Telegram'a ulaşılamadı.", "Telegram couldn't be reached."],
+  "phone.errRefused": ["Telegram isteği kabul etmedi.", "Telegram refused."],
+  "phone.errCodes": [
+    "Çok fazla yanlış kod geldi, bağlama durduruldu. Yeniden bağla.",
+    "Too many wrong codes came in, so connecting was stopped. Connect again.",
+  ],
+  "phone.errStore": [
+    "Bağlantı işletim sisteminin parola kasasına kaydedilemedi.",
+    "The connection couldn't be saved in the system credential store.",
   ],
   "guv.catTitle": ["Risk kategorileri", "Risk categories"],
   "guv.catDesc": [
@@ -1831,8 +1920,8 @@ const M = {
   "about.privacy": ["Gizlilik", "Privacy"],
   "about.noNet": ["İstek üzerine bağlantı", "On-demand connections"],
   "about.noNetText": [
-    "Varsayılan olarak ağ isteği yapılmaz. Mesaj Atölyesi ve adadaki asistanın “Burada sor”u yalnız seçtiğin modeli, yalnız sen istediğinde kullanır: Ollama bu bilgisayarda (“cloud” etiketli modeller taslağı dışarı gönderebilir) ya da seçtiysen OpenAI. Hava durumu kartı, bir şehir seçersen Open-Meteo'ya yalnız o şehrin koordinatlarını sorar. Güncelleme denetimi, yalnız düğmesine bastığında GitHub'a son sürümü sorar.",
-    "No network request is made by default. Prompt Studio and the island assistant's “Ask here” use only the model you choose, only when you ask: Ollama on this computer (models marked “cloud” may send the draft out) or OpenAI if you picked it. The weather card, once you pick a city, asks Open-Meteo with that city's coordinates only. The update check asks GitHub for the latest release only when you click its button.",
+    "Varsayılan olarak ağ isteği yapılmaz. Mesaj Atölyesi ve adadaki asistanın “Burada sor”u yalnız seçtiğin modeli, yalnız sen istediğinde kullanır: Ollama bu bilgisayarda (“cloud” etiketli modeller taslağı dışarı gönderebilir) ya da seçtiysen OpenAI. Hava durumu kartı, bir şehir seçersen Open-Meteo'ya yalnız o şehrin koordinatlarını sorar. Güncelleme denetimi, yalnız düğmesine bastığında GitHub'a son sürümü sorar. Paket denetimi, açarsan, kurulmak istenen paketlerin adını kendi kayıtlarına ve api.osv.dev'e sorar. Telefonunu bağlarsan cevaplanmayan istekler, gizli görünen değerler çıkarılarak, kendi Telegram botuna gider.",
+    "No network request is made by default. Prompt Studio and the island assistant's “Ask here” use only the model you choose, only when you ask: Ollama on this computer (models marked “cloud” may send the draft out) or OpenAI if you picked it. The weather card, once you pick a city, asks Open-Meteo with that city's coordinates only. The update check asks GitHub for the latest release only when you click its button. The package check, if you turn it on, asks the packages' registries and api.osv.dev about the names an agent wants to install. If you connect your phone, requests you don't answer go to a Telegram bot of your own, with anything that looks like a secret taken out.",
   ],
   "about.noTelemetry": ["Telemetri yok", "No telemetry"],
   "about.noTelemetryText": [

@@ -105,6 +105,9 @@ struct Waiting {
     engine_level: Level,
     /// The rules would honour a session grant for this request.
     grantable: bool,
+    /// What went by before the card could come up (`packages::look`): it comes
+    /// off the time a person has.
+    spent: Duration,
     queued_at: Instant,
     /// When the island said the card is on screen or queued.
     acked_at: Option<Instant>,
@@ -376,8 +379,18 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         app.state::<SessionGrants>().forget_session(str_of(&payload, "session_id"));
     }
     if event != "PermissionRequest" {
+        if matches!(event.as_str(), "PostToolUse" | "PostToolUseFailure") {
+            crate::mcp::ran(str_of(&payload, "session_id"), str_of(&payload, "tool_name"));
+        }
+        let starts = (event == "SessionStart" && !off(&settings, crate::mcp::CHANGED)).then(|| {
+            let of = |key: &str| str_of(&payload, key).to_string();
+            (of("session_id"), of("cwd"), of("agent_name"))
+        });
         let _ = app.emit_to(WINDOW_LABEL, "hook", payload);
         pipe.close().await;
+        if let Some((session, cwd, agent)) = starts {
+            tell_mcp_changes(&app, session, cwd, agent).await;
+        }
         return;
     }
 
@@ -396,8 +409,25 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     let truncated = payload.get("nobi_truncated").and_then(Value::as_bool).unwrap_or(false);
 
     let interactive = interactive_kind(&tool);
-    let mut eval = rules::evaluate(
+    // What the registries say about the packages it installs, before anything
+    // could let it through: a cut command may hide one, so it goes unasked.
+    let arrived = Instant::now();
+    let mut learned = if settings.package_check && interactive.is_none() && !truncated {
+        crate::packages::look(&tool, &input, &cwd).await
+    } else {
+        Vec::new()
+    };
+    let spent = arrived.elapsed();
+    // Whether the MCP server behind it is still the one allowed before.
+    let mut server = if off(&settings, crate::mcp::CHANGED) {
+        crate::mcp::Look::default()
+    } else {
+        crate::mcp::look(&tool, &cwd, str_of(&payload, "agent_name")).await
+    };
+    learned.append(&mut server.findings);
+    let mut eval = rules::evaluate_with(
         &rules::Request { tool: &tool, input: &input, cwd: &cwd, session: &session, truncated },
+        &learned,
         &settings,
         &app.state::<SessionGrants>(),
     );
@@ -469,6 +499,9 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         }
         entry.decision = decision.into();
         entry.by = eval.by.unwrap_or("rule").into();
+        if eval.outcome == Outcome::Allow {
+            crate::mcp::remember(server);
+        }
         record(&app, &settings, entry);
         let _ = app.emit_to(
             WINDOW_LABEL,
@@ -498,6 +531,9 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     payload["rule_note"] = json!(eval.note);
     payload["policy"] = json!(eval.policy);
     payload["grantable"] = json!(eval.grantable);
+    if spent >= Duration::from_millis(1) {
+        payload["nobi_spent_ms"] = json!(u64::try_from(spent.as_millis()).unwrap_or(u64::MAX));
+    }
 
     let (tx, mut rx) = mpsc::channel::<Reply>(4);
     {
@@ -513,6 +549,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
                 level: a.level,
                 engine_level: eval.engine_level,
                 grantable: eval.grantable,
+                spent,
                 queued_at: Instant::now(),
                 acked_at: None,
                 shown_at: None,
@@ -527,8 +564,24 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         );
     }
     let _ = app.emit_to(WINDOW_LABEL, "hook", payload);
+    // The connected phone hears of it too, when nobody answers it here first.
+    let phone = crate::phone::offer(
+        &app,
+        &settings,
+        &crate::phone::Asked {
+            id: &id,
+            agent: &agent,
+            project: &entry.project,
+            tool: &tool,
+            input: &input,
+            kind,
+            risk: a,
+            engine_level: eval.engine_level,
+            truncated,
+        },
+    );
 
-    let outcome = wait_or_gone(&id, &mut pipe, &mut rx).await;
+    let outcome = wait_or_gone(&id, &mut pipe, &mut rx, DECISION_TIMEOUT.saturating_sub(spent)).await;
     forget(&app, &id);
     // A decision that came in as the relay went was still given: it goes the
     // way of any other, delivered if the relay can take it, else recorded as
@@ -550,6 +603,9 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
             if delivered {
                 entry.decision = answer.decision.into();
                 entry.by = answer.by.into();
+                if answer.decision == "allow" {
+                    crate::mcp::remember(server);
+                }
             } else {
                 log::line(format!("id={id} {} could not be delivered: the relay was gone", answer.decision));
                 undelivered(&mut entry, answer.decision, &agent);
@@ -563,6 +619,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         Err(reason) => {
             entry.decision = "none".into();
             entry.by = taken_by(reason, host).into();
+            crate::mcp::left(&session, &tool, server);
             if reason == GONE {
                 // The agent stopped waiting: nobody should be left looking at
                 // the card, let alone answering it.
@@ -571,7 +628,27 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         }
     }
     pipe.close().await;
+    phone.over(&entry.decision, &entry.by);
     record(&app, &settings, entry);
+}
+
+/// Whether the user switched a risk category off.
+fn off(settings: &crate::settings::Settings, category: &str) -> bool {
+    settings.disabled_categories.iter().any(|c| c == category)
+}
+
+/// Tells the island, once, that MCP servers of a session that just started are
+/// something else than they were.
+async fn tell_mcp_changes(app: &AppHandle, session: String, cwd: String, agent: String) {
+    let place = cwd.clone();
+    let looked = tauri::async_runtime::spawn_blocking(move || crate::mcp::changes(&place, &agent)).await;
+    let servers = looked.unwrap_or_default();
+    if servers.is_empty() {
+        return;
+    }
+    let names: Vec<&str> = servers.iter().map(|s| s.name.as_str()).collect();
+    log::line(format!("MCP servers changed since the last session: {}", names.join(", ")));
+    let _ = app.emit_to(WINDOW_LABEL, "mcp-changed", json!({ "sessionId": session, "cwd": cwd, "servers": servers }));
 }
 
 /// What the island is told when an answer it sent never reached the relay.
@@ -579,6 +656,9 @@ const UNDELIVERED_EVENT: &str = "approval-undelivered";
 /// What the island is told when the agent stopped waiting for a request, so
 /// its card goes.
 const GONE_EVENT: &str = "approval-gone";
+
+/// What the island is told when the phone answered a request, so its card goes.
+const PHONE_EVENT: &str = "approval-answered";
 
 /// Which request an event to the island is about.
 fn request_notice(request_id: &str) -> Value {
@@ -843,8 +923,9 @@ async fn wait_or_gone(
     id: &str,
     pipe: &mut (impl AsyncRead + Unpin),
     rx: &mut mpsc::Receiver<Reply>,
+    within: Duration,
 ) -> Result<Answer, &'static str> {
-    let mut decision = std::pin::pin!(wait_for_decision(id, rx));
+    let mut decision = std::pin::pin!(wait_for_decision(id, rx, within));
     let mut gone = std::pin::pin!(hung_up(pipe));
     std::future::poll_fn(|cx| {
         if let Poll::Ready(outcome) = decision.as_mut().poll(cx) {
@@ -871,8 +952,9 @@ async fn hung_up(pipe: &mut (impl AsyncRead + Unpin)) {
     }
 }
 
-/// Two waits: a short one for "the card is up", then the long one for a person.
-async fn wait_for_decision(id: &str, rx: &mut mpsc::Receiver<Reply>) -> Result<Answer, &'static str> {
+/// Two waits: a short one for "the card is up", then the long one for a
+/// person, who has `within`.
+async fn wait_for_decision(id: &str, rx: &mut mpsc::Receiver<Reply>, within: Duration) -> Result<Answer, &'static str> {
     match tokio::time::timeout(ACK_TIMEOUT, rx.recv()).await {
         Ok(Some(Reply::Ack)) => {}
         // A click that beats the ack is still a click.
@@ -891,7 +973,7 @@ async fn wait_for_decision(id: &str, rx: &mut mpsc::Receiver<Reply>) -> Result<A
         }
     }
 
-    let deadline = tokio::time::Instant::now() + DECISION_TIMEOUT;
+    let deadline = tokio::time::Instant::now() + within;
     loop {
         match tokio::time::timeout_at(deadline, rx.recv()).await {
             // Acknowledged again — an island that reloaded and put its cards
@@ -994,7 +1076,7 @@ fn payloads(map: &HashMap<String, Waiting>, now: Instant) -> Vec<Value> {
         .into_iter()
         .map(|w| {
             // The long wait (DECISION_TIMEOUT) starts at the ack.
-            let waited = now.saturating_duration_since(w.acked_at.unwrap_or(w.queued_at));
+            let waited = w.spent + now.saturating_duration_since(w.acked_at.unwrap_or(w.queued_at));
             let mut payload = w.payload.clone();
             payload["nobi_waited_ms"] = json!(u64::try_from(waited.as_millis()).unwrap_or(u64::MAX));
             payload
@@ -1124,6 +1206,10 @@ fn resolve(
         // allow from the island stands, click, hold or key alike: the request
         // is decided in the terminal.
         ("allow" | "allow_confirmed", _) if level >= Level::High && !holds => Err("terminal_only"),
+        // The phone has no button to hold and shows less than the card, so it
+        // allows up to medium, as scored now and as the engine scored it.
+        ("allow", "phone") if level <= Level::Medium && engine_level <= Level::Medium => Ok("allow"),
+        ("allow" | "allow_confirmed", "phone") => Err("computer_only"),
         // Keystrokes can be synthesised by any program and cannot be told apart
         // from real ones, so the allow hotkey only ever covers low risk — low as
         // scored now and as the engine scored it before a rule calmed it down.
@@ -1376,6 +1462,38 @@ pub fn answer(app: &AppHandle, request_id: &str, c: Choice) -> Result<(), String
         false,
     );
     Ok(())
+}
+
+/// An answer from the connected phone (`phone.rs`, which made sure who sent it).
+/// It needs no press on this computer: no program here can make one of these.
+/// What it may allow is less instead (`resolve`), and a question or a plan it
+/// cannot answer at all.
+pub fn answer_from_phone(app: &AppHandle, request_id: &str, allow: bool) -> Result<(), &'static str> {
+    let (level, engine_level, kind) = {
+        let pending = app.state::<Pending>();
+        let map = pending.0.lock().unwrap();
+        map.get(request_id).map(|w| (w.level, w.engine_level, w.kind)).ok_or("not_pending")?
+    };
+    if kind != "permission" {
+        return Err("computer_only");
+    }
+    let asked = if allow { "allow" } else { "deny" };
+    let decision =
+        resolve(asked, level, engine_level, "phone", inputguard::vouches_for_holds()).inspect_err(|why| {
+            log::line(format!("decision id={request_id} from the phone rejected: {why}"));
+        })?;
+    let (reply, message) = if decision == "allow" {
+        (json!({ "behavior": "allow" }), String::new())
+    } else {
+        let message = pick(DEFAULT_DENY.0, DEFAULT_DENY.1).to_string();
+        (deny_reply(&message, false), message)
+    };
+    // Said first: the agent's next event must not reach the island before this.
+    let mut notice = request_notice(request_id);
+    notice["decision"] = json!(decision);
+    let _ = app.emit_to(WINDOW_LABEL, PHONE_EVENT, notice);
+    let answer = Answer { reply: reply.to_string(), decision, by: "phone", message };
+    send(app, request_id, Reply::Decision(answer), false).then_some(()).ok_or("not_pending")
 }
 
 /// Whether "Deny and stop" can end the agent's turn: Claude Code's hooks can
@@ -1806,6 +1924,18 @@ mod tests {
         // "git push" → low must not let `git push --force` through on a keystroke.
         assert_eq!(resolve("allow", Low, High, "hotkey", HOLDS), Err("hotkey_low_only"));
         assert_eq!(resolve("allow", Low, Medium, "hotkey", HOLDS), Err("hotkey_low_only"));
+        // The phone: up to medium, whatever a rule made of it, and any deny.
+        for holds in [true, false] {
+            assert_eq!(resolve("allow", Low, Medium, "phone", holds), Ok("allow"));
+            assert_eq!(resolve("allow", Medium, Medium, "phone", holds), Ok("allow"));
+            assert_eq!(resolve("deny", Critical, Critical, "phone", holds), Ok("deny"));
+            for (level, engine) in [(High, High), (Medium, High), (High, Medium), (Critical, Critical), (Low, Critical)]
+            {
+                assert!(resolve("allow", level, engine, "phone", holds).is_err(), "{level:?} {engine:?}");
+                assert!(resolve("allow_confirmed", level, engine, "phone", holds).is_err(), "{level:?} {engine:?}");
+            }
+            assert!(resolve("allow_confirmed", Low, Low, "phone", holds).is_err());
+        }
     }
 
     /// D23 / C-25: where the guard cannot vouch for a hold (Linux), nothing
@@ -1995,6 +2125,7 @@ mod tests {
             level,
             engine_level,
             grantable: false,
+            spent: Duration::ZERO,
             queued_at: Instant::now(),
             acked_at: None,
             shown_at: None,
@@ -2053,13 +2184,13 @@ mod tests {
             for reply in [Reply::Ack, Reply::Ack, answer_of("deny")] {
                 assert!(tx.try_send(reply).is_ok());
             }
-            assert_eq!(wait_for_decision("t1", &mut rx).await.map(|a| a.decision).ok(), Some("deny"));
+            assert_eq!(wait_for_decision("t1", &mut rx, DECISION_TIMEOUT).await.map(|a| a.decision).ok(), Some("deny"));
 
             let (tx, mut rx) = mpsc::channel(4);
             for reply in [Reply::Ack, Reply::Ack, Reply::Decline(decline_reason("expired"))] {
                 assert!(tx.try_send(reply).is_ok());
             }
-            assert_eq!(wait_for_decision("t2", &mut rx).await.err(), Some("timeout"));
+            assert_eq!(wait_for_decision("t2", &mut rx, DECISION_TIMEOUT).await.err(), Some("timeout"));
         });
     }
 
@@ -2072,10 +2203,13 @@ mod tests {
     async fn watches_the_relay(mut server: impl AsyncRead + Unpin, relay: impl Sized) {
         let (tx, mut rx) = mpsc::channel(4);
         assert!(tx.try_send(Reply::Ack).is_ok());
-        let live = tokio::time::timeout(Duration::from_millis(300), wait_or_gone("w", &mut server, &mut rx)).await;
+        let live =
+            tokio::time::timeout(Duration::from_millis(300), wait_or_gone("w", &mut server, &mut rx, DECISION_TIMEOUT))
+                .await;
         assert!(live.is_err(), "a relay that is still there is waited on");
         drop(relay);
-        let gone = tokio::time::timeout(ACK_TIMEOUT / 2, wait_or_gone("w", &mut server, &mut rx)).await;
+        let gone =
+            tokio::time::timeout(ACK_TIMEOUT / 2, wait_or_gone("w", &mut server, &mut rx, DECISION_TIMEOUT)).await;
         assert_eq!(gone.map(|outcome| outcome.err()), Ok(Some(GONE)));
     }
 
@@ -2090,20 +2224,24 @@ mod tests {
             relay.write_all(b"more\n").await.unwrap();
             let (tx, mut rx) = mpsc::channel(4);
             assert!(tx.try_send(Reply::Ack).is_ok());
-            let live = tokio::time::timeout(Duration::from_millis(200), wait_or_gone("w2", &mut server, &mut rx)).await;
+            let live = tokio::time::timeout(
+                Duration::from_millis(200),
+                wait_or_gone("w2", &mut server, &mut rx, DECISION_TIMEOUT),
+            )
+            .await;
             assert!(live.is_err());
             // An answer that is already there comes first, hang-up or not: it
             // was given, and goes on to be delivered or recorded as undelivered.
             drop(relay);
             assert!(tx.try_send(answer_of("allow")).is_ok());
-            let outcome = wait_or_gone("w2", &mut server, &mut rx).await;
+            let outcome = wait_or_gone("w2", &mut server, &mut rx, DECISION_TIMEOUT).await;
             assert_eq!(outcome.map(|a| a.decision).ok(), Some("allow"));
 
             // The island's other words end the wait as before.
             let (mut server, _relay) = tokio::io::duplex(64);
             let (tx, mut rx) = mpsc::channel(4);
             assert!(tx.try_send(Reply::Decline("busy")).is_ok());
-            assert_eq!(wait_or_gone("w3", &mut server, &mut rx).await.err(), Some("busy"));
+            assert_eq!(wait_or_gone("w3", &mut server, &mut rx, DECISION_TIMEOUT).await.err(), Some("busy"));
         });
     }
 

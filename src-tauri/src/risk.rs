@@ -26,6 +26,8 @@ use serde_json::Value;
 
 use crate::i18n;
 
+mod detour;
+pub mod packages;
 mod reach;
 #[cfg(test)]
 mod regression;
@@ -58,8 +60,18 @@ pub struct Finding {
     pub level: Level,
     /// Short explanation shown on the card, in the app's language.
     pub label: &'static str,
+    /// What there is to say about this one request besides the label: which
+    /// package, how old it is (`crate::packages`). Empty for most.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub detail: String,
     /// The part of the input that triggered the rule, for highlighting.
     pub excerpt: String,
+}
+
+impl Finding {
+    fn new(category: &'static str, level: Level, label: &'static str, excerpt: String) -> Self {
+        Self { category, level, label, detail: String::new(), excerpt }
+    }
 }
 
 /// One edit of a MultiEdit, whole.
@@ -123,6 +135,14 @@ impl Assessment {
     /// The path the target resolves to, "" when it is not a path.
     pub fn resolved_path(&self) -> &str {
         self.resolved.first().map_or("", String::as_str)
+    }
+
+    /// Takes in what was learned about the request from somewhere else than its
+    /// own text (`crate::packages`). It can raise the level, never lower it.
+    pub fn learn(&mut self, found: &[Finding]) {
+        self.findings.extend(found.iter().cloned());
+        self.findings.sort_by_key(|f| std::cmp::Reverse(f.level));
+        self.level = self.findings.first().map_or(self.level, |f| f.level.max(self.level));
     }
 }
 
@@ -339,12 +359,26 @@ const L_REVERSE_SHELL: Label = (
 const L_DB_DESTROY: Label = ("Veritabanında veri siliyor", "Deletes data in a database");
 const L_DB_REWRITE: Label =
     ("Bir tablonun bütün satırlarını değiştiriyor (WHERE yok)", "Changes every row of a table (no WHERE)");
+const L_PACKAGE: Label = (
+    "Paket kuruyor veya indirip çalıştırıyor (tedarik zinciri)",
+    "Installs, or downloads and runs, a package (supply chain)",
+);
 const L_WITHDRAW: Label =
     ("Yayınlanmış bir paketi veya sürümü geri çekiyor", "Withdraws a published package or release");
 const L_ACCESS: Label = (
     "Kalıcı erişim veriyor (kullanıcı, yönetici hakkı, anahtar)",
     "Gives lasting access (a user, administrator rights, a key)",
 );
+const L_TUNNEL: Label =
+    ("Bu bilgisayarı bir tünelle internete açıyor", "Opens this computer to the internet through a tunnel");
+const L_SHARED_TERMINAL: Label =
+    ("Bu bilgisayarda bir terminali başkalarına açıyor", "Opens a terminal on this computer to others");
+const L_DETOUR: Label = (
+    "Kurulumları, API isteklerini veya trafiği başka bir sunucudan geçiriyor",
+    "Sends installs, API requests or traffic through another server",
+);
+const L_NO_CERTIFICATE: Label =
+    ("Sunucunun sertifikasını denetlemiyor (TLS)", "Skips the check of the server's certificate (TLS)");
 const L_API_DELETE: Label = ("Bir web servisine silme isteği gönderiyor", "Asks a web service to delete something");
 const L_GH_API_DELETE: Label = ("GitHub API ile silme", "Deletes through the GitHub API");
 const L_EXFIL: Label = ("Dışarıya veri gönderiyor", "Sends data out");
@@ -371,6 +405,12 @@ const SYNTHETIC: &[(&str, Level, &str, &str)] = &[
         "İstek çok uzun ve kesildi — gördüğün, isteğin tamamı değil",
     ),
     ("mcp", High, "External MCP tool (delete/change)", "Harici MCP aracı (silme/değişiklik)"),
+    (
+        crate::mcp::CHANGED,
+        High,
+        "This MCP server is not the one you allowed before",
+        "Bu MCP sunucusu daha önce izin verdiğinle aynı değil",
+    ),
     ("long_command", Medium, "Very long command — read all of it", "Çok uzun komut — tamamını dikkatle oku"),
     ("outside_project", Medium, "Works outside the project folder", "Proje klasörü dışında çalışıyor"),
     (
@@ -1038,11 +1078,12 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
         rule(
             "package_install",
             Medium,
-            ("Paket kuruyor veya indirip çalıştırıyor (tedarik zinciri)", "Installs, or downloads and runs, a package (supply chain)"),
+            L_PACKAGE,
             Tag::None,
             // A bare `npx tsc` runs what the project already installed; auto-confirm, a
             // pinned version or a create-* scaffolder means fetching new code.
-            r"\b(npm|pnpm|yarn|bun)\s+(i|install|add)\s+(-\S+\s+)*[@\w]|\bnpx\s+(-y|--yes)\b|\bnpx\s+(-\S+\s+)*(@[\w.-]+/)?[\w.-]+@|\bnpx\s+(-\S+\s+)*create-|\bnpm\s+(exec|init)\s|pnpm\s+dlx|\bbunx\s|\bpip3?\s+install\s+(-(U|q|-upgrade|-user|-quiet|-pre|-no-cache-dir)\s+)*[a-z0-9_\[]|\buv\s+(pip\s+install|add|tool\s+install)|\buvx\s|pipx\s+(install|run)|cargo\s+install|go\s+install|gem\s+install|winget\s+install|choco(latey)?\s+install|scoop\s+install|brew\s+install|apt(-get)?\s+install|install-module|install-package|\bpip3?\s+install\b[^\n;&|]*\s(-i|--index-url|--extra-index-url|-f|--find-links|--trusted-host)(=|\s)|\bpip3?\s+install\s+(-\S+\s+)*(--break-system-packages|--no-deps|--force-reinstall|-I|--ignore-installed)\s+[a-z0-9_\[]|\bnpx\s+(-\S+\s+)*(https?://|github:|gitlab:|bitbucket:|gist:|git(\+\w+)?://)|\bnpx\s+(-\S+\s+)*(-p|--package)(=|\s)|\byarn\s+dlx\b|\bbun\s+x\s|\bgo\s+run\s+(-\S+\s+)*[^\s@./-][^\s@]*@\S+|\bdeno\s+(run|install)\s+((-n|--name|-c|--config|--root|--import-map|--lock)\s+\S+\s+|-\S+\s+)*(https?://|npm:|jsr:)",
+            // The package's whole name is in the match, for the card to mark.
+            r"\b(npm|pnpm|yarn|bun)\s+(i|install|add)\s+(-\S+\s+)*[@\w][^\s;&|]*|\bnpx\s+(-y|--yes)\b|\bnpx\s+(-\S+\s+)*(@[\w.-]+/)?[\w.-]+@|\bnpx\s+(-\S+\s+)*create-|\bnpm\s+(exec|init)\s|pnpm\s+dlx|\bbunx\s|\bpip3?\s+install\s+(-(U|q|-upgrade|-user|-quiet|-pre|-no-cache-dir)\s+)*[a-z0-9_\[][^\s;&|]*|\buv\s+(pip\s+install|add|tool\s+install)|\buvx\s|pipx\s+(install|run)|cargo\s+install|go\s+install|gem\s+install|winget\s+install|choco(latey)?\s+install|scoop\s+install|brew\s+install|apt(-get)?\s+install|install-module|install-package|\bpip3?\s+install\b[^\n;&|]*\s(-i|--index-url|--extra-index-url|-f|--find-links|--trusted-host)(=|\s)|\bpip3?\s+install\s+(-\S+\s+)*(--break-system-packages|--no-deps|--force-reinstall|-I|--ignore-installed)\s+[a-z0-9_\[][^\s;&|]*|\bnpx\s+(-\S+\s+)*(https?://|github:|gitlab:|bitbucket:|gist:|git(\+\w+)?://)|\bnpx\s+(-\S+\s+)*(-p|--package)(=|\s)|\byarn\s+dlx\b|\bbun\s+x\s|\bgo\s+run\s+(-\S+\s+)*[^\s@./-][^\s@]*@\S+|\bdeno\s+(run|install)\s+((-n|--name|-c|--config|--root|--import-map|--lock)\s+\S+\s+|-\S+\s+)*(https?://|npm:|jsr:)",
         ),
         rule(
             "dynamic_exec",
@@ -1154,6 +1195,9 @@ const DETECTORS: &[Detector] = &[
     // `claude mcp add …`, `codex mcp add …`: the agent's MCP configuration,
     // which runs the server's command.
     detector("mcp_config", High, L_MCP_CONFIG, shell::adds_mcp_server),
+    // `cargo add x`, `poetry add x`, `npm create x`: read as the commands they
+    // are, for the forms the pattern above does not spell out.
+    detector("package_install", Medium, L_PACKAGE, packages::installs),
     // `gh auth token`, `vault kv get …`: a tool prints what it keeps safe.
     Detector {
         category: "secrets",
@@ -1171,6 +1215,14 @@ const DETECTORS: &[Detector] = &[
     detector("api_delete", High, L_API_DELETE, reach::deletes_over_http),
     detector("publish", High, L_WITHDRAW, reach::withdraws_release),
     detector("persistence", High, L_ACCESS, reach::gives_access),
+    // `tmate`, `ttyd bash`: a terminal for whoever has the link.
+    detector("tunnel", High, L_SHARED_TERMINAL, detour::shares_terminal),
+    // `ngrok http 3000`, `cloudflared tunnel run`, `ssh -R …`.
+    detector("tunnel", Medium, L_TUNNEL, detour::opens_tunnel),
+    // `npm config set registry …`, `ANTHROPIC_BASE_URL=…`, a proxy.
+    detector("detour", Medium, L_DETOUR, detour::goes_through_another),
+    // `curl -k`, `NODE_TLS_REJECT_UNAUTHORIZED=0`, `http.sslVerify false`.
+    detector("tls_off", Medium, L_NO_CERTIFICATE, detour::skips_certificates),
     detector("gh_api_delete", High, L_GH_API_DELETE, reach::deletes_over_github_graphql),
 ];
 
@@ -1884,18 +1936,14 @@ impl Found {
     fn synthetic(&mut self, id: &'static str, level: Level, excerpt: String, off: &Disabled) {
         let (en, tr) =
             SYNTHETIC.iter().find(|(c, ..)| *c == id).map(|(_, _, en, tr)| (*en, *tr)).unwrap_or(("Other", "Diğer"));
-        self.add(Finding { category: id, level, label: i18n::pick(en, tr), excerpt }, Tag::None, off);
+        self.add(Finding::new(id, level, i18n::pick(en, tr), excerpt), Tag::None, off);
     }
 }
 
 fn scan<'r>(rules: impl IntoIterator<Item = &'r Rule>, text: &str, off: &Disabled, found: &mut Found) {
     for r in rules {
         if let Some(m) = r.find(text) {
-            found.add(
-                Finding { category: r.category, level: r.level, label: r.label(), excerpt: excerpt(m) },
-                r.tag,
-                off,
-            );
+            found.add(Finding::new(r.category, r.level, r.label(), excerpt(m)), r.tag, off);
         }
     }
 }
@@ -1906,11 +1954,7 @@ fn scan_command(cmd: &str, off: &Disabled, found: &mut Found) {
     let mut mentions = Mentions::default();
     for r in COMMAND_RULES.iter() {
         if let Some(m) = r.find_in_command(cmd, &mut mentions) {
-            found.add(
-                Finding { category: r.category, level: r.level, label: r.label(), excerpt: excerpt(m) },
-                r.tag,
-                off,
-            );
+            found.add(Finding::new(r.category, r.level, r.label(), excerpt(m)), r.tag, off);
         }
     }
 }
@@ -2264,7 +2308,7 @@ fn config_dir_writes(resolved: &str, home: &str, claude: Option<&str>, off: &Dis
     } else {
         return;
     };
-    found.add(Finding { category, level, label: i18n::pick(en, tr), excerpt: excerpt(resolved) }, Tag::None, off);
+    found.add(Finding::new(category, level, i18n::pick(en, tr), excerpt(resolved)), Tag::None, off);
 }
 
 /// A command that names those settings files by their full path (or from `~`),
@@ -2283,7 +2327,7 @@ fn config_dir_touch(cmd: &str, home: &str, claude: Option<&str>, off: &Disabled,
         .flat_map(|d| ["settings.json", "settings.local.json"].map(|file| format!("{}/{file}", d.to_lowercase())));
     if let Some(path) = named.into_iter().find(|path| text.contains(path.as_str())) {
         let label = i18n::pick(L_SETTINGS_TOUCH.1, L_SETTINGS_TOUCH.0);
-        let f = Finding { category: "claude_settings_touch", level: Medium, label, excerpt: excerpt(&path) };
+        let f = Finding::new("claude_settings_touch", Medium, label, excerpt(&path));
         found.add(f, Tag::None, off);
     }
 }
@@ -3255,12 +3299,12 @@ fn reading_findings(
     for d in DETECTORS {
         if let Some(text) = (d.find)(&pipes) {
             let label = i18n::pick(d.label.1, d.label.0);
-            found.add(Finding { category: d.category, level: d.level, label, excerpt: excerpt(&text) }, d.tag, off);
+            found.add(Finding::new(d.category, d.level, label, excerpt(&text)), d.tag, off);
         }
     }
     if let Some(text) = first.then(|| runs_fetched_variable(cmd)).flatten() {
         let label = i18n::pick(L_DOWNLOAD_EXEC.1, L_DOWNLOAD_EXEC.0);
-        let f = Finding { category: "download_exec", level: Critical, label, excerpt: excerpt(&text) };
+        let f = Finding::new("download_exec", Critical, label, excerpt(&text));
         found.add(f, Tag::None, off);
     }
     // Where it writes meets the same rules as the Write tool: `cd ~/.claude`
@@ -3365,7 +3409,7 @@ fn reading_findings(
     for (target, text) in shell::wipes(&pipes, cwd) {
         if wipes_everything(&target, home) {
             let label = i18n::pick(L_ROOT_DELETE.1, L_ROOT_DELETE.0);
-            let f = Finding { category: "root_delete", level: Critical, label, excerpt: excerpt(&text) };
+            let f = Finding::new("root_delete", Critical, label, excerpt(&text));
             found.add(f, Tag::None, off);
         }
     }
@@ -3386,7 +3430,7 @@ fn reading_findings(
             let Some(n) = texts.iter().position(|t| *t == text) else { continue };
             if wipes_everything(&target, home) {
                 let label = i18n::pick(L_ROOT_DELETE.1, L_ROOT_DELETE.0);
-                let f = Finding { category: "root_delete", level: Critical, label, excerpt: excerpt(&listed[n].text) };
+                let f = Finding::new("root_delete", Critical, label, excerpt(&listed[n].text));
                 found.add(f, Tag::None, off);
             }
         }
@@ -3396,7 +3440,7 @@ fn reading_findings(
     let protected = |p: &str| SELF_TOUCH.is_match(p);
     if let Some(text) = shell::unknown_touch(&pipes, cwd, &protected) {
         let label = i18n::pick(L_SELF.1, L_SELF.0);
-        found.add(Finding { category: "nobi_self", level: Critical, label, excerpt: excerpt(&text) }, Tag::None, off);
+        found.add(Finding::new("nobi_self", Critical, label, excerpt(&text)), Tag::None, off);
     }
 }
 
@@ -3967,7 +4011,7 @@ fn code_findings(code: &str, at: Place, off: &Disabled, found: &mut Found) {
     let mut add = |category, level, label: Label, part: Option<String>| {
         if let Some(part) = part {
             let label = i18n::pick(label.1, label.0);
-            found.add(Finding { category, level, label, excerpt: excerpt(&part) }, Tag::None, off);
+            found.add(Finding::new(category, level, label, excerpt(&part)), Tag::None, off);
         }
     };
     add("reverse_shell", Critical, L_REVERSE_SHELL, reach::code_opens_shell(code).map(str::to_string));
@@ -4006,12 +4050,7 @@ fn mcp_arguments(value: &Value, key: &str, cx: &McpContext, off: &Disabled, foun
                         reach::Loss::Rewrites => L_DB_REWRITE,
                     };
                     found.add(
-                        Finding {
-                            category: "db_destroy",
-                            level: High,
-                            label: i18n::pick(label.1, label.0),
-                            excerpt: excerpt(statement),
-                        },
+                        Finding::new("db_destroy", High, i18n::pick(label.1, label.0), excerpt(statement)),
                         Tag::None,
                         off,
                     );
@@ -4265,6 +4304,16 @@ pub fn assess(tool: &str, input: &Value, cwd: &str, truncated: bool) -> Assessme
     assess_with(tool, input, cwd, truncated, &Disabled::new())
 }
 
+/// The packages a request asks a registry for; None when it is no command.
+pub fn packages_of(tool: &str, input: &Value) -> Option<packages::Wants> {
+    let dialect = match tool.to_ascii_lowercase().as_str() {
+        "bash" => shell::Dialect::Posix,
+        "powershell" => shell::Dialect::PowerShell,
+        _ => return None,
+    };
+    str_field(input, "command").map(|c| packages::wanted(c, dialect))
+}
+
 /// The user's home folder, or "" when unknown.
 fn home_dir() -> String {
     let home = crate::sys::home().to_string_lossy().to_string();
@@ -4321,19 +4370,17 @@ pub(crate) fn assess_at(
         // unnoticed.
         let level = mcp_level(tool);
         match level {
-            Low => found.findings.push(Finding {
-                category: "mcp_info",
-                level,
-                label: i18n::pick("External MCP tool", "Harici MCP aracı"),
-                excerpt: String::new(),
-            }),
+            Low => {
+                let label = i18n::pick("External MCP tool", "Harici MCP aracı");
+                found.findings.push(Finding::new("mcp_info", level, label, String::new()));
+            }
             High => {
                 let label = i18n::pick("Deletes something in an external service", "Dış serviste silme işlemi");
-                found.add(Finding { category: "mcp", level, label, excerpt: String::new() }, Tag::None, off);
+                found.add(Finding::new("mcp", level, label, String::new()), Tag::None, off);
             }
             _ => {
                 let label = i18n::pick("Changes something in an external service", "Dış serviste değişiklik yapıyor");
-                found.add(Finding { category: "mcp", level, label, excerpt: String::new() }, Tag::None, off);
+                found.add(Finding::new("mcp", level, label, String::new()), Tag::None, off);
             }
         }
         // What it is handed still counts.
@@ -4368,7 +4415,7 @@ pub(crate) fn assess_at(
             check_write(path, &resolved, at, false, off, &mut found);
             if outside(&resolved, cwd, home) {
                 let label = i18n::pick("Writes outside the project folder", "Proje klasörü dışına yazıyor");
-                let f = Finding { category: "outside_project", level: Medium, label, excerpt: excerpt(&resolved) };
+                let f = Finding::new("outside_project", Medium, label, excerpt(&resolved));
                 found.add(f, Tag::None, off);
             }
         }
@@ -4377,7 +4424,7 @@ pub(crate) fn assess_at(
         if is_package_json(path) && !found.findings.iter().any(|f| f.category == "install_script") {
             if let Some(m) = PREPARE_SCRIPT.find(&text) {
                 let label = i18n::pick(L_INSTALL_SCRIPT.1, L_INSTALL_SCRIPT.0);
-                let f = Finding { category: "install_script", level: Medium, label, excerpt: excerpt(m.as_str()) };
+                let f = Finding::new("install_script", Medium, label, excerpt(m.as_str()));
                 found.add(f, Tag::None, off);
             }
         }
@@ -4386,7 +4433,7 @@ pub(crate) fn assess_at(
         if !shell::is_document(path) {
             if let Some(m) = shell::LOADS_FAKE_INPUT.find(&text) {
                 let label = i18n::pick(L_FAKE_INPUT.1, L_FAKE_INPUT.0);
-                let f = Finding { category: "synthetic_input", level: High, label, excerpt: excerpt(m.as_str()) };
+                let f = Finding::new("synthetic_input", High, label, excerpt(m.as_str()));
                 found.add(f, Tag::None, off);
             }
         }
@@ -4437,7 +4484,7 @@ pub(crate) fn assess_at(
             scan_path(&*READ_PATH_RULES, &path, &resolved, off, &mut found);
             if outside(&resolved, cwd, home) {
                 let label = i18n::pick("Reads outside the project folder", "Proje klasörü dışını okuyor");
-                let f = Finding { category: "outside_project", level: Low, label, excerpt: excerpt(&resolved) };
+                let f = Finding::new("outside_project", Low, label, excerpt(&resolved));
                 found.add(f, Tag::None, off);
             }
         }
@@ -4478,12 +4525,8 @@ pub(crate) fn assess_at(
     let arg_paths = std::mem::take(&mut found.arg_paths);
     let manual_review = kind == Kind::Other || target.trim().is_empty() || found.unread;
     if manual_review {
-        found.findings.push(Finding {
-            category: "unrecognized_request",
-            level: Medium,
-            label: i18n::pick("Unrecognized or incomplete request", "Tanınmayan veya eksik istek"),
-            excerpt: String::new(),
-        });
+        let label = i18n::pick("Unrecognized or incomplete request", "Tanınmayan veya eksik istek");
+        found.findings.push(Finding::new("unrecognized_request", Medium, label, String::new()));
     }
     // One finding per label, the highest: the same label may be found at two
     // levels (an encoded command run at once, or saved and run).

@@ -170,9 +170,8 @@ impl Provider {
     /// Qwen Code's `.qwen` itself. A relative
     /// one is ignored: it would be read from wherever the agent starts.
     fn settings_path(self) -> PathBuf {
-        let moved = |var: &str| std::env::var_os(var).filter(|path| Path::new(path).is_absolute()).map(PathBuf::from);
         match self {
-            Self::Codex => moved("CODEX_HOME").unwrap_or_else(|| crate::sys::home().join(".codex")).join("hooks.json"),
+            Self::Codex => codex_home().join("hooks.json"),
             Self::Cursor => crate::sys::home().join(".cursor").join("hooks.json"),
             Self::Gemini => {
                 moved("GEMINI_CLI_HOME").unwrap_or_else(crate::sys::home).join(".gemini").join("settings.json")
@@ -191,6 +190,16 @@ impl Provider {
                 .join(if self == Self::Amp { "nobi.ts" } else { "nobi.js" }),
         }
     }
+}
+
+/// The folder an environment variable moves an agent's own to.
+fn moved(var: &str) -> Option<PathBuf> {
+    std::env::var_os(var).filter(|path| Path::new(path).is_absolute()).map(PathBuf::from)
+}
+
+/// Codex's folder.
+pub fn codex_home() -> PathBuf {
+    moved("CODEX_HOME").unwrap_or_else(|| crate::sys::home().join(".codex"))
 }
 
 #[derive(Serialize)]
