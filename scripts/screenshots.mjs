@@ -89,6 +89,9 @@ const SHOTS = [
   { name: "settings-rules", path: "settings.html?tab=kurallar", size: SETTINGS },
   { name: "settings-history", path: "settings.html?tab=gecmis", size: SETTINGS },
   { name: "settings-security", path: "settings.html?tab=guvenlik", size: SETTINGS },
+  // The installation guide's: a newer version, offered on the island and in About.
+  { name: "update", path: "?demo=overview&update=newer", size: HERO },
+  { name: "settings-update", path: "settings.html?tab=hakkinda&updating=offer", size: SETTINGS },
   // For the Microsoft Store listing (docs/microsoft-store.md), not the README: made only when named.
   { name: "settings-prompts", path: "settings.html?tab=prompts", size: SETTINGS, onRequest: true },
   { name: "wizard", path: "settings.html?tab=hosgeldin", size: SETTINGS },

@@ -223,6 +223,11 @@ yalnızca haber verilir. Adadaki kart yerinde kalır; hangisi önce cevaplanırs
    doğrular, eskisinin üstüne kurar ve yeniden açılır. Adada bekleyen bir istek varsa önce onu
    yanıtlamanı bekler.
 
+<p align="center">
+  <img src="media/tr/update.png" width="360" alt="Ada, düğmelerinin yanında küçük bir düğmeyle: 5.0.0, Güncelle">
+  <img src="media/tr/settings-update.png" width="360" alt="Ayarlar → Hakkında: yeni bir sürüm çıkmış; Şimdi güncelle, Güncellemeleri denetle ve Yenilikleri gör düğmeleri">
+</p>
+
 Bu tıklama olmadan hiçbir şey indirilmez ya da kurulmaz. Nobi kendini değiştiremiyorsa (örneğin
 kaynaktan derlediysen ya da o sürüm imzasız çıktıysa) düğme sürümler sayfasını açar.
 

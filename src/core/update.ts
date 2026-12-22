@@ -11,7 +11,7 @@ const DEMO: Record<string, Partial<UpdateState>> = {
   waiting: { step: "waiting", percent: 100 },
   install: { step: "install", percent: 100 },
   failed: { failed: "signature" },
-  done: { newer: null, updated: "9.0.0" },
+  done: { newer: null, updated: "5.0.0" },
 };
 
 let now: UpdateState = NO_UPDATE;
@@ -31,7 +31,7 @@ export const Update = {
     loaded = true;
     if (!IS_TAURI) {
       const demo = DEMO[new URLSearchParams(location.search).get("update") ?? ""];
-      if (demo) set({ ...NO_UPDATE, newer: "9.0.0", here: true, ...demo });
+      if (demo) set({ ...NO_UPDATE, newer: "5.0.0", here: true, ...demo });
       return;
     }
     void onEvent<UpdateState>("update-state", set).then(() => Bridge.updateState().then(set));

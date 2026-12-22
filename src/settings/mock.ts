@@ -29,7 +29,7 @@
 // ?histError=read|write: the history file can't be read (the page and the stats
 // say so, an export is refused) or the last decision couldn't be written.
 // ?update=newer|page|current|unreachable: what the update check in About answers,
-// ?updating=download|waiting|install|unreachable|missing|signature|failed: an
+// ?updating=offer|download|waiting|install|unreachable|missing|signature|failed: an
 // install on its way, or how it ended.
 // ?sounds=own|large: files of the user's in the sounds folder (large: one over the limit).
 // ?claudeDir=1: CLAUDE_CONFIG_DIR is set, so Claude Code's settings are not in
@@ -2007,7 +2007,7 @@ export function createMockApi(): Api {
   const updating = q.get("updating");
   const failed = updating === "failed" ? "install" : updating;
   let standing: UpdateState = {
-    newer: updating ? "9.0.0" : null,
+    newer: updating ? "5.0.0" : null,
     here: !!updating,
     step: updating === "download" || updating === "waiting" || updating === "install" ? updating : "idle",
     percent: updating === "download" ? 42 : null,
@@ -2087,14 +2087,14 @@ export function createMockApi(): Api {
     },
     // ?update=<newer|page|current|unreachable>: what the update check answers
     // (page: a newer version this copy cannot install itself);
-    // ?updating=<download|waiting|install|unreachable|missing|signature|failed>:
+    // ?updating=<offer|download|waiting|install|unreachable|missing|signature|failed>:
     // an install on its way, or how it ended.
     updateCheck: async () => {
       const status = q.get("update") ?? "newer";
       if (status === "current") return { status: "current" as const, latest: version };
       if (status === "unreachable") return { status: "unreachable" as const, latest: null };
-      setUpdate({ newer: "9.0.0", here: status !== "page" });
-      return { status: "newer" as const, latest: "9.0.0" };
+      setUpdate({ newer: "5.0.0", here: status !== "page" });
+      return { status: "newer" as const, latest: "5.0.0" };
     },
     updateState: async () => standing,
     // Runs through the steps the app goes through, faster; the app would restart at the end.

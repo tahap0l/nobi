@@ -218,6 +218,11 @@ From 4.3.0 on, Nobi updates itself with one click:
    signature, installs it over the one you have, and opens again. If a request is waiting on the
    island, it waits for your answer first.
 
+<p align="center">
+  <img src="media/en/update.png" width="360" alt="The island with a small button beside its controls: 5.0.0, Update">
+  <img src="media/en/settings-update.png" width="360" alt="Settings → About: a newer version is out, with the buttons Update now, Check for updates and See what's new">
+</p>
+
 Nothing is downloaded or installed without that click. Where Nobi can't replace itself (you built it
 from source, for example, or that release came without a signature), the button opens the releases page
 instead.
