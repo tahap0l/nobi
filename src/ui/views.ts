@@ -35,6 +35,8 @@ import { changeList, diffView, limitChip, limitSummary, usageView } from "./inte
 import { planView } from "./plan";
 import { questionForm, type QuestionForm } from "./questions";
 import { findingMarks, prettyJson, type Shown } from "./target-box";
+import { alertLine, buildAlerts } from "./alerts";
+import { agentName, buildTell, canStopNow } from "./tell";
 import { turnLine, turnParts } from "./turn-line";
 import { buildWidgets, compactWidgetSummary, widgetHeight } from "./widgets";
 
@@ -61,6 +63,16 @@ export interface ViewActions {
   forgetSession(id: string): void;
   /** Puts back what a command of the session deleted. */
   takeBack(sessionId: string, id: string): void;
+  /** Hands a message to the session's agent; false when it went nowhere. */
+  tell(sessionId: string, text: string): Promise<boolean>;
+  /** Takes back a message its agent hasn't read yet. */
+  untell(sessionId: string, id: number): void;
+  /** Stops the session's agent, or with null every one that works. */
+  stop(sessionId: string | null): void;
+  /** A text that gives agents orders is fine, whichever session read it. */
+  fine(trapId: string): void;
+  /** The user has seen that the session goes in circles. */
+  seen(sessionId: string): void;
   openSettings(tab?: string): void;
   collapse(): void;
   /**
@@ -373,6 +385,12 @@ const SESSION_PRIORITY: Record<SessionState, number> = {
   thinking: 4, working: 4, finished: 5, idle: 5,
 };
 
+/** Where a session stands in the list: one that wants a look right after what waits. */
+function priority(s: Session): number {
+  const own = SESSION_PRIORITY[s.state];
+  return s.traps.length || s.circle ? Math.min(own, SESSION_PRIORITY.error) : own;
+}
+
 /**
  * The ways a name can be lower-cased for a search: by Turkish rules (İ → i,
  * I → ı) and by the default ones (I → i, with İ's combining dot dropped). A
@@ -401,6 +419,46 @@ interface SessionRow {
   step: HTMLElement;
 }
 
+/** How long "Stop all" waits for the press that means it. */
+const SURE_MS = 3_000;
+
+/** Stops every agent at once: a first press asks, a second one within a moment does it. */
+function buildStopAll(stop: () => void): { el: HTMLElement; sync(working: number): void } {
+  const text = h("span", { class: "stop-all-text" });
+  const el = h("button", { class: "btn btn-small btn-stop stop-all", type: "button", hidden: true }, icon(ICON.stop, 11), text);
+  let working = 0;
+  let sureUntil = 0;
+  const paint = () => {
+    const sure = performance.now() < sureUntil;
+    el.hidden = !working;
+    el.classList.toggle("is-sure", sure);
+    text.textContent = sure ? t("stop.sure", { n: working }) : "";
+    text.hidden = !sure;
+    const label = t("stop.all", { n: working });
+    el.title = label;
+    el.setAttribute("aria-label", sure ? t("stop.sure", { n: working }) : label);
+  };
+  el.addEventListener("click", () => {
+    if (performance.now() < sureUntil) {
+      sureUntil = 0;
+      stop();
+    } else {
+      sureUntil = performance.now() + SURE_MS;
+      window.setTimeout(paint, SURE_MS + 20);
+    }
+    paint();
+  });
+  return {
+    el,
+    sync(n) {
+      // Fewer or more than it asked about: the question is another one.
+      if (n !== working) sureUntil = 0;
+      working = n;
+      paint();
+    },
+  };
+}
+
 function buildOverview(actions: ViewActions): ViewHost {
   const list = h("div", { class: "sessions" });
   const widgets = buildWidgets("overview", actions.openSettings, {
@@ -422,7 +480,11 @@ function buildOverview(actions: ViewActions): ViewHost {
   const moreText = h("span");
   const moreCue = h("button", { class: "sessions-more", type: "button", tabindex: -1 }, moreText, icon(ICON.chevron, 11));
   const moreRow = h("div", { class: "sessions-more-row", hidden: true }, moreCue);
-  const el = h("div", { class: "view view-overview" }, widgets.el, search, pausedNote, list, moreRow);
+  const stopAll = buildStopAll(() => actions.stop(null));
+  const el = h(
+    "div", { class: "view view-overview" },
+    widgets.el, h("div", { class: "session-bar" }, search, stopAll.el), pausedNote, list, moreRow,
+  );
   const rows = new Map<string, SessionRow>();
   const empty = h("p", { class: "more", role: "status" });
   let results: Session[] = [];
@@ -529,8 +591,10 @@ function buildOverview(actions: ViewActions): ViewHost {
     if (r.age.textContent !== since) r.age.textContent = since;
     r.age.title = t("ov.lastEvent", { age: since });
     paintBranch(r.branch, s.branch);
+    const alert = alertLine(s);
+    r.step.classList.toggle("is-alert", !!alert);
     // Once it is done, what it said tells more than how many tools it took.
-    const step = (s.state === "finished" && s.answer?.line) || State.lastStep(s) || "—";
+    const step = alert || (s.state === "finished" && s.answer?.line) || State.lastStep(s) || "—";
     if (r.step.textContent !== step) {
       r.step.textContent = step;
       r.step.title = step;
@@ -565,11 +629,12 @@ function buildOverview(actions: ViewActions): ViewHost {
       widgets.refresh();
       const now = Date.now();
       pausedNote.hidden = !State.paused;
+      stopAll.sync(State.sessions.filter((s) => canStopNow(s) && !s.stopping && !isStale(s, now)).length);
       const raw = search.value.trim();
       const query = searchForms(raw);
       results = State.sessions
         .filter((session) => !raw || matchesSearch(session, query))
-        .sort((a, b) => SESSION_PRIORITY[a.state] - SESSION_PRIORITY[b.state] || b.lastEventAt - a.lastEventAt);
+        .sort((a, b) => priority(a) - priority(b) || b.lastEventAt - a.lastEventAt);
 
       const wanted: HTMLElement[] = [];
       const live = new Set<string>();
@@ -625,14 +690,23 @@ function buildSession(actions: ViewActions): ViewHost {
   const deletesSlot = h("div", { class: "detail-deletes" });
   const timeline = h("ol", { class: "timeline" });
   const openDiffs = new Set<string>();
-  const goBtn = h("button", { class: "btn btn-small" }, icon(ICON.window, 13), ` ${t("sd.goto")}`);
-  const folderBtn = h("button", { class: "btn btn-small btn-ghost" }, icon(ICON.folder, 13), ` ${t("sd.folder")}`);
+  const goText = h("span", { text: t("sd.goto") });
+  const goBtn = h("button", { class: "btn btn-small", "aria-label": t("sd.goto") }, icon(ICON.window, 13), goText);
+  const folderBtn = h(
+    "button",
+    { class: "btn btn-small btn-ghost", title: t("sd.folder"), "aria-label": t("sd.folder") },
+    icon(ICON.folder, 13),
+  );
   const newBtn = h(
     "button",
     { class: "btn btn-small btn-ghost", title: t("sd.newSessionTitle"), "aria-label": t("sd.newSessionTitle") },
     icon(ICON.plus, 13),
   );
   const forgetBtn = h("button", { class: "btn btn-small btn-ghost", title: t("sd.forget") }, icon(ICON.trash, 13));
+  const stopText = h("span");
+  const stopBtn = h("button", { class: "btn btn-small btn-stop", type: "button" }, icon(ICON.stop, 11), stopText);
+  const tell = buildTell(actions);
+  const alerts = buildAlerts(actions);
   const el = h(
     "div",
     { class: "view view-session" },
@@ -644,13 +718,16 @@ function buildSession(actions: ViewActions): ViewHost {
       name,
       state,
       h("span", { class: "grow" }),
+      stopBtn,
       goBtn,
       folderBtn,
       newBtn,
       forgetBtn,
     ),
     meta,
+    alerts.el,
     answerSlot,
+    tell.el,
     turnSlot,
     deletesSlot,
     usageSlot,
@@ -685,6 +762,16 @@ function buildSession(actions: ViewActions): ViewHost {
     answerSlot.replaceChildren(h("div", { class: "answer-head" }, h("span", { class: "turn-title", text: t("sd.answer") }), h("span", { class: "grow" }), said, copy), body);
   };
 
+  const paintStop = (s: Session) => {
+    stopBtn.hidden = !canStopNow(s);
+    // The two of them leave no room for the session's name.
+    goText.hidden = !stopBtn.hidden;
+    stopBtn.disabled = s.stopping;
+    const text = t(s.stopping ? "stop.going" : "stop.one");
+    if (stopText.textContent !== text) stopText.textContent = text;
+    stopBtn.title = s.stopping ? t("stop.goingTitle", { agent: agentName(s) }) : t("stop.oneTitle", { agent: agentName(s) });
+  };
+  stopBtn.addEventListener("click", () => shownId && actions.stop(shownId));
   goBtn.addEventListener("click", () => shownId && actions.focusSession(shownId));
   folderBtn.addEventListener("click", () => {
     const s = State.session(shownId);
@@ -732,6 +819,9 @@ function buildSession(actions: ViewActions): ViewHost {
       // Only Claude Code's own sessions: another agent's folder is its business.
       newBtn.style.display = s.cwd && !s.agent ? "" : "none";
       paintAnswer(s);
+      paintStop(s);
+      alerts.sync(s);
+      tell.sync(s);
       paintBranch(branch, s.branch);
       goBtn.title = s.terminal ? t("sd.gotoTitle", { terminal: s.terminal }) : t("sd.gotoTitleAny");
 
@@ -952,12 +1042,12 @@ function editsOf(risk: RiskAssessment): NonNullable<RiskAssessment["edits"]> {
 /** Messages the island raises when Rust or the hotkey refuses something on the card. */
 const REFUSALS = ["fl.holdRequired", "fl.hotkeyLowOnly", "fl.noHotkey", "fl.answerOnCard"] as const;
 
-/**
- * Whether "Deny and stop" can stop the agent that asked: Claude Code ends its
- * turn on it; Codex and Cursor take only a plain deny.
- */
+/** Agents that go on after a deny, whatever it says (agents.rs `can_stop`). */
+export const GO_ON = ["Codex", "Cursor", "Qwen"];
+
+/** Whether "Deny and stop" can stop the agent that asked. */
 export function canStop(a: Approval | null): boolean {
-  return !!a && !State.session(a.sessionId)?.agent;
+  return !!a && !GO_ON.includes(State.session(a.sessionId)?.agent ?? "");
 }
 
 /** When each waiting request arrived: the pager's order (the queue itself is reordered by it). */
@@ -2082,7 +2172,8 @@ function buildApproval(actions: ViewActions): ViewHost {
     // So does Cursor, which shows its own prompt when Nobi hands a request
     // back (the relay answers "ask"). The note left after the hand-off
     // names the same place (`handBackTo`, island.ts).
-    place = handBackTo(session);
+    place = handBackTo(session, a);
+    termBtn.hidden = place === "nowhere";
     cutText.textContent = placed("ap.cutBanner", place);
     termIcon.replaceChildren(icon(place === "terminal" ? ICON.terminal : ICON.window, 13));
     termLabel.textContent = t(place === "cursor" ? "ap.toCursor" : place === "app" ? "ap.toApp" : "ap.toTerminal");

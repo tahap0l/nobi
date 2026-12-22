@@ -1,5 +1,5 @@
-// Notification-area icon: Open, Weekly recap, Settings, Pause, Do not disturb,
-// Desktop mascot, Quit. Do not disturb and the desktop mascot carry a check
+// Notification-area icon: Open, Weekly recap, Stop every agent, Settings, Pause, Do
+// not disturb, Desktop mascot, Quit. Do not disturb and the desktop mascot carry a check
 // mark while they are on.
 
 use std::sync::{Mutex, PoisonError};
@@ -38,6 +38,8 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let open = MenuItem::with_id(app, "open", pick("Open Nobi", "Nobi'yi aç"), true, None::<&str>)?;
     // Last week's numbers on the island (src/island/island.ts showRecap), any day.
     let recap = MenuItem::with_id(app, "recap", pick("Weekly recap", "Haftalık özet"), true, None::<&str>)?;
+    // The island asks each session to stop (src/island/island.ts stop).
+    let stop = MenuItem::with_id(app, "stop", pick("Stop every agent", "Bütün ajanları durdur"), true, None::<&str>)?;
     let settings = MenuItem::with_id(app, "settings", pick("Settings…", "Ayarlar…"), true, None::<&str>)?;
     let pause = MenuItem::with_id(app, "pause", pick("Pause / resume", "Duraklat / devam et"), true, None::<&str>)?;
     let [(dnd_id, dnd_on), (buddy_id, buddy_on)] = checks(&crate::current(app));
@@ -54,7 +56,7 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let quit = MenuItem::with_id(app, "quit", pick("Quit", "Çıkış"), true, None::<&str>)?;
     let sep1 = PredefinedMenuItem::separator(app)?;
     let sep2 = PredefinedMenuItem::separator(app)?;
-    Menu::with_items(app, &[&open, &recap, &sep1, &settings, &pause, &dnd, &buddy, &sep2, &quit])
+    Menu::with_items(app, &[&open, &recap, &stop, &sep1, &settings, &pause, &dnd, &buddy, &sep2, &quit])
 }
 
 pub fn build(app: &AppHandle) -> tauri::Result<()> {

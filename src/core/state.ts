@@ -6,6 +6,7 @@
 
 import { ACTIVITY_LINGERS_MS } from "./activity";
 import type { Answer } from "./answer";
+import type { Circle, Rounds } from "./circles";
 import type { OwlMood } from "../baykus/owl";
 import type { Activity } from "../baykus/props";
 import type { HandBackPlace } from "../i18n/island";
@@ -39,6 +40,18 @@ export interface Step {
   title?: string;
   /** How risky the call was, from HIGH on: the timeline marks it. */
   level?: RiskLevel;
+}
+
+/** Text that gives an agent orders, in something it read (trap.rs). */
+export interface Trap {
+  /** Stands for the text, whichever session reads it. */
+  id: string;
+  /** `hidden`: written in characters that draw nothing. */
+  kind: "orders" | "hidden";
+  /** The words themselves, on one line. */
+  excerpt: string;
+  /** What it read, as the timeline names it. */
+  where: string;
 }
 
 export interface Session {
@@ -93,6 +106,22 @@ export interface Session {
   answer: Answer | null;
   /** The git branch its folder is on, "" outside a repository. */
   branch: string;
+  /** Its agent's hooks take what the user tells it from here (tell.rs). */
+  hears: boolean;
+  /** What the user wrote to it and it hasn't read yet, oldest first. */
+  told: { id: number; text: string }[];
+  /** What stands in the box on its page. */
+  draft: string;
+  /** The user stopped it, and it hasn't stopped yet. */
+  stopping: boolean;
+  /** Its last turn was ended from here: the agent's own word that it ended is no news. */
+  stopped: boolean;
+  /** Texts that gave its agent orders, newest first, until the user calls them fine. */
+  traps: Trap[];
+  /** It goes around in circles, until it finds a way out or the user has seen it. */
+  circle: Circle | null;
+  /** What each of its agents did this turn: "" is its own, the others its subagents. */
+  rounds: Map<string, Rounds>;
 }
 
 /** What identifies the tool call behind a request, to recognise the event that resolves it. */
@@ -169,6 +198,11 @@ export interface Approval {
   policy: "trusted" | "normal" | "strict";
   /** Whether "don't ask again in this session" can take effect, as Rust decided. */
   grantable: boolean;
+  /**
+   * Nobody else asks about it: the agent has no question of its own, and its hook
+   * waits for the island. Without an answer the call isn't run.
+   */
+  hereOnly: boolean;
   /** Lives and dies with the card, so nothing is kept for answered requests. */
   signature: CallSignature;
   receivedAt: number;
@@ -251,10 +285,12 @@ export function terminalOnly(a: Approval): boolean {
 /**
  * Where a request goes when the island hands it back: Cursor shows its own
  * prompt (the relay answers "ask"), a session of the Claude desktop app
- * asks in the app's window, anything else in its terminal. The card's button
- * and the note the hand-off leaves on the session both follow this.
+ * asks in the app's window, anything else in its terminal — or nowhere, when only
+ * the island asks. The card's button and the note the hand-off leaves on the
+ * session both follow this.
  */
-export function handBackTo(s: Session | undefined): HandBackPlace {
+export function handBackTo(s: Session | undefined, a?: Approval): HandBackPlace {
+  if (a?.hereOnly) return "nowhere";
   if (s?.agent === "Cursor") return "cursor";
   if (s?.terminal === "Claude") return "app";
   return "terminal";
@@ -412,6 +448,14 @@ class AppState {
         activity: null,
         answer: null,
         branch: "",
+        hears: false,
+        told: [],
+        draft: "",
+        stopping: false,
+        stopped: false,
+        traps: [],
+        circle: null,
+        rounds: new Map(),
       };
       this.sessions.push(s);
     }

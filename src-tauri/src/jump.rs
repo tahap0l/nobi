@@ -29,16 +29,16 @@ use std::time::Duration;
 use serde_json::Value;
 
 /// A socket's address and the id of a pane or window behind it.
-type At = (String, String);
+pub(crate) type At = (String, String);
 
 /// Where a session runs, as far as its terminal says.
 #[derive(Debug, Clone, Default, PartialEq)]
-struct Place {
-    tmux: Option<At>,
-    wezterm: Option<At>,
-    kitty: Option<At>,
+pub(crate) struct Place {
+    pub tmux: Option<At>,
+    pub wezterm: Option<At>,
+    pub kitty: Option<At>,
     /// iTerm2's own id for the session.
-    iterm: Option<String>,
+    pub iterm: Option<String>,
 }
 
 /// Sessions remembered at once; one that never ended is pushed out by chance,
@@ -67,6 +67,11 @@ pub fn forget(session: &str) {
     places().remove(session);
 }
 
+/// Where the session runs; nowhere, as far as Nobi knows, is an empty place.
+pub(crate) fn place_of(session: &str) -> Place {
+    places().get(session).cloned().unwrap_or_default()
+}
+
 /// The relay's variables as a place; a value of the wrong shape is none.
 fn read(place: &Value) -> Place {
     let of = |name: &str| place.get(name).and_then(Value::as_str).unwrap_or_default();
@@ -93,7 +98,7 @@ fn read(place: &Value) -> Place {
 /// Shows the session's tab or pane and raises its window; `pids` is the
 /// session's chain of parents, nearest first. False when no window was found.
 pub fn go(session: &str, pids: &[u32]) -> bool {
-    let place = places().get(session).cloned().unwrap_or_default();
+    let place = place_of(session);
     let mut chain = pids.to_vec();
     let mut tty = None;
     if let Some((socket, pane)) = &place.tmux {
@@ -117,7 +122,7 @@ pub fn go(session: &str, pids: &[u32]) -> bool {
 // ── Programs ──────────────────────────────────────────────────────────────────
 
 /// How long a terminal gets to do as it is told.
-const PATIENCE: Duration = Duration::from_millis(1500);
+pub(crate) const PATIENCE: Duration = Duration::from_millis(1500);
 
 /// A program by name, on the PATH and where package managers put it: an app
 /// started from the desktop gets a short PATH.
@@ -134,7 +139,7 @@ fn program(name: &str, more: &[PathBuf]) -> Option<PathBuf> {
 }
 
 /// What a program said; None when it failed, or took longer than `patience`.
-fn run(cmd: Command, patience: Duration) -> Option<String> {
+pub(crate) fn run(cmd: Command, patience: Duration) -> Option<String> {
     let out = crate::widgets::output_within(cmd, patience)?;
     out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned())
 }
@@ -153,12 +158,7 @@ struct Client {
 /// Shows `pane` in the client that shows its session, or in the one used last,
 /// and returns that client.
 fn tmux(socket: &str, pane: &str) -> Option<Client> {
-    let tmux = program("tmux", &[])?;
-    let ask = |args: &[&str]| {
-        let mut cmd = Command::new(&tmux);
-        cmd.arg("-S").arg(socket).args(args);
-        run(cmd, PATIENCE)
-    };
+    let ask = |args: &[&str]| ask_tmux(socket, args);
     let session = ask(&["display-message", "-p", "-t", pane, "#{session_id}"])?;
     let said = ask(&["list-clients", "-F", "#{client_activity} #{client_pid} #{session_id} #{client_tty}"])?;
     ask(&["select-window", "-t", pane]);
@@ -168,6 +168,18 @@ fn tmux(socket: &str, pane: &str) -> Option<Client> {
         ask(&["switch-client", "-c", &client.tty, "-t", pane]);
     }
     Some(client)
+}
+
+/// A tmux command, for the server behind `socket`.
+pub(crate) fn tmux_command(socket: &str, args: &[&str]) -> Option<Command> {
+    let mut cmd = Command::new(program("tmux", &[])?);
+    cmd.arg("-S").arg(socket).args(args);
+    Some(cmd)
+}
+
+/// What tmux says to it.
+pub(crate) fn ask_tmux(socket: &str, args: &[&str]) -> Option<String> {
+    run(tmux_command(socket, args)?, PATIENCE)
 }
 
 /// The client that shows `session`, the one used last first; else the one used
@@ -206,13 +218,20 @@ fn wezterm(socket: &str, pane: &str, chain: &[u32]) {
     run(cmd, PATIENCE);
 }
 
-fn kitty(address: &str, window: &str) {
+/// `kitten @`, to the kitty at `address`.
+pub(crate) fn kitten(address: &str) -> Option<Command> {
     let app = [PathBuf::from("/Applications/kitty.app/Contents/MacOS")];
     let near: &[PathBuf] = if cfg!(target_os = "macos") { &app } else { &[] };
-    let Some(kitten) = program("kitten", near) else { return };
-    let mut cmd = Command::new(kitten);
-    cmd.args(["@", "--to", address, "focus-window", "--match", &format!("id:{window}")]);
-    run(cmd, PATIENCE);
+    let mut cmd = Command::new(program("kitten", near)?);
+    cmd.args(["@", "--to", address]);
+    Some(cmd)
+}
+
+fn kitty(address: &str, window: &str) {
+    if let Some(mut cmd) = kitten(address) {
+        cmd.args(["focus-window", "--match", &format!("id:{window}")]);
+        run(cmd, PATIENCE);
+    }
 }
 
 // ── Processes ─────────────────────────────────────────────────────────────────

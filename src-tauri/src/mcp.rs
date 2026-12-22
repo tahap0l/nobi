@@ -442,15 +442,8 @@ fn update(path: &Path, change: impl FnOnce(&mut Memory) -> bool) {
     if !change(&mut memory) {
         return;
     }
-    let written = (|| {
-        if let Some(dir) = path.parent() {
-            settings::private_dir(dir)?;
-        }
-        let fresh = path.with_extension("json.tmp");
-        settings::write_private(&fresh, &serde_json::to_vec_pretty(&memory)?)?;
-        std::fs::rename(&fresh, path)
-    })();
-    if let Err(err) = written {
+    let json = serde_json::to_vec_pretty(&memory).map_err(std::io::Error::from);
+    if let Err(err) = json.and_then(|json| settings::replace_private(path, &json)) {
         crate::log::line(format!("mcp-servers.json could not be written: {err}"));
     }
 }

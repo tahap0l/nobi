@@ -194,13 +194,8 @@ fn keep_note(change: impl FnOnce(&mut Note)) {
     let path = note_path();
     let mut note = read_note(&path);
     change(&mut note);
-    let temp = path.with_extension("json.tmp");
-    let written = serde_json::to_vec(&note)
-        .map_err(std::io::Error::from)
-        .and_then(|json| settings::write_private(&temp, &json))
-        .and_then(|()| std::fs::rename(&temp, &path));
-    if let Err(err) = written {
-        let _ = std::fs::remove_file(&temp);
+    let json = serde_json::to_vec(&note).map_err(std::io::Error::from);
+    if let Err(err) = json.and_then(|json| settings::replace_private(&path, &json)) {
         log::line(format!("update: could not keep {}: {err}", path.display()));
     }
 }

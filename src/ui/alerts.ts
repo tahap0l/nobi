@@ -1,0 +1,83 @@
+// What is wrong with a session, on its page and in its row: it read text that gives it
+// orders (trap.rs), or it goes around in circles (circles.ts). Each says what happened
+// and what the user can do about it; neither decides anything.
+
+import type { Session } from "../core/state";
+import { t } from "../i18n/island";
+import { circleText } from "./circle-text";
+import { h, icon } from "./dom";
+import { agentName, canStopNow, canTell } from "./tell";
+
+export interface AlertActions {
+  /** The text is fine, whichever session read it. */
+  fine(trapId: string): void;
+  /** The user has seen that it goes in circles. */
+  seen(sessionId: string): void;
+}
+
+const SHIELD = "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10zM12 8v4M12 16h.01";
+const LOOP = "M17 2l4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3";
+
+/** The session's row says it in place of its last step; null when nothing is wrong. */
+export function alertLine(s: Session): string | null {
+  if (s.traps.length) return `⚠ ${t(s.traps[0].kind === "hidden" ? "trap.hidden" : "trap.orders")}`;
+  return s.circle && `↻ ${circleText(s.circle)}`;
+}
+
+/** Texts shown at once: the rest come up as these are called fine. */
+const MOST = 2;
+
+export function buildAlerts(actions: AlertActions): { el: HTMLElement; sync(s: Session): void } {
+  const el = h("div", { class: "detail-alerts" });
+  let drawn = "";
+
+  const box = (path: string, title: string, body: (HTMLElement | null)[], button: HTMLElement) =>
+    h(
+      "div",
+      { class: "detail-alert", role: "status" },
+      h("span", { class: "alert-icon", "aria-hidden": "true" }, icon(path, 15)),
+      h("div", { class: "alert-body" }, h("div", { class: "alert-title", text: title }), ...body),
+      button,
+    );
+  const button = (label: string, title: string, onclick: () => void) =>
+    h("button", { class: "btn btn-small btn-ghost", type: "button", title, onclick }, label);
+
+  return {
+    el,
+    sync(s) {
+      // What can be done about it changes with the session's state.
+      const next = JSON.stringify([s.id, s.traps, s.circle, s.hears, canStopNow(s), canTell(s)]);
+      if (next === drawn) return;
+      drawn = next;
+      const { traps, circle } = s;
+      const agent = agentName(s);
+      el.replaceChildren(
+        ...traps.slice(0, MOST).map((trap) =>
+          box(
+            SHIELD,
+            t(trap.kind === "hidden" ? "trap.hidden" : "trap.orders"),
+            [
+              h("div", { class: "alert-where", text: trap.where, title: trap.where }),
+              trap.excerpt ? h("div", { class: "alert-quote", text: trap.excerpt }) : null,
+              h("div", { class: "alert-text", text: t(s.hears ? "trap.warned" : "trap.stricter", { agent }) }),
+            ],
+            button(t("trap.fine"), t("trap.fineTitle"), () => actions.fine(trap.id)),
+          ),
+        ),
+        ...(circle
+          ? [
+              box(
+                LOOP,
+                t("circle.title"),
+                [
+                  h("div", { class: "alert-text", text: circleText(circle) }),
+                  canTell(s) ? h("div", { class: "alert-text dim", text: t(canStopNow(s) ? "circle.hintStop" : "circle.hint", { agent }) }) : null,
+                ],
+                button(t("circle.seen"), t("circle.seenTitle"), () => actions.seen(s.id)),
+              ),
+            ]
+          : []),
+      );
+    },
+  };
+}

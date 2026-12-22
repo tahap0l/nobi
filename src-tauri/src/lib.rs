@@ -6,6 +6,7 @@
 
 mod agenda;
 mod agent_hooks;
+mod agents;
 mod assistant;
 mod audit;
 mod brake;
@@ -38,7 +39,10 @@ mod rules;
 mod settings;
 mod sounds;
 mod sys;
+mod tell;
+mod trap;
 mod tray;
+mod typing;
 mod undo;
 mod update;
 mod widgets;
@@ -630,6 +634,55 @@ fn open_file_in_editor(p: &str) -> bool {
 #[tauri::command(async)]
 fn focus_session(session: String, pids: Vec<u32>) -> bool {
     jump::go(&session, &pids)
+}
+
+/// How a message written on the island went.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Told {
+    /// "typed" into the session's terminal and sent there, or "queued" for its
+    /// agent's next result.
+    way: &'static str,
+    /// The queued message's, to take it back with.
+    id: Option<u64>,
+}
+
+/// Hands the user's message to a session's agent: typed where they would type it,
+/// if Claude Code's terminal lets Nobi do that (`typing`), else with the next thing
+/// the agent's hooks are asked (`tell`). Beside the main thread: a terminal takes a
+/// moment to answer.
+#[tauri::command(async)]
+fn session_tell(session: String, text: String) -> Result<Told, String> {
+    let text = tell::clean(&text);
+    if text.is_empty() {
+        return Err("empty".into());
+    }
+    if tell::agent_of(&session).is_some_and(|agent| agent.is_empty()) && typing::send(&session, &text) {
+        return Ok(Told { way: "typed", id: None });
+    }
+    let note = tell::tell(&session, &text)?;
+    Ok(Told { way: "queued", id: Some(note.id) })
+}
+
+/// Takes a message back that its agent hasn't read; false when it has.
+#[tauri::command]
+fn session_untell(session: String, id: u64) -> bool {
+    tell::untell(&session, id)
+}
+
+/// The user looked at a text that gives agents orders, and it is fine: no session is
+/// held to it any more, and it is no news the next time.
+#[tauri::command]
+fn text_fine(id: String) {
+    trap::fine(&id);
+}
+
+/// Stops a session's agent, or every one that is working. Returns the sessions that
+/// stop, each with the messages it won't read any more.
+#[tauri::command(async)]
+fn session_stop(app: AppHandle, session: Option<String>) -> Vec<pipe::Stopping> {
+    let sessions = session.map_or_else(tell::busy, |session| vec![session]);
+    sessions.iter().filter_map(|session| pipe::stop(&app, session)).collect()
 }
 
 /// Our own `where`: walks %PATH% against %PATHEXT%, no shell involved.
@@ -1589,6 +1642,10 @@ pub fn run() {
             launch::launch_session,
             launch::launch_pick_folder,
             focus_session,
+            session_tell,
+            session_untell,
+            session_stop,
+            text_fine,
             open_location,
             update::update_check,
             update::update_install,
@@ -1872,6 +1929,10 @@ mod tests {
             | "launch_session"
             | "launch_pick_folder"
             | "focus_session"
+            | "session_tell"
+            | "session_untell"
+            | "session_stop"
+            | "text_fine"
             | "open_settings_window"
             | "approval_ack"
             | "approval_shown"

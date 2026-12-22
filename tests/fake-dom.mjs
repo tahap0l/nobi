@@ -28,6 +28,10 @@ class FakeNode {
   append(...nodes) {
     for (const n of nodes) this.appendChild(typeof n === "string" ? new FakeText(n) : n);
   }
+  replaceChildren(...nodes) {
+    this.textContent = "";
+    this.append(...nodes);
+  }
   removeChild(node) {
     const at = this.childNodes.indexOf(node);
     if (at >= 0) this.childNodes.splice(at, 1);

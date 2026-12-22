@@ -1,0 +1,390 @@
+//! What the app says about a call, put in each agent's own words.
+//!
+//! An agent runs much without asking: in Claude Code's auto mode, from an allow
+//! list, or, as OpenCode does, by default. So before a call, after it and as a
+//! turn ends, the relay gives the app a moment to say a word, and prints what the
+//! agent understands of it. Nobi closed, nothing to say, or no word in time, and
+//! nothing is printed: the agent goes on as it would have.
+//!
+//! The app's words, one JSON object a line (`behavior`):
+//!
+//! * `ask`: the agent is to ask the user itself, whatever its mode.
+//! * `deny`: with a `message` for the agent; `stop` also ends its turn where a hook can.
+//! * `allow`: said only to an agent whose one hook decides the request (Copilot CLI).
+//! * `wait`: the app needs `ms` more to find out.
+//! * `hold`: the island asks on this very connection, for `ms` at most. The word
+//!   after it is the answer.
+//! * anything else: go on.
+//!
+//! After a call and at the end of a turn the word is what the user told the agent
+//! from the island: `context`, a message, or `stop`. After a call there may be a `note`
+//! as well, Nobi's own words about its result.
+//!
+//! What each agent takes was tried with the real thing (docs/install.md names the
+//! versions):
+//!
+//! | | may be made to ask | a stop after a call | a message after a call | goes on at the end |
+//! |---|---|---|---|---|
+//! | Claude Code | itself | `continue: false` | `additionalContext` | `additionalContext` |
+//! | Codex | no | no (and `continue` beside a deny voids the deny) | `additionalContext` | `decision: block` |
+//! | Qwen Code | itself | `continue: false` | `additionalContext` | `decision: block` |
+//! | Gemini CLI | itself | `continue: false` | `additionalContext` | `decision: deny` |
+//! | Copilot CLI | itself | no | `additionalContext`, unwrapped | `decision: block` |
+//! | OpenCode | no | its plugin does what the word says, all of it | | |
+
+use std::sync::mpsc;
+use std::time::{Duration, Instant};
+
+use serde_json::{json, Value};
+
+use crate::{clean_message, pre_tool_use_json, DECISION_BUDGET, DEFAULT_ASK, DEFAULT_DENY, STOPPED};
+
+/// How long the app gets for its first word on a call that is about to run. It
+/// takes a few milliseconds; this is for a busy computer.
+const FIRST_WORD: Duration = Duration::from_secs(3);
+/// The same after a call and as a turn ends, where nothing depends on it.
+const AFTERWORD: Duration = Duration::from_millis(1_500);
+/// The most an app that asks for longer gets: it is looking a package up.
+const LONGEST_WAIT: Duration = Duration::from_secs(8);
+/// Longest message of the user's passed on: Claude Code takes 10,000 characters
+/// from a hook, and puts what is longer in a file.
+const MAX_TOLD: usize = 9_500;
+
+/// Whether the app gets a word in. `asks`: this event is a request already, and
+/// is answered as one.
+pub fn wanted(provider: &str, event: &str, asks: bool) -> bool {
+    let hears = matches!(provider, "claude" | "codex" | "qwen" | "gemini" | "copilot" | "opencode");
+    !asks && hears && matches!(event, "PreToolUse" | "PostToolUse" | "PostToolUseFailure" | "Stop")
+}
+
+/// What to print for the word the app says over `rx`, waited for since `started`.
+pub fn listen(rx: &mpsc::Receiver<String>, started: Instant, provider: &str, event: &str) -> Option<String> {
+    if event != "PreToolUse" {
+        let word = serde_json::from_str::<Value>(&rx.recv_timeout(AFTERWORD).ok()?).ok()?;
+        return if event == "Stop" { as_it_ends(provider, &word) } else { after(provider, event, &word) };
+    }
+    let mut patience = FIRST_WORD;
+    let mut unanswered = None;
+    // A word, one after more time, one after the hold: there is never a fifth.
+    for _ in 0..4 {
+        let Ok(line) = rx.recv_timeout(patience) else { break };
+        let word = serde_json::from_str::<Value>(&line).ok()?;
+        let ms = word.get("ms").and_then(Value::as_u64).map(Duration::from_millis);
+        match word.get("behavior").and_then(Value::as_str).unwrap_or_default() {
+            "wait" => patience = ms.unwrap_or_default().min(LONGEST_WAIT),
+            "hold" => {
+                patience = DECISION_BUDGET.saturating_sub(started.elapsed()).min(ms.unwrap_or(DECISION_BUDGET));
+                // The app went away meanwhile: the agent asks, where it can.
+                unanswered = ask(provider, &word);
+            }
+            "ask" => return ask(provider, &word),
+            "deny" => return deny(provider, &word),
+            "allow" => return allow(provider),
+            _ => return None,
+        }
+    }
+    unanswered
+}
+
+fn stops(word: &Value) -> bool {
+    word.get("stop").and_then(Value::as_bool) == Some(true)
+}
+
+/// Has the agent ask the user, with the reason it shows.
+fn ask(provider: &str, word: &Value) -> Option<String> {
+    let why = clean_message(word.get("message"), DEFAULT_ASK);
+    let out = match provider {
+        "claude" | "qwen" => json!({
+            "hookSpecificOutput": {
+                "hookEventName": "PreToolUse",
+                "permissionDecision": "ask",
+                "permissionDecisionReason": why
+            }
+        }),
+        "gemini" => json!({ "decision": "ask", "reason": why, "systemMessage": why }),
+        // Codex takes no such answer, and Copilot CLI and OpenCode ask the hook
+        // that is running right now, or nobody.
+        _ => return None,
+    };
+    Some(out.to_string())
+}
+
+/// Refuses the call, and ends the turn where the word says so and a hook can.
+fn deny(provider: &str, word: &Value) -> Option<String> {
+    let why = clean_message(word.get("message"), DEFAULT_DENY);
+    let out = match provider {
+        "claude" => return pre_tool_use_json(&word.to_string()),
+        // A `continue: false` beside it would have Codex run the call after all,
+        // and Qwen Code goes on either way.
+        "codex" | "qwen" => json!({
+            "hookSpecificOutput": {
+                "hookEventName": "PreToolUse",
+                "permissionDecision": "deny",
+                "permissionDecisionReason": why
+            }
+        }),
+        "gemini" if stops(word) => {
+            json!({ "decision": "deny", "reason": why, "continue": false, "stopReason": why })
+        }
+        "gemini" => json!({ "decision": "deny", "reason": why }),
+        "copilot" => json!({ "behavior": "deny", "message": why, "interrupt": stops(word) }),
+        "opencode" => json!({ "behavior": "deny", "message": why, "stop": stops(word) }),
+        _ => return None,
+    };
+    Some(out.to_string())
+}
+
+/// Copilot CLI's one hook decides the request: its own question is then spared.
+/// For the others there is nothing to say; whatever they would ask, they still do.
+fn allow(provider: &str) -> Option<String> {
+    (provider == "copilot").then(|| json!({ "behavior": "allow" }).to_string())
+}
+
+/// What the user wrote to the agent (`context`), or Nobi has to say (`note`), for the
+/// model to read.
+fn told(word: &Value, key: &str) -> Option<String> {
+    let text = word.get(key).and_then(Value::as_str).map(str::trim).filter(|t| !t.is_empty())?;
+    Some(text.chars().take(MAX_TOLD).collect())
+}
+
+/// After a call: a message beside its result, or the end of the turn.
+fn after(provider: &str, event: &str, word: &Value) -> Option<String> {
+    let stop = stops(word).then(|| clean_message(word.get("message"), STOPPED));
+    let (message, note) = (told(word, "context"), told(word, "note"));
+    if provider == "opencode" {
+        // The message becomes the user's next prompt; the note belongs to the result.
+        return (stop.is_some() || message.is_some() || note.is_some())
+            .then(|| json!({ "stop": stop.is_some(), "context": message, "note": note }).to_string());
+    }
+    if let Some(why) = stop {
+        return matches!(provider, "claude" | "qwen" | "gemini")
+            .then(|| json!({ "continue": false, "stopReason": why }).to_string());
+    }
+    let text = match (note, message) {
+        (Some(note), Some(message)) => format!("{note}\n\n{message}"),
+        (note, message) => note.or(message)?,
+    };
+    Some(
+        match provider {
+            "copilot" => json!({ "additionalContext": text }),
+            _ => {
+                let event = if provider == "gemini" { "AfterTool" } else { event };
+                json!({ "hookSpecificOutput": { "hookEventName": event, "additionalContext": text } })
+            }
+        }
+        .to_string(),
+    )
+}
+
+/// As a turn ends: a message has the agent go on with it.
+fn as_it_ends(provider: &str, word: &Value) -> Option<String> {
+    let text = told(word, "context")?;
+    Some(
+        match provider {
+            "claude" => json!({ "hookSpecificOutput": { "hookEventName": "Stop", "additionalContext": text } }),
+            "gemini" => json!({ "decision": "deny", "reason": text }),
+            "opencode" => json!({ "context": text }),
+            _ => json!({ "decision": "block", "reason": text }),
+        }
+        .to_string(),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What is printed when the app says `lines` and then hangs up.
+    fn heard(provider: &str, event: &str, lines: &[&str]) -> Option<Value> {
+        let (tx, rx) = mpsc::channel();
+        for line in lines {
+            tx.send((*line).to_string()).unwrap();
+        }
+        drop(tx);
+        listen(&rx, Instant::now(), provider, event).map(|out| serde_json::from_str(&out).unwrap())
+    }
+
+    const AGENTS: [&str; 6] = ["claude", "codex", "qwen", "gemini", "copilot", "opencode"];
+
+    #[test]
+    fn a_call_can_be_asked_about_or_refused_in_the_agents_own_words() {
+        let asked = heard("claude", "PreToolUse", &[r#"{"behavior":"ask","message":"Nobi: HIGH"}"#]).unwrap();
+        assert_eq!(asked["hookSpecificOutput"]["permissionDecision"], "ask");
+        assert_eq!(asked["hookSpecificOutput"]["permissionDecisionReason"], "Nobi: HIGH");
+        assert_eq!(asked["hookSpecificOutput"]["hookEventName"], "PreToolUse");
+        // It only ever adds a question: nothing in it lets anything through.
+        assert!(asked["hookSpecificOutput"].get("updatedInput").is_none() && asked.get("continue").is_none());
+        assert_eq!(heard("qwen", "PreToolUse", &[r#"{"behavior":"ask","message":"Nobi: HIGH"}"#]), Some(asked));
+        let bare = heard("claude", "PreToolUse", &[r#"{"behavior":"ask"}"#]).unwrap();
+        assert!(!bare["hookSpecificOutput"]["permissionDecisionReason"].as_str().unwrap().is_empty());
+        let gemini = heard("gemini", "PreToolUse", &[r#"{"behavior":"ask","message":"Nobi: HIGH"}"#]).unwrap();
+        assert_eq!((gemini["decision"].as_str(), gemini["systemMessage"].as_str()), (Some("ask"), Some("Nobi: HIGH")));
+        for silent in ["codex", "copilot", "opencode"] {
+            assert_eq!(heard(silent, "PreToolUse", &[r#"{"behavior":"ask"}"#]), None, "{silent}");
+        }
+
+        let no = r#"{"behavior":"deny","message":"Not here."}"#;
+        for own in ["claude", "codex", "qwen"] {
+            let denied = heard(own, "PreToolUse", &[no]).unwrap();
+            assert_eq!(denied["hookSpecificOutput"]["permissionDecision"], "deny", "{own}");
+            assert_eq!(denied["hookSpecificOutput"]["permissionDecisionReason"], "Not here.", "{own}");
+            assert!(denied.get("continue").is_none(), "{own}");
+        }
+        assert_eq!(heard("gemini", "PreToolUse", &[no]), Some(json!({ "decision": "deny", "reason": "Not here." })));
+        let copilot = json!({ "behavior": "deny", "message": "Not here.", "interrupt": false });
+        assert_eq!(heard("copilot", "PreToolUse", &[no]), Some(copilot));
+        let opencode = json!({ "behavior": "deny", "message": "Not here.", "stop": false });
+        assert_eq!(heard("opencode", "PreToolUse", &[no]), Some(opencode));
+    }
+
+    #[test]
+    fn a_stop_ends_the_turn_only_where_a_hook_can() {
+        let stop = r#"{"behavior":"deny","message":"Stopped by the user.","stop":true}"#;
+        for hard in ["claude", "gemini"] {
+            let said = heard(hard, "PreToolUse", &[stop]).unwrap();
+            assert_eq!(said["continue"], false, "{hard}");
+            assert_eq!(said["stopReason"], "Stopped by the user.", "{hard}");
+        }
+        // Codex runs the call when `continue` stands beside the deny.
+        for soft in ["codex", "qwen"] {
+            let said = heard(soft, "PreToolUse", &[stop]).unwrap();
+            assert_eq!(said["hookSpecificOutput"]["permissionDecision"], "deny", "{soft}");
+            assert!(said.get("continue").is_none(), "{soft}");
+        }
+        assert_eq!(heard("copilot", "PreToolUse", &[stop]).unwrap()["interrupt"], true);
+        assert_eq!(heard("opencode", "PreToolUse", &[stop]).unwrap()["stop"], true);
+
+        let after = r#"{"stop":true,"message":"Stopped by the user."}"#;
+        for hard in ["claude", "qwen", "gemini"] {
+            let said = json!({ "continue": false, "stopReason": "Stopped by the user." });
+            assert_eq!(heard(hard, "PostToolUse", &[after]), Some(said), "{hard}");
+        }
+        for soft in ["codex", "copilot"] {
+            assert_eq!(heard(soft, "PostToolUse", &[after]), None, "{soft}");
+        }
+        assert_eq!(heard("opencode", "PostToolUse", &[after]).unwrap()["stop"], true);
+    }
+
+    #[test]
+    fn a_message_reaches_the_agent_after_a_call_and_as_its_turn_ends() {
+        let note = r#"{"context":"  Use the pnpm lockfile.  "}"#;
+        for wrapped in ["claude", "codex", "qwen"] {
+            for event in ["PostToolUse", "PostToolUseFailure"] {
+                let said = heard(wrapped, event, &[note]).unwrap();
+                assert_eq!(said["hookSpecificOutput"]["hookEventName"], event, "{wrapped}");
+                assert_eq!(said["hookSpecificOutput"]["additionalContext"], "Use the pnpm lockfile.", "{wrapped}");
+            }
+        }
+        let gemini = heard("gemini", "PostToolUse", &[note]).unwrap();
+        assert_eq!(gemini["hookSpecificOutput"]["hookEventName"], "AfterTool");
+        let copilot = json!({ "additionalContext": "Use the pnpm lockfile." });
+        assert_eq!(heard("copilot", "PostToolUse", &[note]), Some(copilot));
+        assert_eq!(heard("opencode", "PostToolUse", &[note]).unwrap()["context"], "Use the pnpm lockfile.");
+
+        let claude = heard("claude", "Stop", &[note]).unwrap();
+        assert_eq!(claude["hookSpecificOutput"]["hookEventName"], "Stop");
+        assert_eq!(claude["hookSpecificOutput"]["additionalContext"], "Use the pnpm lockfile.");
+        for blocks in ["codex", "qwen", "copilot"] {
+            let said = json!({ "decision": "block", "reason": "Use the pnpm lockfile." });
+            assert_eq!(heard(blocks, "Stop", &[note]), Some(said), "{blocks}");
+        }
+        let gemini = json!({ "decision": "deny", "reason": "Use the pnpm lockfile." });
+        assert_eq!(heard("gemini", "Stop", &[note]), Some(gemini));
+        assert_eq!(heard("opencode", "Stop", &[note]), Some(json!({ "context": "Use the pnpm lockfile." })));
+
+        // Nothing said is nothing printed, and a turn that ends just ends.
+        for provider in AGENTS {
+            for (event, line) in [
+                ("PreToolUse", "{}"),
+                ("PostToolUse", "{}"),
+                ("PostToolUse", r#"{"context":"  "}"#),
+                ("Stop", "{}"),
+                ("Stop", r#"{"stop":true}"#),
+                ("Stop", "not json"),
+            ] {
+                assert_eq!(heard(provider, event, &[line]), None, "{provider} {event} {line}");
+            }
+            assert_eq!(heard(provider, "Stop", &[]), None, "{provider}");
+        }
+        let long = json!({ "context": "x".repeat(20_000) }).to_string();
+        let said = heard("claude", "PostToolUse", &[&long]).unwrap();
+        assert_eq!(said["hookSpecificOutput"]["additionalContext"].as_str().unwrap().len(), MAX_TOLD);
+    }
+
+    #[test]
+    fn a_held_call_goes_by_the_answer_and_asks_when_the_app_goes() {
+        let hold = r#"{"behavior":"hold","message":"Nobi: HIGH"}"#;
+        // Allowed: the agent goes on, and still asks what it would have asked.
+        for provider in AGENTS {
+            let allowed = heard(provider, "PreToolUse", &[hold, r#"{"behavior":"allow"}"#]);
+            let expected = (provider == "copilot").then(|| json!({ "behavior": "allow" }));
+            assert_eq!(allowed, expected, "{provider}");
+        }
+        let denied = heard("claude", "PreToolUse", &[hold, r#"{"behavior":"deny","message":"No."}"#]).unwrap();
+        assert_eq!(denied["hookSpecificOutput"]["permissionDecision"], "deny");
+        // Nobody answered, or the app is gone: the agent asks where it can, and is
+        // never held up where it can't.
+        for asks in ["claude", "qwen"] {
+            let left = heard(asks, "PreToolUse", &[hold]).unwrap();
+            assert_eq!(left["hookSpecificOutput"]["permissionDecision"], "ask", "{asks}");
+        }
+        for goes_on in ["codex", "copilot", "opencode"] {
+            assert_eq!(heard(goes_on, "PreToolUse", &[hold]), None, "{goes_on}");
+        }
+        // The app names the time where the agent waits less than the relay would.
+        let (_open, rx) = {
+            let (tx, rx) = mpsc::channel();
+            tx.send(r#"{"behavior":"hold","ms":120}"#.to_string()).unwrap();
+            (tx, rx)
+        };
+        let started = Instant::now();
+        assert!(listen(&rx, started, "qwen", "PreToolUse").is_some());
+        assert!(started.elapsed() < Duration::from_secs(2));
+    }
+
+    #[test]
+    fn an_app_that_needs_longer_says_so() {
+        let wait = r#"{"behavior":"wait","ms":4000}"#;
+        let word = heard("claude", "PreToolUse", &[wait, r#"{"behavior":"ask","message":"unknown package"}"#]).unwrap();
+        assert_eq!(word["hookSpecificOutput"]["permissionDecisionReason"], "unknown package");
+        assert_eq!(heard("claude", "PreToolUse", &[wait, "{}"]), None);
+        // However often it asks, the call is let go.
+        let forever = [wait; 12];
+        assert_eq!(heard("claude", "PreToolUse", &forever), None);
+    }
+
+    #[test]
+    fn an_app_that_says_nothing_costs_a_moment_and_no_more() {
+        let (_open, rx) = mpsc::channel::<String>();
+        let started = Instant::now();
+        assert_eq!(listen(&rx, started, "claude", "Stop"), None);
+        assert!(started.elapsed() < FIRST_WORD, "less after a call than before one");
+        let started = Instant::now();
+        assert_eq!(listen(&rx, started, "claude", "PreToolUse"), None);
+        assert!(started.elapsed() < FIRST_WORD + Duration::from_secs(1));
+        // An app that hangs up without a word costs nothing.
+        let (tx, rx) = mpsc::channel::<String>();
+        drop(tx);
+        let started = Instant::now();
+        assert_eq!(listen(&rx, started, "claude", "PreToolUse"), None);
+        assert!(started.elapsed() < Duration::from_millis(200));
+    }
+
+    #[test]
+    fn the_app_gets_a_word_in_before_a_call_after_it_and_at_the_end() {
+        for provider in AGENTS {
+            for event in ["PreToolUse", "PostToolUse", "PostToolUseFailure", "Stop"] {
+                assert!(wanted(provider, event, false), "{provider} {event}");
+                // A request is answered as one.
+                assert!(!wanted(provider, event, true), "{provider} {event}");
+            }
+            for event in ["SessionStart", "UserPromptSubmit", "Notification", "PermissionRequest", "StopFailure"] {
+                assert!(!wanted(provider, event, false), "{provider} {event}");
+            }
+        }
+        for other in ["cursor", "antigravity", "amp", "agent:aider"] {
+            assert!(!wanted(other, "PreToolUse", false), "{other}");
+            assert!(!wanted(other, "Stop", false), "{other}");
+        }
+    }
+}

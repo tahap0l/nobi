@@ -17,6 +17,7 @@ import { Update } from "../core/update";
 import { placed, t } from "../i18n/island";
 import { h, watchScale } from "../ui/dom";
 import { paintRecap, pngBase64 } from "../ui/recap-image";
+import { canStopNow } from "../ui/tell";
 import { buildCompact, buildViews, canStop, drawMinis, type ViewActions, type ViewHost } from "../ui/views";
 import { IslandStateMachine } from "./fsm";
 import { expectResult, unexpectResult } from "./hooks";
@@ -261,6 +262,15 @@ export class Island {
         this.backToOverview();
       },
       takeBack: (sessionId, id) => this.takeBack(sessionId, id),
+      tell: (sessionId, text) => this.tell(sessionId, text),
+      untell: (sessionId, id) => this.untell(sessionId, id),
+      stop: (sessionId) => this.stop(sessionId),
+      fine: (trapId) => this.fine(trapId),
+      seen: (sessionId) => {
+        const s = State.session(sessionId);
+        if (s) s.circle = null;
+        State.notify();
+      },
       openSettings: (tab) => {
         this.yieldToSettings();
         void Bridge.openSettingsWindow(tab);
@@ -696,6 +706,80 @@ export class Island {
       .then(() => State.notify());
   }
 
+  /**
+   * Hands what was written on a session's page to its agent. Where neither its
+   * terminal nor its hooks take it, it goes on the clipboard and the session's
+   * window comes up, a paste away. False: it went nowhere, and stays in the box.
+   */
+  private async tell(id: string, text: string): Promise<boolean> {
+    const s = State.session(id);
+    if (!s) return false;
+    try {
+      const { way, id: note } = await IslandBridge.sessionTell(id, text);
+      // Typed, it comes back as a prompt of the session's (its own event).
+      if (way === "queued" && note !== null) s.told.push({ id: note, text });
+      Sound.play("blip");
+      this.react("approve");
+      State.notify();
+      return true;
+    } catch (err) {
+      if (String(err).includes("too_many")) {
+        this.flash(t("tell.tooMany"), "warn");
+        return false;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      this.flash(t("tell.failed"), "error");
+      return false;
+    }
+    this.flash(t("tell.copied"), "info");
+    if (s.parents.length) void Bridge.focusSession(s.id, s.parents).then((ok) => ok && this.collapse());
+    return true;
+  }
+
+  private untell(id: string, note: number) {
+    void IslandBridge.sessionUntell(id, note).then((taken) => {
+      const s = State.session(id);
+      const at = s?.told.findIndex((x) => x.id === note) ?? -1;
+      if (!s || at < 0) return;
+      const [{ text }] = s.told.splice(at, 1);
+      // It has read it: its event says so any moment. Else it is the user's again.
+      if (taken) s.draft = [text, s.draft].filter(Boolean).join("\n");
+      State.notify();
+    });
+  }
+
+  /** Stops a session's agent, or with null every one that works. */
+  stop(id: string | null) {
+    void IslandBridge.sessionStop(id).then((stopping) => {
+      for (const { session, unread } of stopping ?? []) {
+        const s = State.session(session);
+        if (!s) continue;
+        // One that is over already said so.
+        s.stopping = canStopNow(s);
+        s.told = [];
+        // What it won't get to any more is the user's again.
+        s.draft = [...unread, s.draft].filter(Boolean).join("\n");
+      }
+      if (stopping?.length) Sound.play("deny");
+      else this.flash(t(id ? "stop.cannot" : "stop.none"), "warn");
+      State.notify();
+    });
+  }
+
+  /** A text that gives agents orders is fine, as the user says: for every session that read it. */
+  private fine(id: string) {
+    for (const s of State.sessions) {
+      if (!s.traps.some((trap) => trap.id === id)) continue;
+      s.traps = s.traps.filter((trap) => trap.id !== id);
+      State.step(s, t("step.fine"));
+    }
+    void IslandBridge.textFine(id);
+    State.notify();
+  }
+
   private focusSession(id: string) {
     const s = State.session(id);
     if (!s) return;
@@ -860,7 +944,7 @@ export class Island {
         if (s) {
           // Said on the session's timeline, so a request does not just vanish —
           // naming what asks instead (the terminal, Cursor, the Claude app).
-          State.step(s, `${placed("step.paused", handBackTo(s))} · ${a.tool}`);
+          State.step(s, `${placed("step.paused", handBackTo(s, a))} · ${a.tool}`);
           // The terminal has the question now; the row must not keep saying
           // "waiting for approval" for as long as the pause lasts.
           if (s.state === "approval") State.setState(s, "working");
@@ -975,7 +1059,7 @@ export class Island {
     const code = String(err).replace(/^Error:\s*/, "").trim();
     const a = State.approvals.find((x) => x.requestId === requestId);
     // What asks instead: the terminal, Cursor's own prompt or the Claude app.
-    const place = handBackTo(a && State.session(a.sessionId));
+    const place = handBackTo(a && State.session(a.sessionId), a);
     switch (code) {
       case "not_pending":
         // The relay already gave up; the terminal (or Cursor, or the app) is asking instead.

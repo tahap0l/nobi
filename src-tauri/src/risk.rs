@@ -417,6 +417,12 @@ const SYNTHETIC: &[(&str, Level, &str, &str)] = &[
         "This MCP server is not the one you allowed before",
         "Bu MCP sunucusu daha önce izin verdiğinle aynı değil",
     ),
+    (
+        crate::trap::TRAP,
+        High,
+        "The agent read text that gives it orders (raises what follows one level)",
+        "Ajan, kendisine emir veren bir metin okudu (sonrakileri bir kademe yükseltir)",
+    ),
     ("long_command", Medium, "Very long command — read all of it", "Çok uzun komut — tamamını dikkatle oku"),
     ("outside_project", Medium, "Works outside the project folder", "Proje klasörü dışında çalışıyor"),
     (

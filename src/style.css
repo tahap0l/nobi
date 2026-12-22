@@ -335,7 +335,7 @@ button {
   display: flex;
   flex-direction: column;
 }
-.view-overview .island-widgets, .view-overview .session-search, .view-overview .paused-note { flex: none; }
+.view-overview .island-widgets, .view-overview .session-bar, .view-overview .paused-note { flex: none; }
 .view-overview .sessions { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.18) transparent; }
 .view-overview .session, .view-overview .more { flex: none; }
 
@@ -426,12 +426,15 @@ button {
   gap: 8px;
 }
 
+/* The search, and beside it "Stop all" while agents work. */
+.session-bar { display: flex; align-items: center; gap: 6px; margin: 4px 0 8px; }
+
 /* As wide as the cards and rows, with their corners; a drawn magnifier and
    clear button instead of the engine's blue one. */
 .session-search {
   display: block;
-  width: 100%;
-  margin: 4px 0 8px;
+  flex: 1;
+  min-width: 0;
   padding: 6px 9px 6px 30px;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -1377,7 +1380,13 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
   display: inline-flex;
 }
 
+/* The buttons keep their size; a long name gives way first. */
+.detail-head > .btn { flex: none; }
+.detail-head > .btn svg { flex: none; }
+
 .detail-name {
+  flex: 0 1 auto;
+  min-width: 48px;
   font-size: 14px;
   font-weight: 650;
   max-width: 180px;
@@ -1465,6 +1474,128 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 }
 .answer-body .plan > :first-child { margin-top: 0; }
 .answer-cut { margin: 6px 0 0; color: var(--muted); font-size: 11.5px; }
+
+/* Stopping an agent: the colour of a refusal, quiet until the pointer is on it. */
+.btn-stop {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #ffb0a8;
+  background: rgba(255, 92, 80, 0.12);
+}
+.btn-stop[hidden] { display: none; }
+.btn-stop path { fill: currentColor; stroke-width: 4; }
+.btn-stop:hover:not(:disabled) { background: rgba(255, 92, 80, 0.24); color: #ffd5d0; }
+.btn-stop:disabled { opacity: 0.65; cursor: default; }
+.stop-all { flex: none; min-width: 30px; height: 30px; justify-content: center; border-radius: 10px; }
+.stop-all.is-sure { background: var(--critical); color: #fff; }
+
+/* What is wrong with a session, above what can be done about it. */
+.detail-alerts { display: flex; flex-direction: column; gap: 7px; margin: 0 0 9px 38px; }
+.detail-alerts:empty { display: none; }
+.detail-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 8px 8px 9px 11px;
+  border: 1px solid rgba(245, 165, 36, 0.32);
+  border-radius: 11px;
+  background: rgba(245, 165, 36, 0.08);
+}
+.detail-alert > .btn { flex: none; }
+.alert-icon { flex: none; margin-top: 2px; color: var(--medium); }
+.alert-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.alert-title { padding-top: 2px; font-size: 12.5px; font-weight: 600; }
+.alert-where { color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.alert-quote {
+  margin: 2px 0;
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.35);
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+}
+.alert-text { font-size: 11.5px; line-height: 16px; overflow-wrap: anywhere; }
+.alert-text.dim { color: var(--muted); }
+.session-text.is-alert { color: var(--medium); }
+
+/* What the user writes to the agent, and what of it waits to be read. */
+.detail-tell { margin: 0 0 9px 38px; }
+.detail-tell[hidden] { display: none; }
+.tell-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 3px 3px 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--panel);
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.tell-form:focus-within { border-color: rgba(255, 255, 255, 0.22); background: var(--panel-focus); }
+.tell-box {
+  flex: 1;
+  min-width: 0;
+  max-height: 96px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 18px;
+  resize: none;
+  outline: none;
+}
+.tell-box::placeholder { color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tell-send {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 8px;
+  color: #fff;
+  background: var(--blue);
+  cursor: pointer;
+  transition: opacity 0.15s, background-color 0.15s;
+}
+.tell-send:disabled { color: var(--faint); background: rgba(255, 255, 255, 0.06); cursor: default; }
+.tell-send:focus-visible, .tell-back:focus-visible { outline: 2px solid var(--violet); outline-offset: 1px; }
+.tell-waiting { display: flex; flex-direction: column; gap: 2px; }
+.tell-waiting:not(:empty) { margin-top: 5px; }
+.tell-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 1px 3px 1px 10px;
+  border-radius: 7px;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 11.5px;
+}
+.tell-note > svg { flex: none; color: var(--violet); }
+.tell-when { flex: none; color: var(--violet); }
+.tell-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tell-back {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--muted);
+  background: none;
+  cursor: pointer;
+}
+.tell-back:hover { color: var(--text); background: rgba(255, 255, 255, 0.08); }
 
 .turn-title {
   margin-right: 2px;

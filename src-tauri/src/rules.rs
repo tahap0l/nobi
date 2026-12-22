@@ -56,7 +56,8 @@ pub struct Evaluation {
     pub note: Option<String>,
     /// What Claude is told on an automatic denial.
     pub message: Option<String>,
-    /// "trusted", "normal" or "strict" for the session's folder.
+    /// "trusted", "normal" or "strict" for the session's folder; "wary" while the
+    /// session has read text that gives it orders (`trap.rs`), whatever its folder is.
     pub policy: String,
     /// Whether "don't ask again in this session" could take effect for this
     /// request — what the card's checkbox follows, so it is never offered for a
@@ -959,17 +960,26 @@ fn judge(
     let off: risk::Disabled = settings.disabled_categories.iter().cloned().collect();
     let mut a = risk::assess_at(req.tool, req.input, req.cwd, req.truncated, &off, folders);
     a.learn(learned);
-    let policy = policy_for_at(&settings.projects, req.cwd, folders.0)
-        .map(|p| p.mode.clone())
-        .unwrap_or_else(|| "normal".into());
+    let policy = if !off.contains(crate::trap::TRAP) && crate::trap::wary(req.session) {
+        "wary".to_string()
+    } else {
+        policy_for_at(&settings.projects, req.cwd, folders.0).map_or_else(|| "normal".into(), |p| p.mode.clone())
+    };
     let mut note: Option<String> = None;
 
-    if policy == "strict" {
+    if matches!(policy.as_str(), "strict" | "wary") {
         let raised = bump(a.level);
         if raised != a.level {
             a.level = raised;
-            note =
-                Some(pick("Strict project: risk raised one level.", "Sıkı proje: risk bir seviye yükseltildi.").into());
+            let why = if policy == "wary" {
+                pick(
+                    "This session read text that gives it orders: risk raised one level.",
+                    "Bu oturum kendisine emir veren bir metin okudu: risk bir seviye yükseltildi.",
+                )
+            } else {
+                pick("Strict project: risk raised one level.", "Sıkı proje: risk bir seviye yükseltildi.")
+            };
+            note = Some(why.into());
         }
     }
 

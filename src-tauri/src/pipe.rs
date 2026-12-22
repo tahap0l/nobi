@@ -49,14 +49,17 @@ use tauri::{AppHandle, Emitter, Manager};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::sync::{mpsc, Semaphore};
 
+use crate::agents::{self, Asks};
 use crate::audit::{self, Entry, Log};
-use crate::brake::{self, Word};
+use crate::brake::{self, Stopped};
 use crate::i18n::{both, fill, pick, say, told, Both};
 use crate::inputguard;
 use crate::island::WINDOW_LABEL;
 use crate::log;
 use crate::risk::{Kind, Level};
 use crate::rules::{self, Outcome, SessionGrants};
+use crate::tell::{self, Word};
+use crate::trap::Met;
 use crate::{undo, Shared};
 
 /// Slightly under nobi-hook's own 110 s wait, so we always answer first.
@@ -89,6 +92,8 @@ pub const PING_EVENT: &str = "NobiPing";
 pub struct Answer {
     /// The JSON line nobi-hook turns into Claude Code's output.
     pub reply: String,
+    /// It ends the agent's turn as well.
+    pub stops: bool,
     pub decision: &'static str,
     pub by: &'static str,
     pub message: String,
@@ -349,6 +354,7 @@ fn accept<C: Conn>(app: AppHandle, pipe: C) {
 }
 
 async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
+    let arrived = Instant::now();
     let line = match tokio::time::timeout(FRAME_TIMEOUT, read_frame(&mut pipe)).await {
         Ok(Some(Frame::Line(line))) => line,
         Ok(Some(Frame::TooLong(start))) => {
@@ -389,9 +395,16 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     let settings = app.state::<Shared>().settings.lock().unwrap().clone();
     payload["nobi_quiet"] = json!(crate::quiet::reason(&settings));
 
+    // The relay waits for a word on this one (`words.rs` there).
+    let hears = payload.get(CHECK).and_then(Value::as_bool) == Some(true);
+    let unread = tell::heard(str_of(&payload, "session_id"), str_of(&payload, "agent_name"), &event, hears);
+    if !unread.is_empty() {
+        payload["nobi_unread"] = json!(unread);
+    }
     if matches!(event.as_str(), "Stop" | "StopFailure" | "SessionEnd") {
-        for call in brake::left_alone(str_of(&payload, "session_id")) {
-            nobody_to_ask(&app, &settings, call, str_of(&payload, "cwd"));
+        turn_over(&app, &settings, &payload);
+        if tell::gave_in(str_of(&payload, "session_id")) {
+            payload["nobi_stopped"] = json!(true);
         }
     }
     // What the turn left open of its deletes is settled with it.
@@ -402,13 +415,17 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         app.state::<SessionGrants>().forget_session(str_of(&payload, "session_id"));
         brake::forget_session(str_of(&payload, "session_id"));
         crate::jump::forget(str_of(&payload, "session_id"));
+        crate::trap::forget(str_of(&payload, "session_id"));
     }
-    if event == "PreToolUse" && payload.get(CHECK).and_then(Value::as_bool) == Some(true) {
-        if !check(&app, &settings, &mut pipe, &mut payload).await {
+    // The island asks on this connection, for so long, about a call that is about
+    // to run: the agent has no request of its own for it.
+    let mut held = None;
+    if event == "PreToolUse" && hears {
+        held = check(&app, &settings, &mut pipe, &mut payload).await;
+        if held.is_none() {
             pipe.close().await;
             return;
         }
-        // The island asks, on this connection.
         event = str_of(&payload, "hook_event_name").to_string();
     }
     if event != "PermissionRequest" {
@@ -417,38 +434,66 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
             ran_unasked(&app, &settings, &mut payload);
             settle_deletes(&app, &mut payload, false).await;
         }
+        if event == "Notification" && str_of(&payload, "notification_type") == "permission_prompt" {
+            asks_in_its_window(&mut payload);
+        }
+        let warning = trapped(&settings, &mut payload);
+        let ended = hears && pass_on(&mut pipe, &mut payload, &event, warning).await;
         let starts = (event == "SessionStart" && !off(&settings, crate::mcp::CHANGED)).then(|| {
             let of = |key: &str| str_of(&payload, key).to_string();
             (of("session_id"), of("cwd"), of("agent_name"))
         });
-        let _ = app.emit_to(WINDOW_LABEL, "hook", payload);
+        let _ = app.emit_to(WINDOW_LABEL, "hook", payload.clone());
         pipe.close().await;
+        if ended {
+            ended_by_us(&app, &settings, payload).await;
+        }
         if let Some((session, cwd, agent)) = starts {
             tell_mcp_changes(&app, session, cwd, agent).await;
         }
         return;
     }
 
-    // An agent Nobi only shows (`nobi-hook --agent <name>`): no card, no answer.
-    let shown_only = str_of(&payload, "nobi_agent").to_string();
-    if !shown_only.is_empty() {
-        pipe.close().await;
-        left_to_agent(&app, &settings, payload, &shown_only);
-        return;
-    }
-
     let tool = str_of(&payload, "tool_name").to_string();
     let cwd = str_of(&payload, "cwd").to_string();
     let session = str_of(&payload, "session_id").to_string();
+    let call = str_of(&payload, "tool_use_id").to_string();
     let input = payload.get("tool_input").cloned().unwrap_or(Value::Null);
     let truncated = payload.get("nobi_truncated").and_then(Value::as_bool).unwrap_or(false);
+    let (agent, entrypoint) = (str_of(&payload, "agent_name").to_string(), str_of(&payload, "entrypoint").to_string());
+    let about = brake::About { session: &session, id: &call, tool: &tool, input: &input };
+
+    // An agent no hook can answer (`nobi-hook --agent <name>`): no card, no answer.
+    let shown_only = str_of(&payload, "nobi_agent").to_string();
+    if !shown_only.is_empty() {
+        pipe.close().await;
+        let _ = brake::asks_in_its_window(&session);
+        left_to_agent(&app, &settings, payload, &shown_only);
+        return;
+    }
+    // The user has just allowed this very call, while it was held: this is the
+    // agent's own question about it.
+    if held.is_none() && brake::already_allowed(&about) {
+        log::line(format!("PermissionRequest tool={tool}: allowed on the island a moment ago"));
+        deliver(&mut pipe, &json!({ "behavior": "allow" })).await;
+        pipe.close().await;
+        return;
+    }
 
     let interactive = interactive_kind(&tool);
     // Whether it is asked at all because of the brake.
-    let stopped = brake::asked(&session, &tool, &input);
+    let stopped = brake::asked(&about);
+    let patience = held.map(|hold| hold.within).or_else(|| agents::patience(&agent));
+    let (Some(patience), false) = (patience, matches!(stopped, Some((_, Stopped::InItsWindow)))) else {
+        // It asks in its own window, where only the user can answer, or it won't
+        // wait for one here.
+        pipe.close().await;
+        left_to_agent(&app, &settings, payload, &agent);
+        return;
+    };
+    let stopped = stopped.map(|(mode, _)| mode);
     // What the registries say about the packages it installs, before anything
     // could let it through: a cut command may hide one, so it goes unasked.
-    let arrived = Instant::now();
     let mut learned = if settings.package_check && interactive.is_none() && !truncated {
         crate::packages::look(&tool, &input, &cwd).await
     } else {
@@ -456,7 +501,6 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     };
     let deletes = settings.undo_days > 0 && interactive.is_none() && crate::risk::may_delete(&tool, &input);
     let way_back = if deletes { keep_deletes(&payload, &input).await } else { None };
-    let spent = arrived.elapsed();
     // Whether the MCP server behind it is still the one allowed before.
     let mut server = if off(&settings, crate::mcp::CHANGED) {
         crate::mcp::Look::default()
@@ -464,6 +508,9 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         crate::mcp::look(&tool, &cwd, str_of(&payload, "agent_name")).await
     };
     learned.append(&mut server.findings);
+    // What a person has less than usual: the time that took, and what the agent
+    // doesn't wait at all.
+    let spent = arrived.elapsed() + DECISION_TIMEOUT.saturating_sub(patience);
     let mut eval = rules::evaluate_with(
         &rules::Request { tool: &tool, input: &input, cwd: &cwd, session: &session, truncated },
         &learned,
@@ -473,8 +520,8 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     if interactive.is_some() {
         user_only(&mut eval);
     }
-    if let Some(why) = stopped.and_then(brake::note) {
-        eval.note = Some(eval.note.map_or_else(|| why.to_string(), |note| format!("{why} {note}")));
+    if let Some(why) = stopped.and_then(|mode| brake::note(mode, &agent)) {
+        eval.note = Some(eval.note.map_or_else(|| why.clone(), |note| format!("{why} {note}")));
     }
     let kind = interactive.unwrap_or("permission");
     let id = next_id();
@@ -486,8 +533,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
 
     // Where the request goes when nobody here decides it: the terminal, or the
     // host's own prompt — Cursor's, the Claude app's.
-    let (agent, entrypoint) = (str_of(&payload, "agent_name").to_string(), str_of(&payload, "entrypoint").to_string());
-    let host = host_of(&agent, &entrypoint);
+    let host = agents::host_of(&agent, &entrypoint);
 
     // A question or a plan the island cannot answer whole goes straight back:
     // turned off in Settings, or cut by the relay (the answer echoes the input,
@@ -496,7 +542,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         pipe.close().await;
         entry.decision = "none".into();
         entry.by = host.into();
-        let who = told(who_asks(&agent, host));
+        let who = agents::who_asks(&agent, host);
         entry.message = if truncated {
             say!(
                 "Cut by the relay: a cut question or plan is never answered here, so {who}.",
@@ -535,6 +581,10 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     payload["grantable"] = json!(eval.grantable);
     if let Some(way) = way_back {
         payload["nobi_undo"] = way.told();
+    }
+    // Nobody asks when it is handed back: the card has no such button.
+    if held.is_some() && !agents::asks_when_left(&agent) && !brake::is_known_to_ask(&session) {
+        payload["nobi_here_only"] = json!(true);
     }
     if spent >= Duration::from_millis(1) {
         payload["nobi_spent_ms"] = json!(u64::try_from(spent.as_millis()).unwrap_or(u64::MAX));
@@ -600,6 +650,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     };
 
     entry.ms = audit::now_ms().saturating_sub(started);
+    let mut ended = false;
     match outcome {
         // A reply here is the whole point; nobi-hook turns it into output.
         Ok(answer) => {
@@ -614,11 +665,16 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
                 settle_deletes(&app, &mut payload, false).await;
             }
             entry.message = answer.message;
+            // A subagent that ends leaves the one that started it to go on.
+            ended = delivered && answer.stops && str_of(&payload, "agent_id").is_empty();
             if delivered {
                 entry.decision = answer.decision.into();
                 entry.by = answer.by.into();
                 if answer.decision == "allow" {
                     crate::mcp::remember(server);
+                    if held.is_some() {
+                        brake::allowed(&about);
+                    }
                 }
             } else {
                 log::line(format!("id={id} {} could not be delivered: the relay was gone", answer.decision));
@@ -633,6 +689,18 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         Err(reason) => {
             entry.decision = "none".into();
             entry.by = taken_by(reason, host).into();
+            if held.is_some() && reason != GONE {
+                match unanswered(reason, &agent, &session) {
+                    Unanswered::Asks => brake::left_to_its_window(&about),
+                    Unanswered::Runs => {}
+                    // Said here, as the agent would just make the call.
+                    Unanswered::Refused(message) => {
+                        if deliver(&mut pipe, &deny_reply(&message, false)).await {
+                            (entry.decision, entry.message) = ("deny".into(), message);
+                        }
+                    }
+                }
+            }
             crate::mcp::left(&session, &tool, server);
             if reason == GONE {
                 // The agent stopped waiting: nobody should be left looking at
@@ -644,6 +712,10 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     pipe.close().await;
     phone.over(&entry.decision, &entry.by);
     record(&app, &settings, entry);
+    if ended {
+        tell::stopped(&session);
+        ended_by_us(&app, &settings, payload).await;
+    }
 }
 
 /// What the history starts from for a request, or a call, `eval` judged.
@@ -711,7 +783,7 @@ async fn decided<C: Conn>(
 
 // ── The brake ─────────────────────────────────────────────────────────────────
 
-/// Set by the relay on a `PreToolUse` it waits for a word on (`CHECK_FLAG` in
+/// Set by the relay on an event it waits for a word on (`CHECK_FLAG` in
 /// hook/src/main.rs).
 const CHECK: &str = "nobi_check";
 /// How much more time the relay is asked for when something has to be looked up:
@@ -720,18 +792,26 @@ const LOOK_UP: Duration = Duration::from_secs(6);
 /// Longest text of a call the island is sent: it names the step, no more.
 const STEP_TEXT: usize = 2_000;
 
-/// The brake's word on a call Claude Code is about to run (`brake.rs`), said to
-/// the relay that waits for it. True when the island is to ask on this very
-/// connection — in the Claude desktop app, which never runs `PermissionRequest`
-/// hooks — and `payload` is that request then.
+/// A call the island asks about while its agent's hook waits.
+#[derive(Clone, Copy)]
+struct Hold {
+    /// How long the agent waits, from when its relay came.
+    within: Duration,
+}
+
+/// The word on a call an agent is about to make (`brake.rs`), said to the relay that
+/// waits for it. A `Hold` when the island is to ask on this very connection — the
+/// agent has no request of its own for it (`agents::asks`) — and `payload` is that
+/// request then.
 async fn check<C: Conn>(
     app: &AppHandle,
     settings: &crate::settings::Settings,
     pipe: &mut C,
     payload: &mut Value,
-) -> bool {
+) -> Option<Hold> {
     let of = |key: &str| str_of(payload, key).to_string();
     let (tool, cwd, session, call) = (of("tool_name"), of("cwd"), of("session_id"), of("tool_use_id"));
+    let (agent, entrypoint) = (of("agent_name"), of("entrypoint"));
     let mode = brake::Mode::of(str_of(payload, "permission_mode"));
     let input = payload.get("tool_input").cloned().unwrap_or(Value::Null);
     let to_island = |payload: &mut Value, level: Option<Level>| {
@@ -741,6 +821,12 @@ async fn check<C: Conn>(
         }
         let _ = app.emit_to(WINDOW_LABEL, "hook", payload.clone());
     };
+    // The user stopped it: whatever it is, it isn't run.
+    let inner = !str_of(payload, "agent_id").is_empty();
+    if tell::word(&session, "PreToolUse", inner) == Word::Stop {
+        stop_before(app, settings, pipe, payload).await;
+        return None;
+    }
     let deletes = settings.undo_days > 0 && crate::risk::may_delete(&tool, &input);
     if brake::paused() {
         if deletes {
@@ -748,7 +834,7 @@ async fn check<C: Conn>(
         }
         deliver(pipe, &json!({})).await;
         to_island(payload, None);
-        return false;
+        return None;
     }
     // What a file is given may be cut for its length, and says little about the
     // risk of writing it. A command that was cut may hide anything.
@@ -766,53 +852,293 @@ async fn check<C: Conn>(
         if packages {
             learned = crate::packages::look(&tool, &input, &cwd).await;
         } else {
-            learned = crate::mcp::look(&tool, &cwd, str_of(payload, "agent_name")).await.findings;
+            learned = crate::mcp::look(&tool, &cwd, &agent).await.findings;
         }
     }
     let req = rules::Request { tool: &tool, input: &input, cwd: &cwd, session: &session, truncated };
     let eval = rules::evaluate_with(&req, &learned, settings, &app.state::<SessionGrants>());
     let serious = brake::serious(&req, &eval, settings);
-    let word = brake::word(&req, &eval, serious, settings, mode);
+    let mut word = brake::word(&req, &eval, serious, settings, mode);
     let level = eval.assessment.level;
-    let (stops, asks_here) = (matches!(word, Word::Ask(_)), str_of(payload, "entrypoint") == DESKTOP);
-    if deletes && word != Word::Deny {
+    // Copilot CLI's one hook stands for its own question too, once it is known to
+    // have one: it runs before every call, and doesn't say which it would ask about.
+    let own = word == brake::Word::Go
+        && agent == "Copilot"
+        && eval.outcome == Outcome::Ask
+        && brake::is_known_to_ask(&session)
+        && (writes || level >= Level::Medium);
+    if own {
+        word = brake::Word::Ask(brake::reason(&eval.assessment));
+    }
+    let asks = match &word {
+        brake::Word::Ask(_) => agents::asks(&agent, &entrypoint, mode, level),
+        _ => Asks::No,
+    };
+    if deletes && word != brake::Word::Deny {
         keep_deletes_first(pipe, payload, &input).await;
     }
-    let delivered = match &word {
-        Word::Go => deliver(pipe, &json!({})).await,
-        Word::Ask(why) => {
-            let behavior = if asks_here { "hold" } else { "ask" };
-            deliver(pipe, &json!({ "behavior": behavior, "message": why })).await
-        }
+    let delivered = match (&word, asks) {
         // Said below, with the history.
-        Word::Deny => true,
+        (brake::Word::Deny, _) => true,
+        (brake::Word::Ask(why), Asks::Itself | Asks::InItsWindow) => {
+            deliver(pipe, &json!({ "behavior": "ask", "message": why })).await
+        }
+        (brake::Word::Ask(why), Asks::Here(within)) => {
+            let ms = u64::try_from((within + HOLD_SLACK).as_millis()).unwrap_or_default();
+            deliver(pipe, &json!({ "behavior": "hold", "message": why, "ms": ms })).await
+        }
+        // A rule, a trusted project or a grant spares Copilot CLI its question.
+        (brake::Word::Go, _) if agent == "Copilot" && eval.outcome == Outcome::Allow => {
+            deliver(pipe, &json!({ "behavior": "allow" })).await
+        }
+        _ => deliver(pipe, &json!({})).await,
     };
-    if stops {
-        log::line(format!("PreToolUse tool={tool} risk={level:?} mode={}: asked about", mode.word()));
+    let stopped = match asks {
+        _ if !delivered || own => Stopped::No,
+        Asks::Itself | Asks::Here(_) => Stopped::Asked,
+        Asks::InItsWindow => Stopped::InItsWindow,
+        Asks::No => Stopped::No,
+    };
+    if matches!(word, brake::Word::Ask(_)) {
+        log::line(format!("PreToolUse {agent} tool={tool} risk={level:?} mode={}: {asks:?}", mode.word()));
         if !delivered {
             log::line("…but the relay was gone: the call went on unasked");
         }
     }
-    brake::starts(&call, &req, &eval, mode, (serious, stops && delivered));
+    brake::starts(&call, &agent, &req, &eval, mode, (serious, stopped));
     to_island(payload, serious.then_some(level));
-    if word == Word::Deny {
+    if word == brake::Word::Deny {
         let entry = entry_of(&next_id(), audit::now_ms(), &session, &cwd, &tool, &eval);
-        decided(app, settings, pipe, &eval, entry, "").await;
+        decided(app, settings, pipe, &eval, entry, &agent).await;
         // Nothing will come of it.
-        let _ = brake::over(&session, &call);
-        return false;
+        let _ = brake::over(&brake::About { session: &session, id: &call, tool: &tool, input: &input });
+        return None;
     }
-    if stops && delivered && asks_here {
-        payload["hook_event_name"] = json!("PermissionRequest");
-        payload["nobi_via"] = json!("PreToolUse");
-        payload["tool_input"] = input;
-        return true;
+    let Asks::Here(within) = asks else { return None };
+    if !delivered {
+        return None;
     }
-    false
+    payload["hook_event_name"] = json!("PermissionRequest");
+    payload["nobi_via"] = json!("PreToolUse");
+    payload["tool_input"] = input;
+    Some(Hold { within })
 }
 
-/// `CLAUDE_CODE_ENTRYPOINT` in the Code tab of the Claude desktop app.
-const DESKTOP: &str = "claude-desktop";
+/// The relay gives up on a call it holds this long after the island does.
+const HOLD_SLACK: Duration = Duration::from_secs(2);
+
+/// What becomes of a call the island held and nobody answered.
+enum Unanswered {
+    /// Its agent asks in its own window.
+    Asks,
+    /// It goes on as it would have.
+    Runs,
+    /// It is refused, for this reason.
+    Refused(String),
+}
+
+/// An agent with no question of its own would make the call the moment nobody
+/// answers, and that is what the brake is there to prevent: it is refused, and the
+/// agent told why. An island that couldn't ask at all holds nobody up.
+fn unanswered(reason: &str, agent: &str, session: &str) -> Unanswered {
+    if agents::asks_when_left(agent) {
+        Unanswered::Asks
+    } else if matches!(reason, "unseen" | "paused") || brake::is_known_to_ask(session) {
+        Unanswered::Runs
+    } else {
+        Unanswered::Refused(
+            pick(
+                "Nobi asked the user about this and nobody answered, so it wasn't run. Don't try it again another way: ask them first.",
+                "Nobi bunu kullanıcıya sordu, cevap veren olmadı; bu yüzden çalıştırılmadı. Başka yoldan deneme, önce ona sor.",
+            )
+            .into(),
+        )
+    }
+}
+
+/// Copilot CLI is asking in its own window: its open calls are asked about, and from
+/// now on the island can ask in its place. This once it is told where to look.
+fn asks_in_its_window(payload: &mut Value) {
+    if str_of(payload, "agent_name") != "Copilot" {
+        return;
+    }
+    let session = str_of(payload, "session_id");
+    let what = brake::asks_in_its_window(session);
+    brake::asks_itself(session, true);
+    payload["hook_event_name"] = json!(ELSEWHERE_EVENT);
+    if let Some(tool) = what {
+        payload["tool_name"] = json!(tool);
+    }
+}
+
+// ── What the user tells the agent ─────────────────────────────────────────────
+
+/// The relay found orders in what the agent just read: what to tell the agent about
+/// them. The island is only told of a text this session hasn't met before, and nobody
+/// of one the user has called fine.
+fn trapped(settings: &crate::settings::Settings, payload: &mut Value) -> Option<&'static str> {
+    let mut found = payload.as_object_mut()?.remove("nobi_trap")?;
+    if off(settings, crate::trap::TRAP) {
+        return None;
+    }
+    let session = str_of(payload, "session_id").to_string();
+    let met = crate::trap::caught(&session, str_of(&found, "excerpt"));
+    if met == Met::CalledFine {
+        return None;
+    }
+    let warning = crate::trap::warning(str_of(&found, "kind"));
+    if let Met::First(id) = met {
+        log::line(format!("tool={}: its result gives the agent orders", str_of(payload, "tool_name")));
+        found["id"] = json!(id);
+        payload["nobi_trap"] = found;
+    }
+    Some(warning)
+}
+
+/// Says what the user told the agent from the island, after a call and as a turn
+/// ends (`tell.rs`), and notes on `payload` what was; `warning` is what there is to
+/// say about the result itself. True when it ended the turn.
+async fn pass_on<C: Conn>(pipe: &mut C, payload: &mut Value, event: &str, warning: Option<&str>) -> bool {
+    let of = |key: &str| str_of(payload, key).to_string();
+    let (session, agent, inner) = (of("session_id"), of("agent_name"), !of("agent_id").is_empty());
+    match tell::word(&session, event, inner) {
+        Word::Nothing => {
+            deliver(pipe, &json!({ "note": warning })).await;
+            false
+        }
+        Word::Stop => {
+            let (reason, ends) = (tell::stop_reason(&agent, event), tell::ends(&agent, event));
+            let word = if ends { json!({ "stop": true, "message": reason }) } else { json!({ "context": reason }) };
+            let delivered = deliver(pipe, &word).await;
+            // A subagent that ends leaves the one that started it to be stopped.
+            if inner || !delivered {
+                return false;
+            }
+            if ends {
+                tell::stopped(&session);
+            } else {
+                tell::told_to_stop(&session);
+            }
+            ends
+        }
+        Word::Notes(notes) => {
+            let said = tell::phrase(&notes, event, &agent);
+            if deliver(pipe, &json!({ "context": said, "note": warning })).await {
+                log::line(format!("{} message(s) passed on to the agent ({event})", notes.len()));
+                payload["nobi_told"] = json!(notes.iter().map(|note| note.id).collect::<Vec<_>>());
+                if event == "Stop" {
+                    tell::goes_on(&session);
+                    payload["nobi_goes_on"] = json!(true);
+                }
+            } else {
+                tell::put_back(&session, notes);
+            }
+            false
+        }
+    }
+}
+
+/// Refuses the call in `payload` because the user stopped the agent, and ends its
+/// turn with it where that can be done from here.
+async fn stop_before<C: Conn>(
+    app: &AppHandle,
+    settings: &crate::settings::Settings,
+    pipe: &mut C,
+    payload: &mut Value,
+) {
+    let of = |key: &str| str_of(payload, key).to_string();
+    let (tool, cwd, session, agent) = (of("tool_name"), of("cwd"), of("session_id"), of("agent_name"));
+    let inner = !str_of(payload, "agent_id").is_empty();
+    let delivered = deliver(pipe, &deny_reply(tell::stop_reason(&agent, "PreToolUse"), true)).await;
+    if !delivered {
+        return;
+    }
+    let input = payload.get("tool_input").cloned().unwrap_or(Value::Null);
+    let truncated = payload.get("nobi_truncated").and_then(Value::as_bool).unwrap_or(false);
+    let req = rules::Request { tool: &tool, input: &input, cwd: &cwd, session: &session, truncated };
+    let eval = rules::evaluate(&req, settings, &app.state::<SessionGrants>());
+    let mut entry = entry_of(&next_id(), audit::now_ms(), &session, &cwd, &tool, &eval);
+    (entry.decision, entry.by, entry.message) = ("deny".into(), "user".into(), tell::stop_note().into());
+    record(app, settings, entry);
+    if inner {
+        return;
+    }
+    if !tell::ends(&agent, "PreToolUse") {
+        tell::told_to_stop(&session);
+        return;
+    }
+    tell::stopped(&session);
+    ended_by_us(app, settings, payload.take()).await;
+}
+
+/// A session the user stopped.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Stopping {
+    session: String,
+    /// Messages it won't get to any more: they go back to the user.
+    unread: Vec<String>,
+}
+
+/// Stops a session's agent: what it waits for is denied, its next call refused, and
+/// where Claude Code works in a terminal that takes orders, it is interrupted there
+/// at once. None when nothing of that can be done.
+pub fn stop(app: &AppHandle, session: &str) -> Option<Stopping> {
+    let agent = tell::agent_of(session)?;
+    let unread = tell::stop(session);
+    let waiting: Vec<String> = {
+        let pending = app.state::<Pending>();
+        let map = pending.0.lock().unwrap();
+        map.iter().filter(|(_, w)| w.session == session).map(|(id, _)| id.clone()).collect()
+    };
+    for id in &waiting {
+        let message = Some(tell::stop_reason(&agent, "PermissionRequest"));
+        let deny = Choice { decision: "deny", anchor: None, message, stop: true, remember: false, via: "user" };
+        let _ = answer(app, id, deny);
+    }
+    let interrupted = agent.is_empty() && waiting.is_empty() && crate::typing::interrupt(session);
+    log::line(format!(
+        "stop: hooks={} waiting={} interrupted={interrupted}",
+        if unread.is_some() { "yes" } else { "no" },
+        waiting.len()
+    ));
+    if interrupted {
+        // Escape leaves no event behind.
+        tell::stopped(session);
+        let (app, last) = (app.clone(), json!({ "session_id": session }));
+        tauri::async_runtime::spawn(async move {
+            let settings = app.state::<Shared>().settings.lock().unwrap().clone();
+            ended_by_us(&app, &settings, last).await;
+        });
+    }
+    if unread.is_none() && waiting.is_empty() && !interrupted {
+        return None;
+    }
+    let unread = unread.unwrap_or_default().into_iter().map(|note| note.text).collect();
+    Some(Stopping { session: session.into(), unread })
+}
+
+/// A turn that ended because its agent was told to: no event of its own says so.
+/// `last` is the event it was told on.
+async fn ended_by_us(app: &AppHandle, settings: &crate::settings::Settings, last: Value) {
+    let mut end = json!({ "hook_event_name": "Stop", "nobi_stopped": true });
+    for key in ["session_id", "cwd", "agent_name", "entrypoint", "nobi_quiet"] {
+        if let Some(value) = last.get(key) {
+            end[key] = value.clone();
+        }
+    }
+    log::line("the turn was ended from the island");
+    turn_over(app, settings, &end);
+    settle_deletes(app, &mut end, true).await;
+    let _ = app.emit_to(WINDOW_LABEL, "hook", end);
+}
+
+/// What a turn that is over leaves to be written down.
+fn turn_over(app: &AppHandle, settings: &crate::settings::Settings, payload: &Value) {
+    for call in brake::left_alone(str_of(payload, "session_id")) {
+        nobody_to_ask(app, settings, call, str_of(payload, "cwd"));
+    }
+}
 
 // ── Taking back a delete ──────────────────────────────────────────────────────
 
@@ -890,13 +1216,19 @@ fn clip(value: &mut Value, limit: usize) {
 }
 
 /// A call is over: when nobody was asked about it, the island counts it, and one
-/// that would have taken a hold goes in the history. Only where Claude Code's
-/// requests come to Nobi at all; elsewhere nobody here knows who was asked.
+/// that would have taken a hold goes in the history. Only where the agent's requests
+/// come to Nobi at all; elsewhere nobody here knows who was asked.
 fn ran_unasked(app: &AppHandle, settings: &crate::settings::Settings, payload: &mut Value) {
-    let (session, cwd) = (str_of(payload, "session_id").to_string(), str_of(payload, "cwd").to_string());
-    let Some(call) = brake::over(&session, str_of(payload, "tool_use_id")) else { return };
-    if !settings.hook_events.iter().any(|e| e == "PermissionRequest") {
+    let of = |key: &str| str_of(payload, key).to_string();
+    let (session, cwd, id, tool) = (of("session_id"), of("cwd"), of("tool_use_id"), of("tool_name"));
+    let input = payload.get("tool_input").unwrap_or(&Value::Null);
+    let Some(call) = brake::over(&brake::About { session: &session, id: &id, tool: &tool, input }) else { return };
+    if call.agent.is_empty() && !settings.hook_events.iter().any(|e| e == "PermissionRequest") {
         return;
+    }
+    // It would have asked about this one, had the user not told it to allow all.
+    if call.agent == "Copilot" && call.level >= Level::Medium {
+        brake::asks_itself(&session, false);
     }
     payload["nobi_unasked"] = brake::told(&call);
     if !call.serious {
@@ -906,20 +1238,24 @@ fn ran_unasked(app: &AppHandle, settings: &crate::settings::Settings, payload: &
     record(app, settings, Entry { decision: audit::RAN.into(), by, ..entry_of_call(call, &cwd) });
 }
 
-/// The brake stopped a call, and Claude Code had nobody to ask: it left it.
+/// The brake stopped a call, and its agent had nobody to ask: it left it.
 fn nobody_to_ask(app: &AppHandle, settings: &crate::settings::Settings, call: brake::Call, cwd: &str) {
     let stopped_in = call.mode.word().into();
-    let message = pick(
-        "Nobi had Claude Code ask about this, and in a script there is nobody to ask: it didn't run.",
-        "Nobi bunu Claude Code'a sordurdu; betikte soracak kimse olmadığı için çalıştırılmadı.",
-    );
-    let entry = Entry {
-        decision: "deny".into(),
-        by: "unattended".into(),
-        message: message.into(),
-        stopped_in,
-        ..entry_of_call(call, cwd)
+    let message = if call.agent.is_empty() {
+        pick(
+            "Nobi had Claude Code ask about this, and in a script there is nobody to ask: it didn't run.",
+            "Nobi bunu Claude Code'a sordurdu; betikte soracak kimse olmadığı için çalıştırılmadı.",
+        )
+        .to_string()
+    } else {
+        say!(
+            "Nobi had {agent} ask about this, and in a script there is nobody to ask: it didn't run.",
+            "Nobi bunu sordurmak istedi ({agent}); betikte soracak kimse olmadığı için çalıştırılmadı.",
+            agent = call.agent
+        )
     };
+    let entry =
+        Entry { decision: "deny".into(), by: "unattended".into(), message, stopped_in, ..entry_of_call(call, cwd) };
     record(app, settings, entry);
 }
 
@@ -1008,7 +1344,7 @@ fn left_to_agent(app: &AppHandle, settings: &crate::settings::Settings, mut payl
         categories: a.findings.iter().map(|f| f.category.to_string()).collect(),
         decision: "none".into(),
         by: "agent".into(),
-        message: left_to_agent_note(agent),
+        message: agents::left_to_agent(agent),
         ..Entry::default()
     };
     payload["hook_event_name"] = json!(ELSEWHERE_EVENT);
@@ -1019,28 +1355,6 @@ fn left_to_agent(app: &AppHandle, settings: &crate::settings::Settings, mut payl
 
 /// The island's name for a request an agent asks in its own way (`left_to_agent`).
 const ELSEWHERE_EVENT: &str = "PermissionElsewhere";
-
-/// The history's word on a request left to an agent Nobi only shows.
-fn left_to_agent_note(agent: &str) -> String {
-    say!(
-        "Left to {agent}: Nobi only shows its sessions and never answers its requests.",
-        "{agent} ajanına bırakıldı: Nobi yalnızca oturumlarını gösterir, isteklerini cevaplamaz.",
-        agent = agent
-    )
-}
-
-/// What takes over a request nobody here decides, for the history: Cursor's
-/// own prompt, the Claude desktop app's own dialog, or the terminal (Claude
-/// Code's, Codex's).
-fn host_of(agent: &str, entrypoint: &str) -> &'static str {
-    if agent == "Cursor" {
-        "cursor"
-    } else if entrypoint == DESKTOP {
-        "app"
-    } else {
-        "terminal"
-    }
-}
 
 /// The history's `by` for a request that went without a decision: the reason
 /// — paused, busy, timed out, not seen, answered elsewhere (the island saw the
@@ -1054,16 +1368,6 @@ fn taken_by(reason: &'static str, host: &'static str) -> &'static str {
     }
 }
 
-/// Who asked instead of Nobi, for a history message: English, Turkish.
-fn who_asks(agent: &str, host: &str) -> Both {
-    match (agent, host) {
-        ("Cursor", _) => both("Cursor asked the user itself", "Cursor kullanıcıya kendisi sordu"),
-        (_, "app") => both("the Claude app asked", "Claude uygulaması sordu"),
-        ("Codex", _) => both("Codex asked in the terminal", "Codex terminalde sordu"),
-        _ => both("Claude Code asked in the terminal", "Claude Code terminalde sordu"),
-    }
-}
-
 /// Writes the answer line. False when it never got to the relay: the relay was
 /// gone (the request was answered in the terminal, or Claude Code stopped
 /// waiting), so the write failed.
@@ -1073,48 +1377,14 @@ async fn deliver<C: Conn>(pipe: &mut C, reply: &impl std::fmt::Display) -> bool 
     tokio::time::timeout(WRITE_TIMEOUT, write).await.unwrap_or(false)
 }
 
-/// What the history says about an answer the relay never got, naming the
-/// agent that asked, as (English, Turkish). Whole sentences for each agent:
-/// a Turkish suffix follows the name's vowels ("Cursor'a", "Codex'e",
-/// "Claude Code'a"), so none is ever added to a name. The Claude desktop app
-/// runs Claude Code.
-fn undelivered_text(agent: &str, allowed: bool) -> Both {
-    match (agent, allowed) {
-        ("Cursor", true) => both(
-            "Allowed through Nobi, but the request had already ended: Cursor never got the answer.",
-            "Nobi üzerinden izin verildi, ama istek çoktan bitmişti: cevap Cursor'a ulaşmadı.",
-        ),
-        ("Cursor", false) => both(
-            "Denied through Nobi, but the request had already ended: Cursor never got the answer.",
-            "Nobi üzerinden reddedildi, ama istek çoktan bitmişti: cevap Cursor'a ulaşmadı.",
-        ),
-        ("Codex", true) => both(
-            "Allowed through Nobi, but the request had already ended: Codex never got the answer.",
-            "Nobi üzerinden izin verildi, ama istek çoktan bitmişti: cevap Codex'e ulaşmadı.",
-        ),
-        ("Codex", false) => both(
-            "Denied through Nobi, but the request had already ended: Codex never got the answer.",
-            "Nobi üzerinden reddedildi, ama istek çoktan bitmişti: cevap Codex'e ulaşmadı.",
-        ),
-        (_, true) => both(
-            "Allowed through Nobi, but the request had already ended: Claude Code never got the answer.",
-            "Nobi üzerinden izin verildi, ama istek çoktan bitmişti: cevap Claude Code'a ulaşmadı.",
-        ),
-        (_, false) => both(
-            "Denied through Nobi, but the request had already ended: Claude Code never got the answer.",
-            "Nobi üzerinden reddedildi, ama istek çoktan bitmişti: cevap Claude Code'a ulaşmadı.",
-        ),
-    }
-}
-
 /// The history says what happened — an answer nobody received — rather than
 /// claiming a decision the agent never got.
 fn undelivered(entry: &mut Entry, decision: &str, agent: &str) {
-    let what = told(undelivered_text(agent, decision == "allow"));
+    let what = agents::undelivered(agent, decision == "allow");
     // A reason the user gave is kept; the stock one says nothing new.
     let stock = [DEFAULT_DENY.0, DEFAULT_DENY.1, told(DEFAULT_DENY)];
     entry.message = if entry.message.is_empty() || stock.contains(&entry.message.as_str()) {
-        what.to_string()
+        what
     } else {
         format!("{what} ({})", entry.message)
     };
@@ -1158,12 +1428,12 @@ const NOT_WHOLE: Both = both(
 fn unseen_entry(field: &dyn Fn(&str) -> String, why: Both) -> Entry {
     let cwd = field("cwd");
     let agent = field("agent_name");
-    let host = host_of(&agent, &field("entrypoint"));
+    let host = agents::host_of(&agent, &field("entrypoint"));
     let shown_only = field("nobi_agent");
     let (by, message) = if !shown_only.is_empty() {
-        ("agent", left_to_agent_note(&shown_only))
+        ("agent", agents::left_to_agent(&shown_only))
     } else {
-        (host, fill(told(why), &[("who", &told(who_asks(&agent, host)))]))
+        (host, fill(told(why), &[("who", &agents::who_asks(&agent, host))]))
     };
     Entry {
         ts: audit::now_ms(),
@@ -1271,12 +1541,12 @@ async fn wait_for_decision(id: &str, rx: &mut mpsc::Receiver<Reply>, within: Dur
             return Ok(a);
         }
         Ok(Some(Reply::Decline(reason))) => {
-            log::line(format!("id={id} not shown ({reason}) — terminal takes over"));
+            log::line(format!("id={id} not shown ({reason})"));
             return Err(reason);
         }
         Ok(None) => return Err("unseen"),
         Err(_) => {
-            log::line(format!("id={id} island never acknowledged — terminal takes over"));
+            log::line(format!("id={id} island never acknowledged"));
             return Err("unseen");
         }
     }
@@ -1296,7 +1566,7 @@ async fn wait_for_decision(id: &str, rx: &mut mpsc::Receiver<Reply>, within: Dur
                 return Err(reason);
             }
             _ => {
-                log::line(format!("id={id} timed out — terminal takes over"));
+                log::line(format!("id={id} timed out"));
                 return Err("timeout");
             }
         }
@@ -1737,11 +2007,11 @@ pub fn answer(app: &AppHandle, request_id: &str, c: Choice) -> Result<(), String
         back_allow(app, &format!("approval id={request_id}"), since, backing)?;
     }
 
-    let (reply, message) = if word == "allow" {
+    let (reply, message, stops) = if word == "allow" {
         if grants(c.remember, grantable, level) {
             app.state::<SessionGrants>().grant_at(&session, &tool, &target, &resolved, unsandboxed, level);
         }
-        (json!({ "behavior": "allow" }), String::new())
+        (json!({ "behavior": "allow" }), String::new(), false)
     } else {
         let message = c
             .message
@@ -1754,19 +2024,19 @@ pub fn answer(app: &AppHandle, request_id: &str, c: Choice) -> Result<(), String
         // Codex and Cursor take a deny but no stop: their hooks have no way to
         // end the agent's turn. They get the plain deny (with the words, which
         // still ask the agent to stop), and the history says so.
-        let stop = c.stop && can_stop(&agent);
+        let stop = c.stop && agents::can_stop(&agent);
         let recorded = if c.stop && !stop {
             log::line(format!("id={request_id}: {agent} cannot be stopped through its hook — a plain deny"));
-            format!("{message} ({})", not_stopped(&agent))
+            format!("{message} ({})", agents::not_stopped(&agent))
         } else {
             message.clone()
         };
-        (deny_reply(&message, stop), recorded)
+        (deny_reply(&message, stop), recorded, stop)
     };
     send_or_note(
         app,
         request_id,
-        Reply::Decision(Answer { reply: reply.to_string(), decision: word, by, message }),
+        Reply::Decision(Answer { reply: reply.to_string(), stops, decision: word, by, message }),
         false,
     );
     Ok(())
@@ -1800,25 +2070,8 @@ pub fn answer_from_phone(app: &AppHandle, request_id: &str, allow: bool) -> Resu
     let mut notice = request_notice(request_id);
     notice["decision"] = json!(decision);
     let _ = app.emit_to(WINDOW_LABEL, PHONE_EVENT, notice);
-    let answer = Answer { reply: reply.to_string(), decision, by: "phone", message };
+    let answer = Answer { reply: reply.to_string(), stops: false, decision, by: "phone", message };
     send(app, request_id, Reply::Decision(answer), false).then_some(()).ok_or("not_pending")
-}
-
-/// Whether "Deny and stop" can end the agent's turn: Claude Code's hooks can
-/// (`continue: false`), Codex's and Cursor's cannot — Codex refuses a hook
-/// answer that asks to interrupt, and Cursor's permission answer has no field
-/// for it.
-fn can_stop(agent: &str) -> bool {
-    !matches!(agent, "Codex" | "Cursor")
-}
-
-/// The history's note when an agent was only denied, not stopped.
-fn not_stopped(agent: &str) -> String {
-    say!(
-        "{agent} can't be stopped through its hook, so it was only denied",
-        "{agent} hook'u üzerinden durdurulamıyor, yalnızca reddedildi",
-        agent = agent
-    )
 }
 
 /// The line for a denial. A plain Deny — a person's, a rule's, a plan sent back
@@ -1939,7 +2192,7 @@ pub fn respond(app: &AppHandle, request_id: &str, response: Response, anchor: Op
     send_or_note(
         app,
         request_id,
-        Reply::Decision(Answer { reply: reply.to_string(), decision, by: "user", message }),
+        Reply::Decision(Answer { reply: reply.to_string(), stops: false, decision, by: "user", message }),
         false,
     );
     Ok(())
@@ -1966,7 +2219,7 @@ pub fn allow_low(app: &AppHandle, anchor: Option<Anchor>, ids: &[String]) -> Res
         send_or_note(
             app,
             id,
-            Reply::Decision(Answer { reply, decision: "allow", by: "batch", message: String::new() }),
+            Reply::Decision(Answer { reply, stops: false, decision: "allow", by: "batch", message: String::new() }),
             false,
         );
     }
@@ -2199,7 +2452,7 @@ mod tests {
         cut.extend(std::iter::repeat_n(b'a', 1000));
         let f = top_level_strings(&cut, &["hook_event_name", "agent_name", "nobi_agent"]);
         assert_eq!(f.get("nobi_agent").map(String::as_str), Some("aider"));
-        let note = left_to_agent_note("aider");
+        let note = agents::left_to_agent("aider");
         assert!(note.contains("aider") && note.contains("Nobi"), "{note}");
         assert_eq!(ELSEWHERE_EVENT, "PermissionElsewhere", "the island's src/island/hooks.ts handles it by name");
     }
@@ -2317,22 +2570,33 @@ mod tests {
         assert_eq!(button_area(anchor(520.0, 230.0, 112.0, 32.0), off, window), None);
     }
 
+    /// What the brake asked and nobody answered isn't run by an agent that has no
+    /// question of its own; where Nobi couldn't ask, nobody is held up.
     #[test]
-    fn only_claude_code_can_be_stopped() {
-        assert!(can_stop(""), "Claude Code sends no agent name");
-        assert!(!can_stop("Codex"));
-        assert!(!can_stop("Cursor"));
-        let note = not_stopped("Cursor");
-        assert!(note.contains("Cursor"), "{note}");
+    fn a_held_call_nobody_answers_is_asked_elsewhere_or_refused() {
+        for asks in ["", "Qwen"] {
+            for reason in ["timeout", "busy", "terminal", "unseen"] {
+                assert!(matches!(unanswered(reason, asks, "held-1"), Unanswered::Asks), "{asks} {reason}");
+            }
+        }
+        for agent in ["Codex", "Copilot", "OpenCode"] {
+            for reason in ["timeout", "busy", "terminal"] {
+                let Unanswered::Refused(why) = unanswered(reason, agent, "held-1") else { panic!("{agent} {reason}") };
+                assert!(why.contains("Nobi"), "{why}");
+            }
+            for reason in ["unseen", "paused"] {
+                assert!(matches!(unanswered(reason, agent, "held-1"), Unanswered::Runs), "{agent} {reason}");
+            }
+        }
+        // Copilot CLI asks by itself, once it is known to.
+        brake::asks_itself("held-2", true);
+        assert!(matches!(unanswered("timeout", "Copilot", "held-2"), Unanswered::Runs));
+        brake::forget_session("held-2");
     }
 
     #[test]
     fn what_takes_over_is_named_in_the_history() {
-        // A hand-back names the place that asks instead.
-        assert_eq!(host_of("Cursor", ""), "cursor");
-        assert_eq!(host_of("", "claude-desktop"), "app");
-        assert_eq!(host_of("", "cli"), "terminal");
-        assert_eq!(host_of("Codex", ""), "terminal");
+        // A hand-back names the place that asks instead (`agents::host_of`).
         assert_eq!(taken_by("terminal", "cursor"), "cursor");
         assert_eq!(taken_by("terminal", "app"), "app");
         assert_eq!(taken_by("terminal", "terminal"), "terminal");
@@ -2344,10 +2608,6 @@ mod tests {
         // sees it move on.
         assert_eq!(taken_by(GONE, "terminal"), "resolved");
         assert_eq!(taken_by(GONE, "cursor"), "resolved");
-        assert_eq!(who_asks("Cursor", "cursor").0, "Cursor asked the user itself");
-        assert_eq!(who_asks("", "app").1, "Claude uygulaması sordu");
-        assert_eq!(who_asks("Codex", "terminal").0, "Codex asked in the terminal");
-        assert_eq!(who_asks("", "terminal").0, "Claude Code asked in the terminal");
     }
 
     #[test]
@@ -2479,7 +2739,7 @@ mod tests {
     }
 
     fn answer_of(decision: &'static str) -> Reply {
-        Reply::Decision(Answer { reply: "{}".into(), decision, by: "user", message: String::new() })
+        Reply::Decision(Answer { reply: "{}".into(), stops: false, decision, by: "user", message: String::new() })
     }
 
     #[test]
@@ -2628,27 +2888,6 @@ mod tests {
         undelivered(&mut e, "allow", "Codex");
         assert_eq!(e.by, "undelivered");
         assert!(e.message.contains("Codex"), "{}", e.message);
-    }
-
-    #[test]
-    fn an_undelivered_answer_names_the_agent_that_asked() {
-        for allowed in [true, false] {
-            for (agent, name, suffixed) in [
-                ("Cursor", "Cursor", "Cursor'a"),
-                ("Codex", "Codex", "Codex'e"),
-                ("", "Claude Code", "Claude Code'a"),
-                ("Claude Code", "Claude Code", "Claude Code'a"),
-            ] {
-                let (en, tr) = undelivered_text(agent, allowed);
-                assert!(en.contains(&format!("{name} never got the answer")), "{en}");
-                assert!(tr.contains(&format!("cevap {suffixed} ulaşmadı")), "{tr}");
-                if name != "Claude Code" {
-                    assert!(!en.contains("Claude") && !tr.contains("Claude"), "{en} / {tr}");
-                }
-                assert_eq!(en.starts_with("Allowed"), allowed);
-                assert_eq!(tr.contains("izin verildi"), allowed);
-            }
-        }
     }
 
     #[test]

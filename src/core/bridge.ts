@@ -721,6 +721,20 @@ export const IslandBridge = {
    * message when there is one. Rejects with a sentence to show.
    */
   launchSession: (folder: string, prompt: string) => callOrThrow<void>("launch_session", { folder, prompt }),
+  /**
+   * Hands a message to a session's agent: typed into its terminal, or queued for its
+   * next step (with the id to take it back by). Rejects with `not_listening` when it
+   * can be neither, and with `too_many` while enough of them wait.
+   */
+  sessionTell: (session: string, text: string) =>
+    callOrThrow<{ way: "typed" | "queued"; id: number | null }>("session_tell", { session, text }),
+  /** Takes back a message its agent hasn't read; false when it has. */
+  sessionUntell: (session: string, id: number) => call<boolean>("session_untell", { session, id }),
+  /** A text that gives agents orders is fine: no session is held to it any more. */
+  textFine: (id: string) => call<void>("text_fine", { id }),
+  /** Stops a session's agent, or every one that works; `unread`: what they won't get to any more. */
+  sessionStop: (session: string | null) =>
+    call<{ session: string; unread: string[] }[]>("session_stop", { session }),
   /** "Other folder…": the system's folder picker; null when nothing was chosen. */
   launchPickFolder: (start: string | null) => call<string | null>("launch_pick_folder", { start }),
   /**

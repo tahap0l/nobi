@@ -1340,6 +1340,20 @@ pub(crate) fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     write_as_private(path, bytes)?.sync_all()
 }
 
+/// Puts `bytes` in the place of a private file, or leaves the file as it was: whoever
+/// reads it meanwhile finds one or the other, whole.
+pub(crate) fn replace_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    if let Some(dir) = path.parent() {
+        private_dir(dir)?;
+    }
+    let fresh = path.with_extension("json.tmp");
+    let written = write_private(&fresh, bytes).and_then(|()| std::fs::rename(&fresh, path));
+    if written.is_err() {
+        let _ = std::fs::remove_file(&fresh);
+    }
+    written
+}
+
 /// `write_private` without the wait for the disk, where something waits for it
 /// and a power cut would only lose a list of files (undo.rs).
 pub(crate) fn write_private_quick(path: &Path, bytes: &[u8]) -> std::io::Result<()> {

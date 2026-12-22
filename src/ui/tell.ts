@@ -1,0 +1,133 @@
+// What the user says to an agent from its session's page: a message, or to stop.
+//
+// While the agent works, a message waits for its next step and can be taken back
+// until then; it stands under the box as long as it does. Written to a session that
+// waits for its user, it is typed into the terminal where that can be done, and goes
+// on the clipboard where it can't (island.ts `tell`).
+
+import type { Session } from "../core/state";
+import { t } from "../i18n/island";
+import { h, icon, refocus } from "./dom";
+
+export interface TellActions {
+  /** Hands a message over. False leaves it in the box: it went nowhere. */
+  tell(sessionId: string, text: string): Promise<boolean>;
+  /** Takes back a message the agent hasn't read yet. */
+  untell(sessionId: string, id: number): void;
+}
+
+/** The longest message Rust passes on (tell.rs `MAX_TEXT`). */
+export const MAX_TOLD = 4_000;
+/** The box grows with its text up to here; then it scrolls. */
+const MAX_HEIGHT = 96;
+
+const SEND = "M5 12h13M12 5l7 7-7 7";
+const CLOSE = "M18 6 6 18M6 6l12 12";
+const CLOCK = "M12 7v5l3 2M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z";
+
+/** An agent's name as it is written to: Claude Code sends none. */
+export function agentName(s: Session): string {
+  return s.agent || "Claude Code";
+}
+
+/**
+ * Whether the session's page has a box at all: its agent's hooks take a word, or
+ * there is a window to paste the message into.
+ */
+export function canTell(s: Session): boolean {
+  return s.hears || s.parents.length > 0;
+}
+
+/** Whether a turn runs that can be stopped from here. */
+export function canStopNow(s: Session): boolean {
+  return s.hears && (s.state === "working" || s.state === "thinking" || s.state === "approval");
+}
+
+export function buildTell(actions: TellActions): { el: HTMLElement; sync(s: Session): void } {
+  const box = h("textarea", {
+    class: "tell-box", rows: 1, maxlength: MAX_TOLD, spellcheck: "false", enterkeyhint: "send",
+    // A text field: the island takes the keyboard for it on a click, never on its own.
+    "data-typing": "",
+  }) as HTMLTextAreaElement;
+  const send = h("button", { class: "tell-send", type: "submit", title: t("tell.send"), "aria-label": t("tell.send") }, icon(SEND, 14));
+  const form = h("form", { class: "tell-form", "data-typing": "" }, box, send);
+  const waiting = h("div", { class: "tell-waiting" });
+  const el = h("div", { class: "detail-tell", hidden: true }, form, waiting);
+  let shown: Session | null = null;
+  let sending = false;
+  let drawn = "";
+
+  const fit = () => {
+    box.style.height = "auto";
+    box.style.height = `${Math.min(MAX_HEIGHT, box.scrollHeight)}px`;
+    send.disabled = sending || !box.value.trim();
+  };
+  box.addEventListener("input", () => {
+    if (shown) shown.draft = box.value;
+    fit();
+  });
+  box.addEventListener("keydown", (e) => {
+    // Enter picks a word while one is being composed.
+    if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
+    e.preventDefault();
+    form.requestSubmit();
+  });
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const s = shown;
+    const text = box.value.trim();
+    if (!s || !text || sending) return;
+    sending = true;
+    fit();
+    void actions.tell(s.id, text).then((went) => {
+      sending = false;
+      // Written on meanwhile: that is the next message.
+      if (went && s.draft.trim() === text) s.draft = "";
+      if (shown === s && box.value !== s.draft) box.value = s.draft;
+      fit();
+    });
+  });
+
+  return {
+    el,
+    sync(s) {
+      el.hidden = !canTell(s);
+      const other = shown !== s;
+      shown = s;
+      if (other || box.value !== s.draft) {
+        box.value = s.draft;
+        requestAnimationFrame(fit);
+      }
+      const works = s.hears && (s.state === "working" || s.state === "thinking" || s.state === "approval");
+      const hint = t(works ? "tell.placeholderBusy" : "tell.placeholder", { agent: agentName(s) });
+      if (box.placeholder !== hint) {
+        box.placeholder = hint;
+        box.setAttribute("aria-label", hint);
+      }
+      const next = `${s.id}\u0001${s.told.map((note) => note.id).join()}`;
+      if (next === drawn) return;
+      drawn = next;
+      refocus(
+        waiting,
+        s.told.map((note) =>
+          h(
+            "div",
+            { class: "tell-note" },
+            icon(CLOCK, 12),
+            h("span", { class: "tell-when", text: t("tell.waits") }),
+            h("span", { class: "tell-text", text: note.text, title: note.text }),
+            h(
+              "button",
+              {
+                class: "tell-back", type: "button", "data-key": String(note.id),
+                title: t("tell.takeBack"), "aria-label": t("tell.takeBack"),
+                onclick: () => actions.untell(s.id, note.id),
+              },
+              icon(CLOSE, 11),
+            ),
+          ),
+        ),
+      );
+    },
+  };
+}

@@ -62,6 +62,9 @@ async function main() {
       case "recap":
         void island.showRecap(true);
         break;
+      case "stop":
+        island.stop(null);
+        break;
       case "pause":
         island.togglePause();
         if (State.paused && !State.approvals.length) island.fsm.forceHidden();
