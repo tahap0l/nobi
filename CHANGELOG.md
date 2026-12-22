@@ -22,6 +22,12 @@ work and no graphics card, the app took about as much of the processor as 4.2.0:
 the island open and 20 % folded (36 % and 28 % before), and with the desktop mascot out as well 49 %
 and 33 % (46 % and 38 % before).
 
+The one-click update ran for real on Windows, macOS and Linux in CI, with a test key: a build updated
+itself to a higher version, and turned down one signed with another key and one signed for another
+version. The app was started in German, Japanese and Russian on Linux; its windows, the answer Claude
+got and the status line were in that language. A browser went through 53 views in each of the fifteen
+new languages, looking for texts that are cut off or stick out.
+
 **Not tried:** anything here on Windows or macOS beyond CI's builds and tests, and a Windows contrast
 theme. Nobody who grew up with one of the new languages has read it yet.
 
