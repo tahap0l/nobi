@@ -91,17 +91,19 @@ export function mascotPicker(opts: MascotPickerOptions): HTMLElement {
         class: `mascot-choice${on ? " on" : ""}`,
         role: "radio",
         "aria-checked": String(on),
+        "aria-label": mascotName(theme),
+        title: mascotName(theme),
         tabindex: on ? "0" : "-1",
         "data-theme": theme,
         "data-fk": `${opts.fk}-${theme}`,
       },
       portrait(theme),
-      h("span", { class: "mascot-name", text: mascotName(theme) }),
     );
     b.addEventListener("click", () => choose(theme));
     // Pointing at a theme shows it moving.
     b.addEventListener("pointerenter", () => opts.onPreview(theme));
     b.addEventListener("pointerleave", () => opts.onPreview(settings().mascotTheme));
+    b.addEventListener("focus", () => opts.onPreview(theme));
     choices.push(b);
     picker.append(b);
   }

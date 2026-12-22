@@ -41,12 +41,13 @@ const TOAST_ROWS: readonly IndexRow[] = (["approval", "finished", "error", "wait
 
 export const SEARCH_INDEX: readonly IndexCard[] = [
   // General
-  { tab: "genel", title: "genel.langTitle", desc: "genel.langDesc" },
+  { tab: "genel", title: "genel.mascotTheme", desc: "genel.mascotThemeHint" },
   {
     tab: "genel",
     title: "genel.appearance",
     rows: [
-      { label: "genel.mascotTheme", hint: "genel.mascotThemeHint" },
+      { label: "genel.langTitle", hint: "genel.langDesc" },
+      { label: "genel.tone", hint: "genel.toneHint" },
       { label: "genel.islandMascot", hint: "genel.islandMascotHint" },
     ],
   },

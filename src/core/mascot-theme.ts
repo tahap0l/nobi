@@ -24,7 +24,7 @@ const WHITE: RGB = [255, 255, 255];
 const BLACK: RGB = [0, 0, 0];
 /** What night and day are made of before a mascot's colour is in them (tones.css). */
 const NIGHT = { bg: "#050609", page: "#07080c", panel: "#11131a", over: "#171922" };
-const DAY = { bg: "#fbfcff", page: "#f6f8fd", panel: "#eef1f9", over: "#ffffff" };
+const DAY = { bg: "#fbfcff", page: "#f1f3f8", panel: "#eef1f9", over: "#ffffff" };
 
 function parseHex(hex: string): RGB {
   const h = hex.replace("#", "");
@@ -114,7 +114,7 @@ export function mascotPalette(theme: MascotTheme, tone: "day" | "night"): Record
     "--bg": toHex(tint(base.bg, 0.3)),
     "--page": toHex(page),
     "--panel": toHex(panel),
-    "--over": toHex(tint(base.over, 0.5)),
+    "--over": toHex(tint(base.over, tone === "day" ? 0.15 : 0.5)),
     "--accent": toHex(words),
     "--accent-rgb": list(glow),
     // Words on something filled with the light.

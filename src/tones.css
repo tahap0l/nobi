@@ -25,10 +25,14 @@
 
   --bg: #0a0a0a;
   --page: #0e0d0c;
+  /* A card on the page. */
+  --sheet: rgba(255, 255, 255, 0.05);
   --panel: #151312;
   --sunk: rgba(255, 255, 255, 0.045);
   --raised: rgba(255, 255, 255, 0.08);
   --raised-hover: rgba(255, 255, 255, 0.13);
+  /* The chosen one of a few. */
+  --chosen: rgba(255, 255, 255, 0.17);
   /* What lies over something else and must hide it: menus, sticky heads, tooltips. */
   --over: #171617;
 
@@ -96,12 +100,14 @@
   --shadow: 28, 40, 78;
 
   --bg: #fbf9f9;
-  --page: #f6f5f4;
+  --page: #f2f0f0;
+  --sheet: #ffffff;
   --panel: #efeded;
   --sunk: rgba(17, 21, 36, 0.045);
   --raised: rgba(17, 21, 36, 0.06);
   --raised-hover: rgba(17, 21, 36, 0.11);
-  --over: #fffbf5;
+  --chosen: #ffffff;
+  --over: #fffefc;
 
   --line: rgba(17, 21, 36, 0.1);
   --line-2: rgba(17, 21, 36, 0.18);

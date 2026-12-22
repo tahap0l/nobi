@@ -1,6 +1,6 @@
-// Genel: the UI language first, then an at-a-glance strip, the look (mascot
-// theme with a live preview), the desktop mascot, island widgets, startup,
-// where the island lives and how long it stays.
+// Genel: the mascots on their stage, how things stand at a glance, the language
+// and the look, the desktop mascot, island widgets, startup, where the island
+// lives and how long it stays.
 
 import { mountMascot, type EmbeddedMascot } from "../../baykus/embed";
 import type { Activity, OwlEmote, OwlMood } from "../../baykus/owl";
@@ -13,6 +13,7 @@ import { api } from "../api";
 import { cache, ceilingLabel, loadHookStatus } from "../data";
 import { localDayStarts } from "../days";
 import { mascotName } from "../../ui/labels";
+import { dress, TONES } from "../../ui/tone";
 import { t, tn, type MsgKey } from "../i18n";
 import { icon, type IconName } from "../icons";
 import { languageNote, languagePicker } from "../lang";
@@ -188,10 +189,10 @@ const ACTS: readonly (readonly [caption: MsgKey, mood: OwlMood, extra?: Activity
 ];
 let acted = 0;
 
-function appearanceCard(s: Settings): HTMLElement {
-  const themeLabel = t("genel.mascotTheme");
+/** The chosen mascot in its light, and everyone else along the edge of it. */
+function stageCard(s: Settings): HTMLElement {
   const live = liveStage(s.mascotTheme);
-  const act = h("span", { class: "mascot-stage-act", "aria-live": "polite", text: t("genel.stage.tap") });
+  const act = h("span", { "aria-live": "polite", text: t("genel.stage.tap") });
   /** Plays the next thing a mascot does; the caption says what it stands for. */
   const perform = () => {
     const mascot = stage?.mascot;
@@ -205,36 +206,55 @@ function appearanceCard(s: Settings): HTMLElement {
   };
   const name = h("span", { class: "mascot-stage-name", text: mascotName(s.mascotTheme) });
   const trait = h("span", { class: "mascot-stage-trait", text: t(`genel.trait.${s.mascotTheme}`) });
-  const preview = (theme: MascotTheme) => {
-    stage?.mascot?.setTheme(theme);
-    name.textContent = mascotName(theme);
-    trait.textContent = t(`genel.trait.${theme}`);
-  };
   const picker = mascotPicker({
     fk: "mascotTheme",
-    label: themeLabel,
-    onPreview: preview,
+    label: t("genel.mascotTheme"),
+    onPreview: (theme) => {
+      stage?.mascot?.setTheme(theme);
+      name.textContent = mascotName(theme);
+      trait.textContent = t(`genel.trait.${theme}`);
+    },
     onChoose: () => stage?.mascot?.emote("happy"),
   });
-
-  return card(
-    { title: t("genel.appearance"), icon: "palette" },
+  const title = t("genel.mascotStageTitle");
+  return h(
+    "section",
+    { class: "card stage-card" },
+    h("h2", { class: "card-title sr-only", text: t("genel.mascotTheme") }),
     h(
       "div",
-      { class: "mascot-theme" },
+      { class: "mascot-stage" },
+      h("div", { class: "mascot-stage-light", "aria-hidden": "true" }),
+      h("button", { type: "button", class: "mascot-stage-play", title, "aria-label": title, onclick: perform }, live),
       h(
         "div",
-        { class: "mascot-stage" },
-        h("button", { type: "button", class: "mascot-stage-play", title: t("genel.mascotStageTitle"), onclick: perform }, live, act),
+        { class: "mascot-stage-text" },
         name,
         trait,
+        h("button", { type: "button", class: "btn btn-sm mascot-stage-act", title, onclick: perform }, act),
       ),
-      h(
-        "div",
-        { class: "mascot-theme-side" },
-        h("div", { class: "row-label", text: themeLabel }),
-        h("div", { class: "row-hint", text: t("genel.mascotThemeHint") }),
-        picker,
+    ),
+    picker,
+    h("p", { class: "fine mascot-stage-hint", text: t("genel.mascotThemeHint") }),
+  );
+}
+
+function lookCard(s: Settings): HTMLElement {
+  return card(
+    { title: t("genel.appearance"), icon: "palette" },
+    row(t("genel.langTitle"), t("genel.langDesc"), languagePicker("lang")),
+    languageNote(),
+    row(
+      t("genel.tone"),
+      t("genel.toneHint"),
+      segmented(
+        TONES.map((v) => [v, t(`genel.tone.${v}`)] as const),
+        s.tone,
+        (v) => {
+          update((x) => (x.tone = v));
+          dress(settings());
+        },
+        { fk: "tone", label: t("genel.tone") },
       ),
     ),
     row(
@@ -271,14 +291,9 @@ function render(): HTMLElement {
   return h(
     "div",
     { class: "tab-body" },
-    card(
-      { title: t("genel.langTitle"), icon: "globe", desc: t("genel.langDesc"), cls: "card-lang" },
-      languagePicker("lang"),
-      languageNote(),
-    ),
-    // The summary belongs at the top: that is what "at a glance" means.
+    stageCard(s),
     glance(),
-    appearanceCard(s),
+    lookCard(s),
     card(
       { title: t("genel.buddy.title"), icon: "mascot", desc: t("genel.buddy.desc") },
       row(
