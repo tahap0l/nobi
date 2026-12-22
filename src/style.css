@@ -1395,6 +1395,8 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
   text-overflow: ellipsis;
 }
 
+.detail-name.short { min-width: max-content; }
+
 .st-working { color: var(--blue); }
 .st-thinking { color: var(--violet); }
 .st-approval, .st-question, .st-ratelimit { color: var(--medium); }

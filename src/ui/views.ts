@@ -812,6 +812,8 @@ function buildSession(actions: ViewActions): ViewHost {
         key = "";
       }
       name.textContent = s.name;
+      // Short enough to stand whole, and to take no more room than it needs.
+      name.classList.toggle("short", s.name.length < 7);
       name.title = nameTip(s);
       state.textContent = sessionLabel(s, Date.now());
       state.className = `session-state st-${s.state}`;

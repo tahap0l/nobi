@@ -60,6 +60,8 @@ enum Halt {
     Said,
     /// It did.
     Done,
+    /// Its turn was ended for it.
+    Ended,
 }
 
 static EARS: LazyLock<Mutex<HashMap<String, Ear>>> = LazyLock::new(Mutex::default);
@@ -97,6 +99,8 @@ pub fn heard(session: &str, agent: &str, event: &str, hears: bool) -> Vec<Note> 
     match event {
         // Something new was asked for: what was to stop is over.
         "UserPromptSubmit" => (ear.busy, ear.stop) = (true, Halt::No),
+        // OpenCode says what came of the call a stop cut short after the turn is over.
+        "PostToolUse" | "PostToolUseFailure" if matches!(ear.stop, Halt::Done | Halt::Ended) => {}
         "PreToolUse" | "PostToolUse" | "PostToolUseFailure" | "PermissionRequest" | "PreCompact" => ear.busy = true,
         "Stop" | "StopFailure" => {
             ear.busy = false;
@@ -185,7 +189,7 @@ pub fn word(session: &str, event: &str, inner: bool) -> Word {
 /// The agent's turn is over, by the word it was just given.
 pub fn stopped(session: &str) {
     if let Some(ear) = ears().get_mut(session) {
-        (ear.busy, ear.stop) = (false, Halt::No);
+        (ear.busy, ear.stop) = (false, Halt::Ended);
     }
 }
 
@@ -341,6 +345,12 @@ mod tests {
         assert_eq!(word(s, "Stop", false), Word::Nothing, "it ends anyway: nothing keeps it going");
         stopped(s);
         assert!(!listens(s) && !busy().contains(&s.to_string()));
+        for event in ["PostToolUseFailure", "PostToolUse"] {
+            heard(s, event, true);
+            assert!(!listens(s), "{event}: what came of the call that was cut short");
+        }
+        heard(s, "PreToolUse", true);
+        assert!(listens(s) && word(s, "PostToolUse", false) == Word::Nothing, "another turn");
 
         // It ended by itself, or something new was asked: the stop is over.
         for event in ["Stop", "StopFailure", "UserPromptSubmit"] {

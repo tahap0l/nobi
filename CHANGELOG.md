@@ -10,24 +10,58 @@ and commands too.
 
 ## [Unreleased]
 
-Claude Code runs most commands without asking now, so a watcher that waits to be asked sees little of
-them. Nobi reads them all just before they run: what can't be undone is asked about in every mode, and
-what a command deletes can be put back.
+Nobi has a way back now. You write to an agent from the island, stop it, and hear of it when it goes in
+circles or when something it read gives it orders. Agents run most commands without asking these days: what
+can't be undone is asked about all the same, in every mode, and what a command deletes can be put back. All
+of this reaches beyond Claude Code, to five more agents. And from this version on, Nobi updates itself with
+one click.
 
-**What was tested where.** On Linux only, with the real Claude Code 2.1.355 and the real app on a virtual
-screen; the model behind Claude Code was a stand-in that asked for the commands. In auto mode, with prompts
-switched off, with an allow list and in a script (`claude -p`), the brake asked about what it should and let
-the rest pass, and the history said what had run unasked. `rm` of two files, one of them `.env`, was allowed, and one click on the island brought both
-back; of a deleted folder, three files came back and a fourth stayed in Nobi's keeping, as a new file had
-taken its place. Session tabs were opened in tmux and in kitty. For git, the calls came through the real
-relay and app, and the files were changed as git would have changed them. The new pages were looked at in all
-seventeen languages.
+**What was tested where.** On Linux only, with the real app on a virtual screen and the real Claude Code
+2.1.355, Codex 0.179.0, Qwen Code 0.31.0, Gemini CLI 0.74.1, Copilot CLI 1.0.129 and OpenCode 1.19.6; the
+model behind each was a stand-in that asked for the commands.
 
-**Not tried:** a real `git reset --hard`, `git checkout -- .`, `git restore .` or `git clean` under Nobi, end
-to end. Anything here on Windows or macOS beyond what CI builds and tests, so Terminal.app, iTerm2 and the
-macOS questions about folders too; WezTerm; the Claude desktop app; keeping files that lie on another drive.
+- *The brake:* in Claude Code's auto mode, with its prompts switched off, with an allow list and in a script
+  (`claude -p`), and in the other five each in the way it has: Gemini CLI asked in its own window even in its
+  yolo mode, and cards for the rest were allowed, denied and left unanswered.
+- *Messages and Stop:* read at the next step by all six, typed into Claude Code's prompt in tmux and kitty, put
+  on the clipboard elsewhere; stopped one by one, and two at once with the shortcut.
+- *Orders in what an agent reads:* the warning reached the model in all six. Before that, the patterns were run
+  over 41,000 files of ordinary projects, where they spoke up on five, each part of an AI agent's own source.
+- *Restoring:* files deleted by a command came back from the island and from Settings, for Claude Code, Codex
+  and OpenCode, and were kept for the other three. For git, the calls came through the real relay and app, and
+  the files were changed as git would have changed them.
+- The new pages were looked at in all seventeen languages.
+
+**Not tried:** anything here on Windows or macOS beyond what CI builds and tests. That takes in holding a HIGH or
+CRITICAL call of Codex, Qwen Code, Copilot CLI or OpenCode on the island, which Linux can't do, and session tabs
+in Terminal.app and iTerm2. Nor a real `git reset --hard`, `git checkout -- .`, `git restore .` or `git clean`
+under Nobi, end to end; WezTerm; the Claude desktop app; keeping files that lie on another drive; what a real
+model makes of a message or a warning.
 
 ### Added
+- **Write to an agent.** A session's page has a box for a message. While the agent works, it reads it with the
+  result of the step it is at, or as its turn would have ended, and goes on with it; until then the message can
+  be taken back. When its turn is over, Nobi types it into Claude Code's own prompt in tmux and kitty (never
+  over a draft, never into a shell), and puts it on the clipboard anywhere else.
+- **Stop one agent, or all of them.** **Stop** ends an agent's turn when the step it is at is done; Claude Code in
+  tmux or kitty stops at once. The button above the list does it for every agent at work, and so does a
+  shortcut, not set until you choose one.
+- **A word when an agent goes in circles:** the same steps again and again with the same results, one thing that
+  keeps failing, an edit made, undone and made again. It is told from what the agent does, once, with the message
+  box and **Stop** below it, and stops nothing by itself.
+- **Orders in what an agent reads are pointed out.** A page, an issue or a file can tell an agent to ignore its
+  user, sometimes in letters no screen shows. Nobi looks for such text in what an agent reads, tells the agent
+  that it isn't yours, quotes it on the island, and counts that session's requests one level higher until you
+  click **It's fine**. It knows the usual wordings in English, Turkish and a dozen other languages, and misses
+  the rest.
+- **Qwen Code, Copilot CLI and OpenCode are answered from the island,** where they were only shown. The brake
+  below works for them too, for Codex where it was told never to ask, and for Gemini CLI, which then asks in its
+  own window. [The guide](docs/install.md#other-agents-optional) says what to expect of each.
+- **Suggested rules.** **Settings → Rules** offers a rule for what you have allowed or denied every time in the
+  last 30 days, tried against your own history first. One click adds it, another makes sure it isn't suggested
+  again. None lets HIGH or CRITICAL through.
+- **Updates in one click.** This is the first release signed with Nobi's update key: install it by hand once, and
+  the next one is a click on **Update now**.
 - **A brake for what runs without asking.** In auto mode, with its prompts switched off, or for a command on
   its allow list, Claude Code asks nobody, and no request ever reached Nobi. It now reads every call as it is
   about to run and has Claude Code ask about the ones that can't be undone: HIGH and CRITICAL when Claude
@@ -58,11 +92,17 @@ macOS questions about folders too; WezTerm; the Claude desktop app; keeping file
 ### Security
 - **What Nobi keeps of deleted files counts as a secret:** an agent's request to read there is HIGH, as a
   deleted `.env` lies there under a number for a name.
+- **What a tool gives an agent is read in Nobi's relay and dropped there.** The app learns whether the call
+  failed, a number that stands for the result, and the one line that gives orders, if there is one.
 
 ### Changed
-- **Before each call Claude Code makes, the relay waits for Nobi's word:** a few milliseconds, more when a
+- **Codex, Qwen Code, Copilot CLI and OpenCode have to be connected anew:** Settings says that their connection is
+  out of date. Review the change and update it there; Codex then wants the changed hooks trusted again, and open
+  sessions a restart.
+- **Before each call an agent makes, the relay waits for Nobi's word:** a few milliseconds, more when a
   command deletes thousands of files or installs packages with the check on, and 3 seconds at most when Nobi
-  doesn't answer (8 when it asked for more time). With Nobi closed nothing waits, as before.
+  doesn't answer (8 when it asked for more time); after a call and as a turn ends, 1.5 seconds at most. With Nobi
+  closed nothing waits, as before.
 - **On a Mac,** the system may ask whether Nobi may open your Desktop, Documents or Downloads folder when an
   agent's command deletes something there, and whether it may control Terminal or iTerm2 when you go to a
   session's tab. With no, everything else works as before.

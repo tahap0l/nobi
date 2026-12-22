@@ -146,7 +146,8 @@ yanked.
   `deny-menu`, `batch`, `review` (a CRITICAL request behind a LOW one, and an edit to a file
   another session just changed: the one to try by hand), `question`, `plan`, `overview`, `agent`,
   `recap`, `session` (`&turn` ends the turn, so the detail shows its summary; `&deleted` has it list what
-  can be restored), `assistant`, `launch`,
+  can be restored; `&told` leaves a message waiting, `&trap` has it read text that gives orders, `&circle` has
+  it going in circles), `assistant`, `launch`,
   `compact` (`&edit` runs the live edit ticker), `empty`, `tour`, `mascots` (every mascot side by
   side), `activities` (what the agent does, in their hands), `reactions`, `languages`, `social` (the
   website's link preview), and
@@ -159,7 +160,7 @@ yanked.
   `ajanlar`, `prompts`, `guvenlik`, `kurallar`, `bildirimler`, `gecmis`, `hakkinda`, plus
   `hosgeldin` for the welcome wizard. The mock in `src/settings/mock.ts` takes extra switches to
   show error and edge states (`?relay=missing`, `?loadError=1`, `?phone=on|pairing|blocked`,
-  `?deletes=none|there`…); look for
+  `?deletes=none|there`, `?suggest=0`…); look for
   `devParam()` calls and the list at the top of that file.
 - Add `&lang=en`, `&lang=tr` or another language's code to either. In Settings, `&platform=macos` or `&platform=linux` shows
   the Mac or Linux wording; the island follows the browser's own system.
@@ -231,7 +232,11 @@ and describe in the alt text what is actually in the frame.
 ## Where things live
 
 ```text
-hook/src/main.rs       the relay: reads a hook event, forwards it, prints Claude Code's (Codex's, Cursor's) answer
+hook/src/main.rs       the relay: reads a hook event, forwards it, prints the answer to a permission request
+hook/src/agents.rs     the other agents' events, tools and arguments in Claude Code's words
+hook/src/words.rs      what the app says before a call, after it and as a turn ends, in each agent's own words
+hook/src/result.rs     what came of a call, read here and dropped: failed, the same as before, orders in it
+hook/src/trap.rs       finds text that gives an agent orders
 hook/src/win.rs        Windows: our SID, the pipe server's owner, the parent-process chain
 hook/src/mac.rs        macOS: the socket, its owner and peer, the parent-process chain
 hook/src/linux.rs      Linux: the same, with SO_PEERCRED
@@ -246,7 +251,12 @@ src-tauri/src/
   risk/remade.rs       what the next install or build makes again: no loss when it goes
   risk/regression.rs   the audit's cases, each pinned to the level it must get
   rules.rs             user rules, project trust, session grants, the auto-allow ceiling
-  brake.rs             what Claude Code would run unasked: ask about it, or let it go
+  brake.rs             what an agent would run unasked: ask about it, or let it go
+  agents.rs            what each agent can be made to do, and for how long it waits
+  tell.rs · typing.rs  what the user tells an agent, or that it is to stop; typed into tmux and kitty
+  trap.rs              a session that read orders: stricter until the user calls the text fine
+  suggest.rs           rules made from what the user answers the same way every time
+  noted.rs             lists of fingerprints: what the user said once and need not say again
   undo.rs              what a command deletes, kept so that the user can restore it
   worktree.rs          git's index and ignore rules, read without git: changes no commit has, files it doesn't know
   packages.rs          the package check: npm, PyPI, crates.io and OSV, once the user switched it on
@@ -262,6 +272,7 @@ src-tauri/src/
   audit.rs             history: append, query, statistics, CSV/JSON export
   hooks.rs             ~/.claude/settings.json: preview, backup, install, removal
   agent_hooks.rs       the same for Codex, Cursor, Gemini CLI, Qwen Code, Copilot CLI, Antigravity, Amp and OpenCode
+                       (the last two through a plugin of ours, src-tauri/plugins/)
   launch.rs            a new Claude Code session in the user's own terminal
   jump.rs              the tab or pane a session runs in
   update.rs            looking for a new version and installing it, only when asked
@@ -275,11 +286,12 @@ src-tauri/src/
 src/
   ui/views.ts          island views, including the approval card
   ui/interactive.ts    the question and plan cards
+  ui/tell.ts · ui/alerts.ts  the message box and Stop; what is wrong with a session, on its page
   island/              state machine, hook event handling, geometry
   baykus/              the mascots (Canvas 2D): owl.ts moves them all, cast.ts says what a character is,
                        birds.ts · beasts.ts · others.ts draw them, props.ts what they hold
   buddy/               the desktop mascot
-  core/                app state, the bridge to Rust, synthesised sounds
+  core/                app state, the bridge to Rust, synthesised sounds, circles.ts (an agent going in circles)
   i18n/                i18n core and the island's strings
   settings/            the settings window, its tabs, strings and mock data
 website/               the website (GitHub Pages)
@@ -317,10 +329,11 @@ useful it is otherwise.
 Claude Code runs the relay on every hook event, so the relay must be fast and must give up
 gracefully. If the app isn't running, the relay exits at once without output. It waits for a busy
 pipe (Windows) or a full listen queue (Linux; macOS refuses one at once) for at most 300 ms, and an
-event nobody waits on gets a hard 2-second budget. Before a call Claude Code makes (`PreToolUse`),
+event nobody waits on gets a hard 2-second budget. Before a call an agent makes (`PreToolUse`),
 the relay waits for one word from the app: "ask", "deny", or go on. That takes milliseconds, 3
 seconds at most, or 8 when the app asked for more time (the package check, a delete with many files
-to keep); no word, and the call goes on. Only a permission request waits for a person, and only once
+to keep); no word, and the call goes on. After a call, and as a turn ends, it waits 1.5 seconds at most for
+what the user has to say (`hook/src/words.rs`). Only a permission request waits for a person, and only once
 the island has confirmed that the card is on screen or queued (800 ms); the app lets go after 108 s
 and the relay after 110 s. An app that is frozen — suspended, or stopped in a debugger — still has
 its connections queued by the system but answers nothing, so a permission request then waits the
@@ -328,11 +341,18 @@ relay's full 110 s. Every failure ends the same way: no output, and Claude Code 
 terminal. For Cursor, "no decision" is an explicit `ask`, so Cursor asks the user itself; its hooks
 stay fail-closed for a relay that can't run.
 
-Two kinds of `PreToolUse` wait like a permission request, with the same budget: in the Claude
+Three kinds of `PreToolUse` wait like a permission request, with the same budget: in the Claude
 desktop app, which never runs `PermissionRequest`, a tool that would ask (`desktop_gate` in
 `hook/src/main.rs`; it also holds calls Claude's own allow list would have let through — a
-documented trade-off, silence falls back to the app's own behaviour), and Claude's
-`AskUserQuestion` and `ExitPlanMode` everywhere (`interactive_tool`), which only a person answers.
+documented trade-off, silence falls back to the app's own behaviour); Claude's
+`AskUserQuestion` and `ExitPlanMode` everywhere (`interactive_tool`), which only a person answers; and
+a call the brake or a rule stops in an agent that has no question of its own to raise (`agents::asks`).
+Such a call is refused when nobody answers, as the agent would otherwise just make it, but never because
+Nobi is closed, paused or can't show the card.
+
+**Try an agent with the real thing.** What a hook may answer, how long its agent waits and what it makes of
+a failing one differ from agent to agent and from what their documents say. `docs/install.md` names the
+version each was tried with; say in the pull request what you ran.
 
 Keep every blocking call in the relay under the main thread's deadline, and keep the relay lean —
 it starts once per event.
@@ -392,8 +412,9 @@ request in full. The CSV export must stay formula-safe.
 ### 7. One place knows Claude Code's format
 
 The relay and the app speak a small JSON line
-(`{"behavior":"deny","message":…,"interrupt":…,"stop":…}`). Only `hook/src/main.rs` knows Claude
-Code's, Codex's and Cursor's hook output formats. The app always sends `interrupt` explicitly: a
+(`{"behavior":"deny","message":…,"interrupt":…,"stop":…}`). Only the relay knows the agents' hook output
+formats: `hook/src/main.rs` for the answer to a permission request, `hook/src/words.rs` for everything else.
+The app always sends `interrupt` explicitly: a
 plain deny — the button, a reason, the hotkey or a rule — is `false`, so Claude reads the message
 and carries on; **Deny and stop Claude** is `true` with `stop: true`.
 
@@ -565,9 +586,9 @@ Runner". **Re-run failed jobs** tries again and keeps what the other systems bui
 release's) can take an Intel Mac instead, with `mac` = `macos-26-intel`. The disk image is universal
 either way.
 
-Once there is an [update key](#the-update-key), the run also signs each file for one-click updates and
-adds `latest.json`, the list of those signatures, and the macOS app in a `.tar.gz`, which is what the
-update replaces there. Those two are for Nobi itself; people download the other files.
+The run also signs each file with the [update key](#the-update-key) for one-click updates and adds
+`latest.json`, the list of those signatures, and the macOS app in a `.tar.gz`, which is what the update
+replaces there. Those two are for Nobi itself; people download the other files.
 
 Before a release that changes anything an update passes through (`update.rs`, the installer, the
 bundler's settings), run **Actions → Update test**: on Windows, macOS and Linux it installs a test
@@ -581,12 +602,13 @@ replaced (or the release is created, if only the tag was there).
 ### The update key
 
 One-click updates are signed with a key of Nobi's own (minisign, the format Tauri's updater reads).
-Its public half is in [`src-tauri/update.pub`](src-tauri/update.pub) and is built into every Nobi; the
-private half is a secret of the release workflow, used only by the `sign-update` job. While
-`update.pub` holds no key, releases go out without signatures and **Update now** is not offered: the
-button opens the releases page.
+Its public half is in [`src-tauri/update.pub`](src-tauri/update.pub) and is built into every Nobi since
+4.4.0; the private half is a secret of the release workflow, used only by the `sign-update` job, which
+checks its own signatures with the public half before anything is published. In a fork whose `update.pub`
+holds no key, releases go out without signatures and **Update now** is not offered: the button opens the
+releases page.
 
-To set it up, once, the repository's owner:
+To set one up, once, the repository's owner:
 
 1. runs `npx tauri signer generate -w ../nobi-update.key` in the repository's folder and gives it a
    password (the file lands outside the repository; `*.key` is ignored in it too);

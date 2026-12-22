@@ -79,6 +79,10 @@ test("a turn the user ended is no news, whatever the agent says after it", () =>
   send("Notification", { notification_type: "idle_prompt", message: "waiting for your input" });
   assert.equal(s1().state, "idle");
   assert.deepEqual([notified, flashed], [[], []]);
+  // OpenCode says what came of the call it was at only now.
+  send("PostToolUseFailure", { tool_name: "Bash", tool_input: { command: "sleep 9" } });
+  assert.equal(s1().state, "idle");
+  assert.match(s1().steps.at(-1).text, /Stopped/);
   // The next turn is like any other.
   send("UserPromptSubmit");
   send("Stop");

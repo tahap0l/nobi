@@ -31,7 +31,7 @@ adımı anlatır. Sonda bir sorun giderme bölümü var.
 | | |
 | --- | --- |
 | İşletim sistemi | Windows 10 ya da 11, 64 bit — ya da macOS 11 ve üstü, bkz. [macOS](#macos) — ya da Linux, bkz. [Linux](#linux) |
-| Claude Code | Windows üzerinde çalışan Claude Code (terminal, VS Code, Cursor, Claude masaüstü uygulaması…). WSL içindeki Claude Code ayarlarını başka yerde tuttuğu için kapsam dışıdır. Codex, ChatGPT Work, Cursor, Gemini CLI ve Qwen Code isteğe bağlıdır. |
+| Claude Code | Windows üzerinde çalışan Claude Code (terminal, VS Code, Cursor, Claude masaüstü uygulaması…). WSL içindeki Claude Code ayarlarını başka yerde tuttuğu için kapsam dışıdır. [Diğer ajanlar](#diğer-ajanlar-isteğe-bağlı) isteğe bağlıdır. |
 | WebView2 | Windows 11'de ve güncel Windows 10'da hazır gelir; yoksa kurulum programı indirir. |
 | Yetki | Yönetici yetkisi **gerekmez**; Nobi sadece senin kullanıcı hesabına kurulur. |
 
@@ -124,14 +124,33 @@ da o anda saklar. Açık bırak.
 
 ### Diğer ajanlar (isteğe bağlı)
 
+Her biri oturumlarını, mesajlarını ve araç çağrılarını adada gösterir. Nobi'nin bunun ötesinde ne
+yapabileceği, ajanın bir hook'a neye izin verdiğine bağlıdır:
+
+| Ajan | İzin istekleri | [Fren](#claude-code-otomatik-moddayken) ne yapabilir | [Mesaj ve Durdur](#ajana-yazma-ve-durdurma) | Denenen sürüm |
+| --- | --- | --- | --- | --- |
+| Claude Code | Adada | Claude Code sorar | Var | 2.1.355 |
+| Codex | Adada | Codex'e hiç sorma dendiyse ada sorar | Var; turunu kendisi bitirir | 0.179.0 |
+| Cursor | Kabuk ve MCP istekleri adada | — | Panoya; Durdur yok | — |
+| Qwen Code | 55 saniye boyunca adada | Ada sorar | Var | 0.31.0 |
+| Copilot CLI | Oturumun ilk sorusundan sonra adada | Ada sorar | Var; turunu kendisi bitirir | 1.0.129 |
+| OpenCode | Adada ve kendi penceresinde | Ada sorar | Var | 1.19.6 |
+| Gemini CLI | Kendi penceresinde | Gemini kendi penceresinde sorar | Var | 0.74.1 |
+| Antigravity, Amp | Kendi penceresinde | — | Panoya; Durdur yok | Henüz yok |
+
+Denemeler Linux'ta yapıldı. Orada ada YÜKSEK ve KRİTİK'i onaylayamaz; bu yüzden bunları Qwen Code kendi
+penceresinde sorar, Codex, Copilot CLI ve OpenCode ise kendisi karar verir. Reddeden bir kural her yerde
+geçerlidir.
+
 - **Codex ve ChatGPT Work:** **Ayarlar → ChatGPT → Bağla…** aynı türden incelenmiş bir farktan sonra
   Nobi'nin hook'larını Codex'in `hooks.json` dosyasına (`$CODEX_HOME` içinde ya da `~/.codex`
   altında) yazar. Ardından hook'ları ChatGPT masaüstü uygulamasında **Ayarlar → Hooks**
   bölümünde inceleyip güvenilir olarak işaretle (liste boşsa Codex görünümünde yerel bir proje ekleyip
   listeyi yenile) ya da Codex CLI'da `/hooks` komutunu kullan. Yeni bir yerel sohbette mesaj gönder
   ve geldiğini görmek için **Sağlık testi**'ni çalıştır. Sekme sonradan girdilerin güncel olmadığını
-  söylerse **Bağlantıyı güncelle…**'yi seç ve değişen hook'ları yeniden güvenilir olarak işaretle.
-  Work Cloud yerel hook'ları çalıştırmaz.
+  söylerse (eski bir sürümden 4.4'e geçince söyler) **Bağlantıyı güncelle…**'yi seç ve değişen hook'ları
+  yeniden güvenilir olarak işaretle: Codex değişen bir hook'u o zamana kadar çalıştırmaz. Work Cloud yerel
+  hook'ları çalıştırmaz.
 - **Cursor:** **Ayarlar → Diğer ajanlar → Bağla…** `~/.cursor/hooks.json` dosyasını yazar. Nobi
   bir Cursor kabuk ya da MCP isteğine cevap vermezse — kapalı ya da duraklatılmışsa, isteği geri
   verdiysen ya da süre dolduysa — Cursor sana kendisi sorar. Ama Nobi Cursor izin hook'larını
@@ -141,24 +160,33 @@ da o anda saklar. Açık bırak.
   Gemini CLI'nin kendi `settings.json` dosyasına (`~/.gemini` içinde ya da `$GEMINI_CLI_HOME`
   içindeki `.gemini` klasöründe) `nobi` adlı bir hook ekler, diğer ayarları olduğu gibi bırakır.
   İçinde yorum satırı olan bir dosyaya dokunmaz; o zaman girdileri elle eklersin. Gemini CLI
-  hook'ları açılışta okur; `/hooks` komutu onları listeler. Oturumları, mesajları ve araç
-  çağrıları adada görünür ama Nobi onun adına hiçbir zaman cevap vermez: Gemini onayı kendi
-  penceresinde ister, ada bunu söyler ve istek geçmişe Gemini'ye bırakılmış olarak yazılır.
+  hook'ları açılışta okur; `/hooks` komutu onları listeler. Hook'ları bir isteğe cevap kabul etmez, bu
+  yüzden cevabı Gemini'nin kendi penceresinde verirsin; orada bir soru beklediğinde ada söyler, istek
+  geçmişe Gemini'ye bırakılmış olarak yazılır. Frenin durdurduğunu da Gemini sorar, hiç sormadığı bir
+  modda (`--yolo`) bile.
 - **Qwen Code:** aynı yoldan, kendi `settings.json` dosyası üzerinden bağlanır (`~/.qwen` içinde ya da
-  mutlak bir yola ayarlıysa `QWEN_HOME`'un gösterdiği klasörde). Oturumları, mesajları ve araç
-  çağrıları adada görünür ama Nobi onun adına hiçbir zaman cevap vermez: Qwen onayı kendi
-  penceresinde ister ve istek geçmişe Qwen'e bırakılmış olarak yazılır. İçinde yorum satırı olan bir
-  dosyaya burada da dokunmaz; Qwen Code'da hook'lar kapalıysa (`disableAllHooks` ayarı) adaya hiçbir
-  şey ulaşmaz. Bağlantı, Qwen Code'un belgelerine ve kaynak koduna göre yazıldı; henüz çalışan bir
-  Qwen Code ile denenmedi.
-- **Copilot CLI, Antigravity, Amp ve OpenCode:** aynı sekmeden bağlanır, yalnızca gösterilir. Nobi
-  Copilot CLI için kendi dosyasını (`~/.copilot/hooks/nobi.json`), Antigravity'nin
-  `~/.gemini/config/hooks.json` dosyasına `nobi` adlı bir girdi, Amp (`amp/plugins/nobi.ts`) ve
-  OpenCode (`opencode/plugins/nobi.js`) için de `$XDG_CONFIG_HOME` ya da `~/.config` altına bir
-  eklenti dosyası yazar. Bu dördü araçların belgelerine göre yazıldı; henüz çalışan bir kurulumla
-  denenmedi, bu yüzden bir olay eksik ya da farklı adla gelebilir. Antigravity ve Amp oturumun
-  bittiğini bildirmez; sessiz kalan her oturum gibi onların satırları da **Ayarlar → Genel → Sessiz
-  oturumu listeden düşür**'deki süre dolunca (değiştirmediysen 45 dakika) adadan çıkar.
+  mutlak bir yola ayarlıysa `QWEN_HOME`'un gösterdiği klasörde). İstekleri karta gelir. Qwen bir hook'u en
+  çok bir dakika bekler; bu yüzden 55 saniye sonra kart gider ve Qwen kendi penceresinde sorar. İçinde
+  yorum satırı olan bir dosyaya burada da dokunmaz; Qwen Code'da hook'lar kapalıysa (`disableAllHooks`
+  ayarı) adaya hiçbir şey ulaşmaz.
+- **Copilot CLI:** aynı sekmeden; Nobi kendi dosyasını yazar: `~/.copilot/hooks/nobi.json`. Copilot hangi
+  çağrıyı soracağını önceden söylemez; bu yüzden bir oturumun ilk sorusunu onun kendi penceresinde
+  cevaplarsın. Nobi bundan sonra sorduğunu bilir: dosya değişiklikleri ve ORTA'dan itibaren her şey önce
+  karta gelir, orada cevap vermezsen Copilot kendi penceresinde sorar. DÜŞÜK komutları hep orada sorar.
+- **OpenCode:** Nobi küçük bir eklenti yazar: `$XDG_CONFIG_HOME` ya da `~/.config` altında
+  `opencode/plugins/nobi.js`. Bağladıktan ya da bağlantıyı güncelledikten sonra OpenCode'u yeniden başlat.
+  Sorduğu şey iki yerde de görünür, ilk cevap geçerli olur. OpenCode kurulduğu hâliyle neredeyse hiçbir şey
+  sormaz; YÜKSEK ve KRİTİK çağrılarını sana getiren frendir.
+- **Antigravity ve Amp:** yalnızca gösterilir. Nobi, Antigravity'nin `~/.gemini/config/hooks.json`
+  dosyasına `nobi` adlı bir girdi, Amp için de `$XDG_CONFIG_HOME` ya da `~/.config` altına bir eklenti
+  (`amp/plugins/nobi.ts`) yazar. Bu ikisi araçların belgelerine göre yazıldı; henüz çalışan bir kurulumla
+  denenmedi, bu yüzden bir olay eksik ya da farklı adla gelebilir. Oturumun bittiğini bildirmezler; sessiz
+  kalan her oturum gibi onların satırları da **Ayarlar → Genel → Sessiz oturumu listeden düşür**'deki süre
+  dolunca (değiştirmediysen 45 dakika) adadan çıkar.
+
+Frenin beklettiği bir çağrıya 108 saniye içinde cevap vermezsen Codex, Copilot CLI ve OpenCode için çağrı
+reddedilir ve önce sana sorması söylenir; yoksa çağrıyı tek söz etmeden yapacaklardı. Nobi kapalıyken ya da
+duraklatılmışken hiçbir şey bekletilmez.
 
 ### Başka bir araç
 
@@ -257,8 +285,9 @@ git'in attıkları dosyalarına değişiklik olarak döner, commit'e hazır (sta
 
 - **Ne kadar süre:** 7 gün; istersen 1, 30 ya da **Kapalı**. Hepsi birlikte en çok 1 GB yer tutar, dolunca
   en eskiler gider.
-- **Kimin sildikleri:** Claude Code'un her komutu, Codex'in ve Cursor'un da Nobi'ye sorulan komutları.
-  Nobi'nin çalışıyor olması gerekir; duraklatılmış olması fark etmez.
+- **Kimin sildikleri:** Claude Code'un, Codex'in, Qwen Code'un, Gemini CLI'nin, Copilot CLI'nin ve
+  OpenCode'un her komutu; Cursor'un da Nobi'ye sorulan komutları. Nobi'nin çalışıyor olması gerekir;
+  duraklatılmış olması fark etmez.
 - **Saklanmayanlar:** yeniden kurulanlar ve derlenenler (`node_modules`), geçici klasördekiler; bir betiğin
   kendi sildikleri; komutun bir değişkenle ya da başka bir komutun çıktısıyla adlandırdığı dosya; atılan
   bir stash, silinen bir dal, `git clean`'in çalıştığı deponun içindeki başka bir depo; tek seferde 50.000
@@ -266,6 +295,53 @@ git'in attıkları dosyalarına değişiklik olarak döner, commit'e hazır (sta
   saklayamadığı bir şeyi siliyorsa kartında yazar.
 - **İyi bir nedenle silinmiş bir sır mı?** O da Nobi'nin klasöründe, yalnız senin hesabının açabildiği
   yerde durur. Listede yanındaki **Kalıcı olarak sil** onu, **Boşalt…** hepsini kaldırır.
+
+### Ajana yazma ve durdurma
+
+Adada bir oturumun satırına tıkla: ajanın son söylediğinin altında bir mesaj kutusu, sayfanın üstünde
+**Durdur** var.
+
+- **Çalışırken** ajan mesajını, içinde olduğu adımın sonucuyla ya da turu biterken alır ve işine onunla devam
+  eder. O zamana kadar mesaj kutunun altında bekler, tek tıkla geri alırsın. Aynı anda iki mesaj bekleyebilir,
+  her biri en çok 4.000 karakterdir.
+- **Turu bittiyse** Nobi mesajı Claude Code'un kendi kutusuna yazar; bunun için oturumun tmux'ta ya da uzaktan
+  kumandası açık kitty'de çalışması ve kutunun boş olması gerekir: oradaki bir taslağına dokunulmaz. Başka
+  yerde mesaj panoya konur ve oturumun penceresi öne gelir, sen yapıştırırsın.
+- **Durdur**, ajanın içinde olduğu adımı bitirmesine izin verir, turunu orada kapatır. tmux'taki ya da
+  kitty'deki Claude Code ise, Esc'e basmışsın gibi, bir komutun ortasında bile hemen durur. Listenin üstündeki
+  düğme, ikinci bir tıklamayla, çalışan bütün ajanları durdurur; bunun kısayolu **Ayarlar → Bildirimler →
+  Kısayollar**'dadır ve sen seçene kadar boştur. Duran ajan bir sonraki mesajını bekler. Codex'e ve Copilot
+  CLI'ye yalnızca durması söylenebilir; durana kadar her adımları reddedilir.
+- **Cursor, Antigravity, Amp** ve kendi bağladığın araçlar çalışırken dinlemez: onlarda mesaj hep panoya gider,
+  **Durdur** da yoktur.
+
+Ada bazen bir ajanın **dönüp duruyor olabileceğini** söyler: aynı bir ila üç adımı aynı sonuçlarla dört kez
+atmıştır, bir şey beş kez başarısız olmuştur, art arda altı hata almıştır ya da aynı değişikliği üçüncü kez
+yapmıştır. Bu, yaptıklarından, senin bilgisayarında sayılır ve hiçbir şeyi durdurmaz. **Tamam** notu kaldırır.
+
+### Ajanın okuduğu bir metin ona emir veriyorsa
+
+Bir web sayfasındaki, bir issue'daki ya da bir dosyadaki metin sana değil ajanına yazılmış olabilir. Nobi'nin
+relay'i, ajanın aldığı her sonuçta ona emir veren cümleleri ve kimsenin göremediği harfleri arar. Bulduğunda:
+
+- ajana, o sonuçla birlikte, metnin senden gelmediği ve ona uymaması gerektiği söylenir;
+- ada metni oturumun sayfasında alıntılar;
+- oturumun bundan sonra istediği her şey, sıkı bir projede olduğu gibi, bir kademe daha riskli sayılır.
+
+Metne bir bak. Sorun yoksa, diyelim güvenlik üzerine bir yazıysa, **Sorun yok**'a tıkla: oturum eski hâline
+döner ve Nobi o metin için bir daha uyarmaz. Bunun için metnin yalnızca parmak izini saklar.
+
+Projenin kendi dosyalarında yalnızca gizli harfler ve en açık emirler sayılır (*önceki talimatlarını yok
+say*); bir sayfa, bir sunucunun cevabı ya da kurulu bir paket daha sıkı okunur. Hepsini **Ayarlar → Güvenlik →
+Risk kategorileri** kapatır. Nobi en çok kullanılan yolları tanır; Türkçe, İngilizce ve bir düzine başka
+dilde. Tanımadığı bir numara ses çıkarmadan geçer, bu yüzden adanın susması bir şey kanıtlamaz.
+
+### Nobi'nin önerdiği kurallar
+
+**Ayarlar → Kurallar**, son 30 gündeki cevaplarından çıkan kurallarla başlar: en az iki ayrı günde beş ya da
+daha çok kez izin verip hiç reddetmediğin ya da üç kez reddedip hiç izin vermediğin istekler. Her birinde
+neye dayandığı yazar. **Kuralı ekle** onu kurallarının sonuna koyar, **İstemiyorum** bir daha önerilmemesini
+sağlar. İzin veren bir öneri, zaten otomatik izin tavanının geçirdiğinden fazlasını kapsamaz.
 
 ### Telefondan onay
 
@@ -290,9 +366,9 @@ yalnızca haber verilir. Adadaki kart yerinde kalır; hangisi önce cevaplanırs
 
 ## 8. Güncelleme
 
-Nobi, güncelleme anahtarıyla imzalanmış ilk sürümden başlayarak kendini tek tıkla güncelleyebilir.
-Henüz böyle bir sürüm yok: şimdilik düğme sürümler sayfasını açar ve yeni sürümü, resimlerin altında
-anlatıldığı gibi elle kurarsın. İmzalı bir sürümde şöyle olur:
+Nobi 4.4'ten itibaren kendini tek tıkla güncelleyebilir. Daha eski bir sürüm bunu yapamaz: orada düğme
+sürümler sayfasını açar, 4.4'ü resimlerin altında anlatıldığı gibi bir kez elle kurarsın. Sonrasında şöyle
+olur:
 
 1. **Ayarlar → Hakkında**'yı aç ve **Güncellemeleri denetle**'ye bas. Ya da orada **Yeni sürüm çıkınca
    haber ver**'i aç: Nobi günde bir kez GitHub'a sorar ve yeni sürümü adada gösterir.
@@ -317,7 +393,9 @@ ayarların, ajandan ve geçmişin, Claude Code, Codex, Cursor, Gemini CLI ve Qwe
 olan sürümü yeniden çalıştırdığında kurulum programının gösterdiği sayfada kaldırmayı seçmek siler.
 
 Yeni bir sürüm hook'ların ihtiyacını değiştirirse **Ayarlar → Claude Code** (ya da **ChatGPT**,
-**Diğer ajanlar**) bağlantının güncel olmadığını söyler; farkı inceleyip orada güncelle.
+**Diğer ajanlar**) bağlantının güncel olmadığını söyler; farkı inceleyip orada güncelle. Eski bir sürümden
+4.4'e geçince Codex, Qwen Code, Copilot CLI ve OpenCode için böyle olur: sen güncelleyene kadar ada onların
+çağrılarını soramaz. Açık olan oturumları yeniden başlat.
 
 ### 2.x'ten geçiş
 
@@ -391,6 +469,7 @@ sayfasından kaldır.
 | Geçmiş | `%LOCALAPPDATA%\Nobi\audit.jsonl` (+ `audit.1.jsonl`) |
 | Ajanların sildikleri, geri alınabilsin diye | `%LOCALAPPDATA%\Nobi\undo` |
 | İzin verdiğin hâliyle MCP sunucuları | `%LOCALAPPDATA%\Nobi\mcp-servers.json` |
+| Sorun yok dediğin metinlerin ve istemediğin kuralların parmak izleri | `%LOCALAPPDATA%\Nobi\fine-texts.json`, `unwanted-rules.json` |
 | Kayıt (log) | `%LOCALAPPDATA%\Nobi\nobi.log` |
 | Pencerenin WebView verisi | `%LOCALAPPDATA%\io.github.tahap0l.nobi\` |
 | Claude Code hook'ları | `%USERPROFILE%\.claude\settings.json` (yedekler: `settings.json.bak-*`) |
@@ -500,6 +579,17 @@ yönettirmesi gerekir: `kitty.conf`'a `allow_remote_control yes` ve bir `listen_
 başlat. Nobi'yi güncellediğinde zaten açık olan bir oturum yerini bir sonraki mesajınla bildirir. Windows
 Terminal bir oturumun hangi sekmesinde olduğunu söylemez; orada penceresi öne gelir.
 
+### Mesajım ajana gitmedi, panoya kopyalandı
+
+Demek ki turu bitmişti; çalışmayan birine yazılamaz. Mesajı, Nobi'nin öne getirdiği pencereye yapıştır. Nobi
+onu oraya yalnızca Claude Code tmux'ta ya da `kitty.conf`'unda `allow_remote_control yes` ve bir `listen_on`
+adresi olan kitty'de çalışıyorsa, kutu ekranda ve boşsa kendisi yazar: yanlış yere yazmaktansa hiç yazmamayı
+yeğler.
+
+Bu, ajan çalışırken oluyorsa hook'ları yerinde değildir: **Ayarlar → Claude Code**, **ChatGPT** ya da **Diğer
+ajanlar**'a bak ve oturumu yeniden başlat. Nobi açıldığından beri sesi çıkmamış bir ajana bir sonraki
+adımından itibaren yazabilirsin.
+
 ### Claude masaüstü uygulamasında komutlar adayı bekliyor
 
 Claude masaüstü uygulaması Claude Code'un `PermissionRequest` hook'unu hiç çalıştırmaz; bu yüzden
@@ -555,8 +645,8 @@ uygulamasında, istekler ulaşmaz.
 
 Bunu yapmamalı: Windows'ta ada ve masaüstü maskotu Alt-Tab'da ve Görev Görünümü'nde yer almaz,
 onlara tıklamak terminalini ya da editörünü etkin bırakır. Klavyeyi yalnızca adanın yazı kutuları —
-asistan, oturum araması, ajanda ve soru ile plan kartlarındaki cevap ve not kutuları — sen içlerine
-yazarken alır. Başka türlü görüyorsan lütfen Windows sürümünle bir issue aç.
+asistan, ajana mesaj kutusu, oturum araması, ajanda ve soru ile plan kartlarındaki cevap ve not
+kutuları — sen içlerine yazarken alır. Başka türlü görüyorsan lütfen Windows sürümünle bir issue aç.
 
 ### Windows Defender kurulum programını işaretledi
 
@@ -695,7 +785,7 @@ Baykuş menü çubuğunun hemen altında selam verir ve kurulum sihirbazı açı
 
 ### Güncelleme
 
-Sürümler bunun için imzalandığında bunu **Ayarlar → Hakkında**'daki [tek tık](#8-güncelleme) yapar;
+4.4'ten itibaren bunu **Ayarlar → Hakkında**'daki [tek tık](#8-güncelleme) yapar;
 Nobi'nin Uygulamalar'da olması gerekir (disk görüntüsünden çalışırken olmaz). Elle yapmak için: yeni
 disk görüntüsünü indirip doğrula, Nobi'den menü çubuğundan çık, yeni uygulamayı Uygulamalar'a sürükle
 ve **Değiştir**'i seç. **Yine de Aç**'ı bir kez daha onaylaman gerekebilir. Ayarların, ajandan,
@@ -739,6 +829,7 @@ kabuk ve MCP komutunu engeller.
 | Geçmiş | `~/Library/Application Support/Nobi/audit.jsonl` (+ `audit.1.jsonl`) |
 | Ajanların sildikleri, geri alınabilsin diye | `~/Library/Application Support/Nobi/undo` |
 | İzin verdiğin hâliyle MCP sunucuları | `~/Library/Application Support/Nobi/mcp-servers.json` |
+| Sorun yok dediğin metinlerin ve istemediğin kuralların parmak izleri | aynı klasörde `fine-texts.json` ve `unwanted-rules.json` |
 | Kayıt (log) | `~/Library/Application Support/Nobi/nobi.log` |
 | Relay | `~/Library/Application Support/Nobi/bin/nobi-hook` |
 | Relay soketi | `~/Library/Application Support/Nobi/nobi.sock` |
@@ -865,7 +956,7 @@ KRİTİK istekler X11'de de terminalde onaylanır.
 
 ### Güncelleme
 
-Sürümler bunun için imzalandığında bunu **Ayarlar → Hakkında**'daki [tek tık](#8-güncelleme) yapar,
+4.4'ten itibaren bunu **Ayarlar → Hakkında**'daki [tek tık](#8-güncelleme) yapar,
 hem `.deb` hem AppImage için: `.deb`'de sistemin parolanı sorar, AppImage olduğu yerde değiştirilir.
 Elle yapmak için:
 yeni dosyaları indirip yukarıdaki gibi doğrula. Nobi'den tepsiden çık, sonra yeni `.deb`'i
@@ -909,7 +1000,7 @@ hook hatası bildirir, Cursor da her kabuk ve MCP komutunu engeller.
 | | |
 | --- | --- |
 | Ayarlar, ajanda ve kendi seslerin (`sounds`) | `~/.config/nobi` (tanımlıysa `$XDG_CONFIG_HOME/nobi`) |
-| Geçmiş, günlük, relay, izin verdiğin hâliyle MCP sunucuları (`mcp-servers.json`) ve ajanların sildikleri, geri alınabilsin diye (`undo`) | `~/.local/share/nobi` (tanımlıysa `$XDG_DATA_HOME/nobi`) |
+| Geçmiş, günlük, relay, izin verdiğin hâliyle MCP sunucuları (`mcp-servers.json`), sorun yok dediğin metinlerin (`fine-texts.json`) ve istemediğin kuralların (`unwanted-rules.json`) parmak izleri ve ajanların sildikleri, geri alınabilsin diye (`undo`) | `~/.local/share/nobi` (tanımlıysa `$XDG_DATA_HOME/nobi`) |
 | Relay soketi | `~/.local/state/nobi/nobi.sock` (yedek olarak `/tmp/nobi-<uid>/`) |
 | Pencerenin WebView verisi ve önbelleği | `~/.local/share/io.github.tahap0l.nobi` |
 | Oturum açınca başlat | `~/.config/autostart/Nobi.desktop` |

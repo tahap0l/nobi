@@ -30,6 +30,18 @@ command or address with secrets masked, in a `mcp-servers.json` file there. What
 session is shown on its page and, in short, in the notification that it finished; Nobi keeps it in memory
 until it closes and writes it nowhere. The branch beside a session is read from its folder's `.git`.
 
+What a tool gave an agent (a file's text, a page, a command's output) is read by Nobi's relay on your
+computer, in the process the agent starts for it, to see whether the call failed, whether the same came of it
+as before, and whether it holds orders for the agent. The text itself goes no further: the app gets a yes or no,
+a number that says nothing about the text, and the one line that gives orders, where there is one, to show it to
+you. When you call such a line fine, or turn down a suggested rule, Nobi keeps a fingerprint of it in
+`fine-texts.json` or `unwanted-rules.json` on your computer, so that you aren't told again. Suggested rules are
+worked out from your history, on your computer.
+
+A message you write to an agent on the island goes to that agent and nowhere else: through its hook, typed into
+its terminal, or by your clipboard. Nobi keeps it in memory until it is delivered. The agent sends it to its own
+model's provider, as it does with everything you type there.
+
 ## What an agent deletes
 
 Before an agent's command deletes files, or has git throw away changes, Nobi keeps those files so that you
@@ -178,6 +190,18 @@ bilgisayarındaki kendi ayar dosyalarından okur; her birinin parmak izini ve s�
 komutunu ya da adresini yine bilgisayarındaki `mcp-servers.json` dosyasında tutar. Ajanın bir oturumda
 son söylediği, o oturumun sayfasında ve kısaca "bitti" bildiriminde gösterilir; Nobi onu kapanana kadar
 bellekte tutar, hiçbir yere yazmaz. Oturumun yanındaki dal, klasörünün `.git`'inden okunur.
+
+Bir aracın ajana verdiğini (bir dosyanın metni, bir sayfa, bir komutun çıktısı) Nobi'nin aktarıcısı
+bilgisayarında, ajanın bunun için başlattığı işlemde okur: çağrı başarısız mı oldu, sonuç öncekiyle aynı mı,
+içinde ajana verilmiş emir var mı diye bakar. Metnin kendisi oradan öteye gitmez: uygulamaya bir evet ya da
+hayır, metin hakkında hiçbir şey söylemeyen bir sayı ve varsa sana göstermek için emir veren tek satır ulaşır.
+Böyle bir satıra sorun yok dediğinde ya da önerilen bir kuralı istemediğinde Nobi, sana yeniden söylememek için
+onun parmak izini bilgisayarındaki `fine-texts.json` ya da `unwanted-rules.json` dosyasında tutar. Önerilen
+kurallar bilgisayarında, kendi geçmişinden çıkarılır.
+
+Adada bir ajana yazdığın mesaj yalnızca o ajana gider: hook'uyla, terminaline yazılarak ya da panonla. Nobi onu
+ulaşana kadar bellekte tutar. Ajan, oraya yazdığın her şeyde olduğu gibi, mesajı kendi modelinin sağlayıcısına
+gönderir.
 
 ## Ajanın sildikleri
 

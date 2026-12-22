@@ -34,7 +34,7 @@
   "engines": {
     "node": "^20.19.0 || >=22.12.0"
   },
-  "description": "A watchful owl for AI coding agents — monitors Claude Code, Codex and Cursor sessions and permission requests.",
+  "description": "A watchful owl for AI coding agents — watches the sessions and permission requests of Claude Code, Codex, Cursor and others.",
   "license": "MIT",
   "author": "Esat Taha Polat (tahap0l)",
   "homepage": "https://github.com/tahap0l/nobi",

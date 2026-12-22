@@ -572,11 +572,15 @@ function handle(island: Island, p: HookPayload) {
         State.step(s, `✎ ${what} +${c.added} −${c.removed}`);
         if (State.settings.editTicker) island.tick(s.name, lastPathComponent(c.file), c);
       }
-      if (!State.approvals.some((a) => a.sessionId === s.id)) State.setState(s, "working");
-      if (event === "PostToolUseFailure") State.step(s, t("step.toolFailed"));
       if (p.nobi_unasked) onUnasked(island, s, p.nobi_unasked);
       if (p.nobi_trap) onTrap(island, s, p, p.nobi_trap);
-      lookForCircles(island, s, p);
+      // OpenCode says what came of the call a stop cut short after the turn has ended:
+      // nothing works any more, and nothing failed.
+      if (!s.stopped) {
+        if (!State.approvals.some((a) => a.sessionId === s.id)) State.setState(s, "working");
+        if (event === "PostToolUseFailure") State.step(s, t("step.toolFailed"));
+        lookForCircles(island, s, p);
+      }
       island.afterApprovalChange();
       break;
     }

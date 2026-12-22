@@ -86,11 +86,12 @@ Fixes land in the latest release only. Please update before reporting.
 ### What Nobi is
 
 Nobi is a **reviewer**, not a sandbox. It shows you the permission requests Claude Code would
-otherwise ask about in a terminal — and those of Codex and Cursor, as far as their hooks allow;
-Gemini CLI's it only shows — scores each one with a set of heuristics, and passes your decision
-back. Of what Claude Code would run without asking, it has it ask about what can't be undone. It
-runs as you, on your machine. It decides on its own only where you told it to — a rule, a trusted
-project or a session grant — and never above MEDIUM risk.
+otherwise ask about in a terminal — and those of Codex, Cursor, Qwen Code, Copilot CLI and OpenCode,
+as far as their hooks allow; Gemini CLI's it only shows — scores each one with a set of heuristics, and
+passes your decision back. What an agent would run without asking, it stops and asks about when it can't
+be undone, again as far as that agent lets a hook go. It runs as you, on your machine. It decides on its
+own only where you told it to — a rule, a trusted project or a session grant — and never above MEDIUM
+risk.
 
 Network access is limited to what you switch on: Prompt Studio's model request (Ollama on loopback,
 whose cloud-tagged models may forward the draft, or the OpenAI API after you select it and click
@@ -109,6 +110,7 @@ It assumes the following can be hostile:
 
 - **the content of a request** — a command, file contents, a URL or MCP arguments written by an
   agent that may have been steered by prompt injection;
+- **what an agent reads** — a page, an issue, a package, an MCP server's answer — written to steer it;
 - **other programs on your desktop** that try to approve a request on your behalf by faking input;
 - **other accounts on the same machine**, and remote machines, that try to talk to your pipe or
   socket, or pose as Nobi;
@@ -224,8 +226,8 @@ scripts. On Linux, a notification's text is escaped for notification servers tha
 a command can't turn into a link or formatting there.
 
 **Each window can do only its own job.** The island, the settings window and the desktop mascot
-can each call only the app commands they use. The approval commands answer the island alone;
-previewing and writing hooks, testing rules and reading or clearing the history answer the settings
+can each call only the app commands they use. The approval commands, and those that write to an agent or
+stop it, answer the island alone; previewing and writing hooks, testing rules and reading or clearing the history answer the settings
 window alone; the desktop mascot only shows itself, says it is ready and opens the island, and
 can't send the island events. A script running in the settings window or the mascot can't approve
 a request. The island, which shows text an agent controls, changes only its own small
@@ -323,6 +325,32 @@ decides by itself, and CRITICAL when you told it never to ask; your deny and alw
 in every mode. Deletes of what is made again (`node_modules`, build output, temporary folders) are
 let go. What ran with nobody asked is recorded from HIGH up.
 
+**The other agents get the same brake, as far as each lets a hook go.** Gemini CLI and Qwen Code can be
+made to ask in their own window. Qwen Code, Copilot CLI, OpenCode and, where it was told never to ask,
+Codex wait while the island asks (`src-tauri/src/agents.rs`); the answer there is the decision, so the same
+levels, holds and physical clicks apply to it as to any request. When nobody answers, an agent that would
+have made the call without a word is refused it; when Nobi is paused or closed or can't show the card, the
+call goes on. On Linux, where the island may not approve a hold, a HIGH or CRITICAL call of Codex, Copilot
+CLI or OpenCode isn't held: the agent decides, and the history says that it ran. A rule of yours that
+denies is enforced for all of them, everywhere.
+
+**Orders in what an agent reads are pointed out.** A page or a file can hold sentences meant for the agent
+instead of for you. The relay looks at each result in the process the agent started
+(`hook/src/result.rs`, `hook/src/trap.rs`) for phrases that tell an agent to drop its instructions, that
+speak to an agent and ask it for secrecy or for secrets, and for text in characters no screen shows. Of the
+result it passes on nothing but the one line it found. The agent is told, with that result, that the words
+aren't the user's; the island quotes them; and from then on everything that session asks for counts one level
+higher, as in a strict project, so nothing of it passes on a trusted folder's word. Only you end that, with
+**It's fine**. Nobi remembers a fingerprint of a text you called fine, never the text.
+
+**What an agent hears from you comes from you.** A message or a stop can only be sent from the island's
+window, by a command that no other window, no hook event and no agent can call. It waits in memory until the
+agent's next hook collects it, marked as your words, and is written to neither the history nor the log.
+Into a terminal Nobi types only in tmux and kitty, and only when the screen shows Claude Code's own empty
+prompt with the cursor in it; Enter follows once the text stands there, so it can't end up as a shell's
+command. The text reaches the terminal's program on its standard input, not as an argument other accounts
+could read.
+
 **What a command deletes is kept first.** Before a command deletes files, or has git throw changes
 away, Nobi gives each file a second name in a folder of its own (`undo` in its data folder), or
 copies it, so that you can put it back (`src-tauri/src/undo.rs`). Putting back never replaces a file
@@ -354,9 +382,11 @@ sends can.
 **Failing safe, never failing open.** If Nobi is closed, paused, busy or slow, the request falls
 back to the agent's own prompt: Claude Code and Codex ask in the terminal, and Cursor asks you
 itself. The relay never prints a decision it doesn't fully recognise: unknown or malformed answers
-produce no output, which leaves the decision to the terminal. Before a call Claude Code makes, the
-relay waits for the brake's word at most 3 seconds (8 when the app asked for more time); without one
-the call goes on as it would have, so a frozen Nobi brakes nothing. Nobi registers its Cursor
+produce no output, which leaves the decision to the terminal. Before a call an agent makes, the
+relay waits for the brake's word at most 3 seconds (8 when the app asked for more time), and after one,
+or as a turn ends, 1.5 seconds for a message of yours; without a word the agent goes on as it would have,
+so a frozen Nobi brakes nothing. Copilot CLI takes a hook that fails for a refusal, so the command Nobi
+gives it can't fail, not even when the relay is gone. Nobi registers its Cursor
 permission hooks fail-closed, so a relay that crashes or can't be started makes Cursor refuse the
 command rather than run it unreviewed.
 
@@ -378,8 +408,8 @@ macOS and Linux you run it by hand before deleting the app. Installing Nobi over
 path: the installer runs the old version's uninstaller as an update, which leaves every hook entry
 alone. It removes only Nobi's own hook commands — those whose program is the relay,
 also when an older version wrote its Windows 8.3 short name — never another tool's hook, even one
-that shares a matcher group with Nobi's — from `~/.claude/settings.json`, Codex's `hooks.json` and
-`~/.cursor/hooks.json`, keeps a dated backup of each, and prints one line per file in a terminal on
+that shares a matcher group with Nobi's — from `~/.claude/settings.json`, Codex's and Cursor's `hooks.json`
+and the files of the other agents, keeps a dated backup of each, and prints one line per file in a terminal on
 macOS and Linux (on Windows, where it has no console, `nobi.log` notes each file it cleaned or
 couldn't clean). It exits with status 1 when a file couldn't be cleaned (0 when no entry of Nobi's
 is left), in which case the Windows uninstaller keeps the relay in place and tells you what is left.
@@ -479,9 +509,14 @@ monitor what it does afterwards, and can undo only what it knew would be deleted
 
 **Restoring has gaps.** Nobi goes by the text of the command. What a script or a program deletes on
 its own, a path that comes out of a variable or another command, a dropped stash or a deleted
-branch, more than 50,000 files or 512 MB at once, and what is shredded aren't kept; nor is what an
-agent other than Claude Code deletes without asking. The card says so when it knows of a delete it
+branch, more than 50,000 files or 512 MB at once, and what is shredded aren't kept; nor is what Cursor
+deletes without asking Nobi, or Antigravity and Amp at all. The card says so when it knows of a delete it
 couldn't keep. It is no backup.
+
+**Orders it doesn't recognise.** The patterns know the usual wordings, in English, Turkish and a dozen
+other languages. A new one, a picture, or a page that is simply wrong gets past them, and what Nobi says is
+a word to the agent, not a wall: a model can still do what it read. So nothing is ever allowed because
+nothing was found, and what can't be undone is asked about either way.
 
 **Heuristics can be evaded.** Quoting and escaping tricks, variables and aliases, a harmless-looking
 script written now and run later, package scripts (`npm run …`), payloads hidden in files —
@@ -498,10 +533,11 @@ simply end Nobi. Nobi scores an agent's request to do any of this CRITICAL or HI
 can't see what a program does after you approved it. An administrator can do all of that for every
 account.
 
-**Decisions made somewhere else.** What Claude Code lets through by itself meets only the brake.
+**Decisions made somewhere else.** What an agent lets through by itself meets only the brake.
 Anything below the level you set, and everything while Nobi is paused or closed, runs without a
-person having seen it. Codex and Cursor ask Nobi only about what they would ask you, so it has no
-word on what they let through by themselves. An answer given in the terminal (after **Hand to
+person having seen it. Codex runs what it doesn't ask about in its own sandbox, and unless you told it never
+to ask, the brake leaves that to it; Cursor, Antigravity and Amp have no brake; and on Linux it can't ask about
+a HIGH or CRITICAL call of Codex, Copilot CLI or OpenCode. An answer given in the terminal (after **Hand to
 terminal**, a timeout or a pause) is not Nobi's to check either: a question the brake raised can be
 approved there with a keystroke. In the Claude desktop app, where Nobi asks from `PreToolUse`, calls
 the app's allow list would have let through wait for the island too; in plan mode it leaves commands

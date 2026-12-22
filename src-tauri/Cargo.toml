@@ -1,6 +1,6 @@
 [package]
 name = "nobi"
-description = "Nobi — a watchful owl for Claude Code, Codex and Cursor sessions"
+description = "Nobi — a watchful owl for AI coding agents"
 authors = ["Esat Taha Polat (tahap0l)"]
 version.workspace = true
 edition.workspace = true
