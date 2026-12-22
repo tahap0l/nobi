@@ -22,7 +22,7 @@ import {
   type HookPreview as CoreHookPreview,
   type HookStatus as CoreHookStatus,
 } from "../core/bridge";
-import type { RuleMode, Settings } from "../core/settings-model";
+import type { RuleMode, Settings, UserRule } from "../core/settings-model";
 import { localDayStarts } from "./days";
 import { t } from "./i18n";
 
@@ -86,6 +86,15 @@ export interface SettingsWarning {
 
 export type CsvSeparator = "," | ";";
 
+/** A rule for what the user has answered the same way every time. */
+export interface RuleSuggestion {
+  id: string;
+  rule: UserRule;
+  times: number;
+  /** Some of the requests it was made from, when they weren't all the same. */
+  examples: string[];
+}
+
 async function invokeOrThrow<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
   if (!IS_TAURI) throw new Error(t("common.onlyInApp"));
   return invoke<T>(cmd, args);
@@ -145,6 +154,10 @@ const settingsCommands = {
   undoList: () => invokeOrNull<DeletedFiles[]>("undo_list"),
   /** Lets one delete go for good, or, with null, all of them. */
   undoForget: (id: string | null) => invokeOrThrow<void>("undo_forget", { id }),
+  /** Rules the history suggests: what the user answers the same way every time (suggest.rs). */
+  ruleSuggestions: () => invokeOrNull<RuleSuggestion[]>("rule_suggestions"),
+  /** A suggested rule isn't wanted, now or later. */
+  ruleSuggestionDrop: (id: string) => invokeOrNull<void>("rule_suggestion_drop", { id }),
   /** Compiles a rule pattern exactly as rules.rs would; rejects with the error text. */
   rulePatternCheck: (mode: RuleMode, pattern: string) => invokeOrThrow<void>("rule_pattern_check", { mode, pattern }),
 };

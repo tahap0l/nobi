@@ -3,7 +3,7 @@
 
 import type { AgentHookStatus, AgentProvider, CategoryInfo, Evaluation } from "../core/bridge";
 import { lostInMove, needsAttention } from "./agent-state";
-import { api, type HookStatus } from "./api";
+import { api, type HookStatus, type RuleSuggestion } from "./api";
 import { t, type MsgKey } from "./i18n";
 import { app } from "./nav";
 
@@ -13,7 +13,13 @@ export const cache: {
   /** Codex's, Cursor's, Gemini CLI's and Qwen Code's connections as last read; absent until read, null when the read failed. */
   agentStatus: Partial<Record<AgentProvider, AgentHookStatus | null>>;
   categories: CategoryInfo[] | null;
-} = { hookStatus: null, hookStatusLoaded: false, agentStatus: {}, categories: null };
+  /** Rules the history suggests, as last read. */
+  suggestions: RuleSuggestion[];
+} = { hookStatus: null, hookStatusLoaded: false, agentStatus: {}, categories: null, suggestions: [] };
+
+export async function loadSuggestions(): Promise<void> {
+  cache.suggestions = (await api.ruleSuggestions()) ?? [];
+}
 
 export async function loadHookStatus(): Promise<HookStatus | null> {
   cache.hookStatus = await api.hooksStatus();

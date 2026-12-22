@@ -145,6 +145,14 @@ interface AutoDecision {
   note: string | null;
 }
 
+/** The user has answered something the same way often enough for a rule (suggest.rs). */
+interface RuleSuggested {
+  sessionId: string;
+  cwd: string;
+  /** What the rule would cover: the start of a command, a folder, a tool. */
+  what: string;
+}
+
 /** MCP servers of a session that just started and are something else than they were (mcp.rs). */
 interface McpChanged {
   sessionId: string;
@@ -392,6 +400,10 @@ export function registerHookHandlers(island: Island) {
   });
   void onEvent<AutoDecision>("auto-decision", (d) => {
     onAutoDecision(island, d);
+    State.notify();
+  });
+  void onEvent<RuleSuggested>("rule-suggested", (r) => {
+    onRuleSuggested(island, r);
     State.notify();
   });
   void onEvent<McpChanged>("mcp-changed", (m) => {
@@ -832,6 +844,12 @@ export function restoreLimits(): void {
   State.limits = restoreSavedLimits(text, Date.now());
 }
 
+export function onRuleSuggested(island: Island, r: RuleSuggested) {
+  const text = t("fl.suggested", { what: r.what });
+  State.step(sessionFor({ session_id: r.sessionId, cwd: r.cwd }), text);
+  if (!State.isQuiet) island.flash(text, "info");
+}
+
 /** Said once, as the session starts; the server's next request says it again on its card, and needs a hold. */
 export function onMcpChanged(island: Island, m: McpChanged) {
   if (State.paused || !m.servers.length) return;
@@ -840,10 +858,6 @@ export function onMcpChanged(island: Island, m: McpChanged) {
   if (!State.isQuiet) island.flash(t("fl.mcpChanged", { names: m.servers.map((x) => x.name).join(", ") }), "warn");
 }
 
-/**
- * A call that ran with nobody asked: counted, and said out loud from HIGH on.
- * The brake is what stops the next one (Settings, Safety).
- */
 /** The turn is over, or goes on with something the user said: nothing counts any more. */
 function startOver(s: Session) {
   s.rounds.clear();
@@ -895,6 +909,10 @@ function trouble(island: Island, s: Session, title: string, body: string) {
   toast("error", title, notifyText(body), showsSession(State, s.id));
 }
 
+/**
+ * A call that ran with nobody asked: counted, and said out loud from HIGH on.
+ * The brake is what stops the next one (Settings, Safety).
+ */
 function onUnasked(island: Island, s: Session, ran: NonNullable<HookPayload["nobi_unasked"]>) {
   s.unasked++;
   if (!needsHold(ran.level)) return;

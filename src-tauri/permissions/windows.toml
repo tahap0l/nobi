@@ -102,6 +102,8 @@ commands.allow = [
   "agent_hooks_apply",
   "rules_test",
   "rule_pattern_check",
+  "rule_suggestions",
+  "rule_suggestion_drop",
   "risk_categories",
   "audit_query",
   "audit_stats",

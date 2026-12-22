@@ -13,16 +13,12 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 
-use sha2::{Digest, Sha256};
-
 use crate::i18n::pick;
-use crate::settings;
+use crate::noted;
 
 /// The risk category, for the switch in Settings (risk.rs `SYNTHETIC`).
 pub const TRAP: &str = "trap";
 
-/// Texts called fine that are remembered; the oldest go first.
-const MOST_FINE: usize = 500;
 /// Sessions kept at once: one that ended without a word is forgotten this way.
 const MOST_WARY: usize = 256;
 
@@ -35,8 +31,7 @@ fn wary_of() -> MutexGuard<'static, HashMap<String, Vec<String>>> {
 
 /// Blanks and letter case don't make it another text.
 fn print_of(excerpt: &str) -> String {
-    let plain = excerpt.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase();
-    Sha256::digest(plain.as_bytes()).iter().take(12).map(|byte| format!("{byte:02x}")).collect()
+    noted::print_of(&excerpt.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase())
 }
 
 /// What is known of a text a session read.
@@ -51,12 +46,12 @@ pub enum Met {
 
 /// The session read `excerpt`.
 pub fn caught(session: &str, excerpt: &str) -> Met {
-    caught_in(&settings::local_dir().join("fine-texts.json"), session, excerpt)
+    caught_in(&noted::file(noted::FINE_TEXTS), session, excerpt)
 }
 
 fn caught_in(memory: &Path, session: &str, excerpt: &str) -> Met {
     let print = print_of(excerpt);
-    if recall(memory).contains(&print) {
+    if noted::read(memory).contains(&print) {
         return Met::CalledFine;
     }
     let mut wary = wary_of();
@@ -80,7 +75,7 @@ pub fn wary(session: &str) -> bool {
 
 /// The user says that a text is fine, whichever session read it, now and the next time.
 pub fn fine(print: &str) {
-    fine_in(&settings::local_dir().join("fine-texts.json"), print);
+    fine_in(&noted::file(noted::FINE_TEXTS), print);
 }
 
 fn fine_in(memory: &Path, print: &str) {
@@ -90,25 +85,14 @@ fn fine_in(memory: &Path, print: &str) {
         prints.retain(|p| p != print);
         !prints.is_empty()
     });
-    if !met {
-        return;
-    }
-    let mut known = recall(memory);
-    known.push(print.to_string());
-    let first = known.len().saturating_sub(MOST_FINE);
-    let json = serde_json::to_vec(&known[first..]).unwrap_or_default();
-    if let Err(err) = settings::replace_private(memory, &json) {
-        crate::log::line(format!("fine-texts.json could not be written: {err}"));
+    if met {
+        noted::add(memory, print);
     }
 }
 
 /// The session is over.
 pub fn forget(session: &str) {
     wary_of().remove(session);
-}
-
-fn recall(memory: &Path) -> Vec<String> {
-    std::fs::read_to_string(memory).ok().and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default()
 }
 
 /// What the agent is told beside the result. The text itself is not repeated: it is in
@@ -149,20 +133,11 @@ mod tests {
         assert_eq!(caught_in(&memory, "trap-2", text), Met::CalledFine);
         assert!(!wary("trap-2"));
         fine_in(&memory, "nobody met this one");
-        assert_eq!(recall(&memory).len(), 1);
+        assert_eq!(noted::read(&memory), [print_of(text)]);
         let kept = std::fs::read_to_string(&memory).unwrap();
         assert!(!kept.to_lowercase().contains("ignore"), "{kept}");
         forget("trap-1");
         assert!(!wary("trap-1"));
-
-        // The oldest make room, and a file that can't be read is an empty one.
-        std::fs::write(&memory, serde_json::to_string(&vec!["old"; MOST_FINE]).unwrap()).unwrap();
-        assert_eq!(caught_in(&memory, "trap-1", text), news(text));
-        fine_in(&memory, &print_of(text));
-        assert_eq!(recall(&memory).len(), MOST_FINE);
-        assert_eq!(recall(&memory).last(), Some(&print_of(text)));
-        std::fs::write(&memory, "{").unwrap();
-        assert!(recall(&memory).is_empty());
         let _ = std::fs::remove_dir_all(&folder);
     }
 }

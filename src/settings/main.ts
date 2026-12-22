@@ -10,10 +10,10 @@ import { guardWebview } from "../core/webview";
 import { getPlatform, onLangChange, setPlatform } from "../i18n/core";
 import { h } from "../ui/dom";
 import { api, initApi, type SettingsWarning } from "./api";
-import { AGENT_PROVIDERS, agentNeedsAttention, cache, loadAgentStatuses, loadHookStatus } from "./data";
+import { AGENT_PROVIDERS, agentNeedsAttention, cache, loadAgentStatuses, loadHookStatus, loadSuggestions } from "./data";
 import { loadDeletes } from "./deletes";
 import { loadPhone } from "./phone";
-import { t } from "./i18n";
+import { t, tn } from "./i18n";
 import { appIcon, icon } from "./icons";
 import { applyLanguage, initLanguage } from "./lang";
 import { TAB_IDS, WIZARD_ID, app, setNav, type Tab, type TabId } from "./nav";
@@ -307,8 +307,10 @@ function paintBadges() {
   const rules = s.rules.filter((r) => r.enabled).length;
   const kb = navButtons.get("kurallar")?.badge;
   if (kb) {
+    const found = cache.suggestions.length;
     kb.textContent = rules ? String(rules) : "";
-    kb.className = `nav-badge${rules ? " count" : ""}`;
+    kb.className = `nav-badge${rules ? " count" : ""}${found ? " news" : ""}`;
+    kb.title = found ? tn(found, "sug.badgeOne", "sug.badgeOther") : "";
   }
   const cb = navButtons.get("claude")?.badge;
   if (cb) {
@@ -748,6 +750,7 @@ function setShown(next: boolean) {
   void refreshQuiet();
   void loadHookStatus().then(paintBadges);
   void loadAgentStatuses().then(paintBadges);
+  void loadSuggestions().then(paintBadges);
   TABS[active].onShow?.();
 }
 
@@ -830,6 +833,7 @@ async function start() {
   paintAlerts();
   void loadHookStatus().then(paintBadges);
   void loadAgentStatuses().then(paintBadges);
+  void loadSuggestions().then(paintBadges);
   void refreshQuiet();
 
   if (OPENED_WITH === WIZARD_ID || !settings().onboarded) openWizard();

@@ -557,6 +557,11 @@ impl Log {
         self.with(<[Entry]>::to_vec).0
     }
 
+    /// What was written since `from`, oldest first.
+    pub fn since(&self, from: u64) -> Vec<Entry> {
+        self.with(|entries| entries.iter().filter(|e| e.ts >= from).cloned().collect()).0
+    }
+
     pub fn query(&self, f: &Filter) -> Page {
         let limit = if f.limit == 0 { 200 } else { f.limit.min(2000) };
         self.query_up_to(f, limit)

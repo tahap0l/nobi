@@ -28,6 +28,7 @@ mod mac_fullscreen;
 mod mac_panel;
 mod mcp;
 mod migrate;
+mod noted;
 mod packages;
 mod phone;
 mod pipe;
@@ -38,6 +39,7 @@ mod risk;
 mod rules;
 mod settings;
 mod sounds;
+mod suggest;
 mod sys;
 mod tell;
 mod trap;
@@ -1100,6 +1102,20 @@ fn rule_pattern_check(mode: String, pattern: String) -> Result<(), String> {
     rules::pattern_error(&mode, &pattern).map_or(Ok(()), Err)
 }
 
+/// The rules the history suggests: what the user answers the same way every time.
+#[tauri::command(async)]
+fn rule_suggestions(app: AppHandle, log: State<'_, audit::Log>) -> Vec<suggest::Suggestion> {
+    let unwanted = noted::read(&noted::file(noted::UNWANTED_RULES));
+    let now = audit::now_ms();
+    suggest::from_history(&suggest::answers(&log, now), &current(&app), now, &unwanted)
+}
+
+/// The user doesn't want a suggested rule, now or later.
+#[tauri::command]
+fn rule_suggestion_drop(id: String) {
+    noted::add(&noted::file(noted::UNWANTED_RULES), &id);
+}
+
 #[tauri::command]
 fn risk_categories() -> Vec<risk::CategoryInfo> {
     risk::categories()
@@ -1678,6 +1694,8 @@ pub fn run() {
             approval_allow_low,
             rules_test,
             rule_pattern_check,
+            rule_suggestions,
+            rule_suggestion_drop,
             risk_categories,
             audit_query,
             audit_stats,
@@ -1977,6 +1995,8 @@ mod tests {
             | "agent_hooks_apply"
             | "rules_test"
             | "rule_pattern_check"
+            | "rule_suggestions"
+            | "rule_suggestion_drop"
             | "risk_categories"
             | "audit_query"
             | "audit_stats"

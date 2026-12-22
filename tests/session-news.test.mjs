@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 const { fire } = await import("./fake-dom.mjs");
 const { State } = await import("../src/core/state.ts");
 const { Bridge } = await import("../src/core/bridge.ts");
-const { injectHook } = await import("../src/island/hooks.ts");
+const { injectHook, onRuleSuggested } = await import("../src/island/hooks.ts");
 const { alertLine, buildAlerts } = await import("../src/ui/alerts.ts");
 const { canStopNow, canTell } = await import("../src/ui/tell.ts");
 const { setLang } = await import("../src/i18n/core.ts");
@@ -180,4 +180,14 @@ test("a failure is known where the agent only writes it into the result", () => 
   send("UserPromptSubmit");
   for (let i = 0; i < 5; i++) ran("npm test", { same: `r${i}`, after: { nobi_failed: true, agent_name: "Gemini" } });
   assert.equal(s1().circle?.kind, "failing");
+});
+
+test("a habit is told on the session it formed in", () => {
+  send("UserPromptSubmit");
+  onRuleSuggested(island, { sessionId: "s1", cwd: "/w/app", what: "npm test" });
+  assert.match(flashed[0][0], /npm test.*Settings/);
+  assert.equal(steps().at(-1), flashed[0][0]);
+  State.quiet = "dnd";
+  onRuleSuggested(island, { sessionId: "s1", cwd: "/w/app", what: "npm test" });
+  assert.equal(flashed.length, 1);
 });

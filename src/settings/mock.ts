@@ -80,6 +80,7 @@ import type {
   HookPreview,
   HookStatus,
   StatusLineOwner,
+  RuleSuggestion,
 } from "./api";
 import { validDayStarts } from "./days";
 
@@ -1641,6 +1642,21 @@ function quietTime(raw: unknown): string | null {
 
 const delay = (ms: number) => new Promise((res) => window.setTimeout(res, ms));
 
+/** What the made-up history suggests (suggest.rs), `?suggest=0` for nothing. */
+let suggested: RuleSuggestion[] = (
+  [
+    ["Bash", "prefix", "npm run build", "/home/dev/shop", "allow", 23, ["npm run build", "npm run build -- --mode dev"]],
+    ["mcp__github__get_issue", "contains", "", "", "allow", 9, ['{"number":128}', '{"number":131}']],
+    ["Bash", "exact", "git push", "/home/dev/shop", "deny", 4, []],
+  ] as const
+).map(([tool, mode, pattern, project, action, times, examples]) => ({
+  id: `${tool} ${pattern}`,
+  rule: { id: "", enabled: true, name: pattern ? "" : tool, tool, mode, pattern, project, action, message: "" },
+  times,
+  examples: [...examples],
+}));
+if (new URLSearchParams(location.search).get("suggest") === "0") suggested = [];
+
 export async function createMockApi(): Promise<Api> {
   const q = new URLSearchParams(location.search);
   const forced = q.get("lang");
@@ -2371,6 +2387,13 @@ export async function createMockApi(): Promise<Api> {
       return evaluate(tool, input, cwd, draft ?? settings);
     },
     riskCategories: async () => categories(),
+    ruleSuggestions: async () => {
+      await delay(40);
+      return clone(suggested.filter((x) => !settings.rules.some((r) => r.pattern === x.rule.pattern && r.tool === x.rule.tool)));
+    },
+    ruleSuggestionDrop: async (id: string) => {
+      suggested = suggested.filter((x) => x.id !== id);
+    },
     auditQuery: async (f: AuditFilter) => {
       await delay(40);
       // As audit.rs: an unreadable history is an empty page that says why.

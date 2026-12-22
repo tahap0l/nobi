@@ -1175,6 +1175,23 @@ const M = {
   "rules.deleted": ["“{name}” silindi.", "Deleted “{name}”."],
   "rules.enabledAria": ["{name} etkin", "{name} enabled"],
   "rules.fromTemplate": ["Şablondan ekle", "Add from template"],
+  "sug.title": ["Önerilen kurallar", "Suggested rules"],
+  "sug.desc": [
+    "Son 30 günde hep aynı cevabı verdiğin istekler. Kuralı sen ekleyince geçerli olur; basılı tutma isteyen hiçbir şey için izin kuralı önerilmez.",
+    "Requests you have answered the same way every time in the last 30 days. A rule counts only once you add it, and none is suggested to allow what needs a hold.",
+  ],
+  "sug.none": [
+    "Şimdilik öneri yok. Aynı isteğe birkaç gün hep aynı cevabı verdiğinde kuralı burada önerilir.",
+    "Nothing to suggest yet. When you have given a request the same answer for a few days, a rule for it is suggested here.",
+  ],
+  "sug.allowed": ["{n} kez izin verdin, hiç reddetmedin.", "You allowed this {n} times and never denied it."],
+  "sug.denied": ["{n} kez reddettin, hiç izin vermedin.", "You denied this {n} times and never allowed it."],
+  "sug.add": ["Kuralı ekle", "Add the rule"],
+  "sug.added": ["“{name}” kuralı eklendi.", "Added the rule “{name}”."],
+  "sug.drop": ["İstemiyorum", "No, thanks"],
+  "sug.dropTitle": ["Bu kuralı bir daha önerme", "Don't suggest this rule again"],
+  "sug.badgeOne": ["{n} önerilen kural var", "{n} suggested rule"],
+  "sug.badgeOther": ["{n} önerilen kural var", "{n} suggested rules"],
   "rules.templatesTitle": [
     "Şablonlar — eklemeden önce düzenleyebilirsin",
     "Templates — you can edit them before adding",

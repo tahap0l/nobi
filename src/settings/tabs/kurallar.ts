@@ -5,8 +5,8 @@ import type { Evaluation } from "../../core/bridge";
 import { newRule, type ProjectPolicy, type RuleAction, type RuleMode, type UserRule } from "../../core/settings-model";
 import { getPlatform } from "../../i18n/core";
 import { h } from "../../ui/dom";
-import { api, errText } from "../api";
-import { ceilingLabel } from "../data";
+import { api, errText, type RuleSuggestion } from "../api";
+import { cache, ceilingLabel, loadSuggestions } from "../data";
 import { t, tn, type MsgKey } from "../i18n";
 import { icon } from "../icons";
 import { devParam, refreshBadges, rerender, type Tab } from "../nav";
@@ -395,6 +395,63 @@ function undoBar(u: Undo, clear: () => void): HTMLElement {
         rerender("kurallar");
       },
     }),
+  );
+}
+
+// ── Suggested rules ───────────────────────────────────────────────────────────
+
+function forgetSuggestion(s: RuleSuggestion) {
+  cache.suggestions = cache.suggestions.filter((x) => x !== s);
+  refreshBadges();
+  rerender("kurallar");
+}
+
+/** What the user answers the same way every time, each with the rule for it. */
+function suggestionsCard(): HTMLElement {
+  const rows = cache.suggestions.map((s) =>
+    h(
+      "div",
+      { class: "sug-row" },
+      h(
+        "div",
+        { class: "sug-main" },
+        summary(s.rule),
+        h("span", { class: "sug-why", text: t(s.rule.action === "deny" ? "sug.denied" : "sug.allowed", { n: s.times }) }),
+        s.examples.length
+          ? h("span", { class: "sug-examples" }, ...s.examples.map((x) => h("code", { class: "mono", text: x, title: x })))
+          : null,
+      ),
+      h(
+        "div",
+        { class: "sug-btns" },
+        button(t("sug.add"), {
+          kind: "primary",
+          small: true,
+          icon: "plus",
+          fk: `sug-add:${s.id}`,
+          onClick: () => {
+            const rule = { ...s.rule, id: newRule().id };
+            update((x) => x.rules.push(rule));
+            toast(t("sug.added", { name: ruleTitle(rule) }), "ok");
+            forgetSuggestion(s);
+          },
+        }),
+        button(t("sug.drop"), {
+          kind: "subtle",
+          small: true,
+          title: t("sug.dropTitle"),
+          fk: `sug-drop:${s.id}`,
+          onClick: () => {
+            void api.ruleSuggestionDrop(s.id);
+            forgetSuggestion(s);
+          },
+        }),
+      ),
+    ),
+  );
+  return card(
+    { title: t("sug.title"), icon: "sparkle", desc: t("sug.desc") },
+    rows.length ? h("div", { class: "rule-list" }, ...rows) : h("p", { class: "sug-none", text: t("sug.none") }),
   );
 }
 
@@ -1578,7 +1635,9 @@ function reasonsCard(): HTMLElement {
 }
 
 function render(): HTMLElement {
-  return h("div", { class: "tab-body" }, rulesCard(), projectsCard(), reasonsCard());
+  // First while there is something to decide, else below the rules there are.
+  const first = cache.suggestions.length ? [suggestionsCard(), rulesCard()] : [rulesCard(), suggestionsCard()];
+  return h("div", { class: "tab-body" }, ...first, projectsCard(), reasonsCard());
 }
 
 let devDone = false;
@@ -1593,6 +1652,10 @@ export const kurallarTab: Tab = {
   onHide: commitPathDraft,
   onShow: () => {
     if (!recentFolders) void loadRecent();
+    void loadSuggestions().then(() => {
+      refreshBadges();
+      rerender("kurallar");
+    });
     if (!devDone) {
       devDone = true;
       const edit = devParam("edit");

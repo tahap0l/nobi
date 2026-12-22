@@ -1482,10 +1482,30 @@ fn record(app: &AppHandle, settings: &crate::settings::Settings, mut entry: Entr
     // live tokens.
     entry.target = crate::redact::redact_target(&entry.target);
     entry.message = crate::redact::redact(&entry.message);
+    let by_hand = matches!(entry.by.as_str(), "user" | "hotkey" | "batch" | "phone");
+    let (session, cwd) = (entry.session.clone(), entry.cwd.clone());
     if let Err(err) = app.state::<Log>().append(entry, settings.audit_max_mb) {
         log::line(format!("history write failed: {err}"));
     }
     let _ = app.emit("history-changed", ());
+    if by_hand {
+        suggest_a_rule(app, settings, session, cwd);
+    }
+}
+
+/// Tells the island when the user has just answered something the same way once more
+/// than an accident would: the settings window has a rule for it now (`suggest.rs`).
+fn suggest_a_rule(app: &AppHandle, settings: &crate::settings::Settings, session: String, cwd: String) {
+    let (app, settings) = (app.clone(), settings.clone());
+    tauri::async_runtime::spawn_blocking(move || {
+        let unwanted = crate::noted::read(&crate::noted::file(crate::noted::UNWANTED_RULES));
+        let now = audit::now_ms();
+        let entries = crate::suggest::answers(&app.state::<Log>(), now);
+        let Some(new) = crate::suggest::just_now(&entries, &settings, now, &unwanted) else { return };
+        let what = if new.rule.pattern.is_empty() { new.rule.tool } else { new.rule.pattern };
+        let news = json!({ "sessionId": session, "cwd": cwd, "what": what });
+        let _ = app.emit_to(WINDOW_LABEL, "rule-suggested", news);
+    });
 }
 
 /// Why a wait ended when the relay hung up (`wait_or_gone`). The history calls

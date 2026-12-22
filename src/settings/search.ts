@@ -147,6 +147,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
 
   // Rules
   { tab: "kurallar", title: "rules.title", desc: "rules.cardDesc", rows: [{ label: "rules.templatesTitle" }] },
+  { tab: "kurallar", title: "sug.title", desc: "sug.desc" },
   { tab: "kurallar", title: "proj.title", desc: "proj.desc" },
   { tab: "kurallar", title: "reasons.title", desc: "reasons.desc" },
 
