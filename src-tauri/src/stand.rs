@@ -224,12 +224,12 @@ pub fn put(app: &AppHandle, corner: Pair, percent: u32, edge: &str) {
     });
 }
 
-/// One step of a stroll: the window that fits it is at `corner` now, on its way.
+/// One step of a stroll: the window that fits it is at `corner` now, on its way in the open.
 pub fn step(win: &WebviewWindow, corner: Pair) {
     {
         let mut now = NOW.lock().unwrap_or_else(PoisonError::into_inner);
         let Some(now) = now.as_mut() else { return };
-        *now = Stand::at(corner, now.percent, now.side, now.screen, now.k);
+        *now = Stand::at(corner, now.percent, 0, now.screen, now.k);
     }
     let _ = win.set_position(buddy::position(corner));
 }

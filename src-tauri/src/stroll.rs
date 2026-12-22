@@ -158,11 +158,12 @@ pub fn buddy_stroll(app: AppHandle) -> Option<Stroll> {
     let home = buddy::home(&app, &s).unwrap_or(at);
     let way = way(at, home, size, (room.x, room.y, room.w, room.h), far, dice())?;
     stand::fit(&app);
-    carry(win, way)
+    carry(win, way, None)
 }
 
-/// Carries the window along, a step a frame, until it is there or another turn begins.
-fn carry(win: WebviewWindow, way: Way) -> Option<Stroll> {
+/// Carries the window along, a step a frame, until it is there or another turn
+/// begins. `lives`: that is where it lives, and it is put there for good.
+fn carry(win: WebviewWindow, way: Way, lives: Option<AppHandle>) -> Option<Stroll> {
     let turn = TURN.fetch_add(1, Ordering::SeqCst) + 1;
     ON.store(true, Ordering::SeqCst);
     let length = Duration::from_millis(way.ms);
@@ -182,6 +183,9 @@ fn carry(win: WebviewWindow, way: Way) -> Option<Stroll> {
         // Another turn may have begun meanwhile: then it is that one's to end.
         if TURN.load(Ordering::SeqCst) == turn {
             ON.store(false, Ordering::SeqCst);
+            if let Some(app) = lives {
+                buddy::go_home(&app);
+            }
         }
     });
     if started.is_err() {
@@ -202,7 +206,7 @@ pub fn fly(app: &AppHandle, at: (f64, f64), to: (f64, f64), wide: f64, still: bo
     let win = buddy::window(app)?;
     stand::fit(app);
     let seconds = (distance / (FLY * wide)).clamp(0.5, FLIGHT.1);
-    carry(win, Way { from: at, to, ms: (seconds * 1000.0) as u64, flies: true })
+    carry(win, Way { from: at, to, ms: (seconds * 1000.0) as u64, flies: true }, Some(app.clone()))
 }
 
 /// A hand is on the mascot, or it has something better to do.
