@@ -289,15 +289,22 @@ olmadığında adanın durduğu kenara çekilir.
 - **Ve dahası.** Genel kısayollar, gerçek relay üzerinden hook sağlık testi, hangi hook
   olaylarının dinleneceğini seçme, risk kategorilerini tek tek kapatma, adanın konumu, ayarları
   içe ve dışa aktarma (içe aktarma yalnızca Nobi'nin kendi ayar dosyalarını kabul eder; içe
-  aktarma da sıfırlama da yerini aldıkları ayarların tarihli bir kopyasını saklar); sistem diline
-  göre kendiliğinden Türkçe ya da İngilizce arayüz.
+  aktarma da sıfırlama da yerini aldıkları ayarların tarihli bir kopyasını saklar).
+- **On yedi dil.** Nobi sisteminin dilini konuşur; istersen **Ayarlar → Genel**'den başkasını seç:
+  Türkçe, İngilizce, Almanca, İspanyolca, Fransızca, İtalyanca, Felemenkçe, Lehçe, Portekizce
+  (Brezilya), Rusça, Ukraynaca, Endonezce, Vietnamca, Japonca, Korece, Basitleştirilmiş ve Geleneksel
+  Çince. Türkçe ve İngilizce dışındakileri yapay zekâ çevirdi; o dilleri anadili olarak konuşan biri
+  henüz okumadı. [Düzeltmelerin çok işimize yarar](CONTRIBUTING.md#11-turkish-and-english-everywhere-the-others-where-they-can).
+
+  <p align="center"><img src="docs/media/languages.png" width="860" alt="Aynı kritik istek dört adada: Almanca, Japonca, Portekizce ve Ukraynaca, her biri kendi maskotuyla"></p>
+
 - **Tek tıkla güncelleme, ama asla kendiliğinden değil.** **Ayarlar → Hakkında** yeni sürümü sen
   isteyince, ya da açarsan günde bir kez arar ve adada gösterir. Tek tık onu indirir, Nobi'nin kendi
   imzasını taşıdığını doğrular, kurar ve Nobi'yi yeniden açar. Adada bekleyen bir istek varsa önce
   onu yanıtlarsın ([ayrıntılar](docs/kurulum.md#8-güncelleme)).
 - **Ayarlarda arama.** Ayar sekmelerinin üstündeki alan (`Ctrl+K`, Mac'te `⌘K`) bir sekmeyi, bir
-  kartı ya da tek bir ayarı pencerenin gösterdiği sözcüklerle bulur; iki dilde de, Türkçe harflerle
-  ya da onlarsız (`guvenlik`, Güvenlik'i bulur). Enter ya da tıklama onu açar ve bir an parlatır.
+  kartı ya da tek bir ayarı pencerenin gösterdiği sözcüklerle bulur; Türkçe harflerle ya da onlarsız
+  (`guvenlik`, Güvenlik'i bulur). Enter ya da tıklama onu açar ve bir an parlatır.
 
 ### 🎧 Adada
 
@@ -511,8 +518,8 @@ programı onu indirir.
 
    İki hash birebir aynı olmalı (büyük ya da küçük harf fark etmez).
 3. Kurulumu çalıştır. Sadece senin Windows hesabın için, `%LOCALAPPDATA%\Nobi` klasörüne
-   kurulur ve yönetici izni istemez. Kurulum programı Türkçe Windows'ta Türkçe, diğer her dilde
-   İngilizce konuşur. Sessiz kurulum için `/S` ekle.
+   kurulur ve yönetici izni istemez. Kurulum programı, Nobi'nin bildiği dillerde Windows'unun
+   dilini, diğerlerinde İngilizce konuşur. Sessiz kurulum için `/S` ekle.
 
 > [!NOTE]
 > **"Windows bilgisayarınızı korudu" uyarısı mı çıktı?** Sürümler henüz kod imzalı değil, bu
@@ -854,7 +861,8 @@ takibi uykuya geçer.
 | 🔴 **KRİTİK** | Geri dönüşü yok ya da klasik bir saldırı kalıbı. Daha uzun basılı tutma. | `curl … \| bash`, `irm … \| iex`, `bash -i >& /dev/tcp/…`, `powershell -enc …`, `Set-MpPreference -DisableRealtimeMonitoring $true`, `vssadmin delete shadows`, `rm -rf ~`, `gh repo delete`, `~/.claude/settings.json` yazmak, aynı istekte bir sırrı okuyup dışarı göndermek |
 
 Linux'ta YÜKSEK ve KRİTİK istekler basılı tutmayla değil, terminalde onaylanır (bkz.
-[Linux](#linux)). İngilizce arayüzde seviyeler LOW, MEDIUM, HIGH ve CRITICAL olarak geçer.
+[Linux](#linux)). Seviyelerin adı Nobi'nin konuştuğu dildedir: İngilizcede LOW, MEDIUM, HIGH ve
+CRITICAL.
 
 <details>
 <summary><b>Risk motoru neye bakar</b></summary>
@@ -1436,7 +1444,7 @@ src/
   core/                durum, Rust köprüsü, sesler
   buddy/               masaüstü maskotu
   settings/            ayarlar penceresi
-  i18n/                Türkçe ve İngilizce metinler
+  i18n/                Türkçe ve İngilizce metinler, öteki dillerin her biri için bir dosya
 scripts/               kurulum paketleme, ikon üretici, ekran görüntüleri, denetimler
 ```
 

@@ -121,6 +121,14 @@ test("folding meets Turkish and English spellings", () => {
   assert.deepEqual(queryWords(" · "), []);
 });
 
+test("folding drops the accents of the other languages, on both sides alike", () => {
+  for (const [typed, shown] of [
+    ["grosse", "Größe"], ["securite", "Sécurité"], ["dao", "Đảo"], ["pokaz", "Pokaż"], ["wlacz", "Włącz"], ["ещё", "ЕЩЕ"], ["設定", "設定"], ["알", "알림"], ["カード", "カード"],
+  ]) {
+    assert.ok(fold(shown).includes(fold(typed)), `${typed} in ${shown}: ${fold(typed)} / ${fold(shown)}`);
+  }
+});
+
 test("a tab is found by its name in either spelling", () => {
   setPlatform("windows");
   setLang("tr");

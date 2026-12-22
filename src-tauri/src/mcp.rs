@@ -28,7 +28,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 
-use crate::i18n::{is_tr, pick};
+use crate::i18n::{pick, say};
 use crate::risk::{Finding, Level};
 use crate::settings;
 
@@ -155,8 +155,13 @@ fn look_in(places: &Places, tool: &str, cwd: &str, agent: &str) -> Look {
 
 /// "github: `npx -y x@1` → `node y.js`".
 fn told(before: &str, now: &Server) -> String {
-    let (was, is) = if is_tr() { ("önce", "şimdi") } else { ("was", "now") };
-    format!("{} · {was}: {before} · {is}: {}", now.name, now.what)
+    say!(
+        "{name} · was: {before} · now: {now}",
+        "{name} · önce: {before} · şimdi: {now}",
+        name = now.name,
+        before = before,
+        now = now.what
+    )
 }
 
 /// The user allowed a request of this server: this is what it is from now on.

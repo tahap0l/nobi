@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 use crate::hooks::{self, Change};
-use crate::i18n::is_tr;
+use crate::i18n::say;
 use crate::settings;
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
@@ -323,11 +323,7 @@ fn merged(provider: Provider, existing: &Value, install: bool) -> Result<Value, 
         // Somebody else's value; none of ours can be in it.
         Some(_) if !install => return Ok(existing.clone()),
         Some(_) => {
-            return Err(if is_tr() {
-                "hooks ayarı bir JSON nesnesi değil — Nobi dokunmayacak.".into()
-            } else {
-                "The hooks setting isn't a JSON object — Nobi won't touch it.".into()
-            })
+            return Err(crate::hooks::not_an_object("hooks"));
         }
     };
     let mut hooks = original.clone().unwrap_or_default();
@@ -392,11 +388,7 @@ fn merged(provider: Provider, existing: &Value, install: bool) -> Result<Value, 
                     hooks.insert((*event).to_string(), Value::Array(vec![entry]));
                 }
                 Some(_) => {
-                    return Err(if is_tr() {
-                        format!("hooks.{event} bir liste değil — Nobi bu ayarı ezmeyecek.")
-                    } else {
-                        format!("hooks.{event} isn't a list — Nobi won't overwrite it.")
-                    });
+                    return Err(crate::hooks::not_a_list(&format!("hooks.{event}")));
                 }
             }
             touched.push((*event).to_string());
@@ -430,10 +422,17 @@ fn parse(bytes: &[u8], path: &str) -> Result<Value, String> {
     }
     match serde_json::from_slice::<Value>(text) {
         Ok(v) if v.is_object() => Ok(v),
-        Ok(_) if is_tr() => Err(format!("{path} bir JSON nesnesi değil — Nobi dokunmayacak.")),
-        Ok(_) => Err(format!("{path} isn't a JSON object — Nobi won't touch it.")),
-        Err(err) if is_tr() => Err(format!("{path} geçerli JSON değil ({err}) — Nobi üzerine yazmayacak.")),
-        Err(err) => Err(format!("{path} isn't valid JSON ({err}) — Nobi won't overwrite it.")),
+        Ok(_) => Err(say!(
+            "{path} isn't a JSON object — Nobi won't touch it.",
+            "{path} bir JSON nesnesi değil — Nobi dokunmayacak.",
+            path = path
+        )),
+        Err(err) => Err(say!(
+            "{path} isn't valid JSON ({err}) — Nobi won't overwrite it.",
+            "{path} geçerli JSON değil ({err}) — Nobi üzerine yazmayacak.",
+            path = path,
+            err = err
+        )),
     }
 }
 
@@ -516,11 +515,11 @@ fn owned_is_ours(provider: Provider, bytes: &[u8]) -> bool {
 }
 
 fn foreign_file(path: &Path) -> String {
-    if is_tr() {
-        format!("{} Nobi'nin yazdığı bir dosya değil — Nobi üzerine yazmayacak.", path.display())
-    } else {
-        format!("{} isn't a file Nobi wrote — Nobi won't overwrite it.", path.display())
-    }
+    say!(
+        "{path} isn't a file Nobi wrote — Nobi won't overwrite it.",
+        "{path} Nobi'nin yazdığı bir dosya değil — Nobi üzerine yazmayacak.",
+        path = path.display()
+    )
 }
 
 /// Every `command` anywhere inside `value`.
@@ -603,17 +602,12 @@ fn prepare_other(provider: Provider, install: bool) -> Result<Change, String> {
     let ours = current.get(NAMED_KEY).is_some_and(|entry| named_is_ours(provider, entry));
     match (install, current.get(NAMED_KEY)) {
         (true, Some(_)) if !ours => {
-            return Err(if is_tr() {
-                format!(
-                    "{} içinde Nobi'nin yazmadığı bir \"{NAMED_KEY}\" girdisi var — Nobi dokunmayacak.",
-                    path.display()
-                )
-            } else {
-                format!(
-                    "{} already has a \"{NAMED_KEY}\" entry Nobi didn't write — Nobi won't touch it.",
-                    path.display()
-                )
-            });
+            return Err(say!(
+                "{path} already has a \"{key}\" entry Nobi didn't write — Nobi won't touch it.",
+                "{path} içinde Nobi'nin yazmadığı bir \"{key}\" girdisi var — Nobi dokunmayacak.",
+                path = path.display(),
+                key = NAMED_KEY
+            ));
         }
         (true, _) => {
             next.insert(NAMED_KEY.into(), named_entry(provider));

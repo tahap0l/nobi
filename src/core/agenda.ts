@@ -2,6 +2,7 @@
 // compact island's "next up" line. Rust keeps the file; this keeps a copy and
 // listens for changes. Outside the app (the browser demo) it lives in memory.
 
+import { getLang } from "../i18n/core";
 import { Bridge, IS_TAURI, onEvent, type AgendaItem, type AgendaNotice } from "./bridge";
 
 let items: AgendaItem[] = [];
@@ -145,15 +146,14 @@ export const Agenda = {
 
 /** What Rust answers a change while agenda.json cannot be read (agenda.rs), for the browser preview. */
 function demoRefusal(): string {
-  return document.documentElement.lang === "en" || location.search.includes("lang=en")
-    ? "Nobi couldn't read agenda.json, so it doesn't save over it. Check the file, then try again."
-    : "Nobi agenda.json dosyasını okuyamadı, bu yüzden üzerine kaydetmiyor. Dosyayı kontrol edip yeniden dene.";
+  return getLang() === "tr"
+    ? "Nobi agenda.json dosyasını okuyamadı, bu yüzden üzerine kaydetmiyor. Dosyayı kontrol edip yeniden dene."
+    : "Nobi couldn't read agenda.json, so it doesn't save over it. Check the file, then try again.";
 }
 
 function demoItems(): AgendaItem[] {
   const today = dayKey(new Date());
-  const tr = document.documentElement.lang !== "en" && !location.search.includes("lang=en");
-  const L = (a: string, b: string) => (tr ? a : b);
+  const L = (tr: string, en: string) => (getLang() === "tr" ? tr : en);
   return [
     { id: "d1", text: L("Haftalık ekip toplantısı", "Weekly team sync"), date: today, time: "10:00", done: true },
     { id: "d2", text: L("PR #27'yi incele", "Review PR #27"), date: today, time: "14:30", done: false },

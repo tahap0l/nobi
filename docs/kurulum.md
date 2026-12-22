@@ -62,8 +62,8 @@ dosyanın yayımlanan dosya olduğunu sana bu kontrol söyler.
    SmartScreen yeni dosyayı tanımıyor. Parmak izini doğruladıysan **Ek bilgi → Yine de çalıştır**'a
    tıkla.
 3. Kurulum birkaç saniye sürer ve `%LOCALAPPDATA%\Nobi` klasörüne yapılır. Başlat menüsünde
-   **Nobi** olarak görünür. Kurulum programı Türkçe Windows'ta Türkçe, diğer her dilde İngilizce
-   konuşur.
+   **Nobi** olarak görünür. Kurulum programı, Nobi'nin bildiği dillerde Windows'unun dilini,
+   diğerlerinde İngilizce konuşur.
 
 > [!TIP]
 > Sessiz kurulum için: `.\Nobi-x.y.z-setup.exe /S` (`x.y.z` yerine kendi sürümünle).
@@ -77,7 +77,7 @@ küçülür ve Nobi saatin yanındaki bildirim alanından (tepsi) nöbet tutar.
 
 | Adım | Ne yaparsın |
 | --- | --- |
-| 1. Hoş geldin | Dili seç: Otomatik (Windows diline göre), Türkçe ya da English. |
+| 1. Hoş geldin | Maskotunu ve dili seç: Otomatik (Windows diline göre) ya da on yedi dilden biri. |
 | 2. Bağlantı | Claude Code hook'larını kur (ayrıntısı aşağıda). |
 | 3. Sağlık testi | Bağlantının uçtan uca çalıştığını gör. |
 | 4. Güvenlik | Otomatik izin tavanını, basılı tutma sürelerini ve fiziksel tıklama korumasını ayarla. |

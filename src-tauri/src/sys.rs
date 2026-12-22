@@ -560,23 +560,37 @@ pub fn utc_offset_min_at(ts_ms: u64) -> Option<i32> {
     i32::try_from((local_ticks - ticks) / 600_000_000).ok()
 }
 
-/// Whether the OS shows its interface in Turkish.
+/// The user's languages, first choice first, in the system's own spelling
+/// ("de-DE", "tr_TR.UTF-8"): the one Windows shows itself in, then the others
+/// the user prefers.
 #[cfg(windows)]
-pub fn system_is_turkish() -> bool {
-    // LANG_TURKISH is 0x1F; the low 10 bits of a LANGID are the primary language.
-    const LANG_TURKISH: u16 = 0x1F;
-    unsafe { windows::Win32::Globalization::GetUserDefaultUILanguage() & 0x3FF == LANG_TURKISH }
+pub fn languages() -> Vec<String> {
+    use windows::core::PWSTR;
+    use windows::Win32::Globalization::{
+        GetUserDefaultUILanguage, GetUserPreferredUILanguages, LCIDToLocaleName, MUI_LANGUAGE_NAME,
+    };
+    let mut names = Vec::new();
+    let mut name = [0u16; 85];
+    let len = unsafe { LCIDToLocaleName(u32::from(GetUserDefaultUILanguage()), Some(&mut name), 0) };
+    if len > 1 {
+        names.push(String::from_utf16_lossy(&name[..len as usize - 1]));
+    }
+    // One after the other, each with a NUL behind it.
+    let mut list = [0u16; 1024];
+    let (mut count, mut len) = (0u32, list.len() as u32);
+    let buffer = Some(PWSTR(list.as_mut_ptr()));
+    if unsafe { GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &mut count, buffer, &mut len) }.is_ok() {
+        let list = &list[..list.len().min(len as usize)];
+        names.extend(list.split(|c| *c == 0).filter(|n| !n.is_empty()).map(String::from_utf16_lossy));
+    }
+    names
 }
 
-/// Whether Turkish is the first of the user's preferred languages
-/// (System Settings → General → Language & Region).
+/// The user's languages, first choice first (System Settings → General →
+/// Language & Region).
 #[cfg(target_os = "macos")]
-pub fn system_is_turkish() -> bool {
-    let languages = objc2_foundation::NSLocale::preferredLanguages();
-    languages.firstObject().is_some_and(|first| {
-        let tag = first.to_string().to_ascii_lowercase();
-        tag == "tr" || tag.starts_with("tr-") || tag.starts_with("tr_")
-    })
+pub fn languages() -> Vec<String> {
+    objc2_foundation::NSLocale::preferredLanguages().iter().map(|tag| tag.to_string()).collect()
 }
 
 /// A full-screen app, game or presentation is in front.
@@ -592,21 +606,15 @@ pub fn fullscreen() -> bool {
     }
 }
 
-/// Whether the user's languages (LANGUAGE, LC_ALL, LC_MESSAGES or LANG, the
-/// first one set) put Turkish first.
+/// The user's languages, first choice first: LANGUAGE ("tr:en"), LC_ALL,
+/// LC_MESSAGES or LANG, whichever is set first.
 #[cfg(target_os = "linux")]
-pub fn system_is_turkish() -> bool {
+pub fn languages() -> Vec<String> {
     ["LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"]
         .iter()
         .find_map(|var| std::env::var(var).ok().filter(|v| !v.is_empty()))
-        .is_some_and(|tag| is_turkish_tag(&tag))
-}
-
-/// "tr", "tr_TR.UTF-8", "tr-TR" or, in LANGUAGE, "tr:en".
-#[cfg(any(target_os = "linux", test))]
-fn is_turkish_tag(tag: &str) -> bool {
-    let first = tag.split(':').next().unwrap_or("").to_ascii_lowercase();
-    first == "tr" || first.starts_with("tr_") || first.starts_with("tr-") || first.starts_with("tr.")
+        .map(|tags| tags.split(':').map(String::from).collect())
+        .unwrap_or_default()
 }
 
 /// The window in front is full screen (X11 / XWayland).
@@ -1045,16 +1053,6 @@ mod tests {
         let t = LocalTime { year: 2026, month: 3, day: 7, hour: 9, minute: 5, second: 1 };
         assert_eq!(t.stamp(), "2026-03-07 09:05:01");
         assert_eq!(t.compact(), "20260307-090501");
-    }
-
-    #[test]
-    fn turkish_locales_are_recognised() {
-        for tag in ["tr", "tr_TR.UTF-8", "tr-TR", "TR_tr", "tr:en_US"] {
-            assert!(is_turkish_tag(tag), "{tag}");
-        }
-        for tag in ["en_US.UTF-8", "C", "trk", "de_DE", "en:tr"] {
-            assert!(!is_turkish_tag(tag), "{tag}");
-        }
     }
 
     #[test]

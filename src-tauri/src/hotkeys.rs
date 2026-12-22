@@ -17,7 +17,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 use tauri_plugin_global_shortcut::Shortcut;
 
-use crate::i18n::is_tr;
+use crate::i18n::{pick, say};
 use crate::island::WINDOW_LABEL;
 use crate::settings::Hotkeys;
 
@@ -58,11 +58,10 @@ fn pressed(app: &AppHandle, action: &'static str) {
 /// The message for a shortcut the OS would not register, with the reason it
 /// gave, if any.
 fn taken(detail: Option<&str>) -> String {
-    let head = if is_tr() {
-        "kaydedilemedi (başka bir uygulama kullanıyor olabilir)"
-    } else {
-        "couldn't register (another app may be using it)"
-    };
+    let head = pick(
+        "couldn't register (another app may be using it)",
+        "kaydedilemedi (başka bir uygulama kullanıyor olabilir)",
+    );
     match detail {
         Some(detail) => format!("{head}: {detail}"),
         None => head.to_string(),
@@ -87,9 +86,7 @@ pub fn apply(app: &AppHandle, hotkeys: &Hotkeys) -> Vec<HotkeyStatus> {
         }
         let result = accel
             .parse::<Shortcut>()
-            .map_err(
-                |e| if is_tr() { format!("tanınmayan kısayol: {e}") } else { format!("unrecognised shortcut: {e}") },
-            )
+            .map_err(|e| say!("unrecognised shortcut: {err}", "tanınmayan kısayol: {err}", err = e))
             .and_then(|sc| backend::add(app, action, sc));
         match result {
             Ok(()) => out.push(HotkeyStatus { action, accel, ok: true, error: None }),
@@ -132,7 +129,7 @@ mod backend {
     use tauri_plugin_global_shortcut::Shortcut;
 
     use super::x11::{GrabError, Grabber};
-    use crate::i18n::is_tr;
+    use crate::i18n::{pick, say};
 
     static GRABBER: OnceLock<Result<Grabber, String>> = OnceLock::new();
 
@@ -148,27 +145,21 @@ mod backend {
             Grabber::start(move |action| super::pressed(&app, action))
         });
         let grabber = grabber.as_ref().map_err(|err| {
-            if is_tr() {
-                format!("kaydedilemedi: X11 ekranına bağlanılamadı ({err})")
-            } else {
-                format!("couldn't register: no connection to the X11 display ({err})")
-            }
+            say!(
+                "couldn't register: no connection to the X11 display ({err})",
+                "kaydedilemedi: X11 ekranına bağlanılamadı ({err})",
+                err = err
+            )
         })?;
         grabber.add(action, &shortcut).map_err(|err| match err {
             GrabError::Taken => super::taken(None),
-            GrabError::NoKey => {
-                if is_tr() {
-                    "kaydedilemedi: bu klavye düzeninde bu tuş yok".to_string()
-                } else {
-                    "couldn't register: this keyboard layout has no such key".to_string()
-                }
-            }
+            GrabError::NoKey => pick(
+                "couldn't register: this keyboard layout has no such key",
+                "kaydedilemedi: bu klavye düzeninde bu tuş yok",
+            )
+            .to_string(),
             GrabError::X11(detail) => {
-                if is_tr() {
-                    format!("kaydedilemedi: {detail}")
-                } else {
-                    format!("couldn't register: {detail}")
-                }
+                say!("couldn't register: {detail}", "kaydedilemedi: {detail}", detail = detail)
             }
         })
     }

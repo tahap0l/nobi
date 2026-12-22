@@ -27,7 +27,7 @@
   --ok-text: #7ee2b8;
   --bad-text: #ff8a93;
   --warn-text: #f7bd57;
-  --mono: "Cascadia Code", "Cascadia Mono", Consolas, ui-monospace, "SF Mono", Menlo, monospace;
+  --mono: "Cascadia Code", "Cascadia Mono", Consolas, ui-monospace, "SF Mono", Menlo, "DejaVu Sans Mono", "Liberation Mono", monospace;
   --sans: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   color-scheme: dark;
 }
@@ -48,6 +48,14 @@ body.settings-window {
   font: 13.5px/1.45 var(--sans);
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
+}
+
+/* Korean lines break between words, Japanese ones between phrases where the engine knows them. */
+html:lang(ko) {
+  word-break: keep-all;
+}
+html:lang(ja) {
+  word-break: auto-phrase;
 }
 
 ::selection {
@@ -245,6 +253,7 @@ button:disabled {
   height: 32px;
   padding-right: 46px;
   font-size: 12.5px;
+  text-overflow: ellipsis;
 }
 .side-search-key {
   position: absolute;
@@ -402,7 +411,8 @@ button:disabled {
 }
 .dnd-text {
   flex: 1;
-  white-space: nowrap;
+  min-width: 0;
+  line-height: 1.2;
 }
 .side-meta {
   display: flex;
@@ -1752,6 +1762,15 @@ code.path,
 .glance-top .ico {
   color: var(--tone);
 }
+.glance-top svg {
+  flex: none;
+}
+.glance-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .glance-value {
   font-size: 15px;
   font-weight: 620;
@@ -1779,6 +1798,7 @@ code.path,
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
+  overflow-wrap: anywhere;
 }
 
 .pos-ctl {
@@ -3054,6 +3074,8 @@ code.path,
   gap: 6px;
   color: var(--muted);
   font-size: 12px;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 .kpi-key {
   width: 8px;
@@ -3272,20 +3294,55 @@ code.path,
   text-align: left;
   white-space: nowrap;
 }
-.hist-table th:nth-child(1) {
+/* The date, the project, the level and the decision with who made it; the tool
+   and the target take the rest. Fixed, so nothing moves from page to page. */
+.hist-table {
   /* "Yesterday 10:11 PM" whole. */
-  width: 142px;
+  --when: 142px;
+  /* A small chip and the arrow a rule's re-score leaves (C-22). */
+  --level: 104px;
+  --decision: 164px;
+}
+.hist-table:lang(de),
+.hist-table:lang(es),
+.hist-table:lang(fr),
+.hist-table:lang(id),
+.hist-table:lang(it),
+.hist-table:lang(nl),
+.hist-table:lang(pt) {
+  --when: 129px;
+  --level: 110px;
+  --decision: 176px;
+}
+.hist-table:lang(pl),
+.hist-table:lang(uk) {
+  --when: 119px;
+  --level: 120px;
+  --decision: 176px;
+}
+.hist-table:lang(ru),
+.hist-table:lang(vi) {
+  --when: 119px;
+  --level: 136px;
+}
+.hist-table:lang(ja),
+.hist-table:lang(ko),
+.hist-table:lang(zh) {
+  --when: 147px;
+  --level: 86px;
+  --decision: 182px;
+}
+.hist-table th:nth-child(1) {
+  width: var(--when);
 }
 .hist-table th:nth-child(2) {
   width: 96px;
 }
 .hist-table th:nth-child(3) {
-  /* A small chip and the arrow a rule's re-score leaves (C-22). */
-  width: 104px;
+  width: var(--level);
 }
 .hist-table th:nth-child(4) {
-  /* The decision with who decided; the tool and target take the rest. */
-  width: 164px;
+  width: var(--decision);
 }
 .hist-table td {
   padding: 7px 10px;
@@ -3658,7 +3715,7 @@ code.path,
     display: none;
   }
   .hist-table th:nth-child(4) {
-    width: 110px;
+    width: 122px;
   }
   .row {
     flex-wrap: wrap;
@@ -3681,11 +3738,16 @@ code.path,
 
 /* ── Language, click guard, lost hooks ────────────────────────────────── */
 
-.card-lang .seg-lang {
-  margin-top: 2px;
+.select-lang {
+  min-width: 240px;
+  max-width: 100%;
 }
-.seg-lang .seg-btn {
-  padding: 6px 14px;
+.lang-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 10px 0 0;
 }
 .lost {
   margin-bottom: 14px;
@@ -4214,9 +4276,8 @@ code.path,
 }
 .mascot-name {
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
 }
 @media (max-width: 700px) {
   .mascot-theme {

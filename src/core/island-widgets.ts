@@ -1,4 +1,4 @@
-import type { Lang } from "../i18n/core";
+import { ofPair } from "../i18n/core";
 
 /**
  * Cities the weather card offers, by id, with their names in Turkish and
@@ -30,8 +30,8 @@ export const WEATHER_CITIES = {
   tokyo: ["Tokyo", "Tokyo"],
 } as const satisfies Record<string, readonly [tr: string, en: string]>;
 
-/** A city's name in `lang`; "" for an id that isn't one. */
-export function cityName(id: string, lang: Lang): string {
+/** A city's name in the island's language; "" for an id that isn't one. */
+export function cityName(id: string): string {
   if (!Object.prototype.hasOwnProperty.call(WEATHER_CITIES, id)) return "";
-  return (WEATHER_CITIES as Record<string, readonly [string, string]>)[id][lang === "tr" ? 0 : 1];
+  return ofPair((WEATHER_CITIES as Record<string, readonly [string, string]>)[id]);
 }

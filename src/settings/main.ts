@@ -778,7 +778,7 @@ async function start() {
   // Rust says whether the island may approve a hold; a build that doesn't say
   // follows D23 by platform. The Linux wording (`key@linux`) says the same.
   app.holdApprovals = boot?.holdApprovals ?? getPlatform() !== "linux";
-  initLanguage(app.systemLang);
+  await initLanguage(app.systemLang);
 
   installKeyboardTraps();
   setNav({
@@ -798,7 +798,7 @@ async function start() {
   onExternalChange(() => {
     applySettingsTheme(settings().mascotTheme);
     // An import, a reset or another window may have changed the language too.
-    applyLanguage();
+    void applyLanguage();
     paintSideFoot();
     rerenderActive();
   });

@@ -1,0 +1,7 @@
+/* Copied into Nobi.app/Contents/Resources by tauri.macos.conf.json. Finder,
+   the Dock and the disk image window take the display name from here
+   (Info.plist: LSHasLocalizedDisplayName), and macOS shows the permission
+   text below in the system's language. */
+"CFBundleDisplayName" = "Nobi";
+"CFBundleName" = "Nobi";
+"NSAppleEventsUsageDescription" = "O Nobi mostra e controla a música que está tocando no Spotify ou no app Música.";

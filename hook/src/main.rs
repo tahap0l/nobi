@@ -1440,7 +1440,7 @@ fn status_line() {
         let _ = rx.recv_timeout(Duration::from_millis(400));
     }
     let mut out = std::io::stdout();
-    let _ = writeln!(out, "{}", status_text(&data, app_lang()));
+    let _ = writeln!(out, "{}", status_text(&data, app_words()));
     let _ = out.flush();
 }
 
@@ -1493,54 +1493,61 @@ fn status_payload(data: &serde_json::Value, entrypoint: &str) -> Option<String> 
     Some(line)
 }
 
-/// The language the app shows, for the words the relay prints itself.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Lang {
-    En,
-    Tr,
-}
+/// What the status line says, by the app's language (`LANGS` in
+/// src-tauri/src/i18n.rs): the context window, the five-hour and the seven-day
+/// limit, and how a percentage is written.
+type Words = [&'static str; 4];
+const WORDS: [(&str, Words); 17] = [
+    ("en", ["ctx", "5h", "7d", "{n}%"]),
+    ("tr", ["bağlam", "5 sa", "7 gün", "%{n}"]),
+    ("de", ["Kontext", "5 Std.", "7 Tage", "{n} %"]),
+    ("es", ["contexto", "5 h", "7 días", "{n} %"]),
+    ("fr", ["contexte", "5 h", "7 j", "{n} %"]),
+    ("id", ["konteks", "5 jam", "7 hari", "{n}%"]),
+    ("it", ["contesto", "5 h", "7 g", "{n}%"]),
+    ("ja", ["コンテキスト", "5時間", "7日", "{n}%"]),
+    ("ko", ["컨텍스트", "5시간", "7일", "{n}%"]),
+    ("nl", ["context", "5 u", "7 d", "{n}%"]),
+    ("pl", ["kontekst", "5 godz.", "7 dni", "{n}%"]),
+    ("pt-BR", ["contexto", "5 h", "7 dias", "{n}%"]),
+    ("ru", ["контекст", "5 ч", "7 дн.", "{n} %"]),
+    ("uk", ["контекст", "5 год", "7 дн.", "{n} %"]),
+    ("vi", ["ngữ cảnh", "5 giờ", "7 ngày", "{n}%"]),
+    ("zh-Hans", ["上下文", "5 小时", "7 天", "{n}%"]),
+    ("zh-Hant", ["上下文", "5 小時", "7 天", "{n}%"]),
+];
 
 /// The app's language, from the file it leaves next to this program
 /// (`RELAY_LANG` in src-tauri/src/hooks.rs). Read from the relay's own folder,
 /// never through $HOME, a variable or an argument a project's settings could
 /// set; a few bytes at most, and anything amiss is English.
-fn app_lang() -> Lang {
+fn app_words() -> &'static Words {
     let read = || -> Option<Vec<u8>> {
         let exe = std::env::current_exe().ok()?;
         let mut bytes = Vec::new();
         std::fs::File::open(exe.parent()?.join("lang")).ok()?.take(8).read_to_end(&mut bytes).ok()?;
         Some(bytes)
     };
-    lang_from(read().as_deref())
+    words_in(read().as_deref())
 }
 
-/// Exactly "tr" is Turkish; anything else, or nothing, is English.
-fn lang_from(bytes: Option<&[u8]>) -> Lang {
-    if bytes == Some(b"tr") {
-        Lang::Tr
-    } else {
-        Lang::En
-    }
+/// The words of exactly the language named; of anything else, or nothing, English.
+fn words_in(lang: Option<&[u8]>) -> &'static Words {
+    let (_, words) = WORDS.iter().find(|(code, _)| lang == Some(code.as_bytes())).unwrap_or(&WORDS[0]);
+    words
 }
 
 /// What Claude Code shows: the model, context use and plan limits, whatever of
 /// them it sent — "ctx 23%" in English, "bağlam %23" in Turkish, which puts
 /// the sign first, as the island does.
-fn status_text(data: &serde_json::Value, lang: Lang) -> String {
+fn status_text(data: &serde_json::Value, [ctx, five, seven, percent]: &Words) -> String {
     let pct = |path: &[&str], label: &str| -> Option<String> {
         let mut v = data;
         for key in path {
             v = v.get(*key)?;
         }
         let n = v.as_f64()?.round() as i64;
-        Some(match lang {
-            Lang::En => format!("{label} {n}%"),
-            Lang::Tr => format!("{label} %{n}"),
-        })
-    };
-    let [ctx, five, seven] = match lang {
-        Lang::En => ["ctx", "5h", "7d"],
-        Lang::Tr => ["bağlam", "5 sa", "7 gün"],
+        Some(format!("{label} {}", percent.replace("{n}", &n.to_string())))
     };
     let model = data.get("model").and_then(|m| m.get("display_name")).and_then(|v| v.as_str());
     let parts: Vec<String> = [
@@ -2798,12 +2805,17 @@ mod tests {
     }
 
     #[test]
-    fn only_the_exact_word_tr_turns_the_status_line_turkish() {
-        assert_eq!(lang_from(Some(b"tr")), Lang::Tr);
-        for other in [&b"en"[..], b"TR", b"tr\n", b" tr", b"tr-TR", b"", b"\xff\xfe"] {
-            assert_eq!(lang_from(Some(other)), Lang::En, "{other:?}");
+    fn only_a_language_s_exact_name_turns_the_status_line_into_it() {
+        assert_eq!(words_in(Some(b"tr"))[0], "bağlam");
+        for (code, words) in WORDS {
+            // What `app_words` reads of the file has to hold the whole name.
+            assert!(code.len() < 8 && words[3].contains("{n}"), "{code}");
+            assert_eq!(words_in(Some(code.as_bytes())), &words);
         }
-        assert_eq!(lang_from(None), Lang::En, "no file: English");
+        for other in [&b"en"[..], b"TR", b"tr\n", b" tr", b"tr-TR", b"sv", b"", b"\xff\xfe"] {
+            assert_eq!(words_in(Some(other))[0], "ctx", "{other:?}");
+        }
+        assert_eq!(words_in(None)[0], "ctx", "no file: English");
     }
 
     #[test]
@@ -2916,15 +2928,15 @@ mod tests {
             "cost": { "total_cost_usd": 0.5 },
             "rate_limits": { "five_hour": { "used_percentage": 41.0, "resets_at": 1700000000 } },
         });
-        assert_eq!(status_text(&data, Lang::En), "Nobi · Opus · ctx 23% · 5h 41%");
-        assert_eq!(status_text(&data, Lang::Tr), "Nobi · Opus · bağlam %23 · 5 sa %41");
+        assert_eq!(status_text(&data, words_in(None)), "Nobi · Opus · ctx 23% · 5h 41%");
+        assert_eq!(status_text(&data, words_in(Some(b"tr"))), "Nobi · Opus · bağlam %23 · 5 sa %41");
+        assert_eq!(status_text(&data, words_in(Some(b"de"))), "Nobi · Opus · Kontext 23 % · 5 Std. 41 %");
         let sent: serde_json::Value = serde_json::from_str(&status_payload(&data, "cli").unwrap()).unwrap();
         assert_eq!(sent["hook_event_name"], "StatusLine");
         assert_eq!(sent["entrypoint"], "cli");
         assert_eq!(sent["five_hour"]["used"], 41.0);
         assert!(sent["seven_day"]["used"].is_null());
-        assert_eq!(status_text(&serde_json::json!({}), Lang::En), "Nobi");
-        assert_eq!(status_text(&serde_json::json!({}), Lang::Tr), "Nobi");
+        assert_eq!(status_text(&serde_json::json!({}), words_in(None)), "Nobi");
         assert!(status_payload(&serde_json::json!({}), "").is_none());
     }
 

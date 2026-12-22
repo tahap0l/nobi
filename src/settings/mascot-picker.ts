@@ -4,7 +4,7 @@
 import { OwlEngine } from "../baykus/owl";
 import { safely } from "../baykus/safely";
 import { MASCOT_THEMES, type MascotTheme } from "../core/mascot-theme";
-import { getLang } from "../i18n/core";
+import { mascotName } from "../ui/labels";
 import { h, rovingKeys } from "../ui/dom";
 import { settings, update } from "./store";
 import { applySettingsTheme } from "./theme";
@@ -85,7 +85,7 @@ export function mascotPicker(opts: MascotPickerOptions): HTMLElement {
         "data-fk": `${opts.fk}-${theme}`,
       },
       portrait(theme),
-      h("span", { class: "mascot-name", text: MASCOT_THEMES[theme][getLang()] }),
+      h("span", { class: "mascot-name", text: mascotName(theme) }),
     );
     b.addEventListener("click", () => choose(theme));
     // Pointing at a theme shows it moving.

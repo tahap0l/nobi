@@ -67,7 +67,8 @@ import {
   type Settings,
   type UserRule,
 } from "../core/settings-model";
-import { getLang, getPlatform, type Lang } from "../i18n/core";
+import { browserLang, getPlatform, isLang, type Lang } from "../i18n/core";
+import { ofRust, readRustTexts } from "../i18n/of-rust";
 // The preview shows the version being built, so screenshots never carry a stale one.
 import { version } from "../../package.json";
 import type {
@@ -83,10 +84,10 @@ import { validDayStarts } from "./days";
 
 type Group = CategoryInfo["group"];
 type Tag = "" | "secret" | "exfil";
-/** [Turkish, English], picked by the current UI language, as Rust's i18n::pick does. */
+/** [Turkish, English], said in the current language as Rust would. */
 type Pair = readonly [string, string];
 
-const L = (p: Pair): string => (getLang() === "tr" ? p[0] : p[1]);
+const L = (p: Pair): string => ofRust(p[0], p[1]);
 
 interface MockRule {
   id: string;
@@ -1293,7 +1294,7 @@ function makeHistory(s: Settings, lang: Lang): MockEntry[] {
       target: raw.target,
       level,
       ...(engine && engine !== level ? { engineLevel: engine } : {}),
-      labels: raw.findings.map((f) => f.label[lang === "tr" ? 0 : 1]),
+      labels: raw.findings.map((f) => ofRust(f.label[0], f.label[1], lang)),
       // Like audit.rs: no `categories` without findings (an empty list isn't written).
       ...(daysAgo < LABELS_ONLY_AFTER_DAYS && raw.findings.length
         ? { categories: raw.findings.map((f) => f.category) }
@@ -1540,7 +1541,7 @@ function clone<T>(v: T): T {
   return JSON.parse(JSON.stringify(v)) as T;
 }
 
-const DENY_REASONS: Record<Lang, string[]> = {
+const DENY_REASONS: Record<"tr" | "en", string[]> = {
   tr: [
     "Bunu yapma.",
     "Önce ne yapacağını açıkla, sonra tekrar sor.",
@@ -1601,20 +1602,20 @@ function quietTime(raw: unknown): string | null {
 
 const delay = (ms: number) => new Promise((res) => window.setTimeout(res, ms));
 
-export function createMockApi(): Api {
+export async function createMockApi(): Promise<Api> {
   const q = new URLSearchParams(location.search);
   const forced = q.get("lang");
   const sysParam = q.get("sys");
-  const systemLang: Lang =
-    sysParam === "tr" || sysParam === "en" ? sysParam : navigator.language.toLowerCase().startsWith("tr") ? "tr" : "en";
-  const pref: Settings["language"] = forced === "tr" || forced === "en" ? forced : "auto";
+  const systemLang: Lang = isLang(sysParam) ? sysParam : browserLang();
+  const pref: Settings["language"] = isLang(forced) ? forced : "auto";
   // `?platform=macos|linux` previews another OS's wording.
   const pq = q.get("platform");
   const platform: "windows" | "macos" | "linux" = pq === "macos" || pq === "linux" ? pq : "windows";
   // User data (rule names, notes, reasons) is written once, in the language the
   // window starts in — like a real user's would be.
   const lang0: Lang = pref === "auto" ? systemLang : pref;
-  const U = (p: Pair) => (lang0 === "tr" ? p[0] : p[1]);
+  await readRustTexts(lang0);
+  const U = (p: Pair) => ofRust(p[0], p[1], lang0);
   // Failure switches (see the header).
   const relayMissing = q.get("relay") === "missing";
   const previewError = q.get("previewError") === "1";
@@ -1853,7 +1854,7 @@ export function createMockApi(): Api {
     onboarded: q.get("fresh") !== "1",
     phoneApprovals: phoneParam !== null && phoneParam !== "pairing",
     hooksInstalled: true,
-    denyReasons: DENY_REASONS[lang0],
+    denyReasons: DENY_REASONS[lang0 === "tr" ? "tr" : "en"],
     rules: [
       {
         id: "r1",
@@ -2340,7 +2341,7 @@ export function createMockApi(): Api {
       settings = sanitize({
         ...DEFAULT_SETTINGS,
         onboarded: settings.onboarded,
-        denyReasons: DENY_REASONS[systemLang],
+        denyReasons: DENY_REASONS[systemLang === "tr" ? "tr" : "en"],
         hooksInstalled: hookStatus.installed,
       });
       emit("settings-changed", settings);

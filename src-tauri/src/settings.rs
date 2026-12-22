@@ -15,6 +15,8 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock, PoisonError};
 
+use crate::i18n::{fill, say};
+
 /// Folder name under %APPDATA% and %LOCALAPPDATA% (Windows) or Application
 /// Support (macOS). ASCII on purpose: the hook path lands in
 /// ~/.claude/settings.json and is run through a shell (Git Bash on Windows).
@@ -167,7 +169,7 @@ pub const MASCOT_THEMES: &[&str] = &[
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
     // ── General ───────────────────────────────────────────────────────────────
-    /// "auto" follows the system display language; "tr" or "en" force one.
+    /// "auto" follows the system's language; one of `i18n::codes` forces it.
     pub language: String,
     pub mascot_theme: String,
     pub island_media: bool,
@@ -275,31 +277,21 @@ pub struct Settings {
     pub recap_enabled: bool,
 }
 
-/// The ready-made reasons a denial can carry to the agent, in Turkish or
-/// English: the island lists them and the agent reads them, so they are in
-/// the language the UI speaks when they are made.
-pub fn default_deny_reasons(tr: bool) -> Vec<String> {
-    let reasons: [&str; 4] = if tr {
-        [
-            "Bunu yapma.",
-            "Önce ne yapacağını açıkla, sonra tekrar sor.",
-            "Başka, daha güvenli bir yol dene.",
-            "Bu dosyaya/klasöre dokunma.",
-        ]
-    } else {
-        [
-            "Don't do this.",
-            "Explain what you are about to do first, then ask again.",
-            "Try a different, safer approach.",
-            "Don't touch this file or folder.",
-        ]
-    };
-    reasons.map(String::from).to_vec()
+/// The ready-made reasons a denial can carry to the agent, in `lang`: the
+/// island lists them and the agent reads them, so they are in the language the
+/// UI speaks when they are made.
+pub fn default_deny_reasons(lang: &str) -> Vec<String> {
+    let pick = |en, tr| crate::i18n::pick_in(lang, en, tr).to_string();
+    vec![
+        pick("Don't do this.", "Bunu yapma."),
+        pick("Explain what you are about to do first, then ask again.", "Önce ne yapacağını açıkla, sonra tekrar sor."),
+        pick("Try a different, safer approach.", "Başka, daha güvenli bir yol dene."),
+        pick("Don't touch this file or folder.", "Bu dosyaya/klasöre dokunma."),
+    ]
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        let tr = crate::i18n::is_tr();
         Self {
             language: "auto".into(),
             mascot_theme: "owl".into(),
@@ -341,7 +333,7 @@ impl Default for Settings {
             disabled_categories: Vec::new(),
             rules: Vec::new(),
             projects: Vec::new(),
-            deny_reasons: default_deny_reasons(tr),
+            deny_reasons: default_deny_reasons(crate::i18n::current()),
 
             sound_enabled: true,
             sound_volume: 0.35,
@@ -401,7 +393,7 @@ impl Settings {
         if crate::widgets::city(&self.island_weather_city).is_none() {
             self.island_weather_city.clear();
         }
-        if !["auto", "tr", "en"].contains(&self.language.as_str()) {
+        if self.language != "auto" && !crate::i18n::codes().any(|code| code == self.language) {
             self.language = d.language;
         }
         if !["center", "left", "right"].contains(&self.position.as_str()) {
@@ -639,7 +631,7 @@ pub fn log_load_problem() {
 /// What went wrong reading settings.json at start, in the UI language; None
 /// when it was read (or there was no file yet).
 pub fn load_problem() -> Option<String> {
-    PROBLEM.get().map(|p| p.message(&settings_path(), crate::i18n::is_tr()))
+    PROBLEM.get().map(|p| p.message(&settings_path(), crate::i18n::current()))
 }
 
 impl LoadProblem {
@@ -671,50 +663,54 @@ impl LoadProblem {
 
     /// For the settings window, which already says that nothing is saved until
     /// a restart: what happened, what was used, and what to do about it.
-    pub fn message(&self, path: &Path, tr: bool) -> String {
+    pub fn message(&self, path: &Path, lang: &str) -> String {
+        let pick = |en, tr| crate::i18n::pick_in(lang, en, tr);
         let mut out = format!("{}: {}.", path.display(), self.error.trim_end_matches('.'));
         if self.kind == ProblemKind::Partial {
             let list = self.defaulted.join(", ");
             out.push(' ');
-            out.push_str(&if tr {
-                format!("Şunlar okunamadı ve varsayılan değerlerinde kaldı: {list}. Geri kalan her şey okundu.")
-            } else {
-                format!("These couldn't be read and kept their default values: {list}. Everything else was read.")
-            });
+            out.push_str(&fill(
+                pick(
+                    "These couldn't be read and kept their default values: {list}. Everything else was read.",
+                    "Şunlar okunamadı ve varsayılan değerlerinde kaldı: {list}. Geri kalan her şey okundu.",
+                ),
+                &[("list", &list)],
+            ));
         }
         if self.held.permissive {
             out.push(' ');
-            out.push_str(if tr {
-                "Dosya düzelene kadar izin kuralları ve riski DÜŞÜK'e indiren kurallar kapalı, güvenilir projeler normal \
-                 sayılıyor: dosyanın kısıtladığı hiçbir şey kendiliğinden geçmez."
-            } else {
+            out.push_str(pick(
                 "Until the file is fixed, allow rules and rules that lower a risk to LOW are off and trusted projects \
-                 count as normal, so nothing the file restricted is let through on its own."
-            });
+                 count as normal, so nothing the file restricted is let through on its own.",
+                "Dosya düzelene kadar izin kuralları ve riski DÜŞÜK'e indiren kurallar kapalı, güvenilir projeler normal \
+                 sayılıyor: dosyanın kısıtladığı hiçbir şey kendiliğinden geçmez.",
+            ));
         }
         if self.held.auto_allow {
             out.push(' ');
-            out.push_str(if tr {
-                "Otomatik onay sınırı okunamadığı için hiçbir şey otomatik onaylanmıyor."
-            } else {
-                "The limit for automatic approvals couldn't be read, so nothing is approved automatically."
-            });
+            out.push_str(pick(
+                "The limit for automatic approvals couldn't be read, so nothing is approved automatically.",
+                "Otomatik onay sınırı okunamadığı için hiçbir şey otomatik onaylanmıyor.",
+            ));
         }
         out.push(' ');
-        out.push_str(&match (&self.kept, tr) {
-            (Some(kept), true) => format!("Dosyanın bir kopyası: {}.", kept.display()),
-            (Some(kept), false) => format!("A copy of the file is at {}.", kept.display()),
-            (None, true) => "Dosyanın kopyası alınamadı.".into(),
-            (None, false) => "No copy of the file could be made.".into(),
+        out.push_str(&match &self.kept {
+            Some(kept) => fill(
+                pick("A copy of the file is at {path}.", "Dosyanın bir kopyası: {path}."),
+                &[("path", &kept.display())],
+            ),
+            None => pick("No copy of the file could be made.", "Dosyanın kopyası alınamadı.").into(),
         });
         out.push(' ');
-        out.push_str(match (self.kind, tr) {
-            (ProblemKind::Read, true) => "Dosya yeniden okunabilir olunca Nobi'yi yeniden başlat.",
-            (ProblemKind::Read, false) => "Restart Nobi once the file can be read again.",
-            (_, true) => {
-                "Dosyayı düzelt ya da sıfırdan başlamak için başka bir yere taşı, sonra Nobi'yi yeniden başlat."
-            }
-            (_, false) => "Fix the file, or move it elsewhere to start over, then restart Nobi.",
+        out.push_str(match self.kind {
+            ProblemKind::Read => pick(
+                "Restart Nobi once the file can be read again.",
+                "Dosya yeniden okunabilir olunca Nobi'yi yeniden başlat.",
+            ),
+            _ => pick(
+                "Fix the file, or move it elsewhere to start over, then restart Nobi.",
+                "Dosyayı düzelt ya da sıfırdan başlamak için başka bir yere taşı, sonra Nobi'yi yeniden başlat.",
+            ),
         });
         out
     }
@@ -1090,11 +1086,7 @@ pub fn export_json(settings: &Settings) -> Result<String, String> {
 /// or UTF-16, is fine, as it is for settings.json itself.
 pub fn parse_import(bytes: &[u8]) -> Result<Settings, String> {
     let invalid = |err: String| {
-        if crate::i18n::is_tr() {
-            format!("Geçerli bir Nobi ayar dosyası değil: {err}")
-        } else {
-            format!("Not a valid Nobi settings file: {err}")
-        }
+        say!("Not a valid Nobi settings file: {err}", "Geçerli bir Nobi ayar dosyası değil: {err}", err = err)
     };
     let text = json_bytes(bytes).map_err(invalid)?;
     let value: Value = serde_json::from_slice(&text).map_err(|e| invalid(e.to_string()))?;
@@ -1154,11 +1146,7 @@ pub fn export_rules_json(rules: &[UserRule]) -> Result<String, String> {
 /// has turned it on. Ids and folders are dropped, as an export drops them.
 pub fn parse_rules_import(bytes: &[u8]) -> Result<Vec<UserRule>, String> {
     let invalid = |err: String| {
-        if crate::i18n::is_tr() {
-            format!("Geçerli bir Nobi kural dosyası değil: {err}")
-        } else {
-            format!("Not a valid Nobi rules file: {err}")
-        }
+        say!("Not a valid Nobi rules file: {err}", "Geçerli bir Nobi kural dosyası değil: {err}", err = err)
     };
     let text = json_bytes(bytes).map_err(invalid)?;
     let value: Value = serde_json::from_slice(&text).map_err(|e| invalid(e.to_string()))?;
@@ -1169,22 +1157,24 @@ pub fn parse_rules_import(bytes: &[u8]) -> Result<Vec<UserRule>, String> {
     }
     let Some(Value::Array(list)) = map.remove("rules") else { return Err(NOT_RULES.into()) };
     if list.len() > RULES_IMPORT_MAX {
-        return Err(invalid(if crate::i18n::is_tr() {
-            format!("{} kural var, en fazla {RULES_IMPORT_MAX} alınır", list.len())
-        } else {
-            format!("it holds {} rules, {RULES_IMPORT_MAX} at most are read", list.len())
-        }));
+        return Err(invalid(say!(
+            "it holds {n} rules, {max} at most are read",
+            "{n} kural var, en fazla {max} alınır",
+            n = list.len(),
+            max = RULES_IMPORT_MAX
+        )));
     }
     let mut rules = Vec::with_capacity(list.len());
     for (i, item) in list.into_iter().enumerate() {
         let mut rule: UserRule = serde_json::from_value(item).map_err(|e| invalid(format!("#{}: {e}", i + 1)))?;
         let longest = [&rule.name, &rule.tool, &rule.pattern, &rule.message].map(|t| t.len()).into_iter().max();
         if longest.unwrap_or(0) > RULE_TEXT_MAX {
-            return Err(invalid(if crate::i18n::is_tr() {
-                format!("#{}: bir alan {RULE_TEXT_MAX} bayttan uzun", i + 1)
-            } else {
-                format!("#{}: a field is longer than {RULE_TEXT_MAX} bytes", i + 1)
-            }));
+            return Err(invalid(say!(
+                "#{rule}: a field is longer than {max} bytes",
+                "#{rule}: bir alan {max} bayttan uzun",
+                rule = i + 1,
+                max = RULE_TEXT_MAX
+            )));
         }
         rule.id.clear();
         rule.project.clear();
@@ -1680,8 +1670,8 @@ mod tests {
         assert_eq!(files_starting(&dir, "settings.json.unreadable-").len(), 1);
 
         // Both languages say what to do about it.
-        let en = problem.message(&path, false);
-        let tr = problem.message(&path, true);
+        let en = problem.message(&path, "en");
+        let tr = problem.message(&path, "tr");
         assert!(en.contains("Fix the file") && en.contains(&kept[0].display().to_string()), "{en}");
         assert!(tr.contains("Dosyayı düzelt") && tr.contains("kopyası"), "{tr}");
 
@@ -1700,8 +1690,8 @@ mod tests {
         assert_eq!(problem.kind, ProblemKind::Read);
         assert_eq!(problem.kept, None, "nothing could be read, so nothing could be copied");
         assert!(loaded.settings.onboarded);
-        assert!(problem.message(&path, false).contains("No copy"), "{}", problem.message(&path, false));
-        assert!(problem.message(&path, true).contains("yeniden başlat"));
+        assert!(problem.message(&path, "en").contains("No copy"), "{}", problem.message(&path, "en"));
+        assert!(problem.message(&path, "tr").contains("yeniden başlat"));
         let _ = std::fs::remove_dir_all(dir);
     }
 
@@ -1747,7 +1737,7 @@ mod tests {
         }
         assert!(!problem.defaulted.iter().any(|d| d.starts_with("language[")), "{:?}", problem.defaulted);
         assert_eq!(std::fs::read(problem.kept.as_ref().unwrap()).unwrap(), file.as_bytes());
-        assert!(problem.message(&path, false).contains("rules[1]"));
+        assert!(problem.message(&path, "en").contains("rules[1]"));
         let _ = std::fs::remove_dir_all(dir);
     }
 
@@ -1834,7 +1824,7 @@ mod tests {
             problem.defaulted.iter().any(|d| d == "rules[0]") && problem.defaulted.iter().any(|d| d == "projects[1]")
         );
         let (en, tr) =
-            (problem.message(Path::new("settings.json"), false), problem.message(Path::new("settings.json"), true));
+            (problem.message(Path::new("settings.json"), "en"), problem.message(Path::new("settings.json"), "tr"));
         assert!(en.contains("allow rules and rules that lower a risk to LOW are off"), "{en}");
         assert!(tr.contains("izin kuralları ve riski DÜŞÜK'e indiren kurallar kapalı"), "{tr}");
         assert!(problem.log_line().contains("trusted projects count as normal"));
@@ -1872,7 +1862,7 @@ mod tests {
         assert_eq!(loaded.settings.auto_allow_max, "none");
         let problem = loaded.problem.unwrap();
         assert!(problem.held.auto_allow);
-        assert!(problem.message(Path::new("s.json"), false).contains("nothing is approved automatically"));
+        assert!(problem.message(Path::new("s.json"), "en").contains("nothing is approved automatically"));
     }
 
     #[test]

@@ -35,7 +35,7 @@ NSIS silent-install switch `/S`. Tauri's offline WebView2 mode adds about 127 MB
 What the Store package shares with the regular installer:
 
 - It installs for the current user only, into `%LOCALAPPDATA%\Nobi`, without administrator
-  rights, and speaks Turkish on a Turkish Windows and English elsewhere.
+  rights, and speaks the Windows's language where Nobi does, English elsewhere.
 - A silent `/S` install over an existing installation never shows the reinstall page, so it
   overwrites the program files in place: the Claude Code, Codex, Cursor, Gemini CLI and Qwen Code hooks,
   **Start with Windows** and the user's data stay. (The interactive installer keeps them too:

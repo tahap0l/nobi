@@ -60,8 +60,8 @@ check is what tells you the file is the one that was published.
 2. **"Windows protected your PC"?** Releases aren't code-signed yet, so SmartScreen doesn't know the
    file. Once you've checked the fingerprint, choose **More info → Run anyway**.
 3. Installation takes a few seconds and goes into `%LOCALAPPDATA%\Nobi`. It shows up in the Start
-   menu as **Nobi**. The installer speaks Turkish on a Turkish Windows and English everywhere
-   else.
+   menu as **Nobi**. The installer speaks your Windows's language where Nobi does, and English
+   everywhere else.
 
 > [!TIP]
 > Silent install: `.\Nobi-x.y.z-setup.exe /S` (with your version in place of `x.y.z`).
@@ -75,7 +75,7 @@ On the first launch a five-step **setup wizard** opens:
 
 | Step | What you do |
 | --- | --- |
-| 1. Welcome | Pick the language: Automatic (follows Windows), Türkçe or English. |
+| 1. Welcome | Pick a mascot and the language: Automatic (follows Windows) or one of seventeen. |
 | 2. Connect | Install the Claude Code hooks (details below). |
 | 3. Health check | See the connection work end to end. |
 | 4. Safety | Set the auto-allow ceiling, the hold times and the physical click guard. |

@@ -740,7 +740,7 @@ function buildWeather(openSettings: (tab: string) => void) {
   function draw(city: string, w: IslandWeather | null, failed = false) {
     setup.hidden = !!city;
     data.hidden = !city;
-    place.textContent = cityName(city, getLang());
+    place.textContent = cityName(city);
     if (!w) {
       temp.textContent = "—";
       condition.textContent = !city ? "" : failed ? t("w.wx.failed") : t("w.wx.loading");

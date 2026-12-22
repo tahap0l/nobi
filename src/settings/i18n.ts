@@ -5,7 +5,7 @@
 // Keys are grouped by area: common, units, labels, shell, then one block per tab,
 // and the first-run wizard last. Brand name stays "Nobi" in both languages.
 
-import { defineMessages, locale, plural, type Vars } from "../i18n/core";
+import { defineMessages, locale, type Vars } from "../i18n/core";
 
 type Pair = readonly [tr: string, en: string];
 
@@ -145,8 +145,6 @@ const M = {
     "Bu bir Nobi kural dosyası değil. Hiçbir şey eklenmedi.",
     "This isn't a Nobi rules file. Nothing was added.",
   ],
-  "lang.tr": ["Türkçe", "Türkçe"],
-  "lang.en": ["English", "English"],
 
   // ── Units ───────────────────────────────────────────────────────────────────
   // A no-break space (\u00A0) keeps a number and its unit on one line.
@@ -254,6 +252,11 @@ const M = {
     "The language Nobi speaks. Automatic follows your system language (LANG).",
   ],
   "genel.langAuto": ["Otomatik (sistem: {lang})", "Automatic (system: {lang})"],
+  "genel.langNote": [
+    "Bu çeviri yapay zekâyla yapıldı, anadili bu olan biri henüz okumadı. Yanlış bir şey görürsen bize söyle.",
+    "This translation was made with AI and no native speaker has read it yet. If something reads wrong, tell us.",
+  ],
+  "genel.langReport": ["GitHub'da bildir", "Report on GitHub"],
   "genel.glance.aria": ["Bir bakışta", "At a glance"],
   "genel.glance.claude": ["Claude Code", "Claude Code"],
   "genel.glance.checking": ["Kontrol ediliyor", "Checking"],
@@ -2255,5 +2258,5 @@ export const t = defineMessages(side(0), side(1));
 
 /** Plural-aware lookup; `{n}` is filled in as a locale-formatted number. */
 export function tn(n: number, one: MsgKey, other: MsgKey, vars: Vars = {}): string {
-  return t(plural(n, one, other) as MsgKey, { n: new Intl.NumberFormat(locale()).format(n), ...vars });
+  return t(other, { n: new Intl.NumberFormat(locale()).format(n), ...vars }, { n, one });
 }

@@ -31,7 +31,7 @@ use serde_json::{json, Value};
 use tauri::{AppHandle, Emitter, Manager, State};
 use tokio::sync::oneshot;
 
-use crate::i18n::pick;
+use crate::i18n::{pick, say};
 use crate::log;
 use crate::redact::redact;
 use crate::risk::{Assessment, Level};
@@ -223,11 +223,11 @@ fn compose(a: &Asked) -> Message {
     let mut text = Text::default();
     if a.kind != "permission" {
         let what = if a.kind == "plan" {
-            pick("has a plan for you", "bir plan hazırladı")
+            say!("{agent} has a plan for you.", "{agent} bir plan hazırladı.", agent = agent)
         } else {
-            pick("has a question for you", "sana bir soru soruyor")
+            say!("{agent} has a question for you.", "{agent} sana bir soru soruyor.", agent = agent)
         };
-        text.mark("bold", project).put(&format!("\n{agent} {what}.\n"));
+        text.mark("bold", project).put(&format!("\n{what}\n"));
         text.put(pick("It is waiting at the computer.", "Cevabını bilgisayarda bekliyor."));
         return Message { text, allow: false, deny: false, about: project.to_string() };
     }

@@ -732,8 +732,8 @@ fn the_lists_both_sides_keep_are_the_same() {
     assert_eq!(defaults, settings::default_events(), "settings-model.ts DEFAULT_EVENTS");
     // The deny reasons a fresh install offers, in both languages.
     let reasons = ts_value(&model, "DEFAULT_DENY_REASONS", &none);
-    assert_eq!(strings(&reasons["tr"]), settings::default_deny_reasons(true), "DEFAULT_DENY_REASONS.tr");
-    assert_eq!(strings(&reasons["en"]), settings::default_deny_reasons(false), "DEFAULT_DENY_REASONS.en");
+    assert_eq!(strings(&reasons["tr"]), settings::default_deny_reasons("tr"), "DEFAULT_DENY_REASONS.tr");
+    assert_eq!(strings(&reasons["en"]), settings::default_deny_reasons("en"), "DEFAULT_DENY_REASONS.en");
     // The weather card's cities: Rust has where they are, the page their names.
     let cities = object_keys(&ts_value(&read("src/core/island-widgets.ts"), "WEATHER_CITIES", &none));
     let rust_cities: BTreeSet<String> = crate::widgets::CITIES.iter().map(|(id, ..)| id.to_string()).collect();
@@ -749,6 +749,14 @@ fn the_lists_both_sides_keep_are_the_same() {
     let mascots = object_keys(&ts_value(&read("src/core/mascot-theme.ts"), "MASCOT_THEMES", &none));
     let rust_mascots: BTreeSet<String> = settings::MASCOT_THEMES.iter().map(|m| m.to_string()).collect();
     assert_eq!(mascots, rust_mascots, "mascot-theme.ts MASCOT_THEMES");
+    // The languages: the pages, Rust and the relay speak the same ones.
+    let languages = object_keys(&ts_value(&read("src/i18n/core.ts"), "LANGS", &none));
+    let rust_languages: BTreeSet<String> = crate::i18n::codes().map(str::to_string).collect();
+    assert_eq!(languages, rust_languages, "core.ts LANGS");
+    let relay = read("hook/src/main.rs");
+    let words: BTreeSet<String> =
+        Regex::new(r#"(?m)^    \("([\w-]+)", \[""#).unwrap().captures_iter(&relay).map(|c| c[1].to_string()).collect();
+    assert_eq!(words, rust_languages, "hook/src/main.rs WORDS");
 }
 
 #[test]

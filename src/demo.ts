@@ -10,12 +10,13 @@ import { Bridge, type RiskAssessment, type RiskFinding } from "./core/bridge";
 import { applyMascotPalette, MASCOT_THEMES, type MascotTheme } from "./core/mascot-theme";
 import { lastWeek, weekId } from "./core/recap";
 import { State } from "./core/state";
-import { getLang } from "./i18n/core";
+import { getLang, type Lang } from "./i18n/core";
+import { ofRust as L, readRustTexts } from "./i18n/of-rust";
+import { mascotName } from "./ui/labels";
 import { injectHook } from "./island/hooks";
 import type { Island } from "./island/island";
 import { h } from "./ui/dom";
 
-const L = (tr: string, en: string) => (getLang() === "tr" ? tr : en);
 const HOME = "C:\\Users\\dev\\src";
 const P = { app: `${HOME}\\nobi`, web: `${HOME}\\shop-web`, ml: `${HOME}\\ml-pipeline` };
 
@@ -407,7 +408,7 @@ function mascotLineup() {
   };
   lineup(
     7,
-    (Object.keys(MASCOT_THEMES) as MascotTheme[]).map((theme) => ({ theme, ...poses[theme], caption: MASCOT_THEMES[theme][getLang()] })),
+    (Object.keys(MASCOT_THEMES) as MascotTheme[]).map((theme) => ({ theme, ...poses[theme], caption: mascotName(theme) })),
   );
 }
 
@@ -442,6 +443,21 @@ function reactionLineup() {
   );
 }
 
+/** One request in four of the languages, each in an island of its own (the README's picture of them). */
+function languageSheet() {
+  const sheet = h("div", {
+    style:
+      "position:fixed;inset:0;z-index:9999;display:grid;grid-template-columns:repeat(2,720px);justify-content:center;" +
+      "align-content:center;background:linear-gradient(180deg, #2b3140, #1b1f29)",
+  });
+  const cast: [Lang, MascotTheme][] = [["de", "fox"], ["ja", "vancat"], ["pt-BR", "octopus"], ["uk", "penguin"]];
+  for (const [lang, theme] of cast) {
+    const src = `/?demo=critical&still=1&bg=none&lang=${lang}&theme=${theme}`;
+    sheet.append(h("iframe", { src, style: "width:720px;height:365px;border:0" }));
+  }
+  document.body.append(sheet);
+}
+
 /** A made-up cover for the media card demo (&media=art). */
 const DEMO_ART = "data:image/svg+xml," + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x2="1" y2="1">'
@@ -449,7 +465,8 @@ const DEMO_ART = "data:image/svg+xml," + encodeURIComponent(
   + '<rect width="64" height="64" fill="url(#g)"/><circle cx="44" cy="20" r="9" fill="#ffe7a8"/>'
   + '<path d="M0 50 20 34l14 10 12-8 18 14v14H0z" fill="#1d1033" opacity=".8"/></svg>');
 
-export function runDemo(island: Island, name: string) {
+export async function runDemo(island: Island, name: string) {
+  await readRustTexts(getLang());
   const params = new URLSearchParams(location.search);
   // &bg=none: a transparent page, for the website's frame.
   document.body.style.background = params.get("bg") === "none" ? "transparent" : "linear-gradient(180deg, #2b3140, #1b1f29)";
@@ -555,6 +572,9 @@ export function runDemo(island: Island, name: string) {
       break;
     case "activities":
       activityLineup();
+      break;
+    case "languages":
+      languageSheet();
       break;
     case "overview":
       sessions(island);

@@ -4,18 +4,18 @@
 
 import { mountMascot, type EmbeddedMascot } from "../../baykus/embed";
 import type { Activity, OwlEmote, OwlMood } from "../../baykus/owl";
-import { MASCOT_THEMES, type MascotTheme } from "../../core/mascot-theme";
+import type { MascotTheme } from "../../core/mascot-theme";
 import { cityName, WEATHER_CITIES } from "../../core/island-widgets";
-import { getLang } from "../../i18n/core";
 import type { AuditStats } from "../../core/bridge";
 import type { Settings } from "../../core/settings-model";
 import { h } from "../../ui/dom";
 import { api } from "../api";
 import { cache, ceilingLabel, loadHookStatus } from "../data";
 import { localDayStarts } from "../days";
+import { mascotName } from "../../ui/labels";
 import { t, tn, type MsgKey } from "../i18n";
 import { icon, type IconName } from "../icons";
-import { languagePicker } from "../lang";
+import { languageNote, languagePicker } from "../lang";
 import { mascotPicker } from "../mascot-picker";
 import { app, go, rerender, type Tab, type TabId } from "../nav";
 import { settings, update } from "../store";
@@ -189,7 +189,6 @@ const ACTS: readonly (readonly [caption: MsgKey, mood: OwlMood, extra?: Activity
 let acted = 0;
 
 function appearanceCard(s: Settings): HTMLElement {
-  const lang = getLang();
   const themeLabel = t("genel.mascotTheme");
   const live = liveStage(s.mascotTheme);
   const act = h("span", { class: "mascot-stage-act", "aria-live": "polite", text: t("genel.stage.tap") });
@@ -204,11 +203,11 @@ function appearanceCard(s: Settings): HTMLElement {
     if (!activity && extra) mascot.emote(extra as OwlEmote);
     act.textContent = t(key);
   };
-  const name = h("span", { class: "mascot-stage-name", text: MASCOT_THEMES[s.mascotTheme][lang] });
+  const name = h("span", { class: "mascot-stage-name", text: mascotName(s.mascotTheme) });
   const trait = h("span", { class: "mascot-stage-trait", text: t(`genel.trait.${s.mascotTheme}`) });
   const preview = (theme: MascotTheme) => {
     stage?.mascot?.setTheme(theme);
-    name.textContent = MASCOT_THEMES[theme][getLang()];
+    name.textContent = mascotName(theme);
     trait.textContent = t(`genel.trait.${theme}`);
   };
   const picker = mascotPicker({
@@ -262,7 +261,7 @@ function render(): HTMLElement {
   const weather = select<string>(
     [
       ["", t("genel.widgets.off")],
-      ...Object.keys(WEATHER_CITIES).map((id): [string, string] => [id, cityName(id, getLang())]),
+      ...Object.keys(WEATHER_CITIES).map((id): [string, string] => [id, cityName(id)]),
     ],
     s.islandWeatherCity,
     (v) => update((x) => (x.islandWeatherCity = v)),
@@ -275,6 +274,7 @@ function render(): HTMLElement {
     card(
       { title: t("genel.langTitle"), icon: "globe", desc: t("genel.langDesc"), cls: "card-lang" },
       languagePicker("lang"),
+      languageNote(),
     ),
     // The summary belongs at the top: that is what "at a glance" means.
     glance(),

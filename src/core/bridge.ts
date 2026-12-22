@@ -4,7 +4,7 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { defineMessages } from "../i18n/core";
+import { defineMessages, type Lang } from "../i18n/core";
 import type { Settings, UserRule } from "./settings-model";
 import { asRecap } from "./recap";
 import type { CustomSounds } from "./sound";
@@ -41,8 +41,8 @@ async function callOrThrow<T>(cmd: string, args?: Record<string, unknown>): Prom
 
 export interface BootInfo {
   settings: Settings;
-  /** The system's display language, as Rust reads it. */
-  systemLang: "tr" | "en";
+  /** The first of the user's languages that Nobi speaks, as Rust reads them. */
+  systemLang: Lang;
   /** Hooks were installed before but are gone from ~/.claude/settings.json now. */
   hooksLost: boolean;
   /**

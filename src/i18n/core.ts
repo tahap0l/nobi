@@ -1,20 +1,84 @@
-// Tiny i18n core shared by both windows. Each area keeps its own messages
-// (`defineMessages(tr, en)`); the English table must have every Turkish key, which
-// the type system checks. `{name}` placeholders are filled from `vars`.
+// i18n core shared by the windows. Each area keeps its own messages in Turkish
+// and English side by side (`defineMessages(tr, en)`; the type system checks
+// that English covers every Turkish key). `{name}` placeholders are filled from
+// `vars`.
+//
+// Every other language is a file in `locales/`, which finds a message's
+// translation by its English text. So a new message, or one whose English
+// changed, shows in English until somebody translates it, and never as
+// something it no longer says. `node scripts/i18n.mjs` lists what is missing.
+// src-tauri/src/i18n.rs does the same for the texts written in Rust.
 //
 // A key may have a macOS wording next to it as `key@mac` ("Start with Windows" →
 // "Start at login"); on a Mac that one wins. Linux looks for `key@linux` first.
 //
 // A key with a count may have its singular next to it as `key#one`: it is used
 // whenever `vars.n` is 1 ("{n} sessions" → "1 session"). Turkish never inflects
-// the noun after a number, so its `#one` entries just repeat the key's text.
+// the noun after a number, so its `#one` entries just repeat the key's text. A
+// language with more forms ("2 сессии", "5 сессий") has them all in its file.
 
-export type Lang = "tr" | "en";
+/** Every language by its own name, under the code the settings file, Rust and the relay use. */
+export const LANGS = {
+  en: "English",
+  tr: "Türkçe",
+  de: "Deutsch",
+  es: "Español",
+  fr: "Français",
+  id: "Bahasa Indonesia",
+  it: "Italiano",
+  ja: "日本語",
+  ko: "한국어",
+  nl: "Nederlands",
+  pl: "Polski",
+  "pt-BR": "Português (Brasil)",
+  ru: "Русский",
+  uk: "Українська",
+  vi: "Tiếng Việt",
+  "zh-Hans": "简体中文",
+  "zh-Hant": "繁體中文",
+} as const;
+
+export type Lang = keyof typeof LANGS;
 export type LangPref = "auto" | Lang;
 export type Platform = "windows" | "macos" | "linux";
 
-let current: Lang = detectBrowserLang();
-let system: Lang = current;
+export function isLang(code: unknown): code is Lang {
+  return typeof code === "string" && Object.prototype.hasOwnProperty.call(LANGS, code);
+}
+
+/**
+ * The language Nobi has for a browser's or a system's name of one: "de-AT" is
+ * "de", "zh-TW" is "zh-Hant", "pt" is "pt-BR". Null: Nobi doesn't speak it.
+ */
+export function knownLang(tag: string): Lang | null {
+  const [main, ...rest] = tag.toLowerCase().split(/[-_]/);
+  const is = (...any: string[]) => rest.some((p) => any.includes(p));
+  const code =
+    main === "zh" ? (!is("hans") && is("hant", "tw", "hk", "mo") ? "zh-Hant" : "zh-Hans")
+    : main === "pt" ? "pt-BR"
+    : main;
+  return isLang(code) ? code : null;
+}
+
+/** The first of the browser's languages that Nobi speaks: only until Rust has said which one the system uses. */
+export function browserLang(): Lang {
+  const tags = typeof navigator === "undefined" ? [] : (navigator.languages ?? [navigator.language]);
+  for (const tag of tags) {
+    const lang = knownLang(tag ?? "");
+    if (lang) return lang;
+  }
+  return "en";
+}
+
+/** Turkish and English are in the sources; the others are loaded when they are wanted. */
+function builtIn(lang: Lang): boolean {
+  return lang === "tr" || lang === "en";
+}
+
+let current: Lang = builtIn(browserLang()) ? browserLang() : "en";
+let system: Lang = browserLang();
+/** The last language asked for: a slow file never overrides a later choice. */
+let wanted: Lang = current;
 let platform: Platform = detectPlatform();
 const listeners = new Set<() => void>();
 markPlatform();
@@ -38,25 +102,36 @@ export function getPlatform(): Platform {
   return platform;
 }
 
-function detectBrowserLang(): Lang {
-  const tag = (typeof navigator !== "undefined" && (navigator.languages?.[0] ?? navigator.language)) || "en";
-  return tag.toLowerCase().startsWith("tr") ? "tr" : "en";
-}
-
 /** Rust knows the system UI language better than the webview does. */
 export function setSystemLang(lang: Lang) {
   system = lang;
 }
 
 export function resolveLang(pref: LangPref | undefined): Lang {
-  return pref === "tr" || pref === "en" ? pref : system;
+  return isLang(pref) ? pref : system;
 }
 
 export function getLang(): Lang {
   return current;
 }
 
-export function setLang(lang: Lang) {
+/**
+ * Speaks `lang` from here on: at once for Turkish and English, once its file
+ * is read for the others (the promise says when).
+ */
+export async function setLang(lang: Lang): Promise<void> {
+  wanted = lang;
+  if (!builtIn(lang) && !translations.has(lang)) {
+    try {
+      const file = (await import(`./locales/${lang}.json`)) as { default: Translations };
+      setTranslations(lang, file.default);
+    } catch (err) {
+      // The files ship inside the app; should one ever not read, English does.
+      console.warn(`no translations for ${lang}`, err);
+      setTranslations(lang, {});
+    }
+    if (wanted !== lang) return;
+  }
   if (typeof document !== "undefined") document.documentElement.lang = lang;
   if (lang === current) return;
   current = lang;
@@ -67,6 +142,53 @@ export function setLang(lang: Lang) {
 export function onLangChange(fn: () => void): () => void {
   listeners.add(fn);
   return () => listeners.delete(fn);
+}
+
+// ── Translations ──────────────────────────────────────────────────────────────
+
+/**
+ * What a file in `locales/` holds: English text → translation. The translation
+ * is an object where it depends on the number in it (`one`, `few`, `many`,
+ * `other`) or on the place it stands in (`@` and the message's key).
+ */
+export type Translations = Readonly<Record<string, string | Readonly<Record<string, string>>>>;
+
+const translations = new Map<Lang, Map<string, string | Readonly<Record<string, string>>>>();
+
+/** The translations of a language, as its file has them (the tests hand in their own). */
+export function setTranslations(lang: Lang, texts: Translations) {
+  translations.set(lang, new Map(Object.entries(texts)));
+}
+
+const plurals = new Map<Lang, Intl.PluralRules>();
+
+function pluralForm(n: number): string {
+  let rules = plurals.get(current);
+  if (!rules) plurals.set(current, (rules = new Intl.PluralRules(current)));
+  return rules.select(n);
+}
+
+/**
+ * `english` in the current language, if its file has it. With a number: its
+ * form for `n`, or the translation of the English singular (`one`) where the
+ * language says "one" too.
+ */
+function translate(english: string, key = "", one?: string, n?: number): string | undefined {
+  const texts = translations.get(current);
+  const text = texts?.get(english);
+  const form = n === undefined ? "other" : pluralForm(n);
+  if (typeof text === "object") return text[`@${key}`] ?? text[form] ?? text.other;
+  const single = form === "one" && one !== undefined ? texts?.get(one) : undefined;
+  return typeof single === "string" ? single : text;
+}
+
+/**
+ * One of a pair kept outside the message tables: a city, a mascot, a ready-made
+ * prompt. `place` stands in for the message's key, where a file tells two uses
+ * of an English word apart.
+ */
+export function ofPair([tr, en]: readonly [tr: string, en: string], place?: string): string {
+  return current === "tr" ? tr : current === "en" ? en : (translate(en, place) ?? en);
 }
 
 export type Vars = Record<string, string | number>;
@@ -92,6 +214,12 @@ export function messageTables(): readonly MessageTables[] {
   return registered;
 }
 
+/** The number a message is about, and the key of its singular. */
+export interface Count {
+  n: number;
+  one: string;
+}
+
 /**
  * Builds a translator for one area. English must cover every Turkish key.
  *
@@ -100,18 +228,23 @@ export function messageTables(): readonly MessageTables[] {
  */
 export function defineMessages<T extends Record<string, string>>(tr: T, en: { [K in keyof T]: string }) {
   registered.push({ tr, en });
-  return (key: keyof T & string, vars?: Vars): string => {
-    const table: Record<string, string> = current === "tr" ? tr : en;
-    const pick = (k: string): string | undefined =>
+  return (key: keyof T & string, vars?: Vars, count?: Count): string => {
+    const n = count?.n ?? (typeof vars?.n === "number" ? vars.n : undefined);
+    const oneKey = count?.one ?? `${key}#one`;
+    const at = (table: Record<string, string>, k: string): string | undefined =>
       (platform === "macos" ? table[`${k}@mac`] : platform === "linux" ? table[`${k}@linux`] : undefined) ?? table[k];
-    const one = vars?.n === 1 ? pick(`${key}#one`) : undefined;
-    return fill(one ?? pick(key) ?? tr[key] ?? key, vars);
+    if (!builtIn(current)) {
+      const said = translate(at(en, key) ?? key, key, n === undefined ? undefined : at(en, oneKey), n);
+      if (said !== undefined) return fill(said, vars);
+    }
+    const table: Record<string, string> = current === "tr" ? tr : en;
+    return fill((n === 1 ? at(table, oneKey) : undefined) ?? at(table, key) ?? tr[key] ?? key, vars);
   };
 }
 
 /** Locale tag for Intl (dates, numbers). */
 export function locale(): string {
-  return current === "tr" ? "tr-TR" : "en-US";
+  return current === "tr" ? "tr-TR" : current === "en" ? "en-US" : current;
 }
 
 // Numbers shown to the user follow the UI language: "2,4" and "%51" in
@@ -132,9 +265,4 @@ export function fmtPct(part: number, total: number): string {
 /** A percentage given out of 100, whole: "%38" / "38%". */
 export function fmtPercent(p: number): string {
   return new Intl.NumberFormat(locale(), { style: "percent", maximumFractionDigits: 0 }).format(Math.round(p) / 100);
-}
-
-/** "1 session" / "3 sessions" — Turkish never inflects the noun after a number. */
-export function plural(n: number, one: string, other: string): string {
-  return current === "tr" || n === 1 ? one : other;
 }

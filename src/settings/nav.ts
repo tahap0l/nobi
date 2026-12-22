@@ -2,6 +2,7 @@
 // for a re-render or jump elsewhere without importing the shell.
 
 import type { AgentProvider } from "../core/bridge";
+import type { Lang } from "../i18n/core";
 import type { IconName } from "./icons";
 
 export type TabId = "genel" | "claude" | "chatgpt" | "ajanlar" | "prompts" | "guvenlik" | "kurallar" | "bildirimler" | "gecmis" | "hakkinda";
@@ -40,7 +41,7 @@ export interface Tab {
 export const app = {
   version: "",
   hookPath: "",
-  systemLang: "en" as "tr" | "en",
+  systemLang: "en" as Lang,
   hooksLost: false,
   /** Codex and Cursor connections the move from Nöbetçi took out (agent-state.ts `lostInMove`). */
   agentsLost: [] as AgentProvider[],

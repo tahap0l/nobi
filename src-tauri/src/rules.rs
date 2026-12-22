@@ -31,7 +31,7 @@ use regex::{Regex, RegexBuilder};
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::i18n::{is_tr, pick};
+use crate::i18n::{pick, say};
 use crate::risk::{self, Assessment, Kind, Level};
 use crate::settings::{ProjectPolicy, Settings, UserRule};
 
@@ -993,15 +993,12 @@ fn judge(
                     rule.message.clone()
                 };
                 if let Some(earlier) = passed.map(rule_name) {
-                    let why = if is_tr() {
-                        format!(
-                            "\"{earlier}\" kuralı isteğin yazıldığı hâliyle değil, yalnızca bir yolun gittiği yerle eşleşti; aşağıdaki \"{name}\" reddetme kuralı geçerli."
-                        )
-                    } else {
-                        format!(
-                            "Rule \"{earlier}\" matched only where a path leads, not the request as written, so the deny rule \"{name}\" further down applies."
-                        )
-                    };
+                    let why = say!(
+                        "Rule \"{earlier}\" matched only where a path leads, not the request as written, so the deny rule \"{name}\" further down applies.",
+                        "\"{earlier}\" kuralı isteğin yazıldığı hâliyle değil, yalnızca bir yolun gittiği yerle eşleşti; aşağıdaki \"{name}\" reddetme kuralı geçerli.",
+                        earlier = earlier,
+                        name = name
+                    );
                     note = Some(match note {
                         Some(strict) => format!("{strict} {why}"),
                         None => why,
@@ -1016,39 +1013,33 @@ fn judge(
                 // Which of `may_auto_allow`'s reasons it was: the level, the
                 // ceiling switched off, or a request Nobi always asks about.
                 let why = if engine_level >= Level::High || cap.is_some_and(|c| a.level > c) {
-                    let level = level_name(a.level);
-                    if is_tr() {
-                        format!("\"{name}\" kuralı izin vermek istedi ama risk {level} — onayın gerekiyor.")
-                    } else {
-                        format!(
-                            "Rule \"{name}\" wanted to allow this, but the risk is {level} — your approval is needed."
-                        )
-                    }
+                    say!(
+                        "Rule \"{name}\" wanted to allow this, but the risk is {level} — your approval is needed.",
+                        "\"{name}\" kuralı izin vermek istedi ama risk {level} — onayın gerekiyor.",
+                        name = name,
+                        level = level_name(a.level)
+                    )
                 } else if cap.is_none() {
-                    if is_tr() {
-                        format!(
-                            "\"{name}\" kuralı izin vermek istedi ama otomatik onaylar kapalı (Ayarlar → Güvenlik) — onayın gerekiyor."
-                        )
-                    } else {
-                        format!(
-                            "Rule \"{name}\" wanted to allow this, but automatic approvals are off (Settings → Safety) — your approval is needed."
-                        )
-                    }
-                } else if is_tr() {
-                    format!("\"{name}\" kuralı izin vermek istedi ama istek tanınmıyor ya da eksik; Nobi bunu her zaman sana sorar.")
+                    say!(
+                        "Rule \"{name}\" wanted to allow this, but automatic approvals are off (Settings → Safety) — your approval is needed.",
+                        "\"{name}\" kuralı izin vermek istedi ama otomatik onaylar kapalı (Ayarlar → Güvenlik) — onayın gerekiyor.",
+                        name = name
+                    )
                 } else {
-                    format!(
-                        "Rule \"{name}\" wanted to allow this, but the request is unrecognized or incomplete, so Nobi always asks you."
+                    say!(
+                        "Rule \"{name}\" wanted to allow this, but the request is unrecognized or incomplete, so Nobi always asks you.",
+                        "\"{name}\" kuralı izin vermek istedi ama istek tanınmıyor ya da eksik; Nobi bunu her zaman sana sorar.",
+                        name = name
                     )
                 };
                 return verdict(Outcome::Ask, None, Some(name), Some(why), None, a);
             }
             "ask" => {
-                let why = if is_tr() {
-                    format!("\"{name}\" kuralı her seferinde sormayı istiyor.")
-                } else {
-                    format!("Rule \"{name}\" asks every time.")
-                };
+                let why = say!(
+                    "Rule \"{name}\" asks every time.",
+                    "\"{name}\" kuralı her seferinde sormayı istiyor.",
+                    name = name
+                );
                 // No grant is ever looked at past an always-ask rule: the card
                 // doesn't offer one that could never take effect.
                 let mut e = verdict(Outcome::Ask, None, Some(name), Some(why), None, a);
@@ -1062,12 +1053,12 @@ fn judge(
                     let set = if a.level == Level::Critical && wanted < Level::High { Level::High } else { wanted };
                     rescored_by = Some(name.clone());
                     if set != a.level {
-                        let level = level_name(set);
-                        note = Some(if is_tr() {
-                            format!("\"{name}\" kuralı riski {level} yaptı.")
-                        } else {
-                            format!("Rule \"{name}\" set the risk to {level}.")
-                        });
+                        note = Some(say!(
+                            "Rule \"{name}\" set the risk to {level}.",
+                            "\"{name}\" kuralı riski {level} yaptı.",
+                            name = name,
+                            level = level_name(set)
+                        ));
                         a.level = set;
                     }
                 }

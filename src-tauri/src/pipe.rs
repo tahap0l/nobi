@@ -46,7 +46,7 @@ use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::sync::{mpsc, Semaphore};
 
 use crate::audit::{self, Entry, Log};
-use crate::i18n::{is_tr, pick};
+use crate::i18n::{both, fill, pick, say, told, Both};
 use crate::inputguard;
 use crate::island::WINDOW_LABEL;
 use crate::log;
@@ -473,17 +473,15 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         pipe.close().await;
         entry.decision = "none".into();
         entry.by = host.into();
-        let (who_en, who_tr) = who_asks(&agent, host);
+        let who = told(who_asks(&agent, host));
         entry.message = if truncated {
-            if is_tr() {
-                format!("Aktarıcı kesti: kesilmiş soru ya da plan burada cevaplanmaz, {who_tr}.")
-            } else {
-                format!("Cut by the relay: a cut question or plan is never answered here, so {who_en}.")
-            }
-        } else if is_tr() {
-            format!("Adada soru ve plan kapalı, {who_tr}.")
+            say!(
+                "Cut by the relay: a cut question or plan is never answered here, so {who}.",
+                "Aktarıcı kesti: kesilmiş soru ya da plan burada cevaplanmaz, {who}.",
+                who = who
+            )
         } else {
-            format!("Questions and plans on the island are off, so {who_en}.")
+            say!("Questions and plans on the island are off, so {who}.", "Adada soru ve plan kapalı, {who}.", who = who)
         };
         record(&app, &settings, entry);
         return;
@@ -717,11 +715,11 @@ const ELSEWHERE_EVENT: &str = "PermissionElsewhere";
 
 /// The history's word on a request left to an agent Nobi only shows.
 fn left_to_agent_note(agent: &str) -> String {
-    if is_tr() {
-        format!("{agent} ajanına bırakıldı: Nobi yalnızca oturumlarını gösterir, isteklerini cevaplamaz.")
-    } else {
-        format!("Left to {agent}: Nobi only shows its sessions and never answers its requests.")
-    }
+    say!(
+        "Left to {agent}: Nobi only shows its sessions and never answers its requests.",
+        "{agent} ajanına bırakıldı: Nobi yalnızca oturumlarını gösterir, isteklerini cevaplamaz.",
+        agent = agent
+    )
 }
 
 /// What takes over a request nobody here decides, for the history: Cursor's
@@ -750,12 +748,12 @@ fn taken_by(reason: &'static str, host: &'static str) -> &'static str {
 }
 
 /// Who asked instead of Nobi, for a history message: English, Turkish.
-fn who_asks(agent: &str, host: &str) -> (&'static str, &'static str) {
+fn who_asks(agent: &str, host: &str) -> Both {
     match (agent, host) {
-        ("Cursor", _) => ("Cursor asked the user itself", "Cursor kullanıcıya kendisi sordu"),
-        (_, "app") => ("the Claude app asked", "Claude uygulaması sordu"),
-        ("Codex", _) => ("Codex asked in the terminal", "Codex terminalde sordu"),
-        _ => ("Claude Code asked in the terminal", "Claude Code terminalde sordu"),
+        ("Cursor", _) => both("Cursor asked the user itself", "Cursor kullanıcıya kendisi sordu"),
+        (_, "app") => both("the Claude app asked", "Claude uygulaması sordu"),
+        ("Codex", _) => both("Codex asked in the terminal", "Codex terminalde sordu"),
+        _ => both("Claude Code asked in the terminal", "Claude Code terminalde sordu"),
     }
 }
 
@@ -773,29 +771,29 @@ async fn deliver<C: Conn>(pipe: &mut C, reply: &impl std::fmt::Display) -> bool 
 /// a Turkish suffix follows the name's vowels ("Cursor'a", "Codex'e",
 /// "Claude Code'a"), so none is ever added to a name. The Claude desktop app
 /// runs Claude Code.
-fn undelivered_text(agent: &str, allowed: bool) -> (&'static str, &'static str) {
+fn undelivered_text(agent: &str, allowed: bool) -> Both {
     match (agent, allowed) {
-        ("Cursor", true) => (
+        ("Cursor", true) => both(
             "Allowed through Nobi, but the request had already ended: Cursor never got the answer.",
             "Nobi üzerinden izin verildi, ama istek çoktan bitmişti: cevap Cursor'a ulaşmadı.",
         ),
-        ("Cursor", false) => (
+        ("Cursor", false) => both(
             "Denied through Nobi, but the request had already ended: Cursor never got the answer.",
             "Nobi üzerinden reddedildi, ama istek çoktan bitmişti: cevap Cursor'a ulaşmadı.",
         ),
-        ("Codex", true) => (
+        ("Codex", true) => both(
             "Allowed through Nobi, but the request had already ended: Codex never got the answer.",
             "Nobi üzerinden izin verildi, ama istek çoktan bitmişti: cevap Codex'e ulaşmadı.",
         ),
-        ("Codex", false) => (
+        ("Codex", false) => both(
             "Denied through Nobi, but the request had already ended: Codex never got the answer.",
             "Nobi üzerinden reddedildi, ama istek çoktan bitmişti: cevap Codex'e ulaşmadı.",
         ),
-        (_, true) => (
+        (_, true) => both(
             "Allowed through Nobi, but the request had already ended: Claude Code never got the answer.",
             "Nobi üzerinden izin verildi, ama istek çoktan bitmişti: cevap Claude Code'a ulaşmadı.",
         ),
-        (_, false) => (
+        (_, false) => both(
             "Denied through Nobi, but the request had already ended: Claude Code never got the answer.",
             "Nobi üzerinden reddedildi, ama istek çoktan bitmişti: cevap Claude Code'a ulaşmadı.",
         ),
@@ -805,10 +803,9 @@ fn undelivered_text(agent: &str, allowed: bool) -> (&'static str, &'static str) 
 /// The history says what happened — an answer nobody received — rather than
 /// claiming a decision the agent never got.
 fn undelivered(entry: &mut Entry, decision: &str, agent: &str) {
-    let (en, tr) = undelivered_text(agent, decision == "allow");
-    let what = pick(en, tr);
+    let what = told(undelivered_text(agent, decision == "allow"));
     // A reason the user gave is kept; the stock one says nothing new.
-    let stock = [DEFAULT_DENY.0, DEFAULT_DENY.1];
+    let stock = [DEFAULT_DENY.0, DEFAULT_DENY.1, told(DEFAULT_DENY)];
     entry.message = if entry.message.is_empty() || stock.contains(&entry.message.as_str()) {
         what.to_string()
     } else {
@@ -819,7 +816,7 @@ fn undelivered(entry: &mut Entry, decision: &str, agent: &str) {
 }
 
 /// What Claude is told when the user denies without a reason: English, Turkish.
-const DEFAULT_DENY: (&str, &str) = ("The user denied this through Nobi.", "Kullanıcı Nobi üzerinden reddetti.");
+const DEFAULT_DENY: Both = both("The user denied this through Nobi.", "Kullanıcı Nobi üzerinden reddetti.");
 
 /// The relay's mark on a permission request it could not read
 /// (`unreadable_frame` in hook/src/main.rs): only where it came from is known.
@@ -835,29 +832,31 @@ fn unreadable(app: &AppHandle, payload: &Value) {
     if str_of(payload, "hook_event_name") != "PermissionRequest" {
         return;
     }
-    let entry =
-        unseen_entry(&field, ("Unreadable: Nobi couldn't read this request", "Okunamadı: Nobi bu isteği okuyamadığı"));
+    let entry = unseen_entry(&field, NOT_READ);
     let settings = app.state::<Shared>().settings.lock().unwrap().clone();
     record(app, &settings, entry);
 }
 
+/// Why Nobi never saw a request whole, and who asked instead.
+const NOT_READ: Both =
+    both("Unreadable: Nobi couldn't read this request, so {who}.", "Okunamadı: Nobi bu isteği okuyamadığı için {who}.");
+const NOT_WHOLE: Both = both(
+    "Over 1 MiB: too large for Nobi to show whole, so {who}.",
+    "1 MiB'tan büyük: Nobi tamamını gösteremeyeceği için {who}.",
+);
+
 /// The history entry for a permission request Nobi never saw whole: where it
-/// came from, the tool, and who asked instead — `why` (English, Turkish) is
-/// the start of the sentence that says so ("…, so Claude Code asked in the
-/// terminal", "… için Claude Code terminalde sordu"). Never scored, and
-/// never shown: what a cut request gets.
-fn unseen_entry(field: &dyn Fn(&str) -> String, why: (&str, &str)) -> Entry {
+/// came from, the tool, and `why`. Never scored, and never shown: what a cut
+/// request gets.
+fn unseen_entry(field: &dyn Fn(&str) -> String, why: Both) -> Entry {
     let cwd = field("cwd");
     let agent = field("agent_name");
     let host = host_of(&agent, &field("entrypoint"));
-    let (who_en, who_tr) = who_asks(&agent, host);
     let shown_only = field("nobi_agent");
     let (by, message) = if !shown_only.is_empty() {
         ("agent", left_to_agent_note(&shown_only))
-    } else if is_tr() {
-        (host, format!("{} için {who_tr}.", why.1))
     } else {
-        (host, format!("{}, so {who_en}.", why.0))
+        (host, fill(told(why), &[("who", &told(who_asks(&agent, host)))]))
     };
     Entry {
         ts: audit::now_ms(),
@@ -893,10 +892,7 @@ fn too_long(app: &AppHandle, start: &[u8]) {
     if event != "PermissionRequest" {
         return;
     }
-    let entry = unseen_entry(
-        &field,
-        ("Over 1 MiB: too large for Nobi to show whole", "1 MiB'tan büyük: Nobi tamamını gösteremeyeceği"),
-    );
+    let entry = unseen_entry(&field, NOT_WHOLE);
     let settings = app.state::<Shared>().settings.lock().unwrap().clone();
     record(app, &settings, entry);
 }
@@ -1444,7 +1440,7 @@ pub fn answer(app: &AppHandle, request_id: &str, c: Choice) -> Result<(), String
             .message
             .map(str::trim)
             .filter(|m| !m.is_empty())
-            .unwrap_or(pick(DEFAULT_DENY.0, DEFAULT_DENY.1))
+            .unwrap_or(told(DEFAULT_DENY))
             .chars()
             .take(500)
             .collect::<String>();
@@ -1490,7 +1486,7 @@ pub fn answer_from_phone(app: &AppHandle, request_id: &str, allow: bool) -> Resu
     let (reply, message) = if decision == "allow" {
         (json!({ "behavior": "allow" }), String::new())
     } else {
-        let message = pick(DEFAULT_DENY.0, DEFAULT_DENY.1).to_string();
+        let message = told(DEFAULT_DENY).to_string();
         (deny_reply(&message, false), message)
     };
     // Said first: the agent's next event must not reach the island before this.
@@ -1511,11 +1507,11 @@ fn can_stop(agent: &str) -> bool {
 
 /// The history's note when an agent was only denied, not stopped.
 fn not_stopped(agent: &str) -> String {
-    if is_tr() {
-        format!("{agent} hook'u üzerinden durdurulamıyor, yalnızca reddedildi")
-    } else {
-        format!("{agent} can't be stopped through its hook, so it was only denied")
-    }
+    say!(
+        "{agent} can't be stopped through its hook, so it was only denied",
+        "{agent} hook'u üzerinden durdurulamıyor, yalnızca reddedildi",
+        agent = agent
+    )
 }
 
 /// The line for a denial. A plain Deny — a person's, a rule's, a plan sent back
@@ -1869,8 +1865,7 @@ mod tests {
             UNREADABLE: true,
         });
         let field = |key: &str| str_of(&frame, key).to_string();
-        let why = ("Unreadable: Nobi couldn't read this request", "Okunamadı: Nobi bu isteği okuyamadığı");
-        let e = unseen_entry(&field, why);
+        let e = unseen_entry(&field, NOT_READ);
         assert_eq!((e.session.as_str(), e.cwd.as_str(), e.tool.as_str()), ("s1", "/home/dev/app", "Bash"));
         assert_eq!((e.level.as_str(), e.decision.as_str(), e.by.as_str()), ("high", "none", "app"));
         assert!(e.target.is_empty(), "nothing of what was asked");
@@ -1884,7 +1879,7 @@ mod tests {
         assert_eq!(UNREADABLE, "nobi_unreadable");
         // A tool Nobi only shows keeps its own wording.
         let shown = json!({ "hook_event_name": "PermissionRequest", "session_id": "s", "nobi_agent": "aider" });
-        let e = unseen_entry(&|key: &str| str_of(&shown, key).to_string(), why);
+        let e = unseen_entry(&|key: &str| str_of(&shown, key).to_string(), NOT_READ);
         assert_eq!(e.by, "agent");
         assert!(e.message.contains("aider"), "{}", e.message);
     }
