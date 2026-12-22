@@ -154,6 +154,7 @@ yanked.
   `app-icon` and `installer-art` (the icons and the installers' pictures, which
   `scripts/gen-icons.mjs` and `scripts/installer-art.mjs` read from the page). `&theme=wolf` (or any other
   mascot) picks the mascot, `&media=1` fills the media card (`&media=art` with artwork),
+  `&tone=day` or `night` picks the tone (otherwise the browser's own light or dark does),
   `&holdApprovals=0` shows the cards as on Linux (HIGH and CRITICAL handed to the terminal instead
   of held), and `&still=1` holds the scene still for screenshots.
 - `/settings.html?tab=kurallar` opens Settings with mock data. Tabs: `genel`, `claude`, `chatgpt`,
@@ -204,10 +205,11 @@ socket (the relay's same-user check refuses it there), so run these from a norma
 ### Screenshots
 
 `npm run screenshots` drives headless Microsoft Edge against a running dev server and writes every
-README image in English and Turkish into `docs/media/en/` and `docs/media/tr/`, and those the
-website shows into `website/public/shots/` as WebP. On macOS and Linux, point `NOBI_EDGE` at Edge,
-Chrome or Chromium. Text is set in the system font, so regenerate every image on the same system to
-keep them alike. They come out 1440 pixels wide, twice what the README shows them at.
+README image, in English and Turkish, by night and by day, into `docs/media/en/` and
+`docs/media/tr/` (`critical.webp` and `critical-day.webp`), and those the website shows into
+`website/public/shots/` too. The README and the website show the one that fits the reader's own
+light or dark. On macOS and Linux, point `NOBI_EDGE` at Edge, Chrome or Chromium. They come out 1520
+pixels wide, twice what the README shows them at.
 
 Each image is taken once its page is ready, not after a fixed time: the script talks to the browser
 through its DevTools pipe (`--remote-debugging-pipe`, no extra packages), waits for the load event,
@@ -220,14 +222,14 @@ loaded and stops 3.5 s later, `Math.random` is seeded, and the text caret is hid
 ```powershell
 npm run dev                                  # terminal 1
 npm run screenshots                          # terminal 2: every README image
-node scripts/screenshots.mjs tr critical     # just some languages and images
+node scripts/screenshots.mjs tr day critical # just some languages, tones and images
 node scripts/screenshots.mjs social          # the website's link preview, website/public/social.jpg
 ```
 
 Set `NOBI_URL` if your dev server isn't on `http://127.0.0.1:1420`, `NOBI_EDGE` if Edge
 isn't in its usual place, and `NOBI_OUT` to write somewhere other than `docs/media`. Pair
-images of the same shape in the README (the island views are 720×460, the dashboard views 16:9),
-and describe in the alt text what is actually in the frame.
+images of the same shape in the README, put the day's picture in a `<source>` for
+`prefers-color-scheme: light`, and describe in the alt text what is actually in the frame.
 
 ## Where things live
 
@@ -294,7 +296,8 @@ src/
   core/                app state, the bridge to Rust, synthesised sounds, circles.ts (an agent going in circles)
   i18n/                i18n core and the island's strings
   settings/            the settings window, its tabs, strings and mock data
-website/               the website (GitHub Pages)
+website/               the website (GitHub Pages): plain pages, styles and scripts; its colours, letters
+                       and mascots come from src/ when it is built (vite.config.ts)
 dev/                   a page for drawing mascots (see below)
 scripts/               packaging, icons, screenshots, the license list, the invisible-character check
 ```
@@ -310,9 +313,10 @@ same springs, moods, reactions and things to hold.
 2. Give it a name and its panel and accent colors in `src/core/mascot-theme.ts`, and its id in
    `MASCOT_THEMES` in `src-tauri/src/settings.rs`. `npm run test:ts` checks that text stays readable
    on its colors.
-3. Give it its shades for the island's cards (`.island-widgets[data-mascot-theme=…]` in
-   `src/style.css`), a line about it (`genel.trait.…` in `src/settings/i18n.ts`), a pose for
-   `?demo=mascots` (`src/demo.ts`) and its tints for the website (`website/public/home-themes.css`).
+3. Give it a line about it (`genel.trait.…` in `src/settings/i18n.ts`), a voice
+   (`src/core/voice.ts`), tricks of its own (`src/baykus/tricks.ts`) and a pose for
+   `?demo=mascots` (`src/demo.ts`). The colours of the island, the settings and the website follow
+   from its accent, by day and by night.
 4. Look at it from 16 px in a session row up to the stage in Settings, turned away (three quick
    clicks make it dizzy), asleep, and at a high risk. `npx vite --config dev/vite.preview.config.mjs`
    serves a page with every mood at three sizes, slow motion and a timer for the drawing at

@@ -15,6 +15,8 @@ export interface EmbeddedMascot {
   emote(emote: OwlEmote): void;
   wave(): void;
   poke(): void;
+  /** One of the things only this mascot does (tricks.ts). */
+  trick(): void;
   destroy(): void;
 }
 
@@ -146,6 +148,10 @@ export function mountMascot(host: HTMLElement, theme: MascotTheme = "owl"): Embe
     },
     poke() {
       engine.poke();
+      refresh();
+    },
+    trick() {
+      engine.play("own");
       refresh();
     },
     destroy() {

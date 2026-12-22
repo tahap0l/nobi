@@ -149,8 +149,8 @@ settings from the app.
 
 The website (<https://tahap0l.github.io/nobi/>) is published on GitHub Pages: GitHub serves the
 pages and keeps its own record of visits (IP addresses included) under GitHub's privacy statement.
-The site has no cookies, analytics or ads. It remembers the language and mascot you pick in your
-browser only. The live demo runs entirely in your browser and sends nothing anywhere.
+The site has no cookies, analytics or ads. It remembers the language, the mascot and the day or
+night look you pick in your browser only. The live demo runs entirely in your browser and sends nothing anywhere.
 
 ## Changes and contact
 
@@ -308,8 +308,8 @@ silinen dosyalardan saklananları ve ayarlarını uygulama içinden yönetirsin.
 
 Web sitesi (<https://tahap0l.github.io/nobi/>) GitHub Pages'te yayınlanır: sayfaları GitHub sunar
 ve ziyaretlerin kaydını (IP adresi dahil) GitHub'ın gizlilik bildirimine göre tutar. Sitede çerez,
-analiz ya da reklam yok. Seçtiğin dili ve maskotu yalnızca tarayıcında hatırlar. Canlı demo tamamen
-tarayıcında çalışır ve hiçbir yere bir şey göndermez.
+analiz ya da reklam yok. Seçtiğin dili, maskotu ve gündüz ya da gece görünümünü yalnızca
+tarayıcında hatırlar. Canlı demo tamamen tarayıcında çalışır ve hiçbir yere bir şey göndermez.
 
 ## Değişiklikler ve iletişim
 

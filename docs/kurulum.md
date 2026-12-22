@@ -377,8 +377,8 @@ olur:
    yanıtlamanı bekler.
 
 <p align="center">
-  <img src="media/tr/update.png" width="360" alt="Ada, düğmelerinin yanında küçük bir düğmeyle: 5.0.0, Güncelle">
-  <img src="media/tr/settings-update.png" width="360" alt="Ayarlar → Hakkında: yeni bir sürüm çıkmış; Şimdi güncelle, Güncellemeleri denetle ve Yenilikleri gör düğmeleri">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/update-day.webp"><img src="media/tr/update.webp" width="360" alt="Ada, düğmelerinin yanında küçük bir düğmeyle: 5.0.0, Güncelle"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/tr/settings-update-day.webp"><img src="media/tr/settings-update.webp" width="360" alt="Ayarlar → Hakkında: yeni bir sürüm çıkmış; Şimdi güncelle, Güncellemeleri denetle ve Yenilikleri gör düğmeleri"></picture>
 </p>
 
 Bu tıklama olmadan hiçbir şey indirilmez ya da kurulmaz. Nobi kendini değiştiremiyorsa (örneğin

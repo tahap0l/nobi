@@ -2189,12 +2189,12 @@ function buildApproval(actions: ViewActions): ViewHost {
     denyMore.title = more;
     denyMore.setAttribute("aria-label", more);
     // Where the island cannot allow it, the hand-off is the way to approve
-    // it: the first, primary button, with the reason above it — and no Allow.
+    // it: a full button with the reason above it, and no Allow. Refusing stays
+    // the one that stands out, as on every risky request (style.css).
     shownHolds = State.holdApprovals;
     const handOffOnly = terminalOnly(a);
     terminalNote.hidden = !handOffOnly;
     if (handOffOnly) terminalText.textContent = placed("ap.terminalOnly", place);
-    termBtn.classList.toggle("btn-primary", handOffOnly);
     termBtn.classList.toggle("btn-ghost", !handOffOnly);
     // The next request comes in with a short fade, so the hand-over is seen.
     if (handOver) {

@@ -17,6 +17,7 @@
 import { Ease, Spring, clamp, lerp, seg } from "../core/anim";
 import type { MascotTheme } from "../core/mascot-theme";
 import { CAST, type Character, type Palette } from "./cast";
+import { signColors } from "./ground";
 import { book, glasses, globe, headphones, helpers, laptop, magnifier, type Activity } from "./props";
 import { Stage, type Glow } from "./stage";
 import { EVERYONE, OWN, type Kicks, type Moves, type Trick } from "./tricks";
@@ -42,23 +43,6 @@ export type OwlMood =
 export type OwlEmote = "happy" | "love" | "annoyed" | "surprised" | "hoot" | "approve" | "deny";
 
 const TAU = Math.PI * 2;
-
-// ── Effects palette (each mascot's own is beside its drawing) ──────────────
-
-const FX = {
-  z: "#B9C5FF",
-  bang: "#FF4F5C",
-  question: "#F6F1E6",
-  dots: "#C6B4FF",
-  sweat: "#8BCBFF",
-  star: "#FFD65A",
-  heart: "#FF6B8E",
-  sound: "#FFE9C8",
-  ok: "#3DDC84",
-  no: "#FF5A67",
-  ink: "#FFFFFF",
-  huff: "#E8ECF4",
-} as const;
 
 /** The light each mood throws on the mascot's edges, and how strong it is. */
 const LIGHT: Record<OwlMood, readonly [color: string, a: number, tint?: number]> = {
@@ -1179,7 +1163,7 @@ export class OwlEngine {
       out.a *= 1 - 2 * k;
       this.stage.tint *= 1 - 2 * k;
     } else {
-      out.color = e === "approve" ? FX.ok : FX.no;
+      out.color = signColors()[e === "approve" ? "ok" : "no"];
       out.a = 2 * k - 1;
       this.stage.tint = 0.7 * out.a;
     }
@@ -1767,6 +1751,7 @@ export class OwlEngine {
   // ── Particles ───────────────────────────────────────────────────────────
 
   private drawParticles(ctx: CanvasRenderingContext2D, s: number, hUnits: number, d1: number): void {
+    const FX = signColors();
     const W = this.moodW;
     const t = this.t;
     const still = this.fStill;
@@ -1910,6 +1895,7 @@ export class OwlEngine {
   private drawEmoteFx(
     ctx: CanvasRenderingContext2D, e: OwlEmote, u: number, alpha: number, k: number, lw: number, d1: number,
   ): void {
+    const FX = signColors();
     const still = this.fStill;
     if (e === "love") {
       for (let i = 0; i < 3; i++) {
@@ -1952,6 +1938,7 @@ export class OwlEngine {
   private drawApproveFx(
     ctx: CanvasRenderingContext2D, u: number, alpha: number, k: number, lw: number, d1: number,
   ): void {
+    const FX = signColors();
     const still = this.fStill;
     const fade = alpha * (1 - seg(u, APPROVE_DUR - 0.45, APPROVE_DUR)) * (still ? seg(u, 0, 0.15) : 1);
     const pop = still ? 1 : u < 0.32 ? Ease.back(seg(u, 0, 0.32)) : 1;
@@ -2007,6 +1994,7 @@ export class OwlEngine {
 
   /** A red badge with a cross that shakes along with the head, and huffs of steam. */
   private drawDenyFx(ctx: CanvasRenderingContext2D, u: number, alpha: number, k: number, lw: number, d1: number): void {
+    const FX = signColors();
     const still = this.fStill;
     const fade = alpha * (1 - seg(u, DENY_DUR - 0.4, DENY_DUR)) * (still ? seg(u, 0, 0.15) : 1);
     const pop = still ? 1 : u < 0.28 ? Ease.back(seg(u, 0, 0.28)) : 1;

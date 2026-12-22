@@ -373,8 +373,8 @@ this:
    island, it waits for your answer first.
 
 <p align="center">
-  <img src="media/en/update.png" width="360" alt="The island with a small button beside its controls: 5.0.0, Update">
-  <img src="media/en/settings-update.png" width="360" alt="Settings → About: a newer version is out, with the buttons Update now, Check for updates and See what's new">
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/update-day.webp"><img src="media/en/update.webp" width="360" alt="The island with a small button beside its controls: 5.0.0, Update"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="media/en/settings-update-day.webp"><img src="media/en/settings-update.webp" width="360" alt="Settings → About: a newer version is out, with the buttons Update now, Check for updates and See what's new"></picture>
 </p>
 
 Nothing is downloaded or installed without that click. Where Nobi can't replace itself (you built it

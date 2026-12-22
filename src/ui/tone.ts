@@ -2,6 +2,7 @@
 // (`src/tones.css` holds the colours). It follows the system unless the user
 // wants otherwise: by the clock, or always one of the two.
 
+import { standOn } from "../baykus/ground";
 import type { MascotTheme } from "../core/mascot-theme";
 import { applyMascotPalette } from "../core/mascot-theme";
 
@@ -74,6 +75,7 @@ function put(): void {
   timer = choice === "clock" ? window.setTimeout(put, Math.min(untilTurn(now), 3_600_000)) : null;
   document.documentElement.dataset.tone = next;
   applyMascotPalette(theme, next);
+  standOn(next === "day" ? "light" : "dark");
   if (next === current) return;
   current = next;
   for (const fn of listeners) fn(next);

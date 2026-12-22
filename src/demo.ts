@@ -8,7 +8,7 @@
 import { OwlEngine, type Activity, type OwlEmote, type OwlMood } from "./baykus/owl";
 import { Bridge, type KeptNote, type RiskAssessment, type RiskFinding } from "./core/bridge";
 import { MASCOT_THEMES, type MascotTheme } from "./core/mascot-theme";
-import { dress, onTone, tone, TONES, type ToneChoice } from "./ui/tone";
+import { dress, onTone, tone, TONES, type Tone, type ToneChoice } from "./ui/tone";
 import { lastWeek, weekId } from "./core/recap";
 import { State } from "./core/state";
 import { getLang, type Lang } from "./i18n/core";
@@ -458,7 +458,7 @@ interface Pose {
  */
 function lineup(columns: number, poses: readonly Pose[]) {
   const dpr = window.devicePixelRatio || 1;
-  const column = Math.floor(700 / columns);
+  const column = Math.floor(740 / columns);
   const size = Math.round(column / 1.16);
   // Drawn wider than its column and taller than its row, so that nothing a
   // mascot spreads (a tail, wings, sparks) ends in a straight edge.
@@ -467,8 +467,8 @@ function lineup(columns: number, poses: readonly Pose[]) {
   const grid = h("div", {
     style:
       `position:fixed;inset:0;z-index:9999;display:grid;grid-template-columns:repeat(${columns},${column}px);` +
-      "justify-content:center;align-content:space-evenly;background:#0b0c11;" +
-      "font:600 12px/1.2 system-ui,sans-serif;color:rgba(242,242,244,.72)",
+      "justify-content:center;align-content:space-evenly;background:var(--panel);" +
+      "font:500 12.5px/1.2 var(--sans);color:var(--muted)",
   });
   for (const pose of poses) {
     const engine = new OwlEngine(11);
@@ -487,7 +487,7 @@ function lineup(columns: number, poses: readonly Pose[]) {
     const canvas = h("canvas", {
       width: Math.round(width * dpr),
       height: Math.round(height * dpr),
-      style: `width:${width}px;height:${height}px;margin:${-Math.round(size * 0.36)}px ${(column - width) / 2}px 3px`,
+      style: `width:${width}px;height:${height}px;margin:${-Math.round(size * 0.36)}px ${(column - width) / 2}px ${-Math.round(size * 0.2)}px`,
     });
     const ctx = canvas.getContext("2d");
     if (ctx) {
@@ -557,15 +557,13 @@ function reactionLineup() {
 
 /** One request in four of the languages, each in an island of its own (the README's picture of them). */
 function languageSheet() {
-  const sheet = h("div", {
-    style:
-      "position:fixed;inset:0;z-index:9999;display:grid;grid-template-columns:repeat(2,720px);justify-content:center;" +
-      "align-content:center;background:linear-gradient(180deg, #2b3140, #1b1f29)",
-  });
-  const cast: [Lang, MascotTheme][] = [["de", "fox"], ["ja", "vancat"], ["pt-BR", "octopus"], ["uk", "penguin"]];
-  for (const [lang, theme] of cast) {
-    const src = `/?demo=critical&still=1&bg=none&lang=${lang}&theme=${theme}`;
-    sheet.append(h("iframe", { src, style: "width:720px;height:365px;border:0" }));
+  const sheet = h("div", { style: "position:fixed;inset:0;z-index:9999;display:grid;grid-template-columns:repeat(2,760px)" });
+  const cast: [Lang, MascotTheme, Tone][] = [
+    ["de", "fox", "night"], ["ja", "vancat", "day"], ["pt-BR", "octopus", "day"], ["uk", "penguin", "night"],
+  ];
+  for (const [lang, theme, tone] of cast) {
+    const src = `/?demo=critical&still=1&lang=${lang}&theme=${theme}&tone=${tone}`;
+    sheet.append(h("iframe", { src, style: "width:760px;height:460px;border:0" }));
   }
   document.body.append(sheet);
 }

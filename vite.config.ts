@@ -10,15 +10,42 @@ const websiteBase = process.env.NOBI_WEBSITE_BASE ?? "/";
 /** The app's mascot engine (src/baykus), bundled for the website's pages. */
 const MASCOT_ENGINE = "mascot-engine.js";
 
+/**
+ * What the website takes from the app as it is, by the name its pages ask for:
+ * the two tones (src/tones.css, less its font imports: the pages name the font
+ * files below in styles.css), the letters, with their licence, and the icon.
+ * Screenshots are WebP files in website/public/shots/, and the link-preview
+ * image is website/public/social.jpg.
+ */
+const font = (family: string, name: string) => resolve(root, `node_modules/@fontsource-variable/${family}/${name}`);
+const FROM_APP: Record<string, () => string | Buffer> = {
+  "tones.css": () => readFileSync(resolve(root, "src/tones.css"), "utf8").replace(/^@import .*\n/gm, ""),
+  "assets/owl.png": () => readFileSync(resolve(root, "src-tauri/icons/128x128.png")),
+  "assets/owl-32.png": () => readFileSync(resolve(root, "src-tauri/icons/32x32.png")),
+  ...Object.fromEntries(["onest", "geologica", "jetbrains-mono"].flatMap((family) => [
+    ...["latin", "latin-ext"].map((set) => [
+      `assets/fonts/${family}-${set}.woff2`, () => readFileSync(font(family, `files/${family}-${set}-wght-normal.woff2`)),
+    ]),
+    [`assets/fonts/${family}-license.txt`, () => readFileSync(font(family, "LICENSE"), "utf8")],
+  ])),
+};
+const MIME: Record<string, string> = { css: "text/css", png: "image/png", woff2: "font/woff2", txt: "text/plain" };
+
 export default defineConfig(process.env.CF_PAGES === "1" ? {
   root: websiteRoot,
+  // Its own, so that the app's dev server can run next to this one.
+  cacheDir: resolve(root, "node_modules/.vite-website"),
   plugins: [{
-    name: "nobi-website-images",
-    // The pages ask for the built file name; in the dev server it is the source.
+    name: "nobi-website",
+    // The dev server has none of the built files: the engine is its source
+    // there, and what comes from the app is read as it is asked for.
     configureServer(server) {
-      server.middlewares.use((req, _res, next) => {
-        if (req.url?.startsWith(`/${MASCOT_ENGINE}`)) req.url = req.url.replace(MASCOT_ENGINE, "mascot-engine.ts");
-        next();
+      server.middlewares.use((req, res, next) => {
+        const name = (req.url ?? "").replace(/^\/|\?.*$/g, "");
+        if (name === MASCOT_ENGINE) req.url = `/${MASCOT_ENGINE.replace(".js", ".ts")}`;
+        if (!Object.hasOwn(FROM_APP, name)) return next();
+        res.setHeader("Content-Type", MIME[name.slice(name.lastIndexOf(".") + 1)]);
+        res.end(FROM_APP[name]());
       });
     },
     generateBundle(_, bundle) {
@@ -30,15 +57,7 @@ export default defineConfig(process.env.CF_PAGES === "1" ? {
         const source = html.replace(/\b(href|src|content)="\/(?!\/)/g, (_, attr) => `${attr}="${websiteBase}`);
         this.emitFile({ type: "asset", fileName: name, source });
       }
-      // Screenshots for the pages are WebP files in website/public/shots/, and
-      // the link-preview image is website/public/social.jpg.
-      const images = {
-        "owl.png": "src-tauri/icons/128x128.png",
-        "owl-32.png": "src-tauri/icons/32x32.png",
-      };
-      for (const [name, path] of Object.entries(images)) {
-        this.emitFile({ type: "asset", fileName: `assets/${name}`, source: readFileSync(resolve(root, path)) });
-      }
+      for (const [fileName, read] of Object.entries(FROM_APP)) this.emitFile({ type: "asset", fileName, source: read() });
     },
     // The live demo is the app's real island, built a second time into
     // dist/island/ with VITE_WEB_DEMO so its browser-only scenarios stay in.

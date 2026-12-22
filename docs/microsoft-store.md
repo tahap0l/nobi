@@ -97,7 +97,8 @@ screens in both languages without overwriting the README images:
 ```powershell
 $env:NOBI_SCALE = "2"
 $env:NOBI_OUT = "store-assets"
-node scripts/screenshots.mjs en tr critical overview session settings-prompts
+$env:NOBI_FORMAT = "png"
+node scripts/screenshots.mjs en tr night critical overview session settings-prompts
 ```
 
 This writes English and Turkish PNGs under `store-assets/`. Confirm they show the actual app

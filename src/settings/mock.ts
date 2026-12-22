@@ -1909,6 +1909,8 @@ export async function createMockApi(): Promise<Api> {
   let settings: Settings = sanitize({
     ...DEFAULT_SETTINGS,
     language: pref,
+    // `?tone=day|night|clock`: otherwise the browser's own light or dark (sanitize drops anything else).
+    tone: (q.get("tone") ?? "system") as Settings["tone"],
     onboarded: q.get("fresh") !== "1",
     phoneApprovals: phoneParam !== null && phoneParam !== "pairing",
     hooksInstalled: true,

@@ -1,11 +1,12 @@
-// The desktop app's mascot engine for the website: the home page's companion and
-// its mascot tile draw the same characters, with the same movements, as the
-// island. Built to /mascot-engine.js (see vite.config.ts); without it the pages
-// show the app's icon, and the mascot tile keeps its picture.
+// The desktop app's mascots for the website: drawn, moved, coloured and voiced
+// by the same code as the island's. Built to /mascot-engine.js (see
+// vite.config.ts); without it the pages keep the still pictures they came with.
 
 import { mountMascot } from "../src/baykus/embed";
+import { standOn } from "../src/baykus/ground";
 import { drawMascot } from "../src/baykus/mascot";
-import { MASCOT_THEMES, type MascotTheme } from "../src/core/mascot-theme";
+import { MASCOT_THEMES, mascotPalette, type MascotTheme } from "../src/core/mascot-theme";
+import { Sound, type SoundName } from "../src/core/sound";
 
 const themes = (Object.keys(MASCOT_THEMES) as MascotTheme[]).map((id) => ({ id, tr: MASCOT_THEMES[id].tr, en: MASCOT_THEMES[id].en }));
 
@@ -23,5 +24,17 @@ function head(theme: MascotTheme, size: number): HTMLCanvasElement {
   return canvas;
 }
 
-const engine = { mount: mountMascot, head, themes };
+/** Says one of the island's cues in a mascot's own voice. Only ever after a click. */
+function say(theme: MascotTheme, cue: SoundName): void {
+  Sound.setVoice(theme);
+  Sound.preview(cue);
+}
+
+/** The colours of the page in a mascot's light, by night or by day; the mascots' own signs follow. */
+function dress(theme: MascotTheme, tone: "day" | "night"): Record<string, string> {
+  standOn(tone === "day" ? "light" : "dark");
+  return mascotPalette(theme, tone);
+}
+
+const engine = { mount: mountMascot, head, themes, dress, say };
 (window as unknown as { NobiEngine: typeof engine }).NobiEngine = engine;
