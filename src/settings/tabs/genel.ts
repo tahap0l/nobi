@@ -3,7 +3,7 @@
 // where the island lives and how long it stays.
 
 import { mountMascot, type EmbeddedMascot } from "../../baykus/embed";
-import { OwlEngine } from "../../baykus/owl";
+import type { Activity, OwlEmote, OwlMood } from "../../baykus/owl";
 import { MASCOT_THEMES, type MascotTheme } from "../../core/mascot-theme";
 import { cityName, WEATHER_CITIES } from "../../core/island-widgets";
 import { getLang } from "../../i18n/core";
@@ -13,12 +13,12 @@ import { h } from "../../ui/dom";
 import { api } from "../api";
 import { cache, ceilingLabel, loadHookStatus } from "../data";
 import { localDayStarts } from "../days";
-import { t, tn } from "../i18n";
+import { t, tn, type MsgKey } from "../i18n";
 import { icon, type IconName } from "../icons";
 import { languagePicker } from "../lang";
+import { mascotPicker } from "../mascot-picker";
 import { app, go, rerender, type Tab, type TabId } from "../nav";
 import { settings, update } from "../store";
-import { applySettingsTheme } from "../theme";
 import { button, card, fmtMinutes, fmtNum, fmtPct, row, segmented, select, slider, toast, toggle } from "../ui";
 import { clockText, noQuietHours } from "./bildirimler";
 
@@ -172,98 +172,50 @@ function stopStage() {
   stage = null;
 }
 
-/** Still portraits drawn by the real engine (no mood ring), cached per theme and pixel ratio. */
-const portraits = new Map<string, HTMLCanvasElement>();
-
-function portrait(theme: MascotTheme): HTMLCanvasElement {
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  const key = `${theme}@${dpr}`;
-  const cached = portraits.get(key);
-  if (cached) return cached;
-  const css = 52;
-  const canvas = h("canvas", { width: Math.round(css * dpr), height: Math.round(css * dpr), "aria-hidden": "true" });
-  const ctx = canvas.getContext("2d");
-  if (ctx) {
-    const engine = new OwlEngine(7);
-    engine.setSkin(theme);
-    // Let the springs settle into the resting pose before the one drawing.
-    for (let i = 0; i < 90; i++) engine.update(1 / 60);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const size = 44;
-    ctx.translate((css - size) / 2, css - size - 1);
-    engine.draw(ctx, size, size);
-  }
-  portraits.set(key, canvas);
-  return canvas;
-}
+/** What the stage plays, one click after another: caption, mood, and what it does or how it reacts. */
+const ACTS: readonly (readonly [caption: MsgKey, mood: OwlMood, extra?: Activity | OwlEmote])[] = [
+  ["genel.stage.read", "working", "read"],
+  ["genel.stage.write", "working", "write"],
+  ["genel.stage.run", "working", "run"],
+  ["genel.stage.search", "working", "search"],
+  ["genel.stage.web", "working", "web"],
+  ["genel.stage.agents", "working", "agents"],
+  ["genel.stage.approval", "approval"],
+  ["genel.stage.danger", "danger"],
+  ["genel.stage.approve", "idle", "approve"],
+  ["genel.stage.deny", "idle", "deny"],
+  ["genel.stage.finished", "finished"],
+];
+let acted = 0;
 
 function appearanceCard(s: Settings): HTMLElement {
   const lang = getLang();
   const themeLabel = t("genel.mascotTheme");
   const live = liveStage(s.mascotTheme);
-  const picker = h("div", { class: "mascot-gallery", role: "radiogroup", "aria-label": themeLabel });
+  const act = h("span", { class: "mascot-stage-act", "aria-live": "polite", text: t("genel.stage.tap") });
+  /** Plays the next thing a mascot does; the caption says what it stands for. */
+  const perform = () => {
+    const mascot = stage?.mascot;
+    if (!mascot) return;
+    const [key, mood, extra] = ACTS[acted++ % ACTS.length];
+    const activity = mood === "working" ? (extra as Activity) : null;
+    mascot.setMood(mood);
+    mascot.setActivity(activity);
+    if (!activity && extra) mascot.emote(extra as OwlEmote);
+    act.textContent = t(key);
+  };
   const name = h("span", { class: "mascot-stage-name", text: MASCOT_THEMES[s.mascotTheme][lang] });
+  const trait = h("span", { class: "mascot-stage-trait", text: t(`genel.trait.${s.mascotTheme}`) });
   const preview = (theme: MascotTheme) => {
     stage?.mascot?.setTheme(theme);
     name.textContent = MASCOT_THEMES[theme][getLang()];
+    trait.textContent = t(`genel.trait.${theme}`);
   };
-  const choices: HTMLButtonElement[] = [];
-  const choose = (theme: MascotTheme) => {
-    if (settings().mascotTheme !== theme) {
-      update((x) => (x.mascotTheme = theme));
-      applySettingsTheme(theme);
-      stage?.mascot?.emote("happy");
-    }
-    for (const c of choices) {
-      const on = c.dataset.theme === theme;
-      c.setAttribute("aria-checked", String(on));
-      c.classList.toggle("on", on);
-      c.tabIndex = on ? 0 : -1;
-    }
-    preview(theme);
-  };
-  for (const theme of Object.keys(MASCOT_THEMES) as MascotTheme[]) {
-    const on = theme === s.mascotTheme;
-    const b = h(
-      "button",
-      {
-        type: "button",
-        class: `mascot-choice${on ? " on" : ""}`,
-        role: "radio",
-        "aria-checked": String(on),
-        tabindex: on ? "0" : "-1",
-        "data-theme": theme,
-        "data-fk": `mascotTheme-${theme}`,
-      },
-      portrait(theme),
-      h("span", { class: "mascot-name", text: MASCOT_THEMES[theme][lang] }),
-    );
-    b.addEventListener("click", () => choose(theme));
-    // Pointing at a theme (or tabbing to it) shows it moving in the stage.
-    b.addEventListener("pointerenter", () => preview(theme));
-    b.addEventListener("pointerleave", () => preview(settings().mascotTheme));
-    choices.push(b);
-    picker.append(b);
-  }
-  // One Tab stop; the arrow keys walk the themes, like any radio group.
-  picker.addEventListener("keydown", (e) => {
-    const i = choices.indexOf(document.activeElement as HTMLButtonElement);
-    if (i < 0) return;
-    const n = choices.length;
-    const j =
-      e.key === "ArrowRight" || e.key === "ArrowDown"
-        ? (i + 1) % n
-        : e.key === "ArrowLeft" || e.key === "ArrowUp"
-          ? (i - 1 + n) % n
-          : e.key === "Home"
-            ? 0
-            : e.key === "End"
-              ? n - 1
-              : -1;
-    if (j < 0) return;
-    e.preventDefault();
-    choices[j].focus();
-    choose(choices[j].dataset.theme as MascotTheme);
+  const picker = mascotPicker({
+    fk: "mascotTheme",
+    label: themeLabel,
+    onPreview: preview,
+    onChoose: () => stage?.mascot?.emote("happy"),
   });
 
   return card(
@@ -273,9 +225,10 @@ function appearanceCard(s: Settings): HTMLElement {
       { class: "mascot-theme" },
       h(
         "div",
-        { class: "mascot-stage", title: t("genel.mascotStageTitle") },
-        live,
+        { class: "mascot-stage" },
+        h("button", { type: "button", class: "mascot-stage-play", title: t("genel.mascotStageTitle"), onclick: perform }, live, act),
         name,
+        trait,
       ),
       h(
         "div",

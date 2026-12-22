@@ -13,7 +13,8 @@ import { cache, loadHookStatus } from "./data";
 import { t, tn, type MsgKey } from "./i18n";
 import { icon, owlMark, type IconName } from "./icons";
 import { languagePicker } from "./lang";
-import { devParam, focusPage, go } from "./nav";
+import { mascotPicker } from "./mascot-picker";
+import { devParam, focusPage, go, rerender } from "./nav";
 import { settings, update } from "./store";
 import {
   checkHealth,
@@ -198,6 +199,21 @@ function welcome(): HTMLElement {
       { class: "wz-lang" },
       h("span", { class: "wz-label" }, icon("globe", 15), t("wz.welcome.lang")),
       languagePicker("wz-lang"),
+    ),
+    h(
+      "div",
+      { class: "wz-lang wz-mascots" },
+      h("span", { class: "wz-label" }, icon("mascot", 15), t("wz.welcome.mascot")),
+      mascotPicker({
+        fk: "wz-mascot",
+        label: t("wz.welcome.mascot"),
+        onPreview: (theme) => w.mascot?.setTheme(theme),
+        onChoose: () => {
+          w.mascot?.wave();
+          // The tab under the wizard shows the choice too.
+          rerender("genel");
+        },
+      }),
     ),
   );
 }

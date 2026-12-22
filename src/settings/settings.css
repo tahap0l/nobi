@@ -357,6 +357,21 @@ button:disabled {
   outline: none;
 }
 
+/* It sits on the do-not-disturb row; a short window has no room for it. */
+.side-mascot {
+  height: 104px;
+  margin: 0 0 -14px;
+  cursor: pointer;
+}
+.side-mascot[hidden] {
+  display: none;
+}
+@media (max-height: 640px), (max-width: 920px) {
+  .side-mascot {
+    display: none;
+  }
+}
+
 .side-foot {
   margin-top: auto;
   display: flex;
@@ -518,15 +533,17 @@ button:disabled {
   background: var(--card);
   min-width: 0;
 }
+/* The title and the card's buttons share a line; the description has the whole
+   width under them. */
 .card-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 14px;
   margin-bottom: 10px;
 }
 .card-title-wrap {
-  min-width: 0;
+  display: contents;
 }
 .card-title {
   display: flex;
@@ -543,10 +560,16 @@ button:disabled {
   margin: 3px 0 0;
   color: var(--muted);
   font-size: 12.5px;
-  max-width: 62ch;
+  max-width: 88ch;
+}
+.card-title-wrap > .card-desc {
+  grid-column: 1 / -1;
+  grid-row: 2;
 }
 .card-actions {
   display: flex;
+  grid-column: 2;
+  grid-row: 1;
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
@@ -3426,8 +3449,73 @@ code.path,
 }
 .promise-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+}
+
+/* What can go online: what it is for, where it goes and whether it is on. */
+.net-intro {
+  margin: 14px 0 8px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.net-list {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--sunk);
+  list-style: none;
+}
+.net-row {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  gap: 1px 10px;
+  align-items: center;
+  padding: 9px 14px 10px 12px;
+}
+.net-row + .net-row {
+  border-top: 1px solid var(--line);
+}
+.net-row > .ico {
+  grid-row: 1 / 3;
+  justify-self: center;
+  color: var(--muted);
+}
+.net-row.on > .ico {
+  color: var(--accent-text);
+}
+.net-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 9px;
+  font-size: 13px;
+  font-weight: 580;
+}
+.net-name code {
+  color: var(--accent-text);
+  font: 11.5px var(--mono);
+}
+.net-what {
+  grid-column: 2;
+  color: var(--muted);
+  font-size: 12px;
+}
+.net-state {
+  grid-column: 3;
+  grid-row: 1 / 3;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--muted);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.net-row.on .net-state {
+  background: rgba(var(--accent-rgb), 0.18);
+  color: var(--accent-text);
 }
 .promise {
   display: flex;
@@ -3827,14 +3915,26 @@ code.path,
 }
 .wz-lang {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  margin-top: 6px;
-  padding: 14px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  margin-top: 2px;
+  padding: 10px 14px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--sunk);
+}
+.wz-mascots {
+  padding-bottom: 14px;
+}
+.wz-mascots .mascot-gallery {
+  flex: 1 0 100%;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.wz-mascots .mascot-choice canvas {
+  width: 44px;
+  height: 44px;
 }
 .wz-label {
   display: inline-flex;
@@ -3956,8 +4056,10 @@ code.path,
 }
 .mascot-stage {
   position: relative;
+  display: flex;
   flex: none;
-  width: 148px;
+  flex-direction: column;
+  width: 188px;
   border: 1px solid rgba(var(--accent-rgb), 0.22);
   border-radius: 16px;
   background:
@@ -3965,16 +4067,54 @@ code.path,
     var(--sunk);
   overflow: hidden;
 }
+.mascot-stage-play {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 168px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.mascot-stage-play:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+  border-radius: 15px;
+}
 .mascot-stage-canvas {
+  flex: 1;
   width: 100%;
-  height: 126px;
+  min-height: 0;
+}
+.mascot-stage-act {
+  display: block;
+  margin: 0 auto 8px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+}
+.mascot-stage-play:hover .mascot-stage-act {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text-2);
 }
 .mascot-stage-name {
   display: block;
-  padding: 0 8px 9px;
-  color: var(--text-2);
-  font-size: 12px;
-  font-weight: 600;
+  padding: 9px 8px 0;
+  border-top: 1px solid rgba(var(--accent-rgb), 0.14);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 650;
+  text-align: center;
+}
+.mascot-stage-trait {
+  display: block;
+  padding: 1px 8px 11px;
+  color: var(--muted);
+  font-size: 11px;
   text-align: center;
 }
 .mascot-theme-side {
@@ -3988,21 +4128,22 @@ code.path,
 }
 .mascot-gallery {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+  gap: 7px;
 }
 .mascot-choice {
   display: grid;
   justify-items: center;
   gap: 4px;
   min-width: 0;
-  padding: 6px 4px 7px;
+  padding: 6px 1px 7px;
   border: 1px solid var(--line-2);
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.03);
   color: var(--text-2);
   font: inherit;
-  font-size: 11.5px;
+  font-size: 10.5px;
+  letter-spacing: -0.2px;
   transition:
     background 0.15s,
     border-color 0.15s,
@@ -4038,6 +4179,9 @@ code.path,
   }
   .mascot-stage {
     width: 100%;
+  }
+  .mascot-stage-play {
+    min-height: 200px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
