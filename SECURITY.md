@@ -88,8 +88,9 @@ Fixes land in the latest release only. Please update before reporting.
 Nobi is a **reviewer**, not a sandbox. It shows you the permission requests Claude Code would
 otherwise ask about in a terminal — and those of Codex and Cursor, as far as their hooks allow;
 Gemini CLI's it only shows — scores each one with a set of heuristics, and passes your decision
-back. It runs as you, on your machine. It decides on its own only where you told it to — a rule, a
-trusted project or a session grant — and never above MEDIUM risk.
+back. Of what Claude Code would run without asking, it has it ask about what can't be undone. It
+runs as you, on your machine. It decides on its own only where you told it to — a rule, a trusted
+project or a session grant — and never above MEDIUM risk.
 
 Network access is limited to what you switch on: Prompt Studio's model request (Ollama on loopback,
 whose cloud-tagged models may forward the draft, or the OpenAI API after you select it and click
@@ -312,6 +313,26 @@ request through a server that is something else now is HIGH and shows both, unti
 tool runs after you approved it in the terminal. An agent's request to write those files, or Nobi's
 memory of them, is scored HIGH or CRITICAL as before.
 
+**The brake only adds questions.** In auto mode, with its prompts switched off, and for what its
+allow list names, Claude Code sends no permission request. Nobi scores the `PreToolUse` of every
+call instead and says one of three things (`src-tauri/src/brake.rs`): nothing, "ask", or "deny"
+where a rule of yours denies it. It never says "allow": what it lets go on still meets Claude Code's
+own checks. "Ask" raises Claude Code's ordinary prompt, so the answer goes the way of any other
+request, with the hold it takes. By default HIGH and CRITICAL are asked about when Claude Code
+decides by itself, and CRITICAL when you told it never to ask; your deny and always-ask rules count
+in every mode. Deletes of what is made again (`node_modules`, build output, temporary folders) are
+let go. What ran with nobody asked is recorded from HIGH up.
+
+**What a command deletes is kept first.** Before a command deletes files, or has git throw changes
+away, Nobi gives each file a second name in a folder of its own (`undo` in its data folder), or
+copies it, so that you can put it back (`src-tauri/src/undo.rs`). Putting back never replaces a file
+that came there since, except one that git itself put back and nobody has touched, and never goes
+through a link that took a folder's place. The folder is readable by your account only, holds 1 GB
+at most for the days you chose, and is emptied in **Settings → History**. The files are kept as they
+are, secrets included, so an agent's request to read there is scored HIGH like any secret's, and one
+to change something there CRITICAL. The settings window and the island can restore; nothing an agent
+sends can.
+
 **A channel only you can use.**
 
 - **Windows:** the relay and the app talk over `\\.\pipe\nobi-<your SID>`. The app creates it
@@ -333,7 +354,9 @@ memory of them, is scored HIGH or CRITICAL as before.
 **Failing safe, never failing open.** If Nobi is closed, paused, busy or slow, the request falls
 back to the agent's own prompt: Claude Code and Codex ask in the terminal, and Cursor asks you
 itself. The relay never prints a decision it doesn't fully recognise: unknown or malformed answers
-produce no output, which leaves the decision to the terminal. Nobi registers its Cursor
+produce no output, which leaves the decision to the terminal. Before a call Claude Code makes, the
+relay waits for the brake's word at most 3 seconds (8 when the app asked for more time); without one
+the call goes on as it would have, so a frozen Nobi brakes nothing. Nobi registers its Cursor
 permission hooks fail-closed, so a relay that crashes or can't be started makes Cursor refuse the
 command rather than run it unreviewed.
 
@@ -451,8 +474,14 @@ comma, or a semicolon for spreadsheets that expect one.
 
 ### What it does not protect against
 
-**It is not a sandbox.** An approved command runs with your full rights. Nobi doesn't contain,
-monitor or undo what it does afterwards.
+**It is not a sandbox.** An approved command runs with your full rights. Nobi doesn't contain or
+monitor what it does afterwards, and can undo only what it knew would be deleted.
+
+**Restoring has gaps.** Nobi goes by the text of the command. What a script or a program deletes on
+its own, a path that comes out of a variable or another command, a dropped stash or a deleted
+branch, more than 50,000 files or 512 MB at once, and what is shredded aren't kept; nor is what an
+agent other than Claude Code deletes without asking. The card says so when it knows of a delete it
+couldn't keep. It is no backup.
 
 **Heuristics can be evaded.** Quoting and escaping tricks, variables and aliases, a harmless-looking
 script written now and run later, package scripts (`npm run …`), payloads hidden in files —
@@ -469,16 +498,17 @@ simply end Nobi. Nobi scores an agent's request to do any of this CRITICAL or HI
 can't see what a program does after you approved it. An administrator can do all of that for every
 account.
 
-**Decisions made somewhere else.** Nobi only sees the requests the agent would ask you about.
-Tool calls that Claude Code's own permission settings already allow, sessions running with
-permission checks turned off, and requests answered in the terminal (after **Hand to terminal**, a
-timeout, a pause, or while Nobi isn't running) are never reviewed by it. (In the Claude desktop
-app, where Nobi asks from `PreToolUse`, it does see calls the app's allow list would have let
-through — and makes them wait for the island. In plan mode it leaves commands and edits to the
-app, which ignores a hook's approval of them there.) An agent's request to start such a session —
-`claude --dangerously-skip-permissions`, `codex --yolo`, `gemini -y`, and the same for every agent
-Nobi shows — is itself scored HIGH, so
-it needs your hold and is never approved automatically.
+**Decisions made somewhere else.** What Claude Code lets through by itself meets only the brake.
+Anything below the level you set, and everything while Nobi is paused or closed, runs without a
+person having seen it. Codex and Cursor ask Nobi only about what they would ask you, so it has no
+word on what they let through by themselves. An answer given in the terminal (after **Hand to
+terminal**, a timeout or a pause) is not Nobi's to check either: a question the brake raised can be
+approved there with a keystroke. In the Claude desktop app, where Nobi asks from `PreToolUse`, calls
+the app's allow list would have let through wait for the island too; in plan mode it leaves commands
+and edits to the app, which ignores a hook's approval of them there. An agent's request to start a
+session that never asks — `claude --dangerously-skip-permissions`, `codex --yolo`, `gemini -y`, and
+the same for every agent Nobi shows — is itself scored HIGH, so it needs your hold and is never
+approved automatically.
 
 **Fake keystrokes.** Any program can trigger a global hotkey. That's why the allow hotkey is off by
 default and limited to LOW risk; the deny hotkey can be triggered too, but denying is the safe

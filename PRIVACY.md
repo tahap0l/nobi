@@ -26,7 +26,19 @@ on your computer, to offer them again; the first message you typed goes to Claud
 neither kept nor logged (on a Mac it passes through a private file that removes itself). To tell you
 when an MCP server is not the one you allowed before, Nobi reads the MCP servers from Claude Code's,
 Codex's and Cursor's own configuration files on your computer and keeps a fingerprint of each, and its
-command or address with secrets masked, in a `mcp-servers.json` file there.
+command or address with secrets masked, in a `mcp-servers.json` file there. What an agent said last in a
+session is shown on its page and, in short, in the notification that it finished; Nobi keeps it in memory
+until it closes and writes it nowhere. The branch beside a session is read from its folder's `.git`.
+
+## What an agent deletes
+
+Before an agent's command deletes files, or has git throw away changes, Nobi keeps those files so that you
+can restore them: in a folder of its own on your computer that only your account can open. They are the
+files themselves, whatever is in them, a secret included, and are not masked. They stay for 7 days unless
+you choose 1 or 30, take 1 GB at most, and are never sent anywhere. **Settings → History** shows what is
+there, deletes one of them or all, and switches this off. Uninstalling Nobi leaves the folder unless you
+have it delete the application's data; empty it first, or delete it yourself
+([where it is](docs/install.md#10-where-things-live)).
 
 ## Optional AI message review
 
@@ -118,7 +130,8 @@ your computer (see the [code signing policy](CODE_SIGNING_POLICY.md)).
 
 You can use Nobi without Prompt Studio, choose local Ollama, or choose OpenAI with your own API
 key. You can remove the saved OpenAI key in Prompt Studio, switch the package check off and disconnect
-your phone in **Settings → Safety**. You control the local history and settings from the app.
+your phone in **Settings → Safety**. You control the local history, what is kept of deleted files and the
+settings from the app.
 
 ## This website
 
@@ -162,7 +175,18 @@ bilgisayarında hatırlar; yazdığın ilk mesaj yalnızca Claude Code'a gider, 
 (Mac'te kendini silen, yalnızca sana açık bir dosyadan geçer). Bir MCP sunucusu daha önce izin
 verdiğin değilse sana söyleyebilmek için Nobi, MCP sunucularını Claude Code'un, Codex'in ve Cursor'un
 bilgisayarındaki kendi ayar dosyalarından okur; her birinin parmak izini ve sırları maskelenmiş
-komutunu ya da adresini yine bilgisayarındaki `mcp-servers.json` dosyasında tutar.
+komutunu ya da adresini yine bilgisayarındaki `mcp-servers.json` dosyasında tutar. Ajanın bir oturumda
+son söylediği, o oturumun sayfasında ve kısaca "bitti" bildiriminde gösterilir; Nobi onu kapanana kadar
+bellekte tutar, hiçbir yere yazmaz. Oturumun yanındaki dal, klasörünün `.git`'inden okunur.
+
+## Ajanın sildikleri
+
+Bir ajanın komutu dosya silmeden ya da git'e değişiklik attırmadan önce Nobi o dosyaları geri alabilmen için
+saklar: bilgisayarında, yalnız senin hesabının açabildiği kendi klasöründe. Bunlar dosyaların kendisidir;
+içlerinde ne varsa, bir sır da olsa, maskelenmeden durur. 1 ya da 30 günü seçmediysen 7 gün kalır, en çok
+1 GB yer tutar ve hiçbir yere gönderilmezler. **Ayarlar → Geçmiş** orada ne olduğunu gösterir, birini ya da
+hepsini siler ve bunu kapatır. Nobi'yi kaldırmak, uygulama verilerini de sildirmedikçe klasörü bırakır; önce
+boşalt ya da kendin sil ([nerede olduğu](docs/kurulum.md#10-dosyalar-nerede)).
 
 ## İsteğe bağlı yapay zekâ ile mesaj inceleme
 
@@ -253,8 +277,8 @@ Kurulum dosyası bilgi toplamaz ve göndermez. Windows sürümleri henüz kod im
 
 Nobi'yi Mesaj Atölyesi olmadan kullanabilir, yerel Ollama'yı seçebilir veya kendi API anahtarınla
 OpenAI'yi seçebilirsin. Kayıtlı OpenAI anahtarını Mesaj Atölyesi'nden silebilir, paket denetimini
-kapatabilir ve telefonunun bağlantısını **Ayarlar → Güvenlik**'ten kaldırabilirsin. Yerel geçmişini ve
-ayarlarını uygulama içinden yönetirsin.
+kapatabilir ve telefonunun bağlantısını **Ayarlar → Güvenlik**'ten kaldırabilirsin. Yerel geçmişini,
+silinen dosyalardan saklananları ve ayarlarını uygulama içinden yönetirsin.
 
 ## Bu web sitesi
 

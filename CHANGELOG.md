@@ -10,7 +10,62 @@ and commands too.
 
 ## [Unreleased]
 
+Claude Code runs most commands without asking now, so a watcher that waits to be asked sees little of
+them. Nobi reads them all just before they run: what can't be undone is asked about in every mode, and
+what a command deletes can be put back.
+
+**What was tested where.** On Linux only, with the real Claude Code 2.1.355 and the real app on a virtual
+screen; the model behind Claude Code was a stand-in that asked for the commands. In auto mode, with prompts
+switched off, with an allow list and in a script (`claude -p`), the brake asked about what it should and let
+the rest pass, and the history said what had run unasked. `rm` of two files, one of them `.env`, was allowed, and one click on the island brought both
+back; of a deleted folder, three files came back and a fourth stayed in Nobi's keeping, as a new file had
+taken its place. Session tabs were opened in tmux and in kitty. For git, the calls came through the real
+relay and app, and the files were changed as git would have changed them. The new pages were looked at in all
+seventeen languages.
+
+**Not tried:** a real `git reset --hard`, `git checkout -- .`, `git restore .` or `git clean` under Nobi, end
+to end. Anything here on Windows or macOS beyond what CI builds and tests, so Terminal.app, iTerm2 and the
+macOS questions about folders too; WezTerm; the Claude desktop app; keeping files that lie on another drive.
+
+### Added
+- **A brake for what runs without asking.** In auto mode, with its prompts switched off, or for a command on
+  its allow list, Claude Code asks nobody, and no request ever reached Nobi. It now reads every call as it is
+  about to run and has Claude Code ask about the ones that can't be undone: HIGH and CRITICAL when Claude
+  Code decides by itself, CRITICAL when you told it never to ask. The card opens as for any other request,
+  and without your answer the question waits in the terminal. Deleting `node_modules`, build output or
+  temporary files doesn't count, as they are made again. The brake only ever adds a question. **Settings →
+  Safety → Auto mode brake** sets it, or switches it off.
+- **Your deny and always-ask rules hold in every mode,** where Claude Code used to run the command without
+  Nobi's knowing.
+- **What ran with nobody asked** is counted on the session's page; from HIGH up it is marked on the timeline
+  and listed in the history, as is what the brake stopped in a script, where there is nobody to ask.
+- **What a command deletes can be restored.** `rm` has no trash, and Claude Code's own rewind covers the files
+  it edits, not what its commands do. Before a command deletes files, Nobi now gives each a second name in its
+  own folder, which takes neither room nor time, and one click on **Restore**, on the session's page or in
+  **Settings → History**, puts them back where they were, never over anything that came there since. They are
+  kept for 7 days (1, 30 or not at all, if you like) and take 1 GB at most. The card says how many files are
+  kept, or that they couldn't be.
+- **So can changes git throws away.** `git reset --hard`, `git checkout -- .`, `git restore .` and
+  `git clean` name no file, and what they take is the work git has no copy of. Nobi keeps the files with
+  changes no commit has, and the ones git doesn't know.
+- **What the agent said last** is on the session's page, laid out as it was written and one click to copy; the
+  session list and the notification that a turn is over have its first words. It is kept in memory only.
+- **The git branch** a session is on stands in its row and on its page, so worktrees side by side can be told
+  apart.
+- **Go to window goes to the tab:** the session's own pane in tmux, WezTerm and kitty (with its remote control
+  on), its own tab in Terminal.app and iTerm2. A session inside tmux had no window to go to at all before.
+
+### Security
+- **What Nobi keeps of deleted files counts as a secret:** an agent's request to read there is HIGH, as a
+  deleted `.env` lies there under a number for a name.
+
 ### Changed
+- **Before each call Claude Code makes, the relay waits for Nobi's word:** a few milliseconds, more when a
+  command deletes thousands of files or installs packages with the check on, and 3 seconds at most when Nobi
+  doesn't answer (8 when it asked for more time). With Nobi closed nothing waits, as before.
+- **On a Mac,** the system may ask whether Nobi may open your Desktop, Documents or Downloads folder when an
+  agent's command deletes something there, and whether it may control Terminal or iTerm2 when you go to a
+  session's tab. With no, everything else works as before.
 - **Nobi goes by its name everywhere.** The one it had before 3.0 is gone from the settings, the
   installer, the website and the documents, in all seventeen languages; where an install from back then
   is meant, its version says so. Moving from one works as it did.

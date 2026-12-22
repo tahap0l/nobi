@@ -140,11 +140,13 @@ yanked.
 
 - `/?demo=critical` shows the island with fake sessions and requests. The other demos are `low`,
   `medium` (a MEDIUM card that a rule wanted to allow), `package` (what the package check says), `mcp`
-  (a server that is not the one it was), `phone` (answered from the phone after a moment), `write`,
+  (a server that is not the one it was), `phone` (answered from the phone after a moment), `delete` (a
+  delete whose files are kept; `&much` one too large for that), `reset` (changes git throws away), `write`,
   `hidden` (whitespace obfuscation),
   `deny-menu`, `batch`, `review` (a CRITICAL request behind a LOW one, and an edit to a file
   another session just changed: the one to try by hand), `question`, `plan`, `overview`, `agent`,
-  `recap`, `session` (`&turn` ends the turn, so the detail shows its summary), `assistant`, `launch`,
+  `recap`, `session` (`&turn` ends the turn, so the detail shows its summary; `&deleted` has it list what
+  can be restored), `assistant`, `launch`,
   `compact` (`&edit` runs the live edit ticker), `empty`, `tour`, `mascots` (every mascot side by
   side), `activities` (what the agent does, in their hands), `reactions`, `languages`, `social` (the
   website's link preview), and
@@ -156,7 +158,8 @@ yanked.
 - `/settings.html?tab=kurallar` opens Settings with mock data. Tabs: `genel`, `claude`, `chatgpt`,
   `ajanlar`, `prompts`, `guvenlik`, `kurallar`, `bildirimler`, `gecmis`, `hakkinda`, plus
   `hosgeldin` for the welcome wizard. The mock in `src/settings/mock.ts` takes extra switches to
-  show error and edge states (`?relay=missing`, `?loadError=1`, `?phone=on|pairing|blocked`…); look for
+  show error and edge states (`?relay=missing`, `?loadError=1`, `?phone=on|pairing|blocked`,
+  `?deletes=none|there`…); look for
   `devParam()` calls and the list at the top of that file.
 - Add `&lang=en`, `&lang=tr` or another language's code to either. In Settings, `&platform=macos` or `&platform=linux` shows
   the Mac or Linux wording; the island follows the browser's own system.
@@ -239,8 +242,13 @@ src-tauri/src/
   risk/reach.rs        what reaches past this computer: shells, tokens, databases, web deletes, access
   risk/detour.rs       whom a command lets in, and through whom it sends things: tunnels, registries, proxies, TLS
   risk/packages.rs     which packages a command installs, from which registry
+  risk/deletes.rs      which files a command deletes, empties or has git throw away
+  risk/remade.rs       what the next install or build makes again: no loss when it goes
   risk/regression.rs   the audit's cases, each pinned to the level it must get
   rules.rs             user rules, project trust, session grants, the auto-allow ceiling
+  brake.rs             what Claude Code would run unasked: ask about it, or let it go
+  undo.rs              what a command deletes, kept so that the user can restore it
+  worktree.rs          git's index and ignore rules, read without git: changes no commit has, files it doesn't know
   packages.rs          the package check: npm, PyPI, crates.io and OSV, once the user switched it on
   mcp.rs               whether an MCP server is still the one the user allowed
   phone.rs             approvals from the phone, through the user's own Telegram bot
@@ -255,6 +263,7 @@ src-tauri/src/
   hooks.rs             ~/.claude/settings.json: preview, backup, install, removal
   agent_hooks.rs       the same for Codex, Cursor, Gemini CLI, Qwen Code, Copilot CLI, Antigravity, Amp and OpenCode
   launch.rs            a new Claude Code session in the user's own terminal
+  jump.rs              the tab or pane a session runs in
   update.rs            looking for a new version and installing it, only when asked
   settings.rs          preferences, defaults and the limits they're clamped to
   migrate.rs           what an install from before 3.0 left, brought over once
@@ -308,13 +317,16 @@ useful it is otherwise.
 Claude Code runs the relay on every hook event, so the relay must be fast and must give up
 gracefully. If the app isn't running, the relay exits at once without output. It waits for a busy
 pipe (Windows) or a full listen queue (Linux; macOS refuses one at once) for at most 300 ms, and an
-event nobody waits on gets a hard 2-second budget. Only a permission request waits for an answer,
-and only once the island has confirmed that the card is on screen or queued (800 ms); the app lets
-go after 108 s and the relay after 110 s. An app that is frozen — suspended, or stopped in a
-debugger — still has its connections queued by the system but answers nothing, so a permission
-request then waits the relay's full 110 s. Every failure ends the same way: no output, and Claude
-Code asks in the terminal. For Cursor, "no decision" is an explicit `ask`, so Cursor asks the user
-itself; its hooks stay fail-closed for a relay that can't run.
+event nobody waits on gets a hard 2-second budget. Before a call Claude Code makes (`PreToolUse`),
+the relay waits for one word from the app: "ask", "deny", or go on. That takes milliseconds, 3
+seconds at most, or 8 when the app asked for more time (the package check, a delete with many files
+to keep); no word, and the call goes on. Only a permission request waits for a person, and only once
+the island has confirmed that the card is on screen or queued (800 ms); the app lets go after 108 s
+and the relay after 110 s. An app that is frozen — suspended, or stopped in a debugger — still has
+its connections queued by the system but answers nothing, so a permission request then waits the
+relay's full 110 s. Every failure ends the same way: no output, and Claude Code asks in the
+terminal. For Cursor, "no decision" is an explicit `ask`, so Cursor asks the user itself; its hooks
+stay fail-closed for a relay that can't run.
 
 Two kinds of `PreToolUse` wait like a permission request, with the same budget: in the Claude
 desktop app, which never runs `PermissionRequest`, a tool that would ask (`desktop_gate` in

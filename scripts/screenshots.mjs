@@ -70,6 +70,9 @@ const SHOTS = [
   { name: "critical", path: "?demo=critical", size: ISLAND, site: true },
   { name: "package", path: "?demo=package", size: ISLAND, site: true },
   { name: "mcp", path: "?demo=mcp", size: ISLAND },
+  // A delete whose files are kept, and the page that puts them back.
+  { name: "delete", path: "?demo=delete&theme=lion", size: ISLAND, site: true },
+  { name: "restore", path: "?demo=session&deleted&turn&theme=lion", size: ISLAND, site: true },
   { name: "low", path: "?demo=low", size: ISLAND },
   { name: "overview", path: "?demo=overview", size: HERO },
   { name: "idle-island", path: "?demo=overview&theme=wolf&media=art", size: HERO, site: true },

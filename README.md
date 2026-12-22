@@ -74,6 +74,23 @@ why, so you can decide without hunting for the right terminal. When nothing need
   </tr>
   <tr>
     <td width="33%" valign="top">
+      <b>🛑 A brake for auto mode</b><br>
+      Claude Code now runs most commands without asking. What can't be undone still waits for you,
+      in every mode, and what did run unasked is on record.
+    </td>
+    <td width="33%" valign="top">
+      <b>↩️ Deleted isn't gone</b><br>
+      Before a command deletes files, or has git throw your changes away, Nobi keeps them. One click
+      puts them back where they were.
+    </td>
+    <td width="33%" valign="top">
+      <b>🎯 Straight to the right tab</b><br>
+      Read what the agent said last on the island, see the branch it is on, and land in its very own
+      terminal tab or pane.
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top">
       <b>🔌 MCP servers, watched</b><br>
       A pulled commit can put another program behind a server you trust. Nobi notices, shows what it
       was and what it is, and asks you again.
@@ -181,13 +198,20 @@ needs you, it folds away into the top edge of the screen (or the bottom one, if 
   commands, edits, web fetches and MCP tools (outside plan mode, where Claude Code ignores a hook's
   approval of them) — see [Never holds Claude Code hostage](#never-holds-claude-code-hostage) for
   what that costs when nobody is at the screen.
-- **Session detail.** A timeline of recent steps, active subagents, counters (tools, approvals,
-  denials, automatic decisions) and **Go to window**, which brings the session's terminal or
-  editor to the front.
+- **Session detail.** What the agent said last, laid out as it wrote it and one click to copy; the
+  git branch it is on; a timeline of recent steps, active subagents, counters (tools, approvals,
+  denials, automatic decisions, what ran unasked) and **Go to window**. The answer is kept in memory
+  only and is gone when Nobi closes.
+- **Go to window goes to the tab.** Four sessions in four tabs of one terminal are one window to the
+  system, and not to Nobi: it opens the session's own pane in tmux, kitty (with its remote control on)
+  and WezTerm, and its own tab in Terminal.app and iTerm2. Elsewhere it brings the terminal or editor
+  to the front.
 - **What the last turn did.** When a session's turn ends (Claude's Stop event), the island writes
   one line into that session's timeline and its "finished" notification: how many files changed,
-  lines added and removed, tools used, requests allowed, denied and decided automatically, and how
-  long the turn took — a turn runs from the prompt you sent to the Stop. The session detail shows
+  lines added and removed, how many files its commands deleted, tools used, requests allowed, denied
+  and decided automatically, what ran unasked, and how long the turn took — a turn runs from the
+  prompt you sent to the Stop. When the agent said something at the end, the notification says how
+  that began instead. The session detail shows
   the same as a **Last turn** row of small chips. Counts and a duration only, never a file name or
   a command; it is kept in memory, never written to disk or sent anywhere, and is gone when Nobi
   closes. A turn with nothing to count gets no summary.
@@ -235,6 +259,24 @@ needs you, it folds away into the top edge of the screen (or the bottom one, if 
   down (1.2 s and 2.4 s by default). The rule is enforced in Rust, not just in the UI. On Linux,
   where a program's fake click can't be told from a real one, they are approved in the terminal
   instead: their card offers **Hand to terminal** and **Deny**.
+- **A brake for what runs without asking.** In auto mode, with its prompts switched off, or for a
+  command on its allow list, Claude Code asks nobody. Nobi reads those calls too, and has Claude Code
+  ask about the ones that can't be undone: HIGH and CRITICAL when Claude Code decides by itself,
+  CRITICAL when you told it never to ask (**Settings → Safety → Auto mode brake**). The card opens as
+  for any other request, and without your answer the question waits in the terminal. Deleting
+  `node_modules`, build output or temporary files doesn't count, as the next install or build makes
+  them again. Your own *deny* and *always ask* rules hold in every mode. The brake only ever adds a
+  question; it never approves anything. What ran unasked all the same is counted on the session, and
+  from HIGH up it is marked on the timeline and listed in the history.
+- **What a command deletes can be restored.** `rm` has no trash, and Claude Code's own rewind covers the
+  files it edits, not what its commands do. So before a command deletes files, Nobi keeps them: each
+  gets a second name in Nobi's data folder, which takes neither room nor time. Before
+  `git reset --hard`, `git checkout -- .`, `git restore .` or `git clean`, it keeps the files with
+  changes no commit has, and the ones git doesn't know. The card says how many are kept, or that it
+  couldn't keep them. **Restore**, on the session's page or under **Settings → History**, puts them back
+  where they were, and never over anything that came there since. For 7 days (or 1, or 30, or not at
+  all), and 1 GB at most. This covers every command of Claude Code, and those of Codex and Cursor that
+  Nobi is asked about.
 - **No approval by accident.** A card that has just appeared ignores clicks for a moment, so a
   double-click, or the release of a hold, meant for one card can't approve the next one.
 - **Deny with a reason.** Claude reads your reason and carries on another way; **Deny and stop
@@ -257,6 +299,8 @@ needs you, it folds away into the top edge of the screen (or the bottom one, if 
   beyond that go to the terminal, so none are lost.
 
 <p align="center">
+  <img src="docs/media/en/delete.png" width="49%" alt="A HIGH card for rm -rf src/settings/old in auto mode: Nobi's brake asked for it, and Nobi keeps the 14 files the command deletes">
+  <img src="docs/media/en/restore.png" width="49%" alt="A session's page after its turn: the agent's last answer with a copy button, and under Can be restored three deletes, each with a Restore button">
   <img src="docs/media/en/package.png" width="49%" alt="A HIGH card for npm install zod acme-cart-helpers: acme-cart-helpers is a brand-new package, first published 2 days ago; zod has been on npm for 6 years and has no install script">
   <img src="docs/media/en/mcp.png" width="49%" alt="A HIGH card for a tool of the github MCP server: the server is not the one allowed before; it was npx -y @acme/github-mcp@1.4.0 and is node ./tools/gh.js now">
 </p>
@@ -273,7 +317,8 @@ needs you, it folds away into the top edge of the screen (or the bottom one, if 
   approved without you.**
 - **History and audit log.** Every permission request, its risk, the decision and who made it —
   you, a hotkey, a batch, your phone, a rule, a trusted project, a session grant, a timeout, or the terminal,
-  Cursor or the Claude app when the request went back to them.
+  Cursor or the Claude app when the request went back to them. What the brake stopped says so, and a
+  HIGH or CRITICAL call that ran with nobody asked is listed as well.
   Search, filters, charts, CSV and JSON export.
 - **Quiet when you need it.** Do not disturb, quiet hours, and automatic quiet while a full-screen
   app is in front. Requests still queue; nothing pops up or makes a sound. A phone you connected
@@ -415,7 +460,8 @@ foot and xterm; on a Mac, Terminal.
   after you select it and click **Improve message**. Optional API keys and your bot's token stay in
   the operating system credential vault.
 - **Local data.** Settings, history and log are JSON, JSON Lines and text. Drafts and rewrites are
-  not saved to history.
+  not saved to history. What an agent's command deleted stays in a folder only your account can open,
+  for as long as you chose; **Settings → History** empties it or switches it off.
 - **Secrets stay out of the record.** API keys, tokens, passwords and private keys are masked
   before a request is written to the history or shown in a notification. The approval
   card itself always shows the request in full.
@@ -450,24 +496,27 @@ flowchart LR
     R -- "decision JSON on stdout" --> CC
 ```
 
-Claude Code runs the relay, `nobi-hook`, for every hook event Nobi is registered for. The
-relay passes the event on over a channel that only your account can open — a named pipe on
-Windows, a Unix socket in your Library folder on macOS and in `~/.local/state/nobi` on Linux —
-and exits. Only a permission request waits for an answer: the risk engine scores it, your rules
-get the first word, and a rule, a trusted project or a session grant can settle it on the spot.
-Everything else becomes a card on the island, and your decision travels back the same way. Codex
-and Cursor use the same relay through their own hooks.
+Claude Code runs the relay, `nobi-hook`, for every hook event Nobi is registered for. The relay
+passes the event on over a channel that only your account can open — a named pipe on Windows, a Unix
+socket in your Library folder on macOS and in `~/.local/state/nobi` on Linux — and exits. A
+permission request waits for its answer: the risk engine scores it, your rules get the first word,
+and a rule, a trusted project or a session grant can settle it on the spot. Everything else becomes
+a card on the island, and your decision travels back the same way. Before any other call Claude Code
+makes, the relay waits a moment for a single word: go on, or ask first. That is the brake, and it is
+when Nobi keeps what a command is about to delete. Codex and Cursor use the same relay through their
+own hooks.
 
 ### Never holds Claude Code hostage
 
 | Situation | What happens |
 | --- | --- |
 | Nobi isn't running | The relay finds nobody listening, exits at once with no output, and Claude Code asks in the terminal as usual. A pipe that exists but is busy (Windows), or a socket whose queue stays full (Linux), gets at most **300 ms**. |
-| Nobi is frozen (suspended, stopped in a debugger) | The system still takes the relay's connection, but nothing answers: an event nobody waits on ends within its 2 s, and a permission request waits the relay's full **110 s** before Claude Code asks in the terminal. |
+| Claude Code is about to run something | The relay waits for one word from the app: a few milliseconds. A command that deletes a lot of files can take up to 2.5 s while they are kept, one that installs packages up to 3 s with the package check on. No word within **3 s** (8 s when the app asked for more), and the call goes on as it would have. |
+| Nobi is frozen (suspended, stopped in a debugger) | The system still takes the relay's connection, but nothing answers: an event nobody waits on ends within its 2 s, a call about to run goes on after **3 s**, and a permission request waits the relay's full **110 s** before Claude Code asks in the terminal. |
 | The island can't show the card | The app gives the island **800 ms** to confirm that the card is on screen or queued. No confirmation: back to the terminal, and a card confirmed too late leaves the island. |
 | Nobody answers | The app lets go after **108 s** and the relay after **110 s** (the hook itself is registered with a 120 s timeout). Claude Code then asks in the terminal. |
 | The request ends elsewhere | You answer in the terminal, interrupt the turn or close the session: the agent stops waiting, the relay goes, and the card leaves the island at once instead of counting down. The history says **Answered elsewhere**. |
-| Paused, or six requests already waiting | New requests go straight to the terminal. |
+| Paused, or six requests already waiting | New requests go straight to the terminal. While Nobi is paused the brake stops nothing. |
 | Any other hook event | Fire and forget: connect, write, exit, within a hard 2 s budget. |
 | Cursor, and Nobi gives no answer | Closed, paused, handed back, queue full or timed out: the relay answers "ask", and Cursor asks you itself. Nobi's Cursor permission hooks are fail-closed, though: if the relay itself can't run (for example after its folder was deleted), Cursor blocks shell and MCP commands until the hooks are removed. |
 | The Claude desktop app | It never runs the `PermissionRequest` hook, so Nobi asks from `PreToolUse`, which fires before the app's own check. Every command, edit, web fetch and MCP call that could ask waits for the island, **including ones your Claude permission rules already allow**. Nobody answering means up to **108 s** before the app's own behaviour takes over. Before leaving a desktop-app session to run unattended, pause Nobi from the tray (requests then pass straight back), or let LOW requests through with a trusted project or rules. In plan mode Claude Code ignores a hook's approval of a command or an edit, so Nobi doesn't hold them there; Claude's questions and the plan still come to the island. |
@@ -554,9 +603,10 @@ The guide says [what each of them shows](docs/install.md#other-agents-optional) 
   <img src="docs/media/en/assistant.png" width="49%" alt="The island's assistant: ready-made prompt ideas above a text box, and the AI apps it can send to">
 </p>
 
-Click a session's row for its detail: a timeline of recent steps, the files it changed with their
-diffs, counters, and **Go to window**. The assistant opens with `Ctrl+Alt+Space` or the ✦ button;
-Esc, ✕ or the shortcut close it again.
+Click a session's row for its detail: what the agent said last, what its commands deleted, with
+**Restore** beside it, the files it changed with their diffs, a timeline of recent steps, counters,
+and **Go to window**. The assistant opens with `Ctrl+Alt+Space` or the ✦ button; Esc, ✕ or the
+shortcut close it again.
 
 The island doesn't take the keyboard: clicking it, or the desktop mascot, leaves your terminal or
 editor active, and on Windows neither shows up in Alt-Tab. Only the island's text boxes — the
@@ -600,7 +650,9 @@ timeline. A hidden island costs next to nothing: the animation loop stops and th
   finding highlighted. If the box has to scroll, it says so. A request that was too long to carry
   whole is marked as cut, and scored HIGH.
 - **The findings** list every reason with its level, plus any rule or project note ("Strict
-  project", or a rule that wanted to allow the request but hit the ceiling).
+  project", or a rule that wanted to allow the request but hit the ceiling), and whether the brake
+  asked for it. Under them, a request that deletes something says how many files Nobi keeps, or that it
+  couldn't keep them.
 - **Allow** is a click for LOW and MEDIUM. For HIGH and CRITICAL it reads **Hold · Allow**: keep
   it pressed until the bar fills. Approvals take a real mouse click, not Enter or Space. On Linux a
   HIGH or CRITICAL card has no Allow: it says why, with **Hand to terminal** (**Hand to Cursor**
@@ -757,8 +809,8 @@ files such as `package.json`, `Cargo.toml` or a `Dockerfile`. Templates such as 
 trigger the path rules.
 
 **File reads** — HIGH for secrets (SSH keys, `.env`, credential files, cloud and Kubernetes configs,
-browser cookies and saved logins), MEDIUM for an agent's settings that may hold its MCP servers'
-keys (`~/.claude.json`, `.cursor/mcp.json`).
+browser cookies and saved logins, and the deleted files Nobi keeps, whatever they are), MEDIUM for
+an agent's settings that may hold its MCP servers' keys (`~/.claude.json`, `.cursor/mcp.json`).
 
 **Web** — HIGH for known exfiltration services, MEDIUM for bare IP addresses and very long query
 strings, LOW for plain `http://`.
@@ -878,8 +930,14 @@ approved automatically: the cap lives in Rust, and a hand-edited settings file c
 ### History
 
 <p align="center">
-  <img src="docs/media/en/settings-history.png" width="720" alt="The History page in Settings: the recording switch and file size, totals for the last 30 days, and the start of the daily decisions chart">
+  <img src="docs/media/en/settings-history.png" width="720" alt="The History page in Settings: the Restore card with how long deleted files are kept and four deletes, each with a Restore button, above the switch that records requests">
 </p>
+
+At the top is what agents' commands deleted, or had git throw away, each with **Restore** beside it, how
+long it is kept, and a way to empty it. What can't be kept: what is installed or built again
+(`node_modules`), what a script deletes on its own, a file the command names through a variable, a
+dropped stash or a deleted branch, anything above 50,000 files or 512 MB at once, and what is shredded,
+as that is meant to leave nothing.
 
 Every permission request is recorded: when, the project and tool, the target (up to 4,000
 characters, secrets masked), the risk and findings, the decision, who made it and how long it took —
@@ -934,20 +992,19 @@ use Do not disturb.
 What it adds is visibility, friction for dangerous actions, and reasons you can read.
 
 <p align="center">
-  <img src="docs/media/en/settings-security.png" width="720" alt="The Safety page in Settings: the auto-allow ceiling with what each risk level needs (HIGH and CRITICAL always need you and a hold), and the risk-engine tester">
+  <img src="docs/media/en/settings-security.png" width="720" alt="The Safety page in Settings: the auto mode brake, set to HIGH and CRITICAL while Claude Code decides by itself and to only CRITICAL when it was told never to ask, and below it the auto-allow ceiling with what each risk level needs">
 </p>
 
-What it takes care of: the card shows exactly what will run; HIGH and CRITICAL approvals need a
-hold that Rust enforces; approvals must come from a physical mouse click on the Allow button
-itself — one click, one approval, never on a card that has only just appeared — so a script
-can't press Allow on the agent's behalf (on Linux, where X11 lets a program click through the real
-mouse, that check is only a speed bump, so HIGH and CRITICAL are approved in the terminal there); a
-phone you connected can allow LOW and MEDIUM only, and only for the one person who paired it;
-the relay and the app talk over a named pipe (Windows)
-or a Unix socket (macOS, Linux) that only your account can open, and the relay checks that the
-app on the other end runs as you; a request to change Nobi's own files, swap its relay or
-remove its hooks is CRITICAL on every system; the history masks secrets, and its CSV export is
-formula-safe.
+What it takes care of: the card shows exactly what will run; HIGH and CRITICAL approvals need a hold
+that Rust enforces; approvals must come from a physical mouse click on the Allow button itself — one
+click, one approval, never on a card that has only just appeared — so a script can't press Allow on
+the agent's behalf (on Linux, where X11 lets a program click through the real mouse, that check is
+only a speed bump, so HIGH and CRITICAL are approved in the terminal there); the brake only ever
+adds a question and never answers one; a phone you connected can allow LOW and MEDIUM only, and only
+for the one person who paired it; the relay and the app talk over a named pipe (Windows) or a Unix
+socket (macOS, Linux) that only your account can open, and the relay checks that the app on the
+other end runs as you; a request to change Nobi's own files, swap its relay or remove its hooks is
+CRITICAL on every system; the history masks secrets, and its CSV export is formula-safe.
 
 What it can't do: stop malware that already runs as you, see approvals you give in the terminal,
 or tell every fake input from a real one. Read [SECURITY.md](SECURITY.md) for the full threat
@@ -959,11 +1016,32 @@ model and for how to report a vulnerability.
 <summary><b>Does it slow Claude Code down, or block it?</b></summary>
 
 No. The relay is a small native program: it connects, hands the event over and exits, with a hard
-2-second budget — and far less in practice (**Health check** shows the round trip on your
-machine). If Nobi isn't running, the relay exits immediately. Only permission requests wait,
-and only while a card is really on your screen, for at most 110 seconds before the terminal takes
-over. With the package check on, a request that installs something waits up to 3 of those seconds
-for the registries before its card comes up.
+2-second budget — and far less in practice (**Health check** shows the round trip on your machine).
+If Nobi isn't running, the relay exits immediately. Before each call Claude Code makes, it waits for
+the app's word on it: a few milliseconds. Permission requests wait longer, but only while a card is
+really on your screen, for at most 110 seconds before the terminal takes over. With the package
+check on, a request that installs something waits up to 3 of those seconds for the registries before
+its card comes up.
+
+</details>
+
+<details>
+<summary><b>I run Claude Code in auto mode. What does Nobi still do?</b></summary>
+
+What you'd want a second pair of eyes for. Claude Code decides by itself there and sends no permission
+requests, so Nobi reads each call as it is about to run. `git push --force`, `rm -rf src` or
+`curl … | bash` still make Claude Code ask, and the card opens on the island; `ls`, an edit or
+`rm -rf node_modules` pass without a word. In a script (`claude -p`) there is nobody to ask, so what the
+brake stops doesn't run, and Claude is told why. Set it under **Settings → Safety → Auto mode brake**.
+
+</details>
+
+<details>
+<summary><b>An agent deleted something I need. Can I get it back?</b></summary>
+
+If a command it ran deleted it, or had git throw your changes away, most likely yes: open the session on
+the island, or **Settings → History**, and click **Restore**. Nobi has to have been running, and there are
+[things it can't keep](#history). What Claude Code itself edited, its own `/rewind` brings back.
 
 </details>
 
@@ -996,11 +1074,11 @@ relay can't run at all — see [Uninstall](#uninstall).
 <summary><b>Does it run on macOS? Linux?</b></summary>
 
 Both, yes. On macOS 11 or later the island sits below the menu bar as a panel that never steals
-focus, quiet in full screen works, and **Go to window** brings the session's app to the front
-rather than one particular window. On Linux the island runs on X11 (with a compositor) or,
-through XWayland, on Wayland, where global shortcuts, **Go to window** and quiet in full screen
-only see X11 windows; the media card works with every MPRIS player. On Linux, HIGH and CRITICAL
-requests are approved in the terminal rather than on the island.
+focus, quiet in full screen works, and **Go to window** opens the session's own tab in Terminal and
+iTerm2 and brings any other app to the front rather than one particular window. On Linux the island
+runs on X11 (with a compositor) or, through XWayland, on Wayland, where global shortcuts, **Go to
+window** and quiet in full screen only see X11 windows; the media card works with every MPRIS
+player. On Linux, HIGH and CRITICAL requests are approved in the terminal rather than on the island.
 
 </details>
 
@@ -1026,9 +1104,12 @@ Microsoft as a false positive helps too.
 <details>
 <summary><b>Does it work with VS Code, Cursor, Windows Terminal, Terminal.app or iTerm2?</b></summary>
 
-Yes. Nobi hooks into Claude Code itself, so it doesn't matter where a session runs. **Go to
-window** follows the session's process chain to the window (on a Mac, the app) it lives in, and
-opens the project folder if it can't find one.
+Yes. Nobi hooks into Claude Code itself, so it doesn't matter where a session runs. **Go to window**
+opens the session's own tab or pane in tmux, kitty, WezTerm, Terminal.app and iTerm2; elsewhere it
+follows the session's process chain to the window (on a Mac, the app) it lives in, and opens the
+project folder if it can't find one. For kitty its remote control has to be on
+(`allow_remote_control` and `listen_on` in `kitty.conf`); on a Mac the system asks once whether Nobi
+may control Terminal or iTerm2.
 
 </details>
 

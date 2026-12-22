@@ -78,7 +78,7 @@ On the first launch a five-step **setup wizard** opens:
 | 1. Welcome | Pick a mascot and the language: Automatic (follows Windows) or one of seventeen. |
 | 2. Connect | Install the Claude Code hooks (details below). |
 | 3. Health check | See the connection work end to end. |
-| 4. Safety | Set the auto-allow ceiling, the hold times and the physical click guard. |
+| 4. Safety | Set the brake for auto mode, the auto-allow ceiling, the hold times and the physical click guard. |
 | 5. Done | A few tips. |
 
 Every step has **Skip for now**; everything in it is also in **Settings**. To open the wizard again:
@@ -114,7 +114,9 @@ variables for your account**). **Settings → Claude Code** shows the file Nobi 
    session starts.
 
 `PreToolUse` matters more than it looks: it carries the questions and plans the island answers, and
-in the Claude desktop app — which never runs `PermissionRequest` — every approval. Leave it on.
+in the Claude desktop app — which never runs `PermissionRequest` — every approval. It is also where the
+[brake](#claude-code-in-auto-mode) stops what can't be undone, and where Nobi keeps the files a command
+is about to delete. Leave it on.
 
 ### Other agents (optional)
 
@@ -195,11 +197,13 @@ yourself; Nobi does not read or send messages in other apps automatically.
 | Setting | Where | Suggestion |
 | --- | --- | --- |
 | Start with Windows | Settings → General | On — while Nobi is closed, questions fall back to the terminal. |
+| Auto mode brake | Settings → Safety | **HIGH and CRITICAL** while Claude Code decides by itself, **Only CRITICAL** when you told it never to ask (both the default). See [Claude Code in auto mode](#claude-code-in-auto-mode). |
 | Auto-allow ceiling | Settings → Safety | **LOW only** (the default). HIGH and CRITICAL are never approved automatically anyway. |
 | Physical click guard | Settings → Safety | On (the default). Using a touchscreen, a laptop touchpad or an accessibility tool? See [troubleshooting](#approval-refused-not-a-physical-click). |
 | Rules | Settings → Rules | Start from the templates: allow `npm test`, block force push, stop it reading `.env` files. |
 | Package check | Settings → Safety | Off until you switch it on, as it asks npm, PyPI, crates.io and OSV about a package by name. Worth it if your agents install things: the card then says how new a package is, whether it runs a script and whether it is known malware. |
 | Approvals on your phone | Settings → Safety | Off until you connect one. For when you leave the computer while an agent works; [how to](#approvals-on-your-phone). |
+| Restore | Settings → History | **7 days** (the default). What agents' commands delete can be put back for that long; [what it covers](#getting-back-what-an-agent-deleted). |
 | Shortcuts | Settings → Notifications | Ctrl+Alt+N opens the island, Ctrl+Alt+D denies the request on the card. |
 | Do not disturb | The button in the island's header, or the tray menu | During a presentation or a game. Full screen goes quiet by itself. |
 
@@ -208,6 +212,53 @@ another. An import takes only Nobi's own settings (an exported file carries
 `"nobiSettings": 1`) and refuses any other JSON, Claude Code's `settings.json` included. An
 import and **Reset to defaults** both keep the settings they replace as `settings.json.bak-<date>`
 next to the file; a reset leaves your hooks alone and doesn't bring the setup wizard back.
+
+### Claude Code in auto mode
+
+In auto mode Claude Code decides by itself what it runs, and asks nobody. The same goes for a command on
+its allow list, and for everything once you switch its permission prompts off (`bypassPermissions`,
+`--dangerously-skip-permissions`). Nobi reads those calls all the same, just before they run, and its
+brake has Claude Code ask you about the ones that can't be undone.
+
+- **Which ones:** from HIGH up while Claude Code decides by itself, and CRITICAL when you told it never to
+  ask. **Settings → Safety → Auto mode brake** sets both: **HIGH and CRITICAL**, **Only CRITICAL** or
+  **Off**. Deleting installed packages, build output or temporary files isn't asked about.
+- **What you see:** the ordinary card. In a mode where Claude Code would never have asked, it says that the
+  brake did. Without your answer the question waits in the terminal, as always.
+- **In a script** (`claude -p`) there is nobody to ask: what the brake stops doesn't run, and Claude is
+  told why. The history lists it.
+- **It asks about something you are fine with?** Add a rule that re-scores that very command, under
+  **Settings → Rules**. The other way round, a rule that denies or always asks holds in every mode,
+  whatever the brake is set to.
+- **It doesn't ask at all?** Nobi has to be running and not paused, and the events `PreToolUse` and
+  `PermissionRequest` have to be on in **Settings → Claude Code**; the card for the brake says so when one
+  is missing.
+
+What did run without anybody being asked is counted on the session's page. A HIGH or CRITICAL one is
+marked on the timeline and listed in **Settings → History**.
+
+### Getting back what an agent deleted
+
+Before a command deletes files, or has git throw your changes away (`git reset --hard`,
+`git checkout -- .`, `git restore .`, `git clean`), Nobi keeps them. To put them back, click **Restore**:
+
+- on the session's page: click its row on the island, the list is under **Can be restored**;
+- or in **Settings → History**, the first card, which has them from every session.
+
+Everything goes back where it was. If another file has come to its place since, that one is left alone, and
+yours stays on the list. What git threw away comes back as changes in your files, not staged.
+
+- **How long:** 7 days; 1, 30 or **Off** if you choose so. All of it takes 1 GB at most, and when that is
+  full the oldest go first.
+- **Whose:** every command of Claude Code, and those of Codex and Cursor that Nobi is asked about. Nobi has
+  to be running; paused is fine.
+- **Not kept:** what is installed or built again (`node_modules`) and what lies in a temporary folder; what a
+  script deletes on its own; a file the command names through a variable or another command's output; a
+  dropped stash, a deleted branch, another repository inside the one `git clean` runs in; more than 50,000
+  files or 512 MB at once; and what is shredded, as that is meant to leave nothing. When a command deletes
+  something that Nobi couldn't keep, its card says so.
+- **A secret deleted for good reason?** It stays in Nobi's folder as well, where only your account can open
+  it. **Delete for good**, beside it on the list, removes that one, and **Empty…** all of them.
 
 ### Approvals on your phone
 
@@ -304,12 +355,14 @@ from PowerShell like this:
 (Start-Process "$env:LOCALAPPDATA\Nobi\nobi.exe" -ArgumentList '--remove-hooks' -Wait -PassThru).ExitCode
 ```
 
-Your preferences and agenda (`%APPDATA%\Nobi`) and history (`%LOCALAPPDATA%\Nobi\audit.jsonl`)
-stay, so a reinstall picks up where you left off. Tick **Delete the application data** in the
-uninstaller to remove `%APPDATA%\Nobi`, `%LOCALAPPDATA%\Nobi` and the WebView's own folders
+Your preferences and agenda (`%APPDATA%\Nobi`) and history (`%LOCALAPPDATA%\Nobi\audit.jsonl`) stay,
+so a reinstall picks up where you left off. So do the deleted files Nobi still keeps
+(`%LOCALAPPDATA%\Nobi\undo`, up to 1 GB), and nothing clears them once Nobi is gone: take back what
+you need and click **Empty…** in **Settings → History** first. Tick **Delete the application data**
+in the uninstaller to remove `%APPDATA%\Nobi`, `%LOCALAPPDATA%\Nobi` and the WebView's own folders
 too, with the data a version before 3.0 left. An OpenAI key saved for Prompt Studio and the token of
-your phone's bot stay in Windows Credential Manager (`Nobi`) either way: before you uninstall, remove
-them with **Remove key** in Prompt Studio and **Disconnect** in **Settings → Safety**.
+your phone's bot stay in Windows Credential Manager (`Nobi`) either way: before you uninstall,
+remove them with **Remove key** in Prompt Studio and **Disconnect** in **Settings → Safety**.
 
 To review each change instead, remove the connections first in **Settings → Claude Code →
 Remove…**, **Settings → ChatGPT → Remove connection…** and **Settings → Other agents → Remove
@@ -328,6 +381,7 @@ If you set up the ChatGPT Web bridge, remove its extension in `chrome://extensio
 | Agenda | `%APPDATA%\Nobi\agenda.json` |
 | Your own sounds | `%APPDATA%\Nobi\sounds` |
 | History | `%LOCALAPPDATA%\Nobi\audit.jsonl` (+ `audit.1.jsonl`) |
+| What agents deleted, kept to be restored | `%LOCALAPPDATA%\Nobi\undo` |
 | MCP servers as you allowed them | `%LOCALAPPDATA%\Nobi\mcp-servers.json` |
 | Log | `%LOCALAPPDATA%\Nobi\nobi.log` |
 | The window's WebView data | `%LOCALAPPDATA%\io.github.tahap0l.nobi\` |
@@ -428,6 +482,13 @@ and MCP command instead, its hooks point at a relay that can't run, usually beca
 removed without removing the Cursor connection: reinstall Nobi and use **Settings → Other agents
 → Remove connection…**, or delete the entries that mention `nobi-hook` from
 `~/.cursor/hooks.json` (or restore one of its `hooks.json.bak-*` backups).
+
+### Go to window opens the terminal, but not the right tab
+
+Nobi can open the tab in tmux, WezTerm, kitty, Terminal and iTerm2. kitty has to let itself be controlled:
+put `allow_remote_control yes` and a `listen_on` address into `kitty.conf` and restart it. A session that was
+already running when you updated Nobi says where it is with your next prompt. Windows Terminal doesn't tell
+which of its tabs a session is in, so there its window comes to the front.
 
 ### In the Claude desktop app, commands wait for the island
 
@@ -599,8 +660,13 @@ The owl says hello just below the menu bar, and the setup wizard opens — carry
 - **Shortcuts.** Ctrl is ⌃ Control and Alt is ⌥ Option, so the defaults are ⌃⌥N (open the
   island) and ⌃⌥D (deny). Your own shortcuts may use ⌘ too. macOS ties a shortcut to the key's
   position, so letters are named as on a US keyboard.
-- **Go to window** brings the session's app (Terminal, iTerm2, VS Code…) to the front, not one
-  particular window or tab.
+- **Go to window** opens the session's own tab in Terminal and iTerm2. The first time macOS asks whether
+  Nobi may control that app (**System Settings → Privacy & Security → Automation**); with no, the app
+  still comes to the front. In tmux, WezTerm and kitty (with its remote control on) it opens the pane. Any
+  other app (VS Code…) comes to the front, not one particular window of it.
+- **Your Desktop, Documents and Downloads folders** are guarded by macOS. The first time an agent's command
+  deletes something in one of them, macOS may ask whether Nobi may open that folder: allow it, and Nobi can
+  keep the files. With no, the command runs as it would have, and the card says that nothing was kept.
 - **The island never takes focus.** It is a floating panel: clicking it leaves your terminal the
   active app. Only its text boxes (the assistant, the session search, the agenda, and the answer
   and note boxes on question and plan cards) take the keyboard, while you type in them.
@@ -642,10 +708,11 @@ fail-closed — blocks every shell and MCP command.
    **Settings → ChatGPT → Remove connection…** and **Settings → Other agents → Remove connection…**.
 2. If **Start at login** is on, switch it off in **Settings → General**.
 3. Quit Nobi from the menu bar and move the app from Applications to the Bin.
-4. To remove your data too, also delete `~/Library/Application Support/Nobi`. An OpenAI key saved
-   for Prompt Studio and the token of your phone's bot stay in the keychain (`Nobi`) unless you
-   remove them first, with **Remove key** in Prompt Studio and **Disconnect** in **Settings →
-   Safety**.
+4. To remove your data too, also delete `~/Library/Application Support/Nobi`; its `undo` folder
+   holds the deleted files Nobi still keeps, up to 1 GB, and nothing clears it once Nobi is gone. An
+   OpenAI key saved for Prompt Studio and the token of your phone's bot stay in the keychain
+   (`Nobi`) unless you remove them first, with **Remove key** in Prompt Studio and **Disconnect** in
+   **Settings → Safety**.
 
 ### Where things live
 
@@ -656,6 +723,7 @@ fail-closed — blocks every shell and MCP command.
 | Agenda | `~/Library/Application Support/Nobi/agenda.json` |
 | Your own sounds | `~/Library/Application Support/Nobi/sounds` |
 | History | `~/Library/Application Support/Nobi/audit.jsonl` (+ `audit.1.jsonl`) |
+| What agents deleted, kept to be restored | `~/Library/Application Support/Nobi/undo` |
 | MCP servers as you allowed them | `~/Library/Application Support/Nobi/mcp-servers.json` |
 | Log | `~/Library/Application Support/Nobi/nobi.log` |
 | Relay | `~/Library/Application Support/Nobi/bin/nobi-hook` |
@@ -751,7 +819,8 @@ chmod +x Nobi-x.y.z-linux-amd64.AppImage
   program adds later — are refused. It can't catch a program that presses through the real mouse
   device, which is why it only guards LOW and MEDIUM approvals here.
 - **Go to window** asks the window manager to raise the window that belongs to the session's
-  process chain.
+  process chain. In tmux, WezTerm and kitty (with its remote control on) it opens the session's own pane
+  there first.
 - **The media card** works with every MPRIS player — Spotify, VLC, Firefox, Chromium, mpv with
   its MPRIS plugin. It only talks to a player that is already running; it never starts one.
 - **No voice input.** Linux has no system dictation, so the assistant has no 🎙 button there.
@@ -768,7 +837,8 @@ on XWayland and sees only what X11 shows it:
 - **Global shortcuts** work only while an X11 (XWayland) window has the focus. Use the tray menu,
   or click the island, when a native Wayland window is in front.
 - **Go to window** can't find terminals and editors that run natively on Wayland (GNOME Terminal,
-  Konsole and many more); it opens the session's folder instead.
+  Konsole and many more); it opens the session's folder instead. In tmux, WezTerm and kitty the session's
+  pane is still the one you find when you go there yourself.
 - **Quiet in full screen** doesn't notice native Wayland apps in full screen. Use Do not disturb
   for presentations.
 - **The click guard** still refuses XTEST clicks from X11 programs. Input the compositor itself
@@ -812,18 +882,19 @@ command.
 2. If **Start at login** is on, switch it off in **Settings → General** (it is
    `~/.config/autostart/Nobi.desktop`).
 3. Quit Nobi from the tray, then `sudo apt remove nobi`, or delete the AppImage.
-4. To remove every trace, also delete `~/.config/nobi`, `~/.local/share/nobi`,
-   `~/.local/state/nobi` and `~/.local/share/io.github.tahap0l.nobi` (the window's WebView data
-   and cache). An OpenAI key saved for Prompt Studio and the token of your phone's bot stay in the
-   Secret Service (`Nobi`) unless you remove them first, with **Remove key** in Prompt Studio and
-   **Disconnect** in **Settings → Safety**.
+4. To remove every trace, also delete `~/.config/nobi`, `~/.local/share/nobi`, `~/.local/state/nobi`
+   and `~/.local/share/io.github.tahap0l.nobi` (the window's WebView data and cache). The deleted
+   files Nobi still keeps are in `~/.local/share/nobi/undo`, up to 1 GB, and nothing clears them
+   once Nobi is gone. An OpenAI key saved for Prompt Studio and the token of your phone's bot stay
+   in the Secret Service (`Nobi`) unless you remove them first, with **Remove key** in Prompt Studio
+   and **Disconnect** in **Settings → Safety**.
 
 ### Where things live
 
 | | |
 | --- | --- |
 | Settings, agenda and your own sounds (`sounds`) | `~/.config/nobi` (`$XDG_CONFIG_HOME/nobi` when that is set) |
-| History, log, the relay and the MCP servers as you allowed them (`mcp-servers.json`) | `~/.local/share/nobi` (`$XDG_DATA_HOME/nobi` when that is set) |
+| History, log, the relay, the MCP servers as you allowed them (`mcp-servers.json`) and what agents deleted, kept to be restored (`undo`) | `~/.local/share/nobi` (`$XDG_DATA_HOME/nobi` when that is set) |
 | The relay's socket | `~/.local/state/nobi/nobi.sock` (`/tmp/nobi-<uid>/` as a fallback) |
 | The window's WebView data and cache | `~/.local/share/io.github.tahap0l.nobi` |
 | Start at login | `~/.config/autostart/Nobi.desktop` |

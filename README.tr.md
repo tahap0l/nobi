@@ -75,6 +75,23 @@ kenara çekilir.
   </tr>
   <tr>
     <td width="33%" valign="top">
+      <b>🛑 Otomatik moda fren</b><br>
+      Claude Code artık komutların çoğunu sormadan çalıştırıyor. Geri alınamayacak olan her modda yine
+      seni bekler; sorulmadan çalışan da kayda geçer.
+    </td>
+    <td width="33%" valign="top">
+      <b>↩️ Silinen geri gelir</b><br>
+      Bir komut dosya silmeden ya da git'e değişikliklerini attırmadan önce Nobi onları saklar. Tek
+      tıkla eski yerlerine dönerler.
+    </td>
+    <td width="33%" valign="top">
+      <b>🎯 Doğrudan doğru sekmeye</b><br>
+      Ajanın son sözünü adada oku, hangi dalda olduğunu gör, terminalde tam o oturumun sekmesine ya da
+      bölmesine git.
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top">
       <b>🔌 MCP sunucuları gözetilir</b><br>
       Çektiğin bir commit, güvendiğin sunucunun arkasına başka bir program koyabilir. Nobi fark eder,
       ne olduğunu ve neye dönüştüğünü gösterir, sana yeniden sorar.
@@ -183,12 +200,19 @@ olmadığında adanın durduğu kenara çekilir.
   (plan modu dışında: orada Claude Code bir hook'un bunlara verdiği onayı yok sayar) — ekranın
   başında kimse yokken bunun bedeli için bkz.
   [Claude Code'u asla rehin tutmaz](#claude-codeu-asla-rehin-tutmaz).
-- **Oturum detayı.** Son adımların zaman çizelgesi, etkin alt ajanlar, sayaçlar (araç, izin, ret,
-  otomatik karar) ve oturumun terminalini ya da editörünü öne getiren **Pencereye git**.
+- **Oturum detayı.** Ajanın son söylediği, yazdığı biçimiyle ve tek tıkla kopyalanır; bulunduğu git
+  dalı; son adımların zaman çizelgesi, etkin alt ajanlar, sayaçlar (araç, izin, ret, otomatik karar,
+  sorulmadan çalışan) ve **Pencereye git**. Cevap yalnız bellekte tutulur, Nobi kapanınca gider.
+- **Pencereye git, sekmeye gider.** Tek terminalin dört sekmesindeki dört oturum sistem için tek
+  penceredir, Nobi için değil: tmux'ta, kitty'de (uzaktan kumandası açıksa) ve WezTerm'de oturumun kendi
+  bölmesini, Terminal.app'te ve iTerm2'de kendi sekmesini açar. Başka yerde terminali ya da editörü öne
+  getirir.
 - **Son tur ne yaptı.** Bir oturumun turu bittiğinde (Claude'un Stop olayı) ada, o oturumun zaman
   çizelgesine ve "bitti" bildirimine tek satır yazar: kaç dosya değişti, kaç satır eklendi ve
-  silindi, kaç araç kullanıldı, kaç isteğe izin verildi, kaçı reddedildi, kaçı otomatik karara
-  bağlandı ve tur ne kadar sürdü — tur, gönderdiğin mesajdan Stop'a kadar sürer. Oturum detayı
+  silindi, komutları kaç dosya sildi, kaç araç kullanıldı, kaç isteğe izin verildi, kaçı reddedildi,
+  kaçı otomatik karara bağlandı, kaç çağrı sorulmadan çalıştı ve tur ne kadar sürdü — tur, gönderdiğin
+  mesajdan Stop'a kadar sürer. Ajan sonunda bir şey söylediyse bildirim onun yerine sözünün başını
+  gösterir. Oturum detayı
   aynısını küçük etiketlerden oluşan bir **Son tur** satırında gösterir. Yalnız sayılar ve süre;
   hiçbir zaman bir dosya adı ya da komut değil. Bellekte tutulur, diske yazılmaz, hiçbir yere
   gönderilmez; Nobi kapanınca gider. Sayacak bir şeyi olmayan tur özet almaz.
@@ -238,6 +262,23 @@ olmadığında adanın durduğu kenara çekilir.
   tutman gerekir (varsayılan 1,2 sn ve 2,4 sn). Bu kural sadece arayüzde değil, Rust tarafında
   uygulanır. Linux'ta bir programın sahte tıklaması gerçeğinden ayırt edilemediği için bunlar
   terminalde onaylanır: kartları **Terminale bırak** ve **Reddet** sunar.
+- **Sormadan çalışana fren.** Otomatik modda, izin soruları kapalıyken ya da izin listesindeki bir
+  komutta Claude Code kimseye sormaz. Nobi bu çağrıları da okur ve geri alınamayacak olanları Claude
+  Code'a sordurur: Claude Code kendi karar verirken YÜKSEK ve KRİTİK'i, ona hiç sorma dediğinde
+  KRİTİK'i (**Ayarlar → Güvenlik → Otomatik mod freni**). Kart her istekte olduğu gibi açılır, cevap
+  vermezsen soru terminalde bekler. `node_modules`, derleme çıktısı ve geçici dosyaları silmek
+  sayılmaz; bir sonraki kurulum ya da derleme onları yeniden yapar. Kendi *reddet* ve *her zaman sor*
+  kuralların her modda geçerlidir. Fren yalnızca soru ekler, hiçbir şeyi onaylamaz. Yine de sorulmadan
+  çalışan, oturumda sayılır; YÜKSEK'ten itibaren zaman çizelgesinde işaretlenir ve geçmişe yazılır.
+- **Komutun sildiği geri alınır.** `rm`'in çöp kutusu yoktur; Claude Code'un kendi geri alması da
+  düzenlediği dosyaları kapsar, komutlarının yaptığını değil. Bu yüzden bir komut dosya silmeden önce
+  Nobi onları saklar: her dosya Nobi'nin veri klasöründe ikinci bir ad alır; bu ne yer kaplar ne zaman
+  alır. `git reset --hard`, `git checkout -- .`, `git restore .` ya da `git clean`'den önce de hiçbir
+  commit'te olmayan değişiklikleri ve git'in tanımadığı dosyaları saklar. Kart kaç dosyanın
+  saklandığını ya da saklanamadığını söyler. **Geri al**, oturumun sayfasında ya da **Ayarlar →
+  Geçmiş**'te, onları eski yerlerine koyar; oraya sonradan gelmiş bir şeyin üstüne asla yazmaz.
+  Saklama süresi 7 gündür (istersen 1, 30 ya da hiç), en çok 1 GB. Claude Code'un her komutunu, Codex'in
+  ve Cursor'un da Nobi'ye sorulan komutlarını kapsar.
 - **Kazara onay yok.** Yeni açılan bir kart bir an tıklama kabul etmez; böylece bir karta
   yönelik çift tıklama ya da basılı tutmanın bırakılışı sıradaki kartı onaylayamaz.
 - **Gerekçeyle reddet.** Claude gerekçeni okur ve başka bir yoldan devam eder; **Reddet ve
@@ -260,6 +301,8 @@ olmadığında adanın durduğu kenara çekilir.
   terminale düşer, hiçbiri kaybolmaz.
 
 <p align="center">
+  <img src="docs/media/tr/delete.png" width="49%" alt="Otomatik modda rm -rf src/settings/old için YÜKSEK bir kart: isteği Nobi'nin freni sordurmuş, komutun sileceği 14 dosyayı Nobi saklıyor">
+  <img src="docs/media/tr/restore.png" width="49%" alt="Turu bitmiş bir oturumun sayfası: kopyalama düğmesiyle ajanın son cevabı ve Geri alınabilir başlığının altında, her birinin yanında Geri al düğmesi olan üç silme">
   <img src="docs/media/tr/package.png" width="49%" alt="npm install zod acme-cart-helpers için YÜKSEK bir kart: acme-cart-helpers çok yeni bir paket, ilk sürümü 2 gün önce çıkmış; zod 6 yıldır npm kaydında ve kurulum betiği yok">
   <img src="docs/media/tr/mcp.png" width="49%" alt="github MCP sunucusunun bir aracı için YÜKSEK bir kart: sunucu daha önce izin verilenle aynı değil; önce npx -y @acme/github-mcp@1.4.0 idi, şimdi node ./tools/gh.js">
 </p>
@@ -276,7 +319,8 @@ olmadığında adanın durduğu kenara çekilir.
   asla sensiz onaylanmaz.**
 - **Geçmiş ve denetim kaydı.** Her izin isteği, riski, kararı ve kararı kimin verdiği: sen,
   kısayol, toplu onay, telefonun, kural, güvenilir proje, oturum izni, zaman aşımı ya da istek geri
-  verildiyse terminal, Cursor veya Claude uygulaması. Arama,
+  verildiyse terminal, Cursor veya Claude uygulaması. Frenin durdurduğu bunu söyler; kimseye sorulmadan
+  çalışan YÜKSEK ya da KRİTİK bir çağrı da listede yer alır. Arama,
   filtreler, grafikler, CSV ve JSON dışa aktarma.
 - **Gerektiğinde sessiz.** Rahatsız etme, sessiz saatler ve tam ekran bir uygulama öndeyken
   kendiliğinden sessizlik. İstekler yine sıraya girer; hiçbir şey açılmaz, ses çıkmaz. Bağladığın
@@ -417,7 +461,9 @@ foot ve xterm'den ilk bulunan; Mac'te Terminal.
   yalnızca onu seçip **Mesajı iyileştir** dediğinde taslağı alır. İsteğe bağlı API anahtarı ve botunun
   anahtarı işletim sisteminin güvenli parola kasasında durur.
 - **Veriler yerel.** Ayarlar, geçmiş ve kayıt dosyası JSON, JSON Lines ve düz metindir. Taslaklar ve
-  düzenlenmiş mesajlar geçmişe kaydedilmez.
+  düzenlenmiş mesajlar geçmişe kaydedilmez. Bir ajanın komutunun sildikleri, seçtiğin süre boyunca
+  yalnız senin hesabının açabildiği bir klasörde durur; **Ayarlar → Geçmiş**'ten boşaltır ya da
+  kapatırsın.
 - **Sırlar kayda geçmez.** API anahtarları, token'lar, parolalar ve özel anahtarlar, istek geçmişe
   yazılmadan ya da bildirimde gösterilmeden önce maskelenir. Onay kartı ise isteği her
   zaman eksiksiz gösterir.
@@ -455,21 +501,23 @@ flowchart LR
 Claude Code, Nobi'nin kayıtlı olduğu her hook olayında relay'i (`nobi-hook`) çalıştırır.
 Relay olayı sadece senin hesabının açabildiği bir kanaldan iletir — Windows'ta bir named pipe,
 macOS'ta Library klasöründeki, Linux'ta `~/.local/state/nobi` altındaki bir Unix soketi — ve
-çıkar. Yanıt bekleyen tek olay izin isteğidir: risk motoru onu puanlar, ilk sözü kuralların söyler;
+çıkar. İzin isteği cevabını bekler: risk motoru onu puanlar, ilk sözü kuralların söyler;
 bir kural, güvenilir bir proje ya da oturum izni kararı anında verebilir. Gerisi adada bir karta
-dönüşür, senin kararın da aynı yoldan geri döner. Codex ve Cursor da kendi hook'larıyla aynı
-relay'i kullanır.
+dönüşür, senin kararın da aynı yoldan geri döner. Claude Code'un yapacağı diğer her çağrıdan önce relay
+tek bir söz için kısa bir an bekler: devam et ya da önce sor. Fren budur; Nobi, bir komutun silmek üzere
+olduklarını da o anda saklar. Codex ve Cursor da kendi hook'larıyla aynı relay'i kullanır.
 
 ### Claude Code'u asla rehin tutmaz
 
 | Durum | Ne olur |
 | --- | --- |
 | Nobi çalışmıyor | Relay dinleyen kimseyi bulamaz, hiçbir çıktı vermeden hemen çıkar ve Claude Code her zamanki gibi terminalde sorar. Var olan ama meşgul bir pipe (Windows) ya da kuyruğu dolu kalan bir soket (Linux) için en fazla **300 ms** bekler. |
-| Nobi donmuş (askıya alınmış, hata ayıklayıcıda durdurulmuş) | Sistem relay'in bağlantısını yine alır ama kimse cevap vermez: kimsenin beklemediği bir olay 2 sn'si içinde biter, bir izin isteği ise Claude Code terminalde sormadan önce relay'in tam **110 sn**'sini bekler. |
+| Claude Code bir şey çalıştırmak üzere | Relay uygulamadan tek bir söz bekler: birkaç milisaniye. Çok sayıda dosya silen bir komut, onlar saklanırken 2,5 sn'ye kadar; paket kuran bir komut, paket denetimi açıksa 3 sn'ye kadar bekleyebilir. **3 sn** içinde söz gelmezse (uygulama daha çok zaman istediyse 8 sn) çağrı, Nobi yokmuş gibi devam eder. |
+| Nobi donmuş (askıya alınmış, hata ayıklayıcıda durdurulmuş) | Sistem relay'in bağlantısını yine alır ama kimse cevap vermez: kimsenin beklemediği bir olay 2 sn'si içinde biter, çalışmak üzere olan bir çağrı **3 sn** sonra devam eder, bir izin isteği ise Claude Code terminalde sormadan önce relay'in tam **110 sn**'sini bekler. |
 | Ada kartı gösteremiyor | Uygulama, kartın ekranda ya da sırada olduğunu doğrulaması için adaya **800 ms** tanır. Doğrulama gelmezse istek terminale döner; geç doğrulanan kart da adadan kalkar. |
 | Kimse yanıt vermiyor | Uygulama **108 sn**, relay **110 sn** sonra bırakır (hook'un kendisi 120 sn zaman aşımıyla kayıtlıdır). Ardından Claude Code terminalde sorar. |
 | İstek başka yerde biter | Terminalde cevaplarsan, turu kesersen ya da oturumu kapatırsan ajan beklemeyi bırakır, relay gider ve kart geri sayımı beklemeden adadan hemen kalkar. Geçmişte **Başka yerde yanıtlandı** yazar. |
-| Duraklatıldı ya da sırada zaten altı istek var | Yeni istekler doğrudan terminale gider. |
+| Duraklatıldı ya da sırada zaten altı istek var | Yeni istekler doğrudan terminale gider. Nobi duraklatılmışken fren hiçbir şeyi durdurmaz. |
 | Diğer bütün hook olayları | Gönder ve unut: bağlan, yaz, çık — kesin bir 2 sn bütçeyle. |
 | Cursor'da Nobi cevap vermiyor | Nobi kapalı ya da duraklatılmışsa, isteği geri verdiysen, sıra doluysa ya da süre dolduysa relay "sor" (ask) cevabı verir ve Cursor sana kendisi sorar. Ama Nobi'nin Cursor izin hook'ları güvenli tarafta kapanır (fail-closed): relay hiç çalışamazsa (örneğin klasörü silindiyse) Cursor, hook'lar kaldırılana kadar kabuk ve MCP komutlarını engeller. |
 | Claude masaüstü uygulaması | `PermissionRequest` hook'unu hiç çalıştırmadığı için Nobi, uygulamanın kendi denetiminden önce gelen `PreToolUse` üzerinden sorar. Soru sorabilecek her komut, düzenleme, web isteği ve MCP çağrısı adayı bekler; **Claude izin kurallarının zaten izin verdikleri de dahil**. Kimse cevap vermezse uygulamanın kendi davranışı en fazla **108 sn** sonra devreye girer. Bir masaüstü oturumunu başında kimse olmadan çalışmaya bırakmadan önce Nobi'yi tepsiden duraklat (istekler o zaman doğrudan geri döner) ya da DÜŞÜK istekleri güvenilir bir proje veya kurallarla geçir. Plan modunda Claude Code bir hook'un değişiklik yapan çağrılara verdiği onayı yok saydığından Nobi bu çağrıları adada bekletmez; Claude'un soruları ve planı yine adaya gelir. |
@@ -557,9 +605,10 @@ bağlanır. [Hangisinin ne gösterdiğini](docs/kurulum.md#diğer-ajanlar-isteğ
   <img src="docs/media/tr/assistant.png" width="49%" alt="Adadaki asistan: bir yazı kutusunun üstünde hazır prompt fikirleri ve mesajın gönderilebileceği yapay zekâ uygulamaları">
 </p>
 
-Bir oturumun satırına tıklayınca detayı açılır: son adımların zaman çizelgesi, farklarıyla
-değiştirdiği dosyalar, sayaçlar ve **Pencereye git**. Asistan `Ctrl+Alt+Space` ya da ✦ düğmesiyle
-açılır; Esc, ✕ ya da kısayol onu yeniden kapatır.
+Bir oturumun satırına tıklayınca detayı açılır: ajanın son söylediği, komutlarının sildikleri ve
+yanlarında **Geri al**, farklarıyla değiştirdiği dosyalar, son adımların zaman çizelgesi, sayaçlar
+ve **Pencereye git**. Asistan `Ctrl+Alt+Space` ya da ✦ düğmesiyle açılır; Esc, ✕ ya da kısayol onu
+yeniden kapatır.
 
 Ada klavyeyi almaz: ona ya da masaüstü maskotuna tıklamak terminalini ya da editörünü etkin bırakır;
 Windows'ta ikisi de Alt-Tab'da görünmez. Klavyeyi yalnızca adanın yazı kutuları — asistan, oturum
@@ -603,7 +652,8 @@ takibi uykuya geçer.
   vurgulanır. Kutu kaydırılacak kadar uzunsa bunu söyler. Bütün olarak taşınamayacak kadar uzun bir
   istek kesildi diye işaretlenir ve YÜKSEK sayılır.
 - **Bulgular** her gerekçeyi seviyesiyle listeler; varsa kural ya da proje notu da çıkar ("Sıkı
-  proje" ya da izin vermek isteyip tavana takılan bir kural gibi).
+  proje" ya da izin vermek isteyip tavana takılan bir kural gibi), isteği fren sordurduysa o da yazar.
+  Altlarında, bir şey silen istek Nobi'nin kaç dosyayı sakladığını ya da saklayamadığını söyler.
 - **İzin ver**, DÜŞÜK ve ORTA için tek tıklamadır. YÜKSEK ve KRİTİK'te buton **Basılı tut · İzin
   ver** olur: çubuk dolana kadar basılı tut. Onay gerçek bir fare tıklaması ister; Enter ya da
   Boşluk tuşu yetmez. Linux'ta YÜKSEK ya da KRİTİK bir kartta İzin ver yoktur: kart nedenini
@@ -766,8 +816,9 @@ ve bir `package.json`'daki `prepare`), koda gömülmüş görünen sırlar ve pr
 `.env.example` gibi şablonlar yol kurallarını tetiklemez.
 
 **Dosya okuma** — sırlar için YÜKSEK (SSH anahtarları, `.env`, kimlik dosyaları, bulut ve Kubernetes
-ayarları, tarayıcı çerezleri ve kayıtlı girişler), MCP sunucularının anahtarlarını taşıyabilen ajan
-ayarları için ORTA (`~/.claude.json`, `.cursor/mcp.json`).
+ayarları, tarayıcı çerezleri, kayıtlı girişler ve ne olursa olsun Nobi'nin sakladığı silinmiş
+dosyalar), MCP sunucularının anahtarlarını taşıyabilen ajan ayarları için ORTA (`~/.claude.json`,
+`.cursor/mcp.json`).
 
 **Web** — bilinen veri sızdırma servisleri için YÜKSEK, çıplak IP adresleri ve çok uzun sorgu
 dizgileri için ORTA, şifresiz `http://` için DÜŞÜK.
@@ -893,8 +944,14 @@ ayar dosyası onu kaldıramaz.
 ### Geçmiş
 
 <p align="center">
-  <img src="docs/media/tr/settings-history.png" width="720" alt="Ayarlar'daki Geçmiş sayfası: kayıt anahtarı ve dosya boyutu, son 30 günün toplamları ve günlük kararlar grafiğinin başı">
+  <img src="docs/media/tr/settings-history.png" width="720" alt="Ayarlar'daki Geçmiş sayfası: silinenlerin ne kadar saklandığını ve her birinin yanında Geri al düğmesi olan dört silmeyi gösteren Geri alma kartı, altında istekleri kaydeden anahtar">
 </p>
+
+En üstte, ajanların komutlarının sildikleri ya da git'e attırdıkları durur; her birinin yanında **Geri
+al**, ayrıca saklama süresi ve hepsini boşaltma. Saklanamayanlar: yeniden kurulanlar ve derlenenler
+(`node_modules`), bir betiğin kendi sildikleri, komutun bir değişkenle adlandırdığı dosya, atılan bir
+stash ya da silinen bir dal, tek seferde 50.000 dosyayı ya da 512 MB'ı aşanlar ve `shred` ile silinenler;
+bunların amacı zaten iz bırakmamaktır.
 
 Her izin isteği kayda geçer: ne zaman, hangi proje ve araç, hedef (en fazla 4.000 karakter, sırlar
 maskeli), risk ve bulgular, karar, kararı kimin verdiği ve ne kadar sürdüğü — süresi dolan,
@@ -949,7 +1006,7 @@ saatler hiç sessizlik demektir; bütün gün sessizlik için Rahatsız etme'yi 
 Kattığı şey görünürlük, tehlikeli işlerde bilinçli bir yavaşlama ve okuyabileceğin gerekçelerdir.
 
 <p align="center">
-  <img src="docs/media/tr/settings-security.png" width="720" alt="Ayarlar'daki Güvenlik sayfası: her risk seviyesinin ne istediğiyle otomatik izin tavanı (YÜKSEK ve KRİTİK her zaman seni ve basılı tutmayı ister) ve risk motoru test alanı">
+  <img src="docs/media/tr/settings-security.png" width="720" alt="Ayarlar'daki Güvenlik sayfası: Claude Code kendisi karar verirken YÜKSEK ve KRİTİK'e, hiç sormaması söylendiğinde yalnız KRİTİK'e ayarlı otomatik mod freni; altında her risk seviyesinin ne istediğiyle otomatik izin tavanı">
 </p>
 
 Özen gösterdiği şeyler: kart tam olarak neyin çalışacağını gösterir; YÜKSEK ve KRİTİK onaylar
@@ -957,12 +1014,13 @@ Rust'ın zorladığı bir basılı tutma ister; onaylar "İzin ver" butonunun ü
 bir fare tıklamasından gelmelidir — bir tıklama, bir onay, az önce açılmış bir kartta asla — yani
 bir betik ajan adına "İzin ver"e basamaz (Linux'ta X11 bir programın gerçek fare üzerinden
 tıklamasına izin verdiği için bu denetim orada yalnızca bir yavaşlatıcıdır; YÜKSEK ve KRİTİK
-istekler orada terminalde onaylanır); bağladığın telefon yalnızca DÜŞÜK ve ORTA'ya, o da yalnızca onu
-eşleştiren kişi basarsa izin verebilir; relay ile uygulama sadece senin hesabının açabildiği bir
-named pipe (Windows) ya da Unix soketi (macOS, Linux) üzerinden konuşur ve relay karşı uçtaki
-uygulamanın senin hesabınla çalıştığını denetler; Nobi'nin kendi dosyalarını değiştirmek,
-relay'ini değiştirmek ya da hook'larını kaldırmak her sistemde KRİTİK sayılır; geçmiş sırları
-maskeler, CSV dışa aktarımı formül enjeksiyonuna karşı korumalıdır.
+istekler orada terminalde onaylanır); fren yalnızca soru ekler, hiçbirini cevaplamaz; bağladığın
+telefon yalnızca DÜŞÜK ve ORTA'ya, o da yalnızca onu eşleştiren kişi basarsa izin verebilir; relay
+ile uygulama sadece senin hesabının açabildiği bir named pipe (Windows) ya da Unix soketi (macOS,
+Linux) üzerinden konuşur ve relay karşı uçtaki uygulamanın senin hesabınla çalıştığını denetler;
+Nobi'nin kendi dosyalarını değiştirmek, relay'ini değiştirmek ya da hook'larını kaldırmak her
+sistemde KRİTİK sayılır; geçmiş sırları maskeler, CSV dışa aktarımı formül enjeksiyonuna karşı
+korumalıdır.
 
 Yapamadıkları: zaten senin hesabınla çalışan bir zararlıyı durdurmak, terminalde verdiğin onayları
 görmek ya da her sahte girdiyi gerçeğinden ayırmak. Tehdit modelinin tamamı ve bir güvenlik
@@ -975,10 +1033,32 @@ açığını nasıl bildireceğin için [SECURITY.md](SECURITY.md)'ye bak.
 
 Hayır. Relay küçük, yerel bir program: bağlanır, olayı teslim eder ve çıkar; kesin 2 saniyelik
 bir bütçesi vardır, pratikte çok daha azını kullanır (**Sağlık testi** senin makinendeki
-gidiş-dönüş süresini gösterir). Nobi çalışmıyorsa relay hemen çıkar. Sadece izin istekleri
-bekler; o da sadece kart gerçekten ekranındayken ve terminal devralmadan önce en fazla 110 saniye.
+gidiş-dönüş süresini gösterir). Nobi çalışmıyorsa relay hemen çıkar. Claude Code'un her çağrısından
+önce uygulamanın sözünü bekler: birkaç milisaniye. İzin istekleri daha uzun bekler; o da sadece kart
+gerçekten ekranındayken ve terminal devralmadan önce en fazla 110 saniye.
 Paket denetimi açıkken bir şey kuran istek, kartı açılmadan önce bu sürenin en çok 3 saniyesini kayıt
 sunucularını bekleyerek geçirir.
+
+</details>
+
+<details>
+<summary><b>Claude Code'u otomatik modda kullanıyorum. Nobi o zaman ne yapar?</b></summary>
+
+İkinci bir göze asıl orada ihtiyacın var. Claude Code bu modda kendi karar verir ve izin isteği
+göndermez; Nobi her çağrıyı çalışmak üzereyken okur. `git push --force`, `rm -rf src` ya da
+`curl … | bash` için Claude Code yine sorar ve kart adada açılır; `ls`, bir düzenleme ya da
+`rm -rf node_modules` sessizce geçer. Betikte (`claude -p`) soracak kimse yoktur; frenin durdurduğu
+çalışmaz ve Claude nedenini öğrenir. Ayarı **Ayarlar → Güvenlik → Otomatik mod freni**'nde.
+
+</details>
+
+<details>
+<summary><b>Ajan bana gereken bir şeyi sildi. Geri alabilir miyim?</b></summary>
+
+Onu çalıştırdığı bir komut sildiyse ya da git'e değişikliklerini attırdıysa büyük olasılıkla evet:
+adada oturumu ya da **Ayarlar → Geçmiş**'i aç ve **Geri al**'a tıkla. O sırada Nobi'nin çalışıyor olması
+gerekir ve [saklayamadığı şeyler](#geçmiş) vardır. Claude Code'un kendi düzenlediklerini kendi
+`/rewind`'i geri getirir.
 
 </details>
 
@@ -1009,12 +1089,13 @@ bir Cursor hook'udur — bkz. [Kaldırma](#kaldırma).
 <details>
 <summary><b>macOS'ta çalışır mı? Linux'ta?</b></summary>
 
-İkisinde de evet. macOS 11 ve üstünde ada menü çubuğunun altında, hiç odak çalmayan bir panel
-olarak durur; tam ekranda sessizlik çalışır; **Pencereye git** belirli bir pencereyi değil oturumun
-uygulamasını öne getirir. Linux'ta ada X11'de (bir bileşikleştiriciyle) ya da XWayland üzerinden
-Wayland'de çalışır; Wayland'de genel kısayollar, **Pencereye git** ve tam ekranda sessizlik yalnız
-X11 pencerelerini görür. Medya kartı MPRIS destekleyen her oynatıcıyla çalışır. Linux'ta YÜKSEK ve
-KRİTİK istekler adada değil, terminalde onaylanır.
+İkisinde de evet. macOS 11 ve üstünde ada menü çubuğunun altında, hiç odak çalmayan bir panel olarak
+durur; tam ekranda sessizlik çalışır; **Pencereye git** Terminal'de ve iTerm2'de oturumun kendi
+sekmesini açar, başka uygulamalarda belirli bir pencereyi değil uygulamayı öne getirir. Linux'ta ada
+X11'de (bir bileşikleştiriciyle) ya da XWayland üzerinden Wayland'de çalışır; Wayland'de genel
+kısayollar, **Pencereye git** ve tam ekranda sessizlik yalnız X11 pencerelerini görür. Medya kartı
+MPRIS destekleyen her oynatıcıyla çalışır. Linux'ta YÜKSEK ve KRİTİK istekler adada değil,
+terminalde onaylanır.
 
 </details>
 
@@ -1041,8 +1122,11 @@ yanlış pozitif olarak bildirmek de işe yarar.
 <summary><b>VS Code, Cursor, Windows Terminal, Terminal.app ya da iTerm2 ile çalışır mı?</b></summary>
 
 Evet. Nobi doğrudan Claude Code'a bağlandığı için oturumun nerede çalıştığı fark etmez.
-**Pencereye git**, oturumun süreç zincirini izleyerek yaşadığı pencereyi (Mac'te uygulamayı)
-bulur; bulamazsa proje klasörünü açar.
+**Pencereye git** tmux'ta, kitty'de, WezTerm'de, Terminal.app'te ve iTerm2'de oturumun kendi sekmesini
+ya da bölmesini açar; başka yerde oturumun süreç zincirini izleyerek yaşadığı pencereyi (Mac'te
+uygulamayı) bulur, bulamazsa proje klasörünü açar. kitty'de uzaktan kumandanın açık olması gerekir
+(`kitty.conf`'ta `allow_remote_control` ve `listen_on`); Mac'te sistem, Nobi'nin Terminal'i ya da
+iTerm2'yi denetleyip denetleyemeyeceğini bir kez sorar.
 
 </details>
 

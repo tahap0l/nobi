@@ -206,6 +206,14 @@ function pushRuleNote(): string {
   );
 }
 
+/** What the card says when Claude Code asks only because Nobi had it ask (brake.rs). */
+function brakeNote(): string {
+  return L(
+    "Bunu Nobi'nin freni sordurdu: Claude Code bu modda sormazdı.",
+    "Nobi's brake asked for this: in this mode Claude Code wouldn't have.",
+  );
+}
+
 function approval(
   island: Island,
   id: string,
@@ -832,13 +840,13 @@ export async function runDemo(island: Island, name: string) {
       approval(island, "r2", "a", "Bash", medium(), pushRuleNote());
       break;
     case "delete":
-      // `&much`: more than Nobi can keep.
+      // In auto mode, so the brake asked. `&much`: more than Nobi can keep.
       sessions(island);
-      approval(island, "r1", "a", "Bash", wipe(), null, { files: params.has("much") ? 0 : 14, changes: 0, about: false });
+      approval(island, "r1", "a", "Bash", wipe(), brakeNote(), { files: params.has("much") ? 0 : 14, changes: 0, about: false });
       break;
     case "reset":
       sessions(island);
-      approval(island, "r1", "a", "Bash", reset(), null, { files: 0, changes: 5, about: false });
+      approval(island, "r1", "a", "Bash", reset(), brakeNote(), { files: 0, changes: 5, about: false });
       break;
     case "package":
       sessions(island);
