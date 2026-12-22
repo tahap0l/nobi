@@ -134,6 +134,9 @@ impl Default for Hotkeys {
     }
 }
 
+/// When the windows are light and when dark (`src/ui/tone.ts` TONES).
+pub const TONES: [&str; 4] = ["system", "clock", "day", "night"];
+
 /// The focus timer's length in minutes, lowest and highest: the island's − / +,
 /// the settings slider and the assistant's /focus keep to it as well.
 pub const FOCUS_MINUTES: (u32, u32) = (5, 180);
@@ -179,6 +182,8 @@ pub struct Settings {
     /// "auto" follows the system's language; one of `i18n::codes` forces it.
     pub language: String,
     pub mascot_theme: String,
+    /// Light by day, dark by night: "system", "clock", or always "day" or "night" (`TONES`).
+    pub tone: String,
     pub island_media: bool,
     pub island_weather_city: String,
     /// The first-run welcome has been completed or skipped.
@@ -320,6 +325,7 @@ impl Default for Settings {
         Self {
             language: "auto".into(),
             mascot_theme: "owl".into(),
+            tone: "system".into(),
             island_media: false,
             island_weather_city: String::new(),
             onboarded: false,
@@ -432,6 +438,9 @@ impl Settings {
             if ["none", "low", "medium"].contains(&ceiling.as_str()) { ceiling } else { "none".into() };
         if !MASCOT_THEMES.contains(&self.mascot_theme.as_str()) {
             self.mascot_theme = d.mascot_theme;
+        }
+        if !TONES.contains(&self.tone.as_str()) {
+            self.tone = d.tone;
         }
         if crate::widgets::city(&self.island_weather_city).is_none() {
             self.island_weather_city.clear();

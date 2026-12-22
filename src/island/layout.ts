@@ -6,19 +6,21 @@
 import type { IslandMode, IslandView } from "../core/state";
 
 /** Must match PANEL_W / PANEL_H in src-tauri/src/island.rs. */
-export const PANEL_W = 720;
-export const PANEL_H = 460;
+export const PANEL_W = 760;
+export const PANEL_H = 500;
 
 /** Width the island retracts to before it slides into the top edge. */
 export const HIDDEN_W = 184;
 const COMPACT_W = 300;
 export const COMPACT_H = 34;
-export const EXPANDED_W = 640;
+export const EXPANDED_W = 680;
 
 export const COMPACT_CORNER = 16;
-export const EXPANDED_CORNER = 22;
+export const EXPANDED_CORNER = 30;
 
-export const HEADER_H = 40;
+export const HEADER_H = 44;
+/** The middle of what a view shows, right of the mascot (.view's padding in style.css). */
+export const VIEW_MIDDLE = 411;
 /** The gap under a view that is as tall as what it holds, besides its own padding. */
 export const VIEW_GAP = 6;
 export const GREETING_H = 150;
@@ -67,8 +69,8 @@ function basePlacement(mode: IslandMode, view: IslandView, islandH: number): Owl
     case "expanded":
       if (view === "greeting") return { cx: EXPANDED_W / 2, cy: 80, size: 60, visible: false };
       if (view === "approval" || view === "session" || view === "assistant") {
-        return { cx: 68, cy: HEADER_H + 60, size: 84, visible: true };
+        return { cx: 88, cy: HEADER_H + 76, size: 108, visible: true };
       }
-      return { cx: 70, cy: HEADER_H + (islandH - HEADER_H) / 2 - 8, size: 88, visible: true };
+      return { cx: 88, cy: HEADER_H + (islandH - HEADER_H) / 2 - 12, size: 108, visible: true };
   }
 }

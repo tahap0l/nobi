@@ -1,5 +1,6 @@
 // Entry point: boot the bridge, wire the island, start the greeting.
 
+import "./tones.css";
 import "./style.css";
 import { Bridge, IS_TAURI, onEvent, type HookConnections } from "./core/bridge";
 import { DEFAULT_DENY_REASONS } from "./core/settings-model";

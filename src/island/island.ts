@@ -3,7 +3,6 @@
 // island is hidden — a sleeping Nobi costs no CPU.
 
 import { HALF_RATE_MS, OwlEngine, prefersReducedMotion, type Activity, type OwlEmote, type OwlMood } from "../baykus/owl";
-import { applyMascotPalette } from "../core/mascot-theme";
 import { OwlGreeting } from "../baykus/greeting";
 import { safely } from "../baykus/safely";
 import { Spring, Tracked, clamp } from "../core/anim";
@@ -19,13 +18,14 @@ import { getLang } from "../i18n/core";
 import { placed, t } from "../i18n/island";
 import { h, watchScale } from "../ui/dom";
 import { paintRecap, pngBase64 } from "../ui/recap-image";
+import { dress } from "../ui/tone";
 import { canStopNow } from "../ui/tell";
 import { buildCompact, buildViews, canStop, drawMinis, type ViewActions, type ViewHost } from "../ui/views";
 import { IslandStateMachine } from "./fsm";
 import { expectResult, unexpectResult } from "./hooks";
 import {
-  COMPACT_CORNER, COMPACT_H, EXPANDED_CORNER, EXPANDED_W, GREETING_H, HIDDEN_W, HIT_MARGIN,
-  OWL_OVERHANG, PANEL_H, PANEL_W, islandSize, owlPlacement, setMascotScale,
+  COMPACT_CORNER, COMPACT_H, EXPANDED_CORNER, EXPANDED_W, GREETING_H, HEADER_H, HIDDEN_W, HIT_MARGIN,
+  OWL_OVERHANG, PANEL_H, PANEL_W, VIEW_MIDDLE, islandSize, owlPlacement, setMascotScale,
 } from "./layout";
 
 const modeOrder = (m: IslandMode) => (m === "hidden" ? 0 : m === "compact" ? 1 : 2);
@@ -63,7 +63,6 @@ export class Island {
   private owlCanvas!: HTMLCanvasElement;
   /** Where the mascot stands: the light round it, the floor, and what it is up to. */
   private stage!: HTMLElement;
-  private stageLight!: HTMLElement;
   private stageCaption!: HTMLElement;
   private greetingCanvas!: HTMLCanvasElement;
   private wakeStrip!: HTMLElement;
@@ -302,9 +301,15 @@ export class Island {
     this.views = views;
 
     this.wakeStrip = h("div", { id: "wake-strip" });
-    this.stageLight = h("div", { class: "stage-light" });
     this.stageCaption = h("div", { class: "stage-caption", "aria-hidden": "true" });
-    this.stage = h("div", { id: "owl-stage" }, this.stageLight, h("div", { class: "stage-floor" }), this.stageCaption);
+    this.stage = h(
+      "div",
+      { id: "owl-stage" },
+      h("div", { class: "stage-beam" }),
+      h("div", { class: "stage-halo" }),
+      h("div", { class: "stage-floor" }),
+      this.stageCaption,
+    );
     this.owlCanvas = h("canvas", { id: "owl-canvas" });
     this.greetingCanvas = h("canvas", { id: "greeting-canvas" });
     this.compact = buildCompact();
@@ -320,7 +325,7 @@ export class Island {
     this.islandEl = h(
       "div",
       { id: "island" },
-      h("div", { id: "island-clip" }, this.stage, this.greetingCanvas, this.contentEl, this.compact.el),
+      h("div", { id: "island-clip" }, h("div", { id: "stage-box" }, this.stage), this.greetingCanvas, this.contentEl, this.compact.el),
       this.owlCanvas,
     );
 
@@ -1688,28 +1693,49 @@ export class Island {
     if (c.clipPath !== clip) c.clipPath = clip;
   }
 
-  /** Lights the mascot's place in the colour of what is going on, and follows it there. */
+  /** Lights the mascot's place in the colour of what is going on, and what the view shows with it. */
   private updateStage(on: boolean) {
     // It follows the mascot even while fading out, so closing shrinks it into the
     // pill instead of leaving it floating where the open island used to be.
     const mood = this.moodNow;
     const calm = mood === "idle" || mood === "sleeping";
     const light = !on ? "off" : calm ? "calm" : "on";
+    const lamp = this.lamp(mood);
+    // The pill's own glow: only while something is going on.
+    const pill = calm ? "" : lamp;
+    if (this.compact.el.dataset.lamp !== pill) this.compact.el.dataset.lamp = pill;
     const at = `translate(${this.owlX.value.toFixed(1)}px, ${this.owlY.value.toFixed(1)}px)`;
-    const place = `${at}|${this.owlSize.value.toFixed(1)}|${light}|${mood}`;
+    // Aimed at the middle of what the view shows, right of the mascot.
+    const down = HEADER_H + (this.height.value - HEADER_H) / 2 - this.owlY.value;
+    const aim = `${Math.round(90 + (Math.atan2(down, VIEW_MIDDLE - this.owlX.value) * 180) / Math.PI)}deg`;
+    const place = `${at}|${this.owlSize.value.toFixed(1)}|${light}|${lamp}|${aim}`;
     if (place === this.place) return;
     this.place = place;
     this.stage.style.transform = at;
     this.stage.style.setProperty("--size", `${this.owlSize.value.toFixed(1)}px`);
     this.stage.dataset.light = light;
     if (!on) return;
-    this.stageLight.style.backgroundColor =
-      mood === "danger" || mood === "error" ? "#F4505E"
-      : mood === "approval" || mood === "question" ? "#F5A524"
-      : mood === "working" ? "#3B9EFF"
-      : mood === "thinking" ? "#A78BFA"
-      : mood === "finished" ? "#34D399"
-      : "#FFFFFF";
+    this.stage.dataset.lamp = lamp;
+    this.stage.style.setProperty("--aim", aim);
+  }
+
+  /** The colour of the lantern: the open card's own level, or what the mascot is up to. */
+  private lamp(mood: OwlMood): string {
+    const card = State.view === "approval" ? State.approvals[0] : undefined;
+    if (card?.kind === "permission") return card.risk.level;
+    switch (mood) {
+      case "danger":
+      case "error":
+        return "critical";
+      case "working":
+        return "work";
+      case "thinking":
+        return "think";
+      case "finished":
+        return "low";
+      default:
+        return "warm";
+    }
   }
 
   /** A word under the mascot on what it is up to; the cards say it themselves. */
@@ -1814,7 +1840,7 @@ export class Island {
 
   /** Applies settings from Rust (boot, or the settings window). */
   applySettings() {
-    applyMascotPalette(State.settings.mascotTheme);
+    dress(State.settings);
     Sound.setEnabled(State.settings.soundEnabled);
     Sound.setVolume(State.settings.soundVolume);
     Sound.setMuted(State.settings.mutedSounds);

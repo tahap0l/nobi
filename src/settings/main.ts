@@ -2,6 +2,7 @@
 // (✕ and Esc), auto-save status, deep links (?tab=…), the UI language, the
 // first-run wizard and event sync with Rust.
 
+import "../tones.css";
 import "./settings.css";
 import { mountMascot, setPageShown, type EmbeddedMascot } from "../baykus/embed";
 import { IS_TAURI, type QuietReason } from "../core/bridge";
@@ -40,7 +41,7 @@ import { guvenlikTab } from "./tabs/guvenlik";
 import { followUpdate, hakkindaTab } from "./tabs/hakkinda";
 import { kurallarTab } from "./tabs/kurallar";
 import { promptsTab } from "./tabs/prompts";
-import { applySettingsTheme } from "./theme";
+import { dress } from "../ui/tone";
 import { closeTopLayer, focusables, hasLayers, installKeyboardTraps, notice, toast, toggle } from "./ui";
 import { openWizard, wizardOpen } from "./wizard";
 
@@ -770,7 +771,7 @@ async function start() {
   }
   const boot = await api.boot();
   initSettings(boot?.settings ?? DEFAULT_SETTINGS);
-  applySettingsTheme(settings().mascotTheme);
+  dress(settings());
   app.version = boot?.version ?? "";
   app.hookPath = boot?.hookPath ?? "";
   app.systemLang = boot?.systemLang ?? "en";
@@ -800,7 +801,7 @@ async function start() {
   buildShell();
   onSaveState(paintSave);
   onExternalChange(() => {
-    applySettingsTheme(settings().mascotTheme);
+    dress(settings());
     // An import, a reset or another window may have changed the language too.
     void applyLanguage();
     paintSideFoot();

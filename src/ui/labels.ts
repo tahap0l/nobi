@@ -4,7 +4,7 @@
 
 import type { RiskLevel } from "../core/bridge";
 import { MASCOT_THEMES, type MascotTheme } from "../core/mascot-theme";
-import { ofPair } from "../i18n/core";
+import { locale, ofPair } from "../i18n/core";
 
 export const LEVELS: Record<RiskLevel, readonly [tr: string, en: string]> = {
   low: ["DÜŞÜK", "LOW"],
@@ -16,6 +16,12 @@ export const LEVELS: Record<RiskLevel, readonly [tr: string, en: string]> = {
 export const LEVEL_LABEL = {} as Record<RiskLevel, string>;
 for (const level of ["low", "medium", "high", "critical"] as const) {
   Object.defineProperty(LEVEL_LABEL, level, { get: () => ofPair(LEVELS[level]), enumerable: true });
+}
+
+/** A level as a word in a sentence's case ("Kritik"): the labels are written in capitals. */
+export function levelWord(level: RiskLevel): string {
+  const [first = "", ...rest] = LEVEL_LABEL[level];
+  return first + rest.join("").toLocaleLowerCase(locale());
 }
 
 export function mascotName(theme: MascotTheme): string {

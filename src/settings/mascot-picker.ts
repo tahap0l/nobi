@@ -8,7 +8,7 @@ import { Sound } from "../core/sound";
 import { mascotName } from "../ui/labels";
 import { h, rovingKeys } from "../ui/dom";
 import { settings, update } from "./store";
-import { applySettingsTheme } from "./theme";
+import { dress } from "../ui/tone";
 
 /** Drawn once per theme and pixel ratio by the real engine; each tile gets a copy. */
 const drawn = new Map<string, HTMLCanvasElement>();
@@ -70,7 +70,7 @@ export function mascotPicker(opts: MascotPickerOptions): HTMLElement {
     const changed = settings().mascotTheme !== theme;
     if (changed) {
       update((x) => (x.mascotTheme = theme));
-      applySettingsTheme(theme);
+      dress(settings());
     }
     for (const c of choices) {
       const on = c.dataset.theme === theme;

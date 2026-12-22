@@ -26,8 +26,8 @@ mod win;
 
 /// Logical size of the full window — room for the tallest island view (the
 /// approval card of a risky request). Everything outside the island is click-through.
-pub const PANEL_W: f64 = 720.0;
-pub const PANEL_H: f64 = 460.0;
+pub const PANEL_W: f64 = 760.0;
+pub const PANEL_H: f64 = 500.0;
 /// Logical size of the invisible strip that wakes the island when it is hidden.
 pub const STRIP_W: f64 = 240.0;
 pub const STRIP_H: f64 = 6.0;

@@ -19,7 +19,7 @@ import { busiestDay } from "../core/recap";
 import type { CardModel } from "../core/recap-card";
 import { Sound } from "../core/sound";
 import {
-  DECISION_WINDOW_MS, LEVEL_ORDER, SESSION_QUIET_MS, State, handBackTo, isBatchable, isPlainLow, needsHold, terminalOnly,
+  DECISION_WINDOW_MS, SESSION_QUIET_MS, State, handBackTo, isBatchable, isPlainLow, needsHold, terminalOnly,
   type Approval, type FlashTone, type IslandView, type Session, type SessionDelete, type SessionState,
 } from "../core/state";
 import { Update, updateChip } from "../core/update";
@@ -29,7 +29,7 @@ import { HEADER_H, PANEL_H, VIEW_GAP } from "../island/layout";
 import { clear, h, icon, refocus } from "./dom";
 import { reveal as appendRevealed } from "./island-reveal";
 import { accelText } from "./keys";
-import { LEVEL_LABEL } from "./labels";
+import { LEVEL_LABEL, levelWord } from "./labels";
 import { SPARK_ICON, buildAssistant } from "./assistant";
 import { changeList, diffView, limitChip, limitSummary, usageView } from "./interactive";
 import { planView } from "./plan";
@@ -38,7 +38,7 @@ import { findingMarks, prettyJson, type Shown } from "./target-box";
 import { alertLine, buildAlerts } from "./alerts";
 import { agentName, buildTell, canStopNow } from "./tell";
 import { turnLine, turnParts } from "./turn-line";
-import { buildWidgets, compactWidgetSummary, widgetHeight } from "./widgets";
+import { buildWidgets, compactWidgetSummary } from "./widgets";
 
 export interface ViewHost {
   el: HTMLElement;
@@ -165,6 +165,7 @@ const ICON = {
   undo: "M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3",
   foldUp: "M6 15l6-6 6 6",
   stop: "M6 6h12v12H6z",
+  search: "M11 17.5a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM16 16l4.5 4.5",
   rule: "M4 6h16M4 12h10M4 18h6",
   forward: "M9 18l6-6-6-6",
 };
@@ -271,9 +272,6 @@ function buildHeader(actions: ViewActions): ViewHost {
     el,
     height: () => HEADER_H,
     sync() {
-      // The assistant's coloured top edge lives on the header: the assistant
-      // view scrolls, and would clip a bar drawn above itself.
-      el.classList.toggle("asst-on", State.view === "assistant");
       const n = State.sessions.length;
       const waiting = State.approvals.length;
       const quiet = State.settings.dnd ? "dnd" : State.quiet;
@@ -338,16 +336,16 @@ function buildHeader(actions: ViewActions): ViewHost {
 // ── Overview ──────────────────────────────────────────────────────────────────
 
 /** A session row (.session) and the gap between rows (.sessions). */
-const ROW_H = 40;
-const ROW_GAP = 4;
+const ROW_H = 46;
+const ROW_GAP = 2;
 /** The list's padding above its first row. */
-const LIST_PAD = 6;
+const LIST_PAD = 4;
 /** The "+3 more" line under a list that scrolls (.sessions-more-row). */
-const MORE_ROW_H = 24;
+const MORE_ROW_H = 28;
 /** The view's padding under the list. */
-const VIEW_PAD_BOTTOM = 12;
-/** Everything above the list when it cannot be measured yet: widgets, search. */
-const LIST_TOP_GUESS = 190;
+const VIEW_PAD_BOTTOM = 20;
+/** Everything above the list when it cannot be measured yet: the cards and their tabs. */
+const LIST_TOP_GUESS = 149;
 
 /** Working or thinking, but nothing heard for a while (a closed terminal, a hung tool). */
 function isStale(session: Session, now: number): boolean {
@@ -461,10 +459,6 @@ function buildStopAll(stop: () => void): { el: HTMLElement; sync(working: number
 
 function buildOverview(actions: ViewActions): ViewHost {
   const list = h("div", { class: "sessions" });
-  const widgets = buildWidgets("overview", actions.openSettings, {
-    react: actions.react,
-    checkQuiet: () => actions.refreshQuiet(),
-  });
   const search = h("input", {
     class: "session-search", type: "search", placeholder: t("ov.search"),
     "aria-label": t("ov.search"), autocomplete: "off", spellcheck: "false",
@@ -472,6 +466,8 @@ function buildOverview(actions: ViewActions): ViewHost {
     // does on its own), and lets it go when the field loses the focus.
     "data-typing": "",
   });
+  // A magnifier until it is used (style.css); a press anywhere on it is a press on the field.
+  const find = h("label", { class: "session-find", title: t("ov.search"), "data-typing": "" }, icon(ICON.search, 15), search);
   const resume = h("button", { class: "btn btn-small", type: "button", text: t("hdr.resume"), onclick: () => actions.togglePause() });
   const pausedNote = h("div", { class: "paused-note", role: "status", hidden: true },
     icon(ICON.pause, 13), h("span", { class: "paused-text", text: t("ov.pausedNote") }), resume);
@@ -481,17 +477,20 @@ function buildOverview(actions: ViewActions): ViewHost {
   const moreCue = h("button", { class: "sessions-more", type: "button", tabindex: -1 }, moreText, icon(ICON.chevron, 11));
   const moreRow = h("div", { class: "sessions-more-row", hidden: true }, moreCue);
   const stopAll = buildStopAll(() => actions.stop(null));
-  const el = h(
-    "div", { class: "view view-overview" },
-    widgets.el, h("div", { class: "session-bar" }, search, stopAll.el), pausedNote, list, moreRow,
+  const widgets = buildWidgets(
+    "overview",
+    actions.openSettings,
+    { react: actions.react, checkQuiet: () => actions.refreshQuiet() },
+    [find, stopAll.el],
   );
+  const el = h("div", { class: "view view-overview" }, widgets.el, pausedNote, list, moreRow);
   const rows = new Map<string, SessionRow>();
   const empty = h("p", { class: "more", role: "status" });
   let results: Session[] = [];
 
   /**
-   * Whole rows only: as many as the panel leaves room for under the widgets and
-   * the search; past that the list scrolls and the "+N more" line shows.
+   * Whole rows only: as many as the panel leaves room for under the cards;
+   * past that the list scrolls and the "+N more" line shows.
    */
   const layout = () => {
     const fixed = HEADER_H + (list.offsetTop || LIST_TOP_GUESS) + LIST_PAD + VIEW_PAD_BOTTOM;
@@ -502,7 +501,10 @@ function buildOverview(actions: ViewActions): ViewHost {
     return { fixed, rows: fit, more: !fitsAll };
   };
 
-  search.addEventListener("input", () => State.notify());
+  search.addEventListener("input", () => {
+    find.classList.toggle("used", !!search.value);
+    State.notify();
+  });
   search.addEventListener("keydown", (event) => {
     if (event.isComposing) return;
     if (event.key === "Enter" && results[0]) {
@@ -563,7 +565,7 @@ function buildOverview(actions: ViewActions): ViewHost {
     const button = h(
       "button",
       { class: "session", type: "button", "data-session-id": s.id, title: t("ov.details"), onclick: () => actions.showSession(s.id) },
-      miniCanvas(s, 28),
+      miniCanvas(s, 32),
       h("span", { class: "session-main" }, h("span", { class: "session-top" }, name, state, context, age), h("span", { class: "session-step" }, branch, step)),
     );
     return { el: button, session: s, name, state, context, age, branch, step };
@@ -807,7 +809,7 @@ function buildSession(actions: ViewActions): ViewHost {
       if (!s) return;
       if (s.id !== shownId) {
         shownId = s.id;
-        owlSlot.replaceChildren(miniCanvas(s, 22));
+        owlSlot.replaceChildren(miniCanvas(s, 28));
         openDiffs.clear();
         key = "";
       }
@@ -941,7 +943,7 @@ function deleteList(deletes: SessionDelete[], takeBack: (id: string) => void): H
 // ── Empty ─────────────────────────────────────────────────────────────────────
 
 function buildEmpty(actions: ViewActions): ViewHost {
-  const hint = h("span", { class: "empty-hint" });
+  const hint = h("span");
   const setup = h("button", { class: "btn btn-primary", text: t("empty.install"), onclick: () => actions.openSettings("claude") });
   const start = h(
     "button",
@@ -953,12 +955,11 @@ function buildEmpty(actions: ViewActions): ViewHost {
     react: actions.react,
     checkQuiet: () => actions.refreshQuiet(),
   });
-  const status = h("div", { class: "empty-status" }, h("strong", { text: t("empty.title") }), hint, setup, start);
+  const status = h("div", { class: "empty-status" }, h("h2", { class: "empty-title", text: t("empty.title") }), h("div", { class: "empty-line" }, hint, setup, start));
   const el = h("div", { class: "view view-empty" }, status, widgets.el);
   return {
     el,
-    // The status line is taller while it carries the setup button.
-    height: () => HEADER_H + 24 + Math.max(28, status.offsetHeight) + widgetHeight(),
+    height: () => Math.max(180, HEADER_H + el.offsetHeight + VIEW_GAP),
     tick: widgets.refresh,
     sync() {
       widgets.refresh();
@@ -1107,12 +1108,12 @@ function scrollCue(box: HTMLElement, covered?: () => boolean): { el: HTMLElement
 
 function buildApproval(actions: ViewActions): ViewHost {
   // ── Head: the level, who asks for which tool, the queue and the countdown ──
-  // The level is in the word, in the colour and in the bars: each is enough alone.
+  // The level is in the word, in the colour and in how many lamps are lit: each is enough alone.
   const chipText = h("span");
   const chip = h(
     "span",
     { class: "risk-chip" },
-    h("span", { class: "risk-bars", "aria-hidden": "true" }, h("i"), h("i"), h("i"), h("i")),
+    h("span", { class: "risk-lamps", "aria-hidden": "true" }, h("i"), h("i"), h("i"), h("i")),
     chipText,
   );
   const whoName = h("span", { class: "appr-name" });
@@ -1143,6 +1144,8 @@ function buildApproval(actions: ViewActions): ViewHost {
   const cutBanner = h("div", { class: "appr-cut", role: "alert" }, icon(ICON.alert, 14), cutText);
 
   // ── Body: what is being asked; it scrolls when it is taller than the panel ─
+  /** What matters most about it, in a sentence: the worst that was found, or what is asked for. */
+  const headline = h("h2", { class: "appr-title" });
   const ruleNote = h("div", { class: "appr-rule" });
   /** What a delete can be taken back from, or that it can't (undo.rs). */
   const undoNote = h("div", { class: "appr-undo", hidden: true });
@@ -1190,6 +1193,7 @@ function buildApproval(actions: ViewActions): ViewHost {
   const standard = h(
     "div",
     { class: "appr-standard" },
+    headline,
     ruleNote,
     h("div", { class: "appr-box appr-cmd" }, h("div", { class: "appr-cmd-head" }, kind, project), target, targetCue.el),
     overlapNote,
@@ -2098,8 +2102,8 @@ function buildApproval(actions: ViewActions): ViewHost {
 
     el.dataset.level = "low";
     chip.className = `risk-chip kind-${a.kind}`;
-    chipText.textContent = t(a.kind === "question" ? "q.chip" : "plan.chip");
-    whoTool.textContent = t(a.kind === "question" ? "q.title" : "plan.title");
+    chipText.textContent = t(a.kind === "question" ? "q.title" : "plan.title");
+    whoTool.textContent = "";
     // What was being written for it before another request was paged to.
     feedback.value = planNotes.get(a.requestId) ?? "";
     if (a.kind === "question") {
@@ -2206,7 +2210,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     const r = a.risk;
     el.dataset.level = r.level;
     chip.className = `risk-chip lvl-${r.level}`;
-    chipText.textContent = LEVEL_LABEL[r.level];
+    chipText.textContent = levelWord(r.level);
     // The tool's own name: a waiting request is not "running" yet, and an
     // MCP tool says which server it belongs to.
     const mcp = mcpParts(a.tool);
@@ -2216,6 +2220,8 @@ function buildApproval(actions: ViewActions): ViewHost {
     project.hidden = !session?.cwd;
     if (session?.cwd) appendRevealed(project, session.cwd);
 
+    // The headline says a command from a page; an MCP tool's full name stays by its arguments.
+    kind.hidden = r.kind === "command" || r.kind === "web";
     kind.replaceChildren(document.createTextNode(kindTitle(r.kind)));
     if (mcp) {
       const id = h("span", { class: "appr-tool-id", title: a.tool });
@@ -2262,25 +2268,32 @@ function buildApproval(actions: ViewActions): ViewHost {
             ? t("ap.keeps", { n: files })
             : t("ap.keepsWork", { n: changes });
       undoNote.classList.toggle("no-way-back", none);
-      undoNote.append(h("span", { class: "finding-icon" }, icon(none ? ICON.alert : ICON.undo, 12)), h("span", { text }));
+      undoNote.append(icon(none ? ICON.alert : ICON.undo, 13), h("span", { text }));
     }
 
+    // The worst of them is the headline; the others, and what more it has to say, are listed.
+    const worst = r.findings[0];
+    headline.textContent = worst ? worst.label : t(`ap.wants.${r.kind}`);
+    headline.onmouseenter = worst ? () => pointAt(0) : null;
+    headline.onmouseleave = worst ? () => pointAt(null) : null;
     findings.replaceChildren(
-      ...r.findings.map((f, i) =>
-        h(
-          "li",
-          { class: `lvl-${f.level}`, onmouseenter: () => pointAt(i), onmouseleave: () => pointAt(null) },
-          h("span", { class: "finding-icon" }, icon(LEVEL_ORDER[f.level] >= LEVEL_ORDER.high ? ICON.alert : ICON.info, 12)),
-          // The colour and the icon say the level on screen; this says it aloud.
-          h("span", { class: "sr-only", text: `${LEVEL_LABEL[f.level]}: ` }),
-          h("span", { text: f.detail ? `${f.label}: ${f.detail}` : f.label }),
-        ),
+      ...r.findings.flatMap((f, i) =>
+        i === 0 && !f.detail
+          ? []
+          : [
+              h(
+                "li",
+                { class: `lvl-${f.level}`, onmouseenter: () => pointAt(i), onmouseleave: () => pointAt(null) },
+                h("span", { class: "lamp", "aria-hidden": "true" }),
+                // The colour says the level on screen; this says it aloud.
+                h("span", { class: "sr-only", text: `${LEVEL_LABEL[f.level]}: ` }),
+                h("span", { text: i === 0 ? f.detail! : f.detail ? `${f.label}: ${f.detail}` : f.label }),
+              ),
+            ],
       ),
     );
     if (!r.findings.length) {
-      findings.append(
-        h("li", { class: "lvl-low" }, h("span", { class: "finding-icon" }, icon(ICON.shield, 12)), h("span", { text: t("ap.noRisk") })),
-      );
+      findings.append(h("li", { class: "lvl-low" }, h("span", { class: "lamp", "aria-hidden": "true" }), h("span", { text: t("ap.noRisk") })));
     }
 
     const hold = needsHold(r.level);

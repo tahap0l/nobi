@@ -755,6 +755,11 @@ fn the_lists_both_sides_keep_are_the_same() {
     // Where the brake may stand, in the order the settings window shows.
     let brake = strings(&ts_value(&read("src/core/settings-model.ts"), "BRAKE", &none));
     assert_eq!(brake, settings::BRAKE, "settings-model.ts BRAKE");
+    // Day and night, and how far the desktop mascot goes.
+    let tones = strings(&ts_value(&read("src/ui/tone.ts"), "TONES", &none));
+    assert_eq!(tones, settings::TONES, "ui/tone.ts TONES");
+    let roam = strings(&ts_value(&read("src/core/settings-model.ts"), "BUDDY_ROAM", &none));
+    assert_eq!(roam, crate::stroll::ROAM, "settings-model.ts BUDDY_ROAM");
     // The days a deleted file may be kept for.
     let days = ts_value(&read("src/core/settings-model.ts"), "UNDO_DAYS", &none);
     let rust_days: Vec<f64> = settings::UNDO_DAYS.iter().map(|d| f64::from(*d)).collect();

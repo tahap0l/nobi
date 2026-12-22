@@ -54,6 +54,8 @@ export interface Settings {
   /** "auto" follows the system's language, as far as Nobi speaks it. */
   language: LangPref;
   mascotTheme: import("./mascot-theme").MascotTheme;
+  /** Light by day and dark by night: as the system says, by the clock, or always one of them (ui/tone.ts). */
+  tone: "system" | "clock" | "day" | "night";
   islandMedia: boolean;
   islandWeatherCity: string;
   /** The first-run welcome has been completed or skipped. */
@@ -203,6 +205,7 @@ export const DEFAULT_DENY_REASONS: Record<"tr" | "en", string[]> = {
 export const DEFAULT_SETTINGS: Settings = {
   language: "auto",
   mascotTheme: "owl",
+  tone: "system",
   islandMedia: false,
   islandWeatherCity: "",
   onboarded: false,

@@ -254,13 +254,18 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
   const mic = h("button", {
     type: "button", class: "icon-btn asst-mic", title: t("as.dictate"), "aria-label": t("as.dictate"),
   }, icon(MIC_ICON, 15));
-  const inputWrap = h("div", { class: "asst-input-wrap" }, input, mic);
-  // Linux has no system dictation to start: no button, and no room kept for it.
+  // Linux has no system dictation to start: no button.
   const placeMic = () => {
     mic.hidden = getPlatform() === "linux";
-    inputWrap.classList.toggle("no-mic", mic.hidden);
   };
   placeMic();
+  // One box to write in, its tools under the text; a press beside them is a press on the text.
+  const tools = h("div", { class: "asst-tools" }, libraryToggle, mic, send);
+  tools.addEventListener("pointerdown", (e) => {
+    if (e.target !== tools) return;
+    e.preventDefault();
+    input.focus({ preventScroll: true });
+  });
   const el = h(
     "div",
     { class: "view view-assistant" },
@@ -270,12 +275,11 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
       h("button", { class: "icon-btn", title: t("as.back"), onclick: () => actions.back() }, icon(BACK_ICON)),
       h("span", { class: "asst-title" }, icon(SPARK_ICON, 14), ` ${t("as.title")}`),
       h("span", { class: "asst-keys grow", text: t("as.keys"), title: t("as.keysTitle") }),
-      libraryToggle,
     ),
-    library,
-    inputWrap,
+    h("div", { class: "asst-box" }, input, tools),
     hints,
-    h("div", { class: "asst-row" }, chips, send),
+    library,
+    chips,
     folders,
     status,
     answer,
@@ -394,7 +398,7 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
   /** Grows the box with its text, up to six lines. */
   const fitInput = () => {
     input.style.height = "auto";
-    input.style.height = `${Math.min(6 * 20 + 14, input.scrollHeight)}px`;
+    input.style.height = `${Math.min(6 * 22 + 12, input.scrollHeight)}px`;
   };
 
   /**

@@ -7,7 +7,8 @@
 
 import { OwlEngine, type Activity, type OwlEmote, type OwlMood } from "./baykus/owl";
 import { Bridge, type KeptNote, type RiskAssessment, type RiskFinding } from "./core/bridge";
-import { applyMascotPalette, MASCOT_THEMES, type MascotTheme } from "./core/mascot-theme";
+import { MASCOT_THEMES, type MascotTheme } from "./core/mascot-theme";
+import { dress, onTone, tone, TONES, type ToneChoice } from "./ui/tone";
 import { lastWeek, weekId } from "./core/recap";
 import { State } from "./core/state";
 import { getLang, type Lang } from "./i18n/core";
@@ -569,6 +570,11 @@ function languageSheet() {
   document.body.append(sheet);
 }
 
+/** The desktop behind the island: a plain one, by day and by night. */
+function desk(): string {
+  return tone() === "day" ? "linear-gradient(180deg, #c3d0e6, #e6ecf6)" : "linear-gradient(180deg, #2b3140, #1b1f29)";
+}
+
 /** A made-up cover for the media card demo (&media=art). */
 const DEMO_ART = "data:image/svg+xml," + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x2="1" y2="1">'
@@ -580,9 +586,12 @@ export async function runDemo(island: Island, name: string) {
   await readRustTexts(getLang());
   const params = new URLSearchParams(location.search);
   // &bg=none: a transparent page, for the website's frame.
-  document.body.style.background = params.get("bg") === "none" ? "transparent" : "linear-gradient(180deg, #2b3140, #1b1f29)";
-  // A dark scheme like the framing page's, so the frame stays see-through.
-  if (params.get("bg") === "none") document.documentElement.style.colorScheme = "dark";
+  if (params.get("bg") === "none") {
+    document.body.style.background = "transparent";
+  } else {
+    onTone(() => (document.body.style.background = desk()));
+    document.body.style.background = desk();
+  }
   State.settings.hooksInstalled = name !== "empty";
   // &holdApprovals=0: the island of a platform that cannot vouch for a hold
   // (Linux) — HIGH and CRITICAL cards offer the hand-off, not Allow.
@@ -612,8 +621,11 @@ export async function runDemo(island: Island, name: string) {
   const theme = params.get("theme");
   if (theme && Object.prototype.hasOwnProperty.call(MASCOT_THEMES, theme)) {
     State.settings.mascotTheme = theme as MascotTheme;
-    applyMascotPalette(State.settings.mascotTheme);
   }
+  // &tone=day|night (or clock): otherwise the browser's own light or dark.
+  const tone = params.get("tone") as ToneChoice | null;
+  if (tone && TONES.includes(tone)) State.settings.tone = tone;
+  dress(State.settings);
   // Where the island sits: `&edge=bottom`, `&position=left|right`.
   if (params.get("edge") === "bottom") State.settings.edge = "bottom";
   const position = params.get("position");
