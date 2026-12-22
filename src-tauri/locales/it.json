@@ -269,7 +269,7 @@
   "Connects directly to an IP address": "Si collega direttamente a un indirizzo IP",
   "Carries long data in the URL (possible exfiltration)": "Porta molti dati nell'URL (possibile esfiltrazione)",
   "Unencrypted HTTP connection": "Connessione HTTP non cifrata",
-  "Strict project: risk raised one level.": "Progetto severo: rischio alzato di un livello.",
+  "Strict project: risk raised one level.": "Progetto rigoroso: rischio alzato di un livello.",
   "Denied by a Nobi rule": "Negata da una regola di Nobi",
   "Rule \"{earlier}\" matched only where a path leads, not the request as written, so the deny rule \"{name}\" further down applies.": "La regola \"{earlier}\" ha trovato corrispondenza solo dove porta un percorso, non nella richiesta così com'è scritta; vale quindi la regola di rifiuto \"{name}\", più in basso.",
   "Rule \"{name}\" wanted to allow this, but the risk is {level} — your approval is needed.": "La regola \"{name}\" voleva consentirla, ma il rischio è {level}: serve la tua approvazione.",

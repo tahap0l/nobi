@@ -294,7 +294,7 @@
   "Connects directly to an IP address": "Łączy się wprost z adresem IP",
   "Carries long data in the URL (possible exfiltration)": "Przenosi długie dane w URL (możliwy wyciek)",
   "Unencrypted HTTP connection": "Nieszyfrowane połączenie HTTP",
-  "Strict project: risk raised one level.": "Surowy projekt: ryzyko podniesione o poziom.",
+  "Strict project: risk raised one level.": "Projekt ścisły: ryzyko podniesione o poziom.",
   "Denied by a Nobi rule": "Odmowa przez regułę Nobi",
   "Rule \"{earlier}\" matched only where a path leads, not the request as written, so the deny rule \"{name}\" further down applies.": "Reguła \"{earlier}\" pasowała tylko do miejsca, dokąd prowadzi ścieżka, a nie do prośby w zapisanej postaci, więc działa niższa reguła odmowy \"{name}\".",
   "Rule \"{name}\" wanted to allow this, but the risk is {level} — your approval is needed.": "Reguła \"{name}\" chciała na to zezwolić, ale ryzyko jest {level}: potrzebna jest twoja zgoda.",

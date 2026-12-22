@@ -206,7 +206,7 @@
   "Signals every process you own, Nobi included": "Envoie un signal à tous vos processus, Nobi compris",
   "Starts an agent that won't ask for approval (Nobi can't see what it does)": "Lance un agent qui ne demandera pas d'accord (Nobi ne voit pas ce qu'il fait)",
   "Git hook or git config (code that runs automatically)": "Hook ou configuration git (code qui s'exécute tout seul)",
-  "Contains invisible or direction-changing characters (obfuscation)": "Contient des caractères invisibles ou qui changent le sens (dissimulation)",
+  "Contains invisible or direction-changing characters (obfuscation)": "Contient des caractères invisibles ou qui changent la direction du texte (dissimulation)",
   "Removes Nobi's hooks (agents stop asking it)": "Retire les hooks de Nobi (les agents cessent de lui demander)",
   "Adds a script that runs on install": "Ajoute un script qui s'exécute à l'installation",
   "Hands this computer's shell to someone elsewhere (reverse shell)": "Donne le shell de cet ordinateur à quelqu'un d'autre (reverse shell)",
