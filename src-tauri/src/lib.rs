@@ -44,6 +44,7 @@ mod update;
 mod widgets;
 #[cfg(windows)]
 mod win_user;
+mod worktree;
 #[cfg(target_os = "linux")]
 mod x11;
 

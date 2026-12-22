@@ -1,5 +1,6 @@
 // What a command is about to delete, as it lies on the disk now: for a second
-// name to be given to it before it is gone (undo.rs).
+// name to be given to it before it is gone (undo.rs). And where git is about to
+// throw work away without naming it, which worktree.rs works out.
 //
 // This only has to be right about what it names. A variable, a command's output
 // or a pattern that can't be followed is left out, and the delete goes on
@@ -10,7 +11,7 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 use super::remade::made_again;
-use super::shell::{self, Dialect};
+use super::shell::{self, Dialect, Thrown};
 use super::{expand_braces, glob_matches, is_absolute, leads_to};
 
 /// Things one command may name, patterns worked out. More is no delete by hand.
@@ -22,10 +23,13 @@ const MOST_FOLDERS: usize = 2_000;
 /// name of the same file would lose its content with it.
 const SPOILS: &[&str] = &["truncate", "dd", "tee", ">", "cp", "sed", "set-content", "out-file", "clear-content"];
 
-pub(crate) struct Deletes {
+#[derive(Debug, Clone, Default)]
+pub struct Deletes {
     pub paths: Vec<PathBuf>,
     /// The files' content may be written over first (`SPOILS`).
     pub spoils: bool,
+    /// The folders git throws work away in.
+    pub discards: Vec<(PathBuf, Thrown)>,
 }
 
 /// The files, folders and links the command deletes that are there now.
@@ -43,7 +47,15 @@ pub(crate) fn deletes(cmd: &str, dialect: Dialect, cwd: &str, home: &str) -> Del
         }
     };
     let mut destroyed: Vec<PathBuf> = Vec::new();
+    let mut discards: Vec<(PathBuf, Thrown)> = Vec::new();
     for reading in shell::readings(cmd, dialect) {
+        for discard in shell::discards(&reading.pipes, cwd) {
+            let there = |name: &String| exists(Path::new(&leads_to(name, home)));
+            let here = (PathBuf::from(leads_to(&discard.dir, home)), discard.what);
+            if (discard.names.is_empty() || discard.names.iter().any(there)) && !discards.contains(&here) {
+                discards.push(here);
+            }
+        }
         for (target, destroys) in shell::deletes(&reading.pipes, cwd) {
             let target = leads_to(&target, home);
             // `find`'s own `{}` is what it found, which is read below.
@@ -76,7 +88,7 @@ pub(crate) fn deletes(cmd: &str, dialect: Dialect, cwd: &str, home: &str) -> Del
         ">" => words.replace("2>", "").replace(">&", "").replace("> /dev/null", "").contains('>'),
         word => words.split(|c: char| !c.is_alphanumeric() && c != '-').any(|part| part == word),
     });
-    Deletes { paths, spoils }
+    Deletes { paths, spoils, discards }
 }
 
 /// A path with its patterns worked out against the disk, part by part. One that
@@ -222,6 +234,61 @@ mod tests {
             ("shred n.txt && rm n.txt docs/x.md", &["docs/x.md"]),
         ] {
             assert_eq!(f.gone(cmd), gone, "{cmd}");
+        }
+    }
+
+    #[test]
+    fn git_commands_that_throw_work_away_are_known_with_their_folder() {
+        let f = Folder::new("discards");
+        let found = |cmd: &str| -> Vec<(String, Thrown)> {
+            deletes(cmd, Dialect::Posix, &f.0.to_string_lossy(), "/home/dev")
+                .discards
+                .iter()
+                .map(|(dir, what)| (dir.strip_prefix(&f.0).unwrap().to_string_lossy().into_owned(), *what))
+                .collect()
+        };
+        let changes = |dir: &str| vec![(dir.to_string(), Thrown::Changes)];
+        let unknown = |ignored| vec![(String::new(), Thrown::Unknown { ignored })];
+        for cmd in [
+            "git reset --hard",
+            "git reset --hard origin/main",
+            "git fetch && git reset --hard HEAD~2",
+            "git checkout -- .",
+            "git checkout .",
+            "git checkout HEAD -- src/b.ts",
+            "git checkout n.txt",
+            "git checkout -f main",
+            "git switch --discard-changes main",
+            "git restore .",
+            "git restore src/b.ts",
+            "git restore --staged --worktree .",
+            "git rm -rf src",
+            "git rebase --abort",
+        ] {
+            assert_eq!(found(cmd), changes(""), "{cmd}");
+        }
+        assert_eq!(found("git -C src reset --hard"), changes("src"));
+        assert_eq!(found("cd src && git checkout -- old"), changes("src"));
+        assert_eq!(found("git clean -fd"), unknown(false));
+        assert_eq!(found("git clean -fdx"), unknown(true));
+        assert_eq!(found("git reset --hard && git clean -fd").len(), 2);
+        for cmd in [
+            "git status",
+            "git reset HEAD~1",
+            "git reset --soft HEAD~1",
+            "git checkout main",
+            "git checkout -b new",
+            "git switch main",
+            "git restore --staged .",
+            "git clean -n",
+            "git clean -fdn",
+            "git rm n.txt",
+            "git rm -r --cached src",
+            "git stash",
+            "git commit -m 'git reset --hard'",
+            "git --git-dir=/srv/other.git reset --hard",
+        ] {
+            assert_eq!(found(cmd), [], "{cmd}");
         }
     }
 

@@ -9,7 +9,8 @@
 import { activityOf } from "../core/activity";
 import { readAnswer } from "../core/answer";
 import {
-  Bridge, IslandBridge, onEvent, type DeletedFiles, type NotifyKind, type QuietReason, type RiskAssessment, type RiskLevel,
+  Bridge, IslandBridge, onEvent, type DeletedFiles, type KeptNote, type NotifyKind, type QuietReason, type RiskAssessment,
+  type RiskLevel,
 } from "../core/bridge";
 import {
   fromEvent as limitFromEvent, restore as restoreSavedLimits, update as updateLimits, type PlanLimits,
@@ -42,8 +43,8 @@ interface HookPayload {
   nobi_unasked?: { level: RiskLevel; label: string; target: string; mode: "auto" | "bypass" | "listed" };
   /** On a result or at the end of a turn: what the session's commands deleted, and Nobi keeps (undo.rs). */
   nobi_deleted?: DeletedFiles[];
-  /** On a request that deletes something: how many files of it are kept, 0 when it was too much. */
-  nobi_undo?: { files: number };
+  /** On a request that deletes something: whether what it deletes is kept. */
+  nobi_undo?: KeptNote;
   agent_id?: string;
   agent_type?: string;
   cwd?: string;
@@ -465,7 +466,7 @@ function handle(island: Island, p: HookPayload) {
   // Before the event itself: the end of a turn counts them.
   for (const d of p.nobi_deleted ?? []) {
     const name = State.addDelete(s, d);
-    State.step(s, t("step.deleted", { name, n: d.files }));
+    State.step(s, t(d.changes === d.files ? "step.thrown" : "step.deleted", { name, n: d.files }));
   }
 
   switch (event) {
@@ -666,7 +667,7 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
     tool: p.tool_name ?? t("tool.generic"),
     risk: p.risk,
     note: p.rule_note ?? null,
-    keeps: p.nobi_undo ? p.nobi_undo.files : null,
+    keeps: p.nobi_undo ?? null,
     policy: p.policy ?? "normal",
     grantable: p.grantable ?? withinCeiling(p.risk.level),
     signature: callSignature(p),

@@ -834,8 +834,8 @@ async fn keep_deletes(payload: &Value, input: &Value) -> Option<undo::Way> {
     };
     let (tool, input) = (of("tool_name"), input.clone());
     let kept = tauri::async_runtime::spawn_blocking(move || {
-        let (paths, spoils) = crate::risk::deletes_of(&tool, &input, &about.cwd)?;
-        undo::keep(&undo::About { paths, spoils, ..about })
+        let deletes = crate::risk::deletes_of(&tool, &input, &about.cwd)?;
+        undo::keep(&undo::About { deletes, ..about })
     });
     match tokio::time::timeout(KEEP, kept).await {
         Ok(Ok(way)) => way,

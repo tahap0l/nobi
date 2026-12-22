@@ -2075,6 +2075,7 @@ export async function createMockApi(): Promise<Api> {
             names: ["src/legacy"],
             more: 0,
             files: 14,
+            changes: 0,
             bytes: 48_213,
           },
           {
@@ -2086,7 +2087,20 @@ export async function createMockApi(): Promise<Api> {
             names: ["notes.md", "todo.md", ".env.local"],
             more: 0,
             files: 3,
+            changes: 0,
             bytes: 2_310,
+          },
+          {
+            id: "19b-4",
+            at: Date.now() - 5 * 60 * minutes,
+            session: "s2",
+            project: "nobi",
+            command: "git fetch && git reset --hard origin/main",
+            names: ["src/ui/views.ts", "src/style.css", "docs/guide.md"],
+            more: 0,
+            files: 3,
+            changes: 3,
+            bytes: 131_072,
           },
           {
             id: "19b-3",
@@ -2097,6 +2111,7 @@ export async function createMockApi(): Promise<Api> {
             names: Array.from({ length: 20 }, (_, i) => `data/part-${i}.parquet`),
             more: 61,
             files: 81,
+            changes: 0,
             bytes: 214_748_364,
           },
         ];

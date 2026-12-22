@@ -6,7 +6,7 @@
 // The data is made up — neutral paths and project names, fit for screenshots.
 
 import { OwlEngine, type Activity, type OwlEmote, type OwlMood } from "./baykus/owl";
-import { Bridge, type RiskAssessment, type RiskFinding } from "./core/bridge";
+import { Bridge, type KeptNote, type RiskAssessment, type RiskFinding } from "./core/bridge";
 import { applyMascotPalette, MASCOT_THEMES, type MascotTheme } from "./core/mascot-theme";
 import { lastWeek, weekId } from "./core/recap";
 import { State } from "./core/state";
@@ -50,6 +50,26 @@ function wipe(): RiskAssessment {
     truncated: false,
     findings: [
       finding("recursive_delete", "high", "Klasörü içindekilerle birlikte siliyor", "Deletes a folder and everything in it", "rm -rf src/settings/old"),
+    ],
+  };
+}
+
+/** Every change since the last commit, thrown away: HIGH, and Nobi keeps them. */
+function reset(): RiskAssessment {
+  return {
+    level: "high",
+    kind: "command",
+    target: "git reset --hard",
+    preview: null,
+    truncated: false,
+    findings: [
+      finding(
+        "git_destructive",
+        "high",
+        "Geri alınamaz git işlemi (yerel değişiklikler kaybolabilir)",
+        "Irreversible git operation (local changes may be lost)",
+        "git reset --hard",
+      ),
     ],
   };
 }
@@ -193,11 +213,11 @@ function approval(
   tool: string,
   risk: RiskAssessment,
   ruleNote: string | null = null,
-  /** How many files it deletes are kept (undo.rs); 0: none of them. */
-  keeps?: number,
+  /** Whether what it deletes is kept (undo.rs). */
+  keeps?: KeptNote,
 ) {
   injectHook(island, {
-    ...(keeps === undefined ? {} : { nobi_undo: { files: keeps } }),
+    ...(keeps ? { nobi_undo: keeps } : {}),
     hook_event_name: "PermissionRequest",
     request_id: id,
     session_id: session,
@@ -334,17 +354,18 @@ function answer(): string {
 
 /** Two deletes that can be taken back (`undo.rs` settles them with the command's result). */
 function deleted(island: Island) {
-  const gone = (id: string, command: string, names: string[], files: number) =>
+  const gone = (id: string, command: string, names: string[], files: number, changes = 0) =>
     injectHook(island, {
       hook_event_name: "PostToolUse",
       session_id: "a",
       cwd: P.app,
       tool_name: "Bash",
       tool_input: { command },
-      nobi_deleted: [{ id, at: Date.now(), session: "a", project: "nobi", command, names, more: 0, files, bytes: 48_213 }],
+      nobi_deleted: [{ id, at: Date.now(), session: "a", project: "nobi", command, names, more: 0, files, changes, bytes: 48_213 }],
     });
   gone("d1", "rm notes.md todo.md", ["notes.md", "todo.md"], 2);
   gone("d2", "rm -rf src/settings/old", ["src/settings/old"], 14);
+  gone("d3", "git reset --hard", ["src/settings/main.ts", "src/style.css", "README.md"], 3, 3);
 }
 
 function workDone(island: Island) {
@@ -813,7 +834,11 @@ export async function runDemo(island: Island, name: string) {
     case "delete":
       // `&much`: more than Nobi can keep.
       sessions(island);
-      approval(island, "r1", "a", "Bash", wipe(), null, params.has("much") ? 0 : 14);
+      approval(island, "r1", "a", "Bash", wipe(), null, { files: params.has("much") ? 0 : 14, changes: 0, about: false });
+      break;
+    case "reset":
+      sessions(island);
+      approval(island, "r1", "a", "Bash", reset(), null, { files: 0, changes: 5, about: false });
       break;
     case "package":
       sessions(island);

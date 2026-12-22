@@ -1,5 +1,5 @@
-// Geçmiş › Silinen dosyalar: what agents' commands deleted and Nobi keeps, each
-// with its way back (src-tauri/src/undo.rs).
+// Geçmiş › Geri alma: what agents' commands deleted, or had git throw away, and
+// Nobi keeps, each with its way back (src-tauri/src/undo.rs).
 //
 // The names and the command are the agent's words: only ever text, with what
 // can't be seen in it marked.
@@ -34,6 +34,12 @@ export async function loadDeletes(): Promise<void> {
 function nameOf(d: DeletedFiles): string {
   const others = d.names.length - 1 + d.more;
   return others > 0 ? `${d.names[0]} +${fmtNum(others)}` : (d.names[0] ?? "");
+}
+
+function countOf(d: DeletedFiles): string {
+  return d.changes === d.files
+    ? tn(d.files, "del.changesOne", "del.changesOther")
+    : tn(d.files, "del.filesOne", "del.filesOther");
 }
 
 async function takeBack(d: DeletedFiles) {
@@ -75,7 +81,7 @@ function deleteRow(d: DeletedFiles): HTMLElement {
       name,
       h("span", {
         class: "muted",
-        text: [tn(d.files, "del.filesOne", "del.filesOther"), fmtBytes(d.bytes), d.project, fmtWhen(d.at)].filter(Boolean).join(" · "),
+        text: [countOf(d), fmtBytes(d.bytes), d.project, fmtWhen(d.at)].filter(Boolean).join(" · "),
       }),
       revealed(h("span", { class: "mono del-cmd", title: d.command }), d.command),
     ),

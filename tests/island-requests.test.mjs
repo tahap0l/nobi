@@ -231,8 +231,8 @@ test("a changed MCP server is named on the island and on its session's timeline"
 
 // ── What a command deleted ──────────────────────────────────────────────────
 
-const gone = (id, names, files, more = 0) =>
-  ({ id, at: 1, session: "s1", project: "app", command: `rm ${names[0]}`, names, more, files, bytes: 10 });
+const gone = (id, names, files, more = 0, changes = 0) =>
+  ({ id, at: 1, session: "s1", project: "app", command: `rm ${names[0]}`, names, more, files, changes, bytes: 10 });
 
 test("what a command deleted is on its session, with its way back, and in the turn's count", () => {
   const event = (extra) => injectHook(island, { session_id: "s1", cwd: "/home/dev/app", ...extra });
@@ -246,14 +246,17 @@ test("what a command deleted is on its session, with its way back, and in the tu
   event({ hook_event_name: "Stop", nobi_deleted: [gone("1-2", Array.from({ length: 20 }, (_, i) => `f${i}`), 81, 61)] });
   assert.deepEqual(s.deletes.map((d) => d.name), ["f0 +80", "a.txt +1"]);
   assert.equal(s.lastTurn.deleted, 83);
+  // Changes git threw away are on the list, and are no deleted files.
+  event({ hook_event_name: "PostToolUse", tool_name: "Bash", nobi_deleted: [gone("1-3", ["a.ts"], 1, 0, 1)] });
+  assert.deepEqual([s.deletes[0].changes, s.deletes[1].changes, s.deleted], [true, false, 83]);
   // A result without one changes nothing.
   event({ hook_event_name: "PostToolUse", tool_name: "Bash" });
-  assert.equal(s.deletes.length, 2);
+  assert.equal(s.deletes.length, 3);
 });
 
 test("a card says whether what it deletes can be taken back, and nothing where that isn't known", () => {
-  injectHook(island, request("kept", { nobi_undo: { files: 3 } }));
-  injectHook(island, request("too-much", { nobi_undo: { files: 0 } }));
+  const kept = { files: 3, changes: 0, about: false };
+  injectHook(island, request("kept", { nobi_undo: kept }));
   injectHook(island, request("unknown"));
-  assert.deepEqual(State.approvals.map((a) => a.keeps), [3, 0, null]);
+  assert.deepEqual(State.approvals.map((a) => a.keeps), [kept, null]);
 });

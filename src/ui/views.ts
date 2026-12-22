@@ -818,7 +818,7 @@ function deleteList(deletes: SessionDelete[], takeBack: (id: string) => void): H
       : d.state === "part" ? t("undo.part", { back: d.back, n: d.left })
       : d.state === "gone" ? t("undo.gone")
       : d.state === "failed" ? t("undo.failed")
-      : t("turn.files", { n: d.files });
+      : t(d.changes ? "undo.changes" : "turn.files", { n: d.files });
     const again = d.state === "kept" || d.state === "asked" || d.state === "part" || d.state === "failed";
     return h(
       "div",
@@ -2156,12 +2156,20 @@ function buildApproval(actions: ViewActions): ViewHost {
     ruleNote.hidden = !ruleText;
 
     // A delete says whether there is a way back, before anybody decides.
-    undoNote.hidden = a.keeps === null;
-    undoNote.classList.toggle("no-way-back", a.keeps === 0);
+    undoNote.hidden = !a.keeps;
     undoNote.replaceChildren();
-    if (a.keeps !== null) {
-      const text = a.keeps ? t("ap.keeps", { n: a.keeps }) : t("ap.keepsNot");
-      undoNote.append(h("span", { class: "finding-icon" }, icon(a.keeps ? ICON.undo : ICON.alert, 12)), h("span", { text }));
+    if (a.keeps) {
+      const { files, changes, about } = a.keeps;
+      const none = !files && !changes;
+      const text = none
+        ? t("ap.keepsNot")
+        : about || (files && changes)
+          ? t("ap.keepsAll")
+          : files
+            ? t("ap.keeps", { n: files })
+            : t("ap.keepsWork", { n: changes });
+      undoNote.classList.toggle("no-way-back", none);
+      undoNote.append(h("span", { class: "finding-icon" }, icon(none ? ICON.alert : ICON.undo, 12)), h("span", { text }));
     }
 
     findings.replaceChildren(

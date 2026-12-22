@@ -8,17 +8,23 @@
 //! file system without such names, a command that empties its files first), the
 //! file is copied, within limits.
 //!
+//! git throws work away without naming it: `git reset --hard`, `git checkout -- .`,
+//! `git clean -fd`. `worktree` finds the files with changes no commit has, and
+//! those git doesn't know, and they are kept the same way.
+//!
 //! What nobody deleted after all is let go again at once: the user said no, the
 //! command failed, the turn ended. What is gone is kept for the days the user
-//! chose, and put back on a click, where it was and never over anything that has
-//! come there since.
+//! chose, and put back on a click, where it was. Never over anything that came
+//! there since: only a file git put back as it has it, and nobody has written to
+//! after that, makes room for the changes it took away.
 //!
 //! Left out: what is made again (`risk/remade.rs`), what a command names through a
-//! variable or another command's output, `git clean`, and changes git throws away
-//! (`git checkout`, `git reset`). Nothing leaves this computer; the folder is the
-//! user's alone, and what is in it can be emptied in Settings.
+//! variable or another command's output, what a script deletes on its own, a stash
+//! or a branch dropped, and what is shredded: that is meant to leave nothing.
+//! Nothing leaves this computer; the folder is the user's alone, and Settings
+//! empties it.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
@@ -27,13 +33,18 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter};
 
 use crate::audit::now_ms;
+use crate::risk::{self, Thrown};
 use crate::settings;
+use crate::worktree::{Index, Stamp, Tree};
 
 /// Files kept of one delete; one with more is let go without a way back.
-const MOST_FILES: usize = 20_000;
+const MOST_FILES: usize = 50_000;
 /// Kept of one delete, in bytes, and copied of it where a second name won't do.
 const MOST_BYTES: u64 = 512 << 20;
 const MOST_COPIED: u64 = 100 << 20;
+/// Changes git throws away are copied up to this size each: whatever happens to the
+/// file, the copy holds. A larger file gets a second name, as git writes a new one.
+const COPIED_FIRST: u64 = 8 << 20;
 /// Kept in all: past it the oldest go first.
 const MOST_ALL: u64 = 1 << 30;
 /// All the time a command waits for this.
@@ -74,6 +85,28 @@ struct Item {
     /// Unix permission bits; 0 where there are none.
     #[serde(default)]
     mode: u32,
+    /// Of a file git knows, with changes it is about to throw away.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    work: Option<Work>,
+}
+
+/// Changes git throws away: the file stays, or comes back, as git has it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+struct Work {
+    was: Stamp,
+    /// It has changes no commit has, for certain (`worktree::Found`).
+    sure: bool,
+    /// Which of the delete's repositories it is in.
+    tree: usize,
+    /// As git left it, and git has all that is in it: what is kept may go over it.
+    left: Option<Stamp>,
+}
+
+/// A repository, and the commit it was on.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+struct Place {
+    root: PathBuf,
+    head: Option<String>,
 }
 
 /// One delete: what the command named, and all that lay below it.
@@ -87,6 +120,8 @@ struct Kept {
     command: String,
     roots: Vec<Root>,
     items: Vec<Item>,
+    #[serde(default)]
+    trees: Vec<Place>,
     /// The command has not been seen to delete anything yet.
     waiting: bool,
 }
@@ -94,6 +129,10 @@ struct Kept {
 impl Kept {
     fn files(&self) -> usize {
         self.items.iter().filter(|i| i.what != What::Folder).count()
+    }
+
+    fn changes(&self) -> usize {
+        self.items.iter().filter(|i| i.work.is_some()).count()
     }
 
     fn bytes(&self) -> u64 {
@@ -115,6 +154,8 @@ pub struct Deleted {
     /// So many more, when there are more than `MOST_NAMES`.
     pub more: usize,
     pub files: usize,
+    /// So many of them weren't deleted: git threw away the changes in them.
+    pub changes: usize,
     pub bytes: u64,
 }
 
@@ -135,9 +176,7 @@ pub struct About {
     pub session: String,
     pub cwd: String,
     pub command: String,
-    pub paths: Vec<PathBuf>,
-    /// The files' content may be written over before (`risk::deletes_of`).
-    pub spoils: bool,
+    pub deletes: risk::Deletes,
     /// It runs on after its call is over (`run_in_background`).
     pub background: bool,
 }
@@ -145,19 +184,26 @@ pub struct About {
 /// Whether there is a way back from what a command is about to do.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Way {
-    /// So many files are kept.
-    Back(usize),
+    Back {
+        /// So many files are deleted, and kept.
+        files: usize,
+        /// In so many more, changes are.
+        changes: usize,
+        /// `files` is only about right: git decides which of them go.
+        about: bool,
+    },
     /// Too much of it, or not to be kept in the time there is.
     None,
 }
 
 impl Way {
-    /// For the card.
+    /// For the card (`KeptNote` in bridge.ts).
     pub fn told(self) -> serde_json::Value {
-        match self {
-            Self::Back(files) => serde_json::json!({ "files": files }),
-            Self::None => serde_json::json!({ "files": 0 }),
-        }
+        let (files, changes, about) = match self {
+            Self::Back { files, changes, about } => (files, changes, about),
+            Self::None => (0, 0, false),
+        };
+        serde_json::json!({ "files": files, "changes": changes, "about": about })
     }
 }
 
@@ -219,10 +265,10 @@ impl Undo {
             store.settle(&id);
         }
         match made {
-            Ok(Some((id, files))) => {
+            Ok(Some((id, way))) => {
                 let (session, command) = (about.session.clone(), about.command.clone());
                 self.open().push(Open { call, session, command, background, id });
-                Some(Way::Back(files))
+                way
             }
             Ok(None) => None,
             Err(why) => {
@@ -352,6 +398,7 @@ fn shown(k: &Kept) -> Deleted {
         names: k.roots.iter().take(MOST_NAMES).map(name).collect(),
         more: k.roots.len().saturating_sub(MOST_NAMES),
         files: k.files(),
+        changes: k.changes(),
         bytes: k.bytes(),
     }
 }
@@ -374,12 +421,13 @@ struct Store {
 }
 
 impl Store {
-    /// The new delete's id, and how many files it holds; None without any.
-    fn keep(&self, about: &About, limits: Limits) -> Result<Option<(String, usize)>, String> {
+    /// The new delete's id, and what the card says of it: nothing, where only the
+    /// command will tell. None when there is no file to keep.
+    fn keep(&self, about: &About, limits: Limits) -> Result<Option<(String, Option<Way>)>, String> {
         let started = Instant::now();
         let late = || started.elapsed() > limits.time;
-        let items = everything(&about.paths, &limits, &late)?;
-        if items.iter().all(|i| i.what == What::Folder) {
+        let found = gather(about, &limits, &late)?;
+        if found.items.iter().all(|i| i.what == What::Folder) {
             return Ok(None);
         }
         let id = format!("{:x}-{:x}", now_ms(), next());
@@ -391,8 +439,9 @@ impl Store {
             session: about.session.clone(),
             cwd: PathBuf::from(&about.cwd),
             command: crate::redact::redact_target(&about.command).chars().take(500).collect(),
-            roots: about.paths.iter().map(|p| Root { path: p.clone(), under: real_parent(p) }).collect(),
-            items,
+            roots: found.roots,
+            items: found.items,
+            trees: found.trees,
             waiting: true,
         };
         // The list first: a crash half way leaves a folder that says what it is.
@@ -405,7 +454,11 @@ impl Store {
                     return Err("it took too long".to_string());
                 }
                 let second = dir.join(n.to_string());
-                if !about.spoils && std::fs::hard_link(&item.path, &second).is_ok() {
+                let to_copy = match &item.work {
+                    None => about.deletes.spoils,
+                    Some(work) => work.sure && item.len <= COPIED_FIRST && copied + item.len <= limits.copied,
+                };
+                if !to_copy && std::fs::hard_link(&item.path, &second).is_ok() {
                     continue;
                 }
                 copied += item.len;
@@ -413,8 +466,7 @@ impl Store {
                     return Err("too large to copy".to_string());
                 }
                 // Gone meanwhile, or not ours to read: the rest still counts.
-                if std::fs::copy(&item.path, &second).is_err() {
-                    let _ = std::fs::remove_file(&second);
+                if copy_new(&item.path, &second).is_err() {
                     lost.push(n);
                 }
             }
@@ -424,16 +476,17 @@ impl Store {
             }
             match kept.files() {
                 0 => Err("none of it could be read".into()),
-                files => Ok(files),
+                _ => Ok(()),
             }
         });
-        match done {
-            Ok(files) => Ok(Some((id, files))),
-            Err(why) => {
-                self.discard(&id);
-                Err(why)
-            }
+        if let Err(why) = done {
+            self.discard(&id);
+            return Err(why);
         }
+        let changes = kept.items.iter().filter(|i| i.work.as_ref().is_some_and(|w| w.sure)).count();
+        let files = kept.files() - kept.changes();
+        let way = (files + changes > 0).then_some(Way::Back { files, changes, about: found.guessed });
+        Ok(Some((id, way)))
     }
 
     fn write(&self, kept: &Kept) -> Result<(), String> {
@@ -486,13 +539,29 @@ impl Store {
     fn settle(&self, id: &str) -> Option<Deleted> {
         let mut kept = self.read(id)?;
         let dir = self.dir.join(id);
-        // What is still there keeps its one name.
-        kept.items.retain(|item| {
-            let gone = is_gone(&item.path);
-            if let (false, What::File(n)) = (gone, &item.what) {
+        // Whether each repository is on the commit it was on, and its index now.
+        let trees: Vec<(bool, Option<Index>)> = kept
+            .trees
+            .iter()
+            .map(|place| {
+                let tree = Tree::around(&place.root);
+                let head = tree.as_ref().and_then(Tree::head);
+                (head.is_some() && head == place.head, tree.and_then(|t| t.index()))
+            })
+            .collect();
+        kept.items.retain_mut(|item| {
+            let thrown = match &mut item.work {
+                None => is_gone(&item.path),
+                Some(work) => {
+                    let second = if let What::File(n) = item.what { dir.join(n.to_string()) } else { PathBuf::new() };
+                    thrown_away(&item.path, work, trees.get(work.tree), &second)
+                }
+            };
+            // What is still there keeps its one name.
+            if let (false, What::File(n)) = (thrown, &item.what) {
                 let_go(&dir.join(n.to_string()), Some(&item.path));
             }
-            gone
+            thrown
         });
         if kept.files() == 0 {
             self.discard(id);
@@ -567,8 +636,11 @@ impl Store {
         let mut made: Vec<(PathBuf, u32)> = Vec::new();
         // Parents come before what is in them, as they were found.
         for item in std::mem::take(&mut kept.items) {
-            let there = std::fs::symlink_metadata(&item.path).is_ok();
-            let parent = if there { None } else { was_in(&item) };
+            let there = std::fs::symlink_metadata(&item.path).ok();
+            // Only what git put there itself, and nobody has touched since.
+            let by_git = item.work.as_ref().and_then(|w| w.left);
+            let gits = by_git.is_some() && there.as_ref().and_then(Stamp::of) == by_git;
+            let parent = if there.is_some() && !gits { None } else { was_in(&item) };
             match (&item.what, parent) {
                 (What::Folder, Some(parent)) => {
                     if back_in(&item.path, &parent) && std::fs::create_dir(&item.path).is_ok() {
@@ -576,7 +648,8 @@ impl Store {
                     }
                 }
                 (What::Folder, None) => {}
-                (_, Some(parent)) if put_back(&dir, &item, &parent) => done += 1,
+                (_, Some(parent)) if gits && put_over(&dir, &item, &parent) => done += 1,
+                (_, Some(parent)) if !gits && put_back(&dir, &item, &parent) => done += 1,
                 _ => left.push(item),
             }
         }
@@ -601,6 +674,109 @@ impl Store {
     }
 }
 
+/// What a delete is made of.
+#[derive(Default)]
+struct Gathered {
+    roots: Vec<Root>,
+    items: Vec<Item>,
+    trees: Vec<Place>,
+    /// Some are there because git may delete them.
+    guessed: bool,
+}
+
+/// All the command deletes, and all git would throw away with it.
+fn gather(about: &About, limits: &Limits, late: &dyn Fn() -> bool) -> Result<Gathered, String> {
+    let mut paths = about.deletes.paths.clone();
+    let mut listed: HashSet<PathBuf> = paths.iter().cloned().collect();
+    let mut trees: Vec<Tree> = Vec::new();
+    let mut guessed = false;
+    for (folder, what) in &about.deletes.discards {
+        let Some(tree) = Tree::around(folder) else { continue };
+        match what {
+            Thrown::Changes if trees.contains(&tree) => {}
+            Thrown::Changes => trees.push(tree),
+            Thrown::Unknown { ignored } => {
+                let skip = |path: &Path| path.is_dir() && risk::is_remade(path, &about.cwd);
+                let unknown = tree.unknown(folder, *ignored, limits.files, &skip, late);
+                let unknown = unknown.ok_or("too many files git doesn't know, or no index to read")?;
+                guessed |= !unknown.is_empty();
+                paths.extend(unknown.into_iter().filter(|path| listed.insert(path.clone())));
+            }
+        }
+    }
+    let items = everything(&paths, limits, late)?;
+    let mut parents: HashMap<PathBuf, PathBuf> = HashMap::new();
+    let mut root_of = |path: &Path| {
+        let folder = path.parent().unwrap_or(path).to_path_buf();
+        let under = parents.entry(folder).or_insert_with(|| real_parent(path)).clone();
+        Root { path: path.to_path_buf(), under }
+    };
+    let roots = paths.iter().map(|path| root_of(path)).collect();
+    let mut all = Gathered { roots, items, trees: Vec::new(), guessed };
+    let at: HashMap<PathBuf, usize> =
+        if trees.is_empty() { HashMap::new() } else { all.items.iter().map(|i| i.path.clone()).zip(0..).collect() };
+    let (mut files, mut bytes) = (0, 0);
+    for item in all.items.iter().filter(|i| matches!(i.what, What::File(_))) {
+        files += 1;
+        bytes += item.len;
+    }
+    for tree in trees {
+        let changed = tree.changed(late).ok_or("no index to read, or it took too long")?;
+        for found in changed {
+            let Ok(meta) = std::fs::symlink_metadata(&found.path) else { continue };
+            let Some(was) = Stamp::of(&meta) else { continue };
+            let work = Work { was, sure: found.sure, tree: all.trees.len(), left: None };
+            // Deleted first, and put back by git after: it's the changes that go.
+            if let Some(at) = at.get(&found.path) {
+                all.items[*at].work = Some(work);
+                all.items[*at].root = all.roots.len();
+                all.roots.push(root_of(&found.path));
+                continue;
+            }
+            files += 1;
+            bytes += meta.len();
+            if files > limits.files || bytes > limits.bytes {
+                return Err("too many changes".into());
+            }
+            let Some(mut item) = item_of(found.path, &meta, files) else { continue };
+            item.root = all.roots.len();
+            item.work = Some(work);
+            all.roots.push(root_of(&item.path));
+            all.items.push(item);
+        }
+        all.trees.push(Place { head: tree.head(), root: tree.root });
+    }
+    Ok(all)
+}
+
+/// Whether git threw away the changes in a file, kept as `second`: it is gone, or
+/// not the one it was. Notes when git has all that is in the one there now.
+fn thrown_away(path: &Path, work: &mut Work, tree: Option<&(bool, Option<Index>)>, second: &Path) -> bool {
+    let now = match std::fs::symlink_metadata(path) {
+        Ok(meta) => match Stamp::of(&meta) {
+            Some(now) => Some(now),
+            None => return false,
+        },
+        Err(_) if is_gone(path) => None,
+        Err(_) => return false,
+    };
+    let (same_commit, index) = tree.map_or((false, None), |(same, index)| (*same, index.as_ref()));
+    // On another commit now, a file that was as committed is another one as well.
+    if now == Some(work.was) || !work.sure && !same_commit {
+        return false;
+    }
+    // Written anew with what was in it: nothing is lost.
+    if now.is_some_and(|now| now.len == work.was.len && now.len <= COPIED_FIRST) && same_text(path, second) {
+        return false;
+    }
+    work.left = now.filter(|now| index.is_some_and(|index| index.has(path, now)));
+    true
+}
+
+fn same_text(one: &Path, other: &Path) -> bool {
+    matches!((std::fs::read(one), std::fs::read(other)), (Ok(one), Ok(other)) if one == other)
+}
+
 /// Whether nothing has this name any more. What can't be looked at may well be
 /// there.
 fn is_gone(path: &Path) -> bool {
@@ -613,11 +789,20 @@ fn well_formed(id: &str) -> bool {
     !id.is_empty() && id.len() < 64 && id.bytes().all(|b| b.is_ascii_hexdigit() || b == b'-')
 }
 
-/// Makes the folder `path` goes in, when it is gone too; false when it is not
-/// the folder it was.
+/// Makes the folder `path` goes in, when it is gone too; false when it is not the
+/// folder it was, `parent`.
 fn back_in(path: &Path, parent: &Path) -> bool {
     let Some(folder) = path.parent() else { return false };
-    std::fs::create_dir_all(folder).is_ok() && std::fs::canonicalize(folder).is_ok_and(|real| real == parent)
+    // Before anything is made: what is left of the way must lead where it did.
+    let (mut there, mut led) = (folder, parent);
+    while std::fs::symlink_metadata(there).is_err() {
+        match (there.parent(), led.parent()) {
+            (Some(up), Some(led_up)) => (there, led) = (up, led_up),
+            _ => return false,
+        }
+    }
+    let leads_to = |folder: &Path, real: &Path| std::fs::canonicalize(folder).is_ok_and(|now| now == real);
+    leads_to(there, led) && std::fs::create_dir_all(folder).is_ok() && leads_to(folder, parent)
 }
 
 /// Gives a kept file its name back in the folder it was in; false when it can't
@@ -632,7 +817,7 @@ fn put_back(dir: &Path, item: &Item, parent: &Path) -> bool {
             let second = dir.join(n.to_string());
             // Neither writes over a file that came there in this very moment:
             // a name is only given where there is none.
-            let named = std::fs::hard_link(&second, &item.path).is_ok() || copy_new(&second, &item.path);
+            let named = std::fs::hard_link(&second, &item.path).is_ok() || copy_new(&second, &item.path).is_ok();
             if named {
                 let_go(&second, Some(&item.path));
             }
@@ -642,6 +827,35 @@ fn put_back(dir: &Path, item: &Item, parent: &Path) -> bool {
         What::Link(to) => std::os::unix::fs::symlink(to, &item.path).is_ok(),
         #[cfg(windows)]
         What::Link(to) => std::os::windows::fs::symlink_file(to, &item.path).is_ok(),
+    }
+}
+
+/// Puts a kept file in the place of the one git left there, in one step: there is
+/// always one of the two.
+fn put_over(dir: &Path, item: &Item, parent: &Path) -> bool {
+    if !back_in(&item.path, parent) {
+        return false;
+    }
+    match &item.what {
+        What::Folder => false,
+        What::File(n) => {
+            let second = dir.join(n.to_string());
+            if std::fs::rename(&second, &item.path).is_ok() {
+                return true;
+            }
+            // On another drive: beside it first.
+            let mut name = item.path.file_name().unwrap_or_default().to_os_string();
+            name.push(format!(".nobi-{:x}", next()));
+            let beside = item.path.with_file_name(name);
+            let done = copy_new(&second, &beside).and_then(|()| std::fs::rename(&beside, &item.path)).is_ok();
+            if done {
+                let_go(&second, None);
+            } else {
+                let _ = std::fs::remove_file(&beside);
+            }
+            done
+        }
+        What::Link(_) => std::fs::remove_file(&item.path).is_ok() && put_back(dir, item, parent),
     }
 }
 
@@ -666,24 +880,22 @@ fn let_go(second: &Path, first: Option<&Path>) {
     let _ = first;
 }
 
-/// `from` as a new file at `to`, with its permissions; false when there is one.
-fn copy_new(from: &Path, to: &Path) -> bool {
-    let copy = || -> std::io::Result<()> {
-        let mut source = std::fs::File::open(from)?;
-        let mut target = std::fs::OpenOptions::new().write(true).create_new(true).open(to)?;
-        let copied = std::io::copy(&mut source, &mut target).and_then(|_| {
-            let meta = source.metadata()?;
-            if let Ok(at) = meta.modified() {
-                let _ = target.set_modified(at);
-            }
-            target.set_permissions(meta.permissions())
-        });
-        if copied.is_err() {
-            let _ = std::fs::remove_file(to);
+/// `from` as a new file at `to`, with its permissions and its time; an error when
+/// there is one.
+fn copy_new(from: &Path, to: &Path) -> std::io::Result<()> {
+    let mut source = std::fs::File::open(from)?;
+    let mut target = std::fs::OpenOptions::new().write(true).create_new(true).open(to)?;
+    let copied = std::io::copy(&mut source, &mut target).and_then(|_| {
+        let meta = source.metadata()?;
+        if let Ok(at) = meta.modified() {
+            let _ = target.set_modified(at);
         }
-        copied
-    };
-    copy().is_ok()
+        target.set_permissions(meta.permissions())
+    });
+    if copied.is_err() {
+        let _ = std::fs::remove_file(to);
+    }
+    copied
 }
 
 /// The folder `path` is in, with every link on the way followed.
@@ -702,15 +914,9 @@ fn everything(paths: &[PathBuf], limits: &Limits, late: &dyn Fn() -> bool) -> Re
             return Err("it took too long".into());
         }
         let Ok(meta) = std::fs::symlink_metadata(&path) else { continue };
-        #[cfg(unix)]
-        let mode = std::os::unix::fs::PermissionsExt::mode(&meta.permissions()) & 0o7777;
-        #[cfg(not(unix))]
-        let mode = 0;
-        let what = if meta.file_type().is_symlink() {
-            match std::fs::read_link(&path) {
-                Ok(to) => What::Link(to),
-                Err(_) => continue,
-            }
+        if meta.is_file() {
+            files += 1;
+            bytes += meta.len();
         } else if meta.is_dir() {
             let mut inside: Vec<PathBuf> = std::fs::read_dir(&path)
                 .into_iter()
@@ -721,25 +927,39 @@ fn everything(paths: &[PathBuf], limits: &Limits, late: &dyn Fn() -> bool) -> Re
                 .collect();
             inside.sort_unstable_by(|a, b| b.cmp(a));
             todo.extend(inside.into_iter().map(|path| (root, path)));
-            What::Folder
-        } else if meta.is_file() && !only_in_the_cloud(&meta) {
-            files += 1;
-            bytes += meta.len();
-            What::File(u32::try_from(files).unwrap_or(u32::MAX))
-        } else {
-            // A socket or a device is nothing to bring back.
-            continue;
-        };
+        }
         if files > limits.files || items.len() > limits.files * 2 || todo.len() > limits.files * 2 {
             return Err("too many files".into());
         }
         if bytes > limits.bytes {
             return Err("too large".into());
         }
-        let len = if matches!(what, What::File(_)) { meta.len() } else { 0 };
-        items.push(Item { path, root, what, len, mode });
+        if let Some(mut item) = item_of(path, &meta, files) {
+            item.root = root;
+            items.push(item);
+        }
     }
     Ok(items)
+}
+
+/// One thing on the disk as an item, a file under the number `n`. A socket or a
+/// device is nothing to bring back.
+fn item_of(path: PathBuf, meta: &std::fs::Metadata, n: usize) -> Option<Item> {
+    #[cfg(unix)]
+    let mode = std::os::unix::fs::PermissionsExt::mode(&meta.permissions()) & 0o7777;
+    #[cfg(not(unix))]
+    let mode = 0;
+    let what = if meta.file_type().is_symlink() {
+        What::Link(std::fs::read_link(&path).ok()?)
+    } else if meta.is_dir() {
+        What::Folder
+    } else if meta.is_file() && !only_in_the_cloud(meta) {
+        What::File(u32::try_from(n).ok()?)
+    } else {
+        return None;
+    };
+    let len = if matches!(what, What::File(_)) { meta.len() } else { 0 };
+    Some(Item { path, root: 0, what, len, mode, work: None })
 }
 
 /// Windows: a file OneDrive or the like has yet to fetch. Reading it would
@@ -768,6 +988,11 @@ fn next() -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::worktree::testing::Repo;
+
+    fn files(files: usize) -> Option<Way> {
+        Some(Way::Back { files, changes: 0, about: false })
+    }
 
     /// A store and a project on this disk, gone with the test.
     struct Place {
@@ -804,8 +1029,11 @@ mod tests {
                 session: "s".into(),
                 cwd: self.root.join("project").to_string_lossy().into_owned(),
                 command: "rm it".into(),
-                paths: paths.iter().map(|p| self.at(p)).collect(),
-                spoils,
+                deletes: risk::Deletes {
+                    paths: paths.iter().map(|p| self.at(p)).collect(),
+                    spoils,
+                    ..risk::Deletes::default()
+                },
                 background: false,
             }
         }
@@ -893,8 +1121,8 @@ mod tests {
     fn files_emptied_before_they_go_are_copied_first() {
         let p = Place::new("spoils");
         p.write("a.txt", "worth it");
-        let (id, files) = p.store.keep(&p.about(&["a.txt"], true), Limits::REAL).unwrap().unwrap();
-        assert_eq!(files, 1);
+        let (id, way) = p.store.keep(&p.about(&["a.txt"], true), Limits::REAL).unwrap().unwrap();
+        assert_eq!(way, files(1));
         // `truncate -s 0 a.txt && rm a.txt`: the file itself is written to.
         std::fs::OpenOptions::new().write(true).open(p.at("a.txt")).unwrap().set_len(0).unwrap();
         std::fs::remove_file(p.at("a.txt")).unwrap();
@@ -972,12 +1200,12 @@ mod tests {
         p.write("a.txt", "early");
         // Before the call, and on the request that comes of it: without its id.
         let call = About { call: "call-1".into(), ..p.about(&["a.txt"], false) };
-        assert_eq!(undo.keep(&call, Limits::REAL), Some(Way::Back(1)));
+        assert_eq!(undo.keep(&call, Limits::REAL), files(1));
         let asked = About { call: String::new(), ..call.clone() };
         // While the card was up, an editor replaced the file.
         std::fs::remove_file(p.at("a.txt")).unwrap();
         p.write("a.txt", "late");
-        assert_eq!(undo.keep(&asked, Limits::REAL), Some(Way::Back(1)));
+        assert_eq!(undo.keep(&asked, Limits::REAL), files(1));
         assert_eq!((undo.open().len(), undo.store().all().len()), (1, 1));
         std::fs::remove_file(p.at("a.txt")).unwrap();
         // Another session's result, and another call's: neither is this one's.
@@ -1033,6 +1261,185 @@ mod tests {
         assert_eq!(p.text("a.txt").as_deref(), Some("a"));
     }
 
+    /// A repository with three committed files, and work on top that git has not.
+    struct Work {
+        repo: Repo,
+        undo: Undo,
+    }
+
+    impl Work {
+        fn new(name: &str) -> Option<Self> {
+            let repo = Repo::new(&format!("undo-{name}"))?;
+            repo.write(".gitignore", "ignored\n", 100);
+            for path in ["src/a.ts", "src/b.ts", "src/same.ts"] {
+                repo.write(path, "committed", 100);
+            }
+            repo.commit();
+            repo.write("src/a.ts", "my work on a", 10);
+            repo.write("src/b.ts", "my staged work", 10);
+            repo.write("src/new.ts", "a new file, staged", 10);
+            repo.git(&["add", "src/b.ts", "src/new.ts"]).unwrap();
+            let undo = Undo::at(repo.0.join(".git").join("store"));
+            Some(Self { repo, undo })
+        }
+
+        fn about(&self, what: Thrown) -> About {
+            About {
+                call: "c".into(),
+                session: "s".into(),
+                cwd: self.repo.0.to_string_lossy().into_owned(),
+                command: "git it".into(),
+                deletes: risk::Deletes { discards: vec![(self.repo.0.clone(), what)], ..risk::Deletes::default() },
+                background: false,
+            }
+        }
+
+        /// Every file as the last commit has it, the way git writes one: a new file
+        /// by the old name. Then the index is brought up to it.
+        fn as_committed(&self) {
+            for path in ["src/a.ts", "src/b.ts"] {
+                std::fs::remove_file(self.repo.at(path)).unwrap();
+                self.repo.write(path, "committed", 0);
+            }
+            std::fs::remove_file(self.repo.at("src/new.ts")).unwrap();
+            self.repo.git(&["add", "-A", "src"]).unwrap();
+        }
+
+        fn settle(&self) -> Vec<Deleted> {
+            self.undo.settle(|_| true)
+        }
+    }
+
+    #[test]
+    fn changes_git_threw_away_come_back() {
+        let Some(w) = Work::new("changes") else { return };
+        let way = w.undo.keep(&w.about(Thrown::Changes), Limits::REAL);
+        // What was staged a while ago is kept without a promise on the card.
+        assert!(matches!(way, Some(Way::Back { files: 0, changes: 1.., about: false })), "{way:?}");
+        w.as_committed();
+        let thrown = w.settle();
+        assert_eq!((thrown.len(), thrown[0].files, thrown[0].changes), (1, 3, 3), "{thrown:?}");
+        let mut names = thrown[0].names.clone();
+        names.sort();
+        assert_eq!(names, ["src/a.ts", "src/b.ts", "src/new.ts"], "and not the one that was as committed");
+        assert_eq!(w.undo.store().restore(&thrown[0].id), Ok(Restored { files: 3, left: 0 }));
+        assert_eq!(w.repo.text("src/a.ts").as_deref(), Some("my work on a"));
+        assert_eq!(w.repo.text("src/b.ts").as_deref(), Some("my staged work"));
+        assert_eq!(w.repo.text("src/new.ts").as_deref(), Some("a new file, staged"));
+        assert_eq!(w.repo.text("src/same.ts").as_deref(), Some("committed"));
+        // git sees them as changes again.
+        let status = w.repo.git(&["status", "--porcelain", "src"]).unwrap();
+        assert_eq!(status.lines().count(), 3, "{status}");
+        assert!(w.undo.list().is_empty());
+    }
+
+    #[test]
+    fn work_done_after_git_threw_some_away_is_not_written_over() {
+        let Some(w) = Work::new("after") else { return };
+        w.undo.keep(&w.about(Thrown::Changes), Limits::REAL);
+        w.as_committed();
+        let id = w.settle()[0].id.clone();
+        w.repo.write("src/a.ts", "newer", -5);
+        assert_eq!(w.undo.store().restore(&id), Ok(Restored { files: 2, left: 1 }));
+        assert_eq!(w.repo.text("src/a.ts").as_deref(), Some("newer"));
+        assert_eq!(w.repo.text("src/b.ts").as_deref(), Some("my staged work"));
+        // The old one stays, under its own name, for when the newer is out of the way.
+        assert_eq!(w.undo.list()[0].names, ["src/a.ts"]);
+        std::fs::remove_file(w.repo.at("src/a.ts")).unwrap();
+        assert_eq!(w.undo.store().restore(&id), Ok(Restored { files: 1, left: 0 }));
+        assert_eq!(w.repo.text("src/a.ts").as_deref(), Some("my work on a"));
+    }
+
+    #[test]
+    fn a_file_written_into_is_kept_as_it_was() {
+        let Some(w) = Work::new("into") else { return };
+        w.undo.keep(&w.about(Thrown::Changes), Limits::REAL);
+        // Not how git does it; a second name would lose the work here.
+        w.repo.write("src/a.ts", "committed", 0);
+        w.repo.git(&["add", "src/a.ts"]).unwrap();
+        let thrown = w.settle();
+        assert_eq!(thrown[0].names, ["src/a.ts"]);
+        w.undo.store().restore(&thrown[0].id).unwrap();
+        assert_eq!(w.repo.text("src/a.ts").as_deref(), Some("my work on a"));
+    }
+
+    #[test]
+    fn a_no_leaves_the_work_as_it_is() {
+        let Some(w) = Work::new("no") else { return };
+        w.undo.keep(&w.about(Thrown::Changes), Limits::REAL);
+        assert_eq!(w.settle(), []);
+        assert!(w.undo.store().all().is_empty());
+        assert_eq!(w.repo.text("src/a.ts").as_deref(), Some("my work on a"));
+        assert_eq!(w.repo.text("src/b.ts").as_deref(), Some("my staged work"));
+        // Nothing to lose: nothing is said, and nothing kept.
+        w.repo.commit();
+        for path in ["src/a.ts", "src/b.ts", "src/new.ts"] {
+            let text = w.repo.text(path).unwrap();
+            w.repo.write(path, &text, 60);
+        }
+        w.repo.git(&["add", "-A"]).unwrap();
+        w.repo.git(&["commit", "-q", "--allow-empty", "-m", "again"]).unwrap();
+        assert_eq!(w.undo.keep(&w.about(Thrown::Changes), Limits::REAL), None);
+    }
+
+    #[test]
+    fn on_another_commit_only_what_was_surely_changed_counts() {
+        let Some(w) = Work::new("moved") else { return };
+        w.repo.write("src/same.ts", "of another commit", 100);
+        w.undo.keep(&w.about(Thrown::Changes), Limits::REAL);
+        // git went to a commit of its own: every file in a folder where something was
+        // staged may be another one now without having had a change.
+        w.as_committed();
+        w.repo.git(&["commit", "-q", "--allow-empty", "-m", "another"]).unwrap();
+        let names = w.settle().remove(0).names;
+        assert!(names.contains(&"src/a.ts".to_string()) && !names.contains(&".gitignore".to_string()), "{names:?}");
+    }
+
+    #[test]
+    fn files_git_does_not_know_come_back_too() {
+        let Some(w) = Work::new("clean") else { return };
+        w.repo.write("notes.md", "mine", 10);
+        w.repo.write("drafts/one.md", "1", 10);
+        w.repo.write("drafts/deep/two.md", "2", 10);
+        w.repo.write("ignored", "secret", 10);
+        w.repo.write("node_modules/x/index.js", "x", 10);
+        let about = w.about(Thrown::Unknown { ignored: false });
+        assert_eq!(w.undo.keep(&about, Limits::REAL), Some(Way::Back { files: 3, changes: 0, about: true }));
+        std::fs::remove_file(w.repo.at("notes.md")).unwrap();
+        std::fs::remove_dir_all(w.repo.at("drafts")).unwrap();
+        let gone = w.settle();
+        let mut names = gone[0].names.clone();
+        names.sort();
+        assert_eq!((names, gone[0].files, gone[0].changes), (vec!["drafts".into(), "notes.md".into()], 3, 0));
+        w.undo.store().restore(&gone[0].id).unwrap();
+        assert_eq!(w.repo.text("drafts/deep/two.md").as_deref(), Some("2"));
+        // With `-x` what git ignores goes as well, and is kept.
+        let about = w.about(Thrown::Unknown { ignored: true });
+        assert_eq!(w.undo.keep(&about, Limits::REAL), Some(Way::Back { files: 4, changes: 0, about: true }));
+        w.settle();
+        assert_eq!(w.repo.text("ignored").as_deref(), Some("secret"));
+    }
+
+    #[test]
+    fn a_folder_deleted_and_checked_out_again_loses_its_changes_all_the_same() {
+        let Some(w) = Work::new("again") else { return };
+        // `rm -rf src && git checkout -- src`
+        let mut about = w.about(Thrown::Changes);
+        about.deletes.paths = vec![w.repo.at("src")];
+        w.undo.keep(&about, Limits::REAL);
+        std::fs::remove_dir_all(w.repo.at("src")).unwrap();
+        for (path, text) in [("a.ts", "committed"), ("b.ts", "my staged work"), ("same.ts", "committed")] {
+            w.repo.write(&format!("src/{path}"), text, 0);
+        }
+        w.repo.write("src/new.ts", "a new file, staged", 0);
+        w.repo.git(&["add", "src/a.ts"]).unwrap();
+        w.repo.git(&["status", "--porcelain"]).unwrap();
+        let thrown = w.settle();
+        assert_eq!(thrown[0].names, ["src/a.ts"], "the others hold what they held");
+        w.undo.store().restore(&thrown[0].id).unwrap();
+        assert_eq!(w.repo.text("src/a.ts").as_deref(), Some("my work on a"));
+    }
+
     #[cfg(unix)]
     #[test]
     fn links_modes_and_folders_that_lead_elsewhere() {
@@ -1053,12 +1460,18 @@ mod tests {
         // A folder deleted, and a link to another put in its place: nothing of it
         // is written there.
         p.write("conf/authorized_keys", "evil");
+        p.write("conf/deep/er/x", "evil");
         let id = p.keep(&["conf"]);
         std::fs::remove_dir_all(p.at("conf")).unwrap();
         p.store.settle(&id).unwrap();
         symlink(p.at("elsewhere"), p.at("conf")).unwrap();
-        assert_eq!(p.store.restore(&id), Ok(Restored { files: 0, left: 1 }));
-        assert!(!p.at("elsewhere/authorized_keys").exists());
+        assert_eq!(p.store.restore(&id), Ok(Restored { files: 0, left: 2 }));
+        assert!(!p.at("elsewhere/authorized_keys").exists() && !p.at("elsewhere/deep").exists());
+        // The link gone again, both are where they were.
+        std::fs::remove_file(p.at("conf")).unwrap();
+        assert_eq!(p.store.restore(&id), Ok(Restored { files: 2, left: 0 }));
+        assert_eq!(p.text("conf/deep/er/x").as_deref(), Some("evil"));
+        let id = p.keep(&["conf"]);
         // The store is the user's alone.
         let mode = |path: &Path| std::fs::metadata(path).unwrap().permissions().mode() & 0o777;
         assert_eq!(mode(&p.store.dir), 0o700);

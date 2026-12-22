@@ -35,6 +35,9 @@ mod regression;
 mod remade;
 mod shell;
 
+pub use deletes::Deletes;
+pub use shell::Thrown;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Level {
@@ -4333,24 +4336,31 @@ pub fn only_remade(tool: &str, input: &Value, cwd: &str, off: &[String]) -> bool
 /// `deletes_of` is worth asking for.
 pub fn may_delete(tool: &str, input: &Value) -> bool {
     const DELETERS: &[&str] = &["rm", "rmdir", "unlink", "del", "erase", "rd", "remove-item", "ri", "rimraf", "find"];
+    const DISCARDERS: &[&str] = &["reset", "checkout", "switch", "restore", "clean", "--abort", "--skip"];
     matches!(tool.to_ascii_lowercase().as_str(), "bash" | "powershell")
         && str_field(input, "command").is_some_and(|c| {
-            c.split(|c: char| !(c.is_alphanumeric() || c == '-' || c == '_'))
-                .any(|word| DELETERS.iter().any(|d| word.eq_ignore_ascii_case(d)))
+            let words: Vec<&str> = c.split(|c: char| !(c.is_alphanumeric() || c == '-' || c == '_')).collect();
+            let any = |of: &[&str]| words.iter().any(|word| of.iter().any(|w| word.eq_ignore_ascii_case(w)));
+            any(DELETERS) || any(&["git"]) && any(DISCARDERS)
         })
 }
 
-/// The files, folders and links a request is about to delete, and whether their
-/// content may be written over before; None when it is no command, or deletes
-/// nothing that is there. Looks at the disk.
-pub fn deletes_of(tool: &str, input: &Value, cwd: &str) -> Option<(Vec<std::path::PathBuf>, bool)> {
+/// What a request is about to delete, or git to throw away; None when it is no
+/// command, or deletes nothing that is there. Looks at the disk.
+pub fn deletes_of(tool: &str, input: &Value, cwd: &str) -> Option<Deletes> {
     let dialect = match tool.to_ascii_lowercase().as_str() {
         "bash" => shell::Dialect::Posix,
         "powershell" => shell::Dialect::PowerShell,
         _ => return None,
     };
     let found = deletes::deletes(str_field(input, "command")?, dialect, cwd, &user_folders().0);
-    (!found.paths.is_empty()).then_some((found.paths, found.spoils))
+    (!found.paths.is_empty() || !found.discards.is_empty()).then_some(found)
+}
+
+/// Whether this is what an install or a build makes again (`remade`), in the
+/// project of `cwd`.
+pub fn is_remade(path: &std::path::Path, cwd: &str) -> bool {
+    remade::made_again(&path.to_string_lossy(), cwd, &user_folders().0)
 }
 
 /// The user's home folder, or "" when unknown.

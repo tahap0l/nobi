@@ -412,7 +412,20 @@ export interface DeletedFiles {
   /** So many more names. */
   more: number;
   files: number;
+  /** So many of them weren't deleted: git threw away the changes in them. */
+  changes: number;
   bytes: number;
+}
+
+/**
+ * On a request that deletes something: how many files of it are kept, and in how
+ * many more the changes git would throw away. Neither: nothing could be kept.
+ */
+export interface KeptNote {
+  files: number;
+  changes: number;
+  /** git decides which files go: the number is only about right. */
+  about: boolean;
 }
 
 /** What came of putting it back; `left`: something else is there by that name now. */

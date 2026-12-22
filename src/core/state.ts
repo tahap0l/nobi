@@ -9,7 +9,7 @@ import type { Answer } from "./answer";
 import type { OwlMood } from "../baykus/owl";
 import type { Activity } from "../baykus/props";
 import type { HandBackPlace } from "../i18n/island";
-import type { DeletedFiles, HookConnections, QuietReason, RiskAssessment, RiskLevel } from "./bridge";
+import type { DeletedFiles, HookConnections, KeptNote, QuietReason, RiskAssessment, RiskLevel } from "./bridge";
 import { DEFAULT_SETTINGS, type Settings } from "./settings-model";
 import type { Tick } from "./edit-ticker";
 import type { PlanLimits } from "./limits";
@@ -132,6 +132,8 @@ export interface SessionDelete {
   name: string;
   command: string;
   files: number;
+  /** It deleted none of them: git threw away the changes in them. */
+  changes: boolean;
   /**
    * `asked`: Rust is at it. `back`: all of it is there again. `part`: `left`
    * files have something else in their place and are still kept. `gone`: no
@@ -162,8 +164,8 @@ export interface Approval {
   risk: RiskAssessment;
   /** Why the rules sent it to a person (a rule wanting to allow, a strict project…). */
   note: string | null;
-  /** What it deletes is kept: so many files, or 0 where that wasn't possible. Null when it deletes nothing Nobi can name. */
-  keeps: number | null;
+  /** Whether what it deletes is kept; null when it deletes nothing Nobi can name. */
+  keeps: KeptNote | null;
   policy: "trusted" | "normal" | "strict";
   /** Whether "don't ask again in this session" can take effect, as Rust decided. */
   grantable: boolean;
@@ -483,9 +485,10 @@ class AppState {
   addDelete(s: Session, d: DeletedFiles) {
     const others = d.names.length - 1 + d.more;
     const name = others > 0 ? `${d.names[0]} +${others}` : (d.names[0] ?? "");
-    s.deleted += d.files;
+    const changes = d.changes === d.files;
+    s.deleted += d.files - d.changes;
     s.deletes = [
-      { id: d.id, name, command: d.command, files: d.files, state: "kept" as const, back: 0, left: 0 },
+      { id: d.id, name, command: d.command, files: d.files, changes, state: "kept" as const, back: 0, left: 0 },
       ...s.deletes.filter((x) => x.id !== d.id),
     ].slice(0, MAX_DELETES);
     return name;
