@@ -825,6 +825,11 @@ fn put_back(dir: &Path, item: &Item, parent: &Path) -> bool {
         }
         #[cfg(unix)]
         What::Link(to) => std::os::unix::fs::symlink(to, &item.path).is_ok(),
+        // Windows tells a link to a folder from one to a file.
+        #[cfg(windows)]
+        What::Link(to) if item.path.with_file_name("").join(to).is_dir() => {
+            std::os::windows::fs::symlink_dir(to, &item.path).is_ok()
+        }
         #[cfg(windows)]
         What::Link(to) => std::os::windows::fs::symlink_file(to, &item.path).is_ok(),
     }
