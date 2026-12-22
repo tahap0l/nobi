@@ -10,9 +10,11 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
 
 ## [Unreleased]
 
+## [4.3.0] - 2026-12-22
+
 The mascots are drawn anew and there are twice as many of them. They show what the agent is doing,
 and the island, the settings window, the website and the icon got a new coat to go with them. Nobi
-speaks fifteen more languages, and its next versions can come with one click.
+speaks fifteen more languages, and it can tell you when a new version is out.
 
 **What was tested where.** The app was run on Linux only, on a virtual screen: a mascot was picked in
 the wizard and changed everywhere at once, the island and the desktop mascot showed what a session
@@ -26,7 +28,9 @@ The one-click update ran for real on Windows, macOS and Linux in CI, with a test
 itself to a higher version, and turned down one signed with another key and one signed for another
 version. The app was started in German, Japanese and Russian on Linux; its windows, the answer Claude
 got and the status line were in that language. A browser went through 53 views in each of the fifteen
-new languages, looking for texts that are cut off or stick out.
+new languages, looking for texts that are cut off or stick out. The icon was looked at at every size,
+and its files were read back; the recap's picture was drawn in Chrome and in the webview Nobi has on
+Linux, and CI photographed the Windows installer and the macOS disk image.
 
 **Not tried:** anything here on Windows or macOS beyond CI's builds and tests, and a Windows contrast
 theme. Nobody who grew up with one of the new languages has read it yet.
@@ -39,11 +43,11 @@ theme. Nobody who grew up with one of the new languages has read it yet.
   before, so it may greet you in yours after this update; **Settings → General** has the list. AI
   translated them, and Settings says so and takes you to where a correction can go. What a later
   version adds shows in English until it is translated.
-- **Updates in one click.** Settings → About has an **Update now** button, and the island shows a small
-  one of its own: Nobi downloads the file for your system, checks that it is signed with Nobi's key and
-  names that very version, installs it over the one you have and opens again. A request waiting on the
-  island is answered first. Nothing installs without the click. This version still has to be installed
-  by hand; the ones after it can come this way.
+- **Updates in one click, once releases are signed for them.** Settings → About and the island get a
+  button with which Nobi downloads the file for your system, checks that it is signed with Nobi's update
+  key and names that very version, installs it over the one you have and opens again. A request waiting
+  on the island is answered first, and nothing installs without the click. That key is not set up yet: in
+  this version the button opens the download page, and the release that brings the key will say so.
 - **Tell me about new versions**, off until you switch it on in Settings → About or on the welcome
   wizard's last page: Nobi asks GitHub once a day for the latest release's number, sends nothing else,
   and shows a newer one on the island. The ✕ on it puts that version away.
@@ -2235,7 +2239,8 @@ requests, approval payloads that are never cut silently, and a Turkish-only inte
 pipe relay, the reviewed-diff hook installer and the island window were adapted from MIT-licensed
 code (see NOTICE.md). Everything they had, and much more, shipped publicly in 0.2.0.
 
-[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.2.0...HEAD
+[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.3.0...HEAD
+[4.3.0]: https://github.com/tahap0l/nobi/compare/v4.2.0...v4.3.0
 [4.2.0]: https://github.com/tahap0l/nobi/compare/v4.1.2...v4.2.0
 [4.1.2]: https://github.com/tahap0l/nobi/compare/v4.1.1...v4.1.2
 [4.1.1]: https://github.com/tahap0l/nobi/compare/v4.1.0...v4.1.1

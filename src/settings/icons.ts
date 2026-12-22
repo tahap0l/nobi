@@ -93,7 +93,8 @@ const ICONS = {
     { c: [8.4, 13.2, 2.2] },
     { c: [15.6, 13.2, 2.2] },
     { d: "M11 16.2h2L12 17.8z", fill: true },
-  ],  /** Island widgets: four tiles. */
+  ],
+  /** Island widgets: four tiles. */
   widgets: [{ r: [4, 4, 7, 7, 2] }, { r: [13, 4, 7, 7, 2] }, { r: [4, 13, 7, 7, 2] }, { r: [13, 13, 7, 7, 2] }],
   /** The assistant: a speech bubble. */
   assistant: [

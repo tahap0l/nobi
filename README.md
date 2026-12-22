@@ -297,8 +297,9 @@ needs you, it folds away into the top edge of the screen (or the bottom one, if 
 
 - **Updates in one click, never by themselves.** **Settings → About** looks for a new version when you
   ask, or once a day if you switch that on, and shows it on the island. One click downloads it, checks
-  that it carries Nobi's own signature, installs it and opens Nobi again. A request waiting on the
-  island is answered first ([details](docs/install.md#8-update)).
+  that it carries Nobi's own signature, installs it and opens Nobi again; a request waiting on the
+  island is answered first. Releases are not signed for this yet, so for now the click opens the
+  download page ([details](docs/install.md#8-update)).
 - **Search the settings.** The field over the settings tabs (`Ctrl+K`, `⌘K` on a Mac) finds a tab,
   a card or a single setting by the words the window shows, with or without their accents
   (`guvenlik` finds Güvenlik); Enter or a click opens it and lights it up.
