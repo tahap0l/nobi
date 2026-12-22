@@ -178,6 +178,12 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   // History
   {
     tab: "gecmis",
+    title: "del.title",
+    desc: "del.desc",
+    rows: [{ label: "del.days", hint: "del.daysHint" }],
+  },
+  {
+    tab: "gecmis",
     title: "hist.recording",
     desc: "hist.recordingDesc",
     rows: [

@@ -1595,6 +1595,22 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
   color: var(--violet);
 }
 
+/* Whether what the command deletes can be taken back: a line like the findings
+   above it. */
+.appr-undo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 21px;
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #8fe6c1;
+}
+.appr-undo[hidden] { display: none; }
+.appr-undo .finding-icon { --at: 52, 211, 153; }
+.appr-undo.no-way-back { color: #ffc9a3; }
+.appr-undo.no-way-back .finding-icon { --at: 251, 146, 60; }
+
 /* A riskier request waits behind the open card: one line under the head, with
    the button that opens it. No animation: it is there or it is not. */
 .appr-jump {
@@ -3704,7 +3720,26 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 .meter-fill.hot { background: var(--critical); }
 .meter-pct { font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; }
 
-.detail-changes { margin: 0 0 8px 38px; }
+.detail-changes,
+.detail-deletes { margin: 0 0 8px 38px; }
+.detail-deletes:empty { display: none; }
+.deletes { display: flex; flex-direction: column; gap: 2px; }
+.delete-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  padding: 2px 3px 2px 8px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 12px;
+}
+.delete-name { min-width: 0; font-family: var(--mono); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.delete-said { flex: none; max-width: 60%; color: var(--muted); font-size: 11.5px; }
+.delete-row.is-back .delete-said { color: var(--low); }
+.delete-row.is-part .delete-said,
+.delete-row.is-failed .delete-said { color: #ffc9a3; }
+.delete-row .btn { flex: none; }
 .detail-sub { font-size: 11px; color: var(--faint); margin-bottom: 4px; }
 .changes { display: flex; flex-direction: column; gap: 2px; max-height: 190px; overflow: auto; overscroll-behavior: contain; }
 /* The list scrolls; its rows and an open diff keep their own heights. */

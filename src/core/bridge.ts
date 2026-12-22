@@ -399,6 +399,28 @@ export interface AgendaItem {
 }
 
 /** What the update check found (`update.rs`). `latest` is a version like `4.1.0`. */
+/** What a command deleted, while it can be put back (undo.rs). Every text in it is the agent's. */
+export interface DeletedFiles {
+  id: string;
+  /** ms since epoch. */
+  at: number;
+  session: string;
+  project: string;
+  command: string;
+  /** What the command named, from the project's folder where it lies in it. */
+  names: string[];
+  /** So many more names. */
+  more: number;
+  files: number;
+  bytes: number;
+}
+
+/** What came of putting it back; `left`: something else is there by that name now. */
+export interface TakenBack {
+  files: number;
+  left: number;
+}
+
 export interface UpdateCheck {
   status: "newer" | "current" | "unreachable";
   latest: string | null;
@@ -525,6 +547,8 @@ export const Bridge = {
     call<void>("set_island_rect", { x, y, width, height }),
   reposition: () => call<void>("reposition"),
 
+  /** Puts back what a command deleted; rejects with `undo_gone` when it is no longer kept. */
+  undoRestore: (id: string) => callOrThrow<TakenBack>("undo_restore", { id }),
   /** Opens a session folder in VS Code (or Explorer / Finder). */
   openFolder: (path: string | null) => call<boolean>("open_folder", { path }),
   /** Raises the terminal/editor window of a session from its process chain. */

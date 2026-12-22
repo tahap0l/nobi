@@ -49,6 +49,7 @@ import type {
   AgentHookStatus,
   AgentProvider,
   CategoryInfo,
+  DeletedFiles,
   Evaluation,
   HotkeyStatus,
   PhoneStatus,
@@ -2059,8 +2060,69 @@ export async function createMockApi(): Promise<Api> {
     emit("update-state", standing);
   };
 
+  // ?deletes=none: nothing is kept; ?deletes=there: something else has a name by now.
+  const minutes = 60_000;
+  let deletes: DeletedFiles[] =
+    q.get("deletes") === "none"
+      ? []
+      : [
+          {
+            id: "19b-1",
+            at: Date.now() - 12 * minutes,
+            session: "s1",
+            project: "webshop",
+            command: "rm -rf src/legacy",
+            names: ["src/legacy"],
+            more: 0,
+            files: 14,
+            bytes: 48_213,
+          },
+          {
+            id: "19b-2",
+            at: Date.now() - 3 * 60 * minutes,
+            session: "s2",
+            project: "nobi",
+            command: "rm notes.md todo.md .env.local && npm run build",
+            names: ["notes.md", "todo.md", ".env.local"],
+            more: 0,
+            files: 3,
+            bytes: 2_310,
+          },
+          {
+            id: "19b-3",
+            at: Date.now() - 26 * 60 * minutes,
+            session: "s2",
+            project: "atlas-data",
+            command: "find data -name '*.parquet' -delete",
+            names: Array.from({ length: 20 }, (_, i) => `data/part-${i}.parquet`),
+            more: 61,
+            files: 81,
+            bytes: 214_748_364,
+          },
+        ];
+
   const api: Api = {
     mock: true,
+    undoList: async () => {
+      await delay(30);
+      return clone(deletes);
+    },
+    undoRestore: async (id: string) => {
+      await delay(200);
+      const d = deletes.find((x) => x.id === id);
+      if (!d) throw new Error("undo_gone");
+      const left = q.get("deletes") === "there" ? 1 : 0;
+      const files = d.files - left;
+      deletes = deletes.filter((x) => x.id !== id);
+      if (left) deletes = [{ ...d, files: left, names: d.names.slice(0, 1), more: 0 }, ...deletes];
+      emit("undo-changed", null);
+      return { files, left };
+    },
+    undoForget: async (id: string | null) => {
+      await delay(40);
+      deletes = id === null ? [] : deletes.filter((x) => x.id !== id);
+      emit("undo-changed", null);
+    },
     buddyResetPosition: async () => null,
     onEvent: async <T>(name: string, handler: (payload: T) => void) => {
       const set = listeners.get(name) ?? new Set();

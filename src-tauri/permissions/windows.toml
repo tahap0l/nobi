@@ -64,6 +64,7 @@ commands.allow = [
   "update_open",
   "update_put_away",
   "update_state",
+  "undo_restore",
 ]
 
 [[permission]]
@@ -77,6 +78,9 @@ commands.allow = [
   "custom_sounds",
   "hotkeys_status",
   "open_location",
+  "undo_list",
+  "undo_restore",
+  "undo_forget",
   "update_check",
   "update_install",
   "update_open",

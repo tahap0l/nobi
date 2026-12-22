@@ -146,6 +146,8 @@ pub const HOLD_MS: (u32, u32) = (400, 10_000);
 pub const HOLD_CRITICAL_MAX_MS: u32 = 20_000;
 /// Where the brake may stand, strictest first.
 pub const BRAKE: &[&str] = &["high", "critical", "off"];
+/// The days what a command deleted may be kept for (`undo`); 0 is not at all.
+pub const UNDO_DAYS: &[u32] = &[0, 1, 7, 30];
 /// How long a request waits here before the phone hears of it, seconds. Not
 /// longer: a request lives 108 seconds, and the phone needs most of them.
 pub const PHONE_AFTER_SECS: (u32, u32) = (5, 60);
@@ -233,6 +235,9 @@ pub struct Settings {
     pub brake: String,
     /// The same where the user told Claude Code never to ask.
     pub brake_bypass: String,
+    /// Days to keep what an agent's command deletes, so that it can be put back
+    /// (`undo`); 0 keeps nothing.
+    pub undo_days: u32,
     /// Approvals must come from a physical mouse click; synthesised input
     /// (SendInput, UI Automation) is refused. Off only for accessibility tools.
     pub input_guard: bool,
@@ -334,6 +339,7 @@ impl Default for Settings {
             hold_critical_ms: 2400,
             brake: "high".into(),
             brake_bypass: "critical".into(),
+            undo_days: 7,
             input_guard: true,
             update_notify: false,
             package_check: false,
@@ -394,6 +400,9 @@ impl Settings {
         for (value, default) in [(&mut self.brake, d.brake), (&mut self.brake_bypass, d.brake_bypass)] {
             let word = value.trim().to_ascii_lowercase();
             *value = if BRAKE.contains(&word.as_str()) { word } else { default };
+        }
+        if !UNDO_DAYS.contains(&self.undo_days) {
+            self.undo_days = d.undo_days;
         }
         // Read in any case and spacing, and failing closed: a limit spelled any
         // other way ("off", "never", "", "high") approves nothing on its own,
@@ -1328,6 +1337,16 @@ pub(crate) fn take_loose() -> Vec<String> {
 
 /// Writes a whole file only the user can read (0600 on Unix), flushed to disk.
 pub(crate) fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    write_as_private(path, bytes)?.sync_all()
+}
+
+/// `write_private` without the wait for the disk, where something waits for it
+/// and a power cut would only lose a list of files (undo.rs).
+pub(crate) fn write_private_quick(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    write_as_private(path, bytes).map(drop)
+}
+
+fn write_as_private(path: &Path, bytes: &[u8]) -> std::io::Result<std::fs::File> {
     let mut options = std::fs::OpenOptions::new();
     options.write(true).create(true).truncate(true);
     #[cfg(unix)]
@@ -1337,7 +1356,7 @@ pub(crate) fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     }
     let mut file = options.open(path)?;
     file.write_all(bytes)?;
-    file.sync_all()
+    Ok(file)
 }
 
 /// Like `write_private`, but never over an existing file: `path` when it is

@@ -1,0 +1,148 @@
+// Geçmiş › Silinen dosyalar: what agents' commands deleted and Nobi keeps, each
+// with its way back (src-tauri/src/undo.rs).
+//
+// The names and the command are the agent's words: only ever text, with what
+// can't be seen in it marked.
+
+import type { DeletedFiles } from "../core/bridge";
+import { UNDO_DAYS } from "../core/settings-model";
+import { h } from "../ui/dom";
+import { api, errText } from "./api";
+import { t, tn } from "./i18n";
+import { announce, rerender } from "./nav";
+import { revealed } from "./revealed";
+import { settings, update } from "./store";
+import { button, card, fmtBytes, fmtNum, fmtWhen, iconButton, inlineConfirm, notice, row, segmented } from "./ui";
+
+/** Shown until all of them are asked for. */
+const FEW = 4;
+
+/** Null until Rust has said what there is. */
+let list: DeletedFiles[] | null = null;
+let all = false;
+/** The one Rust is at. */
+let busy = "";
+/** What came of the last one, in the language of the moment. */
+let said: { kind: "ok" | "warn" | "error"; text: () => string } | null = null;
+
+export async function loadDeletes(): Promise<void> {
+  list = (await api.undoList()) ?? [];
+  rerender("gecmis");
+}
+
+/** "src/old", "a.ts +2": what the command named. */
+function nameOf(d: DeletedFiles): string {
+  const others = d.names.length - 1 + d.more;
+  return others > 0 ? `${d.names[0]} +${fmtNum(others)}` : (d.names[0] ?? "");
+}
+
+async function takeBack(d: DeletedFiles) {
+  if (busy) return;
+  busy = d.id;
+  rerender("gecmis");
+  try {
+    const { files, left } = await api.undoRestore(d.id);
+    const name = nameOf(d);
+    said = left
+      ? { kind: "warn", text: () => tn(left, "del.partOne", "del.partOther", { back: fmtNum(files) }) }
+      : { kind: "ok", text: () => tn(files, "del.backOne", "del.backOther", { name }) };
+    announce(said.text());
+  } catch (err) {
+    said = { kind: "error", text: () => t("del.failed", { why: errText(err) }) };
+  }
+  busy = "";
+  await loadDeletes();
+}
+
+async function forget(id: string | null) {
+  try {
+    await api.undoForget(id);
+    said = null;
+  } catch (err) {
+    said = { kind: "error", text: () => errText(err) };
+  }
+  await loadDeletes();
+}
+
+function deleteRow(d: DeletedFiles): HTMLElement {
+  const name = revealed(h("span", { class: "mono del-name", title: d.names.join("\n") }), nameOf(d));
+  return h(
+    "li",
+    { class: "del-row" },
+    h(
+      "div",
+      { class: "del-text" },
+      name,
+      h("span", {
+        class: "muted",
+        text: [tn(d.files, "del.filesOne", "del.filesOther"), fmtBytes(d.bytes), d.project, fmtWhen(d.at)].filter(Boolean).join(" · "),
+      }),
+      revealed(h("span", { class: "mono del-cmd", title: d.command }), d.command),
+    ),
+    button(t("del.take"), {
+      small: true,
+      icon: "undo",
+      title: t("del.takeTitle"),
+      busy: busy === d.id,
+      fk: `del:${d.id}`,
+      onClick: () => void takeBack(d),
+    }),
+    iconButton("trash", t("del.forget"), () => void forget(d.id), { fk: `del:forget:${d.id}` }),
+  );
+}
+
+export function deletesCard(): HTMLElement {
+  const s = settings();
+  const kept = list ?? [];
+  const shown = all ? kept : kept.slice(0, FEW);
+  return card(
+    {
+      title: t("del.title"),
+      icon: "undo",
+      desc: t("del.desc"),
+      actions: kept.length
+        ? [
+            inlineConfirm({
+              label: t("del.empty"),
+              icon: "trash",
+              small: true,
+              question: t("del.emptyQ"),
+              confirmLabel: t("del.emptyYes"),
+              fk: "del:empty",
+              onConfirm: () => forget(null),
+            }),
+          ]
+        : [],
+    },
+    row(
+      t("del.days"),
+      t(s.undoDays ? "del.daysHint" : "del.daysOff"),
+      segmented(
+        UNDO_DAYS.map((n) => [String(n), n ? tn(n, "del.forOne", "del.forOther") : t("del.off")] as const),
+        String(s.undoDays),
+        (v) => {
+          update((x) => (x.undoDays = Number(v)));
+          rerender("gecmis");
+        },
+        { fk: "undoDays", label: t("del.days") },
+      ),
+    ),
+    said ? notice(said.kind, h("span", { class: "verbatim", text: said.text() })) : null,
+    list === null
+      ? h("p", { class: "muted empty-line", text: t("common.loading") })
+      : kept.length
+        ? h("ul", { class: "del-list" }, ...shown.map(deleteRow))
+        : h("p", { class: "muted empty-line", text: t("del.none") }),
+    kept.length > FEW
+      ? button(all ? t("del.showFew") : t("del.showAll", { n: fmtNum(kept.length) }), {
+          kind: "subtle",
+          small: true,
+          fk: "del:all",
+          onClick: () => {
+            all = !all;
+            rerender("gecmis");
+          },
+        })
+      : null,
+  );
+}

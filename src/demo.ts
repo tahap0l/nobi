@@ -40,6 +40,20 @@ function critical(): RiskAssessment {
   };
 }
 
+/** A folder deleted with everything in it: HIGH, and Nobi keeps the files. */
+function wipe(): RiskAssessment {
+  return {
+    level: "high",
+    kind: "command",
+    target: "rm -rf src/settings/old",
+    preview: null,
+    truncated: false,
+    findings: [
+      finding("recursive_delete", "high", "Klasörü içindekilerle birlikte siliyor", "Deletes a folder and everything in it", "rm -rf src/settings/old"),
+    ],
+  };
+}
+
 function low(): RiskAssessment {
   return { level: "low", kind: "command", target: "npm test -- --run src/risk", preview: null, truncated: false, findings: [] };
 }
@@ -172,8 +186,18 @@ function pushRuleNote(): string {
   );
 }
 
-function approval(island: Island, id: string, session: string, tool: string, risk: RiskAssessment, ruleNote: string | null = null) {
+function approval(
+  island: Island,
+  id: string,
+  session: string,
+  tool: string,
+  risk: RiskAssessment,
+  ruleNote: string | null = null,
+  /** How many files it deletes are kept (undo.rs); 0: none of them. */
+  keeps?: number,
+) {
   injectHook(island, {
+    ...(keeps === undefined ? {} : { nobi_undo: { files: keeps } }),
     hook_event_name: "PermissionRequest",
     request_id: id,
     session_id: session,
@@ -306,6 +330,21 @@ function answer(): string {
     "Ayarlar penceresi artık sekmeli. Son açık sekme hatırlanıyor.\n\n- `src/settings/tabs/index.ts` sekmelerin listesini tutuyor\n- Klavyeyle **ok tuşları** sekmeler arasında geziyor\n\nTestler geçti. İstersen sıradaki iş olarak arama kutusunu sekmelerin üstüne taşıyabilirim.",
     "The settings window has tabs now, and remembers the one you left open.\n\n- `src/settings/tabs/index.ts` holds the list of tabs\n- The **arrow keys** move between them\n\nThe tests pass. Next I could move the search box above the tabs, if you like.",
   );
+}
+
+/** Two deletes that can be taken back (`undo.rs` settles them with the command's result). */
+function deleted(island: Island) {
+  const gone = (id: string, command: string, names: string[], files: number) =>
+    injectHook(island, {
+      hook_event_name: "PostToolUse",
+      session_id: "a",
+      cwd: P.app,
+      tool_name: "Bash",
+      tool_input: { command },
+      nobi_deleted: [{ id, at: Date.now(), session: "a", project: "nobi", command, names, more: 0, files, bytes: 48_213 }],
+    });
+  gone("d1", "rm notes.md todo.md", ["notes.md", "todo.md"], 2);
+  gone("d2", "rm -rf src/settings/old", ["src/settings/old"], 14);
 }
 
 function workDone(island: Island) {
@@ -723,6 +762,8 @@ export async function runDemo(island: Island, name: string) {
       // `&title=` names the session the way a `/rename` would (the relay's nobi_title).
       const title = params.get("title");
       if (title) injectHook(island, { session_id: "a", cwd: P.app, hook_event_name: "Stop", nobi_title: title });
+      // `&deleted` has a command of it delete something Nobi keeps.
+      if (params.has("deleted")) deleted(island);
       // `&turn` ends the turn, so the detail shows its summary.
       if (params.has("turn")) {
         injectHook(island, { session_id: "a", cwd: P.app, hook_event_name: "Stop", nobi_branch: "settings-tabs", nobi_answer: { text: answer(), cut: false } });
@@ -768,6 +809,11 @@ export async function runDemo(island: Island, name: string) {
       sessions(island);
       approval(island, "r1", "b", "Bash", critical());
       approval(island, "r2", "a", "Bash", medium(), pushRuleNote());
+      break;
+    case "delete":
+      // `&much`: more than Nobi can keep.
+      sessions(island);
+      approval(island, "r1", "a", "Bash", wipe(), null, params.has("much") ? 0 : 14);
       break;
     case "package":
       sessions(island);

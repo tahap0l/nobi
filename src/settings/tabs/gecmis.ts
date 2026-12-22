@@ -4,7 +4,7 @@
 // Every string in an entry may have been chosen by a hostile prompt: it is only
 // ever set as textContent.
 
-import { appendRevealed, revealedText, type RevealWords } from "../../ui/reveal";
+import { revealedText } from "../../ui/reveal";
 import type { AuditFilter, AuditStats, RiskLevel } from "../../core/bridge";
 import { locale } from "../../i18n/core";
 import { h } from "../../ui/dom";
@@ -12,9 +12,11 @@ import { api, errText, type CsvSeparator, type HistoryEntry, type HistoryPage } 
 import { SERIES, dailyChart, dailyTable, legend, rankList, riskBar } from "../charts";
 import { BY_KEYS, byLabel, cache, decisionLabel, findingLabel, findingLabels, loadCategories } from "../data";
 import { countedFrom, localDayStarts } from "../days";
+import { deletesCard, loadDeletes } from "../deletes";
 import { t, tn, type MsgKey } from "../i18n";
 import { icon } from "../icons";
 import { announce, currentTab, devParam, go, rerender, type Tab } from "../nav";
+import { REVEAL_WORDS, revealed } from "../revealed";
 import { settings, update } from "../store";
 import { kindLabel } from "../tester";
 import {
@@ -24,6 +26,7 @@ import {
   fmtDuration,
   fmtNum,
   fmtPct,
+  fmtWhen,
   iconButton,
   inlineConfirm,
   levelChip,
@@ -213,20 +216,6 @@ function msgView(m: Msg): HTMLElement {
 
 // ── Formatting ────────────────────────────────────────────────────────────────
 
-function when(ts: number): string {
-  const d = new Date(ts);
-  const now = new Date();
-  const time = d.toLocaleTimeString(locale(), { hour: "numeric", minute: "2-digit" });
-  const dayDiff = Math.round(
-    (new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() -
-      new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) /
-      86_400_000,
-  );
-  if (dayDiff === 0) return t("hist.today", { time });
-  if (dayDiff === 1) return t("hist.yesterday", { time });
-  return `${d.toLocaleDateString(locale(), { day: "numeric", month: "short" })} ${time}`;
-}
-
 function fullWhen(ts: number): string {
   return new Date(ts).toLocaleString(locale(), {
     weekday: "long",
@@ -300,35 +289,8 @@ function topFindings(s: AuditStats | null): [string, number][] {
   return [...merged.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], locale()));
 }
 
-/**
- * History entries hold text an agent chose: a bidi override or a run of blank
- * lines could make a recorded command read as another one. They are shown
- * with the approval card's markers (src/ui/reveal.ts).
- */
 /** How much of a target the row's hover shows (a native tooltip, not a page). */
 const HOVER_CHARS = 400;
-
-const REVEAL_WORDS: RevealWords = {
-  get hidden() {
-    return t("hist.hiddenChar");
-  },
-  get bidi() {
-    return t("hist.bidiChar");
-  },
-  get control() {
-    return t("hist.controlChar");
-  },
-  get oddSpace() {
-    return t("hist.oddSpace");
-  },
-  blankLines: (n) => t("hist.blankLines", { n }),
-  spaces: (n) => t("hist.spaces", { n }),
-};
-
-function revealed<E extends HTMLElement>(el: E, text: string): E {
-  appendRevealed(el, text, REVEAL_WORDS);
-  return el;
-}
 
 function revealedPre(text: string): HTMLElement {
   return revealed(h("pre", { class: "target-full mono", tabindex: "0" }), text);
@@ -416,7 +378,7 @@ function openDetail(index: number) {
         "div",
         {},
         h("h2", { class: "modal-title", text: t("hist.detail") }),
-        h("p", { class: "modal-sub", text: when(e.ts) }),
+        h("p", { class: "modal-sub", text: fmtWhen(e.ts) }),
       ),
       h(
         "div",
@@ -735,7 +697,7 @@ function table(): HTMLElement {
     const tr = h(
       "tr",
       { tabindex: "0", "data-fk": `hrow:${e.id}` },
-      h("td", { class: "t-when", title: fullWhen(e.ts), text: when(e.ts) }),
+      h("td", { class: "t-when", title: fullWhen(e.ts), text: fmtWhen(e.ts) }),
       h("td", { class: "t-proj", title: e.cwd, text: e.project || "—" }),
       // A rule moved the level: an arrow says which way, the title from what.
       h(
@@ -924,6 +886,8 @@ function render(): HTMLElement {
   return h(
     "div",
     { class: "tab-body" },
+    // First: whoever looks for a lost file is in a hurry.
+    deletesCard(),
     card(
       {
         title: t("hist.recording"),
@@ -1050,6 +1014,7 @@ export const gecmisTab: Tab = {
     const q = devParam("q");
     if (q && !st.stats) st.filter.text = q;
     if (st.stale || !st.stats || statsBehind()) void loadAll();
+    void loadDeletes();
   },
   onHide: () => closeDrawer?.(),
   onLang: () => {

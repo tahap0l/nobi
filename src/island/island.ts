@@ -260,6 +260,7 @@ export class Island {
         State.endSession(id);
         this.backToOverview();
       },
+      takeBack: (sessionId, id) => this.takeBack(sessionId, id),
       openSettings: (tab) => {
         this.yieldToSettings();
         void Bridge.openSettingsWindow(tab);
@@ -673,6 +674,26 @@ export class Island {
     const next: IslandView = State.sessions.length ? "overview" : "empty";
     if (gone) State.detailId = null;
     if (next !== view) this.setView(next);
+  }
+
+  /** Puts back what a command of the session deleted; its row says what came of it. */
+  private takeBack(sessionId: string, id: string) {
+    const s = State.session(sessionId);
+    const d = s?.deletes.find((x) => x.id === id);
+    if (!s || !d || d.state === "asked") return;
+    d.state = "asked";
+    State.notify();
+    void Bridge.undoRestore(id)
+      .then(
+        ({ files, left }) => {
+          d.back += files;
+          d.left = left;
+          d.state = left ? "part" : "back";
+          if (files) State.step(s, t("step.takenBack", { name: d.name, n: files }));
+        },
+        (err: unknown) => (d.state = String(err).includes("undo_gone") ? "gone" : "failed"),
+      )
+      .then(() => State.notify());
   }
 
   private focusSession(id: string) {

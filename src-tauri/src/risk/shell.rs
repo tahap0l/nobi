@@ -5154,6 +5154,27 @@ pub fn wipes(pipes: &[Pipeline], cwd: &str) -> Vec<(String, String)> {
     out
 }
 
+/// Everything the commands delete by name, made absolute: `wipes`, and what
+/// `rm`, `del` or `Remove-Item` delete without going into a folder. True for
+/// what a command destroys on purpose, so that nothing can be read from the
+/// disk afterwards (`shred`).
+pub fn deletes(pipes: &[Pipeline], cwd: &str) -> Vec<(String, bool)> {
+    let mut out = Vec::new();
+    walk(pipes, cwd, |dir, _, cmd, prev, _| {
+        let Some(cmd) = cmd else { return };
+        let n = cmd.name.as_str();
+        let destroys = matches!(n, "shred" | "srm" | "wipe" | "sdelete" | "sdelete64");
+        let mut targets = wiped(&cmd, prev);
+        if targets.is_empty()
+            && (destroys || matches!(n, "rm" | "unlink" | "del" | "erase" | "rmdir" | "rd" | "remove-item" | "ri"))
+        {
+            targets = positional(cmd.args, DOS.contains(&n)).into_iter().map(String::from).collect();
+        }
+        out.extend(targets.iter().map(|t| (resolve(dir, t), destroys)));
+    });
+    out
+}
+
 /// `wipes`, a command at a time: its words, and all it deletes.
 pub fn removals(pipes: &[Pipeline], cwd: &str) -> Vec<(Vec<String>, Vec<String>)> {
     let mut out = Vec::new();

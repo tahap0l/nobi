@@ -82,7 +82,8 @@ pub(crate) fn only_remade(
     let mut rest = cmd.to_string();
     for (words, targets) in &removals {
         let remover = words.first().is_some_and(|w| REMOVERS.contains(&w.to_ascii_lowercase().as_str()));
-        if !remover || !targets.iter().all(|t| made_again(t, cwd, folders.0)) {
+        let harmless = |t: &String| made_again(t, cwd, folders.0) || one_file(t, cwd, folders.0);
+        if !remover || !targets.iter().all(harmless) {
             return false;
         }
         match without(&rest, words) {
@@ -144,7 +145,10 @@ fn without(text: &str, words: &[String]) -> Option<String> {
 }
 
 /// Whether what lies at this resolved path is made again.
-fn made_again(resolved: &str, cwd: &str, home: &str) -> bool {
+///
+/// A single file is not: `rm -rf` of one is `rm` of it, which `only_remade`
+/// takes into account.
+pub(super) fn made_again(resolved: &str, cwd: &str, home: &str) -> bool {
     let path = plain(&leads_to(resolved, home));
     if !path.split('/').all(|part| part.is_empty() || is_plain(part)) || path.split('/').any(|part| part == "..") {
         return false;
@@ -160,8 +164,14 @@ fn made_again(resolved: &str, cwd: &str, home: &str) -> bool {
         || OFTEN.contains(&name) && (ignored(&path, cwd) || tagged(Path::new(&path)))
         // A virtual environment says so itself; nothing else has this file.
         || matches!(name, "venv" | ".venv" | "env" | ".env") && Path::new(&path).join("pyvenv.cfg").is_file()
-        // `rm -rf` of one file is `rm` of it.
-        || std::fs::symlink_metadata(&path).is_ok_and(|m| m.is_file() || m.file_type().is_symlink())
+}
+
+/// A file or a link of the project's own, not a folder.
+fn one_file(resolved: &str, cwd: &str, home: &str) -> bool {
+    let path = plain(&leads_to(resolved, home));
+    in_project(&path, cwd, home)
+        && stays_in(&path, Path::new(cwd))
+        && std::fs::symlink_metadata(&path).is_ok_and(|m| m.is_file() || m.file_type().is_symlink())
 }
 
 /// Whether the folder that holds `path` really lies in `within`, with every link

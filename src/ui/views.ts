@@ -20,13 +20,13 @@ import type { CardModel } from "../core/recap-card";
 import { Sound } from "../core/sound";
 import {
   DECISION_WINDOW_MS, LEVEL_ORDER, SESSION_QUIET_MS, State, handBackTo, isBatchable, isPlainLow, needsHold, terminalOnly,
-  type Approval, type FlashTone, type IslandView, type Session, type SessionState,
+  type Approval, type FlashTone, type IslandView, type Session, type SessionDelete, type SessionState,
 } from "../core/state";
 import { Update, updateChip } from "../core/update";
 import { fmtNum, fmtPercent, getLang } from "../i18n/core";
 import { placed, t, type HandBackPlace } from "../i18n/island";
 import { HEADER_H, PANEL_H, VIEW_GAP } from "../island/layout";
-import { clear, h, icon } from "./dom";
+import { clear, h, icon, refocus } from "./dom";
 import { reveal as appendRevealed } from "./island-reveal";
 import { accelText } from "./keys";
 import { LEVEL_LABEL } from "./labels";
@@ -59,6 +59,8 @@ export interface ViewActions {
   showSession(id: string): void;
   back(): void;
   forgetSession(id: string): void;
+  /** Puts back what a command of the session deleted. */
+  takeBack(sessionId: string, id: string): void;
   openSettings(tab?: string): void;
   collapse(): void;
   /**
@@ -148,6 +150,7 @@ const ICON = {
   chevron: "M6 9l6 6 6-6",
   branch: "M6 4v11M18 8a2 2 0 100-4 2 2 0 000 4zM6 20a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM18 8c0 5-5 4.5-10.5 7.5",
   copy: "M9 9h10v11H9zM5 15V4h10",
+  undo: "M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3",
   foldUp: "M6 15l6-6 6 6",
   stop: "M6 6h12v12H6z",
   rule: "M4 6h16M4 12h10M4 18h6",
@@ -619,6 +622,7 @@ function buildSession(actions: ViewActions): ViewHost {
   const answerSlot = h("div", { class: "detail-answer", hidden: true });
   const branch = h("span", { class: "branch", hidden: true });
   const changesSlot = h("div", { class: "detail-changes" });
+  const deletesSlot = h("div", { class: "detail-deletes" });
   const timeline = h("ol", { class: "timeline" });
   const openDiffs = new Set<string>();
   const goBtn = h("button", { class: "btn btn-small" }, icon(ICON.window, 13), ` ${t("sd.goto")}`);
@@ -648,6 +652,7 @@ function buildSession(actions: ViewActions): ViewHost {
     meta,
     answerSlot,
     turnSlot,
+    deletesSlot,
     usageSlot,
     changesSlot,
     timeline,
@@ -732,7 +737,7 @@ function buildSession(actions: ViewActions): ViewHost {
 
       // Every step's text is in the key: an earlier one can change too (an answer
       // that turned out undelivered).
-      const next = `${s.steps.length}:${s.steps.map((st) => st.text).join("\u0001")}:${s.tools}:${s.approved}:${s.denied}:${s.unasked}:${s.subagents.size}:${s.usage?.at ?? 0}:${State.limits?.at ?? 0}:${s.changes[0]?.t ?? 0}:${[...openDiffs].join("|")}:${s.lastTurn ? turnLine(s.lastTurn) : ""}:${s.branch}`;
+      const next = `${s.steps.length}:${s.steps.map((st) => st.text).join("\u0001")}:${s.tools}:${s.approved}:${s.denied}:${s.unasked}:${s.subagents.size}:${s.usage?.at ?? 0}:${State.limits?.at ?? 0}:${s.changes[0]?.t ?? 0}:${[...openDiffs].join("|")}:${s.lastTurn ? turnLine(s.lastTurn) : ""}:${s.branch}:${s.deletes.map((d) => d.id + d.state + d.left).join("|")}`;
       if (next === key) return;
       key = next;
       turnSlot.replaceChildren(
@@ -757,6 +762,7 @@ function buildSession(actions: ViewActions): ViewHost {
             ]
           : []),
       );
+      refocus(deletesSlot, deleteList(s.deletes, (id) => actions.takeBack(s.id, id)));
       const bits = [
         s.terminal || null,
         t("sd.tools", { n: s.tools }),
@@ -799,6 +805,45 @@ function buildSession(actions: ViewActions): ViewHost {
       if (session) paintAge(session);
     },
   };
+}
+
+/** What the session's commands deleted, each with its way back. */
+function deleteList(deletes: SessionDelete[], takeBack: (id: string) => void): HTMLElement[] {
+  if (!deletes.length) return [];
+  const rows = deletes.map((d) => {
+    const name = h("span", { class: "delete-name", title: d.command });
+    appendRevealed(name, d.name);
+    const said =
+      d.state === "back" ? t("undo.back", { n: d.back })
+      : d.state === "part" ? t("undo.part", { back: d.back, n: d.left })
+      : d.state === "gone" ? t("undo.gone")
+      : d.state === "failed" ? t("undo.failed")
+      : t("turn.files", { n: d.files });
+    const again = d.state === "kept" || d.state === "asked" || d.state === "part" || d.state === "failed";
+    return h(
+      "div",
+      { class: `delete-row is-${d.state}` },
+      name,
+      h("span", { class: "delete-said", role: "status", text: said }),
+      h("span", { class: "grow" }),
+      again
+        ? h(
+            "button",
+            {
+              class: "btn btn-small",
+              type: "button",
+              "data-key": d.id,
+              disabled: d.state === "asked",
+              title: t("undo.takeTitle"),
+              onclick: () => takeBack(d.id),
+            },
+            icon(ICON.undo, 12),
+            ` ${t("undo.take")}`,
+          )
+        : null,
+    );
+  });
+  return [h("div", { class: "detail-sub", text: t("undo.title") }), h("div", { class: "deletes" }, ...rows)];
 }
 
 // ── Empty ─────────────────────────────────────────────────────────────────────
@@ -1007,6 +1052,8 @@ function buildApproval(actions: ViewActions): ViewHost {
 
   // ── Body: what is being asked; it scrolls when it is taller than the panel ─
   const ruleNote = h("div", { class: "appr-rule" });
+  /** What a delete can be taken back from, or that it can't (undo.rs). */
+  const undoNote = h("div", { class: "appr-undo", hidden: true });
   const project = h("span", { class: "appr-project" });
   const kind = h("span", { class: "appr-kind" });
   /**
@@ -1057,6 +1104,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     nowLabel,
     previewBox,
     findings,
+    undoNote,
   );
   // Claude's questions and plans: their own body and buttons on the same card.
   const special = h("div", { class: "appr-special" });
@@ -2106,6 +2154,15 @@ function buildApproval(actions: ViewActions): ViewHost {
     ruleNote.replaceChildren();
     if (ruleText) ruleNote.append(icon(ICON.rule, 12), document.createTextNode(` ${ruleText}`));
     ruleNote.hidden = !ruleText;
+
+    // A delete says whether there is a way back, before anybody decides.
+    undoNote.hidden = a.keeps === null;
+    undoNote.classList.toggle("no-way-back", a.keeps === 0);
+    undoNote.replaceChildren();
+    if (a.keeps !== null) {
+      const text = a.keeps ? t("ap.keeps", { n: a.keeps }) : t("ap.keepsNot");
+      undoNote.append(h("span", { class: "finding-icon" }, icon(a.keeps ? ICON.undo : ICON.alert, 12)), h("span", { text }));
+    }
 
     findings.replaceChildren(
       ...r.findings.map((f, i) =>

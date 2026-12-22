@@ -3,7 +3,7 @@
 // ever a text node.
 
 import type { RiskLevel } from "../core/bridge";
-import { fmtNum, fmtPct } from "../i18n/core";
+import { fmtNum, fmtPct, locale } from "../i18n/core";
 import { h, rovingIndex } from "../ui/dom";
 import { keyLabel } from "../ui/keys";
 import { t } from "./i18n";
@@ -247,6 +247,27 @@ export function fmtMinutes(min: number): string {
   const hh = Math.floor(min / 60);
   const mm = min % 60;
   return mm ? t("unit.hourMin", { h: hh, m: mm }) : t("unit.hour", { n: hh });
+}
+
+/** When something happened: today's and yesterday's by the clock, older ones by the day. */
+export function fmtWhen(ts: number): string {
+  const d = new Date(ts);
+  const now = new Date();
+  const time = d.toLocaleTimeString(locale(), { hour: "numeric", minute: "2-digit" });
+  const dayDiff = Math.round(
+    (new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() -
+      new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) /
+      86_400_000,
+  );
+  if (dayDiff === 0) return t("hist.today", { time });
+  if (dayDiff === 1) return t("hist.yesterday", { time });
+  return `${d.toLocaleDateString(locale(), { day: "numeric", month: "short" })} ${time}`;
+}
+
+/** "34 KB", "1.2 MB": never less than a kilobyte. */
+export function fmtBytes(bytes: number): string {
+  const kb = Math.max(1, Math.ceil(bytes / 1024));
+  return kb < 1024 ? t("unit.kb", { n: fmtNum(kb) }) : t("unit.mb", { n: fmtNum(kb / 1024, kb < 10_240 ? 1 : 0) });
 }
 
 export function levelLabel(level: RiskLevel): string {

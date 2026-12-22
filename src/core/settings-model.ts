@@ -37,6 +37,9 @@ export interface Hotkeys {
   assistant: string;
 }
 
+/** The days what a command deleted may be kept for (settings.rs UNDO_DAYS); 0 is not at all. */
+export const UNDO_DAYS = [0, 1, 7, 30] as const;
+
 /** Where the brake may stand, strictest first (settings.rs BRAKE). */
 export const BRAKE = ["high", "critical", "off"] as const;
 export type Brake = (typeof BRAKE)[number];
@@ -93,6 +96,8 @@ export interface Settings {
   brake: Brake;
   /** The same where the user told Claude Code never to ask (bypass permissions). */
   brakeBypass: Brake;
+  /** Days to keep what an agent's command deletes, so that it can be put back (undo.rs); 0 keeps nothing. */
+  undoDays: number;
   /**
    * Approvals must come from a physical mouse click: clicks synthesised by another
    * program (SendInput, UI Automation) are refused. Off only for accessibility tools.
@@ -213,6 +218,7 @@ export const DEFAULT_SETTINGS: Settings = {
   holdCriticalMs: 2400,
   brake: "high",
   brakeBypass: "critical",
+  undoDays: 7,
   inputGuard: true,
   updateNotify: false,
   packageCheck: false,

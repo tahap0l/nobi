@@ -11,6 +11,8 @@ export interface TurnCounters {
   automatic: number;
   /** Commands, edits and requests to other services that ran with nobody asked. */
   unasked: number;
+  /** Files its commands deleted, as far as Nobi keeps them. */
+  deleted: number;
 }
 
 /** A turn being counted: where the session's counters stood when it began, and the files it changed since. */
@@ -29,6 +31,7 @@ export interface TurnSummary {
   denied: number;
   automatic: number;
   unasked: number;
+  deleted: number;
 }
 
 /** The most files a turn tells apart; past it the count stops and the lines still add up. */
@@ -45,6 +48,7 @@ export function startTurn(s: TurnCounters, now: number): Turn {
     denied: count(s.denied),
     automatic: count(s.automatic),
     unasked: count(s.unasked),
+    deleted: count(s.deleted),
     files: new Map(),
   };
 }
@@ -75,6 +79,7 @@ export function summariseTurn(turn: Turn, s: TurnCounters, now: number): TurnSum
     denied: since("denied"),
     automatic: since("automatic"),
     unasked: since("unasked"),
+    deleted: since("deleted"),
   };
 }
 

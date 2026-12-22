@@ -3477,6 +3477,45 @@ code.path,
   height: 8px;
   border-radius: 2px;
 }
+/* What agents' commands deleted, each with its way back. */
+.del-list {
+  display: flex;
+  flex-direction: column;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.del-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.del-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 12px;
+}
+.del-name,
+.del-cmd {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.del-name {
+  color: var(--text);
+  font-size: 13px;
+}
+.del-cmd {
+  color: var(--muted);
+}
+.del-row .btn {
+  flex: none;
+}
 .pager {
   display: flex;
   align-items: center;

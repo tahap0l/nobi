@@ -39,6 +39,7 @@ mod settings;
 mod sounds;
 mod sys;
 mod tray;
+mod undo;
 mod update;
 mod widgets;
 #[cfg(windows)]
@@ -293,6 +294,10 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
     }
     if prev.hotkeys != next.hotkeys || prev.language != next.language {
         *shared.hotkeys.lock().unwrap() = hotkeys::apply(app, &next.hotkeys);
+    }
+    if prev.undo_days != next.undo_days {
+        let days = next.undo_days;
+        std::thread::spawn(move || undo::tidy(days));
     }
     // Keep both windows in step.
     let _ = app.emit("settings-changed", next.clone());
@@ -1657,6 +1662,9 @@ pub fn run() {
             assistant::set_assistant_target,
             buddy::buddy_open_island,
             buddy::buddy_tell,
+            undo::undo_list,
+            undo::undo_restore,
+            undo::undo_forget,
         ])
         .setup(move |app| {
             // macOS: a menu-bar app — no Dock icon, not in Cmd-Tab.
@@ -1701,6 +1709,7 @@ pub fn run() {
             pipe::start(handle.clone());
             agenda::spawn_reminders(handle.clone());
             update::start(&handle);
+            undo::start(&handle);
             let reconcile = handle.clone();
             std::thread::spawn(move || {
                 // The old login entry goes; the copied switch makes Nobi's own.
@@ -1848,6 +1857,7 @@ mod tests {
             "boot" => ALL,
             "quiet_state" | "notify" | "custom_sounds" => ISLAND_AND_SETTINGS,
             "update_install" | "update_open" | "update_state" => ISLAND_AND_SETTINGS,
+            "undo_restore" => ISLAND_AND_SETTINGS,
             "set_dnd"
             | "set_focus_minutes"
             | "island_paused"
@@ -1889,6 +1899,8 @@ mod tests {
             | "update_put_away" => ISLAND,
             "hotkeys_status"
             | "open_location"
+            | "undo_list"
+            | "undo_forget"
             | "update_check"
             | "pick_folder"
             | "close_settings_window"

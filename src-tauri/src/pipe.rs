@@ -57,7 +57,7 @@ use crate::island::WINDOW_LABEL;
 use crate::log;
 use crate::risk::{Kind, Level};
 use crate::rules::{self, Outcome, SessionGrants};
-use crate::Shared;
+use crate::{undo, Shared};
 
 /// Slightly under nobi-hook's own 110 s wait, so we always answer first.
 pub(crate) const DECISION_TIMEOUT: Duration = Duration::from_secs(108);
@@ -394,6 +394,10 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
             nobody_to_ask(&app, &settings, call, str_of(&payload, "cwd"));
         }
     }
+    // What the turn left open of its deletes is settled with it.
+    if matches!(event.as_str(), "Stop" | "StopFailure" | "SessionEnd" | "UserPromptSubmit") {
+        settle_deletes(&app, &mut payload, true).await;
+    }
     if event == "SessionEnd" {
         app.state::<SessionGrants>().forget_session(str_of(&payload, "session_id"));
         brake::forget_session(str_of(&payload, "session_id"));
@@ -411,6 +415,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         if matches!(event.as_str(), "PostToolUse" | "PostToolUseFailure") {
             crate::mcp::ran(str_of(&payload, "session_id"), str_of(&payload, "tool_name"));
             ran_unasked(&app, &settings, &mut payload);
+            settle_deletes(&app, &mut payload, false).await;
         }
         let starts = (event == "SessionStart" && !off(&settings, crate::mcp::CHANGED)).then(|| {
             let of = |key: &str| str_of(&payload, key).to_string();
@@ -449,6 +454,8 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     } else {
         Vec::new()
     };
+    let deletes = settings.undo_days > 0 && interactive.is_none() && crate::risk::may_delete(&tool, &input);
+    let way_back = if deletes { keep_deletes(&payload, &input).await } else { None };
     let spent = arrived.elapsed();
     // Whether the MCP server behind it is still the one allowed before.
     let mut server = if off(&settings, crate::mcp::CHANGED) {
@@ -510,6 +517,9 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
             crate::mcp::remember(server);
         }
         pipe.close().await;
+        if deletes && !allowed {
+            settle_deletes(&app, &mut payload, false).await;
+        }
         return;
     }
 
@@ -523,6 +533,9 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     payload["rule_note"] = json!(eval.note);
     payload["policy"] = json!(eval.policy);
     payload["grantable"] = json!(eval.grantable);
+    if let Some(way) = way_back {
+        payload["nobi_undo"] = way.told();
+    }
     if spent >= Duration::from_millis(1) {
         payload["nobi_spent_ms"] = json!(u64::try_from(spent.as_millis()).unwrap_or(u64::MAX));
     }
@@ -555,7 +568,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
             },
         );
     }
-    let _ = app.emit_to(WINDOW_LABEL, "hook", payload);
+    let _ = app.emit_to(WINDOW_LABEL, "hook", &payload);
     // The connected phone hears of it too, when nobody answers it here first.
     let phone = crate::phone::offer(
         &app,
@@ -590,7 +603,16 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     match outcome {
         // A reply here is the whole point; nobi-hook turns it into output.
         Ok(answer) => {
+            // The card may have been up for a while: what is deleted now is kept
+            // as it is now. Only while the relay is sure to wait for it.
+            let allowed = answer.decision == "allow";
+            if deletes && allowed && Duration::from_millis(entry.ms) + spent + KEEP < DECISION_TIMEOUT {
+                keep_deletes(&payload, &input).await;
+            }
             let delivered = deliver(&mut pipe, &answer.reply).await;
+            if deletes && !allowed {
+                settle_deletes(&app, &mut payload, false).await;
+            }
             entry.message = answer.message;
             if delivered {
                 entry.decision = answer.decision.into();
@@ -719,7 +741,11 @@ async fn check<C: Conn>(
         }
         let _ = app.emit_to(WINDOW_LABEL, "hook", payload.clone());
     };
+    let deletes = settings.undo_days > 0 && crate::risk::may_delete(&tool, &input);
     if brake::paused() {
+        if deletes {
+            keep_deletes_first(pipe, payload, &input).await;
+        }
         deliver(pipe, &json!({})).await;
         to_island(payload, None);
         return false;
@@ -749,6 +775,9 @@ async fn check<C: Conn>(
     let word = brake::word(&req, &eval, serious, settings, mode);
     let level = eval.assessment.level;
     let (stops, asks_here) = (matches!(word, Word::Ask(_)), str_of(payload, "entrypoint") == DESKTOP);
+    if deletes && word != Word::Deny {
+        keep_deletes_first(pipe, payload, &input).await;
+    }
     let delivered = match &word {
         Word::Go => deliver(pipe, &json!({})).await,
         Word::Ask(why) => {
@@ -784,6 +813,66 @@ async fn check<C: Conn>(
 
 /// `CLAUDE_CODE_ENTRYPOINT` in the Code tab of the Claude desktop app.
 const DESKTOP: &str = "claude-desktop";
+
+// ── Taking back a delete ──────────────────────────────────────────────────────
+
+/// Longest a command waits for what it deletes to be kept. `undo` gives up on its
+/// own before that; this is for a disk that hangs.
+const KEEP: Duration = Duration::from_millis(2_500);
+
+/// Keeps what the command in `payload` is about to delete (`undo`). None when it
+/// deletes nothing that can be named.
+async fn keep_deletes(payload: &Value, input: &Value) -> Option<undo::Way> {
+    let of = |key: &str| str_of(payload, key).to_string();
+    let about = undo::About {
+        call: of("tool_use_id"),
+        session: of("session_id"),
+        cwd: of("cwd"),
+        command: str_of(input, "command").to_string(),
+        background: input.get("run_in_background").and_then(Value::as_bool).unwrap_or(false),
+        ..undo::About::default()
+    };
+    let (tool, input) = (of("tool_name"), input.clone());
+    let kept = tauri::async_runtime::spawn_blocking(move || {
+        let (paths, spoils) = crate::risk::deletes_of(&tool, &input, &about.cwd)?;
+        undo::keep(&undo::About { paths, spoils, ..about })
+    });
+    match tokio::time::timeout(KEEP, kept).await {
+        Ok(Ok(way)) => way,
+        _ => Some(undo::Way::None),
+    }
+}
+
+/// `keep_deletes` while the relay waits for a word: it is asked for the time.
+async fn keep_deletes_first<C: Conn>(pipe: &mut C, payload: &Value, input: &Value) {
+    let ms = u64::try_from(KEEP.as_millis()).unwrap_or_default() + 500;
+    deliver(pipe, &json!({ "behavior": "wait", "ms": ms })).await;
+    keep_deletes(payload, input).await;
+}
+
+/// What the call in `payload` deleted, or, with `all`, whatever its session still
+/// has open: told to the island on the payload, and to the settings window.
+async fn settle_deletes(app: &AppHandle, payload: &mut Value, all: bool) {
+    let session = str_of(payload, "session_id").to_string();
+    if !undo::is_open(&session) {
+        return;
+    }
+    let call = str_of(payload, "tool_use_id").to_string();
+    let command = payload.get("tool_input").map(|i| str_of(i, "command")).unwrap_or_default().to_string();
+    let settled = tauri::async_runtime::spawn_blocking(move || {
+        if all {
+            undo::settle_session(&session)
+        } else {
+            undo::settle(&session, &call, &command).into_iter().collect()
+        }
+    })
+    .await
+    .unwrap_or_default();
+    if !settled.is_empty() {
+        payload["nobi_deleted"] = json!(settled);
+        let _ = app.emit(undo::CHANGED, ());
+    }
+}
 
 /// Cuts every text in `value` to `limit` characters.
 fn clip(value: &mut Value, limit: usize) {

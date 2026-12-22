@@ -17,6 +17,7 @@ import {
   type AuditFilter,
   type AuditStats,
   type BootInfo as CoreBootInfo,
+  type DeletedFiles,
   type HealthReport as CoreHealthReport,
   type HookPreview as CoreHookPreview,
   type HookStatus as CoreHookStatus,
@@ -140,6 +141,10 @@ const settingsCommands = {
       tzOffsetMin: new Date().getTimezoneOffset(),
       separator,
     }),
+  /** What agents' commands deleted and Nobi keeps, newest first. */
+  undoList: () => invokeOrNull<DeletedFiles[]>("undo_list"),
+  /** Lets one delete go for good, or, with null, all of them. */
+  undoForget: (id: string | null) => invokeOrThrow<void>("undo_forget", { id }),
   /** Compiles a rule pattern exactly as rules.rs would; rejects with the error text. */
   rulePatternCheck: (mode: RuleMode, pattern: string) => invokeOrThrow<void>("rule_pattern_check", { mode, pattern }),
 };
@@ -178,6 +183,7 @@ type BridgeUsed = Pick<
   | "buddyResetPosition"
   | "auditClear"
   | "agentHooksStatus"
+  | "undoRestore"
 >;
 
 export type Api = BridgeUsed &
@@ -206,6 +212,7 @@ const CODES = [
   "save_failed",
   "not_nobi_settings",
   "not_nobi_rules",
+  "undo_gone",
 ] as const;
 export type ErrCode = (typeof CODES)[number];
 
@@ -242,5 +249,7 @@ export function errText(err: unknown): string {
       return t("err.notNobi");
     case "not_nobi_rules":
       return t("err.notNobiRules");
+    case "undo_gone":
+      return t("err.undoGone");
   }
 }

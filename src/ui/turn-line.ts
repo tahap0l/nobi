@@ -15,6 +15,7 @@ export function turnParts(s: TurnSummary): string[] {
   return [
     s.files ? t("turn.files", { n: s.files }) : null,
     s.added || s.removed ? `+${s.added} \u2212${s.removed}` : null,
+    s.deleted ? t("turn.deleted", { n: s.deleted }) : null,
     s.tools ? t("sd.tools", { n: s.tools }) : null,
     s.approved ? t("sd.allowed", { n: s.approved }) : null,
     s.denied ? t("sd.denied", { n: s.denied }) : null,

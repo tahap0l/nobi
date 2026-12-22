@@ -228,3 +228,32 @@ test("a changed MCP server is named on the island and on its session's timeline"
   onMcpChanged(island, { sessionId: "s1", cwd: "/home/dev/app", servers });
   assert.equal(flashed.length, 1);
 });
+
+// ── What a command deleted ──────────────────────────────────────────────────
+
+const gone = (id, names, files, more = 0) =>
+  ({ id, at: 1, session: "s1", project: "app", command: `rm ${names[0]}`, names, more, files, bytes: 10 });
+
+test("what a command deleted is on its session, with its way back, and in the turn's count", () => {
+  const event = (extra) => injectHook(island, { session_id: "s1", cwd: "/home/dev/app", ...extra });
+  event({ hook_event_name: "UserPromptSubmit", prompt: "clean up" });
+  event({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "rm a.txt b.txt" } });
+  event({ hook_event_name: "PostToolUse", tool_name: "Bash", nobi_deleted: [gone("1-1", ["a.txt", "b.txt"], 2)] });
+  const s = State.session("s1");
+  assert.deepEqual(s.deletes.map((d) => [d.id, d.name, d.files, d.state]), [["1-1", "a.txt +1", 2, "kept"]]);
+  assert.match(s.steps.at(-1).text, /a\.txt \+1/);
+  // One that ran on in the background is settled as the turn ends, and still counts.
+  event({ hook_event_name: "Stop", nobi_deleted: [gone("1-2", Array.from({ length: 20 }, (_, i) => `f${i}`), 81, 61)] });
+  assert.deepEqual(s.deletes.map((d) => d.name), ["f0 +80", "a.txt +1"]);
+  assert.equal(s.lastTurn.deleted, 83);
+  // A result without one changes nothing.
+  event({ hook_event_name: "PostToolUse", tool_name: "Bash" });
+  assert.equal(s.deletes.length, 2);
+});
+
+test("a card says whether what it deletes can be taken back, and nothing where that isn't known", () => {
+  injectHook(island, request("kept", { nobi_undo: { files: 3 } }));
+  injectHook(island, request("too-much", { nobi_undo: { files: 0 } }));
+  injectHook(island, request("unknown"));
+  assert.deepEqual(State.approvals.map((a) => a.keeps), [3, 0, null]);
+});

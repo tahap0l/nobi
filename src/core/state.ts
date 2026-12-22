@@ -9,7 +9,7 @@ import type { Answer } from "./answer";
 import type { OwlMood } from "../baykus/owl";
 import type { Activity } from "../baykus/props";
 import type { HandBackPlace } from "../i18n/island";
-import type { HookConnections, QuietReason, RiskAssessment, RiskLevel } from "./bridge";
+import type { DeletedFiles, HookConnections, QuietReason, RiskAssessment, RiskLevel } from "./bridge";
 import { DEFAULT_SETTINGS, type Settings } from "./settings-model";
 import type { Tick } from "./edit-ticker";
 import type { PlanLimits } from "./limits";
@@ -78,6 +78,10 @@ export interface Session {
   automatic: number;
   /** Commands, edits and requests to other services that ran with nobody asked (brake.rs). */
   unasked: number;
+  /** Files its commands deleted, as far as Nobi keeps them (undo.rs). */
+  deleted: number;
+  /** Those deletes, newest first (kept short). */
+  deletes: SessionDelete[];
   /** Files changed this session, newest first (kept short). */
   changes: FileChange[];
   usage: SessionUsage | null;
@@ -121,6 +125,23 @@ export interface FileChange {
   last?: { added: number; removed: number };
 }
 
+/** What a command of the session deleted, and what came of taking it back. */
+export interface SessionDelete {
+  id: string;
+  /** What it named: a file or a folder, and how many more. */
+  name: string;
+  command: string;
+  files: number;
+  /**
+   * `asked`: Rust is at it. `back`: all of it is there again. `part`: `left`
+   * files have something else in their place and are still kept. `gone`: no
+   * longer kept.
+   */
+  state: "kept" | "asked" | "back" | "part" | "gone" | "failed";
+  back: number;
+  left: number;
+}
+
 /** What Claude Code's status line last said about a session. */
 export interface SessionUsage {
   model: string;
@@ -141,6 +162,8 @@ export interface Approval {
   risk: RiskAssessment;
   /** Why the rules sent it to a person (a rule wanting to allow, a strict project…). */
   note: string | null;
+  /** What it deletes is kept: so many files, or 0 where that wasn't possible. Null when it deletes nothing Nobi can name. */
+  keeps: number | null;
   policy: "trusted" | "normal" | "strict";
   /** Whether "don't ask again in this session" can take effect, as Rust decided. */
   grantable: boolean;
@@ -171,6 +194,8 @@ export const DECISION_WINDOW_MS = 108_000;
 export const MAX_QUEUE = 6;
 /** Files kept per session in the change list. */
 const MAX_CHANGES = 12;
+/** Deletes shown per session; Settings, History has them all. */
+const MAX_DELETES = 4;
 const MAX_STEPS = 40;
 
 /** How long a session's "finished" or "error" shows on the mascot. */
@@ -376,9 +401,11 @@ class AppState {
         denied: 0,
         automatic: 0,
         unasked: 0,
+        deleted: 0,
+        deletes: [],
         changes: [],
         usage: null,
-        turn: startTurn({ tools: 0, approved: 0, denied: 0, automatic: 0, unasked: 0 }, now),
+        turn: startTurn({ tools: 0, approved: 0, denied: 0, automatic: 0, unasked: 0, deleted: 0 }, now),
         lastTurn: null,
         activity: null,
         answer: null,
@@ -450,6 +477,18 @@ class AppState {
     }
     noteChange(s.turn, c.key ?? c.file, c.added, c.removed);
     s.changes = [c, ...s.changes.filter((x) => x.file !== c.file)].slice(0, MAX_CHANGES);
+  }
+
+  /** Records what a command of the session deleted, newest first. */
+  addDelete(s: Session, d: DeletedFiles) {
+    const others = d.names.length - 1 + d.more;
+    const name = others > 0 ? `${d.names[0]} +${others}` : (d.names[0] ?? "");
+    s.deleted += d.files;
+    s.deletes = [
+      { id: d.id, name, command: d.command, files: d.files, state: "kept" as const, back: 0, left: 0 },
+      ...s.deletes.filter((x) => x.id !== d.id),
+    ].slice(0, MAX_DELETES);
+    return name;
   }
 
   /**
