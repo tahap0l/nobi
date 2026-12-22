@@ -754,9 +754,11 @@ export class Island {
   /** Stops a session's agent, or with null every one that works. */
   stop(id: string | null) {
     void IslandBridge.sessionStop(id).then((stopping) => {
+      const names: string[] = [];
       for (const { session, unread } of stopping ?? []) {
         const s = State.session(session);
         if (!s) continue;
+        names.push(s.name);
         // One that is over already said so.
         s.stopping = canStopNow(s);
         s.told = [];
@@ -765,6 +767,8 @@ export class Island {
       }
       if (stopping?.length) Sound.play("deny");
       else this.flash(t(id ? "stop.cannot" : "stop.none"), "warn");
+      // From the tray or a shortcut nothing else would say so.
+      if (!id && names.length) this.flash(t("fl.stopping", { names: names.join(", ") }), "info");
       State.notify();
     });
   }
@@ -810,6 +814,9 @@ export class Island {
         break;
       case "deny":
         if (a) this.decide(a.requestId, "deny", { via: "hotkey" });
+        break;
+      case "stop":
+        this.stop(null);
         break;
       case "assistant":
         if (State.mode === "expanded" && State.view === "assistant") this.backToOverview();

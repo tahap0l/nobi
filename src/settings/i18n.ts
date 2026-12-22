@@ -394,8 +394,8 @@ const M = {
   "agents.cursor": ["Cursor", "Cursor"],
   "agents.gemini": ["Gemini CLI", "Gemini CLI"],
   "agents.geminiDesc": [
-    "Gemini CLI oturumlarını adada gösterir, isteklerini geçmişe yazar. Nobi Gemini adına onay vermez: Gemini sorduğunda cevabı kendi penceresinde verirsin, ada da sana haber verir.",
-    "Shows Gemini CLI sessions on the island and puts its requests in the history. Nobi never approves for Gemini: when it asks, you answer in its own window, and the island lets you know.",
+    "Gemini CLI oturumlarını adada gösterir. Sorularını kendi penceresinde cevaplarsın, çünkü hook'ları cevap kabul etmez. Fren onda da işler: Gemini riskli bir komutu, sormayan modda bile sorar.",
+    "Shows Gemini CLI sessions on the island. You answer its questions in its own window, because its hooks take no answer. The brake works there too: Gemini asks before a risky command, even in a mode that doesn't ask.",
   ],
   "agents.geminiNote": [
     "Nobi, Gemini CLI'nin settings.json dosyasına yalnızca kendi hook girdilerini ekler; diğer ayarların olduğu gibi kalır. Dosyada yorum satırı varsa Nobi ona dokunmaz, girdileri elle eklemen gerekir. Gemini CLI'de hook'lar kapalıysa (hooksConfig.enabled) adaya bir şey gelmez.",
@@ -403,8 +403,8 @@ const M = {
   ],
   "agents.qwen": ["Qwen Code", "Qwen Code"],
   "agents.qwenDesc": [
-    "Qwen Code oturumlarını adada gösterir, isteklerini geçmişe yazar. Nobi Qwen adına onay vermez: Qwen sorduğunda cevabı kendi penceresinde verirsin, ada da sana haber verir.",
-    "Shows Qwen Code sessions on the island and puts its requests in the history. Nobi never approves for Qwen: when it asks, you answer in its own window, and the island lets you know.",
+    "Qwen Code oturumlarını adada gösterir; izin istekleri karta gelir. Bir dakika içinde cevap vermezsen Qwen kendi penceresinde sorar.",
+    "Shows Qwen Code sessions on the island; their permission requests come to the card. If you don't answer within a minute, Qwen asks in its own window.",
   ],
   "agents.qwenNote": [
     "Nobi, Qwen Code'un settings.json dosyasına yalnızca kendi hook girdilerini ekler; diğer ayarların olduğu gibi kalır. Dosyada yorum satırı varsa Nobi ona dokunmaz, girdileri elle eklemen gerekir. Qwen Code'da hook'lar kapalıysa (disableAllHooks) adaya bir şey gelmez.",
@@ -412,12 +412,12 @@ const M = {
   ],
   "agents.copilot": ["GitHub Copilot CLI", "GitHub Copilot CLI"],
   "agents.copilotDesc": [
-    "Copilot CLI oturumlarını adada gösterir. Nobi Copilot adına onay vermez, hiçbir aracını bekletmez: sorduğunda cevabı kendi penceresinde verirsin.",
-    "Shows Copilot CLI sessions on the island. Nobi never approves for Copilot and never holds up one of its tools: when it asks, you answer in its own window.",
+    "Copilot CLI oturumlarını adada gösterir; izin istekleri karta gelir. Bir oturumun ilk sorusunu Copilot'un kendi penceresinde cevaplarsın: neyi soracağını önceden söylemez, Nobi bunu ilk sorudan öğrenir. DÜŞÜK riskli komutları hep kendi penceresinde sorar.",
+    "Shows Copilot CLI sessions on the island; their permission requests come to the card. You answer a session's first question in Copilot's own window: it doesn't say in advance what it will ask about, and that is how Nobi finds out. LOW commands are always asked there.",
   ],
   "agents.copilotNote": [
-    "Nobi, Copilot CLI'nin hooks klasörüne kendi dosyasını (nobi.json) yazar; başka hiçbir dosyana dokunmaz, kaldırınca dosya silinir. Araç başlamadan önceki olay bilerek bağlanmaz (Copilot orada hata veren bir hook'u ret sayar), bu yüzden adadaki araç sayısı 0 kalır. Bu bağlantı aracın belgelerine göre yazıldı; gerçek kurulumda henüz denenmedi.",
-    "Nobi writes a file of its own (nobi.json) into Copilot CLI's hooks folder; no other file of yours is touched, and removing deletes it. The before-a-tool event is left out on purpose (Copilot treats a failing hook there as a refusal), so the island's tool count stays at 0. This connection was written from the tool's documentation and hasn't been tried against a real install yet.",
+    "Nobi, Copilot CLI'nin hooks klasörüne kendi dosyasını (nobi.json) yazar; başka hiçbir dosyana dokunmaz, kaldırınca dosya silinir. Copilot, hata veren bir hook'u ret sayar; bu yüzden Nobi'nin komutu hiçbir zaman hata vermez. Nobi kapalıysa Copilot kendisi sorar.",
+    "Nobi writes a file of its own (nobi.json) into Copilot CLI's hooks folder; no other file of yours is touched, and removing deletes it. Copilot takes a failing hook for a refusal, so Nobi's command never fails. With Nobi closed, Copilot asks you itself.",
   ],
   "agents.antigravity": ["Antigravity", "Antigravity"],
   "agents.antigravityDesc": [
@@ -439,14 +439,16 @@ const M = {
   ],
   "agents.opencode": ["OpenCode", "OpenCode"],
   "agents.opencodeDesc": [
-    "OpenCode oturumlarını adada gösterir. Nobi OpenCode adına onay vermez: sorduğunda cevabı kendi penceresinde verirsin.",
-    "Shows OpenCode sessions on the island. Nobi never approves for OpenCode: when it asks, you answer in its own window.",
+    "OpenCode oturumlarını adada gösterir. Sorduklarını adada da kendi penceresinde de cevaplayabilirsin; ilk cevap geçerli olur.",
+    "Shows OpenCode sessions on the island. You can answer what it asks on the island or in its own window; the first answer counts.",
   ],
   "agents.opencodeNote": [
-    "Nobi, OpenCode'un eklenti klasörüne kendi dosyasını (nobi.js) yazar; kaldırınca dosya silinir. Eklenti yalnızca olayları dinler; araçların çıktısını Nobi'ye göndermez. OpenCode'u yeniden başlatman gerekebilir. Bu bağlantı aracın belgelerine göre yazıldı; gerçek kurulumda henüz denenmedi.",
-    "Nobi writes a file of its own (nobi.js) into OpenCode's plugins folder; removing deletes it. The plugin only listens to events and never sends a tool's output to Nobi. You may need to restart OpenCode. This connection was written from the tool's documentation and hasn't been tried against a real install yet.",
+    "Nobi, OpenCode'un eklenti klasörüne kendi dosyasını (nobi.js) yazar; kaldırınca dosya silinir. Eklenti her araçtan önce Nobi'ye danışır; Nobi kapalıysa OpenCode eskisi gibi devam eder. Bağladıktan ya da güncelledikten sonra OpenCode'u yeniden başlat.",
+    "Nobi writes a file of its own (nobi.js) into OpenCode's plugins folder; removing deletes it. The plugin asks Nobi before each tool; with Nobi closed, OpenCode goes on as before. Restart OpenCode after connecting it or updating the connection.",
   ],
   "agents.pill.showOnly": ["Yalnız gösterir", "Display only"],
+  "agents.pill.island": ["Adadan cevaplanır", "Answered on the island"],
+  "agents.pill.ownWindow": ["Kendi penceresinde cevaplanır", "Answered in its own window"],
   "agents.statusInstalled": ["Hook kayıtları var", "Hook entries present"],
   "agents.statusOwned": ["Bağlı", "Connected"],
   "agents.statusMissing": ["Bağlı değil", "Not connected"],
@@ -1638,8 +1640,11 @@ const M = {
   "toastEv.approvalDesc": ["Bir istek kararını bekliyor", "A request is waiting for you"],
   "toastEv.finished": ["Oturum bitti", "Session finished"],
   "toastEv.finishedDesc": ["Claude işini bitirdi", "Claude is done"],
-  "toastEv.error": ["Hata", "Error"],
-  "toastEv.errorDesc": ["Oturum hatayla durdu", "A session stopped with an error"],
+  "toastEv.error": ["Sorun", "Trouble"],
+  "toastEv.errorDesc": [
+    "Oturum hatayla durdu, ajan dönüp duruyor ya da okuduğu bir metin ona emir veriyor",
+    "A session stopped with an error, goes in circles, or read text that gives it orders",
+  ],
   "toastEv.waiting": ["Seni bekliyor", "Waiting for you"],
   "toastEv.waitingDesc": ["Claude bir soru sordu ya da girdi bekliyor", "Claude asked a question or needs input"],
   "hk.toggle": ["Adayı aç/kapat", "Open/close the island"],
@@ -1653,6 +1658,8 @@ const M = {
     "Adada yazma alanını açar: bir yapay zekâya gönder, burada sor ya da /komut çalıştır.",
     "Opens the island's text box: send to an AI, ask here or run a /command.",
   ],
+  "hk.stop": ["Ajanları durdur", "Stop the agents"],
+  "hk.stopDesc": ["Çalışan bütün ajanları durdurur.", "Stops every agent that is working."],
   "hk.dnd": ["Rahatsız etme", "Do not disturb"],
   "hk.dndDesc": ["Sessiz modu açar ya da kapatır.", "Turns quiet mode on or off."],
   "hk.aria": ["{label} kısayolu", "{label} shortcut"],

@@ -116,6 +116,8 @@ pub struct Hotkeys {
     pub dnd: String,
     /// Open the assistant (and hand it the keyboard).
     pub assistant: String,
+    /// Stop every agent that is working.
+    pub stop: String,
 }
 
 impl Default for Hotkeys {
@@ -127,6 +129,7 @@ impl Default for Hotkeys {
             allow: String::new(),
             dnd: String::new(),
             assistant: "Ctrl+Alt+Space".into(),
+            stop: String::new(),
         }
     }
 }

@@ -34,7 +34,7 @@ const SOUNDS: SoundName[] = [
 
 const TOAST_EVENTS = ["approval", "finished", "error", "waiting"] as const;
 
-const HOTKEYS: (keyof Hotkeys)[] = ["toggle", "assistant", "deny", "allow", "dnd"];
+const HOTKEYS: (keyof Hotkeys)[] = ["toggle", "assistant", "deny", "allow", "stop", "dnd"];
 
 // ── Hotkey status after saves ─────────────────────────────────────────────────
 

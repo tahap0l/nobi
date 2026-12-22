@@ -31,7 +31,7 @@ const SOUND_ROWS: readonly IndexRow[] = (
   ["approval", "danger", "finish", "error", "focus", "reminder", "hoot", "allow", "deny", "peek", "open", "close", "blip", "tick", "poke", "dizzy"] as const
 ).map((n) => ({ label: `snd.${n}`, hint: `snd.${n}Desc` }) as IndexRow);
 
-const HOTKEY_ROWS: readonly IndexRow[] = (["toggle", "assistant", "deny", "allow", "dnd"] as const).map(
+const HOTKEY_ROWS: readonly IndexRow[] = (["toggle", "assistant", "deny", "allow", "stop", "dnd"] as const).map(
   (n) => ({ label: `hk.${n}`, hint: `hk.${n}Desc` }) as IndexRow,
 );
 
@@ -95,7 +95,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   { tab: "chatgpt", title: "agents.codex", desc: "agents.codexDesc" },
   { tab: "chatgpt", title: "agents.web.title", desc: "agents.web.desc" },
 
-  // Cursor, the agents that are only shown, and any other tool
+  // Cursor, the other agents, and any other tool
   { tab: "ajanlar", title: "agents.cursor", desc: "agents.intro" },
   { tab: "ajanlar", title: "agents.gemini", desc: "agents.geminiDesc" },
   { tab: "ajanlar", title: "agents.qwen", desc: "agents.qwenDesc" },

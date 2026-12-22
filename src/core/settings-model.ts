@@ -35,6 +35,8 @@ export interface Hotkeys {
   dnd: string;
   /** Open the assistant. */
   assistant: string;
+  /** Stop every agent that is working. */
+  stop: string;
 }
 
 /** The days what a command deleted may be kept for (settings.rs UNDO_DAYS); 0 is not at all. */
@@ -240,7 +242,7 @@ export const DEFAULT_SETTINGS: Settings = {
   quietFrom: "23:00",
   quietTo: "08:00",
   quietFullscreen: true,
-  hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "", assistant: "Ctrl+Alt+Space" },
+  hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "", assistant: "Ctrl+Alt+Space", stop: "" },
   auditEnabled: true,
   auditMaxMb: 10,
   recapEnabled: true,
