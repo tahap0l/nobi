@@ -1,5 +1,6 @@
-﻿; The texts Tauri's installer template needs, in Polish: Tauri has none for it yet
-; (tauri.conf.json > bundle > windows > nsis > customLanguageFiles).
+; The texts Tauri's installer template needs, in Polish: Tauri has none for it yet
+; (tauri.conf.json > bundle > windows > nsis > customLanguageFiles). No byte order
+; mark here: Tauri puts one in front, and makensis stops at a second.
 LangString addOrReinstall ${LANG_POLISH} "Dodaj lub zainstaluj ponownie składniki"
 LangString alreadyInstalled ${LANG_POLISH} "Już zainstalowano"
 LangString alreadyInstalledLong ${LANG_POLISH} "${PRODUCTNAME} ${VERSION} jest już na tym komputerze. Wybierz, co chcesz zrobić, i kliknij Dalej."

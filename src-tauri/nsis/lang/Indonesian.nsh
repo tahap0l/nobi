@@ -1,5 +1,6 @@
-﻿; The texts Tauri's installer template needs, in Indonesian: Tauri has none for it yet
-; (tauri.conf.json > bundle > windows > nsis > customLanguageFiles).
+; The texts Tauri's installer template needs, in Indonesian: Tauri has none for it yet
+; (tauri.conf.json > bundle > windows > nsis > customLanguageFiles). No byte order
+; mark here: Tauri puts one in front, and makensis stops at a second.
 LangString addOrReinstall ${LANG_INDONESIAN} "Tambah atau pasang ulang komponen"
 LangString alreadyInstalled ${LANG_INDONESIAN} "Sudah terpasang"
 LangString alreadyInstalledLong ${LANG_INDONESIAN} "${PRODUCTNAME} ${VERSION} sudah terpasang. Pilih yang ingin kamu lakukan, lalu klik Lanjut."

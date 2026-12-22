@@ -159,7 +159,13 @@ test("the installer and macOS speak every language too", () => {
   const has = new Set([...strings("nsis/installer-ui.nsh"), ...strings("nsis/languages.nsh")]);
   // makensis only warns about a text a language lacks, and then shows an empty one.
   assert.deepEqual(Object.values(NSIS).flatMap((l) => names.map((n) => `${l.toUpperCase()} ${n}`)).filter((s) => !has.has(s)), []);
-  for (const [lang, path] of Object.entries(customLanguageFiles)) assert.ok(strings(path).every((s) => s.startsWith(`${lang.toUpperCase()} `)), path);
+  // makensis reads a file as UTF-8 by its byte order mark. Tauri puts one in front of these itself, and a second is an error.
+  const marked = (path) => read(path).startsWith("\uFEFF");
+  assert.ok(marked("nsis/languages.nsh"));
+  for (const [lang, path] of Object.entries(customLanguageFiles)) {
+    assert.ok(strings(path).length > 20 && strings(path).every((s) => s.startsWith(`${lang.toUpperCase()} `)), path);
+    assert.ok(!marked(path), `${path} has a byte order mark`);
+  }
   const files = JSON.parse(read("tauri.macos.conf.json")).bundle.macOS.files;
   for (const lang of Object.keys(LANGS)) {
     assert.match(read(files[`Resources/${lang}.lproj/InfoPlist.strings`]), /"NSAppleEventsUsageDescription" = "[^"]*Nobi[^"]*Spotify[^"]*";/, lang);
