@@ -32,10 +32,8 @@
     { id: "system", q: "demo=overview&media=art&page=system", dot: "amber", name: ["Sistem", "System"], note: ["CPU · RAM · GPU", "CPU · RAM · GPU"] },
     { id: "compact", q: "demo=compact", dot: "violet", name: ["Kompakt ada", "Compact island"], note: ["Göze batmadan", "Out of the way"] },
   ];
-  const THEMES = [
-    ["owl", "Baykuş", "Owl"], ["wolf", "Kurt", "Wolf"], ["hawk", "Şahin", "Hawk"], ["octopus", "Ahtapot", "Octopus"],
-    ["lion", "Aslan", "Lion"], ["canary", "Kanarya", "Canary"], ["eagle", "Kartal", "Eagle"],
-  ];
+  /** The app's own list (website/mascot-engine.ts, which loads before this); the owl alone without it. */
+  const THEMES = window.NobiEngine?.themes ?? [{ id: "owl", tr: "Baykuş", en: "Owl" }];
   /** The tour's first screen, standing still. */
   const STILL = "demo=overview&media=art&weather=2";
   /** The island panel (PANEL_W × PANEL_H in src/island/layout.ts). */
@@ -165,7 +163,7 @@
       }, el("span", { class: `dot dot-${s.dot}`, "aria-hidden": "true" }),
       el("span", {}, document.createTextNode(L(...s.name)), el("small", { text: L(...s.note) })))));
     const themes = el("div", { class: "lab-themes", role: "group", "aria-label": L("Maskot", "Mascot") },
-      ...THEMES.map(([id, tr, en]) => el("button", {
+      ...THEMES.map(({ id, tr, en }) => el("button", {
         type: "button", class: "lab-theme", "aria-pressed": String((labTheme || theme()) === id), "data-theme": id,
         onclick: (event) => { labTheme = id; markLab(); reveal(event.currentTarget); loadLab(); },
       }, document.createTextNode(L(tr, en)))));

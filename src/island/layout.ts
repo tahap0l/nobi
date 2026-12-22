@@ -19,6 +19,8 @@ export const COMPACT_CORNER = 16;
 export const EXPANDED_CORNER = 22;
 
 export const HEADER_H = 40;
+/** The gap under a view that is as tall as what it holds, besides its own padding. */
+export const VIEW_GAP = 6;
 export const GREETING_H = 150;
 /** Room above/below the owl's body inside its canvas for particles. */
 export const OWL_OVERHANG = 44;
@@ -43,13 +45,13 @@ export interface OwlPlacement {
   visible: boolean;
 }
 
-/** Where the owl sits, relative to the island's top-left corner. */
 /** The island mascot's size setting, as a factor (0.8–1.3). */
 let mascotScale = 1;
 export function setMascotScale(percent: number) {
   mascotScale = Math.max(0.8, Math.min(1.3, (percent || 100) / 100));
 }
 
+/** Where the owl sits, relative to the island's top-left corner. */
 export function owlPlacement(mode: IslandMode, view: IslandView, islandH: number): OwlPlacement {
   const p = basePlacement(mode, view, islandH);
   if (mode !== "expanded") return p;
@@ -65,8 +67,8 @@ function basePlacement(mode: IslandMode, view: IslandView, islandH: number): Owl
     case "expanded":
       if (view === "greeting") return { cx: EXPANDED_W / 2, cy: 80, size: 60, visible: false };
       if (view === "approval" || view === "session" || view === "assistant") {
-        return { cx: 64, cy: HEADER_H + 50, size: 64, visible: true };
+        return { cx: 68, cy: HEADER_H + 60, size: 84, visible: true };
       }
-      return { cx: 70, cy: HEADER_H + (islandH - HEADER_H) / 2, size: 68, visible: true };
+      return { cx: 70, cy: HEADER_H + (islandH - HEADER_H) / 2 - 8, size: 88, visible: true };
   }
 }

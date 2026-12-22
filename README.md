@@ -115,9 +115,9 @@ why, so you can decide without hunting for the right terminal. When nothing need
       eight AI apps, and new Claude Code sessions started from the island.
     </td>
     <td width="33%" valign="top">
-      <b>🦉 Seven mascots</b><br>
-      An owl, a wolf, a hawk, an octopus, a lion, a canary and an eagle react to requests and
-      decisions, on the island or on your desktop.
+      <b>🦉 Fourteen mascots</b><br>
+      From the owl to a Kangal dog, a Van cat and a dragon. They show what the agent is doing and
+      how risky a request is, on the island or on your desktop.
     </td>
     <td width="33%" valign="top">
       <b>🔒 Private by design</b><br>
@@ -363,12 +363,21 @@ foot and xterm; on a Mac, Terminal.
 
 ### 🦉 Mascots
 
-- **Seven mascots.** The owl, a wolf, a hawk, an octopus, a lion, a canary and an eagle move and
-  react the same way: they wave at a permission request, bristle at a risky one, hop when a session
-  finishes and doze when nothing is running. Choose one under **Settings → General → Appearance**;
-  it also sets the card colors and transitions. Try the reactions in the web demo.
+- **Fourteen mascots.** An owl, a wolf, a hawk, an octopus, a lion, a canary, an eagle, a fox, a
+  Kangal dog, a Van cat, a panda, a penguin, a dragon and a chameleon. They wave at a permission
+  request, bristle at a risky one, hop when a session finishes, and yawn and doze off when nothing
+  is running. Their edges light up in the color of what is going on; the chameleon turns that color
+  altogether. Pick one in the welcome wizard or under **Settings → General → Appearance**, where a
+  click on it plays its moves; it also sets the colors of the cards.
 
-<p align="center"><img src="docs/media/en/mascots.png" width="720" alt="The seven mascots side by side, each in a different mood: the owl idle, the wolf waving at a permission request, the hawk alarmed, the octopus thinking, the lion happy, the canary delighted and the eagle puzzled"></p>
+<p align="center"><img src="docs/media/en/mascots.png" width="720" alt="Fourteen mascots in two rows, each caught in a mood of its own: among them the wolf waving at a permission request, the hawk and the Kangal dog alarmed, the octopus juggling three little helpers, the fox behind a magnifier, the Van cat in headphones, the panda with a book and the chameleon turned amber"></p>
+
+- **They show what the agent is doing.** A book while it reads a file, a laptop while it writes code
+  or runs a command, a magnifier while it searches, a globe while it is on the web, and three little
+  helpers in the air while subagents work. On the island, a word under the mascot says the same.
+  When nothing is running and the media card plays music, it puts its headphones on.
+
+<p align="center"><img src="docs/media/en/activities.png" width="720" alt="Six mascots at work: the panda reading a book, the owl writing code on a laptop, the wolf running a command, the fox searching with a magnifier, the penguin with a globe and the octopus juggling three helpers"></p>
 
 - **A mascot on your desktop.** Drag the mascot anywhere on the screen with the mouse; it stays
   where you leave it, spreads its wings while you carry it and lands with a bounce. It shares the
@@ -379,7 +388,7 @@ foot and xterm; on a Mac, Terminal.
   wings up and a green tick draws itself in a burst of sparkles. Deny, and it frowns, pins its ears
   back, shakes its head and huffs while a red cross pops up.
 
-<p align="center"><img src="docs/media/en/reactions.png" width="720" alt="Six mascots reacting to decisions: the owl, wolf and canary beaming under a green tick after an approval; the owl, lion and hawk frowning under a red cross after a denial"></p>
+<p align="center"><img src="docs/media/en/reactions.png" width="720" alt="Six mascots reacting to decisions: the owl, fox and canary beaming under a green tick after an approval; the Kangal dog, lion and dragon frowning under a red cross after a denial"></p>
 
 ### 🔒 Privacy
 
@@ -612,7 +621,7 @@ careful way:
   Nobi refuses and shows you a fresh diff.
 
 <p align="center">
-  <img src="docs/media/en/wizard.png" width="720" alt="The welcome wizard that opens on first launch: five steps (Welcome, Connect, Health check, Safety, Done) and the language choice">
+  <img src="docs/media/en/wizard.png" width="720" alt="The welcome wizard that opens on first launch: five steps (Welcome, Connect, Health check, Safety, Done), the language choice and the fourteen mascots to pick from">
 </p>
 
 Then press **Health check** in **Settings → Claude Code**: it runs the relay exactly the way
@@ -714,7 +723,7 @@ echo '{"cwd":"/tmp/demo","prompt":"hello"}' | nobi-hook --agent my-tool UserProm
 ### The island
 
 <p align="center">
-  <img src="docs/media/en/overview.png" width="720" alt="The expanded island: the card tabs, the media card and the focus timer above three Claude Code sessions, each with its state and last step">
+  <img src="docs/media/en/overview.png" width="720" alt="The expanded island: the card tabs, the media card and the focus timer above three Claude Code sessions, each with its state, its last step and how full its context is; beside them the owl writes code on its laptop">
 </p>
 
 - **Hidden** — a thin, invisible strip along the island's edge (the top, unless you chose the bottom). Move the mouse there to wake it.
@@ -1341,7 +1350,7 @@ npm run pack:linux   # the .deb and the AppImage, into release/
 
 - `http://127.0.0.1:1420/?demo=critical` shows the island with fake sessions and requests. Other
   demos: `low`, `medium`, `package`, `mcp`, `phone`, `write`, `hidden`, `deny-menu`, `batch`, `review`, `question`, `plan`,
-  `overview`, `session`, `assistant`, `launch`, `compact`, `empty`, `tour`, `mascots`,
+  `overview`, `session`, `assistant`, `launch`, `compact`, `empty`, `tour`, `mascots`, `activities`,
   `reactions`, `installer-art`. Add `&theme=wolf` (or another mascot) to see it on the island.
 - `http://127.0.0.1:1420/?demo=review&lang=en` is the one to try by hand: three sessions, a LOW
   request in front and a CRITICAL one third in the queue, and an edit to a file another session

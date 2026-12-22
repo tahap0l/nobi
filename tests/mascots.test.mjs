@@ -1,0 +1,174 @@
+// The mascots (src/baykus): every one of them can be drawn in every pose, and
+// the engine comes to rest when nothing happens.
+
+const { test } = await import("node:test");
+const assert = (await import("node:assert/strict")).default;
+const { ACTIVITIES } = await import("../src/baykus/props.ts");
+const { drawMascot } = await import("../src/baykus/mascot.ts");
+const { OwlEngine } = await import("../src/baykus/owl.ts");
+const { safely } = await import("../src/baykus/safely.ts");
+const { MASCOT_THEMES } = await import("../src/core/mascot-theme.ts");
+
+const THEMES = Object.keys(MASCOT_THEMES);
+const MOODS = ["idle", "working", "thinking", "approval", "danger", "question", "error", "finished", "sleeping", "dizzy"];
+const EMOTES = ["happy", "love", "annoyed", "surprised", "hoot", "approve", "deny"];
+
+/**
+ * What a canvas can do in Safari 14, the oldest webview the app runs on (macOS
+ * 11). Anything newer, `roundRect` say, would end the island's frame loop there.
+ */
+const SAFARI_14 = new Set(
+  ("save restore scale rotate translate transform setTransform resetTransform getTransform beginPath closePath moveTo " +
+    "lineTo quadraticCurveTo bezierCurveTo arc arcTo ellipse rect fill stroke clip fillRect strokeRect clearRect fillText " +
+    "strokeText measureText createLinearGradient createRadialGradient createPattern drawImage getImageData putImageData " +
+    "createImageData setLineDash getLineDash isPointInPath isPointInStroke").split(" "),
+);
+
+/** Where these calls take a radius: a canvas throws at one below zero. */
+const RADII = { arc: [2], ellipse: [2, 3], arcTo: [4], createRadialGradient: [2, 5] };
+
+/** A canvas that only checks what is asked of it: known calls, finite numbers, and a restore for every save. */
+function paper() {
+  const state = { depth: 0, drawn: 0 };
+  const stack = [];
+  const own = { globalAlpha: 1, canvas: {} };
+  const gradient = { addColorStop: (at, color) => assert.ok(at >= 0 && at <= 1 && typeof color === "string") };
+  const ctx = new Proxy(own, {
+    get(target, name) {
+      if (name in target) return target[name];
+      assert.ok(SAFARI_14.has(String(name)), `ctx.${String(name)} is not in every webview`);
+      return (...args) => {
+        for (const a of args) if (typeof a === "number") assert.ok(Number.isFinite(a), `${String(name)}(${args.join(", ")})`);
+        for (const i of RADII[name] ?? []) assert.ok(args[i] >= 0, `${String(name)}(${args.join(", ")}): a radius below zero`);
+        if (name === "save") {
+          state.depth++;
+          stack.push(target.globalAlpha);
+        } else if (name === "restore") {
+          state.depth--;
+          target.globalAlpha = stack.pop();
+        } else if (name === "fill" || name === "stroke") state.drawn++;
+        else if (/^create.*Gradient$/.test(String(name))) return gradient;
+        return undefined;
+      };
+    },
+    set(target, name, value) {
+      if (typeof value === "number") assert.ok(Number.isFinite(value), `${String(name)} = ${value}`);
+      if (name === "globalAlpha") assert.ok(value >= 0 && value <= 1, `globalAlpha = ${value}`);
+      target[name] = value;
+      return true;
+    },
+  });
+  return { ctx, state };
+}
+
+const run = (engine, seconds, each) => {
+  for (let i = 0; i < seconds * 60; i++) {
+    engine.update(1 / 60);
+    if (each && i % 9 === 0) each();
+  }
+};
+
+test("every mascot is drawn in every mood, reaction and activity, at every size", () => {
+  for (const theme of THEMES) {
+    const { ctx, state } = paper();
+    const engine = new OwlEngine(3);
+    engine.setSkin(theme);
+    const draw = () => {
+      for (const size of [24, 48, 96]) engine.draw(ctx, size, size * 1.7);
+      assert.equal(state.depth, 0, `${theme}: a save without its restore`);
+      assert.equal(ctx.globalAlpha, 1, `${theme}: left faded`);
+    };
+    for (const mood of MOODS) {
+      engine.setMood(mood);
+      run(engine, 0.6, draw);
+    }
+    engine.setMood("working");
+    for (const activity of [...ACTIVITIES, null]) {
+      engine.setActivity(activity);
+      run(engine, 0.8, draw);
+    }
+    engine.setMood("idle");
+    engine.setMusic(true);
+    run(engine, 0.6, draw);
+    engine.wave();
+    engine.poke();
+    run(engine, 0.4, draw);
+    for (const emote of EMOTES) {
+      engine.triggerEmote(emote);
+      run(engine, 0.5, draw);
+    }
+    engine.flight = 1;
+    run(engine, 0.3, draw);
+    assert.ok(state.drawn > 1000, `${theme}: hardly anything was drawn`);
+  }
+});
+
+test("a head is drawn alone, faded back to nothing it changed", () => {
+  for (const theme of THEMES) {
+    const { ctx, state } = paper();
+    for (const mood of MOODS) drawMascot(ctx, theme, 14, 14, 28, mood, 0);
+    assert.equal(state.depth, 0, theme);
+    assert.equal(ctx.globalAlpha, 1, theme);
+    assert.ok(state.drawn > 50, theme);
+  }
+});
+
+test("asleep, or held still, it comes to rest whatever it was doing", () => {
+  for (const activity of ACTIVITIES) {
+    const engine = new OwlEngine(5);
+    engine.setMood("working");
+    engine.setActivity(activity);
+    run(engine, 1);
+    engine.setMood("sleeping");
+    run(engine, 9);
+    assert.equal(engine.busy, false, `${activity}, then asleep`);
+  }
+  const engine = new OwlEngine(5);
+  engine.reducedMotion = true;
+  engine.setMood("working");
+  engine.setActivity("agents");
+  run(engine, 6);
+  assert.equal(engine.busy, false, "at work, with reduced motion");
+});
+
+test("it wants every frame while it reacts, and every other one while it breathes", () => {
+  const engine = new OwlEngine(5);
+  engine.ambientIdle = false;
+  run(engine, 3);
+  assert.equal(engine.brisk, false, "idle");
+  assert.equal(engine.busy, true, "it still breathes");
+  engine.triggerEmote("approve");
+  assert.equal(engine.brisk, true, "a reaction");
+  run(engine, 4);
+  assert.equal(engine.brisk, false, "once it is over");
+  engine.setMood("danger");
+  assert.equal(engine.brisk, true, "a change of mood");
+});
+
+test("a mascot that cannot be drawn takes nothing with it, and says so once", () => {
+  let cleared = 0;
+  const canvas = {
+    get width() {
+      return 40;
+    },
+    set width(px) {
+      assert.equal(px, 40);
+      cleared++;
+    },
+  };
+  const told = [];
+  const was = console.error;
+  console.error = (...said) => told.push(said);
+  try {
+    for (let i = 0; i < 3; i++) {
+      safely(canvas, () => {
+        throw new TypeError("ctx.somethingNew is not a function");
+      });
+    }
+    safely(canvas, () => {});
+  } finally {
+    console.error = was;
+  }
+  assert.equal(cleared, 3, "what was left open on the canvas is dropped");
+  assert.equal(told.length, 1);
+});

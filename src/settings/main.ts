@@ -3,7 +3,7 @@
 // first-run wizard and event sync with Rust.
 
 import "./settings.css";
-import { setPageShown } from "../baykus/embed";
+import { mountMascot, setPageShown, type EmbeddedMascot } from "../baykus/embed";
 import { IS_TAURI, type QuietReason } from "../core/bridge";
 import { DEFAULT_SETTINGS, type Settings } from "../core/settings-model";
 import { guardWebview } from "../core/webview";
@@ -250,10 +250,28 @@ const dndSwitch = toggle(
 const dndText = h("span", { class: "dnd-text" });
 const dndRow = h("div", { class: "dnd-quick" }, h("span", { class: "dnd-ic" }, icon("moon", 16)), dndText, dndSwitch);
 const sideMeta = h("div", { class: "side-meta" });
+/** The mascot sits on the do-not-disturb row, and sleeps while it is on. */
+const sideMascot = h("div", { class: "side-mascot", "aria-hidden": "true" });
+let companion: EmbeddedMascot | null = null;
+
+function paintCompanion() {
+  // On General the same mascot is on its stage already.
+  sideMascot.hidden = active === "genel";
+  if (sideMascot.hidden) return;
+  try {
+    companion ??= mountMascot(sideMascot, settings().mascotTheme);
+  } catch {
+    return; // no canvas (a very old webview): the row does without it
+  }
+  companion.setTheme(settings().mascotTheme);
+  companion.setMood(quietNow() ? "sleeping" : "idle");
+}
+sideMascot.addEventListener("click", () => companion?.poke());
 
 function paintSideFoot() {
   const s = settings();
-  if (!sideFoot.firstChild) sideFoot.append(dndRow, sideMeta);
+  if (!sideFoot.firstChild) sideFoot.append(sideMascot, dndRow, sideMeta);
+  paintCompanion();
   dndRow.classList.toggle("on", s.dnd);
   dndSwitch.classList.toggle("on", s.dnd);
   dndSwitch.setAttribute("aria-checked", String(s.dnd));
@@ -618,6 +636,7 @@ function go(id: TabId) {
   if (id !== active) TABS[active].onHide?.();
   active = id;
   rememberTab(id);
+  paintCompanion();
   for (const [tid, { btn }] of navButtons) {
     btn.classList.toggle("on", tid === id);
     if (tid === id) btn.setAttribute("aria-current", "page");

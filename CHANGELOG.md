@@ -10,6 +10,58 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
 
 ## [Unreleased]
 
+The mascots are drawn anew and there are twice as many of them. They show what the agent is doing,
+and the island, the settings window and the website got a new coat around them.
+
+**What was tested where.** The app was run on Linux only, on a virtual screen: a mascot was picked in
+the wizard and changed everywhere at once, the island and the desktop mascot showed what a session
+did, and cards came up and were denied with the mouse. All fourteen mascots, every view of the island
+and every tab of the settings window were looked at in a browser in both languages. With a session at
+work and no graphics card, the app took about as much of the processor as 4.2.0: 34 % of a core with
+the island open and 20 % folded (36 % and 28 % before), and with the desktop mascot out as well 49 %
+and 33 % (46 % and 38 % before).
+
+**Not tried:** anything here on Windows or macOS beyond CI's builds and tests, and a Windows contrast
+theme.
+
+### Added
+- **Seven more mascots.** A fox, a Kangal dog, a Van cat with an eye of each colour, a panda, a
+  penguin, a dragon, and a chameleon that takes on the colour of what is going on. The welcome wizard
+  lets you pick yours on its first page.
+- **The mascot shows what the agent is doing.** It opens a book while a file is read, types on a
+  laptop while code is written or a command runs, looks through a magnifier during a search, holds a
+  globe while the agent is on the web, and keeps three little helpers in the air while subagents
+  work. A word under it on the island says the same, and the desktop mascot does it too. When nothing
+  is running and the media card plays music, it puts its headphones on. It yawns before it falls
+  asleep.
+- **Point at a finding** on the approval card, and the part of the command it is about stands out.
+- **How full its context window is** shows on each session's row, once Claude Code has said so.
+- **See a mascot's moves before you choose it:** a click on it under Settings → General → Appearance
+  plays the next one and says what it stands for.
+
+### Changed
+- **The first seven mascots have bodies of their own** instead of the owl's under another head, with
+  depth to them and light on their edges in the colour of what is going on. The small heads in the
+  session rows and on the pill are the same characters, seen closer.
+- **The island takes the light of what it shows:** blue while the agent works, amber for a request,
+  red for a risky one, green when a turn is done. It flares into the screen's edge, and the mascot is
+  a third larger on it.
+- **The approval card is easier to take in.** The request, its kind and its folder are one block; the
+  risky parts are tinted and underlined instead of painted over; the level has bars besides its word
+  and colour; the time left is a ring; the shortcut that denies is drawn as a key.
+- **A session's details** show its context, limits and cost side by side, and its steps on a thread.
+- **Settings.** A card's description has the card's whole width. About → Privacy lists everything
+  that can go online, where it goes and whether it is on, in place of one long paragraph. Your mascot
+  sits on the do-not-disturb switch and sleeps while it is on.
+- **The website** draws its mascots with the app's own engine and lets you try what they do.
+- **A mascot that only breathes is drawn at half the frames,** on the island, on the desktop and in
+  Settings; one that hops, reacts or turns its head still gets them all.
+- **A mascot never holds a card up.** Where a webview can't draw one, its place stays empty.
+- The Windows installer shows the new owl.
+
+### Fixed
+- A session's details could end with the last step on the island's edge until the next event came.
+
 ## [4.2.0] - 2026-12-22
 
 The card now introduces the packages an agent wants to install, says when an MCP server is not the

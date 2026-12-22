@@ -116,9 +116,9 @@ kenara çekilir.
       zekâ uygulamasına gönderen bir asistan ve adadan başlatılan yeni Claude Code oturumları.
     </td>
     <td width="33%" valign="top">
-      <b>🦉 Yedi maskot</b><br>
-      Baykuş, kurt, şahin, ahtapot, aslan, kanarya ve kartal isteklere ve kararlara tepki verir;
-      adada ya da masaüstünde.
+      <b>🦉 On dört maskot</b><br>
+      Baykuştan Kangal'a, Van kedisinden ejderhaya. Ajanın ne yaptığını ve isteğin ne kadar riskli
+      olduğunu gösterirler; adada ya da masaüstünde.
     </td>
     <td width="33%" valign="top">
       <b>🔒 Verin sende kalır</b><br>
@@ -367,12 +367,21 @@ foot ve xterm'den ilk bulunan; Mac'te Terminal.
 
 ### 🦉 Maskotlar
 
-- **Yedi maskot.** Baykuş, kurt, şahin, ahtapot, aslan, kanarya ve kartal aynı şekilde hareket eder
-  ve tepki verir: izin isteğinde el sallar, riskli istekte kabarır, oturum bitince zıplar, çalışan
-  bir şey yokken uyuklar. Maskotu **Ayarlar → Genel → Görünüm** bölümünden seç; kart renkleri ve
-  geçişler de ona göre değişir. Tepkileri web demosunda deneyebilirsin.
+- **On dört maskot.** Baykuş, kurt, şahin, ahtapot, aslan, kanarya, kartal, tilki, Kangal, Van
+  kedisi, panda, penguen, ejderha ve bukalemun. İzin isteğinde el sallar, riskli istekte kabarır,
+  oturum bitince zıplar, çalışan bir şey yokken esneyip uykuya dalar. Kenarları o an olan bitenin
+  rengiyle aydınlanır; bukalemun tümden o renge bürünür. Birini hoş geldin sihirbazında ya da
+  **Ayarlar → Genel → Görünüm** bölümünde seç; orada maskota tıklarsan hareketlerini oynatır. Kart
+  renkleri de ona göre değişir.
 
-<p align="center"><img src="docs/media/tr/mascots.png" width="720" alt="Yedi maskot yan yana, her biri farklı bir ruh halinde: baykuş boşta, kurt izin isteğine el sallıyor, şahin alarmda, ahtapot düşünüyor, aslan mutlu, kanarya sevinçli, kartal şaşkın"></p>
+<p align="center"><img src="docs/media/tr/mascots.png" width="720" alt="İki sırada on dört maskot, her biri başka bir ruh hâlinde: izin isteğine el sallayan kurt, alarmdaki şahin ve Kangal, üç küçük yardımcıyı havada çeviren ahtapot, büyüteçli tilki, kulaklıklı Van kedisi, kitap okuyan panda ve kehribar rengine bürünmüş bukalemun aralarında"></p>
+
+- **Ajanın ne yaptığını gösterirler.** Dosya okurken bir kitap, kod yazarken ya da komut
+  çalıştırırken bir dizüstü, ararken bir büyüteç, internetteyken bir küre; alt ajanlar çalışırken de
+  havada üç küçük yardımcı. Adada maskotun altındaki kısa yazı da aynısını söyler. Çalışan bir şey
+  yokken medya kartında müzik çalıyorsa kulaklığını takar.
+
+<p align="center"><img src="docs/media/tr/activities.png" width="720" alt="İş başında altı maskot: kitap okuyan panda, dizüstünde kod yazan baykuş, komut çalıştıran kurt, büyüteçle arayan tilki, küreli penguen ve üç yardımcıyı çeviren ahtapot"></p>
 
 - **Masaüstünde bir maskot.** Maskotu fareyle ekranın istediğin yerine sürükle; bıraktığın yerde
   kalır, taşırken kanatlarını açar, bırakınca zıplayarak konar. Adanın ruh hâlini taşır, tıklayınca
@@ -383,7 +392,7 @@ foot ve xterm'den ilk bulunan; Mac'te Terminal.
   kulaklarını geri yatırır, başını iki yana sallar ve kırmızı bir çarpı belirirken burnundan
   soluyarak hırslanır.
 
-<p align="center"><img src="docs/media/tr/reactions.png" width="720" alt="Kararlara tepki veren altı maskot: baykuş, kurt ve kanarya onaydan sonra yeşil tikin altında gülümsüyor; baykuş, aslan ve şahin retten sonra kırmızı çarpının altında kaşlarını çatıyor"></p>
+<p align="center"><img src="docs/media/tr/reactions.png" width="720" alt="Kararlara tepki veren altı maskot: baykuş, tilki ve kanarya onaydan sonra yeşil tikin altında gülümsüyor; Kangal, aslan ve ejderha retten sonra kırmızı çarpının altında kaşlarını çatıyor"></p>
 
 ### 🔒 Gizlilik
 
@@ -618,7 +627,7 @@ zaman **Ayarlar → Claude Code → Hook'ları kur…** — bunu dikkatle yapar:
   yazmayı reddeder ve sana yeni farkı gösterir.
 
 <p align="center">
-  <img src="docs/media/tr/wizard.png" width="720" alt="İlk açılışta gelen hoş geldin sihirbazı: beş adım (Hoş geldin, Bağlantı, Sağlık testi, Güvenlik, Hazır) ve dil seçimi">
+  <img src="docs/media/tr/wizard.png" width="720" alt="İlk açılışta gelen hoş geldin sihirbazı: beş adım (Hoş geldin, Bağlantı, Sağlık testi, Güvenlik, Hazır), dil seçimi ve seçilecek on dört maskot">
 </p>
 
 Ardından **Ayarlar → Claude Code** sayfasında **Sağlık testi**'ne bas: relay'i tam Claude Code'un
@@ -722,7 +731,7 @@ echo '{"cwd":"/tmp/demo","prompt":"merhaba"}' | nobi-hook --agent arac-adi UserP
 ### Ada
 
 <p align="center">
-  <img src="docs/media/tr/overview.png" width="720" alt="Açık ada: kart sekmeleri, medya kartı ve odak sayacının altında üç Claude Code oturumu, durumları ve son adımlarıyla">
+  <img src="docs/media/tr/overview.png" width="720" alt="Açık ada: kart sekmeleri, medya kartı ve odak sayacının altında üç Claude Code oturumu; durumları, son adımları ve bağlamlarının ne kadar dolduğuyla. Yanlarında baykuş dizüstünde kod yazıyor">
 </p>
 
 - **Gizli** — adanın kenarında (alt kenarı seçmediysen üstte) ince, görünmez bir şerit. Fareyi oraya götürünce ada uyanır.
@@ -1368,7 +1377,7 @@ npm run pack:linux   # .deb ve AppImage, release/ klasörüne
 
 - `http://127.0.0.1:1420/?demo=critical` adayı sahte oturumlar ve isteklerle gösterir. Diğer
   demolar: `low`, `medium`, `package`, `mcp`, `phone`, `write`, `hidden`, `deny-menu`, `batch`, `review`, `question`, `plan`,
-  `overview`, `session`, `assistant`, `launch`, `compact`, `empty`, `tour`, `mascots`,
+  `overview`, `session`, `assistant`, `launch`, `compact`, `empty`, `tour`, `mascots`, `activities`,
   `reactions`, `installer-art`. Adada başka bir maskotu görmek için `&theme=wolf` (ya da başka bir
   maskot) ekle.
 - `http://127.0.0.1:1420/?demo=review&lang=tr` elle denemek için olanı: üç oturum, önde DÜŞÜK bir

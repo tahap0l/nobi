@@ -4,9 +4,10 @@
 // down and written as PNG. icon.ico holds PNG-encoded 16–256 px entries, and
 // icon.icns (macOS) PNG-encoded 16–1024 px entries.
 //
-// Geometry and colours mirror src/baykus/owl.ts (owl units: the body box is
-// 100 × 100 centred on the origin, y down). Each size is rendered on its own so
-// small icons get their own detail level and a crisp outline.
+// Geometry and colours are the flat owl the mascot was before it was redrawn
+// (src/baykus/birds.ts), in owl units: the body box is 100 × 100 centred on the
+// origin, y down. Each size is rendered on its own so small icons get their own
+// detail level and a crisp outline.
 //
 // Windows and Linux get the free-standing owl. macOS gets the owl on a plate
 // that follows the Big Sur icon grid (see MAC below), as every Mac app icon
@@ -21,7 +22,7 @@ import { fileURLToPath } from "node:url";
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), "..", "src-tauri", "icons");
 
-// ── Palette (see OWL_COLORS in src/baykus/owl.ts) ───────────────────────────
+// ── Palette ─────────────────────────────────────────────────────────────────
 
 const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const C = {

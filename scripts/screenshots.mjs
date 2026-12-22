@@ -71,12 +71,13 @@ const SHOTS = [
   // Drawn at twice the size: the mascots are the whole picture. Fixed scenes
   // (a seeded engine, a fixed number of steps), drawn with motion on: reduced
   // motion would hold the reactions back.
-  { name: "mascots", path: "?demo=mascots", size: { width: 720, height: 210 }, scale: 2, motion: true },
+  { name: "mascots", path: "?demo=mascots", size: { width: 720, height: 320 }, scale: 2, motion: true },
+  { name: "activities", path: "?demo=activities", size: { width: 720, height: 210 }, scale: 2, motion: true },
   { name: "reactions", path: "?demo=reactions", size: { width: 720, height: 210 }, scale: 2, motion: true },
-  { name: "session", path: "?demo=session", size: ISLAND },
-  { name: "question", path: "?demo=question", size: ISLAND },
-  { name: "plan", path: "?demo=plan", size: ISLAND },
-  { name: "batch", path: "?demo=batch", size: ISLAND },
+  { name: "session", path: "?demo=session&theme=vancat", size: ISLAND },
+  { name: "question", path: "?demo=question&theme=fox", size: ISLAND },
+  { name: "plan", path: "?demo=plan&theme=penguin", size: ISLAND },
+  { name: "batch", path: "?demo=batch&theme=kangal", size: ISLAND },
   // The assistant with its prompt library open, and each card of the dashboard.
   { name: "assistant", path: "?demo=assistant&lib=1&text=", size: ISLAND },
   { name: "card-weather", path: "?demo=overview&media=art&weather=2&page=weather", size: HERO },

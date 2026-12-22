@@ -9,7 +9,7 @@ import { getPlatform } from "../../i18n/core";
 import { t, type MsgKey } from "../i18n";
 import { icon, owlMark, type IconName } from "../icons";
 import { announce, app, refreshBadges, rerender, type Tab } from "../nav";
-import { flush, replaceAll } from "../store";
+import { flush, replaceAll, settings } from "../store";
 import { button, card, inlineConfirm, notice } from "../ui";
 import { openWizard } from "../wizard";
 
@@ -104,6 +104,30 @@ function promise(ic: IconName, title: string, text: string): HTMLElement {
   );
 }
 
+/** Everything that can go online: what for, where to, and whether it is on now. */
+function connections(): HTMLElement {
+  const s = settings();
+  /** `on`: null for what goes out only when it is asked to. */
+  const row = (ic: IconName, name: MsgKey, where: MsgKey, what: MsgKey, on: boolean | null) =>
+    h(
+      "li",
+      { class: `net-row${on ? " on" : ""}` },
+      icon(ic, 18),
+      h("span", { class: "net-name" }, t(name), h("code", { text: t(where) })),
+      h("span", { class: "net-state", text: t(on === null ? "about.net.asked" : on ? "about.net.on" : "about.net.off") }),
+      h("span", { class: "net-what", text: t(what) }),
+    );
+  return h(
+    "ul",
+    { class: "net-list" },
+    row("prompts", "about.net.ask", "about.net.ask.where", "about.net.ask.what", null),
+    row("download", "about.net.update", "about.net.update.where", "about.net.update.what", null),
+    row("globe", "about.net.weather", "about.net.weather.where", "about.net.weather.what", !!s.islandWeatherCity),
+    row("guvenlik", "about.net.package", "about.net.package.where", "about.net.package.what", s.packageCheck),
+    row("bildirimler", "about.net.phone", "about.net.phone.where", "about.net.phone.what", s.phoneApprovals),
+  );
+}
+
 function messageText(m: NonNullable<typeof message>): string {
   const why = m.err === undefined ? "" : errText(m.err);
   return m.key ? t(m.key, { path: m.path ?? "", why }) : why;
@@ -145,10 +169,11 @@ function render(): HTMLElement {
       h(
         "div",
         { class: "promise-grid" },
-        promise("wifiOff", t("about.noNet"), t("about.noNetText")),
         promise("eye", t("about.noTelemetry"), t("about.noTelemetryText")),
         promise("key", t("about.noSecrets"), t("about.noSecretsText")),
       ),
+      h("p", { class: "net-intro" }, h("strong", { text: t("about.noNet") }), ` ${t("about.noNetText")}`),
+      connections(),
     ),
     card(
       { title: t("about.update"), icon: "download", desc: t("about.updateDesc") },

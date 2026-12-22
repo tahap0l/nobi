@@ -146,7 +146,22 @@ pub const HOLD_CRITICAL_MAX_MS: u32 = 20_000;
 /// longer: a request lives 108 seconds, and the phone needs most of them.
 pub const PHONE_AFTER_SECS: (u32, u32) = (5, 60);
 /// The mascots a setting may name; mascot-theme.ts has their names and colours.
-pub const MASCOT_THEMES: &[&str] = &["owl", "wolf", "hawk", "octopus", "lion", "canary", "eagle"];
+pub const MASCOT_THEMES: &[&str] = &[
+    "owl",
+    "wolf",
+    "hawk",
+    "octopus",
+    "lion",
+    "canary",
+    "eagle",
+    "fox",
+    "kangal",
+    "vancat",
+    "panda",
+    "penguin",
+    "dragon",
+    "chameleon",
+];
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]

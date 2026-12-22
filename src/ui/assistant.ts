@@ -19,7 +19,7 @@ import { folderLabels, offeredFolders, plausibleFolder, readFolders, rememberFol
 import { State } from "../core/state";
 import { getLang, getPlatform } from "../i18n/core";
 import { t } from "../i18n/island";
-import { HEADER_H } from "../island/layout";
+import { HEADER_H, VIEW_GAP } from "../island/layout";
 import { h, icon, refocus, rovingKeys } from "./dom";
 import type { ViewHost } from "./views";
 import { firstPlaceholder, pick, PROMPT_LIBRARY } from "./prompt-library";
@@ -800,7 +800,7 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
     // Measured: the view is as tall as what it shows, up to the panel's cap
     // (style.css), past which it scrolls — the Copy button and the end of an
     // answer are never cut off (dashboard#10).
-    height: () => HEADER_H + (el.offsetHeight || 220) + 12,
+    height: () => HEADER_H + (el.offsetHeight || 220) + VIEW_GAP,
     sync() {
       // The platform is known only after boot, so this is checked here too.
       placeMic();

@@ -6,6 +6,7 @@
 // quiet hours, a full-screen app) nothing pops open or makes a sound; requests
 // still queue and wait on the compact island.
 
+import { activityOf } from "../core/activity";
 import { Bridge, IslandBridge, onEvent, type NotifyKind, type QuietReason, type RiskAssessment, type RiskLevel } from "../core/bridge";
 import {
   fromEvent as limitFromEvent, restore as restoreSavedLimits, update as updateLimits, type PlanLimits,
@@ -475,12 +476,16 @@ function handle(island: Island, p: HookPayload) {
       s.tools++;
       if (s.state !== "approval") State.setState(s, "working");
       State.step(s, stepLabel(tool, p.tool_input ?? {}));
+      const kind = activityOf(tool, p.tool_input ?? {});
+      if (kind) s.activity = { kind, doneAt: null };
+      else if (s.activity) s.activity.doneAt ??= Date.now();
       break;
     }
 
     case "PostToolUse":
     case "PostToolUseFailure": {
       releaseApprovals(s.id, p);
+      if (s.activity) s.activity.doneAt ??= Date.now();
       const c = event === "PostToolUse" ? p.nobi_change : undefined;
       if (c && c.file) {
         // The path is pinned to this event's cwd: a later `cd` must not change
@@ -567,7 +572,10 @@ function handle(island: Island, p: HookPayload) {
       break;
 
     case "SubagentStart":
-      if (p.agent_id) s.subagents.add(p.agent_id);
+      if (p.agent_id) {
+        s.subagents.add(p.agent_id);
+        s.subagentAt = Date.now();
+      }
       State.step(s, [t("step.subStart"), p.agent_type].filter(Boolean).join(" · "));
       break;
 

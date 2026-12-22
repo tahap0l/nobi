@@ -402,7 +402,7 @@ export const Bridge = {
    * The island tells the desktop mascot its mood, reactions and colour. No page
    * may emit events (C-13): Rust passes these three on (buddy.rs `buddy_tell`).
    */
-  toBuddy: (event: "buddy-mood" | "buddy-emote" | "buddy-accent", payload: string | null) =>
+  toBuddy: (event: "buddy-mood" | "buddy-emote" | "buddy-accent" | "buddy-activity", payload: string | null) =>
     call<void>("buddy_tell", { event, payload }),
   buddyOpenIsland: () => call<void>("buddy_open_island"),
   /**

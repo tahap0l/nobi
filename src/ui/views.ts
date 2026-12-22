@@ -7,22 +7,24 @@
 
 import { drawOwlMini } from "../baykus/mini";
 import type { OwlEmote, OwlMood } from "../baykus/owl";
+import { safely } from "../baykus/safely";
 import {
   IslandBridge, type Anchor, type DecisionOptions, type InteractiveResponse, type RiskAssessment, type RiskLevel,
 } from "../core/bridge";
 import { tickLine } from "../core/edit-ticker";
 import { findOverlap } from "../core/file-overlap";
+import { tone as usageTone } from "../core/limits";
 import { queueSummary } from "../core/queue-summary";
 import { busiestDay } from "../core/recap";
 import type { CardModel } from "../core/recap-card";
 import { Sound } from "../core/sound";
 import {
-  LEVEL_ORDER, SESSION_QUIET_MS, State, handBackTo, isBatchable, isPlainLow, needsHold, terminalOnly,
+  DECISION_WINDOW_MS, LEVEL_ORDER, SESSION_QUIET_MS, State, handBackTo, isBatchable, isPlainLow, needsHold, terminalOnly,
   type Approval, type FlashTone, type IslandView, type Session, type SessionState,
 } from "../core/state";
-import { fmtNum, getLang } from "../i18n/core";
+import { fmtNum, fmtPercent, getLang } from "../i18n/core";
 import { placed, t, type HandBackPlace } from "../i18n/island";
-import { HEADER_H, PANEL_H } from "../island/layout";
+import { HEADER_H, PANEL_H, VIEW_GAP } from "../island/layout";
 import { clear, h, icon } from "./dom";
 import { reveal as appendRevealed } from "./island-reveal";
 import { accelText } from "./keys";
@@ -176,9 +178,11 @@ function paintMini(m: Mini, t: number) {
   const ctx = m.canvas.getContext("2d");
   if (!ctx) return;
   const size = m.size;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, size, size);
-  drawOwlMini(ctx, size / 2, size / 2, size, sessionMood(m.session, Date.now()), m.session.accent, t);
+  safely(m.canvas, () => {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, size, size);
+    drawOwlMini(ctx, size / 2, size / 2, size, sessionMood(m.session, Date.now()), m.session.accent, t);
+  });
 }
 
 /** Redraws every mini owl still in the document; forgets the detached ones. */
@@ -346,6 +350,7 @@ interface SessionRow {
   session: Session;
   name: HTMLElement;
   state: HTMLElement;
+  context: HTMLElement;
   age: HTMLElement;
   step: HTMLElement;
 }
@@ -443,15 +448,16 @@ function buildOverview(actions: ViewActions): ViewHost {
   const makeRow = (s: Session): SessionRow => {
     const name = h("span", { class: "session-name" });
     const state = h("span", { class: "session-state" });
+    const context = h("span", { class: "session-context", hidden: true });
     const age = h("span", { class: "session-age" });
     const step = h("span", { class: "session-step" });
     const button = h(
       "button",
       { class: "session", type: "button", "data-session-id": s.id, title: t("ov.details"), onclick: () => actions.showSession(s.id) },
-      miniCanvas(s, 20),
-      h("span", { class: "session-main" }, h("span", { class: "session-top" }, name, state, age), step),
+      miniCanvas(s, 28),
+      h("span", { class: "session-main" }, h("span", { class: "session-top" }, name, state, context, age), step),
     );
-    return { el: button, session: s, name, state, age, step };
+    return { el: button, session: s, name, state, context, age, step };
   };
 
   const paintRow = (r: SessionRow, now: number) => {
@@ -462,6 +468,16 @@ function buildOverview(actions: ViewActions): ViewHost {
     r.name.title = nameTip(s);
     const label = sessionLabel(s, now);
     if (r.state.textContent !== label) r.state.textContent = label;
+    // How full its context is, once Claude Code has said so.
+    const used = s.usage?.context ?? null;
+    r.context.hidden = used == null;
+    const text = used == null ? "" : fmtPercent(used);
+    if (used != null && r.context.textContent !== text) {
+      r.context.textContent = text;
+      r.context.className = `session-context ${usageTone(used)}`;
+      r.context.style.setProperty("--used", (Math.max(0, Math.min(100, used)) / 100).toFixed(3));
+      r.context.title = t("ov.context", { pct: text });
+    }
     const since = ago(now - s.lastEventAt);
     if (r.age.textContent !== since) r.age.textContent = since;
     r.age.title = t("ov.lastEvent", { age: since });
@@ -587,6 +603,11 @@ function buildSession(actions: ViewActions): ViewHost {
     changesSlot,
     timeline,
   );
+  const age = h("span", { class: "detail-age" });
+  const paintAge = (s: Session) => {
+    const text = t("sd.started", { d: duration(Date.now() - s.startedAt) });
+    if (age.textContent !== text) age.textContent = text;
+  };
   let shownId = "";
   let key = "";
 
@@ -619,7 +640,7 @@ function buildSession(actions: ViewActions): ViewHost {
     // all add height. The view is as tall as what it holds, up to the panel's
     // cap (style.css), where it scrolls; it never stretches to the island, so
     // measuring it can never feed the island's own height back (G-2).
-    height: () => Math.max(170, HEADER_H + el.offsetHeight + 12),
+    height: () => Math.max(170, HEADER_H + el.offsetHeight + VIEW_GAP),
     sync() {
       const s = State.detailId ? State.session(State.detailId) : undefined;
       if (!s) return;
@@ -676,8 +697,11 @@ function buildSession(actions: ViewActions): ViewHost {
       meta.replaceChildren(
         h("span", { class: "detail-cwd", text: s.cwd || "—" }),
         h("span", { class: "detail-stats", text: bits.join(" · ") }),
-        h("span", { class: "detail-age", "data-started": s.startedAt }),
+        age,
       );
+      // Now, not with the next tick: it can take a second line, and the island
+      // is sized for what the view holds here.
+      paintAge(s);
       timeline.replaceChildren(
         ...s.steps
           .slice(-TIMELINE_ROWS)
@@ -699,11 +723,7 @@ function buildSession(actions: ViewActions): ViewHost {
         if (state.textContent !== label) state.textContent = label;
         state.title = t("ov.lastEvent", { age: ago(Date.now() - session.lastEventAt) });
       }
-      const age = el.querySelector<HTMLElement>(".detail-age");
-      if (age) {
-        const text = t("sd.started", { d: duration(Date.now() - Number(age.dataset.started)) });
-        if (age.textContent !== text) age.textContent = text;
-      }
+      if (session) paintAge(session);
     },
   };
 }
@@ -758,8 +778,8 @@ const SENDING_MS = 1500;
  * the slack Rust gives a press on the button's very edge (pipe.rs ANCHOR_SLACK).
  */
 const HOLD_SLACK = 4;
-/** The card's tallest: the island's cap (layout.ts) less the header and the gap under the card. */
-const CARD_MAX_H = PANEL_H - 8 - HEADER_H - 12;
+/** The card's tallest: the island's cap (layout.ts) less the header and that gap. */
+const CARD_MAX_H = PANEL_H - 8 - HEADER_H - VIEW_GAP;
 /** The strip at the bottom of the card's body that its "there's more" cue and fade take. */
 const BODY_CUE_ROOM = 32;
 /**
@@ -776,7 +796,7 @@ function highlighted(risk: RiskAssessment, shown: Shown): DocumentFragment {
   let i = 0;
   for (const m of findingMarks(risk.target, risk.findings, shown.map)) {
     appendRevealed(out, text.slice(i, m.start));
-    const mark = h("mark", { class: `lvl-${m.level}` });
+    const mark = h("mark", { class: `lvl-${m.level}`, "data-finding": m.finding });
     appendRevealed(mark, text.slice(m.start, m.end));
     out.appendChild(mark);
     i = m.end;
@@ -877,7 +897,14 @@ function scrollCue(box: HTMLElement, covered?: () => boolean): { el: HTMLElement
 
 function buildApproval(actions: ViewActions): ViewHost {
   // ── Head: the level, who asks for which tool, the queue and the countdown ──
-  const chip = h("span", { class: "risk-chip" });
+  // The level is in the word, in the colour and in the bars: each is enough alone.
+  const chipText = h("span");
+  const chip = h(
+    "span",
+    { class: "risk-chip" },
+    h("span", { class: "risk-bars", "aria-hidden": "true" }, h("i"), h("i"), h("i"), h("i")),
+    chipText,
+  );
   const whoName = h("span", { class: "appr-name" });
   const whoTool = h("span", { class: "appr-tool" });
   const who = h("span", { class: "appr-who" }, whoName, whoTool);
@@ -885,7 +912,8 @@ function buildApproval(actions: ViewActions): ViewHost {
   const nextBtn = h("button", { class: "pager-btn", type: "button", title: t("ap.next"), "aria-label": t("ap.next") }, icon(ICON.forward, 12));
   const pagePos = h("span", { class: "pager-pos" });
   const pager = h("span", { class: "appr-pager" }, prevBtn, pagePos, nextBtn);
-  const timer = h("span", { class: "appr-timer" });
+  const timeLeft = h("span");
+  const timer = h("span", { class: "appr-timer" }, h("span", { class: "timer-ring", "aria-hidden": "true" }), timeLeft);
   const head = h("div", { class: "appr-head", tabindex: -1 }, chip, who, pager, timer);
   // A riskier request waits behind this card: said in words, with one button
   // that opens it. It only turns the page — nothing is answered by it.
@@ -906,8 +934,8 @@ function buildApproval(actions: ViewActions): ViewHost {
 
   // ── Body: what is being asked; it scrolls when it is taller than the panel ─
   const ruleNote = h("div", { class: "appr-rule" });
-  const project = h("div", { class: "appr-project" });
-  const kind = h("div", { class: "appr-kind" });
+  const project = h("span", { class: "appr-project" });
+  const kind = h("span", { class: "appr-kind" });
   /**
    * A box inside the body whose end is where the body's own "there's more" cue
    * sits (or below it): that one cue speaks for both (live L-A: two cues stacked
@@ -951,9 +979,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     "div",
     { class: "appr-standard" },
     ruleNote,
-    project,
-    kind,
-    h("div", { class: "appr-box" }, target, targetCue.el),
+    h("div", { class: "appr-box appr-cmd" }, h("div", { class: "appr-cmd-head" }, kind, project), target, targetCue.el),
     overlapNote,
     nowLabel,
     previewBox,
@@ -1118,6 +1144,8 @@ function buildApproval(actions: ViewActions): ViewHost {
   /** What the foot line says instead of the hints for a while. */
   let note: { text: string; tone: FlashTone; until: number } | null = null;
   let noteTimer = 0;
+  /** What the foot line holds. */
+  let footKey = "";
   /** The low-risk requests the tray lists: exactly what its button allows. */
   let batchIds: string[] = [];
   let batchKey = "";
@@ -1740,35 +1768,51 @@ function buildApproval(actions: ViewActions): ViewHost {
   };
 
   // ── Rendering ─────────────────────────────────────────────────────────────
-  /** The hints under the card, when nothing more pressing is said there. */
-  const hintsFor = (a: Approval): string => {
+  /** The part of the command a finding is about stands out while the pointer is on the finding. */
+  const pointAt = (finding: number | null) => {
+    const marks = [...target.querySelectorAll<HTMLElement>("mark")];
+    const its = marks.filter((m) => m.dataset.finding === String(finding));
+    target.classList.toggle("pointing", its.length > 0);
+    for (const m of marks) m.classList.toggle("on", its.includes(m));
+  };
+
+  /** The hints under the card, when nothing more pressing is said there: words, or a key and what it does. */
+  const hintsFor = (a: Approval): (string | [key: string, does: string])[] => {
     if (a.kind === "question") {
       const p = form?.progress();
-      return p && p.total > 1 ? t("q.progress", { a: p.answered, n: p.total }) : "";
+      return p && p.total > 1 ? [t("q.progress", { a: p.answered, n: p.total })] : [];
     }
-    if (a.kind === "plan") return "";
+    if (a.kind === "plan") return [];
     const r = a.risk;
     const keys = State.settings.hotkeys;
-    const hints: string[] = [];
+    const hints: (string | [string, string])[] = [];
     // Decided elsewhere (D23): the note above says where; no hold to explain.
     if (terminalOnly(a)) {
-      if (keys.deny) hints.push(t("ap.keyDeny", { key: accelText(keys.deny, true) }));
-      return hints.join(" · ");
+      if (keys.deny) hints.push([accelText(keys.deny, true), t("ap.keyDeny")]);
+      return hints;
     }
     if (needsHold(r.level)) hints.push(t("ap.holdHint", { s: fmtNum(holdFor(r.level) / 1000, 1) }));
     else hints.push(t(r.level === "low" ? "ap.heuristic" : "ap.heuristicMedium"));
-    if (keys.deny) hints.push(t("ap.keyDeny", { key: accelText(keys.deny, true) }));
+    if (keys.deny) hints.push([accelText(keys.deny, true), t("ap.keyDeny")]);
     // The allow hotkey only ever covers what is low by every count (C-2).
-    if (keys.allow && isPlainLow(a)) hints.push(t("ap.keyAllow", { key: accelText(keys.allow, true) }));
-    return hints.join(" · ");
+    if (keys.allow && isPlainLow(a)) hints.push([accelText(keys.allow, true), t("ap.keyAllow")]);
+    return hints;
   };
 
   const renderFoot = (a: Approval) => {
     if (note && note.until <= Date.now()) note = null;
-    const text = note ? note.text : hintsFor(a);
-    if (status.textContent !== text) status.textContent = text;
+    const parts = note ? [note.text] : hintsFor(a);
+    const key = JSON.stringify(parts);
+    if (key !== footKey) {
+      footKey = key;
+      status.replaceChildren(
+        ...parts.map((p) =>
+          typeof p === "string" ? h("span", { text: p }) : h("span", { class: "appr-key" }, h("kbd", { text: p[0] }), ` ${p[1]}`),
+        ),
+      );
+    }
     status.dataset.tone = note ? note.tone : "";
-    status.hidden = !text;
+    status.hidden = !parts.length;
   };
 
   /**
@@ -1841,7 +1885,7 @@ function buildApproval(actions: ViewActions): ViewHost {
 
     el.dataset.level = "low";
     chip.className = `risk-chip kind-${a.kind}`;
-    chip.textContent = t(a.kind === "question" ? "q.chip" : "plan.chip");
+    chipText.textContent = t(a.kind === "question" ? "q.chip" : "plan.chip");
     whoTool.textContent = t(a.kind === "question" ? "q.title" : "plan.title");
     // What was being written for it before another request was paged to.
     feedback.value = planNotes.get(a.requestId) ?? "";
@@ -1875,7 +1919,8 @@ function buildApproval(actions: ViewActions): ViewHost {
     if (!shown) return;
     const left = shown.expiresAt - Date.now();
     const text = mmss(left);
-    if (timer.textContent !== text) timer.textContent = text;
+    if (timeLeft.textContent !== text) timeLeft.textContent = text;
+    timer.style.setProperty("--left", Math.max(0, Math.min(1, left / DECISION_WINDOW_MS)).toFixed(3));
     timer.classList.toggle("urgent", left < 20_000);
   };
 
@@ -1947,7 +1992,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     const r = a.risk;
     el.dataset.level = r.level;
     chip.className = `risk-chip lvl-${r.level}`;
-    chip.textContent = LEVEL_LABEL[r.level];
+    chipText.textContent = LEVEL_LABEL[r.level];
     // The tool's own name: a waiting request is not "running" yet (A-22), and an
     // MCP tool says which server it belongs to (A-1).
     const mcp = mcpParts(a.tool);
@@ -1957,7 +2002,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     project.hidden = !session?.cwd;
     if (session?.cwd) appendRevealed(project, session.cwd);
 
-    kind.replaceChildren(document.createTextNode(`${kindTitle(r.kind)}:`));
+    kind.replaceChildren(document.createTextNode(kindTitle(r.kind)));
     if (mcp) {
       const id = h("span", { class: "appr-tool-id", title: a.tool });
       appendRevealed(id, mcp.server);
@@ -1990,11 +2035,11 @@ function buildApproval(actions: ViewActions): ViewHost {
     ruleNote.hidden = !ruleText;
 
     findings.replaceChildren(
-      ...r.findings.map((f) =>
+      ...r.findings.map((f, i) =>
         h(
           "li",
-          { class: `lvl-${f.level}` },
-          icon(LEVEL_ORDER[f.level] >= LEVEL_ORDER.high ? ICON.alert : ICON.info, 13),
+          { class: `lvl-${f.level}`, onmouseenter: () => pointAt(i), onmouseleave: () => pointAt(null) },
+          h("span", { class: "finding-icon" }, icon(LEVEL_ORDER[f.level] >= LEVEL_ORDER.high ? ICON.alert : ICON.info, 12)),
           // The colour and the icon say the level on screen; this says it aloud.
           h("span", { class: "sr-only", text: `${LEVEL_LABEL[f.level]}: ` }),
           h("span", { text: f.detail ? `${f.label}: ${f.detail}` : f.label }),
@@ -2002,7 +2047,9 @@ function buildApproval(actions: ViewActions): ViewHost {
       ),
     );
     if (!r.findings.length) {
-      findings.append(h("li", { class: "lvl-low" }, icon(ICON.shield, 13), h("span", { text: t("ap.noRisk") })));
+      findings.append(
+        h("li", { class: "lvl-low" }, h("span", { class: "finding-icon" }, icon(ICON.shield, 12)), h("span", { text: t("ap.noRisk") })),
+      );
     }
 
     const hold = needsHold(r.level);
@@ -2084,7 +2131,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     el,
     // The card's own height: up to the panel's cap, where its body scrolls and
     // the buttons stay in view (Y-13).
-    height: () => Math.max(200, HEADER_H + el.offsetHeight + 12),
+    height: () => Math.max(200, HEADER_H + el.offsetHeight + VIEW_GAP),
     sync() {
       const a = State.currentApproval;
       if (!a) {
@@ -2261,7 +2308,7 @@ function buildRecap(actions: ViewActions): ViewHost {
 
   return {
     el,
-    height: () => Math.max(200, HEADER_H + el.offsetHeight + 12),
+    height: () => Math.max(200, HEADER_H + el.offsetHeight + VIEW_GAP),
     sync() {
       const recap = State.recap;
       if (!recap) return;

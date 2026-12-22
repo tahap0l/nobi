@@ -94,8 +94,8 @@ function meter(label: string, pct: number, note: string): HTMLElement {
     "div",
     { class: "meter", title: note },
     h("span", { class: "meter-label", text: label }),
-    h("span", { class: "meter-bar" }, fill),
     h("span", { class: "meter-pct", text: fmtPercent(p) }),
+    h("span", { class: "meter-bar" }, fill),
   );
 }
 
@@ -114,8 +114,18 @@ export function usageView(usage: SessionUsage | null, limits: PlanLimits | null,
     if (w) rows.push(meter(t(WINDOW_LABEL[key]), w.used, w.resetsAt ? resetNote(w.resetsAt) : ""));
   }
   if (!rows.length) return null;
-  const cost = usage?.costUsd != null && usage.costUsd > 0 ? t("use.cost", { usd: fmtNum(usage.costUsd, 2) }) : "";
-  return h("div", { class: "usage" }, ...rows, cost ? h("div", { class: "usage-cost", text: cost }) : null);
+  if (usage?.costUsd != null && usage.costUsd > 0) {
+    const usd = fmtNum(usage.costUsd, 2);
+    rows.push(
+      h(
+        "div",
+        { class: "meter", title: t("use.cost", { usd }) },
+        h("span", { class: "meter-label", text: t("use.costLabel") }),
+        h("span", { class: "meter-cost", text: `≈ $${usd}` }),
+      ),
+    );
+  }
+  return h("div", { class: "usage" }, ...rows);
 }
 
 /**

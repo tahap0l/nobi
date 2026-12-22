@@ -75,13 +75,15 @@
       f5Title: "Mesaj Atölyesi", f5Text: "Ajana göndermeden önce mesajını düzelt ve netleştir. Yerel Ollama ya da seçersen OpenAI; sonucu inceleyip kendin kopyalarsın.",
       f5Example: "Örnek", f5BeforeTag: "Taslak", f5Before: "login'i düzelt",
       f5AfterTag: "Düzeltilmiş", f5After: "Giriş sayfasındaki XSS açığını bul ve kapat: kullanıcı girdisini kaçışla, bunun için bir test ekle ve neyi değiştirdiğini özetle.",
-      f6Title: "Yedi maskot, hepsi canlı",
-      f6Text: "Baykuş, kurt, şahin, ahtapot, aslan, kanarya ve kartal. Onaylayınca sevinir, reddedince kaşlarını çatar; istersen masaüstünde serbestçe dolaşır, boyunu sen seçersin.",
+      f6Title: "14 maskot, hepsi işinin başında",
+      f6Text: "Ajan dosya okurken kitabını açar, kod yazarken dizüstüne geçer, alt ajanlar çalışırken onları havada çevirir. Onaylayınca sevinir, yüksek riskte gözleri kızarır. Birini seç, neler yaptığına bak; istersen masaüstünde de durur.",
+      actWrite: "Kod yazıyor", actRead: "Dosya okuyor", actRun: "Komut çalıştırıyor", actSearch: "Arıyor", actWeb: "İnternette", actAgents: "Alt ajanlarla",
+      actAsk: "İzin istiyor", actDanger: "Yüksek risk", actAllow: "Onayladın", actDeny: "Reddettin", actMusic: "Müzik dinliyor", actSleep: "Uyuyor",
       altCritical: "Kritik riskli bir komutu, riskli bölümlerini ve dört bulguyu gösteren onay kartı",
       altSession: "Bir oturumun ayrıntısı: son adımlar, değişen dosyalar ve plan limitleri",
       altQuestion: "Claude'un iki sorusunu seçenekleriyle gösteren soru kartı",
       altAssistant: "Hazır prompt kütüphanesi açık asistan", altWeather: "Hava durumu kartı", altAgenda: "Ajanda kartı",
-      altCalendar: "Takvim kartı", altSystem: "Sistem kartı", altMascots: "Yedi maskot yan yana, her biri farklı bir ruh hâlinde",
+      altCalendar: "Takvim kartı", altSystem: "Sistem kartı", altMascots: "14 maskot iki sırada, her biri farklı bir ruh hâlinde",
       altSecurity: "Ayarlar penceresinde güvenlik sayfası",
 
       // Home: what's new
@@ -218,13 +220,15 @@
       f5Title: "Prompt Studio", f5Text: "Fix and sharpen a message before it goes to your agent. Local Ollama, or OpenAI if you choose; you review and copy the result yourself.",
       f5Example: "Example", f5BeforeTag: "Draft", f5Before: "fix login",
       f5AfterTag: "Rewritten", f5After: "Find and fix the XSS on the login page: escape user input, add a test for it and sum up what you changed.",
-      f6Title: "Seven mascots, all alive",
-      f6Text: "Owl, wolf, hawk, octopus, lion, canary and eagle. They cheer when you approve and frown when you deny; one can roam your desktop too, at the size you like.",
+      f6Title: "14 mascots, all on the job",
+      f6Text: "It opens a book while the agent reads a file, moves to its laptop while it writes code and juggles the subagents while they work. It cheers when you approve, and its eyes turn red at a high risk. Pick one and see what it does; it can sit on your desktop too.",
+      actWrite: "Writing code", actRead: "Reading a file", actRun: "Running a command", actSearch: "Searching", actWeb: "On the web", actAgents: "With subagents",
+      actAsk: "Asking you", actDanger: "High risk", actAllow: "You allowed it", actDeny: "You denied it", actMusic: "Listening to music", actSleep: "Asleep",
       altCritical: "An approval card for a critical command, with its risky parts and four findings",
       altSession: "A session's details: its recent steps, changed files and plan limits",
       altQuestion: "A question card showing two of Claude's questions with their options",
       altAssistant: "The assistant with its prompt library open", altWeather: "The weather card", altAgenda: "The agenda card",
-      altCalendar: "The calendar card", altSystem: "The system card", altMascots: "Seven mascots side by side, each in a different mood",
+      altCalendar: "The calendar card", altSystem: "The system card", altMascots: "14 mascots in two rows, each in a different mood",
       altSecurity: "The Safety page in the settings window",
 
       newEyebrow: "What's new", newTitle: "A little more capable <em>with every release.</em>", newAll: "All release notes →",
@@ -315,7 +319,7 @@
     return String(preferred[0] || STATIC).toLowerCase().startsWith("tr") ? "tr" : "en";
   }
 
-  /** The mascot the visitor picked for the site (mascot-themes.js keeps it). */
+  /** The mascot the visitor picked for the site (home-themes.js keeps it). */
   function savedTheme() {
     try { return localStorage.getItem("nobi-demo-theme") || "owl"; } catch { return "owl"; }
   }
