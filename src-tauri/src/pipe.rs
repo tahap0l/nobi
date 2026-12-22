@@ -382,6 +382,10 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
             Some(AgentActivity { event: event.clone(), at: audit::now_ms() });
     }
 
+    // The page has no use for where in its terminal a session runs.
+    let place = payload.as_object_mut().and_then(|fields| fields.remove("nobi_place"));
+    crate::jump::note(str_of(&payload, "session_id"), place.as_ref());
+
     let settings = app.state::<Shared>().settings.lock().unwrap().clone();
     payload["nobi_quiet"] = json!(crate::quiet::reason(&settings));
 
@@ -393,6 +397,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     if event == "SessionEnd" {
         app.state::<SessionGrants>().forget_session(str_of(&payload, "session_id"));
         brake::forget_session(str_of(&payload, "session_id"));
+        crate::jump::forget(str_of(&payload, "session_id"));
     }
     if event == "PreToolUse" && payload.get(CHECK).and_then(Value::as_bool) == Some(true) {
         if !check(&app, &settings, &mut pipe, &mut payload).await {

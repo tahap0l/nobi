@@ -325,15 +325,19 @@ pub async fn island_media_control(
         .unwrap_or(false)
 }
 
-/// Runs one of the small programs the cards ask (osascript, ioreg, nvidia-smi)
-/// and returns what it printed, or None when it fails or is still running after
-/// `limit`; then it is stopped. A program that hangs must not hold a thread, or
-/// pile up, while the card keeps asking.
-#[cfg(unix)]
+/// Runs one of the small programs the cards ask (osascript, ioreg, nvidia-smi),
+/// or a terminal's own (`jump`), and returns what it printed, or None when it
+/// fails or is still running after `limit`; then it is stopped. A program that
+/// hangs must not hold a thread, or pile up, while the card keeps asking.
 pub(crate) fn output_within(mut command: std::process::Command, limit: Duration) -> Option<std::process::Output> {
     use std::io::Read;
     use std::process::Stdio;
-    let mut child = command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().ok()?;
+    let mut child = crate::quiet_spawn(&mut command)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .ok()?;
     // Read while it runs: a full pipe must not stall it.
     let mut stdout = child.stdout.take();
     let reader = std::thread::spawn(move || {

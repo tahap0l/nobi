@@ -607,7 +607,25 @@ struct Context {
     /// Reads a session's transcript (`read_transcript`). Tests leave it out, or
     /// hand in their own.
     transcript: Option<fn(&str) -> Option<Transcript>>,
+    /// Reads which git branch a folder is on (`read_branch`), likewise.
+    branch: Option<fn(&str) -> Option<String>>,
+    /// Where in its terminal the session runs: the variables of `PLACE` that are set.
+    place: Vec<(&'static str, String)>,
 }
+
+/// What a terminal, or a multiplexer in it, says about the tab or pane a program
+/// runs in. The app selects that one when the user wants to go there (`jump.rs`).
+const PLACE: &[&str] = &[
+    "TMUX",
+    "TMUX_PANE",
+    "WEZTERM_PANE",
+    "WEZTERM_UNIX_SOCKET",
+    "KITTY_WINDOW_ID",
+    "KITTY_LISTEN_ON",
+    "ITERM_SESSION_ID",
+];
+/// Longest value of one of them passed on: a socket's path is the longest.
+const MAX_PLACE: usize = 512;
 
 impl Context {
     fn from_env() -> Self {
@@ -619,6 +637,12 @@ impl Context {
             entrypoint: var("CLAUDE_CODE_ENTRYPOINT"),
             cwd: std::env::current_dir().ok().map(|dir| dir.to_string_lossy().to_string()),
             transcript: Some(read_transcript),
+            branch: Some(read_branch),
+            place: PLACE
+                .iter()
+                .map(|name| (*name, var(name)))
+                .filter(|(_, value)| !value.is_empty() && value.len() <= MAX_PLACE)
+                .collect(),
         }
     }
 }
@@ -872,6 +896,84 @@ fn session_names(transcript: &Transcript) -> (Option<String>, Option<String>) {
     (made, root)
 }
 
+/// The longest answer passed on, in bytes: a long one is read in the terminal.
+const MAX_ANSWER: usize = 16 * 1024;
+
+/// The agent's last words of a turn, taken out of its `Stop` event, and whether
+/// they had to be cut: Claude Code, Codex and Qwen Code call them
+/// `last_assistant_message`, Gemini CLI `prompt_response`, Cursor `text`.
+fn last_answer(map: &mut serde_json::Map<String, serde_json::Value>) -> Option<(String, bool)> {
+    let mut found = None;
+    for field in ["last_assistant_message", "prompt_response", "text"] {
+        let value = map.remove(field);
+        found = found.or_else(|| value.and_then(|v| v.as_str().map(str::trim).map(String::from)));
+    }
+    let mut text = found.filter(|text| !text.is_empty())?;
+    let cut = text.len() > MAX_ANSWER;
+    if cut {
+        let mut end = MAX_ANSWER;
+        while !text.is_char_boundary(end) {
+            end -= 1;
+        }
+        text.truncate(end);
+    }
+    Some((text, cut))
+}
+
+/// Folders looked at for a `.git`, the session's own first.
+const MOST_FOLDERS: usize = 24;
+/// Longest branch name passed on, in characters.
+const MAX_BRANCH: usize = 80;
+
+/// The git branch `cwd` is on, read from the repository's own files: no git is
+/// run, whose settings may start a program of the repository's choice. On a
+/// thread of its own, like the transcript, and for as long at most.
+fn read_branch(cwd: &str) -> Option<String> {
+    let cwd = std::path::PathBuf::from(cwd);
+    let (tx, rx) = mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = tx.send(branch_of(&cwd));
+    });
+    rx.recv_timeout(TRANSCRIPT_WAIT).ok().flatten()
+}
+
+/// The branch of the repository `cwd` is in, or the start of the commit it is at
+/// where it is on none. A worktree's and a submodule's `.git` is a file that says
+/// where the real folder is.
+fn branch_of(cwd: &Path) -> Option<String> {
+    if !cwd.is_absolute() {
+        return None;
+    }
+    let small = |path: &Path| {
+        let meta = std::fs::metadata(path).ok().filter(|m| m.is_file() && m.len() <= 4096)?;
+        let mut text = String::new();
+        os::open_plain_file(path)?.take(meta.len()).read_to_string(&mut text).ok()?;
+        Some(text)
+    };
+    let (folder, git) = cwd
+        .ancestors()
+        .take(MOST_FOLDERS)
+        .map(|folder| (folder, folder.join(".git")))
+        .find(|(_, git)| std::fs::symlink_metadata(git).is_ok())?;
+    let git = match small(&git) {
+        Some(says) => folder.join(says.trim().strip_prefix("gitdir:")?.trim()),
+        None => git,
+    };
+    let head = small(&git.join("HEAD"))?;
+    let head = head.trim();
+    let name = match head.strip_prefix("ref:") {
+        Some(branch) => {
+            let branch = branch.trim();
+            let branch = branch.strip_prefix("refs/heads/").unwrap_or(branch);
+            // What a repository with git's newer ref storage leaves here.
+            clean_name(if branch == ".invalid" { "" } else { branch }, MAX_BRANCH)
+        }
+        None if head.len() >= 40 && head.bytes().all(|b| b.is_ascii_hexdigit()) => head[..7].to_string(),
+        None => return None,
+    };
+    (!name.is_empty()).then_some(name)
+}
+
 /// Text a person or a model chose, made fit to show as a name: controls and
 /// characters that draw nothing or turn the text around are dropped, any run of
 /// spaces becomes one, and it is cut to `max` characters.
@@ -1045,6 +1147,9 @@ fn prepare(
         }
     }
 
+    // What the agent said last, for the island to show at the end of a turn.
+    let answer = (event == "Stop").then(|| last_answer(map)).flatten();
+
     for field in DROPPED_FIELDS {
         map.remove(*field);
     }
@@ -1083,6 +1188,18 @@ fn prepare(
         let list: Vec<serde_json::Value> =
             chain.into_iter().map(|(pid, name)| serde_json::json!({ "pid": pid, "name": name })).collect();
         map.insert("nobi_parents".into(), serde_json::Value::Array(list));
+        if !context.place.is_empty() {
+            let place: serde_json::Map<String, serde_json::Value> =
+                context.place.iter().map(|(name, value)| ((*name).to_string(), value.clone().into())).collect();
+            map.insert("nobi_place".into(), serde_json::Value::Object(place));
+        }
+    }
+
+    if NAMING_EVENTS.contains(&event.as_str()) {
+        let cwd = map.get("cwd").and_then(|v| v.as_str()).filter(|cwd| !cwd.is_empty());
+        if let Some(branch) = context.branch.zip(cwd).and_then(|(read, cwd)| read(cwd)) {
+            map.insert("nobi_branch".into(), serde_json::Value::String(branch));
+        }
     }
 
     let text = |key: &str| map.get(key).and_then(|v| v.as_str()).unwrap_or_default().to_string();
@@ -1108,9 +1225,12 @@ fn prepare(
         flag_cut(&mut payload);
     }
 
-    // Added after the cut: the diff has its own, larger cap.
+    // Added after the cut: the diff and the answer have their own, larger caps.
     if let (Some(change), Some(map)) = (change, payload.as_object_mut()) {
         map.insert("nobi_change".into(), change);
+    }
+    if let (Some((text, cut)), Some(map)) = (answer, payload.as_object_mut()) {
+        map.insert("nobi_answer".into(), serde_json::json!({ "text": text, "cut": cut }));
     }
 
     // One line, ended by a newline: the app reads up to it and drops a frame
@@ -1917,6 +2037,103 @@ mod tests {
             true
         });
         assert_eq!(heard, [r#"{"behavior":"wait"}"#, r#"{"behavior":"ask"}"#, "last"]);
+    }
+
+    #[test]
+    fn the_last_answer_of_a_turn_comes_whole_and_once() {
+        let long = "Bitti. ".repeat(700);
+        let stop = |field: &str, text: &str| serde_json::json!({ "hook_event_name": "Stop", "cwd": "/w", field: text });
+        for (provider, field) in [
+            ("claude", "last_assistant_message"),
+            ("codex", "last_assistant_message"),
+            ("qwen", "last_assistant_message"),
+        ] {
+            let (sent, _) = through_the_app(&stop(field, &long), provider);
+            assert_eq!(sent["nobi_answer"], serde_json::json!({ "text": long.trim(), "cut": false }), "{provider}");
+            assert!(sent.get(field).is_none(), "not a second time");
+            assert!(sent.get(TRUNCATED_FLAG).is_none());
+        }
+        let gemini = serde_json::json!({ "hook_event_name": "AfterAgent", "cwd": "/w", "prompt_response": "Done" });
+        assert_eq!(through_the_app(&gemini, "gemini").0["nobi_answer"]["text"], "Done");
+        let cursor = serde_json::json!({ "hook_event_name": "afterAgentResponse", "text": "Done" });
+        assert_eq!(through_the_app(&cursor, "cursor").0["nobi_answer"]["text"], "Done");
+        // Longer than anybody reads on an island: cut, and said so.
+        let (sent, _) = through_the_app(&stop("last_assistant_message", &"ş".repeat(MAX_ANSWER)), "claude");
+        assert_eq!(sent["nobi_answer"]["cut"], true);
+        assert!(sent["nobi_answer"]["text"].as_str().unwrap().len() <= MAX_ANSWER);
+        // Nothing said, nothing sent; and only the end of a turn has it.
+        assert!(through_the_app(&stop("last_assistant_message", "  "), "claude").0.get("nobi_answer").is_none());
+        let sub = serde_json::json!({ "hook_event_name": "SubagentStop", "cwd": "/w", "last_assistant_message": "x" });
+        assert!(through_the_app(&sub, "claude").0.get("nobi_answer").is_none());
+    }
+
+    /// A folder for one test, gone with it.
+    struct Folder(std::path::PathBuf);
+
+    impl Folder {
+        fn new(tag: &str) -> Self {
+            let dir = std::env::temp_dir().join(format!("nobi-relay-{tag}-{}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&dir);
+            std::fs::create_dir_all(&dir).unwrap();
+            Self(dir)
+        }
+
+        fn write(&self, path: &str, text: &str) {
+            let file = self.0.join(path);
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(file, text).unwrap();
+        }
+    }
+
+    impl Drop for Folder {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn the_branch_is_read_without_git() {
+        let f = Folder::new("branch");
+        f.write("repo/.git/HEAD", "ref: refs/heads/fix/parser\n");
+        f.write("repo/packages/app/a.txt", "");
+        assert_eq!(branch_of(&f.0.join("repo")).as_deref(), Some("fix/parser"));
+        assert_eq!(branch_of(&f.0.join("repo/packages/app")).as_deref(), Some("fix/parser"), "from below");
+        // A worktree: a file that names the real folder, from its own place or in full.
+        f.write("repo/.git/worktrees/second/HEAD", "ref: refs/heads/second\n");
+        f.write("second/.git", "gitdir: ../repo/.git/worktrees/second\n");
+        assert_eq!(branch_of(&f.0.join("second")).as_deref(), Some("second"));
+        // On no branch: the commit.
+        f.write("repo/.git/HEAD", "346f474a1b2c3d4e5f60718293a4b5c6d7e8f901\n");
+        assert_eq!(branch_of(&f.0.join("repo")).as_deref(), Some("346f474"));
+        // A name made to look like something else shows as what it is.
+        f.write("repo/.git/HEAD", "ref: refs/heads/a\u{202e}b\u{200b}c\n");
+        assert_eq!(branch_of(&f.0.join("repo")).as_deref(), Some("abc"));
+        for odd in ["", "garbage", "ref: refs/heads/.invalid", "ref:"] {
+            f.write("repo/.git/HEAD", odd);
+            assert_eq!(branch_of(&f.0.join("repo")), None, "{odd:?}");
+        }
+        assert_eq!(branch_of(Path::new("relative")), None);
+        f.write("odd/.git", "not a pointer");
+        assert_eq!(branch_of(&f.0.join("odd")), None);
+    }
+
+    #[test]
+    fn a_session_says_its_branch_and_its_tab_where_they_matter() {
+        let context = Context {
+            branch: Some(|cwd| Some(format!("on {cwd}"))),
+            place: vec![("TMUX_PANE", "%3".into())],
+            ..Context::default()
+        };
+        let sent = |event: &str, parents: Option<Vec<(u32, String)>>| {
+            let raw = serde_json::json!({ "hook_event_name": event, "session_id": "s", "cwd": "/w" }).to_string();
+            let (line, _, _) = prepare(raw.as_bytes(), "claude", String::new(), parents, &context).unwrap();
+            serde_json::from_str::<serde_json::Value>(&line).unwrap()
+        };
+        let prompt = sent("UserPromptSubmit", Some(vec![(7, "zsh".into())]));
+        assert_eq!((&prompt["nobi_branch"], &prompt["nobi_place"]["TMUX_PANE"]), (&"on /w".into(), &"%3".into()));
+        // Many a second: neither is looked up, nor sent.
+        let tool = sent("PostToolUse", None);
+        assert!(tool.get("nobi_branch").is_none() && tool.get("nobi_place").is_none());
     }
 
     #[test]

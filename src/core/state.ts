@@ -5,6 +5,7 @@
 // Permission requests queue up instead of bouncing to the terminal.
 
 import { ACTIVITY_LINGERS_MS } from "./activity";
+import type { Answer } from "./answer";
 import type { OwlMood } from "../baykus/owl";
 import type { Activity } from "../baykus/props";
 import type { HandBackPlace } from "../i18n/island";
@@ -84,6 +85,10 @@ export interface Session {
   turn: Turn;
   /** What the last finished turn did; null while one runs, or when it did nothing to count. */
   lastTurn: TurnSummary | null;
+  /** What the agent said at the end of it; null while one runs, or when it said nothing. */
+  answer: Answer | null;
+  /** The git branch its folder is on, "" outside a repository. */
+  branch: string;
 }
 
 /** What identifies the tool call behind a request, to recognise the event that resolves it. */
@@ -374,7 +379,10 @@ class AppState {
         changes: [],
         usage: null,
         turn: startTurn({ tools: 0, approved: 0, denied: 0, automatic: 0, unasked: 0 }, now),
-        lastTurn: null, activity: null,
+        lastTurn: null,
+        activity: null,
+        answer: null,
+        branch: "",
       };
       this.sessions.push(s);
     }

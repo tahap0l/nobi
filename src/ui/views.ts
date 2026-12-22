@@ -146,6 +146,8 @@ const ICON = {
   alert: "M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z",
   info: "M12 16v-4M12 8h.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z",
   chevron: "M6 9l6 6 6-6",
+  branch: "M6 4v11M18 8a2 2 0 100-4 2 2 0 000 4zM6 20a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM18 8c0 5-5 4.5-10.5 7.5",
+  copy: "M9 9h10v11H9zM5 15V4h10",
   foldUp: "M6 15l6-6 6 6",
   stop: "M6 6h12v12H6z",
   rule: "M4 6h16M4 12h10M4 18h6",
@@ -338,6 +340,14 @@ function isStale(session: Session, now: number): boolean {
   return active && now - session.lastEventAt >= SESSION_QUIET_MS;
 }
 
+/** The git branch beside a session's steps; hidden outside a repository. */
+function paintBranch(el: HTMLElement, branch: string) {
+  if (el.title === branch && el.hidden === !branch) return;
+  el.hidden = !branch;
+  el.title = branch;
+  el.replaceChildren(icon(ICON.branch, 10), h("span", { class: "branch-name", text: branch }));
+}
+
 /** A session name's tooltip: the whole title, which the row may cut, and the folder. */
 function nameTip(s: Session): string {
   return s.title ? `${s.name}\n${s.cwd}` : s.cwd;
@@ -384,6 +394,7 @@ interface SessionRow {
   state: HTMLElement;
   context: HTMLElement;
   age: HTMLElement;
+  branch: HTMLElement;
   step: HTMLElement;
 }
 
@@ -482,14 +493,15 @@ function buildOverview(actions: ViewActions): ViewHost {
     const state = h("span", { class: "session-state" });
     const context = h("span", { class: "session-context", hidden: true });
     const age = h("span", { class: "session-age" });
-    const step = h("span", { class: "session-step" });
+    const branch = h("span", { class: "branch", hidden: true });
+    const step = h("span", { class: "session-text" });
     const button = h(
       "button",
       { class: "session", type: "button", "data-session-id": s.id, title: t("ov.details"), onclick: () => actions.showSession(s.id) },
       miniCanvas(s, 28),
-      h("span", { class: "session-main" }, h("span", { class: "session-top" }, name, state, context, age), step),
+      h("span", { class: "session-main" }, h("span", { class: "session-top" }, name, state, context, age), h("span", { class: "session-step" }, branch, step)),
     );
-    return { el: button, session: s, name, state, context, age, step };
+    return { el: button, session: s, name, state, context, age, branch, step };
   };
 
   const paintRow = (r: SessionRow, now: number) => {
@@ -513,7 +525,9 @@ function buildOverview(actions: ViewActions): ViewHost {
     const since = ago(now - s.lastEventAt);
     if (r.age.textContent !== since) r.age.textContent = since;
     r.age.title = t("ov.lastEvent", { age: since });
-    const step = State.lastStep(s) || "—";
+    paintBranch(r.branch, s.branch);
+    // Once it is done, what it said tells more than how many tools it took.
+    const step = (s.state === "finished" && s.answer?.line) || State.lastStep(s) || "—";
     if (r.step.textContent !== step) {
       r.step.textContent = step;
       r.step.title = step;
@@ -602,6 +616,8 @@ function buildSession(actions: ViewActions): ViewHost {
   const meta = h("div", { class: "detail-meta" });
   const usageSlot = h("div", { class: "detail-usage" });
   const turnSlot = h("div", { class: "detail-turn" });
+  const answerSlot = h("div", { class: "detail-answer", hidden: true });
+  const branch = h("span", { class: "branch", hidden: true });
   const changesSlot = h("div", { class: "detail-changes" });
   const timeline = h("ol", { class: "timeline" });
   const openDiffs = new Set<string>();
@@ -630,6 +646,7 @@ function buildSession(actions: ViewActions): ViewHost {
       forgetBtn,
     ),
     meta,
+    answerSlot,
     turnSlot,
     usageSlot,
     changesSlot,
@@ -642,6 +659,26 @@ function buildSession(actions: ViewActions): ViewHost {
   };
   let shownId = "";
   let key = "";
+  /** The answer on the page; drawn once, not with every step. */
+  let shownAnswer: Session["answer"] = null;
+  const paintAnswer = (s: Session) => {
+    if (s.answer === shownAnswer) return;
+    shownAnswer = s.answer;
+    answerSlot.hidden = !s.answer;
+    if (!s.answer) return answerSlot.replaceChildren();
+    const { text, cut } = s.answer;
+    const said = h("span", { class: "answer-said", role: "status" });
+    const copy = h("button", { class: "btn btn-small btn-ghost", type: "button", title: t("sd.copyTitle") }, icon(ICON.copy, 12), ` ${t("as.copy")}`);
+    copy.addEventListener("click", () => {
+      void navigator.clipboard.writeText(text).then(
+        () => (said.textContent = t("sd.copied")),
+        () => (said.textContent = t("as.failed")),
+      );
+    });
+    const body = h("div", { class: "answer-body", tabindex: "0", role: "region", "aria-label": t("sd.answer") }, planView(text));
+    if (cut) body.append(h("p", { class: "answer-cut", text: t("sd.answerCut") }));
+    answerSlot.replaceChildren(h("div", { class: "answer-head" }, h("span", { class: "turn-title", text: t("sd.answer") }), h("span", { class: "grow" }), said, copy), body);
+  };
 
   goBtn.addEventListener("click", () => shownId && actions.focusSession(shownId));
   folderBtn.addEventListener("click", () => {
@@ -689,11 +726,13 @@ function buildSession(actions: ViewActions): ViewHost {
       goBtn.style.display = s.parents.length ? "" : "none";
       // Only Claude Code's own sessions: another agent's folder is its business.
       newBtn.style.display = s.cwd && !s.agent ? "" : "none";
+      paintAnswer(s);
+      paintBranch(branch, s.branch);
       goBtn.title = s.terminal ? t("sd.gotoTitle", { terminal: s.terminal }) : t("sd.gotoTitleAny");
 
       // Every step's text is in the key: an earlier one can change too (an answer
       // that turned out undelivered).
-      const next = `${s.steps.length}:${s.steps.map((st) => st.text).join("\u0001")}:${s.tools}:${s.approved}:${s.denied}:${s.unasked}:${s.subagents.size}:${s.usage?.at ?? 0}:${State.limits?.at ?? 0}:${s.changes[0]?.t ?? 0}:${[...openDiffs].join("|")}:${s.lastTurn ? turnLine(s.lastTurn) : ""}`;
+      const next = `${s.steps.length}:${s.steps.map((st) => st.text).join("\u0001")}:${s.tools}:${s.approved}:${s.denied}:${s.unasked}:${s.subagents.size}:${s.usage?.at ?? 0}:${State.limits?.at ?? 0}:${s.changes[0]?.t ?? 0}:${[...openDiffs].join("|")}:${s.lastTurn ? turnLine(s.lastTurn) : ""}:${s.branch}`;
       if (next === key) return;
       key = next;
       turnSlot.replaceChildren(
@@ -729,6 +768,7 @@ function buildSession(actions: ViewActions): ViewHost {
       ].filter(Boolean);
       meta.replaceChildren(
         h("span", { class: "detail-cwd", text: s.cwd || "—" }),
+        branch,
         h("span", { class: "detail-stats", text: bits.join(" · ") }),
         age,
       );

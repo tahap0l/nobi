@@ -685,7 +685,7 @@ export class Island {
       fallback();
       return;
     }
-    void Bridge.focusSession(s.parents).then((ok) => {
+    void Bridge.focusSession(s.id, s.parents).then((ok) => {
       if (ok) this.collapse();
       else {
         this.flash(t("fl.noWindow"), "warn");
@@ -1029,7 +1029,7 @@ export class Island {
     void Bridge.approvalDecline(requestId);
     // The answer is now given there: bring that window forward, so the right
     // terminal need not be looked for. Quietly: no window, no fuss.
-    if (session?.parents.length) void Bridge.focusSession(session.parents).catch(() => false);
+    if (session?.parents.length) void Bridge.focusSession(session.id, session.parents).catch(() => false);
     Sound.play("blip");
     this.finishApproval(requestId, t(place === "cursor" ? "out.toCursor" : place === "app" ? "out.toApp" : "out.toTerminal"));
   }

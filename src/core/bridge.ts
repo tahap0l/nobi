@@ -528,7 +528,8 @@ export const Bridge = {
   /** Opens a session folder in VS Code (or Explorer / Finder). */
   openFolder: (path: string | null) => call<boolean>("open_folder", { path }),
   /** Raises the terminal/editor window of a session from its process chain. */
-  focusSession: (pids: number[]) => call<boolean>("focus_session", { pids }),
+  /** Shows the tab or pane the session runs in, where its terminal can, and raises the window. */
+  focusSession: (session: string, pids: number[]) => call<boolean>("focus_session", { session, pids }),
   /** "log" | "audit" | "settings" | "claude" | "sounds" | "data" — shown in Explorer / Finder. */
   openLocation: (what: string) => call<boolean>("open_location", { what }),
   /**

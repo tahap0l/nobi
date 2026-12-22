@@ -129,16 +129,24 @@ function sessions(island: Island) {
     injectHook(island, { session_id, cwd, ...rest });
   ev("a", P.app, {
     hook_event_name: "SessionStart",
+    nobi_branch: "settings-tabs",
     wt_session: "demo",
     nobi_parents: [{ pid: 10, name: "claude.exe" }, { pid: 9, name: "WindowsTerminal.exe" }],
   });
-  ev("a", P.app, { hook_event_name: "UserPromptSubmit", prompt: L("ayarlar penceresini sekmeli yap", "make the settings window tabbed") });
+  ev("a", P.app, { hook_event_name: "UserPromptSubmit", nobi_branch: "settings-tabs", prompt: L("ayarlar penceresini sekmeli yap", "make the settings window tabbed") });
   ev("a", P.app, { hook_event_name: "PreToolUse", tool_name: "Read", tool_input: { file_path: "src/settings/main.ts" } });
   ev("a", P.app, { hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "npx tsc --noEmit" } });
   ev("a", P.app, { hook_event_name: "PreToolUse", tool_name: "Edit", tool_input: { file_path: "src/ui/views.ts" } });
-  ev("b", P.web, { hook_event_name: "UserPromptSubmit", prompt: L("giriş sayfasındaki XSS açığını bul ve kapat", "find and fix the XSS on the login page") });
+  ev("b", P.web, { hook_event_name: "UserPromptSubmit", nobi_branch: "fix/login-xss", prompt: L("giriş sayfasındaki XSS açığını bul ve kapat", "find and fix the XSS on the login page") });
   ev("c", P.ml, { hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "python train.py --epochs 3" } });
-  ev("c", P.ml, { hook_event_name: "Stop" });
+  ev("c", P.ml, {
+    hook_event_name: "Stop",
+    nobi_branch: "main",
+    nobi_answer: {
+      text: L("Üç tur bitti. Doğruluk %91,4'ten %93,0'a çıktı.", "Three epochs done. Accuracy went from 91.4% to 93.0%."),
+      cut: false,
+    },
+  });
   const used = (session_id: string, context_used: number) => injectHook(island, { hook_event_name: "StatusLine", session_id, model: "Opus 5.5", context_used });
   used("a", 38);
   used("b", 71);
@@ -292,6 +300,14 @@ function plan(island: Island) {
 }
 
 /** File edits, context use and plan limits, as the relay and the status line send them. */
+/** What the agent of the demo's first session says at the end of its turn. */
+function answer(): string {
+  return L(
+    "Ayarlar penceresi artık sekmeli. Son açık sekme hatırlanıyor.\n\n- `src/settings/tabs/index.ts` sekmelerin listesini tutuyor\n- Klavyeyle **ok tuşları** sekmeler arasında geziyor\n\nTestler geçti. İstersen sıradaki iş olarak arama kutusunu sekmelerin üstüne taşıyabilirim.",
+    "The settings window has tabs now, and remembers the one you left open.\n\n- `src/settings/tabs/index.ts` holds the list of tabs\n- The **arrow keys** move between them\n\nThe tests pass. Next I could move the search box above the tabs, if you like.",
+  );
+}
+
 function workDone(island: Island) {
   const change = (file: string, diff: string, created = false) => {
     const lines = diff.split("\n");
@@ -708,7 +724,9 @@ export async function runDemo(island: Island, name: string) {
       const title = params.get("title");
       if (title) injectHook(island, { session_id: "a", cwd: P.app, hook_event_name: "Stop", nobi_title: title });
       // `&turn` ends the turn, so the detail shows its summary.
-      if (params.has("turn")) injectHook(island, { session_id: "a", cwd: P.app, hook_event_name: "Stop" });
+      if (params.has("turn")) {
+        injectHook(island, { session_id: "a", cwd: P.app, hook_event_name: "Stop", nobi_branch: "settings-tabs", nobi_answer: { text: answer(), cut: false } });
+      }
       island.showSession("a");
       if (params.has("diff")) {
         window.setTimeout(() => document.querySelector<HTMLButtonElement>(".change-row")?.click(), 300);

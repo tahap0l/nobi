@@ -10,6 +10,16 @@ pub use mac::focus_chain;
 #[cfg(windows)]
 pub use win::focus_chain;
 
+/// The program a process runs, when it may be known: which terminal this is.
+pub fn program_of(pid: u32) -> Option<std::path::PathBuf> {
+    #[cfg(target_os = "linux")]
+    return std::fs::read_link(format!("/proc/{pid}/exe")).ok();
+    #[cfg(target_os = "macos")]
+    return mac::pid_path(pid).map(Into::into);
+    #[cfg(windows)]
+    return win::pid_path(pid).map(Into::into);
+}
+
 /// Linux: the window manager raises the first window owned by the chain.
 #[cfg(target_os = "linux")]
 pub fn focus_chain(pids: &[u32]) -> bool {
@@ -28,6 +38,24 @@ mod win {
         IsIconic, IsWindowVisible, SetForegroundWindow, ShowWindow, GWL_EXSTYLE, GW_OWNER, SW_RESTORE,
         WS_EX_TOOLWINDOW,
     };
+
+    /// Executable path of a process this user may ask about.
+    pub fn pid_path(pid: u32) -> Option<String> {
+        use windows::core::PWSTR;
+        use windows::Win32::Foundation::CloseHandle;
+        use windows::Win32::System::Threading::{
+            OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+        };
+        let mut buf = vec![0u16; 1024];
+        let mut len = buf.len() as u32;
+        unsafe {
+            let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
+            let asked = QueryFullProcessImageNameW(process, PROCESS_NAME_WIN32, PWSTR(buf.as_mut_ptr()), &mut len);
+            let _ = CloseHandle(process);
+            asked.ok()?;
+        }
+        String::from_utf16(&buf[..len as usize]).ok()
+    }
 
     /// Visible, titled, unowned, not a tool window: what Alt-Tab would show.
     unsafe fn is_app_window(hwnd: HWND) -> bool {
@@ -98,7 +126,7 @@ mod mac {
     use std::process::Command;
 
     /// Executable path of a process of ours, if it still exists.
-    fn pid_path(pid: u32) -> Option<String> {
+    pub fn pid_path(pid: u32) -> Option<String> {
         let mut buf = vec![0u8; libc::PROC_PIDPATHINFO_MAXSIZE as usize];
         let n = unsafe { libc::proc_pidpath(pid as i32, buf.as_mut_ptr().cast(), buf.len() as u32) };
         if n <= 0 {

@@ -18,6 +18,7 @@ mod hotkeys;
 mod i18n;
 mod inputguard;
 mod island;
+mod jump;
 mod launch;
 mod log;
 #[cfg(target_os = "macos")]
@@ -617,10 +618,12 @@ fn open_file_in_editor(p: &str) -> bool {
         .is_ok()
 }
 
-/// Raises the terminal or editor window a session runs in.
-#[tauri::command]
-fn focus_session(pids: Vec<u32>) -> bool {
-    focus::focus_chain(&pids)
+/// Shows the tab or pane a session runs in, where its terminal can, and raises
+/// that terminal's window, or the editor's (`jump`, `focus`). Beside the main
+/// thread: a terminal takes a moment to answer.
+#[tauri::command(async)]
+fn focus_session(session: String, pids: Vec<u32>) -> bool {
+    jump::go(&session, &pids)
 }
 
 /// Our own `where`: walks %PATH% against %PATHEXT%, no shell involved.

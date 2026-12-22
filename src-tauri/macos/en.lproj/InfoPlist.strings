@@ -4,4 +4,4 @@
    text below in the system's language. */
 "CFBundleDisplayName" = "Nobi";
 "CFBundleName" = "Nobi";
-"NSAppleEventsUsageDescription" = "Nobi shows and controls the song playing in Spotify or Music.";
+"NSAppleEventsUsageDescription" = "Nobi shows and controls the song playing in Spotify or Music. It also opens a session's own tab in Terminal or iTerm2.";

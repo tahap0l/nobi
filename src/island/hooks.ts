@@ -7,6 +7,7 @@
 // still queue and wait on the compact island.
 
 import { activityOf } from "../core/activity";
+import { readAnswer } from "../core/answer";
 import { Bridge, IslandBridge, onEvent, type NotifyKind, type QuietReason, type RiskAssessment, type RiskLevel } from "../core/bridge";
 import {
   fromEvent as limitFromEvent, restore as restoreSavedLimits, update as updateLimits, type PlanLimits,
@@ -72,6 +73,10 @@ interface HookPayload {
    */
   nobi_title?: string;
   nobi_root?: string;
+  /** The git branch of the session's folder; only on the events of `BRANCH_EVENTS`. */
+  nobi_branch?: string;
+  /** Stop: the agent's last words, taken out of the event by the relay. */
+  nobi_answer?: { text: string; cut: boolean };
   /** Set by Rust on a waiting request: a permission, or Claude's question or plan. */
   nobi_kind?: "permission" | "question" | "plan";
   /** PostToolUse of a file edit: what changed (the relay's summary). */
@@ -222,6 +227,9 @@ function terminalName(p: HookPayload): string {
   return TERM_PROGRAMS[program] ?? program;
 }
 
+/** Events the relay looks the branch up for: one without it means there is none (NAMING_EVENTS in hook/src/main.rs). */
+const BRANCH_EVENTS = new Set(["SessionStart", "UserPromptSubmit", "PermissionRequest", "Notification", "Stop"]);
+
 /** Two sessions in folders with the same name must still be told apart. */
 function uniqueName(id: string, base: string): string {
   const taken = State.sessions.filter((s) => s.id !== id).map((s) => s.name);
@@ -250,6 +258,7 @@ function sessionFor(p: HookPayload): Session {
   const term = terminalName(p);
   if (term) s.terminal = term;
   if (p.agent_name) s.agent = p.agent_name;
+  if (p.nobi_branch !== undefined || BRANCH_EVENTS.has(p.hook_event_name ?? "")) s.branch = p.nobi_branch ?? "";
   return s;
 }
 
@@ -462,6 +471,7 @@ function handle(island: Island, p: HookPayload) {
       const released = releaseApprovals(s.id);
       s.turn = startTurn(s, Date.now());
       s.lastTurn = null;
+      s.answer = null;
       State.setState(s, "thinking");
       if (p.prompt ?? p.message) State.step(s, `» ${p.prompt ?? p.message}`);
       if (released) island.afterApprovalChange();
@@ -556,11 +566,13 @@ function handle(island: Island, p: HookPayload) {
       {
         const sum = summariseTurn(s.turn, s, Date.now());
         s.lastTurn = hasWork(sum) ? sum : null;
+        s.answer = readAnswer(p.nobi_answer);
         State.step(s, s.lastTurn ? `${t("step.turnDone")} · ${turnLine(s.lastTurn)}` : t("step.turnDone"));
       }
       island.react("happy");
       Sound.play("finish");
-      toast("finished", t("fl.finished", { name: s.name }), State.lastStep(s), showsSession(State, s.id));
+      // What it said is the news; without it, what it did.
+      toast("finished", t("fl.finished", { name: s.name }), notifyText(s.answer?.line ?? State.lastStep(s)), showsSession(State, s.id));
       if (!quiet) {
         if (State.settings.expandOnFinish && !State.approvals.length) island.showSession(s.id);
         else island.flash(t("fl.finished", { name: s.name }), "ok");

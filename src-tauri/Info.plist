@@ -3,11 +3,12 @@
 <plist version="1.0">
 <dict>
   <!-- Merged into the bundle by Tauri. Asked only when the island's media card is on
-       and Spotify or Music is already running. The app is signed with the hardened
+       and Spotify or Music is already running, or on "Go to window" for a session
+       in Terminal or iTerm2 (jump.rs). The app is signed with the hardened
        runtime, which lets it ask at all only with the apple-events entitlement in
        entitlements.plist (also for the osascript it starts). -->
   <key>NSAppleEventsUsageDescription</key>
-  <string>Nobi shows and controls the song playing in Spotify or Music. · Nobi, Spotify veya Müzik'te çalan şarkıyı gösterir ve kontrol eder.</string>
+  <string>Nobi shows and controls the song playing in Spotify or Music. It also opens a session's own tab in Terminal or iTerm2. · Nobi, Spotify veya Müzik'te çalan şarkıyı gösterir ve kontrol eder. Bir oturumun kendi sekmesini de Terminal'de veya iTerm2'de açar.</string>
   <!-- The bundle is Nobi.app (ASCII, like every path the app uses), but Finder,
        the Dock and the disk image show "Nobi" from macos/*.lproj/InfoPlist.strings,
        which also carry the text above in each language. -->
