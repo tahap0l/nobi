@@ -1,6 +1,6 @@
 // Renders the README screenshots from a running dev server with headless
 // Microsoft Edge (or any Chromium-based browser), in English and Turkish, into
-// docs/media/<lang>/<name>.png.
+// docs/media/<lang>/<name>.png (one marked once goes into docs/media/ itself).
 //
 //   npm run dev                                   # terminal 1: the UI with demo data
 //   node scripts/screenshots.mjs                  # terminal 2: every README image, both languages
@@ -75,6 +75,8 @@ const SHOTS = [
   { name: "activities", path: "?demo=activities", size: { width: 720, height: 210 }, scale: 2, motion: true },
   { name: "reactions", path: "?demo=reactions", size: { width: 720, height: 210 }, scale: 2, motion: true },
   { name: "session", path: "?demo=session&theme=vancat", size: ISLAND },
+  // Four languages at once, so it is one picture whatever the README's language.
+  { name: "languages", path: "?demo=languages", size: { width: 1440, height: 730 }, once: true },
   { name: "question", path: "?demo=question&theme=fox", size: ISLAND },
   { name: "plan", path: "?demo=plan&theme=penguin", size: ISLAND },
   { name: "batch", path: "?demo=batch&theme=kangal", size: ISLAND },
@@ -435,7 +437,8 @@ async function main() {
       const outDir = join(outRoot, lang);
       mkdirSync(outDir, { recursive: true });
       for (const shot of shots) {
-        const file = join(outDir, `${shot.name}.png`);
+        if (shot.once && lang !== langs[0]) continue;
+        const file = join(shot.once ? outRoot : outDir, `${shot.name}.png`);
         const url = new URL(shot.path, base);
         url.searchParams.set("lang", lang);
         // Animations at their end, and a mascot that holds still (src/demo.ts).

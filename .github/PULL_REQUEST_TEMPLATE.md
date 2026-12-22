@@ -14,7 +14,7 @@
 
 - [ ] `npm run check:invisible`, `npm run check:dom`, `npx tsc --noEmit`, `npm run test:ts`, `cargo fmt --all --check`, `npm run lint` and `npm test` pass locally.
 - [ ] Tests are added or updated. A new risk rule comes with a test **and** a "stays low" case for everyday commands.
-- [ ] Every new or changed UI string exists in **Turkish and English** (with `@mac` / `@linux` variants where the wording differs).
+- [ ] Every new or changed UI string exists in **Turkish and English** (with `@mac` / `@linux` variants where the wording differs). The other languages may follow; `node scripts/i18n.mjs` lists what they lack.
 - [ ] No `innerHTML` (nor `outerHTML`, `insertAdjacentHTML` or `document.write`): the DOM is built with `h()` and text nodes. `npm run check:dom` catches the usual slips.
 - [ ] UI changes come with screenshots in both languages.
 - [ ] The ground rules still hold: Claude Code is never blocked, `~/.claude/settings.json` is only written after a reviewed diff, nothing HIGH or CRITICAL is approved without a person, and there is no telemetry and no network access the user didn't switch on.

@@ -11,7 +11,8 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
 ## [Unreleased]
 
 The mascots are drawn anew and there are twice as many of them. They show what the agent is doing,
-and the island, the settings window and the website got a new coat around them.
+and the island, the settings window and the website got a new coat around them. Nobi speaks fifteen
+more languages, and its next versions can come with one click.
 
 **What was tested where.** The app was run on Linux only, on a virtual screen: a mascot was picked in
 the wizard and changed everywhere at once, the island and the desktop mascot showed what a session
@@ -22,9 +23,16 @@ the island open and 20 % folded (36 % and 28 % before), and with the desktop mas
 and 33 % (46 % and 38 % before).
 
 **Not tried:** anything here on Windows or macOS beyond CI's builds and tests, and a Windows contrast
-theme.
+theme. Nobody who grew up with one of the new languages has read it yet.
 
 ### Added
+- **Fifteen more languages:** German, Spanish, French, Italian, Dutch, Polish, Portuguese (Brazil),
+  Russian, Ukrainian, Indonesian, Vietnamese, Japanese, Korean and Chinese, simplified and traditional.
+  The windows, the risk engine's findings, the errors, the tray, the status line in Claude Code, the
+  phone's messages and the Windows installer all speak them. Nobi follows your system's language as
+  before, so it may greet you in yours after this update; **Settings → General** has the list. AI
+  translated them, and Settings says so and takes you to where a correction can go. What a later
+  version adds shows in English until it is translated.
 - **Updates in one click.** Settings → About has an **Update now** button, and the island shows a small
   one of its own: Nobi downloads the file for your system, checks that it is signed with Nobi's key and
   names that very version, installs it over the one you have and opens again. A request waiting on the

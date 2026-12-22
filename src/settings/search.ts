@@ -227,17 +227,21 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
 
 // ── Matching ──────────────────────────────────────────────────────────────────
 
+/** Letters with a stroke or a ligature, which Unicode does not take apart into a letter and an accent. */
+const PLAIN: Record<string, string> = { ł: "l", đ: "d", ß: "ss", ø: "o", æ: "ae", œ: "oe" };
+
 /**
- * Lower case for matching, in either language: İ, I and ı all become i (so a
+ * Lower case for matching, in any language: İ, I and ı all become i (so a
  * Turkish and an English spelling of the same word meet), and accents go
- * (ü → u, ş → s, ç → c, ğ → g, ö → o).
+ * (ü → u, ş → s, é → e, đ → d), as many people type without them.
  */
 export function fold(text: string): string {
   return text
     .replace(/[İIı]/g, "i")
     .normalize("NFD")
     .replace(/\p{M}+/gu, "")
-    .toLowerCase();
+    .toLowerCase()
+    .replace(/[łđßøæœ]/g, (c) => PLAIN[c]);
 }
 
 /** The words of a query, folded; punctuation only separates them. */

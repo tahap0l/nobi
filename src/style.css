@@ -35,7 +35,7 @@
   --risk-high: #f97a3c;
   --blue: #3b9eff;
   --violet: #a78bfa;
-  --mono: "Cascadia Code", "Cascadia Mono", Consolas, ui-monospace, "SF Mono", Menlo, monospace;
+  --mono: "Cascadia Code", "Cascadia Mono", Consolas, ui-monospace, "SF Mono", Menlo, "DejaVu Sans Mono", "Liberation Mono", monospace;
 }
 
 * {

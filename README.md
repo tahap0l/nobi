@@ -286,15 +286,22 @@ needs you, it folds away into the top edge of the screen (or the bottom one, if 
 - **And the rest.** Global hotkeys, a hook health check through the real relay, a choice of which
   hook events to listen to, per-category risk switches, island placement, settings import and
   export (an import takes only Nobi's own settings files, and both an import and a reset keep a
-  dated copy of the settings they replace), and an English or Turkish UI that follows your system
-  language.
+  dated copy of the settings they replace).
+- **Seventeen languages.** Nobi speaks your system's language, or the one you pick under **Settings →
+  General**: English, Turkish, German, Spanish, French, Italian, Dutch, Polish, Portuguese (Brazil),
+  Russian, Ukrainian, Indonesian, Vietnamese, Japanese, Korean and Chinese, simplified and traditional.
+  All but English and Turkish were translated by AI and nobody who grew up with them has read them yet,
+  so [a correction is very welcome](CONTRIBUTING.md#11-turkish-and-english-everywhere-the-others-where-they-can).
+
+  <p align="center"><img src="docs/media/languages.png" width="860" alt="The same critical request on four islands, in German, Japanese, Portuguese and Ukrainian, each with a mascot of its own"></p>
+
 - **Updates in one click, never by themselves.** **Settings → About** looks for a new version when you
   ask, or once a day if you switch that on, and shows it on the island. One click downloads it, checks
   that it carries Nobi's own signature, installs it and opens Nobi again. A request waiting on the
   island is answered first ([details](docs/install.md#8-update)).
 - **Search the settings.** The field over the settings tabs (`Ctrl+K`, `⌘K` on a Mac) finds a tab,
-  a card or a single setting by the words the window shows, in either language and with or
-  without Turkish letters (`guvenlik` finds Güvenlik); Enter or a click opens it and lights it up.
+  a card or a single setting by the words the window shows, with or without their accents
+  (`guvenlik` finds Güvenlik); Enter or a click opens it and lights it up.
 
 ### 🎧 On the island
 
@@ -508,8 +515,8 @@ fetches it if it's missing.
 
    The two hashes must be identical (upper or lower case doesn't matter).
 3. Run the installer. It installs for your Windows account only, into `%LOCALAPPDATA%\Nobi`,
-   and needs no administrator rights. It speaks Turkish on a Turkish Windows and English
-   everywhere else. Add `/S` for a silent install.
+   and needs no administrator rights. It speaks your Windows's language where Nobi does, and
+   English everywhere else. Add `/S` for a silent install.
 
 > [!NOTE]
 > **"Windows protected your PC"?** Releases aren't code-signed yet, so a new installer has no
@@ -846,7 +853,8 @@ timeline. A hidden island costs next to nothing: the animation loop stops and th
 | 🔴 **CRITICAL** | Irreversible, or a classic attack shape. A longer hold. | `curl … \| bash`, `irm … \| iex`, `bash -i >& /dev/tcp/…`, `powershell -enc …`, `Set-MpPreference -DisableRealtimeMonitoring $true`, `vssadmin delete shadows`, `rm -rf ~`, `gh repo delete`, writing `~/.claude/settings.json`, reading a secret and sending it out in the same request |
 
 On Linux, HIGH and CRITICAL requests are approved in the terminal instead of with a hold (see
-[Linux](#linux)). The Turkish UI calls the levels DÜŞÜK, ORTA, YÜKSEK and KRİTİK.
+[Linux](#linux)). The levels are named in the language Nobi speaks: DÜŞÜK, ORTA, YÜKSEK and KRİTİK
+in Turkish.
 
 <details>
 <summary><b>What the risk engine looks for</b></summary>
@@ -1409,7 +1417,7 @@ src/
   core/                state, bridge to Rust, sounds
   buddy/               the desktop mascot
   settings/            the settings window
-  i18n/                Turkish and English strings
+  i18n/                Turkish and English strings, and a file for each other language
 scripts/               installer packaging, icon generator, screenshots, checks
 ```
 
