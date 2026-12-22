@@ -62,7 +62,7 @@ test("the facts stay clear of each other and of the footer", () => {
 });
 
 test("the busiest day's bar is the tall, accented one", () => {
-  const bars = recapCard(model()).filter((op) => op.kind === "rect" && (op.tone === "accent" || op.tone === "muted"));
+  const bars = recapCard(model()).filter((op) => op.kind === "rect" && (op.tone === "accent" || op.tone === "bar"));
   assert.equal(bars.length, 7);
   const accent = bars.filter((b) => b.tone === "accent");
   assert.equal(accent.length, 1);
@@ -74,6 +74,16 @@ test("a quiet week has no bars and a zero is never coloured", () => {
   const ops = recapCard(model({ days: Array.from({ length: 7 }, () => ({ n: 0, label: "M" })), tiles: [{ n: 0, label: "denied", tone: "bad" }] }));
   assert.equal(ops.filter((op) => op.kind === "rect" && op.tone === "track").length, 0);
   assert.equal(ops.find((op) => op.kind === "text" && op.text === "0" && op.size === 76).tone, "text");
+});
+
+test("a large total gets smaller digits, never a cut number", () => {
+  const drawn = (n) => recapCard(model({ total: { n, label: "requests" } })).find((op) => op.kind === "text" && op.text === String(n));
+  // 0.65 of the type's size is as wide as a bold digit gets in the systems' fonts.
+  for (const n of [0, 84, 384, 1284, 12840, 128400]) {
+    const op = drawn(n);
+    assert.ok(op.text.length * op.size * 0.65 <= op.maxWidth, JSON.stringify(op));
+  }
+  assert.ok(drawn(1284).size < drawn(84).size);
 });
 
 test("the file is named after the week, and only a week", () => {

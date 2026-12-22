@@ -10,9 +10,11 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
 
 ## [Unreleased]
 
+## [4.3.0] - 2026-12-22
+
 The mascots are drawn anew and there are twice as many of them. They show what the agent is doing,
-and the island, the settings window and the website got a new coat around them. Nobi speaks fifteen
-more languages, and its next versions can come with one click.
+and the island, the settings window, the website and the icon got a new coat to go with them. Nobi
+speaks fifteen more languages, and it can tell you when a new version is out.
 
 **What was tested where.** The app was run on Linux only, on a virtual screen: a mascot was picked in
 the wizard and changed everywhere at once, the island and the desktop mascot showed what a session
@@ -26,10 +28,13 @@ The one-click update ran for real on Windows, macOS and Linux in CI, with a test
 itself to a higher version, and turned down one signed with another key and one signed for another
 version. The app was started in German, Japanese and Russian on Linux; its windows, the answer Claude
 got and the status line were in that language. A browser went through 53 views in each of the fifteen
-new languages, looking for texts that are cut off or stick out.
+new languages, looking for texts that are cut off or stick out. The icon was looked at at every size,
+and its files were read back; the recap's picture was drawn in Chrome and in the webview Nobi has on
+Linux. CI photographed the Windows installer, the Nobi it starts, and the macOS disk image, and had a
+Mac draw the icon at its small sizes.
 
-**Not tried:** anything here on Windows or macOS beyond CI's builds and tests, and a Windows contrast
-theme. Nobody who grew up with one of the new languages has read it yet.
+**Not tried:** anything here on Windows or macOS beyond what CI builds, tests and photographs, and a
+Windows contrast theme. Nobody who grew up with one of the new languages has read it yet.
 
 ### Added
 - **Fifteen more languages:** German, Spanish, French, Italian, Dutch, Polish, Portuguese (Brazil),
@@ -39,11 +44,11 @@ theme. Nobody who grew up with one of the new languages has read it yet.
   before, so it may greet you in yours after this update; **Settings → General** has the list. AI
   translated them, and Settings says so and takes you to where a correction can go. What a later
   version adds shows in English until it is translated.
-- **Updates in one click.** Settings → About has an **Update now** button, and the island shows a small
-  one of its own: Nobi downloads the file for your system, checks that it is signed with Nobi's key and
-  names that very version, installs it over the one you have and opens again. A request waiting on the
-  island is answered first. Nothing installs without the click. This version still has to be installed
-  by hand; the ones after it can come this way.
+- **Updates in one click, once releases are signed for them.** Settings → About and the island get a
+  button with which Nobi downloads the file for your system, checks that it is signed with Nobi's update
+  key and names that very version, installs it over the one you have and opens again. A request waiting
+  on the island is answered first, and nothing installs without the click. That key is not set up yet: in
+  this version the button opens the download page, and the release that brings the key will say so.
 - **Tell me about new versions**, off until you switch it on in Settings → About or on the welcome
   wizard's last page: Nobi asks GitHub once a day for the latest release's number, sends nothing else,
   and shows a newer one on the island. The ✕ on it puts that version away.
@@ -62,6 +67,12 @@ theme. Nobody who grew up with one of the new languages has read it yet.
   plays the next one and says what it stands for.
 
 ### Changed
+- **A new icon:** the owl, wide awake before a full moon. The app's own engine draws it, for each size
+  on its own, and comes closer where icons are small; a Mac's menu bar has its face in one colour. The
+  Windows installer, which used to show the icon of the tool that makes installers, carries it too, and
+  so does the ChatGPT Web extension, which had none.
+- **The weekly recap's picture** (**Save as image**) has your mascot before the moon and the week's
+  numbers below. A long word is set smaller there instead of being cut.
 - **The first seven mascots have bodies of their own** instead of the owl's under another head, with
   depth to them and light on their edges in the colour of what is going on. The small heads in the
   session rows and on the pill are the same characters, seen closer.
@@ -79,10 +90,12 @@ theme. Nobody who grew up with one of the new languages has read it yet.
 - **A mascot that only breathes is drawn at half the frames,** on the island, on the desktop and in
   Settings; one that hops, reacts or turns its head still gets them all.
 - **A mascot never holds a card up.** Where a webview can't draw one, its place stays empty.
-- The Windows installer shows the new owl.
+- The Windows installer and the macOS disk image are set in the icon's night, with the new owl.
 
 ### Fixed
 - A session's details could end with the last step on the island's edge until the next event came.
+- On a Mac, the icon's two smallest sizes were drawn as coloured noise, as in the title bar of the
+  disk image's window.
 
 ## [4.2.0] - 2026-12-22
 
@@ -2227,7 +2240,8 @@ requests, approval payloads that are never cut silently, and a Turkish-only inte
 pipe relay, the reviewed-diff hook installer and the island window were adapted from MIT-licensed
 code (see NOTICE.md). Everything they had, and much more, shipped publicly in 0.2.0.
 
-[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.2.0...HEAD
+[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.3.0...HEAD
+[4.3.0]: https://github.com/tahap0l/nobi/compare/v4.2.0...v4.3.0
 [4.2.0]: https://github.com/tahap0l/nobi/compare/v4.1.2...v4.2.0
 [4.1.2]: https://github.com/tahap0l/nobi/compare/v4.1.1...v4.1.2
 [4.1.1]: https://github.com/tahap0l/nobi/compare/v4.1.0...v4.1.1

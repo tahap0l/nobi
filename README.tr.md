@@ -300,8 +300,9 @@ olmadığında adanın durduğu kenara çekilir.
 
 - **Tek tıkla güncelleme, ama asla kendiliğinden değil.** **Ayarlar → Hakkında** yeni sürümü sen
   isteyince, ya da açarsan günde bir kez arar ve adada gösterir. Tek tık onu indirir, Nobi'nin kendi
-  imzasını taşıdığını doğrular, kurar ve Nobi'yi yeniden açar. Adada bekleyen bir istek varsa önce
-  onu yanıtlarsın ([ayrıntılar](docs/kurulum.md#8-güncelleme)).
+  imzasını taşıdığını doğrular, kurar ve Nobi'yi yeniden açar; adada bekleyen bir istek varsa önce
+  onu yanıtlarsın. Sürümler henüz bunun için imzalanmıyor; şimdilik tıklama indirme sayfasını açar
+  ([ayrıntılar](docs/kurulum.md#8-güncelleme)).
 - **Ayarlarda arama.** Ayar sekmelerinin üstündeki alan (`Ctrl+K`, Mac'te `⌘K`) bir sekmeyi, bir
   kartı ya da tek bir ayarı pencerenin gösterdiği sözcüklerle bulur; Türkçe harflerle ya da onlarsız
   (`guvenlik`, Güvenlik'i bulur). Enter ya da tıklama onu açar ve bir an parlatır.

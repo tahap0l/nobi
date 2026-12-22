@@ -12,9 +12,11 @@ on:
     paths:
       - src-tauri/nsis/**
       - src-tauri/dmg/**
+      - src-tauri/icons/**
       - src-tauri/tauri.macos.conf.json
       - src-tauri/tauri.windows.conf.json
       - src/baykus/installer-art.ts
+      - src/baykus/night.ts
       - scripts/installer-art.mjs
       - scripts/dmg-background.mjs
       - .github/workflows/installer-preview.yml
@@ -88,7 +90,9 @@ jobs:
 
   preview-mac:
     name: Disk image screenshot (macOS)
-    runs-on: macos-latest
+    # An Intel Mac: free sooner than Apple silicon. With macOS 15, as Finder on
+    # GitHub's Intel Macs with macOS 26 draws no icon at all, not even Apple's own.
+    runs-on: macos-15-intel
     timeout-minutes: 60
     steps:
       - name: Check out
@@ -122,7 +126,8 @@ jobs:
           hdiutil attach "$dmg" -nobrowse -noautoopen | tee attach.txt
           vol=$(grep -o '/Volumes/.*' attach.txt | head -1)
           open "$vol"
-          sleep 6
+          # Finder draws the icons last.
+          sleep 15
           screencapture -x shots/mac-dmg.png
           hdiutil detach "$vol" -force || true
 

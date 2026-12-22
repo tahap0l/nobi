@@ -13,7 +13,7 @@ import { api, initApi, type SettingsWarning } from "./api";
 import { AGENT_PROVIDERS, agentNeedsAttention, cache, loadAgentStatuses, loadHookStatus } from "./data";
 import { loadPhone } from "./phone";
 import { t } from "./i18n";
-import { icon, owlMark } from "./icons";
+import { appIcon, icon } from "./icons";
 import { applyLanguage, initLanguage } from "./lang";
 import { TAB_IDS, WIZARD_ID, app, setNav, type Tab, type TabId } from "./nav";
 import { searchSettings, type Hit, type TabText } from "./search";
@@ -172,7 +172,7 @@ function buildShell() {
         h(
           "div",
           { class: "brand" },
-          owlMark(30),
+          appIcon(30),
           h("div", { class: "brand-text" }, h("strong", { text: "Nobi" }), brandSub),
         ),
         searchBox,

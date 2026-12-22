@@ -1,8 +1,8 @@
 // The site's mascot: the corner companion, the closing call to action, the
 // hero's picker and the tile that shows what a mascot does. A mascot also tints
 // the page's accents (home-themes.css). The app's own engine draws them all
-// (website/mascot-engine.ts); without it the owl in index.html stays, and the
-// pickers and the tile's buttons never appear.
+// (website/mascot-engine.ts); without it the call to action keeps the app's icon,
+// and the companion, the pickers and the tile's buttons never appear.
 
 (() => {
   const engine = window.NobiEngine;
@@ -34,13 +34,12 @@
   }
 
   // ── The companion and the closing call to action ──────────────────────────
-  const companion = document.querySelector(".owl-companion");
+  const companion = document.querySelector(".companion");
   const perch = document.createElement("span");
   perch.className = "home-mascot";
-  companion.querySelector(".owl-art")?.remove();
   companion.append(perch);
-  companion.classList.add("is-live");
   const friend = mount(perch);
+  site.showCompanion();
   companion.addEventListener("click", () => {
     friend.wave();
     friend.emote("happy");

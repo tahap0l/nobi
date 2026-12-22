@@ -573,8 +573,14 @@ export async function runDemo(island: Island, name: string) {
     case "activities":
       activityLineup();
       break;
+    case "app-icon":
+      (await import("./baykus/app-icon")).renderAppIcons();
+      break;
     case "languages":
       languageSheet();
+      break;
+    case "social":
+      (await import("./baykus/social")).renderSocial();
       break;
     case "overview":
       sessions(island);

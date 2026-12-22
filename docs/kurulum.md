@@ -215,7 +215,9 @@ yalnızca haber verilir. Adadaki kart yerinde kalır; hangisi önce cevaplanırs
 
 ## 8. Güncelleme
 
-4.3.0'dan başlayarak Nobi kendini tek tıkla günceller:
+Nobi, güncelleme anahtarıyla imzalanmış ilk sürümden başlayarak kendini tek tıkla güncelleyebilir.
+Henüz böyle bir sürüm yok: şimdilik düğme sürümler sayfasını açar ve yeni sürümü, resimlerin altında
+anlatıldığı gibi elle kurarsın. İmzalı bir sürümde şöyle olur:
 
 1. **Ayarlar → Hakkında**'yı aç ve **Güncellemeleri denetle**'ye bas. Ya da orada **Yeni sürüm çıkınca
    haber ver**'i aç: Nobi günde bir kez GitHub'a sorar ve yeni sürümü adada gösterir.
@@ -231,7 +233,7 @@ yalnızca haber verilir. Adadaki kart yerinde kalır; hangisi önce cevaplanırs
 Bu tıklama olmadan hiçbir şey indirilmez ya da kurulmaz. Nobi kendini değiştiremiyorsa (örneğin
 kaynaktan derlediysen ya da o sürüm imzasız çıktıysa) düğme sürümler sayfasını açar.
 
-Elle kurmak ve 4.2.0 ya da daha eski bir sürümden geçmek için yeni sürümün kurulum programını indirip
+Elle kurmak için yeni sürümün kurulum programını indirip
 (parmak izini doğrulayarak) çalıştırman yeterli. Güncelleme sırasında Nobi kapanır; kurulum bitince
 yeniden aç.
 
@@ -642,7 +644,7 @@ Baykuş menü çubuğunun hemen altında selam verir ve kurulum sihirbazı açı
 
 ### Güncelleme
 
-4.3.0'dan başlayarak bunu **Ayarlar → Hakkında**'daki [tek tık](#8-güncelleme) yapar; Nobi'nin
+Sürümler bunun için imzalandığında bunu **Ayarlar → Hakkında**'daki [tek tık](#8-güncelleme) yapar; Nobi'nin
 Uygulamalar'da olması gerekir (disk görüntüsünden çalışırken olmaz). Elle yapmak için: yeni disk
 görüntüsünü indirip doğrula, Nobi'den menü çubuğundan çık, yeni uygulamayı Uygulamalar'a sürükle ve **Değiştir**'i seç (Nöbetçi'den geçiyorsan değiştirilecek bir şey yoktur: [Nöbetçi'den
 geçiş](#from-nobetci) bölümüne bak). **Yine de Aç**'ı bir kez daha onaylaman gerekebilir. Ayarların,
@@ -812,7 +814,7 @@ KRİTİK istekler X11'de de terminalde onaylanır.
 
 ### Güncelleme
 
-4.3.0'dan başlayarak bunu **Ayarlar → Hakkında**'daki [tek tık](#8-güncelleme) yapar, hem `.deb` hem
+Sürümler bunun için imzalandığında bunu **Ayarlar → Hakkında**'daki [tek tık](#8-güncelleme) yapar, hem `.deb` hem
 AppImage için: `.deb`'de sistemin parolanı sorar, AppImage olduğu yerde değiştirilir. Elle yapmak için:
 yeni dosyaları indirip yukarıdaki gibi doğrula. Nobi'den tepsiden çık, sonra yeni `.deb`'i
 `sudo apt install ./Nobi-x.y.z-linux-amd64.deb` ile kur ya da AppImage'ı değiştir. **Oturum

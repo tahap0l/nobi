@@ -38,7 +38,7 @@
       nfHome: "Ana sayfaya dön", nfDemo: "Canlı demoyu aç",
 
       // Home: hero
-      pill: "Paket denetimi, telefondan onay, daha keskin risk motoru",
+      pill: "14 maskot, 17 dil ve yeni bir görünüm",
       heroTitle: "Yapay zekâ kod yazsın.<br /><em>Son karar sende.</em>",
       heroText: "Nobi'nin risk motoru Claude Code'un, Codex'in ve Cursor'un her izin isteğini okur: ne çalışacak, ne kadar riskli ve neden. Ekranının üstündeki küçük adada onaylamak ya da reddetmek sana kalır.",
       download: "Ücretsiz indir", downloadFor: "{os} için indir", tryDemo: "Canlı demoyu dene",
@@ -88,6 +88,12 @@
 
       // Home: what's new
       newEyebrow: "Yenilikler", newTitle: "Her sürümde <em>biraz daha yetenekli.</em>", newAll: "Tüm sürüm notları →",
+      d430: "22 Aralık 2026",
+      n430a: "Yedi maskot daha; on dördü de ajanın ne yaptığını gösteriyor: okurken kitap, yazarken dizüstü",
+      n430b: "Nobi artık 17 dil konuşuyor ve sisteminin dilini kendisi seçiyor",
+      n430c: "Ada, ayarlar, kurulum, simge ve haftalık özetin görseli yenilendi",
+      n430d: "Açarsan günde bir kez yeni sürüme bakıyor, çıkınca adada haber veriyor",
+
       d420: "22 Aralık 2026",
       n420a: "Kart, kurulacak paketi tanıtıyor: var mı, ne kadar yeni, bilinen bir zararlı mı",
       n420b: "İzin verdiğin MCP sunucusunun arkasındaki komut değişirse Nobi söylüyor",
@@ -158,7 +164,7 @@
       q6: "Codex ve Cursor ile de çalışıyor mu?", a6: "Evet, ayarlardan bağladığında: Codex ve Cursor oturumları, gönderdiğin mesajlar ve desteklenen izin istekleri adada görünür. Ne kadarının desteklendiği her ajanın hook'larına bağlı; risk incelemesinin tamamı Claude Code içindir. Gemini CLI, Qwen Code ve bağladığın başka araçlar da adada görünür; onların izin istekleri kendilerine bırakılır.",
       q5: "Ücretli mi?", a5: "Hayır. Nobi ücretsiz ve MIT lisanslı açık kaynak bir projedir.",
       ctaTitle: "Yapay zekâ çalışsın, <em>sen izle.</em>", ctaText: "Birkaç dakikada kur, ilk izin isteğinde farkı gör.",
-      owlLabel: "Baykuşun başını döndür", owlHint: "Tıkla, selam versin",
+      companionHint: "Tıkla, selam versin",
     },
     en: {
       title_home: "Nobi — AI agent guard · You make the call",
@@ -184,7 +190,7 @@
       nfText: "The page you're looking for isn't here; it may have moved or been removed. You can carry on from the Nobi home page.",
       nfHome: "Back to the home page", nfDemo: "Open the live demo",
 
-      pill: "Package check, approvals on your phone, a sharper risk engine",
+      pill: "14 mascots, 17 languages and a new look",
       heroTitle: "Let AI write the code.<br /><em>You make the&nbsp;call.</em>",
       heroText: "Nobi's risk engine reads every permission request of Claude Code, Codex and Cursor: what would run, how risky it is and why. Allowing or denying it, on a small island at the top of your screen, is up to you.",
       download: "Download free", downloadFor: "Download for {os}", tryDemo: "Try the live demo",
@@ -232,6 +238,12 @@
       altSecurity: "The Safety page in the settings window",
 
       newEyebrow: "What's new", newTitle: "A little more capable <em>with every release.</em>", newAll: "All release notes →",
+      d430: "22 December 2026",
+      n430a: "Seven more mascots; all fourteen show what the agent is doing: a book while it reads, a laptop while it writes",
+      n430b: "Nobi now speaks 17 languages and picks your system's by itself",
+      n430c: "A new look for the island, the settings, the installers, the icon and the weekly recap's picture",
+      n430d: "Switch it on, and it looks for a new version once a day and tells you on the island",
+
       d420: "22 December 2026",
       n420a: "The card introduces a package before it is installed: does it exist, how new is it, is it known malware",
       n420b: "Nobi tells you when the command behind an MCP server you allowed has changed",
@@ -299,7 +311,7 @@
       q6: "Does it work with Codex and Cursor?", a6: "Yes, once you connect them in Settings: Codex and Cursor sessions, the prompts you send and supported permission requests show on the island. How much is covered depends on each agent's hooks; the full safety review is for Claude Code. Gemini CLI, Qwen Code and other tools you connect show on the island too; their permission requests are left to them.",
       q5: "Does it cost anything?", a5: "No. Nobi is free, open source and MIT licensed.",
       ctaTitle: "Let AI work. <em>You keep watch.</em>", ctaText: "Set it up in a few minutes and see the difference at the first permission request.",
-      owlLabel: "Make the owl turn its head", owlHint: "Click to say hello",
+      companionHint: "Click to say hello",
     },
   };
 

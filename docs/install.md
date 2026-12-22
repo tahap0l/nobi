@@ -210,7 +210,9 @@ card on the island stays, and whichever is answered first counts.
 
 ## 8. Update
 
-From 4.3.0 on, Nobi updates itself with one click:
+Nobi can update itself with one click, from the first release on that is signed with its update key.
+None is yet: for now the button opens the releases page, and you install a new version by hand, as
+described below the pictures. With a signed release it goes like this:
 
 1. Open **Settings → About** and click **Check for updates**. Or switch on **Tell me about new
    versions** there: Nobi then asks GitHub once a day and shows a new one on the island.
@@ -227,7 +229,7 @@ Nothing is downloaded or installed without that click. Where Nobi can't replace 
 from source, for example, or that release came without a signature), the button opens the releases page
 instead.
 
-By hand, and to come from 4.2.0 or earlier: download the new installer (check its fingerprint) and run
+By hand: download the new installer (check its fingerprint) and run
 it. Nobi closes during the update; start it again when the installer is done.
 
 Installing another version over the current one, either way, is an update, not an uninstall: your settings,
@@ -634,8 +636,8 @@ The owl says hello just below the menu bar, and the setup wizard opens — carry
 
 ### Update
 
-[One click](#8-update) in **Settings → About** does it from 4.3.0 on, once Nobi sits in Applications
-(not while it runs from the disk image). By hand: download the new disk image and check it, quit Nobi
+[One click](#8-update) in **Settings → About** does it once releases are signed for that, if Nobi sits in
+Applications (and not while it runs from the disk image). By hand: download the new disk image and check it, quit Nobi
 from the menu bar, drag the new app into Applications and choose **Replace** (coming from Nöbetçi, there
 is nothing to replace: see [Coming from Nöbetçi](#from-nobetci)). You may have to confirm **Open
 Anyway** once more. Your settings, agenda, history and hooks stay. Coming from 2.4.1 or earlier, the desktop mascot may move,
@@ -801,7 +803,7 @@ requests are approved in the terminal on X11 too.
 
 ### Update
 
-[One click](#8-update) in **Settings → About** does it from 4.3.0 on, for the `.deb` and the AppImage:
+[One click](#8-update) in **Settings → About** does it once releases are signed for that, for the `.deb` and the AppImage:
 for the `.deb` your system asks for your password, and an AppImage is replaced where it lies. By hand:
 download the new files and check them as above. Quit Nobi from the tray, then install the new `.deb` with `sudo apt install ./Nobi-x.y.z-linux-amd64.deb`, or replace the AppImage. If
 **Start at login** is on and the new AppImage has a different file name, start the new one once by

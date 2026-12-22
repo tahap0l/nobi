@@ -83,7 +83,6 @@ main, .site-header, .site-footer { position: relative; z-index: 1; }
 .site-header.is-scrolled { background: rgba(7, 11, 20, .72); border-color: var(--line); backdrop-filter: blur(18px) saturate(1.4); }
 .nav { height: 72px; display: flex; align-items: center; gap: 30px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-size: 1.14rem; font-weight: 800; letter-spacing: -.035em; white-space: nowrap; }
-.brand img { border-radius: 11px; }
 .nav-links { display: flex; align-items: center; gap: 4px; margin-left: auto; }
 .nav-links a { position: relative; padding: 8px 12px; border-radius: 10px; color: var(--muted); font-size: .9rem; text-decoration: none; white-space: nowrap; transition: color .18s, background .18s; }
 .nav-links a:hover { color: var(--text); background: rgba(255, 255, 255, .05); }
@@ -215,11 +214,16 @@ h1 em, h2 em {
   .hero-actions { margin-top: 26px; }
 }
 
-/* The mascot picker: seven small heads; the choice tints the site and changes its mascot. */
+/* The mascot picker: small heads; the choice tints the site and changes its mascot. */
 .home-theme { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 18px; }
 .home-theme[hidden] { display: none; }
 .home-theme-label { color: var(--muted); font-size: .88rem; }
-.home-theme-picker { display: flex; flex-wrap: wrap; gap: 5px; }
+/* Fourteen in one row, or two rows of seven where the column is narrow: never one left alone. */
+.home-theme-picker { flex: 0 1 555px; display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 5px; }
+.home-theme-picker .theme-choice { width: 100%; height: auto; aspect-ratio: 1; }
+@media (min-width: 1021px) and (max-width: 1160px), (max-width: 620px) {
+  .home-theme-picker { flex-basis: 275px; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+}
 .theme-choice {
   display: grid;
   place-items: center;
@@ -598,7 +602,7 @@ h1 em, h2 em {
 /* The site's mascot, drawn live by the app's engine (or its picture when the engine is missing). */
 .cta-mascot { display: grid; place-items: center; width: 104px; height: 120px; margin-bottom: -6px; }
 .cta-mascot.is-live { filter: drop-shadow(0 0 26px rgba(181, 162, 255, .45)); }
-.cta-owl { width: 84px; height: 84px; border-radius: 24px; box-shadow: 0 0 60px rgba(181, 162, 255, .45); animation: bob 5s ease-in-out infinite; }
+.cta-icon { width: 84px; height: 84px; border-radius: 19px; box-shadow: 0 0 60px rgba(181, 162, 255, .45); animation: bob 5s ease-in-out infinite; }
 
 /* ── Footer ──────────────────────────────────────────────────────────────── */
 .site-footer { margin-top: 90px; border-top: 1px solid var(--line); }
@@ -610,7 +614,7 @@ h1 em, h2 em {
 .copyright { color: var(--faint); }
 
 /* ── Mascot companion (bottom right) ─────────────────────────────────────── */
-.owl-companion {
+.companion {
   position: fixed;
   right: 22px;
   bottom: 22px;
@@ -626,17 +630,10 @@ h1 em, h2 em {
   cursor: pointer;
   transition: transform .3s cubic-bezier(.3, 1.4, .5, 1), opacity .25s ease, visibility 0s;
 }
-.owl-companion:hover { transform: translateY(-4px) rotate(-3deg); }
+.companion:hover { transform: translateY(-4px) rotate(-3deg); }
 /* Out of the way: while the hero shows the island, and on phones while scrolling down. */
-.owl-companion.is-away { opacity: 0; transform: translateY(18px) scale(.85); pointer-events: none; visibility: hidden; transition: transform .3s ease, opacity .25s ease, visibility 0s .3s; }
-.owl-art { width: 100%; height: 100%; }
-.owl-body { fill: #7a4f2c; } .owl-belly { fill: #d9b98f; } .owl-feathers { fill: none; stroke: #9b6b42; stroke-width: 2; stroke-linecap: round; }
-.owl-ear, .owl-head-shape { fill: #8a5a33; } .owl-eye-white { fill: #f4ead7; } .owl-iris { fill: #f5b432; } .owl-pupil circle { fill: #1c140d; } .owl-glint { fill: #fff !important; } .owl-beak { fill: #f0a13a; }
-.owl-head { transform-box: fill-box; transform-origin: 50% 80%; transition: transform .2s; }
-.owl-pupil { transition: transform .12s; }
-.owl-companion.is-spinning .owl-head { animation: head-spin .9s cubic-bezier(.3, .8, .3, 1); }
-@keyframes head-spin { 40% { transform: rotate(-200deg); } 100% { transform: rotate(-360deg); } }
-.owl-hint {
+.companion.is-away { opacity: 0; transform: translateY(18px) scale(.85); pointer-events: none; visibility: hidden; transition: transform .3s ease, opacity .25s ease, visibility 0s .3s; }
+.companion-hint {
   position: absolute;
   right: calc(100% + 10px);
   bottom: 22px;
@@ -652,11 +649,11 @@ h1 em, h2 em {
   transition: opacity .2s, transform .2s;
   pointer-events: none;
 }
-.owl-companion:hover .owl-hint { opacity: 1; transform: none; }
+.companion:hover .companion-hint { opacity: 1; transform: none; }
 
 /* Where the companion has no free margin (site.js), it comes back at the end
    of the page: room under the footer so it never sits on the links. */
-@media (max-width: 1379px) { .site-shell:has(~ .owl-companion) .site-footer { padding-bottom: 96px; } }
+@media (max-width: 1379px) { .site-shell:has(~ .companion.is-live) .site-footer { padding-bottom: 96px; } }
 
 /* ── Reveal on scroll ────────────────────────────────────────────────────── */
 .js .reveal { opacity: 0; transform: translateY(26px); transition: opacity .8s cubic-bezier(.2, .8, .2, 1), transform .8s cubic-bezier(.2, .8, .2, 1); transition-delay: var(--d, 0s); }
@@ -694,7 +691,9 @@ h1 em, h2 em {
   .stage { transform: none; }
   .stage:hover { transform: none; }
   .float-chip.one { left: -10px; }
+  /* It hangs above the island, which here follows the mascots: room for it. */
   .float-chip.two { right: 18px; }
+  .hero-copy { padding-bottom: 46px; }
   /* Full rows for the wide and narrow tiles, pairs for the halves: no holes. */
   .tile-wide, .tile-third { grid-column: span 6; }
   /* minmax(0, …): the sideways chip rows must not widen the column. */
@@ -725,14 +724,15 @@ h1 em, h2 em {
   .section { padding-block: 80px; }
   .tile-half { grid-column: span 6; }
   .float-chip { display: none; }
+  .hero-copy { padding-bottom: 0; }
   /* The hero's island is small here: its pill keeps only the live dot and the pause button. */
   .hero .stage-hint { right: 10px; bottom: 10px; padding: 4px 4px 4px 10px; }
   .hero .stage-hint > [data-i18n] { display: none; }
   .footer-inner nav { margin-left: 0; }
   .timeline-more { margin-left: 62px; }
-  .site-shell:has(~ .owl-companion) .site-footer { padding-bottom: 76px; }
-  .owl-companion { right: 14px; bottom: 14px; width: 56px; height: 56px; padding: 4px; border-radius: 18px; }
-  .owl-hint { display: none; }
+  .site-shell:has(~ .companion.is-live) .site-footer { padding-bottom: 76px; }
+  .companion { right: 14px; bottom: 14px; width: 56px; height: 56px; padding: 4px; border-radius: 18px; }
+  .companion-hint { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
