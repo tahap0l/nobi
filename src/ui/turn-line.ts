@@ -19,6 +19,7 @@ export function turnParts(s: TurnSummary): string[] {
     s.approved ? t("sd.allowed", { n: s.approved }) : null,
     s.denied ? t("sd.denied", { n: s.denied }) : null,
     s.automatic ? t("sd.auto", { n: s.automatic }) : null,
+    s.unasked ? t("sd.unasked", { n: s.unasked }) : null,
     s.ms >= 1000 ? took(s.ms) : null,
   ].filter((x): x is string => !!x);
 }

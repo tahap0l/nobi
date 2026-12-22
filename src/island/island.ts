@@ -797,7 +797,12 @@ export class Island {
 
   /** A short message in the compact island (✓ bitti, seni bekliyor…). */
   flash(text: string, tone: FlashTone) {
-    State.flash = { text, tone, until: Date.now() + 6000 };
+    const now = Date.now();
+    const shown = State.flash;
+    // Good news does not push a warning off before it could be read.
+    const warns = shown?.tone === "warn" || shown?.tone === "error";
+    if (shown && warns && (tone === "ok" || tone === "info") && shown.until - now > 3000) return;
+    State.flash = { text, tone, until: now + 6000 };
     if (State.mode === "hidden") this.reveal();
     if (this.flashTimer != null) window.clearTimeout(this.flashTimer);
     this.flashTimer = window.setTimeout(() => {
@@ -824,6 +829,7 @@ export class Island {
 
   togglePause() {
     State.paused = !State.paused;
+    void Bridge.islandPaused(State.paused);
     if (State.paused) {
       // Paused means nobody is watching: every waiting request goes back to the
       // terminal now rather than timing out on a card nobody reads.

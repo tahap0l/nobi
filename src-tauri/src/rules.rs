@@ -71,6 +71,14 @@ pub struct Evaluation {
     /// pipe.rs stores exactly what this evaluation checked.
     #[serde(skip)]
     pub grant_place: String,
+    /// The rule that decided is one that always asks.
+    #[serde(skip)]
+    pub always_ask: bool,
+    /// The rule that decided says what it is about, rather than "everything":
+    /// what the brake goes by (brake.rs), which sees every call and not only
+    /// what an agent asks for.
+    #[serde(skip)]
+    pub by_pattern: bool,
 }
 
 /// "Don't ask again in this session", granted from the card. In memory only:
@@ -980,11 +988,25 @@ fn judge(
     let verdict = |outcome, by, rule: Option<String>, note: Option<String>, message: Option<String>, a: Assessment| {
         let grantable = a.level <= Level::Medium && may_auto_allow(a.level);
         let (policy, grant_place) = (policy.clone(), place.clone());
-        Evaluation { assessment: a, outcome, by, rule, note, message, policy, grantable, engine_level, grant_place }
+        Evaluation {
+            assessment: a,
+            outcome,
+            by,
+            rule,
+            note,
+            message,
+            policy,
+            grantable,
+            engine_level,
+            grant_place,
+            always_ask: false,
+            by_pattern: false,
+        }
     };
 
     if let Some((rule, passed)) = deciding_rule(&settings.rules, req, &a, folders.0) {
         let name = rule_name(rule);
+        let by_pattern = !rule.pattern.trim().is_empty();
         match rule.action.as_str() {
             "deny" => {
                 let message = if rule.message.trim().is_empty() {
@@ -1004,7 +1026,9 @@ fn judge(
                         None => why,
                     });
                 }
-                return verdict(Outcome::Deny, Some("rule"), Some(name), note, Some(message), a);
+                let mut e = verdict(Outcome::Deny, Some("rule"), Some(name), note, Some(message), a);
+                e.by_pattern = by_pattern;
+                return e;
             }
             "allow" => {
                 if may_auto_allow(a.level) {
@@ -1044,6 +1068,7 @@ fn judge(
                 // doesn't offer one that could never take effect.
                 let mut e = verdict(Outcome::Ask, None, Some(name), Some(why), None, a);
                 e.grantable = false;
+                (e.always_ask, e.by_pattern) = (true, by_pattern);
                 return e;
             }
             action => {

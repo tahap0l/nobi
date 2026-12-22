@@ -2085,6 +2085,49 @@ code.path,
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
+/* The brake: what it is about on the left, where it stands on the right. */
+.brake {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.brake-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--sunk);
+}
+.brake-text {
+  display: flex;
+  flex: 1 1 250px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.brake-text strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+.brake-text .muted {
+  font-size: 12px;
+  line-height: 1.45;
+}
+.brake-row .seg {
+  flex: 0 1 auto;
+}
+.notice-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-inline-start: 8px;
+  vertical-align: middle;
+}
+
 .hold-row {
   display: flex;
   flex-direction: column;

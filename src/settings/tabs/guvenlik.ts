@@ -1,10 +1,18 @@
-// Güvenlik: the auto-allow ceiling, a live "try the risk engine" box that
-// evaluates with the unsaved settings, hold durations, the physical-click guard,
-// the package check, the phone (phone.ts) and risk categories. The ceiling, hold
-// and guard controls are shared with the first-run wizard.
+// Güvenlik: the brake on what Claude Code would run unasked, the auto-allow
+// ceiling, a live "try the risk engine" box that evaluates with the unsaved
+// settings, hold durations, the physical-click guard, the package check, the
+// phone (phone.ts) and risk categories. The brake, ceiling, hold and guard
+// controls are shared with the first-run wizard.
 
 import type { CategoryInfo, Evaluation, RiskLevel } from "../../core/bridge";
-import { HOLD_CRITICAL_MAX_MS, HOLD_MAX_MS, HOLD_MIN_MS, type Settings } from "../../core/settings-model";
+import {
+  BRAKE,
+  HOLD_CRITICAL_MAX_MS,
+  HOLD_MAX_MS,
+  HOLD_MIN_MS,
+  type Brake,
+  type Settings,
+} from "../../core/settings-model";
 import { getPlatform, locale } from "../../i18n/core";
 import { h } from "../../ui/dom";
 import { api } from "../api";
@@ -66,6 +74,41 @@ export function ceilingControl(onChange: (v: Settings["autoAllowMax"]) => void):
       onChange(v);
     },
     { fk: "ceiling", label: t("guv.ceilingTitle"), cls: "seg-wide" },
+  );
+}
+
+/** One of the brake's two settings: what it stops when nobody would be asked. */
+function brakeControl(key: "brake" | "brakeBypass", label: string, onChange: () => void): HTMLElement {
+  return segmented(
+    BRAKE.map((v) => [v, t(`guv.brake.${v}`)] as const),
+    settings()[key],
+    (v: Brake) => {
+      update((x) => (x[key] = v));
+      onChange();
+    },
+    { fk: key, label, cls: "seg-wide" },
+  );
+}
+
+/** The brake for auto mode; the settings page adds the one for "never ask". */
+export function brakeControls(onChange: () => void, both = true): HTMLElement {
+  const s = settings();
+  const one = (key: "brake" | "brakeBypass", title: string, hint: string) =>
+    h(
+      "div",
+      { class: "brake-row" },
+      h("div", { class: "brake-text" }, h("strong", { text: title }), h("span", { class: "muted", text: hint })),
+      brakeControl(key, title, onChange),
+    );
+  // Without its events the brake hears of nothing: neither the call nor the request.
+  const missing = ["PreToolUse", "PermissionRequest"].filter((e) => !s.hookEvents.includes(e));
+  const wanted = s.brake !== "off" || (both && s.brakeBypass !== "off");
+  return h(
+    "div",
+    { class: "brake" },
+    one("brake", t("guv.brake.auto"), t("guv.brake.autoHint")),
+    both ? one("brakeBypass", t("guv.brake.never"), t("guv.brake.neverHint")) : null,
+    wanted && missing.length ? notice("warn", t("guv.brake.events", { events: missing.join(", ") })) : null,
   );
 }
 
@@ -229,6 +272,16 @@ export function guardControls(onChange: () => void): HTMLElement {
       "row-guard",
     ),
     s.inputGuard ? notice("info", t("guv.guardA11y")) : notice("warn", t("guv.guardOff")),
+  );
+}
+
+// ── Brake ─────────────────────────────────────────────────────────────────────
+
+function brakeCard(): HTMLElement {
+  return card(
+    { title: t("guv.brakeTitle"), icon: "hand", desc: t("guv.brakeDesc"), cls: "card-brake" },
+    brakeControls(() => rerender("guvenlik")),
+    h("p", { class: "fine" }, icon("check", 13), h("span", { text: t("guv.brakeFine") })),
   );
 }
 
@@ -636,6 +689,7 @@ function render(): HTMLElement {
   return h(
     "div",
     { class: "tab-body" },
+    brakeCard(),
     ceilingCard(),
     testerCard(),
     holdCard(),

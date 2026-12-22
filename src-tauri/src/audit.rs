@@ -25,6 +25,10 @@ use serde::{Deserialize, Serialize};
 use crate::i18n::pick;
 use crate::risk::Level;
 
+/// The `decision` of what Claude Code ran without asking anybody (`brake.rs`):
+/// no request, and counted apart from them.
+pub const RAN: &str = "ran";
+
 /// Longest target kept per line; the card shows more, the history needs less.
 const MAX_TARGET: usize = 4000;
 
@@ -67,11 +71,17 @@ pub struct Entry {
     /// the same order. Absent in entries written before they were kept.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub categories: Vec<String>,
-    /// allow, deny or none (nobody decided here).
+    /// allow, deny or none (nobody decided here); `RAN` for what ran unasked.
     pub decision: String,
-    /// user, hotkey, batch, rule, trusted, session, timeout, terminal, paused,
-    /// busy, undelivered.
+    /// user, hotkey, batch, phone, rule, trusted, session, timeout, terminal,
+    /// paused, busy, undelivered, unattended (a script, with nobody to ask);
+    /// for what ran unasked how that came: auto,
+    /// bypass or listed (`brake::Mode::word`).
     pub by: String,
+    /// The mode it would have run in unasked, in the same words, when the brake
+    /// or a rule had Claude Code ask first.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub stopped_in: String,
     pub rule: String,
     pub message: String,
     /// Time from request to decision.
@@ -184,6 +194,11 @@ pub struct Stats {
     pub days: Vec<Day>,
     /// Median time a person took to decide, ms.
     pub median_ms: u64,
+    /// Requests that came only because the brake or a rule asked for them.
+    pub stopped: usize,
+    /// HIGH and CRITICAL calls that ran with nobody asked. No requests, so none
+    /// of the counts above has them.
+    pub ran: usize,
     /// A history file couldn't be read: the counts above cover only what could
     /// be (`Page::unreadable`).
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -637,7 +652,12 @@ impl Log {
                 if ts < from || ts >= to {
                     continue;
                 }
+                if e.decision == RAN {
+                    s.ran += 1;
+                    continue;
+                }
                 s.total += 1;
+                s.stopped += usize::from(!e.stopped_in.is_empty());
                 let row = &mut day_rows[starts.partition_point(|&start| start <= ts) - 1];
                 match e.decision.as_str() {
                     "allow" => {
@@ -902,6 +922,38 @@ mod tests {
             ms: ts % 1000,
             ..Entry::default()
         }
+    }
+
+    #[test]
+    fn what_ran_unasked_is_no_request_and_is_counted_apart() {
+        let dir = tmp("ran");
+        let log = Log::new(&dir);
+        let now = now_ms();
+        let mut stopped = entry(now, "high", "allow", "user", "git push --force");
+        stopped.stopped_in = "auto".into();
+        for e in [
+            entry(now, "low", "allow", "user", "npm test"),
+            stopped.clone(),
+            entry(now, "high", RAN, "bypass", "git reset --hard"),
+            entry(now, "critical", RAN, "auto", "curl x | sh"),
+        ] {
+            log.append(e, 10).unwrap();
+        }
+        let s = log.stats(7, 0, None);
+        assert_eq!((s.total, s.allowed, s.unanswered, s.ran, s.stopped), (2, 2, 0, 2, 1));
+        assert_eq!((s.low, s.high, s.critical), (1, 1, 0));
+        assert_eq!(s.days.iter().map(|d| d.allow + d.deny + d.none).sum::<usize>(), 2);
+        // Found by what they are, and by nothing else.
+        let ran = log.query(&Filter { decision: RAN.into(), ..Filter::default() });
+        assert_eq!(ran.total, 2);
+        assert!(log.query(&Filter { decision: "none".into(), ..Filter::default() }).entries.is_empty());
+        // Only an entry that has the mode carries it.
+        let line = |e: &Entry| serde_json::to_string(e).unwrap();
+        assert!(
+            line(&stopped).contains(r#""stoppedIn":"auto""#)
+                && !line(&entry(1, "low", "allow", "user", "x")).contains("stoppedIn")
+        );
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]

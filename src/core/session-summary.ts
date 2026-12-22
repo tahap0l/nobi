@@ -9,6 +9,8 @@ export interface TurnCounters {
   approved: number;
   denied: number;
   automatic: number;
+  /** Commands, edits and requests to other services that ran with nobody asked. */
+  unasked: number;
 }
 
 /** A turn being counted: where the session's counters stood when it began, and the files it changed since. */
@@ -26,6 +28,7 @@ export interface TurnSummary {
   approved: number;
   denied: number;
   automatic: number;
+  unasked: number;
 }
 
 /** The most files a turn tells apart; past it the count stops and the lines still add up. */
@@ -41,6 +44,7 @@ export function startTurn(s: TurnCounters, now: number): Turn {
     approved: count(s.approved),
     denied: count(s.denied),
     automatic: count(s.automatic),
+    unasked: count(s.unasked),
     files: new Map(),
   };
 }
@@ -70,6 +74,7 @@ export function summariseTurn(turn: Turn, s: TurnCounters, now: number): TurnSum
     approved: since("approved"),
     denied: since("denied"),
     automatic: since("automatic"),
+    unasked: since("unasked"),
   };
 }
 

@@ -1473,6 +1473,12 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
   color: var(--text);
 }
 
+/* A call that took, or would have taken, a hold. */
+.timeline li.lvl-high::before { background: var(--risk-high); }
+.timeline li.lvl-critical::before { background: var(--critical); }
+.timeline li.lvl-high .tl-text { color: #ffc9a8; }
+.timeline li.lvl-critical .tl-text { color: #ffb0b0; }
+
 .tl-time {
   flex: none;
   width: 38px;

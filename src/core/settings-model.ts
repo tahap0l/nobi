@@ -37,6 +37,10 @@ export interface Hotkeys {
   assistant: string;
 }
 
+/** Where the brake may stand, strictest first (settings.rs BRAKE). */
+export const BRAKE = ["high", "critical", "off"] as const;
+export type Brake = (typeof BRAKE)[number];
+
 export interface Settings {
   // General
   /** "auto" follows the system's language, as far as Nobi speaks it. */
@@ -82,6 +86,13 @@ export interface Settings {
   // Safety
   holdMs: number;
   holdCriticalMs: number;
+  /**
+   * The lowest level at which Claude Code is to ask about what it would run on its
+   * own: in auto mode, or from its allow list (brake.rs).
+   */
+  brake: Brake;
+  /** The same where the user told Claude Code never to ask (bypass permissions). */
+  brakeBypass: Brake;
   /**
    * Approvals must come from a physical mouse click: clicks synthesised by another
    * program (SendInput, UI Automation) are refused. Off only for accessibility tools.
@@ -200,6 +211,8 @@ export const DEFAULT_SETTINGS: Settings = {
   islandQuestions: true,
   holdMs: 1200,
   holdCriticalMs: 2400,
+  brake: "high",
+  brakeBypass: "critical",
   inputGuard: true,
   updateNotify: false,
   packageCheck: false,

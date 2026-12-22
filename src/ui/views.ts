@@ -693,7 +693,7 @@ function buildSession(actions: ViewActions): ViewHost {
 
       // Every step's text is in the key: an earlier one can change too (an answer
       // that turned out undelivered).
-      const next = `${s.steps.length}:${s.steps.map((st) => st.text).join("\u0001")}:${s.tools}:${s.approved}:${s.denied}:${s.subagents.size}:${s.usage?.at ?? 0}:${State.limits?.at ?? 0}:${s.changes[0]?.t ?? 0}:${[...openDiffs].join("|")}:${s.lastTurn ? turnLine(s.lastTurn) : ""}`;
+      const next = `${s.steps.length}:${s.steps.map((st) => st.text).join("\u0001")}:${s.tools}:${s.approved}:${s.denied}:${s.unasked}:${s.subagents.size}:${s.usage?.at ?? 0}:${State.limits?.at ?? 0}:${s.changes[0]?.t ?? 0}:${[...openDiffs].join("|")}:${s.lastTurn ? turnLine(s.lastTurn) : ""}`;
       if (next === key) return;
       key = next;
       turnSlot.replaceChildren(
@@ -725,6 +725,7 @@ function buildSession(actions: ViewActions): ViewHost {
         t("sd.allowed", { n: s.approved }),
         t("sd.denied", { n: s.denied }),
         s.automatic ? t("sd.auto", { n: s.automatic }) : null,
+        s.unasked ? t("sd.unasked", { n: s.unasked }) : null,
       ].filter(Boolean);
       meta.replaceChildren(
         h("span", { class: "detail-cwd", text: s.cwd || "—" }),
@@ -741,7 +742,7 @@ function buildSession(actions: ViewActions): ViewHost {
           .map((st) =>
             h(
               "li",
-              { title: st.title },
+              { title: st.title, class: st.level ? `lvl-${st.level}` : undefined },
               h("span", { class: "tl-time", text: clock(st.t) }),
               h("span", { class: "tl-text", text: st.text }),
             ),

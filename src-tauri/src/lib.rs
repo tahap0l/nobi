@@ -8,6 +8,7 @@ mod agenda;
 mod agent_hooks;
 mod assistant;
 mod audit;
+mod brake;
 mod buddy;
 #[cfg(test)]
 mod contract;
@@ -429,6 +430,14 @@ fn set_dnd(app: AppHandle, on: bool) {
         s.dnd = on;
         store(&app, s);
     }
+}
+
+/// The island was paused, or is on watch again: while it is paused the brake
+/// stops nothing, as there is nobody to ask (`brake`). Not a setting: a restart
+/// is on watch.
+#[tauri::command]
+fn island_paused(paused: bool) {
+    brake::set_paused(paused);
 }
 
 /// The focus timer's length, from the island's − / +. The island renders text
@@ -1561,6 +1570,7 @@ pub fn run() {
             save_settings,
             set_dnd,
             set_focus_minutes,
+            island_paused,
             quiet_state,
             set_collapsed,
             set_island_rect,
@@ -1837,6 +1847,7 @@ mod tests {
             "update_install" | "update_open" | "update_state" => ISLAND_AND_SETTINGS,
             "set_dnd"
             | "set_focus_minutes"
+            | "island_paused"
             | "buddy_tell"
             | "log_line"
             | "set_collapsed"

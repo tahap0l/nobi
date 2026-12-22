@@ -5,14 +5,15 @@ import assert from "node:assert/strict";
 
 const { startTurn, noteChange, summariseTurn, hasWork, MAX_TURN_FILES } = await import("../src/core/session-summary.ts");
 
-const counters = (tools = 0, approved = 0, denied = 0, automatic = 0) => ({ tools, approved, denied, automatic });
+const counters = (tools = 0, approved = 0, denied = 0, automatic = 0, unasked = 0) =>
+  ({ tools, approved, denied, automatic, unasked });
 
 test("counts only what happened since the turn began", () => {
-  const turn = startTurn(counters(10, 2, 1, 4), 1_000);
+  const turn = startTurn(counters(10, 2, 1, 4, 3), 1_000);
   noteChange(turn, "/p/a.ts", 5, 2);
   noteChange(turn, "/p/b.ts", 1, 0);
   noteChange(turn, "/p/a.ts", 3, 3);
-  assert.deepEqual(summariseTurn(turn, counters(17, 3, 1, 6), 61_000), {
+  assert.deepEqual(summariseTurn(turn, counters(17, 3, 1, 6, 8), 61_000), {
     ms: 60_000,
     files: 2,
     added: 9,
@@ -21,6 +22,7 @@ test("counts only what happened since the turn began", () => {
     approved: 1,
     denied: 0,
     automatic: 2,
+    unasked: 5,
   });
 });
 

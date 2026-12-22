@@ -745,6 +745,9 @@ fn the_lists_both_sides_keep_are_the_same() {
         Regex::new(r#""([a-z]+)""#).unwrap().captures_iter(&union[1]).map(|c| c[1].to_string()).collect();
     let rust_cues: BTreeSet<String> = crate::sounds::CUES.iter().map(|c| c.to_string()).collect();
     assert_eq!(cues, rust_cues, "sound.ts SOUNDS");
+    // Where the brake may stand, in the order the settings window shows.
+    let brake = strings(&ts_value(&read("src/core/settings-model.ts"), "BRAKE", &none));
+    assert_eq!(brake, settings::BRAKE, "settings-model.ts BRAKE");
     // The mascots.
     let mascots = object_keys(&ts_value(&read("src/core/mascot-theme.ts"), "MASCOT_THEMES", &none));
     let rust_mascots: BTreeSet<String> = settings::MASCOT_THEMES.iter().map(|m| m.to_string()).collect();

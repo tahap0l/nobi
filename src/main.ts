@@ -39,6 +39,8 @@ async function main() {
     // that does not say goes by the platform.
     State.holdApprovals = boot.holdApprovals ?? boot.platform !== "linux";
     State.hooks = boot.hooks ?? null;
+    // A page that loads anew is on watch, whatever the one before it was.
+    void Bridge.islandPaused(State.paused);
   }
   onLangChange(() => island.relocalize());
   await setLang(pickLang());

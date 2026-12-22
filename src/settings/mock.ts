@@ -1384,6 +1384,44 @@ function makeHistory(s: Settings, lang: Lang): MockEntry[] {
       ms: 0,
     },
   );
+  // What the brake did (brake.rs): a push auto mode would have made on its own,
+  // asked about and allowed; and one that ran where the user said never to ask.
+  const push = (extra: Partial<MockEntry> & Pick<MockEntry, "ts" | "id" | "decision" | "by">): MockEntry => ({
+    session: sessions[3],
+    project: "web-shop",
+    cwd: P.shop,
+    tool: "Bash",
+    kind: "command",
+    target: "git push --force-with-lease origin checkout",
+    level: "high",
+    labels: [ofRust("Zorla push: uzak geçmişi eziyor", "Force push: overwrites remote history", lang)],
+    categories: ["force_push"],
+    rule: "",
+    message: "",
+    ms: 0,
+    ...extra,
+  });
+  out.push(
+    push({ ts: ago(1, 12), id: "req-0128", decision: "allow", by: "user", ms: 6_300, stoppedIn: "auto" }),
+    push({
+      ts: ago(3, 40),
+      id: "req-0129",
+      decision: "deny",
+      by: "user",
+      ms: 9_100,
+      stoppedIn: "auto",
+      target: "git reset --hard origin/main",
+      labels: [
+        ofRust(
+          "Geri alınamaz git işlemi (yerel değişiklikler kaybolabilir)",
+          "Irreversible git operation (local changes may be lost)",
+          lang,
+        ),
+      ],
+      categories: ["git_destructive"],
+    }),
+    push({ ts: ago(28, 5), id: "req-0130", decision: "ran", by: "bypass" }),
+  );
   out.sort((x, y) => x.ts - y.ts);
   return out;
 }
@@ -1488,6 +1526,8 @@ function stats(all: HistoryEntry[], days: number, dayStarts?: number[]): AuditSt
     topLabels: [],
     days: rows,
     medianMs: 0,
+    stopped: 0,
+    ran: 0,
   };
   const projects = new Map<string, number>();
   const tools = new Map<string, number>();
@@ -1496,7 +1536,12 @@ function stats(all: HistoryEntry[], days: number, dayStarts?: number[]): AuditSt
   for (const e of all) {
     const idx = bucket(e.ts);
     if (idx < 0 || idx >= days) continue;
+    if (e.decision === "ran") {
+      s.ran++;
+      continue;
+    }
     s.total++;
+    if (e.stoppedIn) s.stopped++;
     if (e.decision === "allow") {
       s.allowed++;
       rows[idx].allow++;

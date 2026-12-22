@@ -31,6 +31,7 @@ pub mod packages;
 mod reach;
 #[cfg(test)]
 mod regression;
+mod remade;
 mod shell;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -4312,6 +4313,19 @@ pub fn packages_of(tool: &str, input: &Value) -> Option<packages::Wants> {
         _ => return None,
     };
     str_field(input, "command").map(|c| packages::wanted(c, dialect))
+}
+
+/// Whether deleting what is made again — installed packages, build output,
+/// caches, temporary files — is all that makes this request need a hold.
+pub fn only_remade(tool: &str, input: &Value, cwd: &str, off: &[String]) -> bool {
+    let dialect = match tool.to_ascii_lowercase().as_str() {
+        "bash" => shell::Dialect::Posix,
+        "powershell" => shell::Dialect::PowerShell,
+        _ => return false,
+    };
+    let (home, claude) = user_folders();
+    let off: Disabled = off.iter().cloned().collect();
+    str_field(input, "command").is_some_and(|c| remade::only_remade(c, dialect, cwd, &off, (&home, claude.as_deref())))
 }
 
 /// The user's home folder, or "" when unknown.

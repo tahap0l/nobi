@@ -241,12 +241,16 @@ export interface AuditEntry {
    * order. Absent when there were no findings, and in older entries.
    */
   categories?: string[];
-  decision: "allow" | "deny" | "none";
+  /** `ran`: no request — Claude Code ran it without asking anybody (brake.rs). */
+  decision: "allow" | "deny" | "none" | "ran";
   /**
    * user, hotkey, batch, rule, trusted, session, timeout, terminal, cursor,
-   * app, paused, busy, unseen, resolved or undelivered (pipe.rs).
+   * app, paused, busy, unseen, resolved or undelivered (pipe.rs); for what ran
+   * unasked: auto, bypass or listed.
    */
   by: string;
+  /** Asked only because of the brake or a rule: the mode it would have run in (auto, bypass, listed). */
+  stoppedIn?: string;
   rule: string;
   message: string;
   ms: number;
@@ -256,7 +260,7 @@ export interface AuditFilter {
   text?: string;
   /** Minimum level. */
   level?: "" | RiskLevel;
-  decision?: "" | "allow" | "deny" | "none";
+  decision?: "" | "allow" | "deny" | "none" | "ran";
   by?: string;
   project?: string;
   since?: number;
@@ -285,6 +289,10 @@ export interface AuditStats {
   topLabels: [string, number][];
   days: { date: string; allow: number; deny: number; none: number }[];
   medianMs: number;
+  /** Requests that came only because the brake or a rule asked for them. */
+  stopped: number;
+  /** HIGH and CRITICAL calls that ran with nobody asked; in none of the counts above. */
+  ran: number;
   /** A history file couldn't be read: the counts cover only what could be. */
   unreadable?: string;
 }
@@ -500,6 +508,8 @@ export const Bridge = {
   setDnd: (on: boolean) => call<void>("set_dnd", { on }),
   /** The island's focus length; the whole settings object is the settings window's alone. */
   setFocusMinutes: (minutes: number) => call<void>("set_focus_minutes", { minutes }),
+  /** Whether anybody is on watch: the brake stops nothing while the island is paused (brake.rs). */
+  islandPaused: (paused: boolean) => call<void>("island_paused", { paused }),
   quietState: () => call<QuietReason>("quiet_state"),
   /**
    * The user's own sound files (`sounds.rs`). `announce` (the settings window,

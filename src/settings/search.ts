@@ -116,6 +116,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   { tab: "prompts", title: "prompts.privacyTitle" },
 
   // Safety
+  { tab: "guvenlik", title: "guv.brakeTitle", desc: "guv.brakeDesc" },
   { tab: "guvenlik", title: "guv.ceilingTitle", desc: "guv.ceilingDesc" },
   {
     tab: "guvenlik",

@@ -21,6 +21,7 @@ commands.allow = [
   "boot",
   "set_dnd",
   "set_focus_minutes",
+  "island_paused",
   "buddy_tell",
   "quiet_state",
   "notify",

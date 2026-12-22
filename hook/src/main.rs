@@ -15,11 +15,16 @@
 //! * Only `PermissionRequest` waits for an answer, because approving from the
 //!   island is the whole point. No answer means empty stdout, and Claude Code
 //!   asks in the terminal exactly as if Nobi were not installed.
-//! * The one exception is the Code tab of the Claude desktop app, which shows
+//! * One exception is the Code tab of the Claude desktop app, which shows
 //!   its own permission dialog and never runs `PermissionRequest` hooks. There a
 //!   `PreToolUse` for a tool that would ask (see `desktop_gate`) is relayed as a
 //!   permission request and answered with a `PreToolUse` decision. Same budget,
 //!   same silence when nobody answers: the app's own dialog then appears.
+//! * The other is a word, not an answer. Claude Code runs much without asking
+//!   (auto mode, its allow list), so before every other call the relay gives the
+//!   app a moment (`CHECK_BUDGET`) to say that this one is to be asked about: the
+//!   brake (`brake.rs` in the app). It only ever adds a question. Nobi closed,
+//!   the brake off, or no word in time, and the call goes on as it would have.
 //! * Cursor is the one host that needs words instead of silence: its permission
 //!   hooks are installed fail-closed (a crashed relay must not let a command
 //!   through), so an empty answer would block the tool. Whenever Nobi gives
@@ -42,6 +47,13 @@ use std::time::Duration;
 const FIRE_AND_FORGET_BUDGET: Duration = Duration::from_secs(2);
 /// How long a permission prompt may stay on screen before the terminal takes over.
 const DECISION_BUDGET: Duration = Duration::from_secs(110);
+/// How long the app gets for its first word on a call Claude Code is about to
+/// run (`check`). It takes a few milliseconds; this is for a busy computer.
+const CHECK_BUDGET: Duration = Duration::from_secs(3);
+/// The most an app that asks for longer gets: it is looking a package up.
+const CHECK_LONGEST: Duration = Duration::from_secs(8);
+/// Set on a `PreToolUse` whose sender waits for that word.
+const CHECK_FLAG: &str = "nobi_check";
 
 /// Fields that are pointless to forward and can be enormous (a whole file read,
 /// a full command output). The island never shows them.
@@ -141,6 +153,15 @@ fn main() {
 
     // The worker owns every blocking call. If it overruns the budget we simply
     // stop listening and exit: the process dying takes the connection with it.
+    if to_check(&provider, &event, gated) {
+        let (tx, rx) = mpsc::channel::<String>();
+        std::thread::spawn(move || {
+            if let Some(pipe) = os::connect() {
+                converse(pipe, &payload, |line| tx.send(line).is_ok());
+            }
+        });
+        finish(check(&rx, std::time::Instant::now()));
+    }
     let (tx, rx) = mpsc::channel::<Option<String>>();
     std::thread::spawn(move || {
         let _ = tx.send(talk(&payload, waits_for_answer));
@@ -373,6 +394,7 @@ const MAX_MESSAGE: usize = 2_000;
 const DEFAULT_DENY: &str = "Denied through Nobi. · Nobi üzerinden reddedildi.";
 const STOPPED: &str = "Stopped by Nobi. · Nobi durdurdu.";
 const APPROVED: &str = "Approved in Nobi. · Nobi'de onaylandı.";
+const DEFAULT_ASK: &str = "Nobi wants you to look at this first. · Nobi önce senin bakmanı istiyor.";
 
 /// The documented PermissionRequest output, built from what the app answered.
 ///
@@ -466,6 +488,61 @@ fn pre_tool_use_json(answer: &str) -> Option<String> {
     Some(out.to_string())
 }
 
+/// Whether the app is asked about a call before it runs: every `PreToolUse` of
+/// Claude Code that is not a request already. Codex has no way to ask from there
+/// and Cursor asks about every command; the other agents are only shown.
+fn to_check(provider: &str, event: &str, gated: bool) -> bool {
+    provider == "claude" && event == "PreToolUse" && !gated
+}
+
+/// What the app says about a call that is about to run, made into Claude Code's
+/// words; None lets it go on as it would have, asked about or not.
+///
+/// * `ask`: Claude Code is to ask, whatever its mode. It then runs its
+///   `PermissionRequest` hooks, so the island gets the card, and shows its own
+///   prompt when nobody answers there.
+/// * `deny`: a rule of the user's.
+/// * `wait`: the app needs `ms` more to find out.
+/// * `hold`: the island asks on this very connection, for the Claude desktop app,
+///   which never runs `PermissionRequest` hooks. An allow then lets the call go
+///   on; no answer, or an app gone meanwhile, leaves the app to ask.
+/// * anything else: go on.
+fn check(rx: &mpsc::Receiver<String>, started: std::time::Instant) -> Option<String> {
+    let mut patience = CHECK_BUDGET;
+    let mut unanswered = None;
+    // A word, one after more time, one after the hold: there is never a fifth.
+    for _ in 0..4 {
+        let Ok(line) = rx.recv_timeout(patience) else { break };
+        let word = serde_json::from_str::<serde_json::Value>(&line).ok()?;
+        match word.get("behavior").and_then(|v| v.as_str()).unwrap_or_default() {
+            "ask" => return Some(ask_json(&word)),
+            "deny" => return pre_tool_use_json(&line),
+            "wait" => {
+                let ms = word.get("ms").and_then(serde_json::Value::as_u64).unwrap_or(0);
+                patience = Duration::from_millis(ms).min(CHECK_LONGEST);
+            }
+            "hold" => {
+                patience = DECISION_BUDGET.saturating_sub(started.elapsed());
+                unanswered = Some(ask_json(&word));
+            }
+            _ => return None,
+        }
+    }
+    unanswered
+}
+
+/// The `PreToolUse` output that has Claude Code ask, with the reason it shows.
+fn ask_json(word: &serde_json::Value) -> String {
+    serde_json::json!({
+        "hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": "ask",
+            "permissionDecisionReason": clean_message(word.get("message"), DEFAULT_ASK)
+        }
+    })
+    .to_string()
+}
+
 /// The `CLAUDE_CODE_ENTRYPOINT` of the Code tab in the Claude desktop app.
 const DESKTOP_ENTRYPOINT: &str = "claude-desktop";
 
@@ -498,8 +575,9 @@ fn desktop_gate(entrypoint: &str, tool: &str, mode: &str) -> bool {
         // asks or uses its classifier for commands. Held on the island, such a
         // call would wait for an Allow that changes nothing. Claude's questions
         // and the plan itself still come (`interactive_tool`).
-        // bypassPermissions, dontAsk, auto and anything newer: the user chose not
-        // to be asked, so Nobi does not ask either.
+        // bypassPermissions, dontAsk, auto and anything newer: the app would not
+        // ask, so neither does this. What must not run unseen is the brake's
+        // (`check`).
         _ => false,
     }
 }
@@ -1018,7 +1096,14 @@ fn prepare(
         map.insert("nobi_via".into(), serde_json::Value::String("PreToolUse".into()));
     }
 
-    let limit = if event == "PermissionRequest" { MAX_APPROVAL_FIELD_LEN } else { MAX_FIELD_LEN };
+    // The brake has to see all of what would run, as an approval does.
+    let checked = to_check(provider, &event, gated);
+    if checked {
+        map.insert(CHECK_FLAG.into(), serde_json::Value::Bool(true));
+    }
+
+    let whole = event == "PermissionRequest" || checked;
+    let limit = if whole { MAX_APPROVAL_FIELD_LEN } else { MAX_FIELD_LEN };
     if truncate_strings(&mut payload, limit) {
         flag_cut(&mut payload);
     }
@@ -1598,36 +1683,59 @@ fn talk(payload: &str, waits_for_answer: bool) -> Option<String> {
 /// `talk` over a connection already open, whatever it runs on: sends the line
 /// and, when asked to, reads the app's one-line answer.
 fn talk_on(mut pipe: impl Read + Write, payload: &str, waits_for_answer: bool) -> Option<String> {
-    if pipe.write_all(payload.as_bytes()).is_err() {
+    if !waits_for_answer {
+        if pipe.write_all(payload.as_bytes()).is_ok() {
+            let _ = pipe.flush();
+        }
         return None;
+    }
+    let mut answer = None;
+    converse(pipe, payload, |line| {
+        answer = Some(line);
+        false
+    });
+    answer
+}
+
+/// Sends the line and hands each line the app sends back to `say`, until it has
+/// heard enough (false) or the app hangs up.
+fn converse(mut pipe: impl Read + Write, payload: &str, mut say: impl FnMut(String) -> bool) {
+    if pipe.write_all(payload.as_bytes()).is_err() {
+        return;
     }
     let _ = pipe.flush();
-
-    if !waits_for_answer {
-        return None;
-    }
 
     // Only read from here on, and never shut the sending half: the app watches
     // the connection while the card waits, and end-of-file there means we are
     // gone — the agent stopped waiting — so the card leaves the island.
-    // The answer is one line. An answer to a question or a plan echoes the tool's
-    // input and can be long, so each chunk is searched once, not the whole buffer.
+    // An answer to a question or a plan echoes the tool's input and can be long,
+    // so each chunk is searched once, not the whole buffer.
     let mut buf = Vec::new();
     let mut chunk = [0u8; 8192];
+    let line = |buf: &mut Vec<u8>| {
+        let text = String::from_utf8_lossy(buf).trim().to_string();
+        buf.clear();
+        (!text.is_empty()).then_some(text)
+    };
     loop {
-        match pipe.read(&mut chunk) {
+        let n = match pipe.read(&mut chunk) {
             Ok(0) | Err(_) => break,
-            Ok(n) => {
-                if let Some(end) = chunk[..n].iter().position(|&b| b == b'\n') {
-                    buf.extend_from_slice(&chunk[..end]);
-                    break;
-                }
-                buf.extend_from_slice(&chunk[..n]);
+            Ok(n) => n,
+        };
+        let mut rest = &chunk[..n];
+        while let Some(end) = rest.iter().position(|&b| b == b'\n') {
+            buf.extend_from_slice(&rest[..end]);
+            rest = &rest[end + 1..];
+            if line(&mut buf).is_some_and(|text| !say(text)) {
+                return;
             }
         }
+        buf.extend_from_slice(rest);
     }
-    let answer = String::from_utf8_lossy(&buf).trim().to_string();
-    (!answer.is_empty()).then_some(answer)
+    // An answer the app sent without its newline before it hung up.
+    if let Some(text) = line(&mut buf) {
+        say(text);
+    }
 }
 
 /// The app's rules for a line from the relay (`read_frame` in
@@ -1700,6 +1808,115 @@ mod tests {
         let plain = parsed(r#"{"behavior":"deny","message":"Use the script","interrupt":false,"stop":false}"#);
         assert_eq!(plain["hookSpecificOutput"]["decision"]["interrupt"], false);
         assert!(plain.get("continue").is_none());
+    }
+
+    /// What `check` makes of the lines the app sends, one after the other.
+    fn checked(lines: &[&str]) -> Option<serde_json::Value> {
+        let (tx, rx) = mpsc::channel();
+        for line in lines {
+            tx.send(line.to_string()).unwrap();
+        }
+        drop(tx);
+        check(&rx, std::time::Instant::now()).map(|out| serde_json::from_str(&out).unwrap())
+    }
+
+    #[test]
+    fn a_call_the_brake_stops_is_one_claude_code_asks_about() {
+        let out = checked(&[r#"{"behavior":"ask","message":"Nobi: HIGH · Force push"}"#]).unwrap();
+        assert_eq!(
+            out,
+            serde_json::json!({ "hookSpecificOutput": {
+                "hookEventName": "PreToolUse",
+                "permissionDecision": "ask",
+                "permissionDecisionReason": "Nobi: HIGH · Force push"
+            }})
+        );
+        // No reason given: Claude Code still gets one to show.
+        let bare = checked(&[r#"{"behavior":"ask"}"#]).unwrap();
+        assert_eq!(bare["hookSpecificOutput"]["permissionDecisionReason"], DEFAULT_ASK);
+        // A rule of the user's denies, and may stop Claude, as on a request.
+        let deny = checked(&[r#"{"behavior":"deny","message":"Not here","stop":false}"#]).unwrap();
+        assert_eq!(deny["hookSpecificOutput"]["permissionDecision"], "deny");
+        assert_eq!(deny["hookSpecificOutput"]["permissionDecisionReason"], "Not here");
+    }
+
+    #[test]
+    fn a_call_goes_on_as_it_would_have_unless_the_app_says_otherwise() {
+        // No app, an app that hangs up, a go-ahead, a word nobody knows, and
+        // no word at all: nothing on stdout, so Claude Code's mode decides.
+        // Never an "allow", which would skip the mode's own check.
+        for lines in [&[][..], &["{}"], &[r#"{"behavior":"allow"}"#], &[r#"{"behavior":"later"}"#], &["garbage"]] {
+            assert_eq!(checked(lines), None, "{lines:?}");
+        }
+        // More time, then a word; more time, and then nothing.
+        let wait = r#"{"behavior":"wait","ms":50}"#;
+        assert!(checked(&[wait, r#"{"behavior":"ask"}"#]).is_some());
+        assert_eq!(checked(&[wait, "{}"]), None);
+        assert_eq!(checked(&[wait]), None);
+    }
+
+    #[test]
+    fn a_call_the_island_holds_is_asked_about_when_nobody_answers() {
+        let hold = r#"{"behavior":"hold","message":"Nobi: CRITICAL"}"#;
+        // Allowed on the island: it goes on, and the mode's own check with it.
+        assert_eq!(checked(&[hold, r#"{"behavior":"allow"}"#]), None);
+        let denied = checked(&[hold, r#"{"behavior":"deny","message":"No"}"#]).unwrap();
+        assert_eq!(denied["hookSpecificOutput"]["permissionDecision"], "deny");
+        // Nobody answered, or Nobi went away meanwhile: the app asks itself.
+        let asked = checked(&[hold]).unwrap();
+        assert_eq!(asked["hookSpecificOutput"]["permissionDecision"], "ask");
+        assert_eq!(asked["hookSpecificOutput"]["permissionDecisionReason"], "Nobi: CRITICAL");
+    }
+
+    #[test]
+    fn an_app_that_says_nothing_costs_a_moment_and_no_more() {
+        let (tx, rx) = mpsc::channel::<String>();
+        let started = std::time::Instant::now();
+        assert_eq!(check(&rx, started), None);
+        assert!(started.elapsed() < CHECK_BUDGET + Duration::from_secs(2));
+        // An app that asks for an hour gets the longest there is.
+        tx.send(r#"{"behavior":"wait","ms":3600000}"#.into()).unwrap();
+        assert!(CHECK_LONGEST + CHECK_BUDGET < Duration::from_secs(15));
+        drop(tx);
+        assert_eq!(check(&rx, std::time::Instant::now()), None);
+    }
+
+    #[test]
+    fn every_call_of_claude_code_is_checked_whole() {
+        let long = "x".repeat(MAX_FIELD_LEN * 3);
+        let call = |tool: &str, input: serde_json::Value| {
+            serde_json::json!({
+                "hook_event_name": "PreToolUse", "session_id": "s", "cwd": "/w", "permission_mode": "auto",
+                "tool_name": tool, "tool_input": input, "tool_use_id": "t1", "nobi_check": "forged"
+            })
+        };
+        // The dangerous half of a command may be past the cut of an event that
+        // is only shown: the app gets as much of it as of a permission request.
+        let (sent, event) = through_the_app(&call("Bash", serde_json::json!({ "command": long })), "claude");
+        assert_eq!((event.as_str(), &sent[CHECK_FLAG]), ("PreToolUse", &serde_json::Value::Bool(true)));
+        assert_eq!(sent["tool_input"]["command"].as_str().unwrap().len(), long.len());
+        assert!(sent.get(TRUNCATED_FLAG).is_none());
+        assert!(to_check("claude", "PreToolUse", false));
+        // A call that is a request already waits for its answer instead, and no
+        // other agent is held up for a word it could not use.
+        assert!(!to_check("claude", "PreToolUse", true));
+        assert!(!to_check("claude", "PostToolUse", false));
+        for provider in ["codex", "cursor", "gemini", "qwen", "agent:aider"] {
+            assert!(!to_check(provider, "PreToolUse", false), "{provider}");
+            let (sent, _) = through_the_app(&call("Bash", serde_json::json!({ "command": "ls" })), provider);
+            assert!(sent.get(CHECK_FLAG).is_none(), "{provider}");
+        }
+    }
+
+    #[test]
+    fn the_app_may_say_more_than_one_thing() {
+        let mut app = answers(&[b"{\"behavior\":\"wait\"}\n{\"beh", b"avior\":\"ask\"}\n", b"last"]);
+        let mut heard = Vec::new();
+        converse(&mut app, "event\n", |line| {
+            heard.push(line);
+            true
+        });
+        assert_eq!(heard, [r#"{"behavior":"wait"}"#, r#"{"behavior":"ask"}"#, "last"]);
     }
 
     #[test]
@@ -2488,7 +2705,7 @@ mod tests {
     #[test]
     fn display_only_events_are_still_capped() {
         let raw = serde_json::json!({
-            "hook_event_name": "PreToolUse",
+            "hook_event_name": "PostToolUse",
             "cwd": "C:/work",
             "tool_input": { "command": "y".repeat(5000) },
         })

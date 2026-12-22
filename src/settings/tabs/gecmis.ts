@@ -12,9 +12,9 @@ import { api, errText, type CsvSeparator, type HistoryEntry, type HistoryPage } 
 import { SERIES, dailyChart, dailyTable, legend, rankList, riskBar } from "../charts";
 import { BY_KEYS, byLabel, cache, decisionLabel, findingLabel, findingLabels, loadCategories } from "../data";
 import { countedFrom, localDayStarts } from "../days";
-import { t, type MsgKey } from "../i18n";
+import { t, tn, type MsgKey } from "../i18n";
 import { icon } from "../icons";
-import { announce, currentTab, devParam, rerender, type Tab } from "../nav";
+import { announce, currentTab, devParam, go, rerender, type Tab } from "../nav";
 import { settings, update } from "../store";
 import { kindLabel } from "../tester";
 import {
@@ -65,7 +65,7 @@ const st = {
   filter: {
     text: "",
     level: "" as "" | RiskLevel,
-    decision: "" as "" | "allow" | "deny" | "none",
+    decision: "" as "" | "allow" | "deny" | "none" | "ran",
     by: "",
     project: "",
   },
@@ -240,7 +240,7 @@ function fullWhen(ts: number): string {
 }
 
 function decisionChip(d: string): HTMLElement {
-  const s = SERIES.find((x) => x.key === d);
+  const s = SERIES.find((x) => x.key === d) ?? (d === "ran" ? { color: "#d9a14c" } : null);
   return h(
     "span",
     { class: `dec dec-${d}` },
@@ -384,6 +384,7 @@ function openDetail(index: number) {
   fact(t("hist.f.tool"), e.tool, true);
   fact(t("hist.f.kind"), kindLabel(e.kind));
   fact(t("hist.f.by"), byLabel(e.by));
+  fact(t("hist.f.brake"), e.stoppedIn ? byLabel(e.stoppedIn) : null);
   fact(t("hist.f.rule"), e.rule, true);
   // With no answer delivered (timed out, handed to the terminal, too large,
   // undelivered…) Claude was told nothing: the text is Nobi's note on why.
@@ -517,6 +518,39 @@ function kpis(s: AuditStats | null): HTMLElement {
   );
 }
 
+/** What the brake did, and what ran with nobody asked; nothing when there is neither. */
+function brakeLine(s: AuditStats | null): HTMLElement | null {
+  if (!s || !(s.stopped || s.ran)) return null;
+  return notice(
+    s.ran ? "warn" : "info",
+    h("span", {
+      text: [
+        s.stopped ? tn(s.stopped, "hist.brake.stoppedOne", "hist.brake.stoppedOther") : "",
+        s.ran ? tn(s.ran, "hist.brake.ranOne", "hist.brake.ranOther") : "",
+      ]
+        .filter(Boolean)
+        .join(" "),
+    }),
+    s.ran
+      ? h(
+          "span",
+          { class: "notice-actions" },
+          button(t("hist.brake.show"), {
+            kind: "subtle",
+            small: true,
+            fk: "hist:ran",
+            onClick: () => {
+              st.filter.decision = "ran";
+              st.offset = 0;
+              void loadPage();
+            },
+          }),
+          button(t("hist.brake.set"), { kind: "subtle", small: true, fk: "hist:brake", onClick: () => go("guvenlik") }),
+        )
+      : null,
+  );
+}
+
 function statsSection(): HTMLElement {
   const s = st.stats;
   const chartHost = h("div", { class: "chart-host" });
@@ -536,6 +570,7 @@ function statsSection(): HTMLElement {
     "div",
     { class: "hist-live" },
     kpis(s),
+    brakeLine(s),
     card(
       { title: t("hist.daily"), icon: "chart", actions: hasData ? [legend(), tableToggle] : [] },
       !s
@@ -615,6 +650,7 @@ function filterBar(): HTMLElement {
           ["allow", decisionLabel("allow")],
           ["deny", decisionLabel("deny")],
           ["none", decisionLabel("none")],
+          ["ran", decisionLabel("ran")],
         ] as const,
         f.decision,
         (v) => ((f.decision = v), refilter()),

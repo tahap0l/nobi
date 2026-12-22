@@ -5154,6 +5154,18 @@ pub fn wipes(pipes: &[Pipeline], cwd: &str) -> Vec<(String, String)> {
     out
 }
 
+/// `wipes`, a command at a time: its words, and all it deletes.
+pub fn removals(pipes: &[Pipeline], cwd: &str) -> Vec<(Vec<String>, Vec<String>)> {
+    let mut out = Vec::new();
+    walk(pipes, cwd, |dir, s, cmd, prev, _| {
+        let targets = cmd.map(|cmd| wiped(&cmd, prev)).unwrap_or_default();
+        if !targets.is_empty() {
+            out.push((s.words.clone(), targets.iter().map(|t| resolve(dir, t)).collect()));
+        }
+    });
+    out
+}
+
 /// A `find` that removes what it finds (`-delete`, `-exec rm …`).
 pub struct Sweep {
     /// The folders it starts from, as written and made absolute.

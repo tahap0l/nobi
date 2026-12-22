@@ -13,6 +13,10 @@
 // one the agent stopped waiting for, and an answer the relay was no longer there
 // to receive.
 //
+// A `PreToolUse` of Claude Code waits as well, for one word: whether the call it
+// is about to run is one to ask about (`check`, `brake.rs`). That word is worked
+// out here, without a person, and the relay goes on without it soon enough.
+//
 // Claude Code is never blocked by us. Three things guarantee it:
 //   * nobi-hook exits cleanly if we are closed, and gives up on connecting
 //     within 300 ms when we are there but take nothing: a busy pipe on
@@ -46,6 +50,7 @@ use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::sync::{mpsc, Semaphore};
 
 use crate::audit::{self, Entry, Log};
+use crate::brake::{self, Word};
 use crate::i18n::{both, fill, pick, say, told, Both};
 use crate::inputguard;
 use crate::island::WINDOW_LABEL;
@@ -365,7 +370,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         return;
     }
 
-    let event = str_of(&payload, "hook_event_name").to_string();
+    let mut event = str_of(&payload, "hook_event_name").to_string();
     if event == PING_EVENT {
         let nonce = str_of(&payload, "nonce").to_string();
         *app.state::<Health>().ping.lock().unwrap() = Some(nonce);
@@ -380,12 +385,27 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     let settings = app.state::<Shared>().settings.lock().unwrap().clone();
     payload["nobi_quiet"] = json!(crate::quiet::reason(&settings));
 
+    if matches!(event.as_str(), "Stop" | "StopFailure" | "SessionEnd") {
+        for call in brake::left_alone(str_of(&payload, "session_id")) {
+            nobody_to_ask(&app, &settings, call, str_of(&payload, "cwd"));
+        }
+    }
     if event == "SessionEnd" {
         app.state::<SessionGrants>().forget_session(str_of(&payload, "session_id"));
+        brake::forget_session(str_of(&payload, "session_id"));
+    }
+    if event == "PreToolUse" && payload.get(CHECK).and_then(Value::as_bool) == Some(true) {
+        if !check(&app, &settings, &mut pipe, &mut payload).await {
+            pipe.close().await;
+            return;
+        }
+        // The island asks, on this connection.
+        event = str_of(&payload, "hook_event_name").to_string();
     }
     if event != "PermissionRequest" {
         if matches!(event.as_str(), "PostToolUse" | "PostToolUseFailure") {
             crate::mcp::ran(str_of(&payload, "session_id"), str_of(&payload, "tool_name"));
+            ran_unasked(&app, &settings, &mut payload);
         }
         let starts = (event == "SessionStart" && !off(&settings, crate::mcp::CHANGED)).then(|| {
             let of = |key: &str| str_of(&payload, key).to_string();
@@ -414,6 +434,8 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     let truncated = payload.get("nobi_truncated").and_then(Value::as_bool).unwrap_or(false);
 
     let interactive = interactive_kind(&tool);
+    // Whether it is asked at all because of the brake.
+    let stopped = brake::asked(&session, &tool, &input);
     // What the registries say about the packages it installs, before anything
     // could let it through: a cut command may hide one, so it goes unasked.
     let arrived = Instant::now();
@@ -439,26 +461,15 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     if interactive.is_some() {
         user_only(&mut eval);
     }
+    if let Some(why) = stopped.and_then(brake::note) {
+        eval.note = Some(eval.note.map_or_else(|| why.to_string(), |note| format!("{why} {note}")));
+    }
     let kind = interactive.unwrap_or("permission");
-    let a = &eval.assessment;
     let id = next_id();
     let started = audit::now_ms();
-    let mut entry = Entry {
-        ts: started,
-        id: id.clone(),
-        session: session.clone(),
-        project: folder_name(&cwd),
-        cwd: cwd.clone(),
-        tool: tool.clone(),
-        kind: serde_json::to_value(a.kind).ok().and_then(|v| v.as_str().map(String::from)).unwrap_or_default(),
-        target: a.target.clone(),
-        level: serde_json::to_value(a.level).ok().and_then(|v| v.as_str().map(String::from)).unwrap_or_default(),
-        engine_level: audit::engine_level(eval.engine_level, a.level),
-        labels: a.findings.iter().map(|f| f.label.to_string()).collect(),
-        categories: a.findings.iter().map(|f| f.category.to_string()).collect(),
-        rule: eval.rule.clone().unwrap_or_default(),
-        ..Entry::default()
-    };
+    let mut entry = entry_of(&id, started, &session, &cwd, &tool, &eval);
+    entry.stopped_in = stopped.map(|mode| mode.word().to_string()).unwrap_or_default();
+    let a = &eval.assessment;
     log::line(format!("PermissionRequest id={id} tool={tool} risk={:?} outcome={:?}", a.level, eval.outcome));
 
     // Where the request goes when nobody here decides it: the terminal, or the
@@ -489,38 +500,11 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
 
     // A rule, a trusted project or a session grant decided: answer now.
     if eval.outcome != Outcome::Ask {
-        let (reply, decision, message) = rule_answer(eval.outcome, eval.message.as_deref());
-        let delivered = deliver(&mut pipe, &reply).await;
-        pipe.close().await;
-
-        entry.message = message;
-        if !delivered {
-            log::line(format!("id={id} {decision} by rule could not be delivered: the relay was gone"));
-            undelivered(&mut entry, decision, &agent);
-            record(&app, &settings, entry);
-            return;
-        }
-        entry.decision = decision.into();
-        entry.by = eval.by.unwrap_or("rule").into();
-        if eval.outcome == Outcome::Allow {
+        let allowed = eval.outcome == Outcome::Allow;
+        if decided(&app, &settings, &mut pipe, &eval, entry, &agent).await && allowed {
             crate::mcp::remember(server);
         }
-        record(&app, &settings, entry);
-        let _ = app.emit_to(
-            WINDOW_LABEL,
-            "auto-decision",
-            AutoDecision {
-                session_id: &session,
-                cwd: &cwd,
-                tool: &tool,
-                target: &a.target,
-                level: a.level,
-                outcome: eval.outcome,
-                by: eval.by,
-                rule: eval.rule.as_deref(),
-                note: eval.note.as_deref(),
-            },
-        );
+        pipe.close().await;
         return;
     }
 
@@ -635,6 +619,235 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     record(&app, &settings, entry);
 }
 
+/// What the history starts from for a request, or a call, `eval` judged.
+fn entry_of(id: &str, ts: u64, session: &str, cwd: &str, tool: &str, eval: &rules::Evaluation) -> Entry {
+    let a = &eval.assessment;
+    Entry {
+        ts,
+        id: id.into(),
+        session: session.into(),
+        project: folder_name(cwd),
+        cwd: cwd.into(),
+        tool: tool.into(),
+        kind: word_of(&a.kind),
+        target: a.target.clone(),
+        level: word_of(&a.level),
+        engine_level: audit::engine_level(eval.engine_level, a.level),
+        labels: a.findings.iter().map(|f| f.label.to_string()).collect(),
+        categories: a.findings.iter().map(|f| f.category.to_string()).collect(),
+        rule: eval.rule.clone().unwrap_or_default(),
+        ..Entry::default()
+    }
+}
+
+/// A kind or a level as it is written: "command", "high".
+fn word_of(value: &impl Serialize) -> String {
+    serde_json::to_value(value).ok().and_then(|v| v.as_str().map(String::from)).unwrap_or_default()
+}
+
+/// Answers with what a rule, a trusted project or a session grant decided, and
+/// tells the history and the island. False when the relay was no longer there.
+async fn decided<C: Conn>(
+    app: &AppHandle,
+    settings: &crate::settings::Settings,
+    pipe: &mut C,
+    eval: &rules::Evaluation,
+    mut entry: Entry,
+    agent: &str,
+) -> bool {
+    let (reply, decision, message) = rule_answer(eval.outcome, eval.message.as_deref());
+    let delivered = deliver(pipe, &reply).await;
+    entry.message = message;
+    if !delivered {
+        log::line(format!("id={} {decision} by rule could not be delivered: the relay was gone", entry.id));
+        undelivered(&mut entry, decision, agent);
+        record(app, settings, entry);
+        return false;
+    }
+    entry.decision = decision.into();
+    entry.by = eval.by.unwrap_or("rule").into();
+    let news = AutoDecision {
+        session_id: &entry.session,
+        cwd: &entry.cwd,
+        tool: &entry.tool,
+        target: &eval.assessment.target,
+        level: eval.assessment.level,
+        outcome: eval.outcome,
+        by: eval.by,
+        rule: eval.rule.as_deref(),
+        note: eval.note.as_deref(),
+    };
+    let _ = app.emit_to(WINDOW_LABEL, "auto-decision", news);
+    record(app, settings, entry);
+    true
+}
+
+// ── The brake ─────────────────────────────────────────────────────────────────
+
+/// Set by the relay on a `PreToolUse` it waits for a word on (`CHECK_FLAG` in
+/// hook/src/main.rs).
+const CHECK: &str = "nobi_check";
+/// How much more time the relay is asked for when something has to be looked up:
+/// longer than `packages` and `mcp` take at most, together.
+const LOOK_UP: Duration = Duration::from_secs(6);
+/// Longest text of a call the island is sent: it names the step, no more.
+const STEP_TEXT: usize = 2_000;
+
+/// The brake's word on a call Claude Code is about to run (`brake.rs`), said to
+/// the relay that waits for it. True when the island is to ask on this very
+/// connection — in the Claude desktop app, which never runs `PermissionRequest`
+/// hooks — and `payload` is that request then.
+async fn check<C: Conn>(
+    app: &AppHandle,
+    settings: &crate::settings::Settings,
+    pipe: &mut C,
+    payload: &mut Value,
+) -> bool {
+    let of = |key: &str| str_of(payload, key).to_string();
+    let (tool, cwd, session, call) = (of("tool_name"), of("cwd"), of("session_id"), of("tool_use_id"));
+    let mode = brake::Mode::of(str_of(payload, "permission_mode"));
+    let input = payload.get("tool_input").cloned().unwrap_or(Value::Null);
+    let to_island = |payload: &mut Value, level: Option<Level>| {
+        clip(payload, STEP_TEXT);
+        if let Some(level) = level {
+            payload["nobi_level"] = json!(level);
+        }
+        let _ = app.emit_to(WINDOW_LABEL, "hook", payload.clone());
+    };
+    if brake::paused() {
+        deliver(pipe, &json!({})).await;
+        to_island(payload, None);
+        return false;
+    }
+    // What a file is given may be cut for its length, and says little about the
+    // risk of writing it. A command that was cut may hide anything.
+    let writes = matches!(tool.as_str(), "Write" | "Edit" | "MultiEdit" | "NotebookEdit");
+    let truncated = !writes && payload.get("nobi_truncated").and_then(Value::as_bool).unwrap_or(false);
+
+    let packages = settings.package_check
+        && !truncated
+        && crate::risk::packages_of(&tool, &input).is_some_and(|w| !w.packages.is_empty());
+    let server = tool.starts_with("mcp__") && !off(settings, crate::mcp::CHANGED);
+    let mut learned = Vec::new();
+    if packages || server {
+        let ms = u64::try_from(LOOK_UP.as_millis()).unwrap_or_default();
+        deliver(pipe, &json!({ "behavior": "wait", "ms": ms })).await;
+        if packages {
+            learned = crate::packages::look(&tool, &input, &cwd).await;
+        } else {
+            learned = crate::mcp::look(&tool, &cwd, str_of(payload, "agent_name")).await.findings;
+        }
+    }
+    let req = rules::Request { tool: &tool, input: &input, cwd: &cwd, session: &session, truncated };
+    let eval = rules::evaluate_with(&req, &learned, settings, &app.state::<SessionGrants>());
+    let serious = brake::serious(&req, &eval, settings);
+    let word = brake::word(&req, &eval, serious, settings, mode);
+    let level = eval.assessment.level;
+    let (stops, asks_here) = (matches!(word, Word::Ask(_)), str_of(payload, "entrypoint") == DESKTOP);
+    let delivered = match &word {
+        Word::Go => deliver(pipe, &json!({})).await,
+        Word::Ask(why) => {
+            let behavior = if asks_here { "hold" } else { "ask" };
+            deliver(pipe, &json!({ "behavior": behavior, "message": why })).await
+        }
+        // Said below, with the history.
+        Word::Deny => true,
+    };
+    if stops {
+        log::line(format!("PreToolUse tool={tool} risk={level:?} mode={}: asked about", mode.word()));
+        if !delivered {
+            log::line("…but the relay was gone: the call went on unasked");
+        }
+    }
+    brake::starts(&call, &req, &eval, mode, (serious, stops && delivered));
+    to_island(payload, serious.then_some(level));
+    if word == Word::Deny {
+        let entry = entry_of(&next_id(), audit::now_ms(), &session, &cwd, &tool, &eval);
+        decided(app, settings, pipe, &eval, entry, "").await;
+        // Nothing will come of it.
+        let _ = brake::over(&session, &call);
+        return false;
+    }
+    if stops && delivered && asks_here {
+        payload["hook_event_name"] = json!("PermissionRequest");
+        payload["nobi_via"] = json!("PreToolUse");
+        payload["tool_input"] = input;
+        return true;
+    }
+    false
+}
+
+/// `CLAUDE_CODE_ENTRYPOINT` in the Code tab of the Claude desktop app.
+const DESKTOP: &str = "claude-desktop";
+
+/// Cuts every text in `value` to `limit` characters.
+fn clip(value: &mut Value, limit: usize) {
+    match value {
+        Value::String(text) => {
+            if let Some((end, _)) = text.char_indices().nth(limit) {
+                text.truncate(end);
+                text.push('…');
+            }
+        }
+        Value::Array(items) => items.iter_mut().for_each(|item| clip(item, limit)),
+        Value::Object(fields) => fields.values_mut().for_each(|field| clip(field, limit)),
+        _ => {}
+    }
+}
+
+/// A call is over: when nobody was asked about it, the island counts it, and one
+/// that would have taken a hold goes in the history. Only where Claude Code's
+/// requests come to Nobi at all; elsewhere nobody here knows who was asked.
+fn ran_unasked(app: &AppHandle, settings: &crate::settings::Settings, payload: &mut Value) {
+    let (session, cwd) = (str_of(payload, "session_id").to_string(), str_of(payload, "cwd").to_string());
+    let Some(call) = brake::over(&session, str_of(payload, "tool_use_id")) else { return };
+    if !settings.hook_events.iter().any(|e| e == "PermissionRequest") {
+        return;
+    }
+    payload["nobi_unasked"] = brake::told(&call);
+    if !call.serious {
+        return;
+    }
+    let by = call.mode.word().into();
+    record(app, settings, Entry { decision: audit::RAN.into(), by, ..entry_of_call(call, &cwd) });
+}
+
+/// The brake stopped a call, and Claude Code had nobody to ask: it left it.
+fn nobody_to_ask(app: &AppHandle, settings: &crate::settings::Settings, call: brake::Call, cwd: &str) {
+    let stopped_in = call.mode.word().into();
+    let message = pick(
+        "Nobi had Claude Code ask about this, and in a script there is nobody to ask: it didn't run.",
+        "Nobi bunu Claude Code'a sordurdu; betikte soracak kimse olmadığı için çalıştırılmadı.",
+    );
+    let entry = Entry {
+        decision: "deny".into(),
+        by: "unattended".into(),
+        message: message.into(),
+        stopped_in,
+        ..entry_of_call(call, cwd)
+    };
+    record(app, settings, entry);
+}
+
+/// What the history starts from for a call remembered since it was about to run.
+fn entry_of_call(call: brake::Call, cwd: &str) -> Entry {
+    Entry {
+        ts: audit::now_ms(),
+        id: next_id(),
+        session: call.session,
+        project: folder_name(cwd),
+        cwd: cwd.into(),
+        tool: call.tool,
+        kind: word_of(&call.kind),
+        target: call.target,
+        level: word_of(&call.level),
+        engine_level: audit::engine_level(call.engine_level, call.level),
+        labels: call.labels.iter().map(|l| (*l).to_string()).collect(),
+        categories: call.categories.iter().map(|c| (*c).to_string()).collect(),
+        ..Entry::default()
+    }
+}
+
 /// Whether the user switched a risk category off.
 fn off(settings: &crate::settings::Settings, category: &str) -> bool {
     settings.disabled_categories.iter().any(|c| c == category)
@@ -728,7 +941,7 @@ fn left_to_agent_note(agent: &str) -> String {
 fn host_of(agent: &str, entrypoint: &str) -> &'static str {
     if agent == "Cursor" {
         "cursor"
-    } else if entrypoint == "claude-desktop" {
+    } else if entrypoint == DESKTOP {
         "app"
     } else {
         "terminal"

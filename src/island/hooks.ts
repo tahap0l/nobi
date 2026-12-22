@@ -19,6 +19,7 @@ import {
   type CallSignature, type Session,
 } from "../core/state";
 import { placed, t } from "../i18n/island";
+import { LEVEL_LABEL } from "../ui/labels";
 import { turnLine } from "../ui/turn-line";
 import type { Island } from "./island";
 
@@ -29,8 +30,13 @@ interface HookPayload {
   agent_name?: string;
   /** Set by the relay for an agent Nobi only shows (`nobi-hook --agent <name>`): never a card. */
   nobi_agent?: string;
-  /** The risk of a request such an agent asks in its own way (`PermissionElsewhere`). */
-  nobi_level?: string;
+  /**
+   * The risk of a request such an agent asks in its own way (`PermissionElsewhere`),
+   * and of a serious call Claude Code is about to run (`PreToolUse`): HIGH or CRITICAL.
+   */
+  nobi_level?: RiskLevel;
+  /** On a result: nobody was asked about the call before it ran (brake.rs). */
+  nobi_unasked?: { level: RiskLevel; label: string; target: string; mode: "auto" | "bypass" | "listed" };
   agent_id?: string;
   agent_type?: string;
   cwd?: string;
@@ -475,7 +481,7 @@ function handle(island: Island, p: HookPayload) {
       const tool = p.tool_name ?? t("tool.generic");
       s.tools++;
       if (s.state !== "approval") State.setState(s, "working");
-      State.step(s, stepLabel(tool, p.tool_input ?? {}));
+      State.step(s, stepLabel(tool, p.tool_input ?? {}), p.nobi_level);
       const kind = activityOf(tool, p.tool_input ?? {});
       if (kind) s.activity = { kind, doneAt: null };
       else if (s.activity) s.activity.doneAt ??= Date.now();
@@ -498,6 +504,7 @@ function handle(island: Island, p: HookPayload) {
       }
       if (!State.approvals.some((a) => a.sessionId === s.id)) State.setState(s, "working");
       if (event === "PostToolUseFailure") State.step(s, t("step.toolFailed"));
+      if (p.nobi_unasked) onUnasked(island, s, p.nobi_unasked);
       island.afterApprovalChange();
       break;
     }
@@ -744,6 +751,18 @@ export function onMcpChanged(island: Island, m: McpChanged) {
   const s = sessionFor({ session_id: m.sessionId, cwd: m.cwd });
   for (const server of m.servers) State.step(s, t("step.mcpChanged", server));
   if (!State.isQuiet) island.flash(t("fl.mcpChanged", { names: m.servers.map((x) => x.name).join(", ") }), "warn");
+}
+
+/**
+ * A call that ran with nobody asked: counted, and said out loud from HIGH on.
+ * The brake is what stops the next one (Settings, Safety).
+ */
+function onUnasked(island: Island, s: Session, ran: NonNullable<HookPayload["nobi_unasked"]>) {
+  s.unasked++;
+  if (!needsHold(ran.level)) return;
+  const level = LEVEL_LABEL[ran.level];
+  State.step(s, t("step.unasked", { level, target: ran.target }), ran.level);
+  if (!State.isQuiet) island.flash(t("fl.unasked", { level, target: ran.target }), "warn");
 }
 
 function onAutoDecision(island: Island, d: AutoDecision) {

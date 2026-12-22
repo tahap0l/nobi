@@ -36,6 +36,8 @@ export interface Step {
   text: string;
   /** More about it, on hover. */
   title?: string;
+  /** How risky the call was, from HIGH on: the timeline marks it. */
+  level?: RiskLevel;
 }
 
 export interface Session {
@@ -73,6 +75,8 @@ export interface Session {
   approved: number;
   denied: number;
   automatic: number;
+  /** Commands, edits and requests to other services that ran with nobody asked (brake.rs). */
+  unasked: number;
   /** Files changed this session, newest first (kept short). */
   changes: FileChange[];
   usage: SessionUsage | null;
@@ -366,9 +370,10 @@ class AppState {
         approved: 0,
         denied: 0,
         automatic: 0,
+        unasked: 0,
         changes: [],
         usage: null,
-        turn: startTurn({ tools: 0, approved: 0, denied: 0, automatic: 0 }, now),
+        turn: startTurn({ tools: 0, approved: 0, denied: 0, automatic: 0, unasked: 0 }, now),
         lastTurn: null, activity: null,
       };
       this.sessions.push(s);
@@ -385,10 +390,10 @@ class AppState {
     s.stateSince = Date.now();
   }
 
-  step(s: Session, text: string) {
+  step(s: Session, text: string, level?: RiskLevel) {
     const t = text.replace(/\s+/g, " ").trim();
     if (!t) return;
-    s.steps.push({ t: Date.now(), text: t });
+    s.steps.push({ t: Date.now(), text: t, ...(level && needsHold(level) ? { level } : {}) });
     if (s.steps.length > MAX_STEPS) s.steps.shift();
   }
 

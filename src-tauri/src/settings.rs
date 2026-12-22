@@ -144,6 +144,8 @@ pub const ISLAND_MASCOT_SIZE: (u32, u32) = (80, 130);
 /// `HOLD_CRITICAL_MAX_MS`.
 pub const HOLD_MS: (u32, u32) = (400, 10_000);
 pub const HOLD_CRITICAL_MAX_MS: u32 = 20_000;
+/// Where the brake may stand, strictest first.
+pub const BRAKE: &[&str] = &["high", "critical", "off"];
 /// How long a request waits here before the phone hears of it, seconds. Not
 /// longer: a request lives 108 seconds, and the phone needs most of them.
 pub const PHONE_AFTER_SECS: (u32, u32) = (5, 60);
@@ -225,6 +227,12 @@ pub struct Settings {
     pub hold_ms: u32,
     /// …and for a critical one.
     pub hold_critical_ms: u32,
+    /// The lowest level at which Claude Code is to ask about what it would run
+    /// on its own (auto mode, its allow list): "high", "critical" or "off"
+    /// (`brake`).
+    pub brake: String,
+    /// The same where the user told Claude Code never to ask.
+    pub brake_bypass: String,
     /// Approvals must come from a physical mouse click; synthesised input
     /// (SendInput, UI Automation) is refused. Off only for accessibility tools.
     pub input_guard: bool,
@@ -324,6 +332,8 @@ impl Default for Settings {
 
             hold_ms: 1200,
             hold_critical_ms: 2400,
+            brake: "high".into(),
+            brake_bypass: "critical".into(),
             input_guard: true,
             update_notify: false,
             package_check: false,
@@ -380,6 +390,11 @@ impl Settings {
         self.hold_ms = self.hold_ms.clamp(HOLD_MS.0, HOLD_MS.1);
         self.phone_after_secs = self.phone_after_secs.clamp(PHONE_AFTER_SECS.0, PHONE_AFTER_SECS.1);
         self.hold_critical_ms = self.hold_critical_ms.clamp(self.hold_ms, HOLD_CRITICAL_MAX_MS);
+        // A brake that can't be read is the one a new install has, never none.
+        for (value, default) in [(&mut self.brake, d.brake), (&mut self.brake_bypass, d.brake_bypass)] {
+            let word = value.trim().to_ascii_lowercase();
+            *value = if BRAKE.contains(&word.as_str()) { word } else { default };
+        }
         // Read in any case and spacing, and failing closed: a limit spelled any
         // other way ("off", "never", "", "high") approves nothing on its own,
         // as one that can't be read at all does (`salvage`). The default for a
@@ -1471,6 +1486,26 @@ mod tests {
         assert_eq!(limit("Medium "), "medium");
         assert_eq!(limit("medium"), "medium");
         assert_eq!(Settings::default().sanitized().auto_allow_max, "low", "a new install keeps its default");
+    }
+
+    /// A brake that can't be read stands where a new install has it: only the
+    /// word itself takes it off.
+    #[test]
+    fn an_unknown_brake_is_on() {
+        let read = |v: &str| {
+            let s = Settings { brake: v.into(), brake_bypass: v.into(), ..Settings::default() }.sanitized();
+            (s.brake, s.brake_bypass)
+        };
+        let both = |a: &str, b: &str| (a.to_string(), b.to_string());
+        for odd in ["", "none", "low", "medium", "yes", "hi gh"] {
+            assert_eq!(read(odd), both("high", "critical"), "{odd:?}");
+        }
+        assert_eq!(read(" OFF "), both("off", "off"));
+        assert_eq!(read("High"), both("high", "high"));
+        assert_eq!(read("critical"), both("critical", "critical"));
+        // A file from before there was a brake.
+        let old: Settings = serde_json::from_str(r#"{"holdMs":1200}"#).unwrap();
+        assert_eq!((old.brake, old.brake_bypass), both("high", "critical"));
     }
 
     /// A file that means "off" in its own words keeps a trusted project from
