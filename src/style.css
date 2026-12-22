@@ -56,6 +56,14 @@ body {
   cursor: default;
 }
 
+/* Korean lines break between words, Japanese ones between phrases where the engine knows them. */
+html:lang(ko) {
+  word-break: keep-all;
+}
+html:lang(ja) {
+  word-break: auto-phrase;
+}
+
 button {
   font: inherit;
   color: inherit;
@@ -2691,14 +2699,14 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 }
 .asst-lib[hidden] { display: none; }
 /* The category tabs wrap rather than hide one behind the edge (dashboard#18). */
-.asst-lib-cats { display: flex; flex-wrap: wrap; gap: 4px; }
+.asst-lib-cats { display: flex; flex-wrap: wrap; gap: 3px; }
 .asst-lib-cat {
   flex: none;
   display: inline-flex;
   align-items: center;
   gap: 5px;
   height: 24px;
-  padding: 0 9px;
+  padding: 0 8px;
   border: 1px solid transparent;
   border-radius: 8px;
   background: transparent;
@@ -3668,8 +3676,9 @@ mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
 .detail-changes:empty { display: none; }
 .detail-usage { margin: 0 0 8px 38px; }
 .usage { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
-.meter { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 5px 8px; padding: 7px 10px 8px; border-radius: 10px; background: var(--panel); font-size: 11px; }
-.meter-label { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A label is never cut: a tile with a long one takes its room from the others. */
+.meter { display: grid; grid-template-columns: minmax(max-content, 1fr) auto; align-items: baseline; gap: 5px 8px; padding: 7px 10px 8px; border-radius: 10px; background: var(--panel); font-size: 11px; }
+.meter-label { color: var(--muted); white-space: nowrap; }
 .meter-cost { grid-column: 1 / -1; font-size: 13px; font-weight: 650; line-height: 1; font-variant-numeric: tabular-nums; }
 .meter-bar { grid-column: 1 / -1; height: 5px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
 .meter-fill { display: block; height: 100%; border-radius: inherit; transition: width 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }

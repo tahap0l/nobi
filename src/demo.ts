@@ -11,12 +11,12 @@ import { applyMascotPalette, MASCOT_THEMES, type MascotTheme } from "./core/masc
 import { lastWeek, weekId } from "./core/recap";
 import { State } from "./core/state";
 import { getLang } from "./i18n/core";
+import { ofRust as L, readRustTexts } from "./i18n/of-rust";
 import { mascotName } from "./ui/labels";
 import { injectHook } from "./island/hooks";
 import type { Island } from "./island/island";
 import { h } from "./ui/dom";
 
-const L = (tr: string, en: string) => (getLang() === "tr" ? tr : en);
 const HOME = "C:\\Users\\dev\\src";
 const P = { app: `${HOME}\\nobi`, web: `${HOME}\\shop-web`, ml: `${HOME}\\ml-pipeline` };
 
@@ -450,7 +450,8 @@ const DEMO_ART = "data:image/svg+xml," + encodeURIComponent(
   + '<rect width="64" height="64" fill="url(#g)"/><circle cx="44" cy="20" r="9" fill="#ffe7a8"/>'
   + '<path d="M0 50 20 34l14 10 12-8 18 14v14H0z" fill="#1d1033" opacity=".8"/></svg>');
 
-export function runDemo(island: Island, name: string) {
+export async function runDemo(island: Island, name: string) {
+  await readRustTexts(getLang());
   const params = new URLSearchParams(location.search);
   // &bg=none: a transparent page, for the website's frame.
   document.body.style.background = params.get("bg") === "none" ? "transparent" : "linear-gradient(180deg, #2b3140, #1b1f29)";

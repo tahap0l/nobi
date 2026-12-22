@@ -5,12 +5,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { readdirSync } from "node:fs";
-import { dirname } from "node:path";
+import { readFileSync, readdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { defineMessages, getLang, knownLang, ofPair, onLangChange, setLang, setPlatform, setTranslations } from "../src/i18n/core.ts";
 import { firstWeekday } from "../src/core/week.ts";
-import { FILES, languages, report, wanted, wrong } from "../scripts/i18n.mjs";
+import { FILES, languages, report, texts, wanted, wrong } from "../scripts/i18n.mjs";
 
 test("each language has its files, and each file its language", async () => {
   const langs = (await languages()).sort();
@@ -19,6 +20,24 @@ test("each language has its files, and each file its language", async () => {
     const has = readdirSync(dirname(file("de"))).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5));
     assert.deepEqual(has.sort(), langs, side);
   }
+});
+
+// The script finds Rust's texts by the ways they are written. One written some
+// other way would stay English in fifteen languages without anybody noticing,
+// so every Turkish string in there has to be one it knows.
+test("the script knows every text Rust says in Turkish", async () => {
+  const known = new Set([...(await texts()).rust.values()].map((t) => t.tr));
+  const dir = fileURLToPath(new URL("../src-tauri/src/", import.meta.url));
+  const problems = [];
+  for (const file of readdirSync(dir, { recursive: true }).filter((f) => f.endsWith(".rs") && !/i18n\.rs$|regression\.rs$/.test(f))) {
+    const code = readFileSync(join(dir, file), "utf8").replace(/\r\n/g, "\n").split(/#\[cfg\(test\)\]\s*mod tests/)[0].replace(/^\s*\/\/.*$/gm, "");
+    for (const [, literal] of code.matchAll(/"((?:[^"\\\n]|\\[\s\S])*)"/g)) {
+      const text = literal.replace(/\\\n\s*/g, "").replace(/\\(["\\])/g, "$1").replace(/\\n/g, "\n");
+      // Not said: the old name of the app, in log lines, a suffix, and what stands in for no text at all.
+      if (/[ğşıİĞŞüöçÜÖÇ]/.test(text) && !known.has(text) && !/Nöbetçi|^(?:gün|dür|dır|Diğer)$/.test(text)) problems.push(`${file}: ${text}`);
+    }
+  }
+  assert.deepEqual(problems, []);
 });
 
 test("no translation is empty, fills in something else or lacks a form", async () => {

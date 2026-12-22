@@ -97,8 +97,9 @@ function rustTexts() {
       if (one !== en) add(texts, one, tr, name, { one: true });
       add(texts, en, tr, name, { counted: true });
     }
-    // The risk engine's labels: (Turkish, English).
+    // The risk engine's labels: (Turkish, English), and in SYNTHETIC (id, level, English, Turkish).
     if (name === "risk.rs") {
+      for (const [en, tr] of all(String.raw`\b(?:Critical|High|Medium|Low),\s*${LITERAL},\s*${LITERAL},?\s*\)`)) add(texts, en, tr, name);
       for (const [tr, en] of all(String.raw`(?<!pick)\(\s*${LITERAL},\s*${LITERAL},?\s*\)`)) if (/ /.test(en) && /^[A-Z]/.test(en)) add(texts, en, tr, name);
     }
   }

@@ -192,7 +192,7 @@ export let api: Api = { ...Bridge, ...settingsCommands, onEvent, mock: false };
 export async function initApi(): Promise<void> {
   if (import.meta.env.DEV && !IS_TAURI) {
     const { createMockApi } = await import("./mock");
-    api = createMockApi();
+    api = await createMockApi();
   }
 }
 

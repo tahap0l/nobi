@@ -107,7 +107,7 @@ async function main() {
     : null;
   if (demo) {
     const { runDemo } = await import("./demo");
-    runDemo(island, demo);
+    await runDemo(island, demo);
   } else {
     // Requests still waiting when the island (re)loaded come back first, without
     // the greeting: Claude Code is waiting on them (C-11). So does a card whose
