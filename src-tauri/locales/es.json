@@ -225,6 +225,7 @@
   "Deletes through the GitHub API": "Borra mediante la API de GitHub",
   "Sends data out": "Envía datos fuera",
   "Accesses an agent's settings file (may hold MCP keys)": "Accede al archivo de ajustes de un agente (puede contener claves MCP)",
+  "Accesses the deleted files Nobi keeps": "Accede a los archivos eliminados que guarda Nobi",
   "Can send fake clicks or keystrokes to other windows (could click Nobi or type into the terminal)": "Puede enviar clics o teclas falsos a otras ventanas (podría pulsar en Nobi o escribir en la terminal)",
   "Tries to stop or uninstall Nobi": "Intenta detener o desinstalar Nobi",
   "Disables security protection or wipes traces": "Desactiva la protección o borra las huellas",

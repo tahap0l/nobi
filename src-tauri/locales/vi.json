@@ -212,6 +212,7 @@
   "Deletes through the GitHub API": "Xóa qua API GitHub",
   "Sends data out": "Gửi dữ liệu ra ngoài",
   "Accesses an agent's settings file (may hold MCP keys)": "Truy cập tệp cài đặt của tác nhân (có thể chứa khóa MCP)",
+  "Accesses the deleted files Nobi keeps": "Truy cập các tệp đã xóa mà Nobi đang giữ",
   "Can send fake clicks or keystrokes to other windows (could click Nobi or type into the terminal)": "Có thể gửi cú nhấp hoặc phím giả đến cửa sổ khác (có thể nhấp vào Nobi hoặc gõ vào terminal)",
   "Tries to stop or uninstall Nobi": "Cố dừng hoặc gỡ cài đặt Nobi",
   "Disables security protection or wipes traces": "Tắt lớp bảo vệ hoặc xóa dấu vết",

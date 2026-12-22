@@ -212,6 +212,7 @@
   "Deletes through the GitHub API": "透過 GitHub API 刪除",
   "Sends data out": "把資料傳送到外部",
   "Accesses an agent's settings file (may hold MCP keys)": "存取代理的設定檔（可能包含 MCP 金鑰）",
+  "Accesses the deleted files Nobi keeps": "存取 Nobi 保留的已刪除檔案",
   "Can send fake clicks or keystrokes to other windows (could click Nobi or type into the terminal)": "可以向其他視窗傳送偽造的點擊或按鍵（可能點擊 Nobi 或在終端機中輸入）",
   "Tries to stop or uninstall Nobi": "試圖停止或解除安裝 Nobi",
   "Disables security protection or wipes traces": "關閉安全防護或清除痕跡",
