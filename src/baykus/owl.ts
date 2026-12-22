@@ -1,6 +1,6 @@
 // Nobi's night-watch owl — a small Canvas 2D character engine. The owl is
-// the default; the other mascots are skins (skins.ts) on the same engine, so
-// they share every movement below.
+// the default; the other mascots (cast.ts) have bodies and parts of their own
+// on the same engine, so they share every movement below.
 //
 // Geometry is authored in "owl units": the body box is 100 × 100 units centred
 // on the origin (y grows downwards) and draw() maps it onto the caller's w × w
@@ -42,7 +42,7 @@ export type OwlEmote = "happy" | "love" | "annoyed" | "surprised" | "hoot" | "ap
 
 const TAU = Math.PI * 2;
 
-// ── Effects palette (the mascot palettes live in skins.ts) ─────────────────
+// ── Effects palette (each mascot's own is beside its drawing) ──────────────
 
 const FX = {
   z: "#B9C5FF",
