@@ -5,7 +5,7 @@
 // behind import.meta.env.DEV or VITE_WEB_DEMO, so the app's build drops this file.
 // The data is made up — neutral paths and project names, fit for screenshots.
 
-import { OwlEngine, type OwlEmote, type OwlMood } from "./baykus/owl";
+import { OwlEngine, type Activity, type OwlEmote, type OwlMood } from "./baykus/owl";
 import { Bridge, type RiskAssessment, type RiskFinding } from "./core/bridge";
 import { applyMascotPalette, MASCOT_THEMES, type MascotTheme } from "./core/mascot-theme";
 import { lastWeek, weekId } from "./core/recap";
@@ -138,6 +138,18 @@ function sessions(island: Island) {
   ev("b", P.web, { hook_event_name: "UserPromptSubmit", prompt: L("giriş sayfasındaki XSS açığını bul ve kapat", "find and fix the XSS on the login page") });
   ev("c", P.ml, { hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "python train.py --epochs 3" } });
   ev("c", P.ml, { hook_event_name: "Stop" });
+  const used = (session_id: string, context_used: number) => injectHook(island, { hook_event_name: "StatusLine", session_id, model: "Opus 5.5", context_used });
+  used("a", 38);
+  used("b", 71);
+  used("c", 16);
+  // Not everything happened this second: one thinks, one finished a while ago.
+  for (const [id, seconds] of [["b", 9], ["c", 240]] as const) {
+    const s = State.session(id);
+    if (!s) continue;
+    s.lastEventAt -= seconds * 1000;
+    s.stateSince -= seconds * 1000;
+  }
+  State.flash = null;
 }
 
 /**
@@ -314,37 +326,102 @@ function workDone(island: Island) {
   });
 }
 
-/** The seven mascots side by side, each caught in a different mood (the README's mascot picture). */
-function mascotLineup() {
-  const cast: [MascotTheme, OwlMood, OwlEmote?][] = [
-    ["owl", "idle"], ["wolf", "approval"], ["hawk", "danger"], ["octopus", "thinking"],
-    ["lion", "finished"], ["canary", "idle", "love"], ["eagle", "question"],
-  ];
+/** One mascot of a line-up, and how it got into its pose. */
+interface Pose {
+  theme: MascotTheme;
+  mood?: OwlMood;
+  activity?: Activity;
+  music?: boolean;
+  emote?: OwlEmote;
+  /** Seconds in the mood before the reaction, and into the reaction. */
+  before?: number;
+  after?: number;
+  caption: string;
+}
+
+/**
+ * Rows of mascots for the README. A fixed seed and a fixed number of steps:
+ * the pictures are the same on every run.
+ */
+function lineup(columns: number, poses: readonly Pose[]) {
   const dpr = window.devicePixelRatio || 1;
-  const row = h("div", {
+  const column = Math.floor(700 / columns);
+  const size = Math.round(column / 1.16);
+  // Drawn wider than its column and taller than its row, so that nothing a
+  // mascot spreads (a tail, wings, sparks) ends in a straight edge.
+  const width = Math.round(size * 1.8);
+  const height = Math.round(size * 1.7);
+  const grid = h("div", {
     style:
-      "position:fixed;inset:0;z-index:9999;display:grid;grid-template-columns:repeat(7,1fr);align-items:end;" +
-      "padding:0 10px 14px;background:#0b0c11;font:600 12px/1.2 system-ui,sans-serif;color:rgba(242,242,244,.72)",
+      `position:fixed;inset:0;z-index:9999;display:grid;grid-template-columns:repeat(${columns},${column}px);` +
+      "justify-content:center;align-content:space-evenly;background:#0b0c11;" +
+      "font:600 12px/1.2 system-ui,sans-serif;color:rgba(242,242,244,.72)",
   });
-  for (const [theme, mood, emote] of cast) {
-    // A fixed seed and a fixed number of steps: the picture is the same on every run.
+  for (const pose of poses) {
     const engine = new OwlEngine(11);
-    engine.setSkin(theme);
-    engine.setMood(mood);
-    for (let i = 0; i < 150; i++) {
-      if (i === 110 && emote) engine.triggerEmote(emote);
-      engine.update(1 / 60);
+    engine.setSkin(pose.theme);
+    engine.setMood(pose.mood ?? "idle");
+    engine.setActivity(pose.activity ?? null);
+    engine.setMusic(pose.music ?? false);
+    const steps = (seconds: number) => {
+      for (let i = 0; i < Math.round(seconds * 60); i++) engine.update(1 / 60);
+    };
+    steps(pose.before ?? 2.5);
+    if (pose.emote) {
+      engine.triggerEmote(pose.emote);
+      steps(pose.after ?? 0.6);
     }
-    const canvas = h("canvas", { width: Math.round(100 * dpr), height: Math.round(160 * dpr), style: "width:100px;height:160px" });
+    const canvas = h("canvas", {
+      width: Math.round(width * dpr),
+      height: Math.round(height * dpr),
+      style: `width:${width}px;height:${height}px;margin:${-Math.round(size * 0.36)}px ${(column - width) / 2}px 3px`,
+    });
     const ctx = canvas.getContext("2d");
     if (ctx) {
       ctx.scale(dpr, dpr);
-      ctx.translate(4, 0);
-      engine.draw(ctx, 92, 160);
+      ctx.translate((width - size) / 2, 0);
+      engine.draw(ctx, size, height);
     }
-    row.append(h("div", { style: "display:grid;justify-items:center;gap:2px" }, canvas, MASCOT_THEMES[theme][getLang()]));
+    grid.append(h("div", { style: "display:grid;justify-items:center" }, canvas, pose.caption));
   }
-  document.body.append(row);
+  document.body.append(grid);
+}
+
+/** Every mascot, each caught in a mood of its own (the README's mascot picture). */
+function mascotLineup() {
+  const poses: Record<MascotTheme, Omit<Pose, "theme" | "caption">> = {
+    owl: { mood: "idle" },
+    wolf: { mood: "approval" },
+    hawk: { mood: "danger" },
+    octopus: { mood: "working", activity: "agents" },
+    lion: { mood: "finished" },
+    canary: { emote: "love" },
+    eagle: { mood: "question" },
+    fox: { mood: "working", activity: "search" },
+    kangal: { mood: "danger" },
+    vancat: { music: true },
+    panda: { mood: "working", activity: "read" },
+    penguin: { mood: "approval" },
+    dragon: { mood: "idle" },
+    chameleon: { mood: "approval" },
+  };
+  lineup(
+    7,
+    (Object.keys(MASCOT_THEMES) as MascotTheme[]).map((theme) => ({ theme, ...poses[theme], caption: MASCOT_THEMES[theme][getLang()] })),
+  );
+}
+
+/** What the agent is doing, in the mascot's hands (the README's activity picture). */
+function activityLineup() {
+  const work = (theme: MascotTheme, activity: Activity, caption: string): Pose => ({ theme, mood: "working", activity, caption });
+  lineup(6, [
+    work("panda", "read", L("Dosya okuyor", "Reading a file")),
+    work("owl", "write", L("Kod yazıyor", "Writing code")),
+    work("wolf", "run", L("Komut çalıştırıyor", "Running a command")),
+    work("fox", "search", L("Arıyor", "Searching")),
+    work("penguin", "web", L("İnternette", "On the web")),
+    work("octopus", "agents", L("Alt ajanlarla", "With subagents")),
+  ]);
 }
 
 /**
@@ -353,34 +430,16 @@ function mascotLineup() {
  */
 function reactionLineup() {
   const cast: [MascotTheme, OwlEmote, number][] = [
-    ["owl", "approve", 0.62], ["wolf", "approve", 0.5], ["canary", "approve", 0.7],
-    ["owl", "deny", 0.55], ["lion", "deny", 0.62], ["hawk", "deny", 0.48],
+    ["owl", "approve", 0.62], ["fox", "approve", 0.5], ["canary", "approve", 0.7],
+    ["kangal", "deny", 0.55], ["lion", "deny", 0.62], ["dragon", "deny", 0.48],
   ];
-  const dpr = window.devicePixelRatio || 1;
-  const row = h("div", {
-    style:
-      "position:fixed;inset:0;z-index:9999;display:grid;grid-template-columns:repeat(6,1fr);align-items:end;" +
-      "padding:0 10px 14px;background:#0b0c11;font:600 12px/1.2 system-ui,sans-serif;color:rgba(242,242,244,.72)",
-  });
-  for (const [theme, emote, at] of cast) {
-    // A fixed seed and fixed steps: the picture is the same on every run.
-    const engine = new OwlEngine(11);
-    engine.setSkin(theme);
-    engine.setMood("approval");
-    for (let i = 0; i < 90; i++) engine.update(1 / 60);
-    engine.triggerEmote(emote);
-    for (let i = 0; i < Math.round(at * 60); i++) engine.update(1 / 60);
-    const canvas = h("canvas", { width: Math.round(110 * dpr), height: Math.round(170 * dpr), style: "width:110px;height:170px" });
-    const ctx = canvas.getContext("2d");
-    if (ctx) {
-      ctx.scale(dpr, dpr);
-      ctx.translate(9, 0);
-      engine.draw(ctx, 92, 170);
-    }
-    const caption = emote === "approve" ? L("Onaylandı", "Approved") : L("Reddedildi", "Denied");
-    row.append(h("div", { style: "display:grid;justify-items:center;gap:2px" }, canvas, caption));
-  }
-  document.body.append(row);
+  lineup(
+    6,
+    cast.map(([theme, emote, after]) => ({
+      theme, mood: "approval", emote, before: 1.5, after,
+      caption: emote === "approve" ? L("Onaylandı", "Approved") : L("Reddedildi", "Denied"),
+    })),
+  );
 }
 
 /** A made-up cover for the media card demo (&media=art). */
@@ -493,6 +552,9 @@ export function runDemo(island: Island, name: string) {
       break;
     case "reactions":
       reactionLineup();
+      break;
+    case "activities":
+      activityLineup();
       break;
     case "overview":
       sessions(island);

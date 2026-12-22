@@ -108,16 +108,84 @@ button {
   border-radius: inherit;
 }
 
-#owl-canvas,
-#owl-glow {
+/* It flares into the screen's edge: two small arcs beside it, in its colour. */
+#island::before,
+#island::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 100%;
+  width: var(--flare, 0);
+  height: var(--flare, 0);
+  background: radial-gradient(circle at 0 100%, transparent calc(var(--flare, 0px) - 0.5px), var(--bg) var(--flare, 0px));
+}
+
+#island::after {
+  right: auto;
+  left: 100%;
+  transform: scaleX(-1);
+}
+
+#island[data-edge="bottom"]::before,
+#island[data-edge="bottom"]::after {
+  top: auto;
+  bottom: 0;
+  background: radial-gradient(circle at 0 0, transparent calc(var(--flare, 0px) - 0.5px), var(--bg) var(--flare, 0px));
+}
+
+#owl-canvas {
   position: absolute;
   pointer-events: none;
 }
 
-#owl-glow {
+/* The mascot's place: placed at its middle and sized after it (island.ts). The
+   light takes the colour of what is going on and washes over the island. */
+#owl-stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.stage-light {
+  position: absolute;
+  width: calc(var(--size) * 5);
+  height: calc(var(--size) * 5);
+  margin: calc(var(--size) * -2.5) 0 0 calc(var(--size) * -2.5);
+  background-color: #fff;
+  -webkit-mask-image: radial-gradient(closest-side, rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0.3) 24%, rgba(0, 0, 0, 0.12) 48%, transparent);
+  mask-image: radial-gradient(closest-side, rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0.3) 24%, rgba(0, 0, 0, 0.12) 48%, transparent);
+  opacity: 0.6;
+  transition: opacity 0.4s, background-color 0.5s;
+}
+
+#owl-stage[data-light="calm"] .stage-light { opacity: 0.16; }
+#owl-stage[data-light="off"] > * { opacity: 0; transition-duration: 0.14s; }
+
+.stage-floor {
+  position: absolute;
+  width: calc(var(--size) * 0.94);
+  height: calc(var(--size) * 0.17);
+  margin: calc(var(--size) * 0.43) 0 0 calc(var(--size) * -0.47);
   border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.34) 55%, transparent);
   transition: opacity 0.4s;
 }
+
+.stage-caption {
+  position: absolute;
+  top: calc(var(--size) * 0.62);
+  left: -62px;
+  width: 124px;
+  color: var(--muted);
+  font-size: 11.5px;
+  text-align: center;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.stage-caption.on { opacity: 1; }
 
 #greeting-canvas {
   position: absolute;
@@ -230,7 +298,7 @@ button {
   gap: 10px;
   width: 100%;
   height: 40px;
-  padding: 0 10px;
+  padding: 0 12px 0 7px;
   border: 0;
   border-radius: 10px;
   background: var(--panel);
@@ -363,6 +431,30 @@ button {
   font-size: 11.5px;
   color: var(--muted);
 }
+
+/* How much of its context window a session has used (--used, 0 to 1). */
+.session-context {
+  flex: none;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.session-context[hidden] { display: none; }
+.session-context::before {
+  content: "";
+  display: inline-block;
+  width: 30px;
+  height: 4px;
+  margin-right: 5px;
+  vertical-align: 2px;
+  border-radius: 9px;
+  background: linear-gradient(90deg, var(--fill, var(--low)) calc(var(--used, 0) * 100%), rgba(255, 255, 255, 0.12) 0);
+}
+.session-context.warm { --fill: var(--medium); }
+.session-context.hot { --fill: var(--critical); }
+.session-context + .session-age { margin-left: 10px; min-width: 34px; text-align: right; }
+.session-context[hidden] + .session-age { margin-left: auto; }
 
 .session-age {
   margin-left: auto;
@@ -533,7 +625,7 @@ button {
 .view-approval.on {
   display: flex;
   flex-direction: column;
-  max-height: 400px;
+  max-height: 406px;
 }
 
 /* Inside the card, `hidden` always hides, whatever display a rule gives. */
@@ -541,13 +633,13 @@ button {
   display: none !important;
 }
 
+/* The level's colour along the island's top edge, strongest over the card. */
 .view-approval::before {
   content: "";
   position: absolute;
-  inset: -40px 0 auto -1px;
-  height: 3px;
-  background: var(--lvl, var(--low));
-  opacity: 0.9;
+  inset: -40px 0 auto 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--lvl, var(--low)) 22%, var(--lvl, var(--low)) 70%, transparent);
 }
 
 .view-approval[data-level="low"] { --lvl: var(--low); }
@@ -587,9 +679,12 @@ button {
 }
 
 .risk-chip {
+  display: inline-flex;
+  align-items: center;
   flex: none;
-  padding: 2px 8px;
-  border-radius: 6px;
+  gap: 6px;
+  padding: 2px 9px 2px 8px;
+  border-radius: 7px;
   font-size: 11px;
   font-weight: 750;
   letter-spacing: 0.6px;
@@ -601,6 +696,31 @@ button {
 .risk-chip.lvl-high { background: var(--risk-high); }
 /* Dark text on the red, as on every other chip: white was 3.4:1 (A-19). */
 .risk-chip.lvl-critical { background: var(--critical); }
+
+/* One bar for LOW up to four for CRITICAL. */
+.risk-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 1.5px;
+  height: 9px;
+}
+
+.risk-bars i {
+  width: 2.5px;
+  height: 100%;
+  border-radius: 1px;
+  background: currentColor;
+  opacity: 0.26;
+}
+
+.risk-bars i:nth-child(1) { height: 40%; opacity: 1; }
+.risk-bars i:nth-child(2) { height: 60%; }
+.risk-bars i:nth-child(3) { height: 80%; }
+.lvl-medium .risk-bars i:nth-child(-n + 2),
+.lvl-high .risk-bars i:nth-child(-n + 3),
+.lvl-critical .risk-bars i { opacity: 1; }
+.kind-question .risk-bars,
+.kind-plan .risk-bars { display: none; }
 
 /* The pulse runs only on the open card, never while the island is folded and
    never for someone who asked for less motion (A-20). */
@@ -690,10 +810,23 @@ button {
 }
 
 .appr-timer {
+  display: inline-flex;
+  align-items: center;
   flex: none;
+  gap: 5px;
   font-size: 11.5px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+}
+
+/* What is left of the time to answer (--left, 1 to 0). */
+.timer-ring {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: conic-gradient(currentColor calc(var(--left, 1) * 1turn), rgba(255, 255, 255, 0.14) 0);
+  -webkit-mask-image: radial-gradient(closest-side, transparent calc(100% - 2.6px), #000 calc(100% - 2.1px));
+  mask-image: radial-gradient(closest-side, transparent calc(100% - 2.6px), #000 calc(100% - 2.1px));
 }
 
 .appr-timer.urgent {
@@ -717,10 +850,34 @@ button {
   scrollbar-width: thin;
 }
 
+/* What is asked for, in one block: its kind and folder, then the text itself. */
+.appr-cmd {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #050506;
+  overflow: hidden;
+}
+
+.appr-cmd-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1px 14px;
+  padding: 6px 11px 0;
+}
+
+.appr-cmd .appr-target {
+  padding: 4px 11px 9px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
 .appr-kind {
   font-size: 11px;
+  font-weight: 600;
   color: var(--muted);
-  margin-bottom: 3px;
 }
 
 /* The full MCP tool: server › tool, never cut (A-1). */
@@ -802,16 +959,28 @@ button {
   background: rgba(40, 30, 10, 0.96);
 }
 
+/* What set a finding off: tinted and underlined in its level's colour, the
+   words themselves left bright. */
 mark {
+  --at: 52, 211, 153;
   border-radius: 3px;
-  padding: 0 1px;
-  color: #0a0a0c;
+  padding: 1px 1px 0;
+  background: rgba(var(--at), 0.24);
+  box-shadow: inset 0 -2px 0 rgb(var(--at));
+  color: #fff;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: background-color 0.15s, opacity 0.15s;
 }
 
-mark.lvl-low { background: rgba(52, 211, 153, 0.8); }
-mark.lvl-medium { background: rgba(242, 201, 76, 0.9); }
-mark.lvl-high { background: rgba(249, 122, 60, 0.92); }
-mark.lvl-critical { background: #f4505e; }
+mark.lvl-medium { --at: 242, 201, 76; }
+mark.lvl-high { --at: 249, 122, 60; }
+mark.lvl-critical { --at: 244, 80, 94; background: rgba(var(--at), 0.32); }
+
+/* The pointer is on a finding: its part of the command, and little else. */
+.appr-target.pointing { color: rgba(233, 233, 238, 0.45); }
+.appr-target.pointing mark { opacity: 0.4; }
+.appr-target.pointing mark.on { background: rgba(var(--at), 0.6); opacity: 1; }
 
 /* A hidden character, drawn: white on a deep red reads at 7:1 (A-19). It reads
    left to right inside a right-to-left sentence too. */
@@ -844,24 +1013,38 @@ mark.lvl-critical { background: #f4505e; }
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
 }
 
 .appr-findings li {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
+  min-height: 21px;
   font-size: 12px;
 }
 
-.appr-findings svg {
+/* The level in the badge's colour; the words read as words. */
+.finding-icon {
+  --at: 242, 242, 244;
+  display: grid;
+  place-items: center;
   flex: none;
+  width: 19px;
+  height: 19px;
+  border-radius: 6px;
+  background: rgba(var(--at), 0.17);
+  color: rgb(var(--at));
 }
 
 .appr-findings .lvl-low { color: var(--muted); }
-.appr-findings .lvl-medium { color: var(--risk-medium); }
-.appr-findings .lvl-high { color: var(--risk-high); }
-.appr-findings .lvl-critical { color: #ff7a85; font-weight: 600; }
+.appr-findings .lvl-low .finding-icon { background: rgba(var(--at), 0.09); color: var(--muted); }
+.appr-findings .lvl-medium { color: #f6dfa0; }
+.appr-findings .lvl-medium .finding-icon { --at: 242, 201, 76; }
+.appr-findings .lvl-high { color: #ffc09c; }
+.appr-findings .lvl-high .finding-icon { --at: 249, 122, 60; }
+.appr-findings .lvl-critical { color: #ff9aa3; font-weight: 600; }
+.appr-findings .lvl-critical .finding-icon { --at: 255, 96, 110; background: rgba(var(--at), 0.24); }
 
 /* The foot: hints, or why the last try did not go through (A-7). */
 .appr-foot {
@@ -891,9 +1074,28 @@ mark.lvl-critical { background: #f4505e; }
 }
 
 .appr-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
   margin-top: 8px;
   font-size: 11px;
   color: var(--muted);
+}
+
+.appr-key { white-space: nowrap; }
+
+.appr-key kbd {
+  padding: 0 5px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(242, 242, 244, 0.78);
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.5;
 }
 
 .appr-status[data-tone="warn"] { color: var(--medium); font-weight: 600; }
@@ -1182,11 +1384,39 @@ mark.lvl-critical { background: #f4505e; }
 }
 
 .timeline li {
+  position: relative;
   display: flex;
-  gap: 10px;
+  gap: 26px;
   height: 20px;
   align-items: center;
   font-size: 12px;
+}
+
+/* A thread through the steps, the latest one lit. */
+.timeline li::before,
+.timeline li::after {
+  content: "";
+  position: absolute;
+  left: 44px;
+}
+.timeline li::after {
+  top: 13px;
+  bottom: -11px;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.12);
+}
+.timeline li:last-child::after { display: none; }
+.timeline li::before {
+  top: 7px;
+  width: 6px;
+  height: 6px;
+  margin-left: -2.5px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.3);
+}
+.timeline li:first-child::before {
+  background: var(--accent, #aebcff);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb, 174, 188, 255), 0.22);
 }
 
 .timeline li:first-child .tl-text {
@@ -1656,6 +1886,46 @@ mark.lvl-critical { background: #f4505e; }
   --dash-tilt: 1deg;
   --dash-time: 310ms;
 }
+.island-widgets[data-mascot-theme="fox"] {
+  --dash-sheen: linear-gradient(118deg, #ff8a4a30, transparent 56%), radial-gradient(ellipse at 100% 110%, #ffffff14, transparent 60%);
+  --dash-x: 14px;
+  --dash-time: 230ms;
+}
+.island-widgets[data-mascot-theme="kangal"] {
+  --dash-sheen: radial-gradient(ellipse at 12% 110%, #f0cf9b3d, transparent 68%);
+  --dash-entry: 11px;
+  --dash-time: 300ms;
+}
+.island-widgets[data-mascot-theme="vancat"] {
+  --dash-sheen: linear-gradient(100deg, #ffb02e24, transparent 38%, transparent 62%, #3fa6ff30);
+  --dash-x: -10px;
+  --dash-scale: .97;
+  --dash-time: 260ms;
+}
+.island-widgets[data-mascot-theme="panda"] {
+  --dash-sheen: radial-gradient(ellipse at 85% 0%, #a5e3a02e, transparent 62%);
+  --dash-entry: 13px;
+  --dash-scale: .95;
+  --dash-time: 340ms;
+}
+.island-widgets[data-mascot-theme="penguin"] {
+  --dash-sheen: linear-gradient(160deg, #6c8ec83d, transparent 52%), radial-gradient(ellipse at 100% 0%, #ffc36b22, transparent 50%);
+  --dash-x: 20px;
+  --dash-time: 280ms;
+  --dash-curve: cubic-bezier(.2,.8,.3,1.12);
+}
+.island-widgets[data-mascot-theme="dragon"] {
+  --dash-sheen: radial-gradient(ellipse at 100% 120%, #ff8a2a30, transparent 60%), linear-gradient(130deg, #35c98e33, transparent 50%);
+  --dash-entry: 16px;
+  --dash-tilt: -1deg;
+  --dash-time: 320ms;
+}
+.island-widgets[data-mascot-theme="chameleon"] {
+  --dash-sheen: linear-gradient(110deg, #c3ea6c2e, transparent 45%, #3faf9a30);
+  --dash-x: -14px;
+  --dash-scale: .97;
+  --dash-time: 360ms;
+}
 .island-widget-tabs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2074,14 +2344,14 @@ mark.lvl-critical { background: #f4505e; }
   padding-right: 18px;
 }
 
-/* As tall as what it shows, up to the panel's cap (400 px, as the session
+/* As tall as what it shows, up to the panel's cap (406 px, as the session
    view); past that it scrolls, so the end of an answer and its Copy button are
    always reachable (dashboard#10). views.ts measures it. */
 .view-assistant.on {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-height: 400px;
+  max-height: 406px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -2101,10 +2371,9 @@ mark.lvl-critical { background: #f4505e; }
 #header.asst-on::before {
   content: "";
   position: absolute;
-  inset: 0 0 auto -1px;
-  height: 3px;
-  background: linear-gradient(90deg, var(--violet), var(--blue), var(--low));
-  opacity: 0.9;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--violet) 22%, var(--blue) 46%, var(--low) 70%, transparent);
   pointer-events: none;
 }
 
@@ -3349,16 +3618,16 @@ mark.lvl-critical { background: #f4505e; }
 .detail-usage:empty,
 .detail-changes:empty { display: none; }
 .detail-usage { margin: 0 0 8px 38px; }
-.usage { display: flex; flex-direction: column; gap: 4px; }
-.meter { display: grid; grid-template-columns: 54px 1fr 38px; align-items: center; gap: 8px; font-size: 11px; }
-.meter-label { color: var(--muted); }
-.meter-bar { height: 6px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.usage { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.meter { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 5px 8px; padding: 7px 10px 8px; border-radius: 10px; background: var(--panel); font-size: 11px; }
+.meter-label { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meter-cost { grid-column: 1 / -1; font-size: 13px; font-weight: 650; line-height: 1; font-variant-numeric: tabular-nums; }
+.meter-bar { grid-column: 1 / -1; height: 5px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
 .meter-fill { display: block; height: 100%; border-radius: inherit; transition: width 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .meter-fill.ok { background: var(--low); }
 .meter-fill.warm { background: var(--medium); }
 .meter-fill.hot { background: var(--critical); }
-.meter-pct { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
-.usage-cost { font-size: 11px; color: var(--faint); }
+.meter-pct { font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; }
 
 .detail-changes { margin: 0 0 8px 38px; }
 .detail-sub { font-size: 11px; color: var(--faint); margin-bottom: 4px; }
@@ -3416,10 +3685,10 @@ mark.lvl-critical { background: #f4505e; }
 .diff .d-cut { color: var(--medium); }
 
 /* A long session (meters, changed files, an open diff) scrolls inside the island.
-   As tall as its content up to the panel's cap (PANEL_H − 8 − header − 12 =
-   400 px), never stretched to the island: views.ts measures it (G-2). */
+   As tall as its content up to the panel's cap (PANEL_H − 8 − header − 6 =
+   406 px), never stretched to the island: views.ts measures it (G-2). */
 .view-session.on {
-  max-height: 400px;
+  max-height: 406px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -3480,7 +3749,8 @@ mark.lvl-critical { background: #f4505e; }
 .recap-fill { display: block; width: 100%; min-height: 2px; border-radius: 6px; background: rgba(255, 255, 255, 0.28); }
 .recap-day.top .recap-fill { background: var(--violet); }
 .recap-dow { color: var(--muted); font-size: 10.5px; line-height: 1; }
-.recap-facts { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 12.5px; }
+.recap-facts { margin: 10px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; font-size: 12px; }
+.recap-facts li:only-child { grid-column: 1 / -1; }
 .recap-facts li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .recap-share { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 10px; }
 .recap-option { display: flex; align-items: center; gap: 6px; margin-right: auto; color: var(--muted); font-size: 12px; cursor: pointer; }
@@ -3551,6 +3821,25 @@ mark.lvl-critical { background: #f4505e; }
   }
   .agenda-check[aria-checked="true"]::after {
     border-color: HighlightText;
+  }
+
+  /* Lights, shades and rings that only a colour draws: the numbers and words
+     beside them say the same. */
+  .stage-light,
+  .stage-floor,
+  .timer-ring,
+  .session-context::before {
+    display: none;
+  }
+  .risk-bars i,
+  .timeline li::before,
+  .timeline li::after {
+    background: CanvasText;
+  }
+  mark {
+    background: none;
+    color: inherit;
+    text-decoration: underline 2px;
   }
 
   .meter-bar {

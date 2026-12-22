@@ -2,7 +2,7 @@
 // frame loop. The loop only runs while something is moving, and never while the
 // island is hidden — a sleeping Nobi costs no CPU.
 
-import { OwlEngine, prefersReducedMotion, type OwlEmote, type OwlMood } from "../baykus/owl";
+import { HALF_RATE_MS, OwlEngine, prefersReducedMotion, type Activity, type OwlEmote, type OwlMood } from "../baykus/owl";
 import { applyMascotPalette } from "../core/mascot-theme";
 import { OwlGreeting } from "../baykus/greeting";
 import { Spring, Tracked, clamp } from "../core/anim";
@@ -51,7 +51,10 @@ export class Island {
   private contentEl!: HTMLElement;
   private viewsEl!: HTMLElement;
   private owlCanvas!: HTMLCanvasElement;
-  private owlGlow!: HTMLElement;
+  /** Where the mascot stands: the light round it, the floor, and what it is up to. */
+  private stage!: HTMLElement;
+  private stageLight!: HTMLElement;
+  private stageCaption!: HTMLElement;
   private greetingCanvas!: HTMLCanvasElement;
   private wakeStrip!: HTMLElement;
   private compact!: ReturnType<typeof buildCompact>;
@@ -71,6 +74,12 @@ export class Island {
 
   private running = false;
   private lastFrame = 0;
+  /** Something moves too fast for half the frames (see `frame`). */
+  private brisk = true;
+  /** Where the island, the mascot and its place were last put: styles are written only when they change. */
+  private shape = "";
+  private perch = "";
+  private place = "";
   private dirty = true;
   private canvasPx = 0;
   /** The pixel ratios the mascot's and the greeting's canvases were sized for. */
@@ -91,6 +100,8 @@ export class Island {
   private lastAccent: string | null = null;
   /** A mood the assistant holds on the mascot while it waits for an answer. */
   private moodOverride: OwlMood | null = null;
+  activityOverride: Activity | null = null;
+  private lastDoing: Activity | null = null;
   /** The island has the keyboard (the assistant's text box is up). */
   private keyboardOn = false;
   /** When the island last gave the keyboard back (performance.now()). */
@@ -154,6 +165,7 @@ export class Island {
     void onEvent<null>("buddy-ready", () => {
       void Bridge.toBuddy("buddy-mood", this.lastMood || State.mood);
       void Bridge.toBuddy("buddy-accent", this.lastAccent);
+      void Bridge.toBuddy("buddy-activity", this.lastDoing);
     });
     // An answer sent from here never reached the agent: the request was over
     // already (answered in the terminal, or the agent stopped waiting).
@@ -250,7 +262,9 @@ export class Island {
     this.views = views;
 
     this.wakeStrip = h("div", { id: "wake-strip" });
-    this.owlGlow = h("div", { id: "owl-glow" });
+    this.stageLight = h("div", { class: "stage-light" });
+    this.stageCaption = h("div", { class: "stage-caption", "aria-hidden": "true" });
+    this.stage = h("div", { id: "owl-stage" }, this.stageLight, h("div", { class: "stage-floor" }), this.stageCaption);
     this.owlCanvas = h("canvas", { id: "owl-canvas" });
     this.greetingCanvas = h("canvas", { id: "greeting-canvas" });
     this.compact = buildCompact();
@@ -266,8 +280,7 @@ export class Island {
     this.islandEl = h(
       "div",
       { id: "island" },
-      h("div", { id: "island-clip" }, this.greetingCanvas, this.contentEl, this.compact.el),
-      this.owlGlow,
+      h("div", { id: "island-clip" }, this.stage, this.greetingCanvas, this.contentEl, this.compact.el),
       this.owlCanvas,
     );
 
@@ -1095,12 +1108,19 @@ export class Island {
     const w = this.width.value;
     const hh = this.height.value;
     const r = this.radius.value;
-    this.islandEl.style.left = `${this.islandX(w)}px`;
-    this.islandEl.style.top = `${this.islandY(hh)}px`;
-    this.islandEl.style.width = `${w}px`;
-    this.islandEl.style.height = `${hh}px`;
-    this.islandEl.style.borderRadius = State.settings.edge === "bottom" ? `${r}px ${r}px 0 0` : `0 0 ${r}px ${r}px`;
-    this.greetingCanvas.style.left = `${(w - EXPANDED_W) / 2}px`;
+    const shape = `${this.islandX(w)}|${this.islandY(hh)}|${w}|${hh}|${r}|${State.settings.edge}`;
+    if (shape !== this.shape) {
+      this.shape = shape;
+      const st = this.islandEl.style;
+      st.left = `${this.islandX(w)}px`;
+      st.top = `${this.islandY(hh)}px`;
+      st.width = `${w}px`;
+      st.height = `${hh}px`;
+      st.borderRadius = State.settings.edge === "bottom" ? `${r}px ${r}px 0 0` : `0 0 ${r}px ${r}px`;
+      // It flares where it meets the screen's edge, as if it grew out of it.
+      st.setProperty("--flare", `${Math.min(r * 0.6, hh).toFixed(1)}px`);
+      this.greetingCanvas.style.left = `${(w - EXPANDED_W) / 2}px`;
+    }
 
     const rect = { x: this.islandX(w), y: this.islandY(hh), w, h: hh };
     const p = this.pushedRect;
@@ -1315,6 +1335,11 @@ export class Island {
   }
 
   private frame = (nowMs: number) => {
+    // Only the mascot breathes: every other frame shows it as well.
+    if (!this.brisk && !this.dirty && nowMs - this.lastFrame < HALF_RATE_MS) {
+      requestAnimationFrame(this.frame);
+      return;
+    }
     const dt = Math.min(0.05, (nowMs - this.lastFrame) / 1000);
     this.lastFrame = nowMs;
 
@@ -1364,7 +1389,7 @@ export class Island {
       this.drawOwl(dt);
       this.clipOwlToIsland();
     }
-    this.updateGlow(place.visible && State.mode === "expanded" && !greetingOn);
+    this.updateStage(place.visible && State.mode === "expanded" && !greetingOn);
 
     // The small mascots move at the frame rate while anything does; never while hidden.
     if (State.mode !== "hidden") drawMinis(nowMs / 1000);
@@ -1375,10 +1400,14 @@ export class Island {
       if (State.mode === "expanded") this.views.get(State.view)?.tick?.(nowMs);
       if (State.mode === "compact") this.compact.sync();
       // A deadline passed with no event (a finish fading, calm turning into sleep).
-      if ((this.moodOverride ?? State.mood) !== this.lastMood) this.dirty = true;
+      const mood = this.moodOverride ?? State.mood;
+      if (mood !== this.lastMood || this.doing(mood) !== this.lastDoing) this.dirty = true;
+      this.owl.setMusic(State.mode === "expanded" && State.view === "overview" && State.music);
     }
 
     const settling = this.width.animating || this.height.animating || this.radius.animating;
+    this.brisk =
+      settling || greetingOn || this.owl.brisk || !this.owlX.settled || !this.owlY.settled || !this.owlSize.settled;
     const busy =
       this.dirty ||
       (State.mode === "hidden"
@@ -1410,6 +1439,11 @@ export class Island {
       this.views.get(State.view)?.tick?.(performance.now());
       this.scheduleSlowTick();
     }, 1000);
+  }
+
+  /** What the mascot has in its hands: a session's tool, or what a demo asks for. */
+  private doing(mood: OwlMood): Activity | null {
+    return mood === "working" ? this.activityOverride ?? State.activity : null;
   }
 
   /** Wakes the loop when the mood can change with nothing happening (Y-4). */
@@ -1445,8 +1479,11 @@ export class Island {
       this.owlCanvas.style.width = `${cw}px`;
       this.owlCanvas.style.height = `${hCss}px`;
     }
-    this.owlCanvas.style.left = `${this.owlX.value - cw / 2}px`;
-    this.owlCanvas.style.top = `${this.owlY.value - hCss / 2}px`;
+    const perch = `${this.owlX.value - cw / 2}px|${this.owlY.value - hCss / 2}px`;
+    if (perch !== this.perch) {
+      this.perch = perch;
+      [this.owlCanvas.style.left, this.owlCanvas.style.top] = perch.split("|");
+    }
 
     const ctx = this.owlCanvas.getContext("2d");
     if (!ctx) return;
@@ -1474,31 +1511,36 @@ export class Island {
     if (c.clipPath !== clip) c.clipPath = clip;
   }
 
-  private updateGlow(on: boolean) {
+  /** Lights the mascot's place in the colour of what is going on, and follows it there. */
+  private updateStage(on: boolean) {
     // It follows the mascot even while fading out, so closing shrinks it into the
     // pill instead of leaving it floating where the open island used to be.
-    const d = this.owlSize.value * 2.1;
-    const g = this.owlGlow.style;
-    g.width = `${d}px`;
-    g.height = `${d}px`;
-    g.left = `${this.owlX.value - d / 2}px`;
-    g.top = `${this.owlY.value - d / 2}px`;
-    if (!on) {
-      g.transitionDuration = "0.14s";
-      g.opacity = "0";
-      return;
-    }
     const mood = this.moodOverride ?? State.mood;
-    const color =
+    const calm = mood === "idle" || mood === "sleeping";
+    const light = !on ? "off" : calm ? "calm" : "on";
+    const at = `translate(${this.owlX.value.toFixed(1)}px, ${this.owlY.value.toFixed(1)}px)`;
+    const place = `${at}|${this.owlSize.value.toFixed(1)}|${light}|${mood}`;
+    if (place === this.place) return;
+    this.place = place;
+    this.stage.style.transform = at;
+    this.stage.style.setProperty("--size", `${this.owlSize.value.toFixed(1)}px`);
+    this.stage.dataset.light = light;
+    if (!on) return;
+    this.stageLight.style.backgroundColor =
       mood === "danger" || mood === "error" ? "#F4505E"
       : mood === "approval" || mood === "question" ? "#F5A524"
       : mood === "working" ? "#3B9EFF"
       : mood === "thinking" ? "#A78BFA"
       : mood === "finished" ? "#34D399"
       : "#FFFFFF";
-    g.transitionDuration = "";
-    g.background = `radial-gradient(circle, ${color} 0%, transparent 62%)`;
-    g.opacity = mood === "idle" || mood === "sleeping" ? "0.12" : "0.5";
+  }
+
+  /** A word under the mascot on what it is up to; the cards say it themselves. */
+  private caption(mood: OwlMood): string {
+    if (State.view !== "overview" && State.view !== "session") return "";
+    if (mood === "working") return t(`cap.${this.lastDoing ?? "work"}`);
+    if (mood === "idle" && State.view === "overview" && State.music) return t("cap.music");
+    return t(`cap.${mood}`);
   }
 
   // ── DOM sync ────────────────────────────────────────────────────────────────
@@ -1530,6 +1572,15 @@ export class Island {
       this.owl.setMood(mood);
       void Bridge.toBuddy("buddy-mood", mood);
     }
+    const doing = this.doing(mood);
+    if (doing !== this.lastDoing) {
+      this.lastDoing = doing;
+      this.owl.setActivity(doing);
+      void Bridge.toBuddy("buddy-activity", doing);
+    }
+    const caption = expanded ? this.caption(mood) : "";
+    if (caption && this.stageCaption.textContent !== caption) this.stageCaption.textContent = caption;
+    this.stageCaption.classList.toggle("on", !!caption);
     this.scheduleMoodCheck();
     const a = State.currentApproval;
     const accent = a ? State.session(a.sessionId)?.accent ?? null : null;

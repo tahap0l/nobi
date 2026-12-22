@@ -140,6 +140,8 @@ export interface Mark {
   start: number;
   end: number;
   level: RiskLevel;
+  /** Which finding it belongs to: its place in the list. */
+  finding: number;
 }
 
 /**
@@ -156,7 +158,7 @@ export interface Mark {
 export function findingMarks(target: string, findings: readonly RiskFinding[], map: readonly number[] | null): Mark[] {
   const marks: Mark[] = [];
   const taken: [number, number][] = [];
-  for (const f of findings) {
+  for (const [finding, f] of findings.entries()) {
     const cut = f.excerpt.endsWith("…");
     const needle = f.excerpt.replace(/…$/, "").trim();
     if (needle.length < 2) continue;
@@ -168,7 +170,7 @@ export function findingMarks(target: string, findings: readonly RiskFinding[], m
     for (const [s, e] of found) {
       const start = map ? map[s] : s;
       const end = map ? map[e - 1] + 1 : e;
-      if (claim(taken, start, end)) marks.push({ start, end, level: f.level });
+      if (claim(taken, start, end)) marks.push({ start, end, level: f.level, finding });
     }
   }
   return marks.sort((a, b) => a.start - b.start);
