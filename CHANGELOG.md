@@ -68,6 +68,11 @@ anything here on Windows or macOS beyond CI's builds and tests.
 - **The Homebrew cask** is at 4.1.2.
 
 ### Fixed
+- **The card comes up on a Mac with an old Safari.** On macOS 11 and 12 without Safari 15.4 or later,
+  no permission card came up since 4.1.0, and each request waited out its time before the terminal
+  asked: the island used a call that system's WebKit does not have. Sound files of your own and the
+  recap as a picture failed the same way. Checked by taking those calls away from a current browser,
+  not on such a Mac.
 - **Settings no longer slides out of its window** when a search or a link jumps to a card near the end
   of a page.
 - **The card marks the whole name of a package**, not only its first letter.

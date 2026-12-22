@@ -35,7 +35,7 @@ const RANK: Record<string, number> = { low: 0, medium: 1, high: 2, critical: 3 }
 function rank(e: QueueEntry | undefined): number {
   if (!e || e.kind !== "permission") return -1;
   const level = e.risk?.level;
-  return typeof level === "string" && Object.hasOwn(RANK, level) ? RANK[level] : -1;
+  return typeof level === "string" && Object.prototype.hasOwnProperty.call(RANK, level) ? RANK[level] : -1;
 }
 
 /**
