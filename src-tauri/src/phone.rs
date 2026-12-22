@@ -967,7 +967,8 @@ mod tests {
         fn presses(&self, who: i64, data: &str) {
             let from = json!({ "id": who, "is_bot": false, "first_name": "x" });
             let message = json!({ "message_id": 5, "date": 0, "chat": { "id": who, "type": "private" } });
-            self.tell(json!({ "callback_query": { "id": "q", "from": from, "message": message, "chat_instance": "1", "data": data } }));
+            let id = format!("{who} {data}");
+            self.tell(json!({ "callback_query": { "id": id, "from": from, "message": message, "chat_instance": "1", "data": data } }));
         }
 
         fn answer(&self, method: &str, body: &Value) -> (u16, Value) {
@@ -1194,9 +1195,14 @@ mod tests {
             s.telegram.tell(json!({ "callback_query": { "odd": true } }));
             s.telegram.tell(json!({ "poll": {} }));
             s.telegram.presses(TAHA, &deny);
-            until("it is answered", || !s.shelf.answers.lock().unwrap().is_empty()).await;
+            // Presses are read one after the other: once the last is confirmed, all are.
+            let told = || -> Vec<Value> {
+                s.telegram.of("answerCallbackQuery").iter().map(|a| a["callback_query_id"].clone()).collect()
+            };
+            let last = json!(format!("{TAHA} {deny}"));
+            until("the last press is confirmed", || told().contains(&last)).await;
             assert_eq!(*s.shelf.answers.lock().unwrap(), [("r1".to_string(), false)]);
-            assert_eq!(s.telegram.of("answerCallbackQuery").len(), 2, "the stranger is told nothing");
+            assert_eq!(told(), [json!(format!("{TAHA} a:0000")), last], "the stranger is told nothing");
         });
     }
 
@@ -1309,7 +1315,7 @@ mod tests {
             *s.telegram.refuse.lock().unwrap() = Some(403);
             let _trip = s.carry(bash("npm test"));
             until("it says so", || s.phone.kept().trouble == Some(Trouble::Blocked)).await;
-            assert!(s.phone.kept().open.is_empty());
+            until("its buttons are forgotten", || s.phone.kept().open.is_empty()).await;
             // Nobody there at all.
             let nobody = Line::new("http://127.0.0.1:9");
             assert_eq!(nobody.updates(TOKEN, 0, 0).await.err(), Some(Trouble::Offline));
