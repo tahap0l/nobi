@@ -6,6 +6,8 @@
 //
 // - the sources import each other without an extension (`./core`), which Vite
 //   resolves; Node needs the `.ts`, so a relative import without one gets it;
+// - a language's file is imported as Vite reads it (`import("./de.json")`),
+//   while Node wants to be told that it is JSON;
 // - the island reaches its timers through `window`, which is the global object
 //   here.
 //
@@ -21,6 +23,9 @@ registerHooks({
       return nextResolve(`${specifier}.ts`, context);
     }
     return nextResolve(specifier, context);
+  },
+  load(url, context, nextLoad) {
+    return nextLoad(url, url.endsWith(".json") ? { ...context, importAttributes: { type: "json" } } : context);
   },
 });
 

@@ -16,7 +16,7 @@ use std::sync::OnceLock;
 use serde::Deserialize;
 
 /// Every language, by the name the `language` setting, the windows
-/// (`LANGS` in src/i18n/langs.ts) and the relay use, with its translations.
+/// (`LANGS` in src/i18n/core.ts) and the relay use, with its translations.
 const LANGS: [(&str, &str); 17] = [
     ("en", "{}"),
     ("tr", "{}"),
@@ -167,7 +167,12 @@ fn count_for(lang: usize, n: u64, one: &'static str, en: &'static str, tr: &'sta
     let text = match lang {
         EN if n == 1 => one,
         TR => tr,
-        _ => find(lang, en, Some(n)).unwrap_or(if n == 1 { one } else { en }),
+        _ => {
+            // With no forms but English's, a file has the singular under its own English.
+            let single = plural(LANGS[lang].0, n) == "one" && !matches!(table(lang).get(en), Some(Entry::Forms(_)));
+            let single = if single { find(lang, one, None) } else { None };
+            single.or_else(|| find(lang, en, Some(n))).unwrap_or(if n == 1 { one } else { en })
+        }
     };
     fill(text, &[("n", &n)])
 }
@@ -272,6 +277,25 @@ mod tests {
         assert_eq!(count_for(EN, 0, "{n} x", "{n} xs", "{n} ix"), "0 xs");
         assert_eq!(count_for(TR, 1, "{n} x", "{n} xs", "{n} ix"), "1 ix");
         assert_eq!(count_for(2, 1, "{n} x", "{n} xs", "{n} ix"), "1 x");
+    }
+
+    /// `packages.rs` says these: a file has English's two forms as two texts,
+    /// more as one with its forms, and none as one text.
+    #[test]
+    fn a_count_is_said_as_its_language_does() {
+        for (code, n, said) in [
+            ("de", 1, "1 Stunde"),
+            ("de", 5, "5 Stunden"),
+            ("fr", 0, "0 heure"),
+            ("fr", 2, "2 heures"),
+            ("ru", 1, "1 час"),
+            ("ru", 3, "3 часа"),
+            ("ru", 11, "11 часов"),
+            ("ja", 1, "1時間"),
+            ("ja", 5, "5時間"),
+        ] {
+            assert_eq!(count_for(index(code).unwrap(), n, "{n} hour", "{n} hours", "{n} saat"), said, "{code} {n}");
+        }
     }
 
     #[test]
