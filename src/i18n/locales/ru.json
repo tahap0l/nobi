@@ -1219,7 +1219,7 @@
   "the pattern doesn't match the target": "шаблон не совпадает с целью",
   "This rule matches": "Это правило совпадает",
   "This rule doesn't match": "Это правило не совпадает",
-  "— but it's disabled, so it won't apply": ", но оно выключено и не сработает",
+  "— but it's disabled, so it won't apply": "— но оно выключено и не сработает",
   "“{name}” matches first, and the first match wins — this rule never gets a turn. Move it up.": "Раньше совпадает «{name}», а действует первое совпадение: до этого правила очередь не дойдёт. Поднимите его выше.",
   "A deny rule further down, “{name}”, decides: this rule matched only where a path leads, not the request as written.": "Решает правило отказа ниже, «{name}»: это правило совпало только с тем, куда ведёт путь, а не с запросом, как он написан.",
   "On a file path, this rule applies only where the path really leads: “..”, “.”, “~”, $HOME, %USERPROFILE% and relative forms are resolved first. “Write /p/*” doesn't cover /p/../etc/x, and “~/*” doesn't cover ~/../../etc/x. A pattern written relative to the project (“src/*”) matches files there whether the request spells them relatively or in full.": "Для пути к файлу это правило действует только там, куда путь ведёт на самом деле: сначала раскрываются «..», «.», «~», $HOME, %USERPROFILE% и относительные формы. «Write /p/*» не охватывает /p/../etc/x, а «~/*» не охватывает ~/../../etc/x. Шаблон относительно проекта («src/*») совпадает с его файлами, как бы запрос их ни написал — относительно или полностью.",

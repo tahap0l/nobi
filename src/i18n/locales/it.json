@@ -1126,7 +1126,7 @@
   "the pattern doesn't match the target": "il criterio non corrisponde all'obiettivo",
   "This rule matches": "Questa regola corrisponde",
   "This rule doesn't match": "Questa regola non corrisponde",
-  "— but it's disabled, so it won't apply": ", ma è spenta, quindi non si applica",
+  "— but it's disabled, so it won't apply": "— ma è spenta, quindi non si applica",
   "“{name}” matches first, and the first match wins — this rule never gets a turn. Move it up.": "“{name}” corrisponde prima, e vale la prima che corrisponde: questa regola non arriva mai al suo turno. Spostala più su.",
   "A deny rule further down, “{name}”, decides: this rule matched only where a path leads, not the request as written.": "Decide una regola di rifiuto più in basso, “{name}”: questa ha trovato corrispondenza solo dove porta un percorso, non nella richiesta così com'è scritta.",
   "On a file path, this rule applies only where the path really leads: “..”, “.”, “~”, $HOME, %USERPROFILE% and relative forms are resolved first. “Write /p/*” doesn't cover /p/../etc/x, and “~/*” doesn't cover ~/../../etc/x. A pattern written relative to the project (“src/*”) matches files there whether the request spells them relatively or in full.": "Per un percorso di file questa regola vale solo dove il percorso porta davvero: “..”, “.”, “~”, $HOME, %USERPROFILE% e le forme relative vengono risolte prima. “Write /p/*” non comprende /p/../etc/x, e “~/*” non comprende ~/../../etc/x. Un criterio relativo al progetto (“src/*”) corrisponde ai file che vi si trovano, scritti nella richiesta in forma relativa o completa.",

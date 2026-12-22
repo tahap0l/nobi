@@ -1126,7 +1126,7 @@
   "the pattern doesn't match the target": "le motif ne correspond pas à la cible",
   "This rule matches": "Cette règle correspond",
   "This rule doesn't match": "Cette règle ne correspond pas",
-  "— but it's disabled, so it won't apply": ", mais elle est désactivée et ne s'appliquera donc pas",
+  "— but it's disabled, so it won't apply": "— mais elle est désactivée et ne s'appliquera donc pas",
   "“{name}” matches first, and the first match wins — this rule never gets a turn. Move it up.": "« {name} » correspond avant elle et la première l'emporte : son tour ne vient jamais. Montez-la.",
   "A deny rule further down, “{name}”, decides: this rule matched only where a path leads, not the request as written.": "Une règle de refus plus bas, « {name} », décide : celle-ci n'a correspondu que là où mène un chemin, pas à la demande telle qu'elle est écrite.",
   "On a file path, this rule applies only where the path really leads: “..”, “.”, “~”, $HOME, %USERPROFILE% and relative forms are resolved first. “Write /p/*” doesn't cover /p/../etc/x, and “~/*” doesn't cover ~/../../etc/x. A pattern written relative to the project (“src/*”) matches files there whether the request spells them relatively or in full.": "Pour un chemin de fichier, cette règle ne vaut que là où le chemin mène vraiment : « .. », « . », « ~ », $HOME, %USERPROFILE% et les formes relatives sont résolus d'abord. « Write /p/* » ne couvre pas /p/../etc/x, et « ~/* » ne couvre pas ~/../../etc/x. Un motif relatif au projet (« src/* ») correspond à ses fichiers, que la demande les écrive en relatif ou en entier.",

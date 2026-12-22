@@ -1125,7 +1125,7 @@
   "the pattern doesn't match the target": "o padrão não corresponde ao alvo",
   "This rule matches": "Esta regra corresponde",
   "This rule doesn't match": "Esta regra não corresponde",
-  "— but it's disabled, so it won't apply": ", mas está desligada, então não vai valer",
+  "— but it's disabled, so it won't apply": "— mas está desligada, então não vai valer",
   "“{name}” matches first, and the first match wins — this rule never gets a turn. Move it up.": "“{name}” corresponde antes, e a primeira que corresponde vale: esta regra nunca tem a vez. Mova-a para cima.",
   "A deny rule further down, “{name}”, decides: this rule matched only where a path leads, not the request as written.": "Quem decide é uma regra de negar mais abaixo, “{name}”: esta só correspondeu ao lugar aonde um caminho leva, não à solicitação como foi escrita.",
   "On a file path, this rule applies only where the path really leads: “..”, “.”, “~”, $HOME, %USERPROFILE% and relative forms are resolved first. “Write /p/*” doesn't cover /p/../etc/x, and “~/*” doesn't cover ~/../../etc/x. A pattern written relative to the project (“src/*”) matches files there whether the request spells them relatively or in full.": "Em um caminho de arquivo, esta regra só vale no lugar aonde o caminho leva de verdade: “..”, “.”, “~”, $HOME, %USERPROFILE% e formas relativas são resolvidos primeiro. “Write /p/*” não cobre /p/../etc/x, e “~/*” não cobre ~/../../etc/x. Um padrão relativo ao projeto (“src/*”) corresponde aos arquivos de lá, escritos na solicitação de forma relativa ou completa.",

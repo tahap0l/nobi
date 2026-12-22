@@ -1102,7 +1102,7 @@
   "the pattern doesn't match the target": "匹配内容与目标不符",
   "This rule matches": "这条规则匹配",
   "This rule doesn't match": "这条规则不匹配",
-  "— but it's disabled, so it won't apply": "，但它已停用，因此不会生效",
+  "— but it's disabled, so it won't apply": "— 但它已停用，因此不会生效",
   "“{name}” matches first, and the first match wins — this rule never gets a turn. Move it up.": "“{name}”先匹配，而第一条匹配的规则生效：永远轮不到这条规则。请把它上移。",
   "A deny rule further down, “{name}”, decides: this rule matched only where a path leads, not the request as written.": "由更下面的拒绝规则“{name}”决定：这条规则只匹配路径指向的位置，而不是请求的原文。",
   "On a file path, this rule applies only where the path really leads: “..”, “.”, “~”, $HOME, %USERPROFILE% and relative forms are resolved first. “Write /p/*” doesn't cover /p/../etc/x, and “~/*” doesn't cover ~/../../etc/x. A pattern written relative to the project (“src/*”) matches files there whether the request spells them relatively or in full.": "对于文件路径，这条规则只在路径实际指向的位置生效：会先解析“..”、“.”、“~”、$HOME、%USERPROFILE% 和相对形式。“Write /p/*”不涵盖 /p/../etc/x，“~/*”不涵盖 ~/../../etc/x。相对于项目书写的匹配内容（“src/*”）会匹配那里的文件，无论请求用相对路径还是完整路径。",

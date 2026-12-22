@@ -1219,7 +1219,7 @@
   "the pattern doesn't match the target": "шаблон не збігається з ціллю",
   "This rule matches": "Це правило збігається",
   "This rule doesn't match": "Це правило не збігається",
-  "— but it's disabled, so it won't apply": ", але його вимкнено, і воно не спрацює",
+  "— but it's disabled, so it won't apply": "— але його вимкнено, і воно не спрацює",
   "“{name}” matches first, and the first match wins — this rule never gets a turn. Move it up.": "Раніше збігається «{name}», а діє перший збіг: до цього правила черга не дійде. Підніміть його вище.",
   "A deny rule further down, “{name}”, decides: this rule matched only where a path leads, not the request as written.": "Вирішує правило відмови нижче, «{name}»: це правило збіглося лише з тим, куди веде шлях, а не із запитом, як його написано.",
   "On a file path, this rule applies only where the path really leads: “..”, “.”, “~”, $HOME, %USERPROFILE% and relative forms are resolved first. “Write /p/*” doesn't cover /p/../etc/x, and “~/*” doesn't cover ~/../../etc/x. A pattern written relative to the project (“src/*”) matches files there whether the request spells them relatively or in full.": "Для шляху до файлу це правило діє лише там, куди шлях веде насправді: спершу розкриваються «..», «.», «~», $HOME, %USERPROFILE% і відносні форми. «Write /p/*» не охоплює /p/../etc/x, а «~/*» не охоплює ~/../../etc/x. Шаблон відносно проєкту («src/*») збігається з його файлами, хоч як би запит їх написав — відносно чи повністю.",

@@ -1118,7 +1118,7 @@
   "the pattern doesn't match the target": "het patroon past niet op het doel",
   "This rule matches": "Deze regel past",
   "This rule doesn't match": "Deze regel past niet",
-  "— but it's disabled, so it won't apply": ", maar hij staat uit en geldt dus niet",
+  "— but it's disabled, so it won't apply": "— maar hij staat uit en geldt dus niet",
   "“{name}” matches first, and the first match wins — this rule never gets a turn. Move it up.": "“{name}” past eerder, en de eerste die past, geldt: deze regel komt nooit aan de beurt. Zet hem hoger.",
   "A deny rule further down, “{name}”, decides: this rule matched only where a path leads, not the request as written.": "Een weigerregel lager in de lijst, “{name}”, beslist: deze regel paste alleen op waar een pad heen leidt, niet op het verzoek zoals het geschreven is.",
   "On a file path, this rule applies only where the path really leads: “..”, “.”, “~”, $HOME, %USERPROFILE% and relative forms are resolved first. “Write /p/*” doesn't cover /p/../etc/x, and “~/*” doesn't cover ~/../../etc/x. A pattern written relative to the project (“src/*”) matches files there whether the request spells them relatively or in full.": "Bij een bestandspad geldt deze regel alleen waar het pad echt heen leidt: “..”, “.”, “~”, $HOME, %USERPROFILE% en relatieve vormen worden eerst uitgewerkt. “Write /p/*” dekt /p/../etc/x niet, en “~/*” dekt ~/../../etc/x niet. Een patroon ten opzichte van het project (“src/*”) past op de bestanden daar, of het verzoek ze nu relatief of volledig schrijft.",

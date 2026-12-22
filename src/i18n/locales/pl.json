@@ -1221,7 +1221,7 @@
   "the pattern doesn't match the target": "wzorzec nie pasuje do celu",
   "This rule matches": "Ta reguła pasuje",
   "This rule doesn't match": "Ta reguła nie pasuje",
-  "— but it's disabled, so it won't apply": ", ale jest wyłączona, więc nie zadziała",
+  "— but it's disabled, so it won't apply": "— ale jest wyłączona, więc nie zadziała",
   "“{name}” matches first, and the first match wins — this rule never gets a turn. Move it up.": "Wcześniej pasuje „{name}”, a działa pierwsza pasująca: ta reguła nigdy nie dojdzie do głosu. Przesuń ją wyżej.",
   "A deny rule further down, “{name}”, decides: this rule matched only where a path leads, not the request as written.": "Decyduje niższa reguła odmowy, „{name}”: ta pasowała tylko do miejsca, dokąd prowadzi ścieżka, a nie do prośby w zapisanej postaci.",
   "On a file path, this rule applies only where the path really leads: “..”, “.”, “~”, $HOME, %USERPROFILE% and relative forms are resolved first. “Write /p/*” doesn't cover /p/../etc/x, and “~/*” doesn't cover ~/../../etc/x. A pattern written relative to the project (“src/*”) matches files there whether the request spells them relatively or in full.": "W przypadku ścieżki do pliku ta reguła działa tylko tam, dokąd ścieżka naprawdę prowadzi: „..”, „.”, „~”, $HOME, %USERPROFILE% i formy względne są najpierw rozwijane. „Write /p/*” nie obejmuje /p/../etc/x, a „~/*” nie obejmuje ~/../../etc/x. Wzorzec względem projektu („src/*”) pasuje do jego plików, niezależnie od tego, czy prośba zapisuje je względnie, czy w całości.",

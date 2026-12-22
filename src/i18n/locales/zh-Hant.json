@@ -1102,7 +1102,7 @@
   "the pattern doesn't match the target": "比對內容與目標不符",
   "This rule matches": "這條規則符合",
   "This rule doesn't match": "這條規則不符合",
-  "— but it's disabled, so it won't apply": "，但它已停用，因此不會生效",
+  "— but it's disabled, so it won't apply": "— 但它已停用，因此不會生效",
   "“{name}” matches first, and the first match wins — this rule never gets a turn. Move it up.": "「{name}」先符合，而第一條符合的規則生效：永遠輪不到這條規則。請把它上移。",
   "A deny rule further down, “{name}”, decides: this rule matched only where a path leads, not the request as written.": "由更下面的拒絕規則「{name}」決定：這條規則只符合路徑指向的位置，而不是請求的原文。",
   "On a file path, this rule applies only where the path really leads: “..”, “.”, “~”, $HOME, %USERPROFILE% and relative forms are resolved first. “Write /p/*” doesn't cover /p/../etc/x, and “~/*” doesn't cover ~/../../etc/x. A pattern written relative to the project (“src/*”) matches files there whether the request spells them relatively or in full.": "對於檔案路徑，這條規則只在路徑實際指向的位置生效：會先解析「..」、「.」、「~」、$HOME、%USERPROFILE% 和相對形式。「Write /p/*」不涵蓋 /p/../etc/x，「~/*」不涵蓋 ~/../../etc/x。相對於專案書寫的比對內容（「src/*」）會符合那裡的檔案，無論請求用相對路徑還是完整路徑。",
