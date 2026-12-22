@@ -1,5 +1,6 @@
 // The birds: owl, hawk, eagle, canary and penguin (see cast.ts).
 
+import { roundRect } from "../core/round-rect";
 import type { Character, Palette } from "./cast";
 import { beak, COMMON, ear, feathers, onCrown, scaled, talons, tone, wing } from "./parts";
 import { Outline, shape, sym, type Stage } from "./stage";
@@ -146,7 +147,7 @@ function fan(s: Stage, color: string, bar: string, w: number, long: number, bars
     ctx.save();
     ctx.rotate(-k * 0.16);
     ctx.beginPath();
-    ctx.roundRect(-w / 2, 0, w, long - Math.abs(k) * 1.4, [0, 0, w * 0.45, w * 0.45]);
+    roundRect(ctx, -w / 2, 0, w, long - Math.abs(k) * 1.4, w * 0.45, 0);
     ctx.fillStyle = color;
     ctx.fill();
     s.model("fan", 0, long * 0.5, long * 0.7, "#1a0f1c", 0.4, 0);

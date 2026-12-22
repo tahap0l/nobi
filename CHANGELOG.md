@@ -56,6 +56,7 @@ theme.
 - **The website** draws its mascots with the app's own engine and lets you try what they do.
 - **A mascot that only breathes is drawn at half the frames,** on the island, on the desktop and in
   Settings; one that hops, reacts or turns its head still gets them all.
+- **A mascot never holds a card up.** Where a webview can't draw one, its place stays empty.
 - The Windows installer shows the new owl.
 
 ### Fixed

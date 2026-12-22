@@ -5,6 +5,7 @@
 import { HALF_RATE_MS, OwlEngine, prefersReducedMotion, type Activity, type OwlEmote, type OwlMood } from "../baykus/owl";
 import { applyMascotPalette } from "../core/mascot-theme";
 import { OwlGreeting } from "../baykus/greeting";
+import { safely } from "../baykus/safely";
 import { Spring, Tracked, clamp } from "../core/anim";
 import { Bridge, IS_TAURI, IslandBridge, onEvent, type Anchor, type DecisionOptions, type InteractiveResponse } from "../core/bridge";
 import { lastWeek, recapDue, weekId } from "../core/recap";
@@ -1374,8 +1375,10 @@ export class Island {
       if (dpr !== this.greetingDpr) this.sizeGreeting(dpr);
       const g = this.greetingCanvas.getContext("2d");
       if (g) {
-        g.setTransform(dpr, 0, 0, dpr, 0, 0);
-        this.greeting.draw(g);
+        safely(this.greetingCanvas, () => {
+          g.setTransform(dpr, 0, 0, dpr, 0, 0);
+          this.greeting.draw(g);
+        });
       }
     }
     // The mascot comes and goes with the island's height at the top edge: it
@@ -1491,11 +1494,13 @@ export class Island {
     this.owl.lookX = Math.tanh((State.mouse.x - (rect.x + this.owlX.value)) / 260);
     this.owl.lookY = -Math.tanh((State.mouse.y - (rect.y + this.owlY.value)) / 200);
     this.owl.update(dt);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, cw, hCss);
-    ctx.translate(margin, 0);
     this.owl.setSkin(State.settings.mascotTheme);
-    this.owl.draw(ctx, w, hCss);
+    safely(this.owlCanvas, () => {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, cw, hCss);
+      ctx.translate(margin, 0);
+      this.owl.draw(ctx, w, hCss);
+    });
   }
 
   /** Cuts the mascot's canvas at the island's lower edge while the island is thinner than the pill. */

@@ -1,5 +1,6 @@
 // The rest of the cast: octopus, dragon and chameleon (see cast.ts).
 
+import { roundRect } from "../core/round-rect";
 import type { Character, Palette } from "./cast";
 import { COMMON, onCrown, paws, scaled, tone } from "./parts";
 import { flip, Outline, shape, sym, type Stage } from "./stage";
@@ -156,7 +157,7 @@ export const dragon: Character = {
       s.ctx.scale(-side, 1);
       s.ctx.rotate(-0.72 + 0.5 * s.happy - 0.2 * s.up);
       s.ctx.beginPath();
-      s.ctx.roundRect(-3.6, -3, 7.2, 14.6, 3.6);
+      roundRect(s.ctx, -3.6, -3, 7.2, 14.6, 3.6);
       s.ctx.fillStyle = C.wingTip;
       s.ctx.fill();
       s.model("arm", 0, 4, 9, C.shadow, 0.6, 0.4);

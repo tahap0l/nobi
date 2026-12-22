@@ -286,7 +286,8 @@ same springs, moods, reactions and things to hold.
    `src/style.css`), a line about it (`genel.trait.…` in `src/settings/i18n.ts`), a pose for
    `?demo=mascots` (`src/demo.ts`) and its tints for the website (`website/public/home-themes.css`).
 4. Look at it from 16 px in a session row up to the stage in Settings, turned away (three quick
-   clicks make it dizzy), asleep, and at a high risk.
+   clicks make it dizzy), asleep, and at a high risk. `npm run test:ts` draws it in every pose, with
+   the canvas calls Safari 14 knows and no others.
 
 ## The ground rules
 

@@ -2,6 +2,7 @@
 // tab and on the wizard's first step.
 
 import { OwlEngine } from "../baykus/owl";
+import { safely } from "../baykus/safely";
 import { MASCOT_THEMES, type MascotTheme } from "../core/mascot-theme";
 import { getLang } from "../i18n/core";
 import { h, rovingKeys } from "../ui/dom";
@@ -23,10 +24,12 @@ function draw(theme: MascotTheme, dpr: number): HTMLCanvasElement {
     engine.setSkin(theme);
     // Let the springs settle into the resting pose before the one drawing.
     for (let i = 0; i < 90; i++) engine.update(1 / 60);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const size = 44;
-    ctx.translate((PORTRAIT - size) / 2, PORTRAIT - size - 1);
-    engine.draw(ctx, size, size);
+    safely(canvas, () => {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.translate((PORTRAIT - size) / 2, PORTRAIT - size - 1);
+      engine.draw(ctx, size, size);
+    });
   }
   drawn.set(key, canvas);
   return canvas;

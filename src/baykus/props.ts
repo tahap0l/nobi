@@ -5,6 +5,7 @@
 //
 // Every prop is drawn by weight `w` (0..1), which the engine springs in and out.
 
+import { roundRect } from "../core/round-rect";
 import { shape, sym, type Stage } from "./stage";
 
 export type Activity = "read" | "write" | "run" | "search" | "web" | "agents";
@@ -43,12 +44,12 @@ export function laptop(s: Stage, w: number, run: boolean): void {
     ctx.globalAlpha = was;
 
     ctx.beginPath();
-    ctx.roundRect(-18.6, 25.4, 37.2, 23, 3.4);
+    roundRect(ctx, -18.6, 25.4, 37.2, 23, 3.4);
     ctx.fillStyle = s.down2("laptop/lid", 25, 48, "#E6EBF6", "#8C98B4");
     ctx.fill();
     s.solid("laptop", 0, 36, 21, "#20284A", 0.5, 0.6);
     ctx.beginPath();
-    ctx.roundRect(-22, 47.4, 44, 4, 2);
+    roundRect(ctx, -22, 47.4, 44, 4, 2);
     ctx.fillStyle = "#6B7690";
     ctx.fill();
     const ink = run ? "#0E8F58" : "#4A5CC8";
@@ -267,7 +268,7 @@ export function headphones(s: Stage, w: number, a: number, top: number, y: numbe
     for (const side of [-1, 1]) {
       const x = side * (a + 0.6) * k;
       ctx.beginPath();
-      ctx.roundRect(x - 5.4, y + lift - 9, 10.8, 19, 5);
+      roundRect(ctx, x - 5.4, y + lift - 9, 10.8, 19, 5);
       ctx.fillStyle = s.grad("cups", (c) => {
         const g = c.createLinearGradient(0, y - 9, 0, y + 10);
         g.addColorStop(0, "#96A2FF");

@@ -6,13 +6,28 @@ const assert = (await import("node:assert/strict")).default;
 const { ACTIVITIES } = await import("../src/baykus/props.ts");
 const { drawMascot } = await import("../src/baykus/mascot.ts");
 const { OwlEngine } = await import("../src/baykus/owl.ts");
+const { safely } = await import("../src/baykus/safely.ts");
 const { MASCOT_THEMES } = await import("../src/core/mascot-theme.ts");
 
 const THEMES = Object.keys(MASCOT_THEMES);
 const MOODS = ["idle", "working", "thinking", "approval", "danger", "question", "error", "finished", "sleeping", "dizzy"];
 const EMOTES = ["happy", "love", "annoyed", "surprised", "hoot", "approve", "deny"];
 
-/** A canvas that only checks what is asked of it: finite numbers, and a restore for every save. */
+/**
+ * What a canvas can do in Safari 14, the oldest webview the app runs on (macOS
+ * 11). Anything newer, `roundRect` say, would end the island's frame loop there.
+ */
+const SAFARI_14 = new Set(
+  ("save restore scale rotate translate transform setTransform resetTransform getTransform beginPath closePath moveTo " +
+    "lineTo quadraticCurveTo bezierCurveTo arc arcTo ellipse rect fill stroke clip fillRect strokeRect clearRect fillText " +
+    "strokeText measureText createLinearGradient createRadialGradient createPattern drawImage getImageData putImageData " +
+    "createImageData setLineDash getLineDash isPointInPath isPointInStroke").split(" "),
+);
+
+/** Where these calls take a radius: a canvas throws at one below zero. */
+const RADII = { arc: [2], ellipse: [2, 3], arcTo: [4], createRadialGradient: [2, 5] };
+
+/** A canvas that only checks what is asked of it: known calls, finite numbers, and a restore for every save. */
 function paper() {
   const state = { depth: 0, drawn: 0 };
   const stack = [];
@@ -21,8 +36,10 @@ function paper() {
   const ctx = new Proxy(own, {
     get(target, name) {
       if (name in target) return target[name];
+      assert.ok(SAFARI_14.has(String(name)), `ctx.${String(name)} is not in every webview`);
       return (...args) => {
         for (const a of args) if (typeof a === "number") assert.ok(Number.isFinite(a), `${String(name)}(${args.join(", ")})`);
+        for (const i of RADII[name] ?? []) assert.ok(args[i] >= 0, `${String(name)}(${args.join(", ")}): a radius below zero`);
         if (name === "save") {
           state.depth++;
           stack.push(target.globalAlpha);
@@ -126,4 +143,32 @@ test("it wants every frame while it reacts, and every other one while it breathe
   assert.equal(engine.brisk, false, "once it is over");
   engine.setMood("danger");
   assert.equal(engine.brisk, true, "a change of mood");
+});
+
+test("a mascot that cannot be drawn takes nothing with it, and says so once", () => {
+  let cleared = 0;
+  const canvas = {
+    get width() {
+      return 40;
+    },
+    set width(px) {
+      assert.equal(px, 40);
+      cleared++;
+    },
+  };
+  const told = [];
+  const was = console.error;
+  console.error = (...said) => told.push(said);
+  try {
+    for (let i = 0; i < 3; i++) {
+      safely(canvas, () => {
+        throw new TypeError("ctx.somethingNew is not a function");
+      });
+    }
+    safely(canvas, () => {});
+  } finally {
+    console.error = was;
+  }
+  assert.equal(cleared, 3, "what was left open on the canvas is dropped");
+  assert.equal(told.length, 1);
 });

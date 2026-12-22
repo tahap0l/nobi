@@ -7,6 +7,7 @@
 
 import { drawOwlMini } from "../baykus/mini";
 import type { OwlEmote, OwlMood } from "../baykus/owl";
+import { safely } from "../baykus/safely";
 import {
   IslandBridge, type Anchor, type DecisionOptions, type InteractiveResponse, type RiskAssessment, type RiskLevel,
 } from "../core/bridge";
@@ -177,9 +178,11 @@ function paintMini(m: Mini, t: number) {
   const ctx = m.canvas.getContext("2d");
   if (!ctx) return;
   const size = m.size;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, size, size);
-  drawOwlMini(ctx, size / 2, size / 2, size, sessionMood(m.session, Date.now()), m.session.accent, t);
+  safely(m.canvas, () => {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, size, size);
+    drawOwlMini(ctx, size / 2, size / 2, size, sessionMood(m.session, Date.now()), m.session.accent, t);
+  });
 }
 
 /** Redraws every mini owl still in the document; forgets the detached ones. */
