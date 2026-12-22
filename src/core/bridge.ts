@@ -396,6 +396,35 @@ export interface UpdateCheck {
   latest: string | null;
 }
 
+/** Where an update stands (`update.rs` `Standing`); `update-state` brings it again. */
+export interface UpdateState {
+  /** A version above the running one, once GitHub named it. */
+  newer: string | null;
+  /** Whether one click installs it over this copy. Otherwise the releases page does. */
+  here: boolean;
+  /** `waiting`: it is ready, and a request on the island is answered first. */
+  step: "idle" | "download" | "waiting" | "install";
+  /** How much of the download is here, once its size is known. */
+  percent: number | null;
+  /** Why the last try ended without an install. */
+  failed: "unreachable" | "missing" | "signature" | "install" | null;
+  /** The user put the island's note about this version away. */
+  putAway: boolean;
+  /** The version that was just installed: this is its first start. */
+  updated: string | null;
+}
+
+/** Nothing newer is known of. */
+export const NO_UPDATE: UpdateState = {
+  newer: null,
+  here: false,
+  step: "idle",
+  percent: null,
+  failed: null,
+  putAway: false,
+  updated: null,
+};
+
 export const Bridge = {
   // ── Desktop mascot ────────────────────────────────────────────────────────
   /**
@@ -499,6 +528,15 @@ export const Bridge = {
   updateCheck: () => call<UpdateCheck>("update_check"),
   /** Opens Nobi's releases page in the browser. */
   updateOpen: () => call<boolean>("update_open"),
+  /** Where an update stands now; `update-state` tells of every change. */
+  updateState: () => call<UpdateState>("update_state"),
+  /**
+   * Downloads the version the window showed, checks its signature, installs it
+   * and starts it. Resolves to whether that began.
+   */
+  updateInstall: (version: string) => call<boolean>("update_install", { version }),
+  /** The user put the island's note about the newer version away. */
+  updatePutAway: () => call<void>("update_put_away"),
 
   quit: () => call<void>("quit_app"),
   /** Opens the settings window, optionally on a tab (genel, claude, prompts, guvenlik, kurallar, bildirimler, gecmis, hakkinda). */

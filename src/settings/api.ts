@@ -149,7 +149,9 @@ type BridgeUsed = Pick<
   typeof Bridge,
   | "openLocation"
   | "updateCheck"
+  | "updateInstall"
   | "updateOpen"
+  | "updateState"
   | "rulesTest"
   | "pickFolder"
   | "auditProjects"

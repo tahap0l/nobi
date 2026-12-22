@@ -13,6 +13,7 @@ import { cardFileName, type CardModel } from "../core/recap-card";
 import { Sound } from "../core/sound";
 import { TICK_MS } from "../core/edit-ticker";
 import { State, handBackTo, isPlainLow, type FlashTone, type IslandMode, type IslandView, type Step } from "../core/state";
+import { Update } from "../core/update";
 import { placed, t } from "../i18n/island";
 import { h, watchScale } from "../ui/dom";
 import { paintRecap, pngBase64 } from "../ui/recap-image";
@@ -31,6 +32,8 @@ type Counted = "approved" | "denied" | null;
 
 /** How often the island asks Rust whether it is quiet (quiet hours start and end on their own). */
 const QUIET_POLL_MS = 60_000;
+/** The first start's word about an update waits until the owl has said hello. */
+const AFTER_GREETING_MS = 5_000;
 /**
  * A blur this soon after the island gave the keyboard back is that hand-back
  * itself (the window stops being focusable), not the user going elsewhere.
@@ -162,6 +165,24 @@ export class Island {
     const loadSounds = () => void Bridge.customSounds().then((found) => Sound.setCustom(found?.sounds ?? []));
     loadSounds();
     void onEvent<unknown>("sounds-changed", loadSounds);
+    // A newer Nobi, when the user asked to be told: said once in passing, then a
+    // chip in the header. After an update, its first start says so.
+    Update.onChange((now, before) => {
+      State.notify();
+      if (now.updated && !before.updated) {
+        const done = t("upd.done", { v: now.updated });
+        window.setTimeout(() => {
+          this.flash(done, "ok");
+          this.react("happy");
+        }, AFTER_GREETING_MS);
+      }
+    });
+    Update.load();
+    void onEvent<string>("update-found", (v) => {
+      void this.refreshQuiet().then(() => {
+        if (!State.isQuiet) this.flash(t("upd.found", { v }), "info");
+      });
+    });
     // The desktop mascot asks where things stand when it (re)loads.
     void onEvent<null>("buddy-ready", () => {
       void Bridge.toBuddy("buddy-mood", this.lastMood || State.mood);

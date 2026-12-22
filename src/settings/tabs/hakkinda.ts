@@ -2,15 +2,15 @@
 // reset, licence.
 
 import { h } from "../../ui/dom";
-import type { UpdateCheck } from "../../core/bridge";
+import { NO_UPDATE, type UpdateCheck, type UpdateState } from "../../core/bridge";
 import { compareVersions } from "../../core/version";
 import { api, errCode, errText } from "../api";
-import { getPlatform } from "../../i18n/core";
+import { fmtPercent, getPlatform } from "../../i18n/core";
 import { t, type MsgKey } from "../i18n";
 import { icon, owlMark, type IconName } from "../icons";
 import { announce, app, refreshBadges, rerender, type Tab } from "../nav";
-import { flush, replaceAll, settings } from "../store";
-import { button, card, inlineConfirm, notice } from "../ui";
+import { flush, replaceAll, settings, update as change } from "../store";
+import { button, card, inlineConfirm, notice, row, toggle } from "../ui";
 import { openWizard } from "../wizard";
 
 /**
@@ -53,8 +53,11 @@ function noticesView(): HTMLElement | null {
   return h("pre", { class: "notices", tabindex: 0, "aria-label": t("about.notices"), text: notices.text });
 }
 
-/** The last answer of the update check; nothing is asked until the button is clicked. */
-const update: { busy: boolean; found: UpdateCheck | null } = { busy: false, found: null };
+/**
+ * The last answer of the update check (nothing is asked until the button is
+ * clicked, or the daily look is on), and where an install stands (`update.rs`).
+ */
+const update: { busy: boolean; found: UpdateCheck | null; state: UpdateState } = { busy: false, found: null, state: NO_UPDATE };
 
 async function checkForUpdate(): Promise<void> {
   if (update.busy) return;
@@ -73,21 +76,119 @@ async function checkForUpdate(): Promise<void> {
   if (said && update.found.status !== "unreachable") announce(said);
 }
 
+/** Follows the install as Rust tells it, from this window's first moments on. */
+export async function followUpdate(): Promise<void> {
+  await api.onEvent<UpdateState>("update-state", (s) => {
+    const before = update.state;
+    update.state = s;
+    rerender("hakkinda");
+    // Said aloud when it moves on, not with every percent.
+    if (s.step !== before.step || s.failed !== before.failed) {
+      const said = updateText();
+      if (said) announce(said);
+    }
+  });
+  update.state = (await api.updateState()) ?? NO_UPDATE;
+  if (update.state.newer || update.state.failed) rerender("hakkinda");
+}
+
+/** The version one click installs or the releases page offers, if there is one. */
+function offered(): string | null {
+  return update.state.newer ?? (update.found?.status === "newer" ? update.found.latest : null);
+}
+
+const FAILED: Record<NonNullable<UpdateState["failed"]>, MsgKey> = {
+  unreachable: "about.updateFailed.unreachable",
+  missing: "about.updateFailed.missing",
+  signature: "about.updateFailed.signature",
+  install: "about.updateFailed.install",
+};
+
 function updateText(): string | null {
+  const s = update.state;
+  const current = app.version ?? "";
+  const v = offered() ?? "";
+  if (s.step === "download") return t("about.updateDownload", { v });
+  if (s.step === "waiting") return t("about.updateWaiting", { v });
+  if (s.step === "install") return t("about.updateInstalling", { v });
+  if (s.failed) return t(FAILED[s.failed], { v });
+  if (v) return t("about.updateNewer", { latest: v, current });
   const found = update.found;
   if (!found) return null;
-  const current = app.version ?? "";
-  const latest = found.latest ?? "";
-  if (found.status === "newer") return t("about.updateNewer", { latest, current });
   if (found.status === "unreachable") return t("about.updateUnreachable");
+  const latest = found.latest ?? "";
   return compareVersions(current, latest) > 0 ? t("about.updateAhead", { latest, current }) : t("about.updateCurrent", { current });
 }
 
 function updateView(): HTMLElement | null {
   const said = updateText();
-  const found = update.found;
-  if (!said || !found) return null;
-  return notice(found.status === "newer" ? "info" : found.status === "unreachable" ? "error" : "ok", h("span", { text: said }));
+  if (!said) return null;
+  const s = update.state;
+  if (s.step !== "idle") {
+    const percent = s.step === "download" ? s.percent : 100;
+    return h(
+      "div",
+      { class: "update-run" },
+      h("span", { class: "update-say" }, h("span", { text: said }), percent == null || s.step !== "download" ? null : h("b", { text: fmtPercent(percent) })),
+      h(
+        "div",
+        { class: `update-bar${percent == null ? " unknown" : ""}`, role: "progressbar", "aria-label": said, "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": percent ?? undefined },
+        h("span", { style: `width:${percent ?? 30}%` }),
+      ),
+    );
+  }
+  const bad = !!s.failed || (!offered() && update.found?.status === "unreachable");
+  return notice(bad ? "error" : offered() ? "info" : "ok", h("span", { text: said }));
+}
+
+function updateCard(): HTMLElement {
+  const s = update.state;
+  const v = offered();
+  const running = s.step !== "idle";
+  const here = !!v && s.here && !running;
+  const page = !running && (!!v || update.found?.status === "unreachable");
+  return card(
+    { title: t("about.update"), icon: "download", desc: t("about.updateDesc") },
+    updateView(),
+    h(
+      "div",
+      { class: "btn-row" },
+      here
+        ? button(t(s.failed ? "about.updateRetry" : "about.updateNow"), {
+            kind: "primary",
+            icon: "download",
+            fk: "about:install",
+            onClick: () => void api.updateInstall(v),
+          })
+        : null,
+      button(update.busy ? t("about.updateChecking") : t("about.updateCheck"), {
+        kind: "ghost",
+        icon: "reset",
+        fk: "about:update",
+        busy: update.busy,
+        disabled: running,
+        onClick: () => void checkForUpdate(),
+      }),
+      page
+        ? button(t(here ? "about.updateNotes" : "about.updateOpen"), { kind: v && !here ? "primary" : "ghost", icon: "external", onClick: () => void api.updateOpen() })
+        : null,
+    ),
+    here ? h("p", { class: "row-hint update-how", text: t("about.updateHow") }) : null,
+    v && !s.here && !running && getPlatform() === "windows" ? h("p", { class: "row-hint update-how", text: t("about.updateStore") }) : null,
+    row(
+      t("about.updateNotify"),
+      t("about.updateNotifyHint"),
+      toggle(
+        settings().updateNotify,
+        (on) => {
+          change((x) => (x.updateNotify = on));
+          if (on && !update.found) void checkForUpdate();
+        },
+        { label: t("about.updateNotify"), fk: "updateNotify" },
+      ),
+      "update-notify",
+    ),
+  );
 }
 
 function appliedButUnsaved(err: unknown): boolean {
@@ -121,7 +222,7 @@ function connections(): HTMLElement {
     "ul",
     { class: "net-list" },
     row("prompts", "about.net.ask", "about.net.ask.where", "about.net.ask.what", null),
-    row("download", "about.net.update", "about.net.update.where", "about.net.update.what", null),
+    row("download", "about.net.update", "about.net.update.where", "about.net.update.what", s.updateNotify || null),
     row("globe", "about.net.weather", "about.net.weather.where", "about.net.weather.what", !!s.islandWeatherCity),
     row("guvenlik", "about.net.package", "about.net.package.where", "about.net.package.what", s.packageCheck),
     row("bildirimler", "about.net.phone", "about.net.phone.where", "about.net.phone.what", s.phoneApprovals),
@@ -164,6 +265,7 @@ function render(): HTMLElement {
         h("p", { text: t("about.tagline") }),
       ),
     ),
+    updateCard(),
     card(
       { title: t("about.privacy"), icon: "lock" },
       h(
@@ -174,25 +276,6 @@ function render(): HTMLElement {
       ),
       h("p", { class: "net-intro" }, h("strong", { text: t("about.noNet") }), ` ${t("about.noNetText")}`),
       connections(),
-    ),
-    card(
-      { title: t("about.update"), icon: "download", desc: t("about.updateDesc") },
-      updateView(),
-      h(
-        "div",
-        { class: "btn-row" },
-        button(update.busy ? t("about.updateChecking") : t("about.updateCheck"), {
-          kind: "ghost",
-          icon: "reset",
-          fk: "about:update",
-          busy: update.busy,
-          onClick: () => void checkForUpdate(),
-        }),
-        update.found && update.found.status !== "current"
-          ? button(t("about.updateOpen"), { kind: update.found.status === "newer" ? "primary" : "ghost", icon: "external", onClick: () => void api.updateOpen() })
-          : null,
-      ),
-      update.found?.status === "newer" && getPlatform() === "windows" ? h("p", { class: "row-hint", text: t("about.updateStore") }) : null,
     ),
     card(
       { title: t("about.setup"), icon: "sparkle", desc: t("about.setupDesc") },

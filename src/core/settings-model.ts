@@ -85,6 +85,8 @@ export interface Settings {
    * program (SendInput, UI Automation) are refused. Off only for accessibility tools.
    */
   inputGuard: boolean;
+  /** Ask GitHub once a day whether there is a newer Nobi, and say so on the island. Off by default. */
+  updateNotify: boolean;
   /** Ask npm, PyPI and crates.io (and OSV) about the packages a request installs. Off by default. */
   packageCheck: boolean;
   /** Send requests nobody answers here to the connected phone. Connecting one switches it on. */
@@ -197,6 +199,7 @@ export const DEFAULT_SETTINGS: Settings = {
   holdMs: 1200,
   holdCriticalMs: 2400,
   inputGuard: true,
+  updateNotify: false,
   packageCheck: false,
   phoneApprovals: false,
   phoneAfterSecs: 20,

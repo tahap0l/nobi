@@ -1960,7 +1960,10 @@ const M = {
   ],
   "about.net.update": ["Güncelleme denetimi", "Update check"],
   "about.net.update.where": ["GitHub", "GitHub"],
-  "about.net.update.what": ["Düğmesine bastığında son sürümün numarasını sorar.", "Asks for the latest release's number when you press its button."],
+  "about.net.update.what": [
+    "Düğmesine bastığında, ya da açarsan günde bir kez, son sürümün numarasını sorar. Güncelle dersen onu indirir.",
+    "Asks for the latest release's number when you press its button, or once a day if you switch that on. Downloads it when you press Update.",
+  ],
   "about.net.weather": ["Hava durumu kartı", "Weather card"],
   "about.net.weather.where": ["Open-Meteo", "Open-Meteo"],
   "about.net.weather.what": ["Bir şehir seçersen yalnız o şehrin koordinatlarını gönderir.", "Once you pick a city, sends that city's coordinates only."],
@@ -1985,8 +1988,8 @@ const M = {
   ],
   "about.update": ["Güncellemeler", "Updates"],
   "about.updateDesc": [
-    "Nobi kendiliğinden güncelleme aramaz. Bu düğmeye bastığında GitHub'a tek bir istek gider: son sürümün numarası sorulur. Bu bilgisayar ya da kurulum hakkında hiçbir şey gönderilmez; hiçbir şey indirilmez ya da kurulmaz.",
-    "Nobi never looks for updates by itself. Clicking this button sends one request to GitHub asking for the latest release's number. Nothing about this computer or this install is sent; nothing is downloaded or installed.",
+    "Düğme GitHub'a son sürümün numarasını sorar. Bu bilgisayar ya da kurulum hakkında hiçbir şey gönderilmez; yeni sürüm yalnız sen güncelle dersen iner.",
+    "The button asks GitHub for the latest release's number. Nothing about this computer or this install is sent; a new version is downloaded only when you press Update.",
   ],
   "about.updateCheck": ["Güncellemeleri denetle", "Check for updates"],
   "about.updateChecking": ["Denetleniyor…", "Checking…"],
@@ -1998,6 +2001,47 @@ const M = {
     "Couldn't reach GitHub, or its answer made no sense. You can look at the releases page yourself.",
   ],
   "about.updateOpen": ["Sürümler sayfasını aç", "Open the releases page"],
+  "about.updateNow": ["Şimdi güncelle", "Update now"],
+  "about.updateRetry": ["Yeniden dene", "Try again"],
+  "about.updateNotes": ["Yenilikleri gör", "See what's new"],
+  "about.updateHow": [
+    "İmzası doğrulanır, eskisinin üstüne kurulur ve Nobi yeniden açılır. Ayarların ve bağlantıların kalır. Bekleyen bir istek varsa önce onu yanıtlarsın.",
+    "Its signature is checked, it goes over the version you have, and Nobi opens again. Your settings and connections stay. A waiting request is answered first.",
+  ],
+  "about.updateHow@linux": [
+    "İmzası doğrulanır, eskisinin üstüne kurulur ve Nobi yeniden açılır. Paketle (.deb) kurduysan sistem parolanı sorar. Ayarların ve bağlantıların kalır. Bekleyen bir istek varsa önce onu yanıtlarsın.",
+    "Its signature is checked, it goes over the version you have, and Nobi opens again. For a package (.deb) the system asks for your password. Your settings and connections stay. A waiting request is answered first.",
+  ],
+  "about.updateDownload": ["Nobi {v} indiriliyor", "Downloading Nobi {v}"],
+  "about.updateWaiting": [
+    "Nobi {v} hazır. Adada bekleyen isteği yanıtlayınca kurulacak.",
+    "Nobi {v} is ready. It installs once the request waiting on the island is answered.",
+  ],
+  "about.updateInstalling": [
+    "İmza doğru. Nobi {v} kuruluyor, birazdan yeniden açılacak.",
+    "The signature is good. Nobi {v} is being installed and opens again in a moment.",
+  ],
+  "about.updateFailed.unreachable": [
+    "Nobi {v} indirilemedi: bağlantı kesildi ya da GitHub yanıt vermedi. Kurulu sürüm olduğu gibi duruyor.",
+    "Nobi {v} could not be downloaded: the connection broke or GitHub did not answer. The version you have is untouched.",
+  ],
+  "about.updateFailed.missing": [
+    "{v} yayınında bu bilgisayar için buradan kurulabilecek bir dosya yok. Sürümler sayfasından indirebilirsin.",
+    "Release {v} has no file that can be installed from here on this computer. You can download it from the releases page.",
+  ],
+  "about.updateFailed.signature": [
+    "İnen dosya Nobi'nin anahtarıyla imzalanmamış. Kurulmadı ve atıldı; kurulu sürüm olduğu gibi duruyor.",
+    "The downloaded file is not signed with Nobi's key. It was not installed and was thrown away; the version you have is untouched.",
+  ],
+  "about.updateFailed.install": [
+    "Nobi {v} kurulamadı; kurulu sürüm duruyor. Yenisini sürümler sayfasından kendin kurabilirsin. Ayrıntısı kayıt dosyasında.",
+    "Nobi {v} could not be installed; the version you have is still here. You can install the new one from the releases page. The log file has the details.",
+  ],
+  "about.updateNotify": ["Yeni sürüm çıkınca haber ver", "Tell me about new versions"],
+  "about.updateNotifyHint": [
+    "Günde bir kez GitHub'a son sürümün numarasını sorar, yenisini adada gösterir. Başka hiçbir şey gönderilmez ve kendiliğinden hiçbir şey kurulmaz.",
+    "Asks GitHub once a day for the latest release's number and shows a newer one on the island. Nothing else is sent, and nothing installs by itself.",
+  ],
   "about.updateStore": [
     "Microsoft Store'dan kurduysan güncellemeyi Store getirir.",
     "Installed from the Microsoft Store? The Store brings the update.",

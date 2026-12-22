@@ -14,4 +14,6 @@ src-tauri/gen/schemas/
 .env
 .env.*
 !.env.example
+# The update key's private half (CONTRIBUTING.md, "The update key").
+*.key
 src-tauri/dmg/background.tiff

@@ -226,6 +226,9 @@ pub struct Settings {
     /// Approvals must come from a physical mouse click; synthesised input
     /// (SendInput, UI Automation) is refused. Off only for accessibility tools.
     pub input_guard: bool,
+    /// Ask GitHub once a day whether there is a newer Nobi (`update`), and say so
+    /// on the island. Off until the user switches it on: it is a network request.
+    pub update_notify: bool,
     /// Ask the public registries about the packages a request installs, before
     /// its card comes up (`packages`). Off until the user switches it on: it is
     /// a network request.
@@ -330,6 +333,7 @@ impl Default for Settings {
             hold_ms: 1200,
             hold_critical_ms: 2400,
             input_guard: true,
+            update_notify: false,
             package_check: false,
             phone_approvals: false,
             phone_after_secs: 20,

@@ -9,8 +9,8 @@ prepare messages for AI agents. It runs on your computer and does not require an
 
 ## Information and local storage
 
-Nobi does not send telemetry, analytics or crash reports, and never checks for updates by itself.
-Settings, request history, and logs are stored locally on your computer. Prompt drafts and rewritten
+Nobi does not send telemetry, analytics or crash reports, and looks for updates by itself only if you
+switch that on. Settings, request history, and logs are stored locally on your computer. Prompt drafts and rewritten
 messages are not saved to history. Before request text is written to history or shown in a
 notification, Nobi masks recognized secrets such as API tokens, passwords, and private keys. The
 approval card shows the request in full so you can review what you are approving. The weekly recap
@@ -95,13 +95,18 @@ goes from there depends on what you picked:
 **Ask here** sends the message to the provider you chose in Prompt Studio (Ollama or OpenAI). Voice
 input (Windows and macOS) is your operating system's own dictation; Nobi records no audio.
 
-## Checking for updates
+## Updates
 
-Nobi does not look for updates by itself. If you click **Check for updates** in **Settings → About**,
-one request goes to GitHub's API asking for the latest Nobi release. GitHub receives your connection's
-IP address, as with any request; nothing about your computer, your install or your agents is sent, not
-even the version you run. Nothing is downloaded or installed: Nobi shows the version number and can
-open the releases page in your browser.
+When you click **Check for updates** in **Settings → About**, one request goes to GitHub's API asking
+for the latest Nobi release. **Tell me about new versions**, there and at the end of the welcome
+wizard, does the same once a day; it is off until you turn it on. GitHub receives your connection's IP
+address, as with any request; nothing about your computer, your install or your agents is sent, not
+even the version you run.
+
+Nothing is downloaded until you click **Update now** (or **Update** on the island). Nobi then fetches
+the list of that release's files and the one for your system from GitHub, checks its signature and
+installs it. When it last asked, and which version it was told, stay on your computer in an
+`update.json` file.
 
 ## Installer and code signing
 
@@ -141,8 +146,8 @@ açmanı gerektirmez.
 
 ## Bilgiler ve yerel kayıtlar
 
-Nobi telemetri, analiz ya da çökme raporu göndermez, kendiliğinden güncelleme de aramaz. Ayarlar,
-istek geçmişi ve kayıtlar bilgisayarında tutulur. Mesaj taslakları ve düzeltilmiş metinler geçmişe
+Nobi telemetri, analiz ya da çökme raporu göndermez; sen açmadıkça kendiliğinden güncelleme de aramaz.
+Ayarlar, istek geçmişi ve kayıtlar bilgisayarında tutulur. Mesaj taslakları ve düzeltilmiş metinler geçmişe
 kaydedilmez. İstek geçmişe yazılmadan veya bildirimde gösterilmeden önce API anahtarı, parola ve
 özel anahtar gibi tanınan sırlar maskelenir. Onay kartı, neye izin verdiğini inceleyebilmen için
 isteği eksiksiz gösterir. Haftalık özet bilgisayarındaki bu geçmişten sayılır; ada yalnızca Claude
@@ -226,13 +231,17 @@ yere bağlıdır:
 gönderir. Sesle yazma (Windows ve macOS) işletim sisteminin kendi dikte özelliğidir; Nobi ses
 kaydetmez.
 
-## Güncelleme denetimi
+## Güncellemeler
 
-Nobi kendiliğinden güncelleme aramaz. **Ayarlar → Hakkında**'da **Güncellemeleri denetle**'ye
-basarsan GitHub'ın API'sine tek bir istek gider ve Nobi'nin son sürümü sorulur. Her istekte olduğu gibi
-GitHub bağlantının IP adresini görür; bilgisayarın, kurulumun ya da ajanların hakkında hiçbir şey,
-kullandığın sürüm bile gönderilmez. Hiçbir şey indirilmez ya da kurulmaz: Nobi sürüm numarasını gösterir
-ve sürümler sayfasını tarayıcında açabilir.
+**Ayarlar → Hakkında**'da **Güncellemeleri denetle**'ye bastığında GitHub'ın API'sine tek bir istek gider
+ve Nobi'nin son sürümü sorulur. Aynı yerdeki ve karşılama sihirbazının sonundaki **Yeni sürüm çıkınca
+haber ver** bunu günde bir kez yapar; sen açana kadar kapalıdır. Her istekte olduğu gibi GitHub
+bağlantının IP adresini görür; bilgisayarın, kurulumun ya da ajanların hakkında hiçbir şey, kullandığın
+sürüm bile gönderilmez.
+
+**Şimdi güncelle** (adada **Güncelle**) demeden hiçbir şey indirilmez. Dediğinde Nobi o sürümün dosya
+listesini ve sistemine uygun dosyayı GitHub'dan alır, imzasını doğrular ve kurar. En son ne zaman
+sorduğu ve hangi sürümü öğrendiği bilgisayarındaki `update.json` dosyasında kalır.
 
 ## Kurulum dosyası ve kod imzalama
 

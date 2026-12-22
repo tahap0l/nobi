@@ -1547,7 +1547,8 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| open_island(app)))
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))
         .plugin(tauri_plugin_notification::init())
-        .plugin(tauri_plugin_dialog::init());
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(update::plugin());
     // Global shortcuts: the plugin on Windows and macOS; on Linux, whose
     // backend for it wakes 20 times a second, Nobi's own X11 grabs (hotkeys.rs).
     #[cfg(not(target_os = "linux"))]
@@ -1575,7 +1576,10 @@ pub fn run() {
             focus_session,
             open_location,
             update::update_check,
+            update::update_install,
             update::update_open,
+            update::update_put_away,
+            update::update_state,
             sounds::custom_sounds,
             quit_app,
             hooks_status,
@@ -1687,6 +1691,7 @@ pub fn run() {
             inputguard::start(&handle);
             pipe::start(handle.clone());
             agenda::spawn_reminders(handle.clone());
+            update::start(&handle);
             let reconcile = handle.clone();
             std::thread::spawn(move || {
                 // Nöbetçi's login entry goes; the copied switch makes Nobi's own.
@@ -1833,6 +1838,7 @@ mod tests {
         Some(match command {
             "boot" => ALL,
             "quiet_state" | "notify" | "custom_sounds" => ISLAND_AND_SETTINGS,
+            "update_install" | "update_open" | "update_state" => ISLAND_AND_SETTINGS,
             "set_dnd"
             | "set_focus_minutes"
             | "buddy_tell"
@@ -1869,11 +1875,11 @@ mod tests {
             | "agenda_put"
             | "agenda_delete"
             | "agenda_notice"
-            | "agenda_notice_dismiss" => ISLAND,
+            | "agenda_notice_dismiss"
+            | "update_put_away" => ISLAND,
             "hotkeys_status"
             | "open_location"
             | "update_check"
-            | "update_open"
             | "pick_folder"
             | "close_settings_window"
             | "settings_visible"
@@ -2023,6 +2029,10 @@ mod tests {
                 "plugin:menu|new",
                 "plugin:app|app_hide",
                 "plugin:path|resolve_directory",
+                "plugin:updater|check",
+                "plugin:updater|download",
+                "plugin:updater|install",
+                "plugin:updater|download_and_install",
             ] {
                 assert!(!can(w, command), "{w} must not call {command}");
             }

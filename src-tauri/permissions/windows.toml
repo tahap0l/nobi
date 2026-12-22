@@ -59,6 +59,10 @@ commands.allow = [
   "agenda_delete",
   "agenda_notice",
   "agenda_notice_dismiss",
+  "update_install",
+  "update_open",
+  "update_put_away",
+  "update_state",
 ]
 
 [[permission]]
@@ -73,7 +77,9 @@ commands.allow = [
   "hotkeys_status",
   "open_location",
   "update_check",
+  "update_install",
   "update_open",
+  "update_state",
   "pick_folder",
   "close_settings_window",
   "settings_visible",

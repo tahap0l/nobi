@@ -28,7 +28,9 @@
 // Windows: a notice on the Claude Code tab and on theirs until connected again).
 // ?histError=read|write: the history file can't be read (the page and the stats
 // say so, an export is refused) or the last decision couldn't be written.
-// ?update=newer|current|unreachable: what the update check in About answers.
+// ?update=newer|page|current|unreachable: what the update check in About answers,
+// ?updating=offer|download|waiting|install|unreachable|missing|signature|failed: an
+// install on its way, or how it ended.
 // ?sounds=own|large: files of the user's in the sounds folder (large: one over the limit).
 // ?claudeDir=1: CLAUDE_CONFIG_DIR is set, so Claude Code's settings are not in
 // ~/.claude (hooks.rs `settings_path`); every text that names the file names this one.
@@ -53,6 +55,7 @@ import type {
   RiskAssessment,
   RiskFinding,
   RiskLevel,
+  UpdateState,
 } from "../core/bridge";
 import {
   ALL_EVENTS,
@@ -2001,6 +2004,22 @@ export function createMockApi(): Api {
     return lines.join("\n");
   };
 
+  const updating = q.get("updating");
+  const failed = updating === "failed" ? "install" : updating;
+  let standing: UpdateState = {
+    newer: updating ? "5.0.0" : null,
+    here: !!updating,
+    step: updating === "download" || updating === "waiting" || updating === "install" ? updating : "idle",
+    percent: updating === "download" ? 42 : null,
+    failed: failed === "unreachable" || failed === "missing" || failed === "signature" || failed === "install" && updating === "failed" ? failed : null,
+    putAway: false,
+    updated: null,
+  };
+  const setUpdate = (next: Partial<UpdateState>) => {
+    standing = { ...standing, ...next };
+    emit("update-state", standing);
+  };
+
   const api: Api = {
     mock: true,
     buddyResetPosition: async () => null,
@@ -2066,12 +2085,28 @@ export function createMockApi(): Api {
         tooLarge: mode === "large" ? ["error.wav"] : [],
       };
     },
-    // ?update=<newer|current|unreachable>: what the update check answers.
+    // ?update=<newer|page|current|unreachable>: what the update check answers
+    // (page: a newer version this copy cannot install itself);
+    // ?updating=<offer|download|waiting|install|unreachable|missing|signature|failed>:
+    // an install on its way, or how it ended.
     updateCheck: async () => {
       const status = q.get("update") ?? "newer";
       if (status === "current") return { status: "current" as const, latest: version };
       if (status === "unreachable") return { status: "unreachable" as const, latest: null };
-      return { status: "newer" as const, latest: "9.0.0" };
+      setUpdate({ newer: "5.0.0", here: status !== "page" });
+      return { status: "newer" as const, latest: "5.0.0" };
+    },
+    updateState: async () => standing,
+    // Runs through the steps the app goes through, faster; the app would restart at the end.
+    updateInstall: async () => {
+      void (async () => {
+        for (let percent = 0; percent <= 100; percent += 4) {
+          setUpdate({ step: "download", percent, failed: null });
+          await delay(90);
+        }
+        setUpdate({ step: "install", percent: 100 });
+      })();
+      return true;
     },
     updateOpen: async () => {
       console.info("[mock] updateOpen");

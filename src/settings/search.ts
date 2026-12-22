@@ -208,7 +208,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
       { label: "about.noSecrets", hint: "about.noSecretsText" },
     ],
   },
-  { tab: "hakkinda", title: "about.update", desc: "about.updateDesc", rows: [{ label: "about.updateCheck" }] },
+  { tab: "hakkinda", title: "about.update", desc: "about.updateDesc", rows: [{ label: "about.updateCheck" }, { label: "about.updateNotify", hint: "about.updateNotifyHint" }] },
   { tab: "hakkinda", title: "about.setup", desc: "about.setupDesc", rows: [{ label: "about.reopenWizard" }] },
   {
     tab: "hakkinda",
