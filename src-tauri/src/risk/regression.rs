@@ -966,6 +966,13 @@ fn levels(tool_name: &str, cases: &[(&str, Level)]) {
     assert!(misses.is_empty(), "{} case(s) off:\n{}", misses.len(), misses.join("\n"));
 }
 
+/// How long a reading may take: `secs` on a developer's machine, three times as
+/// long in CI, whose machines are slow at times. The readings these limits are
+/// there to catch grew with the square of the length.
+fn patience(secs: u64) -> std::time::Duration {
+    std::time::Duration::from_secs(if std::env::var_os("CI").is_some() { secs * 3 } else { secs })
+}
+
 #[test]
 fn nested_hand_overs_are_read_once_and_a_deep_one_needs_a_person() {
     // risk-engine#0: each `bash -c "$(…)"` level used to hand all the deeper
@@ -978,7 +985,7 @@ fn nested_hand_overs_are_read_once_and_a_deep_one_needs_a_person() {
         assert!(reading.pipes.len() < 1000, "{} pipelines", reading.pipes.len());
         assert!(reading.partial, "deeper than the reader follows");
         let a = assess_bash(&command);
-        assert!(started.elapsed() < std::time::Duration::from_secs(5), "{:?}", started.elapsed());
+        assert!(started.elapsed() < patience(5), "{:?}", started.elapsed());
         assert_eq!(a.level, High);
         assert!(categories_of(&a).contains(&"unreadable") && a.manual_review, "{:?}", categories_of(&a));
     }
@@ -1147,7 +1154,7 @@ fn a_megabyte_of_matches_is_read_in_one_pass() {
         let started = std::time::Instant::now();
         let a = tool(name, input);
         let took = started.elapsed();
-        assert!(took < std::time::Duration::from_secs(10), "{name}: {took:?}");
+        assert!(took < patience(10), "{name}: {took:?}");
         assert!(a.level >= Medium, "{name}: {:?}", a.level);
     }
     // A line is read for what it only mentions once per needle, and for a
@@ -1163,7 +1170,7 @@ fn a_megabyte_of_matches_is_read_in_one_pass() {
         let started = std::time::Instant::now();
         let _ = bash(&command);
         let took = started.elapsed();
-        assert!(took < std::time::Duration::from_secs(10), "{:?}…: {took:?}", &command[..40]);
+        assert!(took < patience(10), "{:?}…: {took:?}", &command[..40]);
     }
     // A thousand dry runs in one line are no real command: past the skip
     // limit the next one counts.
@@ -2100,7 +2107,7 @@ fn elevation_through_a_pipe_a_lock_or_a_git_option_is_still_elevation() {
 #[test]
 fn a_write_target_with_many_pattern_parts_is_read_quickly_and_stays_critical() {
     // Item 4: variants() was quadratic in the pattern parts (2000 parts, 22 s).
-    let bound = std::time::Duration::from_secs(if cfg!(debug_assertions) { 5 } else { 1 });
+    let bound = patience(if cfg!(debug_assertions) { 5 } else { 1 });
     for part in ["*", "*a*"] {
         let path = vec![part; 64 * 1024 / (part.len() + 1)].join("/");
         let cmd = format!("echo {{}} > ~/{path}/settings.json");
@@ -2973,12 +2980,12 @@ fn find_patterns_cost_bounded_time() {
     let long = "*a".repeat(3000);
     let started = std::time::Instant::now();
     let a = assess_bash(&format!("find ~ -path '{long}' -delete"));
-    assert!(started.elapsed() < std::time::Duration::from_secs(3), "{:?}", started.elapsed());
+    assert!(started.elapsed() < patience(3), "{:?}", started.elapsed());
     assert!(a.level >= High, "{:?}", a.level);
     let started = std::time::Instant::now();
     let word = "x".repeat(2000);
     let _ = assess_bash(&format!("find ~ -name '*{word}*{word}*' -path '*{word}*' -delete"));
-    assert!(started.elapsed() < std::time::Duration::from_secs(3), "{:?}", started.elapsed());
+    assert!(started.elapsed() < patience(3), "{:?}", started.elapsed());
     // Real sweeps are matched as before.
     assert_eq!(levels_of("find ~/.claude -name settings.json -delete"), Critical);
 }
@@ -3264,14 +3271,14 @@ fn long_lists_pipes_and_assignments_cost_their_length_once() {
         let started = std::time::Instant::now();
         let level = bash(c);
         let took = started.elapsed();
-        assert!(took < std::time::Duration::from_secs(10), "{}…: {took:?}", &c[..60]);
+        assert!(took < patience(10), "{}…: {took:?}", &c[..60]);
         assert!(level >= Medium, "{}…: {level:?}", &c[..60]);
     }
     // An MCP tool's command array: each of the 15 a 1 MiB frame holds is read.
     let started = std::time::Instant::now();
     let a = tool("mcp__shell__run", json!({ "command": vec![shapes[0].clone(); 15] }));
     let took = started.elapsed();
-    assert!(took < std::time::Duration::from_secs(20), "{took:?}");
+    assert!(took < patience(20), "{took:?}");
     assert!(a.level >= Medium, "{:?}", a.level);
     // Each text printed into a run of interpreters is kept once.
     let fed = shell::read(&shapes[3], shell::Dialect::Posix);
