@@ -158,7 +158,7 @@
       q6: "Codex ve Cursor ile de çalışıyor mu?", a6: "Evet, ayarlardan bağladığında: Codex ve Cursor oturumları, gönderdiğin mesajlar ve desteklenen izin istekleri adada görünür. Ne kadarının desteklendiği her ajanın hook'larına bağlı; risk incelemesinin tamamı Claude Code içindir. Gemini CLI, Qwen Code ve bağladığın başka araçlar da adada görünür; onların izin istekleri kendilerine bırakılır.",
       q5: "Ücretli mi?", a5: "Hayır. Nobi ücretsiz ve MIT lisanslı açık kaynak bir projedir.",
       ctaTitle: "Yapay zekâ çalışsın, <em>sen izle.</em>", ctaText: "Birkaç dakikada kur, ilk izin isteğinde farkı gör.",
-      owlLabel: "Baykuşun başını döndür", owlHint: "Tıkla, selam versin",
+      companionHint: "Tıkla, selam versin",
     },
     en: {
       title_home: "Nobi — AI agent guard · You make the call",
@@ -299,7 +299,7 @@
       q6: "Does it work with Codex and Cursor?", a6: "Yes, once you connect them in Settings: Codex and Cursor sessions, the prompts you send and supported permission requests show on the island. How much is covered depends on each agent's hooks; the full safety review is for Claude Code. Gemini CLI, Qwen Code and other tools you connect show on the island too; their permission requests are left to them.",
       q5: "Does it cost anything?", a5: "No. Nobi is free, open source and MIT licensed.",
       ctaTitle: "Let AI work. <em>You keep watch.</em>", ctaText: "Set it up in a few minutes and see the difference at the first permission request.",
-      owlLabel: "Make the owl turn its head", owlHint: "Click to say hello",
+      companionHint: "Click to say hello",
     },
   };
 

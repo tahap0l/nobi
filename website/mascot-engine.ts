@@ -1,7 +1,7 @@
 // The desktop app's mascot engine for the website: the home page's companion and
 // its mascot tile draw the same characters, with the same movements, as the
 // island. Built to /mascot-engine.js (see vite.config.ts); without it the pages
-// keep the owl drawn in index.html and the mascot tile keeps its picture.
+// show the app's icon, and the mascot tile keeps its picture.
 
 import { mountMascot } from "../src/baykus/embed";
 import { drawMascot } from "../src/baykus/mascot";

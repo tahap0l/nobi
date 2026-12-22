@@ -1,20 +1,25 @@
 // Renders the README screenshots from a running dev server with headless
 // Microsoft Edge (or any Chromium-based browser), in English and Turkish, into
 // docs/media/<lang>/<name>.png (one marked once goes into docs/media/ itself).
+// Those the website shows as well (marked site below) are also written, as WebP,
+// to website/public/shots/<lang>/.
 //
 //   npm run dev                                   # terminal 1: the UI with demo data
 //   node scripts/screenshots.mjs                  # terminal 2: every README image, both languages
 //   node scripts/screenshots.mjs tr critical      # only some: languages and/or image names
 //
 // Images the README does not show (marked onRequest below) are made only when named,
-// so a full run never brings back files nothing uses.
+// so a full run never brings back files nothing uses. `social` is the website's link
+// preview, website/public/social.jpg.
 //
 // Environment:
 //   NOBI_URL    dev server to capture (default http://127.0.0.1:1420)
 //   NOBI_EDGE   path to msedge.exe (default: where Windows installs it); on
 //                  macOS and Linux, the path to Edge, Chrome or Chromium
-//   NOBI_SCALE  device scale factor, e.g. 2 for high-DPI images (default 1)
-//   NOBI_OUT    output directory, relative to the repo root (default docs/media)
+//   NOBI_SCALE  device scale factor (default: whatever makes the picture 1440 pixels
+//                  wide, twice the 720 the README shows it at)
+//   NOBI_OUT    output directory, relative to the repo root (default docs/media);
+//                  with it nothing is written for the website
 //
 // Dependency-free on purpose: Node built-ins and the Edge that ships with Windows.
 // Text is set in the system font, so images taken on another system differ in type.
@@ -39,14 +44,14 @@
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { dirname, extname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const outRoot = resolve(root, process.env.NOBI_OUT || "docs/media");
 
 const base = (process.env.NOBI_URL || "http://127.0.0.1:1420").replace(/\/*$/, "/");
-const scale = Number(process.env.NOBI_SCALE || 1);
+const scale = process.env.NOBI_SCALE ? Number(process.env.NOBI_SCALE) : null;
 const edge =
   process.env.NOBI_EDGE ||
   [
@@ -62,42 +67,48 @@ const HERO = { width: 720, height: 405 };
 const SETTINGS = { width: 1000, height: 740 };
 
 const SHOTS = [
-  { name: "critical", path: "?demo=critical", size: ISLAND },
-  { name: "package", path: "?demo=package", size: ISLAND },
+  { name: "critical", path: "?demo=critical", size: ISLAND, site: true },
+  { name: "package", path: "?demo=package", size: ISLAND, site: true },
   { name: "mcp", path: "?demo=mcp", size: ISLAND },
   { name: "low", path: "?demo=low", size: ISLAND },
   { name: "overview", path: "?demo=overview", size: HERO },
-  { name: "idle-island", path: "?demo=overview&theme=wolf&media=art", size: HERO },
-  // Drawn at twice the size: the mascots are the whole picture. Fixed scenes
-  // (a seeded engine, a fixed number of steps), drawn with motion on: reduced
-  // motion would hold the reactions back.
-  { name: "mascots", path: "?demo=mascots", size: { width: 720, height: 320 }, scale: 2, motion: true },
-  { name: "activities", path: "?demo=activities", size: { width: 720, height: 210 }, scale: 2, motion: true },
-  { name: "reactions", path: "?demo=reactions", size: { width: 720, height: 210 }, scale: 2, motion: true },
-  { name: "session", path: "?demo=session&theme=vancat", size: ISLAND },
+  { name: "idle-island", path: "?demo=overview&theme=wolf&media=art", size: HERO, site: true },
+  // Fixed scenes (a seeded engine, a fixed number of steps), drawn with motion
+  // on: reduced motion would hold the reactions back.
+  { name: "mascots", path: "?demo=mascots", size: { width: 720, height: 320 }, motion: true, site: true },
+  { name: "activities", path: "?demo=activities", size: { width: 720, height: 210 }, motion: true },
+  { name: "reactions", path: "?demo=reactions", size: { width: 720, height: 210 }, motion: true },
+  { name: "session", path: "?demo=session&theme=vancat", size: ISLAND, site: true },
   // Four languages at once, so it is one picture whatever the README's language.
   { name: "languages", path: "?demo=languages", size: { width: 1440, height: 730 }, once: true },
-  { name: "question", path: "?demo=question&theme=fox", size: ISLAND },
+  { name: "question", path: "?demo=question&theme=fox", size: ISLAND, site: true },
   { name: "plan", path: "?demo=plan&theme=penguin", size: ISLAND },
   { name: "batch", path: "?demo=batch&theme=kangal", size: ISLAND },
   // The assistant with its prompt library open, and each card of the dashboard.
-  { name: "assistant", path: "?demo=assistant&lib=1&text=", size: ISLAND },
-  { name: "card-weather", path: "?demo=overview&media=art&weather=2&page=weather", size: HERO },
-  { name: "card-agenda", path: "?demo=overview&media=art&page=agenda", size: HERO },
-  { name: "card-calendar", path: "?demo=overview&media=art&page=calendar", size: HERO },
-  { name: "card-system", path: "?demo=overview&media=art&page=system", size: HERO },
+  { name: "assistant", path: "?demo=assistant&lib=1&text=", size: ISLAND, site: true },
+  { name: "card-weather", path: "?demo=overview&media=art&weather=2&page=weather", size: HERO, site: true },
+  { name: "card-agenda", path: "?demo=overview&media=art&page=agenda", size: HERO, site: true },
+  { name: "card-calendar", path: "?demo=overview&media=art&page=calendar", size: HERO, site: true },
+  { name: "card-system", path: "?demo=overview&media=art&page=system", size: HERO, site: true },
   // Made only when named: the README does not show the compact pill.
   { name: "compact", path: "?demo=compact", size: ISLAND, onRequest: true },
   { name: "settings-rules", path: "settings.html?tab=kurallar", size: SETTINGS },
   { name: "settings-history", path: "settings.html?tab=gecmis", size: SETTINGS },
-  { name: "settings-security", path: "settings.html?tab=guvenlik", size: SETTINGS },
+  { name: "settings-security", path: "settings.html?tab=guvenlik", size: SETTINGS, site: true },
   // The installation guide's: a newer version, offered on the island and in About.
   { name: "update", path: "?demo=overview&update=newer", size: HERO },
   { name: "settings-update", path: "settings.html?tab=hakkinda&updating=offer", size: SETTINGS },
   // For the Microsoft Store listing (docs/microsoft-store.md), not the README: made only when named.
   { name: "settings-prompts", path: "settings.html?tab=prompts", size: SETTINGS, onRequest: true },
   { name: "wizard", path: "settings.html?tab=hosgeldin", size: SETTINGS },
+  // The website's link preview (src/baykus/social.ts), one for both languages. A JPEG: some apps skip a
+  // preview over 600 KB, and the night sky makes that of a PNG.
+  { name: "social", path: "?demo=social", size: { width: 1200, height: 630 }, onRequest: true, once: true, file: "website/public/social.jpg" },
 ];
+/** How wide a picture is, in pixels: twice what the README and the website show it at. */
+const WIDTH = 1440;
+/** By file name: what the browser is asked for. */
+const FORMATS = { png: { format: "png" }, jpg: { format: "jpeg", quality: 92 }, webp: { format: "webp", quality: 86 } };
 
 /** ?lang= picks the UI language; the browser locale backs it up. */
 const LANGS = {
@@ -154,12 +165,11 @@ async function serverUp(url) {
   }
 }
 
-/** Width and height from a PNG's IHDR chunk, or null if it is not a PNG. */
-function pngSize(file) {
-  const buf = readFileSync(file);
-  const signature = "89504e470d0a1a0a";
-  if (buf.length < 24 || buf.subarray(0, 8).toString("hex") !== signature) return null;
-  return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+/** Whether the file starts like the picture its name says it is. */
+function isPicture(file) {
+  const head = readFileSync(file).subarray(0, 12).toString("latin1");
+  if (file.endsWith(".png")) return head.startsWith("\x89PNG\r\n\x1a\n");
+  return file.endsWith(".jpg") ? head.startsWith("\xff\xd8\xff") : head.startsWith("RIFF") && head.endsWith("WEBP");
 }
 
 /**
@@ -311,10 +321,11 @@ function kill(child) {
 
 /**
  * Opens `url` in a fresh headless browser at `size` × `dpr` and writes the
- * picture to `file` once the page is ready and has stopped changing. Resolves
- * with whether it settled; throws when there is no picture.
+ * picture to every one of `files` (by its name a PNG, JPEG or WebP) once the
+ * page is ready and has stopped changing. Resolves with whether it settled;
+ * throws when there is no picture.
  */
-async function capture({ url, size, dpr, reducedMotion, profile, locale, file }) {
+async function capture({ url, size, dpr, reducedMotion, profile, locale, files }) {
   const child = spawn(
     edge,
     [
@@ -351,7 +362,7 @@ async function capture({ url, size, dpr, reducedMotion, profile, locale, file })
   }, TIMEOUT_MS);
   const devtools = new Devtools(child);
   try {
-    return await Promise.race([failedToStart, shoot(devtools, { url, size, dpr, reducedMotion, file })]);
+    return await Promise.race([failedToStart, shoot(devtools, { url, size, dpr, reducedMotion, files })]);
   } catch (err) {
     throw timedOut ? new Error(`timed out after ${TIMEOUT_MS / 1000} s`) : err;
   } finally {
@@ -362,7 +373,7 @@ async function capture({ url, size, dpr, reducedMotion, profile, locale, file })
   }
 }
 
-async function shoot(devtools, { url, size, dpr, reducedMotion, file }) {
+async function shoot(devtools, { url, size, dpr, reducedMotion, files }) {
   const { targetId } = await devtools.send("Target.createTarget", { url: "about:blank" });
   const { sessionId } = await devtools.send("Target.attachToTarget", { targetId, flatten: true });
   await devtools.send("Page.enable", {}, sessionId);
@@ -390,12 +401,14 @@ async function shoot(devtools, { url, size, dpr, reducedMotion, file }) {
 
   // Captures until two in a row are the same picture. A page that keeps
   // changing (a clock, a spinner) gets its last capture after STEADY_MS.
+  const take = async (file) =>
+    (await devtools.send("Page.captureScreenshot", FORMATS[extname(file).slice(1)], sessionId)).data;
   const until = Date.now() + STEADY_MS;
   let previous = null;
   let data;
   let settled = false;
   for (;;) {
-    ({ data } = await devtools.send("Page.captureScreenshot", { format: "png" }, sessionId));
+    data = await take(files[0]);
     if (data === previous) {
       settled = true;
       break;
@@ -404,7 +417,8 @@ async function shoot(devtools, { url, size, dpr, reducedMotion, file }) {
     previous = data;
     await sleep(QUIET_MS);
   }
-  writeFileSync(file, Buffer.from(data, "base64"));
+  writeFileSync(files[0], Buffer.from(data, "base64"));
+  for (const file of files.slice(1)) writeFileSync(file, Buffer.from(await take(file), "base64"));
   return settled;
 }
 
@@ -421,7 +435,7 @@ async function main() {
         : "Set NOBI_EDGE to the full path of Edge, Chrome or Chromium.",
     );
   }
-  if (!Number.isFinite(scale) || scale <= 0) fail(`NOBI_SCALE must be a positive number, got "${process.env.NOBI_SCALE}".`);
+  if (scale !== null && !(scale > 0 && Number.isFinite(scale))) fail(`NOBI_SCALE must be a positive number, got "${process.env.NOBI_SCALE}".`);
   if (!(await serverUp(base))) {
     fail(`No dev server at ${base} — start one with \`npm run dev\`, or point NOBI_URL at yours.`);
   }
@@ -438,7 +452,6 @@ async function main() {
       mkdirSync(outDir, { recursive: true });
       for (const shot of shots) {
         if (shot.once && lang !== langs[0]) continue;
-        const file = join(shot.once ? outRoot : outDir, `${shot.name}.png`);
         const url = new URL(shot.path, base);
         url.searchParams.set("lang", lang);
         // Animations at their end, and a mascot that holds still (src/demo.ts).
@@ -446,37 +459,35 @@ async function main() {
         // With reduced motion the settings window's tab is simply there instead
         // of fading in, and the island's small mascots keep their rings still.
         const reducedMotion = !shot.motion;
+        const own = shot.file && !process.env.NOBI_OUT;
+        const dpr = own ? 1 : (scale ?? WIDTH / shot.size.width);
+        const files = [own ? join(root, shot.file) : join(shot.once ? outRoot : outDir, `${shot.name}.png`)];
+        if (shot.site && !process.env.NOBI_OUT) files.push(join(root, "website/public/shots", lang, `${shot.name}.webp`));
         // A fresh profile per image: no storage or preference leaks between shots.
         const profile = mkdtempSync(join(profiles, "p-"));
-        rmSync(file, { force: true });
+        for (const file of files) rmSync(file, { force: true });
 
         let settled;
         try {
-          settled = await capture({
-            url: url.href,
-            size: shot.size,
-            dpr: scale * (shot.scale ?? 1),
-            reducedMotion,
-            profile,
-            locale: LANGS[lang],
-            file,
-          });
+          settled = await capture({ url: url.href, size: shot.size, dpr, reducedMotion, profile, locale: LANGS[lang], files });
         } catch (err) {
-          failed.push(`${shown(file)} — ${err.message}`);
-          console.log(`  ✗ ${shown(file)}  (${url.href})`);
+          failed.push(`${shown(files[0])} — ${err.message}`);
+          console.log(`  ✗ ${shown(files[0])}  (${url.href})`);
           continue;
         }
-        const size = existsSync(file) ? pngSize(file) : null;
-        if (!size) {
-          failed.push(`${shown(file)} — the browser sent no PNG`);
-          console.log(`  ✗ ${shown(file)}  (${url.href})`);
-          continue;
+        for (const file of files) {
+          if (!existsSync(file) || !isPicture(file)) {
+            failed.push(`${shown(file)} — the browser sent no picture`);
+            console.log(`  ✗ ${shown(file)}  (${url.href})`);
+            continue;
+          }
+          wrote++;
+          if (!settled) unsettled.push(shown(file));
+          const pixels = `${Math.round(shot.size.width * dpr)}×${Math.round(shot.size.height * dpr)}`;
+          const kb = Math.round(statSync(file).size / 1024);
+          const note = settled ? "" : "   (still changing after 10 s: kept the last capture)";
+          console.log(`  ✓ ${shown(file).padEnd(48)} ${pixels.padEnd(10)} ${String(kb).padStart(4)} KB   ${url.pathname}${url.search}${note}`);
         }
-        wrote++;
-        if (!settled) unsettled.push(shown(file));
-        const kb = Math.round(statSync(file).size / 1024);
-        const note = settled ? "" : "   (still changing after 10 s: kept the last capture)";
-        console.log(`  ✓ ${shown(file).padEnd(38)} ${`${size.width}×${size.height}`.padEnd(10)} ${String(kb).padStart(4)} KB   ${url.pathname}${url.search}${note}`);
       }
     }
   } finally {
@@ -489,7 +500,7 @@ async function main() {
     }
   }
 
-  console.log(`\n  Wrote ${wrote} image${wrote === 1 ? "" : "s"} to ${shown(outRoot)}/.`);
+  console.log(`\n  Wrote ${wrote} image${wrote === 1 ? "" : "s"}.`);
   if (unsettled.length) console.log(`  Never stopped changing, check by eye: ${unsettled.join(", ")}`);
   if (failed.length) {
     console.error(`  ${failed.length} failed:\n${failed.map((f) => `    ${f}`).join("\n")}\n`);

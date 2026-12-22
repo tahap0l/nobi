@@ -389,6 +389,8 @@ export class OwlEngine {
   private readonly rndIdle: () => number;
 
   private readonly springs: Spring[] = [];
+  /** How far a picture's lids are lifted beyond open (`pose`). */
+  private wide = 0;
   private readonly target = new Float32Array(NP);
   private readonly moodW = new Float32Array(MOODS.length);
 
@@ -572,6 +574,15 @@ export class OwlEngine {
   /** Whether music is playing: an idle mascot puts its headphones on and nods along. */
   setMusic(on: boolean): void {
     this.music = on;
+  }
+
+  /**
+   * Holds an expression for a picture: call it after the last update and before
+   * drawing. An `open` above 1 lifts the lids right out of sight.
+   */
+  pose(face: Partial<Record<Param, number>>): void {
+    for (const [name, value] of Object.entries(face) as [Param, number][]) this.springs[P[name]].value = value;
+    this.wide = Math.max(0, (face.open ?? 1) - 1);
   }
 
   triggerEmote(e: OwlEmote): void {
@@ -1152,7 +1163,7 @@ export class OwlEngine {
     g.lag = lag;
     g.puff = puff;
     g.happy = clamp(sp[P.happy].value, 0, 1);
-    g.open = clamp(sp[P.open].value, 0, 1);
+    g.open = clamp(sp[P.open].value, 0, 1) + this.wide;
     g.slant = sp[P.slant].value;
     g.surprise = clamp((sp[P.eye].value - 1) / 0.3, 0, 1);
     // A yawn opens the beak too, slowly and wide.

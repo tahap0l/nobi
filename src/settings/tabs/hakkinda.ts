@@ -7,7 +7,7 @@ import { compareVersions } from "../../core/version";
 import { api, errCode, errText } from "../api";
 import { fmtPercent, getPlatform } from "../../i18n/core";
 import { t, type MsgKey } from "../i18n";
-import { icon, owlMark, type IconName } from "../icons";
+import { appIcon, icon, type IconName } from "../icons";
 import { announce, app, refreshBadges, rerender, type Tab } from "../nav";
 import { flush, replaceAll, settings, update as change } from "../store";
 import { button, card, inlineConfirm, notice, row, toggle } from "../ui";
@@ -252,7 +252,7 @@ function render(): HTMLElement {
     h(
       "section",
       { class: "hero" },
-      owlMark(64),
+      appIcon(72),
       h(
         "div",
         { class: "hero-text" },

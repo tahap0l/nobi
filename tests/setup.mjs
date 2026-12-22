@@ -8,6 +8,7 @@
 //   resolves; Node needs the `.ts`, so a relative import without one gets it;
 // - a language's file is imported as Vite reads it (`import("./de.json")`),
 //   while Node wants to be told that it is JSON;
+// - a picture is imported for its address, as Vite gives it;
 // - the island reaches its timers through `window`, which is the global object
 //   here.
 //
@@ -19,12 +20,13 @@ import { registerHooks } from "node:module";
 registerHooks({
   resolve(specifier, context, nextResolve) {
     const ours = context.parentURL?.startsWith("file:") && !context.parentURL.includes("/node_modules/");
-    if (ours && /^\.\.?\//.test(specifier) && !/\.(?:[cm]?[jt]s|json|css)$/.test(specifier)) {
+    if (ours && /^\.\.?\//.test(specifier) && !/\.(?:[cm]?[jt]s|json|css|png)$/.test(specifier)) {
       return nextResolve(`${specifier}.ts`, context);
     }
     return nextResolve(specifier, context);
   },
   load(url, context, nextLoad) {
+    if (url.endsWith(".png")) return { format: "module", source: `export default ${JSON.stringify(url)};`, shortCircuit: true };
     return nextLoad(url, url.endsWith(".json") ? { ...context, importAttributes: { type: "json" } } : context);
   },
 });

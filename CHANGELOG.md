@@ -11,8 +11,8 @@ commands were named `Nobetci`/`nobetci`, as those entries show.
 ## [Unreleased]
 
 The mascots are drawn anew and there are twice as many of them. They show what the agent is doing,
-and the island, the settings window and the website got a new coat around them. Nobi speaks fifteen
-more languages, and its next versions can come with one click.
+and the island, the settings window, the website and the icon got a new coat to go with them. Nobi
+speaks fifteen more languages, and its next versions can come with one click.
 
 **What was tested where.** The app was run on Linux only, on a virtual screen: a mascot was picked in
 the wizard and changed everywhere at once, the island and the desktop mascot showed what a session
@@ -62,6 +62,12 @@ theme. Nobody who grew up with one of the new languages has read it yet.
   plays the next one and says what it stands for.
 
 ### Changed
+- **A new icon:** the owl, wide awake before a full moon. The app's own engine draws it, for each size
+  on its own, and comes closer where icons are small; a Mac's menu bar has its face in one colour. The
+  Windows installer, which used to show the icon of the tool that makes installers, carries it too, and
+  so does the ChatGPT Web extension, which had none.
+- **The weekly recap is a picture worth sharing:** your mascot before the moon and the week's numbers
+  below. A long word is set smaller there instead of being cut.
 - **The first seven mascots have bodies of their own** instead of the owl's under another head, with
   depth to them and light on their edges in the colour of what is going on. The small heads in the
   session rows and on the pill are the same characters, seen closer.
@@ -79,10 +85,12 @@ theme. Nobody who grew up with one of the new languages has read it yet.
 - **A mascot that only breathes is drawn at half the frames,** on the island, on the desktop and in
   Settings; one that hops, reacts or turns its head still gets them all.
 - **A mascot never holds a card up.** Where a webview can't draw one, its place stays empty.
-- The Windows installer shows the new owl.
+- The Windows installer and the macOS disk image are set in the icon's night, with the new owl.
 
 ### Fixed
 - A session's details could end with the last step on the island's edge until the next event came.
+- On a Mac, the icon's two smallest sizes were drawn as coloured noise, as in the title bar of the
+  disk image's window.
 
 ## [4.2.0] - 2026-12-22
 

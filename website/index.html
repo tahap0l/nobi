@@ -19,17 +19,18 @@
     <meta property="og:description" content="Claude Code, Codex ve Cursor'un izin isteklerini ekranının üstündeki adada gör, riski anla, kararı sen ver. Windows, macOS ve Linux için ücretsiz." />
     <meta property="og:locale" content="tr_TR" />
     <meta property="og:locale:alternate" content="en_US" />
-    <meta property="og:image" content="https://tahap0l.github.io/nobi/social.png" />
-    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image" content="https://tahap0l.github.io/nobi/social.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Nobi'nin adası: kritik riskli bir komut için onay kartı ve baykuş" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Nobi — Son karar sende · You make the call" />
     <meta name="twitter:description" content="Claude Code, Codex ve Cursor'un izin isteklerini ekranının üstündeki adada gör, riski anla, kararı sen ver." />
-    <meta name="twitter:image" content="https://tahap0l.github.io/nobi/social.png" />
+    <meta name="twitter:image" content="https://tahap0l.github.io/nobi/social.jpg" />
     <meta name="twitter:image:alt" content="Nobi'nin adası: kritik riskli bir komut için onay kartı ve baykuş" />
-    <link rel="icon" type="image/png" href="/assets/owl.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/owl-32.png" />
+    <link rel="icon" type="image/png" sizes="128x128" href="/assets/owl.png" />
     <link rel="stylesheet" href="/styles.css?v=4.2.0" />
     <link rel="stylesheet" href="/home-themes.css?v=4.2.0" />
     <title>Nobi — AI agent guard · Son karar sende</title>
@@ -441,7 +442,7 @@
 
         <section class="container">
           <div class="cta reveal">
-            <div class="cta-mascot" data-cta-mascot aria-hidden="true"><img class="cta-owl" src="/assets/owl.png" alt="" width="84" height="84" loading="lazy" /></div>
+            <div class="cta-mascot" data-cta-mascot aria-hidden="true"><img class="cta-icon" src="/assets/owl.png" alt="" width="84" height="84" loading="lazy" /></div>
             <h2 data-i18n="ctaTitle">Yapay zekâ çalışsın, <em>sen izle.</em></h2>
             <p data-i18n="ctaText">Birkaç dakikada kur, ilk izin isteğinde farkı gör.</p>
             <a class="button button-primary" href="#download"><span data-i18n="download">Ücretsiz indir</span></a>
@@ -459,23 +460,8 @@
       </footer>
     </div>
 
-    <button class="owl-companion is-away" type="button" aria-label="Baykuşun başını döndür" data-i18n-aria="owlLabel" hidden>
-      <svg class="owl-art" viewBox="0 0 96 96" aria-hidden="true" focusable="false">
-        <ellipse class="owl-body" cx="48" cy="65" rx="27" ry="28" />
-        <path class="owl-belly" d="M29 70c0-15 8-23 19-23s19 8 19 23c0 11-8 18-19 18S29 81 29 70Z" />
-        <path class="owl-feathers" d="m38 59 4 4 4-4 4 4 4-4 4 4m-20 8 4 4 4-4 4 4 4-4 4 4m-19 8 4 3 4-3 4 3 4-3 4 3" />
-        <g class="owl-head">
-          <path class="owl-ear" d="M24 34 21 11l20 16m31 7 3-23-20 16" />
-          <path class="owl-head-shape" d="M20 42c0-18 12-31 28-31s28 13 28 31c0 17-12 28-28 28S20 59 20 42Z" />
-          <circle class="owl-eye-white" cx="36" cy="41" r="15" /><circle class="owl-eye-white" cx="60" cy="41" r="15" />
-          <circle class="owl-iris" cx="36" cy="41" r="11" /><circle class="owl-iris" cx="60" cy="41" r="11" />
-          <g class="owl-pupil" data-owl-pupil><circle cx="36" cy="41" r="6.5" /><circle class="owl-glint" cx="34" cy="38.5" r="2" /></g>
-          <g class="owl-pupil" data-owl-pupil><circle cx="60" cy="41" r="6.5" /><circle class="owl-glint" cx="58" cy="38.5" r="2" /></g>
-          <path class="owl-beak" d="m43 52 5-7 5 7-5 6Z" />
-        </g>
-      </svg>
-      <span class="owl-hint" data-i18n="owlHint">Tıkla, selam versin</span>
-    </button>
+    <!-- The app's own mascot moves in here (home-themes.js); without its engine the button never shows. -->
+    <button class="companion is-away" type="button" hidden><span class="companion-hint" data-i18n="companionHint">Tıkla, selam versin</span></button>
     <script src="/site.js?v=4.2.0" defer></script>
     <script type="module" src="/mascot-engine.js?v=4.2.0"></script>
     <script src="/live-demo.js?v=4.2.0" defer></script>

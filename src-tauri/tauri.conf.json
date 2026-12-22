@@ -87,6 +87,8 @@
         },
         "installerHooks": "nsis/hooks.nsh",
         "template": "nsis/installer.nsi",
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
         "sidebarImage": "nsis/art/sidebar.bmp",
         "headerImage": "nsis/art/header.bmp",
         "uninstallerHeaderImage": "nsis/art/header.bmp"

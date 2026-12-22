@@ -16,6 +16,8 @@ window.NobiSite = {
   lang: () => language,
   t,
   onLanguage: (fn) => listeners.add(fn),
+  /** Lets the corner companion show, once a mascot stands in it. */
+  showCompanion: () => {},
 };
 
 function labelToggles() {
@@ -191,31 +193,33 @@ if (clock) {
 }
 
 // ── Mascot companion ────────────────────────────────────────────────────────
+// Shown once the app's mascot stands in it (home-themes.js).
 // It steps aside while a live island (the hero's or the demo's, each with its
 // own mascot) is on screen. Where the window has no free margin for it, it
 // also ducks out while the page scrolls down and comes back on the way up, so
 // it never sits on the text being read.
-const owl = document.querySelector(".owl-companion");
-if (owl) {
+const companion = document.querySelector(".companion");
+if (companion) {
   const hero = document.querySelector(".hero");
   const lab = document.querySelector("[data-lab]");
   // Below this width the corner overlaps the content column (styles.css, .container).
   const narrow = matchMedia("(max-width: 1379px)");
   const showing = new Map();
+  let live = false;
   let islandShown = !!hero;
   let ducked = false;
   let hideTimer = 0;
   const update = () => {
-    const away = islandShown || ducked;
-    if (away === owl.classList.contains("is-away") && owl.hidden === away) return;
+    const away = !live || islandShown || ducked;
+    if (away === companion.classList.contains("is-away") && companion.hidden === away) return;
     clearTimeout(hideTimer);
     if (away) {
-      owl.classList.add("is-away");
+      companion.classList.add("is-away");
       // Out of the tab order and the accessibility tree once it has faded.
-      hideTimer = setTimeout(() => { owl.hidden = true; }, 320);
+      hideTimer = setTimeout(() => { companion.hidden = true; }, 320);
     } else {
-      owl.hidden = false;
-      requestAnimationFrame(() => requestAnimationFrame(() => owl.classList.remove("is-away")));
+      companion.hidden = false;
+      requestAnimationFrame(() => requestAnimationFrame(() => companion.classList.remove("is-away")));
     }
   };
   const watched = [hero, lab].filter(Boolean);
@@ -243,28 +247,11 @@ if (owl) {
     lastY = y;
     update();
   }, { passive: true });
-  update();
-
-  // The drawn owl (when the mascot engine did not load): its head follows the pointer.
-  const owlHead = owl.querySelector(".owl-head");
-  const pupils = owl.querySelectorAll("[data-owl-pupil]");
-  if (owlHead && pupils.length) {
-    addEventListener("pointermove", (event) => {
-      if (reduced.matches || (root.dataset.mascotTheme ?? "owl") !== "owl") return;
-      const box = owl.getBoundingClientRect();
-      const x = Math.max(-1, Math.min(1, (event.clientX - box.left - box.width / 2) / (innerWidth * 0.38)));
-      const y = Math.max(-1, Math.min(1, (event.clientY - box.top - box.height / 2) / (innerHeight * 0.38)));
-      owlHead.style.transform = `rotate(${x * 10}deg) translateY(${y * 1.5}px)`;
-      pupils.forEach((p) => { p.style.transform = `translate(${x * 2.7}px, ${y * 2.4}px)`; });
-    }, { passive: true });
-    owl.addEventListener("click", () => {
-      if (reduced.matches || (root.dataset.mascotTheme ?? "owl") !== "owl") return;
-      owl.classList.remove("is-spinning");
-      void owl.offsetWidth;
-      owl.classList.add("is-spinning");
-    });
-    owlHead.addEventListener("animationend", () => owl.classList.remove("is-spinning"));
-  }
+  window.NobiSite.showCompanion = () => {
+    live = true;
+    companion.classList.add("is-live");
+    update();
+  };
 }
 
 setLanguage(language);

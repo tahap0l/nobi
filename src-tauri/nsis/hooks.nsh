@@ -236,7 +236,8 @@ Var nobi.Legacy
 
 !define NOBI_NSIS "${__FILEDIR__}"
 !define NOBI_ART "${__FILEDIR__}\art"
-!define MUI_BGCOLOR "0B0B0E"
+; PAGE in src/baykus/installer-art.ts.
+!define MUI_BGCOLOR "120B2E"
 !define MUI_TEXTCOLOR "F2F2F5"
 !define MUI_HEADERIMAGE_RIGHT
 !define MUI_WELCOMEFINISHPAGE_BITMAP_STRETCH FitControl

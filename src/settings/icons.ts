@@ -1,6 +1,10 @@
 // Line icons for the settings window, drawn here (24×24, stroked) so nothing is
 // borrowed. Built with createElementNS — never from markup strings.
 
+import large from "../../src-tauri/icons/128x128@2x.png";
+import small from "../../src-tauri/icons/32x32.png";
+import { h } from "../ui/dom";
+
 const NS = "http://www.w3.org/2000/svg";
 
 type Shape =
@@ -83,14 +87,13 @@ const ICONS = {
     { c: [9.8, 7.7, 1.15], fill: true },
     { c: [14.4, 7.6, 1.15], fill: true },
   ],
-  /** The desktop mascot: an owl's face with ear tufts. */
+  /** The desktop mascot: the owl's face, its ears up. */
   mascot: [
-    { d: "M6 10L6.8 4.5l3.4 2.9a6.8 6.8 0 0 1 3.6 0l3.4-2.9L18 10v3.5a6 6 0 0 1-12 0V10z" },
-    { c: [9.6, 12.2, 1.6] },
-    { c: [14.4, 12.2, 1.6] },
-    { d: "M11.3 16h1.4L12 17.3z" },
-  ],
-  /** Island widgets: four tiles. */
+    { d: "M12 7.5c1.5-.1 2.9-.2 4.3 0L18.7 3.4c1 1.8 1.6 4 1.8 6.2.5 1.8.7 3.8.3 5.7-.6 3.4-4 5.2-8.8 5.2s-8.2-1.8-8.8-5.2c-.4-1.9-.2-3.9.3-5.7.2-2.2.8-4.4 1.8-6.2L7.7 7.5c1.4-.2 2.8-.1 4.3 0z" },
+    { c: [8.4, 13.2, 2.2] },
+    { c: [15.6, 13.2, 2.2] },
+    { d: "M11 16.2h2L12 17.8z", fill: true },
+  ],  /** Island widgets: four tiles. */
   widgets: [{ r: [4, 4, 7, 7, 2] }, { r: [13, 4, 7, 7, 2] }, { r: [4, 13, 7, 7, 2] }, { r: [13, 13, 7, 7, 2] }],
   /** The assistant: a speech bubble. */
   assistant: [
@@ -162,30 +165,12 @@ export function icon(name: IconName, size = 18, cls = ""): SVGSVGElement {
   return svg;
 }
 
-/** The owl mark: an original little glyph, not the island's animated owl. */
-export function owlMark(size = 30): SVGSVGElement {
-  const svg = document.createElementNS(NS, "svg");
-  svg.setAttribute("viewBox", "0 0 32 32");
-  svg.setAttribute("width", String(size));
-  svg.setAttribute("height", String(size));
-  svg.setAttribute("aria-hidden", "true");
-  svg.setAttribute("class", "owl-mark");
-  const add = (tag: string, attrs: Record<string, string | number>) => {
-    const el = document.createElementNS(NS, tag);
-    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
-    svg.append(el);
-  };
-  add("path", {
-    d: "M6.5 11L8.5 4.5L13 8.2Q16 7.4 19 8.2L23.5 4.5L25.5 11V19.5A9.5 9.5 0 0 1 6.5 19.5Z",
-    fill: "#1c1c22",
-    stroke: "rgba(242,242,244,.55)",
-    "stroke-width": 1.2,
-    "stroke-linejoin": "round",
+/**
+ * The app's icon, as the system shows it (src/baykus/app-icon.ts draws it). A
+ * small one on an ordinary screen is the closer view, with larger eyes.
+ */
+export function appIcon(size = 30): HTMLImageElement {
+  return h("img", {
+    class: "app-icon", src: large, srcset: size <= 32 ? `${small} 1x, ${large} 2x` : undefined, width: size, height: size, alt: "", draggable: "false",
   });
-  add("circle", { cx: 12, cy: 15.5, r: 4.1, fill: "#f2f2f4" });
-  add("circle", { cx: 20, cy: 15.5, r: 4.1, fill: "#f2f2f4" });
-  add("circle", { cx: 12.6, cy: 15.8, r: 1.9, fill: "#0b0b0e" });
-  add("circle", { cx: 19.4, cy: 15.8, r: 1.9, fill: "#0b0b0e" });
-  add("path", { d: "M14.8 20.2H17.2L16 22.6Z", fill: "#f5a524" });
-  return svg;
 }

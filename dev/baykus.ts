@@ -1,6 +1,6 @@
 // Dev preview for the mascots: every mood at three sizes, a native-pixel strip
 // at the compact island's 24 px, emote/blink/poke controls, mini heads, the
-// launch greeting and the generated app icons — for any of the seven mascots.
+// launch greeting and the generated app icons — for any of the mascots.
 //
 // Snapshot params make headless screenshots reproducible, e.g.
 //   ?skin=wolf&t=1.2&look=0.6,0.2&emote=hoot&accent=%233B9EFF&poke3

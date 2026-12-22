@@ -7,7 +7,7 @@ export const CARD_W = 1080;
 export const CARD_H = 1920;
 const MARGIN = 96;
 
-export type CardTone = "text" | "muted" | "ok" | "bad" | "accent" | "panel" | "track";
+export type CardTone = "text" | "muted" | "ok" | "bad" | "accent" | "bar" | "panel" | "track";
 
 export interface CardRect {
   kind: "rect";
@@ -30,7 +30,7 @@ export interface CardText {
   weight: number;
   tone: CardTone;
   align: "left" | "center" | "right";
-  /** The painter cuts a longer text with an ellipsis. */
+  /** The painter sets a longer text smaller, and cuts it with an ellipsis when that is not enough. */
   maxWidth: number;
 }
 
@@ -59,16 +59,21 @@ export interface CardModel {
   foot: string;
 }
 
-/** Where the mascot's head goes, for the painter. */
-export const CARD_MASCOT = { cx: MARGIN + 84, cy: 236, size: 168 };
+/** The moon, beside the week's total, for the painter. */
+export const CARD_MOON = { x: 772, y: 660, r: 236 };
+/** Where the mascot stands before it (its feet), and how wide its body is. */
+export const CARD_MASCOT = { x: 772, y: 872, size: 372 };
 
 /** How many facts fit under the bars. */
 export const CARD_FACTS = 5;
 
-const FOOT_Y = CARD_H - 84;
+const FOOT_Y = CARD_H - 80;
 const FOOT_SIZE = 30;
-/** From the footer's baseline up to the lowest baseline a fact may have. */
-const FOOT_CLEAR = FOOT_SIZE + 36;
+/** From the footer's baseline up to the lower edge of the facts' panel. */
+const FOOT_CLEAR = FOOT_SIZE + 40;
+const FACT_SIZE = 37;
+/** Above the first fact and below the last, inside their panel. */
+const FACTS_PAD = 22;
 
 const text = (
   x: number,
@@ -96,48 +101,55 @@ export function recapCard(model: CardModel): CardOp[] {
   const ops: CardOp[] = [];
   const inner = CARD_W - 2 * MARGIN;
 
-  ops.push(text(MARGIN + 200, 262, "Nobi", 76, 700, "text", "left", inner - 200));
-  ops.push(text(MARGIN, 470, model.title, 92, 700, "text"));
-  ops.push(text(MARGIN, 540, model.range, 42, 500, "muted"));
+  ops.push(text(MARGIN, 172, "Nobi", 60, 700, "text"));
+  ops.push(text(MARGIN, 322, model.title, 94, 700, "text"));
+  ops.push(text(MARGIN, 390, model.range, 42, 500, "muted"));
 
-  ops.push(text(MARGIN, 790, String(count(model.total.n)), 220, 700, "text"));
-  ops.push(text(MARGIN, 856, model.total.label, 46, 500, "muted"));
+  // The total stands beside the moon: smaller digits rather than a cut number.
+  const total = String(count(model.total.n));
+  const room = CARD_MOON.x - CARD_MOON.r - 20 - MARGIN;
+  ops.push(text(MARGIN, 740, total, Math.min(230, Math.floor(room / (0.68 * total.length))), 700, "text", "left", room));
+  ops.push(text(MARGIN, 812, model.total.label, 46, 500, "muted", "left", room));
 
   const tiles = model.tiles.slice(0, 3);
   const gap = 24;
   const tileW = tiles.length ? (inner - gap * (tiles.length - 1)) / tiles.length : 0;
   tiles.forEach((tile, i) => {
     const x = MARGIN + i * (tileW + gap);
-    ops.push(rect(x, 930, tileW, 190, 32, "panel"));
+    ops.push(rect(x, 948, tileW, 176, 34, "panel"));
     const n = count(tile.n);
-    ops.push(text(x + 32, 1024, String(n), 76, 700, n && tile.tone ? tile.tone : "text", "left", tileW - 64));
-    ops.push(text(x + 32, 1082, tile.label, 34, 500, "muted", "left", tileW - 64));
+    ops.push(text(x + 34, 1038, String(n), 76, 700, n && tile.tone ? tile.tone : "text", "left", tileW - 68));
+    ops.push(text(x + 34, 1092, tile.label, 34, 500, "muted", "left", tileW - 68));
   });
 
   const most = Math.max(0, ...model.days.map((d) => count(d.n)));
-  let y = 1200;
+  let y = 1172;
   if (most > 0 && model.days.length) {
-    const barsH = 220;
+    const barsH = 196;
     const slot = inner / model.days.length;
     const barW = Math.min(88, slot - 24);
     const top = model.days.findIndex((d) => count(d.n) === most);
     model.days.forEach((day, i) => {
       const x = MARGIN + i * slot + (slot - barW) / 2;
-      const fill = Math.max(8, Math.round((count(day.n) / most) * barsH));
-      ops.push(rect(x, y, barW, barsH, 20, "track"));
-      ops.push(rect(x, y + barsH - fill, barW, fill, 20, i === top ? "accent" : "muted"));
-      ops.push(text(x + barW / 2, y + barsH + 52, day.label, 32, 500, "muted", "center", slot));
+      const fill = Math.max(10, Math.round((count(day.n) / most) * barsH));
+      ops.push(rect(x, y, barW, barsH, 22, "track"));
+      ops.push(rect(x, y + barsH - fill, barW, fill, 22, i === top ? "accent" : "bar"));
+      ops.push(text(x + barW / 2, y + barsH + 46, day.label, 32, 500, "muted", "center", slot));
     });
-    y += barsH + 110;
+    y += barsH + 84;
   }
 
-  // The facts share what is left above the footer: under the bars five of
-  // them need a tighter step than a quiet week's.
+  // The facts share the panel above the footer: under the bars five of them
+  // need a tighter step than a quiet week's.
   const facts = model.facts.slice(0, CARD_FACTS);
-  const step = Math.min(66, (FOOT_Y - FOOT_CLEAR - y) / Math.max(1, facts.length - 1));
-  facts.forEach((fact, i) => {
-    ops.push(text(MARGIN, y + i * step, fact, 40, 500, "text"));
-  });
+  if (facts.length) {
+    const step = Math.min(66, (FOOT_Y - FOOT_CLEAR - y - 2 * FACTS_PAD) / facts.length);
+    ops.push(rect(MARGIN, y, inner, facts.length * step + 2 * FACTS_PAD, 34, "panel"));
+    facts.forEach((fact, i) => {
+      const baseline = y + FACTS_PAD + (i + 0.5) * step + FACT_SIZE * 0.35;
+      ops.push(text(MARGIN + 34, baseline, fact, FACT_SIZE, 500, "text", "left", inner - 68));
+    });
+  }
 
   ops.push(text(MARGIN, FOOT_Y, model.foot, FOOT_SIZE, 500, "muted"));
   return ops;

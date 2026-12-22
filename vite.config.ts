@@ -31,9 +31,10 @@ export default defineConfig(process.env.CF_PAGES === "1" ? {
         this.emitFile({ type: "asset", fileName: name, source });
       }
       // Screenshots for the pages are WebP files in website/public/shots/, and
-      // the link-preview image is website/public/social.png.
+      // the link-preview image is website/public/social.jpg.
       const images = {
         "owl.png": "src-tauri/icons/128x128.png",
+        "owl-32.png": "src-tauri/icons/32x32.png",
       };
       for (const [name, path] of Object.entries(images)) {
         this.emitFile({ type: "asset", fileName: `assets/${name}`, source: readFileSync(resolve(root, path)) });

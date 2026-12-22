@@ -1,13 +1,14 @@
-// The Windows installer's pictures, drawn with the island's own owl engine:
-// the dark sidebar of the welcome and finish pages, the header strip, and the
-// owl's animation frames (a wave on the welcome page, a cheer on the finish
-// page) that the installer plays over the sidebar.
+// The installers' pictures, drawn with the island's own owl engine: the Windows
+// installer's sidebar for the welcome and finish pages, its header strip, and the
+// owl's animation frames (a wave on the welcome page, a cheer on the finish page)
+// that it plays over the sidebar; and the background of the macOS disk image.
 //
 // scripts/installer-art.mjs opens `?demo=installer-art` in headless Chrome and
 // reads the result from the page: every picture as a 24-bit BMP (the only
 // format NSIS shows), base64-encoded, in <pre id="art">. Nothing here runs in
 // the app itself.
 
+import { linear, moon, radial, sky, stars } from "./night";
 import { OwlEngine, type OwlEmote } from "./owl";
 
 /** Everything is drawn at twice the installer's 96-DPI size, for sharp high-DPI screens. */
@@ -20,9 +21,8 @@ export const TILE = { x: 22, y: 58, w: 120, h: 150 };
 /** The owl's body size inside the tile. */
 const OWL = 96;
 
-const BG_TOP = "#0b0b0e";
-const BG_BOTTOM = "#16131f";
-const GLOW = "245, 165, 36";
+/** The pages' own background (MUI_BGCOLOR in nsis/hooks.nsh), which the header's picture meets on its left. */
+const PAGE = "#120b2e";
 
 function canvas(w: number, h: number): CanvasRenderingContext2D {
   const c = document.createElement("canvas");
@@ -34,70 +34,41 @@ function canvas(w: number, h: number): CanvasRenderingContext2D {
   return ctx;
 }
 
-/** The sidebar without the owl: background, glow, a small island, the name. */
-function sidebarBackground(ctx: CanvasRenderingContext2D) {
-  const { w, h } = SIDEBAR;
-  const bg = ctx.createLinearGradient(0, 0, 0, h);
-  bg.addColorStop(0, BG_TOP);
-  bg.addColorStop(1, BG_BOTTOM);
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, w, h);
-
-  // A warm glow behind the owl.
-  const cx = TILE.x + TILE.w / 2;
-  const cy = TILE.y + TILE.h * 0.55;
-  const glow = ctx.createRadialGradient(cx, cy, 4, cx, cy, 92);
-  glow.addColorStop(0, `rgba(${GLOW}, 0.22)`);
-  glow.addColorStop(0.55, `rgba(${GLOW}, 0.07)`);
-  glow.addColorStop(1, `rgba(${GLOW}, 0)`);
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, w, h);
-
-  // A violet haze at the bottom.
-  const haze = ctx.createRadialGradient(w * 0.2, h + 10, 4, w * 0.2, h + 10, 170);
-  haze.addColorStop(0, "rgba(139, 92, 246, 0.20)");
-  haze.addColorStop(1, "rgba(139, 92, 246, 0)");
-  ctx.fillStyle = haze;
-  ctx.fillRect(0, 0, w, h);
-
-  // The island itself: a black pill at the top edge, as on the screen.
-  const pw = 74;
-  const ph = 18;
-  const px = (w - pw) / 2;
+/** The island itself: a black pill at the top edge, as on the screen. */
+function island(ctx: CanvasRenderingContext2D, w: number, pw: number, ph: number, corner: number) {
+  const x = (w - pw) / 2;
   ctx.beginPath();
-  ctx.roundRect(px, -ph / 2, pw, ph + 8, 12);
-  ctx.fillStyle = "#000";
+  ctx.roundRect(x, -ph, pw, ph * 2, corner);
+  ctx.fillStyle = "#050507";
   ctx.fill();
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.10)";
-  ctx.lineWidth = 1;
-  ctx.stroke();
   ctx.beginPath();
-  ctx.arc(px + pw - 12, 7, 2.5, 0, Math.PI * 2);
+  ctx.arc(x + pw - corner, ph * 0.5, ph * 0.15, 0, Math.PI * 2);
   ctx.fillStyle = "#34d399";
   ctx.fill();
+}
 
-  // A few faint stars.
-  const stars: [number, number, number][] = [
-    [18, 30, 0.9], [140, 44, 0.7], [30, 232, 0.6], [138, 210, 0.8], [112, 26, 0.5], [52, 18, 0.6], [150, 262, 0.5],
-  ];
-  for (const [x, y, r] of stars) {
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
-    ctx.fill();
-  }
-
-  // The name, and a thin line under it.
+/** The name, and a thin line of light under it. */
+function name(ctx: CanvasRenderingContext2D, x: number, y: number, px: number, font: string) {
   ctx.textAlign = "center";
-  ctx.fillStyle = "#f2f2f5";
-  ctx.font = "700 21px 'Segoe UI', system-ui, sans-serif";
-  ctx.fillText("Nobi", w / 2, 246);
-  const line = ctx.createLinearGradient(w / 2 - 34, 0, w / 2 + 34, 0);
-  line.addColorStop(0, "rgba(245, 165, 36, 0)");
-  line.addColorStop(0.5, "rgba(245, 165, 36, 0.8)");
-  line.addColorStop(1, "rgba(245, 165, 36, 0)");
-  ctx.fillStyle = line;
-  ctx.fillRect(w / 2 - 34, 256, 68, 1.5);
+  ctx.fillStyle = "#ffffff";
+  ctx.font = `700 ${px}px ${font}`;
+  ctx.fillText("Nobi", x, y);
+  const half = px * 1.62;
+  ctx.fillStyle = linear(ctx, x - half, 0, x + half, 0, [[0, "rgba(110, 224, 220, 0)"], [0.5, "rgba(176, 156, 255, 0.95)"], [1, "rgba(176, 156, 255, 0)"]]);
+  ctx.fillRect(x - half, y + px * 0.48, half * 2, 1.5);
+}
+
+/** The sidebar without the owl: the night, the moon it stands before, a small island, the name. */
+function sidebarBackground(ctx: CanvasRenderingContext2D) {
+  const { w, h } = SIDEBAR;
+  sky(ctx, w, h);
+  stars(ctx, [
+    [16, 34, 0.9, 0.8], [146, 40, 1.1, 0.9], [26, 218, 0.7, 0.5], [142, 214, 0.9, 0.6], [120, 28, 0.6, 0.5], [44, 24, 0.6, 0.55],
+    [150, 274, 0.6, 0.45], [14, 280, 0.8, 0.5], [60, 296, 0.5, 0.4],
+  ]);
+  moon(ctx, TILE.x + TILE.w / 2, TILE.y + 56, 61);
+  island(ctx, w, 74, 17, 10);
+  name(ctx, w / 2, 246, 21, "'Segoe UI', system-ui, sans-serif");
 }
 
 /** The owl into a tile-sized box at (x, y). */
@@ -118,70 +89,27 @@ export const DMG = { w: 660, h: 400, app: { x: 180, y: 196 }, folder: { x: 480, 
  */
 function dmgBackground(ctx: CanvasRenderingContext2D) {
   const { w, h, app, folder } = DMG;
-  const bg = ctx.createLinearGradient(0, 0, 0, h);
-  bg.addColorStop(0, BG_TOP);
-  bg.addColorStop(1, BG_BOTTOM);
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, w, h);
-
-  const glow = (x: number, y: number, r: number, rgb: string, a: number) => {
-    const g = ctx.createRadialGradient(x, y, 4, x, y, r);
-    g.addColorStop(0, `rgba(${rgb}, ${a})`);
-    g.addColorStop(1, `rgba(${rgb}, 0)`);
-    ctx.fillStyle = g;
+  sky(ctx, w, h);
+  const glow = (x: number, y: number, r: number, rgb: string, alpha: number) => {
+    ctx.fillStyle = radial(ctx, x, y, 4, r, [[0, `rgba(${rgb}, ${alpha})`], [1, `rgba(${rgb}, 0)`]]);
     ctx.fillRect(0, 0, w, h);
   };
-  glow(app.x, app.y, 150, GLOW, 0.2);
-  glow(folder.x, folder.y, 130, "59, 158, 255", 0.1);
-  glow(w * 0.85, h + 20, 260, "139, 92, 246", 0.16);
-
-  // Stars.
-  const stars: [number, number, number][] = [
-    [40, 40, 0.9], [120, 92, 0.6], [598, 58, 0.8], [520, 30, 0.6], [628, 140, 0.5], [70, 300, 0.6],
-    [610, 320, 0.7], [330, 120, 0.5], [262, 46, 0.6],
-  ];
-  for (const [x, y, r] of stars) {
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
-    ctx.fill();
-  }
-
-  // The island at the top edge.
-  const pw = 120;
-  const ph = 22;
-  const px = (w - pw) / 2;
-  ctx.beginPath();
-  ctx.roundRect(px, -ph / 2, pw, ph + 10, 15);
-  ctx.fillStyle = "#000";
-  ctx.fill();
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.10)";
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(px + pw - 16, 8.5, 3, 0, Math.PI * 2);
-  ctx.fillStyle = "#34d399";
-  ctx.fill();
-
-  // Name.
-  ctx.textAlign = "center";
-  ctx.fillStyle = "#f2f2f5";
-  ctx.font = "700 24px -apple-system, 'SF Pro Display', 'Segoe UI', system-ui, sans-serif";
-  ctx.fillText("Nobi", w / 2, 68);
-  const line = ctx.createLinearGradient(w / 2 - 40, 0, w / 2 + 40, 0);
-  line.addColorStop(0, "rgba(245, 165, 36, 0)");
-  line.addColorStop(0.5, "rgba(245, 165, 36, 0.8)");
-  line.addColorStop(1, "rgba(245, 165, 36, 0)");
-  ctx.fillStyle = line;
-  ctx.fillRect(w / 2 - 40, 80, 80, 1.5);
+  glow(app.x, app.y, 160, "201, 184, 255", 0.34);
+  glow(folder.x, folder.y, 150, "110, 224, 220", 0.2);
+  stars(ctx, [
+    [40, 40, 0.9, 0.8], [120, 92, 0.6, 0.5], [598, 58, 1.1, 0.9], [520, 30, 0.6, 0.5], [628, 140, 0.7, 0.6], [56, 300, 0.6, 0.5],
+    [610, 320, 0.8, 0.6], [330, 120, 0.6, 0.5], [232, 40, 0.7, 0.55], [440, 78, 0.5, 0.4], [300, 372, 0.6, 0.4],
+  ]);
+  island(ctx, w, 120, 21, 13);
+  name(ctx, w / 2, 68, 24, "-apple-system, 'SF Pro Display', 'Segoe UI', system-ui, sans-serif");
 
   // The arrow from the app to Applications: dashed, gently arched.
   const x0 = app.x + 84;
   const x1 = folder.x - 84;
   const y = app.y - 4;
   const grad = ctx.createLinearGradient(x0, 0, x1, 0);
-  grad.addColorStop(0, "rgba(245, 165, 36, 0.35)");
-  grad.addColorStop(1, "rgba(245, 165, 36, 0.95)");
+  grad.addColorStop(0, "rgba(110, 224, 220, 0.45)");
+  grad.addColorStop(1, "rgba(214, 203, 255, 0.98)");
   ctx.strokeStyle = grad;
   ctx.lineWidth = 2.5;
   ctx.lineCap = "round";
@@ -191,7 +119,7 @@ function dmgBackground(ctx: CanvasRenderingContext2D) {
   ctx.quadraticCurveTo((x0 + x1) / 2, y - 34, x1 - 6, y);
   ctx.stroke();
   ctx.setLineDash([]);
-  ctx.fillStyle = "rgba(245, 165, 36, 0.95)";
+  ctx.fillStyle = "rgba(214, 203, 255, 0.98)";
   ctx.beginPath();
   ctx.moveTo(x1 + 6, y + 1);
   ctx.lineTo(x1 - 8, y - 9);
@@ -200,11 +128,11 @@ function dmgBackground(ctx: CanvasRenderingContext2D) {
   ctx.fill();
 
   // Plates under Finder's icon labels: Finder writes them black in Light Mode
-  // and white in Dark Mode, and this grey gives both at least 4.5:1.
+  // and white in Dark Mode, and this violet gives both at least 4.5:1.
   for (const x of [app.x, folder.x]) {
     ctx.beginPath();
     ctx.roundRect(x - 62, app.y + 71, 124, 22, 11);
-    ctx.fillStyle = "#75757e";
+    ctx.fillStyle = "#7570a6";
     ctx.fill();
     ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
     ctx.lineWidth = 1;
@@ -213,10 +141,10 @@ function dmgBackground(ctx: CanvasRenderingContext2D) {
 
   // The instruction, in both languages. (The window's title bar takes about
   // 28 points off the bottom, so this sits above that.)
-  ctx.fillStyle = "rgba(242, 242, 245, 0.88)";
+  ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
   ctx.font = "600 14px -apple-system, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif";
   ctx.fillText("Kurmak için Nobi'yi Applications klasörüne sürükle", w / 2, 322);
-  ctx.fillStyle = "rgba(242, 242, 245, 0.5)";
+  ctx.fillStyle = "rgba(233, 227, 255, 0.75)";
   ctx.font = "400 12.5px -apple-system, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif";
   ctx.fillText("Drag Nobi to Applications to install", w / 2, 342);
 }
@@ -311,13 +239,15 @@ export async function renderInstallerArt(): Promise<void> {
   art["sidebar.bmp"] = bmp(side);
 
   const head = canvas(HEADER.w, HEADER.h);
-  head.fillStyle = BG_TOP;
+  head.fillStyle = PAGE;
   head.fillRect(0, 0, HEADER.w, HEADER.h);
-  const hg = head.createRadialGradient(HEADER.w - 30, 30, 2, HEADER.w - 30, 30, 46);
-  hg.addColorStop(0, `rgba(${GLOW}, 0.22)`);
-  hg.addColorStop(1, `rgba(${GLOW}, 0)`);
-  head.fillStyle = hg;
-  head.fillRect(0, 0, HEADER.w, HEADER.h);
+  // The night comes up out of the page towards the right, where the owl sits.
+  head.save();
+  head.beginPath();
+  head.rect(HEADER.w - 96, 0, 96, HEADER.h);
+  head.clip();
+  moon(head, HEADER.w - 31, 27, 22);
+  head.restore();
   head.save();
   head.translate(HEADER.w - 54, 3);
   still.draw(head, 46, 46 * 1.12);

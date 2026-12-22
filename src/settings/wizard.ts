@@ -11,7 +11,7 @@ import { h } from "../ui/dom";
 import type { HealthReport } from "./api";
 import { cache, loadHookStatus } from "./data";
 import { t, tn, type MsgKey } from "./i18n";
-import { icon, owlMark, type IconName } from "./icons";
+import { appIcon, icon, type IconName } from "./icons";
 import { languagePicker } from "./lang";
 import { mascotPicker } from "./mascot-picker";
 import { devParam, focusPage, go, rerender } from "./nav";
@@ -165,8 +165,8 @@ function heroMascot(): HTMLElement {
       w.mascot = mountMascot(w.mascotHost, settings().mascotTheme);
       w.mascot.wave();
     } catch {
-      // No canvas (very old webview): the static mark still says hello.
-      w.mascotHost.replaceChildren(owlMark(64));
+      // No canvas (very old webview): the icon still says hello.
+      w.mascotHost.replaceChildren(appIcon(64));
     }
   }
   return w.mascotHost;
@@ -513,7 +513,7 @@ function rail(): HTMLElement {
     h(
       "div",
       { class: "wz-brand" },
-      owlMark(28),
+      appIcon(28),
       h("div", { class: "brand-text" }, h("strong", { text: "Nobi" }), h("span", { text: t("wz.setup") })),
     ),
     list,
