@@ -17,6 +17,14 @@ on:
         required: false
         type: boolean
         default: false
+      mac:
+        description: "The Mac that builds. When GitHub has no Apple silicon free (the job \"was not acquired by Runner\"), an Intel one starts sooner; what it builds is universal either way"
+        required: false
+        type: choice
+        default: macos-latest
+        options:
+          - macos-latest
+          - macos-26-intel
 
 # The build jobs run third-party code (npm and cargo dependencies) with a
 # read-only token and no signing secrets. Signing happens in jobs of their own
@@ -377,7 +385,7 @@ jobs:
     # The tag/version check lives in the Windows job; publishing waits for both.
     # No Apple secrets here: this job runs npm and cargo code. The app comes out
     # ad-hoc signed, and sign-macos signs it with the Developer ID.
-    runs-on: macos-latest
+    runs-on: ${{ inputs.mac || 'macos-latest' }}
     timeout-minutes: 90
     steps:
       - name: Check out
@@ -444,7 +452,8 @@ jobs:
   sign-macos:
     name: Sign and notarize the disk image (macOS)
     needs: [build, build-macos]
-    runs-on: macos-latest
+    # Apple's tools sign the same on either processor, and an Intel Mac is free sooner.
+    runs-on: macos-26-intel
     timeout-minutes: 75
     env:
       VERSION: ${{ needs.build.outputs.version }}
