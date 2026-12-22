@@ -5,7 +5,7 @@
 import type { AgentHookStatus } from "../core/bridge";
 
 /**
- * The move from Nöbetçi took this connection out (`lost`: Rust says so, see
+ * The move from 2.x took this connection out (`lost`: Rust says so, see
  * `BootInfo.agentsLost`) and it is not back yet. A status that could not be
  * read, or an agent file that could not be, says nothing either way.
  */
@@ -15,8 +15,8 @@ export function lostInMove(status: AgentHookStatus | null | undefined, lost: boo
 
 /**
  * A connection that is there but not working as written: its entries run an
- * older relay (Nöbetçi's, before 3.0) or miss events, or the relay they run is
- * missing; or one the move from Nöbetçi took out; or the agent's own file is
+ * older relay (from before 3.0) or miss events, or the relay they run is
+ * missing; or one the move from 2.x took out; or the agent's own file is
  * there but can't be read, so nobody can tell (the agent can't either). Not
  * connecting an agent at all is a choice, not a problem.
  */

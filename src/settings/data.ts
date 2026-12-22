@@ -45,7 +45,7 @@ export function agentNeedsAttention(provider: AgentProvider): boolean {
   return needsAttention(cache.agentStatus[provider], app.agentsLost.includes(provider));
 }
 
-/** The move from Nöbetçi took this agent's connection out, and it is not back yet. */
+/** The move from 2.x took this agent's connection out, and it is not back yet. */
 export function agentLostInMove(provider: AgentProvider): boolean {
   return lostInMove(cache.agentStatus[provider], app.agentsLost.includes(provider));
 }

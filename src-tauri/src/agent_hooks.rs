@@ -794,17 +794,17 @@ const MOVE_BACKUP_AGE: Duration = Duration::from_secs(2 * 24 * 60 * 60);
 const MOVE_BACKUPS_READ: usize = 8;
 const MOVE_BACKUP_MAX: u64 = 1024 * 1024;
 
-/// Whether moving from Nöbetçi took this agent's connection out. On Windows
-/// 3.0.0's installer ran Nöbetçi's uninstaller as a full uninstall first, and
+/// Whether moving from 2.x took this agent's connection out. On Windows
+/// 3.0.0's installer ran the old uninstaller as a full uninstall first, and
 /// its `--remove-hooks` took the entries out of hooks.json, keeping only a
-/// dated backup beside it (`hooks.json.bak-…`); Nöbetçi never recorded the
+/// dated backup beside it (`hooks.json.bak-…`); 2.x never recorded the
 /// connection anywhere else. Later installers run it as an update, which
 /// leaves the entries alone (they show as out of date instead).
 /// So: no entry of ours in the file now, and one in a backup made in the two
 /// days before `moved_at` (`migrate::recent_move`). A later backup is Nobi's
 /// own reviewed removal, an older one the user's own uninstall. Only reads.
 pub fn lost_in_move(provider: Provider, moved_at: SystemTime) -> bool {
-    // Nöbetçi never connected the agents that came after the move.
+    // 2.x never connected the agents that came after the move.
     if provider.shape() != Shape::Merged {
         return false;
     }
@@ -1044,7 +1044,7 @@ mod tests {
         std::fs::File::options().write(true).open(path).unwrap().set_modified(at).unwrap();
     }
 
-    /// On Windows the 3.0.0 installer ran Nöbetçi's uninstaller first, and its
+    /// On Windows the 3.0.0 installer ran the old uninstaller first, and its
     /// `--remove-hooks` took Codex's and Cursor's entries out, leaving only a
     /// dated backup beside each file: nothing else remembers the connection.
     #[test]
@@ -1053,7 +1053,7 @@ mod tests {
         let hour = std::time::Duration::from_secs(60 * 60);
         let moved_at = SystemTime::now() - hour;
 
-        // Cursor, as Nöbetçi 2.4.1 wrote it on Windows, and what its uninstaller left.
+        // Cursor, as 2.4.1 wrote it on Windows, and what its uninstaller left.
         let path = Provider::Cursor.settings_path();
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         let theirs = json!({ "command": "other" });

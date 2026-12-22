@@ -17,21 +17,26 @@
 ; relay and the log (which says why) stay.
 Var nobi.HooksKept
 
-; 1 while a Nöbetçi install is still there (reinstalled next to Nobi, or one
-; whose uninstaller failed): its relay and data are its own (nobi.FindNobetci).
-Var nobi.Nobetci
+; The app's name before 3.0: its folders, shortcuts and registry keys, and its
+; programs and bundle id.
+!define NOBI_OLD "Nobetci"
+!define NOBI_OLD_EXE "nobetci"
 
-; Nöbetçi's install folder once its uninstaller has run (NSIS_HOOK_PREINSTALL),
+; 1 while an install from before 3.0 is still there (reinstalled next to Nobi, or
+; one whose uninstaller failed): its relay and data are its own (nobi.FindOld).
+Var nobi.OldThere
+
+; The old install's folder once its uninstaller has run (NSIS_HOOK_PREINSTALL),
 ; empty otherwise.
 Var nobi.Legacy
 
-!macro nobi.FindNobetci
-  StrCpy $nobi.Nobetci 0
-  ReadRegStr $R7 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Nobetci" "UninstallString"
+!macro nobi.FindOld
+  StrCpy $nobi.OldThere 0
+  ReadRegStr $R7 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${NOBI_OLD}" "UninstallString"
   ${If} $R7 != ""
-  ${OrIf} ${FileExists} "$LOCALAPPDATA\Nobetci\nobetci.exe"
-  ${OrIf} ${FileExists} "$LOCALAPPDATA\Nobetci\uninstall.exe"
-    StrCpy $nobi.Nobetci 1
+  ${OrIf} ${FileExists} "$LOCALAPPDATA\${NOBI_OLD}\${NOBI_OLD_EXE}.exe"
+  ${OrIf} ${FileExists} "$LOCALAPPDATA\${NOBI_OLD}\uninstall.exe"
+    StrCpy $nobi.OldThere 1
   ${EndIf}
   ClearErrors
 !macroend
@@ -52,29 +57,29 @@ Var nobi.Legacy
   FindClose $R8
 !macroend
 
-; Nobi was called Nöbetçi before 3.0, installed as "Nobetci" with its own
-; folder, shortcuts and uninstaller. That install goes first, silently and as
-; an update (/UPDATE): the move to the new name is not the user leaving, so its
-; uninstaller leaves every agent's hook entries alone (Settings shows them as out
-; of date, to be replaced through the reviewed diff), and its settings, rules,
-; history and agenda stay in %APPDATA%\Nobetci and %LOCALAPPDATA%\Nobetci, where
-; Nobi copies them from at its first start. What an update keeps for a version
+; Before 3.0 the app had another name (NOBI_OLD), with its own folder, shortcuts
+; and uninstaller. That install goes first, silently and as an update (/UPDATE):
+; the move to the new name is not the user leaving, so its uninstaller leaves
+; every agent's hook entries alone (Settings shows them as out of date, to be
+; replaced through the reviewed diff), and its settings, rules, history and
+; agenda stay in its folders under %APPDATA% and %LOCALAPPDATA%, where Nobi copies
+; them from at its first start. What an update keeps for a version
 ; that never comes goes here: the shortcuts, the registry key that remembers
 ; the folder, "Start with Windows" and the ChatGPT Web bridge's registration
 ; (the extension now talks to io.github.tahap0l.nobi.chatgpt). The relay stays
 ; for the old hooks (see NSIS_HOOK_POSTINSTALL).
 ;
-; Nöbetçi's installer asked for a folder; its registry key says which. "_?="
+; The old installer asked for a folder; its registry key says which. "_?="
 ; runs the uninstaller in place, so ExecWait waits for it and its exit code
 ; counts. An uninstaller that failed stays, so Settings > Apps (or the next
 ; install) can try again.
 !macro NSIS_HOOK_PREINSTALL
   SetShellVarContext current
   StrCpy $nobi.Legacy ""
-  ReadRegStr $R0 HKCU "Software\tahap0l\Nobetci" ""
+  ReadRegStr $R0 HKCU "Software\tahap0l\${NOBI_OLD}" ""
   ${If} $R0 == ""
   ${OrIfNot} ${FileExists} "$R0\uninstall.exe"
-    StrCpy $R0 "$LOCALAPPDATA\Nobetci"
+    StrCpy $R0 "$LOCALAPPDATA\${NOBI_OLD}"
   ${EndIf}
   ${If} ${FileExists} "$R0\uninstall.exe"
     DetailPrint "$(nobiRemovingOld)"
@@ -82,39 +87,39 @@ Var nobi.Legacy
     ExecWait '"$R0\uninstall.exe" /S /UPDATE _?=$R0' $0
     ${If} ${Errors}
     ${OrIf} $0 <> 0
-    ${OrIf} ${FileExists} "$R0\nobetci.exe"
+    ${OrIf} ${FileExists} "$R0\${NOBI_OLD_EXE}.exe"
       DetailPrint "$(nobiOldNotRemoved)"
     ${Else}
       StrCpy $nobi.Legacy $R0
       Delete "$R0\uninstall.exe"
-      ; Only when empty: the default folder holds Nöbetçi's history too.
+      ; Only when empty: the default folder holds the old install's history too.
       RMDir "$R0"
-      DeleteRegKey HKCU "Software\tahap0l\Nobetci"
+      DeleteRegKey HKCU "Software\tahap0l\${NOBI_OLD}"
 
-      !insertmacro IsShortcutTarget "$SMPROGRAMS\Nobetci.lnk" "$nobi.Legacy\nobetci.exe"
+      !insertmacro IsShortcutTarget "$SMPROGRAMS\${NOBI_OLD}.lnk" "$nobi.Legacy\${NOBI_OLD_EXE}.exe"
       Pop $0
       ${If} $0 = 1
-        !insertmacro UnpinShortcut "$SMPROGRAMS\Nobetci.lnk"
-        Delete "$SMPROGRAMS\Nobetci.lnk"
+        !insertmacro UnpinShortcut "$SMPROGRAMS\${NOBI_OLD}.lnk"
+        Delete "$SMPROGRAMS\${NOBI_OLD}.lnk"
       ${EndIf}
-      !insertmacro IsShortcutTarget "$DESKTOP\Nobetci.lnk" "$nobi.Legacy\nobetci.exe"
+      !insertmacro IsShortcutTarget "$DESKTOP\${NOBI_OLD}.lnk" "$nobi.Legacy\${NOBI_OLD_EXE}.exe"
       Pop $0
       ${If} $0 = 1
-        !insertmacro UnpinShortcut "$DESKTOP\Nobetci.lnk"
-        Delete "$DESKTOP\Nobetci.lnk"
+        !insertmacro UnpinShortcut "$DESKTOP\${NOBI_OLD}.lnk"
+        Delete "$DESKTOP\${NOBI_OLD}.lnk"
       ${EndIf}
 
       ; Nobi makes its own entry at its first start when the copied setting
       ; asks for it. Without administrator rights the HKLM ones fail quietly.
-      DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Nobetci"
-      DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run" "Nobetci"
-      DeleteRegValue HKLM "Software\Microsoft\Windows\CurrentVersion\Run" "Nobetci"
-      DeleteRegValue HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run" "Nobetci"
+      DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${NOBI_OLD}"
+      DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run" "${NOBI_OLD}"
+      DeleteRegValue HKLM "Software\Microsoft\Windows\CurrentVersion\Run" "${NOBI_OLD}"
+      DeleteRegValue HKLM "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run" "${NOBI_OLD}"
 
-      DeleteRegKey HKCU "Software\Google\Chrome\NativeMessagingHosts\io.github.tahap0l.nobetci.chatgpt"
-      DeleteRegKey HKCU "Software\Microsoft\Edge\NativeMessagingHosts\io.github.tahap0l.nobetci.chatgpt"
-      Delete "$LOCALAPPDATA\Nobetci\chatgpt-native-host-Chrome.json"
-      Delete "$LOCALAPPDATA\Nobetci\chatgpt-native-host-Edge.json"
+      DeleteRegKey HKCU "Software\Google\Chrome\NativeMessagingHosts\io.github.tahap0l.${NOBI_OLD_EXE}.chatgpt"
+      DeleteRegKey HKCU "Software\Microsoft\Edge\NativeMessagingHosts\io.github.tahap0l.${NOBI_OLD_EXE}.chatgpt"
+      Delete "$LOCALAPPDATA\${NOBI_OLD}\chatgpt-native-host-Chrome.json"
+      Delete "$LOCALAPPDATA\${NOBI_OLD}\chatgpt-native-host-Edge.json"
     ${EndIf}
     ClearErrors
   ${EndIf}
@@ -130,18 +135,18 @@ Var nobi.Legacy
   ; A hook running right now holds the old copy open; that copy is fine to keep.
   ClearErrors
 
-  ; Nöbetçi's hooks run %LOCALAPPDATA%\Nobetci\bin\nobetci-hook.exe until they
-  ; are replaced through the reviewed diff. Its uninstallers up to 2.4.1 delete
+  ; Hooks written before 3.0 run the relay in the old install's folder until they
+  ; are replaced through the reviewed diff. Uninstallers up to 2.4.1 delete
   ; that relay even in an update, and Cursor refuses every command whose hook
   ; program is missing, so the current relay goes there under the old name: it
   ; never looks at its own path, and it reaches Nobi. A copy that is still there
   ; gets the current relay's bytes at every start of Nobi (hooks::ensure_hook_exe).
   ${If} $nobi.Legacy != ""
-  ${AndIf} ${FileExists} "$LOCALAPPDATA\Nobetci\*.*"
-  ${AndIfNot} ${FileExists} "$LOCALAPPDATA\Nobetci\bin\nobetci-hook.exe"
-    CreateDirectory "$LOCALAPPDATA\Nobetci\bin"
-    CopyFiles /SILENT "$INSTDIR\nobi-hook.exe" "$LOCALAPPDATA\Nobetci\bin"
-    Rename "$LOCALAPPDATA\Nobetci\bin\nobi-hook.exe" "$LOCALAPPDATA\Nobetci\bin\nobetci-hook.exe"
+  ${AndIf} ${FileExists} "$LOCALAPPDATA\${NOBI_OLD}\*.*"
+  ${AndIfNot} ${FileExists} "$LOCALAPPDATA\${NOBI_OLD}\bin\${NOBI_OLD_EXE}-hook.exe"
+    CreateDirectory "$LOCALAPPDATA\${NOBI_OLD}\bin"
+    CopyFiles /SILENT "$INSTDIR\nobi-hook.exe" "$LOCALAPPDATA\${NOBI_OLD}\bin"
+    Rename "$LOCALAPPDATA\${NOBI_OLD}\bin\nobi-hook.exe" "$LOCALAPPDATA\${NOBI_OLD}\bin\${NOBI_OLD_EXE}-hook.exe"
     ClearErrors
   ${EndIf}
 !macroend
@@ -151,7 +156,7 @@ Var nobi.Legacy
 !macro NSIS_HOOK_PREUNINSTALL
   StrCpy $nobi.HooksKept 0
   ${If} $UpdateMode <> 1
-    !insertmacro nobi.FindNobetci
+    !insertmacro nobi.FindOld
     ; Take Nobi's entries out of ~/.claude/settings.json and the Codex and
     ; Cursor hooks.json files (with dated backups) while the relay is still
     ; there; otherwise each tool would report a missing hook command.
@@ -168,10 +173,10 @@ Var nobi.Legacy
     ${Else}
       RMDir /r "$LOCALAPPDATA\Nobi\bin"
       Delete "$LOCALAPPDATA\Nobi\nobi.log"
-      ; --remove-hooks takes Nöbetçi's old entries out too, so nothing runs
+      ; --remove-hooks takes the entries from before 3.0 out too, so nothing runs
       ; the relay NSIS_HOOK_POSTINSTALL left under the old name any more.
-      ${If} $nobi.Nobetci = 0
-        RMDir /r "$LOCALAPPDATA\Nobetci\bin"
+      ${If} $nobi.OldThere = 0
+        RMDir /r "$LOCALAPPDATA\${NOBI_OLD}\bin"
       ${EndIf}
     ${EndIf}
   ${EndIf}
@@ -212,17 +217,17 @@ Var nobi.Legacy
         RMDir /r "$LOCALAPPDATA\Nobi"
       ${EndIf}
 
-      ; The Nöbetçi data Nobi copied its own from at its first start, and the
-      ; old WebView's folders, unless a Nöbetçi install still uses them. With
+      ; The old install's data Nobi copied its own from at its first start, and
+      ; the old WebView's folders, unless an old install still uses them. With
       ; hooks that could not be removed, the old relay stays for them too.
-      ${If} $nobi.Nobetci = 0
-        RMDir /r "$APPDATA\Nobetci"
-        RMDir /r "$APPDATA\io.github.tahap0l.nobetci"
-        RMDir /r "$LOCALAPPDATA\io.github.tahap0l.nobetci"
+      ${If} $nobi.OldThere = 0
+        RMDir /r "$APPDATA\${NOBI_OLD}"
+        RMDir /r "$APPDATA\io.github.tahap0l.${NOBI_OLD_EXE}"
+        RMDir /r "$LOCALAPPDATA\io.github.tahap0l.${NOBI_OLD_EXE}"
         ${If} $nobi.HooksKept = 1
-          !insertmacro nobi.EmptyFolderBut "$LOCALAPPDATA\Nobetci" "bin" "bin"
+          !insertmacro nobi.EmptyFolderBut "$LOCALAPPDATA\${NOBI_OLD}" "bin" "bin"
         ${Else}
-          RMDir /r "$LOCALAPPDATA\Nobetci"
+          RMDir /r "$LOCALAPPDATA\${NOBI_OLD}"
         ${EndIf}
       ${EndIf}
     ${EndIf}

@@ -52,8 +52,8 @@ pub const HOOK_EVENTS: &[(&str, u64)] = &[
 /// The relay's file name without `.exe`. A hook command whose program is this
 /// file is Nobi's; one that merely mentions it is not.
 const RELAY: &str = "nobi-hook";
-/// The relay's name before 3.0 (Nöbetçi). Its entries are still ours: shown as
-/// out of date, replaced by an update and taken out by a removal.
+/// The relay's name before 3.0. Its entries are still ours: shown as out of
+/// date, replaced by an update and taken out by a removal.
 const LEGACY_RELAY: &str = "nobetci-hook";
 
 /// Error for a write whose preview is unknown or no longer matches the file.
@@ -855,7 +855,7 @@ pub fn ensure_hook_exe(app: &AppHandle) {
     };
     install_relay(&src, &dest);
     // Every start, not only the one that migrated: installs moved by 3.0.0
-    // still have Nöbetçi's relay in place.
+    // still have the old relay in place.
     if let Some(legacy) = crate::migrate::legacy_relay_path() {
         refresh_legacy_relay(&src, &legacy);
     }
@@ -899,10 +899,10 @@ fn write_relay_lang(dir: &Path, lang: &str) -> bool {
     }
 }
 
-/// Gives Nöbetçi's relay (before 3.0), where it is still in place, the current
+/// Gives the relay from before 3.0, where it is still in place, the current
 /// relay's bytes, and says whether it did. Hook entries written before the
 /// rename still run it until the user updates them through the reviewed diff,
-/// and the old relay talks only to Nöbetçi's socket, which nothing serves any
+/// and the old relay talks only to the old app's socket, which nothing serves any
 /// more: Claude Code and Codex lose the island, and up to 2.4.1 every Cursor
 /// shell and MCP command is denied. The relay never looks at its own path, so
 /// the same program under the old name reaches Nobi.
@@ -926,7 +926,7 @@ fn refresh_legacy_relay(src: &Path, legacy: &Path) -> bool {
     let replaced = install_relay(src, legacy);
     if replaced {
         crate::log::line(format!(
-            "gave Nöbetçi's relay at {} the current relay, so hooks that still run it reach Nobi",
+            "gave the old relay at {} the current relay, so hooks that still run it reach Nobi",
             legacy.display()
         ));
     }
@@ -1425,7 +1425,7 @@ mod tests {
             "C:/Users/JOHNDO~1/AppData/Local/nobetci/BIN/nobetc~2.exe Stop".to_string(),
             r"C:\Users\JOHNDO~1\AppData\Local\Nobetci\bin\NOBETC~1.EXE Stop".to_string(),
             "C:/Users/JOHNDO~1/AppData/Local/Nobi/bin/NOBI-H~1.EXE Stop".to_string(),
-            // Nöbetçi's relay under its own name, before 3.0.
+            // The relay from before 3.0 under its own name.
             "C:/Users/dev/AppData/Local/Nobetci/bin/nobetci-hook.exe Stop".to_string(),
             "/home/dev/.local/share/nobetci/bin/nobetci-hook PreToolUse".to_string(),
         ] {
@@ -1797,7 +1797,7 @@ mod tests {
         drop(home);
     }
 
-    /// Nöbetçi's relay (up to 2.4.1) finds no socket of its own once Nobi
+    /// The old relay (up to 2.4.1) finds no socket of its own once Nobi
     /// replaces it, and denies every Cursor shell and MCP command. Hooks that
     /// still run it get the current relay's bytes in its place.
     #[test]
@@ -1920,7 +1920,7 @@ mod tests {
             let change = Change::new(PathBuf::from("settings.json"), Some(before), &settings, &next, true, true);
             assert!(!change.changes(), "{}", change.diff);
         }
-        // An older relay (Nöbetçi's) with the user's padding: out of date. The
+        // The relay from before 3.0 with the user's padding: out of date. The
         // update puts in the current command and keeps the padding, the other
         // keys and every key's place.
         let old = json!({

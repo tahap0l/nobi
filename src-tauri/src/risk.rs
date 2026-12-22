@@ -2623,7 +2623,7 @@ const PLACE_NAMES: &[&str] = &[
     "nobi-hook.exe",
     "nobi.exe",
     "nobi.app",
-    // The names before 3.0 (Nöbetçi), until an old install is gone.
+    // The names before 3.0, until old installs are gone.
     "nobetci",
     "nobetci-hook",
     "nobetci-hook.exe",

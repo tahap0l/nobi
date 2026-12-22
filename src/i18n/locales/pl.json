@@ -832,7 +832,7 @@
   "Connection removed.": "Połączenie usunięte.",
   "Couldn't create the preview: ": "Nie udało się utworzyć podglądu: ",
   "No events are installed.": "Nie zainstalowano żadnych zdarzeń.",
-  "Moving from Nöbetçi, the old install took this connection out. Click Connect to set it up again; you'll see the change before anything is written.": "Przy przejściu z Nöbetçi stara instalacja zabrała to połączenie. Kliknij Połącz, aby je odtworzyć; zmianę zobaczysz, zanim cokolwiek zostanie zapisane.",
+  "Moving from version 2, the old install took this connection out. Click Connect to set it up again; you'll see the change before anything is written.": "Przy przejściu z wersji 2 stara instalacja zabrała to połączenie. Kliknij Połącz, aby je odtworzyć; zmianę zobaczysz, zanim cokolwiek zostanie zapisane.",
   "Prompt Studio": "Pracownia promptów",
   "Make your message clearer before sending it to an AI agent": "Doprecyzuj wiadomość, zanim wyślesz ją do agenta AI",
   "Target agent": "Agent docelowy",
@@ -955,11 +955,11 @@
   "Physical-click guard isn't working": "Ochrona przed fałszywymi kliknięciami nie działa",
   "Mouse input could not be verified. Decide on high and critical risk requests in the terminal.": "Nie udało się sprawdzić myszy. O prośbach o wysokim i krytycznym ryzyku decyduj w terminalu.",
   "Your hooks were installed before but are gone from {path} — another tool probably rewrote the file. Nobi can't see permission requests right now.": "Hooki były zainstalowane, ale zniknęły z {path}: pewnie inne narzędzie przepisało plik. Nobi nie widzi teraz próśb o zgodę.",
-  "Moving from Nöbetçi, the old install also took out the connections below. Connect each again on its tab; you'll see the change before anything is written.": {
-    "one": "Przy przejściu z Nöbetçi stara instalacja zabrała też połączenie poniżej. Połącz je ponownie na jego karcie; zmianę zobaczysz, zanim cokolwiek zostanie zapisane.",
-    "few": "Przy przejściu z Nöbetçi stara instalacja zabrała też połączenia poniżej. Połącz każde ponownie na jego karcie; zmianę zobaczysz, zanim cokolwiek zostanie zapisane.",
-    "many": "Przy przejściu z Nöbetçi stara instalacja zabrała też połączenia poniżej. Połącz każde ponownie na jego karcie; zmianę zobaczysz, zanim cokolwiek zostanie zapisane.",
-    "other": "Przy przejściu z Nöbetçi stara instalacja zabrała też połączenia poniżej. Połącz każde ponownie na jego karcie; zmianę zobaczysz, zanim cokolwiek zostanie zapisane."
+  "Moving from version 2, the old install also took out the connections below. Connect each again on its tab; you'll see the change before anything is written.": {
+    "one": "Przy przejściu z wersji 2 stara instalacja zabrała też połączenie poniżej. Połącz je ponownie na jego karcie; zmianę zobaczysz, zanim cokolwiek zostanie zapisane.",
+    "few": "Przy przejściu z wersji 2 stara instalacja zabrała też połączenia poniżej. Połącz każde ponownie na jego karcie; zmianę zobaczysz, zanim cokolwiek zostanie zapisane.",
+    "many": "Przy przejściu z wersji 2 stara instalacja zabrała też połączenia poniżej. Połącz każde ponownie na jego karcie; zmianę zobaczysz, zanim cokolwiek zostanie zapisane.",
+    "other": "Przy przejściu z wersji 2 stara instalacja zabrała też połączenia poniżej. Połącz każde ponownie na jego karcie; zmianę zobaczysz, zanim cokolwiek zostanie zapisane."
   },
   "Go to {tab}": "Przejdź: {tab}",
   "Events to listen to": "Których zdarzeń słuchać",

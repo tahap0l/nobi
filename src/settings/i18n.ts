@@ -537,8 +537,8 @@ const M = {
   "agents.previewFailed": ["Önizleme açılamadı: ", "Couldn't create the preview: "],
   "agents.empty": ["Kurulu olay yok.", "No events are installed."],
   "agents.lostInMove": [
-    "Nöbetçi'den Nobi'ye geçerken eski kurulum bu bağlantıyı kaldırdı. Yeniden bağlamak için Bağla'ya tıkla; yazılacak değişiklik önce gösterilir.",
-    "Moving from Nöbetçi, the old install took this connection out. Click Connect to set it up again; you'll see the change before anything is written.",
+    "Sürüm 2'den geçerken eski kurulum bu bağlantıyı kaldırdı. Yeniden bağlamak için Bağla'ya tıkla; yazılacak değişiklik önce gösterilir.",
+    "Moving from version 2, the old install took this connection out. Click Connect to set it up again; you'll see the change before anything is written.",
   ],
   // ── Prompt review ──────────────────────────────────────────────────────────
   "prompts.title": ["Mesaj Atölyesi", "Prompt Studio"],
@@ -801,12 +801,12 @@ const M = {
     "Your hooks were installed before but are gone from {path} — another tool probably rewrote the file. Nobi can't see permission requests right now.",
   ],
   "claude.agentsLost#one": [
-    "Nöbetçi'den Nobi'ye geçerken eski kurulum aşağıdaki bağlantıyı da kaldırdı. Kendi sekmesinde yeniden bağla; yazılacak değişiklik önce gösterilir.",
-    "Moving from Nöbetçi, the old install also took out the connection below. Connect it again on its tab; you'll see the change before anything is written.",
+    "Sürüm 2'den geçerken eski kurulum aşağıdaki bağlantıyı da kaldırdı. Kendi sekmesinde yeniden bağla; yazılacak değişiklik önce gösterilir.",
+    "Moving from version 2, the old install also took out the connection below. Connect it again on its tab; you'll see the change before anything is written.",
   ],
   "claude.agentsLost": [
-    "Nöbetçi'den Nobi'ye geçerken eski kurulum aşağıdaki bağlantıları da kaldırdı. Her birini kendi sekmesinde yeniden bağla; yazılacak değişiklik önce gösterilir.",
-    "Moving from Nöbetçi, the old install also took out the connections below. Connect each again on its tab; you'll see the change before anything is written.",
+    "Sürüm 2'den geçerken eski kurulum aşağıdaki bağlantıları da kaldırdı. Her birini kendi sekmesinde yeniden bağla; yazılacak değişiklik önce gösterilir.",
+    "Moving from version 2, the old install also took out the connections below. Connect each again on its tab; you'll see the change before anything is written.",
   ],
   "claude.agentsLostGo": ["{tab} sekmesine git", "Go to {tab}"],
   "claude.eventsTitle": ["Dinlenecek olaylar", "Events to listen to"],

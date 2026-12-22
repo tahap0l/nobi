@@ -38,11 +38,12 @@ LangString nobiFinishTitle ${LANG_TURKISH} "Nobi nöbette!"
 LangString nobiFinishTitle ${LANG_ENGLISH} "Nobi is on watch!"
 LangString nobiFinishText ${LANG_TURKISH} "Kurulum tamamlandı. Nobi açıldığında kısa bir sihirbaz Claude Code'u bağlamana yardım eder; ekranın üstündeki adaya fareyi götürmen yeterli."
 LangString nobiFinishText ${LANG_ENGLISH} "All set. When Nobi opens, a short wizard helps you connect Claude Code; just move the mouse to the island at the top of your screen."
-; The installer, while it removes the Nöbetçi install (hooks.nsh).
-LangString nobiRemovingOld ${LANG_TURKISH} "Eski Nöbetçi kurulumu kaldırılıyor; ayarların Nobi'ye taşınacak."
-LangString nobiRemovingOld ${LANG_ENGLISH} "Removing the old Nöbetçi install; your settings move to Nobi."
-LangString nobiOldNotRemoved ${LANG_TURKISH} "Eski Nöbetçi kurulumu kaldırılamadı; Ayarlar > Uygulamalar'dan kaldırabilirsin."
-LangString nobiOldNotRemoved ${LANG_ENGLISH} "The old Nöbetçi install could not be removed; you can remove it in Settings > Apps."
+; The installer, while it removes a version before 3.0 (hooks.nsh). It has another name in
+; Settings > Apps, so the version number is what tells the two apart there.
+LangString nobiRemovingOld ${LANG_TURKISH} "Eski sürüm (2.x) kaldırılıyor; ayarların Nobi'ye taşınacak."
+LangString nobiRemovingOld ${LANG_ENGLISH} "Removing the old version (2.x); your settings move to Nobi."
+LangString nobiOldNotRemoved ${LANG_TURKISH} "Eski sürüm (2.x) kaldırılamadı; Ayarlar > Uygulamalar'dan kaldırabilirsin."
+LangString nobiOldNotRemoved ${LANG_ENGLISH} "The old version (2.x) could not be removed; you can remove it in Settings > Apps."
 ; The uninstaller, when `nobi.exe --remove-hooks` fails (hooks.nsh).
 LangString nobiHooksKeptDetail ${LANG_TURKISH} "Nobi'nin hook'ları kaldırılamadı; aktarıcı ve günlük yerinde kalıyor."
 LangString nobiHooksKeptDetail ${LANG_ENGLISH} "Nobi's hooks could not be removed; the relay and the log stay."

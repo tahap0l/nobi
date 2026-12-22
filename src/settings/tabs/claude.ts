@@ -34,7 +34,7 @@ function dropStale() {
 }
 
 async function refresh() {
-  // The agents too, while the move from Nöbetçi has taken one out: this tab
+  // The agents too, while the move from 2.x has taken one out: this tab
   // opens after the move and points at them (agentsLostNotice).
   await Promise.all([loadHookStatus(), app.agentsLost.length ? loadAgentStatuses() : null]);
   refreshBadges();
@@ -182,8 +182,8 @@ function lostWarning(): HTMLElement | null {
 }
 
 /**
- * Moving from Nöbetçi took out Codex's or Cursor's connection too (on Windows
- * 3.0.0's installer ran Nöbetçi's uninstaller as a full uninstall, which
+ * Moving from 2.x took out Codex's or Cursor's connection too (on Windows
+ * 3.0.0's installer ran the old uninstaller as a full uninstall, which
  * removes every agent's entries; later ones run it as an update, which leaves
  * them). This tab is the one that opens after the move, so it says so, with
  * a way to each tab; connecting again is the reviewed diff there, as always.

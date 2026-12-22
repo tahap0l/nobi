@@ -43,7 +43,7 @@ export const app = {
   hookPath: "",
   systemLang: "en" as Lang,
   hooksLost: false,
-  /** Codex and Cursor connections the move from Nöbetçi took out (agent-state.ts `lostInMove`). */
+  /** Codex and Cursor connections the move from 2.x took out (agent-state.ts `lostInMove`). */
   agentsLost: [] as AgentProvider[],
   fullscreenSupported: true,
   /**

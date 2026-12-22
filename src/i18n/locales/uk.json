@@ -830,7 +830,7 @@
   "Connection removed.": "Підключення видалено.",
   "Couldn't create the preview: ": "Не вдалося створити перегляд: ",
   "No events are installed.": "Подій не встановлено.",
-  "Moving from Nöbetçi, the old install took this connection out. Click Connect to set it up again; you'll see the change before anything is written.": "Під час переходу з Nöbetçi старе встановлення прибрало це підключення. Натисніть «Підключити», щоб налаштувати його знову; зміну ви побачите до запису.",
+  "Moving from version 2, the old install took this connection out. Click Connect to set it up again; you'll see the change before anything is written.": "Під час переходу з версії 2 старе встановлення прибрало це підключення. Натисніть «Підключити», щоб налаштувати його знову; зміну ви побачите до запису.",
   "Prompt Studio": "Майстерня промптів",
   "Make your message clearer before sending it to an AI agent": "Зробіть повідомлення зрозумілішим, перш ніж надіслати його ШІ-агенту",
   "Target agent": "Для якого агента",
@@ -953,11 +953,11 @@
   "Physical-click guard isn't working": "Захист від підроблених кліків не працює",
   "Mouse input could not be verified. Decide on high and critical risk requests in the terminal.": "Не вдалося перевірити мишу. Запити високого й критичного ризику вирішуйте в терміналі.",
   "Your hooks were installed before but are gone from {path} — another tool probably rewrote the file. Nobi can't see permission requests right now.": "Ваші хуки було встановлено, але вони зникли з {path}: імовірно, файл переписав інший інструмент. Зараз Nobi не бачить запитів дозволів.",
-  "Moving from Nöbetçi, the old install also took out the connections below. Connect each again on its tab; you'll see the change before anything is written.": {
-    "one": "Під час переходу з Nöbetçi старе встановлення прибрало й підключення нижче. Підключіть його знову на його вкладці; зміну ви побачите до запису.",
-    "few": "Під час переходу з Nöbetçi старе встановлення прибрало й підключення нижче. Підключіть кожне знову на його вкладці; зміну ви побачите до запису.",
-    "many": "Під час переходу з Nöbetçi старе встановлення прибрало й підключення нижче. Підключіть кожне знову на його вкладці; зміну ви побачите до запису.",
-    "other": "Під час переходу з Nöbetçi старе встановлення прибрало й підключення нижче. Підключіть кожне знову на його вкладці; зміну ви побачите до запису."
+  "Moving from version 2, the old install also took out the connections below. Connect each again on its tab; you'll see the change before anything is written.": {
+    "one": "Під час переходу з версії 2 старе встановлення прибрало й підключення нижче. Підключіть його знову на його вкладці; зміну ви побачите до запису.",
+    "few": "Під час переходу з версії 2 старе встановлення прибрало й підключення нижче. Підключіть кожне знову на його вкладці; зміну ви побачите до запису.",
+    "many": "Під час переходу з версії 2 старе встановлення прибрало й підключення нижче. Підключіть кожне знову на його вкладці; зміну ви побачите до запису.",
+    "other": "Під час переходу з версії 2 старе встановлення прибрало й підключення нижче. Підключіть кожне знову на його вкладці; зміну ви побачите до запису."
   },
   "Go to {tab}": "Перейти: {tab}",
   "Events to listen to": "Які події слухати",

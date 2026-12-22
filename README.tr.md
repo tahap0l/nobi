@@ -47,8 +47,6 @@ kenara çekilir.
 | **Cursor** | Oturumlar ve mesajlar | Kabuk ve MCP istekleri |
 | **Gemini CLI**, **Qwen Code**, **Copilot CLI**, **Antigravity**, **Amp**, **OpenCode** | Oturumlar, mesajlar ve araç çağrıları | Hiçbiri: her biri kendi onayını kendi sorar |
 
-<sub>Eski adıyla **Nöbetçi**. 3.0 ile adı değişti: mevcut kurulumun verisi kendiliğinden taşınır, bağlantıları da her biri incelenen tek bir tıkla yenilenir ([ayrıntılar](docs/kurulum.md#from-nobetci)).</sub>
-
 **İçindekiler** — [Öne çıkanlar](#öne-çıkanlar) · [Hızlı başlangıç](#hızlı-başlangıç) ·
 [Neden](#neden) · [Özellikler](#özellikler) · [Nasıl çalışır](#nasıl-çalışır) ·
 [Kurulum](#kurulum) · [Nobi'yi ilk açtığında](#nobiyi-ilk-açtığında) · [Kullanım](#kullanım) ·
@@ -488,10 +486,9 @@ Nobi **Windows 10 ve 11**'de (64 bit), **macOS 11 ya da üstünde** (Apple Silic
 [Claude Code](https://code.claude.com/docs/en/overview) gerekir — WSL ya da bir konteyner içindeki
 Claude Code ayarlarını başka bir yerde tutar, kapsam dışıdır.
 
-Aşağıda `x.y.z`, indirdiğin sürümün yerini tutar. 3.0.0'dan beri her sürüm her dosyayı adında
-sürüm olmadan da taşır (`Nobi-setup.exe`, `Nobi-macos-universal.dmg`,
-`Nobi-linux-amd64.deb`, `Nobi-linux-amd64.AppImage`); bunlar da `SHA256SUMS.txt` içinde
-listelenir. 2.5.0'dakiler `Nobetci-…` adını taşır, 2.4.1 ve öncesinde yoktur.
+Aşağıda `x.y.z`, indirdiğin sürümün yerini tutar. Her sürüm her dosyayı adında sürüm olmadan da
+taşır (`Nobi-setup.exe`, `Nobi-macos-universal.dmg`, `Nobi-linux-amd64.deb`,
+`Nobi-linux-amd64.AppImage`); bunlar da `SHA256SUMS.txt` içinde listelenir.
 
 | Sistem | İndir | Sonra |
 | --- | --- | --- |
@@ -555,10 +552,9 @@ Nobi X11'de ve XWayland üzerinden Wayland masaüstlerinde (GNOME, KDE Plasma, X
 bileşikleştirici (compositor) gerekir, çünkü ada saydam bir penceredir. GNOME, KDE Plasma ve
 Cinnamon bunu kendileri yapar; Xfce'de pencere yöneticisinin ince ayarlarındaki (**Window Manager
 Tweaks**) **Compositor** sekmesinden bileşikleştirmeyi aç, yalın bir pencere yöneticisinde `picom`
-gibi bir bileşikleştirici çalıştır. Yoksa Nobi penceresini adanın kendisine kırpar (köşeler kare,
-gölge yok; 2.4.1'e kadar ekranın üstünde siyah bir kutu görünüyordu), masaüstü maskotunun penceresini
-de maskota ve çevresindeki dar bir kenara kırpar (2.4.1'e kadar siyah bir karenin üstünde duruyordu);
-ikisinin de tam görünümü için bir bileşikleştirici gerekir.
+gibi bir bileşikleştirici çalıştır. Yoksa Nobi penceresini adanın kendisine (köşeler kare, gölge
+yok), masaüstü maskotununkini de maskota ve çevresindeki dar bir kenara kırpar; ikisinin de tam
+görünümü için bir bileşikleştirici gerekir.
 
 1. [Son sürümden](https://github.com/tahap0l/nobi/releases/latest)
    `Nobi-x.y.z-linux-amd64.deb` (Debian, Ubuntu, Mint…) ya da
@@ -1334,13 +1330,9 @@ Hook'lar kaldırılamazsa relay ve kayıt dosyası yerinde kalır; böylece bağ
 
 Tercihlerin ve ajandan (`%APPDATA%\Nobi`) ve geçmişin (`%LOCALAPPDATA%\Nobi\audit.jsonl`) yerinde
 kalır; yeniden kurarsan kaldığın yerden devam edersin. Bunları da silmek için kaldırma programında
-**Uygulama verilerini sil** kutusunu işaretle — Nöbetçi'den geçtiysen bu, Nobi'nin başladığı Nöbetçi
-verisi kopyasını da (`%APPDATA%\Nobetci`, `%LOCALAPPDATA%\Nobetci`) siler; yeter ki hâlâ kurulu bir
-Nöbetçi olmasın. Kurulu sürümün üstüne Nobi'nin daha yeni bir sürümünü (3.0 ve sonrası) — ya da
-2.4.1'den yeni bir kurulum programıyla daha eski bir sürümü — kurmak kaldırma değil güncellemedir:
-hook'lar, **Windows açılınca başlat** ve veriler kalır. 2.4.1'e ya da daha eskisine dönüp bunları
-korumak için onun kurulum programının gösterdiği sayfada **Kaldırma işlemini gerçekleştirme**'yi seç
-([ayrıntılar](docs/kurulum.md#8-güncelleme)).
+**Uygulama verilerini sil** kutusunu işaretle; 3.0'dan eski bir sürümden kalanlar da gider. Kurulu
+sürümün üstüne Nobi'nin başka bir sürümünü kurmak kaldırma değil güncellemedir: hook'lar, **Windows
+açılınca başlat** ve veriler kalır ([ayrıntılar](docs/kurulum.md#8-güncelleme)).
 
 ### macOS
 
@@ -1350,9 +1342,7 @@ korumak için onun kurulum programının gösterdiği sayfada **Kaldırma işlem
 3. Nobi'den menü çubuğundan çık ve onu Uygulamalar'dan Çöp Sepeti'ne taşı.
 
 Tercihlerin, ajandan, geçmişin ve relay `~/Library/Application Support/Nobi` klasöründe kalır;
-bunların da gitmesini istiyorsan o klasörü de sil. Nöbetçi'den geçtiysen onun verisi
-`~/Library/Application Support/Nobetci` klasöründe kalır: 1. adımdan sonra (o adım Nöbetçi'nin eski
-hook girdilerini de çıkarır) onu da sil.
+bunların da gitmesini istiyorsan o klasörü de sil.
 
 ### Linux
 
@@ -1367,8 +1357,6 @@ hook girdilerini de çıkarır) onu da sil.
 Ayarlar ve ajanda `~/.config/nobi`, geçmiş, kayıt dosyası ve relay `~/.local/share/nobi`,
 soketin klasörü `~/.local/state/nobi`, pencerenin WebView verisi
 `~/.local/share/io.github.tahap0l.nobi` altında kalır; hiç iz kalmasın istiyorsan dördünü de sil.
-Nöbetçi'den geçtiysen 1. adımdan sonra onun aynı yerlerdeki `nobetci` klasörlerini (ve
-`~/.local/share/io.github.tahap0l.nobetci` klasörünü) de sil.
 
 ## Geliştirme
 

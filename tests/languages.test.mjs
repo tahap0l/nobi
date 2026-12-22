@@ -33,8 +33,8 @@ test("the script knows every text Rust says in Turkish", async () => {
     const code = readFileSync(join(dir, file), "utf8").replace(/\r\n/g, "\n").split(/#\[cfg\(test\)\]\s*mod tests/)[0].replace(/^\s*\/\/.*$/gm, "");
     for (const [, literal] of code.matchAll(/"((?:[^"\\\n]|\\[\s\S])*)"/g)) {
       const text = literal.replace(/\\\n\s*/g, "").replace(/\\(["\\])/g, "$1").replace(/\\n/g, "\n");
-      // Not said: the old name of the app, in log lines, a suffix, and what stands in for no text at all.
-      if (/[ğşıİĞŞüöçÜÖÇ]/.test(text) && !known.has(text) && !/Nöbetçi|^(?:gün|dür|dır|Diğer)$/.test(text)) problems.push(`${file}: ${text}`);
+      // Not said: a suffix, and what stands in for no text at all.
+      if (/[ğşıİĞŞüöçÜÖÇ]/.test(text) && !known.has(text) && !/^(?:gün|dür|dır|Diğer)$/.test(text)) problems.push(`${file}: ${text}`);
     }
   }
   assert.deepEqual(problems, []);

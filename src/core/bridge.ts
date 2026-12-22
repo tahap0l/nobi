@@ -51,9 +51,9 @@ export interface BootInfo {
    */
   hooksUnreadable?: boolean;
   /**
-   * Codex and Cursor connections the move from Nöbetçi took out (its
-   * uninstaller, which the Windows installer runs, removed their entries), for
-   * two weeks after the move. Settings says so until they are connected again.
+   * Codex and Cursor connections the move from 2.x took out (its uninstaller,
+   * which the Windows installer runs, removed their entries), for two weeks
+   * after the move. Settings says so until they are connected again.
    */
   agentsLost: AgentProvider[];
   /** Logical screen rect of the monitor the island lives on. */

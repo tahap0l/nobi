@@ -1116,7 +1116,7 @@ mod tests {
         json!({ "command": c })
     }
 
-    /// A Nöbetçi file switched the category off by its old name; read through
+    /// A file from before 3.0 has the category off by its old name; read through
     /// `sanitized`, as every load is, the engine still has it off.
     #[test]
     fn a_category_switched_off_before_the_rename_stays_off() {
@@ -2186,8 +2186,8 @@ mod tests {
         assert_eq!(long_name_spellings(r"C:\PROGRA~1\x", r"C:\Program Files\*"), [r"C:\Program Files\x"]);
         assert!(short_name("PROGRA~1").is_some_and(|s| s.fits("Program Files") && s.fits("ProgramData")));
         assert!(short_name("SETTIN~1.JSO").is_some_and(|s| s.fits("settings.json") && !s.fits("settings")));
-        assert!(short_name("NBETI~1").is_some_and(|s| !s.fits("Nöbetçi")));
-        assert!(short_name("N_BET_~1").is_some_and(|s| s.fits("Nöbetçi")));
+        assert!(short_name("GZETI~1").is_some_and(|s| !s.fits("Gözetçi")));
+        assert!(short_name("G_ZET_~1").is_some_and(|s| s.fits("Gözetçi")));
         for not_short in ["PROGRAM~1", "PROGRA~", "PROGRA~X", "~1", "A~1.JSON", "PRO*~1", "notes.txt"] {
             assert!(short_name(not_short).is_none(), "{not_short}");
         }

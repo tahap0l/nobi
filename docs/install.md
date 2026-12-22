@@ -38,8 +38,8 @@ updating and uninstalling. A troubleshooting section is at the end.
 ## 2. Download and verify
 
 1. From the [latest release](https://github.com/tahap0l/nobi/releases/latest), download:
-   - `Nobi-x.y.z-setup.exe` — the installer (`x.y.z` is the version; since 3.0.0 releases
-     also carry the same file as `Nobi-setup.exe`)
+   - `Nobi-x.y.z-setup.exe` — the installer (`x.y.z` is the version; the release has the same
+     file as `Nobi-setup.exe` too)
    - `SHA256SUMS.txt` — the fingerprints of every file in the release
 2. Check that your download is the published file. Open PowerShell in the download folder and run:
 
@@ -229,63 +229,29 @@ Nothing is downloaded or installed without that click. Where Nobi can't replace 
 from source, for example, or that release came without a signature), the button opens the releases page
 instead.
 
-By hand: download the new installer (check its fingerprint) and run
-it. Nobi closes during the update; start it again when the installer is done.
+By hand: download the new installer (check its fingerprint) and run it. Nobi closes during the
+update; start it again when the installer is done.
 
-Installing another version over the current one, either way, is an update, not an uninstall: your settings,
-agenda and history, your Claude Code, Codex, Cursor, Gemini CLI and Qwen Code hooks and **Start with Windows**
-are all kept, whichever version of Nobi you update from (coming from Nöbetçi, see
-[below](#from-nobetci)). That holds for going back to an older version too, as long as the installer
-you run is newer than 2.4.1. Only choosing to uninstall, on the page the installer shows when you
-run the version you already have, removes them.
-
-The installers of 2.4.1 and earlier don't know this. To go back to one of them and keep
-everything, choose **Do not uninstall** on the page it shows. Its preselected choice, **Uninstall
-before installing**, removes the hooks and **Start with Windows** (your settings, agenda and history
-stay unless you tick **Delete the application data**): install the hooks again afterwards in
-**Settings → Claude Code**, **ChatGPT** and **Other agents**, and switch **Start with Windows** back
-on.
+Installing another version over the current one, either way, is an update, not an uninstall: your
+settings, agenda and history, your Claude Code, Codex, Cursor, Gemini CLI and Qwen Code hooks and
+**Start with Windows** are all kept, for a newer version as for an older one. Only choosing to
+uninstall, on the page the installer shows when you run the version you already have, removes them.
 
 If a new version changes what the hooks need, **Settings → Claude Code** (or **ChatGPT**, **Other
 agents**) says the connection is out of date; review the diff and update it there.
 
-<a id="from-nobetci"></a>
+### Coming from 2.x
 
-### Coming from Nöbetçi (2.x)
+Versions before 3.0 had another name, so to your system they are a separate app. Nobi takes over from
+one by itself: at its first start it copies your settings, rules, history and agenda, and on Windows
+its installer removes the old app and **Start with Windows** stays as you had it. What is left for you:
 
-Nobi was called Nöbetçi before 3.0, and to Windows the two are separate apps: a Nöbetçi 2.x
-installer installs next to Nobi instead of replacing it. Nobi's installer, though, removes Nöbetçi
-for you:
-
-1. It finds the Nöbetçi install, in whichever folder you chose for it, and removes it as an update:
-   the app, its uninstaller, its shortcuts, its **Start with Windows** entry and the ChatGPT Web
-   bridge's registration go, while its hook entries in Claude Code, Codex and Cursor stay as they
-   are, so nothing in those files is written without a diff. If Nöbetçi can't be removed, the
-   installer says so in its details: remove it in **Settings → Apps** afterwards (its uninstaller
-   then takes its hook entries out, keeping a dated backup next to each file).
-2. At its first start Nobi copies your settings, rules, history and agenda from `%APPDATA%\Nobetci`
-   and `%LOCALAPPDATA%\Nobetci`, never over data of its own; the old folders stay where they are.
-   **Start with Windows** comes back on by itself if it was on.
-3. The old hook entries still run Nöbetçi's relay, which now reaches Nobi: the installer, and every
-   start of Nobi, give it the current relay. **Settings → Claude Code** opens by itself, and it,
-   **ChatGPT** and **Other agents** each say their connection is out of date: review the diff and
-   update it there, one click each.
-4. The ChatGPT Web bridge has a new name: load the extension from the new
-   `integrations\chatgpt-web\extension` folder and run `register-windows.ps1` again
-   ([details](../integrations/chatgpt-web/README.md)).
-
-Nobi 3.0.0's installer removed Nöbetçi as a full uninstall, which took its hook entries out (with
-dated backups). If you moved with it, connect each agent again on its tab; for two weeks after the
-move, Settings points at the connections that were taken out.
-
-On a Mac, Nobi.app does not replace Nobetci.app: drag Nobi into Applications, then quit Nöbetçi
-and move it to the Bin. On Linux, the `.deb` replaces the `nobetci` package; delete an old AppImage
-yourself. On both, the hooks, their relay and your data live in your home folder: Nobi
-copies the data at its first start, and the hooks keep working and show as out of date, as in
-step 3.
-
-Nöbetçi's data stays where it was; [Uninstall](#9-uninstall) says how to remove it along with
-Nobi's.
+1. **Settings → Claude Code**, **ChatGPT** and **Other agents** say that a connection is out of date.
+   Review the diff and renew it there, one click each; until then the old hooks reach Nobi as they are.
+2. If you use the ChatGPT Web bridge, load its extension from `integrations\chatgpt-web\extension`
+   again and run `register-windows.ps1` ([details](../integrations/chatgpt-web/README.md)).
+3. On a Mac, move the old app to the Bin; on Linux, delete an old AppImage (the `.deb` replaces the old
+   package). The old version's data stays in its own folder, next to Nobi's.
 
 ## 9. Uninstall
 
@@ -317,26 +283,16 @@ from PowerShell like this:
 Your preferences and agenda (`%APPDATA%\Nobi`) and history (`%LOCALAPPDATA%\Nobi\audit.jsonl`)
 stay, so a reinstall picks up where you left off. Tick **Delete the application data** in the
 uninstaller to remove `%APPDATA%\Nobi`, `%LOCALAPPDATA%\Nobi` and the WebView's own folders
-too. Coming from Nöbetçi, that also removes the data Nobi copied its own from (`%APPDATA%\Nobetci`,
-`%LOCALAPPDATA%\Nobetci` and the old WebView folders), unless a Nöbetçi install is still there. Once
-Nobi has copied that data, it never copies it again, even after its own folders are gone. An OpenAI
-key saved for Prompt Studio and the token of your phone's bot stay in Windows Credential Manager
-(`Nobi`) either way: before you uninstall, remove them with **Remove key** in Prompt Studio and
-**Disconnect** in **Settings → Safety**.
+too, with the data a version before 3.0 left. An OpenAI key saved for Prompt Studio and the token of
+your phone's bot stay in Windows Credential Manager (`Nobi`) either way: before you uninstall, remove
+them with **Remove key** in Prompt Studio and **Disconnect** in **Settings → Safety**.
 
 To review each change instead, remove the connections first in **Settings → Claude Code →
 Remove…**, **Settings → ChatGPT → Remove connection…** and **Settings → Other agents → Remove
 connection…**.
 
 If you set up the ChatGPT Web bridge, remove its extension in `chrome://extensions` or
-`edge://extensions` too. The uninstallers of 2.4.1 and earlier leave the bridge's registration
-behind: before uninstalling one of those, run the unregister script in PowerShell, from the
-`integrations\chatgpt-web` folder. It removes the registration for Chrome and Edge and deletes its
-manifests:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\unregister-windows.ps1
-```
+`edge://extensions` too.
 
 ## 10. Where things live
 
@@ -636,13 +592,10 @@ The owl says hello just below the menu bar, and the setup wizard opens — carry
 
 ### Update
 
-[One click](#8-update) in **Settings → About** does it once releases are signed for that, if Nobi sits in
-Applications (and not while it runs from the disk image). By hand: download the new disk image and check it, quit Nobi
-from the menu bar, drag the new app into Applications and choose **Replace** (coming from Nöbetçi, there
-is nothing to replace: see [Coming from Nöbetçi](#from-nobetci)). You may have to confirm **Open
-Anyway** once more. Your settings, agenda, history and hooks stay. Coming from 2.4.1 or earlier, the desktop mascot may move,
-or go back to its corner, once: its position is now kept in points, which stay right on displays
-with different scaling.
+[One click](#8-update) in **Settings → About** does it once releases are signed for that, if Nobi sits
+in Applications (and not while it runs from the disk image). By hand: download the new disk image and
+check it, quit Nobi from the menu bar, drag the new app into Applications and choose **Replace**. You
+may have to confirm **Open Anyway** once more. Your settings, agenda, history and hooks stay.
 
 ### Uninstall
 
@@ -664,11 +617,10 @@ fail-closed — blocks every shell and MCP command.
    **Settings → ChatGPT → Remove connection…** and **Settings → Other agents → Remove connection…**.
 2. If **Start at login** is on, switch it off in **Settings → General**.
 3. Quit Nobi from the menu bar and move the app from Applications to the Bin.
-4. To remove your data too, also delete `~/Library/Application Support/Nobi` — and, coming from
-   Nöbetçi, `~/Library/Application Support/Nobetci` (step 1 has taken Nöbetçi's old hook entries
-   out as well) and Nobetci.app, if it is still in Applications. An OpenAI key saved for Prompt
-   Studio and the token of your phone's bot stay in the keychain (`Nobi`) unless you remove them
-   first, with **Remove key** in Prompt Studio and **Disconnect** in **Settings → Safety**.
+4. To remove your data too, also delete `~/Library/Application Support/Nobi`. An OpenAI key saved
+   for Prompt Studio and the token of your phone's bot stay in the keychain (`Nobi`) unless you
+   remove them first, with **Remove key** in Prompt Studio and **Disconnect** in **Settings →
+   Safety**.
 
 ### Where things live
 
@@ -803,14 +755,14 @@ requests are approved in the terminal on X11 too.
 
 ### Update
 
-[One click](#8-update) in **Settings → About** does it once releases are signed for that, for the `.deb` and the AppImage:
-for the `.deb` your system asks for your password, and an AppImage is replaced where it lies. By hand:
-download the new files and check them as above. Quit Nobi from the tray, then install the new `.deb` with `sudo apt install ./Nobi-x.y.z-linux-amd64.deb`, or replace the AppImage. If
-**Start at login** is on and the new AppImage has a different file name, start the new one once by
+[One click](#8-update) in **Settings → About** does it once releases are signed for that, for the
+`.deb` and the AppImage: for the `.deb` your system asks for your password, and an AppImage is
+replaced where it lies. By hand: download the new files and check them as above. Quit Nobi from the
+tray, then install the new `.deb` with `sudo apt install ./Nobi-x.y.z-linux-amd64.deb`, or replace the
+AppImage. If **Start at login** is on and the new AppImage has a different file name, start the new one once by
 hand: Nobi points its login entry at the AppImage it was started from. Only that path changes in
 the entry's `Exec=` line; what you added around it (`env …`, `--minimized`) stays, and a wrapper
-script of your own there is left alone. Settings, agenda, history and hooks stay. Coming from
-Nöbetçi, see [Coming from Nöbetçi](#from-nobetci).
+script of your own there is left alone. Settings, agenda, history and hooks stay.
 
 ### Uninstall
 
@@ -836,12 +788,9 @@ command.
 3. Quit Nobi from the tray, then `sudo apt remove nobi`, or delete the AppImage.
 4. To remove every trace, also delete `~/.config/nobi`, `~/.local/share/nobi`,
    `~/.local/state/nobi` and `~/.local/share/io.github.tahap0l.nobi` (the window's WebView data
-   and cache). Coming from Nöbetçi, delete its folders too — `~/.config/nobetci`,
-   `~/.local/share/nobetci`, `~/.local/state/nobetci` and `~/.local/share/io.github.tahap0l.nobetci`
-   — after step 1, which has taken Nöbetçi's old hook entries out as well. An OpenAI key saved for
-   Prompt Studio and the token of your phone's bot stay in the Secret Service (`Nobi`) unless you
-   remove them first, with **Remove key** in Prompt Studio and **Disconnect** in **Settings →
-   Safety**.
+   and cache). An OpenAI key saved for Prompt Studio and the token of your phone's bot stay in the
+   Secret Service (`Nobi`) unless you remove them first, with **Remove key** in Prompt Studio and
+   **Disconnect** in **Settings → Safety**.
 
 ### Where things live
 
@@ -857,14 +806,11 @@ command.
 
 ### Troubleshooting on Linux
 
-- **A black box at the top of the screen, or square corners.** There is no compositor, so the
-  island can't be transparent. Versions after 2.4.1 cut the window down to the island instead
-  (square corners, no shadow), and the desktop mascot's down to the mascot and a narrow edge around
-  it, and say so once in the log. Turn on your desktop's compositor or start one (`picom`,
+- **Square corners, no shadow.** There is no compositor, so the island can't be transparent. Nobi cuts
+  its window down to the island instead, and the desktop mascot's down to the mascot and a narrow edge
+  around it, and says so once in the log. Turn on your desktop's compositor or start one (`picom`,
   `xcompmgr`), and Nobi switches to the full look by itself.
 - **No tray icon on GNOME.** Install and enable the AppIndicator extension.
-- **No sounds from the AppImage.** AppImages up to 2.4.1 carry no GStreamer audio plugins; later
-  ones do. Use the `.deb`, or a newer AppImage.
 - **Shortcuts, Go to window or full-screen quiet don't work.** You are probably on Wayland: see
   [Wayland](#wayland).
 - **Start at login turned itself off.** Nobi checks `~/.config/autostart/Nobi.desktop` at

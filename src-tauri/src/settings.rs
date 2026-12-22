@@ -355,8 +355,8 @@ impl Default for Settings {
     }
 }
 
-/// Risk categories Nobi named for itself before 3.0, as Nöbetçi, with their
-/// names since: a file from then keeps them off under the new names.
+/// The risk categories that guard Nobi itself, by their names before 3.0 and
+/// since: a file from then keeps them off under the new names.
 const RENAMED_CATEGORIES: &[(&str, &str)] =
     &[("nobetci_self", "nobi_self"), ("nobetci_unhook", "nobi_unhook"), ("nobetci_kill", "nobi_kill")];
 
@@ -1449,7 +1449,7 @@ mod tests {
             disabled_categories: ids.iter().map(|id| id.to_string()).collect(),
             ..Settings::default()
         };
-        // Before 3.0 the three that guard Nobi itself had Nöbetçi's name; a
+        // Before 3.0 the three that guard Nobi itself had other names; a
         // locked one can't be off; each id once, in the order given.
         let s = list(&["truncated", "nobetci_self", "nobi_self", "network", "nobetci_kill", "nobetci_unhook"]);
         assert_eq!(s.sanitized().disabled_categories, ["nobi_self", "network", "nobi_kill", "nobi_unhook"]);

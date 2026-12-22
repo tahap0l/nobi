@@ -77,7 +77,7 @@ Report privately anything that breaks one of the promises below, for example:
 | Version | Supported |
 | --- | --- |
 | The latest release | ✅ Security fixes |
-| Earlier releases, Nöbetçi 2.x included | ❌ Please update |
+| Earlier releases | ❌ Please update |
 
 Fixes land in the latest release only. Please update before reporting.
 
@@ -351,9 +351,9 @@ Nobi writes `$CLAUDE_CONFIG_DIR/settings.json` instead, provided Nobi itself see
 variable; Settings → Claude Code shows which file it uses.
 
 `nobi --remove-hooks` is the one path without a preview. The Windows uninstaller runs it, and on
-macOS and Linux you run it by hand before deleting the app. Installing Nobi over Nöbetçi (its name
-before 3.0) is not such a path: the installer runs Nöbetçi's uninstaller as an update, which leaves
-every hook entry alone. It removes only Nobi's own hook commands — those whose program is the relay,
+macOS and Linux you run it by hand before deleting the app. Installing Nobi over 2.x is not such a
+path: the installer runs the old version's uninstaller as an update, which leaves every hook entry
+alone. It removes only Nobi's own hook commands — those whose program is the relay,
 also when an older version wrote its Windows 8.3 short name — never another tool's hook, even one
 that shares a matcher group with Nobi's — from `~/.claude/settings.json`, Codex's `hooks.json` and
 `~/.cursor/hooks.json`, keeps a dated backup of each, and prints one line per file in a terminal on

@@ -22,9 +22,9 @@
 // effect first and then fails to be written), ?autostartFail=1 (a
 // `settings-warning` after changing autostart), ?importBad=1, ?gitBash=1
 // (Windows: hooks written for Git Bash only), ?agentStale=codex,cursor (those
-// agents' entries still run Nöbetçi's relay, as after a move from Nöbetçi:
+// agents' entries still run an old relay, as after a move from 2.x:
 // out of date, with a warning on their tab in the sidebar), ?agentsLost=codex,cursor
-// (the move from Nöbetçi took those connections out, as its uninstaller does on
+// (the move from 2.x took those connections out, as its uninstaller does on
 // Windows: a notice on the Claude Code tab and on theirs until connected again).
 // ?histError=read|write: the history file can't be read (the page and the stats
 // say so, an export is refused) or the last decision couldn't be written.
@@ -1575,15 +1575,8 @@ function sanitize(x: Settings): Settings {
     s[key] = !model || model.length > 120 || /[\u0000-\u001f\u007f]/.test(model) ? DEFAULT_SETTINGS[key] : model;
   }
   s.hookEvents = s.hookEvents.filter((e) => (ALL_EVENTS as readonly string[]).includes(e));
-  // As Rust: an id from before 3.0 under its name since, no locked category, each id once.
-  const renamed: Record<string, string> = {
-    nobetci_self: "nobi_self",
-    nobetci_unhook: "nobi_unhook",
-    nobetci_kill: "nobi_kill",
-  };
-  s.disabledCategories = [
-    ...new Set(s.disabledCategories.map((id) => renamed[id] ?? id).filter((id) => !LOCKED.includes(id))),
-  ];
+  // As Rust: no locked category, each id once.
+  s.disabledCategories = [...new Set(s.disabledCategories.filter((id) => !LOCKED.includes(id)))];
   s.denyReasons = s.denyReasons.filter((d) => d.trim()).slice(0, 12);
   // As quiet.rs `normalized`: "HH:MM", "24:00" is midnight, an unreadable time is that end's default.
   s.quietFrom = quietTime(s.quietFrom) ?? DEFAULT_SETTINGS.quietFrom;
@@ -1701,9 +1694,9 @@ export async function createMockApi(): Promise<Api> {
     pairing: phoneParam === "pairing" ? { bot: "my_nobi_bot", code: "482913", seconds: 300 } : null,
     trouble: phoneParam && !["on", "pairing"].includes(phoneParam) ? phoneParam : null,
   };
-  /** ?agentStale=codex,cursor,gemini,qwen: these agents' entries are out of date (Codex's and Cursor's run Nöbetçi's relay). */
+  /** ?agentStale=codex,cursor,gemini,qwen: these agents' entries are out of date (Codex's and Cursor's run an old relay). */
   const staleAgents = (q.get("agentStale") ?? "").split(",");
-  /** ?agentsLost=codex,cursor: the move from Nöbetçi took these connections out. */
+  /** ?agentsLost=codex,cursor: the move from 2.x took these connections out. */
   const lostAgents = (q.get("agentsLost") ?? "")
     .split(",")
     .filter((p): p is AgentProvider => p === "codex" || p === "cursor");
@@ -1822,15 +1815,15 @@ export async function createMockApi(): Promise<Api> {
       const signed = (sign: string, relay: string) => file(relay).map((line) => `${sign}${line}`);
       const stale = status.installed && status.stale;
       const body = stale
-        ? [...signed("-", "nobetci-hook"), ...(install ? signed("+", "nobi-hook") : [])]
+        ? [...signed("-", "old-hook"), ...(install ? signed("+", "nobi-hook") : [])]
         : signed(install === status.installed ? " " : install ? "+" : "-", "nobi-hook");
       return [`--- ${settingsPath}`, `+++ ${settingsPath} (Nobi)`, "@@ @@", ...body].join("\n");
     }
     const lines = [`--- ${settingsPath}`, `+++ ${settingsPath} (Nobi)`, "@@ hooks @@", '   "hooks": {'];
     for (const ev of AGENT_EVENTS[provider]) {
       const entry = (relay: string) => `     "${ev}": [{ "command": "${relay} ${provider} ${ev}" }],`;
-      // Out of date here means Nöbetçi's relay (?agentStale): its entry goes, ours comes.
-      const now = entry(status.installed && status.stale ? "nobetci-hook" : "nobi-hook");
+      // Out of date here means an old relay (?agentStale): its entry goes, ours comes.
+      const now = entry(status.installed && status.stale ? "old-hook" : "nobi-hook");
       if (status.installed && status.stale) {
         lines.push(`-${now.slice(1)}`);
         if (install) lines.push(`+${entry("nobi-hook").slice(1)}`);

@@ -38,8 +38,8 @@ adımı anlatır. Sonda bir sorun giderme bölümü var.
 ## 2. Dosyayı indirme ve doğrulama
 
 1. [Son sürüm sayfasından](https://github.com/tahap0l/nobi/releases/latest) şunları indir:
-   - `Nobi-x.y.z-setup.exe` — kurulum programı (`x.y.z` sürüm numarasıdır; 3.0.0'dan beri
-     sürümlerde aynı dosya `Nobi-setup.exe` adıyla da durur)
+   - `Nobi-x.y.z-setup.exe` — kurulum programı (`x.y.z` sürüm numarasıdır; aynı dosya sürümde
+     `Nobi-setup.exe` adıyla da durur)
    - `SHA256SUMS.txt` — sürümdeki her dosyanın parmak izi
 2. İndirdiğin dosyanın yayınlananla aynı olduğunu kontrol et. İndirme klasöründe PowerShell aç ve
    şunu çalıştır:
@@ -233,64 +233,31 @@ anlatıldığı gibi elle kurarsın. İmzalı bir sürümde şöyle olur:
 Bu tıklama olmadan hiçbir şey indirilmez ya da kurulmaz. Nobi kendini değiştiremiyorsa (örneğin
 kaynaktan derlediysen ya da o sürüm imzasız çıktıysa) düğme sürümler sayfasını açar.
 
-Elle kurmak için yeni sürümün kurulum programını indirip
-(parmak izini doğrulayarak) çalıştırman yeterli. Güncelleme sırasında Nobi kapanır; kurulum bitince
-yeniden aç.
+Elle kurmak için yeni sürümün kurulum programını indirip (parmak izini doğrulayarak) çalıştırman
+yeterli. Güncelleme sırasında Nobi kapanır; kurulum bitince yeniden aç.
 
-Kurulu sürümün üstüne, hangi yolla olursa olsun, başka bir sürüm kurmak kaldırma değil güncellemedir: ayarların, ajandan ve
-geçmişin, Claude Code, Codex, Cursor, Gemini CLI ve Qwen Code hook'ların ve **Windows açılınca başlat**
-Nobi'nin hangi sürümünden güncellersen güncelle korunur (Nöbetçi'den geçiyorsan
-[aşağıya](#from-nobetci) bak). Çalıştırdığın kurulum programı 2.4.1'den yeniyse daha eski bir sürüme
-dönerken de böyledir. Bunları yalnızca, zaten kurulu olan sürümü yeniden çalıştırdığında kurulum
-programının gösterdiği sayfada kaldırmayı seçmek siler.
-
-2.4.1 ve önceki sürümlerin kurulum programları bunu bilmez. Bunlardan birine dönüp her şeyi korumak
-için gösterdiği sayfada **Kaldırma işlemini gerçekleştirme**'yi seç. Önceden seçili gelen **Yükleme
-yapmadan önce kaldırın** ise hook'ları ve **Windows açılınca başlat**'ı kaldırır (**Uygulama
-verilerini sil** kutusunu işaretlemedikçe ayarların, ajandan ve geçmişin kalır): ardından hook'ları
-**Ayarlar → Claude Code**, **ChatGPT** ve **Diğer ajanlar**'dan yeniden kur ve **Windows açılınca
-başlat**'ı yeniden aç.
+Kurulu sürümün üstüne, hangi yolla olursa olsun, başka bir sürüm kurmak kaldırma değil güncellemedir:
+ayarların, ajandan ve geçmişin, Claude Code, Codex, Cursor, Gemini CLI ve Qwen Code hook'ların ve
+**Windows açılınca başlat** yeni sürümde de eskisine dönerken de korunur. Bunları yalnızca, zaten kurulu
+olan sürümü yeniden çalıştırdığında kurulum programının gösterdiği sayfada kaldırmayı seçmek siler.
 
 Yeni bir sürüm hook'ların ihtiyacını değiştirirse **Ayarlar → Claude Code** (ya da **ChatGPT**,
 **Diğer ajanlar**) bağlantının güncel olmadığını söyler; farkı inceleyip orada güncelle.
 
-<a id="from-nobetci"></a>
+### 2.x'ten geçiş
 
-### Nöbetçi'den (2.x) geçiş
+3.0'dan önceki sürümlerin adı başkaydı; sistemin için ayrı bir uygulamadırlar. Nobi yerlerini
+kendiliğinden alır: ilk açılışta ayarlarını, kurallarını, geçmişini ve ajandanı kopyalar; Windows'ta
+kurulum programı eski uygulamayı kaldırır, **Windows açılınca başlat** da bıraktığın gibi kalır. Sana
+kalanlar:
 
-Nobi'nin 3.0'dan önceki adı Nöbetçi'ydi ve Windows için ikisi ayrı uygulamadır: Nöbetçi 2.x kurulum
-programı Nobi'nin yerine geçmez, yanına kurulur. Nobi'nin kurulum programı ise Nöbetçi'yi senin için
-kaldırır:
-
-1. Nöbetçi kurulumunu, onun için hangi klasörü seçtiysen orada bulur ve güncelleme olarak kaldırır:
-   uygulama, kaldırıcısı, kısayolları, **Windows açılınca başlat** girdisi ve ChatGPT Web köprüsünün
-   kaydı gider; Claude Code, Codex ve Cursor'daki hook girdileri ise olduğu gibi kalır, yani bu
-   dosyalara fark gösterilmeden hiçbir şey yazılmaz. Nöbetçi kaldırılamazsa kurulum programı bunu
-   ayrıntılarında söyler: sonra onu **Ayarlar → Uygulamalar**'dan kaldır (o zaman kendi kaldırıcısı
-   hook girdilerini, her dosyanın yanına tarihli bir yedek bırakarak çıkarır).
-2. Nobi ilk açılışta ayarlarını, kurallarını, geçmişini ve ajandanı `%APPDATA%\Nobetci` ve
-   `%LOCALAPPDATA%\Nobetci` klasörlerinden, kendi verisinin üstüne hiç yazmadan kopyalar; eski
-   klasörler yerinde kalır. **Windows açılınca başlat** açıktıysa kendiliğinden yeniden açılır.
-3. Eski hook girdileri hâlâ Nöbetçi'nin relay'ini çalıştırır; o da artık Nobi'ye ulaşır: kurulum
-   programı ve Nobi'nin her açılışı ona güncel relay'i verir. **Ayarlar → Claude Code**
-   kendiliğinden açılır; o, **ChatGPT** ve **Diğer ajanlar** sekmelerinin her biri bağlantının
-   güncel olmadığını söyler: farkı inceleyip orada güncelle, her biri tek tık.
-4. ChatGPT Web köprüsünün adı değişti: eklentiyi yeni `integrations\chatgpt-web\extension`
-   klasöründen yükle ve `register-windows.ps1` betiğini yeniden çalıştır
+1. **Ayarlar → Claude Code**, **ChatGPT** ve **Diğer ajanlar** bir bağlantının güncel olmadığını söyler.
+   Farkı inceleyip orada yenile, her biri tek tık; o zamana kadar eski hook'lar da Nobi'ye ulaşır.
+2. ChatGPT Web köprüsünü kullanıyorsan eklentisini `integrations\chatgpt-web\extension` klasöründen
+   yeniden yükle ve `register-windows.ps1` betiğini çalıştır
    ([ayrıntılar](../integrations/chatgpt-web/README.tr.md)).
-
-Nobi 3.0.0'ın kurulum programı Nöbetçi'yi tam kaldırmayla kaldırıyordu; bu da hook girdilerini
-(tarihli yedekler bırakarak) çıkardı. Onunla geçtiysen her ajanı kendi sekmesinden yeniden bağla;
-geçişten sonraki iki hafta boyunca Ayarlar çıkarılan bağlantıları gösterir.
-
-Mac'te Nobi.app, Nobetci.app'in yerine geçmez: Nobi'yi Uygulamalar'a sürükle, sonra Nöbetçi'den
-çıkıp onu Çöp Sepeti'ne taşı. Linux'ta `.deb` paketi `nobetci` paketinin yerine geçer; eski bir
-AppImage'ı kendin sil. İkisinde de hook'lar, relay'leri ve verin ev klasöründe durur: Nobi veriyi
-ilk açılışta kopyalar, hook'lar da 3. adımdaki gibi çalışmaya devam eder ve güncel değil olarak
-görünür.
-
-Nöbetçi'nin verisi olduğu yerde kalır; onu Nobi'ninkiyle birlikte nasıl sileceğini
-[Kaldırma](#9-kaldırma) anlatır.
+3. Mac'te eski uygulamayı Çöp Sepeti'ne taşı; Linux'ta eski bir AppImage'ı sil (`.deb`, eski paketin
+   yerine geçer). Eski sürümün verisi kendi klasöründe, Nobi'ninkinin yanında kalır.
 
 ## 9. Kaldırma
 
@@ -321,11 +288,8 @@ kaldırıcı okur — temizleyemediği bir dosya olursa 1, Nobi'ye ait hiçbir g
 
 Ayarların ve ajandan (`%APPDATA%\Nobi`) ve geçmişin (`%LOCALAPPDATA%\Nobi\audit.jsonl`) kalır;
 yeniden kurarsan kaldığın yerden devam eder. `%APPDATA%\Nobi`, `%LOCALAPPDATA%\Nobi` ve WebView'ün
-kendi klasörlerini de silmek için kaldırıcıda **Uygulama verilerini sil** kutusunu işaretle.
-Nöbetçi'den geçtiysen bu, Nobi'nin kendi verisini kopyaladığı Nöbetçi verisini de
-(`%APPDATA%\Nobetci`, `%LOCALAPPDATA%\Nobetci` ve eski WebView klasörleri) siler; yeter ki hâlâ
-kurulu bir Nöbetçi olmasın. Nobi o veriyi bir kez kopyaladıktan sonra, kendi klasörleri silinse bile
-bir daha kopyalamaz. Mesaj Atölyesi için kaydettiğin bir OpenAI anahtarı ve telefonunun botuna ait
+kendi klasörlerini de silmek için kaldırıcıda **Uygulama verilerini sil** kutusunu işaretle; 3.0'dan
+eski bir sürümden kalan veri de gider. Mesaj Atölyesi için kaydettiğin bir OpenAI anahtarı ve telefonunun botuna ait
 anahtar her durumda Windows Kimlik Bilgisi Yöneticisi'nde (`Nobi`) kalır: kaldırmadan önce birini
 Mesaj Atölyesi'ndeki **Anahtarı sil**, ötekini **Ayarlar → Güvenlik**'teki **Bağlantıyı kaldır** ile
 sil.
@@ -335,13 +299,7 @@ Her değişikliği incelemek istersen önce bağlantıları **Ayarlar → Claude
 kaldır.
 
 ChatGPT Web köprüsünü kurduysan eklentisini de `chrome://extensions` ya da `edge://extensions`
-sayfasından kaldır. 2.4.1 ve önceki sürümlerin kaldırıcıları köprünün kaydını geride bırakır: bu
-sürümlerden birini kaldırmadan önce `integrations\chatgpt-web` klasöründe PowerShell'de kayıt
-silme betiğini çalıştır. Betik kaydı Chrome ve Edge için kaldırır ve manifest dosyalarını siler:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\unregister-windows.ps1
-```
+sayfasından kaldır.
 
 ## 10. Dosyalar nerede?
 
@@ -644,13 +602,11 @@ Baykuş menü çubuğunun hemen altında selam verir ve kurulum sihirbazı açı
 
 ### Güncelleme
 
-Sürümler bunun için imzalandığında bunu **Ayarlar → Hakkında**'daki [tek tık](#8-güncelleme) yapar; Nobi'nin
-Uygulamalar'da olması gerekir (disk görüntüsünden çalışırken olmaz). Elle yapmak için: yeni disk
-görüntüsünü indirip doğrula, Nobi'den menü çubuğundan çık, yeni uygulamayı Uygulamalar'a sürükle ve **Değiştir**'i seç (Nöbetçi'den geçiyorsan değiştirilecek bir şey yoktur: [Nöbetçi'den
-geçiş](#from-nobetci) bölümüne bak). **Yine de Aç**'ı bir kez daha onaylaman gerekebilir. Ayarların,
-ajandan, geçmişin ve hook'ların korunur. 2.4.1 ya da daha eski bir sürümden geliyorsan masaüstü
-maskotu bir kereliğine yer değiştirebilir ya da köşesine dönebilir: konumu artık nokta (point)
-cinsinden tutuluyor; bu, ölçeklemesi farklı ekranlarda da doğru kalır.
+Sürümler bunun için imzalandığında bunu **Ayarlar → Hakkında**'daki [tek tık](#8-güncelleme) yapar;
+Nobi'nin Uygulamalar'da olması gerekir (disk görüntüsünden çalışırken olmaz). Elle yapmak için: yeni
+disk görüntüsünü indirip doğrula, Nobi'den menü çubuğundan çık, yeni uygulamayı Uygulamalar'a sürükle
+ve **Değiştir**'i seç. **Yine de Aç**'ı bir kez daha onaylaman gerekebilir. Ayarların, ajandan,
+geçmişin ve hook'ların korunur.
 
 ### Kaldırma
 
@@ -673,12 +629,10 @@ kabuk ve MCP komutunu engeller.
    **Ayarlar → Diğer ajanlar → Bağlantıyı kaldır…** düğmelerini kullan.
 2. **Oturum açınca başlat** açıksa **Ayarlar → Genel**'den kapat.
 3. Nobi'den menü çubuğundan çık ve uygulamayı Uygulamalar'dan Çöp Sepeti'ne taşı.
-4. Verinin de gitmesini istiyorsan `~/Library/Application Support/Nobi` klasörünü de sil;
-   Nöbetçi'den geçtiysen `~/Library/Application Support/Nobetci` klasörünü (1. adım Nöbetçi'nin eski
-   hook girdilerini de çıkardı) ve hâlâ Uygulamalar'daysa Nobetci.app'i de. Mesaj Atölyesi için
-   kaydettiğin OpenAI anahtarı ve telefonunun botuna ait anahtar, önce Mesaj Atölyesi'ndeki **Anahtarı
-   sil** ve **Ayarlar → Güvenlik**'teki **Bağlantıyı kaldır** ile silmedikçe anahtar zincirinde
-   (`Nobi`) kalır.
+4. Verinin de gitmesini istiyorsan `~/Library/Application Support/Nobi` klasörünü de sil. Mesaj
+   Atölyesi için kaydettiğin OpenAI anahtarı ve telefonunun botuna ait anahtar, önce Mesaj
+   Atölyesi'ndeki **Anahtarı sil** ve **Ayarlar → Güvenlik**'teki **Bağlantıyı kaldır** ile silmedikçe
+   anahtar zincirinde (`Nobi`) kalır.
 
 ### Dosyalar nerede?
 
@@ -814,15 +768,15 @@ KRİTİK istekler X11'de de terminalde onaylanır.
 
 ### Güncelleme
 
-Sürümler bunun için imzalandığında bunu **Ayarlar → Hakkında**'daki [tek tık](#8-güncelleme) yapar, hem `.deb` hem
-AppImage için: `.deb`'de sistemin parolanı sorar, AppImage olduğu yerde değiştirilir. Elle yapmak için:
+Sürümler bunun için imzalandığında bunu **Ayarlar → Hakkında**'daki [tek tık](#8-güncelleme) yapar,
+hem `.deb` hem AppImage için: `.deb`'de sistemin parolanı sorar, AppImage olduğu yerde değiştirilir.
+Elle yapmak için:
 yeni dosyaları indirip yukarıdaki gibi doğrula. Nobi'den tepsiden çık, sonra yeni `.deb`'i
 `sudo apt install ./Nobi-x.y.z-linux-amd64.deb` ile kur ya da AppImage'ı değiştir. **Oturum
 açınca başlat** açıksa ve yeni AppImage'ın dosya adı farklıysa yenisini bir kez elle aç: Nobi
 oturum açılış kaydını başlatıldığı AppImage'a yönlendirir. Kaydın `Exec=` satırında yalnızca bu yol
 değişir; onun çevresine senin eklediklerin (`env …`, `--minimized`) kalır, oraya kendi yazdığın
 bir sarmalayıcı betik koyduysan ona dokunulmaz. Ayarlar, ajanda, geçmiş ve hook'lar korunur.
-Nöbetçi'den geçiyorsan [Nöbetçi'den geçiş](#from-nobetci) bölümüne bak.
 
 ### Kaldırma
 
@@ -848,9 +802,7 @@ hook hatası bildirir, Cursor da her kabuk ve MCP komutunu engeller.
 3. Nobi'den tepsiden çık, sonra `sudo apt remove nobi` çalıştır ya da AppImage'ı sil.
 4. Hiç iz kalmasın istiyorsan `~/.config/nobi`, `~/.local/share/nobi`, `~/.local/state/nobi` ve
    `~/.local/share/io.github.tahap0l.nobi` (pencerenin WebView verisi ve önbelleği) klasörlerini de
-   sil. Nöbetçi'den geçtiysen onun klasörlerini de — `~/.config/nobetci`, `~/.local/share/nobetci`,
-   `~/.local/state/nobetci` ve `~/.local/share/io.github.tahap0l.nobetci` — 1. adımdan sonra sil;
-   o adım Nöbetçi'nin eski hook girdilerini de çıkardı. Mesaj Atölyesi için kaydettiğin OpenAI
+   sil. Mesaj Atölyesi için kaydettiğin OpenAI
    anahtarı ve telefonunun botuna ait anahtar, önce Mesaj Atölyesi'ndeki **Anahtarı sil** ve **Ayarlar →
    Güvenlik**'teki **Bağlantıyı kaldır** ile silmedikçe Secret Service'te (`Nobi`) kalır.
 
@@ -868,14 +820,11 @@ hook hatası bildirir, Cursor da her kabuk ve MCP komutunu engeller.
 
 ### Linux'ta sorun giderme
 
-- **Ekranın üstünde siyah bir kutu ya da kare köşeler.** Bileşikleştirici yok, bu yüzden ada
-  saydam olamıyor. 2.4.1'den sonraki sürümler pencereyi adanın kendisine (köşeler kare, gölge
-  yok), masaüstü maskotunun penceresini de maskota ve çevresindeki dar bir kenara kırpar ve
-  bunu kayıt dosyasına bir kez yazar. Masaüstünün bileşikleştiricisini aç ya da bir tane başlat
+- **Köşeler kare, gölge yok.** Bileşikleştirici yok, bu yüzden ada saydam olamıyor. Nobi
+  penceresini adanın kendisine, masaüstü maskotununkini de maskota ve çevresindeki dar bir kenara
+  kırpar ve bunu kayıt dosyasına bir kez yazar. Masaüstünün bileşikleştiricisini aç ya da bir tane başlat
   (`picom`, `xcompmgr`); Nobi tam görünüme kendiliğinden geçer.
 - **GNOME'da tepsi simgesi yok.** AppIndicator eklentisini kur ve etkinleştir.
-- **AppImage'dan ses gelmiyor.** 2.4.1'e kadarki AppImage'lar GStreamer ses eklentilerini taşımaz;
-  sonrakiler taşır. `.deb`'i ya da daha yeni bir AppImage'ı kullan.
 - **Kısayollar, Pencereye git ya da tam ekran sessizliği çalışmıyor.** Büyük olasılıkla
   Wayland'desin: bkz. [Wayland](#wayland).
 - **Oturum açınca başlat kendiliğinden kapandı.** Nobi her açılışta

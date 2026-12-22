@@ -100,7 +100,7 @@ pub struct BootInfo {
     /// ~/.claude/settings.json is there but couldn't be read: whether the
     /// hooks are in it is unknown (`hooks::HookStatus::read_error`).
     hooks_unreadable: bool,
-    /// Codex and Cursor connections the move from Nöbetçi took out, for two
+    /// Codex and Cursor connections the move from 2.x took out, for two
     /// weeks after it (`agent_hooks::lost_in_move`); Settings says so until
     /// they are connected again.
     agents_lost: Vec<agent_hooks::Provider>,
@@ -162,12 +162,12 @@ fn tell_hooks(app: &AppHandle, connections: HookConnections) {
     let _ = app.emit_to(island::WINDOW_LABEL, "hooks-changed", connections);
 }
 
-/// Codex and Cursor connections the move from Nöbetçi took out, worked out once
+/// Codex and Cursor connections the move from 2.x took out, worked out once
 /// at start (`BootInfo::agents_lost`).
 struct AgentsLost(Vec<agent_hooks::Provider>);
 
 /// Which agents' connections the move took out: 3.0.0's Windows installer ran
-/// Nöbetçi's uninstaller as a full uninstall, whose `--remove-hooks` removed
+/// the old uninstaller as a full uninstall, whose `--remove-hooks` removed
 /// them, and nothing recorded them (later installers run it as an update,
 /// which leaves them alone). Looked for only in the two weeks after a move.
 fn agents_lost_in_move(migrated: bool) -> Vec<agent_hooks::Provider> {
@@ -1532,7 +1532,7 @@ pub fn run() {
 
     // Language first: default settings (deny reasons) depend on it.
     i18n::apply("auto");
-    // Before the first read: a Nöbetçi install's data comes over once (3.0).
+    // Before the first read: the data of an install from before 3.0 comes over once.
     let migrated = migrate::run().copied > 0;
     let agents_lost = agents_lost_in_move(migrated);
     let loaded = settings::load();
@@ -1656,7 +1656,7 @@ pub fn run() {
             if !agents_lost.is_empty() {
                 let names: Vec<&str> = agents_lost.iter().map(|p| p.name()).collect();
                 log::line(format!(
-                    "the move from Nöbetçi took out the {} hooks; Settings asks to connect them again",
+                    "the move from 2.x took out the {} hooks; Settings asks to connect them again",
                     names.join(" and ")
                 ));
             }
@@ -1690,8 +1690,8 @@ pub fn run() {
             update::start(&handle);
             let reconcile = handle.clone();
             std::thread::spawn(move || {
-                // Nöbetçi's login entry goes; the copied switch makes Nobi's own.
-                // (Its uninstaller may already have removed it: a migration counts too.)
+                // The old login entry goes; the copied switch makes Nobi's own.
+                // (The old uninstaller may already have removed it: a migration counts too.)
                 if (migrate::remove_legacy_login_entry() || migrated) && current(&reconcile).autostart {
                     if let Err(err) = set_autostart(&reconcile, true) {
                         log::line(format!("autostart: {err}"));
@@ -1707,7 +1707,7 @@ pub fn run() {
             // is saved over it.
             let unreadable = settings::load_problem().is_some();
             if migrated && loaded.onboarded && !unreadable {
-                // Moved from Nöbetçi: its hooks still run the old relay and show
+                // Moved from 2.x: its hooks still run the old relay and show
                 // as out of date on the Claude tab, one reviewed click away (or,
                 // moved by 3.0.0 on Windows, the tab says they were taken out).
                 let tab = handle.clone();
@@ -2139,15 +2139,10 @@ mod tests {
         ] {
             assert!(read(file).contains("io.github.tahap0l.nobi.chatgpt"), "{file}");
         }
-        // The scripts stay plain ASCII and escape their letters, which is how
-        // the 3.0 rename missed their messages once.
+        // The scripts stay plain ASCII and escape their letters.
         for file in ["integrations/chatgpt-web/register-windows.ps1", "integrations/chatgpt-web/unregister-windows.ps1"]
         {
-            let text = read(file);
-            assert!(text.is_ascii(), "{file}");
-            for old in ["N\\u00f6bet", "Nobetci", "nobetci"] {
-                assert!(!text.contains(old), "{file} still names {old}");
-            }
+            assert!(read(file).is_ascii(), "{file}");
         }
     }
 

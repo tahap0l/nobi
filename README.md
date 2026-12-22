@@ -46,8 +46,6 @@ why, so you can decide without hunting for the right terminal. When nothing need
 | **Cursor** | Sessions and prompts | Shell and MCP requests |
 | **Gemini CLI**, **Qwen Code**, **Copilot CLI**, **Antigravity**, **Amp**, **OpenCode** | Sessions, prompts and tool calls | Nothing: each asks for its own approvals |
 
-<sub>Formerly **Nöbetçi** (Turkish for “the one on watch”). Renamed in 3.0: an existing install’s data moves over by itself, and its connections are renewed with one reviewed click each ([details](docs/install.md#from-nobetci)).</sub>
-
 **Contents** — [Highlights](#highlights) · [Quick start](#quick-start) · [Why](#why) ·
 [Features](#features) · [How it works](#how-it-works) · [Install](#install) ·
 [First run](#first-run) · [Using it](#using-it) · [Security model](#security-model) ·
@@ -485,10 +483,9 @@ Intel) and on **Linux** (x86-64, X11 or Wayland). It needs [Claude Code](https:/
 running on the same system — Claude Code inside WSL or a container keeps its settings elsewhere
 and isn't covered.
 
-Below, `x.y.z` stands for the version you download. Since 3.0.0 each release also carries every
-file without the version in its name (`Nobi-setup.exe`, `Nobi-macos-universal.dmg`,
-`Nobi-linux-amd64.deb`, `Nobi-linux-amd64.AppImage`), listed in `SHA256SUMS.txt` too; 2.5.0's
-are named `Nobetci-…`, and 2.4.1 and earlier have none.
+Below, `x.y.z` stands for the version you download. Each release also carries every file without
+the version in its name (`Nobi-setup.exe`, `Nobi-macos-universal.dmg`, `Nobi-linux-amd64.deb`,
+`Nobi-linux-amd64.AppImage`), listed in `SHA256SUMS.txt` too.
 
 | System | Download | Then |
 | --- | --- | --- |
@@ -552,9 +549,8 @@ Cinnamon…). It needs WebKitGTK 4.1, which current Ubuntu, Debian, Fedora and A
 X11 — a compositing window manager, because the island is a transparent window. GNOME, KDE Plasma
 and Cinnamon composite by themselves; on Xfce turn on **Window Manager Tweaks → Compositor**, and
 on a bare window manager run a compositor such as `picom`. Without one, Nobi cuts its window
-down to the island (square corners, no shadow; up to 2.4.1 it showed as a black box at the top of
-the screen), and the desktop mascot's window down to the mascot and a narrow edge around it (up to
-2.4.1 it sat on a black square); a compositor gives both their full look.
+down to the island (square corners, no shadow) and the desktop mascot's down to the mascot and a
+narrow edge around it; a compositor gives both their full look.
 
 1. Download `Nobi-x.y.z-linux-amd64.deb` (Debian, Ubuntu, Mint…) or
    `Nobi-x.y.z-linux-amd64.AppImage` (any distribution) and `SHA256SUMS.txt` from the
@@ -1310,12 +1306,9 @@ keep working, and a message says which entries to delete by hand.
 
 Your preferences and agenda (`%APPDATA%\Nobi`) and history (`%LOCALAPPDATA%\Nobi\audit.jsonl`)
 stay, so a reinstall picks up where you left off. Tick **Delete the application data** in the
-uninstaller to remove them too — and, coming from Nöbetçi, the copy of its data Nobi started from
-(`%APPDATA%\Nobetci`, `%LOCALAPPDATA%\Nobetci`), unless a Nöbetçi install is still there.
-Installing a newer version of Nobi (3.0 and later) over the current one — or an older one with an
-installer newer than 2.4.1 — is an update, not an uninstall: hooks, **Start with Windows** and
-data all stay. To go back to 2.4.1 or earlier and keep them, choose **Do not uninstall** on the
-page its installer shows ([details](docs/install.md#8-update)).
+uninstaller to remove them too, with what a version before 3.0 left. Installing another version of
+Nobi over the current one is an update, not an uninstall: hooks, **Start with Windows** and data
+all stay ([details](docs/install.md#8-update)).
 
 ### macOS
 
@@ -1325,9 +1318,7 @@ page its installer shows ([details](docs/install.md#8-update)).
 3. Quit Nobi from the menu bar and move it from Applications to the Bin.
 
 Your preferences, agenda, history and the relay stay in `~/Library/Application Support/Nobi`;
-delete that folder to remove them. Coming from Nöbetçi, its data stays in
-`~/Library/Application Support/Nobetci`: delete that too, after step 1 (which takes Nöbetçi's old
-hook entries out as well).
+delete that folder to remove them.
 
 ### Linux
 
@@ -1341,9 +1332,7 @@ hook entries out as well).
 
 Settings and the agenda stay in `~/.config/nobi`, history, log and the relay in
 `~/.local/share/nobi`, the socket's folder in `~/.local/state/nobi`, the window's WebView data in
-`~/.local/share/io.github.tahap0l.nobi`; delete all four to remove every trace. Coming from
-Nöbetçi, delete its `nobetci` folders in the same places (and
-`~/.local/share/io.github.tahap0l.nobetci`) too, after step 1.
+`~/.local/share/io.github.tahap0l.nobi`; delete all four to remove every trace.
 
 ## Development
 
