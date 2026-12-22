@@ -1,16 +1,30 @@
-# A throwaway: which Mac runners start a job soon. Lives only on this branch.
-name: Probe Mac runners
+# A throwaway: what macOS draws of the app's icon at small sizes. Lives only on this branch.
+name: Probe Mac icon
 on:
   push:
     branches: [probe-mac-runners]
-permissions: {}
+permissions:
+  contents: read
 jobs:
-  probe:
+  icon:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, macos-15, macos-26-intel, macos-15-intel]
+        os: [macos-26-intel, macos-15-intel]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 3
+    timeout-minutes: 10
     steps:
-      - run: sw_vers && uname -m
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          for n in Old New; do
+            mkdir -p $n.app/Contents/Resources $n.app/Contents/MacOS
+            cp /bin/echo $n.app/Contents/MacOS/$n
+            printf '<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>test.%s</string><key>CFBundleName</key><string>%s</string><key>CFBundleExecutable</key><string>%s</string><key>CFBundleIconFile</key><string>icon</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>' "$n" "$n" "$n" > $n.app/Contents/Info.plist
+          done
+          cp old.icns Old.app/Contents/Resources/icon.icns
+          cp src-tauri/icons/icon.icns New.app/Contents/Resources/icon.icns
+          iconutil -c iconset -o new.iconset src-tauri/icons/icon.icns && echo "::notice title=iconutil-new::$(cd new.iconset && for f in *.png; do printf '%s %s; ' "$f" "$(sips -g pixelWidth "$f" | tail -1 | tr -dc 0-9)"; done)" || echo "::notice title=iconutil-new::failed"
+          swift icons.swift
