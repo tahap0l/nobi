@@ -144,7 +144,7 @@ yanked.
   `hidden` (whitespace obfuscation),
   `deny-menu`, `batch`, `review` (a CRITICAL request behind a LOW one, and an edit to a file
   another session just changed), `question`, `plan`, `overview`, `session`, `assistant`,
-  `compact`, `empty`, `tour`, `mascots` (all seven mascots side by side), `reactions` and `installer-art` (the Windows
+  `compact`, `empty`, `tour`, `mascots` (every mascot side by side), `activities` (what the agent does, in their hands), `reactions` and `installer-art` (the Windows
   installer's pictures, which `scripts/installer-art.mjs` captures). `&theme=wolf` (or any other
   mascot) picks the mascot, `&media=1` fills the media card (`&media=art` with artwork),
   `&holdApprovals=0` shows the cards as on Linux (HIGH and CRITICAL handed to the terminal instead
@@ -261,7 +261,8 @@ src/
   ui/views.ts          island views, including the approval card
   ui/interactive.ts    the question and plan cards
   island/              state machine, hook event handling, geometry
-  baykus/              the mascots (Canvas 2D)
+  baykus/              the mascots (Canvas 2D): owl.ts moves them all, cast.ts says what a character is,
+                       birds.ts · beasts.ts · others.ts draw them, props.ts what they hold
   buddy/               the desktop mascot
   core/                app state, the bridge to Rust, synthesised sounds
   i18n/                i18n core and the island's strings
@@ -269,6 +270,23 @@ src/
 website/               the website (GitHub Pages)
 scripts/               packaging, icons, screenshots, the license list, the invisible-character check
 ```
+
+### Adding a mascot
+
+A mascot is a drawing, not an animation: the engine (`src/baykus/owl.ts`) gives every character the
+same springs, moods, reactions and things to hold.
+
+1. Draw it as a `Character` (`src/baykus/cast.ts` explains the parts) in `birds.ts`, `beasts.ts` or
+   `others.ts`, and add it to `CAST`. Your own design, please: no character from a film, a game or
+   another app.
+2. Give it a name and its panel and accent colors in `src/core/mascot-theme.ts`, and its id in
+   `MASCOT_THEMES` in `src-tauri/src/settings.rs`. `npm run test:ts` checks that text stays readable
+   on its colors.
+3. Give it its shades for the island's cards (`.island-widgets[data-mascot-theme=…]` in
+   `src/style.css`), a line about it (`genel.trait.…` in `src/settings/i18n.ts`), a pose for
+   `?demo=mascots` (`src/demo.ts`) and its tints for the website (`website/public/home-themes.css`).
+4. Look at it from 16 px in a session row up to the stage in Settings, turned away (three quick
+   clicks make it dizzy), asleep, and at a high risk.
 
 ## The ground rules
 
