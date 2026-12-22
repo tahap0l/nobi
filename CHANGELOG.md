@@ -30,10 +30,11 @@ version. The app was started in German, Japanese and Russian on Linux; its windo
 got and the status line were in that language. A browser went through 53 views in each of the fifteen
 new languages, looking for texts that are cut off or stick out. The icon was looked at at every size,
 and its files were read back; the recap's picture was drawn in Chrome and in the webview Nobi has on
-Linux, and CI photographed the Windows installer and the macOS disk image.
+Linux. CI photographed the Windows installer, the Nobi it starts, and the macOS disk image, and had a
+Mac draw the icon at its small sizes.
 
-**Not tried:** anything here on Windows or macOS beyond CI's builds and tests, and a Windows contrast
-theme. Nobody who grew up with one of the new languages has read it yet.
+**Not tried:** anything here on Windows or macOS beyond what CI builds, tests and photographs, and a
+Windows contrast theme. Nobody who grew up with one of the new languages has read it yet.
 
 ### Added
 - **Fifteen more languages:** German, Spanish, French, Italian, Dutch, Polish, Portuguese (Brazil),
@@ -70,8 +71,8 @@ theme. Nobody who grew up with one of the new languages has read it yet.
   on its own, and comes closer where icons are small; a Mac's menu bar has its face in one colour. The
   Windows installer, which used to show the icon of the tool that makes installers, carries it too, and
   so does the ChatGPT Web extension, which had none.
-- **The weekly recap is a picture worth sharing:** your mascot before the moon and the week's numbers
-  below. A long word is set smaller there instead of being cut.
+- **The weekly recap's picture** (**Save as image**) has your mascot before the moon and the week's
+  numbers below. A long word is set smaller there instead of being cut.
 - **The first seven mascots have bodies of their own** instead of the owl's under another head, with
   depth to them and light on their edges in the colour of what is going on. The small heads in the
   session rows and on the pill are the same characters, seen closer.

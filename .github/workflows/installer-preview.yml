@@ -125,7 +125,8 @@ jobs:
           hdiutil attach "$dmg" -nobrowse -noautoopen | tee attach.txt
           vol=$(grep -o '/Volumes/.*' attach.txt | head -1)
           open "$vol"
-          sleep 6
+          # Finder draws the icons last, and a new machine takes its time over them.
+          sleep 30
           screencapture -x shots/mac-dmg.png
           hdiutil detach "$vol" -force || true
 
