@@ -20,6 +20,7 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { GROUND, OwlEngine, nextFrame, prefersReducedMotion, type Activity, type OwlEmote, type OwlMood, type OwlNews } from "../baykus/owl";
 import { Stroke } from "../baykus/stroke";
+import { pointerIsBeside } from "../core/beside";
 import { Bridge, IS_TAURI, onEvent } from "../core/bridge";
 import type { MascotTheme } from "../core/mascot-theme";
 import { Wardrobe } from "../core/outfit";
@@ -664,7 +665,6 @@ function dragOver() {
 
 /** The pointer is in the window, but beside the mascot: it is there for something else. */
 const isBeside = (e: MouseEvent) => !down && !carried && solid.isBeside(e.clientX, e.clientY);
-let toldAt = -Infinity;
 // First of all listeners: a press beside it that still came here is nobody's.
 for (const kind of ["pointerdown", "mousedown", "click", "dblclick", "contextmenu"] as const) {
   canvas.addEventListener(kind, (e) => { if (isBeside(e)) e.stopImmediatePropagation(); }, true);
@@ -673,12 +673,7 @@ for (const kind of ["pointerdown", "mousedown", "click", "dblclick", "contextmen
 canvas.addEventListener("pointermove", (e) => {
   if (isBeside(e)) {
     if (hovered) lookAway();
-    // The window steps aside a moment after it has heard; until then this comes with every move.
-    if (performance.now() - toldAt > 80) {
-      toldAt = performance.now();
-      void Bridge.windowBeside();
-    }
-    return;
+    return pointerIsBeside();
   }
   if (!hovered) {
     owl.blink();

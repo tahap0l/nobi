@@ -12,6 +12,7 @@ import "../ui/plan.css";
 import "../ui/weather-icon.css";
 import "./talk.css";
 import { Agenda, dayKey } from "../core/agenda";
+import { pointerIsBeside } from "../core/beside";
 import { Bridge, IS_TAURI, onEvent, type Answerer, type MindNews } from "../core/bridge";
 import { mayLookUp, question, readAnswer, type Along, type Turn } from "../core/mind";
 import { State, type Settings } from "../core/state";
@@ -98,6 +99,7 @@ function fit(): void {
   if (!open) return;
   // The log gives way when there is no more room; everything else is as tall as it is.
   const height = Math.ceil(bubble.getBoundingClientRect().height / scale()) + 2 * MARGIN;
+  fill();
   if (height === told) return;
   told = height;
   void Bridge.talkFit(height);
@@ -108,6 +110,18 @@ const scale = () => {
   return m ? Number(m[1]) || 1 : 1;
 };
 new ResizeObserver(fit).observe(bubble);
+
+let filled = "";
+/** Which part of its window it is: in the margin round it a click goes to what lies below. */
+function fill(): void {
+  // Where it is laid out: on its way up it is drawn a little smaller.
+  const part: [number, number, number, number] = [root.offsetLeft + bubble.offsetLeft, root.offsetTop + bubble.offsetTop, bubble.offsetWidth, bubble.offsetHeight];
+  if (filled === String(part)) return;
+  filled = String(part);
+  void Bridge.windowParts([part]);
+}
+window.addEventListener("resize", fill);
+document.addEventListener("pointermove", (e) => { if (!bubble.contains(e.target as Node)) pointerIsBeside(); });
 
 function place(p: Place): void {
   root.dataset.side = p.side;

@@ -204,6 +204,8 @@ commands.allow = [
   "talk_fit",
   "talk_close",
   "talk_type",
+  "window_parts",
+  "window_beside",
   "open_settings_window",
   "agenda_list",
   "agenda_put",

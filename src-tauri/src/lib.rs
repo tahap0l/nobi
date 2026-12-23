@@ -2545,8 +2545,7 @@ mod tests {
             | "phone_test"
             | "save_settings" => SETTINGS,
             "buddy_resize_by" | "buddy_ready" | "buddy_shape" => BUDDY,
-            "buddy_open_island" => &["buddy", "talk"],
-            "window_parts" | "window_beside" => BUDDY,
+            "buddy_open_island" | "window_parts" | "window_beside" => &["buddy", "talk"],
             "buddy_stroll" | "buddy_halt" | "buddy_cursor" => BUDDY,
             "buddy_gone" | "buddy_dropped" | "buddy_travel" => BUDDY,
             // The island's mascot has the same menu, for one that is away.
