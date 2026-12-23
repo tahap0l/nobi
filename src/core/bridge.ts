@@ -813,6 +813,9 @@ export const Bridge = {
   /** How loud the two are, for the mascot that talks along. */
   liveLoud: (id: number, user: number, voice: number) => call<void>("live_loud", { id, user, voice }),
   liveEnd: (id: number, why: string) => call<void>("live_end", { id, why }),
+  /** "Continue with ChatGPT", for talking: is over once the user is signed in. `anew`: OpenAI no longer takes the sign-in there is. How far it is comes as `live-signing` (`LiveSigning`). */
+  liveSignIn: (anew: boolean) => callOrThrow<void>("live_sign_in", { anew }),
+  liveSignInStop: () => call<void>("live_sign_in_stop"),
   /** Starts the program the user means; its own name, or null when there is none like it. */
   openApp: (name: string) => call<string>("open_app", { name }),
   /** Whether there is such a program: its own name, or null. Starts nothing. */

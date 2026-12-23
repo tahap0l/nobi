@@ -37,6 +37,7 @@ use self::heard::{Heard, Said, Source, AT_HOME};
 use self::makers::Maker;
 use self::models::Choice;
 use crate::i18n::{pick, say};
+use crate::live::own::{self, Codex};
 use crate::prompts::MAX_ANSWER_CHARS;
 use crate::settings::{self, Settings};
 use crate::{found, given, log};
@@ -170,8 +171,8 @@ struct Here {
 
 impl Here {
     fn now() -> Self {
-        let has = |name| found::program(name).is_some();
-        Here { chatgpt: crate::chatgpt::signed_in(), claude: has("claude"), codex: has("codex") }
+        let has = |who| program(who).is_some();
+        Here { chatgpt: crate::chatgpt::signed_in(), claude: has(Who::Claude), codex: has(Who::Codex) }
     }
 }
 
@@ -226,6 +227,14 @@ pub fn choose(s: &mut Settings, who: Who) {
     s.mind = who.name().into();
     if !told(s, who) {
         s.mind_told.push(who.name().into());
+    }
+}
+
+/// The user has signed in to Codex from the mascot, to talk with it: it answers what is written, too, if nobody does yet.
+pub fn codex_is_in(app: &AppHandle) {
+    let (s, here) = (crate::current(app), Here::now());
+    if who(&s, &here).is_some_and(|who| !agreed(&s, &here, who)) {
+        crate::presence::keep(app, |s| choose(s, Who::Codex));
     }
 }
 
@@ -342,6 +351,14 @@ impl Lent {
 impl Drop for Lent {
     fn drop(&mut self) {
         let _ = std::fs::remove_file(&self.0);
+    }
+}
+
+/// The program that `who` is. A Codex may have its sign-in elsewhere (`live/own.rs`).
+fn program(who: Who) -> Option<Codex> {
+    match who {
+        Who::Codex => own::for_answers(),
+        _ => found::program(who.name()).map(|program| Codex { program, home: None }),
     }
 }
 
@@ -639,13 +656,13 @@ fn answer(
             tauri::async_runtime::block_on(asked).map_err(|trouble| Sorry::new(&trouble.words(), trouble.help()))
         }
         Who::Claude | Who::Codex => {
-            let Some(program) = found::program(who.name()) else {
+            let Some(Codex { program, home }) = program(who) else {
                 let name = who.called();
                 let gone = say!("{name} isn't on this computer.", "{name} bu bilgisayarda yok.", name = name);
                 return Err(Sorry::new(&gone, "key"));
             };
             let mut run = |old| {
-                let call = match who {
+                let mut call = match who {
                     Who::Claude => claude(&program, thought, what_you_are, question, old),
                     _ => {
                         let servers = old.then(crate::mcp::codex_servers);
@@ -653,6 +670,9 @@ fn answer(
                             .map_err(|e| e.to_string())?
                     }
                 };
+                if let Some(home) = &home {
+                    call.command.env("CODEX_HOME", home);
+                }
                 run(call, mine, &mut told)
             };
             let said = run(false).or_else(|why| if knows_no_such_switch(&why) { run(true) } else { Err(why) });

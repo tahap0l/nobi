@@ -3,7 +3,8 @@
 //! The sound goes straight from the bubble's web view to OpenAI and back (WebRTC, `src/talk/live.ts`) and
 //! never comes through here. But a page neither holds a key nor starts a program: it makes the offer, and
 //! has it answered by Rust, once the user has pressed the button and not before:
-//! - by the user's own Codex, if that is signed in with ChatGPT (`live/codex.rs`); it counts towards the plan;
+//! - by a Codex that is signed in with ChatGPT (`live/codex.rs`, `live/own.rs`); it counts towards the plan. Who
+//!   isn't signed in yet can do that from here (`live/signin.rs`);
 //! - or with the OpenAI key the user has stored (`live/key.rs`), which no page ever sees.
 //!
 //! While a talk is on the bubble may have the microphone, and only then (`may`). Its page says every few
@@ -21,10 +22,12 @@ use serde_json::Value;
 use tauri::webview::{PermissionKind, PermissionResponse};
 use tauri::{AppHandle, Emitter};
 
-use crate::{buddy, found, island, log, presence, talk};
+use crate::{buddy, island, log, presence, talk};
 
 mod codex;
 mod key;
+pub mod own;
+pub mod signin;
 
 /// No talk is longer.
 const LONGEST: Duration = Duration::from_secs(60 * 60);
@@ -46,6 +49,16 @@ pub struct Why {
 }
 
 impl Why {
+    /// For the log: the word, and what the other side said, without anything that could be a secret.
+    fn in_a_line(&self) -> String {
+        let said: String = crate::redact::redact(&self.said).chars().filter(|c| !c.is_control()).take(300).collect();
+        if said.is_empty() {
+            self.code.clone()
+        } else {
+            format!("{} ({said})", self.code)
+        }
+    }
+
     fn new(code: impl Into<String>, said: impl ToString) -> Self {
         Self { code: code.into(), said: said.to_string() }
     }
@@ -262,9 +275,7 @@ fn over(app: &AppHandle, id: u64, why: &Why) {
     };
     let Some(ended) = ended else { return };
     crate::listen::let_go();
-    let said: String = crate::redact::redact(&why.said).chars().filter(|c| !c.is_control()).take(300).collect();
-    let more = if said.is_empty() { String::new() } else { format!(" ({said})") };
-    log::line(format!("live: {}, {} s: {}{more}", ended.about, ended.began.elapsed().as_secs(), why.code));
+    log::line(format!("live: {}, {} s: {}", ended.about, ended.began.elapsed().as_secs(), why.in_a_line()));
     tell(app, News { id, state: "over", works: false, why: &why.code });
     mascot(app, None);
     if let Some(server) = ended.server {
@@ -280,35 +291,44 @@ pub fn end(app: &AppHandle, why: &str) {
     }
 }
 
+/// The first Codex that is signed in with ChatGPT, running, and the plan. Else why there is none.
+fn signed_in() -> Result<(codex::Server, String), Why> {
+    let nowhere = crate::mind::nowhere().map_err(|err| Why::new("codex-gone", err))?;
+    let mut why = None;
+    for one in own::all(false) {
+        let found = codex::Server::start(&one, &nowhere).and_then(|server| Ok((server.account()?, server)));
+        let not = match found {
+            Ok((codex::Account::ChatGpt(plan), server)) => return Ok((server, plan)),
+            Ok((_, server)) => {
+                std::thread::spawn(move || server.end());
+                Why::new("signed-out", "")
+            }
+            Err(err) => err,
+        };
+        // What is the matter with the user's own is what they can do something about.
+        why.get_or_insert(not);
+    }
+    Err(why.unwrap_or_else(|| Why::new("nobody", "")))
+}
+
 /// Finds who takes the call, before the page opens the microphone for it.
 fn who(id: u64) -> Result<Way, Why> {
-    let mut why = Why::new("nobody", "");
-    if let Some(program) = found::program("codex") {
-        let found = crate::mind::nowhere()
-            .map_err(|err| Why::new("codex-gone", err))
-            .and_then(|nowhere| codex::Server::start(&program, &nowhere))
-            .and_then(|server| server.account().map(|account| (server, account)));
-        match found {
-            Ok((server, codex::Account::ChatGpt(plan))) => {
-                let server = Arc::new(server);
-                let mine = server.clone();
-                let kept = with(id, |call| {
-                    call.about = format!("codex {}, {plan}", server.version);
-                    call.server = Some(server);
-                });
-                if kept.is_none() {
-                    // Hung up while it was starting.
-                    mine.end();
-                }
-                return Ok(Way::Codex);
+    let why = match signed_in() {
+        Ok((server, plan)) => {
+            let server = Arc::new(server);
+            let mine = server.clone();
+            let kept = with(id, |call| {
+                call.about = format!("codex {}, {plan}", server.version);
+                call.server = Some(server);
+            });
+            if kept.is_none() {
+                // Hung up while it was starting.
+                mine.end();
             }
-            Ok((server, codex::Account::Other)) => {
-                std::thread::spawn(move || server.end());
-                why = Why::new("signed-out", "");
-            }
-            Err(err) => why = err,
+            return Ok(Way::Codex);
         }
-    }
+        Err(why) => why,
+    };
     if key::stored().is_some() {
         with(id, |call| call.about = "key".into());
         return Ok(Way::Key);

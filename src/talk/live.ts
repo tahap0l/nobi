@@ -7,7 +7,7 @@
 
 import { Bridge } from "../core/bridge";
 import { voiceOf } from "../core/character";
-import { Ending, GOODBYE, Loudness, endOf, hear, isFault, lastWish, outcome, prompt, put, turnsOf, type Line as Said, type LiveNews, type Way } from "../core/live";
+import { Ending, GOODBYE, Loudness, endOf, hear, isFault, lastWish, outcome, prompt, put, signsIn, turnsOf, type Line as Said, type LiveNews, type Way } from "../core/live";
 import type { Turn } from "../core/mind";
 import { State } from "../core/state";
 import { spanName } from "../core/when-said";
@@ -17,6 +17,7 @@ import { h, icon } from "../ui/dom";
 import { ICONS } from "./icons";
 import type { Doer, Place } from "./live-does";
 import { connect, type Line } from "./live-line";
+import { signInView } from "./live-signin";
 import { WaveView } from "./live-wave";
 
 /** What the bubble has for a talk. */
@@ -299,17 +300,23 @@ export function talking(host: Host, open: typeof connect = connect): Talking {
       const end = endOf(why, this.way);
       const lasted = this.began ? now() - this.began : 0;
       const note = (text: string) => this.place().append(h("div", { class: "note", text }));
-      if (end && isFault(end)) {
+      if (end && signsIn(end)) {
+        const box = this.place();
+        box.append(signInView(end, end === "signIn", () => {
+          // Nothing was said there.
+          if (!box.childElementCount) box.parentElement?.remove();
+          begin();
+        }));
+      } else if (end && isFault(end)) {
         const press = (text: string, act: () => void, main = false) => h("button", { type: "button", class: main ? "act main" : "act", text, onclick: act });
         const mic = end === "micDenied" || end === "micNone" || end === "micBusy";
-        // A key has its place where the user chooses who answers.
-        const page = end === "nobody" || end === "key" ? "yapayzeka" : end === "signedOut" || end === "signIn" ? "sesli" : null;
         const el = h("div", { class: "answers live-why" },
           h("div", { class: "answer failed", text: k(`k.live.why.${end}`) }),
           h("div", { class: "acts" },
             press(k("k.again"), () => { el.remove(); begin(); }, true),
             mic ? press(k("k.live.mic"), () => void Bridge.openLocation("microphone")) : null,
-            page ? press(k("k.settings"), () => void Bridge.openSettingsWindow(page)) : null),
+            // A key has its place where the user chooses who answers.
+            end === "key" ? press(k("k.settings"), () => void Bridge.openSettingsWindow("yapayzeka")) : null),
           h("code", { text: [this.way, why].filter(Boolean).join(" ") }));
         this.place().append(el);
       } else if (end) note(k(`k.live.why.${end}`));

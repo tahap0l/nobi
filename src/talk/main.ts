@@ -39,6 +39,7 @@ import { ICONS } from "./icons";
 import { talking } from "./live";
 import { Doer, hearAnswers } from "./live-does";
 import { canTalk, connect } from "./live-line";
+import { followSigningIn } from "./live-signin";
 import { plusButton } from "./plus";
 import { allDue, sayingOf, type Hands } from "./says";
 import { listen as hearPlayers } from "./song";
@@ -149,6 +150,7 @@ function point(): SVGSVGElement {
 function arrange(): void {
   // Whatever was typed or given waits until they have done talking.
   if (live?.on()) offers.hidden = true;
+  if (!log.childElementCount) log.hidden = true;
   greets.hidden = quiet || !log.hidden || !offers.hidden || !!box.value || !gift.el.hidden;
   sheet.parentElement!.hidden = greets.hidden && log.hidden && offers.hidden && gift.view.hidden;
   const wide = !gift.view.hidden;
@@ -609,6 +611,7 @@ async function main(): Promise<void> {
   await onEvent<MindNews>("mind", heard);
   await onEvent<LiveNews>("live", (news) => live?.news(news));
   await hearAnswers();
+  await followSigningIn();
   await onEvent<boolean>("file-near", (near) => { root.classList.toggle("near", near); hint(); });
   await onEvent("chatgpt-changed", () => void settled());
   await Bridge.talkReady();

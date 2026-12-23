@@ -12,12 +12,13 @@ use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::Path;
 use std::process::{Child, ChildStderr, ChildStdin, ChildStdout, Stdio};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use serde_json::{json, Map, Value};
 
+use super::own::Codex;
 use super::Why;
 
 /// It is there in half a second, but for the first time after an update, when a virus scanner reads it first.
@@ -28,6 +29,11 @@ const SAYS: Duration = Duration::from_secs(10);
 const ANSWERS: Duration = Duration::from_secs(25);
 /// So long it has to end by itself.
 const ENDS: Duration = Duration::from_secs(2);
+/// So long the user may take in the browser.
+const SIGNS_IN: Duration = Duration::from_secs(10 * 60);
+
+/// Whose page it is that the user signs in on. Whatever else Codex might name isn't opened.
+const OPENAIS: &str = "https://auth.openai.com/";
 
 /// Nobi may have been started from an agent's terminal: what tells its programs so is not for this one. And a
 /// key that lies about in there isn't the sign-in the user is asked for.
@@ -78,6 +84,8 @@ enum Heard {
     /// There is no talk, or no more, and why.
     Failed(String),
     Closed(String),
+    /// The browser came back from signing in: it worked, or why not.
+    SignedIn(Result<(), String>),
     Nothing,
 }
 
@@ -99,6 +107,9 @@ fn heard(line: &str) -> Heard {
         (Some("thread/realtime/sdp"), None) => Heard::Answer(word(&about["sdp"])),
         (Some("thread/realtime/error"), None) => Heard::Failed(word(&about["message"])),
         (Some("thread/realtime/closed"), None) => Heard::Closed(word(&about["reason"])),
+        (Some("account/login/completed"), None) => {
+            Heard::SignedIn(if about["success"] == true { Ok(()) } else { Err(word(&about["error"])) })
+        }
         _ => Heard::Nothing,
     }
 }
@@ -158,6 +169,8 @@ struct Line {
     answer: Mutex<Option<mpsc::Sender<Result<String, Why>>>>,
     /// Told once, when the talk ends and nobody here has ended it.
     over: Mutex<Option<Over>>,
+    /// Whoever waits for the user to come back from the browser.
+    signed_in: Mutex<Option<mpsc::Sender<Result<(), String>>>>,
 }
 
 impl Line {
@@ -241,10 +254,17 @@ impl Line {
                 }
                 Heard::Failed(said) => self.fails(refused(&said)),
                 Heard::Closed(reason) => self.fails(Why::new("cut", reason)),
+                Heard::SignedIn(how) => {
+                    let waits = lock(&self.signed_in).take();
+                    if let Some(waits) = waits {
+                        let _ = waits.send(how);
+                    }
+                }
             }
         }
         lock(&self.to).take();
         lock(&self.waits).clear();
+        lock(&self.signed_in).take();
         self.fails(Why::new("codex-gone", "it has ended"));
     }
 }
@@ -270,8 +290,9 @@ fn complaints(from: ChildStderr) -> mpsc::Receiver<String> {
 pub enum Account {
     /// With ChatGPT, on this plan.
     ChatGpt(String),
-    /// Nobody, or with something else: a key costs by itself, and isn't used without a word.
+    /// With something else: a key costs by itself, and isn't used without a word.
     Other,
+    Nobody,
 }
 
 /// A Codex that is running for one talk.
@@ -286,8 +307,12 @@ pub struct Server {
 
 impl Server {
     /// Starts it in the empty folder `nowhere`, and waits until it listens.
-    pub fn start(program: &Path, nowhere: &Path) -> Result<Server, Why> {
+    pub fn start(Codex { program, home }: &Codex, nowhere: &Path) -> Result<Server, Why> {
         let mut command = crate::sys::command(program);
+        if let Some(home) = home {
+            crate::settings::private_dir(home).map_err(|err| Why::new("codex-gone", err))?;
+            command.env("CODEX_HOME", home);
+        }
         // It tells its makers how it is used, unless told not to.
         command.args(["app-server", "-c", "analytics.enabled=false"]).current_dir(nowhere);
         command.env("PATH", crate::found::path_for(program));
@@ -341,8 +366,40 @@ impl Server {
         let account = &reply["account"];
         Ok(match account["type"].as_str() {
             Some("chatgpt") => Account::ChatGpt(word(&account["planType"])),
-            _ => Account::Other,
+            Some(_) => Account::Other,
+            None => Account::Nobody,
         })
+    }
+
+    /// Has the user sign in with ChatGPT: Codex names a page of OpenAI's, `open` opens it in the browser, and Codex
+    /// hears from there. What comes of it stays with Codex. Gives the plan. `stopped`: the user won't have it after all.
+    pub fn sign_in(&self, open: impl FnOnce(&str) -> bool, stopped: &AtomicBool) -> Result<String, Why> {
+        let (tx, came) = mpsc::channel();
+        *lock(&self.line.signed_in) = Some(tx);
+        let reply = self.line.ask("account/login/start", json!({"type": "chatgpt"}), SAYS)?;
+        let (page, id) = (word(&reply["authUrl"]), word(&reply["loginId"]));
+        let no = |code: &str, said: &str| {
+            self.line.tell("account/login/cancel", json!({"loginId": id}));
+            Err(Why::new(code, said))
+        };
+        if !page.starts_with(OPENAIS) || !open(&page) {
+            return no("browser", "");
+        }
+        let until = Instant::now() + SIGNS_IN;
+        loop {
+            match came.recv_timeout(Duration::from_millis(200)) {
+                Ok(Ok(())) => break,
+                Ok(Err(said)) => return Err(Why::new("not-allowed", said)),
+                Err(mpsc::RecvTimeoutError::Timeout) if stopped.load(Ordering::Relaxed) => return no("stopped", ""),
+                Err(mpsc::RecvTimeoutError::Timeout) if Instant::now() > until => return no("stopped", "nobody came"),
+                Err(mpsc::RecvTimeoutError::Timeout) => {}
+                Err(mpsc::RecvTimeoutError::Disconnected) => return Err(Why::new("codex-gone", "it has ended")),
+            }
+        }
+        match self.account()? {
+            Account::ChatGpt(plan) => Ok(plan),
+            _ => Err(Why::new("not-allowed", "not with ChatGPT")),
+        }
     }
 
     /// The thread a talk has to belong to. It stays idle.
@@ -454,6 +511,8 @@ mod tests {
         assert_eq!(heard(answer), Heard::Answer("v=0\r\n".into()));
         let closed = r#"{"method":"thread/realtime/closed","params":{"threadId":"t","reason":"transport_closed"}}"#;
         assert_eq!(heard(closed), Heard::Closed("transport_closed".into()));
+        let signed_in = r#"{"method":"account/login/completed","params":{"success":false,"error":"access_denied"}}"#;
+        assert_eq!(heard(signed_in), Heard::SignedIn(Err("access_denied".into())));
         for other in ["", "not json", r#"{"method":"thread/started","params":{}}"#, "[]", "3"] {
             assert_eq!(heard(other), Heard::Nothing, "{other}");
         }
@@ -493,7 +552,7 @@ mod tests {
             Self(at)
         }
         fn start(&self) -> Result<Server, Why> {
-            Server::start(Path::new("/bin/sh"), &self.0)
+            Server::start(&Codex { program: "/bin/sh".into(), home: None }, &self.0)
         }
         fn heard(&self) -> String {
             std::fs::read_to_string(self.0.join("heard")).unwrap_or_default()
@@ -568,7 +627,67 @@ echo ended >> heard
         server.end();
         let broken = StandIn::new("broken", "echo 'config.toml:3: what is this' >&2; exit 1");
         assert_eq!(broken.start().err(), Some(Why::new("codex-gone", "config.toml:3: what is this")));
-        assert_eq!(Server::start(&broken.0.join("none"), &broken.0).err().map(|w| w.code), Some("codex-gone".into()));
+        let none = Codex { program: broken.0.join("none"), home: None };
+        assert_eq!(Server::start(&none, &broken.0).err().map(|w| w.code), Some("codex-gone".into()));
+    }
+
+    /// As it is with nobody signed in, until the browser has come back with `how`.
+    #[cfg(unix)]
+    fn signed_out(page: &str, how: &str) -> String {
+        LIKE_CODEX.replace(
+            "    *account/read*)",
+            &format!(
+                r#"    *login/start*) echo "{{\"id\":$id,\"result\":{{\"type\":\"chatgpt\",\"loginId\":\"l1\",\"authUrl\":\"{page}\"}}}}"
+      {how} ;;
+    *account/read*) [ -f in ] || {{ echo "{{\"id\":$id,\"result\":{{\"account\":null}}}}"; continue; }}
+"#
+            ),
+        )
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_user_signs_in_in_the_browser_and_codex_keeps_it() {
+        let page = "https://auth.openai.com/oauth/authorize?x=1";
+        let came = r#"touch in; echo '{"method":"account/login/completed","params":{"loginId":"l1","success":true}}'"#;
+        let stand_in = StandIn::new("signs-in", &signed_out(page, came));
+        let server = stand_in.start().unwrap();
+        assert_eq!(server.account().unwrap(), Account::Nobody);
+        let mut opened = String::new();
+        let open = |page: &str| {
+            opened = page.into();
+            true
+        };
+        assert_eq!(server.sign_in(open, &AtomicBool::new(false)), Ok("plus".into()));
+        assert_eq!(opened, page);
+        server.end();
+        assert!(!stand_in.heard().contains("login/cancel"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn signing_in_can_be_called_off_and_opens_nobody_elses_page() {
+        let run = |name: &str, page: &str, how: &str, stopped: bool| {
+            let stand_in = StandIn::new(name, &signed_out(page, how));
+            let server = stand_in.start().unwrap();
+            let mut opened = false;
+            let why = server.sign_in(|_| (opened = true, true).1, &AtomicBool::new(stopped)).unwrap_err();
+            server.end();
+            (
+                why.code,
+                opened,
+                stand_in.heard().contains(r#""method":"account/login/cancel","params":{"loginId":"l1"}"#),
+            )
+        };
+        let page = "https://auth.openai.com/oauth/authorize";
+        assert_eq!(run("stops", page, ":", true), ("stopped".into(), true, true));
+        for other in ["http://auth.openai.com/", "https://auth.openai.com.evil.example/", "file:///etc/passwd", ""] {
+            assert_eq!(run("elsewhere", other, ":", false), ("browser".into(), false, true), "{other}");
+        }
+        let no =
+            r#"echo '{"method":"account/login/completed","params":{"loginId":"l1","success":false,"error":"no"}}'"#;
+        assert_eq!(run("not-allowed", page, no, false), ("not-allowed".into(), true, false));
+        assert_eq!(run("dies", page, "exit 1", false), ("codex-gone".into(), true, false));
     }
 
     #[cfg(unix)]

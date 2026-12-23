@@ -4,6 +4,8 @@ import { afterEach, beforeEach, mock, test } from "node:test";
 import assert from "node:assert/strict";
 
 const { fire } = await import("./fake-dom.mjs");
+// As in the app: signing in is asked of Rust.
+window.__TAURI_INTERNALS__ = { invoke: async () => null, transformCallback: () => 0 };
 const { Bridge } = await import("../src/core/bridge.ts");
 const { SILENCE_MS } = await import("../src/core/live.ts");
 const { setLang } = await import("../src/i18n/core.ts");
@@ -230,13 +232,39 @@ test("hung up while it is still connecting, everything is let go of", async () =
   assert.deepEqual([asked, line], [["talks", "stops", "quiet", "end 7 user"], null], "the microphone is never opened");
 });
 
+test("where nobody is signed in one can do that, and then the talk begins by itself", async () => {
+  const open = Bridge.liveOpen;
+  Bridge.liveOpen = async () => { throw "signed-out"; };
+  let signs;
+  Bridge.liveSignIn = (anew) => (asked.push(`signs in ${anew}`), new Promise((yes, no) => (signs = { yes, no })));
+  Bridge.liveSignInStop = async () => (asked.push("not now"), signs.no("stopped"));
+  fire(talk.button, "click");
+  await pass(50);
+  const view = log.byClass("live-why")[0];
+  const press = async (n) => (fire(view.byClass("act")[n], "click"), pass(50));
+  assert.deepEqual([view.textContent, view.byTag("code").length], ["Sign in with your ChatGPT account to talk.Continue with ChatGPTAPI key or another", 0]);
+  await press(0);
+  assert.deepEqual([view.textContent, asked.at(-1)], ["Getting ready…Cancel", "signs in false"]);
+  await press(0);
+  assert.match(view.textContent, /^You aren't signed in\.Continue with ChatGPT/);
+  await press(0);
+  signs.no("codex-gone");
+  await pass(50);
+  assert.match(view.textContent, /^I couldn't start Codex\..*codex-gone$/);
+  await press(0);
+  Bridge.liveOpen = open;
+  signs.yes();
+  await pass(50);
+  assert.deepEqual([talk.on(), log.byClass("live-why").length, asked.at(-1)], [true, 0, "call 7 the offer vesper"]);
+});
+
 test("why there is no talk is said with a word to report and something to do about it", async () => {
-  Bridge.liveOpen = async () => { throw "nobody"; };
+  Bridge.liveOpen = async () => { throw "codex-old"; };
   fire(talk.button, "click");
   await pass(50);
   const why = log.byClass("live-why")[0];
-  assert.equal(why.byClass("answer")[0].textContent, "To talk with me, sign in to Codex with ChatGPT or add an OpenAI key.");
-  assert.deepEqual([why.byTag("code")[0].textContent, why.byClass("act").map((b) => b.textContent)], ["nobody", ["Try again", "Settings"]]);
+  assert.equal(why.byClass("answer")[0].textContent, "This version of Codex can't talk. Update it and try again.");
+  assert.deepEqual([why.byTag("code")[0].textContent, why.byClass("act").map((b) => b.textContent)], ["codex-old", ["Try again"]]);
   assert.ok(!asked.some((a) => a.startsWith("end")), "there was nothing to end");
   // Whatever comes up that is no word of ours isn't shown.
   Bridge.liveOpen = async () => { throw new Error("something long, with what was said in it"); };

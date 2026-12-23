@@ -26,6 +26,11 @@ export interface LiveNews {
   why: string;
 }
 
+/** How signing in with ChatGPT goes, to talk (live/signin.rs `Signing`): Codex starts, or the user is in the browser; "": nothing goes on. */
+export interface LiveSigning {
+  state: "starts" | "browser" | "";
+}
+
 export type Speaker = "user" | "mascot";
 
 /** How loud each of the two is, 0 to 1. */
@@ -299,10 +304,12 @@ export class Ending {
 
 /** What there is to say about the end of a talk (`k.live.why.*` in src/i18n/talk.ts); "" when nothing is. */
 export const ENDS = [
-  "silence", "hour", "locked", "slept", "nobody", "signedOut", "old", "codex", "offline", "late", "signIn", "key",
+  "silence", "hour", "locked", "slept", "nobody", "old", "codex", "offline", "late", "signIn", "key",
   "plan", "model", "limit", "credit", "openai", "micDenied", "micNone", "micBusy", "path", "cut", "broken",
 ] as const;
 export type End = (typeof ENDS)[number];
+/** Those that signing in with ChatGPT helps against. */
+export const signsIn = (end: End) => end === "nobody" || end === "signIn";
 /** Those that went as they should: no code to report, nothing to try again. */
 const FINE: readonly End[] = ["silence", "hour", "locked", "slept"];
 export const isFault = (end: End) => !FINE.includes(end);
@@ -313,8 +320,11 @@ export function endOf(why: string, way: Way | null): End | "" {
   const key = way === "key";
   switch (what) {
     case "user": case "bye": case "closed": case "again": case "over": case "gone": return "";
+    // The user has turned away from signing in.
+    case "stopped": case "not-allowed": return "";
+    case "browser": return "broken";
     case "silence": case "hour": case "locked": case "slept": case "nobody": case "offline": case "late": case "cut": return what;
-    case "signed-out": return "signedOut";
+    case "signed-out": return "nobody";
     case "codex-old": return "old";
     case "codex-gone": case "codex-failed": return "codex";
     case "mic-denied": return "micDenied";
