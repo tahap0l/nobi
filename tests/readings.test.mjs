@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 import { Bridge } from "../src/core/bridge.ts";
+import { CINEMA } from "../src/core/player.ts";
 import { Music, Reading, Weather } from "../src/core/readings.ts";
 import { State } from "../src/core/state.ts";
 
@@ -162,6 +163,24 @@ test("music: off asks nobody, and a cover outlives the readings without one", as
   mock.timers.tick(5_000);
   await look();
   assert.deepEqual([Music.track(), Music.now().denied], [null, true]);
+});
+
+test("what plays in Nobi's own window is shown also where the card is off", async () => {
+  State.settings.islandMedia = false;
+  there = null;
+  assert.equal(Music.track(), null);
+  there = plays({ source: CINEMA, title: "A video", watched: true });
+  // The page has been loaded anew: it asks once, and hears that something is being watched.
+  Music.load();
+  await settle();
+  await settle();
+  assert.ok(Music.watching);
+  assert.deepEqual([Music.track()?.title, Music.polls, State.music], ["A video", false, true]);
+  // The card is turned on meanwhile: from then on it is about everybody.
+  State.settings.islandMedia = true;
+  there = plays({ title: "Three" });
+  await look();
+  assert.equal(Music.track().title, "Three");
 });
 
 test("a player that tells of changes is asked only for the place of a song on the open card", async () => {

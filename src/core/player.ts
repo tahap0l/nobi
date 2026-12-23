@@ -2,6 +2,9 @@
 
 import type { IslandMedia, MediaAction } from "./bridge";
 
+/** Nobi's own window to watch in, among the players (src-tauri/src/cinema.rs). */
+export const CINEMA = "nobi:cinema";
+
 /** The same song by the same player. */
 export const songOf = (m: IslandMedia) => `${m.source}\n${m.artist}\n${m.title}`;
 

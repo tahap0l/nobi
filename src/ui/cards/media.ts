@@ -9,6 +9,7 @@ import { Bridge, type IslandMedia, type MediaAction, type MediaFace } from "../.
 import { nextRate, nextRepeat, songNote, songOf, spoken, stopsIn } from "../../core/player";
 import { Music } from "../../core/readings";
 import { State } from "../../core/state";
+import { videoIn } from "../../core/video";
 import { spanName } from "../../core/when-said";
 import { dateFormat, getLang, numberFormat } from "../../i18n/core";
 import { t } from "../../i18n/island";
@@ -230,8 +231,41 @@ export function buildMedia(openSettings: () => void, putAway: () => void): Card 
   const setup = h("button", { type: "button", class: "dash-step", title: t("w.media.settings"), "aria-label": t("w.media.settings"), onclick: openSettings }, icon(LINE_ICONS.sliders, 14));
   const ways = h("div", { class: "media-ways" }, turnOn, hide, setup);
 
+  // Nothing plays: a link of a video does, in Nobi's own window. A pasted one begins at once.
+  const link = h("input", {
+    type: "text", class: "media-link", maxlength: 2000, "data-typing": "", autocomplete: "off", spellcheck: "false", enterkeyhint: "go",
+    placeholder: t("w.media.paste"), "aria-label": t("w.media.paste"),
+  });
+  const watch = async (text: string) => {
+    if (!text.trim()) return;
+    const video = videoIn(text);
+    if (!video) return complain(t("w.media.noVideo"));
+    link.value = "";
+    link.blur();
+    if (!(await Bridge.watchVideo(video))) complain(t("as.mediaFailed"));
+  };
+  link.addEventListener("paste", (event) => {
+    const text = event.clipboardData?.getData("text/plain") ?? "";
+    if (!videoIn(text)) return;
+    event.preventDefault();
+    void watch(text);
+  });
+  link.addEventListener("keydown", (event) => {
+    if (event.isComposing) return;
+    // The letters are the field's, not the dock's.
+    event.stopPropagation();
+    if (event.key === "Enter") {
+      event.preventDefault();
+      void watch(link.value);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      link.value = "";
+      link.blur();
+    }
+  });
+
   const el = h("div", { class: "media" }, backdrop, h("div", { class: "media-cover", "aria-hidden": "true" }, artwork, equalizer, note),
-    h("div", { class: "media-main" }, h("div", { class: "media-top" }, h("div", { class: "media-words" }, title, by), faces), row, progress), ways);
+    h("div", { class: "media-main" }, h("div", { class: "media-top" }, h("div", { class: "media-words" }, title, by, link), faces), row, progress), ways);
 
   function drawButtons(track: IslandMedia) {
     const talk = spoken(track);
@@ -272,7 +306,8 @@ export function buildMedia(openSettings: () => void, putAway: () => void): Card 
     const at = stops?.at ? dateFormat({ hour: "2-digit", minute: "2-digit" }, getLang()).format(stops.at) : stops ? t("w.media.lullSong") : "";
     call(moon, [t("w.media.lull"), at].filter(Boolean).join(": "));
     const inNotes = !!kept(track);
-    keep.hidden = talk || choosing;
+    // A film or a stream is no song, also where nobody says how long it is.
+    keep.hidden = talk || !!track.video || choosing;
     keep.setAttribute("aria-pressed", String(inNotes));
     call(keep, t(inNotes ? "w.media.kept" : "w.media.keep"));
   }
@@ -307,9 +342,11 @@ export function buildMedia(openSettings: () => void, putAway: () => void): Card 
     put(title, track ? track.title || t("w.media.untitled") : t(!on ? "w.media.off" : denied ? "w.media.denied" : "w.media.idle", { app: denied }));
     title.title = track?.title ?? "";
     const who = track && ([track.artist, track.album].filter(Boolean).join(" · ") || (track.player === track.title ? "" : track.player));
-    put(by, trouble || (who ?? t(!on ? "w.media.offHint" : denied ? "w.media.deniedHint" : "w.media.idleHint")));
+    put(by, trouble || (who ?? (!on ? t("w.media.offHint") : denied ? t("w.media.deniedHint") : "")));
     by.title = who ?? (denied ? by.textContent ?? "" : "");
     row.hidden = progress.hidden = !track;
+    link.hidden = !!track || !on || !!denied;
+    by.hidden = !by.textContent;
     // A refused player has others beside it, when there are any.
     faces.hidden = !track && !answer?.players;
     if (answer) drawFaces(answer);

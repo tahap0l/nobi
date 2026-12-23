@@ -6,7 +6,7 @@
 /** Everything that can be said, by the names listen.rs has for it (contract.rs compares the two). */
 export const COMMANDS = [
   "stop", "stopAll", "deny", "allow", "status", "waiting", "open", "close", "quiet", "sound",
-  "pause", "resume", "hide", "come", "write", "assistant", "settings", "trick", "focus",
+  "pause", "resume", "hide", "come", "write", "assistant", "settings", "dance", "trick", "focus",
 ] as const;
 export type VoiceCommand = (typeof COMMANDS)[number];
 
@@ -79,7 +79,7 @@ export function worthSaying(now: { waiting: number; working: number; sessions: n
   if (now.paused) return ["resume", "status", "settings"];
   if (now.working) return ["stop", "status", "write"];
   if (now.sessions) return ["status", "write", "focus"];
-  return ["assistant", "trick", "focus"];
+  return ["assistant", "dance", "focus"];
 }
 
 /** How long an answer stays up, in milliseconds: long enough to be read. */

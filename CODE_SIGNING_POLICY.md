@@ -98,12 +98,13 @@ requested by the user or the person installing or operating it.
 The features that reach the network are all off until you turn them on: what you ask an AI, in the
 mascot's bubble, on the island or in Prompt Studio (the one you chose to answer), what money is
 worth (api.frankfurter.dev), a talk with the mascot (OpenAI), the weather card (Open-Meteo, once you
-pick a city or look for a town), the package check (npm, PyPI, crates.io and OSV), approvals on your
-phone (Telegram, through a bot of your own) and voice commands (GitHub, once, for the file that
-understands them). **Check for updates** asks GitHub when you click it, or once a day if you switch
-that on, and a new version is downloaded only when you click **Update now**. Opening an AI app or
-website from the assistant hands your message to that app or your browser; Nobi does not send it.
-Details are in the [privacy policy](PRIVACY.md).
+pick a city or look for a town), calendars you keep elsewhere (the addresses you add), a video you
+open in Nobi's own window (YouTube, Vimeo or Twitch), the package check (npm, PyPI, crates.io and
+OSV), approvals on your phone (Telegram, through a bot of your own) and voice commands (GitHub,
+once, for the file that understands them). **Check for updates** asks GitHub when you click it, or
+once a day if you switch that on, and a new version is downloaded only when you click **Update
+now**. Opening an AI app or website from the assistant hands your message to that app or your
+browser; Nobi does not send it. Details are in the [privacy policy](PRIVACY.md).
 
 Updates installed from inside Nobi carry a second signature, made with a key of Nobi's own and checked
 by the Nobi you already have. It is separate from the code-signing certificate and covers every
@@ -239,12 +240,13 @@ sistemlerine hiçbir bilgi aktarmaz.
 Ağa çıkan özelliklerin hepsi sen açana kadar kapalıdır: maskotun balonunda, adada ya da Mesaj
 Atölyesi'nde yapay zekâya sordukların (yanıtlaması için seçtiğin), bir paranın kaç ettiği
 (api.frankfurter.dev), maskotla konuşman (OpenAI), hava durumu kartı (şehir seçince ya da bir yer
-arayınca Open-Meteo), paket denetimi (npm, PyPI, crates.io ve OSV), telefondan onay (kendi botunla,
-Telegram üzerinden) ve sesli komut (söylediklerini anlayan dosya için, bir kez, GitHub).
-**Güncellemeleri denetle** bastığında, ya da açarsan günde bir kez, GitHub'a sorar; yeni sürüm
-yalnızca **Şimdi güncelle** dediğinde iner. Asistandan bir yapay zekâ uygulaması ya da sitesi
-açıldığında mesajın o uygulamaya ya da tarayıcına verilir; Nobi göndermez. Ayrıntılar [gizlilik
-politikasında](PRIVACY.md).
+arayınca Open-Meteo), başka yerde tuttuğun takvimler (eklediğin adresler), Nobi'nin kendi
+penceresinde açtığın bir video (YouTube, Vimeo ya da Twitch), paket denetimi (npm, PyPI, crates.io
+ve OSV), telefondan onay (kendi botunla, Telegram üzerinden) ve sesli komut (söylediklerini anlayan
+dosya için, bir kez, GitHub). **Güncellemeleri denetle** bastığında, ya da açarsan günde bir kez,
+GitHub'a sorar; yeni sürüm yalnızca **Şimdi güncelle** dediğinde iner. Asistandan bir yapay zekâ
+uygulaması ya da sitesi açıldığında mesajın o uygulamaya ya da tarayıcına verilir; Nobi göndermez.
+Ayrıntılar [gizlilik politikasında](PRIVACY.md).
 
 Nobi'nin içinden kurulan güncellemeler ikinci bir imza taşır: Nobi'nin kendi anahtarıyla atılır ve
 bilgisayarındaki Nobi tarafından denetlenir. Kod imzalama sertifikasından ayrıdır ve bütün sistemler

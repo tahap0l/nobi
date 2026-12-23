@@ -81,3 +81,26 @@ test("the pill holds a reminder, in plain colour while it is quiet, and a reques
   await only(note("bread"));
   assert.equal(says().text, "Wed, Dec 23");
 });
+
+test("after an hour without an answer a reminder steps back to a sign, and still waits", async () => {
+  const at = (h, m) => new Date(2026, 11, 23, h, m);
+  const says = (when) => pillSays(when.getTime(), () => "Wed, Dec 23").text;
+  await only(note("call the bank", { time: "15:00" }));
+  assert.equal(says(at(15, 0)), "call the bank · now");
+  assert.equal(says(at(15, 59)), "call the bank · 59 min. ago");
+  assert.deepEqual([says(at(16, 0)), ids(Agenda.calling(at(16, 0))), ids(Agenda.waiting(at(16, 0)))], ["Wed, Dec 23", [], ["call the bank"]]);
+  await Agenda.put(note("hang up the laundry", { time: "16:30" }));
+  assert.equal(says(at(16, 30)), "2 notes waiting · hang up the laundry · now", "a new one speaks for both");
+  await only(note("call the bank", { time: "09:00" }));
+  assert.equal(says(at(17, 0)), "call the bank · 8 hr. ago", "what came while Nobi was closed has its hour from now on");
+  assert.equal(says(at(18, 0)), "Wed, Dec 23");
+  const [bank] = Agenda.all();
+  await Agenda.later(bank, 10);
+  const { later } = Agenda.all()[0];
+  assert.equal(Agenda.calling(new Date(later.replace(" ", "T"))).length, 1, "put off, it calls again");
+});
+
+test("what nobody has answered is among the left over of the next day", async () => {
+  await only(note("call the bank", { time: "15:00" }), note("read", { time: "14:00", seen: "2026-12-23 14:00" }));
+  assert.deepEqual([ids(Agenda.waiting(new Date(2026, 11, 24, 9, 0))), ids(Agenda.leftOver("2026-12-24"))], [[], ["read", "call the bank"]]);
+});

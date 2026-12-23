@@ -131,7 +131,7 @@ let goes: number | undefined;
 /** What it says by itself stays until then. */
 let stays = 0;
 /** What it means when the user closes by hand what the mascot said by itself. */
-const shutting = new Map<HTMLElement, () => void>();
+const shutting = new Map<HTMLElement, { then: () => void; within?: boolean }>();
 /** The question that is being answered. */
 let asking: { id: string; turn: HTMLElement; asked: string; errand: Errand | null; enclosed: Enclosed | null; own: boolean; strange: boolean } | null = null;
 let turns: Turn[] = [];
@@ -473,7 +473,7 @@ const hands: Hands = {
     log.hidden = true;
     arrange();
   },
-  onShut: (el, then) => shutting.set(el, then),
+  onShut: (el, then, within) => shutting.set(el, { then, within }),
 };
 
 function show(how: string, text: string): void {
@@ -542,9 +542,9 @@ function leave(): void {
   else close();
 }
 
-/** By hand. What it said by itself has been seen then; the end of a talk says nothing about what stood in it. */
+/** By hand. What it said by itself has been seen then; the end of a talk says nothing about a note that stood in it. */
 function shutIt(): void {
-  if (quiet) for (const then of shutting.values()) then();
+  for (const { then, within } of shutting.values()) if (quiet || within) then();
   close();
 }
 

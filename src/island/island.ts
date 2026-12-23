@@ -20,6 +20,7 @@ import { asWord, knits, type Pastime } from "../core/pastime";
 import { rains, watchRain } from "../core/rain";
 import { lastWeek, recapDue, weekId } from "../core/recap";
 import { cardFileName, type CardModel } from "../core/recap-card";
+import { Murmur } from "../core/murmur";
 import { Sound } from "../core/sound";
 import { Speech } from "../core/speech";
 import { TICK_MS } from "../core/edit-ticker";
@@ -60,8 +61,8 @@ const AFTER_GREETING_MS = 5_000;
 const RELEASE_BLUR_MS = 400;
 /** Opened to show its mascot's size, the island folds again this long after the last change. */
 const SIZE_SHOWN_MS = 2_600;
-/** How long the mascot minds nothing else while it shows off: the longest trick, and a breath. */
-const PLAY_MS = 6_200;
+/** So long at least the island shows what the mascot was asked to do, even if that keeps still. */
+const SHOWS_MS = 2_600;
 /** Answered requests whose timeline line can still be corrected. */
 const ANSWERED_KEPT = 40;
 
@@ -81,6 +82,8 @@ const FLASH_MS = 6_000;
 const HOVER_OPENS_MS = 250;
 /** The settings window is made after the first opening has had the machine to itself. */
 const SETTINGS_SOON_MS = 1_500;
+/** A shortcut is let go of within this time. */
+const CALLED_MS = 1_200;
 /** The open island says for so many seconds that it is about to fold. */
 const FOLDS_IN_S = 4;
 /** Nowhere near the island. */
@@ -148,6 +151,8 @@ export class Island {
 
   private running = false;
   private lastFrame = 0;
+  /** When a shortcut was last pressed (performance.now()). */
+  private calledAt = -Infinity;
   /** How long the next frame may wait (ms), and what brings it while the loop sleeps until then. */
   private pause = 0;
   private hurry = () => {};
@@ -283,6 +288,11 @@ export class Island {
       this.react("surprised");
       State.notify();
       void this.refreshQuiet().then(() => Sound.play("reminder"));
+    });
+    // A timer has run out: again and again, until somebody answers it (timers.rs).
+    void onEvent<unknown>("timer-rings", () => {
+      this.react("surprised");
+      Sound.play("timer");
     });
     // It stands on the pill until it is answered, wherever that is done; an event, as long as it begins.
     Agenda.subscribe(() => State.notify());
@@ -788,6 +798,7 @@ export class Island {
     // Music keeps it out, but doesn't fetch it: it may play all day.
     const music = State.music && State.mode !== "hidden";
     if (State.approvals.length || State.hearing || State.talk || State.tick || (State.flash && State.flash.until > now) || music) return true;
+    // Also a reminder that has stepped back: its bell is nowhere else to be seen.
     if (!State.isQuiet && Agenda.waiting().length + Events.waiting().length) return true;
     return State.sessions.some((s) => s.fresh || (s.state !== "idle" && s.state !== "finished" && s.state !== "error" && !isStale(s, now)));
   }
@@ -820,12 +831,19 @@ export class Island {
     void Bridge.openSettingsWindow(tab);
   }
 
+  /**
+   * The user has turned to the settings window. X11 also gives the window in front the focus
+   * anew as a shortcut is let go of: the island that was just called stays, and so does one that
+   * listens, for a command may be tried from that very window.
+   */
+  settingsFocused() {
+    if (State.hearing || performance.now() - this.calledAt < CALLED_MS) return;
+    this.yieldToSettings();
+  }
+
   /** Another Nobi window needs the top of the screen; a waiting card stays. */
-  yieldToSettings() {
+  private yieldToSettings() {
     if (State.approvals.length || State.mode !== "expanded") return;
-    // A command is being said, perhaps to try it from that very window: X11 gives the window
-    // in front the focus anew as a shortcut is let go of, which is no reason to stop listening.
-    if (State.hearing) return;
     this.collapse();
   }
 
@@ -1116,6 +1134,7 @@ export class Island {
     this.talkHears = 0;
     this.owl.voice = State.talk ? (this.owl.voice ?? 0) : null;
     Speech.hold(!!State.talk);
+    Murmur.hush("talk", !!State.talk);
     if (State.talk && State.mode === "hidden") this.reveal();
     // A paused Nobi had stepped aside, and only came for this.
     else if (!State.talk && State.paused && !State.approvals.length) this.fsm.forceHidden();
@@ -1153,20 +1172,20 @@ export class Island {
     return this.wasInIsland;
   }
 
-  /** The mascot does the trick only its kind does. For how long it minds nothing else, in milliseconds. */
-  trick(): number {
+  /** The mascot does the trick only its kind does, or it dances. For how long it minds nothing else, in milliseconds. */
+  perform(what: "own" | "dance"): number {
     if (this.playTimer != null) window.clearTimeout(this.playTimer);
+    this.lastMood = "idle";
+    this.owl.setMood("idle");
+    const ms = Math.max(SHOWS_MS, 1000 * this.owl.perform(what) + 300);
     this.playTimer = window.setTimeout(() => {
       this.playTimer = null;
       this.dirty = true;
       this.ensureRunning();
-    }, PLAY_MS);
-    this.lastMood = "idle";
-    this.owl.setMood("idle");
-    this.owl.play("own");
+    }, ms);
     this.dirty = true;
     this.ensureRunning();
-    return PLAY_MS;
+    return ms;
   }
 
   /** A session's message box, with the keyboard in it; where the system can take dictation, it does. */
@@ -1232,6 +1251,7 @@ export class Island {
 
   /** Global shortcuts, registered in Rust. */
   onHotkey(action: string) {
+    this.calledAt = performance.now();
     const a = State.currentApproval;
     switch (action) {
       case "toggle":

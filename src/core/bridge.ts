@@ -14,6 +14,7 @@ import type { Sayable } from "./listen";
 import type { LiveSigning, LiveStanding, Way } from "./live";
 import type { SpeechVoice } from "./speech";
 import type { Timer } from "./timers";
+import type { Video } from "./video";
 
 export const IS_TAURI =
   typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -771,10 +772,14 @@ export const Bridge = {
   buddyMenu: () => call<void>("buddy_menu"),
   /** It has drawn itself out of sight: its window may go (presence.rs). */
   buddyGone: () => call<void>("buddy_gone"),
+  /** The user carries it: the system moves its window from now on. True: the page hears of the end (`buddy-dropped`, `buddy-flies`); else it has to find out by itself, and say `buddyDropped`. */
+  buddyLift: (still: boolean) => call<boolean>("buddy_lift", { still }),
+  /** Caught in the air, it was let go of without being carried anywhere: it falls on. */
+  buddyFall: () => call<void>("buddy_fall"),
   /** The user let go of it. Past a side of the screen it now hides behind that: `past` says how far it was, in its window's widths. */
   buddyDropped: () => call<{ edge: "" | "left" | "right"; past: number }>("buddy_dropped"),
-  /** On its own to behind the nearer edge, or home; at once with `still`. Says what to draw on the way. */
-  buddyTravel: (place: "edge" | "home" | "aside", still: boolean) =>
+  /** On its own to behind the nearer edge, home, here beside the pointer, or out of the island's way; at once with `still`. Says what to draw on the way. */
+  buddyTravel: (place: "edge" | "home" | "here" | "aside", still: boolean) =>
     call<{ side: number; ms: number; flies: boolean }>("buddy_travel", { place, still }),
   // ── The mascot's bubble (src-tauri/src/talk.rs, mind.rs, timers.rs) ──────
   /** A click on the mascot: the bubble opens, or goes. */
@@ -856,6 +861,8 @@ export const Bridge = {
   timers: () => call<Timer[]>("timers"),
   timerSet: (text: string, ms: number) => callOrThrow<Timer[]>("timer_set", { text, ms }),
   timerStop: (id: string) => call<Timer[]>("timer_stop", { id }),
+  /** Somebody has heard that it ran out: it rings no more. */
+  timerOver: (id: string) => call<null>("timer_over", { id }),
   // ── The computer's own controls (src-tauri/src/controls.rs, awake.rs) ─────
   controls: () => call<Controls>("controls"),
   /** Does one thing; false when this computer didn't. */
@@ -901,9 +908,9 @@ export const Bridge = {
   /**
    * Has the desktop mascot do what its menu offers: go behind the "edge" of the
    * screen, come "home", take a "nap". And what it is told: "hide" (until it is
-   * called), "come", do a "trick".
+   * called), "come", do a "trick", "dance".
    */
-  buddyDo: (what: "edge" | "home" | "nap" | "hide" | "come" | "trick") => call<void>("buddy_do", { what }),
+  buddyDo: (what: "edge" | "home" | "nap" | "hide" | "come" | "trick" | "dance") => call<void>("buddy_do", { what }),
 
   /**
    * The player that is playing (or paused). Read only while the music card is
@@ -917,6 +924,8 @@ export const Bridge = {
     call<MediaTold>("island_media_control", { source, action, value: value ?? null, explicit }),
   /** The music stops in so many minutes, after this song (0), or not (null). */
   islandMediaStop: (minutes: number | null) => call<IslandMedia>("island_media_stop", { minutes }),
+  /** Plays it in Nobi's own window (src-tauri/src/cinema.rs), a player like the others from then on. False: it can't. */
+  watchVideo: (video: Video) => call<boolean>("cinema_open", { video }),
   /** `cityId`: the city that is chosen, or another place on the card by where it is ("50.06,19.94"). */
   islandWeather: (cityId: string) => call<import("./forecast").IslandForecast>("island_weather", { cityId }),
   weatherAir: (cityId: string) => call<import("./air").IslandAir>("weather_air", { cityId }),
