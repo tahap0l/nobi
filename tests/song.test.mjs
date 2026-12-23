@@ -1,0 +1,80 @@
+// What plays, in the mascot's bubble (src/talk/song.ts), with made-up players that do what they are told.
+import { fire } from "./fake-dom.mjs";
+import assert from "node:assert/strict";
+import { beforeEach, test } from "node:test";
+import { Bridge } from "../src/core/bridge.ts";
+import { fakePlayers } from "../src/demo-media.ts";
+import { setLang } from "../src/i18n/core.ts";
+import { ask, deed, songTile, songView } from "../src/talk/song.ts";
+
+await setLang("en");
+// The bubble is up.
+document.querySelector = () => ({});
+
+const titleOf = (el) => el.byTag("strong")[0]?.textContent;
+/** What its buttons would do, by their names. */
+const keysOf = (el) => el.byTag("button").filter((b) => !b.disabled).map((b) => b.getAttribute("aria-label"));
+const playing = async () => (await Bridge.islandMedia(false, true)).players.filter((p) => p.playing).map((p) => p.player);
+const settle = () => new Promise((done) => setTimeout(done, 5));
+
+beforeEach(() => fakePlayers(Bridge, "two"));
+
+test("“pause” silences one after the other, and never starts anything", async () => {
+  await Bridge.islandMediaControl("spotify", "play");
+  assert.deepEqual(await playing(), ["Chrome", "Spotify"]);
+  assert.equal(titleOf(await deed("pause")), "Linear Algebra, Lecture 4");
+  assert.deepEqual(await playing(), ["Spotify"]);
+  await deed("pause");
+  assert.deepEqual(await playing(), []);
+  const third = await deed("pause");
+  assert.equal(third.textContent, "Nothing is playing.");
+  assert.deepEqual(await playing(), []);
+});
+
+test("an answer stays with the player it was about, and only the newest can be pressed", async () => {
+  const first = await songView();
+  assert.deepEqual([titleOf(first), keysOf(first)], ["Linear Algebra, Lecture 4", ["Pause"]]);
+  // Another one is meant from now on: the user picked it on the card.
+  await Bridge.islandMediaControl("spotify", "pick");
+  await Bridge.islandMediaControl("chrome", "pause");
+  await ask();
+  assert.deepEqual([titleOf(first), keysOf(first)], ["Linear Algebra, Lecture 4", ["Play"]], "it says how that one stands now");
+  const second = await songView();
+  assert.deepEqual([titleOf(second), keysOf(second)], ["Night Watch", ["Previous track", "Play", "Next track"]]);
+  assert.deepEqual([titleOf(first), keysOf(first)], ["Linear Algebra, Lecture 4", []]);
+});
+
+test("its buttons tell that player, and a player that has quit has none", async () => {
+  const el = await songView();
+  fire(el.byTag("button").find((b) => b.getAttribute("aria-label") === "Pause"), "click");
+  assert.deepEqual(keysOf(el), ["Play"], "seen before the player has answered");
+  await settle();
+  assert.deepEqual(await playing(), []);
+  fakePlayers(Bridge, "none");
+  await ask();
+  assert.deepEqual([titleOf(el), el.byClass("song-keys")[0].hidden], ["Linear Algebra, Lecture 4", true]);
+});
+
+test("the tile's picture plays and pauses, its words open the player", async () => {
+  const wishes = [];
+  const tile = () => songTile((wish) => wishes.push(wish.do));
+  await ask();
+  const [picture, words] = tile().byTag("button");
+  assert.equal(picture.getAttribute("aria-label"), "Pause");
+  fire(picture, "click");
+  await settle();
+  assert.deepEqual([await playing(), tile().byTag("button")[0].getAttribute("aria-label")], [[], "Play"]);
+  fire(words, "click");
+  assert.deepEqual(wishes, ["song"]);
+  fakePlayers(Bridge, "none");
+  await ask();
+  assert.equal(tile(), null);
+});
+
+test("a player macOS won't let Nobi see is said to be that, not to be silent", async () => {
+  fakePlayers(Bridge, "denied");
+  for (const el of [await songView(), await deed("next")]) assert.match(el.textContent, /Nobi can't see Spotify/);
+  fakePlayers(Bridge, "none");
+  assert.equal((await songView()).textContent, "Nothing is playing.");
+  assert.match((await deed("next")).textContent, /No player to control/);
+});

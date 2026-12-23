@@ -7,23 +7,24 @@ import { ruleName, whenName } from "../core/agenda-said";
 import { Bridge, IS_TAURI, type AgendaItem } from "../core/bridge";
 import { cityName } from "../core/island-widgets";
 import type { Act } from "../core/mind";
+import { isSong } from "../core/player";
 import { Weather } from "../core/readings";
 import { ruleOf } from "../core/repeat";
 import { State } from "../core/state";
 import { Timers, countdown, type Timer } from "../core/timers";
 import type { Repeat } from "../core/when";
 import { capital, dayName, momentName, spanName } from "../core/when-said";
-import { forPlayer, type PlayerDeed, type Wish } from "../core/wish";
+import { forPlayer, type Wish } from "../core/wish";
 import { t } from "../i18n/island";
 import { k } from "../i18n/talk";
 import { units, weatherSentence, weatherSource } from "../ui/cards/weather";
-import { mediaIcon } from "../ui/cards/shared";
 import { h } from "../ui/dom";
 import { weatherIcon, weatherLabel } from "../ui/weather-icon";
 import { degrees } from "../core/weather-words";
 import { control, offerControl } from "./controls";
 import { ICONS } from "./icons";
 import { tradeText, tradeView } from "./money";
+import { deed, songView } from "./song";
 
 /** A row above the line. Enter takes the one that is marked. */
 export interface Row {
@@ -157,7 +158,7 @@ export async function keepNote(text: string, date: string, time: string | null, 
   return box;
 }
 
-// ── The day, the weather, the music ──────────────────────────────────────────
+// ── The day, the weather ─────────────────────────────────────────────────────
 
 export function dayView(date: string | null): HTMLElement {
   const day = date ?? dayKey(new Date());
@@ -166,7 +167,7 @@ export function dayView(date: string | null): HTMLElement {
   if (!items.length) return say(k("k.day.nothing", { day: name }));
   return h("div", { class: "turn-body" },
     say(name, "note"),
-    h("ul", { class: "rows" }, ...items.map((item) => h("li", { class: item.done ? "row done" : "row" }, item.time ? h("time", { text: item.time }) : h("i", { class: "dot" }), h("span", { text: item.text })))));
+    h("ul", { class: "rows" }, ...items.map((item) => h("li", { class: item.done && !isSong(item.text) ? "row done" : "row" }, item.time ? h("time", { text: item.time }) : h("i", { class: "dot" }), h("span", { text: item.text })))));
 }
 
 async function weatherView(date: string | null): Promise<HTMLElement> {
@@ -201,21 +202,6 @@ async function within<T>(read: () => T | null, ask: () => void, ms = 9_000): Pro
   }
 }
 
-async function songView(): Promise<HTMLElement> {
-  const track = await Bridge.islandMedia(true, true);
-  if (track?.denied) return say(t("as.mediaDenied", { app: track.source }), "answer failed");
-  if (!track) return say(k("k.song.none"));
-  const press = (name: "previous" | "toggle" | "next", glyph: "previous" | "pause" | "play" | "next") => {
-    const el = h("button", { type: "button", class: "media-button", "aria-label": t(name === "toggle" ? (glyph === "pause" ? "w.media.pause" : "w.media.play") : `w.media.${name}`) }, mediaIcon(glyph));
-    el.addEventListener("click", () => void Bridge.islandMediaControl(track.source, name, undefined, true));
-    return el;
-  };
-  return h("div", { class: "song" },
-    track.artwork ? h("img", { class: "cover", src: track.artwork, alt: "" }) : null,
-    h("div", { class: "song-main" }, h("strong", { text: track.title || t("w.media.untitled") }), say(track.artist, "note"),
-      h("div", { class: "song-keys" }, press("previous", "previous"), press("toggle", track.playing ? "pause" : "play"), press("next", "next"))));
-}
-
 // ── Programs and pages ───────────────────────────────────────────────────────
 
 async function openSite(url: string): Promise<HTMLElement> {
@@ -227,16 +213,6 @@ async function openApp(name: string): Promise<HTMLElement> {
   const opened = await Bridge.openApp(name);
   if (opened) return say(k("k.open.opened", { name: opened }), "answer dim");
   return h("div", { class: "turn-body" }, say(k("k.open.unknown", { name })), acts(button(k("k.do.search"), () => void Bridge.openSearch(name))));
-}
-
-/** Tells the player that runs. */
-async function player(deed: PlayerDeed): Promise<HTMLElement> {
-  const track = await Bridge.islandMedia(false, true);
-  if (track?.denied) return say(t("as.mediaDenied", { app: track.source }), "answer failed");
-  if (!track) return say(t("as.noPlayer"), "answer failed");
-  const does = deed === "next" || deed === "previous" ? deed : track.playing === (deed === "play") ? null : "toggle";
-  const ok = !does || (await Bridge.islandMediaControl(track.source, does, undefined, true));
-  return say(ok ? k("k.ok") : t("as.mediaFailed"), ok ? "answer dim" : "answer failed");
 }
 
 // ── All of them ──────────────────────────────────────────────────────────────
@@ -251,7 +227,7 @@ export async function fulfil(wish: Exclude<Wish, { do: "ask" | "look" }>): Promi
     case "weather": return weatherView(wish.date);
     case "song": return songView();
     case "level": return control(wish);
-    case "deed": return forPlayer(wish.deed) ? player(wish.deed) : control({ do: "deed", deed: wish.deed, ms: wish.ms });
+    case "deed": return forPlayer(wish.deed) ? deed(wish.deed) : control({ do: "deed", deed: wish.deed, ms: wish.ms });
     case "site": return openSite(wish.url);
     case "open": return openApp(wish.name);
     case "search": {
