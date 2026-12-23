@@ -7,8 +7,12 @@ use std::time::Duration;
 use serde::Serialize;
 use serde_json::Value;
 
+use crate::i18n::pick;
+
 /// Nothing heard for so long: there is nobody any more.
 pub const SILENCE: Duration = Duration::from_secs(120);
+/// The same for a model on this computer, which is read from the disk first and thinks with whatever there is.
+pub const AT_HOME: Duration = Duration::from_secs(300);
 /// No event is as long as that, whatever a server sends.
 const LONGEST: usize = 32 * 1024 * 1024;
 /// More pages than that help nobody.
@@ -60,6 +64,8 @@ pub enum Heard {
 pub enum Ended {
     /// The user has stopped it.
     Stopped,
+    /// It has said nothing for as long as anybody waits.
+    Slow,
     /// Whoever sent it was gone in the middle.
     Cut,
     /// It has said that this was all, and that was nothing.
@@ -67,6 +73,22 @@ pub enum Ended {
     Refused(String),
     /// The event that said so.
     Failed(Value),
+}
+
+/// What the user reads when nothing came for that long, `SILENCE` or `AT_HOME`. Who is slow isn't missing: told so,
+/// people went to start an Ollama that was running all the while.
+pub fn too_slow(patience: Duration) -> &'static str {
+    if patience > SILENCE {
+        pick(
+            "The model took longer than 5 minutes to answer. Try a smaller model or a shorter text.",
+            "Model 5 dakikada yanıt vermedi. Daha küçük bir model ya da daha kısa bir metin dene.",
+        )
+    } else {
+        pick(
+            "The model took longer than 2 minutes to answer. Try a smaller model or a shorter text.",
+            "Model 2 dakikada yanıt vermedi. Daha küçük bir model ya da daha kısa bir metin dene.",
+        )
+    }
 }
 
 /// How somebody's answer is heard.
@@ -141,7 +163,8 @@ fn after_thinking(text: &str) -> &str {
     }
 }
 
-/// Reads an answer to its end and tells of it as it comes. `most`: no more of it than so many bytes.
+/// Reads an answer to its end and tells of it as it comes. `most`: so many bytes are more than anybody reads. A model
+/// that runs in circles would go on for ever, on this computer too: hanging up ends that.
 pub async fn read(
     mut answer: reqwest::Response,
     ear: Ear,
@@ -162,7 +185,8 @@ pub async fn read(
     };
     loop {
         let more = tokio::time::timeout(ear.patience, unless_stopped(stopped, answer.chunk())).await;
-        let more = more.map_err(|_| Ended::Cut)?.ok_or(Ended::Stopped)?.map_err(|_| Ended::Cut)?;
+        let silent = |_| if said.text.is_empty() { Ended::Slow } else { Ended::Cut };
+        let more = more.map_err(silent)?.ok_or(Ended::Stopped)?.map_err(|_| Ended::Cut)?;
         let come = match &more {
             Some(bytes) => events.more(bytes),
             None => events.rest(),
@@ -171,9 +195,10 @@ pub async fn read(
             for heard in (ear.means)(&event) {
                 match heard {
                     Heard::Part(part) => {
-                        if said.text.len() < most {
-                            said.text.push_str(&part);
-                            told(ear.spoken(&said.text), "thinks");
+                        said.text.push_str(&part);
+                        told(ear.spoken(&said.text), "thinks");
+                        if said.text.len() > most {
+                            return whole(Said { is_cut: true, ..said });
                         }
                     }
                     Heard::Searches => {
@@ -214,8 +239,32 @@ pub async fn unless_stopped<T>(stopped: &AtomicBool, it: impl Future<Output = T>
 
 #[cfg(test)]
 mod tests {
+    use super::super::responses;
+    use super::super::server::{events, Answer, Server};
     use super::*;
     use serde_json::json;
+
+    /// What is heard of it by somebody who waits no longer than a second and reads a hundred letters.
+    fn heard(answer: Answer) -> Result<Said, Ended> {
+        tauri::async_runtime::block_on(async {
+            let server = Server::new(vec![answer]).await;
+            let client = reqwest::Client::builder().no_proxy().build().unwrap();
+            let answer = client.get(&server.at).send().await.unwrap();
+            let ear = Ear { means: responses::means, patience: Duration::from_secs(1), loosely: false };
+            read(answer, ear, &AtomicBool::new(false), 100, |_, _| {}).await
+        })
+    }
+
+    #[test]
+    fn nobody_waits_for_ever_nor_listens_to_what_has_no_end() {
+        let part = |text: &str| json!({"type": "response.output_text.delta", "delta": text});
+        let thinks = json!({"type": "response.created"});
+        assert_eq!(heard(events(&[thinks]).and_waits()), Err(Ended::Slow), "it is there, and says nothing");
+        assert_eq!(heard(events(&[part("Mer")]).and_waits()), Err(Ended::Cut), "gone in the middle");
+        let said = heard(events(&vec![part("and again "); 50]).and_waits()).unwrap();
+        assert_eq!((said.text.as_str(), said.is_cut), ("and again ".repeat(11).trim_end(), true));
+        assert_ne!(too_slow(SILENCE), too_slow(AT_HOME));
+    }
 
     #[test]
     fn events_are_put_together_from_whatever_comes() {

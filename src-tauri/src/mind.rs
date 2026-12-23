@@ -29,9 +29,10 @@ use std::time::{Duration, Instant};
 
 use serde::Serialize;
 use serde_json::{json, Value};
+use tauri::async_runtime::JoinHandle;
 use tauri::{AppHandle, Emitter};
 
-use self::heard::{Said, Source};
+use self::heard::{Said, Source, AT_HOME};
 use self::makers::Maker;
 use self::models::Choice;
 use crate::i18n::{pick, say};
@@ -269,6 +270,7 @@ struct News {
     sources: Vec<Source>,
 }
 
+#[derive(Clone, Default)]
 struct Asked {
     id: String,
     stopped: Arc<AtomicBool>,
@@ -618,16 +620,28 @@ fn answer(
 }
 
 /// Asks whoever the user has chosen, for a whole answer: Prompt Studio and the island's "Here", which have no
-/// bubble to show it in as it comes.
+/// bubble to show it in as it comes, and no button to stop it with.
 pub async fn whole(app: &AppHandle, what_you_are: &str, question: Question<'_>) -> Result<Said, Sorry> {
     let (app, what_you_are, text) = (app.clone(), what_you_are.to_string(), question.text.to_string());
     let (attached, web) = (question.attached.cloned(), question.web);
+    let this = Asked::default();
+    let mine = this.clone();
     let asked = tauri::async_runtime::spawn_blocking(move || {
-        let mine = Asked { id: String::new(), stopped: Arc::default(), child: Arc::default() };
         let question = Question { text: &text, attached: attached.as_ref(), web };
         answer(&app, &what_you_are, question, &mine, |_, _| {})
     });
-    asked.await.unwrap_or_else(|_| Err(Sorry::default()))
+    in_time(AT_HOME, asked, &this).await
+}
+
+/// What comes of `asked`. After so long whoever was asked is stopped, however much it still has to say.
+async fn in_time(most: Duration, asked: JoinHandle<Result<Said, Sorry>>, this: &Asked) -> Result<Said, Sorry> {
+    match tokio::time::timeout(most, asked).await {
+        Ok(answer) => answer.unwrap_or_else(|_| Err(Sorry::default())),
+        Err(_) => {
+            stop(this);
+            Err(Sorry::new(heard::too_slow(most), "key"))
+        }
+    }
 }
 
 // ── What the pages ask for ───────────────────────────────────────────────────
@@ -694,9 +708,8 @@ pub fn mind_ask(app: AppHandle, id: String, text: String, web: bool) {
 }
 
 pub fn ask(app: &AppHandle, id: String, question: Question) {
-    let this = Asked { id: id.clone(), stopped: Arc::default(), child: Arc::default() };
-    let mine = Asked { id: id.clone(), stopped: this.stopped.clone(), child: this.child.clone() };
-    if let Some(before) = asked().replace(this) {
+    let mine = Asked { id: id.clone(), ..Asked::default() };
+    if let Some(before) = asked().replace(mine.clone()) {
         stop(&before);
     }
     let tell = |news: News| {
@@ -836,6 +849,26 @@ mod tests {
         assert_eq!(tauri::async_runtime::block_on(asked), 42);
     }
 
+    #[test]
+    fn a_whole_answer_that_comes_to_no_end_is_given_up_and_stopped() {
+        let waits = |most: Duration, ends: bool| {
+            let this = Asked::default();
+            let mine = this.clone();
+            let answer = tauri::async_runtime::block_on(async {
+                let asked = tauri::async_runtime::spawn_blocking(move || {
+                    while !ends && !mine.stopped.load(Ordering::SeqCst) {
+                        std::thread::sleep(Duration::from_millis(5));
+                    }
+                    Ok(Said::from("Hello.".to_string()))
+                });
+                in_time(most, asked, &this).await
+            });
+            (answer.map(|said| said.text).map_err(|sorry| sorry.help), this.stopped.load(Ordering::SeqCst))
+        };
+        assert_eq!(waits(Duration::from_secs(60), true), (Ok("Hello.".into()), false));
+        assert_eq!(waits(Duration::from_millis(50), false), (Err("key"), true));
+    }
+
     /// On Windows it goes through a .cmd file, which would take a quote, a percent sign or a new line for its own.
     #[test]
     fn whoever_asks_says_what_the_program_is_in_one_line_of_plain_letters() {
@@ -935,7 +968,7 @@ mod tests {
             command.args(["-c", script]);
             Call { command, input: b"question\n".to_vec(), read: heard_from_claude }
         };
-        let mine = || Asked { id: "1".into(), stopped: Arc::default(), child: Arc::default() };
+        let mine = Asked::default;
         let mut told = Vec::new();
         let line = r#"read q; printf '%s\n' '{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"Hel"}}}' '{"type":"result","subtype":"success","is_error":false,"result":"Hello"}'"#;
         assert_eq!(run(program(line), &mine(), |t, s| told.push((t.to_string(), s))), Ok("Hello".into()));
@@ -943,7 +976,7 @@ mod tests {
         assert_eq!(run(program("echo 'no such flag' >&2; exit 3"), &mine(), |_, _| ()), Err("no such flag".into()));
 
         let long = mine();
-        let same = Asked { id: "1".into(), stopped: long.stopped.clone(), child: long.child.clone() };
+        let same = long.clone();
         let stopper = std::thread::spawn(move || {
             std::thread::sleep(Duration::from_millis(300));
             stop(&same);

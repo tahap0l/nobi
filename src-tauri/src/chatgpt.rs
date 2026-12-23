@@ -79,6 +79,8 @@ pub enum Trouble {
     /// The user has stopped it. Nothing to say.
     Stopped,
     Offline,
+    /// It has said nothing for too long.
+    Slow,
     /// The sign-in is over: taken back at OpenAI, or not used for a month.
     SignedOut,
     /// The user left the page in the browser, or didn't allow the plan to be used.
@@ -105,6 +107,7 @@ impl Trouble {
             Trouble::Offline => {
                 pick("Couldn't reach ChatGPT. Are you online?", "ChatGPT'ye ulaşılamadı. İnternete bağlı mısın?").into()
             }
+            Trouble::Slow => heard::too_slow(SILENCE).into(),
             Trouble::SignedOut => pick(
                 "You are signed out of ChatGPT. Sign in again, and I'll ask.",
                 "ChatGPT oturumun kapanmış. Yeniden giriş yap, sorayım.",
@@ -748,7 +751,7 @@ pub async fn answer(
         let token = access(app).await?;
         let ask = client()?.post(format!("{}/responses", api())).bearer_auth(token).json(&body);
         let sent = tokio::time::timeout(SILENCE, unless_stopped(stopped, ask.send())).await;
-        let answer = sent.map_err(|_| Trouble::Offline)?.ok_or(Trouble::Stopped)?.map_err(away)?;
+        let answer = sent.map_err(|_| Trouble::Slow)?.ok_or(Trouble::Stopped)?.map_err(away)?;
         if answer.status().is_success() {
             break answer;
         }
@@ -774,6 +777,7 @@ pub async fn answer(
     let ear = Ear { means: responses::means, patience: SILENCE, loosely: false };
     heard::read(answer, ear, stopped, mind::MOST_SAID, told).await.map_err(|ended| match ended {
         Ended::Stopped => Trouble::Stopped,
+        Ended::Slow => Trouble::Slow,
         Ended::Cut => Trouble::Cut,
         Ended::Empty => Trouble::Other("no_text".into()),
         Ended::Refused(words) => Trouble::Refused(words),

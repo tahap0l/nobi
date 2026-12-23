@@ -22,7 +22,7 @@ use reqwest::header::HeaderValue;
 use reqwest::Method;
 use serde_json::{json, Value};
 
-use super::heard::{self, unless_stopped, Ear, Ended, Heard, Said, Source};
+use super::heard::{self, unless_stopped, Ear, Ended, Heard, Said, Source, AT_HOME, SILENCE};
 use super::models::{self, Model};
 use super::{keys, responses, Question, Sorry, Who, MOST_SAID};
 use crate::i18n::{pick, say};
@@ -31,8 +31,6 @@ use crate::settings::Settings;
 
 /// How long a list, or anything else that is no answer, may take.
 const SHORTLY: Duration = Duration::from_secs(20);
-/// A model on this computer is read from the disk first, and thinks with whatever there is.
-const AT_HOME: Duration = Duration::from_secs(300);
 
 /// A developer's build can be pointed at a stand-in for all of them (`NOBI_MAKERS=http://127.0.0.1:…`, each below
 /// its own name: `…/openai/responses`); a build that people get can't, or whoever sets a variable gets the keys.
@@ -55,6 +53,15 @@ pub fn address(s: &Settings, who: Who) -> String {
         Who::OpenRouter => "https://openrouter.ai/api/v1".into(),
         Who::Ollama => "http://127.0.0.1:11434/api".into(),
         _ => s.mind_address.clone(),
+    }
+}
+
+/// How long somebody may say nothing.
+fn patience(here: bool) -> Duration {
+    if here {
+        AT_HOME
+    } else {
+        SILENCE
     }
 }
 
@@ -102,6 +109,8 @@ pub enum Trouble {
     Stopped,
     /// Nobody is there.
     Away,
+    /// Somebody is, and says nothing.
+    Slow,
     /// Somebody is there, but no AI that speaks the OpenAI way.
     Nowhere,
     /// There is no key for it.
@@ -145,6 +154,7 @@ impl Trouble {
                     name = name
                 )
             }
+            Trouble::Slow => heard::too_slow(patience(here)).into(),
             Trouble::Nowhere => pick("No AI answers at this address.", "Bu adreste bir yapay zekâ yok.").into(),
             Trouble::NoKey => say!("{name} needs a key.", "{name} için bir anahtar gerekiyor.", name = name),
             Trouble::Locked => pick(
@@ -203,7 +213,8 @@ impl Trouble {
     /// The same for `who`, with what helps: the page where the user sees to a key, an address or a model.
     pub fn sorry(&self, s: &Settings, who: Who) -> Sorry {
         let help = match self {
-            Trouble::Nowhere
+            Trouble::Slow
+            | Trouble::Nowhere
             | Trouble::NoKey
             | Trouble::Locked
             | Trouble::WrongKey
@@ -531,8 +542,7 @@ impl Maker {
             Who::Ollama => ollama_means,
             _ => a_server_means,
         };
-        let patience = if self.is_here() { AT_HOME } else { heard::SILENCE };
-        Ear { means, patience, loosely: matches!(self.who, Who::Own | Who::Ollama) }
+        Ear { means, patience: patience(self.is_here()), loosely: matches!(self.who, Who::Own | Who::Ollama) }
     }
 
     /// Asks, and tells of the answer as it comes. `chosen`: the user's model, "" for the first that suits.
@@ -557,7 +567,7 @@ impl Maker {
             let (path, body) = self.put(&model, &extras, what_you_are, &question);
             let ask = self.request(Method::POST, path)?.json(&body).send();
             let sent = tokio::time::timeout(ear.patience, unless_stopped(stopped, ask)).await;
-            let answer = sent.map_err(|_| Trouble::Away)?.ok_or(Trouble::Stopped)?.map_err(|err| self.away(&err))?;
+            let answer = sent.map_err(|_| Trouble::Slow)?.ok_or(Trouble::Stopped)?.map_err(|err| self.away(&err))?;
             if answer.status().is_success() {
                 break answer;
             }
@@ -587,6 +597,7 @@ impl Maker {
         }
         heard::read(answer, ear, stopped, MOST_SAID, told).await.map_err(|ended| match ended {
             Ended::Stopped => Trouble::Stopped,
+            Ended::Slow => Trouble::Slow,
             Ended::Cut => Trouble::Cut,
             Ended::Empty => Trouble::Nothing,
             Ended::Refused(words) => Trouble::Refused(words),
@@ -1265,8 +1276,14 @@ mod tests {
             sorry(&s, Trouble::Away, Who::OpenAi).text,
             "here, or out there"
         );
+        assert_ne!(
+            sorry(&s, Trouble::Slow, Who::Own).text,
+            sorry(&s, Trouble::Slow, Who::OpenAi).text,
+            "5 minutes, or 2"
+        );
         assert_eq!(sorry(&s, Trouble::Stopped, Who::OpenAi), Sorry::default(), "nothing to say");
         for helps in [
+            Trouble::Slow,
             Trouble::NoKey,
             Trouble::WrongKey,
             Trouble::Nowhere,
