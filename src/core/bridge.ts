@@ -8,6 +8,7 @@ import { defineMessages, type Lang } from "../i18n/core";
 import type { Settings, UserRule } from "./settings-model";
 import { asRecap } from "./recap";
 import type { CustomSounds } from "./sound";
+import type { Sayable } from "./listen";
 import type { SpeechVoice } from "./speech";
 
 export const IS_TAURI =
@@ -523,8 +524,12 @@ export const Bridge = {
   tryMascotSize: (place: "desktop" | "island", percent: number) => call<void>("try_mascot_size", { place, percent }),
   /** Sends the desktop mascot away: for so many minutes, until the "morning", until it is "called"; or "back". */
   buddyAway: (choice: "15" | "60" | "morning" | "called" | "back") => call<void>("buddy_away", { choice }),
-  /** Has the desktop mascot do what its menu offers: go behind the "edge" of the screen, come "home", take a "nap". */
-  buddyDo: (what: "edge" | "home" | "nap") => call<void>("buddy_do", { what }),
+  /**
+   * Has the desktop mascot do what its menu offers: go behind the "edge" of the
+   * screen, come "home", take a "nap". And what it is told: "hide" (until it is
+   * called), "come", do a "trick".
+   */
+  buddyDo: (what: "edge" | "home" | "nap" | "hide" | "come" | "trick") => call<void>("buddy_do", { what }),
 
   /**
    * The player that is playing (or paused). Read only while the music card is
@@ -737,6 +742,11 @@ export const Bridge = {
  * its own api (and mocks in the browser preview).
  */
 export const IslandBridge = {
+  /** Listens for a voice command (`listen` events), or, while it does, takes what was said as all of it. */
+  listenStart: () => call<void>("listen_start"),
+  /** Closes the microphone, and nothing is made of what it heard. */
+  listenDrop: () => call<void>("listen_drop"),
+  listenPhrases: () => call<Sayable[]>("listen_phrases"),
   /** Opens a file a session changed in the editor (or shows it in the file manager). */
   openChangedFile: (path: string) => invoke<boolean>("open_changed_file", { path }).catch(() => false),
   /**

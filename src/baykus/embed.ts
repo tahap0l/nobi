@@ -12,6 +12,8 @@ export interface EmbeddedMascot {
   setActivity(activity: Activity | null): void;
   /** Music plays: idle, it puts its headphones on. */
   setMusic(on: boolean): void;
+  /** While its mood is "listening": how loud the voice is, 0 to 1. */
+  loud(level: number): void;
   emote(emote: OwlEmote): void;
   wave(): void;
   poke(): void;
@@ -137,6 +139,10 @@ export function mountMascot(host: HTMLElement, theme: MascotTheme = "owl"): Embe
     setMusic(on) {
       engine.setMusic(on);
       refresh();
+    },
+    loud(level) {
+      engine.loud = level;
+      schedule();
     },
     emote(emote) {
       engine.triggerEmote(emote);

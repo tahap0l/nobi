@@ -50,7 +50,7 @@ test("the defaults are the owl's own colours", () => {
 test("words read on every surface, in both tones, with every mascot", () => {
   const words = [
     "--text", "--strong", "--text-2", "--muted", "--faint", "--accent",
-    "--red-ink", "--orange-ink", "--amber-ink", "--green-ink", "--blue-ink", "--violet-ink",
+    "--red-ink", "--orange-ink", "--amber-ink", "--green-ink", "--blue-ink", "--violet-ink", "--hear-ink",
   ];
   const veils = ["--sunk", "--raised"];
   for (const tone of TONES) {

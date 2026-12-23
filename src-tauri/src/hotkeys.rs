@@ -19,7 +19,7 @@ use tauri_plugin_global_shortcut::Shortcut;
 
 use crate::i18n::{pick, say};
 use crate::island::WINDOW_LABEL;
-use crate::settings::Hotkeys;
+use crate::settings::Settings;
 
 #[cfg(target_os = "linux")]
 mod x11;
@@ -51,9 +51,17 @@ fn pressed(app: &AppHandle, action: &'static str) {
     match action {
         "dnd" => crate::toggle_dnd(app),
         "mascot" => crate::presence::toggle(app),
+        "listen" => crate::listen::press(app),
         _ => {
             let _ = app.emit_to(WINDOW_LABEL, "hotkey", action);
         }
+    }
+}
+
+/// A shortcut was let go of: only the one that is spoken under cares.
+fn released(action: &'static str) {
+    if action == "listen" {
+        crate::listen::release();
     }
 }
 
@@ -70,9 +78,11 @@ fn taken(detail: Option<&str>) -> String {
     }
 }
 
-/// Replaces every registration with `hotkeys`; reports each one's fate.
-pub fn apply(app: &AppHandle, hotkeys: &Hotkeys) -> Vec<HotkeyStatus> {
+/// Replaces every registration with the ones in `s`; reports each one's fate.
+/// The one for voice commands is taken only while they are on.
+pub fn apply(app: &AppHandle, s: &Settings) -> Vec<HotkeyStatus> {
     backend::clear(app);
+    let (hotkeys, off) = (&s.hotkeys, String::new());
     let mut out = Vec::new();
     for (action, accel) in [
         ("toggle", &hotkeys.toggle),
@@ -82,6 +92,7 @@ pub fn apply(app: &AppHandle, hotkeys: &Hotkeys) -> Vec<HotkeyStatus> {
         ("assistant", &hotkeys.assistant),
         ("stop", &hotkeys.stop),
         ("mascot", &hotkeys.mascot),
+        ("listen", if s.listen { &hotkeys.listen } else { &off }),
     ] {
         let accel = accel.trim().to_string();
         if accel.is_empty() {
@@ -115,10 +126,9 @@ mod backend {
 
     pub fn add(app: &AppHandle, action: &'static str, shortcut: Shortcut) -> Result<(), String> {
         app.global_shortcut()
-            .on_shortcut(shortcut, move |app, _sc, ev| {
-                if ev.state == ShortcutState::Pressed {
-                    super::pressed(app, action);
-                }
+            .on_shortcut(shortcut, move |app, _sc, ev| match ev.state {
+                ShortcutState::Pressed => super::pressed(app, action),
+                ShortcutState::Released => super::released(action),
             })
             .map_err(|e| super::taken(Some(&e.to_string())))
     }
@@ -146,7 +156,9 @@ mod backend {
     pub fn add(app: &AppHandle, action: &'static str, shortcut: Shortcut) -> Result<(), String> {
         let grabber = GRABBER.get_or_init(|| {
             let app = app.clone();
-            Grabber::start(move |action| super::pressed(&app, action))
+            Grabber::start(
+                move |action, down| if down { super::pressed(&app, action) } else { super::released(action) },
+            )
         });
         let grabber = grabber.as_ref().map_err(|err| {
             say!(

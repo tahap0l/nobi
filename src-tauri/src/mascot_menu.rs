@@ -54,7 +54,11 @@ const SIZES: [u32; 4] = [75, 100, 140, 200];
 fn entries(s: &Settings, out: bool, astray: bool) -> Vec<Entry> {
     let item = |id: &str, text| Entry::Item(format!("{OURS}{id}"), text);
     let check = |id: &str, text, on| Entry::Check(format!("{OURS}{id}"), text, on);
-    let mut menu = vec![item("open", pick("Open Nobi", "Nobi'yi aç")), Entry::Line];
+    let mut menu = vec![item("open", pick("Open Nobi", "Nobi'yi aç"))];
+    if s.listen {
+        menu.push(item("listen", pick("Say a command…", "Sesli komut ver…")));
+    }
+    menu.push(Entry::Line);
     if out {
         menu.push(Entry::More(
             pick("Hide", "Gizle"),
@@ -151,6 +155,7 @@ pub fn chosen(app: &AppHandle, id: &str) -> bool {
         Some(("roam", roam)) => change(&|s| s.buddy_roam = roam.into()),
         _ => match what {
             "open" => buddy::buddy_open_island(app.clone()),
+            "listen" => crate::listen::tap(app),
             "back" => presence::call(app),
             "needed" => {
                 change(&|s| s.buddy_when = if s.buddy_when == "needed" { "always" } else { "needed" }.into());
@@ -371,6 +376,8 @@ mod tests {
         assert_eq!(has(&out, "do:edge"), Some(Some(false)));
         assert_eq!(has(&out, "do:home"), None, "it is where it lives");
         assert_eq!(has(&out, "back"), None);
+        assert_eq!(has(&out, "listen"), None, "nobody has asked it to listen");
+        assert_eq!(has(&entries(&Settings { listen: true, ..s.clone() }, true, false), "listen"), Some(None));
         assert_eq!(has(&entries(&s, true, true), "do:home"), Some(None), "it has strolled off");
 
         let hidden = Settings { buddy_edge: "left".into(), ..s.clone() };

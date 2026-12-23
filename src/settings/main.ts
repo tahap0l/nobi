@@ -44,6 +44,7 @@ import { kisayollarTab } from "./tabs/kisayollar";
 import { kurallarTab, loadGrants } from "./tabs/kurallar";
 import { maskotTab } from "./tabs/maskot";
 import { promptsTab } from "./tabs/prompts";
+import { followListening, sesliTab } from "./tabs/sesli";
 import { dress } from "../ui/tone";
 import { closeTopLayer, focusables, hasLayers, installKeyboardTraps, notice, toast, toggle } from "./ui";
 import { openWizard, wizardOpen } from "./wizard";
@@ -61,6 +62,7 @@ const TABS: Record<TabId, Tab> = {
   gecmis: gecmisTab,
   bildirimler: bildirimlerTab,
   kisayollar: kisayollarTab,
+  sesli: sesliTab,
   hakkinda: hakkindaTab,
 };
 
@@ -956,6 +958,7 @@ async function start() {
   void api.onEvent<null>("undo-changed", () => void loadDeletes());
   void api.onEvent<null>("grants-changed", () => void loadGrants());
   void api.onEvent<boolean>("paused", watchChanged);
+  void followListening();
   void api.onEvent<null>("phone-changed", () => void loadPhone());
   void followUpdate();
   // Rust sends a plain id whenever the (already created, hidden) window is opened

@@ -78,6 +78,8 @@
   --green-ink: #93e9bf;
   --blue-ink: #a6cdff;
   --violet-ink: #cfc2ff;
+  /* The microphone is open: a colour nothing else has. */
+  --hear-ink: #8fe9e1;
 
   /* What the levels' own tints are mixed from: rgba(var(--…-rgb), a). */
   --low-rgb: 62, 213, 152;
@@ -87,6 +89,7 @@
   --critical-rgb: 255, 91, 77;
   --blue-rgb: 106, 174, 255;
   --violet-rgb: 179, 155, 255;
+  --hear-rgb: 79, 214, 204;
 
   /* How much of the beam is seen, and how dark a shadow the island throws. */
   --beam: 1;
@@ -143,6 +146,7 @@
   --green-ink: #0a6b43;
   --blue-ink: #1656b8;
   --violet-ink: #5836c0;
+  --hear-ink: #06625d;
 
   --low-rgb: 15, 157, 99;
   --medium-rgb: 226, 140, 10;
@@ -151,6 +155,7 @@
   --critical-rgb: 224, 48, 34;
   --blue-rgb: 38, 116, 230;
   --violet-rgb: 112, 80, 224;
+  --hear-rgb: 8, 150, 142;
 
   --beam: 0.62;
   --drop: 0.24;

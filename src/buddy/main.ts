@@ -342,8 +342,15 @@ function dropped() {
   });
 }
 
-/** Chosen in its menu: a nap (or the end of one), behind the edge, or home. */
+/** Chosen in its menu, or said to it: a nap (or the end of one), behind the edge, home, or its trick. */
 function told(what: string) {
+  if (what === "trick") {
+    halt();
+    islandMood = "idle";
+    stir(true);
+    owl.play("own");
+    return;
+  }
   if (what === "nap") {
     napping = !napping && !asleep;
     if (napping) doze();
@@ -796,6 +803,11 @@ async function main() {
   }
   await onEvent<Settings>("settings-changed", applySettings);
   await onEvent<OwlMood>("buddy-mood", islandSays);
+  // A voice command is being said, and this loudly.
+  await onEvent<number>("buddy-loud", (level) => {
+    owl.loud = level;
+    wake();
+  });
   await onEvent<boolean>("buddy-cut", (on) => {
     cuts = on;
     outline = null;

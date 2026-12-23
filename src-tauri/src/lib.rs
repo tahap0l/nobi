@@ -24,6 +24,7 @@ mod jump;
 mod keeper;
 mod later;
 mod launch;
+mod listen;
 mod log;
 #[cfg(target_os = "macos")]
 mod mac_fullscreen;
@@ -301,8 +302,8 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
             let _ = win.set_title(pick("Nobi — Settings", "Nobi — Ayarlar"));
         }
     }
-    if prev.hotkeys != next.hotkeys || prev.language != next.language {
-        let status = hotkeys::apply(app, &next.hotkeys);
+    if prev.hotkeys != next.hotkeys || prev.listen != next.listen || prev.language != next.language {
+        let status = hotkeys::apply(app, &next);
         *shared.hotkeys.lock().unwrap() = status;
     }
     if prev.undo_days != next.undo_days {
@@ -778,6 +779,7 @@ fn open_location(what: String) -> bool {
         "site" => return sys::open_url(SITE),
         "guide" => return sys::open_url(guide(is_tr())),
         "source" => return sys::open_url(SOURCE),
+        "microphone" => return sys::microphone_settings(),
         // Where a wrong translation is put right.
         "issues" => return sys::open_url(&format!("{SOURCE}/issues")),
         _ => {}
@@ -1735,6 +1737,13 @@ pub fn run() {
             sounds::custom_sounds,
             speech::speech_voices,
             speech::speech_say,
+            listen::listen_phrases,
+            listen::listen_standing,
+            listen::listen_fetch,
+            listen::listen_fetch_stop,
+            listen::listen_forget,
+            listen::listen_start,
+            listen::listen_drop,
             quit_app,
             hooks_status,
             hooks_preview,
@@ -1856,7 +1865,7 @@ pub fn run() {
             gate.set_active(true);
             island::spawn_cursor_poll(handle.clone(), gate.clone());
 
-            *handle.state::<Shared>().hotkeys.lock().unwrap() = hotkeys::apply(&handle, &loaded.hotkeys);
+            *handle.state::<Shared>().hotkeys.lock().unwrap() = hotkeys::apply(&handle, &loaded);
             // A copy of a few megabytes: the windows don't wait for it.
             let relay = handle.clone();
             std::thread::spawn(move || hooks::ensure_hook_exe(&relay));
@@ -2015,6 +2024,9 @@ mod tests {
             "boot" => ALL,
             "quiet_state" | "notify" | "custom_sounds" => ISLAND_AND_SETTINGS,
             "speech_voices" | "speech_say" => ISLAND_AND_SETTINGS,
+            "listen_phrases" | "listen_start" | "listen_drop" => ISLAND_AND_SETTINGS,
+            "listen_standing" | "listen_fetch" | "listen_fetch_stop" | "listen_forget" => SETTINGS,
+            "buddy_do" => ISLAND_AND_SETTINGS,
             "update_install" | "update_open" | "update_state" => ISLAND_AND_SETTINGS,
             "undo_restore" => ISLAND_AND_SETTINGS,
             "set_dnd"
@@ -2070,7 +2082,6 @@ mod tests {
             | "settings_visible"
             | "buddy_reset_position"
             | "buddy_away"
-            | "buddy_do"
             | "try_mascot_size"
             | "watch_paused"
             | "watch_pause"

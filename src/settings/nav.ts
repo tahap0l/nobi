@@ -9,6 +9,7 @@ export type TabId =
   | "genel"
   | "maskot"
   | "ada"
+  | "sesli"
   | "claude"
   | "chatgpt"
   | "ajanlar"
@@ -22,7 +23,7 @@ export type TabId =
 
 /** The side menu, top to bottom; a space between one group and the next. */
 export const TAB_GROUPS: readonly (readonly TabId[])[] = [
-  ["genel", "maskot", "ada"],
+  ["genel", "maskot", "ada", "sesli"],
   ["claude", "chatgpt", "ajanlar", "prompts"],
   ["guvenlik", "kurallar", "gecmis"],
   ["bildirimler", "kisayollar", "hakkinda"],

@@ -30,12 +30,13 @@ import { clear, h, icon, refocus } from "./dom";
 import { reveal as appendRevealed } from "./island-reveal";
 import { accelText } from "./keys";
 import { LEVEL_LABEL, levelWord } from "./labels";
-import { SPARK_ICON, buildAssistant } from "./assistant";
+import { MIC_ICON, SPARK_ICON, buildAssistant } from "./assistant";
 import { changeList, diffView, limitChip, limitSummary, usageView } from "./interactive";
 import { planView } from "./plan";
 import { questionForm, type QuestionForm } from "./questions";
 import { findingMarks, prettyJson, type Shown } from "./target-box";
 import { alertLine, buildAlerts } from "./alerts";
+import { buildListen, hearingLine } from "./listen-view";
 import { agentName, buildTell, canStopNow } from "./tell";
 import { turnLine, turnParts } from "./turn-line";
 import { buildWidgets, compactWidgetSummary } from "./widgets";
@@ -86,6 +87,10 @@ export interface ViewActions {
   openAssistant(): void;
   /** The assistant, set to start a new Claude Code session (in `folder` when given). */
   newSession(folder?: string): void;
+  /** Listens for a voice command; while it does, that was all there is to say. */
+  listen(): void;
+  /** Never mind: the microphone is closed. */
+  dropListening(): void;
   /** Hold a mood on the mascot while the assistant works; null lets go. */
   assistantMood(m: OwlMood | null): void;
   react(e: OwlEmote): void;
@@ -229,6 +234,7 @@ function buildHeader(actions: ViewActions): ViewHost {
     { class: "icon-btn hdr-assistant", title: t("hdr.assistant"), onclick: () => actions.openAssistant() },
     icon(SPARK_ICON),
   );
+  const micBtn = h("button", { class: "icon-btn hdr-mic", title: t("vo.button"), "aria-label": t("vo.button"), onclick: () => actions.listen() }, icon(MIC_ICON));
   // While a request waits, ✕ becomes "Later": it folds the card away, and the
   // request keeps waiting.
   const closeBtn = h(
@@ -261,6 +267,7 @@ function buildHeader(actions: ViewActions): ViewHost {
     status,
     h("span", { class: "grow" }),
     upd,
+    micBtn,
     assistantBtn,
     dndBtn,
     pauseBtn,
@@ -283,10 +290,14 @@ function buildHeader(actions: ViewActions): ViewHost {
       // own refusals, nor over the greeting.
       const f = State.flash;
       const flash = f && f.until > Date.now() && State.view !== "approval" && State.view !== "greeting" ? f : null;
-      const said = flash ? `${flash.until}|${flash.tone}|${flash.text}` : "";
+      // The microphone is open: said here wherever the view does not say it itself.
+      const hearing = State.view === "listen" ? null : State.hearing;
+      const heard = hearing ? hearingLine(hearing) : "";
+      const said = hearing ? `${hearing.phase}|${hearing.tone}|${heard}` : flash ? `${flash.until}|${flash.tone}|${flash.text}` : "";
       const u = Update.state();
       const chip = updateChip(u, State.view === "approval" || State.view === "greeting");
-      const next = `${n}|${waiting}|${State.paused}|${quiet}|${limit}|${said}|${chip ? JSON.stringify(u) : ""}`;
+      const mic = `${State.settings.listen}|${State.hearing?.phase === "listening"}`;
+      const next = `${n}|${waiting}|${State.paused}|${quiet}|${limit}|${said}|${mic}|${chip ? JSON.stringify(u) : ""}`;
       if (next === key) return;
       key = next;
       upd.hidden = !chip;
@@ -308,11 +319,15 @@ function buildHeader(actions: ViewActions): ViewHost {
       if (limit) parts.push(limit);
       if (State.paused) parts.push(t("hdr.paused"));
       if (quiet) parts.push(t("hdr.quiet", { why: quietLabel(quiet) }));
-      status.textContent = flash ? flash.text : parts.join(" · ");
-      status.title = flash ? flash.text : "";
-      if (flash) status.dataset.tone = flash.tone;
+      const line = heard || flash?.text || "";
+      const tone = hearing ? (hearing.phase === "done" ? hearing.tone : "hear") : flash?.tone;
+      status.textContent = line || parts.join(" · ");
+      status.title = line;
+      if (tone) status.dataset.tone = tone;
       else delete status.dataset.tone;
-      status.classList.toggle("warn", !flash && waiting > 0);
+      status.classList.toggle("warn", !line && waiting > 0);
+      micBtn.hidden = !State.settings.listen;
+      micBtn.classList.toggle("live", State.hearing?.phase === "listening");
       dndBtn.classList.toggle("on", State.settings.dnd);
       dndBtn.title = State.settings.dnd ? t("hdr.dndOn") : t("hdr.dnd");
       clear(pauseBtn);
@@ -2644,6 +2659,7 @@ export function buildViews(actions: ViewActions): { header: ViewHost; views: Map
       ["session", buildSession(actions)],
       ["empty", buildEmpty(actions)],
       ["recap", buildRecap(actions)],
+      ["listen", buildListen(actions)],
       ["approval", buildApproval(actions)],
       [
         "assistant",

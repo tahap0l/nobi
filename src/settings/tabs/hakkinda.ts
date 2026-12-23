@@ -227,6 +227,7 @@ function connections(): HTMLElement {
     { class: "net-list" },
     row("prompts", "about.net.ask", "about.net.ask.where", "about.net.ask.what", null),
     row("download", "about.net.update", "about.net.update.where", "about.net.update.what", s.updateNotify || null),
+    row("mic", "about.net.listen", "about.net.listen.where", "about.net.listen.what", null),
     row("globe", "about.net.weather", "about.net.weather.where", "about.net.weather.what", !!s.islandWeatherCity),
     row("guvenlik", "about.net.package", "about.net.package.where", "about.net.package.what", s.packageCheck),
     row("bildirimler", "about.net.phone", "about.net.phone.where", "about.net.phone.what", s.phoneApprovals),

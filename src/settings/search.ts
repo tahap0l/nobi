@@ -31,7 +31,7 @@ const SOUND_ROWS: readonly IndexRow[] = (
   ["approval", "danger", "finish", "error", "focus", "reminder", "hoot", "allow", "deny", "peek", "open", "close", "blip", "tick", "poke", "dizzy"] as const
 ).map((n) => ({ label: `snd.${n}`, hint: `snd.${n}Desc` }) as IndexRow);
 
-const HOTKEY_ROWS: readonly IndexRow[] = (["toggle", "assistant", "deny", "allow", "stop", "dnd", "mascot"] as const).map(
+const HOTKEY_ROWS: readonly IndexRow[] = (["toggle", "assistant", "deny", "allow", "stop", "dnd", "mascot", "listen"] as const).map(
   (n) => ({ label: `hk.${n}`, hint: `hk.${n}Desc` }) as IndexRow,
 );
 
@@ -113,6 +113,20 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
     ],
   },
   { tab: "ada", title: "genel.sessions", rows: [{ label: "genel.stale", hint: "genel.staleHint" }] },
+
+  // Voice commands
+  {
+    tab: "sesli",
+    title: "listen.card",
+    desc: "listen.cardDesc",
+    rows: [
+      { label: "listen.on", hint: "listen.onHint" },
+      { label: "listen.key", hint: "listen.keyHint" },
+      { label: "listen.lang" },
+      { label: "listen.forget" },
+    ],
+  },
+  { tab: "sesli", title: "listen.say", desc: "listen.sayDesc" },
 
   // Claude Code
   { tab: "claude", title: "claude.connection", desc: "claude.connectionDesc" },

@@ -20,6 +20,7 @@ import { h, watchScale } from "../ui/dom";
 import { paintRecap, pngBase64 } from "../ui/recap-image";
 import { dress } from "../ui/tone";
 import { canStopNow } from "../ui/tell";
+import { Listening } from "./listening";
 import { buildCompact, buildViews, canStop, drawMinis, type ViewActions, type ViewHost } from "../ui/views";
 import { IslandStateMachine } from "./fsm";
 import { expectResult, unexpectResult } from "./hooks";
@@ -44,6 +45,8 @@ const AFTER_GREETING_MS = 5_000;
 const RELEASE_BLUR_MS = 400;
 /** Opened to show its mascot's size, the island folds again this long after the last change. */
 const SIZE_SHOWN_MS = 2_600;
+/** How long the mascot minds nothing else while it shows off: the longest trick, and a breath. */
+const PLAY_MS = 6_200;
 /** Answered requests whose timeline line can still be corrected. */
 const ANSWERED_KEPT = 40;
 
@@ -151,6 +154,10 @@ export class Island {
   private settleQueued = false;
   /** Opened to show its mascot's size: until this timer folds it again. */
   private sizeTimer: number | null = null;
+  /** Voice commands. */
+  readonly listening = new Listening(this);
+  /** The mascot shows off, whatever is going on: until this timer. */
+  private playTimer: number | null = null;
 
   constructor(root: HTMLElement) {
     this.root = root;
@@ -282,10 +289,9 @@ export class Island {
         if (s) s.circle = null;
         State.notify();
       },
-      openSettings: (tab) => {
-        this.yieldToSettings();
-        void Bridge.openSettingsWindow(tab);
-      },
+      openSettings: (tab) => this.openSettings(tab),
+      listen: () => this.listening.ask(),
+      dropListening: () => this.listening.drop(),
       collapse: () => this.collapse(),
       foldApproval: () => this.foldApproval(),
       togglePause: () => this.togglePause(),
@@ -540,6 +546,8 @@ export class Island {
   }
 
   collapse() {
+    // Closed while it listens: never mind, then.
+    if (State.hearing) this.listening.drop();
     // A waiting request keeps the island open; closing would hide the card while
     // Claude Code waits on it. Hand it to the terminal instead if that is meant.
     if (State.approvals.length) return;
@@ -575,6 +583,11 @@ export class Island {
     this.fsm.reveal();
   }
 
+  openSettings(tab?: string) {
+    this.yieldToSettings();
+    void Bridge.openSettingsWindow(tab);
+  }
+
   /** Another Nobi window needs the top of the screen; a waiting card stays. */
   yieldToSettings() {
     if (State.approvals.length || State.mode !== "expanded") return;
@@ -606,6 +619,8 @@ export class Island {
    * is waiting — unless the user asked for it (`explicit`: a shortcut).
    */
   showApprovals(explicit = false) {
+    // What a voice command came to makes way; one being said goes on, and the card's header says so.
+    if (State.hearing?.phase === "done") this.listening.forget();
     this.fsm.pinned = true;
     // The assistant comes back after the card only if it was in use when the
     // card came: it had the keyboard and the island the focus. If the user had
@@ -787,8 +802,8 @@ export class Island {
     });
   }
 
-  /** Stops a session's agent, or with null every one that works. */
-  stop(id: string | null) {
+  /** Stops a session's agent, or with null every one that works. `told`: who asked says so. */
+  stop(id: string | null, told = false) {
     void IslandBridge.sessionStop(id).then((stopping) => {
       const names: string[] = [];
       for (const { session, unread } of stopping ?? []) {
@@ -804,9 +819,60 @@ export class Island {
       if (stopping?.length) Sound.play("deny");
       else this.flash(t(id ? "stop.cannot" : "stop.none"), "warn");
       // From the tray or a shortcut nothing else would say so.
-      if (!id && names.length) this.flash(t("fl.stopping", { names: names.join(", ") }), "info");
+      if (!id && !told && names.length) this.flash(t("fl.stopping", { names: names.join(", ") }), "info");
       State.notify();
     });
+  }
+
+  // ── For voice commands (listening.ts) ───────────────────────────────────────
+
+  /** The island stays open while it listens and says what came of it. */
+  awaits(on: boolean) {
+    this.fsm.pinned = on || this.keyboardOn || State.approvals.length > 0;
+    if (!this.fsm.pinned && this.fsm.state === "home" && !this.wasInIsland) this.fsm.mouseLeft();
+  }
+
+  /** The pointer is on the island. */
+  get isUnderPointer(): boolean {
+    return this.wasInIsland;
+  }
+
+  get hasKeyboard(): boolean {
+    return this.keyboardOn;
+  }
+
+  /** The mascot does the trick only its kind does. For how long it minds nothing else, in milliseconds. */
+  trick(): number {
+    if (this.playTimer != null) window.clearTimeout(this.playTimer);
+    this.playTimer = window.setTimeout(() => {
+      this.playTimer = null;
+      this.dirty = true;
+      this.ensureRunning();
+    }, PLAY_MS);
+    this.lastMood = "idle";
+    this.owl.setMood("idle");
+    this.owl.play("own");
+    this.dirty = true;
+    this.ensureRunning();
+    return PLAY_MS;
+  }
+
+  /** A session's message box, with the keyboard in it; where the system can take dictation, it does. */
+  writeTo(id: string) {
+    this.showSession(id);
+    window.setTimeout(() => {
+      const box = State.view === "session" ? this.views.get("session")?.el.querySelector<HTMLElement>(".tell-box") : null;
+      if (!box?.offsetParent) return;
+      this.typing = true;
+      this.typingField = box;
+      this.fsm.pinned = true;
+      this.syncKeyboard();
+      window.setTimeout(() => {
+        box.focus();
+        // On Linux there is none: the box is there to type in.
+        Bridge.assistantDictate().catch(() => {});
+      }, 60);
+    }, 80);
   }
 
   /** A text that gives agents orders is fine, as the user says: for every session that read it. */
@@ -1649,6 +1715,9 @@ export class Island {
 
   /** The mood to show: the island's, unless it is calm and the user is writing. */
   private get moodNow(): OwlMood {
+    if (this.playTimer != null) return "idle";
+    const hears = State.hearing?.phase;
+    if (hears === "listening" || hears === "thinking") return hears;
     if (this.moodOverride) return this.moodOverride;
     const mood = State.mood;
     const calm = mood === "idle" || mood === "sleeping" || mood === "finished" || mood === "thinking" || mood === "working";
@@ -1699,6 +1768,8 @@ export class Island {
     const rect = this.islandRect();
     this.owl.lookX = Math.tanh((State.mouse.x - (rect.x + this.owlX.value)) / 260);
     this.owl.lookY = -Math.tanh((State.mouse.y - (rect.y + this.owlY.value)) / 200);
+    const levels = State.hearing?.levels ?? [];
+    this.owl.loud = levels[levels.length - 1] ?? 0;
     this.owl.update(dt);
     this.owl.setSkin(State.settings.mascotTheme);
     safely(this.owlCanvas, () => {
@@ -1760,6 +1831,8 @@ export class Island {
         return "work";
       case "thinking":
         return "think";
+      case "listening":
+        return "hear";
       case "finished":
         return "low";
       default:

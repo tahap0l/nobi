@@ -19,6 +19,7 @@ const RING: Record<OwlMood, string> = {
   error: "#F4505E",
   finished: "#34D399",
   dizzy: "#A78BFA",
+  listening: "#4FD6CC",
 };
 
 /** Ring pulse rate (rad/s) for moods that ask for attention; 0 = steady. */
@@ -33,6 +34,7 @@ const PULSE: Record<OwlMood, number> = {
   error: 0,
   finished: 0,
   dizzy: 0,
+  listening: 3.2,
 };
 
 export function drawOwlMini(

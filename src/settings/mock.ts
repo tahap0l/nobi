@@ -40,9 +40,13 @@
 // ?ioError=1: exporting or clearing the history and exporting or importing the
 // settings fail with the system's own words, as a file that can't be written
 // or read does.
+// ?voice=none|failed: the model for voice commands isn't here (failed: it couldn't be
+// fetched); ?heard=<a command>|unsure|unknown|nothing|refused|noMicrophone…: what comes
+// of trying one.
 // In the console: __mockStale() makes the next hook write fail as a stale preview;
 // __mockRemoveHooks() removes every hook connection behind the window's back.
 
+import PHRASES from "../../ears/phrases.json";
 import type {
   AuditFilter,
   AuditStats,
@@ -58,6 +62,7 @@ import type {
   RiskLevel,
   UpdateState,
 } from "../core/bridge";
+import { COMMANDS, type ListenFault, type ListenNews, type VoiceCommand } from "../core/listen";
 import {
   ALL_EVENTS,
   DEFAULT_SETTINGS,
@@ -68,7 +73,7 @@ import {
   type Settings,
   type UserRule,
 } from "../core/settings-model";
-import { browserLang, getPlatform, isLang, type Lang } from "../i18n/core";
+import { browserLang, getLang, getPlatform, isLang, type Lang } from "../i18n/core";
 import { ofRust, readRustTexts } from "../i18n/of-rust";
 // The preview shows the version being built, so screenshots never carry a stale one.
 import { version } from "../../package.json";
@@ -79,6 +84,7 @@ import type {
   HistoryEntry,
   HookPreview,
   HookStatus,
+  ListenStanding,
   StatusLineOwner,
   RuleSuggestion,
   SessionGrant,
@@ -2000,7 +2006,7 @@ export async function createMockApi(): Promise<Api> {
       { path: P.nobi, mode: "trusted", note: U(["Kendi projem", "My own project"]) },
       { path: P.infra, mode: "strict", note: U(["Üretim betikleri", "Production scripts"]) },
     ],
-    hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "Ctrl+Alt+M", assistant: "Ctrl+Alt+Space", stop: "", mascot: "" },
+    hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "Ctrl+Alt+M", assistant: "Ctrl+Alt+Space", stop: "", mascot: "", listen: "Ctrl+Alt+V" },
     disabledCategories: ["network", "file_delete"],
   });
   let history = makeHistory(settings, lang0);
@@ -2144,8 +2150,69 @@ export async function createMockApi(): Promise<Api> {
           },
         ];
 
+  const voiceIs = q.get("voice") ?? "here";
+  const ears: ListenStanding = { ready: voiceIs === "here", percent: null, failed: voiceIs === "failed" ? "unreachable" : null, megabytes: 80 };
+  settings.listen = voiceIs === "here";
+  let fetching: number | undefined;
+  let hearing: number | undefined;
+  const said = () => {
+    const all = PHRASES as Record<string, Record<VoiceCommand, string[]>>;
+    return all[settings.listenLang || getLang()] ?? all.en;
+  };
+  const listenNews = (news: ListenNews) => emit("listen-trial", news);
+  const comes = () => {
+    window.clearInterval(hearing);
+    hearing = undefined;
+    listenNews({ state: "thinking" });
+    const heard = q.get("heard") ?? "status";
+    const offer = (command: VoiceCommand) => ({ command, label: said()[command][0] });
+    window.setTimeout(() => {
+      if (heard === "unsure") listenNews({ state: "unsure", offers: [offer("stop"), offer("pause"), offer("resume")] });
+      else if (heard === "unknown" || heard === "nothing") listenNews({ state: heard });
+      else if (heard in said()) listenNews({ state: "heard", offer: offer(heard as VoiceCommand) });
+      else listenNews({ state: "failed", why: heard as ListenFault });
+    }, 600);
+  };
+
   const api: Api = {
     mock: true,
+    listenStanding: async () => clone(ears),
+    listenPhrases: async () => COMMANDS.map((command) => ({ command, phrases: said()[command] })),
+    listenFetch: async () => {
+      Object.assign(ears, { percent: 0, failed: null });
+      fetching = window.setInterval(() => {
+        ears.percent = (ears.percent ?? 0) + 3;
+        if (ears.percent >= 100) {
+          window.clearInterval(fetching);
+          Object.assign(ears, { ready: true, percent: null });
+        }
+        emit("listen-standing", clone(ears));
+      }, 90);
+      emit("listen-standing", clone(ears));
+    },
+    listenFetchStop: async () => {
+      window.clearInterval(fetching);
+      ears.percent = null;
+      emit("listen-standing", clone(ears));
+    },
+    listenForget: async () => {
+      ears.ready = false;
+      emit("listen-standing", clone(ears));
+    },
+    listenStart: async () => {
+      if (hearing) return comes();
+      let i = 0;
+      hearing = window.setInterval(() => {
+        i += 1;
+        listenNews({ state: "listening", held: false, level: Math.max(0, Math.sin(i * 0.55)) * (0.55 + 0.45 * Math.sin(i * 1.9)) });
+        if (i > (q.has("heard") ? 24 : 1e9)) comes();
+      }, 60);
+    },
+    listenDrop: async () => {
+      window.clearInterval(hearing);
+      hearing = undefined;
+      listenNews({ state: "dropped" });
+    },
     undoList: async () => {
       await delay(30);
       return clone(deletes);

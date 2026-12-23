@@ -34,7 +34,9 @@ export type OwlMood =
   | "error"
   | "finished"
   | "sleeping"
-  | "dizzy";
+  | "dizzy"
+  /** The microphone is open for a command of the user's: a wing behind the ear. */
+  | "listening";
 
 /**
  * One-shot reactions. `approve` and `deny` are what a person's decision on a
@@ -56,6 +58,7 @@ const LIGHT: Record<OwlMood, readonly [color: string, a: number, tint?: number]>
   finished: ["#4BE39C", 0.75, 0.66],
   sleeping: ["#9FB0FF", 0.3],
   dizzy: ["#B39BFF", 0.6],
+  listening: ["#4FD6CC", 0.75, 0.6],
 };
 
 /** Parse "#rgb", "#rrggbb" or "#rrggbbaa" (the "#" is optional). Invalid input yields black. */
@@ -247,7 +250,7 @@ function overlayPose(o: Partial<Record<Param, number>>): Float32Array {
 
 const MOODS: readonly OwlMood[] = [
   "idle", "working", "thinking", "approval", "danger",
-  "question", "error", "finished", "sleeping", "dizzy",
+  "question", "error", "finished", "sleeping", "dizzy", "listening",
 ];
 const M_WORK = 1;
 const M_THINK = 2;
@@ -258,6 +261,7 @@ const M_ERROR = 6;
 const M_FINISHED = 7;
 const M_SLEEP = 8;
 const M_DIZZY = 9;
+const M_LISTEN = 10;
 
 const MOOD_POSE: Record<OwlMood, Float32Array> = {
   idle: fullPose({}),
@@ -273,6 +277,7 @@ const MOOD_POSE: Record<OwlMood, Float32Array> = {
   finished: fullPose({ happy: 1, tuft: 0.45 }),
   sleeping: fullPose({ open: 0, tuft: -0.35, nod: 4.5, tilt: 0.07 }),
   dizzy: fullPose({ spiral: 1, tuft: -0.25 }),
+  listening: fullPose({ eye: 1.1, pupil: 1.12, tuft: 0.85, tilt: 0.2, wingR: 0.84, gazeX: 0.2, gazeY: 0.15 }),
 };
 
 interface EmoteDef {
@@ -421,6 +426,9 @@ export class OwlEngine {
   private readonly propW = new Spring(0, 0.32, 0.72);
   /** Headphones on while music plays. */
   private music = false;
+  /** While it is `listening`: how loud the voice is, 0 to 1, and how much of that has reached its ears. */
+  loud = 0;
+  private heard = 0;
   private readonly musicW = new Spring(0, 0.4, 0.7);
   /** Seconds into the yawn before it falls asleep, −1 otherwise. */
   private yawnT = -1;
@@ -573,6 +581,7 @@ export class OwlEngine {
         this.kick(this.squash, -3.5);
         break;
       case "question":
+      case "listening":
         this.kick(this.squash, -2);
         break;
       case "error":
@@ -851,6 +860,13 @@ export class OwlEngine {
     }
     if (this.pokeT >= 0) tg[P.open] *= 1 - 0.75 * bump(this.pokeT, 0, POKE_DUR);
     if (!still) tg[P.tuft] += 0.12 * this.moodW[M_APPROVAL] * (0.5 - 0.5 * Math.cos((TAU * t) / 1.3));
+    // Every word it hears goes through its ears and its head.
+    this.heard += ((this.mood === "listening" ? clamp(this.loud, 0, 1) : 0) - this.heard) * (1 - Math.exp(-dt * 16));
+    if (!still && this.heard > 0.001) {
+      tg[P.tuft] += 0.45 * this.heard;
+      tg[P.eye] += 0.05 * this.heard;
+      tg[P.nod] += 1.6 * this.heard;
+    }
     // Wings: a cheer flutters around the raised pose, a finish lifts them once.
     // Both go through the wing springs, so each stroke eases and the last one
     // settles instead of stopping dead, and a new cheer never snaps them down.
@@ -1840,6 +1856,20 @@ export class OwlEngine {
         ctx.beginPath();
         ctx.arc(31 + i * 6.5, -46 - i * 6 - (k - 1) * 3, rr, 0, TAU);
         ctx.fill();
+      }
+    }
+
+    // Listening: the voice comes in from the side of the raised wing, louder with more of it.
+    const hw = W[M_LISTEN];
+    if (hw > 0.02) {
+      ctx.strokeStyle = FX.sound;
+      ctx.lineWidth = lw * 1.2;
+      for (let i = 0; i < 3; i++) {
+        const on = still ? 0.5 : clamp(this.heard * 3.4 - i * 0.8, 0, 1);
+        ctx.globalAlpha = hw * (0.28 + 0.72 * on);
+        ctx.beginPath();
+        ctx.arc(37, -22, (13 + i * 6) * k, -0.62, 0.5);
+        ctx.stroke();
       }
     }
 

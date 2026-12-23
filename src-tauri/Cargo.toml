@@ -14,6 +14,8 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+# Voice commands (listen.rs): the microphone, and the model that understands them.
+nobi-ears = { path = "../ears" }
 base64 = "0.23"
 # macos-private-api: the island window is transparent on macOS too. A no-op elsewhere.
 tauri = { version = "2", features = ["tray-icon", "macos-private-api"] }

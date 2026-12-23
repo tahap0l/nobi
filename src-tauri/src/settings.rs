@@ -120,6 +120,8 @@ pub struct Hotkeys {
     pub stop: String,
     /// Send the desktop mascot away, or call it back.
     pub mascot: String,
+    /// Say a command: held or tapped (`listen`). Taken only while `listen` is on.
+    pub listen: String,
 }
 
 impl Default for Hotkeys {
@@ -133,6 +135,7 @@ impl Default for Hotkeys {
             assistant: "Ctrl+Alt+Space".into(),
             stop: String::new(),
             mascot: String::new(),
+            listen: "Ctrl+Alt+V".into(),
         }
     }
 }
@@ -298,6 +301,10 @@ pub struct Settings {
     pub speak: bool,
     /// The voice it speaks with, by the engine's name for it; "" = the first that speaks the language.
     pub speak_voice: String,
+    /// Commands can be said (`listen.rs`): its shortcut, and a microphone on the island.
+    pub listen: bool,
+    /// The language they are said in; "" = the one Nobi speaks.
+    pub listen_lang: String,
     pub toast_enabled: bool,
     /// Which moments raise a desktop notification: approval, finished, error, waiting.
     pub toast_events: Vec<String>,
@@ -393,6 +400,8 @@ impl Default for Settings {
             mascot_voice: true,
             speak: false,
             speak_voice: String::new(),
+            listen: false,
+            listen_lang: String::new(),
             toast_enabled: true,
             toast_events: vec!["approval".into(), "error".into(), "waiting".into()],
             toast_only_when_hidden: true,
