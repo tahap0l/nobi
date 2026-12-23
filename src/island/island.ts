@@ -10,6 +10,7 @@ import { Stroke } from "../baykus/stroke";
 import { Agenda } from "../core/agenda";
 import { Spring, Tracked, clamp } from "../core/anim";
 import { Bridge, IS_TAURI, IslandBridge, onEvent, type Anchor, type DecisionOptions, type InteractiveResponse } from "../core/bridge";
+import type { LiveNews } from "../core/live";
 import { watchScale } from "../core/page-scale";
 import { markNewsSeen, newsDue, seenNews } from "../core/news";
 import { Wardrobe, wornNow } from "../core/outfit";
@@ -773,7 +774,9 @@ export class Island {
   /** Something goes on, waits, or came of a turn: the pill has a reason to be there. */
   private get worthShowing(): boolean {
     const now = Date.now();
-    if (State.approvals.length || State.hearing || State.tick || (State.flash && State.flash.until > now) || State.music) return true;
+    // Music keeps it out, but doesn't fetch it: it may play all day.
+    const music = State.music && State.mode !== "hidden";
+    if (State.approvals.length || State.hearing || State.talk || State.tick || (State.flash && State.flash.until > now) || music) return true;
     if (!State.isQuiet && Agenda.waiting().length) return true;
     return State.sessions.some((s) => s.fresh || (s.state !== "idle" && s.state !== "finished" && s.state !== "error" && !isStale(s, now)));
   }
@@ -1076,6 +1079,20 @@ export class Island {
     if (on === State.trying) return;
     State.trying = on;
     if (on && State.mode === "hidden") this.reveal();
+    this.dirty = true;
+    this.ensureRunning();
+    State.notify();
+  }
+
+  /** Somebody talks with the mascot (src/talk/live.ts): seen here for as long as it lasts. Its voice isn't talked into. */
+  talks({ id, state }: LiveNews) {
+    // The end of the one before may arrive after the beginning of the next.
+    if (state === "over" ? State.talk?.id !== id : State.talk?.id === id && State.talk?.state === state) return;
+    State.talk = state === "over" ? null : { id, state };
+    Speech.hold(!!State.talk);
+    if (State.talk && State.mode === "hidden") this.reveal();
+    // A paused Nobi had stepped aside, and only came for this.
+    else if (!State.talk && State.paused && !State.approvals.length) this.fsm.forceHidden();
     this.dirty = true;
     this.ensureRunning();
     State.notify();
@@ -2211,6 +2228,7 @@ export class Island {
     const page = this.pageSession;
     const mood = page ? sessionMood(page, Date.now()) : State.mood;
     const calm = mood === "idle" || mood === "sleeping" || mood === "finished" || mood === "thinking" || mood === "working";
+    if (calm && State.talk && State.talk.state !== "muted") return "listening";
     return this.along != null && calm ? "working" : mood;
   }
 

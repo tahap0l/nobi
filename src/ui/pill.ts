@@ -20,6 +20,7 @@ import { h, icon } from "./dom";
 import { limitChip } from "./limit-text";
 import { isStale, mini } from "./minis";
 import { agentName, canStopNow } from "./tell";
+import { pillSign, talkLine } from "./talk-sign";
 
 /** Small mascots on the pill; the rest of the sessions are a "+3". */
 const MINIS = 4;
@@ -80,6 +81,8 @@ export function pillSays(now: number, calm: () => string | undefined): Said {
   const asking = askingElsewhere(sessions);
   if (asking.length === 1) return say(placed("fl.asksThere", handBackTo(asking[0]), { name: asking[0].name }), "warn", asking[0]);
   if (asking.length) return say(t("hdr.elsewhere", { n: asking.length }), "warn");
+  // Somebody talks with the mascot. The sign for the microphone stands beside whatever else is said here.
+  if (State.talk) return say(talkLine(), State.talk.state === "muted" ? "" : "hear");
   // Somebody else has the mouse, for as long as that takes: before a reminder, which waits its whole day.
   const last = (a: Session, b: Session) => (b.hands?.at ?? 0) - (a.hands?.at ?? 0);
   const [mover] = sessions.filter((s) => handsOn(s, now)).sort(last);
@@ -150,7 +153,9 @@ export function buildPill({ open, refit, stop, stay }: PillActions): Pill {
     e.stopPropagation();
     if (mover) stop(mover.id);
   });
-  const el = h("div", { id: "compact", role: "button", tabindex: "-1", "aria-expanded": "false" }, risk, box, stopBtn, delta, limit, quiet, cup, row, more);
+  // Somebody talks with the mascot: said beside whatever else there is.
+  const talk = pillSign();
+  const el = h("div", { id: "compact", role: "button", tabindex: "-1", "aria-expanded": "false" }, risk, talk.el, box, stopBtn, delta, limit, quiet, cup, row, more);
   // The mouse opens it on the press (island.ts); whatever comes without one, a screen reader's say, comes here.
   el.addEventListener("click", (e) => {
     if ((e as MouseEvent).detail === 0) open();
@@ -190,6 +195,7 @@ export function buildPill({ open, refit, stop, stay }: PillActions): Pill {
       if (box.title !== whole) box.title = whole;
       if (el.getAttribute("aria-label") !== whole) el.setAttribute("aria-label", whole);
       risk.hidden = !(State.approvals.length && said.tone === "error");
+      talk.sync();
       quiet.style.display = State.isQuiet ? "" : "none";
       const awake = Computer.awake(now);
       cup.hidden = !awake;

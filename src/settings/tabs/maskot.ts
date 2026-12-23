@@ -2,9 +2,10 @@
 
 import { mountMascot, type EmbeddedMascot } from "../../baykus/embed";
 import type { Activity, OwlEmote, OwlMood } from "../../baykus/owl";
+import { beLively, LIVELY, livelyOf } from "../../core/lively";
 import type { MascotTheme } from "../../core/mascot-theme";
 import { wornNow } from "../../core/outfit";
-import { BUDDY_ROAM, SEARCHES, type Settings } from "../../core/settings-model";
+import { SEARCHES, type Settings } from "../../core/settings-model";
 import { h } from "../../ui/dom";
 import { mascotName } from "../../ui/labels";
 import { api } from "../api";
@@ -152,23 +153,13 @@ function deskCard(s: Settings): HTMLElement {
   );
   const rows = () => [
     row(
-      t("genel.buddy.when"),
+      t("genel.buddy.lively"),
       null,
       segmented(
-        (["always", "needed"] as const).map((w) => [w, t(`genel.buddy.when.${w}`)] as const),
-        s.buddyWhen,
-        (v) => update((x) => (x.buddyWhen = v)),
-        { label: t("genel.buddy.when"), fk: "buddyWhen" },
-      ),
-    ),
-    row(
-      t("genel.buddy.roam"),
-      null,
-      segmented(
-        BUDDY_ROAM.map((r) => [r, t(`genel.buddy.roam.${r}`)] as const),
-        s.buddyRoam,
-        (v) => update((x) => (x.buddyRoam = v)),
-        { label: t("genel.buddy.roam"), fk: "buddyRoam" },
+        LIVELY.map((how) => [how, t(`genel.buddy.lively.${how}`)] as const),
+        livelyOf(s),
+        (how) => update((x) => beLively(x, how)),
+        { label: t("genel.buddy.lively"), fk: "buddyLively" },
       ),
     ),
     row(

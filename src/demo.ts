@@ -1,7 +1,7 @@
 // Browser-only demo scenarios for `npm run dev` and the website's live demo: open
 // /?demo=<name> (optionally with &lang=en|tr, &theme=<mascot>, &outfit=<piece> and
-// &media=1 for a playing media card, &media=denied for a player macOS won't let
-// Nobi see) to see a view without Claude Code or Rust. Only reachable
+// &media=1 for a playing media card, more in demo-media.ts) to see a view without
+// Claude Code or Rust. Only reachable
 // behind import.meta.env.DEV or VITE_WEB_DEMO, so the app's build drops this file.
 // The data is made up — neutral paths and project names, fit for screenshots.
 
@@ -15,6 +15,7 @@ import { lastWeek, weekId } from "./core/recap";
 import { pretendControls } from "./demo-controls";
 import { pretendWeather } from "./demo-weather";
 import { State } from "./core/state";
+import { fakePlayers } from "./demo-media";
 import { getLang, type Lang } from "./i18n/core";
 import { ofRust as L, readRustTexts } from "./i18n/of-rust";
 import { mascotName } from "./ui/labels";
@@ -731,13 +732,6 @@ function desk(): string {
   return tone() === "day" ? "linear-gradient(180deg, #c3d0e6, #e6ecf6)" : "linear-gradient(180deg, #2b3140, #1b1f29)";
 }
 
-/** A made-up cover for the media card demo (&media=art). */
-const DEMO_ART = "data:image/svg+xml," + encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x2="1" y2="1">'
-  + '<stop offset="0" stop-color="#ff7a59"/><stop offset="1" stop-color="#6a3cff"/></linearGradient></defs>'
-  + '<rect width="64" height="64" fill="url(#g)"/><circle cx="44" cy="20" r="9" fill="#ffe7a8"/>'
-  + '<path d="M0 50 20 34l14 10 12-8 18 14v14H0z" fill="#1d1033" opacity=".8"/></svg>');
-
 export async function runDemo(island: Island, name: string) {
   await readRustTexts(getLang());
   const params = new URLSearchParams(location.search);
@@ -784,27 +778,18 @@ export async function runDemo(island: Island, name: string) {
   const tone = params.get("tone") as ToneChoice | null;
   if (tone && TONES.includes(tone)) State.settings.tone = tone;
   dress(State.settings);
+  // &talk=on|muted: somebody talks with the mascot out loud meanwhile.
+  const talk = params.get("talk");
+  if (talk) island.talks({ id: 1, state: talk === "muted" ? "muted" : "on", why: "" });
   // Where the island sits: `&edge=bottom`, `&position=left|right`.
   if (params.get("edge") === "bottom") State.settings.edge = "bottom";
   const position = params.get("position");
   if (position === "left" || position === "right") State.settings.position = position;
   island.applySettings();
-  if (params.get("media") === "denied") {
-    // macOS with the Automation permission for Spotify refused.
+  const media = params.get("media");
+  if (media) {
     State.settings.islandMedia = true;
-    Bridge.islandMedia = async () => ({
-      title: "", artist: "", source: "Spotify", playing: false, artwork: null,
-      canPrevious: false, canToggle: false, canNext: false,
-      positionMs: null, durationMs: null, canSeek: false, denied: true,
-    });
-  } else if (params.has("media")) {
-    State.settings.islandMedia = true;
-    Bridge.islandMedia = async () => ({
-      title: "Night Watch", artist: "Nobi", source: "Spotify.exe", playing: true,
-      artwork: params.get("media") === "art" ? DEMO_ART : null,
-      canPrevious: true, canToggle: true, canNext: true,
-      positionMs: 83_000, durationMs: 214_000, canSeek: true,
-    });
+    fakePlayers(Bridge, media);
   }
   pretendWeather(params);
   pretendControls(params);

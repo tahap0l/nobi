@@ -12,16 +12,21 @@ import "../ui/plan.css";
 import "../ui/weather-icon.css";
 import "../ui/weather.css";
 import "./talk.css";
+import "./song.css";
+import "./live.css";
 import { Agenda, dayKey } from "../core/agenda";
+import { pointerIsBeside } from "../core/beside";
 import { Bridge, IS_TAURI, onEvent, type Answerer, type MindNews } from "../core/bridge";
 import type { Errand, GivenFile } from "../core/given";
+import type { LiveNews } from "../core/live";
 import { isStrange, mayLookUp, question, readAnswer, type Along, type Turn } from "../core/mind";
 import { State, type Settings } from "../core/state";
 import { Timers } from "../core/timers";
-import { capital } from "../core/when-said";
+import { capital, dayName } from "../core/when-said";
 import { guardWebview } from "../core/webview";
-import { understand, type Wish } from "../core/wish";
+import { understand, type Own, type Wish } from "../core/wish";
 import { getLang, isLang, resolveLang, setLang, setPlatform, setSystemLang } from "../i18n/core";
+import { t } from "../i18n/island";
 import { k } from "../i18n/talk";
 import { h, icon } from "../ui/dom";
 import { planView } from "../ui/plan";
@@ -29,8 +34,11 @@ import { dress } from "../ui/tone";
 import { actButton, button, copy, dayForMind, fulfil, offerOf, say, type Row } from "./does";
 import { givenPlace, type Enclosed } from "./given";
 import { ICONS } from "./icons";
+import { talking } from "./live";
+import { canTalk, connect } from "./live-line";
 import { plusButton } from "./plus";
 import { notesDue, sayingOf, type Hands } from "./says";
+import { listen as hearPlayers } from "./song";
 import { refresh, welcome } from "./welcome";
 import { chooser, NAMES, signIn } from "./who";
 
@@ -79,6 +87,26 @@ const bubble = h("div", { class: "bubble", role: "dialog" }, h("div", { class: "
 offers.id = "offers";
 root.append(bubble);
 
+/** How the line for a talk is opened; the pictures have a pretend one. */
+let opens = connect;
+/** Talking with it out loud; null where the web view can't. */
+const live = canTalk() ? talking({
+  turn: () => turn(""),
+  draw(what) {
+    const stays = atEnd();
+    what();
+    if (stays) toEnd();
+  },
+  talks(on) {
+    root.classList.toggle("talks", on);
+    plus.close();
+    typed();
+    if (!on && open) box.focus();
+  },
+  does: async () => "You can't do that yet. Say so.",
+}, (tells) => opens(tells)) : null;
+if (live) box.after(live.bar, live.button);
+
 let open = false;
 /** It only says something: no line, no keyboard. */
 let quiet = false;
@@ -110,6 +138,8 @@ function point(): SVGSVGElement {
 
 /** The sheet above the line shows what was said, what Enter would do, or the welcome; or nothing at all. */
 function arrange(): void {
+  // Whatever was typed or given waits until they have done talking.
+  if (live?.on()) offers.hidden = true;
   greets.hidden = quiet || !log.hidden || !offers.hidden || !!box.value || !gift.el.hidden;
   sheet.parentElement!.hidden = greets.hidden && log.hidden && offers.hidden;
 }
@@ -122,6 +152,7 @@ function fit(): void {
   if (!open) return;
   // The log gives way when there is no more room; everything else is as tall as it is.
   const height = Math.ceil(bubble.getBoundingClientRect().height / scale()) + 2 * MARGIN;
+  fill();
   if (height === told) return;
   told = height;
   void Bridge.talkFit(height);
@@ -132,6 +163,18 @@ const scale = () => {
   return m ? Number(m[1]) || 1 : 1;
 };
 new ResizeObserver(fit).observe(bubble);
+
+let filled = "";
+/** Which part of its window it is: in the margin round it a click goes to what lies below. */
+function fill(): void {
+  // Where it is laid out: on its way up it is drawn a little smaller.
+  const part: [number, number, number, number] = [root.offsetLeft + bubble.offsetLeft, root.offsetTop + bubble.offsetTop, bubble.offsetWidth, bubble.offsetHeight];
+  if (filled === String(part)) return;
+  filled = String(part);
+  void Bridge.windowParts([part]);
+}
+window.addEventListener("resize", fill);
+document.addEventListener("pointermove", (e) => { if (!bubble.contains(e.target as Node)) pointerIsBeside(); });
 
 function place(p: Place): void {
   root.dataset.side = p.side;
@@ -247,8 +290,26 @@ function typed(): void {
   buttons();
 }
 
+/** What "open …" would start, by what was typed: the program's own name, or null where there is none. */
+const programs = new Map<string, string | null>();
+let looking: Promise<void> | null = null;
+
+async function lookFor(name: string): Promise<void> {
+  programs.set(name, null);
+  const app = IS_TAURI ? await Bridge.appThere(name) : name;
+  if (!app) return;
+  programs.set(name, app);
+  if (box.value) typed();
+}
+
+/** What the line may ask for. "Open the jar" is nothing to be done where no program has such a name. */
 function wishesIn(text: string): Row[] {
-  let wishes = understand(text, new Date(), getLang()).filter((w) => w.do !== "ask" || mind);
+  let wishes = understand(text, new Date(), getLang()).filter((w) => w.do !== "ask" || mind).flatMap((wish): Wish[] => {
+    if (wish.do !== "open") return [wish];
+    const app = programs.get(wish.name);
+    if (app === undefined) looking = lookFor(wish.name);
+    return app ? [{ do: "open", name: app }] : [];
+  });
   // Several lines are a text for somebody to read, not a wish of three words.
   if (text.includes("\n")) wishes = [...wishes].sort((a, b) => Number(b.do === "ask") - Number(a.do === "ask"));
   return wishes.slice(0, OFFERS).map((wish) => ({
@@ -283,6 +344,12 @@ function buttons(): void {
   send.disabled = !stops && (!rows.length || plus.open);
 }
 
+/** Enter: the row that is marked. Whether there is such a program is known a moment after the last key. */
+async function enter(): Promise<void> {
+  await looking;
+  rows[at]?.press();
+}
+
 function go(wish: Wish): void {
   const text = box.value.trim();
   box.value = "";
@@ -297,6 +364,7 @@ async function does(wish: Wish, asked: string): Promise<void> {
     return ask(wish.text);
   }
   if (wish.do === "look") return ask(wish.text);
+  if (wish.do === "own") return own(wish.what, asked);
   const el = turn(asked);
   const wait = dots();
   const late = window.setTimeout(() => { el.append(wait); toEnd(); }, 250);
@@ -307,13 +375,51 @@ async function does(wish: Wish, asked: string): Promise<void> {
   toEnd();
 }
 
+/** What the mascot is told to do itself. Where it goes, or something else opens, the bubble goes as well. */
+function own(what: Own, asked: string): void {
+  switch (what) {
+    case "come":
+      void Bridge.buddyDo("come");
+      turn(asked).append(say(t("vo.here"), "answer dim"));
+      return;
+    case "trick":
+      void Bridge.buddyDo("trick");
+      turn(asked);
+      return;
+    case "quiet":
+      // For an hour, as the voice does it: nobody wonders tomorrow why it is so still.
+      void Bridge.setDnd(true, "60");
+      turn(asked).append(say(t("vo.quietHour"), "answer dim"));
+      return;
+    case "sound":
+      void Bridge.setDnd(false);
+      turn(asked).append(say(t("fl.dndOff"), "answer dim"));
+      return;
+    case "hide":
+      close();
+      void Bridge.buddyDo("hide");
+      return;
+    case "settings":
+      close();
+      void Bridge.openSettingsWindow();
+      return;
+    case "open":
+    case "waiting":
+      close();
+      void Bridge.buddyOpenIsland();
+      return;
+    case "close":
+      close();
+  }
+}
+
 box.addEventListener("input", () => { plus.close(); typed(); });
 document.addEventListener("paste", (e) => { if (gift.paste(e)) e.preventDefault(); });
 box.addEventListener("keydown", (e) => {
   if (e.isComposing) return;
   if (e.key === "Enter" && !e.shiftKey) {
     e.preventDefault();
-    if (rows.length || box.value.trim()) rows[at]?.press();
+    if (rows.length || box.value.trim()) void enter();
     // Nothing typed, nothing offered: Enter is for the one button that stands out in what was said last.
     else log.lastElementChild?.querySelector<HTMLButtonElement>(".act.main")?.click();
   } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && rows.length > 1 && !box.value.includes("\n")) {
@@ -324,7 +430,7 @@ box.addEventListener("keydown", (e) => {
 });
 send.addEventListener("click", () => {
   if (asking && !box.value.trim()) void Bridge.mindStop(asking.id);
-  else rows[at]?.press();
+  else void enter();
 });
 shut.addEventListener("click", () => shutIt());
 // A press of the mouse leaves the keyboard with the line, unless it marked something to copy.
@@ -334,6 +440,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key.length === 1 && e.key !== " " && !e.ctrlKey && !e.metaKey && !e.altKey && !quiet) box.focus();
   if (e.key !== "Escape") return;
   e.preventDefault();
+  if (live?.on()) return live.end();
   if (plus.open) plus.close();
   else if (box.value) box.value = "";
   else return shutIt();
@@ -374,6 +481,7 @@ function show(how: string, text: string): void {
   window.clearTimeout(goes);
   const fresh = !open;
   open = true;
+  programs.clear();
   if (fresh && Date.now() - closedAt > FORGET_MS) {
     log.replaceChildren();
     turns = [];
@@ -383,10 +491,12 @@ function show(how: string, text: string): void {
   if (how === "file") {
     type();
     gift.file(JSON.parse(text) as GivenFile);
-  } else if (how === "ask") {
+  } else if (how === "ask" || how === "today" || how === "talk") {
     type();
     if (text) box.value = text;
     typed();
+    if (how === "today") void does({ do: "day", date: null }, capital(dayName(dayKey(new Date()))));
+    if (how === "talk") live?.begin();
   } else {
     // Said into an open talk it is one more line of it; else it stands alone.
     if (fresh) {
@@ -448,6 +558,7 @@ function closed(): void {
   shutting.clear();
   window.clearTimeout(goes);
   root.classList.remove("up");
+  live?.end("closed");
   plus.close();
   // Nor does what was given stay longer than what was said about it.
   window.setTimeout(() => { if (!open && Date.now() - closedAt >= FORGET_MS) gift.away(); }, FORGET_MS + 50);
@@ -455,7 +566,7 @@ function closed(): void {
 
 /** Work goes on elsewhere: an empty bubble has nothing to wait for. */
 window.addEventListener("blur", () => {
-  if (open && !quiet && log.hidden && gift.el.hidden && !box.value.trim()) close();
+  if (open && !quiet && log.hidden && gift.el.hidden && !box.value.trim() && !live?.on()) close();
 });
 
 // ── Start ────────────────────────────────────────────────────────────────────
@@ -486,6 +597,7 @@ async function main(): Promise<void> {
   Agenda.load();
   Timers.load();
   for (const news of [State, Agenda, Timers]) news.subscribe(refresh);
+  hearPlayers(refresh);
   await onEvent<Settings>("settings-changed", (s) => {
     settle(s);
     void setLang(resolveLang(s.language));
@@ -494,6 +606,7 @@ async function main(): Promise<void> {
   await onEvent<{ how: string; text: string }>("talk-open", ({ how, text }) => show(how, text));
   await onEvent("talk-closed", closed);
   await onEvent<MindNews>("mind", heard);
+  await onEvent<LiveNews>("live", (news) => live?.news(news));
   await onEvent<boolean>("file-near", (near) => { root.classList.toggle("near", near); hint(); });
   await onEvent("chatgpt-changed", () => void settled());
   await Bridge.talkReady();
@@ -501,6 +614,7 @@ async function main(): Promise<void> {
     if (import.meta.env.DEV) {
       if (asks.has("full") && !asks.has("weather")) asks.set("weather", "3");
       (await import("../demo-controls")).pretendControls(asks);
+      (await import("../demo-media")).fakePlayers(Bridge, asks.get("media") ?? (asks.has("full") ? "1" : "none"));
       (await import("../demo-weather")).pretendWeather(asks);
     }
     demo(asks);
@@ -511,12 +625,12 @@ async function main(): Promise<void> {
 
 /**
  * `?side=&tail=&text=<typed>&do=<said and done>&say=<timer|note>&about=<its JSON>`: how it looks, without the app.
- * `&full` a full day (weather, a timer, music), `&first=<1|all>` nobody was asked before, `&fails=<help>` no answer.
+ * `&full` a full day (weather, a timer, music: `&media=`, demo-media.ts), `&first=<1|all>` nobody was asked before, `&fails=<help>` no answer.
+ * `&live=<on|opens|muted|why it ended>`: a talk out loud (live-demo.ts).
  */
 function demo(asks: URLSearchParams): void {
   if (asks.has("full")) {
     State.settings.islandMedia = true;
-    Bridge.islandMedia = async () => ({ title: "Uzun İnce Bir Yol", artist: "Demo", source: "Spotify", playing: true, artwork: null, canPrevious: true, canToggle: true, canNext: true, positionMs: 1000, durationMs: 200_000, canSeek: true });
     void Timers.set("çay", 4 * 60_000 - 21_000);
   }
   State.settings.tone = (asks.get("tone") as Settings["tone"]) ?? State.settings.tone;
@@ -529,6 +643,8 @@ function demo(asks: URLSearchParams): void {
   show(asks.get("say") ?? "ask", asks.get("about") ?? asks.get("text") ?? "");
   const wish = asks.get("do");
   if (wish) void does(understand(wish, new Date(), getLang())[0], wish);
+  const talks = asks.get("live");
+  if (talks) void import("./live-demo").then(({ pretend }) => { opens = pretend(talks); live?.begin(); });
   const given = asks.get("give");
   if (given) void import("./given-demo").then(({ give }) => give(gift, given));
 }

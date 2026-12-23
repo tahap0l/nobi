@@ -11,6 +11,7 @@ import type { Rule } from "./repeat";
 import type { CustomSounds } from "./sound";
 import type { Rates } from "./rates";
 import type { Sayable } from "./listen";
+import type { Way } from "./live";
 import type { SpeechVoice } from "./speech";
 import type { Timer } from "./timers";
 
@@ -362,10 +363,15 @@ export type QuietReason = "dnd" | "hours" | "fullscreen" | null;
 
 // ── Commands ──────────────────────────────────────────────────────────────────
 
+/** The player that is meant, and what it plays (media.rs `Playing`). What it doesn't have isn't there. */
 export interface IslandMedia {
   title: string;
   artist: string;
+  album?: string;
   source: string;
+  /** What people call it, and its picture. */
+  player: string;
+  icon?: string;
   playing: boolean;
   artwork: string | null;
   canPrevious: boolean;
@@ -375,12 +381,42 @@ export interface IslandMedia {
   positionMs: number | null;
   durationMs: number | null;
   canSeek: boolean;
+  /** Only where they can be changed. */
+  shuffle?: boolean;
+  repeat?: "off" | "one" | "all";
+  /** How fast it plays, as far as it says. */
+  rate?: number;
+  canRate?: boolean;
+  /** It has a picture that moves. */
+  video?: boolean;
   /** macOS: the user refused Nobi the Automation permission for this player
    * (`source`): no track, and the card says where to allow it. */
   denied?: boolean;
+  /** Everybody there, when there are several. */
+  players?: MediaFace[];
+  /** `media-changed` tells of what is new: nobody has to ask again and again. */
+  watched: boolean;
+  /** The music stops by itself: so many minutes after it was asked for, which is at this time; with 0, after this song. */
+  stops?: { minutes: number; at?: number };
 }
 
-export type MediaAction = "previous" | "toggle" | "next" | "seek";
+/** A player to choose from. */
+export interface MediaFace {
+  source: string;
+  player: string;
+  icon?: string;
+  playing: boolean;
+}
+
+/** What a player can be told (media.rs `act`). "show" brings its window forward, "pick" makes it the one on the card. */
+export type MediaAction = "previous" | "next" | "play" | "pause" | "seek" | "shuffle-on" | "shuffle-off"
+  | "repeat-off" | "repeat-one" | "repeat-all" | "rate" | "show" | "pick";
+
+/** What came of a command, and how things stand after it. */
+export interface MediaTold {
+  ok: boolean;
+  now: IslandMedia | null;
+}
 
 /** Who can answer (mind.rs `Who`). */
 export type Mind = "chatgpt" | "claude" | "codex" | "ollama" | "openai";
@@ -638,12 +674,19 @@ export const Bridge = {
   buddyReady: () => call<void>("buddy_ready"),
   /** Linux without a compositor: the parts of its window the mascot is drawn in, as `[x, y, width, height]` in physical pixels. */
   buddyShape: (rects: number[][]) => call<void>("buddy_shape", { rects }),
+  /**
+   * Which parts of its window a page draws, as `[x, y, width, height]` in its own pixels: beside them the mouse
+   * goes to what lies under the window (beside.rs). Null: all of it takes the mouse.
+   */
+  windowParts: (parts: [number, number, number, number][] | null) => call<void>("window_parts", { parts, wide: window.innerWidth }),
+  /** The pointer is where the page draws nothing. */
+  windowBeside: () => call<void>("window_beside"),
   /** The desktop mascot feels like moving: Rust picks where to, moves its window, and says what to draw meanwhile. Null: it stays. */
   buddyStroll: () => call<{ side: number; ms: number; flies: boolean }>("buddy_stroll"),
   /** A hand is on it, or something happened: the stroll is over. */
   buddyHalt: () => call<void>("buddy_halt"),
-  /** Where the mouse is from its face, in its own widths (right and up are +). */
-  buddyCursor: () => call<[number, number]>("buddy_cursor"),
+  /** Where the mouse is from its face, in its own widths (right and up are +), and whether somebody types. */
+  buddyCursor: () => call<[number, number, boolean]>("buddy_cursor"),
   /** Its menu, at the pointer: a right click on the mascot, on the desktop or on the island. */
   buddyMenu: () => call<void>("buddy_menu"),
   /** It has drawn itself out of sight: its window may go (presence.rs). */
@@ -672,8 +715,18 @@ export const Bridge = {
   /** Asks. The answer comes as `mind` events with this id (`MindNews`). */
   mindAsk: (id: string, text: string, how: AskHow) => call<void>("mind_ask", { id, text, how }),
   mindStop: (id: string) => call<void>("mind_stop", { id }),
+  // Talking with it (live.rs). Each rejects with a word for why (`endOf` in live.ts).
+  /** The wave was pressed: the bubble may have the microphone from now on, and somebody is there to be called. */
+  liveOpen: () => callOrThrow<{ id: number; way: Way }>("live_open"),
+  /** Has the web view's offer answered. */
+  liveCall: (id: number, offer: string, prompt: string) => callOrThrow<string>("live_call", { id, offer, prompt }),
+  /** The page is there, and so stands the talk. */
+  liveStands: (id: number, state: string) => call<void>("live_stands", { id, state }),
+  liveEnd: (id: number, why: string) => call<void>("live_end", { id, why }),
   /** Starts the program the user means; its own name, or null when there is none like it. */
   openApp: (name: string) => call<string>("open_app", { name }),
+  /** Whether there is such a program: its own name, or null. Starts nothing. */
+  appThere: (name: string) => call<string>("app_there", { name }),
   openSite: (url: string) => call<boolean>("open_site", { url }),
   /** Looks for it on the web, where the user looks for things (Settings). */
   openSearch: (text: string) => call<boolean>("open_search", { text }),
@@ -754,18 +807,11 @@ export const Bridge = {
    */
   islandMedia: (includeArtwork = false, explicit = false) =>
     call<IslandMedia>("island_media", { includeArtwork, explicit }),
-  /**
-   * `positionMs` goes as whole milliseconds. Rust also takes a fraction and
-   * rounds it; a value that is not a number, is negative or is past any track
-   * makes it refuse the call (widgets.rs `seek_position`).
-   */
-  islandMediaControl: (source: string, action: MediaAction, positionMs?: number, explicit = false) =>
-    call<boolean>("island_media_control", {
-      source,
-      action,
-      positionMs: positionMs == null || !Number.isFinite(positionMs) ? null : Math.max(0, Math.round(positionMs)),
-      explicit,
-    }),
+  /** `source`: which player; null leaves it to Rust who is meant. `value`: a place in ms, or a speed. */
+  islandMediaControl: (source: string | null, action: MediaAction, value?: number, explicit = false) =>
+    call<MediaTold>("island_media_control", { source, action, value: value ?? null, explicit }),
+  /** The music stops in so many minutes, after this song (0), or not (null). */
+  islandMediaStop: (minutes: number | null) => call<IslandMedia>("island_media_stop", { minutes }),
   /** `cityId`: the city that is chosen, or another place on the card by where it is ("50.06,19.94"). */
   islandWeather: (cityId: string) => call<import("./forecast").IslandForecast>("island_weather", { cityId }),
   weatherAir: (cityId: string) => call<import("./air").IslandAir>("weather_air", { cityId }),

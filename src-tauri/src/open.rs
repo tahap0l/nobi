@@ -4,6 +4,9 @@
 //! there in the user's language, and started without arguments, as a click there would. Nothing the user
 //! types, and nothing an answer offers, is ever run as a command.
 
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::{Duration, Instant};
+
 use tauri::AppHandle;
 
 /// A program as the system lists it.
@@ -43,6 +46,9 @@ fn plain(name: &str) -> String {
     out.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
+/// Turkish asks for "takvimi" and "hesap makinesini", in letters as `plain` writes them.
+const CASES: [&str; 10] = ["i", "u", "yi", "yu", "ni", "nu", "a", "e", "ya", "ye"];
+
 /// Whether one letter more, less, another or swapped makes `a` into `b`.
 fn a_slip_away(a: &str, b: &str) -> bool {
     let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
@@ -76,6 +82,9 @@ fn answers_to(asked: &str, name: &str) -> u32 {
     // "code" is Visual Studio Code, "chrome" is Google Chrome.
     if name.ends_with(&format!(" {asked}")) || name.contains(&format!(" {asked} ")) {
         return 75;
+    }
+    if name.chars().count() >= 3 && asked.strip_prefix(name.as_str()).is_some_and(|rest| CASES.contains(&rest)) {
+        return 70;
     }
     // "libreoffice writer document" → LibreOffice Writer.
     if asked.chars().count() >= 3 && name.split(' ').any(|word| word.starts_with(asked)) {
@@ -247,10 +256,34 @@ mod system {
     }
 }
 
+/// The system's list is read again after so long: "open …" is looked up at every key.
+const FRESH: Duration = Duration::from_secs(60);
+static LIST: Mutex<Option<(Instant, Arc<Vec<Program>>)>> = Mutex::new(None);
+
+/// The programs there are; `anew`: as of now.
+fn programs(anew: bool) -> Arc<Vec<Program>> {
+    let mut list = LIST.lock().unwrap_or_else(PoisonError::into_inner);
+    match &*list {
+        Some((read, all)) if !anew && read.elapsed() < FRESH => all.clone(),
+        _ => {
+            let all = Arc::new(system::programs());
+            *list = Some((Instant::now(), all.clone()));
+            all
+        }
+    }
+}
+
+/// What `open_app` would open: its own name, or None. Starts nothing.
+#[tauri::command(async)]
+pub fn app_there(name: String) -> Option<String> {
+    meant(&name, &programs(false)).map(|program| program.name.clone())
+}
+
 /// Opens the program the user means by `name`. Its own name, or None when there is none like it.
 #[tauri::command(async)]
 pub fn open_app(name: String) -> Option<String> {
-    let all = system::programs();
+    // One that was installed this minute is there, too.
+    let all = Some(programs(false)).filter(|all| meant(&name, all).is_some()).unwrap_or_else(|| programs(true));
     let program = meant(&name, &all)?;
     system::start(&program.start).then(|| program.name.clone())
 }
@@ -314,6 +347,10 @@ mod tests {
             ("HESAP MAKİNESİ", "Hesap Makinesi"),
             ("word", "Microsoft Word"),
             ("takvim", "Takvim"),
+            ("takvimi", "Takvim"),
+            ("hesap makinesini", "Hesap Makinesi"),
+            ("source licences compared", ""),
+            ("jar that is stuck", ""),
             ("visual studio code", "Visual Studio Code"),
             ("a new project in Python", ""),
             ("", ""),

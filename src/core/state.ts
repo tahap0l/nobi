@@ -470,6 +470,8 @@ class AppState {
   recap: { week: string; starts: number[]; data: Recap } | null = null;
   /** The microphone is open for a trial in Settings, which shows what comes of it: the island says that it is open. */
   trying = false;
+  /** A talk with the mascot out loud (live.rs), and how it stands; null while there is none. */
+  talk: { id: number; state: "opens" | "on" | "muted" } | null = null;
   /** A voice command being said, or what has just come of one (listening.ts). */
   hearing: Hearing | null = null;
   flash: Flash | null = null;
@@ -758,12 +760,12 @@ class AppState {
     return a && (a.doneAt === null || Date.now() - a.doneAt < ACTIVITY_LINGERS_MS) ? a.kind : null;
   }
 
-  /** What the media card last read: whether something is playing, since when that song is on, and when it looked. */
-  media = { playing: false, since: 0, at: 0 };
+  /** What was last heard of a player: whether something is playing, since when that song is on, and until when that is to be believed. */
+  media = { playing: false, since: 0, until: 0 };
 
-  /** Music is on, as far as the card on screen can tell. */
+  /** Music is on, as far as anybody has told. */
   get music(): boolean {
-    return this.media.playing && Date.now() - this.media.at < 10_000;
+    return this.media.playing && Date.now() < this.media.until;
   }
 
   /** A song has just begun: the mascot nods along for a while, wherever it is. */

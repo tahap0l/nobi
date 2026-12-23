@@ -238,7 +238,7 @@ fn kitty(address: &str, window: &str) {
 
 /// `pid` and its parents, nearest first.
 #[cfg(target_os = "linux")]
-fn parents(pid: u32) -> Vec<u32> {
+pub(crate) fn parents(pid: u32) -> Vec<u32> {
     let parent = |pid: u32| {
         let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
         // "pid (name) state ppid …": the name may hold anything, a ")" too.
@@ -248,7 +248,7 @@ fn parents(pid: u32) -> Vec<u32> {
 }
 
 #[cfg(target_os = "macos")]
-fn parents(pid: u32) -> Vec<u32> {
+pub(crate) fn parents(pid: u32) -> Vec<u32> {
     let mut ps = Command::new("/bin/ps");
     ps.args(["-axo", "pid=,ppid="]);
     let said = run(ps, PATIENCE).unwrap_or_default();
@@ -264,7 +264,7 @@ fn parents(pid: u32) -> Vec<u32> {
 
 /// tmux runs on neither in a way whose windows could be found.
 #[cfg(windows)]
-fn parents(pid: u32) -> Vec<u32> {
+pub(crate) fn parents(pid: u32) -> Vec<u32> {
     vec![pid]
 }
 

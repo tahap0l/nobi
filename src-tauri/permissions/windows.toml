@@ -16,7 +16,7 @@
 
 [[permission]]
 identifier = "island-commands"
-description = "The island: requests and their answers, the dashboard, its widgets, the computer's own controls, the assistant and new sessions. It changes only its own small preferences (do not disturb, the focus length, its cards, the assistant's target, staying awake for agents), never the safety settings, its word to the mascot goes through buddy_tell, and it opens the microphone only for a voice command."
+description = "The island: requests and their answers, the dashboard, its widgets, the computer's own controls, the assistant and new sessions. It changes only its own small preferences (do not disturb, the focus length, its cards, the assistant's target, staying awake for agents), never the safety settings, its word to the mascot goes through buddy_tell, and it opens the microphone only for a voice command. It can end a talk with the mascot, never begin one."
 commands.allow = [
   "boot",
   "set_dnd",
@@ -35,6 +35,7 @@ commands.allow = [
   "listen_start",
   "listen_drop",
   "listen_options",
+  "live_end",
   "buddy_do",
   "log_line",
   "set_collapsed",
@@ -63,6 +64,7 @@ commands.allow = [
   "island_keyboard",
   "island_media",
   "island_media_control",
+  "island_media_stop",
   "island_stats",
   "island_weather",
   "weather_air",
@@ -186,7 +188,7 @@ commands.allow = [
 
 [[permission]]
 identifier = "buddy-commands"
-description = "The desktop mascot: its settings, its size, how large its pixels are, opening the island, saying it is listening, what it draws of its window (on Linux without a compositor), its menu, saying that it has gone out of sight or was let go of, a way to the edge or home, a stroll and its end, where the mouse is from its face, and its bubble."
+description = "The desktop mascot: its settings, its size, how large its pixels are, opening the island, saying it is listening, what it draws of its window, so that a click beside it goes to what lies under it, its menu, saying that it has gone out of sight or was let go of, a way to the edge or home, a stroll and its end, where the mouse is from its face, and its bubble."
 commands.allow = [
   "boot",
   "page_scale",
@@ -194,6 +196,8 @@ commands.allow = [
   "buddy_open_island",
   "buddy_ready",
   "buddy_shape",
+  "window_parts",
+  "window_beside",
   "buddy_gone",
   "buddy_menu",
   "buddy_dropped",
@@ -208,13 +212,15 @@ commands.allow = [
 
 [[permission]]
 identifier = "talk-commands"
-description = "The mascot's bubble: the user's own notes and timers, the weather, the player, the computer's own controls, opening a program or a page the user named, one question at a time to the program that answers, reading the one file the user gave it, and the exchange rates of the day. It answers no agent's request and changes no setting, but keeps that the user has agreed to ask, whether the computer stays awake for agents, and the weather's city."
+description = "The mascot's bubble: the user's own notes and timers, the weather, the player, the computer's own controls, opening a program or a page the user named, one question at a time to the program that answers, a talk out loud, for which it has the microphone while it is on, reading the one file the user gave it, the exchange rates of the day, and what the mascot is told in the line: go away, come, a trick, be quiet, open the island. It answers no agent's request and changes no setting but do not disturb, and keeps that the user has agreed to ask, whether the computer stays awake for agents, and the weather's city."
 commands.allow = [
   "boot",
   "talk_ready",
   "talk_fit",
   "talk_close",
   "talk_type",
+  "window_parts",
+  "window_beside",
   "open_settings_window",
   "agenda_list",
   "agenda_put",
@@ -240,7 +246,16 @@ commands.allow = [
   "mind_agree",
   "mind_ask",
   "mind_stop",
+  "live_open",
+  "live_call",
+  "live_stands",
+  "live_end",
+  "open_location",
   "open_app",
+  "app_there",
+  "buddy_do",
+  "buddy_open_island",
+  "set_dnd",
   "open_site",
   "open_search",
   # The computer's own controls, and staying awake.

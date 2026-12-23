@@ -6,18 +6,19 @@ import { fresh, momentOf } from "../core/agenda-rules";
 import { ruleName, whenName } from "../core/agenda-said";
 import { Bridge, IS_TAURI, type AgendaItem } from "../core/bridge";
 import type { Act } from "../core/mind";
+import { isSong } from "../core/player";
 import { ruleOf } from "../core/repeat";
 import { Timers, countdown, type Timer } from "../core/timers";
 import type { Repeat } from "../core/when";
 import { capital, dayName, momentName, spanName } from "../core/when-said";
-import { forPlayer, type PlayerDeed, type Wish } from "../core/wish";
+import { forPlayer, type Wish } from "../core/wish";
 import { t } from "../i18n/island";
 import { k } from "../i18n/talk";
-import { mediaIcon } from "../ui/cards/shared";
 import { h } from "../ui/dom";
 import { control, offerControl } from "./controls";
 import { ICONS } from "./icons";
 import { tradeText, tradeView } from "./money";
+import { deed, songView } from "./song";
 import { weatherView } from "./weather";
 
 /** A row above the line. Enter takes the one that is marked. */
@@ -37,14 +38,15 @@ export function offerOf(wish: Wish): { icon: string; text: string } {
     case "note": {
       if (!wish.when) return { icon: ICONS.note, text: k("k.do.note", { text: wish.text }) };
       const { date, time, repeat } = wish.when;
-      const when = capital(whenName({ date, time, repeat: repeat && ruleOf(repeat, date) }));
-      return { icon: ICONS.note, text: wish.text ? k("k.do.noteAt", { when, text: wish.text }) : k("k.do.noteEmpty", { when }) };
+      const when = whenName({ date, time, repeat: repeat && ruleOf(repeat, date) });
+      return { icon: ICONS.note, text: capital(wish.text ? k("k.do.noteAt", { when, text: wish.text }) : k("k.do.noteEmpty", { when })) };
     }
     case "day": return { icon: ICONS.day, text: isToday(wish.date) ? k("k.do.day") : k("k.do.dayOn", { day: dayName(wish.date!) }) };
     case "weather": return { icon: ICONS.weather, text: isToday(wish.date) ? k("k.do.weather") : k("k.do.weatherOn", { day: dayName(wish.date!) }) };
     case "song": return { icon: ICONS.music, text: k("k.do.song") };
     case "level": return offerControl(wish);
     case "deed": return forPlayer(wish.deed) ? { icon: ICONS.music, text: t(`w.media.${wish.deed}`) } : offerControl({ do: "deed", deed: wish.deed, ms: wish.ms });
+    case "own": return { icon: ICONS.go, text: wish.said };
     case "look": return { icon: ICONS.look, text: k("k.do.look") };
     case "site": return { icon: ICONS.site, text: k("k.do.site", { url: wish.url.replace(/^https?:\/\//, "") }) };
     case "open": return { icon: ICONS.go, text: k("k.do.open", { name: wish.name }) };
@@ -152,7 +154,7 @@ export async function keepNote(text: string, date: string, time: string | null, 
   return box;
 }
 
-// ── The day, the music ───────────────────────────────────────────────────────
+// ── The day ──────────────────────────────────────────────────────────────────
 
 export function dayView(date: string | null): HTMLElement {
   const day = date ?? dayKey(new Date());
@@ -161,22 +163,7 @@ export function dayView(date: string | null): HTMLElement {
   if (!items.length) return say(k("k.day.nothing", { day: name }));
   return h("div", { class: "turn-body" },
     say(name, "note"),
-    h("ul", { class: "rows" }, ...items.map((item) => h("li", { class: item.done ? "row done" : "row" }, item.time ? h("time", { text: item.time }) : h("i", { class: "dot" }), h("span", { text: item.text })))));
-}
-
-async function songView(): Promise<HTMLElement> {
-  const track = await Bridge.islandMedia(true, true);
-  if (track?.denied) return say(t("as.mediaDenied", { app: track.source }), "answer failed");
-  if (!track) return say(k("k.song.none"));
-  const press = (name: "previous" | "toggle" | "next", glyph: "previous" | "pause" | "play" | "next") => {
-    const el = h("button", { type: "button", class: "media-button", "aria-label": t(name === "toggle" ? (glyph === "pause" ? "w.media.pause" : "w.media.play") : `w.media.${name}`) }, mediaIcon(glyph));
-    el.addEventListener("click", () => void Bridge.islandMediaControl(track.source, name, undefined, true));
-    return el;
-  };
-  return h("div", { class: "song" },
-    track.artwork ? h("img", { class: "cover", src: track.artwork, alt: "" }) : null,
-    h("div", { class: "song-main" }, h("strong", { text: track.title || t("w.media.untitled") }), say(track.artist, "note"),
-      h("div", { class: "song-keys" }, press("previous", "previous"), press("toggle", track.playing ? "pause" : "play"), press("next", "next"))));
+    h("ul", { class: "rows" }, ...items.map((item) => h("li", { class: item.done && !isSong(item.text) ? "row done" : "row" }, item.time ? h("time", { text: item.time }) : h("i", { class: "dot" }), h("span", { text: item.text })))));
 }
 
 // ── Programs and pages ───────────────────────────────────────────────────────
@@ -192,20 +179,10 @@ async function openApp(name: string): Promise<HTMLElement> {
   return h("div", { class: "turn-body" }, say(k("k.open.unknown", { name })), acts(button(k("k.do.search"), () => void Bridge.openSearch(name))));
 }
 
-/** Tells the player that runs. */
-async function player(deed: PlayerDeed): Promise<HTMLElement> {
-  const track = await Bridge.islandMedia(false, true);
-  if (track?.denied) return say(t("as.mediaDenied", { app: track.source }), "answer failed");
-  if (!track) return say(t("as.noPlayer"), "answer failed");
-  const does = deed === "next" || deed === "previous" ? deed : track.playing === (deed === "play") ? null : "toggle";
-  const ok = !does || (await Bridge.islandMediaControl(track.source, does, undefined, true));
-  return say(ok ? k("k.ok") : t("as.mediaFailed"), ok ? "answer dim" : "answer failed");
-}
-
 // ── All of them ──────────────────────────────────────────────────────────────
 
-/** Does it, and gives what the bubble shows. "ask" and "look" are the page's own (main.ts). */
-export async function fulfil(wish: Exclude<Wish, { do: "ask" | "look" }>): Promise<HTMLElement> {
+/** Does it, and gives what the bubble shows. "ask", "look" and "own" are the page's own (main.ts). */
+export async function fulfil(wish: Exclude<Wish, { do: "ask" | "look" | "own" }>): Promise<HTMLElement> {
   switch (wish.do) {
     case "sum": return wish.worked.trade ? tradeView(wish.worked.trade) : h("div", { class: "turn-body" }, say(wish.worked.text, "answer big"), acts(copyButton(wish.worked.plain)));
     case "timer": return setTimer(wish.text, wish.ms);
@@ -214,7 +191,7 @@ export async function fulfil(wish: Exclude<Wish, { do: "ask" | "look" }>): Promi
     case "weather": return weatherView(wish.date);
     case "song": return songView();
     case "level": return control(wish);
-    case "deed": return forPlayer(wish.deed) ? player(wish.deed) : control({ do: "deed", deed: wish.deed, ms: wish.ms });
+    case "deed": return forPlayer(wish.deed) ? deed(wish.deed) : control({ do: "deed", deed: wish.deed, ms: wish.ms });
     case "site": return openSite(wish.url);
     case "open": return openApp(wish.name);
     case "search": {

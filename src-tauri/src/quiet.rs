@@ -72,6 +72,10 @@ impl Work {
         all.drain(..over);
     }
 
+    fn has(&self, pid: u32) -> bool {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).iter().any(|chain| chain.contains(&pid))
+    }
+
     fn is_in_front(&self, in_front: impl Fn(&[u32]) -> bool) -> bool {
         let all = self.0.lock().unwrap_or_else(PoisonError::into_inner).clone();
         all.iter().rev().any(|chain| in_front(chain))
@@ -83,6 +87,11 @@ pub fn works_in(chain: Vec<u32>) {
     if !chain.is_empty() {
         WORK.note(chain);
     }
+}
+
+/// Whether an agent was heard from lately in this program: a terminal, an editor.
+pub fn is_at_work(pid: u32) -> bool {
+    WORK.has(pid)
 }
 
 /// The quiet the user asked for: do-not-disturb and quiet hours. This much holds
@@ -117,6 +126,7 @@ mod tests {
         assert!(work.is_in_front(|chain| chain.contains(&119)));
         assert!(!work.is_in_front(|chain| chain.contains(&100)), "that one is long gone");
         assert!(!work.is_in_front(|chain| chain.contains(&55)), "the player");
+        assert!(work.has(7) && work.has(119) && !work.has(55));
     }
 
     #[test]

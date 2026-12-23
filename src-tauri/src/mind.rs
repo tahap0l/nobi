@@ -220,7 +220,7 @@ enum Heard {
 }
 
 /// An empty folder of Nobi's own: what the program finds where it starts is part of what it is told.
-fn nowhere() -> std::io::Result<PathBuf> {
+pub(crate) fn nowhere() -> std::io::Result<PathBuf> {
     let dir = settings::local_dir().join("mind");
     settings::private_dir(&dir)?;
     Ok(dir)
@@ -372,7 +372,7 @@ fn heard_from_codex(line: &str) -> Heard {
 }
 
 /// Ends the program and what it started.
-fn end(child: &mut Child) {
+pub(crate) fn end(child: &mut Child) {
     #[cfg(unix)]
     // SAFETY: a signal to the process group this child was started in, and leads.
     unsafe {

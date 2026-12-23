@@ -8,4 +8,4 @@
 "NSDesktopFolderUsageDescription" = "エージェントがここで削除したファイルを、あとで元に戻せるように Nobi が保管します。";
 "NSDocumentsFolderUsageDescription" = "エージェントがここで削除したファイルを、あとで元に戻せるように Nobi が保管します。";
 "NSDownloadsFolderUsageDescription" = "エージェントがここで削除したファイルを、あとで元に戻せるように Nobi が保管します。";
-"NSMicrophoneUsageDescription" = "Nobiがここで聞くのは、音声コマンドを話している間だけです。音声はこのMacの中にとどまり、録音されません。";
+"NSMicrophoneUsageDescription" = "Nobiがここで聞くのは、音声コマンドを話している間と、Nobiと会話している間だけです。";

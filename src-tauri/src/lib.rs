@@ -13,6 +13,7 @@ mod agents;
 mod assistant;
 mod audit;
 mod awake;
+mod beside;
 mod brake;
 mod buddy;
 mod busy;
@@ -21,9 +22,11 @@ mod codex;
 #[cfg(test)]
 mod contract;
 mod controls;
+mod desk;
 mod focus;
 mod found;
 mod given;
+mod hands;
 mod hooks;
 mod hotkeys;
 mod i18n;
@@ -35,11 +38,14 @@ mod keeper;
 mod later;
 mod launch;
 mod listen;
+mod live;
 mod log;
 #[cfg(target_os = "macos")]
 mod mac_fullscreen;
 #[cfg(target_os = "macos")]
 mod mac_panel;
+#[cfg(target_os = "macos")]
+mod mac_track;
 mod mascot_menu;
 mod mcp;
 mod migrate;
@@ -391,6 +397,9 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
         awake::look_again();
     }
     tell_settings(app);
+    if prev.quiet_fullscreen != next.quiet_fullscreen {
+        desk::changed(app);
+    }
     // After the page has heard: it comes in the look and the voice just chosen.
     if prev.buddy != next.buddy || prev.buddy_when != next.buddy_when {
         presence::settle(app);
@@ -2035,6 +2044,7 @@ pub fn run() {
     let builder = builder.plugin(tauri_plugin_global_shortcut::Builder::new().build());
     #[cfg(target_os = "macos")]
     let builder = builder.on_web_content_process_terminate(revive::on_macos);
+    let builder = builder.on_permission_request(|webview, what| live::may(webview.label(), what));
     builder
         .manage(Shared {
             settings: Mutex::new(loaded.clone()),
@@ -2104,8 +2114,9 @@ pub fn run() {
             widgets::weather::weather_air,
             widgets::weather::weather_keep,
             widgets::stats::island_stats,
-            widgets::island_media,
-            widgets::island_media_control,
+            widgets::media::island_media,
+            widgets::media::island_media_control,
+            widgets::media::lull::island_media_stop,
             agent_hooks_preview,
             agent_hooks_apply,
             prompts::rewrite_prompt,
@@ -2185,6 +2196,8 @@ pub fn run() {
             assistant::island_keyboard,
             assistant::set_assistant_target,
             buddy::buddy_open_island,
+            beside::window_parts,
+            beside::window_beside,
             buddy::buddy_tell,
             undo::undo_list,
             undo::undo_restore,
@@ -2208,7 +2221,12 @@ pub fn run() {
             mind::mind_agree,
             mind::mind_ask,
             mind::mind_stop,
+            live::live_open,
+            live::live_call,
+            live::live_stands,
+            live::live_end,
             open::open_app,
+            open::app_there,
             open::open_site,
             open::open_search,
             controls::controls,
@@ -2288,11 +2306,13 @@ pub fn run() {
             std::thread::spawn(move || {
                 hooks::ensure_hook_exe(&relay);
                 listen::tidy();
+                widgets::media::hush::mend_at_start();
             });
             inputguard::start(&handle);
             pipe::start(handle.clone());
             agenda::spawn_reminders(handle.clone());
             timers::spawn(handle.clone());
+            desk::watch(&handle);
             awake::spawn(handle.clone());
             update::start(&handle);
             undo::start(&handle);
@@ -2469,8 +2489,10 @@ mod tests {
             "listen_standing" | "listen_fetch" | "listen_fetch_stop" | "listen_forget" => SETTINGS,
             "practice" => SETTINGS,
             "weather_find" => &["island", "settings", "talk"],
-            "weather_air" | "buddy_do" => ISLAND,
-            "set_dnd" => ISLAND_AND_SETTINGS,
+            "weather_air" => ISLAND,
+            // "Come here", "be quiet", "go away", typed to the mascot.
+            "buddy_do" => ISLAND_AND_TALK,
+            "set_dnd" => &["island", "settings", "talk"],
             "page_scale" => ISLAND_AND_BUDDY,
             "update_install" | "update_open" | "update_state" => ISLAND_AND_SETTINGS,
             "undo_restore" => ISLAND_AND_SETTINGS,
@@ -2509,6 +2531,7 @@ mod tests {
             | "assistant_apps"
             | "assistant_dictate"
             | "set_assistant_target"
+            | "island_media_stop"
             | "update_put_away" => ISLAND,
             "open_settings_window"
             | "island_media"
@@ -2532,15 +2555,18 @@ mod tests {
             | "awake" => ISLAND_AND_TALK,
             "talk_close" => &["buddy", "talk"],
             "talk_ready" | "talk_fit" | "talk_type" | "mind_agree" | "mind_who" | "mind_ask" | "mind_stop"
-            | "open_app" | "open_site" | "open_search" => TALK,
+            | "open_app" | "app_there" | "open_site" | "open_search" => TALK,
             // What the user gives the mascot, and what money is worth.
             "given_pick" | "given_paste" | "given_text" | "given_words" | "given_picture" | "given_masked"
             | "given_forget" | "rates" => TALK,
             "chatgpt_sign_in" | "chatgpt_cancel" | "chatgpt_usage" => SETTINGS_AND_TALK,
             "chatgpt_account" | "chatgpt_sign_out" | "chatgpt_models" => SETTINGS,
+            // Only the bubble can begin a talk; the island, which says that one is on, can end it.
+            "live_open" | "live_call" | "live_stands" => TALK,
+            "live_end" => ISLAND_AND_TALK,
+            "open_location" => SETTINGS_AND_TALK,
             "talk_toggle" | "talk_soon" => BUDDY,
             "hotkeys_status"
-            | "open_location"
             | "undo_list"
             | "undo_forget"
             | "update_check"
@@ -2593,7 +2619,8 @@ mod tests {
             | "phone_disconnect"
             | "phone_test"
             | "save_settings" => SETTINGS,
-            "buddy_resize_by" | "buddy_open_island" | "buddy_ready" | "buddy_shape" => BUDDY,
+            "buddy_resize_by" | "buddy_ready" | "buddy_shape" => BUDDY,
+            "buddy_open_island" | "window_parts" | "window_beside" => &["buddy", "talk"],
             "buddy_stroll" | "buddy_halt" | "buddy_cursor" => BUDDY,
             "buddy_gone" | "buddy_dropped" | "buddy_travel" => BUDDY,
             // The island's mascot has the same menu, for one that is away.
