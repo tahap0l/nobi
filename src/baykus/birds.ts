@@ -30,6 +30,7 @@ export const owl: Character = {
   eye: { x: 14, y: -15, r: 10.8 },
   shoulder: { x: 26, y: 11 },
   bust: [41, -61],
+  signs: { z: [43, -44], drop: [45, -30] },
   torso(s, C) {
     s.fade(0.6 + 0.4 * s.d1, () => s.fill(OWL_BIB, s.down2("bib", 4, 50, C.belly, tone(C.belly, -0.12))));
     s.model("bib", 0, 28, 24, C.shadow, 0.35, 0);
@@ -172,7 +173,7 @@ export const hawk: Character = {
     ...COMMON,
     headTop: "#5E3018", headBottom: "#A65E33", bodyTop: "#7B4122", bodyBottom: "#A9623A",
     belly: "#FBEBD0", bellyMark: "#A4552B", wing: "#5B2E18", wingTip: "#94532C", wingEdge: "#D08C57",
-    shadow: "#2E0F1E", line: "#24130A", lid: "#B46C40", irisRim: "#1C0E07", iris: "#FFC02E", pupil: "#0E0704",
+    shadow: "#2E0F1E", line: "#24130A", lash: "#FFE9C4", lid: "#B46C40", irisRim: "#1C0E07", iris: "#FFC02E", pupil: "#0E0704",
     beak: "#5B6472", beakDark: "#1F242E", nose: "#FFC93F", mouth: "#5A1E18", feet: "#FFC23A", crease: "#C98A1C",
     mark: "#4A2412", light: "#FFF3DC", inner: "#4A2412",
   },
@@ -277,6 +278,7 @@ export const canary: Character = {
   eye: { x: 14.6, y: -9.4, r: 8.6 },
   shoulder: { x: 27.5, y: 13 },
   bust: [37, -56],
+  signs: { badge: -62 },
   neck: 0.16,
   blush: 0.85,
   hasTail: true,
@@ -355,12 +357,11 @@ export const penguin: Character = {
     s.fill(PENGUIN_BELLY, C.belly);
     s.model("belly", 0, 24, 30, "#4A5E9A", 0.45, 0);
     for (const side of [-1, 1]) {
-      s.ctx.save();
-      s.ctx.translate(side * 11.4, 0);
-      s.ctx.rotate(side * -0.02);
-      s.fill(WEB, C.feet);
-      s.solid("web", 0, 47, 9, C.beakDark, 0.6, 0.3);
-      s.ctx.restore();
+      s.foot(side * 11.4, () => {
+        s.ctx.rotate(side * -0.02);
+        s.fill(WEB, C.feet);
+        s.solid("web", 0, 47, 9, C.beakDark, 0.6, 0.3);
+      });
     }
   },
   limb(s, C) {

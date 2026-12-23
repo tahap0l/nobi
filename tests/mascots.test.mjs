@@ -3,6 +3,8 @@
 
 const { test } = await import("node:test");
 const assert = (await import("node:assert/strict")).default;
+const { readFileSync } = await import("node:fs");
+const { CAST } = await import("../src/baykus/cast.ts");
 const { ACTIVITIES } = await import("../src/baykus/props.ts");
 const { drawMascot } = await import("../src/baykus/mascot.ts");
 const { OwlEngine } = await import("../src/baykus/owl.ts");
@@ -250,4 +252,61 @@ test("walking, it steps, looks ahead, and stands still again", () => {
   engine.walk = 0;
   run(engine, 3);
   assert.ok(!engine.brisk);
+});
+
+test("on a stroll the foot on the ground stays where it is, and the other one steps", () => {
+  // How fast the window goes, in hundredths of the mascot's width: Rust moves it.
+  const number = (path, what) => Number(new RegExp(`const ${what}(?:: f64)? = ([\\d.]+)`).exec(readFileSync(new URL(`../${path}`, import.meta.url), "utf8"))[1]);
+  const wide = number("src-tauri/src/buddy.rs", "W") / number("src/buddy/main.ts", "BODY");
+  const speed = (100 * wide * number("src-tauri/src/stroll.rs", "WALK")) / (1 - number("src-tauri/src/stroll.rs", "SOFT"));
+  for (const way of [1, -1]) {
+    const { ctx } = paper();
+    const engine = new OwlEngine(3);
+    engine.reducedMotion = false;
+    engine.ambient = false;
+    run(engine, 1);
+    const s = engine.stage;
+    const standing = { ...s.footfall(11, 0) };
+    assert.deepEqual(standing, { x: 0, y: 0, turn: 0 }, "standing, it stands");
+    engine.walk = way;
+    run(engine, 1);
+    let ground = 0;
+    let steps = 0;
+    const feet = [-11, 11].map((x) => ({ x, after: x < 0 ? 0.5 : 0, down: null, high: 0 }));
+    for (let i = 0; i < 480; i++) {
+      engine.update(1 / 240);
+      ground += (way * speed) / 240;
+      engine.draw(ctx, 96, 163);
+      const lifted = feet.map((foot) => {
+        const f = s.footfall(foot.x, foot.after);
+        const up = s.bob - s.sway * (foot.x + f.x) - f.y;
+        if (up > 0.02) {
+          if (foot.down !== null) steps++;
+          foot.down = null;
+          foot.high = Math.max(foot.high, up);
+        } else {
+          foot.down ??= ground + f.x;
+          assert.ok(Math.abs(ground + f.x - foot.down) < 1, `it slides by ${(ground + f.x - foot.down).toFixed(2)}`);
+        }
+        return up;
+      });
+      assert.ok(Math.min(...lifted) < 1.5, "never both feet in the air");
+    }
+    for (const foot of feet) assert.ok(foot.high > 4, "a step lifts the foot");
+    assert.ok(steps >= 7 && steps <= 11, `${steps} steps in two seconds`);
+    engine.walk = 0;
+    run(engine, 2);
+    engine.draw(ctx, 96, 163);
+    assert.deepEqual({ ...s.footfall(11, 0) }, standing, "and it stands again");
+  }
+});
+
+test("every sign stands where the smallest window still shows it", () => {
+  for (const theme of THEMES) {
+    for (const [sign, at] of Object.entries(CAST[theme].signs ?? {})) {
+      const [x, y] = sign === "badge" ? [0, at] : at;
+      assert.ok(Math.abs(x) <= 56 && y >= -66 && y <= -8, `${theme}: ${sign} at ${x}, ${y}`);
+      assert.equal(Math.sign(x), sign === "badge" ? 0 : sign === "question" ? -1 : 1, `${theme}: the side of ${sign}`);
+    }
+  }
 });

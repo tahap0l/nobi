@@ -482,6 +482,11 @@ const bone: Trick = {
     ctx.rotate(0.1 * Math.sin(sec * 6.5));
     ctx.scale(1.12, 1.12);
     s.fade(w * up, () => {
+      // An edge round it: the chest behind it is as pale as the bone.
+      s.path(BONE);
+      ctx.strokeStyle = "#8A5C34";
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
       s.fill(BONE, "#FFF6E2");
       s.model("bone", 0, 0, 18, "#6B4A22", 0.55, 0.5);
     });
