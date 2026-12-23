@@ -206,7 +206,7 @@ commands.allow = [
 
 [[permission]]
 identifier = "talk-commands"
-description = "The mascot's bubble: the user's own notes and timers, the weather, the player, the computer's own controls, opening a program or a page the user named, and one question at a time to the program that answers. It answers no agent's request and changes no setting, but keeps that the user has agreed to ask, and whether the computer stays awake for agents."
+description = "The mascot's bubble: the user's own notes and timers, the weather, the player, the computer's own controls, opening a program or a page the user named, one question at a time to the program that answers, and reading the one file the user gave it. It answers no agent's request and changes no setting, but keeps that the user has agreed to ask, and whether the computer stays awake for agents."
 commands.allow = [
   "boot",
   "talk_ready",
@@ -243,4 +243,11 @@ commands.allow = [
   "controls",
   "control",
   "awake",
+  "given_pick",
+  "given_paste",
+  "given_text",
+  "given_words",
+  "given_picture",
+  "given_masked",
+  "given_forget",
 ]

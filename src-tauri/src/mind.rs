@@ -24,9 +24,9 @@ use tauri::{AppHandle, Emitter};
 
 use crate::i18n::{pick, say};
 use crate::settings::{self, Settings};
-use crate::{found, log};
+use crate::{found, given, log};
 
-/// The longest question, what goes along with it included, and the longest answer.
+/// The longest question, what goes along with it included (`given::MOST_TEXT`), and the longest answer.
 const MOST_ASKED: usize = 120_000;
 const MOST_SAID: usize = 60_000;
 /// A program that says nothing for so long has got stuck.
@@ -81,7 +81,7 @@ impl Who {
         }
     }
 
-    /// Whether it can look at that.
+    /// Whether it can look at that. The page says so before anything is sent (`canRead` in src/core/given.ts).
     fn reads(self, attached: &Attached) -> bool {
         attached.is_picture() || (attached.is_pdf() && !matches!(self, Who::Codex | Who::Ollama))
     }
@@ -558,8 +558,10 @@ pub fn mind_agree(app: AppHandle, who: String) {
 pub struct How {
     /// It may be looked up on the web (`Question::web`).
     web: bool,
-    /// A picture, made small by the page, or a PDF.
+    /// A picture, made small by the page …
     attached: Option<Attached>,
+    /// … or a file the user gave the mascot, by its number (`given`), which is read now.
+    given: Option<String>,
     /// How much thought goes into it, where that isn't the user's to choose: correcting a text takes little.
     thought: Option<String>,
 }
@@ -572,7 +574,12 @@ pub struct How {
 pub fn mind_ask(app: AppHandle, id: String, text: String, how: How) {
     std::thread::spawn(move || {
         let asking = || {
-            let How { web, attached, thought } = how;
+            let How { web, attached, given, thought } = how;
+            let attached = match given.map(|number| given::attached(&number)) {
+                Some(Err(why)) => return tell(&app, &id, &why, "failed", ""),
+                Some(Ok(read)) => Some(read),
+                None => attached,
+            };
             // Whatever the page says: with something of the user's along, nothing is looked up.
             let web = web && attached.is_none();
             ask(&app, id.clone(), Question { text: &text, attached: attached.as_ref(), web }, thought.as_deref());

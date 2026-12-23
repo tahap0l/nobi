@@ -416,8 +416,10 @@ export interface MindNews {
 export interface AskHow {
   /** It may look things up on the web; never beside the user's own text, or somebody else's. */
   web: boolean;
-  /** A picture that goes along, made small, or a PDF. */
+  /** A picture that goes along, made small. */
   attached?: { mime: string; base64: string };
+  /** A PDF the user gave the mascot, by its number: Rust reads it now. */
+  given?: string;
   /** Instead of how much thought the user wants spent. */
   thought?: "quick";
 }
@@ -683,6 +685,20 @@ export const Bridge = {
   openSite: (url: string) => call<boolean>("open_site", { url }),
   /** Looks for it on the web, where the user looks for things (Settings). */
   openSearch: (text: string) => call<boolean>("open_search", { text }),
+  // What the user gives the mascot (src-tauri/src/given.rs). A file that comes opens the bubble ("talk-open").
+  /** A dialog to choose a file, instead of dropping one. */
+  givenPick: () => call<void>("given_pick"),
+  /** What was copied, on Linux, where a page isn't told of it: words, or a picture in base64. A file comes as one that was dropped. */
+  givenPaste: () => call<{ text?: string; png?: string }>("given_paste"),
+  /** The words in it. Rejects with "gone", "too_big", "unreadable" or "empty". */
+  givenText: (id: string) => callOrThrow<{ text: string; cut: boolean }>("given_text", { id }),
+  /** The same for a file that was pasted. Rejects with "other", too: it has no words. */
+  givenWords: (name: string, base64: string) => callOrThrow<{ text: string; cut: boolean }>("given_words", { name, base64 }),
+  /** The picture itself. Rejects as `givenText` does. */
+  givenPicture: (id: string) => callOrThrow<ArrayBuffer>("given_picture", { id }),
+  /** The text with "{{key-1}}" where a password or a key stood, and those; null when there are none. */
+  givenMasked: (text: string) => call<{ text: string; kept: string[] }>("given_masked", { text }),
+  givenForget: () => call<void>("given_forget"),
   timers: () => call<Timer[]>("timers"),
   timerSet: (text: string, ms: number) => callOrThrow<Timer[]>("timer_set", { text, ms }),
   timerStop: (id: string) => call<Timer[]>("timer_stop", { id }),

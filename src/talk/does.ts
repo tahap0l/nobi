@@ -24,6 +24,15 @@ import { degrees } from "../core/weather-words";
 import { control, offerControl } from "./controls";
 import { ICONS } from "./icons";
 
+/** A row above the line. Enter takes the one that is marked. */
+export interface Row {
+  icon: string;
+  text: string;
+  /** Who does it, where that isn't Nobi. */
+  by?: string;
+  press(): void;
+}
+
 /** One line for a wish, as it stands before Enter does it. */
 export function offerOf(wish: Wish): { icon: string; text: string } {
   switch (wish.do) {
@@ -270,6 +279,7 @@ export function actButton(act: Act): HTMLElement {
       : act.do === "open" ? await openApp(act.name)
       : await openSite(act.url);
     box.replaceChildren(said);
+    box.classList.add("done");
   });
   if (act.do === "site") press.title = act.url;
   box.append(press);
