@@ -2648,7 +2648,7 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 .compact-stop path { fill: currentColor; stroke-width: 4; }
 .compact-stop:hover { background: rgb(var(--critical-rgb)); color: #fff; }
 .session-row.hands .row-tools { opacity: 1; pointer-events: auto; }
-.session-row.hands .session-side { visibility: hidden; }
+.session-row.hands .session-side { visibility: hidden; min-width: 66px; }
 
 /* ── A session's page ─────────────────────────────────────────────────────── */
 
