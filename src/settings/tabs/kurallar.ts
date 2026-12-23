@@ -9,7 +9,7 @@ import { api, errText, type RuleSuggestion, type SessionGrant } from "../api";
 import { cache, ceilingLabel, loadSuggestions } from "../data";
 import { t, tn, type MsgKey } from "../i18n";
 import { icon } from "../icons";
-import { devParam, refreshBadges, rerender, rerenderSoon, type Tab } from "../nav";
+import { app, devParam, refreshBadges, rerender, rerenderSoon, type Tab } from "../nav";
 import { FORCE_PUSH_PATTERN, PUBLISH_PATTERN, RM_RF_PATTERN } from "../rule-templates";
 import { flush, same, settings, update } from "../store";
 import { buildInput, evaluationView } from "../tester";
@@ -1422,12 +1422,23 @@ function commitPath(i: number, raw: string): string {
   }
   if (clean !== raw) toast(t("proj.cleaned"), "info");
   else if (clean && !placeablePath(clean)) toast(t("proj.notAbsolute"), "error");
-  else if (clean === "/" && current.mode === "trusted") toast(t("proj.notAll"), "error");
+  else if (wholeComputer(clean) && current.mode === "trusted") toast(t("proj.notAll"), "error");
   if (current.path !== clean)
     update((x) => {
       if (x.projects[i]) x.projects[i].path = clean;
     });
   return clean;
+}
+
+/**
+ * The whole computer, which Rust trusts for nobody (rules.rs `whole_computer`): the root, or the
+ * drive Nobi's own files (`own`), and with them the home folder, are on.
+ */
+export function wholeComputer(path: string, own = app.hookPath): boolean {
+  const bare = path.trim().replaceAll("\\", "/").replace(/\/+$/, "");
+  if (!bare) return !!path.trim();
+  const drive = /^(?:\/([a-z])|([a-z]):)$/i.exec(bare);
+  return !!drive && own.toLowerCase().startsWith(`${(drive[1] ?? drive[2]).toLowerCase()}:`);
 }
 
 /**
@@ -1514,7 +1525,7 @@ function projectsCard(): HTMLElement {
           p.mode,
           (v) => {
             update((x) => (x.projects[i].mode = v));
-            if (v === "trusted" && settings().projects[i]?.path.trim() === "/") toast(t("proj.notAll"), "error");
+            if (v === "trusted" && wholeComputer(settings().projects[i]?.path ?? "")) toast(t("proj.notAll"), "error");
             rerender("kurallar");
           },
           { fk: `proj-mode:${i}`, label: t("proj.trustAria"), cls: "seg-sm" },

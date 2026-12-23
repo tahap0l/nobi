@@ -312,14 +312,19 @@ fn norm_cased(path: &str) -> String {
     }
 }
 
+/// The whole computer, which nobody trusts: the root, or the drive the home folder is on.
+fn whole_computer(folder: &str, home: &str) -> bool {
+    let f = norm_cased(folder.trim());
+    f.is_empty() || (f.len() == 2 && f.ends_with(':') && norm_cased(home).starts_with(&f))
+}
+
 /// `within` for what loosens — a trusted project, a rule that lets a request
 /// through or calms it: where folder names tell case apart, it holds only for
 /// the folder as named, so trusting /home/dev/work trusts no /home/dev/WORK.
 /// What tightens (strictness, a deny, ask or raise) keeps `within`, which
 /// catches every spelling.
 fn within_exact(path: &str, folder: &str, home: &str) -> bool {
-    // Nobody trusts a whole computer.
-    if folder.trim() == "/" {
+    if whole_computer(folder, home) {
         return false;
     }
     if FOLDERS_FOLD_CASE {
@@ -1797,6 +1802,14 @@ mod tests {
         assert_eq!(mode_at(vec![policy("strict", "/")], "/srv/app"), "strict");
         assert_eq!(mode_at(vec![policy("strict", "/"), policy("trusted", "/w/app")], "/w/app/x"), "trusted");
         assert_ne!(mode_at(vec![policy("trusted", "/")], "/srv/app"), "trusted");
+        // Nor is the drive one's home is on, however it is written. Another drive is a folder like any.
+        let home = r"C:\Users\dev";
+        for whole in [r"C:\", "C:/", "c:/", "/c/", "/c"] {
+            assert!(!within_exact(r"C:\Users\dev\app", whole, home), "{whole}");
+        }
+        assert!(within_exact(r"C:\Users\dev\app", r"C:\Users", home));
+        assert!(within_exact(r"D:\work\app", r"D:\", home));
+        assert!(within_exact("/c/app", "/c", "/home/dev"), "a folder of that name");
     }
 
     #[test]
