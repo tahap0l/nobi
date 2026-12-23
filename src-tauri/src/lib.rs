@@ -12,6 +12,7 @@ mod agent_hooks;
 mod agents;
 mod assistant;
 mod audit;
+mod awake;
 mod brake;
 mod buddy;
 mod busy;
@@ -19,6 +20,7 @@ mod chatgpt;
 mod codex;
 #[cfg(test)]
 mod contract;
+mod controls;
 mod focus;
 mod found;
 mod hooks;
@@ -382,6 +384,9 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
     if prev.undo_days != next.undo_days {
         let days = next.undo_days;
         std::thread::spawn(move || undo::tidy(days));
+    }
+    if prev.awake_agents != next.awake_agents {
+        awake::look_again();
     }
     tell_settings(app);
     // After the page has heard: it comes in the look and the voice just chosen.
@@ -1991,6 +1996,9 @@ pub fn run() {
     // starts keep the desktop's own choice (`sys::command`).
     #[cfg(target_os = "linux")]
     sys::use_x11();
+    // Before the window toolkit does: from here on several threads may talk to the display.
+    #[cfg(target_os = "linux")]
+    x11::xlib();
     accident::watch();
 
     // Language first: default settings (deny reasons) depend on it.
@@ -2085,6 +2093,7 @@ pub fn run() {
             agent_hooks_status,
             widgets::island_weather,
             widgets::weather_find,
+            widgets::weather_source,
             widgets::stats::island_stats,
             widgets::island_media,
             widgets::island_media_control,
@@ -2160,6 +2169,9 @@ pub fn run() {
             agenda::agenda_delete,
             agenda::agenda_notice,
             agenda::agenda_notice_dismiss,
+            agenda::agenda_answer,
+            agenda::agenda_carry,
+            agenda::agenda_undo,
             assistant::assistant_dictate,
             assistant::island_keyboard,
             assistant::set_assistant_target,
@@ -2190,6 +2202,9 @@ pub fn run() {
             open::open_app,
             open::open_site,
             open::open_search,
+            controls::controls,
+            controls::control,
+            awake::awake,
         ]))
         .setup(move |app| {
             // macOS: a menu-bar app — no Dock icon, not in Cmd-Tab.
@@ -2260,6 +2275,7 @@ pub fn run() {
             pipe::start(handle.clone());
             agenda::spawn_reminders(handle.clone());
             timers::spawn(handle.clone());
+            awake::spawn(handle.clone());
             update::start(&handle);
             undo::start(&handle);
             let reconcile = handle.clone();
@@ -2468,14 +2484,24 @@ mod tests {
             | "island_media"
             | "island_media_control"
             | "island_weather"
+            | "weather_source"
             | "agenda_list"
             | "agenda_put"
             | "agenda_delete"
             | "agenda_notice"
-            | "agenda_notice_dismiss" => ISLAND_AND_TALK,
+            | "agenda_notice_dismiss"
+            | "agenda_answer"
+            | "agenda_carry"
+            | "agenda_undo"
+            | "timers"
+            | "timer_set"
+            | "timer_stop"
+            | "controls"
+            | "control"
+            | "awake" => ISLAND_AND_TALK,
             "talk_close" => &["buddy", "talk"],
             "talk_ready" | "talk_fit" | "talk_type" | "mind_agree" | "mind_who" | "mind_ask" | "mind_stop"
-            | "open_app" | "open_site" | "open_search" | "timers" | "timer_set" | "timer_stop" => TALK,
+            | "open_app" | "open_site" | "open_search" => TALK,
             "chatgpt_sign_in" | "chatgpt_cancel" | "chatgpt_usage" => SETTINGS_AND_TALK,
             "chatgpt_account" | "chatgpt_sign_out" | "chatgpt_models" => SETTINGS,
             "talk_toggle" | "talk_soon" => BUDDY,

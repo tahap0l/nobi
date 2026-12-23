@@ -16,7 +16,7 @@
 
 [[permission]]
 identifier = "island-commands"
-description = "The island: requests and their answers, the dashboard, its widgets, the assistant and new sessions. It changes only its own small preferences (do not disturb, the focus length, its cards, the assistant's target), never the safety settings, its word to the mascot goes through buddy_tell, and it opens the microphone only for a voice command."
+description = "The island: requests and their answers, the dashboard, its widgets, the computer's own controls, the assistant and new sessions. It changes only its own small preferences (do not disturb, the focus length, its cards, the assistant's target, staying awake for agents), never the safety settings, its word to the mascot goes through buddy_tell, and it opens the microphone only for a voice command."
 commands.allow = [
   "boot",
   "set_dnd",
@@ -65,6 +65,7 @@ commands.allow = [
   "island_media_control",
   "island_stats",
   "island_weather",
+  "weather_source",
   "island_recap",
   "island_recap_save",
   "assistant_open",
@@ -77,11 +78,21 @@ commands.allow = [
   "agenda_delete",
   "agenda_notice",
   "agenda_notice_dismiss",
+  "agenda_answer",
+  "agenda_carry",
+  "agenda_undo",
+  "timers",
+  "timer_set",
+  "timer_stop",
   "update_install",
   "update_open",
   "update_put_away",
   "update_state",
   "undo_restore",
+  # The computer's own controls, and staying awake.
+  "controls",
+  "control",
+  "awake",
 ]
 
 [[permission]]
@@ -195,7 +206,7 @@ commands.allow = [
 
 [[permission]]
 identifier = "talk-commands"
-description = "The mascot's bubble: the user's own notes and timers, the weather, the player, opening a program or a page the user named, and one question at a time to the program that answers. It answers no agent's request and changes no setting, but keeps that the user has agreed to ask."
+description = "The mascot's bubble: the user's own notes and timers, the weather, the player, the computer's own controls, opening a program or a page the user named, and one question at a time to the program that answers. It answers no agent's request and changes no setting, but keeps that the user has agreed to ask, and whether the computer stays awake for agents."
 commands.allow = [
   "boot",
   "talk_ready",
@@ -208,9 +219,13 @@ commands.allow = [
   "agenda_delete",
   "agenda_notice",
   "agenda_notice_dismiss",
+  "agenda_answer",
+  "agenda_carry",
+  "agenda_undo",
   "island_media",
   "island_media_control",
   "island_weather",
+  "weather_source",
   "timers",
   "timer_set",
   "timer_stop",
@@ -224,4 +239,8 @@ commands.allow = [
   "open_app",
   "open_site",
   "open_search",
+  # The computer's own controls, and staying awake.
+  "controls",
+  "control",
+  "awake",
 ]

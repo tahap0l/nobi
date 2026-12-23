@@ -986,7 +986,7 @@ fn a_literal_is_read_as_the_page_writes_it() {
 // of it; the front-end tests (`npm run test:ts`) read the same files.
 
 /// The cases of a shared fixture.
-fn fixture(name: &str) -> Vec<Value> {
+pub(crate) fn fixture(name: &str) -> Vec<Value> {
     let doc: Value = serde_json::from_str(&read(&format!("tests/fixtures/{name}")))
         .unwrap_or_else(|e| panic!("tests/fixtures/{name}: {e}"));
     let cases = doc["cases"].as_array().unwrap_or_else(|| panic!("tests/fixtures/{name} has no cases")).clone();

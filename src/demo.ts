@@ -12,6 +12,7 @@ import { MASCOT_THEMES, type MascotTheme } from "./core/mascot-theme";
 import { OUTFITS, type Outfit } from "./core/outfit";
 import { dress, onTone, tone, TONES, type Tone, type ToneChoice } from "./ui/tone";
 import { lastWeek, weekId } from "./core/recap";
+import { pretendControls } from "./demo-controls";
 import { State } from "./core/state";
 import { getLang, type Lang } from "./i18n/core";
 import { ofRust as L, readRustTexts } from "./i18n/of-rust";
@@ -822,6 +823,7 @@ export async function runDemo(island: Island, name: string) {
       tomorrow: { date: `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, "0")}-${String(tomorrow.getDate()).padStart(2, "0")}`, code: 1, high: 21.3, low: 12.2 },
     });
   }
+  pretendControls(params);
   // The system card wanders a little so its history line has a shape.
   let load = 38;
   Bridge.islandStats = async (agents = []) => {

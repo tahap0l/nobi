@@ -4,13 +4,17 @@
 // mascots steps back to the one session it speaks of. With nothing to say it is
 // short, because it stands where other programs have their tabs and titles.
 
+import { Agenda } from "../core/agenda";
+import { sinceName } from "../core/agenda-said";
 import { askingElsewhere, byNeed } from "../core/attention";
+import { Computer } from "../core/controls";
 import { tickLine } from "../core/edit-ticker";
 import { handsOn } from "../core/hands";
 import { queueSummary } from "../core/queue-summary";
 import { State, handBackTo, type FlashTone, type Session } from "../core/state";
 import { placed, t } from "../i18n/island";
 import { PILL_MAX, PILL_MIN } from "../island/layout";
+import { awakeSays, CONTROL_ICONS } from "./cards/controls";
 import { calmLine } from "./dock";
 import { h, icon } from "./dom";
 import { limitChip } from "./limit-text";
@@ -40,6 +44,8 @@ export interface Said {
   /** `who` has its hands on the user's computer: a stop stands beside the words. */
   hands?: boolean;
   edit?: ReturnType<typeof tickLine>;
+  /** It says how long ago something was: to be looked at again by the minute. */
+  ages?: boolean;
 }
 
 /** What the pill says. `calm`: the line of the cards (date, weather, agenda, music), asked for only when it is shown. */
@@ -74,13 +80,21 @@ export function pillSays(now: number, calm: () => string | undefined): Said {
   const asking = askingElsewhere(sessions);
   if (asking.length === 1) return say(placed("fl.asksThere", handBackTo(asking[0]), { name: asking[0].name }), "warn", asking[0]);
   if (asking.length) return say(t("hdr.elsewhere", { n: asking.length }), "warn");
-  if (!sessions.length) return { text: calm() || t("cp.idle"), tone: "", who: null, news: false };
+  // Somebody else has the mouse, for as long as that takes: before a reminder, which waits its whole day.
   const last = (a: Session, b: Session) => (b.hands?.at ?? 0) - (a.hands?.at ?? 0);
   const [mover] = sessions.filter((s) => handsOn(s, now)).sort(last);
   if (mover) {
     const text = mover.stopping ? t("stop.going") : t(`cp.hands.${handsOn(mover, now)!}`, { agent: agentName(mover) });
     return { ...say(text, "", mover), hands: canStopNow(mover) && !mover.stopping };
   }
+  // A reminder stands here until it is answered, or its day is over. While it is quiet, in the ordinary colour.
+  const [note, ...others] = Agenda.waiting(new Date(now));
+  if (note) {
+    const what = `${note.text} · ${sinceName(note, new Date(now))}`;
+    const text = others.length ? t("cp.notes", { n: others.length + 1, what }) : what;
+    return { ...say(text, State.isQuiet ? "" : "warn"), news: !State.isQuiet, ages: true };
+  }
+  if (!sessions.length) return { text: calm() || t("cp.idle"), tone: "", who: null, news: false };
   const edit = tickLine(State.tick, now, sessions.length, t("step.created"));
   if (edit) return { ...say(edit.label, "info"), edit };
   // Live work only: a session silent for minutes no longer counts as working, as on its row.
@@ -120,6 +134,8 @@ export function buildPill({ open, refit, stop, stay }: PillActions): Pill {
   // A HIGH or CRITICAL request waits: a sign next to the words, not colour alone.
   const risk = h("span", { class: "compact-risk", "aria-hidden": "true", hidden: true }, icon(ALERT, 12));
   const quiet = h("span", { class: "compact-quiet", title: t("cp.quiet") }, icon(MOON, 12));
+  // The computer is kept awake: somebody may have forgotten.
+  const cup = h("span", { class: "compact-awake", hidden: true }, icon(CONTROL_ICONS.cup, 12));
   const row = h("span", { class: "compact-minis" });
   const more = h("span", { class: "compact-more", hidden: true });
   // A plan window close to its cap (limits.ts PILL_FROM): seen without opening.
@@ -134,17 +150,19 @@ export function buildPill({ open, refit, stop, stay }: PillActions): Pill {
     e.stopPropagation();
     if (mover) stop(mover.id);
   });
-  const el = h("div", { id: "compact", role: "button", tabindex: "-1", "aria-expanded": "false" }, risk, box, stopBtn, delta, limit, quiet, row, more);
+  const el = h("div", { id: "compact", role: "button", tabindex: "-1", "aria-expanded": "false" }, risk, box, stopBtn, delta, limit, quiet, cup, row, more);
   // The mouse opens it on the press (island.ts); whatever comes without one, a screen reader's say, comes here.
   el.addEventListener("click", (e) => {
     if ((e as MouseEvent).detail === 0) open();
   });
-  const calm = calmLine(() => {
+  const again = () => {
     if (!el.isConnected) return;
     pill.sync();
     refit();
-  });
+  };
+  const calm = calmLine(again);
   let shown = "";
+  let ages: number | undefined;
   let wide = PILL_MIN;
   const put = (node: HTMLElement, said: string) => {
     if (node.textContent !== said) node.textContent = said;
@@ -154,6 +172,8 @@ export function buildPill({ open, refit, stop, stay }: PillActions): Pill {
     sync() {
       const now = Date.now();
       const said = pillSays(now, calm);
+      // The next minute begins, give or take a frame.
+      if (said.ages) ages ??= window.setTimeout(() => { ages = undefined; if (State.mode === "compact") again(); }, 60_050 - (now % 60_000));
       put(text, said.text);
       box.dataset.tone = said.tone;
       mover = said.hands ? said.who : null;
@@ -171,6 +191,9 @@ export function buildPill({ open, refit, stop, stay }: PillActions): Pill {
       if (el.getAttribute("aria-label") !== whole) el.setAttribute("aria-label", whole);
       risk.hidden = !(State.approvals.length && said.tone === "error");
       quiet.style.display = State.isQuiet ? "" : "none";
+      const awake = Computer.awake(now);
+      cup.hidden = !awake;
+      if (awake) cup.title = awakeSays(awake);
       const chip = limitChip(State.plans, now);
       limit.hidden = !chip;
       if (chip) {
