@@ -104,27 +104,90 @@ pub fn front_pid() -> Option<i32> {
 /// settings) do not count.
 fn front() -> Option<(i32, Option<CGRect>)> {
     let me = std::process::id() as i32;
+    let mut answer = None;
+    each_window(|layer, owner, rect| {
+        answer = owner.filter(|pid| layer == Some(0) && *pid != me).map(|pid| (pid, rect));
+        // Only the frontmost ordinary window decides.
+        answer.is_none()
+    });
+    answer
+}
+
+/// Goes through the windows on the screen, the front one first: its layer, whose it is and where,
+/// for as long as `look` wants to see more.
+fn each_window(mut look: impl FnMut(Option<i32>, Option<i32>, Option<CGRect>) -> bool) {
     // SAFETY: Core Foundation calls on the array this function owns and releases.
     unsafe {
         let list = CGWindowListCopyWindowInfo(ON_SCREEN_ONLY | EXCLUDE_DESKTOP_ELEMENTS, 0);
         if list.is_null() {
-            return None;
+            return;
         }
-        let mut answer = None;
         for i in 0..CFArrayGetCount(list) {
             let window = CFArrayGetValueAtIndex(list, i);
-            if window.is_null() || int(window, kCGWindowLayer) != Some(0) {
+            if window.is_null() {
                 continue;
             }
-            let Some(owner) = int(window, kCGWindowOwnerPID).filter(|pid| *pid != me) else { continue };
             let bounds = CFDictionaryGetValue(window, kCGWindowBounds);
             let mut rect = CGRect::default();
             let known = !bounds.is_null() && CGRectMakeWithDictionaryRepresentation(bounds, &mut rect);
-            answer = Some((owner, known.then_some(rect)));
-            // Only the frontmost ordinary window decides.
-            break;
+            if !look(int(window, kCGWindowLayer), int(window, kCGWindowOwnerPID), known.then_some(rect)) {
+                break;
+            }
         }
         CFRelease(list);
-        answer
+    }
+}
+
+/// x, y, width, height, in points.
+type Area = (f64, f64, f64, f64);
+
+/// The layer of the menu bar, a window of the system's on every display that shows one.
+const MENU_BAR: i32 = 24;
+/// Beside a notch a full-screen window begins this far down at most, under a black strip.
+const NOTCH: f64 = 60.0;
+
+/// The ordinary windows on the screen, the front one first, each with its process; none of ours. One in
+/// full screen on a display with a notch counts as the whole display.
+pub fn windows() -> Vec<(i32, Area)> {
+    let me = std::process::id() as i32;
+    let (mut all, mut bars) = (Vec::new(), Vec::new());
+    let area = |r: CGRect| (r.origin.x, r.origin.y, r.size.width, r.size.height);
+    each_window(|layer, owner, rect| {
+        match (layer, owner, rect) {
+            (Some(0), Some(pid), Some(rect)) if pid != me => all.push((pid, area(rect))),
+            (Some(MENU_BAR), _, Some(rect)) => bars.push(area(rect)),
+            _ => {}
+        }
+        true
+    });
+    let screens: Vec<Area> = displays().into_iter().map(area).collect();
+    all.into_iter().map(|(pid, at)| (pid, beside_the_notch(at, &screens, &bars).unwrap_or(at))).collect()
+}
+
+/// The display a window fills but for the strip a notch cuts off at the top, where nobody shows a menu
+/// bar. (With one, the window is only as large as it can be.)
+fn beside_the_notch(at: Area, screens: &[Area], bars: &[Area]) -> Option<Area> {
+    let close = |x: f64, y: f64| (x - y).abs() < 1.0;
+    let screen = screens.iter().copied().find(|s| {
+        let strip = (1.0..=NOTCH).contains(&(at.1 - s.1));
+        strip && close(at.0, s.0) && close(at.2, s.2) && close(at.1 + at.3, s.1 + s.3)
+    })?;
+    let has_bar = bars.iter().any(|bar| close(bar.0, screen.0) && close(bar.1, screen.1));
+    (!has_bar).then_some(screen)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn full_screen_under_a_notch_is_the_whole_display() {
+        let screens = [(0.0, 0.0, 1512.0, 982.0), (1512.0, 0.0, 1920.0, 1080.0)];
+        let film = (0.0, 37.0, 1512.0, 945.0);
+        assert_eq!(beside_the_notch(film, &screens, &[]), Some(screens[0]));
+        let bar = (0.0, 0.0, 1512.0, 37.0);
+        assert_eq!(beside_the_notch(film, &screens, &[bar]), None, "a large window under the menu bar");
+        assert_eq!(beside_the_notch(film, &screens, &[(1512.0, 0.0, 1920.0, 24.0)]), Some(screens[0]), "next door's");
+        assert_eq!(beside_the_notch((0.0, 200.0, 1512.0, 782.0), &screens, &[]), None);
     }
 }

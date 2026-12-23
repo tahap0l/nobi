@@ -30,8 +30,8 @@ const LINES = {
   en: [
     ["18% of 340", "sum 61.2"], ["10 km in miles", "sum 6.21"], ["github.com/tahap0l/nobi", "site https://github.com/tahap0l/nobi"], ["open youtube.com", "site https://youtube.com"],
     ["open Spotify", "open Spotify"], ["next song", "next"], ["Louder!", "louder"], ["what's playing?", "song"], ["look at my screen", "look"],
-    ["remind me to call mum tomorrow at 3", "note call mum @12-24 15:00"], ["remind me in 10 minutes to check the oven", "timer 10 to check the oven"], ["remind me to buy milk", "note buy milk"],
-    ["set a timer for 5 minutes", "timer 5"], ["timer 10", "timer 10"], ["5 min tea timer", "timer 5 tea"], ["alarm at 7", "note alarm at 7 @12-23 19:00"], ["note: the code is 4711", "note the code is 4711"],
+    ["remind me to call mum tomorrow at 3", "note call mum @12-24 15:00"], ["remind me in 10 minutes to check the oven", "timer 10 check the oven"], ["remind me to buy milk", "note buy milk"],
+    ["set a timer for 5 minutes", "timer 5"], ["timer 10", "timer 10"], ["5 min tea timer", "timer 5 tea"], ["alarm at 7", "note alarm @12-23 19:00"], ["note: the code is 4711", "note the code is 4711"],
     ["weather tomorrow", "weather 12-24"], ["do I need an umbrella?", "weather"], ["what's on tomorrow?", "day 12-24"], ["my day", "day"], ["tomorrow", "day 12-24"],
     ["tea in 4 min", "timer 4 tea"], ["Friday 9:00 dentist", "note dentist @12-25 09:00"], ["what happened on 5 May 1945?", "ask"], ["why is the sky blue", "ask"], ["play with the kids", "ask"],
     ["openly discuss the plan", "ask"], ["main.ts", "ask"], ["", ""],
@@ -69,6 +69,11 @@ test("every line can also be asked, kept as a note or looked up", () => {
   }
 });
 
+test("a day alone asks what is on it; how often is something to be reminded of", () => {
+  for (const [line, lang] of [["Friday", "en"], ["cuma", "tr"], ["金曜日", "ja"]]) assert.equal(first(line, lang), "day 12-25", line);
+  for (const [line, lang] of [["every Friday", "en"], ["every other Friday", "en"], ["her cuma", "tr"], ["隔週金曜日", "ja"]]) assert.equal(first(line, lang), "note  @12-25", line);
+});
+
 test("every language has all the words, each only once in its place", () => {
   for (const lang of Object.keys(LANGS)) {
     const words = WISH_WORDS[lang];
@@ -80,7 +85,7 @@ test("every language has all the words, each only once in its place", () => {
       assert.equal(new Set(all).size, all.length, `${lang} ${name}: ${list}`);
     }
     // What is done by the whole line means one thing.
-    const whole = [...DEEDS, "song", "look"].flatMap((name) => words[name].split("|"));
+    const whole = [...DEEDS, "song", "look", "hello"].flatMap((name) => words[name].split("|"));
     assert.equal(new Set(whole).size, whole.length, `${lang}: ${whole.filter((w, i) => whole.indexOf(w) !== i)}`);
     for (const name of ["volume", "brightness"]) {
       for (const phrase of words[name].split("|")) for (const to of ["40", "40%", "%40"]) assert.equal(first(phrase.replace("…", to), lang), `${name} 40`, `${lang}: “${phrase}” ${to}`);

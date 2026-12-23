@@ -1,9 +1,14 @@
 // What the cards, the row under the sessions and the pill show of the world: read
 // once for all of them, and only while one of them asks, because it is on screen.
 
-import { Bridge, type IslandMedia, type IslandWeather, type MediaAction } from "./bridge";
+import { getPlatform } from "../i18n/core";
+import { Bridge, onEvent, type IslandMedia, type IslandWeather, type MediaAction } from "./bridge";
 import { OWN_PLACE } from "./island-widgets";
+import { landed, placeNow, songOf, told, type Jump } from "./player";
 import { State } from "./state";
+
+type Wait = number | (() => number);
+const ms = (wait: Wait) => (typeof wait === "number" ? wait : wait());
 
 /** A value that is asked for again and again, one question at a time. */
 export class Reading<T> {
@@ -13,13 +18,15 @@ export class Reading<T> {
   private due = 0;
   private asked = 0;
   private open = false;
+  /** The answer under way may be older than what is known to have changed. */
+  private late = false;
   private readonly ask: () => Promise<T | null>;
-  private readonly every: number;
-  private readonly retry: number;
+  private readonly every: Wait;
+  private readonly retry: Wait;
   private readonly heard: () => void;
 
   /** `every` and `retry`: ms until the next question, after an answer and after none. */
-  constructor(ask: () => Promise<T | null>, every: number, retry: number, heard: () => void) {
+  constructor(ask: () => Promise<T | null>, every: Wait, retry: Wait, heard: () => void) {
     this.ask = ask;
     this.every = every;
     this.retry = retry;
@@ -33,18 +40,33 @@ export class Reading<T> {
     const asked = ++this.asked;
     const over = (value: T | null) => {
       this.open = false;
-      if (asked !== this.asked) return;
-      this.value = value;
-      this.failed = value == null;
-      this.due = Date.now() + (this.failed ? this.retry : this.every);
-      this.heard();
+      const late = this.late;
+      this.late = false;
+      if (asked === this.asked) this.settle(value);
+      if (!late) return;
+      this.due = 0;
+      this.want();
     };
     this.ask().then((value) => over(value ?? null), () => over(null));
   }
 
-  /** The next `want` asks, whatever was known. */
-  soon(after = 0): void {
-    this.due = after ? Date.now() + after : 0;
+  private settle(value: T | null): void {
+    this.value = value;
+    this.failed = value == null;
+    this.due = Date.now() + ms(this.failed ? this.retry : this.every);
+    this.heard();
+  }
+
+  /** The next `want` asks, whatever was known; one under way is followed by another. */
+  soon(): void {
+    this.due = 0;
+    this.late = this.open;
+  }
+
+  /** It is known without asking: an answer still on its way no longer counts. */
+  take(value: T | null): void {
+    this.asked++;
+    this.settle(value);
   }
 
   /** It was about something else: an answer still on its way no longer counts. */
@@ -88,41 +110,88 @@ export const Weather = {
 
 // ── Music ────────────────────────────────────────────────────────────────────
 
-/** Whether the next question asks for the cover too: only the open card shows it. */
-let withCover = false;
-let cover: { of: string; art: string } | null = null;
-const trackOf = (m: IslandMedia) => `${m.source}\n${m.artist}\n${m.title}`;
+/** Where nobody tells of changes (macOS), the player is asked this often. */
+const POLL_MS = 4_500;
+/** No player tells where its song is, or that its bar was dragged: the open card asks for that. */
+const PLACE_MS = 5_000;
+/** For the rest it is enough to be told; this is in case one word of it got lost. */
+const CALM_MS = 60_000;
+/** A new song's cover can come this long after its name. */
+const COVER_MS = 1_200;
 
-const player = new Reading<IslandMedia>(
-  async () => {
-    const track = await Bridge.islandMedia(withCover);
-    if (!track) return null;
-    if (track.artwork) cover = { of: trackOf(track), art: track.artwork };
-    return cover?.of === trackOf(track) ? { ...track, artwork: cover.art } : track;
-  },
-  4_500,
-  4_500,
-  () => {
-    readAt = Date.now();
-    const track = Music.track();
-    const now = track?.playing ? trackOf(track) : "";
-    if (now !== song.of) song = { of: now, since: readAt };
-    State.media = { playing: !!now, since: song.since, at: readAt };
-    State.notify();
-  },
-);
+/** The card itself is open: only it shows a cover, and where the song is. */
+let open = false;
+let cover: { of: string; art: string } | null = null;
+/** The song whose cover was asked for, and the one it was asked for twice. */
+let coverOf: string | null = null;
+let coverAgain = "";
 let readAt = 0;
 /** What is playing, and since when we have heard it. */
 let song = { of: "", since: 0 };
+let jump: Jump | null = null;
 let on: boolean | undefined;
-let sending = false;
+/** Counts what the player was told: only what came of the last is shown. */
+let sent = 0;
+let listens = false;
+
+const watched = () => player.value?.watched ?? getPlatform() !== "macos";
+const wait = () => (!watched() ? POLL_MS : open && player.value?.playing && player.value.durationMs ? PLACE_MS : CALM_MS);
+const lacksCover = () => open && !!player.value && !player.value.denied && coverOf !== songOf(player.value);
+
+const player: Reading<IslandMedia> = new Reading<IslandMedia>(
+  async () => {
+    const art = open && (!player.value || lacksCover());
+    const m = await Bridge.islandMedia(art);
+    if (m && art) coverOf = songOf(m);
+    if (coverOf && coverOf !== coverAgain) {
+      coverAgain = coverOf;
+      setTimeout(() => {
+        if (!open || !player.value || songOf(player.value) !== coverAgain) return;
+        coverOf = null;
+        player.soon();
+        player.want();
+      }, COVER_MS);
+    }
+    return m;
+  },
+  wait,
+  wait,
+  () => {
+    readAt = Date.now();
+    if (player.value) {
+      const m = landed(player.value, jump, readAt);
+      if (m.artwork) cover = { of: songOf(m), art: m.artwork };
+      player.value = cover?.of === songOf(m) ? { ...m, artwork: cover.art } : m;
+    }
+    const track = Music.track();
+    const now = track?.playing ? songOf(track) : "";
+    if (now !== song.of) song = { of: now, since: readAt };
+    State.media = { playing: !!now, since: song.since, until: watched() ? Infinity : readAt + 2 * POLL_MS };
+    if (lacksCover()) player.soon();
+    State.notify();
+    player.want();
+  },
+);
 
 export const Music = {
+  /** From now on this page hears of what is new. */
+  load() {
+    if (listens) return;
+    listens = true;
+    void onEvent("media-changed", () => {
+      coverOf = null;
+      player.soon();
+      Music.want(open && State.mode === "expanded");
+    });
+    Music.want(false);
+  },
   /** What a player says, as it came: refused by macOS, it is `denied`. */
   now(): IslandMedia | null {
     if (on !== State.settings.islandMedia) {
       on = State.settings.islandMedia;
       player.forget();
+      song = { of: "", since: 0 };
+      State.media = { playing: false, since: 0, until: 0 };
     }
     return on ? player.value : null;
   },
@@ -131,35 +200,37 @@ export const Music = {
     return m && !m.denied ? m : null;
   },
   /** Where the track is now: it moves on between two readings. */
-  position(m: IslandMedia, now = Date.now()): number {
-    const at = (m.positionMs ?? 0) + (m.playing ? now - readAt : 0);
-    return Math.max(0, Math.min(m.durationMs ?? at, at));
+  position: (m: IslandMedia, now = Date.now()) => placeNow(m, readAt, now),
+  /** Nobody tells of changes: whoever shows it has to look again by himself. */
+  get polls() {
+    return State.settings.islandMedia && !watched();
+  },
+  /** What is known may be old: the next look asks. */
+  again() {
+    player.soon();
   },
   want(card: boolean) {
     if (Music.now() === null && !State.settings.islandMedia) return;
-    withCover = card;
+    if (card && !open) player.soon();
+    open = card;
     player.want();
   },
-  get busy() {
-    return sending;
-  },
-  /** False when the player didn't take it. */
-  async send(action: MediaAction, positionMs?: number): Promise<boolean> {
+  /** Tells the player, and shows it done at once. False when it hasn't done it. */
+  async send(action: MediaAction, value?: number, source?: string): Promise<boolean> {
     const track = Music.track();
-    if (!track || sending) return true;
-    sending = true;
-    if (action === "seek" && positionMs != null) {
-      track.positionMs = positionMs;
-      readAt = Date.now();
-    }
-    try {
-      const ok = Boolean(await Bridge.islandMediaControl(track.source, action, positionMs));
-      // It takes a player a moment to say so itself.
-      player.soon(ok ? 150 : 2_000);
-      return ok;
-    } finally {
-      sending = false;
-      State.notify();
-    }
+    if (!track) return true;
+    const mine = ++sent;
+    const at = Date.now();
+    if (action === "seek" && value != null) jump = { song: songOf(track), to: value, at };
+    player.take(told({ ...track, positionMs: track.positionMs == null ? null : Music.position(track, at) }, action, value));
+    const came = await Bridge.islandMediaControl(source ?? track.source, action, value);
+    if (mine === sent) player.take(came ? came.now : track);
+    return came?.ok ?? false;
+  },
+  /** Pauses what plays, and plays what pauses. */
+  toggle: () => Music.send(Music.track()?.playing ? "pause" : "play"),
+  /** Somebody has just heard how things stand. */
+  take(m: IslandMedia): void {
+    player.take(m);
   },
 };

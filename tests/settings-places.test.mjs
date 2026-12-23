@@ -7,6 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { DEFAULT_SETTINGS } from "../src/core/settings-model.ts";
 import { messageTables, setLang, setPlatform } from "../src/i18n/core.ts";
@@ -17,7 +18,7 @@ import { TAB_IDS, placeOf } from "../src/settings/nav.ts";
 import { SEARCH_INDEX, searchSettings } from "../src/settings/search.ts";
 import { FILES, PAGES, read, source, tabs, titleOf } from "./settings-pages.mjs";
 
-const root = new URL("..", import.meta.url).pathname;
+const root = fileURLToPath(new URL("..", import.meta.url));
 const FIELDS = Object.keys(DEFAULT_SETTINGS);
 const walk = (dir, end) => readdirSync(join(root, dir), { recursive: true }).map((f) => join(dir, String(f))).filter((f) => f.endsWith(end) && statSync(join(root, f)).isFile());
 const text = (file) => readFileSync(join(root, file), "utf8");
@@ -57,12 +58,16 @@ const ASKED_FIRST = ["buddy", "onboarded", "updateNotify"];
 /** Commands that change a setting in Rust. */
 const COMMANDS = { setDnd: ["dnd", "dndUntil"], buddyAway: ["buddyAway"], setIslandCard: ["islandPage", "islandHidden", "islandMedia"], setFocusMinutes: ["focusMinutes"], setAssistantTarget: ["assistantTarget"] };
 
-/** The settings a file of src/settings/ changes: `x.dnd = on`, `x.rules.push(…)`, `api.setDnd(…)`. */
+/** One choice that makes several settings of itself: src/core/lively.ts. */
+const CHOICES = { beLively: ["buddyWhen", "buddyRoam"] };
+
+/** The settings a file of src/settings/ changes: `x.dnd = on`, `x.rules.push(…)`, `api.setDnd(…)`, `beLively(x, how)`. */
 function changes(text) {
   const found = new Set();
   for (const [, field] of text.matchAll(/\b\w+\.(\w+)(?:\.\w+|\[[^\]\n]*\])*\s*(?:=(?![=>])|\+=|\.(?:push|splice|unshift|sort|reverse)\()/g)) if (FIELDS.includes(field)) found.add(field);
   for (const [, field] of text.matchAll(/\bx\[(\w+)\]\s*=(?![=>])/g)) if (field === "field") for (const f of ["quietFrom", "quietTo"]) found.add(f);
   for (const [command, fields] of Object.entries(COMMANDS)) if (text.includes(`api.${command}(`)) fields.forEach((f) => found.add(f));
+  for (const [choice, fields] of Object.entries(CHOICES)) if (text.includes(`${choice}(x`)) fields.forEach((f) => found.add(f));
   return found;
 }
 

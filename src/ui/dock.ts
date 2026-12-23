@@ -10,6 +10,7 @@ import { comingAhead, comingNext } from "../core/coming";
 import { Computer } from "../core/controls";
 import { Events } from "../core/events";
 import { Focus, focusClock } from "../core/focus";
+import { stopsIn } from "../core/player";
 import { Music, Weather } from "../core/readings";
 import { ISLAND_PAGES, type IslandPage } from "../core/settings-model";
 import { State } from "../core/state";
@@ -62,6 +63,7 @@ export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: H
   Computer.load();
   Timers.load();
   Focus.connect(hooks);
+  Music.load();
   const cards: Partial<Record<CardName, Card>> = {};
   /** The ones that have been opened large. */
   const larges: Partial<Record<CardName, Card>> = {};
@@ -75,7 +77,7 @@ export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: H
   };
 
   const box = h("div", { class: "card", id: `${view}-card`, role: "region", hidden: true });
-  const play = toggle("dock-play", () => void Music.send("toggle"));
+  const play = toggle("dock-play", () => void Music.toggle());
   const run = toggle("dock-play", () => Focus.toggle());
   const items = Object.fromEntries(ISLAND_PAGES.map((name) => {
     const text = h("span", { class: "dock-text" });
@@ -267,7 +269,7 @@ export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: H
     wake = window.setTimeout(() => {
       wake = undefined;
       refresh();
-    }, ticks ? 1_000 - (Date.now() % 1_000) + 5 : State.settings.islandMedia ? 4_600 : 15_000);
+    }, ticks ? 1_000 - (Date.now() % 1_000) + 5 : Music.polls ? 4_600 : 15_000);
   }
 
   stops().forEach((b, i) => { b.tabIndex = i ? -1 : 0; });
@@ -278,19 +280,23 @@ const dateLine = (now: number) => dateFormat({ weekday: "short", day: "numeric",
 
 /** How long the pill's line stands before it is looked at again, in ms. */
 function standsFor(now: number): number {
-  if (Focus.running || timerTicks()) return 1_000;
+  const quiet = stopsIn(Music.track(), now) ?? Infinity;
+  if (Focus.running || timerTicks() || quiet <= LAST_MINUTE) return 1_000;
   const { islandIdle } = State.settings;
   // The next minute begins, give or take a frame.
-  if (islandIdle === "time") return 60_050 - (now % 60_000);
-  return islandIdle === "turns" || islandIdle === "edge" ? TURN_MS : 60_000;
+  const stands = islandIdle === "time" ? 60_050 - (now % 60_000) : islandIdle === "turns" || islandIdle === "edge" ? TURN_MS : 60_000;
+  return Math.min(stands, quiet - LAST_MINUTE);
 }
+/** The music that is to stop by itself is counted down for so long. */
+const LAST_MINUTE = 60_000;
 
 /** Each thing the pill shows in turn stands for this long. */
 const TURN_MS = 5_000;
 
 /**
- * The pill's line while nothing goes on: a timer that runs, an event that is minutes away, else what the
- * user chose (`islandIdle`), or all of it in turn. What there is nothing to say of gives way to the date.
+ * The pill's line while nothing goes on: a timer that runs, an event that is minutes away, the last
+ * minute before the music stops by itself, else what the user chose (`islandIdle`), or all of it in
+ * turn. What there is nothing to say of gives way to the date.
  */
 export function calmLine(redraw: () => void): () => string {
   let timer: number | undefined;
@@ -319,6 +325,8 @@ export function calmLine(redraw: () => void): () => string {
     if (nearly) return `${Events.title(nearly)} · ${spanTo(nearly.start)}`;
     const { islandHidden: away, islandIdle: chosen } = State.settings;
     const now = Date.now();
+    const quiet = stopsIn(Music.track(), now);
+    if (quiet != null && quiet <= LAST_MINUTE) return `☾ ${focusClock(quiet)}`;
     const turns = chosen === "turns" || chosen === "edge";
     /** Asked for only when it is to be shown: in turn, unless its card is put away, or alone. */
     const wants = (what: typeof chosen, card: IslandPage) => chosen === what || (turns && !away.includes(card));
