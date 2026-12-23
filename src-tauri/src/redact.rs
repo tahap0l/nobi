@@ -8,6 +8,7 @@
 // "token" or "password" in a sentence is not a secret: only a value written
 // to it (`=`, `:`) or handed to a flag (`--password x`) is.
 
+use std::ops::Range;
 use std::sync::LazyLock;
 
 use regex::{Captures, Regex};
@@ -484,7 +485,120 @@ pub fn redact_cut(text: &str) -> String {
     out
 }
 
-/// `text` with every recognised secret replaced by •••.
+// ── What an agent types ───────────────────────────────────────────────────────
+
+/// Whether an agent's own words about what it does name a password, a code or a card.
+/// They are nearly always English (risk/screen.rs).
+pub fn names_secret(words: &str) -> bool {
+    static NAMES: LazyLock<Regex> = LazyLock::new(|| {
+        p(r"(?i)\bpass ?(?:words?|codes?|phrases?)\b|(?-i:\bPIN\b)|\bpin (?:code|number)|\bcv[vc]2?\b|\botp\b|\b(?:credit|debit|bank|payment) cards?\b|\bcard(?:['\u{2019}]s)? (?:number|expiry|security)|\b(?:enter|type|typing|fill|paste|pasting)\w*\b[^.]{0,30}\bcard (?:details?|data|info\w*)|\b(?:verification|security|one-time|login|sign-in|2fa|two-factor|backup|recovery|confirmation|authentication|access|sms|\w+-digit) codes?\b|\b(?:seed|recovery) phrase|\b(?:private|secret|api|access) keys?\b|\b(?:access|api|auth\w*) tokens?\b|\bsocial security\b")
+            .re
+    });
+    NAMES.is_match(words)
+}
+
+/// Whether a text is, or holds, something that is masked outside the card.
+pub fn is_secret(text: &str) -> bool {
+    redact(text) != text
+}
+
+/// Where bank cards' numbers stand in `text`, in groups or in one.
+fn cards(text: &str) -> Vec<Range<usize>> {
+    let bytes = text.as_bytes();
+    let digit = |at: usize| bytes.get(at).is_some_and(u8::is_ascii_digit);
+    // Part of a longer name or number: `v4111…`, `0.4111…`, `4111…f`.
+    let joins = |at: Option<usize>| {
+        at.and_then(|at| bytes.get(at)).is_some_and(|b| b.is_ascii_alphanumeric() || b"_.".contains(b))
+    };
+    let mut found = Vec::new();
+    let mut at = 0;
+    while at < bytes.len() {
+        if !digit(at) || joins(at.checked_sub(1)) {
+            at += 1;
+            continue;
+        }
+        let (mut digits, mut end, mut card) = (Vec::with_capacity(19), at, None);
+        while digits.len() < 19 && digit(end) {
+            digits.push(bytes[end] - b'0');
+            end += 1;
+            if !digit(end) && !joins(Some(end)) && a_card(&digits) {
+                card = Some(end);
+            }
+            // One space or dash between two groups.
+            if matches!(bytes.get(end), Some(b' ' | b'-')) && digit(end + 1) {
+                end += 1;
+            }
+        }
+        match card {
+            Some(end) => {
+                found.push(at..end);
+                at = end;
+            }
+            None => at += 1,
+        }
+    }
+    found
+}
+
+/// Whether these digits are a bank card's number: as many as one has, beginning as one does,
+/// and the last fits the others (Luhn). A time, an order or a phone number hardly ever does all three.
+fn a_card(digits: &[u8]) -> bool {
+    let first = |n: usize| digits.iter().take(n).fold(0u32, |all, d| all * 10 + u32::from(*d));
+    let issued = matches!(
+        (digits.len(), first(2), first(4)),
+        (13 | 16 | 19, 40..=49, _)
+            | (15, 34 | 37, _)
+            | (14..=19, 30 | 36 | 38 | 39, _)
+            | (16, 51..=55 | 81 | 82, _)
+            | (16, _, 2221..=2720 | 9792)
+            | (16..=19, 35 | 50 | 56..=69, _)
+            | (16..=19, _, 2200..=2204)
+    );
+    let sum: u32 = digits
+        .iter()
+        .rev()
+        .enumerate()
+        .map(|(n, d)| if n % 2 == 1 { u32::from(*d) * 2 } else { u32::from(*d) })
+        .map(|d| if d > 9 { d - 9 } else { d })
+        .sum();
+    issued && sum.is_multiple_of(10)
+}
+
+/// Names under which an agent hands over what is to be typed.
+const TYPED: [&str; 2] = ["text", "value"];
+
+/// A password says nothing of what it is where it is typed: `{"action_summary": "Types the
+/// password", "text": "hunter2"}`. One sentence that names it, and all that is typed in that call
+/// is masked. None when `text` holds no such sentence.
+fn typed_beside_its_name(text: &str) -> Option<String> {
+    static SAYS: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r#""action_summary"\s*:\s*"(?:[^"\\]|\\.)*"#).expect("bad pattern"));
+    static VALUE: LazyLock<Regex> = LazyLock::new(|| {
+        let keys = TYPED.join("|");
+        Regex::new(&format!(r#"("(?:{keys})"\s*:\s*)(?:"(?:[^"\\]|\\.)*"?|-?\d[\d.]*)"#)).expect("bad pattern")
+    });
+    if !text.contains("action_summary") || !SAYS.find_iter(text).any(|m| names_secret(m.as_str())) {
+        return None;
+    }
+    Some(VALUE.replace_all(text, format!("${{1}}\"{MASK}\"")).into_owned())
+}
+
+/// The same in arguments that were read as JSON.
+fn says_a_secret(value: &serde_json::Value, depth: usize) -> bool {
+    use serde_json::Value;
+    match value {
+        _ if depth > 32 => false,
+        Value::Array(items) => items.iter().any(|v| says_a_secret(v, depth + 1)),
+        Value::Object(map) => map.iter().any(|(k, v)| match v {
+            Value::String(words) => k == "action_summary" && names_secret(words),
+            other => says_a_secret(other, depth + 1),
+        }),
+        _ => false,
+    }
+}
+
+// ── Masking ───────────────────────────────────────────────────────────────────
+
 /// A request's target as the history keeps it. An MCP tool's or an unknown
 /// tool's target is its arguments as JSON: read as JSON, a member whose name
 /// is a secret's (`password`, `api_key`, `authorization`…) is masked whatever
@@ -497,12 +611,16 @@ pub fn redact_target(target: &str) -> String {
         return redact(target);
     }
     match serde_json::from_str::<serde_json::Value>(target) {
-        Ok(value) => serde_json::to_string(&mask_json(value, 0)).unwrap_or_else(|_| redact(target)),
+        Ok(value) => {
+            let typed = says_a_secret(&value, 0);
+            serde_json::to_string(&mask_json(value, typed, 0)).unwrap_or_else(|_| redact(target))
+        }
         Err(_) => redact(target),
     }
 }
 
-fn mask_json(value: serde_json::Value, depth: usize) -> serde_json::Value {
+/// `typed`: what is typed is a secret, by the agent's own words.
+fn mask_json(value: serde_json::Value, typed: bool, depth: usize) -> serde_json::Value {
     use serde_json::Value;
     static SECRET_KEY: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(&format!(r"(?i)^(?:{NAME}|authorization|proxy-authorization|(?:set-)?cookie|credentials?)$"))
@@ -513,18 +631,19 @@ fn mask_json(value: serde_json::Value, depth: usize) -> serde_json::Value {
     }
     match value {
         Value::String(s) => Value::String(redact(&s)),
-        Value::Array(items) => Value::Array(items.into_iter().map(|v| mask_json(v, depth + 1)).collect()),
+        Value::Number(n) if !cards(&n.to_string()).is_empty() => Value::String(MASK.into()),
+        Value::Array(items) => Value::Array(items.into_iter().map(|v| mask_json(v, typed, depth + 1)).collect()),
         Value::Object(map) => Value::Object(
             map.into_iter()
                 .map(|(k, v)| {
-                    let secret = SECRET_KEY.is_match(&k)
+                    let secret = (SECRET_KEY.is_match(&k) || typed && TYPED.contains(&k.as_str()))
                         && match &v {
                             Value::String(s) => !s.is_empty(),
                             Value::Number(_) => true,
                             _ => false,
                         }
                         || k.eq_ignore_ascii_case("auth") && v.as_str().is_some_and(looks_base64);
-                    let v = if secret { Value::String("•••".into()) } else { mask_json(v, depth + 1) };
+                    let v = if secret { Value::String(MASK.into()) } else { mask_json(v, typed, depth + 1) };
                     (k, v)
                 })
                 .collect(),
@@ -533,8 +652,9 @@ fn mask_json(value: serde_json::Value, depth: usize) -> serde_json::Value {
     }
 }
 
+/// `text` with every recognised secret replaced by •••.
 pub fn redact(text: &str) -> String {
-    let mut out = text.to_string();
+    let mut out = typed_beside_its_name(text).unwrap_or_else(|| text.to_string());
     for pat in PATTERNS.iter() {
         if !pat.re.is_match(&out) {
             continue;
@@ -569,6 +689,9 @@ pub fn redact(text: &str) -> String {
                 s
             })
             .into_owned();
+    }
+    for card in cards(&out).into_iter().rev() {
+        out.replace_range(card, MASK);
     }
     out
 }
@@ -1210,5 +1333,90 @@ mod tests {
         assert!(!redact_target(t).contains("hunter2-long-pass"), "{}", redact_target(t));
         // Not JSON: masked as text, as before.
         assert_eq!(redact_target("git status"), "git status");
+    }
+
+    #[test]
+    fn a_bank_card_is_masked_in_groups_or_in_one() {
+        // The makers' own numbers for trying things out: nobody's.
+        for number in [
+            "4111111111111111",
+            "4111 1111 1111 1111",
+            "4242-4242-4242-4242",
+            "5555555555554444",
+            "2223003122003222",
+            "378282246310005",
+            "3782 822463 10005",
+            "6011111111111117",
+            "3530111333300000",
+            "9792000000000003",
+        ] {
+            assert_eq!(redact(&format!("card {number}, 12/28")), "card •••, 12/28", "{number}");
+            assert!(is_secret(number), "{number}");
+        }
+        assert_eq!(redact("4111 1111 1111 1111 5555 5555 5555 4444"), "••• •••");
+        for text in [
+            // One digit off, a time, an order, a phone, an account, a hash, a fraction.
+            "4111111111111112",
+            "sleep until 1766520000000",
+            "order 1234567812345670",
+            "+90 532 111 22 33 44",
+            "arn:aws:iam::123456789012:role/x",
+            "git show 4111111111111111f",
+            "0.4111111111111111",
+            "id_4111111111111111",
+            "2026-12-23 20:15:33 2026-12-23 20:15:34",
+        ] {
+            assert_eq!(redact(text), text);
+        }
+        assert_eq!(redact_target(r#"{"value":4111111111111111,"x":12}"#), r#"{"value":"•••","x":12}"#);
+    }
+
+    /// Nothing in `hunter2` says what it is: the agent's own sentence does.
+    #[test]
+    fn what_is_typed_where_a_sentence_names_a_password_is_masked() {
+        let one = r#"{"action_summary":"Types the password","text":"hunter2"}"#;
+        assert_eq!(redact_target(one), r#"{"action_summary":"Types the password","text":"•••"}"#);
+        assert_eq!(redact(one), r#"{"action_summary":"Types the password","text":"•••"}"#);
+        // As the phone lays it out, and a field given a number.
+        let laid_out = "{\n  \"action_summary\": \"Enters the PIN\",\n  \"value\": 4821\n}";
+        assert_eq!(redact(laid_out), "{\n  \"action_summary\": \"Enters the PIN\",\n  \"value\": \"•••\"\n}");
+        // In a batch, whichever step says it; and where the text was cut.
+        let batch = r#"{"actions":[{"action":"left_click","action_summary":"Clicks the password field"},{"action":"type","text":"hunter\"2"}]}"#;
+        assert!(!redact_target(batch).contains("hunter") && !redact(batch).contains("hunter"));
+        assert!(!redact(r#"{"action_summary":"Types the password","text":"hunt"#).contains("hunt"));
+        // Any other sentence hides nothing.
+        let plain = r#"{"action_summary":"Types the greeting","text":"Hello Anna"}"#;
+        assert_eq!((redact_target(plain).as_str(), redact(plain).as_str()), (plain, plain));
+    }
+
+    #[test]
+    fn a_sentence_that_names_a_secret_is_told_from_one_that_does_not() {
+        for words in [
+            "Types the password",
+            "Shows the saved passwords",
+            "Enters the PIN",
+            "Enters the 6-digit code from the message",
+            "Types the verification code",
+            "Fills in the card number and CVC",
+            "Enters the card details at checkout",
+            "Pays with the credit card",
+            "Copies the API key",
+            "Writes down the recovery phrase",
+        ] {
+            assert!(names_secret(words), "{words}");
+        }
+        for words in [
+            "Pins the tab",
+            "Opens the card details",
+            "Moves the card to Done",
+            "Opens the code editor",
+            "Applies the promo code",
+            "Enters the postal code",
+            "Presses the Tab key",
+            "Opens the passport application",
+            "",
+        ] {
+            assert!(!names_secret(words), "{words}");
+        }
     }
 }
