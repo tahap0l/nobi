@@ -9,12 +9,18 @@ process.env.TZ = "Europe/Istanbul";
 globalThis.location ??= { search: "" };
 mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"], now: new Date(2026, 11, 23, 14, 20) });
 const { Agenda } = await import("../src/core/agenda.ts");
+const { Bridge } = await import("../src/core/bridge.ts");
+const { Events } = await import("../src/core/events.ts");
 const { buildDay, dayInShort } = await import("../src/ui/cards/day.ts");
-const { notesDue } = await import("../src/talk/says.ts");
+const { allDue } = await import("../src/talk/says.ts");
 const { setLang } = await import("../src/i18n/core.ts");
 await setLang("en");
 // The preview's own notes come with the first card; `only` takes them away.
 Agenda.load();
+/** What the user's other calendars have. */
+let events = [];
+Bridge.calendarDays = async () => ({ calendars: [{ id: "work", name: "Work", color: 2 }], events });
+Events.load();
 
 const TODAY = "2026-12-23";
 const note = (id, more = {}) => ({ id, text: id, date: TODAY, time: null, done: false, ...more });
@@ -33,6 +39,7 @@ beforeEach(async () => {
   [form] = card.byClass("day-form");
   input.blur = () => {};
   input.setSelectionRange = () => {};
+  card.byClass("day-head")[0].matches = () => false;
 });
 const type = (line) => {
   input.value = line;
@@ -148,7 +155,7 @@ test("the mascot's note is answered in its bubble, or leaves when it is answered
   const over = [];
   const shut = [];
   const hands = { close() {}, ask() {}, over: (el) => over.push(el), onShut: (_, then) => shut.push(then) };
-  const el = notesDue([bank, laundry], hands);
+  const el = allDue([bank, laundry], hands);
   const [first, second] = el.byClass("due");
   for (const one of [first, second]) one.isConnected = true;
   assert.deepEqual([...first.descendants()].filter((b) => b.tagName === "BUTTON").map(words), ["Done", "+10 min", "+1h", "Tomorrow"]);
@@ -161,4 +168,46 @@ test("the mascot's note is answered in its bubble, or leaves when it is answered
   shut[0]();
   await soon();
   assert.deepEqual([Agenda.waiting().length, Agenda.all()[0].done], [0, false]);
+});
+
+const plan = (more = {}) => ({
+  id: "plan", calendar: "work", title: "Weekly plan", start: `${TODAY} 15:00`, end: `${TODAY} 16:00`, allDay: false, place: "", meet: "Zoom", free: false, early: 5, over: false, ...more,
+});
+/** The other calendars have these now, and it was more than five minutes ago that somebody asked. */
+const calendars = async (...all) => {
+  events = all;
+  mock.timers.tick(301_000);
+  Events.want();
+  await soon();
+};
+
+test("an event stands among the notes, with a meeting to join and nothing to tick", async () => {
+  await only(note("gym", { time: "19:00" }));
+  await calendars(plan({ place: "Room 4" }), plan({ id: "standup", title: "Stand-up", start: `${TODAY} 09:00`, end: `${TODAY} 09:15` }));
+  const [first, second, third] = rows();
+  assert.match(words(first), /^15:00 ?Weekly plan ?Room 4 ?in \d+ min ?Join$/);
+  assert.equal(first.byClass("agenda-check").length, 0);
+  assert.ok(words(second).includes("gym") && third.getAttribute("class").includes("gone"), "what is over is last");
+  assert.equal(act(third, "Join"), undefined, "and there is nothing to join any more");
+  const [today] = card.byClass("cal-day").filter((el) => el.getAttribute("class").includes("today"));
+  assert.deepEqual([today.byClass("event").length, today.getAttribute("aria-label").endsWith("1 open · 2 events")], [2, true]);
+  assert.match(dayInShort().tip, /15:00 · Weekly plan/);
+});
+
+test("one that is about to begin is at the top, can be read, and says so in the bubble", async () => {
+  await only(note("gym", { time: "19:00" }));
+  const minutes = (n) => { const d = new Date(Date.now() + 301_000 + n * 60_000); return `${TODAY} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+  const near = plan({ start: minutes(4), end: minutes(64) });
+  await calendars(near);
+  assert.ok(rows()[0].getAttribute("class").includes("waits"));
+  assert.ok(dayInShort().warn);
+
+  const over = [];
+  const el = allDue([near], { close() {}, ask() {}, over: (one) => over.push(one), onShut() {} });
+  const [due] = el.byClass("due");
+  due.isConnected = true;
+  assert.match(words(due), /^\d\d:\d\d · in 4 min · Zoom ?Weekly plan ?Join$/);
+  await press(act(rows()[0], "Got it"));
+  assert.deepEqual([over.length, rows()[0].getAttribute("class").includes("waits"), dayInShort().warn], [1, false, false], "read on the card, it leaves the bubble");
+  assert.ok(act(rows()[0], "Join"), "it can still be joined");
 });

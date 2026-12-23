@@ -47,17 +47,18 @@ export function waits(item: AgendaItem, now: string): boolean {
 /** On the page of `day`: a series that will fall on it, and stands on an earlier day until then. */
 export const comes = (item: AgendaItem, day: string): boolean => !!item.repeat && item.date < day;
 
-/**
- * The notes of a day, the next things first: what has reminded and waits, the latest of it at the top; what is
- * important, what is still to come, what has no time; then what has gone by, and what is done.
- */
-export function inOrder(items: readonly AgendaItem[], day: string, now: string): AgendaItem[] {
-  const waiting = (i: AgendaItem) => waits(i, now) && !comes(i, day);
-  const due = (i: AgendaItem) => dueAt(i, now)?.slice(11) ?? "";
-  const gone = (i: AgendaItem) => now.startsWith(day) && `${day} ${due(i)}` < now;
-  const place = (i: AgendaItem) => (i.done ? 6 : waiting(i) ? 1 : i.star ? 2 : !i.time ? 4 : gone(i) ? 5 : 3);
-  return [...items].sort((a, b) => place(a) - place(b)
-    || (place(a) === 1 ? rings(b)!.localeCompare(rings(a)!) : due(a).localeCompare(due(b))));
+/** The places of a day's list, from the top: the next things come first (`core/coming.ts`). */
+export const PLACES = { begins: 0, waits: 1, star: 2, ahead: 3, whole: 4, untimed: 5, gone: 6, done: 7 } as const;
+
+/** Where a note stands on the page of `day`, and among those of the same place: the lower number first. */
+export function placeOf(item: AgendaItem, day: string, now: string): [place: number, by: number] {
+  const due = minutesOf(`${day} ${dueAt(item, now)?.slice(11) ?? "00:00"}`);
+  if (item.done) return [PLACES.done, due];
+  // The latest of what waits is at the top.
+  if (waits(item, now) && !comes(item, day)) return [PLACES.waits, -minutesOf(rings(item)!)];
+  if (item.star) return [PLACES.star, due];
+  if (!item.time) return [PLACES.untimed, 0];
+  return [now.startsWith(day) && due < minutesOf(now) ? PLACES.gone : PLACES.ahead, due];
 }
 
 /** A copy without the fields that are named: what is not said is not written. */

@@ -609,6 +609,52 @@ export interface AgendaItem {
   of?: string;
 }
 
+/** Something that is on in a calendar the user keeps elsewhere (agenda/calendars.rs `Event`). Others wrote it. */
+export interface CalendarEvent {
+  id: string;
+  /** Which calendar it is of (`CalendarLook`). */
+  calendar: string;
+  title: string;
+  /** "YYYY-MM-DD HH:MM", local; of whole days the midnight they begin with, and the one after the last. */
+  start: string;
+  end: string;
+  allDay: boolean;
+  place: string;
+  /** What it is a meeting of: "Zoom", or the host of a firm's own server. */
+  meet: string | null;
+  /** Its calendar says that it takes no time. */
+  free: boolean;
+  /** So many minutes before it begins it reminds; null: the user wants no reminder of that calendar's events. */
+  early: number | null;
+  /** Joined, or its reminder put away. */
+  over: boolean;
+}
+
+export interface CalendarLook {
+  id: string;
+  name: string;
+  /** One of the day card's colours (src/ui/day.css). */
+  color: number;
+}
+
+/** What the calendars have on some days. */
+export interface CalendarDays {
+  calendars: CalendarLook[];
+  events: CalendarEvent[];
+}
+
+/** How a calendar stands, for Settings. */
+export interface CalendarStanding extends CalendarLook {
+  host: string;
+  early: number | null;
+  /** When the copy at hand came, in ms. */
+  read: number | null;
+  /** What went wrong the last time it was asked for (agenda/calendars/fetch.rs `Trouble`). */
+  trouble: string | null;
+  /** The events of the next two weeks. */
+  ahead: number;
+}
+
 /** What the update check found (`update.rs`). `latest` is a version like `4.1.0`. */
 /** What a command deleted, while it can be put back (undo.rs). Every text in it is the agent's. */
 export interface DeletedFiles {
@@ -882,6 +928,19 @@ export const Bridge = {
   agendaCarry: () => callOrThrow<AgendaItem[]>("agenda_carry"),
   /** Takes the last change back, if it was about that note. */
   agendaUndo: (id: string) => callOrThrow<AgendaItem[]>("agenda_undo", { id }),
+  // ── The calendars the user keeps elsewhere (src-tauri/src/agenda/calendars.rs) ──
+  /** What they have from one day on and before another. Somebody looks: what is old is read again, and `calendars-changed` says so. */
+  calendarDays: (from: string, to: string) => call<CalendarDays>("calendar_days", { from, to }),
+  /** Opens an event's meeting in the browser. */
+  eventJoin: (id: string) => call<boolean>("event_join", { id }),
+  /** Its reminder was read. */
+  eventOver: (id: string) => call<void>("event_over", { id }),
+  calendars: () => call<CalendarStanding[]>("calendars"),
+  /** Reads the calendar at a secret address and keeps it. Rejects with a word for what went wrong. */
+  calendarAdd: (address: string) => callOrThrow<CalendarStanding[]>("calendar_add", { address }),
+  calendarChange: (id: string, name: string, color: number, early: number | null) =>
+    callOrThrow<CalendarStanding[]>("calendar_change", { id, name, color, early }),
+  calendarRemove: (id: string) => callOrThrow<CalendarStanding[]>("calendar_remove", { id }),
   boot: () => call<BootInfo>("boot"),
 
   /** `long`: for so many minutes, or until the "morning"; without it, until it is switched off. */

@@ -216,6 +216,10 @@ pub struct Settings {
     pub island_weather_place: Option<crate::widgets::Place>,
     /// The first-run welcome has been completed or skipped.
     pub onboarded: bool,
+    /// Reminders stay in sight until they are answered. A file from before they did doesn't say so: what was due
+    /// by then is taken as read, once (agenda.rs `read_by_now`).
+    #[serde(default = "bool::default")]
+    pub agenda_stays: bool,
     pub autostart: bool,
     /// "primary" = the main display, "cursor" = whichever display the mouse is on.
     pub screen: String,
@@ -407,6 +411,7 @@ impl Default for Settings {
             island_weather_city: String::new(),
             island_weather_place: None,
             onboarded: false,
+            agenda_stays: true,
             autostart: false,
             screen: "primary".into(),
             position: "center".into(),
@@ -1819,6 +1824,7 @@ mod tests {
         let placed: Settings = serde_json::from_str(r#"{"buddyPos":[1530,812]}"#).unwrap();
         assert_eq!(placed.sanitized().buddy_pos, Some([1530, 812]));
         assert_eq!((s.buddy_size, s.island_size), (100, 100));
+        assert!(!s.agenda_stays && Settings::default().agenda_stays, "a new install has nothing to catch up on");
         let odd: Settings = serde_json::from_str(r#"{"islandSize":7}"#).unwrap();
         assert_eq!(odd.sanitized().island_size, ISLAND_SIZE.0);
         assert_eq!((s.focus_minutes, s.island_mascot_size), (25, 100));

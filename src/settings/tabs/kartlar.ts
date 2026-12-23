@@ -6,6 +6,7 @@ import { cityName, OWN_PLACE, WEATHER_CITIES } from "../../core/island-widgets";
 import { ISLAND_PAGES, type IslandPage, type Settings } from "../../core/settings-model";
 import { h } from "../../ui/dom";
 import { api } from "../api";
+import { calendarRows, loadCalendars } from "../calendars";
 import { t } from "../i18n";
 import type { IconName } from "../icons";
 import { rerender, type Tab } from "../nav";
@@ -124,7 +125,7 @@ const unitsRow = (s: Settings) =>
 /** Each card's mark, and what is asked of the user for it while it is there. */
 const CARDS: Record<IslandPage, { icon: IconName; rows?: (s: Settings) => (HTMLElement | null)[] }> = {
   media: { icon: "music" },
-  day: { icon: "day" },
+  day: { icon: "day", rows: calendarRows },
   weather: { icon: "sun", rows: (s) => [cityRow(s), placeRow(s), unitsRow(s)] },
   focus: { icon: "timer" },
   system: { icon: "chip" },
@@ -162,4 +163,5 @@ export const kartlarTab: Tab = {
   subtitle: () => t("cards.subtitle"),
   icon: "widgets",
   render,
+  onShow: () => void loadCalendars(),
 };

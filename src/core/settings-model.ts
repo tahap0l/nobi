@@ -87,6 +87,8 @@ export interface Settings {
   islandWeatherPlace: import("./island-widgets").WeatherPlace | null;
   /** The first-run welcome has been completed or skipped. */
   onboarded: boolean;
+  /** Reminders stay until they are answered; false only until Rust has caught up on an older agenda. */
+  agendaStays: boolean;
   autostart: boolean;
   screen: "primary" | "cursor";
   position: "center" | "left" | "right";
@@ -276,6 +278,7 @@ export const DEFAULT_SETTINGS: Settings = {
   islandWeatherCity: "",
   islandWeatherPlace: null,
   onboarded: false,
+  agendaStays: true,
   autostart: false,
   screen: "primary",
   position: "center",

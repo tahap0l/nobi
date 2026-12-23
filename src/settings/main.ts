@@ -15,6 +15,7 @@ import { api, initApi, type SettingsWarning } from "./api";
 import { agentsNeedAttention, cache, loadAgentStatuses, loadHookStatus, loadSuggestions, watchesNobody } from "./data";
 import { loadDeletes } from "./deletes";
 import { loadChatgpt } from "./chatgpt";
+import { loadCalendars } from "./calendars";
 import { loadPhone } from "./phone";
 import { t, tn } from "./i18n";
 import { appIcon, icon } from "./icons";
@@ -1014,6 +1015,7 @@ async function start() {
   void api.onEvent<boolean>("paused", watchChanged);
   void followListening();
   void api.onEvent<null>("phone-changed", () => void loadPhone());
+  void api.onEvent<null>("calendars-changed", () => void loadCalendars());
   void api.onEvent<null>("chatgpt-changed", () => void loadChatgpt());
   void followUpdate();
   // Rust sends a plain id whenever the (already created, hidden) window is opened

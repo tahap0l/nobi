@@ -9,7 +9,7 @@ export const FILES = {
   maskot: ["tabs/maskot.ts", "mascot-picker.ts", "outfit-picker.ts"],
   yapayzeka: ["tabs/yapayzeka.ts", "chatgpt.ts", "mind.ts"],
   ada: ["tabs/ada.ts"],
-  kartlar: ["tabs/kartlar.ts"],
+  kartlar: ["tabs/kartlar.ts", "calendars.ts"],
   sesli: ["tabs/sesli.ts"],
   ajanlar: ["tabs/ajanlar.ts", "tabs/claude.ts", "agent-card.ts"],
   prompts: ["tabs/prompts.ts"],
