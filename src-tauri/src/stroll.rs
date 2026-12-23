@@ -11,6 +11,7 @@
 //! room when the island opens at its place, and comes home when that is free again.
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
@@ -157,8 +158,38 @@ fn dice() -> (f64, f64) {
     (n(0), n(4))
 }
 
+/// Where it had gone by itself and was carried away from, with the day that was: it leaves those
+/// places alone until tomorrow. Kept in memory only.
+static SHOOED: Mutex<Vec<((u32, u32, u32), (f64, f64))>> = Mutex::new(Vec::new());
+
+fn today() -> (u32, u32, u32) {
+    let t = crate::sys::local_time();
+    (t.year, t.month, t.day)
+}
+
+/// Whether a mascot of `size` at `a` stands as good as at `b`.
+fn same_place(a: (f64, f64), b: (f64, f64), size: (f64, f64)) -> bool {
+    (a.0 - b.0).abs() < 0.6 * size.0 && (a.1 - b.1).abs() < 0.6 * size.1
+}
+
+/// The user has carried it from `was` to `to`. From somewhere it had strolled to, that says: not here.
+pub fn carried_off(app: &AppHandle, was: (f64, f64), to: (f64, f64), size: (f64, f64)) {
+    let strolled = buddy::home(app, &crate::current(app)).is_some_and(|home| !same_place(was, home, size));
+    let mut all = SHOOED.lock().unwrap_or_else(PoisonError::into_inner);
+    // Where they put it themselves it may be.
+    all.retain(|(day, at)| *day == today() && !same_place(*at, to, size));
+    if strolled && !same_place(was, to, size) {
+        all.push((today(), was));
+    }
+}
+
+fn is_shooed(at: (f64, f64), size: (f64, f64)) -> bool {
+    let all = SHOOED.lock().unwrap_or_else(PoisonError::into_inner);
+    all.iter().any(|(day, place)| *day == today() && same_place(*place, at, size))
+}
+
 /// The mascot feels like moving. Answers with what to draw, or nothing when it
-/// is to stay (switched off, hidden, no room).
+/// is to stay (switched off, hidden, no room, somebody types).
 #[tauri::command]
 pub fn buddy_stroll(app: AppHandle) -> Option<Stroll> {
     let s = crate::current(&app);
@@ -180,7 +211,10 @@ pub fn buddy_stroll(app: AppHandle) -> Option<Stroll> {
     let home = buddy::home(&app, &s).unwrap_or(at);
     let room = beside((room.x, room.y, room.w, room.h), settings_in_front(&app), at, size);
     let room = beside(room, island(&app), at, size);
-    let way = way(at, home, size, room, far, dice())?;
+    if mouse(&app).is_some_and(crate::hands::type_now) {
+        return None;
+    }
+    let way = (0..6).find_map(|_| way(at, home, size, room, far, dice()).filter(|way| !is_shooed(way.to, size)))?;
     stand::fit(&app);
     carry(win, way, None)
 }
@@ -360,16 +394,24 @@ pub fn buddy_halt() {
     end();
 }
 
-/// Where the mouse is from the mascot's face, in its own widths: right and up
-/// are positive. Asked a few times a second while it is awake, so that its eyes
-/// can follow; nothing is kept. None where the system does not say.
-#[tauri::command]
-pub fn buddy_cursor(app: AppHandle) -> Option<(f64, f64)> {
-    let (at, size) = stand::mascot()?;
+/// Where the mouse is, in the unit places are saved in.
+fn mouse(app: &AppHandle) -> Option<(f64, f64)> {
     let mouse = app.cursor_position().ok()?;
     // macOS: tao makes these pixels from points with the main display's scale.
     let k = if buddy::IN_POINTS { app.primary_monitor().ok().flatten().map_or(1.0, |m| m.scale_factor()) } else { 1.0 };
-    face_to((mouse.x / k, mouse.y / k), at, size)
+    Some((mouse.x / k, mouse.y / k))
+}
+
+/// Where the mouse is from the mascot's face, in its own widths: right and up
+/// are positive. And whether somebody types (`hands.rs`). Asked a few times a second while it is
+/// awake, so that its eyes can follow and it knows when to be still; nothing is kept. None where
+/// the system does not say.
+#[tauri::command]
+pub fn buddy_cursor(app: AppHandle) -> Option<(f64, f64, bool)> {
+    let (at, size) = stand::mascot()?;
+    let mouse = mouse(&app)?;
+    let (x, y) = face_to(mouse, at, size)?;
+    Some((x, y, crate::hands::type_now(mouse)))
 }
 
 fn face_to(mouse: (f64, f64), at: (f64, f64), size: (f64, f64)) -> Option<(f64, f64)> {
@@ -476,6 +518,13 @@ mod tests {
         // No room anywhere.
         assert_eq!(clear((0.0, 0.0, 1180.0, 900.0), false), None);
         assert!(!meet(open, (396.0, 716.0, 124.0, 156.0)), "side by side is not in the way");
+    }
+
+    #[test]
+    fn a_step_aside_is_the_same_place_and_two_are_another() {
+        assert!(same_place((100.0, 500.0), (160.0, 480.0), SIZE));
+        assert!(!same_place((100.0, 500.0), (180.0, 500.0), SIZE));
+        assert!(!same_place((100.0, 500.0), (100.0, 600.0), SIZE));
     }
 
     #[test]

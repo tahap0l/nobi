@@ -563,8 +563,8 @@ export const Bridge = {
   buddyStroll: () => call<{ side: number; ms: number; flies: boolean }>("buddy_stroll"),
   /** A hand is on it, or something happened: the stroll is over. */
   buddyHalt: () => call<void>("buddy_halt"),
-  /** Where the mouse is from its face, in its own widths (right and up are +). */
-  buddyCursor: () => call<[number, number]>("buddy_cursor"),
+  /** Where the mouse is from its face, in its own widths (right and up are +), and whether somebody types. */
+  buddyCursor: () => call<[number, number, boolean]>("buddy_cursor"),
   /** Its menu, at the pointer: a right click on the mascot, on the desktop or on the island. */
   buddyMenu: () => call<void>("buddy_menu"),
   /** It has drawn itself out of sight: its window may go (presence.rs). */

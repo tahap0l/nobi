@@ -21,6 +21,7 @@ mod contract;
 mod desk;
 mod focus;
 mod found;
+mod hands;
 mod hooks;
 mod hotkeys;
 mod i18n;

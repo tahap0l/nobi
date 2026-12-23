@@ -409,6 +409,9 @@ pub struct Dropped {
 pub fn buddy_dropped(app: AppHandle) -> Dropped {
     let open = Dropped { edge: "", past: 0.0 };
     let Some((at, size)) = stand::reported(&app) else { return open };
+    if let Some((was, _)) = stand::mascot() {
+        crate::stroll::carried_off(&app, was, at, size);
+    }
     let (edge, to, past) = slips(at, size, &buddy::displays(&app)).unwrap_or(("", at, 0.0));
     stand::put(&app, to, crate::current(&app).buddy_size, edge);
     lives_at(&app, to, edge);
