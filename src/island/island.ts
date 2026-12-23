@@ -2,7 +2,7 @@
 // frame loop. The loop only runs while something is moving, and never while the
 // island is hidden — a sleeping Nobi costs no CPU.
 
-import { HALF_RATE_MS, OwlEngine, prefersReducedMotion, type Activity, type OwlEmote, type OwlMood } from "../baykus/owl";
+import { OwlEngine, nextFrame, prefersReducedMotion, type Activity, type OwlEmote, type OwlMood } from "../baykus/owl";
 import { OwlGreeting } from "../baykus/greeting";
 import { safely } from "../baykus/safely";
 import { Spring, Tracked, clamp } from "../core/anim";
@@ -127,8 +127,9 @@ export class Island {
 
   private running = false;
   private lastFrame = 0;
-  /** Something moves too fast for half the frames (see `frame`). */
-  private brisk = true;
+  /** How long the next frame may wait (ms), and what brings it while the loop sleeps until then. */
+  private pause = 0;
+  private hurry = () => {};
   /** Where the island, the mascot and its place were last put: styles are written only when they change. */
   private shape = "";
   private perch = "";
@@ -1720,6 +1721,7 @@ export class Island {
       }
       if (this.isOwlHit(e.clientX, e.clientY)) {
         this.owl.poke();
+        this.ensureRunning();
         Sound.play("poke");
       }
     });
@@ -1823,7 +1825,16 @@ export class Island {
   // ── Frame loop ──────────────────────────────────────────────────────────────
 
   ensureRunning() {
-    if (this.running) return;
+    if (this.running) {
+      // Asleep until the next frame is due: something may want one sooner.
+      const due = this.due();
+      if (due >= this.pause) return;
+      this.pause = due;
+      // What starts to move now has not moved all the while.
+      if (due === 0) this.lastFrame = Math.max(this.lastFrame, performance.now() - 17);
+      this.hurry();
+      return;
+    }
     this.running = true;
     if (this.slowTimer != null) {
       window.clearTimeout(this.slowTimer);
@@ -1833,13 +1844,30 @@ export class Island {
     requestAnimationFrame(this.frame);
   }
 
+  /** How long the next frame may wait: none while something travels, else as long as the mascot can. */
+  private due(): number {
+    const travels = this.settling || !this.owlX.settled || !this.owlY.settled || !this.owlSize.settled;
+    return travels || this.dirty || this.greets ? 0 : this.owl.pause(this.owlSize.value);
+  }
+
+  /** The launch greeting is on: a canvas of its own shows it. */
+  private get greets(): boolean {
+    return State.mode === "expanded" && State.view === "greeting";
+  }
+
+  private get settling(): boolean {
+    return this.width.animating || this.height.animating || this.radius.animating;
+  }
+
   private frame = (nowMs: number) => {
-    // Only the mascot breathes: every other frame shows it as well.
-    if (!this.brisk && !this.dirty && nowMs - this.lastFrame < HALF_RATE_MS) {
+    const since = nowMs - this.lastFrame;
+    // A display that draws more often than anybody can tell: this frame shows nothing new.
+    if (since < this.pause - 4 && !this.dirty) {
       requestAnimationFrame(this.frame);
       return;
     }
-    const dt = Math.min(0.05, (nowMs - this.lastFrame) / 1000);
+    // A machine that stumbles goes on where it was; a pause that was meant is made up for.
+    const dt = Math.min(Math.max(50, this.pause + 30), since) / 1000;
     this.lastFrame = nowMs;
 
     if (this.dirty) {
@@ -1868,7 +1896,7 @@ export class Island {
       if (s.arrived) s.set(s.target);
     }
 
-    const greetingOn = State.mode === "expanded" && State.view === "greeting";
+    const greetingOn = this.greets;
     if (greetingOn) {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       if (dpr !== this.greetingDpr) this.sizeGreeting(dpr);
@@ -1908,9 +1936,8 @@ export class Island {
       this.owl.setMusic(State.mode === "expanded" && State.view === "overview" && State.music);
     }
 
-    const settling = this.width.animating || this.height.animating || this.radius.animating;
-    this.brisk =
-      settling || greetingOn || this.owl.brisk || !this.owlX.settled || !this.owlY.settled || !this.owlSize.settled;
+    const { settling } = this;
+    this.pause = this.due();
     const busy =
       this.dirty ||
       (State.mode === "hidden"
@@ -1922,7 +1949,7 @@ export class Island {
           State.approvals.length > 0);
 
     if (busy) {
-      requestAnimationFrame(this.frame);
+      this.hurry = nextFrame(this.frame, this.pause);
     } else {
       this.running = false;
       Sound.idle();
@@ -2028,7 +2055,8 @@ export class Island {
     this.owl.lookY = -Math.tanh((State.mouse.y - (rect.y + this.owlY.value)) / 200);
     const levels = State.hearing?.levels ?? [];
     this.owl.loud = levels[levels.length - 1] ?? 0;
-    this.owl.update(dt);
+    // The engine takes no more than a twentieth of a second at once.
+    for (let left = dt; left > 1e-6; left -= 0.05) this.owl.update(Math.min(left, 0.05));
     this.owl.setSkin(State.settings.mascotTheme);
     safely(this.owlCanvas, () => {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

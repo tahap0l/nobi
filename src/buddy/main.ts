@@ -18,7 +18,7 @@
 // hides its window, and a hidden WebView2 page still gets frames.
 
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { GROUND, HALF_RATE_MS, OwlEngine, prefersReducedMotion, type Activity, type OwlEmote, type OwlMood } from "../baykus/owl";
+import { GROUND, OwlEngine, nextFrame, prefersReducedMotion, type Activity, type OwlEmote, type OwlMood } from "../baykus/owl";
 import { Bridge, IS_TAURI, onEvent } from "../core/bridge";
 import type { MascotTheme } from "../core/mascot-theme";
 import { tellScale, watchScale } from "../core/page-scale";
@@ -91,6 +91,9 @@ let islandMood: OwlMood = "idle";
 let lastStir = performance.now();
 let running = false;
 let last = 0;
+/** How long the next drawing may wait (ms), and what brings it while the loop sleeps until then. */
+let pause = 0;
+let hurry = () => {};
 let carried = false;
 let landing: number | null = null;
 let dozeTimer: number | null = null;
@@ -458,12 +461,25 @@ function wake() {
     window.clearTimeout(dozeTimer);
     dozeTimer = null;
   }
-  if (running || document.hidden || gone) return;
+  if (running) {
+    // Asleep until the next drawing is due: something may want one sooner.
+    if (due() >= pause) return;
+    pause = due();
+    hurry();
+    return;
+  }
+  if (document.hidden || gone) return;
   running = true;
+  pause = 0;
   // The first frame's time stamp may be older than now (an event handled in
   // that frame woke it): it takes one frame's step instead of a negative one.
   last = 0;
   requestAnimationFrame(frame);
+}
+
+/** How long the next drawing may wait: none while the window or the mascot travels, else as long as the mascot can. */
+function due(): number {
+  return carried || moving() ? 0 : owl.pause(body);
 }
 
 /** Waiting requests and work keep it awake; plain idling does not. */
@@ -490,11 +506,11 @@ function frame(now: number) {
     running = false;
     return;
   }
-  if (last && !carried && !owl.brisk && !moving() && now - last < HALF_RATE_MS) {
+  if (last && now - last < pause - 4) {
     requestAnimationFrame(frame);
     return;
   }
-  const dt = last ? Math.min(0.05, Math.max(0, now - last) / 1000) : 1 / 60;
+  const dt = last ? Math.min(Math.max(50, pause + 30), Math.max(0, now - last)) / 1000 : 1 / 60;
   last = now;
   if (!asleep && (napping || mayDoze()) && !carried && now - lastStir > DOZE_MS) {
     asleep = true;
@@ -512,10 +528,12 @@ function frame(now: number) {
   }
   owl.flight += ((carried || stroll?.flies ? 1 : 0) - owl.flight) * Math.min(1, dt * 10);
   if (owl.flight < 0.01) owl.flight = 0;
-  owl.update(dt);
+  // The engine takes no more than a twentieth of a second at once.
+  for (let left = dt; left > 1e-6; left -= 0.05) owl.update(Math.min(left, 0.05));
 
   draw(now);
-  if ((owl.busy || moving()) && !document.hidden) requestAnimationFrame(frame);
+  pause = due();
+  if ((owl.busy || moving()) && !document.hidden) hurry = nextFrame(frame, pause);
   else {
     running = false;
     if (!document.hidden) scheduleDoze();

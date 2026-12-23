@@ -80,6 +80,8 @@ export interface Character {
   blush?: number;
   /** A tail that shows, so an idle flick of it is worth playing. */
   hasTail?: boolean;
+  /** Something of it that always moves faster than breath does: hundredths of its width a second. */
+  flows?: number;
   /** Behind the body. */
   tail?(s: Stage, C: Palette): void;
   /** Over the body: belly, bib, feet. */

@@ -51,6 +51,7 @@ export const octopus: Character = {
   head: MANTLE,
   body: OCTO_CORE,
   eye: { x: 15.4, y: -2.4, r: 10 },
+  flows: 11,
   shoulder: { x: 23, y: 15 },
   bust: [41, -50],
   neck: 0.55,
