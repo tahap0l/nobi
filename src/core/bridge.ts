@@ -5,7 +5,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { defineMessages, type Lang } from "../i18n/core";
-import type { Settings, UserRule } from "./settings-model";
+import type { MINDS, Settings, UserRule } from "./settings-model";
 import { asRecap } from "./recap";
 import type { Rule } from "./repeat";
 import type { CustomSounds } from "./sound";
@@ -418,16 +418,45 @@ export interface MediaTold {
   now: IslandMedia | null;
 }
 
-/** Who can answer (mind.rs `Who`). */
-export type Mind = "chatgpt" | "claude" | "codex" | "ollama" | "openai";
+/** Who can answer when an AI is asked (mind.rs `Who`). */
+export type Mind = Exclude<(typeof MINDS)[number], "auto" | "off">;
 
 /** Who answers now (mind.rs `Answers`). */
 export interface Answerer {
   who: Mind;
-  /** The user has read where a question goes, and said yes. */
+  /** What the user calls it: a server of the user's own by where it is. */
+  name: string;
+  /** The user has said yes to it. */
   agreed: boolean;
-  /** Whom the user can choose from the first time; empty once chosen in Settings. */
+  /** Whom the user can choose from the first time; empty once one is chosen. */
   choice: Mind[];
+}
+
+/** The models one of them has for the user (mind/models.rs `Choice`). */
+export interface ModelChoice {
+  models: { id: string; name: string }[];
+  /** The one that answers as long as the user has chosen none; "": the user has to. */
+  first: string;
+}
+
+/** A page that an answer rests on (mind/heard.rs `Source`). */
+export interface Source {
+  title: string;
+  url: string;
+}
+
+/** Why there is no answer, in the user's words (mind.rs `Sorry`). */
+export interface Sorry {
+  text: string;
+  /** A button that helps: to sign in to ChatGPT, to see to its limits, or to choose who answers, with a key or a model. */
+  help: "" | "signin" | "usage" | "key";
+}
+
+/** What a rejected call says, whichever way it says it; `text` is "" when it has no words for the user. */
+export function sorryOf(err: unknown): Sorry {
+  if (err && typeof err === "object" && "text" in err && "help" in err) return err as Sorry;
+  const text = err instanceof Error ? err.message : String(err ?? "");
+  return { text: text.replace(/^Error:\s*/, "").trim(), help: "" };
 }
 
 /** The user's ChatGPT account (chatgpt.rs `Account`). */
@@ -445,8 +474,9 @@ export interface MindNews {
   /** The answer so far; why there is none when it failed. */
   text: string;
   state: "thinks" | "searches" | "done" | "failed" | "stopped";
-  /** What helps when it failed: to sign in to ChatGPT, or to see to its limits. */
-  help: "" | "signin" | "usage";
+  help: Sorry["help"];
+  /** The pages it rests on, once it is done. */
+  sources: Source[];
 }
 
 /** What else there is to say about a question (mind.rs `How`). */
@@ -568,6 +598,52 @@ export interface AgendaItem {
   star?: boolean;
   /** The tick of a series: whose. */
   of?: string;
+}
+
+/** Something that is on in a calendar the user keeps elsewhere (agenda/calendars.rs `Event`). Others wrote it. */
+export interface CalendarEvent {
+  id: string;
+  /** Which calendar it is of (`CalendarLook`). */
+  calendar: string;
+  title: string;
+  /** "YYYY-MM-DD HH:MM", local; of whole days the midnight they begin with, and the one after the last. */
+  start: string;
+  end: string;
+  allDay: boolean;
+  place: string;
+  /** What it is a meeting of: "Zoom", or the host of a firm's own server. */
+  meet: string | null;
+  /** Its calendar says that it takes no time. */
+  free: boolean;
+  /** So many minutes before it begins it reminds; null: the user wants no reminder of that calendar's events. */
+  early: number | null;
+  /** Joined, or its reminder put away. */
+  over: boolean;
+}
+
+export interface CalendarLook {
+  id: string;
+  name: string;
+  /** One of the day card's colours (src/ui/day.css). */
+  color: number;
+}
+
+/** What the calendars have on some days. */
+export interface CalendarDays {
+  calendars: CalendarLook[];
+  events: CalendarEvent[];
+}
+
+/** How a calendar stands, for Settings. */
+export interface CalendarStanding extends CalendarLook {
+  host: string;
+  early: number | null;
+  /** When the copy at hand came, in ms. */
+  read: number | null;
+  /** What went wrong the last time it was asked for (agenda/calendars/fetch.rs `Trouble`). */
+  trouble: string | null;
+  /** The events of the next two weeks. */
+  ahead: number;
 }
 
 /** What the update check found (`update.rs`). `latest` is a version like `4.1.0`. */
@@ -703,18 +779,26 @@ export const Bridge = {
   talkSoon: () => call<void>("talk_soon"),
   /** The bubble's page is up and hears what it is told. */
   talkReady: () => call<void>("talk_ready"),
-  /** How tall it is now, the free margin round it included. */
-  talkFit: (height: number) => call<void>("talk_fit", { height }),
+  /** How tall it is now, the free margin round it included. `wide`: there is a picture in it to be looked at. */
+  talkFit: (height: number, wide: boolean) => call<void>("talk_fit", { height, wide }),
   talkClose: () => call<void>("talk_close"),
   /** It only said something, and the user wants to answer: now it needs the keyboard. */
   talkType: () => call<void>("talk_type"),
-  /** Who answers what the mascot can't tell by itself, and whether the user has agreed to that; null: nobody. */
+  /** Who answers when an AI is asked, and whether the user has said yes to that; null: nobody. */
   mindWho: () => call<Answerer>("mind_who"),
-  /** The user has read where a question goes, and wants it asked. */
-  mindAgree: (who: Mind) => call<void>("mind_agree", { who }),
+  /** The user has pressed one of them: it answers from now on. */
+  mindChoose: (who: Mind) => call<void>("mind_choose", { who }),
+  /** The models it has for the user. Rejects with a `Sorry`. */
+  mindModels: (who: Mind) => callOrThrow<ModelChoice>("mind_models", { who }),
   /** Asks. The answer comes as `mind` events with this id (`MindNews`). */
   mindAsk: (id: string, text: string, how: AskHow) => call<void>("mind_ask", { id, text, how }),
   mindStop: (id: string) => call<void>("mind_stop", { id }),
+  // Keys of the user's own (mind/keys.rs). A key goes in here once and never comes back; each rejects with a `Sorry`.
+  /** Keeps a key once its maker has taken it, and lets that maker answer. `address`: where the user's own server is ("own"). */
+  keySave: (who: Mind, key: string, address: string) => callOrThrow<ModelChoice>("key_save", { who, key, address }),
+  keyForget: (who: Mind) => callOrThrow<void>("key_forget", { who }),
+  /** Asked only for the one the user is looking at: the system may ask the user for it. */
+  keyThere: (who: Mind) => callOrThrow<boolean>("key_there", { who }),
   // Talking with it (live.rs). Each rejects with a word for why (`endOf` in live.ts).
   /** The wave was pressed: the bubble may have the microphone from now on, and somebody is there to be called. */
   liveOpen: () => callOrThrow<{ id: number; way: Way }>("live_open"),
@@ -744,6 +828,13 @@ export const Bridge = {
   /** The text with "{{key-1}}" where a password or a key stood, and those; null when there are none. */
   givenMasked: (text: string) => call<{ text: string; kept: string[] }>("given_masked", { text }),
   givenForget: () => call<void>("given_forget"),
+  // "Look at my screen" (src-tauri/src/look.rs). What was taken opens the bubble ("talk-open", "look": core/look.ts `Look`).
+  /** Takes a picture of the display the mouse is on, or of that one. */
+  lookNow: (display?: number) => call<void>("look_now", { display }),
+  /** The picture itself. Rejects when another one has taken its place. */
+  lookPicture: (id: number) => callOrThrow<ArrayBuffer>("look_picture", { id }),
+  /** macOS: opens the page where the user allows it. */
+  lookAllow: () => call<boolean>("look_allow"),
   /** What a euro is worth in each currency; null when it doesn't come. */
   rates: () => call<Rates>("rates"),
   timers: () => call<Timer[]>("timers"),
@@ -764,8 +855,6 @@ export const Bridge = {
   chatgptSignIn: (another: boolean) => callOrThrow<ChatGptAccount>("chatgpt_sign_in", { another }),
   chatgptCancel: () => call<void>("chatgpt_cancel"),
   chatgptSignOut: () => call<ChatGptAccount>("chatgpt_sign_out"),
-  /** Those the account may choose from, in OpenAI's order. */
-  chatgptModels: () => callOrThrow<{ slug: string; name: string }[]>("chatgpt_models"),
   /** OpenAI's page for what Nobi has used of the plan, and how much it may. */
   chatgptUsage: () => call<boolean>("chatgpt_usage"),
   // ── Assistant ─────────────────────────────────────────────────────────────
@@ -780,7 +869,7 @@ export const Bridge = {
   assistantApps: () => call<{ target: string; name: string }[]>("assistant_apps"),
   /** Starts the system's dictation into the focused text box. */
   assistantDictate: () => callOrThrow<void>("assistant_dictate"),
-  /** Answers with the Prompt Studio provider. Rejects with a readable message. */
+  /** Answered by whoever answers (`mindWho`), in one piece. Rejects with a `Sorry`. */
   assistantAsk: (text: string) => callOrThrow<string>("assistant_ask", { text }),
   islandKeyboard: (on: boolean) => call<void>("island_keyboard", { on }),
   setAssistantTarget: (target: string) => call<void>("set_assistant_target", { target }),
@@ -840,6 +929,19 @@ export const Bridge = {
   agendaCarry: () => callOrThrow<AgendaItem[]>("agenda_carry"),
   /** Takes the last change back, if it was about that note. */
   agendaUndo: (id: string) => callOrThrow<AgendaItem[]>("agenda_undo", { id }),
+  // ── The calendars the user keeps elsewhere (src-tauri/src/agenda/calendars.rs) ──
+  /** What they have from one day on and before another. Somebody looks: what is old is read again, and `calendars-changed` says so. */
+  calendarDays: (from: string, to: string) => call<CalendarDays>("calendar_days", { from, to }),
+  /** Opens an event's meeting in the browser. */
+  eventJoin: (id: string) => call<boolean>("event_join", { id }),
+  /** Its reminder was read. */
+  eventOver: (id: string) => call<void>("event_over", { id }),
+  calendars: () => call<CalendarStanding[]>("calendars"),
+  /** Reads the calendar at a secret address and keeps it. Rejects with a word for what went wrong. */
+  calendarAdd: (address: string) => callOrThrow<CalendarStanding[]>("calendar_add", { address }),
+  calendarChange: (id: string, name: string, color: number, early: number | null) =>
+    callOrThrow<CalendarStanding[]>("calendar_change", { id, name, color, early }),
+  calendarRemove: (id: string) => callOrThrow<CalendarStanding[]>("calendar_remove", { id }),
   boot: () => call<BootInfo>("boot"),
 
   /** `long`: for so many minutes, or until the "morning"; without it, until it is switched off. */
@@ -930,11 +1032,8 @@ export const Bridge = {
     callOrThrow<string>("agent_hooks_apply", { provider, install, fingerprint }),
 
   // ── Prompt review ────────────────────────────────────────────────────────
-  rewritePrompt: (text: string, agent: string, provider: "ollama" | "openai", model: string) =>
-    callOrThrow<string>("rewrite_prompt", { text, agent, provider, model }),
-  openAiKeyStatus: () => callOrThrow<boolean>("openai_api_key_status"),
-  saveOpenAiKey: (apiKey: string) => callOrThrow<void>("set_openai_api_key", { apiKey }),
-  deleteOpenAiKey: () => callOrThrow<void>("delete_openai_api_key"),
+  /** Rewritten by whoever answers (`mindWho`) for `agent`. Rejects with a `Sorry`. */
+  rewritePrompt: (text: string, agent: string) => callOrThrow<string>("rewrite_prompt", { text, agent }),
 
   // ── The phone (src-tauri/src/phone.rs) ────────────────────────────────────
   // A refusal is a code: shape, token, busy, blocked, offline, refused, store.

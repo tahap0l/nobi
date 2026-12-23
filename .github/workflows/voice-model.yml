@@ -140,7 +140,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           cat > notes.md <<'NOTES'
-          What Nobi understands voice commands with. This is not a version of Nobi: the app downloads the file by itself when you switch voice commands on (Settings → Voice commands), and checks that it is this one.
+          What Nobi understands voice commands with. This is not a version of Nobi: the app downloads the file by itself when you switch voice commands on (Settings → Voice), and checks that it is this one.
 
           `nobi-ears-1.bin` is OpenAI's Whisper "base" with 8-bit weights, as the k2-fsa project publishes it with sherpa-onnx, put into one file by [`scripts/voice/model.py`](https://github.com/tahap0l/nobi/blob/main/scripts/voice/model.py). Nothing in it was trained further.
 

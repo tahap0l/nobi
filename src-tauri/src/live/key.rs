@@ -6,12 +6,18 @@ use std::time::Duration;
 use serde_json::{json, Value};
 
 use super::Why;
+use crate::mind::{keys, Who};
 
 const SESSIONS: &str = "https://api.openai.com/v1/live/sessions";
 /// The voice model, the newest first: not every account has that one yet.
 const MODELS: [&str; 2] = ["gpt-live-1.2", "gpt-live-1"];
 const CONNECTS: Duration = Duration::from_secs(10);
 const ANSWERS: Duration = Duration::from_secs(25);
+
+/// The key the user has given Nobi for OpenAI. The system's store may ask the user for it, and wait.
+pub fn stored() -> Option<String> {
+    keys::read(Who::OpenAi, "").ok().flatten()
+}
 
 fn session(model: &str, offer: &str, prompt: &str) -> Value {
     json!({

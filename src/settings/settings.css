@@ -429,6 +429,21 @@ textarea.input { height: auto; padding: 11px 14px; line-height: 1.5; resize: ver
 .place-name { font-size: 14px; font-weight: 600; }
 .place-in { overflow: hidden; color: var(--muted); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
 
+/* The calendars kept elsewhere: each a row with its colour, its name as it is written, and how it stands. */
+/* Asked whether it is to go, a line needs two. */
+.cal-row { flex-wrap: wrap; gap: 8px 12px; }
+.cal-color { flex: none; width: 26px; height: 26px; padding: 0; border: 7px solid transparent; border-radius: 50%; background: var(--cal) padding-box; cursor: pointer; }
+.cal-color:hover { border-color: var(--raised-hover); }
+.cal-row .row-text { flex-basis: 190px; }
+.cal-row .row-ctl { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 10px; min-width: 0; margin-left: auto; }
+.input.cal-name { height: 26px; margin-left: -8px; padding: 0 8px; border-color: transparent; background: transparent; font-size: 14.5px; font-weight: 600; }
+.input.cal-name:hover { background: var(--raised); }
+.cal-stands { overflow: hidden; color: var(--muted); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
+.cal-stands.bad { color: var(--red-ink); white-space: normal; }
+.cal-where { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; color: var(--muted); font-size: 12.5px; }
+.cal-provider { padding: 2px 0; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
+.cal-provider:hover { text-decoration: underline; }
+
 .field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
 .field-label { font-size: 13.5px; font-weight: 600; }
 .field-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
@@ -1369,16 +1384,16 @@ code.path,
 /* ── Prompt Studio, and answers from the phone ────────────────────────────── */
 
 .prompt-studio { display: flex; flex-direction: column; gap: 16px; }
-.prompt-top-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+.prompt-by { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; color: var(--muted); font-size: 13px; }
 .prompt-textarea { width: 100%; min-height: 180px; user-select: text; }
 .prompt-result-card .prompt-textarea { min-height: 200px; }
 .prompt-actions { display: flex; justify-content: flex-end; margin-top: 14px; }
 .prompt-feedback { margin-top: 10px; }
 .prompt-feedback:empty { display: none; }
-.prompt-key-block { display: flex; flex-direction: column; gap: 11px; padding-top: 16px; border-top: 1px solid var(--line); }
 .prompt-key-controls { display: flex; gap: 8px; }
 .prompt-key-controls .input { flex: 1; }
 .prompt-key-controls .btn { height: 40px; }
+.key-feedback:empty { display: none; }
 .key-feedback .notice,
 .prompt-feedback .notice { margin-top: 0; }
 .copy-feedback { color: var(--green-ink); font-size: 13px; }
@@ -1559,8 +1574,7 @@ code.path,
   .form-grid,
   .mode-explain,
   .stat-grid,
-  .sound-list,
-  .prompt-top-grid { grid-template-columns: minmax(0, 1fr); }
+  .sound-list { grid-template-columns: minmax(0, 1fr); }
   .prompt-key-controls { flex-direction: column; }
   .head-sub { display: none; }
 }

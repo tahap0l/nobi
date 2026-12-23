@@ -92,6 +92,7 @@ fn entries(s: &Settings, out: bool, astray: bool) -> Vec<Entry> {
     let check = |id: &str, text, on| Entry::Check(format!("{OURS}{id}"), text, on);
     let mut menu = vec![
         item("talk", pick("Ask me something…", "Bana bir şey sor…")),
+        item("look", pick("Look at my screen", "Ekranıma bak")),
         item("today", pick("What's on today", "Bugün ne var")),
         Entry::Line,
     ];
@@ -213,6 +214,7 @@ pub fn chosen(app: &AppHandle, id: &str) -> bool {
         }
         _ => match what {
             "talk" => crate::talk::toggle(app),
+            "look" => crate::look::now(app, crate::look::Door::Menu),
             "today" => crate::talk::open(app, crate::talk::Wish { how: "today".into(), ..Default::default() }),
             "live" => crate::talk::say(app, "talk", ""),
             "hang-up" => crate::live::end(app, "user"),
@@ -427,9 +429,19 @@ mod tests {
     fn it_has_what_there_is_to_do() {
         let s = Settings { buddy_edge: String::new(), ..Settings::default() };
         let out = entries(&s, true, false);
-        for id in
-            ["talk", "today", "open", "away:15", "away:60", "away:morning", "away:called", "do:nap", "settings", "off"]
-        {
+        for id in [
+            "talk",
+            "look",
+            "today",
+            "open",
+            "away:15",
+            "away:60",
+            "away:morning",
+            "away:called",
+            "do:nap",
+            "settings",
+            "off",
+        ] {
             assert_eq!(has(&out, id), Some(None), "{id}");
         }
         assert_eq!(has(&out, "do:edge"), Some(Some(false)));
@@ -487,7 +499,7 @@ mod tests {
         };
         // Talking out loud is one line more, where that can be done.
         let more = usize::from(cfg!(not(target_os = "linux")));
-        assert_eq!((lines(true, false), lines(true, true), lines(false, false)), (9 + more, 10 + more, 8 + more));
+        assert_eq!((lines(true, false), lines(true, true), lines(false, false)), (10 + more, 11 + more, 9 + more));
     }
 
     #[test]

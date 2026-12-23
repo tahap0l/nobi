@@ -1,7 +1,8 @@
 // Nobi — app wiring and the commands the two windows call.
 //
-// Network access is limited to what PRIVACY.md lists: the prompt-review provider call
-// (prompts.rs), the opt-in weather card (widgets/weather.rs), the update check (update.rs), the file for
+// Network access is limited to what Settings → About lists: whoever answers for an AI (chatgpt.rs,
+// mind/makers.rs) or talks out loud (live.rs), the opt-in weather card (widgets/weather.rs), the calendars the
+// user has added (agenda/calendars.rs), the exchange rates (rates.rs), the update check (update.rs), the file for
 // voice commands (listen.rs), the opt-in package check (packages.rs) and the opt-in phone (phone.rs).
 // Optional API credentials use the OS vault.
 // Safety decisions (risk, rules, hold) stay in Rust; the windows only ask.
@@ -40,6 +41,7 @@ mod launch;
 mod listen;
 mod live;
 mod log;
+mod look;
 #[cfg(target_os = "macos")]
 mod mac_fullscreen;
 #[cfg(target_os = "macos")]
@@ -348,8 +350,9 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
         next.buddy_edge = cur.buddy_edge.clone();
         // Nor may it call it back; switching it on does.
         next.buddy_away = if next.buddy && !cur.buddy { 0 } else { cur.buddy_away };
-        // A yes to asking somebody is given in the bubble, to what stands there.
+        // A yes to asking somebody is given by a press of its own, and so is the way to the user's server.
         next.mind_told = cur.mind_told.clone();
+        next.mind_address = cur.mind_address.clone();
         // The ready-made reasons are Nobi's words, as long as nobody has changed them.
         if next.language != cur.language {
             let ready = |pref: &str| settings::default_deny_reasons(i18n::of(pref));
@@ -939,6 +942,9 @@ fn open_location(what: String) -> bool {
         // Where a wrong translation is put right.
         "issues" => return sys::open_url(&format!("{SOURCE}/issues")),
         _ => {}
+    }
+    if let Some(page) = agenda::calendars::help_page(&what) {
+        return sys::open_url(page);
     }
     let (path, select) = match what.as_str() {
         "log" => (settings::local_dir().join("nobi.log"), true),
@@ -2120,9 +2126,6 @@ pub fn run() {
             agent_hooks_preview,
             agent_hooks_apply,
             prompts::rewrite_prompt,
-            prompts::openai_api_key_status,
-            prompts::set_openai_api_key,
-            prompts::delete_openai_api_key,
             approval_decision,
             approval_ack,
             approval_shown,
@@ -2192,6 +2195,14 @@ pub fn run() {
             agenda::agenda_answer,
             agenda::agenda_carry,
             agenda::agenda_undo,
+            // The calendars the user keeps elsewhere.
+            agenda::calendars::calendars,
+            agenda::calendars::calendar_add,
+            agenda::calendars::calendar_change,
+            agenda::calendars::calendar_remove,
+            agenda::calendars::calendar_days,
+            agenda::calendars::event_join,
+            agenda::calendars::event_over,
             assistant::assistant_dictate,
             assistant::island_keyboard,
             assistant::set_assistant_target,
@@ -2215,12 +2226,15 @@ pub fn run() {
             chatgpt::chatgpt_sign_in,
             chatgpt::chatgpt_cancel,
             chatgpt::chatgpt_sign_out,
-            chatgpt::chatgpt_models,
             chatgpt::chatgpt_usage,
             mind::mind_who,
-            mind::mind_agree,
+            mind::mind_choose,
+            mind::mind_models,
             mind::mind_ask,
             mind::mind_stop,
+            mind::keys::key_save,
+            mind::keys::key_forget,
+            mind::keys::key_there,
             live::live_open,
             live::live_call,
             live::live_stands,
@@ -2240,6 +2254,9 @@ pub fn run() {
             given::given_picture,
             given::given_masked,
             given::given_forget,
+            look::look_now,
+            look::look_picture,
+            look::look_allow,
         ]))
         .setup(move |app| {
             // macOS: a menu-bar app — no Dock icon, not in Cmd-Tab.
@@ -2547,6 +2564,9 @@ mod tests {
             | "agenda_answer"
             | "agenda_carry"
             | "agenda_undo"
+            | "calendar_days"
+            | "event_join"
+            | "event_over"
             | "timers"
             | "timer_set"
             | "timer_stop"
@@ -2554,13 +2574,18 @@ mod tests {
             | "control"
             | "awake" => ISLAND_AND_TALK,
             "talk_close" => &["buddy", "talk"],
-            "talk_ready" | "talk_fit" | "talk_type" | "mind_agree" | "mind_who" | "mind_ask" | "mind_stop"
-            | "open_app" | "app_there" | "open_site" | "open_search" => TALK,
+            "talk_ready" | "talk_fit" | "talk_type" | "mind_ask" | "mind_stop" | "open_app" | "app_there"
+            | "open_site" | "open_search" => TALK,
             // What the user gives the mascot, and what money is worth.
             "given_pick" | "given_paste" | "given_text" | "given_words" | "given_picture" | "given_masked"
             | "given_forget" | "rates" => TALK,
-            "chatgpt_sign_in" | "chatgpt_cancel" | "chatgpt_usage" => SETTINGS_AND_TALK,
-            "chatgpt_account" | "chatgpt_sign_out" | "chatgpt_models" => SETTINGS,
+            "look_now" | "look_picture" | "look_allow" => TALK,
+            // Whoever asks for an answer shows who will give it.
+            "mind_who" => &["island", "settings", "talk"],
+            "chatgpt_sign_in" | "chatgpt_cancel" | "chatgpt_usage" | "mind_choose" => SETTINGS_AND_TALK,
+            "chatgpt_account" | "chatgpt_sign_out" | "mind_models" | "key_save" | "key_forget" | "key_there" => {
+                SETTINGS
+            }
             // Only the bubble can begin a talk; the island, which says that one is on, can end it.
             "live_open" | "live_call" | "live_stands" => TALK,
             "live_end" => ISLAND_AND_TALK,
@@ -2610,14 +2635,15 @@ mod tests {
             | "rules_import_read"
             | "settings_reset"
             | "rewrite_prompt"
-            | "openai_api_key_status"
-            | "set_openai_api_key"
-            | "delete_openai_api_key"
             | "phone_status"
             | "phone_connect"
             | "phone_cancel"
             | "phone_disconnect"
             | "phone_test"
+            | "calendars"
+            | "calendar_add"
+            | "calendar_change"
+            | "calendar_remove"
             | "save_settings" => SETTINGS,
             "buddy_resize_by" | "buddy_ready" | "buddy_shape" => BUDDY,
             "buddy_open_island" | "window_parts" | "window_beside" => &["buddy", "talk"],

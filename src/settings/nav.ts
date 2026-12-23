@@ -8,7 +8,7 @@ import type { IconName } from "./icons";
 export type TabId =
   | "genel"
   | "maskot"
-  | "asistan"
+  | "yapayzeka"
   | "sesli"
   | "ada"
   | "kartlar"
@@ -23,7 +23,7 @@ export type TabId =
 
 /** The side menu, top to bottom: Nobi itself, what it shows, the agents; a space between one group and the next. */
 export const TAB_GROUPS: readonly (readonly TabId[])[] = [
-  ["genel", "maskot", "asistan", "sesli"],
+  ["genel", "maskot", "yapayzeka", "sesli"],
   ["ada", "kartlar", "bildirimler", "kisayollar"],
   ["ajanlar", "guvenlik", "kurallar", "gecmis", "prompts"],
   ["hakkinda"],
