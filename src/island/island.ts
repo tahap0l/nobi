@@ -38,7 +38,7 @@ import { IslandStateMachine } from "./fsm";
 import { expectResult, leaveToAgent, unexpectResult } from "./hooks";
 import {
   COMPACT_CORNER, COMPACT_H, EXPANDED_CORNER, EXPANDED_W, GREETING_H, HEADER_H, HIDDEN_W, HIT_MARGIN,
-  OWL_OVERHANG, PANEL_H, PANEL_W, PILL_MIN, VIEW_MIDDLE, islandSize, owlPlacement, setMascotScale, toTell,
+  OWL_OVERHANG, PANEL_H, PANEL_W, PILL_MIN, TALL, VIEW_MIDDLE, islandSize, owlPlacement, setMascotScale, toTell,
 } from "./layout";
 
 const modeOrder = (m: IslandMode) => (m === "hidden" ? 0 : m === "compact" ? 1 : 2);
@@ -1712,6 +1712,7 @@ export class Island {
       st.top = `${this.islandY(hh)}px`;
       st.width = `${w}px`;
       st.height = `${hh}px`;
+      this.islandEl.toggleAttribute("data-tall", Math.max(hh, this.height.target) > TALL);
       st.borderRadius = State.settings.edge === "bottom" ? `${r}px ${r}px 0 0` : `0 0 ${r}px ${r}px`;
       // It flares where it meets the screen's edge, as if it grew out of it.
       const flare = `${Math.min(r * 0.6, hh).toFixed(1)}px`;

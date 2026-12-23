@@ -28,6 +28,8 @@ export const VIEW_GAP = 6;
 export const GREETING_H = 150;
 /** Room above/below the owl's body inside its canvas for particles. */
 export const OWL_OVERHANG = 44;
+/** An open island taller than this has too little room under it for its wide shadow (style.css): the window's edge would cut it off. */
+export const TALL = PANEL_H - 66;
 /** Same margin as the Rust hit test. */
 export const HIT_MARGIN = 14;
 
