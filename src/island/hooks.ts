@@ -21,7 +21,7 @@ import { hasWork, startTurn, summariseTurn } from "../core/session-summary";
 import { Sound, type SoundName } from "../core/sound";
 import { Speech } from "../core/speech";
 import {
-  DECISION_WINDOW_MS, LEVEL_ORDER, MAX_QUEUE, MOST_HERE_ONLY, State, handBackTo, lastPathComponent, needsHold, sessionName, showsSession,
+  DECISION_WINDOW_MS, LEVEL_ORDER, MAX_QUEUE, MOST_HERE_ONLY, State, handBackTo, outcomeStep, lastPathComponent, needsHold, sessionName, showsSession,
   type Approval, type CallSignature, type Session,
 } from "../core/state";
 import { placed, t } from "../i18n/island";
@@ -522,7 +522,7 @@ export function registerHookHandlers(island: Island) {
         const s = State.session(a.sessionId);
         if (s) leaveToAgent(s, a);
         // What asks now: the terminal, Cursor's own prompt or the Claude app's dialog.
-        if (s) State.step(s, `${placed("step.timeout", handBackTo(s, a))} · ${a.tool}`);
+        if (s) State.step(s, ...outcomeStep(placed("step.timeout", handBackTo(s, a)), a));
         changed = true;
       }
     }
@@ -1053,7 +1053,7 @@ export function onPulse(island: Island, m: Pulse) {
       for (const a of settled) {
         State.removeApproval(a.requestId);
         void Bridge.approvalDecline(a.requestId, "resolved");
-        State.step(s, `${placed("step.answered", place)} · ${a.tool}`);
+        State.step(s, ...outcomeStep(placed("step.answered", place), a));
       }
       const asked = s.state === "approval" || s.state === "elsewhere" || (s.state === "question" && !s.over);
       if (asked && !hasCard(s)) State.setState(s, "working");

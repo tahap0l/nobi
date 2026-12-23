@@ -13,7 +13,7 @@ import { Sound } from "../core/sound";
 import { Speech } from "../core/speech";
 import { TICK_MS } from "../core/edit-ticker";
 import {
-  State, handBackTo, isPlainLow, type FlashTone, type IslandMode, type IslandView, type Session, type Step,
+  State, handBackTo, outcomeStep, isPlainLow, type FlashTone, type IslandMode, type IslandView, type Session, type Step,
 } from "../core/state";
 import { Update } from "../core/update";
 import { getLang } from "../i18n/core";
@@ -1185,7 +1185,7 @@ export class Island {
         if (s) {
           // Said on the session's timeline, so a request does not just vanish —
           // naming what asks instead (the terminal, Cursor, the Claude app).
-          State.step(s, `${placed("step.paused", handBackTo(s, a))} · ${a.tool}`);
+          State.step(s, ...outcomeStep(placed("step.paused", handBackTo(s, a)), a));
         }
       }
       const handed = State.approvals;
@@ -1400,7 +1400,7 @@ export class Island {
     const s = a && State.session(a.sessionId);
     if (s) {
       if (sent?.counted) s[sent.counted]++;
-      State.step(s, `${note} · ${a.tool}`);
+      State.step(s, ...outcomeStep(note, a));
       const step = s.steps[s.steps.length - 1];
       if (sent && step) {
         this.answered.set(requestId, { step, sessionId: s.id, counted: sent.counted });

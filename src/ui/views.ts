@@ -39,7 +39,7 @@ import { questionForm, type QuestionForm } from "./questions";
 import { findingMarks, prettyJson, type Shown } from "./target-box";
 import { alertLine, buildAlerts } from "./alerts";
 import { buildListen, hearingLine } from "./listen-view";
-import { agentName, buildTell, canStopNow } from "./tell";
+import { agentName, buildTell, canStopNow, canTell } from "./tell";
 import { summariseTurn } from "../core/session-summary";
 import { turnLine, turnParts } from "./turn-line";
 
@@ -322,10 +322,11 @@ const ROW_GAP = 2;
 const LIST_PAD = 4;
 /** The "+3 more" line under a list that scrolls (.sessions-more-row). */
 const MORE_ROW_H = 28;
-/** The gap over the row of cards, the view's padding under it, and what the row takes before it has been laid out (.foot, .view-overview). */
-const FOOT_GAP = 8;
+/** The view's padding under the row of cards, and what that row takes, its gap to the list included, before it has been laid out (.foot). */
 const VIEW_PAD_BOTTOM = 14;
-const FOOT_GUESS = 34;
+const FOOT_GUESS = 42;
+/** One session or two: the mascot and its words need this much all the same. */
+const OVERVIEW_MIN_H = 192;
 /** From so many sessions on a search stands in the row; Ctrl+F and "/" bring it whenever. */
 const SEARCH_FROM = 6;
 /** How full a session's context is before its row says so, percent. */
@@ -466,7 +467,7 @@ function buildOverview(actions: ViewActions): ViewHost {
 
   /** Whole rows only: as many as the panel leaves room for over the cards; past that the list scrolls and the "+N more" line shows. */
   const layout = () => {
-    const fixed = HEADER_H + list.offsetTop + LIST_PAD + FOOT_GAP + (dock.el.offsetHeight || FOOT_GUESS) + VIEW_PAD_BOTTOM;
+    const fixed = HEADER_H + list.offsetTop + LIST_PAD + (dock.el.offsetHeight || FOOT_GUESS) + VIEW_PAD_BOTTOM;
     const heights = results.length ? results.map((s) => (short.has(s.id) ? REST_H : ROW_H)) : [ROW_H];
     return { fixed, ...fitRows(heights, PANEL_H - 8 - fixed, ROW_GAP, MORE_ROW_H) };
   };
@@ -659,7 +660,7 @@ function buildOverview(actions: ViewActions): ViewHost {
     el,
     height: () => {
       const { fixed, height } = layout();
-      return fixed + height;
+      return Math.max(OVERVIEW_MIN_H, fixed + height);
     },
     sync() {
       const now = Date.now();
@@ -749,6 +750,12 @@ function buildSession(actions: ViewActions): ViewHost {
   const stopBtn = h("button", { class: "btn btn-small btn-stop", type: "button" }, icon(ICON.stop, 11), stopText);
   const tell = buildTell(actions);
   const alerts = buildAlerts(actions);
+  // It stands still until somebody answers it in a window of its own: what it asks, and the way there.
+  const asksWhat = h("p", { class: "asks-what" });
+  const asksGo = h("button", { class: "btn btn-small btn-key", type: "button", text: t("sd.goto") });
+  const asksSlot = h("div", { class: "detail-asks", role: "status", hidden: true },
+    h("div", { class: "asks-text" }, h("strong", { class: "asks-title" }), asksWhat), asksGo);
+  asksGo.addEventListener("click", () => shownId && actions.focusSession(shownId));
   const el = h(
     "div",
     { class: "view view-session" },
@@ -768,6 +775,7 @@ function buildSession(actions: ViewActions): ViewHost {
       forgetBtn,
     ),
     meta,
+    asksSlot,
     alerts.el,
     answerSlot,
     tell.el,
@@ -824,7 +832,13 @@ function buildSession(actions: ViewActions): ViewHost {
     });
     const body = h("div", { class: "answer-body", tabindex: "0", role: "region", "aria-label": title }, planView(text));
     if (cut) body.append(h("p", { class: "answer-cut", text: t("sd.answerCut") }));
-    answerSlot.replaceChildren(h("div", { class: "answer-head" }, h("span", { class: "turn-title", text: title }), h("span", { class: "grow" }), said, copy), body);
+    // A turn that came to nothing is started again from here, where Nobi can write to its agent.
+    const again = s.failure && canTell(s) ? h("button", { class: "btn btn-small", type: "button", text: t("sd.again"), title: t("sd.againTitle") }) : null;
+    again?.addEventListener("click", () => {
+      again.disabled = true;
+      void actions.tell(s.id, t("sd.againText")).then((went) => { again.disabled = went; });
+    });
+    answerSlot.replaceChildren(h("div", { class: "answer-head" }, h("span", { class: "turn-title", text: title }), h("span", { class: "grow" }), said, copy, again), body);
   };
 
   const paintStop = (s: Session) => {
@@ -885,6 +899,17 @@ function buildSession(actions: ViewActions): ViewHost {
       newBtn.style.display = s.cwd && !s.agent ? "" : "none";
       paintAnswer(s);
       paintStop(s);
+      const asks = s.state === "elsewhere" && !State.paused;
+      asksSlot.hidden = !asks;
+      if (asks) {
+        asksSlot.querySelector(".asks-title")!.textContent = stateLabel(s);
+        const what = State.lastStep(s);
+        if (asksWhat.textContent !== what) asksWhat.textContent = what;
+        asksWhat.title = s.steps[s.steps.length - 1]?.title ?? what;
+        asksGo.hidden = !s.parents.length;
+      }
+      // One way there is enough.
+      if (asks) goBtn.style.display = "none";
       alerts.sync(s);
       tell.sync(s);
       paintBranch(branch, s.branch);
@@ -925,8 +950,8 @@ function buildSession(actions: ViewActions): ViewHost {
         t("sd.tools", { n: s.tools }),
         s.subagents.size ? t("sd.subagents", { n: s.subagents.size }) : null,
         s.running ? t("sd.running", { n: s.running }) : null,
-        t("sd.allowed", { n: s.approved }),
-        t("sd.denied", { n: s.denied }),
+        s.approved ? t("sd.allowed", { n: s.approved }) : null,
+        s.denied ? t("sd.denied", { n: s.denied }) : null,
         s.automatic ? t("sd.auto", { n: s.automatic }) : null,
         s.unasked ? t("sd.unasked", { n: s.unasked }) : null,
       ].filter(Boolean);

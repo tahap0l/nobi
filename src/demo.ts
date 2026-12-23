@@ -926,6 +926,17 @@ export async function runDemo(island: Island, name: string) {
       // `&title=` names the session the way a `/rename` would (the relay's nobi_title).
       const title = params.get("title");
       if (title) injectHook(island, { session_id: "a", cwd: P.app, hook_event_name: "Stop", nobi_title: title });
+      // `&asks` has it ask in its terminal, `&failed` end with an error.
+      if (params.has("asks")) {
+        const s = State.session("a");
+        if (s) {
+          State.setState(s, "elsewhere");
+          State.step(s, "npm publish --access public");
+        }
+      }
+      if (params.has("failed")) {
+        injectHook(island, { session_id: "a", cwd: P.app, hook_event_name: "StopFailure", error: "server_error", last_assistant_message: "API Error: 529 Overloaded. This is a server-side issue, usually temporary. Try again in a moment." });
+      }
       // `&told` leaves a message waiting for its next step.
       if (params.has("told")) {
         const s = State.session("a");

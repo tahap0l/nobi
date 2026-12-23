@@ -440,6 +440,7 @@ button {
 .session.rests.fresh .session-name { color: var(--text); }
 .session.rests .session-step { flex: 1; }
 .session.rests .mini.fresh::before { top: -4px; right: -4px; width: 8px; height: 8px; }
+.compact-minis .mini.fresh::before { top: -2px; right: -3px; width: 7px; height: 7px; border-width: 1.5px; }
 /* Paused: nothing is watched, so the rows step back and say so. */
 .session.paused { opacity: 0.62; }
 
@@ -593,8 +594,6 @@ button {
 .row-stop path { fill: currentColor; stroke-width: 3; }
 .row-tool.row-stop:hover { background: rgb(var(--critical-rgb)); color: #fff; }
 .row-act { flex: none; margin-right: 8px; }
-.btn.row-act.btn-key { background: var(--key); color: var(--on-key); }
-.btn.row-act.btn-key:hover { background: var(--key-hover); }
 
 /* What the session last did: the most useful line of a row, so not the faintest. */
 .session-step {
@@ -738,7 +737,8 @@ button {
 
 .foot {
   flex: none;
-  margin: 8px -6px 0;
+  margin: auto -6px 0;
+  padding-top: 8px;
 }
 /* The view without a session has it under its greeting. */
 .view-empty .foot { margin-top: 12px; }
@@ -2728,6 +2728,21 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 .detail-alerts:empty { display: none; }
 
 /* What the agent said last, as it wrote it; or why it couldn't go on. */
+/* It asks in a window of its own: said first, in the colour of whoever waits. */
+.detail-asks {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 12px;
+  padding: 11px 12px 11px 16px;
+  border-radius: 18px;
+  background: rgba(var(--medium-rgb), 0.13);
+}
+.asks-text { flex: 1; min-width: 0; }
+.asks-title { color: var(--amber-ink); font-weight: 600; }
+.asks-what { display: -webkit-box; margin: 1px 0 0; overflow: hidden; color: var(--text-2); overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.btn.btn-key { background: var(--key); color: var(--on-key); }
+.btn.btn-key:hover { background: var(--key-hover); }
 .detail-answer { margin: 0 0 12px; overflow: hidden; border-radius: 18px; background: var(--sunk); }
 .detail-answer.failed { background: rgba(var(--critical-rgb), 0.1); }
 .detail-answer.failed .turn-title { color: var(--red-ink); font-weight: 600; }
