@@ -2181,6 +2181,7 @@ pub fn run() {
             mind::mind_ask,
             mind::mind_stop,
             open::open_app,
+            open::app_there,
             open::open_site,
             open::open_search,
         ]))
@@ -2416,7 +2417,8 @@ mod tests {
             "listen_options" | "settings_soon" => ISLAND,
             "listen_standing" | "listen_fetch" | "listen_fetch_stop" | "listen_forget" => SETTINGS,
             "weather_find" | "practice" => SETTINGS,
-            "buddy_do" | "set_dnd" => ISLAND_AND_SETTINGS,
+            // "Come here", "be quiet", "go away", typed to the mascot.
+            "buddy_do" | "set_dnd" => &["island", "settings", "talk"],
             "page_scale" => ISLAND_AND_BUDDY,
             "update_install" | "update_open" | "update_state" => ISLAND_AND_SETTINGS,
             "undo_restore" => ISLAND_AND_SETTINGS,
@@ -2467,7 +2469,7 @@ mod tests {
             | "agenda_notice_dismiss" => ISLAND_AND_TALK,
             "talk_close" => &["buddy", "talk"],
             "talk_ready" | "talk_fit" | "talk_type" | "mind_agree" | "mind_who" | "mind_ask" | "mind_stop"
-            | "open_app" | "open_site" | "open_search" | "timers" | "timer_set" | "timer_stop" => TALK,
+            | "open_app" | "app_there" | "open_site" | "open_search" | "timers" | "timer_set" | "timer_stop" => TALK,
             "talk_toggle" | "talk_soon" => BUDDY,
             "hotkeys_status"
             | "open_location"
@@ -2523,7 +2525,8 @@ mod tests {
             | "phone_disconnect"
             | "phone_test"
             | "save_settings" => SETTINGS,
-            "buddy_resize_by" | "buddy_open_island" | "buddy_ready" | "buddy_shape" => BUDDY,
+            "buddy_resize_by" | "buddy_ready" | "buddy_shape" => BUDDY,
+            "buddy_open_island" => &["buddy", "talk"],
             "buddy_stroll" | "buddy_halt" | "buddy_cursor" => BUDDY,
             "buddy_gone" | "buddy_dropped" | "buddy_travel" => BUDDY,
             // The island's mascot has the same menu, for one that is away.

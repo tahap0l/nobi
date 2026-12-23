@@ -595,6 +595,8 @@ export const Bridge = {
   mindStop: (id: string) => call<void>("mind_stop", { id }),
   /** Starts the program the user means; its own name, or null when there is none like it. */
   openApp: (name: string) => call<string>("open_app", { name }),
+  /** Whether there is such a program: its own name, or null. Starts nothing. */
+  appThere: (name: string) => call<string>("app_there", { name }),
   openSite: (url: string) => call<boolean>("open_site", { url }),
   /** Looks for it on the web, where the user looks for things (Settings). */
   openSearch: (text: string) => call<boolean>("open_search", { text }),

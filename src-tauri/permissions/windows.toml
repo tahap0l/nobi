@@ -189,7 +189,7 @@ commands.allow = [
 
 [[permission]]
 identifier = "talk-commands"
-description = "The mascot's bubble: the user's own notes and timers, the weather, the player, opening a program or a page the user named, and one question at a time to the program that answers. It answers no agent's request and changes no setting, but keeps that the user has agreed to ask."
+description = "The mascot's bubble: the user's own notes and timers, the weather, the player, opening a program or a page the user named, one question at a time to the program that answers, and what the mascot is told in the line: go away, come, a trick, be quiet, open the island. It answers no agent's request and changes no setting but do not disturb, and keeps that the user has agreed to ask."
 commands.allow = [
   "boot",
   "talk_ready",
@@ -213,6 +213,10 @@ commands.allow = [
   "mind_ask",
   "mind_stop",
   "open_app",
+  "app_there",
+  "buddy_do",
+  "buddy_open_island",
+  "set_dnd",
   "open_site",
   "open_search",
 ]
