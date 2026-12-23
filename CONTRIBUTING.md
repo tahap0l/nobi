@@ -159,13 +159,13 @@ yanked.
   `installer-art` (the icons and the installers' pictures, which `scripts/gen-icons.mjs` and
   `scripts/installer-art.mjs` read from the page). `&theme=wolf` (or any other mascot) picks the mascot,
   `&outfit=beanie` (or another piece) what it wears, `&media=art` fills the media card with a song (`1` without
-  a cover, `film`, `two` players, `watch` a video in Nobi's own window, `none`, `denied`), `&weather=61` (a WMO
-  code; from 80 on it is summer) the weather card, with `&times` your times to go out, `&places` two other
-  places, `&air` the air and `&old` numbers of this morning, `&calendar=day` puts a day's events on the day card
-  (`soon`, `on`, `own`, `nearly`, `full`), `&large` opens a card with all the room there is, `&tone=day` or
-  `night` picks the tone (otherwise the browser's own light or dark does), `&holdApprovals=0` shows the cards as
-  on Linux (HIGH and CRITICAL handed to the terminal instead of held), and `&still=1` holds the scene still for
-  screenshots.
+  a cover, `film`, `two` players, `watch` a video in Nobi's own window, `refused` one that doesn't play there,
+  `none`, `denied`), `&weather=61` (a WMO code; from 80 on it is summer) the weather card, with `&times` your
+  times to go out, `&places` two other places, `&air` the air and `&old` numbers of this morning,
+  `&calendar=day` puts a day's events on the day card (`soon`, `on`, `own`, `nearly`, `full`), `&large` opens a
+  card with all the room there is, `&tone=day` or `night` picks the tone (otherwise the browser's own light or
+  dark does), `&holdApprovals=0` shows the cards as on Linux (HIGH and CRITICAL handed to the terminal instead
+  of held), and `&still=1` holds the scene still for screenshots.
 - `/settings.html?tab=kurallar` opens Settings with mock data. Pages: `genel`, `maskot`, `yapayzeka`, `sesli`,
   `ada`, `kartlar`, `bildirimler`, `kisayollar`, `ajanlar`, `guvenlik`, `kurallar`, `gecmis`, `prompts`,
   `hakkinda`, plus `hosgeldin` for the welcome wizard; `?tab=kartlar/weatherUnits` goes to one row by its key.
@@ -226,7 +226,7 @@ echo '{"conversation_id":"demo","command":"git push --force origin main","worksp
 | `NOBI_OPENAI` | OpenAI's sign-in and its API on a ChatGPT plan |
 | `NOBI_MAKERS` | Everybody who answers with a key (`…/openai/responses`, `…/anthropic/messages`…); keys then lie in memory |
 | `NOBI_WEATHER` | Open-Meteo |
-| `NOBI_CINEMA_AT` | YouTube, Vimeo and Twitch, for the window a video plays in: `node tests/cinema-sites.mjs` stands in for all three on port 8790 |
+| `NOBI_CINEMA_AT` | YouTube, Vimeo and Twitch, for the window a video plays in: `node tests/cinema-sites.mjs` stands in for all three on port 8790 (the ids `pressme____` on YouTube, `405` on Vimeo and `pressme` on Twitch begin only once somebody presses their picture) |
 
 If you use Claude Code to work on Nobi: its sandboxed Bash tool may not reach the pipe or
 socket (the relay's same-user check refuses it there), so run these from a normal terminal.
@@ -715,7 +715,9 @@ build, lets it update itself and checks what is installed afterwards.
 Before a release that changes the window a video plays in, run **Actions → Cinema test**: on Windows, macOS and
 Linux it opens a few public videos and prints what their players said. It fails when YouTube says 152 or 153,
 which means that nobody told it who frames its player, and when a page says nothing at all; anything else is a
-warning. The pictures of the screens are kept with the run.
+warning. YouTube often refuses a data centre's computer (150): then the run also prints all that its player says
+of it, and what the computer's own browser gets for the same video without Nobi. The pictures of the screens are
+kept with the run.
 
 If the tag or the release already exists, the run stops rather than publish files built from
 another commit. To rebuild a published version without a new number, run it again with

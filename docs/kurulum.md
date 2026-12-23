@@ -913,9 +913,12 @@ chmod +x Nobi-x.y.z-linux-amd64.AppImage
 - **Medya kartı** MPRIS destekleyen her oynatıcıyla çalışır: Spotify, VLC, Firefox, Chromium, MPRIS eklentili
   mpv. Yalnızca zaten çalışan bir oynatıcıyla konuşur; hiçbirini kendisi başlatmaz. Oynatıcının gösterip de
   yapmadığı bir düğme, sen o oynatıcıyı yeniden açana kadar kaybolur.
-- **Video izlemek** için WebKitGTK ile gelmeyen bir çözücü gerekir: `gstreamer1.0-libav` (Debian, Ubuntu;
-  `.deb` onu önerir), `gstreamer1-plugin-libav` (Fedora), `gst-libav` (Arch) ya da `gstreamer-plugins-libav`
-  (openSUSE). Yoksa pencere hangisinin kurulacağını söyler. AppImage gerekeni içinde taşır.
+- **Video izlemek** için WebKitGTK ile gelmeyen iki paket gerekir: `gstreamer1.0-libav` ve
+  `gstreamer1.0-plugins-bad` (Debian, Ubuntu; `.deb` ikisini de önerir), `gstreamer1-plugin-libav` ve
+  `gstreamer1-plugins-bad-free` (Fedora), `gst-libav` ve `gst-plugins-bad` (Arch) ya da
+  `gstreamer-plugins-libav` ve `gstreamer-plugins-bad` (openSUSE). Biri eksikse pencere adlarını söyler.
+  AppImage YouTube'u içinde taşıdıklarıyla oynatır; Vimeo ve Twitch için çözücüsü yoktur, onlarda tarayıcıyı
+  önerir.
 - **Bilgisayarının kendi düğmeleri** Sistem kartında, masaüstünün sunduğu kadardır. Ses düzeyi, hoparlör ve
   mikrofonlar için PipeWire ya da PulseAudio ile `pactl` gerekir (`pulseaudio-utils` paketi, Arch'ta
   `libpulse`); yalnız WirePlumber'ın `wpctl`'i varsa hoparlör seçilemez. Koyu ve açık görünüm GNOME'da, KDE

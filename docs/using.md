@@ -826,7 +826,8 @@ which ones are there.
 - **A video while you work.** Paste a link of YouTube's, Vimeo's or Twitch's on the Media card or into the
   mascot's bubble. The site's own player opens in a small window above the others: hold it by its strip to
   move it, pull at its edges to make it larger. The button with the arrow goes on in your browser, at the same
-  second. Its buttons are on the Media card, too, and a request always comes up above it.
+  second; a video that can't play here opens there with *Open in the browser*. Its buttons are on the Media
+  card, too, and a request always comes up above it.
 - **Day** takes notes in your own words and shows under the line what it understood; an × gives a piece of it
   back. A reminder nobody answers steps back to a small bell on the folded island after an hour, and waits at
   the top of the card. What an earlier day left undone moves to today with one press. The arrows beside the

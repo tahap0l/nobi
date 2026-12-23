@@ -835,8 +835,9 @@ Kartlar** söyler.
   dakika sonra durdurur.
 - **Çalışırken bir video.** Bir YouTube, Vimeo ya da Twitch bağlantısını Medya kartına ya da maskotun balonuna
   yapıştır. Sitenin kendi oynatıcısı ötekilerin üstünde duran küçük bir pencerede açılır: üstteki şeridinden
-  tutup taşı, kenarından çekip büyüt. Oklu düğme aynı saniyeden tarayıcında sürdürür. Düğmeleri Medya kartında
-  da vardır; bir istek her zaman onun üstünde açılır.
+  tutup taşı, kenarından çekip büyüt. Oklu düğme aynı saniyeden tarayıcında sürdürür; burada oynamayan bir
+  videoyu *Tarayıcıda aç* orada açar. Düğmeleri Medya kartında da vardır; bir istek her zaman onun üstünde
+  açılır.
 - **Gün** kendi sözlerinle yazdığın notları alır, ne anladığını satırın altında gösterir; × bir parçasını geri
   verir. Yanıtlamadığın bir hatırlatma bir saat sonra kapalı adada küçük bir zile çekilir ve kartın en üstünde
   bekler. Önceki günden açık kalanı tek basışla bugüne taşırsın. Haftanın yanındaki oklar kartı büyütür:

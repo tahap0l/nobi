@@ -906,10 +906,12 @@ chmod +x Nobi-x.y.z-linux-amd64.AppImage
 - **The media card** works with every MPRIS player: Spotify, VLC, Firefox, Chromium, mpv with its MPRIS
   plugin. It only talks to a player that is already running; it never starts one. A button that a player
   offers and doesn't obey goes away until you start that player again.
-- **Watching a video** needs a decoder that WebKitGTK doesn't bring along: `gstreamer1.0-libav` (Debian,
-  Ubuntu; the `.deb` recommends it), `gstreamer1-plugin-libav` (Fedora), `gst-libav` (Arch) or
-  `gstreamer-plugins-libav` (openSUSE). Where it is missing, the window says which one to install. The
-  AppImage carries what it needs.
+- **Watching a video** needs two packages that WebKitGTK doesn't bring along: `gstreamer1.0-libav` and
+  `gstreamer1.0-plugins-bad` (Debian, Ubuntu; the `.deb` recommends both), `gstreamer1-plugin-libav` and
+  `gstreamer1-plugins-bad-free` (Fedora), `gst-libav` and `gst-plugins-bad` (Arch), or
+  `gstreamer-plugins-libav` and `gstreamer-plugins-bad` (openSUSE). Where one is missing, the window names
+  them. The AppImage plays YouTube with what it carries; it has no decoder for Vimeo and Twitch, and offers
+  the browser there.
 - **Your computer's own controls** on the System card go by what the desktop has. The volume, the loudspeaker
   and the microphones need PipeWire or PulseAudio with `pactl` (package `pulseaudio-utils`, or `libpulse` on
   Arch); with WirePlumber's `wpctl` alone there is no choice of loudspeaker. Dark and light work on GNOME, KDE
