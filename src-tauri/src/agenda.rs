@@ -599,14 +599,23 @@ fn with_item(items: &[Item], item: Item, now: &str) -> Result<Vec<Item>, String>
         None => next.push(item),
     }
     tidy(&mut next, now);
-    // A file written by hand may hold more than MAX_ITEMS: it keeps them, but
-    // does not grow.
-    if next.len() > MAX_ITEMS.max(items.len()) {
-        // In date order, the first finished item is the oldest.
-        let oldest_done = next.iter().position(|i| i.done && i.id != id).ok_or_else(|| FULL.to_string())?;
-        next.remove(oldest_done);
+    if make_room(&mut next, items.len(), &id) {
+        Ok(next)
+    } else {
+        Err(FULL.to_string())
     }
-    Ok(next)
+}
+
+/// Lets the oldest finished item go where there is one too many, but never the
+/// one called `but`; false when none is finished. A file written by hand may
+/// hold more than MAX_ITEMS: it keeps what it `had`, but does not grow.
+fn make_room(items: &mut Vec<Item>, had: usize, but: &str) -> bool {
+    if items.len() <= MAX_ITEMS.max(had) {
+        return true;
+    }
+    // In date order, the first finished item is the oldest.
+    let oldest_done = items.iter().position(|i| i.done && i.id != but);
+    oldest_done.map(|n| items.remove(n)).is_some()
 }
 
 /// The agenda, or `agenda_unreadable` while agenda.json exists but cannot be
@@ -679,6 +688,7 @@ pub fn agenda_delete(app: AppHandle, id: String) -> Result<Vec<Item>, String> {
 fn change(app: &AppHandle, agenda: &mut Agenda, next: Option<Vec<Item>>, now: &str) -> Result<Vec<Item>, String> {
     let Some(mut next) = next else { return agenda.listed(now) };
     tidy(&mut next, now);
+    make_room(&mut next, agenda.items.len(), "");
     if next == agenda.items {
         return agenda.listed(now);
     }
@@ -939,7 +949,7 @@ mod tests {
     #[test]
     fn what_another_version_wrote_stays() {
         let dir = Dir::new("later-version");
-        let file = r##"[{"id":"a","text":"ok","date":"2026-11-20","time":null,"done":false,"color":"#f80","steps":[{"text":"one"}]}]"##;
+        let file = r##"[{"id":"a","text":"ok","date":"2026-11-20","time":null,"done":false,"color":"#f80","steps":[{"text":"one"}],"repeat":{"every":"day","since":"2026-11-20","until":"2027-01-01"}}]"##;
         std::fs::write(dir.file(), file).unwrap();
         let loaded = load(&dir.file());
         assert_eq!(loaded.problem, None, "nothing had to be changed to fit");
@@ -1323,6 +1333,18 @@ mod tests {
         // Below the limit nothing is dropped.
         let few = vec![item("a", "2026-11-20", None, true)];
         assert_eq!(with_item(&few, item("b", "2026-11-01", None, false), "2026-11-15").unwrap().len(), 2);
+    }
+
+    #[test]
+    fn a_tick_does_not_let_a_full_agenda_grow() {
+        let mut items: Vec<Item> = (1..MAX_ITEMS).map(|n| item(&format!("o{n}"), "2026-11-20", None, false)).collect();
+        items.push(daily("s", "2026-11-20"));
+        let mut next = moments::answered(&items, "s", Answer::Done, "2026-11-20 10:00").unwrap();
+        assert_eq!(next.len(), MAX_ITEMS + 1, "the series and its tick");
+        tidy(&mut next, "2026-11-20 10:00");
+        assert!(make_room(&mut next, items.len(), ""));
+        assert_eq!(next.len(), MAX_ITEMS);
+        assert!(next.iter().any(|i| i.id == "s" && i.date == "2026-11-21"), "it goes on all the same");
     }
 
     #[test]

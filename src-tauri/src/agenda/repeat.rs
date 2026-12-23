@@ -5,6 +5,7 @@
 //! zone. A 31st is the last day of a shorter month, and 29 February the 28th; the week begins on Monday.
 
 use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
 #[serde(rename_all = "lowercase")]
@@ -26,6 +27,9 @@ pub struct Repeat {
     pub on: Vec<i64>,
     /// The first day. "Every two weeks" counts from it, and "every month" has its day from it.
     pub since: String,
+    /// What another version of Nobi wrote beside these: it stays.
+    #[serde(flatten)]
+    pub rest: Map<String, Value>,
 }
 
 fn one() -> i64 {
@@ -129,6 +133,10 @@ impl Repeat {
 mod tests {
     use super::*;
 
+    fn rule(json: &str) -> Repeat {
+        serde_json::from_str(json).unwrap()
+    }
+
     #[test]
     fn day_numbers_count_days_and_back() {
         assert_eq!(day_number("1970-01-01"), 0);
@@ -152,7 +160,7 @@ mod tests {
 
     #[test]
     fn the_day_it_stands_on_when_nobody_ticked_it_is_the_latest_one() {
-        let weekly = Repeat { every: Every::Week, n: 1, on: vec![1, 4], since: "2026-12-07".into() };
+        let weekly = rule(r#"{"every": "week", "on": [1, 4], "since": "2026-12-07"}"#);
         // 21 December 2026 is a Monday.
         assert_eq!(weekly.last_until("2026-12-23", "2026-12-07").as_deref(), Some("2026-12-21"));
         assert_eq!(weekly.last_until("2026-12-24", "2026-12-07").as_deref(), Some("2026-12-24"));
@@ -175,9 +183,9 @@ mod tests {
             assert_eq!(read(bad), None, "{bad}");
         }
         // One so rare that it never comes again has no next day, and one at the end of the calendar neither.
-        let rare = Repeat { every: Every::Year, n: 30, on: Vec::new(), since: "2026-12-07".into() };
+        let rare = rule(r#"{"every": "year", "n": 30, "since": "2026-12-07"}"#);
         assert_eq!(rare.next_after("2026-12-07"), None);
-        let last = Repeat { every: Every::Day, n: 1, on: Vec::new(), since: "2026-12-07".into() };
+        let last = rule(r#"{"every": "day", "since": "2026-12-07"}"#);
         assert_eq!(last.next_after("9999-12-31"), None);
     }
 }
