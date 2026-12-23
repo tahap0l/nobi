@@ -155,17 +155,19 @@ yanked.
   project run something by itself, `&asks` it ask in its terminal, `&failed` end with an error), `assistant`,
   `launch`, `compact` (`&edit` runs the live edit ticker), `empty`, `tour`, `mascots` (every mascot side by
   side), `activities` (what the agent does, in their hands), `pastimes` (what they knit; `&rain` with their
-  umbrellas up, `&asleep`), `reactions`, `languages`, `social` (the website's link preview), and `app-icon` and
-  `installer-art` (the icons and the installers' pictures, which `scripts/gen-icons.mjs` and
-  `scripts/installer-art.mjs` read from the page). `&theme=wolf` (or any other mascot) picks the mascot,
-  `&outfit=beanie` (or another piece) what it wears, `&media=art` fills the media card with a song (`1` without
-  a cover, `film`, `two` players, `watch` a video in Nobi's own window, `refused` one that doesn't play there,
-  `none`, `denied`), `&weather=61` (a WMO code; from 80 on it is summer) the weather card, with `&times` your
-  times to go out, `&places` two other places, `&air` the air and `&old` numbers of this morning,
-  `&calendar=day` puts a day's events on the day card (`soon`, `on`, `own`, `nearly`, `full`), `&large` opens a
-  card with all the room there is, `&tone=day` or `night` picks the tone (otherwise the browser's own light or
-  dark does), `&holdApprovals=0` shows the cards as on Linux (HIGH and CRITICAL handed to the terminal instead
-  of held), and `&still=1` holds the scene still for screenshots.
+  umbrellas up, `&asleep`), `shelf` (files on the island's shelf; `&n=12` so many, `&near` while one is held
+  over it, `&folded`, `&alone` without sessions), `drill` (*Test yourself*; `&waits` while a real request
+  waits), `reactions`, `languages`, `social` (the website's link preview), and `app-icon` and `installer-art`
+  (the icons and the installers' pictures, which `scripts/gen-icons.mjs` and `scripts/installer-art.mjs` read
+  from the page). `&theme=wolf` (or any other mascot) picks the mascot, `&outfit=beanie` (or another piece) what
+  it wears, `&media=art` fills the media card with a song (`1` without a cover, `film`, `two` players, `watch` a
+  video in Nobi's own window, `refused` one that doesn't play there, `none`, `denied`), `&weather=61` (a WMO
+  code; from 80 on it is summer) the weather card, with `&times` your times to go out, `&places` two other
+  places, `&air` the air and `&old` numbers of this morning, `&calendar=day` puts a day's events on the day card
+  (`soon`, `on`, `own`, `nearly`, `full`), `&large` opens a card with all the room there is, `&tone=day` or
+  `night` picks the tone (otherwise the browser's own light or dark does), `&holdApprovals=0` shows the cards as
+  on Linux (HIGH and CRITICAL handed to the terminal instead of held), and `&still=1` holds the scene still for
+  screenshots.
 - `/settings.html?tab=kurallar` opens Settings with mock data. Pages: `genel`, `maskot`, `yapayzeka`, `sesli`,
   `ada`, `kartlar`, `bildirimler`, `kisayollar`, `ajanlar`, `guvenlik`, `kurallar`, `gecmis`, `prompts`,
   `hakkinda`, plus `hosgeldin` for the welcome wizard; `?tab=kartlar/weatherUnits` goes to one row by its key.

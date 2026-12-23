@@ -36,8 +36,8 @@ model behind each was a stand-in that asked for the commands.
   calls came through the real relay, in the shape Claude's tools have. Cursor's own app.
 - A calendar at its real provider, the weather and the exchange rates from their real addresses, and the credential
   stores of Windows and macOS with what is new in them.
-- A file dropped on Nobi, and a picture of the screen, on Windows, on macOS and on Wayland; “Not in shared screens”
-  anywhere.
+- A file dropped on Nobi or dragged off its shelf, and a picture of the screen, on Windows, on macOS and on Wayland;
+  “Not in shared screens” anywhere.
 - A real person's voice, a real microphone and real loudspeakers, and with them the quiet in a call; any player but
   Chrome, VLC and mpv; a screen whose brightness can be set; what a real graphics card makes of the island on Linux,
   which now paints itself there; KDE; two displays.
@@ -66,9 +66,9 @@ model behind each was a stand-in that asked for the commands.
 - **Look at my screen.** A message nobody understands, a form in another language, a button without a name: choose it in
   the mascot's menu or behind the **+** of its bubble, or give it a shortcut. The bubble shows your screen as it is at
   that moment; draw a frame round what you mean, and ask. Nothing is sent before that.
-- **Give it a file.** Drop a PDF, a photo, a letter, a table or a text on the mascot, its bubble or the island, and press
-  what you want to know: what it is, what it wants from you, what to watch out for, or the same in your language. A day
-  in it comes with a button for the reminder. Whatever stands in the file is never taken for a wish of yours.
+- **Give it a file.** Drop a PDF, a photo, a letter, a table or a text on the mascot or its bubble, and press what you
+  want to know: what it is, what it wants from you, what to watch out for, or the same in your language. A day in it
+  comes with a button for the reminder. Whatever stands in the file is never taken for a wish of yours.
 - **Paste a text, press a word:** fix the writing, translate, shorter, explain. Enter copies the result. Passwords and
   keys in the text stay on your computer and are back in their places in the result.
 - **Eight mascots that are no animals:** a robot, a ghost, an astronaut, a cloud, a lantern, a bead against the evil
@@ -116,6 +116,10 @@ model behind each was a stand-in that asked for the commands.
 - **Your computer's own controls** on the System card: the volume and which loudspeaker, all microphones off with one
   press, brightness, dark or light, lock, screenshot. The cup beside them keeps the computer awake, for a time or [while
   an agent works](docs/using.md#keeping-the-computer-awake-while-an-agent-works).
+- **A shelf.** Drop files on the island and they lie there until you need them. Drag them out again, one by one or all
+  at once, into a mail, another folder or your agent's window. Nobi keeps where a file lies and nothing else: it isn't
+  copied, opened or sent. A press on one hands it to the mascot.
+
 - **Quiet in a call.** While an app uses your microphone, nothing pops up, makes a sound or speaks; only a timer you set
   rings all the same. Do not disturb can end after an hour or in the morning, and a turn that ends in the window in
   front of you makes no sound.
@@ -162,12 +166,18 @@ model behind each was a stand-in that asked for the commands.
   and so it is here.
 - **Risk scores that fit better.** Opening something to everybody, reading keys and keystores by command, and the known
   ways past an agent's own hooks score higher; what the next install or build makes again (`node_modules`, `dist`,
-  caches) scores lower, as does your own machine as an address.
+  caches) scores lower, as does your own machine as an address, of which Nobi no longer says that it goes to the
+  internet.
 - **Card numbers are masked** in the history, in notifications and on the phone, and so is what an agent types while its
   own sentence names a password.
 - **Comments in an agent's settings file stay.** Nobi used to leave such a file alone, for you to edit by hand.
 - **A first request to practise with.** The setup, a step shorter now, sends you one, harmless or dangerous, the way an
   agent's would come. Nothing runs, whatever you answer.
+- **Would you have noticed?** *Test yourself*, in **Settings → Safety** beside *Try the risk engine* and on the website,
+  plays five requests an agent might make. Let each run or stop it, and see what it would have done and what Nobi says
+  to it; in every round there is one that Nobi doesn't see through either. Nothing runs, and the drill steps aside when
+  a real request comes.
+
 - **Keys on Wayland.** `nobi toggle`, `deny`, `stop`, `assistant`, `look`, `listen` and `mascot` can be bound to keys in
   your desktop's own settings, where global shortcuts of X11 don't reach.
 - **Nobi starts itself again** when it ended by accident, a few times an hour at most, and says so.

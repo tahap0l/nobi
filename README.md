@@ -231,6 +231,11 @@ needs you, it folds away into the top edge of the screen (or the bottom one, if 
 - **On your phone, if you like.** A request nobody answers for a while comes to a Telegram bot of your own,
   with **Deny** and, up to MEDIUM, **Allow once**. There is no app to install and no server of ours in between
   ([how to](docs/using.md#approvals-on-your-phone)).
+- **Would you have noticed?** *Test yourself* in **Settings → Safety** plays five requests an agent might
+  make. You let each run or stop it, and see what it would have done and what Nobi says to it. In every round
+  there is one that Nobi doesn't see through either, as it doesn't read the inside of a script: LOW never
+  meant safe. Nothing runs.
+
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/delete-day.webp"><img src="docs/media/en/delete.webp" width="49%" alt="A HIGH card for rm -rf src/settings/old in auto mode: Nobi's brake asked for it, and Nobi keeps the 14 files the command deletes"></picture>
@@ -310,9 +315,9 @@ at a glance and a line to type in; with no mascot on the desktop, it opens at th
 - **It has your questions answered** by the one you choose: your own ChatGPT (Plus or Pro, no API key needed),
   Claude Code or Codex on your plan, a model on your computer, or your own key with OpenAI, Anthropic, Google,
   OpenRouter or any server that speaks their way.
-- **Give it a file.** A letter you can't read, a contract, a bill, or a photo of one: drop it on the mascot or
-  on the island. It says what it is, what it wants from you and until when, or puts it into your language
-  ([what it reads](docs/using.md#asking-the-mascot)).
+- **Give it a file.** A letter you can't read, a contract, a bill, or a photo of one: drop it on the mascot.
+  It says what it is, what it wants from you and until when, or puts it into your language ([what it
+  reads](docs/using.md#asking-the-mascot)).
 - **Show it your screen.** *Look at my screen*, in its menu or on a shortcut of your own, puts the display
   your mouse is on into the bubble. Drag a frame round what you mean, and only that is asked about: what is
   this, what do I do, translate it.
@@ -391,6 +396,9 @@ is or by the clock (**Settings → General → Day and night**).
 - **System.** What keeps the computer busy, and which agent; and the computer's own controls: volume and
   loudspeaker, all microphones off with one press, brightness, dark or light, lock, screenshot. The cup keeps
   it awake, also only [while an agent works](docs/using.md#keeping-the-computer-awake-while-an-agent-works).
+- **A shelf.** Drop a file on the island and it lies there until you need it, such as the screenshots your
+  agent should see. Drag it out into any window, or all of them at once. Nobi only remembers where a file
+  lies, and copies nothing. A press on one hands it to the mascot.
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/card-day-day.webp"><img src="docs/media/en/card-day.webp" width="49%" alt="The Day card: a week with dots under the days that have notes, a line to type a new one in, today's notes with their times, and one left over from before with “Move to today”"></picture>

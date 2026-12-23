@@ -32,6 +32,10 @@ What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-t
   (`calendars.json`), and the last copy of each (`calendars`), so that the day is there without a
   connection. Beside the copies stands which events you joined or closed, until each is over, so that a
   restart doesn't announce them again (`calendars/over.json`). **Remove** deletes all of it.
+- **What lies on the island's shelf** (`shelf.json`): where each file lies and whether it is a folder, until
+  you take it out or put it away. The file itself stays where it is: Nobi doesn't copy, read or send it, and
+  only looks whether it is still there while the shelf is open. If you hand one to the mascot, what is said
+  below about a file you give it holds.
 - **Files an agent deleted** (`undo`), for the days you choose, as described below.
 - **Fingerprints**, from which nobody can read what they were made of: of the MCP servers your agents
   use, with their command or address, secrets masked, so that Nobi can tell you when one is not the one
@@ -435,6 +439,11 @@ Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulu
   de gün bağlantı yokken de görünsün diye her birinin son kopyası (`calendars`). Kopyaların yanında, yeniden
   başlayınca bir daha söylenmesin diye, hangi etkinliğe katıldığın ya da hangisini kapattığın etkinlik
   bitene kadar durur (`calendars/over.json`). **Kaldır** hepsini siler.
+- **Adanın rafında duranlar** (`shelf.json`): her dosyanın yeri ve klasör olup olmadığı, sen onu alana ya da
+  kaldırana kadar. Dosyanın kendisi yerinde kalır: Nobi onu kopyalamaz, okumaz, göndermez; yalnızca raf
+  açıkken yerinde durup durmadığına bakar. Birini maskota verirsen aşağıda ona verdiğin dosya için
+  yazılanlar geçerlidir.
+
 - **Ajanların sildiği dosyalar** (`undo`), seçtiğin gün kadar; aşağıda anlatılıyor.
 - **Parmak izleri.** Kimse bunlardan neyin izi olduklarını okuyamaz: ajanlarının kullandığı MCP
   sunucularınınki, sırları maskelenmiş komutları ya da adresleriyle, biri daha önce izin verdiğin

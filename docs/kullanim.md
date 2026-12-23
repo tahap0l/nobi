@@ -731,11 +731,12 @@ gönderilmez. Bir fotoğrafı göndermeden önce baktığın gibi önce resme ba
 içindedir, bir yeri çerçevelersen yalnızca orası gider. Maskot hiçbir yere tıklamaz; olmayan bir düğmenin
 adını da söyleyebilir.
 
-**Dosyanı ona ver:** maskotun, balonunun ya da adanın üstüne bırak ya da balondaki **+**'ya bas. Dosya satırda
-durur, balon da bilmek isteyebileceklerini sunar: *Bu ne?*, *Benden ne istiyor?*, *Neye dikkat etmeliyim?*,
-*Çevir*. Ya da kendi sorunu yaz. Yapıştırdığın, bir satırdan uzun bir metin de öyle durur; onun için *Yazımını
-düzelt*, *Çevir*, *Kısalt* ve *Açıkla* vardır. Sonra Enter sonucu kopyalar ve balonu kapatır. Bir metinde
-parola ya da anahtar gibi görünen bilgisayarında kalır, sonuçta yerine konur.
+**Dosyanı ona ver:** maskotun ya da balonunun üstüne bırak ya da balondaki **+**'ya bas; adanın
+[rafındaki](#oturumların-altındaki-kartlar) bir dosyaya basman yeter. Dosya satırda durur, balon da bilmek
+isteyebileceklerini sunar: *Bu ne?*, *Benden ne istiyor?*, *Neye dikkat etmeliyim?*, *Çevir*. Ya da kendi
+sorunu yaz. Yapıştırdığın, bir satırdan uzun bir metin de öyle durur; onun için *Yazımını düzelt*, *Çevir*,
+*Kısalt* ve *Açıkla* vardır. Sonra Enter sonucu kopyalar ve balonu kapatır. Bir metinde parola ya da anahtar
+gibi görünen bilgisayarında kalır, sonuçta yerine konur.
 
 - **Okudukları:** 7 MB'a kadar PDF; resim (HEIC yalnızca Mac'te); 50 MB'a kadar Word, Excel, PowerPoint ve
   OpenDocument, web sayfası ve her türlü metin; bunların sözlerinden ilk 90 KB gider. Codex'e, Ollama'ya ve
@@ -858,6 +859,12 @@ Kartlar** söyler.
 - **Sistem** işlemcinin, belleğin ve ekran kartının ne kadar dolu olduğunu ve hangi ajanın kullandığını
   söyler. Altındaki düğmeler bilgisayarının kendi düğmeleridir,
   [fincan](#ajan-çalışırken-bilgisayarı-uyanık-tutmak) da.
+- **Raf,** üstünde bir şey durduğu sürece oradadır. Adanın üstüne dosya ya da klasör bırak, elliye kadar;
+  gerekince birini ya da *Hepsi*'ni bir e-postaya, başka bir klasöre ya da ajanının penceresine sürükle. Başka
+  bir programın aldığı raftan iner; küçük çarpı birini, *Rafı boşalt* hepsini kaldırır. Bir dosyaya basınca
+  onu maskota verirsin. Nobi her birinin yerini aklında tutar, yeniden başlayınca da, ama hiçbirini
+  kopyalamaz: bu arada taşınmış ya da silinmiş olan *Artık yerinde değil* der.
+
 
 ### Öteki takvimlerin
 

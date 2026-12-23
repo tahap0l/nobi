@@ -229,6 +229,11 @@ olmadığında adanın durduğu kenara çekilir.
 - **İstersen telefonunda.** Bir süre cevaplanmayan istek kendi Telegram botuna gelir; altında **Reddet** ve
   ORTA'ya kadar **Bir kez izin ver** olur. Kurulacak bir uygulama da araya giren bir sunucumuz da yok
   ([nasıl](docs/kullanim.md#telefondan-onay)).
+- **Fark eder miydin?** **Ayarlar → Güvenlik**'teki *Kendini dene*, bir ajanın isteyebileceği beş şeyi önüne
+  getirir. Her birini çalıştırır ya da durdurursun; sonra ne yapacağını ve Nobi'nin ona ne dediğini görürsün.
+  Her turda Nobi'nin de göremediği bir tane vardır, çünkü bir betiğin içini okumaz: DÜŞÜK hiçbir zaman güvenli
+  demek değildi. Hiçbir şey çalışmaz.
+
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/delete-day.webp"><img src="docs/media/tr/delete.webp" width="49%" alt="Otomatik modda rm -rf src/settings/old için YÜKSEK bir kart: isteği Nobi'nin freni sordurmuş, komutun sileceği 14 dosyayı Nobi saklıyor"></picture>
@@ -309,8 +314,8 @@ gösteren ve içine yazabileceğin bir balon açılır; masaüstünde maskot yok
   planınla Claude Code ya da Codex, bilgisayarındaki bir model veya kendi anahtarınla OpenAI, Anthropic,
   Google, OpenRouter ya da onlar gibi konuşan herhangi bir sunucu.
 - **Dosyanı ona ver.** Dilini bilmediğin bir mektup, bir sözleşme, bir fatura ya da birinin fotoğrafı:
-  maskotun ya da adanın üstüne bırak. Ne olduğunu, senden ne istediğini ve son gününü söyler ya da kendi
-  diline çevirir ([neleri okur](docs/kullanim.md#maskota-sorma)).
+  maskotun üstüne bırak. Ne olduğunu, senden ne istediğini ve son gününü söyler ya da kendi diline çevirir
+  ([neleri okur](docs/kullanim.md#maskota-sorma)).
 - **Ekranını göster.** Menüsündeki ya da kendi kısayolundaki *Ekranıma bak*, farenin bulunduğu ekranı balona
   getirir. Sorduğun yeri çerçevele, yalnızca orası sorulur: bu ne, ne yapmalıyım, çevir.
 - **Yapıştır, bir söze bas:** yazımını düzelt, çevir, kısalt, açıkla. Enter sonucu kopyalar.
@@ -387,6 +392,9 @@ ve gece**).
 - **Sistem.** Bilgisayarı neyin, hangi ajanın yorduğu ve bilgisayarın kendi düğmeleri: ses ve hoparlör, tek
   basışla bütün mikrofonlar, parlaklık, koyu ya da açık, kilit, ekran görüntüsü. Fincan onu uyanık tutar,
   istersen yalnızca [ajan çalışırken](docs/kullanim.md#ajan-çalışırken-bilgisayarı-uyanık-tutmak).
+- **Raf.** Adaya bıraktığın dosya, sana gerekene kadar orada durur: ajanının görmesi gereken ekran görüntüleri
+  gibi. İstediğin pencereye sürüklersin, istersen hepsini birden. Nobi yalnızca dosyanın yerini aklında tutar,
+  hiçbir şeyi kopyalamaz. Birine basınca onu maskota verirsin.
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/card-day-day.webp"><img src="docs/media/tr/card-day.webp" width="49%" alt="Gün kartı: notu olan günlerin altında noktalarla bir hafta, yeni not yazılan bir satır, saatleriyle bugünün notları ve “Bugüne taşı” yazısıyla önceki günden kalan bir iş"></picture>

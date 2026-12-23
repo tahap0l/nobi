@@ -539,6 +539,12 @@ bubble or with your shortcut, and by no agent, rule or event (`src-tauri/src/loo
 start `nobi look`, which does the same as the shortcut. The picture then comes up in the bubble for you to
 see, and goes nowhere before you ask your question.
 
+**The shelf holds places, not files.** Only what you drop on the island gets there, nothing an agent, a page
+or an answer says. The page learns a number, the file's name and the name of its folder, never the way
+there, and shows control characters and those that turn the writing round in a name. A file dragged out is
+offered for copying only, so that no program can take the original away through Nobi
+(`src-tauri/src/shelf.rs`).
+
 **A calendar's address is a secret, and what is in a calendar comes from strangers.** The address goes into
 the operating system's credential store and stands in no settings, no log and no export, and no window gets
 it back. It is read over HTTPS, follows at most five redirects, to HTTPS only, and takes 10 MB at most
@@ -599,6 +605,15 @@ dangerous one. It takes the way of an agent's, through the relay and the engine 
 agent waits for the answer and nothing runs, whatever it is. No rule answers it, and it goes into no
 history and to no phone. What makes it practice is the name of its session, drawn at random for that one
 time, so an agent can't pass a request of its own off as one (`src-tauri/src/practice.rs`).
+
+**The drill can't be taken for a request, nor answer one.** *Test yourself* shows made-up requests in the
+settings window and never on the island. That window may ask the engine what it thinks of a command; it has
+no permission to answer a request (`src-tauri/permissions/windows.toml`), the drill's page leads to none of
+the app's commands (`tests/drill.test.mjs`), and nothing in it is run. It is violet, says “Drill” and
+“Nothing runs” all the while, and its buttons have words and a look of their own, so that nobody learns to
+press **Allow** by it. While a real request waits on the island, the drill has no buttons and says so. What
+Nobi says to a case is what the engine says, with your own rules; and one case in every round does harm
+without the engine rating it above MEDIUM, because that is what one has to know about it.
 
 **Careful with `~/.claude/settings.json`.** Installing or removing hooks from the app always shows a diff
 first, saves a dated backup, merges without touching other settings or other tools' hooks, writes only after

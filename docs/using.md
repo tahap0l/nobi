@@ -720,12 +720,13 @@ own. Nothing is sent before you ask. Look at the picture first, as you would bef
 that is open in the background is in it, too, unless you mark a part. The mascot clicks nothing, and may name
 a button that isn't there.
 
-**Give it a file:** drop it on the mascot, on its bubble or on the island, or press **+** in the bubble. It
-lies on the line, and the bubble offers what you may want to know: *What is this?*, *What does it want from
-me?*, *What should I watch out for?*, *Translate*. Or type a question of your own. A text you paste, longer
-than a line, lies there the same way, with *Fix the writing*, *Translate*, *Make it shorter* and *Explain it*;
-Enter then copies the result and closes the bubble. What looks like a password or a key in a text stays on
-your computer and is back in its place in the result.
+**Give it a file:** drop it on the mascot or on its bubble, or press **+** in the bubble; a file on the
+island's [shelf](#the-cards-under-the-sessions) only takes a press. It lies on the line, and the bubble offers
+what you may want to know: *What is this?*, *What does it want from me?*, *What should I watch out for?*,
+*Translate*. Or type a question of your own. A text you paste, longer than a line, lies there the same way,
+with *Fix the writing*, *Translate*, *Make it shorter* and *Explain it*; Enter then copies the result and
+closes the bubble. What looks like a password or a key in a text stays on your computer and is back in its
+place in the result.
 
 - **What it reads:** PDFs up to 7 MB; pictures (HEIC only on a Mac); Word, Excel, PowerPoint and OpenDocument,
   web pages and any text, up to 50 MB, of which the first 90 KB of words go along. Codex, Ollama and a server
@@ -849,6 +850,12 @@ which ones are there.
   the mascot knits a hat, and wears it until midnight.
 - **System** says how busy processor, memory and graphics are, and which agent uses them. The controls below
   that are your computer's own, and so is the [cup](#keeping-the-computer-awake-while-an-agent-works).
+- **Shelf** is there for as long as something lies on it. Drop files or folders on the island, up to fifty,
+  and drag them out again when you need them, one of them or *All*, into a mail, another folder or your
+  agent's window. What another program has taken is off the shelf; the small cross puts one away, *Clear the
+  shelf* all of them. A press on a file hands it to the mascot. Nobi remembers where each lies, over a restart
+  too, and copies none: one that was moved or deleted meanwhile says *Not there any more*.
+
 
 ### Your other calendars
 
