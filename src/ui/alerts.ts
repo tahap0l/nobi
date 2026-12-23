@@ -8,6 +8,7 @@ import type { SelfStarts, Session } from "../core/state";
 import { t } from "../i18n/island";
 import { circleText } from "./circle-text";
 import { h, icon } from "./dom";
+import { revealed } from "./island-reveal";
 import { agentName, canStopNow, canTell } from "./tell";
 
 export interface AlertActions {
@@ -33,6 +34,10 @@ function showFile({ root, starts }: SelfStarts) {
   const slash = root.includes("\\") ? "\\" : "/";
   return IslandBridge.openChangedFile(`${root}${slash}${starts[0].file.replaceAll("/", slash)}`);
 }
+
+/** The ones there is no room for: how many, and where they are written. */
+const moreOf = (rest: SelfStarts["starts"]) =>
+  `${t("start.more", { n: rest.length })} · ${[...new Set(rest.map((one) => one.file))].join(", ")}`;
 
 /** Texts shown at once: the rest come up as these are called fine. */
 const MOST = 2;
@@ -81,10 +86,10 @@ export function buildAlerts(actions: AlertActions): { el: HTMLElement; sync(s: S
                 t(starts.new ? "start.new" : "start.title"),
                 [
                   ...starts.starts.slice(0, MOST).flatMap((one) => [
-                    h("div", { class: "alert-quote alert-code", text: one.what }),
+                    h("div", { class: "alert-quote alert-code" }, revealed(one.what)),
                     h("div", { class: "alert-text", text: t(`start.${one.when}`, { file: one.file }) }),
                   ]),
-                  starts.starts.length > MOST ? h("div", { class: "alert-text dim", text: t("start.more", { n: starts.starts.length - MOST }) }) : null,
+                  starts.starts.length > MOST ? h("div", { class: "alert-text dim", text: moreOf(starts.starts.slice(MOST)) }) : null,
                 ],
                 button(t("start.show"), t("start.showTitle"), () => void showFile(starts)),
                 button(t("circle.seen"), t("circle.seenTitle"), () => actions.seen(s.id, "starts")),

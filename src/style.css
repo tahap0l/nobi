@@ -1845,15 +1845,19 @@ svg.filled { fill: currentColor; }
 .edit-label:first-child { margin-top: 0; }
 .appr-counts { display: inline-flex; flex: none; gap: 7px; margin-left: auto; }
 /* Somebody's word on what it is for: below what Nobi found, and quieter. */
-.appr-why {
-  margin: -1px 0 8px;
+.appr-why { display: flex; align-items: baseline; gap: 7px; margin: -1px 0 8px; font-size: 13px; }
+.why-who { flex: none; color: var(--muted); }
+/* What somebody said keeps to its own ground: words in it can't pass for Nobi's. */
+.why-said {
+  min-width: 0;
   overflow: hidden;
+  padding: 1px 8px;
+  border-radius: 7px;
+  background: rgba(var(--ink), 0.07);
   color: var(--text-2);
-  font-size: 13px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.why-who { color: var(--muted); }
 
 /* The bottom of a box with more below fades out under its cue. */
 .fade-end {

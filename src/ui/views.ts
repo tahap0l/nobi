@@ -2392,8 +2392,9 @@ function buildApproval(actions: ViewActions): ViewHost {
   /**
    * One line on what it is for: the agent's own word where it gave one (Claude
    * Code and Codex send it with a command), else what the user last asked this
-   * session. In quotes and with a name before it: text an agent was talked into
-   * may say anything, and the level doesn't listen to it.
+   * session. With a name before it and on a ground of its own, which no text can
+   * leave: one an agent was talked into may say anything, and the level doesn't
+   * listen to it.
    */
   const paintWhy = (a: Approval, session: Session | undefined) => {
     const said = a.risk.kind === "command" && typeof a.input.description === "string" ? a.input.description : "";
@@ -2403,9 +2404,9 @@ function buildApproval(actions: ViewActions): ViewHost {
     if (!words) return;
     const short = words.length > WHY_CHARS ? `${words.slice(0, WHY_CHARS)}…` : words;
     why.title = words;
-    why.append(h("span", { class: "why-who", text: `${said ? (session ? agentName(session) : "Claude Code") : t("ap.youAsked")}: ` }), "“");
-    appendRevealed(why, short);
-    why.append("”");
+    const quote = h("span", { class: "why-said" });
+    appendRevealed(quote, short);
+    why.append(h("span", { class: "why-who", text: `${said ? (session ? agentName(session) : "Claude Code") : t("ap.youAsked")}:` }), quote);
   };
 
   const render = (a: Approval, handOver: boolean) => {
