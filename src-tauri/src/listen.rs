@@ -579,6 +579,18 @@ struct Session {
     let_go: Arc<AtomicU64>,
     /// The user has something else to say by now: nobody waits for what comes of this one.
     past: Arc<AtomicBool>,
+    /// As in `asked`.
+    meant: bool,
+}
+
+/// The window that hears how it goes, and by which name. Settings', where it is only shown, has one
+/// of its own: a page hears every event it listens for, whichever window it was sent to.
+fn page_of(meant: bool) -> (&'static str, &'static str) {
+    if meant {
+        (WINDOW_LABEL, "listen")
+    } else {
+        ("settings", "listen-trial")
+    }
 }
 
 /// The one that is on, until what came of it has been told.
@@ -599,6 +611,11 @@ fn asked(app: &AppHandle, held: bool, meant: bool) {
             listens = true;
         } else if s.over.load(Ordering::Acquire) {
             s.past.store(true, Ordering::Release);
+            // The next one is the other window's: this one's would wait for its end for ever.
+            if s.meant != meant {
+                let (page, event) = page_of(s.meant);
+                let _ = app.emit_to(page, event, News::Dropped);
+            }
         } else {
             listens = true;
             s.stop.now();
@@ -647,8 +664,6 @@ pub fn listen_drop() {
     });
 }
 
-/// Not `meant`, it is shown in Settings. That goes by a name of its own: a page
-/// hears every event it listens for, whichever window it was sent to.
 fn begin(app: &AppHandle, held: bool, meant: bool) {
     let session = Session {
         stop: Stop::within(MOST),
@@ -658,6 +673,7 @@ fn begin(app: &AppHandle, held: bool, meant: bool) {
         over: Arc::new(AtomicBool::new(false)),
         let_go: Arc::new(AtomicU64::new(0)),
         past: Arc::new(AtomicBool::new(false)),
+        meant,
     };
     let mine = session.clone();
     {
@@ -667,7 +683,7 @@ fn begin(app: &AppHandle, held: bool, meant: bool) {
         }
         *now = Some(session);
     }
-    let (page, event) = if meant { (WINDOW_LABEL, "listen") } else { ("settings", "listen-trial") };
+    let (page, event) = page_of(meant);
     let app2 = app.clone();
     let thread = std::thread::Builder::new().name("nobi-listen".into()).spawn(move || {
         let Session { stop, held, dropped, over, past, .. } = mine;

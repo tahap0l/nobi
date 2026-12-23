@@ -105,6 +105,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
                     sync(&crate::current(app));
                 }
                 id => {
+                    crate::revive::wanted(app, WINDOW_LABEL);
                     let _ = app.emit_to(WINDOW_LABEL, "tray", id.to_string());
                 }
             }

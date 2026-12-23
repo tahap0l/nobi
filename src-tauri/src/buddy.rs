@@ -150,25 +150,13 @@ pub fn screen_at(app: &AppHandle, at: Pair, percent: u32) -> Option<(Area, f64)>
 /// size in logical pixels). On the main thread, so both are there at once.
 pub fn bounds(win: &WebviewWindow, at: Pair, size: Pair, logical: Pair) {
     #[cfg(target_os = "linux")]
-    hold_size(win, logical);
+    crate::island::hold_size(win, logical);
     if IN_POINTS {
         let _ = win.set_size(tauri::LogicalSize::new(logical.0, logical.1));
     } else {
         let _ = win.set_size(PhysicalSize::new(size.0 as u32, size.1 as u32));
     }
     let _ = win.set_position(position(at));
-}
-
-/// Linux: GTK gives a window nobody can resize the size its page asks for (200 ×
-/// 200 when it asks for none), and never less than the size it started with: so
-/// both are the mascot's.
-#[cfg(target_os = "linux")]
-fn hold_size(win: &WebviewWindow, (w, h): Pair) {
-    use gtk::prelude::{GtkWindowExt, WidgetExt};
-    if let (Ok(window), Ok(around)) = (win.gtk_window(), win.default_vbox()) {
-        window.set_default_size(w as i32, h as i32);
-        around.set_size_request(w as i32, h as i32);
-    }
 }
 
 /// Where the mascot lives: the saved spot when a display still covers it,
@@ -392,8 +380,7 @@ pub fn buddy_reset_position(app: AppHandle) {
 /// A click on the mascot: open the island (on the card, if a request waits).
 #[tauri::command]
 pub fn buddy_open_island(app: AppHandle) {
-    use tauri::Emitter;
-    let _ = app.emit_to(crate::island::WINDOW_LABEL, "tray", "open".to_string());
+    crate::open_island(&app);
 }
 
 /// The mascot's page is listening: the island sends it its mood and colour.

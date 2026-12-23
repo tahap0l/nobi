@@ -9,8 +9,8 @@
 
 use crate::i18n::pick;
 use crate::{island, log};
-use std::collections::BTreeMap;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
@@ -30,8 +30,8 @@ static AGAIN: Mutex<BTreeMap<String, Vec<Instant>>> = Mutex::new(BTreeMap::new()
 static SIGNS: AtomicU64 = AtomicU64::new(0);
 /// The island's page is being asked for one.
 static ASKING: Mutex<bool> = Mutex::new(false);
-/// The island's page was left alone: `wanted` tries again.
-static LEFT: AtomicBool = AtomicBool::new(false);
+/// The windows whose pages were left alone: `wanted` tries again.
+static LEFT: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
 
 /// Whether a page that was loaded again at `times` may be so once more, `now`.
 fn once_more(times: &mut Vec<Instant>, now: Instant) -> bool {
@@ -59,7 +59,7 @@ fn gone(app: &AppHandle, label: &str, why: &str) {
     if !may {
         log::line(format!("{label}: its page went again ({why}); left alone now"));
         let _ = win.hide();
-        LEFT.store(label == island::WINDOW_LABEL, Ordering::Relaxed);
+        LEFT.lock().unwrap_or_else(PoisonError::into_inner).insert(label.to_string());
         tell(app);
         return;
     }
@@ -69,14 +69,15 @@ fn gone(app: &AppHandle, label: &str, why: &str) {
     }
 }
 
-/// The user asks for the island: a page that was left alone gets another chance.
-pub fn wanted(app: &AppHandle) {
-    if !LEFT.swap(false, Ordering::Relaxed) {
+/// The user asks for this window, whichever way: a page that was left alone gets another chance.
+pub fn wanted(app: &AppHandle, label: &str) {
+    if !LEFT.lock().unwrap_or_else(PoisonError::into_inner).remove(label) {
         return;
     }
-    AGAIN.lock().unwrap_or_else(PoisonError::into_inner).remove(island::WINDOW_LABEL);
-    gone(app, island::WINDOW_LABEL, "asked for");
-    if let Some(win) = island::window(app) {
+    AGAIN.lock().unwrap_or_else(PoisonError::into_inner).remove(label);
+    gone(app, label, "asked for");
+    // The others are shown by whoever asks.
+    if let Some(win) = island::window(app).filter(|_| label == island::WINDOW_LABEL) {
         island::show(&win);
     }
 }

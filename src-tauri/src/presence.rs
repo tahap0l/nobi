@@ -248,6 +248,7 @@ pub fn send_away(app: &AppHandle, choice: &str) {
 
 /// Calls it back, or onto the desktop in the first place.
 pub fn call(app: &AppHandle) {
+    crate::revive::wanted(app, crate::buddy::LABEL);
     stage().until = Some(Instant::now() + CALLED_FOR);
     if crate::current(app).buddy {
         keep(app, |s| s.buddy_away = 0);

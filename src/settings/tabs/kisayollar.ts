@@ -193,6 +193,12 @@ let recording: keyof Hotkeys | null = null;
  */
 let resumeRecording: keyof Hotkeys | null = null;
 
+/** Nobi's own shortcuts rest while one is recorded. One recorder may end as the next begins: the last word counts. */
+let resting: Promise<unknown> = Promise.resolve();
+const rest = (on: boolean) => {
+  resting = resting.then(() => api.hotkeysRest(on));
+};
+
 function recorder(action: keyof Hotkeys, label: string): HTMLElement {
   const value = settings().hotkeys[action];
   const btn = h("button", {
@@ -214,7 +220,7 @@ function recorder(action: keyof Hotkeys, label: string): HTMLElement {
   const stop = () => {
     if (onKey) {
       window.removeEventListener("keydown", onKey, true);
-      void api.hotkeysRest(false);
+      rest(false);
     }
     onKey = null;
     window.removeEventListener("mousedown", outside, true);
@@ -240,7 +246,7 @@ function recorder(action: keyof Hotkeys, label: string): HTMLElement {
     stopRecording?.();
     err.textContent = "";
     // One of Nobi's own shortcuts would never get here: the system hands it to Nobi.
-    void api.hotkeysRest(true);
+    rest(true);
     // The layout may have changed since the last recording.
     void loadLayoutMap();
     btn.classList.add("recording");

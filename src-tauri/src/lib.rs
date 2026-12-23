@@ -119,12 +119,14 @@ fn current(app: &AppHandle) -> Settings {
 }
 
 fn apply_geometry(app: &AppHandle, s: &Settings, collapsed: bool) {
+    #[cfg(not(target_os = "linux"))]
     island::apply_geometry(app, s, collapsed);
     // GTK is for the main thread alone, and settings are saved on another.
     #[cfg(target_os = "linux")]
     {
-        let handle = app.clone();
+        let (handle, s) = (app.clone(), s.clone());
         let _ = app.run_on_main_thread(move || {
+            island::apply_geometry(&handle, &s, collapsed);
             fit_to_island(&handle, &handle.state::<Shared>().gate);
         });
     }
@@ -1748,7 +1750,7 @@ fn create_settings_window(app: &AppHandle, tab: Option<&str>) -> tauri::Result<(
             let _ = hidden.hide();
             let _ = handle.emit_to("settings", "settings-visible", false);
             presence::welcome(&handle, false);
-            hotkeys::rest(&handle, false);
+            hotkeys::end_rest(&handle);
             handle.state::<audit::Log>().forget();
         }
         // The island is always on top and, open, covers the top-centre of
@@ -1861,6 +1863,7 @@ pub fn buddy_window_again(app: &AppHandle) {
 /// Shows the settings window, optionally on a given tab (genel, claude, guvenlik,
 /// kurallar, bildirimler, gecmis, hakkinda).
 pub fn show_settings_window(app: &AppHandle, tab: Option<&str>) {
+    revive::wanted(app, "settings");
     let up = matches!(*settings_page(), SettingsPage::Up);
     let Some(win) = settings_window(app).filter(|_| up) else {
         return make_settings_window(app, Some(tab.map(String::from)));
@@ -1902,7 +1905,7 @@ fn close_settings_window(app: AppHandle) {
     }
     let _ = app.emit_to("settings", "settings-visible", false);
     presence::welcome(&app, false);
-    hotkeys::rest(&app, false);
+    hotkeys::end_rest(&app);
     // The History tab is the only reader of the parsed history.
     app.state::<audit::Log>().forget();
 }
@@ -2277,8 +2280,8 @@ pub fn run() {
 }
 
 /// Opens the island as the tray's Open does: what launching Nobi again does.
-fn open_island(app: &AppHandle) {
-    revive::wanted(app);
+pub(crate) fn open_island(app: &AppHandle) {
+    revive::wanted(app, island::WINDOW_LABEL);
     let _ = app.emit_to(island::WINDOW_LABEL, "tray", "open".to_string());
 }
 

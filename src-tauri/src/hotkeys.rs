@@ -10,7 +10,7 @@
 // grabs them on X11 itself (`x11.rs`), since the plugin's X11 backend wakes 20
 // times a second for as long as the app runs.
 
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
@@ -54,6 +54,7 @@ fn pressed(app: &AppHandle, action: &'static str) {
         "mascot" => crate::presence::toggle(app),
         "listen" => crate::listen::press(app),
         _ => {
+            crate::revive::wanted(app, WINDOW_LABEL);
             let _ = app.emit_to(WINDOW_LABEL, "hotkey", action);
         }
     }
@@ -98,9 +99,18 @@ fn taken(detail: Option<&str>) -> String {
     }
 }
 
+/// One after the other: a recorder that ends, one that begins and a save come together. Never
+/// waited for on the main thread, which Windows and macOS need for the registering itself.
+static TURN: Mutex<()> = Mutex::new(());
+
 /// Replaces every registration with the ones in `s`; reports each one's fate.
 /// The one for voice commands is taken only while they are on.
 pub fn apply(app: &AppHandle, s: &Settings) -> Vec<HotkeyStatus> {
+    let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
+    register(app, s)
+}
+
+fn register(app: &AppHandle, s: &Settings) -> Vec<HotkeyStatus> {
     backend::clear(app);
     let (hotkeys, off) = (&s.hotkeys, String::new());
     let mut out = Vec::new();
@@ -147,16 +157,25 @@ static RESTS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0
 /// However the recording ends, the shortcuts are back after this.
 const LONGEST_REST: std::time::Duration = std::time::Duration::from_secs(20);
 
-/// Lets go of every shortcut while one is recorded, and takes them again.
+/// The window with the recorder went: they are taken again, from any thread.
+pub fn end_rest(app: &AppHandle) {
+    let app = app.clone();
+    std::thread::spawn(move || rest(&app, false));
+}
+
+/// Lets go of every shortcut while one is recorded, and takes them again. Not on the main
+/// thread (`TURN`).
 pub fn rest(app: &AppHandle, on: bool) {
     use std::sync::atomic::Ordering::SeqCst;
+    let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
     // Odd: they rest.
     let was = RESTS.load(SeqCst);
-    if (was % 2 == 1) == on || RESTS.compare_exchange(was, was + 1, SeqCst, SeqCst).is_err() {
+    if (was % 2 == 1) == on {
         return;
     }
+    RESTS.store(was + 1, SeqCst);
     if !on {
-        apply(app, &crate::current(app));
+        register(app, &crate::current(app));
         return;
     }
     backend::clear(app);
