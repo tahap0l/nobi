@@ -53,8 +53,12 @@ function change(c: CalendarStanding, what: Partial<Pick<CalendarStanding, "name"
   void api.calendarChange(c.id, name, color, early).then((next) => show(next), () => void loadCalendars());
 }
 
+/** Where the keyboard goes on from. */
+const handTo = (fk: string) => document.querySelector<HTMLElement>(`[data-fk="${fk}"]`)?.focus();
+
 async function add(): Promise<void> {
   if (reading || !typed.trim()) return;
+  handTo("cal:address"); // Pressed with the button, which is off while it reads: the keyboard would go on to a link.
   reading = true;
   problem = "";
   rerender("kartlar");
@@ -67,6 +71,7 @@ async function add(): Promise<void> {
   }
   reading = false;
   rerender("kartlar");
+  handTo(problem ? "cal:address" : "cal:add");
 }
 
 /** What there is to know of it: what it has, or what went wrong and how old the copy at hand is. */
@@ -96,18 +101,18 @@ function calendarLine(c: CalendarStanding): HTMLElement {
     h("div", { class: "row-text" }, name, h("div", { class: `cal-stands${c.trouble ? " bad" : ""}`, title: c.host, text: stands(c) })),
     h("div", { class: "row-ctl" }, remind, inlineConfirm({
       label: t("common.remove"), kind: "subtle", small: true, fk: `${fk}:remove`,
-      question: t("cal.removeQ", { name: c.name }), confirmLabel: t("common.remove"),
+      question: t("cal.removeQ"), confirmLabel: t("common.remove"),
       onConfirm: async () => show(await api.calendarRemove(c.id)),
     })));
 }
 
 function addLine(): HTMLElement {
-  if (!adding) return h("div", { class: "row" }, button(t("cal.add"), { small: true, fk: "cal:add", onClick: () => { adding = true; rerender("kartlar"); document.querySelector<HTMLElement>('[data-fk="cal:address"]')?.focus(); } }));
+  if (!adding) return h("div", { class: "row" }, button(t("cal.add"), { small: true, fk: "cal:add", onClick: () => { adding = true; rerender("kartlar"); handTo("cal:address"); } }));
   const address = textInput({
     value: typed, label: t("cal.address"), placeholder: t("cal.address"), fk: "cal:address", mono: true,
     onInput: (v) => { typed = v; }, onEnter: () => void add(),
   });
-  address.disabled = reading;
+  address.readOnly = reading;
   return h("div", { class: "row row-stack" },
     h("div", { class: "field-row" }, address, button(t(reading ? "cal.reading" : "common.add"), { fk: "cal:read", disabled: reading, onClick: () => void add() })),
     problem ? h("div", { class: "field-hint bad", role: "alert", text: problem }) : null,

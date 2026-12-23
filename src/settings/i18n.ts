@@ -312,7 +312,7 @@ const M = {
   "cal.remind.none": ["Hatırlatmasın", "No reminder"],
   "cal.remind.at": ["Başlarken hatırlatsın", "Reminds as it begins"],
   "cal.remind.before": ["{time} önce hatırlatsın", "Reminds {time} before"],
-  "cal.removeQ": ["{name} kaldırılsın mı?", "Remove {name}?"],
+  "cal.removeQ": ["Kaldırılsın mı?", "Remove it?"],
   "cal.errAddress": ["Bu bir takvim adresi değil.", "That isn't a calendar's address."],
   "cal.errPage": ["Bu adreste takvim yok, bir web sayfası var.", "There is a web page at this address, not a calendar."],
   "cal.errGone": ["Takvim bu adreste paylaşılmıyor.", "The calendar isn't shared at this address."],

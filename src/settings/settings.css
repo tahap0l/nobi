@@ -430,11 +430,12 @@ textarea.input { height: auto; padding: 11px 14px; line-height: 1.5; resize: ver
 .place-in { overflow: hidden; color: var(--muted); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
 
 /* The calendars kept elsewhere: each a row with its colour, its name as it is written, and how it stands. */
-.cal-row { gap: 12px; }
+/* Asked whether it is to go, a line needs two. */
+.cal-row { flex-wrap: wrap; gap: 8px 12px; }
 .cal-color { flex: none; width: 26px; height: 26px; padding: 0; border: 7px solid transparent; border-radius: 50%; background: var(--cal) padding-box; cursor: pointer; }
 .cal-color:hover { border-color: var(--raised-hover); }
-.cal-row .row-text { min-width: 0; }
-.cal-row .row-ctl { display: flex; align-items: center; gap: 10px; }
+.cal-row .row-text { flex-basis: 190px; }
+.cal-row .row-ctl { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 10px; min-width: 0; margin-left: auto; }
 .input.cal-name { height: 26px; margin-left: -8px; padding: 0 8px; border-color: transparent; background: transparent; font-size: 14.5px; font-weight: 600; }
 .input.cal-name:hover { background: var(--raised); }
 .cal-stands { overflow: hidden; color: var(--muted); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
