@@ -58,30 +58,45 @@ const WIDE = 22;
 
 // ── What several pieces have ────────────────────────────────────────────────
 
-/** The colour `k` of the way from one (#rrggbb) to another. */
+/** The colour `k` of the way from one (#rrggbb) to another; below 0 it is as far on the other side of the first. */
 function mix(from: string, to: string, k: number): string {
   const part = (c: string, i: number) => parseInt(c.slice(i, i + 2), 16);
-  return "#" + [1, 3, 5].map((i) => Math.round(lerp(part(from, i), part(to, i), k)).toString(16).padStart(2, "0")).join("");
+  return "#" + [1, 3, 5].map((i) => clamp(Math.round(lerp(part(from, i), part(to, i), k)), 0, 255).toString(16).padStart(2, "0")).join("");
 }
 
-/**
- * Fills the path with something round: the light and the shade `Stage.solid` lays
- * over a part of the body, worked into its colour. Clothes come on top of all the
- * rest, and one fill is a fifth of the work of that.
+/*
+ * Clothes come on top of everything else, and may cost next to nothing. Without a
+ * graphics card a gradient of two colours takes half as long to paint as one of
+ * three, a stroke with round ends three times as long as a sliver that is filled,
+ * and a clip longer than all of them. So here light and shade are worked into the
+ * colour of a part, stitches and ribs are filled, and nothing is clipped.
  */
-function lit(s: Stage, id: string, x: number, y: number, r: number, main: string, shade: string, strength = 0.85, light = 1): void {
+
+/**
+ * Fills the path with something round: lit from the upper left like the parts of the
+ * body (`Stage.solid`), and on its lower right as far towards its shade as `depth` says.
+ * The light is as far on the other side, so that half way it has its own colour.
+ */
+function lit(s: Stage, id: string, x: number, y: number, r: number, main: string, shade: string, depth = 0.5): void {
   s.ctx.fillStyle = s.grad(id, (c) => {
-    // Both circles round one point: one that wanders costs twice as much to paint.
-    const [cx, cy] = [x - r * 0.3, y - r * 0.46];
-    const g = c.createRadialGradient(cx, cy, 0, cx, cy, r * 1.44);
-    g.addColorStop(0, mix(main, "#FFFFFF", 0.32 * light));
-    g.addColorStop(0.27, mix(main, "#FFFFFF", 0.12 * light));
-    g.addColorStop(0.5, main);
-    g.addColorStop(0.74, mix(main, shade, 0.3 * strength));
-    g.addColorStop(1, mix(main, shade, 0.68 * strength));
+    const [cx, cy] = [x - r * 0.32, y - r * 0.5];
+    const g = c.createRadialGradient(cx, cy, 0, cx, cy, r * 1.45);
+    g.addColorStop(0, mix(mix(main, shade, -0.8 * depth), "#FFFFFF", 0.12));
+    g.addColorStop(1, mix(main, shade, depth));
     return g;
   });
   s.ctx.fill();
+}
+
+/** Adds to the path something thin and straight that is filled, from one point to the other, `w` wide on each side. */
+function sliver(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, w: number): void {
+  const [dx, dy] = [x1 - x0, y1 - y0];
+  const k = w / Math.hypot(dx, dy);
+  ctx.moveTo(x0 - dy * k, y0 + dx * k);
+  ctx.lineTo(x1 - dy * k, y1 + dx * k);
+  ctx.lineTo(x1 + dy * k, y1 - dx * k);
+  ctx.lineTo(x0 + dy * k, y0 - dx * k);
+  ctx.closePath();
 }
 
 /** The light on its right edge, `w` from the middle, in the colour of the mood: a line just inside of it. */
@@ -157,7 +172,7 @@ function beanie(s: Stage, { sag, dye }: Seat, sway: number, flat: number): void 
     if (i === 0) ctx.moveTo(5.8, 0);
     else ctx.quadraticCurveTo(Math.cos(b) * far, Math.sin(b) * far, Math.cos(a) * 5.8, Math.sin(a) * 5.8);
   }
-  lit(s, "on/pompom", 0, 0, 7, C.yarn, C.fluff, 0.9);
+  lit(s, "on/pompom", 0, 0, 7, C.yarn, C.fluff, 0.36);
   ctx.restore();
   ctx.beginPath();
   ctx.moveTo(-W, 0);
@@ -165,7 +180,7 @@ function beanie(s: Stage, { sag, dye }: Seat, sway: number, flat: number): void 
   ctx.bezierCurveTo(W * 0.66, -H, W * 1.06, -H * 0.72, W, 0);
   ctx.quadraticCurveTo(0, 2 * sag, -W, 0);
   ctx.closePath();
-  lit(s, "on/beanie", 0, -6.4, 23, C.main, C.dark, 0.85, 0.9);
+  lit(s, "on/beanie", 0, -6.4, 23, C.main, C.dark);
   s.fade(s.d1, () => {
     // Knitted into it: a zigzag all the way round, with a stitch over every peak.
     const N = 24;
@@ -175,22 +190,32 @@ function beanie(s: Stage, { sag, dye }: Seat, sway: number, flat: number): void 
       const sin = Math.sin(a);
       return [sin * W * 0.9, -H * h + sag * 0.7 * (1 - sin * sin)];
     };
-    s.strokes(C.yarn, 1.6, (c) => {
-      for (let i = -7; i <= 7; i++) {
+    const thick = Math.max(1, 0.34 * s.px);
+    ctx.beginPath();
+    // There along its upper side, and back along the lower one.
+    for (const side of [1, -1]) {
+      for (let i = -7 * side; Math.abs(i) <= 7; i += side) {
         const a = clamp((i + off) * step, -1.36, 1.36);
         const [x, y] = at(a, 0.54);
-        const up = (i % 2 === 0 ? -2 : 2) * Math.cos(a);
-        if (i === -7) c.moveTo(x, y + up);
-        else c.lineTo(x, y + up);
+        const up = (i % 2 === 0 ? -2 : 2) * Math.cos(a) - side * thick;
+        if (i === -7 && side === 1) ctx.moveTo(x, y + up);
+        else ctx.lineTo(x, y + up);
       }
-      for (let i = -6; i <= 6; i += 2) {
-        const a = (i + 1 + off) * step;
-        if (Math.abs(a) > 1.2) continue;
-        const [x, y] = at(a, 0.76);
-        c.moveTo(x * 0.92, y - 0.3);
-        c.lineTo(x * 0.92, y + 0.3);
-      }
-    });
+    }
+    ctx.closePath();
+    for (let i = -6; i <= 6; i += 2) {
+      const a = (i + 1 + off) * step;
+      if (Math.abs(a) > 1.2) continue;
+      const [x, y] = at(a, 0.76);
+      const [mx, w] = [x * 0.92, 1.2 * Math.cos(a) + 0.1];
+      ctx.moveTo(mx, y - 1.5);
+      ctx.lineTo(mx + w, y);
+      ctx.lineTo(mx, y + 1.5);
+      ctx.lineTo(mx - w, y);
+      ctx.closePath();
+    }
+    ctx.fillStyle = C.yarn;
+    ctx.fill();
   });
   // The cuff, turned up, in ribs.
   const h = 6.4;
@@ -201,16 +226,12 @@ function beanie(s: Stage, { sag, dye }: Seat, sway: number, flat: number): void 
   ctx.quadraticCurveTo(W + 2.6, -h * 0.5, W + 1.2, 0.6);
   ctx.quadraticCurveTo(0, 2 * sag + 1.2, -W - 1.2, 0.6);
   ctx.closePath();
-  lit(s, "on/cuff", 0, -3, 24, C.cuff, C.dark, 0.7, 0.8);
+  lit(s, "on/cuff", 0, -3, 24, C.cuff, C.dark, 0.42);
   s.fade(s.d1 * 0.5, () => {
-    // Slivers and not strokes: those have two round ends each.
     ctx.beginPath();
     round(s, 18, 0.12, (sin, cos) => {
-      const [x, y, w] = [sin * W, sag * (1 - sin * sin), 0.3 + 0.3 * cos];
-      ctx.moveTo(x - w, y - 0.6);
-      ctx.lineTo(x + w, y - 0.6);
-      ctx.lineTo(x + w, y - h + 1.5);
-      ctx.lineTo(x - w, y - h + 1.5);
+      const [x, y] = [sin * W, sag * (1 - sin * sin)];
+      sliver(ctx, x, y - 0.6, x * 1.01, y - h + 1.5, 0.3 + 0.3 * cos);
     });
     ctx.fillStyle = C.dark;
     ctx.fill();
@@ -305,7 +326,7 @@ function party(s: Stage, { sag, dye }: Seat, sway: number): void {
   ctx.lineTo(W + 0.8, -1.8);
   ctx.quadraticCurveTo(0, 2 * sag - 3.8, -W - 0.8, -1.8);
   ctx.closePath();
-  lit(s, "on/frill", 0, 0, 14, C.frill, C.shade, 0.5, 0.8);
+  lit(s, "on/frill", 0, 0, 14, C.frill, C.shade, 0.16);
   edge(s, W, (c) => {
     c.moveTo(1.2, -H + 1);
     c.lineTo(W - 0.8, -0.8);
@@ -361,8 +382,9 @@ function crown(s: Stage, { sag }: Seat): void {
   const { W, band, points } = GOLD;
   const tips = crownHalf(s, sag, false);
   ctx.fillStyle = s.grad("on/crown", (c) => {
-    const g = c.createLinearGradient(-11, -14, 9, 8);
-    for (const [at, color] of [[0, "#FFF0B4"], [0.34, "#FFDB74"], [0.68, "#F2AE33"], [1, "#C67C1C"]] as const) g.addColorStop(at, color);
+    const g = c.createLinearGradient(-10, -13, 9, 8);
+    g.addColorStop(0, "#FFF2AE");
+    g.addColorStop(1, "#E5941A");
     return g;
   });
   ctx.fill();
@@ -390,44 +412,58 @@ function crown(s: Stage, { sag }: Seat): void {
 // ── The cap ─────────────────────────────────────────────────────────────────
 
 const CLOTH = [
-  { main: "#1F8E8C", dark: "#0A3A4A", visor: "#F6A73C", visorDark: "#8A3C10" },
-  { main: "#F4E7D3", dark: "#7A5648", visor: "#EE6A50", visorDark: "#7A1E28" },
+  { main: "#1F8E8C", dark: "#0A3A4A", visor: "#F6A73C", visorDark: "#8A3C10", brim: "#A9591C" },
+  { main: "#F4E7D3", dark: "#7A5648", visor: "#EE6A50", visorDark: "#7A1E28", brim: "#9A2F38" },
 ] as const;
 
 /** It is worn a little to one side, or from the front nobody would see that it has a visor. */
 const ASIDE = 0.8;
 
+/** The part of the visor that is on our side of the head, or the `rear` one. */
 function visor(s: Stage, { sag, dye, side }: Seat, rear: boolean): void {
   const { ctx } = s;
-  const a = side * ASIDE + s.yaw;
-  if (Math.cos(a) < -0.05 !== rear) return;
   const C = CLOTH[dye];
   const W = WIDE;
-  // A tongue of a disc round the head, seen a little from above.
-  const at = (b: number, r: number): [number, number] => [Math.sin(b) * r, sag * Math.cos(b) * (r / W) + (r - W) * 0.2 - 0.8];
   const wide = 0.92;
-  const N = 8;
-  ctx.beginPath();
-  for (let i = 0; i <= 5; i++) {
-    const [x, y] = at(a - wide + (2 * wide * i) / 5, W * 0.95);
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
+  const half = Math.PI / 2;
+  const turned = side * ASIDE + s.yaw;
+  const a = turned - TAU * Math.round(turned / TAU);
+  const [from, to] = [a - wide, a + wide];
+  // Ours goes on a little behind the other's end, so that no line shows between them.
+  const parts = rear ? [[from, Math.min(to, -half)], [Math.max(from, half), to]] : [[Math.max(from, -half - 0.12), Math.min(to, half + 0.12)]];
+  for (const [b0, b1] of parts) {
+    if (b1 - b0 < 0.02) continue;
+    // A tongue of a disc round the head, seen a little from above, and `low` below it the edge that shows how thick it is.
+    const at = (b: number, r: number, low: number): [number, number] => [Math.sin(b) * r, sag * Math.cos(b) * (r / W) + (r - W) * 0.2 - 0.8 + low];
+    const tongue = (low: number) => {
+      ctx.beginPath();
+      for (let i = 0; i <= 5; i++) {
+        const [x, y] = at(lerp(b0, b1, i / 5), W * 0.95, low);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      // Its rim in curves from the middle of one stretch to the middle of the next, shorter ones towards the corners.
+      const N = 13;
+      const rim = (i: number) => {
+        const b = clamp(a + wide * 0.96 * Math.sin((i / N - 0.5) * Math.PI), b0, b1);
+        return at(b, W + 13 * Math.sqrt(Math.max(0, 1 - Math.abs((b - a) / (wide * 0.96)) ** 2.6)), low);
+      };
+      let [px, py] = rim(N);
+      ctx.lineTo(px, py);
+      for (let i = N - 1; i >= 0; i--) {
+        const [x, y] = rim(i);
+        ctx.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2);
+        [px, py] = [x, y];
+      }
+      ctx.lineTo(px, py);
+      ctx.closePath();
+    };
+    tongue(1.5);
+    ctx.fillStyle = C.brim;
+    ctx.fill();
+    tongue(0);
+    lit(s, "on/visor", 4, 10, 30, C.visor, C.visorDark, 0.28);
   }
-  // Its rim in curves from the middle of one stretch to the middle of the next, shorter ones towards the corners.
-  const rim = (i: number) => {
-    const u = Math.sin((i / N - 0.5) * Math.PI);
-    return at(a + wide * u * 0.96, W + 13 * Math.sqrt(Math.max(0, 1 - Math.abs(u) ** 2.6)));
-  };
-  let [px, py] = rim(N);
-  ctx.lineTo(px, py);
-  for (let i = N - 1; i >= 0; i--) {
-    const [x, y] = rim(i);
-    ctx.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2);
-    [px, py] = [x, y];
-  }
-  ctx.lineTo(px, py);
-  ctx.closePath();
-  lit(s, "on/visor", 4, 2, 24, C.visor, C.visorDark, 0.8, 0.7);
 }
 
 function cap(s: Stage, seat: Seat): void {
@@ -481,7 +517,7 @@ function beret(s: Stage, { sag, dye, side }: Seat): void {
   ctx.bezierCurveTo(27 + 9 * r, -13, 22 + 17 * r, 0.6 + 6 * r, W, 0.6);
   ctx.quadraticCurveTo(0, 2 * sag, -W, 0.6);
   ctx.closePath();
-  lit(s, "on/beret", 0, -6, 27, C.main, C.dark, 0.9);
+  lit(s, "on/beret", 0, -6, 27, C.main, C.dark, 0.52);
   edge(s, 28, (c) => {
     c.moveTo(12 + 4 * r, -14.8);
     c.bezierCurveTo(26.4 + 8.8 * r, -12.6, 21.4 + 16.8 * r, 6 * r - 0.1, W, -0.1);
@@ -526,11 +562,16 @@ function flower(s: Stage, { dye }: Seat): void {
     ctx.bezierCurveTo(c * 6 - d * 3.4, d * 6 + c * 3.4, c * 11.4 - d * 4, d * 11.4 + c * 4, c * 10.4, d * 10.4);
     ctx.bezierCurveTo(c * 11.4 + d * 4, d * 11.4 - c * 4, c * 6 + d * 3.4, d * 6 - c * 3.4, c * 2, d * 2);
   });
-  lit(s, "on/petals", 0, 0, 11, C.petal, C.shade, 0.5, 0);
-  s.fade(s.d1, () => s.strokes(C.fold, 0.8, () => each((c, d) => (ctx.moveTo(c * 4.4, d * 4.4), ctx.lineTo(c * 7.4, d * 7.4)))));
+  lit(s, "on/petals", 0, 0, 11, C.petal, C.shade, 0.19);
+  s.fade(s.d1, () => {
+    ctx.beginPath();
+    each((c, d) => sliver(ctx, c * 4.2, d * 4.2, c * 7.6, d * 7.6, 0.4));
+    ctx.fillStyle = C.fold;
+    ctx.fill();
+  });
   ctx.beginPath();
   ctx.arc(0, 0, 3.7, 0, TAU);
-  lit(s, "on/heart", 0, 0, 4, "#FFC83D", "#B4600E", 0.8);
+  lit(s, "on/heart", 0, 0, 4, "#FFC83D", "#B4600E", 0.4);
 }
 
 // ── The bow ─────────────────────────────────────────────────────────────────
@@ -572,7 +613,7 @@ function bow(s: Stage, C: Silk, sway: number): void {
     ctx.bezierCurveTo(side * 9.6, 8, side * 4, 5, 0, 1.6);
     ctx.closePath();
   }
-  lit(s, `on/bow${C.loop}`, 0, -1, 16, C.loop, C.shade, 0.7, 0.9);
+  lit(s, `on/bow${C.loop}`, 0, -1, 16, C.loop, C.shade, 0.3);
   s.fade(s.d1 * 0.7, () =>
     s.strokes(C.end, 1, (c) => {
       for (const side of [-1, 1]) {
@@ -591,7 +632,7 @@ function bow(s: Stage, C: Silk, sway: number): void {
   });
   ctx.beginPath();
   ctx.ellipse(0, 0, 3.3, 3.9, 0, 0, TAU);
-  lit(s, `on/knot${C.knot}`, 0, 0, 4.4, C.knot, C.shade, 0.8);
+  lit(s, `on/knot${C.knot}`, 0, 0, 4.4, C.knot, C.shade, 0.36);
 }
 
 // ── The dark glasses ────────────────────────────────────────────────────────
@@ -606,10 +647,9 @@ function tinted(s: Stage, y: number): void {
   ctx.save();
   ctx.translate(0, y);
   ctx.fillStyle = s.grad("on/lenses", (c) => {
-    const g = c.createLinearGradient(0, -11, 0, 11);
+    const g = c.createLinearGradient(0, -9, 0, 12);
     g.addColorStop(0, "#15101FF5");
-    g.addColorStop(0.55, "#241C3Ce6");
-    g.addColorStop(1, "#4A3D78cc");
+    g.addColorStop(1, "#4A3D78d0");
     return g;
   });
   ctx.fill();
