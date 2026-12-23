@@ -42,6 +42,16 @@ it is trained further. It does not come with Nobi: it is downloaded from this
 repository's `voice-1` release when voice commands are switched on, where its
 licence stands beside it.
 
+## OpenAI's Codex
+
+A talk with the mascot on somebody's ChatGPT plan goes through OpenAI's Codex
+(<https://github.com/openai/codex>), Copyright 2025 OpenAI, released under the
+Apache License 2.0. It does not come with Nobi. Where there is none, Nobi
+downloads it at the user's press from the package OpenAI publishes on npm
+(`@openai/codex`, version 0.180.0) and keeps the program itself, unchanged. Its
+licence and notice, which that package lacks, are laid beside it
+(`src-tauri/src/live/codex-licence.txt`).
+
 ## The names of time zones
 
 What Windows calls a time zone, and the name the rest of the world has for it

@@ -30,7 +30,8 @@ model behind each was a stand-in that asked for the commands.
 - Anything here by hand on Windows or macOS, where CI builds it, runs the tests and has Nobi update itself.
 - What a real model answers, or says out loud. OpenAI, with an account, with a key and for a talk, Anthropic, Google and
   OpenRouter were stand-ins, built after their own documents. The talk was tried in Chrome with a pretend microphone,
-  through the real Codex 0.160.0 and 0.180.0, and not in the web views of Windows and macOS.
+  through the real Codex 0.160.0 and 0.180.0, which Nobi also downloaded and unpacked itself, on Linux; and not in the
+  web views of Windows and macOS.
 - An agent that really works a computer, which Claude Code does on macOS and the Claude app on macOS and Windows: its
   calls came through the real relay, in the shape Claude's tools have. Cursor's own app.
 - A calendar at its real provider, the weather and the exchange rates from their real addresses, and the credential
@@ -58,9 +59,10 @@ model behind each was a stand-in that asked for the commands.
   one, and it answers from then on. When its limit is reached, a button asks another one for that question.
 - **Talk with it,** on Windows and macOS. Press the wave in its bubble and speak: it answers out loud and in character,
   and lets itself be interrupted. Timers, notes, your day, the weather, the music and programs are done as you say them;
-  a page to open waits for your press. The microphone is open only during the talk. It runs on OpenAI's voice model,
-  through your own Codex on your ChatGPT plan or with your own OpenAI key ([what it
-  needs](docs/using.md#talking-with-the-mascot)).
+  a page to open waits for your press. The microphone is open only during the talk. It runs on OpenAI's voice model, on
+  your ChatGPT plan or with your own OpenAI key. For the plan one press on **Continue with ChatGPT** is all: where
+  OpenAI's Codex isn't on the computer it is downloaded, checked against its SHA-512, and can be deleted again on the
+  card *Talking* in **Settings → Voice** ([more](docs/using.md#talking-with-the-mascot)).
 - **Look at my screen.** A message nobody understands, a form in another language, a button without a name: choose it in
   the mascot's menu or behind the **+** of its bubble, or give it a shortcut. The bubble shows your screen as it is at
   that moment; draw a frame round what you mean, and ask. Nothing is sent before that.

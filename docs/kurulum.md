@@ -334,8 +334,8 @@ kalanlar:
    tarihli bir yedek aldıktan sonra (`settings.json.bak-…`, `hooks.json.bak-…`) siler; yalnızca Nobi'nin
    olan dosyaları da (Copilot CLI'deki `nobi.json`, Amp ve OpenCode eklentileri) kaldırır. Bu dosyalarda
    başka hiçbir şey değişmez. Onlara ekranda fark göstermeden yapılan tek yazma budur;
-3. uygulamayı, relay'i, kayıt dosyasını, **Windows açılınca başlat** girdilerini ve
-   [ChatGPT Web köprüsünü](../integrations/chatgpt-web/README.tr.md) kurduysan onun Chrome ve
+3. uygulamayı, relay'i, kayıt dosyasını, **Windows açılınca başlat** girdilerini, konuşmak için indirdiği
+   Codex'i ve [ChatGPT Web köprüsünü](../integrations/chatgpt-web/README.tr.md) kurduysan onun Chrome ve
    Edge'deki kaydını siler.
 
 Hook'lar kaldırılamazsa (örneğin salt okunur ya da kilitli bir dosya yüzünden) kaldırıcı relay'i ve
@@ -381,6 +381,7 @@ sayfasından kaldır.
 | Geçmiş | `%LOCALAPPDATA%\Nobi\audit.jsonl` (+ `audit.1.jsonl`) |
 | Ajanların sildikleri, geri alınabilsin diye | `%LOCALAPPDATA%\Nobi\undo` |
 | İndirdiysen sesli komut dosyası | `%LOCALAPPDATA%\Nobi\voice` |
+| Nobi'nin konuşmak için indirdiği Codex ve oturumu | `%LOCALAPPDATA%\Nobi\codex` |
 | İzin verdiğin hâliyle MCP sunucuları | `%LOCALAPPDATA%\Nobi\mcp-servers.json` |
 | Sorun yok dediğin metinlerin, emir okumuş oturumların, istemediğin kuralların ve her projenin kendiliğinden çalıştırdıklarının parmak izleri | `%LOCALAPPDATA%\Nobi\fine-texts.json`, `wary-sessions.json`, `unwanted-rules.json`, `self-starts.json` |
 | Nobi'nin yeni sürüme en son ne zaman baktığı ve en son ne zaman kazayla kapandığı | `%LOCALAPPDATA%\Nobi\update.json`, `accident.txt` |
@@ -791,10 +792,11 @@ kabuk ve MCP komutunu engeller.
 2. **Oturum açınca başlat** açıksa **Ayarlar → Genel**'den kapat.
 3. Nobi'den menü çubuğundan çık ve uygulamayı Uygulamalar'dan Çöp Sepeti'ne taşı.
 4. Verinin de gitmesini istiyorsan `~/Library/Application Support/Nobi` klasörünü de sil; içindeki `undo`,
-   Nobi'nin hâlâ sakladığı silinmiş dosyaları tutar (en çok 1 GB) ve Nobi gidince onu temizleyen olmaz.
-   Kaydettiğin API anahtarları, ChatGPT oturumun, telefonunun botuna ait anahtar ve takvimlerinin adresleri,
-   önce **Ayarlar → Yapay zekâ**'daki **Kaldır** ve **Çıkış yap**, **Ayarlar → Güvenlik**'teki **Bağlantıyı
-   kaldır** ve **Ayarlar → Kartlar → Gün**'deki **Kaldır** ile silmedikçe anahtar zincirinde (`Nobi`) kalır.
+   Nobi'nin hâlâ sakladığı silinmiş dosyaları (en çok 1 GB), `codex` ise konuşmak için indirdiysen o programı
+   (300 MB kadar) tutar ve Nobi gidince onları temizleyen olmaz. Kaydettiğin API anahtarları, ChatGPT
+   oturumun, telefonunun botuna ait anahtar ve takvimlerinin adresleri, önce **Ayarlar → Yapay zekâ**'daki
+   **Kaldır** ve **Çıkış yap**, **Ayarlar → Güvenlik**'teki **Bağlantıyı kaldır** ve **Ayarlar → Kartlar →
+   Gün**'deki **Kaldır** ile silmedikçe anahtar zincirinde (`Nobi`) kalır.
 
 ### Dosyalar nerede?
 
@@ -810,6 +812,7 @@ kabuk ve MCP komutunu engeller.
 | Geçmiş | `~/Library/Application Support/Nobi/audit.jsonl` (+ `audit.1.jsonl`) |
 | Ajanların sildikleri, geri alınabilsin diye | `~/Library/Application Support/Nobi/undo` |
 | İndirdiysen sesli komut dosyası | `~/Library/Application Support/Nobi/voice` |
+| Nobi'nin konuşmak için indirdiği Codex ve oturumu | `~/Library/Application Support/Nobi/codex` |
 | İzin verdiğin hâliyle MCP sunucuları | `~/Library/Application Support/Nobi/mcp-servers.json` |
 | Sorun yok dediğin metinlerin, emir okumuş oturumların, istemediğin kuralların ve her projenin kendiliğinden çalıştırdıklarının parmak izleri | aynı klasörde `fine-texts.json`, `wary-sessions.json`, `unwanted-rules.json` ve `self-starts.json` |
 | Nobi'nin yeni sürüme en son ne zaman baktığı ve en son ne zaman kazayla kapandığı | aynı klasörde `update.json` ve `accident.txt` |

@@ -332,7 +332,8 @@ src-tauri/src/
                        key and Ollama, keys.rs the credential store, models.rs, responses.rs · heard.rs what is sent
                        and what comes back
   chatgpt.rs           the user's own ChatGPT account: signing in at OpenAI, asking on the plan
-  live.rs · live/      a talk with the mascot: who takes the call (codex.rs, key.rs), the microphone, when it ends
+  live.rs · live/      a talk with the mascot: who takes the call (own.rs · codex.rs, key.rs), signing in for it (signin.rs),
+                       OpenAI's Codex where there is none (fetch.rs), the microphone, when it ends
   given.rs · given/    a file or a text given to the mascot: what it is, and the words in it; words.rs finds what
                        people write a password behind (passwords.txt, a line for each language's words)
   look.rs · look/      "Look at my screen": a picture of one display, taken on a press

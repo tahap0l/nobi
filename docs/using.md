@@ -751,15 +751,24 @@ little”, “open Spotify”. That is done at once and stands in the bubble, wi
 leads out of the computer, a web page above all, waits there for your press. What the voice can't tell by
 itself, “who won last night?”, is asked of whoever answers you in the bubble.
 
-It needs one of two things. If there are both, it is Codex:
+It needs one of two things. If there are both, it is your ChatGPT account:
 
-- **Codex** 0.160 or newer on this computer, signed in with ChatGPT (`codex login`), on Plus or a larger plan.
-  The talk counts towards that plan.
+- **Your ChatGPT account,** on Plus or a larger plan. The first time, the bubble has **Continue with
+  ChatGPT**: sign in in your browser, and the talk begins. It goes through Codex, OpenAI's own program, and
+  counts towards your plan. With Codex 0.160 or newer on this computer, signed in with ChatGPT, there is
+  nothing to press. Without one, the same button downloads it once and says how large it is (150 to 175 MB; on
+  the disk it takes 300 to 415).
 - **An OpenAI API key,** as you save it in **Settings → AI**. The talk is billed to it.
 
 The first time, the system asks whether Nobi may use the microphone. It is open until the talk is over, and
 the bubble and the island say so all the while; the microphone button in the bubble closes it and opens it
 again.
+
+The card *Talking* in **Settings → Voice** says who takes your calls. There you also choose how long a silence
+may last and, when you talk with a key, which voice the mascot has; with ChatGPT it is the one you chose at
+ChatGPT. What was downloaded is deleted there. A shortcut that begins a talk and ends it is in **Settings →
+Shortcuts**, off until you set one.
+
 
 - **Hang up** with the same button, with Esc or by saying goodbye. After a minute of silence, when the screen
   is locked or the computer sleeps, and after an hour, the mascot hangs up by itself.

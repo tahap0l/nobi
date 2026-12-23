@@ -761,14 +761,21 @@ Yazarak isteyeceğini söyle: “çay için on dakika say”, “yarın ne var�
 çıkan, en başta bir web sayfası, orada senin basmanı bekler. Sesin kendisinin bilemediği, “dün akşam kim
 kazandı?”, balonda sana kim yanıt veriyorsa ona sorulur.
 
-İki şeyden biri gerekir; ikisi de varsa Codex kullanılır:
+İki şeyden biri gerekir; ikisi de varsa ChatGPT hesabın kullanılır:
 
-- **Codex** 0.160 ya da daha yenisi, bu bilgisayarda, ChatGPT ile oturum açılmış (`codex login`), Plus ya da
-  daha büyük bir planda. Konuşma o plandan sayılır.
+- **ChatGPT hesabın,** Plus ya da daha büyük bir planda. İlk seferinde balonda **ChatGPT ile devam et** çıkar:
+  tarayıcında giriş yapınca konuşma başlar. OpenAI'nin kendi programı Codex üzerinden gider ve planından
+  sayılır. Bu bilgisayarda Codex varsa (0.160 ya da daha yenisi) ve ChatGPT ile oturum açıksa basacak bir şey
+  yoktur. Yoksa aynı düğme onu bir kez indirir ve ne kadar olduğunu söyler (150-175 MB; diskte 300-415 MB).
 - **Bir OpenAI API anahtarı,** **Ayarlar → Yapay zekâ**'da kaydettiğin gibi. Ücret o anahtara yazılır.
 
 Sistem ilk seferinde Nobi'nin mikrofonu kullanıp kullanamayacağını sorar. Mikrofon konuşma bitene kadar
 açıktır, balon da ada da bunu hep söyler; balondaki mikrofon düğmesi onu kapatır ve yeniden açar.
+
+**Ayarlar → Konuşma**'daki *Sohbet* kartı konuşmanın hangi hesaptan gittiğini söyler. Sessizliğin ne kadar
+sürebileceğini, anahtarla konuşuyorsan maskotun sesini de orada seçersin; ChatGPT hesabıyla ses, ChatGPT'de
+seçtiğindir. İndirilen program da oradan silinir. Konuşmayı başlatıp bitiren kısayol **Ayarlar →
+Kısayollar**'dadır, sen atayana kadar kapalıdır.
 
 - **Kapatmak için** aynı düğmeye ya da Esc'ye bas veya vedalaş. Bir dakika ses çıkmazsa, ekran kilitlenirse,
   bilgisayar uyursa ve bir saat dolunca maskot kendisi kapatır.

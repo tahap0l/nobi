@@ -103,7 +103,8 @@ Network access is limited to what you ask for or switch on:
   or `openrouter.ai`; a server at an address you gave; the Claude Code or Codex on this computer; or Ollama
   on loopback, whose cloud-tagged models may forward it;
 - **a talk with the mascot** goes to OpenAI once you press the wave: `api.openai.com` with your key, or
-  through your own Codex; the sound then travels to the servers OpenAI names;
+  through Codex; the sound then travels to the servers OpenAI names. If there is no Codex on this computer,
+  a press on **Continue with ChatGPT** first downloads OpenAI's own from `registry.npmjs.org`;
 - **the weather card** asks Open-Meteo: `api.open-meteo.com` for the forecast of the places you pick,
   `air-quality-api.open-meteo.com` for the air there once you ask to see it, and
   `geocoding-api.open-meteo.com` for towns of the name you typed when you press **Find**;
@@ -397,13 +398,24 @@ takes the page away, so that no microphone stays open behind a window that hangs
 answered, with the key from the credential store in one request (`src-tauri/src/live/key.rs`) or by
 `codex app-server`, which keeps its own sign-in (`src-tauri/src/live/codex.rs`). When the other side
 refuses, the page gets the status and OpenAI's one word for it, and nothing else. The connection for the
-sound is the web view's own (WebRTC, which is always encrypted).
+sound is the web view's own (WebRTC, which is always encrypted). Signing in happens on OpenAI's page in your
+browser: Codex names it, and Nobi opens it only if it begins with `https://auth.openai.com/`. What comes
+back goes to Codex.
 
 **The Codex that is started for a talk can do nothing.** Codex begins a turn of its own each time the voice
 asks for some work, and Nobi ends that turn as it begins. Should one get through, it finds an empty folder,
 a sandbox that may only read, and none of your MCP servers, hooks, apps, plugins or the shell; whatever it
 asks of the program in front of it, a permission above all, is refused. API keys from the environment are
 not handed to it.
+
+**The Codex that Nobi downloads is OpenAI's, to the last letter.** Only a press on a button that says its
+size fetches it, and only where there is none. Its version, its length and its SHA-512 for each system stand
+in the source (`src-tauri/src/live/fetch.rs`). It comes over HTTPS from npm's registry, and no answer from
+there can send Nobi anywhere else. A file that is longer than it should be, or another one, is deleted
+before anything is taken out of it. Out of the archive Nobi takes the one program it knows by its whole
+name; no name in there says where something goes. The program lies in Nobi's own folder, which only you can
+read, and not on your `PATH`; your own Codex, if you have one, always comes first. It stays the version that
+was tried with this Nobi, and a later Nobi that wants another clears it away.
 
 **The phone can do less than the island.** No press on this computer stands behind an answer from the
 phone; what does is that Telegram names the account that pressed. That is the weaker proof, as a program

@@ -330,9 +330,9 @@ choose **Uninstall**. The uninstaller:
    are Nobi's alone (Copilot CLI's `nobi.json`, the Amp and OpenCode plugins), after saving a dated
    backup next to each one (`settings.json.bak-…`, `hooks.json.bak-…`). Nothing else in those files
    changes. This is the one write to them without a diff on screen;
-3. removes the app, the relay, the log, the **Start with Windows** entries and, if you set up the
-   [ChatGPT Web bridge](../integrations/chatgpt-web/README.md), its registration with Chrome and
-   Edge.
+3. removes the app, the relay, the log, the **Start with Windows** entries, the Codex it downloaded to talk
+   through and, if you set up the [ChatGPT Web bridge](../integrations/chatgpt-web/README.md), its
+   registration with Chrome and Edge.
 
 If the hooks can't be removed (a read-only or locked file, for example), the uninstaller keeps the
 relay and the log, so Claude Code, Codex, Cursor, Gemini CLI and Qwen Code go on working, and shows which
@@ -377,6 +377,7 @@ If you set up the ChatGPT Web bridge, remove its extension in `chrome://extensio
 | History | `%LOCALAPPDATA%\Nobi\audit.jsonl` (+ `audit.1.jsonl`) |
 | What agents deleted, kept to be restored | `%LOCALAPPDATA%\Nobi\undo` |
 | The file for voice commands, once downloaded | `%LOCALAPPDATA%\Nobi\voice` |
+| The Codex that Nobi downloaded to talk through, and its sign-in | `%LOCALAPPDATA%\Nobi\codex` |
 | MCP servers as you allowed them | `%LOCALAPPDATA%\Nobi\mcp-servers.json` |
 | Fingerprints of texts you called fine, of sessions that read orders, of rules you turned down, and of what each project starts by itself | `%LOCALAPPDATA%\Nobi\fine-texts.json`, `wary-sessions.json`, `unwanted-rules.json`, `self-starts.json` |
 | When Nobi last looked for a new version, and when it last ended by accident | `%LOCALAPPDATA%\Nobi\update.json`, `accident.txt` |
@@ -782,10 +783,11 @@ fail-closed — blocks every shell and MCP command.
 2. If **Start at login** is on, switch it off in **Settings → General**.
 3. Quit Nobi from the menu bar and move the app from Applications to the Bin.
 4. To remove your data too, also delete `~/Library/Application Support/Nobi`; its `undo` folder holds the
-   deleted files Nobi still keeps, up to 1 GB, and nothing clears it once Nobi is gone. The API keys you
-   saved, the sign-in to ChatGPT, the token of your phone's bot and the addresses of your calendars stay in
-   the keychain (`Nobi`) unless you remove them first, with **Remove** and **Sign out** in **Settings → AI**,
-   **Disconnect** in **Settings → Safety** and **Remove** in **Settings → Cards → Day**.
+   deleted files Nobi still keeps, up to 1 GB, its `codex` folder the program you may have downloaded to talk
+   through, some 300 MB, and nothing clears them once Nobi is gone. The API keys you saved, the sign-in to
+   ChatGPT, the token of your phone's bot and the addresses of your calendars stay in the keychain (`Nobi`)
+   unless you remove them first, with **Remove** and **Sign out** in **Settings → AI**, **Disconnect** in
+   **Settings → Safety** and **Remove** in **Settings → Cards → Day**.
 
 ### Where things live
 
@@ -801,6 +803,7 @@ fail-closed — blocks every shell and MCP command.
 | History | `~/Library/Application Support/Nobi/audit.jsonl` (+ `audit.1.jsonl`) |
 | What agents deleted, kept to be restored | `~/Library/Application Support/Nobi/undo` |
 | The file for voice commands, once downloaded | `~/Library/Application Support/Nobi/voice` |
+| The Codex that Nobi downloaded to talk through, and its sign-in | `~/Library/Application Support/Nobi/codex` |
 | MCP servers as you allowed them | `~/Library/Application Support/Nobi/mcp-servers.json` |
 | Fingerprints of texts you called fine, of sessions that read orders, of rules you turned down, and of what each project starts by itself | `fine-texts.json`, `wary-sessions.json`, `unwanted-rules.json` and `self-starts.json` in the same folder |
 | When Nobi last looked for a new version, and when it last ended by accident | `update.json` and `accident.txt` in the same folder |

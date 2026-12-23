@@ -315,8 +315,8 @@ gösteren ve içine yazabileceğin bir balon açılır; masaüstünde maskot yok
   getirir. Sorduğun yeri çerçevele, yalnızca orası sorulur: bu ne, ne yapmalıyım, çevir.
 - **Yapıştır, bir söze bas:** yazımını düzelt, çevir, kısalt, açıkla. Enter sonucu kopyalar.
 - **Onunla konuş,** Windows'ta ve macOS'ta. Balondaki dalgaya bas ve konuş: sesli ve kendi huyuyla yanıt
-  verir, sözünü kesebilirsin, istediğini yapar: sayaç, not, müzik. OpenAI'nin ses modeliyle çalışır, kendi
-  Codex'inle ya da kendi anahtarınla.
+  verir, sözünü kesebilirsin, istediğini yapar: sayaç, not, müzik. OpenAI'nin ses modeliyle çalışır: **ChatGPT
+  ile devam et**'e bas, planından sayılsın; ya da kendi anahtarını kullan.
 - **Yanıtın önerdiği düğme olarak gelir** ve sen basınca olur. Bir ajanın isteği burada hiçbir zaman
   cevaplanmaz, yalnızca kartında.
 

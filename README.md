@@ -320,7 +320,7 @@ at a glance and a line to type in; with no mascot on the desktop, it opens at th
   result.
 - **Talk with it,** on Windows and macOS. Press the wave in the bubble and speak: it answers out loud and in
   character, lets itself be interrupted, and does what you ask for, a timer, a note, the music. It runs on
-  OpenAI's voice model, through your own Codex or with your own key.
+  OpenAI's voice model: press **Continue with ChatGPT** and it is on your plan, or use your own key.
 - **What an answer offers is a button,** and happens when you press it. An agent's request is never answered
   here, only on its card.
 

@@ -9,7 +9,7 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
 - `npx tsc --noEmit` — typecheck the front end.
 - `npm run check:invisible` and `npm run check:dom` — the repository scans CI runs: no invisible or bidi characters in any tracked file, no markup written into a page.
 - `npm run test:ts` — front-end tests (`tests/*.test.mjs`, Node's own test runner on the TypeScript sources, no build; Node 22.18 or newer). Pure modules only: anything that reads `import.meta.env` at load time can't be imported. Includes the Turkish/English parity check of every `defineMessages` table, and reads the same `tests/fixtures/` cases `contract.rs` checks Rust's side of.
-- `npm run dev` (or `npx vite`, which skips building the relay) then `http://127.0.0.1:1420/?demo=<critical|medium|low|package|mcp|click|phone|delete|reset|write|hidden|deny-menu|batch|review|question|plan|overview|agent|recap|session|assistant|launch|compact|empty|tour|mascots|activities|pastimes|reactions|languages|social|app-icon|installer-art|listen>` (`&theme=<mascot>` picks the mascot, `&lang=<tr|en|de|…>` the language, `&edge=bottom` and `&position=<left|right>` where it sits; `session&turn` ends the turn so the detail shows its summary, `session&deleted` has it list what can be restored, `session&told` leaves a message waiting, `session&trap` and `session&circle` show what can be wrong with it, `delete&much` is a delete too large to keep, `compact&edit` runs the live edit ticker, `overview`, `compact` and `session` with `&hands=<computer|browser>` show an agent that uses the computer, `critical&heard` has its card name what the agent read, `listen&at=<a command|thinking|unsure|unknown|failed>` says a voice command) — island without the Rust app; `settings.html?tab=<id>` — settings with mock data; `talk.html?do=<a line>` — the mascot's bubble (`demo` in `src/talk/main.ts` has its other switches).
+- `npm run dev` (or `npx vite`, which skips building the relay) then `http://127.0.0.1:1420/?demo=<critical|medium|low|package|mcp|click|phone|delete|reset|write|hidden|deny-menu|batch|review|question|plan|overview|agent|recap|session|assistant|launch|compact|empty|tour|mascots|activities|pastimes|reactions|languages|social|app-icon|installer-art|listen>` (`&theme=<mascot>` picks the mascot, `&lang=<tr|en|de|…>` the language, `&edge=bottom` and `&position=<left|right>` where it sits; `session&turn` ends the turn so the detail shows its summary, `session&deleted` has it list what can be restored, `session&told` leaves a message waiting, `session&trap` and `session&circle` show what can be wrong with it, `delete&much` is a delete too large to keep, `compact&edit` runs the live edit ticker, `overview`, `compact` and `session` with `&hands=<computer|browser>` show an agent that uses the computer, `critical&heard` has its card name what the agent read, `listen&at=<a command|thinking|unsure|unknown|failed>` says a voice command) — island without the Rust app; `settings.html?tab=<id>` — settings with mock data (`tab=sesli&live=<out|in|theirs|key|offline|fetches|browser|room>`: who takes a talk, `src/settings/mock-live.ts`); `talk.html?do=<a line>` — the mascot's bubble (`demo` in `src/talk/main.ts` has its other switches).
 - Claude's own Bash tool is sandboxed: the relay's same-user check refuses the pipe there. Feed fake hook events from PowerShell.
 - `npm run pack` — Windows installer into `release/`; `npm run pack:mac` — universal macOS disk image (on a Mac); `npm run pack:linux` — .deb and AppImage. CI builds and tests all three OSes.
 
@@ -48,7 +48,8 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
     for a new version once a day (`update.rs`, `update_notify`; without it only on the button in Settings → About), which sends nothing about
     the install.
   - On a press alone: the day's exchange rates (`rates.rs`: Frankfurter, all of them at once), a video in Nobi's own window (`cinema.rs`:
-    YouTube, Vimeo, Twitch), and the model for voice commands (`listen.rs`), once.
+    YouTube, Vimeo, Twitch), the model for voice commands (`listen.rs`), once, and OpenAI's Codex from npm's registry where nobody has one to
+    talk through (`live/fetch.rs`), once.
   - The assistant's other targets only open a fixed `https://` address from `assistant.rs`'s table through `sys::open_url` (http(s) only);
     Nobi itself sends nothing.
 - **What answers the mascot has no hands, and nobody is asked before a yes** (`mind.rs`). `agreed` keeps the second: signing in to
@@ -96,11 +97,15 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
 - **…and while the user talks with the mascot** (`live.rs`, `src/talk/live.ts`): from the press of the wave to the end of the talk; the
   bubble and the island say so all the while, each with a way to end it, and muted the microphone is closed. There the sound does go out,
   straight from the bubble's web view to OpenAI. What is said stands in the bubble and nowhere else: never in a log, a file or an event to
-  another window. `live::may` gives the microphone to the bubble alone, and only while a talk is on. A talk ends by itself after a minute
-  of silence, an hour, a locked screen, a sleep or a page that says nothing any more. Nothing in it answers an agent, stops one, writes to
+  another window. `live::may` gives the microphone to the bubble alone, and only while a talk is on. A talk ends by itself after the silence
+  the user has set (a minute), an hour, a locked screen, a sleep or a page that says nothing any more. Nothing in it answers an agent, stops one, writes to
   one or pauses Nobi, and the page never sees the key. The Codex started for it (`live/codex.rs`) runs without the user's
   servers, hooks and tools, and its own turns are interrupted before they ask a model; its methods are experimental, so try a change with
   the real `codex app-server`. The voice model speaks two dialects (`src/core/live.ts`): never send the one's words to the other.
+  Whose Codex takes a call is `live/own.rs`'s: the user's own first, with the sign-in it has. The one that Nobi fetches (`live/fetch.rs`) is one
+  version, held to the size and the SHA-512 in the source for each system. A new version needs those five lines from the registry
+  (`npm view @openai/codex@<version>-win32-x64 dist`, the program's length from the unpacked package), its version in `live/codex-licence.txt`,
+  and a try with the real program. Its sign-in is Codex's: look whether `auth.json` is there, never into it.
   What is asked for out loud goes through `src/core/aloud.ts`: `LINES` are the only words for what the computer does by itself, told to the
   voice and to whoever answers for it, and a new wish that may be had out loud needs its line there and a yes or no in `atOnce`.
   `src/talk/live-does.ts` does it, and only as a button once the web was looked at for it. What a mascot is like when it speaks (character,
