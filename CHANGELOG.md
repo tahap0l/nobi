@@ -10,6 +10,9 @@ and commands too.
 
 ## [Unreleased]
 
+### Fixed
+- A mascot made much bigger stood with its ears in the heading while Nobi listened to a voice command.
+
 ## [4.5.0] - 2026-12-23
 
 Nobi has a voice now, and an ear for yours. Each mascot tells the news in a sound of its own. Hold a shortcut and

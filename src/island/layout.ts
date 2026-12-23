@@ -57,7 +57,10 @@ export function setMascotScale(percent: number) {
 export function owlPlacement(mode: IslandMode, view: IslandView, islandH: number): OwlPlacement {
   const p = basePlacement(mode, view, islandH);
   if (mode !== "expanded") return p;
-  return { ...p, size: Math.round(p.size * mascotScale) };
+  // A big one is as big as a low island (a voice command's, say) has room for:
+  // its ears would stand in the heading.
+  const room = Math.max(p.size, 2 * (p.cy - HEADER_H - 3));
+  return { ...p, size: Math.round(Math.min(p.size * mascotScale, room)) };
 }
 
 function basePlacement(mode: IslandMode, view: IslandView, islandH: number): OwlPlacement {
