@@ -2068,11 +2068,11 @@ static READ_PATH_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
 });
 
 /// A certificate or a public key: `fullchain.pem`, `ca.pem`, `public.key`. Its other
-/// half (`privkey.pem`, `server.key`) is the secret one.
+/// half (`privkey.pem`, `server.key`, `ca.key`) is the secret one.
 fn is_public_half(text: &str, _: Range<usize>) -> bool {
     static PUBLIC: LazyLock<Regex> = LazyLock::new(|| {
         reach::re(
-            r"(^|[\\/])([\w.-]*[_.-])?(cert|certs|certificate|chain|fullchain|ca|cacert|ca-bundle|bundle|root|public|pub|pubkey|publickey)([_.-][\w.-]*)?\.(pem|key)$",
+            r"(^|[\\/])([\w.-]*[_.-])?((cert|certs|certificate|chain|fullchain|ca|cacert|ca-bundle|bundle|root)([_.-][\w.-]*)?\.pem|(public|pub|pubkey|publickey)([_.-][\w.-]*)?\.(pem|key))$",
         )
     });
     static PRIVATE: LazyLock<Regex> = LazyLock::new(|| reach::re(r"priv|secret|(^|[\\/_.-])key[\w-]*\.pem$"));

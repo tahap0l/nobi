@@ -144,22 +144,19 @@ pub(crate) fn only_remade(
     for reading in &readings {
         for (words, targets) in shell::removals(&reading.pipes, cwd) {
             // `find … -exec rm -rf {} +`: `{}` is what it found, which is read below.
-            if words.last().is_some_and(|w| w == "{}") {
+            if words.iter().skip(1).filter(|w| !w.starts_with('-')).eq(["{}"]) {
                 continue;
             }
             let remover = words.first().is_some_and(|w| REMOVERS.contains(&w.to_ascii_lowercase().as_str()));
-            // `rm -rf dist/*/` goes through a link, on a Mac, where `dist/*` takes the link itself.
-            let through = words.iter().any(|w| w.ends_with("*/") || w.ends_with("*\\"));
+            // On a Mac `rm -rf dist/` goes through a link, where `rm -rf dist` takes the link itself.
+            let slashed = words.iter().skip(1).any(|w| w.ends_with(['/', '\\']));
+            let through = slashed && targets.iter().any(|t| t.contains('*') || is_link(plain(t).trim_end_matches('/')));
             let harmless =
                 |t: &String| made_again(t, cwd, home) || one_file(t, cwd, home) || in_made_again(t, cwd, home);
             deletes.push((words, remover && !through && targets.iter().all(harmless)));
         }
         for sweep in shell::sweeps(&reading.pipes, cwd) {
-            let by_name = |name: &String| ALWAYS.contains(&name.as_str()) || FILES.contains(&name.as_str());
-            let made = !sweep.writes
-                && !sweep.names.is_empty()
-                && sweep.names.iter().all(by_name)
-                && sweep.starts.iter().all(|(_, start)| starts_here(start, cwd, home));
+            let made = by_name(&sweep.words) && sweep.starts.iter().all(|(_, start)| starts_here(start, cwd, home));
             deletes.push((sweep.words, made));
         }
     }
@@ -178,6 +175,33 @@ pub(crate) fn only_remade(
     }
     let tool = if dialect == Dialect::PowerShell { "PowerShell" } else { "Bash" };
     assess_at(tool, &json!({ "command": rest }), cwd, false, off, folders).level < Level::High
+}
+
+/// Whether a `find` takes nothing but what it found under a name of `ALWAYS` or `FILES`.
+///
+/// It goes through its words from left to right: `find . -delete -name '*.pyc'` has deleted everything
+/// before it asks for a name. So every word has to be one that is known here, and in its place.
+fn by_name(words: &[String]) -> bool {
+    let made = |name: &str| ALWAYS.contains(&name) || FILES.contains(&name);
+    let mut words = words.iter().skip(1).map(String::as_str).skip_while(|w| !w.starts_with(['-', '(', '!'])).peekable();
+    let mut named = false;
+    while let Some(word) = words.next() {
+        match word {
+            "-name" | "-iname" if words.next().is_some_and(made) => named = true,
+            "-type" | "-maxdepth" | "-mindepth" | "-mtime" | "-mmin" if words.next().is_some() => {}
+            "-prune" | "-depth" | "-xdev" | "-mount" | "-empty" | "-print" => {}
+            "-delete" if named => {}
+            // `rm`, its switches, and what was found: nothing else.
+            "-exec" | "-execdir" if named && words.next() == Some("rm") => {
+                while words.next_if(|w| w.starts_with('-')).is_some() {}
+                if words.next() != Some("{}") || !matches!(words.next(), Some(";" | "+")) {
+                    return false;
+                }
+            }
+            _ => return false,
+        }
+    }
+    named
 }
 
 /// A word that means nothing but itself to any shell.
@@ -277,6 +301,10 @@ fn in_made_again(resolved: &str, cwd: &str, home: &str) -> bool {
     if last == ".." || !(is_plain(last) || is_pattern(last)) {
         return false;
     }
+    // `node_modules/*/src`: one of those the `*` stands for may be a link to a package of this very project.
+    if !folder.split('/').all(|part| part.is_empty() || is_plain(part)) {
+        return false;
+    }
     if is_pattern(last) {
         // What is left of a test run or a build under names of its own (`/tmp/nobi-test-*`).
         let own = last.chars().filter(|c| c.is_alphanumeric()).count() >= 3;
@@ -284,17 +312,20 @@ fn in_made_again(resolved: &str, cwd: &str, home: &str) -> bool {
             return true;
         }
     }
-    let link = |at: &str| std::fs::symlink_metadata(at).is_ok_and(|m| m.file_type().is_symlink());
     let mut at = folder;
     loop {
         if made_again(at, cwd, home) {
-            return !link(at) && stays_in(&path, Path::new(at));
+            return !is_link(at) && stays_in(&path, Path::new(at));
         }
         match at.rsplit_once('/') {
             Some((up, _)) if !up.is_empty() => at = up,
             _ => return false,
         }
     }
+}
+
+fn is_link(path: &str) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_symlink())
 }
 
 /// Whether a `find` from here stays in the project, or in a folder for temporary files.
@@ -505,6 +536,15 @@ mod tests {
         assert!(p.passes("rm -rf dist/*"));
         assert!(!p.passes("rm -rf dist/*/"));
         assert!(!p.passes("rm -rf dist/sources/old"));
+        // With a slash a Mac goes through the link.
+        assert!(p.passes("rm -rf dist/sources"));
+        assert!(!p.passes("rm -rf dist/sources/"));
+        assert!(p.passes("rm -rf dist/ packages/app/dist/"), "folders, not links");
+        // In a workspace the packages lie in `node_modules` as links.
+        std::os::unix::fs::symlink(p.0.join("packages/app"), p.0.join("node_modules/app")).unwrap();
+        assert!(!p.passes("rm -rf node_modules/*/src"));
+        assert!(!p.passes("rm -rf node_modules/app/src"));
+        assert!(p.passes("rm -rf node_modules/*"));
     }
 
     #[test]
@@ -543,6 +583,15 @@ mod tests {
             "find ~ -name node_modules -prune -exec rm -rf {} +",
             "find . -name node_modules -o -name src -exec rm -rf {} +",
             "find . -name node_modules -exec sh -c 'rm -rf src' \\;",
+            // Everything goes before it asks for the name.
+            "find . -delete -name '*.pyc'",
+            "find . -type f -delete -name '*.o'",
+            // Something else goes along with what was found.
+            "find . -name node_modules -prune -exec rm -rf /home/dev/Documents {} +",
+            "find . -name '*.pyc' -exec rm -rf src packages {} \\;",
+            "find . -name '*.pyc' -exec rm -rf {} src \\;",
+            // Through every link.
+            "find -L . -name node_modules -exec rm -rf {} +",
             "rm -rf node_modules src",
             "rm -rf node_modules/../src",
             "rm -rf ../node_modules",
