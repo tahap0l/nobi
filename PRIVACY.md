@@ -308,9 +308,9 @@ the site's own player is loaded there, straight from the site, as if you had ope
 - **Vimeo:** player.vimeo.com, asked not to track (`dnt`), and the servers it keeps its videos on.
 - **Twitch:** player.twitch.tv, and the servers it keeps its streams on.
 
-The site receives your connection's IP address, which video or channel it is and where it begins, YouTube
-also the language Nobi speaks, and `https://io.github.tahap0l.nobi/` as the name of the app that shows its
-player. It gets no cookies from before, and what it stores is gone when the window closes. Nobi sends
+The site receives your connection's IP address, which video or channel it is, where it begins, and
+`https://io.github.tahap0l.nobi/` as the name of the app that shows its player; YouTube also the language
+Nobi speaks. It gets no cookies from before, and what it stores is gone when the window closes. Nobi sends
 nothing about your agents, your computer or your settings, and keeps no list of what you watched; only the
 window's place and size stay on your computer (`cinema.json`). What the site does with what it receives
 stands in its own terms and policy: [YouTube's terms](https://www.youtube.com/t/terms), [Google's privacy
@@ -678,9 +678,9 @@ Açınca sitenin kendi oynatıcısı, onu gösteren bir sayfayı açmışsın gi
 - **Vimeo:** izleme yapmaması istenerek (`dnt`) player.vimeo.com ve videolarını tuttuğu sunucular.
 - **Twitch:** player.twitch.tv ve yayınlarını tuttuğu sunucular.
 
-Site bağlantının IP adresini, hangi video ya da kanal olduğunu ve nereden başladığını, YouTube ayrıca
-Nobi'nin konuştuğu dili ve oynatıcısını gösteren uygulamanın adı olarak `https://io.github.tahap0l.nobi/`
-adresini görür. Önceden kalmış bir çerez almaz, bıraktıkları da pencere kapanınca silinir. Nobi ajanların,
+Site bağlantının IP adresini, hangi video ya da kanal olduğunu, nereden başladığını ve oynatıcısını gösteren
+uygulamanın adı olarak `https://io.github.tahap0l.nobi/` adresini görür; YouTube ayrıca Nobi'nin konuştuğu
+dili. Önceden kalmış bir çerez almaz, bıraktıkları da pencere kapanınca silinir. Nobi ajanların,
 bilgisayarın ya da ayarların hakkında hiçbir şey göndermez, ne izlediğinin listesini tutmaz; yalnızca
 pencerenin yeri ve boyu bilgisayarında kalır (`cinema.json`). Sitenin aldıklarıyla ne yaptığı kendi
 koşullarında ve politikasında yazar: [YouTube koşulları](https://www.youtube.com/t/terms), [Google gizlilik
