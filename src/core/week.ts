@@ -37,6 +37,12 @@ export function weekDays(today: Date, firstDay: number, offset = 0): Date[] {
   return Array.from({ length: 7 }, (_, i) => new Date(y, m, d + i, 12));
 }
 
+/** How many weeks the one that holds `to` is from the one that holds `today`: the `offset` that shows it. */
+export function weeksTo(today: Date, to: Date, firstDay: number): number {
+  const [a, b] = [weekDays(today, firstDay)[0], weekDays(to, firstDay)[0]];
+  return Math.round((b.getTime() - a.getTime()) / (7 * 86_400_000));
+}
+
 /**
  * The week's caption: its month, or both months when it spans two — "Kas – Ara
  * 2026", "Dec 2026 – Jan 2027".

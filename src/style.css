@@ -1332,8 +1332,9 @@ svg.filled { fill: currentColor; }
 .wx-hour strong { font-size: 13px; font-weight: 600; white-space: nowrap; }
 .wx-tomorrow { width: 58px; margin-left: 5px; padding-left: 5px; border-left: 1px solid rgba(var(--ink), 0.12); }
 .wx-tomorrow i { color: var(--muted); font-style: normal; font-weight: 400; }
-/* The credit Open-Meteo's licence (CC BY 4.0) asks for: readable, under the hours. */
-.wx-source { position: absolute; right: 16px; bottom: 6px; color: var(--muted); font-size: 10.5px; line-height: 12px; }
+/* The credit Open-Meteo's licence (CC BY 4.0) asks for: a link, readable, under the hours. */
+.wx-source { position: absolute; right: 16px; bottom: 6px; padding: 0; border: 0; background: none; color: var(--muted); font-size: 10.5px; line-height: 12px; }
+.wx-source:hover { color: var(--text); text-decoration: underline; }
 
 /* Animated weather icons. Their loops, like the equaliser's, run only on the open
    card: in the row they stand still. */
@@ -1363,7 +1364,7 @@ svg.filled { fill: currentColor; }
 .sys-gpu { --bar: var(--low-rgb); }
 .sys-name { color: var(--text-2); }
 .sys-bar { height: 5px; overflow: hidden; border-radius: 5px; background: rgba(var(--ink), 0.14); }
-.sys-fill { display: block; height: 100%; border-radius: inherit; background: rgb(var(--bar)); transition: width 0.6s cubic-bezier(0.3, 0.8, 0.3, 1); }
+.sys-fill { display: block; width: 0; height: 100%; border-radius: inherit; background: rgb(var(--bar)); transition: width 0.6s cubic-bezier(0.3, 0.8, 0.3, 1); }
 .sys-value { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
 /* 85 % and up. */
 .sys-meter.hot { --bar: var(--critical-rgb); }
@@ -2625,6 +2626,30 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 
 .compact-quiet { display: inline-flex; color: var(--muted); }
 .compact-risk { display: inline-flex; flex: none; margin-right: -3px; color: var(--red-ink); }
+
+/* Computer use (src/core/hands.ts): with an agent's hands on the mouse, a way to stop it
+   stands on the pill, and on its row without a pointer that has to find it. */
+.compact-stop {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 5px;
+  height: 22px;
+  padding: 0 9px 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(var(--critical-rgb), 0.17);
+  color: var(--red-ink);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+.compact-stop[hidden] { display: none; }
+.compact-stop path { fill: currentColor; stroke-width: 4; }
+.compact-stop:hover { background: rgb(var(--critical-rgb)); color: #fff; }
+.session-row.hands .row-tools { opacity: 1; pointer-events: auto; }
+.session-row.hands .session-side { visibility: hidden; min-width: 66px; }
 
 /* ── A session's page ─────────────────────────────────────────────────────── */
 

@@ -6,6 +6,7 @@ import { State } from "../../core/state";
 import { t } from "../../i18n/island";
 import { h } from "../dom";
 import { LINE_ICONS, mediaIcon, put, ring, step, type Card, type MediaIcon } from "./shared";
+import { buildTimers } from "./timers";
 
 const clock = (at: number) => {
   const d = new Date(at);
@@ -41,7 +42,8 @@ export function buildFocus(): Card {
   const rest = button(t("w.focus.break", { n: BREAK_MINUTES }), () => Focus.start(BREAK_MINUTES, "", "break"), " dash-key");
   const again = button(t("w.focus.again"), () => Focus.start());
   const ways = h("div", { class: "focus-ways" }, minus, length, plus, start, pause, more, rest, again, done);
-  const el = h("div", { class: "focus", role: "group", "aria-label": t("w.focus.title") }, dial, h("div", { class: "focus-main" }, name, title, status, ways));
+  const timers = buildTimers();
+  const el = h("div", { class: "focus", role: "group", "aria-label": t("w.focus.title") }, dial, h("div", { class: "focus-main" }, name, title, status, ways), timers.el);
   name.addEventListener("keydown", (event) => {
     if (event.isComposing) return;
     // The letters are the field's, not the dock's.
@@ -61,6 +63,7 @@ export function buildFocus(): Card {
     el,
     draw(shown) {
       Focus.tick(shown);
+      el.classList.toggle("with-timers", timers.draw());
       const { running, paused, ended, kind } = Focus;
       const idle = !running && !paused && !ended;
       const left = ended ? 0 : Focus.left();

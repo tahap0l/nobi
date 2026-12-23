@@ -9,10 +9,13 @@ import { dense, fold, readWhen, type When } from "./when";
 import { WISH_WORDS, type WishWords } from "./wish-words";
 
 /** What the player and the computer are told in a word. */
+const PLAYER_DEEDS = ["play", "pause", "next", "previous"] as const;
 export const DEEDS = [
-  "play", "pause", "next", "previous", "louder", "quieter", "mute", "micOff", "lock", "shot", "awake", "dark", "light",
+  ...PLAYER_DEEDS, "louder", "quieter", "mute", "micOff", "lock", "shot", "awake", "dark", "light",
 ] as const;
 export type Deed = (typeof DEEDS)[number];
+export type PlayerDeed = (typeof PLAYER_DEEDS)[number];
+export const forPlayer = (deed: Deed): deed is PlayerDeed => (PLAYER_DEEDS as readonly string[]).includes(deed);
 
 export type Wish =
   | { do: "sum"; worked: Worked }
@@ -23,7 +26,10 @@ export type Wish =
   | { do: "day"; date: string | null }
   | { do: "weather"; date: string | null }
   | { do: "song" }
-  | { do: "deed"; deed: Deed }
+  /** `ms`: awake for so long. */
+  | { do: "deed"; deed: Deed; ms?: number }
+  /** To so many percent. */
+  | { do: "level"; of: "volume" | "brightness"; to: number }
   | { do: "look"; text: string }
   | { do: "site"; url: string }
   | { do: "open"; name: string }
@@ -40,7 +46,7 @@ interface Shape {
 }
 interface Shapes {
   whole: Map<string, keyof WishWords>;
-  parts: Record<"open" | "remind" | "timer" | "note", Shape[]>;
+  parts: Record<"open" | "remind" | "timer" | "note" | "volume" | "brightness", Shape[]>;
   asks: Record<"weather" | "day", string[]>;
 }
 const shapes = new Map<Lang, Shapes>();
@@ -60,7 +66,7 @@ function shapesOf(lang: Lang): Shapes {
     }).sort((a, b) => b.before.length + b.after.length - a.before.length - a.after.length);
   const made: Shapes = {
     whole,
-    parts: { open: parts("open"), remind: parts("remind"), timer: parts("timer"), note: parts("note") },
+    parts: { open: parts("open"), remind: parts("remind"), timer: parts("timer"), note: parts("note"), volume: parts("volume"), brightness: parts("brightness") },
     asks: { weather: words.weather.split("|").map(f), day: words.day.split("|").map(f) },
   };
   shapes.set(lang, made);
@@ -93,7 +99,7 @@ export function understand(raw: string, now: Date, lang: Lang): Wish[] {
   const asks = /[?？]$/.test(line);
   const plain = line.replace(/[?？]+$/, "").trim();
   const folded = fold(plain, lang);
-  const { whole, parts, asks: about } = shapesOf(lang);
+  const { parts, asks: about } = shapesOf(lang);
   const out: Wish[] = [];
   const rest: Wish[] = [{ do: "ask", text: raw.trim() }, { do: "note", text: line, when: null }, { do: "search", text: line }];
   const with_ = (...first: Wish[]) => {
@@ -106,10 +112,22 @@ export function understand(raw: string, now: Date, lang: Lang): Wish[] {
   const worked = workOut(line, lang);
   if (worked) return with_({ do: "sum", worked });
   if (ADDRESS.test(plain) && !(FILE.test(plain) && !/^https?:/i.test(plain))) return with_({ do: "site", url: /^https?:/i.test(plain) ? plain : `https://${plain}` });
-  const named = whole.get(folded);
-  if (named === "song") return with_({ do: "song" });
-  if (named === "look") return with_({ do: "look", text: raw.trim() });
-  if (named) return with_({ do: "deed", deed: named as Deed });
+  // "mute" and "volume 40" are typed in every language.
+  for (const by of lang === "en" ? [lang] : [lang, "en" as const]) {
+    const { whole, parts } = shapesOf(by);
+    const line = fold(plain, by);
+    const named = whole.get(line);
+    if (named === "song") return with_({ do: "song" });
+    if (named === "look") return with_({ do: "look", text: raw.trim() });
+    if (named) return with_({ do: "deed", deed: named as Deed });
+    for (const level of ["volume", "brightness"] as const) {
+      const to = /^%?\s*(\d{1,3})\s*%?$/.exec(inside(plain, line, parts[level], by) ?? "");
+      if (to) return with_({ do: "level", of: level, to: Math.min(100, Number(to[1])) });
+    }
+    // "stay awake for two hours": the words of a deed, and how long.
+    const long = readWhen(plain, now, by);
+    if (long?.from && whole.get(fold(long.text, by)) === "awake") return with_({ do: "deed", deed: "awake", ms: long.from });
+  }
 
   const told = (text: string): Wish => {
     const when = readWhen(text, now, lang);

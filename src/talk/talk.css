@@ -179,6 +179,8 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 .leaf { width: 32px; height: 34px; border-radius: 9px; background: var(--raised); display: grid; grid-template-rows: 9px 1fr; place-items: center; overflow: hidden; }
 .leaf::before { content: ""; justify-self: stretch; height: 9px; background: rgb(var(--accent-rgb)); }
 .leaf b { color: var(--strong); font: 650 15px/1 var(--display); font-variant-numeric: tabular-nums; }
+/* A note has reminded and waits for an answer. */
+.tile.waits strong { color: var(--amber-ink); }
 .ring { width: 34px; height: 34px; transform: rotate(-90deg); fill: none; stroke-width: 3.4; stroke-linecap: round; }
 .ring .way { stroke: var(--raised-hover); }
 .ring .left { stroke: rgb(var(--accent-rgb)); }
@@ -233,6 +235,8 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 .answers .plan { font-size: 14px; user-select: text; -webkit-user-select: text; }
 .note + .answer { margin-top: -6px; }
 
+.dues { display: flex; flex-direction: column; gap: 16px; }
+
 .rows { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .row { display: flex; align-items: baseline; gap: 11px; padding: 6px 0; }
 .row + .row { border-top: 1px solid var(--line); }
@@ -244,6 +248,9 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 .wx-now { display: flex; align-items: center; gap: 15px; }
 .wx-now > svg { flex: none; }
 .wx-now .answer:not(.big) { margin-top: 1px; }
+.wx-source { color: var(--muted); font-size: 12px; }
+.wx-source::before { content: "\00b7"; margin: 0 4px; }
+.wx-source:hover { color: var(--text); text-decoration: underline; }
 
 .song { display: flex; align-items: center; gap: 14px; }
 .cover { flex: none; width: 70px; height: 70px; border-radius: 15px; object-fit: cover; }

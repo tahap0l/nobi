@@ -202,6 +202,8 @@ pub struct Call {
     pub engine_level: Level,
     pub kind: Kind,
     pub target: String,
+    /// A step on the screen, as its agent says it (`Assessment::in_words`).
+    says: Option<String>,
     pub labels: Vec<&'static str>,
     pub categories: Vec<&'static str>,
     /// `serious`: worth a line in the history when it ran unasked.
@@ -264,12 +266,13 @@ fn calls() -> MutexGuard<'static, VecDeque<Call>> {
     CALLS.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// Remembers a call that is about to run. Reads and the agent's own tools are left
-/// out below HIGH: nobody expects to be asked about them.
+/// Remembers a call that is about to run. Reads, the agent's own tools and its clicks on
+/// the screen are left out below HIGH: nobody expects to be asked about them.
 pub fn starts(id: &str, agent: &str, req: &rules::Request, eval: &Evaluation, mode: Mode, how: (bool, Stopped)) {
     let (serious, stopped) = how;
     let a = &eval.assessment;
-    let everyday = matches!(a.kind, Kind::Read | Kind::Other) && !serious;
+    let one_click = a.level == Level::Low && crate::risk::works_the_screen(req.tool);
+    let everyday = (matches!(a.kind, Kind::Read | Kind::Other) || one_click) && !serious;
     if everyday || STARTS_OTHERS.contains(&req.tool) {
         return;
     }
@@ -285,6 +288,7 @@ pub fn starts(id: &str, agent: &str, req: &rules::Request, eval: &Evaluation, mo
         engine_level: eval.engine_level,
         kind: a.kind,
         target: a.target.clone(),
+        says: a.in_words().map(str::to_string),
         labels: a.findings.iter().map(|f| f.label).collect(),
         categories: a.findings.iter().map(|f| f.category).collect(),
         serious,
@@ -426,12 +430,18 @@ pub fn is_known_to_ask(session: &str) -> bool {
 }
 
 /// What the island hears about a call that ran unasked. It speaks up from HIGH
-/// on, so what is made again is no more than MEDIUM to it.
+/// on, so what is made again is no more than MEDIUM to it. Only then does it say what
+/// ran, on the pill, for whoever looks at the screen: no password in it.
 pub fn told(call: &Call) -> Value {
+    let target = match &call.says {
+        _ if !call.serious => String::new(),
+        Some(says) => crate::redact::redact(says),
+        None => crate::redact::redact_target(&call.target),
+    };
     json!({
         "level": if call.serious { call.level } else { call.level.min(Level::Medium) },
         "label": call.labels.first().copied().unwrap_or(""),
-        "target": call.target.chars().take(200).collect::<String>(),
+        "target": target.chars().take(200).collect::<String>(),
         "mode": call.mode.word(),
     })
 }
@@ -648,6 +658,35 @@ mod tests {
         assert_eq!(asked_for("brake-else", "npm run x"), None);
         assert!(over_id("brake-else", "t4").is_none());
         assert!(over_id(session, "t4").is_some());
+    }
+
+    /// Computer use: dozens of clicks a minute, and now and then one that sends something.
+    #[test]
+    fn a_click_is_everyday_and_one_that_sends_something_is_asked_about() {
+        let session = "brake-screen";
+        let settings = Settings::default();
+        let tool = "mcp__computer-use__left_click";
+        let click = |says: &str| json!({ "coordinate": [8, 4], "action_summary": says });
+        let (opens, sends) = (click("Opens the Filters menu"), click("Sends the reply to Anna"));
+        assert_eq!(judge(&settings, tool, opens.clone(), Mode::Auto), Word::Go);
+        assert!(stops(&judge(&settings, tool, sends.clone(), Mode::Auto)));
+        assert_eq!(judge(&settings, tool, sends.clone(), Mode::Never), Word::Go, "only CRITICAL there, by default");
+
+        let ran = |id: &str, tool: &str, input: &Value| {
+            let req = Request { tool, input, cwd: CWD, session, truncated: false };
+            let eval = evaluate(&req, &settings, &SessionGrants::default());
+            starts(id, "", &req, &eval, Mode::Auto, (serious(&req, &eval), Stopped::No));
+            over(&About { session, id, tool, input })
+        };
+        assert!(ran("s1", tool, &opens).is_none(), "nobody expects to be asked about it");
+        assert!(ran("s2", tool, &sends).is_some_and(|call| call.serious));
+        // What the island says of it, on the pill, has no password in it.
+        let typed = json!({ "text": "hunter2", "action_summary": "Types the password" });
+        let call = ran("s3", "mcp__computer-use__type", &typed).expect("it ran unasked");
+        assert_eq!(told(&call)["target"], "“Types the password”");
+        let key = json!({ "text": "ghp_0123456789abcdefghijABCDEFGHIJ" });
+        let call = ran("s4", "mcp__computer-use__type", &key).expect("it ran unasked");
+        assert_eq!(told(&call)["target"], r#"{"text":"•••"}"#);
     }
 
     #[test]

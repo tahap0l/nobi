@@ -29,7 +29,7 @@ pub const EVENT: &str = "session-pulse";
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize)]
 #[serde(rename_all = "lowercase")]
-enum Says {
+pub(crate) enum Says {
     Busy,
     /// It asks, and somebody has to answer it.
     Waiting,
@@ -189,6 +189,12 @@ pub fn note(app: &AppHandle, payload: &mut Value) {
         let _ = std::thread::Builder::new().name("nobi-pulse".into()).spawn(move || watch(&app));
     }
     NEWS.notify_all();
+}
+
+/// What the session was last taken to say of itself. None: it has no such file, or hasn't said
+/// anything since its last prompt.
+pub(crate) fn says(session: &str) -> Option<Says> {
+    sessions().as_ref()?.get(session)?.told
 }
 
 /// The session is over: nothing to look at any more.

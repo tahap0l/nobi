@@ -648,6 +648,19 @@ const SYNTHETIC: [string, RiskLevel, Pair][] = [
   ],
   ["mcp", "high", ["Harici MCP aracı (silme/değişiklik)", "External MCP tool (delete/change)"]],
   [
+    "screen_act",
+    "high",
+    [
+      "Bilgisayar kullanımı: bir şey gönderen, ödeyen, silen ya da imzalayan adım",
+      "Computer use: a step that sends, pays, deletes or signs something",
+    ],
+  ],
+  [
+    "screen_secret",
+    "high",
+    ["Bilgisayar kullanımı: parola, kod ya da kart bilgisi geçen adım", "Computer use: a step with a password, a code or a card"],
+  ],
+  [
     "mcp_changed",
     "high",
     ["Bu MCP sunucusu daha önce izin verdiğinle aynı değil", "This MCP server is not the one you allowed before"],
