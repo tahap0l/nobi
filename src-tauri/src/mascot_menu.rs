@@ -27,8 +27,8 @@ enum Entry {
 }
 
 /// The mascots, by the names their files have (`MASCOT_THEMES`), as the menu calls them.
-fn names() -> [(&'static str, &'static str); 18] {
-    [
+fn names() -> Vec<(&'static str, &'static str)> {
+    vec![
         ("owl", pick("Owl", "Baykuş")),
         ("wolf", pick("Wolf", "Kurt")),
         ("hawk", pick("Hawk", "Şahin")),

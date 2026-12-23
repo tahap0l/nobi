@@ -476,9 +476,10 @@ const VOICES: Record<MascotTheme, Voice> = {
       click(0), beep(0.02, 523, 0.065, { amp: 0.75 }), beep(0.105, 659, 0.065, { amp: 0.8 }), beep(0.19, 784, 0.065, { amp: 0.85 }),
       beep(0.275, 1047, 0.34, { round: 1.9, ring: 0.16, fall: 0.12 }),
     ],
+    // Up, and up again: what falls sounds as if it were over.
     alarm: [
-      ...again(3, 0.25, beep(0, 988, 0.11, { second: 58, round: 0.75, growl: [46, 0.75], fall: 0.012 })),
-      ...again(3, 0.25, beep(0.125, 740, 0.11, { second: 44, round: 0.75, growl: [46, 0.75], fall: 0.012 })),
+      ...again(3, 0.25, beep(0, 740, 0.11, { second: 44, round: 0.75, growl: [46, 0.75], fall: 0.012 })),
+      ...again(3, 0.25, beep(0.125, 988, 0.11, { second: 58, round: 0.75, growl: [46, 0.75], fall: 0.012 })),
     ],
     // The power goes: every note a step lower and slower than the one before.
     sad: [
@@ -530,7 +531,7 @@ const VOICES: Record<MascotTheme, Voice> = {
     alarm: [
       ...again(3, 0.095, blip(0, 1900, 0.9)),
       crackle(0.27, 0.62, 0.5),
-      hum(0.3, 0.16, [440, 659, 622], "maa", { round: 0.9, breath: 0.4 }), hum(0.49, 0.27, [494, 784, 740, 622], "maao", { round: 0.9, breath: 0.4, fall: 0.1 }),
+      hum(0.3, 0.16, [440, 659, 622], "maa", { round: 0.9, breath: 0.4 }), hum(0.49, 0.27, [494, 740, 831, 847], "maae", { round: 0.9, breath: 0.4, fall: 0.06 }),
       ...again(2, 0.095, blip(0.8, 1900, 0.9)),
     ],
     sad: [
