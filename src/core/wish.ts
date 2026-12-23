@@ -2,8 +2,13 @@
 // the computer and at once: a sum, a reminder, a timer, the music, the weather, a program to
 // open. The rest is a question for the user's own agent program (src/talk/). Whatever is
 // understood is shown before Enter does it, with the other ways to take the line below it.
+//
+// Enter does the first of them, so a wish only comes first where it is likelier than a question:
+// a line that asks something, or wants work for the head done, is no note because of a time in it.
 
+import PHRASES from "../../ears/phrases.json";
 import type { Lang } from "../i18n/core";
+import { asksSomething, isForOneself, isWork } from "./asked";
 import { workOut, type Worked } from "./sum";
 import { dense, fold, readWhen, type When } from "./when";
 import { WISH_WORDS, type WishWords } from "./wish-words";
@@ -16,6 +21,13 @@ export const DEEDS = [
 export type Deed = (typeof DEEDS)[number];
 export type PlayerDeed = (typeof PLAYER_DEEDS)[number];
 export const forPlayer = (deed: Deed): deed is PlayerDeed => (PLAYER_DEEDS as readonly string[]).includes(deed);
+
+/**
+ * The voice commands that may be typed as well: those about the mascot and what it shows. What
+ * answers a request, or tells an agent or Nobi itself to stop, is none of the bubble's business.
+ */
+export const OWN = ["hide", "come", "trick", "quiet", "sound", "open", "waiting", "settings", "close"] as const;
+export type Own = (typeof OWN)[number];
 
 export type Wish =
   | { do: "sum"; worked: Worked }
@@ -30,6 +42,8 @@ export type Wish =
   | { do: "deed"; deed: Deed; ms?: number }
   /** To so many percent. */
   | { do: "level"; of: "volume" | "brightness"; to: number }
+  /** One of its own commands; `said` is how it is said, to show it. */
+  | { do: "own"; what: Own; said: string }
   | { do: "look"; text: string }
   | { do: "site"; url: string }
   | { do: "open"; name: string }
@@ -37,8 +51,11 @@ export type Wish =
   | { do: "search"; text: string };
 
 const SIGNS = /[\s.!…。！]+$/u;
-/** A line this long isn't "the weather" any more. */
+/** A line this long isn't "the weather" any more, nor one that says so many words besides. */
 const SHORT = 7;
+const BESIDES = 4;
+/** A program's name has so many words at most: "open questions about the design" opens none. */
+const NAME = 3;
 
 interface Shape {
   before: string;
@@ -46,8 +63,12 @@ interface Shape {
 }
 interface Shapes {
   whole: Map<string, keyof WishWords>;
-  parts: Record<"open" | "remind" | "timer" | "note" | "volume" | "brightness", Shape[]>;
-  asks: Record<"weather" | "day", string[]>;
+  own: Map<string, { what: Own; said: string }>;
+  parts: Record<"open" | "remind" | "link" | "timer" | "note" | "volume" | "brightness", Shape[]>;
+  weather: string[];
+  /** `alone`: with nothing but a day beside it. */
+  day: { phrase: string; alone: boolean }[];
+  call: Set<string>;
 }
 const shapes = new Map<Lang, Shapes>();
 
@@ -56,34 +77,45 @@ function shapesOf(lang: Lang): Shapes {
   if (known) return known;
   const words = WISH_WORDS[lang];
   const f = (text: string) => fold(text, lang);
+  const all = (name: keyof WishWords) => words[name].split("|").map(f);
   const whole = new Map<string, keyof WishWords>();
-  for (const name of [...DEEDS, "song", "look"] as const) for (const phrase of words[name].split("|")) whole.set(f(phrase), name);
+  for (const name of [...DEEDS, "song", "look", "hello"] as const) for (const phrase of all(name)) whole.set(phrase, name);
+  const own: Shapes["own"] = new Map();
+  for (const what of OWN) for (const phrase of PHRASES[lang][what]) own.set(f(phrase), { what, said: phrase });
   const parts = (name: keyof Shapes["parts"]) =>
-    words[name].split("|").map((p) => {
-      const [before, after = ""] = f(p).split("…");
+    all(name).map((p) => {
+      const [before, after = ""] = p.split("…");
       return { before, after };
       // The longest first: "remind me to …" before "remind me …".
     }).sort((a, b) => b.before.length + b.after.length - a.before.length - a.after.length);
   const made: Shapes = {
-    whole,
-    parts: { open: parts("open"), remind: parts("remind"), timer: parts("timer"), note: parts("note"), volume: parts("volume"), brightness: parts("brightness") },
-    asks: { weather: words.weather.split("|").map(f), day: words.day.split("|").map(f) },
+    whole, own,
+    parts: {
+      open: parts("open"), remind: parts("remind"), link: parts("link"), timer: parts("timer"), note: parts("note"),
+      volume: parts("volume"), brightness: parts("brightness"),
+    },
+    weather: all("weather"),
+    day: all("day").map((p) => ({ phrase: p.replace("…", "").trim(), alone: p.includes("…") })),
+    call: new Set(all("call")),
   };
   shapes.set(lang, made);
   return made;
 }
 
 /** What stands in the place of "…", as it was typed; null when the line isn't of that shape. */
-function inside(line: string, folded: string, all: Shape[], lang: Lang): string | null {
+function inside(line: string, all: Shape[], lang: Lang): string | null {
+  const folded = fold(line, lang);
   const loose = dense(lang) || lang === "ko";
   for (const { before, after } of all) {
     const [a, b] = [before.trimEnd(), after.trimStart()];
     if (!folded.startsWith(a) || !folded.endsWith(b) || folded.length <= a.length + b.length) continue;
+    // "記一下：買牛奶": the colon belongs to neither.
     const middle = line.slice(a.length, line.length - b.length);
     // "openly" doesn't open anything: a word ends where the rest begins. "'i aç" sticks to it.
     if (a && !loose && /[\p{L}\p{N}]$/u.test(a) && /^[\p{L}\p{N}]/u.test(middle)) continue;
     if (b && !loose && /^[\p{L}\p{N}]/u.test(b) && /[\p{L}\p{N}]$/u.test(middle)) continue;
-    if (middle.trim()) return middle.trim();
+    const said = middle.replace(/^[\s:：,，]+|[\s,，]+$/gu, "");
+    if (said) return said;
   }
   return null;
 }
@@ -91,90 +123,130 @@ function inside(line: string, folded: string, all: Shape[], lang: Lang): string 
 const ADDRESS = /^(?:https?:\/\/)?(?:[\p{L}\p{N}-]+\.)+\p{L}{2,}(?::\d+)?(?:[/?#]\S*)?$/iu;
 /** Not a site: a file's ending. */
 const FILE = /\.(?:txt|md|pdf|docx?|xlsx?|pptx?|png|jpe?g|gif|zip|csv|json|js|ts|py|rs|html?|css|exe|dmg|sh|log)$/i;
+const site = (address: string): Wish => ({ do: "site", url: /^https?:/i.test(address) ? address : `https://${address}` });
 
-/** Everything `line` may ask for, what it most likely means first. Never empty for a line with something in it. */
+/** The endings a word takes on where a language bends it: "havası", "ajandamda", but no "havale" and no "havalimanı". */
+const BENDS: Partial<Record<Lang, RegExp>> = {
+  tr: /^(?:l[ae]r)?(?:[iu]?m|[iu]n|s?[iu])?(?:y?[ae]|y?[iu]|n?[iu]n|n?[dt][ae]n?|l[iu])?$/,
+  ru: /^(?!ть|ти)\p{L}{0,2}$/u,
+  uk: /^(?!ти|ть)\p{L}{0,2}$/u,
+  pl: /^\p{L}{0,2}$/u,
+};
+
+/** What `text` says besides `phrase`; null when that doesn't stand in it. */
+function besides(text: string, phrase: string, lang: Lang): string | null {
+  const at = text.indexOf(phrase);
+  if (at < 0) return null;
+  const [before, after] = [text.slice(0, at), text.slice(at + phrase.length)];
+  if (dense(lang) || lang === "ko") return `${before} ${after}`.trim();
+  const end = /^[\p{L}\p{N}]*/u.exec(after)![0];
+  if (/[\p{L}\p{N}]$/u.test(before) || (end && !BENDS[lang]?.test(end))) return null;
+  return `${before} ${after.slice(end.length)}`.trim();
+}
+
+/** Everything `raw` may ask for, what it most likely means first. Never empty for a line with something in it. */
 export function understand(raw: string, now: Date, lang: Lang): Wish[] {
   const line = raw.replace(/\s+/g, " ").trim().replace(SIGNS, "");
   if (!line) return [];
-  const asks = /[?？]$/.test(line);
-  const plain = line.replace(/[?？]+$/, "").trim();
-  const folded = fold(plain, lang);
-  const { parts, asks: about } = shapesOf(lang);
-  const out: Wish[] = [];
+  // English is typed in every language: "volume 40", "remind me at 3 to …".
+  const found = byWords(raw.trim(), line, now, lang) ?? (lang === "en" ? null : byWords(raw.trim(), line, now, "en")) ?? byTime(raw.trim(), line, now, lang);
+  // The other ways to take it, each once.
   const rest: Wish[] = [{ do: "ask", text: raw.trim() }, { do: "note", text: line, when: null }, { do: "search", text: line }];
-  const with_ = (...first: Wish[]) => {
-    out.push(...first);
-    // The other ways to take it, each once.
-    for (const w of rest) if (!out.some((o) => o.do === w.do)) out.push(w);
-    return out;
-  };
+  return [...found, ...rest.filter((w) => !found.some((f) => f.do === w.do))];
+}
+
+const unasked = (line: string) => line.replace(/[?？]+$/, "").trim();
+
+/** What `line` asks for by the words of that language, the likeliest first; null when there are none in it. */
+function byWords(raw: string, line: string, now: Date, lang: Lang): Wish[] | null {
+  const plain = unasked(line);
+  const folded = fold(plain, lang);
+  const ask: Wish = { do: "ask", text: raw };
+  const { whole, own, parts, weather, day, call } = shapesOf(lang);
 
   const worked = workOut(line, lang);
-  if (worked) return with_({ do: "sum", worked });
-  if (ADDRESS.test(plain) && !(FILE.test(plain) && !/^https?:/i.test(plain))) return with_({ do: "site", url: /^https?:/i.test(plain) ? plain : `https://${plain}` });
-  // "mute" and "volume 40" are typed in every language.
-  for (const by of lang === "en" ? [lang] : [lang, "en" as const]) {
-    const { whole, parts } = shapesOf(by);
-    const line = fold(plain, by);
-    const named = whole.get(line);
-    if (named === "song") return with_({ do: "song" });
-    if (named === "look") return with_({ do: "look", text: raw.trim() });
-    if (named) return with_({ do: "deed", deed: named as Deed });
-    for (const level of ["volume", "brightness"] as const) {
-      const to = /^%?\s*(\d{1,3})\s*%?$/.exec(inside(plain, line, parts[level], by) ?? "");
-      if (to) return with_({ do: "level", of: level, to: Math.min(100, Number(to[1])) });
-    }
-    // "stay awake for two hours": the words of a deed, and how long.
-    const long = readWhen(plain, now, by);
-    if (long?.from && whole.get(fold(long.text, by)) === "awake") return with_({ do: "deed", deed: "awake", ms: long.from });
+  if (worked) return [{ do: "sum", worked }];
+  if (ADDRESS.test(plain) && !(FILE.test(plain) && !/^https?:/i.test(plain))) return [site(plain)];
+  const named = whole.get(folded);
+  if (named === "hello") return [{ do: "day", date: null }];
+  if (named === "song") return [{ do: "song" }];
+  if (named === "look") return [{ do: "look", text: raw }];
+  if (named) return [{ do: "deed", deed: named as Deed }];
+  for (const level of ["volume", "brightness"] as const) {
+    const to = /^%?\s*(\d{1,3})\s*%?$/.exec(inside(plain, parts[level], lang) ?? "");
+    if (to) return [{ do: "level", of: level, to: Math.min(100, Number(to[1])) }];
   }
-
-  const told = (text: string): Wish => {
-    const when = readWhen(text, now, lang);
-    if (when?.from != null) return { do: "timer", ms: when.from, text: when.text };
-    return { do: "note", text: when?.text || text, when };
-  };
-  // "remind me to call at 3", "in 10 minutes remind me to call": the time may stand outside.
-  const remind = inside(plain, folded, parts.remind, lang);
-  if (remind) return with_(told(remind));
-  const timer = inside(plain, folded, parts.timer, lang);
-  if (timer) {
-    // "alarm at 7" names a time of day by a word that belongs to the shape; "timer 10" is ten minutes.
-    const clock = readWhen(plain, now, lang);
-    const bare = readWhen(timer, now, lang) ?? clock;
-    if (bare?.from) return with_({ do: "timer", ms: bare.from, text: bare === clock ? "" : bare.text });
-    if (bare?.time) return with_({ do: "note", text: bare === clock ? plain : bare.text || plain, when: bare });
-    if (/^\d{1,3}$/.test(timer)) return with_({ do: "timer", ms: Number(timer) * 60_000, text: "" });
-  }
-  const note = inside(plain, folded, parts.note, lang);
-  if (note) return with_(told(note));
+  const command = own.get(folded);
+  if (command) return [{ do: "own", ...command }];
 
   const when = readWhen(plain, now, lang);
+  // "Stay awake for two hours": the words of a deed, and how long.
+  if (when?.from != null && whole.get(fold(when.text, lang)) === "awake") return [{ do: "deed", deed: "awake", ms: when.from }];
+  /** Something to be told, at its time if it has one. */
+  const told = (text: string, at = readWhen(text, now, lang), rest = at?.text ?? text): Wish => {
+    // "in 20 minutes to check the oven", "yarın bana bankayı aramayı"
+    for (let less: string | null = rest; less; less = inside(less, parts.link, lang)) rest = less;
+    if (at?.from != null) return { do: "timer", ms: at.from, text: rest };
+    return { do: "note", text: rest || plain, when: at };
+  };
+  const remind = inside(plain, parts.remind, lang);
+  // "Remind me what a monad is" wants to know it, not a bell; "… to ask who comes" wants one.
+  if (remind) return asksSomething(remind, lang) && !readWhen(remind, now, lang) ? [ask, told(remind)] : [told(remind)];
+  // "In 10 minutes remind me to call", "20分钟后提醒我看烤箱": the time stands in front.
+  const later = when?.text ? inside(when.text, parts.remind, lang) : null;
+  if (later) return [told(later, when, later)];
+  // "In 45 min let me know", "10 dk sayaç kur": that is all of it.
+  if (when?.text && call.has(fold(when.text, lang))) {
+    if (when.from != null) return [{ do: "timer", ms: when.from, text: "" }];
+    if (when.time) return [{ do: "note", text: when.text, when }];
+  }
+
+  const timer = inside(plain, parts.timer, lang);
+  if (timer) {
+    // "alarm at 7" names a time of day by a word that belongs to the shape; "timer 10" is ten minutes.
+    const bare = readWhen(timer, now, lang);
+    if (bare?.from) return [told(timer, bare)];
+    if (when?.from) return [{ do: "timer", ms: when.from, text: "" }];
+    const at = bare?.time ? bare : when?.time ? when : null;
+    if (at) return [{ do: "note", text: bare?.text || when?.text || plain, when: at }];
+    if (/^\d{1,3}$/.test(timer)) return [{ do: "timer", ms: Number(timer) * 60_000, text: "" }];
+  }
+  const work = isWork(line, lang);
+  const note = inside(plain, parts.note, lang);
+  // "Note: write to Sam" says itself what it is.
+  if (note && (!work || /^[^:：]{1,20}[:：]/.test(plain))) return [told(note)];
+
   const size = dense(lang) ? Math.ceil(plain.length / 2) : plain.split(" ").length;
-  const says = (list: string[]) =>
-    list.some((word) => {
-      const at = folded.indexOf(word);
-      if (at < 0) return false;
-      if (dense(lang) || lang === "ko") return true;
-      const [a, b] = [folded[at - 1], folded[at + word.length]];
-      // Turkish and its like bend a word at its end: "havası", "ajandamda".
-      return !(a && /[\p{L}\p{N}]/u.test(a)) && !(b && /[\p{L}\p{N}]/u.test(b) && lang !== "tr" && lang !== "ru" && lang !== "uk" && lang !== "pl");
-    });
-  if (size <= SHORT && says(about.weather) && !(when?.time && !asks)) return with_({ do: "weather", date: when?.date ?? null });
-  if (size <= SHORT && says(about.day) && !(when?.time && !asks)) return with_({ do: "day", date: when?.date ?? null });
-
-  const open = inside(plain, folded, parts.open, lang);
-  if (open && !asks) {
-    if (ADDRESS.test(open)) return with_({ do: "site", url: /^https?:/i.test(open) ? open : `https://${open}` });
-    return with_({ do: "open", name: open });
+  // "Rain at 3", with a time of day, is something to be told of, unless it is asked.
+  if (size <= SHORT && !(when?.time && !/[?？]$/.test(line))) {
+    const date = when?.date ?? null;
+    const left = when ? fold(when.text, lang) : folded;
+    const few = (rest: string | null) => rest != null && !/[,;，、]/.test(rest) && (dense(lang) ? rest.length <= 2 * BESIDES : rest.split(/\s+/).filter(Boolean).length <= BESIDES);
+    if (!work && weather.some((word) => few(besides(left, word, lang)))) return [{ do: "weather", date }];
+    /** Nothing or a day: "what's on", "what's on Friday", "was steht am Freitag an". */
+    const bare = (rest: string | null) => rest === "" || (rest != null && readWhen(rest, now, lang)?.text === "");
+    const about = day.map(({ phrase, alone }) => ({ alone, rest: besides(left, phrase, lang), whole: besides(folded, phrase, lang) }))
+      .filter(({ alone, rest, whole }) => (alone ? rest === "" || bare(whole) : rest != null));
+    // "Plan my day" is for the agent, and the notes go along with it (`aboutTheDay` in src/talk/).
+    if (about.length) return !work && about.some(({ alone, rest }) => alone || few(rest)) ? [{ do: "day", date }] : [ask, { do: "day", date }];
   }
 
-  if (when) {
-    if (when.from != null) return with_({ do: "timer", ms: when.from, text: when.text });
-    // A day and nothing else: what is on it.
-    if (!when.text) return with_(when.time ? { do: "note", text: "", when } : { do: "day", date: when.date });
-    const wish: Wish = { do: "note", text: when.text, when };
-    return asks ? with_({ do: "ask", text: raw.trim() }, wish) : with_(wish);
+  const open = inside(plain, parts.open, lang);
+  if (open && !work && !asksSomething(line, lang)) {
+    if (ADDRESS.test(open)) return [site(open)];
+    if (open.split(" ").length <= NAME) return [{ do: "open", name: open }];
   }
-  return with_();
+  return null;
+}
+
+/** What a time in `line` makes of it. */
+function byTime(raw: string, line: string, now: Date, lang: Lang): Wish[] {
+  const when = readWhen(unasked(line), now, lang);
+  if (!when) return [];
+  // A day and nothing else: what is on it.
+  if (!when.text && when.from == null && !when.time && !when.repeat) return [{ do: "day", date: when.date }];
+  const wish: Wish = when.from != null ? { do: "timer", ms: when.from, text: when.text } : { do: "note", text: when.text, when };
+  // A question, or work for the head: the time in it is a part of it.
+  const thinks = asksSomething(line, lang) || (isWork(line, lang) && !isForOneself(line, when.text, lang));
+  return when.text && thinks ? [{ do: "ask", text: raw }, wish] : [wish];
 }

@@ -1,12 +1,33 @@
-// The music card: what plays, its cover, where the track is, and the player's own
-// buttons. Off until the user turns it on: it asks other programs what they play.
+// The music card: the player that is meant with all it can be told, and the others to choose from. Off
+// until the user turns it on: it asks other programs what they play.
+//
+// A button is there only where the player obeys it. A film or a lecture gets ten seconds back and forth
+// and its speed where a song has shuffle, repeat and the bookmark.
 
-import { Bridge } from "../../core/bridge";
+import { Agenda, dayKey } from "../../core/agenda";
+import { Bridge, type IslandMedia, type MediaAction, type MediaFace } from "../../core/bridge";
+import { nextRate, nextRepeat, songNote, songOf, spoken, stopsIn } from "../../core/player";
 import { Music } from "../../core/readings";
 import { State } from "../../core/state";
+import { spanName } from "../../core/when-said";
+import { dateFormat, getLang, numberFormat } from "../../i18n/core";
 import { t } from "../../i18n/island";
-import { h, icon } from "../dom";
+import { h, icon, refocus } from "../dom";
 import { LINE_ICONS, mediaIcon, put, toggle, type Card, type MediaIcon } from "./shared";
+
+const PATHS = {
+  shuffle: "M3 7h3.5c5 0 6 10 11 10H21M18 14l3 3-3 3M3 17h3.5c1.8 0 3-1.3 4-3M13.5 10c1-1.7 2.2-3 4-3H21M18 4l3 3-3 3",
+  repeat: "M4 11V9a3 3 0 0 1 3-3h13M17 3l3 3-3 3M20 13v2a3 3 0 0 1-3 3H4M7 21l-3-3 3-3",
+  back: "M4 12a8 8 0 1 0 2.6-5.9M4 3v4.5h4.5",
+  ahead: "M20 12a8 8 0 1 1-2.6-5.9M20 3v4.5h-4.5",
+  moon: "M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z",
+  keep: "M7 4h10v16l-5-4-5 4z",
+} as const;
+const TEN = 10_000;
+/** What the moon offers, in minutes; 0: when this song is over. */
+const LULLS = [0, 15, 30, 60];
+/** So long a complaint stands in the place of the artist. */
+const SAID_MS = 4_000;
 
 function clock(ms: number): string {
   const s = Math.max(0, Math.floor(ms / 1000));
@@ -15,6 +36,16 @@ function clock(ms: number): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return hours ? `${hours}:${pad(minutes)}:${pad(s % 60)}` : `${minutes}:${pad(s % 60)}`;
 }
+
+/** What a button does is its name, for the eye and for the ear. */
+function call(el: HTMLElement, name: string): void {
+  if (el.title === name) return;
+  el.title = name;
+  el.setAttribute("aria-label", name);
+}
+
+/** The end of the bar says how much is left, once it has been pressed. */
+let leftAtEnd = false;
 
 /** `putAway`: the user doesn't want the card at all. */
 export function buildMedia(openSettings: () => void, putAway: () => void): Card {
@@ -28,30 +59,171 @@ export function buildMedia(openSettings: () => void, putAway: () => void): Card 
   note.classList.add("media-note");
   const title = h("strong", { class: "media-title" });
   const by = h("span", { class: "media-by" });
-  const time = h("span", { class: "media-time" });
-  const fill = h("span", { class: "media-progress-fill" });
-  const bar = h("div", { class: "media-progress-bar", role: "slider", tabindex: 0, "aria-label": t("w.media.position"), "aria-valuemin": 0 }, fill);
-  const progress = h("div", { class: "media-progress" }, bar, time);
 
-  let refused = "";
-  const send = async (action: "previous" | "toggle" | "next" | "seek", at?: number) => {
-    const track = Music.track();
-    const ok = await Music.send(action, at);
-    refused = ok || !track ? "" : track.source;
-    if (refused) window.setTimeout(() => { refused = ""; draw(); }, 4_000);
+  // ── What went wrong, for a moment ──
+  let trouble = "";
+  let troubleTimer: number | undefined;
+  const complain = (words: string) => {
+    trouble = words;
+    window.clearTimeout(troubleTimer);
+    troubleTimer = window.setTimeout(() => { trouble = ""; draw(); }, SAID_MS);
     draw();
   };
-  const action = (glyph: MediaIcon, label: string, name: "previous" | "next") =>
-    h("button", { type: "button", class: "media-button", title: label, "aria-label": label, onclick: () => void send(name) }, mediaIcon(glyph));
-  const back = action("previous", t("w.media.previous"), "previous");
-  const play = toggle("media-button media-toggle", () => void send("toggle"));
-  const next = action("next", t("w.media.next"), "next");
-  const line = h("div", { class: "media-line" }, h("div", { class: "media-buttons" }, back, play.el, next), progress);
+  const send = async (action: MediaAction, value?: number, source?: string) => {
+    if (!(await Music.send(action, value, source))) complain(t("as.mediaFailed"));
+  };
+
+  // ── The buttons ──
+  const button = (picture: Node, press: () => void, cls = "") => h("button", { type: "button", class: `media-button${cls}`, onclick: press }, picture);
+  const plain = (glyph: MediaIcon, name: "previous" | "next") => {
+    const el = button(mediaIcon(glyph), () => void send(name));
+    call(el, t(`w.media.${name}`));
+    return el;
+  };
+  const small = (path: string, press: () => void) => button(icon(path, 15), press, " media-small");
+  const ten = (path: string, by: number) => {
+    const el = button(icon(path, 22), () => jump(by), " media-small media-ten");
+    el.append(h("span", { "aria-hidden": "true", text: "10" }));
+    return el;
+  };
+  const shuffle = small(PATHS.shuffle, () => void send(Music.track()?.shuffle ? "shuffle-off" : "shuffle-on"));
+  const previous = plain("previous", "previous");
+  const back = ten(PATHS.back, -TEN);
+  const play = toggle("media-button media-toggle", () => void send(Music.track()?.playing ? "pause" : "play"));
+  const ahead = ten(PATHS.ahead, TEN);
+  const next = plain("next", "next");
+  const repeat = small(PATHS.repeat, () => void turnRepeat());
+  const rate = h("button", { type: "button", class: "media-button media-small media-rate", onclick: () => void send("rate", nextRate(Music.track()?.rate)) });
+  const buttons = h("div", { class: "media-buttons" }, shuffle, previous, back, play.el, ahead, next, repeat, rate);
+
+  /** Not every player can repeat a single song: that step is left out then. */
+  async function turnRepeat() {
+    const which = nextRepeat(Music.track()?.repeat);
+    if (await Music.send(`repeat-${which}`)) return;
+    if (which !== "one" || !(await Music.send("repeat-off"))) complain(t("as.mediaFailed"));
+  }
+
+  // ── Stop later, keep this song ──
+  /** The moon was pressed: its choices stand where the buttons were. */
+  let choosing = false;
+  const moonText = h("span");
+  const moon = small(PATHS.moon, () => choose(!choosing));
+  moon.append(moonText);
+  /** The focus goes along with what takes its place. */
+  function choose(open: boolean) {
+    const had = lulls.contains(document.activeElement) || document.activeElement === moon;
+    choosing = open;
+    draw();
+    if (had) (open ? lulls.querySelector<HTMLElement>('[aria-pressed="true"]') ?? (lulls.firstElementChild as HTMLElement) : moon).focus();
+  }
+  const lulls = h("div", { class: "media-lulls", role: "group" }, ...LULLS.map((minutes) =>
+    h("button", { type: "button", class: "dash-btn", "data-minutes": minutes, onclick: () => {
+      choose(false);
+      // A second press takes it back.
+      void Bridge.islandMediaStop(Music.track()?.stops?.minutes === minutes ? null : minutes).then((now) => now && Music.take(now));
+    } })));
+  lulls.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    event.stopPropagation();
+    choose(false);
+  });
+  const kept = (m: IslandMedia) => Agenda.on(dayKey(new Date())).find((note) => note.text === songNote(m));
+  const keep = small(PATHS.keep, () => {
+    const track = Music.track();
+    if (!track) return;
+    const old = kept(track);
+    const done = old ? Agenda.remove(old.id)
+      // Done already: a song is nothing that is still to be done.
+      : Agenda.put({ id: Agenda.newId(), text: songNote(track), date: dayKey(new Date()), time: null, done: true });
+    done.then(draw, (err: unknown) => complain(t(String(err).includes("agenda_full") ? "w.agenda.full" : "w.agenda.saveFailed")));
+  });
+  keep.classList.add("media-keep");
+  const row = h("div", { class: "media-row" }, buttons, lulls, h("span", { class: "grow" }), moon, keep);
+
+  // ── Where the song is ──
+  const from = h("span", { class: "media-time" });
+  const fill = h("span", { class: "media-progress-fill" });
+  const bar = h("div", { class: "media-progress-bar", role: "slider", tabindex: 0, "aria-label": t("w.media.position"), "aria-valuemin": 0 }, fill);
+  const end = h("button", { type: "button", class: "media-time", onclick: () => {
+    leftAtEnd = !leftAtEnd;
+    draw();
+  } });
+  const progress = h("div", { class: "media-progress" }, from, bar, end);
+
+  const seek = (ms: number) => {
+    const track = Music.track();
+    if (!track?.canSeek || !track.durationMs || !Number.isFinite(ms)) return;
+    void send("seek", Math.round(Math.max(0, Math.min(track.durationMs - 1_000, ms))));
+  };
+  function jump(by: number) {
+    const track = Music.track();
+    if (track) seek(Music.position(track) + by);
+  }
+  /** The bar is held: how far along, and of which song. It moves with the hand, and the player hears of it once it is let go. */
+  let held: { share: number; song: string } | null = null;
+  const share = (event: PointerEvent) => {
+    const rect = bar.getBoundingClientRect();
+    return Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+  };
+  bar.addEventListener("pointerdown", (event) => {
+    const track = Music.track();
+    if (event.button || !track?.canSeek) return;
+    bar.setPointerCapture(event.pointerId);
+    held = { share: share(event), song: songOf(track) };
+    draw();
+  });
+  bar.addEventListener("pointermove", (event) => {
+    if (!held) return;
+    held.share = share(event);
+    draw();
+  });
+  const letGo = (event: PointerEvent) => {
+    const track = Music.track();
+    const was = held;
+    held = null;
+    if (was && track && event.type === "pointerup" && songOf(track) === was.song) seek(was.share * (track.durationMs ?? 0));
+    draw();
+  };
+  bar.addEventListener("pointerup", letGo);
+  bar.addEventListener("pointercancel", letGo);
+  bar.addEventListener("keydown", (event) => {
+    const by = event.key === "ArrowRight" ? TEN : event.key === "ArrowLeft" ? -TEN : 0;
+    if (!by && event.key !== " ") return;
+    event.preventDefault();
+    // The dock's own arrows stay out of it.
+    event.stopPropagation();
+    if (by) jump(by);
+    else play.el.click();
+  });
+
+  // ── Who plays ──
+  const faces = h("div", { class: "media-faces", role: "group", "aria-label": t("w.media.players") });
+  let facesKey = "";
+  function drawFaces(track: IslandMedia) {
+    const all = track.players ?? [{ source: track.source, player: track.player, icon: track.icon, playing: track.playing }];
+    const key = JSON.stringify([getLang(), track.source, all.map((f) => [f.source, f.player, f.playing, !!f.icon])]);
+    if (key === facesKey) return;
+    facesKey = key;
+    refocus(faces, all.map((f) => face(f, f.source === track.source, all.length > 1)));
+  }
+  function face(f: MediaFace, shown: boolean, several: boolean): HTMLElement {
+    const picture = f.icon ? h("img", { src: f.icon, alt: "" }) : h("span", { "aria-hidden": "true", text: [...f.player][0]?.toLocaleUpperCase(getLang()) ?? "" });
+    const el = h("button", {
+      type: "button", class: `media-face${shown && several ? " is-on" : ""}${shown || f.playing ? "" : " is-calm"}`, "data-key": f.source,
+      "aria-pressed": several ? String(shown) : undefined, onclick: () => void (shown ? send("show") : send("pick", undefined, f.source)),
+    }, picture);
+    call(el, shown ? t("w.media.goTo", { app: f.player }) : f.player);
+    return el;
+  }
 
   // Switched off, or nothing playing: what can be done about it, here.
-  const turnOn = h("button", { type: "button", class: "dash-btn", text: t("w.media.turnOn"), title: t("w.media.turnOnTitle"), onclick: () => {
+  const turnOn = h("button", { type: "button", class: "dash-btn", text: t("w.media.turnOn"), onclick: () => {
     State.settings.islandMedia = true;
-    void Bridge.setIslandCard({ media: true });
+    // Rust answers nobody before it knows of the switch.
+    void Bridge.setIslandCard({ media: true }).then(() => {
+      Music.again();
+      State.notify();
+    });
     State.notify();
   } });
   const hide = h("button", { type: "button", class: "dash-btn dash-quiet", text: t("w.hideCard"), onclick: putAway });
@@ -59,44 +231,88 @@ export function buildMedia(openSettings: () => void, putAway: () => void): Card 
   const ways = h("div", { class: "media-ways" }, turnOn, hide, setup);
 
   const el = h("div", { class: "media" }, backdrop, h("div", { class: "media-cover", "aria-hidden": "true" }, artwork, equalizer, note),
-    h("div", { class: "media-main" }, title, by, line), ways);
+    h("div", { class: "media-main" }, h("div", { class: "media-top" }, h("div", { class: "media-words" }, title, by), faces), row, progress), ways);
 
-  const seek = (ms: number) => {
-    const track = Music.track();
-    if (!track?.canSeek || !track.durationMs || !Number.isFinite(ms)) return;
-    // Whole milliseconds: Rust reads the position as an integer.
-    void send("seek", Math.round(Math.max(0, Math.min(track.durationMs - 1_000, ms))));
-  };
-  bar.addEventListener("click", (event) => {
-    const rect = bar.getBoundingClientRect();
-    seek(((event.clientX - rect.left) / rect.width) * (Music.track()?.durationMs ?? 0));
-  });
-  bar.addEventListener("keydown", (event) => {
-    const by = event.key === "ArrowRight" ? 10_000 : event.key === "ArrowLeft" ? -10_000 : 0;
-    const track = Music.track();
-    if (!by || !track) return;
-    event.preventDefault();
-    // The dock's own arrows stay out of it.
-    event.stopPropagation();
-    seek(Music.position(track) + by);
-  });
+  function drawButtons(track: IslandMedia) {
+    const talk = spoken(track);
+    play.set(track.playing, t(track.playing ? "w.media.pause" : "w.media.play"));
+    play.el.disabled = !track.canToggle;
+    previous.disabled = !track.canPrevious;
+    next.disabled = !track.canNext;
+    shuffle.hidden = talk || track.shuffle === undefined;
+    shuffle.setAttribute("aria-pressed", String(!!track.shuffle));
+    call(shuffle, t("w.media.shuffle"));
+    repeat.hidden = talk || track.repeat === undefined;
+    repeat.setAttribute("aria-pressed", String((track.repeat ?? "off") !== "off"));
+    repeat.classList.toggle("is-one", track.repeat === "one");
+    call(repeat, t(`w.media.repeat.${track.repeat ?? "off"}`));
+    back.hidden = ahead.hidden = !talk;
+    call(back, t("w.media.back"));
+    call(ahead, t("w.media.ahead"));
+    rate.hidden = !talk || !track.canRate;
+    put(rate, `${numberFormat({ maximumFractionDigits: 2 }, getLang()).format(track.rate ?? 1)}×`);
+    call(rate, `${t("w.media.rate")}: ${rate.textContent}`);
+
+    const { stops } = track;
+    const left = stopsIn(track, Date.now());
+    buttons.hidden = choosing;
+    lulls.hidden = !choosing;
+    lulls.setAttribute("aria-label", t("w.media.lull"));
+    for (const chip of lulls.querySelectorAll("button")) {
+      const minutes = Number(chip.dataset.minutes);
+      put(chip, minutes ? spanName(minutes * 60_000) : t("w.media.lullSong"));
+      chip.setAttribute("aria-pressed", String(stops?.minutes === minutes));
+    }
+    moon.setAttribute("aria-pressed", String(!!stops));
+    moon.setAttribute("aria-expanded", String(choosing));
+    // The last minute by the second. While there is something to choose, the choice itself says it.
+    const says = left != null && !choosing;
+    put(moonText, !says ? "" : left < 60_000 ? clock(left + 999) : spanName(Math.ceil(left / 60_000) * 60_000));
+    moon.classList.toggle("says", says);
+    const at = stops?.at ? dateFormat({ hour: "2-digit", minute: "2-digit" }, getLang()).format(stops.at) : stops ? t("w.media.lullSong") : "";
+    call(moon, [t("w.media.lull"), at].filter(Boolean).join(": "));
+    const inNotes = !!kept(track);
+    keep.hidden = talk || choosing;
+    keep.setAttribute("aria-pressed", String(inNotes));
+    call(keep, t(inNotes ? "w.media.kept" : "w.media.keep"));
+  }
+
+  function drawTime(track: IslandMedia) {
+    const { durationMs: whole } = track;
+    progress.hidden = !whole || track.positionMs === null;
+    if (!whole) return;
+    const at = held ? held.share * whole : Music.position(track);
+    fill.style.width = `${((at / whole) * 100).toFixed(2)}%`;
+    bar.classList.toggle("is-held", !!held);
+    put(from, clock(at));
+    put(end, leftAtEnd ? `−${clock(whole - at)}` : clock(whole));
+    end.title = t(leftAtEnd ? "w.media.left" : "w.media.length");
+    bar.setAttribute("aria-valuemax", String(Math.round(whole / 1000)));
+    bar.setAttribute("aria-valuenow", String(Math.round(at / 1000)));
+    bar.setAttribute("aria-valuetext", `${clock(at)} / ${clock(whole)}`);
+    bar.classList.toggle("can-seek", track.canSeek);
+    bar.setAttribute("aria-disabled", String(!track.canSeek));
+  }
 
   function draw() {
     const answer = Music.now();
     const track = Music.track();
     const on = State.settings.islandMedia;
     // A player Nobi may not see (macOS Automation refused) has no track: the card says where to allow it.
-    const denied = answer?.denied ? answer.source : "";
+    const denied = answer?.denied ? answer.player : "";
     el.classList.toggle("is-playing", track?.playing ?? false);
     el.classList.toggle("has-track", !!track);
-    const spotify = track?.source.toLowerCase().includes("spotify") ?? false;
+    // The box is as tall as what is in it needs (media.css).
+    el.parentElement?.classList.toggle("has-track", !!track);
     put(title, track ? track.title || t("w.media.untitled") : t(!on ? "w.media.off" : denied ? "w.media.denied" : "w.media.idle", { app: denied }));
     title.title = track?.title ?? "";
-    put(by, refused && track?.source === refused ? t("w.media.commandFailed")
-      : track ? [track.artist, spotify ? "Spotify" : ""].filter(Boolean).join(" · ")
-      : t(!on ? "w.media.offHint" : denied ? "w.media.deniedHint" : "w.media.idleHint"));
-    by.title = track ? track.artist : denied ? by.textContent ?? "" : "";
-    line.hidden = !track;
+    const who = track && ([track.artist, track.album].filter(Boolean).join(" · ") || (track.player === track.title ? "" : track.player));
+    put(by, trouble || (who ?? t(!on ? "w.media.offHint" : denied ? "w.media.deniedHint" : "w.media.idleHint")));
+    by.title = who ?? (denied ? by.textContent ?? "" : "");
+    row.hidden = progress.hidden = !track;
+    // A refused player has others beside it, when there are any.
+    faces.hidden = !track && !answer?.players;
+    if (answer) drawFaces(answer);
     ways.hidden = !!track;
     turnOn.hidden = hide.hidden = on;
     setup.hidden = !on;
@@ -107,24 +323,13 @@ export function buildMedia(openSettings: () => void, putAway: () => void): Card 
       else for (const img of [artwork, backdrop]) img.removeAttribute("src");
     }
     el.classList.toggle("has-art", !!art);
-    if (!track) return;
-    const { durationMs: whole } = track;
-    progress.hidden = !whole || track.positionMs === null;
-    if (whole) {
-      const at = Music.position(track);
-      fill.style.width = `${((at / whole) * 100).toFixed(2)}%`;
-      const said = `${clock(at)} / ${clock(whole)}`;
-      put(time, said);
-      bar.setAttribute("aria-valuemax", String(Math.round(whole / 1000)));
-      bar.setAttribute("aria-valuenow", String(Math.round(at / 1000)));
-      bar.setAttribute("aria-valuetext", said);
-      bar.classList.toggle("can-seek", track.canSeek);
-      bar.setAttribute("aria-disabled", String(!track.canSeek));
+    if (!track) {
+      choosing = false;
+      return;
     }
-    play.set(track.playing, t(track.playing ? "w.media.pause" : "w.media.play"));
-    back.disabled = !track.canPrevious;
-    play.el.disabled = !track.canToggle;
-    next.disabled = !track.canNext;
+    drawButtons(track);
+    drawTime(track);
   }
+  Agenda.load();
   return { el, draw, want: () => Music.want(true) };
 }

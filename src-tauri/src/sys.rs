@@ -421,7 +421,7 @@ fn exec_arg(program: &str) -> String {
 
 /// The `key=value` lines of a `.desktop` file's [Desktop Entry] group.
 #[cfg(any(target_os = "linux", test))]
-fn entry_lines(text: &str) -> impl Iterator<Item = (&str, &str)> {
+pub(crate) fn entry_lines(text: &str) -> impl Iterator<Item = (&str, &str)> {
     let mut group = "";
     text.lines().filter_map(move |line| {
         let line = line.trim();

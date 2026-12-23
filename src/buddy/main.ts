@@ -20,7 +20,9 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { GROUND, OwlEngine, nextFrame, prefersReducedMotion, type Activity, type OwlEmote, type OwlMood, type OwlNews } from "../baykus/owl";
 import { Stroke } from "../baykus/stroke";
+import { pointerIsBeside } from "../core/beside";
 import { Bridge, IS_TAURI, onEvent } from "../core/bridge";
+import { livelyOf, RESTS } from "../core/lively";
 import type { MascotTheme } from "../core/mascot-theme";
 import { Wardrobe } from "../core/outfit";
 import { tellScale, watchScale } from "../core/page-scale";
@@ -30,6 +32,7 @@ import { guardWebview } from "../core/webview";
 import { DANCE_MS, Spring } from "../core/anim";
 import { covers, outlineOf, rectsOf, type Outline } from "./outline";
 import { COMES, GOES, behind, ducking, glancing, rising, tuckFor } from "./scenes";
+import { FINE, Solid } from "./solid";
 
 /** How far the pointer must travel with the button down before it is a drag. */
 const DRAG_SLOP = 4;
@@ -219,6 +222,16 @@ function cut(now: number) {
   if (!same) void Bridge.buddyShape(rectsOf(next));
 }
 
+/** Which part of its window it fills: the mouse goes past the rest, to what lies below. */
+const solid = new Solid(WIDE, TALL, (parts) => void Bridge.windowParts(parts));
+
+/** `soon`: it is the last drawing for a while. */
+function fill(now: number, soon = false) {
+  // In a hand, on its way or changing its size it would be told of too late; without a compositor `cut` does it.
+  if (cuts || gone || waiting || carried || dragging || down || moving()) solid.whole();
+  else solid.look(now, canvas.getBoundingClientRect(), (small) => paint(small, FINE), soon);
+}
+
 // ── Coming, going, hiding ───────────────────────────────────────────────────
 
 /** Out of sight, with nothing to draw, until Rust says "buddy-come" (in a plain browser it is simply there). */
@@ -385,6 +398,8 @@ let hovered = false;
 let mouse: readonly [number, number] | null = null;
 let mouseMovedAt = -Infinity;
 let lookedAt = -Infinity;
+/** Somebody types: nothing hops about beside their words. */
+let typing = false;
 
 function planStroll() {
   strollAt = performance.now() + STROLL_MS[0] + Math.random() * STROLL_MS[1];
@@ -412,7 +427,7 @@ function wander(now: number) {
   planStroll();
   if (edge || scene) return;
   const near = mouse !== null && Math.hypot(mouse[0], mouse[1]) < MOUSE_NEAR;
-  if (roam === "still" || islandMood !== "idle" || carried || down || hovered || near || owl.playing || prefersReducedMotion()) return;
+  if (roam === "still" || islandMood !== "idle" || carried || down || hovered || near || typing || owl.playing || prefersReducedMotion()) return;
   void Bridge.buddyStroll().then((way) => {
     if (!way) return;
     if (carried || down || islandMood !== "idle") {
@@ -430,10 +445,12 @@ function follow(now: number) {
   if (!IS_TAURI || hovered || scene || prefersReducedMotion() || now - lookedAt < LOOK_EVERY_MS) return;
   lookedAt = now;
   void Bridge.buddyCursor().then((at) => {
+    typing = !!at?.[2];
+    owl.hushed = typing;
     if (!at || hovered) return;
     // On a stroll it is the mascot that moves.
     if (!stroll && mouse && Math.hypot(at[0] - mouse[0], at[1] - mouse[1]) > 0.02) mouseMovedAt = performance.now();
-    mouse = at;
+    mouse = [at[0], at[1]];
     const interested = performance.now() - mouseMovedAt < LOOK_FOR_MS;
     owl.lookX = interested ? Math.tanh(at[0] / 2.4) : 0;
     owl.lookY = interested ? Math.tanh(at[1] / 2.4) : 0;
@@ -569,6 +586,7 @@ function frame(now: number) {
   if ((owl.busy || moving()) && !document.hidden) hurry = nextFrame(frame, pause);
   else {
     running = false;
+    fill(now, true);
     if (!document.hidden) scheduleDoze();
   }
 }
@@ -578,21 +596,28 @@ function draw(now: number) {
   // Dragged to a display with another scale: that changes no CSS size and fires no resize.
   if (ratio !== ratioNow()) size();
   stand();
-  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-  ctx.clearRect(0, 0, WIDE, TALL);
   body = (BODY * zoom.value) / 100;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  paint(ctx, ratio);
+  cut(now);
+  fill(now);
+}
+
+/** The mascot where it stands, on a canvas with `fine` pixels to one of the page's. */
+function paint(on: CanvasRenderingContext2D, fine: number) {
+  on.setTransform(fine, 0, 0, fine, 0, 0);
   // Its feet on the floor, room above the head for badges.
   const height = body * (1 + OVERHANG_SHARE);
-  ctx.translate((WIDE - body) / 2, FLOOR - height / 2 - (GROUND * body) / 100 + below * 1.42 * body);
+  on.translate((WIDE - body) / 2, FLOOR - height / 2 - (GROUND * body) / 100 + below * 1.42 * body);
   if (Math.abs(tuck.value) > 0.002) {
     const outwards = edge === "left" || (!edge && tuckedAt === "left") ? -1 : 1;
     const { out, lean } = behind(tuck.value);
-    ctx.translate(outwards * out * body + body / 2, height);
-    ctx.rotate(-outwards * lean);
-    ctx.translate(-body / 2, -height);
+    on.translate(outwards * out * body + body / 2, height);
+    on.rotate(-outwards * lean);
+    on.translate(-body / 2, -height);
   }
-  owl.draw(ctx, body, height);
-  cut(now);
+  owl.draw(on, body, height);
 }
 
 // ── Pointer: look, poke, drag, open ─────────────────────────────────────────
@@ -639,7 +664,18 @@ function dragOver() {
   dropped();
 }
 
+/** The pointer is in the window, but beside the mascot: it is there for something else. */
+const isBeside = (e: MouseEvent) => !down && !carried && solid.isBeside(e.clientX, e.clientY);
+// First of all listeners: a press beside it that still came here is nobody's.
+for (const kind of ["pointerdown", "mousedown", "click", "dblclick", "contextmenu"] as const) {
+  canvas.addEventListener(kind, (e) => { if (isBeside(e)) e.stopImmediatePropagation(); }, true);
+}
+
 canvas.addEventListener("pointermove", (e) => {
+  if (isBeside(e)) {
+    if (hovered) lookAway();
+    return pointerIsBeside();
+  }
   if (!hovered) {
     owl.blink();
     if (click === "talk") void Bridge.talkSoon();
@@ -666,14 +702,15 @@ canvas.addEventListener("pointermove", (e) => {
   stir();
 });
 
-// The eyes come back to the front without waking a sleeping mascot.
-canvas.addEventListener("pointerleave", () => {
+/** The eyes come back to the front without waking a sleeping mascot. */
+function lookAway() {
   hovered = false;
   stroke.leave();
   owl.lookX = 0;
   owl.lookY = 0;
   wake();
-});
+}
+canvas.addEventListener("pointerleave", lookAway);
 
 function press(e: MouseEvent) {
   if (e.button !== 0) return;
@@ -826,6 +863,7 @@ function applySettings(s: Settings) {
     roam = s.buddyRoam;
     planStroll();
   }
+  owl.setRests(RESTS[livelyOf(s)]);
   if (s.buddyEdge !== edge) {
     if (edge) tuckedAt = edge;
     edge = s.buddyEdge;

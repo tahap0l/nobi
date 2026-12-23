@@ -57,12 +57,16 @@ const ASKED_FIRST = ["buddy", "onboarded", "updateNotify"];
 /** Commands that change a setting in Rust. */
 const COMMANDS = { setDnd: ["dnd", "dndUntil"], buddyAway: ["buddyAway"], setIslandCard: ["islandPage", "islandHidden", "islandMedia"], setFocusMinutes: ["focusMinutes"], setAssistantTarget: ["assistantTarget"] };
 
-/** The settings a file of src/settings/ changes: `x.dnd = on`, `x.rules.push(…)`, `api.setDnd(…)`. */
+/** One choice that makes several settings of itself: src/core/lively.ts. */
+const CHOICES = { beLively: ["buddyWhen", "buddyRoam"] };
+
+/** The settings a file of src/settings/ changes: `x.dnd = on`, `x.rules.push(…)`, `api.setDnd(…)`, `beLively(x, how)`. */
 function changes(text) {
   const found = new Set();
   for (const [, field] of text.matchAll(/\b\w+\.(\w+)(?:\.\w+|\[[^\]\n]*\])*\s*(?:=(?![=>])|\+=|\.(?:push|splice|unshift|sort|reverse)\()/g)) if (FIELDS.includes(field)) found.add(field);
   for (const [, field] of text.matchAll(/\bx\[(\w+)\]\s*=(?![=>])/g)) if (field === "field") for (const f of ["quietFrom", "quietTo"]) found.add(f);
   for (const [command, fields] of Object.entries(COMMANDS)) if (text.includes(`api.${command}(`)) fields.forEach((f) => found.add(f));
+  for (const [choice, fields] of Object.entries(CHOICES)) if (text.includes(`${choice}(x`)) fields.forEach((f) => found.add(f));
   return found;
 }
 

@@ -70,9 +70,9 @@ struct Place {
 /// Why it opens.
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct Wish {
-    /// "ask": the user wants something, `text` stands in the line. "file": they gave the mascot one, `text`
-    /// says which (`given`). Anything else is for the mascot to say ("timer", "note", …; `src/talk/says.ts`),
-    /// with what it is about in `text`.
+    /// "ask": the user wants something, `text` stands in the line; "today": what the day has. "file": they
+    /// gave the mascot one, `text` says which (`given`). Anything else is for the mascot to say ("timer",
+    /// "note", …; `src/talk/says.ts`), with what it is about in `text`.
     pub how: String,
     pub text: String,
     /// Where the user's hand is: at the island and not at the mascot, or the other way round. None: an open
@@ -84,7 +84,7 @@ pub struct Wish {
 impl Wish {
     /// It came by itself: it must not take the keyboard from whoever is typing.
     fn unasked(&self) -> bool {
-        self.how != "ask" && self.how != "file"
+        !matches!(self.how.as_str(), "ask" | "today" | "file")
     }
 }
 

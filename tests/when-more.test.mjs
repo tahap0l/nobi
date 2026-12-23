@@ -54,6 +54,11 @@ const LINES = {
     ["weekly on Tuesday 10:00 review", "2026-12-29 | 10:00 | week:2 | review"],
     ["release 1.2.13 notes", null],
     ["call Tom at 5 about the 3 houses", "2026-12-23 | 17:00 | - | call Tom about the 3 houses"],
+    ["every month on the 1st pay rent", "2027-01-01 | - | month | pay rent"],
+    ["the 1st of every month rent", "2027-01-01 | - | month | rent"],
+    ["on the 15th dentist", "2027-01-15 | - | - | dentist"],
+    ["every Monday 9 stand-up", "2026-12-28 | 09:00 | week:1 | stand-up"],
+    ["every year on 23 December 9:00 call Ada", "2027-12-23 | 09:00 | year | call Ada"],
   ],
   tr: [
     ["yarın 15'te bankayı ara", "2026-12-24 | 15:00 | - | bankayı ara"],
@@ -91,6 +96,10 @@ const LINES = {
     ["her pazartesi cuma toplantısını hazırla", "2026-12-28 | - | week:1 | cuma toplantısını hazırla"],
     ["3 günde bir çiçekleri sula", "2026-12-23 | - | day/3 | çiçekleri sula"],
     ["haftaya rapor", "2026-12-30 | - | - | rapor"],
+    ["her ayın 1'inde kira", "2027-01-01 | - | month | kira"],
+    ["ayın 25'inde fatura", "2026-12-25 | - | - | fatura"],
+    ["her ayın 15'i maaş", "2027-01-15 | - | month | maaş"],
+    ["her pazartesi 9 toplantı", "2026-12-28 | 09:00 | week:1 | toplantı"],
   ],
   de: [
     ["morgen um 15 Uhr Bank anrufen", "2026-12-24 | 15:00 | - | Bank anrufen"],
@@ -114,6 +123,7 @@ const LINES = {
     ["in 3 Tagen Mama anrufen", "2026-12-26 | - | - | Mama anrufen"],
     ["Freitag nächster Woche Zahnarzt", "2027-01-01 | - | - | Zahnarzt"],
     ["nächste Woche Freitag 11 Uhr Zahnarzt", "2027-01-01 | 11:00 | - | Zahnarzt"],
+    ["jeden Monat am 1. Miete", "2027-01-01 | - | month | Miete"],
   ],
   es: [
     ["mañana a las 15 llamar al banco", "2026-12-24 | 15:00 | - | llamar al banco"],
@@ -134,6 +144,7 @@ const LINES = {
     ["comprar 9 huevos", null],
     ["en 3 días llamar a mamá", "2026-12-26 | - | - | llamar a mamá"],
     ["el viernes de la próxima semana dentista", "2027-01-01 | - | - | dentista"],
+    ["el día 1 de cada mes alquiler", "2027-01-01 | - | month | alquiler"],
   ],
   fr: [
     ["demain à 15h appeler la banque", "2026-12-24 | 15:00 | - | appeler la banque"],
@@ -155,6 +166,7 @@ const LINES = {
     ["dans 3 jours appeler maman", "2026-12-26 | - | - | appeler maman"],
     ["8h du soir film", "2026-12-23 | 20:00 | - | film"],
     ["vendredi de la semaine prochaine 11h dentiste", "2027-01-01 | 11:00 | - | dentiste"],
+    ["le 1er de chaque mois loyer", "2027-01-01 | - | month | loyer"],
   ],
   id: [
     ["besok jam 3 sore telepon bank", "2026-12-24 | 15:00 | - | telepon bank"],
@@ -174,6 +186,7 @@ const LINES = {
     ["beli 9 telur", null],
     ["3 hari lagi telepon ibu", "2026-12-26 | - | - | telepon ibu"],
     ["Jumat minggu depan jam 11 dokter gigi", "2027-01-01 | 11:00 | - | dokter gigi"],
+    ["setiap bulan tanggal 1 bayar sewa", "2027-01-01 | - | month | bayar sewa"],
   ],
   it: [
     ["domani alle 15 chiamare la banca", "2026-12-24 | 15:00 | - | chiamare la banca"],
@@ -192,6 +205,7 @@ const LINES = {
     ["comprare 9 uova", null],
     ["tra 3 giorni chiamare mamma", "2026-12-26 | - | - | chiamare mamma"],
     ["venerdì della prossima settimana dentista", "2027-01-01 | - | - | dentista"],
+    ["ogni mese il 1 affitto", "2027-01-01 | - | month | affitto"],
   ],
   ja: [
     ["明日15時に銀行に電話", "2026-12-24 | 15:00 | - | 銀行に電話"],
@@ -212,6 +226,8 @@ const LINES = {
     ["夜8時 映画", "2026-12-23 | 20:00 | - | 映画"],
     ["来週 旅行の計画", "2026-12-30 | - | - | 旅行の計画"],
     ["あした15時 電話", "2026-12-24 | 15:00 | - | 電話"],
+    ["毎月1日 家賃", "2027-01-01 | - | month | 家賃"],
+    ["25日に歯医者", "2026-12-25 | - | - | 歯医者"],
   ],
   ko: [
     ["내일 오후 3시에 은행에 전화", "2026-12-24 | 15:00 | - | 은행에 전화"],
@@ -229,6 +245,8 @@ const LINES = {
     ["모레 8시 반 기차", "2026-12-25 | 08:30 | - | 기차"],
     ["계란 9개 사기", null],
     ["3일 후 엄마한테 전화", "2026-12-26 | - | - | 엄마한테 전화"],
+    ["매주 화요일마다 7시 요가", "2026-12-29 | 07:00 | week:2 | 요가"],
+    ["매월 1일 월세", "2027-01-01 | - | month | 월세"],
   ],
   nl: [
     ["morgen om 15 uur de bank bellen", "2026-12-24 | 15:00 | - | de bank bellen"],
@@ -247,6 +265,7 @@ const LINES = {
     ["9 eieren kopen", null],
     ["zo doen we dat", null],
     ["over 3 dagen mama bellen", "2026-12-26 | - | - | mama bellen"],
+    ["elke maand op de 1e huur", "2027-01-01 | - | month | huur"],
   ],
   pl: [
     ["jutro o 15 zadzwonić do banku", "2026-12-24 | 15:00 | - | zadzwonić do banku"],
@@ -265,6 +284,8 @@ const LINES = {
     ["kupić 9 jajek", null],
     ["za 3 dni zadzwonić do mamy", "2026-12-26 | - | - | zadzwonić do mamy"],
     ["w piątek w przyszłym tygodniu dentysta", "2027-01-01 | - | - | dentysta"],
+    ["w poniedziałki o 9 spotkanie", "2026-12-28 | 09:00 | week:1 | spotkanie"],
+    ["10-go każdego miesiąca czynsz", "2027-01-10 | - | month | czynsz"],
   ],
   "pt-BR": [
     ["amanhã às 15h ligar para o banco", "2026-12-24 | 15:00 | - | ligar para o banco"],
@@ -283,6 +304,8 @@ const LINES = {
     ["comprar 9 ovos", null],
     ["em 3 dias ligar para a mãe", "2026-12-26 | - | - | ligar para a mãe"],
     ["sexta da semana que vem dentista", "2027-01-01 | - | - | dentista"],
+    ["todo dia 10 aluguel", "2027-01-10 | - | month | aluguel"],
+    ["todo dia 22:00 trancar a porta", "2026-12-23 | 22:00 | day | trancar a porta"],
   ],
   ru: [
     ["завтра в 15 позвонить в банк", "2026-12-24 | 15:00 | - | позвонить в банк"],
@@ -302,6 +325,7 @@ const LINES = {
     ["купить 9 яиц", null],
     ["через 3 дня позвонить маме", "2026-12-26 | - | - | позвонить маме"],
     ["в пятницу на следующей неделе в 11 стоматолог", "2027-01-01 | 11:00 | - | стоматолог"],
+    ["1 числа каждого месяца аренда", "2027-01-01 | - | month | аренда"],
   ],
   uk: [
     ["завтра о 15 подзвонити в банк", "2026-12-24 | 15:00 | - | подзвонити в банк"],
@@ -319,6 +343,7 @@ const LINES = {
     ["купити 9 яєць", null],
     ["через 3 дні подзвонити мамі", "2026-12-26 | - | - | подзвонити мамі"],
     ["у п’ятницю наступного тижня стоматолог", "2027-01-01 | - | - | стоматолог"],
+    ["щомісяця 1 числа оренда", "2027-01-01 | - | month | оренда"],
   ],
   vi: [
     ["ngày mai 15h gọi ngân hàng", "2026-12-24 | 15:00 | - | gọi ngân hàng"],
@@ -336,6 +361,7 @@ const LINES = {
     ["thứ sáu tuần sau 11h nha sĩ", "2027-01-01 | 11:00 | - | nha sĩ"],
     ["mua 9 quả trứng", null],
     ["3 ngày nữa gọi mẹ", "2026-12-26 | - | - | gọi mẹ"],
+    ["ngày 1 hàng tháng trả tiền nhà", "2027-01-01 | - | month | trả tiền nhà"],
   ],
   "zh-Hans": [
     ["明天下午3点给银行打电话", "2026-12-24 | 15:00 | - | 给银行打电话"],
@@ -354,6 +380,7 @@ const LINES = {
     ["后天早上8点火车", "2026-12-25 | 08:00 | - | 火车"],
     ["买9个鸡蛋", null],
     ["3天后给妈妈打电话", "2026-12-26 | - | - | 给妈妈打电话"],
+    ["每月1号交房租", "2027-01-01 | - | month | 交房租"],
   ],
   "zh-Hant": [
     ["明天下午3點打電話給銀行", "2026-12-24 | 15:00 | - | 打電話給銀行"],
@@ -371,6 +398,7 @@ const LINES = {
     ["後天早上8點火車", "2026-12-25 | 08:00 | - | 火車"],
     ["買9個雞蛋", null],
     ["3天後打電話給媽媽", "2026-12-26 | - | - | 打電話給媽媽"],
+    ["25號看牙醫", "2026-12-25 | - | - | 看牙醫"],
   ],
 };
 
