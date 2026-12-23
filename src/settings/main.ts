@@ -151,7 +151,23 @@ function closeWindow() {
   if (api.mock) toast(t("shell.previewClose"), "info");
 }
 
+/** From this width down the navigation is its icons alone (settings.css): only there a name has to appear by itself. */
+const narrow = matchMedia("(max-width: 920px)");
+
+function nameNav() {
+  for (const { btn, label } of navButtons.values()) {
+    if (narrow.matches) {
+      btn.title = label.textContent ?? "";
+      btn.setAttribute("aria-label", btn.title);
+    } else {
+      btn.removeAttribute("title");
+      btn.removeAttribute("aria-label");
+    }
+  }
+}
+
 function buildShell() {
+  narrow.addEventListener("change", nameNav);
   for (const group of TAB_GROUPS) {
     for (const id of group) {
       const tab = TABS[id];
@@ -223,11 +239,8 @@ function paintShellTexts() {
   closeBtn.title = t("shell.closeTitle");
   closeBtn.setAttribute("aria-label", t("shell.closeAria"));
   closeText.textContent = t("common.close");
-  for (const [id, { btn, label }] of navButtons) {
-    const title = TABS[id].title();
-    label.textContent = title;
-    btn.title = title;
-  }
+  for (const [id, { label }] of navButtons) label.textContent = TABS[id].title();
+  nameNav();
   const tab = TABS[active];
   titleEl.textContent = tab.title();
   subEl.textContent = tab.subtitle();
