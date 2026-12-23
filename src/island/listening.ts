@@ -338,9 +338,10 @@ export class Listening {
       case "come":
         void Bridge.buddyDo("come");
         return this.say(label, t("vo.here"), "ok");
+      case "dance":
       case "trick":
-        this.answer(label, "", "ok", [], [], island.trick());
-        return void Bridge.buddyDo("trick");
+        this.answer(label, "", "ok", [], [], island.perform(command === "trick" ? "own" : "dance"));
+        return void Bridge.buddyDo(command);
       case "write": {
         const to = State.sessions.filter(canTell).sort(newest)[0];
         this.forget();

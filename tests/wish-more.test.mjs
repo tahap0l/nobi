@@ -218,10 +218,10 @@ const NO_WISH = {
 
 /** Its own commands, typed: the phrases are the voice commands' (`ears/phrases.json`). */
 const OWN = {
-  en: [["go away", "own hide"], ["Come here!", "own come"], ["where are you?", "own come"], ["dance", "own trick"], ["be quiet", "own quiet"], ["you can talk", "own sound"], ["who's waiting?", "own waiting"], ["settings", "own settings"], ["close", "own close"]],
-  tr: [["saklan", "own hide"], ["buraya gel", "own come"], ["Neredesin?", "own come"], ["bir numara yap", "own trick"], ["sus", "own quiet"], ["ayarlar", "own settings"], ["adayı aç", "own open"]],
+  en: [["go away", "own hide"], ["Come here!", "own come"], ["where are you?", "own come"], ["dance", "own dance"], ["do your trick", "own trick"], ["be quiet", "own quiet"], ["you can talk", "own sound"], ["who's waiting?", "own waiting"], ["settings", "own settings"], ["close", "own close"]],
+  tr: [["saklan", "own hide"], ["buraya gel", "own come"], ["Neredesin?", "own come"], ["dans et", "own dance"], ["numaranı yap", "own trick"], ["bir numara yap", "own trick"], ["sus", "own quiet"], ["ayarlar", "own settings"], ["adayı aç", "own open"]],
   de: [["versteck dich", "own hide"], ["Komm her", "own come"]],
-  ja: [["こっち来て", "own come"], ["踊って", "own trick"]],
+  ja: [["こっち来て", "own come"], ["踊って", "own dance"], ["芸を見せて", "own trick"]],
   "zh-Hans": [["过来", "own come"], ["躲起来", "own hide"]],
 };
 

@@ -457,13 +457,13 @@ pub fn to_the_corner(app: &AppHandle) {
 
 /// Something is asked of the mascot. The settings window: what its menu offers
 /// too, "edge", "home" or "nap". A voice command: "hide", until it is called,
-/// "come", which brings one that is there to the pointer, or its "trick".
+/// "come", which brings one that is there to the pointer, its "trick", or a "dance".
 #[tauri::command]
 pub fn buddy_do(app: AppHandle, what: String) {
     match what.as_str() {
         "hide" if stage().out => send_away(&app, "called"),
         "come" if !stage().out => call(&app),
-        "edge" | "home" | "nap" | "trick" | "come" => {
+        "edge" | "home" | "nap" | "trick" | "dance" | "come" => {
             let _ = app.emit_to(buddy::LABEL, "buddy-do", what);
         }
         _ => {}

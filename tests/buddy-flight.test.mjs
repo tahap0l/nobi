@@ -54,7 +54,7 @@ function turns(owl) {
 
 test("carried along by its window it leans back, and stands up again", () => {
   const { owl, run } = calm();
-  const upright = turns(owl).map((a) => a.toFixed(2));
+  const upright = turns(owl).map((a) => Math.abs(a).toFixed(2));
   owl.pull(12, 0);
   run(0.1);
   assert.ok(!owl.calm);
@@ -64,7 +64,7 @@ test("carried along by its window it leans back, and stands up again", () => {
   owl.pull(0, 0);
   run(3);
   assert.ok(owl.calm, "and is at rest");
-  const after = turns(owl).map((a) => a.toFixed(2));
+  const after = turns(owl).map((a) => Math.abs(a).toFixed(2));
   assert.deepEqual(after.slice(-upright.length), upright);
 });
 

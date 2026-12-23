@@ -43,6 +43,9 @@ export interface Moves {
   spin: number;
   /** The part only this one has (a flame, a flower, a cap), turned down or out of its place: −1–1. */
   own: number;
+  /** From foot to foot on the spot, 0–1, and which beat of the music it is on: a step to each. */
+  steps: number;
+  beat: number;
 }
 
 /** A sudden thing: it swings on by itself, whatever the trick does next. */
@@ -67,7 +70,7 @@ export interface Trick {
 }
 
 /** Up over [a, b], down over [c, d], eased. */
-function hump(t: number, a: number, b: number, c: number, d: number): number {
+export function hump(t: number, a: number, b: number, c: number, d: number): number {
   const x = seg(t, a, b) * (1 - seg(t, c, d));
   return x * x * (3 - 2 * x);
 }
@@ -117,7 +120,7 @@ function glint(s: Stage, x: number, y: number, r: number, color: string): void {
 }
 
 /** A quaver, its head at x, y. */
-function note(s: Stage, x: number, y: number, size: number, color: string): void {
+export function note(s: Stage, x: number, y: number, size: number, color: string): void {
   s.dot(x, y, 2.6 * size, 2 * size, color, -0.35);
   s.strokes(color, 1.3 * size, (c) => {
     c.moveTo(x + 2.3 * size, y - 0.6 * size);

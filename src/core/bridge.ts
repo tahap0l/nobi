@@ -889,9 +889,9 @@ export const Bridge = {
   /**
    * Has the desktop mascot do what its menu offers: go behind the "edge" of the
    * screen, come "home", take a "nap". And what it is told: "hide" (until it is
-   * called), "come", do a "trick".
+   * called), "come", do a "trick", "dance".
    */
-  buddyDo: (what: "edge" | "home" | "nap" | "hide" | "come" | "trick") => call<void>("buddy_do", { what }),
+  buddyDo: (what: "edge" | "home" | "nap" | "hide" | "come" | "trick" | "dance") => call<void>("buddy_do", { what }),
 
   /**
    * The player that is playing (or paused). Read only while the music card is

@@ -398,8 +398,9 @@ function own(what: Own, asked: string): void {
       void Bridge.buddyDo("come");
       turn(asked).append(say(t("vo.here"), "answer dim"));
       return;
+    case "dance":
     case "trick":
-      void Bridge.buddyDo("trick");
+      void Bridge.buddyDo(what);
       turn(asked);
       return;
     case "quiet":

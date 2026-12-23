@@ -371,6 +371,43 @@ test("a trick is dropped the moment something happens, and never starts in the m
   assert.ok(!engine.playing, "and none with reduced motion");
 });
 
+test("asked to dance, everybody does, each in their own time, on the beat and on the spot", () => {
+  const lengths = new Set();
+  for (const theme of THEMES) {
+    const { ctx, state } = paper();
+    const engine = new OwlEngine(3);
+    engine.reducedMotion = false;
+    engine.ambientIdle = false;
+    engine.setSkin(theme);
+    run(engine, 1.5);
+    // Whatever small thing it was doing can wait.
+    engine.play(0);
+    engine.triggerEmote("happy");
+    run(engine, 0.2);
+    const seconds = engine.perform("dance");
+    assert.ok(seconds >= 6 && seconds <= 8, `${theme}: ${seconds} s`);
+    lengths.add(seconds.toFixed(2));
+    run(engine, seconds - 0.1, () => {
+      engine.draw(ctx, 96, 163);
+      assert.equal(state.depth, 0, `${theme}: a save without its restore`);
+      assert.ok(Math.abs(ctx.globalAlpha - 1) < 1e-9, `${theme}: left faded`);
+    });
+    assert.ok(engine.playing && engine.brisk, theme);
+    run(engine, 0.3);
+    assert.ok(!engine.playing, `${theme} never stops`);
+  }
+  assert.ok(lengths.size > THEMES.length / 2, "few of them have the same music");
+  const engine = new OwlEngine(3);
+  engine.reducedMotion = false;
+  engine.setMood("approval");
+  run(engine, 1);
+  assert.equal(engine.perform("dance"), 0, "a request comes before a dance");
+  engine.setMood("idle");
+  engine.reducedMotion = true;
+  run(engine, 1);
+  assert.equal(engine.perform("dance"), 0, "and with reduced motion there is none");
+});
+
 test("left alone it finds something to do by itself, but only where it can be seen", () => {
   const plays = (size) => {
     const { ctx } = paper();

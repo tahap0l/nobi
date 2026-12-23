@@ -57,8 +57,8 @@ const AFTER_GREETING_MS = 5_000;
 const RELEASE_BLUR_MS = 400;
 /** Opened to show its mascot's size, the island folds again this long after the last change. */
 const SIZE_SHOWN_MS = 2_600;
-/** How long the mascot minds nothing else while it shows off: the longest trick, and a breath. */
-const PLAY_MS = 6_200;
+/** So long at least the island shows what the mascot was asked to do, even if that keeps still. */
+const SHOWS_MS = 2_600;
 /** Answered requests whose timeline line can still be corrected. */
 const ANSWERED_KEPT = 40;
 
@@ -1129,20 +1129,20 @@ export class Island {
     return this.wasInIsland;
   }
 
-  /** The mascot does the trick only its kind does. For how long it minds nothing else, in milliseconds. */
-  trick(): number {
+  /** The mascot does the trick only its kind does, or it dances. For how long it minds nothing else, in milliseconds. */
+  perform(what: "own" | "dance"): number {
     if (this.playTimer != null) window.clearTimeout(this.playTimer);
+    this.lastMood = "idle";
+    this.owl.setMood("idle");
+    const ms = Math.max(SHOWS_MS, 1000 * this.owl.perform(what) + 300);
     this.playTimer = window.setTimeout(() => {
       this.playTimer = null;
       this.dirty = true;
       this.ensureRunning();
-    }, PLAY_MS);
-    this.lastMood = "idle";
-    this.owl.setMood("idle");
-    this.owl.play("own");
+    }, ms);
     this.dirty = true;
     this.ensureRunning();
-    return PLAY_MS;
+    return ms;
   }
 
   /** A session's message box, with the keyboard in it; where the system can take dictation, it does. */

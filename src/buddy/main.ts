@@ -433,13 +433,15 @@ function halfway(there: boolean) {
   stir(true);
 }
 
-/** Chosen in its menu, or said to it: a nap (or the end of one), behind the edge, home, here, or its trick. The island needs its place: "aside". It hangs in the air: "fall". */
+/** Chosen in its menu, or said to it: a nap (or the end of one), behind the edge, home, here, its trick, or a dance. The island needs its place: "aside". It hangs in the air: "fall". */
 function told(what: string) {
-  if (what === "trick") {
+  if (what === "trick" || what === "dance") {
     halt();
     islandMood = "idle";
     stir(true);
-    owl.play("own");
+    const seconds = owl.perform(what === "trick" ? "own" : "dance");
+    // From behind the edge it comes out for it.
+    outUntil = Math.max(outUntil, performance.now() + 1000 * seconds);
     return;
   }
   if (what === "nap") {
