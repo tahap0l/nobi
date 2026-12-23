@@ -766,6 +766,8 @@ export const Bridge = {
   meForget: () => call<Known>("me_forget"),
   /** The island has found the words for what Rust has a moment for ("nudge"): `about` goes to the bubble. */
   nudgeSay: (reason: Nudge, about: string) => call<void>("nudge_say", { reason, about }),
+  /** An agent has been waiting for minutes: the processes above it, where it asks in its own window. Null: nobody waits any more. */
+  nudgeWaits: (chain: number[] | null) => call<void>("nudge_waits", { chain }),
   /** Whether the user has read it, or it ran out. */
   nudgeHeard: (reason: Nudge, read: boolean) => call<void>("nudge_heard", { reason, read }),
   /** "Not this again", or yes and no to the mornings. */

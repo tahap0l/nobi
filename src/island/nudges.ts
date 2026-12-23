@@ -32,9 +32,9 @@ function ahead(now: Date): FactRow[] {
   return [...events, ...notes].sort((a, b) => a.time.localeCompare(b.time));
 }
 
-/** The weather, where it is worth a word. */
+/** The weather, where it is worth a word. With its card put away it is nobody's business. */
 function weather(): string {
-  const now = Weather.now();
+  const now = State.settings.islandHidden.includes("weather") ? null : Weather.now();
   return now ? weatherSentence(now, true) : "";
 }
 
@@ -50,15 +50,30 @@ function ended(since: number): Facts | null {
   return news.length ? facts(news.map((s) => ({ time: "", text: s.name, is: t(`state.${s.state}`), bar: `--cal: ${s.accent}` }))) : null;
 }
 
-/** Who has been waiting the longest, unless the user has the island open before them. */
-function waiting(now: number): Facts | null {
-  if (State.mode === "expanded") return null;
-  const all = [
-    ...State.approvals.map((a) => ({ of: a.sessionId, since: a.receivedAt })),
-    ...State.sessions.filter((s) => s.state === "question" || s.state === "elsewhere").map((s) => ({ of: s.id, since: s.stateSince })),
-  ].sort((a, b) => a.since - b.since);
-  const session = all.length ? State.session(all[0].of)?.name : "";
-  return session ? facts([], { session, minutes: Math.max(1, Math.round((now - all[0].since) / 60_000)) }) : null;
+/** Who has been waiting for the user since when, the longest first. `chain`: its processes, where it asks in its own window. */
+function waiting(): { session: string; since: number; chain: number[] }[] {
+  return [
+    ...State.approvals.map((a) => ({ session: State.session(a.sessionId)?.name ?? "", since: a.receivedAt, chain: [] })),
+    ...State.sessions.filter((s) => s.state === "question" || s.state === "elsewhere").map((s) => ({ session: s.name, since: s.stateSince, chain: s.parents })),
+  ].filter(({ session }) => session).sort((a, b) => a.since - b.since);
+}
+
+/** So long before it is worth a word. */
+const WAITED_MS = 3 * 60_000;
+let told = false;
+/** Tells Rust when somebody has waited for so long, and when nobody does any more. */
+export function lookWhoWaits(now = Date.now()): void {
+  const [first] = waiting();
+  const waits = !!first && now - first.since >= WAITED_MS;
+  if (waits === told) return;
+  told = waits;
+  void Bridge.nudgeWaits(waits ? first.chain : null);
+}
+
+/** The longest, unless the user has the island open before them. */
+function whoWaits(now: number): Facts | null {
+  const [first] = State.mode === "expanded" ? [] : waiting();
+  return first ? facts([], { session: first.session, minutes: Math.max(1, Math.round((now - first.since) / 60_000)) }) : null;
 }
 
 /** What the bubble is to say; null: nothing. `since`: when the user went away. */
@@ -69,7 +84,7 @@ export function factsFor(reason: Nudge, since: number, now = new Date()): Facts 
     case "birthday": return (State.settings.saysMorning === "on" && day(now)) || facts([]);
     case "morning": return day(now);
     case "back": return ended(since);
-    case "waits": return waiting(now.getTime());
+    case "waits": return whoWaits(now.getTime());
     case "rain": {
       const says = weather();
       return says ? facts([], { weather: says }) : null;
@@ -80,6 +95,9 @@ export function factsFor(reason: Nudge, since: number, now = new Date()): Facts 
 /** Rust has found a moment for one of them. */
 export function hearNudges(): void {
   Me.load();
+  // Whoever waited when this page was loaded anew is looked at anew.
+  void Bridge.nudgeWaits(null);
+  window.setInterval(() => lookWhoWaits(), 30_000);
   void onEvent<{ reason: Nudge; since: number }>("nudge", ({ reason, since }) => {
     const said = factsFor(reason, since);
     if (said) void Bridge.nudgeSay(reason, JSON.stringify(said));

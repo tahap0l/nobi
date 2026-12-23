@@ -2241,6 +2241,7 @@ pub fn run() {
             me::me_tell,
             me::me_forget,
             nudge::nudge_say,
+            nudge::nudge_waits,
             nudge::nudge_heard,
             nudge::nudge_set,
             undo::undo_list,
@@ -2566,6 +2567,7 @@ mod tests {
             | "buddy_tell"
             | "hat_done"
             | "nudge_say"
+            | "nudge_waits"
             | "log_line"
             | "set_collapsed"
             | "set_island_rect"

@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter};
 
 use crate::settings::Settings;
-use crate::{hands, hold, island, log, me, presence, quiet, stroll, sys, talk};
+use crate::{focus, hands, hold, island, log, me, presence, quiet, stroll, sys, talk};
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 #[serde(rename_all = "lowercase")]
@@ -117,8 +117,6 @@ const WEEK: i64 = 7 * 24 * 3600;
 const ASKS: u8 = 2;
 /// Somebody who goes out is told so many minutes before; a look twice a minute doesn't miss it.
 const BEFORE: u32 = 30;
-/// An agent has waited for so long.
-const WAITED: Duration = Duration::from_secs(180);
 /// When the last input was is written down so often: a computer that is switched off tells nobody.
 const KEEPS: Duration = Duration::from_secs(600);
 
@@ -245,9 +243,22 @@ fn times_out(s: &Settings, weekday: u8) -> impl Iterator<Item = u32> + '_ {
         .filter_map(|time| quiet::minutes(&time.from))
 }
 
+/// An agent has been waiting for minutes: the processes from it up to its terminal, where it asks there.
+static WAITS: Mutex<Option<Vec<u32>>> = Mutex::new(None);
+
+fn waits() -> Option<Vec<u32>> {
+    WAITS.lock().unwrap_or_else(PoisonError::into_inner).clone()
+}
+
+/// The island says so, and when nobody does any more. It has spoken of it once then, whoever else comes to wait.
+#[tauri::command(async)]
+pub fn nudge_waits(chain: Option<Vec<u32>>) {
+    *WAITS.lock().unwrap_or_else(PoisonError::into_inner) = chain;
+}
+
 /// Twice a minute (`presence::tick`).
 pub fn tick(app: &AppHandle) {
-    /// It has spoken of what waits now.
+    /// It has taken note of what waits now.
     static TOLD: AtomicBool = AtomicBool::new(false);
     static KEPT: Mutex<Option<Instant>> = Mutex::new(None);
     let s = crate::current(app);
@@ -255,13 +266,12 @@ pub fn tick(app: &AppHandle) {
         return;
     }
     let is_party = me::has_birthday(&sys::local_time());
-    let waited = presence::waits_for();
-    let waits = waited.is_some_and(|waited| waited >= WAITED);
+    let waits = waits().is_some();
     let is_new = !TOLD.swap(waits, Ordering::SeqCst) && waits;
     let idle = hands::idle();
     let now = Now::here(idle.unwrap_or_default());
     let is_back = me::remembers_for_now(|memory| {
-        if waited.is_none() {
+        if !waits {
             memory.waiting.remove(&Reason::Waits);
         }
         // Where the system doesn't say who touches what, nobody can tell that somebody is back.
@@ -331,12 +341,13 @@ fn look_for_a_moment(app: &AppHandle) {
         || stroll::is_on()
         || hold::has_it()
         || quiet::reason(&s).is_some();
-    // Whoever has to answer something hears of nothing else.
-    let answers = presence::waits_for().is_some();
+    // Whoever has to answer something hears of nothing else, and nothing at all with its question before them.
+    let is_asked = presence::is_asked();
+    let is_seen = !busy && waits().is_some_and(|chain| focus::in_front(&chain));
     let next = me::remembers_for_now(|memory| {
         let all: Vec<Reason> = memory.waiting.keys().copied().collect();
         let mut speaks = all.into_iter().filter(|reason| {
-            let busy = busy || (answers && *reason != Reason::Waits);
+            let busy = busy || if *reason == Reason::Waits { is_seen } else { is_asked };
             memory.may_speak(&Now { busy, ..now }, *reason) == Verdict::Speak
         });
         let reason = speaks.next()?;

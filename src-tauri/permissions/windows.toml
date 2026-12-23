@@ -27,6 +27,7 @@ commands.allow = [
   "buddy_tell",
   "hat_done",
   "nudge_say",
+  "nudge_waits",
   "me_read",
   "buddy_menu",
   "quiet_state",
