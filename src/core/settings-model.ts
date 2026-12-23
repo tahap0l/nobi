@@ -53,7 +53,7 @@ export type Brake = (typeof BRAKE)[number];
 /** How far the desktop mascot may go on its own (stroll.rs ROAM). */
 export const BUDDY_ROAM = ["still", "near", "far"] as const;
 /** Who may answer what the mascot can't tell by itself: whoever is there, one of them, or nobody (mind.rs). */
-export const MINDS = ["auto", "claude", "codex", "ollama", "openai", "off"] as const;
+export const MINDS = ["auto", "chatgpt", "claude", "codex", "ollama", "openai", "off"] as const;
 export const MIND_THOUGHTS = ["quick", "balanced", "thorough"] as const;
 export const SEARCHES = ["google", "duckduckgo", "bing", "yandex", "ecosia", "startpage"] as const;
 
@@ -134,6 +134,10 @@ export interface Settings {
   // The mascot as an assistant
   /** Who answers what the mascot can't tell by itself (mind.rs MINDS). */
   mind: (typeof MINDS)[number];
+  /** Those the user has agreed to have asked, after reading where a question goes. Kept by Rust. */
+  mindTold: string[];
+  /** Which of ChatGPT's models answers; "": the one it lists first. */
+  chatgptModel: string;
   /** How much thought goes into it. */
   mindThought: (typeof MIND_THOUGHTS)[number];
   /** Where the web is searched (open.rs SEARCHES). */
@@ -298,6 +302,8 @@ export const DEFAULT_SETTINGS: Settings = {
   focusHush: true,
   islandMascotSize: 100,
   mind: "auto",
+  mindTold: [],
+  chatgptModel: "",
   mindThought: "balanced",
   search: "google",
   promptProvider: "ollama",

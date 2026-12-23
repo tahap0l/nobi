@@ -1,11 +1,11 @@
 //! Who answers what the mascot cannot tell by itself.
 //!
-//! First of all the user's own agent program, if it is on this computer: Claude Code, else Codex. It
-//! answers with the plan the user pays for already; Nobi sees no key and no login of it. It is asked one
-//! thing and is gone again. It gets no tool but the search of the web, and none of the user's hooks,
-//! servers, skills or instructions, and it stands in an empty folder: whatever it is told, it can neither
-//! read nor change anything here. Or Ollama on this computer, or OpenAI with the user's own key
-//! (`prompts.rs`), when that is what the user chose in Settings.
+//! First of all the user's ChatGPT account, once signed in (`chatgpt.rs`). Or, when the user would rather have
+//! that, an agent program on this computer: Claude Code or Codex. It answers with the plan the user pays for
+//! already; Nobi sees no key and no login of it. It is asked one thing and is gone again. It gets no tool but
+//! the search of the web, and none of the user's hooks, servers, skills or instructions, and it stands in an
+//! empty folder: whatever it is told, it can neither read nor change anything here. Or Ollama on this computer,
+//! or OpenAI with the user's own key (`prompts.rs`). Nobody is asked before the user has said yes to it.
 //!
 //! What the mascot is to do for the user comes back as words, too (`src/core/mind.ts`), and is done when
 //! the user presses it. Neither question nor answer is kept anywhere by Nobi.
@@ -51,29 +51,77 @@ const WHAT_YOU_ARE: &str =
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Who {
+    ChatGpt,
     Claude,
     Codex,
     Ollama,
     OpenAi,
 }
 
+impl Who {
+    fn name(self) -> &'static str {
+        match self {
+            Who::ChatGpt => "chatgpt",
+            Who::Claude => "claude",
+            Who::Codex => "codex",
+            Who::Ollama => "ollama",
+            Who::OpenAi => "openai",
+        }
+    }
+}
+
+/// What is on this computer to answer with.
+struct Here {
+    chatgpt: bool,
+    claude: bool,
+    codex: bool,
+}
+
+impl Here {
+    fn now() -> Self {
+        let has = |name| found::program(name).is_some();
+        Here { chatgpt: crate::chatgpt::signed_in(), claude: has("claude"), codex: has("codex") }
+    }
+}
+
+/// Whether it may be asked: what the user writes stays on this computer, or the user has read where it goes
+/// and agreed, here (`mind_agree`) or, for ChatGPT, by signing in. Until then nothing is sent.
+fn agreed(s: &Settings, here: &Here, who: Who) -> bool {
+    match who {
+        Who::ChatGpt => here.chatgpt,
+        Who::Ollama if !in_the_cloud(&s.ollama_model) => true,
+        _ => s.mind_told.iter().any(|told| told == who.name()),
+    }
+}
+
+/// Ollama runs some models on its own servers: "gpt-oss:120b-cloud", "kimi-k2:cloud".
+fn in_the_cloud(model: &str) -> bool {
+    model.rsplit(':').next().is_some_and(|tag| tag == "cloud" || tag.ends_with("-cloud"))
+}
+
 /// The values of the setting `mind`; "auto" takes whoever is there.
-pub const MINDS: [&str; 6] = ["auto", "claude", "codex", "ollama", "openai", "off"];
+pub const MINDS: [&str; 7] = ["auto", "chatgpt", "claude", "codex", "ollama", "openai", "off"];
 /// How much thought goes into an answer.
 pub const THOUGHTS: [&str; 3] = ["quick", "balanced", "thorough"];
 
-/// Who answers with these settings, among the programs `there` are. None: the user wants nobody asked.
-fn who(s: &Settings, there: impl Fn(&str) -> bool) -> Option<Who> {
+/// Who answers with these settings. None: the user wants nobody asked.
+///
+/// "auto" takes whoever the user has said yes to, ChatGPT first. Nobody yet: ChatGPT, which asks to sign in.
+fn who(s: &Settings, here: &Here) -> Option<Who> {
+    let can = [
+        (Who::ChatGpt, here.chatgpt),
+        (Who::Claude, here.claude),
+        (Who::Codex, here.codex),
+        (Who::OpenAi, s.prompt_provider == "openai"),
+    ];
     match s.mind.as_str() {
         "off" => None,
+        "chatgpt" => Some(Who::ChatGpt),
         "claude" => Some(Who::Claude),
         "codex" => Some(Who::Codex),
         "ollama" => Some(Who::Ollama),
         "openai" => Some(Who::OpenAi),
-        _ if there("claude") => Some(Who::Claude),
-        _ if there("codex") => Some(Who::Codex),
-        _ if s.prompt_provider == "openai" => Some(Who::OpenAi),
-        _ => Some(Who::Ollama),
+        _ => Some(can.into_iter().find(|(who, is)| *is && agreed(s, here, *who)).map_or(Who::ChatGpt, |(who, _)| who)),
     }
 }
 
@@ -85,6 +133,8 @@ struct News {
     text: String,
     /// "thinks", "searches", "done", "failed" or "stopped".
     state: &'static str,
+    /// What helps when it failed: "signin" or "usage" (`chatgpt::Trouble::help`), or "".
+    help: &'static str,
 }
 
 struct Asked {
@@ -386,10 +436,35 @@ fn sorry(who: Who, why: &str) -> String {
 
 // ── What the bubble asks for ─────────────────────────────────────────────────
 
-/// Who answers now, for the words beside the line. "" when nobody does.
+/// Who answers now, and whether the user has agreed to that.
+#[derive(Clone, Serialize)]
+pub struct Answers {
+    who: Who,
+    agreed: bool,
+    /// Whom the user can choose from the first time; empty once chosen in Settings.
+    choice: Vec<Who>,
+}
+
+/// Nothing when nobody is to be asked.
 #[tauri::command(async)]
-pub fn mind_who(app: AppHandle) -> Option<Who> {
-    who(&crate::current(&app), |name| found::program(name).is_some())
+pub fn mind_who(app: AppHandle) -> Option<Answers> {
+    let (s, here) = (crate::current(&app), Here::now());
+    let who = who(&s, &here)?;
+    let there = [(Who::ChatGpt, true), (Who::Claude, here.claude), (Who::Codex, here.codex)];
+    let choice = there.into_iter().filter(|(_, is)| *is && s.mind == "auto").map(|(who, _)| who).collect();
+    Some(Answers { who, agreed: agreed(&s, &here, who), choice })
+}
+
+/// The user has read where a question goes, and wants it asked.
+#[tauri::command(async)]
+pub fn mind_agree(app: AppHandle, who: String) {
+    if ["claude", "codex", "ollama", "openai"].contains(&who.as_str()) {
+        crate::presence::keep(&app, |s| {
+            if !s.mind_told.contains(&who) {
+                s.mind_told.push(who);
+            }
+        });
+    }
 }
 
 /// Asks. What is said comes as `mind` events with this `id`; the last one says how it ended.
@@ -405,21 +480,39 @@ pub fn ask(app: &AppHandle, id: String, question: Question) {
         stop(&before);
     }
     let tell = |text: &str, state: &'static str| {
-        let _ = app.emit_to(crate::talk::LABEL, "mind", News { id: id.clone(), text: text.into(), state });
+        let news = News { id: id.clone(), text: text.into(), state, help: "" };
+        let _ = app.emit_to(crate::talk::LABEL, "mind", news);
     };
+    let mut help = "";
     crate::talk::mascot(app, "thinks");
-    let s = crate::current(app);
-    let answer = match who(&s, |name| found::program(name).is_some()) {
+    let (s, here) = (crate::current(app), Here::now());
+    let answer = match who(&s, &here) {
         _ if question.text.len() > MOST_ASKED => {
             Err(pick("That is too much text at once.", "Bu, tek seferde fazla uzun.").into())
         }
-        None => Err(pick(
-            "Answers are switched off in Settings → Assistant.",
-            "Yanıtlar Ayarlar → Asistan'da kapalı.",
-        )
-        .into()),
+        None => {
+            Err(pick("Answers are switched off in Settings → Assistant.", "Yanıtlar Ayarlar → Asistan'da kapalı.")
+                .into())
+        }
+        Some(who) if !agreed(&s, &here, who) => {
+            Err(pick("You haven't agreed to ask anybody yet.", "Kimseye sorulmasına henüz izin vermedin.").into())
+        }
+        Some(Who::ChatGpt) => {
+            let mut last = Instant::now() - PACE;
+            let told = |text: &str, state| {
+                if state != "thinks" || last.elapsed() >= PACE {
+                    last = Instant::now();
+                    tell(text, state);
+                }
+            };
+            let answer = crate::chatgpt::answer(app, WHAT_YOU_ARE, question, &mine.stopped, MOST_SAID, told);
+            tauri::async_runtime::block_on(answer).map_err(|trouble| {
+                help = trouble.help();
+                trouble.words()
+            })
+        }
         Some(who @ (Who::Claude | Who::Codex)) => {
-            let name = if who == Who::Claude { "claude" } else { "codex" };
+            let name = who.name();
             match found::program(name) {
                 None => Err(say!("{name} isn't on this computer.", "{name} bu bilgisayarda yok.", name = name)),
                 Some(program) => {
@@ -451,7 +544,7 @@ pub fn ask(app: &AppHandle, id: String, question: Question) {
         Ok(text) => tell(&text, "done"),
         Err(why) => {
             log::line(format!("mind: no answer: {why}"));
-            tell(&why, "failed");
+            let _ = app.emit_to(crate::talk::LABEL, "mind", News { id: id.clone(), text: why, state: "failed", help });
         }
     }
 }
@@ -477,16 +570,53 @@ mod tests {
 
     #[test]
     fn whoever_is_there_answers_unless_the_user_chose() {
-        let pick = |mind: &str, provider: &str, there: &[&str]| {
-            let s = Settings { mind: mind.into(), prompt_provider: provider.into(), ..Settings::default() };
-            who(&s, |name| there.contains(&name))
+        let pick = |mind: &str, there: &[&str], told: &[&str]| {
+            let s = Settings {
+                mind: mind.into(),
+                prompt_provider: if there.contains(&"openai") { "openai".into() } else { "ollama".into() },
+                mind_told: told.iter().map(|who| who.to_string()).collect(),
+                ..Settings::default()
+            };
+            who(&s, &here(there))
         };
-        assert_eq!(pick("auto", "ollama", &["claude", "codex"]), Some(Who::Claude));
-        assert_eq!(pick("auto", "ollama", &["codex"]), Some(Who::Codex));
-        assert_eq!(pick("auto", "ollama", &[]), Some(Who::Ollama));
-        assert_eq!(pick("auto", "openai", &[]), Some(Who::OpenAi));
-        assert_eq!(pick("codex", "ollama", &["claude"]), Some(Who::Codex));
-        assert_eq!(pick("off", "ollama", &["claude"]), None);
+        assert_eq!(pick("auto", &["chatgpt", "claude", "codex"], &["claude"]), Some(Who::ChatGpt), "signed in");
+        assert_eq!(pick("auto", &["claude", "codex"], &["claude", "codex"]), Some(Who::Claude));
+        assert_eq!(pick("auto", &["claude", "codex"], &["codex"]), Some(Who::Codex), "the one with a yes");
+        assert_eq!(pick("auto", &["openai"], &["openai"]), Some(Who::OpenAi));
+        // Nobody has a yes yet, or the one with it is gone.
+        assert_eq!(pick("auto", &["claude", "codex"], &[]), Some(Who::ChatGpt));
+        assert_eq!(pick("auto", &[], &["claude"]), Some(Who::ChatGpt));
+        assert_eq!(pick("codex", &["chatgpt", "claude"], &[]), Some(Who::Codex));
+        assert_eq!(pick("off", &["chatgpt", "claude"], &["claude"]), None);
+    }
+
+    #[test]
+    fn nobody_out_there_is_asked_before_the_user_has_agreed() {
+        let with = |model: &str, told: &[&str]| Settings {
+            ollama_model: model.into(),
+            mind_told: told.iter().map(|who| who.to_string()).collect(),
+            ..Settings::default()
+        };
+        let (own, out) = ("llama3.2:3b", here(&["claude", "codex"]));
+        for who in [Who::Claude, Who::Codex, Who::OpenAi] {
+            assert!(!agreed(&with(own, &[]), &out, who), "{who:?}");
+            assert!(agreed(&with(own, &[who.name()]), &out, who), "{who:?}");
+        }
+        // A yes to one is none to another, and ChatGPT's is given by signing in.
+        assert!(!agreed(&with(own, &["claude"]), &out, Who::OpenAi));
+        assert!(!agreed(&with(own, &["chatgpt"]), &out, Who::ChatGpt));
+        assert!(agreed(&with(own, &[]), &here(&["chatgpt"]), Who::ChatGpt));
+        // Ollama on this computer needs none, but for a model that runs on its makers' servers.
+        assert!(agreed(&with(own, &[]), &out, Who::Ollama));
+        assert!(agreed(&with("", &[]), &out, Who::Ollama));
+        for model in ["gpt-oss:120b-cloud", "kimi-k2:cloud"] {
+            assert!(!agreed(&with(model, &[]), &out, Who::Ollama), "{model}");
+        }
+    }
+
+    fn here(there: &[&str]) -> Here {
+        let has = |name| there.contains(&name);
+        Here { chatgpt: has("chatgpt"), claude: has("claude"), codex: has("codex") }
     }
 
     #[test]

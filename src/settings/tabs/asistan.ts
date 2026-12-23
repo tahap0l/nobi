@@ -4,13 +4,14 @@ import { MIND_THOUGHTS, MINDS, SEARCHES, type Settings } from "../../core/settin
 import { t as islandText } from "../../i18n/island";
 import { ASSISTANT_TARGETS } from "../../ui/assistant-targets";
 import { h } from "../../ui/dom";
+import { chatgptCard, loadChatgpt } from "../chatgpt";
 import { t } from "../i18n";
 import { go, type Tab } from "../nav";
 import { settings, update } from "../store";
 import { button, card, row, segmented, select, toggle } from "../ui";
 
 /** Names that are the same in every language. */
-const NAMES: Partial<Record<Settings["mind"], string>> = { claude: "Claude Code", codex: "Codex", ollama: "Ollama", openai: "OpenAI" };
+const NAMES: Partial<Record<Settings["mind"], string>> = { chatgpt: "ChatGPT", claude: "Claude Code", codex: "Codex", ollama: "Ollama", openai: "OpenAI" };
 const SEARCH_NAMES: Record<Settings["search"], string> = {
   google: "Google", duckduckgo: "DuckDuckGo", bing: "Bing", yandex: "Yandex", ecosia: "Ecosia", startpage: "Startpage",
 };
@@ -20,6 +21,7 @@ function render(): HTMLElement {
   return h(
     "div",
     { class: "tab-body" },
+    chatgptCard(),
     card(
       { title: t("asst.mascot"), icon: "assistant", desc: t("asst.mascotDesc") },
       row(
@@ -89,4 +91,5 @@ export const asistanTab: Tab = {
   subtitle: () => t("asst.subtitle"),
   icon: "assistant",
   render,
+  onShow: () => void loadChatgpt(),
 };

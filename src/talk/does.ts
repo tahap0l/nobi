@@ -2,7 +2,7 @@
 // things come in: it never throws, and says so when something didn't work.
 
 import { Agenda, addDays, dayKey, parseDay } from "../core/agenda";
-import { Bridge, IS_TAURI, type AgendaItem, type Mind } from "../core/bridge";
+import { Bridge, IS_TAURI, type AgendaItem } from "../core/bridge";
 import { cityName } from "../core/island-widgets";
 import type { Act } from "../core/mind";
 import { Weather } from "../core/readings";
@@ -19,10 +19,8 @@ import { weatherIcon, weatherLabel } from "../ui/weather-icon";
 import { degrees } from "../core/weather-words";
 import { ICONS } from "./icons";
 
-const MIND_NAMES: Record<Mind, string> = { claude: "Claude", codex: "Codex", ollama: "Ollama", openai: "OpenAI" };
-
 /** One line for a wish, as it stands before Enter does it. */
-export function offerOf(wish: Wish, mind: Mind | null): { icon: string; text: string } {
+export function offerOf(wish: Wish): { icon: string; text: string } {
   switch (wish.do) {
     case "sum": return { icon: ICONS.sum, text: `${wish.worked.text}` };
     case "timer": return { icon: ICONS.timer, text: wish.text ? k("k.do.timerFor", { time: spanName(wish.ms), text: wish.text }) : k("k.do.timer", { time: spanName(wish.ms) }) };
@@ -38,7 +36,7 @@ export function offerOf(wish: Wish, mind: Mind | null): { icon: string; text: st
     case "look": return { icon: ICONS.look, text: k("k.do.look") };
     case "site": return { icon: ICONS.site, text: k("k.do.site", { url: wish.url.replace(/^https?:\/\//, "") }) };
     case "open": return { icon: ICONS.go, text: k("k.do.open", { name: wish.name }) };
-    case "ask": return { icon: ICONS.ask, text: mind ? k("k.do.ask", { who: MIND_NAMES[mind] }) : k("k.do.askNobody") };
+    case "ask": return { icon: ICONS.ask, text: k("k.do.ask") };
     case "search": return { icon: ICONS.search, text: k("k.do.search") };
   }
 }

@@ -381,7 +381,25 @@ export interface IslandMedia {
 export type MediaAction = "previous" | "toggle" | "next" | "seek";
 
 /** Who can answer (mind.rs `Who`). */
-export type Mind = "claude" | "codex" | "ollama" | "openai";
+export type Mind = "chatgpt" | "claude" | "codex" | "ollama" | "openai";
+
+/** Who answers now (mind.rs `Answers`). */
+export interface Answerer {
+  who: Mind;
+  /** The user has read where a question goes, and said yes. */
+  agreed: boolean;
+  /** Whom the user can choose from the first time; empty once chosen in Settings. */
+  choice: Mind[];
+}
+
+/** The user's ChatGPT account (chatgpt.rs `Account`). */
+export interface ChatGptAccount {
+  on: boolean;
+  /** Whose it is, or was. */
+  email: string;
+  /** The user is at OpenAI's page in the browser. */
+  signing: boolean;
+}
 
 /** What is known of an answer (mind.rs `News`). */
 export interface MindNews {
@@ -389,6 +407,8 @@ export interface MindNews {
   /** The answer so far; why there is none when it failed. */
   text: string;
   state: "thinks" | "searches" | "done" | "failed" | "stopped";
+  /** What helps when it failed: to sign in to ChatGPT, or to see to its limits. */
+  help: "" | "signin" | "usage";
 }
 
 /** A place on the map, with what tells it from another of the same name (widgets.rs `Found`). */
@@ -586,8 +606,10 @@ export const Bridge = {
   talkClose: () => call<void>("talk_close"),
   /** It only said something, and the user wants to answer: now it needs the keyboard. */
   talkType: () => call<void>("talk_type"),
-  /** Who answers what the mascot can't tell by itself; null: nobody. */
-  mindWho: () => call<Mind>("mind_who"),
+  /** Who answers what the mascot can't tell by itself, and whether the user has agreed to that; null: nobody. */
+  mindWho: () => call<Answerer>("mind_who"),
+  /** The user has read where a question goes, and wants it asked. */
+  mindAgree: (who: Mind) => call<void>("mind_agree", { who }),
   /** Asks. The answer comes as `mind` events with this id (`MindNews`). `web`: it may look things up; never beside the user's own text. */
   mindAsk: (id: string, text: string, web: boolean) => call<void>("mind_ask", { id, text, web }),
   mindStop: (id: string) => call<void>("mind_stop", { id }),
@@ -599,6 +621,19 @@ export const Bridge = {
   timers: () => call<Timer[]>("timers"),
   timerSet: (text: string, ms: number) => callOrThrow<Timer[]>("timer_set", { text, ms }),
   timerStop: (id: string) => call<Timer[]>("timer_stop", { id }),
+  // ── The user's ChatGPT account (src-tauri/src/chatgpt.rs) ─────────────────
+  chatgptAccount: () => call<ChatGptAccount>("chatgpt_account"),
+  /**
+   * Opens OpenAI's page in the browser and ends when the user is back. Rejects with words for the
+   * user, or with "" when it was called off. `another`: not the account Nobi knows.
+   */
+  chatgptSignIn: (another: boolean) => callOrThrow<ChatGptAccount>("chatgpt_sign_in", { another }),
+  chatgptCancel: () => call<void>("chatgpt_cancel"),
+  chatgptSignOut: () => call<ChatGptAccount>("chatgpt_sign_out"),
+  /** Those the account may choose from, in OpenAI's order. */
+  chatgptModels: () => callOrThrow<{ slug: string; name: string }[]>("chatgpt_models"),
+  /** OpenAI's page for what Nobi has used of the plan, and how much it may. */
+  chatgptUsage: () => call<boolean>("chatgpt_usage"),
   // ── Assistant ─────────────────────────────────────────────────────────────
   /**
    * Opens an AI app with the prompt; `prefilled` says it went in the address,
