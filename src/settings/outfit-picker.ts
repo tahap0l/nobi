@@ -10,8 +10,10 @@ import { t } from "./i18n";
 import { settings, update } from "./store";
 
 const PORTRAIT = 52;
-/** How wide the whole mascot is in it: it goes on below the edge. */
-const BODY = 60;
+/** How wide the whole mascot is in it, and where its lower edge would be, as `OwlEngine.draw` has it: it goes on
+ *  below the portrait, but the bow some have at their neck has to be seen as well as the tallest hat. */
+const BODY = 52;
+const LOW = 75;
 /** A calendar page: what the season asks for. */
 const SEASON = "M4 6.5h16v13H4zM4 10.5h16M8 4v4M16 4v4";
 
@@ -30,7 +32,7 @@ function portrait(theme: MascotTheme, outfit: Outfit | null): HTMLCanvasElement 
     ctx.clearRect(0, 0, PORTRAIT, PORTRAIT);
     // Down to the chest: a head by itself wears nothing, and the feet are the same in every one.
     ctx.translate(PORTRAIT / 2 - BODY / 2, 0);
-    engine.draw(ctx, BODY, 1.36 * BODY);
+    engine.draw(ctx, BODY, LOW);
   });
   return canvas;
 }
