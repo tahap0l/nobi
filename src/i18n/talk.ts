@@ -45,6 +45,10 @@ const tr = {
   "k.do.weather": "Hava durumu",
   "k.do.weatherOn": "{day}: hava durumu",
   "k.do.song": "Ne çalıyor",
+  "k.do.slow": "Bilgisayarı yavaşlatan ne",
+  "k.do.room": "Diskte kalan yer",
+  "k.do.battery": "Pil durumu",
+  "k.do.network": "Hangi ağdayım",
   "k.do.look": "Ekranıma bak",
   "k.do.site": "{url} adresini aç",
   "k.do.open": "{name} uygulamasını aç",
@@ -102,6 +106,18 @@ const tr = {
   "k.locked": "Ekranı kilitledim.",
   "k.awake.over": "Artık uyuyabilir.",
   "k.act.none": "Bu bilgisayarda bunu yapamıyorum.",
+
+  // The computer itself.
+  "k.room.free": "Diskinde {size} boş yer var, toplam {total}.",
+  "k.room.other": "{name}: {size} boş",
+  "k.room.fullIn": "Böyle giderse {n} günde dolar.",
+  "k.room.fullIn#one": "Böyle giderse {n} günde dolar.",
+  "k.battery.none": "Bu bilgisayarın pili yok.",
+  "k.net.wifi": "“{name}” ağındasın.",
+  "k.net.nameless": "Wi-Fi'dasın, ama sistem ağın adını söylemiyor.",
+  "k.net.cable": "Kabloyla bağlısın.",
+  "k.net.some": "Bağlısın, ama ağın adını öğrenemedim.",
+  "k.net.none": "Şu an bir ağa bağlı değilsin.",
 
   // What the user gives the mascot (src/talk/given.ts), and what money is worth.
   "k.plus": "Ekle",
@@ -224,6 +240,10 @@ const en: { [K in keyof typeof tr]: string } = {
   "k.do.weather": "The weather",
   "k.do.weatherOn": "The weather: {day}",
   "k.do.song": "What's playing",
+  "k.do.slow": "What slows the computer down",
+  "k.do.room": "Room on the disk",
+  "k.do.battery": "The battery",
+  "k.do.network": "Which network I'm on",
   "k.do.look": "Look at my screen",
   "k.do.site": "Open {url}",
   "k.do.open": "Open {name}",
@@ -279,6 +299,18 @@ const en: { [K in keyof typeof tr]: string } = {
   "k.locked": "I locked the screen.",
   "k.awake.over": "It may sleep again.",
   "k.act.none": "This computer doesn't let me do that.",
+
+  // The computer itself.
+  "k.room.free": "{size} free on your disk, of {total}.",
+  "k.room.other": "{name}: {size} free",
+  "k.room.fullIn": "Going on like this, it is full in {n} days.",
+  "k.room.fullIn#one": "Going on like this, it is full in {n} day.",
+  "k.battery.none": "This computer has no battery.",
+  "k.net.wifi": "You're on “{name}”.",
+  "k.net.nameless": "You're on Wi-Fi, but the system doesn't tell me its name.",
+  "k.net.cable": "You're on a cable.",
+  "k.net.some": "You're connected, but I couldn't find out the network's name.",
+  "k.net.none": "You aren't on any network just now.",
 
   // What the user gives the mascot, and what money is worth.
   "k.plus": "Add",

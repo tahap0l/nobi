@@ -11,6 +11,7 @@ import "../tones.css";
 import "../ui/plan.css";
 import "../ui/weather-icon.css";
 import "../ui/weather.css";
+import "../ui/system.css";
 import "./talk.css";
 import "./song.css";
 import "./live.css";
@@ -637,6 +638,7 @@ async function main(): Promise<void> {
     if (import.meta.env.DEV) {
       if (asks.has("full") && !asks.has("weather")) asks.set("weather", "3");
       (await import("../demo-controls")).pretendControls(asks);
+      (await import("../demo-machine")).pretendMachine(asks);
       (await import("../demo-media")).fakePlayers(Bridge, asks.get("media") ?? (asks.has("full") ? "1" : "none"));
       (await import("../demo-weather")).pretendWeather(asks);
     }

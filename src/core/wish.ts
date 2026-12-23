@@ -9,6 +9,7 @@
 import PHRASES from "../../ears/phrases.json";
 import type { Lang } from "../i18n/core";
 import { asksSomething, isForOneself, isWork } from "./asked";
+import { COMPUTER_ASKS, COMPUTER_WORDS, type ComputerAsk } from "./computer-words";
 import { workOut, type Worked } from "./sum";
 import { dense, fold, readWhen, type When } from "./when";
 import { WISH_WORDS, type WishWords } from "./wish-words";
@@ -38,6 +39,8 @@ export type Wish =
   | { do: "day"; date: string | null }
   | { do: "weather"; date: string | null }
   | { do: "song" }
+  /** Why the computer is slow, and what it has left. */
+  | { do: "computer"; what: ComputerAsk }
   /** `ms`: awake for so long. */
   | { do: "deed"; deed: Deed; ms?: number }
   /** To so many percent. */
@@ -144,6 +147,25 @@ function besides(text: string, phrase: string, lang: Lang): string | null {
   return `${before} ${after.slice(end.length)}`.trim();
 }
 
+/** What the line asks about the computer itself, when it says nothing else (computer-words.ts). */
+function aboutComputer(line: string, folded: string, lang: Lang): ComputerAsk | undefined {
+  const words = COMPUTER_WORDS[lang];
+  if (!words) return undefined;
+  const beside = words.beside.split("|").map((word) => fold(word, lang));
+  /** Nothing but what may stand beside it. */
+  const bare = (rest: string | null) =>
+    rest != null && fold(rest, lang).split(/\s+/).filter(Boolean).every((word) => beside.some((may) => word.startsWith(may) && besides(word, may, lang) === ""));
+  /** The line, and without what stands behind it: "… so slow today", "… so slow right now". */
+  const lines = [line];
+  for (let at = line.lastIndexOf(" "); at > 0 && lines.length < 5 && bare(line.slice(at)); at = line.lastIndexOf(" ", at - 1)) lines.push(line.slice(0, at));
+  const says = (phrase: string) => {
+    const [before, after] = phrase.split("…");
+    if (after == null) return bare(besides(folded, fold(phrase, lang), lang));
+    return lines.some((line) => bare(inside(line, [{ before: fold(before, lang), after: fold(after, lang) }], lang)));
+  };
+  return COMPUTER_ASKS.find((what) => words[what].split("|").some(says));
+}
+
 /** Everything `raw` may ask for, what it most likely means first. Never empty for a line with something in it. */
 export function understand(raw: string, now: Date, lang: Lang): Wish[] {
   const line = raw.replace(/\s+/g, " ").trim().replace(SIGNS, "");
@@ -178,6 +200,8 @@ function byWords(raw: string, line: string, now: Date, lang: Lang): Wish[] | nul
   }
   const command = own.get(folded);
   if (command) return [{ do: "own", ...command }];
+  const computer = aboutComputer(plain, folded, lang);
+  if (computer) return [{ do: "computer", what: computer }];
 
   const when = readWhen(plain, now, lang);
   // "Stay awake for two hours": the words of a deed, and how long.
