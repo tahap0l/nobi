@@ -1,6 +1,7 @@
 // Ada: where the island lives, how large it is and how it behaves.
 
 import { ISLAND_IDLE, ISLAND_SIZE, type Settings } from "../../core/settings-model";
+import { getPlatform } from "../../i18n/core";
 import { h } from "../../ui/dom";
 import { api } from "../api";
 import { t } from "../i18n";
@@ -152,6 +153,9 @@ function render(): HTMLElement {
           ends: true,
         }),
       ),
+      getPlatform() === "linux"
+        ? null
+        : row(t("ada.notShared"), t("ada.notSharedHint"), toggle(s.notShared, (v) => update((x) => (x.notShared = v)), { label: t("ada.notShared"), fk: "notShared" })),
       ifChanged("assistantUseApps", () =>
         row(
           t("genel.assistant.apps"),

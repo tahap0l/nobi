@@ -161,6 +161,10 @@ pub fn guard(_: &WebviewWindow) {}
 /// macOS: Tauri asks what to do when a page's process ended.
 #[cfg(target_os = "macos")]
 pub fn on_macos(webview: &tauri::Webview) {
+    // The window to watch in got its page from Nobi, and there is nothing to load again.
+    if webview.label() == crate::cinema::LABEL {
+        return crate::cinema::close(webview.app_handle());
+    }
     gone(webview.app_handle(), webview.label(), "web content process");
 }
 

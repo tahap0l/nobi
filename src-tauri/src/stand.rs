@@ -15,13 +15,16 @@
 
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Mutex, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, WebviewWindow};
 
-use crate::buddy::{self, size_for, Area, Pair, GROUND, LABEL};
+use crate::buddy::{self, size_for, Area, Pair, BODY, GROUND, LABEL, W};
+use crate::desk::Rect;
 use crate::later::Later;
+use crate::ledge::Body;
+use crate::presence::Display;
 use crate::settings::BUDDY_SIZE;
 
 /// The window has room for the biggest mascot until its size has been left alone for this long.
@@ -219,7 +222,7 @@ pub fn put(app: &AppHandle, corner: Pair, percent: u32, edge: &str) {
     };
     on_main(app, move |app, win| {
         if let Some((screen, k)) = buddy::screen_at(app, corner, percent) {
-            set(app, win, Stand::at(corner, percent, side, screen, k), false);
+            set(app, win, Stand::at(corner, percent, side, screen.work, k), false);
         }
     });
 }
@@ -232,6 +235,78 @@ pub fn step(win: &WebviewWindow, corner: Pair) {
         *now = Stand::at(corner, now.percent, 0, now.screen, now.k);
     }
     let _ = win.set_position(buddy::position(corner));
+}
+
+/// A step along with the window it sits on: its feet go to `foot`, or as near to it as the screen goes.
+/// Answers with where they are.
+pub fn ride(app: &AppHandle, win: &WebviewWindow, foot: Pair) -> Option<Pair> {
+    let now = now()?;
+    let (a, half) = (now.screen, BODY / W * size(now.percent, now.k).0 / 2.0);
+    let near = |x: f64| (x, within(foot.1, a.y + ground(now.percent, now.k), a.y + a.h));
+    let x = within(foot.0, a.x + half, a.x + a.w - half);
+    if x != foot.0 {
+        // Beyond the side of this display another one may go on, with a scale of its own.
+        let (over_x, over_y) = (foot.0 + half * (foot.0 - x).signum(), foot.1 - 1.0);
+        let holds = |a: &Area| over_x >= a.x && over_x < a.x + a.w && over_y >= a.y && over_y < a.y + a.h;
+        if buddy::displays(app).iter().any(|display| holds(&display.whole)) {
+            let (screen, k) = buddy::screen_at(app, corner_over(foot, now.percent, now.k), now.percent)?;
+            if screen.work != now.screen {
+                put(app, corner_over(foot, now.percent, k), now.percent, "");
+                return Some(foot);
+            }
+            step(win, corner_over(near(foot.0), now.percent, now.k));
+            return Some(near(foot.0));
+        }
+    }
+    step(win, corner_over(near(x), now.percent, now.k));
+    Some(near(x))
+}
+
+/// The top-left of a window that fits a mascot of `percent` with its feet at `foot`.
+fn corner_over(foot: Pair, percent: u32, k: f64) -> Pair {
+    ((foot.0 - size(percent, k).0 / 2.0).round(), (foot.1 - ground(percent, k)).round())
+}
+
+/// The middle of its feet, and how large it is from there, without the room its window has round it.
+pub fn body() -> Option<(Pair, Body)> {
+    now().map(|now| {
+        (now.stands(), Body { wide: BODY / W * size(now.percent, now.k).0, tall: ground(now.percent, now.k) })
+    })
+}
+
+/// The top-left of a window that fits it, with its feet at `foot`; and the other way round.
+pub fn over(foot: Pair) -> Option<Pair> {
+    now().map(|now| corner_over(foot, now.percent, now.k))
+}
+
+pub fn foot(corner: Pair) -> Option<Pair> {
+    now().map(|now| (corner.0 + size(now.percent, now.k).0 / 2.0, corner.1 + ground(now.percent, now.k)))
+}
+
+/// What a logical pixel is long where it stands.
+pub fn scale() -> f64 {
+    now().map_or(1.0, |now| now.k)
+}
+
+/// So far its toes hang over the edge it stands on, in its own widths.
+const TOES: f64 = 0.055;
+
+/// The room there is for somebody of its size with their feet at `foot`: that display without its taskbar.
+/// Where there is none the floor is a little higher, or the edge of the screen would cut off the toes.
+pub fn room(app: &AppHandle, foot: Pair) -> Option<Rect> {
+    let now = now()?;
+    let (Display { work, whole }, k) = buddy::screen_at(app, corner_over(foot, now.percent, now.k), now.percent)?;
+    let is_bare = work.y + work.h > whole.y + whole.h - 1.0;
+    let toes = if is_bare { (TOES * BODY * f64::from(now.percent) / 100.0 * k).round() } else { 0.0 };
+    Some((work.x, work.y, work.w, work.h - toes))
+}
+
+/// A hand has carried it: it stands where the system has it now. On the main thread.
+pub fn taken(app: &AppHandle) -> bool {
+    let (Some(win), Some((at, _)), Some(now)) = (buddy::window(app), reported(app), now()) else { return false };
+    let Some((screen, k)) = buddy::screen_at(app, at, now.percent) else { return false };
+    set(app, &win, Stand::at(at, now.percent, 0, screen.work, k), false);
+    true
 }
 
 /// The mascot itself, whatever room its window has just now: the top-left and
@@ -266,6 +341,36 @@ pub fn fit(app: &AppHandle) {
     });
 }
 
+/// When it was shown last. As a window comes up, and only then, some window managers put one that reaches over
+/// the edge of the screen back onto it; and one that stands on the floor ends below its feet.
+static SHOWN: Mutex<Option<Instant>> = Mutex::new(None);
+const COMES_UP: Duration = Duration::from_secs(3);
+static UP: Later = Later::new("mascot-up", Duration::from_millis(120), put_back);
+
+/// Its window has just been shown.
+pub fn shown(app: &AppHandle) {
+    *SHOWN.lock().unwrap_or_else(PoisonError::into_inner) = Some(Instant::now());
+    UP.poke(app);
+}
+
+fn comes_up() -> bool {
+    SHOWN.lock().unwrap_or_else(PoisonError::into_inner).is_some_and(|at| at.elapsed() < COMES_UP)
+}
+
+/// To where it was put, if it isn't there.
+fn put_back(app: &AppHandle) {
+    on_main(app, |_, win| {
+        if crate::stroll::is_on() || crate::hold::has_it() {
+            return;
+        }
+        if let (Some(now), Some(at)) = (now(), buddy::reported(win)) {
+            if !close(at, now.corner) {
+                let _ = win.set_position(buddy::position(now.corner));
+            }
+        }
+    });
+}
+
 /// The system reported a move, or a new size.
 pub fn moved(app: &AppHandle) {
     FOUND.poke(app);
@@ -285,7 +390,7 @@ fn found(app: &AppHandle) {
     /// How often it was asked again to be as big as it should.
     static AGAIN: AtomicU32 = AtomicU32::new(0);
     on_main(app, |app, win| {
-        if crate::stroll::is_on() || !crate::presence::is_out() {
+        if crate::stroll::is_on() || !crate::presence::is_out() || crate::hold::has_it() {
             return;
         }
         let (Some(now), Some(at)) = (now(), buddy::reported(win)) else { return };
@@ -301,8 +406,12 @@ fn found(app: &AppHandle) {
         if now.room != now.percent || close(at, now.corner) {
             return;
         }
+        if comes_up() {
+            return put_back(app);
+        }
         // Taken there past the page, by the window manager (a key held and any
         // part of a window dragged): it stands in the open there.
+        crate::perch::rise();
         let there = Stand::at(at, now.percent, 0, now.screen, now.k);
         *NOW.lock().unwrap_or_else(PoisonError::into_inner) = Some(there);
         crate::presence::lives_at(app, at, "");

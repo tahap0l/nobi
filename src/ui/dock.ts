@@ -71,7 +71,7 @@ export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: H
   const larges: Partial<Record<CardName, Card>> = {};
   const make: Record<CardName, () => Card> = {
     media: () => buildMedia(() => hooks.openSettings("kartlar/card:media"), () => putAway("media")),
-    day: buildDay,
+    day: () => buildDay(() => hooks.openSettings("kartlar/cal:add")),
     weather: () => buildWeather(() => hooks.openSettings("kartlar/islandWeatherCity"), () => putAway("weather")),
     focus: buildFocus,
     system: () => buildSystem(hooks.showSession),
@@ -103,7 +103,7 @@ export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: H
   let large = false;
   /** Closed by hand where a card would otherwise always show. */
   let closed = false;
-  /** The island was opened while a reminder waited: that is what whoever opened it finds, till it is folded or another card is pressed. */
+  /** The island was opened while a reminder was news: that is what whoever opened it finds, till it is folded or another card is pressed. */
   let called = false;
   let wasShown = false;
   let fitKey = "";
@@ -111,15 +111,18 @@ export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: H
   let cup = false;
   let wake: number | undefined;
 
-  const hidden = (name: CardName) => State.settings.islandHidden.includes(name);
+  /** What is being watched is worth its card wherever that is otherwise. */
+  const hidden = (name: CardName) => State.settings.islandHidden.includes(name) && !(name === "media" && Music.watching);
   /** Which card is open: the one the user left open, and without sessions the most useful one. */
   function openCard(): CardName | "" {
     if (called) return "day";
     const chosen = State.settings.islandPage as CardName | "";
     if (chosen && !hidden(chosen)) return chosen;
     if (view === "overview" || closed) return "";
-    const playing = Music.track()?.playing && !hidden("media");
-    return playing ? "media" : ISLAND_PAGES.find((name) => name !== "media" && !hidden(name)) ?? "";
+    const track = hidden("media") ? null : Music.track();
+    // Paused by hand it doesn't go from under that hand.
+    if (track && (track.playing || current === "media")) return "media";
+    return ISLAND_PAGES.find((name) => name !== "media" && !hidden(name)) ?? "";
   }
   function open(name: CardName | "") {
     closed = !name;
@@ -234,7 +237,7 @@ export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: H
     if (shown !== wasShown) {
       wasShown = shown;
       // Also where the card was put away: nowhere else on the island can it be answered.
-      called = shown && Agenda.waiting().length + Events.waiting().length > 0;
+      called = shown && Agenda.calling().length + Events.waiting().length > 0;
     }
     const next = openCard();
     const card = next ? (cards[next] ??= make[next]()) : null;
@@ -347,7 +350,7 @@ export function calmLine(redraw: () => void): () => string {
       return thing ? `${today ? thing.time : capital(momentName(thing.date, thing.time))} · ${thing.text}` : "";
     };
     const music = () => {
-      if (!turns || away.includes("media")) return "";
+      if (!turns || (away.includes("media") && !Music.watching)) return "";
       Music.want(false);
       const track = Music.track();
       return track?.playing ? `♪ ${track.title}` : "";

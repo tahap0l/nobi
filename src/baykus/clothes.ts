@@ -12,6 +12,7 @@
 import { Spring, clamp, lerp, seg } from "../core/anim";
 import type { Outfit } from "../core/outfit";
 import type { Character } from "./cast";
+import { YARNS } from "./pastimes";
 import type { Stage } from "./stage";
 
 const TAU = Math.PI * 2;
@@ -155,9 +156,11 @@ const WOOL = [
   { main: "#E3A02F", dark: "#7A3E10", cuff: "#BF7A1C", yarn: "#FFF3DC", fluff: "#A8845C" },
 ] as const;
 
-function beanie(s: Stage, { sag, dye }: Seat, sway: number, flat: number): void {
+/** `yarn`: it knitted this one itself, of that (pastimes.ts); null for the one it has anyway. */
+function beanie(s: Stage, { sag, dye }: Seat, sway: number, flat: number, yarn: number | null): void {
   const { ctx } = s;
-  const C = WOOL[dye];
+  const C = yarn === null ? WOOL[dye] : YARNS[yarn % YARNS.length];
+  const of = yarn ?? "";
   const W = WIDE;
   const H = 17.4 * (1 - 0.26 * flat);
   // The pompom sits behind the top and comes after every move.
@@ -172,7 +175,7 @@ function beanie(s: Stage, { sag, dye }: Seat, sway: number, flat: number): void 
     if (i === 0) ctx.moveTo(5.8, 0);
     else ctx.quadraticCurveTo(Math.cos(b) * far, Math.sin(b) * far, Math.cos(a) * 5.8, Math.sin(a) * 5.8);
   }
-  lit(s, "on/pompom", 0, 0, 7, C.yarn, C.fluff, 0.36);
+  lit(s, `on/pompom${of}`, 0, 0, 7, C.yarn, C.fluff, 0.36);
   ctx.restore();
   ctx.beginPath();
   ctx.moveTo(-W, 0);
@@ -180,7 +183,7 @@ function beanie(s: Stage, { sag, dye }: Seat, sway: number, flat: number): void 
   ctx.bezierCurveTo(W * 0.66, -H, W * 1.06, -H * 0.72, W, 0);
   ctx.quadraticCurveTo(0, 2 * sag, -W, 0);
   ctx.closePath();
-  lit(s, "on/beanie", 0, -6.4, 23, C.main, C.dark);
+  lit(s, `on/beanie${of}`, 0, -6.4, 23, C.main, C.dark);
   s.fade(s.d1, () => {
     // Knitted into it: a zigzag all the way round, with a stitch over every peak.
     const N = 24;
@@ -226,7 +229,7 @@ function beanie(s: Stage, { sag, dye }: Seat, sway: number, flat: number): void 
   ctx.quadraticCurveTo(W + 2.6, -h * 0.5, W + 1.2, 0.6);
   ctx.quadraticCurveTo(0, 2 * sag + 1.2, -W - 1.2, 0.6);
   ctx.closePath();
-  lit(s, "on/cuff", 0, -3, 24, C.cuff, C.dark, 0.42);
+  lit(s, `on/cuff${of}`, 0, -3, 24, C.cuff, C.dark, 0.42);
   s.fade(s.d1 * 0.5, () => {
     ctx.beginPath();
     round(s, 18, 0.12, (sin, cos) => {
@@ -761,7 +764,7 @@ const HIGH: Partial<Record<Outfit, readonly [high: number, broad: number]>> = {
  * sides (`ROOM` in buddy/main.ts); above the `small` one of the folded island the
  * screen ends earlier.
  */
-const ceiling = (small: number): number => lerp(-80, -73.6, clamp(2 * small, 0, 1));
+export const ceiling = (small: number): number => lerp(-80, -73.6, clamp(2 * small, 0, 1));
 const SIDE = 63;
 /** How much bigger than itself a piece is on a small one. */
 const bigger = (small: number): number => 1 + 0.14 * small;
@@ -834,6 +837,9 @@ export function seatOf({ head, eye, single, wears }: Character, piece: Outfit): 
 export class Clothes {
   private piece: Outfit | null = null;
   private wanted: Outfit | null = null;
+  /** The yarn of a hat it knitted itself: of what is on, and of what is wanted. */
+  private yarn: number | null = null;
+  private wantedYarn: number | null = null;
   /** How far on it is: it hops into place. */
   private readonly on = new Spring(0, 0.4, 0.52);
   /** What hangs or stands on it swings after the head. */
@@ -844,17 +850,24 @@ export class Clothes {
   private seat!: Seat;
   private seated: [who: Character, piece: Outfit] | null = null;
 
-  /** Wears `outfit` from now on; `there`: it has had it on all along. */
-  put(outfit: Outfit | null, there: boolean): void {
+  /** Wears `outfit` from now on; `there`: it has had it on all along. `yarn`: a beanie it knitted itself. */
+  put(outfit: Outfit | null, there: boolean, yarn: number | null = null): void {
     this.wanted = outfit;
+    this.wantedYarn = yarn;
     if (!there) return;
     this.piece = outfit;
+    this.yarn = yarn;
     this.on.set(outfit ? 1 : 0);
+  }
+
+  /** What is on isn't what is wanted. */
+  private get changes(): boolean {
+    return this.piece !== this.wanted || this.yarn !== this.wantedYarn;
   }
 
   /** Something is being put on or taken off. */
   get hops(): boolean {
-    return this.piece !== this.wanted || !this.on.settled;
+    return this.changes || !this.on.settled;
   }
 
   /** Nothing of it moves. */
@@ -870,12 +883,13 @@ export class Clothes {
 
   /** `turn`: how fast the head turns and rolls; `eyes`: whether they have something to say. True when a piece has just landed on the head. */
   step(dt: number, turn: number, eyes: boolean): boolean {
-    if (this.piece !== this.wanted && this.on.value < 0.04) {
+    if (this.changes && this.on.value < 0.04) {
       this.piece = this.wanted;
+      this.yarn = this.wantedYarn;
       this.brow.set(eyes ? 1 : 0);
       this.sway.set(0);
     }
-    this.on.target = this.piece !== null && this.piece === this.wanted ? 1 : 0;
+    this.on.target = this.piece !== null && !this.changes ? 1 : 0;
     if (this.piece === null && this.on.settled) return false;
     const was = this.on.value;
     this.on.step(dt);
@@ -922,7 +936,7 @@ export class Clothes {
     this.placed(s, who, piece, (seat) => {
       const sway = this.sway.value;
       under(s, HALF[piece] ?? WIDE, seat.sag, who.colors.shadow);
-      if (piece === "beanie") beanie(s, seat, sway, clamp(music, 0, 1));
+      if (piece === "beanie") beanie(s, seat, sway, clamp(music, 0, 1), this.yarn);
       else if (piece === "party") party(s, seat, sway);
       else if (piece === "crown") crown(s, seat);
       else if (piece === "cap") cap(s, seat);

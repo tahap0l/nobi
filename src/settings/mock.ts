@@ -41,7 +41,7 @@
 // settings fail with the system's own words, as a file that can't be written
 // or read does.
 // ?calendars=1: three calendars, one of them no longer shared; an address that is added here answers by its words
-// ("page", "gone", "away", "known"), anything else is a calendar.
+// ("page", "gone", "away", "known"), anything else is a calendar. Two of the desktop's own can be added as well.
 // ?voice=none|failed: the model for voice commands isn't here (failed: it couldn't be
 // fetched); ?heard=<a command>|unsure|unknown|nothing|refused|noMicrophone…: what comes
 // of trying one.
@@ -1783,6 +1783,7 @@ export async function createMockApi(): Promise<Api> {
       .filter(Boolean)
       .join(" ");
   };
+  const mockOffered = q.has("calendars") ? [{ address: "gnome:system-calendar", name: L(["Kişisel", "Personal"]) }, { address: "gnome:birthdays", name: L(["Doğum günleri", "Birthdays"]) }, ...[["TR", "Türkiye"], ["DE", "Deutschland"], ["JP", "日本"], ["US", "United States"]].map(([code, name]) => ({ address: `holidays:${code}`, name }))] : [];
   let mockCalendars: CalendarStanding[] = q.has("calendars")
     ? [
         { id: "a", name: L(["İş", "Work"]), color: 0, host: "calendar.google.com", early: 5, read: Date.now() - 4 * 60_000, trouble: null, ahead: 14 },
@@ -2326,6 +2327,7 @@ export async function createMockApi(): Promise<Api> {
       hookPath: hookStatus.hookPath,
       platform,
       fullscreenSupported: true,
+      callSupported: true,
       settingsLoadError: loadProblem(),
       // The island approves no hold on Linux.
       holdApprovals: platform !== "linux",
@@ -2346,7 +2348,8 @@ export async function createMockApi(): Promise<Api> {
       throwSaveError();
       return clone(settings);
     },
-    quietState: async () => (settings.dnd ? "dnd" : null),
+    // ?call: somebody is in one.
+    quietState: async () => (settings.dnd ? "dnd" : settings.quietCall && q.has("call") ? "call" : null),
     // ?sounds=own: two files of the user's (neither is real audio, so the
     // built-in cue plays, as for a file the browser can't decode); =large: one
     // over the limit as well.
@@ -2472,8 +2475,12 @@ export async function createMockApi(): Promise<Api> {
     },
     phoneTest: async () => void (await delay(300)),
     calendars: async () => [...mockCalendars],
+    calendarsOffered: async () => mockOffered.filter((one) => mockCalendars.every((c) => c.name !== one.name)),
     calendarAdd: async (address: string) => {
       await delay(500);
+      const own = mockOffered.find((one) => one.address === address);
+      const holidays = address.startsWith("holidays:");
+      if (own) return (mockCalendars = [...mockCalendars, { id: own.address, name: own.name, color: mockCalendars.length, host: holidays ? "holidays" : "GNOME", early: holidays ? null : 5, read: Date.now(), trouble: null, ahead: holidays ? 1 : 3 }]);
       const wrong = ["page", "gone", "away", "known"].find((word) => address.includes(word));
       if (wrong || !/^\w+:\/\/.+\..+\//.test(address)) throw new Error(wrong ?? "address");
       const color = mockCalendars.length;

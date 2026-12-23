@@ -5,7 +5,7 @@ import { beforeEach, test } from "node:test";
 import { Bridge } from "../src/core/bridge.ts";
 import { fakePlayers } from "../src/demo-media.ts";
 import { setLang } from "../src/i18n/core.ts";
-import { ask, deed, songTile, songView } from "../src/talk/song.ts";
+import { ask, deed, songTile, songView, watchView } from "../src/talk/song.ts";
 
 await setLang("en");
 // The bubble is up.
@@ -53,6 +53,18 @@ test("its buttons tell that player, and a player that has quit has none", async 
   fakePlayers(Bridge, "none");
   await ask();
   assert.deepEqual([titleOf(el), el.byClass("song-keys")[0].hidden], ["Linear Algebra, Lecture 4", true]);
+});
+
+test("a video that is watched here is a player like the others", async () => {
+  const asked = [];
+  const watch = Bridge.watchVideo;
+  Bridge.watchVideo = async (video) => (asked.push(video), watch(video));
+  const el = await watchView({ site: "youtube", id: "jNQXAC9IVRw" });
+  assert.deepEqual([asked[0].id, titleOf(el)], ["jNQXAC9IVRw", "How owls fly without a sound"]);
+  await deed("pause");
+  assert.deepEqual(await playing(), [], "and the word for the others is for it as well");
+  Bridge.watchVideo = async () => false;
+  assert.equal((await watchView({ site: "vimeo", id: "1" })).className, "answer failed");
 });
 
 test("the tile's picture plays and pauses, its words open the player", async () => {

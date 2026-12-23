@@ -21,6 +21,7 @@ const SOUNDS: SoundName[] = [
   "finish",
   "error",
   "focus",
+  "timer",
   "reminder",
   "hoot",
   "allow",
@@ -251,6 +252,7 @@ function quietCard(s: Settings): HTMLElement {
     app.fullscreenSupported
       ? row(t("quiet.fullscreen"), null, flip(s.quietFullscreen, t("quiet.fullscreen"), "quietFullscreen", (x, on) => (x.quietFullscreen = on)))
       : null,
+    app.callSupported ? row(t("quiet.call"), t("quiet.callHint"), flip(s.quietCall, t("quiet.call"), "quietCall", (x, on) => (x.quietCall = on))) : null,
     row(t("quiet.focus"), t("quiet.focusHint"), flip(s.focusHush, t("quiet.focus"), "focusHush", (x, on) => (x.focusHush = on))),
     row(t("quiet.seen"), t("quiet.seenHint"), flip(s.quietWhenSeen, t("quiet.seen"), "quietWhenSeen", (x, on) => (x.quietWhenSeen = on))),
   );

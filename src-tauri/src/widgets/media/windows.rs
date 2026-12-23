@@ -27,7 +27,7 @@ use windows::Win32::UI::Shell::{
 };
 
 use super::volume::same_program;
-use super::{artist_and_album, bmp_file, data_url, name_in, Act, Media, Repeat, COVER_MOST};
+use super::{artist_and_album, bmp_file, data_url, is_own, name_in, Act, Media, Repeat, COVER_MOST};
 
 /// A player that hangs doesn't hold the others up for longer than this.
 const PATIENCE: Duration = Duration::from_secs(2);
@@ -89,7 +89,7 @@ fn properties(session: &Session) -> Option<Properties> {
 fn read(source: String, session: &Session) -> Option<Media> {
     let properties = properties(session)?;
     let title = properties.Title().ok()?.to_string();
-    if title.trim().is_empty() {
+    if title.trim().is_empty() || is_own(id_of(&source), &title, crate::cinema::player().map(|p| p.title).as_deref()) {
         return None;
     }
     let playback = session.GetPlaybackInfo().ok()?;

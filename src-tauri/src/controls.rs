@@ -122,6 +122,25 @@ pub fn outputs() -> Vec<Output> {
     here::audio().outputs
 }
 
+/// Whoever listens to a microphone at this moment, by a name that stays the same (`call.rs`): on Windows and
+/// macOS the programs, Nobi aside, on Linux the microphones that are listened to. None: nobody can tell.
+pub fn listeners() -> Option<Vec<String>> {
+    here::listeners()
+}
+
+/// Whether this computer can tell.
+pub fn tells_listeners() -> bool {
+    here::tells_listeners()
+}
+
+/// The programs behind `pids`: one that was started anew is still the same.
+#[cfg(not(target_os = "linux"))]
+fn programs(pids: impl Iterator<Item = u32>) -> Vec<String> {
+    let name =
+        |pid| crate::focus::program_of(pid).map_or_else(|| pid.to_string(), |path| path.to_string_lossy().into());
+    pids.filter(|pid| *pid != std::process::id()).map(name).collect()
+}
+
 /// The sound comes out there from now on; false when there is no such device, or it isn't let.
 pub fn choose_output(id: &str) -> bool {
     // It goes to a program as an argument: only a name the system itself has just said.

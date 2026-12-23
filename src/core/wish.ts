@@ -11,6 +11,7 @@ import type { Lang } from "../i18n/core";
 import { asksSomething, isForOneself, isWork } from "./asked";
 import { COMPUTER_ASKS, COMPUTER_WORDS, type ComputerAsk } from "./computer-words";
 import { workOut, type Worked } from "./sum";
+import { videoIn, type Video } from "./video";
 import { dense, fold, readWhen, type When } from "./when";
 import { WISH_WORDS, type WishWords } from "./wish-words";
 
@@ -27,7 +28,7 @@ export const forPlayer = (deed: Deed): deed is PlayerDeed => (PLAYER_DEEDS as re
  * The voice commands that may be typed as well: those about the mascot and what it shows. What
  * answers a request, or tells an agent or Nobi itself to stop, is none of the bubble's business.
  */
-export const OWN = ["hide", "come", "trick", "quiet", "sound", "open", "waiting", "settings", "close"] as const;
+export const OWN = ["hide", "come", "dance", "trick", "quiet", "sound", "open", "waiting", "settings", "close"] as const;
 export type Own = (typeof OWN)[number];
 
 export type Wish =
@@ -48,10 +49,15 @@ export type Wish =
   /** One of its own commands; `said` is how it is said, to show it. */
   | { do: "own"; what: Own; said: string }
   | { do: "look"; text: string }
+  /** A video that plays in Nobi's own window, and its page. */
+  | { do: "watch"; video: Video; url: string }
   | { do: "site"; url: string }
   | { do: "open"; name: string }
   | { do: "ask"; text: string }
   | { do: "search"; text: string };
+
+/** What is done here, without anybody thinking about it. */
+export type PlainWish = Exclude<Wish, { do: "ask" | "look" }>;
 
 const SIGNS = /[\s.!…。！]+$/u;
 /** A line this long isn't "the weather" any more, nor one that says so many words besides. */
@@ -126,7 +132,12 @@ function inside(line: string, all: Shape[], lang: Lang): string | null {
 const ADDRESS = /^(?:https?:\/\/)?(?:[\p{L}\p{N}-]+\.)+\p{L}{2,}(?::\d+)?(?:[/?#]\S*)?$/iu;
 /** Not a site: a file's ending. */
 const FILE = /\.(?:txt|md|pdf|docx?|xlsx?|pptx?|png|jpe?g|gif|zip|csv|json|js|ts|py|rs|html?|css|exe|dmg|sh|log)$/i;
-const site = (address: string): Wish => ({ do: "site", url: /^https?:/i.test(address) ? address : `https://${address}` });
+/** Opens the page; one with a video in it can be watched here, which comes first. */
+function site(address: string): Wish[] {
+  const url = /^https?:/i.test(address) ? address : `https://${address}`;
+  const video = videoIn(url);
+  return [...(video ? [{ do: "watch", video, url } as const] : []), { do: "site", url }];
+}
 
 /** The endings a word takes on where a language bends it: "havası", "ajandamda", but no "havale" and no "havalimanı". */
 const BENDS: Partial<Record<Lang, RegExp>> = {
@@ -166,12 +177,22 @@ function aboutComputer(line: string, folded: string, lang: Lang): ComputerAsk | 
   return COMPUTER_ASKS.find((what) => words[what].split("|").some(says));
 }
 
+const lineOf = (raw: string) => raw.replace(/\s+/g, " ").trim().replace(SIGNS, "");
+/** English is typed in every language: "volume 40", "remind me at 3 to …". */
+const said = (raw: string, line: string, now: Date, lang: Lang) =>
+  byWords(raw.trim(), line, now, lang) ?? (lang === "en" ? null : byWords(raw.trim(), line, now, "en"));
+
+/** What `raw` asks for by its words, and not only because there is a time in it: that much is certain. Null: nothing, or something for the head. */
+export function plainWish(raw: string, now: Date, lang: Lang): PlainWish | null {
+  const wish = said(raw, lineOf(raw), now, lang)?.[0];
+  return wish && wish.do !== "ask" && wish.do !== "look" ? wish : null;
+}
+
 /** Everything `raw` may ask for, what it most likely means first. Never empty for a line with something in it. */
 export function understand(raw: string, now: Date, lang: Lang): Wish[] {
-  const line = raw.replace(/\s+/g, " ").trim().replace(SIGNS, "");
+  const line = lineOf(raw);
   if (!line) return [];
-  // English is typed in every language: "volume 40", "remind me at 3 to …".
-  const found = byWords(raw.trim(), line, now, lang) ?? (lang === "en" ? null : byWords(raw.trim(), line, now, "en")) ?? byTime(raw.trim(), line, now, lang);
+  const found = said(raw, line, now, lang) ?? byTime(raw.trim(), line, now, lang);
   // The other ways to take it, each once.
   const rest: Wish[] = [{ do: "ask", text: raw.trim() }, { do: "note", text: line, when: null }, { do: "search", text: line }];
   return [...found, ...rest.filter((w) => !found.some((f) => f.do === w.do))];
@@ -188,7 +209,7 @@ function byWords(raw: string, line: string, now: Date, lang: Lang): Wish[] | nul
 
   const worked = workOut(line, lang);
   if (worked) return [{ do: "sum", worked }];
-  if (ADDRESS.test(plain) && !(FILE.test(plain) && !/^https?:/i.test(plain))) return [site(plain)];
+  if (ADDRESS.test(plain) && !(FILE.test(plain) && !/^https?:/i.test(plain))) return site(plain);
   const named = whole.get(folded);
   if (named === "hello") return [{ do: "day", date: null }];
   if (named === "song") return [{ do: "song" }];
@@ -257,7 +278,7 @@ function byWords(raw: string, line: string, now: Date, lang: Lang): Wish[] | nul
 
   const open = inside(plain, parts.open, lang);
   if (open && !work && !asksSomething(line, lang)) {
-    if (ADDRESS.test(open)) return [site(open)];
+    if (ADDRESS.test(open)) return site(open);
     if (open.split(" ").length <= NAME) return [{ do: "open", name: open }];
   }
   return null;

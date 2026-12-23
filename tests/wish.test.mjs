@@ -61,6 +61,22 @@ for (const [lang, lines] of Object.entries(LINES)) {
   });
 }
 
+test("a video's link is watched here first, in the browser second", () => {
+  for (const [line, lang] of [
+    ["https://www.youtube.com/watch?v=jNQXAC9IVRw&t=42s", "en"], ["youtu.be/jNQXAC9IVRw", "tr"], ["open youtube.com/watch?v=jNQXAC9IVRw", "en"],
+    ["https://vimeo.com/76979871", "de"], ["https://www.twitch.tv/somebody", "ja"],
+  ]) {
+    const [here, there, ...rest] = understand(line, NOW, lang);
+    assert.deepEqual([here.do, there.do], ["watch", "site"], line);
+    assert.ok(there.url.startsWith("https://") && line.endsWith(there.url.slice(8)), there.url);
+    assert.ok(!rest.some((w) => w.do === "watch" || w.do === "site"));
+  }
+  // A page of theirs without a video in it, and everybody else's.
+  for (const line of ["youtube.com", "https://www.youtube.com/@somebody", "https://example.com/watch?v=jNQXAC9IVRw"]) {
+    assert.equal(understand(line, NOW, "en")[0].do, "site", line);
+  }
+});
+
 test("every line can also be asked, kept as a note or looked up", () => {
   for (const line of ["18% of 340", "open Spotify", "why is the sky blue", "tomorrow 3pm bank"]) {
     const ways = understand(line, NOW, "en").map((w) => w.do);

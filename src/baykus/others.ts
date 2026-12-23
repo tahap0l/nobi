@@ -240,7 +240,8 @@ export const dragon: Character = {
       const { ctx } = s;
       ctx.save();
       ctx.translate(0, 5);
-      ctx.scale(o * (1 + 0.1 * Math.sin(s.t * 40)), o * (1 + 0.14 * Math.sin(s.t * 31)));
+      const fire = o * (1 - 0.5 * s.speaks);
+      ctx.scale(fire * (1 + 0.1 * Math.sin(s.t * 40)), fire * (1 + 0.14 * Math.sin(s.t * 31)));
       s.fill(FLAME, "#FF8A2A");
       ctx.scale(0.56, 0.6);
       s.fill(FLAME, "#FFE36A");
@@ -435,15 +436,17 @@ export const chameleon: Character = {
     const o = s.mouth;
     if (o > 0.02) {
       // The tongue darts out.
-      s.dot(0, 3, 4.4, 1 + 3 * o, C.mouth);
+      s.dot(0, 3, 4.4 + 1.6 * s.speaks, 1 + 3 * o, C.mouth);
+      const far = o * (1 - s.speaks);
+      if (far < 0.02) return;
       const { ctx } = s;
       ctx.beginPath();
       ctx.moveTo(0, 3);
-      ctx.quadraticCurveTo(6 * o, 14 * o + 2, 20 * o, 9 * o + 3);
+      ctx.quadraticCurveTo(6 * far, 14 * far + 2, 20 * far, 9 * far + 3);
       ctx.strokeStyle = C.tongue;
       ctx.lineWidth = 3;
       ctx.stroke();
-      s.dot(20 * o, 9 * o + 3, 3.2 * o, 2.8 * o, C.tongue);
+      s.dot(20 * far, 9 * far + 3, 3.2 * far, 2.8 * far, C.tongue);
       return;
     }
     const curl = 4.4 + 2.4 * s.happy - 6.4 * Math.min(1, Math.abs(s.slant));

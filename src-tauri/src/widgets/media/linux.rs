@@ -181,6 +181,10 @@ pub fn players() -> Vec<Media> {
                 Err(_) => face(&conn, &PropMap::new(), &bus),
             },
         };
+        // What plays in Nobi's own window to watch in tells it better itself (`cinema`).
+        if face.own {
+            continue;
+        }
         // Plasma's browser extension speaks for the browser, and says which one it is.
         browsers.extend(int(&track(&props), "kde:pid"));
         all.extend(read(bus.to_string(), &face, &props));
@@ -235,6 +239,8 @@ struct Face {
     name: String,
     icon: Option<String>,
     pid: u32,
+    /// A page of Nobi's plays there: WebKitGTK puts some of what it plays on the bus.
+    own: bool,
 }
 
 /// By the connection behind the name.
@@ -249,7 +255,9 @@ fn face(conn: &Connection, props: &PropMap, bus: &BusName) -> Face {
     let entry = entry.unwrap_or_else(|| name.to_lowercase().replace(' ', "-"));
     let bus_itself = conn.with_proxy(BUS, "/org/freedesktop/DBus", TIMEOUT);
     let pid: Result<(u32,), _> = bus_itself.method_call(BUS, "GetConnectionUnixProcessID", (&**bus,));
-    Face { icon: icon_of(&entry, &data_folders()), name, pid: pid.map_or(0, |(pid,)| pid) }
+    let pid = pid.map_or(0, |(pid,)| pid);
+    let own = pid != 0 && crate::jump::parents(pid).contains(&std::process::id());
+    Face { icon: icon_of(&entry, &data_folders()), name, pid, own }
 }
 
 /// Where the system keeps programs' entries and pictures, the user's own first.
@@ -448,7 +456,7 @@ mod tests {
         all
     }
     fn vlc() -> Face {
-        Face { name: "VLC media player".into(), icon: None, pid: 7 }
+        Face { name: "VLC media player".into(), icon: None, pid: 7, own: false }
     }
 
     /// As VLC 3.0.20 said it.

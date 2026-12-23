@@ -8,11 +8,12 @@ import { readFileSync } from "node:fs";
 process.env.TZ = "Europe/Istanbul";
 await import("./fake-dom.mjs");
 globalThis.location ??= { search: "" };
-const { Agenda } = await import("../src/core/agenda.ts");
+const { Agenda, dayKey } = await import("../src/core/agenda.ts");
 const { Bridge } = await import("../src/core/bridge.ts");
-const { comingAhead, comingNext, inOrder } = await import("../src/core/coming.ts");
+const { comingAhead, comingNext, following, inOrder } = await import("../src/core/coming.ts");
 const { Events, isOn, waits } = await import("../src/core/events.ts");
 const { State } = await import("../src/core/state.ts");
+const { monthDays } = await import("../src/core/week.ts");
 const { joinName } = await import("../src/ui/cards/day-event.ts");
 const { pillSays } = await import("../src/ui/pill.ts");
 const { setLang } = await import("../src/i18n/core.ts");
@@ -137,6 +138,25 @@ test("a day's rows are the next things first", () => {
   const ids = (day, now) => inOrder(rows, day, now).map((r) => r.id);
   assert.deepEqual(ids(TODAY, AT), ["begins", "rang", "starred", "running", "plan", "gym", "holiday", "bread", "over", "done"]);
   assert.deepEqual(ids(TODAY, "2026-12-22 14:20").slice(0, 4), ["starred", "over", "running", "rang"], "on another day by the clock alone");
+});
+
+test("what follows a day is told once, on the first day it is on", async () => {
+  const again = (every, since) => ({ repeat: { every, n: 1, since } });
+  await only(note("gym", "19:00"), note("pills", "08:00", again("day", TODAY)), note("dentist", "10:00", { date: "2027-01-12" }),
+    note("birthday", null, { date: "2027-02-10", ...again("year", "2020-02-10") }), note("done", null, { date: "2026-12-26", done: true }), note("far", null, { date: "2027-03-01" }));
+  await calendars(event("standup", "2026-12-24 09:00", "2026-12-24 09:15"), wholeDay("holiday", "2026-12-25", "2026-12-28"), event("late", "2027-01-20 09:00", "2027-01-20 10:00"));
+  const days = following(TODAY, Agenda.on(TODAY), NOW).map(({ day, entries }) => [day, ...entries.map((e) => e.id)]);
+  assert.deepEqual(days, [["2026-12-24", "standup"], ["2026-12-25", "holiday"], ["2027-01-12", "dentist"], ["2027-02-10", "birthday"]]);
+});
+
+test("a page of a month asks once for all the days it lacks", async () => {
+  await calendars(event("plan", "2027-11-10 09:00", "2027-11-10 10:00"));
+  const page = monthDays(new Date(2027, 10, 1, 12), 1).map(dayKey);
+  const busy = () => page.filter((day) => Events.on(day).length);
+  asked = [];
+  assert.deepEqual(busy(), []);
+  await new Promise((done) => setImmediate(done));
+  assert.deepEqual([busy(), asked], [["2027-11-10"], [["2027-10-18", "2028-01-26"]]]);
 });
 
 test("a button says whose server it leads to, unless everybody knows it", () => {

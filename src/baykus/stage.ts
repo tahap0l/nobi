@@ -198,6 +198,8 @@ export class Stage {
   slant = 0;
   surprise = 0;
   mouth = 0;
+  /** How much of that is a voice: words come out of it then, and neither a tongue nor all of a fire. */
+  speaks = 0;
   blush = 0;
   /** Tail: its angle this frame. */
   wag = 0;

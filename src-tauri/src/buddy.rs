@@ -21,16 +21,17 @@ use crate::i18n::pick;
 use crate::island::Floating;
 use crate::presence::{self, Display};
 use crate::settings::Settings;
-use crate::{log, stand};
+use crate::{log, perch, stand};
 
 pub const LABEL: &str = "buddy";
 
 /// Logical size of the window at 100 %: the mascot plus room for its badges and
 /// sparkles. The `buddy_size` setting scales both.
-const W: f64 = 124.0;
+pub const W: f64 = 124.0;
 const H: f64 = 156.0;
-/// So far above the window's bottom edge it stands, at 100 %.
+/// So far above the window's bottom edge it stands, at 100 %, and so wide it is itself.
 pub const GROUND: f64 = 32.0;
+pub const BODY: f64 = 96.0;
 
 /// The window's logical size for a `buddy_size` percentage.
 pub fn size_for(percent: u32) -> Pair {
@@ -129,9 +130,8 @@ pub fn reported(win: &WebviewWindow) -> Option<Pair> {
 }
 
 /// The display that shows most of a mascot of `percent` whose window is at
-/// `at`, or else the first one: its area without the taskbar, and what a
-/// logical pixel is long on it, both in the saved unit.
-pub fn screen_at(app: &AppHandle, at: Pair, percent: u32) -> Option<(Area, f64)> {
+/// `at`, or else the first one, and what a logical pixel is long on it.
+pub fn screen_at(app: &AppHandle, at: Pair, percent: u32) -> Option<(Display, f64)> {
     let k = |a: &Area| if IN_POINTS { 1.0 } else { a.scale };
     let shown = |d: &Display| {
         let (a, (w, h)) = (d.whole, size_for(percent));
@@ -143,7 +143,7 @@ pub fn screen_at(app: &AppHandle, at: Pair, percent: u32) -> Option<(Area, f64)>
     let displays = displays(app);
     let best = displays.iter().filter(|d| shown(d) > 0.0).max_by(|a, b| shown(a).total_cmp(&shown(b)));
     let best = best.or(displays.first())?;
-    Some((best.work, k(&best.whole)))
+    Some((*best, k(&best.whole)))
 }
 
 /// Gives the window its place and its size (in the saved unit; `logical`: the
@@ -228,6 +228,7 @@ pub fn build(app: &AppHandle, url: WebviewUrl, browser_args: &str, size: u32) ->
 pub fn settle(app: &AppHandle, win: &WebviewWindow, s: &Settings) {
     crate::revive::guard(win);
     crate::given::watch(win);
+    crate::island::keep_from_view(win, s);
     crate::island::make_non_activating(win, Floating::Mascot);
     if let Some(at) = home(app, s) {
         stand::put(app, at, s.buddy_size, &s.buddy_edge);
@@ -245,11 +246,12 @@ pub fn settle(app: &AppHandle, win: &WebviewWindow, s: &Settings) {
     });
 }
 
-/// Back to where it lives, at once: it may not stroll any more, or it lives somewhere else now.
+/// Back to where it belongs, at once: onto its window, if it has one, or else to where it lives. It may not
+/// stroll any more, or it lives somewhere else now.
 pub fn go_home(app: &AppHandle) {
     crate::stroll::end();
     let s = crate::current(app);
-    if let Some(at) = home(app, &s) {
+    if let Some(at) = home(app, &s).filter(|_| !perch::again(app)) {
         stand::put(app, at, s.buddy_size, &s.buddy_edge);
     }
     crate::stroll::was_put(app);
@@ -270,14 +272,14 @@ pub fn buddy_tell(app: AppHandle, event: String, payload: serde_json::Value) {
     let _ = tauri::Emitter::emit_to(&app, LABEL, &event, payload);
 }
 
-/// One of the mascot's four events, with a payload it can take.
+/// One of the mascot's five events, with a payload it can take.
 fn tellable(event: &str, payload: &serde_json::Value) -> bool {
     use serde_json::Value;
     match (event, payload) {
-        ("buddy-mood" | "buddy-emote" | "buddy-accent" | "buddy-activity", Value::String(word)) => {
+        ("buddy-mood" | "buddy-emote" | "buddy-accent" | "buddy-activity" | "buddy-pastime", Value::String(word)) => {
             word.len() <= 64 && !word.chars().any(char::is_control)
         }
-        ("buddy-accent" | "buddy-activity", Value::Null) => true,
+        ("buddy-accent" | "buddy-activity" | "buddy-pastime", Value::Null) => true,
         _ => false,
     }
 }
@@ -285,9 +287,9 @@ fn tellable(event: &str, payload: &serde_json::Value) -> bool {
 pub fn show(app: &AppHandle) {
     let Some(win) = window(app) else { return crate::buddy_window_again(app) };
     crate::stroll::end();
-    // The display it was on may be gone since it was hidden.
+    // The window it sat on or the display it was on may be gone since it was hidden.
     let s = crate::current(app);
-    if let Some(at) = home(app, &s) {
+    if let Some(at) = home(app, &s).filter(|_| !perch::again(app)) {
         stand::put(app, at, s.buddy_size, &s.buddy_edge);
     }
     // Its panel can never become the key window on macOS, so tao's own show
@@ -296,6 +298,7 @@ pub fn show(app: &AppHandle) {
         let _ = w.show();
         let _ = w.set_always_on_top(true);
     });
+    stand::shown(app);
     crate::stroll::was_put(app);
 }
 
@@ -371,6 +374,7 @@ pub fn show_empty(app: &AppHandle) {
 
 pub fn hide(app: &AppHandle) {
     crate::stroll::end();
+    perch::leaves();
     if let Some(win) = window(app) {
         let _ = win.hide();
     }
@@ -442,6 +446,7 @@ mod tests {
         assert!(tellable("buddy-accent", &json!(null)));
         assert!(tellable("buddy-activity", &json!("read")));
         assert!(tellable("buddy-activity", &json!(null)), "nothing in its hands");
+        assert!(tellable("buddy-pastime", &json!("knit 1766500000000 1766501500000 3")));
         assert!(!tellable("buddy-mood", &json!(null)), "a mood is never none");
         assert!(!tellable("settings-changed", &json!("x")), "no other event");
         assert!(!tellable("hook", &json!({ "tool_name": "Bash" })));

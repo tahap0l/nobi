@@ -75,6 +75,8 @@ export interface Settings {
   mascotTheme: import("./mascot-theme").MascotTheme;
   /** What it wears: nothing, what the season asks for, or one piece (settings.rs OUTFITS). */
   mascotOutfit: import("./outfit").OutfitPref;
+  /** What it knitted while the user focused, which it wears for the day (knitted.rs). */
+  knitted: import("./pastime").Knitted;
   /** Light by day and dark by night: as the system says, by the clock, or always one of them (ui/tone.ts). */
   tone: "system" | "clock" | "day" | "night";
   /** With nothing going on, the folded island steps back into the screen's edge, or shows this. */
@@ -98,6 +100,8 @@ export interface Settings {
   edge: "top" | "bottom";
   autoCloseInterval: number;
   staleMinutes: number;
+  /** The island, the mascot and its bubble are left out of a shared screen, and of pictures of it. Windows and macOS. */
+  notShared: boolean;
   /** A turn that ended in the window in front makes no sound and sends no notification. */
   quietWhenSeen: boolean;
   expandOnFinish: boolean;
@@ -215,6 +219,8 @@ export interface Settings {
   quietFrom: string;
   quietTo: string;
   quietFullscreen: boolean;
+  /** Quiet while a program listens to the microphone. */
+  quietCall: boolean;
   hotkeys: Hotkeys;
   // History
   auditEnabled: boolean;
@@ -277,6 +283,7 @@ export const DEFAULT_SETTINGS: Settings = {
   language: "auto",
   mascotTheme: "owl",
   mascotOutfit: "season",
+  knitted: { hats: 0, month: 0, yarn: 0, day: 0 },
   tone: "system",
   islandIdle: "edge",
   islandHover: false,
@@ -293,6 +300,7 @@ export const DEFAULT_SETTINGS: Settings = {
   quietWhenSeen: true,
   autoCloseInterval: 15,
   staleMinutes: 45,
+  notShared: false,
   expandOnFinish: false,
   editTicker: true,
   buddy: true,
@@ -356,6 +364,7 @@ export const DEFAULT_SETTINGS: Settings = {
   quietFrom: "23:00",
   quietTo: "08:00",
   quietFullscreen: true,
+  quietCall: true,
   hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "", assistant: "Ctrl+Alt+Space", look: "", stop: "", mascot: "", listen: "Ctrl+Alt+V" },
   auditEnabled: true,
   auditMaxMb: 10,

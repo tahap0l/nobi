@@ -210,6 +210,8 @@ pub struct Settings {
     pub mascot_theme: String,
     /// What it wears (`OUTFITS`).
     pub mascot_outfit: String,
+    /// What it knitted, which it wears for the day.
+    pub knitted: crate::knitted::Knitted,
     /// Light by day, dark by night: "system", "clock", or always "day" or "night" (`TONES`).
     pub tone: String,
     pub island_media: bool,
@@ -237,6 +239,8 @@ pub struct Settings {
     pub island_size: u32,
     /// Minutes of silence before a session drops off the list.
     pub stale_minutes: u32,
+    /// The island, the mascot and its bubble are left out of a shared screen, and of pictures of it (Windows, macOS).
+    pub not_shared: bool,
     /// A turn that ended in the window in front makes no sound and sends no notification:
     /// the user has just read it.
     pub quiet_when_seen: bool,
@@ -386,6 +390,8 @@ pub struct Settings {
     pub quiet_to: String,
     /// Quiet while a full-screen app, game or presentation is in front.
     pub quiet_fullscreen: bool,
+    /// Quiet while a program listens to the microphone (`call.rs`).
+    pub quiet_call: bool,
     pub hotkeys: Hotkeys,
 
     // ── History ───────────────────────────────────────────────────────────────
@@ -415,6 +421,7 @@ impl Default for Settings {
             language: "auto".into(),
             mascot_theme: "owl".into(),
             mascot_outfit: "season".into(),
+            knitted: Default::default(),
             tone: "system".into(),
             island_media: false,
             island_weather_city: String::new(),
@@ -429,6 +436,7 @@ impl Default for Settings {
             island_size: 100,
             quiet_when_seen: true,
             stale_minutes: 45,
+            not_shared: false,
             expand_on_finish: false,
             edit_ticker: true,
             buddy: true,
@@ -498,6 +506,7 @@ impl Default for Settings {
             quiet_from: "23:00".into(),
             quiet_to: "08:00".into(),
             quiet_fullscreen: true,
+            quiet_call: true,
             hotkeys: Hotkeys::default(),
 
             audit_enabled: true,

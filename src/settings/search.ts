@@ -13,6 +13,7 @@
 import { MASCOT_THEMES, type MascotTheme } from "../core/mascot-theme";
 import { OUTFITS } from "../core/outfit";
 import { ALL_EVENTS } from "../core/settings-model";
+import { getPlatform, type Platform } from "../i18n/core";
 import { mascotName } from "../ui/labels";
 import { t, type MsgKey } from "./i18n";
 import { AGENT_PROVIDERS } from "./agent-state";
@@ -24,6 +25,8 @@ interface IndexRow {
   hint?: MsgKey;
   /** The control that takes the keyboard (`data-fk`), where that isn't the row's first. */
   fk?: string;
+  /** The systems that have it, where not all do. */
+  on?: readonly Platform[];
 }
 
 /** Something on a card that has a name of its own, the same in every language or made up as Nobi runs. */
@@ -69,7 +72,7 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "genel.position": "corner; edge; taskbar; top; bottom; right; köşe; kenar; üst; alt; sağ; sol",
   "cards.media": "music; video; spotify; youtube; müzik",
   "cards.day": "calendar; agenda; notes; takvim; ajanda; not",
-  "cal.add": "google calendar; outlook; icloud; ics; ical; meeting; event; toplantı; etkinlik",
+  "cal.add": "google calendar; outlook; icloud; ics; ical; meeting; event; toplantı; etkinlik; holidays; tatil; bayram",
   "cards.weather": "forecast; hava durumu",
   "cards.city": "town; place; il; yer",
   "cards.focus": "pomodoro; timer; sayaç",
@@ -79,6 +82,7 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "mind.address": "server; sunucu; lm studio; groq; mistral",
   "asst.search": "google; duckduckgo; search engine; arama motoru",
   "genel.stale": "session; oturum",
+  "ada.notShared": "screen share; screenshot; hide; ekran görüntüsü; gizle",
   "listen.card": "microphone; mic; dictation; mikrofon; sesli; dikte",
   "claude.title": "claude; connect; hooks; bağla; hook",
   "claude.limits": "limit; usage; status line; durum satırı; kullanım",
@@ -109,6 +113,7 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "quiet.dnd": "dnd; silent; quiet; sessiz",
   "quiet.focus": "stay quiet while a focus timer runs; odakta sessiz",
   "quiet.fullscreen": "full screen; tam ekran",
+  "quiet.call": "meeting; microphone; zoom; teams; meet; toplantı; mikrofon",
   "sounds.title": "sound; mute; ses; sesi kapat; sustur",
   "toasts.title": "notifications; turn off notifications; bildirim; bildirimleri kapat",
   "hk.cardTitle": "shortcut; hotkey; keyboard; kısayol; tuş; klavye",
@@ -125,7 +130,7 @@ const WORDS: Partial<Record<MsgKey, string>> = {
 };
 
 /** The sounds and the notifications there are, in their order on the page. */
-const SOUNDS = ["approval", "danger", "finish", "error", "focus", "reminder", "hoot", "allow", "deny", "peek", "open", "close", "blip", "tick", "poke", "dizzy"] as const;
+const SOUNDS = ["approval", "danger", "finish", "error", "focus", "timer", "reminder", "hoot", "allow", "deny", "peek", "open", "close", "blip", "tick", "poke", "dizzy"] as const;
 const TOASTS = ["approval", "finished", "error", "waiting"] as const;
 
 const HOTKEY_ROWS: readonly IndexRow[] = (["toggle", "assistant", "look", "deny", "allow", "stop", "dnd", "mascot", "listen"] as const).map((n) => ({ label: `hk.${n}`, fk: `hk:${n}` }));
@@ -206,6 +211,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
       { label: "genel.expandOnFinish" },
       { label: "genel.editTicker" },
       { label: "genel.stale" },
+      { label: "ada.notShared", hint: "ada.notSharedHint", on: ["windows", "macos"] },
     ],
   },
 
@@ -225,6 +231,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
       { label: "quiet.dnd", fk: "dnd" },
       { label: "quiet.hours" },
       { label: "quiet.fullscreen" },
+      { label: "quiet.call", hint: "quiet.callHint" },
       { label: "quiet.focus", hint: "quiet.focusHint" },
       { label: "quiet.seen", hint: "quiet.seenHint" },
     ],
@@ -470,6 +477,7 @@ export function searchSettings(query: string, tabs: readonly TabText[], index: r
       }
     };
     for (const r of c.rows ?? []) {
+      if (r.on && !r.on.includes(getPlatform())) continue;
       addRow(t(r.label), r.hint ? t(r.hint) : "", WORDS[r.label], r.fk, KIND_ORDER.row);
     }
     for (const { label, fk, words: others } of c.names?.() ?? []) addRow(label, "", others, fk, NAME_ORDER);

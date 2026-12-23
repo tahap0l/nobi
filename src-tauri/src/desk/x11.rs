@@ -2,11 +2,12 @@
 //! active, as properties of the root window, and X says when one of those changes.
 
 use std::os::raw::{c_int, c_long, c_ulong};
+use std::time::Duration;
 
 use tauri::AppHandle;
 use x11_dl::xlib;
 
-use super::Pane;
+use super::{Pane, Rect};
 use crate::x11::Conn;
 
 /// The windows on this workspace that show, the front one first, with the frames round them.
@@ -35,29 +36,89 @@ pub fn panes() -> Vec<Pane> {
     all.into_iter().filter(|&win| !is_out(win)).filter_map(|win| pane(&c, win)).collect()
 }
 
-fn pane(c: &Conn, win: c_ulong) -> Option<Pane> {
+/// How much wider than itself a window is seen, on the left, right, top and bottom: by its frame, less the
+/// shadow a program draws round itself, which is no part of what one sees.
+fn round_it(c: &Conn, win: c_ulong) -> [f64; 4] {
+    let edges = |name: &str| c.longs(win, name).into_iter().map(|v| v as f64).collect::<Vec<_>>();
+    let (frame, shadow) = (edges("_NET_FRAME_EXTENTS"), edges("_GTK_FRAME_EXTENTS"));
+    [0, 1, 2, 3].map(|i| frame.get(i).copied().unwrap_or(0.0) - shadow.get(i).copied().unwrap_or(0.0))
+}
+
+/// Where it is seen, `by` so much larger than itself; none when it isn't.
+fn place(c: &Conn, win: c_ulong, by: [f64; 4]) -> Option<Rect> {
     // SAFETY: plain questions about a window; one that has gone meanwhile answers with nothing, and
     // the error that comes with it is ignored (GTK's handler does so for connections that aren't its own).
-    let (x, y, size) = unsafe {
+    unsafe {
         let mut a: xlib::XWindowAttributes = std::mem::zeroed();
         if (c.x.XGetWindowAttributes)(c.dpy, win, &mut a) == 0 || a.map_state != xlib::IsViewable {
             return None;
         }
         let (mut x, mut y, mut child): (c_int, c_int, c_ulong) = (0, 0, 0);
         (c.x.XTranslateCoordinates)(c.dpy, win, c.root(), 0, 0, &mut x, &mut y, &mut child);
-        (f64::from(x), f64::from(y), (f64::from(a.width), f64::from(a.height)))
-    };
-    // Left, right, top, bottom. The shadow a program draws round itself is no part of what one sees.
-    let edges = |name: &str| c.longs(win, name).into_iter().map(|v| v as f64).collect::<Vec<_>>();
-    let (frame, shadow) = (edges("_NET_FRAME_EXTENTS"), edges("_GTK_FRAME_EXTENTS"));
-    let state = c.longs(win, "_NET_WM_STATE");
+        let (x, y, w, h) = (f64::from(x), f64::from(y), f64::from(a.width), f64::from(a.height));
+        Some((x - by[0], y - by[2], w + by[0] + by[1], h + by[2] + by[3]))
+    }
+}
+
+fn pane(c: &Conn, win: c_ulong) -> Option<Pane> {
+    let at = place(c, win, round_it(c, win))?;
+    let (state, kinds) = (c.longs(win, "_NET_WM_STATE"), c.longs(win, "_NET_WM_WINDOW_TYPE"));
     let has = |name: &str| state.contains(&c.atom(name));
-    let by = |i: usize| frame.get(i).copied().unwrap_or(0.0) - shadow.get(i).copied().unwrap_or(0.0);
+    let is = |name: &str| kinds.contains(&c.atom(name));
     Some(Pane {
+        id: win,
         owner: c.longs(win, "_NET_WM_PID").first().map_or(0, |&pid| pid as u32),
-        at: (x - by(0), y - by(2), size.0 + by(0) + by(1), size.1 + by(2) + by(3)),
+        at,
         maximised: has("_NET_WM_STATE_MAXIMIZED_VERT") && !has("_NET_WM_STATE_FULLSCREEN"),
+        framed: kinds.is_empty() || is("_NET_WM_WINDOW_TYPE_NORMAL") || is("_NET_WM_WINDOW_TYPE_DIALOG"),
     })
+}
+
+/// What the window manager put round `win`: the window right below the root that it stands in. Its moves are
+/// told step by step; of the window itself some tell only when the drag is over (Openbox).
+fn frame(c: &Conn, win: c_ulong) -> c_ulong {
+    let (root, mut at) = (c.root(), win);
+    for _ in 0..16 {
+        let (mut top, mut parent, mut kids, mut n) = (0, 0, std::ptr::null_mut(), 0);
+        // SAFETY: a question about a window; the list it hands out is given back at once.
+        unsafe {
+            if (c.x.XQueryTree)(c.dpy, at, &mut top, &mut parent, &mut kids, &mut n) == 0 {
+                break;
+            }
+            if !kids.is_null() {
+                (c.x.XFree)(kids.cast());
+            }
+        }
+        if parent == 0 || parent == root {
+            break;
+        }
+        at = parent;
+    }
+    at
+}
+
+/// No more than a step a frame, however fast the mouse is.
+const STEP: Duration = Duration::from_millis(12);
+
+pub fn ride(on: u64, _owner: u32, mut tell: impl FnMut(Option<Rect>) -> bool) {
+    let Some(c) = Conn::open() else { return };
+    let by = round_it(&c, on);
+    // SAFETY: Xlib calls on this thread's own connection, which the wait below looks at as well.
+    unsafe {
+        (c.x.XSelectInput)(c.dpy, frame(&c, on), xlib::StructureNotifyMask);
+        let mut line = libc::pollfd { fd: (c.x.XConnectionNumber)(c.dpy), events: libc::POLLIN, revents: 0 };
+        while tell(place(&c, on, by)) {
+            std::thread::sleep(STEP);
+            if (c.x.XPending)(c.dpy) == 0 {
+                libc::poll(&mut line, 1, 1000);
+            }
+            // Whatever has come: only where it is now matters.
+            while (c.x.XPending)(c.dpy) > 0 {
+                let mut event: xlib::XEvent = std::mem::zeroed();
+                (c.x.XNextEvent)(c.dpy, &mut event);
+            }
+        }
+    }
 }
 
 /// Waits for word of the windows, on a connection of its own: nothing is asked again and again.

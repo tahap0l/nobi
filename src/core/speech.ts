@@ -8,6 +8,7 @@
 // it, never what a command says.
 
 import { Bridge } from "./bridge";
+import { toneOf } from "./character";
 import type { MascotTheme } from "./mascot-theme";
 import type { Settings } from "./settings-model";
 
@@ -16,41 +17,6 @@ export interface SpeechVoice {
   name: string;
   /** Its language, as the engine writes it ("tr-TR", "tr_TR", "tr"). */
   lang: string;
-}
-
-/** How a mascot talks: 1 is the voice's own pitch and pace. */
-export interface Tone {
-  pitch: number;
-  rate: number;
-}
-
-const TONES: Record<MascotTheme, Tone> = {
-  owl: { pitch: 0.95, rate: 0.95 },
-  wolf: { pitch: 0.75, rate: 0.95 },
-  hawk: { pitch: 1.15, rate: 1.1 },
-  octopus: { pitch: 1.3, rate: 0.95 },
-  lion: { pitch: 0.6, rate: 0.9 },
-  canary: { pitch: 1.75, rate: 1.15 },
-  eagle: { pitch: 0.9, rate: 1.05 },
-  fox: { pitch: 1.35, rate: 1.1 },
-  kangal: { pitch: 0.7, rate: 1 },
-  vancat: { pitch: 1.5, rate: 1 },
-  panda: { pitch: 0.85, rate: 0.85 },
-  penguin: { pitch: 1.25, rate: 1.05 },
-  dragon: { pitch: 0.55, rate: 0.95 },
-  chameleon: { pitch: 1.1, rate: 0.85 },
-  robot: { pitch: 0.8, rate: 1.15 },
-  ghost: { pitch: 1.6, rate: 0.85 },
-  astronaut: { pitch: 1.2, rate: 0.9 },
-  cloud: { pitch: 1.45, rate: 0.8 },
-  lantern: { pitch: 1.05, rate: 0.9 },
-  nazar: { pitch: 1.6, rate: 0.9 },
-  cactus: { pitch: 0.9, rate: 0.8 },
-  mushroom: { pitch: 1.2, rate: 0.8 },
-};
-
-export function toneOf(theme: MascotTheme): Tone {
-  return TONES[theme] ?? TONES.owl;
 }
 
 /** The language a voice's or a page's tag names, for comparing: "tr_TR" is "tr", "zh-Hant" is "zh". */

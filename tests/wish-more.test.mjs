@@ -27,7 +27,7 @@ function first(line, lang) {
 const LINES = {
   en: [
     ["remind me in 20 minutes to check the oven", "timer 20 check the oven"], ["20 min tea", "timer 20 tea"], ["set a timer for 1 hour 15 minutes", "timer 75"], ["half an hour", "timer 30"],
-    ["remind me to call mom at 3", "note call mom @12-23 15:00"], ["tomorrow at 9:30 dentist", "note dentist @12-24 09:30"], ["3pm stand-up", "note stand-up @12-23 15:00"], ["12.5*8", "sum"],
+    ["remind me to call mom at 3", "note call mom @12-23 15:00"], ["tomorrow at 9:30 dentist", "note dentist @12-24 09:30"], ["3pm stand-up", "note stand-up @12-23 15:00"], ["12.5*8", "sum"], ["what's 15% of 89.90", "sum"],
     ["20% of 350", "sum"], ["5 miles in km", "sum"], ["72 °F", "sum"], ["open Spotify", "open Spotify"], ["next song", "next"], ["do I need an umbrella?", "weather"], ["note: buy milk", "note buy milk"],
     ["remind me on Friday to pay the rent", "note pay the rent @12-25"], ["ping me in 45 min", "timer 45"], ["1h30m pasta sauce", "timer 90 pasta sauce"],
     ["two hours from now call back", "timer 120 call back"], ["at 17:45 leave for the train", "note leave for the train @12-23 17:45"], ["alarm 6:30 tomorrow", "note alarm @12-24 06:30"],
@@ -38,7 +38,7 @@ const LINES = {
   tr: [
     ["20 dakika sonra fırına bak", "timer 20 fırına bak"], ["yarım saat sonra çayı kapat diye hatırlat", "timer 30 çayı kapat"], ["bir buçuk saat", "timer 90"], ["10 dk sayaç kur", "timer 10"],
     ["saat 3'te annemi ara", "note annemi ara @12-23 15:00"], ["yarın 9:30'da dişçi", "note dişçi @12-24 09:30"], ["yarın saat 15'te bankayı aramayı hatırlat", "note bankayı aramayı @12-24 15:00"],
-    ["5 buçukta toplantı", "note toplantı @12-23 17:30"], ["1.250,50 + 749,50", "sum"], ["200 dolar kaç lira", "sum"], ["350'nin %20'si", "sum"], ["%18 of 200", "sum"], ["5 mil kaç km", "sum"], ["100 pound kaç kilogram", "sum"],
+    ["5 buçukta toplantı", "note toplantı @12-23 17:30"], ["1.250,50 + 749,50", "sum"], ["200 dolar kaç lira", "sum"], ["350'nin %20'si", "sum"], ["89,90'ın yüzde 15'i", "sum"], ["%18 of 200", "sum"], ["5 mil kaç km", "sum"], ["100 pound kaç kilogram", "sum"],
     ["Spotify'ı aç", "open Spotify"], ["sonraki şarkı", "next"], ["sesi aç", "louder"], ["yarın hava nasıl?", "weather 12-24"], ["şemsiye lazım mı", "weather"], ["not: süt al", "note süt al"],
     ["cuma günü kirayı ödemeyi hatırlat", "note kirayı ödemeyi @12-25"], ["45 dk sonra haber ver", "timer 45"], ["iki saat sonra geri ara", "timer 120 geri ara"],
     ["1 saat 20 dakika makarna", "timer 80 makarna"], ["17:45'te trene çık", "note trene çık @12-23 17:45"], ["yarın 6:30 alarm", "note alarm @12-24 06:30"], ["(3+4)*2", "sum"],
@@ -64,7 +64,7 @@ const LINES = {
   ],
   fr: [
     ["rappelle-moi dans 20 minutes de sortir le gâteau", "timer 20 sortir le gâteau"], ["dans une demi-heure thé", "timer 30 thé"], ["minuteur 10 minutes", "timer 10"],
-    ["à 15h appeler maman", "note appeler maman @12-23 15:00"], ["demain à 9h30 dentiste", "note dentiste @12-24 09:30"], ["20 % de 350", "sum"], ["5 miles en km", "sum"],
+    ["à 15h appeler maman", "note appeler maman @12-23 15:00"], ["demain à 9h30 dentiste", "note dentiste @12-24 09:30"], ["20 % de 350", "sum"], ["1 250,50 + 749,50", "sum"], ["5 miles en km", "sum"],
     ["ouvre Spotify", "open Spotify"], ["chanson suivante", "next"], ["il va pleuvoir demain ?", "weather 12-24"], ["note : acheter du lait", "note acheter du lait"],
     ["préviens-moi dans 45 minutes", "timer 45"], ["dans deux heures rappeler", "timer 120 rappeler"], ["à 17h45 partir au train", "note partir au train @12-23 17:45"], ["15 % de 89,90", "sum"],
     ["180 cm en pieds", "sum"], ["lance Visual Studio Code", "open Visual Studio Code"], ["à 16h chercher les enfants", "note chercher les enfants @12-23 16:00"],
@@ -81,7 +81,7 @@ const LINES = {
   ],
   ja: [
     ["20分後にオーブンを見る", "timer 20 オーブンを見る"], ["30分後にお茶をリマインドして", "timer 30 お茶"], ["10分タイマー", "timer 10"], ["15時に母に電話", "note 母に電話 @12-23 15:00"], ["明日9時半に歯医者", "note 歯医者 @12-24 09:30"],
-    ["午後3時に会議", "note 会議 @12-23 15:00"], ["3時間後に会議", "timer 180 会議"], ["12*8", "sum"], ["Spotifyを開いて", "open Spotify"], ["次の曲", "next"], ["明日の天気", "weather 12-24"], ["メモ：牛乳を買う", "note 牛乳を買う"],
+    ["午後3時に会議", "note 会議 @12-23 15:00"], ["3時間後に会議", "timer 180 会議"], ["12*8", "sum"], ["180cmは何フィート", "sum"], ["Spotifyを開いて", "open Spotify"], ["次の曲", "next"], ["明日の天気", "weather 12-24"], ["メモ：牛乳を買う", "note 牛乳を買う"],
     ["45分後に教えて", "timer 45"], ["2時間後に折り返し電話", "timer 120 折り返し電話"], ["17時45分に電車", "note 電車 @12-23 17:45"],
   ],
   ko: [
@@ -218,10 +218,10 @@ const NO_WISH = {
 
 /** Its own commands, typed: the phrases are the voice commands' (`ears/phrases.json`). */
 const OWN = {
-  en: [["go away", "own hide"], ["Come here!", "own come"], ["where are you?", "own come"], ["dance", "own trick"], ["be quiet", "own quiet"], ["you can talk", "own sound"], ["who's waiting?", "own waiting"], ["settings", "own settings"], ["close", "own close"]],
-  tr: [["saklan", "own hide"], ["buraya gel", "own come"], ["Neredesin?", "own come"], ["bir numara yap", "own trick"], ["sus", "own quiet"], ["ayarlar", "own settings"], ["adayı aç", "own open"]],
+  en: [["go away", "own hide"], ["Come here!", "own come"], ["where are you?", "own come"], ["dance", "own dance"], ["do your trick", "own trick"], ["be quiet", "own quiet"], ["you can talk", "own sound"], ["who's waiting?", "own waiting"], ["settings", "own settings"], ["close", "own close"]],
+  tr: [["saklan", "own hide"], ["buraya gel", "own come"], ["Neredesin?", "own come"], ["dans et", "own dance"], ["numaranı yap", "own trick"], ["bir numara yap", "own trick"], ["sus", "own quiet"], ["ayarlar", "own settings"], ["adayı aç", "own open"]],
   de: [["versteck dich", "own hide"], ["Komm her", "own come"]],
-  ja: [["こっち来て", "own come"], ["踊って", "own trick"]],
+  ja: [["こっち来て", "own come"], ["踊って", "own dance"], ["芸を見せて", "own trick"]],
   "zh-Hans": [["过来", "own come"], ["躲起来", "own hide"]],
 };
 
@@ -233,10 +233,8 @@ const ENGLISH = [["next song", "next"], ["open Spotify", "open Spotify"], ["remi
 
 /** Read wrongly: [the line, what it should be]. Those that want a "sum" are for src/core/sum.ts. */
 const KNOWN = {
-  en: [["what's 15% of 89.90", "sum"], ["add a joke to this speech", "ask"], ["note the difference between affect and effect", "ask"], ["in 2 weeks I have an exam, make a study plan", "ask"], ["weather vs climate difference", "ask"]],
-  tr: [["89,90'ın yüzde 15'i", "sum"], ["bu konuşmaya bir espri ekle", "ask"], ["hava durumu ile iklim farkı", "ask"], ["bu şiirde yağmur neyi simgeliyor", "ask"], ["Venüs'te hava nasıl", "ask"], ["yarın 10'da patronla ne konuşacağımı düşün", "note patronla ne konuşacağımı düşün @12-24 10:00"]],
-  fr: [["1 250,50 + 749,50", "sum"]],
-  ja: [["180cmは何フィート", "sum"]],
+  en: [["add a joke to this speech", "ask"], ["note the difference between affect and effect", "ask"], ["in 2 weeks I have an exam, make a study plan", "ask"], ["weather vs climate difference", "ask"]],
+  tr: [["bu konuşmaya bir espri ekle", "ask"], ["hava durumu ile iklim farkı", "ask"], ["bu şiirde yağmur neyi simgeliyor", "ask"], ["Venüs'te hava nasıl", "ask"], ["yarın 10'da patronla ne konuşacağımı düşün", "note patronla ne konuşacağımı düşün @12-24 10:00"]],
 };
 
 const wrong = (all, lang) => all.flatMap(([line, want]) => (first(line, lang) === want ? [] : [`${line}\n    want ${want}\n    got  ${first(line, lang)}`]));

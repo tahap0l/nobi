@@ -1,6 +1,8 @@
 // The line of a talk with the mascot: the microphone, the sound that comes back, and the messages beside them,
 // all on one WebRTC connection between this web view and OpenAI. src/talk/live.ts knows what they mean.
 
+import type { Levels } from "../core/live";
+
 /** What the line tells of itself. */
 export interface Tells {
   /** The other side can be heard. */
@@ -19,8 +21,8 @@ export interface Line {
   send(message: string): void;
   /** Closes the microphone, or opens it again; throws "mic-…" when it can't be. */
   mute(on: boolean): Promise<void>;
-  /** How loud each of the two is just now, 0 to 1. */
-  levels(): { user: number; mascot: number };
+  /** How loud each of the two is just now. */
+  levels(): Levels;
   /** Silence at once, and a last message. */
   close(goodbye: string): void;
 }
@@ -198,7 +200,7 @@ class WebRtcLine implements Line {
     await this.sender.replaceTrack(mic.getAudioTracks()[0]);
   }
 
-  levels(): { user: number; mascot: number } {
+  levels(): Levels {
     return { user: this.user?.level() ?? 0, mascot: this.mascot?.level() ?? 0 };
   }
 

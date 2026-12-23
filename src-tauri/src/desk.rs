@@ -1,6 +1,7 @@
-//! What else is on the screen: the windows of other programs, where they are and whose. It is asked
-//! one thing: whether a film, a game or a talk fills the display the mascot lives on. Then the
-//! mascot goes, and comes back when that is over; on another display it would have stayed.
+//! What else is on the screen: the windows of other programs, where they are and whose. They are looked
+//! at for two things. When a film, a game or a talk fills the display the mascot is on, it goes, and comes
+//! back when that is over; on another display it would have stayed. And it can sit on a window and ride
+//! along with it (`perch.rs`).
 //!
 //! Nothing is read but places and process numbers: no titles and no pictures, and no system asks
 //! the user for a permission for it. Each system says in its own way that something has changed
@@ -13,7 +14,7 @@ use std::time::Duration;
 use tauri::AppHandle;
 
 use crate::later::Later;
-use crate::{buddy, presence, quiet};
+use crate::{buddy, perch, presence, quiet, stand};
 
 #[cfg(target_os = "macos")]
 #[path = "desk/mac.rs"]
@@ -31,12 +32,16 @@ pub type Rect = (f64, f64, f64, f64);
 /// A window as the systems tell of it, the front one first in a list of them.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Pane {
+    /// The system's number for it.
+    pub id: u64,
     /// The process it belongs to; 0 where nobody says.
     pub owner: u32,
     pub at: Rect,
     /// Only made as large as it can be, with its title bar: where the taskbar hides itself that is as
     /// large as the display, and still no film.
     pub maximised: bool,
+    /// A program's own window, with a frame somebody can take hold of: no menu, note or splash screen.
+    pub framed: bool,
 }
 
 /// Rounding, and games that are a pixel larger than the screen so as not to have it for themselves.
@@ -67,10 +72,22 @@ fn filled_by(panes: &[Pane], whole: Rect) -> Option<u32> {
     None
 }
 
-/// The display the mascot lives on, all of it.
+/// The windows that can be seen, the front one first; none of ours.
+pub fn panes() -> Vec<Pane> {
+    system::panes()
+}
+
+/// Tells where the window `on` of the process `owner` is, at every step while it is moved and once a second
+/// besides; none when it can't be seen any more. Goes on until `tell` has heard enough. On a thread of its own.
+pub fn ride(on: u64, owner: u32, tell: impl FnMut(Option<Rect>) -> bool) {
+    system::ride(on, owner, tell);
+}
+
+/// The display the mascot is on, or will be: all of it.
 fn its_display(app: &AppHandle) -> Option<Rect> {
     let s = crate::current(app);
-    let (at, size) = (buddy::home(app, &s)?, buddy::size_for(s.buddy_size));
+    let at = stand::mascot().map(|(at, _)| at).or_else(|| buddy::home(app, &s))?;
+    let size = buddy::size_for(s.buddy_size);
     let displays = buddy::displays(app);
     let k = |scale: f64| if buddy::IN_POINTS { 1.0 } else { scale };
     let on = displays.iter().map(|d| d.whole).find(|a| {
@@ -94,6 +111,7 @@ fn look(app: &AppHandle) {
     if filled || was_free {
         presence::filled(app, filled);
     }
+    perch::look(app);
 }
 
 /// Soon, when a window has found its place, and once more when it has come to rest.
@@ -120,7 +138,24 @@ mod tests {
     const RIGHT: Rect = (1920.0, 0.0, 1280.0, 1024.0);
 
     fn pane(owner: u32, x: f64, y: f64, w: f64, h: f64) -> Pane {
-        Pane { owner, at: (x, y, w, h), maximised: false }
+        Pane { id: 0, owner, at: (x, y, w, h), maximised: false, framed: true }
+    }
+
+    /// Wherever this runs with windows on a screen, the system itself is asked.
+    #[test]
+    fn whoever_rides_on_a_window_hears_where_the_list_says_it_is() {
+        for pane in panes().into_iter().take(5) {
+            let (mut heard, mut times) = (None, 0);
+            ride(pane.id, pane.owner, |at| {
+                (heard, times) = (at, times + 1);
+                false
+            });
+            assert_eq!(times, 1, "it is told at once, and no more once it has heard enough");
+            // One that moves just now, or closes, says nothing.
+            if panes().contains(&pane) {
+                assert_eq!(heard, Some(pane.at), "{pane:?}");
+            }
+        }
     }
 
     #[test]
