@@ -86,13 +86,14 @@ type Seat = (Pair, u64);
 /// when it may go `far`, now and then through the air to the foot of the screen
 /// or onto a window (`seats`: a place on each, and which one it is), and back
 /// home. `chance` are two numbers in 0..1. None when there is no room.
+/// `size`: as wide as its window, and as tall as it stands in it.
 fn way(at: Pair, home: Pair, size: Pair, room: Rect, seats: &[Seat], far: bool, chance: Pair) -> Option<Way> {
-    let (w, h) = size;
+    let (w, tall) = size;
     let (left, right) = (room.0, room.0 + room.2 - w);
     if right <= left {
         return None;
     }
-    let floor = room.1 + room.3 - h;
+    let floor = room.1 + room.3 - tall;
     let away = (at.0 - home.0).hypot(at.1 - home.1);
     if far && chance.0 < 0.45 {
         // Home from wherever it is, or off to somewhere along the bottom, and every other time to a window.
@@ -223,12 +224,9 @@ pub fn buddy_stroll(app: AppHandle) -> Option<Stroll> {
         _ => return None,
     };
     let win = buddy::window(&app).filter(|w| s.buddy && w.is_visible().unwrap_or(false))?;
-    let (at, size) = stand::mascot()?;
-    let middle = (at.0 + size.0 / 2.0, at.1 + size.1 / 2.0);
-    let holds = |a: &buddy::Area| middle.0 >= a.x && middle.0 < a.x + a.w && middle.1 >= a.y && middle.1 < a.y + a.h;
-    let room = buddy::displays(&app).into_iter().find(|d| holds(&d.whole))?.work;
+    let ((at, size), (foot, body)) = (stand::mascot()?, stand::body()?);
     let home = buddy::home(&app, &s).unwrap_or(at);
-    let room = beside((room.x, room.y, room.w, room.h), settings_in_front(&app), at, size);
+    let room = beside(stand::room(&app, foot)?, settings_in_front(&app), at, size);
     let room = beside(room, island(&app), at, size);
     if mouse(&app).is_some_and(crate::hands::type_now) {
         return None;
@@ -242,7 +240,8 @@ pub fn buddy_stroll(app: AppHandle) -> Option<Stroll> {
         return fly(&app, at, home, size.0, false);
     }
     let seats = if far { seats(&app, size) } else { Vec::new() };
-    let go = |_| way(at, home, size, room, &seats, far, dice()).filter(|way| !is_shooed(way.to, size));
+    let tall = (size.0, body.tall);
+    let go = |_| way(at, home, tall, room, &seats, far, dice()).filter(|way| !is_shooed(way.to, size));
     let way = (0..6).find_map(go)?;
     stand::fit(&app);
     carry(win, way, move |there| {

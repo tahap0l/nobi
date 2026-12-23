@@ -130,9 +130,8 @@ pub fn reported(win: &WebviewWindow) -> Option<Pair> {
 }
 
 /// The display that shows most of a mascot of `percent` whose window is at
-/// `at`, or else the first one: its area without the taskbar, and what a
-/// logical pixel is long on it, both in the saved unit.
-pub fn screen_at(app: &AppHandle, at: Pair, percent: u32) -> Option<(Area, f64)> {
+/// `at`, or else the first one, and what a logical pixel is long on it.
+pub fn screen_at(app: &AppHandle, at: Pair, percent: u32) -> Option<(Display, f64)> {
     let k = |a: &Area| if IN_POINTS { 1.0 } else { a.scale };
     let shown = |d: &Display| {
         let (a, (w, h)) = (d.whole, size_for(percent));
@@ -144,7 +143,7 @@ pub fn screen_at(app: &AppHandle, at: Pair, percent: u32) -> Option<(Area, f64)>
     let displays = displays(app);
     let best = displays.iter().filter(|d| shown(d) > 0.0).max_by(|a, b| shown(a).total_cmp(&shown(b)));
     let best = best.or(displays.first())?;
-    Some((best.work, k(&best.whole)))
+    Some((*best, k(&best.whole)))
 }
 
 /// Gives the window its place and its size (in the saved unit; `logical`: the
@@ -298,6 +297,7 @@ pub fn show(app: &AppHandle) {
         let _ = w.show();
         let _ = w.set_always_on_top(true);
     });
+    stand::shown(app);
     crate::stroll::was_put(app);
 }
 
