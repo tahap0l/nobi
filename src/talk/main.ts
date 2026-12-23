@@ -10,6 +10,7 @@
 import "../tones.css";
 import "../ui/plan.css";
 import "../ui/weather-icon.css";
+import "../ui/weather.css";
 import "./talk.css";
 import "./song.css";
 import "./live.css";
@@ -614,8 +615,10 @@ async function main(): Promise<void> {
   await Bridge.talkReady();
   if (!IS_TAURI) {
     if (import.meta.env.DEV) {
+      if (asks.has("full") && !asks.has("weather")) asks.set("weather", "3");
       (await import("../demo-controls")).pretendControls(asks);
       (await import("../demo-media")).fakePlayers(Bridge, asks.get("media") ?? (asks.has("full") ? "1" : "none"));
+      (await import("../demo-weather")).pretendWeather(asks);
     }
     demo(asks);
   }
@@ -630,9 +633,7 @@ async function main(): Promise<void> {
  */
 function demo(asks: URLSearchParams): void {
   if (asks.has("full")) {
-    State.settings.islandWeatherCity = "istanbul";
     State.settings.islandMedia = true;
-    Bridge.islandWeather = async () => ({ temperature: 7.4, code: 61, feelsLike: 4.8, isDay: false, wind: 21, high: 9.1, low: 5.2, hours: [], ahead: [], tomorrow: null });
     void Timers.set("çay", 4 * 60_000 - 21_000);
   }
   State.settings.tone = (asks.get("tone") as Settings["tone"]) ?? State.settings.tone;

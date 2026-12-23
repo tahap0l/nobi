@@ -466,33 +466,22 @@ export interface FoundPlace {
   name: string;
   admin1: string;
   country: string;
+  /** "Europe/Istanbul" */
+  timezone: string;
   latitude: number;
   longitude: number;
 }
 
-export interface IslandWeather {
-  temperature: number;
-  code: number;
-  feelsLike?: number;
-  isDay?: boolean;
-  /** km/h */
-  wind?: number;
-  high?: number | null;
-  low?: number | null;
-  /** Every third hour from now. */
-  hours?: WeatherHour[];
-  /** The hours of the next half day, the running one first (weather-words.ts). */
-  ahead?: WeatherHour[];
-  tomorrow?: { date: string; code: number; high: number; low: number } | null;
-}
+/** The forecast as it comes, and as it is at one moment (forecast.ts). */
+export type { IslandForecast, IslandWeather } from "./forecast";
 
-/** An hour from its `time` on. `isDay`: the sun is up then, at that city (missing from an older answer). */
-export interface WeatherHour {
-  time: string;
-  temperature: number;
-  code: number;
-  isDay?: boolean;
-}
+/** One thing the card or the bubble keeps of the weather, where it is used (widgets/weather.rs `Keep`). */
+export type WeatherKeep =
+  | { city: string }
+  | { place: import("./island-widgets").WeatherPlace }
+  | { places: import("./island-widgets").WeatherPlace[] }
+  | { times: import("./outside").Outing[] }
+  | { air: boolean };
 
 export interface IslandStats {
   cpu: number;
@@ -529,6 +518,8 @@ export interface Controls {
   dark: boolean | null;
   lock: boolean;
   shot: boolean;
+  /** It lets itself be kept awake, or hasn't been asked yet. */
+  cup: boolean;
   awake: Awake | null;
 }
 
@@ -867,7 +858,10 @@ export const Bridge = {
     call<MediaTold>("island_media_control", { source, action, value: value ?? null, explicit }),
   /** The music stops in so many minutes, after this song (0), or not (null). */
   islandMediaStop: (minutes: number | null) => call<IslandMedia>("island_media_stop", { minutes }),
-  islandWeather: (cityId: string) => call<IslandWeather>("island_weather", { cityId }),
+  /** `cityId`: the city that is chosen, or another place on the card by where it is ("50.06,19.94"). */
+  islandWeather: (cityId: string) => call<import("./forecast").IslandForecast>("island_weather", { cityId }),
+  weatherAir: (cityId: string) => call<import("./air").IslandAir>("weather_air", { cityId }),
+  weatherKeep: (keep: WeatherKeep) => call<void>("weather_keep", { keep }),
   /** Open-Meteo's page, in the browser: the credit its licence asks for is a link. */
   weatherSource: () => call<boolean>("weather_source"),
   /** Places Open-Meteo knows by a name, for the weather card; null: it didn't answer. */

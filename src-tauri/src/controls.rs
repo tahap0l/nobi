@@ -77,6 +77,8 @@ pub struct Controls {
     dark: Option<bool>,
     lock: bool,
     shot: bool,
+    /// It lets itself be kept awake, or hasn't been asked yet.
+    cup: bool,
     awake: Option<awake::Awake>,
 }
 
@@ -173,6 +175,7 @@ fn read() -> Controls {
         dark: here::dark(),
         lock: here::can_lock(),
         shot: here::can_shoot(),
+        cup: awake::can(),
         awake: awake::now(),
     }
 }

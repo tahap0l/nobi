@@ -123,6 +123,11 @@ export interface Settings {
   islandPage: string;
   /** What the weather is told in: "auto" (the region's), "metric" or "imperial". */
   weatherUnits: "auto" | "metric" | "imperial";
+  /** When the user is outside, up to four times, and other places than the city: both kept by the weather card. */
+  weatherTimes: import("./outside").Outing[];
+  weatherPlaces: import("./island-widgets").WeatherPlace[];
+  /** The air and its pollen as well, on the large weather card. Kept by the card. */
+  weatherAir: boolean;
   /** Where the assistant sends a prompt: "here" or an AI app. */
   assistantTarget: string;
   /** Open an AI app installed on this computer instead of its website. */
@@ -301,6 +306,9 @@ export const DEFAULT_SETTINGS: Settings = {
   islandHidden: [],
   islandPage: "",
   weatherUnits: "auto",
+  weatherTimes: [],
+  weatherPlaces: [],
+  weatherAir: false,
   assistantTarget: "chatgpt",
   assistantUseApps: true,
   focusMinutes: 25,

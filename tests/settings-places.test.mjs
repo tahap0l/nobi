@@ -48,6 +48,9 @@ const KEPT = {
   assistantTarget: "the island: whoever was asked last",
   focusMinutes: "the − and + on the card",
   awakeAgents: "the cup on the System card, or a word to the mascot",
+  weatherTimes: "the large weather card, where a time says what it means",
+  weatherPlaces: "the + on the large weather card",
+  weatherAir: "a press on the large weather card",
   mindTold: "Rust: who has been asked before",
   hooksInstalled: "Rust: what stands in Claude Code's file",
 };
