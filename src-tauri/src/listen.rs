@@ -14,7 +14,7 @@
 use std::collections::HashMap;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -498,6 +498,8 @@ fn verdict(ranking: &[(usize, f32)]) -> Verdict {
 const TAP: Duration = Duration::from_millis(350);
 /// The last sound is still on its way when the shortcut is let go of.
 const TAIL: Duration = Duration::from_millis(220);
+/// A worn key comes back by itself so soon after it was let go of; no hand does.
+const BOUNCE: Duration = Duration::from_millis(50);
 /// However it goes, the microphone is closed after this.
 const MOST: Duration = Duration::from_secs(12);
 /// How often the page hears how loud it is.
@@ -570,8 +572,11 @@ struct Session {
     began: Instant,
     held: Arc<AtomicBool>,
     dropped: Arc<AtomicBool>,
-    /// The microphone is closed: what was said is being understood.
-    thinks: Arc<AtomicBool>,
+    /// The phrase is over: the shortcut, held till then, was let go of, or the microphone is
+    /// closed and what was said is being understood.
+    over: Arc<AtomicBool>,
+    /// When that was let go of, in ms after `began`; 0 while it wasn't.
+    let_go: Arc<AtomicU64>,
     /// The user has something else to say by now: nobody waits for what comes of this one.
     past: Arc<AtomicBool>,
 }
@@ -583,13 +588,16 @@ fn with_session(then: impl FnOnce(&Session)) -> bool {
     NOW.lock().unwrap_or_else(PoisonError::into_inner).as_ref().map(then).is_some()
 }
 
-/// While it listens already, being asked again says that that was all; while it still
-/// thinks, that there is something else to say, which counts instead.
+/// While it listens already, being asked again says that that was all; once the phrase is
+/// over, that there is something else to say, which counts instead.
 /// `meant`: what is said is to be done, by the island. Otherwise it is only shown.
 fn asked(app: &AppHandle, held: bool, meant: bool) {
     let mut listens = false;
     with_session(|s| {
-        if s.thinks.load(Ordering::Acquire) {
+        let let_go = Duration::from_millis(s.let_go.load(Ordering::Acquire));
+        if !let_go.is_zero() && s.began.elapsed().saturating_sub(let_go) < BOUNCE {
+            listens = true;
+        } else if s.over.load(Ordering::Acquire) {
             s.past.store(true, Ordering::Release);
         } else {
             listens = true;
@@ -617,6 +625,8 @@ pub fn release() {
         if s.began.elapsed() < TAP {
             s.held.store(false, Ordering::Release);
         } else if s.held.load(Ordering::Acquire) {
+            s.let_go.store(s.began.elapsed().as_millis() as u64, Ordering::Release);
+            s.over.store(true, Ordering::Release);
             s.stop.after(TAIL);
         }
     });
@@ -645,7 +655,8 @@ fn begin(app: &AppHandle, held: bool, meant: bool) {
         began: Instant::now(),
         held: Arc::new(AtomicBool::new(held)),
         dropped: Arc::new(AtomicBool::new(false)),
-        thinks: Arc::new(AtomicBool::new(false)),
+        over: Arc::new(AtomicBool::new(false)),
+        let_go: Arc::new(AtomicU64::new(0)),
         past: Arc::new(AtomicBool::new(false)),
     };
     let mine = session.clone();
@@ -659,12 +670,12 @@ fn begin(app: &AppHandle, held: bool, meant: bool) {
     let (page, event) = if meant { (WINDOW_LABEL, "listen") } else { ("settings", "listen-trial") };
     let app2 = app.clone();
     let thread = std::thread::Builder::new().name("nobi-listen".into()).spawn(move || {
-        let Session { stop, held, dropped, thinks, past, .. } = mine;
+        let Session { stop, held, dropped, over, past, .. } = mine;
         let tell = |news: News| {
             if past.load(Ordering::Acquire) {
                 return;
             }
-            thinks.store(matches!(news, News::Thinking), Ordering::Release);
+            over.fetch_or(matches!(news, News::Thinking), Ordering::AcqRel);
             // The desktop mascot listens along.
             if let (News::Listening { level, .. }, true) = (&news, meant) {
                 let _ = app2.emit_to(crate::buddy::LABEL, "buddy-loud", level);
