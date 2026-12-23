@@ -238,6 +238,7 @@ pub fn create(app: &AppHandle, url: WebviewUrl, browser_args: &str, s: &Settings
             return;
         }
     };
+    crate::revive::guard(&win);
     crate::island::make_non_activating(&win, Floating::Mascot);
     if let Some(at) = home(app, s) {
         stand::put(app, at, s.buddy_size, &s.buddy_edge);

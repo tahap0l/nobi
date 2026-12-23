@@ -2586,6 +2586,8 @@ dependencies = [
  "tauri-plugin-updater",
  "tokio",
  "toml 1.1.6+spec-1.1.0",
+ "webkit2gtk",
+ "webview2-com",
  "windows",
  "x11-dl",
  "x11rb",

@@ -47,6 +47,7 @@ commands.allow = [
   "session_stop",
   "text_fine",
   "open_settings_window",
+  "alive",
   "approval_ack",
   "approval_shown",
   "approval_pending",

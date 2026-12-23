@@ -781,6 +781,8 @@ export const IslandBridge = {
    * the island re-adds the cards when it (re)loads.
    */
   approvalPending: () => call<Record<string, unknown>[]>("approval_pending"),
+  /** This page is there and works: the answer to `alive`, asked when a request was not taken (revive.rs). */
+  alive: () => call<void>("alive"),
   /**
    * Why it is quiet right now; rejects when Rust could not be asked, so a failed
    * call is never mistaken for "not quiet" (the island's 60 s check).

@@ -41,6 +41,7 @@ mod presence;
 mod prompts;
 mod quiet;
 mod redact;
+mod revive;
 mod risk;
 mod rules;
 mod settings;
@@ -1538,6 +1539,7 @@ fn create_settings_window(app: &AppHandle) {
         .build()
     {
         Ok(win) => {
+            revive::guard(&win);
             let hidden = win.clone();
             let handle = app.clone();
             win.on_window_event(move |event| match event {
@@ -1697,6 +1699,8 @@ pub fn run() {
     // backend for it wakes 20 times a second, Nobi's own X11 grabs (hotkeys.rs).
     #[cfg(not(target_os = "linux"))]
     let builder = builder.plugin(tauri_plugin_global_shortcut::Builder::new().build());
+    #[cfg(target_os = "macos")]
+    let builder = builder.on_web_content_process_terminate(revive::on_macos);
     builder
         .manage(Shared { settings: Mutex::new(loaded.clone()), gate: gate.clone(), hotkeys: Mutex::new(Vec::new()) })
         .manage(Pending::default())
@@ -1764,6 +1768,7 @@ pub fn run() {
             approval_ack,
             approval_shown,
             approval_pending,
+            revive::alive,
             approval_decline,
             approval_respond,
             approval_allow_low,
@@ -1854,6 +1859,7 @@ pub fn run() {
 
             gate.collapsed.store(false, Ordering::Relaxed);
             if let Some(win) = island::window(&handle) {
+                revive::guard(&win);
                 island::make_non_activating(&win, island::Floating::Island);
                 apply_geometry(&handle, &loaded, false);
                 island::show(&win);
@@ -1926,6 +1932,7 @@ pub fn run() {
 
 /// Opens the island as the tray's Open does: what launching Nobi again does.
 fn open_island(app: &AppHandle) {
+    revive::wanted(app);
     let _ = app.emit_to(island::WINDOW_LABEL, "tray", "open".to_string());
 }
 
@@ -2050,6 +2057,7 @@ mod tests {
             | "approval_ack"
             | "approval_shown"
             | "approval_pending"
+            | "alive"
             | "approval_decision"
             | "approval_respond"
             | "approval_allow_low"

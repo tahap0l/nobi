@@ -207,6 +207,7 @@ const ON_THE_MAIN_THREAD: &[&str] = &[
     "approval_pending",
     "approval_respond",
     "approval_shown",
+    "alive",
     "session_untell",
     // Small preferences, and facts already in memory.
     "hotkeys_status",

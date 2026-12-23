@@ -689,6 +689,9 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         // stdout and Claude Code asks in the terminal, as if Nobi were closed
         // (Cursor is told to ask itself; the Claude app shows its own dialog).
         Err(reason) => {
+            if reason == "unseen" {
+                crate::revive::unseen(&app);
+            }
             entry.decision = "none".into();
             entry.by = taken_by(reason, host).into();
             if held.is_some() && reason != GONE {

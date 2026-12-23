@@ -2,7 +2,7 @@
 
 import "./tones.css";
 import "./style.css";
-import { Bridge, IS_TAURI, onEvent, type HookConnections } from "./core/bridge";
+import { Bridge, IslandBridge, IS_TAURI, onEvent, type HookConnections } from "./core/bridge";
 import type { ListenNews } from "./core/listen";
 import { DEFAULT_DENY_REASONS } from "./core/settings-model";
 import { Sound } from "./core/sound";
@@ -54,6 +54,8 @@ async function main() {
   island.applySettings();
 
   await onEvent<{ x: number; y: number }>("cursor", ({ x, y }) => island.onCursor(x, y));
+
+  await onEvent("alive", () => void IslandBridge.alive());
 
   await onEvent<string>("tray", (what) => {
     switch (what) {
