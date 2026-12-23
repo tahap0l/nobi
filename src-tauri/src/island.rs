@@ -410,6 +410,29 @@ pub fn make_non_activating(win: &WebviewWindow, _kind: Floating) {
     let _ = win.set_focusable(false);
     let _ = win.set_visible_on_all_workspaces(true);
     let _ = win.set_skip_taskbar(true);
+    let w = win.clone();
+    let _ = win.run_on_main_thread(move || let_go_of_the_pointer(&w));
+}
+
+/// Linux: tells the page that the pointer has left. When the window begins to let
+/// the pointer through, X11's word for that names the place where it stands, on the
+/// island, and the web view takes it to be there still: the button that closed the
+/// island would look pointed at when it next opens by itself.
+#[cfg(target_os = "linux")]
+fn let_go_of_the_pointer(win: &WebviewWindow) {
+    use gtk::gdk::{self, ffi::GdkEventCrossing};
+    use gtk::glib::{translate::ToGlibPtr, Propagation};
+    use gtk::prelude::{ContainerExt, WidgetExt};
+    let Ok(around) = win.default_vbox() else { return };
+    for view in around.children() {
+        view.connect_leave_notify_event(|_, event: &gdk::EventCrossing| {
+            let raw: *const GdkEventCrossing = event.to_glib_none().0;
+            // SAFETY: GTK hands this handler a crossing event of its own, alive until the
+            // handlers after it are done, on this one thread.
+            unsafe { (*raw.cast_mut()).x = -1.0 };
+            Propagation::Proceed
+        });
+    }
 }
 
 /// Shows a floating window without giving it the keyboard.

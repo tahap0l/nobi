@@ -267,9 +267,16 @@ impl Drop for Half {
 /// The model with the phrases it was last asked to listen for. Only the threads
 /// that listen touch it, one after the other.
 static EARS: Mutex<Option<(Ears, &'static str, Phrases)>> = Mutex::new(None);
-/// It takes some 250 MB, and a moment to open: kept only while commands keep coming.
-static CLOSE: Later =
-    Later::new("nobi-ears", Duration::from_secs(90), |_| *EARS.lock().unwrap_or_else(PoisonError::into_inner) = None);
+/// It takes some 140 MB, and a moment to open: kept only while commands keep coming.
+static CLOSE: Later = Later::new("nobi-ears", Duration::from_secs(90), |_| {
+    *EARS.lock().unwrap_or_else(PoisonError::into_inner) = None;
+    // glibc keeps most of what was given back for itself, unless it is told not to.
+    // SAFETY: it looks through the free memory of the allocator, which it may do at any time.
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    unsafe {
+        libc::malloc_trim(0);
+    }
+});
 
 /// Runs `then` with the model, opened and taught `language`'s phrases first if need be.
 fn with_ears<T>(

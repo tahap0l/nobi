@@ -1564,6 +1564,7 @@ code.path,
   .side { gap: 10px; padding-top: 12px; padding-bottom: 10px; }
   .side-meta { display: none; }
   .nav { gap: 0; }
+  .nav-item { min-height: 24px; }
   .nav-item.first:not(:first-child) { margin-top: 5px; }
 }
 @media (max-height: 600px) and (max-width: 920px) {
