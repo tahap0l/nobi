@@ -504,11 +504,7 @@ function show(how: string, text: string): void {
   const fresh = !open;
   open = true;
   programs.clear();
-  if (fresh && isForgotten()) {
-    log.replaceChildren();
-    turns = [];
-    gift.away();
-  }
+  if (fresh && isForgotten()) forget();
   if (fresh) another();
   if (how === "file") {
     type();
@@ -591,13 +587,21 @@ function closed(): void {
 
 const isForgotten = () => Date.now() - closedAt >= (waits() ? WAIT_MS : FORGET_MS);
 
-/** Nor does what was given stay longer than what was said about it. */
+/** What was said, what was given, and a question that still waited: whoever is chosen later isn't asked it. */
+function forget(): void {
+  waitNoMore();
+  log.replaceChildren();
+  turns = [];
+  gift.away();
+}
+
 function forgetLater(): void {
   closedAt = Date.now();
   window.clearTimeout(forgets);
   const look = () => {
-    if (open) return;
-    if (isForgotten()) gift.away();
+    // An answer that is still coming has its time once it is there (`heard`).
+    if (open || asking) return;
+    if (isForgotten()) forget();
     else forgets = window.setTimeout(look, 60_000);
   };
   forgets = window.setTimeout(look, FORGET_MS + 50);
