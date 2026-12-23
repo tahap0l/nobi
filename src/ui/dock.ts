@@ -53,6 +53,8 @@ export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: H
   Agenda.load();
   Focus.connect(hooks);
   const cards: Partial<Record<CardName, Card>> = {};
+  /** The ones that have been opened large. */
+  const larges: Partial<Record<CardName, Card>> = {};
   const settingsPage = () => hooks.openSettings("ada");
   const make: Record<CardName, () => Card> = {
     media: () => buildMedia(settingsPage, () => putAway("media")),
@@ -76,10 +78,16 @@ export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: H
   })) as Record<CardName, { button: HTMLButtonElement; text: HTMLElement; more: HTMLElement; picture: HTMLElement }>;
   const row = h("div", { class: "dock", role: "toolbar", "aria-label": t("w.tabs") },
     ...ISLAND_PAGES.flatMap((name) => [items[name].button, ...(name === "media" ? [play.el] : name === "focus" ? [run.el] : [])]), h("span", { class: "grow" }), ...tools);
+  const sizePath = icon(LINE_ICONS.larger, 13);
+  const size = h("button", { type: "button", class: "card-size", hidden: true, onclick: () => {
+    State.cardLarge = !State.cardLarge;
+    State.notify();
+  } }, sizePath);
   const el = h("div", { class: "foot" }, box, row);
 
-  /** The card in the box now. */
+  /** The card in the box now, and whether it is the large one. */
   let current: CardName | "" = "";
+  let large = false;
   /** Closed by hand where a card would otherwise always show. */
   let closed = false;
   let fitKey = "";
@@ -185,26 +193,43 @@ export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: H
     for (let n = 1; n <= TIGHTEST && row.scrollWidth > row.clientWidth; n++) row.dataset.tight = String(n);
   }
 
+  /** What stands in the box: the card, or the same thing large. */
+  const inBox = () => (current ? (large ? larges[current] : cards[current]) : undefined);
+
   function refresh() {
     const shown = State.mode === "expanded" && State.view === view && el.isConnected;
+    // Folded, everything is as small as it was.
+    if (State.cardLarge && State.mode !== "expanded") State.cardLarge = false;
     const next = openCard();
-    if (next !== current) {
+    const card = next ? (cards[next] ??= make[next]()) : null;
+    const wide = State.cardLarge && !!card?.large;
+    if (next !== current || wide !== large) {
+      const hadFocus = document.activeElement === size;
       current = next;
+      large = wide;
       box.hidden = !next;
-      const card = next ? (cards[next] ??= make[next]()) : null;
-      box.replaceChildren(...(card ? [card.el] : []));
+      if (next && wide) larges[next] ??= card!.large!();
+      const content = inBox();
+      size.hidden = !card?.large;
+      sizePath.firstElementChild!.setAttribute("d", LINE_ICONS[wide ? "smaller" : "larger"]);
+      size.title = t(wide ? "w.smaller" : "w.larger");
+      size.setAttribute("aria-label", size.title);
+      box.replaceChildren(...(content ? [content.el, size] : []));
+      if (hadFocus && !size.hidden) size.focus();
       if (next) box.setAttribute("aria-label", t(`w.tab.${next}`));
       box.dataset.card = next;
+      box.classList.toggle("large", wide);
+      el.closest(".view")?.classList.toggle("wide", wide);
     }
     Focus.tick(shown && current === "focus");
     if (shown) {
-      if (current) cards[current]?.want?.();
+      inBox()?.want?.();
       if (!hidden("media") && current !== "media") Music.want(false);
       if (!hidden("weather")) Weather.want();
     }
     drawRow();
     fit();
-    if (current) cards[current]?.draw(shown);
+    inBox()?.draw(shown);
     if (!shown || wake !== undefined) return;
     // By the second only while something on it moves by the second.
     const ticks = Focus.running || current === "system" || (current === "media" && Music.track()?.playing);

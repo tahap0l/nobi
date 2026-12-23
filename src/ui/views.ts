@@ -692,6 +692,8 @@ function buildOverview(actions: ViewActions): ViewHost {
   return {
     el,
     height: () => {
+      // A card with all the room: the sessions are away.
+      if (el.classList.contains("wide")) return HEADER_H + dock.el.offsetHeight + VIEW_PAD_BOTTOM;
       const { fixed, height } = layout();
       return Math.max(OVERVIEW_MIN_H, fixed + height);
     },

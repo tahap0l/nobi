@@ -469,6 +469,8 @@ class AppState {
   flash: Flash | null = null;
   /** The edit the folded island is naming right now (edit-ticker.ts). */
   tick: Tick | null = null;
+  /** The open card under the sessions has their place as well (dock.ts). */
+  cardLarge = false;
   /** A card waits until the user has paused in what they are writing (island.ts `holdCard`). */
   cardHeld = false;
   /** A warning shown inside the card of one request (e.g. a refused synthetic click). */

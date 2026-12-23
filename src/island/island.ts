@@ -1869,7 +1869,10 @@ export class Island {
     // Escape goes back from every page; from the list, back to the pill.
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape" || e.defaultPrevented || State.mode !== "expanded" || !this.keysHere) return;
-      if (State.view === "overview" || State.view === "empty" || State.view === "recap" || State.view === "news") this.collapse();
+      if (State.cardLarge && (State.view === "overview" || State.view === "empty")) {
+        State.cardLarge = false;
+        State.notify();
+      } else if (State.view === "overview" || State.view === "empty" || State.view === "recap" || State.view === "news") this.collapse();
     });
     document.addEventListener("keydown", (e) => {
       if (!this.keysHere || State.mode !== "expanded" || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey) return;

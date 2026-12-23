@@ -758,6 +758,7 @@ button {
 
 /* The card that is open: one surface, whichever it is. */
 .card {
+  position: relative;
   height: 108px;
   margin-bottom: 7px;
   overflow: hidden;
@@ -766,6 +767,28 @@ button {
 }
 /* The week above it, a line of its own, and two notes to be seen without scrolling. */
 .card[data-card="day"] { height: 134px; }
+/* A card opened large has the place of the sessions as well. */
+.card.large { height: 372px; }
+.view.wide > :not(.foot) { display: none; }
+.view.wide .foot { margin-top: 0; padding-top: 0; }
+.card-size {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 9px;
+  color: var(--faint);
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.card:hover .card-size,
+.card.large .card-size,
+.card-size:focus-visible { opacity: 1; }
+.card-size:hover { background: var(--raised-hover); color: var(--text); }
 #island[data-mode="expanded"] .view.on .card { animation: card-in 0.28s cubic-bezier(0.2, 0.85, 0.25, 1); }
 @keyframes card-in {
   from { opacity: 0; transform: translateY(8px); }

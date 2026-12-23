@@ -11,6 +11,11 @@ export interface Card {
   draw(shown: boolean): void;
   /** Asks for what it shows, while it is shown. */
   want?(): void;
+  /**
+   * The same thing with all the room there is, where it has more to show than a card holds: made when
+   * the user first opens it large. It takes the place of the sessions (dock.ts), 498 × 372.
+   */
+  large?(): Card;
 }
 
 const MEDIA_ICONS = {
@@ -34,6 +39,8 @@ export const LINE_ICONS = {
   next: "M9 18l6-6-6-6",
   plus: "M12 5v14M5 12h14",
   minus: "M5 12h14",
+  larger: "M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7",
+  smaller: "M20 10h-6V4M14 10l6-6M4 14h6v6M10 14l-6 6",
   trash: "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3",
   close: "M18 6 6 18M6 6l12 12",
 } as const;
