@@ -75,7 +75,7 @@ function shapesOf(lang: Lang): Shapes {
   const whole = new Map<string, keyof WishWords>();
   for (const name of [...DEEDS, "song", "look", "hello"] as const) for (const phrase of all(name)) whole.set(phrase, name);
   const own: Shapes["own"] = new Map();
-  for (const what of OWN) for (const phrase of PHRASES[lang][what]) own.set(f(phrase), { what, said: PHRASES[lang][what][0] });
+  for (const what of OWN) for (const phrase of PHRASES[lang][what]) own.set(f(phrase), { what, said: phrase });
   const parts = (name: keyof Shapes["parts"]) =>
     all(name).map((p) => {
       const [before, after = ""] = p.split("…");
