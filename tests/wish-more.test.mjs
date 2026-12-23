@@ -31,14 +31,14 @@ const LINES = {
     ["20% of 350", "sum"], ["5 miles in km", "sum"], ["72 °F", "sum"], ["open Spotify", "open Spotify"], ["next song", "next"], ["do I need an umbrella?", "weather"], ["note: buy milk", "note buy milk"],
     ["remind me on Friday to pay the rent", "note pay the rent @12-25"], ["ping me in 45 min", "timer 45"], ["1h30m pasta sauce", "timer 90 pasta sauce"],
     ["two hours from now call back", "timer 120 call back"], ["at 17:45 leave for the train", "note leave for the train @12-23 17:45"], ["alarm 6:30 tomorrow", "note alarm @12-24 06:30"],
-    ["(3+4)*2^3", "sum"], ["180 cm in feet", "sum"], ["launch Visual Studio Code", "open Visual Studio Code"], ["mute", "mute"], ["pause the music", "pause"], ["weather tomorrow", "weather 12-24"],
+    ["(3+4)*2^3", "sum"], ["how much is 200 dollars in lira", "sum"], ["180 cm in feet", "sum"], ["launch Visual Studio Code", "open Visual Studio Code"], ["mute", "mute"], ["pause the music", "pause"], ["weather tomorrow", "weather 12-24"],
     ["pick up the kids at 4", "note pick up the kids @12-23 16:00"], ["tomorrow 8am gym with Sam", "note gym with Sam @12-24 08:00"], ["45 min laundry", "timer 45 laundry"],
     ["remind me tomorrow what to bring: charger", "note what to bring: charger @12-24"], ["what's the weather", "weather"], ["what do I have on Friday?", "day 12-25"],
   ],
   tr: [
     ["20 dakika sonra fırına bak", "timer 20 fırına bak"], ["yarım saat sonra çayı kapat diye hatırlat", "timer 30 çayı kapat"], ["bir buçuk saat", "timer 90"], ["10 dk sayaç kur", "timer 10"],
     ["saat 3'te annemi ara", "note annemi ara @12-23 15:00"], ["yarın 9:30'da dişçi", "note dişçi @12-24 09:30"], ["yarın saat 15'te bankayı aramayı hatırlat", "note bankayı aramayı @12-24 15:00"],
-    ["5 buçukta toplantı", "note toplantı @12-23 17:30"], ["1.250,50 + 749,50", "sum"], ["350'nin %20'si", "sum"], ["%18 of 200", "sum"], ["5 mil kaç km", "sum"], ["100 pound kaç kilogram", "sum"],
+    ["5 buçukta toplantı", "note toplantı @12-23 17:30"], ["1.250,50 + 749,50", "sum"], ["200 dolar kaç lira", "sum"], ["350'nin %20'si", "sum"], ["%18 of 200", "sum"], ["5 mil kaç km", "sum"], ["100 pound kaç kilogram", "sum"],
     ["Spotify'ı aç", "open Spotify"], ["sonraki şarkı", "next"], ["sesi aç", "louder"], ["yarın hava nasıl?", "weather 12-24"], ["şemsiye lazım mı", "weather"], ["not: süt al", "note süt al"],
     ["cuma günü kirayı ödemeyi hatırlat", "note kirayı ödemeyi @12-25"], ["45 dk sonra haber ver", "timer 45"], ["iki saat sonra geri ara", "timer 120 geri ara"],
     ["1 saat 20 dakika makarna", "timer 80 makarna"], ["17:45'te trene çık", "note trene çık @12-23 17:45"], ["yarın 6:30 alarm", "note alarm @12-24 06:30"], ["(3+4)*2", "sum"],
@@ -124,7 +124,7 @@ const LINES = {
   ],
   "zh-Hans": [
     ["20分钟后提醒我看烤箱", "timer 20 看烤箱"], ["半小时后喝茶", "timer 30 喝茶"], ["10分钟倒计时", "timer 10"], ["下午3点给妈妈打电话", "note 给妈妈打电话 @12-23 15:00"], ["明天早上9点半看牙医", "note 看牙医 @12-24 09:30"], ["3个小时后开会", "timer 180 开会"],
-    ["一个半小时", "timer 90"], ["12×8", "sum"], ["打开微信", "open 微信"], ["下一首", "next"], ["明天天气怎么样", "weather 12-24"], ["记一下：买牛奶", "note 买牛奶"], ["45分钟后告诉我", "timer 45"], ["两个小时后回电话", "timer 120 回电话"],
+    ["一个半小时", "timer 90"], ["12×8", "sum"], ["89.9的15%", "sum"], ["打开微信", "open 微信"], ["下一首", "next"], ["明天天气怎么样", "weather 12-24"], ["记一下：买牛奶", "note 买牛奶"], ["45分钟后告诉我", "timer 45"], ["两个小时后回电话", "timer 120 回电话"],
     ["17:45去坐火车", "note 去坐火车 @12-23 17:45"],
   ],
   "zh-Hant": [
@@ -142,7 +142,7 @@ const NO_WISH = {
     "why does my wifi drop every evening", "how many days until Easter", "give me 3 names for a cat", "what's a good present for a 10 year old", "explain compound interest",
     "how do I open a jar that is stuck", "start with the budget and then the plan", "how long should I boil an egg", "what time is it in Tokyo", "best way to remove a wine stain",
     "should I bring a jacket to Lisbon in March", "write a birthday wish for my boss", "is it safe to take ibuprofen every day", "play devil's advocate on remote work",
-    "what does the rain symbolize in this poem", "how much is 200 dollars in lira", "translate: the meeting is on Monday at 9", "plan a 3 day trip to Rome", "turn this list into a table",
+    "what does the rain symbolize in this poem", "translate: the meeting is on Monday at 9", "plan a 3 day trip to Rome", "turn this list into a table",
     "my calendar app is slow, what can I do", "how do I turn off dark mode in Word", "convert this sentence to passive voice", "pause for thought: a title for my blog",
     "what happened on this day in history", "every morning I wake up tired, why", "remind me what a monad is", "timer in JavaScript: how do I stop one", "umbrella term for cats and dogs",
     "what do people wear to a wedding in June", "write a reminder for the team about Monday's deadline", "how did the war end in 1945", "I slept only 4 hours, how do I get through the day",
@@ -155,7 +155,7 @@ const NO_WISH = {
     "şunu daha kibar yaz: raporu cumaya kadar istiyoruz", "ev sahibime bozuk kombi hakkında e-posta yaz", "yarın görüşürüz İtalyanca nasıl denir", "bu akşam ne pişirsem",
     "Fransız Devrimi'ni 5 cümlede özetle", "wifi neden her akşam kopuyor", "bayrama kaç gün kaldı", "bir kedi için 3 isim öner", "10 yaşındaki çocuğa ne hediye alınır", "bileşik faizi açıkla",
     "sıkışmış kavanoz nasıl açılır", "yumurta kaç dakika haşlanır", "Tokyo'da saat kaç", "şarap lekesi nasıl çıkar", "martta Lizbon'a mont götürmeli miyim", "patronum için doğum günü mesajı yaz",
-    "200 dolar kaç lira", "çevir: toplantı pazartesi saat 9'da", "Roma için 3 günlük gezi planla", "bu listeyi tabloya çevir", "Word'de koyu modu nasıl kapatırım",
+    "çevir: toplantı pazartesi saat 9'da", "Roma için 3 günlük gezi planla", "bu listeyi tabloya çevir", "Word'de koyu modu nasıl kapatırım",
     "2 hafta sonra sınavım var, çalışma planı yap", "her sabah yorgun uyanıyorum, neden", "bana monad nedir hatırlat", "JavaScript'te sayaç nasıl durdurulur",
     "açık kaynak lisanslarını karşılaştır", "çal fiilinin geniş zamanı", "takvim uygulamam yavaş, ne yapabilirim", "günaydın mesajı yaz", "sessiz harfler hangileri",
     "not ortalaması nasıl hesaplanır", "alarm sistemi tavsiyesi", "yarın için kıyafet öner", "haziranda düğüne ne giyilir", "ekibe pazartesi son gün diye bir mesaj hazırla",
@@ -237,7 +237,6 @@ const KNOWN = {
   tr: [["89,90'ın yüzde 15'i", "sum"], ["bu konuşmaya bir espri ekle", "ask"], ["hava durumu ile iklim farkı", "ask"], ["bu şiirde yağmur neyi simgeliyor", "ask"], ["Venüs'te hava nasıl", "ask"], ["yarın 10'da patronla ne konuşacağımı düşün", "note patronla ne konuşacağımı düşün @12-24 10:00"]],
   fr: [["1 250,50 + 749,50", "sum"]],
   ja: [["180cmは何フィート", "sum"]],
-  "zh-Hans": [["89.9的15%", "sum"]],
 };
 
 const wrong = (all, lang) => all.flatMap(([line, want]) => (first(line, lang) === want ? [] : [`${line}\n    want ${want}\n    got  ${first(line, lang)}`]));

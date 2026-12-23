@@ -14,7 +14,8 @@ import "./talk.css";
 import { Agenda, dayKey } from "../core/agenda";
 import { pointerIsBeside } from "../core/beside";
 import { Bridge, IS_TAURI, onEvent, type Answerer, type MindNews } from "../core/bridge";
-import { mayLookUp, question, readAnswer, type Along, type Turn } from "../core/mind";
+import type { Errand, GivenFile } from "../core/given";
+import { isStrange, mayLookUp, question, readAnswer, type Along, type Turn } from "../core/mind";
 import { State, type Settings } from "../core/state";
 import { Timers } from "../core/timers";
 import { capital, dayName } from "../core/when-said";
@@ -26,8 +27,10 @@ import { k } from "../i18n/talk";
 import { h, icon } from "../ui/dom";
 import { planView } from "../ui/plan";
 import { dress } from "../ui/tone";
-import { actButton, button, copy, dayForMind, fulfil, offerOf, say } from "./does";
+import { actButton, button, copy, dayForMind, fulfil, offerOf, say, type Row } from "./does";
+import { givenPlace, type Enclosed } from "./given";
 import { ICONS } from "./icons";
+import { plusButton } from "./plus";
 import { notesDue, sayingOf, type Hands } from "./says";
 import { refresh, welcome } from "./welcome";
 import { chooser, NAMES, signIn } from "./who";
@@ -57,7 +60,20 @@ const offers = h("div", { class: "offers", role: "listbox", hidden: true });
 const greets = h("div", { class: "welcome" });
 const box = h("textarea", { rows: 1, spellcheck: "false", autocomplete: "off", "aria-controls": "offers" });
 const send = h("button", { type: "button", class: "tool go" }, icon(ICONS.send, 16));
-const line = h("div", { class: "composer" }, box, send);
+/** What the user gave the mascot; it lies on the line for as long as he asks about it. */
+const gift = givenPlace({
+  ask: (said, errand) => ask(said, turn(said), errand),
+  write: (text) => { box.setRangeText(text, box.selectionStart, box.selectionEnd, "end"); typed(); },
+  own: (text) => ask(text),
+  close: () => close(),
+  changed: () => { plus.close(); typed(); hint(); },
+  mind: () => mind,
+});
+const plus = plusButton(() => { typed(); box.focus(); }, [
+  { icon: ICONS.file, text: "k.plus.file", press: () => void Bridge.givenPick() },
+  { icon: ICONS.paste, text: "k.plus.paste", press: () => void gift.pasteNow() },
+]);
+const line = h("div", { class: "composer" }, gift.el, plus.el, box, send);
 const shut = h("button", { type: "button", class: "tool shut" }, icon(ICONS.close, 14));
 const sheet = h("div", { class: "sheet" }, greets, log, offers, shut);
 const bubble = h("div", { class: "bubble", role: "dialog" }, h("div", { class: "holds" }, sheet, point()), line);
@@ -69,7 +85,7 @@ let open = false;
 let quiet = false;
 /** Who answers; null: nobody is to be asked. */
 let mind: Answerer | null = null;
-let wishes: Wish[] = [];
+let rows: Row[] = [];
 let at = 0;
 let closedAt = 0;
 let goes: number | undefined;
@@ -78,7 +94,7 @@ let stays = 0;
 /** What it means when the user closes by hand what the mascot said by itself. */
 const shutting = new Map<HTMLElement, () => void>();
 /** The question that is being answered. */
-let asking: { id: string; turn: HTMLElement; asked: string; own: boolean } | null = null;
+let asking: { id: string; turn: HTMLElement; asked: string; errand: Errand | null; enclosed: Enclosed | null; own: boolean; strange: boolean } | null = null;
 let turns: Turn[] = [];
 
 /** Points at the mascot when it says something by itself. */
@@ -95,7 +111,7 @@ function point(): SVGSVGElement {
 
 /** The sheet above the line shows what was said, what Enter would do, or the welcome; or nothing at all. */
 function arrange(): void {
-  greets.hidden = quiet || !log.hidden || !offers.hidden || !!box.value;
+  greets.hidden = quiet || !log.hidden || !offers.hidden || !!box.value || !gift.el.hidden;
   sheet.parentElement!.hidden = greets.hidden && log.hidden && offers.hidden;
 }
 
@@ -144,7 +160,13 @@ const atEnd = () => log.scrollHeight - log.scrollTop - log.clientHeight < 40;
 function toEnd(): void {
   log.scrollTop = log.scrollHeight;
 }
-log.addEventListener("scroll", () => log.classList.toggle("more", log.scrollTop > 4));
+/** What is offered, or lies on the line, takes its room from what was said: the last of it stays in sight. */
+let sticks = true;
+log.addEventListener("scroll", () => {
+  log.classList.toggle("more", log.scrollTop > 4);
+  sticks = atEnd();
+});
+new ResizeObserver(() => { if (sticks) toEnd(); }).observe(log);
 
 function turn(asked: string): HTMLElement {
   const el = h("div", { class: "turn" }, asked ? h("div", { class: "asked", text: asked }) : null);
@@ -160,46 +182,53 @@ const dots = () => h("span", { class: "dots", role: "img", "aria-label": k("k.as
 
 // ── Asking ───────────────────────────────────────────────────────────────────
 
-function ask(asked: string, el = turn(asked)): void {
+/** `errand`: one of those that are offered for what was given. */
+function ask(asked: string, el = turn(asked), errand: Errand | null = null): void {
+  gift.fold();
   if (mind && !mind.agreed) {
-    const words = chooser(mind, () => { words.remove(); void settled().then(() => ask(asked, el)); }, () => { void Bridge.openSettingsWindow("asistan"); close(); });
+    const words = chooser(mind, () => { words.remove(); void settled().then(() => ask(asked, el, errand)); }, () => { void Bridge.openSettingsWindow("asistan"); close(); });
     el.append(words);
     return toEnd();
   }
   if (asking) void Bridge.mindStop(asking.id);
   const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-  // The user's notes go along only with a question about them.
-  const along: Along = aboutTheDay(asked) ? { day: dayForMind() } : {};
-  asking = { id, turn: el, asked, own: !!along.day };
+  // The user's notes go along only with a question about them, and what he gave for as long as it lies there.
+  const enclosed = gift.enclosed(errand);
+  const along: Along = enclosed?.along ?? (aboutTheDay(asked) ? { day: dayForMind() } : {});
+  asking = { id, turn: el, asked, errand, enclosed, own: !!enclosed || !!along.day, strange: isStrange(turns, along) };
   el.append(h("div", { class: "answers" }, dots()));
   toEnd();
   buttons();
-  if (!IS_TAURI) return preview(id, asked);
-  void Bridge.mindAsk(id, question(asked, turns, new Date(), getLang(), along), mayLookUp(turns, along));
+  if (!IS_TAURI) return void preview(id, asked, errand);
+  void Bridge.mindAsk(id, enclosed?.text ?? question(asked, turns, new Date(), getLang(), along), { web: mayLookUp(turns, along), ...enclosed?.how });
 }
 
 const aboutTheDay = (asked: string) => understand(asked, new Date(), getLang()).some((w) => w.do === "day");
 
 function heard(news: MindNews): void {
   if (!asking || news.id !== asking.id) return;
-  const { turn: el, asked, own } = asking;
+  const { turn: el, asked, errand, enclosed, own, strange } = asking;
+  // What stayed on this computer is back in the answer, and only there: what is told on later goes without it.
+  const heardText = enclosed ? enclosed.restore(news.text) : news.text;
+  const words = (text: string) => (enclosed?.writes ? say(text) : planView(text));
   const stays = atEnd();
   const answers = el.querySelector(".answers") as HTMLElement;
   const coming = news.state === "thinks" || news.state === "searches";
   if (news.state === "searches") {
     answers.replaceChildren(say(k("k.ask.searches"), "note"), dots());
   } else if (coming) {
-    answers.replaceChildren(planView(readAnswer(news.text, true).text || "…"), dots());
+    answers.replaceChildren(words(readAnswer(heardText, true, strange).text || "…"), dots());
   } else {
     asking = null;
     if (news.state === "done") {
-      const { text, acts } = readAnswer(news.text);
-      turns.push({ asked, answer: news.text, own });
-      answers.replaceChildren(...(text ? [planView(text)] : []), h("div", { class: "acts" }, ...acts.map(actButton), acts.some((a) => a.do === "copy") || !text ? null : copies(text)));
+      const { text, acts } = readAnswer(heardText, false, strange);
+      turns.push({ asked, answer: news.text, own, strange });
+      if (enclosed?.writes) gift.finished(text);
+      answers.replaceChildren(...(text ? [words(text)] : []), h("div", { class: "acts" }, ...acts.map(actButton), acts.some((a) => a.do === "copy") || !text ? null : copies(text)));
     } else if (news.state === "stopped") {
       answers.replaceChildren(say(k("k.ask.stopped"), "answer dim"));
     } else {
-      const again = () => { answers.remove(); void settled().then(() => ask(asked, el)); };
+      const again = () => { answers.remove(); void settled().then(() => ask(asked, el, errand)); };
       answers.replaceChildren(say(news.text || k("k.failed"), "answer failed"), h("div", { class: "acts" },
         news.help === "signin" ? button(k("k.gpt.continue"), () => signIn(answers, again), true) : null,
         news.help === "usage" ? button(k("k.gpt.usage"), () => void Bridge.chatgptUsage(), true) : null,
@@ -221,20 +250,20 @@ function copies(text: string): HTMLElement {
 
 // ── The line ─────────────────────────────────────────────────────────────────
 
+/** What is typed, understood anew at every key; with nothing typed, what "+" has or what was given is good for. */
+function typed(): void {
+  const text = box.value;
+  box.style.height = "";
+  if (text) box.style.height = `${Math.min(120, Math.max(36, box.scrollHeight))}px`;
+  rows = plus.open ? plus.rows() : text ? wishesIn(text) : gift.rows();
+  at = 0;
+  drawOffers();
+  buttons();
+}
+
 /** What "open …" would start, by what was typed: the program's own name, or null where there is none. */
 const programs = new Map<string, string | null>();
 let looking: Promise<void> | null = null;
-
-/** The wishes of a line that can be done: "open the jar" is none where no program has such a name. */
-function wishesOf(text: string): Wish[] {
-  const all = understand(text, new Date(), getLang()).filter((w) => w.do !== "ask" || mind);
-  return all.flatMap((wish): Wish[] => {
-    if (wish.do !== "open") return [wish];
-    const app = programs.get(wish.name);
-    if (app === undefined) looking = lookFor(wish.name);
-    return app ? [{ do: "open", name: app }] : [];
-  });
-}
 
 async function lookFor(name: string): Promise<void> {
   programs.set(name, null);
@@ -244,34 +273,36 @@ async function lookFor(name: string): Promise<void> {
   if (box.value) typed();
 }
 
-/** What is typed, understood anew at every key. */
-function typed(): void {
-  box.style.height = "auto";
-  box.style.height = `${Math.min(120, Math.max(36, box.scrollHeight))}px`;
-  const text = box.value;
-  wishes = wishesOf(text);
+/** What the line may ask for. "Open the jar" is nothing to be done where no program has such a name. */
+function wishesIn(text: string): Row[] {
+  let wishes = understand(text, new Date(), getLang()).filter((w) => w.do !== "ask" || mind).flatMap((wish): Wish[] => {
+    if (wish.do !== "open") return [wish];
+    const app = programs.get(wish.name);
+    if (app === undefined) looking = lookFor(wish.name);
+    return app ? [{ do: "open", name: app }] : [];
+  });
   // Several lines are a text for somebody to read, not a wish of three words.
   if (text.includes("\n")) wishes = [...wishes].sort((a, b) => Number(b.do === "ask") - Number(a.do === "ask"));
-  wishes = wishes.slice(0, OFFERS);
-  at = 0;
-  drawOffers();
-  buttons();
+  return wishes.slice(0, OFFERS).map((wish) => ({
+    ...offerOf(wish),
+    by: wish.do === "ask" && mind?.agreed ? NAMES[mind.who] : "",
+    press: () => go(wish),
+  }));
 }
 
 function drawOffers(): void {
-  offers.hidden = !wishes.length;
+  offers.hidden = !rows.length;
   arrange();
-  offers.replaceChildren(...wishes.map((wish, i) => {
-    const { icon: path, text } = offerOf(wish);
+  offers.replaceChildren(...rows.map(({ icon: path, text, by, press }, i) => {
     const el = h("button", { type: "button", id: `offer-${i}`, class: i === at ? "offer on" : "offer", role: "option", "aria-selected": String(i === at), tabindex: -1 },
       h("span", { class: "art" }, icon(path, 17)), h("span", { class: "what", text }),
-      wish.do === "ask" && mind?.agreed ? h("span", { class: "by", text: NAMES[mind.who] }) : null,
+      by ? h("span", { class: "by", text: by }) : null,
       h("span", { class: "enter" }, icon(ICONS.enter, 15)));
     el.addEventListener("pointermove", () => { if (at !== i) { at = i; drawOffers(); } });
-    el.addEventListener("click", () => go(wish));
+    el.addEventListener("click", press);
     return el;
   }));
-  if (wishes.length) box.setAttribute("aria-activedescendant", `offer-${at}`);
+  if (rows.length) box.setAttribute("aria-activedescendant", `offer-${at}`);
   else box.removeAttribute("aria-activedescendant");
 }
 
@@ -281,26 +312,28 @@ function buttons(): void {
   send.replaceChildren(icon(stops ? ICONS.stop : ICONS.send, 18));
   send.title = k(stops ? "k.stop" : "k.send");
   send.setAttribute("aria-label", send.title);
-  send.disabled = !stops && !box.value.trim();
+  send.disabled = !stops && (!rows.length || plus.open);
 }
 
-/** Enter: the wish that is marked. Whether there is such a program is known a moment after the last key. */
+/** Enter: the row that is marked. Whether there is such a program is known a moment after the last key. */
 async function enter(): Promise<void> {
   await looking;
-  go(wishes[at]);
+  rows[at]?.press();
 }
 
-function go(wish: Wish | undefined): void {
-  if (!wish) return;
+function go(wish: Wish): void {
   const text = box.value.trim();
   box.value = "";
-  wishes = [];
   typed();
   void does(wish, text);
 }
 
 async function does(wish: Wish, asked: string): Promise<void> {
-  if (wish.do === "ask") return ask(wish.text);
+  if (wish.do === "ask") {
+    // What was given may still be on its way from the disk.
+    await gift.ready;
+    return ask(wish.text);
+  }
   if (wish.do === "look") return ask(wish.text);
   if (wish.do === "own") return own(wish.what, asked);
   const el = turn(asked);
@@ -351,44 +384,51 @@ function own(what: Own, asked: string): void {
   }
 }
 
-box.addEventListener("input", typed);
+box.addEventListener("input", () => { plus.close(); typed(); });
+document.addEventListener("paste", (e) => { if (gift.paste(e)) e.preventDefault(); });
 box.addEventListener("keydown", (e) => {
   if (e.isComposing) return;
   if (e.key === "Enter" && !e.shiftKey) {
     e.preventDefault();
-    if (box.value.trim()) void enter();
-    // Nothing typed: Enter is for the one button that stands out in what was said last.
+    if (rows.length || box.value.trim()) void enter();
+    // Nothing typed, nothing offered: Enter is for the one button that stands out in what was said last.
     else log.lastElementChild?.querySelector<HTMLButtonElement>(".act.main")?.click();
-  } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && wishes.length > 1 && !box.value.includes("\n")) {
+  } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && rows.length > 1 && !box.value.includes("\n")) {
     e.preventDefault();
-    at = (at + (e.key === "ArrowDown" ? 1 : wishes.length - 1)) % wishes.length;
+    at = (at + (e.key === "ArrowDown" ? 1 : rows.length - 1)) % rows.length;
     drawOffers();
   }
 });
 send.addEventListener("click", () => {
   if (asking && !box.value.trim()) void Bridge.mindStop(asking.id);
   else void enter();
-  box.focus();
 });
 shut.addEventListener("click", () => shutIt());
+// A press of the mouse leaves the keyboard with the line, unless it marked something to copy.
+bubble.addEventListener("click", (e) => { if (e.detail && !getSelection()?.toString()) box.focus(); });
 document.addEventListener("keydown", (e) => {
   // Whatever was pressed last, what is typed goes into the line.
   if (e.key.length === 1 && e.key !== " " && !e.ctrlKey && !e.metaKey && !e.altKey && !quiet) box.focus();
   if (e.key !== "Escape") return;
   e.preventDefault();
-  if (box.value) {
-    box.value = "";
-    typed();
-  } else shutIt();
+  if (plus.open) plus.close();
+  else if (box.value) box.value = "";
+  else return shutIt();
+  typed();
 });
 
 // ── Coming and going ─────────────────────────────────────────────────────────
 
 let openings = 0;
+let example = "";
 /** An example now and then: nobody reads a manual to a mascot. */
-function hint(): string {
+function another(): void {
   const tries = ["k.try.sum", "k.try.timer", "k.try.note", "k.try.day", "k.try.measure"] as const;
-  return openings++ % 2 ? k("k.try.line", { line: k(tries[(openings >> 1) % tries.length]) }) : k("k.line");
+  example = openings++ % 2 ? k("k.try.line", { line: k(tries[(openings >> 1) % tries.length]) }) : k("k.line");
+}
+/** What stands in the empty line. */
+function hint(): void {
+  box.placeholder = root.classList.contains("near") ? k("k.given.here") : gift.there ? k("k.given.line") : example;
 }
 
 const hands: Hands = {
@@ -415,8 +455,13 @@ function show(how: string, text: string): void {
   if (fresh && Date.now() - closedAt > FORGET_MS) {
     log.replaceChildren();
     turns = [];
+    gift.away();
   }
-  if (how === "ask" || how === "today") {
+  if (fresh) another();
+  if (how === "file") {
+    type();
+    gift.file(JSON.parse(text) as GivenFile);
+  } else if (how === "ask" || how === "today") {
     type();
     if (text) box.value = text;
     typed();
@@ -434,12 +479,13 @@ function show(how: string, text: string): void {
   }
   log.hidden = !log.childElementCount;
   root.classList.toggle("quiet", quiet);
-  box.placeholder = hint();
+  hint();
   if (!quiet) welcome(greets, (wish, asked) => void does(wish, asked), (notes) => turn("").append(notesDue(notes, hands)));
   arrange();
   line.hidden = quiet;
   shut.hidden = !quiet;
   shut.setAttribute("aria-label", k("k.close"));
+  plus.name();
   root.classList.add("up");
   told = 0;
   fit();
@@ -481,11 +527,14 @@ function closed(): void {
   shutting.clear();
   window.clearTimeout(goes);
   root.classList.remove("up");
+  plus.close();
+  // Nor does what was given stay longer than what was said about it.
+  window.setTimeout(() => { if (!open && Date.now() - closedAt >= FORGET_MS) gift.away(); }, FORGET_MS + 50);
 }
 
 /** Work goes on elsewhere: an empty bubble has nothing to wait for. */
 window.addEventListener("blur", () => {
-  if (open && !quiet && log.hidden && !box.value.trim()) close();
+  if (open && !quiet && log.hidden && gift.el.hidden && !box.value.trim()) close();
 });
 
 // ── Start ────────────────────────────────────────────────────────────────────
@@ -524,6 +573,7 @@ async function main(): Promise<void> {
   await onEvent<{ how: string; text: string }>("talk-open", ({ how, text }) => show(how, text));
   await onEvent("talk-closed", closed);
   await onEvent<MindNews>("mind", heard);
+  await onEvent<boolean>("file-near", (near) => { root.classList.toggle("near", near); hint(); });
   await onEvent("chatgpt-changed", () => void settled());
   await Bridge.talkReady();
   if (!IS_TAURI) {
@@ -556,12 +606,14 @@ function demo(asks: URLSearchParams): void {
   show(asks.get("say") ?? "ask", asks.get("about") ?? asks.get("text") ?? "");
   const wish = asks.get("do");
   if (wish) void does(understand(wish, new Date(), getLang())[0], wish);
+  const given = asks.get("give");
+  if (given) void import("./given-demo").then(({ give }) => give(gift, given));
 }
 
-function preview(id: string, asked: string): void {
+async function preview(id: string, asked: string, errand: Errand | null): Promise<void> {
   const failed = new URLSearchParams(location.search).get("fails");
   if (failed) return void window.setTimeout(() => heard({ id, text: "…", state: "failed", help: failed as MindNews["help"] }), 400);
-  const said = `**${capital(asked)}**\n\nThat depends on what you want:\n\n- something quick: \`npm run dev\`\n- something thorough: read the guide first\n\n::do {"note":"read the guide","date":"${dayKey(new Date())}","time":"21:00"}\n::do {"site":"https://example.com/guide"}`;
+  const said = errand ? (await import("./given-demo")).answerTo(errand) : `**${capital(asked)}**\n\nThat depends on what you want:\n\n- something quick: \`npm run dev\`\n- something thorough: read the guide first\n\n::do {"note":"read the guide","date":"${dayKey(new Date())}","time":"21:00"}\n::do {"site":"https://example.com/guide"}`;
   let n = 0;
   const step = () => {
     n += 12;

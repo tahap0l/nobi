@@ -378,7 +378,7 @@ pub async fn assistant_ask(app: AppHandle, text: String) -> Result<String, Strin
         return Err(pick("The prompt is too long.", "Mesaj çok uzun.").to_string());
     }
     let model = if s.prompt_provider == "openai" { s.openai_model } else { s.ollama_model };
-    let answer = crate::prompts::complete(assistant_instructions(), &text, &s.prompt_provider, &model).await?;
+    let answer = crate::prompts::complete(assistant_instructions(), &text, None, &s.prompt_provider, &model).await?;
     Ok(crate::prompts::cut_answer(answer))
 }
 

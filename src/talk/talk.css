@@ -185,6 +185,11 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 .ring .way { stroke: var(--raised-hover); }
 .ring .left { stroke: rgb(var(--accent-rgb)); }
 
+/* As in the island's lists (style.css), and why there is no `scrollbar-width`. */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { border-radius: 3px; background: rgba(var(--ink), 0.2); }
+
 /* ── What was said, the newest at the line ────────────────────────────────── */
 
 .log {
@@ -195,7 +200,6 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
   padding: 16px 17px 17px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
   /* What is scrolled away fades out instead of being cut. */
   -webkit-mask: linear-gradient(#000 0 0);
   mask: linear-gradient(#000 0 0);
@@ -278,6 +282,8 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 .act.main:hover { background: var(--key-hover); }
 .act:disabled { opacity: 0.6; cursor: default; }
 .offered { max-width: 100%; }
+/* What came of it is more than a button: the others don't stand beside it. */
+.offered.done { flex: 0 0 100%; }
 .offered .act { max-width: 100%; text-align: left; overflow-wrap: anywhere; }
 .acts:empty { display: none; }
 

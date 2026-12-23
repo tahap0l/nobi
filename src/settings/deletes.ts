@@ -156,7 +156,7 @@ export function deletesCard(): HTMLElement {
     },
     row(
       t("del.days"),
-      t(s.undoDays ? "del.daysHint" : "del.daysOff"),
+      s.undoDays ? null : t("del.daysOff"),
       segmented(
         UNDO_DAYS.map((n) => [String(n), n ? tn(n, "del.forOne", "del.forOther") : t("del.off")] as const),
         String(s.undoDays),

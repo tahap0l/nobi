@@ -1,4 +1,4 @@
-// The reviewed-diff dialog shared by Claude Code, ChatGPT/Codex, Cursor, Gemini CLI and Qwen Code:
+// The reviewed-diff dialog of every agent's connection:
 // what will be written, how many lines change, the dated backup, and one
 // Approve button. Nothing is written without that click. Rust keeps the exact
 // content it previewed under the fingerprint and writes only that, refusing if
@@ -55,9 +55,6 @@ export function isStale(err: unknown): boolean {
 
 export interface ReviewOptions {
   title: string;
-  intro: string;
-  /** What else to know before agreeing, over the diff. */
-  note?: string;
   preview: HookPreview;
   confirmLabel: string;
   danger?: boolean;
@@ -69,8 +66,8 @@ export interface ReviewOptions {
   again: () => void;
   /** Calls `invalidate` when what was previewed is no longer what would be written; returns a stop. */
   watch?: (invalidate: () => void) => () => void;
-  /** What a diff with nothing in it says (each caller's file and action differ); Claude Code's install wording otherwise. */
-  noChange?: string;
+  /** What a diff with nothing in it says. */
+  noChange: string;
 }
 
 export function reviewDialog(o: ReviewOptions): ModalHandle {
@@ -161,8 +158,6 @@ export function reviewDialog(o: ReviewOptions): ModalHandle {
     wide: true,
     cls: "modal-diff",
     body: [
-      h("p", { class: "modal-text" }, o.intro),
-      o.note && !nothing ? notice("info", o.note) : null,
       h(
         "div",
         { class: "diff-stats" },
@@ -170,9 +165,8 @@ export function reviewDialog(o: ReviewOptions): ModalHandle {
         h("span", { class: "ds-del", text: `−${removed}` }),
         h("span", { class: "muted", text: t("claude.lines") }),
       ),
-      nothing ? notice("info", o.noChange ?? t("claude.noChange")) : diff,
+      nothing ? notice("info", o.noChange) : diff,
       backupLine,
-      nothing ? null : notice("info", t("claude.fileChangedNote")),
     ],
     status,
     foot: [button(t("common.cancel"), { kind: "subtle", onClick: () => m.close() }), confirm],

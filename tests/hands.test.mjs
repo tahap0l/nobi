@@ -11,6 +11,7 @@ const { activityOf } = await import("../src/core/activity.ts");
 const { asksFor, handsOn, saysOf } = await import("../src/core/hands.ts");
 const { injectHook } = await import("../src/island/hooks.ts");
 const { pillSays } = await import("../src/ui/pill.ts");
+const { Agenda, dayKey } = await import("../src/core/agenda.ts");
 const { setLang } = await import("../src/i18n/core.ts");
 
 await setLang("en");
@@ -66,6 +67,17 @@ test("from the first click of a turn to its end the pill says whose computer it 
   // The next turn begins with its hands off.
   send("UserPromptSubmit", { prompt: "and now the tests" });
   assert.equal(says().text, "1/1 working");
+});
+
+test("a reminder nobody has answered stands back while somebody else has the mouse", async () => {
+  await Agenda.put({ id: "bank", text: "Call the bank", date: dayKey(new Date()), time: "00:00", done: false });
+  send("UserPromptSubmit", { prompt: "clean up my notes" });
+  assert.match(says().text, /^Call the bank/);
+  click("PreToolUse");
+  assert.deepEqual([says().text, says().hands], ["Claude Code is using your computer", true]);
+  send("Stop");
+  assert.match(says().text, /^Call the bank/, "and is back when that is over");
+  await Agenda.remove("bank");
 });
 
 test("the browser is told from the computer, and each agent by its name", () => {
