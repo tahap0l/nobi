@@ -122,7 +122,7 @@ export const TIME_WORDS: Record<Lang, TimeWords> = {
     and: "e|&",
   },
   ru: {
-    at: "в|к|около|@", oclock: "часов|часа|час|ч", from: "через|спустя", one: "один|одну", half: "пол|полчаса", every: "каждый|каждую|каждое|каждые|по",
+    at: "в|к|около|@", oclock: "часов|часа|час|ч", from: "через|спустя", one: "один|одну", half: "пол", every: "каждый|каждую|каждое|каждые|по",
     daily: "ежедневно|каждый день", weekly: "еженедельно|каждую неделю", monthly: "ежемесячно|каждый месяц|каждого месяца", yearly: "ежегодно|каждый год", workdays: "по будням|по рабочим дням|в будни",
     morning: "утром|утра", noon: "в полдень|днём|днем", afternoon: "дня|после обеда", evening: "вечером|вечера", night: "ночью|ночи",
     tonight: "сегодня вечером|сегодня ночью", loose: "в|во|на|к|следующий|следующую|следующее|этот|эту",
@@ -164,26 +164,105 @@ export interface MoreWords {
   nextWeek?: string;
   /** Days Intl has no word for, or another one, with how far off they are: "2 the day after tomorrow". */
   near?: string;
-  /** An hour by a name Intl doesn't use. */
-  hour?: string;
+  /** Units by names Intl doesn't use: "hour tiếng". */
+  units?: string;
+  /** Before an hour, "3:30" by its half: "0 half past" 3, "1 halb" 4, which counts from the hour to come. */
+  halfHour?: string;
   /** Before a weekday: every one of them ("los lunes", "w piątki"). English, German and Turkish say it at its end. */
   onEach?: string;
 }
 
 export const MORE_WORDS: Partial<Record<Lang, MoreWords>> = {
-  en: { nextWeek: "next", near: "2 the day after tomorrow|2 day after tomorrow" },
-  tr: { near: "7 haftaya|7 öbür hafta" },
-  de: { nextWeek: "nächster Woche" },
+  en: { nextWeek: "next", near: "2 the day after tomorrow|2 day after tomorrow", units: "second secs|minute mins|hour hrs", halfHour: "0 half past" },
+  tr: { near: "7 haftaya|7 öbür hafta", units: "minute dakka" },
+  de: { nextWeek: "nächster Woche", halfHour: "1 halb" },
   es: { near: "7 la semana que viene", onEach: "los" },
   fr: { nextWeek: "en huit" },
   it: { near: "7 la prossima settimana|7 prossima settimana" },
   ja: { near: "0 きょう|1 あした|1 あす|2 あさって" },
   ko: { near: "7 다음주" },
+  nl: { halfHour: "1 half" },
   pl: { onEach: "w|we" },
   "pt-BR": { near: "7 a semana que vem|7 semana que vem", onEach: "às|nas|aos|nos" },
-  vi: { near: "7 tuần tới", hour: "tiếng" },
-  "zh-Hans": { nextWeek: "下个|下" },
-  "zh-Hant": { nextWeek: "下個|下" },
+  vi: { near: "7 tuần tới", units: "hour tiếng" },
+  "zh-Hans": { nextWeek: "下个|下", units: "hour 钟头" },
+  "zh-Hant": { nextWeek: "下個|下", units: "hour 鐘頭" },
+};
+
+/** The numbers somebody says a length with, in the order `LengthWords.numbers` has them. */
+export const COUNTED = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 20, 25, 30, 40, 45, 50, 60, 90];
+
+/** A length said in words: "two hours", "bir buçuk saat", "una hora y media". */
+export interface LengthWords {
+  /** The numbers of `COUNTED`, a space between two of them; "_" is a space in one. Chinese and Japanese signs: `HAN` in when.ts. */
+  numbers?: string;
+  /** Half of one more, said before the unit ("two and a half hours") or after it ("an hour and a half"). */
+  halfBefore?: string;
+  halfAfter?: string;
+  /** Lengths with a name of their own, in minutes: "15 a quarter of an hour". */
+  named?: string;
+}
+
+export const LENGTH_WORDS: Record<Lang, LengthWords> = {
+  en: {
+    numbers: "one two three four five six seven eight nine ten eleven twelve fifteen twenty twenty-five|twenty_five thirty forty forty-five|forty_five fifty sixty ninety",
+    halfBefore: "and a half", halfAfter: "and a half", named: "15 a quarter of an hour|15 quarter of an hour|45 three quarters of an hour|30 a half hour|30 half hour",
+  },
+  tr: {
+    numbers: "bir iki üç dört beş altı yedi sekiz dokuz on on_bir|onbir on_iki|oniki on_beş|onbeş yirmi yirmi_beş|yirmibeş otuz kırk kırk_beş|kırkbeş elli altmış doksan",
+    halfBefore: "buçuk", named: "15 çeyrek saat",
+  },
+  de: {
+    numbers: "ein|eine|einer|einem zwei drei vier fünf sechs sieben acht neun zehn elf zwölf fünfzehn zwanzig fünfundzwanzig dreißig|dreissig vierzig fünfundvierzig fünfzig sechzig neunzig",
+    named: "15 einer Viertelstunde|15 eine Viertelstunde|15 Viertelstunde|45 einer Dreiviertelstunde|45 Dreiviertelstunde|90 anderthalb Stunden|90 eineinhalb Stunden|150 zweieinhalb Stunden",
+  },
+  es: {
+    numbers: "un|una dos tres cuatro cinco seis siete ocho nueve diez once doce quince veinte veinticinco treinta cuarenta cuarenta_y_cinco cincuenta sesenta noventa",
+    halfAfter: "y media", named: "15 un cuarto de hora|45 tres cuartos de hora",
+  },
+  fr: {
+    numbers: "un|une deux trois quatre cinq six sept huit neuf dix onze douze quinze vingt vingt-cinq trente quarante quarante-cinq cinquante soixante quatre-vingt-dix",
+    halfAfter: "et demie|et demi", named: "15 un quart d'heure|45 trois quarts d'heure",
+  },
+  id: {
+    numbers: "satu dua tiga empat lima enam tujuh delapan sembilan sepuluh sebelas dua_belas lima_belas dua_puluh dua_puluh_lima tiga_puluh empat_puluh empat_puluh_lima lima_puluh enam_puluh sembilan_puluh",
+    halfBefore: "setengah", named: "60 sejam|1 semenit|15 seperempat jam",
+  },
+  it: {
+    numbers: "un|una due tre quattro cinque sei sette otto nove dieci undici dodici quindici venti venticinque trenta quaranta quarantacinque cinquanta sessanta novanta",
+    halfAfter: "e mezza|e mezzo", named: "15 un quarto d'ora|45 tre quarti d'ora",
+  },
+  ja: { halfAfter: "半" },
+  ko: {
+    numbers: "한 두 세 네 다섯 여섯 일곱 여덟 아홉 열|십 열한|십일 열두|십이 열다섯|십오 스무|이십 스물다섯|이십오 서른|삼십 마흔|사십 마흔다섯|사십오 쉰|오십 육십 구십",
+    halfAfter: "반",
+  },
+  nl: {
+    numbers: "een twee drie vier vijf zes zeven acht negen tien elf twaalf vijftien twintig vijfentwintig dertig veertig vijfenveertig vijftig zestig negentig",
+    halfBefore: "en een half|en een halve", named: "15 een kwartier|15 kwartier|45 drie kwartier|90 anderhalf uur|150 tweeënhalf uur",
+  },
+  pl: {
+    numbers: "jeden|jedną|jedna dwa|dwie trzy cztery pięć sześć siedem osiem dziewięć dziesięć jedenaście dwanaście piętnaście dwadzieścia dwadzieścia_pięć trzydzieści czterdzieści czterdzieści_pięć pięćdziesiąt sześćdziesiąt dziewięćdziesiąt",
+    halfBefore: "i pół", named: "15 kwadrans|90 półtorej godziny",
+  },
+  "pt-BR": {
+    numbers: "um|uma dois|duas três quatro cinco seis sete oito nove dez onze doze quinze vinte vinte_e_cinco trinta quarenta quarenta_e_cinco cinquenta sessenta noventa",
+    halfAfter: "e meia", named: "15 um quarto de hora",
+  },
+  ru: {
+    numbers: "один|одну|одна два|две три четыре пять шесть семь восемь девять десять одиннадцать двенадцать пятнадцать двадцать двадцать_пять тридцать сорок сорок_пять пятьдесят шестьдесят девяносто",
+    halfBefore: "с половиной", named: "15 четверть часа|90 полтора часа",
+  },
+  uk: {
+    numbers: "один|одну|одна два|дві три чотири п'ять шість сім вісім дев'ять десять одинадцять дванадцять п'ятнадцять двадцять двадцять_п'ять тридцять сорок сорок_п'ять п'ятдесят шістдесят дев'яносто",
+    halfBefore: "з половиною", named: "15 чверть години|90 півтори години",
+  },
+  vi: {
+    numbers: "một hai ba bốn năm sáu bảy tám chín mười mười_một mười_hai mười_lăm hai_mươi hai_mươi_lăm|hai_lăm ba_mươi bốn_mươi bốn_mươi_lăm năm_mươi sáu_mươi chín_mươi",
+    halfAfter: "rưỡi",
+  },
+  "zh-Hans": { halfBefore: "半", halfAfter: "半", named: "15 一刻钟" },
+  "zh-Hant": { halfBefore: "半", halfAfter: "半", named: "15 一刻鐘" },
 };
 
 /**
