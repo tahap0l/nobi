@@ -73,6 +73,12 @@ pub fn asks_when_left(agent: &str) -> bool {
     matches!(agent, "" | "Qwen")
 }
 
+/// Whether the agent makes the call when it is told to ask: Cursor, about a call to an MCP
+/// server in its Auto-review mode (only a no counts there, as its makers say themselves).
+pub fn passes_over_ask(agent: &str, tool: &str) -> bool {
+    agent == "Cursor" && tool.starts_with("mcp__")
+}
+
 /// Whether "Deny and stop" can end the agent's turn. Codex and Qwen Code go on
 /// with the reason, and Cursor's permission answer has no field for it.
 pub fn can_stop(agent: &str) -> bool {
@@ -152,6 +158,8 @@ mod tests {
             assert!(not_stopped(agent).contains(agent));
         }
         assert!(asks_when_left("") && asks_when_left("Qwen"));
+        assert!(passes_over_ask("Cursor", "mcp__db__drop") && !passes_over_ask("Cursor", "Bash"));
+        assert!(!passes_over_ask("", "mcp__db__drop"));
         for agent in ["Codex", "Copilot", "OpenCode"] {
             assert!(!asks_when_left(agent), "{agent}");
         }

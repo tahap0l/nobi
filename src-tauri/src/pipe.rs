@@ -643,7 +643,8 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         payload["nobi_undo"] = way.told();
     }
     // Nobody asks when it is handed back: the card has no such button.
-    if held.is_some() && !agents::asks_when_left(&agent) && !brake::is_known_to_ask(&session) {
+    let unasked = agents::passes_over_ask(&agent, &tool);
+    if unasked || held.is_some() && !agents::asks_when_left(&agent) && !brake::is_known_to_ask(&session) {
         payload["nobi_here_only"] = json!(true);
     }
     if spent >= Duration::from_millis(1) {
@@ -752,7 +753,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
             }
             entry.decision = "none".into();
             entry.by = taken_by(reason, host).into();
-            if held.is_some() && reason != GONE {
+            if (held.is_some() || unasked) && reason != GONE {
                 match unanswered(reason, &agent, &session) {
                     Unanswered::Asks => brake::left_to_its_window(&about),
                     Unanswered::Runs => {}

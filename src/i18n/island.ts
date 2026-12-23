@@ -350,6 +350,7 @@ const tr = {
   // Where a program's click cannot be told from a hand's (Linux), a request
   // that needs a hold is approved where the hand-off sends it.
   "ap.terminalOnly": "Linux'ta bir programın sahte tıklaması gerçek tıklamadan ayırt edilemiyor; YÜKSEK ve KRİTİK istekleri terminalde onayla.",
+  "ap.terminalOnly.nowhere": "Linux'ta bir programın sahte tıklaması gerçek tıklamadan ayırt edilemiyor, bu yüzden YÜKSEK ve KRİTİK isteklere buradan izin verilemez; ajan da bunu kendisi sormuyor. Çalışsın istersen Nobi'yi kısa süre duraklat.",
   "ap.terminalOnly.cursor": "Linux'ta bir programın sahte tıklaması gerçek tıklamadan ayırt edilemiyor; YÜKSEK ve KRİTİK istekleri Cursor'da onayla.",
   "ap.terminalOnly.app": "Linux'ta bir programın sahte tıklaması gerçek tıklamadan ayırt edilemiyor; YÜKSEK ve KRİTİK istekleri Claude uygulamasında onayla.",
   "ap.batchSeeAll": "Önce listenin tamamını kaydırıp gör: bu tık listedeki her isteğe izin verir.",
@@ -1096,6 +1097,7 @@ const en: { [K in keyof typeof tr]: string } = {
   "ap.allow": "Allow",
   "ap.overflow": "↓ there's more — scroll",
   "ap.terminalOnly": "On Linux, Nobi can't tell a program's fake click from a real one, so HIGH and CRITICAL requests are approved in the terminal.",
+  "ap.terminalOnly.nowhere": "On Linux, Nobi can't tell a program's fake click from a real one, so HIGH and CRITICAL requests can't be allowed here, and the agent doesn't ask about this one itself. To let it run, pause Nobi for a moment.",
   "ap.terminalOnly.cursor": "On Linux, Nobi can't tell a program's fake click from a real one, so HIGH and CRITICAL requests are approved in Cursor.",
   "ap.terminalOnly.app": "On Linux, Nobi can't tell a program's fake click from a real one, so HIGH and CRITICAL requests are approved in the Claude app.",
   "ap.batchSeeAll": "Scroll through the whole list first: this click allows every request on it.",
@@ -1528,7 +1530,7 @@ const PLACED = {
   // What needs a hold is never held on the island where a hold means nothing, and
   // a plan is always Claude Code's: these two are never said of it.
   "ap.terminalOnly": {
-    terminal: "ap.terminalOnly", cursor: "ap.terminalOnly.cursor", app: "ap.terminalOnly.app", nowhere: "ap.terminalOnly",
+    terminal: "ap.terminalOnly", cursor: "ap.terminalOnly.cursor", app: "ap.terminalOnly.app", nowhere: "ap.terminalOnly.nowhere",
   },
   "plan.approveEmpty": {
     terminal: "plan.approveEmpty", cursor: "plan.approveEmpty.cursor", app: "plan.approveEmpty.app", nowhere: "plan.approveEmpty",

@@ -325,7 +325,7 @@ needs you, it folds away into the top edge of the screen (or the bottom one, if 
   tool, and its **Allow all** button clears exactly those with one real click. Anything above LOW,
   anything the risk engine itself scored above LOW before a rule lowered it, and every file write
   or edit (a row could show its path, never its content) keeps its own card.
-- **A queue, not a pile-up.** Requests that arrive together line up, up to six at a time; any
+- **A queue, not a pile-up.** Requests that arrive together line up, up to twelve at a time; any
   beyond that go to the terminal, so none are lost.
 
 <p align="center">
@@ -575,9 +575,9 @@ agents use the same relay through their own hooks, OpenCode and Amp through a sm
 | The island can't show the card | The app gives the island **800 ms** to confirm that the card is on screen or queued. No confirmation: back to the terminal, and a card confirmed too late leaves the island. |
 | Nobody answers | The app lets go after **108 s** and the relay after **110 s** (the hook itself is registered with a 120 s timeout). Claude Code then asks in the terminal. |
 | The request ends elsewhere | You answer in the terminal, interrupt the turn or close the session: the agent stops waiting, the relay goes, and the card leaves the island at once instead of counting down. The history says **Answered elsewhere**. |
-| Paused, or six requests already waiting | New requests go straight to the terminal. While Nobi is paused the brake stops nothing. |
+| Paused, or twelve requests already waiting | New requests go straight to the terminal. While Nobi is paused the brake stops nothing. |
 | Any other hook event | Fire and forget: connect, write, exit, within a hard 2 s budget. |
-| Cursor, and Nobi gives no answer | Closed, paused, handed back, queue full or timed out: the relay answers "ask", and Cursor asks you itself. Nobi's Cursor permission hooks are fail-closed, though: if the relay itself can't run (for example after its folder was deleted), Cursor blocks shell and MCP commands until the hooks are removed. |
+| Cursor, and Nobi gives no answer | Closed, paused, handed back, queue full or timed out: the relay answers "ask", and Cursor asks you itself. Calls to MCP servers are the exception: in its Auto-review mode Cursor makes them whatever a hook answers short of a no, so one that you were asked about and didn't allow is refused, and the agent told to ask you first. Nobi's Cursor permission hooks are fail-closed, though: if the relay itself can't run (for example after its folder was deleted), Cursor blocks shell and MCP commands until the hooks are removed. |
 | Qwen Code | It waits for a hook **60 s** at most, so the island lets go after 55 s and Qwen asks in its own window. |
 | Codex, Copilot CLI or OpenCode, held by the brake | Unanswered for **108 s**, the call is refused and the agent told to ask you first. When the island can't show the card, or Nobi is paused or closed, the call goes on as it would have. |
 | The Claude desktop app | It never runs the `PermissionRequest` hook, so Nobi asks from `PreToolUse`, which fires before the app's own check. Every command, edit, web fetch and MCP call that could ask waits for the island, **including ones your Claude permission rules already allow**. Nobody answering means up to **108 s** before the app's own behaviour takes over. Before leaving a desktop-app session to run unattended, pause Nobi from the tray (requests then pass straight back), or let LOW requests through with a trusted project or rules. In plan mode Claude Code ignores a hook's approval of a command or an edit, so Nobi doesn't hold them there; Claude's questions and the plan still come to the island. |
