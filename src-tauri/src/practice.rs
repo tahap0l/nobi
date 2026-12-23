@@ -65,7 +65,7 @@ fn ask(session: &str, risky: bool) -> Result<&'static str, String> {
 
 /// Hands `payload` to the relay the way an agent does, and waits for what it says.
 fn tell(event: &str, payload: &Value) -> Result<Vec<u8>, String> {
-    let mut relay = crate::sys::command(&settings::hook_exe_path());
+    let mut relay = crate::sys::command(settings::hook_exe_path());
     relay.arg(event).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
     let mut child = crate::quiet_spawn(&mut relay).spawn().map_err(|e| e.to_string())?;
     if let Some(mut stdin) = child.stdin.take() {

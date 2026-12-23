@@ -1496,7 +1496,7 @@ async fn settings_import(app: AppHandle) -> Result<Option<Imported>, String> {
         *IMPORT.lock().unwrap() = Some(imported);
         return Ok(Some(Imported::Asks { looser }));
     }
-    replace(&app, imported).map(|done| Some(Imported::Done(done)))
+    replace(&app, imported).map(|done| Some(Imported::Done(Box::new(done))))
 }
 
 /// The file that was read last and waits for the user's word.
@@ -1515,7 +1515,7 @@ fn settings_import_go(app: AppHandle, all: bool) -> Result<Replaced, String> {
 #[serde(rename_all = "camelCase")]
 enum Imported {
     Asks { looser: Vec<settings::Looser> },
-    Done(Replaced),
+    Done(Box<Replaced>),
 }
 
 /// Other settings are in force, and what they were before lies in `copy` (its name).

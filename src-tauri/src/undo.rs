@@ -1258,7 +1258,7 @@ mod tests {
         let left: Vec<bool> = kept.iter().map(|id| p.store.read(id).is_some()).collect();
         assert_eq!(left, [false, true, true], "the oldest makes room");
         // A delete of everything, the store's folder in it: that is left out.
-        let all = everything(&[p.root.clone()], &Limits::REAL, &|| false, &p.store.dir).unwrap();
+        let all = everything(std::slice::from_ref(&p.root), &Limits::REAL, &|| false, &p.store.dir).unwrap();
         assert!(!all.is_empty() && all.iter().all(|item| !item.path.starts_with(&p.store.dir)));
     }
 
