@@ -432,13 +432,12 @@ export interface Answerer {
   name: string;
   /** The user has said yes to it. */
   agreed: boolean;
-  /** Whom the user can choose from the first time; empty once one is chosen. */
-  choice: Mind[];
 }
 
 /** The models one of them has for the user (mind/models.rs `Choice`). */
 export interface ModelChoice {
-  models: { id: string; name: string }[];
+  /** `thinks` false: it can't be told how hard. */
+  models: { id: string; name: string; thinks?: boolean }[];
   /** The one that answers as long as the user has chosen none; "": the user has to. */
   first: string;
 }
@@ -452,8 +451,8 @@ export interface Source {
 /** Why there is no answer, in the user's words (mind.rs `Sorry`). */
 export interface Sorry {
   text: string;
-  /** A button that helps: to sign in to ChatGPT, to see to its limits, or to choose who answers, with a key or a model. */
-  help: "" | "signin" | "usage" | "key";
+  /** A button that helps: to sign in to ChatGPT, to see to its limits, to choose who answers, with a key or a model, or to ask somebody else. */
+  help: "" | "signin" | "usage" | "key" | "other";
 }
 
 /** What a rejected call says, whichever way it says it; `text` is "" when it has no words for the user. */
@@ -493,6 +492,8 @@ export interface AskHow {
   given?: string;
   /** Instead of how much thought the user wants spent. */
   thought?: "quick";
+  /** Asked of this one, this once: the user has pressed its name. */
+  who?: Mind;
 }
 
 /** A place on the map, with what tells it from another of the same name (widgets.rs `Found`). */
@@ -796,10 +797,14 @@ export const Bridge = {
   talkType: () => call<void>("talk_type"),
   /** Who answers when an AI is asked, and whether the user has said yes to that; null: nobody. */
   mindWho: () => call<Answerer>("mind_who"),
+  /** Those who could answer at once: signed in, on this computer, with a key. Whoever has a yes stands first. */
+  mindReady: () => call<Pick<Answerer, "who" | "name">[]>("mind_ready"),
   /** The user has pressed one of them: it answers from now on. */
   mindChoose: (who: Mind) => call<void>("mind_choose", { who }),
   /** The models it has for the user. Rejects with a `Sorry`. */
   mindModels: (who: Mind) => callOrThrow<ModelChoice>("mind_models", { who }),
+  /** Starts Ollama, which is on this computer and doesn't run. */
+  ollamaStart: () => call<boolean>("ollama_start"),
   /** Asks. The answer comes as `mind` events with this id (`MindNews`). */
   mindAsk: (id: string, text: string, how: AskHow) => call<void>("mind_ask", { id, text, how }),
   mindStop: (id: string) => call<void>("mind_stop", { id }),

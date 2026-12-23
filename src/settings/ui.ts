@@ -359,6 +359,9 @@ export function row(label: Child, hint: Child, control: Child, cls = ""): HTMLEl
   );
 }
 
+/** How something stands, and what can be done about it. No setting: the search doesn't know it. */
+export const stateRow = (how: string, ...does: (HTMLElement | null)[]): HTMLElement => row(how, null, h("div", { class: "btn-row" }, ...does));
+
 export function field(label: string, control: Node, hint?: Child, cls = ""): HTMLElement {
   return h(
     "label",

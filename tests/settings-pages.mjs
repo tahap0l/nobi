@@ -7,7 +7,7 @@ import { t } from "../src/settings/i18n.ts";
 export const FILES = {
   genel: ["tabs/genel.ts", "lang.ts"],
   maskot: ["tabs/maskot.ts", "mascot-picker.ts", "outfit-picker.ts"],
-  yapayzeka: ["tabs/yapayzeka.ts", "chatgpt.ts", "mind.ts"],
+  yapayzeka: ["tabs/yapayzeka.ts", "chatgpt.ts", "mind.ts", "../ui/who.ts"],
   ada: ["tabs/ada.ts"],
   kartlar: ["tabs/kartlar.ts", "calendars.ts"],
   sesli: ["tabs/sesli.ts"],
