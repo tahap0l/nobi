@@ -468,9 +468,19 @@ pub fn mind_agree(app: AppHandle, who: String) {
 }
 
 /// Asks. What is said comes as `mind` events with this `id`; the last one says how it ended.
+///
+/// It takes a while and waits for others: on a thread of its own, where it may. Whatever happens there, the
+/// page hears of an end.
 #[tauri::command(async)]
 pub fn mind_ask(app: AppHandle, id: String, text: String, web: bool) {
-    ask(&app, id, Question { text: &text, picture: None, web });
+    std::thread::spawn(move || {
+        let asking = || ask(&app, id.clone(), Question { text: &text, picture: None, web });
+        if std::panic::catch_unwind(std::panic::AssertUnwindSafe(asking)).is_err() {
+            asked().take();
+            crate::talk::mascot(&app, if crate::talk::is_open() { "open" } else { "" });
+            let _ = app.emit_to(crate::talk::LABEL, "mind", News { id, state: "failed", ..News::default() });
+        }
+    });
 }
 
 pub fn ask(app: &AppHandle, id: String, question: Question) {

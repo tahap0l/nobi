@@ -27,6 +27,7 @@ pub const LABEL: &str = "talk";
 const W: f64 = 392.0;
 const LEAST: f64 = 72.0;
 const MOST: f64 = 460.0;
+#[cfg(target_os = "linux")]
 pub const MARGIN: f64 = 16.0;
 /// It stands where there is room for so much, before it asks for it.
 const HOPES: f64 = 320.0;
@@ -62,6 +63,8 @@ struct Place {
     tail: f64,
     /// As tall as it may become there, in logical pixels.
     most: f64,
+    /// The window is cut to one block (`cut`): nothing may lie between its parts.
+    square: bool,
 }
 
 /// Why it opens.
@@ -174,7 +177,10 @@ fn place(a: &Anchor, side: Side, height: f64) -> (Rect, Place) {
         Side::Left | Side::Right => (top, tall, y + h * 0.42),
     };
     let tail = within((middle - from) / a.k, CORNER, length / a.k - CORNER).round();
-    ((left.round(), top.round(), wide.round(), tall.round()), Place { side, tail, most: most.floor() })
+    (
+        (left.round(), top.round(), wide.round(), tall.round()),
+        Place { side, tail, most: most.floor(), square: is_cut() },
+    )
 }
 
 /// The mascot on the screen, without the room its window has round it; or else the island.
@@ -262,8 +268,17 @@ fn set_bounds(win: &WebviewWindow, (x, y, w, h): Rect, k: f64) {
 
 /// Linux without a compositing manager: only the bubble itself is there, no black frame round it.
 #[cfg(target_os = "linux")]
+fn is_cut() -> bool {
+    std::env::var_os("WAYLAND_DISPLAY").is_none() && !crate::x11::compositing().unwrap_or(true)
+}
+#[cfg(not(target_os = "linux"))]
+fn is_cut() -> bool {
+    false
+}
+
+#[cfg(target_os = "linux")]
 fn cut(app: &AppHandle, rect: Rect, k: f64) {
-    if std::env::var_os("WAYLAND_DISPLAY").is_some() || crate::x11::compositing().unwrap_or(true) {
+    if !is_cut() {
         return;
     }
     let Some(xid) = window(app).and_then(|w| w.title().ok()).and_then(|title| crate::x11::own_window(&title)) else {
