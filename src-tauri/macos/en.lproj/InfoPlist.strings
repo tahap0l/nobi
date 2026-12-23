@@ -8,4 +8,4 @@
 "NSDesktopFolderUsageDescription" = "Nobi keeps the files an agent deletes here, so that you can restore them.";
 "NSDocumentsFolderUsageDescription" = "Nobi keeps the files an agent deletes here, so that you can restore them.";
 "NSDownloadsFolderUsageDescription" = "Nobi keeps the files an agent deletes here, so that you can restore them.";
-"NSMicrophoneUsageDescription" = "Nobi listens here for a voice command, only while you say one. The sound stays on this Mac and isn't recorded.";
+"NSMicrophoneUsageDescription" = "Nobi listens here only while you say a voice command or talk with it.";
