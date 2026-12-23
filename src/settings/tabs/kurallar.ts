@@ -467,9 +467,9 @@ function suggestionsCard(): HTMLElement {
     ),
   );
   return card(
-    { title: t("sug.title"), icon: "sparkle", desc: t("sug.desc") },
+    { title: t("sug.title"), icon: "sparkle", desc: t(rows.length ? "sug.desc" : "sug.none") },
     suggestionUndo ? undoBar(suggestionUndo, () => (suggestionUndo = null)) : null,
-    rows.length ? h("div", { class: "rule-list" }, ...rows) : h("p", { class: "sug-none", text: t("sug.none") }),
+    rows.length ? h("div", { class: "rule-list" }, ...rows) : null,
   );
 }
 
@@ -518,8 +518,8 @@ function grantsCard(): HTMLElement {
       }),
     ));
   return card(
-    { title: t("grants.title"), icon: "sessions", desc: t("grants.desc") },
-    rows.length ? h("div", { class: "rule-list" }, ...rows) : h("p", { class: "sug-none", text: t("grants.none") }),
+    { title: t("grants.title"), icon: "sessions", desc: t(rows.length ? "grants.desc" : "grants.none") },
+    rows.length ? h("div", { class: "rule-list" }, ...rows) : null,
   );
 }
 
@@ -640,7 +640,7 @@ function rulesCard(): HTMLElement {
 
   return card(
     {
-      title: t("rules.title"),
+      title: t("rules.yours"),
       icon: "kurallar",
       desc: t("rules.cardDesc"),
       actions: [
@@ -1113,7 +1113,6 @@ function openEditor(original: UserRule, index: number) {
       decidedBy,
       h("div", { class: "rt-caption", text: t("editor.result") }),
       evaluationView(named(full), { compact: true }),
-      cwd ? null : h("p", { class: "fine", text: t("tester.noCwd") }),
     );
   };
 
@@ -1493,6 +1492,10 @@ function projectsCard(): HTMLElement {
       }, 0);
     pathIn.addEventListener("change", leave);
     pathIn.addEventListener("blur", leave);
+    // The end of a long path tells one project from another: shown while nobody types in it.
+    const toEnd = () => document.activeElement !== pathIn && (pathIn.scrollLeft = pathIn.scrollWidth);
+    new ResizeObserver(toEnd).observe(pathIn);
+    pathIn.addEventListener("blur", () => requestAnimationFrame(toEnd));
     if (focusNewProject && i === projects.length - 1) {
       focusNewProject = false;
       window.setTimeout(() => pathIn.focus(), 0);
@@ -1573,7 +1576,6 @@ function projectsCard(): HTMLElement {
     {
       title: t("proj.title"),
       icon: "folder",
-      desc: t("proj.desc"),
       actions: [
         button(t("proj.manual"), { kind: "subtle", small: true, fk: "proj:manual", onClick: () => addProject("") }),
         button(t("proj.addFolder"), {
