@@ -376,6 +376,8 @@ const M = {
   "ada.idle.next": ["Sıradaki notu gösterir", "Shows the next note"],
   "ada.idle.limits": ["Plan sınırını gösterir", "Shows the plan's limit"],
   "ada.hover": ["Fare üstünde durunca açılsın", "Open when the mouse rests on it"],
+  "ada.notShared": ["Ekran paylaşımında görünmesin", "Not in shared screens"],
+  "ada.notSharedHint": ["Ekran görüntülerinde de çıkmaz.", "Nor in screenshots."],
   "ada.placeOther": ["Başka bir yer…", "Somewhere else…"],
   "ada.placeAsk": ["Şehrini yaz", "Type your city"],
   "ada.placeFind": ["Ara", "Find"],

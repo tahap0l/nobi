@@ -237,6 +237,8 @@ pub struct Settings {
     pub island_size: u32,
     /// Minutes of silence before a session drops off the list.
     pub stale_minutes: u32,
+    /// The island, the mascot and its bubble are left out of a shared screen, and of pictures of it (Windows, macOS).
+    pub not_shared: bool,
     /// A turn that ended in the window in front makes no sound and sends no notification:
     /// the user has just read it.
     pub quiet_when_seen: bool,
@@ -431,6 +433,7 @@ impl Default for Settings {
             island_size: 100,
             quiet_when_seen: true,
             stale_minutes: 45,
+            not_shared: false,
             expand_on_finish: false,
             edit_ticker: true,
             buddy: true,

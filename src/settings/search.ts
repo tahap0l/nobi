@@ -13,6 +13,7 @@
 import { MASCOT_THEMES, type MascotTheme } from "../core/mascot-theme";
 import { OUTFITS } from "../core/outfit";
 import { ALL_EVENTS } from "../core/settings-model";
+import { getPlatform, type Platform } from "../i18n/core";
 import { mascotName } from "../ui/labels";
 import { t, type MsgKey } from "./i18n";
 import { AGENT_PROVIDERS } from "./agent-state";
@@ -24,6 +25,8 @@ interface IndexRow {
   hint?: MsgKey;
   /** The control that takes the keyboard (`data-fk`), where that isn't the row's first. */
   fk?: string;
+  /** The systems that have it, where not all do. */
+  on?: readonly Platform[];
 }
 
 /** Something on a card that has a name of its own, the same in every language or made up as Nobi runs. */
@@ -79,6 +82,7 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "mind.address": "server; sunucu; lm studio; groq; mistral",
   "asst.search": "google; duckduckgo; search engine; arama motoru",
   "genel.stale": "session; oturum",
+  "ada.notShared": "screen share; screenshot; hide; ekran görüntüsü; gizle",
   "listen.card": "microphone; mic; dictation; mikrofon; sesli; dikte",
   "claude.title": "claude; connect; hooks; bağla; hook",
   "claude.limits": "limit; usage; status line; durum satırı; kullanım",
@@ -207,6 +211,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
       { label: "genel.expandOnFinish" },
       { label: "genel.editTicker" },
       { label: "genel.stale" },
+      { label: "ada.notShared", hint: "ada.notSharedHint", on: ["windows", "macos"] },
     ],
   },
 
@@ -472,6 +477,7 @@ export function searchSettings(query: string, tabs: readonly TabText[], index: r
       }
     };
     for (const r of c.rows ?? []) {
+      if (r.on && !r.on.includes(getPlatform())) continue;
       addRow(t(r.label), r.hint ? t(r.hint) : "", WORDS[r.label], r.fk, KIND_ORDER.row);
     }
     for (const { label, fk, words: others } of c.names?.() ?? []) addRow(label, "", others, fk, NAME_ORDER);

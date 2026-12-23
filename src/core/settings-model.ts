@@ -98,6 +98,8 @@ export interface Settings {
   edge: "top" | "bottom";
   autoCloseInterval: number;
   staleMinutes: number;
+  /** The island, the mascot and its bubble are left out of a shared screen, and of pictures of it. Windows and macOS. */
+  notShared: boolean;
   /** A turn that ended in the window in front makes no sound and sends no notification. */
   quietWhenSeen: boolean;
   expandOnFinish: boolean;
@@ -295,6 +297,7 @@ export const DEFAULT_SETTINGS: Settings = {
   quietWhenSeen: true,
   autoCloseInterval: 15,
   staleMinutes: 45,
+  notShared: false,
   expandOnFinish: false,
   editTicker: true,
   buddy: true,

@@ -175,7 +175,8 @@ test("a thing's own name finds it first", () => {
   const lost = [];
   everywhere((lang, system) => {
     for (const c of SEARCH_INDEX) {
-      for (const label of [c.title, ...(c.rows ?? []).map((r) => r.label)].filter(Boolean)) {
+      const here = (c.rows ?? []).filter((r) => !r.on || r.on.includes(system));
+      for (const label of [c.title, ...here.map((r) => r.label)].filter(Boolean)) {
         const hits = searchSettings(t(label), tabs()).slice(0, 3);
         if (!hits.some((h) => h.tab === c.tab && (h.row ?? h.card) === t(label))) lost.push(`${lang}, ${system}: “${t(label)}” finds ${hits.map((h) => h.row ?? h.card ?? h.tabTitle).join(" | ")}`);
       }

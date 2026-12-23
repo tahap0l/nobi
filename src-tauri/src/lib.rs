@@ -403,6 +403,13 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
     if prev.awake_agents != next.awake_agents {
         awake::look_again();
     }
+    if prev.not_shared != next.not_shared {
+        for label in [island::WINDOW_LABEL, buddy::LABEL, talk::LABEL] {
+            if let Some(win) = app.get_webview_window(label) {
+                island::keep_from_view(&win, &next);
+            }
+        }
+    }
     tell_settings(app);
     if prev.quiet_fullscreen != next.quiet_fullscreen {
         desk::changed(app);
@@ -2305,6 +2312,7 @@ pub fn run() {
             if let Some(win) = island::window(&handle) {
                 revive::guard(&win);
                 given::watch(&win);
+                island::keep_from_view(&win, &loaded);
                 island::make_non_activating(&win, island::Floating::Island);
                 apply_geometry(&handle, &loaded, false);
                 island::show(&win);
