@@ -23,11 +23,13 @@ use tauri::{AppHandle, Emitter, Manager, Monitor, WebviewWindow};
 
 #[cfg(windows)]
 mod win;
+#[cfg(windows)]
+pub use win::{foreground, give_back};
 
 /// Logical size of the full window — room for the tallest island view (the
 /// approval card of a risky request). Everything outside the island is click-through.
-pub const PANEL_W: f64 = 720.0;
-pub const PANEL_H: f64 = 460.0;
+pub const PANEL_W: f64 = 760.0;
+pub const PANEL_H: f64 = 500.0;
 /// Logical size of the invisible strip that wakes the island when it is hidden.
 pub const STRIP_W: f64 = 240.0;
 pub const STRIP_H: f64 = 6.0;
@@ -408,6 +410,29 @@ pub fn make_non_activating(win: &WebviewWindow, _kind: Floating) {
     let _ = win.set_focusable(false);
     let _ = win.set_visible_on_all_workspaces(true);
     let _ = win.set_skip_taskbar(true);
+    let w = win.clone();
+    let _ = win.run_on_main_thread(move || let_go_of_the_pointer(&w));
+}
+
+/// Linux: tells the page that the pointer has left. When the window begins to let
+/// the pointer through, X11's word for that names the place where it stands, on the
+/// island, and the web view takes it to be there still: the button that closed the
+/// island would look pointed at when it next opens by itself.
+#[cfg(target_os = "linux")]
+fn let_go_of_the_pointer(win: &WebviewWindow) {
+    use gtk::gdk::{self, ffi::GdkEventCrossing};
+    use gtk::glib::{translate::ToGlibPtr, Propagation};
+    use gtk::prelude::{ContainerExt, WidgetExt};
+    let Ok(around) = win.default_vbox() else { return };
+    for view in around.children() {
+        view.connect_leave_notify_event(|_, event: &gdk::EventCrossing| {
+            let raw: *const GdkEventCrossing = event.to_glib_none().0;
+            // SAFETY: GTK hands this handler a crossing event of its own, alive until the
+            // handlers after it are done, on this one thread.
+            unsafe { (*raw.cast_mut()).x = -1.0 };
+            Propagation::Proceed
+        });
+    }
 }
 
 /// Shows a floating window without giving it the keyboard.
@@ -670,7 +695,7 @@ pub fn set_ignore_cursor(app: &AppHandle, ignore: bool) {
 // ── Linux without a compositing manager ──────────────────────────────────────
 
 /// What the island's window is cut to on an X display without a compositing
-/// manager, where its transparent pixels show black: the whole 720 × 460
+/// manager, where its transparent pixels show black: the whole 760 × 500
 /// panel would be a black box over the top of the screen. The window is cut
 /// down to the island itself instead (square corners, no shadow), and gets its
 /// whole area back once a compositor runs. `None` = the whole window.
@@ -735,7 +760,7 @@ pub fn fit_shape(app: &AppHandle, gate: &PollGate) {
                      (square corners, no shadow). A compositor (the desktop's own, picom or xcompmgr) gives the full look."
                 });
                 // The desktop mascot's window follows suit.
-                crate::buddy::cut::again(app);
+                crate::buddy::cut::check(app, false);
             }
             shape.checked = Some((Instant::now(), answer));
             answer
@@ -848,22 +873,22 @@ mod tests {
     #[test]
     fn the_panel_is_placed_in_target_display_pixels() {
         // A 1x display to the right of another one.
-        assert_eq!(placement(1512, 1920, 1.0, 0, "center", false, false), (2112, 0, 720, 460));
-        assert_eq!(placement(1512, 1920, 1.0, 0, "left", false, false), (1524, 0, 720, 460));
-        assert_eq!(placement(1512, 1920, 1.0, 0, "right", false, false), (1512 + 1920 - 720 - 12, 0, 720, 460));
+        assert_eq!(placement(1512, 1920, 1.0, 0, "center", false, false), (2092, 0, 760, 500));
+        assert_eq!(placement(1512, 1920, 1.0, 0, "left", false, false), (1524, 0, 760, 500));
+        assert_eq!(placement(1512, 1920, 1.0, 0, "right", false, false), (1512 + 1920 - 760 - 12, 0, 760, 500));
         // A Retina display: twice the pixels, and below a 37 pt menu bar.
         let (x, y, w, h) = placement(0, 3024, 2.0, 74, "center", false, false);
-        assert_eq!((x, y, w, h), (792, 74, 1440, 920));
+        assert_eq!((x, y, w, h), (752, 74, 1520, 1000));
         // In points, which is what macOS gets: the same size on every display,
         // whatever the scale of the display the window comes from.
-        assert_eq!((x as f64 / 2.0, y as f64 / 2.0, w as f64 / 2.0, h as f64 / 2.0), (396.0, 37.0, 720.0, 460.0));
+        assert_eq!((x as f64 / 2.0, y as f64 / 2.0, w as f64 / 2.0, h as f64 / 2.0), (376.0, 37.0, 760.0, 500.0));
         // The wake strip.
         assert_eq!(placement(0, 1920, 1.0, 0, "center", false, true), (840, 0, 240, 6));
         // At the bottom the window stands on the y it is given: the work area's
         // lower edge, so above a 40 px taskbar. The wake strip does too.
-        assert_eq!(placement(0, 1920, 1.0, 1040, "right", true, false), (1920 - 720 - 12, 580, 720, 460));
+        assert_eq!(placement(0, 1920, 1.0, 1040, "right", true, false), (1920 - 760 - 12, 540, 760, 500));
         assert_eq!(placement(0, 1920, 1.0, 1040, "center", true, true), (840, 1034, 240, 6));
-        assert_eq!(placement(0, 3024, 2.0, 1900, "left", true, false), (24, 980, 1440, 920));
+        assert_eq!(placement(0, 3024, 2.0, 1900, "left", true, false), (24, 900, 1520, 1000));
     }
 
     #[test]

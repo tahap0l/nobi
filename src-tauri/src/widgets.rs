@@ -5,6 +5,10 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
 
+/// The pages of the island's dashboard, in its order (`src/ui/widgets.ts`): any of
+/// them can be hidden.
+pub const PAGES: [&str; 5] = ["media", "agenda", "calendar", "weather", "system"];
+
 /// Cities the weather card offers: (id, latitude, longitude). The front end has
 /// their names, in Turkish and English, in `island-widgets.ts`.
 pub(crate) const CITIES: &[(&str, f64, f64)] = &[

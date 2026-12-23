@@ -6,10 +6,10 @@ import { cityName } from "../core/island-widgets";
 import { Sound } from "../core/sound";
 import { State } from "../core/state";
 import { firstWeekday, weekCaption, weekDays } from "../core/week";
-import { fmtNum, fmtPercent, getLang } from "../i18n/core";
+import { dateFormat, fmtNum, fmtPercent, getLang } from "../i18n/core";
 import { t } from "../i18n/island";
 import { h, icon } from "./dom";
-import { weatherIcon, weatherKind, weatherLabel } from "./weather-icon";
+import { weatherIcon, weatherLabel } from "./weather-icon";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const MEDIA_ICONS = {
@@ -87,10 +87,6 @@ function ring(size: number, stroke: number, cls: string) {
   };
 }
 
-export function widgetHeight(): number {
-  return 144;
-}
-
 export function compactWidgetSummary(redraw: () => void) {
   let city = "";
   let temperature: number | undefined;
@@ -144,7 +140,7 @@ export function compactWidgetSummary(redraw: () => void) {
         redraw();
       }, () => { mediaPending = false; });
     }
-    const date = new Intl.DateTimeFormat(getLang(), { weekday: "short", day: "numeric", month: "short" }).format(now);
+    const date = dateFormat({ weekday: "short", day: "numeric", month: "short" }, getLang()).format(now);
     const weather = temperature === undefined ? "" : `${Math.round(temperature)} °C`;
     const next = Agenda.next();
     const summaries = [date, weather, next && `${next.time} · ${next.text}`, track && `♪ ${track}`].filter(Boolean);
@@ -240,23 +236,20 @@ export function startFocusTimer(minutes: number): number {
 }
 
 function buildFocus() {
-  const gauge = ring(64, 5, "focus-ring");
+  const gauge = ring(80, 5, "focus-ring");
   const time = h("strong", { class: "focus-time" });
-  const toggle = h("button", { type: "button", class: "focus-play" });
-  const minus = h("button", { type: "button", class: "focus-step", title: t("w.focus.less"),
-    "aria-label": t("w.focus.less") }, icon(LINE_ICONS.minus, 11));
-  const plus = h("button", { type: "button", class: "focus-step", title: t("w.focus.more"),
-    "aria-label": t("w.focus.more") }, icon(LINE_ICONS.plus, 11));
-  const length = h("span", { class: "focus-length", "aria-live": "polite" });
-  const reset = h("button", { type: "button", class: "focus-step", title: t("w.focus.reset"),
-    "aria-label": t("w.focus.reset") }, icon(LINE_ICONS.reset, 11));
-  // The button comes after the dial: it sits on top of the ring's corner, and
-  // a click anywhere on it is its own.
-  const el = h("div", { class: "island-card island-card-focus" },
-    h("span", { class: "island-card-label", text: t("w.focus.title") }),
-    h("div", { class: "focus-dial" }, gauge.svg, time),
-    h("div", { class: "focus-row" }, minus, length, plus, reset),
-    toggle);
+  const mark = h("span", { class: "focus-glyph" });
+  // The dial is the button: it starts, pauses and goes on.
+  const toggle = h("button", { type: "button", class: "focus-dial" }, gauge.svg, time, mark);
+  const minus = h("button", { type: "button", class: "dash-step", title: t("w.focus.less"),
+    "aria-label": t("w.focus.less") }, icon(LINE_ICONS.minus, 12));
+  const plus = h("button", { type: "button", class: "dash-step", title: t("w.focus.more"),
+    "aria-label": t("w.focus.more") }, icon(LINE_ICONS.plus, 12));
+  // What the ring shows, for a screen reader.
+  const length = h("span", { class: "sr-only", "aria-live": "polite" });
+  const reset = h("button", { type: "button", class: "dash-step", title: t("w.focus.reset"),
+    "aria-label": t("w.focus.reset") }, icon(LINE_ICONS.reset, 12));
+  const el = h("div", { class: "focus", role: "group", "aria-label": t("w.focus.title") }, minus, toggle, plus, reset, length);
   let glyph = "";
 
   const idleLength = () => focusMinutes() * 60_000;
@@ -298,9 +291,9 @@ function buildFocus() {
     const next = running ? "pause" : "play";
     if (glyph !== next) {
       glyph = next;
-      toggle.replaceChildren(mediaIcon(next));
+      mark.replaceChildren(mediaIcon(next));
     }
-    const action = running ? t("w.focus.pause") : paused ? t("w.focus.resume") : t("w.focus.start");
+    const action = `${t("w.focus.title")}: ${running ? t("w.focus.pause") : paused ? t("w.focus.resume") : t("w.focus.start")}`;
     toggle.title = action;
     toggle.setAttribute("aria-label", action);
   }
@@ -352,7 +345,7 @@ function buildAgenda(openDay: { day: string }) {
   const title = h("strong", { class: "agenda-day" });
   const count = h("span", { class: "agenda-count", "aria-live": "polite" });
   const move = (step: number, label: string) => h("button", {
-    type: "button", class: "island-calendar-button", title: label, "aria-label": label,
+    type: "button", class: "dash-step", title: label, "aria-label": label,
     onclick: () => { openDay.day = addDays(openDay.day, step); draw(); },
   }, icon(step < 0 ? LINE_ICONS.previous : LINE_ICONS.next, 12));
   const list = h("ul", { class: "agenda-list", "aria-live": "polite" });
@@ -374,9 +367,9 @@ function buildAgenda(openDay: { day: string }) {
   const clockTime = () => readClockTime(clock.value);
   const unreadableTime = () => t("w.agenda.badTime");
   const note = h("span", { class: "agenda-note", role: "status" });
-  const save = h("button", { type: "submit", class: "agenda-save", title: t("w.agenda.saveTitle") },
+  const save = h("button", { type: "submit", class: "dash-btn agenda-save", title: t("w.agenda.saveTitle") },
     icon(LINE_ICONS.check, 13), h("span", { text: t("w.agenda.save") }));
-  const cancel = h("button", { type: "button", class: "agenda-cancel", title: t("w.agenda.cancelTitle"),
+  const cancel = h("button", { type: "button", class: "dash-step", title: t("w.agenda.cancelTitle"),
     "aria-label": t("w.agenda.cancel") }, icon(LINE_ICONS.close, 12));
   const editorTitle = h("span", { class: "agenda-editor-title" });
   // The editor covers the whole card, so the note and its time get the room
@@ -385,7 +378,7 @@ function buildAgenda(openDay: { day: string }) {
     h("div", { class: "agenda-editor-head" }, editorTitle, cancel),
     text,
     h("div", { class: "agenda-editor-row" }, clock, note, save));
-  const add = h("button", { type: "button", class: "agenda-new", "data-typing": "", title: t("w.agenda.addTitle") },
+  const add = h("button", { type: "button", class: "dash-btn", "data-typing": "", title: t("w.agenda.addTitle") },
     icon(LINE_ICONS.plus, 12), h("span", { text: t("w.agenda.add") }));
   const el = h("div", { class: "island-agenda" },
     h("div", { class: "agenda-side" },
@@ -406,7 +399,7 @@ function buildAgenda(openDay: { day: string }) {
     if (key === today) return t("w.today");
     if (key === addDays(today, 1)) return t("w.agenda.tomorrow");
     if (key === addDays(today, -1)) return t("w.agenda.yesterday");
-    return new Intl.DateTimeFormat(getLang(), { weekday: "short", day: "numeric", month: "short" }).format(parseDay(key));
+    return dateFormat({ weekday: "short", day: "numeric", month: "short" }, getLang()).format(parseDay(key));
   };
 
   /** A failed tick or delete says so on the card for a while. */
@@ -490,9 +483,9 @@ function buildAgenda(openDay: { day: string }) {
       onclick: () => void Agenda.put({ ...item, done: !item.done }).catch((err: unknown) => showCountError(agendaError(err))),
     });
     const remove = h("button", {
-      type: "button", class: "agenda-remove", title: t("w.agenda.delete"), "aria-label": t("w.agenda.delete"),
+      type: "button", class: "dash-step agenda-remove", title: t("w.agenda.delete"), "aria-label": t("w.agenda.delete"),
       onclick: () => void Agenda.remove(item.id).catch((err: unknown) => showCountError(agendaError(err))),
-    }, icon(LINE_ICONS.trash, 11));
+    }, icon(LINE_ICONS.trash, 12));
     const body = h("button", {
       type: "button", class: "agenda-text", "data-typing": "",
       title: `${item.text}\n${t("w.agenda.clickToEdit")}`,
@@ -514,14 +507,14 @@ function buildAgenda(openDay: { day: string }) {
     return h("li", { class: "agenda-damaged" },
       h("span", { class: "agenda-damaged-text", title: damage.copy ?? "", text: `${what} ${where}` }),
       h("button", {
-        type: "button", class: "agenda-damaged-close", title: t("agenda.damaged.dismiss"),
+        type: "button", class: "dash-step agenda-damaged-close", title: t("agenda.damaged.dismiss"),
         "aria-label": t("agenda.damaged.dismiss"), onclick: () => Agenda.dismissNotice(),
       }, icon(LINE_ICONS.close, 10)));
   }
 
   function draw() {
     title.textContent = dayName(openDay.day);
-    title.title = new Intl.DateTimeFormat(getLang(), { dateStyle: "full" }).format(parseDay(openDay.day));
+    title.title = dateFormat({ dateStyle: "full" }, getLang()).format(parseDay(openDay.day));
     const items = Agenda.on(openDay.day);
     const open = items.filter((i) => !i.done).length;
     // agenda.json is there but cannot be read: not an empty day.
@@ -635,8 +628,8 @@ function buildCalendar(pickDay: (day: string) => void) {
     const key = `${getLang()}/${firstDay}/${today.toDateString()}/${offset}/${Agenda.all().length}`;
     if (key === lastKey && !force) return;
     lastKey = key;
-    const weekday = new Intl.DateTimeFormat(getLang(), { weekday: "short" });
-    const full = new Intl.DateTimeFormat(getLang(), { dateStyle: "full" });
+    const weekday = dateFormat({ weekday: "short" }, getLang());
+    const full = dateFormat({ dateStyle: "full" }, getLang());
     const days = weekDays(today, firstDay, offset);
     caption.textContent = weekCaption(days, getLang());
     const todayIndex = days.findIndex((date) => date.toDateString() === today.toDateString());
@@ -703,10 +696,10 @@ function buildCalendar(pickDay: (day: string) => void) {
     goWeek(target < 0 ? -1 : 1);
   });
   const move = (step: number, label: string) => h("button", {
-    type: "button", class: "island-calendar-button", title: label, "aria-label": label,
+    type: "button", class: "dash-step", title: label, "aria-label": label,
     onclick: () => goWeek(step),
   }, icon(step < 0 ? LINE_ICONS.previous : LINE_ICONS.next, 13));
-  const todayButton = h("button", { type: "button", class: "cal-today", text: t("w.today"),
+  const todayButton = h("button", { type: "button", class: "dash-btn cal-today", text: t("w.today"),
     onclick: () => { direction = -offset; offset = 0; cursor = -1; refresh(); } });
   const header = h("div", { class: "island-calendar-head" }, caption, todayButton,
     move(-1, t("w.cal.prevWeek")), move(1, t("w.cal.nextWeek")));
@@ -732,8 +725,8 @@ function buildWeather(openSettings: (tab: string) => void) {
     h("small", { class: "wx-source", text: t("w.wx.source") }));
   const setup = h("div", { class: "island-weather-setup" },
     h("span", { text: t("w.wx.pick") }),
-    h("button", { type: "button", class: "btn btn-small", text: t("w.wx.pickButton"),
-      onclick: () => openSettings("genel") }));
+    h("button", { type: "button", class: "dash-btn", text: t("w.wx.pickButton"),
+      onclick: () => openSettings("ada") }));
   const el = h("div", { class: "island-weather" }, data, setup);
   let shownKey = "";
 
@@ -755,9 +748,8 @@ function buildWeather(openSettings: (tab: string) => void) {
     const key = `${w.code}/${isDay}`;
     if (key !== shownKey) {
       shownKey = key;
-      art.replaceChildren(weatherIcon(w.code, isDay, 58));
+      art.replaceChildren(weatherIcon(w.code, isDay, 64));
     }
-    el.dataset.kind = `${weatherKind(w.code)}${isDay ? "" : " night"}`;
     temp.textContent = `${Math.round(w.temperature)}°`;
     condition.textContent = weatherLabel(w.code);
     range.textContent = w.high != null && w.low != null ? ` · ↑${Math.round(w.high)}° ↓${Math.round(w.low)}°` : "";
@@ -784,7 +776,7 @@ function buildSystem() {
   const gauge = (name: string, cls: string) => {
     // The ring takes its colour from the gauge, so the gauge's "hot" can change
     // it (the class on the ring itself used to pin it).
-    const g = ring(56, 6, "sys-ring");
+    const g = ring(50, 4.5, "sys-ring");
     const value = h("strong", { class: "sys-value", text: "—" });
     const sub = h("span", { class: "sys-sub" });
     const el = h("div", { class: `sys-gauge ${cls}` },
@@ -890,12 +882,16 @@ export interface WidgetHooks {
   checkQuiet?(): Promise<void>;
 }
 
-export function buildWidgets(view: "overview" | "empty", openSettings: (tab: string) => void, hooks: WidgetHooks = {}) {
+/** The five cards under their row of tabs; `tools` stand at the end of that row. */
+export function buildWidgets(
+  view: "overview" | "empty",
+  openSettings: (tab: string) => void,
+  hooks: WidgetHooks = {},
+  tools: HTMLElement[] = [],
+) {
   Agenda.load();
   if (hooks.react) focusReact = hooks.react;
   if (hooks.checkQuiet) focusQuiet = hooks.checkQuiet;
-  const label = (text: string) => h("span", { class: "island-card-label", text });
-  const value = () => h("strong", { class: "island-card-value" });
   const focus = buildFocus();
   const openDay = { day: dayKey(new Date()) };
   // The day the agenda card last took for today. Nobi runs for days: when the
@@ -906,7 +902,6 @@ export function buildWidgets(view: "overview" | "empty", openSettings: (tab: str
   const weather = buildWeather(openSettings);
   const system = buildSystem();
 
-  const mediaHeading = label(t("w.media.music"));
   const equalizer = h("span", { class: "media-equalizer", "aria-hidden": "true" },
     h("i"), h("i"), h("i"), h("i"));
   const artwork = h("img", { class: "media-artwork", alt: "", hidden: true });
@@ -914,31 +909,29 @@ export function buildWidgets(view: "overview" | "empty", openSettings: (tab: str
   const backdrop = h("img", { class: "media-backdrop", alt: "", "aria-hidden": "true", hidden: true });
   artwork.addEventListener("error", () => { artwork.hidden = true; backdrop.hidden = true; });
   // A note while nothing plays; the bars only move to a track.
-  const noteIcon = icon(LINE_ICONS.music, 18);
+  const noteIcon = icon(LINE_ICONS.music, 24);
   noteIcon.classList.add("media-note");
   const cover = h("div", { class: "media-cover", "aria-hidden": "true" }, artwork, equalizer, noteIcon);
-  const mediaLabel = value();
-  const mediaValue = h("span", { class: "island-card-hint" });
-  const setupText = h("span", { class: "island-card-action-text" });
-  const mediaSetup = h("button", {
-    type: "button", class: "island-card-action", title: t("w.media.settings"),
-    "aria-label": t("w.media.settings"), onclick: () => openSettings("genel"),
-  }, icon(LINE_ICONS.sliders, 13), setupText);
+  const mediaLabel = h("strong", { class: "media-title" });
+  const mediaValue = h("span", { class: "media-by" });
+  // The card switched off, or nothing playing: the way to its settings.
+  const mediaSetup = h("button", { type: "button", onclick: () => openSettings("ada") });
   const elapsed = h("span", { class: "media-time" });
-  const total = h("span", { class: "media-time" });
   const fill = h("span", { class: "media-progress-fill" });
   const bar = h("div", {
     class: "media-progress-bar", role: "slider", tabindex: 0,
     "aria-label": t("w.media.position"), "aria-valuemin": 0,
   }, fill);
-  const progress = h("div", { class: "media-progress", hidden: true }, elapsed, bar, total);
-  const media = h("div", { class: "island-card island-card-media" },
-    backdrop, cover, h("div", { class: "media-track" }, mediaHeading, mediaLabel, mediaValue), mediaSetup, progress);
-  const home = h("div", { class: "island-dashboard-media" }, media, focus.el);
+  const progress = h("div", { class: "media-progress", hidden: true }, bar, elapsed);
+  const mediaLine = h("div", { class: "media-line", hidden: true }, progress);
+  const media = h("div", { class: "media" },
+    backdrop, cover, h("div", { class: "media-main" }, mediaLabel, mediaValue, mediaLine), mediaSetup);
+  const home = h("div", { class: "island-home" }, media, focus.el);
   const calendar = buildCalendar((day) => {
     openDay.day = day;
     agenda.draw();
-    selectPage(DASHBOARD_TABS.findIndex(([k]) => k === "agenda"));
+    const at = DASHBOARD_TABS.findIndex(([k]) => k === "agenda");
+    if (pages.includes(at)) selectPage(at);
   });
   const contents: Record<PageKey, HTMLElement> = {
     media: home, agenda: agenda.el, calendar: calendar.el, weather: weather.el, system: system.el,
@@ -952,23 +945,40 @@ export function buildWidgets(view: "overview" | "empty", openSettings: (tab: str
   const tabs = DASHBOARD_TABS.map(([key, name, path], i) => {
     const id = `${view}-${key}`;
     return h("button", { type: "button", class: "island-widget-tab", role: "tab", id: `${id}-tab`,
-      "aria-controls": `${id}-panel`, onclick: () => selectPage(i) },
-      icon(path, 13), h("span", { text: t(name) }));
+      "aria-controls": `${id}-panel`, "aria-label": t(name), title: t(name), onclick: () => selectPage(i) },
+      icon(path, 15), h("span", { text: t(name) }));
   });
-  const indicator = h("span", { class: "island-widget-indicator", "aria-hidden": "true" });
-  const navigation = h("div", { class: "island-widget-tabs", role: "tablist",
-    "aria-label": t("w.tabs") }, indicator, ...tabs);
-  const el = h("div", { class: "island-widgets", hidden: true }, navigation, viewport);
+  const navigation = h("div", { class: "island-widget-tabs", role: "tablist", "aria-label": t("w.tabs") }, ...tabs);
+  const el = h("div", { class: "island-widgets", hidden: true }, h("div", { class: "dash-bar" }, navigation, ...tools), viewport);
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   let activePage = 0;
   let scrollTimer: number | undefined;
+  /** The pages that are shown, by their place in DASHBOARD_TABS; Settings can hide any of them. */
+  let pages: number[] = DASHBOARD_TABS.map((_, i) => i);
+  let hiddenKey = "";
+
+  /** Hides what Settings says; with nothing left, the page's own tools stay. */
+  function pickPages() {
+    const hidden = State.settings.islandHidden ?? [];
+    const key = hidden.join();
+    if (key === hiddenKey) return;
+    hiddenKey = key;
+    pages = DASHBOARD_TABS.flatMap(([name], i) => (hidden.includes(name) ? [] : [i]));
+    DASHBOARD_TABS.forEach((_, i) => {
+      tabs[i].hidden = panels[i].hidden = !pages.includes(i);
+    });
+    navigation.hidden = viewport.hidden = !pages.length;
+    if (pages.length) {
+      markPage(pages.includes(activePage) ? activePage : pages[0]);
+      viewport.scrollTop = pages.indexOf(activePage) * viewport.clientHeight;
+    }
+  }
 
   function markPage(index: number) {
     if (index !== activePage && panels[activePage].contains(document.activeElement)) {
       tabs[index].focus({ preventScroll: true });
     }
     activePage = index;
-    navigation.style.setProperty("--tab", String(index));
     tabs.forEach((tab, i) => {
       const active = i === index;
       tab.tabIndex = active ? 0 : -1;
@@ -984,29 +994,30 @@ export function buildWidgets(view: "overview" | "empty", openSettings: (tab: str
   function selectPage(index: number) {
     markPage(index);
     viewport.scrollTo({
-      top: index * viewport.clientHeight,
+      top: pages.indexOf(index) * viewport.clientHeight,
       behavior: reducedMotion.matches || document.documentElement.dataset.still ? "instant" : "smooth",
     });
   }
 
   navigation.addEventListener("keydown", (event) => {
-    let index: number;
+    const here = pages.indexOf(activePage);
+    let to: number;
     switch (event.key) {
-      case "ArrowLeft": index = (activePage + tabs.length - 1) % tabs.length; break;
-      case "ArrowRight": index = (activePage + 1) % tabs.length; break;
-      case "Home": index = 0; break;
-      case "End": index = tabs.length - 1; break;
+      case "ArrowLeft": to = (here + pages.length - 1) % pages.length; break;
+      case "ArrowRight": to = (here + 1) % pages.length; break;
+      case "Home": to = 0; break;
+      case "End": to = pages.length - 1; break;
       default: return;
     }
     event.preventDefault();
-    selectPage(index);
-    tabs[index].focus({ preventScroll: true });
+    selectPage(pages[to]);
+    tabs[pages[to]].focus({ preventScroll: true });
   });
   viewport.addEventListener("scroll", () => {
     window.clearTimeout(scrollTimer);
     scrollTimer = window.setTimeout(() => {
-      if (!viewport.clientHeight) return;
-      const index = Math.max(0, Math.min(panels.length - 1, Math.round(viewport.scrollTop / viewport.clientHeight)));
+      if (!viewport.clientHeight || !pages.length) return;
+      const index = pages[Math.max(0, Math.min(pages.length - 1, Math.round(viewport.scrollTop / viewport.clientHeight)))];
       if (index !== activePage) markPage(index);
     }, 100);
   }, { passive: true });
@@ -1024,8 +1035,8 @@ export function buildWidgets(view: "overview" | "empty", openSettings: (tab: str
     const dy = start.clientY - end.clientY;
     if (Math.abs(dy) < 26 || Math.abs(dy) <= Math.abs(start.clientX - end.clientX)) return;
     event.preventDefault();
-    const index = activePage + Math.sign(dy);
-    if (index >= 0 && index < panels.length) selectPage(index);
+    const next = pages[pages.indexOf(activePage) + Math.sign(dy)];
+    if (next !== undefined) selectPage(next);
   }, { passive: false });
 
   let currentMedia: IslandMedia | null = null;
@@ -1059,7 +1070,7 @@ export function buildWidgets(view: "overview" | "empty", openSettings: (tab: str
     const at = position();
     fill.style.width = `${(at / snapshot.duration) * 100}%`;
     elapsed.textContent = clock(at);
-    total.textContent = clock(snapshot.duration);
+    elapsed.title = `${clock(at)} / ${clock(snapshot.duration)}`;
     bar.setAttribute("aria-valuemax", String(Math.round(snapshot.duration / 1000)));
     bar.setAttribute("aria-valuenow", String(Math.round(at / 1000)));
     bar.setAttribute("aria-valuetext", `${clock(at)} / ${clock(snapshot.duration)}`);
@@ -1118,8 +1129,8 @@ export function buildWidgets(view: "overview" | "empty", openSettings: (tab: str
   const back = action("previous", t("w.media.previous"), "previous");
   const play = action("play", t("w.media.play"), "toggle");
   const next = action("next", t("w.media.next"), "next");
-  const controls = h("div", { class: "island-media-buttons", hidden: true }, back, play, next);
-  media.append(controls);
+  const controls = h("div", { class: "media-buttons" }, back, play, next);
+  mediaLine.prepend(controls);
 
   function drawMedia(answer: IslandMedia | null) {
     // A player Nobi may not see (macOS Automation refused) has no track: the
@@ -1130,14 +1141,8 @@ export function buildWidgets(view: "overview" | "empty", openSettings: (tab: str
     State.media = { playing: result?.playing ?? false, at: Date.now() };
     const spotify = (answer?.source.toLowerCase().includes("spotify") ?? false);
     const on = State.settings.islandMedia;
-    media.classList.toggle("is-spotify", spotify);
     media.classList.toggle("is-playing", result?.playing ?? false);
     media.classList.toggle("has-track", !!result);
-    media.classList.toggle("is-off", !on);
-    media.classList.toggle("is-denied", on && !!denied);
-    const provider = spotify ? "Spotify" : t("w.media.music");
-    const playback = result?.playing ? t("w.media.playing") : t("w.media.paused");
-    mediaHeading.textContent = result ? `${provider} · ${playback}` : provider;
     // Off, or on with nothing playing: the card says which, never "Now playing".
     mediaLabel.textContent = result
       ? result.title || t("w.media.untitled")
@@ -1146,15 +1151,17 @@ export function buildWidgets(view: "overview" | "empty", openSettings: (tab: str
           : t("w.media.idle");
     mediaLabel.title = result?.title || "";
     mediaValue.textContent = result
-      ? result.artist || ""
+      ? [result.artist, spotify ? "Spotify" : ""].filter(Boolean).join(" · ")
       : !on ? t("w.media.offHint")
         : denied ? t("w.media.deniedHint")
           : t("w.media.idleHint");
     mediaValue.title = denied ? mediaValue.textContent : result?.artist || "";
     // Off: the settings button says what it is for.
-    setupText.textContent = on ? "" : t("w.media.turnOn");
-    mediaSetup.classList.toggle("labelled", !on);
+    mediaSetup.hidden = !!result;
+    mediaSetup.className = on ? "dash-step" : "dash-btn";
     mediaSetup.title = on ? t("w.media.settings") : t("w.media.turnOnTitle");
+    mediaSetup.setAttribute("aria-label", mediaSetup.title);
+    mediaSetup.replaceChildren(...(on ? [icon(LINE_ICONS.sliders, 14)] : [t("w.media.turnOn")]));
     if (result?.artwork) {
       if (artwork.getAttribute("src") !== result.artwork) {
         artwork.src = result.artwork;
@@ -1183,15 +1190,17 @@ export function buildWidgets(view: "overview" | "empty", openSettings: (tab: str
     back.disabled = !result?.canPrevious;
     play.disabled = !result?.canToggle;
     next.disabled = !result?.canNext;
-    controls.hidden = !result;
+    mediaLine.hidden = !result;
   }
 
-  const page = () => DASHBOARD_TABS[activePage][0];
+  /** The page on the screen, if any is left to show. */
+  const page = () => (pages.length ? DASHBOARD_TABS[activePage][0] : null);
   // One read of each at a time: a player that hangs must not pile up calls.
   let mediaPending = false;
   let statsPending = false;
 
   function refresh() {
+    pickPages();
     const today = dayKey(new Date());
     if (today !== seenToday) {
       openDay.day = dayAfterRollover(openDay.day, seenToday, today, agenda.editorOpen());
@@ -1213,7 +1222,6 @@ export function buildWidgets(view: "overview" | "empty", openSettings: (tab: str
       drawMedia(null);
     }
     calendar.refresh();
-    el.dataset.mascotTheme = State.settings.mascotTheme;
     el.hidden = false;
     const shown = State.mode === "expanded" && State.view === view && el.isConnected;
     focus.refresh(shown && page() === "media");
@@ -1228,7 +1236,7 @@ export function buildWidgets(view: "overview" | "empty", openSettings: (tab: str
       }, 1_000);
     }
     const now = Date.now();
-    if (city && now >= weatherAt) {
+    if (city && !State.settings.islandHidden.includes("weather") && now >= weatherAt) {
       const version = ++weatherVersion;
       weatherAt = now + 60_000;
       void Bridge.islandWeather(city).then((result) => {

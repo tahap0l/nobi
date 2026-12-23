@@ -10,6 +10,78 @@ and commands too.
 
 ## [Unreleased]
 
+## [4.5.0] - 2026-12-23
+
+Nobi has a voice now, and an ear for yours. Each mascot tells the news in a sound of its own. Hold a shortcut and
+say “stop” or “what's it doing?”, and it's done; what you say never leaves your computer. The mascot on your
+desktop wanders about, hides behind the edge of the screen and comes when called. Everything wears a new look,
+light by day and dark by night, and the settings no longer freeze under your hand. From 4.4.0, one click installs it.
+
+**What was tested where.** By hand on Linux only, with the real app on a virtual screen.
+
+- *Voice commands:* each of the nineteen was said to the app and did what it should, some with the shortcut held, some
+  with it tapped; a few from the island's button, from the mascot's menu and over a waiting request. So were an
+  ordinary sentence, silence and a microphone that is switched off. The file was fetched over a slow line, one that
+  stalled and one that broke, and with a byte changed. The microphone was a stand-in that played synthetic voices. How
+  well those are understood was counted: of 1,812 commands in fifteen languages, 91 % were taken at once and another 4
+  % after the question “which one did you mean?”; 0.7 % were taken for a different one, and so were 4 of 488 ordinary
+  sentences. Korean, Vietnamese and Ukrainian did worst. In CI, Windows' English voice was understood 41 times in 41,
+  and a Mac's voices, in all seventeen languages, 657 times in 664.
+- *The mascots' voices* were measured (how loud, how long, how high), not judged by ear.
+- *The desktop mascot* was dragged, sent away and called back, hidden at both sides of the screen, and made bigger and
+  smaller with the slider and the wheel.
+- *Freezing:* every control in Settings was moved on a disk made slow on purpose (40 ms for each file), while the
+  thread that draws the windows was timed. On such a disk a pause of 0.4 s is left as Settings first opens.
+- The new pages were looked at in all seventeen languages, by day and by night, in the smallest window and under
+  a contrast theme.
+
+**Not tried:** a real person's voice and a real microphone; anything here by hand on Windows or macOS, where CI
+builds it, runs the tests and has Nobi update itself; two displays.
+
+### Added
+- **Voice commands.** Hold `Ctrl+Alt+V` and say “stop”, “deny”, “what's it doing?”, “who's waiting?”, “be quiet”, “come
+  back” or one of a dozen more, in any of Nobi's seventeen languages; or tap it, and Nobi knows when you are done. The
+  island and the mascot listen, visibly, and say what they understood. A small copy of OpenAI's Whisper does that on
+  your computer: the sound stays in memory for a moment, and no text is made of it. **No command allows a request,**
+  as a voice may come out of a video, and pausing Nobi takes a click. Off until you switch it on under **Settings →
+  Voice commands**, which downloads the 80 MB file it takes, once, from Nobi's own releases.
+- **A voice for every mascot.** The owl hoots, the wolf howls, the octopus bubbles: when something needs you, is done or
+  looks dangerous, each says so in its own way. Nobi works the sounds out as they play; there is no recording in it.
+  If you like, it adds a short sentence in the voice your computer has.
+- **The desktop mascot goes away when you want it to.** A right click on it, on the desktop or on the island, brings
+  up its menu: hide it for 15 minutes, an hour, until the morning or until you call it; have it come only when
+  something is asked of you; or let it stand behind a side of the screen with only its face showing. The tray, a
+  shortcut and your voice call it back.
+- **It has a life of its own.** Left alone it goes for a stroll and comes back, stretches, sneezes, watches a
+  firefly or does the one trick only its kind does. Its eyes follow the mouse, and it types along while you write on
+  the island. `Ctrl` and the wheel make it bigger or smaller. Under your mouse, in quiet mode and with reduced
+  motion it stays put.
+- **By day and by night.** The island and the settings are light or dark, as your computer is, by the clock, or
+  always one of the two.
+- **Four new pages in Settings:** Mascot, Island, Voice commands and Shortcuts. General says how Nobi stands and
+  what needs you. New there: which pages the island shows, which AI the assistant starts with, what you allowed
+  for a session (with a way to take it back), the keys inside Nobi, and links to help.
+
+### Changed
+- **A new look.** The mascot holds a lantern: its light falls on what matters and takes the colour of the risk. The
+  island is a little larger, with letters that are easier to read. The settings, the welcome, the picture of the
+  week and the website match it.
+- **Some settings have moved:** where the island sits, its cards and the assistant are under **Settings → Island**, the
+  mascot under **Settings → Mascot**, and the shortcuts, which were under Notifications, have a page of their own.
+- The history has a heading for each day and names each entry by what was asked for; the other agents are short cards
+  with their details on demand.
+- Every picture in the readmes and on the website is there by day and by night.
+
+### Fixed
+- **Freezing in Settings.** Dragging the mascot's size slider wrote the settings to the disk and made the mascot's
+  window anew at every step, on the thread that draws all windows, and then drew the page again under your hand.
+  Nothing of Nobi's that waits for a disk or a program runs on that thread now, and a control you are holding is
+  left alone.
+- **Linux:** under Openbox, pressing the desktop mascot started to resize its window instead of moving it, and every
+  other drag did nothing.
+- **Windows' contrast themes:** the parts of a command that set a finding off were hard to read or not there at all.
+- Longer languages: names under **Top findings** and the title of the switched-off music card were cut.
+
 ## [4.4.0] - 2026-12-22
 
 Nobi has a way back now. You write to an agent from the island, stop it, and hear of it when it goes in
@@ -2338,7 +2410,8 @@ requests, approval payloads that are never cut silently, and a Turkish-only inte
 pipe relay, the reviewed-diff hook installer and the island window were adapted from MIT-licensed
 code (see NOTICE.md). Everything they had, and much more, shipped publicly in 0.2.0.
 
-[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.4.0...HEAD
+[Unreleased]: https://github.com/tahap0l/nobi/compare/v4.5.0...HEAD
+[4.5.0]: https://github.com/tahap0l/nobi/compare/v4.4.0...v4.5.0
 [4.4.0]: https://github.com/tahap0l/nobi/compare/v4.3.0...v4.4.0
 [4.3.0]: https://github.com/tahap0l/nobi/compare/v4.2.0...v4.3.0
 [4.2.0]: https://github.com/tahap0l/nobi/compare/v4.1.2...v4.2.0

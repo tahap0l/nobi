@@ -21,7 +21,9 @@ import {
   type HealthReport as CoreHealthReport,
   type HookPreview as CoreHookPreview,
   type HookStatus as CoreHookStatus,
+  type RiskLevel,
 } from "../core/bridge";
+import type { Sayable } from "../core/listen";
 import type { RuleMode, Settings, UserRule } from "../core/settings-model";
 import { localDayStarts } from "./days";
 import { t } from "./i18n";
@@ -95,6 +97,20 @@ export interface RuleSuggestion {
   examples: string[];
 }
 
+/** A request a session may make again without asking (rules.rs `Grant`). In memory only: it ends with the session. */
+export interface SessionGrant {
+  id: string;
+  tool: string;
+  target: string;
+  /** The folder it holds in; "" for a file, which says itself where it is. */
+  folder: string;
+  level: RiskLevel;
+  /** It was asked for outside the sandbox. */
+  unsandboxed: boolean;
+  /** When it was given, milliseconds. */
+  at: number;
+}
+
 async function invokeOrThrow<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
   if (!IS_TAURI) throw new Error(t("common.onlyInApp"));
   return invoke<T>(cmd, args);
@@ -109,6 +125,17 @@ async function invokeOrNull<T>(cmd: string, args?: Record<string, unknown>): Pro
     console.error(`[nobi] ${cmd} failed`, err);
     return null;
   }
+}
+
+/** The model that understands voice commands (listen.rs). */
+export interface ListenStanding {
+  /** It is here: commands can be said. */
+  ready: boolean;
+  /** It is being fetched, and this much of it is here. */
+  percent: number | null;
+  /** Why the last fetch brought nothing: "unreachable", "broken" or "disk". */
+  failed: string | null;
+  megabytes: number;
 }
 
 /** The commands whose shape differs from the Bridge, or that only this window uses. */
@@ -158,6 +185,28 @@ const settingsCommands = {
   ruleSuggestions: () => invokeOrNull<RuleSuggestion[]>("rule_suggestions"),
   /** A suggested rule isn't wanted, now or later. */
   ruleSuggestionDrop: (id: string) => invokeOrNull<void>("rule_suggestion_drop", { id }),
+  /** What "don't ask again in this session" allows now, the newest first. */
+  sessionGrants: () => invokeOrNull<SessionGrant[]>("session_grants"),
+  /** Takes one of them back; resolves to what is left. */
+  sessionGrantTakeBack: (id: string) => invokeOrNull<SessionGrant[]>("session_grant_take_back", { id }),
+  /** Whether the island is paused; a change is told with the `paused` event. */
+  watchPaused: () => invokeOrNull<boolean>("watch_paused"),
+  /** Pauses the island, or has it on watch again. */
+  watchPause: (on: boolean) => invokeOrNull<void>("watch_pause", { on }),
+  /** Opens the island, as from the tray. */
+  showIsland: () => invokeOrNull<void>("show_island"),
+  /** Where the model that understands voice commands stands; a change is told with `listen-standing`. */
+  listenStanding: () => invokeOrNull<ListenStanding>("listen_standing"),
+  /** Fetches it from GitHub; nothing but the user's click asks for that. */
+  listenFetch: () => invokeOrNull<void>("listen_fetch"),
+  listenFetchStop: () => invokeOrNull<void>("listen_fetch_stop"),
+  /** Deletes it from this computer. */
+  listenForget: () => invokeOrNull<void>("listen_forget"),
+  /** Listens, to show here what it understood (`listen-trial` events); while it does, that was all there is to say. */
+  listenStart: () => invokeOrNull<void>("listen_start"),
+  listenDrop: () => invokeOrNull<void>("listen_drop"),
+  /** What can be said, in the language it is said in. */
+  listenPhrases: () => invokeOrNull<Sayable[]>("listen_phrases"),
   /** Compiles a rule pattern exactly as rules.rs would; rejects with the error text. */
   rulePatternCheck: (mode: RuleMode, pattern: string) => invokeOrThrow<void>("rule_pattern_check", { mode, pattern }),
 };
@@ -194,6 +243,9 @@ type BridgeUsed = Pick<
   | "closeSettingsWindow"
   | "settingsVisible"
   | "buddyResetPosition"
+  | "buddyAway"
+  | "buddyDo"
+  | "tryMascotSize"
   | "auditClear"
   | "agentHooksStatus"
   | "undoRestore"

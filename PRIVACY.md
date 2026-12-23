@@ -2,7 +2,7 @@
 
 **English** · [Türkçe](#nobi-gizlilik-politikası)
 
-**Last updated: December 22, 2026**
+**Last updated: December 23, 2026**
 
 Nobi is a desktop application that helps you review AI coding-agent permission requests and
 prepare messages for AI agents. It runs on your computer and does not require an account.
@@ -91,6 +91,18 @@ message with one line that no longer holds the command. The bot's token and name
 your first name are kept in your operating system's credential store; **Disconnect** deletes them there.
 The bot and the chat stay in Telegram until you delete them.
 
+## Optional voice commands
+
+Off until you switch them on in **Settings → Voice commands**. Your click there downloads the file that
+understands them (about 80 MB) from Nobi's releases on GitHub, once; GitHub receives your connection's IP
+address, as with any download. After that, nothing of it goes online.
+
+Nobi opens the microphone when you press the shortcut or click a microphone button, and closes it when you
+have said the command, after 12 seconds at the latest. The island shows that it is open the whole time. The
+sound stays in Nobi's memory for the moment it takes to compare it with the phrases Nobi knows, on your
+computer. It is never saved or sent, and no text is made of it: Nobi's log says which command was
+understood, or that none was. **Delete the file**, on the same page, takes it off your computer again.
+
 ## Optional island widgets
 
 Weather is off by default. If you select a city, Open-Meteo receives that city's coordinates and your
@@ -116,8 +128,8 @@ goes from there depends on what you picked:
   paste it from the clipboard and send it yourself. The same goes for a message too long for an
   address.
 
-**Ask here** sends the message to the provider you chose in Prompt Studio (Ollama or OpenAI). Voice
-input (Windows and macOS) is your operating system's own dictation; Nobi records no audio.
+**Ask here** sends the message to the provider you chose in Prompt Studio (Ollama or OpenAI). Dictation
+into a text box (Windows and macOS) is your operating system's own; Nobi hears nothing of it.
 
 ## Updates
 
@@ -142,15 +154,15 @@ your computer (see the [code signing policy](CODE_SIGNING_POLICY.md)).
 
 You can use Nobi without Prompt Studio, choose local Ollama, or choose OpenAI with your own API
 key. You can remove the saved OpenAI key in Prompt Studio, switch the package check off and disconnect
-your phone in **Settings → Safety**. You control the local history, what is kept of deleted files and the
+your phone in **Settings → Safety**, and switch voice commands off on their own page. You control the local history, what is kept of deleted files and the
 settings from the app.
 
 ## This website
 
 The website (<https://tahap0l.github.io/nobi/>) is published on GitHub Pages: GitHub serves the
 pages and keeps its own record of visits (IP addresses included) under GitHub's privacy statement.
-The site has no cookies, analytics or ads. It remembers the language and mascot you pick in your
-browser only. The live demo runs entirely in your browser and sends nothing anywhere.
+The site has no cookies, analytics or ads. It remembers the language, the mascot and the day or
+night look you pick in your browser only. The live demo runs entirely in your browser and sends nothing anywhere.
 
 ## Changes and contact
 
@@ -163,7 +175,7 @@ open an issue at <https://github.com/tahap0l/nobi/issues>.
 
 [English](#nobi-privacy-policy) · **Türkçe**
 
-**Son güncelleme: 22 Aralık 2026**
+**Son güncelleme: 23 Aralık 2026**
 
 Nobi, yapay zekâ kodlama ajanlarının izin isteklerini incelemene ve ajanlara göndereceğin
 mesajları hazırlamana yardımcı olan bir masaüstü uygulamasıdır. Bilgisayarında çalışır ve hesap
@@ -250,6 +262,18 @@ politikasına göre okuyabilir. İstek bitince Nobi mesajı, komutu içermeyen t
 Botun anahtarı ve adı, sohbetinin numarası ve adın işletim sisteminin parola kasasında tutulur;
 **Bağlantıyı kaldır** onları oradan siler. Bot ve sohbet, sen silene kadar Telegram'da kalır.
 
+## İsteğe bağlı sesli komut
+
+**Ayarlar → Sesli komut**'tan sen açana kadar kapalıdır. Oradaki düğmeye bastığında, söylediklerini anlayan
+dosya (yaklaşık 80 MB) Nobi'nin GitHub'daki sürümlerinden bir kez iner; her indirmede olduğu gibi GitHub
+bağlantının IP adresini görür. Ondan sonra bunun hiçbir parçası internete çıkmaz.
+
+Nobi mikrofonu sen kısayola ya da bir mikrofon düğmesine bastığında açar, komutu söyleyince, en geç 12
+saniye sonra kapatır. Açık olduğunu ada hep gösterir. Ses, Nobi'nin bildiği sözlerle bilgisayarında
+karşılaştırıldığı o kısa an boyunca Nobi'nin belleğinde durur. Hiçbir zaman kaydedilmez, gönderilmez ve
+yazıya dökülmez: Nobi'nin günlüğüne yalnızca hangi komutun anlaşıldığı ya da hiçbirinin anlaşılmadığı
+yazılır. Aynı sayfadaki **Dosyayı sil** onu bilgisayarından kaldırır.
+
 ## İsteğe bağlı ada bileşenleri
 
 Hava durumu varsayılan olarak kapalıdır. Bir şehir seçersen Open-Meteo o şehrin koordinatlarını ve
@@ -276,8 +300,8 @@ yere bağlıdır:
   panodan sen yapıştırır ve gönderirsin. Bir adrese sığmayacak kadar uzun bir mesaj için de böyledir.
 
 **Burada sor** seçeneği mesajı Mesaj Atölyesi'nde seçtiğin sağlayıcıya (Ollama ya da OpenAI)
-gönderir. Sesle yazma (Windows ve macOS) işletim sisteminin kendi dikte özelliğidir; Nobi ses
-kaydetmez.
+gönderir. Bir yazı kutusuna sesle yazma (Windows ve macOS) işletim sisteminin kendi dikte
+özelliğidir; Nobi ondan hiçbir şey duymaz.
 
 ## Güncellemeler
 
@@ -301,15 +325,16 @@ Kurulum dosyası bilgi toplamaz ve göndermez. Windows sürümleri henüz kod im
 
 Nobi'yi Mesaj Atölyesi olmadan kullanabilir, yerel Ollama'yı seçebilir veya kendi API anahtarınla
 OpenAI'yi seçebilirsin. Kayıtlı OpenAI anahtarını Mesaj Atölyesi'nden silebilir, paket denetimini
-kapatabilir ve telefonunun bağlantısını **Ayarlar → Güvenlik**'ten kaldırabilirsin. Yerel geçmişini,
+kapatabilir, telefonunun bağlantısını **Ayarlar → Güvenlik**'ten kaldırabilir, sesli komutu kendi
+sayfasından kapatabilirsin. Yerel geçmişini,
 silinen dosyalardan saklananları ve ayarlarını uygulama içinden yönetirsin.
 
 ## Bu web sitesi
 
 Web sitesi (<https://tahap0l.github.io/nobi/>) GitHub Pages'te yayınlanır: sayfaları GitHub sunar
 ve ziyaretlerin kaydını (IP adresi dahil) GitHub'ın gizlilik bildirimine göre tutar. Sitede çerez,
-analiz ya da reklam yok. Seçtiğin dili ve maskotu yalnızca tarayıcında hatırlar. Canlı demo tamamen
-tarayıcında çalışır ve hiçbir yere bir şey göndermez.
+analiz ya da reklam yok. Seçtiğin dili, maskotu ve gündüz ya da gece görünümünü yalnızca
+tarayıcında hatırlar. Canlı demo tamamen tarayıcında çalışır ve hiçbir yere bir şey göndermez.
 
 ## Değişiklikler ve iletişim
 

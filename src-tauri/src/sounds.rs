@@ -77,7 +77,7 @@ pub fn scan(dir: &Path) -> CustomSounds {
 
 /// The user's sound files. The settings window passes `announce` after the
 /// user asks for the folder to be read again, so the island reads it too.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn custom_sounds(window: tauri::WebviewWindow, announce: bool) -> CustomSounds {
     let found = scan(&dir());
     if announce && window.label() != crate::island::WINDOW_LABEL {

@@ -20,6 +20,7 @@ import { State } from "../core/state";
 import { getLang, getPlatform } from "../i18n/core";
 import { t } from "../i18n/island";
 import { HEADER_H, VIEW_GAP } from "../island/layout";
+import { ASSISTANT_TARGETS } from "./assistant-targets";
 import { h, icon, refocus, rovingKeys } from "./dom";
 import type { ViewHost } from "./views";
 import { firstPlaceholder, pick, PROMPT_LIBRARY } from "./prompt-library";
@@ -34,20 +35,6 @@ export interface AssistantActions {
   mood(m: OwlMood | null): void;
   react(e: OwlEmote): void;
 }
-
-/** Every place a prompt can go. Rust has the matching table of addresses. */
-const ASSISTANT_TARGETS = [
-  { id: "here", label: "" },
-  { id: "code", label: "Claude Code" },
-  { id: "chatgpt", label: "ChatGPT" },
-  { id: "claude", label: "Claude" },
-  { id: "gemini", label: "Gemini" },
-  { id: "perplexity", label: "Perplexity" },
-  { id: "copilot", label: "Copilot" },
-  { id: "grok", label: "Grok" },
-  { id: "deepseek", label: "DeepSeek" },
-  { id: "mistral", label: "Le Chat" },
-] as const;
 
 /** What a command says: a plain string when it did what was asked. */
 type Said = string | { text: string; failed: true };
@@ -254,13 +241,18 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
   const mic = h("button", {
     type: "button", class: "icon-btn asst-mic", title: t("as.dictate"), "aria-label": t("as.dictate"),
   }, icon(MIC_ICON, 15));
-  const inputWrap = h("div", { class: "asst-input-wrap" }, input, mic);
-  // Linux has no system dictation to start: no button, and no room kept for it.
+  // Linux has no system dictation to start: no button.
   const placeMic = () => {
     mic.hidden = getPlatform() === "linux";
-    inputWrap.classList.toggle("no-mic", mic.hidden);
   };
   placeMic();
+  // One box to write in, its tools under the text; a press beside them is a press on the text.
+  const tools = h("div", { class: "asst-tools" }, libraryToggle, mic, send);
+  tools.addEventListener("pointerdown", (e) => {
+    if (e.target !== tools) return;
+    e.preventDefault();
+    input.focus({ preventScroll: true });
+  });
   const el = h(
     "div",
     { class: "view view-assistant" },
@@ -270,12 +262,11 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
       h("button", { class: "icon-btn", title: t("as.back"), onclick: () => actions.back() }, icon(BACK_ICON)),
       h("span", { class: "asst-title" }, icon(SPARK_ICON, 14), ` ${t("as.title")}`),
       h("span", { class: "asst-keys grow", text: t("as.keys"), title: t("as.keysTitle") }),
-      libraryToggle,
     ),
-    library,
-    inputWrap,
+    h("div", { class: "asst-box" }, input, tools),
     hints,
-    h("div", { class: "asst-row" }, chips, send),
+    library,
+    chips,
     folders,
     status,
     answer,
@@ -394,7 +385,7 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
   /** Grows the box with its text, up to six lines. */
   const fitInput = () => {
     input.style.height = "auto";
-    input.style.height = `${Math.min(6 * 20 + 14, input.scrollHeight)}px`;
+    input.style.height = `${Math.min(6 * 22 + 12, input.scrollHeight)}px`;
   };
 
   /**
@@ -843,7 +834,7 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
 
 const FOLDER_ICON = "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z";
 const BOOK_ICON = "M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M8 7h7M8 11h5";
-const MIC_ICON = "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3";
+export const MIC_ICON = "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3";
 const SEND_ICON = "M5 12h13M13 6l6 6-6 6";
 const COPY_ICON = "M9 9h10v10H9zM5 15V5h10";
 const BACK_ICON = "M15 18l-6-6 6-6";

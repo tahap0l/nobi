@@ -14,13 +14,14 @@ import type { DeletedFiles, HookConnections, KeptNote, QuietReason, RiskAssessme
 import { DEFAULT_SETTINGS, type Settings } from "./settings-model";
 import type { Tick } from "./edit-ticker";
 import type { PlanLimits } from "./limits";
+import type { Hearing } from "./listen";
 import type { Recap } from "./recap";
 import { noteChange, startTurn, type Turn, type TurnSummary } from "./session-summary";
 
 export type { Settings } from "./settings-model";
 
 export type IslandMode = "hidden" | "compact" | "expanded";
-export type IslandView = "greeting" | "overview" | "empty" | "approval" | "session" | "assistant" | "recap";
+export type IslandView = "greeting" | "overview" | "empty" | "approval" | "session" | "assistant" | "recap" | "listen";
 
 export type SessionState =
   | "idle"
@@ -355,6 +356,8 @@ class AppState {
   limits: PlanLimits | null = null;
   /** The weekly recap on screen: its week (`starts`: the eight local midnights) and numbers. */
   recap: { week: string; starts: number[]; data: Recap } | null = null;
+  /** A voice command being said, or what has just come of one (listening.ts). */
+  hearing: Hearing | null = null;
   flash: Flash | null = null;
   /** The edit the folded island is naming right now (edit-ticker.ts). */
   tick: Tick | null = null;

@@ -452,6 +452,7 @@ function done(): HTMLElement {
       tip("eye", t("wz.tip.row")),
       tip("hand", t("wz.tip.hold")),
       tip("kurallar", t("wz.tip.rules")),
+      tip("mic", t("wz.tip.voice")),
     ),
     // Asked, never assumed: off unless the user turns it on.
     h(

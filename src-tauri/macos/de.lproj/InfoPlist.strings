@@ -8,3 +8,4 @@
 "NSDesktopFolderUsageDescription" = "Nobi bewahrt Dateien auf, die ein Agent hier löscht, damit du sie wiederherstellen kannst.";
 "NSDocumentsFolderUsageDescription" = "Nobi bewahrt Dateien auf, die ein Agent hier löscht, damit du sie wiederherstellen kannst.";
 "NSDownloadsFolderUsageDescription" = "Nobi bewahrt Dateien auf, die ein Agent hier löscht, damit du sie wiederherstellen kannst.";
+"NSMicrophoneUsageDescription" = "Nobi hört hier nur zu, während du einen Sprachbefehl sagst. Der Ton bleibt auf diesem Mac und wird nicht aufgezeichnet.";

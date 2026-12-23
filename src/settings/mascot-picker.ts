@@ -4,10 +4,11 @@
 import { OwlEngine } from "../baykus/owl";
 import { safely } from "../baykus/safely";
 import { MASCOT_THEMES, type MascotTheme } from "../core/mascot-theme";
+import { Sound } from "../core/sound";
 import { mascotName } from "../ui/labels";
 import { h, rovingKeys } from "../ui/dom";
 import { settings, update } from "./store";
-import { applySettingsTheme } from "./theme";
+import { dress } from "../ui/tone";
 
 /** Drawn once per theme and pixel ratio by the real engine; each tile gets a copy. */
 const drawn = new Map<string, HTMLCanvasElement>();
@@ -42,6 +43,15 @@ function portrait(theme: MascotTheme): HTMLCanvasElement {
   return canvas;
 }
 
+/** The mascot that was chosen says hello, where mascots have a voice. */
+function greet(theme: MascotTheme) {
+  const s = settings();
+  if (!s.soundEnabled || !s.mascotVoice || s.soundVolume <= 0) return;
+  Sound.setVolume(s.soundVolume);
+  Sound.setVoice(theme);
+  Sound.preview("poke");
+}
+
 export interface MascotPickerOptions {
   /** Prefix of the tiles' focus keys, one per place the picker is shown in. */
   fk: string;
@@ -60,7 +70,7 @@ export function mascotPicker(opts: MascotPickerOptions): HTMLElement {
     const changed = settings().mascotTheme !== theme;
     if (changed) {
       update((x) => (x.mascotTheme = theme));
-      applySettingsTheme(theme);
+      dress(settings());
     }
     for (const c of choices) {
       const on = c.dataset.theme === theme;
@@ -70,6 +80,7 @@ export function mascotPicker(opts: MascotPickerOptions): HTMLElement {
     }
     opts.onPreview(theme);
     if (changed) opts.onChoose(theme);
+    greet(theme);
   };
   for (const theme of Object.keys(MASCOT_THEMES) as MascotTheme[]) {
     const on = theme === now;
@@ -80,17 +91,19 @@ export function mascotPicker(opts: MascotPickerOptions): HTMLElement {
         class: `mascot-choice${on ? " on" : ""}`,
         role: "radio",
         "aria-checked": String(on),
+        "aria-label": mascotName(theme),
+        title: mascotName(theme),
         tabindex: on ? "0" : "-1",
         "data-theme": theme,
         "data-fk": `${opts.fk}-${theme}`,
       },
       portrait(theme),
-      h("span", { class: "mascot-name", text: mascotName(theme) }),
     );
     b.addEventListener("click", () => choose(theme));
     // Pointing at a theme shows it moving.
     b.addEventListener("pointerenter", () => opts.onPreview(theme));
     b.addEventListener("pointerleave", () => opts.onPreview(settings().mascotTheme));
+    b.addEventListener("focus", () => opts.onPreview(theme));
     choices.push(b);
     picker.append(b);
   }

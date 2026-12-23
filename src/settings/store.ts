@@ -21,6 +21,9 @@ export function saveError(): SaveError | null {
 
 const DEBOUNCE_MS = 300;
 
+/** Rust keeps it and no tab shows it: when it changes there is nothing to draw anew. */
+const UNSEEN: readonly Key[] = ["buddyPos"];
+
 function clone<T>(v: T): T {
   return JSON.parse(JSON.stringify(v)) as T;
 }
@@ -128,7 +131,7 @@ async function save(): Promise<void> {
     for (const k of Object.keys(result) as Key[]) {
       if (same(local[k], payload[k]) && !same(local[k], result[k])) {
         (merged as unknown as Record<string, unknown>)[k] = clone(result[k]);
-        changed = true;
+        changed ||= !UNSEEN.includes(k);
       }
     }
     base = clone(result);
@@ -163,7 +166,7 @@ export function applyIncoming(incoming: Settings) {
     const external = !same(incoming[k], base[k]) && !(sent && same(incoming[k], sent[k]));
     if (external && !same(local[k], incoming[k])) {
       (local as unknown as Record<string, unknown>)[k] = clone(incoming[k]);
-      changed = true;
+      changed ||= !UNSEEN.includes(k);
     }
   }
   base = clone(incoming);

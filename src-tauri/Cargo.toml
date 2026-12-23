@@ -5,6 +5,7 @@ authors = ["Esat Taha Polat (tahap0l)"]
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
 
 [lib]
 name = "nobi_lib"
@@ -14,6 +15,8 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+# Voice commands (listen.rs): the microphone, and the model that understands them.
+nobi-ears = { path = "../ears" }
 base64 = "0.23"
 # macos-private-api: the island window is transparent on macOS too. A no-op elsewhere.
 tauri = { version = "2", features = ["tray-icon", "macos-private-api"] }
@@ -84,6 +87,9 @@ objc2-core-graphics = { version = "0.3", default-features = false, features = ["
 # reaches media players (MPRIS) and the Secret Service for the optional API key.
 [target.'cfg(target_os = "linux")'.dependencies]
 dbus = "0.9"
+# Already in the tree through Tauri: asks for the mascot's window size
+# (buddy.rs `hold_size`).
+gtk = "0.18"
 keyring = { version = "3.6", default-features = false, features = ["sync-secret-service", "crypto-rust"] }
 libc = "0.2"
 # Already in the tree through Tauri: tells the click guard whether the island

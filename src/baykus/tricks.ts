@@ -1,0 +1,760 @@
+// What a mascot does of its own accord when nothing is going on: it stretches,
+// sneezes, watches a firefly, or does the one thing only its kind does (the wolf
+// has a moon to howl at, the panda has bamboo).
+//
+// A trick only says where things are `sec` seconds into it. The engine (owl.ts)
+// decides when one is played, eases it in and out by a weight, and drops it the
+// moment something happens. Lengths are owl units: the feet stand at 48, the top
+// of the head is near −44, and up to 62 to either side is drawn.
+
+import { clamp, lerp, seg } from "../core/anim";
+import type { MascotTheme } from "../core/mascot-theme";
+import { roundRect } from "../core/round-rect";
+import { shape, type Stage } from "./stage";
+
+const TAU = Math.PI * 2;
+
+/** The parts of an expression a trick may set (owl.ts has them all). */
+type Look = "open" | "slant" | "eye" | "pupil" | "happy" | "tuft" | "tilt" | "nod" | "wingL" | "wingR" | "gazeX" | "gazeY" | "blush" | "puff" | "squint";
+
+/** What a trick adds to the body, beside the expression. All zero at rest. */
+export interface Moves {
+  /** An open beak or mouth, 0–1. */
+  mouth: number;
+  /** The head: rolled and turned (rad; a whole turn shows its back). */
+  roll: number;
+  turn: number;
+  /** The body: off the ground, to the side, leaning (rad), taller (+) or crouching (−). */
+  lift: number;
+  x: number;
+  lean: number;
+  tall: number;
+  /** Wings spread and flapping, 0–1. */
+  flight: number;
+  /** The tail, swung this far. */
+  wag: number;
+  /** Both hands brought together in front, 0–1. */
+  hold: number;
+}
+
+/** A sudden thing: it swings on by itself, whatever the trick does next. */
+export interface Kicks {
+  squash(v: number): void;
+  ruffle(v: number): void;
+  jolt(v: number): void;
+  blink(): void;
+  hop(height: number, seconds: number): void;
+}
+
+export interface Trick {
+  /** Seconds it takes. */
+  dur: number;
+  look?(to: (part: Look, value: number) => void, sec: number): void;
+  move?(m: Moves, sec: number): void;
+  /** Moments: how far in, and what happens. */
+  beats?: readonly (readonly [at: number, what: (k: Kicks) => void])[];
+  /** Drawn behind the body and in front of everything, faded by `w`. */
+  back?(s: Stage, sec: number, w: number): void;
+  front?(s: Stage, sec: number, w: number): void;
+}
+
+/** Up over [a, b], down over [c, d], eased. */
+function hump(t: number, a: number, b: number, c: number, d: number): number {
+  const x = seg(t, a, b) * (1 - seg(t, c, d));
+  return x * x * (3 - 2 * x);
+}
+
+/** A soft round light. */
+function shine(s: Stage, id: string, x: number, y: number, r: number, color: string): void {
+  const { ctx } = s;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(r / 10, r / 10);
+  ctx.fillStyle = s.grad(`trick/${id}`, (c) => {
+    const g = c.createRadialGradient(0, 0, 0, 0, 0, 10);
+    g.addColorStop(0, `${color}cc`);
+    g.addColorStop(0.4, `${color}55`);
+    g.addColorStop(1, `${color}00`);
+    return g;
+  });
+  ctx.fillRect(-10, -10, 20, 20);
+  ctx.restore();
+}
+
+/** Puffs of dust or breath that spread from a point: `age` seconds after they left it. */
+function puffs(s: Stage, x: number, y: number, age: number, life: number, color: string, aim: number, spread: number): void {
+  if (age <= 0 || age >= life) return;
+  const u = age / life;
+  s.fade(0.7 * (1 - u) * s.d1, () => {
+    for (let i = 0; i < 5; i++) {
+      const a = aim + (i / 4 - 0.5) * spread;
+      const far = (10 + 5 * (i % 3)) * (1 - (1 - u) ** 3);
+      const r = (1.4 + (i % 2)) * (0.7 + 1.3 * u);
+      s.dot(x + Math.cos(a) * far, y + Math.sin(a) * far, r, r, color);
+    }
+  });
+}
+
+/** A quaver, its head at x, y. */
+function note(s: Stage, x: number, y: number, size: number, color: string): void {
+  s.dot(x, y, 2.6 * size, 2 * size, color, -0.35);
+  s.strokes(color, 1.3 * size, (c) => {
+    c.moveTo(x + 2.3 * size, y - 0.6 * size);
+    c.lineTo(x + 2.3 * size, y - 9 * size);
+    c.quadraticCurveTo(x + 5.6 * size, y - 7.4 * size, x + 5.4 * size, y - 4.4 * size);
+  });
+}
+
+// ── For everyone ────────────────────────────────────────────────────────────
+
+const stretch: Trick = {
+  dur: 2.9,
+  look(to, sec) {
+    const w = hump(sec, 0.15, 0.95, 1.7, 2.3);
+    to("open", lerp(1, 0.02, hump(sec, 0.3, 0.8, 1.9, 2.3)));
+    to("wingL", 1.25 * w);
+    to("wingR", 1.25 * w);
+    to("tuft", 0.9 * w);
+    to("nod", -3 * w);
+  },
+  move(m, sec) {
+    const w = hump(sec, 0.15, 0.95, 1.7, 2.2);
+    m.tall = 0.075 * w - 0.03 * hump(sec, 0, 0.12, 0.2, 0.35);
+    m.mouth = 0.85 * hump(sec, 0.45, 0.95, 1.5, 1.9);
+    m.roll = 0.05 * w * Math.sin(sec * 3);
+  },
+  // Then everything falls back into place.
+  beats: [[2.25, (k) => (k.ruffle(9), k.squash(3), k.jolt(1.6))], [2.6, (k) => k.blink()]],
+};
+
+const SNEEZE = 1.15;
+const sneeze: Trick = {
+  dur: 2.7,
+  look(to, sec) {
+    const up = hump(sec, 0.1, 0.95, SNEEZE - 0.04, SNEEZE + 0.02);
+    to("open", lerp(1, 0.32, up));
+    to("slant", -0.35 * up);
+    to("nod", -4.5 * up + 7 * hump(sec, SNEEZE - 0.02, SNEEZE + 0.05, SNEEZE + 0.12, SNEEZE + 0.5));
+    to("tuft", 0.6 * up - 0.7 * hump(sec, SNEEZE, SNEEZE + 0.05, SNEEZE + 0.3, SNEEZE + 0.7));
+    if (sec > SNEEZE - 0.02 && sec < SNEEZE + 0.26) to("open", 0);
+    // Where did that come from?
+    if (sec > SNEEZE + 0.35) {
+      to("eye", 1.1);
+      to("gazeY", -0.3);
+    }
+  },
+  move(m, sec) {
+    // The breath comes in little pulls.
+    m.mouth = 0.5 * hump(sec, 0.15, 0.9, SNEEZE - 0.03, SNEEZE) * (0.7 + 0.3 * Math.sin(sec * 15)) + (sec > SNEEZE && sec < SNEEZE + 0.13 ? 0.5 : 0);
+    m.tall = 0.035 * hump(sec, 0.1, 0.95, SNEEZE - 0.03, SNEEZE);
+  },
+  beats: [[SNEEZE, (k) => (k.squash(9), k.ruffle(11), k.jolt(2.2))], [SNEEZE + 0.45, (k) => k.blink()]],
+  front: (s, sec) => puffs(s, 0, 14, sec - SNEEZE, 0.55, "#E8ECF4", Math.PI / 2, 2.1),
+};
+
+/** Where the firefly is: in from the right, once round the head, a rest on the nose, and off. */
+function fly(sec: number): [x: number, y: number] {
+  const jitter = (k: number) => 1.6 * Math.sin(sec * 9 * k) + 1.1 * Math.sin(sec * 15.7 * k + 1);
+  if (sec < 3.1) {
+    const u = sec / 3.1;
+    const a = -0.5 - u * 7.3;
+    const r = lerp(74, 40, Math.min(1, u * 1.6));
+    const home = seg(u, 0.82, 1);
+    const k = home * home * (3 - 2 * home);
+    return [lerp(Math.cos(a) * r, 0, k) + jitter(1) * (1 - k), lerp(-14 + Math.sin(a) * r * 0.72, -7, k) + jitter(1.3) * (1 - k)];
+  }
+  if (sec < 4.5) return [0, -7 + 0.3 * Math.sin(sec * 5)];
+  const u = (sec - 4.5) / 1.4;
+  return [-70 * u * u + jitter(1) * u, -7 - 62 * u + 14 * Math.sin(u * 5) + jitter(1.3) * u];
+}
+
+const firefly: Trick = {
+  dur: 5.9,
+  look(to, sec) {
+    const [x, y] = fly(sec);
+    const rests = hump(sec, 2.9, 3.2, 4.4, 4.6);
+    to("gazeX", clamp(x / 34, -1, 1));
+    to("gazeY", clamp((-14 - y) / 26, -1, 1));
+    to("eye", 1.08 + 0.06 * rests);
+    to("pupil", 1.1);
+    to("tuft", 0.5);
+    to("tilt", clamp(x / 60, -1, 1) * 0.1 * (1 - rests));
+    to("nod", 1.6 * rests);
+  },
+  beats: [[3.15, (k) => k.jolt(0.8)], [4.55, (k) => (k.ruffle(5), k.squash(-2.5))], [5.2, (k) => k.blink()]],
+  front(s, sec, w) {
+    const [x, y] = fly(sec);
+    const beat = s.still ? 1 : 0.72 + 0.28 * Math.sin(sec * 7.5);
+    s.fade(w * beat, () => shine(s, "fly", x, y, 15, "#F6FF8A"));
+    s.fade(w, () => {
+      s.fade(0.55, () => {
+        const flap = sec > 3.1 && sec < 4.5 ? 0.35 : Math.abs(Math.sin(sec * 60));
+        for (const k of [-1, 1]) s.dot(x + k * 2.2, y - 1.7, 2.2, 0.7 + 1.1 * flap, "#FFFFFF", k * -0.5);
+      });
+      s.dot(x, y, 1.5, 1.9, "#FFF6B0");
+    });
+  },
+};
+
+// ── One of its own for each ─────────────────────────────────────────────────
+
+/** An owl can look behind itself without moving its feet. */
+const swivel: Trick = {
+  dur: 4,
+  look(to, sec) {
+    to("open", lerp(1, 0.86, hump(sec, 0.1, 0.5, 3.4, 3.8)));
+    to("tuft", 0.5 * hump(sec, 0.1, 0.5, 3.2, 3.8));
+  },
+  move(m, sec) {
+    const ease = (a: number, b: number) => {
+      const x = seg(sec, a, b);
+      return x * x * (3 - 2 * x);
+    };
+    // Round to the back, a look there, back again and a little past the front.
+    m.turn = Math.PI * (ease(0.3, 1.3) - ease(2.1, 3.2)) - 0.35 * hump(sec, 2.7, 3.2, 3.2, 3.7);
+  },
+  beats: [[3.7, (k) => k.blink()]],
+};
+
+/** A moon comes up, and there is only one thing to do. */
+const howl: Trick = {
+  dur: 4.4,
+  look(to, sec) {
+    const w = hump(sec, 0.9, 1.5, 3.3, 3.8);
+    to("gazeX", 0.6 * hump(sec, 0.2, 0.6, 0.9, 1.3));
+    to("gazeY", 0.9 * hump(sec, 0.2, 0.6, 3.2, 3.8));
+    to("open", lerp(1, 0.04, w));
+    to("nod", -6 * w);
+    to("tuft", -0.5 * w);
+  },
+  move(m, sec) {
+    const w = hump(sec, 0.95, 1.5, 3.2, 3.7);
+    m.mouth = 0.8 * w * (0.9 + 0.1 * Math.sin(sec * 9));
+    m.roll = -0.2 * w;
+    m.tall = 0.045 * w;
+  },
+  back(s, sec, w) {
+    const up = hump(sec, 0, 0.9, 3.7, 4.4);
+    const y = lerp(-14, -47, up);
+    s.fade(w * up, () => {
+      shine(s, "moon", 33, y, 32, "#CFE0FF");
+      s.dot(33, y, 14, 14, "#F2F6FF");
+      s.fade(0.5, () => {
+        for (const [x, dy, r] of [[-4, -4, 3.4], [4.6, 2, 2.4], [-2.6, 6, 1.9]] as const) s.dot(33 + x, y + dy, r, r, "#C2D0EC");
+      });
+    });
+  },
+  front(s, sec, w) {
+    // The howl, on its way to the moon.
+    s.fade(w * hump(sec, 1.3, 1.6, 3, 3.4), () => {
+      for (let i = 0; i < 3; i++) {
+        const u = (sec * 0.9 + i / 3) % 1;
+        s.fade(Math.sin(u * Math.PI) * 0.8, () =>
+          s.strokes("#DCE8FF", 1.7, (c) => {
+            const r = 9 + 17 * u;
+            c.moveTo(Math.cos(-1.35) * r - 2, 6 + Math.sin(-1.35) * r);
+            c.arc(-2, 6, r, -1.35, -0.45);
+          }),
+        );
+      }
+    });
+  },
+};
+
+/** The hawk hangs in the air and looks for something small below. */
+const hover: Trick = {
+  dur: 3.8,
+  look(to, sec) {
+    const w = hump(sec, 0.4, 0.8, 2.6, 3);
+    to("gazeY", -0.95 * w);
+    to("gazeX", 0.8 * Math.sin(sec * 3.1) * w);
+    to("slant", 0.3 * w);
+    to("nod", 2.5 * w);
+  },
+  move(m, sec) {
+    const w = hump(sec, 0.35, 0.9, 2.5, 2.95);
+    m.flight = hump(sec, 0.2, 0.5, 2.7, 3);
+    m.lift = 15 * w + 1.6 * w * Math.sin(sec * 9);
+    m.lean = 0.05 * w * Math.sin(sec * 2.2);
+  },
+  beats: [[2.98, (k) => (k.squash(8), k.ruffle(3))]],
+  front: (s, sec) => puffs(s, 0, 48, sec - 2.98, 0.5, "#C9CEDC", -Math.PI / 2, 2.9),
+};
+
+/** Three bubbles, eight arms: not a fair contest. */
+const juggle: Trick = {
+  dur: 4.8,
+  look(to, sec) {
+    const w = hump(sec, 0.2, 0.7, 4.1, 4.6);
+    to("gazeX", 0.75 * Math.sin(sec * 3.5) * w);
+    to("gazeY", 0.9 * w);
+    to("wingL", w * (0.5 + 0.3 * Math.max(0, Math.sin(sec * 7))));
+    to("wingR", w * (0.5 + 0.3 * Math.max(0, Math.sin(sec * 7 + Math.PI))));
+    to("happy", hump(sec, 4, 4.3, 4.6, 4.8));
+  },
+  front(s, sec, w) {
+    const COLORS = ["#7FE9FF", "#FFB3E6", "#C7FF9E"];
+    for (let i = 0; i < 3; i++) {
+      const q = sec / 0.9 + i / 1.5;
+      const n = Math.floor(q);
+      const u = q - n;
+      const dir = n % 2 ? 1 : -1;
+      const x = dir * lerp(-31, 31, u);
+      const y = 6 - 4 * 64 * u * (1 - u);
+      const born = clamp((sec - 0.25 - i * 0.25) * 4, 0, 1);
+      // In the end they burst, one after the other.
+      const gone = clamp((sec - 4 - i * 0.16) * 8, 0, 1);
+      if (gone > 0 && gone < 1) {
+        s.fade(w * (1 - gone), () =>
+          s.strokes(COLORS[i], 1.4, (c) => {
+            for (let k = 0; k < 7; k++) {
+              const a = (k / 7) * TAU;
+              c.moveTo(x + Math.cos(a) * (6 + 5 * gone), y + Math.sin(a) * (6 + 5 * gone));
+              c.lineTo(x + Math.cos(a) * (8 + 8 * gone), y + Math.sin(a) * (8 + 8 * gone));
+            }
+          }),
+        );
+      }
+      if (gone > 0) continue;
+      s.fade(w * born, () => {
+        s.fade(0.42, () => s.dot(x, y, 6.6, 6.6, COLORS[i]));
+        s.strokes(COLORS[i], 1.3, (c) => c.ellipse(x, y, 6.6, 6.6, 0, 0, TAU));
+        s.dot(x - 2.3, y - 2.6, 1.7, 1.2, "#FFFFFFdd", -0.6);
+      });
+    }
+  },
+};
+
+/** A good shake settles the mane; the roar after it is for show. */
+const shake: Trick = {
+  dur: 3.4,
+  look(to, sec) {
+    const w = hump(sec, 0.1, 0.3, 1.1, 1.4);
+    const proud = hump(sec, 1.5, 1.9, 2.7, 3.2);
+    to("open", lerp(lerp(1, 0.05, w), 0.72, proud));
+    to("puff", 1.1 * w + 0.7 * proud);
+    to("nod", 3 * w - 4 * proud);
+    to("slant", 0.45 * proud);
+  },
+  move(m, sec) {
+    m.roll = 0.3 * hump(sec, 0.1, 0.35, 0.9, 1.35) * Math.sin(sec * 21);
+    m.x = 1.6 * hump(sec, 0.1, 0.35, 0.9, 1.3) * Math.sin(sec * 21 + 0.8);
+    m.mouth = 0.95 * hump(sec, 1.6, 1.9, 2.5, 2.8) * (0.93 + 0.07 * Math.sin(sec * 40));
+    m.tall = 0.04 * hump(sec, 1.5, 1.9, 2.6, 3.1);
+  },
+  beats: [[1.3, (k) => k.ruffle(6)], [1.75, (k) => k.squash(-3)]],
+  front(s, sec, w) {
+    s.fade(w * hump(sec, 1.8, 2, 2.4, 2.8), () => {
+      for (const k of [-1, 1]) {
+        for (let i = 0; i < 2; i++) {
+          const u = (sec * 1.7 + i / 2) % 1;
+          const r = 44 + 11 * u;
+          s.fade(Math.sin(u * Math.PI) * 0.75, () =>
+            s.strokes("#FFE3AE", 2, (c) => {
+              c.moveTo(k * Math.cos(-0.3) * r, 4 + Math.sin(-0.3) * r);
+              for (let a = -0.3; a <= 0.31; a += 0.1) c.lineTo(k * Math.cos(a) * r, 4 + Math.sin(a) * r);
+            }),
+          );
+        }
+      }
+    });
+  },
+};
+
+/** A small song, for nobody in particular. */
+const sing: Trick = {
+  dur: 4.4,
+  look(to, sec) {
+    const w = hump(sec, 0.2, 0.6, 3.8, 4.3);
+    to("tilt", 0.2 * w * Math.sin(sec * 3.4));
+    to("nod", -2.5 * w);
+    to("open", lerp(1, 0.1, hump(sec, 0.6, 1, 3.5, 3.9)));
+    to("happy", hump(sec, 0.7, 1.1, 3.5, 3.9));
+    to("tuft", 0.6 * w);
+  },
+  move(m, sec) {
+    const w = hump(sec, 0.45, 0.7, 3.5, 3.8);
+    m.mouth = w * (0.45 + 0.4 * Math.sin(sec * 13) * (0.6 + 0.4 * Math.sin(sec * 3.1)));
+    m.lift = 1.6 * w * Math.abs(Math.sin(sec * 3.4));
+    m.wag = 0.1 * w * Math.sin(sec * 6.8);
+  },
+  front(s, sec, w) {
+    const COLORS = ["#FFE36A", "#9EE8FF", "#FFB3D1", "#C6FF9E"];
+    for (let i = 0; i < 5; i++) {
+      const age = sec - 0.7 - i * 0.55;
+      if (age <= 0 || age > 1.7) continue;
+      const u = age / 1.7;
+      const side = i % 2 ? 1 : -1;
+      const x = side * (13 + 34 * u) + 4 * Math.sin(age * 5 + i);
+      s.fade(w * Math.sin(Math.min(1, u * 1.15) * Math.PI), () => note(s, x, 4 - 52 * u, 1.15 + 0.25 * (i % 2), COLORS[i % 4]));
+    }
+  },
+};
+
+/** The eagle opens its wings and lets the sun have a look at them. */
+const sun: Trick = {
+  dur: 3.9,
+  look(to, sec) {
+    const w = hump(sec, 0.3, 1, 2.8, 3.5);
+    // A slow beat at the top, so that they catch the light.
+    const spread = (0.86 + 0.07 * Math.sin(sec * 3.4)) * w;
+    to("wingL", spread);
+    to("wingR", spread);
+    to("open", lerp(1, 0.6, w));
+    to("nod", -4 * w);
+    to("tilt", -0.14 * w);
+    to("gazeY", 0.8 * w);
+    to("puff", 0.55 * w);
+  },
+  move(m, sec) {
+    m.tall = 0.05 * hump(sec, 0.3, 1, 2.8, 3.4);
+  },
+  back(s, sec, w) {
+    const up = hump(sec, 0.3, 1.1, 2.8, 3.6);
+    const { ctx } = s;
+    s.fade(w * up, () => {
+      shine(s, "sun", 0, -16, 66, "#FFD98A");
+      ctx.save();
+      ctx.translate(0, -16);
+      ctx.rotate(sec * 0.16);
+      s.fade(0.5, () =>
+        s.strokes("#FFE7B0", 2.2, (c) => {
+          for (let i = 0; i < 14; i++) {
+            const a = (i / 14) * TAU;
+            const far = i % 2 ? 58 : 64;
+            c.moveTo(Math.cos(a) * 50, Math.sin(a) * 50);
+            c.lineTo(Math.cos(a) * far, Math.sin(a) * far);
+          }
+        }),
+      );
+      ctx.restore();
+    });
+  },
+};
+
+/** Something moved under the snow. */
+const pounce: Trick = {
+  dur: 3.2,
+  look(to, sec) {
+    const wait = hump(sec, 0.1, 0.4, 1.25, 1.35);
+    to("gazeY", -0.95 * hump(sec, 0.1, 0.4, 2, 2.4));
+    to("pupil", 1 + 0.25 * wait);
+    to("tuft", 0.9 * wait - 0.4 * hump(sec, 1.35, 1.45, 1.7, 1.8));
+    to("nod", 4 * wait);
+    to("wingL", 0.9 * hump(sec, 1.35, 1.5, 1.75, 1.9));
+    to("wingR", 0.9 * hump(sec, 1.35, 1.5, 1.75, 1.9));
+    to("happy", hump(sec, 2.2, 2.45, 2.9, 3.2));
+  },
+  move(m, sec) {
+    const wait = hump(sec, 0.15, 0.5, 1.25, 1.35);
+    m.tall = -0.09 * wait;
+    m.x = 1.3 * hump(sec, 0.6, 0.75, 1.15, 1.3) * Math.sin(sec * 24);
+    m.wag = 0.35 * wait * Math.sin(sec * 7) + 0.3 * hump(sec, 2.1, 2.4, 2.9, 3.2) * Math.sin(sec * 13);
+  },
+  beats: [[1.33, (k) => k.hop(23, 0.52)], [1.9, (k) => k.ruffle(5)]],
+  front: (s, sec) => puffs(s, 0, 47, sec - 1.88, 0.7, "#F4F7FF", -Math.PI / 2, 3),
+};
+
+const BONE = shape([-13, -2.4], [13, -2.4], [15, -6.4], [20, -5.4], [20.4, -1], [18.4, 0], [20.4, 1], [20, 5.4], [15, 6.4], [13, 2.4], [-13, 2.4], [-15, 6.4], [-20, 5.4], [-20.4, 1], [-18.4, 0], [-20.4, -1], [-20, -5.4], [-15, -6.4]);
+
+/** The best bone. */
+const bone: Trick = {
+  dur: 4.6,
+  look(to, sec) {
+    const w = hump(sec, 0.3, 0.6, 3.9, 4.4);
+    to("wingL", 0.3 * w);
+    to("wingR", 0.3 * w);
+    to("happy", hump(sec, 0.7, 1, 3.8, 4.2));
+    to("nod", 4 * w);
+  },
+  move(m, sec) {
+    const w = hump(sec, 0.6, 0.8, 3.7, 4);
+    m.roll = 0.09 * w * Math.sin(sec * 6.5);
+    m.mouth = 0.3 * w * Math.abs(Math.sin(sec * 9));
+    m.wag = 0.32 * hump(sec, 0.4, 0.7, 4, 4.5) * Math.sin(sec * 14);
+    m.hold = 0.62 * hump(sec, 0.2, 0.55, 4, 4.5);
+  },
+  front(s, sec, w) {
+    const up = hump(sec, 0.1, 0.5, 4, 4.5);
+    const { ctx } = s;
+    ctx.save();
+    ctx.translate(0, lerp(40, 24.5, up) + 0.8 * Math.sin(sec * 9) * up);
+    ctx.rotate(0.1 * Math.sin(sec * 6.5));
+    ctx.scale(1.12, 1.12);
+    s.fade(w * up, () => {
+      s.fill(BONE, "#FFF6E2");
+      s.model("bone", 0, 0, 18, "#6B4A22", 0.55, 0.5);
+    });
+    ctx.restore();
+  },
+};
+
+/** Wool rolls by. Nobody could leave it alone. */
+const yarn: Trick = {
+  dur: 4.6,
+  look(to, sec) {
+    const x = yarnAt(sec);
+    to("gazeX", clamp(x / 40, -1, 1));
+    to("gazeY", -0.9 * hump(sec, 0.2, 0.5, 3.7, 4.2));
+    to("pupil", 1.24);
+    to("tuft", 0.6);
+    to("nod", 3 * hump(sec, 0.5, 0.9, 2.6, 3));
+    // Up goes the paw, and down it comes.
+    to("wingR", 1.05 * hump(sec, 1.35, 1.75, 1.95, 2.05));
+    to("happy", hump(sec, 3.4, 3.7, 4.2, 4.6));
+  },
+  move(m, sec) {
+    m.x = 0.9 * hump(sec, 1, 1.15, 1.6, 1.8) * Math.sin(sec * 25);
+    m.wag = 0.25 * Math.sin(sec * 3.4);
+    m.lean = 0.07 * hump(sec, 1.3, 1.7, 2, 2.3);
+  },
+  beats: [[2.02, (k) => k.squash(3)]],
+  front(s, sec, w) {
+    const x = yarnAt(sec);
+    const { ctx } = s;
+    s.fade(w * hump(sec, 0, 0.3, 3.5, 3.9), () => {
+      s.strokes("#E8506E", 1.5, (c) => {
+        // Its end stays behind.
+        c.moveTo(x + 6, 46);
+        c.bezierCurveTo(x + 16, 51, 46, 43, 62, 48.5);
+      });
+      ctx.save();
+      ctx.translate(x, 39);
+      ctx.rotate(x / 9);
+      s.dot(0, 0, 9, 9, "#F0647F");
+      s.strokes("#B52C4C", 1.3, (c) => {
+        for (const [a, b] of [[-0.9, 0.55], [-0.45, 1.1], [0.1, 1.7]] as const) {
+          c.moveTo(Math.cos(a) * 8.6, Math.sin(a) * 8.6);
+          c.quadraticCurveTo(Math.cos((a + b) / 2) * 2, Math.sin((a + b) / 2) * 2, Math.cos(b + 2) * 8.6, Math.sin(b + 2) * 8.6);
+        }
+      });
+      ctx.restore();
+    });
+  },
+};
+
+/** In from the right, a rest within reach of the paw, and off again once it is hit. */
+function yarnAt(sec: number): number {
+  const i = seg(sec, 0, 1.1);
+  const o = seg(sec, 2.02, 3.6);
+  return lerp(66, 25, 1 - (1 - i) ** 2) + 42 * (1 - (1 - o) ** 2);
+}
+
+/** Bamboo: breakfast, lunch and most of the afternoon. */
+const bamboo: Trick = {
+  dur: 5.2,
+  look(to, sec) {
+    const w = hump(sec, 0.3, 0.6, 4.4, 5);
+    to("wingR", 0.95 * w);
+    to("tilt", 0.09 * w);
+    to("gazeX", 0.5 * w);
+    to("gazeY", -0.35 * w);
+    to("happy", hump(sec, 4.1, 4.4, 4.8, 5.2));
+  },
+  move(m, sec) {
+    const chew = hump(sec, 0.8, 1, 4.1, 4.4);
+    m.mouth = 0.34 * chew * Math.max(0, Math.sin(sec * 11));
+    m.roll = 0.03 * chew * Math.sin(sec * 11);
+  },
+  front(s, sec, w) {
+    const up = hump(sec, 0.15, 0.6, 4.3, 4.8);
+    // Four bites, each a joint shorter.
+    const bites = Math.min(4, Math.max(0, Math.floor((sec - 0.6) / 0.85)));
+    const left = 46 - bites * 9.5;
+    const { ctx } = s;
+    ctx.save();
+    ctx.translate(lerp(26, 5, up), lerp(40, 12, up));
+    ctx.rotate(0.62);
+    s.fade(w * up, () => {
+      ctx.beginPath();
+      roundRect(ctx, 0, -2.7, left, 5.4, 2.2);
+      ctx.fillStyle = "#7CC04B";
+      ctx.fill();
+      s.strokes("#4E8F2C", 1.4, (c) => {
+        for (let x = 9.5; x < left - 2; x += 9.5) {
+          c.moveTo(x, -2.7);
+          c.lineTo(x, 2.7);
+        }
+      });
+      for (const [x, k] of [[left - 6, -1], [left - 12, 1], [left - 2, 1]] as const) {
+        if (x < 3) continue;
+        ctx.save();
+        ctx.translate(x, k * 2.4);
+        ctx.rotate(k * 0.75);
+        s.dot(6.5, 0, 6.5, 1.9, "#93D65C");
+        ctx.restore();
+      }
+    });
+    ctx.restore();
+    // Crumbs.
+    for (let i = 0; i < 4; i++) puffs(s, 4, 15, sec - 0.6 - (i + 1) * 0.85, 0.4, "#A9E07A", Math.PI / 2, 1.8);
+  },
+};
+
+const FISH = shape([-8, 0], [-3.4, -4.4], [4, -3.4], [8, 0, 1], [4, 3.4], [-3.4, 4.4]);
+
+/** The sea sends lunch. */
+const fish: Trick = {
+  dur: 3.6,
+  look(to, sec) {
+    const [x, y] = fishAt(sec);
+    if (sec < 1.75) {
+      to("gazeX", clamp(x / 36, -1, 1));
+      to("gazeY", clamp((-10 - y) / 26, -1, 1));
+      to("nod", -4 * hump(sec, 0.7, 1.2, 1.6, 1.8));
+    }
+    to("open", lerp(1, 0, hump(sec, 1.7, 1.8, 2, 2.2)));
+    to("happy", hump(sec, 2.2, 2.4, 3.1, 3.5));
+    to("blush", 0.8 * hump(sec, 2.2, 2.5, 3.1, 3.5));
+    to("wingL", 0.55 * hump(sec, 2.2, 2.4, 3.1, 3.5));
+    to("wingR", 0.55 * hump(sec, 2.2, 2.4, 3.1, 3.5));
+  },
+  move(m, sec) {
+    m.mouth = hump(sec, 1.1, 1.4, 1.68, 1.76);
+    m.tall = 0.03 * hump(sec, 1, 1.4, 1.7, 1.8);
+    // Full and pleased, it waddles on the spot.
+    m.lean = 0.1 * hump(sec, 2.2, 2.4, 3.2, 3.5) * Math.sin(sec * 10);
+  },
+  beats: [[1.74, (k) => (k.squash(5), k.ruffle(3))]],
+  front(s, sec, w) {
+    if (sec > 1.74) return;
+    const [x, y] = fishAt(sec);
+    const [nx, ny] = fishAt(sec + 0.02);
+    const { ctx } = s;
+    s.fade(w * clamp(sec * 6, 0, 1), () => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(Math.atan2(ny - y, nx - x));
+      ctx.scale(1, 1 + 0.12 * Math.sin(sec * 30));
+      ctx.beginPath();
+      ctx.moveTo(-6.4, 0);
+      ctx.lineTo(-12, -4.6);
+      ctx.lineTo(-10.6, 0);
+      ctx.lineTo(-12, 4.6);
+      ctx.closePath();
+      ctx.fillStyle = "#6FA9D8";
+      ctx.fill();
+      s.fill(FISH, "#9CCBF0");
+      s.model("fish", 0, 0, 8, "#1E3A66", 0.6, 0.8);
+      s.dot(4.2, -0.9, 0.9, 0.9, "#14233F");
+      ctx.restore();
+    });
+    // The splash it left.
+    puffs(s, -52, 46, sec - 0.02, 0.6, "#BFE2FF", -Math.PI / 2, 1.9);
+  },
+};
+
+function fishAt(sec: number): [x: number, y: number] {
+  const u = clamp(sec / 1.7, 0, 1);
+  return [lerp(-54, 0, u), lerp(50, 5, u) - 4 * 66 * u * (1 - u)];
+}
+
+/** Small dragons practise. */
+const smoke: Trick = {
+  dur: 4.3,
+  look(to, sec) {
+    const puffed = hump(sec, 0.1, 0.7, 0.85, 0.95);
+    to("nod", -3.5 * puffed);
+    to("open", lerp(1, 0.4, hump(sec, 0.2, 0.7, 1.6, 1.9)));
+    to("puff", 0.9 * puffed);
+    to("gazeX", 0.75 * hump(sec, 1.8, 2.2, 3.3, 3.7));
+    to("gazeY", 0.9 * hump(sec, 1.8, 2.2, 3.3, 3.7));
+    to("happy", hump(sec, 3.4, 3.6, 4, 4.3));
+  },
+  move(m, sec) {
+    m.tall = 0.055 * hump(sec, 0.1, 0.7, 0.85, 0.95);
+    m.mouth = 0.95 * hump(sec, 0.88, 0.95, 1.5, 1.7);
+  },
+  beats: [[0.9, (k) => k.squash(4)]],
+  front(s, sec, w) {
+    const { ctx } = s;
+    for (let i = 0; i < 3; i++) {
+      const age = sec - 1.55 - i * 0.42;
+      if (age <= 0 || age > 2) continue;
+      const u = age / 2;
+      ctx.save();
+      ctx.translate(10 + 34 * u + 3 * Math.sin(age * 3 + i), 5 - 62 * u);
+      ctx.scale(1, 0.55);
+      s.fade(w * 0.85 * Math.sin(Math.min(1, u * 1.1 + 0.08) * Math.PI), () =>
+        s.strokes("#DCE3EE", 3.4 - 2 * u, (c) => {
+          c.ellipse(0, 0, 4 + 9 * u, 4 + 9 * u, 0, 0, TAU);
+        }),
+      );
+      ctx.restore();
+    }
+  },
+};
+
+const LICK = 1.75;
+/** A fly's opinion of chameleons is short. */
+const tongue: Trick = {
+  dur: 3.7,
+  look(to, sec) {
+    const [x, y] = gnat(sec);
+    if (sec < LICK) {
+      to("gazeX", clamp(x / 34, -1, 1));
+      to("gazeY", clamp((-10 - y) / 26, -1, 1));
+    }
+    to("tilt", 0.1 * hump(sec, 0.6, 1.2, LICK, LICK + 0.2));
+    to("eye", 1 + 0.12 * hump(sec, 1.1, 1.5, LICK, LICK + 0.2));
+    to("happy", hump(sec, 2.3, 2.6, 3.2, 3.6));
+    to("blush", 0.7 * hump(sec, 2.3, 2.6, 3.2, 3.6));
+  },
+  move(m, sec) {
+    // The mouth itself: a dot of an O, then chewing.
+    m.roll = 0.05 * hump(sec, 2.05, 2.2, 2.8, 3) * Math.sin(sec * 16);
+    m.lean = 0.05 * hump(sec, LICK - 0.05, LICK + 0.05, LICK + 0.2, LICK + 0.35);
+  },
+  beats: [[LICK + 0.24, (k) => (k.squash(4), k.jolt(1.4))]],
+  front(s, sec, w) {
+    const [x, y] = gnat(Math.min(sec, LICK));
+    const out = clamp((sec - LICK) / 0.08, 0, 1) * (1 - clamp((sec - LICK - 0.12) / 0.12, 0, 1));
+    const mouth = [0, 8] as const;
+    const caught = sec > LICK + 0.08;
+    const [tx, ty] = [lerp(mouth[0], x, out), lerp(mouth[1], y, out)];
+    if (out > 0) {
+      s.fade(w, () => {
+        s.strokes("#FF7D93", 3.4, (c) => {
+          c.moveTo(...mouth);
+          c.lineTo(tx, ty);
+        });
+        s.dot(tx, ty, 3.6, 3.3, "#FF7D93");
+      });
+    }
+    if (caught && out <= 0) return;
+    const [fx, fy] = caught ? [tx, ty] : [x, y];
+    s.fade(w * clamp(sec * 4, 0, 1), () => {
+      s.fade(0.7, () => {
+        for (const k of [-1, 1]) s.dot(fx + k * 2.3, fy - 2, 2.5, 0.6 + 1.2 * Math.abs(Math.sin(sec * 70)), "#EAF4FF", k * -0.5);
+      });
+      s.dot(fx, fy, 1.9, 1.6, "#2A2F3D");
+    });
+  },
+};
+
+function gnat(sec: number): [x: number, y: number] {
+  const calm = clamp(sec / LICK, 0, 1);
+  const wild = 1 - 0.75 * calm;
+  return [38 + 15 * wild * Math.sin(sec * 4.3) + 3 * Math.sin(sec * 11), -24 + 13 * wild * Math.cos(sec * 5.6) + 3 * Math.sin(sec * 13)];
+}
+
+/** What every mascot does now and then. */
+export const EVERYONE: readonly Trick[] = [stretch, sneeze, firefly];
+
+/** What only one does. */
+export const OWN: Record<MascotTheme, Trick> = {
+  owl: swivel,
+  wolf: howl,
+  hawk: hover,
+  octopus: juggle,
+  lion: shake,
+  canary: sing,
+  eagle: sun,
+  fox: pounce,
+  kangal: bone,
+  vancat: yarn,
+  panda: bamboo,
+  penguin: fish,
+  dragon: smoke,
+  chameleon: tongue,
+};

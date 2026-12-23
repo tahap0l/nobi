@@ -1,46 +1,73 @@
-// Nobi website: the language button, navigation, scroll reveals and the small
-// motions. Plain script, no build step. Every string is in i18n.js, which also
-// chose the visitor's language before the page was painted.
+// Nobi website: the language and day-or-night buttons, the menu, the topic
+// lists and the small motions. Plain script, no build step. Every string is in
+// i18n.js, which also chose the visitor's language and tone before the page was
+// painted.
 
 const root = document.documentElement;
 const I18N = window.NobiI18n;
-const BASE = I18N?.base ?? document.querySelector('meta[name="nobi-base"]')?.content ?? "/";
+const { t } = I18N;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-
-// ── Language ────────────────────────────────────────────────────────────────
-let language = I18N?.lang ?? root.lang ?? "tr";
 const listeners = new Set();
-const t = (key) => (I18N ? I18N.t(language, key) : key);
+
+/** What the other scripts ask for. */
 window.NobiSite = {
-  base: BASE,
-  lang: () => language,
+  base: I18N.base,
   t,
-  onLanguage: (fn) => listeners.add(fn),
+  lang: () => I18N.now.lang,
+  tone: () => I18N.now.tone,
+  /** Runs after the language or the tone changed. */
+  onChange: (fn) => listeners.add(fn),
   /** Lets the corner companion show, once a mascot stands in it. */
   showCompanion: () => {},
 };
 
-function labelToggles() {
-  for (const toggle of document.querySelectorAll("[data-language-toggle]")) {
-    const other = language === "tr" ? "en" : "tr";
-    toggle.textContent = other.toUpperCase();
-    toggle.setAttribute("lang", other);
-    toggle.setAttribute("aria-label", t("langLabel"));
+// ── Language and tone ───────────────────────────────────────────────────────
+function labels() {
+  const { lang, tone } = I18N.now;
+  for (const button of document.querySelectorAll("[data-language-toggle]")) {
+    const other = lang === "tr" ? "en" : "tr";
+    button.textContent = other.toUpperCase();
+    button.lang = other;
+    button.setAttribute("aria-label", t("langLabel"));
   }
-}
-
-function setLanguage(next, remember = false) {
-  language = next;
-  root.lang = next;
-  I18N?.apply(next);
-  labelToggles();
-  if (remember) {
-    try { localStorage.setItem("nobi-lang", next); } catch { /* optional */ }
+  for (const button of document.querySelectorAll("[data-tone-toggle]")) {
+    const label = t(tone === "day" ? "toneNight" : "toneDay");
+    button.setAttribute("aria-label", label);
+    button.title = label;
   }
   labelDownload();
   syncMenu();
-  for (const fn of listeners) fn(next);
 }
+
+function change(next) {
+  I18N.apply(next);
+  labels();
+  for (const fn of listeners) fn();
+}
+
+function keep(key, value) {
+  try { localStorage.setItem(key, value); } catch { /* storage is optional */ }
+}
+
+for (const button of document.querySelectorAll("[data-language-toggle]")) {
+  button.addEventListener("click", () => {
+    const lang = I18N.now.lang === "tr" ? "en" : "tr";
+    keep("nobi-lang", lang);
+    change({ lang });
+  });
+}
+for (const button of document.querySelectorAll("[data-tone-toggle]")) {
+  button.addEventListener("click", () => {
+    const tone = I18N.now.tone === "day" ? "night" : "day";
+    keep("nobi-tone", tone);
+    change({ tone });
+  });
+}
+// The system turns to its other tone: the page goes along, unless the visitor chose one here.
+I18N.light.addEventListener("change", () => {
+  const tone = I18N.decideTone();
+  if (tone !== I18N.now.tone) change({ tone });
+});
 
 // ── Download button: name the visitor's system ──────────────────────────────
 function detectOs() {
@@ -86,12 +113,10 @@ function syncMenu() {
   if (!menuButton) return;
   const open = menuOpen();
   menuButton.setAttribute("aria-expanded", String(open));
-  const label = menuButton.querySelector("[data-menu-label]");
-  if (label) label.textContent = t(open ? "menuClose" : "menu");
+  menuButton.querySelector("[data-menu-label]").textContent = t(open ? "menuClose" : "menu");
 }
 function setMenu(open) {
-  if (!nav) return;
-  nav.classList.toggle("is-open", open);
+  nav?.classList.toggle("is-open", open);
   syncMenu();
 }
 menuButton?.addEventListener("click", () => setMenu(!menuOpen()));
@@ -109,108 +134,71 @@ document.addEventListener("pointerdown", (event) => {
   if (nav.contains(event.target) || menuButton?.contains(event.target)) return;
   setMenu(false);
 });
-matchMedia("(min-width: 901px)").addEventListener("change", (event) => {
+matchMedia("(min-width: 861px)").addEventListener("change", (event) => {
   if (event.matches) setMenu(false);
 });
-for (const toggle of document.querySelectorAll("[data-language-toggle]")) {
-  toggle.addEventListener("click", () => setLanguage(language === "tr" ? "en" : "tr", true));
-}
 
-// ── Reveal on scroll, with a small stagger among siblings ───────────────────
-// i18n.js hid these blocks before the first paint (the `js` class). Blocks
-// already on screen come in at once; the rest as they scroll into view.
-const revealed = [...document.querySelectorAll(".reveal")];
-if (!root.classList.contains("js") || reduced.matches || !("IntersectionObserver" in window)) {
-  revealed.forEach((el) => el.classList.add("is-in"));
-} else {
-  const groups = new Map();
-  revealed.forEach((el) => {
-    const n = groups.get(el.parentElement) ?? 0;
-    groups.set(el.parentElement, n + 1);
-    el.style.setProperty("--d", `${Math.min(n, 6) * 0.07}s`);
-  });
-  const io = new IntersectionObserver((entries) => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      entry.target.classList.add("is-in");
-      io.unobserve(entry.target);
-    }
-  }, { rootMargin: "0px 0px -8% 0px", threshold: 0 });
-  revealed.forEach((el) => {
-    // 26 px: the offset the block waits at (styles.css, .js .reveal).
-    if (el.getBoundingClientRect().top - 26 < innerHeight) el.classList.add("is-in");
-    else io.observe(el);
-  });
+// ── Topics: beside the list there is room for one picture ───────────────────
+// `<details name>` keeps one open where the browser knows it; this does it
+// everywhere, and keeps the last one from closing while its picture stands
+// beside the list (below 1021 px it stands under the text, and may close).
+const beside = matchMedia("(min-width: 1021px)");
+for (const list of document.querySelectorAll("[data-topics]")) {
+  const topics = [...list.querySelectorAll(".topic")];
+  for (const topic of topics) {
+    topic.querySelector("summary").addEventListener("click", (event) => {
+      if (topic.open && beside.matches) event.preventDefault();
+    });
+    topic.addEventListener("toggle", () => {
+      if (topic.open) for (const other of topics) if (other !== topic) other.open = false;
+    });
+  }
 }
-
-// ── Tiles: a light that follows the pointer ─────────────────────────────────
-document.querySelectorAll(".tile").forEach((tile) => {
-  tile.addEventListener("pointermove", (event) => {
-    const box = tile.getBoundingClientRect();
-    tile.style.setProperty("--mx", `${event.clientX - box.left}px`);
-    tile.style.setProperty("--my", `${event.clientY - box.top}px`);
-  }, { passive: true });
+beside.addEventListener("change", () => {
+  if (!beside.matches) return;
+  for (const list of document.querySelectorAll("[data-topics]")) {
+    if (!list.querySelector(".topic[open]")) list.querySelector(".topic").open = true;
+  }
 });
 
-// ── Card carousel ───────────────────────────────────────────────────────────
+// ── The cards' pictures: one tab each ───────────────────────────────────────
 const carousel = document.querySelector("[data-carousel]");
-const dots = document.querySelectorAll("[data-carousel-dots] button");
-if (carousel && dots.length) {
-  const slides = carousel.querySelectorAll("img");
-  let index = 0;
-  let timer;
-  const show = (i) => {
-    index = (i + slides.length) % slides.length;
-    slides.forEach((s, k) => s.classList.toggle("on", k === index));
-    dots.forEach((d, k) => d.setAttribute("aria-pressed", String(k === index)));
-  };
-  const play = () => {
-    clearInterval(timer);
-    if (!reduced.matches) timer = setInterval(() => show(index + 1), 3600);
-  };
-  dots.forEach((dot, i) => dot.addEventListener("click", () => { show(i); play(); }));
-  // Only turn while it is on screen.
-  new IntersectionObserver(([entry]) => (entry.isIntersecting ? play() : clearInterval(timer))).observe(carousel);
-}
+const tabs = [...document.querySelectorAll("[data-carousel-tabs] button")];
+tabs.forEach((tab, index) => tab.addEventListener("click", () => {
+  carousel.querySelectorAll("img").forEach((image, i) => image.classList.toggle("on", i === index));
+  tabs.forEach((other) => other.setAttribute("aria-pressed", String(other === tab)));
+}));
 
-// ── Steps: the line fills as the section comes into view ────────────────────
-const steps = document.querySelector("[data-steps]");
-if (steps) {
-  new IntersectionObserver(([entry]) => {
-    if (entry.isIntersecting) steps.style.setProperty("--progress", "1");
-  }, { threshold: 0.4 }).observe(steps);
-}
-
-// ── The fake menu bar's clock ───────────────────────────────────────────────
-const clock = document.querySelector("[data-clock]");
-if (clock) {
-  const tick = () => {
-    clock.textContent = new Intl.DateTimeFormat(language, { weekday: "short", hour: "2-digit", minute: "2-digit" }).format(new Date());
-  };
-  tick();
-  setInterval(tick, 30_000);
-  listeners.add(tick);
+// ── The lantern's beam leans to the pointer ─────────────────────────────────
+// A few degrees only, and only while the lantern is on screen: the light stays
+// on the words. The mascot's eyes follow the pointer on their own (the engine).
+const lantern = document.querySelector("[data-lantern]");
+if (lantern && matchMedia("(hover: hover) and (min-width: 681px)").matches && !reduced.matches) {
+  addEventListener("pointermove", (event) => {
+    const box = lantern.getBoundingClientRect();
+    if (box.bottom < 0) return;
+    const angle = Math.atan2(event.clientY - (box.top + box.height * 0.44), Math.max(260, event.clientX - (box.left + box.width / 2)));
+    const lean = Math.max(-9, Math.min(13, (angle * 180) / Math.PI * 0.5));
+    lantern.style.setProperty("--aim", `${(90 + lean).toFixed(1)}deg`);
+  }, { passive: true });
 }
 
 // ── Mascot companion ────────────────────────────────────────────────────────
-// Shown once the app's mascot stands in it (home-themes.js).
-// It steps aside while a live island (the hero's or the demo's, each with its
-// own mascot) is on screen. Where the window has no free margin for it, it
-// also ducks out while the page scrolls down and comes back on the way up, so
-// it never sits on the text being read.
+// Shown once the app's mascot stands in it (mascots.js), and only where no other
+// mascot is on screen: the lantern's, the live island's, the show's, the last
+// one. Where the window has no free margin for it, it also steps away while the
+// page scrolls down and comes back on the way up, so it never sits on the text
+// being read.
 const companion = document.querySelector(".companion");
-if (companion) {
-  const hero = document.querySelector(".hero");
-  const lab = document.querySelector("[data-lab]");
+if (companion && "IntersectionObserver" in window) {
   // Below this width the corner overlaps the content column (styles.css, .container).
-  const narrow = matchMedia("(max-width: 1379px)");
-  const showing = new Map();
+  const narrow = matchMedia("(max-width: 1399px)");
+  const onScreen = new Set();
   let live = false;
-  let islandShown = !!hero;
   let ducked = false;
   let hideTimer = 0;
   const update = () => {
-    const away = !live || islandShown || ducked;
+    const away = !live || onScreen.size > 0 || ducked;
     if (away === companion.classList.contains("is-away") && companion.hidden === away) return;
     clearTimeout(hideTimer);
     if (away) {
@@ -222,36 +210,27 @@ if (companion) {
       requestAnimationFrame(() => requestAnimationFrame(() => companion.classList.remove("is-away")));
     }
   };
-  const watched = [hero, lab].filter(Boolean);
-  if (watched.length && "IntersectionObserver" in window) {
-    const io = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        // The hero counts while a good part of it shows; the demo while any of it does.
-        showing.set(entry.target, entry.isIntersecting && (entry.target !== hero || entry.intersectionRatio >= 0.3));
-      }
-      islandShown = [...showing.values()].some(Boolean);
-      update();
-    }, { threshold: [0, 0.3, 0.6], rootMargin: "-60px 0px -60px 0px" });
-    watched.forEach((target) => io.observe(target));
-  } else {
-    islandShown = false;
-  }
+  const io = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) onScreen.add(entry.target);
+      else onScreen.delete(entry.target);
+    }
+    update();
+  }, { rootMargin: "-60px 0px -60px 0px" });
+  for (const other of document.querySelectorAll("[data-lantern], [data-desk], [data-mascot-show], .closing")) io.observe(other);
   let lastY = scrollY;
   addEventListener("scroll", () => {
     const y = scrollY;
     if (!narrow.matches) ducked = false;
     else if (y > lastY + 8) ducked = true;
     else if (y < lastY - 8) ducked = false;
-    // At the very end there is room for it under the footer.
-    if (innerHeight + y >= root.scrollHeight - 4) ducked = false;
     lastY = y;
     update();
   }, { passive: true });
   window.NobiSite.showCompanion = () => {
     live = true;
-    companion.classList.add("is-live");
     update();
   };
 }
 
-setLanguage(language);
+labels();

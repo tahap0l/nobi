@@ -1,0 +1,297 @@
+// Voice commands, the island's half: it shows that the microphone is open and does
+// what was said, with what it has for the shortcuts and the buttons. Whatever lowers
+// what Nobi watches over is not done for a voice, which may as well come from a
+// video: allowing a request takes a press on its card, pausing a click.
+
+import { Bridge, IslandBridge } from "../core/bridge";
+import { staysFor, WAVE, worthSaying, type Choice, type Hearing, type ListenNews, type Offer, type VoiceCommand } from "../core/listen";
+import { Speech } from "../core/speech";
+import { State, type Session } from "../core/state";
+import { t, type MsgKey } from "../i18n/island";
+import { canStopNow, canTell } from "../ui/tell";
+import { startFocusTimer } from "../ui/widgets";
+import type { Island } from "./island";
+
+/** Sessions named by "what's it doing", and offered by "stop": the rest is a look at the island. */
+const MOST = 3;
+
+const newest = (a: Session, b: Session) => b.lastEventAt - a.lastEventAt;
+
+/** What the island shows, and whether the user is in it with the keyboard. */
+const now = () => ({ folded: State.mode !== "expanded", view: State.view, typing: document.hasFocus() });
+
+/** The agents that work, the one heard from last first. */
+const atWork = (): Session[] => State.sessions.filter((s) => canStopNow(s) && !s.stopping).sort(newest);
+
+/**
+ * Why nothing is left to stop: it is stopping already, or can't be told (it hasn't
+ * taken a step since it was asked, or its hooks take no word), or nobody works.
+ */
+function unstoppable(): string {
+  const busy = State.sessions.filter((s) => s.state === "working" || s.state === "thinking").sort(newest);
+  const stopping = busy.filter((s) => s.stopping).map((s) => s.name);
+  const deaf = busy.filter((s) => !s.stopping).slice(0, MOST);
+  const lines = deaf.map((s) => t("vo.does", { name: s.name, what: t("stop.cannot") }));
+  if (stopping.length) lines.unshift(goesOut(stopping));
+  return lines.join("\n") || t("stop.none");
+}
+
+/** The pill's line for agents that stop, without the sign it begins with. */
+const goesOut = (names: string[]) => t("fl.stopping", { names: names.join(", ") }).replace(/^\W+/, "");
+
+/** What a session is at, in the words the mascot's caption has for it. */
+function doing(s: Session): string {
+  if (s.state === "idle" || s.state === "ratelimit") return t(`state.${s.state}`);
+  if (s.state === "working") return t(s.activity ? `cap.${s.activity.kind}` : "cap.work");
+  return t(`cap.${s.state}`);
+}
+
+function standing(): string {
+  if (State.paused) return t("vo.paused");
+  const waits = (s: Session) => (s.state === "approval" || s.state === "question" ? 0 : s.state === "idle" ? 2 : 1);
+  const some = [...State.sessions].sort((a, b) => waits(a) - waits(b) || newest(a, b)).slice(0, MOST);
+  return some.map((s) => t("vo.does", { name: s.name, what: doing(s) })).join("\n") || t("stop.none");
+}
+
+const FAULTS: Record<Extract<ListenNews, { state: "failed" }>["why"], MsgKey> = {
+  noModel: "vo.fault.noModel",
+  noMicrophone: "vo.fault.noMicrophone",
+  refused: "vo.fault.refused",
+  asked: "vo.fault.asked",
+  noRecorder: "vo.fault.noRecorder",
+  silent: "vo.fault.silent",
+  broken: "vo.fault.broken",
+};
+
+export class Listening {
+  /** What the island was showing: it goes back to that. */
+  private before: ReturnType<typeof now> | null = null;
+  private timer: number | null = null;
+  /** The first phrase of every command, in the language they are said in. */
+  private phrases = new Map<VoiceCommand, string>();
+
+  private readonly island: Island;
+
+  constructor(island: Island) {
+    this.island = island;
+  }
+
+  /** The microphone button: listen, or, while it does, that was all there is to say. */
+  ask() {
+    void IslandBridge.listenStart();
+  }
+
+  /** Never mind. */
+  drop() {
+    if (!State.hearing) return;
+    if (State.hearing.phase !== "done") void IslandBridge.listenDrop();
+    this.leave();
+  }
+
+  /** Something else took the island over; what was said is done with. */
+  forget() {
+    this.stopTimer();
+    this.before = null;
+    State.hearing = null;
+    this.island.awaits(false);
+    State.notify();
+  }
+
+  news(n: ListenNews) {
+    const { hearing } = State;
+    switch (n.state) {
+      case "listening":
+        if (hearing?.phase !== "listening") return this.open(n.held);
+        hearing.held = n.held;
+        hearing.levels = [...hearing.levels, n.level].slice(-WAVE);
+        break;
+      case "thinking":
+        if (hearing) hearing.phase = "thinking";
+        break;
+      case "heard":
+        return this.obey(n.offer);
+      case "unsure":
+        return this.offer("", t("vo.which"), n.offers.map((o) => ({ label: o.label, go: () => this.obey(o) })));
+      case "unknown":
+        return this.answer("", t("vo.unknown"), "warn", this.hints());
+      case "nothing":
+        return this.answer("", t("vo.nothing"), "info", this.hints());
+      case "failed":
+        return this.offer("", t(FAULTS[n.why]), [{ label: t("hdr.settings"), go: () => this.toSettings() }], "warn");
+      case "dropped":
+        return this.leave();
+    }
+    State.notify();
+  }
+
+  private open(held: boolean) {
+    // It would hear itself.
+    Speech.hush();
+    this.stopTimer();
+    if (!State.hearing) this.before = now();
+    State.hearing = { phase: "listening", held, levels: [], said: "", answer: "", tone: "info", choices: [], hints: this.hints() };
+    // A card stays where it is: the header says that the microphone is open.
+    if (State.mode !== "expanded" || State.view !== "approval") this.show();
+    void IslandBridge.listenPhrases().then((all) => {
+      this.phrases = new Map((all ?? []).map((s) => [s.command, s.phrases[0] ?? ""]));
+      if (State.hearing?.phase === "listening") State.hearing.hints = this.hints();
+      State.notify();
+    });
+    State.notify();
+  }
+
+  private show() {
+    this.island.awaits(true);
+    this.island.setView("listen");
+  }
+
+  private hints(): string[] {
+    const at = { waiting: State.approvals.length, working: atWork().length, sessions: State.sessions.length, paused: State.paused };
+    return worthSaying(at).map((c) => this.phrases.get(c) ?? "").filter(Boolean);
+  }
+
+  private stopTimer() {
+    if (this.timer != null) window.clearTimeout(this.timer);
+    this.timer = null;
+  }
+
+  /** What came of it, for as long as it takes to read. */
+  private answer(said: string, answer: string, tone: Hearing["tone"] = "info", hints: string[] = [], choices: Choice[] = [], least = 0) {
+    // A window that has only just loaded may hear of the end first.
+    this.before ??= now();
+    State.hearing = { phase: "done", held: false, levels: [], said, answer, tone, choices, hints };
+    if (choices.length && State.view !== "listen") this.show();
+    this.stopTimer();
+    this.timer = window.setTimeout(this.over, Math.max(least, staysFor(said + answer + hints.join(""), choices.length)));
+    State.notify();
+  }
+
+  private offer(said: string, question: string, choices: Choice[], tone: Hearing["tone"] = "info") {
+    this.answer(said, question, tone, [], choices);
+  }
+
+  private over = () => {
+    this.timer = null;
+    // Somebody is at it: once the pointer has gone.
+    if (this.island.isUnderPointer && State.view === "listen") this.timer = window.setTimeout(this.over, 1500);
+    else this.leave();
+  };
+
+  /** Back to what the island was showing. */
+  private leave() {
+    const { before } = this;
+    const here = State.view === "listen";
+    this.forget();
+    if (!here) return;
+    if (State.approvals.length) this.island.showApprovals(true);
+    else if (!before || before.folded) this.island.collapse();
+    // It takes the keyboard: only from somebody who was typing in it.
+    else if (before.view === "assistant") before.typing ? this.island.openAssistant() : this.island.collapse();
+    else {
+      const gone = before.view === "listen" || before.view === "greeting" || before.view === "approval";
+      this.island.setView(gone ? State.defaultView() : before.view);
+    }
+  }
+
+  private toSettings() {
+    this.leave();
+    this.island.openSettings("sesli");
+  }
+
+  private say(said: string, answer: string, tone: Hearing["tone"] = "info") {
+    this.answer(said, answer, tone);
+    Speech.say(answer);
+  }
+
+  private obey({ command, label }: Offer) {
+    const { island } = this;
+    const card = State.currentApproval;
+    switch (command) {
+      case "stop": {
+        const work = atWork();
+        // The one whose card is up is the one that is meant.
+        const meant = work.length === 1 ? work[0] : work.find((s) => s.id === card?.sessionId);
+        if (!work.length) return this.say(label, unstoppable());
+        if (meant) return this.stop(label, meant.id);
+        return this.offer(label, t("vo.stopWhich"), [
+          ...work.slice(0, MOST).map((s) => ({ label: s.name, go: () => this.stop(label, s.id) })),
+          { label: t("vo.all"), go: () => this.stop(label, null) },
+        ]);
+      }
+      case "stopAll":
+        return atWork().length ? this.stop(label, null) : this.say(label, unstoppable());
+      case "deny":
+        if (!card) return this.say(label, t("vo.noRequest"));
+        island.onHotkey("deny");
+        return this.answer(label, t("out.denied"), "ok");
+      case "allow":
+        if (!card) return this.say(label, t("vo.noRequest"));
+        this.forget();
+        island.showApprovals(true);
+        return this.say(label, t("vo.allowClick"), "warn");
+      case "status":
+        return this.say(label, standing());
+      case "waiting": {
+        if (card) {
+          this.forget();
+          return island.showApprovals(true);
+        }
+        const asks = State.sessions.filter((s) => s.state === "question").sort(newest)[0];
+        if (!asks) return this.say(label, t("vo.nobody"));
+        this.forget();
+        return island.showSession(asks.id);
+      }
+      case "open":
+        this.forget();
+        return island.setView(State.defaultView());
+      case "close":
+        this.forget();
+        return State.approvals.length ? island.foldApproval() : island.collapse();
+      case "quiet":
+        if (!State.settings.dnd) void Bridge.setDnd(true);
+        return this.answer(label, t("fl.dndOn"), "ok");
+      case "sound":
+        if (State.settings.dnd) void Bridge.setDnd(false);
+        return this.answer(label, t("fl.dndOff"), "ok");
+      case "pause":
+        if (State.paused) return this.say(label, t("vo.paused"));
+        return this.offer(label, t("vo.pauseClick"), [{ label: t("hdr.pause"), go: () => {
+          if (!State.paused) island.togglePause();
+          this.answer(label, t("vo.paused"), "ok");
+        } }]);
+      case "resume":
+        if (!State.paused) return this.say(label, t("vo.onWatch"));
+        island.togglePause();
+        return this.say(label, t("vo.back"), "ok");
+      case "hide":
+        if (!State.settings.buddy) return this.say(label, t("vo.noMascot"));
+        void Bridge.buddyDo("hide");
+        return this.say(label, t("vo.bye"), "ok");
+      case "come":
+        void Bridge.buddyDo("come");
+        return this.say(label, t("vo.here"), "ok");
+      case "trick":
+        this.answer(label, "", "ok", [], [], island.trick());
+        return void Bridge.buddyDo("trick");
+      case "write": {
+        const to = State.sessions.filter(canTell).sort(newest)[0];
+        this.forget();
+        return to ? island.writeTo(to.id) : island.openAssistant();
+      }
+      case "assistant":
+        this.forget();
+        return island.openAssistant();
+      case "settings":
+        this.leave();
+        return island.openSettings();
+      case "focus":
+        return this.say(label, t("vo.timer", { n: startFocusTimer(State.settings.focusMinutes) }), "ok");
+    }
+  }
+
+  private stop(said: string, id: string | null) {
+    const names = id ? [State.session(id)?.name ?? ""] : atWork().map((s) => s.name);
+    this.island.stop(id, true);
+    this.say(said, goesOut(names), "ok");
+  }
+}

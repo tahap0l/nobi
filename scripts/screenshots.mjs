@@ -1,12 +1,13 @@
 // Renders the README screenshots from a running dev server with headless
-// Microsoft Edge (or any Chromium-based browser), in English and Turkish, into
-// docs/media/<lang>/<name>.png (one marked once goes into docs/media/ itself).
-// Those the website shows as well (marked site below) are also written, as WebP,
-// to website/public/shots/<lang>/.
+// Microsoft Edge (or any Chromium-based browser), in English and Turkish, by
+// night and by day, into docs/media/<lang>/<name>.webp and <name>-day.webp (one
+// marked once goes into docs/media/ itself). Those the website shows as well
+// (marked site below) are also written to website/public/shots/<lang>/: the same
+// files, so git keeps each only once.
 //
 //   npm run dev                                   # terminal 1: the UI with demo data
 //   node scripts/screenshots.mjs                  # terminal 2: every README image, both languages
-//   node scripts/screenshots.mjs tr critical      # only some: languages and/or image names
+//   node scripts/screenshots.mjs tr day critical  # only some: languages, tones and/or image names
 //
 // Images the README does not show (marked onRequest below) are made only when named,
 // so a full run never brings back files nothing uses. `social` is the website's link
@@ -16,13 +17,14 @@
 //   NOBI_URL    dev server to capture (default http://127.0.0.1:1420)
 //   NOBI_EDGE   path to msedge.exe (default: where Windows installs it); on
 //                  macOS and Linux, the path to Edge, Chrome or Chromium
-//   NOBI_SCALE  device scale factor (default: whatever makes the picture 1440 pixels
-//                  wide, twice the 720 the README shows it at)
+//   NOBI_SCALE  device scale factor (default: whatever makes the picture 1520 pixels
+//                  wide, twice the 760 the README and the website show it at)
 //   NOBI_OUT    output directory, relative to the repo root (default docs/media);
 //                  with it nothing is written for the website
+//   NOBI_FORMAT png, for a place that takes no WebP (the Microsoft Store); use it
+//                  with NOBI_OUT
 //
 // Dependency-free on purpose: Node built-ins and the Edge that ships with Windows.
-// Text is set in the system font, so images taken on another system differ in type.
 //
 // An image is taken when the page is ready, not after a fixed time budget: the
 // script drives the browser over the DevTools protocol, through the pipe that
@@ -52,6 +54,7 @@ const outRoot = resolve(root, process.env.NOBI_OUT || "docs/media");
 
 const base = (process.env.NOBI_URL || "http://127.0.0.1:1420").replace(/\/*$/, "/");
 const scale = process.env.NOBI_SCALE ? Number(process.env.NOBI_SCALE) : null;
+const format = process.env.NOBI_FORMAT === "png" ? "png" : "webp";
 const edge =
   process.env.NOBI_EDGE ||
   [
@@ -60,9 +63,7 @@ const edge =
   ].find((p) => existsSync(p));
 
 /** The island panel (PANEL_W × PANEL_H in src/island/layout.ts). */
-const ISLAND = { width: 720, height: 460 };
-/** The top of the island at 16:9, for the README's first image and the website. */
-const HERO = { width: 720, height: 405 };
+const ISLAND = { width: 760, height: 500 };
 /** The settings window's inner size (create_settings_window in src-tauri/src/lib.rs). */
 const SETTINGS = { width: 1000, height: 740 };
 
@@ -74,47 +75,53 @@ const SHOTS = [
   { name: "delete", path: "?demo=delete&theme=lion", size: ISLAND, site: true },
   { name: "restore", path: "?demo=session&deleted&turn&theme=lion", size: ISLAND, site: true },
   { name: "low", path: "?demo=low", size: ISLAND },
-  { name: "overview", path: "?demo=overview", size: HERO },
-  { name: "idle-island", path: "?demo=overview&theme=wolf&media=art", size: HERO, site: true },
+  { name: "overview", path: "?demo=overview", size: ISLAND },
+  { name: "idle-island", path: "?demo=overview&theme=wolf&media=art", size: ISLAND },
   // Fixed scenes (a seeded engine, a fixed number of steps), drawn with motion
   // on: reduced motion would hold the reactions back.
-  { name: "mascots", path: "?demo=mascots", size: { width: 720, height: 320 }, motion: true, site: true },
-  { name: "activities", path: "?demo=activities", size: { width: 720, height: 210 }, motion: true },
-  { name: "reactions", path: "?demo=reactions", size: { width: 720, height: 210 }, motion: true },
+  { name: "mascots", path: "?demo=mascots", size: { width: 760, height: 340 }, motion: true, site: true },
+  { name: "activities", path: "?demo=activities", size: { width: 760, height: 222 }, motion: true },
+  { name: "reactions", path: "?demo=reactions", size: { width: 760, height: 222 }, motion: true },
   { name: "session", path: "?demo=session&theme=vancat", size: ISLAND, site: true },
   // Written to while it works, and something it read gives it orders.
   { name: "told", path: "?demo=session&told&theme=fox", size: ISLAND, site: true },
   { name: "trap", path: "?demo=session&trap&theme=kangal", size: ISLAND, site: true },
-  // Four languages at once, so it is one picture whatever the README's language.
-  { name: "languages", path: "?demo=languages", size: { width: 1440, height: 730 }, once: true },
+  // A voice command, while it is said: the island and the desktop mascot listen.
+  { name: "listen", path: "?demo=listen&at=listening&desk=1&theme=lion", size: ISLAND, site: true },
+  // Four languages at once, two by night and two by day: one picture for every README.
+  { name: "languages", path: "?demo=languages", size: { width: 1520, height: 920 }, once: true },
   { name: "question", path: "?demo=question&theme=fox", size: ISLAND, site: true },
   { name: "plan", path: "?demo=plan&theme=penguin", size: ISLAND },
   { name: "batch", path: "?demo=batch&theme=kangal", size: ISLAND },
   // The assistant with its prompt library open, and each card of the dashboard.
   { name: "assistant", path: "?demo=assistant&lib=1&text=", size: ISLAND, site: true },
-  { name: "card-weather", path: "?demo=overview&media=art&weather=2&page=weather", size: HERO, site: true },
-  { name: "card-agenda", path: "?demo=overview&media=art&page=agenda", size: HERO, site: true },
-  { name: "card-calendar", path: "?demo=overview&media=art&page=calendar", size: HERO, site: true },
-  { name: "card-system", path: "?demo=overview&media=art&page=system", size: HERO, site: true },
+  { name: "card-weather", path: "?demo=overview&media=art&weather=2&page=weather", size: ISLAND, site: true },
+  { name: "card-agenda", path: "?demo=overview&media=art&page=agenda", size: ISLAND, site: true },
+  { name: "card-calendar", path: "?demo=overview&media=art&page=calendar", size: ISLAND, site: true },
+  { name: "card-system", path: "?demo=overview&media=art&page=system", size: ISLAND, site: true },
   // Made only when named: the README does not show the compact pill.
   { name: "compact", path: "?demo=compact", size: ISLAND, onRequest: true },
+  { name: "settings-mascot", path: "settings.html?tab=maskot", size: SETTINGS },
   { name: "settings-rules", path: "settings.html?tab=kurallar", size: SETTINGS },
   { name: "settings-history", path: "settings.html?tab=gecmis", size: SETTINGS },
   { name: "settings-security", path: "settings.html?tab=guvenlik", size: SETTINGS, site: true },
   // The installation guide's: a newer version, offered on the island and in About.
-  { name: "update", path: "?demo=overview&update=newer", size: HERO },
+  { name: "update", path: "?demo=overview&update=newer", size: ISLAND },
   { name: "settings-update", path: "settings.html?tab=hakkinda&updating=offer", size: SETTINGS },
   // For the Microsoft Store listing (docs/microsoft-store.md), not the README: made only when named.
   { name: "settings-prompts", path: "settings.html?tab=prompts", size: SETTINGS, onRequest: true },
   { name: "wizard", path: "settings.html?tab=hosgeldin", size: SETTINGS },
-  // The website's link preview (src/baykus/social.ts), one for both languages. A JPEG: some apps skip a
-  // preview over 600 KB, and the night sky makes that of a PNG.
-  { name: "social", path: "?demo=social", size: { width: 1200, height: 630 }, onRequest: true, once: true, file: "website/public/social.jpg" },
+  // The website's link preview (src/baykus/social.ts), one for both languages. A JPEG: every app that
+  // shows a preview reads it, and some skip one over 600 KB.
+  { name: "social", path: "?demo=social&tone=night", size: { width: 1200, height: 630 }, onRequest: true, once: true, file: "website/public/social.jpg" },
 ];
 /** How wide a picture is, in pixels: twice what the README and the website show it at. */
-const WIDTH = 1440;
+const WIDTH = 1520;
 /** By file name: what the browser is asked for. */
 const FORMATS = { png: { format: "png" }, jpg: { format: "jpeg", quality: 92 }, webp: { format: "webp", quality: 86 } };
+
+/** ?tone= picks the tone, and what a file of it is called after its name. */
+const TONES = { night: "", day: "-day" };
 
 /** ?lang= picks the UI language; the browser locale backs it up. */
 const LANGS = {
@@ -147,17 +154,18 @@ function fail(message) {
   process.exit(1);
 }
 
-/** `node screenshots.mjs [en|tr]… [name]…` — no names means every README image. */
+/** `node screenshots.mjs [en|tr]… [night|day]… [name]…` — no names means every README image. */
 function selection(args) {
-  const isLang = (a) => Object.hasOwn(LANGS, a);
-  const langs = args.filter(isLang);
-  const names = args.filter((a) => !isLang(a));
+  const langs = args.filter((a) => Object.hasOwn(LANGS, a));
+  const tones = args.filter((a) => Object.hasOwn(TONES, a));
+  const names = args.filter((a) => !langs.includes(a) && !tones.includes(a));
   const unknown = names.filter((n) => !SHOTS.some((s) => s.name === n));
   if (unknown.length) {
-    fail(`Unknown image: ${unknown.join(", ")}. Choose from: ${SHOTS.map((s) => s.name).join(", ")}, or a language (en, tr).`);
+    fail(`Unknown image: ${unknown.join(", ")}. Choose from: ${SHOTS.map((s) => s.name).join(", ")}, a language (en, tr) or a tone (night, day).`);
   }
   return {
     langs: langs.length ? langs : Object.keys(LANGS),
+    tones: tones.length ? tones : Object.keys(TONES),
     shots: names.length ? SHOTS.filter((s) => names.includes(s.name)) : SHOTS.filter((s) => !s.onRequest),
   };
 }
@@ -433,7 +441,7 @@ function shown(file) {
 }
 
 async function main() {
-  const { langs, shots } = selection(process.argv.slice(2));
+  const { langs, tones, shots } = selection(process.argv.slice(2));
   if (!edge || !existsSync(edge)) {
     fail(
       process.platform === "win32"
@@ -453,13 +461,13 @@ async function main() {
   const unsettled = [];
   let wrote = 0;
   try {
-    for (const lang of langs) {
+    for (const [lang, tone] of langs.flatMap((l) => tones.map((t) => [l, t]))) {
       const outDir = join(outRoot, lang);
-      mkdirSync(outDir, { recursive: true });
       for (const shot of shots) {
-        if (shot.once && lang !== langs[0]) continue;
+        if (shot.once && (lang !== langs[0] || tone !== tones[0])) continue;
         const url = new URL(shot.path, base);
         url.searchParams.set("lang", lang);
+        if (!shot.once) url.searchParams.set("tone", tone);
         // Animations at their end, and a mascot that holds still (src/demo.ts).
         if (url.searchParams.has("demo")) url.searchParams.set("still", "1");
         // With reduced motion the settings window's tab is simply there instead
@@ -467,8 +475,10 @@ async function main() {
         const reducedMotion = !shot.motion;
         const own = shot.file && !process.env.NOBI_OUT;
         const dpr = own ? 1 : (scale ?? WIDTH / shot.size.width);
-        const files = [own ? join(root, shot.file) : join(shot.once ? outRoot : outDir, `${shot.name}.png`)];
-        if (shot.site && !process.env.NOBI_OUT) files.push(join(root, "website/public/shots", lang, `${shot.name}.webp`));
+        const name = `${shot.name}${shot.once ? "" : TONES[tone]}.${format}`;
+        const files = [own ? join(root, shot.file) : join(shot.once ? outRoot : outDir, name)];
+        if (shot.site && !process.env.NOBI_OUT) files.push(join(root, "website/public/shots", lang, name));
+        for (const file of files) mkdirSync(dirname(file), { recursive: true });
         // A fresh profile per image: no storage or preference leaks between shots.
         const profile = mkdtempSync(join(profiles, "p-"));
         for (const file of files) rmSync(file, { force: true });

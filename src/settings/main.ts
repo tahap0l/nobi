@@ -2,6 +2,7 @@
 // (✕ and Esc), auto-save status, deep links (?tab=…), the UI language, the
 // first-run wizard and event sync with Rust.
 
+import "../tones.css";
 import "./settings.css";
 import { mountMascot, setPageShown, type EmbeddedMascot } from "../baykus/embed";
 import { IS_TAURI, type QuietReason } from "../core/bridge";
@@ -16,7 +17,7 @@ import { loadPhone } from "./phone";
 import { t, tn } from "./i18n";
 import { appIcon, icon } from "./icons";
 import { applyLanguage, initLanguage } from "./lang";
-import { TAB_IDS, WIZARD_ID, app, setNav, type Tab, type TabId } from "./nav";
+import { TAB_GROUPS, TAB_IDS, WIZARD_ID, app, rerenderSoon, setNav, type Tab, type TabId } from "./nav";
 import { searchSettings, type Hit, type TabText } from "./search";
 import {
   applyIncoming,
@@ -31,29 +32,37 @@ import {
   update,
   type SaveState,
 } from "./store";
-import { bildirimlerTab } from "./tabs/bildirimler";
+import { adaTab } from "./tabs/ada";
 import { AGENT_TAB, ajanlarTab, chatgptTab } from "./tabs/ajanlar";
+import { bildirimlerTab } from "./tabs/bildirimler";
 import { claudeTab } from "./tabs/claude";
 import { gecmisTab, historyChanged } from "./tabs/gecmis";
-import { genelTab } from "./tabs/genel";
+import { genelTab, watchChanged } from "./tabs/genel";
 import { guvenlikTab } from "./tabs/guvenlik";
 import { followUpdate, hakkindaTab } from "./tabs/hakkinda";
-import { kurallarTab } from "./tabs/kurallar";
+import { kisayollarTab } from "./tabs/kisayollar";
+import { kurallarTab, loadGrants } from "./tabs/kurallar";
+import { maskotTab } from "./tabs/maskot";
 import { promptsTab } from "./tabs/prompts";
-import { applySettingsTheme } from "./theme";
+import { followListening, sesliTab } from "./tabs/sesli";
+import { dress } from "../ui/tone";
 import { closeTopLayer, focusables, hasLayers, installKeyboardTraps, notice, toast, toggle } from "./ui";
 import { openWizard, wizardOpen } from "./wizard";
 
 const TABS: Record<TabId, Tab> = {
   genel: genelTab,
+  maskot: maskotTab,
+  ada: adaTab,
   claude: claudeTab,
   chatgpt: chatgptTab,
   ajanlar: ajanlarTab,
   prompts: promptsTab,
   guvenlik: guvenlikTab,
   kurallar: kurallarTab,
-  bildirimler: bildirimlerTab,
   gecmis: gecmisTab,
+  bildirimler: bildirimlerTab,
+  kisayollar: kisayollarTab,
+  sesli: sesliTab,
   hakkinda: hakkindaTab,
 };
 
@@ -143,14 +152,16 @@ function closeWindow() {
 }
 
 function buildShell() {
-  for (const id of TAB_IDS) {
-    const tab = TABS[id];
-    const badge = h("span", { class: "nav-badge" });
-    const label = h("span", { class: "nav-label" });
-    const btn = h("button", { type: "button", class: "nav-item", "data-tab": id }, icon(tab.icon, 18), label, badge);
-    btn.addEventListener("click", () => go(id));
-    navButtons.set(id, { btn, label, badge });
-    navEl.append(btn);
+  for (const group of TAB_GROUPS) {
+    for (const id of group) {
+      const tab = TABS[id];
+      const badge = h("span", { class: "nav-badge" });
+      const label = h("span", { class: "nav-label" });
+      const btn = h("button", { type: "button", class: `nav-item${id === group[0] ? " first" : ""}`, "data-tab": id }, icon(tab.icon, 18), label, badge);
+      btn.addEventListener("click", () => go(id));
+      navButtons.set(id, { btn, label, badge });
+      navEl.append(btn);
+    }
   }
   closeBtn.addEventListener("click", closeWindow);
   searchIn.addEventListener("input", () => {
@@ -256,8 +267,8 @@ const sideMascot = h("div", { class: "side-mascot", "aria-hidden": "true" });
 let companion: EmbeddedMascot | null = null;
 
 function paintCompanion() {
-  // On General the same mascot is on its stage already.
-  sideMascot.hidden = active === "genel";
+  // On these two the same mascot is on the page already.
+  sideMascot.hidden = active === "genel" || active === "maskot";
   if (sideMascot.hidden) return;
   try {
     companion ??= mountMascot(sideMascot, settings().mascotTheme);
@@ -552,6 +563,7 @@ const POINT_TRIES_MS = [0, 120, 300, 700, 1200];
 /** Scrolls to what a result names, lights it up for a moment and moves the keyboard there. */
 function pointAt(hit: Hit, attempt = 0) {
   if (active !== hit.tab) return;
+  unfoldNow();
   const target = findTarget(hit);
   if (!target) {
     const next = POINT_TRIES_MS[attempt + 1];
@@ -579,7 +591,56 @@ function openHit(hit: Hit) {
 
 // ── Routing ───────────────────────────────────────────────────────────────────
 
+/**
+ * A hand is on something in the tab: a slider being dragged, a list that is
+ * open, a button held down. A redraw would put a new one in its place and the
+ * drag would end there (a slider stuck half way: the settings it had just
+ * saved had come back with something else changed), so it waits until the hand
+ * is off.
+ */
+let handOn: HTMLElement | null = null;
+let redrawOwed = false;
+/** A list that was opened and closed again with nothing chosen says so to nobody: it is let go of after this long. */
+const LIST_OPEN_MS = 8_000;
+
+function handOff() {
+  if (!handOn) return;
+  handOn = null;
+  if (!redrawOwed) return;
+  redrawOwed = false;
+  // After the click or the change that letting go brings.
+  window.setTimeout(() => rerenderActive(), 0);
+}
+
+content.addEventListener(
+  "pointerdown",
+  (e) => {
+    if (e.button !== 0 || !(e.target instanceof HTMLElement)) return;
+    const control = e.target.closest<HTMLElement>("input, select, textarea, button, [role=slider], [role=switch]");
+    if (!control) return;
+    handOn = control;
+    if (control instanceof HTMLSelectElement) window.setTimeout(() => handOn === control && handOff(), LIST_OPEN_MS);
+  },
+  true,
+);
+for (const name of ["pointerup", "pointercancel", "blur"] as const) {
+  window.addEventListener(
+    name,
+    () => {
+      // A list stays open after the press that opened it: until something is chosen in it, or it is left.
+      if (!(handOn instanceof HTMLSelectElement) || name === "blur") handOff();
+    },
+    true,
+  );
+}
+content.addEventListener("change", handOff, true);
+content.addEventListener("focusout", (e) => e.target === handOn && handOff(), true);
+
 function rerenderActive() {
+  if (handOn?.isConnected) {
+    redrawOwed = true;
+    return;
+  }
   const scroll = content.scrollTop;
   const focused = document.activeElement as HTMLElement | null;
   // Only the keyboard inside the tab is put back: the sidebar, the header, a
@@ -596,6 +657,9 @@ function rerenderActive() {
     }
   }
   inner.replaceChildren(TABS[active].render());
+  // Further down, the cards above have to have their heights for the place to be the same.
+  if (scroll === 0 && !inside) unfold();
+  else later = [];
   content.scrollTop = scroll;
   relight();
   if (fk) {
@@ -620,6 +684,35 @@ function rerenderActive() {
   paintBadges();
 }
 
+/** The cards of the tab that are not laid out yet, first one next. */
+let later: HTMLElement[] = [];
+
+/**
+ * A long tab opens as fast as a short one: what lies further down than one can
+ * see is laid out after the tab is on the screen, a card at a time.
+ */
+function unfold() {
+  later = [...inner.querySelectorAll<HTMLElement>(".card")].slice(FIRST_CARDS);
+  for (const card of later) card.classList.add("later");
+  const mine = later;
+  const next = () => {
+    if (mine !== later) return;
+    later.shift()?.classList.remove("later");
+    if (later.length) requestAnimationFrame(next);
+  };
+  if (later.length) requestAnimationFrame(() => requestAnimationFrame(next));
+}
+
+/** Somebody wants to go further down now: all of it is laid out. */
+function unfoldNow() {
+  for (const card of later) card.classList.remove("later");
+  later = [];
+}
+content.addEventListener("wheel", unfoldNow, { passive: true });
+
+/** So many cards fill the window at its usual size. */
+const FIRST_CARDS = 3;
+
 const stillMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 /** A short entrance when a tab is opened. Redraws of the same tab never replay it. */
@@ -640,6 +733,9 @@ function go(id: TabId) {
   active = id;
   rememberTab(id);
   paintCompanion();
+  // Another tab is a new page: nothing of the old one is owed a redraw.
+  handOn = null;
+  redrawOwed = false;
   for (const [tid, { btn }] of navButtons) {
     btn.classList.toggle("on", tid === id);
     if (tid === id) btn.setAttribute("aria-current", "page");
@@ -654,6 +750,7 @@ function go(id: TabId) {
     /* not critical */
   }
   inner.replaceChildren(TABS[id].render());
+  unfold();
   content.scrollTop = 0;
   enter();
   paintBadges();
@@ -688,11 +785,11 @@ window.addEventListener("keydown", (e) => {
   searchIn.select();
 });
 
-// Ctrl+1…9 opens the first nine tabs, Ctrl+0 the tenth (About).
+// Ctrl+1…9 opens the first nine tabs, Ctrl+0 the last one (About).
 window.addEventListener("keydown", (e) => {
   if (!e.ctrlKey || e.altKey || e.shiftKey || e.metaKey) return;
   if (!/^[0-9]$/.test(e.key)) return;
-  const n = e.key === "0" ? 10 : Number(e.key);
+  const n = e.key === "0" ? TAB_IDS.length : Number(e.key);
   if (n <= TAB_IDS.length) {
     e.preventDefault();
     go(TAB_IDS[n - 1]);
@@ -749,9 +846,17 @@ function setShown(next: boolean) {
   // The window is hidden, not closed: refresh what may have changed meanwhile.
   void refreshQuiet();
   void loadHookStatus().then(paintBadges);
-  void loadAgentStatuses().then(paintBadges);
+  void agentsRead();
   void loadSuggestions().then(paintBadges);
   TABS[active].onShow?.();
+}
+
+/** The other agents' connections, for the badges and for General, which counts them. */
+async function agentsRead() {
+  const was = JSON.stringify(cache.agentStatus);
+  await loadAgentStatuses();
+  paintBadges();
+  if (JSON.stringify(cache.agentStatus) !== was) rerenderSoon("genel");
 }
 
 async function start() {
@@ -770,7 +875,7 @@ async function start() {
   }
   const boot = await api.boot();
   initSettings(boot?.settings ?? DEFAULT_SETTINGS);
-  applySettingsTheme(settings().mascotTheme);
+  dress(settings());
   app.version = boot?.version ?? "";
   app.hookPath = boot?.hookPath ?? "";
   app.systemLang = boot?.systemLang ?? "en";
@@ -800,7 +905,7 @@ async function start() {
   buildShell();
   onSaveState(paintSave);
   onExternalChange(() => {
-    applySettingsTheme(settings().mascotTheme);
+    dress(settings());
     // An import, a reset or another window may have changed the language too.
     void applyLanguage();
     paintSideFoot();
@@ -832,7 +937,7 @@ async function start() {
   go(initialTab());
   paintAlerts();
   void loadHookStatus().then(paintBadges);
-  void loadAgentStatuses().then(paintBadges);
+  void agentsRead();
   void loadSuggestions().then(paintBadges);
   void refreshQuiet();
 
@@ -851,6 +956,9 @@ async function start() {
   void api.onEvent<SettingsWarning>("settings-warning", showWarning);
   void api.onEvent<null>("history-changed", () => historyChanged());
   void api.onEvent<null>("undo-changed", () => void loadDeletes());
+  void api.onEvent<null>("grants-changed", () => void loadGrants());
+  void api.onEvent<boolean>("paused", watchChanged);
+  void followListening();
   void api.onEvent<null>("phone-changed", () => void loadPhone());
   void followUpdate();
   // Rust sends a plain id whenever the (already created, hidden) window is opened

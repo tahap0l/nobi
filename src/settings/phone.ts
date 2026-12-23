@@ -6,8 +6,8 @@ import type { PhoneStatus } from "../core/bridge";
 import { h } from "../ui/dom";
 import { api, errText } from "./api";
 import { t, type MsgKey } from "./i18n";
-import { rerender } from "./nav";
-import { settings, update } from "./store";
+import { rerender, rerenderSoon } from "./nav";
+import { same, settings, update } from "./store";
 import { button, card, inlineConfirm, notice, pill, row, select, stateNotice, textInput, toast, toggle } from "./ui";
 
 /** Null until Rust has said how things stand. */
@@ -34,12 +34,13 @@ function troubleText(code: string): string {
 }
 
 export async function loadPhone(): Promise<void> {
+  const was = status;
   try {
     status = await api.phoneStatus();
   } catch {
     status = { bot: null, name: null, pairing: null, trouble: null };
   }
-  rerender("guvenlik");
+  if (!same(was, status)) rerenderSoon("guvenlik");
 }
 
 /** Runs one of the phone's commands and shows what came of it. */

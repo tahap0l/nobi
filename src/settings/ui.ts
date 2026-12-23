@@ -3,7 +3,7 @@
 // ever a text node.
 
 import type { RiskLevel } from "../core/bridge";
-import { fmtNum, fmtPct, locale } from "../i18n/core";
+import { dateFormat, fmtNum, fmtPct, locale } from "../i18n/core";
 import { h, rovingIndex } from "../ui/dom";
 import { keyLabel } from "../ui/keys";
 import { t } from "./i18n";
@@ -216,7 +216,7 @@ export function debounce<A extends unknown[]>(fn: (...args: A) => void, ms: numb
   };
 }
 
-// Numbers, percentages and durations follow the UI language (Intl + locale()).
+// Numbers, percentages and durations follow the UI language (i18n/core.ts).
 // The plain number formats are shared with the island (i18n/core.ts).
 
 export { fmtNum, fmtPct };
@@ -249,19 +249,37 @@ export function fmtMinutes(min: number): string {
   return mm ? t("unit.hourMin", { h: hh, m: mm }) : t("unit.hour", { n: hh });
 }
 
-/** When something happened: today's and yesterday's by the clock, older ones by the day. */
-export function fmtWhen(ts: number): string {
+/** A time of day, as the language writes it. */
+export function fmtClock(ts: number): string {
+  return dateFormat({ hour: "numeric", minute: "2-digit" }).format(ts);
+}
+
+/** How many days ago it was, by the calendar. */
+export function daysAgo(ts: number): number {
   const d = new Date(ts);
   const now = new Date();
-  const time = d.toLocaleTimeString(locale(), { hour: "numeric", minute: "2-digit" });
-  const dayDiff = Math.round(
+  return Math.round(
     (new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() -
       new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) /
       86_400_000,
   );
-  if (dayDiff === 0) return t("hist.today", { time });
-  if (dayDiff === 1) return t("hist.yesterday", { time });
-  return `${d.toLocaleDateString(locale(), { day: "numeric", month: "short" })} ${time}`;
+}
+
+/** When something happened: today's and yesterday's by the clock, older ones by the day. */
+export function fmtWhen(ts: number): string {
+  const time = fmtClock(ts);
+  const ago = daysAgo(ts);
+  if (ago === 0) return t("hist.today", { time });
+  if (ago === 1) return t("hist.yesterday", { time });
+  return `${dateFormat({ day: "numeric", month: "short" }).format(ts)} ${time}`;
+}
+
+/** A day as a heading: today and yesterday by name, the others by their date. */
+export function fmtDay(ts: number): string {
+  const ago = daysAgo(ts);
+  if (ago !== 0 && ago !== 1) return dateFormat({ weekday: "long", day: "numeric", month: "long" }).format(ts);
+  const word = new Intl.RelativeTimeFormat(locale(), { numeric: "auto" }).format(-ago, "day");
+  return word.charAt(0).toLocaleUpperCase(locale()) + word.slice(1);
 }
 
 /** "34 KB", "1.2 MB": never less than a kilobyte. */

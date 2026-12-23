@@ -1,0 +1,157 @@
+name: Voice model
+
+# The file voice commands are understood with. It is put together from the model
+# OpenAI published (scripts/voice/model.py), has to be, byte for byte, the one the
+# app expects (src-tauri/src/listen.rs), and then listens to each system's own
+# voices saying what can be said. Started by hand from main with "publish", it
+# goes on the voice-1 release, which is where the app downloads it from.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "ears/**"
+      - "scripts/voice/**"
+      - "src-tauri/src/listen.rs"
+      - ".github/workflows/voice-model.yml"
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Put the file on the voice-1 release (from main only)"
+        required: false
+        type: boolean
+        default: false
+
+# Read-only token; only the publish job may write, and only to make the release.
+permissions:
+  contents: read
+
+concurrency:
+  group: voice-model-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  model:
+    name: Put the model together
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Fetch Whisper "base", as sherpa-onnx publishes it
+        run: |
+          curl -fsSL --retry 3 -o base.tar.bz2 \
+            https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-base.tar.bz2
+          echo "911b2083efd7c0dca2ac3b358b75222660dc09fb716d64fbfc417ba6c99ff3de  base.tar.bz2" | sha256sum --check
+          tar -xjf base.tar.bz2
+
+      - name: Put it into one file
+        run: |
+          python3 -m venv venv
+          venv/bin/pip install --quiet onnx==1.24.0 numpy==2.5.5 protobuf==7.37.1
+          venv/bin/python scripts/voice/model.py sherpa-onnx-whisper-base nobi-ears-1.bin
+
+      - name: It is the file the app expects
+        run: |
+          expected="$(sed -n 's/^const SHA256: &str = "\([0-9a-f]*\)";$/\1/p' src-tauri/src/listen.rs)"
+          echo "$expected  nobi-ears-1.bin" | sha256sum --check
+          size="$(sed -n 's/^const SIZE: u64 = \([0-9_]*\);$/\1/p' src-tauri/src/listen.rs | tr -d _)"
+          test "$(stat -c %s nobi-ears-1.bin)" = "$size"
+
+      - name: Upload it
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nobi-ears
+          path: nobi-ears-1.bin
+          compression-level: 0
+          retention-days: 7
+
+  hear:
+    name: Listen to the voices of ${{ matrix.system }}
+    needs: model
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: Windows
+            runner: windows-latest
+          - system: macOS
+            runner: macos-26-intel
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Set up Rust (stable)
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+
+      - name: Cache Rust builds
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Download the model
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nobi-ears
+
+      - name: Have the system's voices say what can be said
+        run: node scripts/voice/clips.mjs clips
+
+      - name: Listen
+        shell: bash
+        env:
+          NOBI_EARS: ../nobi-ears-1.bin
+          NOBI_CLIPS: ../clips/clips.json
+        run: cargo test --release --locked -p nobi-ears -- --include-ignored --nocapture
+
+  publish:
+    name: Publish it
+    needs: [model, hear]
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Download the model
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nobi-ears
+
+      # A release of its own, marked as a pre-release: the app's update check and
+      # the website ask for the latest release, which this never is.
+      - name: Make the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cat > notes.md <<'NOTES'
+          What Nobi understands voice commands with. This is not a version of Nobi: the app downloads the file by itself when you switch voice commands on (Settings → Voice commands), and checks that it is this one.
+
+          `nobi-ears-1.bin` is OpenAI's Whisper "base" with 8-bit weights, as the k2-fsa project publishes it with sherpa-onnx, put into one file by [`scripts/voice/model.py`](https://github.com/tahap0l/nobi/blob/main/scripts/voice/model.py). Nothing in it was trained further.
+
+          Whisper is Copyright (c) 2022 OpenAI, under the MIT License:
+
+          Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+          The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+          THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+          NOTES
+          gh release create voice-1 nobi-ears-1.bin \
+            --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "The model for voice commands" --notes-file notes.md

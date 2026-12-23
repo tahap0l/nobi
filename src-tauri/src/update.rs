@@ -329,7 +329,7 @@ pub fn update_state() -> Standing {
 
 /// The user put the island's note about this version away. The next version
 /// gets a note of its own.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn update_put_away(app: AppHandle) {
     let newer = standing().newer;
     keep_note(|n| n.put_away = newer.clone());
@@ -337,7 +337,7 @@ pub fn update_put_away(app: AppHandle) {
 }
 
 /// Opens the releases page in the browser.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn update_open() -> bool {
     crate::sys::open_url(RELEASES)
 }
@@ -441,7 +441,7 @@ static BUSY: AtomicBool = AtomicBool::new(false);
 
 /// Downloads `version`, checks it, installs it over this copy and starts it.
 /// Says whether that began; how it goes is told by `update-state`.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn update_install(app: AppHandle, version: String) -> bool {
     // Only what the windows offer: the version GitHub named, above this one.
     if standing().newer.as_deref() != Some(version.as_str()) || !is_newer(&version) {
@@ -511,11 +511,16 @@ async fn install(app: &AppHandle, copy: Copy, version: &str) -> Result<(), (Faul
     stands(app, |s| s.step = Step::Install);
     log::line(format!("update: {version} is here and its signature is good; installing it"));
     keep_note(|n| n.installing = Some(version.to_string()));
+    let handle = app.clone();
     // On Windows this ends here: the installer closes Nobi and starts it again.
-    tauri::async_runtime::spawn_blocking(move || match copy {
-        #[cfg(target_os = "linux")]
-        Copy::Deb => install_deb("pkexec", &bytes),
-        _ => found.install(&bytes).map_err(|err| err.to_string()),
+    tauri::async_runtime::spawn_blocking(move || {
+        crate::keeper::finish(&handle);
+        log::finish();
+        match copy {
+            #[cfg(target_os = "linux")]
+            Copy::Deb => install_deb("pkexec", &bytes),
+            _ => found.install(&bytes).map_err(|err| err.to_string()),
+        }
     })
     .await
     .map_err(|err| (Fault::Install, err.to_string()))?

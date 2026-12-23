@@ -26,7 +26,7 @@ it is and why, and lets nothing dangerous through without you.
 </div>
 
 <p align="center">
-  <img src="docs/media/en/critical.png" width="720" alt="Nobi's approval card for a CRITICAL request: a command that pipes a downloaded script into bash and sends AWS credentials to a remote host, with the risky parts highlighted and four findings listed, a Deny button and a Hold · Allow button">
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/critical-day.webp"><img src="docs/media/en/critical.webp" width="760" alt="Nobi's approval card for a CRITICAL request: a command that pipes a downloaded script into bash and sends AWS credentials to a remote host, with the risky parts highlighted and four findings listed, a Deny button and a Hold · Allow button"></picture>
 </p>
 
 Nobi is a watchful owl for your AI coding agents. Its risk engine reads each request the way a
@@ -35,9 +35,9 @@ to. The card on the island at the top of your screen shows what would run, how r
 why, so you can decide without hunting for the right terminal. When nothing needs you, it folds away.
 
 > [!NOTE]
-> **New in 4.4** — write to an agent from the island or stop it, get back what it deleted, and hear of it
-> when it goes in circles or reads text that gives it orders. What can't be undone is asked about in every
-> mode, more agents are answered from the island, and from now on an update takes one click.
+> **New in 4.5** — say “stop” or “what's it doing?” and it's done, understood on your computer. The mascots
+> have voices of their own, wander about your desktop and hide when you like. A new look, light by day and
+> dark by night, settings that are easier to find your way in and no longer freeze.
 > [What changed](CHANGELOG.md)
 
 | Agent | Shown on the island | Answered from the island |
@@ -104,7 +104,7 @@ can be stopped there.
     <td width="33%" valign="top">
       <b>✍️ Write to it, or stop it</b><br>
       On the wrong track? Tell the agent from the island, and it reads you at its next step. Stop it
-      there, or land in its very own terminal tab.
+      there, or by saying “stop” out loud, or land in its very own terminal tab.
     </td>
     <td width="33%" valign="top">
       <b>🔁 Going in circles? You hear of it</b><br>
@@ -138,7 +138,7 @@ can be stopped there.
     <td width="33%" valign="top">
       <b>🦉 Fourteen mascots</b><br>
       From the owl to a Kangal dog, a Van cat and a dragon. They show what the agent is doing and
-      how risky a request is, on the island or on your desktop.
+      how risky a request is, on the island or on your desktop, each in a voice of its own.
     </td>
     <td width="33%" valign="top">
       <b>🔒 Private by design</b><br>
@@ -191,7 +191,7 @@ needs you, it folds away into the top edge of the screen (or the bottom one, if 
 - **ChatGPT in the browser.** On Windows you can also see its response status from Chrome or Edge (the
   bridge registers on Windows only): [ChatGPT Web setup](integrations/chatgpt-web/README.md).
 - **Edits as they happen.** While Claude Code edits a file, the compact island shows the file's
-  name and the lines added and removed; Settings → General switches it off.
+  name and the lines added and removed; Settings → Island switches it off.
 - **Every session on its own row.** Parallel Claude Code sessions — in Windows Terminal,
   Terminal.app, iTerm2, VS Code, Cursor or anywhere else — each get a row: what it's doing, for
   how long, and whether it's done, failed or waiting for you. A row is named after the session's
@@ -250,7 +250,7 @@ needs you, it folds away into the top edge of the screen (or the bottom one, if 
   tray menu opens it any day; Settings → History switches it off. It is counted on your computer
   and goes nowhere. **Save as image** draws it as a 1080 × 1920 PNG and asks where to keep it; the
   busiest project's name stays out unless you tick it in.
-- **Top or bottom, centre or corner.** Settings → General → Edge stands the island on the bottom
+- **Top or bottom, centre or corner.** Settings → Island → Edge stands the island on the bottom
   edge, above the taskbar or the Dock; with left or right it sits in a corner.
 
 ### ✋ Decide
@@ -329,10 +329,10 @@ needs you, it folds away into the top edge of the screen (or the bottom one, if 
   beyond that go to the terminal, so none are lost.
 
 <p align="center">
-  <img src="docs/media/en/delete.png" width="49%" alt="A HIGH card for rm -rf src/settings/old in auto mode: Nobi's brake asked for it, and Nobi keeps the 14 files the command deletes">
-  <img src="docs/media/en/restore.png" width="49%" alt="A session's page after its turn: the agent's last answer with a copy button, and under Can be restored two deletes, each with a Restore button">
-  <img src="docs/media/en/package.png" width="49%" alt="A HIGH card for npm install zod acme-cart-helpers: acme-cart-helpers is a brand-new package, first published 2 days ago; zod has been on npm for 6 years and has no install script">
-  <img src="docs/media/en/mcp.png" width="49%" alt="A HIGH card for a tool of the github MCP server: the server is not the one allowed before; it was npx -y @acme/github-mcp@1.4.0 and is node ./tools/gh.js now">
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/delete-day.webp"><img src="docs/media/en/delete.webp" width="49%" alt="A HIGH card for rm -rf src/settings/old in auto mode: Nobi's brake asked for it, and Nobi keeps the 14 files the command deletes"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/restore-day.webp"><img src="docs/media/en/restore.webp" width="49%" alt="A session's page after its turn: the agent's last answer with a copy button, and under Can be restored two deletes, each with a Restore button"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/package-day.webp"><img src="docs/media/en/package.webp" width="49%" alt="A HIGH card for npm install zod acme-cart-helpers: acme-cart-helpers is a brand-new package, first published 2 days ago; zod has been on npm for 6 years and has no install script"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/mcp-day.webp"><img src="docs/media/en/mcp.webp" width="49%" alt="A HIGH card for a tool of the github MCP server: the server is not the one allowed before; it was npx -y @acme/github-mcp@1.4.0 and is node ./tools/gh.js now"></picture>
 </p>
 
 ### 🧭 Stay in control
@@ -370,13 +370,13 @@ needs you, it folds away into the top edge of the screen (or the bottom one, if 
   All but English and Turkish were translated by AI and nobody who grew up with them has read them yet,
   so [a correction is very welcome](CONTRIBUTING.md#11-turkish-and-english-everywhere-the-others-where-they-can).
 
-  <p align="center"><img src="docs/media/languages.png" width="860" alt="The same critical request on four islands, in German, Japanese, Portuguese and Ukrainian, each with a mascot of its own"></p>
+  <p align="center"><img src="docs/media/languages.webp" width="860" alt="The same critical request on four islands, in German, Japanese, Portuguese and Ukrainian, each with a mascot of its own"></p>
 
 - **Updates in one click, never by themselves.** **Settings → About** looks for a new version when you
   ask, or once a day if you switch that on, and shows it on the island. One click downloads it, checks
   that it carries Nobi's own signature, installs it and opens Nobi again; a request waiting on the
-  island is answered first. This works from 4.4 on: 4.4 itself you install by hand, once
-  ([details](docs/install.md#8-update)).
+  island is answered first. This works from 4.4 on; from an older version you install the latest by hand,
+  once ([details](docs/install.md#8-update)).
 - **Search the settings.** The field over the settings tabs (`Ctrl+K`, `⌘K` on a Mac) finds a tab,
   a card or a single setting by the words the window shows, with or without their accents
   (`guvenlik` finds Güvenlik); Enter or a click opens it and lights it up.
@@ -384,9 +384,11 @@ needs you, it folds away into the top edge of the screen (or the bottom one, if 
 ### 🎧 On the island
 
 Nobi sits at the top of the screen. Click the compact island to open your agent sessions and
-cards; a permission request opens the approval card first.
+cards; a permission request opens the approval card first. The mascot holds a lantern: its light falls
+on what matters and takes the color of the risk. The island is light by day and dark by night, as your
+computer is or by the clock (**Settings → General → Day and night**).
 
-<p align="center"><img src="docs/media/en/idle-island.png" width="720" alt="The expanded island with the wolf mascot: five card tabs (Media, Agenda, Calendar, Weather and System), a playing track and the focus timer above the session list"></p>
+<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/idle-island-day.webp"><img src="docs/media/en/idle-island.webp" width="760" alt="The expanded island with the wolf mascot: five card tabs (Media, Agenda, Calendar, Weather and System), a playing track and the focus timer above the session list"></picture></p>
 
 - **Five island tabs.** **Media** (with the focus timer), **Agenda**, **Calendar**, **Weather** and
   **System**: click a tab, or scroll or swipe through the cards. Browse weeks with the calendar
@@ -395,16 +397,16 @@ cards; a permission request opens the approval card first.
   a live time bar you can click to seek, and play, pause, next and previous. It follows the system
   media controls on Windows (Spotify, browsers…), Spotify and Music on macOS, and every MPRIS player
   on Linux (Spotify, VLC, browsers…). The 25-minute focus timer can be paused or reset. Choose a
-  weather city and enable media under **Settings → General → Island widgets**.
+  weather city and enable media under **Settings → Island → Island widgets**.
 - **Agenda, calendar, weather and system.** Note what to do on a day, with an optional reminder
   time; see busy days on the calendar; an animated forecast for the next twelve hours; and live
   CPU, RAM and GPU load.
 
 <p align="center">
-  <img src="docs/media/en/card-agenda.png" width="49%" alt="The Agenda tab: today's notes with their times, one ticked off, and a row to add a new one">
-  <img src="docs/media/en/card-calendar.png" width="49%" alt="The Calendar tab: one week as day pills, with dots on a busy day">
-  <img src="docs/media/en/card-weather.png" width="49%" alt="The Weather tab: the city's temperature, conditions, feels-like and wind, and the next twelve hours">
-  <img src="docs/media/en/card-system.png" width="49%" alt="The System tab: processor, memory and graphics load as rings, and a minute of processor history">
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/card-agenda-day.webp"><img src="docs/media/en/card-agenda.webp" width="49%" alt="The Agenda tab: today's notes with their times, one ticked off, and a row to add a new one"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/card-calendar-day.webp"><img src="docs/media/en/card-calendar.webp" width="49%" alt="The Calendar tab: one week as day pills, with dots on a busy day"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/card-weather-day.webp"><img src="docs/media/en/card-weather.webp" width="49%" alt="The Weather tab: the city's temperature, conditions, feels-like and wind, and the next twelve hours"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/card-system-day.webp"><img src="docs/media/en/card-system.webp" width="49%" alt="The System tab: processor, memory and graphics load as rings, and a minute of processor history"></picture>
 </p>
 
 - **An assistant on the island.** Press `Ctrl+Alt+Space` (or the ✦ button), write what you want
@@ -416,11 +418,19 @@ cards; a permission request opens the approval card first.
   session's detail, **Start a session** while none runs), choose the project folder and press
   **Start**: your terminal opens there with `claude`, your text as its first message when you
   typed one. The session then shows on the island like any other.
-- **Voice and ready-made prompts.** The 🎙 button starts your system's dictation (Windows voice
-  typing, macOS Dictation; Linux has none, so there is no button there); **Prompt ideas** gives
-  beginners about twenty fill-in-the-blanks prompts. If the Claude, ChatGPT, Perplexity or Copilot
-  app is installed, the assistant opens it instead of the browser (**Settings → General →
-  Assistant → Use installed apps**).
+- **Dictation and ready-made prompts.** The 🎙 button in the assistant's box starts your system's
+  dictation (Windows voice typing, macOS Dictation; Linux has none, so there is no button there);
+  **Prompt ideas** gives beginners about twenty fill-in-the-blanks prompts. If the Claude, ChatGPT,
+  Perplexity or Copilot app is installed, the assistant opens it instead of the browser (**Settings →
+  Island → Assistant → Use installed apps**).
+- **Say it, and it's done.** Hold `Ctrl+Alt+V` and say “stop”, “what's it doing?” or “deny”: nineteen
+  commands, in each of Nobi's seventeen languages. What you say is understood on your computer, by a
+  small copy of Whisper; the sound is never recorded, written down or sent. No command allows a
+  request, as a voice may as well come out of a video, and pausing Nobi takes a click. Off until you
+  switch it on in **Settings → Voice commands**, which downloads the 80 MB file it needs, once
+  ([what you can say](docs/install.md#voice-commands)).
+
+<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/listen-day.webp"><img src="docs/media/en/listen.webp" width="760" alt="A voice command being said: the island shows the wave of the voice and three phrases to say; below it the desktop mascot, a lion, listens with a paw at its ear"></picture></p>
 
 <details>
 <summary><b>Where the assistant's message goes</b></summary>
@@ -456,35 +466,45 @@ foot and xterm; on a Mac, Terminal.
   Kangal dog, a Van cat, a panda, a penguin, a dragon and a chameleon. They wave at a permission
   request, bristle at a risky one, hop when a session finishes, and yawn and doze off when nothing
   is running. Their edges light up in the color of what is going on; the chameleon turns that color
-  altogether. Pick one in the welcome wizard or under **Settings → General → Appearance**, where a
-  click on it plays its moves; it also sets the colors of the cards.
+  altogether. Pick one in the welcome wizard or under **Settings → Mascot**, where a click on it plays
+  its moves; it also sets the colors of Nobi's windows.
+- **Each with a voice of its own.** The owl hoots, the wolf howls, the octopus bubbles: when something
+  needs you, is done or looks dangerous, the mascot says so in its own sound. Nobi makes every one of
+  them as it plays; there is no recording in it. If you like, it says it in a sentence too, with your
+  computer's own voice.
 
-<p align="center"><img src="docs/media/en/mascots.png" width="720" alt="Fourteen mascots in two rows, each caught in a mood of its own: among them the wolf waving at a permission request, the hawk and the Kangal dog alarmed, the octopus juggling three little helpers, the fox behind a magnifier, the Van cat in headphones, the panda with a book and the chameleon turned amber"></p>
+<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/mascots-day.webp"><img src="docs/media/en/mascots.webp" width="760" alt="Fourteen mascots in two rows, each caught in a mood of its own: among them the wolf waving at a permission request, the hawk and the Kangal dog alarmed, the octopus juggling three little helpers, the fox behind a magnifier, the Van cat in headphones, the panda with a book and the chameleon turned amber"></picture></p>
 
 - **They show what the agent is doing.** A book while it reads a file, a laptop while it writes code
   or runs a command, a magnifier while it searches, a globe while it is on the web, and three little
   helpers in the air while subagents work. On the island, a word under the mascot says the same.
   When nothing is running and the media card plays music, it puts its headphones on.
 
-<p align="center"><img src="docs/media/en/activities.png" width="720" alt="Six mascots at work: the panda reading a book, the owl writing code on a laptop, the wolf running a command, the fox searching with a magnifier, the penguin with a globe and the octopus juggling three helpers"></p>
+<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/activities-day.webp"><img src="docs/media/en/activities.webp" width="760" alt="Six mascots at work: the panda reading a book, the owl writing code on a laptop, the wolf running a command, the fox searching with a magnifier, the penguin with a globe and the octopus juggling three helpers"></picture></p>
 
 - **A mascot on your desktop.** Drag the mascot anywhere on the screen with the mouse; it stays
-  where you leave it, spreads its wings while you carry it and lands with a bounce. It shares the
-  island's mood, pokes back when clicked and opens the island on a double click. Turn it on or off
-  under **Settings → General → Desktop mascot** or from the tray menu. It only shows: decisions are
-  still made on the island's card.
+  where you leave it, spreads its wings while you carry it and lands with a bounce. Let go of it past a
+  side of the screen and it hides there, with only its face peeking out. Left alone, it wanders about
+  and comes back to its place. Send it away for 15 minutes, for an hour or until the morning, or have it
+  come only when something is asked of you; the tray menu or a shortcut calls it back. A click pokes it, a
+  double click opens the island, a right click brings up its menu, and `Ctrl` with the wheel makes it
+  bigger or smaller. All of that is under **Settings → Mascot**. It only shows: decisions are still made
+  on the island's card.
+
+<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/settings-mascot-day.webp"><img src="docs/media/en/settings-mascot.webp" width="760" alt="The Mascot page in Settings: the owl in the light of a lamp, the row of fourteen mascots to choose from, and below it the desktop mascot, switched on"></picture></p>
+
 - **Every decision shows on its face.** Approve, and the mascot beams, nods twice, hops with its
   wings up and a green tick draws itself in a burst of sparkles. Deny, and it frowns, pins its ears
   back, shakes its head and huffs while a red cross pops up.
 
-<p align="center"><img src="docs/media/en/reactions.png" width="720" alt="Six mascots reacting to decisions: the owl, fox and canary beaming under a green tick after an approval; the Kangal dog, lion and dragon frowning under a red cross after a denial"></p>
+<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/reactions-day.webp"><img src="docs/media/en/reactions.webp" width="760" alt="Six mascots reacting to decisions: the owl, fox and canary beaming under a green tick after an approval; the Kangal dog, lion and dragon frowning under a red cross after a denial"></picture></p>
 
 ### 🔒 Privacy
 
 - **No telemetry or accounts.** Outside an explicit prompt review, an assistant question you send
   with **Ask here**, the weather card once you pick a city, **Check for updates** when you click it (or
-  once a day, if you switch that on), and the package check and your phone once you switch them on, Nobi
-  makes no network requests.
+  once a day, if you switch that on), the file for voice commands when you ask for it, and the package
+  check and your phone once you switch them on, Nobi makes no network requests.
   The package check sends a package's name and version, nothing about the command or the project.
   What goes to your phone passes through Telegram, which can read it; secrets are taken out first.
   Sending a message to an AI app opens that app or your browser; Nobi itself sends nothing — but
@@ -497,7 +517,8 @@ foot and xterm; on a Mac, Terminal.
   not saved to history, and neither are the messages you write to an agent. What an agent's command deleted
   stays in a folder only your account can open, for as long as you chose; **Settings → History** empties it
   or switches it off. What an agent reads is looked at for orders where it arrives, on your computer, and
-  goes no further.
+  goes no further. The microphone is open only while you say a voice command, and the island shows it; the
+  sound is dropped as soon as it is understood.
 - **Secrets stay out of the record.** API keys, tokens, passwords and private keys are masked
   before a request is written to the history or shown in a notification. The approval
   card itself always shows the request in full.
@@ -609,7 +630,7 @@ short welcome wizard opens as well: pick a mascot and a language, connect Claude
 check, set the safety basics, done. You can skip it — everything in it is also in Settings.
 
 <p align="center">
-  <img src="docs/media/en/wizard.png" width="720" alt="The welcome wizard that opens on first launch: five steps (Welcome, Connect, Health check, Safety, Done), the language choice and the fourteen mascots to pick from">
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/wizard-day.webp"><img src="docs/media/en/wizard.webp" width="760" alt="The welcome wizard that opens on first launch: five steps (Welcome, Connect, Health check, Safety, Done), the language choice and the fourteen mascots to pick from"></picture>
 </p>
 
 Nobi sees Claude Code through hooks in `~/.claude/settings.json`. The wizard's **Connect** step — or
@@ -629,7 +650,7 @@ The guide says [what to expect of each](docs/install.md#other-agents-optional) a
 ### The island
 
 <p align="center">
-  <img src="docs/media/en/overview.png" width="720" alt="The expanded island: the card tabs, the media card and the focus timer above three Claude Code sessions, each with its state, its last step and how full its context is; beside them the owl writes code on its laptop">
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/overview-day.webp"><img src="docs/media/en/overview.webp" width="760" alt="The expanded island: the card tabs, the media card and the focus timer above three Claude Code sessions, each with its state, its last step and how full its context is; beside them the owl writes code on its laptop"></picture>
 </p>
 
 - **Hidden** — a thin, invisible strip along the island's edge (the top, unless you chose the bottom). Move the mouse there to wake it.
@@ -639,8 +660,8 @@ The guide says [what to expect of each](docs/install.md#other-agents-optional) a
   back 15 s after the mouse leaves (adjustable), but never while a request is waiting.
 
 <p align="center">
-  <img src="docs/media/en/session.png" width="49%" alt="Session detail of an agent at work: a Stop button at the top, a box to write to it, context and plan-limit meters, the changed files with lines added and removed, and a timeline of recent steps">
-  <img src="docs/media/en/assistant.png" width="49%" alt="The island's assistant: ready-made prompt ideas above a text box, and the AI apps it can send to">
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/session-day.webp"><img src="docs/media/en/session.webp" width="49%" alt="Session detail of an agent at work: a Stop button at the top, a box to write to it, context and plan-limit meters, the changed files with lines added and removed, and a timeline of recent steps"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/assistant-day.webp"><img src="docs/media/en/assistant.webp" width="49%" alt="The island's assistant: ready-made prompt ideas above a text box, and the AI apps it can send to"></picture>
 </p>
 
 Click a session's row for its detail: what the agent said last, a box to write to it, **Stop**, what its
@@ -649,8 +670,8 @@ steps, counters, and **Go to window**. The assistant opens with `Ctrl+Alt+Space`
 or the shortcut close it again.
 
 <p align="center">
-  <img src="docs/media/en/told.png" width="49%" alt="A session's page while the agent works: a message written on the island waits under the text box until the agent's next step, with a way to take it back, and a Stop button at the top">
-  <img src="docs/media/en/trap.png" width="49%" alt="A session's page with a warning: something the agent read gives it orders, the sentence is quoted, and the session's requests count one level riskier until It's fine is clicked">
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/told-day.webp"><img src="docs/media/en/told.webp" width="49%" alt="A session's page while the agent works: a message written on the island waits under the text box until the agent's next step, with a way to take it back, and a Stop button at the top"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/trap-day.webp"><img src="docs/media/en/trap.webp" width="49%" alt="A session's page with a warning: something the agent read gives it orders, the sentence is quoted, and the session's requests count one level riskier until It's fine is clicked"></picture>
 </p>
 
 The island doesn't take the keyboard: clicking it, or the desktop mascot, leaves your terminal or
@@ -666,7 +687,7 @@ timeline. A hidden island costs next to nothing: the animation loop stops and th
 ### The approval card
 
 <p align="center">
-  <img src="docs/media/en/low.png" width="720" alt="An approval card for a LOW-risk npm test command with an Allow button and the option not to ask again in this session">
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/low-day.webp"><img src="docs/media/en/low.webp" width="760" alt="An approval card for a LOW-risk npm test command with an Allow button and the option not to ask again in this session"></picture>
 </p>
 
 - **The header** shows the risk level, the session and tool (for an MCP tool, its server too),
@@ -730,8 +751,8 @@ timeline. A hidden island costs next to nothing: the animation loop stops and th
 ### Questions, plans and batches
 
 <p align="center">
-  <img src="docs/media/en/question.png" width="49%" alt="A question card: two of Claude's questions with their options, a box for your own answer under each, and Send answer">
-  <img src="docs/media/en/plan.png" width="49%" alt="A plan card: Claude's plan as formatted text, a note box, Send back with note and Approve plan">
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/question-day.webp"><img src="docs/media/en/question.webp" width="49%" alt="A question card: two of Claude's questions with their options, a box for your own answer under each, and Send answer"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/plan-day.webp"><img src="docs/media/en/plan.webp" width="49%" alt="A plan card: Claude's plan as formatted text, a note box, Send back with note and Approve plan"></picture>
 </p>
 
 - **Questions.** When Claude asks a multiple-choice question, pick one or more options or write
@@ -745,7 +766,7 @@ timeline. A hidden island costs next to nothing: the animation loop stops and th
   marks what it allowed as **Batch (low risk)**.
 
 <p align="center">
-  <img src="docs/media/en/batch.png" width="49%" alt="A LOW approval card, and below it a row listing three waiting low-risk requests with an Allow all 3 button">
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/batch-day.webp"><img src="docs/media/en/batch.webp" width="49%" alt="A LOW approval card, and below it a row listing three waiting low-risk requests with an Allow all 3 button"></picture>
 </p>
 
 ### Risk levels
@@ -887,7 +908,7 @@ request for any tool the way the engine would.
 ### Rules, project trust and the ceiling
 
 <p align="center">
-  <img src="docs/media/en/settings-rules.png" width="720" alt="The Rules page in Settings: three suggested rules, each with how often its requests were allowed or denied and an Add the rule button, above the numbered rules with their tool, pattern and action">
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/settings-rules-day.webp"><img src="docs/media/en/settings-rules.webp" width="760" alt="The Rules page in Settings: three suggested rules, each with how often its requests were allowed or denied and an Add the rule button, above the numbered rules with their tool, pattern and action"></picture>
 </p>
 
 Rules are checked from top to bottom before a card is shown, and the first match wins — with one
@@ -978,7 +999,7 @@ approved automatically: the cap lives in Rust, and a hand-edited settings file c
 ### History
 
 <p align="center">
-  <img src="docs/media/en/settings-history.png" width="720" alt="The History page in Settings: the Restore card with how long deleted files are kept and four deletes, each with a Restore button, above the switch that records requests">
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/settings-history-day.webp"><img src="docs/media/en/settings-history.webp" width="760" alt="The History page in Settings: the Restore card with how long deleted files are kept and four deletes, each with a Restore button, above the switch that records requests"></picture>
 </p>
 
 At the top is what agents' commands deleted, or had git throw away, each with **Restore** beside it, how
@@ -1012,13 +1033,15 @@ network shares), where Nobi uses the folder as it is and says so in its log.
 | Do not disturb on / off | Not set |
 | Open the assistant | `Ctrl+Alt+Space` |
 | Stop every agent that is working | Not set |
+| Hide the desktop mascot, or call it back | Not set |
+| Say a command: hold it, or tap it | `Ctrl+Alt+V`, once voice commands are on |
 
 On a Mac, Ctrl is ⌃ Control and Alt is ⌥ Option. Hotkeys work from any window (on a Linux Wayland
 session, only while an X11 window has the focus). Any program can fake keystrokes, so the allow
 hotkey is off by default and — enforced in Rust — never approves anything the risk engine itself
 scored above LOW, whatever a rule made of it, nor a card that isn't in front of you: with the island
 folded, quiet or on another view, the first press opens the card and the next one allows it. Change
-them in **Settings → Notifications**. On Windows and Linux a letter is the one your keyboard layout
+them in **Settings → Shortcuts**. On Windows and Linux a letter is the one your keyboard layout
 prints on the key; macOS ties a shortcut to the key's position, so there letters are named as on a
 US keyboard.
 
@@ -1041,7 +1064,7 @@ use Do not disturb.
 What it adds is visibility, friction for dangerous actions, and reasons you can read.
 
 <p align="center">
-  <img src="docs/media/en/settings-security.png" width="720" alt="The Safety page in Settings: the auto mode brake, set to HIGH and CRITICAL while Claude Code decides by itself and to only CRITICAL when it was told never to ask, and below it the auto-allow ceiling with what each risk level needs">
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/settings-security-day.webp"><img src="docs/media/en/settings-security.webp" width="760" alt="The Safety page in Settings: the auto mode brake, set to HIGH and CRITICAL while Claude Code decides by itself and to only CRITICAL when it was told never to ask, and below it the auto-allow ceiling with what each risk level needs"></picture>
 </p>
 
 What it takes care of: the card shows exactly what will run; HIGH and CRITICAL approvals need a hold

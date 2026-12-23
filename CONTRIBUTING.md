@@ -154,6 +154,7 @@ yanked.
   `app-icon` and `installer-art` (the icons and the installers' pictures, which
   `scripts/gen-icons.mjs` and `scripts/installer-art.mjs` read from the page). `&theme=wolf` (or any other
   mascot) picks the mascot, `&media=1` fills the media card (`&media=art` with artwork),
+  `&tone=day` or `night` picks the tone (otherwise the browser's own light or dark does),
   `&holdApprovals=0` shows the cards as on Linux (HIGH and CRITICAL handed to the terminal instead
   of held), and `&still=1` holds the scene still for screenshots.
 - `/settings.html?tab=kurallar` opens Settings with mock data. Tabs: `genel`, `claude`, `chatgpt`,
@@ -204,10 +205,11 @@ socket (the relay's same-user check refuses it there), so run these from a norma
 ### Screenshots
 
 `npm run screenshots` drives headless Microsoft Edge against a running dev server and writes every
-README image in English and Turkish into `docs/media/en/` and `docs/media/tr/`, and those the
-website shows into `website/public/shots/` as WebP. On macOS and Linux, point `NOBI_EDGE` at Edge,
-Chrome or Chromium. Text is set in the system font, so regenerate every image on the same system to
-keep them alike. They come out 1440 pixels wide, twice what the README shows them at.
+README image, in English and Turkish, by night and by day, into `docs/media/en/` and
+`docs/media/tr/` (`critical.webp` and `critical-day.webp`), and those the website shows into
+`website/public/shots/` too. The README and the website show the one that fits the reader's own
+light or dark. On macOS and Linux, point `NOBI_EDGE` at Edge, Chrome or Chromium. They come out 1520
+pixels wide, twice what the README shows them at.
 
 Each image is taken once its page is ready, not after a fixed time: the script talks to the browser
 through its DevTools pipe (`--remote-debugging-pipe`, no extra packages), waits for the load event,
@@ -220,14 +222,14 @@ loaded and stops 3.5 s later, `Math.random` is seeded, and the text caret is hid
 ```powershell
 npm run dev                                  # terminal 1
 npm run screenshots                          # terminal 2: every README image
-node scripts/screenshots.mjs tr critical     # just some languages and images
+node scripts/screenshots.mjs tr day critical # just some languages, tones and images
 node scripts/screenshots.mjs social          # the website's link preview, website/public/social.jpg
 ```
 
 Set `NOBI_URL` if your dev server isn't on `http://127.0.0.1:1420`, `NOBI_EDGE` if Edge
 isn't in its usual place, and `NOBI_OUT` to write somewhere other than `docs/media`. Pair
-images of the same shape in the README (the island views are 720×460, the dashboard views 16:9),
-and describe in the alt text what is actually in the frame.
+images of the same shape in the README, put the day's picture in a `<source>` for
+`prefers-color-scheme: light`, and describe in the alt text what is actually in the frame.
 
 ## Where things live
 
@@ -281,22 +283,33 @@ src-tauri/src/
   contract.rs          tests only: the pages against Rust (commands, arguments, windows, copied values, tests/fixtures/)
   i18n.rs              the language of the texts Rust writes (locales/ has all but Turkish and English)
   widgets.rs · widgets/  media (SMTC, MPRIS, AppleScript), system load, weather
-  agenda.rs · assistant.rs · prompts.rs · buddy.rs · sounds.rs
+  listen.rs            voice commands: the shortcut, the model's file, what was heard; no command allows a request
+  buddy.rs             the desktop mascot's window; stand.rs its size, stroll.rs its walks, presence.rs where it hides
+  mascot_menu.rs       the right click on a mascot
+  keeper.rs · log.rs   settings.json and the log, written by threads of their own
+  busy.rs              what holds up the thread that draws every window (NOBI_BUSY=1 prints it)
+  agenda.rs · assistant.rs · prompts.rs · sounds.rs · speech.rs
   island.rs · quiet.rs · focus.rs · hotkeys.rs · tray.rs · x11.rs · mac_panel.rs · lib.rs
+ears/                  what understands a voice command on this computer: the microphone, Whisper, the phrases
 src/
   ui/views.ts          island views, including the approval card
   ui/interactive.ts    the question and plan cards
   ui/tell.ts · ui/alerts.ts  the message box and Stop; what is wrong with a session, on its page
-  island/              state machine, hook event handling, geometry
+  tones.css            every colour, by day and by night; ui/tone.ts puts one of the two on
+  island/              state machine, hook event handling, geometry; listening.ts does what a voice command says
   baykus/              the mascots (Canvas 2D): owl.ts moves them all, cast.ts says what a character is,
-                       birds.ts · beasts.ts · others.ts draw them, props.ts what they hold
+                       birds.ts · beasts.ts · others.ts draw them, props.ts what they hold, tricks.ts what
+                       each does when left alone; lantern.ts draws their light
   buddy/               the desktop mascot
-  core/                app state, the bridge to Rust, synthesised sounds, circles.ts (an agent going in circles)
+  core/                app state, the bridge to Rust, synthesised sounds, voice.ts (each mascot's calls),
+                       circles.ts (an agent going in circles)
   i18n/                i18n core and the island's strings
   settings/            the settings window, its tabs, strings and mock data
-website/               the website (GitHub Pages)
+website/               the website (GitHub Pages): plain pages, styles and scripts; its colours, letters
+                       and mascots come from src/ when it is built (vite.config.ts)
 dev/                   a page for drawing mascots (see below)
-scripts/               packaging, icons, screenshots, the license list, the invisible-character check
+scripts/               packaging, icons, screenshots, the license list, the invisible-character check;
+                       voice/ makes the file for voice commands and has the systems' voices try it
 ```
 
 ### Adding a mascot
@@ -310,9 +323,10 @@ same springs, moods, reactions and things to hold.
 2. Give it a name and its panel and accent colors in `src/core/mascot-theme.ts`, and its id in
    `MASCOT_THEMES` in `src-tauri/src/settings.rs`. `npm run test:ts` checks that text stays readable
    on its colors.
-3. Give it its shades for the island's cards (`.island-widgets[data-mascot-theme=…]` in
-   `src/style.css`), a line about it (`genel.trait.…` in `src/settings/i18n.ts`), a pose for
-   `?demo=mascots` (`src/demo.ts`) and its tints for the website (`website/public/home-themes.css`).
+3. Give it a line about it (`genel.trait.…` in `src/settings/i18n.ts`), a voice
+   (`src/core/voice.ts`), tricks of its own (`src/baykus/tricks.ts`) and a pose for
+   `?demo=mascots` (`src/demo.ts`). The colours of the island, the settings and the website follow
+   from its accent, by day and by night.
 4. Look at it from 16 px in a session row up to the stage in Settings, turned away (three quick
    clicks make it dizzy), asleep, and at a high risk. `npx vite --config dev/vite.preview.config.mjs`
    serves a page with every mood at three sizes, slow motion and a timer for the drawing at
@@ -598,6 +612,16 @@ If the tag or the release already exists, the run stops rather than publish file
 another commit. To rebuild a published version without a new number, run it again with
 **replace**: the tag moves to the commit just built and the release's files and notes are
 replaced (or the release is created, if only the tag was there).
+
+### The file for voice commands
+
+Voice commands are understood with a file of 80 MB that no installer holds: the app downloads it when the
+user switches them on, from the [`voice-1`](https://github.com/tahap0l/nobi/releases/tag/voice-1) release,
+and uses it only if its size and SHA-256 are the ones in `listen.rs`. **Actions → Voice model** puts it
+together from the published model, checks it against those two, has the voices of Windows and macOS say every
+phrase to it, and, run on `main` with **publish**, makes that release. A changed file needs a new name and
+release (`voice-2`), as older versions of Nobi go on fetching theirs, and has to be up before the version
+that asks for it.
 
 ### The update key
 

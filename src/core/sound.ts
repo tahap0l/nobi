@@ -2,12 +2,18 @@
 // envelope, so the app ships nothing it did not make itself and each sound can
 // be tuned in code.
 //
+// The cues that carry news are said by the mascot, in a voice of its own
+// (`voice.ts`), or are short tones when the user prefers those.
+//
 // The user may put a file of their own in Nobi's sounds folder, named after a
 // cue (`finish.wav`): Rust reads it (`sounds.rs`) and it plays in the cue's
 // place. A file the browser can't decode leaves the synthesised cue playing.
 //
 // The AudioContext is suspended whenever the island goes quiet, and after each
 // preview in Settings — a running one keeps an audio thread busy even when silent.
+
+import type { MascotTheme } from "./mascot-theme";
+import { VOICE_RATE, renderVoice, type VoiceMood } from "./voice";
 
 export type SoundName =
   | "hoot"
@@ -139,6 +145,17 @@ const SOUNDS: Record<SoundName, Note[]> = {
 /** Every cue's name: the names a file of the user's may carry. */
 export const SOUND_NAMES = Object.keys(SOUNDS) as SoundName[];
 
+/** The cues a mascot says itself, and what it says. The rest are the island's own small noises. */
+const SAID: Partial<Record<SoundName, VoiceMood>> = {
+  hoot: "ask",
+  approval: "ask",
+  danger: "alarm",
+  finish: "done",
+  error: "sad",
+  poke: "poke",
+  dizzy: "ask",
+};
+
 class SoundEngine {
   enabled = true;
   volume = 0.35;
@@ -148,6 +165,10 @@ class SoundEngine {
   quiet = false;
   /** The user's own files, by cue. */
   private custom = new Map<SoundName, CustomCue>();
+  /** The mascot the news is said by; null: short tones. */
+  private speaker: MascotTheme | null = null;
+  /** Its calls, each worked out the first time it is heard. */
+  private calls = new Map<VoiceMood, AudioBuffer>();
 
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
@@ -178,11 +199,12 @@ class SoundEngine {
   /**
    * The island went quiet: suspend after the tail of whatever just played. A
    * file of the user's can outlast a synthesised cue by seconds, and a context
-   * suspended under it would keep the rest for the next cue.
+   * suspended under it would keep the rest for the next cue. `after`: seconds a
+   * cue that has just been asked for still takes, where no frame loop calls this.
    */
-  idle() {
-    if (!this.ctx || this.ctx.state !== "running" || this.idleTimer != null) return;
-    this.suspendAfter(0);
+  idle(after = 0) {
+    if (!this.ctx || this.idleTimer != null || (this.ctx.state !== "running" && !after)) return;
+    this.suspendAfter(after * 1000);
   }
 
   /** Suspends once `ms` and the file that is playing have passed, plus the tail. */
@@ -210,6 +232,13 @@ class SoundEngine {
     this.muted = new Set(names);
   }
 
+  /** Whose voice the news is said in; null for short tones. */
+  setVoice(theme: MascotTheme | null) {
+    if (theme === this.speaker) return;
+    this.speaker = theme;
+    this.calls.clear();
+  }
+
   /** The user's files replace the cues they are named after; the rest stay synthesised. */
   setCustom(files: readonly CustomSoundFile[]) {
     this.custom.clear();
@@ -226,9 +255,10 @@ class SoundEngine {
     return !!cue && !cue.failed;
   }
 
-  play(name: SoundName) {
+  /** Plays a cue; the mascot may say it its own way (`mood`), a tone stays the cue's. */
+  play(name: SoundName, mood?: VoiceMood) {
     if (!this.enabled || this.quiet || this.volume <= 0 || this.muted.has(name)) return;
-    this.force(name);
+    this.force(name, mood);
   }
 
   /**
@@ -241,16 +271,20 @@ class SoundEngine {
     this.force(name);
     if (!this.ctx) return;
     // Armed whatever the state: a resume() just asked for may not have happened yet.
+    this.suspendAfter(this.length(name) * 1000);
+  }
+
+  /** How long a cue takes, in seconds. */
+  length(name: SoundName): number {
     const own = this.custom.get(name);
-    const length =
-      own && !own.failed
-        ? Math.min(own.buffer?.duration ?? CUSTOM_MAX_SECONDS, CUSTOM_MAX_SECONDS)
-        : Math.max(...SOUNDS[name].map((n) => n.at + n.dur));
-    this.suspendAfter(length * 1000);
+    if (own && !own.failed) return Math.min(own.buffer?.duration ?? CUSTOM_MAX_SECONDS, CUSTOM_MAX_SECONDS);
+    const mood = this.speaker ? SAID[name] : undefined;
+    const call = mood && this.calls.get(mood);
+    return call ? call.duration : Math.max(...SOUNDS[name].map((n) => n.at + n.dur));
   }
 
   /** Plays regardless of mute and quiet: play() checks those first. */
-  force(name: SoundName) {
+  force(name: SoundName, mood?: VoiceMood) {
     const ctx = this.ensure();
     const master = this.master;
     if (!ctx || !master) return;
@@ -272,17 +306,50 @@ class SoundEngine {
         },
         () => {
           own.failed = true;
-          this.synth(ctx, master, name);
+          this.synth(ctx, master, name, mood);
         },
       );
       return;
     }
-    this.synth(ctx, master, name);
+    this.synth(ctx, master, name, mood);
   }
 
-  private synth(ctx: AudioContext, out: AudioNode, name: SoundName) {
+  /** Made here: the mascot's call where it has one for the cue, or the cue's notes. */
+  private synth(ctx: AudioContext, out: AudioNode, name: SoundName, mood = SAID[name]) {
+    if (this.speaker && mood) {
+      this.say(ctx, out, this.speaker, mood, name === "dizzy");
+      return;
+    }
     const t0 = ctx.currentTime + 0.01;
     for (const n of SOUNDS[name]) this.note(ctx, out, t0, n);
+  }
+
+  private say(ctx: AudioContext, out: AudioNode, theme: MascotTheme, mood: VoiceMood, dizzy: boolean) {
+    let call = this.calls.get(mood);
+    if (!call) {
+      const samples = renderVoice(theme, mood);
+      call = ctx.createBuffer(1, samples.length, VOICE_RATE);
+      call.getChannelData(0).set(samples);
+      this.calls.set(mood, call);
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = call;
+    // The master is halved for the tones, which are louder than a voice.
+    const gain = ctx.createGain();
+    gain.gain.value = 1.6;
+    src.connect(gain).connect(out);
+    const t0 = ctx.currentTime + 0.01;
+    if (dizzy) {
+      // Spun around, its voice goes up and down with it.
+      const spin = ctx.createOscillator();
+      const depth = ctx.createGain();
+      spin.frequency.value = 5;
+      depth.gain.value = 0.28;
+      spin.connect(depth).connect(src.playbackRate);
+      spin.start(t0);
+      spin.stop(t0 + call.duration * 2);
+    }
+    src.start(t0);
   }
 
   private file(ctx: AudioContext, out: AudioNode, buffer: AudioBuffer) {

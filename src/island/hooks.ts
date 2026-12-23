@@ -18,7 +18,8 @@ import {
 } from "../core/limits";
 import { pathKey, requestFileKey } from "../core/file-overlap";
 import { hasWork, startTurn, summariseTurn } from "../core/session-summary";
-import { Sound } from "../core/sound";
+import { Sound, type SoundName } from "../core/sound";
+import { Speech } from "../core/speech";
 import {
   DECISION_WINDOW_MS, LEVEL_ORDER, MAX_QUEUE, State, handBackTo, lastPathComponent, needsHold, sessionName, showsSession,
   type CallSignature, type Session,
@@ -391,6 +392,13 @@ export function notifyText(text: string): string {
 function applyQuiet(p: HookPayload) {
   if (p.nobi_quiet !== undefined) State.quiet = p.nobi_quiet ?? null;
   Sound.quiet = State.isQuiet;
+  Speech.setQuiet(State.isQuiet);
+}
+
+/** News: the mascot's call, and then in words where the user wants them. A request goes before other news. */
+function announce(cue: SoundName, line: string, urgent = false) {
+  Sound.play(cue);
+  Speech.say(line, Sound.length(cue) + 0.15, urgent);
 }
 
 export function registerHookHandlers(island: Island) {
@@ -596,7 +604,7 @@ function handle(island: Island, p: HookPayload) {
       if (type.startsWith("quota") || lower.includes("rate limit") || lower.includes("usage limit")) {
         State.setState(s, "ratelimit");
         if (!quiet) island.flash(t("fl.rateLimit", { name: s.name }), "warn");
-        Sound.play("error");
+        announce("error", t("fl.rateLimit", { name: s.name }));
       } else if (type === "idle_prompt" && Date.now() - s.stateSince < IDLE_NEWS_MS && (s.state === "finished" || s.stopped)) {
         // Qwen Code says so the moment a turn ends, which has just been said.
         break;
@@ -606,7 +614,7 @@ function handle(island: Island, p: HookPayload) {
       ) {
         State.setState(s, "question");
         if (!quiet) island.flash(t("fl.waiting", { name: s.name }), "warn");
-        Sound.play("hoot");
+        announce("hoot", t("fl.waiting", { name: s.name }));
         toast("waiting", t("fl.waiting", { name: s.name }), msg || t("toast.waitingBody"), showsSession(State, s.id));
       }
       if (msg) State.step(s, msg);
@@ -656,7 +664,7 @@ function handle(island: Island, p: HookPayload) {
         State.step(s, s.lastTurn ? `${t("step.turnDone")} · ${turnLine(s.lastTurn)}` : t("step.turnDone"));
       }
       island.react("happy");
-      Sound.play("finish");
+      announce("finish", t("fl.finished", { name: s.name }));
       // What it said is the news; without it, what it did.
       toast("finished", t("fl.finished", { name: s.name }), notifyText(s.answer?.line ?? State.lastStep(s)), showsSession(State, s.id));
       if (!quiet) {
@@ -672,7 +680,7 @@ function handle(island: Island, p: HookPayload) {
       State.setState(s, "error");
       State.step(s, p.error ? `✗ ${p.error}` : t("step.error"));
       if (!quiet) island.flash(t("fl.failed", { name: s.name }), "error");
-      Sound.play("error");
+      announce("error", t("fl.failed", { name: s.name }));
       toast("error", t("fl.failed", { name: s.name }), p.error ?? t("toast.errorBody"), showsSession(State, s.id));
       island.afterApprovalChange();
       break;
@@ -767,7 +775,13 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
   const first = State.approvals.length === 1;
   const risky = needsHold(p.risk.level);
   if (first) {
-    Sound.play(risky ? "danger" : kind === "permission" ? "approval" : "hoot");
+    announce(
+      risky ? "danger" : kind === "permission" ? "approval" : "hoot",
+      t(risky ? "say.danger" : kind === "permission" ? "toast.approval" : kind === "plan" ? "toast.plan" : "toast.question", {
+        name: s.name,
+      }),
+      true,
+    );
     island.react(risky ? "surprised" : "hoot");
   } else {
     Sound.play("blip");
@@ -909,7 +923,7 @@ function onTrap(island: Island, s: Session, p: HookPayload, found: NonNullable<H
 /** News that wants a look, though nobody has to decide anything. */
 function trouble(island: Island, s: Session, title: string, body: string) {
   if (!State.isQuiet) island.flash(title, "warn");
-  Sound.play("error");
+  announce("error", title);
   toast("error", title, notifyText(body), showsSession(State, s.id));
 }
 

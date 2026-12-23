@@ -247,22 +247,43 @@ export function locale(): string {
   return current === "tr" ? "tr-TR" : current === "en" ? "en-US" : current;
 }
 
+// A formatter takes a while to make and none to use (History has hundreds of
+// dates, every one of them drawn again with each change): one each is kept.
+
+const dateFormats = new Map<string, Intl.DateTimeFormat>();
+const numberFormats = new Map<string, Intl.NumberFormat>();
+
+/** Dates and times as `lang` writes them. Made anew when the clock's time zone changes: Nobi runs for weeks. */
+export function dateFormat(options: Intl.DateTimeFormatOptions, lang = locale()): Intl.DateTimeFormat {
+  const key = `${lang} ${new Date().getTimezoneOffset()} ${JSON.stringify(options)}`;
+  let format = dateFormats.get(key);
+  if (!format) dateFormats.set(key, (format = new Intl.DateTimeFormat(lang, options)));
+  return format;
+}
+
+export function numberFormat(options: Intl.NumberFormatOptions, lang = locale()): Intl.NumberFormat {
+  const key = `${lang} ${JSON.stringify(options)}`;
+  let format = numberFormats.get(key);
+  if (!format) numberFormats.set(key, (format = new Intl.NumberFormat(lang, options)));
+  return format;
+}
+
 // Numbers shown to the user follow the UI language: "2,4" and "%51" in
 // Turkish, "2.4" and "51%" in English, on the island as in Settings. Never for
 // a number that ends up in CSS or SVG, which wants a dot and a trailing "%".
 
 export function fmtNum(n: number, digits = 0): string {
-  return new Intl.NumberFormat(locale(), { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
+  return numberFormat({ minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
 }
 
 /** "%51" in Turkish, "51%" in English; one decimal under 10 %. */
 export function fmtPct(part: number, total: number): string {
   const p = total ? part / total : 0;
   const digits = p > 0 && p < 0.1 ? 1 : 0;
-  return new Intl.NumberFormat(locale(), { style: "percent", maximumFractionDigits: digits }).format(p);
+  return numberFormat({ style: "percent", maximumFractionDigits: digits }).format(p);
 }
 
 /** A percentage given out of 100, whole: "%38" / "38%". */
 export function fmtPercent(p: number): string {
-  return new Intl.NumberFormat(locale(), { style: "percent", maximumFractionDigits: 0 }).format(Math.round(p) / 100);
+  return numberFormat({ style: "percent", maximumFractionDigits: 0 }).format(Math.round(p) / 100);
 }

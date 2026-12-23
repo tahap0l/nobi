@@ -6,8 +6,10 @@
 // The data is made up — neutral paths and project names, fit for screenshots.
 
 import { OwlEngine, type Activity, type OwlEmote, type OwlMood } from "./baykus/owl";
-import { Bridge, type KeptNote, type RiskAssessment, type RiskFinding } from "./core/bridge";
-import { applyMascotPalette, MASCOT_THEMES, type MascotTheme } from "./core/mascot-theme";
+import { Bridge, IslandBridge, type KeptNote, type RiskAssessment, type RiskFinding } from "./core/bridge";
+import { COMMANDS, type VoiceCommand } from "./core/listen";
+import { MASCOT_THEMES, type MascotTheme } from "./core/mascot-theme";
+import { dress, onTone, tone, TONES, type Tone, type ToneChoice } from "./ui/tone";
 import { lastWeek, weekId } from "./core/recap";
 import { State } from "./core/state";
 import { getLang, type Lang } from "./i18n/core";
@@ -38,6 +40,38 @@ function critical(): RiskAssessment {
       finding("exfil", "medium", "Dışarıya veri gönderiyor", "Sends data out", "nc "),
     ],
   };
+}
+
+/** What can be said in the page's language, as listen.rs would answer. */
+async function sayable(): Promise<Map<VoiceCommand, string>> {
+  const all = (await import("../ears/phrases.json")).default as Record<string, Record<VoiceCommand, string[]>>;
+  const said = all[getLang()] ?? all.en;
+  IslandBridge.listenPhrases = async () => COMMANDS.map((command) => ({ command, phrases: said[command] }));
+  words = new Map(COMMANDS.map((command) => [command, said[command][0]]));
+  return words;
+}
+let words = new Map<VoiceCommand, string>();
+
+/** Somebody says something: the microphone hears it for a moment, then `then` comes of it. */
+function sayIt(island: Island, then: string): void {
+  let i = 0;
+  const say = (command: VoiceCommand) => ({ command, label: words.get(command) ?? command });
+  const syllables = (at: number) => Math.max(0, Math.sin(at * 0.55)) * (0.55 + 0.45 * Math.sin(at * 1.9)) * (at % 23 < 17 ? 1 : 0.06);
+  const heard = () => {
+    island.listening.news({ state: "listening", level: syllables(i), held: true });
+    if (then === "listening" || ++i < 34) return void window.setTimeout(heard, 60);
+    island.listening.news({ state: "thinking" });
+    if (then === "thinking") return;
+    window.setTimeout(() => {
+      const { listening } = island;
+      if (then === "unsure") listening.news({ state: "unsure", offers: [say("stop"), say("pause"), say("resume")] });
+      else if (then === "unknown" || then === "nothing") listening.news({ state: then });
+      else if (then === "failed") listening.news({ state: "failed", why: "refused" });
+      else listening.news({ state: "heard", offer: say(then as VoiceCommand) });
+    }, 500);
+  };
+  if (then === "listening") while (i++ < 40) island.listening.news({ state: "listening", level: syllables(i), held: true });
+  else heard();
 }
 
 /** A folder deleted with everything in it: HIGH, and Nobi keeps the files. */
@@ -452,22 +486,49 @@ interface Pose {
 }
 
 /**
+ * A mascot as it stands now. The drawing is wider and taller than the mascot,
+ * so that nothing it spreads (a tail, wings, sparks) ends in a straight edge.
+ */
+function drawn(engine: OwlEngine, size: number, style: string): HTMLCanvasElement {
+  const dpr = window.devicePixelRatio || 1;
+  const width = Math.round(size * 1.8);
+  const height = Math.round(size * 1.7);
+  const canvas = h("canvas", {
+    width: Math.round(width * dpr),
+    height: Math.round(height * dpr),
+    style: `width:${width}px;height:${height}px;${style}`,
+  });
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    ctx.scale(dpr, dpr);
+    ctx.translate((width - size) / 2, 0);
+    engine.draw(ctx, size, height);
+  }
+  return canvas;
+}
+
+/** The desktop mascot below the island: it listens too. */
+function deskMascot(theme: MascotTheme) {
+  const engine = new OwlEngine(11);
+  engine.setSkin(theme);
+  engine.setMood("listening");
+  engine.loud = 0.8;
+  for (let i = 0; i < 150; i++) engine.update(1 / 60);
+  document.body.append(drawn(engine, 190, "position:fixed;right:-24px;bottom:-6px"));
+}
+
+/**
  * Rows of mascots for the README. A fixed seed and a fixed number of steps:
  * the pictures are the same on every run.
  */
 function lineup(columns: number, poses: readonly Pose[]) {
-  const dpr = window.devicePixelRatio || 1;
-  const column = Math.floor(700 / columns);
+  const column = Math.floor(740 / columns);
   const size = Math.round(column / 1.16);
-  // Drawn wider than its column and taller than its row, so that nothing a
-  // mascot spreads (a tail, wings, sparks) ends in a straight edge.
-  const width = Math.round(size * 1.8);
-  const height = Math.round(size * 1.7);
   const grid = h("div", {
     style:
       `position:fixed;inset:0;z-index:9999;display:grid;grid-template-columns:repeat(${columns},${column}px);` +
-      "justify-content:center;align-content:space-evenly;background:#0b0c11;" +
-      "font:600 12px/1.2 system-ui,sans-serif;color:rgba(242,242,244,.72)",
+      "justify-content:center;align-content:space-evenly;background:var(--panel);" +
+      "font:500 12.5px/1.2 var(--sans);color:var(--muted)",
   });
   for (const pose of poses) {
     const engine = new OwlEngine(11);
@@ -483,17 +544,7 @@ function lineup(columns: number, poses: readonly Pose[]) {
       engine.triggerEmote(pose.emote);
       steps(pose.after ?? 0.6);
     }
-    const canvas = h("canvas", {
-      width: Math.round(width * dpr),
-      height: Math.round(height * dpr),
-      style: `width:${width}px;height:${height}px;margin:${-Math.round(size * 0.36)}px ${(column - width) / 2}px 3px`,
-    });
-    const ctx = canvas.getContext("2d");
-    if (ctx) {
-      ctx.scale(dpr, dpr);
-      ctx.translate((width - size) / 2, 0);
-      engine.draw(ctx, size, height);
-    }
+    const canvas = drawn(engine, size, `margin:${-Math.round(size * 0.36)}px ${(column - Math.round(size * 1.8)) / 2}px ${-Math.round(size * 0.2)}px`);
     grid.append(h("div", { style: "display:grid;justify-items:center" }, canvas, pose.caption));
   }
   document.body.append(grid);
@@ -556,17 +607,20 @@ function reactionLineup() {
 
 /** One request in four of the languages, each in an island of its own (the README's picture of them). */
 function languageSheet() {
-  const sheet = h("div", {
-    style:
-      "position:fixed;inset:0;z-index:9999;display:grid;grid-template-columns:repeat(2,720px);justify-content:center;" +
-      "align-content:center;background:linear-gradient(180deg, #2b3140, #1b1f29)",
-  });
-  const cast: [Lang, MascotTheme][] = [["de", "fox"], ["ja", "vancat"], ["pt-BR", "octopus"], ["uk", "penguin"]];
-  for (const [lang, theme] of cast) {
-    const src = `/?demo=critical&still=1&bg=none&lang=${lang}&theme=${theme}`;
-    sheet.append(h("iframe", { src, style: "width:720px;height:365px;border:0" }));
+  const sheet = h("div", { style: "position:fixed;inset:0;z-index:9999;display:grid;grid-template-columns:repeat(2,760px)" });
+  const cast: [Lang, MascotTheme, Tone][] = [
+    ["de", "fox", "night"], ["ja", "vancat", "day"], ["pt-BR", "octopus", "day"], ["uk", "penguin", "night"],
+  ];
+  for (const [lang, theme, tone] of cast) {
+    const src = `/?demo=critical&still=1&lang=${lang}&theme=${theme}&tone=${tone}`;
+    sheet.append(h("iframe", { src, style: "width:760px;height:460px;border:0" }));
   }
   document.body.append(sheet);
+}
+
+/** The desktop behind the island: a plain one, by day and by night. */
+function desk(): string {
+  return tone() === "day" ? "linear-gradient(180deg, #c3d0e6, #e6ecf6)" : "linear-gradient(180deg, #2b3140, #1b1f29)";
 }
 
 /** A made-up cover for the media card demo (&media=art). */
@@ -580,9 +634,12 @@ export async function runDemo(island: Island, name: string) {
   await readRustTexts(getLang());
   const params = new URLSearchParams(location.search);
   // &bg=none: a transparent page, for the website's frame.
-  document.body.style.background = params.get("bg") === "none" ? "transparent" : "linear-gradient(180deg, #2b3140, #1b1f29)";
-  // A dark scheme like the framing page's, so the frame stays see-through.
-  if (params.get("bg") === "none") document.documentElement.style.colorScheme = "dark";
+  if (params.get("bg") === "none") {
+    document.body.style.background = "transparent";
+  } else {
+    onTone(() => (document.body.style.background = desk()));
+    document.body.style.background = desk();
+  }
   State.settings.hooksInstalled = name !== "empty";
   // &holdApprovals=0: the island of a platform that cannot vouch for a hold
   // (Linux) — HIGH and CRITICAL cards offer the hand-off, not Allow.
@@ -612,8 +669,11 @@ export async function runDemo(island: Island, name: string) {
   const theme = params.get("theme");
   if (theme && Object.prototype.hasOwnProperty.call(MASCOT_THEMES, theme)) {
     State.settings.mascotTheme = theme as MascotTheme;
-    applyMascotPalette(State.settings.mascotTheme);
   }
+  // &tone=day|night (or clock): otherwise the browser's own light or dark.
+  const tone = params.get("tone") as ToneChoice | null;
+  if (tone && TONES.includes(tone)) State.settings.tone = tone;
+  dress(State.settings);
   // Where the island sits: `&edge=bottom`, `&position=left|right`.
   if (params.get("edge") === "bottom") State.settings.edge = "bottom";
   const position = params.get("position");
@@ -794,6 +854,18 @@ export async function runDemo(island: Island, name: string) {
         // &lib=1 opens the prompt library too.
         if (params.get("lib")) document.querySelector<HTMLButtonElement>(".asst-lib-toggle")?.click();
       }, 250);
+      break;
+    }
+    case "listen": {
+      // A voice command. &at=listening|thinking|status|stop|unsure|unknown|failed, &card=1 over a card,
+      // &desk=1 with the desktop mascot.
+      State.settings.listen = true;
+      await sayable();
+      sessions(island);
+      if (params.has("card")) approval(island, "r1", "a", "Bash", medium(), pushRuleNote());
+      else island.setView("overview");
+      sayIt(island, params.get("at") ?? "listening");
+      if (params.has("desk")) deskMascot(State.settings.mascotTheme);
       break;
     }
     case "launch": {

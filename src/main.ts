@@ -1,7 +1,9 @@
 // Entry point: boot the bridge, wire the island, start the greeting.
 
+import "./tones.css";
 import "./style.css";
 import { Bridge, IS_TAURI, onEvent, type HookConnections } from "./core/bridge";
+import type { ListenNews } from "./core/listen";
 import { DEFAULT_DENY_REASONS } from "./core/settings-model";
 import { Sound } from "./core/sound";
 import { State, type Settings } from "./core/state";
@@ -97,6 +99,9 @@ async function main() {
 
   // Global shortcuts (registered in Rust).
   await onEvent<string>("hotkey", (action) => island.onHotkey(action));
+
+  // Voice commands: the microphone is open, and what was said (listen.rs).
+  await onEvent<ListenNews>("listen", (news) => island.listening.news(news));
 
   // The plan limits Claude Code last reported, until it reports again: a restart
   // of Nobi does not blank them for the hours they still hold.

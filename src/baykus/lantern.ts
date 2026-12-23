@@ -1,0 +1,63 @@
+// The lantern's light on a canvas: the beam the island and the settings have in
+// their style sheets, for what is drawn instead (the greeting, the weekly recap's
+// picture). It takes the page's own values, so it is the mascot's light, by day
+// and by night.
+
+import { linear, radial } from "./night";
+
+export interface Lantern {
+  /** The light, as "r, g, b". */
+  rgb: string;
+  /** How much of it is seen: less by day. */
+  beam: number;
+}
+
+/** A value of the page's (tones.css). */
+export const pageValue = (name: string): string => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+export const pageLantern = (): Lantern => ({ rgb: pageValue("--accent-rgb"), beam: Number(pageValue("--beam")) || 1 });
+
+interface Beam {
+  long: number;
+  /** How wide it is where it begins, and where it ends. */
+  near: number;
+  far: number;
+  /** What is left of it at its end. */
+  left?: number;
+}
+
+/**
+ * A beam on a canvas of its own, out of the middle of the left edge and soft at its
+ * sides. Every pixel is painted once: faint layers over one another would each be
+ * rounded, and show as bands of colour.
+ */
+export function beam({ rgb, beam: seen }: Lantern, { long, near, far, left = 0 }: Beam): HTMLCanvasElement {
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.ceil(long);
+  canvas.height = Math.ceil(far);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return canvas;
+  for (let x = 0; x < canvas.width; x++) {
+    const at = x / canvas.width;
+    const half = (near + (far - near) * at) / 2;
+    const bright = left + (1 - left) * (1 - at) ** 1.5;
+    const glow = (of: number) => `rgba(${rgb}, ${(0.68 * seen * bright * of).toFixed(4)})`;
+    const [none, some, most, all] = [glow(0), glow(0.22), glow(0.7), glow(1)];
+    ctx.fillStyle = linear(ctx, 0, far / 2 - half, 0, far / 2 + half, [
+      [0, none], [0.1, some], [0.22, most], [0.38, all], [0.62, all], [0.78, most], [0.9, some], [1, none],
+    ]);
+    ctx.fillRect(x, far / 2 - half, 1, 2 * half);
+  }
+  return canvas;
+}
+
+/** Where the light falls on the floor, `r` to either side of x. */
+export function pool(ctx: CanvasRenderingContext2D, light: Lantern, x: number, y: number, r: number, strength = 1): void {
+  const glow = (alpha: number) => `rgba(${light.rgb}, ${(alpha * light.beam * strength).toFixed(4)})`;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(1, 0.17);
+  ctx.fillStyle = radial(ctx, 0, 0, 0, r, [[0, glow(0.62)], [0.6, glow(0.3)], [1, glow(0)]]);
+  ctx.fillRect(-r, -r, 2 * r, 2 * r);
+  ctx.restore();
+}

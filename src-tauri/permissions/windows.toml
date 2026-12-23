@@ -16,16 +16,23 @@
 
 [[permission]]
 identifier = "island-commands"
-description = "The island: requests and their answers, the dashboard, its widgets, the assistant and new sessions. It changes only its own small preferences (do not disturb, the focus length, the assistant's target), never the safety settings, and its word to the mascot goes through buddy_tell."
+description = "The island: requests and their answers, the dashboard, its widgets, the assistant and new sessions. It changes only its own small preferences (do not disturb, the focus length, the assistant's target), never the safety settings, its word to the mascot goes through buddy_tell, and it opens the microphone only for a voice command."
 commands.allow = [
   "boot",
   "set_dnd",
   "set_focus_minutes",
   "island_paused",
   "buddy_tell",
+  "buddy_menu",
   "quiet_state",
   "notify",
   "custom_sounds",
+  "speech_voices",
+  "speech_say",
+  "listen_phrases",
+  "listen_start",
+  "listen_drop",
+  "buddy_do",
   "log_line",
   "set_collapsed",
   "set_island_rect",
@@ -73,13 +80,22 @@ commands.allow = [
 
 [[permission]]
 identifier = "settings-commands"
-description = "The settings window: preferences, hooks behind a reviewed diff, rules, history and Prompt Studio."
+description = "The settings window: preferences, hooks behind a reviewed diff, rules, what sessions may do unasked, history, Prompt Studio, and the model for voice commands."
 commands.allow = [
   "boot",
   "save_settings",
   "quiet_state",
   "notify",
   "custom_sounds",
+  "speech_voices",
+  "speech_say",
+  "listen_phrases",
+  "listen_standing",
+  "listen_fetch",
+  "listen_fetch_stop",
+  "listen_forget",
+  "listen_start",
+  "listen_drop",
   "hotkeys_status",
   "open_location",
   "undo_list",
@@ -93,6 +109,14 @@ commands.allow = [
   "close_settings_window",
   "settings_visible",
   "buddy_reset_position",
+  "buddy_away",
+  "buddy_do",
+  "try_mascot_size",
+  "watch_paused",
+  "watch_pause",
+  "show_island",
+  "session_grants",
+  "session_grant_take_back",
   "hooks_status",
   "hooks_preview",
   "hooks_apply",
@@ -128,11 +152,18 @@ commands.allow = [
 
 [[permission]]
 identifier = "buddy-commands"
-description = "The desktop mascot: its settings, its size, opening the island, saying it is listening, and asking for its shape to be read again."
+description = "The desktop mascot: its settings, its size, opening the island, saying it is listening, what it draws of its window (on Linux without a compositor), its menu, saying that it has gone out of sight or was let go of, a way to the edge or home, a stroll and its end, and where the mouse is from its face."
 commands.allow = [
   "boot",
   "buddy_resize_by",
   "buddy_open_island",
   "buddy_ready",
-  "buddy_redraw",
+  "buddy_shape",
+  "buddy_gone",
+  "buddy_menu",
+  "buddy_dropped",
+  "buddy_travel",
+  "buddy_stroll",
+  "buddy_halt",
+  "buddy_cursor",
 ]

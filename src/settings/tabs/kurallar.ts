@@ -5,19 +5,20 @@ import type { Evaluation } from "../../core/bridge";
 import { newRule, type ProjectPolicy, type RuleAction, type RuleMode, type UserRule } from "../../core/settings-model";
 import { getPlatform } from "../../i18n/core";
 import { h } from "../../ui/dom";
-import { api, errText, type RuleSuggestion } from "../api";
+import { api, errText, type RuleSuggestion, type SessionGrant } from "../api";
 import { cache, ceilingLabel, loadSuggestions } from "../data";
 import { t, tn, type MsgKey } from "../i18n";
 import { icon } from "../icons";
-import { devParam, refreshBadges, rerender, type Tab } from "../nav";
+import { devParam, refreshBadges, rerender, rerenderSoon, type Tab } from "../nav";
 import { FORCE_PUSH_PATTERN, PUBLISH_PATTERN, RM_RF_PATTERN } from "../rule-templates";
-import { flush, settings, update } from "../store";
+import { flush, same, settings, update } from "../store";
 import { buildInput, evaluationView } from "../tester";
 import {
   button,
   card,
   debounce,
   field,
+  fmtClock,
   fmtNum,
   iconButton,
   levelChip,
@@ -452,6 +453,56 @@ function suggestionsCard(): HTMLElement {
   return card(
     { title: t("sug.title"), icon: "sparkle", desc: t("sug.desc") },
     rows.length ? h("div", { class: "rule-list" }, ...rows) : h("p", { class: "sug-none", text: t("sug.none") }),
+  );
+}
+
+// ── What sessions may do unasked ──────────────────────────────────────────────
+
+let grants: SessionGrant[] = [];
+
+/** Read again when the tab opens, and when one was given or a session ended (`grants-changed`). */
+export async function loadGrants(): Promise<void> {
+  const was = grants;
+  grants = (await api.sessionGrants()) ?? [];
+  if (!same(was, grants)) rerenderSoon("kurallar");
+}
+
+/** "Don't ask again in this session", given on a card: what it covers, and the way back. */
+function grantsCard(): HTMLElement {
+  const rows = grants.map((g) =>
+    h(
+      "div",
+      { class: "sug-row" },
+      h(
+        "div",
+        { class: "sug-main" },
+        h(
+          "div",
+          { class: "grant-what" },
+          h("span", { class: "rule-tool", text: g.tool }),
+          h("code", { class: "mono sel", text: g.target, title: g.target }),
+        ),
+        h(
+          "span",
+          { class: "sug-why" },
+          [t("grants.at", { at: fmtClock(g.at) }), g.folder, g.unsandboxed ? t("grants.unsandboxed") : ""].filter(Boolean).join(" · "),
+        ),
+      ),
+      levelChip(g.level, true),
+      button(t("grants.back"), {
+        small: true,
+        icon: "undo",
+        fk: `grant:${g.id}`,
+        onClick: () =>
+          void api.sessionGrantTakeBack(g.id).then((left) => {
+            grants = left ?? grants.filter((x) => x.id !== g.id);
+            rerender("kurallar");
+          }),
+      }),
+    ));
+  return card(
+    { title: t("grants.title"), icon: "sessions", desc: t("grants.desc") },
+    rows.length ? h("div", { class: "rule-list" }, ...rows) : h("p", { class: "sug-none", text: t("grants.none") }),
   );
 }
 
@@ -1637,7 +1688,7 @@ function reasonsCard(): HTMLElement {
 function render(): HTMLElement {
   // First while there is something to decide, else below the rules there are.
   const first = cache.suggestions.length ? [suggestionsCard(), rulesCard()] : [rulesCard(), suggestionsCard()];
-  return h("div", { class: "tab-body" }, ...first, projectsCard(), reasonsCard());
+  return h("div", { class: "tab-body" }, ...first, grantsCard(), projectsCard(), reasonsCard());
 }
 
 let devDone = false;
@@ -1652,6 +1703,7 @@ export const kurallarTab: Tab = {
   onHide: commitPathDraft,
   onShow: () => {
     if (!recentFolders) void loadRecent();
+    void loadGrants();
     void loadSuggestions().then(() => {
       refreshBadges();
       rerender("kurallar");

@@ -37,6 +37,10 @@ export interface Hotkeys {
   assistant: string;
   /** Stop every agent that is working. */
   stop: string;
+  /** Send the desktop mascot away, or call it back. */
+  mascot: string;
+  /** Say a command: held or tapped. Taken only while `listen` is on. */
+  listen: string;
 }
 
 /** The days what a command deleted may be kept for (settings.rs UNDO_DAYS); 0 is not at all. */
@@ -46,11 +50,20 @@ export const UNDO_DAYS = [0, 1, 7, 30] as const;
 export const BRAKE = ["high", "critical", "off"] as const;
 export type Brake = (typeof BRAKE)[number];
 
+/** How far the desktop mascot may go on its own (stroll.rs ROAM). */
+export const BUDDY_ROAM = ["still", "near", "far"] as const;
+
+/** The pages of the island's dashboard, in its order (widgets.rs PAGES): any of them can be hidden. */
+export const ISLAND_PAGES = ["media", "agenda", "calendar", "weather", "system"] as const;
+export type IslandPage = (typeof ISLAND_PAGES)[number];
+
 export interface Settings {
   // General
   /** "auto" follows the system's language, as far as Nobi speaks it. */
   language: LangPref;
   mascotTheme: import("./mascot-theme").MascotTheme;
+  /** Light by day and dark by night: as the system says, by the clock, or always one of them (ui/tone.ts). */
+  tone: "system" | "clock" | "day" | "night";
   islandMedia: boolean;
   islandWeatherCity: string;
   /** The first-run welcome has been completed or skipped. */
@@ -71,6 +84,16 @@ export interface Settings {
   buddyPos: [number, number] | null;
   /** The desktop mascot's size, percent of the default (60–200). */
   buddySize: number;
+  /** How far it goes on its own: not at all, a few steps, or over the whole screen and back (stroll.rs). */
+  buddyRoam: (typeof BUDDY_ROAM)[number];
+  /** Always there, or only while something is needed of the user and when something ends (presence.rs). */
+  buddyWhen: "always" | "needed";
+  /** Sent away for now: 0 = no, -1 = until it is called, or the Unix second it comes back at. Kept by Rust. */
+  buddyAway: number;
+  /** The side of the screen it hides behind. Kept by Rust. */
+  buddyEdge: "" | "left" | "right";
+  /** The pages of the island's dashboard that are not shown (ISLAND_PAGES). */
+  islandHidden: string[];
   /** Where the assistant sends a prompt: "here" or an AI app. */
   assistantTarget: string;
   /** Open an AI app installed on this computer instead of its website. */
@@ -122,6 +145,16 @@ export interface Settings {
   soundEnabled: boolean;
   soundVolume: number;
   mutedSounds: string[];
+  /** The mascot says the news in its own voice; off, short tones play. */
+  mascotVoice: boolean;
+  /** The mascot also says it in words, with the computer's own speech engine. Off by default. */
+  speak: boolean;
+  /** The voice it speaks with, by the engine's name for it; "" = the first that speaks the language. */
+  speakVoice: string;
+  /** Commands can be said: with their shortcut, or the microphone on the island. Off by default. */
+  listen: boolean;
+  /** The language they are said in; "" = the one Nobi speaks. */
+  listenLang: string;
   toastEnabled: boolean;
   /** approval | finished | error | waiting */
   toastEvents: string[];
@@ -192,6 +225,7 @@ export const DEFAULT_DENY_REASONS: Record<"tr" | "en", string[]> = {
 export const DEFAULT_SETTINGS: Settings = {
   language: "auto",
   mascotTheme: "owl",
+  tone: "system",
   islandMedia: false,
   islandWeatherCity: "",
   onboarded: false,
@@ -206,6 +240,11 @@ export const DEFAULT_SETTINGS: Settings = {
   buddy: true,
   buddyPos: null,
   buddySize: 100,
+  buddyRoam: "near",
+  buddyWhen: "always",
+  buddyAway: 0,
+  buddyEdge: "",
+  islandHidden: [],
   assistantTarget: "chatgpt",
   assistantUseApps: true,
   focusMinutes: 25,
@@ -234,6 +273,11 @@ export const DEFAULT_SETTINGS: Settings = {
   soundEnabled: true,
   soundVolume: 0.35,
   mutedSounds: [],
+  mascotVoice: true,
+  speak: false,
+  speakVoice: "",
+  listen: false,
+  listenLang: "",
   toastEnabled: true,
   toastEvents: ["approval", "error", "waiting"],
   toastOnlyWhenHidden: true,
@@ -242,7 +286,7 @@ export const DEFAULT_SETTINGS: Settings = {
   quietFrom: "23:00",
   quietTo: "08:00",
   quietFullscreen: true,
-  hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "", assistant: "Ctrl+Alt+Space", stop: "" },
+  hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "", assistant: "Ctrl+Alt+Space", stop: "", mascot: "", listen: "Ctrl+Alt+V" },
   auditEnabled: true,
   auditMaxMb: 10,
   recapEnabled: true,

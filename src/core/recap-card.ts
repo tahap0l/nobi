@@ -32,6 +32,8 @@ export interface CardText {
   align: "left" | "center" | "right";
   /** The painter sets a longer text smaller, and cuts it with an ellipsis when that is not enough. */
   maxWidth: number;
+  /** In the letters headings and large numbers have. */
+  display: boolean;
 }
 
 export type CardOp = CardRect | CardText;
@@ -59,14 +61,14 @@ export interface CardModel {
   foot: string;
 }
 
-/** The moon, beside the week's total, for the painter. */
-export const CARD_MOON = { x: 772, y: 660, r: 236 };
-/** Where the mascot stands before it (its feet), and how wide its body is. */
-export const CARD_MASCOT = { x: 772, y: 872, size: 372 };
+/** Where the mascot stands beside the week's total (its feet), and how wide its body is. */
+export const CARD_MASCOT = { x: 772, y: 860, size: 384 };
 
 /** How many facts fit under the bars. */
 export const CARD_FACTS = 5;
 
+/** Headings and numbers. */
+const HEAVY = 600;
 const FOOT_Y = CARD_H - 80;
 const FOOT_SIZE = 30;
 /** From the footer's baseline up to the lower edge of the facts' panel. */
@@ -84,7 +86,7 @@ const text = (
   tone: CardTone,
   align: CardText["align"] = "left",
   maxWidth = CARD_W - 2 * MARGIN,
-): CardText => ({ kind: "text", x, y, text: value, size, weight, tone, align, maxWidth });
+): CardText => ({ kind: "text", x, y, text: value, size, weight, tone, align, maxWidth, display: weight === HEAVY });
 
 const rect = (x: number, y: number, w: number, h: number, r: number, tone: CardTone): CardRect => ({
   kind: "rect",
@@ -101,14 +103,14 @@ export function recapCard(model: CardModel): CardOp[] {
   const ops: CardOp[] = [];
   const inner = CARD_W - 2 * MARGIN;
 
-  ops.push(text(MARGIN, 172, "Nobi", 60, 700, "text"));
-  ops.push(text(MARGIN, 322, model.title, 94, 700, "text"));
+  ops.push(text(MARGIN, 172, "Nobi", 60, HEAVY, "text"));
+  ops.push(text(MARGIN, 322, model.title, 94, HEAVY, "text"));
   ops.push(text(MARGIN, 390, model.range, 42, 500, "muted"));
 
-  // The total stands beside the moon: smaller digits rather than a cut number.
+  // The total stands beside the mascot: smaller digits rather than a cut number.
   const total = String(count(model.total.n));
-  const room = CARD_MOON.x - CARD_MOON.r - 20 - MARGIN;
-  ops.push(text(MARGIN, 740, total, Math.min(230, Math.floor(room / (0.68 * total.length))), 700, "text", "left", room));
+  const room = CARD_MASCOT.x - 0.67 * CARD_MASCOT.size - MARGIN;
+  ops.push(text(MARGIN, 740, total, Math.min(230, Math.floor(room / (0.68 * total.length))), HEAVY, "text", "left", room));
   ops.push(text(MARGIN, 812, model.total.label, 46, 500, "muted", "left", room));
 
   const tiles = model.tiles.slice(0, 3);
@@ -118,7 +120,7 @@ export function recapCard(model: CardModel): CardOp[] {
     const x = MARGIN + i * (tileW + gap);
     ops.push(rect(x, 948, tileW, 176, 34, "panel"));
     const n = count(tile.n);
-    ops.push(text(x + 34, 1038, String(n), 76, 700, n && tile.tone ? tile.tone : "text", "left", tileW - 68));
+    ops.push(text(x + 34, 1038, String(n), 76, HEAVY, n && tile.tone ? tile.tone : "text", "left", tileW - 68));
     ops.push(text(x + 34, 1092, tile.label, 34, 500, "muted", "left", tileW - 68));
   });
 

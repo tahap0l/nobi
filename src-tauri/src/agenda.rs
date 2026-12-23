@@ -598,6 +598,7 @@ pub fn spawn_reminders(app: AppHandle) {
             // Linux: follow a time-zone change (for quiet hours, log stamps and
             // the rest too: the zone is process-wide).
             crate::sys::refresh_time_zone();
+            crate::presence::tick(&app);
             let now = minute();
             if now == reminders.last {
                 continue;

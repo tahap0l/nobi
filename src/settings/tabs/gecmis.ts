@@ -6,7 +6,7 @@
 
 import { revealedText } from "../../ui/reveal";
 import type { AuditFilter, AuditStats, RiskLevel } from "../../core/bridge";
-import { locale } from "../../i18n/core";
+import { dateFormat, locale } from "../../i18n/core";
 import { h } from "../../ui/dom";
 import { api, errText, type CsvSeparator, type HistoryEntry, type HistoryPage } from "../api";
 import { SERIES, dailyChart, dailyTable, legend, rankList, riskBar } from "../charts";
@@ -26,6 +26,8 @@ import {
   fmtDuration,
   fmtNum,
   fmtPct,
+  fmtClock,
+  fmtDay,
   fmtWhen,
   iconButton,
   inlineConfirm,
@@ -41,7 +43,7 @@ import {
   toggle,
 } from "../ui";
 
-const PAGE = 50;
+const PAGE = 25;
 
 type Range = "7" | "30" | "90" | "365";
 /** The widest range: as far back as the stats can count (audit.rs keeps 366 days). */
@@ -217,7 +219,7 @@ function msgView(m: Msg): HTMLElement {
 // ── Formatting ────────────────────────────────────────────────────────────────
 
 function fullWhen(ts: number): string {
-  return new Date(ts).toLocaleString(locale(), {
+  return dateFormat({
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -225,7 +227,7 @@ function fullWhen(ts: number): string {
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",
-  });
+  }).format(ts);
 }
 
 function decisionChip(d: string): HTMLElement {
@@ -684,7 +686,13 @@ function table(): HTMLElement {
     );
   }
   const tbody = h("tbody", {});
+  let day: string | null = null;
   page.entries.forEach((e: HistoryEntry, i) => {
+    // The day once, over its requests; each says only the time.
+    if (fmtDay(e.ts) !== day) {
+      day = fmtDay(e.ts);
+      tbody.append(h("tr", { class: "t-day" }, h("th", { colspan: "4", scope: "rowgroup", text: day })));
+    }
     const note = oversizeNote(e);
     const level = asLevel(e.level);
     const engine = engineOf(e);
@@ -697,8 +705,27 @@ function table(): HTMLElement {
     const tr = h(
       "tr",
       { tabindex: "0", "data-fk": `hrow:${e.id}` },
-      h("td", { class: "t-when", title: fullWhen(e.ts), text: fmtWhen(e.ts) }),
-      h("td", { class: "t-proj", title: e.cwd, text: e.project || "—" }),
+      // The target; for a request too large to read, Rust's note on why there is
+      // none. A message to Claude never shows here (see oversizeNote).
+      h(
+        "td",
+        { class: "t-target", title: full || undefined },
+        h(
+          "span",
+          { class: "t-line" },
+          e.target
+            ? revealed(h("span", { class: "mono" }), e.target)
+            : note
+              ? h("span", { class: "t-note", text: note })
+              : h("span", { class: "muted", text: "—" }),
+        ),
+        h(
+          "span",
+          { class: "t-line t-under" },
+          e.tool ? toolChip(e.tool) : null,
+          e.project ? h("span", { class: "t-proj", title: e.cwd, text: e.project }) : null,
+        ),
+      ),
       // A rule moved the level: an arrow says which way, the title from what.
       h(
         "td",
@@ -713,26 +740,13 @@ function table(): HTMLElement {
             })
           : null,
       ),
-      // Who decided rides with the decision: the target gets the room (and the
-      // columns stay the same below 920 px, where only the "by" part gives way).
       h(
         "td",
         { class: "t-dec", title: `${decisionLabel(e.decision)} · ${by}` },
-        decisionChip(e.decision),
-        h("span", { class: "t-by", text: by }),
+        h("span", { class: "t-line" }, decisionChip(e.decision)),
+        h("span", { class: "t-line t-under t-by", text: by }),
       ),
-      // The target; for a request too large to read, Rust's note on why there is
-      // none. A message to Claude never shows here (see oversizeNote).
-      h(
-        "td",
-        { class: "t-target", title: full || undefined },
-        e.tool ? toolChip(e.tool) : null,
-        e.target
-          ? revealed(h("span", { class: "mono" }), e.target)
-          : note
-            ? h("span", { class: "t-note", text: note })
-            : h("span", { class: "muted", text: "—" }),
-      ),
+      h("td", { class: "t-when", title: fullWhen(e.ts), text: fmtClock(e.ts) }),
     );
     tr.addEventListener("click", () => openDetail(i));
     tr.addEventListener("keydown", (ev) => {
@@ -760,11 +774,10 @@ function table(): HTMLElement {
           h(
             "tr",
             {},
-            h("th", { text: t("hist.col.time") }),
-            h("th", { text: t("hist.col.project") }),
+            h("th", { text: t("hist.col.what") }),
             h("th", { text: t("hist.col.risk") }),
-            h("th", { text: t("hist.col.decisionBy") }),
-            h("th", { text: t("hist.col.target") }),
+            h("th", { text: t("hist.col.decision") }),
+            h("th", { class: "t-when", text: t("hist.col.time") }),
           ),
         ),
         tbody,

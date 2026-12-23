@@ -1,9 +1,9 @@
 [workspace]
-members = ["src-tauri", "hook"]
+members = ["src-tauri", "hook", "ears"]
 resolver = "2"
 
 [workspace.package]
-version = "4.4.0"
+version = "4.5.0"
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/tahap0l/nobi"
@@ -16,3 +16,34 @@ lto = true
 codegen-units = 1
 panic = "abort"
 strip = true
+
+# Hearing a voice command is sums over sums: these are built to be quick, in a
+# release (where everything else is built to be small) and in a test build.
+[profile.release.package.nobi-ears]
+opt-level = 3
+[profile.release.package.rten]
+opt-level = 3
+[profile.release.package.rten-base]
+opt-level = 3
+[profile.release.package.rten-gemm]
+opt-level = 3
+[profile.release.package.rten-simd]
+opt-level = 3
+[profile.release.package.rten-tensor]
+opt-level = 3
+[profile.release.package.rten-vecmath]
+opt-level = 3
+[profile.dev.package.nobi-ears]
+opt-level = 3
+[profile.dev.package.rten]
+opt-level = 3
+[profile.dev.package.rten-base]
+opt-level = 3
+[profile.dev.package.rten-gemm]
+opt-level = 3
+[profile.dev.package.rten-simd]
+opt-level = 3
+[profile.dev.package.rten-tensor]
+opt-level = 3
+[profile.dev.package.rten-vecmath]
+opt-level = 3

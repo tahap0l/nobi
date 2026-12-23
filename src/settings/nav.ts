@@ -5,20 +5,31 @@ import type { AgentProvider } from "../core/bridge";
 import type { Lang } from "../i18n/core";
 import type { IconName } from "./icons";
 
-export type TabId = "genel" | "claude" | "chatgpt" | "ajanlar" | "prompts" | "guvenlik" | "kurallar" | "bildirimler" | "gecmis" | "hakkinda";
+export type TabId =
+  | "genel"
+  | "maskot"
+  | "ada"
+  | "sesli"
+  | "claude"
+  | "chatgpt"
+  | "ajanlar"
+  | "prompts"
+  | "guvenlik"
+  | "kurallar"
+  | "gecmis"
+  | "bildirimler"
+  | "kisayollar"
+  | "hakkinda";
 
-export const TAB_IDS: readonly TabId[] = [
-  "genel",
-  "claude",
-  "chatgpt",
-  "ajanlar",
-  "prompts",
-  "guvenlik",
-  "kurallar",
-  "bildirimler",
-  "gecmis",
-  "hakkinda",
+/** The side menu, top to bottom; a space between one group and the next. */
+export const TAB_GROUPS: readonly (readonly TabId[])[] = [
+  ["genel", "maskot", "ada", "sesli"],
+  ["claude", "chatgpt", "ajanlar", "prompts"],
+  ["guvenlik", "kurallar", "gecmis"],
+  ["bildirimler", "kisayollar", "hakkinda"],
 ];
+
+export const TAB_IDS: readonly TabId[] = TAB_GROUPS.flat();
 
 /** Not a tab: `settings-tab` / `?tab=` with this id opens the first-run wizard. */
 export const WIZARD_ID = "hosgeldin";
@@ -70,6 +81,22 @@ export function setNav(i: typeof impl) {
 /** Rebuild the visible tab (only if it is `only`), keeping scroll and focus. */
 export function rerender(only?: TabId) {
   if (!only || only === impl.current()) impl.rerender();
+}
+
+/** Tabs whose data came in: drawn together, a moment later. */
+const news = new Set<TabId>();
+/** What a tab asks for as it opens comes in a few milliseconds apart: one redraw for all of it. */
+const NEWS_MS = 40;
+
+/** `only` has something new to show, which nobody has just clicked for. */
+export function rerenderSoon(only: TabId) {
+  news.add(only);
+  if (news.size > 1) return;
+  window.setTimeout(() => {
+    const tabs = [...news];
+    news.clear();
+    if (tabs.includes(impl.current())) impl.rerender();
+  }, NEWS_MS);
 }
 
 export function go(tab: TabId) {

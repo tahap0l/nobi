@@ -1,0 +1,168 @@
+/* Day and night: what the island, the settings window and the welcome share.
+ *
+ * Nobi is a lantern. At night the page is dark and the mascot's light falls on
+ * what matters; by day the page is light and the same beam colours it. A tone is
+ * nothing but the values below: every rule elsewhere names one of them, so a
+ * colour written out in a rule is a colour that is wrong half of the time.
+ * `src/ui/tone.ts` sets data-tone; the mascot's own colours are worked out for
+ * both tones in `src/core/mascot-theme.ts`. */
+
+@import "@fontsource-variable/onest";
+@import "@fontsource-variable/geologica";
+@import "@fontsource-variable/jetbrains-mono";
+
+:root {
+  color-scheme: dark;
+
+  /* Letters. A script the first font lacks (Japanese, Korean, Chinese) is the system's. */
+  --sans: "Onest Variable", "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --display: "Geologica Variable", "Onest Variable", "Segoe UI Variable Display", -apple-system, system-ui, sans-serif;
+  --mono: "JetBrains Mono Variable", "Cascadia Mono", Consolas, ui-monospace, "SF Mono", Menlo, "DejaVu Sans Mono", monospace;
+
+  /* The ink hairlines and veils are drawn with, and what a shadow is made of. */
+  --ink: 255, 255, 255;
+  --shadow: 0, 0, 0;
+
+  --bg: #0a0a0a;
+  --page: #0e0d0c;
+  /* A card on the page. */
+  --sheet: rgba(255, 255, 255, 0.05);
+  --panel: #151312;
+  --sunk: rgba(255, 255, 255, 0.045);
+  --raised: rgba(255, 255, 255, 0.08);
+  --raised-hover: rgba(255, 255, 255, 0.13);
+  /* The chosen one of a few. */
+  --chosen: rgba(255, 255, 255, 0.17);
+  /* What lies over something else and must hide it: menus, sticky heads, tooltips. */
+  --over: #171617;
+
+  --line: rgba(255, 255, 255, 0.09);
+  --line-2: rgba(255, 255, 255, 0.16);
+
+  --text-rgb: 240, 238, 233;
+  --text: #f0eee9;
+  --strong: #ffffff;
+  --text-2: rgba(240, 238, 233, 0.84);
+  --muted: rgba(240, 238, 233, 0.68);
+  /* Secondary text (ages, times, hints): at least 4.8:1 on every surface. */
+  --faint: rgba(240, 238, 233, 0.6);
+
+  /* The one button that answers. */
+  --key: #f3efe7;
+  --key-hover: #ffffff;
+  --on-key: #14130f;
+
+  /* The lantern: Nobi's own warm light, or the chosen mascot's. --accent is for
+     words and lines, rgb(var(--accent-rgb)) is the light itself and what it
+     fills, --on-accent the words on that. */
+  --accent: #ffb454;
+  --accent-rgb: 255, 180, 84;
+  --on-accent: #140e07;
+
+  /* Levels and states: a filled spot, and words in that colour. */
+  --low: #3ed598;
+  --medium: #ffb03d;
+  --high: #ff8a4c;
+  --critical: #ff5b4d;
+  /* On the card MEDIUM leans yellow and HIGH red-orange, so the two cannot be
+     mistaken (HIGH needs a hold, MEDIUM does not). */
+  --risk-medium: #ffd25e;
+  --risk-high: #ff8445;
+  --blue: #6aaeff;
+  --violet: #b39bff;
+  --on-level: #0d0a08;
+
+  --red-ink: #ffa89e;
+  --orange-ink: #ffc39d;
+  --amber-ink: #ffdc93;
+  --green-ink: #93e9bf;
+  --blue-ink: #a6cdff;
+  --violet-ink: #cfc2ff;
+  /* The microphone is open: a colour nothing else has. */
+  --hear-ink: #8fe9e1;
+
+  /* What the levels' own tints are mixed from: rgba(var(--…-rgb), a). */
+  --low-rgb: 62, 213, 152;
+  --medium-rgb: 255, 176, 61;
+  --yellow-rgb: 255, 210, 94;
+  --high-rgb: 255, 132, 69;
+  --critical-rgb: 255, 91, 77;
+  --blue-rgb: 106, 174, 255;
+  --violet-rgb: 179, 155, 255;
+  --hear-rgb: 79, 214, 204;
+
+  /* How much of the beam is seen, and how dark a shadow the island throws. */
+  --beam: 1;
+  --drop: 0.5;
+}
+
+:root[data-tone="day"] {
+  color-scheme: light;
+
+  --ink: 17, 21, 36;
+  --shadow: 28, 40, 78;
+
+  --bg: #fbf9f9;
+  --page: #f2f0f0;
+  --sheet: #ffffff;
+  --panel: #efeded;
+  --sunk: rgba(17, 21, 36, 0.045);
+  --raised: rgba(17, 21, 36, 0.06);
+  --raised-hover: rgba(17, 21, 36, 0.11);
+  --chosen: #ffffff;
+  --over: #fffefc;
+
+  --line: rgba(17, 21, 36, 0.1);
+  --line-2: rgba(17, 21, 36, 0.18);
+
+  --text-rgb: 20, 24, 38;
+  --text: #141826;
+  --strong: #05070f;
+  --text-2: rgba(20, 24, 38, 0.86);
+  --muted: rgba(20, 24, 38, 0.7);
+  --faint: rgba(20, 24, 38, 0.65);
+
+  --key: #141826;
+  --key-hover: #000000;
+  --on-key: #ffffff;
+
+  --accent: #915200;
+  --accent-rgb: 255, 169, 58;
+  --on-accent: #140e05;
+
+  --low: #0f9d63;
+  --medium: #c77700;
+  --high: #d9560d;
+  --critical: #dd2e20;
+  --risk-medium: #b98900;
+  --risk-high: #dd5a10;
+  --blue: #1f6fe0;
+  --violet: #6c4bd8;
+  --on-level: #ffffff;
+
+  --red-ink: #a91c14;
+  --orange-ink: #a34108;
+  --amber-ink: #7d5400;
+  --green-ink: #0a6b43;
+  --blue-ink: #1656b8;
+  --violet-ink: #5836c0;
+  --hear-ink: #06625d;
+
+  --low-rgb: 15, 157, 99;
+  --medium-rgb: 226, 140, 10;
+  --yellow-rgb: 214, 162, 0;
+  --high-rgb: 226, 92, 18;
+  --critical-rgb: 224, 48, 34;
+  --blue-rgb: 38, 116, 230;
+  --violet-rgb: 112, 80, 224;
+  --hear-rgb: 8, 150, 142;
+
+  --beam: 0.62;
+  --drop: 0.24;
+}
+
+/* What a command says is shown letter by letter: a font that draws "!=" or "=>"
+   as one sign shows something else than what runs. */
+html {
+  font-variant-ligatures: no-common-ligatures no-contextual;
+}

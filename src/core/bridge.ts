@@ -8,6 +8,8 @@ import { defineMessages, type Lang } from "../i18n/core";
 import type { Settings, UserRule } from "./settings-model";
 import { asRecap } from "./recap";
 import type { CustomSounds } from "./sound";
+import type { Sayable } from "./listen";
+import type { SpeechVoice } from "./speech";
 
 export const IS_TAURI =
   typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -298,7 +300,7 @@ export interface AuditStats {
 }
 
 export interface HotkeyStatus {
-  action: "toggle" | "deny" | "allow" | "dnd" | "assistant";
+  action: "toggle" | "deny" | "allow" | "dnd" | "assistant" | "stop" | "mascot";
   accel: string;
   ok: boolean;
   error: string | null;
@@ -482,12 +484,23 @@ export const Bridge = {
    * send its mood and colour, so the mascot never emits an event itself.
    */
   buddyReady: () => call<void>("buddy_ready"),
-  /**
-   * The mascot played a pose of its own (a wave, a poke, nodding off, waking
-   * up): on Linux without a compositor its window's shape is read again, so the
-   * pose is not cut to what was drawn before. Answers nothing.
-   */
-  buddyRedraw: () => call<void>("buddy_redraw"),
+  /** Linux without a compositor: the parts of its window the mascot is drawn in, as `[x, y, width, height]` in physical pixels. */
+  buddyShape: (rects: number[][]) => call<void>("buddy_shape", { rects }),
+  /** The desktop mascot feels like moving: Rust picks where to, moves its window, and says what to draw meanwhile. Null: it stays. */
+  buddyStroll: () => call<{ side: number; ms: number; flies: boolean }>("buddy_stroll"),
+  /** A hand is on it, or something happened: the stroll is over. */
+  buddyHalt: () => call<void>("buddy_halt"),
+  /** Where the mouse is from its face, in its own widths (right and up are +). */
+  buddyCursor: () => call<[number, number]>("buddy_cursor"),
+  /** Its menu, at the pointer: a right click on the mascot, on the desktop or on the island. */
+  buddyMenu: () => call<void>("buddy_menu"),
+  /** It has drawn itself out of sight: its window may go (presence.rs). */
+  buddyGone: () => call<void>("buddy_gone"),
+  /** The user let go of it. Past a side of the screen it now hides behind that: `past` says how far it was, in its window's widths. */
+  buddyDropped: () => call<{ edge: "" | "left" | "right"; past: number }>("buddy_dropped"),
+  /** On its own to behind the nearer edge, or home; at once with `still`. Says what to draw on the way. */
+  buddyTravel: (place: "edge" | "home", still: boolean) =>
+    call<{ side: number; ms: number; flies: boolean }>("buddy_travel", { place, still }),
   // ── Assistant ─────────────────────────────────────────────────────────────
   /**
    * Opens an AI app with the prompt; `prefilled` says it went in the address,
@@ -507,6 +520,16 @@ export const Bridge = {
   /** Grows (positive) or shrinks the desktop mascot by `step` percent. */
   buddyResizeBy: (step: number) => call<void>("buddy_resize_by", { step }),
   buddyResetPosition: () => call<void>("buddy_reset_position"),
+  /** While a mascot's size slider is dragged: it shows the size at once; the settings follow when the slider rests. */
+  tryMascotSize: (place: "desktop" | "island", percent: number) => call<void>("try_mascot_size", { place, percent }),
+  /** Sends the desktop mascot away: for so many minutes, until the "morning", until it is "called"; or "back". */
+  buddyAway: (choice: "15" | "60" | "morning" | "called" | "back") => call<void>("buddy_away", { choice }),
+  /**
+   * Has the desktop mascot do what its menu offers: go behind the "edge" of the
+   * screen, come "home", take a "nap". And what it is told: "hide" (until it is
+   * called), "come", do a "trick".
+   */
+  buddyDo: (what: "edge" | "home" | "nap" | "hide" | "come" | "trick") => call<void>("buddy_do", { what }),
 
   /**
    * The player that is playing (or paused). Read only while the music card is
@@ -552,6 +575,11 @@ export const Bridge = {
    * read them too.
    */
   customSounds: (announce = false) => call<CustomSounds>("custom_sounds", { announce }),
+  /** The voices that speak a language where the web view has none of its own (Linux); empty elsewhere. */
+  speechVoices: (lang: string) => call<SpeechVoice[]>("speech_voices", { lang }),
+  /** Reads a sentence aloud there. Pitch and rate: 1 is the voice's own. */
+  speechSay: (text: string, lang: string, voice: string, pitch: number, rate: number, volume: number) =>
+    call<void>("speech_say", { text, lang, voice, pitch, rate, volume }),
 
   /** Shrink the window down to the invisible wake strip (hidden) or back to full. */
   setCollapsed: (collapsed: boolean) => call<void>("set_collapsed", { collapsed }),
@@ -714,6 +742,11 @@ export const Bridge = {
  * its own api (and mocks in the browser preview).
  */
 export const IslandBridge = {
+  /** Listens for a voice command (`listen` events), or, while it does, takes what was said as all of it. */
+  listenStart: () => call<void>("listen_start"),
+  /** Closes the microphone, and nothing is made of what it heard. */
+  listenDrop: () => call<void>("listen_drop"),
+  listenPhrases: () => call<Sayable[]>("listen_phrases"),
   /** Opens a file a session changed in the editor (or shows it in the file manager). */
   openChangedFile: (path: string) => invoke<boolean>("open_changed_file", { path }).catch(() => false),
   /**

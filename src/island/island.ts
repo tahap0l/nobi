@@ -3,7 +3,6 @@
 // island is hidden — a sleeping Nobi costs no CPU.
 
 import { HALF_RATE_MS, OwlEngine, prefersReducedMotion, type Activity, type OwlEmote, type OwlMood } from "../baykus/owl";
-import { applyMascotPalette } from "../core/mascot-theme";
 import { OwlGreeting } from "../baykus/greeting";
 import { safely } from "../baykus/safely";
 import { Spring, Tracked, clamp } from "../core/anim";
@@ -11,19 +10,23 @@ import { Bridge, IS_TAURI, IslandBridge, onEvent, type Anchor, type DecisionOpti
 import { lastWeek, recapDue, weekId } from "../core/recap";
 import { cardFileName, type CardModel } from "../core/recap-card";
 import { Sound } from "../core/sound";
+import { Speech } from "../core/speech";
 import { TICK_MS } from "../core/edit-ticker";
 import { State, handBackTo, isPlainLow, type FlashTone, type IslandMode, type IslandView, type Step } from "../core/state";
 import { Update } from "../core/update";
+import { getLang } from "../i18n/core";
 import { placed, t } from "../i18n/island";
 import { h, watchScale } from "../ui/dom";
 import { paintRecap, pngBase64 } from "../ui/recap-image";
+import { dress } from "../ui/tone";
 import { canStopNow } from "../ui/tell";
+import { Listening } from "./listening";
 import { buildCompact, buildViews, canStop, drawMinis, type ViewActions, type ViewHost } from "../ui/views";
 import { IslandStateMachine } from "./fsm";
 import { expectResult, unexpectResult } from "./hooks";
 import {
-  COMPACT_CORNER, COMPACT_H, EXPANDED_CORNER, EXPANDED_W, GREETING_H, HIDDEN_W, HIT_MARGIN,
-  OWL_OVERHANG, PANEL_H, PANEL_W, islandSize, owlPlacement, setMascotScale,
+  COMPACT_CORNER, COMPACT_H, EXPANDED_CORNER, EXPANDED_W, GREETING_H, HEADER_H, HIDDEN_W, HIT_MARGIN,
+  OWL_OVERHANG, PANEL_H, PANEL_W, VIEW_MIDDLE, islandSize, owlPlacement, setMascotScale,
 } from "./layout";
 
 const modeOrder = (m: IslandMode) => (m === "hidden" ? 0 : m === "compact" ? 1 : 2);
@@ -40,8 +43,15 @@ const AFTER_GREETING_MS = 5_000;
  * itself (the window stops being focusable), not the user going elsewhere.
  */
 const RELEASE_BLUR_MS = 400;
+/** Opened to show its mascot's size, the island folds again this long after the last change. */
+const SIZE_SHOWN_MS = 2_600;
+/** How long the mascot minds nothing else while it shows off: the longest trick, and a breath. */
+const PLAY_MS = 6_200;
 /** Answered requests whose timeline line can still be corrected. */
 const ANSWERED_KEPT = 40;
+
+/** The mascot goes on writing along for this long after the user's last letter. */
+const WRITES_ALONG_MS = 1700;
 
 /** The mascot's position and size springs (Spring's defaults). */
 const OWL_RESPONSE = 0.5;
@@ -58,7 +68,6 @@ export class Island {
   private owlCanvas!: HTMLCanvasElement;
   /** Where the mascot stands: the light round it, the floor, and what it is up to. */
   private stage!: HTMLElement;
-  private stageLight!: HTMLElement;
   private stageCaption!: HTMLElement;
   private greetingCanvas!: HTMLCanvasElement;
   private wakeStrip!: HTMLElement;
@@ -113,6 +122,8 @@ export class Island {
   private keyboardOffAt = -Infinity;
   /** A text field on a card (the agenda) has the keyboard. */
   private typing = false;
+  /** Ends the mascot's writing along, a moment after the user's last letter. */
+  private along: number | null = null;
   /** The field that asked for the keyboard, focused again once the window has it. */
   private typingField: HTMLElement | null = null;
   /**
@@ -141,6 +152,12 @@ export class Island {
   private quietAt = -Infinity;
   /** A dead view (an answered card, a gone session) is being replaced. */
   private settleQueued = false;
+  /** Opened to show its mascot's size: until this timer folds it again. */
+  private sizeTimer: number | null = null;
+  /** Voice commands. */
+  readonly listening = new Listening(this);
+  /** The mascot shows off, whatever is going on: until this timer. */
+  private playTimer: number | null = null;
 
   constructor(root: HTMLElement) {
     this.root = root;
@@ -184,6 +201,7 @@ export class Island {
         if (!State.isQuiet) this.flash(t("upd.found", { v }), "info");
       });
     });
+    void onEvent<number>("mascot-size", (percent) => this.trySize(percent));
     // The desktop mascot asks where things stand when it (re)loads.
     void onEvent<null>("buddy-ready", () => {
       void Bridge.toBuddy("buddy-mood", this.lastMood || State.mood);
@@ -271,10 +289,9 @@ export class Island {
         if (s) s.circle = null;
         State.notify();
       },
-      openSettings: (tab) => {
-        this.yieldToSettings();
-        void Bridge.openSettingsWindow(tab);
-      },
+      openSettings: (tab) => this.openSettings(tab),
+      listen: () => this.listening.ask(),
+      dropListening: () => this.listening.drop(),
       collapse: () => this.collapse(),
       foldApproval: () => this.foldApproval(),
       togglePause: () => this.togglePause(),
@@ -295,9 +312,15 @@ export class Island {
     this.views = views;
 
     this.wakeStrip = h("div", { id: "wake-strip" });
-    this.stageLight = h("div", { class: "stage-light" });
     this.stageCaption = h("div", { class: "stage-caption", "aria-hidden": "true" });
-    this.stage = h("div", { id: "owl-stage" }, this.stageLight, h("div", { class: "stage-floor" }), this.stageCaption);
+    this.stage = h(
+      "div",
+      { id: "owl-stage" },
+      h("div", { class: "stage-beam" }),
+      h("div", { class: "stage-halo" }),
+      h("div", { class: "stage-floor" }),
+      this.stageCaption,
+    );
     this.owlCanvas = h("canvas", { id: "owl-canvas" });
     this.greetingCanvas = h("canvas", { id: "greeting-canvas" });
     this.compact = buildCompact();
@@ -313,7 +336,7 @@ export class Island {
     this.islandEl = h(
       "div",
       { id: "island" },
-      h("div", { id: "island-clip" }, this.stage, this.greetingCanvas, this.contentEl, this.compact.el),
+      h("div", { id: "island-clip" }, h("div", { id: "stage-box" }, this.stage), this.greetingCanvas, this.contentEl, this.compact.el),
       this.owlCanvas,
     );
 
@@ -369,7 +392,7 @@ export class Island {
         case "selam":
           this.expand("greeting");
           this.greeting.start();
-          Sound.play("hoot");
+          Sound.play("hoot", "done");
           break;
       }
       State.notify();
@@ -523,6 +546,8 @@ export class Island {
   }
 
   collapse() {
+    // Closed while it listens: never mind, then.
+    if (State.hearing) this.listening.drop();
     // A waiting request keeps the island open; closing would hide the card while
     // Claude Code waits on it. Hand it to the terminal instead if that is meant.
     if (State.approvals.length) return;
@@ -558,10 +583,34 @@ export class Island {
     this.fsm.reveal();
   }
 
+  openSettings(tab?: string) {
+    this.yieldToSettings();
+    void Bridge.openSettingsWindow(tab);
+  }
+
   /** Another Nobi window needs the top of the screen; a waiting card stays. */
   yieldToSettings() {
     if (State.approvals.length || State.mode !== "expanded") return;
     this.collapse();
+  }
+
+  /**
+   * The size slider in Settings is being dragged: the mascot shows the size at
+   * once. A folded island opens for it, and folds again a moment after the last
+   * change unless the mouse has come over.
+   */
+  trySize(percent: number) {
+    State.settings.islandMascotSize = percent;
+    this.dirty = true;
+    this.ensureRunning();
+    const folded = this.fsm.state === "petit" || this.fsm.state === "hidden";
+    if (this.sizeTimer != null) window.clearTimeout(this.sizeTimer);
+    else if (!folded || State.paused || State.approvals.length) return;
+    else this.setView("overview");
+    this.sizeTimer = window.setTimeout(() => {
+      this.sizeTimer = null;
+      if (!this.wasInIsland && State.view === "overview") this.collapse();
+    }, SIZE_SHOWN_MS);
   }
 
   /**
@@ -570,6 +619,8 @@ export class Island {
    * is waiting — unless the user asked for it (`explicit`: a shortcut).
    */
   showApprovals(explicit = false) {
+    // What a voice command came to makes way; one being said goes on, and the card's header says so.
+    if (State.hearing?.phase === "done") this.listening.forget();
     this.fsm.pinned = true;
     // The assistant comes back after the card only if it was in use when the
     // card came: it had the keyboard and the island the focus. If the user had
@@ -751,8 +802,8 @@ export class Island {
     });
   }
 
-  /** Stops a session's agent, or with null every one that works. */
-  stop(id: string | null) {
+  /** Stops a session's agent, or with null every one that works. `told`: who asked says so. */
+  stop(id: string | null, told = false) {
     void IslandBridge.sessionStop(id).then((stopping) => {
       const names: string[] = [];
       for (const { session, unread } of stopping ?? []) {
@@ -768,9 +819,56 @@ export class Island {
       if (stopping?.length) Sound.play("deny");
       else this.flash(t(id ? "stop.cannot" : "stop.none"), "warn");
       // From the tray or a shortcut nothing else would say so.
-      if (!id && names.length) this.flash(t("fl.stopping", { names: names.join(", ") }), "info");
+      if (!id && !told && names.length) this.flash(t("fl.stopping", { names: names.join(", ") }), "info");
       State.notify();
     });
+  }
+
+  // ── For voice commands (listening.ts) ───────────────────────────────────────
+
+  /** The island stays open while it listens and says what came of it. */
+  awaits(on: boolean) {
+    this.fsm.pinned = on || this.keyboardOn || State.approvals.length > 0;
+    if (!this.fsm.pinned && this.fsm.state === "home" && !this.wasInIsland) this.fsm.mouseLeft();
+  }
+
+  /** The pointer is on the island. */
+  get isUnderPointer(): boolean {
+    return this.wasInIsland;
+  }
+
+  /** The mascot does the trick only its kind does. For how long it minds nothing else, in milliseconds. */
+  trick(): number {
+    if (this.playTimer != null) window.clearTimeout(this.playTimer);
+    this.playTimer = window.setTimeout(() => {
+      this.playTimer = null;
+      this.dirty = true;
+      this.ensureRunning();
+    }, PLAY_MS);
+    this.lastMood = "idle";
+    this.owl.setMood("idle");
+    this.owl.play("own");
+    this.dirty = true;
+    this.ensureRunning();
+    return PLAY_MS;
+  }
+
+  /** A session's message box, with the keyboard in it; where the system can take dictation, it does. */
+  writeTo(id: string) {
+    this.showSession(id);
+    window.setTimeout(() => {
+      const box = State.view === "session" ? this.views.get("session")?.el.querySelector<HTMLElement>(".tell-box") : null;
+      if (!box?.offsetParent) return;
+      this.typing = true;
+      this.typingField = box;
+      this.fsm.pinned = true;
+      this.syncKeyboard();
+      window.setTimeout(() => {
+        box.focus();
+        // On Linux there is none: the box is there to type in.
+        Bridge.assistantDictate().catch(() => {});
+      }, 60);
+    }, 80);
   }
 
   /** A text that gives agents orders is fine, as the user says: for every session that read it. */
@@ -887,7 +985,7 @@ export class Island {
    */
   private async saveRecap(model: CardModel, week: string) {
     const name = cardFileName(week);
-    const canvas = name ? paintRecap(model, State.settings.mascotTheme) : null;
+    const canvas = name ? await paintRecap(model, State.settings.mascotTheme) : null;
     const png = canvas ? pngBase64(canvas) : null;
     if (!name || !png) {
       this.flash(t("recap.saveFailed"), "error");
@@ -1155,6 +1253,8 @@ export class Island {
   private finishApproval(requestId: string, note: string, sent?: { counted: Counted }, answeredHere = false) {
     const a = State.approvals.find((x) => x.requestId === requestId);
     State.removeApproval(requestId);
+    // "Needs your approval" is no news any more.
+    Speech.hush();
     if (State.cardWarning?.requestId === requestId) State.cardWarning = null;
     const s = a && State.session(a.sessionId);
     if (s) {
@@ -1315,6 +1415,7 @@ export class Island {
     if (quiet === State.quiet) return;
     State.quiet = quiet;
     Sound.quiet = State.isQuiet;
+    Speech.setQuiet(State.isQuiet);
     State.notify();
   }
 
@@ -1404,8 +1505,13 @@ export class Island {
     this.islandEl.addEventListener("mousedown", (e) => {
       Sound.resume();
       this.noteActivity();
-      // Only the main button opens the pill or pokes the mascot: a right-click
-      // or a middle-click on the pill does nothing.
+      // A right click on the mascot, or anywhere on the pill, brings up the
+      // mascot's menu: the way back for one that was sent off the desktop.
+      if (e.button === 2 && (State.mode !== "expanded" || this.isOwlHit(e.clientX, e.clientY))) {
+        void Bridge.buddyMenu();
+        return;
+      }
+      // Only the main button opens the pill or pokes the mascot.
       if (e.button !== 0) return;
       if (State.mode !== "expanded") {
         this.fsm.click();
@@ -1418,6 +1524,8 @@ export class Island {
     });
     // Typing on the island is being around too.
     this.islandEl.addEventListener("keydown", () => this.noteActivity());
+    // Somebody writes in one of the island's own boxes: the mascot writes along.
+    this.islandEl.addEventListener("input", () => this.writeAlong());
 
     if (!IS_TAURI) {
       window.addEventListener("mousemove", (e) => this.onCursor(e.clientX, e.clientY));
@@ -1542,7 +1650,7 @@ export class Island {
       if (State.mode === "expanded") this.views.get(State.view)?.tick?.(nowMs);
       if (State.mode === "compact") this.compact.sync();
       // A deadline passed with no event (a finish fading, calm turning into sleep).
-      const mood = this.moodOverride ?? State.mood;
+      const mood = this.moodNow;
       if (mood !== this.lastMood || this.doing(mood) !== this.lastDoing) this.dirty = true;
       this.owl.setMusic(State.mode === "expanded" && State.view === "overview" && State.music);
     }
@@ -1585,7 +1693,31 @@ export class Island {
 
   /** What the mascot has in its hands: a session's tool, or what a demo asks for. */
   private doing(mood: OwlMood): Activity | null {
-    return mood === "working" ? this.activityOverride ?? State.activity : null;
+    if (mood !== "working") return null;
+    return this.activityOverride ?? (this.along != null ? "write" : State.activity);
+  }
+
+  /** The user writes in a box of the island's: for as long as the letters come, the mascot types with them. */
+  private writeAlong() {
+    if (this.along != null) window.clearTimeout(this.along);
+    this.along = window.setTimeout(() => {
+      this.along = null;
+      this.dirty = true;
+      this.ensureRunning();
+    }, WRITES_ALONG_MS);
+    this.dirty = true;
+    this.ensureRunning();
+  }
+
+  /** The mood to show: the island's, unless it is calm and the user is writing. */
+  private get moodNow(): OwlMood {
+    if (this.playTimer != null) return "idle";
+    const hears = State.hearing?.phase;
+    if (hears === "listening" || hears === "thinking") return hears;
+    if (this.moodOverride) return this.moodOverride;
+    const mood = State.mood;
+    const calm = mood === "idle" || mood === "sleeping" || mood === "finished" || mood === "thinking" || mood === "working";
+    return this.along != null && calm ? "working" : mood;
   }
 
   /** Wakes the loop when the mood can change with nothing happening. */
@@ -1632,6 +1764,8 @@ export class Island {
     const rect = this.islandRect();
     this.owl.lookX = Math.tanh((State.mouse.x - (rect.x + this.owlX.value)) / 260);
     this.owl.lookY = -Math.tanh((State.mouse.y - (rect.y + this.owlY.value)) / 200);
+    const levels = State.hearing?.levels ?? [];
+    this.owl.loud = levels[levels.length - 1] ?? 0;
     this.owl.update(dt);
     this.owl.setSkin(State.settings.mascotTheme);
     safely(this.owlCanvas, () => {
@@ -1655,34 +1789,57 @@ export class Island {
     if (c.clipPath !== clip) c.clipPath = clip;
   }
 
-  /** Lights the mascot's place in the colour of what is going on, and follows it there. */
+  /** Lights the mascot's place in the colour of what is going on, and what the view shows with it. */
   private updateStage(on: boolean) {
     // It follows the mascot even while fading out, so closing shrinks it into the
     // pill instead of leaving it floating where the open island used to be.
-    const mood = this.moodOverride ?? State.mood;
+    const mood = this.moodNow;
     const calm = mood === "idle" || mood === "sleeping";
     const light = !on ? "off" : calm ? "calm" : "on";
+    const lamp = this.lamp(mood);
+    // The pill's own glow: only while something is going on.
+    const pill = calm ? "" : lamp;
+    if (this.compact.el.dataset.lamp !== pill) this.compact.el.dataset.lamp = pill;
     const at = `translate(${this.owlX.value.toFixed(1)}px, ${this.owlY.value.toFixed(1)}px)`;
-    const place = `${at}|${this.owlSize.value.toFixed(1)}|${light}|${mood}`;
+    // Aimed at the middle of what the view shows, right of the mascot.
+    const down = HEADER_H + (this.height.value - HEADER_H) / 2 - this.owlY.value;
+    const aim = `${Math.round(90 + (Math.atan2(down, VIEW_MIDDLE - this.owlX.value) * 180) / Math.PI)}deg`;
+    const place = `${at}|${this.owlSize.value.toFixed(1)}|${light}|${lamp}|${aim}`;
     if (place === this.place) return;
     this.place = place;
     this.stage.style.transform = at;
     this.stage.style.setProperty("--size", `${this.owlSize.value.toFixed(1)}px`);
     this.stage.dataset.light = light;
     if (!on) return;
-    this.stageLight.style.backgroundColor =
-      mood === "danger" || mood === "error" ? "#F4505E"
-      : mood === "approval" || mood === "question" ? "#F5A524"
-      : mood === "working" ? "#3B9EFF"
-      : mood === "thinking" ? "#A78BFA"
-      : mood === "finished" ? "#34D399"
-      : "#FFFFFF";
+    this.stage.dataset.lamp = lamp;
+    this.stage.style.setProperty("--aim", aim);
+  }
+
+  /** The colour of the lantern: the open card's own level, or what the mascot is up to. */
+  private lamp(mood: OwlMood): string {
+    const card = State.view === "approval" ? State.approvals[0] : undefined;
+    if (card?.kind === "permission") return card.risk.level;
+    switch (mood) {
+      case "danger":
+      case "error":
+        return "critical";
+      case "working":
+        return "work";
+      case "thinking":
+        return "think";
+      case "listening":
+        return "hear";
+      case "finished":
+        return "low";
+      default:
+        return "warm";
+    }
   }
 
   /** A word under the mascot on what it is up to; the cards say it themselves. */
   private caption(mood: OwlMood): string {
     if (State.view !== "overview" && State.view !== "session") return "";
-    if (mood === "working") return t(`cap.${this.lastDoing ?? "work"}`);
+    if (mood === "working") return t(this.along != null && !this.activityOverride ? "cap.along" : `cap.${this.lastDoing ?? "work"}`);
     if (mood === "idle" && State.view === "overview" && State.music) return t("cap.music");
     return t(`cap.${mood}`);
   }
@@ -1710,7 +1867,7 @@ export class Island {
     this.compact.sync();
     if (State.mode !== "hidden") drawMinis(performance.now() / 1000);
 
-    const mood = this.moodOverride ?? State.mood;
+    const mood = this.moodNow;
     if (mood !== this.lastMood) {
       this.lastMood = mood;
       this.owl.setMood(mood);
@@ -1781,11 +1938,14 @@ export class Island {
 
   /** Applies settings from Rust (boot, or the settings window). */
   applySettings() {
-    applyMascotPalette(State.settings.mascotTheme);
+    dress(State.settings);
     Sound.setEnabled(State.settings.soundEnabled);
     Sound.setVolume(State.settings.soundVolume);
     Sound.setMuted(State.settings.mutedSounds);
+    Sound.setVoice(State.settings.mascotVoice ? State.settings.mascotTheme : null);
     Sound.quiet = State.isQuiet;
+    Speech.apply(State.settings, getLang());
+    Speech.setQuiet(State.isQuiet);
     this.fsm.homeToPetitDelay = State.settings.autoCloseInterval;
     this.wakeStrip.dataset.position = State.settings.position;
     this.wakeStrip.dataset.edge = State.settings.edge;

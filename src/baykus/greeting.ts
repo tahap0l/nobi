@@ -1,23 +1,29 @@
-// Launch greeting on a 640 × 150 transparent canvas: the owl swoops in, lands
+// Launch greeting, on a canvas as large as the island is then: the owl swoops in, lands
 // with a squash, looks left and right, hops aside to make room for
-// "Nöbetteyim!", waves a wing and hoots. After the main beat it keeps an idle
-// pose until interrupted. With the system's "reduce motion" setting it fades in
-// where it would have landed and the caption fades in beside it.
+// "Nöbetteyim!", lights its lantern, waves a wing and hoots. After the main beat
+// it keeps an idle pose until interrupted. With the system's "reduce motion"
+// setting it fades in where it would have landed, and the light and the caption
+// fade in beside it.
 
 import { Ease, clamp, lerp, seg } from "../core/anim";
 import { State } from "../core/state";
+import { EXPANDED_W, GREETING_H } from "../island/layout";
+import { beam, pageLantern, pageValue, pool, type Lantern } from "./lantern";
 import { OwlEngine } from "./owl";
 import { t } from "../i18n/island";
 
-const CW = 640;
-const CH = 150;
-const OWL = 70; // owl body size, px
-const OVER = 40; // owl canvas overhang, px
-const GAP = 12; // owl ↔ text gap, px
+const CW = EXPANDED_W;
+const CH = GREETING_H;
+const OWL = 80; // owl body size, px
+const OVER = 46; // owl canvas overhang, px
+const GAP = 20; // owl ↔ text gap, px
 const GROUND_Y = CH / 2 + 5; // owl centre once perched
+/** The lantern's beam: over the words and out before the island ends. */
+const BEAM = 420;
+const BEAM_H = 230;
 /** "Nöbetteyim!" / "On watch!" — read at draw time so it follows the language. */
 const text = () => t("greet.text");
-const FONT = '600 15px system-ui, -apple-system, "Segoe UI", sans-serif';
+const FONT = '600 25px "Geologica Variable", system-ui, -apple-system, "Segoe UI", sans-serif';
 
 // Timeline (seconds).
 const T_LAND = 0.62;
@@ -26,10 +32,18 @@ const T_LOOK_R = 1.28;
 const T_LOOK_C = 1.64;
 const T_HOP0 = 1.72;
 const T_HOP1 = 2.06;
+const T_LIGHT = 1.9;
 const T_TEXT = 1.95;
 const T_WAVE = 2.12;
 const T_HOOT = 2.6;
 const T_DONE = 3.2;
+
+/** How bright the lantern is, so many seconds after it was lit. */
+function lit(s: number): number {
+  if (s < 0.09) return 0.55 * Math.max(0, s / 0.09);
+  if (s < 0.17) return 0.55 - 0.4 * seg(s, 0.09, 0.17);
+  return 0.15 + 0.85 * Ease.out(seg(s, 0.17, 0.6));
+}
 
 export class OwlGreeting {
   /** Fires once when the main beat ends. */
@@ -47,9 +61,18 @@ export class OwlGreeting {
   private done = false;
   private lastHover = -1e9;
   private layer: HTMLCanvasElement | null = null;
+  /** The page's own light and ink, as they are when it begins. */
+  private lantern: Lantern = { rgb: "", beam: 1 };
+  private beam: HTMLCanvasElement | null = null;
+  private ink = "";
 
   start(): void {
     this.textW = -1;
+    // Measured again once the letters are there: a canvas asks for none.
+    void document.fonts.load(FONT, text()).then(() => (this.textW = -1), () => {});
+    this.lantern = pageLantern();
+    this.beam = null;
+    this.ink = pageValue("--strong");
     const now = performance.now();
     this.owl = new OwlEngine();
     this.owl.overhang = OVER;
@@ -168,7 +191,7 @@ export class OwlGreeting {
     // Landing dust.
     const dq = (t - T_LAND) / 0.45;
     if (dq > 0 && dq < 1 && !still) {
-      ctx.fillStyle = "#FFFFFF";
+      ctx.fillStyle = this.ink;
       ctx.globalAlpha = 0.28 * (1 - dq);
       const fy = GROUND_Y + OWL * 0.48;
       for (let side = -1; side <= 1; side += 2) {
@@ -180,6 +203,18 @@ export class OwlGreeting {
         }
       }
       ctx.globalAlpha = 1;
+    }
+
+    // The lantern: it catches at the second try, and falls on the words.
+    const on = still ? fade : lit(t - T_LIGHT);
+    if (on > 0) {
+      const floor = GROUND_Y + OWL * 0.47;
+      const scale = ctx.getTransform().a || 1;
+      this.beam ??= beam(this.lantern, { long: BEAM * scale, near: 34 * scale, far: BEAM_H * scale });
+      ctx.globalAlpha = on;
+      ctx.drawImage(this.beam, x + OWL * 0.2, GROUND_Y - 4 - BEAM_H / 2, BEAM, BEAM_H);
+      ctx.globalAlpha = 1;
+      pool(ctx, this.lantern, x, floor, OWL * 0.8, on);
     }
 
     ctx.save();
@@ -196,7 +231,7 @@ export class OwlGreeting {
     if (ta > 0) {
       ctx.save();
       ctx.globalAlpha = ta;
-      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      ctx.fillStyle = this.ink;
       ctx.textBaseline = "middle";
       ctx.textAlign = "left";
       ctx.font = FONT;

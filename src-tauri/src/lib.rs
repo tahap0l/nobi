@@ -11,6 +11,7 @@ mod assistant;
 mod audit;
 mod brake;
 mod buddy;
+mod busy;
 #[cfg(test)]
 mod contract;
 mod focus;
@@ -20,18 +21,23 @@ mod i18n;
 mod inputguard;
 mod island;
 mod jump;
+mod keeper;
+mod later;
 mod launch;
+mod listen;
 mod log;
 #[cfg(target_os = "macos")]
 mod mac_fullscreen;
 #[cfg(target_os = "macos")]
 mod mac_panel;
+mod mascot_menu;
 mod mcp;
 mod migrate;
 mod noted;
 mod packages;
 mod phone;
 mod pipe;
+mod presence;
 mod prompts;
 mod quiet;
 mod redact;
@@ -39,6 +45,9 @@ mod risk;
 mod rules;
 mod settings;
 mod sounds;
+mod speech;
+mod stand;
+mod stroll;
 mod suggest;
 mod sys;
 mod tell;
@@ -59,7 +68,7 @@ use std::io::Write;
 use std::os::windows::process::CommandExt;
 use std::process::{Command, Stdio};
 use std::sync::atomic::Ordering;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime};
 
 use serde::Serialize;
@@ -207,7 +216,7 @@ fn hooks_lost(status: &hooks::HookStatus, recorded: bool) -> bool {
     recorded && !status.installed && status.read_error.is_none()
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn boot(app: AppHandle, shared: State<Shared>, agents_lost: State<AgentsLost>) -> BootInfo {
     let mut settings = shared.settings.lock().unwrap().clone();
     // The real state of ~/.claude/settings.json wins over whatever we stored —
@@ -234,53 +243,47 @@ fn boot(app: AppHandle, shared: State<Shared>, agents_lost: State<AgentsLost>) -
     }
 }
 
-/// Stores go one at a time, so the preferences in memory and settings.json
-/// change in the same order and the file never ends up older than memory.
-static STORING: Mutex<()> = Mutex::new(());
-
 /// Stores new preferences and applies whatever they change. They take effect
-/// even when settings.json cannot be written (a full disk, or a file that could
-/// not be read at start); the second half says whether it was, as the error the
-/// settings window understands (`save_failed: …`, `settings_unreadable`).
+/// at once; the file follows on a thread of its own (`keeper`), and they stay
+/// in effect even when it cannot be written (a full disk, or a file that could
+/// not be read at start).
 ///
 /// Starting at login is the exception: when the OS refuses the change, the
 /// setting keeps its old value and a `settings-warning` says why, instead of a
 /// switch that shows on while nothing starts at login.
-fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bool) -> (Settings, Result<(), String>) {
+///
+/// Called from the main thread (the tray, a menu) and from beside it (the
+/// settings window's saves, a shortcut): nothing here holds a lock while it
+/// waits for the main thread, and whatever the change means for a window is
+/// read from the preferences as they are by then, so that two changes at once
+/// can't leave the older one on the screen.
+fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bool) -> Settings {
     let mut next = next.sanitized();
     let shared = app.state::<Shared>();
-    let (prev, saved, refused) = {
-        let _in_order = STORING.lock().unwrap_or_else(PoisonError::into_inner);
-        let prev = shared.settings.lock().unwrap().clone();
-        let mut refused = None;
-        if prev.autostart != next.autostart && !autostart_is_the_os_state {
-            if let Err(err) = set_autostart(app, next.autostart) {
-                log::line(format!("autostart: {err}"));
-                next.autostart = prev.autostart;
-                refused = Some(err);
-            }
+    let mut refused = None;
+    if !autostart_is_the_os_state && current(app).autostart != next.autostart {
+        if let Err(err) = set_autostart(app, next.autostart) {
+            log::line(format!("autostart: {err}"));
+            next.autostart = !next.autostart;
+            refused = Some(err);
         }
-        {
-            let mut cur = shared.settings.lock().unwrap();
-            // Only the mascot's window moves it; a settings window opened before the
-            // last drag must not put it back where it was.
-            next.buddy_pos = cur.buddy_pos;
-            *cur = next.clone();
-        }
-        let saved = settings::save(&next).map_err(|err| {
-            log::line(format!("could not save settings: {err}"));
-            err.code()
-        });
-        (prev, saved, refused)
-    };
-    if prev.buddy != next.buddy {
-        buddy::apply(app, next.buddy);
-    } else if prev.buddy_size != next.buddy_size {
-        buddy::resize(app, next.buddy_size);
     }
-    // Another theme draws another outline (a mane, a tail).
-    if prev.mascot_theme != next.mascot_theme {
-        buddy::redraw(app);
+    let prev = {
+        let mut cur = shared.settings.lock().unwrap();
+        // Only the mascot's window moves it; a settings window opened before the
+        // last drag must not put it back where it was.
+        next.buddy_pos = cur.buddy_pos.map(|pos| stand::regrown(pos, cur.buddy_size, next.buddy_size));
+        next.buddy_edge = cur.buddy_edge.clone();
+        // Nor may it call it back; switching it on does.
+        next.buddy_away = if next.buddy && !cur.buddy { 0 } else { cur.buddy_away };
+        std::mem::replace(&mut *cur, next.clone())
+    };
+    keeper::changed(app);
+    if prev.buddy_size != next.buddy_size {
+        stand::resize(app, next.buddy_size);
+    }
+    if prev.buddy_roam != next.buddy_roam && next.buddy_roam == "still" {
+        buddy::go_home(app);
     }
     // The tray's check marks, wherever the change came from.
     if prev.dnd != next.dnd || prev.buddy != next.buddy {
@@ -288,52 +291,57 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
     }
     if prev.screen != next.screen || prev.position != next.position || prev.edge != next.edge {
         let collapsed = shared.gate.collapsed.load(Ordering::Relaxed);
-        apply_geometry(app, &next, collapsed);
+        apply_geometry(app, &current(app), collapsed);
     }
     if prev.language != next.language {
         i18n::apply(&next.language);
         // The relay's status line speaks it too.
-        hooks::note_language();
+        std::thread::spawn(hooks::note_language);
         tray::relabel(app);
         if let Some(win) = settings_window(app) {
             let _ = win.set_title(pick("Nobi — Settings", "Nobi — Ayarlar"));
         }
     }
-    if prev.hotkeys != next.hotkeys || prev.language != next.language {
-        *shared.hotkeys.lock().unwrap() = hotkeys::apply(app, &next.hotkeys);
+    if prev.hotkeys != next.hotkeys || prev.listen != next.listen || prev.language != next.language {
+        let status = hotkeys::apply(app, &next);
+        *shared.hotkeys.lock().unwrap() = status;
     }
     if prev.undo_days != next.undo_days {
         let days = next.undo_days;
         std::thread::spawn(move || undo::tidy(days));
     }
-    // Keep both windows in step.
-    let _ = app.emit("settings-changed", next.clone());
+    tell_settings(app);
+    // After the page has heard: it comes in the look and the voice just chosen.
+    if prev.buddy != next.buddy || prev.buddy_when != next.buddy_when {
+        presence::settle(app);
+    }
     if let Some(detail) = refused {
         let _ = app.emit("settings-warning", serde_json::json!({ "code": "autostart_failed", "detail": detail }));
     }
-    (next, saved)
+    next
+}
+
+/// Keeps every window in step: they hear the preferences as they are when the
+/// main thread gets to it, so of two changes at once the later is the last word.
+fn tell_settings(app: &AppHandle) {
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        let _ = handle.emit("settings-changed", current(&handle));
+    });
 }
 
 /// `apply_settings` for callers with nobody to show a failed save to (the
 /// island's buttons, the tray, the mascot): it is logged.
 fn store(app: &AppHandle, next: Settings) -> Settings {
-    apply_settings(app, next, false).0
+    apply_settings(app, next, false)
 }
 
-/// `apply_settings` for the settings window, which shows a failed save.
+/// `apply_settings` for the settings window, which shows a failed save: it
+/// waits for the disk, so never on the main thread. The error is the one that
+/// window understands (`save_failed: …`, `settings_unreadable`).
 fn try_store(app: &AppHandle, next: Settings) -> Result<Settings, String> {
-    let (stored, saved) = apply_settings(app, next, false);
-    saved.map(|()| stored)
-}
-
-/// Writes the preferences in memory to settings.json, in turn with `store`, so
-/// an older snapshot never lands after a newer one (the mascot's moves and its
-/// reset change memory first and save here).
-fn persist(app: &AppHandle) {
-    let _in_order = STORING.lock().unwrap_or_else(PoisonError::into_inner);
-    if let Err(err) = settings::save(&current(app)) {
-        log::line(format!("could not save settings: {err}"));
-    }
+    let stored = apply_settings(app, next, false);
+    keeper::written(app).map(|()| stored)
 }
 
 fn set_autostart(app: &AppHandle, on: bool) -> Result<(), String> {
@@ -358,8 +366,8 @@ fn reconcile_autostart(app: &AppHandle) {
         log::line(format!("autostart: the login entry is {how} (changed outside Nobi); the setting follows it"));
         let mut s = current(app);
         s.autostart = false;
-        // A failed save is logged inside; the switch shows the truth meanwhile.
-        let _ = apply_settings(app, s, true);
+        // A failed save is logged; the switch shows the truth meanwhile.
+        apply_settings(app, s, true);
     };
     match manager.is_enabled() {
         Ok(true) =>
@@ -417,16 +425,9 @@ fn refresh_login_entry(app: &AppHandle) -> LoginEntry {
 
 /// Saves new preferences; rejects with `save_failed: …` or `settings_unreadable`
 /// when settings.json could not be written (the change is in effect until a restart).
-#[tauri::command]
+#[tauri::command(async)]
 fn save_settings(app: AppHandle, settings: Settings) -> Result<Settings, String> {
     try_store(&app, settings)
-}
-
-/// Shows or hides the desktop mascot (tray menu).
-pub fn toggle_buddy(app: &AppHandle) {
-    let mut s = current(app);
-    s.buddy = !s.buddy;
-    store(app, s);
 }
 
 /// Flips do-not-disturb (island button, tray, or its hotkey).
@@ -449,8 +450,50 @@ fn set_dnd(app: AppHandle, on: bool) {
 /// stops nothing, as there is nobody to ask (`brake`). Not a setting: a restart
 /// is on watch.
 #[tauri::command]
-fn island_paused(paused: bool) {
+fn island_paused(app: AppHandle, paused: bool) {
     brake::set_paused(paused);
+    let _ = app.emit_to("settings", "paused", paused);
+}
+
+/// Whether the island is paused, for the settings window, which hears of a
+/// change by `paused`.
+#[tauri::command]
+fn watch_paused() -> bool {
+    brake::paused()
+}
+
+/// The settings window's Pause and Resume: the island does it, as from the tray.
+#[tauri::command]
+fn watch_pause(app: AppHandle, on: bool) {
+    if brake::paused() != on {
+        let _ = app.emit_to(island::WINDOW_LABEL, "tray", "pause".to_string());
+    }
+}
+
+/// The settings window's way to the island.
+#[tauri::command]
+fn show_island(app: AppHandle) {
+    open_island(&app);
+}
+
+/// What "don't ask again in this session" allows now (`rules::SessionGrants`), the newest first.
+#[tauri::command]
+fn session_grants(grants: tauri::State<'_, rules::SessionGrants>) -> Vec<rules::Grant> {
+    grants.list()
+}
+
+/// Takes one of them back: the next such request asks again.
+#[tauri::command]
+fn session_grant_take_back(grants: tauri::State<'_, rules::SessionGrants>, id: String) -> Vec<rules::Grant> {
+    if grants.take_back(&id) {
+        log::line("a session's permission was taken back");
+    }
+    grants.list()
+}
+
+/// The settings window lists what sessions may do unasked: there is something else to list.
+pub fn grants_changed(app: &AppHandle) {
+    let _ = app.emit_to("settings", "grants-changed", ());
 }
 
 /// The focus timer's length, from the island's − / +. The island renders text
@@ -472,7 +515,7 @@ fn with_focus_minutes(mut s: Settings, minutes: u32) -> Settings {
 }
 
 /// Why the island should stay quiet right now: "dnd", "hours", "fullscreen" or null.
-#[tauri::command]
+#[tauri::command(async)]
 fn quiet_state(app: AppHandle) -> Option<&'static str> {
     quiet::reason(&current(&app))
 }
@@ -513,7 +556,7 @@ fn reposition(app: AppHandle, shared: State<Shared>) {
 
 /// Opens a session's working folder in VS Code when it is installed, and in
 /// Explorer / Finder otherwise.
-#[tauri::command]
+#[tauri::command(async)]
 fn open_folder(path: Option<String>) -> bool {
     // No shell anywhere near this. The path is a project folder chosen by whoever
     // is using Claude Code, and cmd would happily read `&`, `^` and `%` in a
@@ -589,7 +632,7 @@ fn on_local_disk(_: &std::path::Path) -> bool {
 /// it in Explorer / Finder / the file manager otherwise. Never the system's
 /// "open" on the file itself, which would run a script or an installer. The
 /// path is absolute, so it can never be read as an option.
-#[tauri::command]
+#[tauri::command(async)]
 fn open_changed_file(path: String) -> bool {
     openable_file(&path) && open_file_in_editor(&path)
 }
@@ -674,7 +717,7 @@ fn session_untell(session: String, id: u64) -> bool {
 
 /// The user looked at a text that gives agents orders, and it is fine: no session is
 /// held to it any more, and it is no news the next time.
-#[tauri::command]
+#[tauri::command(async)]
 fn text_fine(id: String) {
     trap::fine(&id);
 }
@@ -707,6 +750,18 @@ fn find_on_path(stem: &str) -> Option<std::path::PathBuf> {
 
 /// The ChatGPT Web guide: its Turkish page for a Turkish interface, otherwise
 /// the folder, whose page is the English README.md.
+const SITE: &str = "https://tahap0l.github.io/nobi/";
+const SOURCE: &str = "https://github.com/tahap0l/nobi";
+
+/// How Nobi is installed and used, written out.
+fn guide(turkish: bool) -> &'static str {
+    if turkish {
+        "https://github.com/tahap0l/nobi/blob/main/docs/kurulum.md"
+    } else {
+        "https://github.com/tahap0l/nobi/blob/main/docs/install.md"
+    }
+}
+
 fn chatgpt_web_guide(turkish: bool) -> &'static str {
     if turkish {
         "https://github.com/tahap0l/nobi/blob/main/integrations/chatgpt-web/README.tr.md"
@@ -717,12 +772,16 @@ fn chatgpt_web_guide(turkish: bool) -> &'static str {
 
 /// Shows a file or folder of ours in Explorer / Finder; "chatgpt-web" opens the
 /// ChatGPT Web guide, in Turkish when the interface is.
-#[tauri::command]
+#[tauri::command(async)]
 fn open_location(what: String) -> bool {
     match what.as_str() {
         "chatgpt-web" => return sys::open_url(chatgpt_web_guide(is_tr())),
+        "site" => return sys::open_url(SITE),
+        "guide" => return sys::open_url(guide(is_tr())),
+        "source" => return sys::open_url(SOURCE),
+        "microphone" => return sys::microphone_settings(),
         // Where a wrong translation is put right.
-        "issues" => return sys::open_url("https://github.com/tahap0l/nobi/issues"),
+        "issues" => return sys::open_url(&format!("{SOURCE}/issues")),
         _ => {}
     }
     let (path, select) = match what.as_str() {
@@ -778,7 +837,7 @@ fn quit_app(app: AppHandle) {
 
 // ── Claude Code hooks ─────────────────────────────────────────────────────────
 
-#[tauri::command]
+#[tauri::command(async)]
 fn hooks_status() -> HookStatus {
     hooks::status()
 }
@@ -786,7 +845,7 @@ fn hooks_status() -> HookStatus {
 /// Returns the diff the user has to look at before anything is written, for the
 /// chosen events (`install`) or for taking every entry of ours out. Rejects with
 /// `relay_missing` when the hooks would point at a relay that is not there.
-#[tauri::command]
+#[tauri::command(async)]
 fn hooks_preview(app: AppHandle, install: bool) -> Result<HookPreview, String> {
     hooks::preview(install, &current(&app).hook_events)
 }
@@ -795,7 +854,7 @@ fn hooks_preview(app: AppHandle, install: bool) -> Result<HookPreview, String> {
 /// exactly what the preview `fingerprint` showed — not a fresh merge of whatever
 /// the settings say now — and rejects with `stale_preview` when settings.json
 /// changed in between. Returns the backup path, null when there was no file.
-#[tauri::command]
+#[tauri::command(async)]
 fn hooks_apply(app: AppHandle, install: bool, fingerprint: String) -> Result<Option<String>, String> {
     let backup = hooks::apply(install, &fingerprint)?;
     // What the file holds now, not the button that was pressed: an update with
@@ -953,19 +1012,19 @@ async fn hooks_health(app: AppHandle, provider: Option<agent_hooks::Provider>) -
     with_read_error(report)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn agent_hooks_status(provider: agent_hooks::Provider) -> agent_hooks::Status {
     agent_hooks::status(provider)
 }
 
 /// Like `hooks_preview`, for Codex's or Cursor's hooks.json or Gemini CLI's or Qwen Code's settings.json.
-#[tauri::command]
+#[tauri::command(async)]
 fn agent_hooks_preview(provider: agent_hooks::Provider, install: bool) -> Result<agent_hooks::Preview, String> {
     agent_hooks::preview(provider, install)
 }
 
 /// Like `hooks_apply`: exactly the previewed content, or `stale_preview`.
-#[tauri::command]
+#[tauri::command(async)]
 fn agent_hooks_apply(
     app: AppHandle,
     provider: agent_hooks::Provider,
@@ -1084,7 +1143,7 @@ fn approval_decline(app: AppHandle, request_id: String, reason: Option<String>) 
 
 /// Scores and rule-checks a request without anyone waiting on it — the "try it"
 /// boxes in Settings. Uses the saved settings, or `draft` if given.
-#[tauri::command]
+#[tauri::command(async)]
 fn rules_test(app: AppHandle, tool: String, input: Value, cwd: String, draft: Option<Settings>) -> rules::Evaluation {
     let s = draft.map(Settings::sanitized).unwrap_or_else(|| current(&app));
     let grants = SessionGrants::default();
@@ -1097,7 +1156,7 @@ fn rules_test(app: AppHandle, tool: String, input: Value, cwd: String, draft: Op
 
 /// Whether a rule's pattern compiles exactly as the rules will compile it; the
 /// regex engine's own message when it does not.
-#[tauri::command]
+#[tauri::command(async)]
 fn rule_pattern_check(mode: String, pattern: String) -> Result<(), String> {
     rules::pattern_error(&mode, &pattern).map_or(Ok(()), Err)
 }
@@ -1111,7 +1170,7 @@ fn rule_suggestions(app: AppHandle, log: State<'_, audit::Log>) -> Vec<suggest::
 }
 
 /// The user doesn't want a suggested rule, now or later.
-#[tauri::command]
+#[tauri::command(async)]
 fn rule_suggestion_drop(id: String) {
     noted::add(&noted::file(noted::UNWANTED_RULES), &id);
 }
@@ -1178,7 +1237,7 @@ fn audit_projects(log: State<'_, audit::Log>) -> Vec<(String, usize)> {
     log.projects()
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn audit_clear(app: AppHandle, log: State<audit::Log>) -> Result<(), String> {
     log.clear().map_err(|e| e.to_string())?;
     log::line("history cleared");
@@ -1337,7 +1396,7 @@ async fn rules_import_read(app: AppHandle) -> Result<Option<Vec<settings::UserRu
 /// preference: whether hooks are installed, and that the welcome was seen (a
 /// reset must not bring the first-run wizard back). The settings it replaces
 /// are kept in a dated copy.
-#[tauri::command]
+#[tauri::command(async)]
 fn settings_reset(app: AppHandle) -> Result<Settings, String> {
     let fresh = reset_settings(
         current(&app).onboarded,
@@ -1568,7 +1627,9 @@ pub fn cli() -> Option<i32> {
         return None;
     }
     i18n::apply("auto");
-    Some(remove_all_hooks(&mut std::io::stderr()))
+    let code = remove_all_hooks(&mut std::io::stderr());
+    log::finish();
+    Some(code)
 }
 
 fn remove_all_hooks(out: &mut impl Write) -> i32 {
@@ -1643,12 +1704,17 @@ pub fn run() {
         .manage(AgentsLost(agents_lost.clone()))
         .manage(SessionGrants::default())
         .manage(audit::Log::new(settings::local_dir()))
-        .invoke_handler(tauri::generate_handler![
+        .invoke_handler(busy::timed(tauri::generate_handler![
             boot,
             save_settings,
             set_dnd,
             set_focus_minutes,
             island_paused,
+            watch_paused,
+            watch_pause,
+            show_island,
+            session_grants,
+            session_grant_take_back,
             quiet_state,
             set_collapsed,
             set_island_rect,
@@ -1669,6 +1735,15 @@ pub fn run() {
             update::update_put_away,
             update::update_state,
             sounds::custom_sounds,
+            speech::speech_voices,
+            speech::speech_say,
+            listen::listen_phrases,
+            listen::listen_standing,
+            listen::listen_fetch,
+            listen::listen_fetch_stop,
+            listen::listen_forget,
+            listen::listen_start,
+            listen::listen_drop,
             quit_app,
             hooks_status,
             hooks_preview,
@@ -1718,8 +1793,18 @@ pub fn run() {
             settings_visible,
             buddy::buddy_reset_position,
             buddy::buddy_resize_by,
+            buddy::try_mascot_size,
             buddy::buddy_ready,
-            buddy::buddy_redraw,
+            presence::buddy_gone,
+            mascot_menu::buddy_menu,
+            presence::buddy_dropped,
+            presence::buddy_travel,
+            presence::buddy_away,
+            presence::buddy_do,
+            buddy::buddy_shape,
+            stroll::buddy_stroll,
+            stroll::buddy_halt,
+            stroll::buddy_cursor,
             phone::phone_status,
             phone::phone_connect,
             phone::phone_cancel,
@@ -1741,7 +1826,7 @@ pub fn run() {
             undo::undo_list,
             undo::undo_restore,
             undo::undo_forget,
-        ])
+        ]))
         .setup(move |app| {
             // macOS: a menu-bar app — no Dock icon, not in Cmd-Tab.
             #[cfg(target_os = "macos")]
@@ -1759,6 +1844,7 @@ pub fn run() {
             }
 
             let handle = app.handle().clone();
+            busy::watch(&handle);
             app.manage(phone::Phone::new(handle.clone()));
             tray::build(&handle)?;
             // The island's webview exists already (tauri.conf.json); these two
@@ -1772,15 +1858,17 @@ pub fn run() {
                 apply_geometry(&handle, &loaded, false);
                 island::show(&win);
                 // Linux without a compositor: nothing drawn until the page says
-                // where the island is, instead of a black 720 × 460 box.
+                // where the island is, instead of a black box.
                 #[cfg(target_os = "linux")]
                 island::fit_shape(&handle, &gate);
             }
             gate.set_active(true);
             island::spawn_cursor_poll(handle.clone(), gate.clone());
 
-            *handle.state::<Shared>().hotkeys.lock().unwrap() = hotkeys::apply(&handle, &loaded.hotkeys);
-            hooks::ensure_hook_exe(&handle);
+            *handle.state::<Shared>().hotkeys.lock().unwrap() = hotkeys::apply(&handle, &loaded);
+            // A copy of a few megabytes: the windows don't wait for it.
+            let relay = handle.clone();
+            std::thread::spawn(move || hooks::ensure_hook_exe(&relay));
             inputguard::start(&handle);
             pipe::start(handle.clone());
             agenda::spawn_reminders(handle.clone());
@@ -1850,8 +1938,11 @@ fn on_run_event(app: &AppHandle, event: tauri::RunEvent) {
     if let tauri::RunEvent::Reopen { .. } = event {
         open_island(app);
     }
-    #[cfg(not(target_os = "macos"))]
-    let _ = (app, event);
+    // What was changed or said last is on the disk before Nobi ends.
+    if let tauri::RunEvent::Exit = event {
+        keeper::finish(app);
+        log::finish();
+    }
 }
 
 /// The app's configuration, assets and ACL. Expanded in this one place: on
@@ -1932,6 +2023,10 @@ mod tests {
         Some(match command {
             "boot" => ALL,
             "quiet_state" | "notify" | "custom_sounds" => ISLAND_AND_SETTINGS,
+            "speech_voices" | "speech_say" => ISLAND_AND_SETTINGS,
+            "listen_phrases" | "listen_start" | "listen_drop" => ISLAND_AND_SETTINGS,
+            "listen_standing" | "listen_fetch" | "listen_fetch_stop" | "listen_forget" => SETTINGS,
+            "buddy_do" => ISLAND_AND_SETTINGS,
             "update_install" | "update_open" | "update_state" => ISLAND_AND_SETTINGS,
             "undo_restore" => ISLAND_AND_SETTINGS,
             "set_dnd"
@@ -1986,6 +2081,13 @@ mod tests {
             | "close_settings_window"
             | "settings_visible"
             | "buddy_reset_position"
+            | "buddy_away"
+            | "try_mascot_size"
+            | "watch_paused"
+            | "watch_pause"
+            | "show_island"
+            | "session_grants"
+            | "session_grant_take_back"
             | "hooks_status"
             | "hooks_preview"
             | "hooks_apply"
@@ -2018,7 +2120,11 @@ mod tests {
             | "phone_disconnect"
             | "phone_test"
             | "save_settings" => SETTINGS,
-            "buddy_resize_by" | "buddy_open_island" | "buddy_ready" | "buddy_redraw" => BUDDY,
+            "buddy_resize_by" | "buddy_open_island" | "buddy_ready" | "buddy_shape" => BUDDY,
+            "buddy_stroll" | "buddy_halt" | "buddy_cursor" => BUDDY,
+            "buddy_gone" | "buddy_dropped" | "buddy_travel" => BUDDY,
+            // The island's mascot has the same menu, for one that is away.
+            "buddy_menu" => &["island", "buddy"],
             // No page calls it; the tray quits.
             "quit_app" => NOBODY,
             _ => return None,

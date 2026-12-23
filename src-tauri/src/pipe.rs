@@ -412,7 +412,9 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         settle_deletes(&app, &mut payload, true).await;
     }
     if event == "SessionEnd" {
-        app.state::<SessionGrants>().forget_session(str_of(&payload, "session_id"));
+        if app.state::<SessionGrants>().forget_session(str_of(&payload, "session_id")) {
+            crate::grants_changed(&app);
+        }
         brake::forget_session(str_of(&payload, "session_id"));
         crate::jump::forget(str_of(&payload, "session_id"));
         crate::trap::forget(str_of(&payload, "session_id"));
@@ -2030,6 +2032,7 @@ pub fn answer(app: &AppHandle, request_id: &str, c: Choice) -> Result<(), String
     let (reply, message, stops) = if word == "allow" {
         if grants(c.remember, grantable, level) {
             app.state::<SessionGrants>().grant_at(&session, &tool, &target, &resolved, unsandboxed, level);
+            crate::grants_changed(app);
         }
         (json!({ "behavior": "allow" }), String::new(), false)
     } else {
@@ -2554,7 +2557,7 @@ mod tests {
 
     #[test]
     fn the_button_s_place_is_a_button_inside_the_visible_island() {
-        // The island window is 720×460; the island shows a
+        // The island window is 760×500; the island shows a
         // 640×300 card at the top centre, the rest is transparent and lets
         // clicks through to the windows behind it.
         let window = (720.0, 460.0);

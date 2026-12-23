@@ -19,7 +19,7 @@ import { api } from "../api";
 import { cache, ceilingLabel, loadCategories } from "../data";
 import { t, tn } from "../i18n";
 import { icon } from "../icons";
-import { app, devParam, rerender, type Tab } from "../nav";
+import { app, devParam, rerender, rerenderSoon, type Tab } from "../nav";
 import { loadPhone, phoneCard } from "../phone";
 import { settings, update } from "../store";
 import { TESTER_TOOLS, buildInput, evaluationView, toolHint, type TesterTool } from "../tester";
@@ -713,7 +713,7 @@ export const guvenlikTab: Tab = {
       tester.tool = (devParam("tool") as TesterTool | null) ?? "Bash";
       rerender("guvenlik");
     }
-    if (!cache.categories) void loadCategories().then(() => rerender("guvenlik"));
+    if (!cache.categories) void loadCategories().then(() => rerenderSoon("guvenlik"));
     void loadPhone();
     // Settings (or the language) may have changed; re-evaluate what is in the box.
     if (tester.target.trim()) runTester();

@@ -193,6 +193,77 @@ fn rust_commands() -> BTreeMap<String, Vec<Arg>> {
     out
 }
 
+/// The commands that run on the main thread. The windows, the tray and the
+/// menus all hang on it, so nothing here may read or write a file, start a
+/// program, or wait for anything: they change what is in memory, or the
+/// windows themselves. (Preferences are written by `keeper`, the log by a thread
+/// of its own.)
+const ON_THE_MAIN_THREAD: &[&str] = &[
+    // What waits for an answer, and the answers.
+    "approval_ack",
+    "approval_allow_low",
+    "approval_decision",
+    "approval_decline",
+    "approval_pending",
+    "approval_respond",
+    "approval_shown",
+    "session_untell",
+    // Small preferences, and facts already in memory.
+    "hotkeys_status",
+    "island_paused",
+    "log_line",
+    "risk_categories",
+    "session_grants",
+    "session_grant_take_back",
+    "set_assistant_target",
+    "set_dnd",
+    "set_focus_minutes",
+    "update_state",
+    "watch_pause",
+    "watch_paused",
+    // The windows, and the mascot's.
+    "buddy_away",
+    "buddy_cursor",
+    "buddy_do",
+    "buddy_dropped",
+    "buddy_gone",
+    "buddy_halt",
+    "buddy_menu",
+    "buddy_open_island",
+    "buddy_ready",
+    "buddy_reset_position",
+    "buddy_resize_by",
+    "buddy_shape",
+    "buddy_stroll",
+    "buddy_tell",
+    "buddy_travel",
+    "close_settings_window",
+    "island_keyboard",
+    "open_settings_window",
+    "quit_app",
+    "reposition",
+    "set_collapsed",
+    "set_island_rect",
+    "settings_visible",
+    "show_island",
+    "try_mascot_size",
+];
+
+/// A new command runs beside the main thread (`#[tauri::command(async)]`, or an
+/// `async fn`) unless it is named above, by somebody who made sure of it.
+#[test]
+fn nothing_that_may_take_a_while_runs_on_the_main_thread() {
+    let on_it = Regex::new(r"(?m)^#\[tauri::command\]\n(?:#\[[^\n]*\]\n)*(?:pub(?:\([a-z]+\))? )?fn (\w+)").unwrap();
+    let mut found: Vec<String> = files("src-tauri/src", ".rs")
+        .iter()
+        .flat_map(|path| on_it.captures_iter(&read(path)).map(|c| c[1].to_string()).collect::<Vec<_>>())
+        .collect();
+    let mut named: Vec<String> = ON_THE_MAIN_THREAD.iter().map(|name| name.to_string()).collect();
+    found.sort();
+    named.sort();
+    assert_eq!(found, named);
+}
+
 // ── The functions the pages call them through ───────────────────────────────
 
 /// One function of a wrapper object: the command it invokes and the argument
@@ -667,7 +738,7 @@ fn rust_fields(value: &impl serde::Serialize) -> BTreeSet<String> {
     object_keys(&serde_json::to_value(value).expect("serialisable"))
 }
 
-/// The `min` and `max` of the settings slider whose value is `s.field` (genel.ts).
+/// The `min` and `max` of the settings slider whose value is `s.field`.
 fn slider(src: &str, field: &str) -> (u32, u32) {
     let at = src.find(&format!("value: s.{field},")).unwrap_or_else(|| panic!("a slider for {field}"));
     let options = &src[at..at + src[at..].find("})").expect("the slider's options end")];
@@ -755,6 +826,28 @@ fn the_lists_both_sides_keep_are_the_same() {
     // Where the brake may stand, in the order the settings window shows.
     let brake = strings(&ts_value(&read("src/core/settings-model.ts"), "BRAKE", &none));
     assert_eq!(brake, settings::BRAKE, "settings-model.ts BRAKE");
+    // Day and night, and how far the desktop mascot goes.
+    let tones = strings(&ts_value(&read("src/ui/tone.ts"), "TONES", &none));
+    assert_eq!(tones, settings::TONES, "ui/tone.ts TONES");
+    let roam = strings(&ts_value(&read("src/core/settings-model.ts"), "BUDDY_ROAM", &none));
+    assert_eq!(roam, crate::stroll::ROAM, "settings-model.ts BUDDY_ROAM");
+    // The island's pages, any of which can be hidden.
+    let pages = strings(&ts_value(&read("src/core/settings-model.ts"), "ISLAND_PAGES", &none));
+    assert_eq!(pages, crate::widgets::PAGES, "settings-model.ts ISLAND_PAGES");
+
+    let listen = read("src/core/listen.ts");
+    assert_eq!(strings(&ts_value(&listen, "COMMANDS", &none)), crate::listen::COMMANDS, "listen.ts COMMANDS");
+    // What each way of not hearing is called, on both sides.
+    let faults = listen.split("export type ListenFault =").nth(1).expect("ListenFault").split(';').next().unwrap();
+    for why in crate::listen::FAULTS {
+        assert!(faults.contains(&format!("\"{why}\"")), "listen.ts ListenFault has no {why}");
+    }
+    assert_eq!(faults.matches('"').count(), 2 * crate::listen::FAULTS.len(), "ListenFault: {faults}");
+    assert_eq!(
+        rust_fields(&crate::listen::Standing::default()),
+        ts_fields(&read("src/settings/api.ts"), "export interface ListenStanding"),
+        "settings/api.ts `ListenStanding`"
+    );
     // The days a deleted file may be kept for.
     let days = ts_value(&read("src/core/settings-model.ts"), "UNDO_DAYS", &none);
     let rust_days: Vec<f64> = settings::UNDO_DAYS.iter().map(|d| f64::from(*d)).collect();
@@ -783,10 +876,23 @@ fn the_ranges_the_pages_offer_are_the_ones_rust_keeps() {
     let widgets = read("src/ui/widgets.ts");
     let focus = |name: &str| number(&ts_value(&widgets, name, &none)) as u32;
     assert_eq!((focus("FOCUS_MIN"), focus("FOCUS_MAX")), settings::FOCUS_MINUTES, "the island's focus − / +");
-    let general = read("src/settings/tabs/genel.ts");
-    assert_eq!(slider(&general, "focusMinutes"), settings::FOCUS_MINUTES, "the focus slider");
-    assert_eq!(slider(&general, "buddySize"), settings::BUDDY_SIZE, "the desktop mascot's size slider");
-    assert_eq!(slider(&general, "islandMascotSize"), settings::ISLAND_MASCOT_SIZE, "the island mascot's size slider");
+    let (island, mascot) = (read("src/settings/tabs/ada.ts"), read("src/settings/tabs/maskot.ts"));
+    assert_eq!(slider(&island, "focusMinutes"), settings::FOCUS_MINUTES, "the focus slider");
+    assert_eq!(slider(&mascot, "buddySize"), settings::BUDDY_SIZE, "the desktop mascot's size slider");
+    assert_eq!(slider(&mascot, "islandMascotSize"), settings::ISLAND_MASCOT_SIZE, "the island mascot's size slider");
+}
+
+/// The mascot's window and what its page draws in it: the page has to know where
+/// in the window its feet are, or it would jump whenever the window is fitted.
+#[test]
+fn the_mascot_stands_where_both_sides_say() {
+    let none = BTreeMap::new();
+    let page = read("src/buddy/main.ts");
+    let (w, h) = crate::buddy::size_for(100);
+    assert!(page.contains(&format!("const ROOM = {{ width: {w}, height: {h} }} as const;")), "main.ts ROOM");
+    assert_eq!(number(&ts_value(&page, "GROUND_GAP", &none)), crate::buddy::GROUND, "main.ts GROUND_GAP");
+    let (_, most) = settings::BUDDY_SIZE;
+    assert_eq!(most, 200, "main.ts WIDE and TALL are twice the window at 100 %");
 }
 
 #[test]

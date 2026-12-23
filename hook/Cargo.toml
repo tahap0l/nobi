@@ -4,6 +4,7 @@ description = "Relays Claude Code hook events to Nobi over a named pipe (Windows
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
 build = "build.rs"
 
 [[bin]]

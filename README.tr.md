@@ -26,7 +26,7 @@ olduğunu ve nedenini söyler; tehlikeli hiçbir şeyi sensiz geçirmez.
 </div>
 
 <p align="center">
-  <img src="docs/media/tr/critical.png" width="720" alt="KRİTİK bir istek için Nobi onay kartı: indirilen bir betiği bash'e veren ve AWS kimlik bilgilerini uzak bir makineye gönderen komut; riskli kısımlar vurgulu, dört bulgu listelenmiş, Reddet ve Basılı tut · İzin ver butonları">
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/critical-day.webp"><img src="docs/media/tr/critical.webp" width="760" alt="KRİTİK bir istek için Nobi onay kartı: indirilen bir betiği bash'e veren ve AWS kimlik bilgilerini uzak bir makineye gönderen komut; riskli kısımlar vurgulu, dört bulgu listelenmiş, Reddet ve Basılı tut · İzin ver butonları"></picture>
 </p>
 
 Nobi, yapay zekâ kod ajanlarının başında nöbet tutan bir baykuş. Risk motoru her isteği dikkatli bir
@@ -36,9 +36,9 @@ göründüğünü ve nedenini gösterir; doğru terminali aramadan karar verirsi
 kenara çekilir.
 
 > [!NOTE]
-> **4.4 ile gelenler** — adadan ajana yaz ya da onu durdur, sildiğini geri al; dönüp duruyorsa ya da okuduğu
-> bir metin ona emir veriyorsa haberin olsun. Geri alınamayacak olan her modda sana soruluyor, daha çok ajan
-> adadan cevaplanıyor ve bundan sonra güncelleme tek tık.
+> **4.5 ile gelenler** — “durdur” ya da “ne yapıyor” de, olsun; söylediğin bilgisayarında anlaşılıyor.
+> Maskotların kendi sesi var, masaüstünde geziniyor, isteyince saklanıyorlar. Gündüz açık, gece koyu yeni bir
+> görünüm; aradığını kolay bulduğun, artık donmayan ayarlar.
 > [Neler değişti](CHANGELOG.md)
 
 | Ajan | Adada görünen | Adadan cevaplanan |
@@ -103,8 +103,8 @@ Cursor, Antigravity ve Amp dışında hepsi, çalışırken adada ona yazdığı
     </td>
     <td width="33%" valign="top">
       <b>✍️ Yaz ya da durdur</b><br>
-      Yanlış yola mı girdi? Adadan yaz, ajan bir sonraki adımında okusun. Oradan durdur ya da terminalde
-      tam onun sekmesine git.
+      Yanlış yola mı girdi? Adadan yaz, ajan bir sonraki adımında okusun. Oradan ya da
+      “durdur” diyerek durdur, istersen terminalde tam onun sekmesine git.
     </td>
     <td width="33%" valign="top">
       <b>🔁 Dönüp duruyorsa haberin olur</b><br>
@@ -138,7 +138,7 @@ Cursor, Antigravity ve Amp dışında hepsi, çalışırken adada ona yazdığı
     <td width="33%" valign="top">
       <b>🦉 On dört maskot</b><br>
       Baykuştan Kangal'a, Van kedisinden ejderhaya. Ajanın ne yaptığını ve isteğin ne kadar riskli
-      olduğunu gösterirler; adada ya da masaüstünde.
+      olduğunu adada ya da masaüstünde gösterirler, her biri kendi sesiyle.
     </td>
     <td width="33%" valign="top">
       <b>🔒 Verin sende kalır</b><br>
@@ -192,7 +192,7 @@ olmadığında adanın durduğu kenara çekilir.
 - **Tarayıcıdaki ChatGPT.** Windows'ta Chrome ya da Edge'deki yanıt durumunu da görebilirsin (köprü yalnız
   Windows'ta kurulabiliyor): [ChatGPT Web kurulumu](integrations/chatgpt-web/README.tr.md).
 - **Düzenlemeler olurken.** Claude Code bir dosyayı düzenlerken kompakt ada dosyanın adını ve
-  eklenen, silinen satırları gösterir; Ayarlar → Genel'den kapatılır.
+  eklenen, silinen satırları gösterir; Ayarlar → Ada'dan kapatılır.
 - **Her oturum ayrı satırda.** Paralel Claude Code oturumları — Windows Terminal'de,
   Terminal.app'te, iTerm2'de, VS Code'da, Cursor'da ya da başka bir yerde — kendi satırında görünür:
   ne yapıyor, ne zamandır, bitti mi, hata mı verdi, seni mi bekliyor. Satır, oturumun başlığıyla
@@ -250,7 +250,7 @@ olmadığında adanın durduğu kenara çekilir.
   **Haftalık özet** onu her gün açar; Ayarlar → Geçmiş'ten kapatılır. Bilgisayarında sayılır,
   hiçbir yere gitmez. **Resim olarak kaydet** onu 1080 × 1920 bir PNG olarak çizer ve nereye
   kaydedeceğini sorar; en yoğun projenin adı, sen işaretlemedikçe resme girmez.
-- **Üstte ya da altta, ortada ya da köşede.** Ayarlar → Genel → Kenar adayı alt kenara, görev
+- **Üstte ya da altta, ortada ya da köşede.** Ayarlar → Ada → Kenar adayı alt kenara, görev
   çubuğunun ya da Dock'un üstüne koyar; sol ya da sağ ile birlikte köşede durur.
 
 ### ✋ Karar ver
@@ -330,10 +330,10 @@ olmadığında adanın durduğu kenara çekilir.
   terminale düşer, hiçbiri kaybolmaz.
 
 <p align="center">
-  <img src="docs/media/tr/delete.png" width="49%" alt="Otomatik modda rm -rf src/settings/old için YÜKSEK bir kart: isteği Nobi'nin freni sordurmuş, komutun sileceği 14 dosyayı Nobi saklıyor">
-  <img src="docs/media/tr/restore.png" width="49%" alt="Turu bitmiş bir oturumun sayfası: kopyalama düğmesiyle ajanın son cevabı ve Geri alınabilir başlığının altında, her birinin yanında Geri al düğmesi olan iki silme">
-  <img src="docs/media/tr/package.png" width="49%" alt="npm install zod acme-cart-helpers için YÜKSEK bir kart: acme-cart-helpers çok yeni bir paket, ilk sürümü 2 gün önce çıkmış; zod 6 yıldır npm kaydında ve kurulum betiği yok">
-  <img src="docs/media/tr/mcp.png" width="49%" alt="github MCP sunucusunun bir aracı için YÜKSEK bir kart: sunucu daha önce izin verilenle aynı değil; önce npx -y @acme/github-mcp@1.4.0 idi, şimdi node ./tools/gh.js">
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/delete-day.webp"><img src="docs/media/tr/delete.webp" width="49%" alt="Otomatik modda rm -rf src/settings/old için YÜKSEK bir kart: isteği Nobi'nin freni sordurmuş, komutun sileceği 14 dosyayı Nobi saklıyor"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/restore-day.webp"><img src="docs/media/tr/restore.webp" width="49%" alt="Turu bitmiş bir oturumun sayfası: kopyalama düğmesiyle ajanın son cevabı ve Geri alınabilir başlığının altında, her birinin yanında Geri al düğmesi olan iki silme"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/package-day.webp"><img src="docs/media/tr/package.webp" width="49%" alt="npm install zod acme-cart-helpers için YÜKSEK bir kart: acme-cart-helpers çok yeni bir paket, ilk sürümü 2 gün önce çıkmış; zod 6 yıldır npm kaydında ve kurulum betiği yok"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/mcp-day.webp"><img src="docs/media/tr/mcp.webp" width="49%" alt="github MCP sunucusunun bir aracı için YÜKSEK bir kart: sunucu daha önce izin verilenle aynı değil; önce npx -y @acme/github-mcp@1.4.0 idi, şimdi node ./tools/gh.js"></picture>
 </p>
 
 ### 🧭 Kontrol sende
@@ -371,13 +371,13 @@ olmadığında adanın durduğu kenara çekilir.
   Çince. Türkçe ve İngilizce dışındakileri yapay zekâ çevirdi; o dilleri anadili olarak konuşan biri
   henüz okumadı. [Düzeltmelerin çok işimize yarar](CONTRIBUTING.md#11-turkish-and-english-everywhere-the-others-where-they-can).
 
-  <p align="center"><img src="docs/media/languages.png" width="860" alt="Aynı kritik istek dört adada: Almanca, Japonca, Portekizce ve Ukraynaca, her biri kendi maskotuyla"></p>
+  <p align="center"><img src="docs/media/languages.webp" width="860" alt="Aynı kritik istek dört adada: Almanca, Japonca, Portekizce ve Ukraynaca, her biri kendi maskotuyla"></p>
 
 - **Tek tıkla güncelleme, ama asla kendiliğinden değil.** **Ayarlar → Hakkında** yeni sürümü sen
   isteyince, ya da açarsan günde bir kez arar ve adada gösterir. Tek tık onu indirir, Nobi'nin kendi
   imzasını taşıdığını doğrular, kurar ve Nobi'yi yeniden açar; adada bekleyen bir istek varsa önce
-  onu yanıtlarsın. Bu 4.4'ten itibaren çalışır: 4.4'ün kendisini bir kez elle kurarsın
-  ([ayrıntılar](docs/kurulum.md#8-güncelleme)).
+  onu yanıtlarsın. Bu 4.4'ten itibaren çalışır; daha eski bir sürümden son sürümü bir kez elle
+  kurarsın ([ayrıntılar](docs/kurulum.md#8-güncelleme)).
 - **Ayarlarda arama.** Ayar sekmelerinin üstündeki alan (`Ctrl+K`, Mac'te `⌘K`) bir sekmeyi, bir
   kartı ya da tek bir ayarı pencerenin gösterdiği sözcüklerle bulur; Türkçe harflerle ya da onlarsız
   (`guvenlik`, Güvenlik'i bulur). Enter ya da tıklama onu açar ve bir an parlatır.
@@ -385,9 +385,11 @@ olmadığında adanın durduğu kenara çekilir.
 ### 🎧 Adada
 
 Nobi ekranın üstünde küçük bir ada olarak durur. Adaya tıklayarak ajan oturumlarını ve kartları
-açabilirsin; izin isteği geldiğinde onay kartı öne çıkar.
+açabilirsin; izin isteği geldiğinde onay kartı öne çıkar. Maskot bir fener tutar: ışığı önemli olana
+düşer ve riskin rengini alır. Ada gündüz açık, gece koyu renktir; bilgisayarının ayarına ya da istersen
+saate uyar (**Ayarlar → Genel → Gündüz ve gece**).
 
-<p align="center"><img src="docs/media/tr/idle-island.png" width="720" alt="Kurt maskotlu açık ada: oturum listesinin üzerinde beş kart sekmesi (Medya, Ajanda, Takvim, Hava ve Sistem), çalan bir parça ve odak sayacı"></p>
+<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/idle-island-day.webp"><img src="docs/media/tr/idle-island.webp" width="760" alt="Kurt maskotlu açık ada: oturum listesinin üzerinde beş kart sekmesi (Medya, Ajanda, Takvim, Hava ve Sistem), çalan bir parça ve odak sayacı"></picture></p>
 
 - **Beş ada sekmesi.** **Medya** (odak sayacıyla), **Ajanda**, **Takvim**, **Hava** ve **Sistem**:
   bir sekmeye tıkla ya da kartlar arasında kaydır. Takvimde oklarla haftalar arasında gez.
@@ -395,17 +397,17 @@ açabilirsin; izin isteği geldiğinde onay kartı öne çıkar.
   ileri sarabileceğin canlı bir süre çubuğuyla ve oynat, duraklat, sonraki, önceki düğmeleriyle
   gösterir. Windows'ta sistem medya kontrollerini (Spotify, tarayıcılar…), macOS'ta Spotify ve
   Müzik'i, Linux'ta MPRIS destekleyen her oynatıcıyı (Spotify, VLC, tarayıcılar…) izler.
-  25 dakikalık odak sayacı duraklatılabilir ve sıfırlanabilir. **Ayarlar → Genel → Ada
+  25 dakikalık odak sayacı duraklatılabilir ve sıfırlanabilir. **Ayarlar → Ada → Ada
   bileşenleri** bölümünden hava durumu için şehir seçebilir ve medya kartını açabilirsin.
 - **Ajanda, takvim, hava ve sistem.** Bir güne yapılacak not al, istersen saat ver hatırlatsın;
   takvimde dolu günleri gör; önümüzdeki 12 saatin animasyonlu tahmini; canlı CPU, RAM ve GPU
   kullanımı.
 
 <p align="center">
-  <img src="docs/media/tr/card-agenda.png" width="49%" alt="Ajanda sekmesi: saatleriyle bugünün notları, biri tamamlanmış, ve yeni not ekleme satırı">
-  <img src="docs/media/tr/card-calendar.png" width="49%" alt="Takvim sekmesi: gün haplarıyla bir hafta, dolu bir günde noktalar">
-  <img src="docs/media/tr/card-weather.png" width="49%" alt="Hava sekmesi: şehrin sıcaklığı, durumu, hissedilen sıcaklık ve rüzgâr, ardından önümüzdeki on iki saat">
-  <img src="docs/media/tr/card-system.png" width="49%" alt="Sistem sekmesi: halkalar hâlinde işlemci, bellek ve ekran kartı yükü ve işlemcinin son bir dakikası">
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/card-agenda-day.webp"><img src="docs/media/tr/card-agenda.webp" width="49%" alt="Ajanda sekmesi: saatleriyle bugünün notları, biri tamamlanmış, ve yeni not ekleme satırı"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/card-calendar-day.webp"><img src="docs/media/tr/card-calendar.webp" width="49%" alt="Takvim sekmesi: gün haplarıyla bir hafta, dolu bir günde noktalar"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/card-weather-day.webp"><img src="docs/media/tr/card-weather.webp" width="49%" alt="Hava sekmesi: şehrin sıcaklığı, durumu, hissedilen sıcaklık ve rüzgâr, ardından önümüzdeki on iki saat"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/card-system-day.webp"><img src="docs/media/tr/card-system.webp" width="49%" alt="Sistem sekmesi: halkalar hâlinde işlemci, bellek ve ekran kartı yükü ve işlemcinin son bir dakikası"></picture>
 </p>
 
 - **Adada bir asistan.** `Ctrl+Alt+Space`'e (ya da ✦ düğmesine) bas, ne istediğini yaz ve
@@ -417,11 +419,19 @@ açabilirsin; izin isteği geldiğinde onay kartı öne çıkar.
   **+**'ya, hiç oturum yokken **Oturum başlat**'a bas), proje klasörünü seç ve **Başlat**'a bas:
   terminalin orada `claude` ile açılır, bir şey yazdıysan o da ilk mesajı olur. Oturum sonra her
   oturum gibi adada görünür.
-- **Ses ve hazır promptlar.** 🎙 düğmesi sistemin dikte özelliğini başlatır (Windows'ta sesle
-  yazma, macOS'ta Dikte; Linux'ta sistem dikte özelliği olmadığı için orada düğme yok); **Hazır
-  promptlar** yapay zekâyı yeni kullananlara yirmiye yakın doldur-gönder kalıbı sunar. Claude,
-  ChatGPT, Perplexity ya da Copilot uygulaması yüklüyse asistan tarayıcı yerine onu açar
-  (**Ayarlar → Genel → Asistan → Yüklü uygulamaları kullan**).
+- **Dikte ve hazır promptlar.** Asistanın kutusundaki 🎙 düğmesi sistemin dikte özelliğini başlatır
+  (Windows'ta sesle yazma, macOS'ta Dikte; Linux'ta sistem dikte özelliği olmadığı için orada düğme
+  yok); **Hazır promptlar** yapay zekâyı yeni kullananlara yirmiye yakın doldur-gönder kalıbı sunar.
+  Claude, ChatGPT, Perplexity ya da Copilot uygulaması yüklüyse asistan tarayıcı yerine onu açar
+  (**Ayarlar → Ada → Asistan → Yüklü uygulamaları kullan**).
+- **Söyle, yapsın.** `Ctrl+Alt+V`'ye basılı tut ve “durdur”, “ne yapıyor” ya da “reddet” de: Nobi'nin on
+  yedi dilinin her birinde on dokuz komut. Söylediğin, bilgisayarında Whisper'ın küçük bir kopyasıyla
+  anlaşılır; ses hiçbir zaman kaydedilmez, yazıya dökülmez, gönderilmez. Hiçbir komut bir isteğe izin
+  vermez, çünkü ses bir videodan da gelebilir; Nobi'yi duraklatmak da bir tık ister. **Ayarlar → Sesli
+  komut**'tan sen açana kadar kapalıdır; açınca gereken 80 MB'lık dosya bir kez iner
+  ([neler söyleyebilirsin](docs/kurulum.md#sesli-komut)).
+
+<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/listen-day.webp"><img src="docs/media/tr/listen.webp" width="760" alt="Bir sesli komut söylenirken: ada sesin dalgasını ve söylenebilecek üç sözü gösteriyor; altında masaüstü maskotu, bir aslan, patisi kulağında dinliyor"></picture></p>
 
 <details>
 <summary><b>Asistanın mesajı nereye gider</b></summary>
@@ -457,34 +467,45 @@ foot ve xterm'den ilk bulunan; Mac'te Terminal.
   kedisi, panda, penguen, ejderha ve bukalemun. İzin isteğinde el sallar, riskli istekte kabarır,
   oturum bitince zıplar, çalışan bir şey yokken esneyip uykuya dalar. Kenarları o an olan bitenin
   rengiyle aydınlanır; bukalemun tümden o renge bürünür. Birini hoş geldin sihirbazında ya da
-  **Ayarlar → Genel → Görünüm** bölümünde seç; orada maskota tıklarsan hareketlerini oynatır. Kart
-  renkleri de ona göre değişir.
+  **Ayarlar → Maskot**'ta seç; orada maskota tıklarsan hareketlerini oynatır. Pencerelerin renkleri de
+  ona göre değişir.
+- **Her birinin kendi sesi var.** Baykuş öter, kurt ulur, ahtapot baloncuk çıkarır: bir şey sana
+  sorulunca, iş bitince ya da tehlikeli görününce maskot bunu kendi sesiyle söyler. Hepsini Nobi çalarken
+  kendisi üretir, içinde hiçbir kayıt yoktur. İstersen bir cümleyle de söyler, bilgisayarının kendi
+  sesiyle.
 
-<p align="center"><img src="docs/media/tr/mascots.png" width="720" alt="İki sırada on dört maskot, her biri başka bir ruh hâlinde: izin isteğine el sallayan kurt, alarmdaki şahin ve Kangal, üç küçük yardımcıyı havada çeviren ahtapot, büyüteçli tilki, kulaklıklı Van kedisi, kitap okuyan panda ve kehribar rengine bürünmüş bukalemun aralarında"></p>
+<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/mascots-day.webp"><img src="docs/media/tr/mascots.webp" width="760" alt="İki sırada on dört maskot, her biri başka bir ruh hâlinde: izin isteğine el sallayan kurt, alarmdaki şahin ve Kangal, üç küçük yardımcıyı havada çeviren ahtapot, büyüteçli tilki, kulaklıklı Van kedisi, kitap okuyan panda ve kehribar rengine bürünmüş bukalemun aralarında"></picture></p>
 
 - **Ajanın ne yaptığını gösterirler.** Dosya okurken bir kitap, kod yazarken ya da komut
   çalıştırırken bir dizüstü, ararken bir büyüteç, internetteyken bir küre; alt ajanlar çalışırken de
   havada üç küçük yardımcı. Adada maskotun altındaki kısa yazı da aynısını söyler. Çalışan bir şey
   yokken medya kartında müzik çalıyorsa kulaklığını takar.
 
-<p align="center"><img src="docs/media/tr/activities.png" width="720" alt="İş başında altı maskot: kitap okuyan panda, dizüstünde kod yazan baykuş, komut çalıştıran kurt, büyüteçle arayan tilki, küreli penguen ve üç yardımcıyı çeviren ahtapot"></p>
+<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/activities-day.webp"><img src="docs/media/tr/activities.webp" width="760" alt="İş başında altı maskot: kitap okuyan panda, dizüstünde kod yazan baykuş, komut çalıştıran kurt, büyüteçle arayan tilki, küreli penguen ve üç yardımcıyı çeviren ahtapot"></picture></p>
 
 - **Masaüstünde bir maskot.** Maskotu fareyle ekranın istediğin yerine sürükle; bıraktığın yerde
-  kalır, taşırken kanatlarını açar, bırakınca zıplayarak konar. Adanın ruh hâlini taşır, tıklayınca
-  dürtülür, çift tıklayınca adayı açar. **Ayarlar → Genel → Masaüstü maskotu** bölümünden ya da
-  tepsi menüsünden açıp kapatabilirsin. Yalnızca gösterir; kararlar yine adadaki kartta verilir.
+  kalır, taşırken kanatlarını açar, bırakınca zıplayarak konar. Ekranın kenarından dışarı bırakırsan
+  oraya saklanır, yalnızca yüzü görünür. Boş kalınca gezinir, sonra yerine döner. Onu 15 dakika, bir
+  saat ya da sabaha kadar gizleyebilir ya da yalnızca gerekince gelmesini isteyebilirsin; tepsi menüsünden
+  ya da bir kısayolla geri çağırırsın. Tek tık dürter, çift tık adayı açar, sağ tık menüsünü getirir,
+  `Ctrl` ile fare tekerleği boyutunu değiştirir. Hepsi **Ayarlar → Maskot**'ta. Yalnızca gösterir;
+  kararlar yine adadaki kartta verilir.
+
+<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/settings-mascot-day.webp"><img src="docs/media/tr/settings-mascot.webp" width="760" alt="Ayarlar'da Maskot sayfası: bir lambanın ışığında baykuş, seçilebilecek on dört maskotun sırası ve altında açık olan masaüstü maskotu"></picture></p>
+
 - **Her karar yüzüne yansır.** Onaylayınca maskot gülümser, iki kez başını sallar, kanatlarını
   kaldırıp zıplar; parıltılar içinde yeşil bir tik kendini çizer. Reddedince kaşlarını çatar,
   kulaklarını geri yatırır, başını iki yana sallar ve kırmızı bir çarpı belirirken burnundan
   soluyarak hırslanır.
 
-<p align="center"><img src="docs/media/tr/reactions.png" width="720" alt="Kararlara tepki veren altı maskot: baykuş, tilki ve kanarya onaydan sonra yeşil tikin altında gülümsüyor; Kangal, aslan ve ejderha retten sonra kırmızı çarpının altında kaşlarını çatıyor"></p>
+<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/reactions-day.webp"><img src="docs/media/tr/reactions.webp" width="760" alt="Kararlara tepki veren altı maskot: baykuş, tilki ve kanarya onaydan sonra yeşil tikin altında gülümsüyor; Kangal, aslan ve ejderha retten sonra kırmızı çarpının altında kaşlarını çatıyor"></picture></p>
 
 ### 🔒 Gizlilik
 
 - **Telemetri yok, hesap yok.** Açıkça istediğin mesaj incelemesi, **Burada sor** ile sorduğun asistan
   sorusu, şehir seçtiğinde hava durumu kartı, bastığında (ya da açarsan günde bir kez) **Güncellemeleri
-  denetle** ve sen açınca paket denetimi ile telefonun dışında Nobi ağ isteği yapmaz. Paket denetimi yalnızca paketin adını ve
+  denetle**, istediğinde inen sesli komut dosyası ve sen açınca paket denetimi ile telefonun dışında Nobi
+  ağ isteği yapmaz. Paket denetimi yalnızca paketin adını ve
   sürümünü gönderir; komut ya da proje hakkında hiçbir şey gitmez. Telefonuna giden mesaj Telegram'dan
   geçer ve Telegram onu okuyabilir; gizli değerler önce çıkarılır. Bir yapay zekâ
   uygulamasına mesaj göndermek o uygulamayı ya da tarayıcını açar; Nobi kendisi bir şey
@@ -497,7 +518,8 @@ foot ve xterm'den ilk bulunan; Mac'te Terminal.
   düzenlenmiş mesajlar geçmişe kaydedilmez, ajana yazdıkların da. Bir ajanın komutunun sildikleri,
   seçtiğin süre boyunca yalnız senin hesabının açabildiği bir klasörde durur; **Ayarlar → Geçmiş**'ten
   boşaltır ya da kapatırsın. Ajanın okuduğunda emir olup olmadığına, geldiği yerde, bilgisayarında
-  bakılır; oradan öteye gitmez.
+  bakılır; oradan öteye gitmez. Mikrofon yalnızca sen bir sesli komut söylerken açıktır ve ada bunu
+  gösterir; ses anlaşılır anlaşılmaz atılır.
 - **Sırlar kayda geçmez.** API anahtarları, token'lar, parolalar ve özel anahtarlar, istek geçmişe
   yazılmadan ya da bildirimde gösterilmeden önce maskelenir. Onay kartı ise isteği her
   zaman eksiksiz gösterir.
@@ -610,7 +632,7 @@ geldin sihirbazı açılır: maskotunu ve dilini seç, Claude Code'a bağlan, sa
 güvenlik temellerini ayarla, bitti. İstersen atlayabilirsin — sihirbazdaki her şey Ayarlar'da da var.
 
 <p align="center">
-  <img src="docs/media/tr/wizard.png" width="720" alt="İlk açılışta gelen hoş geldin sihirbazı: beş adım (Hoş geldin, Bağlantı, Sağlık testi, Güvenlik, Hazır), dil seçimi ve seçilecek on dört maskot">
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/wizard-day.webp"><img src="docs/media/tr/wizard.webp" width="760" alt="İlk açılışta gelen hoş geldin sihirbazı: beş adım (Hoş geldin, Bağlantı, Sağlık testi, Güvenlik, Hazır), dil seçimi ve seçilecek on dört maskot"></picture>
 </p>
 
 Nobi, Claude Code'u `~/.claude/settings.json` dosyasındaki hook'larla görür. Sihirbazın **Bağlantı**
@@ -630,7 +652,7 @@ bağlanır. [Hangisinden ne bekleyeceğini](docs/kurulum.md#diğer-ajanlar-iste�
 ### Ada
 
 <p align="center">
-  <img src="docs/media/tr/overview.png" width="720" alt="Açık ada: kart sekmeleri, medya kartı ve odak sayacının altında üç Claude Code oturumu; durumları, son adımları ve bağlamlarının ne kadar dolduğuyla. Yanlarında baykuş dizüstünde kod yazıyor">
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/overview-day.webp"><img src="docs/media/tr/overview.webp" width="760" alt="Açık ada: kart sekmeleri, medya kartı ve odak sayacının altında üç Claude Code oturumu; durumları, son adımları ve bağlamlarının ne kadar dolduğuyla. Yanlarında baykuş dizüstünde kod yazıyor"></picture>
 </p>
 
 - **Gizli** — adanın kenarında (alt kenarı seçmediysen üstte) ince, görünmez bir şerit. Fareyi oraya götürünce ada uyanır.
@@ -640,8 +662,8 @@ bağlanır. [Hangisinden ne bekleyeceğini](docs/kurulum.md#diğer-ajanlar-iste�
   sonra (ayarlanabilir) küçülür; bekleyen bir istek varken asla.
 
 <p align="center">
-  <img src="docs/media/tr/session.png" width="49%" alt="Çalışan bir ajanın oturum detayı: üstte Durdur düğmesi, ona yazmak için bir kutu, bağlam ve plan limiti ölçerleri, eklenen ve silinen satırlarıyla değişen dosyalar ve son adımların zaman çizelgesi">
-  <img src="docs/media/tr/assistant.png" width="49%" alt="Adadaki asistan: bir yazı kutusunun üstünde hazır prompt fikirleri ve mesajın gönderilebileceği yapay zekâ uygulamaları">
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/session-day.webp"><img src="docs/media/tr/session.webp" width="49%" alt="Çalışan bir ajanın oturum detayı: üstte Durdur düğmesi, ona yazmak için bir kutu, bağlam ve plan limiti ölçerleri, eklenen ve silinen satırlarıyla değişen dosyalar ve son adımların zaman çizelgesi"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/assistant-day.webp"><img src="docs/media/tr/assistant.webp" width="49%" alt="Adadaki asistan: bir yazı kutusunun üstünde hazır prompt fikirleri ve mesajın gönderilebileceği yapay zekâ uygulamaları"></picture>
 </p>
 
 Bir oturumun satırına tıklayınca detayı açılır: ajanın son söylediği, ona yazacağın kutu, **Durdur**,
@@ -650,8 +672,8 @@ komutlarının sildikleri ve yanlarında **Geri al**, farklarıyla değiştirdi�
 kısayol onu yeniden kapatır.
 
 <p align="center">
-  <img src="docs/media/tr/told.png" width="49%" alt="Ajan çalışırken bir oturumun sayfası: adada yazılan mesaj, ajanın sonraki adımına kadar yazı kutusunun altında bekliyor ve geri alınabiliyor; yukarıda Durdur düğmesi var">
-  <img src="docs/media/tr/trap.png" width="49%" alt="Uyarı taşıyan bir oturum sayfası: ajanın okuduğu bir metin ona emir veriyor, cümle alıntılanmış; Sorun yok denene kadar oturumun istekleri bir kademe daha riskli sayılıyor">
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/told-day.webp"><img src="docs/media/tr/told.webp" width="49%" alt="Ajan çalışırken bir oturumun sayfası: adada yazılan mesaj, ajanın sonraki adımına kadar yazı kutusunun altında bekliyor ve geri alınabiliyor; yukarıda Durdur düğmesi var"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/trap-day.webp"><img src="docs/media/tr/trap.webp" width="49%" alt="Uyarı taşıyan bir oturum sayfası: ajanın okuduğu bir metin ona emir veriyor, cümle alıntılanmış; Sorun yok denene kadar oturumun istekleri bir kademe daha riskli sayılıyor"></picture>
 </p>
 
 Ada klavyeyi almaz: ona ya da masaüstü maskotuna tıklamak terminalini ya da editörünü etkin bırakır;
@@ -668,7 +690,7 @@ takibi uykuya geçer.
 ### Onay kartı
 
 <p align="center">
-  <img src="docs/media/tr/low.png" width="720" alt="DÜŞÜK riskli bir npm test komutu için onay kartı: İzin ver butonu ve bu oturumda tekrar sormama seçeneği">
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/low-day.webp"><img src="docs/media/tr/low.webp" width="760" alt="DÜŞÜK riskli bir npm test komutu için onay kartı: İzin ver butonu ve bu oturumda tekrar sormama seçeneği"></picture>
 </p>
 
 - **Başlıkta** risk seviyesi, oturum ve araç (MCP aracında sunucusu da), sıradaki yerin ve
@@ -731,8 +753,8 @@ takibi uykuya geçer.
 ### Sorular, planlar ve toplu onay
 
 <p align="center">
-  <img src="docs/media/tr/question.png" width="49%" alt="Soru kartı: Claude'un iki sorusu, seçenekleri, her birinin altında kendi cevabın için bir kutu ve Cevabı gönder">
-  <img src="docs/media/tr/plan.png" width="49%" alt="Plan kartı: biçimlendirilmiş metin olarak Claude'un planı, bir not kutusu, Notla geri gönder ve Planı onayla">
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/question-day.webp"><img src="docs/media/tr/question.webp" width="49%" alt="Soru kartı: Claude'un iki sorusu, seçenekleri, her birinin altında kendi cevabın için bir kutu ve Cevabı gönder"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/plan-day.webp"><img src="docs/media/tr/plan.webp" width="49%" alt="Plan kartı: biçimlendirilmiş metin olarak Claude'un planı, bir not kutusu, Notla geri gönder ve Planı onayla"></picture>
 </p>
 
 - **Sorular.** Claude çoktan seçmeli bir soru sorduğunda bir ya da birkaç seçenek seç veya kendi
@@ -747,7 +769,7 @@ takibi uykuya geçer.
   **Toplu izin (düşük risk)** diye işaretler.
 
 <p align="center">
-  <img src="docs/media/tr/batch.png" width="49%" alt="DÜŞÜK riskli bir onay kartı ve altında, bekleyen üç düşük riskli isteği listeleyen ve hepsine tek tıkla izin veren satır">
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/batch-day.webp"><img src="docs/media/tr/batch.webp" width="49%" alt="DÜŞÜK riskli bir onay kartı ve altında, bekleyen üç düşük riskli isteği listeleyen ve hepsine tek tıkla izin veren satır"></picture>
 </p>
 
 ### Risk seviyeleri
@@ -896,7 +918,7 @@ araç için bir isteği motorun yapacağı gibi puanlayan bir test alanı da var
 ### Kurallar, proje güveni ve tavan
 
 <p align="center">
-  <img src="docs/media/tr/settings-rules.png" width="720" alt="Ayarlar'daki Kurallar sayfası: her birinde isteklerine kaç kez izin verildiği ya da kaç kez reddedildiği yazan ve Kuralı ekle düğmesi olan üç önerilen kural, altında aracı, deseni ve eylemiyle numaralı kurallar">
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/settings-rules-day.webp"><img src="docs/media/tr/settings-rules.webp" width="760" alt="Ayarlar'daki Kurallar sayfası: her birinde isteklerine kaç kez izin verildiği ya da kaç kez reddedildiği yazan ve Kuralı ekle düğmesi olan üç önerilen kural, altında aracı, deseni ve eylemiyle numaralı kurallar"></picture>
 </p>
 
 Kurallar, kart gösterilmeden önce yukarıdan aşağı denenir; ilk eşleşen kazanır — bir yolun
@@ -992,7 +1014,7 @@ ayar dosyası onu kaldıramaz.
 ### Geçmiş
 
 <p align="center">
-  <img src="docs/media/tr/settings-history.png" width="720" alt="Ayarlar'daki Geçmiş sayfası: silinenlerin ne kadar saklandığını ve her birinin yanında Geri al düğmesi olan dört silmeyi gösteren Geri alma kartı, altında istekleri kaydeden anahtar">
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/settings-history-day.webp"><img src="docs/media/tr/settings-history.webp" width="760" alt="Ayarlar'daki Geçmiş sayfası: silinenlerin ne kadar saklandığını ve her birinin yanında Geri al düğmesi olan dört silmeyi gösteren Geri alma kartı, altında istekleri kaydeden anahtar"></picture>
 </p>
 
 En üstte, ajanların komutlarının sildikleri ya da git'e attırdıkları durur; her birinin yanında **Geri
@@ -1027,13 +1049,15 @@ Nobi klasörü olduğu gibi kullanır ve bunu kayıt dosyasına yazar.
 | Rahatsız etmeyi aç / kapat | Atanmamış |
 | Asistanı aç | `Ctrl+Alt+Space` |
 | Çalışan bütün ajanları durdur | Atanmamış |
+| Masaüstü maskotunu gizle ya da geri çağır | Atanmamış |
+| Sesli komut ver: basılı tut ya da bir kez bas | `Ctrl+Alt+V`, sesli komut açıkken |
 
 Mac'te Ctrl, ⌃ Control; Alt, ⌥ Option tuşudur. Kısayollar her pencerede çalışır (Linux'ta bir
 Wayland oturumunda yalnız bir X11 penceresi odaktayken). Her program klavye vuruşu taklit edebilir;
 bu yüzden izin kısayolu varsayılan olarak kapalıdır ve — Rust tarafından zorlanarak — risk motorunun
 kendisinin DÜŞÜK'ün üstünde bulduğu hiçbir şeyi, bir kural onu ne yapmış olursa olsun, ve önünde
 olmayan bir kartı onaylamaz: ada küçükken, sessizken ya da başka bir görünümdeyken ilk basış kartı
-açar, ikincisi izin verir. **Ayarlar → Bildirimler**'den değiştirebilirsin. Windows'ta ve Linux'ta
+açar, ikincisi izin verir. **Ayarlar → Kısayollar**'dan değiştirebilirsin. Windows'ta ve Linux'ta
 bir harf, klavye düzeninin tuşun üstüne yazdığı harftir; macOS ise kısayolu tuşun yerine bağlar, bu
 yüzden orada harfler ABD klavyesindeki adlarıyla görünür.
 
@@ -1055,7 +1079,7 @@ saatler hiç sessizlik demektir; bütün gün sessizlik için Rahatsız etme'yi 
 Kattığı şey görünürlük, tehlikeli işlerde bilinçli bir yavaşlama ve okuyabileceğin gerekçelerdir.
 
 <p align="center">
-  <img src="docs/media/tr/settings-security.png" width="720" alt="Ayarlar'daki Güvenlik sayfası: Claude Code kendisi karar verirken YÜKSEK ve KRİTİK'e, hiç sormaması söylendiğinde yalnız KRİTİK'e ayarlı otomatik mod freni; altında her risk seviyesinin ne istediğiyle otomatik izin tavanı">
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/settings-security-day.webp"><img src="docs/media/tr/settings-security.webp" width="760" alt="Ayarlar'daki Güvenlik sayfası: Claude Code kendisi karar verirken YÜKSEK ve KRİTİK'e, hiç sormaması söylendiğinde yalnız KRİTİK'e ayarlı otomatik mod freni; altında her risk seviyesinin ne istediğiyle otomatik izin tavanı"></picture>
 </p>
 
 Özen gösterdiği şeyler: kart tam olarak neyin çalışacağını gösterir; YÜKSEK ve KRİTİK onaylar

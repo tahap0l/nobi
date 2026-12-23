@@ -1,38 +1,187 @@
-// Genel: the UI language first, then an at-a-glance strip, the look (mascot
-// theme with a live preview), the desktop mascot, island widgets, startup,
-// where the island lives and how long it stays.
+// Genel: how Nobi stands and what needs the user, at a glance; the language, day
+// and night, and startup.
 
 import { mountMascot, type EmbeddedMascot } from "../../baykus/embed";
-import type { Activity, OwlEmote, OwlMood } from "../../baykus/owl";
-import type { MascotTheme } from "../../core/mascot-theme";
-import { cityName, WEATHER_CITIES } from "../../core/island-widgets";
 import type { AuditStats } from "../../core/bridge";
 import type { Settings } from "../../core/settings-model";
 import { h } from "../../ui/dom";
+import { dress, TONES } from "../../ui/tone";
 import { api } from "../api";
-import { cache, ceilingLabel, loadHookStatus } from "../data";
+import { AGENT_PROVIDERS, agentNeedsAttention, cache, ceilingLabel, loadHookStatus } from "../data";
 import { localDayStarts } from "../days";
-import { mascotName } from "../../ui/labels";
-import { t, tn, type MsgKey } from "../i18n";
+import { t, tn } from "../i18n";
 import { icon, type IconName } from "../icons";
 import { languageNote, languagePicker } from "../lang";
-import { mascotPicker } from "../mascot-picker";
-import { app, go, rerender, type Tab, type TabId } from "../nav";
+import { app, go, rerender, rerenderSoon, type Tab, type TabId } from "../nav";
 import { settings, update } from "../store";
-import { button, card, fmtMinutes, fmtNum, fmtPct, row, segmented, select, slider, toast, toggle } from "../ui";
+import { button, card, fmtNum, fmtPct, row, segmented, toggle, type BtnOpts } from "../ui";
+import { AGENT_TAB, providerTitle } from "./ajanlar";
 import { clockText, noQuietHours } from "./bildirimler";
+import { updateOffered } from "./hakkinda";
 
 let week: AuditStats | null = null;
 let loading = false;
+/** The island is paused: nobody is on watch. */
+let paused = false;
 
 async function load() {
   if (loading) return;
   loading = true;
   // The same local-midnight boundaries as History's 7-day range.
-  const [, stats] = await Promise.all([loadHookStatus(), api.auditStats(7, localDayStarts(7))]);
+  const [, stats, still] = await Promise.all([loadHookStatus(), api.auditStats(7, localDayStarts(7)), api.watchPaused()]);
   week = stats;
+  paused = still ?? false;
   loading = false;
   rerender("genel");
+}
+
+/** The island was paused, or is on watch again (`paused`). */
+export function watchChanged(now: boolean) {
+  paused = now;
+  rerenderSoon("genel");
+}
+
+// ── How it stands ─────────────────────────────────────────────────────────────
+
+/** Something that needs the user, and the way to it. */
+interface Need {
+  icon: IconName;
+  text: string;
+  action: string;
+  run: () => void;
+  bad?: boolean;
+}
+
+/** The other agents that are connected, or were and need a hand. */
+const connected = () => AGENT_PROVIDERS.filter((p) => cache.agentStatus[p]?.installed);
+
+function needs(): Need[] {
+  const all: Need[] = [];
+  const hs = cache.hookStatus;
+  if (cache.hookStatusLoaded && hs) {
+    const claude = (text: string) =>
+      all.push({ icon: "claude", text, action: t("now.show"), run: () => go("claude"), bad: true });
+    if (hs.readError) claude(t("now.claudeUnreadable"));
+    else if (!hs.hookReady) claude(t("now.claudeRelay"));
+    else if (hs.stale) claude(t("now.claudeOld"));
+    else if (!hs.installed && app.hooksLost) claude(t("now.claudeLost"));
+  }
+  const old = AGENT_PROVIDERS.filter(agentNeedsAttention);
+  if (old.length)
+    all.push({
+      icon: "agents",
+      text: old.length === 1 ? t("now.agentOld", { agent: providerTitle(old[0]) }) : tn(old.length, "now.agentsOldOne", "now.agentsOldOther"),
+      action: t("now.show"),
+      run: () => go(AGENT_TAB[old[0]]),
+      bad: true,
+    });
+  const v = updateOffered();
+  if (v) all.push({ icon: "download", text: t("now.update", { v }), action: t("now.updateShow"), run: () => go("hakkinda") });
+  return all;
+}
+
+/** Whose connection works, in a sentence; what is wrong with the others stands below it. */
+function company(): string | null {
+  const hs = cache.hookStatus;
+  const claude = !!hs && hs.installed && hs.hookReady && !hs.stale && !hs.readError;
+  const others = connected().filter((p) => !agentNeedsAttention(p)).length;
+  if (!claude && !others) return null;
+  if (claude) return others ? tn(others, "now.claudeAndOne", "now.claudeAndOther") : t("now.claude");
+  return tn(others, "now.agentsOne", "now.agentsOther");
+}
+
+/** What came in today, by the history. */
+function today(): string {
+  const day = week?.days[week.days.length - 1];
+  const n = day ? day.allow + day.deny + day.none : 0;
+  return n ? tn(n, "now.todayOne", "now.todayOther") : t("now.todayNone");
+}
+
+/** The live mascot; kept across redraws, stopped when the tab hides. */
+let watch: { host: HTMLElement; mascot: EmbeddedMascot | null } | null = null;
+
+function watcher(s: Settings, mood: "idle" | "approval" | "sleeping"): HTMLElement {
+  if (!watch) {
+    const host = h("div", { class: "now-canvas" });
+    let mascot: EmbeddedMascot | null = null;
+    try {
+      mascot = mountMascot(host, s.mascotTheme);
+      if (mood === "idle") mascot.wave();
+    } catch {
+      mascot = null; // no canvas here: the words stand alone
+    }
+    watch = { host, mascot };
+  }
+  watch.mascot?.setTheme(s.mascotTheme);
+  watch.mascot?.setMood(mood);
+  return watch.host;
+}
+
+function stopWatch() {
+  watch?.mascot?.destroy();
+  watch = null;
+}
+
+function nowCard(s: Settings): HTMLElement {
+  const known = cache.hookStatusLoaded;
+  const none = known && !!cache.hookStatus && !cache.hookStatus.installed && !connected().length;
+  const list = needs();
+  const first = none && !list.length;
+  const quiet = s.dnd ? t("now.dnd") : null;
+  const title = paused
+    ? t("now.pausedTitle")
+    : first
+      ? t("now.firstTitle")
+      : list.length
+        ? tn(list.length, "now.needsOne", "now.needsOther")
+        : t("now.fine");
+  const text = paused
+    ? t("now.pausedText")
+    : first
+      ? t("now.firstText")
+      : known
+        ? [company(), week ? today() : null, quiet].filter(Boolean).join(" ")
+        : t("genel.glance.checking");
+  const act = (label: string, opts: BtnOpts) => button(label, { fk: `now:${label}`, ...opts });
+  return h(
+    "section",
+    { class: `card now-card${paused ? " resting" : ""}` },
+    h("div", { class: "now-light", "aria-hidden": "true" }),
+    h(
+      "button",
+      { type: "button", class: "now-mascot", title: t("now.toMascot"), "aria-label": t("now.toMascot"), "data-fk": "now:mascot", onclick: () => go("maskot") },
+      watcher(s, paused ? "sleeping" : list.length ? "approval" : "idle"),
+    ),
+    h(
+      "div",
+      { class: "now-text" },
+      h("h2", { class: "card-title now-title", text: title }),
+      h("p", { class: "now-sub", text }),
+      h(
+        "div",
+        { class: "btn-row" },
+        paused ? act(t("now.resume"), { kind: "primary", icon: "play", onClick: () => void api.watchPause(false) }) : null,
+        first && !paused ? act(t("now.connect"), { kind: "primary", icon: "claude", onClick: () => go("claude") }) : null,
+        first && !paused ? act(t("agents.title"), { icon: "agents", onClick: () => go("ajanlar") }) : null,
+        !first ? act(t("now.island"), { icon: "island", onClick: () => void api.showIsland() }) : null,
+        !first && !paused ? act(t("now.pause"), { kind: "subtle", icon: "pause", onClick: () => void api.watchPause(true) }) : null,
+      ),
+    ),
+    list.length
+      ? h(
+          "ul",
+          { class: "now-needs" },
+          ...list.map((need, i) =>
+            h(
+              "li",
+              { class: need.bad ? "bad" : undefined },
+              h("span", { class: "now-ic" }, icon(need.icon, 17)),
+              h("span", { class: "now-need", text: need.text }),
+              button(need.action, { small: true, fk: `need:${i}`, onClick: need.run }),
+            )),
+        )
+      : null,
+  );
 }
 
 function tile(o: {
@@ -78,6 +227,20 @@ function hookTile(): HTMLElement {
   return tile({ ...base, value: t("genel.glance.notConnected"), sub: t("genel.glance.noHooks"), tone: "warn" });
 }
 
+function agentsTile(): HTMLElement {
+  const there = connected();
+  const old = AGENT_PROVIDERS.some(agentNeedsAttention);
+  const read = Object.keys(cache.agentStatus).length > 0;
+  return tile({
+    ic: "agents",
+    label: t("agents.title"),
+    value: !read ? "…" : there.length ? tn(there.length, "now.tileOne", "now.tileOther") : t("genel.glance.notConnected"),
+    sub: !read ? t("genel.glance.checking") : there.length ? there.map(providerTitle).join(", ") : t("now.tileNone"),
+    tone: old ? "warn" : there.length ? "ok" : undefined,
+    to: "ajanlar",
+  });
+}
+
 function glance(): HTMLElement {
   const s = settings();
   const activeRules = s.rules.filter((r) => r.enabled).length;
@@ -95,6 +258,7 @@ function glance(): HTMLElement {
     "div",
     { class: "glance-grid", role: "group", "aria-label": t("genel.glance.aria") },
     hookTile(),
+    agentsTile(),
     tile({
       ic: "guvenlik",
       label: t("genel.glance.autoAllow"),
@@ -132,338 +296,41 @@ function glance(): HTMLElement {
   );
 }
 
-function previewClass(pos: Settings["position"], edge: Settings["edge"]): string {
-  return `screen-preview pos-${pos} edge-${edge}`;
-}
-
-function screenPreview(pos: Settings["position"], edge: Settings["edge"]): HTMLElement {
-  return h(
-    "div",
-    { class: previewClass(pos, edge), "aria-hidden": "true" },
-    h("span", { class: "sp-island" }),
-    h("span", { class: "sp-bar" }),
-  );
-}
-
-// ── Mascot theme: a live preview and a portrait per theme ─────────────────────
-
-/** The animated mascot of the chosen theme; kept across redraws, stopped when the tab hides. */
-let stage: { host: HTMLElement; mascot: EmbeddedMascot | null } | null = null;
-
-function liveStage(theme: MascotTheme): HTMLElement {
-  if (!stage) {
-    const host = h("div", { class: "mascot-stage-canvas" });
-    let mascot: EmbeddedMascot | null = null;
-    try {
-      mascot = mountMascot(host, theme);
-      mascot.wave();
-    } catch {
-      mascot = null; // no canvas here: the portraits below still show every theme
-    }
-    stage = { host, mascot };
-  }
-  // An import or another window may have changed the theme since the last redraw.
-  stage.mascot?.setTheme(theme);
-  return stage.host;
-}
-
-function stopStage() {
-  stage?.mascot?.destroy();
-  stage = null;
-}
-
-/** What the stage plays, one click after another: caption, mood, and what it does or how it reacts. */
-const ACTS: readonly (readonly [caption: MsgKey, mood: OwlMood, extra?: Activity | OwlEmote])[] = [
-  ["genel.stage.read", "working", "read"],
-  ["genel.stage.write", "working", "write"],
-  ["genel.stage.run", "working", "run"],
-  ["genel.stage.search", "working", "search"],
-  ["genel.stage.web", "working", "web"],
-  ["genel.stage.agents", "working", "agents"],
-  ["genel.stage.approval", "approval"],
-  ["genel.stage.danger", "danger"],
-  ["genel.stage.approve", "idle", "approve"],
-  ["genel.stage.deny", "idle", "deny"],
-  ["genel.stage.finished", "finished"],
-];
-let acted = 0;
-
-function appearanceCard(s: Settings): HTMLElement {
-  const themeLabel = t("genel.mascotTheme");
-  const live = liveStage(s.mascotTheme);
-  const act = h("span", { class: "mascot-stage-act", "aria-live": "polite", text: t("genel.stage.tap") });
-  /** Plays the next thing a mascot does; the caption says what it stands for. */
-  const perform = () => {
-    const mascot = stage?.mascot;
-    if (!mascot) return;
-    const [key, mood, extra] = ACTS[acted++ % ACTS.length];
-    const activity = mood === "working" ? (extra as Activity) : null;
-    mascot.setMood(mood);
-    mascot.setActivity(activity);
-    if (!activity && extra) mascot.emote(extra as OwlEmote);
-    act.textContent = t(key);
-  };
-  const name = h("span", { class: "mascot-stage-name", text: mascotName(s.mascotTheme) });
-  const trait = h("span", { class: "mascot-stage-trait", text: t(`genel.trait.${s.mascotTheme}`) });
-  const preview = (theme: MascotTheme) => {
-    stage?.mascot?.setTheme(theme);
-    name.textContent = mascotName(theme);
-    trait.textContent = t(`genel.trait.${theme}`);
-  };
-  const picker = mascotPicker({
-    fk: "mascotTheme",
-    label: themeLabel,
-    onPreview: preview,
-    onChoose: () => stage?.mascot?.emote("happy"),
-  });
-
+function lookCard(s: Settings): HTMLElement {
   return card(
     { title: t("genel.appearance"), icon: "palette" },
-    h(
-      "div",
-      { class: "mascot-theme" },
-      h(
-        "div",
-        { class: "mascot-stage" },
-        h("button", { type: "button", class: "mascot-stage-play", title: t("genel.mascotStageTitle"), onclick: perform }, live, act),
-        name,
-        trait,
-      ),
-      h(
-        "div",
-        { class: "mascot-theme-side" },
-        h("div", { class: "row-label", text: themeLabel }),
-        h("div", { class: "row-hint", text: t("genel.mascotThemeHint") }),
-        picker,
-      ),
-    ),
+    row(t("genel.langTitle"), t("genel.langDesc"), languagePicker("lang")),
+    languageNote(),
     row(
-      t("genel.islandMascot"),
-      t("genel.islandMascotHint"),
-      slider({
-        value: s.islandMascotSize,
-        min: 80,
-        max: 130,
-        step: 5,
-        format: (v) => fmtPct(v, 100),
-        onChange: (v) => update((x) => (x.islandMascotSize = v)),
-        fk: "islandMascotSize",
-        label: t("genel.islandMascot"),
-        ends: true,
-      }),
+      t("genel.tone"),
+      t("genel.toneHint"),
+      segmented(
+        TONES.map((v) => [v, t(`genel.tone.${v}`)] as const),
+        s.tone,
+        (v) => {
+          update((x) => (x.tone = v));
+          dress(settings());
+        },
+        { fk: "tone", label: t("genel.tone") },
+      ),
     ),
   );
 }
 
 function render(): HTMLElement {
   const s = settings();
-  const preview = screenPreview(s.position, s.edge);
-  const weather = select<string>(
-    [
-      ["", t("genel.widgets.off")],
-      ...Object.keys(WEATHER_CITIES).map((id): [string, string] => [id, cityName(id)]),
-    ],
-    s.islandWeatherCity,
-    (v) => update((x) => (x.islandWeatherCity = v)),
-    { label: t("genel.widgets.weather"), fk: "islandWeatherCity", cls: "select-weather" },
-  );
-
   return h(
     "div",
     { class: "tab-body" },
-    card(
-      { title: t("genel.langTitle"), icon: "globe", desc: t("genel.langDesc"), cls: "card-lang" },
-      languagePicker("lang"),
-      languageNote(),
-    ),
-    // The summary belongs at the top: that is what "at a glance" means.
+    nowCard(s),
     glance(),
-    appearanceCard(s),
-    card(
-      { title: t("genel.buddy.title"), icon: "mascot", desc: t("genel.buddy.desc") },
-      row(
-        t("genel.buddy.show"),
-        t("genel.buddy.showHint"),
-        toggle(s.buddy, (v) => update((x) => (x.buddy = v)), { label: t("genel.buddy.show"), fk: "buddy" }),
-      ),
-      row(
-        t("genel.buddy.size"),
-        t("genel.buddy.sizeHint"),
-        slider({
-          value: s.buddySize,
-          min: 60,
-          max: 200,
-          step: 10,
-          format: (v) => fmtPct(v, 100),
-          onChange: (v) => update((x) => (x.buddySize = v)),
-          fk: "buddySize",
-          label: t("genel.buddy.size"),
-          ends: true,
-        }),
-      ),
-      row(
-        t("genel.buddy.reset"),
-        t("genel.buddy.resetHint"),
-        button(t("genel.buddy.resetButton"), {
-          small: true,
-          fk: "buddyReset",
-          onClick: () => {
-            void api.buddyResetPosition().then(() => toast(t("genel.buddy.resetDone")));
-          },
-        }),
-      ),
-    ),
-    card(
-      { title: t("genel.widgets.title"), icon: "widgets" },
-      row(
-        t("genel.widgets.media"),
-        t("genel.widgets.mediaHint"),
-        toggle(s.islandMedia, (v) => update((x) => (x.islandMedia = v)), {
-          label: t("genel.widgets.media"),
-          fk: "islandMedia",
-        }),
-      ),
-      row(t("genel.widgets.weather"), t("genel.widgets.weatherHint"), weather),
-      row(
-        t("genel.widgets.focus"),
-        t("genel.widgets.focusHint"),
-        slider({
-          value: s.focusMinutes,
-          // The island's − / + go up to 180 and Rust keeps 5–180: the same range here.
-          min: 5,
-          max: 180,
-          step: 5,
-          format: (v) => fmtMinutes(v),
-          onChange: (v) => update((x) => (x.focusMinutes = v)),
-          fk: "focusMinutes",
-          label: t("genel.widgets.focus"),
-          ends: true,
-        }),
-      ),
-    ),
-    card(
-      { title: t("genel.assistant.title"), icon: "assistant" },
-      row(
-        t("genel.assistant.apps"),
-        t("genel.assistant.appsHint"),
-        toggle(s.assistantUseApps, (v) => update((x) => (x.assistantUseApps = v)), {
-          label: t("genel.assistant.apps"),
-          fk: "assistantUseApps",
-        }),
-      ),
-    ),
+    lookCard(s),
     card(
       { title: t("genel.startup"), icon: "power" },
       row(
         t("genel.autostart"),
         t("genel.autostartHint"),
         toggle(s.autostart, (v) => update((x) => (x.autostart = v)), { label: t("genel.autostart"), fk: "autostart" }),
-      ),
-    ),
-    card(
-      { title: t("genel.island"), icon: "island", desc: t("genel.islandDesc") },
-      row(
-        t("genel.screen"),
-        t("genel.screenHint"),
-        segmented(
-          [
-            ["primary", t("genel.screen.primary")],
-            ["cursor", t("genel.screen.cursor")],
-          ] as const,
-          s.screen,
-          (v) => update((x) => (x.screen = v)),
-          { fk: "screen", label: t("genel.screen") },
-        ),
-      ),
-      row(
-        t("genel.position"),
-        t("genel.positionHint"),
-        h(
-          "div",
-          { class: "pos-ctl" },
-          preview,
-          segmented(
-            [
-              ["left", t("genel.pos.left")],
-              ["center", t("genel.pos.center")],
-              ["right", t("genel.pos.right")],
-            ] as const,
-            s.position,
-            (v) => {
-              preview.className = previewClass(v, settings().edge);
-              update((x) => (x.position = v));
-            },
-            { fk: "position", label: t("genel.position") },
-          ),
-        ),
-      ),
-      row(
-        t("genel.edge"),
-        t("genel.edgeHint"),
-        segmented(
-          [
-            ["top", t("genel.edge.top")],
-            ["bottom", t("genel.edge.bottom")],
-          ] as const,
-          s.edge,
-          (v) => {
-            preview.className = previewClass(settings().position, v);
-            update((x) => (x.edge = v));
-          },
-          { fk: "edge", label: t("genel.edge") },
-        ),
-      ),
-      row(
-        t("genel.autoClose"),
-        t("genel.autoCloseHint"),
-        slider({
-          value: s.autoCloseInterval,
-          min: 3,
-          // The usual range, stretched to a longer hold a file brought in (Rust
-          // keeps up to 600 s), so the slider shows what the island uses.
-          max: Math.max(120, s.autoCloseInterval),
-          step: 1,
-          format: (v) => t("unit.sec", { n: v }),
-          onChange: (v) => update((x) => (x.autoCloseInterval = v)),
-          fk: "autoClose",
-          label: t("genel.autoClose"),
-          ends: true,
-        }),
-      ),
-      row(
-        t("genel.expandOnFinish"),
-        t("genel.expandOnFinishHint"),
-        toggle(s.expandOnFinish, (v) => update((x) => (x.expandOnFinish = v)), {
-          label: t("genel.expandOnFinish"),
-          fk: "expandOnFinish",
-        }),
-      ),
-      row(
-        t("genel.editTicker"),
-        t("genel.editTickerHint"),
-        toggle(s.editTicker, (v) => update((x) => (x.editTicker = v)), {
-          label: t("genel.editTicker"),
-          fk: "editTicker",
-        }),
-      ),
-    ),
-    card(
-      { title: t("genel.sessions"), icon: "sessions" },
-      row(
-        t("genel.stale"),
-        t("genel.staleHint"),
-        slider({
-          value: s.staleMinutes,
-          min: 5,
-          // As above: Rust keeps up to a day.
-          max: Math.max(240, s.staleMinutes),
-          step: 5,
-          format: (v) => fmtMinutes(v),
-          onChange: (v) => update((x) => (x.staleMinutes = v)),
-          fk: "stale",
-          label: t("genel.stale"),
-          ends: true,
-        }),
       ),
     ),
   );
@@ -476,5 +343,5 @@ export const genelTab: Tab = {
   icon: "genel",
   render,
   onShow: () => void load(),
-  onHide: stopStage,
+  onHide: stopWatch,
 };

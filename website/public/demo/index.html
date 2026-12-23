@@ -5,8 +5,8 @@
     <!-- GitHub Pages sends no headers of ours (see public/_headers): the policy travels with the page. -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#070b14" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0a0a0a" />
+    <meta name="color-scheme" content="dark light" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta name="description" content="Nobi'nin gerçek arayüzünü tarayıcında dene: izin kartları, sorular ve planlar, asistan, ajanda, hava ve sistem kartları." />
     <meta name="nobi-base" content="/" />
@@ -25,49 +25,64 @@
     <meta name="twitter:image" content="https://tahap0l.github.io/nobi/social.jpg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/assets/owl-32.png" />
     <link rel="icon" type="image/png" sizes="128x128" href="/assets/owl.png" />
-    <link rel="stylesheet" href="/styles.css?v=4.4.0" />
+    <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/geologica-latin.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/onest-latin.woff2" crossorigin />
+    <link rel="stylesheet" href="/tones.css?v=4.5.0" />
+    <link rel="stylesheet" href="/styles.css?v=4.5.0" />
     <title>Nobi · Canlı demo</title>
-    <script src="/i18n.js?v=4.4.0"></script>
+    <script src="/i18n.js?v=4.5.0"></script>
   </head>
   <body>
     <a class="skip-link" href="#main" data-i18n="skip">İçeriğe atla</a>
     <div class="site-shell">
-      <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
-      <div class="grid-fade" aria-hidden="true"></div>
       <header class="site-header">
         <div class="container nav">
-          <a class="brand" href="/" aria-label="Nobi ana sayfa" data-i18n-aria="homeLabel"><img src="/assets/owl.png" alt="" width="36" height="36" /><span>Nobi</span></a>
-          <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="menu-icon" aria-hidden="true"><i></i><i></i><i></i></span><span data-menu-label data-i18n="menu">Menü</span></button>
+          <a class="brand" href="/" aria-label="Nobi ana sayfa" data-i18n-aria="homeLabel"><img src="/assets/owl.png" alt="" width="34" height="34" /><span>Nobi</span></a>
           <nav class="nav-links" id="site-nav" aria-label="Ana gezinme" data-i18n-aria="navMain">
             <a href="/#features" data-i18n="navFeatures">Özellikler</a>
             <a href="/#new" data-i18n="navNew">Yenilikler</a>
             <a href="/#download" data-i18n="navDownload">İndir</a>
-            <a href="/#faq" data-i18n="navFaq">SSS</a>
+            <a href="/#faq" data-i18n="navFaq">Sorular</a>
           </nav>
           <div class="nav-actions">
-            <button class="language-toggle" type="button" data-language-toggle lang="en" aria-label="Switch language to English">EN</button>
-            <a class="button button-small button-quiet" href="https://github.com/tahap0l/nobi" target="_blank" rel="noreferrer">GitHub</a>
+            <button class="nav-button" type="button" data-tone-toggle aria-label="Gündüz görünümü"><svg class="ic-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></svg><svg class="ic-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg></button>
+            <button class="nav-button" type="button" data-language-toggle lang="en" aria-label="Switch language to English">EN</button>
+            <a class="nav-button nav-github" href="https://github.com/tahap0l/nobi" target="_blank" rel="noreferrer" aria-label="GitHub"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.4-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5a3.9 3.9 0 0 1 1-2.7 3.6 3.6 0 0 1 .1-2.7s.8-.3 2.8 1a9.6 9.6 0 0 1 5 0c2-1.3 2.8-1 2.8-1 .4 1 .2 2 .1 2.7a3.9 3.9 0 0 1 1 2.7c0 3.9-2.4 4.7-4.6 5 .3.3.6.9.6 1.8v2.7c0 .3.2.6.7.5A10 10 0 0 0 12 2z"/></svg></a>
+            <button class="nav-button menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="menu-icon" aria-hidden="true"><i></i><i></i></span><span class="visually-hidden" data-menu-label data-i18n="menu">Menü</span></button>
           </div>
         </div>
       </header>
-      <main id="main" class="section container">
-        <div class="section-heading center">
-          <div class="eyebrow"><span class="eyebrow-dot"></span><span data-i18n="demoEyebrow">Canlı demo</span></div>
-          <h1 class="demo-title" data-i18n="demoTitle">İndirmeden önce <em>bir dene.</em></h1>
-          <p data-i18n="demoIntro">Aşağıdaki ada, uygulamanın gerçek arayüzü. Bir senaryo seç, kartlara tıkla, onay kartında düğmeleri dene; bilgisayarında hiçbir şey çalışmaz.</p>
+      <main id="main" class="section container demo-page">
+        <div class="section-heading">
+          <h1 data-i18n="demoTitle">İndirmeden önce dene.</h1>
+          <p data-i18n="demoIntro">Bu ada, uygulamanın gerçek arayüzü. Bir durum seç, düğmelere bas, kartların arasında gez.</p>
         </div>
-        <div class="lab" data-lab></div>
+          <div class="lab" data-lab>
+            <div class="lab-scenes" data-lab-scenes role="group" aria-label="Durumlar" data-i18n-aria="labScenes"></div>
+            <div class="lab-main">
+              <div class="desk" data-desk>
+                <noscript><img src="/shots/tr/critical.webp" alt="" width="1520" height="1000" /></noscript>
+                <div class="desk-view"><div class="desk-box"><iframe class="desk-frame" title="Nobi'nin adası, canlı" data-i18n-title="frameTitle"></iframe></div></div>
+              </div>
+              <p class="lab-note" data-i18n="labNote">Bir simülasyon: bilgisayarında hiçbir komut çalışmaz, hiçbir şey gönderilmez.</p>
+            </div>
+          </div>
+        <div class="holder" data-holder hidden>
+          <h2 class="holder-title" id="holder-title" data-i18n="holder">Işığı kim tutsun?</h2>
+          <div class="heads" data-heads role="radiogroup" aria-labelledby="holder-title"></div>
+        </div>
       </main>
       <footer class="site-footer">
         <div class="container footer-inner">
-          <a class="brand" href="/"><img src="/assets/owl.png" alt="" width="28" height="28" /><span>Nobi</span></a>
+          <a class="brand" href="/"><img src="/assets/owl.png" alt="" width="28" height="28" loading="lazy" /><span>Nobi</span></a>
           <p data-i18n="footerLine">Dikkatli ajanlar için küçük bir baykuş.</p>
-          <nav aria-label="Alt gezinme" data-i18n-aria="footerNav"><a href="/" data-i18n="footerHome">Ana sayfa</a><a href="/privacy.html" data-i18n="footerPrivacy">Gizlilik</a><a href="/code-signing.html" data-i18n="footerSigning">Kod imzalama politikası</a><a href="https://github.com/tahap0l/nobi/blob/main/CHANGELOG.md" target="_blank" rel="noreferrer" data-i18n="footerChanges">Sürüm notları</a></nav>
-          <span class="copyright">© 2026 Nobi</span>
+          <nav aria-label="Alt gezinme" data-i18n-aria="footerNav"><a href="/" data-i18n="footerHome">Ana sayfa</a><a href="/privacy.html" data-i18n="footerPrivacy">Gizlilik</a><a href="/code-signing.html" data-i18n="footerSigning">Kod imzalama politikası</a><a href="https://github.com/tahap0l/nobi/blob/main/CHANGELOG.md" target="_blank" rel="noreferrer" data-i18n="footerChanges">Sürüm notları</a><a href="https://github.com/tahap0l/nobi/blob/main/LICENSE" target="_blank" rel="noreferrer" data-i18n="footerLicense">MIT lisansı</a><a href="https://github.com/tahap0l/nobi/issues" target="_blank" rel="noreferrer" data-i18n="footerContact">İletişim</a></nav>
         </div>
       </footer>
     </div>
-    <script src="/site.js?v=4.4.0" defer></script>
-    <script src="/live-demo.js?v=4.4.0" defer></script>
+    <script src="/site.js?v=4.5.0" defer></script>
+    <script type="module" src="/mascot-engine.js?v=4.5.0"></script>
+    <script src="/mascots.js?v=4.5.0" defer></script>
+    <script src="/live-demo.js?v=4.5.0" defer></script>
   </body>
 </html>

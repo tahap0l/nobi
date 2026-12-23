@@ -663,6 +663,19 @@ pub fn spawn_detached(cmd: &mut Command) -> std::io::Result<u32> {
     Ok(pid)
 }
 
+/// The system's own page on which programs may use the microphone. Linux has none.
+pub fn microphone_settings() -> bool {
+    #[cfg(windows)]
+    return Command::new("explorer.exe").arg("ms-settings:privacy-microphone").spawn().is_ok();
+    #[cfg(target_os = "macos")]
+    return spawn_detached(
+        Command::new("/usr/bin/open").arg("x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone"),
+    )
+    .is_ok();
+    #[cfg(target_os = "linux")]
+    false
+}
+
 /// Opens a web page in the default browser. Anything but http(s) is refused.
 pub fn open_url(url: &str) -> bool {
     if !(url.starts_with("https://") || url.starts_with("http://")) {

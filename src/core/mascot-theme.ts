@@ -1,6 +1,6 @@
 // Mascot palettes are independent of the approval risk colors.
 export const MASCOT_THEMES = {
-  owl: { tr: "Baykuş", en: "Owl", bg: "", accent: "" },
+  owl: { tr: "Baykuş", en: "Owl", bg: "#17130c", accent: "#ffb454" },
   wolf: { tr: "Kurt", en: "Wolf", bg: "#16191e", accent: "#b9c7d7" },
   hawk: { tr: "Şahin", en: "Hawk", bg: "#221711", accent: "#eca777" },
   octopus: { tr: "Ahtapot", en: "Octopus", bg: "#20182c", accent: "#61ddcb" },
@@ -21,9 +21,10 @@ export type MascotTheme = keyof typeof MASCOT_THEMES;
 export type RGB = readonly [number, number, number];
 
 const WHITE: RGB = [255, 255, 255];
-/** The owl's panel and the dashboard's accent: the stylesheet's own defaults (style.css). */
-const OWL_PANEL = "#141418";
-const OWL_ACCENT = "#aebcff";
+const BLACK: RGB = [0, 0, 0];
+/** What night and day are made of before a mascot's colour is in them (tones.css). */
+const NIGHT = { bg: "#050609", page: "#07080c", panel: "#11131a", over: "#171922" };
+const DAY = { bg: "#fbfcff", page: "#f1f3f8", panel: "#eef1f9", over: "#ffffff" };
 
 function parseHex(hex: string): RGB {
   const h = hex.replace("#", "");
@@ -38,10 +39,6 @@ function toHex(c: RGB): string {
 /** `b` mixed into `a` by `t` (0 = a, 1 = b) in sRGB, as color-mix(in srgb, a, b t) does. */
 function mixRGB(a: RGB, b: RGB, t: number): RGB {
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-}
-
-function mix(a: RGB, b: RGB, t: number): string {
-  return toHex(mixRGB(a, b, t));
 }
 
 function luminance(c: RGB): number {
@@ -66,60 +63,66 @@ export function nudge(c: RGB, to: RGB, ok: (c: RGB) => boolean): RGB {
   return out;
 }
 
-/** `c` at `alpha`, as color-mix(in srgb, c alpha, transparent) does. */
-function alpha(c: RGB, a: number): string {
-  return `rgba(${c.join(", ")}, ${a})`;
+/** Darkens `c` until `ok` holds, keeping its hue and its strength: black mixed in would turn amber into mud. */
+function deepen(c: RGB, ok: (c: RGB) => boolean): RGB {
+  const [r, g, b] = c.map((v) => v / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const d = max - min;
+  let light = (max + min) / 2;
+  const hue = !d ? 0 : max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  const strength = Math.min(1, (d / (1 - Math.abs(2 * light - 1) || 1)) * 1.1);
+  const at = (l: number): RGB => {
+    const a = strength * Math.min(l, 1 - l);
+    const part = (n: number) => {
+      const k = (n + hue * 2) % 12;
+      return 255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)));
+    };
+    return [part(0), part(8), part(4)];
+  };
+  let out = c;
+  while (light > 0.02 && !ok(out)) out = at((light -= 0.01));
+  return out;
 }
 
 /**
- * The island's colours for a mascot theme. Every value is a plain hex or rgba
- * string worked out here: WebKit before Safari 16.2 (macOS 11 and 12 without
- * Safari updates) has no color-mix(), and a background that uses one is
- * dropped there, rows and cards and all. The owl keeps
- * the stylesheet's own panel and accent; the derived shades are set for every
- * theme, the owl included.
+ * A mascot's colours for a window, in either tone: its light on what is chosen
+ * and what can be pressed, and a breath of it in the surfaces. Every value is a
+ * plain colour worked out here: WebKit before Safari 16.2 (macOS 11 and 12
+ * without Safari updates) has no color-mix(), and a background that uses one is
+ * dropped there, rows and cards and all.
  */
-export function mascotPalette(theme: MascotTheme): Record<string, string> {
+export function mascotPalette(theme: MascotTheme, tone: "day" | "night"): Record<string, string> {
   const { bg, accent } = MASCOT_THEMES[theme] ?? MASCOT_THEMES.owl;
-  // Unrounded, so the shades below are worked out the way color-mix() would.
-  const panel = bg ? mixRGB(parseHex(bg), WHITE, 0.07) : parseHex(OWL_PANEL);
-  const panelHex = toHex(panel);
-  const tint = parseHex(accent || OWL_ACCENT);
-  const surface = mixRGB(panel, tint, 0.06);
-  // The pill under the chosen card's tab, opaque so the strip's sheen never
-  // lightens it, and that tab's label: the accent, lightened only as far as it
-  // takes to read on the pill's lighter end (4.6:1), so it stays the theme's.
-  const pillTop = mixRGB(surface, tint, 0.24);
-  const label = nudge(tint, WHITE, (c) => contrast(c, pillTop) >= 4.6);
+  const light = parseHex(accent);
+  const base = tone === "day" ? DAY : NIGHT;
+  const tint = (hex: string, much: number) =>
+    mixRGB(parseHex(hex), tone === "day" ? light : parseHex(bg), tone === "day" ? much * 0.12 : much);
+  const page = tint(base.page, 0.42);
+  // Words and icons in the mascot's colour read on every surface, on a button on
+  // a panel too (--raised): by day it is darkened as far as that takes, by night
+  // it is light enough already.
+  const panel = tint(base.panel, 0.6);
+  const button = tone === "day" ? mixRGB(panel, [17, 21, 36], 0.06) : mixRGB(panel, WHITE, 0.08);
+  const reads = (c: RGB) => contrast(c, button) >= 4.55;
+  const words = tone === "day" ? deepen(light, reads) : nudge(light, WHITE, reads);
+  // The light itself, and what is filled with it: by day it shows on white only
+  // when the colour has some body.
+  const glow = tone === "day" ? deepen(light, (c) => contrast(c, WHITE) >= 1.9) : light;
+  const list = (c: RGB) => c.map((v) => Math.round(v)).join(", ");
   return {
-    "--bg": bg,
-    "--panel": bg ? panelHex : "",
-    "--card": bg ? panelHex : "",
-    "--accent": accent,
-    "--accent-soft": accent ? alpha(parseHex(accent), 0.14) : "",
-    // A row under the cursor, and the search field while it has the focus.
-    "--panel-hover": mix(panel, WHITE, 0.06),
-    "--panel-focus": mix(panel, WHITE, 0.03),
-    // The dashboard's cards: the panel with a touch of the accent, and the
-    // glow the owl's cards carry (the other themes draw their own).
-    "--dash-surface": toHex(surface),
-    "--dash-pill-top": toHex(pillTop),
-    "--dash-pill-bottom": mix(surface, tint, 0.12),
-    "--dash-accent-text": toHex(label),
-    "--dash-glow": alpha(tint, 0.17),
-    // The accent's own shades, for style.css's stand-ins where color-mix() is
-    // missing: tints (rgba(var(--dash-accent-rgb), a)), today in the calendar,
-    // the weekend's weekday names.
-    "--dash-accent-rgb": tint.join(", "),
-    "--dash-accent-light": mix(tint, WHITE, 18 / 118),
-    "--dash-weekday": mix(parseHex("#c7c7d3"), tint, 0.6),
+    "--bg": toHex(tint(base.bg, 0.3)),
+    "--page": toHex(page),
+    "--panel": toHex(panel),
+    "--over": toHex(tint(base.over, tone === "day" ? 0.15 : 0.5)),
+    "--accent": toHex(words),
+    "--accent-rgb": list(glow),
+    // Words on something filled with the light.
+    "--on-accent": toHex(mixRGB(BLACK, glow, 0.08)),
   };
 }
 
-export function applyMascotPalette(theme: MascotTheme): void {
+export function applyMascotPalette(theme: MascotTheme, tone: "day" | "night"): void {
   const style = document.documentElement.style;
-  for (const [key, value] of Object.entries(mascotPalette(theme))) {
-    if (value) style.setProperty(key, value);
-    else style.removeProperty(key);
-  }
+  for (const [key, value] of Object.entries(mascotPalette(theme, tone))) style.setProperty(key, value);
 }
