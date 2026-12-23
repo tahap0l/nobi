@@ -97,8 +97,9 @@ const SHOTS = [
   { name: "card-media-watch", path: "?demo=overview&media=watch&page=media", size: ISLAND },
   { name: "card-focus", path: "?demo=overview&media=art&page=focus", size: ISLAND, site: true },
   { name: "card-system", path: "?demo=overview&media=art&page=system", size: ISLAND, site: true },
-  // The mascot's bubble: what a letter wants, and a message on the screen that somebody has marked. Of one shape.
+  // The mascot's bubble: what a letter wants, who should say so, and a message on the screen that somebody has marked. Of one shape.
   { name: "bubble", path: "talk.html?give=photo&press=1&under=owl&tail=230", size: { width: 460, height: 500 } },
+  { name: "who", path: "talk.html?give=photo&first=some&press=1&under=owl&tail=230", size: { width: 460, height: 500 } },
   { name: "look", path: "talk.html?look=part&under=fox&tail=320", size: { width: 640, height: 696 } },
   // Made only when named: no document shows the compact pill.
   { name: "compact", path: "?demo=compact", size: ISLAND, onRequest: true },

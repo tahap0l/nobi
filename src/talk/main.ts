@@ -672,7 +672,7 @@ async function main(): Promise<void> {
 
 /**
  * `?side=&tail=&text=<typed>&do=<said and done>&say=<timer|note>&about=<its JSON>`: how it looks, without the app.
- * `&full` a full day (weather, a timer, music: `&media=`, demo-media.ts), `&first=<1|all>` nobody was asked before (who-demo.ts), `&fails=<help>` no
+ * `&full` a full day (weather, a timer, music: `&media=`, demo-media.ts), `&first=<1|some|all>` nobody was asked before (who-demo.ts), `&fails=<help>` no
  * answer, with `&half` in the middle of one, `&web` the answer comes from the web, `&live=<on|opens|muted|why it ended>` a talk out loud (live-demo.ts),
  * `&press=2` presses the second of the offers above the line, for the answer to what `&give=` or `&look=` brings, `&under=fox` that mascot below.
  */

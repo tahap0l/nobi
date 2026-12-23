@@ -1,5 +1,6 @@
 // Who can answer, for the bubble in a plain browser. ChatGPT, signed in, and Claude Code beside it; `&first=1`: nobody was
-// asked before, and nobody else is here; `&first=all`: Claude Code, Codex and Ollama are. `&who=ollama`: that one answers.
+// asked before, and nobody else is here; `&first=some`: Claude Code is; `&first=all`: Codex and Ollama, too. `&who=ollama`:
+// that one answers.
 
 import type { Bridge, Mind } from "../core/bridge";
 import { nameOf } from "../ui/who";
