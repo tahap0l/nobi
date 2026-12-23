@@ -45,6 +45,8 @@ interface Place {
   side: "above" | "below" | "left" | "right";
   tail: number;
   most: number;
+  /** Linux without a compositor: the window is cut to one block. */
+  square?: boolean;
 }
 
 const root = document.getElementById("root")!;
@@ -125,6 +127,7 @@ document.addEventListener("pointermove", (e) => { if (!bubble.contains(e.target 
 
 function place(p: Place): void {
   root.dataset.side = p.side;
+  root.classList.toggle("square", !!p.square);
   root.style.setProperty("--tail", `${p.tail - MARGIN}px`);
   root.style.setProperty("--most", `${p.most - 2 * MARGIN}px`);
 }
@@ -155,7 +158,6 @@ function ask(asked: string, el = turn(asked)): void {
   if (mind && !mind.agreed) {
     const words = chooser(mind, () => { words.remove(); void settled().then(() => ask(asked, el)); }, () => { void Bridge.openSettingsWindow("asistan"); close(); });
     el.append(words);
-    (words.querySelector("button") as HTMLElement).focus();
     return toEnd();
   }
   if (asking) void Bridge.mindStop(asking.id);
@@ -348,7 +350,9 @@ box.addEventListener("keydown", (e) => {
   if (e.isComposing) return;
   if (e.key === "Enter" && !e.shiftKey) {
     e.preventDefault();
-    void enter();
+    if (box.value.trim()) void enter();
+    // Nothing typed: Enter is for the one button that stands out in what was said last.
+    else log.lastElementChild?.querySelector<HTMLButtonElement>(".act.main")?.click();
   } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && wishes.length > 1 && !box.value.includes("\n")) {
     e.preventDefault();
     at = (at + (e.key === "ArrowDown" ? 1 : wishes.length - 1)) % wishes.length;
@@ -358,9 +362,12 @@ box.addEventListener("keydown", (e) => {
 send.addEventListener("click", () => {
   if (asking && !box.value.trim()) void Bridge.mindStop(asking.id);
   else void enter();
+  box.focus();
 });
 shut.addEventListener("click", () => close());
 document.addEventListener("keydown", (e) => {
+  // Whatever was pressed last, what is typed goes into the line.
+  if (e.key.length === 1 && e.key !== " " && !e.ctrlKey && !e.metaKey && !e.altKey && !quiet) box.focus();
   if (e.key !== "Escape") return;
   e.preventDefault();
   if (box.value) {

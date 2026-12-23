@@ -717,7 +717,7 @@ pub fn take_keys(win: &WebviewWindow) {
     {
         let own = win.title().ok().and_then(|title| crate::x11::own_window(&title));
         if let Some(active) = crate::x11::active_window().filter(|&w| Some(w) != own) {
-            BEFORE_TALK.store(active as u64, Ordering::Relaxed);
+            BEFORE_TALK.store(active, Ordering::Relaxed);
         }
         let _ = win.set_focusable(true);
         let _ = win.show();

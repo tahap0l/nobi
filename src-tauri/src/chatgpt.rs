@@ -291,9 +291,10 @@ struct Open {
 }
 static OPEN: tokio::sync::Mutex<Option<Open>> = tokio::sync::Mutex::const_new(None);
 
-/// Whether somebody is signed in, as far as this computer knows.
+/// Whether somebody is signed in, as far as this computer knows. Without a credential store that lives only
+/// as long as Nobi does; while it is being renewed there is somebody.
 pub fn signed_in() -> bool {
-    known().on
+    known().on || OPEN.try_lock().map_or(true, |open| open.is_some())
 }
 
 // ── Talking to OpenAI ────────────────────────────────────────────────────────
@@ -901,10 +902,7 @@ pub struct Account {
 }
 
 fn account() -> Account {
-    let known = known();
-    // Without a credential store the sign-in lives only as long as Nobi.
-    let open = OPEN.try_lock().map_or(true, |open| open.is_some());
-    Account { on: known.on || open, email: known.email, signing: signing().is_some() }
+    Account { on: signed_in(), email: known().email, signing: signing().is_some() }
 }
 
 #[tauri::command(async)]
