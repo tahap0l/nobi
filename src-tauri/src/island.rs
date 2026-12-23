@@ -329,8 +329,9 @@ pub fn apply_geometry(app: &AppHandle, s: &crate::settings::Settings, collapsed:
     let scale = m.scale_factor();
     let (mp, ms) = (*m.position(), *m.size());
     crate::zoom::refresh(app, s.island_size, (f64::from(ms.width) / scale, f64::from(ms.height) / scale));
-    // macOS: below the menu bar (and the notch). The work area starts there.
-    let top = if cfg!(target_os = "macos") { m.work_area().position.y } else { mp.y };
+    // macOS: below the menu bar (and the notch). The work area starts there. So does it below
+    // GNOME's top bar, which a dock isn't kept away from (`is_a_dock`).
+    let top = if cfg!(target_os = "macos") || is_a_dock() { m.work_area().position.y } else { mp.y };
     // At the bottom it stands on the work area: above the taskbar or the Dock.
     let bottom = edge == "bottom";
     let work = m.work_area();
@@ -446,9 +447,34 @@ pub fn make_non_activating(win: &WebviewWindow, kind: Floating) {
     crate::mac_panel::make_panel(win, kind == Floating::Island);
 }
 
+/// GNOME: "Show desktop" (Super+D) puts every ordinary window away, those that stay on top
+/// too, and a request that comes then would open an island nobody sees. A dock stays. Only
+/// there, where it was tried that a dock still gets the keyboard for what the user types.
+#[cfg(target_os = "linux")]
+fn is_a_dock() -> bool {
+    static GNOME: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| {
+        let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();
+        desktop.split(':').any(|name| name.eq_ignore_ascii_case("gnome"))
+    });
+    *GNOME
+}
+
+#[cfg(not(target_os = "linux"))]
+fn is_a_dock() -> bool {
+    false
+}
+
 /// Linux: never focused, on every workspace, kept out of the taskbar and pager.
 #[cfg(target_os = "linux")]
-pub fn make_non_activating(win: &WebviewWindow, _kind: Floating) {
+pub fn make_non_activating(win: &WebviewWindow, kind: Floating) {
+    // The mascot is moved by hand, and GNOME lets nobody move a dock.
+    if kind == Floating::Island && is_a_dock() {
+        use gtk::prelude::GtkWindowExt;
+        // Before the window first shows: the window manager reads it then.
+        if let Ok(window) = win.gtk_window() {
+            window.set_type_hint(gtk::gdk::WindowTypeHint::Dock);
+        }
+    }
     let _ = win.set_focusable(false);
     let _ = win.set_visible_on_all_workspaces(true);
     let _ = win.set_skip_taskbar(true);
