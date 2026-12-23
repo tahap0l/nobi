@@ -50,14 +50,14 @@ model behind each was a stand-in that asked for the commands.
 - **Your own ChatGPT, Claude Code or Codex answers the rest,** on the plan you have there and without an API key; for
   ChatGPT you sign in at OpenAI, in your browser. You are asked once who it should be, and nothing is sent before that.
   The same one answers **Ask here** and improves your drafts in Prompt Studio. What an answer offers to do, a reminder
-  or a page to open, is a button. [The guide](docs/install.md#asking-the-mascot) has it all.
+  or a page to open, is a button. [The guide](docs/using.md#asking-the-mascot) has it all.
 - **Or an AI you have a key for:** OpenAI, Anthropic, Google Gemini, OpenRouter, or any server that speaks the OpenAI way
   (LM Studio, Groq, Mistral, your company's). Whoever had a key or a model of Ollama's in Prompt Studio keeps it.
 - **Talk with it,** on Windows and macOS. Press the wave in its bubble and speak: it answers out loud and in character,
   and lets itself be interrupted. Timers, notes, your day, the weather, the music and programs are done as you say them;
   a page to open waits for your press. The microphone is open only during the talk. It runs on OpenAI's voice model,
-  through your own Codex on your ChatGPT plan or with your own OpenAI key
-  ([what it needs](docs/install.md#talking-with-the-mascot)).
+  through your own Codex on your ChatGPT plan or with your own OpenAI key ([what it
+  needs](docs/using.md#talking-with-the-mascot)).
 - **Look at my screen.** A message nobody understands, a form in another language, a button without a name: choose it in
   the mascot's menu or behind the **+** of its bubble, or give it a shortcut. The bubble shows your screen as it is at
   that moment; draw a frame round what you mean, and ask. Nothing is sent before that.
@@ -87,7 +87,7 @@ model behind each was a stand-in that asked for the commands.
 
 - **Your other calendars.** Paste a calendar's secret address, from Google, Outlook, iCloud, Proton, Fastmail, Nextcloud
   or any that ends in `.ics`, and its events stand between your notes, in its colour. Nobi only reads. GNOME's calendars
-  and the public holidays of 34 countries need no address ([how to](docs/install.md#your-other-calendars)).
+  and the public holidays of 34 countries need no address ([how to](docs/using.md#your-other-calendars)).
 - **Join.** Before a meeting begins, the folded island, the Day card, the mascot's bubble and, on Linux and Windows, the
   notification have a button that opens it. How early each calendar reminds you is up to you.
 - **Notes in your own words, and notes that come again:** `Call mum tomorrow at 3`, `every Monday 9:30 team sync`, `every
@@ -110,7 +110,7 @@ model behind each was a stand-in that asked for the commands.
   noise can go with it.
 - **Your computer's own controls** on the System card: the volume and which loudspeaker, all microphones off with one
   press, brightness, dark or light, lock, screenshot. The cup beside them keeps the computer awake, for a time or [while
-  an agent works](docs/install.md#keeping-the-computer-awake-while-an-agent-works).
+  an agent works](docs/using.md#keeping-the-computer-awake-while-an-agent-works).
 - **Quiet in a call.** While an app uses your microphone, nothing pops up, makes a sound or speaks; only a timer you set
   rings all the same. Do not disturb can end after an hour or in the morning, and a turn that ends in the window in
   front of you makes no sound.

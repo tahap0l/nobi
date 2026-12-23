@@ -198,7 +198,7 @@ needs you, it folds away into the top edge of the screen (or the bottom one, if 
   terminal.
 - **What a command deletes can be restored.** Before a command deletes files, or has git throw your changes
   away, Nobi keeps them, for 7 days. **Restore** puts them back where they were ([what it
-  covers](docs/install.md#getting-back-what-an-agent-deleted)).
+  covers](docs/using.md#getting-back-what-an-agent-deleted)).
 - **A brake for what runs without asking.** In auto mode Claude Code asks nobody. Nobi reads those calls too,
   and has it ask you about the ones that can't be undone. The brake never approves anything, and [other
   agents](docs/install.md#other-agents-optional) have it, too.
@@ -216,7 +216,7 @@ needs you, it folds away into the top edge of the screen (or the bottom one, if 
   malware.
 - **A server or a project that changed says so.** When the command behind an MCP server's name isn't the one
   you allowed, the next request is HIGH and shows both. And Nobi names what a project [starts by
-  itself](docs/install.md#when-a-project-starts-a-program-by-itself) as you open it.
+  itself](docs/using.md#when-a-project-starts-a-program-by-itself) as you open it.
 - **Questions and plans on the island.** Answer Claude's question with a click, in your own words or by voice,
   or with the keys `1` to `9` once you opened the island by its shortcut. Approve a plan, or send it back with
   a note ([more](docs/using.md#questions-plans-and-batches)).
@@ -230,7 +230,7 @@ needs you, it folds away into the top edge of the screen (or the bottom one, if 
   before a request runs out, you hear of it.
 - **On your phone, if you like.** A request nobody answers for a while comes to a Telegram bot of your own,
   with **Deny** and, up to MEDIUM, **Allow once**. There is no app to install and no server of ours in between
-  ([how to](docs/install.md#approvals-on-your-phone)).
+  ([how to](docs/using.md#approvals-on-your-phone)).
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/delete-day.webp"><img src="docs/media/en/delete.webp" width="49%" alt="A HIGH card for rm -rf src/settings/old in auto mode: Nobi's brake asked for it, and Nobi keeps the 14 files the command deletes"></picture>
@@ -243,7 +243,7 @@ needs you, it folds away into the top edge of the screen (or the bottom one, if 
 
 - **Your rules.** Match on tool, pattern and project folder, then allow, deny, always ask or re-score; a
   tester shows the outcome before you save. When you have answered the same kind of request the same way for
-  days, Nobi [suggests a rule](docs/install.md#rules-nobi-suggests).
+  days, Nobi [suggests a rule](docs/using.md#rules-nobi-suggests).
 - **Project trust.** Mark folders as trusted (LOW requests pass on their own), normal, or strict (everything
   counts one level higher).
 - **A hard ceiling on automation.** Rules, trusted projects and session grants can approve on their own only
@@ -281,13 +281,13 @@ needs you, it folds away into the top edge of the screen (or the bottom one, if 
   at work.
 - **A session's page.** What the agent said last with one click to copy, its branch, a timeline of its steps,
   the files it changed with the diff a click away, and [how full its context and your plan limits
-  are](docs/install.md#what-the-island-shows-of-a-session).
+  are](docs/using.md#what-the-island-shows-of-a-session).
 - **What the last turn did.** Files changed, lines added and removed, what was allowed, denied and ran
   unasked. And what deserves a look before you trust "all tests pass": tests that are gone, checks that were
   silenced, a key written into a file.
 - **Write to an agent, or stop it.** Type on its page, and it reads you with the step it is at. **Stop** ends
   its turn, or that of every agent at work ([how each of them takes
-  it](docs/install.md#writing-to-an-agent-and-stopping-it)).
+  it](docs/using.md#writing-to-an-agent-and-stopping-it)).
 - **When it is going in circles.** The same step with the same result, one failure five times over, an edit
   made and undone: the island says so, once, with the message box and **Stop** right below.
 - **Go to window goes to the tab.** It opens the session's own pane in tmux, kitty and WezTerm, and its own
@@ -312,7 +312,7 @@ at a glance and a line to type in; with no mascot on the desktop, it opens at th
   OpenRouter or any server that speaks their way.
 - **Give it a file.** A letter you can't read, a contract, a bill, or a photo of one: drop it on the mascot or
   on the island. It says what it is, what it wants from you and until when, or puts it into your language
-  ([what it reads](docs/install.md#asking-the-mascot)).
+  ([what it reads](docs/using.md#asking-the-mascot)).
 - **Show it your screen.** *Look at my screen*, in its menu or on a shortcut of your own, puts the display
   your mouse is on into the bubble. Drag a frame round what you mean, and only that is asked about: what is
   this, what do I do, translate it.
@@ -377,7 +377,7 @@ is or by the clock (**Settings → General → Day and night**).
   the day and what comes after it.
 - **Your other calendars.** Paste a calendar's secret address, from Google, Outlook, iCloud, Proton, Fastmail
   or Nextcloud, and its events stand between your notes, with **Join** before a meeting. Nobi only reads.
-  GNOME's calendars and public holidays need no address ([how to](docs/install.md#your-other-calendars)).
+  GNOME's calendars and public holidays need no address ([how to](docs/using.md#your-other-calendars)).
 - **Weather.** Tell it when you go out, and it says what awaits you: *Rain at 18:00, take an umbrella*. Below
   that are the next twelve hours. Opened large, the card has two days as a curve, the week, other places, and
   the air and its pollen, if you ask for them.
@@ -390,7 +390,7 @@ is or by the clock (**Settings → General → Day and night**).
   it runs, only what needs you is heard; when it is over, it offers a break.
 - **System.** What keeps the computer busy, and which agent; and the computer's own controls: volume and
   loudspeaker, all microphones off with one press, brightness, dark or light, lock, screenshot. The cup keeps
-  it awake, also only [while an agent works](docs/install.md#keeping-the-computer-awake-while-an-agent-works).
+  it awake, also only [while an agent works](docs/using.md#keeping-the-computer-awake-while-an-agent-works).
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/card-day-day.webp"><img src="docs/media/en/card-day.webp" width="49%" alt="The Day card: a week with dots under the days that have notes, a line to type a new one in, today's notes with their times, and one left over from before with “Move to today”"></picture>
@@ -401,10 +401,10 @@ is or by the clock (**Settings → General → Day and night**).
 
 - **An assistant for other AIs.** Press ✦, write, and send it to ChatGPT, Claude, Gemini, Perplexity, Copilot,
   Grok, DeepSeek or Mistral: the app or website opens. From the same box you start a Claude Code session in
-  your terminal ([how](docs/install.md#the-assistant-and-a-new-session)).
+  your terminal ([how](docs/using.md#the-assistant-and-a-new-session)).
 - **Say it, and it's done.** Hold `Ctrl+Alt+V` and say “stop”, “what's it doing?” or “deny”, in any of the
   seventeen languages. It is understood on your computer, and no voice allows a request. Off until you switch
-  it on in **Settings → Voice** ([what you can say](docs/install.md#voice-commands)).
+  it on in **Settings → Voice** ([what you can say](docs/using.md#voice-commands)).
 
 <p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/listen-day.webp"><img src="docs/media/en/listen.webp" width="760" alt="A voice command being said: the island shows the wave of the voice and three phrases to say; below it the desktop mascot, a lion, listens with a paw at its ear"></picture></p>
 
@@ -628,9 +628,10 @@ brake stops doesn't run, and Claude is told why. Set it under **Settings → Saf
 <details>
 <summary><b>An agent deleted something I need. Can I get it back?</b></summary>
 
-If a command it ran deleted it, or had git throw your changes away, most likely yes: open the session on
-the island, or **Settings → History**, and click **Restore**. Nobi has to have been running, and there are
-[things it can't keep](docs/using.md#history). What Claude Code itself edited, its own `/rewind` brings back.
+If a command it ran deleted it, or had git throw your changes away, most likely yes: open the session on the
+island, or **Settings → History**, and click **Restore**. Nobi has to have been running, and there are [things
+it can't keep](docs/using.md#getting-back-what-an-agent-deleted). What Claude Code itself edited, its own
+`/rewind` brings back.
 
 </details>
 

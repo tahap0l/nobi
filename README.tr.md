@@ -197,7 +197,7 @@ olmadığında adanın durduğu kenara çekilir.
   terminalde onaylanır.
 - **Komutun sildiği geri alınır.** Bir komut dosya silmeden ya da git değişikliklerini atmadan önce Nobi
   onları 7 gün saklar. **Geri al** hepsini eski yerine koyar ([neleri
-  kapsar](docs/kurulum.md#ajanın-sildiğini-geri-alma)).
+  kapsar](docs/kullanim.md#ajanın-sildiğini-geri-alma)).
 - **Sormadan çalışana fren.** Otomatik modda Claude Code kimseye sormaz. Nobi o çağrıları da okur ve geri
   alınamayacak olanları ona sordurur. Fren hiçbir şeyi onaylamaz; [diğer
   ajanlarda](docs/kurulum.md#diğer-ajanlar-isteğe-bağlı) da vardır.
@@ -215,7 +215,7 @@ olmadığında adanın durduğu kenara çekilir.
   söyler.
 - **Değişen sunucu ve proje kendini belli eder.** Bir MCP sunucusunun adının arkasındaki komut izin verdiğin
   değilse sıradaki istek YÜKSEK olur ve ikisini de gösterir. Bir projenin [kendiliğinden
-  başlattığını](docs/kurulum.md#bir-proje-kendiliğinden-program-çalıştırıyorsa) da Nobi, onu açarken söyler.
+  başlattığını](docs/kullanim.md#bir-proje-kendiliğinden-program-çalıştırıyorsa) da Nobi, onu açarken söyler.
 - **Sorular ve planlar adada.** Claude'un sorusunu tıklayarak, kendi sözlerinle, sesle ya da adayı kısayoluyla
   açtıysan `1`–`9` tuşlarıyla cevapla. Planı onayla ya da notla geri gönder
   ([ayrıntısı](docs/kullanim.md#sorular-planlar-ve-toplu-onay)).
@@ -228,7 +228,7 @@ olmadığında adanın durduğu kenara çekilir.
   kendi kartında kalır. Süre dolmadan yirmi saniye önce haberin olur.
 - **İstersen telefonunda.** Bir süre cevaplanmayan istek kendi Telegram botuna gelir; altında **Reddet** ve
   ORTA'ya kadar **Bir kez izin ver** olur. Kurulacak bir uygulama da araya giren bir sunucumuz da yok
-  ([nasıl](docs/kurulum.md#telefondan-onay)).
+  ([nasıl](docs/kullanim.md#telefondan-onay)).
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/delete-day.webp"><img src="docs/media/tr/delete.webp" width="49%" alt="Otomatik modda rm -rf src/settings/old için YÜKSEK bir kart: isteği Nobi'nin freni sordurmuş, komutun sileceği 14 dosyayı Nobi saklıyor"></picture>
@@ -241,7 +241,7 @@ olmadığında adanın durduğu kenara çekilir.
 
 - **Kendi kuralların.** Araca, desene ve proje klasörüne göre eşleştir; izin ver, reddet, her zaman sor ya da
   riski yeniden puanla. Test alanı sonucu kaydetmeden gösterir. Aynı tür isteğe günlerce aynı cevabı verdiysen
-  Nobi [bir kural önerir](docs/kurulum.md#nobinin-önerdiği-kurallar).
+  Nobi [bir kural önerir](docs/kullanim.md#nobinin-önerdiği-kurallar).
 - **Proje güveni.** Klasörleri güvenilir (DÜŞÜK istekler kendiliğinden geçer), normal ya da sıkı (her istek
   bir seviye yüksek sayılır) olarak işaretle.
 - **Otomasyona kesin bir tavan.** Kurallar, güvenilir projeler ve oturum izinleri kendi başına en fazla DÜŞÜK
@@ -279,13 +279,13 @@ olmadığında adanın durduğu kenara çekilir.
   sayılmaz.
 - **Oturumun sayfası.** Ajanın tek tıkla kopyalanan son sözü, bulunduğu dal, adımlarının zaman çizelgesi,
   farkı bir tık uzakta olan dosyalar ve [bağlamı ile plan limitlerinin ne kadar
-  dolduğu](docs/kurulum.md#ada-bir-oturum-için-ne-gösterir).
+  dolduğu](docs/kullanim.md#ada-bir-oturum-için-ne-gösterir).
 - **Son tur ne yaptı.** Değişen dosyalar, eklenen ve silinen satırlar, izin verilen, reddedilen ve sorulmadan
   çalışan. Bir de "bütün testler geçti" sözüne güvenmeden bakmaya değen: yok olan testler, susturulan
   denetimler, dosyaya yazılmış bir anahtar.
 - **Ajana yaz ya da onu durdur.** Sayfasına yaz; içinde olduğu adımla birlikte okur. **Durdur** onun ya da
   çalışan bütün ajanların turunu bitirir ([her biri bunu nasıl
-  karşılar](docs/kurulum.md#ajana-yazma-ve-durdurma)).
+  karşılar](docs/kullanim.md#ajana-yazma-ve-durdurma)).
 - **Dönüp duruyorsa.** Aynı sonucu veren aynı adım, beş kez başarısız olan aynı şey, yapılıp geri alınan bir
   değişiklik: ada bunu bir kez söyler, mesaj kutusu ve **Durdur** hemen altındadır.
 - **Pencereye git, sekmeye gider.** tmux'ta, kitty'de ve WezTerm'de oturumun kendi bölmesini, Terminal.app'te
@@ -310,7 +310,7 @@ gösteren ve içine yazabileceğin bir balon açılır; masaüstünde maskot yok
   Google, OpenRouter ya da onlar gibi konuşan herhangi bir sunucu.
 - **Dosyanı ona ver.** Dilini bilmediğin bir mektup, bir sözleşme, bir fatura ya da birinin fotoğrafı:
   maskotun ya da adanın üstüne bırak. Ne olduğunu, senden ne istediğini ve son gününü söyler ya da kendi
-  diline çevirir ([neleri okur](docs/kurulum.md#maskota-sorma)).
+  diline çevirir ([neleri okur](docs/kullanim.md#maskota-sorma)).
 - **Ekranını göster.** Menüsündeki ya da kendi kısayolundaki *Ekranıma bak*, farenin bulunduğu ekranı balona
   getirir. Sorduğun yeri çerçevele, yalnızca orası sorulur: bu ne, ne yapmalıyım, çevir.
 - **Yapıştır, bir söze bas:** yazımını düzelt, çevir, kısalt, açıkla. Enter sonucu kopyalar.
@@ -372,7 +372,7 @@ ve gece**).
   ardından gelenleri gösterir.
 - **Öteki takvimlerin.** Google, Outlook, iCloud, Proton, Fastmail ya da Nextcloud takviminin gizli adresini
   yapıştır; etkinlikler notlarının arasında durur, toplantıdan önce **Katıl** çıkar. Nobi yalnızca okur.
-  GNOME'un takvimleri ve resmî tatiller adres istemez ([nasıl](docs/kurulum.md#öteki-takvimlerin)).
+  GNOME'un takvimleri ve resmî tatiller adres istemez ([nasıl](docs/kullanim.md#öteki-takvimlerin)).
 - **Hava.** Ne zaman dışarı çıktığını söyle, o da seni neyin beklediğini söylesin: *18:00 gibi yağmur,
   şemsiyeni al*. Altında önündeki on iki saat var. Büyütülünce iki gün bir eğri olarak, hafta, başka yerler ve
   istersen hava kalitesiyle polen de gelir.
@@ -386,7 +386,7 @@ ve gece**).
   işlerken yalnızca sana ihtiyacı olan ses çıkarır; süre dolunca mola önerir.
 - **Sistem.** Bilgisayarı neyin, hangi ajanın yorduğu ve bilgisayarın kendi düğmeleri: ses ve hoparlör, tek
   basışla bütün mikrofonlar, parlaklık, koyu ya da açık, kilit, ekran görüntüsü. Fincan onu uyanık tutar,
-  istersen yalnızca [ajan çalışırken](docs/kurulum.md#ajan-çalışırken-bilgisayarı-uyanık-tutmak).
+  istersen yalnızca [ajan çalışırken](docs/kullanim.md#ajan-çalışırken-bilgisayarı-uyanık-tutmak).
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/card-day-day.webp"><img src="docs/media/tr/card-day.webp" width="49%" alt="Gün kartı: notu olan günlerin altında noktalarla bir hafta, yeni not yazılan bir satır, saatleriyle bugünün notları ve “Bugüne taşı” yazısıyla önceki günden kalan bir iş"></picture>
@@ -397,10 +397,10 @@ ve gece**).
 
 - **Başka yapay zekâlar için asistan.** ✦'ya bas, yaz ve ChatGPT, Claude, Gemini, Perplexity, Copilot, Grok,
   DeepSeek ya da Mistral'e gönder: uygulaması ya da sitesi açılır. Aynı kutudan terminalinde bir Claude Code
-  oturumu da başlatırsın ([nasıl](docs/kurulum.md#asistan-ve-yeni-oturum)).
+  oturumu da başlatırsın ([nasıl](docs/kullanim.md#asistan-ve-yeni-oturum)).
 - **Söyle, yapsın.** `Ctrl+Alt+V`'ye basılı tut ve on yedi dilden birinde “durdur”, “ne yapıyor” ya da
   “reddet” de. Bilgisayarında anlaşılır; hiçbir ses bir isteğe izin vermez. **Ayarlar → Konuşma**'dan sen
-  açana kadar kapalıdır ([neler söyleyebilirsin](docs/kurulum.md#sesli-komut)).
+  açana kadar kapalıdır ([neler söyleyebilirsin](docs/kullanim.md#sesli-komut)).
 
 <p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/listen-day.webp"><img src="docs/media/tr/listen.webp" width="760" alt="Bir sesli komut söylenirken: ada sesin dalgasını ve söylenebilecek üç sözü gösteriyor; altında masaüstü maskotu, bir aslan, patisi kulağında dinliyor"></picture></p>
 
@@ -629,10 +629,10 @@ göndermez; Nobi her çağrıyı çalışmak üzereyken okur. `git push --force`
 <details>
 <summary><b>Ajan bana gereken bir şeyi sildi. Geri alabilir miyim?</b></summary>
 
-Onu çalıştırdığı bir komut sildiyse ya da git'e değişikliklerini attırdıysa büyük olasılıkla evet:
-adada oturumu ya da **Ayarlar → Geçmiş**'i aç ve **Geri al**'a tıkla. O sırada Nobi'nin çalışıyor olması
-gerekir ve [saklayamadığı şeyler](docs/kullanim.md#geçmiş) vardır. Claude Code'un kendi düzenlediklerini kendi
-`/rewind`'i geri getirir.
+Onu çalıştırdığı bir komut sildiyse ya da git'e değişikliklerini attırdıysa büyük olasılıkla evet: adada
+oturumu ya da **Ayarlar → Geçmiş**'i aç ve **Geri al**'a tıkla. O sırada Nobi'nin çalışıyor olması gerekir ve
+[saklayamadığı şeyler](docs/kullanim.md#ajanın-sildiğini-geri-alma) vardır. Claude Code'un kendi
+düzenlediklerini kendi `/rewind`'i geri getirir.
 
 </details>
 
