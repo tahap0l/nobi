@@ -12,6 +12,8 @@ const MOST: usize = 500;
 
 /// Texts that give agents orders and that the user called fine (trap.rs).
 pub const FINE_TEXTS: &str = "fine-texts.json";
+/// Sessions that read such a text, and which (trap.rs).
+pub const WARY_SESSIONS: &str = "wary-sessions.json";
 /// Suggested rules the user doesn't want (suggest.rs).
 pub const UNWANTED_RULES: &str = "unwanted-rules.json";
 

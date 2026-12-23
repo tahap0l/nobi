@@ -1029,7 +1029,9 @@ pub fn sql_loses(sql: &str) -> Option<(&str, Loss)> {
         if s.starts_with("explain ") && !s.contains("analyze") {
             return None;
         }
-        let narrowed = |rest: &str| rest.contains(" where ") || rest.contains(" limit ");
+        static ALL: LazyLock<Regex> =
+            LazyLock::new(|| re(r"\swhere\s+\(?\s*(1\s*=\s*1|true|1|not\s+false|\?\s*=\s*\?)\s*\)?\s*$"));
+        let narrowed = |rest: &str| (rest.contains(" where ") || rest.contains(" limit ")) && !ALL.is_match(rest);
         // What narrows the last one stands after every earlier one as well.
         let deletes = s
             .rfind("delete from ")

@@ -41,7 +41,7 @@
 //! `nobi-hook statusline` (the event name is also read from the JSON).
 
 use std::io::{Read, Seek, SeekFrom, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::time::Duration;
 
@@ -585,6 +585,8 @@ struct Context {
     branch: Option<fn(&str) -> Option<String>>,
     /// Where in its terminal the session runs: the variables of `PLACE` that are set.
     place: Vec<(&'static str, String)>,
+    /// The folder Claude Code was told to keep its files in (`CLAUDE_CONFIG_DIR`).
+    config: Option<PathBuf>,
 }
 
 /// What a terminal, or a multiplexer in it, says about the tab or pane a program
@@ -617,6 +619,7 @@ impl Context {
                 .map(|name| (*name, var(name)))
                 .filter(|(_, value)| !value.is_empty() && value.len() <= MAX_PLACE)
                 .collect(),
+            config: std::env::var_os("CLAUDE_CONFIG_DIR").filter(|dir| !dir.is_empty()).map(PathBuf::from),
         }
     }
 }
@@ -645,6 +648,62 @@ enum Input {
     Unreadable(Vec<u8>),
 }
 
+/// How long the pipe an agent writes its event into may stay quiet before the relay
+/// goes on with what it has: an event is written the moment the relay starts.
+const INPUT_QUIET: Duration = Duration::from_secs(2);
+/// Nothing new for this long: whether the event is whole is looked at.
+const INPUT_PAUSE: Duration = Duration::from_millis(20);
+
+/// Reads what is on stdin, without waiting for an end that may never come: an agent
+/// that leaves the pipe open would otherwise wait for a relay that waits for it.
+/// None when it can't be read at all.
+fn read_input() -> Option<Vec<u8>> {
+    let (tx, parts) = mpsc::channel();
+    std::thread::spawn(move || {
+        let mut stdin = std::io::stdin().lock();
+        loop {
+            let mut part = vec![0; 1 << 16];
+            let sent = match stdin.read(&mut part) {
+                Ok(0) => break,
+                Ok(n) => {
+                    part.truncate(n);
+                    tx.send(Some(part))
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+                Err(_) => tx.send(None),
+            };
+            if sent.is_err() {
+                break;
+            }
+        }
+    });
+    gather(&parts, INPUT_QUIET)
+}
+
+/// The parts of an event put together: up to the end of the pipe, to the end of
+/// the JSON in it, or until nothing more has come for `quiet`.
+fn gather(parts: &mpsc::Receiver<Option<Vec<u8>>>, quiet: Duration) -> Option<Vec<u8>> {
+    let mut raw = Vec::new();
+    let mut last = std::time::Instant::now();
+    let mut looked = 0;
+    loop {
+        match parts.recv_timeout(INPUT_PAUSE) {
+            Ok(part) => {
+                raw.extend(part?);
+                last = std::time::Instant::now();
+            }
+            Err(mpsc::RecvTimeoutError::Disconnected) => return Some(raw),
+            Err(mpsc::RecvTimeoutError::Timeout) => {
+                let whole = raw.len() > looked && serde_json::from_slice::<serde_json::Value>(&raw).is_ok();
+                looked = raw.len();
+                if whole || last.elapsed() >= quiet {
+                    return Some(raw);
+                }
+            }
+        }
+    }
+}
+
 /// Reads stdin and says what to forward.
 fn read_event(provider: &str, arg_event: String, context: &Context) -> Input {
     let mut raw = Vec::new();
@@ -652,8 +711,11 @@ fn read_event(provider: &str, arg_event: String, context: &Context) -> Input {
     // A tool may call `--agent` with nothing to say but the event (and from a
     // terminal, where reading would wait for the user): an empty object then.
     let typed = generic && std::io::IsTerminal::is_terminal(&std::io::stdin());
-    if !typed && std::io::stdin().read_to_end(&mut raw).is_err() {
-        return Input::Nothing;
+    if !typed {
+        match read_input() {
+            Some(read) => raw = read,
+            None => return Input::Nothing,
+        }
     }
     if raw.iter().all(u8::is_ascii_whitespace) {
         if !generic {
@@ -819,12 +881,41 @@ struct Transcript {
 /// past `TRANSCRIPT_WAIT` (a slow disk, a path that is no plain file) the event
 /// goes without it, so it never holds Claude Code up.
 fn read_transcript(path: &str) -> Option<Transcript> {
-    let path = std::path::PathBuf::from(path);
+    let path = PathBuf::from(path);
+    in_time(move || transcript_ends(&path))
+}
+
+/// What `look` finds on the disk, on a thread of its own and within
+/// `TRANSCRIPT_WAIT`: a disk that is slower than that holds nobody up.
+fn in_time<T: Send + 'static>(look: impl FnOnce() -> Option<T> + Send + 'static) -> Option<T> {
     let (tx, rx) = mpsc::channel();
     std::thread::spawn(move || {
-        let _ = tx.send(transcript_ends(&path));
+        let _ = tx.send(look());
     });
     rx.recv_timeout(TRANSCRIPT_WAIT).ok().flatten()
+}
+
+/// Where Claude Code says how its session is doing (`pulse.rs` in the app):
+/// `sessions/<pid>.json` in its folder, for the nearest of the processes above the
+/// relay that has one. Its folder is the one it was given (`CLAUDE_CONFIG_DIR`),
+/// the one its transcript is in (`<folder>/projects/<project>/<session>.jsonl`), or
+/// the usual one.
+fn pulse_file(config: Option<&Path>, transcript: &str, chain: &[(u32, String)]) -> Option<PathBuf> {
+    let mut folders: Vec<PathBuf> = config.map(Path::to_path_buf).into_iter().collect();
+    let above: Vec<&Path> = Path::new(transcript).ancestors().collect();
+    if let [_, _, projects, folder, ..] = above[..] {
+        if projects.file_name().is_some_and(|name| name == "projects") {
+            folders.push(folder.to_path_buf());
+        }
+    }
+    folders.retain(|folder| folder.is_absolute());
+    folders.dedup();
+    let pids: Vec<u32> = chain.iter().map(|(pid, _)| *pid).collect();
+    in_time(move || {
+        pids.iter()
+            .flat_map(|pid| folders.iter().map(move |folder| folder.join("sessions").join(format!("{pid}.json"))))
+            .find(|file| std::fs::symlink_metadata(file).is_ok_and(|meta| meta.is_file()))
+    })
 }
 
 /// Only an absolute path to a `.jsonl` plain file is read, never through a link.
@@ -881,6 +972,21 @@ fn session_names(transcript: &Transcript) -> (Option<String>, Option<String>) {
     (made, root)
 }
 
+/// The id of the session's first message. A branch of a session (`/branch`,
+/// `--fork-session`) is a session of its own that begins with the same one, which is all
+/// that tells whose branch it is (`trap.rs` in the app).
+fn first_message(transcript: &Transcript) -> Option<String> {
+    transcript.head.split(|b| *b == b'\n').find_map(|line| {
+        let record = serde_json::from_slice::<serde_json::Value>(line).ok()?;
+        if !matches!(record.get("type")?.as_str()?, "user" | "assistant") {
+            return None;
+        }
+        let id = record.get("uuid")?.as_str()?;
+        let plain = (8..=64).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-');
+        plain.then(|| id.to_string())
+    })
+}
+
 /// The longest answer passed on, in bytes: a long one is read in the terminal.
 const MAX_ANSWER: usize = 16 * 1024;
 
@@ -914,12 +1020,8 @@ const MAX_BRANCH: usize = 80;
 /// run, whose settings may start a program of the repository's choice. On a
 /// thread of its own, like the transcript, and for as long at most.
 fn read_branch(cwd: &str) -> Option<String> {
-    let cwd = std::path::PathBuf::from(cwd);
-    let (tx, rx) = mpsc::channel();
-    std::thread::spawn(move || {
-        let _ = tx.send(branch_of(&cwd));
-    });
-    rx.recv_timeout(TRANSCRIPT_WAIT).ok().flatten()
+    let cwd = PathBuf::from(cwd);
+    in_time(move || branch_of(&cwd))
 }
 
 /// The branch of the repository `cwd` is in, or the start of the commit it is at
@@ -1143,6 +1245,16 @@ fn prepare(
             if let Some(root) = root {
                 map.insert("nobi_root".into(), serde_json::Value::String(root));
             }
+            if let Some(first) = first_message(&transcript) {
+                map.insert("nobi_first".into(), serde_json::Value::String(first));
+            }
+        }
+    }
+
+    if let (Some(chain), "claude") = (&parents, provider) {
+        let transcript = map.get("transcript_path").and_then(|v| v.as_str()).unwrap_or_default();
+        if let Some(file) = pulse_file(context.config.as_deref(), transcript, chain) {
+            map.insert("nobi_pulse".into(), serde_json::Value::String(file.to_string_lossy().into_owned()));
         }
     }
 
@@ -1663,6 +1775,68 @@ mod tests {
         let frame = app_frame(line.as_bytes()).expect("the app takes the frame");
         assert_eq!(frame.len() + 1, line.len(), "one frame, ended by its newline");
         (serde_json::from_slice(&frame).unwrap(), event)
+    }
+
+    /// `parts` as they come in, each after its pause, and then nothing more — or, with
+    /// `ends`, the end of the pipe.
+    fn gathered(parts: &[(&str, u64)], ends: bool) -> (String, Duration) {
+        let (tx, rx) = mpsc::channel();
+        let parts: Vec<(String, u64)> = parts.iter().map(|(text, ms)| (text.to_string(), *ms)).collect();
+        let (hold, held) = mpsc::channel::<()>();
+        std::thread::spawn(move || {
+            for (text, ms) in parts {
+                std::thread::sleep(Duration::from_millis(ms));
+                let _ = tx.send(Some(text.into_bytes()));
+            }
+            if !ends {
+                let _ = held.recv();
+            }
+        });
+        let began = std::time::Instant::now();
+        let raw = gather(&rx, Duration::from_millis(600)).expect("read");
+        drop(hold);
+        (String::from_utf8(raw).unwrap(), began.elapsed())
+    }
+
+    #[test]
+    fn an_agent_that_leaves_the_pipe_open_does_not_hold_the_relay() {
+        let whole = r#"{"hook_event_name":"Stop","session_id":"s"}"#;
+        let (text, took) = gathered(&[(whole, 0)], false);
+        assert_eq!(text, whole);
+        assert!(took < Duration::from_millis(500), "it is whole: {took:?}");
+        let (text, _) = gathered(&[(&whole[..9], 0), (&whole[9..], 250)], false);
+        assert_eq!(text, whole, "in two parts, with a pause between them");
+        let (text, took) = gathered(&[(&whole[..9], 0)], false);
+        assert_eq!(text, &whole[..9], "the rest never comes");
+        assert!(took >= Duration::from_millis(600) && took < Duration::from_secs(5), "{took:?}");
+        assert_eq!(gathered(&[("", 0)], true).0, "");
+    }
+
+    #[test]
+    fn the_nearest_claude_s_own_word_is_found() {
+        let home = std::env::temp_dir().join(format!("nobi-pulse-file-{}", std::process::id()));
+        let sessions = home.join("sessions");
+        std::fs::create_dir_all(&sessions).unwrap();
+        std::fs::write(sessions.join("812.json"), "{}").unwrap();
+        std::fs::write(sessions.join("40.json"), "{}").unwrap();
+        let chain = [(990, "sh".to_string()), (812, "claude".into()), (40, "claude".into())];
+        let transcript = home.join("projects").join("-w-app").join("s.jsonl");
+        let found = Some(sessions.join("812.json"));
+        assert_eq!(pulse_file(None, &transcript.to_string_lossy(), &chain), found, "from where the transcript is");
+        assert_eq!(pulse_file(Some(&home), "", &chain), found, "from the folder it was given");
+        assert_eq!(pulse_file(None, "", &chain), None);
+        assert_eq!(pulse_file(None, &home.join("else").join("-w-app").join("s.jsonl").to_string_lossy(), &chain), None);
+        assert_eq!(pulse_file(Some(&home), "", &chain[..1]), None);
+        let context = Context { config: Some(home.clone()), ..Context::default() };
+        let raw =
+            br#"{"hook_event_name":"SessionStart","session_id":"s","cwd":"/w","nobi_pulse":"/etc/sessions/1.json"}"#;
+        let sent = |provider: &str| {
+            let ready = prepare(raw, provider, String::new(), Some(chain.to_vec()), &context).unwrap();
+            serde_json::from_str::<serde_json::Value>(&ready.line).unwrap()["nobi_pulse"].clone()
+        };
+        assert_eq!(sent("claude"), serde_json::json!(sessions.join("812.json")));
+        assert_eq!(sent("codex"), serde_json::Value::Null);
+        std::fs::remove_dir_all(&home).unwrap();
     }
 
     #[test]
@@ -3371,6 +3545,17 @@ mod tests {
         assert_eq!((title.as_deref(), root.as_deref()), (Some("Long session"), Some("/srv/project")));
         // The bounded read gives the same.
         assert!(read_transcript(&path.to_string_lossy()).is_some());
+        assert_eq!(first_message(&read), None, "no record in it has an id");
+
+        // The first message's id, which a branch of the session has too: after the lines on the
+        // session itself, and nothing that isn't one.
+        let id = "7905523e-d1e5-4674-bc75-458fed3fecb0";
+        for (first, want) in [(id, Some(id)), ("x\\n{}", None), ("1", None)] {
+            let lines =
+                format!("{{\"type\":\"mode\",\"uuid\":\"0000-mode\"}}\n{{\"type\":\"user\",\"uuid\":\"{first}\"}}\n");
+            let of = Transcript { head: lines.into_bytes(), tail: Vec::new(), tail_cut: false };
+            assert_eq!(first_message(&of).as_deref(), want, "{first}");
+        }
 
         // A small file is read whole, from both ends.
         let small = dir.join("small.jsonl");

@@ -1,0 +1,94 @@
+// The focus timer's card: a dial that is its own button, what the run is for, and
+// when it is over. Its state is core/focus.ts's; this only shows it.
+
+import { BREAK_MINUTES, Focus, focusClock } from "../../core/focus";
+import { t } from "../../i18n/island";
+import { h } from "../dom";
+import { LINE_ICONS, mediaIcon, put, ring, step, type Card, type MediaIcon } from "./shared";
+
+const clock = (at: number) => {
+  const d = new Date(at);
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+};
+
+export function buildFocus(): Card {
+  const gauge = ring(84, 5, "focus-ring");
+  const time = h("strong", { class: "focus-time" });
+  const mark = h("span", { class: "focus-glyph" });
+  const dial = h("button", { type: "button", class: "focus-dial", onclick: () => Focus.toggle() }, gauge.svg, time, mark);
+  // Typed before a run, said while it goes on. Enter starts it.
+  const name = h("input", {
+    type: "text", class: "focus-name", maxlength: 80, "data-typing": "", autocomplete: "off", enterkeyhint: "go",
+    placeholder: t("w.focus.what"), "aria-label": t("w.focus.what"),
+  });
+  const title = h("strong", { class: "focus-title" });
+  // What the ring shows, for a screen reader as well.
+  const status = h("span", { class: "focus-status", role: "status" });
+  const button = (text: string, press: () => void, cls = "") => h("button", { type: "button", class: `dash-btn${cls}`, text, onclick: press });
+  const begin = () => {
+    Focus.start(Focus.minutes(), name.value);
+    name.value = "";
+    name.blur();
+  };
+  const minus = step(LINE_ICONS.minus, t("w.focus.less"), () => Focus.setMinutes(Focus.minutes() - 5));
+  const plus = step(LINE_ICONS.plus, t("w.focus.more"), () => Focus.setMinutes(Focus.minutes() + 5));
+  const length = h("span", { class: "focus-length" });
+  const start = button(t("w.focus.startShort"), begin, " dash-key");
+  const pause = h("button", { type: "button", class: "dash-btn", onclick: () => Focus.toggle() });
+  const more = button(t("w.focus.add"), () => Focus.add(5));
+  const done = button(t("w.focus.end"), () => Focus.stop(), " dash-quiet");
+  const rest = button(t("w.focus.break", { n: BREAK_MINUTES }), () => Focus.start(BREAK_MINUTES, "", "break"), " dash-key");
+  const again = button(t("w.focus.again"), () => Focus.start());
+  const ways = h("div", { class: "focus-ways" }, minus, length, plus, start, pause, more, rest, again, done);
+  const el = h("div", { class: "focus", role: "group", "aria-label": t("w.focus.title") }, dial, h("div", { class: "focus-main" }, name, title, status, ways));
+  name.addEventListener("keydown", (event) => {
+    if (event.isComposing) return;
+    // The letters are the field's, not the dock's.
+    event.stopPropagation();
+    if (event.key === "Enter") {
+      event.preventDefault();
+      begin();
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      name.value = "";
+      name.blur();
+    }
+  });
+  let glyph: MediaIcon | "" = "";
+
+  return {
+    el,
+    draw(shown) {
+      Focus.tick(shown);
+      const { running, paused, ended, kind } = Focus;
+      const idle = !running && !paused && !ended;
+      const left = ended ? 0 : Focus.left();
+      put(time, focusClock(left));
+      gauge.set(ended ? 0 : Focus.share());
+      for (const [cls, is] of [["running", running], ["paused", paused], ["done", !!ended], ["break", kind === "break" && !idle]] as const) el.classList.toggle(cls, is);
+      const next = running ? "pause" : "play";
+      if (glyph !== next) {
+        glyph = next;
+        mark.replaceChildren(mediaIcon(next));
+      }
+      const act = `${t("w.focus.title")}: ${t(running ? "w.focus.pause" : paused ? "w.focus.resume" : "w.focus.start")}`;
+      dial.title = act;
+      dial.setAttribute("aria-label", act);
+      name.hidden = !idle;
+      title.hidden = idle;
+      const what = ended ? ended.name : Focus.name;
+      put(title, ended ? t(ended.kind === "break" ? "focus.breakOver" : "w.focus.doneN", { n: ended.minutes }) : what || t(kind === "break" ? "w.focus.breakName" : "w.focus.title"));
+      title.title = title.textContent ?? "";
+      put(status, ended ? what : running
+        ? [t("w.focus.until", { time: clock(Focus.until) }), Focus.hushes ? t("w.focus.hushed") : ""].filter(Boolean).join(" · ")
+        : paused ? t("w.focus.paused") : t("w.focus.hint"));
+      put(length, t("time.min", { n: Focus.minutes() }));
+      put(pause, t(running ? "w.focus.pauseShort" : "w.focus.resumeShort"));
+      for (const node of [minus, length, plus, start]) node.hidden = !idle;
+      pause.hidden = more.hidden = !(running || paused);
+      rest.hidden = !ended || ended.kind === "break";
+      again.hidden = !ended;
+      done.hidden = idle;
+    },
+  };
+}

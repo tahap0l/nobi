@@ -4,6 +4,7 @@
 // opt-in weather card (widgets.rs) and the update check the user clicks (update.rs). Optional API credentials use the OS vault.
 // Safety decisions (risk, rules, hold) stay in Rust; the windows only ask.
 
+mod accident;
 mod agenda;
 mod agent_hooks;
 mod agents;
@@ -39,6 +40,7 @@ mod phone;
 mod pipe;
 mod presence;
 mod prompts;
+mod pulse;
 mod quiet;
 mod redact;
 mod revive;
@@ -63,6 +65,7 @@ mod win_user;
 mod worktree;
 #[cfg(target_os = "linux")]
 mod x11;
+mod zoom;
 
 use std::io::Write;
 #[cfg(windows)]
@@ -99,6 +102,9 @@ pub struct Shared {
     pub settings: Mutex<Settings>,
     pub gate: Arc<PollGate>,
     pub hotkeys: Mutex<Vec<HotkeyStatus>>,
+    /// Shortcuts that gave way to a letter at this start (`hotkeys::letters`): what each was,
+    /// what it is, and the letter.
+    pub hotkeys_moved: Vec<(String, String, String)>,
 }
 
 fn current(app: &AppHandle) -> Settings {
@@ -106,7 +112,25 @@ fn current(app: &AppHandle) -> Settings {
 }
 
 fn apply_geometry(app: &AppHandle, s: &Settings, collapsed: bool) {
-    island::apply_geometry(app, &s.screen, &s.position, &s.edge, collapsed);
+    island::apply_geometry(app, s, collapsed);
+    #[cfg(target_os = "linux")]
+    fit_to_island(app, &app.state::<Shared>().gate);
+}
+
+/// Linux: which part of the island's window is drawn, and which takes the mouse.
+#[cfg(target_os = "linux")]
+pub(crate) fn fit_to_island(app: &AppHandle, gate: &island::PollGate) {
+    island::fit_shape(app, gate);
+    island::fit_input(app, gate);
+}
+
+/// A page says how large its pixels are: the system's text size is in it (zoom.rs).
+#[tauri::command]
+fn page_scale(window: tauri::WebviewWindow, shared: State<Shared>, ratio: f64) {
+    if zoom::heard(&window, ratio) {
+        let s = shared.settings.lock().unwrap().clone();
+        apply_geometry(window.app_handle(), &s, shared.gate.collapsed.load(Ordering::Relaxed));
+    }
 }
 
 #[derive(Serialize)]
@@ -140,6 +164,10 @@ pub struct BootInfo {
     /// from a real one: there such requests are decided in the terminal, and
     /// Rust refuses an island approval with `terminal_only`.
     hold_approvals: bool,
+    /// When Nobi ended by accident a moment before this start (`accident::news`), in ms.
+    accident: Option<u64>,
+    /// Shortcuts that gave way to a letter of this keyboard (`Shared::hotkeys_moved`).
+    hotkeys_moved: Vec<(String, String, String)>,
     /// Which agents' hooks are in their files now. The island's empty view goes
     /// by this, not by the stored `hooksInstalled` preference; `hooks-changed`
     /// brings it again after a connection changes.
@@ -218,7 +246,12 @@ fn hooks_lost(status: &hooks::HookStatus, recorded: bool) -> bool {
 }
 
 #[tauri::command(async)]
-fn boot(app: AppHandle, shared: State<Shared>, agents_lost: State<AgentsLost>) -> BootInfo {
+fn boot(
+    app: AppHandle,
+    window: tauri::WebviewWindow,
+    shared: State<Shared>,
+    agents_lost: State<AgentsLost>,
+) -> BootInfo {
     let mut settings = shared.settings.lock().unwrap().clone();
     // The real state of ~/.claude/settings.json wins over whatever we stored —
     // when it can be read.
@@ -240,6 +273,9 @@ fn boot(app: AppHandle, shared: State<Shared>, agents_lost: State<AgentsLost>) -
         fullscreen_supported: sys::FULLSCREEN_SUPPORTED,
         settings_load_error: settings::load_problem(),
         hold_approvals: inputguard::vouches_for_holds(),
+        // The island tells the user; the settings window asks for the same facts later.
+        accident: (window.label() == island::WINDOW_LABEL).then(accident::news).flatten(),
+        hotkeys_moved: app.state::<Shared>().hotkeys_moved.clone(),
         hooks,
     }
 }
@@ -290,7 +326,9 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
     if prev.dnd != next.dnd || prev.buddy != next.buddy {
         tray::sync(&next);
     }
-    if prev.screen != next.screen || prev.position != next.position || prev.edge != next.edge {
+    if (&prev.screen, &prev.position, &prev.edge, prev.island_size)
+        != (&next.screen, &next.position, &next.edge, next.island_size)
+    {
         let collapsed = shared.gate.collapsed.load(Ordering::Relaxed);
         apply_geometry(app, &current(app), collapsed);
     }
@@ -509,6 +547,42 @@ fn set_focus_minutes(app: AppHandle, minutes: u32) {
     }
 }
 
+/// What the island changes about its own cards: which one is open, one the user puts
+/// away, the music card switched on by its own button. Small preferences too, one at
+/// a time, and nothing of what the settings window alone decides.
+#[tauri::command]
+fn set_island_card(app: AppHandle, open: Option<String>, hide: Option<String>, media: Option<bool>) {
+    let s = current(&app);
+    let next = with_island_card(s.clone(), open, hide, media);
+    if (&next.island_page, &next.island_hidden, next.island_media) != (&s.island_page, &s.island_hidden, s.island_media)
+    {
+        store(&app, next);
+    }
+}
+
+/// `s` with only its cards changed; a name that is none of theirs changes nothing.
+fn with_island_card(mut s: Settings, open: Option<String>, hide: Option<String>, media: Option<bool>) -> Settings {
+    let is_card = |name: &String| widgets::PAGES.contains(&name.as_str());
+    if let Some(card) = hide.filter(is_card) {
+        if s.island_page == card {
+            s.island_page.clear();
+        }
+        if !s.island_hidden.contains(&card) {
+            s.island_hidden.push(card);
+            s.island_hidden.sort();
+        }
+    }
+    if let Some(card) = open.filter(|name| name.is_empty() || is_card(name)) {
+        if !s.island_hidden.contains(&card) {
+            s.island_page = card;
+        }
+    }
+    if let Some(on) = media {
+        s.island_media = on;
+    }
+    s
+}
+
 /// `s` with only its focus length changed, kept to 5–180 minutes.
 fn with_focus_minutes(mut s: Settings, minutes: u32) -> Settings {
     s.focus_minutes = minutes.clamp(settings::FOCUS_MINUTES.0, settings::FOCUS_MINUTES.1);
@@ -531,11 +605,10 @@ fn set_collapsed(app: AppHandle, shared: State<Shared>, collapsed: bool) {
     // The wake strip must always take the mouse, and a resize invalidates the
     // flag. A last poll tick that decided otherwise checks `collapsed` again on
     // this thread before it applies anything (`island::set_click_through`).
+    #[cfg(not(target_os = "linux"))]
     island::set_ignore_cursor(&app, false);
     shared.gate.forget_ignore_state();
     shared.gate.set_active(!collapsed);
-    #[cfg(target_os = "linux")]
-    island::fit_shape(&app, &shared.gate);
 }
 
 /// The front end pushes the island shape; Rust decides click-through from it.
@@ -543,7 +616,7 @@ fn set_collapsed(app: AppHandle, shared: State<Shared>, collapsed: bool) {
 fn set_island_rect(app: AppHandle, shared: State<Shared>, x: f64, y: f64, width: f64, height: f64) {
     shared.gate.set_rect(island::IslandRect { x, y, w: width, h: height });
     #[cfg(target_os = "linux")]
-    island::fit_shape(&app, &shared.gate);
+    fit_to_island(&app, &shared.gate);
     #[cfg(not(target_os = "linux"))]
     let _ = app;
 }
@@ -1679,13 +1752,16 @@ pub fn run() {
     // starts keep the desktop's own choice (`sys::command`).
     #[cfg(target_os = "linux")]
     sys::use_x11();
+    accident::watch();
 
     // Language first: default settings (deny reasons) depend on it.
     i18n::apply("auto");
     // Before the first read: the data of an install from before 3.0 comes over once.
     let migrated = migrate::run().copied > 0;
     let agents_lost = agents_lost_in_move(migrated);
-    let loaded = settings::load();
+    let mut loaded = settings::load();
+    // A shortcut nobody chose must not take a letter from the keyboard (Windows).
+    let hotkeys_moved = hotkeys::letters::settle(&mut loaded, hotkeys::letters::typed);
     i18n::apply(&loaded.language);
     let gate = Arc::new(PollGate::new());
 
@@ -1702,7 +1778,12 @@ pub fn run() {
     #[cfg(target_os = "macos")]
     let builder = builder.on_web_content_process_terminate(revive::on_macos);
     builder
-        .manage(Shared { settings: Mutex::new(loaded.clone()), gate: gate.clone(), hotkeys: Mutex::new(Vec::new()) })
+        .manage(Shared {
+            settings: Mutex::new(loaded.clone()),
+            gate: gate.clone(),
+            hotkeys: Mutex::new(Vec::new()),
+            hotkeys_moved,
+        })
         .manage(Pending::default())
         .manage(Health::default())
         .manage(AgentsLost(agents_lost.clone()))
@@ -1713,6 +1794,7 @@ pub fn run() {
             save_settings,
             set_dnd,
             set_focus_minutes,
+            set_island_card,
             island_paused,
             watch_paused,
             watch_pause,
@@ -1722,6 +1804,7 @@ pub fn run() {
             quiet_state,
             set_collapsed,
             set_island_rect,
+            page_scale,
             reposition,
             open_folder,
             open_changed_file,
@@ -1755,6 +1838,7 @@ pub fn run() {
             hooks_health,
             agent_hooks_status,
             widgets::island_weather,
+            widgets::weather_find,
             widgets::stats::island_stats,
             widgets::island_media,
             widgets::island_media_control,
@@ -1848,6 +1932,9 @@ pub fn run() {
                 ));
             }
 
+            // Before the first request can come: some sessions count one level higher.
+            trap::load();
+
             let handle = app.handle().clone();
             busy::watch(&handle);
             app.manage(phone::Phone::new(handle.clone()));
@@ -1863,14 +1950,18 @@ pub fn run() {
                 island::make_non_activating(&win, island::Floating::Island);
                 apply_geometry(&handle, &loaded, false);
                 island::show(&win);
-                // Linux without a compositor: nothing drawn until the page says
-                // where the island is, instead of a black box.
+                // Linux: until the page says where the island is nothing takes the
+                // mouse, and without a compositor nothing is drawn (no black box).
                 #[cfg(target_os = "linux")]
-                island::fit_shape(&handle, &gate);
+                fit_to_island(&handle, &gate);
             }
             gate.set_active(true);
             island::spawn_cursor_poll(handle.clone(), gate.clone());
 
+            if !handle.state::<Shared>().hotkeys_moved.is_empty() {
+                log::line(format!("moved, as letters here: {:?}", handle.state::<Shared>().hotkeys_moved));
+                keeper::changed(&handle);
+            }
             *handle.state::<Shared>().hotkeys.lock().unwrap() = hotkeys::apply(&handle, &loaded);
             // A copy of a few megabytes: the windows don't wait for it.
             let relay = handle.clone();
@@ -1947,6 +2038,7 @@ fn on_run_event(app: &AppHandle, event: tauri::RunEvent) {
     }
     // What was changed or said last is on the disk before Nobi ends.
     if let tauri::RunEvent::Exit = event {
+        pipe::left_behind(app);
         keeper::finish(app);
         log::finish();
     }
@@ -2025,6 +2117,7 @@ mod tests {
         const SETTINGS: &[&str] = &["settings"];
         const BUDDY: &[&str] = &["buddy"];
         const ISLAND_AND_SETTINGS: &[&str] = &["island", "settings"];
+        const ISLAND_AND_BUDDY: &[&str] = &["island", "buddy"];
         const ALL: &[&str] = &["island", "settings", "buddy"];
         const NOBODY: &[&str] = &[];
         Some(match command {
@@ -2033,11 +2126,14 @@ mod tests {
             "speech_voices" | "speech_say" => ISLAND_AND_SETTINGS,
             "listen_phrases" | "listen_start" | "listen_drop" => ISLAND_AND_SETTINGS,
             "listen_standing" | "listen_fetch" | "listen_fetch_stop" | "listen_forget" => SETTINGS,
+            "weather_find" => SETTINGS,
             "buddy_do" => ISLAND_AND_SETTINGS,
+            "page_scale" => ISLAND_AND_BUDDY,
             "update_install" | "update_open" | "update_state" => ISLAND_AND_SETTINGS,
             "undo_restore" => ISLAND_AND_SETTINGS,
             "set_dnd"
             | "set_focus_minutes"
+            | "set_island_card"
             | "island_paused"
             | "buddy_tell"
             | "log_line"
@@ -2171,6 +2267,25 @@ mod tests {
         }
     }
 
+    #[test]
+    fn the_island_changes_only_its_cards() {
+        let s = Settings { auto_allow_max: "none".into(), island_page: "day".into(), ..Settings::default() };
+        let after = |open: Option<&str>, hide: Option<&str>, media: Option<bool>| {
+            let next = with_island_card(s.clone(), open.map(String::from), hide.map(String::from), media);
+            let (mut a, mut b) = (serde_json::to_value(&next).unwrap(), serde_json::to_value(&s).unwrap());
+            for key in ["islandPage", "islandHidden", "islandMedia"] {
+                a.as_object_mut().unwrap().remove(key);
+                b.as_object_mut().unwrap().remove(key);
+            }
+            assert_eq!(a, b, "only its cards change");
+            (next.island_page, next.island_hidden.join(","), next.island_media)
+        };
+        assert_eq!(after(Some("weather"), None, None), ("weather".into(), String::new(), false));
+        assert_eq!(after(Some(""), None, Some(true)), (String::new(), String::new(), true));
+        assert_eq!(after(None, Some("day"), None), (String::new(), "day".into(), false), "put away, it is closed too");
+        assert_eq!(after(Some("autoAllowMax"), Some("rules"), None), ("day".into(), String::new(), false));
+    }
+
     /// The island learns at boot whether it may approve a request that
     /// needs a hold — never on Linux.
     #[test]
@@ -2188,6 +2303,8 @@ mod tests {
             fullscreen_supported: sys::FULLSCREEN_SUPPORTED,
             settings_load_error: None,
             hold_approvals: inputguard::vouches_for_holds(),
+            accident: None,
+            hotkeys_moved: Vec::new(),
             hooks: HookConnections { codex: true, ..Default::default() },
         };
         let sent = serde_json::to_value(&info).unwrap();

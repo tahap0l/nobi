@@ -50,6 +50,26 @@ impl Conn {
         unsafe { (self.x.XDefaultRootWindow)(self.dpy) }
     }
 
+    /// Where the pointer is, in the root window's pixels.
+    pub fn pointer(&self) -> Option<(f64, f64)> {
+        let (mut root, mut child) = (0, 0);
+        let (mut x, mut y, mut in_x, mut in_y, mut held) = (0, 0, 0, 0, 0);
+        let here = unsafe {
+            (self.x.XQueryPointer)(
+                self.dpy,
+                self.root(),
+                &mut root,
+                &mut child,
+                &mut x,
+                &mut y,
+                &mut in_x,
+                &mut in_y,
+                &mut held,
+            )
+        };
+        (here != 0).then_some((f64::from(x), f64::from(y)))
+    }
+
     pub fn atom(&self, name: &str) -> c_ulong {
         let name = CString::new(name).unwrap_or_default();
         unsafe { (self.x.XInternAtom)(self.dpy, name.as_ptr(), xlib::False) }
@@ -149,6 +169,16 @@ pub fn fullscreen() -> bool {
     }
     let full = c.atom("_NET_WM_STATE_FULLSCREEN");
     c.longs(active, "_NET_WM_STATE").contains(&full)
+}
+
+/// Whether the window in front belongs to the first of `pids` that has a window.
+pub fn is_active(pids: &[u32]) -> bool {
+    let Some(c) = Conn::open() else { return false };
+    let owner = |win: c_ulong| c.longs(win, "_NET_WM_PID").first().map(|&pid| pid as u32);
+    let owners: Vec<u32> = c.longs(c.root(), "_NET_CLIENT_LIST").into_iter().filter_map(owner).collect();
+    let Some(home) = pids.iter().find(|pid| owners.contains(pid)) else { return false };
+    let active = c.longs(c.root(), "_NET_ACTIVE_WINDOW").first().copied().filter(|&win| win != 0);
+    active.and_then(owner) == Some(*home)
 }
 
 /// Brings the first window owned by one of `pids` to the front, nearest first.

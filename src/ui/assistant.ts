@@ -15,6 +15,7 @@
 
 import type { OwlEmote, OwlMood } from "../baykus/owl";
 import { Bridge, IslandBridge } from "../core/bridge";
+import { Focus } from "../core/focus";
 import { folderLabels, offeredFolders, plausibleFolder, readFolders, rememberFolder } from "../core/launch-folders";
 import { State } from "../core/state";
 import { getLang, getPlatform } from "../i18n/core";
@@ -24,7 +25,6 @@ import { ASSISTANT_TARGETS } from "./assistant-targets";
 import { h, icon, refocus, rovingKeys } from "./dom";
 import type { ViewHost } from "./views";
 import { firstPlaceholder, pick, PROMPT_LIBRARY } from "./prompt-library";
-import { startFocusTimer } from "./widgets";
 
 export interface AssistantActions {
   back(): void;
@@ -88,7 +88,8 @@ const COMMANDS: Command[] = [
     run: (arg) => {
       const minutes = Number.parseInt(arg, 10);
       // Held to the same 5–180 minutes as the card and Settings.
-      const n = startFocusTimer(Number.isFinite(minutes) && minutes > 0 ? minutes : 25);
+      // "/focus 25 Review PR": what is left says what it is for.
+      const n = Focus.start(Number.isFinite(minutes) && minutes > 0 ? minutes : Focus.minutes(), arg.replace(/^\s*\d+\s*/, ""));
       return t("as.focusStarted", { n });
     },
   },

@@ -1,14 +1,13 @@
 // What is deleted and made again: installed packages, build output, caches,
 // temporary files.
 //
-// `rm -rf node_modules` is as recursive as `rm -rf src`, and the card rates both
-// HIGH: there a person is looking anyway. The brake (brake.rs) goes by what
-// nobody was asked about, many times an hour, and stops what can't be taken
-// back. A folder the next install or build writes anew can.
+// `rm -rf node_modules` is as recursive as `rm -rf src`, and reads the same. But
+// a hold many times an hour for what the next install writes anew teaches the
+// hand to hold without reading, and an agent on its own would stop at each.
 //
 // Strict on purpose. A delete counts only when its words are plain (no variable,
-// no pattern, nothing nested), all it names is such a thing where it really
-// lies, and the rest of the command line needs no hold without it.
+// nothing nested, a `*` only as the last part), all it names is such a thing where
+// it really lies, and the rest of the command line needs no hold without it.
 
 use std::path::{Path, PathBuf};
 
@@ -46,11 +45,75 @@ const ALWAYS: &[&str] = &[
     ".tox",
     ".nox",
     "htmlcov",
+    ".nx",
+    ".sass-cache",
+    ".zig-cache",
+    "zig-cache",
+    "zig-out",
+    "cmake-build-debug",
+    "cmake-build-release",
+    "DerivedData",
 ];
+
+/// Files likewise, as a `find` looks for them.
+const FILES: &[&str] = &["*.pyc", "*.pyo", "*.o", "*.class", "*.tsbuildinfo", ".DS_Store", "Thumbs.db"];
 
 /// Names a build writes to in most projects, and somebody keeps sources under in
 /// some: they count when the project says so (`ignored`, `tagged`).
-const OFTEN: &[&str] = &["dist", "build", "out", "target", "coverage", "bin", "obj", "tmp", "temp"];
+const OFTEN: &[&str] = &[
+    "dist",
+    "build",
+    "_build",
+    "out",
+    "target",
+    "coverage",
+    "bin",
+    "obj",
+    "tmp",
+    "temp",
+    "vendor",
+    "Pods",
+    "storybook-static",
+    "playwright-report",
+    "test-results",
+];
+
+/// Caches of package managers and build tools below the home folder, which fill again
+/// by themselves. By name: `~/.cache` as a whole also holds what took a night to fetch.
+const HOME_CACHES: &[&str] = &[
+    ".npm/_cacache",
+    ".npm/_npx",
+    ".yarn/berry/cache",
+    ".gradle/caches",
+    ".cache/pip",
+    ".cache/uv",
+    ".cache/yarn",
+    ".cache/pnpm",
+    ".cache/go-build",
+    ".cache/node-gyp",
+    ".cache/typescript",
+    ".cache/deno",
+    ".cache/turbo",
+    ".cache/pre-commit",
+    "library/caches/pip",
+    "library/caches/uv",
+    "library/caches/yarn",
+    "library/caches/pnpm",
+    "library/caches/go-build",
+    "library/caches/node-gyp",
+    "library/caches/typescript",
+    "library/caches/deno",
+    "library/caches/homebrew",
+    "library/caches/cocoapods",
+    "library/caches/org.swift.swiftpm",
+    "library/developer/xcode/deriveddata",
+    "appdata/local/npm-cache",
+    "appdata/local/pip/cache",
+    "appdata/local/uv/cache",
+    "appdata/local/yarn/cache",
+    "appdata/local/pnpm-cache",
+    "appdata/local/go-build",
+];
 
 /// Programs that delete what they are handed, as the first word of a command.
 /// Behind `sudo` or another wrapper the command is the wrapper's.
@@ -75,17 +138,36 @@ pub(crate) fn only_remade(
     if readings.iter().any(|r| r.partial || r.grouped) || Regex::new(SWAPS).is_ok_and(|swaps| swaps.is_match(cmd)) {
         return false;
     }
-    let removals: Vec<_> = readings.iter().flat_map(|r| shell::removals(&r.pipes, cwd)).collect();
-    if removals.is_empty() {
+    let home = folders.0;
+    // Each with all its words, and whether what it takes is made again.
+    let mut deletes: Vec<(Vec<String>, bool)> = Vec::new();
+    for reading in &readings {
+        for (words, targets) in shell::removals(&reading.pipes, cwd) {
+            // `find … -exec rm -rf {} +`: `{}` is what it found, which is read below.
+            if words.last().is_some_and(|w| w == "{}") {
+                continue;
+            }
+            let remover = words.first().is_some_and(|w| REMOVERS.contains(&w.to_ascii_lowercase().as_str()));
+            // `rm -rf dist/*/` goes through a link, on a Mac, where `dist/*` takes the link itself.
+            let through = words.iter().any(|w| w.ends_with("*/") || w.ends_with("*\\"));
+            let harmless =
+                |t: &String| made_again(t, cwd, home) || one_file(t, cwd, home) || in_made_again(t, cwd, home);
+            deletes.push((words, remover && !through && targets.iter().all(harmless)));
+        }
+        for sweep in shell::sweeps(&reading.pipes, cwd) {
+            let by_name = |name: &String| ALWAYS.contains(&name.as_str()) || FILES.contains(&name.as_str());
+            let made = !sweep.writes
+                && !sweep.names.is_empty()
+                && sweep.names.iter().all(by_name)
+                && sweep.starts.iter().all(|(_, start)| starts_here(start, cwd, home));
+            deletes.push((sweep.words, made));
+        }
+    }
+    if deletes.is_empty() || deletes.iter().any(|(_, made)| !made) {
         return false;
     }
     let mut rest = cmd.to_string();
-    for (words, targets) in &removals {
-        let remover = words.first().is_some_and(|w| REMOVERS.contains(&w.to_ascii_lowercase().as_str()));
-        let harmless = |t: &String| made_again(t, cwd, folders.0) || one_file(t, cwd, folders.0);
-        if !remover || !targets.iter().all(harmless) {
-            return false;
-        }
+    for (words, _) in &deletes {
         match without(&rest, words) {
             Some(left) => rest = left,
             // Already gone with an earlier one of the same words, or not in the
@@ -103,14 +185,26 @@ fn is_plain(word: &str) -> bool {
     !word.is_empty() && word.chars().all(|c| c.is_alphanumeric() || "-_./\\:@+=,".contains(c))
 }
 
+/// …or a pattern of names.
+fn is_pattern(word: &str) -> bool {
+    word.contains(['*', '?']) && is_plain(&word.replace(['*', '?'], "x"))
+}
+
 /// The command of these words as it may be written: quotes around a word, any
 /// room between two.
 fn written(words: &[String]) -> Option<Regex> {
-    if !words.iter().all(|w| is_plain(w)) {
-        return None;
+    let mut parts = Vec::new();
+    for word in words {
+        parts.push(match word.as_str() {
+            // `find`'s own signs, which a shell must not take for its.
+            sign @ (";" | "(" | ")") => format!(r#"(?:\\{sign}|"{sign}"|'{sign}')"#, sign = regex::escape(sign)),
+            w if w == "{}" || is_plain(w.trim_start_matches("~/")) || is_pattern(w.trim_start_matches("~/")) => {
+                format!(r#"["']?{}["']?"#, regex::escape(w))
+            }
+            _ => return None,
+        });
     }
-    let words: Vec<String> = words.iter().map(|w| format!(r#"["']?{}["']?"#, regex::escape(w))).collect();
-    Regex::new(&words.join(r"[ \t]+")).ok()
+    Regex::new(&parts.join(r"[ \t]+")).ok()
 }
 
 /// Where a command of these words stands on its own in `text`, one after the
@@ -135,7 +229,12 @@ fn cmd_has(cmd: &str, words: &[String]) -> bool {
 fn without(text: &str, words: &[String]) -> Option<String> {
     let switch = |w: &str| w.starts_with('-') || w.len() == 2 && w.starts_with('/');
     let named = words.iter().skip(1).filter(|w| !switch(w) && w.split('@').next() != Some("rimraf"));
-    let files = format!("rm {}", named.cloned().collect::<Vec<_>>().join(" "));
+    let files = if words.first().is_some_and(|w| w == "find") {
+        // All it takes goes by a name of `ALWAYS` or `FILES`.
+        "rm made-again".to_string()
+    } else {
+        format!("rm {}", named.cloned().collect::<Vec<_>>().join(" "))
+    };
     let found = places(text, words);
     let mut left = text.to_string();
     for at in found.iter().rev() {
@@ -153,7 +252,7 @@ pub(super) fn made_again(resolved: &str, cwd: &str, home: &str) -> bool {
     if !path.split('/').all(|part| part.is_empty() || is_plain(part)) || path.split('/').any(|part| part == "..") {
         return false;
     }
-    if in_temp(&path) {
+    if in_temp(&path) || home_cache(&path, home) {
         return true;
     }
     if !in_project(&path, cwd, home) || !stays_in(&path, Path::new(cwd)) {
@@ -161,9 +260,68 @@ pub(super) fn made_again(resolved: &str, cwd: &str, home: &str) -> bool {
     }
     let name = path.rsplit('/').next().unwrap_or_default();
     ALWAYS.contains(&name)
+        || name.ends_with(".egg-info")
         || OFTEN.contains(&name) && (ignored(&path, cwd) || tagged(Path::new(&path)))
         // A virtual environment says so itself; nothing else has this file.
         || matches!(name, "venv" | ".venv" | "env" | ".env") && Path::new(&path).join("pyvenv.cfg").is_file()
+}
+
+/// Something in a folder that is made again, or all of it: `target/debug`, `dist/*`. The
+/// folder has to lie there itself, not behind a link: `rm -rf dist` takes the link away,
+/// `rm -rf dist/*` what it leads to.
+///
+/// Apart from `made_again`, which also says what needs no copy to be brought back from.
+fn in_made_again(resolved: &str, cwd: &str, home: &str) -> bool {
+    let path = plain(&leads_to(resolved, home));
+    let Some((folder, last)) = path.rsplit_once('/') else { return false };
+    if last == ".." || !(is_plain(last) || is_pattern(last)) {
+        return false;
+    }
+    if is_pattern(last) {
+        // What is left of a test run or a build under names of its own (`/tmp/nobi-test-*`).
+        let own = last.chars().filter(|c| c.is_alphanumeric()).count() >= 3;
+        if own && in_temp(&path) || last == "*.egg-info" && in_project(&path, cwd, home) {
+            return true;
+        }
+    }
+    let link = |at: &str| std::fs::symlink_metadata(at).is_ok_and(|m| m.file_type().is_symlink());
+    let mut at = folder;
+    loop {
+        if made_again(at, cwd, home) {
+            return !link(at) && stays_in(&path, Path::new(at));
+        }
+        match at.rsplit_once('/') {
+            Some((up, _)) if !up.is_empty() => at = up,
+            _ => return false,
+        }
+    }
+}
+
+/// Whether a `find` from here stays in the project, or in a folder for temporary files.
+fn starts_here(start: &str, cwd: &str, home: &str) -> bool {
+    let path = plain(&leads_to(start, home));
+    let here = plain(cwd);
+    in_temp(&path)
+        || path.trim_end_matches(['/', '.']) == here.trim_end_matches('/')
+        || in_project(&path, cwd, home) && stays_in(&format!("{path}/x"), Path::new(cwd))
+}
+
+/// Whether the path is one of `HOME_CACHES`, or in one.
+fn home_cache(path: &str, home: &str) -> bool {
+    let home = plain(home).to_lowercase();
+    let lower = path.to_lowercase();
+    let Some(below) = lower.strip_prefix(home.trim_end_matches('/')).and_then(|rest| rest.strip_prefix('/')) else {
+        return false;
+    };
+    let named = HOME_CACHES
+        .iter()
+        .any(|cache| below.strip_prefix(cache).is_some_and(|rest| rest.is_empty() || rest.starts_with('/')));
+    !home.is_empty() && named && stays_in(path, Path::new(&home_as_is(path, &home)))
+}
+
+/// The home folder as `path` spells it: a disk may tell `Library` from `library`.
+fn home_as_is(path: &str, home: &str) -> String {
+    path.get(..home.trim_end_matches('/').len()).unwrap_or(home).to_string()
 }
 
 /// A file or a link of the project's own, not a folder.
@@ -186,7 +344,7 @@ fn stays_in(path: &str, within: &Path) -> bool {
 }
 
 /// Whether `path` is something in a folder for temporary files.
-fn in_temp(path: &str) -> bool {
+pub(super) fn in_temp(path: &str) -> bool {
     let own = std::env::temp_dir();
     let folders = ["/tmp", "/private/tmp", "/var/tmp"].iter().map(PathBuf::from).chain([own]);
     folders.into_iter().any(|folder| {
@@ -294,9 +452,78 @@ mod tests {
             "rm -r .next .turbo",
             "npx rimraf dist node_modules",
             "find . -name '*.ts' | wc -l; rm -rf node_modules",
+            // In such a folder, or all of it.
+            "rm -rf dist/*",
+            "rm -rf dist/assets packages/app/dist/*.js",
+            "rm -rf node_modules/react && npm ci",
+            "rm -rf dist *.egg-info",
+            "rm -rf /tmp/nobi-trial-*",
+            // Found by name.
+            "find . -name node_modules -type d -prune -exec rm -rf '{}' +",
+            "find . -type d -name __pycache__ -exec rm -rf {} \\;",
+            "find . -name \"*.pyc\" -delete && python -m pytest",
+            "find packages -name .turbo -prune -exec rm -rf {} + 2>/dev/null",
         ] {
             assert!(p.passes(cmd), "{cmd}");
         }
+    }
+
+    #[test]
+    fn caches_in_the_home_folder_fill_again() {
+        let p = Project::new("caches", "");
+        for cmd in [
+            "rm -rf ~/Library/Developer/Xcode/DerivedData",
+            "rm -rf ~/Library/Developer/Xcode/DerivedData/*",
+            "rm -rf ~/.gradle/caches ~/.npm/_cacache",
+            "rm -rf /home/dev/.cache/pip",
+        ] {
+            assert!(p.passes(cmd), "{cmd}");
+        }
+        for cmd in [
+            "rm -rf ~/.cache",
+            "rm -rf ~/.cache/*",
+            "rm -rf ~/.cache/huggingface",
+            "rm -rf ~/.gradle",
+            "rm -rf ~/Library/Caches",
+            "rm -rf ~/.cache/pip/../../Documents",
+            "rm -rf ~/node_modules",
+        ] {
+            assert!(!p.passes(cmd), "{cmd}");
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_link_leads_out_of_the_folder() {
+        let p = Project::new("link-out", "dist\nout\n");
+        std::os::unix::fs::symlink(p.0.join("src"), p.0.join("out")).unwrap();
+        // The link itself goes, or all it leads to.
+        assert!(p.passes("rm -rf out"));
+        assert!(!p.passes("rm -rf out/*"));
+        assert!(!p.passes("rm -rf out/old"));
+        std::os::unix::fs::symlink(p.0.join("src"), p.0.join("dist/sources")).unwrap();
+        assert!(p.passes("rm -rf dist/*"));
+        assert!(!p.passes("rm -rf dist/*/"));
+        assert!(!p.passes("rm -rf dist/sources/old"));
+    }
+
+    #[test]
+    fn a_powershell_list_names_several() {
+        let p = Project::new("ps", "dist\n");
+        let passes = |cmd: &str| {
+            let cwd = p.0.to_string_lossy();
+            only_remade(
+                cmd,
+                Dialect::PowerShell,
+                cwd.trim_start_matches(r"\\?\"),
+                &Disabled::new(),
+                ("/home/dev", None),
+            )
+        };
+        assert!(passes("Remove-Item -Recurse -Force node_modules, dist"));
+        assert!(passes("Remove-Item -Recurse -Force node_modules,dist; npm install"));
+        assert!(!passes("Remove-Item -Recurse -Force node_modules, src"));
+        assert!(!passes("Remove-Item -Recurse -Force node_modules,src"));
     }
 
     #[test]
@@ -307,7 +534,15 @@ mod tests {
             "rm -rf src/old",
             "rm -rf .",
             "rm -rf *",
-            "rm -rf dist/*",
+            "rm -rf d*",
+            "rm -rf dist/../*",
+            "rm -rf packages/*/dist",
+            "find . -name src -exec rm -rf {} +",
+            "find . -name '*' -delete",
+            "find .. -name node_modules -prune -exec rm -rf {} +",
+            "find ~ -name node_modules -prune -exec rm -rf {} +",
+            "find . -name node_modules -o -name src -exec rm -rf {} +",
+            "find . -name node_modules -exec sh -c 'rm -rf src' \\;",
             "rm -rf node_modules src",
             "rm -rf node_modules/../src",
             "rm -rf ../node_modules",

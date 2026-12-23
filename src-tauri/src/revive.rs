@@ -53,6 +53,8 @@ fn gone(app: &AppHandle, label: &str, why: &str) {
     // Where the island was takes no clicks while there is none.
     if label == island::WINDOW_LABEL {
         app.state::<crate::Shared>().gate.set_rect(island::IslandRect::default());
+        #[cfg(target_os = "linux")]
+        crate::fit_to_island(app, &app.state::<crate::Shared>().gate);
     }
     if !may {
         log::line(format!("{label}: its page went again ({why}); left alone now"));

@@ -5,12 +5,12 @@
 
 import { Bridge, IslandBridge } from "../core/bridge";
 import { staysFor, WAVE, worthSaying, type Choice, type Hearing, type ListenNews, type Offer, type VoiceCommand } from "../core/listen";
+import { Focus } from "../core/focus";
 import { Speech } from "../core/speech";
 import { byNeed } from "../core/attention";
 import { State, handBackTo, type Session } from "../core/state";
 import { placed, t, type MsgKey } from "../i18n/island";
 import { canStopNow, canTell } from "../ui/tell";
-import { startFocusTimer } from "../ui/widgets";
 import type { Island } from "./island";
 
 /** Sessions named by "what's it doing", and offered by "stop": the rest is a look at the island. */
@@ -287,7 +287,7 @@ export class Listening {
         this.leave();
         return island.openSettings();
       case "focus":
-        return this.say(label, t("vo.timer", { n: startFocusTimer(State.settings.focusMinutes) }), "ok");
+        return this.say(label, t("vo.timer", { n: Focus.start() }), "ok");
     }
   }
 

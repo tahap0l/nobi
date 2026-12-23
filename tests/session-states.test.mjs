@@ -127,7 +127,7 @@ test("an answer in the terminal settles the card at once, long before the comman
   assert.equal(State.approvals.length, 0);
   assert.deepEqual(declined.at(-1)?.[1], "resolved");
   assert.equal(s1().state, "working");
-  assert.match(last(), /Answered in the terminal · Bash/);
+  assert.match(last(), /Answered in the terminal · x$/);
 });
 
 test("a call held before it runs is asked about on the island alone", () => {

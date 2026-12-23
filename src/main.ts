@@ -4,11 +4,12 @@ import "./tones.css";
 import "./style.css";
 import { Bridge, IslandBridge, IS_TAURI, onEvent, type HookConnections } from "./core/bridge";
 import type { ListenNews } from "./core/listen";
+import { tellScale } from "./core/page-scale";
 import { DEFAULT_DENY_REASONS } from "./core/settings-model";
 import { Sound } from "./core/sound";
 import { State, type Settings } from "./core/state";
 import { guardWebview } from "./core/webview";
-import { getLang, isLang, onLangChange, resolveLang, setLang, setPlatform, setSystemLang, type Lang } from "./i18n/core";
+import { dateFormat, getLang, isLang, onLangChange, resolveLang, setLang, setPlatform, setSystemLang, type Lang } from "./i18n/core";
 import { t } from "./i18n/island";
 import { Island } from "./island/island";
 import { injectHook, registerHookHandlers, restoreLimits, restorePending } from "./island/hooks";
@@ -49,13 +50,28 @@ async function main() {
   // Without Rust (the browser preview, the website's demo) the deny reasons are
   // the built-in ones, in the page's language as Rust would pick them.
   if (!boot) State.settings.denyReasons = [...DEFAULT_DENY_REASONS[getLang() === "tr" ? "tr" : "en"]];
+  // The system's text size enlarges the page: the window has to grow with it.
+  tellScale();
   // Quiet hours or a full-screen app may already be on: ask before the greeting's hoot.
   await island.refreshQuiet();
   island.applySettings();
 
   await onEvent<{ x: number; y: number }>("cursor", ({ x, y }) => island.onCursor(x, y));
+  if (boot?.platform === "linux") document.documentElement.addEventListener("mouseleave", () => island.onLeave());
 
   await onEvent("alive", () => void IslandBridge.alive());
+
+  if (boot?.accident) {
+    const time = dateFormat({ hour: "2-digit", minute: "2-digit" }, getLang()).format(boot.accident);
+    window.setTimeout(() => island.flash(t("fl.accident", { time }), "warn", 12_000), 1_500);
+  }
+  await onEvent<null>("settings-not-kept", () => island.flash(t("fl.notKept"), "error"));
+  // Said once the greeting is over: the shortcut the user knows does something else now.
+  const moved = boot?.hotkeysMoved?.[0];
+  if (moved) {
+    const [was, now, letter] = moved;
+    window.setTimeout(() => island.flash(t("fl.hotkeyMoved", { was, now, letter }), "info", 12_000), 9_000);
+  }
 
   await onEvent<string>("tray", (what) => {
     switch (what) {

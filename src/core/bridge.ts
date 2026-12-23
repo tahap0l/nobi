@@ -73,6 +73,13 @@ export interface BootInfo {
    * with `terminal_only`. Absent from older builds.
    */
   holdApprovals?: boolean;
+  /** When Nobi ended by accident just before this start, in ms (accident.rs). */
+  accident?: number | null;
+  /**
+   * Shortcuts that would have typed a character on this keyboard (Windows: Ctrl+Alt is
+   * AltGr) and were moved at this start: what each was, what it is, and the character.
+   */
+  hotkeysMoved?: [was: string, now: string, letter: string][];
   /**
    * Which agents' hooks are in their files now; `hooks-changed` brings it again
    * after a connection changes. The island's empty view goes by this, not by
@@ -357,6 +364,15 @@ export interface IslandMedia {
 
 export type MediaAction = "previous" | "toggle" | "next" | "seek";
 
+/** A place on the map, with what tells it from another of the same name (widgets.rs `Found`). */
+export interface FoundPlace {
+  name: string;
+  admin1: string;
+  country: string;
+  latitude: number;
+  longitude: number;
+}
+
 export interface IslandWeather {
   temperature: number;
   code: number;
@@ -367,8 +383,18 @@ export interface IslandWeather {
   high?: number | null;
   low?: number | null;
   /** Every third hour from now. */
-  /** `isDay`: the sun is up then, at that city (missing from an older answer). */
-  hours?: { time: string; temperature: number; code: number; isDay?: boolean }[];
+  hours?: WeatherHour[];
+  /** Every hour of the next half day (weather-words.ts). */
+  ahead?: WeatherHour[];
+  tomorrow?: { date: string; code: number; high: number; low: number } | null;
+}
+
+/** `isDay`: the sun is up then, at that city (missing from an older answer). */
+export interface WeatherHour {
+  time: string;
+  temperature: number;
+  code: number;
+  isDay?: boolean;
 }
 
 export interface IslandStats {
@@ -378,6 +404,8 @@ export interface IslandStats {
   memUsed: number;
   memTotal: number;
   gpu: number | null;
+  /** What each session's agent and everything it started use (widgets/stats.rs `Share`): `cpu` of the whole machine. */
+  agents?: { id: string; cpu: number; memory: number; busiest: string }[];
 }
 
 /**
@@ -551,7 +579,13 @@ export const Bridge = {
       explicit,
     }),
   islandWeather: (cityId: string) => call<IslandWeather>("island_weather", { cityId }),
-  islandStats: () => call<IslandStats>("island_stats"),
+  /** Places Open-Meteo knows by a name, for the weather card; null: it didn't answer. */
+  weatherFind: (name: string) => call<FoundPlace[]>("weather_find", { name }),
+  /** `agents`: the sessions to tell apart, with the process each one's agent is. */
+  islandStats: (agents: { id: string; pid: number }[] = []) => call<IslandStats>("island_stats", { agents }),
+  /** Which card is open ("" for none), one to put away, and the music card's own switch. */
+  setIslandCard: ({ open, hide, media }: { open?: string; hide?: string; media?: boolean }) =>
+    call<void>("set_island_card", { open, hide, media }),
   /**
    * The agenda. Rejects with `agenda_unreadable` when agenda.json is there but
    * cannot be read: that is not an empty day.
@@ -586,6 +620,8 @@ export const Bridge = {
   /** Pushes the island shape in window coordinates; Rust decides click-through. */
   setIslandRect: (x: number, y: number, width: number, height: number) =>
     call<void>("set_island_rect", { x, y, width, height }),
+  /** How many of the display's pixels one of the page's takes (devicePixelRatio): zoom.rs. */
+  pageScale: (ratio: number) => call<void>("page_scale", { ratio }),
   reposition: () => call<void>("reposition"),
 
   /** Puts back what a command deleted; rejects with `undo_gone` when it is no longer kept. */

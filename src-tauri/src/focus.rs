@@ -5,10 +5,14 @@
 // that chain that owns a normal top-level window is raised; on macOS, the first
 // one that lives inside an app bundle is activated.
 
+//
+// The same chain tells whether the user is looking at that window right now
+// (`in_front`): what they have just read there nobody needs to be told.
+
 #[cfg(target_os = "macos")]
-pub use mac::focus_chain;
+pub use mac::{focus_chain, in_front};
 #[cfg(windows)]
-pub use win::focus_chain;
+pub use win::{focus_chain, in_front};
 
 /// The program a process runs, when it may be known: which terminal this is.
 pub fn program_of(pid: u32) -> Option<std::path::PathBuf> {
@@ -24,6 +28,13 @@ pub fn program_of(pid: u32) -> Option<std::path::PathBuf> {
 #[cfg(target_os = "linux")]
 pub fn focus_chain(pids: &[u32]) -> bool {
     crate::x11::activate_pid(pids)
+}
+
+/// Whether the window in front is the one the session runs in. Its program's, that is: which
+/// of its tabs is up nobody says. Never of a Wayland window, which X11 knows nothing of.
+#[cfg(target_os = "linux")]
+pub fn in_front(pids: &[u32]) -> bool {
+    crate::x11::is_active(pids)
 }
 
 #[cfg(windows)]
@@ -88,6 +99,16 @@ mod win {
         list
     }
 
+    /// Whether the window in front belongs to the nearest process in `chain` that has one
+    /// (further up there is the desktop itself, which has windows too).
+    pub fn in_front(chain: &[u32]) -> bool {
+        let windows = app_windows();
+        let Some(owner) = chain.iter().find(|pid| windows.iter().any(|(_, p)| p == *pid)) else { return false };
+        let mut front = 0u32;
+        unsafe { GetWindowThreadProcessId(GetForegroundWindow(), Some(&mut front)) };
+        front == *owner
+    }
+
     /// Raises the window of the nearest process in `chain` that has one.
     pub fn focus_chain(chain: &[u32]) -> bool {
         let windows = app_windows();
@@ -134,6 +155,14 @@ mod mac {
         }
         buf.truncate(n as usize);
         String::from_utf8(buf).ok()
+    }
+
+    /// Whether the app in front is the one the nearest process in `chain` that belongs to an app
+    /// belongs to.
+    pub fn in_front(chain: &[u32]) -> bool {
+        let app = |pid: u32| pid_path(pid).and_then(|path| super::app_bundle(&path).map(String::from));
+        let Some(home) = chain.iter().find_map(|pid| app(*pid)) else { return false };
+        crate::mac_fullscreen::front_pid().and_then(|pid| app(pid as u32)) == Some(home)
     }
 
     /// Activates the app of the nearest process in `chain` that belongs to one.

@@ -115,6 +115,16 @@ export const Agenda = {
   },
   all: () => items,
   on: (day: string) => items.filter((i) => i.date === day),
+  /** What an earlier day left undone, the oldest first. */
+  leftOver: (today = dayKey(new Date())) => items.filter((i) => i.date < today && !i.done),
+  /** Moves all of it to today. A time that has gone by means nothing there; one still ahead does. */
+  async carryOver(now = new Date()) {
+    const today = dayKey(now);
+    const clock = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    for (const item of Agenda.leftOver(today)) {
+      await Agenda.put({ ...item, date: today, time: item.time && item.time >= clock ? item.time : null });
+    }
+  },
   /** The next unfinished item today that has a time still ahead. */
   next(now = new Date()): AgendaItem | undefined {
     const today = dayKey(now);
@@ -159,6 +169,7 @@ function demoItems(): AgendaItem[] {
     { id: "d2", text: L("PR #27'yi incele", "Review PR #27"), date: today, time: "14:30", done: false },
     { id: "d3", text: L("Spor salonu", "Gym"), date: today, time: "19:00", done: false },
     { id: "d4", text: L("Annemi ara", "Call mum"), date: addDays(today, 1), time: null, done: false },
+    { id: "d6", text: L("Faturayı gönder", "Send the invoice"), date: addDays(today, -1), time: null, done: false },
     { id: "d5", text: L("Sunum provası", "Rehearse the talk"), date: addDays(today, 3), time: "11:00", done: false },
   ];
 }

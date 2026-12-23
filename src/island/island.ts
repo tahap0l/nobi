@@ -2,23 +2,24 @@
 // frame loop. The loop only runs while something is moving, and never while the
 // island is hidden — a sleeping Nobi costs no CPU.
 
-import { HALF_RATE_MS, OwlEngine, prefersReducedMotion, type Activity, type OwlEmote, type OwlMood } from "../baykus/owl";
+import { OwlEngine, nextFrame, prefersReducedMotion, type Activity, type OwlEmote, type OwlMood } from "../baykus/owl";
 import { OwlGreeting } from "../baykus/greeting";
 import { safely } from "../baykus/safely";
 import { Spring, Tracked, clamp } from "../core/anim";
 import { Bridge, IS_TAURI, IslandBridge, onEvent, type Anchor, type DecisionOptions, type InteractiveResponse } from "../core/bridge";
+import { watchScale } from "../core/page-scale";
 import { lastWeek, recapDue, weekId } from "../core/recap";
 import { cardFileName, type CardModel } from "../core/recap-card";
 import { Sound } from "../core/sound";
 import { Speech } from "../core/speech";
 import { TICK_MS } from "../core/edit-ticker";
 import {
-  State, handBackTo, isPlainLow, type FlashTone, type IslandMode, type IslandView, type Session, type Step,
+  State, handBackTo, outcomeStep, isPlainLow, type FlashTone, type IslandMode, type IslandView, type Session, type Step,
 } from "../core/state";
 import { Update } from "../core/update";
 import { getLang } from "../i18n/core";
 import { placed, t } from "../i18n/island";
-import { h, watchScale } from "../ui/dom";
+import { h } from "../ui/dom";
 import { paintRecap, pngBase64 } from "../ui/recap-image";
 import { dress } from "../ui/tone";
 import { canStopNow } from "../ui/tell";
@@ -62,8 +63,28 @@ const HOLD_CARD_MS = 20_000;
 const REST_MS = 45_000;
 const REST_AGAIN_MS = 3_000;
 
+/** A message stands on the pill for this long, unless it says otherwise. */
+const FLASH_MS = 6_000;
+/** The mouse rests on the folded island for this long and it opens, if the user wants that. */
+const HOVER_OPENS_MS = 250;
+/** The open island says for so many seconds that it is about to fold. */
+const FOLDS_IN_S = 4;
+/** Nowhere near the island. */
+const OUT = 9999;
 /** The mascot goes on writing along for this long after the user's last letter. */
 const WRITES_ALONG_MS = 1700;
+
+/**
+ * Where something is on its way: on the display's own pixels, which is where the
+ * edge of a box is painted in any case, so that a movement that slows down lays
+ * nothing out anew for a hundredth of one. Arrived, it is where it should be.
+ * `both`: it grows to both sides alike.
+ */
+function onTheWay(v: number, moving: boolean, both = 1): number {
+  if (!moving) return v;
+  const ratio = (window.devicePixelRatio || 1) / both;
+  return Math.round(v * ratio) / ratio;
+}
 
 /** The mascot's position and size springs (Spring's defaults). */
 const OWL_RESPONSE = 0.5;
@@ -75,6 +96,9 @@ export class Island {
 
   private root: HTMLElement;
   private islandEl!: HTMLElement;
+  /** The two arcs with which it grows out of the screen's edge, and their size. */
+  private flares = [h("i", { class: "flare" }), h("i", { class: "flare" })];
+  private flare = "";
   private contentEl!: HTMLElement;
   private viewsEl!: HTMLElement;
   private owlCanvas!: HTMLCanvasElement;
@@ -103,8 +127,9 @@ export class Island {
 
   private running = false;
   private lastFrame = 0;
-  /** Something moves too fast for half the frames (see `frame`). */
-  private brisk = true;
+  /** How long the next frame may wait (ms), and what brings it while the loop sleeps until then. */
+  private pause = 0;
+  private hurry = () => {};
   /** Where the island, the mascot and its place were last put: styles are written only when they change. */
   private shape = "";
   private perch = "";
@@ -370,6 +395,7 @@ export class Island {
     this.islandEl = h(
       "div",
       { id: "island" },
+      ...this.flares,
       h("div", { id: "island-clip" }, h("div", { id: "stage-box" }, this.stage), this.greetingCanvas, this.contentEl, this.compact.el),
       this.owlCanvas,
     );
@@ -397,7 +423,7 @@ export class Island {
   // ── State machine ───────────────────────────────────────────────────────────
 
   private wireFsm() {
-    this.fsm.homeToPetitDelay = State.settings.autoCloseInterval;
+    this.fsm.onFolding = (seconds) => this.showFolding(seconds);
     this.fsm.onTransition = (from, to) => {
       switch (to) {
         case "hidden":
@@ -694,7 +720,7 @@ export class Island {
       if (worth && !State.paused) this.reveal();
       return;
     }
-    const rests = State.settings.islandRests && State.mode === "compact" && !State.paused && !worth && !this.wasInIsland;
+    const rests = State.settings.islandIdle === "edge" && State.mode === "compact" && !State.paused && !worth && !this.wasInIsland;
     if (!rests) {
       if (this.restTimer != null) window.clearTimeout(this.restTimer);
       this.restTimer = null;
@@ -1142,19 +1168,19 @@ export class Island {
   }
 
   /** A short message in the compact island (✓ bitti, seni bekliyor…). */
-  flash(text: string, tone: FlashTone) {
+  flash(text: string, tone: FlashTone, ms = FLASH_MS) {
     const now = Date.now();
     const shown = State.flash;
     // Good news does not push a warning off before it could be read.
     const warns = shown?.tone === "warn" || shown?.tone === "error";
     if (shown && warns && (tone === "ok" || tone === "info") && shown.until - now > 3000) return;
-    State.flash = { text, tone, until: now + 6000 };
+    State.flash = { text, tone, until: now + ms };
     if (State.mode === "hidden") this.reveal();
     if (this.flashTimer != null) window.clearTimeout(this.flashTimer);
     this.flashTimer = window.setTimeout(() => {
       this.flashTimer = null;
       State.notify();
-    }, 6100);
+    }, ms + 100);
     State.notify();
   }
 
@@ -1185,7 +1211,7 @@ export class Island {
         if (s) {
           // Said on the session's timeline, so a request does not just vanish —
           // naming what asks instead (the terminal, Cursor, the Claude app).
-          State.step(s, `${placed("step.paused", handBackTo(s, a))} · ${a.tool}`);
+          State.step(s, ...outcomeStep(placed("step.paused", handBackTo(s, a)), a));
         }
       }
       const handed = State.approvals;
@@ -1400,7 +1426,7 @@ export class Island {
     const s = a && State.session(a.sessionId);
     if (s) {
       if (sent?.counted) s[sent.counted]++;
-      State.step(s, `${note} · ${a.tool}`);
+      State.step(s, ...outcomeStep(note, a));
       const step = s.steps[s.steps.length - 1];
       if (sent && step) {
         this.answered.set(requestId, { step, sessionId: s.id, counted: sent.counted });
@@ -1513,9 +1539,9 @@ export class Island {
   }
 
   private applyGeometry() {
-    const w = this.width.value;
-    const hh = this.height.value;
-    const r = this.radius.value;
+    const w = onTheWay(this.width.value, this.width.animating, 2);
+    const hh = onTheWay(this.height.value, this.height.animating);
+    const r = onTheWay(this.radius.value, this.radius.animating);
     const shape = `${this.islandX(w)}|${this.islandY(hh)}|${w}|${hh}|${r}|${State.settings.edge}`;
     if (shape !== this.shape) {
       this.shape = shape;
@@ -1526,7 +1552,11 @@ export class Island {
       st.height = `${hh}px`;
       st.borderRadius = State.settings.edge === "bottom" ? `${r}px ${r}px 0 0` : `0 0 ${r}px ${r}px`;
       // It flares where it meets the screen's edge, as if it grew out of it.
-      st.setProperty("--flare", `${Math.min(r * 0.6, hh).toFixed(1)}px`);
+      const flare = `${Math.min(r * 0.6, hh).toFixed(1)}px`;
+      if (flare !== this.flare) {
+        this.flare = flare;
+        for (const arc of this.flares) arc.style.setProperty("--flare", flare);
+      }
       this.greetingCanvas.style.left = `${(w - EXPANDED_W) / 2}px`;
     }
 
@@ -1691,6 +1721,7 @@ export class Island {
       }
       if (this.isOwlHit(e.clientX, e.clientY)) {
         this.owl.poke();
+        this.ensureRunning();
         Sound.play("poke");
       }
     });
@@ -1735,7 +1766,32 @@ export class Island {
     }
   }
 
-  /** Cursor in window-logical coordinates (from the Rust poll). */
+  /**
+   * The open island says that it is about to fold: a line along its free edge runs out
+   * in the last seconds, and is gone when the mouse comes back.
+   */
+  private showFolding(seconds: number | null) {
+    const el = this.islandEl;
+    delete el.dataset.folding;
+    if (seconds == null || seconds <= FOLDS_IN_S / 2) return;
+    const last = Math.min(FOLDS_IN_S, seconds);
+    el.style.setProperty("--folds-for", `${last}s`);
+    el.style.setProperty("--folds-after", `${seconds - last}s`);
+    // The animation begins anew even when the attribute was there a moment ago.
+    void el.offsetWidth;
+    el.dataset.folding = "";
+  }
+
+  /**
+   * The mouse has left the island for another program's window. Under Wayland nobody
+   * says where it went (the X server's last word is the island's own edge), so the
+   * page's own event counts there.
+   */
+  onLeave() {
+    this.onCursor(-OUT, -OUT);
+  }
+
+  /** Cursor in the page's coordinates (from the Rust poll). */
   onCursor(x: number, y: number) {
     State.mouse = { x, y };
     const rect = this.islandRect();
@@ -1769,7 +1825,16 @@ export class Island {
   // ── Frame loop ──────────────────────────────────────────────────────────────
 
   ensureRunning() {
-    if (this.running) return;
+    if (this.running) {
+      // Asleep until the next frame is due: something may want one sooner.
+      const due = this.due();
+      if (due >= this.pause) return;
+      this.pause = due;
+      // What starts to move now has not moved all the while.
+      if (due === 0) this.lastFrame = Math.max(this.lastFrame, performance.now() - 17);
+      this.hurry();
+      return;
+    }
     this.running = true;
     if (this.slowTimer != null) {
       window.clearTimeout(this.slowTimer);
@@ -1779,13 +1844,30 @@ export class Island {
     requestAnimationFrame(this.frame);
   }
 
+  /** How long the next frame may wait: none while something travels, else as long as the mascot can. */
+  private due(): number {
+    const travels = this.settling || !this.owlX.settled || !this.owlY.settled || !this.owlSize.settled;
+    return travels || this.dirty || this.greets ? 0 : this.owl.pause(this.owlSize.value);
+  }
+
+  /** The launch greeting is on: a canvas of its own shows it. */
+  private get greets(): boolean {
+    return State.mode === "expanded" && State.view === "greeting";
+  }
+
+  private get settling(): boolean {
+    return this.width.animating || this.height.animating || this.radius.animating;
+  }
+
   private frame = (nowMs: number) => {
-    // Only the mascot breathes: every other frame shows it as well.
-    if (!this.brisk && !this.dirty && nowMs - this.lastFrame < HALF_RATE_MS) {
+    const since = nowMs - this.lastFrame;
+    // A display that draws more often than anybody can tell: this frame shows nothing new.
+    if (since < this.pause - 4 && !this.dirty) {
       requestAnimationFrame(this.frame);
       return;
     }
-    const dt = Math.min(0.05, (nowMs - this.lastFrame) / 1000);
+    // A machine that stumbles goes on where it was; a pause that was meant is made up for.
+    const dt = Math.min(Math.max(50, this.pause + 30), since) / 1000;
     this.lastFrame = nowMs;
 
     if (this.dirty) {
@@ -1809,11 +1891,12 @@ export class Island {
     if (this.owlX.zeta !== damping) {
       for (const s of [this.owlX, this.owlY, this.owlSize]) s.configure(OWL_RESPONSE, damping);
     }
-    this.owlX.step(dt);
-    this.owlY.step(dt);
-    this.owlSize.step(dt);
+    for (const s of [this.owlX, this.owlY, this.owlSize]) {
+      s.step(dt);
+      if (s.arrived) s.set(s.target);
+    }
 
-    const greetingOn = State.mode === "expanded" && State.view === "greeting";
+    const greetingOn = this.greets;
     if (greetingOn) {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       if (dpr !== this.greetingDpr) this.sizeGreeting(dpr);
@@ -1853,9 +1936,8 @@ export class Island {
       this.owl.setMusic(State.mode === "expanded" && State.view === "overview" && State.music);
     }
 
-    const settling = this.width.animating || this.height.animating || this.radius.animating;
-    this.brisk =
-      settling || greetingOn || this.owl.brisk || !this.owlX.settled || !this.owlY.settled || !this.owlSize.settled;
+    const { settling } = this;
+    this.pause = this.due();
     const busy =
       this.dirty ||
       (State.mode === "hidden"
@@ -1867,7 +1949,7 @@ export class Island {
           State.approvals.length > 0);
 
     if (busy) {
-      requestAnimationFrame(this.frame);
+      this.hurry = nextFrame(this.frame, this.pause);
     } else {
       this.running = false;
       Sound.idle();
@@ -1960,7 +2042,7 @@ export class Island {
       this.owlCanvas.style.width = `${cw}px`;
       this.owlCanvas.style.height = `${hCss}px`;
     }
-    const perch = `${this.owlX.value - cw / 2}px|${this.owlY.value - hCss / 2}px`;
+    const perch = `${onTheWay(this.owlX.value - cw / 2, !this.owlX.settled)}px|${onTheWay(this.owlY.value - hCss / 2, !this.owlY.settled)}px`;
     if (perch !== this.perch) {
       this.perch = perch;
       [this.owlCanvas.style.left, this.owlCanvas.style.top] = perch.split("|");
@@ -1973,7 +2055,8 @@ export class Island {
     this.owl.lookY = -Math.tanh((State.mouse.y - (rect.y + this.owlY.value)) / 200);
     const levels = State.hearing?.levels ?? [];
     this.owl.loud = levels[levels.length - 1] ?? 0;
-    this.owl.update(dt);
+    // The engine takes no more than a twentieth of a second at once.
+    for (let left = dt; left > 1e-6; left -= 0.05) this.owl.update(Math.min(left, 0.05));
     this.owl.setSkin(State.settings.mascotTheme);
     safely(this.owlCanvas, () => {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -2007,15 +2090,16 @@ export class Island {
     // The pill's own glow: only while something is going on.
     const pill = calm ? "" : lamp;
     if (this.compact.el.dataset.lamp !== pill) this.compact.el.dataset.lamp = pill;
-    const at = `translate(${this.owlX.value.toFixed(1)}px, ${this.owlY.value.toFixed(1)}px)`;
+    const at = `translate(${onTheWay(this.owlX.value, !this.owlX.settled)}px, ${onTheWay(this.owlY.value, !this.owlY.settled)}px)`;
+    const size = `${onTheWay(this.owlSize.value, !this.owlSize.settled)}px`;
     // Aimed at the middle of what the view shows, right of the mascot.
     const down = HEADER_H + (this.height.value - HEADER_H) / 2 - this.owlY.value;
     const aim = `${Math.round(90 + (Math.atan2(down, VIEW_MIDDLE - this.owlX.value) * 180) / Math.PI)}deg`;
-    const place = `${at}|${this.owlSize.value.toFixed(1)}|${light}|${lamp}|${aim}`;
+    const place = `${at}|${size}|${light}|${lamp}|${aim}`;
     if (place === this.place) return;
     this.place = place;
     this.stage.style.transform = at;
-    this.stage.style.setProperty("--size", `${this.owlSize.value.toFixed(1)}px`);
+    this.stage.style.setProperty("--size", size);
     this.stage.dataset.light = light;
     if (!on) return;
     this.stage.dataset.lamp = lamp;
@@ -2168,6 +2252,7 @@ export class Island {
     Speech.apply(State.settings, getLang());
     Speech.setQuiet(State.isQuiet);
     this.fsm.homeToPetitDelay = State.settings.autoCloseInterval;
+    this.fsm.hoverOpens = State.settings.islandHover ? HOVER_OPENS_MS : null;
     this.wakeStrip.dataset.position = State.settings.position;
     this.wakeStrip.dataset.edge = State.settings.edge;
     this.islandEl.dataset.edge = State.settings.edge;

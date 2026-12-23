@@ -284,7 +284,13 @@ impl Undo {
             return Vec::new();
         }
         let store = self.store();
-        ids.iter().filter_map(|id| store.settle(id)).collect()
+        let done: Vec<Deleted> = ids.iter().filter_map(|id| store.settle(id)).collect();
+        // What is kept has a second name here, so the disk gets nothing back for the delete:
+        // the oldest make room now, not at the next tidying up.
+        if !done.is_empty() {
+            store.keep_within(MOST_ALL, 0);
+        }
+        done
     }
 
     fn tidy(&self, days: u32, now: u64) {
@@ -426,7 +432,7 @@ impl Store {
     fn keep(&self, about: &About, limits: Limits) -> Result<Option<(String, Option<Way>)>, String> {
         let started = Instant::now();
         let late = || started.elapsed() > limits.time;
-        let found = gather(about, &limits, &late)?;
+        let found = gather(about, &limits, &late, &self.dir)?;
         if found.items.iter().all(|i| i.what == What::Folder) {
             return Ok(None);
         }
@@ -583,6 +589,20 @@ impl Store {
         Some(shown(&kept))
     }
 
+    /// Lets go of what was kept before `oldest`, and of the oldest until all of it takes no
+    /// more than `room`.
+    fn keep_within(&self, mut room: u64, oldest: u64) {
+        // The newest first.
+        for kept in self.all() {
+            let bytes = kept.bytes();
+            if !kept.waiting && (kept.at < oldest || bytes > room) {
+                self.discard(&kept.id);
+            } else {
+                room = room.saturating_sub(bytes);
+            }
+        }
+    }
+
     /// Returns what it settled: left open by a run before this one, or for days.
     fn tidy(&self, days: u32, now: u64, waits: &[String]) -> Vec<String> {
         let day = 24 * 3_600_000;
@@ -596,15 +616,7 @@ impl Store {
         // Switched off, nothing new is kept; what is there stays out its time.
         let days = if days == 0 { LONGEST_DAYS } else { days };
         let oldest = now.saturating_sub(u64::from(days) * day);
-        let mut room = MOST_ALL;
-        for kept in self.all() {
-            let bytes = kept.bytes();
-            if !kept.waiting && (kept.at < oldest || bytes > room) {
-                self.discard(&kept.id);
-            } else {
-                room = room.saturating_sub(bytes);
-            }
-        }
+        self.keep_within(MOST_ALL, oldest);
         // A folder without a list a day later: its list was never written.
         for entry in std::fs::read_dir(&self.dir).into_iter().flatten().flatten() {
             let id = entry.file_name().to_string_lossy().into_owned();
@@ -685,7 +697,7 @@ struct Gathered {
 }
 
 /// All the command deletes, and all git would throw away with it.
-fn gather(about: &About, limits: &Limits, late: &dyn Fn() -> bool) -> Result<Gathered, String> {
+fn gather(about: &About, limits: &Limits, late: &dyn Fn() -> bool, own: &Path) -> Result<Gathered, String> {
     let mut paths = about.deletes.paths.clone();
     let mut listed: HashSet<PathBuf> = paths.iter().cloned().collect();
     let mut trees: Vec<Tree> = Vec::new();
@@ -704,7 +716,7 @@ fn gather(about: &About, limits: &Limits, late: &dyn Fn() -> bool) -> Result<Gat
             }
         }
     }
-    let items = everything(&paths, limits, late)?;
+    let items = everything(&paths, limits, late, own)?;
     let mut parents: HashMap<PathBuf, PathBuf> = HashMap::new();
     let mut root_of = |path: &Path| {
         let folder = path.parent().unwrap_or(path).to_path_buf();
@@ -910,13 +922,18 @@ fn real_parent(path: &Path) -> PathBuf {
 
 /// The paths and all that lies below them, parents first. Links are kept as
 /// links and not followed; what a build makes again is passed over.
-fn everything(paths: &[PathBuf], limits: &Limits, late: &dyn Fn() -> bool) -> Result<Vec<Item>, String> {
+///
+/// `own` is the store's folder: a delete of a folder above it would keep the store in itself.
+fn everything(paths: &[PathBuf], limits: &Limits, late: &dyn Fn() -> bool, own: &Path) -> Result<Vec<Item>, String> {
     let mut items = Vec::new();
     let (mut files, mut bytes) = (0usize, 0u64);
     let mut todo: Vec<(usize, PathBuf)> = paths.iter().cloned().enumerate().rev().collect();
     while let Some((root, path)) = todo.pop() {
         if late() {
             return Err("it took too long".into());
+        }
+        if path == own {
+            continue;
         }
         let Ok(meta) = std::fs::symlink_metadata(&path) else { continue };
         if meta.is_file() {
@@ -1168,6 +1185,29 @@ mod tests {
         assert_eq!(p.store.settle(&id).unwrap().files, 1);
         p.store.restore(&id).unwrap();
         assert!(p.at("app/index.ts").is_file() && !p.at("app/node_modules").exists());
+    }
+
+    #[test]
+    fn the_store_keeps_to_its_room_and_never_keeps_itself() {
+        let p = Place::new("room");
+        let mut kept = Vec::new();
+        for (n, name) in ["a", "b", "c"].iter().enumerate() {
+            p.write(name, &"x".repeat(400));
+            let id = p.keep(&[name]);
+            std::fs::remove_file(p.at(name)).unwrap();
+            p.store.settle(&id).unwrap();
+            // One after the other, whatever the clock says.
+            let mut list = p.store.read(&id).unwrap();
+            list.at += n as u64 * 1000;
+            p.store.write(&list).unwrap();
+            kept.push(id);
+        }
+        p.store.keep_within(1000, 0);
+        let left: Vec<bool> = kept.iter().map(|id| p.store.read(id).is_some()).collect();
+        assert_eq!(left, [false, true, true], "the oldest makes room");
+        // A delete of everything, the store's folder in it: that is left out.
+        let all = everything(&[p.root.clone()], &Limits::REAL, &|| false, &p.store.dir).unwrap();
+        assert!(!all.is_empty() && all.iter().all(|item| !item.path.starts_with(&p.store.dir)));
     }
 
     #[test]

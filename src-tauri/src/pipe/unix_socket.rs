@@ -236,13 +236,24 @@ pub fn start(app: AppHandle) {
             log::line("cannot open the relay socket: no home folder");
             return;
         };
-        let listener = match bind(&path) {
-            Ok(l) => l,
-            Err(err) => {
-                log::line(format!("cannot open the relay socket {}: {err}", path.display()));
-                return;
+        // Whatever it takes: without it Nobi stands on the screen and hears nothing. A home
+        // folder may not be there yet when Nobi starts with the session.
+        let mut tries = 0;
+        let listener = loop {
+            match bind(&path) {
+                Ok(listener) => break listener,
+                Err(err) => {
+                    if tries == 0 {
+                        log::line(format!("cannot open the relay socket {}, trying again: {err}", path.display()));
+                    }
+                    tokio::time::sleep(super::pause(tries)).await;
+                    tries += 1;
+                }
             }
         };
+        if tries > 0 {
+            log::line(format!("the relay socket is open, after {tries} tries"));
+        }
         remove_at_end(&path);
         loop {
             let stream = match listener.accept().await {

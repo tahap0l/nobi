@@ -7,6 +7,8 @@ export interface LimitWindow {
   used: number;
   resetsAt: number | null;
   at: number;
+  /** The session that said it. */
+  by?: string;
 }
 
 export interface PlanLimits {
@@ -51,6 +53,27 @@ export function tone(pct: number): "ok" | "warm" | "hot" {
   return pct >= 90 ? "hot" : pct >= 70 ? "warm" : "ok";
 }
 
+/** Two reports of one window name its end a few seconds apart. */
+const SAME_RESET = 90_000;
+
+/**
+ * Which of two readings of a window holds. Every session reports what *it* was told
+ * with its last answer, and says it again whenever its status line is redrawn: one that
+ * has been idle for an hour still says 41 % while the plan stands at 92.
+ *
+ * So a window that ends later is a newer one, and within a window use only grows: the
+ * higher number holds, unless the session that said it says less now (a larger plan).
+ */
+function believed(known: LimitWindow | null, told: LimitWindow | null, now: number): LimitWindow | null {
+  if (!told) return known;
+  if (told.resetsAt != null && told.resetsAt <= now) return known;
+  if (!known) return told;
+  if (known.resetsAt == null || told.resetsAt == null) return told.resetsAt == null && known.resetsAt != null ? known : told;
+  const later = told.resetsAt - known.resetsAt;
+  if (Math.abs(later) > SAME_RESET) return later > 0 ? told : known;
+  return told.used >= known.used || (told.by !== undefined && told.by === known.by) ? told : known;
+}
+
 /**
  * A new report. A window it doesn't carry keeps its last reading while that
  * still runs; a report with neither changes nothing (an API-key session has no
@@ -59,8 +82,8 @@ export function tone(pct: number): "ok" | "warm" | "hot" {
 export function update(prev: PlanLimits | null, fiveHour: LimitWindow | null, sevenDay: LimitWindow | null, now: number): PlanLimits | null {
   if (!fiveHour && !sevenDay) return prev;
   return {
-    fiveHour: fiveHour ?? current(prev, "fiveHour", now),
-    sevenDay: sevenDay ?? current(prev, "sevenDay", now),
+    fiveHour: believed(current(prev, "fiveHour", now), fiveHour, now),
+    sevenDay: believed(current(prev, "sevenDay", now), sevenDay, now),
     at: now,
   };
 }
@@ -73,11 +96,11 @@ const MAX_RESET_AHEAD = 400 * 86_400_000;
  * seconds). A percentage outside 0–200 is no reading; a reset time that can't
  * be one is dropped and the window holds for its length instead.
  */
-export function fromEvent(w: { used?: unknown; resets_at?: unknown } | undefined, now: number): LimitWindow | null {
+export function fromEvent(w: { used?: unknown; resets_at?: unknown } | undefined, now: number, by?: string): LimitWindow | null {
   if (!w || !finite(w.used) || w.used < 0 || w.used > 200) return null;
   const reset = finite(w.resets_at) ? w.resets_at * 1000 : null;
   const resetsAt = reset != null && reset > now - 86_400_000 && reset < now + MAX_RESET_AHEAD ? reset : null;
-  return { used: w.used, resetsAt, at: now };
+  return { used: w.used, resetsAt, at: now, ...(by ? { by } : {}) };
 }
 
 /**

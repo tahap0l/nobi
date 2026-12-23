@@ -1,4 +1,4 @@
-// The calendar card's week (src/ui/widgets.ts): which seven days it shows and
+// The day card's week (src/ui/cards/day.ts): which seven days it shows and
 // what its caption calls them. No DOM, so the tests walk it across months,
 // years and clock changes.
 

@@ -19,6 +19,15 @@ export function rank(s: Session): number {
   return s.traps.length || s.circle ? Math.min(own, RANK.error) : own;
 }
 
+/** Nothing goes on until its user has answered it. */
+export const needsUser = (s: Session): boolean => rank(s) <= RANK.question;
+
+/** Nothing goes on, and nothing is asked: it takes less room in the list. */
+export function rests(s: Session): boolean {
+  const r = rank(s);
+  return r === RANK.finished || r >= SEEN;
+}
+
 /** Sorts sessions by how much they need their user. */
 export function byNeed(a: Session, b: Session): number {
   const r = rank(a);

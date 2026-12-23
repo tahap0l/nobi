@@ -42,6 +42,19 @@ export function islandSize(mode: IslandMode, view: IslandView, viewHeight: numbe
   }
 }
 
+/**
+ * How much of a list `room` holds: whole rows only, and when not all of them fit, room
+ * is kept for the line that says how many more there are. At least one row shows.
+ */
+export function fitRows(heights: readonly number[], room: number, gap: number, more: number): { height: number; rows: number; more: boolean } {
+  const until = (n: number) => heights.slice(0, n).reduce((sum, h) => sum + h, 0) + Math.max(0, n - 1) * gap;
+  const all = until(heights.length);
+  if (all <= room) return { height: all, rows: heights.length, more: false };
+  let n = heights.length - 1;
+  while (n > 1 && until(n) > room - more) n--;
+  return { height: until(n) + more, rows: n, more: true };
+}
+
 export interface OwlPlacement {
   cx: number;
   cy: number;
