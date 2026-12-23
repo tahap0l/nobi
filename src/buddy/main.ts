@@ -22,6 +22,7 @@ import { GROUND, OwlEngine, nextFrame, prefersReducedMotion, type Activity, type
 import { Stroke } from "../baykus/stroke";
 import { Bridge, IS_TAURI, onEvent } from "../core/bridge";
 import type { MascotTheme } from "../core/mascot-theme";
+import { Wardrobe } from "../core/outfit";
 import { tellScale, watchScale } from "../core/page-scale";
 import type { Settings } from "../core/settings-model";
 import { Sound, type SoundName } from "../core/sound";
@@ -776,16 +777,21 @@ function landed() {
 
 /** The theme last applied, to tell a new look from any other save. */
 let theme: string | null = null;
+const wardrobe = new Wardrobe((outfit) => {
+  owl.setOutfit(outfit);
+  wake();
+});
 
 /**
  * Settings are saved for many reasons (a rule, quiet hours, a tray toggle): only
- * a new theme is drawn, in the pose it is in, and a new place behind an edge.
+ * a new theme and other clothes are drawn, in the pose it is in, and a new place behind an edge.
  * Anything else draws nothing, so a sleeping or paused mascot sleeps on.
  */
 function applySettings(s: Settings) {
   const newLook = s.mascotTheme !== theme;
   theme = s.mascotTheme;
   if (newLook) owl.setSkin(s.mascotTheme as MascotTheme);
+  wardrobe.choose(s.mascotOutfit);
   // Poked, it answers in the voice it has on the island. All other news is the island's to tell.
   Sound.setEnabled(s.soundEnabled);
   Sound.setVolume(s.soundVolume);

@@ -4,6 +4,7 @@
 import { mountMascot, type EmbeddedMascot } from "../../baykus/embed";
 import type { Activity, OwlEmote, OwlMood } from "../../baykus/owl";
 import type { MascotTheme } from "../../core/mascot-theme";
+import { wornNow } from "../../core/outfit";
 import { BUDDY_ROAM, type Settings } from "../../core/settings-model";
 import { Speech, speechVoices, type SpeechVoice } from "../../core/speech";
 import { getLang, LANGS } from "../../i18n/core";
@@ -13,6 +14,7 @@ import { mascotName } from "../../ui/labels";
 import { api } from "../api";
 import { t, type MsgKey } from "../i18n";
 import { mascotPicker } from "../mascot-picker";
+import { outfitPicker } from "../outfit-picker";
 import { rerender, rerenderSoon, type Tab } from "../nav";
 import { same, settings, update } from "../store";
 import { button, card, fmtClock, fmtPct, notice, row, segmented, select, slider, toast, toggle } from "../ui";
@@ -36,6 +38,7 @@ function liveStage(theme: MascotTheme): HTMLElement {
   }
   // An import or another window may have changed the theme since the last redraw.
   stage.mascot?.setTheme(theme);
+  stage.mascot?.setOutfit(wornNow(settings().mascotOutfit));
   return stage.host;
 }
 
@@ -85,6 +88,14 @@ function stageCard(s: Settings): HTMLElement {
       name.textContent = mascotName(theme);
       trait.textContent = t(`genel.trait.${theme}`);
     },
+    onChoose: () => {
+      stage?.mascot?.emote("happy");
+      // The clothes are shown on whoever wears them.
+      rerender("maskot");
+    },
+  });
+  const clothes = outfitPicker(s.mascotTheme, {
+    onPreview: (outfit) => stage?.mascot?.setOutfit(outfit),
     onChoose: () => stage?.mascot?.emote("happy"),
   });
   const title = t("genel.mascotStageTitle");
@@ -106,6 +117,7 @@ function stageCard(s: Settings): HTMLElement {
       ),
     ),
     picker,
+    clothes,
     h("p", { class: "fine mascot-stage-hint", text: t("genel.mascotThemeHint") }),
   );
 }

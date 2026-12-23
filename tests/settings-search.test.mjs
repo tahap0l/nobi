@@ -12,7 +12,7 @@ import { MAX_HITS, SEARCH_INDEX, fold, queryWords, searchSettings } from "../src
 /** Where each tab is drawn, with the cards that have a file of their own. */
 const SOURCE = {
   genel: "genel.ts",
-  maskot: ["maskot.ts", "../mascot-picker.ts"],
+  maskot: ["maskot.ts", "../mascot-picker.ts", "../outfit-picker.ts"],
   ada: "ada.ts",
   sesli: "sesli.ts",
   claude: "claude.ts",

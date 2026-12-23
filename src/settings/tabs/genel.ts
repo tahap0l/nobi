@@ -3,6 +3,7 @@
 
 import { mountMascot, type EmbeddedMascot } from "../../baykus/embed";
 import type { AuditStats } from "../../core/bridge";
+import { wornNow } from "../../core/outfit";
 import type { Settings } from "../../core/settings-model";
 import { h } from "../../ui/dom";
 import { dress, TONES } from "../../ui/tone";
@@ -113,6 +114,7 @@ function watcher(s: Settings, mood: "idle" | "approval" | "sleeping"): HTMLEleme
     watch = { host, mascot };
   }
   watch.mascot?.setTheme(s.mascotTheme);
+  watch.mascot?.setOutfit(wornNow(s.mascotOutfit));
   watch.mascot?.setMood(mood);
   return watch.host;
 }

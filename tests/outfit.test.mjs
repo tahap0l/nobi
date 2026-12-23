@@ -1,9 +1,9 @@
 // What the season puts on a mascot (src/core/outfit.ts), day by day and all over
 // the world. How the pieces are drawn is in clothes.test.mjs.
 
-const { test } = await import("node:test");
+const { mock, test } = await import("node:test");
 const assert = (await import("node:assert/strict")).default;
-const { OUTFITS, OUTFIT_PREFS, outfitOf, seasonal, untilTomorrow } = await import("../src/core/outfit.ts");
+const { OUTFITS, OUTFIT_PREFS, Wardrobe, outfitOf, seasonal, untilTomorrow } = await import("../src/core/outfit.ts");
 
 const DAY_MS = 86_400_000;
 
@@ -135,4 +135,31 @@ test("it looks again at midnight, on the days that have an hour more or less too
   const last = new Date(2026, 11, 31, 23, 59, 59, 999);
   assert.equal(untilTomorrow(last), 1);
   assert.ok(untilTomorrow(new Date()) > 0 && untilTomorrow(new Date()) <= DAY_MS + 3_600_000);
+});
+
+test("a mascot is dressed at once, once, and anew when the day asks for it", () => {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  mock.timers.enable({ apis: ["setTimeout", "Date"], now: new Date(2026, 11, 30, 22, 30).getTime() });
+  try {
+    const put = [];
+    const wardrobe = new Wardrobe((outfit) => void put.push(outfit));
+    const on = (y, m, d) => outfitOf("season", new Date(y, m, d, 12), zone);
+    wardrobe.choose("season");
+    wardrobe.choose("season");
+    assert.deepEqual(put, [on(2026, 11, 30)], "a setting saved for another reason changes nothing");
+    for (let i = 0; i < 2; i++) mock.timers.tick(60 * 60_000);
+    assert.equal(put.at(-1), "party", "New Year's Eve began meanwhile");
+    // Asleep over the holidays, and then two days late.
+    mock.timers.setTime(new Date(2027, 0, 9, 8).getTime());
+    mock.timers.tick(60 * 60_000);
+    assert.equal(put.at(-1), on(2027, 0, 9));
+    wardrobe.choose("crown");
+    const so = put.length;
+    mock.timers.tick(3 * DAY_MS);
+    assert.deepEqual([put.at(-1), put.length], ["crown", so], "what somebody chose stays on");
+    wardrobe.choose("none");
+    assert.equal(put.at(-1), null);
+  } finally {
+    mock.timers.reset();
+  }
 });

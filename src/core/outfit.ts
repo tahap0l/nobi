@@ -109,3 +109,31 @@ export function outfitOf(pref: OutfitPref, now: Date, zone: string): Outfit | nu
 export function untilTomorrow(now: Date): number {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime() - now.getTime();
 }
+
+/** What is worn here and now. */
+export const wornNow = (pref: OutfitPref): Outfit | null =>
+  outfitOf(pref, new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone);
+
+/** So often (ms) the calendar is looked at, at most: a timer set for midnight comes late on a computer that slept. */
+const LOOK_MS = 60 * 60_000;
+
+/** Dresses one mascot: at once, and again when a day begins that asks for something else. */
+export class Wardrobe {
+  private worn: Outfit | null | undefined;
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  private readonly put: (outfit: Outfit | null) => void;
+
+  /** `put` is called only when it changes. */
+  constructor(put: (outfit: Outfit | null) => void) {
+    this.put = put;
+  }
+
+  choose(pref: OutfitPref): void {
+    if (this.timer !== null) clearTimeout(this.timer);
+    this.timer = pref === "season" ? setTimeout(() => this.choose(pref), Math.min(LOOK_MS, untilTomorrow(new Date()) + 1000)) : null;
+    const next = wornNow(pref);
+    if (next === this.worn) return;
+    this.worn = next;
+    this.put(next);
+  }
+}

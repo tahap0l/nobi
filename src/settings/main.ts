@@ -6,6 +6,7 @@ import "../tones.css";
 import "./settings.css";
 import { mountMascot, setPageShown, type EmbeddedMascot } from "../baykus/embed";
 import { IS_TAURI, type QuietReason } from "../core/bridge";
+import { wornNow } from "../core/outfit";
 import { DEFAULT_SETTINGS, type Settings } from "../core/settings-model";
 import { guardWebview } from "../core/webview";
 import { getPlatform, onLangChange, setPlatform } from "../i18n/core";
@@ -289,6 +290,7 @@ function paintCompanion() {
     return; // no canvas (a very old webview): the row does without it
   }
   companion.setTheme(settings().mascotTheme);
+  companion.setOutfit(wornNow(settings().mascotOutfit));
   companion.setMood(quietNow() ? "sleeping" : "idle");
 }
 sideMascot.addEventListener("click", () => companion?.poke());

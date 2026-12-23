@@ -4,6 +4,7 @@
 
 import { mountMascot, type EmbeddedMascot } from "../../baykus/embed";
 import { ANSWERS, COMMANDS, WAVE, type ListenFault, type ListenNews, type Sayable } from "../../core/listen";
+import { wornNow } from "../../core/outfit";
 import type { Settings } from "../../core/settings-model";
 import { fmtPercent, getLang, getPlatform, LANGS, type Lang } from "../../i18n/core";
 import { h } from "../../ui/dom";
@@ -85,6 +86,7 @@ function listener(s: Settings): HTMLElement {
     ear = { host, mascot };
   }
   ear.mascot?.setTheme(s.mascotTheme);
+  ear.mascot?.setOutfit(wornNow(s.mascotOutfit));
   ear.mascot?.setMood(moodNow());
   return ear.host;
 }

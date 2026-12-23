@@ -749,7 +749,8 @@ export async function runDemo(island: Island, name: string) {
   if (theme && Object.prototype.hasOwnProperty.call(MASCOT_THEMES, theme)) {
     State.settings.mascotTheme = theme as MascotTheme;
   }
-  island.owl.setOutfit(outfitOnShow());
+  // Never the season's: a picture looks the same whenever it is taken.
+  State.settings.mascotOutfit = outfitOnShow() ?? "none";
   // &tone=day|night (or clock): otherwise the browser's own light or dark.
   const tone = params.get("tone") as ToneChoice | null;
   if (tone && TONES.includes(tone)) State.settings.tone = tone;
@@ -758,7 +759,7 @@ export async function runDemo(island: Island, name: string) {
   if (params.get("edge") === "bottom") State.settings.edge = "bottom";
   const position = params.get("position");
   if (position === "left" || position === "right") State.settings.position = position;
-  if (params.has("edge") || position) island.applySettings();
+  island.applySettings();
   if (params.get("media") === "denied") {
     // macOS with the Automation permission for Spotify refused.
     State.settings.islandMedia = true;

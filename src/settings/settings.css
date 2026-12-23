@@ -780,6 +780,10 @@ code.path,
 /* Room for the frame that a search result draws round it (.search-glow). */
 .mascot-kind { margin: -6px -10px; padding: 6px 10px; }
 .mascot-kind-name { margin: 0 0 3px; color: var(--muted); font: 600 13px/1.4 var(--sans); }
+.outfit-kind { margin-top: 6px; }
+.outfit-head { display: flex; align-items: baseline; gap: 8px; }
+.outfit-name { color: var(--text-2); font-size: 13px; }
+.outfit-season { position: absolute; right: 1px; bottom: 10px; display: grid; padding: 3px; border-radius: 7px; background: var(--over); color: var(--text); }
 .mascot-row { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 2px; }
 .mascot-choice {
   position: relative;

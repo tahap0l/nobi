@@ -11,6 +11,7 @@
 // accents, so "guvenlik" finds "Güvenlik" and "SIFIRLA" finds "sıfırla".
 
 import { MASCOT_THEMES, type MascotTheme } from "../core/mascot-theme";
+import { OUTFITS } from "../core/outfit";
 import { ALL_EVENTS } from "../core/settings-model";
 import { mascotName } from "../ui/labels";
 import { t, type MsgKey } from "./i18n";
@@ -140,8 +141,11 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
     tab: "maskot",
     title: "genel.mascotTheme",
     desc: "genel.mascotThemeHint",
-    rows: [{ label: "genel.mascots.animals" }, { label: "genel.mascots.others" }],
-    names: () => (Object.keys(MASCOT_THEMES) as MascotTheme[]).map((theme) => ({ label: mascotName(theme) })),
+    rows: [{ label: "genel.mascots.animals" }, { label: "genel.mascots.others" }, { label: "outfit.title" }],
+    names: () => [
+      ...(Object.keys(MASCOT_THEMES) as MascotTheme[]).map((theme) => ({ label: mascotName(theme) })),
+      ...OUTFITS.map((outfit) => ({ label: t(`outfit.${outfit}`) })),
+    ],
   },
   {
     tab: "maskot",

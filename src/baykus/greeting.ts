@@ -6,6 +6,7 @@
 // fade in beside it.
 
 import { Ease, clamp, lerp, seg } from "../core/anim";
+import { wornNow } from "../core/outfit";
 import { State } from "../core/state";
 import { EXPANDED_W, GREETING_H } from "../island/layout";
 import { beam, pageLantern, pageValue, pool, type Lantern } from "./lantern";
@@ -76,6 +77,7 @@ export class OwlGreeting {
     const now = performance.now();
     this.owl = new OwlEngine();
     this.owl.overhang = OVER;
+    this.owl.setOutfit(wornNow(State.settings.mascotOutfit));
     this.t0 = now;
     this.last = now;
     this.running = true;

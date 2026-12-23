@@ -11,6 +11,7 @@ import { Spring, Tracked, clamp } from "../core/anim";
 import { Bridge, IS_TAURI, IslandBridge, onEvent, type Anchor, type DecisionOptions, type InteractiveResponse } from "../core/bridge";
 import { watchScale } from "../core/page-scale";
 import { markNewsSeen, newsDue, seenNews } from "../core/news";
+import { Wardrobe, wornNow } from "../core/outfit";
 import { lastWeek, recapDue, weekId } from "../core/recap";
 import { cardFileName, type CardModel } from "../core/recap-card";
 import { Sound } from "../core/sound";
@@ -100,6 +101,10 @@ const OWL_DAMPING = 0.72;
 export class Island {
   readonly fsm = new IslandStateMachine();
   readonly owl = new OwlEngine();
+  private readonly wardrobe = new Wardrobe((outfit) => {
+    this.owl.setOutfit(outfit);
+    this.ensureRunning();
+  });
 
   private root: HTMLElement;
   private islandEl!: HTMLElement;
@@ -1245,7 +1250,7 @@ export class Island {
    */
   private async saveRecap(model: CardModel, week: string) {
     const name = cardFileName(week);
-    const canvas = name ? await paintRecap(model, State.settings.mascotTheme) : null;
+    const canvas = name ? await paintRecap(model, State.settings.mascotTheme, wornNow(State.settings.mascotOutfit)) : null;
     const png = canvas ? pngBase64(canvas) : null;
     if (!name || !png) {
       this.flash(t("recap.saveFailed"), "error");
@@ -2424,6 +2429,7 @@ export class Island {
   /** Applies settings from Rust (boot, or the settings window). */
   applySettings() {
     dress(State.settings);
+    this.wardrobe.choose(State.settings.mascotOutfit);
     Sound.setEnabled(State.settings.soundEnabled);
     Sound.setVolume(State.settings.soundVolume);
     Sound.setMuted(State.settings.mutedSounds);
