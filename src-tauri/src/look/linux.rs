@@ -19,7 +19,8 @@ use x11rb::wrapper::ConnectionExt as _;
 
 use super::{Image, Pixels, Trouble};
 use crate::buddy::Area;
-use crate::{log, talk, x11};
+use crate::x11::{self, Shape};
+use crate::{log, talk};
 
 /// A compositor shows what lies behind a window with its next frame or two; without one the program there has
 /// to draw it anew.
@@ -29,8 +30,9 @@ const DRAWN_ANEW: Duration = Duration::from_millis(220);
 const ANSWERED_BY: Duration = Duration::from_secs(60);
 /// … and how long Nobi's windows stay out of sight for it. After that there is a question to be read.
 const OUT_OF_SIGHT: Duration = Duration::from_millis(2_500);
-/// Where the bubble has to have the keyboard, it has it by then.
-const KEYBOARD_BY: Duration = Duration::from_secs(4);
+/// Where the bubble has to have the keyboard, it has it by then: its page may have to be made first, for which
+/// it is given five seconds (`talk`).
+const KEYBOARD_BY: Duration = Duration::from_secs(8);
 
 pub fn on_wayland() -> bool {
     std::env::var_os("WAYLAND_DISPLAY").is_some()
@@ -57,14 +59,15 @@ pub fn with_the_keyboard(app: &AppHandle) {
 
 pub fn take(ours: &[WebviewWindow], of: &Area) -> Result<Image, Trouble> {
     let x = x11rb::connect(None).ok();
+    let windows: Vec<Window> = ours.iter().filter_map(window_of).collect();
     if on_wayland() {
         let bubble = ours.iter().find(|win| win.label() == talk::LABEL).and_then(window_of);
-        let unseen = x.map(|(x, _)| Unseen::new(x, ours));
+        let unseen = x.map(|(x, _)| Unseen::new(x, windows));
         std::thread::sleep(BEHIND);
         return by_the_desktop(bubble, unseen).map(Image::File);
     }
     let (x, screen) = x.ok_or(Trouble::Failed)?;
-    let unseen = Unseen::new(x, ours);
+    let unseen = Unseen::new(x, windows);
     std::thread::sleep(if x11::compositing().unwrap_or(true) { BEHIND } else { DRAWN_ANEW });
     let screen = unseen.x.setup().roots.get(screen).ok_or(Trouble::Failed)?;
     pixels(&unseen.x, screen, of).map(Image::Pixels).ok_or(Trouble::Failed)
@@ -72,49 +75,55 @@ pub fn take(ours: &[WebviewWindow], of: &Area) -> Result<Image, Trouble> {
 
 /// Nobi's windows cut down to next to nothing, so that what lies behind them shows. They keep their place and the
 /// keyboard, and no window manager plays them out and in again, as it would if they were hidden. Dropped, each
-/// has the shape back that it had.
+/// has its shape back.
 struct Unseen {
     x: RustConnection,
-    /// Each window, and what it was cut to before, if it was.
-    windows: Vec<(Window, Option<Vec<Rectangle>>)>,
+    windows: Vec<Window>,
 }
 
 impl Unseen {
-    fn new(x: RustConnection, ours: &[WebviewWindow]) -> Unseen {
+    fn new(x: RustConnection, ours: Vec<Window>) -> Unseen {
         let mut unseen = Unseen { x, windows: Vec::new() };
-        for window in ours.iter().filter_map(window_of) {
-            if let Ok(shape) = unseen.shape(window) {
-                unseen.windows.push((window, shape));
+        for window in ours {
+            if x11::hold_shape(window.into(), || unseen.shape(window)).is_ok() {
+                unseen.windows.push(window);
                 // A pixel in its corner, which is empty: a window without any shape is taken for a whole one.
-                unseen.cut(window, &[Rectangle { x: 0, y: 0, width: 1, height: 1 }]);
+                unseen.cut(window, Some(vec![(0, 0, 1, 1)]));
             }
         }
         let _ = unseen.x.sync();
         unseen
     }
 
-    /// None: it is whole.
-    fn shape(&self, window: Window) -> Result<Option<Vec<Rectangle>>, ReplyError> {
+    fn shape(&self, window: Window) -> Result<Shape, ReplyError> {
         if !self.x.shape_query_extents(window)?.reply()?.bounding_shaped {
             return Ok(None);
         }
-        Ok(Some(self.x.shape_get_rectangles(window, SK::BOUNDING)?.reply()?.rectangles))
+        let all = self.x.shape_get_rectangles(window, SK::BOUNDING)?.reply()?.rectangles;
+        Ok(Some(all.iter().map(|r| (r.x.into(), r.y.into(), r.width.into(), r.height.into())).collect()))
     }
 
-    fn cut(&self, window: Window, to: &[Rectangle]) {
-        let _ = self.x.shape_rectangles(SO::SET, SK::BOUNDING, ClipOrdering::UNSORTED, window, 0, 0, to);
+    fn cut(&self, window: Window, to: Shape) {
+        let _ = match to {
+            None => self.x.shape_mask(SO::SET, SK::BOUNDING, window, 0, 0, x11rb::NONE),
+            Some(rects) => {
+                let rect = |&(x, y, w, h): &(i32, i32, u32, u32)| Rectangle {
+                    x: x as i16,
+                    y: y as i16,
+                    width: w as u16,
+                    height: h as u16,
+                };
+                let rects: Vec<Rectangle> = rects.iter().map(rect).collect();
+                self.x.shape_rectangles(SO::SET, SK::BOUNDING, ClipOrdering::UNSORTED, window, 0, 0, &rects)
+            }
+        };
     }
 }
 
 impl Drop for Unseen {
     fn drop(&mut self) {
-        for (window, shape) in &self.windows {
-            match shape {
-                Some(shape) => self.cut(*window, shape),
-                None => {
-                    let _ = self.x.shape_mask(SO::SET, SK::BOUNDING, *window, 0, 0, x11rb::NONE);
-                }
-            }
+        for &window in &self.windows {
+            x11::release_shape(window.into(), |shape| self.cut(window, shape));
         }
         let _ = self.x.sync();
     }
@@ -311,5 +320,44 @@ mod tests {
         let over = pixels(&x, screen, &Area { x: w - 10.0, y: -5.0, w: 100.0, h: 25.0, scale: 1.0 }).expect("a part");
         assert_eq!((over.wide, over.tall), (10, 20), "no more than there is");
         assert!(pixels(&x, screen, &Area { x: w, y: 0.0, w: 10.0, h: 10.0, scale: 1.0 }).is_none());
+    }
+
+    /// A window of 60 × 40 all red, cut to its left third, which is out of sight for a picture.
+    #[test]
+    #[ignore = "puts a window on the screen of this X display"]
+    fn a_window_out_of_sight_comes_back_in_the_shape_it_is_to_have() {
+        use x11rb::protocol::xproto::{CreateWindowAux, WindowClass};
+        let (x, n) = x11rb::connect(None).unwrap();
+        let screen = x.setup().roots[n].clone();
+        let window = x.generate_id().unwrap();
+        // Placed by itself: no window manager puts it elsewhere.
+        let red = CreateWindowAux::new().background_pixel(0xff_0000).override_redirect(1);
+        x.create_window(0, window, screen.root, 100, 100, 60, 40, 0, WindowClass::INPUT_OUTPUT, 0, &red).unwrap();
+        x.map_window(window).unwrap();
+        x.sync().unwrap();
+        let place = Area { x: 100.0, y: 100.0, w: 60.0, h: 40.0, scale: 1.0 };
+        let red_pixels = || {
+            std::thread::sleep(DRAWN_ANEW);
+            let seen = pixels(&x, &screen, &place).expect("a picture");
+            seen.bytes.chunks_exact(4).filter(|pixel| pixel[..3] == [0, 0, 255]).count()
+        };
+        let unseen = || Unseen::new(x11rb::connect(None).unwrap().0, vec![window]);
+        assert_eq!(red_pixels(), 60 * 40);
+        let away = unseen();
+        assert!(red_pixels() <= 1);
+        drop(away);
+        assert_eq!(red_pixels(), 60 * 40, "whole, as it was");
+
+        assert!(x11::set_shape(window.into(), Some((0, 0, 20, 40))));
+        let away = unseen();
+        assert!(red_pixels() <= 1);
+        drop(away);
+        assert_eq!(red_pixels(), 20 * 40, "cut, as it was");
+
+        let away = unseen();
+        assert!(x11::set_shape(window.into(), Some((30, 0, 30, 20))));
+        assert!(red_pixels() <= 1, "what it is given meanwhile waits");
+        drop(away);
+        assert_eq!(red_pixels(), 30 * 20);
     }
 }
