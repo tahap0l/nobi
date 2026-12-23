@@ -572,6 +572,7 @@ calendars and everything else is in the **[user guide](docs/using.md)**. **Setti
 | Do not disturb on/off | Not set |
 | Ask the mascot | `Ctrl+Alt+Space` |
 | Look at my screen: ask the mascot about it | Not set |
+| Talk with the mascot, and hang up | Not set (Windows, macOS) |
 | Stop the agents | Not set |
 | Hide/call the mascot | Not set |
 | Say a command: hold it, or tap it | `Ctrl+Alt+V`, once voice commands are on |

@@ -570,6 +570,7 @@ her şey **[kullanım kılavuzunda](docs/kullanim.md)**. **Ayarlar → Hakkında
 | Rahatsız etmeyi aç/kapat | Atanmamış |
 | Maskota sor | `Ctrl+Alt+Space` |
 | Ekranıma bak: maskota ekranını sor | Atanmamış |
+| Maskotla konuş, bitince kapat | Atanmamış (Windows, macOS) |
 | Ajanları durdur | Atanmamış |
 | Maskotu gizle/çağır | Atanmamış |
 | Sesli komut ver: basılı tut ya da bir kez bas | `Ctrl+Alt+V`, sesli komut açıkken |
