@@ -54,6 +54,7 @@ import type {
   AgentHookStatus,
   AgentProvider,
   CategoryInfo,
+  ChatGptAccount,
   DeletedFiles,
   Evaluation,
   HotkeyStatus,
@@ -1778,6 +1779,9 @@ export async function createMockApi(): Promise<Api> {
     pairing: phoneParam === "pairing" ? { bot: "my_nobi_bot", code: "482913", seconds: 300 } : null,
     trouble: phoneParam && !["on", "pairing"].includes(phoneParam) ? phoneParam : null,
   };
+  /** ?gpt=on: signed in to ChatGPT; ?gpt=signing: the user is in the browser; ?gpt=out: signed out again. */
+  const gptParam = q.get("gpt");
+  const mockGpt: ChatGptAccount = { on: gptParam === "on", email: gptParam && gptParam !== "signing" ? "deniz@example.com" : "", signing: gptParam === "signing" };
   /** ?agentStale=codex,cursor,gemini,qwen: these agents' entries are out of date (Codex's and Cursor's run an old relay). */
   const staleAgents = (q.get("agentStale") ?? "").split(",");
   /** ?agentsLost=codex,cursor: the move from 2.x took these connections out. */
@@ -2456,6 +2460,21 @@ export async function createMockApi(): Promise<Api> {
       return { ...mockPhone };
     },
     phoneTest: async () => void (await delay(300)),
+    chatgptAccount: async () => ({ ...mockGpt }),
+    chatgptSignIn: async () => {
+      mockGpt.signing = true;
+      await delay(1200);
+      if (!mockGpt.signing) throw new Error("");
+      Object.assign(mockGpt, { on: true, email: "deniz@example.com", signing: false });
+      return { ...mockGpt };
+    },
+    chatgptCancel: async () => void (mockGpt.signing = false),
+    chatgptSignOut: async () => {
+      mockGpt.on = false;
+      return { ...mockGpt };
+    },
+    chatgptModels: async () => [{ slug: "gpt-6.2-sol", name: "GPT-6.2 Sol" }, { slug: "gpt-6-luna", name: "GPT-6 Luna" }],
+    chatgptUsage: async () => true,
     hooksPreview: async (install: boolean): Promise<HookPreview> => {
       await delay(120);
       if (install && relayMissing) throw new Error("relay_missing");

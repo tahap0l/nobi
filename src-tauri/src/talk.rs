@@ -24,9 +24,10 @@ pub const LABEL: &str = "talk";
 
 /// Its size in logical pixels: as wide as that, and as tall as the page says, within these.
 /// The page keeps `MARGIN` free all round, for the shadow and the tail.
-const W: f64 = 372.0;
+const W: f64 = 392.0;
 const LEAST: f64 = 72.0;
 const MOST: f64 = 460.0;
+#[cfg(target_os = "linux")]
 pub const MARGIN: f64 = 16.0;
 /// It stands where there is room for so much, before it asks for it.
 const HOPES: f64 = 320.0;
@@ -62,6 +63,8 @@ struct Place {
     tail: f64,
     /// As tall as it may become there, in logical pixels.
     most: f64,
+    /// The window is cut to one block (`cut`): nothing may lie between its parts.
+    square: bool,
 }
 
 /// Why it opens.
@@ -174,7 +177,10 @@ fn place(a: &Anchor, side: Side, height: f64) -> (Rect, Place) {
         Side::Left | Side::Right => (top, tall, y + h * 0.42),
     };
     let tail = within((middle - from) / a.k, CORNER, length / a.k - CORNER).round();
-    ((left.round(), top.round(), wide.round(), tall.round()), Place { side, tail, most: most.floor() })
+    (
+        (left.round(), top.round(), wide.round(), tall.round()),
+        Place { side, tail, most: most.floor(), square: is_cut() },
+    )
 }
 
 /// The mascot on the screen, without the room its window has round it; or else the island.
@@ -262,8 +268,17 @@ fn set_bounds(win: &WebviewWindow, (x, y, w, h): Rect, k: f64) {
 
 /// Linux without a compositing manager: only the bubble itself is there, no black frame round it.
 #[cfg(target_os = "linux")]
+fn is_cut() -> bool {
+    std::env::var_os("WAYLAND_DISPLAY").is_none() && !crate::x11::compositing().unwrap_or(true)
+}
+#[cfg(not(target_os = "linux"))]
+fn is_cut() -> bool {
+    false
+}
+
+#[cfg(target_os = "linux")]
 fn cut(app: &AppHandle, rect: Rect, k: f64) {
-    if std::env::var_os("WAYLAND_DISPLAY").is_some() || crate::x11::compositing().unwrap_or(true) {
+    if !is_cut() {
         return;
     }
     let Some(xid) = window(app).and_then(|w| w.title().ok()).and_then(|title| crate::x11::own_window(&title)) else {
@@ -522,13 +537,13 @@ mod tests {
         assert_eq!(side(&a), Side::Above);
         let (rect, told) = place(&a, Side::Above, 100.0);
         // Pushed back onto the screen; the tail stays over the mascot.
-        assert_eq!(rect, (1548.0, 794.0, 372.0, 100.0));
-        assert_eq!((told.side, told.tail, told.most), (Side::Above, 214.0, MOST));
+        assert_eq!(rect, (1528.0, 794.0, 392.0, 100.0));
+        assert_eq!((told.side, told.tail, told.most), (Side::Above, 234.0, MOST));
         // It grows upwards: its lower edge stays.
         let (tall, _) = place(&a, Side::Above, 400.0);
         assert_eq!(tall.1 + tall.3, rect.1 + rect.3);
         let (corner, told) = place(&mascot(1810.0, 860.0), Side::Above, 100.0);
-        assert_eq!((corner.0 + corner.2, told.tail), (1920.0, 324.0));
+        assert_eq!((corner.0 + corner.2, told.tail), (1920.0, 344.0));
         let (_, told) = place(&mascot(1880.0, 860.0), Side::Above, 100.0);
         assert_eq!(told.tail, W - CORNER, "never out of the corner");
         let hat = Anchor { beside: body_in((1700.0, 860.0), (124.0, 156.0), true), ..a };
@@ -557,7 +572,7 @@ mod tests {
         let pill = Anchor { beside: (864.0, 0.0, 192.0, 34.0), room: SCREEN, k: 1.0, mascot: false };
         assert_eq!(side(&pill), Side::Below);
         let (rect, told) = place(&pill, Side::Below, 100.0);
-        assert_eq!((rect.0, rect.1, told.tail), (774.0, 28.0, 186.0));
+        assert_eq!((rect.0, rect.1, told.tail), (764.0, 28.0, 196.0));
         let foot = Anchor { beside: (864.0, 1006.0, 192.0, 34.0), ..pill };
         assert_eq!(side(&foot), Side::Above);
     }
@@ -571,6 +586,6 @@ mod tests {
             mascot: true,
         };
         let (rect, told) = place(&a, side(&a), 100.0);
-        assert_eq!((rect.2, rect.3, told.tail), (744.0, 200.0, 214.0));
+        assert_eq!((rect.2, rect.3, told.tail), (784.0, 200.0, 234.0));
     }
 }

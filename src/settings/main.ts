@@ -14,6 +14,7 @@ import { h } from "../ui/dom";
 import { api, initApi, type SettingsWarning } from "./api";
 import { AGENT_PROVIDERS, agentNeedsAttention, cache, loadAgentStatuses, loadHookStatus, loadSuggestions } from "./data";
 import { loadDeletes } from "./deletes";
+import { loadChatgpt } from "./chatgpt";
 import { loadPhone } from "./phone";
 import { t, tn } from "./i18n";
 import { appIcon, icon } from "./icons";
@@ -1024,6 +1025,7 @@ async function start() {
   void api.onEvent<boolean>("paused", watchChanged);
   void followListening();
   void api.onEvent<null>("phone-changed", () => void loadPhone());
+  void api.onEvent<null>("chatgpt-changed", () => void loadChatgpt());
   void followUpdate();
   // Rust sends a plain id whenever the (already created, hidden) window is opened
   // for something specific: a tab, or "hosgeldin" for the wizard. Unknown ids are ignored.

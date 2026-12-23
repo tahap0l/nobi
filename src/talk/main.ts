@@ -9,9 +9,10 @@
 
 import "../tones.css";
 import "../ui/plan.css";
+import "../ui/weather-icon.css";
 import "./talk.css";
 import { Agenda, dayKey } from "../core/agenda";
-import { Bridge, IS_TAURI, onEvent, type Mind, type MindNews } from "../core/bridge";
+import { Bridge, IS_TAURI, onEvent, type Answerer, type MindNews } from "../core/bridge";
 import { mayLookUp, question, readAnswer, type Along, type Turn } from "../core/mind";
 import { State, type Settings } from "../core/state";
 import { Timers } from "../core/timers";
@@ -23,9 +24,11 @@ import { k } from "../i18n/talk";
 import { h, icon } from "../ui/dom";
 import { planView } from "../ui/plan";
 import { dress } from "../ui/tone";
-import { actButton, button, copy, dayForMind, fulfil, offerOf, say, timerView } from "./does";
+import { actButton, button, copy, dayForMind, fulfil, offerOf, say } from "./does";
 import { ICONS } from "./icons";
 import { sayingOf } from "./says";
+import { refresh, welcome } from "./welcome";
+import { chooser, NAMES, signIn } from "./who";
 
 /** What the window keeps free round the bubble (talk.rs MARGIN). */
 const MARGIN = 16;
@@ -40,25 +43,28 @@ interface Place {
   side: "above" | "below" | "left" | "right";
   tail: number;
   most: number;
+  /** Linux without a compositor: the window is cut to one block. */
+  square?: boolean;
 }
 
 const root = document.getElementById("root")!;
 const log = h("div", { class: "log", role: "log", "aria-live": "polite", hidden: true });
 const offers = h("div", { class: "offers", role: "listbox", hidden: true });
-const chips = h("div", { class: "chips" });
+const greets = h("div", { class: "welcome" });
 const box = h("textarea", { rows: 1, spellcheck: "false", autocomplete: "off", "aria-controls": "offers" });
 const send = h("button", { type: "button", class: "tool go" }, icon(ICONS.send, 16));
-const line = h("div", { class: "line" }, box, send);
-const shut = h("button", { type: "button", class: "tool shut" }, icon(ICONS.close, 13));
-const tail = h("span", { class: "tail", "aria-hidden": "true" });
-const bubble = h("div", { class: "bubble", role: "dialog" }, log, offers, chips, line, shut, tail);
+const line = h("div", { class: "composer" }, box, send);
+const shut = h("button", { type: "button", class: "tool shut" }, icon(ICONS.close, 14));
+const sheet = h("div", { class: "sheet" }, greets, log, offers, shut);
+const bubble = h("div", { class: "bubble", role: "dialog" }, h("div", { class: "holds" }, sheet, point()), line);
 offers.id = "offers";
 root.append(bubble);
 
 let open = false;
 /** It only says something: no line, no keyboard. */
 let quiet = false;
-let mind: Mind | null = null;
+/** Who answers; null: nobody is to be asked. */
+let mind: Answerer | null = null;
 let wishes: Wish[] = [];
 let at = 0;
 let closedAt = 0;
@@ -66,6 +72,24 @@ let goes: number | undefined;
 /** The question that is being answered. */
 let asking: { id: string; turn: HTMLElement; asked: string; own: boolean } | null = null;
 let turns: Turn[] = [];
+
+/** Points at the mascot when it says something by itself. */
+function point(): SVGSVGElement {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "point");
+  svg.setAttribute("viewBox", "0 0 26 11");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", "M0 0c5 0 7.2 2.6 9.3 6.2l1.6 2.9c1 1.9 3.2 1.9 4.2 0l1.6-2.9C18.8 2.6 21 0 26 0z");
+  svg.append(path);
+  return svg;
+}
+
+/** The sheet above the line shows what was said, what Enter would do, or the welcome; or nothing at all. */
+function arrange(): void {
+  greets.hidden = quiet || !log.hidden || !offers.hidden || !!box.value;
+  sheet.parentElement!.hidden = greets.hidden && log.hidden && offers.hidden;
+}
 
 // ── Its size ─────────────────────────────────────────────────────────────────
 
@@ -88,6 +112,7 @@ new ResizeObserver(fit).observe(bubble);
 
 function place(p: Place): void {
   root.dataset.side = p.side;
+  root.classList.toggle("square", !!p.square);
   root.style.setProperty("--tail", `${p.tail - MARGIN}px`);
   root.style.setProperty("--most", `${p.most - 2 * MARGIN}px`);
 }
@@ -98,13 +123,14 @@ const atEnd = () => log.scrollHeight - log.scrollTop - log.clientHeight < 40;
 function toEnd(): void {
   log.scrollTop = log.scrollHeight;
 }
+log.addEventListener("scroll", () => log.classList.toggle("more", log.scrollTop > 4));
 
 function turn(asked: string): HTMLElement {
   const el = h("div", { class: "turn" }, asked ? h("div", { class: "asked", text: asked }) : null);
   log.append(el);
   while (log.childElementCount > 30) log.firstElementChild!.remove();
   log.hidden = false;
-  chips.hidden = true;
+  arrange();
   toEnd();
   return el;
 }
@@ -114,6 +140,11 @@ const dots = () => h("span", { class: "dots", role: "img", "aria-label": k("k.as
 // ── Asking ───────────────────────────────────────────────────────────────────
 
 function ask(asked: string, el = turn(asked)): void {
+  if (mind && !mind.agreed) {
+    const words = chooser(mind, () => { words.remove(); void settled().then(() => ask(asked, el)); }, () => { void Bridge.openSettingsWindow("asistan"); close(); });
+    el.append(words);
+    return toEnd();
+  }
   if (asking) void Bridge.mindStop(asking.id);
   const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
   // The user's notes go along only with a question about them.
@@ -147,8 +178,12 @@ function heard(news: MindNews): void {
     } else if (news.state === "stopped") {
       answers.replaceChildren(say(k("k.ask.stopped"), "answer dim"));
     } else {
-      answers.replaceChildren(say(news.text || k("k.failed"), "answer failed"),
-        h("div", { class: "acts" }, button(k("k.again"), () => { answers.remove(); ask(asked, el); }), button(k("k.settings"), () => void Bridge.openSettingsWindow("asistan"))));
+      const again = () => { answers.remove(); void settled().then(() => ask(asked, el)); };
+      answers.replaceChildren(say(news.text || k("k.failed"), "answer failed"), h("div", { class: "acts" },
+        news.help === "signin" ? button(k("k.gpt.continue"), () => signIn(answers, again), true) : null,
+        news.help === "usage" ? button(k("k.gpt.usage"), () => void Bridge.chatgptUsage(), true) : null,
+        news.help === "signin" ? null : button(k("k.again"), again),
+        button(k("k.settings"), () => void Bridge.openSettingsWindow("asistan"))));
     }
     buttons();
   }
@@ -168,7 +203,7 @@ function copies(text: string): HTMLElement {
 /** What is typed, understood anew at every key. */
 function typed(): void {
   box.style.height = "auto";
-  box.style.height = `${Math.min(116, Math.max(28, box.scrollHeight))}px`;
+  box.style.height = `${Math.min(120, Math.max(36, box.scrollHeight))}px`;
   const text = box.value;
   wishes = understand(text, new Date(), getLang()).filter((w) => w.do !== "ask" || mind);
   // Several lines are a text for somebody to read, not a wish of three words.
@@ -181,11 +216,13 @@ function typed(): void {
 
 function drawOffers(): void {
   offers.hidden = !wishes.length;
-  chips.hidden = !!wishes.length || !log.hidden;
+  arrange();
   offers.replaceChildren(...wishes.map((wish, i) => {
-    const { icon: path, text } = offerOf(wish, mind);
+    const { icon: path, text } = offerOf(wish);
     const el = h("button", { type: "button", id: `offer-${i}`, class: i === at ? "offer on" : "offer", role: "option", "aria-selected": String(i === at), tabindex: -1 },
-      icon(path, 16), h("span", { class: "what", text }), h("kbd", { text: "Enter" }));
+      h("span", { class: "art" }, icon(path, 17)), h("span", { class: "what", text }),
+      wish.do === "ask" && mind?.agreed ? h("span", { class: "by", text: NAMES[mind.who] }) : null,
+      h("span", { class: "enter" }, icon(ICONS.enter, 15)));
     el.addEventListener("pointermove", () => { if (at !== i) { at = i; drawOffers(); } });
     el.addEventListener("click", () => go(wish));
     return el;
@@ -196,7 +233,8 @@ function drawOffers(): void {
 
 function buttons(): void {
   const stops = !!asking && !box.value.trim();
-  send.replaceChildren(icon(stops ? ICONS.stop : ICONS.send, 16));
+  root.classList.toggle("thinks", !!asking);
+  send.replaceChildren(icon(stops ? ICONS.stop : ICONS.send, 18));
   send.title = k(stops ? "k.stop" : "k.send");
   send.setAttribute("aria-label", send.title);
   send.disabled = !stops && !box.value.trim();
@@ -229,7 +267,9 @@ box.addEventListener("keydown", (e) => {
   if (e.isComposing) return;
   if (e.key === "Enter" && !e.shiftKey) {
     e.preventDefault();
-    go(wishes[at]);
+    if (box.value.trim()) go(wishes[at]);
+    // Nothing typed: Enter is for the one button that stands out in what was said last.
+    else log.lastElementChild?.querySelector<HTMLButtonElement>(".act.main")?.click();
   } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && wishes.length > 1 && !box.value.includes("\n")) {
     e.preventDefault();
     at = (at + (e.key === "ArrowDown" ? 1 : wishes.length - 1)) % wishes.length;
@@ -239,9 +279,12 @@ box.addEventListener("keydown", (e) => {
 send.addEventListener("click", () => {
   if (asking && !box.value.trim()) void Bridge.mindStop(asking.id);
   else go(wishes[at]);
+  box.focus();
 });
 shut.addEventListener("click", () => close());
 document.addEventListener("keydown", (e) => {
+  // Whatever was pressed last, what is typed goes into the line.
+  if (e.key.length === 1 && e.key !== " " && !e.ctrlKey && !e.metaKey && !e.altKey && !quiet) box.focus();
   if (e.key !== "Escape") return;
   e.preventDefault();
   if (box.value) {
@@ -252,29 +295,12 @@ document.addEventListener("keydown", (e) => {
 
 // ── Coming and going ─────────────────────────────────────────────────────────
 
-const HOURS = [5, 12, 18, 23] as const;
-function welcome(): void {
-  const hour = new Date().getHours();
-  const hello = k(hour < HOURS[0] || hour >= HOURS[3] ? "k.hi.night" : hour < HOURS[1] ? "k.hi.morning" : hour < HOURS[2] ? "k.hi.day" : "k.hi.evening");
-  const next = Agenda.next();
-  const running = Timers.all();
-  const chip = (path: string, text: string, wish: Wish) => {
-    const el = h("button", { type: "button", class: "chip" }, icon(path, 14), text);
-    el.addEventListener("click", () => void does(wish, text));
-    return el;
-  };
-  chips.replaceChildren(
-    h("div", { class: "hello" }, h("strong", { text: hello }), next ? h("span", { text: k("k.next", { what: `${next.time} ${next.text}` }) }) : null),
-    ...running.slice(0, 3).map((timer) => h("div", { class: "running" }, timerView(timer))),
-    chip(ICONS.day, k("k.chip.today"), { do: "day", date: null }),
-    ...(State.settings.islandWeatherCity ? [chip(ICONS.weather, k("k.chip.weather"), { do: "weather", date: null })] : []),
-    chip(ICONS.timer, k("k.chip.timer"), { do: "timer", ms: 5 * 60_000, text: "" }));
-  const tries = ["k.try.sum", "k.try.timer", "k.try.note", "k.try.day", "k.try.measure"] as const;
-  box.placeholder = k("k.line");
-  // An example now and then: nobody reads a manual to a mascot.
-  if (openings++ % 2) box.placeholder = k("k.try.line", { line: k(tries[(openings >> 1) % tries.length]) });
-}
 let openings = 0;
+/** An example now and then: nobody reads a manual to a mascot. */
+function hint(): string {
+  const tries = ["k.try.sum", "k.try.timer", "k.try.note", "k.try.day", "k.try.measure"] as const;
+  return openings++ % 2 ? k("k.try.line", { line: k(tries[(openings >> 1) % tries.length]) }) : k("k.line");
+}
 
 function show(how: string, text: string): void {
   window.clearTimeout(goes);
@@ -300,8 +326,9 @@ function show(how: string, text: string): void {
   }
   log.hidden = !log.childElementCount;
   root.classList.toggle("quiet", quiet);
-  welcome();
-  chips.hidden = quiet || !log.hidden || !!wishes.length;
+  box.placeholder = hint();
+  if (!quiet) welcome(greets, (wish, asked) => void does(wish, asked));
+  arrange();
   line.hidden = quiet;
   shut.hidden = !quiet;
   shut.setAttribute("aria-label", k("k.close"));
@@ -347,10 +374,16 @@ window.addEventListener("blur", () => {
 
 // ── Start ────────────────────────────────────────────────────────────────────
 
+/** Who answers may have changed: in Settings, by a yes, by signing in or out. */
+async function settled(): Promise<void> {
+  if (IS_TAURI) mind = await Bridge.mindWho();
+  else if (mind) mind.agreed = true;
+}
+
 function settle(settings: Partial<Settings>): void {
   State.settings = { ...State.settings, ...settings };
   dress(State.settings);
-  void Bridge.mindWho().then((who) => { mind = who; });
+  void settled();
 }
 
 async function main(): Promise<void> {
@@ -366,6 +399,7 @@ async function main(): Promise<void> {
   await setLang(isLang(forced) ? forced : resolveLang(State.settings.language));
   Agenda.load();
   Timers.load();
+  for (const news of [State, Agenda, Timers]) news.subscribe(refresh);
   await onEvent<Settings>("settings-changed", (s) => {
     settle(s);
     void setLang(resolveLang(s.language));
@@ -374,6 +408,7 @@ async function main(): Promise<void> {
   await onEvent<{ how: string; text: string }>("talk-open", ({ how, text }) => show(how, text));
   await onEvent("talk-closed", closed);
   await onEvent<MindNews>("mind", heard);
+  await onEvent("chatgpt-changed", () => void settled());
   await Bridge.talkReady();
   if (!IS_TAURI) {
     if (import.meta.env.DEV) (await import("../demo-controls")).pretendControls(asks);
@@ -383,22 +418,38 @@ async function main(): Promise<void> {
 
 // ── In a plain browser ───────────────────────────────────────────────────────
 
-/** `?side=&text=&say=&ask=`: how it looks, without the app. */
+/**
+ * `?side=&tail=&text=<typed>&do=<said and done>&say=<timer|note>&about=<its JSON>`: how it looks, without the app.
+ * `&full` a full day (weather, a timer, music), `&first=<1|all>` nobody was asked before, `&fails=<help>` no answer.
+ */
 function demo(asks: URLSearchParams): void {
-  mind = "claude";
+  if (asks.has("full")) {
+    State.settings.islandWeatherCity = "istanbul";
+    State.settings.islandMedia = true;
+    Bridge.islandWeather = async () => ({ temperature: 7.4, code: 61, feelsLike: 4.8, isDay: false, wind: 21, high: 9.1, low: 5.2, hours: [], ahead: [], tomorrow: null });
+    Bridge.islandMedia = async () => ({ title: "Uzun İnce Bir Yol", artist: "Demo", source: "Spotify", playing: true, artwork: null, canPrevious: true, canToggle: true, canNext: true, positionMs: 1000, durationMs: 200_000, canSeek: true });
+    void Timers.set("çay", 4 * 60_000 - 21_000);
+  }
+  State.settings.tone = (asks.get("tone") as Settings["tone"]) ?? State.settings.tone;
+  State.settings.mascotTheme = (asks.get("theme") as Settings["mascotTheme"]) ?? State.settings.mascotTheme;
+  dress(State.settings);
+  const first = asks.get("first");
+  mind = { who: "chatgpt", agreed: first === null, choice: first === "all" ? ["chatgpt", "claude", "codex"] : [] };
   document.body.style.background = "linear-gradient(135deg, #38507a, #7a5a86)";
-  place({ side: (asks.get("side") as Place["side"]) ?? "above", tail: Number(asks.get("tail") ?? 186), most: 460 });
+  place({ side: (asks.get("side") as Place["side"]) ?? "above", tail: Number(asks.get("tail") ?? 196), most: 460 });
   show(asks.get("say") ?? "ask", asks.get("about") ?? asks.get("text") ?? "");
   const wish = asks.get("do");
   if (wish) void does(understand(wish, new Date(), getLang())[0], wish);
 }
 
 function preview(id: string, asked: string): void {
+  const failed = new URLSearchParams(location.search).get("fails");
+  if (failed) return void window.setTimeout(() => heard({ id, text: "…", state: "failed", help: failed as MindNews["help"] }), 400);
   const said = `**${capital(asked)}**\n\nThat depends on what you want:\n\n- something quick: \`npm run dev\`\n- something thorough: read the guide first\n\n::do {"note":"read the guide","date":"${dayKey(new Date())}","time":"21:00"}\n::do {"site":"https://example.com/guide"}`;
   let n = 0;
   const step = () => {
     n += 12;
-    heard({ id, text: said.slice(0, n), state: n < said.length ? "thinks" : "done" });
+    heard({ id, text: said.slice(0, n), state: n < said.length ? "thinks" : "done", help: "" });
     if (n < said.length) window.setTimeout(step, 40);
   };
   window.setTimeout(step, 500);

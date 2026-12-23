@@ -224,6 +224,12 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   // The assistant
   {
     tab: "asistan",
+    title: "gpt.title",
+    desc: "gpt.desc",
+    rows: [{ label: "gpt.model", hint: "gpt.modelHint" }, { label: "gpt.usage", hint: "gpt.usageHint" }],
+  },
+  {
+    tab: "asistan",
     title: "asst.mascot",
     desc: "asst.mascotDesc",
     rows: [

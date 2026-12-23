@@ -16,6 +16,7 @@ mod awake;
 mod brake;
 mod buddy;
 mod busy;
+mod chatgpt;
 mod codex;
 #[cfg(test)]
 mod contract;
@@ -339,6 +340,8 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
         next.buddy_edge = cur.buddy_edge.clone();
         // Nor may it call it back; switching it on does.
         next.buddy_away = if next.buddy && !cur.buddy { 0 } else { cur.buddy_away };
+        // A yes to asking somebody is given in the bubble, to what stands there.
+        next.mind_told = cur.mind_told.clone();
         // The ready-made reasons are Nobi's words, as long as nobody has changed them.
         if next.language != cur.language {
             let ready = |pref: &str| settings::default_deny_reasons(i18n::of(pref));
@@ -2180,7 +2183,14 @@ pub fn run() {
             timers::timers,
             timers::timer_set,
             timers::timer_stop,
+            chatgpt::chatgpt_account,
+            chatgpt::chatgpt_sign_in,
+            chatgpt::chatgpt_cancel,
+            chatgpt::chatgpt_sign_out,
+            chatgpt::chatgpt_models,
+            chatgpt::chatgpt_usage,
             mind::mind_who,
+            mind::mind_agree,
             mind::mind_ask,
             mind::mind_stop,
             open::open_app,
@@ -2413,6 +2423,7 @@ mod tests {
         const ISLAND_AND_BUDDY: &[&str] = &["island", "buddy"];
         const TALK: &[&str] = &["talk"];
         const ISLAND_AND_TALK: &[&str] = &["island", "talk"];
+        const SETTINGS_AND_TALK: &[&str] = &["settings", "talk"];
         const ALL: &[&str] = &["island", "settings", "buddy", "talk"];
         const NOBODY: &[&str] = &[];
         Some(match command {
@@ -2475,8 +2486,10 @@ mod tests {
             | "agenda_notice_dismiss" => ISLAND_AND_TALK,
             "controls" | "control" | "awake" => ISLAND_AND_TALK,
             "talk_close" => &["buddy", "talk"],
-            "talk_ready" | "talk_fit" | "talk_type" | "mind_who" | "mind_ask" | "mind_stop" | "open_app"
-            | "open_site" | "open_search" | "timers" | "timer_set" | "timer_stop" => TALK,
+            "talk_ready" | "talk_fit" | "talk_type" | "mind_agree" | "mind_who" | "mind_ask" | "mind_stop"
+            | "open_app" | "open_site" | "open_search" | "timers" | "timer_set" | "timer_stop" => TALK,
+            "chatgpt_sign_in" | "chatgpt_cancel" | "chatgpt_usage" => SETTINGS_AND_TALK,
+            "chatgpt_account" | "chatgpt_sign_out" | "chatgpt_models" => SETTINGS,
             "talk_toggle" | "talk_soon" => BUDDY,
             "hotkeys_status"
             | "open_location"
