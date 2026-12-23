@@ -19,6 +19,8 @@ import { FILES, PAGES, read, source, tabs, titleOf } from "./settings-pages.mjs"
 
 const root = new URL("..", import.meta.url).pathname;
 const FIELDS = Object.keys(DEFAULT_SETTINGS);
+const walk = (dir, end) => readdirSync(join(root, dir), { recursive: true }).map((f) => join(dir, String(f))).filter((f) => f.endsWith(end) && statSync(join(root, f)).isFile());
+const text = (file) => readFileSync(join(root, file), "utf8");
 const LANGS = ["tr", "en"];
 const SYSTEMS = ["windows", "macos", "linux"];
 
@@ -114,6 +116,28 @@ test("the cards have the names here that they have on the island", () => {
   }
 });
 
+/** What has a name here and on the island: [here, there]. */
+const ON_THE_ISLAND = [["now.pause", "hdr.pause"], ["now.resume", "hdr.resume"], ["hk.dnd", "as.cmd.dnd"]];
+/** What has a name here and in the tray's menu (tray.rs). */
+const IN_THE_TRAY = ["now.island", "quiet.dnd"];
+/** One event, with a sound and a notification of its own. */
+const EVENTS = [["snd.approval", "toastEv.approval"], ["snd.finish", "toastEv.finished"], ["snd.error", "toastEv.error"]];
+
+test("a thing has the same name here, on the island and in the tray", () => {
+  const wrong = [];
+  for (const lang of LANGS) {
+    setLang(lang);
+    for (const [here, there] of ON_THE_ISLAND) if (t(here) !== islandText(there)) wrong.push(`${lang}: “${t(here)}” here, “${islandText(there)}” on the island (${there})`);
+    for (const [sound, toast] of EVENTS) if (t(sound) !== t(toast)) wrong.push(`${lang}: “${t(sound)}” is heard, “${t(toast)}” is shown`);
+  }
+  const tray = text("src-tauri/src/tray.rs");
+  for (const key of IN_THE_TRAY) {
+    const [tr, en] = LANGS.map((lang) => (setLang(lang), t(key)));
+    if (!tray.includes(`pick("${en}", "${tr}")`)) wrong.push(`the tray has no “${en}”, “${tr}” (${key})`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
 // ── Everything is found ───────────────────────────────────────────────────────
 
 /** The labels of the rows a page draws with a name of their own; those only for whoever has changed them (`ifChanged`) aside. */
@@ -199,9 +223,6 @@ test("the pages of older versions lead to where their settings stand now", () =>
     assert.ok(placeOf(was), was);
   }
 });
-
-const walk = (dir, end) => readdirSync(join(root, dir), { recursive: true }).map((f) => join(dir, String(f))).filter((f) => f.endsWith(end) && statSync(join(root, f)).isFile());
-const text = (file) => readFileSync(join(root, file), "utf8");
 
 /** Whether a page draws something by this key (`data-fk`), or by one made from a list: `hk:${action}`. */
 function standsOn(page, fk) {

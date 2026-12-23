@@ -353,6 +353,8 @@ const INSIDE: readonly (readonly [where: MsgKey, rows: readonly (readonly [what:
   [
     "keys.mascot",
     [
+      // `buddyClick` says which of the two a click is.
+      ["keys.mascot.talk", "keys.click"],
       ["keys.mascot.poke", "keys.click"],
       ["keys.mascot.open", "keys.doubleClick"],
       ["keys.mascot.menu", "keys.rightClick"],
@@ -386,12 +388,13 @@ const INSIDE: readonly (readonly [where: MsgKey, rows: readonly (readonly [what:
 
 function insideCard(): HTMLElement {
   const mac = getPlatform() === "macos";
+  const other: MsgKey = settings().buddyClick === "talk" ? "keys.mascot.poke" : "keys.mascot.talk";
   const said = (keys: string) =>
     keys.startsWith("keys.") ? h("span", { class: "keys-word", text: t(keys as MsgKey) }) : kbd(mac && keys === "Ctrl+K" ? "Cmd+K" : keys);
   return card(
     { title: t("keys.title"), icon: "cursor" },
     ...INSIDE.map(([where, rows]) =>
-      fold(where, t(where), null, h("dl", { class: "keys-list" }, ...rows.map(([what, keys]) => h("div", { class: "keys-row" }, h("dt", { text: t(what) }), h("dd", {}, said(keys))))))),
+      fold(where, t(where), null, h("dl", { class: "keys-list" }, ...rows.filter(([what]) => what !== other).map(([what, keys]) => h("div", { class: "keys-row" }, h("dt", { text: t(what) }), h("dd", {}, said(keys))))))),
   );
 }
 
