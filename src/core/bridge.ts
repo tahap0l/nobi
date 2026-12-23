@@ -411,12 +411,12 @@ export interface IslandWeather {
   low?: number | null;
   /** Every third hour from now. */
   hours?: WeatherHour[];
-  /** Every hour of the next half day (weather-words.ts). */
+  /** The hours of the next half day, the running one first (weather-words.ts). */
   ahead?: WeatherHour[];
   tomorrow?: { date: string; code: number; high: number; low: number } | null;
 }
 
-/** `isDay`: the sun is up then, at that city (missing from an older answer). */
+/** An hour from its `time` on. `isDay`: the sun is up then, at that city (missing from an older answer). */
 export interface WeatherHour {
   time: string;
   temperature: number;

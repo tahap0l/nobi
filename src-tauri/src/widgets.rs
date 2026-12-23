@@ -59,11 +59,11 @@ impl Place {
     }
 }
 
-/// One hour of the forecast strip.
+/// One hour of the forecast strip: what it is like from its time on.
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct Hour {
-    /// Local time as "HH:00".
+    /// Local time as "HH:00", when the hour begins.
     time: String,
     temperature: f64,
     code: u8,
@@ -84,8 +84,8 @@ pub struct Weather {
     high: Option<f64>,
     low: Option<f64>,
     hours: Vec<Hour>,
-    /// The hours to come, one by one: what is said of them in a sentence is the page's
-    /// (`src/core/weather-words.ts`).
+    /// The hours to come, one by one, the running one first: what is said of them in a
+    /// sentence is the page's (`src/core/weather-words.ts`).
     ahead: Vec<Hour>,
     tomorrow: Option<Day>,
 }
@@ -148,21 +148,34 @@ struct Forecast {
     daily: Daily,
 }
 
+/// Rain, snow or thunder at a WMO code; below that it is the sky's, and fog.
+fn falls(code: u8) -> bool {
+    code >= 51
+}
+
+impl Hourly {
+    /// The hour that begins at row `at`. Open-Meteo stamps what falls with the end of its hour:
+    /// rain at "15:00" fell from two to three. Temperature, sky, fog and daylight are those of the
+    /// stamp itself. So what falls in this hour stands in the next row, and rain in its own row
+    /// is over.
+    fn begins(&self, at: usize) -> Option<Hour> {
+        let time = self.time.get(at)?;
+        let (own, next) = (*self.weather_code.get(at)?, *self.weather_code.get(at + 1)?);
+        Some(Hour {
+            time: time.get(11..16).unwrap_or(time).to_string(),
+            temperature: *self.temperature_2m.get(at)?,
+            code: if falls(own) || falls(next) { next } else { own },
+            is_day: self.is_day.get(at).map(|d| *d == 1),
+        })
+    }
+}
+
 impl Forecast {
     fn into_weather(self) -> Weather {
         let c = self.current;
-        let hour = |at: usize| {
-            let time = self.hourly.time.get(at)?;
-            Some(Hour {
-                time: time.get(11..16).unwrap_or(time).to_string(),
-                temperature: *self.hourly.temperature_2m.get(at)?,
-                code: *self.hourly.weather_code.get(at)?,
-                is_day: self.hourly.is_day.get(at).map(|d| *d == 1),
-            })
-        };
         // Every third hour from now: what the next half day looks like.
-        let hours = (1..=4).filter_map(|i| hour(i * 3)).collect();
-        let ahead = (1..HOURS).filter_map(hour).collect();
+        let hours = (1..=4).filter_map(|i| self.hourly.begins(i * 3)).collect();
+        let ahead = (0..HOURS).filter_map(|i| self.hourly.begins(i)).collect();
         Weather {
             temperature: c.temperature_2m,
             code: c.weather_code,
@@ -178,7 +191,7 @@ impl Forecast {
     }
 }
 
-/// Hours asked for, the running one first.
+/// The hours told of, the running one first.
 const HOURS: usize = 13;
 
 /// How long a forecast is reused. The compact island and the weather card both
@@ -228,8 +241,10 @@ pub async fn island_weather(app: AppHandle, city_id: String) -> Option<Weather> 
         .get(format!(
             "https://api.open-meteo.com/v1/forecast?latitude={latitude}&longitude={longitude}\
              &current=temperature_2m,weather_code,apparent_temperature,is_day,wind_speed_10m\
-             &hourly=temperature_2m,weather_code,is_day&forecast_hours={HOURS}\
-             &daily=temperature_2m_max,temperature_2m_min,weather_code&forecast_days=2&timezone=auto"
+             &hourly=temperature_2m,weather_code,is_day&forecast_hours={rows}\
+             &daily=temperature_2m_max,temperature_2m_min,weather_code&forecast_days=2&timezone=auto",
+            // What falls in the last hour stands in the row after it (`begins`).
+            rows = HOURS + 1
         ))
         .send()
         .await
@@ -618,10 +633,10 @@ mod weather_tests {
     fn a_forecast_becomes_the_card() {
         let json = r#"{
           "current": {"temperature_2m": 12.4, "weather_code": 3, "apparent_temperature": 10.1, "is_day": 0, "wind_speed_10m": 14.2},
-          "hourly": {"time": ["2026-11-15T02:00","2026-11-15T03:00","2026-11-15T04:00","2026-11-15T05:00","2026-11-15T06:00","2026-11-15T07:00","2026-11-15T08:00","2026-11-15T09:00","2026-11-15T10:00","2026-11-15T11:00","2026-11-15T12:00","2026-11-15T13:00","2026-11-15T14:00"],
-                     "temperature_2m": [12,11,11,10,10,10,11,12,13,14,15,15,16],
-                     "weather_code": [3,3,3,61,61,61,3,3,2,2,1,1,0],
-                     "is_day": [0,0,0,0,0,0,0,0,1,1,1,1,1]},
+          "hourly": {"time": ["2026-11-15T02:00","2026-11-15T03:00","2026-11-15T04:00","2026-11-15T05:00","2026-11-15T06:00","2026-11-15T07:00","2026-11-15T08:00","2026-11-15T09:00","2026-11-15T10:00","2026-11-15T11:00","2026-11-15T12:00","2026-11-15T13:00","2026-11-15T14:00","2026-11-15T15:00"],
+                     "temperature_2m": [12,11,11,10,10,10,11,12,13,14,15,15,16,16],
+                     "weather_code": [3,3,3,61,61,61,3,3,2,2,1,1,0,45],
+                     "is_day": [0,0,0,0,0,0,0,0,1,1,1,1,1,1]},
           "daily": {"time": ["2026-11-15","2026-11-16"], "temperature_2m_max": [16.2,18.0], "temperature_2m_min": [9.8,8.1], "weather_code": [61,2]}
         }"#;
         let w = serde_json::from_str::<Forecast>(json).unwrap().into_weather();
@@ -636,9 +651,15 @@ mod weather_tests {
         assert_eq!(days, [Some(false), Some(false), Some(true), Some(true)]);
         let sent = serde_json::to_value(&w.hours[2]).unwrap();
         assert_eq!(sent["isDay"], true);
-        // Every hour to come, for the sentence, and the day after.
-        assert_eq!(w.ahead.len(), HOURS - 1);
-        assert_eq!((w.ahead[0].time.as_str(), w.ahead[2].code), ("03:00", 61));
+        // Every hour to come, the running one first, for the sentence, and the day after.
+        assert_eq!(w.ahead.len(), HOURS);
+        // Rain at 05:00, 06:00 and 07:00 fell from four to seven; fog at 15:00 begins at three.
+        let told: Vec<(&str, u8)> = w.ahead.iter().map(|h| (h.time.as_str(), h.code)).collect();
+        assert_eq!(
+            told[..7],
+            [("02:00", 3), ("03:00", 3), ("04:00", 61), ("05:00", 61), ("06:00", 61), ("07:00", 3), ("08:00", 3)]
+        );
+        assert_eq!(told[12], ("14:00", 0));
         let sent = serde_json::to_value(&w.tomorrow).unwrap();
         assert_eq!(sent, serde_json::json!({ "date": "2026-11-16", "code": 2, "high": 18.0, "low": 8.1 }));
     }
@@ -651,7 +672,7 @@ mod weather_tests {
         assert!(w.hours.is_empty() && w.ahead.is_empty() && w.tomorrow.is_none());
         // Hours without a word on daylight leave it to the island's guess.
         let json = r#"{"current": {"temperature_2m": 20.0, "weather_code": 0},
-          "hourly": {"time": ["a","b","c","2026-11-15T12:00"], "temperature_2m": [1,2,3,4], "weather_code": [0,0,0,0]}}"#;
+          "hourly": {"time": ["a","b","c","2026-11-15T12:00","d"], "temperature_2m": [1,2,3,4,5], "weather_code": [0,0,0,0,0]}}"#;
         let w = serde_json::from_str::<Forecast>(json).unwrap().into_weather();
         assert_eq!(w.hours[0].is_day, None);
         assert!(serde_json::to_value(&w.hours[0]).unwrap().get("isDay").is_none());
