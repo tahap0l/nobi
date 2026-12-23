@@ -1396,7 +1396,7 @@
   "The brake doesn't work without these events: {events}. Switch them on in Settings → Claude Code.": "Phanh không hoạt động nếu thiếu các sự kiện này: {events}. Hãy bật chúng trong Cài đặt → Claude Code.",
   "Auto-allow ceiling": "Giới hạn tự động cho phép",
   "The highest risk a rule or a “don't ask again this session” grant may approve on its own (a trusted project approves LOW only). For a file path, such a grant covers that one file, where the path really leads.": "Mức rủi ro cao nhất mà quy tắc hoặc quyền “phiên này không hỏi lại” có thể tự duyệt (dự án tin cậy chỉ duyệt THẤP). Với đường dẫn tệp, quyền đó chỉ áp dụng cho đúng tệp ấy, nơi đường dẫn thật sự dẫn tới.",
-  "HIGH and CRITICAL requests are never approved automatically, by no setting and no rule. Rules can still deny at any level.": "Yêu cầu rủi ro CAO và NGHIÊM TRỌNG không bao giờ được duyệt tự động, dù bằng cài đặt hay quy tắc nào. Quy tắc vẫn có thể từ chối ở mọi mức.",
+  "HIGH and CRITICAL requests are never approved automatically, by any setting or rule. Rules can still deny at any level.": "Yêu cầu rủi ro CAO và NGHIÊM TRỌNG không bao giờ được duyệt tự động, dù bằng cài đặt hay quy tắc nào. Quy tắc vẫn có thể từ chối ở mọi mức.",
   "Try: {level}": "Thử: {level}",
   "Approved ✓": "Đã duyệt ✓",
   "Released too early": "Thả quá sớm",

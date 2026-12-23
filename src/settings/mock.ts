@@ -46,6 +46,7 @@
 // In the console: __mockStale() makes the next hook write fail as a stale preview;
 // __mockRemoveHooks() removes every hook connection behind the window's back.
 
+import ANSWERED from "../../ears/answers.json";
 import PHRASES from "../../ears/phrases.json";
 import type {
   AuditFilter,
@@ -2186,7 +2187,15 @@ export async function createMockApi(): Promise<Api> {
   const api: Api = {
     mock: true,
     listenStanding: async () => clone(ears),
-    listenPhrases: async () => COMMANDS.map((command) => ({ command, phrases: said()[command] })),
+    listenPhrases: async () => {
+      const all = ANSWERED as Record<string, { nth: string[][]; send: string[] }>;
+      const { nth, send } = all[settings.listenLang || getLang()] ?? all.en;
+      return [
+        ...COMMANDS.map((command) => ({ command, phrases: said()[command] })),
+        { command: "option", phrases: nth.map((ways) => ways[1]).slice(0, 3) },
+        { command: "send", phrases: send },
+      ];
+    },
     listenFetch: async () => {
       Object.assign(ears, { percent: 0, failed: null });
       fetching = window.setInterval(() => {

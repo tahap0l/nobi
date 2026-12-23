@@ -1677,7 +1677,7 @@
   "The brake doesn't work without these events: {events}. Switch them on in Settings → Claude Code.": "Hamulec nie działa bez tych zdarzeń: {events}. Włącz je w Ustawienia → Claude Code.",
   "Auto-allow ceiling": "Limit automatycznej zgody",
   "The highest risk a rule or a “don't ask again this session” grant may approve on its own (a trusted project approves LOW only). For a file path, such a grant covers that one file, where the path really leads.": "Najwyższe ryzyko, na które reguła lub zgoda „nie pytaj więcej w tej sesji” może zezwolić samodzielnie (zaufany projekt tylko na NISKIE). W przypadku ścieżki do pliku taka zgoda dotyczy tylko tego jednego pliku, tam, dokąd ścieżka naprawdę prowadzi.",
-  "HIGH and CRITICAL requests are never approved automatically, by no setting and no rule. Rules can still deny at any level.": "Prośby o WYSOKIM i KRYTYCZNYM ryzyku nigdy nie są zatwierdzane automatycznie: nie zmieni tego żadne ustawienie ani żadna reguła. Odmawiać reguły mogą na każdym poziomie.",
+  "HIGH and CRITICAL requests are never approved automatically, by any setting or rule. Rules can still deny at any level.": "Prośby o WYSOKIM i KRYTYCZNYM ryzyku nigdy nie są zatwierdzane automatycznie: nie zmieni tego żadne ustawienie ani żadna reguła. Odmawiać reguły mogą na każdym poziomie.",
   "Try: {level}": "Wypróbuj: {level}",
   "Approved ✓": "Zatwierdzono ✓",
   "Released too early": "Puszczono za wcześnie",

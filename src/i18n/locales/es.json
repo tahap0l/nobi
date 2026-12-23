@@ -1437,7 +1437,7 @@
   "The brake doesn't work without these events: {events}. Switch them on in Settings → Claude Code.": "El freno no funciona sin estos eventos: {events}. Actívalos en Ajustes → Claude Code.",
   "Auto-allow ceiling": "Límite de permiso automático",
   "The highest risk a rule or a “don't ask again this session” grant may approve on its own (a trusted project approves LOW only). For a file path, such a grant covers that one file, where the path really leads.": "El mayor riesgo que puede aprobar por su cuenta una regla o un permiso de «no volver a preguntar en esta sesión» (un proyecto de confianza, solo BAJO). Con la ruta de un archivo, ese permiso vale para ese único archivo, allí adonde lleva de verdad la ruta.",
-  "HIGH and CRITICAL requests are never approved automatically, by no setting and no rule. Rules can still deny at any level.": "Las solicitudes ALTAS y CRÍTICAS nunca se aprueban automáticamente: ni con un ajuste ni con una regla. Las reglas sí pueden denegar en cualquier nivel.",
+  "HIGH and CRITICAL requests are never approved automatically, by any setting or rule. Rules can still deny at any level.": "Las solicitudes ALTAS y CRÍTICAS nunca se aprueban automáticamente: ni con un ajuste ni con una regla. Las reglas sí pueden denegar en cualquier nivel.",
   "Try: {level}": "Prueba: {level}",
   "Approved ✓": "Aprobado ✓",
   "Released too early": "Soltaste demasiado pronto",

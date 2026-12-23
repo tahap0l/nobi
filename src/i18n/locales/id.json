@@ -1365,7 +1365,7 @@
   "The brake doesn't work without these events: {events}. Switch them on in Settings → Claude Code.": "Rem tidak bekerja tanpa peristiwa ini: {events}. Nyalakan di Pengaturan → Claude Code.",
   "Auto-allow ceiling": "Batas izin otomatis",
   "The highest risk a rule or a “don't ask again this session” grant may approve on its own (a trusted project approves LOW only). For a file path, such a grant covers that one file, where the path really leads.": "Risiko tertinggi yang boleh disetujui sendiri oleh aturan atau izin “jangan tanya lagi di sesi ini” (proyek tepercaya hanya RENDAH). Untuk jalur file, izin itu berlaku untuk satu file tersebut, di tempat jalurnya benar-benar menuju.",
-  "HIGH and CRITICAL requests are never approved automatically, by no setting and no rule. Rules can still deny at any level.": "Permintaan berisiko TINGGI dan KRITIS tidak pernah disetujui otomatis, baik oleh pengaturan maupun aturan. Namun, aturan tetap bisa menolak di tingkat mana pun.",
+  "HIGH and CRITICAL requests are never approved automatically, by any setting or rule. Rules can still deny at any level.": "Permintaan berisiko TINGGI dan KRITIS tidak pernah disetujui otomatis, baik oleh pengaturan maupun aturan. Namun, aturan tetap bisa menolak di tingkat mana pun.",
   "Try: {level}": "Coba: {level}",
   "Approved ✓": "Disetujui ✓",
   "Released too early": "Terlalu cepat dilepas",

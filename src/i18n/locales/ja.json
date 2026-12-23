@@ -1404,7 +1404,7 @@
   "The brake doesn't work without these events: {events}. Switch them on in Settings → Claude Code.": "次のイベントがないとブレーキは働きません: {events}。設定 → Claude Code でオンにしてください。",
   "Auto-allow ceiling": "自動許可の上限",
   "The highest risk a rule or a “don't ask again this session” grant may approve on its own (a trusted project approves LOW only). For a file path, such a grant covers that one file, where the path really leads.": "ルールや「このセッションではもう確認しない」の許可が自動で通せる、いちばん高いリスクです（信頼済みプロジェクトが通すのは「低」だけ）。ファイルのパスでは、その許可は、パスが実際に指す 1つのファイルにだけ効きます。",
-  "HIGH and CRITICAL requests are never approved automatically, by no setting and no rule. Rules can still deny at any level.": "「高」と「重大」のリクエストは、どんな設定やルールでも自動で許可されることはありません。拒否するルールは、どのレベルでも効きます。",
+  "HIGH and CRITICAL requests are never approved automatically, by any setting or rule. Rules can still deny at any level.": "「高」と「重大」のリクエストは、どんな設定やルールでも自動で許可されることはありません。拒否するルールは、どのレベルでも効きます。",
   "Try: {level}": "試す: {level}",
   "Approved ✓": "承認しました ✓",
   "Released too early": "離すのが早すぎます",

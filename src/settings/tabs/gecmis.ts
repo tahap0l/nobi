@@ -367,8 +367,13 @@ function openDetail(index: number) {
   if (!names.length) labels.append(h("li", { class: "f-none" }, h("span", { text: t("hist.noFindings") })));
   const engine = engineOf(e);
 
-  const prev = iconButton("left", t("hist.prev"), () => openDetail(index - 1), { disabled: index === 0 });
-  const next = iconButton("right", t("hist.next"), () => openDetail(index + 1), {
+  // In the list as it is when it is pressed: every new decision has moved it on by one.
+  const beside = (step: number) => {
+    const at = (st.page?.entries ?? []).findIndex((x) => x.id === e.id && x.ts === e.ts);
+    openDetail((at < 0 ? index : at) + step);
+  };
+  const prev = iconButton("left", t("hist.prev"), () => beside(-1), { disabled: index === 0 });
+  const next = iconButton("right", t("hist.next"), () => beside(1), {
     disabled: index >= entries.length - 1,
   });
 
@@ -508,6 +513,8 @@ function brakeLine(s: AuditStats | null): HTMLElement | null {
             onClick: () => {
               st.filter.decision = "ran";
               st.offset = 0;
+              // The list is far below the button.
+              st.scrollToEntries = true;
               void loadPage();
             },
           }),

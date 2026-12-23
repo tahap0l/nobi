@@ -1673,7 +1673,7 @@
   "The brake doesn't work without these events: {events}. Switch them on in Settings → Claude Code.": "Без этих событий тормоз не работает: {events}. Включите их в разделе «Настройки → Claude Code».",
   "Auto-allow ceiling": "Предел авторазрешения",
   "The highest risk a rule or a “don't ask again this session” grant may approve on its own (a trusted project approves LOW only). For a file path, such a grant covers that one file, where the path really leads.": "Самый высокий риск, который правило или разрешение «больше не спрашивать в этой сессии» может разрешить само (доверенный проект — только НИЗКИЙ). Для пути к файлу такое разрешение действует только на этот файл — туда, куда путь ведёт на самом деле.",
-  "HIGH and CRITICAL requests are never approved automatically, by no setting and no rule. Rules can still deny at any level.": "Запросы с ВЫСОКИМ и КРИТИЧЕСКИМ риском никогда не одобряются автоматически: ни настройкой, ни правилом. А отклонять правила могут на любом уровне.",
+  "HIGH and CRITICAL requests are never approved automatically, by any setting or rule. Rules can still deny at any level.": "Запросы с ВЫСОКИМ и КРИТИЧЕСКИМ риском никогда не одобряются автоматически: ни настройкой, ни правилом. А отклонять правила могут на любом уровне.",
   "Try: {level}": "Попробовать: {level}",
   "Approved ✓": "Одобрено ✓",
   "Released too early": "Отпустили слишком рано",

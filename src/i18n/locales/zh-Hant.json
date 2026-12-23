@@ -1399,7 +1399,7 @@
   "The brake doesn't work without these events: {events}. Switch them on in Settings → Claude Code.": "沒有這些事件，煞車不會作用：{events}。請在「設定 → Claude Code」中開啟它們。",
   "Auto-allow ceiling": "自動允許上限",
   "The highest risk a rule or a “don't ask again this session” grant may approve on its own (a trusted project approves LOW only). For a file path, such a grant covers that one file, where the path really leads.": "規則或「本次工作階段不再詢問」的許可可以自行批准的最高風險（受信任的專案只批准「低」）。對於檔案路徑，這種許可只適用於路徑實際指向的那一個檔案。",
-  "HIGH and CRITICAL requests are never approved automatically, by no setting and no rule. Rules can still deny at any level.": "「高」和「嚴重」風險的請求絕不會自動批准，任何設定或規則都不例外。規則仍可以拒絕任何級別的請求。",
+  "HIGH and CRITICAL requests are never approved automatically, by any setting or rule. Rules can still deny at any level.": "「高」和「嚴重」風險的請求絕不會自動批准，任何設定或規則都不例外。規則仍可以拒絕任何級別的請求。",
   "Try: {level}": "試一試：{level}",
   "Approved ✓": "已批准 ✓",
   "Released too early": "鬆開得太早",

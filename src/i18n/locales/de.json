@@ -1436,7 +1436,7 @@
   "The brake doesn't work without these events: {events}. Switch them on in Settings → Claude Code.": "Ohne diese Ereignisse funktioniert die Bremse nicht: {events}. Schalte sie unter Einstellungen → Claude Code ein.",
   "Auto-allow ceiling": "Obergrenze für automatisches Erlauben",
   "The highest risk a rule or a “don't ask again this session” grant may approve on its own (a trusted project approves LOW only). For a file path, such a grant covers that one file, where the path really leads.": "Das höchste Risiko, das eine Regel oder eine Freigabe „In dieser Sitzung nicht mehr fragen“ allein erlauben darf (ein vertrauenswürdiges Projekt nur NIEDRIG). Bei einem Dateipfad gilt eine solche Freigabe für genau diese eine Datei, dort, wohin der Pfad wirklich führt.",
-  "HIGH and CRITICAL requests are never approved automatically, by no setting and no rule. Rules can still deny at any level.": "Anfragen mit HOCH und KRITISCH werden nie automatisch erlaubt, durch keine Einstellung und keine Regel. Ablehnen können Regeln weiterhin auf jeder Stufe.",
+  "HIGH and CRITICAL requests are never approved automatically, by any setting or rule. Rules can still deny at any level.": "Anfragen mit HOCH und KRITISCH werden nie automatisch erlaubt, durch keine Einstellung und keine Regel. Ablehnen können Regeln weiterhin auf jeder Stufe.",
   "Try: {level}": "Ausprobieren: {level}",
   "Approved ✓": "Freigegeben ✓",
   "Released too early": "Zu früh losgelassen",

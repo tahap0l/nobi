@@ -2,6 +2,7 @@
 // when it is over. Its state is core/focus.ts's; this only shows it.
 
 import { BREAK_MINUTES, Focus, focusClock } from "../../core/focus";
+import { State } from "../../core/state";
 import { t } from "../../i18n/island";
 import { h } from "../dom";
 import { LINE_ICONS, mediaIcon, put, ring, step, type Card, type MediaIcon } from "./shared";
@@ -81,7 +82,7 @@ export function buildFocus(): Card {
       title.title = title.textContent ?? "";
       put(status, ended ? what : running
         ? [t("w.focus.until", { time: clock(Focus.until) }), Focus.hushes ? t("w.focus.hushed") : ""].filter(Boolean).join(" · ")
-        : paused ? t("w.focus.paused") : t("w.focus.hint"));
+        : paused ? t("w.focus.paused") : t(State.settings.focusHush === false ? "w.focus.hintLoud" : "w.focus.hint"));
       put(length, t("time.min", { n: Focus.minutes() }));
       put(pause, t(running ? "w.focus.pauseShort" : "w.focus.resumeShort"));
       for (const node of [minus, length, plus, start]) node.hidden = !idle;
