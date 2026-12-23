@@ -666,12 +666,12 @@ pub fn spawn_detached(cmd: &mut Command) -> std::io::Result<u32> {
 /// The system's own page on which programs may use the microphone. Linux has none.
 pub fn microphone_settings() -> bool {
     #[cfg(windows)]
-    let (program, page) = ("explorer", "ms-settings:privacy-microphone");
+    return Command::new("explorer.exe").arg("ms-settings:privacy-microphone").spawn().is_ok();
     #[cfg(target_os = "macos")]
-    let (program, page) =
-        ("/usr/bin/open", "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone");
-    #[cfg(not(target_os = "linux"))]
-    return spawn_detached(command(program).arg(page)).is_ok();
+    return spawn_detached(
+        Command::new("/usr/bin/open").arg("x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone"),
+    )
+    .is_ok();
     #[cfg(target_os = "linux")]
     false
 }
