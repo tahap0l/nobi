@@ -773,7 +773,9 @@ export class Island {
   /** Something goes on, waits, or came of a turn: the pill has a reason to be there. */
   private get worthShowing(): boolean {
     const now = Date.now();
-    if (State.approvals.length || State.hearing || State.tick || (State.flash && State.flash.until > now) || State.music) return true;
+    // Music keeps it out, but doesn't fetch it: it may play all day.
+    const music = State.music && State.mode !== "hidden";
+    if (State.approvals.length || State.hearing || State.tick || (State.flash && State.flash.until > now) || music) return true;
     if (!State.isQuiet && Agenda.waiting().length) return true;
     return State.sessions.some((s) => s.fresh || (s.state !== "idle" && s.state !== "finished" && s.state !== "error" && !isStale(s, now)));
   }

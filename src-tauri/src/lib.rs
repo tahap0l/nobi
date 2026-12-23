@@ -2110,8 +2110,9 @@ pub fn run() {
             widgets::weather_find,
             widgets::weather_source,
             widgets::stats::island_stats,
-            widgets::island_media,
-            widgets::island_media_control,
+            widgets::media::island_media,
+            widgets::media::island_media_control,
+            widgets::media::lull::island_media_stop,
             agent_hooks_preview,
             agent_hooks_apply,
             prompts::rewrite_prompt,
@@ -2297,6 +2298,7 @@ pub fn run() {
             std::thread::spawn(move || {
                 hooks::ensure_hook_exe(&relay);
                 listen::tidy();
+                widgets::media::hush::mend_at_start();
             });
             inputguard::start(&handle);
             pipe::start(handle.clone());
@@ -2519,6 +2521,7 @@ mod tests {
             | "assistant_apps"
             | "assistant_dictate"
             | "set_assistant_target"
+            | "island_media_stop"
             | "update_put_away" => ISLAND,
             "open_settings_window"
             | "island_media"

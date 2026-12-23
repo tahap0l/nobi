@@ -11,6 +11,7 @@ import "../tones.css";
 import "../ui/plan.css";
 import "../ui/weather-icon.css";
 import "./talk.css";
+import "./song.css";
 import { Agenda, dayKey } from "../core/agenda";
 import { pointerIsBeside } from "../core/beside";
 import { Bridge, IS_TAURI, onEvent, type Answerer, type MindNews } from "../core/bridge";
@@ -32,6 +33,7 @@ import { givenPlace, type Enclosed } from "./given";
 import { ICONS } from "./icons";
 import { plusButton } from "./plus";
 import { notesDue, sayingOf, type Hands } from "./says";
+import { listen as hearPlayers } from "./song";
 import { refresh, welcome } from "./welcome";
 import { chooser, NAMES, signIn } from "./who";
 
@@ -565,6 +567,7 @@ async function main(): Promise<void> {
   Agenda.load();
   Timers.load();
   for (const news of [State, Agenda, Timers]) news.subscribe(refresh);
+  hearPlayers(refresh);
   await onEvent<Settings>("settings-changed", (s) => {
     settle(s);
     void setLang(resolveLang(s.language));
@@ -577,7 +580,10 @@ async function main(): Promise<void> {
   await onEvent("chatgpt-changed", () => void settled());
   await Bridge.talkReady();
   if (!IS_TAURI) {
-    if (import.meta.env.DEV) (await import("../demo-controls")).pretendControls(asks);
+    if (import.meta.env.DEV) {
+      (await import("../demo-controls")).pretendControls(asks);
+      (await import("../demo-media")).fakePlayers(Bridge, asks.get("media") ?? (asks.has("full") ? "1" : "none"));
+    }
     demo(asks);
   }
 }
@@ -586,14 +592,13 @@ async function main(): Promise<void> {
 
 /**
  * `?side=&tail=&text=<typed>&do=<said and done>&say=<timer|note>&about=<its JSON>`: how it looks, without the app.
- * `&full` a full day (weather, a timer, music), `&first=<1|all>` nobody was asked before, `&fails=<help>` no answer.
+ * `&full` a full day (weather, a timer, music: `&media=`, demo-media.ts), `&first=<1|all>` nobody was asked before, `&fails=<help>` no answer.
  */
 function demo(asks: URLSearchParams): void {
   if (asks.has("full")) {
     State.settings.islandWeatherCity = "istanbul";
     State.settings.islandMedia = true;
     Bridge.islandWeather = async () => ({ temperature: 7.4, code: 61, feelsLike: 4.8, isDay: false, wind: 21, high: 9.1, low: 5.2, hours: [], ahead: [], tomorrow: null });
-    Bridge.islandMedia = async () => ({ title: "Uzun İnce Bir Yol", artist: "Demo", source: "Spotify", playing: true, artwork: null, canPrevious: true, canToggle: true, canNext: true, positionMs: 1000, durationMs: 200_000, canSeek: true });
     void Timers.set("çay", 4 * 60_000 - 21_000);
   }
   State.settings.tone = (asks.get("tone") as Settings["tone"]) ?? State.settings.tone;
