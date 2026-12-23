@@ -831,7 +831,8 @@ which ones are there.
 - **Media** shows what plays, with the player's own buttons: shuffle and repeat for a song, ten seconds back
   and forth and the speed for a film or a lecture. With several players open, their icons stand side by side:
   a press gives one the card, a second brings its window to the front. The moon stops the music after this
-  song or in 15, 30 or 60 minutes.
+  song or in 15, 30 or 60 minutes. On Windows and Linux the wheel over the cover makes the program that plays
+  louder or quieter, and nothing else.
 - **A video while you work.** Paste a link of YouTube's, Vimeo's or Twitch's on the Media card or into the
   mascot's bubble. The site's own player opens in a small window above the others: hold it by its strip to
   move it, pull at its edges to make it larger. The button with the arrow goes on in your browser, at the same

@@ -918,7 +918,9 @@ chmod +x Nobi-x.y.z-linux-amd64.AppImage
   ister. tmux'ta, WezTerm'de ve kitty'de (uzaktan kumandası açıksa) önce oturumun kendi bölmesini açar.
 - **Medya kartı** MPRIS destekleyen her oynatıcıyla çalışır: Spotify, VLC, Firefox, Chromium, MPRIS eklentili
   mpv. Yalnızca zaten çalışan bir oynatıcıyla konuşur; hiçbirini kendisi başlatmaz. Oynatıcının gösterip de
-  yapmadığı bir düğme, sen o oynatıcıyı yeniden açana kadar kaybolur.
+  yapmadığı bir düğme, sen o oynatıcıyı yeniden açana kadar kaybolur. Bir oynatıcının sesini açıp kısmak için,
+  kapağının üstündeki tekerlekle ya da Nobi seni dinlerken kendiliğinden, `pactl` gerekir (`pulseaudio-utils`
+  paketi).
 - **Video izlemek** için WebKitGTK ile gelmeyen iki paket gerekir: `gstreamer1.0-libav` ve
   `gstreamer1.0-plugins-bad` (Debian, Ubuntu; `.deb` ikisini de önerir), `gstreamer1-plugin-libav` ve
   `gstreamer1-plugins-bad-free` (Fedora), `gst-libav` ve `gst-plugins-bad` (Arch) ya da

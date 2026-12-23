@@ -840,7 +840,8 @@ Kartlar** söyler.
 - **Medya** ne çaldığını oynatıcının kendi düğmeleriyle gösterir: şarkıda karıştırma ve tekrar; filmde, derste
   on saniye geri, on saniye ileri ve hız. Birden çok oynatıcı açıksa simgeleri yan yana durur: birine basınca
   kart onun olur, bir daha basınca penceresi öne gelir. Ay düğmesi müziği bu şarkı bitince ya da 15, 30, 60
-  dakika sonra durdurur.
+  dakika sonra durdurur. Windows'ta ve Linux'ta kapağın üstünde tekerleği çevirmek yalnızca çalan programın
+  sesini açar, kısar.
 - **Çalışırken bir video.** Bir YouTube, Vimeo ya da Twitch bağlantısını Medya kartına ya da maskotun balonuna
   yapıştır. Sitenin kendi oynatıcısı ötekilerin üstünde duran küçük bir pencerede açılır: üstteki şeridinden
   tutup taşı, kenarından çekip büyüt. Oklu düğme aynı saniyeden tarayıcında sürdürür; burada oynamayan bir

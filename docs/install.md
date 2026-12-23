@@ -911,7 +911,9 @@ chmod +x Nobi-x.y.z-linux-amd64.AppImage
   there first.
 - **The media card** works with every MPRIS player: Spotify, VLC, Firefox, Chromium, mpv with its MPRIS
   plugin. It only talks to a player that is already running; it never starts one. A button that a player
-  offers and doesn't obey goes away until you start that player again.
+  offers and doesn't obey goes away until you start that player again. To make a player louder or quieter,
+  with the wheel over its cover or by itself while Nobi listens to you, it takes `pactl` (package
+  `pulseaudio-utils`).
 - **Watching a video** needs two packages that WebKitGTK doesn't bring along: `gstreamer1.0-libav` and
   `gstreamer1.0-plugins-bad` (Debian, Ubuntu; the `.deb` recommends both), `gstreamer1-plugin-libav` and
   `gstreamer1-plugins-bad-free` (Fedora), `gst-libav` and `gst-plugins-bad` (Arch), or
