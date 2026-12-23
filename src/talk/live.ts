@@ -7,7 +7,7 @@
 
 import { Bridge } from "../core/bridge";
 import { voiceOf } from "../core/character";
-import { Ending, GOODBYE, Loudness, endOf, hear, isFault, lastWish, outcome, prompt, put, turnsOf, type Line as Said, type LiveNews, type Way } from "../core/live";
+import { Ending, GOODBYE, Loudness, endOf, hear, isFault, lastWish, outcome, prompt, put, signsIn, turnsOf, type Line as Said, type LiveNews, type Way } from "../core/live";
 import type { Turn } from "../core/mind";
 import { State } from "../core/state";
 import { spanName } from "../core/when-said";
@@ -17,6 +17,7 @@ import { h, icon } from "../ui/dom";
 import { ICONS } from "./icons";
 import type { Doer, Place } from "./live-does";
 import { connect, type Line } from "./live-line";
+import { signInView } from "./live-signin";
 import { WaveView } from "./live-wave";
 
 /** What the bubble has for a talk. */
@@ -27,6 +28,8 @@ export interface Host {
   draw(what: () => void): void;
   /** A talk begins, or it is over. */
   talks(on: boolean): void;
+  /** The user is there to talk: the bubble is open, and not only to say something. */
+  there(): boolean;
   /** What was asked and answered in the bubble before. */
   before(): Turn[];
   /** What was asked and answered in this talk, once it is over. */
@@ -117,7 +120,7 @@ export function talking(host: Host, open: typeof connect = connect): Talking {
     private lines: Said[] = [];
     private readonly drawn = new Map<Said, HTMLElement>();
     private box: HTMLElement | null = null;
-    private ending = new Ending(now());
+    private ending = this.quiet();
     private heardUser = 0;
     /** What the user has said that was seen to already. */
     private readonly taken = new Map<Said, number>();
@@ -130,6 +133,11 @@ export function talking(host: Host, open: typeof connect = connect): Talking {
       show: (el, picture) => host.draw(() => this.place().append(picture ? h("div", { class: "live-did" }, h("span", { class: "art" }, icon(picture, 16)), el) : el)),
       mute: () => void (this.state === "on" && this.mute()),
     });
+
+    /** From here on it is listened for the end. */
+    private quiet(): Ending {
+      return new Ending(now(), State.settings.talkSilence * 1000);
+    }
 
     private levels = () => this.line?.levels() ?? { user: 0, mascot: 0 };
 
@@ -155,8 +163,8 @@ export function talking(host: Host, open: typeof connect = connect): Talking {
         this.line = line;
         const offer = await line.offer();
         if (this.over) return;
-        const theme = State.settings.mascotTheme;
-        const answer = await Bridge.liveCall(this.id, offer, prompt(theme, getLang(), new Date(), host.before()), voiceOf(theme, getLang()));
+        const { mascotTheme: theme, talkVoice } = State.settings;
+        const answer = await Bridge.liveCall(this.id, offer, prompt(theme, getLang(), new Date(), host.before()), talkVoice || voiceOf(theme, getLang()));
         if (!this.over) await line.answer(answer);
       } catch (err) {
         this.end(wordOf(err));
@@ -172,7 +180,7 @@ export function talking(host: Host, open: typeof connect = connect): Talking {
       if (this.over || this.state !== "opens") return;
       this.state = "on";
       this.began = now();
-      this.ending = new Ending(this.began);
+      this.ending = this.quiet();
       this.tick = window.setInterval(() => this.looks(), TICK_MS);
       this.stands();
       this.looks();
@@ -299,17 +307,27 @@ export function talking(host: Host, open: typeof connect = connect): Talking {
       const end = endOf(why, this.way);
       const lasted = this.began ? now() - this.began : 0;
       const note = (text: string) => this.place().append(h("div", { class: "note", text }));
-      if (end && isFault(end)) {
+      if (end && signsIn(end)) {
+        const box = this.place();
+        box.append(signInView(end, {
+          draw: host.draw,
+          gone(signed) {
+            // Nothing was said there.
+            host.draw(() => { if (!box.childElementCount) box.parentElement?.remove(); });
+            // Whoever has turned to something else meanwhile finds the wave when he comes back.
+            if (signed && host.there()) begin();
+          },
+        }));
+      } else if (end && isFault(end)) {
         const press = (text: string, act: () => void, main = false) => h("button", { type: "button", class: main ? "act main" : "act", text, onclick: act });
         const mic = end === "micDenied" || end === "micNone" || end === "micBusy";
-        // A key has its place where the user chooses who answers.
-        const page = end === "nobody" || end === "key" ? "yapayzeka" : end === "signedOut" || end === "signIn" ? "sesli" : null;
         const el = h("div", { class: "answers live-why" },
           h("div", { class: "answer failed", text: k(`k.live.why.${end}`) }),
           h("div", { class: "acts" },
             press(k("k.again"), () => { el.remove(); begin(); }, true),
             mic ? press(k("k.live.mic"), () => void Bridge.openLocation("microphone")) : null,
-            page ? press(k("k.settings"), () => void Bridge.openSettingsWindow(page)) : null),
+            // A key has its place where the user chooses who answers.
+            end === "key" ? press(k("k.settings"), () => void Bridge.openSettingsWindow("yapayzeka")) : null),
           h("code", { text: [this.way, why].filter(Boolean).join(" ") }));
         this.place().append(el);
       } else if (end) note(k(`k.live.why.${end}`));

@@ -54,6 +54,7 @@ fn pressed(app: &AppHandle, action: &'static str) {
         "mascot" => crate::presence::toggle(app),
         "assistant" => crate::talk::toggle(app),
         "look" => crate::look::now(app, crate::look::Door::Key),
+        "talk" => crate::live::press(app),
         "listen" => crate::listen::press(app),
         _ => {
             crate::revive::wanted(app, WINDOW_LABEL);
@@ -119,6 +120,7 @@ fn register(app: &AppHandle, s: &Settings) -> Vec<HotkeyStatus> {
         ("dnd", &hotkeys.dnd),
         ("assistant", &hotkeys.assistant),
         ("look", &hotkeys.look),
+        ("talk", &hotkeys.talk),
         ("stop", &hotkeys.stop),
         ("mascot", &hotkeys.mascot),
         ("listen", if s.listen { &hotkeys.listen } else { &off }),

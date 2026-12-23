@@ -13,12 +13,14 @@ import { tickLine } from "../core/edit-ticker";
 import { Events } from "../core/events";
 import { handsOn } from "../core/hands";
 import { queueSummary } from "../core/queue-summary";
+import { Shelf } from "../core/shelf";
 import { State, handBackTo, type FlashTone, type Session } from "../core/state";
 import { placed, t } from "../i18n/island";
 import { PILL_MAX, PILL_MIN } from "../island/layout";
 import { awakeSays, CONTROL_ICONS } from "./cards/controls";
 import { joinName } from "./cards/day-event";
 import { BELL } from "./cards/day-line";
+import { LINE_ICONS } from "./cards/shared";
 import { calmLine } from "./dock";
 import { h, icon } from "./dom";
 import { limitChip } from "./limit-text";
@@ -154,6 +156,9 @@ export function buildPill({ open, refit, stop, stay }: PillActions): Pill {
   const cup = h("span", { class: "compact-awake", hidden: true }, icon(CONTROL_ICONS.cup, 12));
   // A reminder nobody has answered in an hour: it stands first on the day card.
   const bell = h("span", { class: "compact-bell", hidden: true }, icon(BELL, 12));
+  // So many files lie on the shelf.
+  const things = h("span");
+  const shelf = h("span", { class: "compact-shelf", hidden: true, onpointerdown: () => { Shelf.open = true; } }, icon(LINE_ICONS.shelf, 13), things);
   const row = h("span", { class: "compact-minis" });
   const more = h("span", { class: "compact-more", hidden: true });
   // A plan window close to its cap (limits.ts PILL_FROM): seen without opening.
@@ -177,7 +182,7 @@ export function buildPill({ open, refit, stop, stay }: PillActions): Pill {
   });
   // Somebody talks with the mascot: said beside whatever else there is.
   const talk = pillSign();
-  const el = h("div", { id: "compact", role: "button", tabindex: "-1", "aria-expanded": "false" }, risk, talk.el, box, stopBtn, joinBtn, delta, limit, quiet, cup, bell, row, more);
+  const el = h("div", { id: "compact", role: "button", tabindex: "-1", "aria-expanded": "false" }, risk, talk.el, box, stopBtn, joinBtn, delta, limit, quiet, cup, bell, shelf, row, more);
   // The mouse opens it on the press (island.ts); whatever comes without one, a screen reader's say, comes here.
   el.addEventListener("click", (e) => {
     if ((e as MouseEvent).detail === 0) open();
@@ -231,6 +236,10 @@ export function buildPill({ open, refit, stop, stay }: PillActions): Pill {
       const [left] = Agenda.calling(new Date(now)).length ? [] : Agenda.waiting(new Date(now));
       bell.hidden = !left;
       if (left) bell.title = `${left.text} · ${sinceName(left, new Date(now))}`;
+      const { length } = Shelf.tiles();
+      shelf.hidden = !length;
+      put(things, String(length));
+      shelf.title = t("shelf.many", { n: length });
       const chip = limitChip(State.plans, now);
       limit.hidden = !chip;
       if (chip) {
