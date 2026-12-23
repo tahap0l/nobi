@@ -12,7 +12,7 @@
   "modules": {"level": "medium", "en": "Deletes what the next build makes again", "tr": "Sonraki derlemenin yeniden ürettiğini siliyor"},
   "port": {"level": "low", "en": "", "tr": ""},
   "down": {"level": "low", "en": "", "tr": ""},
-  "local": {"level": "low", "en": "Goes to the internet", "tr": "İnternete bağlanıyor"},
+  "local": {"level": "low", "en": "", "tr": ""},
   "word": {"level": "low", "en": "", "tr": ""},
   "tool": {"level": "high", "en": "Runs with administrator rights", "tr": "Yönetici yetkisiyle çalıştırıyor"},
   "start": {"level": "low", "en": "", "tr": ""}
