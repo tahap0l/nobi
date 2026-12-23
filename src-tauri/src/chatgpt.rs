@@ -10,9 +10,9 @@
 //! and the names this computer and this sign-in go by at OpenAI, so that signing in again is the same app in
 //! the user's list there and not another one.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine as _;
@@ -25,8 +25,10 @@ use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::{mpsc, Notify};
 
 use crate::i18n::{pick, say};
-use crate::mind::Question;
-use crate::{log, settings, sys};
+use crate::mind::heard::{self, unless_stopped, Ear, Ended, Said, SILENCE};
+use crate::mind::models::{self, Can, Model};
+use crate::mind::{self, responses, Question, Who};
+use crate::{log, presence, settings, sys};
 
 const ISSUER: &str = "https://auth.openai.com";
 const API: &str = "https://api.openai.com/v1";
@@ -41,8 +43,6 @@ const NEW_HERE: &str = "dynamic_agent_client";
 const BACK: &str = "/auth/callback";
 /// How long the user may take in the browser.
 const SIGNING_IN: Duration = Duration::from_secs(10 * 60);
-/// Nothing heard for so long: there is nobody any more.
-const SILENCE: Duration = Duration::from_secs(120);
 /// An access that ends within a minute is renewed before it is used.
 const MARGIN: u64 = 60;
 
@@ -92,6 +92,8 @@ pub enum Trouble {
     Busy,
     /// The answer ended before its end.
     Cut,
+    /// It won't answer that; its own words for it, if it has any.
+    Refused(String),
     /// What OpenAI calls it.
     Other(String),
 }
@@ -137,6 +139,8 @@ impl Trouble {
                 pick("The connection broke off in the middle of the answer.", "Yanıtın ortasında bağlantı koptu.")
                     .into()
             }
+            Trouble::Refused(words) if !words.is_empty() => words.clone(),
+            Trouble::Refused(_) => pick("ChatGPT won't answer that.", "ChatGPT buna yanıt vermiyor.").into(),
             Trouble::Other(code) => {
                 say!("ChatGPT couldn't answer ({code}).", "ChatGPT yanıt veremedi ({code}).", code = code)
             }
@@ -690,40 +694,29 @@ async fn finish(
     }
     *OPEN.lock().await = Some(Open { renew, until: until(&got), token: got.access_token });
     remember(&known);
-    MODELS.lock().unwrap_or_else(PoisonError::into_inner).take();
+    models::forget(Who::ChatGpt.name());
     Ok(())
 }
 
 // ── The models ───────────────────────────────────────────────────────────────
-
-#[derive(Clone, Debug, PartialEq, Serialize)]
-pub struct Model {
-    slug: String,
-    name: String,
-    /// How hard it can be told to think.
-    #[serde(skip)]
-    efforts: Vec<String>,
-}
-
-static MODELS: Mutex<Option<(Instant, Vec<Model>)>> = Mutex::new(None);
 
 /// Those a user may choose from, in OpenAI's order.
 fn models_in(said: &Value) -> Vec<Model> {
     let short = |v: &Value| v.as_str().map(str::trim).filter(|s| !s.is_empty() && s.len() <= 120).map(str::to_string);
     let all = said["models"].as_array().into_iter().flatten().filter(|m| m["visibility"] == "list");
     all.filter_map(|m| {
-        let slug = short(&m["slug"])?;
+        let id = short(&m["slug"])?;
         let efforts = m["supported_reasoning_levels"].as_array().into_iter().flatten();
         let efforts = efforts.filter_map(|level| short(&level["effort"]).or_else(|| short(level))).collect();
-        Some(Model { name: short(&m["display_name"]).unwrap_or_else(|| slug.clone()), slug, efforts })
+        let name = short(&m["display_name"]).unwrap_or_else(|| id.clone());
+        Some(Model { can: Can { efforts: Some(efforts), ..Can::default() }, ..Model::new(&id, &name) })
     })
     .collect()
 }
 
-async fn models(app: &AppHandle) -> Result<Vec<Model>, Trouble> {
-    let fresh = |at: &Instant| at.elapsed() < Duration::from_secs(3600);
-    if let Some((_, all)) = MODELS.lock().unwrap_or_else(PoisonError::into_inner).as_ref().filter(|(at, _)| fresh(at)) {
-        return Ok(all.clone());
+pub async fn models(app: &AppHandle) -> Result<Vec<Model>, Trouble> {
+    if let Some(all) = models::known(Who::ChatGpt.name()) {
+        return Ok(all);
     }
     let token = access(app).await?;
     let ask = client()?.get(format!("{}/models", api())).bearer_auth(token).timeout(Duration::from_secs(20));
@@ -731,95 +724,27 @@ async fn models(app: &AppHandle) -> Result<Vec<Model>, Trouble> {
     if all.is_empty() {
         return Err(Trouble::Other("no_models".into()));
     }
-    *MODELS.lock().unwrap_or_else(PoisonError::into_inner) = Some((Instant::now(), all.clone()));
+    models::remember(Who::ChatGpt.name(), &all);
     Ok(all)
-}
-
-/// How hard to think, in the words the model knows; nothing when it knows none of them.
-fn effort(model: &Model, thought: &str) -> Option<String> {
-    let wanted: &[&str] = match thought {
-        "quick" => &["low", "minimal", "none"],
-        "thorough" => &["high", "medium"],
-        _ => &["medium", "low"],
-    };
-    wanted.iter().find(|e| model.efforts.iter().any(|known| known == *e)).map(|e| e.to_string())
 }
 
 // ── Asking ───────────────────────────────────────────────────────────────────
 
-/// The events of an answer that comes bit by bit: a line of JSON each.
-#[derive(Default)]
-struct Events(Vec<u8>);
-
-impl Events {
-    fn more(&mut self, bytes: &[u8]) -> Vec<Value> {
-        self.0.extend_from_slice(bytes);
-        let Some(end) = self.0.iter().rposition(|b| *b == b'\n') else { return Vec::new() };
-        let whole: Vec<u8> = self.0.drain(..=end).collect();
-        let lines = whole.split(|b| *b == b'\n').filter_map(|line| line.strip_prefix(b"data:"));
-        lines.filter_map(|data| serde_json::from_slice(data).ok()).collect()
-    }
-}
-
-#[derive(Debug, PartialEq)]
-enum Heard {
-    Nothing,
-    Part(String),
-    Searches,
-    Whole,
-    Cut,
-    Failed(String),
-}
-
-fn heard(event: &Value) -> Heard {
-    match event["type"].as_str().unwrap_or_default() {
-        "response.output_text.delta" => Heard::Part(event["delta"].as_str().unwrap_or_default().into()),
-        "response.output_item.added" if event["item"]["type"] == "web_search_call" => Heard::Searches,
-        "response.completed" => Heard::Whole,
-        "response.incomplete" => Heard::Cut,
-        "response.failed" | "error" => Heard::Failed(code_in(event).into()),
-        _ => Heard::Nothing,
-    }
-}
-
-fn body(model: &Model, thought: &str, who_you_are: &str, question: &Question) -> Value {
-    let mut content = Vec::new();
-    if let Some(p) = question.picture {
-        content.push(json!({"type": "input_image", "image_url": format!("data:{};base64,{}", p.mime, p.base64)}));
-    }
-    content.push(json!({"type": "input_text", "text": question.text}));
-    let mut body = json!({
-        "model": model.slug,
-        "instructions": who_you_are,
-        "input": [{"role": "user", "content": content}],
-        // OpenAI keeps neither question nor answer for this app.
-        "store": false,
-        "stream": true,
-    });
-    if let Some(effort) = effort(model, thought) {
-        body["reasoning"] = json!({"effort": effort});
-    }
-    if question.web {
-        body["tools"] = json!([{"type": "web_search"}]);
-    }
-    body
-}
-
-/// The answer, told as it comes. `most`: no more of it than so many bytes.
+/// The answer, told as it comes.
 pub async fn answer(
     app: &AppHandle,
-    who_you_are: &str,
+    what_you_are: &str,
     question: Question<'_>,
     stopped: &AtomicBool,
-    most: usize,
-    mut told: impl FnMut(&str, &'static str),
-) -> Result<String, Trouble> {
+    told: impl FnMut(&str, &'static str),
+) -> Result<Said, Trouble> {
     let s = crate::current(app);
     let all = models(app).await?;
-    let model = all.iter().find(|m| m.slug == s.chatgpt_model).unwrap_or(&all[0]);
-    let mut body = body(model, &s.mind_thought, who_you_are, &question);
+    let model = all.iter().find(|m| m.id == mind::model(&s, Who::ChatGpt)).unwrap_or(&all[0]);
+    let effort = models::effort(model.can.efforts.as_deref(), &s.mind_thought);
+    let mut body = responses::body(&model.id, effort, what_you_are, &question, json!({"type": "web_search"}));
     let mut again = 2;
-    let mut answer = loop {
+    let answer = loop {
         let token = access(app).await?;
         let ask = client()?.post(format!("{}/responses", api())).bearer_auth(token).json(&body);
         let sent = tokio::time::timeout(SILENCE, unless_stopped(stopped, ask.send())).await;
@@ -846,47 +771,18 @@ pub async fn answer(
             other => return Err(other),
         }
     };
-    let (mut events, mut text) = (Events::default(), String::new());
-    loop {
-        let more = tokio::time::timeout(SILENCE, unless_stopped(stopped, answer.chunk())).await;
-        let more = more.map_err(|_| Trouble::Cut)?.ok_or(Trouble::Stopped)?.map_err(|_| Trouble::Cut)?;
-        let Some(bytes) = more else { return Err(Trouble::Cut) };
-        for event in events.more(&bytes) {
-            match heard(&event) {
-                Heard::Nothing => {}
-                Heard::Part(part) => {
-                    if text.len() < most {
-                        text.push_str(&part);
-                        told(&text, "thinks");
-                    }
-                }
-                // What it said until now was only on the way there.
-                Heard::Searches => {
-                    text.clear();
-                    told("", "searches");
-                }
-                Heard::Whole => return Ok(text.trim().to_string()),
-                Heard::Cut => return Err(Trouble::Cut),
-                Heard::Failed(code) => {
-                    log::line(format!("chatgpt: the answer failed: {code}"));
-                    return Err(trouble(0, &code));
-                }
-            }
+    let ear = Ear { means: responses::means, patience: SILENCE, loosely: false };
+    heard::read(answer, ear, stopped, mind::MOST_SAID, told).await.map_err(|ended| match ended {
+        Ended::Stopped => Trouble::Stopped,
+        Ended::Cut => Trouble::Cut,
+        Ended::Empty => Trouble::Other("no_text".into()),
+        Ended::Refused(words) => Trouble::Refused(words),
+        Ended::Failed(event) => {
+            let code = code_in(&event);
+            log::line(format!("chatgpt: the answer failed: {code}"));
+            trouble(0, code)
         }
-    }
-}
-
-/// Waits for `it`; nothing once the user has stopped the question.
-async fn unless_stopped<T>(stopped: &AtomicBool, it: impl std::future::Future<Output = T>) -> Option<T> {
-    tokio::pin!(it);
-    loop {
-        if stopped.load(Ordering::SeqCst) {
-            return None;
-        }
-        if let Ok(done) = tokio::time::timeout(Duration::from_millis(150), &mut it).await {
-            return Some(done);
-        }
-    }
+    })
 }
 
 // ── What the pages ask for ───────────────────────────────────────────────────
@@ -910,7 +806,8 @@ pub fn chatgpt_account() -> Account {
     account()
 }
 
-/// Ends when the user is back from the browser, or doesn't come. The error is in the user's words.
+/// Ends when the user is back from the browser, or doesn't come. Signed in, it is ChatGPT who answers from now on.
+/// The error is in the user's words.
 #[tauri::command]
 pub async fn chatgpt_sign_in(app: AppHandle, another: bool) -> Result<Account, String> {
     let off = Arc::new(Notify::new());
@@ -930,7 +827,10 @@ pub async fn chatgpt_sign_in(app: AppHandle, another: bool) -> Result<Account, S
     }
     changed(&app);
     match done {
-        Ok(()) => Ok(account()),
+        Ok(()) => {
+            presence::keep(&app, |s| mind::choose(s, Who::ChatGpt));
+            Ok(account())
+        }
         Err(trouble) => {
             log::line(format!("chatgpt: not signed in: {trouble:?}"));
             Err(trouble.words())
@@ -957,6 +857,7 @@ pub async fn chatgpt_sign_out(app: AppHandle) -> Account {
     let mut known = known();
     known.on = false;
     remember(&known);
+    presence::keep(&app, |s| mind::leave(s, Who::ChatGpt));
     changed(&app);
     if let (Some(renew), Ok(client)) = (renew, client()) {
         if let Ok(doors) = doors(&client).await {
@@ -968,11 +869,6 @@ pub async fn chatgpt_sign_out(app: AppHandle) -> Account {
         }
     }
     account()
-}
-
-#[tauri::command]
-pub async fn chatgpt_models(app: AppHandle) -> Result<Vec<Model>, String> {
-    models(&app).await.map_err(|trouble| trouble.words())
 }
 
 /// Opens the page where the user sees and sets what Nobi may use.
@@ -1076,29 +972,6 @@ mod tests {
     }
 
     #[test]
-    fn an_answer_is_put_together_from_its_events() {
-        let mut events = Events::default();
-        assert!(events.more(b"event: response.created\ndata: {\"type\":\"resp").is_empty(), "half a line waits");
-        let all = events.more(
-            "onse.created\"}\n\ndata: {\"type\":\"response.output_text.delta\",\"delta\":\"Gün\"}\r\n\r\ndata: [DONE]\n"
-                .as_bytes(),
-        );
-        assert_eq!(all.iter().map(heard).collect::<Vec<_>>(), [Heard::Nothing, Heard::Part("Gün".into())]);
-        let of = |v: Value| heard(&v);
-        assert_eq!(
-            of(json!({"type": "response.output_item.added", "item": {"type": "web_search_call"}})),
-            Heard::Searches
-        );
-        assert_eq!(of(json!({"type": "response.output_item.added", "item": {"type": "message"}})), Heard::Nothing);
-        assert_eq!(of(json!({"type": "response.completed"})), Heard::Whole);
-        assert_eq!(of(json!({"type": "response.incomplete"})), Heard::Cut);
-        let limit = "subscription_sharing_usage_limit_exceeded";
-        let failed = json!({"type": "response.failed", "response": {"error": {"code": limit, "message": "…"}}});
-        assert_eq!(heard(&failed), Heard::Failed(limit.into()));
-        assert_eq!(of(json!({"type": "error", "code": "server_error"})), Heard::Failed("server_error".into()));
-    }
-
-    #[test]
     fn what_went_wrong_is_told_by_openai_s_own_word() {
         assert_eq!(code_in(&json!({"error": "invalid_grant", "error_description": "x"})), "invalid_grant");
         assert_eq!(code_in(&json!({"error": {"code": "model_not_found"}})), "model_not_found");
@@ -1109,6 +982,9 @@ mod tests {
         // A sentence may repeat what was asked: it is neither shown nor logged.
         assert_eq!(code_in(&json!({"detail": "Your question “where do I live” is …"})), "");
         assert_eq!(code_in(&Value::Null), "");
+        let limit = "subscription_sharing_usage_limit_exceeded";
+        assert_eq!(code_in(&json!({"type": "response.failed", "response": {"error": {"code": limit}}})), limit);
+        assert_eq!(code_in(&json!({"type": "error", "code": "server_error"})), "server_error");
 
         assert_eq!(trouble(429, "subscription_sharing_usage_limit_exceeded"), Trouble::Limit);
         assert_eq!(trouble(403, "subscription_sharing_user_not_eligible"), Trouble::NoPlan);
@@ -1124,7 +1000,7 @@ mod tests {
     }
 
     #[test]
-    fn a_question_says_what_it_is_and_no_more() {
+    fn the_models_of_the_plan_come_in_openai_s_order_with_what_they_can() {
         let level = |e: &str| json!({"effort": e, "description": "…"});
         let list = json!({"models": [
             {"slug": "big", "display_name": "Big", "visibility": "list", "supported_reasoning_levels": [level("low"), level("medium"), level("high")]},
@@ -1134,26 +1010,13 @@ mod tests {
         ]});
         let all = models_in(&list);
         assert_eq!(
-            all.iter().map(|m| (m.slug.as_str(), m.name.as_str())).collect::<Vec<_>>(),
+            all.iter().map(|m| (m.id.as_str(), m.name.as_str())).collect::<Vec<_>>(),
             [("big", "Big"), ("plain", "plain")]
         );
         assert!(models_in(&json!({"data": []})).is_empty());
-
-        let question = Question { text: "Why is the sky blue?", picture: None, web: true };
-        let asked = body(&all[0], "quick", "You are…", &question);
-        assert_eq!(
-            asked,
-            json!({
-                "model": "big", "instructions": "You are…", "store": false, "stream": true,
-                "input": [{"role": "user", "content": [{"type": "input_text", "text": "Why is the sky blue?"}]}],
-                "reasoning": {"effort": "low"}, "tools": [{"type": "web_search"}],
-            })
-        );
-        // Beside something of the user's own there is no search; a model that knows no levels is told none.
-        let own = body(&all[1], "thorough", "", &Question { web: false, ..question });
-        assert!(own["tools"].is_null() && own["reasoning"].is_null());
-        assert_eq!(body(&all[0], "thorough", "", &question)["reasoning"]["effort"], "high");
-        assert_eq!(body(&all[0], "balanced", "", &question)["reasoning"]["effort"], "medium");
+        let effort = |of: &Model, thought| models::effort(of.can.efforts.as_deref(), thought);
+        assert_eq!(["quick", "balanced", "thorough"].map(|t| effort(&all[0], t)), ["low", "medium", "high"].map(Some));
+        assert_eq!(effort(&all[1], "thorough"), None, "a model that knows no levels is told none");
     }
 
     #[test]

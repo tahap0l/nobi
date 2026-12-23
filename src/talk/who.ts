@@ -1,24 +1,25 @@
-// Who answers, asked once, with the first question that nobody here can answer. Pressing a name is the yes:
-// Rust keeps it, and sends nothing before (mind.rs `agreed`).
+// Who answers, asked once, with the first question that nobody here can answer. Pressing a name is the yes, and the
+// choice: Rust keeps it, and sends nothing before (mind.rs `agreed`).
 
 import { Bridge, IS_TAURI, type Answerer, type Mind } from "../core/bridge";
 import { k } from "../i18n/talk";
 import { h } from "../ui/dom";
 import { button, say } from "./does";
 
-export const NAMES: Record<Mind, string> = { chatgpt: "ChatGPT", claude: "Claude Code", codex: "Codex", ollama: "Ollama", openai: "OpenAI" };
+/** Those one can choose from the first time. */
+const NAMES: Partial<Record<Mind, string>> = { claude: "Claude Code", codex: "Codex" };
 
 /** `ask`: somebody is chosen; `elsewhere`: the user wants to see to it in Settings. */
-export function chooser({ who, choice }: Answerer, ask: () => void, elsewhere: () => void): HTMLElement {
+export function chooser({ who, name, choice }: Answerer, ask: () => void, elsewhere: () => void): HTMLElement {
   const all = choice.length ? choice : [who];
   const view = h("div", { class: "answers" });
   const take = async (one: Mind) => {
     if (one === "chatgpt") return signIn(view, ask);
-    await Bridge.mindAgree(one);
+    await Bridge.mindChoose(one);
     ask();
   };
   view.append(say(k("k.who.title")), h("div", { class: "acts" },
-    ...all.map((one, i) => button(one === "chatgpt" ? k("k.gpt.continue") : NAMES[one], () => take(one), i === 0)),
+    ...all.map((one, i) => button(one === "chatgpt" ? k("k.gpt.continue") : NAMES[one] ?? name, () => take(one), i === 0)),
     button(k("k.who.key"), elsewhere)));
   return view;
 }

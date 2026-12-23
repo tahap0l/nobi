@@ -68,7 +68,7 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "genel.widgets.weather": "weather; city; hava; hava durumu; şehir",
   "genel.widgets.focus": "pomodoro; focus; timer; odak",
   "asst.mascot": "assistant; ask; chat; asistan; sor; sohbet",
-  "asst.mind": "claude; codex; ollama; chatgpt; ai; yapay zekâ; model",
+  "asst.mind": "claude; codex; ollama; chatgpt; openai; anthropic; gemini; openrouter; lm studio; groq; mistral; api key; api anahtarı; ai; yapay zekâ; model",
   "asst.search": "google; duckduckgo; search engine; arama motoru",
   "genel.stale": "session; oturum",
   "listen.on": "microphone; mic; voice; dictation; mikrofon; sesli; dikte",
@@ -81,8 +81,6 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "agents.antigravity": "antigravity",
   "agents.amp": "amp",
   "agents.opencode": "opencode",
-  "prompts.key": "api key; api anahtarı",
-  "prompts.provider": "openai; ollama; model",
   "guv.brakeTitle": "brake; auto mode; fren",
   "guv.brake.never": "bypass; yolo",
   "guv.ceilingTitle": "permission; auto approve; auto-approve; allow; izin; onay; otomatik onay; otomatik izin",
@@ -226,7 +224,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
     tab: "asistan",
     title: "gpt.title",
     desc: "gpt.desc",
-    rows: [{ label: "gpt.model", hint: "gpt.modelHint" }, { label: "gpt.usage", hint: "gpt.usageHint" }],
+    rows: [{ label: "gpt.usage", hint: "gpt.usageHint" }],
   },
   {
     tab: "asistan",
@@ -234,10 +232,9 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
     desc: "asst.mascotDesc",
     rows: [
       { label: "asst.click", hint: "asst.clickHint" },
-      { label: "asst.mind", hint: "asst.mindHint" },
+      { label: "asst.mind" },
       { label: "asst.thought", hint: "asst.thoughtHint" },
       { label: "asst.search", hint: "asst.searchHint" },
-      { label: "asst.models", hint: "asst.modelsHint" },
     ],
   },
   {
@@ -287,12 +284,11 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   // Prompt Studio
   {
     tab: "prompts",
-    title: "prompts.setupTitle",
-    rows: [{ label: "prompts.agent" }, { label: "prompts.provider" }, { label: "prompts.model" }, { label: "prompts.key" }],
+    title: "prompts.title",
+    rows: [{ label: "prompts.agent" }],
   },
   { tab: "prompts", title: "prompts.draft", desc: "prompts.draftHint" },
   { tab: "prompts", title: "prompts.result" },
-  { tab: "prompts", title: "prompts.privacyTitle" },
 
   // Safety
   { tab: "guvenlik", title: "guv.brakeTitle", desc: "guv.brakeDesc", rows: [{ label: "guv.brake.auto", hint: "guv.brake.autoHint" }, { label: "guv.brake.never", hint: "guv.brake.neverHint" }] },

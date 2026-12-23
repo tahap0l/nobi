@@ -69,6 +69,7 @@ commands.allow = [
   "island_recap_save",
   "assistant_open",
   "assistant_ask",
+  "mind_who",
   "assistant_apps",
   "assistant_dictate",
   "set_assistant_target",
@@ -86,7 +87,7 @@ commands.allow = [
 
 [[permission]]
 identifier = "settings-commands"
-description = "The settings window: preferences, hooks behind a reviewed diff, rules, what sessions may do unasked, history, Prompt Studio, and the model for voice commands."
+description = "The settings window: preferences, hooks behind a reviewed diff, rules, what sessions may do unasked, history, Prompt Studio, who answers and the keys for it, and the model for voice commands."
 commands.allow = [
   "boot",
   "save_settings",
@@ -158,12 +159,14 @@ commands.allow = [
   "chatgpt_sign_in",
   "chatgpt_cancel",
   "chatgpt_sign_out",
-  "chatgpt_models",
   "chatgpt_usage",
+  "mind_who",
+  "mind_choose",
+  "mind_models",
+  "key_save",
+  "key_forget",
+  "key_there",
   "rewrite_prompt",
-  "openai_api_key_status",
-  "set_openai_api_key",
-  "delete_openai_api_key",
   "phone_status",
   "phone_connect",
   "phone_cancel",
@@ -195,7 +198,7 @@ commands.allow = [
 
 [[permission]]
 identifier = "talk-commands"
-description = "The mascot's bubble: the user's own notes and timers, the weather, the player, opening a program or a page the user named, and one question at a time to the program that answers. It answers no agent's request and changes no setting, but keeps that the user has agreed to ask."
+description = "The mascot's bubble: the user's own notes and timers, the weather, the player, opening a program or a page the user named, and one question at a time to the program that answers. It answers no agent's request and changes no setting but one: who answers."
 commands.allow = [
   "boot",
   "talk_ready",
@@ -218,7 +221,7 @@ commands.allow = [
   "chatgpt_cancel",
   "chatgpt_usage",
   "mind_who",
-  "mind_agree",
+  "mind_choose",
   "mind_ask",
   "mind_stop",
   "open_app",

@@ -5,7 +5,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { defineMessages, type Lang } from "../i18n/core";
-import type { Settings, UserRule } from "./settings-model";
+import type { MINDS, Settings, UserRule } from "./settings-model";
 import { asRecap } from "./recap";
 import type { CustomSounds } from "./sound";
 import type { Sayable } from "./listen";
@@ -380,16 +380,45 @@ export interface IslandMedia {
 
 export type MediaAction = "previous" | "toggle" | "next" | "seek";
 
-/** Who can answer (mind.rs `Who`). */
-export type Mind = "chatgpt" | "claude" | "codex" | "ollama" | "openai";
+/** Who can answer when an AI is asked (mind.rs `Who`). */
+export type Mind = Exclude<(typeof MINDS)[number], "auto" | "off">;
 
 /** Who answers now (mind.rs `Answers`). */
 export interface Answerer {
   who: Mind;
-  /** The user has read where a question goes, and said yes. */
+  /** What the user calls it: a server of the user's own by where it is. */
+  name: string;
+  /** The user has said yes to it. */
   agreed: boolean;
-  /** Whom the user can choose from the first time; empty once chosen in Settings. */
+  /** Whom the user can choose from the first time; empty once one is chosen. */
   choice: Mind[];
+}
+
+/** The models one of them has for the user (mind/models.rs `Choice`). */
+export interface ModelChoice {
+  models: { id: string; name: string }[];
+  /** The one that answers as long as the user has chosen none; "": the user has to. */
+  first: string;
+}
+
+/** A page that an answer rests on (mind/heard.rs `Source`). */
+export interface Source {
+  title: string;
+  url: string;
+}
+
+/** Why there is no answer, in the user's words (mind.rs `Sorry`). */
+export interface Sorry {
+  text: string;
+  /** A button that helps: to sign in to ChatGPT, to see to its limits, or to choose who answers, with a key or a model. */
+  help: "" | "signin" | "usage" | "key";
+}
+
+/** What a rejected call says, whichever way it says it; `text` is "" when it has no words for the user. */
+export function sorryOf(err: unknown): Sorry {
+  if (err && typeof err === "object" && "text" in err && "help" in err) return err as Sorry;
+  const text = err instanceof Error ? err.message : String(err ?? "");
+  return { text: text.replace(/^Error:\s*/, "").trim(), help: "" };
 }
 
 /** The user's ChatGPT account (chatgpt.rs `Account`). */
@@ -407,8 +436,9 @@ export interface MindNews {
   /** The answer so far; why there is none when it failed. */
   text: string;
   state: "thinks" | "searches" | "done" | "failed" | "stopped";
-  /** What helps when it failed: to sign in to ChatGPT, or to see to its limits. */
-  help: "" | "signin" | "usage";
+  help: Sorry["help"];
+  /** The pages it rests on, once it is done. */
+  sources: Source[];
 }
 
 /** A place on the map, with what tells it from another of the same name (widgets.rs `Found`). */
@@ -606,13 +636,21 @@ export const Bridge = {
   talkClose: () => call<void>("talk_close"),
   /** It only said something, and the user wants to answer: now it needs the keyboard. */
   talkType: () => call<void>("talk_type"),
-  /** Who answers what the mascot can't tell by itself, and whether the user has agreed to that; null: nobody. */
+  /** Who answers when an AI is asked, and whether the user has said yes to that; null: nobody. */
   mindWho: () => call<Answerer>("mind_who"),
-  /** The user has read where a question goes, and wants it asked. */
-  mindAgree: (who: Mind) => call<void>("mind_agree", { who }),
+  /** The user has pressed one of them: it answers from now on. */
+  mindChoose: (who: Mind) => call<void>("mind_choose", { who }),
+  /** The models it has for the user. Rejects with a `Sorry`. */
+  mindModels: (who: Mind) => callOrThrow<ModelChoice>("mind_models", { who }),
   /** Asks. The answer comes as `mind` events with this id (`MindNews`). `web`: it may look things up; never beside the user's own text. */
   mindAsk: (id: string, text: string, web: boolean) => call<void>("mind_ask", { id, text, web }),
   mindStop: (id: string) => call<void>("mind_stop", { id }),
+  // Keys of the user's own (mind/keys.rs). A key goes in here once and never comes back; each rejects with a `Sorry`.
+  /** Keeps a key once its maker has taken it, and lets that maker answer. `address`: where the user's own server is ("own"). */
+  keySave: (who: Mind, key: string, address: string) => callOrThrow<ModelChoice>("key_save", { who, key, address }),
+  keyForget: (who: Mind) => callOrThrow<void>("key_forget", { who }),
+  /** Asked only for the one the user is looking at: the system may ask the user for it. */
+  keyThere: (who: Mind) => callOrThrow<boolean>("key_there", { who }),
   /** Starts the program the user means; its own name, or null when there is none like it. */
   openApp: (name: string) => call<string>("open_app", { name }),
   openSite: (url: string) => call<boolean>("open_site", { url }),
@@ -630,8 +668,6 @@ export const Bridge = {
   chatgptSignIn: (another: boolean) => callOrThrow<ChatGptAccount>("chatgpt_sign_in", { another }),
   chatgptCancel: () => call<void>("chatgpt_cancel"),
   chatgptSignOut: () => call<ChatGptAccount>("chatgpt_sign_out"),
-  /** Those the account may choose from, in OpenAI's order. */
-  chatgptModels: () => callOrThrow<{ slug: string; name: string }[]>("chatgpt_models"),
   /** OpenAI's page for what Nobi has used of the plan, and how much it may. */
   chatgptUsage: () => call<boolean>("chatgpt_usage"),
   // ── Assistant ─────────────────────────────────────────────────────────────
@@ -646,7 +682,7 @@ export const Bridge = {
   assistantApps: () => call<{ target: string; name: string }[]>("assistant_apps"),
   /** Starts the system's dictation into the focused text box. */
   assistantDictate: () => callOrThrow<void>("assistant_dictate"),
-  /** Answers with the Prompt Studio provider. Rejects with a readable message. */
+  /** Answered by whoever answers (`mindWho`), in one piece. Rejects with a `Sorry`. */
   assistantAsk: (text: string) => callOrThrow<string>("assistant_ask", { text }),
   islandKeyboard: (on: boolean) => call<void>("island_keyboard", { on }),
   setAssistantTarget: (target: string) => call<void>("set_assistant_target", { target }),
@@ -792,11 +828,8 @@ export const Bridge = {
     callOrThrow<string>("agent_hooks_apply", { provider, install, fingerprint }),
 
   // ── Prompt review ────────────────────────────────────────────────────────
-  rewritePrompt: (text: string, agent: string, provider: "ollama" | "openai", model: string) =>
-    callOrThrow<string>("rewrite_prompt", { text, agent, provider, model }),
-  openAiKeyStatus: () => callOrThrow<boolean>("openai_api_key_status"),
-  saveOpenAiKey: (apiKey: string) => callOrThrow<void>("set_openai_api_key", { apiKey }),
-  deleteOpenAiKey: () => callOrThrow<void>("delete_openai_api_key"),
+  /** Rewritten by whoever answers (`mindWho`) for `agent`. Rejects with a `Sorry`. */
+  rewritePrompt: (text: string, agent: string) => callOrThrow<string>("rewrite_prompt", { text, agent }),
 
   // ── The phone (src-tauri/src/phone.rs) ────────────────────────────────────
   // A refusal is a code: shape, token, busy, blocked, offline, refused, store.

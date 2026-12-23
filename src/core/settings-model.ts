@@ -52,8 +52,8 @@ export type Brake = (typeof BRAKE)[number];
 
 /** How far the desktop mascot may go on its own (stroll.rs ROAM). */
 export const BUDDY_ROAM = ["still", "near", "far"] as const;
-/** Who may answer what the mascot can't tell by itself: whoever is there, one of them, or nobody (mind.rs). */
-export const MINDS = ["auto", "chatgpt", "claude", "codex", "ollama", "openai", "off"] as const;
+/** Who answers when an AI is asked: whoever is there, one of them, or nobody (mind.rs). */
+export const MINDS = ["auto", "chatgpt", "claude", "codex", "openai", "anthropic", "gemini", "openrouter", "own", "ollama", "off"] as const;
 export const MIND_THOUGHTS = ["quick", "balanced", "thorough"] as const;
 export const SEARCHES = ["google", "duckduckgo", "bing", "yandex", "ecosia", "startpage"] as const;
 
@@ -132,20 +132,18 @@ export interface Settings {
   /** Size of the mascot inside the island, in percent (80–130). */
   islandMascotSize: number;
   // The mascot as an assistant
-  /** Who answers what the mascot can't tell by itself (mind.rs MINDS). */
+  /** Who answers when an AI is asked, whoever asks (mind.rs MINDS). */
   mind: (typeof MINDS)[number];
-  /** Those the user has agreed to have asked, after reading where a question goes. Kept by Rust. */
+  /** Those the user has said yes to. Kept by Rust. */
   mindTold: string[];
-  /** Which of ChatGPT's models answers; "": the one it lists first. */
-  chatgptModel: string;
+  /** The model that answers, by who has it; the first that suits where none stands. */
+  mindModels: Partial<Record<(typeof MINDS)[number], string>>;
+  /** Where the user's own server is. Kept by Rust with the key that goes there. */
+  mindAddress: string;
   /** How much thought goes into it. */
   mindThought: (typeof MIND_THOUGHTS)[number];
   /** Where the web is searched (open.rs SEARCHES). */
   search: (typeof SEARCHES)[number];
-  // Prompt review
-  promptProvider: "ollama" | "openai";
-  ollamaModel: string;
-  openaiModel: string;
   // Claude Code
   hooksInstalled: boolean;
   hookEvents: string[];
@@ -303,12 +301,10 @@ export const DEFAULT_SETTINGS: Settings = {
   islandMascotSize: 100,
   mind: "auto",
   mindTold: [],
-  chatgptModel: "",
+  mindModels: {},
+  mindAddress: "",
   mindThought: "balanced",
   search: "google",
-  promptProvider: "ollama",
-  ollamaModel: "gemma4",
-  openaiModel: "gpt-6-luna",
   hooksInstalled: false,
   hookEvents: [...DEFAULT_EVENTS],
   islandQuestions: true,

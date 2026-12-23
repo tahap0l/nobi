@@ -1,15 +1,15 @@
-// A provider-backed message editor that can be used before sending a prompt to
-// any agent. It never sends a message to the selected agent itself.
+// A draft for an agent, made better before it is sent, by whoever answers everywhere (mind.ts). Nothing is sent to
+// the agent itself: the user copies the result.
 
+import { sorryOf, type Answerer } from "../../core/bridge";
 import { h } from "../../ui/dom";
-import { api, errCode, errText } from "../api";
+import { api } from "../api";
 import { t, type MsgKey } from "../i18n";
-import { announce, rerender, type Tab } from "../nav";
-import { settings, update } from "../store";
-import { button, card, field, inlineConfirm, notice, select, textInput } from "../ui";
+import { go, rerender, rerenderSoon, type Tab } from "../nav";
+import { same } from "../store";
+import { button, card, field, notice, select } from "../ui";
 
 type Agent = "general" | "claude" | "codex" | "cursor" | "chatgpt" | "gemini" | "other";
-type Provider = "ollama" | "openai";
 
 /**
  * A status line. Our own wording is a key (it follows a language switch); text
@@ -19,21 +19,18 @@ interface Feedback {
   kind: "error" | "ok";
   text: () => string;
   rust?: boolean;
+  /** The page where the user chooses who answers helps. */
+  toMind?: boolean;
 }
-
-/** Rust's model rule (settings.rs clean_model): 1–120 characters, no control characters. */
-const MODEL_MAX = 120;
 
 let draftText = "";
 let revisedText = "";
 let selectedAgent: Agent = "general";
-let keyStored = false;
-let keyStatusKnown = false;
 let busy = false;
+/** Who will do it; null: nobody. */
+let mind: Answerer | null = null;
 /** Under "Improve message": the rewrite itself. */
 let rewriteFeedback: Feedback | null = null;
-/** Under the key field: saving or removing the OpenAI key. */
-let keyFeedback: Feedback | null = null;
 /** Next to "Copy text". */
 let copyFeedback: Feedback | null = null;
 /** Bring the new result into view once it is drawn. */
@@ -47,9 +44,8 @@ function own(kind: Feedback["kind"], key: MsgKey): Feedback {
 }
 
 function fromError(err: unknown): Feedback {
-  const coded = !!errCode(err);
-  const text = errText(err);
-  return { kind: "error", text: () => (coded ? errText(err) : text), rust: !coded };
+  const { text, help } = sorryOf(err);
+  return text ? { kind: "error", text: () => text, rust: true, toMind: !!help } : own("error", "prompts.errFailed");
 }
 
 function clearResult() {
@@ -61,17 +57,13 @@ function clearResult() {
   copyPanel?.replaceChildren();
 }
 
-async function refreshKeyStatus() {
-  try {
-    keyStored = await api.openAiKeyStatus();
-    keyStatusKnown = true;
-  } catch (err) {
-    keyStatusKnown = true;
-    keyStored = false;
-    keyFeedback = fromError(err);
-  }
-  if (settings().promptProvider === "openai") rerender("prompts");
+async function whoWillDoIt(): Promise<void> {
+  const was = mind;
+  mind = await api.mindWho();
+  if (!same(was, mind)) rerenderSoon("prompts");
 }
+
+const toMind = (fk: string) => button(t("prompts.change"), { kind: "ghost", small: true, fk, onClick: () => go("asistan") });
 
 function textarea(value: string, label: string, placeholder: string, fk: string, onInput: (value: string) => void) {
   const el = h("textarea", {
@@ -89,90 +81,10 @@ function textarea(value: string, label: string, placeholder: string, fk: string,
 }
 
 function feedbackView(f: Feedback | null): HTMLElement | null {
-  return f ? notice(f.kind, h("span", { class: "verbatim", text: f.text() })) : null;
-}
-
-/** Why a model name would not be kept, or null when it is fine. */
-function modelProblem(name: string): MsgKey | null {
-  const v = name.trim();
-  if (!v) return "prompts.modelEmpty";
-  if (v.length > MODEL_MAX) return "prompts.modelLong";
-  if (/[\u0000-\u001f\u007f]/.test(v)) return "prompts.modelBad";
-  return null;
-}
-
-/** The model the rewrite will use: what is in the field if it can be kept, else the saved one. */
-let modelNow: () => string = () => "";
-/** What is typed in the model field but not saved yet; survives a redraw of the tab. */
-let pendingModel: string | null = null;
-/** Saves a pending model-name edit at once (before a rewrite, on leaving the field). */
-let commitModel: () => void = () => {};
-
-function modelField(provider: Provider): HTMLElement {
-  const saved = () => (provider === "ollama" ? settings().ollamaModel : settings().openaiModel);
-  const hint = h("span", { class: "field-hint", "aria-live": "polite" });
-  const paintHint = (problem: MsgKey | null) => {
-    hint.classList.toggle("bad", !!problem);
-    hint.textContent = problem
-      ? t(problem, { model: saved(), max: MODEL_MAX })
-      : t(provider === "ollama" ? "prompts.localHint" : "prompts.openaiHint");
-  };
-  // Only a name that can be kept is saved — trimmed, once typing pauses — so
-  // Rust never has to replace it and nothing comes back to overwrite the field
-  // while it is being typed in.
-  let timer: number | null = null;
-  const commit = () => {
-    if (timer != null) window.clearTimeout(timer);
-    timer = null;
-    const v = input.value.trim();
-    if (modelProblem(v)) return;
-    pendingModel = null;
-    if (v === saved()) return;
-    update((s) => {
-      if (provider === "ollama") s.ollamaModel = v;
-      else s.openaiModel = v;
-    });
-  };
-  const input = textInput({
-    value: pendingModel ?? saved(),
-    placeholder: provider === "ollama" ? "gemma4" : "gpt-6-luna",
-    mono: true,
-    label: t("prompts.model"),
-    fk: "prompt-model",
-    onInput: (value) => {
-      clearResult();
-      pendingModel = value;
-      paintHint(modelProblem(value));
-      if (timer != null) window.clearTimeout(timer);
-      timer = window.setTimeout(commit, 500);
-    },
-    onChange: (value, el) => {
-      commit();
-      // Leaving the field with a name that can't be kept puts the saved one back.
-      if (modelProblem(value)) {
-        pendingModel = null;
-        el.value = saved();
-        paintHint(null);
-      }
-    },
-  });
-  input.disabled = busy;
-  modelNow = () => (modelProblem(input.value) ? saved() : input.value.trim());
-  commitModel = commit;
-  paintHint(pendingModel != null ? modelProblem(pendingModel) : null);
-  return h(
-    "label",
-    { class: "field" },
-    h("span", { class: "field-label", text: t("prompts.model") }),
-    input,
-    hint,
-  );
+  return f ? notice(f.kind, h("span", { class: "verbatim", text: f.text() }), f.toMind ? toMind("prompt-help") : null) : null;
 }
 
 function render(): HTMLElement {
-  const current = settings();
-  const provider = current.promptProvider as Provider;
-
   const agent = select<Agent>(
     [
       ["general", t("prompts.agent.general")],
@@ -192,25 +104,6 @@ function render(): HTMLElement {
     { label: t("prompts.agent"), fk: "prompt-agent" },
   );
   agent.disabled = busy;
-
-  const providerControl = select<Provider>(
-    [
-      ["ollama", t("prompts.local")],
-      ["openai", t("prompts.openai")],
-    ],
-    provider,
-    (value) => {
-      clearResult();
-      update((s) => (s.promptProvider = value));
-      rerender("prompts");
-      // The key is asked about only where it is used (a credential store may
-      // prompt for it): now, when OpenAI is chosen.
-      if (value === "openai") void refreshKeyStatus();
-    },
-    { label: t("prompts.provider"), fk: "prompt-provider" },
-  );
-  providerControl.disabled = busy;
-  const model = modelField(provider);
 
   let reviewButton: HTMLButtonElement | null = null;
   const source = textarea(draftText, t("prompts.draft"), t("prompts.placeholder"), "prompt-draft", (value) => {
@@ -277,23 +170,15 @@ function render(): HTMLElement {
         rerender("prompts");
         return;
       }
-      commitModel();
-      const modelName = modelNow();
       busy = true;
       clearResult();
       rerender("prompts");
       try {
-        revisedText = await api.rewritePrompt(draftText, selectedAgent, provider, modelName);
+        revisedText = await api.rewritePrompt(draftText, selectedAgent);
         rewriteFeedback = null;
         revealResult = true;
       } catch (err) {
-        const detail = errText(err);
-        const isKeyError = /API key|anahtar|credential store|parola kasası/i.test(detail);
-        rewriteFeedback = isKeyError
-          ? own("error", "prompts.keyRequired")
-          : detail
-            ? fromError(err)
-            : own("error", provider === "ollama" ? "prompts.errLocal" : "prompts.errOpenai");
+        rewriteFeedback = fromError(err);
       } finally {
         busy = false;
         rerender("prompts");
@@ -307,22 +192,14 @@ function render(): HTMLElement {
     reviewButton.prepend(h("span", { class: "spinner sm" }));
   }
 
-  const modelCard = card(
-    { title: t("prompts.setupTitle"), icon: provider === "ollama" ? "chip" : "globe" },
-    h(
-      "div",
-      { class: "prompt-top-grid" },
-      field(t("prompts.agent"), agent),
-      field(t("prompts.provider"), providerControl),
-    ),
-    model,
-    provider === "openai" ? keyControls() : null,
-  );
-
   const body = h(
     "div",
     { class: "prompt-studio" },
-    modelCard,
+    card(
+      {},
+      field(t("prompts.agent"), agent),
+      h("div", { class: "prompt-by" }, mind?.agreed ? t("prompts.by", { who: mind.name }) : t("prompts.byNobody"), toMind("prompt-who")),
+    ),
     card(
       { title: t("prompts.draft"), desc: t("prompts.draftHint"), icon: "edit" },
       source,
@@ -330,11 +207,6 @@ function render(): HTMLElement {
       rewritePanel,
     ),
     outputCard,
-    card(
-      { title: t("prompts.privacyTitle"), icon: "lock", cls: "prompt-privacy-card" },
-      notice("info", t("prompts.manual")),
-      notice("warn", t(provider === "openai" ? "prompts.openaiPrivacy" : "prompts.localPrivacy")),
-    ),
   );
   if (revealResult && revisedText) {
     revealResult = false;
@@ -343,104 +215,15 @@ function render(): HTMLElement {
   return body;
 }
 
-function keyControls(): HTMLElement {
-  const keyInput = textInput({
-    value: "",
-    type: "password",
-    placeholder: t("prompts.keyPlaceholder"),
-    label: t("prompts.key"),
-    fk: "openai-key",
-  });
-  keyInput.autocomplete = "new-password";
-  const status = h("div", { class: "key-feedback", "aria-live": "polite" }, feedbackView(keyFeedback));
-  const save = button(t("prompts.keySave"), {
-    kind: "primary",
-    icon: "key",
-    fk: "openai-key-save",
-    onClick: async () => {
-      if (!keyInput.value.trim()) {
-        keyInput.focus();
-        return;
-      }
-      save.disabled = true;
-      keyFeedback = null;
-      status.replaceChildren();
-      try {
-        await api.saveOpenAiKey(keyInput.value);
-        keyStored = true;
-        keyStatusKnown = true;
-        keyFeedback = own("ok", "prompts.keySaved");
-        // Saved: the field is emptied and the block redrawn with the new state.
-        rerender("prompts");
-      } catch (err) {
-        // The typed key stays so it can be corrected; the reason shows right here.
-        keyFeedback = fromError(err);
-        status.replaceChildren(feedbackView(keyFeedback) ?? "");
-        save.disabled = false;
-        keyInput.focus();
-      }
-    },
-  });
-  keyInput.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      save.click();
-    }
-  });
-  const controls = h("div", { class: "prompt-key-controls" }, keyInput, save);
-  const info = keyStatusKnown
-    ? notice(keyStored ? "ok" : "info", t(keyStored ? "prompts.keyStored" : "prompts.keyMissing"))
-    : notice("info", t("common.loading"));
-  // OpenAI shows a secret key only once, so removing it asks first. No undo:
-  // that would mean keeping the key in memory.
-  const actions = keyStored
-    ? inlineConfirm({
-        label: t("prompts.keyDelete"),
-        kind: "subtle",
-        icon: "trash",
-        small: true,
-        fk: "openai-key-delete",
-        question: t("prompts.keyDeleteQ"),
-        confirmLabel: t("prompts.keyDeleteYes"),
-        onConfirm: async () => {
-          try {
-            await api.deleteOpenAiKey();
-            keyStored = false;
-            keyFeedback = own("ok", "prompts.keyDeleted");
-          } catch (err) {
-            keyFeedback = fromError(err);
-          }
-          rerender("prompts");
-          if (keyFeedback?.kind === "ok") {
-            announce(t("prompts.keyDeleted"));
-            // Remove is gone with the key: the keyboard goes to the key's field.
-            document.querySelector<HTMLElement>('[data-fk="openai-key"]')?.focus({ preventScroll: true });
-          }
-        },
-      })
-    : null;
-  return h(
-    "div",
-    { class: "prompt-key-block" },
-    info,
-    field(t("prompts.key"), controls),
-    status,
-    actions ? h("div", {}, actions) : null,
-  );
-}
-
 export const promptsTab: Tab = {
   id: "prompts",
   title: () => t("prompts.title"),
   subtitle: () => t("prompts.subtitle"),
   icon: "prompts",
   render,
-  onShow: () => {
-    if (settings().promptProvider === "openai") void refreshKeyStatus();
-  },
-  // Our messages follow the language; whatever Rust or a provider wrote does not, so it goes.
+  onShow: () => void whoWillDoIt(),
+  // Our messages follow the language; whatever Rust or whoever answers wrote does not, so it goes.
   onLang: () => {
     if (rewriteFeedback?.rust) rewriteFeedback = null;
-    if (keyFeedback?.rust) keyFeedback = null;
   },
 };

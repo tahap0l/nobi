@@ -1,17 +1,16 @@
 // Asistan: what a click on the mascot opens, who answers in it, and the island's own box for a prompt.
 
-import { MIND_THOUGHTS, MINDS, SEARCHES, type Settings } from "../../core/settings-model";
+import { MIND_THOUGHTS, SEARCHES, type Settings } from "../../core/settings-model";
 import { t as islandText } from "../../i18n/island";
 import { ASSISTANT_TARGETS } from "../../ui/assistant-targets";
 import { h } from "../../ui/dom";
 import { chatgptCard, loadChatgpt } from "../chatgpt";
 import { t } from "../i18n";
-import { go, type Tab } from "../nav";
+import { loadMind, mindRows } from "../mind";
+import type { Tab } from "../nav";
 import { settings, update } from "../store";
-import { button, card, row, segmented, select, toggle } from "../ui";
+import { card, row, segmented, select, toggle } from "../ui";
 
-/** Names that are the same in every language. */
-const NAMES: Partial<Record<Settings["mind"], string>> = { chatgpt: "ChatGPT", claude: "Claude Code", codex: "Codex", ollama: "Ollama", openai: "OpenAI" };
 const SEARCH_NAMES: Record<Settings["search"], string> = {
   google: "Google", duckduckgo: "DuckDuckGo", bing: "Bing", yandex: "Yandex", ecosia: "Ecosia", startpage: "Startpage",
 };
@@ -29,16 +28,7 @@ function render(): HTMLElement {
         t("asst.clickHint"),
         toggle(s.buddyClick === "talk", (on) => update((x) => (x.buddyClick = on ? "talk" : "poke")), { label: t("asst.click"), fk: "buddyClick" }),
       ),
-      row(
-        t("asst.mind"),
-        t("asst.mindHint"),
-        select<Settings["mind"]>(
-          MINDS.map((id) => [id, NAMES[id] ?? t(id === "off" ? "asst.mind.off" : "asst.mind.auto")] as const),
-          s.mind,
-          (v) => update((x) => (x.mind = v)),
-          { label: t("asst.mind"), fk: "mind", cls: "select-weather" },
-        ),
-      ),
+      ...mindRows(),
       row(
         t("asst.thought"),
         t("asst.thoughtHint"),
@@ -59,7 +49,6 @@ function render(): HTMLElement {
           { label: t("asst.search"), fk: "search", cls: "select-weather" },
         ),
       ),
-      row(t("asst.models"), t("asst.modelsHint"), button(t("asst.modelsGo"), { onClick: () => go("prompts") })),
     ),
     card(
       { title: t("asst.box"), icon: "island", desc: t("ada.assistantDesc") },
@@ -91,5 +80,8 @@ export const asistanTab: Tab = {
   subtitle: () => t("asst.subtitle"),
   icon: "assistant",
   render,
-  onShow: () => void loadChatgpt(),
+  onShow: () => {
+    void loadChatgpt();
+    void loadMind();
+  },
 };

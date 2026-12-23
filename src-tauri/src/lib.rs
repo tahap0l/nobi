@@ -1,7 +1,7 @@
 // Nobi — app wiring and the commands the two windows call.
 //
-// Network access is limited to what Settings → About lists: the prompt-review provider call
-// (prompts.rs), the opt-in weather card (widgets.rs), the update check (update.rs), the file for
+// Network access is limited to what Settings → About lists: whoever answers for an AI (chatgpt.rs,
+// mind/makers.rs), the opt-in weather card (widgets.rs), the update check (update.rs), the file for
 // voice commands (listen.rs), the opt-in package check (packages.rs) and the opt-in phone (phone.rs).
 // Optional API credentials use the OS vault.
 // Safety decisions (risk, rules, hold) stay in Rust; the windows only ask.
@@ -338,8 +338,9 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
         next.buddy_edge = cur.buddy_edge.clone();
         // Nor may it call it back; switching it on does.
         next.buddy_away = if next.buddy && !cur.buddy { 0 } else { cur.buddy_away };
-        // A yes to asking somebody is given in the bubble, to what stands there.
+        // A yes to asking somebody is given by a press of its own, and so is the way to the user's server.
         next.mind_told = cur.mind_told.clone();
+        next.mind_address = cur.mind_address.clone();
         // The ready-made reasons are Nobi's words, as long as nobody has changed them.
         if next.language != cur.language {
             let ready = |pref: &str| settings::default_deny_reasons(i18n::of(pref));
@@ -2091,9 +2092,6 @@ pub fn run() {
             agent_hooks_preview,
             agent_hooks_apply,
             prompts::rewrite_prompt,
-            prompts::openai_api_key_status,
-            prompts::set_openai_api_key,
-            prompts::delete_openai_api_key,
             approval_decision,
             approval_ack,
             approval_shown,
@@ -2181,12 +2179,15 @@ pub fn run() {
             chatgpt::chatgpt_sign_in,
             chatgpt::chatgpt_cancel,
             chatgpt::chatgpt_sign_out,
-            chatgpt::chatgpt_models,
             chatgpt::chatgpt_usage,
             mind::mind_who,
-            mind::mind_agree,
+            mind::mind_choose,
+            mind::mind_models,
             mind::mind_ask,
             mind::mind_stop,
+            mind::keys::key_save,
+            mind::keys::key_forget,
+            mind::keys::key_there,
             open::open_app,
             open::open_site,
             open::open_search,
@@ -2474,10 +2475,14 @@ mod tests {
             | "agenda_notice"
             | "agenda_notice_dismiss" => ISLAND_AND_TALK,
             "talk_close" => &["buddy", "talk"],
-            "talk_ready" | "talk_fit" | "talk_type" | "mind_agree" | "mind_who" | "mind_ask" | "mind_stop"
-            | "open_app" | "open_site" | "open_search" | "timers" | "timer_set" | "timer_stop" => TALK,
-            "chatgpt_sign_in" | "chatgpt_cancel" | "chatgpt_usage" => SETTINGS_AND_TALK,
-            "chatgpt_account" | "chatgpt_sign_out" | "chatgpt_models" => SETTINGS,
+            "talk_ready" | "talk_fit" | "talk_type" | "mind_ask" | "mind_stop" | "open_app" | "open_site"
+            | "open_search" | "timers" | "timer_set" | "timer_stop" => TALK,
+            // Whoever asks for an answer shows who will give it.
+            "mind_who" => &["island", "settings", "talk"],
+            "chatgpt_sign_in" | "chatgpt_cancel" | "chatgpt_usage" | "mind_choose" => SETTINGS_AND_TALK,
+            "chatgpt_account" | "chatgpt_sign_out" | "mind_models" | "key_save" | "key_forget" | "key_there" => {
+                SETTINGS
+            }
             "talk_toggle" | "talk_soon" => BUDDY,
             "hotkeys_status"
             | "open_location"
@@ -2524,9 +2529,6 @@ mod tests {
             | "rules_import_read"
             | "settings_reset"
             | "rewrite_prompt"
-            | "openai_api_key_status"
-            | "set_openai_api_key"
-            | "delete_openai_api_key"
             | "phone_status"
             | "phone_connect"
             | "phone_cancel"

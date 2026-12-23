@@ -3,7 +3,7 @@
 //   * An AI app (ChatGPT, Claude, Gemini…): Rust opens it in the browser with the
 //     prompt in its address where the app reads one; the prompt also goes on the
 //     clipboard, so an app that ignores the address only needs a paste.
-//   * "Ask here": the Prompt Studio provider answers right in the island.
+//   * "Ask here": whoever answers everywhere (mind.rs) does it right in the island.
 //   * "Claude Code": a new session in a project folder (launch.rs), the prompt
 //     its first message when there is one.
 //   * A slash command runs something on the spot: /pause, /dnd, /focus 25,
@@ -14,7 +14,7 @@
 // and nowhere else.
 
 import type { OwlEmote, OwlMood } from "../baykus/owl";
-import { Bridge, IslandBridge } from "../core/bridge";
+import { Bridge, IslandBridge, sorryOf, type Answerer } from "../core/bridge";
 import { Focus } from "../core/focus";
 import { folderLabels, offeredFolders, plausibleFolder, readFolders, rememberFolder } from "../core/launch-folders";
 import { State } from "../core/state";
@@ -147,22 +147,9 @@ export function suggestions(text: string): Command[] {
   return COMMANDS.filter((c) => c.names.some((n) => forms.some((typed) => n.startsWith(typed))));
 }
 
-/**
- * Who answers "Ask here": Prompt Studio's provider and model, chosen in
- * Settings, perhaps long ago — "here" must not read as "on this computer" when
- * the message goes to OpenAI.
- */
-function hereProvider(): string {
-  const s = State.settings;
-  return s.promptProvider === "openai"
-    ? t("as.hereOpenai", { model: s.openaiModel || "?" })
-    : t("as.hereOllama", { model: s.ollamaModel || "?" });
-}
-
-/** The provider's name alone, for the status line. */
-function hereProviderName(): string {
-  return State.settings.promptProvider === "openai" ? "OpenAI" : "Ollama";
-}
+/** Who answers "Ask here": whoever answers everywhere (mind.rs). Null: nobody yet. */
+let here: Answerer | null = null;
+const hereBy = () => (here ? t("as.hereBy", { who: here.name }) : t("as.hereNobody"));
 
 function targetLabel(id: string): string {
   if (id === "here") return t("as.here");
@@ -469,12 +456,23 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
     }
   });
 
-  /** Who the Here chip said answers, when it was last painted. */
-  let paintedProvider = "";
+  /** Who the Here chip said answers, when it was last painted, and the settings that was asked for. */
+  let paintedHere = "";
+  let askedFor = "";
+  const refreshHere = () => {
+    const { mind, mindTold, mindAddress } = State.settings;
+    askedFor = [mind, mindTold, mindAddress].join();
+    void Bridge.mindWho().then((who) => {
+      here = who?.agreed ? who : null;
+      if (hereBy() === paintedHere) return;
+      paintChips();
+      paintSend();
+    });
+  };
   // The radio group's one Tab stop is the chosen target (the first while none
   // is); the arrow keys, Home and End move and choose.
   const paintChips = () => {
-    paintedProvider = hereProvider();
+    paintedHere = hereBy();
     const stop = ASSISTANT_TARGETS.some((x) => x.id === target) ? target : ASSISTANT_TARGETS[0].id;
     refocus(
       chips,
@@ -492,7 +490,7 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
             title: viaApp(x.id)
               ? t("as.inApp", { app: apps.get(x.id) ?? "" })
               : x.id === "here"
-                ? hereProvider()
+                ? hereBy()
                 : undefined,
             onclick: () => {
               chooseTarget(x.id);
@@ -521,7 +519,7 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
     const full = cmd
       ? t("as.run")
       : target === "here"
-        ? `${t("as.ask")} — ${hereProvider()}`
+        ? `${t("as.ask")} — ${hereBy()}`
         : t("as.sendTo", { app: targetLabel(target) });
     sendLabel.textContent = ` ${cmd ? t("as.run") : target === "here" ? t("as.ask") : targetLabel(target)}`;
     send.title = full;
@@ -644,7 +642,7 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
     paintSend();
     if (target === "here") {
       answer.hidden = true;
-      say(t("as.thinkingWith", { who: hereProviderName() }));
+      say(here ? t("as.thinkingWith", { who: here.name }) : "");
       actions.mood("thinking");
       try {
         const reply = await Bridge.assistantAsk(message);
@@ -657,7 +655,9 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
         input.value = draft = "";
         fitInput();
       } catch (err) {
-        say(errorText(err), "error");
+        const { text, help } = sorryOf(err);
+        say(text || t("as.failed"), "error");
+        if (help) status.append(" ", h("button", { type: "button", class: "btn btn-small btn-ghost", text: t("hdr.settings"), onclick: () => actions.openSettings("asistan") }));
         actions.react("surprised");
       } finally {
         actions.mood(null);
@@ -784,6 +784,7 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
   paintSend();
   paintHints();
   refreshApps();
+  refreshHere();
 
   return {
     el,
@@ -803,16 +804,16 @@ export function buildAssistant(actions: AssistantActions): ViewHost & {
         paintChips();
         paintPlaceholder();
         paintHints();
-      } else if (hereProvider() !== paintedProvider) {
-        // Prompt Studio's provider changed in Settings: the Here chip says so.
-        paintChips();
       }
+      const { mind, mindTold, mindAddress } = State.settings;
+      if ([mind, mindTold, mindAddress].join() !== askedFor) refreshHere();
       // The sessions' folders come and go with the sessions.
       paintFolders();
       paintSend();
     },
     focus() {
       refreshApps();
+      refreshHere();
       requestAnimationFrame(() => {
         input.focus();
         input.setSelectionRange(input.value.length, input.value.length);
