@@ -32,8 +32,8 @@ export function offerOf(wish: Wish): { icon: string; text: string } {
     case "note": {
       if (!wish.when) return { icon: ICONS.note, text: k("k.do.note", { text: wish.text }) };
       const { date, time, repeat } = wish.when;
-      const when = capital(whenName({ date, time, repeat: repeat && ruleOf(repeat, date) }));
-      return { icon: ICONS.note, text: wish.text ? k("k.do.noteAt", { when, text: wish.text }) : k("k.do.noteEmpty", { when }) };
+      const when = whenName({ date, time, repeat: repeat && ruleOf(repeat, date) });
+      return { icon: ICONS.note, text: capital(wish.text ? k("k.do.noteAt", { when, text: wish.text }) : k("k.do.noteEmpty", { when })) };
     }
     case "day": return { icon: ICONS.day, text: isToday(wish.date) ? k("k.do.day") : k("k.do.dayOn", { day: dayName(wish.date!) }) };
     case "weather": return { icon: ICONS.weather, text: isToday(wish.date) ? k("k.do.weather") : k("k.do.weatherOn", { day: dayName(wish.date!) }) };
