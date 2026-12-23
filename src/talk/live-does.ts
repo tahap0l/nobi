@@ -11,7 +11,7 @@ import { getLang } from "../i18n/core";
 import { k } from "../i18n/talk";
 import { h } from "../ui/dom";
 import { planView } from "../ui/plan";
-import { actButton, button, fulfil, offerOf, ownDeed, say, timerView } from "./does";
+import { actButton, button, fulfil, offerOf, ownDeed, programOf, say, timerView } from "./does";
 import { ICONS } from "./icons";
 import { sourcesRow } from "./sources";
 import { chooser } from "./who";
@@ -63,8 +63,6 @@ const cameOf = (el: HTMLElement, done = "") => (failed(el) ? `That didn't work: 
 
 /** A list, a table or code in an answer: somebody has to see that. */
 const isToSee = (text: string) => /^\s*(?:[-*•]|\d+[.)])\s|```|^\s*\|/m.test(text);
-
-const nameThere = async (name: string) => (IS_TAURI ? Bridge.appThere(name) : name);
 
 /** Something to press. Pressed, what came of it stands in its place. */
 function ready(text: string, does: () => HTMLElement | null | Promise<HTMLElement | null>): HTMLElement {
@@ -127,7 +125,7 @@ export class Doer {
     }
     let { wish } = order;
     if (wish.do === "open") {
-      const name = await nameThere(wish.name);
+      const name = await programOf(wish.name);
       if (!name) return null;
       wish = { ...wish, name };
     }

@@ -1,0 +1,87 @@
+// What there is to say when the mascot has a moment to say something by itself (src-tauri/src/nudge.rs): the day
+// that begins, what ended while nobody was there, who waits, the rain. Nothing to tell: nothing is said.
+
+import { Agenda, dayKey } from "../core/agenda";
+import { momentOf } from "../core/agenda-rules";
+import { Bridge, onEvent, type Nudge } from "../core/bridge";
+import { Events } from "../core/events";
+import { Focus } from "../core/focus";
+import { Me } from "../core/me";
+import type { FactRow, Facts } from "../core/nudge";
+import { Weather } from "../core/readings";
+import { State } from "../core/state";
+import { capital } from "../core/when-said";
+import { t } from "../i18n/island";
+import { colorOf } from "../ui/cards/day-event";
+import { weatherSentence } from "../ui/cards/weather-parts";
+
+/** So many lines are read in passing. */
+const MOST = 3;
+
+const facts = (rows: FactRow[], more: Partial<Facts> = {}): Facts =>
+  ({ name: Me.known().name, rows: rows.slice(0, MOST), more: Math.max(0, rows.length - MOST), weather: "", session: "", minutes: 0, ...more });
+
+/** What of today is still ahead, in its order; what lasts all day comes first. */
+function ahead(now: Date): FactRow[] {
+  const at = momentOf(now);
+  const today = dayKey(now);
+  const events = Events.on(today).filter((e) => e.allDay || e.start >= at)
+    .map((e): FactRow => ({ time: e.allDay ? "" : e.start.slice(11), text: Events.title(e), bar: colorOf(e) }));
+  const notes = [...Agenda.on(today), ...Agenda.comingOn(today)].filter((i) => !i.done && (!i.time || `${today} ${i.time}` >= at))
+    .map((i): FactRow => ({ time: i.time ?? "", text: capital(i.text) }));
+  return [...events, ...notes].sort((a, b) => a.time.localeCompare(b.time));
+}
+
+/** The weather, where it is worth a word. */
+function weather(): string {
+  const now = Weather.now();
+  return now ? weatherSentence(now, true) : "";
+}
+
+function day(now: Date): Facts | null {
+  const said = facts(ahead(now), { weather: weather() });
+  return said.rows.length || said.weather ? said : null;
+}
+
+/** What ended since then, and nobody has looked at it: what failed comes first. */
+function ended(since: number): Facts | null {
+  const news = State.sessions.filter((s) => s.fresh && s.stateSince >= since && (s.state === "finished" || s.state === "error"))
+    .sort((a, b) => Number(b.state === "error") - Number(a.state === "error") || b.stateSince - a.stateSince);
+  return news.length ? facts(news.map((s) => ({ time: "", text: s.name, is: t(`state.${s.state}`), bar: `--cal: ${s.accent}` }))) : null;
+}
+
+/** Who has been waiting the longest, unless the user has the island open before them. */
+function waiting(now: number): Facts | null {
+  if (State.mode === "expanded") return null;
+  const all = [
+    ...State.approvals.map((a) => ({ of: a.sessionId, since: a.receivedAt })),
+    ...State.sessions.filter((s) => s.state === "question" || s.state === "elsewhere").map((s) => ({ of: s.id, since: s.stateSince })),
+  ].sort((a, b) => a.since - b.since);
+  const session = all.length ? State.session(all[0].of)?.name : "";
+  return session ? facts([], { session, minutes: Math.max(1, Math.round((now - all[0].since) / 60_000)) }) : null;
+}
+
+/** What the bubble is to say; null: nothing. `since`: when the user went away. */
+export function factsFor(reason: Nudge, since: number, now = new Date()): Facts | null {
+  // Whoever waits is told of even now: who focuses, or has sent Nobi to sleep, wants to hear of nothing else.
+  if (State.paused || (Focus.hushes && reason !== "waits")) return null;
+  switch (reason) {
+    case "birthday": return (State.settings.saysMorning === "on" && day(now)) || facts([]);
+    case "morning": return day(now);
+    case "back": return ended(since);
+    case "waits": return waiting(now.getTime());
+    case "rain": {
+      const says = weather();
+      return says ? facts([], { weather: says }) : null;
+    }
+  }
+}
+
+/** Rust has found a moment for one of them. */
+export function hearNudges(): void {
+  Me.load();
+  void onEvent<{ reason: Nudge; since: number }>("nudge", ({ reason, since }) => {
+    const said = factsFor(reason, since);
+    if (said) void Bridge.nudgeSay(reason, JSON.stringify(said));
+  });
+}

@@ -6,14 +6,17 @@ import { fresh, momentOf } from "../core/agenda-rules";
 import { ruleName, whenName } from "../core/agenda-said";
 import { Bridge, IS_TAURI, type AgendaItem } from "../core/bridge";
 import { Events } from "../core/events";
+import { Me } from "../core/me";
+import { tellMe } from "../core/me-tell";
 import type { Act } from "../core/mind";
 import { isSong } from "../core/player";
 import { ruleOf } from "../core/repeat";
 import { Timers, countdown, type Timer } from "../core/timers";
-import type { Repeat } from "../core/when";
+import { fold, type Repeat } from "../core/when";
 import { capital, dayName, momentName, spanName } from "../core/when-said";
 import { videoIn } from "../core/video";
-import { forPlayer, type Own, type PlainWish, type Wish } from "../core/wish";
+import { forPlayer, thingOf, type Own, type PlainWish, type Wish } from "../core/wish";
+import { dateFormat, getLang } from "../i18n/core";
 import { t } from "../i18n/island";
 import { k } from "../i18n/talk";
 import { colorOf } from "../ui/cards/day-event";
@@ -54,12 +57,19 @@ export function offerOf(wish: Wish): { icon: string; text: string } {
     case "watch": return { icon: ICONS.watch, text: k("k.do.watch") };
     case "site": return { icon: ICONS.site, text: videoIn(wish.url) ? k("k.do.browser") : k("k.do.site", { url: wish.url.replace(/^https?:\/\//, "") }) };
     case "open": return { icon: ICONS.go, text: k("k.do.open", { name: wish.name }) };
+    case "me": return { icon: ICONS.me, text: wish.what === "name" ? k("k.do.name", { name: capital(wish.value) }) : k("k.do.birthday", { day: dayOfYear(wish.value) }) };
     case "ask": return { icon: ICONS.ask, text: k("k.do.ask") };
     case "search": return { icon: ICONS.search, text: k("k.do.search") };
   }
 }
 
 const isToday = (date: string | null) => !date || date === dayKey(new Date());
+
+/** "29 May", from "05-29". */
+export function dayOfYear(birthday: string): string {
+  const [month, day] = birthday.split("-").map(Number);
+  return dateFormat({ day: "numeric", month: "long" }, getLang()).format(new Date(2028, month - 1, day));
+}
 
 // ── Pieces ───────────────────────────────────────────────────────────────────
 
@@ -181,6 +191,19 @@ async function openSite(url: string): Promise<HTMLElement> {
   return ok ? say(k("k.site.opened", { url: url.replace(/^https?:\/\//, "").replace(/\/$/, "") }), "answer dim") : say(k("k.site.failed"), "answer failed");
 }
 
+/** The word the mascot remembers a program by: "my mail" and "mails" are the "mail". */
+export const wordOf = (name: string): string => thingOf(name, getLang()) ?? fold(name, getLang());
+
+/** The program somebody means by `name`: the one they said it is, else one that is called so; null: there is none. */
+export async function programOf(name: string): Promise<string | null> {
+  const word = wordOf(name);
+  const mine = Me.known().words[word];
+  if (mine) return mine;
+  const isThing = !!thingOf(name, getLang());
+  if (!IS_TAURI) return isThing ? null : name;
+  return (await Bridge.appThere(name)) ?? (isThing ? Bridge.appThere(word) : null);
+}
+
 async function openApp(name: string): Promise<HTMLElement> {
   const opened = await Bridge.openApp(name);
   if (opened) return say(k("k.open.opened", { name: opened }), "answer dim");
@@ -203,6 +226,11 @@ export async function fulfil(wish: Exclude<PlainWish, { do: "own" }>): Promise<H
     case "watch": return watchView(wish.video);
     case "site": return openSite(wish.url);
     case "open": return openApp(wish.name);
+    case "me": {
+      const value = wish.what === "name" ? capital(wish.value) : wish.value;
+      await tellMe(wish.what, value);
+      return say(wish.what === "name" ? k("k.me.name", { name: value }) : k("k.me.birthday", { day: dayOfYear(value) }));
+    }
     case "search": {
       await Bridge.openSearch(wish.text);
       return say(k("k.site.opened", { url: `“${wish.text}”` }), "answer dim");
@@ -257,7 +285,7 @@ export function actButton(act: Act): HTMLElement {
     press.disabled = true;
     done(act.do === "note" ? await keepNote(act.text, act.date, act.time)
       : act.do === "timer" ? await setTimer(act.text, act.ms)
-      : act.do === "open" ? await openApp(act.name)
+      : act.do === "open" ? await openApp((await programOf(act.name)) ?? act.name)
       : await openSite(act.url));
   });
   if (act.do === "site") press.title = act.url;
