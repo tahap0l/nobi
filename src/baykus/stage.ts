@@ -191,6 +191,12 @@ export class Stage {
   blush = 0;
   /** Tail: its angle this frame. */
   wag = 0;
+  /** How far the head is rolled: what hangs from it, or burns in it, stays upright. */
+  roll = 0;
+  /** Both hands are on what it holds in front, 0..1. */
+  hold = 0;
+  /** What a trick does with the part only this character has, −1..1: a flame that is turned down, a cap that slips. */
+  own = 0;
   /** Where it looks, −1..1 (right and up are +), and the colour of each eye this frame. */
   gazeX = 0;
   gazeY = 0;

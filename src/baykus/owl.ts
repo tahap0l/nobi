@@ -483,7 +483,7 @@ export class OwlEngine {
   /** Idle seconds until the next one, and whether the last one was its own. */
   private nextTrick = 14;
   private lastOwn = false;
-  private readonly moves: Moves = { mouth: 0, roll: 0, turn: 0, lift: 0, x: 0, lean: 0, tall: 0, flight: 0, wag: 0, hold: 0 };
+  private readonly moves: Moves = { mouth: 0, roll: 0, turn: 0, lift: 0, x: 0, lean: 0, tall: 0, flight: 0, wag: 0, hold: 0, own: 0 };
   private readonly aim = (part: Param, value: number) => {
     const k = P[part];
     this.target[k] = lerp(this.target[k], value, this.trickW);
@@ -1130,7 +1130,7 @@ export class OwlEngine {
     this.trickT += dt;
     this.trickW = clamp(this.trickW + (this.trickDropped ? -dt / TRICK_DROP : dt / 0.15), 0, 1);
     const m = this.moves;
-    m.mouth = m.roll = m.turn = m.lift = m.x = m.lean = m.tall = m.flight = m.wag = m.hold = 0;
+    m.mouth = m.roll = m.turn = m.lift = m.x = m.lean = m.tall = m.flight = m.wag = m.hold = m.own = 0;
     if (this.trickT >= trick.dur || (this.trickDropped && this.trickW === 0)) {
       this.trick = null;
       this.trickW = 0;
@@ -1316,6 +1316,8 @@ export class OwlEngine {
     const roll =
       head.roll + sp[P.tilt].value + this.jolt.value * 0.12 + this.yaw.value * 0.12 + own.roll * ow +
       (still ? 0 : Math.sin(t * 5.2) * 0.13 * dz + Math.sin(t * 2) * 0.04 * W[M_FINISHED]);
+    g.roll = roll;
+    g.own = own.own * ow;
     return { headDy, roll, shakeX, sx, sy, puff, lag, lift, lean };
   }
 
@@ -1361,7 +1363,7 @@ export class OwlEngine {
     who.body.path(ctx, 0.09 * puff * (who.fluff ?? 1), 1, true);
     ctx.fillStyle = g.down2("body", who.body.top, GROUND, C.bodyTop, C.bodyBottom);
     ctx.fill();
-    g.wash();
+    if (!who.headChanges) g.wash();
     g.solid("body", 0, 20, 34, C.shadow, 0.8, 0.4);
     who.torso(g, C);
 
@@ -1372,6 +1374,7 @@ export class OwlEngine {
     // Both hands come together on what they hold, and take turns on the keys.
     const hold = (typing ? 0.5 * pw : prop === "read" || prop === "web" ? 0.4 * pw : 0) + moves.hold * trickW;
     const tap = typing && !still ? 0.1 * pw : 0;
+    g.hold = clamp(hold * 2, 0, 1);
     const limbs = () => {
       if (prop === "read") book(g, pw);
       else if (prop === "web") globe(g, pw);
@@ -1392,11 +1395,12 @@ export class OwlEngine {
     ctx.translate(0, -NECK_Y);
     this.drawHead(g);
     ctx.restore();
+    who.rim?.(g, C, this._accent);
     if (who.limbsInFront) limbs();
     if (prop === "agents") helpers(g, pw);
 
     if (who.neckwear) who.neckwear(g, C, this._accent, who.head.bottom + 1.6 + headDy * 0.6);
-    else if (this._accent !== null) this.drawCollar(ctx, d1, 1 / s, headDy);
+    else if (this._accent !== null && !who.rim) this.drawCollar(ctx, d1, 1 / s, headDy);
     ctx.restore();
     if (d1 > 0.01) trick?.front?.(g, trickT, trickW);
 
@@ -1490,7 +1494,7 @@ export class OwlEngine {
       who.brow?.(g, C, side, r);
       ctx.restore();
     }
-    if (g.c0 < -0.25 && d1 > 0.01) {
+    if (g.c0 < -0.25 && d1 > 0.01 && !who.plainBack) {
       // The back of the head: two small creases of fur or feathers.
       const xb = -g.a * Math.sin(g.yaw);
       const k = -g.c0;
@@ -1520,6 +1524,7 @@ export class OwlEngine {
     // What it wears for the job. Turrets are wider than the eyes in them.
     const mw = this.musicW.value;
     if (mw > 0.02) headphones(g, mw, who.head.a, who.head.top, eye.y + 4);
+    who.cap?.(g, C, who.head);
     if (g.c0 < 0.3) return;
     const wide = who.eyeball ? r * 1.62 : r;
     if (this.prop === "read") glasses(g, this.propW.value, eye.x, ey, wide);
@@ -1651,8 +1656,9 @@ export class OwlEngine {
         ctx.lineTo(xin, yin);
         ctx.quadraticCurveTo(0, cy, xout, yout);
         ctx.closePath();
-        ctx.fillStyle = C.lid;
+        ctx.fillStyle = this.who.lid?.(g, C) ?? C.lid;
         ctx.fill();
+        g.wash();
         if (o > 0.03) {
           ctx.beginPath();
           ctx.moveTo(xin, yin);

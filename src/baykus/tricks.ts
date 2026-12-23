@@ -35,6 +35,8 @@ export interface Moves {
   wag: number;
   /** Both hands brought together in front, 0–1. */
   hold: number;
+  /** The part only this one has (a flame, a flower, a cap), turned down or out of its place: −1–1. */
+  own: number;
 }
 
 /** A sudden thing: it swings on by itself, whatever the trick does next. */
@@ -738,6 +740,111 @@ function gnat(sec: number): [x: number, y: number] {
   return [38 + 15 * wild * Math.sin(sec * 4.3) + 3 * Math.sin(sec * 11), -24 + 13 * wild * Math.cos(sec * 5.6) + 3 * Math.sin(sec * 13)];
 }
 
+// ── The lantern's: a moth ───────────────────────────────────────────────────
+
+/** When it bumps into the glass, when it has settled on the hood, and when it leaves. */
+const BUMPS = [1.05, 1.75] as const;
+const SETTLED = 3.1;
+const OFF = 5;
+const PERCH = [17, -45.6] as const;
+
+const smoothly = (u: number) => u * u * (3 - 2 * u);
+
+/** Where the moth is: twice against the glass, up onto the hood once the flame is low, and away. */
+function mothAt(sec: number): [x: number, y: number] {
+  const flutter = (k: number) => 1.5 * Math.sin(sec * 13 * k) + 1.1 * Math.sin(sec * 21 * k + 1);
+  if (sec < BUMPS[0]) {
+    const u = smoothly(sec / BUMPS[0]);
+    return [lerp(70, 41, u), lerp(-52, -14, u) + 9 * Math.sin(u * 4.4) + flutter(1) * (1 - u)];
+  }
+  if (sec < BUMPS[1]) {
+    // Bounced off, and at it again.
+    const u = seg(sec, BUMPS[0], BUMPS[1]);
+    return [41 + 13 * Math.sin(u * Math.PI), lerp(-14, -5, u) - 7 * Math.sin(u * Math.PI) + flutter(1) * Math.sin(u * Math.PI)];
+  }
+  if (sec < SETTLED) {
+    const u = seg(sec, BUMPS[1], SETTLED);
+    const k = smoothly(u);
+    return [lerp(41, PERCH[0], k) + 15 * Math.sin(u * Math.PI), lerp(-5, PERCH[1], k) - 13 * Math.sin(u * Math.PI) * u + flutter(0.9) * Math.sin(u * Math.PI)];
+  }
+  if (sec < OFF) return [...PERCH];
+  const u = (sec - OFF) / 1.3;
+  return [PERCH[0] - 84 * u * u + flutter(1) * u, PERCH[1] - 26 * u + 8 * Math.sin(u * 6) + flutter(1.2) * u];
+}
+
+const MOTH_WING = shape([0, -0.6], [2.6, -4.6], [7.4, -6], [8.6, -2.4], [6, 0.8], [7, 3.6], [4, 5.6], [1, 2.6]);
+
+/** A tired moth: the lantern turns itself down, so that it can sit there without burning its wings. */
+const moth: Trick = {
+  dur: 6.3,
+  look(to, sec) {
+    const [x, y] = mothAt(sec);
+    const w = hump(sec, 0.15, 0.5, 5.4, 6);
+    to("gazeX", clamp(x / 34, -1, 1) * w);
+    to("gazeY", clamp((-4 - y) / 24, -1, 1) * w);
+    to("eye", 1 + 0.08 * hump(sec, 0.3, 0.7, 2, 2.6));
+    to("tilt", 0.1 * hump(sec, 2.4, 3.1, 4.8, 5.2));
+    to("happy", hump(sec, 3.5, 3.8, 4.5, 4.9));
+    to("blush", hump(sec, 3.3, 3.8, 5, 5.6));
+    // It waves the moth goodbye.
+    to("wingL", 0.95 * hump(sec, 5.1, 5.35, 5.8, 6.1) * (0.9 + 0.12 * Math.sin(sec * 17)));
+  },
+  move(m, sec) {
+    m.own = -0.5 * hump(sec, 1.95, 2.7, 5, 5.6) + 0.12 * hump(sec, 5.5, 5.7, 5.8, 6.2);
+  },
+  beats: [
+    [BUMPS[0], (k) => (k.blink(), k.jolt(-0.7))],
+    [BUMPS[1], (k) => (k.blink(), k.jolt(-0.9))],
+    [SETTLED, (k) => k.squash(1.4)],
+  ],
+  front(s, sec, w) {
+    const { ctx } = s;
+    // What a bump against the glass sounds like, for the eye.
+    for (const [i, at] of BUMPS.entries()) {
+      const u = (sec - at) / 0.35;
+      if (u <= 0 || u >= 1) continue;
+      s.fade(w * (1 - u), () =>
+        s.strokes("#FFE9A6", 1.5, (c) => {
+          const [x, y] = [37, i ? -5 : -14];
+          for (const a of [-0.9, 0, 0.9]) {
+            c.moveTo(x + Math.cos(a) * (4 + 6 * u), y + Math.sin(a) * (4 + 6 * u));
+            c.lineTo(x + Math.cos(a) * (7 + 8 * u), y + Math.sin(a) * (7 + 8 * u));
+          }
+        }),
+      );
+    }
+    let [x, y] = mothAt(sec);
+    const sits = sec > SETTLED && sec < OFF;
+    // It sits on a head that tilts: it goes round with it, about the neck.
+    const on = s.roll * hump(sec, 2.3, SETTLED, OFF, OFF + 0.4);
+    [x, y] = [x * Math.cos(on) - (y - 8) * Math.sin(on), 8 + x * Math.sin(on) + (y - 8) * Math.cos(on)];
+    // Sitting, it opens and folds its wings slowly.
+    const flap = sits ? 0.62 + 0.3 * Math.sin((sec - SETTLED) * 3.6) : 0.3 + 0.7 * Math.abs(Math.sin(sec * 27));
+    s.fade(w * clamp(sec * 5, 0, 1) * (1 - seg(sec, 6, 6.3)), () => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(sits ? 0.34 : 0.3 * Math.sin(sec * 7));
+      for (const k of [-1, 1]) {
+        ctx.save();
+        ctx.scale(k * flap, 1);
+        s.fill(MOTH_WING, "#EBD3AE");
+        s.model("moth", 4, 0, 8, "#7A4A3A", 0.8, 0.5);
+        s.dot(5.6, -2.8, 1.3, 1.3, "#A8683F");
+        s.dot(4.2, 2.8, 0.9, 0.9, "#A8683F");
+        ctx.restore();
+      }
+      s.dot(0, 0.2, 1.3, 3.6, "#8A5A42");
+      s.strokes("#8A5A42", 0.7, (c) => {
+        for (const k of [-1, 1]) {
+          c.moveTo(k * 0.5, -3);
+          c.quadraticCurveTo(k * 1.4, -5.6, k * 3, -6.4);
+        }
+      });
+      ctx.restore();
+    });
+  },
+};
+
 /** What every mascot does now and then. */
 export const EVERYONE: readonly Trick[] = [stretch, sneeze, firefly];
 
@@ -757,4 +864,5 @@ export const OWN: Record<MascotTheme, Trick> = {
   penguin: fish,
   dragon: smoke,
   chameleon: tongue,
+  lantern: moth,
 };

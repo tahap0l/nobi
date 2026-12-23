@@ -567,11 +567,11 @@ function mascotLineup() {
     penguin: { mood: "approval" },
     dragon: { mood: "idle" },
     chameleon: { mood: "approval" },
+    lantern: { mood: "idle" },
   };
-  lineup(
-    7,
-    (Object.keys(MASCOT_THEMES) as MascotTheme[]).map((theme) => ({ theme, ...poses[theme], caption: mascotName(theme) })),
-  );
+  const all = (Object.keys(MASCOT_THEMES) as MascotTheme[]).map((theme) => ({ theme, ...poses[theme], caption: mascotName(theme) }));
+  // Three rows of them, however many there are.
+  lineup(Math.ceil(all.length / 3), all);
 }
 
 /** What the agent is doing, in the mascot's hands (the README's activity picture). */

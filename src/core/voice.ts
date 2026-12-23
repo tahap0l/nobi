@@ -81,6 +81,21 @@ function bubble(at: number, hz: number, amp = 1, len = 0.11): Syllable {
   };
 }
 
+/** A small brass bell: its note, and two of the overtones that make it metal, which are gone sooner. */
+function bell(at: number, hz: number, amp = 1, ring = 0.2): Syllable[] {
+  const len = ring * 3.4;
+  return [
+    { at, len, hz: [hz], amp, round: 3.2, rise: 0.003, fall: len * 0.6, ring },
+    { at, len: len * 0.6, hz: [hz * 2.76], amp: amp * 0.4, round: 4, rise: 0.002, fall: len * 0.3, ring: ring * 0.45 },
+    { at, len: len * 0.3, hz: [hz * 5.4], amp: amp * 0.15, round: 5, rise: 0.002, fall: len * 0.15, ring: ring * 0.2 },
+  ];
+}
+
+/** A flame that flares up: breath alone, with a flutter in it. */
+function flare(at: number, len: number, from: number, to: number, amp = 0.5): Syllable {
+  return { at, len, amp, breath: 1, hiss: [from, to], growl: [19, 0.5], rise: len * 0.22, fall: len * 0.7 };
+}
+
 const VOICES: Record<MascotTheme, Voice> = {
   owl: {
     ask: [
@@ -437,6 +452,20 @@ const VOICES: Record<MascotTheme, Voice> = {
         fall: 0.02 },
       bubble(0.085, 620, 1, 0.08),
     ],
+  },
+  // A watchman's bell on a ring, and the flame that breathes under it.
+  lantern: {
+    ask: [flare(0, 0.3, 420, 900, 0.32), ...bell(0.05, 622, 0.8, 0.13), ...bell(0.24, 932, 1, 0.2)],
+    done: [
+      ...bell(0, 622, 0.75, 0.13), ...bell(0.14, 784, 0.8, 0.14), ...bell(0.29, 1245, 1, 0.26),
+      flare(0.42, 0.55, 700, 260, 0.26),
+    ],
+    alarm: [
+      flare(0, 0.62, 500, 1700, 0.55),
+      ...[0, 1, 2, 3, 4, 5].flatMap((i) => bell(i * 0.105, i % 2 ? 1175 : 988, 0.86 + 0.03 * i, 0.075)),
+    ],
+    sad: [...bell(0, 523, 0.8, 0.17), ...bell(0.25, 392, 1, 0.26), flare(0.3, 0.5, 520, 210, 0.3)],
+    poke: [...bell(0, 1109, 1, 0.06), flare(0.015, 0.16, 800, 420, 0.3)],
   },
 };
 
