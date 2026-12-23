@@ -15,6 +15,7 @@ import { OUTFITS } from "../core/outfit";
 import { ALL_EVENTS } from "../core/settings-model";
 import { mascotName } from "../ui/labels";
 import { t, type MsgKey } from "./i18n";
+import { AGENT_PROVIDERS } from "./agent-state";
 import type { TabId } from "./nav";
 
 /** A row on a card: its label and the hint under it. */
@@ -22,7 +23,7 @@ interface IndexRow {
   label: MsgKey;
   hint?: MsgKey;
   /** The control that takes the keyboard (`data-fk`), where that isn't the row's first. */
-  fk?: string | (() => string);
+  fk?: string;
 }
 
 /** Something on a card that has a name of its own, the same in every language or made up as Nobi runs. */
@@ -36,9 +37,11 @@ export interface Named {
 /** A card on a tab: its title (the jump target), its description, its rows. */
 export interface IndexCard {
   tab: TabId;
-  /** None: its title says how things stand, and its rows are found without it. */
+  /** None: it has no title, or one that says how things stand; its rows are found without it. */
   title?: MsgKey;
   desc?: MsgKey;
+  /** What it is found by on its page (`data-fk`), where that isn't a card with this title. */
+  fk?: string;
   rows?: readonly IndexRow[];
   /** What can be chosen on it and has a name of its own: the mascots, the events. */
   names?: () => readonly Named[];
@@ -55,26 +58,29 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "genel.tone": "theme; dark mode; dark; light; night mode; light mode; tema; karanlık mod; koyu; açık tema; gece modu; koyu tema",
   "genel.autostart": "start at login; startup; autostart; launch; başlangıçta aç; otomatik başlat; windows ile başlat",
   "genel.mascotTheme": "mascot; owl; pet; color; colour; maskot; baykuş; renk",
-  "genel.buddy.hide": "hide mascot; maskotu gizle",
-  "genel.buddy.show": "turn off mascot; maskotu kapat",
+  "genel.buddy.title": "hide mascot; turn off mascot; maskotu gizle; maskotu kapat",
+  "genel.buddy.reset": "lost; where is; nerede; kayıp",
+  "asst.click": "bubble; ask; chat; balon; sor",
   "genel.buddy.size": "size; boyut; büyüt",
   "genel.buddy.roam": "animation; reduce motion; animasyon",
-  "speech.title": "speak; konuşsun",
+  "speech.voice": "speak; reads out; konuşsun; seslendirme",
+  "sounds.news": "news; haber; speak; tones; mascot's voice; konuşsun; maskotun sesi; ton",
   "genel.screen": "screen; monitor; ekran; monitör",
-  "genel.position": "position; corner; konum; sağ",
-  "genel.edge": "taskbar; üst",
-  "ada.pages": "agenda; ajanda",
-  "cal.title": "calendar; meeting; event; ics; ical; google calendar; outlook; icloud; takvim; toplantı; etkinlik",
-  "genel.widgets.media": "music; spotify; müzik",
-  "genel.widgets.weather": "weather; city; hava; hava durumu; şehir",
-  "genel.widgets.focus": "pomodoro; focus; timer; odak",
-  "asst.mascot": "assistant; ask; chat; asistan; sor; sohbet",
+  "genel.position": "corner; edge; taskbar; top; bottom; right; köşe; kenar; üst; alt; sağ; sol",
+  "cards.media": "music; video; spotify; youtube; müzik",
+  "cards.day": "calendar; agenda; notes; takvim; ajanda; not",
+  "cards.weather": "forecast; hava durumu",
+  "cards.city": "town; place; il; yer",
+  "cards.focus": "pomodoro; timer; sayaç",
+  "cards.system": "cpu; memory; processor; işlemci; bellek",
+  "asst.mascot": "assistant; ask; asistan",
   "asst.mind": "claude; codex; ollama; chatgpt; ai; yapay zekâ; model",
   "asst.search": "google; duckduckgo; search engine; arama motoru",
   "genel.stale": "session; oturum",
-  "listen.on": "microphone; mic; voice; dictation; mikrofon; sesli; dikte",
-  "claude.connection": "claude; connect; hooks; bağla; hook",
-  "agents.codex": "codex",
+  "listen.card": "microphone; mic; dictation; mikrofon; sesli; dikte",
+  "claude.title": "claude; connect; hooks; bağla; hook",
+  "claude.limits": "limit; usage; status line; durum satırı; kullanım",
+  "agents.codex": "codex; chatgpt work",
   "agents.cursor": "cursor",
   "agents.gemini": "gemini",
   "agents.qwen": "qwen",
@@ -87,11 +93,12 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "guv.brakeTitle": "brake; auto mode; fren",
   "guv.brake.never": "bypass; yolo",
   "guv.ceilingTitle": "permission; auto approve; auto-approve; allow; izin; onay; otomatik onay; otomatik izin",
-  "guv.holdTitle": "hold; timeout; basılı tut",
-  "guv.guardRow": "click guard; tıklama koruması",
+  "guv.holdTitle": "hold; press and hold; timeout; basılı tut; onay düğmesi",
+  "guv.guardRow": "click guard; tıklama koruması; accessibility; erişilebilirlik",
   "phone.title": "phone; telegram; remote; telefon; uzak",
+  "guv.pkgTitle": "npm; pip; cargo; malware; zararlı",
   "tester.title": "risk",
-  "rules.title": "rules; whitelist; allowlist; block; kural; beyaz liste; engelle; yasakla",
+  "rules.yours": "rules; whitelist; allowlist; block; kural; beyaz liste; engelle; yasakla",
   "proj.title": "trusted; trust; project; güvenilen klasör; proje",
   "reasons.title": "deny reason; message; ret gerekçesi; mesaj",
   "del.title": "undo; deleted files; trash; restore; geri al; silinen dosya; çöp kutusu",
@@ -99,52 +106,46 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "hist.recap": "weekly recap; haftalık özet",
   "hist.clear": "clear history; geçmişi temizle",
   "hist.exportCsv": "export; csv; dışa aktar; excel",
-  "quiet.dnd": "do not disturb; dnd; silent; quiet; sessiz; rahatsız etme",
+  "quiet.dnd": "dnd; silent; quiet; sessiz",
+  "quiet.focus": "stay quiet while a focus timer runs; odakta sessiz",
   "quiet.fullscreen": "full screen; tam ekran",
   "sounds.title": "sound; mute; ses; sesi kapat; sustur",
   "toasts.title": "notifications; turn off notifications; bildirim; bildirimleri kapat",
   "hk.cardTitle": "shortcut; hotkey; keyboard; kısayol; tuş; klavye",
-  "about.privacy": "privacy; telemetry; network; internet; proxy; gizlilik; telemetri",
+  "about.help.privacy": "telemetry; network; internet; proxy; telemetri; internet bağlantısı",
   "about.update": "update; version; güncelleme; güncelle; sürüm",
   "about.reopenWizard": "wizard; setup; sihirbaz; kurulum",
   "about.help.issue": "bug; report; contact; feedback; hata bildir; sorun; iletişim",
   "about.help.guide": "help; manual; yardım; kılavuz",
-  "about.backup": "backup; yedek; yedekle",
+  "about.export": "backup; yedek; yedekle",
   "about.reset": "reset; factory; sıfırla; fabrika ayarları",
   "about.license": "license; lisans",
   "about.help.remove": "uninstall; remove nobi; delete nobi; kaldır; nobi'yi kaldır; sil",
 };
 
-const SOUND_ROWS: readonly IndexRow[] = (
-  ["approval", "danger", "finish", "error", "focus", "reminder", "hoot", "allow", "deny", "peek", "open", "close", "blip", "tick", "poke", "dizzy"] as const
-).map((n) => ({ label: `snd.${n}`, hint: `snd.${n}Desc` }) as IndexRow);
+/** The sounds and the notifications there are, in their order on the page. */
+const SOUNDS = ["approval", "danger", "finish", "error", "focus", "reminder", "hoot", "allow", "deny", "peek", "open", "close", "blip", "tick", "poke", "dizzy"] as const;
+const TOASTS = ["approval", "finished", "error", "waiting"] as const;
 
-const HOTKEY_ROWS: readonly IndexRow[] = (["toggle", "assistant", "deny", "allow", "stop", "dnd", "mascot", "listen"] as const).map(
-  (n) => ({ label: `hk.${n}`, hint: `hk.${n}Desc` }) as IndexRow,
-);
-
-const TOAST_ROWS: readonly IndexRow[] = (["approval", "finished", "error", "waiting"] as const).map(
-  (n) => ({ label: `toastEv.${n}`, hint: `toastEv.${n}Desc` }) as IndexRow,
-);
+const HOTKEY_ROWS: readonly IndexRow[] = (["toggle", "assistant", "deny", "allow", "stop", "dnd", "mascot", "listen"] as const).map((n) => ({ label: `hk.${n}`, fk: `hk:${n}` }));
 
 export const SEARCH_INDEX: readonly IndexCard[] = [
   // General
-  { tab: "genel", rows: [{ label: "now.pause", fk: () => `now:${t("now.pause")}` }, { label: "now.island", fk: () => `now:${t("now.island")}` }] },
   {
     tab: "genel",
-    title: "genel.appearance",
     rows: [
-      { label: "genel.langTitle", hint: "genel.langDesc" },
-      { label: "genel.tone", hint: "genel.toneHint" },
+      { label: "now.pause" },
+      { label: "now.island" },
+      { label: "genel.langTitle" },
+      { label: "genel.tone", hint: "genel.toneClock" },
+      { label: "genel.autostart" },
     ],
   },
-  { tab: "genel", title: "genel.startup", rows: [{ label: "genel.autostart", hint: "genel.autostartHint" }] },
 
   // Mascot
   {
     tab: "maskot",
     title: "genel.mascotTheme",
-    desc: "genel.mascotThemeHint",
     rows: [{ label: "genel.mascots.animals" }, { label: "genel.mascots.others" }, { label: "outfit.title" }],
     names: () => [
       ...(Object.keys(MASCOT_THEMES) as MascotTheme[]).map((theme) => ({ label: mascotName(theme) })),
@@ -154,76 +155,17 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   {
     tab: "maskot",
     title: "genel.buddy.title",
-    desc: "genel.buddy.desc",
     rows: [
-      { label: "genel.buddy.show", hint: "genel.buddy.showHint" },
-      { label: "genel.buddy.when", hint: "genel.buddy.whenHint" },
-      { label: "genel.buddy.hide", hint: "genel.buddy.hideHint" },
-      { label: "genel.buddy.edge", hint: "genel.buddy.edgeHint" },
-      { label: "genel.buddy.size", hint: "genel.buddy.sizeHint" },
-      { label: "genel.buddy.roam", hint: "genel.buddy.roamHint" },
-      { label: "genel.buddy.reset", hint: "genel.buddy.resetHint" },
-    ],
-  },
-  {
-    tab: "maskot",
-    title: "maskot.voice",
-    desc: "maskot.voiceDesc",
-    rows: [
-      { label: "sounds.mascot", hint: "sounds.mascotHint" },
-      { label: "speech.title", hint: "speech.hint" },
-      { label: "speech.voice" },
-    ],
-  },
-  { tab: "maskot", title: "maskot.onIsland", rows: [{ label: "genel.islandMascot", hint: "genel.islandMascotHint" }] },
-
-  // The island
-  {
-    tab: "ada",
-    title: "ada.place",
-    desc: "genel.islandDesc",
-    rows: [
-      { label: "genel.screen", hint: "genel.screenHint" },
-      { label: "genel.position", hint: "genel.positionHint" },
-      { label: "genel.edge", hint: "genel.edgeHint" },
-      { label: "ada.size", hint: "ada.sizeHint" },
-    ],
-  },
-  {
-    tab: "ada",
-    title: "ada.behaviour",
-    rows: [
-      { label: "ada.idle", hint: "ada.idleHint" },
-      { label: "ada.hover", hint: "ada.hoverHint" },
-      { label: "genel.autoClose", hint: "genel.autoCloseHint" },
-      { label: "genel.expandOnFinish", hint: "genel.expandOnFinishHint" },
-      { label: "genel.editTicker", hint: "genel.editTickerHint" },
-    ],
-  },
-  { tab: "ada", title: "genel.sessions", rows: [{ label: "genel.stale", hint: "genel.staleHint" }] },
-
-  // The cards
-  { tab: "kartlar", title: "genel.widgets.title", rows: [{ label: "ada.pages", hint: "ada.pagesHint" }] },
-  { tab: "kartlar", title: "cal.title", rows: [{ label: "cal.address", fk: "cal:address" }] },
-  { tab: "kartlar", title: "cards.media", rows: [{ label: "genel.widgets.media", hint: "genel.widgets.mediaHint" }] },
-  {
-    tab: "kartlar",
-    title: "cards.weather",
-    rows: [
-      { label: "genel.widgets.weather", hint: "genel.widgets.weatherHint", fk: "islandWeatherCity" },
-      { label: "ada.units", hint: "ada.unitsHint" },
-    ],
-  },
-  {
-    tab: "kartlar",
-    title: "cards.focus",
-    rows: [
-      { label: "genel.widgets.focus", hint: "genel.widgets.focusHint" },
-      { label: "ada.focusHush", hint: "ada.focusHushHint" },
+      { label: "genel.buddy.when" },
+      { label: "genel.buddy.roam" },
+      { label: "genel.buddy.size" },
+      { label: "asst.click" },
+      { label: "asst.search" },
+      { label: "genel.buddy.reset" },
     ],
   },
 
-  // The assistant
+  // Who answers
   {
     tab: "asistan",
     title: "gpt.title",
@@ -235,56 +177,92 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
     title: "asst.mascot",
     desc: "asst.mascotDesc",
     rows: [
-      { label: "asst.click", hint: "asst.clickHint" },
       { label: "asst.mind", hint: "asst.mindHint" },
       { label: "asst.thought", hint: "asst.thoughtHint" },
-      { label: "asst.search", hint: "asst.searchHint" },
       { label: "asst.models", hint: "asst.modelsHint" },
     ],
   },
+
+  // Voice
+  { tab: "sesli", title: "listen.card", rows: [{ label: "listen.key" }, { label: "listen.forget" }] },
+  { tab: "sesli", title: "listen.say", fk: "fold:say" },
+  { tab: "sesli", title: "listen.voices", rows: [{ label: "speech.voice" }, { label: "listen.lang" }] },
+
+  // The island
   {
-    tab: "asistan",
-    title: "asst.box",
-    desc: "ada.assistantDesc",
+    tab: "ada",
+    title: "ada.place",
+    rows: [{ label: "genel.position" }, { label: "ada.size" }, { label: "genel.screen" }],
+  },
+  {
+    tab: "ada",
+    title: "ada.behaviour",
     rows: [
-      { label: "ada.assistantTo", hint: "ada.assistantToHint" },
-      { label: "genel.assistant.apps", hint: "genel.assistant.appsHint" },
+      { label: "ada.idle" },
+      { label: "ada.hover" },
+      { label: "genel.autoClose" },
+      { label: "genel.expandOnFinish" },
+      { label: "genel.editTicker" },
+      { label: "genel.stale" },
     ],
   },
 
-  // Voice commands
+  // The cards, by the names they have on the island
+  { tab: "kartlar", title: "cards.media", desc: "cards.media.has" },
+  { tab: "kartlar", title: "cards.day", desc: "cards.day.has" },
+  { tab: "kartlar", title: "cards.weather", desc: "cards.weather.has", rows: [{ label: "cards.city", fk: "islandWeatherCity" }, { label: "ada.units" }] },
+  { tab: "kartlar", title: "cards.focus", desc: "cards.focus.has" },
+  { tab: "kartlar", title: "cards.system", desc: "cards.system.has" },
+
+  // Notifications
   {
-    tab: "sesli",
-    title: "listen.card",
-    desc: "listen.cardDesc",
+    tab: "bildirimler",
+    title: "quiet.title",
+    desc: "quiet.desc",
     rows: [
-      { label: "listen.on", hint: "listen.onHint" },
-      { label: "listen.key", hint: "listen.keyHint" },
-      { label: "listen.lang" },
-      { label: "listen.forget" },
+      { label: "quiet.dnd", fk: "dnd" },
+      { label: "quiet.hours" },
+      { label: "quiet.fullscreen" },
+      { label: "quiet.focus", hint: "quiet.focusHint" },
+      { label: "quiet.seen", hint: "quiet.seenHint" },
     ],
   },
-  { tab: "sesli", title: "listen.say", desc: "listen.sayDesc" },
+  {
+    tab: "bildirimler",
+    title: "sounds.title",
+    rows: [
+      { label: "sounds.volume" },
+      { label: "sounds.news" },
+      { label: "sounds.which", fk: "fold:sounds" },
+      { label: "sounds.own", hint: "sounds.ownHint" },
+    ],
+    names: () => SOUNDS.map((name) => ({ label: t(`snd.${name}`), fk: `mute:${name}` })),
+  },
+  {
+    tab: "bildirimler",
+    title: "toasts.title",
+    names: () => TOASTS.map((id) => ({ label: t(`toastEv.${id}`), fk: `toast:${id}` })),
+  },
 
-  // Claude Code
-  { tab: "claude", title: "claude.connection", desc: "claude.connectionDesc" },
-  { tab: "claude", title: "claude.eventsTitle", desc: "claude.eventsDesc", names: () => ALL_EVENTS.map((label) => ({ label, fk: `ev:${label}`, words: label === "StatusLine" ? "limit; usage; status line; durum satırı" : undefined })) },
-  { tab: "claude", title: "claude.interactive", rows: [{ label: "claude.questions", hint: "claude.questionsHint" }] },
+  // Shortcuts
+  { tab: "kisayollar", title: "hk.cardTitle", desc: "hk.wayland", rows: HOTKEY_ROWS },
+  { tab: "kisayollar", title: "keys.title", rows: [{ label: "keys.mascot" }, { label: "keys.island" }, { label: "keys.settings" }] },
 
-  // ChatGPT (the desktop app's Work and Codex sessions, and ChatGPT Web)
-  { tab: "chatgpt", title: "agents.codex", desc: "agents.codexDesc" },
-  { tab: "chatgpt", title: "agents.web.title", desc: "agents.web.desc" },
-
-  // Cursor, the other agents, and any other tool
-  { tab: "ajanlar", title: "agents.codexCard", desc: "agents.codexHere" },
-  { tab: "ajanlar", title: "agents.cursor", desc: "agents.intro" },
-  { tab: "ajanlar", title: "agents.gemini", desc: "agents.geminiDesc" },
-  { tab: "ajanlar", title: "agents.qwen", desc: "agents.qwenDesc" },
-  { tab: "ajanlar", title: "agents.copilot", desc: "agents.copilotDesc" },
-  { tab: "ajanlar", title: "agents.antigravity", desc: "agents.antigravityDesc" },
-  { tab: "ajanlar", title: "agents.amp", desc: "agents.ampDesc" },
-  { tab: "ajanlar", title: "agents.opencode", desc: "agents.opencodeDesc" },
-  { tab: "ajanlar", title: "agents.other.title", desc: "agents.other.desc" },
+  // Agents
+  {
+    tab: "ajanlar",
+    title: "claude.title",
+    rows: [
+      { label: "claude.questions", fk: "islandQuestions" },
+      { label: "claude.limits", fk: "limits" },
+      { label: "claude.eventsTitle", fk: "claude:events" },
+    ],
+    names: () => ALL_EVENTS.filter((ev) => ev !== "StatusLine").map((label) => ({ label, fk: `ev:${label}` })),
+  },
+  ...AGENT_PROVIDERS.map((provider): IndexCard => ({ tab: "ajanlar", title: `agents.${provider}`, fk: provider })),
+  { tab: "ajanlar", title: "agents.web.title", fk: "chatgpt-web" },
+  { tab: "ajanlar", title: "agents.pill.nowhere", fk: "fold:elsewhere" },
+  { tab: "ajanlar", title: "agents.other.title", desc: "agents.other.desc", fk: "fold:other-tool" },
 
   // Prompt Studio
   {
@@ -294,119 +272,50 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   },
   { tab: "prompts", title: "prompts.draft", desc: "prompts.draftHint" },
   { tab: "prompts", title: "prompts.result" },
-  { tab: "prompts", title: "prompts.privacyTitle" },
 
   // Safety
-  { tab: "guvenlik", title: "guv.brakeTitle", desc: "guv.brakeDesc", rows: [{ label: "guv.brake.auto", hint: "guv.brake.autoHint" }, { label: "guv.brake.never", hint: "guv.brake.neverHint" }] },
   { tab: "guvenlik", title: "guv.ceilingTitle", desc: "guv.ceilingDesc" },
-  {
-    tab: "guvenlik",
-    title: "guv.holdTitle",
-    desc: "guv.holdDesc",
-    rows: [{ label: "guv.holdHigh" }, { label: "guv.holdCritical" }],
-  },
-  {
-    tab: "guvenlik",
-    title: "guv.guardTitle",
-    desc: "guv.guardDesc",
-    rows: [{ label: "guv.guardRow", hint: "guv.guardRowHint" }],
-  },
-  {
-    tab: "guvenlik",
-    title: "guv.pkgTitle",
-    desc: "guv.pkgDesc",
-    rows: [{ label: "guv.pkgRow", hint: "guv.pkgRowHint" }],
-  },
-  {
-    tab: "guvenlik",
-    title: "phone.title",
-    desc: "phone.desc",
-    rows: [{ label: "phone.on", hint: "phone.onHint" }, { label: "phone.after", hint: "phone.afterHint" }],
-  },
-  { tab: "guvenlik", title: "guv.catTitle", desc: "guv.catDesc" },
-  { tab: "guvenlik", title: "tester.title", desc: "tester.desc" },
+  { tab: "guvenlik", title: "guv.brakeTitle", desc: "guv.brakeDesc", rows: [{ label: "guv.brake.auto" }, { label: "guv.brake.never" }] },
+  { tab: "guvenlik", title: "phone.title", desc: "phone.desc", rows: [{ label: "phone.after" }] },
+  { tab: "guvenlik", title: "guv.pkgTitle", desc: "guv.pkgDesc" },
+  { tab: "guvenlik", title: "guv.holdTitle", rows: [{ label: "guv.guardRow", hint: "guv.guardA11y" }] },
+  { tab: "guvenlik", title: "guv.catTitle" },
+  { tab: "guvenlik", title: "tester.title" },
 
   // Rules
-  { tab: "kurallar", title: "rules.title", desc: "rules.cardDesc", rows: [{ label: "rules.templatesTitle" }] },
+  { tab: "kurallar", title: "rules.yours", desc: "rules.cardDesc", rows: [{ label: "rules.templatesTitle" }] },
   { tab: "kurallar", title: "sug.title", desc: "sug.desc" },
   { tab: "kurallar", title: "grants.title", desc: "grants.desc" },
-  { tab: "kurallar", title: "proj.title", desc: "proj.desc" },
+  { tab: "kurallar", title: "proj.title", desc: "proj.trustedText" },
   { tab: "kurallar", title: "reasons.title", desc: "reasons.desc" },
 
   // History
-  {
-    tab: "gecmis",
-    title: "del.title",
-    desc: "del.desc",
-    rows: [{ label: "del.days", hint: "del.daysHint" }],
-  },
-  {
-    tab: "gecmis",
-    title: "hist.recording",
-    desc: "hist.recordingDesc",
-    rows: [
-      { label: "hist.keep" },
-      { label: "hist.recap", hint: "hist.recapHint" },
-      { label: "hist.maxSize", hint: "hist.maxSizeHint" },
-      { label: "hist.range", hint: "hist.rangeNote" },
-      { label: "hist.clear", hint: "hist.clearHint", fk: "hist:clear" },
-    ],
-  },
+  { tab: "gecmis", title: "del.title", desc: "del.desc", rows: [{ label: "del.days" }] },
+  { tab: "gecmis", rows: [{ label: "hist.range" }] },
   { tab: "gecmis", title: "hist.daily" },
-  { tab: "gecmis", title: "hist.riskMix" },
-  { tab: "gecmis", title: "hist.projects" },
-  { tab: "gecmis", title: "hist.topFindings" },
-  { tab: "gecmis", title: "hist.tools" },
-  { tab: "gecmis", title: "hist.entries", desc: "hist.entriesDesc", rows: [{ label: "hist.exportCsv", hint: "hist.exportCsvTitle", fk: "hist-export:csv" }] },
-
-  // Notifications
   {
-    tab: "bildirimler",
-    title: "quiet.title",
-    desc: "quiet.desc",
-    rows: [
-      { label: "quiet.dnd", hint: "quiet.dndOffHint" },
-      { label: "quiet.hours", hint: "quiet.hoursHint" },
-      { label: "quiet.seen", hint: "quiet.seenHint" },
-      { label: "quiet.fullscreen", hint: "quiet.fullscreenHint" },
-    ],
+    tab: "gecmis",
+    title: "hist.riskMix",
+    rows: [{ label: "hist.ranks", fk: "fold:ranks" }, { label: "hist.projects" }, { label: "hist.topFindings" }, { label: "hist.tools" }],
   },
-  { tab: "bildirimler", title: "sounds.title", desc: "sounds.desc", rows: [{ label: "sounds.volume" }, { label: "sounds.voiceRow" }, ...SOUND_ROWS, { label: "sounds.own", hint: "sounds.ownHint" }] },
+  { tab: "gecmis", title: "hist.entries", rows: [{ label: "hist.exportCsv", hint: "hist.exportCsvTitle", fk: "hist-export:csv" }] },
   {
-    tab: "bildirimler",
-    title: "toasts.title",
-    desc: "toasts.desc",
-    rows: [...TOAST_ROWS, { label: "toasts.onlyHidden", hint: "toasts.onlyHiddenHint" }],
+    tab: "gecmis",
+    title: "hist.kept",
+    rows: [{ label: "hist.keep" }, { label: "hist.recap" }, { label: "hist.clear", fk: "hist:clear" }],
   },
-
-  // Shortcuts
-  { tab: "kisayollar", title: "hk.cardTitle", desc: "hk.desc", rows: HOTKEY_ROWS },
-  { tab: "kisayollar", title: "keys.title", desc: "keys.desc" },
 
   // About
-  {
-    tab: "hakkinda",
-    title: "about.privacy",
-    rows: [
-      { label: "about.net.ask", hint: "about.net.ask.what" },
-      { label: "about.net.update", hint: "about.net.update.what" },
-      { label: "about.net.weather", hint: "about.net.weather.what" },
-      { label: "about.net.package", hint: "about.net.package.what" },
-      { label: "about.net.phone", hint: "about.net.phone.what" },
-      { label: "about.noTelemetry", hint: "about.noTelemetryText" },
-      { label: "about.noSecrets", hint: "about.noSecretsText" },
-    ],
-  },
-  { tab: "hakkinda", title: "about.update", desc: "about.updateDesc", rows: [{ label: "about.updateCheck" }, { label: "about.updateNotify", hint: "about.updateNotifyHint" }] },
-  { tab: "hakkinda", title: "about.setup", desc: "about.setupDesc", rows: [{ label: "about.reopenWizard" }] },
+  { tab: "hakkinda", title: "about.update", rows: [{ label: "about.updateCheck" }, { label: "about.updateNotify" }] },
   {
     tab: "hakkinda",
     title: "about.help",
-    desc: "about.helpDesc",
     rows: [
       { label: "about.help.guide" },
+      { label: "about.reopenWizard" },
       { label: "about.help.news" },
       { label: "about.help.issue" },
+      { label: "about.help.privacy" },
       { label: "about.help.site" },
       { label: "about.help.source" },
       { label: "about.help.remove" },
@@ -415,16 +324,16 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   {
     tab: "hakkinda",
     title: "about.files",
-    desc: "about.filesDesc",
-    rows: [{ label: "about.log" }, { label: "about.data" }, { label: "about.settingsFile" }],
+    rows: [
+      { label: "about.export" },
+      { label: "about.import" },
+      { label: "about.reset" },
+      { label: "about.settingsFile" },
+      { label: "about.log" },
+      { label: "about.data" },
+    ],
   },
-  {
-    tab: "hakkinda",
-    title: "about.backup",
-    desc: "about.backupDesc",
-    rows: [{ label: "about.export" }, { label: "about.import" }, { label: "about.reset" }],
-  },
-  { tab: "hakkinda", title: "about.license", desc: "about.noticesDesc", rows: [{ label: "about.notices" }] },
+  { tab: "hakkinda", title: "about.license", rows: [{ label: "about.notices" }] },
 ];
 
 // ── Matching ──────────────────────────────────────────────────────────────────
@@ -491,12 +400,16 @@ function beginsOne(text: string, word: string): boolean {
   return false;
 }
 
+/** The query is one of the `WORDS`, whole: "kapat" means Nobi, though "Adayı aç/kapat" has the word too. */
+const MEANT = 0.5;
+
 /** Results that match only in the middle of a word are shown where there are no others: "dil" is no "şimdilik". */
 const MIDDLE = 5;
 
 /**
- * How well `words` match a place, best first: its name begins with the query (0) or has
- * every word (1); another word for it does (2); its extra text, a hint or a description,
+ * How well `words` match a place, best first: its name begins with the query (0), or the
+ * query is another word for it (`MEANT`); its name has every word (1); another word for it
+ * does (2); its extra text, a hint or a description,
  * helps (3); so does what surrounds it (4: `context`, the card and the tab), but even then
  * one word must stand in the name or its extra text, so a card's rows are not all listed
  * because the card's title matched. The same three once more for pieces of words
@@ -504,6 +417,7 @@ const MIDDLE = 5;
  */
 function rank(name: string, extra: string, others: string, context: string, words: readonly string[], phrase: string): number | null {
   if (name.startsWith(phrase)) return 0;
+  if (others && others.split(";").includes(phrase)) return MEANT;
   if (begins(name, words)) return 1;
   if (others && others.split(";").some((other) => begins(other, words))) return 2;
   const own = `${name} ${extra}`;
@@ -550,7 +464,7 @@ export function searchSettings(query: string, tabs: readonly TabText[], index: r
     const title = c.title && t(c.title);
     const titleF = title ? fold(title) : "";
     const score = c.title ? rank(titleF, c.desc ? fold(t(c.desc)) : "", otherWords(WORDS[c.title]), fold(where), words, phrase) : null;
-    if (score != null) hits.push({ kind: "card", tab: c.tab, tabTitle: where, card: title, score: score * 10 + KIND_ORDER.card });
+    if (score != null) hits.push({ kind: "card", tab: c.tab, tabTitle: where, card: title, score: score * 10 + KIND_ORDER.card, ...(c.fk ? { fk: c.fk } : {}) });
     const addRow = (label: string, hint: string, others: string | undefined, fk: string | undefined, order: number) => {
       const rowScore = rank(fold(label), fold(hint), otherWords(others), `${titleF} ${fold(where)}`, words, phrase);
       if (rowScore != null) {
@@ -558,7 +472,7 @@ export function searchSettings(query: string, tabs: readonly TabText[], index: r
       }
     };
     for (const r of c.rows ?? []) {
-      addRow(t(r.label), r.hint ? t(r.hint) : "", WORDS[r.label], typeof r.fk === "function" ? r.fk() : r.fk, KIND_ORDER.row);
+      addRow(t(r.label), r.hint ? t(r.hint) : "", WORDS[r.label], r.fk, KIND_ORDER.row);
     }
     for (const { label, fk, words: others } of c.names?.() ?? []) addRow(label, "", others, fk, NAME_ORDER);
     for (const { label, fk, words: others } of (c.title && more[c.title]) || []) addRow(label, "", others, fk, EXTRA_ORDER);

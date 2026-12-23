@@ -1315,6 +1315,15 @@ export class Island {
     State.notify();
   }
 
+  /** A file is held over Nobi: its mascot here opens its mouth as well, and the pill says where it can go. */
+  reach(near: boolean) {
+    const here = t("fl.drop");
+    this.owl.gape = near;
+    if (near) this.flash(here, "info", 60_000);
+    else if (State.flash?.text === here) State.flash = null;
+    State.notify();
+  }
+
   /**
    * Names an edit on the folded island for a moment. It only shows: a hidden
    * island stays hidden, and a waiting request or a message keeps the pill.

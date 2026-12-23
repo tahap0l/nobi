@@ -2613,6 +2613,7 @@ dependencies = [
  "base64 0.23.1",
  "block2",
  "dbus",
+ "flate2",
  "getrandom 0.4.3",
  "gtk",
  "jiff 1.1.1",

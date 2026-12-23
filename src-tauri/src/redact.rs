@@ -13,7 +13,8 @@ use std::sync::LazyLock;
 
 use regex::{Captures, Regex};
 
-const MASK: &str = "•••";
+/// What stands in the place of a secret.
+pub const MASK: &str = "•••";
 
 struct Pattern {
     re: Regex,

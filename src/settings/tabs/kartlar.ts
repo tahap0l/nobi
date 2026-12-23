@@ -1,17 +1,16 @@
-// Kartlar: the cards under the sessions, which of them are there, and what each of them needs to know.
+// Kartlar: the cards under the sessions, one after the other as they stand there: whether each is
+// there, and what it needs to know. What is changed on a card itself has no row here.
 
 import type { FoundPlace } from "../../core/bridge";
 import { cityName, OWN_PLACE, WEATHER_CITIES } from "../../core/island-widgets";
-import { ISLAND_PAGES, type Settings } from "../../core/settings-model";
-import { t as islandText } from "../../i18n/island";
+import { ISLAND_PAGES, type IslandPage, type Settings } from "../../core/settings-model";
 import { h } from "../../ui/dom";
 import { api } from "../api";
-import { calendarsCard, loadCalendars } from "../calendars";
 import { t } from "../i18n";
-import { icon } from "../icons";
+import type { IconName } from "../icons";
 import { rerender, type Tab } from "../nav";
 import { settings, update } from "../store";
-import { card, fmtMinutes, row, segmented, select, slider, toggle } from "../ui";
+import { card, row, segmented, select, toggle } from "../ui";
 
 /** Looks for a place of the user's own: the word goes to Open-Meteo when they ask for it, not as they type. */
 let looking: { for: string; found: FoundPlace[] | null; state: "asked" | "answered" } | null = null;
@@ -56,7 +55,6 @@ function placeRow(s: Settings): HTMLElement | null {
   return h(
     "div",
     { class: "row row-stack" },
-    h("div", { class: "row-text" }, h("div", { class: "row-hint", text: t("ada.placeHint") })),
     h(
       "div",
       { class: "field-row" },
@@ -81,121 +79,81 @@ function placeRow(s: Settings): HTMLElement | null {
   );
 }
 
-/** The island's cards: each there to be opened, or not. */
-function pagesRow(s: Settings): HTMLElement {
-  const label = t("ada.pages");
-  return h(
-    "div",
-    { class: "row row-stack" },
-    h("div", { class: "row-text" }, h("div", { class: "row-label", text: label }), h("div", { class: "row-hint", text: t("ada.pagesHint") })),
-    h(
-      "div",
-      { class: "pick-row", role: "group", "aria-label": label },
-      ...ISLAND_PAGES.map((page) => {
-        const on = !s.islandHidden.includes(page);
-        return h(
-          "button",
-          {
-            type: "button",
-            class: `pick${on ? " on" : ""}`,
-            role: "switch",
-            "aria-checked": String(on),
-            "data-fk": `page:${page}`,
-            onclick: () => {
-              update((x) => (x.islandHidden = on ? [...x.islandHidden, page] : x.islandHidden.filter((p) => p !== page)));
-              rerender("kartlar");
-            },
-          },
-          h("span", { class: "pick-mark" }, icon("check", 13)),
-          islandText(`w.tab.${page}`),
-        );
-      }),
+/** Among the cities: the one that isn't. */
+const ELSEWHERE = "?";
+
+function cityRow(s: Settings): HTMLElement {
+  return row(
+    t("cards.city"),
+    null,
+    select<string>(
+      [
+        ["", t("cards.city.none")],
+        ...(s.islandWeatherPlace ? [[OWN_PLACE, s.islandWeatherPlace.name] as [string, string]] : []),
+        ...Object.keys(WEATHER_CITIES).map((id): [string, string] => [id, cityName(id)]),
+        [ELSEWHERE, t("ada.placeOther")],
+      ],
+      elsewhere ? ELSEWHERE : s.islandWeatherCity,
+      (v) => {
+        elsewhere = v === ELSEWHERE;
+        looking = null;
+        if (!elsewhere) update((x) => (x.islandWeatherCity = v));
+        rerender("kartlar");
+      },
+      { label: t("cards.city"), fk: "islandWeatherCity", cls: "select-weather" },
     ),
   );
 }
 
-/** Among the cities: the one that isn't. */
-const ELSEWHERE = "?";
+const unitsRow = (s: Settings) =>
+  row(
+    t("ada.units"),
+    null,
+    segmented(
+      [
+        ["auto", t("ada.units.auto")],
+        ["metric", "°C"],
+        ["imperial", "°F"],
+      ] as const,
+      s.weatherUnits,
+      (v) => update((x) => (x.weatherUnits = v)),
+      { fk: "weatherUnits", label: t("ada.units") },
+    ),
+  );
+
+/** Each card's mark, and what is asked of the user for it while it is there. */
+const CARDS: Record<IslandPage, { icon: IconName; rows?: (s: Settings) => (HTMLElement | null)[] }> = {
+  media: { icon: "music" },
+  day: { icon: "day" },
+  weather: { icon: "sun", rows: (s) => [cityRow(s), placeRow(s), unitsRow(s)] },
+  focus: { icon: "timer" },
+  system: { icon: "chip" },
+};
+
+/** On the island, and at work: the media card is both or neither, as there it has a button of its own that wakes it. */
+const there = (s: Settings, page: IslandPage) => !s.islandHidden.includes(page) && (page !== "media" || s.islandMedia);
+
+function pageCard(s: Settings, page: IslandPage): HTMLElement {
+  const { icon, rows } = CARDS[page];
+  const on = there(s, page);
+  const name = t(`cards.${page}`);
+  const flip = toggle(
+    on,
+    (v) => {
+      update((x) => {
+        x.islandHidden = v ? x.islandHidden.filter((p) => p !== page) : [...x.islandHidden, page];
+        if (page === "media") x.islandMedia = v;
+      });
+      rerender("kartlar");
+    },
+    { label: name, fk: `card:${page}` },
+  );
+  return card({ title: name, desc: t(`cards.${page}.has`), icon, actions: [flip], fk: page, cls: "switched" }, ...(on ? (rows?.(s) ?? []) : []));
+}
 
 function render(): HTMLElement {
   const s = settings();
-  const weather = select<string>(
-    [
-      ["", t("genel.widgets.off")],
-      ...(s.islandWeatherPlace ? [[OWN_PLACE, s.islandWeatherPlace.name] as [string, string]] : []),
-      ...Object.keys(WEATHER_CITIES).map((id): [string, string] => [id, cityName(id)]),
-      [ELSEWHERE, t("ada.placeOther")],
-    ],
-    elsewhere ? ELSEWHERE : s.islandWeatherCity,
-    (v) => {
-      elsewhere = v === ELSEWHERE;
-      looking = null;
-      if (!elsewhere) update((x) => (x.islandWeatherCity = v));
-      rerender("kartlar");
-    },
-    { label: t("genel.widgets.weather"), fk: "islandWeatherCity", cls: "select-weather" },
-  );
-
-  return h(
-    "div",
-    { class: "tab-body" },
-    card({ title: t("genel.widgets.title"), icon: "widgets" }, pagesRow(s)),
-    calendarsCard(),
-    card(
-      { title: t("cards.media"), icon: "music" },
-      row(
-        t("genel.widgets.media"),
-        t("genel.widgets.mediaHint"),
-        toggle(s.islandMedia, (v) => update((x) => (x.islandMedia = v)), {
-          label: t("genel.widgets.media"),
-          fk: "islandMedia",
-        }),
-      ),
-    ),
-    card(
-      { title: t("cards.weather"), icon: "sun" },
-      row(t("genel.widgets.weather"), t("genel.widgets.weatherHint"), weather),
-      placeRow(s),
-      row(
-        t("ada.units"),
-        t("ada.unitsHint"),
-        segmented(
-          [
-            ["auto", t("ada.units.auto")],
-            ["metric", "°C"],
-            ["imperial", "°F"],
-          ] as const,
-          s.weatherUnits,
-          (v) => update((x) => (x.weatherUnits = v)),
-          { fk: "weatherUnits", label: t("ada.units") },
-        ),
-      ),
-    ),
-    card(
-      { title: t("cards.focus"), icon: "timer" },
-      row(
-        t("genel.widgets.focus"),
-        t("genel.widgets.focusHint"),
-        slider({
-          value: s.focusMinutes,
-          // The island's − / + go up to 180 and Rust keeps 5–180: the same range here.
-          min: 5,
-          max: 180,
-          step: 5,
-          format: (v) => fmtMinutes(v),
-          onChange: (v) => update((x) => (x.focusMinutes = v)),
-          fk: "focusMinutes",
-          label: t("genel.widgets.focus"),
-          ends: true,
-        }),
-      ),
-      row(
-        t("ada.focusHush"),
-        t("ada.focusHushHint"),
-        toggle(s.focusHush, (v) => update((x) => (x.focusHush = v)), { label: t("ada.focusHush"), fk: "focusHush" }),
-      ),
-    ),
-  );
+  return h("div", { class: "tab-body" }, ...ISLAND_PAGES.map((page) => pageCard(s, page)));
 }
 
 export const kartlarTab: Tab = {
@@ -204,5 +162,4 @@ export const kartlarTab: Tab = {
   subtitle: () => t("cards.subtitle"),
   icon: "widgets",
   render,
-  onShow: () => void loadCalendars(),
 };

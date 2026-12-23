@@ -37,7 +37,7 @@
         "maximizable": false,
         "minimizable": false,
         "closable": false,
-        "dragDropEnabled": false,
+        "dragDropEnabled": true,
         "acceptFirstMouse": true,
         "visibleOnAllWorkspaces": true,
         "backgroundThrottling": "disabled",

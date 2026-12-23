@@ -8,74 +8,7 @@ import { readFileSync } from "node:fs";
 import { messageTables, setLang, setPlatform } from "../src/i18n/core.ts";
 import { t } from "../src/settings/i18n.ts";
 import { MAX_HITS, SEARCH_INDEX, fold, queryWords, searchSettings } from "../src/settings/search.ts";
-
-/** Where each tab is drawn, with the cards that have a file of their own. */
-const SOURCE = {
-  genel: "genel.ts",
-  maskot: ["maskot.ts", "../mascot-picker.ts", "../outfit-picker.ts"],
-  asistan: ["asistan.ts", "../chatgpt.ts"],
-  ada: "ada.ts",
-  kartlar: ["kartlar.ts", "../calendars.ts"],
-  sesli: "sesli.ts",
-  claude: "claude.ts",
-  chatgpt: "ajanlar.ts",
-  ajanlar: "ajanlar.ts",
-  prompts: "prompts.ts",
-  guvenlik: ["guvenlik.ts", "../phone.ts"],
-  kurallar: "kurallar.ts",
-  gecmis: ["gecmis.ts", "../deletes.ts"],
-  bildirimler: "bildirimler.ts",
-  kisayollar: "kisayollar.ts",
-  hakkinda: "hakkinda.ts",
-};
-const source = (tab) =>
-  [SOURCE[tab]]
-    .flat()
-    .map((file) => readFileSync(new URL(`../src/settings/tabs/${file}`, import.meta.url), "utf8"))
-    .join("\n");
-
-const TITLE_KEYS = {
-  genel: "genel.title",
-  maskot: "maskot.title",
-  asistan: "genel.assistant.title",
-  ada: "ada.title",
-  kartlar: "cards.title",
-  sesli: "listen.title",
-  claude: "claude.title",
-  ajanlar: "agents.title",
-  prompts: "prompts.title",
-  guvenlik: "guv.title",
-  kurallar: "rules.title",
-  gecmis: "hist.title",
-  bildirimler: "notif.title",
-  kisayollar: "hk.title",
-  hakkinda: "about.title",
-};
-const SUBTITLE_KEYS = {
-  genel: "genel.subtitle",
-  maskot: "maskot.subtitle",
-  asistan: "asst.subtitle",
-  ada: "ada.subtitle",
-  kartlar: "cards.subtitle",
-  sesli: "listen.subtitle",
-  claude: "claude.subtitle",
-  chatgpt: "agents.chatgptSubtitle",
-  ajanlar: "agents.subtitle",
-  prompts: "prompts.subtitle",
-  guvenlik: "guv.subtitle",
-  kurallar: "rules.subtitle",
-  gecmis: "hist.subtitle",
-  bildirimler: "notif.subtitle",
-  kisayollar: "hk.subtitle",
-  hakkinda: "about.subtitle",
-};
-/** The tabs as the shell names them (main.ts builds the same from its TABS). */
-const tabs = () =>
-  Object.keys(SOURCE).map((id) => ({
-    id,
-    title: id === "chatgpt" ? "ChatGPT" : t(TITLE_KEYS[id]),
-    subtitle: t(SUBTITLE_KEYS[id]),
-  }));
+import { PAGES, source, tabs } from "./settings-pages.mjs";
 
 const settingsTable = messageTables().find((x) => "genel.title" in x.tr);
 const indexKeys = (c) => [c.title, c.desc, ...(c.rows ?? []).flatMap((r) => [r.label, r.hint])].filter(Boolean);
@@ -101,38 +34,26 @@ test("every key the index names is one its tab shows", () => {
     const text = source(c.tab);
     for (const k of indexKeys(c)) {
       // `t(\`snd.${name}\`)`: a key built from a list the tab draws one row per item of.
-      const built = k.match(/^(snd|toastEv|hk)\./) && text.includes(`${k.split(".")[0]}.\${`);
+      const built = k.match(/^(snd|toastEv|hk|agents|cards)\./) && text.includes(`${k.split(".")[0]}.\${`);
       if (!text.includes(`"${k}"`) && !built) problems.push(`${c.tab}: ${k}`);
     }
   }
   assert.deepEqual(problems, []);
 });
 
-test("the sound, notification and shortcut rows are the ones their tabs list", () => {
-  const text = source("bildirimler") + source("kisayollar");
-  const list = (name) => [...text.match(new RegExp(`const ${name}[^=]*= \\[([^\\]]*)\\]`))[1].matchAll(/"(\w+)"/g)].map((m) => m[1]);
-  const rows = (title) => SEARCH_INDEX.find((c) => c.title === title).rows.map((r) => r.label);
-  assert.deepEqual(
-    rows("sounds.title").filter((k) => k.startsWith("snd.")),
-    list("SOUNDS").map((n) => `snd.${n}`),
-  );
-  assert.deepEqual(
-    rows("toasts.title").filter((k) => k.startsWith("toastEv.")),
-    list("TOAST_EVENTS").map((n) => `toastEv.${n}`),
-  );
-  assert.deepEqual(
-    rows("hk.cardTitle"),
-    list("HOTKEYS").map((n) => `hk.${n}`),
-  );
+test("the sounds, notifications and shortcuts are the ones their pages list, in their order", () => {
+  const list = (page, name) => [...source(page).match(new RegExp(`const ${name}[^=]*= \\[([^\\]]*)\\]`))[1].matchAll(/"(\w+)"/g)].map((m) => m[1]);
+  const card = (title) => SEARCH_INDEX.find((c) => c.title === title);
+  assert.deepEqual(card("sounds.title").names().map((n) => n.fk), list("bildirimler", "SOUNDS").map((n) => `mute:${n}`));
+  assert.deepEqual(card("toasts.title").names().map((n) => n.fk), list("bildirimler", "TOAST_EVENTS").map((n) => `toast:${n}`));
+  assert.deepEqual(card("hk.cardTitle").rows.map((r) => r.fk), list("kisayollar", "HOTKEYS").map((n) => `hk:${n}`));
 });
 
 test("every card a tab draws with a fixed title can be found", () => {
   const problems = [];
-  for (const tab of Object.keys(SOURCE)) {
-    if (tab === "ajanlar") continue; // ajanlar.ts draws both agent tabs; checked as chatgpt
+  for (const tab of PAGES) {
     for (const m of source(tab).matchAll(/\bcard\(\s*(?:\/\/[^\n]*\n\s*)*\{\s*title:\s*t\("([^"]+)"\)/g)) {
-      const tabs = tab === "chatgpt" ? ["chatgpt", "ajanlar"] : [tab];
-      if (!SEARCH_INDEX.some((c) => tabs.includes(c.tab) && c.title === m[1])) problems.push(`${tab}: ${m[1]}`);
+      if (!SEARCH_INDEX.some((c) => c.tab === tab && c.title === m[1])) problems.push(`${tab}: ${m[1]}`);
     }
   }
   assert.deepEqual(problems, []);
@@ -248,7 +169,6 @@ test("the words people type lead to the place they mean, among the first few", (
         places.some((place) => {
           if (place.startsWith("tab:")) return hit.tab === place.slice(4);
           if (place.startsWith("category:")) return hit.fk === `cat:${place.slice(9)}`;
-          if (place.startsWith("claude.ev.")) return hit.row === place.slice(10);
           return hit.row === t(place) || (!hit.row && hit.card === t(place)) || (hit.kind === "tab" && hit.tabTitle === t(place));
         });
       if (!hits.some(meant)) lost.push(`${lang} “${word}” → ${hits.map((h) => h.row ?? h.card ?? h.tabTitle).join(" | ") || "nothing"} (meant: ${places})`);
@@ -259,9 +179,20 @@ test("the words people type lead to the place they mean, among the first few", (
 
 test("a piece in the middle of a word counts only where nothing else does", () => {
   setPlatform("windows");
-  setLang("tr");
-  const rows = searchSettings("dil", tabs()).map((h) => h.row);
-  assert.ok(rows.includes(t("genel.langTitle")) && !rows.includes(t("genel.buddy.hide")), JSON.stringify(rows));
-  setLang("en");
+  // "gün" is a card, and no "Konuştuğun dil"; "day" is a card, and no "Mondays".
+  for (const [lang, typed, found, not] of [["tr", "gün", "cards.day", "listen.lang"], ["en", "day", "cards.day", "hist.recap"]]) {
+    setLang(lang);
+    assert.ok(fold(t(not)).includes(fold(typed)), `“${t(not)}” has “${typed}” in it`);
+    const names = searchSettings(typed, tabs()).map((h) => h.row ?? h.card);
+    assert.ok(names.includes(t(found)) && !names.includes(t(not)), JSON.stringify(names));
+  }
   assert.ok(searchSettings("otkey", tabs()).length || searchSettings("ortcut", tabs()).length, "still found when it is all there is");
+});
+
+test("a word that is written down for a place finds it before those that only have it in their name", () => {
+  setPlatform("windows");
+  for (const [lang, typed, place] of [["tr", "kapat", "now.pause"], ["en", "theme", "genel.tone"]]) {
+    setLang(lang);
+    assert.equal(searchSettings(typed, tabs())[0]?.row, t(place), `${lang}: ${typed}`);
+  }
 });
