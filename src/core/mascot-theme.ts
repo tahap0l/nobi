@@ -22,6 +22,20 @@ export const MASCOT_THEMES = {
 
 export type MascotTheme = keyof typeof MASCOT_THEMES;
 
+/** The animals, who were here first. Whoever is not on this list is something else: a lantern, a cactus… */
+const ANIMALS: ReadonlySet<MascotTheme> = new Set<MascotTheme>([
+  "owl", "wolf", "hawk", "octopus", "lion", "canary", "eagle", "fox", "kangal", "vancat", "panda", "penguin", "dragon", "chameleon",
+]);
+
+export type MascotKind = "animals" | "others";
+
+const everybody = Object.keys(MASCOT_THEMES) as MascotTheme[];
+/** Everybody, in the two groups they are chosen from; in each, in the order above. */
+export const MASCOT_KINDS: readonly (readonly [MascotKind, readonly MascotTheme[]])[] = [
+  ["animals", everybody.filter((theme) => ANIMALS.has(theme))],
+  ["others", everybody.filter((theme) => !ANIMALS.has(theme))],
+];
+
 export type RGB = readonly [number, number, number];
 
 const WHITE: RGB = [255, 255, 255];

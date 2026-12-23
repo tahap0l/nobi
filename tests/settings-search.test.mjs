@@ -12,7 +12,7 @@ import { MAX_HITS, SEARCH_INDEX, fold, queryWords, searchSettings } from "../src
 /** Where each tab is drawn, with the cards that have a file of their own. */
 const SOURCE = {
   genel: "genel.ts",
-  maskot: "maskot.ts",
+  maskot: ["maskot.ts", "../mascot-picker.ts"],
   ada: "ada.ts",
   sesli: "sesli.ts",
   claude: "claude.ts",
@@ -166,6 +166,26 @@ test("a row is found by its label, with its card and tab to jump to", () => {
   const [first] = searchSettings("volume", tabs());
   assert.equal(first?.row, "Volume");
   assert.equal(first?.card, "Sounds");
+});
+
+test("a mascot is found by its name, whichever heading it stands under, and so are the headings", () => {
+  setPlatform("windows");
+  for (const [lang, typed, name] of [
+    ["tr", "fener", "Fener"], ["tr", "nazar", "Nazar boncuğu"], ["tr", "KAKTUS", "Kaktüs"], ["tr", "bukalemun", "Bukalemun"], ["tr", "diger", "Diğerleri"],
+    ["en", "lantern", "Lantern"], ["en", "evil eye", "Evil eye bead"], ["en", "mascot owl", "Owl"], ["en", "animals", "Animals"], ["en", "others", "Others"],
+  ]) {
+    setLang(lang);
+    const hit = searchSettings(typed, tabs()).find((h) => h.row === name);
+    assert.ok(hit, `${lang}: "${typed}" finds ${name}`);
+    assert.deepEqual([hit.kind, hit.tab, hit.card], ["row", "maskot", t("genel.mascotTheme")], name);
+  }
+  // A name never stands before a setting that matches as well.
+  setLang("en");
+  const scores = searchSettings("o", tabs()).filter((h) => h.kind === "row");
+  const isName = (h) => h.card === "Mascot theme" && h.row !== "Others" && h.row !== "Animals";
+  const best = scores.filter((h) => h.score < 10);
+  assert.ok(best.some(isName) && best.some((h) => !isName(h)), "names and settings that start with an o");
+  assert.ok(best.findIndex(isName) > best.findLastIndex((h) => !isName(h)));
 });
 
 test("every word must match, and a card's rows are not listed for the card's title alone", () => {

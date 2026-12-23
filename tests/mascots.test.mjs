@@ -10,7 +10,7 @@ const { drawMascot } = await import("../src/baykus/mascot.ts");
 const { OwlEngine } = await import("../src/baykus/owl.ts");
 const { safely } = await import("../src/baykus/safely.ts");
 const { EVERYONE, OWN } = await import("../src/baykus/tricks.ts");
-const { MASCOT_THEMES } = await import("../src/core/mascot-theme.ts");
+const { MASCOT_KINDS, MASCOT_THEMES } = await import("../src/core/mascot-theme.ts");
 
 const THEMES = Object.keys(MASCOT_THEMES);
 const MOODS = ["idle", "working", "thinking", "approval", "danger", "question", "error", "finished", "sleeping", "dizzy"];
@@ -309,4 +309,15 @@ test("every sign stands where the smallest window still shows it", () => {
       assert.equal(Math.sign(x), sign === "badge" ? 0 : sign === "question" ? -1 : 1, `${theme}: the side of ${sign}`);
     }
   }
+});
+
+test("everybody is offered under one of the two headings, the animals first", () => {
+  assert.deepEqual(MASCOT_KINDS.map(([kind]) => kind), ["animals", "others"]);
+  const [[, animals], [, others]] = MASCOT_KINDS;
+  assert.deepEqual([...animals, ...others].sort(), [...THEMES].sort(), "nobody is missing, nobody is there twice");
+  assert.equal(animals.length, 14);
+  for (const [kind, themes] of MASCOT_KINDS) {
+    assert.deepEqual(themes, THEMES.filter((theme) => themes.includes(theme)), `${kind}: in the order of the list`);
+  }
+  assert.ok(animals.includes("dragon") && others.includes("lantern"));
 });

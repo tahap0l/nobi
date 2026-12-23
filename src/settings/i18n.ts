@@ -24,6 +24,8 @@ const M = {
     "Maskotu ve pencerelerin renklerini değiştirir. Bir temanın üstüne gelince onu canlı görürsün.",
     "Changes the mascot and the colours of the windows. Point at a theme to see it move.",
   ],
+  "genel.mascots.animals": ["Hayvanlar", "Animals"],
+  "genel.mascots.others": ["Diğerleri", "Others"],
   "genel.mascotStageTitle": ["Tıkla: sıradaki hareketi oynatır", "Click: plays the next move"],
   "genel.stage.tap": ["Tıkla, neler yaptığını gör", "Click to see what it does"],
   "genel.stage.read": ["Ajan dosya okuyor", "The agent reads a file"],
