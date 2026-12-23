@@ -586,8 +586,10 @@ export const Bridge = {
   talkClose: () => call<void>("talk_close"),
   /** It only said something, and the user wants to answer: now it needs the keyboard. */
   talkType: () => call<void>("talk_type"),
-  /** Who answers what the mascot can't tell by itself; null: nobody. */
-  mindWho: () => call<Mind>("mind_who"),
+  /** Who answers what the mascot can't tell by itself, and whether the user has agreed to that; null: nobody. */
+  mindWho: () => call<{ who: Mind; agreed: boolean }>("mind_who"),
+  /** The user has read where a question goes, and wants it asked. */
+  mindAgree: (who: Mind) => call<void>("mind_agree", { who }),
   /** Asks. The answer comes as `mind` events with this id (`MindNews`). `web`: it may look things up; never beside the user's own text. */
   mindAsk: (id: string, text: string, web: boolean) => call<void>("mind_ask", { id, text, web }),
   mindStop: (id: string) => call<void>("mind_stop", { id }),

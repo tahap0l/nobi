@@ -189,7 +189,7 @@ commands.allow = [
 
 [[permission]]
 identifier = "talk-commands"
-description = "The mascot's bubble: the user's own notes and timers, the weather, the player, opening a program or a page the user named, and one question at a time to the program that answers. It answers no agent's request and changes no setting."
+description = "The mascot's bubble: the user's own notes and timers, the weather, the player, opening a program or a page the user named, and one question at a time to the program that answers. It answers no agent's request and changes no setting, but keeps that the user has agreed to ask."
 commands.allow = [
   "boot",
   "talk_ready",
@@ -209,6 +209,7 @@ commands.allow = [
   "timer_set",
   "timer_stop",
   "mind_who",
+  "mind_agree",
   "mind_ask",
   "mind_stop",
   "open_app",

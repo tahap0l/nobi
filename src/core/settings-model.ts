@@ -134,6 +134,8 @@ export interface Settings {
   // The mascot as an assistant
   /** Who answers what the mascot can't tell by itself (mind.rs MINDS). */
   mind: (typeof MINDS)[number];
+  /** Those the user has agreed to have asked, after reading where a question goes. Kept by Rust. */
+  mindTold: string[];
   /** How much thought goes into it. */
   mindThought: (typeof MIND_THOUGHTS)[number];
   /** Where the web is searched (open.rs SEARCHES). */
@@ -298,6 +300,7 @@ export const DEFAULT_SETTINGS: Settings = {
   focusHush: true,
   islandMascotSize: 100,
   mind: "auto",
+  mindTold: [],
   mindThought: "balanced",
   search: "google",
   promptProvider: "ollama",

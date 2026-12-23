@@ -19,7 +19,17 @@ import { weatherIcon, weatherLabel } from "../ui/weather-icon";
 import { degrees } from "../core/weather-words";
 import { ICONS } from "./icons";
 
-const MIND_NAMES: Record<Mind, string> = { claude: "Claude", codex: "Codex", ollama: "Ollama", openai: "OpenAI" };
+const MIND_NAMES: Record<Mind, string> = { claude: "Claude Code", codex: "Codex", ollama: "Ollama", openai: "OpenAI" };
+
+/** Where a question goes: read once, before the first one that leaves this computer (mind.rs `agreed`). */
+export function firstWords(mind: Mind): string {
+  switch (mind) {
+    case "claude": return k("k.ask.first", { who: MIND_NAMES.claude, maker: "Anthropic" });
+    case "codex": return k("k.ask.first", { who: MIND_NAMES.codex, maker: "OpenAI" });
+    case "openai": return k("k.ask.firstKey", { maker: "OpenAI" });
+    case "ollama": return k("k.ask.firstCloud");
+  }
+}
 
 /** One line for a wish, as it stands before Enter does it. */
 export function offerOf(wish: Wish, mind: Mind | null): { icon: string; text: string } {

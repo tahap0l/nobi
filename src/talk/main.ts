@@ -23,7 +23,7 @@ import { k } from "../i18n/talk";
 import { h, icon } from "../ui/dom";
 import { planView } from "../ui/plan";
 import { dress } from "../ui/tone";
-import { actButton, button, copy, dayForMind, fulfil, offerOf, say, timerView } from "./does";
+import { actButton, button, copy, dayForMind, firstWords, fulfil, offerOf, say, timerView } from "./does";
 import { ICONS } from "./icons";
 import { sayingOf } from "./says";
 
@@ -59,6 +59,8 @@ let open = false;
 /** It only says something: no line, no keyboard. */
 let quiet = false;
 let mind: Mind | null = null;
+/** The user has read where a question goes, and said yes. */
+let agreed = false;
 let wishes: Wish[] = [];
 let at = 0;
 let closedAt = 0;
@@ -114,6 +116,7 @@ const dots = () => h("span", { class: "dots", role: "img", "aria-label": k("k.as
 // ── Asking ───────────────────────────────────────────────────────────────────
 
 function ask(asked: string, el = turn(asked)): void {
+  if (mind && !agreed) return first(mind, asked, el);
   if (asking) void Bridge.mindStop(asking.id);
   const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
   // The user's notes go along only with a question about them.
@@ -124,6 +127,21 @@ function ask(asked: string, el = turn(asked)): void {
   buttons();
   if (!IS_TAURI) return preview(id, asked);
   void Bridge.mindAsk(id, question(asked, turns, new Date(), getLang(), along), mayLookUp(turns, along));
+}
+
+/** Before anything leaves this computer: where it goes, and whether that is all right. */
+function first(who: Mind, asked: string, el: HTMLElement): void {
+  const yes = button(k("k.ask.yes"), async () => {
+    await Bridge.mindAgree(who);
+    agreed = true;
+    words.remove();
+    ask(asked, el);
+  }, true);
+  const words = h("div", { class: "answers" }, say(firstWords(who)), say(k("k.ask.firstRest"), "note"),
+    h("div", { class: "acts" }, yes, button(k("k.ask.other"), () => { void Bridge.openSettingsWindow("asistan"); close(); })));
+  el.append(words);
+  toEnd();
+  yes.focus();
 }
 
 const aboutTheDay = (asked: string) => understand(asked, new Date(), getLang()).some((w) => w.do === "day");
@@ -350,7 +368,10 @@ window.addEventListener("blur", () => {
 function settle(settings: Partial<Settings>): void {
   State.settings = { ...State.settings, ...settings };
   dress(State.settings);
-  void Bridge.mindWho().then((who) => { mind = who; });
+  void Bridge.mindWho().then((answers) => {
+    mind = answers?.who ?? null;
+    agreed = !!answers?.agreed;
+  });
 }
 
 async function main(): Promise<void> {
@@ -383,6 +404,7 @@ async function main(): Promise<void> {
 /** `?side=&text=&say=&ask=`: how it looks, without the app. */
 function demo(asks: URLSearchParams): void {
   mind = "claude";
+  agreed = !asks.has("first");
   document.body.style.background = "linear-gradient(135deg, #38507a, #7a5a86)";
   place({ side: (asks.get("side") as Place["side"]) ?? "above", tail: Number(asks.get("tail") ?? 186), most: 460 });
   show(asks.get("say") ?? "ask", asks.get("about") ?? asks.get("text") ?? "");

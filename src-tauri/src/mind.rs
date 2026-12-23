@@ -57,6 +57,28 @@ pub enum Who {
     OpenAi,
 }
 
+impl Who {
+    fn name(self) -> &'static str {
+        match self {
+            Who::Claude => "claude",
+            Who::Codex => "codex",
+            Who::Ollama => "ollama",
+            Who::OpenAi => "openai",
+        }
+    }
+}
+
+/// Whether the user may be asked for nothing any more: what he writes stays on this computer, or he has read
+/// where it goes and agreed (`mind_agree`). Until then nothing is sent.
+fn agreed(s: &Settings, who: Who) -> bool {
+    who == Who::Ollama && !in_the_cloud(&s.ollama_model) || s.mind_told.iter().any(|told| told == who.name())
+}
+
+/// Ollama runs some models on its own servers: "gpt-oss:120b-cloud", "kimi-k2:cloud".
+fn in_the_cloud(model: &str) -> bool {
+    model.rsplit(':').next().is_some_and(|tag| tag == "cloud" || tag.ends_with("-cloud"))
+}
+
 /// The values of the setting `mind`; "auto" takes whoever is there.
 pub const MINDS: [&str; 6] = ["auto", "claude", "codex", "ollama", "openai", "off"];
 /// How much thought goes into an answer.
@@ -386,10 +408,31 @@ fn sorry(who: Who, why: &str) -> String {
 
 // ── What the bubble asks for ─────────────────────────────────────────────────
 
-/// Who answers now, for the words beside the line. "" when nobody does.
+/// Who answers now, and whether the user has agreed to that.
+#[derive(Clone, Serialize)]
+pub struct Answers {
+    who: Who,
+    agreed: bool,
+}
+
+/// Nothing when nobody is to be asked.
 #[tauri::command(async)]
-pub fn mind_who(app: AppHandle) -> Option<Who> {
-    who(&crate::current(&app), |name| found::program(name).is_some())
+pub fn mind_who(app: AppHandle) -> Option<Answers> {
+    let s = crate::current(&app);
+    let who = who(&s, |name| found::program(name).is_some())?;
+    Some(Answers { who, agreed: agreed(&s, who) })
+}
+
+/// The user has read where a question goes, and wants it asked.
+#[tauri::command(async)]
+pub fn mind_agree(app: AppHandle, who: String) {
+    if MINDS[1..5].contains(&who.as_str()) {
+        crate::presence::keep(&app, |s| {
+            if !s.mind_told.contains(&who) {
+                s.mind_told.push(who);
+            }
+        });
+    }
 }
 
 /// Asks. What is said comes as `mind` events with this `id`; the last one says how it ended.
@@ -413,13 +456,15 @@ pub fn ask(app: &AppHandle, id: String, question: Question) {
         _ if question.text.len() > MOST_ASKED => {
             Err(pick("That is too much text at once.", "Bu, tek seferde fazla uzun.").into())
         }
-        None => Err(pick(
-            "Answers are switched off in Settings → Assistant.",
-            "Yanıtlar Ayarlar → Asistan'da kapalı.",
-        )
-        .into()),
+        None => {
+            Err(pick("Answers are switched off in Settings → Assistant.", "Yanıtlar Ayarlar → Asistan'da kapalı.")
+                .into())
+        }
+        Some(who) if !agreed(&s, who) => {
+            Err(pick("You haven't agreed to ask anybody yet.", "Kimseye sorulmasına henüz izin vermedin.").into())
+        }
         Some(who @ (Who::Claude | Who::Codex)) => {
-            let name = if who == Who::Claude { "claude" } else { "codex" };
+            let name = who.name();
             match found::program(name) {
                 None => Err(say!("{name} isn't on this computer.", "{name} bu bilgisayarda yok.", name = name)),
                 Some(program) => {
@@ -487,6 +532,28 @@ mod tests {
         assert_eq!(pick("auto", "openai", &[]), Some(Who::OpenAi));
         assert_eq!(pick("codex", "ollama", &["claude"]), Some(Who::Codex));
         assert_eq!(pick("off", "ollama", &["claude"]), None);
+    }
+
+    #[test]
+    fn nobody_out_there_is_asked_before_the_user_has_agreed() {
+        let with = |model: &str, told: &[&str]| Settings {
+            ollama_model: model.into(),
+            mind_told: told.iter().map(|who| who.to_string()).collect(),
+            ..Settings::default()
+        };
+        let own = "llama3.2:3b";
+        for who in [Who::Claude, Who::Codex, Who::OpenAi] {
+            assert!(!agreed(&with(own, &[]), who), "{who:?}");
+            assert!(agreed(&with(own, &[who.name()]), who), "{who:?}");
+        }
+        // A yes to one is none to another.
+        assert!(!agreed(&with(own, &["claude"]), Who::OpenAi));
+        // Ollama on this computer needs none, but for a model that runs on its makers' servers.
+        assert!(agreed(&with(own, &[]), Who::Ollama));
+        assert!(agreed(&with("", &[]), Who::Ollama));
+        for model in ["gpt-oss:120b-cloud", "kimi-k2:cloud"] {
+            assert!(!agreed(&with(model, &[]), Who::Ollama), "{model}");
+        }
     }
 
     #[test]

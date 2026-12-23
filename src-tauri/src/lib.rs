@@ -337,6 +337,8 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
         next.buddy_edge = cur.buddy_edge.clone();
         // Nor may it call it back; switching it on does.
         next.buddy_away = if next.buddy && !cur.buddy { 0 } else { cur.buddy_away };
+        // A yes to asking somebody is given in the bubble, to what stands there.
+        next.mind_told = cur.mind_told.clone();
         // The ready-made reasons are Nobi's words, as long as nobody has changed them.
         if next.language != cur.language {
             let ready = |pref: &str| settings::default_deny_reasons(i18n::of(pref));
@@ -2175,6 +2177,7 @@ pub fn run() {
             timers::timer_set,
             timers::timer_stop,
             mind::mind_who,
+            mind::mind_agree,
             mind::mind_ask,
             mind::mind_stop,
             open::open_app,
@@ -2463,8 +2466,8 @@ mod tests {
             | "agenda_notice"
             | "agenda_notice_dismiss" => ISLAND_AND_TALK,
             "talk_close" => &["buddy", "talk"],
-            "talk_ready" | "talk_fit" | "talk_type" | "mind_who" | "mind_ask" | "mind_stop" | "open_app"
-            | "open_site" | "open_search" | "timers" | "timer_set" | "timer_stop" => TALK,
+            "talk_ready" | "talk_fit" | "talk_type" | "mind_agree" | "mind_who" | "mind_ask" | "mind_stop"
+            | "open_app" | "open_site" | "open_search" | "timers" | "timer_set" | "timer_stop" => TALK,
             "talk_toggle" | "talk_soon" => BUDDY,
             "hotkeys_status"
             | "open_location"

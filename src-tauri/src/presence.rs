@@ -191,8 +191,8 @@ pub fn tick(app: &AppHandle) {
     }
 }
 
-/// Changes what only Rust keeps of the mascot: in memory, on disk, in every window.
-fn keep(app: &AppHandle, change: impl FnOnce(&mut Settings)) {
+/// Changes what only Rust keeps: in memory, on disk, in every window.
+pub(crate) fn keep(app: &AppHandle, change: impl FnOnce(&mut Settings)) {
     let next = {
         let shared = app.state::<Shared>();
         let mut s = shared.settings.lock().unwrap();

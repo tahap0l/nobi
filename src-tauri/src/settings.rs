@@ -281,6 +281,9 @@ pub struct Settings {
     // ── The mascot as an assistant ───────────────────────────────────────────
     /// Who answers what the mascot can't tell by itself (`mind::MINDS`).
     pub mind: String,
+    /// Those the user has agreed to have asked, after reading where a question goes. Kept by Rust
+    /// (`mind::agree`); neither a settings window nor imported settings can add to it.
+    pub mind_told: Vec<String>,
     /// How much thought goes into it (`mind::THOUGHTS`).
     pub mind_thought: String,
     /// Where the web is searched (`open::SEARCHES`).
@@ -431,6 +434,7 @@ impl Default for Settings {
             island_mascot_size: 100,
 
             mind: "auto".into(),
+            mind_told: Vec::new(),
             mind_thought: "balanced".into(),
             search: "google".into(),
 
@@ -591,6 +595,9 @@ impl Settings {
         if !crate::mind::MINDS.contains(&self.mind.as_str()) {
             self.mind = d.mind;
         }
+        self.mind_told.retain(|who| crate::mind::MINDS.contains(&who.as_str()));
+        self.mind_told.sort();
+        self.mind_told.dedup();
         if !crate::mind::THOUGHTS.contains(&self.mind_thought.as_str()) {
             self.mind_thought = d.mind_thought;
         }
