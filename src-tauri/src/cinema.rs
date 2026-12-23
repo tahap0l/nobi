@@ -187,6 +187,7 @@ impl Video {
         let what = serde_json::json!({
             "site": self.site.word(), "script": script, "host": host,
             "id": self.id, "list": self.list, "key": self.key, "channel": self.channel, "at": self.at,
+            "trial": trial(),
         });
         let words = serde_json::json!({
             "lang": i18n::current(),
@@ -196,8 +197,8 @@ impl Video {
             "again": pick("Try again", "Yeniden dene"),
             "not": not_here(),
             "net": pick("The player couldn't be loaded.", "Oynatıcı yüklenemedi."),
-            "codec": pick("Linux needs one more package for this:", "Linux'ta bunun için bir paket daha gerekiyor:"),
-            "package": system::package(),
+            "codec": pick("Linux needs these packages for this:", "Linux'ta bunun için şu paketler gerekiyor:"),
+            "package": system::packages(),
         });
         // Inside a script nothing may look like the end of it.
         let json = |v: serde_json::Value| v.to_string().replace('<', "\\u003c");
@@ -213,6 +214,14 @@ impl Video {
         let page = include_str!("cinema/page.html").replace("{CODE}", include_str!("cinema/page.js"));
         parts.iter().fold(page, |page, (name, value)| page.replace(name, value))
     }
+}
+
+/// What the page does otherwise in the CI job (trial.rs): nothing, in every app that is shipped.
+fn trial() -> serde_json::Value {
+    #[cfg(feature = "cinema-test")]
+    return trial::wishes();
+    #[cfg(not(feature = "cinema-test"))]
+    serde_json::Value::Null
 }
 
 fn not_here() -> &'static str {
@@ -241,7 +250,8 @@ fn nonce() -> String {
 #[derive(Deserialize, Serialize, Default, Clone, Debug, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 struct Report {
-    /// As YouTube counts: -1 not begun, 0 over, 1 plays, 2 stands, 3 waits for more, 5 ready.
+    /// As YouTube counts: -1 not begun, 0 over, 1 plays, 2 stands, 3 waits for more, 5 there and not begun: that
+    /// the page says after a while of its own accord.
     state: i8,
     /// Both in seconds.
     at: f64,
@@ -333,7 +343,11 @@ impl Watched {
             source: SOURCE.into(),
             player: site.into(),
             title: if r.name.is_empty() { site.into() } else { r.name.clone() },
-            artist: if r.error.is_empty() { r.by.clone() } else { not_here().into() },
+            artist: match r.state {
+                _ if !r.error.is_empty() => not_here().into(),
+                5 => pick("It hasn't started.", "Başlamadı.").into(),
+                _ => r.by.clone(),
+            },
             playing: self.plays(),
             can_previous: r.previous,
             can_toggle: r.error.is_empty(),
@@ -391,12 +405,7 @@ fn heard(win: &WebviewWindow, title: &str) {
     std::thread::spawn(move || {
         match press.as_str() {
             "end" if pressed => return close(&app),
-            "out" if pressed => {
-                let there = now().as_ref().map(|w| w.video.address(w.at() as u32));
-                if there.is_some_and(|there| sys::open_url(&there)) {
-                    return close(&app);
-                }
-            }
+            "out" if pressed && out(&app) => return,
             "again" if pressed => {
                 let video = now().as_ref().map(|w| w.video.clone());
                 if let Some(video) = video {
@@ -408,6 +417,16 @@ fn heard(win: &WebviewWindow, title: &str) {
         }
         media::changed(&app);
     });
+}
+
+/// Its page in the browser instead, where one has got to; one that never began, where its link says.
+fn out(app: &AppHandle) -> bool {
+    let there = now().as_ref().map(|w| w.video.address(Some(w.at() as u32).filter(|at| *at > 0).unwrap_or(w.video.at)));
+    let opened = there.is_some_and(|there| sys::open_url(&there));
+    if opened {
+        close(app);
+    }
+    opened
 }
 
 /// A link in the player, or an advertisement that was clicked: the browser is where that opens.
@@ -449,6 +468,7 @@ pub fn tell(act: Act) -> bool {
         Act::Seek(ms) => call(&format!("to({})", ms as f64 / 1000.0)),
         Act::Rate(rate) if rate.is_finite() => call(&format!("rate({rate})")),
         Act::Show => APP.get().and_then(window).is_some_and(|win| win.show().and_then(|()| win.set_focus()).is_ok()),
+        Act::Out => APP.get().is_some_and(out),
         Act::Pick => true,
         Act::Rate(_) | Act::Shuffle(_) | Act::Repeat(_) => false,
     }
@@ -815,6 +835,9 @@ mod tests {
         let new = watched(r#"{"state":-1}"#, 0).as_player();
         assert_eq!((new.title.as_str(), new.playing, new.can_seek, new.duration_ms), ("YouTube", false, false, None));
         assert!(watched(r#"{"state":3}"#, 0).as_player().playing, "waiting for more of it, it is still on");
+        let shy = watched(r#"{"state":5,"long":62,"name":"A film","by":"Somebody"}"#, 0).as_player();
+        assert!(!shy.playing && shy.can_toggle, "it hasn't begun by itself, and can be told to");
+        assert_eq!((shy.title.as_str(), shy.artist.as_str()), ("A film", pick("It hasn't started.", "Başlamadı.")));
         let refused = watched(r#"{"state":1,"long":9,"error":"150"}"#, 0).as_player();
         assert!(!refused.playing && !refused.can_toggle && !refused.can_seek);
     }

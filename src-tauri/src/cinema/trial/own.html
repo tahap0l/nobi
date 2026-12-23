@@ -1,0 +1,65 @@
+<!doctype html>
+<!-- Videos of our own in the window to watch in (trial.rs), one after the other: with sound and without, as a file and
+     in pieces, as the sites hand theirs over. What stands still here is neither a site's doing nor its player's. -->
+<meta charset="utf-8">
+<title>Of our own</title>
+<body style="margin:0; background:#17171a; color:#f0eee9; font:14px system-ui">
+<script>
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+const bytes = (coded) => Uint8Array.from(atob(coded), (letter) => letter.charCodeAt(0));
+const [SOUND, STILL] = [bytes("{SOUND}"), bytes("{STILL}")];
+
+const file = (data) => (video) => { video.src = URL.createObjectURL(new Blob([data], { type: "video/mp4" })); };
+const pieces = (data, codecs) => (video) => {
+  const source = new MediaSource();
+  video.src = URL.createObjectURL(source);
+  source.onsourceopen = () => {
+    const buffer = source.addSourceBuffer(`video/mp4; codecs="${codecs}"`);
+    buffer.onupdateend = () => { if (source.readyState === "open") source.endOfStream(); };
+    buffer.appendBuffer(data);
+  };
+};
+const [BOTH, PICTURE] = ["avc1.42C01E, mp4a.40.2", "avc1.42C01E"];
+const VIDEOS = {
+  "with sound": [file(SOUND)], "with sound, muted": [file(SOUND), true], "without sound": [file(STILL)],
+  "in pieces, with sound": [pieces(SOUND, BOTH)], "in pieces, with sound, muted": [pieces(SOUND, BOTH), true], "in pieces, without sound": [pieces(STILL, PICTURE)],
+};
+
+/** Where one has come to after four seconds, and what it complains of. */
+async function came(put, muted = false) {
+  const video = Object.assign(document.createElement("video"), { muted, playsInline: true, width: 320 });
+  document.body.replaceChildren(video);
+  let why = "";
+  try {
+    put(video);
+    video.play().catch((err) => { why = err.name; });
+  } catch (err) {
+    why = err.name;
+  }
+  await sleep(4_000);
+  const to = Math.round(video.currentTime * 10) / 10;
+  const said = [to, video.paused && "paused", why, video.error && `error ${video.error.code}`, video.readyState < 3 && `has ${video.readyState}`];
+  video.pause();
+  return said.filter((it) => it || it === 0).join(", ");
+}
+
+(async () => {
+  const all = { visible: document.visibilityState, focused: document.hasFocus() };
+  // How often the page draws in two seconds: one that isn't on the screen hardly does.
+  let frames = 0;
+  const draw = () => { frames++; requestAnimationFrame(draw); };
+  requestAnimationFrame(draw);
+  try {
+    const sound = new AudioContext();
+    void sound.resume();
+    await sleep(2_000);
+    all["the clock of its sound after 2 s"] = `${Math.round(sound.currentTime * 10) / 10}, ${sound.state}`;
+    void sound.close();
+  } catch (err) {
+    all["the clock of its sound after 2 s"] = err.name;
+  }
+  all["drawn in 2 s"] = frames;
+  for (const [name, how] of Object.entries(VIDEOS)) all[name] = await came(...how);
+  window.nobi = { more: all };
+})();
+</script>

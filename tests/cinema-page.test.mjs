@@ -10,10 +10,11 @@ import { fire } from "./fake-dom.mjs";
 const read = (name) => readFileSync(new URL(`../src-tauri/src/cinema/${name}`, import.meta.url), "utf8");
 const [markup, code] = [read("page.html"), read("page.js")];
 const HOME = "https://io.github.tahap0l.nobi";
-const WORDS = { lang: "tr", site: "YouTube", out: "Open in the browser", end: "Close", again: "Try again", not: "Not here", net: "No player", codec: "One package more:", package: "" };
+const WORDS = { lang: "tr", site: "YouTube", out: "Open in the browser", end: "Close", again: "Try again", not: "Not here", net: "No player", codec: "These packages:", package: null };
+const EVERYTHING = ["mp4a", "opus", "avc1", "vp9", "av01"];
 
-/** The page with its script run for `what`; `hears`: whether Linux could play the site's sound. */
-function open(what, { words = {}, hears = true } = {}) {
+/** The page with its script run for `what`; `takes`: the kinds of sound and picture the web view has something for. */
+function open(what, { words = {}, takes = EVERYTHING } = {}) {
   const parts = Object.fromEntries([...markup.matchAll(/<(\w+)[^>]* id="(\w+)"/g)].map(([, tag, id]) => [id, Object.assign(document.createElement(tag), { id })]));
   parts.box.append(parts.player);
   parts.sorry.hidden = true;
@@ -21,7 +22,7 @@ function open(what, { words = {}, hears = true } = {}) {
   const timers = [];
   const world = {
     document: page, location: { origin: HOME, hostname: new URL(HOME).hostname }, navigator: { onLine: true }, URL, URLSearchParams,
-    MediaSource: { isTypeSupported: () => hears }, hears: {}, addEventListener(type, f) { this.hears[type] = f; },
+    MediaSource: { isTypeSupported: (type) => takes.some((kind) => type.includes(kind)) }, hears: {}, addEventListener(type, f) { this.hears[type] = f; },
     setTimeout: (f, ms) => timers.push({ f, ms }), setInterval: (f, ms) => timers.push({ f, ms }),
   };
   world.window = world;
@@ -128,12 +129,42 @@ test("what doesn't play here says so, and offers the browser", () => {
   assert.deepEqual([slow.says().error, slow.parts.why.textContent], ["late", "Not here"]);
 });
 
-test("Linux without the sites' sound names the package, and asks nobody", () => {
-  const it = open(YOUTUBE, { words: { package: "gstreamer1.0-libav" }, hears: false });
+test("Linux without a site's sound or picture names the packages, and asks nobody", () => {
+  const names = { package: "gstreamer1.0-libav gstreamer1.0-plugins-bad" };
+  const it = open(YOUTUBE, { words: names, takes: [] });
   assert.equal(it.script, undefined);
   assert.equal(it.says().error, "codec");
-  assert.deepEqual([it.parts.why.textContent, it.parts.lacks.textContent, it.parts.again.hidden], ["One package more:", "gstreamer1.0-libav", true]);
-  assert.ok(open(YOUTUBE, { words: { package: "gstreamer1.0-libav" } }).script, "with it all is well");
+  assert.deepEqual([it.parts.why.textContent, it.parts.lacks.textContent, it.parts.again.hidden], ["These packages:", names.package, true]);
+
+  const plays = (takes, words = names) => ["youtube", "vimeo", "twitch"].filter((site) => open({ ...YOUTUBE, site }, { words, takes }).says().error !== "codec").join(" ");
+  assert.equal(plays(["mp4a", "avc1"]), "youtube vimeo twitch");
+  assert.equal(plays(["opus", "vp9"]), "youtube", "as in the AppImage: the other two have H.264 and AAC alone");
+  assert.equal(plays(["mp4a", "opus"]), "", "a sound without a picture is no video");
+  assert.equal(plays([], { package: null }), "youtube vimeo twitch", "only Linux is asked");
+
+  const image = open({ ...YOUTUBE, site: "vimeo" }, { words: { package: "" }, takes: ["opus", "vp9"] });
+  assert.deepEqual([image.says().error, image.parts.why.textContent, image.parts.lacks.hidden], ["codec", "Not here", true], "to an AppImage no package helps");
+});
+
+test("what is there and doesn't begin says so, and stays as the site shows it", () => {
+  const it = youtube();
+  it.options.events.onReady();
+  it.state(3);
+  assert.equal(it.says().state, 3);
+  it.after(12_000);
+  assert.deepEqual([it.says().state, it.parts.box.hidden, it.parts.sorry.hidden], [5, false, true]);
+  it.world.nobi.play();
+  assert.deepEqual(it.said, ["play"], "it can still be told to");
+  it.state(1);
+  assert.equal(it.says().state, 1);
+  it.state(3);
+  assert.equal(it.says().state, 3, "from now on it only waits for more");
+
+  const paused = youtube();
+  paused.options.events.onReady();
+  paused.state(2);
+  paused.after(12_000);
+  assert.equal(paused.says().state, 2, "somebody paused it");
 });
 
 test("the strip: a press moves the window, its two buttons open the browser and close it", () => {
@@ -177,9 +208,18 @@ test("Vimeo's player talks by messages, and nobody else is heard", () => {
   assert.ok(told.some((m) => m.method === "addEventListener" && m.value === "ended") && told.some((m) => m.method === "getVideoTitle"));
   hear({ method: "getVideoTitle", value: "The New Vimeo Player" });
   hear({ method: "getPlaybackRate", value: 1 });
+  hear({ event: "bufferstart", data: {} });
+  hear({ event: "bufferend", data: {} });
+  assert.equal(it.says().state, -1, "it has something to play, and doesn't play it");
   hear({ event: "play", data: {} });
+  assert.equal(it.says().state, 3, "it was told to");
+  hear({ event: "playing", data: {} });
   hear({ event: "timeupdate", data: { seconds: 63.21, duration: 100, percent: 0.6 } });
-  assert.equal(it.says().at, 0, "four times a second is too often to pass on");
+  assert.deepEqual([it.says().state, it.says().at], [1, 0], "four times a second is too often to pass on");
+  hear({ event: "bufferstart", data: {} });
+  assert.equal(it.says().state, 3);
+  hear({ event: "timeupdate", data: { seconds: 63.5, duration: 100, percent: 0.6 } });
+  assert.equal(it.says().state, 1, "it goes on, so it waits no more");
   hear({ event: "seeked", data: { seconds: 70 } });
   assert.deepEqual(it.says(), { state: 1, at: 70, long: 100, rate: 1, rates: true, name: "The New Vimeo Player", by: "" });
   told.length = 0;

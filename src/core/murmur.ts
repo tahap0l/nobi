@@ -13,8 +13,8 @@ export const RATE = 32_000;
 export const SECONDS = 24;
 /** Its end and its beginning lie over each other for so long, in seconds. */
 const SEAM = 0.8;
-/** How loud it is, all of them alike: about -21 dBFS. */
-const LOUD = 0.09;
+/** How strong each has to be for all to be equally loud to an ear: -23 LUFS. Rain is high, and high is heard more. */
+const LOUD: Record<MurmurName, number> = { rain: 0.0513, wind: 0.0761, sea: 0.0908, hum: 0.0921 };
 
 // ── Making them ──────────────────────────────────────────────────────────────
 
@@ -145,7 +145,7 @@ export function* round(name: MurmurName, seed = 7): Work<Float32Array<ArrayBuffe
   yield;
   let sum = 0;
   for (let i = 0; i < n; i++) sum += out[i] * out[i];
-  const share = LOUD / Math.sqrt(sum / n);
+  const share = LOUD[name] / Math.sqrt(sum / n);
   for (let i = 0; i < n; i++) out[i] *= share;
   return out;
 }

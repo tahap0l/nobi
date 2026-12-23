@@ -24,7 +24,10 @@
   "Asks in Cursor": "Pergunta no Cursor",
   "Asks in the Claude app": "Pergunta no app do Claude",
   "Waiting for you": "Espera por você",
-  "Done": "Pronto",
+  "Done": {
+    "@k.note.done": "Feito",
+    "other": "Pronto"
+  },
   "Error": "Erro",
   "Rate-limited": "Limite atingido",
   "do not disturb": "não perturbe",
@@ -836,7 +839,10 @@
   "Move up": "Mover para cima",
   "Move down": "Mover para baixo",
   "Save": "Salvar",
-  "Saved": "Salvo",
+  "Saved": {
+    "@mind.keyThere": "Já salva",
+    "other": "Salvo"
+  },
   "Saving…": "Salvando…",
   "Couldn't save": "Não foi salvo",
   "Saved: {path}": "Salvo: {path}",
@@ -1757,7 +1763,10 @@
   "The island's focus timer runs out": "O timer de foco da ilha chega ao fim",
   "Agenda reminder": "Lembrete da agenda",
   "An agenda item's time comes": "Chega a hora de um item da agenda",
-  "Hello": "Olá",
+  "Hello": {
+    "@k.hi.day": "Boa tarde",
+    "other": "Olá"
+  },
   "When Nobi starts and says hello": "Quando o Nobi inicia e diz oi",
   "You approve a request": "Você aprova uma solicitação",
   "You deny a request": "Você nega uma solicitação",

@@ -2009,7 +2009,10 @@
   "The island's focus timer runs out": "Таймер фокуса на острівці вийшов",
   "Agenda reminder": "Нагадування про справу",
   "An agenda item's time comes": "Настає час справи зі списку",
-  "Hello": "Привіт",
+  "Hello": {
+    "@k.hi.day": "Добрий день",
+    "other": "Привіт"
+  },
   "When Nobi starts and says hello": "Коли Nobi запускається й вітається",
   "You approve a request": "Ви дозволяєте запит",
   "You deny a request": "Ви відхиляєте запит",
@@ -2075,7 +2078,10 @@
   "On — you can also turn it off from the island or the tray menu.": "Увімкнено; вимкнути можна й на острівці або в меню в треї.",
   "On — you can also turn it off from the island or the menu bar icon.": "Увімкнено; вимкнути можна й на острівці або через значок у рядку меню.",
   "Ends by itself at {at}.": "Вимкнеться саме о {at}.",
-  "How long": "На який час",
+  "How long": {
+    "@w.wx.howLong": "Як довго",
+    "other": "На який час"
+  },
   "Until I turn it off": "Доки не вимкну",
   "For an hour": "На годину",
   "Silence everything with one click. Also available on the island or through a shortcut.": "Заглушити все одним кліком. Можна й на острівці або сполученням клавіш.",
@@ -2530,7 +2536,10 @@
   "Make a [number]-day study plan for [exam / topic]. I have [hours] hours a day. Put it in a table and include review days.": "Склади план підготовки на [кількість] днів до [іспит / тема]. У мене є [години] год на день. Оформи таблицею й додай дні повторення.",
   "Language practice": "Мовна практика",
   "Have a simple conversation with me in [language]. My level: [beginner / intermediate]. Gently correct my mistakes in each reply, then ask the next question.": "Веди зі мною просту розмову мовою [мова]. Мій рівень: [початковий / середній]. У кожній відповіді м’яко виправляй мої помилки, потім став наступне запитання.",
-  "Work": "Робота",
+  "Work": {
+    "@w.wx.go.work": "На роботу",
+    "other": "Робота"
+  },
   "Tasks from meeting notes": "Завдання з нотаток зустрічі",
   "Pull the decisions and tasks out of the meeting notes below. Put the tasks in a \"who · what · by when\" table.\n\n[notes]": "Випиши рішення й завдання з нотаток зустрічі нижче. Завдання оформи таблицею \"хто · що · до якого терміну\".\n\n[нотатки]",
   "Project plan": "План проєкту",
@@ -2684,7 +2693,7 @@
   "Ice is possible": "Можлива ожеледиця",
   "Dry, {deg}°": "Сухо, {deg}°",
   "Home": "Додому",
-  "School": "Школа",
+  "School": "До школи",
   "Walk": "Прогулянка",
   "Dog": "Собака",
   "Bike": "Велосипед",

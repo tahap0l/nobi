@@ -411,9 +411,10 @@ export interface MediaFace {
   playing: boolean;
 }
 
-/** What a player can be told (media.rs `act`). "show" brings its window forward, "pick" makes it the one on the card. */
+/** What a player can be told (media.rs `act`). "show" brings its window forward, "pick" makes it the one on the card;
+ *  "out" is for Nobi's own window to watch in: the browser opens the page instead. */
 export type MediaAction = "previous" | "next" | "play" | "pause" | "seek" | "shuffle-on" | "shuffle-off"
-  | "repeat-off" | "repeat-one" | "repeat-all" | "rate" | "show" | "pick";
+  | "repeat-off" | "repeat-one" | "repeat-all" | "rate" | "show" | "pick" | "out";
 
 /** What came of a command, and how things stand after it. */
 export interface MediaTold {

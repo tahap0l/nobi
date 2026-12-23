@@ -59,12 +59,49 @@ test("a video that is watched here is a player like the others", async () => {
   const asked = [];
   const watch = Bridge.watchVideo;
   Bridge.watchVideo = async (video) => (asked.push(video), watch(video));
-  const el = await watchView({ site: "youtube", id: "jNQXAC9IVRw" });
+  const el = await watchView({ site: "youtube", id: "jNQXAC9IVRw" }, "https://youtu.be/jNQXAC9IVRw");
   assert.deepEqual([asked[0].id, titleOf(el)], ["jNQXAC9IVRw", "How owls fly without a sound"]);
   await deed("pause");
   assert.deepEqual(await playing(), [], "and the word for the others is for it as well");
   Bridge.watchVideo = async () => false;
-  assert.equal((await watchView({ site: "vimeo", id: "1" })).className, "answer failed");
+  assert.equal((await watchView({ site: "vimeo", id: "1" }, "https://vimeo.com/1")).className, "answer failed");
+});
+
+test("where a video doesn't play here, or isn't watched any more, there is one button: the browser", async () => {
+  const opened = [];
+  Bridge.openSite = async (url) => (opened.push(url), true);
+  /** What can be seen of its buttons. */
+  const seen = (el) => [...el.byClass("song-keys"), ...el.byClass("acts")].filter((box) => !box.hidden)
+    .flatMap((box) => box.byTag("button")).map((b) => b.getAttribute("aria-label") ?? b.textContent);
+  const press = async (el) => { fire(el.byClass("act")[0], "click"); await settle(); };
+  const page = "https://youtu.be/jNQXAC9IVRw?t=90";
+  const watch = () => watchView({ site: "youtube", id: "jNQXAC9IVRw", at: 90 }, page);
+
+  fakePlayers(Bridge, "refused");
+  const refused = await watch();
+  assert.deepEqual(seen(refused), ["Open in the browser"]);
+  assert.match(refused.textContent, /This one doesn't play here/);
+  await press(refused);
+  assert.deepEqual([(await Bridge.islandMedia(true, true)), opened], [null, []], "the window has seen to it, and is gone");
+  await press(refused);
+  assert.deepEqual(opened, [page], "the link is still one");
+
+  fakePlayers(Bridge, "watch");
+  const watched = await watch();
+  assert.deepEqual(seen(watched), ["Previous track", "Pause", "Next track"]);
+  fakePlayers(Bridge, "none");
+  await ask();
+  assert.deepEqual([titleOf(watched), seen(watched)], ["How owls fly without a sound", ["Open in the browser"]]);
+  await press(watched);
+  assert.deepEqual(opened, [page, page]);
+
+  // Asked what plays, the bubble has no link: the window gives the video away for as long as it is there.
+  fakePlayers(Bridge, "refused");
+  const asked = await songView();
+  assert.deepEqual(seen(asked), ["Open in the browser"]);
+  await press(asked);
+  assert.deepEqual(seen(asked), []);
+  assert.deepEqual(seen(watched), [], "and only the newest can be pressed");
 });
 
 test("the tile's picture plays and pauses, its words open the player", async () => {
