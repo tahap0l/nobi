@@ -76,9 +76,21 @@ fn touched() -> Option<Duration> {
     Duration::try_from_secs_f64(ago).ok()
 }
 
+/// As the X server's screen saver counts it. Asked several times a second at times: each thread that
+/// asks keeps its connection.
 #[cfg(target_os = "linux")]
 fn touched() -> Option<Duration> {
-    crate::x11::touched()
+    use x11rb::connection::Connection;
+    use x11rb::protocol::screensaver::ConnectionExt;
+    thread_local! {
+        static CONN: Option<(x11rb::rust_connection::RustConnection, usize)> = x11rb::connect(None).ok();
+    }
+    CONN.with(|conn| {
+        let (conn, screen) = conn.as_ref()?;
+        let root = conn.setup().roots.get(*screen)?.root;
+        let info = conn.screensaver_query_info(root).ok()?.reply().ok()?;
+        Some(Duration::from_millis(u64::from(info.ms_since_user_input)))
+    })
 }
 
 #[cfg(test)]

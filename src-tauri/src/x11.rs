@@ -11,10 +11,9 @@
 //   * whether a compositing manager runs, and if not, cuts the island's window
 //     down to the island (`island::fit_shape`);
 //   * which window has the keyboard, so the island can give it back once the
-//     user is done typing into it (`island::set_typing`);
-//   * how long ago the keyboard or the mouse was touched last (`hands.rs`).
+//     user is done typing into it (`island::set_typing`).
 //
-// libX11, libXi, libXfixes and libXss are loaded at run time (x11-dl), so a desktop
+// libX11, libXi and libXfixes are loaded at run time (x11-dl), so a desktop
 // without them simply goes without these features instead of failing to start.
 
 use std::ffi::CString;
@@ -299,34 +298,6 @@ pub fn compositing() -> Option<bool> {
     let screen = unsafe { (c.x.XDefaultScreen)(c.dpy) };
     let selection = c.atom(&format!("_NET_WM_CM_S{screen}"));
     Some(unsafe { (c.x.XGetSelectionOwner)(c.dpy, selection) } != 0)
-}
-
-/// How long ago the keyboard or the mouse was touched last, as the server's screen saver counts it.
-/// Asked several times a second at times: each thread that asks keeps its connection.
-pub fn touched() -> Option<std::time::Duration> {
-    use x11_dl::xss::Xss;
-    static LIB: OnceLock<Option<Xss>> = OnceLock::new();
-    thread_local! {
-        static CONN: Option<Conn> = Conn::open();
-    }
-    let lib = LIB.get_or_init(|| Xss::open().ok()).as_ref()?;
-    CONN.with(|c| {
-        let c = c.as_ref()?;
-        // SAFETY: the library allocates the answer itself, and it is given back below.
-        unsafe {
-            let (mut events, mut errors) = (0, 0);
-            if (lib.XScreenSaverQueryExtension)(c.dpy, &mut events, &mut errors) == 0 {
-                return None;
-            }
-            let info = (lib.XScreenSaverAllocInfo)();
-            if info.is_null() {
-                return None;
-            }
-            let ago = ((lib.XScreenSaverQueryInfo)(c.dpy, c.root(), info) != 0).then(|| (*info).idle);
-            (c.x.XFree)(info.cast());
-            ago.map(std::time::Duration::from_millis)
-        }
-    })
 }
 
 /// Our own top-level window titled `title` (`_NET_WM_NAME`). Found by walking
