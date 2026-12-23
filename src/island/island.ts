@@ -19,7 +19,7 @@ import { Speech } from "../core/speech";
 import { TICK_MS } from "../core/edit-ticker";
 import {
   State, handBackTo, outcomeStep, isPlainLow, type FlashTone, type IslandMode, type IslandView, type Session, type Step,
-} from "../core/state";
+type Approval } from "../core/state";
 import { Update } from "../core/update";
 import { getLang } from "../i18n/core";
 import { placed, t } from "../i18n/island";
@@ -1165,6 +1165,18 @@ export class Island {
     });
   }
 
+  /** Whether this request's card has been up for long enough to have been seen; undefined while it isn't up. */
+  private cardSeen(a: Approval): boolean | undefined {
+    if (State.mode !== "expanded" || State.view !== "approval") return undefined;
+    return !!this.views.get("approval")?.seen?.(a.requestId);
+  }
+
+  /** Denies the request in front, asked by key or by voice. */
+  denyFront() {
+    const a = State.currentApproval;
+    if (a) this.decide(a.requestId, "deny", { via: "hotkey" });
+  }
+
   /** Global shortcuts, registered in Rust. */
   onHotkey(action: string) {
     const a = State.currentApproval;
@@ -1179,7 +1191,8 @@ export class Island {
         else this.collapse();
         break;
       case "deny":
-        if (a) this.decide(a.requestId, "deny", { via: "hotkey" });
+        // As with the card's own button: pressed as one card makes way for the next, it was meant for the one that went.
+        if (a && this.cardSeen(a) !== false) this.denyFront();
         break;
       case "stop":
         this.stop(null);
@@ -1203,10 +1216,10 @@ export class Island {
           this.showApprovals(true);
           this.flash(t("fl.hotkeyLowOnly"), "error");
           Sound.play("error");
-        } else if (State.mode !== "expanded" || State.view !== "approval") {
+        } else if (!this.cardSeen(a)) {
           // The shortcut allows the card in front of the user, never one they
-          // haven't seen (folded, quiet, another view): show it first, and the
-          // next press allows it. Rust refuses it as well (pipe.rs `hotkey_since`).
+          // haven't seen (folded, quiet, another view, just come up): show it first, and
+          // the next press allows it. Rust refuses it as well (pipe.rs `hotkey_since`).
           this.showApprovals(true);
           this.flash(t("fl.hotkeyShowFirst"), "info");
         } else {

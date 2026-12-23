@@ -281,7 +281,7 @@ export class Listening {
           const name = State.session(card.sessionId)?.name ?? "";
           return this.offer(label, t(text, { name }), [{ label: t("ap.deny"), go: () => this.obey({ command, label }) }]);
         }
-        island.onHotkey("deny");
+        island.denyFront();
         return this.answer(label, t("out.denied"), "ok");
       case "allow":
         if (!card) return this.say(label, t("vo.noRequest"));

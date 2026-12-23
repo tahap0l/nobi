@@ -61,7 +61,7 @@ test("no command allows a request or pauses Nobi", () => {
     hear(command);
     const names = done.map(([name]) => name);
     assert.ok(!names.some((name) => /decide|allow|approve|togglePause|setPaused/i.test(name)), `${command}: ${names}`);
-    assert.deepEqual(did("onHotkey"), command === "deny" ? [["deny"]] : [], command);
+    assert.deepEqual(did("denyFront"), command === "deny" ? [[]] : [], command);
     ears.forget();
   }
 });
@@ -207,10 +207,10 @@ test("“deny” means the card that was there when it was said", () => {
   State.approvals = [second];
   ears.news({ state: "thinking" });
   hear("deny");
-  assert.deepEqual(did("onHotkey"), [], "nobody has looked at that one yet");
+  assert.deepEqual(did("denyFront"), [], "nobody has looked at that one yet");
   assert.match(State.hearing.answer, /bank/);
   State.hearing.choices[0].go();
-  assert.deepEqual(did("onHotkey"), [["deny"]]);
+  assert.deepEqual(did("denyFront"), [[]]);
 });
 
 test("“deny” means no card that came while it was said", () => {
@@ -219,10 +219,10 @@ test("“deny” means no card that came while it was said", () => {
   State.approvals = [{ ...card }];
   ears.news({ state: "thinking" });
   hear("deny");
-  assert.deepEqual(did("onHotkey"), [], "nobody has seen it");
+  assert.deepEqual(did("denyFront"), [], "nobody has seen it");
   assert.match(State.hearing.answer, /only just come, from shop/);
   State.hearing.choices[0].go();
-  assert.deepEqual(did("onHotkey"), [["deny"]]);
+  assert.deepEqual(did("denyFront"), [[]]);
 });
 
 test("while the microphone is open Nobi is still, and tells the news right after", () => {

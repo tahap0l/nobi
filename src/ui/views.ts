@@ -54,6 +54,8 @@ export interface ViewHost {
   tick?(now: number): void;
   /** A key while the island has the keyboard and no text field does; true: it was for this view. */
   key?(key: string): boolean;
+  /** Whether this request is up here, and has been for long enough to have been seen. */
+  seen?(requestId: string): boolean;
   /** What may be said to this view besides the commands: the options of a question. */
   asks?(): Asks | null;
   /** Takes the option `n` (from 1) that was said, as a press on it does. */
@@ -2646,6 +2648,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     // the buttons stay in view.
     height: () => Math.max(200, HEADER_H + el.offsetHeight + VIEW_GAP),
     key: (key) => shown?.kind === "question" && /^[1-9]$/.test(key) && !!form?.pick(Number(key)),
+    seen: (id) => front === id && performance.now() >= armedAt,
     asks: () => (shown?.kind === "question" && form ? { options: form.options(), ready: !!form.answers() } : null),
     pick: (n) => shown?.kind === "question" && !!form?.pick(n),
     sendSaid: () => sendAnswers(null),
