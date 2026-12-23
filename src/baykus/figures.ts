@@ -3,11 +3,32 @@
 import { roundRect } from "../core/round-rect";
 import type { Character, Palette } from "./cast";
 import { COMMON, onCrown, spiral, tone } from "./parts";
-import { Outline, shape, sym, type Stage } from "./stage";
+import { Outline, shape, sym, trace, type Pt, type Stage } from "./stage";
 
 const TAU = Math.PI * 2;
+const DOWN = Math.PI / 2;
 
-/** A closed curve, once round: a rounded box as a path, for a clip or a fill. */
+/** What lies on the floor under one that floats: soft, `r` to either side of x. */
+function floor(s: Stage, id: string, x: number, r: number, color: string, a: number): void {
+  if (a <= 0.01 || r <= 0) return;
+  const { ctx } = s;
+  s.fade(a, () => {
+    ctx.save();
+    ctx.translate(x, 49.4);
+    ctx.scale(r / 10, (0.13 * r) / 10);
+    ctx.fillStyle = s.grad(id, (c) => {
+      const g = c.createRadialGradient(0, 0, 0, 0, 0, 10);
+      g.addColorStop(0, `${color}ff`);
+      g.addColorStop(0.55, `${color}b0`);
+      g.addColorStop(1, `${color}00`);
+      return g;
+    });
+    ctx.fillRect(-10, -10, 20, 20);
+    ctx.restore();
+  });
+}
+
+/** A rounded box, filled. */
 function box(s: Stage, x: number, y: number, w: number, h: number, r: number, color: string | CanvasGradient): void {
   s.ctx.beginPath();
   roundRect(s.ctx, x, y, w, h, r);
@@ -35,7 +56,7 @@ const CHEST = sym([0, 18.6], [11, 18.8], [16.4, 20.6], [17.4, 27], [16, 34], [9.
 const BOOT = sym([0, 41.6], [5.4, 41.8], [8.8, 44], [10.6, 47.6], [10.4, 51.2], [4, 51.8], [0, 51.8]);
 const CUFF = shape([-4.2, -1.4], [-6.8, 4.6], [-7, 10.6], [-4.4, 12.6], [2.6, 12.6], [5.4, 10.4], [5, 4], [3.4, -1.6]);
 const FINGER = shape([-6.2, 11.4], [-8, 15.4], [-6.8, 19.6], [-3, 21.2], [-2.8, 18.2], [-4, 16.4], [-3, 13.4], [-0.6, 11.4]);
-const CLOTH = shape([-8.6, 14.4, 1], [0, 12.6], [8.4, 14.8, 1], [7, 21], [8.8, 27.4, 1], [0, 26], [-8, 28, 1], [-7.2, 21]);
+const RAG = shape([-8.6, 14.4, 1], [0, 12.6], [8.4, 14.8, 1], [7, 21], [8.8, 27.4, 1], [0, 26], [-8, 28, 1], [-7.2, 21]);
 const THUMB = shape([4.8, 11.4], [6.8, 15], [5.6, 19], [2, 20.6], [1.8, 17.8], [2.8, 16], [1.8, 13.2], [-0.4, 11.4]);
 
 /** How much of a mood's colour is on it. Two colours never mix: one fades out before the next comes up. */
@@ -172,7 +193,7 @@ export const robot: Character = {
     if (side > 0 && s.touch > 0.05) {
       // The cloth it polishes its lenses with.
       s.fade(Math.min(1, s.touch * 3), () => {
-        s.fill(CLOTH, "#F7C95C");
+        s.fill(RAG, "#F7C95C");
         s.solid("cloth", 0, 20, 12, "#8A4A12", 0.6, 0.6);
         s.fade(s.d1, () =>
           s.strokes("#D98E2B", 1, (c) => {
@@ -440,3 +461,293 @@ function lens(s: Stage, C: Palette, side: number, r: number, open: number): void
   }
   ctx.restore();
 }
+
+// ── The ghost ───────────────────────────────────────────────────────────────
+// Old linen with somebody gentle in it: pearl above and thinner towards the hem,
+// where what is behind it shows through. It has no feet. It floats over its own
+// shadow, higher when it is glad, and sinks almost to the ground to sleep.
+
+/** Its right side from the crown down, and the same for a head on its own, which ends below the face. */
+const DRAPE: readonly Pt[] = [[25.4, -34.4], [34.4, -21], [36.2, -3], [34.8, 12], [35.4, 25], [38.6, 36]];
+const DRAPE_ALONE: readonly Pt[] = [[25.4, -34.4], [34.4, -21], [36.4, -3], [35.6, 9]];
+const LOBES = 4;
+
+/** One closed curve, made anew for every frame: the curl on top leans after its moves, the hem never hangs quite still. */
+class Cloth extends Outline {
+  /** The frame it is drawn in. */
+  now: Stage | null = null;
+  private readonly q = new Float32Array(2 * 48);
+  private readonly curl = new Float32Array(4 * 6);
+  private n = 0;
+
+  private put(x: number, y: number): void {
+    this.q[2 * this.n] = x;
+    this.q[2 * this.n + 1] = y;
+    this.n++;
+  }
+
+  /** How far the cloth has blown to the side at `y`: nothing at the face, most at the hem. */
+  blown(s: Stage, y: number): number {
+    const low = Math.max(0, Math.min(1, (y - 4) / 42));
+    return (2.6 * s.live * Math.sin(s.t * 1.15) - 17 * s.pace) * low * Math.sqrt(low);
+  }
+
+  /** The hem between fold `i` and the next: where it is gathered up. */
+  gather(s: Stage, i: number): readonly [x: number, y: number] {
+    const wide = s.alone ? 17.6 : 19.2;
+    const y = s.alone ? 15 : 38.6 + 1.1 * s.live * Math.sin(s.t * 2.1 - i * 1.3 + 0.8) - 3 * s.lag;
+    return [wide * (LOBES / 2 - 1 - i) + this.blown(s, y), y];
+  }
+
+  /** A crease along the inside of the curl, of the frame last drawn. */
+  twist(ctx: CanvasRenderingContext2D): void {
+    const { curl } = this;
+    ctx.moveTo(curl[16], curl[17]);
+    ctx.quadraticCurveTo(curl[8] + 0.2 * curl[10], curl[9] + 0.2 * curl[11], curl[0] - 0.5 * curl[2], curl[1] + 3);
+  }
+
+  override path(ctx: CanvasRenderingContext2D, amp = 0): void {
+    const s = this.now;
+    if (!s) return super.path(ctx, amp);
+    this.n = 0;
+    const side = s.alone ? DRAPE_ALONE : DRAPE;
+    // Startled, it billows; asleep it lies down a little wider.
+    const wide = (y: number) => 1 + (0.09 * s.puff + 0.05 * s.asleep) * Math.max(0, Math.min(1, (y + 6) / 40));
+    for (const [x, y] of side) this.put(x * wide(y) + this.blown(s, y), y);
+    const [gap, half, hang] = s.alone ? [17.6, 5.4, 20.6] : [19.2, 6.2, 45];
+    for (let i = 0; i < LOBES; i++) {
+      const wave = s.alone ? 0 : 2.6 * s.live * Math.sin(s.t * 2.1 - i * 1.3) + (i % 2 ? -1.8 : 0.8);
+      const y = hang + wave - 5 * s.lag;
+      const x = gap * (LOBES / 2 - 0.5 - i) * wide(y) + this.blown(s, y);
+      this.put(x + half, y);
+      this.put(x - half, y);
+      if (i < LOBES - 1) this.put(...this.gather(s, i));
+    }
+    for (let i = side.length - 1; i >= 0; i--) this.put(-side[i][0] * wide(side[i][1]) + this.blown(s, side[i][1]), side[i][1]);
+    // The curl: it leans with the head's turn, trails every move, stands up when it listens and wilts when it is low.
+    const long = 18 + 6 * s.up - 5 * s.down + 3 * s.small;
+    const bend =
+      (1.5 + 0.17 * s.live * Math.sin(s.t * 1.9) + 1.3 * s.lag + 0.8 * s.down - 0.8 * s.up + s.flick) * s.c0 + 2 * s.quiver - 2.2 * s.pace;
+    const { curl } = this;
+    let [cx, cy] = [1.2 * s.c0, -37.4];
+    for (let i = 0; i <= 5; i++) {
+      const u = i / 5;
+      const a = bend * u * u * 1.15;
+      const w = 15.4 * Math.pow(1 - u, 2.1) + 1.5;
+      curl[4 * i] = cx;
+      curl[4 * i + 1] = cy;
+      curl[4 * i + 2] = Math.cos(a) * w;
+      curl[4 * i + 3] = Math.sin(a) * w;
+      cx += (Math.sin(a) * long) / 5;
+      cy -= (Math.cos(a) * long) / 5;
+    }
+    for (let i = 0; i <= 5; i++) this.put(curl[4 * i] - curl[4 * i + 2], curl[4 * i + 1] - curl[4 * i + 3]);
+    this.put(cx, cy);
+    for (let i = 5; i >= 0; i--) this.put(curl[4 * i] + curl[4 * i + 2], curl[4 * i + 1] + curl[4 * i + 3]);
+    ctx.beginPath();
+    trace(ctx, this.q, this.n);
+  }
+}
+
+const CLOTH = new Cloth(sym([0, -52], ...DRAPE, [18, 45], [0, 45]));
+const PATCH = shape([-24.4, 17.4, 1], [-15, 15.4, 1], [-13.4, 25, 1], [-22.8, 27.2, 1]);
+
+export const ghost: Character = {
+  colors: {
+    ...COMMON,
+    headTop: "#FAFFFD", headBottom: "#A6E8D2", bodyTop: "#DDF7EC", bodyBottom: "#A6E8D2",
+    belly: "#FFFFFF", bellyMark: "#8FD9C2", wing: "#D8F6EB", wingTip: "#B4ECD9", wingEdge: "#FFFFFF",
+    shadow: "#0F5A5C", line: "#1D4A4C", lid: "#C9F0E1", irisRim: "#1A2A44", iris: "#8E7CEB", pupil: "#150F2E",
+    beak: "#1D4A4C", beakDark: "#1D4A4C", nose: "#1D4A4C", mouth: "#2B2A55", tongue: "#F08FB4", feet: "#A6E8D2", crease: "#7CCDB5",
+    blush: "#FF9FB0", mark: "#7FD6BC", light: "#FFFFFF", inner: "#4FAE97",
+  },
+  head: CLOTH,
+  eye: { x: 13.8, y: -13.4, r: 9, tall: 1.14 },
+  shoulder: { x: 27.4, y: 9 },
+  bust: [38, -55, 23],
+  signs: { badge: -62 },
+  limbsInFront: true,
+  fluff: 0,
+  blush: 0.6,
+  floats: (s) => 7.4 + 1.7 * s.live * Math.sin(s.t * 1.7) + 5 * s.happy + 2 * s.surprise - 5.4 * s.asleep - 2.6 * s.error,
+  under(s) {
+    // Its shadow, smaller and fainter the higher it is; in the dark a little light of its own.
+    const near = Math.max(0.3, 1 - s.lift / 34);
+    floor(s, "ghost/floor", s.aside + 4 * s.pace, 33 * near, "#2F8C7C", 0.62 * near * (1 - 0.8 * s.gone));
+  },
+  torso() {},
+  behind(s) {
+    CLOTH.now = s;
+  },
+  skin(s, C) {
+    const { ctx } = s;
+    s.fade(1 - 0.96 * s.gone, () => {
+      ctx.fillStyle = s.grad(s.alone ? "ghost/face" : "ghost/cloth", (c) => {
+        const g = c.createLinearGradient(0, -50, 0, s.alone ? 24 : 47);
+        g.addColorStop(0, C.headTop);
+        g.addColorStop(0.45, "#E6FAF2f6");
+        g.addColorStop(0.68, "#C6F1E2d8");
+        g.addColorStop(1, "#8FDDC690");
+        return g;
+      });
+      ctx.fill();
+      s.model("ghost", 0, -6, 42, C.shadow, 0.55, 0.9);
+      // A small light in it, in the colour of what goes on.
+      if (!s.alone) {
+        const { color, a } = s.glow;
+        s.fade(s.d1 * (0.3 + 0.5 * a) * (s.still ? 1 : 0.88 + 0.12 * Math.sin(s.t * 2.3)), () => {
+          ctx.fillStyle = s.grad(`ghost/light/${color}`, (c) => {
+            const g = c.createRadialGradient(0, 24, 0, 0, 24, 30);
+            g.addColorStop(0, `${color}ff`);
+            g.addColorStop(0.5, `${color}66`);
+            g.addColorStop(1, `${color}00`);
+            return g;
+          });
+          ctx.fill();
+        });
+      }
+    });
+    // Its edge: what is left when it fades away.
+    s.fade(0.42 + 0.2 * s.small + 0.6 * s.gone, () => {
+      ctx.strokeStyle = s.gone > 0.4 ? C.mark : C.inner;
+      ctx.lineWidth = Math.max(1.1 + 0.9 * s.gone, 0.75 * s.px);
+      ctx.stroke();
+    });
+    if (s.glow.a > 0.4 && s.d1 > 0.01) {
+      s.fade(s.d1 * s.glow.a * 0.85, () => {
+        ctx.strokeStyle = s.grad(`ghost/edge/${s.glow.color}`, (c) => {
+          const g = c.createLinearGradient(-30, -30, 34, 30);
+          g.addColorStop(0, `${s.glow.color}20`);
+          g.addColorStop(0.5, `${s.glow.color}30`);
+          g.addColorStop(1, `${s.glow.color}ff`);
+          return g;
+        });
+        ctx.lineWidth = Math.max(2, 1.2 * s.px);
+        ctx.stroke();
+      });
+    }
+  },
+  face(s, C) {
+    if (s.alone) return;
+    const { ctx } = s;
+    s.fade(1 - 0.9 * s.gone, () => {
+      // The folds it hangs in, up from where the hem is gathered, and the twist of the curl.
+      s.fade(s.d1 * s.d2 * 0.4, () => s.strokes(C.crease, 1.3, (c) => CLOTH.twist(c)));
+      s.fade(s.d1 * 0.5, () =>
+        s.strokes(C.crease, 1.7, (c) => {
+          for (let i = 0; i < LOBES - 1; i++) {
+            const [x, y] = CLOTH.gather(s, i);
+            c.moveTo(x, y - 1.5);
+            c.quadraticCurveTo(x * 0.96 + 1.4, y - 9, x * 0.86, y - (i === 1 ? 13 : 17));
+          }
+        }),
+      );
+      // It has been mended.
+      if (s.c0 < 0.2) return;
+      s.fade(s.d1, () => {
+        ctx.save();
+        ctx.translate(s.at(-19) + 19 + CLOTH.blown(s, 21), 0);
+        s.fill(PATCH, C.mark);
+        s.strokes(C.inner, 1, (c) => {
+          for (const [x0, y0, x1, y1] of [
+            [-23.4, 14.8, -22.6, 18.8], [-19.4, 14, -18.6, 18], [-15.2, 17.6, -12.2, 17], [-14.6, 22, -11.6, 21.4], [-17.6, 24.2, -16.8, 28.2], [-21.8, 25, -21, 29], [-25.4, 23.6, -21.8, 23], [-26, 19.8, -22.4, 19.2],
+          ] as const) {
+            c.moveTo(x0, y0);
+            c.lineTo(x1, y1);
+          }
+        });
+        ctx.restore();
+      });
+    });
+  },
+  limb(s, C, raise, side) {
+    // Two corners of the cloth, without a bone in them.
+    const { ctx } = s;
+    const sway = s.live * Math.sin(s.t * 1.9 + side * 1.2) * 0.4;
+    s.taper(0, -2, 26, DOWN + 0.2, 14.6, 7.6, (u) => 0.3 + sway * u + 0.8 * Math.min(1, raise) * u - 1.5 * s.lag * u);
+    s.fade(1 - 0.96 * s.gone, () => {
+      ctx.fillStyle = s.grad("sleeve", (c) => {
+        // It comes out of the cloth without a seam.
+        const g = c.createLinearGradient(3, -4, -2, 25);
+        g.addColorStop(0, `${C.wing}00`);
+        g.addColorStop(0.44, C.wing);
+        g.addColorStop(1, C.wingTip);
+        return g;
+      });
+      ctx.fill();
+      s.fade(s.d1 * 0.55, () => {
+        ctx.fillStyle = s.grad("sleeve/shade", (c) => {
+          const g = c.createLinearGradient(-9, 6, 8, 13);
+          g.addColorStop(0, `${C.shadow}00`);
+          g.addColorStop(0.45, `${C.shadow}00`);
+          g.addColorStop(1, `${C.shadow}88`);
+          return g;
+        });
+        ctx.fill();
+      });
+    });
+    s.fade(0.5 + 0.5 * s.gone, () => {
+      ctx.strokeStyle = s.grad(s.gone > 0.4 ? "sleeve/line" : "sleeve/seam", (c) => {
+        const g = c.createLinearGradient(0, 0, 0, 14);
+        const color = s.gone > 0.4 ? C.mark : C.inner;
+        g.addColorStop(0, `${color}00`);
+        g.addColorStop(1, color);
+        return g;
+      });
+      ctx.lineWidth = Math.max(1.1 + 0.9 * s.gone, 0.6 * s.px);
+      ctx.stroke();
+    });
+  },
+  out: 1,
+  muzzle(s, C) {
+    const o = s.mouth;
+    if (o > 0.02) {
+      s.dot(0, 3.4 + 1.6 * o, 2.6 + 1.8 * o, 1.4 + 4.4 * o, C.mouth);
+      s.fade(o, () => s.dot(0, 5.4 + 3.4 * o, 1.6 + 1.2 * o, 1.6 * o, C.tongue));
+      return;
+    }
+    const curl = 3 + 2 * s.happy - 5.6 * Math.min(1, Math.max(0, -s.slant)) - 3.6 * Math.max(0, s.slant);
+    s.strokes(s.gone > 0.5 ? C.mark : C.line, 1.8, (c) => {
+      c.moveTo(-3.8, 2.6);
+      c.quadraticCurveTo(0, 2.6 + curl, 3.8, 2.6);
+    });
+  },
+  nape() {},
+  neckwear(s, _C, accent) {
+    if (accent === null) return;
+    // A ribbon round it below the face, tied in a bow, that goes where the cloth goes.
+    const { ctx } = s;
+    ctx.save();
+    ctx.translate(0, 8 + s.headDy);
+    ctx.rotate(s.roll);
+    ctx.translate(0, -8);
+    const x = CLOTH.blown(s, 16);
+    ctx.beginPath();
+    ctx.ellipse(x, 9.4, 34.4, 8.6, 0, 0.05 * Math.PI, 0.95 * Math.PI);
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = Math.max(4.8, 2 * s.px);
+    ctx.stroke();
+    s.fade(s.d1, () => {
+      for (const k of [-1, 1]) {
+        ctx.save();
+        ctx.translate(x + 14, 17);
+        ctx.scale(k, 1);
+        ctx.rotate(-0.1 - 0.5 * s.lag);
+        s.fill(BOW, accent);
+        s.model("bow", 5, 0, 8, "#101426", 0.7, 0.8);
+        ctx.restore();
+      }
+      s.dot(x + 14, 17, 2.7, 2.9, accent);
+      s.model("knot", x + 14, 17, 3.4, "#101426", 0.6, 1);
+      s.fade(0.45, () => {
+        ctx.beginPath();
+        ctx.ellipse(x, 8, 34.4, 8.6, 0, 0.32 * Math.PI, 0.86 * Math.PI);
+        ctx.strokeStyle = "#FFFFFF";
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+      });
+    });
+    ctx.restore();
+  },
+};
+const BOW = shape([0, 0], [4, -5.6], [10.6, -5.4], [11.6, 0.6], [9, 5.4], [3.6, 3.4]);

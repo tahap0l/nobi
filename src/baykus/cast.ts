@@ -9,7 +9,7 @@
 import type { MascotTheme } from "../core/mascot-theme";
 import { hawk, canary, eagle, owl, penguin } from "./birds";
 import { fox, kangal, lion, panda, vancat, wolf } from "./beasts";
-import { robot } from "./figures";
+import { ghost, robot } from "./figures";
 import { chameleon, dragon, octopus } from "./others";
 import type { Outline, Stage } from "./stage";
 
@@ -72,7 +72,8 @@ export interface SignPlaces {
 export interface Character {
   colors: Palette;
   head: Outline;
-  body: Outline;
+  /** Left out by one that is all of a piece: its head is the whole of it. */
+  body?: Outline;
   eye: {
     x: number;
     y: number;
@@ -98,6 +99,8 @@ export interface Character {
   fluff?: number;
   /** How dark the head's shadow on the chest is. */
   neck?: number;
+  /** So high it floats, for one that does not stand: the ground is where the others' feet are. */
+  floats?(s: Stage): number;
   /** Takes on the colour of what is going on, this far (0..1). */
   changes?: number;
   /** Resting cheek blush, 0..1. */
@@ -112,6 +115,8 @@ export interface Character {
   limb(s: Stage, C: Palette, raise: number, side: number): void;
   /** Behind the head: ears, mane, horns. */
   behind?(s: Stage, C: Palette, head: Outline): void;
+  /** Fills the head, whose path is on the canvas: for one that two colours from top to bottom don't make. */
+  skin?(s: Stage, C: Palette): void;
   /** On the head, under the eyes, clipped to its silhouette. */
   face?(s: Stage, C: Palette): void;
   /** Beak or snout. x = 0 is where it points. */
@@ -142,5 +147,5 @@ export interface Character {
 
 export const CAST: Record<MascotTheme, Character> = {
   owl, wolf, hawk, octopus, lion, canary, eagle, fox, kangal, vancat, panda, penguin, dragon, chameleon,
-  robot,
+  robot, ghost,
 };

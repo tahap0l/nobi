@@ -37,6 +37,8 @@ export interface Moves {
   hold: number;
   /** The right hand brought up to its face, 0–1. */
   touch: number;
+  /** Faded away, 0–1: the ghost's. */
+  gone: number;
 }
 
 /** A sudden thing: it swings on by itself, whatever the trick does next. */
@@ -733,6 +735,33 @@ const polish: Trick = {
   },
 };
 
+/** It fades away until only its edge is left, and its eyes; then it is back, and rather pleased with itself. */
+const vanish: Trick = {
+  dur: 5.6,
+  look(to, sec) {
+    const sly = hump(sec, 0.1, 0.4, 0.9, 1.2);
+    const away = hump(sec, 1.1, 1.7, 3.3, 3.5);
+    const back = hump(sec, 3.42, 3.52, 4.1, 4.4);
+    // Is anybody looking? Then a little wander while nobody can see it.
+    to("gazeX", 0.85 * sly * Math.sin(sec * 6.6) + 0.9 * away * Math.sin((sec - 1.7) * 3.4));
+    to("open", lerp(lerp(1, 0.74, sly), 1, back));
+    to("tuft", 0.9 * back - 0.35 * away);
+    to("eye", 1 + 0.16 * back);
+    to("wingL", 1.05 * back);
+    to("wingR", 1.05 * back);
+    to("happy", hump(sec, 4.15, 4.4, 5.1, 5.6));
+    to("blush", hump(sec, 4.15, 4.4, 5.1, 5.6));
+  },
+  move(m, sec) {
+    m.gone = hump(sec, 0.7, 1.6, 3.35, 3.5);
+    m.x = 7 * hump(sec, 1.6, 2.2, 2.6, 3.2) * Math.sin((sec - 1.6) * 1.9);
+    m.mouth = 0.8 * hump(sec, 3.42, 3.52, 3.9, 4.15);
+    m.lift = 5 * hump(sec, 3.4, 3.55, 4, 4.4);
+    m.roll = 0.05 * hump(sec, 4.2, 4.4, 5, 5.4) * Math.sin(sec * 13);
+  },
+  beats: [[2.4, (k) => k.blink()], [3.42, (k) => (k.squash(-4), k.ruffle(9))]],
+};
+
 const LICK = 1.75;
 /** A fly's opinion of chameleons is short. */
 const tongue: Trick = {
@@ -806,4 +835,5 @@ export const OWN: Record<MascotTheme, Trick> = {
   dragon: smoke,
   chameleon: tongue,
   robot: polish,
+  ghost: vanish,
 };

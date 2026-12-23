@@ -466,6 +466,37 @@ const VOICES: Record<MascotTheme, Voice> = {
     ],
     poke: [click(0, 2600, 0.8), beep(0.018, 660, 0.085, { hz: [620, 1320, 990], fall: 0.03 })],
   },
+  ghost: {
+    // Somebody who hums on an empty bottle: more breath than voice, and never quite on one pitch.
+    level: 0.95,
+    ask: [
+      { at: 0, len: 0.2, hz: [700, 740, 690], amp: 0.7, round: 3.6, breath: 0.3, hiss: [1500, 1900], waver: [6.5, 0.9],
+        rise: 0.07, fall: 0.09 },
+      { at: 0.2, len: 0.44, hz: [690, 760, 930, 1120], round: 3.4, breath: 0.3, hiss: [1600, 2600], waver: [6.5, 1.1],
+        rise: 0.08, fall: 0.17 },
+    ],
+    done: [
+      { at: 0, len: 0.24, hz: [760, 1010, 960], amp: 0.8, round: 3.4, breath: 0.24, hiss: [1700, 2200], waver: [7, 0.7],
+        rise: 0.05, fall: 0.08 },
+      { at: 0.25, len: 0.5, hz: [980, 1430, 1390, 1180], round: 3.4, breath: 0.24, hiss: [2200, 1900], waver: [7, 1.2],
+        rise: 0.05, fall: 0.26 },
+    ],
+    alarm: [
+      { at: 0, len: 0.34, hz: [820, 1480, 1560, 1500], round: 2, breath: 0.5, hiss: [2400, 3600], waver: [11, 2.4],
+        rise: 0.03, fall: 0.07 },
+      { at: 0.38, len: 0.5, hz: [900, 1720, 1800, 1760], round: 2, breath: 0.6, hiss: [2600, 4200], waver: [11, 2.8],
+        rise: 0.03, fall: 0.16 },
+    ],
+    // A sigh, all the way down.
+    sad: [
+      { at: 0, len: 1.05, hz: [880, 850, 760, 640, 520, 430], round: 3.8, breath: 0.7, hiss: [2400, 700], waver: [4.6, 1.3],
+        rise: 0.2, fall: 0.5 },
+    ],
+    poke: [
+      { at: 0, len: 0.22, hz: [560, 1240, 1050, 1320], round: 3, breath: 0.4, hiss: [1800, 3000], waver: [9, 0.6],
+        rise: 0.02, fall: 0.1 },
+    ],
+  },
 };
 
 // ── The arithmetic ────────────────────────────────────────────────────────────

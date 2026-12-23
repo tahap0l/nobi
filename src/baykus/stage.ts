@@ -37,7 +37,8 @@ export const flip = (s: Shape): Shape => s.map((v, i) => (i % 2 ? v : -v));
 
 const SCRATCH = new Float32Array(2 * 128);
 
-function trace(ctx: CanvasRenderingContext2D, p: Float32Array, n: number): void {
+/** Adds the closed curve through the first `n` control points of `p` to the path. */
+export function trace(ctx: CanvasRenderingContext2D, p: Float32Array, n: number): void {
   ctx.moveTo((p[2 * n - 2] + p[0]) / 2, (p[2 * n - 1] + p[1]) / 2);
   for (let i = 0; i < n; i++) {
     const j = i + 1 < n ? i + 1 : 0;
@@ -221,8 +222,9 @@ export class Stage {
   pupil = 1;
   amber = 0;
   red = 0;
-  /** The right hand brought up to its face, 0–1 (a trick). */
+  /** The right hand brought up to its face, 0–1, and how much of it has faded away (tricks). */
   touch = 0;
+  gone = 0;
   iris = (_side: number): string => "#000000";
   /** How strongly each of these moods shows. */
   danger = 0;

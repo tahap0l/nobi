@@ -180,6 +180,7 @@ pub const MASCOT_THEMES: &[&str] = &[
     "dragon",
     "chameleon",
     "robot",
+    "ghost",
 ];
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

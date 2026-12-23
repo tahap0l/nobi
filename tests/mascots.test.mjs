@@ -310,3 +310,44 @@ test("every sign stands where the smallest window still shows it", () => {
     }
   }
 });
+
+test("with reduced motion every mascot holds quite still: one frame is drawn like the next", () => {
+  /** Everything a frame does to its canvas, in words. */
+  const written = (engine, size) => {
+    const said = [];
+    const gradient = { addColorStop: () => {} };
+    const ctx = new Proxy({}, {
+      get: (own, name) => (name in own ? own[name] : (...args) => {
+        said.push(`${String(name)}(${args.map((a) => (typeof a === "number" ? Math.round(a * 100) / 100 + 0 : "~")).join(",")})`);
+        return /^create.*Gradient$/.test(String(name)) ? gradient : undefined;
+      }),
+      set: (own, name, value) => {
+        own[name] = value;
+        said.push(`${String(name)}=${typeof value === "object" ? "~" : value}`);
+        return true;
+      },
+    });
+    engine.draw(ctx, size, size * 1.7);
+    return said.filter((line) => !line.startsWith("create")).join("\n");
+  };
+  for (const theme of THEMES) {
+    const engine = new OwlEngine(3);
+    engine.reducedMotion = true;
+    // No blink in the middle of it.
+    engine.ambient = false;
+    engine.setSkin(theme);
+    for (const [mood, activity] of [...MOODS.map((mood) => [mood, null]), ["listening", null], ...ACTIVITIES.map((a) => ["working", a])]) {
+      engine.setMood(mood);
+      engine.setActivity(activity);
+      run(engine, 12);
+      for (const size of [24, 108]) {
+        // The first frame makes the gradients the second one finds.
+        written(engine, size);
+        const now = written(engine, size);
+        engine.update(1 / 60);
+        run(engine, 0.7);
+        assert.equal(written(engine, size) === now, true, `${theme}, ${mood} ${activity ?? ""} at ${size} px`);
+      }
+    }
+  }
+});
