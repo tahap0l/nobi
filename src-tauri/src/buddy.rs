@@ -160,12 +160,12 @@ pub fn bounds(win: &WebviewWindow, at: Pair, size: Pair, logical: Pair) {
 }
 
 /// Where the mascot lives: the saved spot when a display still covers it,
-/// otherwise the bottom-right corner of the primary display's work area. The
-/// top-left of a window that fits it. A stroll (`stroll`) goes out from there.
+/// otherwise the bottom-right corner of the primary display's work area, or,
+/// for one that hides behind an edge, the same edge there. The top-left of a
+/// window that fits it. A stroll (`stroll`) goes out from there.
 pub fn home(app: &AppHandle, s: &Settings) -> Option<Pair> {
-    let size = size_for(s.buddy_size);
+    let (size, displays) = (size_for(s.buddy_size), displays(app));
     if let Some(pos) = s.buddy_pos {
-        let displays = displays(app);
         let areas: Vec<Area> = displays.iter().map(|d| d.whole).collect();
         if on_a_display(&areas, pos, size, IN_POINTS) {
             // Behind an edge it stands right at it, whatever the screen's size and its own are by now.
@@ -188,7 +188,9 @@ pub fn home(app: &AppHandle, s: &Settings) -> Option<Pair> {
     // The margin and the mascot are logical sizes: points on macOS, pixels at
     // the display's scale elsewhere.
     let k = if IN_POINTS { 1.0 } else { scale };
-    Some(((a.x + a.w - (size.0 + MARGIN) * k).round(), (a.y + a.h - (size.1 + MARGIN) * k).round()))
+    let corner = ((a.x + a.w - (size.0 + MARGIN) * k).round(), (a.y + a.h - (size.1 + MARGIN) * k).round());
+    // Drawn behind an edge it doesn't stand at, it would be out of its own window.
+    Some(presence::hug(&s.buddy_edge, corner, size, IN_POINTS, &displays))
 }
 
 /// Created hidden at launch, next to the settings window and with the same

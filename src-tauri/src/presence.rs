@@ -545,6 +545,14 @@ mod tests {
     }
 
     #[test]
+    fn one_whose_display_is_gone_hides_behind_the_same_edge_of_the_one_that_is_left() {
+        let (one, corner) = ([display(0.0, 0.0, 1920.0, 1080.0)], (1792.0, 892.0));
+        assert_eq!(hug("left", corner, SIZE, false, &one), (0.0, 892.0));
+        assert_eq!(hug("right", corner, SIZE, false, &one), (1820.0, 892.0));
+        assert_eq!(hug("", corner, SIZE, false, &one), corner, "in the open it stands in the corner");
+    }
+
+    #[test]
     fn between_two_displays_there_is_no_edge() {
         let two = [display(0.0, 0.0, 1920.0, 1080.0), display(1920.0, 200.0, 1280.0, 1024.0)];
         assert_eq!(slips((1860.0, 500.0), SIZE, &two), None);
