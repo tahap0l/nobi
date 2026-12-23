@@ -339,8 +339,9 @@ pub fn look_again() {
 
 /// Holds on or lets go, whichever is due, and tells the pages.
 fn settle(app: &AppHandle) -> Option<Awake> {
-    let s = crate::current(app);
     let mut hold = HOLD.lock().unwrap_or_else(PoisonError::into_inner);
+    // As they are once it is this one's turn: the last word is the user's.
+    let s = crate::current(app);
     let itself = s.awake_agents && !on_battery();
     let mut held = {
         let mut all = all();

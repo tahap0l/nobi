@@ -87,7 +87,7 @@ fn percent(level: u64) -> u8 {
 fn balanced(levels: &[u64], to: u8) -> Vec<u64> {
     let to = (FULL * u64::from(to) / 100).max(NOTHING);
     let most = levels.iter().copied().max().unwrap_or(0);
-    levels.iter().map(|level| if most == 0 { to } else { (level * to + most / 2) / most }).collect()
+    levels.iter().map(|level| (level * to + most / 2).checked_div(most).unwrap_or(to)).collect()
 }
 
 fn audio_of(info: &str, sinks: &str, sources: &str) -> Audio {
