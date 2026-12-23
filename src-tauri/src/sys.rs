@@ -651,6 +651,11 @@ pub const PLATFORM: &str = if cfg!(target_os = "macos") {
 /// thread waits for it — never the calling thread: `xdg-open`, a flatpak
 /// wrapper or `code` can live as long as the app they open. (Windows keeps no
 /// zombies: dropping the child closes its handle.)
+#[cfg(windows)]
+pub fn spawn_detached(cmd: &mut Command) -> std::io::Result<u32> {
+    cmd.spawn().map(|child| child.id())
+}
+
 #[cfg(unix)]
 pub fn spawn_detached(cmd: &mut Command) -> std::io::Result<u32> {
     let mut child = cmd.spawn()?;
