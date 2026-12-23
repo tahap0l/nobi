@@ -1811,6 +1811,7 @@ fn create_settings_window(app: &AppHandle, tab: Option<&str>) -> tauri::Result<(
             presence::welcome(&handle, false);
             hotkeys::end_rest(&handle);
             handle.state::<audit::Log>().forget();
+            stroll::settings_moved(&handle);
         }
         // The island is always on top and, open, covers the top-centre of
         // the screen — right where a centred window keeps its title bar and
@@ -1818,6 +1819,11 @@ fn create_settings_window(app: &AppHandle, tab: Option<&str>) -> tauri::Result<(
         // folds away (unless a request is waiting on it).
         tauri::WindowEvent::Focused(true) => {
             let _ = handle.emit_to(island::WINDOW_LABEL, "settings-focused", ());
+            stroll::settings_moved(&handle);
+        }
+        // The mascot stands somewhere else than on it.
+        tauri::WindowEvent::Moved(_) | tauri::WindowEvent::Resized(_) | tauri::WindowEvent::Focused(false) => {
+            stroll::settings_moved(&handle);
         }
         _ => {}
     });
@@ -1938,6 +1944,7 @@ fn bring_up(app: &AppHandle, win: &tauri::WebviewWindow) {
     let _ = win.show();
     let _ = win.set_focus();
     let _ = app.emit_to("settings", "settings-visible", true);
+    stroll::settings_moved(app);
 }
 
 /// Whether the settings window is on screen. Its page asks once at start (the
@@ -1966,6 +1973,7 @@ fn close_settings_window(app: AppHandle) {
     hotkeys::end_rest(&app);
     // The History tab is the only reader of the parsed history.
     app.state::<audit::Log>().forget();
+    stroll::settings_moved(&app);
 }
 
 /// Command-line jobs that run instead of the app. Returns an exit code when one ran.

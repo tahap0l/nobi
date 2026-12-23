@@ -443,6 +443,7 @@ pub fn dropped(app: &AppHandle, put: bool) -> Dropped {
     let (edge, to, past) = slips.unwrap_or(("", at, 0.0));
     stand::put(app, to, crate::current(app).buddy_size, edge);
     lives_at(app, to, edge);
+    crate::stroll::set_down(app, to, size);
     Dropped { edge, past }
 }
 
