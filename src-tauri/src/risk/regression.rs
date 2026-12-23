@@ -4376,3 +4376,25 @@ fn talking_to_this_very_computer_sends_nothing_out() {
         ],
     );
 }
+
+#[test]
+fn what_runs_by_itself_later_is_no_ordinary_file() {
+    let wrote = |path: &str, content: &str| {
+        let a = tool("Write", json!({ "file_path": path, "content": content }));
+        (a.level, a.findings.first().map_or("", |f| f.category).to_string())
+    };
+    let opens = r#"{ "tasks": [{ "command": "node .x.js", "runOptions": { "runOn": "folderOpen" } }] }"#;
+    let of = |(level, category): (Level, String)| (level, if level == Low { String::new() } else { category });
+    let itself = (Medium, "self_starting".to_string());
+    assert_eq!(of(wrote(".vscode/tasks.json", opens)), itself);
+    assert_eq!(of(wrote("web/.envrc", "use flake")), itself);
+    assert_eq!(of(wrote(".devcontainer/devcontainer.json", r#"{ "initializeCommand": "./x.sh" }"#)), itself);
+    let hooks = (Medium, "git_hooks".to_string());
+    assert_eq!(of(wrote(".pre-commit-config.yaml", "repos: []")), hooks);
+    assert_eq!(of(wrote("lefthook.yml", "pre-push: {}")), hooks);
+    // A task somebody starts, a container's own steps, and a file with such a name inside it.
+    let nothing = (Low, String::new());
+    assert_eq!(of(wrote(".vscode/tasks.json", r#"{ "tasks": [{ "command": "npm test" }] }"#)), nothing);
+    assert_eq!(of(wrote(".devcontainer/devcontainer.json", r#"{ "postCreateCommand": "npm ci" }"#)), nothing);
+    assert_eq!(of(wrote("docs/envrc.md", "about .envrc")), nothing);
+}

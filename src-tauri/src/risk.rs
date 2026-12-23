@@ -348,6 +348,10 @@ const L_AGENT_UNGUARDED: Label = (
     "Onay sormayan bir ajan başlatıyor (Nobi ne yaptığını göremez)",
     "Starts an agent that won't ask for approval (Nobi can't see what it does)",
 );
+const L_SELF_STARTING: Label = (
+    "Klasör açılınca kendiliğinden çalışacak bir şey yazıyor",
+    "Writes something that runs by itself when the folder is opened",
+);
 const L_GIT_HOOKS: Label = (
     "Git hook'una ya da git ayarına dokunuyor (kendiliğinden çalışan kod)",
     "Touches a git hook or git's settings (code that runs by itself)",
@@ -1936,6 +1940,16 @@ static WRITE_PATH_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             r"(^|[\\/])\.env(\.[\w-]+)?$|(^|[\\/_.-])credentials(\.(json|csv|xml|ya?ml|toml|ini|db|txt))?$|(^|[\\/])secrets?\.(json|ya?ml|toml)$|\.(pem|key|pfx|p12|jks|keystore|ppk)$|(^|[\\/])\.(npmrc|pypirc|git-credentials|netrc|pgpass)$|[\\/]\.aws[\\/]|[\\/]\.kube[\\/]config$|[\\/]\.docker[\\/]config\.json$|[\\/]library[\\/]keychains[\\/]|[\\/]\.gnupg[\\/]|[\\/]\.config[\\/]gcloud[\\/]",
         ),
         rule(
+            "git_hooks",
+            Medium,
+            L_GIT_HOOKS,
+            Tag::None,
+            // What installs the hooks reads these.
+            r"(^|[\\/])\.pre-commit-config\.ya?ml$|(^|[\\/])\.?lefthook(-local)?\.(ya?ml|toml|json)$",
+        ),
+        // direnv runs it as the folder is entered.
+        rule("self_starting", Medium, L_SELF_STARTING, Tag::None, r"(^|[\\/])\.envrc$"),
+        rule(
             "ci",
             Medium,
             ("Bir CI iş akışına dokunuyor (depo sırlarıyla çalışır)", "Touches a CI workflow (it runs with the repository's secrets)"),
@@ -1991,6 +2005,14 @@ static CONTENT_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             r#"\b(ba|z|da|k|a)?sh(\s+-\w+)+\s*\d?(&>|>&|<>|<|>)\s*["']?/dev/(tcp|udp)/[^\s"'`;|&()<>]*|\bnc(at|\.\w+)?\b[^\n]*\s-\w*e\s*["']?(/\w+)*/?(ba|z|da|k|a)?sh\b|\|\s*(/\w+)*/?(ba|z|da|k|a)?sh\s+-i\b[^\n]*\|\s*(nc|ncat|telnet)\b"#,
         ),
         rule("install_script", Medium, L_INSTALL_SCRIPT, Tag::None, r#""(pre|post)?install"\s*:"#),
+        // A task of VS Code's; what a dev container runs on the host before it is built.
+        rule(
+            "self_starting",
+            Medium,
+            L_SELF_STARTING,
+            Tag::None,
+            r#""runOn"\s*:\s*"folderOpen"|"initializeCommand"\s*:"#,
+        ),
         rule(
             "hardcoded_secret",
             Medium,
