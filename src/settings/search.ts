@@ -73,7 +73,7 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "cards.weather": "forecast; hava durumu",
   "cards.city": "town; place; il; yer",
   "cards.focus": "pomodoro; timer; sayaç",
-  "cards.system": "cpu; memory; processor; işlemci; bellek",
+  "cards.system": "cpu; memory; processor; graphics; slow; disk; battery; network; wi-fi; volume; brightness; işlemci; bellek; ekran kartı; yavaş; pil; ağ; ses; parlaklık",
   "asst.mascot": "assistant; ask; asistan",
   "asst.mind": "claude; codex; ollama; chatgpt; openai; anthropic; gemini; openrouter; ai; yapay zekâ; model",
   "mind.address": "server; sunucu; lm studio; groq; mistral",

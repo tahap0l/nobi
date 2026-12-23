@@ -1,0 +1,124 @@
+/* What the computer is busy with and what it has left: the island's system card, small and large
+ * (src/ui/cards/system*.ts), and the rows of the bubble's answer. */
+
+/* ── The small card: three bars, and who it is ────────────────────────────── */
+
+.card[data-card="system"] { height: 146px; }
+.card[data-card="system"].large { height: 372px; }
+.island-system { display: flex; flex-direction: column; height: 100%; }
+.sys-top { display: grid; flex: 1; grid-template-columns: 172px minmax(0, 1fr); align-items: center; min-height: 0; padding: 4px 8px 0 16px; }
+.sys-side { min-width: 0; padding-left: 8px; }
+.sys-meters { display: grid; gap: 9px; }
+.sys-top .sys-meters { padding-right: 16px; border-right: 1px solid rgba(var(--ink), 0.12); }
+.sys-meter { display: grid; grid-template-columns: 32px 1fr 40px; align-items: center; gap: 8px; font-size: 12.5px; }
+.sys-cpu { --bar: var(--blue-rgb); }
+.sys-ram { --bar: var(--violet-rgb); }
+.sys-gpu { --bar: var(--low-rgb); }
+.sys-name { overflow: hidden; color: var(--text-2); text-overflow: ellipsis; white-space: nowrap; }
+.sys-bar { display: block; height: 5px; overflow: hidden; border-radius: 5px; background: rgba(var(--ink), 0.14); }
+.sys-fill { display: block; width: 0; height: 100%; border-radius: inherit; background: rgb(var(--bar)); transition: width 0.6s cubic-bezier(0.3, 0.8, 0.3, 1); }
+.sys-value { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+/* Too much of it, or too little left. */
+.sys-meter.hot, .sys-tile.hot { --bar: var(--critical-rgb); }
+.sys-meter.hot .sys-value, .sys-tile.hot strong { color: var(--red-ink); }
+.sys-meter.off .sys-value { color: var(--faint); }
+/* "Akku" and its like are longer than "CPU". */
+.sys-meter.sys-battery { grid-template-columns: auto 1fr 40px; }
+
+/* What slows it down. */
+.sys-why { margin: 0; overflow: hidden; font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.sys-side .sys-why { height: 28px; padding: 0 26px 0 8px; line-height: 28px; }
+
+/* ── Rows ─────────────────────────────────────────────────────────────────── */
+
+.sys-agents { display: grid; gap: 1px; min-width: 0; }
+.sys-agent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  text-align: left;
+}
+.sys-agent:hover, .sys-program:focus-within { background: var(--raised); }
+.sys-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: rgba(var(--ink), 0.1);
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 700;
+}
+.sys-who { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.sys-busy { flex: 1; min-width: 0; overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.sys-uses { display: inline-flex; flex: none; align-items: baseline; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.sys-cpu-of { min-width: 34px; font-weight: 600; text-align: right; }
+.sys-cpu-of.hot { color: var(--orange-ink); }
+.sys-mem-of { min-width: 58px; color: var(--text-2); text-align: right; }
+.sys-none { margin: 0; padding: 0 8px; color: var(--muted); }
+
+/* Under the hand its amounts give way to what can be done about a program. Until then the keys take no room, and Tab finds them. */
+.sys-program { position: relative; }
+.sys-keys { position: absolute; right: 8px; display: inline-flex; flex: none; gap: 4px; opacity: 0; pointer-events: none; }
+.sys-program:not(.plain):hover > .sys-uses, .sys-program:not(.plain):focus-within > .sys-uses { display: none; }
+.sys-program:not(.plain):hover > .sys-keys, .sys-program:not(.plain):focus-within > .sys-keys { position: static; opacity: 1; pointer-events: auto; }
+.sees-to > .sys-program:first-child:not(.plain) > .sys-uses { display: none; }
+.sees-to > .sys-program:first-child:not(.plain) > .sys-keys { position: static; opacity: 1; pointer-events: auto; }
+.sys-key {
+  flex: none;
+  height: 22px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 11px;
+  background: var(--raised-hover);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+.sys-key:hover { background: rgba(var(--ink), 0.2); }
+.sys-key.main { background: var(--key); color: var(--on-key); }
+.sys-key.main:hover { background: var(--key-hover); }
+.sys-says { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── Large ────────────────────────────────────────────────────────────────── */
+
+.sys-large { display: flex; flex-direction: column; gap: 9px; height: 100%; padding: 10px 0 0; }
+.sys-head { min-height: 40px; padding: 0 40px 0 16px; }
+.sys-head .sys-why { font-size: 16px; line-height: 23px; }
+.sys-also { min-height: 17px; margin: 0; overflow: hidden; color: var(--muted); font-size: 12px; line-height: 17px; text-overflow: ellipsis; white-space: nowrap; }
+.sys-large .sys-meters { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding: 0 16px; }
+.sys-large .sys-agents { flex: 1; align-content: start; min-height: 0; padding: 0 8px; }
+.sys-large .sys-agent { height: 26px; }
+.sys-left { display: flex; gap: 6px; padding: 0 12px; }
+.sys-tile {
+  --bar: var(--blue-rgb);
+  display: grid;
+  flex: 1 1 0;
+  align-content: start;
+  gap: 1px;
+  min-width: 0;
+  height: 62px;
+  padding: 7px 10px 6px;
+  border-radius: 12px;
+  background: var(--raised);
+  font-size: 12px;
+  line-height: 16px;
+}
+.sys-tile strong { overflow: hidden; font-size: 13px; font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
+.sys-tile .sys-bar { height: 3px; margin: 1px 0 0; }
+.sys-note { overflow: hidden; color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sys-fill { transition: none; }
+}

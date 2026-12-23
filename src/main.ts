@@ -6,12 +6,14 @@ import "./ui/media.css";
 import "./ui/weather-icon.css";
 import "./ui/talk-sign.css";
 import "./style.css";
+import "./ui/system.css";
 import "./ui/cards/controls.css";
 import "./ui/weather.css";
 import "./ui/day.css";
 import { Bridge, IslandBridge, IS_TAURI, onEvent, type HookConnections } from "./core/bridge";
 import type { ListenNews } from "./core/listen";
 import type { LiveNews } from "./core/live";
+import { Lows } from "./core/low";
 import { tellScale } from "./core/page-scale";
 import { DEFAULT_DENY_REASONS } from "./core/settings-model";
 import { Sound } from "./core/sound";
@@ -23,6 +25,7 @@ import { t } from "./i18n/island";
 import { Island } from "./island/island";
 import { injectHook, registerHookHandlers, restoreLimits, restorePending } from "./island/hooks";
 import { restoreSessions } from "./island/standing";
+import { room } from "./ui/cards/system-parts";
 
 async function main() {
   const root = document.getElementById("root");
@@ -137,6 +140,9 @@ async function main() {
 
   // Global shortcuts (registered in Rust).
   await onEvent<string>("hotkey", (action) => island.onHotkey(action));
+
+  // An agent is about to run out of battery, or out of room (machine.rs): said once.
+  await Lows.load(() => island.flash(Lows.says(room, false), "warn", 12_000));
 
   // Voice commands: the microphone is open, and what was said (listen.rs).
   await onEvent<ListenNews>("listen", (news) => island.listening.news(news));

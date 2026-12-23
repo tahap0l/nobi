@@ -11,8 +11,10 @@ import { COMMANDS, type VoiceCommand } from "./core/listen";
 import { MASCOT_THEMES, type MascotTheme } from "./core/mascot-theme";
 import { OUTFITS, type Outfit } from "./core/outfit";
 import { dress, onTone, tone, TONES, type Tone, type ToneChoice } from "./ui/tone";
+import { Lows } from "./core/low";
 import { lastWeek, weekId } from "./core/recap";
 import { pretendControls } from "./demo-controls";
+import { pretendMachine } from "./demo-machine";
 import { pretendWeather } from "./demo-weather";
 import { State } from "./core/state";
 import { fakePlayers } from "./demo-media";
@@ -793,14 +795,17 @@ export async function runDemo(island: Island, name: string) {
   }
   pretendWeather(params);
   pretendControls(params);
-  // The system card wanders a little so its history line has a shape.
+  pretendMachine(params);
+  const lacks = params.get("low");
+  if (lacks === "battery") window.setTimeout(() => Lows.heard({ battery: 12, disk: null, news: lacks }), 600);
+  if (lacks === "disk") window.setTimeout(() => Lows.heard({ battery: null, disk: 3.1e9, news: lacks }), 600);
+  // The bars wander a little.
   let load = 38;
-  Bridge.islandStats = async (agents = []) => {
+  Bridge.islandStats = async () => {
     load = Math.max(4, Math.min(96, load + (Math.random() - 0.45) * 22));
     return {
       cpu: load, cores: 12, cpuName: "AMD Ryzen 7 7840HS",
       memUsed: 11.4 * 1024 ** 3, memTotal: 16 * 1024 ** 3, gpu: params.has("nogpu") ? null : 22 + load / 3,
-      agents: agents.map(({ id }, i) => ({ id, cpu: (load * 0.7) / (i + 1), memory: (2.1 * 1024 ** 3) / (i * 2 + 1), busiest: ["vitest", "", "python"][i] ?? "" })),
     };
   };
   // &page=<media|day|weather|focus|system>[&large]: open that card, or with all the room there is.
