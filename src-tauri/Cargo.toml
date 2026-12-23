@@ -74,6 +74,9 @@ keyring = { version = "3.6", default-features = false, features = ["windows-nati
 # AppKit mouse events, and the system language comes from Foundation.
 [target.'cfg(target_os = "macos")'.dependencies]
 libc = "0.2"
+# The graphics load as well, here alone: elsewhere this feature loads a driver's library or
+# misses half of it, and `widgets/stats.rs` asks the system itself.
+sysinfo = { version = "0.40", default-features = false, features = ["gpu"] }
 keyring = { version = "3.6", default-features = false, features = ["apple-native"] }
 objc2 = "0.6"
 block2 = "0.6"
