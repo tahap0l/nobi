@@ -13,7 +13,7 @@ import { MAX_HITS, SEARCH_INDEX, fold, queryWords, searchSettings } from "../src
 const SOURCE = {
   genel: "genel.ts",
   maskot: ["maskot.ts", "../mascot-picker.ts", "../outfit-picker.ts"],
-  asistan: "asistan.ts",
+  asistan: ["asistan.ts", "../chatgpt.ts"],
   ada: "ada.ts",
   kartlar: "kartlar.ts",
   sesli: "sesli.ts",

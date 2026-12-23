@@ -36,7 +36,7 @@ export function sayingOf(how: string, about: string, hands: Hands): HTMLElement 
   }
   switch (how) {
     case "timer": return timerOver(what as Timer, hands);
-    case "note": return Array.isArray(what) && what.length ? h("div", { class: "dues" }, ...(what as AgendaItem[]).map((item) => noteDue(item, hands))) : null;
+    case "note": return Array.isArray(what) && what.length ? notesDue(what as AgendaItem[], hands) : null;
     default: return null;
   }
 }
@@ -53,8 +53,10 @@ function timerOver(timer: Timer, hands: Hands): HTMLElement {
       button(k("k.timer.more"), async () => { await Timers.set(timer.text, 5 * 60_000).catch(() => null); hands.close(); })));
 }
 
-/** A note whose time has come. It stays until it is answered, here or anywhere else. */
-export function noteDue(item: AgendaItem, hands: Hands): HTMLElement {
+/** Notes whose time has come. Each stays until it is answered, here or anywhere else. */
+export const notesDue = (items: AgendaItem[], hands: Hands): HTMLElement => h("div", { class: "dues" }, ...items.map((item) => noteDue(item, hands)));
+
+function noteDue(item: AgendaItem, hands: Hands): HTMLElement {
   const when = say("", "note");
   const sayWhen = () => {
     // On the minute its time says it all.
