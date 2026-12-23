@@ -429,7 +429,8 @@ function besides(line: string, folded: string, taken: [number, number][], loose:
   }
   let out = "";
   for (let i = 0; i < line.length; i++) out += gone[i] ? (i && gone[i - 1] ? "" : " ") : line[i];
-  return out.replace(/\s+/g, " ").replace(/^[\s,;:·–—-]+|[\s,;:·–—-]+$/gu, "").trim();
+  // "Tee in 4 Min." leaves no dot behind.
+  return out.replace(/\s+/g, " ").replace(/(^| )\.(?= |$)/g, "$1").replace(/^[\s,;:·–—-]+|[\s,;:·–—-]+$/gu, "").trim();
 }
 
 /** English is typed in every language, but only these words of it are surely meant so. */

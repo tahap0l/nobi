@@ -5,6 +5,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 
 const { readWhen } = await import("../src/core/when.ts");
 
@@ -1027,6 +1028,21 @@ for (const [lang, lines] of Object.entries(LINES)) {
     assert.deepEqual(lines.map(([line]) => [line, ...read(line, lang)]), lines);
   });
 }
+
+test("the lines Nobi gives as examples are read as they are meant, whoever translated them", () => {
+  const MEANT = { "Call mum tomorrow at 3": "12-24 15:00", "Call mum Friday at 3": "12-25 15:00", "Tea in 4 min": "4 min" };
+  const folder = new URL("../src/i18n/locales/", import.meta.url);
+  const files = readdirSync(folder).filter((name) => name.endsWith(".json"));
+  assert.equal(files.length, 15);
+  for (const name of files) {
+    const [lang, texts] = [name.slice(0, -5), JSON.parse(readFileSync(new URL(name, folder), "utf8"))];
+    for (const [line, when] of Object.entries(MEANT)) {
+      const [got, about] = read(texts[line], lang);
+      assert.equal(got, when, `${lang}: ${texts[line]}`);
+      assert.match(about, /^[\p{L}\p{M}]+(?: [\p{L}\p{M}]+)*$/u, `${lang}: only what it is about is left of ${texts[line]}`);
+    }
+  }
+});
 
 test("a version, a price, a score or an address is no day and no time, in any language", () => {
   const THINGS = [
