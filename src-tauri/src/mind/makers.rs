@@ -1127,7 +1127,8 @@ mod tests {
         let of = |who: Who, event: Value| {
             wait(async {
                 // Two of them are asked for their list first.
-                let lists = Server::new(vec![says(200, json!({"data": []})), events(&[event.clone()])]).await;
+                let lists =
+                    Server::new(vec![says(200, json!({"data": []})), events(std::slice::from_ref(&event))]).await;
                 let asks = Server::new(vec![events(&[event])]).await;
                 let server = if matches!(who, Who::Anthropic | Who::OpenRouter) { lists } else { asks };
                 ask(&maker(who, &server), "m", question("?")).await.0.unwrap_err()

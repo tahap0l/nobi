@@ -309,8 +309,11 @@ pub async fn key_there(app: AppHandle, who: String) -> Result<bool, Sorry> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::server::{json as says, page, Server};
+    use super::super::server::{json as says, page, Answer, Server};
     use super::*;
+
+    /// Who was found where, and the models there.
+    type Found = Result<(String, Vec<String>), Trouble>;
 
     #[test]
     fn an_address_is_taken_as_people_write_it() {
@@ -379,11 +382,8 @@ mod tests {
         erase(Who::Gemini).unwrap();
     }
 
-    /// Who was found where, and the models there.
-    fn tries(
-        who: Who,
-        answers: Vec<super::super::server::Answer>,
-    ) -> (Result<(String, Vec<String>), Trouble>, Vec<String>) {
+    /// What came of a try with these answers, and what was asked for it.
+    fn tries(who: Who, answers: Vec<Answer>) -> (Found, Vec<String>) {
         tauri::async_runtime::block_on(async {
             let server = Server::new(answers).await;
             let found = tried(Maker::new(who, server.at.clone(), Some("sk-0123456789".into()))).await;
