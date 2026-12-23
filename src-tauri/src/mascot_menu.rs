@@ -203,7 +203,7 @@ pub fn chosen(app: &AppHandle, id: &str) -> bool {
         }
         _ => match what {
             "talk" => crate::talk::toggle(app),
-            "today" => crate::talk::open(app, crate::talk::Wish { how: "today".into(), text: String::new() }),
+            "today" => crate::talk::open(app, crate::talk::Wish { how: "today".into(), ..Default::default() }),
             "open" => buddy::buddy_open_island(app.clone()),
             "back" => presence::call(app),
             "settings" => crate::show_settings_window(app, Some("maskot")),
