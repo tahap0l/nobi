@@ -135,7 +135,12 @@ test("an ordinary sentence gets no answer it didn't ask for", () => {
   const dir = new URL("../src/i18n/locales/", import.meta.url);
   for (const file of readdirSync(dir)) {
     const said = JSON.parse(readFileSync(new URL(file, dir), "utf8"));
-    for (const line of texts(said).join("\n").split("\n")) all.push([line.replace(/\{\w+\}/g, "5"), file.replace(".json", "")]);
+    // But for the examples of a sum, which are there to be answered: "18% of 340".
+    const ordinary = Object.entries(said).filter(([english]) => !workOut(english, "en")).map(([, line]) => line);
+    for (const line of texts(ordinary).join("\n").split("\n")) {
+      // "{name}：{what}" is no sentence, and with a 5 for each it would be a division.
+      if (/\p{L}/u.test(line.replace(/\{\w+\}/g, ""))) all.push([line.replace(/\{\w+\}/g, "5"), file.replace(".json", "")]);
+    }
   }
   for (const [file, lang] of [["CHANGELOG.md", "en"], ["README.md", "en"], ["CONTRIBUTING.md", "en"], ["README.tr.md", "tr"]]) {
     for (const line of readFileSync(new URL(`../${file}`, import.meta.url), "utf8").split("\n")) all.push([line, lang]);
