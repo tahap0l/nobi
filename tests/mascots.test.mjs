@@ -148,40 +148,57 @@ test("it wants every frame while it reacts, and every other one while it breathe
   assert.equal(engine.brisk, true, "a change of mood");
 });
 
-test("it waits between two drawings as long as nobody can tell, and is never late for what it does next", () => {
-  /** Where every point of a drawing comes to lie, in px, and how much of it is to be seen there. */
-  const traced = (engine, w) => {
-    const points = [];
-    const kept = [];
-    const own = { globalAlpha: 1 };
-    let m = [1, 0, 0, 1, 0, 0];
-    const by = (a, b, c, d, e, f) => {
-      const [A, B, C, D, E, F] = m;
-      m = [A * a + C * b, B * a + D * b, A * c + C * d, B * c + D * d, A * e + C * f + E, B * e + D * f + F];
-    };
-    const at = (x, y) => points.push([m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5], own.globalAlpha]);
-    const does = {
-      save: () => kept.push([m, own.globalAlpha]),
-      restore: () => ([m, own.globalAlpha] = kept.pop()),
-      translate: (x, y) => by(1, 0, 0, 1, x, y),
-      scale: (x, y) => by(x, 0, 0, y, 0, 0),
-      rotate: (a) => by(Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a), 0, 0),
-      transform: by,
-      moveTo: at,
-      lineTo: at,
-      quadraticCurveTo: (_a, _b, x, y) => at(x, y),
-      bezierCurveTo: (_a, _b, _c, _d, x, y) => at(x, y),
-      arc: (x, y, r) => (at(x - r, y), at(x, y + r)),
-      ellipse: (x, y, a, b) => (at(x - a, y), at(x, y + b)),
-      createLinearGradient: () => ({ addColorStop() {} }),
-      createRadialGradient: () => ({ addColorStop() {} }),
-    };
-    engine.draw(new Proxy(own, { get: (_, name) => own[name] ?? does[name] ?? (() => {}), set: (_, name, v) => ((own[name] = v), true) }), w, w * 1.7);
-    return points;
+/** Where every point of a drawing comes to lie, in px, and how strongly each part of it is painted. */
+function traced(engine, w) {
+  const points = [];
+  const light = [];
+  const kept = [];
+  const own = { globalAlpha: 1 };
+  let m = [1, 0, 0, 1, 0, 0];
+  const by = (a, b, c, d, e, f) => {
+    const [A, B, C, D, E, F] = m;
+    m = [A * a + C * b, B * a + D * b, A * c + C * d, B * c + D * d, A * e + C * f + E, B * e + D * f + F];
   };
+  const at = (x, y) => points.push(m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]);
+  const paint = () => light.push(own.globalAlpha);
+  const does = {
+    save: () => kept.push([m, own.globalAlpha]),
+    restore: () => ([m, own.globalAlpha] = kept.pop()),
+    translate: (x, y) => by(1, 0, 0, 1, x, y),
+    scale: (x, y) => by(x, 0, 0, y, 0, 0),
+    rotate: (a) => by(Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a), 0, 0),
+    transform: by,
+    moveTo: at,
+    lineTo: at,
+    quadraticCurveTo: (_a, _b, x, y) => at(x, y),
+    bezierCurveTo: (_a, _b, _c, _d, x, y) => at(x, y),
+    arc: (x, y, r) => (at(x - r, y), at(x, y + r)),
+    ellipse: (x, y, a, b) => (at(x - a, y), at(x, y + b)),
+    fill: paint,
+    stroke: paint,
+    fillRect: paint,
+    createLinearGradient: () => ({ addColorStop() {} }),
+    createRadialGradient: () => ({ addColorStop() {} }),
+  };
+  engine.draw(new Proxy(own, { get: (_, name) => own[name] ?? does[name] ?? (() => {}), set: (_, name, v) => ((own[name] = v), true) }), w, w * 1.7);
+  return { points, light };
+}
+
+/** From one drawing to the next: how far the point that goes farthest goes, and how much light the part that changes most gains or loses. */
+function between(was, now) {
+  if (was.points.length !== now.points.length || was.light.length !== now.light.length) return null;
+  let [far, light] = [0, 0];
+  for (let i = 0; i < now.points.length; i += 2) {
+    far = Math.max(far, Math.hypot(now.points[i] - was.points[i], now.points[i + 1] - was.points[i + 1]));
+  }
+  for (let i = 0; i < now.light.length; i++) light = Math.max(light, Math.abs(now.light[i] - was.light[i]));
+  return { far, light };
+}
+
+test("it waits between two drawings as long as nobody can tell, and is never late for what it does next", () => {
   for (const [theme, w, least, most] of [
     ["owl", 108, 17, 24], ["fox", 108, 17, 24], ["octopus", 108, 26, 31], ["owl", 24, 8, 13],
-    // The lantern's flame never stands; the bead, the cactus and the mushroom only breathe.
+    // The flame of the lantern never stands; the bead, the cactus and the mushroom only breathe.
     ["lantern", 108, 26, 31], ["nazar", 108, 17, 24], ["cactus", 108, 17, 24], ["mushroom", 108, 17, 24], ["lantern", 24, 8, 13],
   ]) {
     const engine = new OwlEngine(3);
@@ -201,19 +218,17 @@ test("it waits between two drawings as long as nobody can tell, and is never lat
       if (blinks && !blinked) late = Math.max(late, due - ms);
       shut ||= blinks;
       if (ms < due - 4) continue;
-      const points = traced(engine, w);
-      if (was && !shut && was.length === points.length) {
-        // What nobody can see may jump: a spark that has gone out starts anew.
-        const far = points.map(([x, y, seen], i) => (Math.min(seen, was[i][2]) < 0.1 ? 0 : Math.hypot(x - was[i][0], y - was[i][1])));
-        steps.push(Math.max(...far));
-      }
-      [was, shut] = [points, blinks];
+      const now = traced(engine, w);
+      const step = was && !shut && between(was, now);
+      if (step) steps.push(step);
+      [was, shut] = [now, blinks];
       drawn++;
       due = ms + engine.pause(w);
     }
-    steps.sort((a, b) => a - b);
-    const far = steps[Math.floor(steps.length * 0.95)];
+    const most95 = (what) => steps.map((s) => s[what]).sort((a, b) => a - b)[Math.floor(steps.length * 0.95)];
+    const far = most95("far");
     assert.ok(far < 0.45, `${theme}, ${w} px: ${far.toFixed(2)} px from one drawing to the next`);
+    assert.ok(most95("light") < 0.04, `${theme}, ${w} px: a light changes by ${most95("light").toFixed(2)} from one drawing to the next`);
     assert.ok(late <= 26, `${theme}, ${w} px: a blink is ${late.toFixed(0)} ms old before it shows`);
     assert.ok(drawn / SECONDS > least && drawn / SECONDS < most, `${theme}, ${w} px: ${drawn / SECONDS} drawings a second`);
   }

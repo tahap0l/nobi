@@ -134,8 +134,8 @@ export interface Character {
   eyeball?(s: Stage, C: Palette, side: number, r: number, open: number): void;
   /** A collar of its own, in the session's colour when there is one; `y` is its lowest point. */
   neckwear?(s: Stage, C: Palette, accent: string | null, y: number): void;
-  /** The colour of its lids this frame, when the light on them changes. */
-  lid?(s: Stage, C: Palette): string;
+  /** The colour of its lids, for a face that changes its own. */
+  lid?(s: Stage): string;
   /** In the eye's frame, over the eye. */
   brow?(s: Stage, C: Palette, side: number, r: number): void;
   /** The back of the head, while it turns right round: `x` is its middle, `k` (0..1) how squarely we see it. */

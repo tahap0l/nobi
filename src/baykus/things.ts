@@ -144,8 +144,8 @@ export const lantern: Character = {
   limb(s, C) {
     const { ctx } = s;
     // What it holds is further in than its hands hang.
-    ctx.rotate(-0.24 * s.hold);
-    s.taper(0, 0, 21 + 2 * s.hold, DOWN + 0.2, 7.4, 5.6, (u) => 0.4 * u + s.lag);
+    ctx.rotate(-0.24 * s.holding);
+    s.taper(0, 0, 21 + 2 * s.holding, DOWN + 0.2, 7.4, 5.6, (u) => 0.4 * u + s.lag);
     ctx.fillStyle = s.down2("limb", -3, 26, C.wing, C.wingTip);
     ctx.fill();
     s.solid("limb", -3, 10, 16, C.shadow, 0.6, 0.4);
@@ -344,7 +344,7 @@ export const nazar: Character = {
   },
   limb(s, C) {
     // Beads on a string: they trail what the body does.
-    s.ctx.rotate(-0.1 * s.hold);
+    s.ctx.rotate(-0.1 * s.holding);
     s.taper(0, 0, 28, DOWN + 0.1, 2, 2, (u) => (0.35 + 0.9 * s.live * Math.sin(s.t * 1.9)) * u * 0.4 + s.lag * 1.4);
     const { ctx, spine } = s;
     ctx.fillStyle = C.mark;
@@ -707,7 +707,7 @@ export const cactus: Character = {
     ctx.scale(1, 1 / (1 - 0.24 * r));
     ctx.rotate(-(0.12 + raise * 2.05));
     // A book is held as firmly as a keyboard.
-    const h = Math.min(1, s.hold * 1.25);
+    const h = Math.min(1, s.holding * 1.25);
     const from = (Math.PI - 0.1) * (1 - h) + (DOWN + 0.62) * h + raise * 0.68 * (1 - h);
     const turn = 1.75 * (1 - h) * (1 - 0.62 * r) - 1.1 * h - s.lag * 0.6;
     plump(s, 27 + 7 * h + 3 * r, from, turn, 8, 12.4);
@@ -895,8 +895,8 @@ export const mushroom: Character = {
   },
   limb(s, C, raise) {
     const { ctx } = s;
-    ctx.rotate(-0.2 * s.hold);
-    plump(s, 17 + 5 * s.hold + 3 * Math.min(1, raise), DOWN + 0.14, 0.35 + s.lag * 0.8, 9.6, 11);
+    ctx.rotate(-0.2 * s.holding);
+    plump(s, 17 + 5 * s.holding + 3 * Math.min(1, raise), DOWN + 0.14, 0.35 + s.lag * 0.8, 9.6, 11);
     ctx.fillStyle = s.down2("limb", -4, 26, C.wing, C.wingTip);
     ctx.fill();
     s.solid("limb", -2, 9, 16, C.shadow, 0.55, 0.5);

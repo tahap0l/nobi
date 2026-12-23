@@ -1498,7 +1498,7 @@ export class OwlEngine {
     // Both hands come together on what they hold, and take turns on the keys.
     const hold = (typing ? 0.5 * pw : prop === "read" || prop === "web" ? 0.4 * pw : 0) + moves.hold * trickW;
     const tap = typing && !still ? 0.1 * pw : 0;
-    g.hold = clamp(hold * 2, 0, 1);
+    g.holding = clamp(hold * 2, 0, 1);
     // The arms swing against the feet.
     const swing = 0.17 * Math.abs(g.pace) * Math.sin(this.walkPh);
     const limbs = () => {
@@ -1508,7 +1508,7 @@ export class OwlEngine {
       this.drawLimb(g, 1, wingR, waveWiggle + wiggleR - swing - hold + tap * Math.sin(t * 21 + 2.4));
       if (typing) laptop(g, pw, prop === "run");
     };
-    const inFront = who.limbsInFront === "holding" ? g.hold > 0.02 : who.limbsInFront;
+    const inFront = who.limbsInFront === "holding" ? g.holding > 0.02 : who.limbsInFront;
     if (!inFront) limbs();
 
     // The head's shadow on the chest, and on what is folded beside it.
@@ -1786,7 +1786,7 @@ export class OwlEngine {
         ctx.lineTo(xin, yin);
         ctx.quadraticCurveTo(0, cy, xout, yout);
         ctx.closePath();
-        ctx.fillStyle = this.who.lid?.(g, C) ?? C.lid;
+        ctx.fillStyle = this.who.lid?.(g) ?? C.lid;
         ctx.fill();
         g.wash();
         if (o > 0.03) {
