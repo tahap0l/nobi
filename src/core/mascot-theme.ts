@@ -18,9 +18,27 @@ export const MASCOT_THEMES = {
   ghost: { tr: "Hayalet", en: "Ghost", bg: "#1b2a27", accent: "#c4f5e2" },
   astronaut: { tr: "Astronot", en: "Astronaut", bg: "#2a1719", accent: "#ff9b8a" },
   cloud: { tr: "Bulut", en: "Cloud", bg: "#0d2647", accent: "#7fb6ff" },
+  lantern: { tr: "Fener", en: "Lantern", bg: "#2b1c00", accent: "#ffc814" },
+  nazar: { tr: "Nazar boncuğu", en: "Evil eye bead", bg: "#0a1230", accent: "#7a98ff" },
+  cactus: { tr: "Kaktüs", en: "Cactus", bg: "#0c2b0c", accent: "#79c94f" },
+  mushroom: { tr: "Mantar", en: "Mushroom", bg: "#2a1022", accent: "#d98ac0" },
 } as const;
 
 export type MascotTheme = keyof typeof MASCOT_THEMES;
+
+/** The animals, who were here first. Whoever is not on this list is something else: a lantern, a cactus… */
+const ANIMALS: ReadonlySet<MascotTheme> = new Set<MascotTheme>([
+  "owl", "wolf", "hawk", "octopus", "lion", "canary", "eagle", "fox", "kangal", "vancat", "panda", "penguin", "dragon", "chameleon",
+]);
+
+export type MascotKind = "animals" | "others";
+
+const everybody = Object.keys(MASCOT_THEMES) as MascotTheme[];
+/** Everybody, in the two groups they are chosen from; in each, in the order above. */
+export const MASCOT_KINDS: readonly (readonly [MascotKind, readonly MascotTheme[]])[] = [
+  ["animals", everybody.filter((theme) => ANIMALS.has(theme))],
+  ["others", everybody.filter((theme) => !ANIMALS.has(theme))],
+];
 
 export type RGB = readonly [number, number, number];
 

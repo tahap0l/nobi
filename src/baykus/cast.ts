@@ -12,6 +12,7 @@ import { fox, kangal, lion, panda, vancat, wolf } from "./beasts";
 import { astronaut, cloud, ghost, robot } from "./figures";
 import { chameleon, dragon, octopus } from "./others";
 import type { Outline, Stage } from "./stage";
+import { cactus, lantern, mushroom, nazar } from "./things";
 
 export interface Palette {
   headTop: string;
@@ -108,8 +109,8 @@ export interface Character {
   bust: readonly [half: number, top: number, bottom?: number];
   /** Where its signs stand, where the owl's places (`SIGN_AT` in owl.ts) are not in clear air. */
   signs?: Partial<SignPlaces>;
-  /** Limbs in front of the head: arms, which a mane or a ruff would hide. */
-  limbsInFront?: boolean;
+  /** Limbs in front of the head: arms, which a mane or a ruff would hide. "holding": only while there is something in them. */
+  limbsInFront?: boolean | "holding";
   /** How much its outline bristles when it is startled: 1 for feathers and fur, 0 for skin. */
   fluff?: number;
   /** How dark the head's shadow on the chest is. */
@@ -124,6 +125,10 @@ export interface Character {
   light?: number;
   /** Takes on the colour of what is going on, this far (0..1). */
   changes?: number;
+  /** Only its head does: a lantern's glass, not its brass. */
+  headChanges?: boolean;
+  /** One great eye in the middle (`eye.x` is 0) instead of two: an `eyeball` of its own, and cheeks where it draws them. */
+  single?: boolean;
   /** Resting cheek blush, 0..1. */
   blush?: number;
   /** A tail that shows, so an idle flick of it is worth playing. */
@@ -156,6 +161,10 @@ export interface Character {
   frames?: string;
   /** A head with corners: how round headphones go over them. */
   corner?: number;
+  /** Worn on the head, over everything on it and whichever way it is turned: a hood, a cap. */
+  cap?(s: Stage, C: Palette, head: Outline): void;
+  /** In front of the head and behind the hands, in the body's frame: the pot it sits in. It wears the session's colour. */
+  rim?(s: Stage, C: Palette, accent: string | null): void;
   /** Stretches the head above its middle, for a character without ears to raise. */
   crown?(s: Stage): number;
   /** An eye of another make than the others': in its own frame, `open` 0..1. */
@@ -181,4 +190,5 @@ export interface Character {
 export const CAST: Record<MascotTheme, Character> = {
   owl, wolf, hawk, octopus, lion, canary, eagle, fox, kangal, vancat, panda, penguin, dragon, chameleon,
   robot, ghost, astronaut, cloud,
+  lantern, nazar, cactus, mushroom,
 };

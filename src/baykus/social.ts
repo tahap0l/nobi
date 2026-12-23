@@ -34,15 +34,20 @@ function owl(): HTMLCanvasElement {
   return canvas;
 }
 
-/** Every mascot's face in a row. */
+/** Every mascot's face, in two rows as wide as the words above them. */
 function faces(): HTMLCanvasElement {
   const themes = Object.keys(MASCOT_THEMES) as MascotTheme[];
-  const step = 45;
+  const across = Math.ceil(themes.length / 2);
+  const step = Math.min(56, Math.floor(630 / across));
   const canvas = document.createElement("canvas");
-  canvas.width = themes.length * step;
-  canvas.height = 54;
+  canvas.width = across * step;
+  canvas.height = 2 * step + 8;
   const ctx = canvas.getContext("2d");
-  if (ctx) themes.forEach((theme, i) => drawMascot(ctx, theme, (i + 0.5) * step, 27, 39, "idle", 0));
+  if (ctx) {
+    themes.forEach((theme, i) => {
+      drawMascot(ctx, theme, ((i % across) + 0.5) * step, (Math.floor(i / across) + 0.5) * step + 6, step * 0.84, "idle", 0);
+    });
+  }
   return canvas;
 }
 
@@ -68,7 +73,7 @@ export function renderSocial(): void {
     h("div", { text: "Let AI write the code. You make the call.", style: "margin-top:26px;color:var(--text-2);font:400 29px/1.3 var(--sans)" }),
   );
   const row = faces();
-  row.style.cssText = "position:absolute;left:464px;bottom:46px";
+  row.style.cssText = "position:absolute;left:464px;bottom:22px";
   const brand = h(
     "div",
     { style: "position:absolute;left:470px;top:50px;display:flex;align-items:center;gap:16px;font:600 38px/1 var(--display);letter-spacing:-.03em" },

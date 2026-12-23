@@ -522,10 +522,13 @@ function findTarget(hit: Hit): HTMLElement | null {
     (c) => c.querySelector(".card-title")?.textContent?.trim() === hit.card,
   );
   if (!card || !hit.row) return card ?? null;
+  // A picture to choose, a mascot, says its name to screen readers only.
+  const picture = [...card.querySelectorAll<HTMLElement>(".mascot-choice")].find((el) => el.getAttribute("aria-label") === hit.row);
+  if (picture) return picture;
   // The innermost element that says exactly the row's label, and the row around it.
   const says = (el: Element) => el.textContent?.trim() === hit.row;
   const label = [...card.querySelectorAll<HTMLElement>("*")].find((el) => says(el) && ![...el.children].some(says));
-  return label?.closest<HTMLElement>(".row, .hk-row, .sound-row, .check, .field, .promise, button") ?? label ?? card;
+  return label?.closest<HTMLElement>(".row, .hk-row, .sound-row, .check, .field, .promise, .mascot-kind, button") ?? label ?? card;
 }
 
 /** How long a result's card or row stays lit (`.search-glow`). */
@@ -542,6 +545,13 @@ function light(target: HTMLElement, elapsed: number) {
   window.setTimeout(() => target.classList.remove("search-glow"), Math.max(0, GLOW_MS - elapsed));
 }
 
+/** Puts what a result names in the middle of the window; a mascot together with the stage that shows it. */
+function centre(target: HTMLElement) {
+  const stage = target.closest<HTMLElement>(".stage-card");
+  stage?.scrollIntoView({ block: "center" });
+  target.scrollIntoView({ block: stage ? "nearest" : "center" });
+}
+
 /** After a redraw of the visible tab: the glow, if one is still going, moves to the new copy. */
 function relight() {
   if (!glow) return;
@@ -553,7 +563,7 @@ function relight() {
   const target = findTarget(glow.hit);
   if (!target) return;
   // Just jumped to: what came in may have moved it, so it goes back in the middle.
-  if (elapsed < 1000) target.scrollIntoView({ block: "center" });
+  if (elapsed < 1000) centre(target);
   light(target, elapsed);
 }
 
@@ -572,11 +582,14 @@ function pointAt(hit: Hit, attempt = 0) {
   }
   // At once, not smoothly: a tab that redraws once its data is in would stop a
   // smooth scroll half way (relight puts it back in the middle instead).
-  target.scrollIntoView({ block: "center" });
+  centre(target);
   glow = { hit, at: performance.now() };
   light(target, 0);
-  // A row's own control takes the keyboard; for a card, its title does.
-  const control = hit.kind === "row" ? (target.matches("button") ? target : focusables(target)[0]) : null;
+  // A row's own control takes the keyboard (in half a gallery whose Tab stop is in the other half, its first picture); for a card, its title does.
+  const control =
+    hit.kind === "row"
+      ? target.matches("button") ? target : (focusables(target)[0] ?? target.querySelector<HTMLElement>('[role="radio"]'))
+      : null;
   const focus = control ?? target.querySelector<HTMLElement>(".card-title") ?? target;
   if (!control) focus.tabIndex = -1;
   focus.focus({ preventScroll: true });

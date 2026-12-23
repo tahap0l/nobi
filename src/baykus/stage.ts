@@ -255,6 +255,10 @@ export class Stage {
   glow: Glow = { color: "#DCE6FF", a: 0.3 };
   /** How far a character that changes colour has taken on the glow's (`wash`). */
   tint = 0;
+  /** Both hands are on what it holds in front, 0..1. */
+  holding = 0;
+  /** What a trick does with the part only this character has, −1..1: a flame that is turned down, a cap that slips. */
+  own = 0;
   /** The middle line of the last `taper`, from its root to its tip. */
   readonly spine = new Float32Array(2 * 17);
 

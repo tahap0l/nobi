@@ -187,6 +187,10 @@ pub const MASCOT_THEMES: &[&str] = &[
     "ghost",
     "astronaut",
     "cloud",
+    "lantern",
+    "nazar",
+    "cactus",
+    "mushroom",
 ];
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

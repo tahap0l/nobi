@@ -43,6 +43,10 @@ const TONES: Record<MascotTheme, Tone> = {
   ghost: { pitch: 1.6, rate: 0.85 },
   astronaut: { pitch: 1.2, rate: 0.9 },
   cloud: { pitch: 1.45, rate: 0.8 },
+  lantern: { pitch: 1.05, rate: 0.9 },
+  nazar: { pitch: 1.6, rate: 0.9 },
+  cactus: { pitch: 0.9, rate: 0.8 },
+  mushroom: { pitch: 1.2, rate: 0.8 },
 };
 
 export function toneOf(theme: MascotTheme): Tone {
