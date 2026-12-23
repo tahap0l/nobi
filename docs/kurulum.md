@@ -238,12 +238,10 @@ bulursun.
 İstersen **Ayarlar → Güvenlik → Risk motorunu dene** bölümüne bir komut yazıp nasıl
 puanlandığını hiçbir şey çalıştırmadan görebilirsin.
 
-Herhangi bir yapay zekâ ajanına göndereceğin mesaj için **Ayarlar → Mesaj Atölyesi**'ni açıp hedefi
-seç ve taslağını incele. Varsayılan model yerel Ollama'dır; Ollama'da **cloud** etiketli modeller
-taslağı bilgisayar dışına iletebilir. OpenAI kullanmak için onu seçip anahtarını ekle; Nobi anahtarı
-işletim sisteminin güvenli parola kasasında tutar. Düzenlenmiş mesajı gözden
-geçirip kopyalayabilirsin; hedef uygulamaya kendin yapıştırıp gönderirsin. Nobi diğer uygulamaların
-mesajlarını otomatik okumaz ya da göndermez.
+Herhangi bir yapay zekâ ajanına göndereceğin mesaj için **Ayarlar → Mesaj Atölyesi**'ni açıp hedefi seç ve
+taslağını incele. Onu [seçtiğin yapay zekâ](#maskota-sorma) düzeltir. Düzenlenmiş mesajı gözden geçirip
+kopyalayabilirsin; hedef uygulamaya kendin yapıştırıp gönderirsin. Nobi diğer uygulamaların mesajlarını
+otomatik okumaz ya da göndermez.
 
 ## 7. Önerilen ilk ayarlar
 
@@ -257,7 +255,7 @@ mesajlarını otomatik okumaz ya da göndermez.
 | Paket denetimi | Ayarlar → Güvenlik | Sen açana kadar kapalı, çünkü bir paketi adıyla npm'e, PyPI'ye, crates.io'ya ve OSV'ye sorar. Ajanların bir şeyler kuruyorsa açmaya değer: kart o zaman paketin ne kadar yeni olduğunu, betik çalıştırıp çalıştırmadığını ve bilinen bir zararlı olup olmadığını söyler. |
 | Telefondan onay | Ayarlar → Güvenlik | Sen bir telefon bağlayana kadar kapalı. Ajan çalışırken bilgisayarın başından kalkıyorsan işe yarar; [nasıl bağlanır](#telefondan-onay). |
 | Silinen dosyalar | Ayarlar → Geçmiş | **7 gün** (varsayılan). Ajanların komutlarının sildikleri bu süre boyunca geri konabilir; [neleri kapsar](#ajanın-sildiğini-geri-alma). |
-| Maskotun sorularını kim yanıtlasın | Ayarlar → Asistan | Kendi ChatGPT'n, Claude Code, Codex, Ollama ya da OpenAI; balon da ilk sorunda sorar. [Nasıl](#maskota-sorma). |
+| Sorularını kim yanıtlasın | Ayarlar → Yapay zekâ | Kendi ChatGPT'n, Claude Code, Codex, Ollama ile bir model ya da kendi API anahtarın; balon da ilk sorunda sorar. [Nasıl](#maskota-sorma). |
 | Sesli komutlar | Ayarlar → Konuşma | Sen açana kadar kapalı. Fareye uzanmak yerine “durdur” ya da “ne yapıyor” de; [nasıl](#sesli-komut). |
 | Kısayollar | Ayarlar → Kısayollar | Ctrl+Alt+N adayı açar, Ctrl+Alt+D karttaki isteği reddeder. |
 | Planının limitleri ve bağlam | Ayarlar → Ajanlar | Sen açana kadar kapalı. Bir oturumun bağlamının ne kadar dolduğunu, planından ne kaldığını Claude Code'un durum satırından okuyup gösterir; kendi satırın yerinde kalır ([ayrıntısı](#5-claude-codea-bağlama)). |
@@ -454,12 +452,17 @@ Kalan her şey bir sorudur; ilkinde balon kimin yanıtlayacağını sorar:
 - **ChatGPT:** **ChatGPT ile devam et**, tarayıcında OpenAI'nin sayfasını açar. Orada giriş yapıp Nobi'nin
   planını (Plus ya da Pro) kullanmasına izin verince balon kendiliğinden devam eder. Nobi bunun için API
   anahtarı istemez; parolanı da sohbetlerini de görmez. Planının haftada ne kadarını kullanabileceğini
-  ChatGPT'de sen belirlersin: **Ayarlar → Asistan**'daki **Kullanımı yönet** o sayfayı açar. Yanındaki **Çıkış
-  yap** erişimi bitirir; bir ay kullanılmazsa kendiliğinden de biter.
+  ChatGPT'de sen belirlersin: **Ayarlar → Yapay zekâ**'daki **Kullanımı yönet** o sayfayı açar. Yanındaki
+  **Çıkış yap** erişimi bitirir; bir ay kullanılmazsa kendiliğinden de biter.
 - **Claude Code** ya da **Codex:** bu bilgisayardaysa ve orada oturumun açıksa, oradaki planınla. Nobi onu
   yalnızca o soru için, boş bir klasörde, ayarların, hook'ların, MCP sunucuların ve kabuk olmadan başlatır.
   Yapabildiği tek şey web'de aramaktır.
-- **Ollama** ya da kendi anahtarınla **OpenAI:** **Ayarlar → Mesaj Atölyesi**'nde ayarladığın gibi.
+- **Kendi API anahtarın,** OpenAI, Anthropic, Google Gemini ya da OpenRouter için: **Ayarlar → Yapay zekâ**'da
+  üreticiyi seç ve anahtarı kaydet. Nobi kullanabildiğin modelleri listeler, sen başkasını seçene kadar uygun
+  birini kullanır. OpenAI ile aynı dili konuşan başka bir sunucu için **OpenAI uyumlu sunucu**'yu seç,
+  adresini (LM Studio için `localhost:1234/v1`) ve isterse anahtarını yaz.
+- **Ollama:** **Ayarlar → Yapay zekâ**'da seç. Bu bilgisayardaki bir modelle yanıtlar; **cloud** etiketli
+  biriyle ancak onu sen seçersen.
 
 Sunulanların sonundaki *Web'de ara* bunun yerine tarayıcını açar; hangi arama motoruyla olduğunu **Ayarlar →
 Maskot** söyler.
@@ -471,16 +474,16 @@ düzelt*, *Çevir*, *Kısalt* ve *Açıkla* vardır. Sonra Enter sonucu kopyalar
 parola ya da anahtar gibi görünen bilgisayarında kalır, sonuçta yerine konur.
 
 - **Okudukları:** 7 MB'a kadar PDF; resim (HEIC yalnızca Mac'te); 50 MB'a kadar Word, Excel, PowerPoint ve
-  OpenDocument, web sayfası ve her türlü metin; bunların sözlerinden ilk 90 KB gider. Codex ve Ollama PDF
-  okuyamaz.
+  OpenDocument, web sayfası ve her türlü metin; bunların sözlerinden ilk 90 KB gider. Codex'e, Ollama'ya ve
+  kendi sunucuna PDF gitmez.
 - **Onunla ilgili bir yanıt** hatırlatma, sayaç ya da kopyalanacak bir metin önerir, açılacak bir adres hiç
   önermez, çünkü sözü edilen şeyi bir başkası yazmıştır. Bir tutara ya da bir güne göre davranmadan önce
   mektubun kendisine bak.
 
-**Ayarlar → Asistan** kimin yanıtlayacağını değiştirir, bir yanıt için ne kadar düşünüleceğini belirler;
-**Kimse** yanıtları kapatır. Sana ait bir şey de gidiyorsa, bir dosya, bir metin ya da gününle ilgili bir
-soruda önündeki günlerin notları, web'de hiçbir şey aranmaz. Soru da yanıt da saklanmaz: balon kapanalı beş
-dakika olunca konuşma unutulur.
+**Ayarlar → Yapay zekâ**, **Burada sor** ve Mesaj Atölyesi için de, kimin yanıtlayacağını değiştirir, bir
+yanıt için ne kadar düşünüleceğini belirler; **Kimse** yanıtları kapatır. Sana ait bir şey de gidiyorsa, bir
+dosya, bir metin ya da gününle ilgili bir soruda önündeki günlerin notları, web'de hiçbir şey aranmaz. Soru da
+yanıt da saklanmaz: balon kapanalı beş dakika olunca konuşma unutulur.
 
 ### Maskotla konuşma
 
@@ -492,7 +495,7 @@ durur. Şimdilik yalnızca konuşur: sayacı, notu ya da gününle ilgili soruyu
 
 - **Codex** 0.160 ya da daha yenisi, bu bilgisayarda, ChatGPT ile oturum açılmış (`codex login`), Plus ya da
   daha büyük bir planda. Konuşma o plandan sayılır.
-- **Bir OpenAI API anahtarı,** **Ayarlar → Mesaj Atölyesi**'nde kaydettiğin gibi. Ücret o anahtara yazılır.
+- **Bir OpenAI API anahtarı,** **Ayarlar → Yapay zekâ**'da kaydettiğin gibi. Ücret o anahtara yazılır.
 
 Sistem ilk seferinde Nobi'nin mikrofonu kullanıp kullanamayacağını sorar. Mikrofon konuşma bitene kadar
 açıktır, balon da ada da bunu hep söyler; balondaki mikrofon düğmesi onu kapatır ve yeniden açar.
@@ -631,10 +634,9 @@ kaldığın yerden devam eder. Nobi'nin o sırada sakladığı silinmiş dosyala
 (`%LOCALAPPDATA%\Nobi\undo`, en çok 1 GB) ve Nobi gidince onları temizleyen olmaz: gerekenleri geri al, önce
 **Ayarlar → Geçmiş**'te **Boşalt…**'a bas. `%APPDATA%\Nobi`, `%LOCALAPPDATA%\Nobi` ve WebView'ün kendi
 klasörlerini de silmek için kaldırıcıda **Uygulama verilerini sil** kutusunu işaretle; 3.0'dan eski bir
-sürümden kalan veri de gider. Mesaj Atölyesi için kaydettiğin bir OpenAI anahtarı, ChatGPT oturumun ve
-telefonunun botuna ait anahtar her durumda Windows Kimlik Bilgisi Yöneticisi'nde (`Nobi`) kalır: kaldırmadan
-önce onları Mesaj Atölyesi'ndeki **Anahtarı sil**, **Ayarlar → Asistan**'daki **Çıkış yap** ve **Ayarlar →
-Güvenlik**'teki **Bağlantıyı kaldır** ile sil.
+sürümden kalan veri de gider. Kaydettiğin API anahtarları, ChatGPT oturumun ve telefonunun botuna ait anahtar
+her durumda Windows Kimlik Bilgisi Yöneticisi'nde (`Nobi`) kalır: kaldırmadan önce onları **Ayarlar → Yapay
+zekâ**'daki **Kaldır** ve **Çıkış yap** ile **Ayarlar → Güvenlik**'teki **Bağlantıyı kaldır** ile sil.
 
 Her değişikliği incelemek istersen önce bağlantıları **Ayarlar → Ajanlar**'da, her ajanın kartındaki
 **Ayrıntılar → Bağlantıyı kaldır…** ile kaldır.
@@ -1045,10 +1047,10 @@ kabuk ve MCP komutunu engeller.
 2. **Oturum açınca başlat** açıksa **Ayarlar → Genel**'den kapat.
 3. Nobi'den menü çubuğundan çık ve uygulamayı Uygulamalar'dan Çöp Sepeti'ne taşı.
 4. Verinin de gitmesini istiyorsan `~/Library/Application Support/Nobi` klasörünü de sil; içindeki `undo`,
-   Nobi'nin hâlâ sakladığı silinmiş dosyaları tutar (en çok 1 GB) ve Nobi gidince onu temizleyen olmaz. Mesaj
-   Atölyesi için kaydettiğin OpenAI anahtarı, ChatGPT oturumun ve telefonunun botuna ait anahtar, önce Mesaj
-   Atölyesi'ndeki **Anahtarı sil**, **Ayarlar → Asistan**'daki **Çıkış yap** ve **Ayarlar → Güvenlik**'teki
-   **Bağlantıyı kaldır** ile silmedikçe anahtar zincirinde (`Nobi`) kalır.
+   Nobi'nin hâlâ sakladığı silinmiş dosyaları tutar (en çok 1 GB) ve Nobi gidince onu temizleyen olmaz.
+   Kaydettiğin API anahtarları, ChatGPT oturumun ve telefonunun botuna ait anahtar, önce **Ayarlar → Yapay
+   zekâ**'daki **Kaldır** ve **Çıkış yap** ile **Ayarlar → Güvenlik**'teki **Bağlantıyı kaldır** ile
+   silmedikçe anahtar zincirinde (`Nobi`) kalır.
 
 ### Dosyalar nerede?
 
@@ -1174,9 +1176,9 @@ chmod +x Nobi-x.y.z-linux-amd64.AppImage
   [Sesli komut](#sesli-komut) yine de çalışır: onu Nobi kendisi dinler ve anlar.
 - **Bildirimler** bir komutu, bildirim sunucusu biçimlendirme okusa bile düz metin olarak gösterir:
   içindeki hiçbir şey bağlantıya dönüşemez.
-- **Gizli bilgiler** (isteğe bağlı OpenAI anahtarı, ChatGPT oturumun, telefonunun botuna ait anahtar) Secret
-  Service'e gider. Bunun için GNOME Keyring ya da KWallet kurulu ve açık olmalı. İkisi de yoksa Nobi bir
-  anahtarı kaydedemez ve bunu söyler; ChatGPT oturumun da Nobi kapanana kadar sürer.
+- **Gizli bilgiler** (API anahtarları, ChatGPT oturumun, telefonunun botuna ait anahtar) Secret Service'e
+  gider. Bunun için GNOME Keyring ya da KWallet kurulu ve açık olmalı. İkisi de yoksa Nobi bir anahtarı
+  kaydedemez ve bunu söyler; ChatGPT oturumun da Nobi kapanana kadar sürer.
 
 ### Wayland
 
@@ -1240,10 +1242,9 @@ hook hatası bildirir, Cursor da her kabuk ve MCP komutunu engeller.
 4. Hiç iz kalmasın istiyorsan `~/.config/nobi`, `~/.local/share/nobi`, `~/.local/state/nobi` ve
    `~/.local/share/io.github.tahap0l.nobi` (pencerenin WebView verisi ve önbelleği) klasörlerini de sil.
    Nobi'nin hâlâ sakladığı silinmiş dosyalar `~/.local/share/nobi/undo` içindedir (en çok 1 GB) ve Nobi
-   gidince onları temizleyen olmaz. Mesaj Atölyesi için kaydettiğin OpenAI anahtarı, ChatGPT oturumun ve
-   telefonunun botuna ait anahtar, önce Mesaj Atölyesi'ndeki **Anahtarı sil**, **Ayarlar → Asistan**'daki
-   **Çıkış yap** ve **Ayarlar → Güvenlik**'teki **Bağlantıyı kaldır** ile silmedikçe Secret Service'te
-   (`Nobi`) kalır.
+   gidince onları temizleyen olmaz. Kaydettiğin API anahtarları, ChatGPT oturumun ve telefonunun botuna ait
+   anahtar, önce **Ayarlar → Yapay zekâ**'daki **Kaldır** ve **Çıkış yap** ile **Ayarlar → Güvenlik**'teki
+   **Bağlantıyı kaldır** ile silmedikçe Secret Service'te (`Nobi`) kalır.
 
 ### Dosyalar nerede?
 

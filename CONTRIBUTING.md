@@ -483,19 +483,18 @@ and carries on; **Deny and stop Claude** is `true` with `stop: true`.
 
 ### 8. No telemetry; network only when the user switches it on
 
-No analytics or crash reporters. Nobi looks for a new version when the user asks, or once a day after switching
-that on, and installs one only on a click. A question to the mascot goes to the one the user chose, and to
-nobody before a yes (`mind.rs`, `agreed`); the exchange rates are fetched when it is asked what money is worth
-(`rates.rs`), all of them at once. Prompt Studio may use local Ollama or the OpenAI API only after the user
-selects a provider and asks for a rewrite (the island assistant's **Ask here** uses the same provider); the
+No analytics or crash reporters. Nobi looks for a new version when the user asks, or once a day after
+switching that on, and installs one only on a click. What the user asks an AI, in the bubble, with **Ask
+here** or in Prompt Studio, goes to the one the user chose, and to nobody before a yes (`mind.rs`, `agreed`);
+the exchange rates are fetched when it is asked what money is worth (`rates.rs`), all of them at once. The
 weather card asks Open-Meteo only once a city is picked, and for a town by name only when the user presses
 **Find**; the file for voice commands is fetched once, on the click that switches them on; the package check
 (`packages.rs`) asks the registries and OSV only when it is on, by package name and nothing else; the phone
 (`phone.rs`) reaches `api.telegram.org` only once one is connected and only while a request waits. The
 assistant's other targets only open a fixed `https://` address from `assistant.rs`. Nothing listens on a port,
-but for `127.0.0.1` while the user signs in to ChatGPT. Keep drafts, questions and answers out of logs, settings
-and history; keep the optional OpenAI key, what renews the ChatGPT access and the bot's token in the OS
-credential store. Whatever is new here gets its line in the privacy policy, in both languages.
+but for `127.0.0.1` while the user signs in to ChatGPT. Keep drafts, questions and answers out of logs,
+settings and history; keep API keys, what renews the ChatGPT access and the bot's token in the OS credential
+store. Whatever is new here gets its line in the privacy policy, in both languages.
 
 ### 9. Idle means idle
 
