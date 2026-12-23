@@ -188,8 +188,8 @@ needs you, it folds away into the top edge of the screen (or the bottom one, if 
 - **Nine agents.** The sessions of Claude Code, Codex, Cursor (whose agent is called Grok Build now), Qwen
   Code, Copilot CLI and OpenCode are on the island, and so are their permission requests. Gemini CLI's are
   shown and asked about in its own window, as its hooks take no answer; Antigravity and Amp are only
-  shown. Each connects in Settings after a reviewed diff. All but Antigravity and Amp have been run for
-  real; the guide says [in which version](docs/install.md#other-agents-optional), and what to expect of
+  shown. Each connects in Settings after a reviewed diff. All but Cursor, Antigravity and Amp have been run
+  for real; the guide says [in which version](docs/install.md#other-agents-optional), and what to expect of
   each.
 - **Whoever needs you comes first.** Each session has a row: what it's doing, for how long, and whether
   it's done, failed or waiting for you. Those that wait for you stand on top, also when an agent asks in
@@ -546,14 +546,14 @@ foot and xterm; on a Mac, Terminal.
   **Ask here**, the weather card once you pick a place (and the search for a town, when you press
   **Find**), **Check for updates** when you click it (or once a day, if you switch that on), the file for
   voice commands when you ask for it, and the package check and your phone once you switch them on, Nobi
-  makes no network requests. The package check sends a package's name and version, nothing about the
-  command or the project. What goes to your phone passes through Telegram, which can read it; secrets are
-  taken out first. Sending a message to an AI app opens that app or your browser; Nobi itself sends
-  nothing — but for ChatGPT, Claude, Perplexity, Copilot and Grok on the web the message is in the page
-  address, so the service gets it as the page opens and your browser history keeps it. Ollama uses its
-  local service by default; Ollama models marked **cloud** may forward the draft. OpenAI receives it only
-  after you select it and click **Improve message**. Optional API keys and your bot's token stay in the
-  operating system credential vault.
+  makes no network requests; **Settings → About** lists them all, and which of them are on. The package
+  check sends a package's name and version, nothing about the command or the project. What goes to your
+  phone passes through Telegram, which can read it; secrets are taken out first. Sending a message to an
+  AI app opens that app or your browser; Nobi itself sends nothing — but for ChatGPT, Claude, Perplexity,
+  Copilot and Grok on the web the message is in the page address, so the service gets it as the page opens
+  and your browser history keeps it. Ollama uses its local service by default; Ollama models marked
+  **cloud** may forward the draft. OpenAI receives it only after you select it and click **Improve
+  message**. Optional API keys and your bot's token stay in the operating system credential vault.
 - **Local data.** Settings, history and log are JSON, JSON Lines and text. Drafts and rewrites are
   not saved to history, and neither are the messages you write to an agent. What an agent's command deleted
   stays in a folder only your account can open, for as long as you chose; **Settings → History** empties it

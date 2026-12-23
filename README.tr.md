@@ -187,7 +187,7 @@ olmadığında adanın durduğu kenara çekilir.
 - **Dokuz ajan.** Claude Code, Codex, Cursor (ajanının adı artık Grok Build), Qwen Code, Copilot CLI ve
   OpenCode oturumları adadadır; izin istekleri de oraya gelir. Gemini CLI'nin oturumları görünür, soruları
   kendi penceresinde kalır, çünkü hook'ları cevap kabul etmez; Antigravity ve Amp yalnızca gösterilir. Her
-  biri Ayarlar'dan, incelenen bir farktan sonra bağlanır. Antigravity ve Amp dışında hepsi gerçekten
+  biri Ayarlar'dan, incelenen bir farktan sonra bağlanır. Cursor, Antigravity ve Amp dışında hepsi gerçekten
   çalıştırılıp denendi; [hangi sürümde denendiğini](docs/kurulum.md#diğer-ajanlar-isteğe-bağlı) ve ne
   bekleyeceğini kılavuz söyler.
 - **Sana ihtiyacı olan en üstte.** Her oturumun bir satırı var: ne yapıyor, ne zamandır, bitti mi, hata mı
@@ -539,15 +539,15 @@ foot ve xterm'den ilk bulunan; Mac'te Terminal.
 - **Telemetri yok, hesap yok.** Açıkça istediğin mesaj incelemesi, **Burada sor** ile sorduğun asistan
   sorusu, bir yer seçtiğinde hava durumu kartı (ve **Ara**'ya bastığında o yerin aranması), bastığında (ya
   da açarsan günde bir kez) **Güncellemeleri denetle**, istediğinde inen sesli komut dosyası ve sen açınca
-  paket denetimi ile telefonun dışında Nobi ağ isteği yapmaz. Paket denetimi yalnızca paketin adını ve
-  sürümünü gönderir; komut ya da proje hakkında hiçbir şey gitmez. Telefonuna giden mesaj Telegram'dan
-  geçer ve Telegram onu okuyabilir; gizli değerler önce çıkarılır. Bir yapay zekâ uygulamasına mesaj
-  göndermek o uygulamayı ya da tarayıcını açar; Nobi kendisi bir şey göndermez — ama web'deki ChatGPT,
-  Claude, Perplexity, Copilot ve Grok için mesaj sayfa adresinin içindedir: servis onu sayfa açılırken
-  alır, tarayıcı geçmişin de saklar. Ollama varsayılan olarak yerel servisini kullanır; **cloud** etiketli
-  Ollama modelleri taslağı dışarı iletebilir. OpenAI yalnızca onu seçip **Mesajı iyileştir** dediğinde
-  taslağı alır. İsteğe bağlı API anahtarı ve botunun anahtarı işletim sisteminin güvenli parola kasasında
-  durur.
+  paket denetimi ile telefonun dışında Nobi ağ isteği yapmaz; **Ayarlar → Hakkında** hepsini, hangisinin
+  açık olduğuyla birlikte sıralar. Paket denetimi yalnızca paketin adını ve sürümünü gönderir; komut ya da
+  proje hakkında hiçbir şey gitmez. Telefonuna giden mesaj Telegram'dan geçer ve Telegram onu okuyabilir;
+  gizli değerler önce çıkarılır. Bir yapay zekâ uygulamasına mesaj göndermek o uygulamayı ya da tarayıcını
+  açar; Nobi kendisi bir şey göndermez — ama web'deki ChatGPT, Claude, Perplexity, Copilot ve Grok için
+  mesaj sayfa adresinin içindedir: servis onu sayfa açılırken alır, tarayıcı geçmişin de saklar. Ollama
+  varsayılan olarak yerel servisini kullanır; **cloud** etiketli Ollama modelleri taslağı dışarı
+  iletebilir. OpenAI yalnızca onu seçip **Mesajı iyileştir** dediğinde taslağı alır. İsteğe bağlı API
+  anahtarı ve botunun anahtarı işletim sisteminin güvenli parola kasasında durur.
 - **Veriler yerel.** Ayarlar, geçmiş ve kayıt dosyası JSON, JSON Lines ve düz metindir. Taslaklar ve
   düzenlenmiş mesajlar geçmişe kaydedilmez, ajana yazdıkların da. Bir ajanın komutunun sildikleri,
   seçtiğin süre boyunca yalnız senin hesabının açabildiği bir klasörde durur; **Ayarlar → Geçmiş**'ten
@@ -614,7 +614,7 @@ bir eklentiyle, aynı relay'i kullanır.
 | İstek başka yerde biter | Terminalde cevaplarsan, turu kesersen ya da oturumu kapatırsan ajan beklemeyi bırakır, relay gider ve kart geri sayımı beklemeden adadan hemen kalkar. Geçmişte **Başka yerde yanıtlandı** yazar. |
 | Duraklatıldı ya da sırada zaten on iki istek var | Yeni istekler doğrudan terminale gider. Nobi duraklatılmışken fren hiçbir şeyi durdurmaz. |
 | Diğer bütün hook olayları | Gönder ve unut: bağlan, yaz, çık — kesin bir 2 sn bütçeyle. |
-| Cursor'da Nobi cevap vermiyor | Nobi kapalı ya da duraklatılmışsa, isteği geri verdiysen, sıra doluysa ya da süre dolduysa relay "sor" (ask) cevabı verir ve Cursor sana kendisi sorar. MCP sunucularına yapılan çağrılar bunun dışındadır: Cursor'ın Auto-review modu, hook açıkça hayır demedikçe onları yapar; bu yüzden sana sorulup da izin vermediğin çağrı reddedilir, ajana önce sana sorması söylenir. Nobi'nin Cursor izin hook'ları ise güvenli tarafta kapanır (fail-closed): relay hiç çalışamazsa (örneğin klasörü silindiyse) Cursor, hook'lar kaldırılana kadar kabuk ve MCP komutlarını engeller. |
+| Cursor'da Nobi cevap vermiyor | Nobi kapalı ya da duraklatılmışsa, isteği geri verdiysen, sıra doluysa ya da süre dolduysa relay "sor" (ask) cevabı verir ve Cursor sana kendisi sorar. MCP sunucularına yapılan çağrılar bunun dışındadır: Cursor'un Auto-review modu, hook açıkça hayır demedikçe onları yapar; bu yüzden sana sorulup da izin vermediğin çağrı reddedilir, ajana önce sana sorması söylenir. Nobi'nin Cursor izin hook'ları ise güvenli tarafta kapanır (fail-closed): relay hiç çalışamazsa (örneğin klasörü silindiyse) Cursor, hook'lar kaldırılana kadar kabuk ve MCP komutlarını engeller. |
 | Qwen Code | Bir hook'u en çok **60 sn** bekler; ada bu yüzden 55 sn sonra bırakır ve Qwen kendi penceresinde sorar. |
 | Frenin beklettiği Codex, Copilot CLI ya da OpenCode | **108 sn** cevapsız kalan çağrı reddedilir, ajana önce sana sorması söylenir. Başka kimse sormayacağı için bunlardan kırka kadarı sırada bekler. Ada kartı gösteremiyorsa, Nobi duraklatılmış ya da kapalıysa çağrı, Nobi yokmuş gibi devam eder. |
 | Claude masaüstü uygulaması | `PermissionRequest` hook'unu hiç çalıştırmadığı için Nobi, uygulamanın kendi denetiminden önce gelen `PreToolUse` üzerinden sorar. Soru sorabilecek her komut, düzenleme, web isteği ve MCP çağrısı adayı bekler; **Claude izin kurallarının zaten izin verdikleri de dahil**. Kimse cevap vermezse uygulamanın kendi davranışı en fazla **108 sn** sonra devreye girer. Bir masaüstü oturumunu başında kimse olmadan çalışmaya bırakmadan önce Nobi'yi tepsiden duraklat (istekler o zaman doğrudan geri döner) ya da DÜŞÜK istekleri güvenilir bir proje veya kurallarla geçir. Plan modunda Claude Code bir hook'un değişiklik yapan çağrılara verdiği onayı yok saydığından Nobi bu çağrıları adada bekletmez; Claude'un soruları ve planı yine adaya gelir. |
