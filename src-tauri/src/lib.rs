@@ -1996,6 +1996,9 @@ pub fn run() {
     // starts keep the desktop's own choice (`sys::command`).
     #[cfg(target_os = "linux")]
     sys::use_x11();
+    // Before the window toolkit does: from here on several threads may talk to the display.
+    #[cfg(target_os = "linux")]
+    x11::xlib();
     accident::watch();
 
     // Language first: default settings (deny reasons) depend on it.
@@ -2492,8 +2495,10 @@ mod tests {
             | "agenda_undo"
             | "timers"
             | "timer_set"
-            | "timer_stop" => ISLAND_AND_TALK,
-            "controls" | "control" | "awake" => ISLAND_AND_TALK,
+            | "timer_stop"
+            | "controls"
+            | "control"
+            | "awake" => ISLAND_AND_TALK,
             "talk_close" => &["buddy", "talk"],
             "talk_ready" | "talk_fit" | "talk_type" | "mind_agree" | "mind_who" | "mind_ask" | "mind_stop"
             | "open_app" | "open_site" | "open_search" => TALK,

@@ -859,6 +859,11 @@ const tr = {
   "w.tab.focus": "Odak",
   "w.tab.weather": "Hava",
   "w.tab.system": "Sistem",
+  // Computer use: an agent clicks and types on the user's computer (hands.ts)
+  "state.hands.computer": "Bilgisayarını kullanıyor",
+  "state.hands.browser": "Tarayıcını kullanıyor",
+  "cp.hands.computer": "{agent} bilgisayarını kullanıyor",
+  "cp.hands.browser": "{agent} tarayıcını kullanıyor",
 };
 
 const en: { [K in keyof typeof tr]: string } = {
@@ -1695,6 +1700,11 @@ const en: { [K in keyof typeof tr]: string } = {
   "w.tab.focus": "Focus",
   "w.tab.weather": "Weather",
   "w.tab.system": "System",
+  // Computer use: an agent clicks and types on the user's computer (hands.ts)
+  "state.hands.computer": "Using your computer",
+  "state.hands.browser": "Using your browser",
+  "cp.hands.computer": "{agent} is using your computer",
+  "cp.hands.browser": "{agent} is using your browser",
 };
 
 export const t = defineMessages(tr, en);

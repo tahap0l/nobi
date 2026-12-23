@@ -9,6 +9,7 @@ import { sinceName } from "../core/agenda-said";
 import { askingElsewhere, byNeed } from "../core/attention";
 import { Computer } from "../core/controls";
 import { tickLine } from "../core/edit-ticker";
+import { handsOn } from "../core/hands";
 import { queueSummary } from "../core/queue-summary";
 import { State, handBackTo, type FlashTone, type Session } from "../core/state";
 import { placed, t } from "../i18n/island";
@@ -18,6 +19,7 @@ import { calmLine } from "./dock";
 import { h, icon } from "./dom";
 import { limitChip } from "./limit-text";
 import { isStale, mini } from "./minis";
+import { agentName, canStopNow } from "./tell";
 
 /** Small mascots on the pill; the rest of the sessions are a "+3". */
 const MINIS = 4;
@@ -30,6 +32,7 @@ export const SHRINK_AFTER_MS = 2_500;
 
 const ALERT = "M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z";
 const MOON = "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z";
+const STOP = "M6 6h12v12H6z";
 
 export interface Said {
   text: string;
@@ -38,6 +41,8 @@ export interface Said {
   who: Session | null;
   /** It speaks of something that waits or has just happened, not of the ordinary state of things. */
   news: boolean;
+  /** `who` has its hands on the user's computer: a stop stands beside the words. */
+  hands?: boolean;
   edit?: ReturnType<typeof tickLine>;
   /** It says how long ago something was: to be looked at again by the minute. */
   ages?: boolean;
@@ -75,6 +80,13 @@ export function pillSays(now: number, calm: () => string | undefined): Said {
   const asking = askingElsewhere(sessions);
   if (asking.length === 1) return say(placed("fl.asksThere", handBackTo(asking[0]), { name: asking[0].name }), "warn", asking[0]);
   if (asking.length) return say(t("hdr.elsewhere", { n: asking.length }), "warn");
+  // Somebody else has the mouse, for as long as that takes: before a reminder, which waits its whole day.
+  const last = (a: Session, b: Session) => (b.hands?.at ?? 0) - (a.hands?.at ?? 0);
+  const [mover] = sessions.filter((s) => handsOn(s, now)).sort(last);
+  if (mover) {
+    const text = mover.stopping ? t("stop.going") : t(`cp.hands.${handsOn(mover, now)!}`, { agent: agentName(mover) });
+    return { ...say(text, "", mover), hands: canStopNow(mover) && !mover.stopping };
+  }
   // A reminder stands here until it is answered, or its day is over. While it is quiet, in the ordinary colour.
   const [note, ...others] = Agenda.waiting(new Date(now));
   if (note) {
@@ -105,8 +117,18 @@ export interface Pill {
   width(): number;
 }
 
-/** `open`: a press on it that isn't a mouse's (a screen reader's, a key's). `refit`: it says something else by itself, while the island may sleep. */
-export function buildPill(open: () => void, refit: () => void): Pill {
+export interface PillActions {
+  /** A press on it that isn't a mouse's (a screen reader's, a key's). */
+  open(): void;
+  /** It says something else by itself, while the island may sleep. */
+  refit(): void;
+  /** Stops the agent it speaks of. */
+  stop(sessionId: string): void;
+  /** The pointer has come to that button: the island stays as it is. */
+  stay(): void;
+}
+
+export function buildPill({ open, refit, stop, stay }: PillActions): Pill {
   const text = h("span", { class: "compact-said" });
   const box = h("span", { class: "compact-text" }, text);
   // A HIGH or CRITICAL request waits: a sign next to the words, not colour alone.
@@ -122,7 +144,13 @@ export function buildPill(open: () => void, refit: () => void): Pill {
   const added = h("span", { class: "compact-added" });
   const removed = h("span", { class: "compact-removed" });
   const delta = h("span", { class: "compact-delta", hidden: true }, added, removed);
-  const el = h("div", { id: "compact", role: "button", tabindex: "-1", "aria-expanded": "false" }, risk, box, delta, limit, quiet, cup, row, more);
+  const stopBtn = h("button", { class: "compact-stop", type: "button", tabindex: "-1", hidden: true, onmouseenter: stay }, icon(STOP, 9), t("stop.one"));
+  let mover: Session | null = null;
+  stopBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (mover) stop(mover.id);
+  });
+  const el = h("div", { id: "compact", role: "button", tabindex: "-1", "aria-expanded": "false" }, risk, box, stopBtn, delta, limit, quiet, cup, row, more);
   // The mouse opens it on the press (island.ts); whatever comes without one, a screen reader's say, comes here.
   el.addEventListener("click", (e) => {
     if ((e as MouseEvent).detail === 0) open();
@@ -148,6 +176,9 @@ export function buildPill(open: () => void, refit: () => void): Pill {
       if (said.ages) ages ??= window.setTimeout(() => { ages = undefined; if (State.mode === "compact") again(); }, 60_050 - (now % 60_000));
       put(text, said.text);
       box.dataset.tone = said.tone;
+      mover = said.hands ? said.who : null;
+      stopBtn.hidden = !mover;
+      if (mover) stopBtn.title = t("stop.oneTitle", { agent: agentName(mover) });
       const { edit } = said;
       delta.hidden = !edit;
       if (edit) {

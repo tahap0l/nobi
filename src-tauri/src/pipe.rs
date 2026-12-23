@@ -464,6 +464,11 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     crate::quiet::works_in(parents_of(&payload).into_iter().map(|(pid, _)| pid).collect());
     payload["nobi_quiet"] = json!(crate::quiet::reason(&settings));
 
+    // Whose screen the call works, for the island to say (src/core/hands.ts).
+    if let Some(on) = crate::risk::hands_on(str_of(&payload, "tool_name"), &payload["tool_input"]) {
+        payload["nobi_screen"] = json!(on);
+    }
+
     // The relay waits for a word on this one (`words.rs` there).
     let hears = payload.get(CHECK).and_then(Value::as_bool) == Some(true);
     let unread = tell::heard(str_of(&payload, "session_id"), str_of(&payload, "agent_name"), &event, hears);
@@ -565,6 +570,13 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         left_to_agent(&app, &settings, payload, &shown_only);
         return;
     }
+    // In the Claude app a call comes as a request, and only this can still stop it.
+    let gated = held.is_none() && str_of(&payload, "nobi_via") == "PreToolUse";
+    if gated && tell::word(&session, "PreToolUse", !str_of(&payload, "agent_id").is_empty()) == Word::Stop {
+        stop_before(&app, &settings, &mut pipe, &mut payload).await;
+        pipe.close().await;
+        return;
+    }
     // The user has just allowed this very call, while it was held: this is the
     // agent's own question about it.
     if held.is_none() && brake::already_allowed(&about) {
@@ -611,6 +623,13 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         &settings,
         &app.state::<SessionGrants>(),
     );
+    if gated && one_of_many(&tool, &eval) {
+        pipe.close().await;
+        payload["hook_event_name"] = json!("PreToolUse");
+        clip(&mut payload, STEP_TEXT);
+        let _ = app.emit_to(WINDOW_LABEL, "hook", payload);
+        return;
+    }
     if interactive.is_some() {
         user_only(&mut eval);
     }
@@ -827,6 +846,17 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     }
 }
 
+/// A look, a click or a key on the screen, which comes as a request only because every call
+/// does in the Claude app (`desktop_gate` in the relay). That app asks about a program or a
+/// site once, not about each click in it, and so does Nobi: what is more than LOW is asked,
+/// by the engine's own level too, and what a rule of the user's wants asked.
+fn one_of_many(tool: &str, eval: &rules::Evaluation) -> bool {
+    eval.outcome == Outcome::Ask
+        && !eval.always_ask
+        && eval.assessment.level.max(eval.engine_level) == Level::Low
+        && crate::risk::works_the_screen(tool)
+}
+
 /// How long a look at the file a Write names may take: it may be on a drive far away.
 const FATE_WITHIN: Duration = Duration::from_millis(300);
 /// The lines of a larger one aren't counted.
@@ -912,12 +942,15 @@ async fn decided<C: Conn>(
     }
     entry.decision = decision.into();
     entry.by = eval.by.unwrap_or("rule").into();
+    // It is said on the pill, for whoever looks at the screen: a click in its agent's words.
+    let a = &eval.assessment;
+    let target = a.in_words().map_or_else(|| crate::redact::redact_target(&a.target), crate::redact::redact);
     let news = AutoDecision {
         session_id: &entry.session,
         cwd: &entry.cwd,
         tool: &entry.tool,
-        target: &eval.assessment.target,
-        level: eval.assessment.level,
+        target: &target,
+        level: a.level,
         outcome: eval.outcome,
         by: eval.by,
         rule: eval.rule.as_deref(),
@@ -2536,6 +2569,43 @@ mod tests {
         assert_eq!(of("Edit", "old.ts"), None, "an edit shows what it changes");
         assert_eq!(of("Write", "."), None, "a folder is no file to write");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// In the Claude app every call of an MCP server comes as a request: dozens a minute, once
+    /// an agent uses the computer.
+    #[test]
+    fn a_click_in_the_claude_app_is_asked_about_only_when_there_is_something_to_ask() {
+        use crate::settings::{ProjectPolicy, Settings, UserRule};
+        let goes_on = |settings: &Settings, tool: &str, input: Value| {
+            let request = rules::Request { tool, input: &input, cwd: "/work/app", session: "s", truncated: false };
+            one_of_many(tool, &rules::evaluate(&request, settings, &SessionGrants::default()))
+        };
+        let plain = Settings::default();
+        let click = |says: &str| json!({ "coordinate": [8, 4], "action_summary": says });
+        assert!(goes_on(&plain, "mcp__computer-use__screenshot", json!({})));
+        assert!(goes_on(&plain, "mcp__computer-use__left_click", click("Opens the Filters menu")));
+        assert!(goes_on(&plain, "mcp__claude-in-chrome__computer", json!({ "action": "left_click", "ref": "ref_1" })));
+        assert!(goes_on(&plain, "mcp__Claude_Browser__read_page", json!({})));
+        // More than a click, and any other server's call, is asked as it was.
+        assert!(!goes_on(&plain, "mcp__computer-use__left_click", click("Submits the form")));
+        assert!(!goes_on(&plain, "mcp__computer-use__left_click", click("Sends the reply")));
+        assert!(!goes_on(&plain, "mcp__computer-use__key", json!({ "text": "win+r" })));
+        assert!(!goes_on(&plain, "mcp__github__get_me", json!({})));
+        assert!(!goes_on(&plain, "Bash", json!({ "command": "ls" })));
+        // So is what the user wants asked: by a rule, or in a strict project. A rule that calms
+        // something HIGH down doesn't make it a click like any other either.
+        let rule = |action: &str| UserRule {
+            tool: "mcp__computer-use__*".into(),
+            action: action.into(),
+            ..UserRule::default()
+        };
+        let with = |action: &str| Settings { rules: vec![rule(action)], ..Settings::default() };
+        assert!(!goes_on(&with("ask"), "mcp__computer-use__left_click", click("Opens the Filters menu")));
+        assert!(!goes_on(&with("deny"), "mcp__computer-use__screenshot", json!({})));
+        assert!(!goes_on(&with("low"), "mcp__computer-use__left_click", click("Sends the reply")));
+        let strict = ProjectPolicy { path: "/work/app".into(), mode: "strict".into(), ..ProjectPolicy::default() };
+        let strict = Settings { projects: vec![strict], ..Settings::default() };
+        assert!(!goes_on(&strict, "mcp__computer-use__left_click", click("Opens the Filters menu")));
     }
 
     #[test]

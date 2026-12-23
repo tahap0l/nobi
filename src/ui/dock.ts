@@ -56,8 +56,8 @@ const TIGHTEST = 4;
  */
 export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: HTMLElement[] = []): Dock {
   Agenda.load();
-  Timers.load();
   Computer.load();
+  Timers.load();
   Focus.connect(hooks);
   const cards: Partial<Record<CardName, Card>> = {};
   /** The ones that have been opened large. */
