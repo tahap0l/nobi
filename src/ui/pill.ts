@@ -184,14 +184,10 @@ export function buildPill({ open, refit, stop, stay }: PillActions): Pill {
   });
   const again = () => {
     if (!el.isConnected) return;
-    const was = news;
     pill.sync();
     refit();
-    // With no news left it may step back into the edge.
-    if (was && !news) State.notify();
   };
   const calm = calmLine(again);
-  let news = false;
   let shown = "";
   let ages: number | undefined;
   let wide = PILL_MIN;
@@ -203,7 +199,6 @@ export function buildPill({ open, refit, stop, stay }: PillActions): Pill {
     sync() {
       const now = Date.now();
       const said = pillSays(now, calm);
-      ({ news } = said);
       // The next minute begins, give or take a frame.
       if (said.ages) ages ??= window.setTimeout(() => { ages = undefined; if (State.mode === "compact") again(); }, 60_050 - (now % 60_000));
       put(text, said.text);
