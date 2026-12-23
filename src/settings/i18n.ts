@@ -931,6 +931,7 @@ const M = {
 
   // ── Risk tester (Güvenlik + rule editor) ───────────────────────────────────
   "tester.title": ["Risk motorunu dene", "Try the risk engine"],
+  "tester.drill": ["Kendini dene", "Test yourself"],
   "tester.onlyInApp": ["Risk motoru sadece Nobi içinde çalışır.", "The risk engine only runs inside Nobi."],
   "tester.targetAria": ["Komut, yol ya da URL", "Command, path or URL"],
   "tester.mcpAria": ["MCP araç adı", "MCP tool name"],

@@ -22,6 +22,9 @@
       ["low", "demo=low", "low", "Düşük riskli istek", "A low-risk request"],
       ["batch", "demo=batch", "low", "Birkaçına birden cevap", "Several at once"],
     ]],
+    [["Kendini dene", "Test yourself"], [
+      ["drill", "demo=drill", "", "Fark eder miydin?", "Would you have noticed?"],
+    ]],
     [["Claude soruyor", "Claude asks"], [
       ["question", "demo=question", "", "Bir soru", "A question"],
       ["plan", "demo=plan", "", "Bir plan", "A plan"],

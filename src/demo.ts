@@ -6,7 +6,7 @@
 // The data is made up — neutral paths and project names, fit for screenshots.
 
 import { OwlEngine, type Activity, type OwlEmote, type OwlMood } from "./baykus/owl";
-import { Bridge, IslandBridge, type KeptNote, type RiskAssessment, type RiskFinding } from "./core/bridge";
+import { Bridge, IslandBridge, type KeptNote, type RiskAssessment, type RiskFinding, type RiskLevel } from "./core/bridge";
 import { COMMANDS, type VoiceCommand } from "./core/listen";
 import { MASCOT_THEMES, type MascotTheme } from "./core/mascot-theme";
 import { OUTFITS, type Outfit } from "./core/outfit";
@@ -891,6 +891,15 @@ export async function runDemo(island: Island, name: string) {
       if (params.has("folded")) break;
       island.setView(State.defaultView());
       if (params.has("near")) island.reach(true);
+      break;
+    }
+    case "drill": {
+      // The drill of the settings, for whoever visits the website: what the engine says to each case is written down
+      // (contract.rs holds it to the engine). `&waits`: a real request has come.
+      const [{ buildDrill }, { default: said }] = await Promise.all([import("./ui/drill"), import("./drill-said.json"), import("./ui/drill.css")]);
+      const its = buildDrill({ theme: State.settings.mascotTheme, judge: async ({ id }) => ({ level: said[id].level as RiskLevel, says: L(said[id].tr, said[id].en) }) });
+      document.body.append(h("main", { class: "drill-scene" }, its.el));
+      its.waits(params.has("waits"));
       break;
     }
     case "news":
