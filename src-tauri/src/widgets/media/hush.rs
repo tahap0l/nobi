@@ -13,8 +13,8 @@ use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
 
 use super::volume::{self, Stream};
-use super::{look, system};
-use crate::settings;
+use super::{anybody, everybody, look, MOMENT};
+use crate::{cinema, settings};
 
 /// A program that was made quieter, and has to become as loud as it was.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -40,11 +40,14 @@ pub struct Hush(#[allow(dead_code)] mpsc::Sender<()>);
 /// Makes the players that play quieter until what this returns is dropped. Waits for nothing.
 pub fn while_listening(app: &AppHandle) -> Option<Hush> {
     // On a Mac a player can only be asked with a permission, and the card is what asks for that.
-    let may = !cfg!(target_os = "macos") || crate::current(app).island_media;
-    may.then(begin).flatten()
+    begin(!cfg!(target_os = "macos") || crate::current(app).island_media)
 }
 
-fn begin() -> Option<Hush> {
+/// `others`: the system's players too, and not only Nobi's own window to watch in.
+fn begin(others: bool) -> Option<Hush> {
+    if !anybody(others) {
+        return None;
+    }
     let (kept, over) = mpsc::channel::<()>();
     let quiet = move || {
         let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
@@ -52,26 +55,12 @@ fn begin() -> Option<Hush> {
         if over.try_recv() == Err(mpsc::TryRecvError::Disconnected) {
             return;
         }
-        let all = volume::streams();
-        let players = look(false, system::players);
-        let loud = players.iter().filter(|p| p.playing).flat_map(|p| volume::of(p, &all, crate::jump::parents));
-        let lower: Vec<(Stream, Vec<f64>)> = lower(loud);
-        if lower.is_empty() {
+        cinema::hush(volume::QUIET);
+        if !(others && lower_them() || cinema::is_open()) {
             return;
         }
-        let note = |(stream, to): &(Stream, Vec<f64>)| Lowered {
-            program: stream.program.clone(),
-            was: stream.level.clone(),
-            is: to.clone(),
-        };
-        let mut owed = read();
-        owed.extend(lower.iter().map(note));
-        // Without a note nothing is touched: nobody would know what it was.
-        if !write(&owed) {
-            return;
-        }
-        volume::fade(&lower);
         let _ = over.recv_timeout(MOST);
+        cinema::hush(1.0);
         settle();
         if OWED.load(Ordering::Acquire) {
             std::thread::sleep(ONCE_MORE);
@@ -80,6 +69,29 @@ fn begin() -> Option<Hush> {
     };
     std::thread::Builder::new().name("nobi-hush".into()).spawn(quiet).ok()?;
     Some(Hush(kept))
+}
+
+/// Makes everybody quieter who can be heard, and writes down how loud they were. False: nobody was.
+fn lower_them() -> bool {
+    let all = volume::streams();
+    let players = look(MOMENT, || everybody(true));
+    // The window to watch in has been told by itself.
+    let loud = players.iter().filter(|p| p.playing && p.source != cinema::SOURCE);
+    let loud = loud.flat_map(|p| volume::of(p, &all, crate::jump::parents));
+    let lower: Vec<(Stream, Vec<f64>)> = lower(loud);
+    let note = |(stream, to): &(Stream, Vec<f64>)| Lowered {
+        program: stream.program.clone(),
+        was: stream.level.clone(),
+        is: to.clone(),
+    };
+    let mut owed = read();
+    owed.extend(lower.iter().map(note));
+    // Without a note nothing is touched: nobody would know what it was.
+    if lower.is_empty() || !write(&owed) {
+        return false;
+    }
+    volume::fade(&lower);
+    true
 }
 
 /// Makes good what is written down, if anything is. At the start, and when a player says something new.
@@ -226,7 +238,7 @@ mod tests {
         };
         let before = levels();
         assert!(!before.is_empty(), "nobody plays");
-        let hush = begin();
+        let hush = begin(true);
         std::thread::sleep(Duration::from_millis(900));
         let meanwhile = levels();
         for ((_, was), (_, is)) in before.iter().zip(&meanwhile) {
@@ -238,7 +250,7 @@ mod tests {
         assert_eq!(levels(), before);
         assert!(!path().exists());
         // Nobi ends in the middle of it: the next one makes it good.
-        let half = begin();
+        let half = begin(true);
         std::thread::sleep(Duration::from_millis(900));
         std::mem::forget(half);
         assert_eq!(levels(), meanwhile);

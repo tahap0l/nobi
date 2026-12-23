@@ -743,6 +743,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
             },
         );
     }
+    crate::cinema::make_way(&app);
     let _ = app.emit_to(WINDOW_LABEL, "hook", &payload);
     // The connected phone hears of it too, when nobody answers it here first.
     let phone = crate::phone::offer(
