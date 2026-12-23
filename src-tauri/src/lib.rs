@@ -2371,6 +2371,8 @@ pub fn run() {
             undo::start(&handle);
             #[cfg(feature = "cinema-test")]
             cinema::trial::begin(&handle);
+            #[cfg(feature = "call-test")]
+            live::trial::begin(&handle);
             let reconcile = handle.clone();
             std::thread::spawn(move || {
                 // The old login entry goes; the copied switch makes Nobi's own.
