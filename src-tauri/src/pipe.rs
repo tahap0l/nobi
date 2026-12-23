@@ -941,14 +941,15 @@ async fn decided<C: Conn>(
     }
     entry.decision = decision.into();
     entry.by = eval.by.unwrap_or("rule").into();
-    // It is said on the pill, for whoever looks at the screen.
-    let target = crate::redact::redact_target(&eval.assessment.target);
+    // It is said on the pill, for whoever looks at the screen: a click in its agent's words.
+    let a = &eval.assessment;
+    let target = a.in_words().map_or_else(|| crate::redact::redact_target(&a.target), crate::redact::redact);
     let news = AutoDecision {
         session_id: &entry.session,
         cwd: &entry.cwd,
         tool: &entry.tool,
         target: &target,
-        level: eval.assessment.level,
+        level: a.level,
         outcome: eval.outcome,
         by: eval.by,
         rule: eval.rule.as_deref(),

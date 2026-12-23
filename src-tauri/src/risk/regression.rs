@@ -548,6 +548,15 @@ fn the_agents_own_words_stand_beside_the_finding() {
     let quiet =
         tool("mcp__computer-use__left_click", json!({ "coordinate": [8, 4], "action_summary": "Opens the menu" }));
     assert_eq!(quiet.findings[0].detail, "\u{201c}Opens the menu\u{201d}");
+    assert_eq!(
+        (a.in_words(), quiet.in_words()),
+        (Some(a.findings[0].detail.as_str()), Some("\u{201c}Opens the menu\u{201d}"))
+    );
+    assert_eq!(tool("mcp__computer-use__left_click", json!({ "coordinate": [8, 4] })).in_words(), None);
+    assert_eq!(
+        (tool("mcp__x__delete_item", json!({ "id": 1 })).in_words(), assess_bash("ls").in_words()),
+        (None, None)
+    );
     let typed = tool("mcp__computer-use__type", json!({ "text": "hunter2", "action_summary": "Types the password" }));
     assert!(typed.findings.iter().all(|f| !f.label.contains("hunter2") && !f.detail.contains("hunter2")));
     // Nothing in the quotes turns the line around, and the hidden character is a finding of its own.

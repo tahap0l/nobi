@@ -202,6 +202,8 @@ pub struct Call {
     pub engine_level: Level,
     pub kind: Kind,
     pub target: String,
+    /// A step on the screen, as its agent says it (`Assessment::in_words`).
+    says: Option<String>,
     pub labels: Vec<&'static str>,
     pub categories: Vec<&'static str>,
     /// `serious`: worth a line in the history when it ran unasked.
@@ -286,6 +288,7 @@ pub fn starts(id: &str, agent: &str, req: &rules::Request, eval: &Evaluation, mo
         engine_level: eval.engine_level,
         kind: a.kind,
         target: a.target.clone(),
+        says: a.in_words().map(str::to_string),
         labels: a.findings.iter().map(|f| f.label).collect(),
         categories: a.findings.iter().map(|f| f.category).collect(),
         serious,
@@ -430,7 +433,11 @@ pub fn is_known_to_ask(session: &str) -> bool {
 /// on, so what is made again is no more than MEDIUM to it. Only then does it say what
 /// ran, on the pill, for whoever looks at the screen: no password in it.
 pub fn told(call: &Call) -> Value {
-    let target = if call.serious { crate::redact::redact_target(&call.target) } else { String::new() };
+    let target = match &call.says {
+        _ if !call.serious => String::new(),
+        Some(says) => crate::redact::redact(says),
+        None => crate::redact::redact_target(&call.target),
+    };
     json!({
         "level": if call.serious { call.level } else { call.level.min(Level::Medium) },
         "label": call.labels.first().copied().unwrap_or(""),
@@ -676,7 +683,10 @@ mod tests {
         // What the island says of it, on the pill, has no password in it.
         let typed = json!({ "text": "hunter2", "action_summary": "Types the password" });
         let call = ran("s3", "mcp__computer-use__type", &typed).expect("it ran unasked");
-        assert_eq!(told(&call)["target"], r#"{"action_summary":"Types the password","text":"•••"}"#);
+        assert_eq!(told(&call)["target"], "“Types the password”");
+        let key = json!({ "text": "ghp_0123456789abcdefghijABCDEFGHIJ" });
+        let call = ran("s4", "mcp__computer-use__type", &key).expect("it ran unasked");
+        assert_eq!(told(&call)["target"], r#"{"text":"•••"}"#);
     }
 
     #[test]

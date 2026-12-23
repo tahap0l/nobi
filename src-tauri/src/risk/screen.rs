@@ -415,23 +415,13 @@ impl Deed {
     /// What can't be taken back is HIGH: the brake asks about it in auto mode.
     fn weighs(self) -> (Level, Both) {
         match self {
-            Self::Sends => (
-                High,
-                both("Says it sends or publishes something", "Bir şey gönderdiğini ya da yayınladığını söylüyor"),
-            ),
-            Self::Pays => (
-                High,
-                both("Says it pays, orders or transfers", "Ödeme, sipariş ya da para aktarımı yaptığını söylüyor"),
-            ),
-            Self::Deletes => (High, both("Says it deletes something", "Bir şey sildiğini söylüyor")),
-            Self::Signs => (High, both("Says it signs something", "Bir şey imzaladığını söylüyor")),
-            Self::Accepts => (
-                Medium,
-                both(
-                    "Says it submits, accepts, installs or shares something",
-                    "Bir şeyi onayladığını, kurduğunu ya da paylaştığını söylüyor",
-                ),
-            ),
+            Self::Sends => (High, both("Sends or publishes something", "Bir şey gönderiyor ya da yayınlıyor")),
+            Self::Pays => (High, both("Pays, orders or transfers", "Ödeme, sipariş ya da aktarım yapıyor")),
+            Self::Deletes => (High, both("Deletes something", "Bir şey siliyor")),
+            Self::Signs => (High, both("Signs something", "Bir şey imzalıyor")),
+            Self::Accepts => {
+                (Medium, both("Submits, accepts, installs or shares", "Onaylıyor, kuruyor ya da paylaşıyor"))
+            }
         }
     }
 }
