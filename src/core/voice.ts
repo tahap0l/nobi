@@ -81,6 +81,37 @@ function bubble(at: number, hz: number, amp = 1, len = 0.11): Syllable {
   };
 }
 
+/** A contact that closes: the click before a machine says something. */
+function click(at: number, hz = 3100, amp = 0.55): Syllable {
+  return { at, len: 0.016, amp, breath: 1, hiss: [hz, hz * 0.8], rise: 0.002, fall: 0.012 };
+}
+
+/** One note of a machine: a held pitch with a second one a fifth above it, on and off like a switch. */
+function beep(at: number, hz: number, len: number, more: Partial<Syllable> = {}): Syllable {
+  return { at, len, hz: [hz], second: hz * 0.5, round: 1.5, growl: [88, 0.3], rise: 0.004, fall: 0.022, ...more };
+}
+
+/** A radio: the blip that opens and closes a line, and the static on it. */
+function blip(at: number, hz: number, amp = 0.5): Syllable {
+  return { at, len: 0.05, amp, hz: [hz], round: 5, rise: 0.004, fall: 0.012 };
+}
+function crackle(at: number, len: number, amp = 0.3): Syllable {
+  return { at, len, amp, breath: 1, hiss: [2300, 3000], growl: [43, 0.7], rise: 0.006, fall: Math.min(0.09, len * 0.7) };
+}
+/** Somebody hums behind glass: a small, friendly voice with its lips shut most of the time. */
+function hum(at: number, len: number, hz: readonly number[], mouth = "mo", more: Partial<Syllable> = {}): Syllable {
+  return { at, len, hz, round: 1.5, mouth: [mouth, 1.24], breath: 0.12, waver: [5, 0.12], rise: 0.02, fall: 0.05, ...more };
+}
+
+/** A drop on something hollow: struck, on one pitch, and gone. */
+function plink(at: number, hz: number, amp = 1, ring = 0.06): Syllable {
+  return { at, len: Math.min(0.5, ring * 4.6), amp, hz: [hz * 1.035, hz, hz], round: 3.1, breath: 0.05, hiss: [hz * 3, hz * 2], rise: 0.002, fall: ring * 1.6, ring };
+}
+/** Air that moves: nothing but breath, from one pitch to another. */
+function gust(at: number, len: number, from: number, to: number, amp = 0.4, more: Partial<Syllable> = {}): Syllable {
+  return { at, len, amp, breath: 1, hiss: [from, to], growl: [7, 0.35], rise: len * 0.4, fall: len * 0.5, ...more };
+}
+
 const VOICES: Record<MascotTheme, Voice> = {
   owl: {
     ask: [
@@ -437,6 +468,93 @@ const VOICES: Record<MascotTheme, Voice> = {
         fall: 0.02 },
       bubble(0.085, 620, 1, 0.08),
     ],
+  },
+  robot: {
+    level: 0.92,
+    ask: [click(0), beep(0.02, 523, 0.11, { amp: 0.8 }), beep(0.17, 784, 0.19, { hz: [784, 784, 790, 880], fall: 0.05 })],
+    done: [
+      click(0), beep(0.02, 523, 0.065, { amp: 0.75 }), beep(0.105, 659, 0.065, { amp: 0.8 }), beep(0.19, 784, 0.065, { amp: 0.85 }),
+      beep(0.275, 1047, 0.34, { round: 1.9, ring: 0.16, fall: 0.12 }),
+    ],
+    // Up, and up again: what falls sounds as if it were over.
+    alarm: [
+      ...again(3, 0.25, beep(0, 740, 0.11, { second: 44, round: 0.75, growl: [46, 0.75], fall: 0.012 })),
+      ...again(3, 0.25, beep(0.125, 988, 0.11, { second: 58, round: 0.75, growl: [46, 0.75], fall: 0.012 })),
+    ],
+    // The power goes: every note a step lower and slower than the one before.
+    sad: [
+      beep(0, 494, 0.13, { amp: 0.9 }), beep(0.16, 392, 0.15, { amp: 0.85 }),
+      beep(0.35, 311, 0.42, { hz: [311, 300, 262, 175], waver: [7, 0.4], growl: [31, 0.5], fall: 0.24 }),
+    ],
+    poke: [click(0, 2600, 0.8), beep(0.018, 660, 0.085, { hz: [620, 1320, 990], fall: 0.03 })],
+  },
+  ghost: {
+    // Somebody who hums on an empty bottle: more breath than voice, and never quite on one pitch.
+    level: 0.95,
+    ask: [
+      { at: 0, len: 0.2, hz: [700, 740, 690], amp: 0.7, round: 3.6, breath: 0.3, hiss: [1500, 1900], waver: [6.5, 0.9],
+        rise: 0.07, fall: 0.09 },
+      { at: 0.2, len: 0.44, hz: [690, 760, 930, 1120], round: 3.4, breath: 0.3, hiss: [1600, 2600], waver: [6.5, 1.1],
+        rise: 0.08, fall: 0.17 },
+    ],
+    done: [
+      { at: 0, len: 0.24, hz: [760, 1010, 960], amp: 0.8, round: 3.4, breath: 0.24, hiss: [1700, 2200], waver: [7, 0.7],
+        rise: 0.05, fall: 0.08 },
+      { at: 0.25, len: 0.5, hz: [980, 1430, 1390, 1180], round: 3.4, breath: 0.24, hiss: [2200, 1900], waver: [7, 1.2],
+        rise: 0.05, fall: 0.26 },
+    ],
+    alarm: [
+      { at: 0, len: 0.34, hz: [820, 1480, 1560, 1500], round: 2, breath: 0.5, hiss: [2400, 3600], waver: [11, 2.4],
+        rise: 0.03, fall: 0.07 },
+      { at: 0.38, len: 0.5, hz: [900, 1720, 1800, 1760], round: 2, breath: 0.6, hiss: [2600, 4200], waver: [11, 2.8],
+        rise: 0.03, fall: 0.16 },
+    ],
+    // A sigh, all the way down.
+    sad: [
+      { at: 0, len: 1.05, hz: [880, 850, 760, 640, 520, 430], round: 3.8, breath: 0.7, hiss: [2400, 700], waver: [4.6, 1.3],
+        rise: 0.2, fall: 0.5 },
+    ],
+    poke: [
+      { at: 0, len: 0.22, hz: [560, 1240, 1050, 1320], round: 3, breath: 0.4, hiss: [1800, 3000], waver: [9, 0.6],
+        rise: 0.02, fall: 0.1 },
+    ],
+  },
+  astronaut: {
+    ask: [
+      blip(0, 1500), crackle(0.05, 0.4, 0.2), hum(0.08, 0.13, [262, 294], "mm", { amp: 0.8 }), hum(0.23, 0.2, [294, 349, 440, 494], "moa"),
+      blip(0.46, 2000),
+    ],
+    done: [
+      blip(0, 1500), crackle(0.05, 0.5, 0.18), hum(0.08, 0.14, [330, 392, 370], "mom", { amp: 0.85 }),
+      hum(0.25, 0.3, [440, 587, 554, 494], "maom", { fall: 0.12 }), blip(0.58, 2000),
+    ],
+    alarm: [
+      ...again(3, 0.095, blip(0, 1900, 0.9)),
+      crackle(0.27, 0.62, 0.5),
+      hum(0.3, 0.16, [440, 659, 622], "maa", { round: 0.9, breath: 0.4 }), hum(0.49, 0.27, [494, 740, 831, 847], "maae", { round: 0.9, breath: 0.4, fall: 0.06 }),
+      ...again(2, 0.095, blip(0.8, 1900, 0.9)),
+    ],
+    sad: [
+      crackle(0, 0.9, 0.3), hum(0.06, 0.2, [349, 330], "mm", { amp: 0.8 }), hum(0.3, 0.46, [311, 294, 247, 196], "mooum", { fall: 0.22, waver: [4.6, 0.3] }),
+    ],
+    poke: [hum(0, 0.16, [294, 440, 415], "mam", { rise: 0.01, fall: 0.05 }), blip(0.17, 2000)],
+  },
+  cloud: {
+    level: 0.95,
+    ask: [plink(0, 784), plink(0.15, 1175), gust(0.14, 0.42, 500, 1700, 0.34)],
+    done: [plink(0, 784, 0.8), plink(0.09, 988, 0.85), plink(0.18, 1175, 0.9), plink(0.28, 1568, 1, 0.13), gust(0.1, 0.6, 900, 1500, 0.14)],
+    // Sparks, each higher than the one before, and the crack they were leading up to.
+    alarm: [
+      ...again(3, 0.14, { at: 0, len: 0.1, amp: 0.9, hz: [233, 277], round: 0.85, breath: 0.35, hiss: [2600, 3600], growl: [68, 0.6],
+        rise: 0.003, fall: 0.03 }, 1.25, 1.06),
+      { at: 0.43, len: 0.2, amp: 0.85, breath: 1, hiss: [3400, 1500], growl: [37, 0.4], rise: 0.004, fall: 0.14 },
+      { at: 0.52, len: 0.42, amp: 0.6, breath: 1, hiss: [1100, 520], growl: [19, 0.6], rise: 0.05, fall: 0.32 },
+    ],
+    // It drizzles, every drop a little lower.
+    sad: [
+      plink(0, 988, 0.9), plink(0.17, 831, 0.9), plink(0.36, 698, 0.9), plink(0.58, 523, 1, 0.09), gust(0, 0.95, 2600, 1900, 0.13),
+    ],
+    poke: [plink(0, 1319, 1, 0.045), gust(0.02, 0.12, 900, 2000, 0.25)],
   },
 };
 

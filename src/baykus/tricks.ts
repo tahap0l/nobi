@@ -35,6 +35,12 @@ export interface Moves {
   wag: number;
   /** Both hands brought together in front, 0–1. */
   hold: number;
+  /** The right hand brought up to its face, 0–1. */
+  touch: number;
+  /** Faded away, 0–1: the ghost's. */
+  gone: number;
+  /** All of it turned about its own middle (rad), as one does that has let go of the ground. */
+  spin: number;
 }
 
 /** A sudden thing: it swings on by itself, whatever the trick does next. */
@@ -482,6 +488,11 @@ const bone: Trick = {
     ctx.rotate(0.1 * Math.sin(sec * 6.5));
     ctx.scale(1.12, 1.12);
     s.fade(w * up, () => {
+      // An edge round it: the chest behind it is as pale as the bone.
+      s.path(BONE);
+      ctx.strokeStyle = "#8A5C34";
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
       s.fill(BONE, "#FFF6E2");
       s.model("bone", 0, 0, 18, "#6B4A22", 0.55, 0.5);
     });
@@ -685,6 +696,175 @@ const smoke: Trick = {
   },
 };
 
+/** Every so often a lens wants a wipe. It has a cloth for that. */
+const polish: Trick = {
+  dur: 4.8,
+  look(to, sec) {
+    const at = hump(sec, 0.5, 1, 3, 3.4);
+    to("squint", 0);
+    to("gazeX", 0.5 * hump(sec, 0.1, 0.4, 3, 3.3));
+    to("gazeY", 0.2 * hump(sec, 0.1, 0.4, 3, 3.3));
+    to("tilt", 0.13 * at);
+    to("tuft", 0.5 * hump(sec, 0.1, 0.4, 0.8, 1.2) + 0.8 * hump(sec, 3.4, 3.6, 4.2, 4.6));
+    // The gleam first, then the smile.
+    to("eye", 1 + 0.1 * hump(sec, 3.4, 3.55, 3.8, 4));
+    to("happy", hump(sec, 3.85, 4.05, 4.5, 4.8));
+  },
+  move(m, sec) {
+    const rub = hump(sec, 1, 1.15, 2.8, 3);
+    m.touch = hump(sec, 0.45, 1, 3, 3.4) * (1 + 0.035 * rub * Math.sin(sec * 11));
+    m.roll = 0.02 * rub * Math.sin(sec * 11 + 1);
+  },
+  beats: [[0.3, (k) => k.blink()], [3.45, (k) => k.squash(-2)]],
+  front(s, sec, w) {
+    const age = sec - 3.45;
+    if (age <= 0 || age > 0.7) return;
+    // The gleam: a star that opens on the glass and is gone.
+    const u = age / 0.7;
+    const { ctx } = s;
+    ctx.save();
+    ctx.translate(s.at(19, 2), -22 + s.py);
+    ctx.rotate(0.5 * u);
+    const size = 13 * Math.sin(Math.PI * Math.min(1, u * 1.15));
+    s.fade(w, () => {
+      ctx.beginPath();
+      ctx.moveTo(size, 0);
+      for (let i = 1; i <= 4; i++) ctx.quadraticCurveTo(0, 0, Math.cos((i / 4) * TAU) * size, Math.sin((i / 4) * TAU) * size);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fill();
+    });
+    ctx.restore();
+  },
+};
+
+/** It fades away until only its edge is left, and its eyes; then it is back, and rather pleased with itself. */
+const vanish: Trick = {
+  dur: 5.6,
+  look(to, sec) {
+    const sly = hump(sec, 0.1, 0.4, 0.9, 1.2);
+    const away = hump(sec, 1.1, 1.7, 3.3, 3.5);
+    const back = hump(sec, 3.42, 3.52, 4.1, 4.4);
+    // Is anybody looking? Then a little wander while nobody can see it.
+    to("gazeX", 0.85 * sly * Math.sin(sec * 6.6) + 0.9 * away * Math.sin((sec - 1.7) * 3.4));
+    to("open", lerp(lerp(1, 0.74, sly), 1, back));
+    to("tuft", 0.9 * back - 0.35 * away);
+    to("eye", 1 + 0.16 * back);
+    to("wingL", 1.05 * back);
+    to("wingR", 1.05 * back);
+    to("happy", hump(sec, 4.15, 4.4, 5.1, 5.6));
+    to("blush", hump(sec, 4.15, 4.4, 5.1, 5.6));
+  },
+  move(m, sec) {
+    m.gone = hump(sec, 0.7, 1.6, 3.35, 3.5);
+    m.x = 7 * hump(sec, 1.6, 2.2, 2.6, 3.2) * Math.sin((sec - 1.6) * 1.9);
+    m.mouth = 0.8 * hump(sec, 3.42, 3.52, 3.9, 4.15);
+    m.lift = 5 * hump(sec, 3.4, 3.55, 4, 4.4);
+    m.roll = 0.05 * hump(sec, 4.2, 4.4, 5, 5.4) * Math.sin(sec * 13);
+  },
+  beats: [[2.4, (k) => k.blink()], [3.42, (k) => (k.squash(-4), k.ruffle(9))]],
+};
+
+const DOWN_AGAIN = 5.5;
+/** With so little weight one can let go of the ground for a moment, turn right over, and come down where one was. */
+const adrift: Trick = {
+  dur: 6.6,
+  look(to, sec) {
+    const up = hump(sec, 0.6, 1.4, 4.6, DOWN_AGAIN);
+    to("gazeY", 0.8 * hump(sec, 0.1, 0.4, 1, 1.4) - 0.7 * hump(sec, 4.5, 4.9, 5.4, 5.8));
+    to("eye", 1 + 0.1 * up);
+    to("wingL", (0.72 + 0.16 * Math.sin(sec * 1.9)) * up);
+    to("wingR", (0.72 + 0.16 * Math.sin(sec * 1.9 + 2)) * up);
+    to("tuft", 0.6 * up);
+    to("happy", hump(sec, 1.9, 2.3, 3.6, 4.1) + hump(sec, DOWN_AGAIN + 0.2, DOWN_AGAIN + 0.45, 6.2, 6.6));
+  },
+  move(m, sec) {
+    const way = (a: number, b: number) => {
+      const x = seg(sec, a, b);
+      return x * x * (3 - 2 * x);
+    };
+    m.tall = -0.05 * hump(sec, 0.25, 0.5, 0.6, 0.8);
+    m.lift = 25 * way(0.6, 2.1) * (1 - way(3.9, DOWN_AGAIN)) + 1.2 * hump(sec, 1.4, 2, 4, 4.6) * Math.sin(sec * 2.3);
+    m.spin = TAU * way(1.1, 4.5);
+    m.x = 3 * hump(sec, 1, 2, 4, 5) * Math.sin(sec * 1.2);
+  },
+  beats: [[0.62, (k) => k.squash(-2)], [DOWN_AGAIN, (k) => k.squash(5)], [DOWN_AGAIN + 0.12, (k) => k.blink()]],
+  front(s, sec, w) {
+    // A few stars of the dust that is everywhere up there, and what little it stirs up on landing.
+    s.fade(w * hump(sec, 1, 1.6, 4, 4.8), () => {
+      for (const [x, y, r, off] of [[-52, -58, 1.5, 0], [50, -40, 1.1, 1.4], [-46, 6, 1, 2.6], [55, -68, 1.3, 3.7], [48, 14, 0.9, 5]] as const) {
+        s.fade(0.45 + 0.55 * Math.abs(Math.sin(sec * 1.7 + off)), () => s.dot(x, y + 1.5 * Math.sin(sec + off), r, r, "#C9D6FF"));
+      }
+    });
+    puffs(s, 0, 49, sec - DOWN_AGAIN, 1.1, "#B9C2D8", -Math.PI / 2, 2.9);
+  },
+};
+
+const DRIP = 1.75;
+/** One drop gets away from it. It looks at that, looks elsewhere, and goes pink. */
+const drip: Trick = {
+  dur: 6,
+  look(to, sec) {
+    const held = hump(sec, 0.3, 0.8, 1.2, 1.35);
+    const seen = hump(sec, DRIP - 0.1, DRIP + 0.1, 2.9, 3.1);
+    const elsewhere = hump(sec, 3.05, 3.25, 4.2, 4.5);
+    const shy = hump(sec, 3.1, 3.8, 5.3, 5.8);
+    // Something is on its way, and it knows.
+    to("open", lerp(1, 0.4, held) * lerp(1, 0.82, elsewhere));
+    to("slant", -0.35 * held - 0.4 * shy);
+    to("eye", 1 + 0.16 * hump(sec, DRIP - 0.05, DRIP + 0.05, 2.1, 2.4));
+    to("pupil", lerp(1, 0.78, seen));
+    to("gazeX", -0.85 * seen + 0.95 * elsewhere * (1 - 0.5 * hump(sec, 3.6, 3.7, 3.8, 3.9)));
+    to("gazeY", -0.9 * seen + 0.5 * elsewhere);
+    to("tilt", -0.1 * seen + 0.1 * elsewhere);
+    to("blush", shy);
+    to("wingL", 0.34 * hump(sec, 4.2, 4.5, 5.3, 5.8));
+    to("wingR", 0.34 * hump(sec, 4.2, 4.5, 5.3, 5.8));
+    to("happy", hump(sec, 4.5, 4.75, 5.4, 5.8));
+  },
+  move(m, sec) {
+    m.x = 0.8 * hump(sec, 0.7, 0.9, 1.2, 1.3) * Math.sin(sec * 28);
+    m.tall = 0.04 * hump(sec, 0.3, 1, 1.25, 1.4) - 0.03 * hump(sec, 1.3, 1.4, 1.5, 1.7);
+    m.mouth = 0.3 * hump(sec, DRIP, DRIP + 0.08, 2.2, 2.5);
+  },
+  beats: [[1.36, (k) => k.squash(3)], [2.55, (k) => k.blink()], [3.68, (k) => k.blink()]],
+  front(s, sec, w) {
+    const { ctx } = s;
+    const [x, from, floor] = [-41, 30, 48.6];
+    const grown = clamp((sec - 0.9) / 0.45, 0, 1);
+    const fall = clamp((sec - 1.36) / (DRIP - 1.36), 0, 1);
+    s.fade(w, () => {
+      if (sec > 0.9 && sec < DRIP) {
+        const r = 3.1 * (0.3 + 0.7 * grown);
+        const y = lerp(from + 1.5 * grown, floor - r, fall * fall);
+        ctx.beginPath();
+        ctx.moveTo(x, y - r * 2);
+        ctx.bezierCurveTo(x + r * 0.3, y - r, x + r, y - r * 0.4, x + r, y + r * 0.1);
+        ctx.arc(x, y + r * 0.1, r, 0, Math.PI);
+        ctx.bezierCurveTo(x - r, y - r * 0.4, x - r * 0.3, y - r, x, y - r * 2);
+        ctx.fillStyle = "#4F9BEA";
+        ctx.fill();
+        s.dot(x - r * 0.32, y - r * 0.1, r * 0.26, r * 0.4, "#FFFFFFcc", 0.4);
+      }
+      const after = sec - DRIP;
+      if (after <= 0) return;
+      // The puddle is small, but it is there.
+      s.fade(1 - seg(sec, 5, 5.8), () => {
+        const wide = 9.5 * (1 - (1 - clamp(after / 0.5, 0, 1)) ** 3);
+        s.dot(x, 49.8, wide, 1.7, "#4F9BEA");
+        s.dot(x - 2, 49.4, wide * 0.42, 0.6, "#D6EAFFcc");
+      });
+      if (after < 0.45) {
+        s.fade(1 - after / 0.45, () => {
+          for (const [k, up] of [[-1, 1], [-0.4, 1.5], [0.4, 1.5], [1, 1]] as const) {
+            const u = after / 0.45;
+            s.dot(x + k * 11 * u, 48 - 13 * up * u * (1 - u) * 1.6, 1.1, 1.1, "#4F9BEA");
+          }
+        });
+      }
+    });
+  },
+};
+
 const LICK = 1.75;
 /** A fly's opinion of chameleons is short. */
 const tongue: Trick = {
@@ -757,4 +937,8 @@ export const OWN: Record<MascotTheme, Trick> = {
   penguin: fish,
   dragon: smoke,
   chameleon: tongue,
+  robot: polish,
+  ghost: vanish,
+  astronaut: adrift,
+  cloud: drip,
 };

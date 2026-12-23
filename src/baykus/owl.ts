@@ -16,7 +16,7 @@
 
 import { Ease, Spring, clamp, lerp, seg } from "../core/anim";
 import type { MascotTheme } from "../core/mascot-theme";
-import { CAST, type Character, type Palette } from "./cast";
+import { CAST, type Character, type Gait, type Palette, type SignPlaces } from "./cast";
 import { signColors } from "./ground";
 import { book, glasses, globe, headphones, helpers, laptop, magnifier, type Activity } from "./props";
 import { Stage, type Glow } from "./stage";
@@ -133,8 +133,18 @@ const NECK_Y = 8; // head pivot
 const DIZZY_EP = 2.4; // one swivel + wobble after three quick pokes
 const BLINK_DUR = 0.3;
 const POKE_DUR = 0.45;
-/** Two steps, seconds: small legs take many. */
-const STRIDE = 0.56;
+/** Small legs take many steps: two in this many seconds, with a small bob. */
+const STEPS: Gait = { stride: 0.44, hold: 0.42, up: 6, bob: 2.6 };
+/**
+ * How fast the ground goes by on a stroll, owl units a second: what `stroll.rs`
+ * moves the window by (WALK of its width, 124 to a body of 96, and a little more
+ * between its soft ends). A foot that holds the ground goes back as fast.
+ */
+const GOING = 91;
+/** How far the body leans over the foot it stands on (rad). */
+const SWAY = 0.075;
+/** What it turns about in the air. */
+const MIDDLE = 3;
 const WAVE_DUR = 1.1;
 const APPROVE_DUR = 1.8;
 const DENY_DUR = 1.7;
@@ -151,6 +161,40 @@ const TRICK_SIZE = 44;
 const CROUCH = 0.07;
 /** Between two bounces the feet stay down this long, so the landing squash happens on the ground. */
 const GROUND_HOLD = 0.075;
+/** Where the signs stand beside a head like the owl's; `Character.signs` has other places for other heads. */
+const SIGN_AT: SignPlaces = {
+  bang: [45, -44], question: [-42, -44], z: [30, -42], dots: [36, -48], drop: [41, -30], voice: [37, -22], badge: -55,
+};
+/** So far to the side a sleeper's z's may drift: a window ends there. */
+const Z_FAR = 58;
+/** The edge round a sign, in owl units. */
+const SIGN_EDGE = 1.7;
+
+/** The edge of a sign: a faint sign has none, or it would be a smudge of its own on a ground that is not its colour. */
+function signEdge(ctx: CanvasRenderingContext2D, width: number): void {
+  const a = ctx.globalAlpha;
+  ctx.globalAlpha = a * a * a;
+  ctx.lineWidth = width;
+  ctx.strokeStyle = signColors().edge;
+  ctx.stroke();
+  ctx.globalAlpha = a;
+}
+
+/** The line on the canvas as a sign: a thin edge of the ground's own colour, then the line in its own. */
+function lineSign(ctx: CanvasRenderingContext2D, color: string, width: number, edge: number): void {
+  signEdge(ctx, width + 2 * edge);
+  ctx.lineWidth = width;
+  ctx.strokeStyle = color;
+  ctx.stroke();
+}
+
+/** The shape on the canvas as a sign, with the same edge. */
+function solidSign(ctx: CanvasRenderingContext2D, color: string, edge: number): void {
+  signEdge(ctx, 2 * edge);
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+
 /** Attack/release envelope over a one-shot of length `dur`. */
 function envelope(t: number, dur: number, attack: number, release: number): number {
   return Ease.inOut(seg(t, 0, attack)) * (1 - Ease.inOut(seg(t, dur - release, dur)));
@@ -216,6 +260,8 @@ const P = {
 } as const;
 type Param = keyof typeof P;
 const NP = 18;
+/** What takes its time on somebody of little weight (`Character.light`). */
+const DRIFTS: ReadonlySet<number> = new Set([P.tuft, P.tilt, P.nod, P.wingL, P.wingR]);
 const PARAMS = Object.keys(P) as Param[];
 
 const REST: Record<Param, number> = {
@@ -412,6 +458,7 @@ export class OwlEngine {
   private accentDark = "";
   private who: Character = CAST.owl;
   private theme: MascotTheme = "owl";
+  private signs: SignPlaces = { ...SIGN_AT, ...CAST.owl.signs };
   private readonly stage = new Stage();
 
   private mood: OwlMood = "idle";
@@ -510,7 +557,7 @@ export class OwlEngine {
   /** Idle seconds until the next one, and whether the last one was its own. */
   private nextTrick = 14;
   private lastOwn = false;
-  private readonly moves: Moves = { mouth: 0, roll: 0, turn: 0, lift: 0, x: 0, lean: 0, tall: 0, flight: 0, wag: 0, hold: 0 };
+  private readonly moves: Moves = { mouth: 0, roll: 0, turn: 0, lift: 0, x: 0, lean: 0, tall: 0, flight: 0, wag: 0, hold: 0, touch: 0, gone: 0, spin: 0 };
   private readonly aim = (part: Param, value: number) => {
     const k = P[part];
     this.target[k] = lerp(this.target[k], value, this.trickW);
@@ -586,6 +633,7 @@ export class OwlEngine {
     const who = Object.prototype.hasOwnProperty.call(CAST, theme) ? CAST[theme] : CAST.owl;
     if (who === this.who) return;
     this.who = who;
+    this.signs = { ...SIGN_AT, ...who.signs };
     this.theme = who === CAST[theme] ? theme : "owl";
     this.trick = null;
     this.cacheCtx = null; // gradients are per palette
@@ -818,8 +866,10 @@ export class OwlEngine {
     if (this.brisk) return small ? HALF_RATE_MS : 0;
     const v = (spring: Spring, reach: number) => Math.abs(spring.velocity) * reach;
     const of = (part: Param, reach: number) => v(this.springs[P[part]], reach);
+    const { flows = 0 } = this.who;
+    const own = (typeof flows === "number" ? flows : flows(this.stage)) * this.live;
     let fast = Math.max(
-      DRIFT.breath, (this.who.flows ?? 0) * this.live, v(this.yaw, 38), v(this.pitch, 4), v(this.pupilX, 4), v(this.pupilY, 4),
+      DRIFT.breath, own, v(this.yaw, 38), v(this.pitch, 4), v(this.pupilX, 4), v(this.pupilY, 4),
       v(this.squash, 9), v(this.ruffle, 5), v(this.jolt, 6), v(this.lag, 6), v(this.flick, 14), v(this.tailFlick, 40),
       v(this.propW, 30), v(this.musicW, 30), of("open", 24), of("happy", 20), of("eye", 14), of("pupil", 8), of("tuft", 14),
       of("puff", 6), of("tilt", 45), of("nod", 1), of("wingL", 55), of("wingR", 55),
@@ -832,7 +882,7 @@ export class OwlEngine {
       const { prop } = this;
       // The page and the globe of the pill's are too small to see them turn.
       const hands = prop === "write" || prop === "run" || prop === "agents" || (!small && (prop === "read" || prop === "web"));
-      fast = Math.max(small ? DRIFT.eyes : fast, hands ? DRIFT.hands : DRIFT.eyes);
+      fast = Math.max(small ? own : fast, hands ? DRIFT.hands : DRIFT.eyes);
     }
     if (this.blinkT >= 0) return HALF_RATE_MS;
     return clamp(Math.min((UNSEEN[small] * 1e5) / (fast * w), 1e3 * this.before), HALF_RATE_MS, LONG_PAUSE_MS[small]);
@@ -946,10 +996,12 @@ export class OwlEngine {
     }
     tg[P.tilt] += this.idleTilt;
 
+    // With little weight the limbs and the head come after slowly; the eyes don't.
+    const slow = dt / (this.who.light ?? 1);
     for (let i = 0; i < NP; i++) {
       const s = this.springs[i];
       s.target = tg[i];
-      s.step(dt);
+      s.step(DRIFTS.has(i) ? slow : dt);
     }
 
     // Gaze: the head follows the cursor slowly, the pupils quickly.
@@ -965,26 +1017,27 @@ export class OwlEngine {
     this.pitch.target = ly;
     this.pupilX.target = clamp(lx + this.springs[P.gazeX].value + Math.sin(t * 2.6) * 0.8 * wk, -1, 1);
     this.pupilY.target = clamp(ly + this.springs[P.gazeY].value, -1, 1);
-    this.yaw.step(dt);
+    this.yaw.step(lerp(dt, slow, 0.5));
     this.pitch.step(dt);
     this.pupilX.step(dt);
     this.pupilY.step(dt);
-    this.squash.step(dt);
+    this.squash.step(slow);
     this.ruffle.step(dt);
-    this.jolt.step(dt);
+    this.jolt.step(slow);
     // Ears, tails, manes and tentacles trail the body: they hang back while it
     // rises or lands and float up while it drops, then overshoot and settle.
     this.lag.target = still ? 0 : clamp(this.liftV * 0.0045 + this.squash.value * 0.55, -0.6, 0.6);
-    this.lag.step(dt);
+    this.lag.step(slow);
     this.flick.step(dt);
     this.tailFlick.step(dt);
     this.waveAmp.target = this.waveT >= 0 && this.waveT < WAVE_DUR - 0.28 ? 1 : 0;
     this.waveAmp.step(dt);
-    if (this.waveAmp.value > 0.001) this.wavePh += dt * 17;
+    if (this.waveAmp.value > 0.001) this.wavePh += slow * 17;
     this.walkW.target = still ? 0 : clamp(this.walk, -1, 1);
     this.walkW.step(dt);
-    // It sets off with the same foot every time.
-    this.walkPh = Math.abs(this.walkW.value) > 0.004 ? this.walkPh + (dt * TAU) / STRIDE : 0;
+    // It sets off with the foot on the side it goes to.
+    if (Math.abs(this.walkW.value) > 0.004) this.walkPh = (this.walkPh + (dt * TAU) / (this.who.gait ?? STEPS).stride) % TAU;
+    else this.walkPh = this.walk > 0 ? Math.PI : 0;
   }
 
   /** How it stands and where it looks with a prop in its hands, by weight `w`. */
@@ -1033,6 +1086,9 @@ export class OwlEngine {
   /** Starts `count` hops of `height` units, each `dur` seconds in the air. */
   private startHop(height: number, dur: number, count: number, crouch: boolean): void {
     if (this.fStill) return;
+    const light = this.who.light ?? 1;
+    height *= Math.sqrt(light);
+    dur *= light;
     this.hopH = height;
     this.hopG = (8 * height) / (dur * dur);
     this.hopsLeft = count - 1;
@@ -1089,7 +1145,7 @@ export class OwlEngine {
       this.lift = 0;
       this.liftV = 0;
       // Contact: the squash starts as the feet touch, and the next bounce waits for it.
-      this.squash.velocity += 0.9 * this.hopH;
+      this.squash.velocity += (0.9 * this.hopH) / (this.who.light ?? 1);
       if (this.hopsLeft > 0) {
         this.hopsLeft--;
         this.groundT = GROUND_HOLD;
@@ -1196,7 +1252,7 @@ export class OwlEngine {
     this.trickT += dt;
     this.trickW = clamp(this.trickW + (this.trickDropped ? -dt / TRICK_DROP : dt / 0.15), 0, 1);
     const m = this.moves;
-    m.mouth = m.roll = m.turn = m.lift = m.x = m.lean = m.tall = m.flight = m.wag = m.hold = 0;
+    m.mouth = m.roll = m.turn = m.lift = m.x = m.lean = m.tall = m.flight = m.wag = m.hold = m.touch = m.gone = m.spin = 0;
     if (this.trickT >= trick.dur || (this.trickDropped && this.trickW === 0)) {
       this.trick = null;
       this.trickW = 0;
@@ -1305,10 +1361,13 @@ export class OwlEngine {
     let shakeX = still ? 0 : Math.sin(t * 3.1) * 1.4 * dz;
     const dW = W[M_DANGER];
     let quiver = 0;
+    g.shock = 0;
     if (dW > 0.01 && !still) {
       const c = (t - this.dangerT) % 1.5;
       if (c < 0.36) {
         const a = Math.sin((c / 0.36) * Math.PI) * dW;
+        g.shock = a;
+        g.shocks = Math.floor((t - this.dangerT) / 1.5);
         shakeX += Math.sin(t * 64) * 1.8 * a;
         quiver = Math.sin(t * 51) * 0.1 * a;
       }
@@ -1318,12 +1377,26 @@ export class OwlEngine {
     const own = this.moves;
     const ow = this.trickW;
     shakeX += own.x * ow;
-    // A waddle: off one foot and onto the other, the body over the one it stands on.
-    const pace = this.walkW.value;
-    const stepping = Math.min(1, Math.abs(pace));
-    const foot = Math.sin(this.walkPh);
-    const lift = this.lift + own.lift * ow + 4.6 * stepping * Math.abs(foot);
-    const lean = own.lean * ow + stepping * 0.085 * foot + 0.05 * pace;
+    // A waddle: from one foot onto the other, the body over the one it stands on.
+    // The feet hold the ground meanwhile and take their steps (`Stage.foot`).
+    // One that floats has none to take: it leans into its way.
+    const pace = clamp(this.walkW.value, -1, 1);
+    const gait = who.gait ?? STEPS;
+    const over = who.glides ? 0 : Math.abs(pace) * Math.sin(this.walkPh);
+    g.pace = pace;
+    g.stride = this.walkPh / TAU;
+    g.hold = gait.hold;
+    g.footUp = gait.up;
+    g.leaps = gait.leaps ?? false;
+    g.reach = GOING * gait.stride * gait.hold;
+    g.bob = gait.bob * Math.abs(over);
+    if (gait.leaps) {
+      // In the air between two steps: the way up and down of something thrown.
+      const off = Math.abs(((g.stride * 2 + 0.5) % 1) - 0.5) / (0.5 - gait.hold);
+      g.bob = gait.bob * Math.abs(pace) * Math.max(0, 1 - off * off);
+    }
+    g.sway = SWAY * over + (who.glides ? 0.15 : 0.045) * pace;
+    const lean = own.lean * ow + g.sway;
     const sx = (1 + 0.075 * sq) * (1 + 0.05 * puff + 0.022 * pulse) * (1 - 0.6 * own.tall * ow);
     const sy = (1 - 0.09 * sq) * (1 + 0.013 * breath) * (1 + 0.03 * puff + 0.022 * pulse) * (1 + own.tall * ow);
 
@@ -1359,6 +1432,13 @@ export class OwlEngine {
     g.danger = dW;
     g.approval = W[M_APPROVAL];
     g.asleep = W[M_SLEEP];
+    g.working = W[M_WORK];
+    g.thinking = W[M_THINK];
+    g.question = W[M_QUESTION];
+    g.error = W[M_ERROR];
+    g.finished = W[M_FINISHED];
+    g.listening = W[M_LISTEN];
+    g.alone = false;
     g.dizzy = dz;
     g.love = Math.max(
       this.emote === "love" ? envelope(this.emoteT, EMOTES.love.dur, 0.2, 0.25) : 0,
@@ -1369,19 +1449,30 @@ export class OwlEngine {
     const pleased = g.happy + 0.8 * clamp(sp[P.blush].value, 0, 1);
     g.wag =
       (still ? 0 : Math.sin(t * 10) * 0.22 * Math.min(1, pleased) + Math.sin(t * 1.4) * 0.05 * live) +
-      lag * 0.45 + this.tailFlick.value + own.wag * ow;
+      lag * 0.45 + this.tailFlick.value + own.wag * ow - 0.1 * over;
     this.light(g.glow);
     g.tint = who.changes ? who.changes * g.tint : 0;
     g.gazeX = this.pupilX.value;
     g.gazeY = this.pupilY.value;
+    g.pupil = clamp(sp[P.pupil].value, 0.4, 1.5);
+    g.amber = clamp(sp[P.amber].value, 0, 1);
+    g.red = clamp(sp[P.red].value, 0, 1);
+    g.touch = own.touch * ow;
+    g.gone = own.gone * ow;
 
     // Head: it bobs on the neck a beat behind the body.
     const workBob = still ? 0 : -Math.abs(Math.sin(t * 3.6)) * 1.2 * W[M_WORK];
     const beat = still ? 0 : clamp(this.musicW.value, 0, 1) * Math.abs(Math.sin(t * 5.2)) * 1.8;
     const headDy = sp[P.nod].value - 0.75 * breath - head.beak * 2.2 + workBob + head.nod + lag * 1.1 + beat;
     const roll =
-      head.roll + sp[P.tilt].value + this.jolt.value * 0.12 + this.yaw.value * 0.12 + own.roll * ow +
+      // On a stroll the head stays level over the waddle.
+      head.roll + sp[P.tilt].value + this.jolt.value * 0.12 + this.yaw.value * 0.12 + own.roll * ow - 0.7 * SWAY * over +
       (still ? 0 : Math.sin(t * 5.2) * 0.13 * dz + Math.sin(t * 2) * 0.04 * W[M_FINISHED]);
+    const lift = this.lift + own.lift * ow + g.bob + (who.floats?.(g) ?? 0);
+    g.headDy = headDy;
+    g.roll = roll;
+    g.lift = lift;
+    g.aside = shakeX;
     return { headDy, roll, shakeX, sx, sy, puff, lag, lift, lean };
   }
 
@@ -1415,20 +1506,28 @@ export class OwlEngine {
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
 
+    who.under?.(g, C);
     if (d1 > 0.01) trick?.back?.(g, trickT, trickW);
     ctx.save();
     ctx.translate(shakeX, -lift);
+    if (moves.spin !== 0) {
+      ctx.translate(0, MIDDLE);
+      ctx.rotate(this.trickDropped ? wrapAngle(moves.spin) * trickW : moves.spin);
+      ctx.translate(0, -MIDDLE);
+    }
     ctx.translate(0, GROUND);
     if (lean !== 0) ctx.rotate(lean);
     ctx.scale(sx, sy);
     ctx.translate(0, -GROUND);
 
     who.tail?.(g, C);
-    who.body.path(ctx, 0.09 * puff * (who.fluff ?? 1), 1, true);
-    ctx.fillStyle = g.down2("body", who.body.top, GROUND, C.bodyTop, C.bodyBottom);
-    ctx.fill();
-    g.wash();
-    g.solid("body", 0, 20, 34, C.shadow, 0.8, 0.4);
+    if (who.body) {
+      who.body.path(ctx, 0.09 * puff * (who.fluff ?? 1), 1, true);
+      ctx.fillStyle = g.down2("body", who.body.top, GROUND, C.bodyTop, C.bodyBottom);
+      ctx.fill();
+      g.wash();
+      g.solid("body", 0, 20, 34, C.shadow, 0.8, 0.4);
+    }
     who.torso(g, C);
 
     // Wings fold behind the head; arms would vanish behind a mane or a ruff, so they go in front.
@@ -1438,17 +1537,19 @@ export class OwlEngine {
     // Both hands come together on what they hold, and take turns on the keys.
     const hold = (typing ? 0.5 * pw : prop === "read" || prop === "web" ? 0.4 * pw : 0) + moves.hold * trickW;
     const tap = typing && !still ? 0.1 * pw : 0;
+    // The arms swing against the feet.
+    const swing = 0.17 * Math.abs(g.pace) * Math.sin(this.walkPh);
     const limbs = () => {
       if (prop === "read") book(g, pw);
       else if (prop === "web") globe(g, pw);
-      this.drawLimb(g, -1, wingL, -hold + tap * Math.sin(t * 21));
-      this.drawLimb(g, 1, wingR, waveWiggle + wiggleR - hold + tap * Math.sin(t * 21 + 2.4));
+      this.drawLimb(g, -1, wingL, swing - hold + tap * Math.sin(t * 21));
+      this.drawLimb(g, 1, wingR, waveWiggle + wiggleR - swing - hold - 3.16 * g.touch + tap * Math.sin(t * 21 + 2.4));
       if (typing) laptop(g, pw, prop === "run");
     };
     if (!who.limbsInFront) limbs();
 
     // The head's shadow on the chest, and on what is folded beside it.
-    if (d1 > 0.01) {
+    if (d1 > 0.01 && who.body) {
       who.body.path(ctx, 0.09 * puff * (who.fluff ?? 1), 1, true);
       g.shadow("neck", 0, who.head.bottom - 3 + headDy * 0.6, who.head.a * 0.94, 13, who.neck ?? 0.5, C.shadow);
     }
@@ -1458,12 +1559,16 @@ export class OwlEngine {
     ctx.translate(0, -NECK_Y);
     this.drawHead(g);
     ctx.restore();
+    const neckwear = () => {
+      if (who.neckwear) who.neckwear(g, C, this._accent, who.head.bottom + 1.6 + headDy * 0.6);
+      else if (this._accent !== null) this.drawCollar(ctx, d1, 1 / s, headDy);
+    };
+    if (who.belted) neckwear();
     if (who.limbsInFront) limbs();
     if (prop === "agents") helpers(g, pw);
-
-    if (who.neckwear) who.neckwear(g, C, this._accent, who.head.bottom + 1.6 + headDy * 0.6);
-    else if (this._accent !== null) this.drawCollar(ctx, d1, 1 / s, headDy);
+    if (!who.belted) neckwear();
     ctx.restore();
+    who.over?.(g, C);
     if (d1 > 0.01) trick?.front?.(g, trickT, trickW);
 
     this.drawParticles(ctx, s, h / s, d1);
@@ -1485,6 +1590,7 @@ export class OwlEngine {
     g.d1 = smooth(size, 15, 24);
     g.d2 = smooth(size, 40, 56);
     g.small = this.fSmall = clamp((34 - size) / 14, 0, 1);
+    g.alone = true;
     ctx.save();
     ctx.translate(cx, cy);
     ctx.scale(s, s);
@@ -1518,11 +1624,17 @@ export class OwlEngine {
     const sp = this.springs;
     who.behind?.(g, C, who.head);
 
-    who.head.path(ctx, 0.045 * g.puff * (who.fluff ?? 1), who.crown?.(g) ?? 1);
-    ctx.fillStyle = g.down2("head", who.head.top, who.head.bottom, C.headTop, C.headBottom);
-    ctx.fill();
-    g.wash();
-    g.solid("head", 0, (who.head.top + who.head.bottom) / 2, 37, C.shadow, 0.85, 1);
+    const outline = () => who.head.path(ctx, 0.045 * g.puff * (who.fluff ?? 1), who.crown?.(g) ?? 1);
+    outline();
+    if (who.skin) {
+      who.skin(g, C);
+      outline();
+    } else {
+      ctx.fillStyle = g.down2("head", who.head.top, who.head.bottom, C.headTop, C.headBottom);
+      ctx.fill();
+      g.wash();
+      g.solid("head", 0, (who.head.top + who.head.bottom) / 2, 37, C.shadow, 0.85, 1);
+    }
 
     ctx.save();
     ctx.clip();
@@ -1556,7 +1668,9 @@ export class OwlEngine {
       who.brow?.(g, C, side, r);
       ctx.restore();
     }
-    if (g.c0 < -0.25 && d1 > 0.01) {
+    if (g.c0 < -0.25 && d1 > 0.01 && who.nape) {
+      g.fade(d1, () => who.nape?.(g, C, -g.a * Math.sin(g.yaw), -g.c0));
+    } else if (g.c0 < -0.25 && d1 > 0.01) {
       // The back of the head: two small creases of fur or feathers.
       const xb = -g.a * Math.sin(g.yaw);
       const k = -g.c0;
@@ -1583,12 +1697,12 @@ export class OwlEngine {
     }
     if (g.c0 > 0.2) who.front?.(g, C, who.head);
 
-    // What it wears for the job. Turrets are wider than the eyes in them.
+    // What it wears for the job.
     const mw = this.musicW.value;
-    if (mw > 0.02) headphones(g, mw, who.head.a, who.head.top, eye.y + 4);
+    if (mw > 0.02) headphones(g, mw, who.head.a, who.head.top, eye.y + 4, who.corner);
     if (g.c0 < 0.3) return;
-    const wide = who.eyeball ? r * 1.62 : r;
-    if (this.prop === "read") glasses(g, this.propW.value, eye.x, ey, wide);
+    const wide = r * (eye.socket ?? 1);
+    if (this.prop === "read") glasses(g, this.propW.value, eye.x, ey, wide, who.frames);
     else if (this.prop === "search") {
       magnifier(g, this.propW.value, eye.x, ey, wide, () => {
         if (who.eyeball) who.eyeball(g, C, 1, r, g.open);
@@ -1669,8 +1783,15 @@ export class OwlEngine {
           ctx.fill();
           if (g.d2 > 0.01) {
             ctx.globalAlpha = 0.85 * g.d2;
+            const [gx, gy] = [ox * 0.4 + r * 0.24, oy * 0.4 + r * 0.28];
             ctx.beginPath();
-            ctx.arc(ox * 0.4 + r * 0.24, oy * 0.4 + r * 0.28, r * 0.11, 0, TAU);
+            if (this.who.eye.star) {
+              const far = r * 0.3;
+              ctx.moveTo(gx, gy - far);
+              for (const [x, y] of [[1, 0], [0, 1], [-1, 0], [0, -1]] as const) ctx.quadraticCurveTo(gx, gy, gx + x * far, gy + y * far);
+            } else {
+              ctx.arc(gx, gy, r * 0.11, 0, TAU);
+            }
             ctx.fill();
           }
           ctx.globalAlpha = 1;
@@ -1697,8 +1818,8 @@ export class OwlEngine {
         ctx.globalAlpha = 1;
       }
 
-      // Upper lid: it comes down from the top, optionally slanted.
-      const y0 = -r + (1 - o) * 2 * r;
+      // Upper lid: it comes down from the top, optionally slanted; shut, it covers the rim too.
+      const y0 = -r + (1 - o) * 2 * r + (o < 0.14 ? (1 - o / 0.14) * (R - r) : 0);
       const ds = slant * r * 0.55;
       const xin = -side * R;
       const xout = side * R;
@@ -1717,7 +1838,7 @@ export class OwlEngine {
         ctx.lineTo(xin, yin);
         ctx.quadraticCurveTo(0, cy, xout, yout);
         ctx.closePath();
-        ctx.fillStyle = C.lid;
+        ctx.fillStyle = this.who.lid?.(g) ?? C.lid;
         ctx.fill();
         if (o > 0.03) {
           ctx.beginPath();
@@ -1835,6 +1956,7 @@ export class OwlEngine {
 
   private drawParticles(ctx: CanvasRenderingContext2D, s: number, hUnits: number, d1: number): void {
     const FX = signColors();
+    const at = this.signs;
     const W = this.moodW;
     const t = this.t;
     const still = this.fStill;
@@ -1842,40 +1964,41 @@ export class OwlEngine {
     const k = clamp(0.36 / s, 1, 1.9);
     const top = -hUnits / 2; // canvas top edge in owl units
     const lw = Math.max(1.6 * k, 0.9 / s);
+    const edge = SIGN_EDGE * k;
+    // Bigger there, they also stand further out.
+    const out = (k - 1) * 4;
 
     // Sleeping: z's drifting up and to the right (three still ones with reduced motion).
     const zw = W[M_SLEEP];
     if (zw > 0.02) {
-      ctx.strokeStyle = FX.z;
-      ctx.lineWidth = lw;
-      const rise = Math.min(30, -34 - top - 4);
+      const rise = Math.min(30, at.z[1] - top - 4);
+      const drift = Math.min(15, Z_FAR - at.z[0]);
       for (let i = 0; i < 3; i++) {
         const q = still ? 0.2 + 0.3 * i : (t / 2.6 + i / 3) % 1;
         const a = (still ? 0.85 : Math.sin(Math.PI * q)) * zw;
         if (a < 0.02) continue;
         const sz = (3.6 + 4 * q) * k;
-        const x = 20 + q * 15 + (still ? 0 : Math.sin(q * 5 + i) * 2);
-        const y = -34 - q * rise;
+        const x = at.z[0] + out + q * drift + (still ? 0 : Math.sin(q * 5 + i) * 2);
+        const y = at.z[1] - q * rise;
         ctx.globalAlpha = a;
         ctx.beginPath();
         ctx.moveTo(x - sz / 2, y - sz / 2);
         ctx.lineTo(x + sz / 2, y - sz / 2);
         ctx.lineTo(x - sz / 2, y + sz / 2);
         ctx.lineTo(x + sz / 2, y + sz / 2);
-        ctx.stroke();
+        lineSign(ctx, FX.z, lw, edge);
       }
     }
 
-    // Danger: a bold red "!" beside the right tuft, beating with the shake.
+    // Danger: a bold red "!" to the right of the head, beating with the shake.
     const dw = W[M_DANGER];
     if (dw > 0.02) {
       const c = (t - this.dangerT) % 1.5;
       const beat = still ? 1 : 1 + 0.18 * bump(c, 0, 0.36);
       const sz = 17 * k * beat;
-      const x = 40;
-      const y = -40 - (k - 1) * 4;
+      const x = at.bang[0] + out;
+      const y = at.bang[1] - out;
       ctx.globalAlpha = dw;
-      ctx.fillStyle = FX.bang;
       ctx.beginPath();
       ctx.moveTo(x - sz * 0.13, y - sz * 0.46);
       ctx.quadraticCurveTo(x, y - sz * 0.56, x + sz * 0.13, y - sz * 0.46);
@@ -1884,15 +2007,15 @@ export class OwlEngine {
       ctx.closePath();
       ctx.moveTo(x + sz * 0.1, y + sz * 0.36);
       ctx.arc(x, y + sz * 0.36, sz * 0.1, 0, TAU);
-      ctx.fill();
+      solidSign(ctx, FX.bang, edge);
     }
 
     // Question: a "?" bobbing above the raised side of the tilted head.
     const qw = W[M_QUESTION];
     if (qw > 0.02) {
       const sz = 15 * k;
-      const x = -38;
-      const y = -40 + (still ? 0 : Math.sin(t * 2.4) * 1.6) - (k - 1) * 4;
+      const x = at.question[0] - out;
+      const y = at.question[1] + (still ? 0 : Math.sin(t * 2.4) * 1.6) - out;
       ctx.globalAlpha = qw;
       ctx.save();
       ctx.translate(x, y);
@@ -1900,13 +2023,10 @@ export class OwlEngine {
       ctx.beginPath();
       ctx.arc(0, -sz * 0.2, sz * 0.24, Math.PI * 1.08, Math.PI * 2.28);
       ctx.quadraticCurveTo(0, -sz * 0.02, 0, sz * 0.14);
-      ctx.strokeStyle = FX.question;
-      ctx.lineWidth = Math.max(sz * 0.14, 0.9 / s);
-      ctx.stroke();
+      lineSign(ctx, FX.question, Math.max(sz * 0.14, 0.9 / s), edge);
       ctx.beginPath();
       ctx.arc(0, sz * 0.4, sz * 0.085 + 0.25 / s, 0, TAU);
-      ctx.fillStyle = FX.question;
-      ctx.fill();
+      solidSign(ctx, FX.question, edge);
       ctx.restore();
     }
 
@@ -1914,28 +2034,25 @@ export class OwlEngine {
     const tw = W[M_THINK];
     if (tw > 0.02) {
       const q = (t / 1.6) % 1;
-      ctx.fillStyle = FX.dots;
       for (let i = 0; i < 3; i++) {
         const on = still ? 0.6 : clamp((q - i * 0.22) * 6, 0, 1) * (1 - seg(q, 0.86, 1));
         ctx.globalAlpha = tw * (0.45 + 0.55 * on);
         const rr = (1.6 + i * 0.7) * k;
         ctx.beginPath();
-        ctx.arc(31 + i * 6.5, -46 - i * 6 - (k - 1) * 3, rr, 0, TAU);
-        ctx.fill();
+        ctx.arc(at.dots[0] + i * 6.5, at.dots[1] - i * 6 - out, rr, 0, TAU);
+        solidSign(ctx, FX.dots, edge);
       }
     }
 
     // Listening: the voice comes in from the side of the raised wing, louder with more of it.
     const hw = W[M_LISTEN];
     if (hw > 0.02) {
-      ctx.strokeStyle = FX.sound;
-      ctx.lineWidth = lw * 1.2;
       for (let i = 0; i < 3; i++) {
         const on = still ? 0.5 : clamp(this.heard * 3.4 - i * 0.8, 0, 1);
         ctx.globalAlpha = hw * (0.28 + 0.72 * on);
         ctx.beginPath();
-        ctx.arc(37, -22, (13 + i * 6) * k, -0.62, 0.5);
-        ctx.stroke();
+        ctx.arc(at.voice[0], at.voice[1], (13 + i * 6) * k, -0.62, 0.5);
+        lineSign(ctx, FX.sound, lw * 1.2, edge);
       }
     }
 
@@ -1946,28 +2063,26 @@ export class OwlEngine {
       const a = ew * Math.min(1, q * 5) * (1 - seg(q, 0.7, 1));
       if (a > 0.01) {
         const sz = 7.5 * k;
-        const x = 36;
-        const y = -30 + q * 9;
+        const x = at.drop[0] + out;
+        const y = at.drop[1] + q * 9;
         ctx.globalAlpha = a;
-        ctx.fillStyle = FX.sweat;
         ctx.beginPath();
         ctx.moveTo(x, y - sz * 0.55);
         ctx.bezierCurveTo(x + sz * 0.12, y - sz * 0.25, x + sz * 0.36, y - sz * 0.02, x + sz * 0.36, y + sz * 0.18);
         ctx.arc(x, y + sz * 0.18, sz * 0.36, 0, Math.PI);
         ctx.bezierCurveTo(x - sz * 0.36, y - sz * 0.02, x - sz * 0.12, y - sz * 0.25, x, y - sz * 0.55);
-        ctx.fill();
+        solidSign(ctx, FX.sweat, edge);
       }
     }
 
     // Dizzy: little stars circling above the head.
     const dz = this.fDizzy;
     if (dz > 0.02) {
-      ctx.fillStyle = FX.star;
       for (let i = 0; i < 3; i++) {
         const a = (still ? 0.5 : t * 3.6) + (i * TAU) / 3;
         const front = Math.sin(a);
         const x = Math.cos(a) * 25;
-        const y = -47 + front * 5 - (k - 1) * 3;
+        const y = this.badgeY + 8 + front * 5 - (k - 1) * 3;
         const sz = (3.6 + 0.9 * front) * k;
         ctx.globalAlpha = dz * (0.75 + 0.25 * front);
         ctx.beginPath();
@@ -1976,7 +2091,7 @@ export class OwlEngine {
         ctx.quadraticCurveTo(x, y, x, y + sz);
         ctx.quadraticCurveTo(x, y, x - sz, y);
         ctx.quadraticCurveTo(x, y, x, y - sz);
-        ctx.fill();
+        solidSign(ctx, FX.star, edge * 0.7);
       }
     }
 
@@ -1989,6 +2104,16 @@ export class OwlEngine {
     ctx.globalAlpha = 1;
   }
 
+  /** Where the badge of a decision stands: over a tall head in the open, and inside the folded island whatever the head. */
+  private get badgeY(): number {
+    return lerp(this.signs.badge, SIGN_AT.badge, this.fSmall);
+  }
+
+  /** Where the air begins on both sides of the head, whatever stands out there. */
+  private get beside(): number {
+    return this.signs.ring ?? Math.max(36, this.who.bust[0] - 3);
+  }
+
   private drawEmoteFx(
     ctx: CanvasRenderingContext2D, e: OwlEmote, u: number, alpha: number, k: number, lw: number, d1: number,
   ): void {
@@ -1999,18 +2124,19 @@ export class OwlEngine {
         const q = (u - i * 0.22) / 1.05;
         if (q <= 0 || q >= 1) continue;
         const x = (i - 1) * 22 + (still ? 0 : Math.sin(q * 6 + i * 2) * 3);
-        const y = (still ? -40 : -30 - q * 26) - (k - 1) * 3;
+        const y = this.badgeY + (still ? 15 : 25 - q * 26) - (k - 1) * 3;
         const sz = 11 * k * (still ? 1 : 0.6 + 0.4 * Ease.out(Math.min(1, q * 3)));
         ctx.globalAlpha = alpha * seg(q, 0, 0.12) * (1 - seg(q, 0.65, 1));
-        this.stage.heart(x, y, sz, FX.heart);
+        this.stage.heart(x, y, sz);
+        solidSign(ctx, FX.heart, SIGN_EDGE * k);
       }
     } else if (e === "approve") {
       this.drawApproveFx(ctx, u, alpha, k, lw, d1);
     } else if (e === "deny") {
       this.drawDenyFx(ctx, u, alpha, k, lw, d1);
     } else if (e === "hoot") {
-      ctx.strokeStyle = FX.sound;
-      ctx.lineWidth = lw;
+      // Rings off both sides of the head, whatever stands out there.
+      const near = this.beside;
       for (let p = 0; p < 2; p++) {
         const q = (u - (p === 0 ? 0.12 : 0.6)) / 0.6;
         if (q <= 0 || q >= 1) continue;
@@ -2020,11 +2146,11 @@ export class OwlEngine {
             const a = alpha * (1 - q) * 0.9 * (j === 0 ? 1 : d1);
             if (a <= 0.01) continue;
             ctx.globalAlpha = a;
-            const rr = 36 + (still ? 4 : q * 8) + j * 5;
+            const rr = near + (still ? 4 : q * 8) + j * 5;
             const c = side > 0 ? 0 : Math.PI;
             ctx.beginPath();
             ctx.arc(0, -8, rr, c - 0.32, c + 0.32);
-            ctx.stroke();
+            lineSign(ctx, FX.sound, lw, SIGN_EDGE * k);
           }
         }
       }
@@ -2041,13 +2167,12 @@ export class OwlEngine {
     const pop = still ? 1 : u < 0.32 ? Ease.back(seg(u, 0, 0.32)) : 1;
     const r = 9.5 * k * pop;
     const x = 0;
-    const y = -55 - (k - 1) * 4 - (still ? 0 : 4 * Ease.out(seg(u, 0, 0.5)));
+    const y = this.badgeY - (k - 1) * 4 - (still ? 0 : 4 * Ease.out(seg(u, 0, 0.5)));
     if (r > 0.1) {
       ctx.globalAlpha = fade;
-      ctx.fillStyle = FX.ok;
       ctx.beginPath();
       ctx.arc(x, y, r, 0, TAU);
-      ctx.fill();
+      solidSign(ctx, FX.ok, SIGN_EDGE * k);
       // The tick draws itself in two strokes.
       const d = seg(u, 0.12, 0.5);
       ctx.strokeStyle = FX.ink;
@@ -2098,13 +2223,12 @@ export class OwlEngine {
     const r = 9.5 * k * pop;
     const shake = u < SHAKE_DUR && !still ? Math.sin(u * 16) * 3 * envelope(u, SHAKE_DUR, 0.1, 0.4) : 0;
     const x = shake;
-    const y = -55 - (k - 1) * 4;
+    const y = this.badgeY - (k - 1) * 4;
     if (r > 0.1) {
       ctx.globalAlpha = fade;
-      ctx.fillStyle = FX.no;
       ctx.beginPath();
       ctx.arc(x, y, r, 0, TAU);
-      ctx.fill();
+      solidSign(ctx, FX.no, SIGN_EDGE * k);
       const d = seg(u, 0.1, 0.42);
       const arm = r * 0.4;
       ctx.strokeStyle = FX.ink;
@@ -2127,7 +2251,8 @@ export class OwlEngine {
       for (let j = 0; j < 3; j++) {
         const q = seg(u, 0.25 + j * 0.12, 0.95 + j * 0.12);
         if (q <= 0 || q >= 1) continue;
-        const px = side * (40 + 16 * Ease.out(q) + j * 2);
+        // As far as the narrowest window goes.
+        const px = side * Math.min(61, Math.max(40, this.beside - 2) + 16 * Ease.out(q) + j * 2);
         const py = -12 - 10 * q - j * 3;
         ctx.globalAlpha = fade * d1 * 0.7 * (1 - q);
         ctx.beginPath();
