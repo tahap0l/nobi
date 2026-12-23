@@ -25,7 +25,15 @@ use x11_dl::xlib::{self, Display, Xlib};
 
 pub fn xlib() -> Option<&'static Xlib> {
     static LIB: OnceLock<Option<Xlib>> = OnceLock::new();
-    LIB.get_or_init(|| Xlib::open().ok()).as_ref()
+    LIB.get_or_init(|| {
+        let x = Xlib::open().ok()?;
+        // Several threads ask here, each on a connection of its own. Before libX11 1.8 it has to
+        // be told, or two that open one at the same moment crash. Told twice it does nothing.
+        // SAFETY: nothing is handed in.
+        unsafe { (x.XInitThreads)() };
+        Some(x)
+    })
+    .as_ref()
 }
 
 fn xfixes() -> Option<&'static xfixes::Xlib> {
