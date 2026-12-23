@@ -235,11 +235,16 @@ const VOICES: Record<MascotTheme, Voice> = {
       { at: 0.17, len: 0.62, hz: [135, 268, 239, 120], round: 1.1, mouth: ["raaou", 0.9], breath: 1.6,
         growl: [37, 0.92], rise: 0.12, fall: 0.15 },
     ],
+    // A growl that snaps into a bark, twice: the second higher, and cut off at its height.
     alarm: [
-      { at: 0, len: 0.28, hz: [121, 153], amp: 0.7, round: 1.1, mouth: ["mr", 0.9], breath: 1.6, growl: [32, 0.92],
-        rise: 0.099, fall: 0.03 },
-      { at: 0.24, len: 0.87, hz: [124, 247, 220, 110], round: 1.1, mouth: ["raaou", 0.9], breath: 1.6,
-        growl: [37, 0.92], rise: 0.12, fall: 0.15 },
+      { at: 0, len: 0.12, hz: [105, 140], amp: 0.7, round: 0.8, mouth: ["mr", 0.86], breath: 1.3, growl: [28, 0.95],
+        rise: 0.01, fall: 0.06 },
+      { at: 0.11, len: 0.18, hz: [170, 268, 210], round: 0.8, mouth: ["rao", 0.96], breath: 1.7, growl: [33, 0.92],
+        rise: 0.01, fall: 0.06 },
+      { at: 0.38, len: 0.12, hz: [118, 158], amp: 0.75, round: 0.8, mouth: ["mr", 0.86], breath: 1.3, growl: [28, 0.95],
+        rise: 0.01, fall: 0.06 },
+      { at: 0.49, len: 0.38, hz: [196, 300, 345, 352], amp: 1.1, round: 0.8, mouth: ["raaa", 0.94], breath: 1.7,
+        growl: [35, 0.92], rise: 0.01, fall: 0.06 },
     ],
     sad: [
       { at: 0, len: 0.75, hz: [218, 247, 177, 82.8], round: 1.3, mouth: ["raoum", 1.01], breath: 1.6,
@@ -389,10 +394,11 @@ const VOICES: Record<MascotTheme, Voice> = {
       { at: 0.25, len: 0.49, hz: [370, 498, 464, 355], round: 0.39, mouth: ["meeea", 1.43], breath: 1,
         growl: [8.9, 0.92], waver: [6.1, 1.4], rise: 0.037, fall: 0.1 },
     ],
-    alarm: [
-      { at: 0, len: 0.75, hz: [362, 443, 455, 503], round: 0.57, mouth: ["meee", 1.43], breath: 0.45,
-        growl: [11, 0.92], waver: [12, 0.86], rise: 0.041, fall: 0.16 },
-    ],
+    // Bleats that come faster and faster, each higher than the last.
+    alarm: [[0, 0.16], [0.21, 0.13], [0.38, 0.1], [0.52, 0.08], [0.63, 0.17]].map(([at, len], i) => ({
+      at, len, hz: [390, 520, 540, 505].map((f) => f * 1.1 ** i), amp: 0.78 + 0.07 * i, round: 0.62 - 0.12 * i,
+      mouth: ["mee", 1.34 + 0.06 * i], breath: 0.6, growl: [19, 0.92], waver: [19, 0.9], rise: 0.008, fall: 0.045,
+    })),
     sad: [
       { at: 0, len: 0.69, hz: [413, 407, 375, 335], round: 0.28, mouth: ["meeem", 1.43], breath: 0.31,
         growl: [8.1, 0.92], waver: [7.1, 0.9], rise: 0.12, fall: 0.15 },
@@ -440,10 +446,13 @@ const VOICES: Record<MascotTheme, Voice> = {
         growl: [44, 0.92], rise: 0.22, fall: 0.13 },
       { at: 0.45, len: 0.5, amp: 0.45, breath: 1, hiss: [700, 1900], growl: [24, 0.6], rise: 0.09, fall: 0.34 },
     ],
+    // Three snorts, and then the fire comes up its throat: a hiss and a growl that climb together.
     alarm: [
-      { at: 0, len: 0.96, hz: [269, 269, 229, 167], round: 1.3, mouth: ["raoum", 1.16], breath: 0.88,
-        growl: [44, 0.92], rise: 0.22, fall: 0.13 },
-      { at: 0.45, len: 0.5, amp: 0.45, breath: 1, hiss: [700, 1900], growl: [24, 0.6], rise: 0.09, fall: 0.34 },
+      ...again(3, 0.15, { at: 0, len: 0.1, hz: [160, 240, 200], amp: 0.8, round: 0.7, mouth: ["ree", 1.05], breath: 2.6,
+        growl: [48, 0.6], rise: 0.006, fall: 0.05 }, 1.16, 1.1),
+      { at: 0.45, len: 0.46, amp: 0.95, breath: 1, hiss: [700, 3600], growl: [26, 0.45], rise: 0.12, fall: 0.05 },
+      { at: 0.45, len: 0.46, hz: [190, 260, 330, 380], amp: 0.5, round: 1, mouth: ["raae", 1.1], breath: 1,
+        growl: [44, 0.92], rise: 0.14, fall: 0.05 },
     ],
     sad: [
       { at: 0, len: 0.77, hz: [234, 234, 199, 145], round: 1.3, mouth: ["raoum", 1.16], breath: 0.88,
