@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 await import("./fake-dom.mjs");
 const { MAX_QUEUE, State, plainName } = await import("../src/core/state.ts");
 const { Bridge } = await import("../src/core/bridge.ts");
-const { failureText, injectHook, leaveToAgent, onPulse, taskNote } = await import("../src/island/hooks.ts");
+const { failureText, giveUp, injectHook, leaveToAgent, onPulse, taskNote } = await import("../src/island/hooks.ts");
 const { byNeed } = await import("../src/core/attention.ts");
 const { pillSays } = await import("../src/ui/pill.ts");
 const { setLang } = await import("../src/i18n/core.ts");
@@ -313,6 +313,76 @@ test("a session that is resumed stands at an empty prompt", () => {
   assert.equal(s1().state, "working", "its own compaction, in the middle of a turn");
   send("SessionStart", { source: "resume" });
   assert.equal(s1().state, "idle");
+});
+
+const codex = { agent_name: "Codex" };
+
+test("Codex: a helper's orders are nobody's prompt, and the turn ends with the last helper", () => {
+  send("UserPromptSubmit", { ...codex, prompt: "look into it" });
+  asks("git push", codex);
+  send("SubagentStart", { ...codex, agent_id: "h1", agent_type: "worker" });
+  send("UserPromptSubmit", { ...codex, prompt: "you are a helper: sleep 8", agent_id: "h1" });
+  assert.deepEqual([State.approvals.length, s1().prompt], [1, "look into it"], "its card stays");
+  State.approvals = [];
+  State.setState(s1(), "working");
+  notified.length = 0;
+  send("Stop", { ...codex, nobi_answer: { text: "It runs.", cut: false } });
+  assert.deepEqual([s1().state, notified], ["working", []]);
+  send("PreToolUse", { ...codex, agent_id: "h1", tool_name: "Bash", tool_input: { command: "sleep 8" } });
+  send("PostToolUse", { ...codex, agent_id: "h1", tool_name: "Bash", tool_input: { command: "sleep 8" } });
+  send("SubagentStop", { ...codex, agent_id: "h1", agent_type: "worker" });
+  assert.equal(s1().state, "finished");
+  assert.deepEqual(notified.map((n) => n.kind), ["finished"]);
+  send("PreToolUse", { ...codex, agent_id: "h9", tool_name: "Bash", tool_input: { command: "x" } });
+  assert.equal(s1().state, "finished", "a straggler is no new turn");
+});
+
+test("Codex: a question with choices is news, and says what it asks", () => {
+  send("UserPromptSubmit", { ...codex, prompt: "plan it" });
+  const question = { tool_name: "request_user_input", tool_input: { questions: [{ header: "Database", question: "Which database should I use?", options: [] }] } };
+  send("PreToolUse", { ...codex, ...question });
+  assert.deepEqual([s1().state, last()], ["elsewhere", "Which database should I use?"]);
+  assert.deepEqual(notified, [{ kind: "waiting", title: "Codex · app asks you in its terminal", body: "Which database should I use?" }]);
+  send("PostToolUse", { ...codex, ...question });
+  assert.equal(s1().state, "working");
+});
+
+test("Codex: Escape, and a model that refuses for good", () => {
+  mock.timers.enable({ apis: ["Date"], now: 1_000_000 });
+  send("UserPromptSubmit", { ...codex, prompt: "go" });
+  send("Interrupt", { ...codex, turn_id: "t" });
+  assert.deepEqual([s1().state, s1().stopped, notified], ["idle", true, []]);
+  send("UserPromptSubmit", { ...codex, prompt: "go" });
+  const refused = { ...codex, status: "failed", error: "stream disconnected: 503" };
+  send("PostModelRequest", refused);
+  mock.timers.tick(5_000);
+  giveUp(island, Date.now());
+  assert.equal(s1().state, "thinking", "it may try again");
+  send("PostModelRequest", { ...codex, status: "completed" });
+  mock.timers.tick(20_000);
+  giveUp(island, Date.now());
+  assert.equal(s1().state, "thinking", "and it did");
+  send("PostModelRequest", refused);
+  mock.timers.tick(13_000);
+  giveUp(island, Date.now());
+  assert.deepEqual([s1().state, s1().failure], ["error", "stream disconnected: 503"]);
+});
+
+test("an error outlives the prompt that follows at once, and Gemini's words before every step", () => {
+  send("UserPromptSubmit", { agent_name: "Qwen", prompt: "go" });
+  send("StopFailure", { agent_name: "Qwen", error: "invalid_request", last_assistant_message: "[API Error: 400 Overloaded]" });
+  notified.length = 0;
+  send("Notification", { agent_name: "Qwen", notification_type: "idle_prompt", message: "Qwen Code is waiting for your input" });
+  assert.deepEqual([s1().state, notified], ["error", []]);
+  const gemini = { session_id: "g", cwd: "/w/g", agent_name: "Gemini" };
+  send("UserPromptSubmit", { ...gemini, prompt: "go" });
+  send("PreToolUse", { ...gemini, tool_name: "Bash", tool_input: { command: "ls" } });
+  const steps = State.session("g").steps.length;
+  send("PreCompact", { ...gemini, trigger: "auto" });
+  assert.deepEqual([State.session("g").state, State.session("g").steps.length], ["working", steps]);
+  // Escape while a command runs has no event of its own there: its result says so.
+  send("PostToolUse", { ...gemini, tool_name: "Bash", tool_input: { command: "ls" }, is_interrupt: true });
+  assert.equal(State.session("g").state, "idle");
 });
 
 const edited = (added, removed, more = {}) =>

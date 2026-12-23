@@ -342,6 +342,12 @@ const tr = {
   "ap.terminalOnly.cursor": "Linux'ta bir programın sahte tıklaması gerçek tıklamadan ayırt edilemiyor; YÜKSEK ve KRİTİK istekleri Cursor'da onayla.",
   "ap.terminalOnly.app": "Linux'ta bir programın sahte tıklaması gerçek tıklamadan ayırt edilemiyor; YÜKSEK ve KRİTİK istekleri Claude uygulamasında onayla.",
   "ap.batchSeeAll": "Önce listenin tamamını kaydırıp gör: bu tık listedeki her isteğe izin verir.",
+  "ap.batchMore": "Listeyi göster",
+  "ap.batchLess": "Listeyi küçült",
+  "ap.seeCommand": "Önce komutu gör: izin düğmesi, komut ekrandayken çalışır",
+  "ap.sameLines": "değişmeyen {n} satır",
+  "ap.sameLines#one": "değişmeyen {n} satır",
+  "ap.youAsked": "İstediğin",
 
   // Compact
   "cp.quiet": "Sessiz",
@@ -1053,6 +1059,12 @@ const en: { [K in keyof typeof tr]: string } = {
   "ap.terminalOnly.cursor": "On Linux, Nobi can't tell a program's fake click from a real one, so HIGH and CRITICAL requests are approved in Cursor.",
   "ap.terminalOnly.app": "On Linux, Nobi can't tell a program's fake click from a real one, so HIGH and CRITICAL requests are approved in the Claude app.",
   "ap.batchSeeAll": "Scroll through the whole list first: this click allows every request on it.",
+  "ap.batchMore": "Show the list",
+  "ap.batchLess": "Make the list smaller",
+  "ap.seeCommand": "Look at the command first: allowing works while it is on screen",
+  "ap.sameLines": "{n} unchanged lines",
+  "ap.sameLines#one": "{n} unchanged line",
+  "ap.youAsked": "You asked",
 
   "cp.quiet": "Quiet",
   "cp.waitingMany": "{n} requests need approval",

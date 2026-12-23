@@ -13,6 +13,7 @@ import {
 import { findOverlap } from "../core/file-overlap";
 import { tone as usageTone } from "../core/limits";
 import { queueSummary } from "../core/queue-summary";
+import { countLines, folded, lineDiff, type DiffRow } from "../core/line-diff";
 import { reviewOf } from "../core/review";
 import { busiestDay } from "../core/recap";
 import type { CardModel } from "../core/recap-card";
@@ -998,6 +999,12 @@ const BODY_CUE_ROOM = 32;
  * view. The command itself keeps its full height.
  */
 const MIN_BOX_H = 72;
+/** What the card never gives up to the list of other requests under it: its headline and this much of the command. */
+const COMMAND_SEEN_H = 44;
+/** An answer is only taken for a command of which at least this much is on screen: a line of it. */
+const LINE_SEEN_H = 15;
+/** The longest reason of an agent's that is shown; the whole of it is in the tooltip. */
+const WHY_CHARS = 220;
 
 /** The target as its box shows it, with every finding's excerpt marked in its level's colour. */
 function highlighted(risk: RiskAssessment, shown: Shown): DocumentFragment {
@@ -1145,11 +1152,15 @@ function buildApproval(actions: ViewActions): ViewHost {
   // ── Body: what is being asked; it scrolls when it is taller than the panel ─
   /** What matters most about it, in a sentence: the worst that was found, or what is asked for. */
   const headline = h("h2", { class: "appr-title" });
+  /** What for, in the agent's words, or what the user last asked it: somebody's word, never Nobi's. */
+  const why = h("p", { class: "appr-why", hidden: true });
   const ruleNote = h("div", { class: "appr-rule" });
   /** What a delete can be taken back from, or that it can't (undo.rs). */
   const undoNote = h("div", { class: "appr-undo", hidden: true });
   const project = h("span", { class: "appr-project" });
   const kind = h("span", { class: "appr-kind" });
+  /** Lines an edit adds and takes away. */
+  const counts = h("span", { class: "appr-counts", hidden: true });
   /**
    * A box inside the body whose end is where the body's own "there's more" cue
    * sits (or below it): that one cue speaks for both (two cues stacked
@@ -1193,8 +1204,9 @@ function buildApproval(actions: ViewActions): ViewHost {
     "div",
     { class: "appr-standard" },
     headline,
+    why,
     ruleNote,
-    h("div", { class: "appr-box appr-cmd" }, h("div", { class: "appr-cmd-head" }, kind, project), target, targetCue.el),
+    h("div", { class: "appr-box appr-cmd" }, h("div", { class: "appr-cmd-head" }, kind, project, counts), target, targetCue.el),
     overlapNote,
     nowLabel,
     previewBox,
@@ -1310,6 +1322,8 @@ function buildApproval(actions: ViewActions): ViewHost {
   // Below the action row: when it appears the buttons above it stay where they
   // were, and its own button sits on the tray's first line.
   const batchTitle = h("span", { class: "batch-title" });
+  // The tray gives way to the request above it; where that leaves none of its rows, this brings them back.
+  const batchMore = h("button", { class: "batch-more", type: "button", hidden: true }, icon(ICON.chevron, 12));
   const batchBtn = h("button", { class: "btn btn-small btn-batch", type: "button", "data-decision": "allow" });
   const batchList = h("div", { class: "batch-list" });
   // Six one-line rows fit; longer commands scroll, with the cue, and the button
@@ -1319,7 +1333,7 @@ function buildApproval(actions: ViewActions): ViewHost {
   const batchRow = h(
     "div",
     { class: "appr-batch", role: "group" },
-    h("div", { class: "batch-head" }, icon(ICON.shield, 13), batchTitle, batchBtn),
+    h("div", { class: "batch-head" }, icon(ICON.shield, 13), batchTitle, batchMore, batchBtn),
     h("div", { class: "batch-box" }, batchList, batchCue.el),
     batchNote,
   );
@@ -1369,6 +1383,23 @@ function buildApproval(actions: ViewActions): ViewHost {
   let batchSeen = true;
   /** `State.holdApprovals` when the card on screen was laid out (it can change). */
   let shownHolds = State.holdApprovals;
+
+  /**
+   * Whether the command stands where it can't be read: scrolled away, or with no
+   * room left for it. Nobody answers for what isn't on screen.
+   */
+  const commandHidden = (): boolean => {
+    if (shown?.kind !== "permission" || !target.offsetHeight) return false;
+    const box = target.getBoundingClientRect();
+    const frame = body.getBoundingClientRect();
+    const seen = Math.min(box.bottom, frame.bottom) - Math.max(box.top, frame.top);
+    return seen < Math.min(LINE_SEEN_H, box.height);
+  };
+  /** Brings it back instead of taking the press. */
+  const showCommand = () => {
+    revealInBody(target);
+    setNote(t("ap.seeCommand"), "warn", 4000);
+  };
 
   // ── Hold to confirm ───────────────────────────────────────────────────────
   let holdStart = 0;
@@ -1713,6 +1744,10 @@ function buildApproval(actions: ViewActions): ViewHost {
     if (!needsHold(shown.risk.level)) return;
     // Only a press the card counts (on it, once it is ready) starts a hold.
     if (press?.el !== allowBtn || press.key || sending) return;
+    if (commandHidden()) {
+      showCommand();
+      return;
+    }
     holdMs = holdFor(shown.risk.level);
     holdStart = performance.now();
     holdPointer = e.pointerId;
@@ -1746,6 +1781,10 @@ function buildApproval(actions: ViewActions): ViewHost {
       return;
     }
     if (v !== "act" || !shown || needsHold(shown.risk.level)) return;
+    if (commandHidden()) {
+      showCommand();
+      return;
+    }
     const id = shown.requestId;
     const opts: DecisionOptions = { remember: remember.checked, anchor: rect(allowBtn) };
     send(id, () => actions.decide(id, "allow", opts));
@@ -1919,6 +1958,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     if (!batchSeen) {
       // Part of what this click would allow has not been on screen yet.
       setNote(t("ap.batchSeeAll"), "warn", 5000);
+      if (!batchMore.hidden) openBatch(true);
       batchList.scrollBy({ top: Math.max(20, batchList.clientHeight * 0.8) });
       return;
     }
@@ -1942,6 +1982,17 @@ function buildApproval(actions: ViewActions): ViewHost {
     paintBatchButton();
   };
   batchList.addEventListener("scroll", lookAtBatch, { passive: true });
+  const openBatch = (open: boolean) => {
+    el.classList.toggle("batch-open", open);
+    batchMore.setAttribute("aria-expanded", String(open));
+    batchMore.title = t(open ? "ap.batchLess" : "ap.batchMore");
+    batchMore.setAttribute("aria-label", batchMore.title);
+  };
+  batchMore.addEventListener("click", () => {
+    openBatch(!el.classList.contains("batch-open"));
+    refit = true;
+    State.notify();
+  });
 
   const renderBatch = (lows: Approval[], lowered: number, writes: number) => {
     const ids = lows.map((a) => a.requestId);
@@ -2055,29 +2106,80 @@ function buildApproval(actions: ViewActions): ViewHost {
     if (answer) endSending();
   };
 
-  /** Lays the edits of a write out: what goes in first, then what it replaces. */
+  /** An edit as a change: what stays is dim, what goes and comes in its colour, the part that differs marked. */
+  const renderChange = (rows: DiffRow[]) => {
+    const line = (row: DiffRow) => {
+      const span = h("span", { class: `dl dl-${row.kind}` }, h("i", { "aria-hidden": "true", text: { same: " ", add: "+", del: "−" }[row.kind] }));
+      const [from, to] = row.mark ?? [0, 0];
+      appendRevealed(span, row.text.slice(0, from));
+      if (to > from) {
+        const part = h("b");
+        appendRevealed(part, row.text.slice(from, to));
+        span.append(part);
+      }
+      appendRevealed(span, row.text.slice(to));
+      return span;
+    };
+    for (const row of folded(rows)) {
+      if (row.kind !== "fold") {
+        preview.append(line(row));
+        continue;
+      }
+      // Nothing is left out without a word, and a click has it back.
+      const fold = h("button", { class: "dl-fold", type: "button", text: t("ap.sameLines", { n: row.rows.length }) });
+      fold.addEventListener("click", () => {
+        fold.replaceWith(...row.rows.map(line));
+        refit = true;
+        State.notify();
+      });
+      preview.append(fold);
+    }
+  };
+
+  /**
+   * What a write does to the file: each edit as a change where both sides are
+   * known whole, else the new text and then what it replaces.
+   */
   const renderPreview = (r: RiskAssessment) => {
     preview.replaceChildren();
+    let added = 0;
+    let removed = 0;
+    let known = true;
     const pair = (after: string, before: string | null | undefined, label = "") => {
-      const a = h("span", { class: "edit-after" }, label ? `${label} · ${t("ap.after")}` : t("ap.after"), "\n");
+      const rows = before == null || r.truncated ? null : lineDiff(before, after);
+      if (label) preview.append(h("span", { class: "edit-label", text: label }));
+      if (rows) {
+        const n = countLines(rows);
+        added += n.added;
+        removed += n.removed;
+        renderChange(rows);
+        return;
+      }
+      known = false;
+      const a = h("span", { class: "edit-after" }, t("ap.after"), "\n");
       appendRevealed(a, after);
       preview.append(a);
       if (before != null) {
-        const b = h("span", { class: "edit-before" }, label ? `${label} · ${t("ap.before")}` : t("ap.before"), "\n");
-        appendRevealed(b, before);
-        preview.append("\n\n", b);
+        const was = h("span", { class: "edit-before" }, t("ap.before"), "\n");
+        appendRevealed(was, before);
+        preview.append("\n\n", was);
       }
     };
     const edits = editsOf(r);
     if (edits.length > 1) {
       edits.forEach((e, i) => {
-        if (i) preview.append("\n\n");
+        if (i && !known) preview.append("\n\n");
         pair(e.after, e.before, `${i + 1}/${edits.length}`);
       });
     } else if (r.preview != null && r.previewBefore != null) {
       pair(r.preview, r.previewBefore);
     } else if (r.preview != null) {
       appendRevealed(preview, r.preview);
+      known = false;
+    }
+    counts.hidden = !known || !(added + removed);
+    if (!counts.hidden) {
+      counts.replaceChildren(h("span", { class: "change-add", text: `+${added}` }), h("span", { class: "change-del", text: `−${removed}` }));
     }
   };
 
@@ -2159,8 +2261,28 @@ function buildApproval(actions: ViewActions): ViewHost {
     });
   };
 
+  /**
+   * One line on what it is for: the agent's own word where it gave one (Claude
+   * Code and Codex send it with a command), else what the user last asked this
+   * session. In quotes and with a name before it: text an agent was talked into
+   * may say anything, and the level doesn't listen to it.
+   */
+  const paintWhy = (a: Approval, session: Session | undefined) => {
+    const said = a.risk.kind === "command" && typeof a.input.description === "string" ? a.input.description : "";
+    const words = (said || session?.prompt || "").replace(/\s+/g, " ").trim();
+    why.hidden = !words;
+    why.replaceChildren();
+    if (!words) return;
+    const short = words.length > WHY_CHARS ? `${words.slice(0, WHY_CHARS)}…` : words;
+    why.title = words;
+    why.append(h("span", { class: "why-who", text: `${said ? (session ? agentName(session) : "Claude Code") : t("ap.youAsked")}: ` }), "“");
+    appendRevealed(why, short);
+    why.append("”");
+  };
+
   const render = (a: Approval, handOver: boolean) => {
     refit = true;
+    openBatch(false);
     endSending();
     closeMenu(false);
     holdReset();
@@ -2270,6 +2392,7 @@ function buildApproval(actions: ViewActions): ViewHost {
       undoNote.append(icon(none ? ICON.alert : ICON.undo, 13), h("span", { text }));
     }
 
+    paintWhy(a, session);
     // The worst of them is the headline; the others, and what more it has to say, are listed.
     const worst = r.findings[0];
     headline.textContent = worst ? worst.label : t(`ap.wants.${r.kind}`);
@@ -2331,6 +2454,12 @@ function buildApproval(actions: ViewActions): ViewHost {
         baseHeight.set(b, parseFloat(getComputedStyle(b).maxHeight) || 0);
       }
     }
+    // The headline and the first lines of the command stay, whatever stands below the card.
+    const floor = shown?.kind === "permission" ? target.offsetTop + Math.min(target.offsetHeight, COMMAND_SEEN_H) : MIN_BOX_H;
+    scroller.style.minHeight = `${Math.min(Math.round(floor), body.scrollHeight)}px`;
+    const rowsGone = !batchRow.hidden && batchList.clientHeight < Math.min(20, batchList.scrollHeight);
+    if (rowsGone || el.classList.contains("batch-open")) batchMore.hidden = false;
+    else batchMore.hidden = true;
     let room = CARD_MAX_H - (el.offsetHeight - body.clientHeight + body.scrollHeight);
     if (room < -0.5) {
       // Something else on the card grew, or it holds more than it has room for:

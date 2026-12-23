@@ -115,6 +115,10 @@ export interface Session {
   answer: Answer | null;
   /** Why the last turn failed, in words; null when it didn't. */
   failure: string | null;
+  /** Its model's service refused a request, and nothing has followed yet. */
+  failing: { at: number; why: string | null } | null;
+  /** What the user last asked of it, as they typed it. */
+  prompt: string;
   /** The running turn's id, where the agent gives one: a prompt with the same id was queued, it begins nothing. */
   promptId: string;
   /** The turn is over: whatever the agent does next is another. */
@@ -506,6 +510,8 @@ class AppState {
         activity: null,
         answer: null,
         failure: null,
+        failing: null,
+        prompt: "",
         promptId: "",
         over: true,
         fresh: false,

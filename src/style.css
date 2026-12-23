@@ -1765,6 +1765,41 @@ button {
 
 .appr-preview .edit-after { color: var(--green-ink); }
 .appr-preview .edit-before { color: var(--red-ink); }
+/* An edit as a change: a line each, its sign in the margin, what differs in it marked. */
+.dl { display: block; padding: 0 0 0 18px; border-radius: 5px; color: var(--muted); text-indent: 0; }
+.dl > i { display: inline-block; width: 18px; margin-left: -18px; font-style: normal; user-select: none; }
+.dl-add { background: rgba(var(--low-rgb), 0.12); color: var(--green-ink); }
+.dl-del { background: rgba(var(--critical-rgb), 0.12); color: var(--red-ink); }
+.dl > b { border-radius: 4px; font-weight: 700; }
+.dl-add > b { background: rgba(var(--low-rgb), 0.3); }
+.dl-del > b { background: rgba(var(--critical-rgb), 0.3); }
+.dl-fold {
+  display: block;
+  width: 100%;
+  margin: 2px 0;
+  padding: 1px 0 1px 18px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  text-align: left;
+}
+.dl-fold::before { content: "⋯ "; }
+.dl-fold:hover { background: var(--raised); color: var(--text); }
+.edit-label { display: block; margin: 7px 0 2px; color: var(--muted); font-weight: 600; }
+.edit-label:first-child { margin-top: 0; }
+.appr-counts { display: inline-flex; flex: none; gap: 7px; margin-left: auto; }
+/* Somebody's word on what it is for: below what Nobi found, and quieter. */
+.appr-why {
+  margin: -1px 0 8px;
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.why-who { color: var(--muted); }
 
 /* The bottom of a box with more below fades out under its cue. */
 .fade-end {
@@ -2400,21 +2435,34 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 .plan-empty { color: var(--muted); }
 
 /* The batch tray: what one click would allow, request by request. */
+/* The request above it comes first: where there isn't room for both, the tray
+   gives way, down to its first line; its rows are a click away. */
 .appr-batch {
-  flex: none;
+  display: flex;
+  flex: 0 1000 auto;
+  flex-direction: column;
+  min-height: 46px;
+  overflow: hidden;
   margin-top: 13px;
   padding: 9px 9px 9px 15px;
   border-radius: 16px;
   background: rgba(var(--low-rgb), 0.12);
 }
-.batch-head { display: flex; align-items: center; gap: 9px; color: var(--green-ink); font-size: 13px; font-weight: 600; }
+.view-approval.batch-open .appr-batch { flex-shrink: 1; }
+.view-approval.batch-open .appr-scroll { flex-shrink: 1000; }
+.batch-more { display: inline-grid; flex: none; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; }
+.batch-more[hidden] { display: none; }
+.batch-more:hover { background: rgba(var(--low-rgb), 0.18); }
+.batch-open .batch-more svg { transform: rotate(180deg); }
+.batch-head { display: flex; flex: none; align-items: center; gap: 9px; color: var(--green-ink); font-size: 13px; font-weight: 600; }
 .batch-head svg { flex: none; }
 .batch-title { flex: 1 1 auto; min-width: 0; }
 .btn-batch { flex: none; }
 /* Room for six one-line rows, the most that can wait; longer
    commands scroll, with the "there's more" cue. */
-.batch-box { position: relative; margin: 6px 0 0 -8px; }
+.batch-box { position: relative; display: flex; flex: 0 1 auto; flex-direction: column; min-height: 0; margin: 6px 0 0 -8px; }
 .batch-list {
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 1px;
