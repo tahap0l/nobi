@@ -95,6 +95,7 @@ fn listened_for(language: &str, asked: &Asked) -> Vec<(usize, String)> {
 
 /// What answers a question on the island, by the names the page has for it (`ANSWERS` in
 /// src/core/listen.ts): one of its options, and that the answer goes out.
+#[cfg(test)]
 pub const ANSWERS: [&str; 2] = ["option", "send"];
 /// The options stand behind the commands and what is none of them, in their order…
 const OPTION: usize = NONE + 1;

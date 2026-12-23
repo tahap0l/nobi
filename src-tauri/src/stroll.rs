@@ -6,14 +6,17 @@
 //! window's place belongs to Rust. A stroll never becomes the mascot's place:
 //! that is where the user left it (`buddy_pos`), and it goes back there. A hand
 //! on the mascot ends it at once.
+//!
+//! It never stands on the island, whose buttons a click there would miss: it makes
+//! room when the island opens at its place, and comes home when that is free again.
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
-use tauri::{AppHandle, WebviewWindow};
+use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
-use crate::{buddy, stand};
+use crate::{buddy, later::Later, stand};
 
 /// How far the mascot may go (`buddy_roam`), least first.
 pub const ROAM: [&str; 3] = ["still", "near", "far"];
@@ -30,6 +33,15 @@ const FLIGHT: (f64, f64) = (1.1, 3.4);
 static TURN: AtomicU64 = AtomicU64::new(0);
 /// One is on its way.
 static ON: AtomicBool = AtomicBool::new(false);
+
+/// A click is meant for the island: the mascot is out of its way in so many milliseconds.
+const HOP_MS: u64 = 260;
+/// It stands aside for the island.
+static ASIDE: AtomicBool = AtomicBool::new(false);
+/// The island has folded: once it stays so for a moment, the mascot goes home.
+static BACK: Later = Later::new("mascot-back", Duration::from_millis(1400), look);
+/// The mascot has been put somewhere, where the island may be.
+static PUT: Later = Later::new("mascot-put", Duration::from_millis(350), look);
 
 /// What the page draws meanwhile.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
@@ -167,9 +179,121 @@ pub fn buddy_stroll(app: AppHandle) -> Option<Stroll> {
     let room = buddy::displays(&app).into_iter().find(|d| holds(&d.whole))?.work;
     let home = buddy::home(&app, &s).unwrap_or(at);
     let room = beside((room.x, room.y, room.w, room.h), settings_in_front(&app), at, size);
+    let room = beside(room, island(&app), at, size);
     let way = way(at, home, size, room, far, dice())?;
     stand::fit(&app);
     carry(win, way, None)
+}
+
+fn meet(a: Rect, b: Rect) -> bool {
+    a.0 < b.0 + b.2 && b.0 < a.0 + a.2 && a.1 < b.1 + b.3 && b.1 < a.1 + a.3
+}
+
+/// The free place nearest to `home` while the island is there: beside it, above it or below.
+/// Behind an edge of the screen (`peeks`) it only goes up or down along that. None where the
+/// island leaves no room.
+fn aside(island: Rect, home: (f64, f64), size: (f64, f64), room: Rect, peeks: bool) -> Option<(f64, f64)> {
+    const GAP: f64 = 0.06;
+    let gap = GAP * size.0;
+    let (x, y, w, h) = island;
+    let mut places = vec![(home.0, y - size.1 - gap), (home.0, y + h + gap)];
+    if !peeks {
+        places.extend([(x - size.0 - gap, home.1), (x + w + gap, home.1)]);
+        places.retain(|at| at.0 >= room.0 && at.0 + size.0 <= room.0 + room.2);
+    }
+    places.retain(|at| at.1 >= room.1 && at.1 + size.1 <= room.1 + room.3);
+    let far = |at: &(f64, f64)| (at.0 - home.0).hypot(at.1 - home.1);
+    places.into_iter().min_by(|a, b| far(a).total_cmp(&far(b)))
+}
+
+/// Where the island is on the screen while it shows, in the unit places are kept in.
+fn island(app: &AppHandle) -> Option<Rect> {
+    let shape = app.state::<crate::Shared>().gate.shown()?;
+    let win = crate::island::window(app)?;
+    let (at, scale) = (win.outer_position().ok()?, win.scale_factor().unwrap_or(1.0));
+    let points = if buddy::IN_POINTS { scale } else { 1.0 };
+    let k = scale / points * crate::zoom::island();
+    let (x, y) = (f64::from(at.x) / points, f64::from(at.y) / points);
+    Some((x + shape.x * k, y + shape.y * k, shape.w * k, shape.h * k))
+}
+
+/// The island shows somewhere else, or not any more.
+pub fn make_room(app: &AppHandle) {
+    let Some((at, size)) = stand::mascot().filter(|_| crate::presence::is_out()) else { return };
+    if island(app).is_some_and(|island| meet(island, (at.0, at.1, size.0, size.1))) {
+        look(app);
+    } else if ASIDE.load(Ordering::SeqCst) {
+        BACK.poke(app);
+    }
+}
+
+/// The mascot was put where it lives: that may be under the island just now.
+pub fn was_put(app: &AppHandle) {
+    PUT.poke(app);
+}
+
+/// Has it look where it should stand, if that is not where it is; the page knows whether a hand is on it.
+fn look(app: &AppHandle) {
+    if crate::presence::is_out() && stands_aside(app).is_some() {
+        let _ = app.emit_to(buddy::LABEL, "buddy-do", "aside");
+    }
+}
+
+/// Why it goes somewhere for the island's sake.
+#[derive(Clone, Copy, PartialEq)]
+enum Why {
+    /// It is in the way: at once.
+    InTheWay,
+    /// The island needs less room now: closer to home, at leisure.
+    Closer,
+    /// Its place is free again.
+    Home,
+}
+
+/// Where it goes for the island's sake; None when it is well where it is.
+fn stands_aside(app: &AppHandle) -> Option<((f64, f64), Why)> {
+    let s = crate::current(app);
+    let (at, size) = stand::mascot()?;
+    let home = buddy::home(app, &s)?;
+    let of = |at: (f64, f64)| (at.0, at.1, size.0, size.1);
+    let Some(island) = island(app).filter(|island| meet(*island, of(home))) else {
+        return ASIDE.load(Ordering::SeqCst).then_some((home, Why::Home));
+    };
+    let middle = (home.0 + size.0 / 2.0, home.1 + size.1 / 2.0);
+    let holds = |a: &buddy::Area| middle.0 >= a.x && middle.0 < a.x + a.w && middle.1 >= a.y && middle.1 < a.y + a.h;
+    let room = buddy::displays(app).into_iter().find(|d| holds(&d.whole))?.work;
+    let to = aside(island, home, size, (room.x, room.y, room.w, room.h), !s.buddy_edge.is_empty())?;
+    if meet(island, of(at)) {
+        return Some((to, Why::InTheWay));
+    }
+    let far = (to.0 - at.0).hypot(to.1 - at.1) > 0.3 * size.0;
+    (far && ASIDE.load(Ordering::SeqCst)).then_some((to, Why::Closer))
+}
+
+/// Out of the island's way, or home again; answers with what to draw. `still`: without a flight.
+pub fn step_aside(app: &AppHandle, still: bool) -> Option<Stroll> {
+    let (to, why) = stands_aside(app)?;
+    ASIDE.store(why != Why::Home, Ordering::SeqCst);
+    let (at, size) = stand::mascot()?;
+    if why == Why::Home {
+        return fly(app, at, to, size.0, still);
+    }
+    let s = crate::current(app);
+    let distance = (to.0 - at.0).hypot(to.1 - at.1);
+    if still || !s.buddy_edge.is_empty() || distance < 0.5 * size.0 {
+        end();
+        stand::put(app, to, s.buddy_size, &s.buddy_edge);
+        return None;
+    }
+    let win = buddy::window(app)?;
+    stand::fit(app);
+    let ms = if why == Why::InTheWay { HOP_MS } else { in_the_air(distance, size.0) };
+    carry(win, Way { from: at, to, ms, flies: true }, None)
+}
+
+/// How long it flies over `distance`, `wide` as it is.
+fn in_the_air(distance: f64, wide: f64) -> u64 {
+    ((distance / (FLY * wide)).clamp(0.5, FLIGHT.1) * 1000.0) as u64
 }
 
 /// Where the settings window is, if the user is in it; in the unit places are kept in.
@@ -227,8 +351,7 @@ pub fn fly(app: &AppHandle, at: (f64, f64), to: (f64, f64), wide: f64, still: bo
     }
     let win = buddy::window(app)?;
     stand::fit(app);
-    let seconds = (distance / (FLY * wide)).clamp(0.5, FLIGHT.1);
-    carry(win, Way { from: at, to, ms: (seconds * 1000.0) as u64, flies: true }, Some(app.clone()))
+    carry(win, Way { from: at, to, ms: in_the_air(distance, wide), flies: true }, Some(app.clone()))
 }
 
 /// A hand is on the mascot, or it has something better to do.
@@ -330,6 +453,29 @@ mod tests {
         // The window ends above it, or there is none.
         assert_eq!(beside(room, Some((220.0, 0.0, 1000.0, 600.0)), (600.0, 700.0), SIZE), room);
         assert_eq!(beside(room, None, (600.0, 700.0), SIZE), room);
+    }
+
+    #[test]
+    fn it_never_stands_on_the_island() {
+        let (room, size) = ((0.0, 0.0, 1180.0, 900.0), (124.0, 156.0));
+        let home = (1028.0, 716.0);
+        let clear = |island: Rect, peeks| aside(island, home, size, room, peeks);
+        // Open at the bottom right: above it, which is nearer than the other side of it.
+        let open = (520.0, 560.0, 640.0, 340.0);
+        let to = clear(open, false).unwrap();
+        assert_eq!(to.0, home.0);
+        assert!(!meet(open, (to.0, to.1, size.0, size.1)) && to.1 > 380.0, "{to:?}");
+        // The pill there: it stands on top of it.
+        let pill = (860.0, 866.0, 300.0, 34.0);
+        assert!((clear(pill, false).unwrap().1 - 702.56).abs() < 0.01);
+        // As high as the screen: beside it, but not from behind the edge.
+        let tall = (520.0, 100.0, 640.0, 800.0);
+        assert_eq!(clear(tall, false).map(|at| at.1), Some(home.1));
+        assert!(clear(tall, false).unwrap().0 < 520.0 - 124.0);
+        assert_eq!(clear(tall, true), None);
+        // No room anywhere.
+        assert_eq!(clear((0.0, 0.0, 1180.0, 900.0), false), None);
+        assert!(!meet(open, (396.0, 716.0, 124.0, 156.0)), "side by side is not in the way");
     }
 
     #[test]

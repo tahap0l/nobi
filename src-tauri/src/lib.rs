@@ -624,19 +624,18 @@ fn set_collapsed(app: AppHandle, shared: State<Shared>, collapsed: bool) {
     island::set_ignore_cursor(&app, false);
     shared.gate.forget_ignore_state();
     shared.gate.set_active(!collapsed);
+    stroll::make_room(&app);
 }
 
 /// The front end pushes the island shape; Rust decides click-through from it.
 #[tauri::command]
 fn set_island_rect(app: AppHandle, shared: State<Shared>, x: f64, y: f64, width: f64, height: f64) -> bool {
     shared.gate.set_rect(island::IslandRect { x, y, w: width, h: height });
+    stroll::make_room(&app);
     #[cfg(target_os = "linux")]
     return fit_to_island(&app, &shared.gate);
     #[cfg(not(target_os = "linux"))]
-    {
-        let _ = app;
-        false
-    }
+    false
 }
 
 #[tauri::command]
@@ -1306,7 +1305,8 @@ fn hotkeys_rest(app: AppHandle, on: bool) {
     hotkeys::rest(&app, on);
 }
 
-#[tauri::command]
+/// The first look at the rules takes a moment: off the main thread.
+#[tauri::command(async)]
 fn risk_categories() -> Vec<risk::CategoryInfo> {
     risk::categories()
 }

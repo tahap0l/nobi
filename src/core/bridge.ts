@@ -555,7 +555,7 @@ export const Bridge = {
   /** The user let go of it. Past a side of the screen it now hides behind that: `past` says how far it was, in its window's widths. */
   buddyDropped: () => call<{ edge: "" | "left" | "right"; past: number }>("buddy_dropped"),
   /** On its own to behind the nearer edge, or home; at once with `still`. Says what to draw on the way. */
-  buddyTravel: (place: "edge" | "home", still: boolean) =>
+  buddyTravel: (place: "edge" | "home" | "aside", still: boolean) =>
     call<{ side: number; ms: number; flies: boolean }>("buddy_travel", { place, still }),
   // ── Assistant ─────────────────────────────────────────────────────────────
   /**

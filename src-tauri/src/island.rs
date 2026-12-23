@@ -135,6 +135,12 @@ impl PollGate {
         self.cv.notify_all();
     }
 
+    /// The island's shape while there is one: not hidden, and told of.
+    pub fn shown(&self) -> Option<IslandRect> {
+        let rect = *self.rect.lock().unwrap();
+        (!self.collapsed.load(Ordering::Relaxed) && rect.w > 0.0 && rect.h > 0.0).then_some(rect)
+    }
+
     fn rect(&self) -> (IslandRect, u64) {
         let version = self.rect_version.load(Ordering::Relaxed);
         (*self.rect.lock().unwrap(), version)

@@ -345,7 +345,7 @@ function dropped() {
   });
 }
 
-/** Chosen in its menu, or said to it: a nap (or the end of one), behind the edge, home, or its trick. */
+/** Chosen in its menu, or said to it: a nap (or the end of one), behind the edge, home, or its trick. The island needs its place: "aside". */
 function told(what: string) {
   if (what === "trick") {
     halt();
@@ -360,9 +360,11 @@ function told(what: string) {
     else stir(true);
     return;
   }
-  if (what !== "edge" && what !== "home") return;
+  if (what !== "edge" && what !== "home" && what !== "aside") return;
+  // Out of the island's way; not out of somebody's hand.
+  if (what === "aside" && (carried || down)) return;
   halt();
-  napping = false;
+  if (what !== "aside") napping = false;
   void Bridge.buddyTravel(what, prefersReducedMotion()).then((way) => {
     if (way) stroll = { until: performance.now() + way.ms, flies: way.flies };
     stir(true);

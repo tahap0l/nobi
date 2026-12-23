@@ -258,6 +258,7 @@ pub fn go_home(app: &AppHandle) {
     if let Some(at) = home(app, &s) {
         stand::put(app, at, s.buddy_size, &s.buddy_edge);
     }
+    crate::stroll::was_put(app);
 }
 
 /// What the island tells the mascot: its mood, a reaction or its colour — a
@@ -301,6 +302,7 @@ pub fn show(app: &AppHandle) {
         let _ = w.show();
         let _ = w.set_always_on_top(true);
     });
+    crate::stroll::was_put(app);
 }
 
 /// Linux without a compositing manager, where a window's transparent pixels

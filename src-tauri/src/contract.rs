@@ -213,7 +213,6 @@ const ON_THE_MAIN_THREAD: &[&str] = &[
     "hotkeys_status",
     "island_paused",
     "log_line",
-    "risk_categories",
     "session_grants",
     "session_grant_take_back",
     "set_assistant_target",
