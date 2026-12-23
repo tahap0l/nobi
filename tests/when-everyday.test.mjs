@@ -80,6 +80,8 @@ const LINES = {
     ["look at two houses today", "12-23", "look at two houses"],
     ["good morning message to Ada", "nothing", "good morning message to Ada"],
     ["report before Friday", "12-25", "report"],
+    ["dinner at eight in the evening", "12-23 20:00", "dinner"],
+    ["look at two evening dresses", "nothing", "look at two evening dresses"],
   ],
   tr: [
     ["cuma öğleden sonra 3'te toplantı", "12-25 15:00", "toplantı"],
@@ -193,6 +195,7 @@ const LINES = {
     ["um acht Kino", "12-23 20:00", "Kino"],
     ["morgen um drei Zahnarzt", "12-24 15:00", "Zahnarzt"],
     ["um ein Angebot bitten", "nothing", "um ein Angebot bitten"],
+    ["Kino um acht abends", "12-23 20:00", "Kino"],
   ],
   es: [
     ["viernes a las 3 de la tarde reunión", "12-25 15:00", "reunión"],
@@ -453,6 +456,7 @@ const LINES = {
     ["10-12 stoelen", "nothing", "10-12 stoelen"],
     ["om acht film", "12-23 20:00", "film"],
     ["om een afspraak vragen", "nothing", "om een afspraak vragen"],
+    ["eten om acht uur 's avonds", "12-23 20:00", "eten"],
   ],
   pl: [
     ["w piątek po południu o 3 spotkanie", "12-25 15:00", "spotkanie"],
@@ -564,6 +568,10 @@ const LINES = {
     ["24.12 подарки", "12-24", "подарки"],
     ["05.01 врач", "01-05", "врач"],
     ["15.30 встреча", "12-23 15:30", "встреча"],
+    ["кино в восемь вечера", "12-23 20:00", "кино"],
+    ["подарки 24.12", "12-24", "подарки"],
+    ["встреча 15.30", "12-23 15:30", "встреча"],
+    ["установить версию 3.12", "nothing", "установить версию 3.12"],
   ],
   uk: [
     ["у п'ятницю о 3 годині дня зустріч", "12-25 15:00", "зустріч"],
@@ -615,6 +623,8 @@ const LINES = {
     ["о третій дня дзвінок", "12-23 15:00", "дзвінок"],
     ["з 14:00 до 15:00 зустріч", "12-23 14:00", "зустріч"],
     ["24.12 подарунки", "12-24", "подарунки"],
+    ["дзвінок о третій дня", "12-23 15:00", "дзвінок"],
+    ["подарунки 24.12", "12-24", "подарунки"],
   ],
   vi: [
     ["3 giờ chiều thứ Sáu họp", "12-25 15:00", "họp"],
@@ -671,6 +681,9 @@ const LINES = {
     ["sáu giờ họp", "12-23 18:00", "họp"],
     ["từ 14h đến 15h họp", "12-23 14:00", "họp"],
     ["24/12 quà", "12-24", "quà"],
+    ["thứ Sáu tới họp", "12-25", "họp"],
+    ["ăn tối 20h", "12-23 20:00", "ăn tối"],
+    ["tối mai ăn tối với Ada", "12-24 19:00", "ăn tối với Ada"],
   ],
   id: [
     ["Jumat jam 3 sore rapat", "12-25 15:00", "rapat"],
@@ -952,3 +965,14 @@ for (const [lang, lines] of Object.entries(LINES)) {
     assert.deepEqual(lines.map(([line]) => [line, ...read(line, lang)]), lines);
   });
 }
+
+test("a version, a price, a score or an address is no day and no time, in any language", () => {
+  const THINGS = [
+    "Python 3.12", "Ubuntu 24.04", "node 20.11", "v2.10", "1.2.13", "Nobi 4.6", "Qt 6.10", "3-1", "10-12", "5-6", "24/7", "16:9", "2 x 3", "1024x768", "macOS 11-13",
+    "12,50 €", "3.50 $", "50%", "1.5 l", "A4", "4K", "#24", "PR 12", "HTTP 404", "ISO 8601", "192.168.1.10", "10.10.10.10", "+90 532 123 45 67",
+  ];
+  for (const lang of Object.keys(LINES)) {
+    const read = THINGS.flatMap((thing) => [`${thing} OK`, `OK ${thing}`]).filter((line) => readWhen(line, NOW, lang));
+    assert.deepEqual(read, [], lang);
+  }
+});

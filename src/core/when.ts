@@ -407,7 +407,8 @@ function besides(line: string, folded: string, taken: [number, number][], loose:
       const ahead = folded.slice(0, start).replace(/[\s,;:·–—-]+$/u, "");
       const lead = loose[0].exec(ahead);
       const from = lead ? ahead.length - lead[1].length : 0;
-      if (lead && !gone[from]) {
+      // "Tới" leads to a day; "tối", the evening, looks like it without its marks.
+      if (lead && !gone[from] && !/^tối$/i.test(line.slice(from, ahead.length))) {
         gone.fill(true, from, ahead.length);
         start = from;
         again = true;
@@ -679,6 +680,8 @@ function readIn(line: string, now: Date, lang: Lang): When | null {
     date = at;
     taken.push([end, end + n[0].length]);
   };
+  /** "Подарки 24.12", "встреча 15.30": what has versions is written in other letters. */
+  const isPlain = (ahead: string) => /[а-яіїєґ]\s+$/.test(ahead) && !/(?:^|\s)верс\S*\s+$/.test(ahead);
   /**
    * "O 8.05" and "8.05 Uhr" are times, "10-12 cadeaus" ten to twelve of them, and "Ubuntu 24.04" is neither: with a dot
    * it is a date where the line begins, behind the name of its day, or with a nought before it.
@@ -689,7 +692,7 @@ function readIn(line: string, now: Date, lang: Lang): When | null {
     if (r.re.led.test(ahead) || r.re.clockWord.test(behind) || AMOUNT.test(behind)) return false;
     if (!x[0].includes(".")) return x[2][0] === "0" || Number(x[1]) > Number(x[2]);
     const name = [...ahead.matchAll(r.re.itsName)].pop();
-    return x[1][0] === "0" || between.test(ahead.slice(name ? name.index + name[0].length : 0));
+    return x[1][0] === "0" || isPlain(ahead) || between.test(ahead.slice(name ? name.index + name[0].length : 0));
   };
   /** "Lần thứ 2" is the second time. */
   const isNth = (x: RegExpExecArray) => lang === "vi" && /(?:^|\s)lan\s$/.test(folded.slice(0, x.index));
@@ -780,7 +783,14 @@ function readIn(line: string, now: Date, lang: Lang): When | null {
     return [...folded.slice(0, x.index).matchAll(r.re.part)].some((p) => p.index + p[0].length === x.index);
   };
   /** "Dinner at eight", but no "look at two houses today". "Às três" is at three, "as três irmãs" are the three sisters. */
-  const inWords = (x: RegExpExecArray) => /^(tr|es|id)$/.test(lang) || (atEdge(x) && (lang !== "pt-BR" || /^à/i.test(text.slice(x.index))));
+  const inWords = (x: RegExpExecArray) => {
+    r.re.part.lastIndex = 0;
+    const behind = folded.slice(x.index + x[0].length);
+    // "Кино в восемь вечера", "dinner at eight in the evening"; but two evening dresses are no hour.
+    const its = r.re.part.exec(behind);
+    const itsPart = !!its && !behind.slice(0, its.index).trim() && (lang !== "en" || its[0].includes(" "));
+    return /^(tr|es|id)$/.test(lang) || ((atEdge(x) || itsPart) && (lang !== "pt-BR" || /^à/i.test(text.slice(x.index))));
+  };
   if (from == null) {
     const clock = find(/(\d{1,2}):(\d{2})(?:\s*([ap])\.?\s?m\.?(?!\p{L}))?(?![\d:])(?:'?[dt][ae]n?(?!\p{L})|'y?[ae](?!\p{L}))?/gu, undefined, /[\d.,:]/);
     const twelve = clock ? null : find(/(\d{1,2})(?:[.:](\d{2}))?\s*([ap])\.?\s?m\.?(?!\p{L})/gu, undefined, /[\p{L}\d.,:]/u);
@@ -793,7 +803,8 @@ function readIn(line: string, now: Date, lang: Lang): When | null {
       // "half past 3"; but "halb 4" is on the way to it.
       const hour = r.count(m[1]) - Number(MORE_WORDS[lang]?.halfHour?.[0]);
       if (set(hour || 12, 30, false)) take(m);
-    } else if ((m = find(r.re.oclock, hourly)) || (m = find(r.re.suffix, (x) => Number(x[1]) <= 24)) || (m = find(r.re.at, (x) => (/^\d/.test(x[1]) ? Number(x[1]) <= 24 : inWords(x)))) || (m = find(/^\s*(?<h>\d{1,2})\.(?<m>\d{2})(?=\s)/gu, (x) => !AMOUNT.test(folded.slice(x[0].length))))) {
+    } else if ((m = find(r.re.oclock, hourly)) || (m = find(r.re.suffix, (x) => Number(x[1]) <= 24)) || (m = find(r.re.at, (x) => (/^\d/.test(x[1]) ? Number(x[1]) <= 24 : inWords(x)))) || (m = find(/^\s*(?<h>\d{1,2})\.(?<m>\d{2})(?=\s)/gu, (x) => !AMOUNT.test(folded.slice(x[0].length)))
+      || (m = find(/(?<h>\d{1,2})\.(?<m>\d{2})\s*$/gu, (x) => isPlain(folded.slice(0, x.index)))))) {
       const { h = "", m: min, m2, half } = m.groups ?? {};
       if (set(r.count(h), Number(min ?? m2 ?? (half ? 30 : 0)), false)) take(m);
     }
@@ -818,7 +829,9 @@ function readIn(line: string, now: Date, lang: Lang): When | null {
       late = taken.length - 1;
     }
     // "tomorrow evening", "akşam 8'de"; an evening dress and a 朝会 at nine are none.
-    const daypart = (x: RegExpExecArray) => beside(x) && (r.spaced || !time || !/^\s*\p{L}/u.test(folded.slice(x.index + x[0].length)) || taken.some(([a]) => a === x.index + x[0].length));
+    // "Ăn tối" is dinner, at whatever hour, and "thứ Sáu tới" the coming Friday.
+    const isOther = (x: RegExpExecArray) => lang === "vi" && (/(?:^|\s)(?:an|com|bua)\s$/.test(folded.slice(0, x.index)) || /tới/i.test(text.slice(x.index, x.index + x[0].length)));
+    const daypart = (x: RegExpExecArray) => beside(x) && !isOther(x) && (r.spaced || !time || !/^\s*\p{L}/u.test(folded.slice(x.index + x[0].length)) || taken.some(([a]) => a === x.index + x[0].length));
     if ((time || date || repeat) && (m = find(r.re.part, daypart))) {
       part ??= (Object.keys(PARTS) as Part[])[m.slice(1).findIndex(Boolean)];
       take(m);
