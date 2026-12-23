@@ -208,9 +208,9 @@ fn grant_place(a: &Assessment, cwd: &str, home: &str) -> String {
     }
 }
 
-/// Whether a request asks to run outside Claude Code's sandbox.
+/// Whether a request asks to run outside its agent's sandbox.
 pub fn unsandboxed(input: &Value) -> bool {
-    input.get("dangerouslyDisableSandbox").and_then(Value::as_bool) == Some(true)
+    input.get("dangerouslyDisableSandbox").and_then(Value::as_bool) == Some(true) || risk::leaves_codex_sandbox(input)
 }
 
 pub fn level_name(l: Level) -> &'static str {
@@ -2156,6 +2156,15 @@ mod tests {
         let unsandboxed = json!({ "command": cmd, "dangerouslyDisableSandbox": true });
         let e = evaluate_at(&req(&unsandboxed), &s, &grants, ("/home/dev", None));
         assert_ne!(e.by, Some("session"));
+        // So it is for Codex. It asks for little else, so its card says why, and the level stays.
+        for asks in ["require_escalated", "with_additional_permissions"] {
+            let input = json!({ "command": cmd, "description": "Run the tests?", "sandbox_permissions": asks });
+            let e = evaluate_at(&req(&input), &s, &grants, ("/home/dev", None));
+            assert_ne!(e.by, Some("session"), "{asks}");
+            assert_eq!(e.assessment.level, Level::Low);
+            assert!(e.assessment.findings.iter().any(|f| f.category == "sandbox_off" && f.label.contains("Codex")));
+        }
+        assert!(!super::unsandboxed(&json!({ "command": cmd, "sandbox_permissions": "use_default" })));
         // Scored higher than when it was granted (a strict project): not covered.
         let strict = Settings {
             projects: vec![ProjectPolicy { path: CWD.into(), mode: "strict".into(), ..ProjectPolicy::default() }],

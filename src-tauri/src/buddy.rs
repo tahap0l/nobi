@@ -206,8 +206,8 @@ pub fn home(app: &AppHandle, s: &Settings) -> Option<Pair> {
 /// Created hidden at launch, next to the settings window and with the same
 /// browser arguments (see `create_settings_window` for why), then only shown and
 /// hidden.
-pub fn create(app: &AppHandle, url: WebviewUrl, browser_args: &str, s: &Settings) {
-    let (w, h) = size_for(s.buddy_size);
+pub fn build(app: &AppHandle, url: WebviewUrl, browser_args: &str, size: u32) -> Option<WebviewWindow> {
+    let (w, h) = size_for(size);
     let builder = WebviewWindowBuilder::new(app, LABEL, url)
         .additional_browser_args(browser_args)
         .title(pick("Nobi mascot", "Nobi maskotu"))
@@ -231,15 +231,13 @@ pub fn create(app: &AppHandle, url: WebviewUrl, browser_args: &str, s: &Settings
         .focusable(false)
         .visible(false)
         .build();
-    let win = match built {
-        Ok(win) => win,
-        Err(err) => {
-            log::line(format!("desktop mascot window failed: {err}"));
-            return;
-        }
-    };
-    crate::revive::guard(&win);
-    crate::island::make_non_activating(&win, Floating::Mascot);
+    built.inspect_err(|err| log::line(format!("desktop mascot window failed: {err}"))).ok()
+}
+
+/// What makes the new window the mascot's: on the main thread.
+pub fn settle(app: &AppHandle, win: &WebviewWindow, s: &Settings) {
+    crate::revive::guard(win);
+    crate::island::make_non_activating(win, Floating::Mascot);
     if let Some(at) = home(app, s) {
         stand::put(app, at, s.buddy_size, &s.buddy_edge);
     }
@@ -290,7 +288,7 @@ fn tellable(event: &str, payload: &serde_json::Value) -> bool {
 }
 
 pub fn show(app: &AppHandle) {
-    let Some(win) = window(app) else { return };
+    let Some(win) = window(app) else { return crate::buddy_window_again(app) };
     crate::stroll::end();
     // The display it was on may be gone since it was hidden.
     let s = crate::current(app);

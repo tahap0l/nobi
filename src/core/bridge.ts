@@ -117,6 +117,8 @@ export interface HookStatus {
   readError?: string | null;
   /** settings.json has someone else's status line; Nobi leaves it alone. */
   foreignStatusLine?: boolean;
+  /** The user's own status line stays what the terminal shows: Nobi reads along in front of it, or would. */
+  ownStatusLine?: boolean;
   /**
    * Windows only: no spelling of the relay's path runs in both Git Bash and
    * PowerShell, so the hooks run only where Claude Code uses Git Bash

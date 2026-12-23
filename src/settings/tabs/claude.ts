@@ -363,9 +363,11 @@ export function healthView(r: HealthReport): HTMLElement {
       ),
       r.statusLine === "ours"
         ? line("ok", t("claude.health.statusLineOurs"))
-        : r.statusLine === "foreign"
-          ? line("note", t("claude.health.statusLineForeign"))
-          : null,
+        : r.statusLine === "shared"
+          ? line("ok", t("claude.health.statusLineShared"))
+          : r.statusLine === "foreign"
+            ? line("note", t("claude.health.statusLineForeign"))
+            : null,
       line(ok(!r.stale), r.stale ? t("claude.pill.stale") : t("claude.health.noStale")),
       line(
         ok(r.roundtripMs != null),
@@ -455,6 +457,7 @@ function eventsCard(): HTMLElement {
       : null,
     grid,
     foreign && chosen.has("StatusLine") ? notice("info", t("claude.statusLineTaken")) : null,
+    hs?.ownStatusLine && chosen.has("StatusLine") ? notice("info", t("claude.statusLineShared")) : null,
     differs
       ? h(
           "div",

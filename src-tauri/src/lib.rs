@@ -71,7 +71,7 @@ use std::io::Write;
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
 use std::process::{Command, Stdio};
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime};
 
@@ -959,8 +959,9 @@ struct HealthReport {
     /// The physical-click guard could register for raw mouse input.
     input_guard: bool,
     error: Option<String>,
-    /// Claude Code only: whose status line settings.json has, "ours", "foreign"
-    /// or "none". A foreign one is never counted as missing: Nobi leaves it be.
+    /// Claude Code only: whose status line settings.json has, "ours", "shared" (the
+    /// user's own, with Nobi reading along), "foreign" or "none". A foreign one is
+    /// never counted as missing: Nobi leaves it be.
     #[serde(skip_serializing_if = "Option::is_none")]
     status_line: Option<&'static str>,
 }
@@ -979,6 +980,8 @@ async fn hooks_health(app: AppHandle, provider: Option<agent_hooks::Provider>) -
             let ours = status.events.iter().any(|e| e == hooks::STATUS_LINE);
             let line = if status.foreign_status_line {
                 "foreign"
+            } else if ours && status.own_status_line {
+                "shared"
             } else if ours {
                 "ours"
             } else {
@@ -1584,14 +1587,15 @@ const BROWSER_ARGS: &str =
 
 /// In a dev build the pages are served by Vite, so the second window needs the
 /// absolute dev URL; a bundled build resolves it inside the app bundle.
-fn page_url(app: &AppHandle, page: &str) -> WebviewUrl {
+fn page_url(app: &AppHandle, page: &str, query: Option<&str>) -> WebviewUrl {
     #[cfg(dev)]
     if let Some(mut base) = app.config().build.dev_url.clone() {
         base.set_path(&format!("/{page}"));
+        base.set_query(query);
         return WebviewUrl::External(base);
     }
     let _ = app;
-    WebviewUrl::App(page.into())
+    WebviewUrl::App(query.map_or_else(|| page.into(), |query| format!("{page}?{query}").into()))
 }
 
 /// The settings window is created hidden at launch and only ever shown and
@@ -1599,9 +1603,9 @@ fn page_url(app: &AppHandle, page: &str) -> WebviewUrl {
 /// first from tauri.conf.json; what keeps it from coming up blank on Windows
 /// is asking for the island's exact browser arguments (`BROWSER_ARGS`), not
 /// the order.
-fn create_settings_window(app: &AppHandle) {
-    let url = page_url(app, "settings.html");
-    match WebviewWindowBuilder::new(app, "settings", url)
+fn create_settings_window(app: &AppHandle, tab: Option<&str>) -> tauri::Result<()> {
+    let tab = tab.filter(|tab| tab.chars().all(|c| c.is_ascii_alphanumeric())).map(|tab| format!("tab={tab}"));
+    let win = WebviewWindowBuilder::new(app, "settings", page_url(app, "settings.html", tab.as_deref()))
         .additional_browser_args(BROWSER_ARGS)
         .title(pick("Nobi — Settings", "Nobi — Ayarlar"))
         .inner_size(1000.0, 740.0)
@@ -1610,43 +1614,82 @@ fn create_settings_window(app: &AppHandle) {
         .visible(false)
         .center()
         .build()
-    {
-        Ok(win) => {
-            revive::guard(&win);
-            let hidden = win.clone();
+        .inspect_err(|err| log::line(format!("settings window failed: {err}")))?;
+    revive::guard(&win);
+    let hidden = win.clone();
+    let handle = app.clone();
+    win.on_window_event(move |event| match event {
+        // Closing it must only hide it, or it could never be reopened.
+        tauri::WindowEvent::CloseRequested { api, .. } => {
+            api.prevent_close();
+            let _ = hidden.hide();
+            let _ = handle.emit_to("settings", "settings-visible", false);
+            handle.state::<audit::Log>().forget();
+        }
+        // The island is always on top and, open, covers the top-centre of
+        // the screen — right where a centred window keeps its title bar and
+        // close button. Whenever the settings window is in use, the island
+        // folds away (unless a request is waiting on it).
+        tauri::WindowEvent::Focused(true) => {
+            let _ = handle.emit_to(island::WINDOW_LABEL, "settings-focused", ());
+        }
+        _ => {}
+    });
+    Ok(())
+}
+
+/// It could not be made at launch (WebView2 on a busy machine now and then): once more, now
+/// that somebody wants it. Not on this thread: the main one has to go on while a window is made.
+fn settings_window_again(app: &AppHandle, tab: Option<&str>) {
+    static AT_IT: AtomicBool = AtomicBool::new(false);
+    if AT_IT.swap(true, Ordering::Relaxed) {
+        return;
+    }
+    let (app, tab) = (app.clone(), tab.map(String::from));
+    std::thread::spawn(move || {
+        let made = create_settings_window(&app, tab.as_deref());
+        AT_IT.store(false, Ordering::Relaxed);
+        match (made, settings_window(&app)) {
+            (Ok(()), Some(win)) => bring_up(&app, &win),
+            (made, _) => {
+                let why = made.err().map(|err| err.to_string()).unwrap_or_default();
+                let says = pick("The settings window can't be opened: {why}", "Ayarlar penceresi açılamıyor: {why}");
+                app.dialog().message(says.replace("{why}", &why)).title("Nobi").show(|_| {});
+            }
+        }
+    });
+}
+
+/// The mascot's window, for the same reason.
+pub fn buddy_window_again(app: &AppHandle) {
+    static TRIED: AtomicBool = AtomicBool::new(false);
+    if TRIED.swap(true, Ordering::Relaxed) {
+        return;
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let url = page_url(&app, "buddy.html", None);
+        if let Some(win) = buddy::build(&app, url, BROWSER_ARGS, crate::current(&app).buddy_size) {
             let handle = app.clone();
-            win.on_window_event(move |event| match event {
-                // Closing it must only hide it, or it could never be reopened.
-                tauri::WindowEvent::CloseRequested { api, .. } => {
-                    api.prevent_close();
-                    let _ = hidden.hide();
-                    let _ = handle.emit_to("settings", "settings-visible", false);
-                    handle.state::<audit::Log>().forget();
-                }
-                // The island is always on top and, open, covers the top-centre of
-                // the screen — right where a centred window keeps its title bar and
-                // close button. Whenever the settings window is in use, the island
-                // folds away (unless a request is waiting on it).
-                tauri::WindowEvent::Focused(true) => {
-                    let _ = handle.emit_to(island::WINDOW_LABEL, "settings-focused", ());
-                }
-                _ => {}
+            let _ = app.run_on_main_thread(move || {
+                buddy::settle(&handle, &win, &crate::current(&handle));
+                buddy::show(&handle);
             });
         }
-        Err(err) => log::line(format!("settings window failed: {err}")),
-    }
+    });
 }
 
 /// Shows the settings window, optionally on a given tab (genel, claude, guvenlik,
 /// kurallar, bildirimler, gecmis, hakkinda).
 pub fn show_settings_window(app: &AppHandle, tab: Option<&str>) {
-    let Some(win) = settings_window(app) else {
-        log::line("settings window missing");
-        return;
-    };
+    let Some(win) = settings_window(app) else { return settings_window_again(app, tab) };
     if let Some(tab) = tab {
         let _ = app.emit_to("settings", "settings-tab", tab.to_string());
     }
+    bring_up(app, &win);
+}
+
+fn bring_up(app: &AppHandle, win: &tauri::WebviewWindow) {
     let _ = app.emit_to(island::WINDOW_LABEL, "settings-focused", ());
     let _ = win.unminimize();
     let _ = win.show();
@@ -1941,8 +1984,11 @@ pub fn run() {
             tray::build(&handle)?;
             // The island's webview exists already (tauri.conf.json); these two
             // ask for its browser arguments: see create_settings_window.
-            create_settings_window(&handle);
-            buddy::create(&handle, page_url(&handle, "buddy.html"), BROWSER_ARGS, &loaded);
+            let _ = create_settings_window(&handle, None);
+            let mascot = buddy::build(&handle, page_url(&handle, "buddy.html", None), BROWSER_ARGS, loaded.buddy_size);
+            if let Some(win) = mascot {
+                buddy::settle(&handle, &win, &loaded);
+            }
 
             gate.collapsed.store(false, Ordering::Relaxed);
             if let Some(win) = island::window(&handle) {
@@ -2079,6 +2125,7 @@ mod tests {
             events: Vec::new(),
             stale: false,
             foreign_status_line: false,
+            own_status_line: false,
             git_bash_only: false,
             read_error: read_error.map(String::from),
         };

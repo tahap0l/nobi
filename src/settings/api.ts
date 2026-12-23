@@ -36,7 +36,7 @@ import { t } from "./i18n";
 export type HookPreview = Omit<CoreHookPreview, "backup"> & { backup: string | null };
 
 /** Who owns Claude Code's status line in settings.json. */
-export type StatusLineOwner = "ours" | "foreign" | "none";
+export type StatusLineOwner = "ours" | "shared" | "foreign" | "none";
 
 /** `statusLine` is set by Rust for Claude Code; a foreign one is never "missing". */
 export type HealthReport = Omit<CoreHealthReport, "statusLine"> & { statusLine?: StatusLineOwner };

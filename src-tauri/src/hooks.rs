@@ -72,8 +72,10 @@ pub struct HookStatus {
     pub events: Vec<String>,
     /// Some entry points at a different relay path (an older install location).
     pub stale: bool,
-    /// settings.json has a status line that is not ours; Nobi leaves it alone.
+    /// settings.json has a status line that is not ours, and Nobi can't read along: it leaves it alone.
     pub foreign_status_line: bool,
+    /// The user's own status line stays what the terminal shows: Nobi reads along, or would.
+    pub own_status_line: bool,
     /// Windows: no spelling of the relay's path runs in both Git Bash and
     /// PowerShell, so the hooks run only where Claude Code uses Git Bash.
     pub git_bash_only: bool,
@@ -92,15 +94,49 @@ pub const STATUS_LINE: &str = "StatusLine";
 enum StatusLineOwner {
     None,
     Ours,
+    /// The user's own line, with Nobi reading along in front of it.
+    Shared,
     Theirs,
 }
 
+/// Between the relay and the user's own command: the relay hands on what it reads, and
+/// what the terminal shows is the user's. The breaks keep a comment at the end of theirs
+/// from taking the bracket with it.
+const READS_ALONG: &str = " --pass | (\n";
+const THEIRS_ENDS: &str = "\n)";
+
 fn status_line_owner(settings: &Value) -> StatusLineOwner {
-    match settings.get("statusLine") {
-        None | Some(Value::Null) => StatusLineOwner::None,
-        Some(v) if v.get("command").and_then(Value::as_str).is_some_and(runs_relay) => StatusLineOwner::Ours,
-        Some(_) => StatusLineOwner::Theirs,
+    let command = match settings.get("statusLine") {
+        None | Some(Value::Null) => return StatusLineOwner::None,
+        Some(line) => line.get("command").and_then(Value::as_str).unwrap_or_default(),
+    };
+    if own_line(command).is_some() {
+        StatusLineOwner::Shared
+    } else if runs_relay(command) {
+        StatusLineOwner::Ours
+    } else {
+        StatusLineOwner::Theirs
     }
+}
+
+/// The user's own command, where Nobi reads along in front of it.
+fn own_line(command: &str) -> Option<&str> {
+    let (relay, theirs) = command.split_once(READS_ALONG)?;
+    runs_relay(relay).then(|| theirs.strip_suffix(THEIRS_ENDS)).flatten()
+}
+
+fn reads_along(theirs: &str) -> String {
+    format!("{}{READS_ALONG}{theirs}{THEIRS_ENDS}", hook_command("statusline"))
+}
+
+/// The user's own command, if Nobi can read along in front of it. Not on Windows: Claude
+/// Code runs the line in Git Bash or in PowerShell, whichever it finds, and one text that
+/// pipes the same way in both there isn't.
+fn to_share(settings: &Value) -> Option<&str> {
+    let line = settings.get("statusLine")?;
+    let theirs = line.get("command").and_then(Value::as_str).filter(|c| !c.trim().is_empty())?;
+    let plain = line.get("type").and_then(Value::as_str) == Some("command");
+    (cfg!(not(windows)) && plain && status_line_owner(settings) == StatusLineOwner::Theirs).then_some(theirs)
 }
 
 fn status_line_entry() -> Value {
@@ -425,7 +461,23 @@ fn with_events(existing: &Value, events: &[String]) -> Result<Value, String> {
     // The status line is a single setting, not a list: take it only when nobody
     // else has, and give back only our own. Ours keeps the user's own keys
     // (Claude Code's `padding`…) where they are; only what runs is rewritten.
+    // A line of the user's own stays what the terminal shows: Nobi reads along.
+    let runs = |command: String| {
+        let mut line = existing["statusLine"].as_object().cloned().unwrap_or_default();
+        line.insert("command".into(), json!(command));
+        Value::Object(line)
+    };
+    let own = existing["statusLine"]["command"].as_str().and_then(own_line);
     match (status_line_owner(existing), wanted(STATUS_LINE)) {
+        (StatusLineOwner::Theirs, true) => {
+            if let Some(theirs) = to_share(existing) {
+                root.insert("statusLine".into(), runs(reads_along(theirs)));
+            }
+        }
+        (StatusLineOwner::Shared, wanted) => {
+            let theirs = own.unwrap_or_default();
+            root.insert("statusLine".into(), runs(if wanted { reads_along(theirs) } else { theirs.into() }));
+        }
         (StatusLineOwner::None, true) => {
             root.insert("statusLine".into(), status_line_entry());
         }
@@ -500,12 +552,19 @@ fn installed_events(settings: &Value) -> (Vec<String>, bool) {
             stale |= ours.iter().any(|e| entry_is_stale(event, e));
         }
     }
-    if status_line_owner(settings) == StatusLineOwner::Ours {
-        events.push(STATUS_LINE.to_string());
-        // Only what runs is Nobi's: Claude Code's `padding` and any other key are the user's.
-        let line = &settings["statusLine"];
-        stale |= line.get("type").and_then(Value::as_str) != Some("command")
-            || line.get("command").and_then(Value::as_str) != Some(hook_command("statusline").as_str());
+    let line = &settings["statusLine"];
+    let command = line["command"].as_str().unwrap_or_default();
+    match status_line_owner(settings) {
+        StatusLineOwner::Ours => {
+            events.push(STATUS_LINE.to_string());
+            // Only what runs is Nobi's: Claude Code's `padding` and any other key are the user's.
+            stale |= line["type"].as_str() != Some("command") || command != hook_command("statusline");
+        }
+        StatusLineOwner::Shared => {
+            events.push(STATUS_LINE.to_string());
+            stale |= own_line(command).map(reads_along).as_deref() != Some(command);
+        }
+        StatusLineOwner::None | StatusLineOwner::Theirs => {}
     }
     (events, stale)
 }
@@ -518,7 +577,8 @@ pub fn status() -> HookStatus {
     let (events, stale) = installed_events(&current);
     let hook_path = settings::hook_exe_path();
     HookStatus {
-        foreign_status_line: status_line_owner(&current) == StatusLineOwner::Theirs,
+        foreign_status_line: status_line_owner(&current) == StatusLineOwner::Theirs && to_share(&current).is_none(),
+        own_status_line: status_line_owner(&current) == StatusLineOwner::Shared || to_share(&current).is_some(),
         installed: !events.is_empty(),
         settings_path: settings_path().to_string_lossy().to_string(),
         hook_ready: hook_path.exists(),
@@ -1890,13 +1950,55 @@ mod tests {
         let off = merged(&free, &["Stop".to_string()]);
         assert!(off.get("statusLine").is_none());
         // Somebody else's is never replaced or removed.
-        let theirs = json!({ "statusLine": { "type": "command", "command": "~/bin/my-line.sh" } });
+        let theirs = json!({ "statusLine": { "type": "static", "text": "mine" } });
         assert_eq!(merged(&theirs, &events)["statusLine"], theirs["statusLine"]);
         assert_eq!(without_ours(&theirs).unwrap()["statusLine"], theirs["statusLine"]);
         assert!(without_ours(&free).unwrap().get("statusLine").is_none());
         // Nor one that merely mentions the relay.
         let wrapper = json!({ "statusLine": { "type": "command", "command": "~/bin/wrap-nobi-hook.sh" } });
         assert_eq!(status_line_owner(&wrapper), StatusLineOwner::Theirs);
+    }
+
+    /// A status line of the user's own goes on being theirs: Nobi stands in front of it in the
+    /// pipe, and goes without a trace.
+    #[cfg(unix)]
+    #[test]
+    fn a_status_line_of_the_users_own_stays_and_nobi_reads_along() {
+        let _home = home_lock();
+        let events = vec!["Stop".to_string(), STATUS_LINE.to_string()];
+        for command in [
+            "~/bin/my-line.sh",
+            "npx -y ccstatusline@latest",
+            r#"jq -r '"[\(.model.display_name)] \(.workspace.current_dir)"' # my line"#,
+            "input=$(cat)\necho \"$input\" | jq -r .cwd",
+        ] {
+            let theirs = json!({ "statusLine": { "padding": 2, "type": "command", "command": command, "x": 1 } });
+            let shared = merged(&theirs, &events);
+            assert_eq!(status_line_owner(&shared), StatusLineOwner::Shared, "{command}");
+            assert_eq!(shared["statusLine"]["padding"], 2);
+            assert_eq!(installed_events(&shared), (vec!["Stop".to_string(), STATUS_LINE.to_string()], false));
+            // Once is enough.
+            assert_eq!(merged(&shared, &events)["statusLine"], shared["statusLine"]);
+            // Switched off, or Nobi taken out altogether: as it was, to the letter and in its order.
+            let off = merged(&shared, &["Stop".to_string()]);
+            assert_eq!(off["statusLine"].to_string(), theirs["statusLine"].to_string());
+            assert_eq!(without_ours(&shared).unwrap()["statusLine"].to_string(), theirs["statusLine"].to_string());
+            // An older place of the relay's is put right, and theirs is not touched.
+            let line = shared["statusLine"]["command"].as_str().unwrap();
+            let moved = line.replacen(&hook_command("statusline"), "'/old/nobi-hook' statusline", 1);
+            let mut old = shared.clone();
+            old["statusLine"]["command"] = json!(moved);
+            assert!(installed_events(&old).1, "{moved}");
+            assert_eq!(merged(&old, &events)["statusLine"], shared["statusLine"]);
+        }
+        // The shell takes it as it is meant, a comment at the end of theirs and all.
+        let line = reads_along("tr a-z A-Z # louder").replacen(
+            &format!("{} --pass", hook_command("statusline")),
+            "echo hi",
+            1,
+        );
+        let shows = std::process::Command::new("sh").args(["-c", &line]).output().unwrap();
+        assert_eq!(String::from_utf8_lossy(&shows.stdout), "HI\n", "{line}");
     }
 
     /// Claude Code's own `padding`, or any other key, on Nobi's status line is

@@ -4556,6 +4556,11 @@ fn written_text(input: &Value) -> String {
     parts.join("\n")
 }
 
+/// Whether Codex asks to run this outside its sandbox, or with more than that gives.
+pub fn leaves_codex_sandbox(input: &Value) -> bool {
+    matches!(str_field(input, "sandbox_permissions"), Some("require_escalated" | "with_additional_permissions"))
+}
+
 /// Scores one permission request with every category on.
 #[cfg(test)]
 pub fn assess(tool: &str, input: &Value, cwd: &str, truncated: bool) -> Assessment {
@@ -4728,6 +4733,12 @@ pub(crate) fn assess_at(
         }
         if input.get("dangerouslyDisableSandbox").and_then(Value::as_bool) == Some(true) {
             found.synthetic("sandbox_off", Medium, String::new(), off);
+        } else if leaves_codex_sandbox(input) {
+            // Codex asks for little else, so this says why it asks and raises nothing: a level
+            // that every request has tells none of them apart.
+            let label =
+                i18n::pick("Asks to run outside Codex's sandbox", "Codex'in korumalı alanı dışında çalışmak istiyor");
+            found.add(Finding::new("sandbox_off", Low, label, String::new()), Tag::None, off);
         }
         (Kind::Command, cmd.to_string(), None)
     } else if matches!(lower.as_str(), "write" | "edit" | "multiedit" | "notebookedit") {

@@ -589,8 +589,7 @@ fn on_island(r: IslandRect, x: f64, y: f64) -> bool {
 /// How long until the next tick: soon while the cursor is near the island (or the
 /// front end has not said where that is yet), less so once it has `rested`.
 fn next_tick(r: IslandRect, x: f64, y: f64, rested: Duration) -> Duration {
-    let near = r.w <= 0.0
-        || (x >= r.x - NEAR && x <= r.x + r.w + NEAR && y >= r.y - NEAR && y <= r.y + r.h + NEAR);
+    let near = r.w <= 0.0 || (x >= r.x - NEAR && x <= r.x + r.w + NEAR && y >= r.y - NEAR && y <= r.y + r.h + NEAR);
     match near {
         true if rested < RESTED => FAST,
         true => RESTING,

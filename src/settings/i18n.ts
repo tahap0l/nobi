@@ -963,12 +963,16 @@ const M = {
   ],
   "claude.ev.PostCompact": ["Bağlam sıkıştırıldı.", "The context was compacted."],
   "claude.ev.StatusLine": [
-    "Kanca değil, Claude Code'un durum satırı: bağlam kullanımını, maliyeti ve 5 saatlik / haftalık limitleri adaya taşır. İsteğe bağlı; terminalde altta kısa bir satır gösterir.",
-    "Not a hook but Claude Code's status line: brings context use, cost and the 5-hour / weekly limits to the island. Optional; shows a short line under the prompt.",
+    "Kanca değil, Claude Code'un durum satırı: bağlam kullanımını, maliyeti ve 5 saatlik / haftalık limitleri adaya taşır. İsteğe bağlı; terminalde altta kısa bir satır gösterir. Kendi satırın varsa o kalır.",
+    "Not a hook but Claude Code's status line: brings context use, cost and the 5-hour / weekly limits to the island. Optional; shows a short line under the prompt. A line of your own stays.",
   ],
   "claude.statusLineTaken": [
     "settings.json'da zaten kendi durum satırın var; Nobi onu değiştirmez. Limitleri görmek istersen önce onu kaldırman gerekir.",
     "settings.json already has your own status line; Nobi won't replace it. To see the limits, remove yours first.",
+  ],
+  "claude.statusLineShared": [
+    "Kendi durum satırın var ve terminalde görünmeye devam eder: Nobi onun önünde durur, yalnızca okur. Nobi'yi kaldırırsan satırın eski hâline döner.",
+    "You have a status line of your own, and it goes on showing in the terminal: Nobi stands in front of it and only reads. Take Nobi out, and your line is as it was.",
   ],
   "claude.interactive": ["Sorular ve planlar", "Questions and plans"],
   "claude.questions": ["Claude'un sorularını ve planlarını adada cevapla", "Answer Claude's questions and plans on the island"],
@@ -1101,6 +1105,10 @@ const M = {
   "claude.health.statusLineOurs": [
     "Durum satırı Nobi'nin: bağlam ve limitler adada",
     "The status line is Nobi's: context use and limits show on the island",
+  ],
+  "claude.health.statusLineShared": [
+    "Durum satırı senin; Nobi yalnızca okuyor, bağlam ve limitler adada",
+    "The status line is your own; Nobi only reads along, and context use and limits show on the island",
   ],
   "claude.health.statusLineForeign": [
     "settings.json'daki durum satırı senin; Nobi ona dokunmaz, limitler adada görünmez",
