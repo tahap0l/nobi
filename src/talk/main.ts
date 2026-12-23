@@ -687,15 +687,14 @@ function demo(asks: URLSearchParams): void {
   if (wish) void does(understand(wish, new Date(), getLang())[0], wish);
   const talks = asks.get("live");
   if (talks) void import("./live-demo").then(({ pretend }) => { opens = pretend(talks, asks.get("wishes")); live?.begin(); });
-  const given = asks.get("give");
-  if (given) void import("./given-demo").then(({ give }) => give(gift, given));
-  const looks = asks.get("look");
-  if (looks) void import("./look-demo").then(({ look }) => look(show, looks));
-  const below = asks.get("under");
-  if (below) void import("./under-demo").then(({ under }) => under(below, root));
-  // What was given, or marked on the screen, has come by then.
+  const [given, looks, below] = ["give", "look", "under"].map((name) => asks.get(name));
+  const came = [
+    given && import("./given-demo").then(({ give }) => give(gift, given)),
+    looks && import("./look-demo").then(({ look }) => look(show, looks)),
+  ];
   const press = Number(asks.get("press"));
-  if (press) window.setTimeout(() => document.getElementById(`offer-${press - 1}`)?.click(), 1200);
+  if (press) void Promise.all(came).then(() => document.getElementById(`offer-${press - 1}`)?.click());
+  if (below) void import("./under-demo").then(({ under }) => under(below, root));
 }
 
 async function preview(id: string, asked: string, errand: Errand | null): Promise<void> {
