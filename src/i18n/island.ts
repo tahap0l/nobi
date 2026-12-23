@@ -775,6 +775,10 @@ const tr = {
   "cp.notes": "{n} not bekliyor · {what}",
   "w.timer.one": "Sayaç",
   "w.timer.stop": "Sayacı durdur",
+  "w.event.join": "Katıl",
+  "w.event.failed": "Toplantı açılamadı.",
+  "w.cal.events": " · {n} etkinlik",
+  "w.cal.events#one": " · {n} etkinlik",
   // Calendar
   "w.cal.label": "Haftalık takvim",
   "w.cal.prevWeek": "Önceki hafta",
@@ -1635,6 +1639,10 @@ const en: { [K in keyof typeof tr]: string } = {
   "cp.notes": "{n} notes waiting · {what}",
   "w.timer.one": "Timer",
   "w.timer.stop": "Stop the timer",
+  "w.event.join": "Join",
+  "w.event.failed": "Couldn't open the meeting.",
+  "w.cal.events": " · {n} events",
+  "w.cal.events#one": " · {n} event",
   // Calendar
   "w.cal.label": "Weekly calendar",
   "w.cal.prevWeek": "Previous week",

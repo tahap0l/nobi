@@ -69,6 +69,7 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "genel.position": "corner; edge; taskbar; top; bottom; right; köşe; kenar; üst; alt; sağ; sol",
   "cards.media": "music; video; spotify; youtube; müzik",
   "cards.day": "calendar; agenda; notes; takvim; ajanda; not",
+  "cal.add": "google calendar; outlook; icloud; ics; ical; meeting; event; toplantı; etkinlik",
   "cards.weather": "forecast; hava durumu",
   "cards.city": "town; place; il; yer",
   "cards.focus": "pomodoro; timer; sayaç",
@@ -208,7 +209,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
 
   // The cards, by the names they have on the island
   { tab: "kartlar", title: "cards.media", desc: "cards.media.has" },
-  { tab: "kartlar", title: "cards.day", desc: "cards.day.has" },
+  { tab: "kartlar", title: "cards.day", desc: "cards.day.has", rows: [{ label: "cal.add", fk: "cal:add" }] },
   { tab: "kartlar", title: "cards.weather", desc: "cards.weather.has", rows: [{ label: "cards.city", fk: "islandWeatherCity" }, { label: "ada.units" }] },
   { tab: "kartlar", title: "cards.focus", desc: "cards.focus.has" },
   { tab: "kartlar", title: "cards.system", desc: "cards.system.has" },

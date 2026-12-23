@@ -8,6 +8,9 @@
 // (`agenda/moments.rs`). The reminder thread wakes twice a minute and does
 // nothing else.
 //
+// Beside the notes stand the events of calendars kept elsewhere, which are read
+// and never written (`agenda/calendars.rs`).
+//
 // What comes again is one entry (`agenda/repeat.rs`): its `date` is the next
 // time, and a tick leaves a finished copy behind and moves it on.
 //
@@ -37,6 +40,7 @@ use tauri::{AppHandle, Emitter};
 use crate::i18n::pick;
 use crate::settings;
 
+pub mod calendars;
 mod moments;
 mod reminders;
 mod repeat;
@@ -708,12 +712,32 @@ fn commit(app: &AppHandle, agenda: &mut Agenda, next: Vec<Item>) -> Result<Vec<I
 
 // ── Reminders ────────────────────────────────────────────────────────────────
 
-/// Wakes every 30 seconds and reminds of items whose time has come. What came
-/// due while the app was closed waits on the island, without a sound.
+/// The first time this version runs, what was due by now is taken as read: before, a reminder came once and was
+/// over, and a whole morning's notes would wait on the pill at once.
+fn read_by_now(app: &AppHandle, now: &str) {
+    if crate::current(app).agenda_stays {
+        return;
+    }
+    let mut agenda = agenda();
+    let next = moments::all_read(&agenda.at(now), now);
+    // A file that can't be read, or written, now is caught up on at the next start.
+    if agenda.guard == Guard::Unread || change(app, &mut agenda, Some(next), now).is_err() {
+        return;
+    }
+    drop(agenda);
+    crate::store(app, settings::Settings { agenda_stays: true, ..crate::current(app) });
+}
+
+/// Wakes every 30 seconds and reminds of items whose time has come, and of what
+/// is about to begin in the user's calendars. What came due while the app was
+/// closed waits on the island, without a sound.
 pub fn spawn_reminders(app: AppHandle) {
     reminders::listen(&app);
     std::thread::spawn(move || {
-        let mut reminders = reminders::Reminders::new(&now());
+        let begun = now();
+        read_by_now(&app, &begun);
+        let mut reminders = reminders::Reminders::new(&begun);
+        reminders.pass_over(&calendars::turn(&app, &begun), &begun);
         loop {
             std::thread::sleep(Duration::from_secs(30));
             // Linux: follow a time-zone change (for quiet hours, log stamps and
@@ -729,7 +753,9 @@ pub fn spawn_reminders(app: AppHandle) {
                 let _ = app.emit("agenda-changed", &items);
             }
             drop(agenda);
-            reminders::remind(&app, &reminders.step(&items, &now));
+            let events = calendars::turn(&app, &now);
+            let (notes, events) = reminders.step(&items, &events, &now);
+            reminders::remind(&app, &notes, &events);
         }
     });
 }

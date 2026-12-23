@@ -41,7 +41,7 @@ test("how long a reminder has waited is counted from the thing itself", async ()
   assert.equal(sinceName(note(), NOW), "20 min. ago");
   assert.equal(sinceName(note({ time: "15:20" }), NOW), "now");
   assert.equal(sinceName(note({ time: "12:00" }), NOW), "3 hr. ago");
-  assert.equal(sinceName(note({ time: "15:30", early: 10 }), NOW), "in 10 min.", "reminded early, it is still to come");
+  assert.equal(sinceName(note({ time: "15:30", early: 10 }), NOW), "in 10 min", "reminded early, it is still to come");
   assert.equal(sinceName(note({ later: "2026-12-23 15:20" }), NOW), "20 min. ago", "put off, it is no younger for that");
   assert.equal(sinceName(note({ time: null, later: "2026-12-23 15:10" }), NOW), "10 min. ago", "one without a time of its own");
   assert.equal(sinceName(note({ time: null }), NOW), "");

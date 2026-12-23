@@ -16,6 +16,7 @@ import "./live.css";
 import { Agenda, dayKey } from "../core/agenda";
 import { pointerIsBeside } from "../core/beside";
 import { Bridge, IS_TAURI, onEvent, type Answerer, type MindNews } from "../core/bridge";
+import { Events } from "../core/events";
 import type { Errand, GivenFile } from "../core/given";
 import type { LiveNews } from "../core/live";
 import { isStrange, mayLookUp, question, readAnswer, type Along, type Turn } from "../core/mind";
@@ -30,13 +31,13 @@ import { k } from "../i18n/talk";
 import { h, icon } from "../ui/dom";
 import { planView } from "../ui/plan";
 import { dress } from "../ui/tone";
-import { actButton, button, copy, dayForMind, fulfil, offerOf, say, type Row } from "./does";
+import { actButton, button, calendarsForMind, copy, dayForMind, fulfil, offerOf, say, type Row } from "./does";
 import { givenPlace, type Enclosed } from "./given";
 import { ICONS } from "./icons";
 import { talking } from "./live";
 import { canTalk, connect } from "./live-line";
 import { plusButton } from "./plus";
-import { notesDue, sayingOf, type Hands } from "./says";
+import { allDue, sayingOf, type Hands } from "./says";
 import { listen as hearPlayers } from "./song";
 import { refresh, welcome } from "./welcome";
 import { chooser, NAMES, signIn } from "./who";
@@ -220,10 +221,11 @@ function ask(asked: string, el = turn(asked), errand: Errand | null = null): voi
   }
   if (asking) void Bridge.mindStop(asking.id);
   const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-  // The user's notes go along only with a question about them, and what he gave for as long as it lies there.
+  // The user's notes, and what their calendars have, go along only with a question about them, and what he gave
+  // for as long as it lies there.
   const enclosed = gift.enclosed(errand);
-  const along: Along = enclosed?.along ?? (aboutTheDay(asked) ? { day: dayForMind() } : {});
-  asking = { id, turn: el, asked, errand, enclosed, own: !!enclosed || !!along.day, strange: isStrange(turns, along) };
+  const along: Along = enclosed?.along ?? (aboutTheDay(asked) ? { day: dayForMind(), calendars: calendarsForMind() } : {});
+  asking = { id, turn: el, asked, errand, enclosed, own: !!enclosed || !!along.day || !!along.calendars, strange: isStrange(turns, along) };
   el.append(h("div", { class: "answers" }, dots()));
   toEnd();
   buttons();
@@ -510,7 +512,7 @@ function show(how: string, text: string): void {
   log.hidden = !log.childElementCount;
   root.classList.toggle("quiet", quiet);
   hint();
-  if (!quiet) welcome(greets, (wish, asked) => void does(wish, asked), (notes) => turn("").append(notesDue(notes, hands)));
+  if (!quiet) welcome(greets, (wish, asked) => void does(wish, asked), (due) => turn("").append(allDue(due, hands)));
   arrange();
   line.hidden = quiet;
   shut.hidden = !quiet;
@@ -594,8 +596,9 @@ async function main(): Promise<void> {
   const forced = asks.get("lang");
   await setLang(isLang(forced) ? forced : resolveLang(State.settings.language));
   Agenda.load();
+  Events.load();
   Timers.load();
-  for (const news of [State, Agenda, Timers]) news.subscribe(refresh);
+  for (const news of [State, Agenda, Events, Timers]) news.subscribe(refresh);
   hearPlayers(refresh);
   await onEvent<Settings>("settings-changed", (s) => {
     settle(s);

@@ -4,7 +4,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { answered, carried, fresh, inOrder, momentOf, rings, waits } from "../src/core/agenda-rules.ts";
+import { answered, carried, fresh, momentOf, rings, waits } from "../src/core/agenda-rules.ts";
+import { inOrder } from "../src/core/coming.ts";
 import { fallsOn, lastUntil, nextAfter, ruleOf } from "../src/core/repeat.ts";
 
 const cases = (name) => JSON.parse(readFileSync(new URL(`fixtures/${name}`, import.meta.url), "utf8")).cases;
