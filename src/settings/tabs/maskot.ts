@@ -168,14 +168,14 @@ function voiceCard(s: Settings): HTMLElement {
       : notice(
           "info",
           h("span", { text: t("maskot.voiceOff") }),
-          button(t("maskot.voiceOn"), {
+          h("div", { class: "notice-actions" }, button(t("maskot.voiceOn"), {
             small: true,
             fk: "voiceOn",
             onClick: () => {
               update((x) => (x.soundEnabled = true));
               rerender("maskot");
             },
-          }),
+          })),
         ),
     row(
         t("sounds.mascot"),

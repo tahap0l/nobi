@@ -19,14 +19,14 @@ light by day and dark by night, and the settings no longer freeze under your han
 
 **What was tested where.** By hand on Linux only, with the real app on a virtual screen.
 
-- *Voice commands:* each of the nineteen was said to the app and did what it should, some with the shortcut held,
-  some with it tapped; a few from the island's button, from the mascot's menu and over a waiting request. So were
-  an ordinary sentence, silence and a microphone that is switched off. The file was fetched over a slow line, one
-  that stalled and one that broke, and with a byte changed. The microphone was a stand-in that played synthetic
-  voices. How well those are understood was counted: of 1,812 commands in fifteen languages, 91 % were taken at once and another 4 % after the question
-  “which one did you mean?”; 0.7 % were taken for a different one, and so were 4 of 488 ordinary sentences.
-  Korean, Vietnamese and Ukrainian did worst. In CI, Windows' English voice was understood 41 times in 41, and a
-  Mac's voices, in all seventeen languages, 657 times in 664.
+- *Voice commands:* each of the nineteen was said to the app and did what it should, some with the shortcut held, some
+  with it tapped; a few from the island's button, from the mascot's menu and over a waiting request. So were an
+  ordinary sentence, silence and a microphone that is switched off. The file was fetched over a slow line, one that
+  stalled and one that broke, and with a byte changed. The microphone was a stand-in that played synthetic voices. How
+  well those are understood was counted: of 1,812 commands in fifteen languages, 91 % were taken at once and another 4
+  % after the question “which one did you mean?”; 0.7 % were taken for a different one, and so were 4 of 488 ordinary
+  sentences. Korean, Vietnamese and Ukrainian did worst. In CI, Windows' English voice was understood 41 times in 41,
+  and a Mac's voices, in all seventeen languages, 657 times in 664.
 - *The mascots' voices* were measured (how loud, how long, how high), not judged by ear.
 - *The desktop mascot* was dragged, sent away and called back, hidden at both sides of the screen, and made bigger and
   smaller with the slider and the wheel.
