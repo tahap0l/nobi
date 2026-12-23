@@ -764,7 +764,7 @@ const HIGH: Partial<Record<Outfit, readonly [high: number, broad: number]>> = {
 const ceiling = (small: number): number => lerp(-80, -73.6, clamp(2 * small, 0, 1));
 const SIDE = 63;
 /** How much bigger than itself a piece is on a small one. */
-const grown = (small: number): number => 1 + 0.14 * small;
+const bigger = (small: number): number => 1 + 0.14 * small;
 /** What the head turns on, what the body is stretched from, and what it goes head over heels round (`OwlEngine.draw`). */
 const NECK = 8;
 const GROUND = 48;
@@ -776,7 +776,7 @@ const MIDDLE = 3;
  */
 function give(s: Stage, seat: Seat, x: number, y: number, tilt: number): number {
   if (seat.high === 0) return 1;
-  const [high, broad] = [seat.high * grown(s.small), seat.broad * grown(s.small)];
+  const [high, broad] = [seat.high * bigger(s.small), seat.broad * bigger(s.small)];
   const [c, d] = [Math.cos(s.roll), Math.sin(s.roll)];
   const bx = x * c - (y - NECK) * d;
   const by = GROUND + (NECK + s.headDy + x * d + (y - NECK) * c - GROUND) * s.tall - MIDDLE;
@@ -787,7 +787,7 @@ function give(s: Stage, seat: Seat, x: number, y: number, tilt: number): number 
   const [up, over] = [Math.cos(a), Math.sin(a)];
   const wide = Math.abs(over);
   const room = Math.min(up > 0.3 ? (py - ceiling(s.small) - broad * wide) / up : 99, wide > 0.4 ? (SIDE - Math.sign(over) * px) / wide : 99);
-  return clamp(room / high, 0.6, 1);
+  return clamp(room / high, 0.55, 1);
 }
 
 /** Half as wide as a head is at the height `y`. */
@@ -894,7 +894,7 @@ export class Clothes {
     const { piece } = this;
     if (piece === null || lift < 2 || !HIGH[piece]) return lift;
     const seat = this.at(who, piece);
-    const knee = Math.max(2, seat.y - 0.9 * seat.high * grown(s.small) * Math.cos(seat.tilt) - ceiling(s.small) - 6);
+    const knee = Math.max(2, seat.y - 0.9 * seat.high * bigger(s.small) * Math.cos(seat.tilt) - ceiling(s.small) - 6);
     if (lift <= knee) return lift;
     return lerp(lift, knee + 6 * (1 - Math.exp((knee - lift) / 6)), this.seen(s) * seg(Math.cos(spin), 0, 0.9));
   }
@@ -1015,7 +1015,7 @@ export class Clothes {
       // It comes from above, lands and gives a little.
       const on = s.still ? 1 : this.on.value;
       const press = clamp(on - 1, -0.2, 0.2);
-      const size = seat.size * grown(s.small);
+      const size = seat.size * bigger(s.small);
       const at = y + 0.4 * s.py - 2 * s.surprise;
       const left = give(s, seat, x, at + rise, tilt);
       ctx.save();
