@@ -43,7 +43,9 @@ pub enum Asks {
 ///
 /// Codex runs what it doesn't ask about in its sandbox, and asks again to leave it:
 /// two questions for one command. So it is held only where it was told not to ask.
-pub fn asks(agent: &str, entrypoint: &str, mode: Mode, level: Level) -> Asks {
+///
+/// `can_ask`: its plugin says that it can be made to ask itself (OpenCode 2).
+pub fn asks(agent: &str, entrypoint: &str, mode: Mode, level: Level, can_ask: bool) -> Asks {
     let here = level <= Level::Medium || inputguard::vouches_for_holds();
     let patient = |provider| agent_hooks::patience(provider, "PreToolUse") >= WORTH_IT;
     match agent {
@@ -54,6 +56,7 @@ pub fn asks(agent: &str, entrypoint: &str, mode: Mode, level: Level) -> Asks {
         "Qwen" => Asks::InItsWindow,
         "Codex" if here && mode != Mode::Asks && patient(Provider::Codex) => Asks::Here(DECISION_TIMEOUT),
         "Copilot" | "OpenCode" if here => Asks::Here(DECISION_TIMEOUT),
+        "OpenCode" if can_ask => Asks::InItsWindow,
         _ => Asks::No,
     }
 }
@@ -168,21 +171,25 @@ mod tests {
     #[test]
     fn each_agent_is_asked_in_the_way_it_has() {
         for level in [Level::Medium, Level::High, Level::Critical] {
-            assert_eq!(asks("", "cli", Mode::Auto, level), Asks::Itself);
-            assert_eq!(asks("", DESKTOP, Mode::Auto, level), Asks::Here(DECISION_TIMEOUT));
-            assert_eq!(asks("Gemini", "", Mode::Asks, level), Asks::InItsWindow);
+            assert_eq!(asks("", "cli", Mode::Auto, level, false), Asks::Itself);
+            assert_eq!(asks("", DESKTOP, Mode::Auto, level, false), Asks::Here(DECISION_TIMEOUT));
+            assert_eq!(asks("Gemini", "", Mode::Asks, level, false), Asks::InItsWindow);
             for none in ["Cursor", "Amp", "Antigravity", "aider"] {
-                assert_eq!(asks(none, "", Mode::Asks, level), Asks::No, "{none}");
+                assert_eq!(asks(none, "", Mode::Asks, level, false), Asks::No, "{none}");
             }
-            assert_eq!(asks("Codex", "", Mode::Asks, level), Asks::No, "its sandbox and its own questions");
+            assert_eq!(asks("Codex", "", Mode::Asks, level, false), Asks::No, "its sandbox and its own questions");
         }
         // What needs a hold is asked on the island only where a hold can be told
         // from a program's click.
         for agent in ["Copilot", "OpenCode"] {
-            assert_eq!(asks(agent, "", Mode::Asks, Level::Medium), Asks::Here(DECISION_TIMEOUT), "{agent}");
+            assert_eq!(asks(agent, "", Mode::Asks, Level::Medium, false), Asks::Here(DECISION_TIMEOUT), "{agent}");
             let held = if inputguard::vouches_for_holds() { Asks::Here(DECISION_TIMEOUT) } else { Asks::No };
-            assert_eq!(asks(agent, "", Mode::Asks, Level::High), held, "{agent}");
+            assert_eq!(asks(agent, "", Mode::Asks, Level::High, false), held, "{agent}");
         }
+        // OpenCode 2 asks itself where the island can't.
+        let itself = if inputguard::vouches_for_holds() { Asks::Here(DECISION_TIMEOUT) } else { Asks::InItsWindow };
+        assert_eq!(asks("OpenCode", "", Mode::Asks, Level::Critical, true), itself);
+        assert_eq!(asks("Amp", "", Mode::Asks, Level::High, true), Asks::No);
     }
 
     #[test]

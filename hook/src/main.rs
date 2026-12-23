@@ -1218,6 +1218,10 @@ fn prepare(
     // OpenCode's plugin says whether it takes the app's words: one from before it
     // did doesn't, and would lose them.
     let hears = map.remove("hears").and_then(|v| v.as_bool()).unwrap_or(false) || provider != "opencode";
+    // …and whether OpenCode can be made to ask about a call (2 can, 1 can't).
+    if map.remove("asks").and_then(|v| v.as_bool()) == Some(true) && provider == "opencode" {
+        map.insert("nobi_can_ask".into(), serde_json::Value::Bool(true));
+    }
     if provider == "cursor" {
         if !map.contains_key("session_id") {
             if let Some(id) = map
@@ -2732,7 +2736,14 @@ mod tests {
             (call["tool_name"].as_str(), call["tool_input"]["command"].as_str(), call["tool_use_id"].as_str()),
             (Some("Bash"), Some("rm -rf build"), Some("c1"))
         );
-        assert!(call.get("hears").is_none());
+        assert!(call.get("hears").is_none() && call.get("nobi_can_ask").is_none());
+        // Version 2 of OpenCode, whose shell has another name, can be made to ask.
+        let mut newer = before.clone();
+        newer["asks"] = true.into();
+        newer["properties"]["tool"] = "shell".into();
+        let call_2 = read(newer).unwrap();
+        assert_eq!((call_2["tool_name"].as_str(), call_2["nobi_can_ask"].as_bool()), (Some("Bash"), Some(true)));
+        assert!(call_2.get("asks").is_none());
         // A plugin from before it took any words would lose them.
         let part = |hears: bool| {
             serde_json::json!({

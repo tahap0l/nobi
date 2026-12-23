@@ -102,8 +102,10 @@ fn ask(provider: &str, word: &Value) -> Option<String> {
             }
         }),
         "gemini" => json!({ "decision": "ask", "reason": why, "systemMessage": why }),
-        // Codex takes no such answer, and Copilot CLI and OpenCode ask the hook
-        // that is running right now, or nobody.
+        // Said only to one that can (`nobi_can_ask`).
+        "opencode" => json!({ "behavior": "ask", "message": why }),
+        // Codex takes no such answer, and Copilot CLI asks the hook that is running
+        // right now, or nobody.
         _ => return None,
     };
     Some(out.to_string())
@@ -219,7 +221,9 @@ mod tests {
         assert!(!bare["hookSpecificOutput"]["permissionDecisionReason"].as_str().unwrap().is_empty());
         let gemini = heard("gemini", "PreToolUse", &[r#"{"behavior":"ask","message":"Nobi: HIGH"}"#]).unwrap();
         assert_eq!((gemini["decision"].as_str(), gemini["systemMessage"].as_str()), (Some("ask"), Some("Nobi: HIGH")));
-        for silent in ["codex", "copilot", "opencode"] {
+        let opencode = json!({ "behavior": "ask", "message": "Nobi: HIGH" });
+        assert_eq!(heard("opencode", "PreToolUse", &[r#"{"behavior":"ask","message":"Nobi: HIGH"}"#]), Some(opencode));
+        for silent in ["codex", "copilot"] {
             assert_eq!(heard(silent, "PreToolUse", &[r#"{"behavior":"ask"}"#]), None, "{silent}");
         }
 
@@ -328,7 +332,9 @@ mod tests {
             let left = heard(asks, "PreToolUse", &[hold]).unwrap();
             assert_eq!(left["hookSpecificOutput"]["permissionDecision"], "ask", "{asks}");
         }
-        for goes_on in ["codex", "copilot", "opencode"] {
+        // Version 2 of OpenCode then asks; the plugin has version 1 go on.
+        assert_eq!(heard("opencode", "PreToolUse", &[hold]).unwrap()["behavior"], "ask");
+        for goes_on in ["codex", "copilot"] {
             assert_eq!(heard(goes_on, "PreToolUse", &[hold]), None, "{goes_on}");
         }
         // The app names the time where the agent waits less than the relay would.

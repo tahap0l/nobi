@@ -356,6 +356,11 @@ fn top_level_strings(data: &[u8], wanted: &[&str]) -> HashMap<String, String> {
     found
 }
 
+/// The agent's plugin can have it ask the user about the call this is about (OpenCode 2).
+fn can_ask(payload: &Value) -> bool {
+    payload.get("nobi_can_ask").and_then(Value::as_bool) == Some(true)
+}
+
 /// The processes above the session, nearest first, as the relay found them.
 fn parents_of(payload: &Value) -> Vec<(u32, String)> {
     let above = payload.get("nobi_parents").and_then(Value::as_array).into_iter().flatten();
@@ -668,7 +673,8 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     }
     // Nobody asks when it is handed back: the card has no such button.
     let unasked = agents::passes_over_ask(&agent, &tool);
-    if unasked || held.is_some() && !agents::asks_when_left(&agent) && !brake::is_known_to_ask(&session) {
+    let asks_then = agents::asks_when_left(&agent) || can_ask(&payload) || brake::is_known_to_ask(&session);
+    if unasked || held.is_some() && !asks_then {
         payload["nobi_here_only"] = json!(true);
     }
     if spent >= Duration::from_millis(1) {
@@ -1000,7 +1006,7 @@ async fn check<C: Conn>(
         word = brake::Word::Ask(brake::reason(&eval.assessment));
     }
     let asks = match &word {
-        brake::Word::Ask(_) => agents::asks(&agent, &entrypoint, mode, level),
+        brake::Word::Ask(_) => agents::asks(&agent, &entrypoint, mode, level, can_ask(payload)),
         _ => Asks::No,
     };
     if deletes && word != brake::Word::Deny {

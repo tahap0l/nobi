@@ -219,7 +219,7 @@ pub fn opencode_event(map: &mut Fields, source: &str) -> Option<&'static str> {
     }
     if let Some((own, mut input)) = tool {
         let name = match own.as_str() {
-            "bash" => "Bash",
+            "bash" | "shell" => "Bash",
             "edit" => "Edit",
             "write" => "Write",
             "read" => "Read",
