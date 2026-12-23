@@ -194,6 +194,8 @@ const settingsCommands = {
   hotkeysRest: (on: boolean) => invokeOrNull<void>("hotkeys_rest", { on }),
   /** What "don't ask again in this session" allows now, the newest first. */
   sessionGrants: () => invokeOrNull<SessionGrant[]>("session_grants"),
+  /** A request nobody made (practice.rs): resolves to what the agent would have heard, once it is answered. */
+  practice: (risky: boolean) => invokeOrThrow<"allow" | "deny" | "none">("practice", { risky }),
   /** Takes one of them back; resolves to what is left. */
   sessionGrantTakeBack: (id: string) => invokeOrNull<SessionGrant[]>("session_grant_take_back", { id }),
   /** Whether the island is paused; a change is told with the `paused` event. */

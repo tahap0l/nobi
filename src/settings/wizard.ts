@@ -50,6 +50,8 @@ const w = {
   health: null as HealthReport | null,
   healthRunning: false,
   healthRan: false,
+  /** The request practised with last, and what came of it. */
+  practice: null as { risky: boolean; answer: "waits" | "allow" | "deny" | "none" | "failed" } | null,
   /** Steps that have been on screen. */
   seen: new Set<Step>(),
   /** Why the last hook preview could not be made (shown in the Connect step). */
@@ -85,6 +87,7 @@ export function openWizard(step?: number) {
   w.painted = -1;
   w.health = null;
   w.healthRan = false;
+  w.practice = null;
   w.seen = new Set();
   w.connectError = null;
   w.panel = h("div", { class: "wz", role: "dialog", "aria-modal": "true" });
@@ -413,19 +416,23 @@ function health(): HTMLElement {
   } else if (w.healthRunning) {
     body.push(healthRunningView());
   } else if (w.health) {
-    body.push(
-      healthView(w.health),
-      h(
-        "div",
-        { class: "btn-row" },
-        button(t("wz.health.again"), {
-          kind: "ghost",
-          icon: "pulse",
-          fk: "wz:health-again",
-          onClick: () => void runHealth(),
-        }),
-      ),
+    const again = h(
+      "div",
+      { class: "btn-row" },
+      button(t("wz.health.again"), {
+        kind: "ghost",
+        icon: "pulse",
+        fk: "wz:health-again",
+        onClick: () => void runHealth(),
+      }),
     );
+    // With nothing wrong, the list is for whoever wants to read it, and what follows is in view.
+    if (allWell(w.health)) {
+      const all = h("strong", { text: t("claude.health.pass") });
+      const summary = h("summary", {}, icon("check", 16), all, h("span", { text: t("wz.health.details") }));
+      body.push(h("details", { class: "wz-details" }, summary, healthView(w.health), again));
+    } else body.push(healthView(w.health), again);
+    if (w.health.roundtripMs != null) body.push(practiceView());
   }
   return h(
     "div",
@@ -433,6 +440,36 @@ function health(): HTMLElement {
     h("h2", { class: "wz-title", tabindex: "-1", text: t("wz.health.title") }),
     h("p", { class: "wz-text", text: t("wz.health.p") }),
     ...body,
+  );
+}
+
+const allWell = (r: HealthReport) => r.roundtripMs != null && !r.error && !r.stale && !r.eventsMissing.length;
+
+/** A request nobody made: what one looks like, and what an answer does. */
+function practiceView(): HTMLElement {
+  const { practice: p } = w;
+  const ask = async (risky: boolean) => {
+    w.practice = { risky, answer: "waits" };
+    paint();
+    // One at a time: the one before waits for its answer still.
+    const answer = await api.practice(risky).catch((e) => (String(e).includes("busy") ? ("waits" as const) : ("failed" as const)));
+    w.practice = { risky, answer };
+    paint();
+    if (w.live) w.live.textContent = t(risky && answer === "allow" ? "wz.try.allowHigh" : `wz.try.${answer}`);
+  };
+  const waits = p?.answer === "waits";
+  return h(
+    "section",
+    { class: "wz-section" },
+    h("h3", { class: "wz-h3" }, icon("eye", 15), t("wz.try.title")),
+    h("p", { class: "wz-hint", text: t("wz.try.p") }),
+    h(
+      "div",
+      { class: "btn-row" },
+      button(t("wz.try.low"), { kind: p ? "ghost" : "primary", icon: "sparkle", fk: "wz:try-low", disabled: waits, onClick: () => void ask(false) }),
+      button(t("wz.try.high"), { kind: "ghost", icon: "warn", fk: "wz:try-high", disabled: waits, onClick: () => void ask(true) }),
+    ),
+    p ? h("p", { class: `wz-tried ${p.answer}`, text: t(p.risky && p.answer === "allow" ? "wz.try.allowHigh" : `wz.try.${p.answer}`) }) : null,
   );
 }
 

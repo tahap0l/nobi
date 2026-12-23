@@ -2258,6 +2258,7 @@ export async function createMockApi(): Promise<Api> {
       return null;
     },
     sessionGrants: async () => clone(grants),
+    practice: (risky) => new Promise((resolve) => window.setTimeout(() => resolve(risky ? "deny" : "allow"), 1500)),
     sessionGrantTakeBack: async (id: string) => {
       grants = grants.filter((g) => g.id !== id);
       return clone(grants);

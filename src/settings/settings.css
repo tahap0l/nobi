@@ -1454,6 +1454,15 @@ code.path,
 .wz-title { margin: 0; color: var(--strong); font: 500 29px/1.18 var(--display); letter-spacing: -0.6px; outline: none; }
 .wz-tagline { margin: 4px 0 0; color: var(--text-2); font-size: 16px; }
 .wz-text { margin: 0; color: var(--text-2); font-size: 14.5px; line-height: 1.58; }
+.wz-details > summary { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-radius: 14px; background: rgba(var(--low-rgb), 0.13); cursor: pointer; list-style: none; }
+.wz-details > summary::-webkit-details-marker { display: none; }
+.wz-details > summary span:last-child { margin-left: auto; color: var(--muted); font-size: 13.5px; }
+.wz-details[open] > summary span:last-child { visibility: hidden; }
+.wz .wz-details > .health,
+.wz .wz-details > .btn-row { margin-top: 8px; }
+.wz-details .health-head { display: none; }
+.wz-tried { margin: 0; color: var(--text); font-size: 14px; }
+.wz-tried.waits { color: var(--amber-ink, var(--text)); }
 .wz-hint { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
 .wz-hero { display: flex; align-items: center; gap: 20px; }
 .wz-mascot { flex: none; width: 118px; height: 118px; background: radial-gradient(closest-side, rgba(var(--accent-rgb), calc(var(--beam) * 0.46)), transparent); }

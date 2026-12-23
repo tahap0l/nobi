@@ -540,6 +540,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     let tool = str_of(&payload, "tool_name").to_string();
     let cwd = str_of(&payload, "cwd").to_string();
     let session = str_of(&payload, "session_id").to_string();
+    let settings = if crate::practice::is(&session) { crate::practice::harmless(settings) } else { settings };
     let call = str_of(&payload, "tool_use_id").to_string();
     let input = payload.get("tool_input").cloned().unwrap_or(Value::Null);
     let truncated = payload.get("nobi_truncated").and_then(Value::as_bool).unwrap_or(false);

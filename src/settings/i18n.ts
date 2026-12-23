@@ -2776,6 +2776,23 @@ const M = {
     "We run the relay exactly as Claude Code would and send a ping through the socket. Nothing is changed.",
   ],
   "wz.health.again": ["Tekrar dene", "Run again"],
+  "wz.health.details": ["Neye bakıldı", "What was checked"],
+  "wz.try.title": ["Bir istek görmek ister misin?", "Want to see a request?"],
+  "wz.try.p": [
+    "Nobi adaya gerçek yoldan bir deneme isteği yollar. Ne cevap verirsen ver hiçbir şey çalışmaz.",
+    "Nobi sends one to the island the way an agent's would come. Nothing runs, whatever you answer.",
+  ],
+  "wz.try.low": ["Zararsız bir istek", "A harmless one"],
+  "wz.try.high": ["Tehlikeli bir istek", "A dangerous one"],
+  "wz.try.waits": ["Adaya bak: istek orada seni bekliyor.", "Look at the island: it waits for you there."],
+  "wz.try.allow": ["İzin verdin: ajan şimdi komutu çalıştırırdı.", "You allowed it: the agent would run the command now."],
+  "wz.try.allowHigh": [
+    "Basılı tutarak izin verdin. Tehlikeli isteklerde tek tık yetmez; ajan komutu şimdi çalıştırırdı.",
+    "You held the button, since one click isn't enough for a dangerous request. The agent would run the command now.",
+  ],
+  "wz.try.deny": ["Reddettin: ajan bunu okur ve başka bir yol arardı.", "You denied it: the agent would read that and look for another way."],
+  "wz.try.none": ["Ajan şimdi kendi terminalinde sorardı.", "The agent would ask in its own terminal now."],
+  "wz.try.failed": ["İstek adaya ulaşmadı.", "It didn't reach the island."],
   "wz.health.needHooks": [
     "Önce Claude Code'u bağla; test ondan sonra anlamlı olur.",
     "Connect Claude Code first — the check only makes sense after that.",

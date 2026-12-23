@@ -100,6 +100,7 @@ commands.allow = [
   "listen_fetch_stop",
   "listen_forget",
   "listen_start",
+  "practice",
   "listen_drop",
   "hotkeys_status",
   "open_location",

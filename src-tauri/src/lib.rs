@@ -41,6 +41,7 @@ mod noted;
 mod packages;
 mod phone;
 mod pipe;
+mod practice;
 mod presence;
 mod prompts;
 mod pulse;
@@ -2000,6 +2001,7 @@ pub fn run() {
             listen::listen_start,
             listen::listen_drop,
             listen::listen_options,
+            practice::practice,
             quit_app,
             hooks_status,
             hooks_preview,
@@ -2312,7 +2314,7 @@ mod tests {
             "listen_phrases" | "listen_start" | "listen_drop" => ISLAND_AND_SETTINGS,
             "listen_options" => ISLAND,
             "listen_standing" | "listen_fetch" | "listen_fetch_stop" | "listen_forget" => SETTINGS,
-            "weather_find" => SETTINGS,
+            "weather_find" | "practice" => SETTINGS,
             "buddy_do" | "set_dnd" => ISLAND_AND_SETTINGS,
             "page_scale" => ISLAND_AND_BUDDY,
             "update_install" | "update_open" | "update_state" => ISLAND_AND_SETTINGS,
