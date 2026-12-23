@@ -14,6 +14,7 @@ import { calmLine } from "./dock";
 import { h, icon } from "./dom";
 import { limitChip } from "./limit-text";
 import { isStale, mini } from "./minis";
+import { pillSign, talkLine } from "./talk-sign";
 
 /** Small mascots on the pill; the rest of the sessions are a "+3". */
 const MINIS = 4;
@@ -69,6 +70,8 @@ export function pillSays(now: number, calm: () => string | undefined): Said {
   const asking = askingElsewhere(sessions);
   if (asking.length === 1) return say(placed("fl.asksThere", handBackTo(asking[0]), { name: asking[0].name }), "warn", asking[0]);
   if (asking.length) return say(t("hdr.elsewhere", { n: asking.length }), "warn");
+  // Somebody talks with the mascot. The sign for the microphone stands beside whatever else is said here.
+  if (State.talk) return say(talkLine(), State.talk.state === "muted" ? "" : "hear");
   if (!sessions.length) return { text: calm() || t("cp.idle"), tone: "", who: null, news: false };
   const edit = tickLine(State.tick, now, sessions.length, t("step.created"));
   if (edit) return { ...say(edit.label, "info"), edit };
@@ -107,7 +110,9 @@ export function buildPill(open: () => void, refit: () => void): Pill {
   const added = h("span", { class: "compact-added" });
   const removed = h("span", { class: "compact-removed" });
   const delta = h("span", { class: "compact-delta", hidden: true }, added, removed);
-  const el = h("div", { id: "compact", role: "button", tabindex: "-1", "aria-expanded": "false" }, risk, box, delta, limit, quiet, row, more);
+  // Somebody talks with the mascot: said beside whatever else there is.
+  const talk = pillSign();
+  const el = h("div", { id: "compact", role: "button", tabindex: "-1", "aria-expanded": "false" }, risk, talk.el, box, delta, limit, quiet, row, more);
   // The mouse opens it on the press (island.ts); whatever comes without one, a screen reader's say, comes here.
   el.addEventListener("click", (e) => {
     if ((e as MouseEvent).detail === 0) open();
@@ -140,6 +145,7 @@ export function buildPill(open: () => void, refit: () => void): Pill {
       if (box.title !== whole) box.title = whole;
       if (el.getAttribute("aria-label") !== whole) el.setAttribute("aria-label", whole);
       risk.hidden = !(State.approvals.length && said.tone === "error");
+      talk.sync();
       quiet.style.display = State.isQuiet ? "" : "none";
       const chip = limitChip(State.plans, now);
       limit.hidden = !chip;

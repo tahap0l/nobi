@@ -755,6 +755,9 @@ export async function runDemo(island: Island, name: string) {
   const tone = params.get("tone") as ToneChoice | null;
   if (tone && TONES.includes(tone)) State.settings.tone = tone;
   dress(State.settings);
+  // &talk=on|muted: somebody talks with the mascot out loud meanwhile.
+  const talk = params.get("talk");
+  if (talk) island.talks({ id: 1, state: talk === "muted" ? "muted" : "on", why: "" });
   // Where the island sits: `&edge=bottom`, `&position=left|right`.
   if (params.get("edge") === "bottom") State.settings.edge = "bottom";
   const position = params.get("position");
