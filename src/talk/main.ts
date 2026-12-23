@@ -495,7 +495,10 @@ async function main(): Promise<void> {
   await onEvent<MindNews>("mind", heard);
   await onEvent("chatgpt-changed", () => void settled());
   await Bridge.talkReady();
-  if (!IS_TAURI) demo(asks);
+  if (!IS_TAURI) {
+    if (import.meta.env.DEV) (await import("../demo-controls")).pretendControls(asks);
+    demo(asks);
+  }
 }
 
 // ── In a plain browser ───────────────────────────────────────────────────────

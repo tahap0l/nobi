@@ -9,14 +9,15 @@ import { Weather } from "../core/readings";
 import { State } from "../core/state";
 import { Timers, countdown, type Timer } from "../core/timers";
 import { capital, dayName, momentName, spanName } from "../core/when-said";
-import type { Deed, Wish } from "../core/wish";
+import { forPlayer, type PlayerDeed, type Wish } from "../core/wish";
 import { t } from "../i18n/island";
 import { k } from "../i18n/talk";
-import { units, weatherSentence } from "../ui/cards/weather";
+import { units, weatherSentence, weatherSource } from "../ui/cards/weather";
 import { mediaIcon } from "../ui/cards/shared";
 import { h } from "../ui/dom";
 import { weatherIcon, weatherLabel } from "../ui/weather-icon";
 import { degrees } from "../core/weather-words";
+import { control, offerControl } from "./controls";
 import { ICONS } from "./icons";
 
 /** One line for a wish, as it stands before Enter does it. */
@@ -32,7 +33,8 @@ export function offerOf(wish: Wish): { icon: string; text: string } {
     case "day": return { icon: ICONS.day, text: isToday(wish.date) ? k("k.do.day") : k("k.do.dayOn", { day: dayName(wish.date!) }) };
     case "weather": return { icon: ICONS.weather, text: isToday(wish.date) ? k("k.do.weather") : k("k.do.weatherOn", { day: dayName(wish.date!) }) };
     case "song": return { icon: ICONS.music, text: k("k.do.song") };
-    case "deed": return { icon: ICONS.go, text: wish.deed };
+    case "level": return offerControl(wish);
+    case "deed": return forPlayer(wish.deed) ? { icon: ICONS.music, text: t(`w.media.${wish.deed}`) } : offerControl({ do: "deed", deed: wish.deed, ms: wish.ms });
     case "own": return { icon: ICONS.go, text: wish.said };
     case "look": return { icon: ICONS.look, text: k("k.do.look") };
     case "site": return { icon: ICONS.site, text: k("k.do.site", { url: wish.url.replace(/^https?:\/\//, "") }) };
@@ -161,12 +163,12 @@ async function weatherView(date: string | null): Promise<HTMLElement> {
   if (isToday(date)) {
     return h("div", { class: "wx-now" }, weatherIcon(w.code, w.isDay ?? true, 46),
       h("div", {}, h("div", { class: "answer big", text: deg(w.temperature) }), say(weatherSentence(w) || weatherLabel(w.code)),
-        say([place, w.high != null && w.low != null ? `↑${deg(w.high)} ↓${deg(w.low)}` : ""].filter(Boolean).join(" · "), "note")));
+        h("div", { class: "note" }, [place, w.high != null && w.low != null ? `↑${deg(w.high)} ↓${deg(w.low)}` : ""].filter(Boolean).join(" · "), weatherSource())));
   }
   if (w.tomorrow && day === addDays(dayKey(new Date()), 1)) {
     return h("div", { class: "wx-now" }, weatherIcon(w.tomorrow.code, true, 46),
       h("div", {}, h("div", { class: "answer big", text: `${deg(w.tomorrow.low)} – ${deg(w.tomorrow.high)}` }), say(weatherLabel(w.tomorrow.code)),
-        say([capital(dayName(day)), place].join(" · "), "note")));
+        h("div", { class: "note" }, [capital(dayName(day)), place].join(" · "), weatherSource())));
   }
   return say(k("k.weather.far"));
 }
@@ -210,17 +212,14 @@ async function openApp(name: string): Promise<HTMLElement> {
   return h("div", { class: "turn-body" }, say(k("k.open.unknown", { name })), acts(button(k("k.do.search"), () => void Bridge.openSearch(name))));
 }
 
-/** The words for a deed that was done; "" when what it does is seen by itself. */
-async function deed(name: Deed): Promise<HTMLElement> {
-  if (name === "play" || name === "pause" || name === "next" || name === "previous") {
-    const track = await Bridge.islandMedia(false, true);
-    if (track?.denied) return say(t("as.mediaDenied", { app: track.source }), "answer failed");
-    if (!track) return say(t("as.noPlayer"), "answer failed");
-    const does = name === "next" || name === "previous" ? name : track.playing === (name === "play") ? null : "toggle";
-    const ok = !does || (await Bridge.islandMediaControl(track.source, does, undefined, true));
-    return say(ok ? k("k.ok") : t("as.mediaFailed"), ok ? "answer dim" : "answer failed");
-  }
-  return say(k("k.act.failed"), "answer failed");
+/** Tells the player that runs. */
+async function player(deed: PlayerDeed): Promise<HTMLElement> {
+  const track = await Bridge.islandMedia(false, true);
+  if (track?.denied) return say(t("as.mediaDenied", { app: track.source }), "answer failed");
+  if (!track) return say(t("as.noPlayer"), "answer failed");
+  const does = deed === "next" || deed === "previous" ? deed : track.playing === (deed === "play") ? null : "toggle";
+  const ok = !does || (await Bridge.islandMediaControl(track.source, does, undefined, true));
+  return say(ok ? k("k.ok") : t("as.mediaFailed"), ok ? "answer dim" : "answer failed");
 }
 
 // ── All of them ──────────────────────────────────────────────────────────────
@@ -234,7 +233,8 @@ export async function fulfil(wish: Exclude<Wish, { do: "ask" | "look" | "own" }>
     case "day": return dayView(wish.date);
     case "weather": return weatherView(wish.date);
     case "song": return songView();
-    case "deed": return deed(wish.deed);
+    case "level": return control(wish);
+    case "deed": return forPlayer(wish.deed) ? player(wish.deed) : control({ do: "deed", deed: wish.deed, ms: wish.ms });
     case "site": return openSite(wish.url);
     case "open": return openApp(wish.name);
     case "search": {

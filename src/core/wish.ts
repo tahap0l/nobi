@@ -14,10 +14,13 @@ import { dense, fold, readWhen, type When } from "./when";
 import { WISH_WORDS, type WishWords } from "./wish-words";
 
 /** What the player and the computer are told in a word. */
+const PLAYER_DEEDS = ["play", "pause", "next", "previous"] as const;
 export const DEEDS = [
-  "play", "pause", "next", "previous", "louder", "quieter", "mute", "micOff", "lock", "shot", "awake", "dark", "light",
+  ...PLAYER_DEEDS, "louder", "quieter", "mute", "micOff", "lock", "shot", "awake", "dark", "light",
 ] as const;
 export type Deed = (typeof DEEDS)[number];
+export type PlayerDeed = (typeof PLAYER_DEEDS)[number];
+export const forPlayer = (deed: Deed): deed is PlayerDeed => (PLAYER_DEEDS as readonly string[]).includes(deed);
 
 /**
  * The voice commands that may be typed as well: those about the mascot and what it shows. What
@@ -35,7 +38,10 @@ export type Wish =
   | { do: "day"; date: string | null }
   | { do: "weather"; date: string | null }
   | { do: "song" }
-  | { do: "deed"; deed: Deed }
+  /** `ms`: awake for so long. */
+  | { do: "deed"; deed: Deed; ms?: number }
+  /** To so many percent. */
+  | { do: "level"; of: "volume" | "brightness"; to: number }
   /** One of its own commands; `said` is how it is said, to show it. */
   | { do: "own"; what: Own; said: string }
   | { do: "look"; text: string }
@@ -58,7 +64,7 @@ interface Shape {
 interface Shapes {
   whole: Map<string, keyof WishWords>;
   own: Map<string, { what: Own; said: string }>;
-  parts: Record<"open" | "remind" | "link" | "timer" | "note", Shape[]>;
+  parts: Record<"open" | "remind" | "link" | "timer" | "note" | "volume" | "brightness", Shape[]>;
   weather: string[];
   /** `alone`: with nothing but a day beside it. */
   day: { phrase: string; alone: boolean }[];
@@ -84,7 +90,10 @@ function shapesOf(lang: Lang): Shapes {
     }).sort((a, b) => b.before.length + b.after.length - a.before.length - a.after.length);
   const made: Shapes = {
     whole, own,
-    parts: { open: parts("open"), remind: parts("remind"), link: parts("link"), timer: parts("timer"), note: parts("note") },
+    parts: {
+      open: parts("open"), remind: parts("remind"), link: parts("link"), timer: parts("timer"), note: parts("note"),
+      volume: parts("volume"), brightness: parts("brightness"),
+    },
     weather: all("weather"),
     day: all("day").map((p) => ({ phrase: p.replace("…", "").trim(), alone: p.includes("…") })),
     call: new Set(all("call")),
@@ -139,7 +148,7 @@ function besides(text: string, phrase: string, lang: Lang): string | null {
 export function understand(raw: string, now: Date, lang: Lang): Wish[] {
   const line = raw.replace(/\s+/g, " ").trim().replace(SIGNS, "");
   if (!line) return [];
-  // English is typed in every language: "next song", "remind me at 3 to …".
+  // English is typed in every language: "volume 40", "remind me at 3 to …".
   const found = byWords(raw.trim(), line, now, lang) ?? (lang === "en" ? null : byWords(raw.trim(), line, now, "en")) ?? byTime(raw.trim(), line, now, lang);
   // The other ways to take it, each once.
   const rest: Wish[] = [{ do: "ask", text: raw.trim() }, { do: "note", text: line, when: null }, { do: "search", text: line }];
@@ -163,10 +172,16 @@ function byWords(raw: string, line: string, now: Date, lang: Lang): Wish[] | nul
   if (named === "song") return [{ do: "song" }];
   if (named === "look") return [{ do: "look", text: raw }];
   if (named) return [{ do: "deed", deed: named as Deed }];
+  for (const level of ["volume", "brightness"] as const) {
+    const to = /^%?\s*(\d{1,3})\s*%?$/.exec(inside(plain, parts[level], lang) ?? "");
+    if (to) return [{ do: "level", of: level, to: Math.min(100, Number(to[1])) }];
+  }
   const command = own.get(folded);
   if (command) return [{ do: "own", ...command }];
 
   const when = readWhen(plain, now, lang);
+  // "Stay awake for two hours": the words of a deed, and how long.
+  if (when?.from != null && whole.get(fold(when.text, lang)) === "awake") return [{ do: "deed", deed: "awake", ms: when.from }];
   /** Something to be told, at its time if it has one. */
   const told = (text: string, at = readWhen(text, now, lang), rest = at?.text ?? text): Wish => {
     // "in 20 minutes to check the oven", "yarın bana bankayı aramayı"

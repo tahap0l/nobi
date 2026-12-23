@@ -12,6 +12,7 @@ mod agent_hooks;
 mod agents;
 mod assistant;
 mod audit;
+mod awake;
 mod beside;
 mod brake;
 mod buddy;
@@ -20,6 +21,7 @@ mod chatgpt;
 mod codex;
 #[cfg(test)]
 mod contract;
+mod controls;
 mod desk;
 mod focus;
 mod found;
@@ -387,6 +389,9 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
     if prev.undo_days != next.undo_days {
         let days = next.undo_days;
         std::thread::spawn(move || undo::tidy(days));
+    }
+    if prev.awake_agents != next.awake_agents {
+        awake::look_again();
     }
     tell_settings(app);
     if prev.quiet_fullscreen != next.quiet_fullscreen {
@@ -2093,6 +2098,7 @@ pub fn run() {
             agent_hooks_status,
             widgets::island_weather,
             widgets::weather_find,
+            widgets::weather_source,
             widgets::stats::island_stats,
             widgets::island_media,
             widgets::island_media_control,
@@ -2201,6 +2207,9 @@ pub fn run() {
             open::app_there,
             open::open_site,
             open::open_search,
+            controls::controls,
+            controls::control,
+            awake::awake,
         ]))
         .setup(move |app| {
             // macOS: a menu-bar app — no Dock icon, not in Cmd-Tab.
@@ -2272,6 +2281,7 @@ pub fn run() {
             agenda::spawn_reminders(handle.clone());
             timers::spawn(handle.clone());
             desk::watch(&handle);
+            awake::spawn(handle.clone());
             update::start(&handle);
             undo::start(&handle);
             let reconcile = handle.clone();
@@ -2481,11 +2491,13 @@ mod tests {
             | "island_media"
             | "island_media_control"
             | "island_weather"
+            | "weather_source"
             | "agenda_list"
             | "agenda_put"
             | "agenda_delete"
             | "agenda_notice"
             | "agenda_notice_dismiss" => ISLAND_AND_TALK,
+            "controls" | "control" | "awake" => ISLAND_AND_TALK,
             "talk_close" => &["buddy", "talk"],
             "talk_ready" | "talk_fit" | "talk_type" | "mind_agree" | "mind_who" | "mind_ask" | "mind_stop"
             | "open_app" | "app_there" | "open_site" | "open_search" | "timers" | "timer_set" | "timer_stop" => TALK,

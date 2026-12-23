@@ -90,6 +90,21 @@ const tr = {
   "k.ask.searches": "Web'e bakıyorum…",
   "k.ask.stopped": "Durdum.",
   "k.act.failed": "Bunu yapamadım.",
+
+  // The computer's own controls.
+  "k.do.louder": "Sesi yükselt",
+  "k.do.quieter": "Sesi kıs",
+  "k.do.awake": "Bilgisayar {time} uyanık kalsın",
+  "k.sound.is": "Ses: {level}",
+  "k.sound.off": "Ses kapalı.",
+  "k.mic.off": "Mikrofon kapalı.",
+  "k.mic.on": "Mikrofon açık.",
+  "k.light.is": "Parlaklık: {level}",
+  "k.look.dark": "Artık koyu.",
+  "k.look.light": "Artık açık.",
+  "k.locked": "Ekranı kilitledim.",
+  "k.awake.over": "Artık uyuyabilir.",
+  "k.act.none": "Bu bilgisayarda bunu yapamıyorum.",
 } as const;
 
 const en: { [K in keyof typeof tr]: string } = {
@@ -177,6 +192,20 @@ const en: { [K in keyof typeof tr]: string } = {
   "k.ask.searches": "Looking on the web…",
   "k.ask.stopped": "Stopped.",
   "k.act.failed": "I couldn't do that.",
+
+  "k.do.louder": "Louder",
+  "k.do.quieter": "Quieter",
+  "k.do.awake": "Keep awake for {time}",
+  "k.sound.is": "Sound: {level}",
+  "k.sound.off": "The sound is off.",
+  "k.mic.off": "The microphone is off.",
+  "k.mic.on": "The microphone is on.",
+  "k.light.is": "Brightness: {level}",
+  "k.look.dark": "Dark now.",
+  "k.look.light": "Light now.",
+  "k.locked": "I locked the screen.",
+  "k.awake.over": "It may sleep again.",
+  "k.act.none": "This computer doesn't let me do that.",
 };
 
 /** The bubble's words in the language the app speaks. */

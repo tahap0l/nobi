@@ -5,6 +5,7 @@
 import type { OwlEmote } from "../baykus/owl";
 import { Agenda } from "../core/agenda";
 import { Bridge } from "../core/bridge";
+import { Computer } from "../core/controls";
 import { Focus, focusClock } from "../core/focus";
 import { Music, Weather } from "../core/readings";
 import { ISLAND_PAGES, type IslandPage } from "../core/settings-model";
@@ -12,6 +13,7 @@ import { State } from "../core/state";
 import { degrees } from "../core/weather-words";
 import { dateFormat, getLang } from "../i18n/core";
 import { t } from "../i18n/island";
+import { awakeSays, awakeUntil, CONTROL_ICONS } from "./cards/controls";
 import { buildDay, dayInShort } from "./cards/day";
 import { buildFocus } from "./cards/focus";
 import { buildMedia } from "./cards/media";
@@ -51,6 +53,7 @@ const TIGHTEST = 4;
  */
 export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: HTMLElement[] = []): Dock {
   Agenda.load();
+  Computer.load();
   Focus.connect(hooks);
   const cards: Partial<Record<CardName, Card>> = {};
   /** The ones that have been opened large. */
@@ -92,6 +95,7 @@ export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: H
   let closed = false;
   let fitKey = "";
   let sky = "";
+  let cup = false;
   let wake: number | undefined;
 
   const hidden = (name: CardName) => State.settings.islandHidden.includes(name);
@@ -174,7 +178,12 @@ export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: H
     run.el.hidden = !!ended || hidden("focus");
     run.set(running, `${t("w.focus.title")}: ${t(running ? "w.focus.pause" : paused ? "w.focus.resume" : "w.focus.start")}`);
 
-    say("system", "");
+    const awake = Computer.awake();
+    say("system", awakeUntil(awake), awake ? awakeSays(awake) : "");
+    if (cup !== !!awake) {
+      cup = !!awake;
+      items.system.picture.replaceChildren(icon(cup ? CONTROL_ICONS.cup : ICONS.system, 15));
+    }
     for (const name of ISLAND_PAGES) {
       const { button } = items[name];
       button.hidden = hidden(name);

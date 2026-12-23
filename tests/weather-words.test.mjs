@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { degrees, outlook, unitsFor, wetOf, windSpeed } from "../src/core/weather-words.ts";
 
-/** Hours from 13:00 on, one code (and temperature) each. */
+/** Hours that begin at 13:00 and on, one code (and temperature) each. It is between one and two. */
 const ahead = (codes, temps = []) => codes.map((code, i) => ({ time: `${String((13 + i) % 24).padStart(2, "0")}:00`, code, temperature: temps[i] ?? 10 }));
 const says = (code, codes, temperature = 10, temps) => {
   const o = outlook({ code, temperature, ahead: ahead(codes, temps) });
@@ -20,7 +20,10 @@ test("the one thing to know about the hours to come", () => {
   assert.equal(says(2, [2, 73, 61]), "from.snow 14:00");
   assert.equal(says(0, [0, 0, 0, 95]), "from.storm 16:00");
   assert.equal(says(61, [61, 61, 3, 3]), "until.rain 15:00");
-  assert.equal(says(61, [3, 61, 61, 3, 3]), "until.rain 16:00", "one dry hour is no end of it");
+  assert.equal(says(61, [61, 3, 61, 61, 3, 3]), "until.rain 17:00", "one dry hour is no end of it");
+  assert.equal(says(61, [3, 3, 3]), "until.rain 14:00", "it stops before the hour is out, not before now");
+  assert.equal(says(2, [61, 61, 3]), "soon.rain", "13:00 is over: no \"from 13:00\"");
+  assert.equal(says(2, [95, 61, 3]), "soon.storm");
   assert.equal(says(73, [73, 73, 3]), "until.snow 15:00", "a dry last hour is");
   assert.equal(says(61, [61, 61, 61]), "on.rain");
   assert.equal(says(1, [1, 1, 1], 4, [3, 1, -0.5]), "frost 15:00");

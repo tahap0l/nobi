@@ -129,6 +129,8 @@ export interface Settings {
   focusMinutes: number;
   /** While the focus timer runs, only what needs the user is told. */
   focusHush: boolean;
+  /** The computer stays awake while an agent works (awake.rs): kept as it is pressed, on the system card or in the bubble. */
+  awakeAgents: boolean;
   /** Size of the mascot inside the island, in percent (80–130). */
   islandMascotSize: number;
   // The mascot as an assistant
@@ -300,6 +302,7 @@ export const DEFAULT_SETTINGS: Settings = {
   assistantUseApps: true,
   focusMinutes: 25,
   focusHush: true,
+  awakeAgents: false,
   islandMascotSize: 100,
   mind: "auto",
   mindTold: [],

@@ -18,7 +18,8 @@ function first(line, lang) {
     case "timer": return `timer ${w.ms / 60_000} ${w.text}`.trim();
     case "note": return `note ${w.text}${w.when ? ` @${w.when.date.slice(5)}${w.when.time ? ` ${w.when.time}` : ""}` : ""}`;
     case "day": case "weather": return `${w.do}${w.date ? ` ${w.date.slice(5)}` : ""}`;
-    case "deed": return w.deed;
+    case "deed": return w.ms ? `${w.deed} ${w.ms / 60_000}` : w.deed;
+    case "level": return `${w.of} ${w.to}`;
     case "site": return `site ${w.url}`;
     case "open": return `open ${w.name}`;
     default: return w.do;
@@ -34,12 +35,16 @@ const LINES = {
     ["weather tomorrow", "weather 12-24"], ["do I need an umbrella?", "weather"], ["what's on tomorrow?", "day 12-24"], ["my day", "day"], ["tomorrow", "day 12-24"],
     ["tea in 4 min", "timer 4 tea"], ["Friday 9:00 dentist", "note dentist @12-25 09:00"], ["what happened on 5 May 1945?", "ask"], ["why is the sky blue", "ask"], ["play with the kids", "ask"],
     ["openly discuss the plan", "ask"], ["main.ts", "ask"], ["", ""],
+    ["volume 40", "volume 40"], ["Set the volume to 40%", "volume 40"], ["volume 400", "volume 100"], ["brightness 60", "brightness 60"], ["volume 2 of the book", "ask"], ["volume up", "louder"],
+    ["keep awake for 2 hours", "awake 120"], ["stay awake for 45 minutes", "awake 45"], ["keep awake", "awake"], ["sleep for 2 hours", "timer 120 sleep"],
   ],
   tr: [
     ["%18 340", "sum 61,2"], ["10 km kaç mil", "sum 6,21"], ["spotify aç", "open spotify"], ["Chrome'u aç", "open Chrome"], ["sonraki şarkı", "next"], ["Sesi kıs", "quieter"], ["ne çalıyor?", "song"], ["ekranıma bak", "look"],
     ["yarın 15'te annemi aramayı hatırlat", "note annemi aramayı @12-24 15:00"], ["bana 10 dakika sonra çayı hatırlat", "timer 10 çayı"], ["10 dk zamanlayıcı", "timer 10"], ["10 dk say", "timer 10"], ["çay 4 dk", "timer 4 çay"],
     ["not al: kapı kodu 4711", "note kapı kodu 4711"], ["yarın hava nasıl?", "weather 12-24"], ["şemsiye lazım mı?", "weather"], ["bugün ne var", "day 12-23"], ["yarın ne var?", "day 12-24"], ["cuma 9:00 dişçi", "note dişçi @12-25 09:00"],
     ["gökyüzü neden mavi?", "ask"], ["ekranı kilitle", "lock"], ["pazarlama planını yaz", "ask"], ["günaydın", "day"],
+    ["ses 40", "volume 40"], ["Sesi %40 yap", "volume 40"], ["sesi 25", "volume 25"], ["ses kaydı al", "ask"], ["parlaklık 60", "brightness 60"], ["sesi aç", "louder"],
+    ["2 saat uyanık tut", "awake 120"], ["uyanık tut", "awake"], ["volume 40", "volume 40"], ["dark mode", "dark"], ["keep awake for 30 minutes", "awake 30"],
   ],
   de: [["öffne Spotify", "open Spotify"], ["erinnere mich an den Zahnarzt am Freitag um 9", "note den Zahnarzt @12-25 09:00"], ["Timer 5 Minuten", "timer 5"], ["Wetter morgen", "weather 12-24"], ["lauter", "louder"], ["Was steht an?", "day"]],
   es: [["abre Spotify", "open Spotify"], ["recuérdame llamar a mamá mañana a las 3", "note llamar a mamá @12-24 15:00"], ["sube el volumen", "louder"], ["temporizador de 5 minutos", "timer 5"]],
@@ -82,6 +87,9 @@ test("every language has all the words, each only once in its place", () => {
     // What is done by the whole line means one thing.
     const whole = [...DEEDS, "song", "look", "hello"].flatMap((name) => words[name].split("|"));
     assert.equal(new Set(whole).size, whole.length, `${lang}: ${whole.filter((w, i) => whole.indexOf(w) !== i)}`);
+    for (const name of ["volume", "brightness"]) {
+      for (const phrase of words[name].split("|")) for (const to of ["40", "40%", "%40"]) assert.equal(first(phrase.replace("…", to), lang), `${name} 40`, `${lang}: “${phrase}” ${to}`);
+    }
     for (const name of ["open", "remind", "timer", "note"]) assert.ok(words[name].split("|").every((p) => p.split("…").length === 2 || p.split("…").length === 1), `${lang} ${name}`);
     for (const phrase of [...DEEDS, "song", "look"].flatMap((name) => words[name].split("|").map((p) => [name, p]))) {
       const got = first(phrase[1], lang);
