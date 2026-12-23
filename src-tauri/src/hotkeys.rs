@@ -194,8 +194,19 @@ mod backend {
     use tauri::AppHandle;
     use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
+    /// All of it on the main thread, where a press is heard: the plugin keeps its list locked while it
+    /// waits for that thread. A shortcut pressed just then would wait there for the list, and Nobi with it
+    /// for ever.
     pub fn clear(app: &AppHandle) {
-        let _ = app.global_shortcut().unregister_all();
+        let (done, cleared) = std::sync::mpsc::channel();
+        let handle = app.clone();
+        let asked = app.run_on_main_thread(move || {
+            let _ = handle.global_shortcut().unregister_all();
+            let _ = done.send(());
+        });
+        if asked.is_ok() {
+            let _ = cleared.recv();
+        }
     }
 
     pub fn add(app: &AppHandle, action: &'static str, shortcut: Shortcut) -> Result<(), String> {

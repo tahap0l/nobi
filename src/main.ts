@@ -70,11 +70,15 @@ async function main() {
     window.setTimeout(() => island.flash(t("fl.accident", { time }), "warn", 12_000), 1_500);
   }
   await onEvent<null>("settings-not-kept", () => island.flash(t("fl.notKept"), "error"));
-  // Said once the greeting is over: the shortcut the user knows does something else now.
-  const moved = boot?.hotkeysMoved?.[0];
-  if (moved) {
-    const [was, now, letter] = moved;
-    window.setTimeout(() => island.flash(t("fl.hotkeyMoved", { was, now, letter }), "info", 12_000), 9_000);
+  // Said once the greeting is over: the shortcut the user knows does something else now, or nothing.
+  const letters = boot?.hotkeyLetters ?? [];
+  if (letters.length) {
+    const [was, now, letter] = letters[0];
+    const text =
+      letters.length > 1 ? t("fl.hotkeysLetters", { list: letters.map(([was]) => was).join(", ") })
+      : now ? t("fl.hotkeyMoved", { was, now, letter })
+      : t("fl.hotkeyLetter", { was, letter });
+    window.setTimeout(() => island.flash(text, letters.every(([, now]) => now) ? "info" : "warn", 12_000), 9_000);
   }
 
   await onEvent<string>("tray", (what) => {

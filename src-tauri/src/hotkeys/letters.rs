@@ -29,30 +29,35 @@ fn field<'h>(hotkeys: &'h mut Hotkeys, action: &str) -> Option<&'h mut String> {
     }
 }
 
+fn all(h: &Hotkeys) -> [&String; 8] {
+    [&h.toggle, &h.deny, &h.allow, &h.dnd, &h.assistant, &h.stop, &h.mascot, &h.listen]
+}
+
 /// Moves the shortcuts nobody has chosen, and that are letters here, to keys that type
-/// nothing. What the user recorded stays as it is: they are told instead (`apply`).
-/// Returns what was moved: the shortcut, what it is now, and what it would have typed.
+/// nothing. What the user recorded stays as it is and isn't taken (`apply`).
+/// Returns all that are letters, to be told: the shortcut, what it is now (empty: it stays
+/// and does nothing), and what it types.
 pub fn settle(s: &mut Settings, typed: impl Fn(&str) -> Option<String>) -> Vec<(String, String, String)> {
-    let mut moved = Vec::new();
+    let mut letters = Vec::new();
     for (action, choices) in INSTEAD {
-        let used: Vec<String> = {
-            let h = &s.hotkeys;
-            [&h.toggle, &h.deny, &h.allow, &h.dnd, &h.assistant, &h.stop, &h.mascot, &h.listen]
-                .iter()
-                .map(|accel| accel.to_lowercase())
-                .collect()
-        };
+        let used: Vec<String> = all(&s.hotkeys).iter().map(|accel| accel.to_lowercase()).collect();
         let Some(accel) = field(&mut s.hotkeys, action).filter(|accel| accel.eq_ignore_ascii_case(choices[0])) else {
             continue;
         };
         let Some(letter) = typed(accel) else { continue };
         let free = choices[1..].iter().find(|c| !used.contains(&c.to_lowercase()) && typed(c).is_none());
         if let Some(free) = free {
-            moved.push((accel.clone(), (*free).to_string(), letter));
+            letters.push((accel.clone(), (*free).to_string(), letter));
             *accel = (*free).to_string();
         }
     }
-    moved
+    for accel in all(&s.hotkeys) {
+        // The one for voice commands does nothing anyway while they are off.
+        if let Some(letter) = typed(accel).filter(|_| s.listen || *accel != s.hotkeys.listen) {
+            letters.push((accel.clone(), String::new(), letter));
+        }
+    }
+    letters
 }
 
 /// What the combination types on one of the keyboard layouts installed here.
@@ -194,7 +199,16 @@ mod tests {
         assert_eq!((s.hotkeys.toggle.as_str(), s.hotkeys.deny.as_str()), ("Ctrl+Alt+Y", "Ctrl+Alt+K"));
         let mut s = Settings::default();
         s.hotkeys.toggle = "Ctrl+Alt+E".into();
-        assert!(settle(&mut s, |a| (a == "Ctrl+Alt+E").then(|| "€".into())).is_empty());
+        let euro = |a: &str| (a == "Ctrl+Alt+E").then(|| "€".to_string());
+        let told = [("Ctrl+Alt+E".to_string(), String::new(), "€".to_string())];
+        assert_eq!(settle(&mut s, euro), told, "it stays, and the user hears of it");
+        assert_eq!(s.hotkeys.toggle, "Ctrl+Alt+E");
+        // The one for voice commands only while they are on.
+        let mut s = Settings::default();
+        s.hotkeys.listen = "Ctrl+Alt+E".into();
+        assert!(!s.listen && settle(&mut s, euro).is_empty());
+        s.listen = true;
+        assert_eq!(settle(&mut s, euro), told);
         assert!(settle(&mut Settings::default(), |_| None).is_empty());
     }
 

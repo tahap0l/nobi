@@ -111,9 +111,9 @@ pub struct Shared {
     pub settings: Mutex<Settings>,
     pub gate: Arc<PollGate>,
     pub hotkeys: Mutex<Vec<HotkeyStatus>>,
-    /// Shortcuts that gave way to a letter at this start (`hotkeys::letters`): what each was,
-    /// what it is, and the letter.
-    pub hotkeys_moved: Vec<(String, String, String)>,
+    /// Shortcuts that turned out to be letters at this start (`hotkeys::letters`): what each was,
+    /// what it is now (empty: the user's own, which does nothing), and the letter.
+    pub hotkey_letters: Vec<(String, String, String)>,
 }
 
 fn current(app: &AppHandle) -> Settings {
@@ -186,8 +186,8 @@ pub struct BootInfo {
     hold_approvals: bool,
     /// When Nobi ended by accident a moment before this start (`accident::news`), in ms.
     accident: Option<u64>,
-    /// Shortcuts that gave way to a letter of this keyboard (`Shared::hotkeys_moved`).
-    hotkeys_moved: Vec<(String, String, String)>,
+    /// Shortcuts that are letters on this keyboard (`Shared::hotkey_letters`).
+    hotkey_letters: Vec<(String, String, String)>,
     /// Which agents' hooks are in their files now. The island's empty view goes
     /// by this, not by the stored `hooksInstalled` preference; `hooks-changed`
     /// brings it again after a connection changes.
@@ -295,7 +295,7 @@ fn boot(
         hold_approvals: inputguard::vouches_for_holds(),
         // The island tells the user; the settings window asks for the same facts later.
         accident: (window.label() == island::WINDOW_LABEL).then(accident::news).flatten(),
-        hotkeys_moved: app.state::<Shared>().hotkeys_moved.clone(),
+        hotkey_letters: app.state::<Shared>().hotkey_letters.clone(),
         hooks,
     }
 }
@@ -1993,7 +1993,7 @@ pub fn run() {
     let agents_lost = agents_lost_in_move(migrated);
     let mut loaded = settings::load();
     // A shortcut nobody chose must not take a letter from the keyboard (Windows).
-    let hotkeys_moved = hotkeys::letters::settle(&mut loaded, hotkeys::letters::typed);
+    let hotkey_letters = hotkeys::letters::settle(&mut loaded, hotkeys::letters::typed);
     i18n::apply(&loaded.language);
     let gate = Arc::new(PollGate::new());
 
@@ -2018,7 +2018,7 @@ pub fn run() {
             settings: Mutex::new(loaded.clone()),
             gate: gate.clone(),
             hotkeys: Mutex::new(Vec::new()),
-            hotkeys_moved,
+            hotkey_letters,
         })
         .manage(Pending::default())
         .manage(Health::default())
@@ -2215,8 +2215,9 @@ pub fn run() {
             gate.set_active(true);
             island::spawn_cursor_poll(handle.clone(), gate.clone());
 
-            if !handle.state::<Shared>().hotkeys_moved.is_empty() {
-                log::line(format!("moved, as letters here: {:?}", handle.state::<Shared>().hotkeys_moved));
+            let letters = &handle.state::<Shared>().hotkey_letters;
+            if letters.iter().any(|(_, now, _)| !now.is_empty()) {
+                log::line(format!("moved, as letters here: {letters:?}"));
                 keeper::changed(&handle);
             }
             *handle.state::<Shared>().hotkeys.lock().unwrap() = hotkeys::apply(&handle, &loaded);
@@ -2573,7 +2574,7 @@ mod tests {
             settings_load_error: None,
             hold_approvals: inputguard::vouches_for_holds(),
             accident: None,
-            hotkeys_moved: Vec::new(),
+            hotkey_letters: Vec::new(),
             hooks: HookConnections { codex: true, ..Default::default() },
         };
         let sent = serde_json::to_value(&info).unwrap();

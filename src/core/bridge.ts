@@ -76,10 +76,10 @@ export interface BootInfo {
   /** When Nobi ended by accident just before this start, in ms (accident.rs). */
   accident?: number | null;
   /**
-   * Shortcuts that would have typed a character on this keyboard (Windows: Ctrl+Alt is
-   * AltGr) and were moved at this start: what each was, what it is, and the character.
+   * Shortcuts that type a character on this keyboard (Windows: Ctrl+Alt is AltGr): what each
+   * was, what it is now ("": the user's own, which stays and does nothing), and the character.
    */
-  hotkeysMoved?: [was: string, now: string, letter: string][];
+  hotkeyLetters?: [was: string, now: string, letter: string][];
   /**
    * Which agents' hooks are in their files now; `hooks-changed` brings it again
    * after a connection changes. The island's empty view goes by this, not by
