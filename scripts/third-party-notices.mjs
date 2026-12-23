@@ -246,6 +246,19 @@ export function dataEntries(crates) {
   ];
 }
 
+/** What is built from sources that stand in Nobi's own: the framework that tells what plays on a Mac. */
+export function sourceEntries(root) {
+  const dir = join(root, "src-tauri", "macos", "mediaremote");
+  const version = /tag `v([\d.]+)`/.exec(readFileSync(join(dir, "ORIGIN.md"), "utf8"))?.[1] ?? "";
+  return [{
+    name: "mediaremote-adapter",
+    version: `${version} (macOS)`,
+    license: "BSD-3-Clause",
+    source: "https://github.com/ungive/mediaremote-adapter",
+    texts: licenceFiles(dir),
+  }];
+}
+
 export const INTRO = `Third-party software in Nobi
 ============================
 
@@ -286,7 +299,7 @@ function main() {
       const text = standardText(entry, shipped);
       if (text) entry.texts = [text];
     }
-    const { text, missing } = render([...cargo, ...npmEntries(root), ...dataEntries(cargo)], INTRO);
+    const { text, missing } = render([...cargo, ...npmEntries(root), ...dataEntries(cargo), ...sourceEntries(root)], INTRO);
     mkdirSync(dirname(out), { recursive: true });
     writeFileSync(out, text);
     console.log(`third-party-notices: ${cargo.length} crates, ${(text.length / 1024).toFixed(0)} KiB → public/THIRD-PARTY-NOTICES.txt`);

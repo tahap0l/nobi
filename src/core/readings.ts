@@ -282,6 +282,11 @@ export const Music = {
     if (mine === sent) player.take(came ? came.now : track);
     return came?.ok ?? false;
   },
+  /** Its program so many percent louder, or quieter; how loud it is then. Null: there is nothing to turn. */
+  async louder(by: number): Promise<number | null> {
+    const track = Music.track();
+    return track ? (await Bridge.islandMediaControl(track.source, "louder", by))?.level ?? null : null;
+  },
   /** Pauses what plays, and plays what pauses. */
   toggle: () => Music.send(Music.track()?.playing ? "pause" : "play"),
   /** Somebody has just heard how things stand. */

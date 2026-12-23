@@ -1299,7 +1299,8 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             ("İnternete bağlanıyor", "Goes to the internet"),
             Tag::None,
             r"\bcurl\b|\bwget\b|invoke-webrequest|invoke-restmethod|\biwr\b|start-bitstransfer|downloadfile|downloadstring|git\s+clone\b",
-        ),
+        )
+        .except(stays_here),
         rule(
             "file_delete",
             Low,
@@ -5198,6 +5199,25 @@ mod tests {
         assert_eq!(cmd("curl https://webhook.site/abc"), High);
         // process.env is code, not the .env file.
         assert!(cmd("node -p \"process.env.HOME\"") < High);
+    }
+
+    #[test]
+    fn a_request_to_this_computer_does_not_go_to_the_internet() {
+        let goes = |c: &str| {
+            let a = assess("Bash", &json!({ "command": c }), CWD, false);
+            a.findings.iter().any(|f| f.category == "network")
+        };
+        for c in ["curl -s http://localhost:3000/health", "curl -s -X DELETE http://127.0.0.1:3000/api/cart/42"] {
+            assert!(!goes(c), "{c}");
+        }
+        for c in [
+            "curl -s https://api.x.test/health",
+            "curl -s http://localhost.x.test/health",
+            "curl -s http://localhost:3000/health && curl -s https://api.x.test/health",
+            "http_proxy=http://p.x.test curl -s http://localhost:3000/health",
+        ] {
+            assert!(goes(c), "{c}");
+        }
     }
 
     #[test]

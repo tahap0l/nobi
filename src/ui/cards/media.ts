@@ -11,10 +11,10 @@ import { Music } from "../../core/readings";
 import { State } from "../../core/state";
 import { videoIn } from "../../core/video";
 import { spanName } from "../../core/when-said";
-import { dateFormat, getLang, numberFormat } from "../../i18n/core";
+import { dateFormat, fmtPercent, getLang, numberFormat } from "../../i18n/core";
 import { t } from "../../i18n/island";
 import { h, icon, refocus } from "../dom";
-import { LINE_ICONS, mediaIcon, put, toggle, type Card, type MediaIcon } from "./shared";
+import { LINE_ICONS, mediaIcon, onTurn, put, toggle, type Card, type MediaIcon } from "./shared";
 
 const PATHS = {
   shuffle: "M3 7h3.5c5 0 6 10 11 10H21M18 14l3 3-3 3M3 17h3.5c1.8 0 3-1.3 4-3M13.5 10c1-1.7 2.2-3 4-3H21M18 4l3 3-3 3",
@@ -27,8 +27,10 @@ const PATHS = {
 const TEN = 10_000;
 /** What the moon offers, in minutes; 0: when this song is over. */
 const LULLS = [0, 15, 30, 60];
-/** So long a complaint stands in the place of the artist. */
+/** So long a complaint stands in the place of the artist… */
 const SAID_MS = 4_000;
+/** …and how loud the player is, on its cover. */
+const LOUD_MS = 1_200;
 
 function clock(ms: number): string {
   const s = Math.max(0, Math.floor(ms / 1000));
@@ -264,7 +266,31 @@ export function buildMedia(openSettings: () => void, putAway: () => void): Card 
     }
   });
 
-  const el = h("div", { class: "media" }, backdrop, h("div", { class: "media-cover", "aria-hidden": "true" }, artwork, equalizer, note),
+  // ── How loud it is: the wheel over its cover ──
+  const loud = h("span", { class: "media-loud", hidden: true });
+  const cover = h("div", { class: "media-cover", "aria-hidden": "true" }, artwork, loud, equalizer, note);
+  let turned = 0;
+  let turns = false;
+  let loudTimer: number | undefined;
+  onTurn(cover, async (percent) => {
+    turned += percent;
+    // One question at a time: what is turned meanwhile goes along with the next.
+    if (turns) return;
+    turns = true;
+    while (turned) {
+      const more = turned;
+      turned = 0;
+      const level = await Music.louder(more);
+      if (level === null) continue;
+      put(loud, fmtPercent(level));
+      loud.hidden = false;
+      window.clearTimeout(loudTimer);
+      loudTimer = window.setTimeout(() => { loud.hidden = true; }, LOUD_MS);
+    }
+    turns = false;
+  });
+
+  const el = h("div", { class: "media" }, backdrop, cover,
     h("div", { class: "media-main" }, h("div", { class: "media-top" }, h("div", { class: "media-words" }, title, by, link), faces), row, progress), ways);
 
   function drawButtons(track: IslandMedia) {

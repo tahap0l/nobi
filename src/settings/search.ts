@@ -107,6 +107,7 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "phone.title": "phone; telegram; remote; telefon; uzak",
   "guv.pkgTitle": "npm; pip; cargo; malware; zararlı",
   "tester.title": "risk",
+  "tester.drill": "drill; practice; quiz; tatbikat; alıştırma",
   "rules.yours": "rules; whitelist; allowlist; block; kural; beyaz liste; engelle; yasakla",
   "proj.title": "trusted; trust; project; güvenilen klasör; proje",
   "reasons.title": "deny reason; message; ret gerekçesi; mesaj",
@@ -303,7 +304,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   { tab: "guvenlik", title: "guv.pkgTitle", desc: "guv.pkgDesc" },
   { tab: "guvenlik", title: "guv.holdTitle", rows: [{ label: "guv.guardRow", hint: "guv.guardA11y" }] },
   { tab: "guvenlik", title: "guv.catTitle" },
-  { tab: "guvenlik", title: "tester.title" },
+  { tab: "guvenlik", title: "tester.title", rows: [{ label: "tester.drill", fk: "drill" }] },
 
   // Rules
   { tab: "kurallar", title: "rules.yours", desc: "rules.cardDesc", rows: [{ label: "rules.templatesTitle" }] },

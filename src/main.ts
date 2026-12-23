@@ -10,6 +10,7 @@ import "./ui/system.css";
 import "./ui/cards/controls.css";
 import "./ui/weather.css";
 import "./ui/day.css";
+import "./ui/shelf.css";
 import { Bridge, IslandBridge, IS_TAURI, onEvent, type HookConnections } from "./core/bridge";
 import type { ListenNews } from "./core/listen";
 import type { LiveNews } from "./core/live";

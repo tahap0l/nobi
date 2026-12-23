@@ -102,6 +102,12 @@ commands.allow = [
   "update_put_away",
   "update_state",
   "undo_restore",
+  # What was dropped on it (shelf.rs): numbers and names, never where a thing lies.
+  "shelf_tiles",
+  "shelf_gone",
+  "shelf_put_away",
+  "shelf_ask",
+  "shelf_drag",
   # The computer's own controls, and staying awake.
   "controls",
   "control",
