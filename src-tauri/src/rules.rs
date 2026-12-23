@@ -95,6 +95,9 @@ pub struct Evaluation {
 /// ran outside the sandbox (`dangerouslyDisableSandbox`): it covers the same
 /// request again only at that level or lower, and sandboxed and unsandboxed
 /// runs are different requests.
+///
+/// One is wider: with a plan, the user may let its session edit the project's files
+/// (`let_edit`), as far as such an edit is of low risk.
 #[derive(Default)]
 pub struct SessionGrants(Mutex<HashMap<GrantKey, Granted>>);
 
@@ -116,6 +119,8 @@ pub struct Grant {
     pub target: String,
     /// The folder a command or an MCP call runs in; "" where the target says where.
     pub folder: String,
+    /// It is for editing whatever file lies in `folder`; there is no tool and no target.
+    pub edits: bool,
     pub level: Level,
     /// It holds for the request outside the sandbox.
     pub unsandboxed: bool,
@@ -158,6 +163,18 @@ impl SessionGrants {
         self.0.lock().unwrap().get(&key).is_some_and(|granted| level <= granted.level)
     }
 
+    /// The session may edit files in `folder` (`may_edit`) without asking, where the risk is low.
+    pub fn let_edit(&self, session: &str, folder: &str) {
+        self.grant_at(session, "", "", &format!("{EDITS}{folder}"), false, Level::Low);
+    }
+
+    /// Whether it may edit the file at `path` so.
+    fn lets_edit(&self, session: &str, path: &str, home: &str) -> bool {
+        let map = self.0.lock().unwrap();
+        let mut folders = map.keys().filter(|key| key.0 == session).filter_map(|key| key.3.strip_prefix(EDITS));
+        folders.any(|folder| within_exact(path, folder, home))
+    }
+
     /// The session is over, and what it was allowed with it. Whether there was anything.
     pub fn forget_session(&self, session: &str) -> bool {
         self.forget(|(s, ..)| s == session)
@@ -184,7 +201,8 @@ impl SessionGrants {
                 id: grant_id(key),
                 tool: key.1.clone(),
                 target: key.2.clone(),
-                folder: key.3.strip_prefix(FOLDER).unwrap_or_default().to_string(),
+                folder: key.3.strip_prefix(FOLDER).or(key.3.strip_prefix(EDITS)).unwrap_or_default().to_string(),
+                edits: key.3.starts_with(EDITS),
                 level: granted.level,
                 unsandboxed: key.4,
                 at: granted.at,
@@ -197,6 +215,29 @@ impl SessionGrants {
 
 /// Where a grant holds that is for a folder, not for one file.
 const FOLDER: &str = "folder:";
+/// Where one holds that is for editing the files of a folder.
+const EDITS: &str = "edits:";
+
+/// The folder whose files a session may edit without asking, should the user say so with its
+/// plan: the project it works in. None where that would come to nothing (automatic approvals
+/// are off, or here everything counts one level riskier), and where the folder is no project
+/// but a whole home folder, or lies above one.
+pub fn may_edit(settings: &Settings, session: &str, cwd: &str) -> Option<String> {
+    if crate::trap::wary(session) {
+        return None;
+    }
+    may_edit_at(settings, cwd, &risk::user_folders().0)
+}
+
+fn may_edit_at(settings: &Settings, cwd: &str, home: &str) -> Option<String> {
+    ceiling(settings)?;
+    if policy_for_at(&settings.projects, cwd, home).is_some_and(|p| p.mode == "strict") {
+        return None;
+    }
+    let folder = risk::work_folder_as_named(cwd, home);
+    let deep = folder.split('/').filter(|part| !part.is_empty() && !part.ends_with(':')).count();
+    (deep >= 2 && !within(home, &folder, home)).then_some(folder)
+}
 
 /// Where a grant for `a` holds: the file a path resolved to; for a command or
 /// an MCP call, the folder it runs in, as named (`risk::work_folder_as_named`);
@@ -1178,18 +1219,23 @@ fn judge(
 
     // A grant from the card is still an automatic approval: it obeys the same
     // ceiling as rules and trusted projects (and never goes past medium).
-    if grants.covers(req.session, req.tool, &a.target, &place, unsandboxed(req.input), a.level)
+    let edits = a.kind == Kind::Write
+        && a.level == Level::Low
+        && risk::placed(a.resolved_path(), folders.0)
+            .is_some_and(|path| grants.lets_edit(req.session, &path, folders.0));
+    if (edits || grants.covers(req.session, req.tool, &a.target, &place, unsandboxed(req.input), a.level))
         && a.level <= Level::Medium
         && may_auto_allow(a.level)
     {
-        return verdict(
-            Outcome::Allow,
-            Some("session"),
-            rescored_by,
-            Some(pick("Allowed earlier in this session.", "Bu oturum için izin verilmişti.").into()),
-            None,
-            a,
-        );
+        let why = if edits {
+            pick(
+                "You let it edit this project's files with its plan.",
+                "Planıyla birlikte bu projenin dosyalarını düzenlemesine izin verdin.",
+            )
+        } else {
+            pick("Allowed earlier in this session.", "Bu oturum için izin verilmişti.")
+        };
+        return verdict(Outcome::Allow, Some("session"), rescored_by, Some(why.into()), None, a);
     }
 
     if policy == "trusted" && a.level == Level::Low && may_auto_allow(Level::Low) {
@@ -1436,6 +1482,58 @@ mod tests {
         let req = Request { tool: "Bash", input: &input, cwd: CWD, session: "s1", truncated: false };
         grants.grant("s1", "Bash", "git push --force origin main", &e.grant_place);
         assert_eq!(evaluate(&req, &with_rule(rescore), &grants).outcome, Outcome::Ask);
+    }
+
+    #[test]
+    fn a_plan_can_let_its_session_edit_the_projects_files() {
+        let folders = ("/home/dev", None);
+        let write = |path: &str| json!({ "file_path": path, "content": "x" });
+        let grants = SessionGrants::default();
+        let asks = |session: &str, tool: &str, input: &Value, settings: &Settings| {
+            let req = Request { tool, input, cwd: "/srv/shop", session, truncated: false };
+            judge(&req, &[], settings, &grants, folders).outcome
+        };
+        let s = Settings::default();
+        let main = write("/srv/shop/src/main.ts");
+        assert_eq!(asks("s1", "Write", &main, &s), Outcome::Ask);
+        let folder = may_edit_at(&s, "/srv/shop", folders.0).unwrap();
+        grants.let_edit("s1", &folder);
+        assert_eq!(asks("s1", "Write", &main, &s), Outcome::Allow);
+        assert_eq!(
+            asks("s1", "Edit", &json!({ "file_path": "src/a.ts", "old_string": "a", "new_string": "b" }), &s),
+            Outcome::Allow
+        );
+        // Nobody else's session, no file beside the project, no command, and nothing risky in it.
+        assert_eq!(asks("s2", "Write", &main, &s), Outcome::Ask);
+        for path in [
+            "/srv/shop2/a.ts",
+            "/srv/shop/../bank/a.ts",
+            "/home/dev/.bashrc",
+            "/srv/shop/.git/hooks/pre-commit",
+            "/srv/shop/.env",
+        ] {
+            assert_eq!(asks("s1", "Write", &write(path), &s), Outcome::Ask, "{path}");
+        }
+        assert_eq!(asks("s1", "Bash", &bash("npm test"), &s), Outcome::Ask);
+        // The ceiling and a strict project hold for it too.
+        let off = Settings { auto_allow_max: "none".into(), ..Settings::default() };
+        assert_eq!(asks("s1", "Write", &main, &off), Outcome::Ask);
+        assert_eq!(may_edit_at(&off, "/srv/shop", folders.0), None);
+        let strict = Settings {
+            projects: vec![ProjectPolicy { path: "/srv".into(), mode: "strict".into(), ..ProjectPolicy::default() }],
+            ..Settings::default()
+        };
+        assert_eq!(asks("s1", "Write", &main, &strict), Outcome::Ask);
+        assert_eq!(may_edit_at(&strict, "/srv/shop", folders.0), None);
+        // A whole home folder is no project.
+        for cwd in ["/home/dev", "/home", "/", "/srv"] {
+            assert_eq!(may_edit_at(&s, cwd, folders.0), None, "{cwd}");
+        }
+        assert!(may_edit_at(&s, "/home/dev/shop", folders.0).is_some());
+        let [grant] = &grants.list()[..] else { panic!() };
+        assert_eq!((grant.edits, grant.folder.as_str(), grant.tool.as_str()), (true, "/srv/shop", ""));
+        assert!(grants.take_back(&grant.id));
+        assert_eq!(asks("s1", "Write", &main, &s), Outcome::Ask);
     }
 
     #[test]

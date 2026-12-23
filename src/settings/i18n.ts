@@ -408,6 +408,8 @@ const M = {
   "grants.none": ["Şu an böyle bir izin yok.", "Nothing is allowed this way right now."],
   "grants.at": ["Verildiği saat: {at}", "Given at {at}"],
   "grants.unsandboxed": ["sandbox dışında", "outside the sandbox"],
+  "grants.edits": ["Dosya düzenleme", "File edits"],
+  "grants.withPlan": ["planla birlikte, yalnız düşük risk", "with a plan, low risk only"],
   "grants.back": ["Yine sorsun", "Ask again"],
   "hk.cardTitle": ["Her yerde çalışanlar", "Anywhere on your computer"],
   "hk.subtitle": ["Her pencerede çalışan kısayollar ve Nobi'nin içindeki tuşlar", "Shortcuts that work in any window, and the keys inside Nobi"],

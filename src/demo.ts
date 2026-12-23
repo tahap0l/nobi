@@ -415,6 +415,7 @@ function plan(island: Island) {
     cwd: P.app,
     tool_name: "ExitPlanMode",
     nobi_kind: "plan",
+    nobi_may_edit: true,
     tool_input: {
       plan: L(
         "## Ayarlar penceresini sekmeli yap\n\n1. `src/settings/main.ts` içinde sekme gezgini kur\n2. Her bölümü **kendi dosyasına** taşı\n3. Seçili sekmeyi hatırla\n\n### Testler\n- [ ] Sekme geçişleri\n- [ ] Klavye ile gezinme\n\n> Mevcut ayar dosyası değişmez.",

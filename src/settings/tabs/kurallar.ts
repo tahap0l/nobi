@@ -496,13 +496,13 @@ function grantsCard(): HTMLElement {
         h(
           "div",
           { class: "grant-what" },
-          h("span", { class: "rule-tool", text: g.tool }),
-          h("code", { class: "mono sel", text: g.target, title: g.target }),
+          h("span", { class: "rule-tool", text: g.edits ? t("grants.edits") : g.tool }),
+          h("code", { class: "mono sel", text: g.edits ? g.folder : g.target, title: g.edits ? g.folder : g.target }),
         ),
         h(
           "span",
           { class: "sug-why" },
-          [t("grants.at", { at: fmtClock(g.at) }), g.folder, g.unsandboxed ? t("grants.unsandboxed") : ""].filter(Boolean).join(" · "),
+          [t("grants.at", { at: fmtClock(g.at) }), g.edits ? t("grants.withPlan") : g.folder, g.unsandboxed ? t("grants.unsandboxed") : ""].filter(Boolean).join(" · "),
         ),
       ),
       levelChip(g.level, true),

@@ -663,6 +663,9 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     if let Some(fate) = fate_of(&tool, &input, &cwd).await {
         payload["nobi_writes"] = fate;
     }
+    if kind == "plan" && rules::may_edit(&settings, &session, &cwd).is_some() {
+        payload["nobi_may_edit"] = json!(true);
+    }
     // Nobody asks when it is handed back: the card has no such button.
     let unasked = agents::passes_over_ask(&agent, &tool);
     if unasked || held.is_some() && !agents::asks_when_left(&agent) && !brake::is_known_to_ask(&session) {
@@ -2338,7 +2341,7 @@ pub enum Response {
     /// AskUserQuestion: question text → chosen label(s), or the user's own words.
     Answers(serde_json::Map<String, Value>),
     /// ExitPlanMode: go ahead with the plan.
-    ApprovePlan,
+    ApprovePlan { edits: bool },
     /// ExitPlanMode: keep planning, with this feedback for Claude.
     Revise(String),
 }
@@ -2391,7 +2394,7 @@ fn response_reply(
             updated["answers"] = Value::Object(answers);
             Ok((json!({ "behavior": "allow", "updatedInput": updated }), "allow", summary))
         }
-        ("plan", Response::ApprovePlan) => {
+        ("plan", Response::ApprovePlan { .. }) => {
             Ok((json!({ "behavior": "allow", "updatedInput": input.clone() }), "allow", String::new()))
         }
         ("plan", Response::Revise(feedback)) => {
@@ -2418,11 +2421,18 @@ pub fn respond(
     said: bool,
 ) -> Result<(), String> {
     let heard = said && matches!(response, Response::Answers(_)) && crate::listen::sends();
-    let (kind, input, since) = {
+    let edits = matches!(response, Response::ApprovePlan { edits: true });
+    let (kind, input, since, session, cwd) = {
         let pending = app.state::<Pending>();
         let map = pending.0.lock().unwrap();
         match map.get(request_id) {
-            Some(w) => (w.kind, w.payload.get("tool_input").cloned().unwrap_or(Value::Null), w.on_screen_since()),
+            Some(w) => (
+                w.kind,
+                w.payload.get("tool_input").cloned().unwrap_or(Value::Null),
+                w.on_screen_since(),
+                w.session.clone(),
+                str_of(&w.payload, "cwd").to_string(),
+            ),
             None => return Err("not_pending".into()),
         }
     };
@@ -2433,6 +2443,14 @@ pub fn respond(
         let guard = app.state::<crate::Shared>().settings.lock().unwrap().input_guard;
         let backing = Backing::Click { hold: Duration::ZERO, guard, anchor };
         back_allow(app, &format!("answer id={request_id}"), since, backing)?;
+    }
+    // Before the agent hears of it: its first edit comes at once.
+    if edits {
+        let settings = app.state::<crate::Shared>().settings.lock().unwrap().clone();
+        if let Some(folder) = rules::may_edit(&settings, &session, &cwd) {
+            app.state::<SessionGrants>().let_edit(&session, &folder);
+            crate::grants_changed(app);
+        }
     }
     send_or_note(
         app,
@@ -2557,7 +2575,7 @@ mod tests {
     #[test]
     fn plans_are_approved_with_their_input_or_sent_back_with_feedback() {
         let input = json!({ "plan": "## Plan\n1. Do it", "planFilePath": "/p.md" });
-        let (reply, decision, _) = response_reply("plan", &input, Response::ApprovePlan).unwrap();
+        let (reply, decision, _) = response_reply("plan", &input, Response::ApprovePlan { edits: false }).unwrap();
         assert_eq!((decision, &reply["updatedInput"]), ("allow", &input));
         let (reply, decision, message) =
             response_reply("plan", &input, Response::Revise(" Add tests ".into())).unwrap();
@@ -2565,8 +2583,14 @@ mod tests {
         assert_eq!((&reply["interrupt"], &reply["stop"]), (&json!(false), &json!(false)));
         assert_eq!(message, "Add tests");
         assert_eq!(response_reply("plan", &input, Response::Revise("".into())).err(), Some("unanswered"));
-        assert_eq!(response_reply("question", &input, Response::ApprovePlan).err(), Some("wrong_kind"));
-        assert_eq!(response_reply("permission", &input, Response::ApprovePlan).err(), Some("wrong_kind"));
+        assert_eq!(
+            response_reply("question", &input, Response::ApprovePlan { edits: false }).err(),
+            Some("wrong_kind")
+        );
+        assert_eq!(
+            response_reply("permission", &input, Response::ApprovePlan { edits: false }).err(),
+            Some("wrong_kind")
+        );
     }
 
     #[test]

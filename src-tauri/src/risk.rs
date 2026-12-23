@@ -2395,7 +2395,7 @@ pub(crate) fn climbs(path: &str) -> bool {
 /// that climbed above it applied there (`~/../../etc/passwd` is /etc/passwd);
 /// None for a root that cannot be placed (another user's `~bob`, `%APPDATA%`)
 /// or an unknown home.
-fn placed(resolved: &str, home: &str) -> Option<String> {
+pub(crate) fn placed(resolved: &str, home: &str) -> Option<String> {
     let (root, rest) = split_root(resolved);
     let lower = root.to_ascii_lowercase();
     if matches!(lower.as_str(), "~" | "$home" | "${home}" | "%userprofile%" | "$env:userprofile" | "$env:home") {

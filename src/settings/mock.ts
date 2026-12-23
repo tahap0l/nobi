@@ -1696,8 +1696,9 @@ export async function createMockApi(): Promise<Api> {
   let paused = q.get("paused") === "1";
   /** What sessions may do unasked; `?grants=none` for a list with nothing in it. */
   let grants: SessionGrant[] = q.get("grants") === "none" ? [] : [
-    { id: "g1", tool: "Bash", target: "npm run build", folder: "C:\\Users\\dev\\src\\web-shop", level: "low", unsandboxed: false, at: Date.now() - 6 * 60_000 },
-    { id: "g2", tool: "Edit", target: "C:\\Users\\dev\\src\\nobi\\src\\main.ts", folder: "", level: "medium", unsandboxed: false, at: Date.now() - 48 * 60_000 },
+    { id: "g1", tool: "Bash", target: "npm run build", folder: "C:\\Users\\dev\\src\\web-shop", edits: false, level: "low", unsandboxed: false, at: Date.now() - 6 * 60_000 },
+    { id: "g3", tool: "", target: "", folder: "C:\\Users\\dev\\src\\web-shop", edits: true, level: "low", unsandboxed: false, at: Date.now() - 21 * 60_000 },
+    { id: "g2", tool: "Edit", target: "C:\\Users\\dev\\src\\nobi\\src\\main.ts", folder: "", edits: false, level: "medium", unsandboxed: false, at: Date.now() - 48 * 60_000 },
   ];
   const histError = q.get("histError");
   const histUnreadable = histError === "read" ? `${HOME}\\AppData\\Roaming\\Nobi\\audit.jsonl: Access is denied. (os error 5)` : undefined;

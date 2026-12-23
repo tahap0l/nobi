@@ -289,6 +289,8 @@ export interface Approval {
   receivedAt: number;
   /** When the relay gives up and the terminal takes over. */
   expiresAt: number;
+  /** A plan: its session could be let edit the project's files without asking. */
+  mayEdit?: boolean;
   /** Its time is nearly up, and the user has been called once more. */
   lastCall?: boolean;
   /**

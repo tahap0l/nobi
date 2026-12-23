@@ -1957,7 +1957,8 @@ function buildApproval(actions: ViewActions): ViewHost {
     }
     const id = shown.requestId;
     const anchor = rect(approvePlanBtn);
-    send(id, () => actions.respond(id, { kind: "approvePlan" }, anchor));
+    const edits = remember.checked;
+    send(id, () => actions.respond(id, { kind: "approvePlan", edits }, anchor));
   });
   reviseBtn.addEventListener("click", (e) => {
     if (verdict(e, reviseBtn) !== "act" || !shown) return;
@@ -2301,7 +2302,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     sendBtn.hidden = a.kind !== "question";
     reviseBtn.hidden = a.kind !== "plan";
     approvePlanBtn.hidden = a.kind !== "plan";
-    rememberRow.hidden = !(isPermission && a.grantable);
+    rememberRow.hidden = !(isPermission ? a.grantable : a.mayEdit);
     cutBanner.hidden = !(isPermission && a.risk.truncated);
     planBox = null;
     planCue = null;
@@ -2309,6 +2310,11 @@ function buildApproval(actions: ViewActions): ViewHost {
     form = null;
     if (isPermission) return false;
 
+    remember.checked = false;
+    if (a.mayEdit) {
+      rememberText.textContent = t("plan.edits");
+      rememberRow.title = t("plan.editsTitle");
+    }
     el.dataset.level = "low";
     chip.className = `risk-chip kind-${a.kind}`;
     chipText.textContent = t(a.kind === "question" ? "q.title" : "plan.title");

@@ -1199,9 +1199,17 @@ fn approval_decision(
 #[derive(serde::Deserialize)]
 #[serde(rename_all = "camelCase", tag = "kind")]
 enum ResponseIn {
-    Answers { answers: serde_json::Map<String, Value> },
-    ApprovePlan,
-    Revise { feedback: String },
+    Answers {
+        answers: serde_json::Map<String, Value>,
+    },
+    /// `edits`: and its session may edit the project's files without asking (`rules::may_edit`).
+    ApprovePlan {
+        #[serde(default)]
+        edits: bool,
+    },
+    Revise {
+        feedback: String,
+    },
 }
 
 #[tauri::command]
@@ -1214,7 +1222,7 @@ fn approval_respond(
 ) -> Result<(), String> {
     let response = match response {
         ResponseIn::Answers { answers } => pipe::Response::Answers(answers),
-        ResponseIn::ApprovePlan => pipe::Response::ApprovePlan,
+        ResponseIn::ApprovePlan { edits } => pipe::Response::ApprovePlan { edits },
         ResponseIn::Revise { feedback } => pipe::Response::Revise(feedback),
     };
     pipe::respond(&app, &request_id, response, anchor, said == Some(true))

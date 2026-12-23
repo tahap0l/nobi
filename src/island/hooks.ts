@@ -115,6 +115,7 @@ interface HookPayload {
   grantable?: boolean;
   /** Only the island asks about it (set by Rust): nobody to hand it back to. */
   nobi_here_only?: boolean;
+  nobi_may_edit?: boolean;
   /** `PreToolUse`: the call is held before its agent has asked anything itself. */
   nobi_via?: string;
   nobi_parents?: { pid: number; name: string }[];
@@ -1209,6 +1210,7 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
     note: p.rule_note ?? null,
     keeps: p.nobi_undo ?? null,
     writes: p.nobi_writes,
+    mayEdit: p.nobi_may_edit === true,
     policy: p.policy ?? "normal",
     grantable: p.grantable ?? withinCeiling(p.risk.level),
     hereOnly: p.nobi_here_only === true,

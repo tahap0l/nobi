@@ -105,6 +105,8 @@ export interface SessionGrant {
   target: string;
   /** The folder it holds in; "" for a file, which says itself where it is. */
   folder: string;
+  /** It is for editing any file in `folder`: no tool, no target. */
+  edits: boolean;
   level: RiskLevel;
   /** It was asked for outside the sandbox. */
   unsandboxed: boolean;

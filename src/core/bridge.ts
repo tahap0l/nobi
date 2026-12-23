@@ -347,7 +347,8 @@ export interface DecisionOptions {
 /** The user's answer to one of Claude's questions, or a verdict on its plan. */
 export type InteractiveResponse =
   | { kind: "answers"; answers: Record<string, string> }
-  | { kind: "approvePlan" }
+  /** `edits`: and its session may edit the project's files without asking, where the risk is low. */
+  | { kind: "approvePlan"; edits: boolean }
   | { kind: "revise"; feedback: string };
 
 export type Anchor = { x: number; y: number; w: number; h: number };
