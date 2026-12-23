@@ -20,6 +20,7 @@ mod buddy;
 mod busy;
 mod call;
 mod chatgpt;
+mod cinema;
 mod codex;
 #[cfg(test)]
 mod contract;
@@ -2138,6 +2139,7 @@ pub fn run() {
             widgets::media::island_media,
             widgets::media::island_media_control,
             widgets::media::lull::island_media_stop,
+            cinema::cinema_open,
             agent_hooks_preview,
             agent_hooks_apply,
             prompts::rewrite_prompt,
@@ -2353,6 +2355,8 @@ pub fn run() {
             call::begin(handle.clone());
             update::start(&handle);
             undo::start(&handle);
+            #[cfg(feature = "cinema-test")]
+            cinema::trial::begin(&handle);
             let reconcile = handle.clone();
             std::thread::spawn(move || {
                 // The old login entry goes; the copied switch makes Nobi's own.
@@ -2574,6 +2578,7 @@ mod tests {
             "open_settings_window"
             | "island_media"
             | "island_media_control"
+            | "cinema_open"
             | "island_weather"
             | "weather_source"
             | "weather_keep"
@@ -2788,6 +2793,14 @@ mod tests {
         }
         // A window that is not one of ours gets nothing.
         assert!(!can("intruder", "boot"));
+        // Nor does the one to watch in: a stranger's script runs there, whatever address its page has.
+        let there = tauri::ipc::Origin::Remote { url: "https://io.github.tahap0l.nobi/".parse().unwrap() };
+        let own = registered_commands();
+        for command in own.iter().map(String::as_str).chain(["plugin:event|listen", "plugin:window|start_dragging"]) {
+            for from in [&tauri::ipc::Origin::Local, &there] {
+                assert!(acl.resolve_access(command, cinema::LABEL, cinema::LABEL, from).is_none(), "{command}");
+            }
+        }
 
         // Tauri's own commands: events for all of them, sending events only from
         // the island (the mascot's mood; the mascot says it is ready through

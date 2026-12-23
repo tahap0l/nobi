@@ -8,9 +8,9 @@ use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use serde::Serialize;
-use tauri::AppHandle;
+use tauri::{AppHandle, Emitter};
 
-use super::{look, shown, system, Act, Media, Playing};
+use super::{anybody, everybody, look, order, shown, Act, Media, Playing, MOMENT, TURN};
 
 /// What the user has asked for, for the card.
 #[derive(Serialize, Clone, Debug, PartialEq)]
@@ -144,11 +144,12 @@ pub fn nudge() {
 /// The music stops in so many `minutes`, after this song (0), or not at all. Answers how things stand then.
 #[tauri::command]
 pub async fn island_media_stop(app: AppHandle, minutes: Option<u32>) -> Option<Playing> {
-    if !crate::current(&app).island_media {
+    let others = crate::current(&app).island_media;
+    if !anybody(others) {
         return None;
     }
     tauri::async_runtime::spawn_blocking(move || {
-        let all = look(minutes == Some(0), system::players);
+        let all = look(MOMENT, || everybody(others));
         let until = match minutes {
             None => None,
             Some(0) => {
@@ -171,7 +172,7 @@ pub async fn island_media_stop(app: AppHandle, minutes: Option<u32>) -> Option<P
                 wish.waited_for = waits.is_ok();
             }
         }
-        shown(&all, None, false)
+        shown(&all, None, false, others)
     })
     .await
     .ok()
@@ -189,13 +190,14 @@ fn wait(app: &AppHandle) {
             (until, wish.turn)
         };
         // Neither the players nor the clock are asked under the lock: the card waits for it.
+        let others = crate::current(app).island_media;
         let step = match &until {
-            _ if !crate::current(app).island_media => Step::Over,
+            _ if !anybody(others) => Step::Over,
             Until::Time(_, at) => match at.saturating_sub(now()) {
                 0 => Step::Stop,
                 left => Step::Wait(until.clone(), Duration::from_millis(left).min(LOOK)),
             },
-            Until::Song(song) => step(song, &look(true, system::players), now()),
+            Until::Song(song) => step(song, &look(TURN, || everybody(others)), now()),
         };
         let mut wish = wish();
         if wish.turn != turn {
@@ -210,7 +212,11 @@ fn wait(app: &AppHandle) {
                 wish.until = None;
                 drop(wish);
                 if step == Step::Stop {
-                    silence(&until);
+                    // What Nobi makes itself, to concentrate by, is on the island's page.
+                    if matches!(until, Until::Time(..)) {
+                        let _ = app.emit_to(crate::island::WINDOW_LABEL, "media-lulled", ());
+                    }
+                    silence(&until, others);
                 }
                 super::changed(app);
             }
@@ -220,13 +226,13 @@ fn wait(app: &AppHandle) {
 
 /// After a while everybody is quiet, after a song the one that played it. The next song can have its
 /// name already and take a moment to begin: nobody plays then, and it is looked at again.
-fn silence(until: &Until) {
+fn silence(until: &Until, others: bool) {
     let meant = |p: &Media| p.playing && !matches!(until, Until::Song(song) if song.source != p.source);
     for _ in 0..LOOKS {
-        let mut playing = look(true, system::players);
+        let mut playing = look(TURN, || everybody(others));
         playing.retain(meant);
         for player in &playing {
-            system::tell(player, Act::Pause);
+            order(player, Act::Pause);
         }
         if !playing.is_empty() {
             return;

@@ -20,6 +20,7 @@ import { asWord, knits, type Pastime } from "../core/pastime";
 import { rains, watchRain } from "../core/rain";
 import { lastWeek, recapDue, weekId } from "../core/recap";
 import { cardFileName, type CardModel } from "../core/recap-card";
+import { Murmur } from "../core/murmur";
 import { Sound } from "../core/sound";
 import { Speech } from "../core/speech";
 import { TICK_MS } from "../core/edit-ticker";
@@ -1127,6 +1128,7 @@ export class Island {
     this.talkHears = 0;
     this.owl.voice = State.talk ? (this.owl.voice ?? 0) : null;
     Speech.hold(!!State.talk);
+    Murmur.hush("talk", !!State.talk);
     if (State.talk && State.mode === "hidden") this.reveal();
     // A paused Nobi had stepped aside, and only came for this.
     else if (!State.talk && State.paused && !State.approvals.length) this.fsm.forceHidden();

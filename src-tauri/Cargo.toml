@@ -99,7 +99,7 @@ sysinfo = { version = "0.40", default-features = false, features = ["gpu"] }
 keyring = { version = "3.6", default-features = false, features = ["apple-native"] }
 objc2 = "0.6"
 block2 = "0.6"
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSFileManager", "NSGeometry", "NSLocale", "NSString", "objc2-core-foundation"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSFileManager", "NSGeometry", "NSLocale", "NSString", "NSURL", "objc2-core-foundation"] }
 objc2-app-kit = { version = "0.3", default-features = false, features = [
   "std",
   "block2",
@@ -132,3 +132,6 @@ x11rb = { version = "0.13", features = ["screensaver", "shape", "xkb"] }
 # Only for .github/workflows/update-test.yml: a release server and a key of the
 # test's own, given at build time. Never in a build people get.
 update-test = []
+# Only for .github/workflows/cinema-test.yml: opens a few videos by itself, says what became of them, and
+# quits (cinema/trial.rs). Never in a build people get.
+cinema-test = []

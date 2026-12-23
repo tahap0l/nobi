@@ -10,6 +10,7 @@ import PHRASES from "../../ears/phrases.json";
 import type { Lang } from "../i18n/core";
 import { asksSomething, isForOneself, isWork } from "./asked";
 import { workOut, type Worked } from "./sum";
+import { videoIn, type Video } from "./video";
 import { dense, fold, readWhen, type When } from "./when";
 import { WISH_WORDS, type WishWords } from "./wish-words";
 
@@ -45,6 +46,8 @@ export type Wish =
   /** One of its own commands; `said` is how it is said, to show it. */
   | { do: "own"; what: Own; said: string }
   | { do: "look"; text: string }
+  /** A video that plays in Nobi's own window, and its page. */
+  | { do: "watch"; video: Video; url: string }
   | { do: "site"; url: string }
   | { do: "open"; name: string }
   | { do: "ask"; text: string }
@@ -126,7 +129,12 @@ function inside(line: string, all: Shape[], lang: Lang): string | null {
 const ADDRESS = /^(?:https?:\/\/)?(?:[\p{L}\p{N}-]+\.)+\p{L}{2,}(?::\d+)?(?:[/?#]\S*)?$/iu;
 /** Not a site: a file's ending. */
 const FILE = /\.(?:txt|md|pdf|docx?|xlsx?|pptx?|png|jpe?g|gif|zip|csv|json|js|ts|py|rs|html?|css|exe|dmg|sh|log)$/i;
-const site = (address: string): Wish => ({ do: "site", url: /^https?:/i.test(address) ? address : `https://${address}` });
+/** Opens the page; one with a video in it can be watched here, which comes first. */
+function site(address: string): Wish[] {
+  const url = /^https?:/i.test(address) ? address : `https://${address}`;
+  const video = videoIn(url);
+  return [...(video ? [{ do: "watch", video, url } as const] : []), { do: "site", url }];
+}
 
 /** The endings a word takes on where a language bends it: "havası", "ajandamda", but no "havale" and no "havalimanı". */
 const BENDS: Partial<Record<Lang, RegExp>> = {
@@ -179,7 +187,7 @@ function byWords(raw: string, line: string, now: Date, lang: Lang): Wish[] | nul
 
   const worked = workOut(line, lang);
   if (worked) return [{ do: "sum", worked }];
-  if (ADDRESS.test(plain) && !(FILE.test(plain) && !/^https?:/i.test(plain))) return [site(plain)];
+  if (ADDRESS.test(plain) && !(FILE.test(plain) && !/^https?:/i.test(plain))) return site(plain);
   const named = whole.get(folded);
   if (named === "hello") return [{ do: "day", date: null }];
   if (named === "song") return [{ do: "song" }];
@@ -246,7 +254,7 @@ function byWords(raw: string, line: string, now: Date, lang: Lang): Wish[] | nul
 
   const open = inside(plain, parts.open, lang);
   if (open && !work && !asksSomething(line, lang)) {
-    if (ADDRESS.test(open)) return [site(open)];
+    if (ADDRESS.test(open)) return site(open);
     if (open.split(" ").length <= NAME) return [{ do: "open", name: open }];
   }
   return null;

@@ -5,7 +5,7 @@ import { getPlatform } from "../i18n/core";
 import { Bridge, onEvent, type IslandMedia, type IslandWeather, type MediaAction } from "./bridge";
 import { weatherAt, type IslandForecast } from "./forecast";
 import { OWN_PLACE, type WeatherPlace } from "./island-widgets";
-import { landed, placeNow, songOf, told, type Jump } from "./player";
+import { CINEMA, landed, placeNow, songOf, told, type Jump } from "./player";
 import { State } from "./state";
 
 type Wait = number | (() => number);
@@ -169,7 +169,10 @@ let readAt = 0;
 /** What is playing, and since when we have heard it. */
 let song = { of: "", since: 0 };
 let jump: Jump | null = null;
-let on: boolean | undefined;
+/** Something is being watched in Nobi's own window: that is shown also where the card is off. */
+let watching = false;
+/** Who may be asked: everybody, only that window, or nobody. */
+let asks: "all" | "own" | "" | undefined;
 /** Counts what the player was told: only what came of the last is shown. */
 let sent = 0;
 let listens = false;
@@ -218,22 +221,33 @@ export const Music = {
   load() {
     if (listens) return;
     listens = true;
-    void onEvent("media-changed", () => {
-      coverOf = null;
-      player.soon();
-      Music.want(open && State.mode === "expanded");
-    });
+    void onEvent<boolean>("media-changed", Music.changed);
     Music.want(false);
+    // A page that was loaded anew doesn't know what is being watched.
+    void Bridge.islandMedia().then((m) => { if (m?.source === CINEMA) Music.changed(true); });
+  },
+  /** Something about the players is new; `is`: something is being watched in Nobi's own window. */
+  changed(is: boolean) {
+    watching = is;
+    coverOf = null;
+    player.soon();
+    Music.want(open && State.mode === "expanded");
+    State.notify();
+  },
+  /** Something is being watched in Nobi's own window. */
+  get watching() {
+    return watching;
   },
   /** What a player says, as it came: refused by macOS, it is `denied`. */
   now(): IslandMedia | null {
-    if (on !== State.settings.islandMedia) {
-      on = State.settings.islandMedia;
+    const may = State.settings.islandMedia ? "all" : watching ? "own" : "";
+    if (asks !== may) {
+      asks = may;
       player.forget();
       song = { of: "", since: 0 };
       State.media = { playing: false, since: 0, until: 0 };
     }
-    return on ? player.value : null;
+    return may ? player.value : null;
   },
   track(): IslandMedia | null {
     const m = Music.now();
@@ -243,14 +257,15 @@ export const Music = {
   position: (m: IslandMedia, now = Date.now()) => placeNow(m, readAt, now),
   /** Nobody tells of changes: whoever shows it has to look again by himself. */
   get polls() {
-    return State.settings.islandMedia && !watched();
+    return asks === "all" && !watched();
   },
   /** What is known may be old: the next look asks. */
   again() {
     player.soon();
   },
   want(card: boolean) {
-    if (Music.now() === null && !State.settings.islandMedia) return;
+    Music.now();
+    if (!asks) return;
     if (card && !open) player.soon();
     open = card;
     player.want();

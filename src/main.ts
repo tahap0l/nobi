@@ -14,6 +14,7 @@ import type { ListenNews } from "./core/listen";
 import type { LiveNews } from "./core/live";
 import { tellScale } from "./core/page-scale";
 import { DEFAULT_DENY_REASONS } from "./core/settings-model";
+import { Murmur } from "./core/murmur";
 import { Sound } from "./core/sound";
 import { markNewsSeen } from "./core/news";
 import { State, type Settings } from "./core/state";
@@ -145,6 +146,9 @@ async function main() {
 
   // Somebody talks with the mascot out loud: its microphone is open (live.rs).
   await onEvent<LiveNews>("live", (news) => island.talks(news));
+  // The sounds to concentrate by: quieter under news, and over when the music was to stop by itself.
+  Sound.onNews = (seconds) => Murmur.under(seconds);
+  await onEvent("media-lulled", () => Murmur.rest());
   await onEvent<[number, number]>("live-loud", (loud) => island.talkLoud(loud));
 
   // The plan limits Claude Code last reported, until it reports again: a restart
