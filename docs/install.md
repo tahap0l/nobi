@@ -637,11 +637,11 @@ opens the service's own help. On the web it is here:
 
 | Calendar | Where the address is |
 | --- | --- |
-| Google | Settings → the calendar's name → **Integrate calendar** → **Secret address in iCal format** |
-| Outlook.com, Microsoft 365 | Settings → **Calendar** → **Shared calendars** → **Publish a calendar**, all details → the **ICS** link |
+| Google | the calendar's own settings → **Integrate calendar** → **Secret address in iCal format** |
+| Outlook.com, Microsoft 365 | the calendar settings → **Shared calendars** → **Publish a calendar**, all details → the **ICS** link |
 | iCloud | the share symbol beside the calendar → **Public Calendar** → the link |
-| Proton (paid plans) | Settings → **Calendars** → the calendar → **Share with anyone** → **Full view** |
-| Fastmail | Settings → **Calendars** → **Edit** beside the calendar → **Publish**, then **Save** |
+| Proton (paid plans) | the calendar's own settings → **Share with anyone** → **Full view** |
+| Fastmail | the page **Calendars** in its settings → **Edit** beside the calendar → **Publish**, then **Save** |
 | Nextcloud | the share symbol beside the calendar → **Share link** → **Copy subscription link** |
 
 At a firm the administrator can switch such addresses off; then the calendar can't be added. Two kinds need no

@@ -635,11 +635,11 @@ Web'de yeri şurası:
 
 | Takvim | Adres nerede |
 | --- | --- |
-| Google | Ayarlar → takvimin adı → **Takvimi entegre et** → **iCal biçimindeki gizli adres** |
-| Outlook.com, Microsoft 365 | Ayarlar → **Takvim** → **Paylaşılan takvimler** → **Takvim yayımla**, tüm ayrıntılar → **ICS** bağlantısı |
+| Google | takvimin kendi ayarları → **Takvimi entegre et** → **iCal biçimindeki gizli adres** |
+| Outlook.com, Microsoft 365 | takvim ayarları → **Paylaşılan takvimler** → **Takvim yayımla**, tüm ayrıntılar → **ICS** bağlantısı |
 | iCloud | takvimin yanındaki paylaş simgesi → **Herkese Açık Takvim** → bağlantı |
-| Proton (ücretli planlar) | Ayarlar → **Takvimler** → takvim → **Herkesle paylaş** → **Tam görünüm** |
-| Fastmail | Ayarlar → **Takvimler** → takvimin yanında **Düzenle** → **Yayımla**, sonra **Kaydet** |
+| Proton (ücretli planlar) | takvimin kendi ayarları → **Herkesle paylaş** → **Tam görünüm** |
+| Fastmail | ayarlarının **Takvimler** sayfası → takvimin yanında **Düzenle** → **Yayımla**, sonra **Kaydet** |
 | Nextcloud | takvimin yanındaki paylaş simgesi → **Paylaşım bağlantısı** → **Abonelik bağlantısını kopyala** |
 
 Bir şirkette yönetici bu adresleri kapatmış olabilir; o zaman takvim eklenemez. İki tür takvim adres istemez,
