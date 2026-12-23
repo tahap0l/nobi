@@ -17,7 +17,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use serde::Serialize;
+use base64::{engine::general_purpose::STANDARD, Engine};
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tauri::{AppHandle, Emitter};
 
@@ -26,7 +27,7 @@ use crate::settings::{self, Settings};
 use crate::{found, log};
 
 /// The longest question, what goes along with it included, and the longest answer.
-const MOST_ASKED: usize = 60_000;
+const MOST_ASKED: usize = 120_000;
 const MOST_SAID: usize = 60_000;
 /// A program that says nothing for so long has got stuck.
 const PATIENCE: Duration = Duration::from_secs(120);
@@ -37,7 +38,7 @@ const PACE: Duration = Duration::from_millis(60);
 #[derive(Clone, Copy)]
 pub struct Question<'a> {
     pub text: &'a str,
-    pub picture: Option<&'a Picture>,
+    pub attached: Option<&'a Attached>,
     /// Whether it may be looked up on the web. Never together with something of the user's own (notes,
     /// a file, copied text): a line hidden in there could have it carried off in a search.
     pub web: bool,
@@ -67,6 +68,22 @@ impl Who {
             Who::Ollama => "ollama",
             Who::OpenAi => "openai",
         }
+    }
+
+    /// As the user knows it.
+    fn called(self) -> &'static str {
+        match self {
+            Who::ChatGpt => "ChatGPT",
+            Who::Claude => "Claude Code",
+            Who::Codex => "Codex",
+            Who::Ollama => "Ollama",
+            Who::OpenAi => "OpenAI",
+        }
+    }
+
+    /// Whether it can look at that.
+    fn reads(self, attached: &Attached) -> bool {
+        attached.is_picture() || (attached.is_pdf() && !matches!(self, Who::Codex | Who::Ollama))
     }
 }
 
@@ -125,6 +142,34 @@ fn who(s: &Settings, here: &Here) -> Option<Who> {
     }
 }
 
+/// A picture or a PDF that goes along with a question.
+#[derive(Clone, Debug, Deserialize)]
+pub struct Attached {
+    pub mime: String,
+    pub base64: String,
+}
+
+impl Attached {
+    /// Of the kinds that all of them take.
+    pub fn is_picture(&self) -> bool {
+        matches!(self.mime.as_str(), "image/png" | "image/jpeg" | "image/gif" | "image/webp")
+    }
+
+    pub fn is_pdf(&self) -> bool {
+        self.mime == "application/pdf"
+    }
+
+    /// As it stands beside the words in a question to OpenAI.
+    pub fn for_openai(&self) -> Value {
+        let data = format!("data:{};base64,{}", self.mime, self.base64);
+        if self.is_pdf() {
+            json!({"type": "input_file", "filename": "file.pdf", "file_data": data})
+        } else {
+            json!({"type": "input_image", "image_url": data})
+        }
+    }
+}
+
 /// What is known of an answer, for the page that shows it.
 #[derive(Clone, Debug, Default, Serialize)]
 struct News {
@@ -157,6 +202,8 @@ struct Call {
     command: Command,
     input: Vec<u8>,
     read: fn(&str) -> Heard,
+    /// The picture it looks at, there for as long as it runs.
+    lent: Option<Lent>,
 }
 
 /// What a line of its output means.
@@ -172,17 +219,49 @@ enum Heard {
     Failed(String),
 }
 
-/// A picture that goes along with the question.
-pub struct Picture {
-    pub mime: &'static str,
-    pub base64: String,
-}
-
 /// An empty folder of Nobi's own: what the program finds where it starts is part of what it is told.
 fn nowhere() -> std::io::Result<PathBuf> {
     let dir = settings::local_dir().join("mind");
     settings::private_dir(&dir)?;
     Ok(dir)
+}
+
+/// A picture as a file, for a program that takes none in any other way: in a private folder of Nobi's
+/// own, and gone as soon as the program is.
+struct Lent(PathBuf);
+
+impl Lent {
+    /// The folder's name, beside `nowhere`.
+    const FOLDER: &'static str = "lent";
+
+    fn new(attached: &Attached) -> std::io::Result<Lent> {
+        let bytes = STANDARD.decode(&attached.base64).map_err(std::io::Error::other)?;
+        let dir = settings::local_dir().join(Lent::FOLDER);
+        settings::private_dir(&dir)?;
+        // There is one question at a time: what lies there was left by a Nobi that was ended in the middle of one.
+        for left in std::fs::read_dir(&dir)?.flatten() {
+            let _ = std::fs::remove_file(left.path());
+        }
+        let mut some = [0u8; 4];
+        let _ = getrandom::fill(&mut some);
+        let ending = attached.mime.rsplit('/').next().unwrap_or("png");
+        let file = dir.join(format!("picture-{:08x}.{ending}", u32::from_le_bytes(some)));
+        settings::write_private(&file, &bytes)?;
+        Ok(Lent(file))
+    }
+
+    /// As it is called from `nowhere`. The program tells the model this name, so it doesn't say where the
+    /// user's folders are; and Codex takes a comma, which a folder may have, for the end of a name.
+    fn name(&self) -> String {
+        let file = self.0.file_name().unwrap_or_default().to_string_lossy();
+        format!("../{}/{file}", Lent::FOLDER)
+    }
+}
+
+impl Drop for Lent {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
 }
 
 /// `old`: for a Claude Code from before 2.1.169, which knows no safe mode.
@@ -206,15 +285,16 @@ fn claude(program: &Path, thought: &str, question: Question, old: bool) -> Call 
     command.arg("--include-partial-messages");
     // Without a network it says so soon, instead of trying for minutes.
     command.env("CLAUDE_CODE_MAX_RETRIES", "2");
-    let Question { text, picture, .. } = question;
+    let Question { text, attached, .. } = question;
     let mut content = Vec::new();
-    if let Some(p) = picture {
-        content.push(json!({"type": "image", "source": {"type": "base64", "media_type": p.mime, "data": p.base64}}));
+    if let Some(a) = attached {
+        let kind = if a.is_pdf() { "document" } else { "image" };
+        content.push(json!({"type": kind, "source": {"type": "base64", "media_type": a.mime, "data": a.base64}}));
     }
     content.push(json!({"type": "text", "text": text}));
     let mut input = json!({"type": "user", "message": {"role": "user", "content": content}}).to_string().into_bytes();
     input.push(b'\n');
-    Call { command, input, read: heard_from_claude }
+    Call { command, input, read: heard_from_claude, lent: None }
 }
 
 fn heard_from_claude(line: &str) -> Heard {
@@ -248,7 +328,7 @@ fn heard_from_claude(line: &str) -> Heard {
 }
 
 /// `old`: for a Codex whose switches had other names.
-fn codex(program: &Path, thought: &str, question: Question, old: bool) -> Call {
+fn codex(program: &Path, thought: &str, question: Question, old: bool) -> std::io::Result<Call> {
     let mut command = crate::sys::command(program);
     let effort = match thought {
         "quick" => "low",
@@ -268,9 +348,14 @@ fn codex(program: &Path, thought: &str, question: Question, old: bool) -> Call {
         command.args(["--disable", "apps", "--disable", "plugins", "-c", "include_environment_context=false"]);
         command.args(["--web-search", web, "--effort", effort]);
     }
+    let lent = question.attached.map(Lent::new).transpose()?;
+    if let Some(lent) = &lent {
+        // The switch takes as many names as follow: "--" ends them, or "-" would be one more.
+        command.args(["-i", &lent.name(), "--"]);
+    }
     command.arg("-");
     let input = format!("{WHAT_YOU_ARE}\n\n{}", question.text).into_bytes();
-    Call { command, input, read: heard_from_codex }
+    Ok(Call { command, input, read: heard_from_codex, lent })
 }
 
 fn heard_from_codex(line: &str) -> Heard {
@@ -304,7 +389,7 @@ fn end(child: &mut Child) {
 
 /// Runs it to its end and tells what it says as it comes. The answer, or why there is none.
 fn run(call: Call, asked: &Asked, mut told: impl FnMut(&str, &'static str)) -> Result<String, String> {
-    let Call { mut command, input, read } = call;
+    let Call { mut command, input, read, lent: _lent } = call;
     command.current_dir(nowhere().map_err(|e| e.to_string())?);
     // Nobi may have been started from an agent's terminal: what tells its programs so is not for this one.
     for name in ["CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_CHILD_SESSION", "CLAUDE_CODE_SESSION_ID"] {
@@ -415,7 +500,7 @@ fn knows_no_such_switch(why: &str) -> bool {
 
 /// Why there is no answer, as the user reads it.
 fn sorry(who: Who, why: &str) -> String {
-    let name = if who == Who::Codex { "Codex" } else { "Claude Code" };
+    let name = who.called();
     match trouble(why) {
         Trouble::SignedOut => say!(
             "{name} isn't signed in on this computer. Open it once in a terminal and sign in.",
@@ -467,35 +552,55 @@ pub fn mind_agree(app: AppHandle, who: String) {
     }
 }
 
+/// What else there is to say about a question.
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct How {
+    /// It may be looked up on the web (`Question::web`).
+    web: bool,
+    /// A picture, made small by the page, or a PDF.
+    attached: Option<Attached>,
+    /// How much thought goes into it, where that isn't the user's to choose: correcting a text takes little.
+    thought: Option<String>,
+}
+
 /// Asks. What is said comes as `mind` events with this `id`; the last one says how it ended.
 ///
 /// It takes a while and waits for others: on a thread of its own, where it may. Whatever happens there, the
 /// page hears of an end.
 #[tauri::command(async)]
-pub fn mind_ask(app: AppHandle, id: String, text: String, web: bool) {
+pub fn mind_ask(app: AppHandle, id: String, text: String, how: How) {
     std::thread::spawn(move || {
-        let asking = || ask(&app, id.clone(), Question { text: &text, picture: None, web });
+        let asking = || {
+            let How { web, attached, thought } = how;
+            // Whatever the page says: with something of the user's along, nothing is looked up.
+            let web = web && attached.is_none();
+            ask(&app, id.clone(), Question { text: &text, attached: attached.as_ref(), web }, thought.as_deref());
+        };
         if std::panic::catch_unwind(std::panic::AssertUnwindSafe(asking)).is_err() {
             asked().take();
             crate::talk::mascot(&app, if crate::talk::is_open() { "open" } else { "" });
-            let _ = app.emit_to(crate::talk::LABEL, "mind", News { id, state: "failed", ..News::default() });
+            tell(&app, &id, "", "failed", "");
         }
     });
 }
 
-pub fn ask(app: &AppHandle, id: String, question: Question) {
+fn tell(app: &AppHandle, id: &str, text: &str, state: &'static str, help: &'static str) {
+    let _ = app.emit_to(crate::talk::LABEL, "mind", News { id: id.into(), text: text.into(), state, help });
+}
+
+/// `thought`: instead of the user's own choice in Settings.
+pub fn ask(app: &AppHandle, id: String, question: Question, thought: Option<&str>) {
     let this = Asked { id: id.clone(), stopped: Arc::default(), child: Arc::default() };
     let mine = Asked { id: id.clone(), stopped: this.stopped.clone(), child: this.child.clone() };
     if let Some(before) = asked().replace(this) {
         stop(&before);
     }
-    let tell = |text: &str, state: &'static str| {
-        let news = News { id: id.clone(), text: text.into(), state, help: "" };
-        let _ = app.emit_to(crate::talk::LABEL, "mind", news);
-    };
+    let tell = |text: &str, state: &'static str| tell(app, &id, text, state, "");
     let mut help = "";
     crate::talk::mascot(app, "thinks");
     let (s, here) = (crate::current(app), Here::now());
+    let thought = thought.filter(|t| THOUGHTS.contains(t)).unwrap_or(&s.mind_thought);
     let answer = match who(&s, &here) {
         _ if question.text.len() > MOST_ASKED => {
             Err(pick("That is too much text at once.", "Bu, tek seferde fazla uzun.").into())
@@ -507,6 +612,11 @@ pub fn ask(app: &AppHandle, id: String, question: Question) {
         Some(who) if !agreed(&s, &here, who) => {
             Err(pick("You haven't agreed to ask anybody yet.", "Kimseye sorulmasına henüz izin vermedin.").into())
         }
+        Some(who) if question.attached.is_some_and(|attached| !who.reads(attached)) => Err(say!(
+            "{name} can't read that. ChatGPT and Claude Code can.",
+            "{name} bunu okuyamaz. ChatGPT ve Claude Code okuyabilir.",
+            name = who.called()
+        )),
         Some(Who::ChatGpt) => {
             let mut last = Instant::now() - PACE;
             let told = |text: &str, state| {
@@ -515,23 +625,25 @@ pub fn ask(app: &AppHandle, id: String, question: Question) {
                     tell(text, state);
                 }
             };
-            let answer = crate::chatgpt::answer(app, WHAT_YOU_ARE, question, &mine.stopped, MOST_SAID, told);
+            let answer = crate::chatgpt::answer(app, WHAT_YOU_ARE, question, thought, &mine.stopped, MOST_SAID, told);
             tauri::async_runtime::block_on(answer).map_err(|trouble| {
                 help = trouble.help();
                 trouble.words()
             })
         }
         Some(who @ (Who::Claude | Who::Codex)) => {
-            let name = who.name();
-            match found::program(name) {
-                None => Err(say!("{name} isn't on this computer.", "{name} bu bilgisayarda yok.", name = name)),
+            match found::program(who.name()) {
+                None => Err(say!("{name} isn't on this computer.", "{name} bu bilgisayarda yok.", name = who.called())),
                 Some(program) => {
-                    let call = |old| match who {
-                        Who::Claude => claude(&program, &s.mind_thought, question, old),
-                        _ => codex(&program, &s.mind_thought, question, old),
+                    let run = |old| {
+                        let call = match who {
+                            Who::Claude => claude(&program, thought, question, old),
+                            _ => codex(&program, thought, question, old).map_err(|e| e.to_string())?,
+                        };
+                        run(call, &mine, tell)
                     };
-                    run(call(false), &mine, tell)
-                        .or_else(|why| if knows_no_such_switch(&why) { run(call(true), &mine, tell) } else { Err(why) })
+                    run(false)
+                        .or_else(|why| if knows_no_such_switch(&why) { run(true) } else { Err(why) })
                         .map_err(|why| if why.is_empty() { why } else { sorry(who, &why) })
                 }
             }
@@ -539,7 +651,8 @@ pub fn ask(app: &AppHandle, id: String, question: Question) {
         Some(who) => {
             let (provider, model) =
                 if who == Who::OpenAi { ("openai", &s.openai_model) } else { ("ollama", &s.ollama_model) };
-            tauri::async_runtime::block_on(crate::prompts::complete(WHAT_YOU_ARE, question.text, provider, model))
+            let asked = crate::prompts::complete(WHAT_YOU_ARE, question.text, question.attached, provider, model);
+            tauri::async_runtime::block_on(asked)
         }
     };
     let over = asked().as_ref().is_some_and(|a| a.id == id);
@@ -554,7 +667,7 @@ pub fn ask(app: &AppHandle, id: String, question: Question) {
         Ok(text) => tell(&text, "done"),
         Err(why) => {
             log::line(format!("mind: no answer: {why}"));
-            let _ = app.emit_to(crate::talk::LABEL, "mind", News { id: id.clone(), text: why, state: "failed", help });
+            self::tell(app, &id, &why, "failed", help);
         }
     }
 }
@@ -668,20 +781,20 @@ mod tests {
     /// Nothing the user writes stands in the list of processes, and nothing a .cmd file would trip over.
     #[test]
     fn the_question_goes_in_by_the_standard_input() {
-        let nasty = Question { text: "50% \"off\" & more\nnext line", picture: None, web: true };
+        let nasty = Question { text: "50% \"off\" & more\nnext line", attached: None, web: true };
         let (one, other) = (Path::new("claude"), Path::new("codex"));
         for call in [
             claude(one, "quick", nasty, false),
             claude(one, "quick", nasty, true),
-            codex(other, "balanced", nasty, false),
-            codex(other, "balanced", nasty, true),
+            codex(other, "balanced", nasty, false).unwrap(),
+            codex(other, "balanced", nasty, true).unwrap(),
         ] {
             let args: Vec<String> = call.command.get_args().map(|a| a.to_string_lossy().into_owned()).collect();
             assert!(args.iter().all(|a| !a.contains("off") && !a.contains(['\n', '%', '"'])), "{args:?}");
             assert!(String::from_utf8(call.input).unwrap().contains("off"));
         }
         let args = |web| -> Vec<String> {
-            let call = claude(one, "", Question { text: "", picture: None, web }, false);
+            let call = claude(one, "", Question { text: "", attached: None, web }, false);
             call.command.get_args().map(|a| a.to_string_lossy().into_owned()).collect()
         };
         for must in ["--safe-mode", "--strict-mcp-config", "--no-session-persistence"] {
@@ -694,8 +807,55 @@ mod tests {
                 assert_eq!(args[args.iter().position(|a| a == list).unwrap() + 1], tools);
             }
         }
-        let codex = codex(other, "", Question { text: "", picture: None, web: false }, false);
+        let codex = codex(other, "", Question { text: "", attached: None, web: false }, false).unwrap();
         assert!(codex.command.get_args().any(|a| a == "disabled"));
+    }
+
+    fn attached(mime: &str) -> Attached {
+        Attached { mime: mime.into(), base64: "aGVsbG8=".into() }
+    }
+
+    #[test]
+    fn a_picture_and_a_pdf_go_along_beside_the_question() {
+        for (mime, kind) in [("image/jpeg", "image"), ("application/pdf", "document")] {
+            let attached = attached(mime);
+            let question = Question { text: "What is it?", attached: Some(&attached), web: false };
+            let input: Value = serde_json::from_slice(&claude(Path::new("claude"), "", question, false).input).unwrap();
+            let content = &input["message"]["content"];
+            assert_eq!((&content[0]["type"], &content[1]["text"]), (&json!(kind), &json!("What is it?")));
+            assert_eq!(content[0]["source"], json!({"type": "base64", "media_type": mime, "data": "aGVsbG8="}));
+        }
+        let (picture, pdf) = (attached("image/png").for_openai(), attached("application/pdf").for_openai());
+        assert_eq!(picture, json!({"type": "input_image", "image_url": "data:image/png;base64,aGVsbG8="}));
+        assert_eq!(pdf["file_data"], "data:application/pdf;base64,aGVsbG8=");
+    }
+
+    /// Tried with Codex 0.179: it takes "-" after a picture for one more, reads a comma as the end of a
+    /// name, and tells the model where the picture lies.
+    #[test]
+    fn codex_gets_a_picture_as_a_file_that_goes_with_it() {
+        let picture = attached("image/png");
+        let question = Question { text: "?", attached: Some(&picture), web: false };
+        let call = codex(Path::new("codex"), "", question, false).unwrap();
+        let args: Vec<String> = call.command.get_args().map(|a| a.to_string_lossy().into_owned()).collect();
+        let [.., switch, name, end, input] = args.as_slice() else { panic!("{args:?}") };
+        assert_eq!((switch.as_str(), end.as_str(), input.as_str()), ("-i", "--", "-"));
+        assert!(name.starts_with("../lent/picture-") && name.ends_with(".png") && !name.contains(','), "{name}");
+        let file = call.lent.as_ref().unwrap().0.clone();
+        assert_eq!(nowhere().unwrap().join(name).canonicalize().unwrap(), file.canonicalize().unwrap());
+        assert_eq!(std::fs::read(&file).unwrap(), b"hello");
+        drop(call);
+        assert!(!file.exists(), "nothing of it stays");
+        assert!(Lent::new(&Attached { mime: "image/png".into(), base64: "?".into() }).is_err());
+    }
+
+    #[test]
+    fn who_can_read_what() {
+        let (picture, pdf, other) = (attached("image/webp"), attached("application/pdf"), attached("image/heic"));
+        for who in [Who::ChatGpt, Who::Claude, Who::Codex, Who::Ollama, Who::OpenAi] {
+            assert!(who.reads(&picture) && !who.reads(&other), "{who:?}");
+            assert_eq!(who.reads(&pdf), !matches!(who, Who::Codex | Who::Ollama), "{who:?}");
+        }
     }
 
     #[test]
@@ -712,7 +872,7 @@ mod tests {
         let program = |script: &str| {
             let mut command = Command::new("/bin/sh");
             command.args(["-c", script]);
-            Call { command, input: b"question\n".to_vec(), read: heard_from_claude }
+            Call { command, input: b"question\n".to_vec(), read: heard_from_claude, lent: None }
         };
         let mine = || Asked { id: "1".into(), stopped: Arc::default(), child: Arc::default() };
         let mut told = Vec::new();

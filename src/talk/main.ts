@@ -160,7 +160,7 @@ function ask(asked: string, el = turn(asked)): void {
   toEnd();
   buttons();
   if (!IS_TAURI) return preview(id, asked);
-  void Bridge.mindAsk(id, question(asked, turns, new Date(), getLang(), along), mayLookUp(turns, along));
+  void Bridge.mindAsk(id, question(asked, turns, new Date(), getLang(), along), { web: mayLookUp(turns, along) });
 }
 
 const aboutTheDay = (asked: string) => understand(asked, new Date(), getLang()).some((w) => w.do === "day");

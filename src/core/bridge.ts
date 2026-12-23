@@ -412,6 +412,16 @@ export interface MindNews {
   help: "" | "signin" | "usage";
 }
 
+/** What else there is to say about a question (mind.rs `How`). */
+export interface AskHow {
+  /** It may look things up on the web; never beside the user's own text, or somebody else's. */
+  web: boolean;
+  /** A picture that goes along, made small, or a PDF. */
+  attached?: { mime: string; base64: string };
+  /** Instead of how much thought the user wants spent. */
+  thought?: "quick";
+}
+
 /** A place on the map, with what tells it from another of the same name (widgets.rs `Found`). */
 export interface FoundPlace {
   name: string;
@@ -665,8 +675,8 @@ export const Bridge = {
   mindWho: () => call<Answerer>("mind_who"),
   /** The user has read where a question goes, and wants it asked. */
   mindAgree: (who: Mind) => call<void>("mind_agree", { who }),
-  /** Asks. The answer comes as `mind` events with this id (`MindNews`). `web`: it may look things up; never beside the user's own text. */
-  mindAsk: (id: string, text: string, web: boolean) => call<void>("mind_ask", { id, text, web }),
+  /** Asks. The answer comes as `mind` events with this id (`MindNews`). */
+  mindAsk: (id: string, text: string, how: AskHow) => call<void>("mind_ask", { id, text, how }),
   mindStop: (id: string) => call<void>("mind_stop", { id }),
   /** Starts the program the user means; its own name, or null when there is none like it. */
   openApp: (name: string) => call<string>("open_app", { name }),
