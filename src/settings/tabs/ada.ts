@@ -1,38 +1,86 @@
-// Ada: where the island lives, how large it is and how it behaves, and the list of sessions.
+// Ada: where the island lives, how large it is and how it behaves.
 
 import { ISLAND_IDLE, ISLAND_SIZE, type Settings } from "../../core/settings-model";
 import { h } from "../../ui/dom";
+import { api } from "../api";
 import { t } from "../i18n";
 import type { Tab } from "../nav";
-import { settings, update } from "../store";
-import { card, fmtMinutes, fmtPct, row, segmented, select, slider, toggle } from "../ui";
+import { ifChanged, settings, update } from "../store";
+import { card, fmtMinutes, fmtPct, rovingRadios, row, segmented, select, slider, toggle } from "../ui";
 
-function previewClass(pos: Settings["position"], edge: Settings["edge"]): string {
-  return `screen-preview pos-${pos} edge-${edge}`;
-}
-
-function screenPreview(pos: Settings["position"], edge: Settings["edge"]): HTMLElement {
-  return h(
-    "div",
-    { class: previewClass(pos, edge), "aria-hidden": "true" },
-    h("span", { class: "sp-island" }),
-    h("span", { class: "sp-bar" }),
+/** The six places it can have, on a small screen; the one it has is lit. */
+function placePicker(s: Settings): HTMLElement {
+  const wrap = h("div", { class: "spots", role: "radiogroup", "aria-label": t("genel.position") });
+  const spots = (["top", "bottom"] as const).flatMap((edge) =>
+    (["left", "center", "right"] as const).map((position) => {
+      const name = `${t(`genel.edge.${edge}`)} · ${t(`genel.pos.${position}`)}`;
+      const on = s.edge === edge && s.position === position;
+      const spot = h(
+        "button",
+        { type: "button", class: `spot ${edge} ${position}`, role: "radio", "aria-checked": String(on), "aria-label": name, title: name, "data-fk": `spot:${edge}:${position}` },
+        h("span"),
+      );
+      spot.addEventListener("click", () => {
+        for (const other of spots) other.setAttribute("aria-checked", String(other === spot));
+        roving.stops();
+        update((x) => {
+          x.edge = edge;
+          x.position = position;
+        });
+      });
+      return spot;
+    }),
   );
+  wrap.append(...spots);
+  const roving = rovingRadios(wrap, spots);
+  return wrap;
 }
 
 function render(): HTMLElement {
   const s = settings();
-  const preview = screenPreview(s.position, s.edge);
-  const sizes = { value: s.islandSize, ...ISLAND_SIZE, step: 5 };
-
   return h(
     "div",
     { class: "tab-body" },
     card(
-      { title: t("ada.place"), icon: "island", desc: t("genel.islandDesc") },
+      { title: t("ada.place"), icon: "island" },
+      row(t("genel.position"), null, placePicker(s)),
+      row(
+        t("ada.size"),
+        null,
+        slider({
+          value: s.islandSize,
+          ...ISLAND_SIZE,
+          step: 5,
+          format: (v) => fmtPct(v, 100),
+          onChange: (v) => update((x) => (x.islandSize = v)),
+          fk: "islandSize",
+          label: t("ada.size"),
+          ends: true,
+        }),
+      ),
+      ifChanged("islandMascotSize", () =>
+        row(
+          t("genel.islandMascot"),
+          null,
+          slider({
+            value: s.islandMascotSize,
+            min: 80,
+            max: 130,
+            step: 5,
+            format: (v) => fmtPct(v, 100),
+            onChange: (v) => {
+              void api.tryMascotSize("island", v);
+              update((x) => (x.islandMascotSize = v));
+            },
+            fk: "islandMascotSize",
+            label: t("genel.islandMascot"),
+            ends: true,
+          }),
+        ),
+      ),
       row(
         t("genel.screen"),
-        t("genel.screenHint"),
+        null,
         segmented(
           [
             ["primary", t("genel.screen.primary")],
@@ -43,62 +91,12 @@ function render(): HTMLElement {
           { fk: "screen", label: t("genel.screen") },
         ),
       ),
-      row(
-        t("genel.position"),
-        t("genel.positionHint"),
-        h(
-          "div",
-          { class: "pos-ctl" },
-          preview,
-          segmented(
-            [
-              ["left", t("genel.pos.left")],
-              ["center", t("genel.pos.center")],
-              ["right", t("genel.pos.right")],
-            ] as const,
-            s.position,
-            (v) => {
-              preview.className = previewClass(v, settings().edge);
-              update((x) => (x.position = v));
-            },
-            { fk: "position", label: t("genel.position") },
-          ),
-        ),
-      ),
-      row(
-        t("genel.edge"),
-        t("genel.edgeHint"),
-        segmented(
-          [
-            ["top", t("genel.edge.top")],
-            ["bottom", t("genel.edge.bottom")],
-          ] as const,
-          s.edge,
-          (v) => {
-            preview.className = previewClass(settings().position, v);
-            update((x) => (x.edge = v));
-          },
-          { fk: "edge", label: t("genel.edge") },
-        ),
-      ),
-      row(
-        t("ada.size"),
-        t("ada.sizeHint"),
-        slider({
-          ...sizes,
-          format: (v) => fmtPct(v, 100),
-          onChange: (v) => update((x) => (x.islandSize = v)),
-          fk: "islandSize",
-          label: t("ada.size"),
-          ends: true,
-        }),
-      ),
     ),
     card(
       { title: t("ada.behaviour"), icon: "sessions" },
       row(
         t("ada.idle"),
-        t("ada.idleHint"),
+        null,
         select<Settings["islandIdle"]>(
           ISLAND_IDLE.map((id) => [id, t(`ada.idle.${id}`)] as const),
           s.islandIdle,
@@ -108,12 +106,12 @@ function render(): HTMLElement {
       ),
       row(
         t("ada.hover"),
-        t("ada.hoverHint"),
+        null,
         toggle(s.islandHover, (v) => update((x) => (x.islandHover = v)), { label: t("ada.hover"), fk: "islandHover" }),
       ),
       row(
         t("genel.autoClose"),
-        t("genel.autoCloseHint"),
+        null,
         slider({
           value: s.autoCloseInterval,
           min: 3,
@@ -130,26 +128,17 @@ function render(): HTMLElement {
       ),
       row(
         t("genel.expandOnFinish"),
-        t("genel.expandOnFinishHint"),
-        toggle(s.expandOnFinish, (v) => update((x) => (x.expandOnFinish = v)), {
-          label: t("genel.expandOnFinish"),
-          fk: "expandOnFinish",
-        }),
+        null,
+        toggle(s.expandOnFinish, (v) => update((x) => (x.expandOnFinish = v)), { label: t("genel.expandOnFinish"), fk: "expandOnFinish" }),
       ),
       row(
         t("genel.editTicker"),
-        t("genel.editTickerHint"),
-        toggle(s.editTicker, (v) => update((x) => (x.editTicker = v)), {
-          label: t("genel.editTicker"),
-          fk: "editTicker",
-        }),
+        null,
+        toggle(s.editTicker, (v) => update((x) => (x.editTicker = v)), { label: t("genel.editTicker"), fk: "editTicker" }),
       ),
-    ),
-    card(
-      { title: t("genel.sessions"), icon: "sessions" },
       row(
         t("genel.stale"),
-        t("genel.staleHint"),
+        null,
         slider({
           value: s.staleMinutes,
           min: 5,
@@ -162,6 +151,13 @@ function render(): HTMLElement {
           label: t("genel.stale"),
           ends: true,
         }),
+      ),
+      ifChanged("assistantUseApps", () =>
+        row(
+          t("genel.assistant.apps"),
+          null,
+          toggle(s.assistantUseApps, (v) => update((x) => (x.assistantUseApps = v)), { label: t("genel.assistant.apps"), fk: "assistantUseApps" }),
+        ),
       ),
     ),
   );

@@ -1,5 +1,5 @@
 // Genel: how Nobi stands and what needs the user, at a glance; the language, day
-// and night, and startup.
+// and night, and whether it starts with the computer.
 
 import { mountMascot, type EmbeddedMascot } from "../../baykus/embed";
 import type { AuditStats } from "../../core/bridge";
@@ -7,17 +7,17 @@ import { wornNow } from "../../core/outfit";
 import type { Settings } from "../../core/settings-model";
 import { h } from "../../ui/dom";
 import { dress, TONES } from "../../ui/tone";
+import { AGENT_PROVIDERS } from "../agent-state";
 import { api } from "../api";
-import { AGENT_PROVIDERS, agentNeedsAttention, cache, ceilingLabel, loadCategories, loadHookStatus } from "../data";
+import { agentNeedsAttention, agentsNeedAttention, cache, ceilingLabel, loadCategories, loadHookStatus, watchesNobody } from "../data";
 import { localDayStarts } from "../days";
 import { t, tn } from "../i18n";
 import { icon, type IconName } from "../icons";
-import { languageNote, languagePicker } from "../lang";
+import { languagePicker } from "../lang";
 import { app, go, rerender, rerenderSoon, type Tab, type TabId } from "../nav";
 import { settings, update } from "../store";
-import { button, card, fmtNum, fmtPct, row, segmented, toggle, type BtnOpts } from "../ui";
-import { AGENT_TAB, providerTitle } from "./ajanlar";
-import { clockText, noQuietHours } from "./bildirimler";
+import { button, card, fmtNum, row, segmented, toggle, type BtnOpts } from "../ui";
+import { providerTitle } from "./ajanlar";
 import { updateOffered } from "./hakkinda";
 
 let week: AuditStats | null = null;
@@ -61,7 +61,7 @@ function needs(): Need[] {
   const hs = cache.hookStatus;
   if (cache.hookStatusLoaded && hs) {
     const claude = (text: string) =>
-      all.push({ icon: "claude", text, action: t("now.show"), run: () => go("claude"), bad: true });
+      all.push({ icon: "claude", text, action: t("now.show"), run: () => go("ajanlar/claude"), bad: true });
     if (hs.readError) claude(t("now.claudeUnreadable"));
     else if (!hs.hookReady) claude(t("now.claudeRelay"));
     else if (hs.stale) claude(t("now.claudeOld"));
@@ -73,7 +73,7 @@ function needs(): Need[] {
       icon: "agents",
       text: old.length === 1 ? t("now.agentOld", { agent: providerTitle(old[0]) }) : tn(old.length, "now.agentsOldOne", "now.agentsOldOther"),
       action: t("now.show"),
-      run: () => go(AGENT_TAB[old[0]]),
+      run: () => go(`ajanlar/${old[0]}`),
       bad: true,
     });
   const v = updateOffered();
@@ -136,14 +136,6 @@ function switchedOff(s: Settings): string | null {
   return what.length ? t("now.off", { what: what.join(", ") }) : null;
 }
 
-/** Nothing is connected yet: the way to Claude Code and to the others, first the one that is on this computer. */
-function firstSteps(act: (label: string, opts: BtnOpts) => HTMLElement): HTMLElement[] {
-  const elsewhere = cache.hookStatus?.found === false && AGENT_PROVIDERS.some((p) => cache.agentStatus[p]?.found);
-  const claude = act(t("now.connect"), { kind: elsewhere ? "ghost" : "primary", icon: "claude", onClick: () => go("claude") });
-  const others = act(t("agents.title"), { kind: elsewhere ? "primary" : "ghost", icon: "agents", onClick: () => go("ajanlar") });
-  return elsewhere ? [others, claude] : [claude, others];
-}
-
 /** Told, not warned of: it is the user's own choice, or was once. */
 function offLine(s: Settings): HTMLElement | null {
   const off = switchedOff(s);
@@ -159,9 +151,8 @@ function offLine(s: Settings): HTMLElement | null {
 
 function nowCard(s: Settings): HTMLElement {
   const known = cache.hookStatusLoaded;
-  const none = known && !!cache.hookStatus && !cache.hookStatus.installed && !connected().length;
   const list = needs();
-  const first = none && !list.length;
+  const first = watchesNobody() && !list.length;
   const quiet = s.dnd ? t("now.dnd") : null;
   const title = paused
     ? t("now.pausedTitle")
@@ -196,7 +187,7 @@ function nowCard(s: Settings): HTMLElement {
         "div",
         { class: "btn-row" },
         paused ? act(t("now.resume"), { kind: "primary", icon: "play", onClick: () => void api.watchPause(false) }) : null,
-        ...(first && !paused ? firstSteps(act) : []),
+        first && !paused ? act(t("now.connect"), { kind: "primary", icon: "agents", onClick: () => go("ajanlar") }) : null,
         !first ? act(t("now.island"), { icon: "island", onClick: () => void api.showIsland() }) : null,
         !first && !paused ? act(t("now.pause"), { kind: "subtle", icon: "pause", onClick: () => void api.watchPause(true) }) : null,
       ),
@@ -238,86 +229,33 @@ function tile(o: {
   return b;
 }
 
-function hookTile(): HTMLElement {
-  const hs = cache.hookStatus;
-  const base = { ic: "claude" as const, label: t("genel.glance.claude"), to: "claude" as const };
-  if (!cache.hookStatusLoaded) return tile({ ...base, value: "…", sub: t("genel.glance.checking") });
-  if (!hs) return tile({ ...base, value: t("genel.glance.unknown"), sub: t("genel.glance.noStatus"), tone: "muted" });
-  if (hs.readError)
-    return tile({ ...base, value: t("genel.glance.unknown"), sub: t("genel.glance.unreadable"), tone: "bad" });
-  // Entries that point at a relay that isn't there reach nothing (antivirus
-  // quarantine, a deleted folder). Before "stale": a reinstall is refused without it.
-  if (!hs.hookReady)
-    return tile({ ...base, value: t("genel.glance.relayMissing"), sub: t("genel.glance.relayMissingSub"), tone: "bad" });
-  if (hs.stale) return tile({ ...base, value: t("genel.glance.reinstall"), sub: t("genel.glance.stale"), tone: "bad" });
-  if (hs.installed)
-    return tile({
-      ...base,
-      value: t("genel.glance.connected"),
-      sub: tn(hs.events.length, "genel.glance.eventsOne", "genel.glance.eventsOther"),
-      tone: "ok",
-    });
-  if (app.hooksLost)
-    return tile({ ...base, value: t("genel.glance.notConnected"), sub: t("genel.glance.lost"), tone: "bad" });
-  return tile({ ...base, value: t("genel.glance.notConnected"), sub: t("genel.glance.noHooks"), tone: "warn" });
-}
-
+/** Whom Nobi watches, by name. */
 function agentsTile(): HTMLElement {
-  const there = connected();
-  const old = AGENT_PROVIDERS.some(agentNeedsAttention);
-  const read = Object.keys(cache.agentStatus).length > 0;
+  const claude = cache.hookStatus?.installed ? [t("claude.title")] : [];
+  const there = [...claude, ...connected().map(providerTitle)];
+  const read = cache.hookStatusLoaded && Object.keys(cache.agentStatus).length > 0;
   return tile({
     ic: "agents",
     label: t("agents.title"),
-    value: !read ? "…" : there.length ? tn(there.length, "now.tileOne", "now.tileOther") : t("genel.glance.notConnected"),
-    sub: !read ? t("genel.glance.checking") : there.length ? there.map(providerTitle).join(", ") : t("now.tileNone"),
-    tone: old ? "warn" : there.length ? "ok" : undefined,
+    value: !read ? "…" : there.length ? tn(there.length, "now.tileOne", "now.tileOther") : t("agents.statusMissing"),
+    sub: read ? there.join(", ") : t("genel.glance.checking"),
+    tone: agentsNeedAttention() ? "warn" : there.length ? "ok" : undefined,
     to: "ajanlar",
   });
 }
 
-function glance(): HTMLElement {
-  const s = settings();
-  const activeRules = s.rules.filter((r) => r.enabled).length;
-  // Equal ends are no quiet hours at all, as the Notifications tab says.
-  const quiet = s.dnd
-    ? t("genel.glance.dndOn")
-    : s.quietEnabled && noQuietHours(s.quietFrom, s.quietTo)
-      ? t("genel.glance.quietNone")
-      : s.quietEnabled
-        ? t("genel.glance.quietHours", { from: clockText(s.quietFrom), to: clockText(s.quietTo) })
-        : s.soundEnabled
-          ? t("genel.glance.soundOn", { pct: fmtPct(s.soundVolume, 1) })
-          : t("genel.glance.soundOff");
+function glance(s: Settings): HTMLElement {
   return h(
     "div",
     { class: "glance-grid", role: "group", "aria-label": t("genel.glance.aria") },
-    hookTile(),
     agentsTile(),
     tile({
       ic: "guvenlik",
-      label: t("genel.glance.autoAllow"),
+      label: t("guv.ceilingTitle"),
       value: ceilingLabel(s.autoAllowMax),
       sub: t("genel.glance.highYou"),
       tone: s.autoAllowMax === "medium" ? "warn" : undefined,
       to: "guvenlik",
-    }),
-    tile({
-      ic: "kurallar",
-      label: t("genel.glance.rules"),
-      value: tn(activeRules, "genel.glance.rulesOne", "genel.glance.rulesOther"),
-      sub: s.projects.length
-        ? tn(s.projects.length, "genel.glance.projectsOne", "genel.glance.projectsOther")
-        : t("genel.glance.noProjects"),
-      to: "kurallar",
-    }),
-    tile({
-      ic: s.dnd ? "moon" : "bildirimler",
-      label: t("genel.glance.notifications"),
-      value: s.dnd ? t("genel.glance.quiet") : s.toastEnabled ? t("genel.glance.on") : t("genel.glance.off"),
-      sub: quiet,
-      tone: s.dnd ? "warn" : undefined,
-      to: "bildirimler",
     }),
     tile({
       ic: "gecmis",
@@ -331,44 +269,35 @@ function glance(): HTMLElement {
   );
 }
 
-function lookCard(s: Settings): HTMLElement {
+function basics(s: Settings): HTMLElement {
   return card(
-    { title: t("genel.appearance"), icon: "palette" },
-    row(t("genel.langTitle"), t("genel.langDesc"), languagePicker("lang")),
-    languageNote(),
+    {},
+    row(t("genel.langTitle"), null, languagePicker("lang")),
     row(
       t("genel.tone"),
-      t("genel.toneHint"),
+      s.tone === "clock" ? t("genel.toneClock") : null,
       segmented(
         TONES.map((v) => [v, t(`genel.tone.${v}`)] as const),
         s.tone,
         (v) => {
           update((x) => (x.tone = v));
           dress(settings());
+          rerender("genel");
         },
         { fk: "tone", label: t("genel.tone") },
       ),
+    ),
+    row(
+      t("genel.autostart"),
+      null,
+      toggle(s.autostart, (v) => update((x) => (x.autostart = v)), { label: t("genel.autostart"), fk: "autostart" }),
     ),
   );
 }
 
 function render(): HTMLElement {
   const s = settings();
-  return h(
-    "div",
-    { class: "tab-body" },
-    nowCard(s),
-    glance(),
-    lookCard(s),
-    card(
-      { title: t("genel.startup"), icon: "power" },
-      row(
-        t("genel.autostart"),
-        t("genel.autostartHint"),
-        toggle(s.autostart, (v) => update((x) => (x.autostart = v)), { label: t("genel.autostart"), fk: "autostart" }),
-      ),
-    ),
-  );
+  return h("div", { class: "tab-body" }, nowCard(s), glance(s), basics(s));
 }
 
 export const genelTab: Tab = {

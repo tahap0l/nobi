@@ -88,17 +88,13 @@ pub fn asked_by_command(app: &AppHandle, argv: &[String]) -> bool {
     true
 }
 
-/// The message for a shortcut the OS would not register, with the reason it
-/// gave, if any.
+/// The message for a shortcut the OS would not register. The reason it gave, if any, is
+/// English and for programmers: it goes into the log.
 fn taken(detail: Option<&str>) -> String {
-    let head = pick(
-        "couldn't register (another app may be using it)",
-        "kaydedilemedi (başka bir uygulama kullanıyor olabilir)",
-    );
-    match detail {
-        Some(detail) => format!("{head}: {detail}"),
-        None => head.to_string(),
+    if let Some(detail) = detail {
+        crate::log::line(format!("a shortcut was refused: {detail}"));
     }
+    pick("another app may be using it", "başka bir uygulama kullanıyor olabilir").to_string()
 }
 
 /// One after the other: a recorder that ends, one that begins and a save come together. Never

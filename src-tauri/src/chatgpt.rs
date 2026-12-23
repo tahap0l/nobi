@@ -784,8 +784,8 @@ fn heard(event: &Value) -> Heard {
 
 fn body(model: &Model, thought: &str, who_you_are: &str, question: &Question) -> Value {
     let mut content = Vec::new();
-    if let Some(p) = question.picture {
-        content.push(json!({"type": "input_image", "image_url": format!("data:{};base64,{}", p.mime, p.base64)}));
+    if let Some(it) = question.attached {
+        content.push(it.for_openai());
     }
     content.push(json!({"type": "input_text", "text": question.text}));
     let mut body = json!({
@@ -810,6 +810,7 @@ pub async fn answer(
     app: &AppHandle,
     who_you_are: &str,
     question: Question<'_>,
+    thought: &str,
     stopped: &AtomicBool,
     most: usize,
     mut told: impl FnMut(&str, &'static str),
@@ -817,7 +818,7 @@ pub async fn answer(
     let s = crate::current(app);
     let all = models(app).await?;
     let model = all.iter().find(|m| m.slug == s.chatgpt_model).unwrap_or(&all[0]);
-    let mut body = body(model, &s.mind_thought, who_you_are, &question);
+    let mut body = body(model, thought, who_you_are, &question);
     let mut again = 2;
     let mut answer = loop {
         let token = access(app).await?;
@@ -1139,7 +1140,7 @@ mod tests {
         );
         assert!(models_in(&json!({"data": []})).is_empty());
 
-        let question = Question { text: "Why is the sky blue?", picture: None, web: true };
+        let question = Question { text: "Why is the sky blue?", attached: None, web: true };
         let asked = body(&all[0], "quick", "You are…", &question);
         assert_eq!(
             asked,

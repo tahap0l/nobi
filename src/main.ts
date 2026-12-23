@@ -105,6 +105,10 @@ async function main() {
     }
   });
 
+  // A file is held over Nobi, or has come: the bubble has it now (given.rs).
+  await onEvent<boolean>("file-near", (near) => island.reach(near));
+  await onEvent<null>("file-taken", () => island.collapse());
+
   await onEvent<null>("screen-changed", () => void Bridge.reposition());
 
   // The settings window is in use: fold away so its title bar is reachable.
