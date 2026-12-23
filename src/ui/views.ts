@@ -40,6 +40,7 @@ import { questionForm, type QuestionForm } from "./questions";
 import { findingMarks, prettyJson, type Shown } from "./target-box";
 import { alertLine, buildAlerts } from "./alerts";
 import { buildListen, hearingLine } from "./listen-view";
+import { buildNews } from "./news-view";
 import { agentName, buildTell, canStopNow, canTell } from "./tell";
 import { fateOf, headlineOf } from "../core/headline";
 import { summariseTurn } from "../core/session-summary";
@@ -2905,6 +2906,7 @@ export function buildViews(actions: ViewActions): { header: ViewHost; views: Map
       ["session", buildSession(actions)],
       ["empty", buildEmpty(actions)],
       ["recap", buildRecap(actions)],
+      ["news", buildNews(actions)],
       ["listen", buildListen(actions)],
       ["approval", buildApproval(actions)],
       [

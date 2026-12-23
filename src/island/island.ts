@@ -9,6 +9,7 @@ import { safely } from "../baykus/safely";
 import { Spring, Tracked, clamp } from "../core/anim";
 import { Bridge, IS_TAURI, IslandBridge, onEvent, type Anchor, type DecisionOptions, type InteractiveResponse } from "../core/bridge";
 import { watchScale } from "../core/page-scale";
+import { markNewsSeen, newsDue, seenNews } from "../core/news";
 import { lastWeek, recapDue, weekId } from "../core/recap";
 import { cardFileName, type CardModel } from "../core/recap-card";
 import { Sound } from "../core/sound";
@@ -448,8 +449,8 @@ export class Island {
         case "petit":
           if (from === "selam") {
             this.greeting.interrupt();
-            // A Monday's recap comes once the greeting has had its moment.
-            window.setTimeout(() => void this.showRecap(false), 1200);
+            // What is new, or a Monday's recap, comes once the greeting has had its moment.
+            window.setTimeout(() => this.showNews() || void this.showRecap(false), 1200);
           } else if (from === "hidden") Sound.play("peek");
           this.requestedView = null;
           this.foldedAt = Date.now();
@@ -818,6 +819,16 @@ export class Island {
     State.notify();
   }
 
+  /** After an update, once: what is new (core/news.ts). False when there is nothing, or not now. */
+  showNews(): boolean {
+    if (!newsDue(State.version, seenNews()) || !this.freeForRecap()) return false;
+    markNewsSeen();
+    this.recapFromPill = this.fsm.state !== "home";
+    this.setView("news");
+    State.notify();
+    return true;
+  }
+
   /**
    * Last week's numbers from the history. `manual` (the tray): now, any day.
    * Otherwise once a week from Monday morning (recap.ts `recapDue`), with the
@@ -882,7 +893,7 @@ export class Island {
   /** Back from the session view or the assistant (its ← button, Esc, its hotkey). */
   backToOverview() {
     const fromPill =
-      (State.view === "assistant" && this.assistantFromPill) || (State.view === "recap" && this.recapFromPill);
+      (State.view === "assistant" && this.assistantFromPill) || ((State.view === "recap" || State.view === "news") && this.recapFromPill);
     State.detailId = null;
     if (fromPill && !State.approvals.length) {
       // Opened from the pill: closing it puts the island back the way it was.
@@ -1806,7 +1817,7 @@ export class Island {
     // Escape goes back from every page; from the list, back to the pill.
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape" || e.defaultPrevented || State.mode !== "expanded" || !this.keysHere) return;
-      if (State.view === "overview" || State.view === "empty" || State.view === "recap") this.collapse();
+      if (State.view === "overview" || State.view === "empty" || State.view === "recap" || State.view === "news") this.collapse();
     });
     document.addEventListener("keydown", (e) => {
       if (!this.keysHere || State.mode !== "expanded" || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey) return;

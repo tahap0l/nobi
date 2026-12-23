@@ -21,7 +21,7 @@ import { noteChange, startTurn, type Turn, type TurnSummary } from "./session-su
 export type { Settings } from "./settings-model";
 
 export type IslandMode = "hidden" | "compact" | "expanded";
-export type IslandView = "greeting" | "overview" | "empty" | "approval" | "session" | "assistant" | "recap" | "listen";
+export type IslandView = "greeting" | "overview" | "empty" | "approval" | "session" | "assistant" | "recap" | "listen" | "news";
 
 export type SessionState =
   | "idle"

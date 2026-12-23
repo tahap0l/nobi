@@ -636,7 +636,7 @@ function handle(island: Island, p: HookPayload) {
   applyQuiet(p);
 
   // A Monday's recap waits for the first moment of work (island.ts showRecap).
-  if (event === "SessionStart" || event === "UserPromptSubmit") void island.showRecap(false);
+  if (event === "SessionStart" || event === "UserPromptSubmit") island.showNews() || void island.showRecap(false);
 
   // Rust never sends a request of an agent Nobi only shows as one (pipe.rs
   // `left_to_agent`): if one came, it would still get no card.

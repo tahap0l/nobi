@@ -827,6 +827,10 @@ export async function runDemo(island: Island, name: string) {
       if (params.has("many")) crowd(island);
       island.setView("overview");
       break;
+    case "news":
+      sessions(island);
+      island.setView("news");
+      break;
     case "recap": {
       // Last week's numbers as the history would give them (no Rust here).
       sessions(island);

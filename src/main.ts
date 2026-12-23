@@ -7,6 +7,7 @@ import type { ListenNews } from "./core/listen";
 import { tellScale } from "./core/page-scale";
 import { DEFAULT_DENY_REASONS } from "./core/settings-model";
 import { Sound } from "./core/sound";
+import { markNewsSeen } from "./core/news";
 import { State, type Settings } from "./core/state";
 import { guardWebview } from "./core/webview";
 import { dateFormat, getLang, isLang, onLangChange, resolveLang, setLang, setPlatform, setSystemLang, type Lang } from "./i18n/core";
@@ -36,6 +37,8 @@ async function main() {
   if (boot) {
     State.settings = { ...State.settings, ...boot.settings };
     State.version = boot.version;
+    // Whoever meets Nobi for the first time has no news to be told.
+    if (!boot.settings.onboarded) markNewsSeen();
     setSystemLang(boot.systemLang);
     setPlatform(boot.platform);
     // Where the click guard cannot vouch for a hold (Linux), HIGH and
