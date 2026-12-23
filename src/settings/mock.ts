@@ -2575,8 +2575,11 @@ export async function createMockApi(): Promise<Api> {
           { what: "brake", names: [] },
           { what: "ceiling", names: ["medium"] },
           { what: "categories", names: [L(["Zorla push", "Force push"])] },
-          { what: "rules", names: ["npm test", "Bash docker compose"] },
+          { what: "rules", names: ["npm test (Bash · npm test)", "Bash · docker compose"] },
+          { what: "lost", names: [L(["Yayınlama", "No publishing"]) + " (Bash · npm publish)"] },
           { what: "trusted", names: [`${HOME}\\projects`] },
+          { what: "undo", names: ["1"] },
+          { what: "allowKey", names: ["Ctrl+Alt+A"] },
         ];
         return { asks: { looser } };
       }

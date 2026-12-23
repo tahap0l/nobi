@@ -1036,7 +1036,7 @@ fn the_pages_know_every_error_code_rust_answers_with() {
     // Settings shows these in its own words (api.ts `errCode`, `errText`); an
     // unknown code would reach the user as a bare `save_failed`.
     let io = crate::settings::SaveError::Io(std::io::Error::other("disk full")).code();
-    let imported = crate::settings::parse_import(b"[]").expect_err("an array is not a settings file");
+    let imported = crate::settings::parse_copy(b"[]").expect_err("an array is not a settings file");
     let rust: BTreeSet<String> = [
         crate::hooks::STALE.to_string(),
         crate::hooks::RELAY_MISSING.to_string(),

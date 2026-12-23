@@ -877,15 +877,6 @@ impl LoadProblem {
     }
 }
 
-/// Reads the preferences at `path`; defaults when there is no file yet (or
-/// an empty one: there is nothing in it to lose).
-///
-/// Anything else that keeps the file from loading as it is — it cannot be read,
-/// it is not JSON, a value has the wrong type — is a `LoadProblem`, with a copy
-/// of the file kept when one can be made. A value of the wrong type costs only
-/// that value (or that one list item): every rule, project and deny reason that
-/// can be read stays in force. A rule that does not read as a whole is dropped,
-/// never applied with a field missing.
 /// A new habit of the island's is a new install's: whoever has a file from before it
 /// keeps what they are used to until they choose otherwise.
 fn as_it_was(mut settings: Settings, file: &Map<String, Value>) -> Settings {
@@ -895,6 +886,15 @@ fn as_it_was(mut settings: Settings, file: &Map<String, Value>) -> Settings {
     settings
 }
 
+/// Reads the preferences at `path`; defaults when there is no file yet (or
+/// an empty one: there is nothing in it to lose).
+///
+/// Anything else that keeps the file from loading as it is — it cannot be read,
+/// it is not JSON, a value has the wrong type — is a `LoadProblem`, with a copy
+/// of the file kept when one can be made. A value of the wrong type costs only
+/// that value (or that one list item): every rule, project and deny reason that
+/// can be read stays in force. A rule that does not read as a whole is dropped,
+/// never applied with a field missing.
 fn load_from(path: &Path) -> Loaded {
     let bytes = match std::fs::read(path) {
         Ok(bytes) => bytes,
@@ -1234,16 +1234,32 @@ pub fn keep_copy() -> Option<PathBuf> {
 /// Something other settings guard less than the present ones do.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Looser {
-    /// "brake", "bypass", "guard", "hold", "ceiling", "categories", "rules", "trusted" or "history".
+    /// "brake", "bypass", "guard", "hold", "ceiling", "categories", "rules", "lost", "trusted", "strict",
+    /// "undo", "allowKey", "packages", "phone", "events" or "history".
     pub what: &'static str,
-    /// Which ones: the categories, the rules as they are written, the folders; the new
-    /// ceiling. Nothing where the word says it all.
+    /// Which ones: the categories, the rules, the folders, the events; the new ceiling, the days,
+    /// the shortcut. Nothing where the word says it all.
     pub names: Vec<String>,
 }
 
-/// The settings `next` where they guard less than `now`, and as they are with that left
-/// out: switches stay, rules that allow come switched off, folders untrusted.
+/// A rule as what it fits, behind the name it goes by: a file may call one that allows
+/// everything “Deny force push”.
+fn called(rule: &UserRule) -> String {
+    let or_all = |what: &str| if what.trim().is_empty() { "*".to_string() } else { what.trim().to_string() };
+    let fits = format!("{} · {}", or_all(&rule.tool), or_all(&rule.pattern));
+    if rule.name.trim().is_empty() {
+        fits
+    } else {
+        format!("{} ({fits})", rule.name.trim())
+    }
+}
+
+/// The settings `next` where they guard less than `now`, and as they are with that left out:
+/// switches stay, rules that allow come switched off, folders untrusted, and what denies or asks
+/// now, and the strict folders, are kept.
 pub fn looser(now: &Settings, next: &Settings) -> (Vec<Looser>, Settings) {
+    // As they would be in force: a value nobody knows is another one then ("Medium", 3 days).
+    let next = &next.clone().sanitized();
     let mut kept = next.clone();
     let mut found = Vec::new();
     let mut say = |what: &'static str, names: Vec<String>| found.push(Looser { what, names });
@@ -1280,24 +1296,27 @@ pub fn looser(now: &Settings, next: &Settings) -> (Vec<Looser>, Settings) {
         say("categories", off.iter().map(label).collect());
         kept.disabled_categories.retain(|c| !off.contains(c));
     }
-    let same = |a: &UserRule, b: &UserRule| {
-        a.enabled
-            && (&a.tool, &a.pattern, &a.mode, &a.project, &a.action)
-                == (&b.tool, &b.pattern, &b.mode, &b.project, &b.action)
+    let alike = |a: &UserRule, b: &UserRule| {
+        (&a.tool, &a.pattern, &a.mode, &a.project, &a.action) == (&b.tool, &b.pattern, &b.mode, &b.project, &b.action)
     };
+    let same = |a: &UserRule, b: &UserRule| a.enabled && alike(a, b);
     let mut allows = Vec::new();
     for rule in kept.rules.iter_mut().filter(|rule| rule.enabled && loosens(&rule.action)) {
         if !now.rules.iter().any(|had| same(had, rule)) {
-            allows.push(if rule.name.is_empty() {
-                format!("{} {}", rule.tool, rule.pattern)
-            } else {
-                rule.name.clone()
-            });
+            allows.push(called(rule));
             rule.enabled = false;
         }
     }
     if !allows.is_empty() {
         say("rules", allows);
+    }
+    let guards = now.rules.iter().filter(|rule| rule.enabled && !loosens(&rule.action));
+    let lost: Vec<&UserRule> = guards.filter(|had| !next.rules.iter().any(|rule| same(rule, had))).collect();
+    if !lost.is_empty() {
+        say("lost", lost.iter().map(|rule| called(rule)).collect());
+        // The first rule that fits decides: they come before the others, as they stood.
+        kept.rules.retain(|rule| !lost.iter().any(|had| alike(rule, had)));
+        kept.rules.splice(..0, lost.into_iter().cloned());
     }
     let mut trusted = Vec::new();
     for project in kept.projects.iter_mut().filter(|p| p.mode == "trusted") {
@@ -1308,6 +1327,41 @@ pub fn looser(now: &Settings, next: &Settings) -> (Vec<Looser>, Settings) {
     }
     if !trusted.is_empty() {
         say("trusted", trusted);
+    }
+    let mut unbound = Vec::new();
+    for had in now.projects.iter().filter(|p| p.mode == "strict") {
+        if !next.projects.iter().any(|p| p.mode == "strict" && p.path == had.path) {
+            unbound.push(had.path.clone());
+            kept.projects.retain(|p| p.path != had.path);
+            kept.projects.push(had.clone());
+        }
+    }
+    if !unbound.is_empty() {
+        say("strict", unbound);
+    }
+    if next.undo_days < now.undo_days {
+        say("undo", vec![next.undo_days.to_string()]);
+        kept.undo_days = now.undo_days;
+    }
+    if !next.hotkeys.allow.is_empty() && next.hotkeys.allow != now.hotkeys.allow {
+        say("allowKey", vec![next.hotkeys.allow.clone()]);
+        kept.hotkeys.allow.clone_from(&now.hotkeys.allow);
+    }
+    if now.package_check && !next.package_check {
+        say("packages", Vec::new());
+        kept.package_check = true;
+    }
+    if !now.phone_approvals && next.phone_approvals {
+        say("phone", Vec::new());
+        kept.phone_approvals = false;
+    }
+    // Without these two, the next update of the hooks leaves the island and the brake deaf.
+    let has = |s: &Settings, event: &str| s.hook_events.iter().any(|e| e == event);
+    let deaf = ["PermissionRequest", "PreToolUse"].into_iter().filter(|e| has(now, e) && !has(next, e));
+    let deaf: Vec<String> = deaf.map(String::from).collect();
+    if !deaf.is_empty() {
+        kept.hook_events.extend(deaf.iter().cloned());
+        say("events", deaf);
     }
     if now.audit_enabled && !next.audit_enabled {
         say("history", Vec::new());
@@ -1339,23 +1393,43 @@ pub fn export_json(settings: &Settings) -> Result<String, String> {
     Ok(text)
 }
 
-/// Reads a file picked for import. Only Nobi's own settings are accepted:
-/// a file with the export marker, or at least three of Nobi's keys, and in
-/// either case none of Claude Code's (`not_nobi_settings` otherwise). A BOM,
-/// or UTF-16, is fine, as it is for settings.json itself.
-pub fn parse_import(bytes: &[u8]) -> Result<Settings, String> {
-    let invalid = |err: String| {
-        say!("Not a valid Nobi settings file: {err}", "Geçerli bir Nobi ayar dosyası değil: {err}", err = err)
-    };
+fn invalid(err: String) -> String {
+    say!("Not a valid Nobi settings file: {err}", "Geçerli bir Nobi ayar dosyası değil: {err}", err = err)
+}
+
+/// What a file of settings says. Only Nobi's own are accepted: a file with the export marker, or
+/// at least three of Nobi's keys, and in either case none of Claude Code's (`not_nobi_settings`
+/// otherwise). A BOM, or UTF-16, is fine, as it is for settings.json itself.
+fn read_import(bytes: &[u8]) -> Result<Map<String, Value>, String> {
     let text = json_bytes(bytes).map_err(invalid)?;
     let value: Value = serde_json::from_slice(&text).map_err(|e| invalid(e.to_string()))?;
-    let Value::Object(map) = value else { return Err("not_nobi_settings".into()) };
-    if !is_nobi_settings(&map) {
-        return Err("not_nobi_settings".into());
+    match value {
+        Value::Object(map) if is_nobi_settings(&map) => Ok(map),
+        _ => Err("not_nobi_settings".into()),
     }
-    let settings =
-        serde_json::from_value::<Settings>(Value::Object(map.clone())).map_err(|e| invalid(e.to_string()))?;
+}
+
+/// A copy of earlier settings, whole: what it doesn't say is as it was then.
+pub fn parse_copy(bytes: &[u8]) -> Result<Settings, String> {
+    let map = read_import(bytes)?;
+    let settings = serde_json::from_value(Value::Object(map.clone())).map_err(|e| invalid(e.to_string()))?;
     Ok(as_it_was(settings, &map))
+}
+
+/// A file picked for import, on top of the settings `now`: what it doesn't say stays as it is.
+/// Somebody's file with a tone in it, or one from an older Nobi, takes nobody's rules away.
+pub fn parse_import(bytes: &[u8], now: &Settings) -> Result<Settings, String> {
+    let file = read_import(bytes)?;
+    let Ok(Value::Object(mut all)) = serde_json::to_value(now) else { return Err(invalid(String::new())) };
+    for (key, value) in file {
+        match (all.get_mut(&key), value) {
+            (Some(Value::Object(mine)), Value::Object(theirs)) => mine.extend(theirs),
+            (_, value) => {
+                all.insert(key, value);
+            }
+        }
+    }
+    serde_json::from_value(Value::Object(all)).map_err(|e| invalid(e.to_string()))
 }
 
 // ── A rule set on its own ─────────────────────────────────────────────────────
@@ -2292,22 +2366,25 @@ mod tests {
         };
         let text = export_json(&s).unwrap();
         assert!(text.starts_with("{\n  \"nobiSettings\": 1,"), "{}", text.chars().take(60).collect::<String>());
-        let back = parse_import(text.as_bytes()).unwrap();
+        let back = parse_import(text.as_bytes(), &Settings::default()).unwrap();
         assert_eq!((back.hold_ms, &back.rules), (1700, &s.rules));
         // With a BOM, as Notepad would save an edited copy.
         let mut bom = vec![0xEF, 0xBB, 0xBF];
         bom.extend_from_slice(text.as_bytes());
-        assert_eq!(parse_import(&bom).unwrap().hold_ms, 1700);
+        assert_eq!(parse_import(&bom, &Settings::default()).unwrap().hold_ms, 1700);
         // As Windows PowerShell 5 saves it with Out-File: UTF-16LE.
         let mut utf16 = vec![0xFF, 0xFE];
         utf16.extend(text.encode_utf16().flat_map(u16::to_le_bytes));
-        let back = parse_import(&utf16).unwrap();
+        let back = parse_import(&utf16, &Settings::default()).unwrap();
         assert_eq!((back.hold_ms, &back.rules), (1700, &s.rules));
         // Nobi's own settings.json (no marker) has every key.
         let plain = serde_json::to_string(&s).unwrap();
-        assert_eq!(parse_import(plain.as_bytes()).unwrap().hold_ms, 1700);
+        assert_eq!(parse_import(plain.as_bytes(), &Settings::default()).unwrap().hold_ms, 1700);
         // An older or hand-made file with a few of Nobi's keys.
-        assert_eq!(parse_import(br#"{"holdMs":900,"inputGuard":true,"language":"tr"}"#).unwrap().hold_ms, 900);
+        assert_eq!(
+            parse_import(br#"{"holdMs":900,"inputGuard":true,"language":"tr"}"#, &Settings::default()).unwrap().hold_ms,
+            900
+        );
     }
 
     #[test]
@@ -2372,9 +2449,66 @@ mod tests {
         assert_eq!(looser(&now, &kept).0, [], "nothing is left of it");
         assert_eq!((kept.tone.as_str(), kept.rules.len(), kept.projects.len()), ("day", 2, 2), "the rest comes along");
         assert!(!kept.rules[0].enabled && kept.rules[1].enabled);
-        // Its own copy, or a stricter state, asks nothing.
-        assert_eq!(looser(&next, &now).0, []);
-        assert_eq!(looser(&next, &next).0, []);
+        assert_eq!(looser(&next, &next).0, [], "its own copy");
+        // The other way round only what denied, and the strict folder, is missing.
+        let (found, kept) = looser(&next, &now);
+        assert_eq!(
+            found.iter().map(|l| (l.what, l.names.join(", "))).collect::<Vec<_>>(),
+            [("lost", "Bash · git push".to_string()), ("strict", "/srv".to_string())]
+        );
+        assert_eq!(looser(&next, &kept).0, []);
+    }
+
+    #[test]
+    fn a_file_takes_away_no_rule_folder_or_copy_without_a_word() {
+        let deny =
+            UserRule { name: "mine".into(), pattern: "terraform".into(), action: "deny".into(), ..UserRule::default() };
+        let ask = UserRule { pattern: "ssh".into(), action: "ask".into(), ..UserRule::default() };
+        let strict = ProjectPolicy { path: "/srv/bank".into(), mode: "strict".into(), note: String::new() };
+        let now = Settings {
+            rules: vec![deny.clone(), ask.clone()],
+            projects: vec![strict],
+            package_check: true,
+            ..Settings::default()
+        };
+        let named = |file: &str| {
+            let next = parse_import(file.as_bytes(), &now).unwrap();
+            let (found, kept) = looser(&now, &next);
+            assert_eq!(looser(&now, &kept).0, [], "{file}: nothing is left of it");
+            (found.into_iter().map(|l| format!("{} {}", l.what, l.names.join(", "))).collect::<Vec<_>>(), kept)
+        };
+        // What it doesn't speak of stays.
+        let (found, kept) = named(r#"{"nobiSettings":1,"tone":"day"}"#);
+        assert_eq!((found.len(), kept.tone.as_str(), kept.rules.len(), kept.package_check), (0, "day", 2, true));
+        let (found, kept) = named(r#"{"nobiSettings":1,"hotkeys":{"deny":"Ctrl+Alt+K"}}"#);
+        assert_eq!((found.len(), kept.hotkeys.deny.as_str()), (0, "Ctrl+Alt+K"));
+        assert_eq!(kept.hotkeys.toggle, now.hotkeys.toggle);
+        // What it takes away is named, and what a value nobody knows would come to.
+        assert_eq!(named(r#"{"nobiSettings":1,"autoAllowMax":"Medium"}"#).0, ["ceiling medium"]);
+        assert_eq!(named(r#"{"nobiSettings":1,"undoDays":0}"#).0, ["undo 0"]);
+        assert_eq!(named(r#"{"nobiSettings":1,"hotkeys":{"allow":"Ctrl+Alt+A"}}"#).0, ["allowKey Ctrl+Alt+A"]);
+        assert_eq!(
+            named(r#"{"nobiSettings":1,"packageCheck":false,"phoneApprovals":true}"#).0,
+            ["packages ", "phone "]
+        );
+        assert_eq!(named(r#"{"nobiSettings":1,"hookEvents":["Stop"]}"#).0, ["events PermissionRequest, PreToolUse"]);
+        let (found, kept) = named(
+            r#"{"nobiSettings":1,"projects":[{"path":"/srv/bank","mode":"trusted"}],
+                "rules":[{"name":"Deny force push","tool":"*","pattern":"","action":"allow"},
+                         {"tool":"*","pattern":"ssh","action":"ask","enabled":false}]}"#,
+        );
+        assert_eq!(
+            found,
+            [
+                "rules Deny force push (* · *)",
+                "lost mine (* · terraform), * · ssh",
+                "trusted /srv/bank",
+                "strict /srv/bank"
+            ]
+        );
+        let on: Vec<&str> = kept.rules.iter().filter(|r| r.enabled).map(|r| r.pattern.as_str()).collect();
+        assert_eq!((on, kept.rules.len()), (vec!["terraform", "ssh"], 3), "in front of all others");
+        assert_eq!((kept.projects.len(), kept.projects[0].mode.as_str()), (1, "strict"));
     }
 
     #[test]
@@ -2439,13 +2573,18 @@ mod tests {
             b"[1,2,3]",
             b"\"settings\"",
         ] {
-            assert_eq!(parse_import(foreign).unwrap_err(), "not_nobi_settings", "{}", String::from_utf8_lossy(foreign));
+            assert_eq!(
+                parse_import(foreign, &Settings::default()).unwrap_err(),
+                "not_nobi_settings",
+                "{}",
+                String::from_utf8_lossy(foreign)
+            );
         }
         // A Nobi file with a broken value: Rust's own words, not a silent default.
-        let err = parse_import(br#"{"nobiSettings":1,"holdMs":"slow"}"#).unwrap_err();
+        let err = parse_import(br#"{"nobiSettings":1,"holdMs":"slow"}"#, &Settings::default()).unwrap_err();
         assert!(err.contains("holdMs") || err.contains("invalid type"), "{err}");
         assert!(err.starts_with("Not a valid Nobi settings file") || err.starts_with("Geçerli bir Nobi"), "{err}");
-        let err = parse_import(b"{ not json").unwrap_err();
+        let err = parse_import(b"{ not json", &Settings::default()).unwrap_err();
         assert!(err.contains("Nobi"), "{err}");
     }
 

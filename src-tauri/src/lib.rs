@@ -1496,7 +1496,7 @@ async fn settings_import(app: AppHandle) -> Result<Option<Imported>, String> {
     }
     let Some(path) = dialog.blocking_pick_file().and_then(|p| p.into_path().ok()) else { return Ok(None) };
     let bytes = std::fs::read(&path).map_err(|e| e.to_string())?;
-    let imported = settings::parse_import(&bytes)?;
+    let imported = settings::parse_import(&bytes, &current(&app))?;
     let (looser, _) = settings::looser(&current(&app), &imported);
     log::line(format!("settings read from {}: {} looser", path.display(), looser.len()));
     if !looser.is_empty() {
@@ -1554,7 +1554,7 @@ fn replace(app: &AppHandle, mut next: Settings) -> Result<Replaced, String> {
 fn settings_back(app: AppHandle) -> Result<Replaced, String> {
     let copy = LAST_COPY.lock().unwrap().clone().ok_or("undo_gone")?;
     let bytes = std::fs::read(&copy).map_err(|e| e.to_string())?;
-    replace(&app, settings::parse_import(&bytes)?)
+    replace(&app, settings::parse_copy(&bytes)?)
 }
 
 /// Saves the rules as a file of their own (no ids, no folders): something to

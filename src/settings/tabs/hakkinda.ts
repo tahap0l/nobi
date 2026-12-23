@@ -2,6 +2,7 @@
 // reset, licence.
 
 import { h } from "../../ui/dom";
+import { accelText } from "../../ui/keys";
 import { NO_UPDATE, type Looser, type Replaced, type UpdateCheck, type UpdateState } from "../../core/bridge";
 import { compareVersions } from "../../core/version";
 import { api, errCode, errText } from "../api";
@@ -320,10 +321,17 @@ function looserLine({ what, names }: Looser): HTMLElement {
     ceiling: t("about.looser.ceiling", { level: names[0] === "medium" ? t("lvl.medium") : t("lvl.low") }),
     categories: tn(names.length, "about.looser.catOne", "about.looser.catOther"),
     rules: tn(names.length, "about.looser.ruleOne", "about.looser.ruleOther"),
+    lost: tn(names.length, "about.looser.lostOne", "about.looser.lostOther"),
     trusted: tn(names.length, "about.looser.trustOne", "about.looser.trustOther"),
+    strict: tn(names.length, "about.looser.strictOne", "about.looser.strictOther"),
+    undo: names[0] === "0" ? t("about.looser.undoOff") : tn(Number(names[0]), "about.looser.undoOne", "about.looser.undoOther"),
+    allowKey: t("about.looser.allowKey", { keys: accelText(names[0] ?? "") }),
+    packages: t("about.looser.packages"),
+    phone: t("about.looser.phone"),
+    events: t("about.looser.events"),
     history: t("about.looser.history"),
   };
-  const listed = what === "categories" || what === "rules" || what === "trusted";
+  const listed = ["categories", "rules", "lost", "trusted", "strict", "events"].includes(what);
   return h(
     "li",
     {},

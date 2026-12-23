@@ -481,7 +481,9 @@ export interface Replaced {
 
 /** Something a settings file guards less than the present settings do (settings.rs `looser`). */
 export interface Looser {
-  what: "brake" | "bypass" | "guard" | "hold" | "ceiling" | "categories" | "rules" | "trusted" | "history";
+  what:
+    | "brake" | "bypass" | "guard" | "hold" | "ceiling" | "categories" | "rules" | "lost" | "trusted" | "strict"
+    | "undo" | "allowKey" | "packages" | "phone" | "events" | "history";
   names: string[];
 }
 
