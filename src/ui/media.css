@@ -49,6 +49,19 @@
   height: 100%;
   object-fit: cover;
 }
+/* How loud its program is, while the wheel turns over the cover. */
+.media-loud {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 19px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.media-loud:not([hidden]) ~ .media-equalizer { visibility: hidden; }
 /* Nothing playing (or the card switched off): a note instead of still bars,
    which looked like something loading. */
 .media.has-track .media-note,

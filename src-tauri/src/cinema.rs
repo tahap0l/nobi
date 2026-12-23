@@ -470,7 +470,7 @@ pub fn tell(act: Act) -> bool {
         Act::Show => APP.get().and_then(window).is_some_and(|win| win.show().and_then(|()| win.set_focus()).is_ok()),
         Act::Out => APP.get().is_some_and(out),
         Act::Pick => true,
-        Act::Rate(_) | Act::Shuffle(_) | Act::Repeat(_) => false,
+        Act::Rate(_) | Act::Shuffle(_) | Act::Repeat(_) | Act::Louder(_) => false,
     }
 }
 
