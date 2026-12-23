@@ -32,7 +32,7 @@ export interface LookView {
 
 /** A mark this small, in the view's pixels, is a press. */
 const PRESS = 9;
-/** A picture of a part stays exact for as long as it isn't larger than this: letters are small on it. */
+/** A part stays exact for as long as it isn't larger than this: what is marked is small. The whole screen needn't be. */
 const MOST_EXACT = 400_000;
 /** Whoever has marked something once needn't be told how. */
 let knows = false;
@@ -144,7 +144,7 @@ export function lookView(news: Look, host: LookHost): LookView {
       await img.decode();
       el.classList.add("there");
     },
-    small: () => smaller(img, shown, MOST_EXACT),
+    small: () => smaller(img, shown, isWhole(shown) ? 0 : MOST_EXACT),
     screen: () => ({ part: !isWhole(shown), pointer: inside(pointer, shown) }),
     end() {
       size.disconnect();

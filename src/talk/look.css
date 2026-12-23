@@ -7,6 +7,8 @@
 .look {
   position: relative;
   flex: 0 1 auto;
+  /* As wide as there is room, also where the screen is so tall that it can't fill that. */
+  width: calc(100% - 16px);
   min-height: 120px;
   max-height: 372px;
   margin: 8px 8px 0;
