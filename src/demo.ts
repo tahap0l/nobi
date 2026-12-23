@@ -13,6 +13,7 @@ import { OUTFITS, type Outfit } from "./core/outfit";
 import { dress, onTone, tone, TONES, type Tone, type ToneChoice } from "./ui/tone";
 import { lastWeek, weekId } from "./core/recap";
 import { pretendControls } from "./demo-controls";
+import { pretendWeather } from "./demo-weather";
 import { State } from "./core/state";
 import { getLang, type Lang } from "./i18n/core";
 import { ofRust as L, readRustTexts } from "./i18n/of-rust";
@@ -778,24 +779,7 @@ export async function runDemo(island: Island, name: string) {
       positionMs: 83_000, durationMs: 214_000, canSeek: true,
     });
   }
-  // &weather=<WMO code>[&night=1]: a forecast for the weather card.
-  if (params.has("weather")) {
-    State.settings.islandWeatherCity = "istanbul";
-    const code = Number(params.get("weather")) || 0;
-    const night = params.has("night");
-    // The next twelve hours, wet from the fourth on, and tomorrow.
-    const ahead = [2, 2, 3, 61, 61, 63, 61, 3, 3, 2, 1, 1].map((c, i) => {
-      const hour = (12 + i) % 24;
-      return { time: `${String(hour).padStart(2, "0")}:00`, temperature: 18 - Math.abs(i - 1) * 0.7, code: c, isDay: hour > 6 && hour < 19 };
-    });
-    const tomorrow = new Date(Date.now() + 86_400_000);
-    Bridge.islandWeather = async () => ({
-      temperature: 17.6, code, feelsLike: 15.9, isDay: !night, wind: 18, high: 19.2, low: 11.4,
-      hours: [2, 5, 8, 11].map((i) => ahead[i]),
-      ahead,
-      tomorrow: { date: `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, "0")}-${String(tomorrow.getDate()).padStart(2, "0")}`, code: 1, high: 21.3, low: 12.2 },
-    });
-  }
+  pretendWeather(params);
   pretendControls(params);
   // The system card wanders a little so its history line has a shape.
   let load = 38;

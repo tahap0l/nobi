@@ -65,6 +65,9 @@ commands.allow = [
   "island_media_control",
   "island_stats",
   "island_weather",
+  "weather_air",
+  "weather_find",
+  "weather_keep",
   "weather_source",
   "island_recap",
   "island_recap_save",
@@ -200,7 +203,7 @@ commands.allow = [
 
 [[permission]]
 identifier = "talk-commands"
-description = "The mascot's bubble: the user's own notes and timers, the weather, the player, the computer's own controls, opening a program or a page the user named, and one question at a time to the program that answers. It answers no agent's request and changes no setting, but keeps that the user has agreed to ask, and whether the computer stays awake for agents."
+description = "The mascot's bubble: the user's own notes and timers, the weather, the player, the computer's own controls, opening a program or a page the user named, and one question at a time to the program that answers. It answers no agent's request and changes no setting, but keeps that the user has agreed to ask, whether the computer stays awake for agents, and the weather's city."
 commands.allow = [
   "boot",
   "talk_ready",
@@ -216,6 +219,8 @@ commands.allow = [
   "island_media",
   "island_media_control",
   "island_weather",
+  "weather_find",
+  "weather_keep",
   "weather_source",
   "timers",
   "timer_set",

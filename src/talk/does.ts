@@ -1,24 +1,19 @@
 // What each wish does, and what the bubble shows for it. A turn is an element that is filled as
 // things come in: it never throws, and says so when something didn't work.
 
-import { Agenda, addDays, dayKey, parseDay } from "../core/agenda";
+import { Agenda, dayKey, parseDay } from "../core/agenda";
 import { Bridge, IS_TAURI, type AgendaItem } from "../core/bridge";
-import { cityName } from "../core/island-widgets";
 import type { Act } from "../core/mind";
-import { Weather } from "../core/readings";
-import { State } from "../core/state";
 import { Timers, countdown, type Timer } from "../core/timers";
 import { capital, dayName, momentName, spanName } from "../core/when-said";
 import { forPlayer, type PlayerDeed, type Wish } from "../core/wish";
 import { t } from "../i18n/island";
 import { k } from "../i18n/talk";
-import { units, weatherSentence, weatherSource } from "../ui/cards/weather";
 import { mediaIcon } from "../ui/cards/shared";
 import { h } from "../ui/dom";
-import { weatherIcon, weatherLabel } from "../ui/weather-icon";
-import { degrees } from "../core/weather-words";
 import { control, offerControl } from "./controls";
 import { ICONS } from "./icons";
+import { weatherView } from "./weather";
 
 /** One line for a wish, as it stands before Enter does it. */
 export function offerOf(wish: Wish): { icon: string; text: string } {
@@ -55,7 +50,7 @@ export function button(text: string, act: () => void | Promise<void>, main = fal
   return el;
 }
 
-const acts = (...all: (Node | null)[]) => h("div", { class: "acts" }, ...all);
+export const acts = (...all: (Node | null)[]) => h("div", { class: "acts" }, ...all);
 
 export async function copy(text: string): Promise<boolean> {
   try {
@@ -139,7 +134,7 @@ export async function keepNote(text: string, date: string, time: string | null):
   return box;
 }
 
-// ── The day, the weather, the music ──────────────────────────────────────────
+// ── The day, the music ───────────────────────────────────────────────────────
 
 export function dayView(date: string | null): HTMLElement {
   const day = date ?? dayKey(new Date());
@@ -149,38 +144,6 @@ export function dayView(date: string | null): HTMLElement {
   return h("div", { class: "turn-body" },
     say(name, "note"),
     h("ul", { class: "rows" }, ...items.map((item) => h("li", { class: item.done ? "row done" : "row" }, item.time ? h("time", { text: item.time }) : h("i", { class: "dot" }), h("span", { text: item.text })))));
-}
-
-async function weatherView(date: string | null): Promise<HTMLElement> {
-  if (!Weather.city) return h("div", { class: "turn-body" }, say(k("k.weather.no")), acts(button(k("k.settings"), () => void Bridge.openSettingsWindow("kartlar"))));
-  const day = date ?? dayKey(new Date());
-  const w = await within(() => Weather.now(), () => Weather.want());
-  if (!w) return say(t("w.wx.failed"), "answer failed");
-  const unit = units();
-  const deg = (celsius: number) => `${degrees(celsius, unit)}°`;
-  const place = cityName(Weather.city, State.settings.islandWeatherPlace);
-  if (isToday(date)) {
-    return h("div", { class: "wx-now" }, weatherIcon(w.code, w.isDay ?? true, 46),
-      h("div", {}, h("div", { class: "answer big", text: deg(w.temperature) }), say(weatherSentence(w) || weatherLabel(w.code)),
-        h("div", { class: "note" }, [place, w.high != null && w.low != null ? `↑${deg(w.high)} ↓${deg(w.low)}` : ""].filter(Boolean).join(" · "), weatherSource())));
-  }
-  if (w.tomorrow && day === addDays(dayKey(new Date()), 1)) {
-    return h("div", { class: "wx-now" }, weatherIcon(w.tomorrow.code, true, 46),
-      h("div", {}, h("div", { class: "answer big", text: `${deg(w.tomorrow.low)} – ${deg(w.tomorrow.high)}` }), say(weatherLabel(w.tomorrow.code)),
-        h("div", { class: "note" }, [capital(dayName(day)), place].join(" · "), weatherSource())));
-  }
-  return say(k("k.weather.far"));
-}
-
-/** Waits for something that is asked for and comes by itself; null when it doesn't in time. */
-async function within<T>(read: () => T | null, ask: () => void, ms = 9_000): Promise<T | null> {
-  const until = Date.now() + ms;
-  for (;;) {
-    ask();
-    const value = read();
-    if (value != null || Date.now() > until) return value;
-    await new Promise((done) => window.setTimeout(done, 120));
-  }
 }
 
 async function songView(): Promise<HTMLElement> {

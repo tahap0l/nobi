@@ -2360,8 +2360,8 @@ export async function createMockApi(): Promise<Api> {
       await delay(300);
       if (/^x/i.test(name)) return [];
       return [
-        { name: "Kraków", admin1: "Małopolskie", country: "Polska", latitude: 50.06, longitude: 19.94 },
-        { name: "Kraków", admin1: "Lubelskie", country: "Polska", latitude: 51.02, longitude: 23.1 },
+        { name: "Kraków", admin1: "Małopolskie", country: "Polska", timezone: "Europe/Warsaw", latitude: 50.06, longitude: 19.94 },
+        { name: "Kraków", admin1: "Lubelskie", country: "Polska", timezone: "Europe/Warsaw", latitude: 51.02, longitude: 23.1 },
       ];
     },
     updateCheck: async () => {

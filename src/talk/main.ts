@@ -10,6 +10,7 @@
 import "../tones.css";
 import "../ui/plan.css";
 import "../ui/weather-icon.css";
+import "../ui/weather.css";
 import "./talk.css";
 import { Agenda, dayKey } from "../core/agenda";
 import { Bridge, IS_TAURI, onEvent, type Answerer, type MindNews } from "../core/bridge";
@@ -411,7 +412,11 @@ async function main(): Promise<void> {
   await onEvent("chatgpt-changed", () => void settled());
   await Bridge.talkReady();
   if (!IS_TAURI) {
-    if (import.meta.env.DEV) (await import("../demo-controls")).pretendControls(asks);
+    if (import.meta.env.DEV) {
+      if (asks.has("full") && !asks.has("weather")) asks.set("weather", "3");
+      (await import("../demo-controls")).pretendControls(asks);
+      (await import("../demo-weather")).pretendWeather(asks);
+    }
     demo(asks);
   }
 }
@@ -424,9 +429,7 @@ async function main(): Promise<void> {
  */
 function demo(asks: URLSearchParams): void {
   if (asks.has("full")) {
-    State.settings.islandWeatherCity = "istanbul";
     State.settings.islandMedia = true;
-    Bridge.islandWeather = async () => ({ temperature: 7.4, code: 61, feelsLike: 4.8, isDay: false, wind: 21, high: 9.1, low: 5.2, hours: [], ahead: [], tomorrow: null });
     Bridge.islandMedia = async () => ({ title: "Uzun İnce Bir Yol", artist: "Demo", source: "Spotify", playing: true, artwork: null, canPrevious: true, canToggle: true, canNext: true, positionMs: 1000, durationMs: 200_000, canSeek: true });
     void Timers.set("çay", 4 * 60_000 - 21_000);
   }

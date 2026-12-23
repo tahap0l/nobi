@@ -267,6 +267,12 @@ pub struct Settings {
     pub island_hover: bool,
     /// What the weather is told in: "auto" (what the system's region uses), "metric" or "imperial".
     pub weather_units: String,
+    /// When the user is outside, up to four times: the weather card says what awaits them then.
+    pub weather_times: Vec<crate::widgets::weather::Outing>,
+    /// Other places than the city, for the weather card when it is large.
+    pub weather_places: Vec<crate::widgets::Place>,
+    /// The air and its pollen as well, from a second address of the same service.
+    pub weather_air: bool,
     /// Where the assistant sends a prompt: "here" or an AI app (assistant.rs).
     pub assistant_target: String,
     /// Open a target's desktop app, when installed, instead of the browser.
@@ -432,6 +438,9 @@ impl Default for Settings {
             island_idle: "edge".into(),
             island_hover: false,
             weather_units: "auto".into(),
+            weather_times: Vec::new(),
+            weather_places: Vec::new(),
+            weather_air: false,
             assistant_target: "chatgpt".into(),
             assistant_use_apps: true,
             focus_minutes: 25,
@@ -583,6 +592,9 @@ impl Settings {
         if !own && crate::widgets::city(&self.island_weather_city).is_none() {
             self.island_weather_city.clear();
         }
+        self.weather_times = crate::widgets::weather::real_outings(std::mem::take(&mut self.weather_times));
+        self.weather_places.retain(crate::widgets::Place::real);
+        self.weather_places.truncate(crate::widgets::weather::MOST);
         if self.language != "auto" && !crate::i18n::codes().any(|code| code == self.language) {
             self.language = d.language;
         }

@@ -1,7 +1,7 @@
 // Nobi — app wiring and the commands the two windows call.
 //
 // Network access is limited to what Settings → About lists: the prompt-review provider call
-// (prompts.rs), the opt-in weather card (widgets.rs), the update check (update.rs), the file for
+// (prompts.rs), the opt-in weather card (widgets/weather.rs), the update check (update.rs), the file for
 // voice commands (listen.rs), the opt-in package check (packages.rs) and the opt-in phone (phone.rs).
 // Optional API credentials use the OS vault.
 // Safety decisions (risk, rules, hold) stay in Rust; the windows only ask.
@@ -2088,9 +2088,11 @@ pub fn run() {
             hooks_apply,
             hooks_health,
             agent_hooks_status,
-            widgets::island_weather,
-            widgets::weather_find,
-            widgets::weather_source,
+            widgets::weather::island_weather,
+            widgets::weather::weather_find,
+            widgets::weather::weather_source,
+            widgets::weather::weather_air,
+            widgets::weather::weather_keep,
             widgets::stats::island_stats,
             widgets::island_media,
             widgets::island_media_control,
@@ -2433,7 +2435,9 @@ mod tests {
             "listen_phrases" | "listen_start" | "listen_drop" => ISLAND_AND_SETTINGS,
             "listen_options" | "settings_soon" => ISLAND,
             "listen_standing" | "listen_fetch" | "listen_fetch_stop" | "listen_forget" => SETTINGS,
-            "weather_find" | "practice" => SETTINGS,
+            "practice" => SETTINGS,
+            "weather_find" => &["island", "settings", "talk"],
+            "weather_air" => ISLAND,
             "buddy_do" | "set_dnd" => ISLAND_AND_SETTINGS,
             "page_scale" => ISLAND_AND_BUDDY,
             "update_install" | "update_open" | "update_state" => ISLAND_AND_SETTINGS,
@@ -2479,6 +2483,7 @@ mod tests {
             | "island_media_control"
             | "island_weather"
             | "weather_source"
+            | "weather_keep"
             | "agenda_list"
             | "agenda_put"
             | "agenda_delete"

@@ -1,100 +1,81 @@
-// The weather card: one sentence worth a look, then the numbers, the hours to come
-// and tomorrow.
+// The weather card: the one line worth a look, the next twelve hours and what falls in them, and what
+// awaits the user the next time they go out. Opened large it has the days and the rest (weather-large.ts).
 
-import { Bridge, type IslandWeather } from "../../core/bridge";
 import { cityName } from "../../core/island-widgets";
+import type { WeatherHour } from "../../core/forecast";
+import { outings } from "../../core/outside";
 import { Weather } from "../../core/readings";
 import { State } from "../../core/state";
-import { degrees, outlook, unitsFor, windSpeed, type Units } from "../../core/weather-words";
-import { dateFormat, getLang } from "../../i18n/core";
+import { getLang } from "../../i18n/core";
 import { t } from "../../i18n/island";
 import { h } from "../dom";
-import { weatherIcon, weatherLabel } from "../weather-icon";
-import { put, type Card } from "./shared";
+import type { Card } from "./shared";
+import { buildLargeWeather } from "./weather-large";
+import { hourBox, units, weatherHead, weatherSentence, weatherSource } from "./weather-parts";
+import { firstOffer } from "./weather-place";
+import { isNews, timeWords } from "./weather-times";
 
-/** What it is told in, by the setting or by where the computer stands. */
-export const units = (): Units =>
-  unitsFor(State.settings.weatherUnits, navigator.language, Intl.DateTimeFormat().resolvedOptions().timeZone ?? "");
+export { units, weatherSentence, weatherSource } from "./weather-parts";
 
-/** The sentence, or "" when there is nothing to say. `newsOnly`: that it stays dry is no news. */
-export function weatherSentence(w: IslandWeather, newsOnly = false): string {
-  const to = outlook(w);
-  return !to || (newsOnly && !to.news) ? "" : t(`w.wx.${to.key}`, { time: to.time ?? "" });
+const HOURS = 12;
+
+/** Which place it is, in the user's words. */
+const placeName = () => cityName(Weather.city, State.settings.islandWeatherPlace);
+
+/** No city yet: the one of the computer's clock is a press away, any other one in the settings. */
+function buildSetup(openSettings: () => void, putAway: () => void): HTMLElement {
+  const asks = h("span", { text: t("w.wx.which") });
+  return h("div", { class: "wx-setup" }, asks,
+    h("div", { class: "wx-ways" },
+      firstOffer("dash-btn dash-key", { failed: () => { asks.textContent = t("w.wx.failed"); } }),
+      h("button", { type: "button", class: "dash-btn", text: t("w.wx.elsewhere"), onclick: openSettings }),
+      h("button", { type: "button", class: "dash-btn dash-quiet", text: t("w.hideCard"), onclick: putAway })));
 }
 
-/** Whose forecast it is: a link, as its licence asks for. */
-export const weatherSource = () =>
-  h("button", { type: "button", class: "wx-source", text: "Open-Meteo", title: "open-meteo.com", onclick: () => void Bridge.weatherSource() });
-
 export function buildWeather(openSettings: () => void, putAway: () => void): Card {
-  const art = h("div", { class: "wx-art" });
-  const temp = h("strong", { class: "wx-temp" });
-  const says = h("strong", { class: "wx-says" });
-  const place = h("span", { class: "wx-line" });
-  const extra = h("span", { class: "wx-line wx-extra" });
+  const head = weatherHead();
   const hours = h("div", { class: "wx-hours" });
-  const next = h("div", { class: "wx-hour wx-tomorrow" });
-  const data = h("div", { class: "wx", hidden: true },
-    art,
-    h("div", { class: "wx-main" }, h("div", { class: "wx-head" }, temp, says), place, extra),
-    h("div", { class: "wx-ahead" }, hours, next),
-    weatherSource());
-  const setup = h("div", { class: "island-weather-setup" },
-    h("span", { text: t("w.wx.pick") }),
-    h("div", { class: "media-ways" },
-      h("button", { type: "button", class: "dash-btn", text: t("w.wx.pickButton"), onclick: openSettings }),
-      h("button", { type: "button", class: "dash-btn dash-quiet", text: t("w.hideCard"), onclick: putAway })));
+  const times = h("div", { class: "wx-times", hidden: true });
+  const data = h("div", { class: "wx", hidden: true }, head.el, hours, times, weatherSource());
+  const setup = buildSetup(openSettings, putAway);
   const el = h("div", { class: "island-weather" }, data, setup);
   let key = "";
+  /** The hour the hand is on: the head tells of it. */
+  let on: WeatherHour | null = null;
+
+  function drawHead() {
+    const w = Weather.now();
+    if (!w) head.empty(!Weather.city ? "" : t(Weather.failed ? "w.wx.failed" : "w.wx.loading"), placeName());
+    else if (on) head.hour(on, w.clock.slice(0, 10));
+    else head.now(w, placeName(), weatherSentence(w));
+  }
+  const over = (hour: WeatherHour | null) => {
+    if (on?.at === hour?.at) return;
+    on = hour;
+    drawHead();
+  };
+  hours.addEventListener("pointerleave", () => over(null));
 
   return {
     el,
     want: () => Weather.want(),
-    draw() {
-      const { city } = Weather;
+    large: () => buildLargeWeather(),
+    draw(shown) {
       const w = Weather.now();
-      const unit = units();
-      const now = `${city}|${unit}|${getLang()}|${Weather.failed}|${w ? JSON.stringify(w) : ""}`;
+      const { weatherTimes } = State.settings;
+      setup.hidden = !!Weather.city;
+      data.hidden = !Weather.city;
+      if (!shown) on = null;
+      drawHead();
+      const next = w ? outings(w, weatherTimes) : [];
+      const now = [units(), getLang(), Weather.city, w?.asOf, w?.ahead[0]?.at, JSON.stringify(next)].join("|");
       if (now === key) return;
       key = now;
-      setup.hidden = !!city;
-      data.hidden = !city;
-      if (!w) {
-        put(temp, "—");
-        put(says, !city ? "" : t(Weather.failed ? "w.wx.failed" : "w.wx.loading"));
-        put(place, cityName(city, State.settings.islandWeatherPlace));
-        extra.replaceChildren();
-        for (const box of [art, hours, next]) box.replaceChildren();
-        next.hidden = true;
-        return;
-      }
-      const deg = (celsius: number) => `${degrees(celsius, unit)}°`;
-      art.replaceChildren(weatherIcon(w.code, w.isDay ?? true, 60));
-      put(temp, deg(w.temperature));
-      temp.title = unit === "imperial" ? "°F" : "°C";
-      put(says, weatherSentence(w) || weatherLabel(w.code));
-      says.title = weatherLabel(w.code);
-      put(place, [cityName(city, State.settings.islandWeatherPlace), w.high != null && w.low != null ? `↑${deg(w.high)} ↓${deg(w.low)}` : ""].filter(Boolean).join(" · "));
-      // Two short texts, side by side where there is room: many a language has none.
-      extra.replaceChildren(...[
-        w.feelsLike != null ? t("w.wx.feels", { deg: degrees(w.feelsLike, unit) }) : "",
-        w.wind != null ? t(unit === "imperial" ? "w.wx.windMph" : "w.wx.wind", { speed: windSpeed(w.wind, unit) }) : "",
-      ].filter(Boolean).map((text) => h("span", { text })));
-      hours.replaceChildren(...(w.hours ?? []).map((hour, i) => h("div", { class: "wx-hour", style: `--i:${i}`, title: weatherLabel(hour.code) },
-        h("span", { text: hour.time }),
-        // The city's own daylight; a guess only for an answer that doesn't say.
-        weatherIcon(hour.code, hour.isDay ?? (Number(hour.time.slice(0, 2)) >= 6 && Number(hour.time.slice(0, 2)) < 19), 24),
-        h("strong", { text: deg(hour.temperature) }))));
-      const { tomorrow } = w;
-      next.hidden = !tomorrow;
-      if (tomorrow) {
-        const [year, month, day] = tomorrow.date.split("-").map(Number);
-        next.title = `${t("w.agenda.tomorrow")}: ${weatherLabel(tomorrow.code)}`;
-        next.replaceChildren(
-          h("span", { text: dateFormat({ weekday: "short" }, getLang()).format(new Date(year, month - 1, day)) }),
-          weatherIcon(tomorrow.code, true, 24),
-          h("strong", {}, deg(tomorrow.high), h("i", { text: ` ${deg(tomorrow.low)}` })));
-      }
+      hours.replaceChildren(...(w?.ahead ?? []).slice(0, HOURS).map((hour) => hourBox(hour, over)));
+      times.replaceChildren(...next.map((o) => h("div", { class: `wx-time${isNews(o) ? " news" : ""}` }, ...timeWords({ kind: o.kind, from: o.time }, o))));
+      times.hidden = !next.length;
+      // The frame is the row's (dock.ts): it grows with the times.
+      el.closest(".card")?.classList.toggle("wx-tall", next.length > 0);
     },
   };
 }

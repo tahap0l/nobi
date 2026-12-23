@@ -2,7 +2,9 @@
 // once for all of them, and only while one of them asks, because it is on screen.
 
 import { Bridge, type IslandMedia, type IslandWeather, type MediaAction } from "./bridge";
-import { OWN_PLACE } from "./island-widgets";
+import type { IslandAir } from "./air";
+import { weatherAt, type IslandForecast } from "./forecast";
+import { OWN_PLACE, type WeatherPlace } from "./island-widgets";
 import { State } from "./state";
 
 /** A value that is asked for again and again, one question at a time. */
@@ -58,11 +60,44 @@ export class Reading<T> {
 
 // ── Weather ──────────────────────────────────────────────────────────────────
 
+/** Numbers as old as this came for want of a network: it is tried again every minute. */
+const OLD_MS = 45 * 60_000;
+
+/** The forecast of one place, cut to the minute it is. */
+class PlaceWeather extends Reading<IslandForecast> {
+  private again = 0;
+  private cut: { of: IslandForecast; minute: number; says: IslandWeather | null } | null = null;
+
+  constructor(id: () => string) {
+    super(() => Bridge.islandWeather(id()), 600_000, 60_000, () => State.notify());
+  }
+
+  now(now = Date.now()): IslandWeather | null {
+    const of = this.value;
+    if (!of) return null;
+    const minute = Math.floor(now / 60_000);
+    if (this.cut?.of !== of || this.cut.minute !== minute) this.cut = { of, minute, says: weatherAt(of, now) };
+    return this.cut.says;
+  }
+
+  override want(now = Date.now()): void {
+    if (this.value && now - this.value.asOf > OLD_MS && now >= this.again) {
+      this.again = now + 60_000;
+      this.soon();
+    }
+    super.want(now);
+  }
+}
+
 let city = "";
 /** `city`, and where that is when it is the user's own place. */
 let place = "|";
-const forecast = new Reading<IslandWeather>(() => Bridge.islandWeather(city), 600_000, 60_000, () => State.notify());
+const forecast = new PlaceWeather(() => city);
 
+/** Another place on the card, by where it is: the name Rust knows it by. */
+export const placeId = (p: WeatherPlace) => `${p.latitude},${p.longitude}`;
+const beside = new Map<string, PlaceWeather>();
+const airs = new Map<string, Reading<IslandAir>>();
 export const Weather = {
   /** The city that is chosen, "" for none. */
   get city() {
@@ -76,13 +111,27 @@ export const Weather = {
     return city;
   },
   now(): IslandWeather | null {
-    return Weather.city ? forecast.value : null;
+    return Weather.city ? forecast.now() : null;
   },
   get failed() {
-    return forecast.failed;
+    return forecast.failed || (!!forecast.value && !forecast.now());
   },
   want() {
     if (Weather.city) forecast.want();
+  },
+  /** Another place's, for as long as the large card shows it. */
+  beside(p: WeatherPlace): PlaceWeather {
+    const id = placeId(p);
+    let there = beside.get(id);
+    if (!there) beside.set(id, (there = new PlaceWeather(() => id)));
+    return there;
+  },
+  /** The air at a place, by its id (`city`, `placeId`). */
+  air(id: string): Reading<IslandAir> {
+    const key = id === Weather.city ? place : id;
+    let there = airs.get(key);
+    if (!there) airs.set(key, (there = new Reading(() => Bridge.weatherAir(id), 3_600_000, 60_000, () => State.notify())));
+    return there;
   },
 };
 
