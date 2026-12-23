@@ -61,7 +61,12 @@ export function outfitPicker(theme: MascotTheme, opts: OutfitPickerOptions): HTM
   };
   const choose = (pref: OutfitPref) => {
     const changed = settings().mascotOutfit !== pref;
-    if (changed) update((x) => (x.mascotOutfit = pref));
+    // The hat it knitted today comes off for what is chosen by hand, though that was chosen before.
+    if (changed || settings().knitted.day)
+      update((x) => {
+        x.mascotOutfit = pref;
+        x.knitted.day = 0;
+      });
     for (const c of choices) {
       const on = c.dataset.outfit === pref;
       c.setAttribute("aria-checked", String(on));

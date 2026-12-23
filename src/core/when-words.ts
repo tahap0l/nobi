@@ -180,7 +180,7 @@ export const MORE_WORDS: Partial<Record<Lang, MoreWords>> = {
     other: "every other #|every second #|every 2nd #|day every second day|week every second week|week every fortnight|week fortnightly|week biweekly|month every second month|year every second year",
   },
   tr: {
-    near: "7 haftaya|7 öbür hafta", units: "minute dakka",
+    near: "7 haftaya|7 öbür hafta", units: "minute dakka|minute dakikalık|hour saatlik|second saniyelik",
     other: "day gün aşırı|day günaşırı|week hafta aşırı",
   },
   de: {

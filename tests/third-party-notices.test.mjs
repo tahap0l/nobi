@@ -53,8 +53,13 @@ test("licence files are read from the package's top folder, its license-file too
 test("Unicode's table of time zones comes with Unicode's licence", () => {
   const crates = [{ license: "MIT", texts: ["mit"] }, { license: "Unicode-3.0", texts: [] }, { license: "Unicode-3.0", texts: ["UNICODE LICENSE V3"] }];
   assert.deepEqual(dataEntries(crates)[0].texts, ["UNICODE LICENSE V3"]);
-  assert.match(render(dataEntries(crates), "").text, /Unicode CLDR windowsZones \(a table\) — Unicode-3\.0 — https:\/\/cldr\.unicode\.org {2}\[1\]/);
+  assert.match(render(dataEntries(crates), "").text, /Unicode CLDR windowsZones \(a table\) — Unicode-3\.0 — https:\/\/cldr\.unicode\.org {2}\[\d\]/);
   assert.equal(render(dataEntries([]), "").missing.length, 1, "without it a release build stops");
+});
+
+test("the holidays come with the licence of the package that knows them", () => {
+  const holidays = dataEntries([]).find((entry) => entry.name === "holidays");
+  assert.ok(holidays.texts[0].startsWith("Copyright (c) Vacanza Team") && holidays.texts[0].endsWith(MIT));
 });
 
 test("each text is printed once, after every package it covers", () => {

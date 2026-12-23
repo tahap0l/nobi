@@ -1,10 +1,7 @@
 // How loud a talk is, as a wave that runs through the bubble's line: each stroke in the colour of whoever was
 // heard then, so that it shows who listens to whom.
 
-export interface Levels {
-  user: number;
-  mascot: number;
-}
+import type { Levels } from "../core/live";
 
 /** A stroke, the gap after it and the least it is high, in CSS pixels. */
 const STROKE = 3;
@@ -24,7 +21,7 @@ export class WaveView {
     this.el.setAttribute("aria-hidden", "true");
   }
 
-  /** Not at every frame of the screen: a talk may take an hour. */
+  /** Asks for a stroke some sixteen times a second. Not at every frame of the screen: a talk may take an hour. */
   start(): void {
     this.timer ??= window.setInterval(() => this.draw(this.read()), STEP_MS);
   }

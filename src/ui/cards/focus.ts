@@ -2,11 +2,15 @@
 // when it is over. Its state is core/focus.ts's; this only shows it.
 
 import { BREAK_MINUTES, Focus, focusClock } from "../../core/focus";
+import { MURMURS, Murmur } from "../../core/murmur";
+import { hatsBy } from "../../core/pastime";
 import { State } from "../../core/state";
 import { t } from "../../i18n/island";
-import { h } from "../dom";
+import { h, icon } from "../dom";
 import { LINE_ICONS, mediaIcon, put, ring, step, type Card, type MediaIcon } from "./shared";
 import { buildTimers } from "./timers";
+
+const WAVE = "M2.5 9.5c2 0 2.75 2 4.75 2s2.75-2 4.75-2 2.75 2 4.75 2 2.75-2 4.75-2M2.5 15c2 0 2.75 2 4.75 2s2.75-2 4.75-2 2.75 2 4.75 2 2.75-2 4.75-2";
 
 const clock = (at: number) => {
   const d = new Date(at);
@@ -41,7 +45,26 @@ export function buildFocus(): Card {
   const done = button(t("w.focus.end"), () => Focus.stop(), " dash-quiet");
   const rest = button(t("w.focus.break", { n: BREAK_MINUTES }), () => Focus.start(BREAK_MINUTES, "", "break"), " dash-key");
   const again = button(t("w.focus.again"), () => Focus.start());
-  const ways = h("div", { class: "focus-ways" }, minus, length, plus, start, pause, more, rest, again, done);
+  /** The wave was pressed: the sounds stand where the buttons were. */
+  let choosing = false;
+  const wave = h("button", { type: "button", class: "murmur-wave", onclick: () => choose(!choosing) }, icon(WAVE, 17));
+  const sounds = h("div", { class: "murmurs", role: "group" }, ...MURMURS.map((sound) =>
+    h("button", { type: "button", class: "dash-btn", "data-sound": sound, onclick: () => {
+      // It stays open: what one hears decides. A second press takes it back.
+      Murmur.choose(sound);
+      State.notify();
+    } })));
+  function choose(open: boolean) {
+    choosing = open;
+    State.notify();
+  }
+  sounds.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    event.stopPropagation();
+    choose(false);
+    wave.focus();
+  });
+  const ways = h("div", { class: "focus-ways" }, minus, length, plus, start, pause, more, rest, again, done, sounds, wave);
   const timers = buildTimers();
   const el = h("div", { class: "focus", role: "group", "aria-label": t("w.focus.title") }, dial, h("div", { class: "focus-main" }, name, title, status, ways), timers.el);
   name.addEventListener("keydown", (event) => {
@@ -83,16 +106,31 @@ export function buildFocus(): Card {
       const what = ended ? ended.name : Focus.name;
       put(title, ended ? t(ended.kind === "break" ? "focus.breakOver" : "w.focus.doneN", { n: ended.minutes }) : what || t(kind === "break" ? "w.focus.breakName" : "w.focus.title"));
       title.title = title.textContent ?? "";
-      put(status, ended ? what : running
+      const hats = ended?.hat ? hatsBy(State.settings.knitted, new Date()) : 0;
+      put(status, ended ? [what, hats ? t("w.focus.hats", { n: hats }) : ""].filter(Boolean).join(" · ") : running
         ? [t("w.focus.until", { time: clock(Focus.until) }), Focus.hushes ? t("w.focus.hushed") : ""].filter(Boolean).join(" · ")
         : paused ? t("w.focus.paused") : t(State.settings.focusHush === false ? "w.focus.hintLoud" : "w.focus.hint"));
       put(length, t("time.min", { n: Focus.minutes() }));
       put(pause, t(running ? "w.focus.pauseShort" : "w.focus.resumeShort"));
-      for (const node of [minus, length, plus, start]) node.hidden = !idle;
-      pause.hidden = more.hidden = !(running || paused);
-      rest.hidden = !ended || ended.kind === "break";
-      again.hidden = !ended;
-      done.hidden = idle;
+      if (!shown) choosing = false;
+      for (const node of [minus, length, plus, start]) node.hidden = !idle || choosing;
+      pause.hidden = more.hidden = !(running || paused) || choosing;
+      rest.hidden = !ended || ended.kind === "break" || choosing;
+      again.hidden = !ended || choosing;
+      done.hidden = idle || choosing;
+      sounds.hidden = !choosing;
+      sounds.setAttribute("aria-label", t("w.focus.sound"));
+      const { chosen } = Murmur;
+      for (const chip of sounds.querySelectorAll("button")) {
+        const sound = chip.dataset.sound as (typeof MURMURS)[number];
+        put(chip, t(`w.focus.sound.${sound}`));
+        chip.setAttribute("aria-pressed", String(chosen === sound));
+      }
+      const said = [t("w.focus.sound"), chosen && t(`w.focus.sound.${chosen}`)].filter(Boolean).join(": ");
+      wave.title = said;
+      wave.setAttribute("aria-label", said);
+      wave.setAttribute("aria-pressed", String(!!chosen));
+      wave.setAttribute("aria-expanded", String(choosing));
     },
   };
 }

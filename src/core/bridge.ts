@@ -14,6 +14,7 @@ import type { Sayable } from "./listen";
 import type { Way } from "./live";
 import type { SpeechVoice } from "./speech";
 import type { Timer } from "./timers";
+import type { Video } from "./video";
 
 export const IS_TAURI =
   typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -70,6 +71,8 @@ export interface BootInfo {
   platform: "windows" | "macos" | "linux";
   /** Whether "quiet in full screen" can work here (not on macOS yet). */
   fullscreenSupported: boolean;
+  /** Whether this computer can tell that somebody is in a call. */
+  callSupported: boolean;
   /**
    * Whether the island may approve a request that needs a hold (HIGH,
    * CRITICAL): false where the click guard cannot tell a program's click from a
@@ -359,7 +362,7 @@ export type Anchor = { x: number; y: number; w: number; h: number };
 
 /** `focus`: a focus timer run ended (gated by Rust like the others: toasts on, not quiet). */
 export type NotifyKind = "approval" | "finished" | "error" | "waiting" | "focus";
-export type QuietReason = "dnd" | "hours" | "fullscreen" | null;
+export type QuietReason = "dnd" | "hours" | "fullscreen" | "call" | null;
 
 // ── Commands ──────────────────────────────────────────────────────────────────
 
@@ -737,11 +740,13 @@ export const NO_UPDATE: UpdateState = {
 export const Bridge = {
   // ── Desktop mascot ────────────────────────────────────────────────────────
   /**
-   * The island tells the desktop mascot its mood, reactions and colour. No page
-   * may emit events: Rust passes these three on (buddy.rs `buddy_tell`).
+   * The island tells the desktop mascot its mood, its reactions, its colour and what is
+   * in its hands. No page may emit events: Rust passes these on (buddy.rs `buddy_tell`).
    */
-  toBuddy: (event: "buddy-mood" | "buddy-emote" | "buddy-accent" | "buddy-activity", payload: string | null) =>
+  toBuddy: (event: "buddy-mood" | "buddy-emote" | "buddy-accent" | "buddy-activity" | "buddy-pastime", payload: string | null) =>
     call<void>("buddy_tell", { event, payload }),
+  /** A focus run is over, and the mascot has knitted a hat of this yarn meanwhile. */
+  hatDone: (yarn: number) => call<void>("hat_done", { yarn }),
   buddyOpenIsland: () => call<void>("buddy_open_island"),
   /**
    * The mascot's page is listening: Rust asks the island ("buddy-ready") to
@@ -807,9 +812,11 @@ export const Bridge = {
   /** The wave was pressed: the bubble may have the microphone from now on, and somebody is there to be called. */
   liveOpen: () => callOrThrow<{ id: number; way: Way }>("live_open"),
   /** Has the web view's offer answered. */
-  liveCall: (id: number, offer: string, prompt: string) => callOrThrow<string>("live_call", { id, offer, prompt }),
+  liveCall: (id: number, offer: string, prompt: string, voice: string) => callOrThrow<string>("live_call", { id, offer, prompt, voice }),
   /** The page is there, and so stands the talk. */
-  liveStands: (id: number, state: string) => call<void>("live_stands", { id, state }),
+  liveStands: (id: number, state: string, works: boolean) => call<void>("live_stands", { id, state, works }),
+  /** How loud the two are, for the mascot that talks along. */
+  liveLoud: (id: number, user: number, voice: number) => call<void>("live_loud", { id, user, voice }),
   liveEnd: (id: number, why: string) => call<void>("live_end", { id, why }),
   /** Starts the program the user means; its own name, or null when there is none like it. */
   openApp: (name: string) => call<string>("open_app", { name }),
@@ -905,6 +912,8 @@ export const Bridge = {
     call<MediaTold>("island_media_control", { source, action, value: value ?? null, explicit }),
   /** The music stops in so many minutes, after this song (0), or not (null). */
   islandMediaStop: (minutes: number | null) => call<IslandMedia>("island_media_stop", { minutes }),
+  /** Plays it in Nobi's own window (src-tauri/src/cinema.rs), a player like the others from then on. False: it can't. */
+  watchVideo: (video: Video) => call<boolean>("cinema_open", { video }),
   /** `cityId`: the city that is chosen, or another place on the card by where it is ("50.06,19.94"). */
   islandWeather: (cityId: string) => call<import("./forecast").IslandForecast>("island_weather", { cityId }),
   weatherAir: (cityId: string) => call<import("./air").IslandAir>("weather_air", { cityId }),
@@ -941,6 +950,8 @@ export const Bridge = {
   /** Its reminder was read. */
   eventOver: (id: string) => call<void>("event_over", { id }),
   calendars: () => call<CalendarStanding[]>("calendars"),
+  /** Those the desktop has itself (GNOME) and that are not here yet; each is added by its `address` like any other. */
+  calendarsOffered: () => call<{ address: string; name: string }[]>("calendars_offered"),
   /** Reads the calendar at a secret address and keeps it. Rejects with a word for what went wrong. */
   calendarAdd: (address: string) => callOrThrow<CalendarStanding[]>("calendar_add", { address }),
   calendarChange: (id: string, name: string, color: number, early: number | null) =>

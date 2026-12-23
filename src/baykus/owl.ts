@@ -17,10 +17,12 @@
 import { Ease, Spring, clamp, lerp, seg } from "../core/anim";
 import type { MascotTheme } from "../core/mascot-theme";
 import type { Outfit } from "../core/outfit";
+import { doneOf, type Pastime, type Piece } from "../core/pastime";
 import { CAST, type Character, type Gait, type Palette, type SignPlaces } from "./cast";
-import { Clothes } from "./clothes";
+import { Clothes, ceiling } from "./clothes";
 import { dance } from "./dance";
 import { signColors } from "./ground";
+import { dip, knitting, umbrella, untilDip } from "./pastimes";
 import { book, glasses, globe, headphones, helpers, laptop, magnifier, monocle, type Activity } from "./props";
 import { Stage, type Glow } from "./stage";
 import { EVERYONE, OWN, type Kicks, type Moves, type Trick } from "./tricks";
@@ -157,6 +159,11 @@ const DENY_DUR = 1.7;
 const YAWN_DUR = 1.7;
 /** Two bites and it is down, seconds. */
 const CHEW_DUR = 0.86;
+/** Quieter than this nobody says anything. */
+const AUDIBLE = 0.06;
+/** A gap between two words is no longer than this, and one between two sentences no longer than that, seconds. */
+const WORD_GAP = 0.7;
+const SENTENCE_GAP = 1.4;
 /** The "no" head shake inside a deny, seconds. */
 const SHAKE_DUR = 1.05;
 /** How long a reaction takes to hand over to the one that replaces it, seconds. */
@@ -521,8 +528,11 @@ export class OwlEngine {
   private readonly tugUp = new Spring(0, 0.24, 0.6);
 
   /** What it holds while it works, and what it will hold once that is put away. */
-  private prop: Activity | null = null;
+  private prop: Activity | "knit" | "umbrella" | null = null;
   private wanted: Activity | null = null;
+  /** What it does with its hands while it is calm, and the last thing it knitted at. */
+  private pastime: Pastime | null = null;
+  private piece: Piece | null = null;
   private readonly propW = new Spring(0, 0.32, 0.72);
   private readonly clothes = new Clothes();
   /** Headphones on while music plays. */
@@ -530,6 +540,18 @@ export class OwlEngine {
   /** While it is `listening`: how loud the voice is, 0 to 1, and how much of that has reached its ears. */
   loud = 0;
   private heard = 0;
+  /**
+   * In a talk out loud: how loud its own voice is, 0 to 1; null outside of one. Its mouth goes with every
+   * syllable. For as long as it speaks it turns to whoever it talks with, and its hands talk along.
+   */
+  voice: number | null = null;
+  private mouth = 0;
+  /** Seconds since it last said something, and since it last heard something. */
+  private silent = Infinity;
+  private unheard = 0;
+  /** How much of its speaking shows, and in a talk, how much of its listening. */
+  private readonly speaks = new Spring(0, 0.34, 0.9);
+  private readonly attends = new Spring(1, 0.4, 0.8);
   private readonly musicW = new Spring(0, 0.4, 0.7);
   /** Seconds into the yawn before it falls asleep, −1 otherwise. */
   private yawnT = -1;
@@ -586,6 +608,8 @@ export class OwlEngine {
   private trickT = 0;
   private trickW = 0;
   private trickDropped = false;
+  /** It was asked for this one: what it held in its hands is put away meanwhile. */
+  private asked = false;
   /** Idle seconds until the next one, and whether the last one was its own. */
   private nextTrick = 14;
   private rests = 16;
@@ -722,9 +746,13 @@ export class OwlEngine {
     this.triggerEmote("happy");
   }
 
-  /** What belongs in its hands now: only while it works, and never in the middle of a reaction. */
-  private get holds(): Activity | null {
-    return this.mood === "working" && this.emote === null ? this.wanted : null;
+  /** What belongs in its hands now: what it works with, or while it is calm its own things; never in the middle of a reaction. */
+  private get holds(): typeof this.prop {
+    if (this.emote !== null || this.asked) return null;
+    if (this.mood === "working") return this.wanted;
+    if (this.pastime === null || this.flight > 0) return null;
+    if (this.pastime === "umbrella") return this.mood === "idle" || this.mood === "sleeping" ? "umbrella" : null;
+    return this.mood === "idle" ? "knit" : null;
   }
 
   /** What the agent is doing while the mood is `working`; null for nothing in particular. */
@@ -732,14 +760,20 @@ export class OwlEngine {
     this.wanted = a;
   }
 
+  /** What it does with its own hands while it is calm (core/pastime.ts); null for nothing. */
+  setPastime(p: Pastime | null): void {
+    this.pastime = p;
+    if (p !== null && p !== "umbrella") this.piece = p;
+  }
+
   /** Whether music is playing: an idle mascot puts its headphones on and nods along. */
   setMusic(on: boolean): void {
     this.music = on;
   }
 
-  /** What it wears; null for nothing. It hops on and off again; on a mascot that has not moved yet it simply is on. */
-  setOutfit(outfit: Outfit | null): void {
-    this.clothes.put(outfit, this.t === 0);
+  /** What it wears; null for nothing. It hops on and off again; on a mascot that has not moved yet it simply is on. `yarn`: a beanie it knitted itself. */
+  setOutfit(outfit: Outfit | null, yarn: number | null = null): void {
+    this.clothes.put(outfit, this.t === 0, yarn);
   }
 
   /** Whether the eyes have something to say, or need to be seen for another reason: dark glasses go up for that. */
@@ -870,13 +904,14 @@ export class OwlEngine {
     this.waveT = this.pokeT = this.dizzyT = -1;
     const trick = what === "dance" ? dance(this.theme) : OWN[this.theme];
     this.begin(trick);
+    this.asked = true;
     return trick.dur;
   }
 
   private begin(trick: Trick): void {
     this.trick = trick;
     this.trickT = this.trickW = 0;
-    this.trickDropped = false;
+    this.trickDropped = this.asked = false;
   }
 
   /** How long it rests at least between two tricks of its own accord, in seconds; Infinity: it plays none. */
@@ -894,9 +929,14 @@ export class OwlEngine {
   /** Idle, with nothing else to do or to show. */
   private get free(): boolean {
     return (
-      this.mood === "idle" && this.emote === null && this.prevEmote === null && this.pokeT < 0 &&
+      this.mood === "idle" && (this.prop === null || this.asked) && this.emote === null && this.prevEmote === null && this.pokeT < 0 &&
       this.dizzyT < 0 && this.flight === 0 && this.waveT < 0 && this.walk === 0 && this.tug.settled
     );
+  }
+
+  /** How much it breathes and sways: not at all where nothing may move, and half as much over its knitting, which goes on for hours. */
+  private get liveTo(): number {
+    return !this.ambient || this.fStill ? 0 : this.prop === "knit" ? 0.5 : 1;
   }
 
   /** Nothing is playing and every spring is at rest: the next frame would look like this one. */
@@ -910,8 +950,9 @@ export class OwlEngine {
       return false;
     }
     if (this.moodW[this.moodI] < 0.995 || this.yawnT >= 0 || this.chewT >= 0 || !this.gapeW.settled) return false;
+    if (this.mouth > 0.002 || !this.speaks.settled || !this.attends.settled) return false;
     if (this.holds !== this.prop || !this.propW.settled || !this.musicW.settled) return false;
-    if (Math.abs(this.live - (this.ambient && !this.fStill ? 1 : 0)) > 0.002 || !this.clothes.calm) return false;
+    if (Math.abs(this.live - this.liveTo) > 0.002 || !this.clothes.calm) return false;
     for (let i = 0; i < NP; i++) if (!this.springs[i].settled) return false;
     return (
       this.yaw.settled && this.pitch.settled && this.pupilX.settled && this.pupilY.settled &&
@@ -962,12 +1003,12 @@ export class OwlEngine {
     const { flows = 0 } = this.who;
     const own = (typeof flows === "number" ? flows : flows(this.stage)) * this.live;
     let fast = Math.max(
-      DRIFT.breath, own, this.clothes.speed, v(this.yaw, 38), v(this.pitch, 4), v(this.pupilX, 4), v(this.pupilY, 4),
+      DRIFT.breath * this.live, own, this.clothes.speed, v(this.yaw, 38), v(this.pitch, 4), v(this.pupilX, 4), v(this.pupilY, 4),
       v(this.squash, 9), v(this.ruffle, 5), v(this.jolt, 6), v(this.lag, 6), v(this.flick, 14), v(this.tailFlick, 40), v(this.tug, 90),
       v(this.propW, 30), v(this.musicW, 30), of("open", 24), of("happy", 20), of("eye", 14), of("pupil", 8), of("tuft", 14),
       of("puff", 6), of("tilt", 45), of("nod", 1), of("wingL", 55), of("wingR", 55),
     );
-    if (this.yawnT >= 0 || this.heard > 0.02 || this.chewT >= 0 || !this.gapeW.settled) fast = DRIFT.hands;
+    if (this.yawnT >= 0 || this.heard > 0.02 || this.mouth > 0.02 || this.chewT >= 0 || !this.gapeW.settled) fast = DRIFT.hands;
     if (this.musicW.value > 0.02 || this.mood === "approval") fast = Math.max(fast, DRIFT.eyes);
     // A tail wags for joy.
     if (this.springs[P.happy].value > 0.1 || this.springs[P.blush].value > 0.1) fast = DRIFT.hands;
@@ -977,8 +1018,10 @@ export class OwlEngine {
       const hands = prop === "write" || prop === "run" || prop === "agents" || (!small && (prop === "read" || prop === "web"));
       fast = Math.max(small ? own : fast, hands ? DRIFT.hands : DRIFT.eyes);
     }
+    if (this.prop === "knit" && !small && untilDip(this.t) === 0) fast = Math.max(fast, DRIFT.eyes);
     if (this.blinkT >= 0) return HALF_RATE_MS;
-    return clamp(Math.min((UNSEEN[small] * 1e5) / (fast * w), 1e3 * this.before), HALF_RATE_MS, LONG_PAUSE_MS[small]);
+    const long = LONG_PAUSE_MS[small] / Math.max(this.live, 0.5);
+    return clamp(Math.min((UNSEEN[small] * 1e5) / (fast * w), 1e3 * this.before), HALF_RATE_MS, long);
   }
 
   /** Seconds until it does something quick by itself (a blink, a twitch, a shake), so that no drawing comes late for that. */
@@ -986,6 +1029,7 @@ export class OwlEngine {
     let s = this.ambient && this.mood !== "sleeping" ? this.nextBlink : Infinity;
     if (this.mood === "danger") s = Math.min(s, 1.5 - ((this.t - this.dangerT) % 1.5));
     if (this.mood !== "idle") return s;
+    if (this.prop === "knit") s = Math.min(s, untilDip(this.t) || Infinity);
     return Math.min(s, this.nextIdle - this.idleWait, this.nextTrick > 0 ? this.nextTrick : Infinity);
   }
 
@@ -1003,7 +1047,7 @@ export class OwlEngine {
       this.moodW[i] = w + ((MOODS[i] === this.mood ? 1 : 0) - w) * kw;
     }
     // Breathing and sways fade out (and back in) rather than stopping dead.
-    const liveTo = this.ambient && !still ? 1 : 0;
+    const { liveTo } = this;
     this.live += (liveTo - this.live) * (1 - Math.exp(-dt * 3));
     if (Math.abs(this.live - liveTo) < 0.001) this.live = liveTo;
 
@@ -1070,6 +1114,7 @@ export class OwlEngine {
         if (v === v) tg[i] = lerp(tg[i], v, env);
       }
     }
+    this.talk(tg, dt);
     const ep = this.dizzyT >= 0 ? envelope(this.dizzyT, DIZZY_EP, 0.08, 0.45) : 0;
     if (ep > 0) {
       tg[P.spiral] = lerp(tg[P.spiral], 1, ep);
@@ -1114,8 +1159,10 @@ export class OwlEngine {
     const wk = still ? 0 : this.moodW[M_WORK] * (1 - clamp(this.propW.value, 0, 1));
     // Walking, it looks where it is going.
     const ahead = this.walkW.value;
-    const lx = clamp(lerp(clamp(this.lookX, -1, 1), ahead, Math.min(1, Math.abs(ahead))) + this.glanceX, -1, 1) * awake;
-    const ly = clamp(clamp(this.lookY, -1, 1) + this.glanceY, -1, 1) * awake;
+    // At its knitting it minds neither the mouse nor what else there is to see.
+    const minds = this.prop === "knit" ? awake * (1 - clamp(this.propW.value, 0, 1)) : awake;
+    const lx = clamp(lerp(clamp(this.lookX, -1, 1), ahead, Math.min(1, Math.abs(ahead))) + this.glanceX, -1, 1) * minds;
+    const ly = clamp(clamp(this.lookY, -1, 1) + this.glanceY, -1, 1) * minds;
     // In a trick the head goes along with what the eyes follow.
     this.yaw.target = lx * 0.44 + Math.sin(t * 1.25) * 0.12 * wk + (this.trick !== null ? 0.24 * this.springs[P.gazeX].target * this.trickW : 0);
     this.pitch.target = ly;
@@ -1148,6 +1195,35 @@ export class OwlEngine {
     else this.walkPh = this.walk > 0 ? Math.PI : 0;
   }
 
+  /** A talk out loud: how it listens to the other one, and how it speaks. */
+  private talk(tg: Float32Array, dt: number): void {
+    const says = clamp(this.voice ?? 0, 0, 1);
+    this.silent = says > AUDIBLE ? 0 : this.silent + dt;
+    this.unheard = this.voice === null || this.loud > AUDIBLE ? 0 : this.unheard + dt;
+    this.speaks.target = this.silent < WORD_GAP ? 1 : 0;
+    this.speaks.step(dt);
+    // It may listen for minutes: the wing is behind its ear only while there is something to hear.
+    this.attends.target = this.unheard < SENTENCE_GAP ? 1 : 0;
+    this.attends.step(dt);
+    // A mouth opens faster than it closes.
+    if (this.fStill) this.mouth = 0;
+    else this.mouth += (says - this.mouth) * (1 - Math.exp(-dt * (says > this.mouth ? 42 : 20)));
+    const calm = 1 - clamp(this.attends.value, 0, 1);
+    if (calm > 0.001 && this.mood === "listening") {
+      for (const [part, value] of [[P.wingR, 0], [P.tilt, 0.09], [P.tuft, 0.4], [P.gazeX, 0]] as const) tg[part] = lerp(tg[part], value, calm);
+    }
+    const w = clamp(this.speaks.value, 0, 1);
+    if (w <= 0.001) return;
+    const t = this.fStill ? 0 : this.t;
+    // Now one hand goes up for a word, now the other.
+    const hand = (when: number) => 0.44 * Math.max(0, Math.sin(t * 1.9 + when)) ** 2;
+    const speaking = [
+      [P.open, 1], [P.squint, 0], [P.eye, 1.04], [P.pupil, 1.06], [P.gazeX, 0], [P.gazeY, 0.05], [P.tuft, 0.3],
+      [P.tilt, 0.075 * Math.sin(t * 1.3)], [P.nod, 1.6 * this.mouth], [P.wingL, hand(0)], [P.wingR, hand(2.5)],
+    ] as const;
+    for (const [part, value] of speaking) tg[part] = lerp(tg[part], value, w);
+  }
+
   /** How it stands and where it looks with a prop in its hands, by weight `w`. */
   private workPose(tg: Float32Array, w: number): void {
     const t = this.fStill ? 0 : this.t;
@@ -1178,6 +1254,17 @@ export class OwlEngine {
       case "web":
         to(P.gazeY, -0.9);
         to(P.nod, 2.4);
+        break;
+      case "knit": {
+        // From one needle to the other, and now and then up: is anybody there?
+        const up = t % 14 > 12.6;
+        to(P.gazeX, up ? 0 : t % 4 < 2 ? 0.24 : -0.24);
+        to(P.gazeY, up ? 0.1 : -0.85);
+        to(P.nod, up ? 0 : 2.2);
+        break;
+      }
+      case "umbrella":
+        to(P.wingR, 0.2);
         break;
       case "agents":
         to(P.gazeX, 0.9 * Math.sin(t * 4.2));
@@ -1364,6 +1451,7 @@ export class OwlEngine {
     if (this.trickT >= trick.dur || (this.trickDropped && this.trickW === 0)) {
       this.trick = null;
       this.trickW = 0;
+      this.asked = false;
       return;
     }
     trick.move?.(m, this.trickT);
@@ -1540,7 +1628,10 @@ export class OwlEngine {
     g.surprise = clamp((sp[P.eye].value - 1) / 0.3, 0, 1);
     // A yawn opens the beak too, slowly and wide.
     const chew = this.chewT >= 0 ? 0.6 * (bump(this.chewT, 0.04, 0.4) + bump(this.chewT, 0.46, CHEW_DUR)) : 0;
-    g.mouth = Math.max(head.beak, own.mouth * ow, chew, 0.92 * clamp(this.gapeW.value, 0, 1.08), this.yawnT >= 0 ? 0.95 * bump(this.yawnT, 0.2, YAWN_DUR - 0.1) : 0);
+    // With reduced motion a mouth that speaks stands open.
+    g.speaks = clamp(this.speaks.value, 0, 1);
+    const speech = still ? 0.42 * g.speaks : 0.95 * this.mouth;
+    g.mouth = Math.max(head.beak, own.mouth * ow, chew, speech, 0.92 * clamp(this.gapeW.value, 0, 1.08), this.yawnT >= 0 ? 0.95 * bump(this.yawnT, 0.2, YAWN_DUR - 0.1) : 0);
     g.blush = Math.max(sp[P.blush].value, who.blush ?? 0);
     g.danger = dW;
     g.approval = W[M_APPROVAL];
@@ -1638,6 +1729,10 @@ export class OwlEngine {
     ctx.scale(sx, sy);
     ctx.translate(-heel, -GROUND);
 
+    const prop = this.prop;
+    const pw = clamp(this.propW.value, 0, 1.1);
+    // Off the ground there is so much less room above it.
+    if (prop === "umbrella") umbrella(g, Math.min(pw, 1), who.shoulder, ceiling(g.small) + lift);
     who.tail?.(g, C);
     if (who.body) {
       who.body.path(ctx, 0.09 * puff * (who.fluff ?? 1), 1, true);
@@ -1649,21 +1744,23 @@ export class OwlEngine {
     who.torso(g, C);
 
     // Wings fold behind the head; arms would vanish behind a mane or a ruff, so they go in front.
-    const prop = this.prop;
-    const pw = clamp(this.propW.value, 0, 1.1);
     const typing = prop === "write" || prop === "run";
     // Both hands come together on what they hold, and take turns on the keys.
-    const hold = (typing ? 0.5 * pw : prop === "read" || prop === "web" ? 0.4 * pw : 0) + moves.hold * trickW;
+    const hold = (typing || prop === "knit" ? 0.5 * pw : prop === "read" || prop === "web" ? 0.4 * pw : 0) + moves.hold * trickW;
     const tap = typing && !still ? 0.1 * pw : 0;
+    const tug = prop === "knit" && !still ? 0.08 * pw * dip(t) : 0;
     g.holding = clamp(hold * 2, 0, 1);
     // The arms swing against the feet.
     const swing = 0.17 * Math.abs(g.pace) * Math.sin(this.walkPh);
+    // The hand with the umbrella keeps still.
+    const free = prop === "umbrella" ? 1 - Math.min(pw, 1) : 1;
     const limbs = () => {
       if (prop === "read") book(g, pw);
       else if (prop === "web") globe(g, pw);
-      this.drawLimb(g, -1, wingL, swing - hold + tap * Math.sin(t * 21));
-      this.drawLimb(g, 1, wingR, waveWiggle + wiggleR - swing - hold - 3.16 * g.touch + tap * Math.sin(t * 21 + 2.4));
+      this.drawLimb(g, -1, wingL, swing - hold + tug + tap * Math.sin(t * 21));
+      this.drawLimb(g, 1, wingR, waveWiggle + wiggleR - swing * free - hold + tug - 3.16 * g.touch + tap * Math.sin(t * 21 + 2.4));
       if (typing) laptop(g, pw, prop === "run");
+      if (prop === "knit" && this.piece) knitting(g, pw, doneOf(this.piece), this.piece.yarn);
     };
     const inFront = who.limbsInFront === "holding" ? g.holding > 0.02 : who.limbsInFront;
     if (!inFront) limbs();
@@ -2173,8 +2270,8 @@ export class OwlEngine {
       }
     }
 
-    // Listening: the voice comes in from the side of the raised wing, louder with more of it.
-    const hw = W[M_LISTEN];
+    // Listening: the voice comes in from the side of the raised wing, louder with more of it. None does while it speaks.
+    const hw = W[M_LISTEN] * (1 - this.stage.speaks);
     if (hw > 0.02) {
       for (let i = 0; i < 3; i++) {
         const on = still ? 0.5 : clamp(this.heard * 3.4 - i * 0.8, 0, 1);

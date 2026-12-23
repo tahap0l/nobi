@@ -5,6 +5,8 @@
 // says which half of the world the summer is in, and nothing else is asked for:
 // no place, no request, nothing kept.
 
+import { hatOn, type Knitted } from "./pastime";
+
 export const OUTFITS = ["beanie", "party", "crown", "cap", "beret", "flower", "bow", "shades"] as const;
 export type Outfit = (typeof OUTFITS)[number];
 
@@ -114,26 +116,34 @@ export function untilTomorrow(now: Date): number {
 export const wornNow = (pref: OutfitPref): Outfit | null =>
   outfitOf(pref, new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone);
 
+/** The same for a mascot that knits: a hat it made today (and of which yarn) comes first, unless it is to wear nothing. */
+export function wornToday(pref: OutfitPref, knitted: Knitted | undefined, now = new Date()): [Outfit | null, yarn: number | null] {
+  const yarn = pref === "none" ? null : hatOn(knitted, now);
+  return yarn === null ? [wornNow(pref), null] : ["beanie", yarn];
+}
+
 /** So often (ms) the calendar is looked at, at most: a timer set for midnight comes late on a computer that slept. */
 const LOOK_MS = 60 * 60_000;
 
 /** Dresses one mascot: at once, and again when a day begins that asks for something else. */
 export class Wardrobe {
-  private worn: Outfit | null | undefined;
+  private worn: string | undefined;
   private timer: ReturnType<typeof setTimeout> | null = null;
-  private readonly put: (outfit: Outfit | null) => void;
+  private readonly put: (outfit: Outfit | null, yarn: number | null) => void;
 
-  /** `put` is called only when it changes. */
-  constructor(put: (outfit: Outfit | null) => void) {
+  /** `put` is called only when it changes; `yarn`: a hat it knitted itself, of that. */
+  constructor(put: (outfit: Outfit | null, yarn: number | null) => void) {
     this.put = put;
   }
 
-  choose(pref: OutfitPref): void {
+  choose(pref: OutfitPref, knitted?: Knitted): void {
+    const now = new Date();
+    const [next, yarn] = wornToday(pref, knitted, now);
     if (this.timer !== null) clearTimeout(this.timer);
-    this.timer = pref === "season" ? setTimeout(() => this.choose(pref), Math.min(LOOK_MS, untilTomorrow(new Date()) + 1000)) : null;
-    const next = wornNow(pref);
-    if (next === this.worn) return;
-    this.worn = next;
-    this.put(next);
+    const passes = pref === "season" || yarn !== null;
+    this.timer = passes ? setTimeout(() => this.choose(pref, knitted), Math.min(LOOK_MS, untilTomorrow(now) + 1000)) : null;
+    if (`${next}${yarn}` === this.worn) return;
+    this.worn = `${next}${yarn}`;
+    this.put(next, yarn);
   }
 }

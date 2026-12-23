@@ -76,3 +76,29 @@ test("it keeps to its bounds, and keeps the rest quiet only while it runs", () =
   Focus.setMinutes(30);
   assert.deepEqual(told, [["minutes", 30]]);
 });
+
+test("the mascot knits a hat meanwhile, which is done with the run and not before", () => {
+  const hats = [];
+  Bridge.hatDone = async (yarn) => void hats.push(yarn);
+  Object.assign(State.settings, { mascotOutfit: "season", knitted: { hats: 2, month: 202612, yarn: 4, day: 0 } });
+  Focus.start(25);
+  const { from, until, yarn } = Focus.piece;
+  assert.deepEqual([until - from, yarn], [25 * 60_000, 5]);
+  Focus.toggle();
+  assert.equal(Focus.piece, null, "paused, it puts it down");
+  mock.timers.tick(10 * 60_000);
+  Focus.toggle();
+  assert.equal(Focus.piece.from, from + 10 * 60_000, "and takes it up where it was");
+  Focus.stop();
+  assert.deepEqual(hats, [], "ended early, there is no hat, and nobody says so");
+  Focus.start(5);
+  mock.timers.tick(5 * 60_000 + 40);
+  assert.deepEqual([hats, Focus.ended?.hat], [[5], true]);
+  Focus.start(5, "", "break");
+  assert.equal(Focus.piece, null, "a break is one for the mascot, too");
+  State.settings.mascotOutfit = "none";
+  Focus.start(5);
+  assert.equal(Focus.piece, null, "one that is to wear nothing needs no hat");
+  mock.timers.tick(5 * 60_000 + 40);
+  assert.deepEqual([hats, Focus.ended?.hat], [[5], false]);
+});

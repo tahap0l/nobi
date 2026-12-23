@@ -296,7 +296,7 @@ let quietAsked = "";
 
 function quietKey(): string {
   const s = settings();
-  return JSON.stringify([s.dnd, s.quietEnabled, s.quietFrom, s.quietTo, s.quietFullscreen]);
+  return JSON.stringify([s.dnd, s.quietEnabled, s.quietFrom, s.quietTo, s.quietFullscreen, s.quietCall]);
 }
 
 async function refreshQuiet() {
@@ -937,6 +937,7 @@ async function start() {
   app.hooksLost = boot?.hooksLost ?? false;
   app.agentsLost = boot?.agentsLost ?? [];
   app.fullscreenSupported = boot?.fullscreenSupported ?? true;
+  app.callSupported = boot?.callSupported ?? true;
   loadError = boot?.settingsLoadError ?? null;
   if (boot?.platform) setPlatform(boot.platform);
   // Rust says whether the island may approve a hold; a build that doesn't say

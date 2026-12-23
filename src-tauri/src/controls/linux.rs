@@ -137,6 +137,51 @@ pub fn audio() -> Audio {
     }
 }
 
+/// Where the kernel says of each microphone it drives whether somebody listens to it.
+const SOUND_CARDS: &str = "/proc/asound";
+/// The adapters for Bluetooth ("hci0") and what is connected to them ("hci0:12").
+const BLUETOOTH: &str = "/sys/class/bluetooth";
+
+fn entries(folder: &Path) -> impl Iterator<Item = PathBuf> {
+    std::fs::read_dir(folder).into_iter().flatten().flatten().map(|entry| entry.path())
+}
+
+/// The microphones that are listened to, by "card0/pcm0c/sub0/status": the c is for capture.
+fn recording(cards: &Path) -> Vec<String> {
+    let named = |path: &Path, is: fn(&str) -> bool| path.file_name().and_then(|name| name.to_str()).is_some_and(is);
+    let runs = |sub: PathBuf| std::fs::read_to_string(sub.join("status")).is_ok_and(|s| s.contains("state: RUNNING"));
+    entries(cards)
+        .filter(|card| named(card, |name| name.starts_with("card")))
+        .flat_map(|card| entries(&card))
+        .filter(|pcm| named(pcm, |name| name.starts_with("pcm") && name.ends_with('c')))
+        .filter(|pcm| entries(pcm).any(runs))
+        .map(|pcm| pcm.to_string_lossy().into_owned())
+        .collect()
+}
+
+/// The headsets without a cable that are listened to, in `pactl`'s short list: number, name, driver, format, state.
+fn headsets(sources: &str) -> Vec<String> {
+    let headset = |name: &&str| name.starts_with("bluez_") && !name.ends_with(".monitor");
+    let runs = |line: &&str| line.trim_end().ends_with("RUNNING");
+    let names = sources.lines().filter(runs).filter_map(|line| line.split('\t').nth(1));
+    names.filter(headset).map(String::from).collect()
+}
+
+/// The kernel knows nothing of headsets without a cable. They are asked for only while something is connected
+/// that way: it takes a program to be started, and the rest is reading a few files.
+pub fn listeners() -> Option<Vec<String>> {
+    let connected = entries(Path::new(BLUETOOTH)).any(|one| one.to_string_lossy().contains(':'));
+    let mut all = recording(Path::new(SOUND_CARDS));
+    if connected {
+        all.extend(headsets(&ask("pactl", &["list", "short", "sources"]).unwrap_or_default()));
+    }
+    Some(all)
+}
+
+pub fn tells_listeners() -> bool {
+    [SOUND_CARDS, BLUETOOTH].iter().any(|there| Path::new(there).is_dir())
+}
+
 pub fn set_sound(to: u8) -> bool {
     // One number for both sides would undo a balance the user has set.
     let now = ask("pactl", &["get-sink-volume", SINK]).unwrap_or_default();
@@ -492,6 +537,36 @@ Source #66
 \tMute: no
 \tMonitor of Sink: n/a
 ";
+
+    #[test]
+    fn a_microphone_is_listened_to_while_its_stream_runs() {
+        let cards = std::env::temp_dir().join(format!("nobi-cards-{}", std::process::id()));
+        let say = |pcm: &str, status: &str| {
+            let sub = cards.join(pcm).join("sub0");
+            std::fs::create_dir_all(&sub).unwrap();
+            std::fs::write(sub.join("status"), status).unwrap();
+        };
+        let runs = "state: RUNNING\nowner_pid   : 2101\ntrigger_time: 5021.408196112\n";
+        say("card0/pcm0p", runs);
+        say("card0/pcm0c", "closed\n");
+        say("card1/pcm0c", "state: SETUP\nowner_pid   : 2101\n");
+        assert_eq!(recording(&cards), Vec::<String>::new(), "music plays, and nobody listens");
+        say("card1/pcm0c", runs);
+        assert_eq!(recording(&cards), [cards.join("card1/pcm0c").to_string_lossy()]);
+        std::fs::remove_dir_all(&cards).unwrap();
+        assert_eq!(recording(&cards), Vec::<String>::new(), "a computer without sound");
+    }
+
+    #[test]
+    fn a_headset_without_a_cable_is_listened_to_while_its_source_runs() {
+        let list = "50\talsa_input.pci-0000_00_1f.3.analog-stereo\tPipeWire\ts32le 2ch 48000Hz\tRUNNING
+61\tbluez_output.AC_12_2F_00_11_22.1.monitor\tPipeWire\ts16le 2ch 48000Hz\tRUNNING
+64\tbluez_input.AC:12:2F:00:11:22\tPipeWire\tfloat32le 1ch 16000Hz\t";
+        let with = |state: &str| headsets(&format!("{list}{state}\n"));
+        assert_eq!(with("SUSPENDED"), Vec::<String>::new());
+        assert_eq!(with("RUNNING"), ["bluez_input.AC:12:2F:00:11:22"]);
+        assert_eq!(headsets(""), Vec::<String>::new());
+    }
 
     #[test]
     fn what_pactl_prints_is_read_with_every_letter_of_a_name() {

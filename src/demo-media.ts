@@ -1,9 +1,9 @@
 // Players for a plain browser (the preview, the website's demo): made up, and they do what they are told.
 // `&media=`: `art` a song, `1` one without a cover · `film` one with its speed · `two` a lecture in the browser and a song that
-// waits · `none` nothing · `denied` one macOS won't let Nobi see.
+// waits · `watch` a video in Nobi's own window, with the card off · `none` nothing · `denied` one macOS won't let Nobi see.
 
 import type { Bridge, IslandMedia } from "./core/bridge";
-import { placeNow, told } from "./core/player";
+import { CINEMA, placeNow, told } from "./core/player";
 
 const tile = (color: string, letter: string) => "data:image/svg+xml," + encodeURIComponent(
   `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><rect width='48' height='48' rx='13' fill='${color}'/><text x='24' y='33' font-family='sans-serif' font-size='25' font-weight='700' text-anchor='middle' fill='#fff'>${letter}</text></svg>`);
@@ -31,8 +31,14 @@ const lecture: IslandMedia = {
   playing: true, canSeek: true, positionMs: 1_287_000, durationMs: 3_062_000,
 };
 
+const video: IslandMedia = {
+  ...plain, source: CINEMA, player: "YouTube", title: "How owls fly without a sound", artist: "Night Birds", playing: true, video: true, canSeek: true,
+  positionMs: 64_000, durationMs: 431_000, rate: 1, canRate: true,
+};
+
 function playersFor(kind: string): IslandMedia[] {
   switch (kind) {
+    case "watch": return [video];
     case "none": return [];
     case "denied": return [{ ...plain, source: "Spotify", player: "Spotify", canToggle: false, denied: true }];
     case "film": return [{ ...lecture, source: "vlc", player: "VLC media player", icon: tile("#d9772b", "V"), artist: "", video: true, canPrevious: true, canNext: true, rate: 1.5, canRate: true }];
@@ -67,6 +73,12 @@ export function fakePlayers(bridge: typeof Bridge, kind: string): void {
     all = all.map((m) => (m.source === which ? told(m, action, value) : m));
     if (action === "next" || action === "previous") all = all.map((m) => (m.source === which && m.canNext ? { ...m, title: m.title === "Night Watch" ? "Paper Boats" : "Night Watch", positionMs: 0 } : m));
     return { ok: true, now: now() };
+  };
+  bridge.watchVideo = async () => {
+    settle();
+    all = [...all.filter((m) => m.source !== CINEMA).map((m) => ({ ...m, playing: false })), video];
+    shown = CINEMA;
+    return true;
   };
   bridge.islandMediaStop = async (minutes) => {
     stops = minutes == null ? undefined : { minutes, at: minutes ? Date.now() + minutes * 60_000 : undefined };

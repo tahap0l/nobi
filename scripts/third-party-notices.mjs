@@ -225,13 +225,25 @@ export function npmEntries(root) {
   return entries;
 }
 
+const HOLIDAYS = `Copyright (c) Vacanza Team and individual contributors (see CONTRIBUTORS file)
+Copyright (c) dr-prodigy <dr.prodigy.github@gmail.com>, 2017-2023
+Copyright (c) ryanss <ryanssdev@icloud.com>, 2014-2017
+
+All rights reserved.
+
+${MIT}`;
+
 /**
- * What was taken over as data and is no package: Unicode's table of what Windows calls the time zones
- * (src-tauri/src/agenda/calendars/zones.rs). Its licence is the one the crates made of the same data ship.
+ * What was taken over as data and is no package of the app: Unicode's table of what Windows calls the time zones
+ * (src-tauri/src/agenda/calendars/zones.rs), whose licence is the one the crates made of the same data ship, and
+ * the public holidays (holidays.txt beside it, scripts/holiday-table.py).
  */
 export function dataEntries(crates) {
   const texts = crates.find((entry) => entry.license === "Unicode-3.0" && entry.texts.length)?.texts ?? [];
-  return [{ name: "Unicode CLDR windowsZones", version: "(a table)", license: "Unicode-3.0", source: "https://cldr.unicode.org", texts }];
+  return [
+    { name: "Unicode CLDR windowsZones", version: "(a table)", license: "Unicode-3.0", source: "https://cldr.unicode.org", texts },
+    { name: "holidays", version: "0.111 (a table)", license: "MIT", source: "https://github.com/vacanza/holidays", texts: [HOLIDAYS] },
+  ];
 }
 
 export const INTRO = `Third-party software in Nobi

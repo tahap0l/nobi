@@ -6,12 +6,16 @@
 // goes out. The line is src/talk/live-line.ts's, the words on it src/core/live.ts's, the call Rust's (live.rs).
 
 import { Bridge } from "../core/bridge";
-import { Ending, GOODBYE, endOf, hear, isFault, lastWish, outcome, prompt, put, type Line as Said, type LiveNews, type Way } from "../core/live";
+import { voiceOf } from "../core/character";
+import { Ending, GOODBYE, Loudness, endOf, hear, isFault, lastWish, outcome, prompt, put, turnsOf, type Line as Said, type LiveNews, type Way } from "../core/live";
+import type { Turn } from "../core/mind";
+import { State } from "../core/state";
 import { spanName } from "../core/when-said";
 import { getLang } from "../i18n/core";
 import { k } from "../i18n/talk";
 import { h, icon } from "../ui/dom";
 import { ICONS } from "./icons";
+import type { Doer, Place } from "./live-does";
 import { connect, type Line } from "./live-line";
 import { WaveView } from "./live-wave";
 
@@ -23,8 +27,12 @@ export interface Host {
   draw(what: () => void): void;
   /** A talk begins, or it is over. */
   talks(on: boolean): void;
-  /** Does what was asked for out loud. What came of it, in words for the voice. */
-  does(asked: string): Promise<string>;
+  /** What was asked and answered in the bubble before. */
+  before(): Turn[];
+  /** What was asked and answered in this talk, once it is over. */
+  over(turns: Turn[]): void;
+  /** Whoever does what is asked for in a talk (live-does.ts). */
+  doer(place: Place): Pick<Doer, "does" | "kept" | "stop">;
 }
 
 export interface Talking {
@@ -72,7 +80,7 @@ export function talking(host: Host, open: typeof connect = connect): Talking {
   const mute = h("button", { type: "button", class: "tool" });
   const state = h("span", { role: "status" });
   const clock = h("time", {});
-  const wave = new WaveView(() => talk?.levels() ?? { user: 0, mascot: 0 });
+  const wave = new WaveView(() => talk?.loud() ?? { user: 0, mascot: 0 });
   const bar = h("div", { class: "live-bar", hidden: true }, mute, h("div", { class: "live-state" }, state, clock), wave.el);
 
   let talk: Talk | null = null;
@@ -117,8 +125,21 @@ export function talking(host: Host, open: typeof connect = connect): Talking {
     private fault = "";
     private beat: number | undefined;
     private tick: number | undefined;
+    private readonly loudness = new Loudness();
+    private readonly doer = host.doer({
+      show: (el, picture) => host.draw(() => this.place().append(picture ? h("div", { class: "live-did" }, h("span", { class: "art" }, icon(picture, 16)), el) : el)),
+      mute: () => void (this.state === "on" && this.mute()),
+    });
 
-    levels = () => this.line?.levels() ?? { user: 0, mascot: 0 };
+    private levels = () => this.line?.levels() ?? { user: 0, mascot: 0 };
+
+    /** How loud it is, for the next stroke of the wave. The mascot moves its mouth with the same. */
+    loud() {
+      const levels = this.levels();
+      const news = this.loudness.news(levels);
+      if (news) void Bridge.liveLoud(this.id, ...news);
+      return levels;
+    }
 
     // ── From the press to the first word ─────────────────────────────────────
 
@@ -127,14 +148,15 @@ export function talking(host: Host, open: typeof connect = connect): Talking {
         const opened = await Bridge.liveOpen();
         [this.id, this.way] = [opened.id, opened.way];
         if (this.over) return void Bridge.liveEnd(this.id, "user");
-        this.beat = window.setInterval(() => void Bridge.liveStands(this.id, this.state), BEAT_MS);
+        this.beat = window.setInterval(() => this.tells(), BEAT_MS);
         this.stands();
         const line = await open({ up: () => this.up(), message: (data) => this.heard(data), lost: (why) => this.end(this.fault && why === "cut" ? `fault:${this.fault}` : why) });
         if (this.over) return line.close(GOODBYE);
         this.line = line;
         const offer = await line.offer();
         if (this.over) return;
-        const answer = await Bridge.liveCall(this.id, offer, prompt("Nobi", getLang(), new Date()));
+        const theme = State.settings.mascotTheme;
+        const answer = await Bridge.liveCall(this.id, offer, prompt(theme, getLang(), new Date(), host.before()), voiceOf(theme, getLang()));
         if (!this.over) await line.answer(answer);
       } catch (err) {
         this.end(wordOf(err));
@@ -156,8 +178,12 @@ export function talking(host: Host, open: typeof connect = connect): Talking {
       this.looks();
     }
 
+    private tells(): void {
+      void Bridge.liveStands(this.id, this.state, this.works > 0);
+    }
+
     private stands(): void {
-      void Bridge.liveStands(this.id, this.state);
+      this.tells();
       draw();
     }
 
@@ -216,19 +242,21 @@ export function talking(host: Host, open: typeof connect = connect): Talking {
       this.taken.delete(line);
     }
 
-    /** The voice wants something done: that is the bubble's to do, and the voice tells what came of it. */
+    /** The voice wants something done: that is done here, and the voice tells what came of it. */
     private async wish(id: string, text: string): Promise<void> {
       this.works++;
-      draw();
+      this.stands();
       const since = now();
       if (!text) while (now() - since < SETTLES_MS && now() - Math.max(this.heardUser, since) < SETTLED_MS) await sleep(100);
-      const asked = text || lastWish(this.lines, this.taken, since - this.began - RECENT_MS);
-      const told = asked ? await host.does(asked).catch(() => "That didn't work.") : "It wasn't clear what to do: ask the user to say it again.";
+      const said = lastWish(this.lines, this.taken, since - this.began - RECENT_MS);
+      const told = text || said
+        ? await this.doer.does({ text, said, before: turnsOf(this.lines) }).catch(() => "That didn't work.")
+        : "It wasn't clear what to do: ask the user to say it again.";
       this.works--;
       if (this.over || !this.way) return;
       for (const message of outcome(this.way, id, told)) this.line?.send(message);
       this.ending.stirs(now());
-      draw();
+      this.stands();
     }
 
     // ── The microphone, and the end ──────────────────────────────────────────
@@ -257,10 +285,12 @@ export function talking(host: Host, open: typeof connect = connect): Talking {
       window.clearInterval(this.beat);
       window.clearInterval(this.tick);
       this.line?.close(GOODBYE);
+      this.doer.stop();
       if (this.id && !told) void Bridge.liveEnd(this.id, why);
       talk = null;
       draw();
       host.draw(() => this.sayWhy(why));
+      host.over(this.doer.kept(turnsOf(this.lines)));
       host.talks(false);
     }
 

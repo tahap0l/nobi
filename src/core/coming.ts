@@ -41,6 +41,36 @@ export function comingAhead(now = new Date(), days = 14): Coming | undefined {
   return first<Coming>(Agenda.ahead(now, days), event && short(event));
 }
 
+/** So many days ahead events are told, and notes: a birthday may be among them. */
+const EVENTS_AHEAD = 14;
+const NOTES_AHEAD = 60;
+
+/** A day that has something, and what. */
+export interface DayWith {
+  day: string;
+  entries: Entry[];
+}
+
+/**
+ * What comes after `day`, day by day. `there`: what stands on its own page already. What comes again is told
+ * once, and what lasts for days on the first of them.
+ */
+export function following(day: string, there: readonly Entry[], now = new Date(), most = 40): DayWith[] {
+  const told = new Set(there.map((entry) => entry.id));
+  const days: DayWith[] = [];
+  let count = 0;
+  for (let i = 1; i <= NOTES_AHEAD && count < most; i += 1) {
+    const on = addDays(day, i);
+    const notes = [...Agenda.on(on), ...Agenda.comingOn(on)].filter((note) => !note.done);
+    const entries = [...(i <= EVENTS_AHEAD ? Events.on(on) : []), ...notes].filter((entry) => !told.has(entry.id));
+    if (!entries.length) continue;
+    for (const entry of entries) told.add(entry.id);
+    count += entries.length;
+    days.push({ day: on, entries: inOrder(entries, on, momentOf(now)) });
+  }
+  return days;
+}
+
 function placeOfEvent(event: CalendarEvent, day: string, now: string): [place: number, by: number] {
   const begins = event.start.startsWith(day) ? minutesOf(event.start) : minutesOf(`${day} 00:00`);
   if (waits(event, now)) return [PLACES.begins, begins];

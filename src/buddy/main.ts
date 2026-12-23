@@ -26,6 +26,7 @@ import { Bridge, IS_TAURI, onEvent } from "../core/bridge";
 import { livelyOf, RESTS } from "../core/lively";
 import type { MascotTheme } from "../core/mascot-theme";
 import { Wardrobe } from "../core/outfit";
+import { ofWord, type Pastime } from "../core/pastime";
 import { tellScale, watchScale } from "../core/page-scale";
 import type { Settings } from "../core/settings-model";
 import { Sound, type SoundName } from "../core/sound";
@@ -508,7 +509,7 @@ function wander(now: number) {
   if (edge || scene || thrown) return;
   const near = mouse !== null && Math.hypot(mouse[0], mouse[1]) < MOUSE_NEAR;
   // The island may be asleep while somebody has just woken this one.
-  if (roam === "still" || moodNow() !== "idle" || carried || down || hovered || near || typing || owl.playing || prefersReducedMotion()) return;
+  if (roam === "still" || moodNow() !== "idle" || knits() || carried || down || hovered || near || typing || owl.playing || prefersReducedMotion()) return;
   void Bridge.buddyStroll().then((way) => {
     if (!way) return;
     if (carried || down || thrown || moodNow() !== "idle") {
@@ -523,7 +524,9 @@ function wander(now: number) {
 
 /** Its eyes follow the mouse over the whole screen, while the mouse has something to do. */
 function follow(now: number) {
-  if (!IS_TAURI || hovered || scene || thrown || aghast || prefersReducedMotion() || now - lookedAt < LOOK_EVERY_MS) return;
+  // Talked with, it looks at the user.
+  if (owl.voice !== null && !hovered && !aghast) owl.lookX = owl.lookY = 0;
+  if (!IS_TAURI || hovered || scene || thrown || aghast || owl.voice !== null || prefersReducedMotion() || now - lookedAt < LOOK_EVERY_MS) return;
   lookedAt = now;
   void Bridge.buddyCursor().then((at) => {
     typing = !!at?.[2];
@@ -551,7 +554,7 @@ function stir(loud = false) {
 /** What is going on; while nothing is, its own thoughts. */
 function moodNow(): OwlMood {
   const mood = islandMood === "sleeping" ? "idle" : islandMood;
-  return talks === "thinks" && mood === "idle" ? "thinking" : mood;
+  return talks === "thinks" && (mood === "idle" || mood === "listening") ? "thinking" : mood;
 }
 
 /** Until then it nods to a new song (performance.now()). */
@@ -609,8 +612,24 @@ function due(): number {
   return carried || moving() ? 0 : owl.pause(body);
 }
 
-/** Waiting requests and work keep it awake; plain idling does not. */
+/** What it does with its own hands while it is calm, as the island tells it. */
+let pastime: Pastime | null = null;
+const knits = () => pastime !== null && pastime !== "umbrella";
+
+/** While its bubble is open it keeps no umbrella over it: that is where the bubble hangs. */
+function occupy() {
+  owl.setPastime(pastime === "umbrella" && talks ? null : pastime);
+}
+
+function atHand(word: string | null) {
+  pastime = ofWord(word);
+  occupy();
+  stir();
+}
+
+/** Waiting requests, work and a hat on the needles keep it awake; plain idling does not. */
 function mayDoze(): boolean {
+  if (knits()) return false;
   return islandMood === "idle" || islandMood === "finished" || islandMood === "sleeping";
 }
 
@@ -941,8 +960,8 @@ function landed(hard: number) {
 
 /** The theme last applied, to tell a new look from any other save. */
 let theme: string | null = null;
-const wardrobe = new Wardrobe((outfit) => {
-  owl.setOutfit(outfit);
+const wardrobe = new Wardrobe((outfit, yarn) => {
+  owl.setOutfit(outfit, yarn);
   wake();
 });
 
@@ -955,7 +974,7 @@ function applySettings(s: Settings) {
   const newLook = s.mascotTheme !== theme;
   theme = s.mascotTheme;
   if (newLook) owl.setSkin(s.mascotTheme as MascotTheme);
-  wardrobe.choose(s.mascotOutfit);
+  wardrobe.choose(s.mascotOutfit, s.knitted);
   click = s.buddyClick;
   // Poked, it answers in the voice it has on the island. All other news is the island's to tell.
   Sound.setEnabled(s.soundEnabled);
@@ -1036,9 +1055,10 @@ async function main() {
   }
   await onEvent<Settings>("settings-changed", applySettings);
   await onEvent<OwlMood>("buddy-mood", islandSays);
-  // A voice command is being said, and this loudly.
-  await onEvent<number>("buddy-loud", (level) => {
-    owl.loud = level;
+  // A voice command is being said, and this loudly. Or it is talked with: so loud are the user and its own voice, until that is over (null).
+  await onEvent<number | [number, number] | null>("buddy-loud", (level) => {
+    if (typeof level === "number") owl.loud = level;
+    else [owl.loud, owl.voice] = level ?? [0, null];
     wake();
   });
   await onEvent<boolean>("buddy-cut", (on) => {
@@ -1059,6 +1079,7 @@ async function main() {
   await onEvent<typeof talks>("buddy-talks", (now) => {
     if (talks === "thinks" && now === "open") owl.triggerEmote("happy");
     talks = now;
+    occupy();
     stir(true);
   });
   // A file is held over Nobi: whatever it was doing, that is more interesting. Then it is gone, or eaten (given.rs).
@@ -1089,6 +1110,7 @@ async function main() {
     owl.setActivity(activity);
     stir();
   });
+  await onEvent<string | null>("buddy-pastime", atHand);
   await onEvent<string | null>("buddy-accent", (accent) => {
     owl.accent = accent;
     stir();
@@ -1121,8 +1143,11 @@ async function main() {
       },
       grow: (percent: number) => standsSo({ percent, x: footX.target, y: footY.target, width: 0, height: 0, was: [footX.target, footY.target], hush: false }),
       mood: islandSays,
+      pastime: atHand,
       gape: (on: boolean) => { owl.gape = on; stir(true); },
       dance,
+      /** `nobiBuddy.talk(0, 0.8)`: how loud the user is and how loud it is itself; without, the talk is over. */
+      talk: (user = 0, own: number | null = null) => { [owl.loud, owl.voice] = [user, own]; wake(); },
       emote: (e: OwlEmote) => {
         stir();
         owl.triggerEmote(e);

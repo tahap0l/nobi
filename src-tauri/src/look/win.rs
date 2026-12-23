@@ -12,7 +12,7 @@ use windows::Win32::Graphics::Gdi::{
     BITMAPINFO, BITMAPINFOHEADER, BI_RGB, CAPTUREBLT, DIB_RGB_COLORS, HDC, SRCCOPY,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    SetWindowDisplayAffinity, WDA_EXCLUDEFROMCAPTURE, WDA_NONE, WINDOW_DISPLAY_AFFINITY,
+    GetWindowDisplayAffinity, SetWindowDisplayAffinity, WDA_EXCLUDEFROMCAPTURE, WDA_NONE, WINDOW_DISPLAY_AFFINITY,
 };
 
 use super::{Image, Pixels, Trouble};
@@ -31,9 +31,10 @@ pub fn take(ours: &[WebviewWindow], of: &Area) -> Result<Image, Trouble> {
 struct Unseen(Vec<HWND>);
 
 impl Unseen {
+    /// One that is kept out anyway ("Not in shared screens", `island::keep_from_view`) stays as it is, afterwards, too.
     fn new(ours: &[WebviewWindow]) -> Unseen {
         let windows = ours.iter().filter_map(|win| win.hwnd().ok()).map(|hwnd| HWND(hwnd.0));
-        Unseen(windows.filter(|&hwnd| affinity(hwnd, WDA_EXCLUDEFROMCAPTURE)).collect())
+        Unseen(windows.filter(|&hwnd| !is_unseen(hwnd) && affinity(hwnd, WDA_EXCLUDEFROMCAPTURE)).collect())
     }
 }
 
@@ -43,6 +44,12 @@ impl Drop for Unseen {
             affinity(hwnd, WDA_NONE);
         }
     }
+}
+
+fn is_unseen(hwnd: HWND) -> bool {
+    let mut now = WDA_NONE.0;
+    // SAFETY: a window of this process, and `now` is written to only during the call.
+    unsafe { GetWindowDisplayAffinity(hwnd, &mut now) }.is_ok() && now != WDA_NONE.0
 }
 
 fn affinity(hwnd: HWND, to: WINDOW_DISPLAY_AFFINITY) -> bool {

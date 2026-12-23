@@ -18,7 +18,9 @@ mod beside;
 mod brake;
 mod buddy;
 mod busy;
+mod call;
 mod chatgpt;
+mod cinema;
 mod codex;
 #[cfg(test)]
 mod contract;
@@ -38,6 +40,7 @@ mod island;
 mod jsonc;
 mod jump;
 mod keeper;
+mod knitted;
 mod later;
 mod launch;
 mod ledge;
@@ -196,6 +199,8 @@ pub struct BootInfo {
     platform: &'static str,
     /// Whether "quiet in full screen" can work on this OS.
     fullscreen_supported: bool,
+    /// Whether this computer can tell that somebody is in a call.
+    call_supported: bool,
     /// settings.json was there but could not be used at start: what happened and
     /// what to do. Defaults (or every value that could be read) are in use, and
     /// nothing is saved over the file until Nobi restarts. Null otherwise.
@@ -312,6 +317,7 @@ fn boot(
         hook_path: settings::hook_exe_path().to_string_lossy().to_string(),
         platform: sys::PLATFORM,
         fullscreen_supported: sys::FULLSCREEN_SUPPORTED,
+        call_supported: call::can_tell(),
         settings_load_error: settings::load_problem(),
         hold_approvals: inputguard::vouches_for_holds(),
         // The island tells the user; the settings window asks for the same facts later.
@@ -354,6 +360,9 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
         next.buddy_edge = cur.buddy_edge.clone();
         // Nor may it call it back; switching it on does.
         next.buddy_away = if next.buddy && !cur.buddy { 0 } else { cur.buddy_away };
+        // The hat it knitted it wears until the user chooses clothes, or the same ones once more.
+        let still_on = next.knitted.day != 0 && next.mascot_outfit == cur.mascot_outfit;
+        next.knitted = if still_on { cur.knitted } else { cur.knitted.taken_off() };
         // A yes to asking somebody is given by a press of its own, and so is the way to the user's server.
         next.mind_told = cur.mind_told.clone();
         next.mind_address = cur.mind_address.clone();
@@ -402,6 +411,13 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
     }
     if prev.awake_agents != next.awake_agents {
         awake::look_again();
+    }
+    if prev.not_shared != next.not_shared {
+        for label in [island::WINDOW_LABEL, buddy::LABEL, talk::LABEL] {
+            if let Some(win) = app.get_webview_window(label) {
+                island::keep_from_view(&win, &next);
+            }
+        }
     }
     tell_settings(app);
     if prev.quiet_fullscreen != next.quiet_fullscreen {
@@ -653,7 +669,7 @@ fn with_focus_minutes(mut s: Settings, minutes: u32) -> Settings {
     s
 }
 
-/// Why the island should stay quiet right now: "dnd", "hours", "fullscreen" or null.
+/// Why the island should stay quiet right now: "dnd", "hours", "fullscreen", "call" or null.
 #[tauri::command(async)]
 fn quiet_state(app: AppHandle) -> Option<&'static str> {
     quiet::reason(&current(&app))
@@ -2127,6 +2143,7 @@ pub fn run() {
             widgets::media::island_media,
             widgets::media::island_media_control,
             widgets::media::lull::island_media_stop,
+            cinema::cinema_open,
             agent_hooks_preview,
             agent_hooks_apply,
             prompts::rewrite_prompt,
@@ -2203,6 +2220,7 @@ pub fn run() {
             agenda::agenda_undo,
             // The calendars the user keeps elsewhere.
             agenda::calendars::calendars,
+            agenda::calendars::calendars_offered,
             agenda::calendars::calendar_add,
             agenda::calendars::calendar_change,
             agenda::calendars::calendar_remove,
@@ -2216,6 +2234,7 @@ pub fn run() {
             beside::window_parts,
             beside::window_beside,
             buddy::buddy_tell,
+            knitted::hat_done,
             undo::undo_list,
             undo::undo_restore,
             undo::undo_forget,
@@ -2244,6 +2263,7 @@ pub fn run() {
             live::live_open,
             live::live_call,
             live::live_stands,
+            live::live_loud,
             live::live_end,
             open::open_app,
             open::app_there,
@@ -2307,6 +2327,7 @@ pub fn run() {
             if let Some(win) = island::window(&handle) {
                 revive::guard(&win);
                 given::watch(&win);
+                island::keep_from_view(&win, &loaded);
                 island::make_non_activating(&win, island::Floating::Island);
                 apply_geometry(&handle, &loaded, false);
                 island::show(&win);
@@ -2337,8 +2358,11 @@ pub fn run() {
             timers::spawn(handle.clone());
             desk::watch(&handle);
             awake::spawn(handle.clone());
+            call::begin(handle.clone());
             update::start(&handle);
             undo::start(&handle);
+            #[cfg(feature = "cinema-test")]
+            cinema::trial::begin(&handle);
             let reconcile = handle.clone();
             std::thread::spawn(move || {
                 // The old login entry goes; the copied switch makes Nobi's own.
@@ -2532,6 +2556,7 @@ mod tests {
             | "set_island_card"
             | "island_paused"
             | "buddy_tell"
+            | "hat_done"
             | "log_line"
             | "set_collapsed"
             | "set_island_rect"
@@ -2567,6 +2592,7 @@ mod tests {
             "open_settings_window"
             | "island_media"
             | "island_media_control"
+            | "cinema_open"
             | "island_weather"
             | "weather_source"
             | "weather_keep"
@@ -2601,7 +2627,7 @@ mod tests {
                 SETTINGS
             }
             // Only the bubble can begin a talk; the island, which says that one is on, can end it.
-            "live_open" | "live_call" | "live_stands" => TALK,
+            "live_open" | "live_call" | "live_stands" | "live_loud" => TALK,
             "live_end" => ISLAND_AND_TALK,
             "open_location" => SETTINGS_AND_TALK,
             "talk_toggle" | "talk_soon" => BUDDY,
@@ -2655,6 +2681,7 @@ mod tests {
             | "phone_disconnect"
             | "phone_test"
             | "calendars"
+            | "calendars_offered"
             | "calendar_add"
             | "calendar_change"
             | "calendar_remove"
@@ -2737,6 +2764,7 @@ mod tests {
             hook_path: String::new(),
             platform: sys::PLATFORM,
             fullscreen_supported: sys::FULLSCREEN_SUPPORTED,
+            call_supported: true,
             settings_load_error: None,
             hold_approvals: inputguard::vouches_for_holds(),
             accident: None,
@@ -2779,6 +2807,14 @@ mod tests {
         }
         // A window that is not one of ours gets nothing.
         assert!(!can("intruder", "boot"));
+        // Nor does the one to watch in: a stranger's script runs there, whatever address its page has.
+        let there = tauri::ipc::Origin::Remote { url: "https://io.github.tahap0l.nobi/".parse().unwrap() };
+        let own = registered_commands();
+        for command in own.iter().map(String::as_str).chain(["plugin:event|listen", "plugin:window|start_dragging"]) {
+            for from in [&tauri::ipc::Origin::Local, &there] {
+                assert!(acl.resolve_access(command, cinema::LABEL, cinema::LABEL, from).is_none(), "{command}");
+            }
+        }
 
         // Tauri's own commands: events for all of them, sending events only from
         // the island (the mascot's mood; the mascot says it is ready through
@@ -2811,7 +2847,7 @@ mod tests {
             }
         }
         // No page sends events: the island's word to the mascot goes through
-        // `buddy_tell`, which passes on its four events and nothing else.
+        // `buddy_tell`, which passes on its five events and nothing else.
         for w in WINDOWS {
             assert!(!can(w, "plugin:event|emit"), "{w} must not emit events");
         }

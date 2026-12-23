@@ -399,6 +399,13 @@ test("asked to dance, everybody does, each in their own time, on the beat and on
   assert.ok(lengths.size > THEMES.length / 2, "few of them have the same music");
   const engine = new OwlEngine(3);
   engine.reducedMotion = false;
+  engine.setPastime({ from: Date.now() - 60_000, until: Date.now() + 600_000, yarn: 2 });
+  run(engine, 2);
+  engine.play();
+  assert.ok(!engine.playing, "over its knitting it does nothing of its own accord");
+  run(engine, engine.perform("dance") - 0.5);
+  assert.ok(engine.playing, "but it is put aside for a dance");
+  run(engine, 1);
   engine.setMood("approval");
   run(engine, 1);
   assert.equal(engine.perform("dance"), 0, "a request comes before a dance");

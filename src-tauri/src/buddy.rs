@@ -228,6 +228,7 @@ pub fn build(app: &AppHandle, url: WebviewUrl, browser_args: &str, size: u32) ->
 pub fn settle(app: &AppHandle, win: &WebviewWindow, s: &Settings) {
     crate::revive::guard(win);
     crate::given::watch(win);
+    crate::island::keep_from_view(win, s);
     crate::island::make_non_activating(win, Floating::Mascot);
     if let Some(at) = home(app, s) {
         stand::put(app, at, s.buddy_size, &s.buddy_edge);
@@ -271,14 +272,14 @@ pub fn buddy_tell(app: AppHandle, event: String, payload: serde_json::Value) {
     let _ = tauri::Emitter::emit_to(&app, LABEL, &event, payload);
 }
 
-/// One of the mascot's four events, with a payload it can take.
+/// One of the mascot's five events, with a payload it can take.
 fn tellable(event: &str, payload: &serde_json::Value) -> bool {
     use serde_json::Value;
     match (event, payload) {
-        ("buddy-mood" | "buddy-emote" | "buddy-accent" | "buddy-activity", Value::String(word)) => {
+        ("buddy-mood" | "buddy-emote" | "buddy-accent" | "buddy-activity" | "buddy-pastime", Value::String(word)) => {
             word.len() <= 64 && !word.chars().any(char::is_control)
         }
-        ("buddy-accent" | "buddy-activity", Value::Null) => true,
+        ("buddy-accent" | "buddy-activity" | "buddy-pastime", Value::Null) => true,
         _ => false,
     }
 }
@@ -445,6 +446,7 @@ mod tests {
         assert!(tellable("buddy-accent", &json!(null)));
         assert!(tellable("buddy-activity", &json!("read")));
         assert!(tellable("buddy-activity", &json!(null)), "nothing in its hands");
+        assert!(tellable("buddy-pastime", &json!("knit 1766500000000 1766501500000 3")));
         assert!(!tellable("buddy-mood", &json!(null)), "a mood is never none");
         assert!(!tellable("settings-changed", &json!("x")), "no other event");
         assert!(!tellable("hook", &json!({ "tool_name": "Bash" })));

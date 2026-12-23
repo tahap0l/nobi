@@ -6,6 +6,7 @@
 import { Bridge, IslandBridge } from "../core/bridge";
 import { staysFor, WAVE, worthSaying, type Choice, type Hearing, type ListenNews, type Offer, type Said } from "../core/listen";
 import { Focus } from "../core/focus";
+import { Murmur } from "../core/murmur";
 import { Sound } from "../core/sound";
 import { Speech } from "../core/speech";
 import { byNeed } from "../core/attention";
@@ -150,6 +151,7 @@ export class Listening {
     this.stillTimer = on ? window.setTimeout(() => this.still(false), 15_000) : null;
     Sound.hold(on);
     Speech.hold(on);
+    Murmur.hush("listen", on);
   }
 
   private open(held: boolean, phase: "opening" | "listening" = "opening") {

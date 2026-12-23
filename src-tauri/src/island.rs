@@ -535,6 +535,12 @@ fn is_a_dock() -> bool {
     false
 }
 
+/// Others don't see it where the screen is shared, nor does a picture of the screen have it, the user's own
+/// neither: the systems know no difference. Linux has no such thing.
+pub fn keep_from_view(win: &WebviewWindow, s: &crate::settings::Settings) {
+    let _ = win.set_content_protected(s.not_shared);
+}
+
 /// Linux: never focused, on every workspace, kept out of the taskbar and pager.
 #[cfg(target_os = "linux")]
 pub fn make_non_activating(win: &WebviewWindow, kind: Floating) {

@@ -12,7 +12,8 @@ import { ruleOf } from "../core/repeat";
 import { Timers, countdown, type Timer } from "../core/timers";
 import type { Repeat } from "../core/when";
 import { capital, dayName, momentName, spanName } from "../core/when-said";
-import { forPlayer, type Wish } from "../core/wish";
+import { videoIn } from "../core/video";
+import { forPlayer, type Own, type PlainWish, type Wish } from "../core/wish";
 import { t } from "../i18n/island";
 import { k } from "../i18n/talk";
 import { colorOf } from "../ui/cards/day-event";
@@ -20,7 +21,7 @@ import { h } from "../ui/dom";
 import { control, offerControl } from "./controls";
 import { ICONS } from "./icons";
 import { tradeText, tradeView } from "./money";
-import { deed, songView } from "./song";
+import { deed, songView, watchView } from "./song";
 import { weatherView } from "./weather";
 
 /** A row above the line. Enter takes the one that is marked. */
@@ -50,7 +51,8 @@ export function offerOf(wish: Wish): { icon: string; text: string } {
     case "deed": return forPlayer(wish.deed) ? { icon: ICONS.music, text: t(`w.media.${wish.deed}`) } : offerControl({ do: "deed", deed: wish.deed, ms: wish.ms });
     case "own": return { icon: ICONS.go, text: wish.said };
     case "look": return { icon: ICONS.look, text: k("k.do.look") };
-    case "site": return { icon: ICONS.site, text: k("k.do.site", { url: wish.url.replace(/^https?:\/\//, "") }) };
+    case "watch": return { icon: ICONS.watch, text: k("k.do.watch") };
+    case "site": return { icon: ICONS.site, text: videoIn(wish.url) ? k("k.do.browser") : k("k.do.site", { url: wish.url.replace(/^https?:\/\//, "") }) };
     case "open": return { icon: ICONS.go, text: k("k.do.open", { name: wish.name }) };
     case "ask": return { icon: ICONS.ask, text: k("k.do.ask") };
     case "search": return { icon: ICONS.search, text: k("k.do.search") };
@@ -188,7 +190,7 @@ async function openApp(name: string): Promise<HTMLElement> {
 // ── All of them ──────────────────────────────────────────────────────────────
 
 /** Does it, and gives what the bubble shows. "ask", "look" and "own" are the page's own (main.ts). */
-export async function fulfil(wish: Exclude<Wish, { do: "ask" | "look" | "own" }>): Promise<HTMLElement> {
+export async function fulfil(wish: Exclude<PlainWish, { do: "own" }>): Promise<HTMLElement> {
   switch (wish.do) {
     case "sum": return wish.worked.trade ? tradeView(wish.worked.trade) : h("div", { class: "turn-body" }, say(wish.worked.text, "answer big"), acts(copyButton(wish.worked.plain)));
     case "timer": return setTimer(wish.text, wish.ms);
@@ -198,12 +200,40 @@ export async function fulfil(wish: Exclude<Wish, { do: "ask" | "look" | "own" }>
     case "song": return songView();
     case "level": return control(wish);
     case "deed": return forPlayer(wish.deed) ? deed(wish.deed) : control({ do: "deed", deed: wish.deed, ms: wish.ms });
+    case "watch": return watchView(wish.video);
     case "site": return openSite(wish.url);
     case "open": return openApp(wish.name);
     case "search": {
       await Bridge.openSearch(wish.text);
       return say(k("k.site.opened", { url: `“${wish.text}”` }), "answer dim");
     }
+  }
+}
+
+/**
+ * What the mascot is told to do itself. `says`: what there is to say about it. `leaves`: it goes somewhere, or
+ * something else opens. That is done once the bubble is out of the way.
+ */
+export function ownDeed(what: Own): { says?: HTMLElement; leaves?: () => void } {
+  switch (what) {
+    case "come":
+      void Bridge.buddyDo("come");
+      return { says: say(t("vo.here"), "answer dim") };
+    case "dance":
+    case "trick":
+      void Bridge.buddyDo(what);
+      return {};
+    case "quiet":
+      // For an hour, as the voice does it: nobody wonders tomorrow why it is so still.
+      void Bridge.setDnd(true, "60");
+      return { says: say(t("vo.quietHour"), "answer dim") };
+    case "sound":
+      void Bridge.setDnd(false);
+      return { says: say(t("fl.dndOff"), "answer dim") };
+    case "hide": return { leaves: () => void Bridge.buddyDo("hide") };
+    case "settings": return { leaves: () => void Bridge.openSettingsWindow() };
+    case "open": case "waiting": return { leaves: () => void Bridge.buddyOpenIsland() };
+    case "close": return { leaves: () => {} };
   }
 }
 
@@ -215,20 +245,24 @@ export function actButton(act: Act): HTMLElement {
     : act.do === "timer" ? (act.text ? k("k.do.timerFor", { time: spanName(act.ms), text: act.text }) : k("k.do.timer", { time: spanName(act.ms) }))
     : act.do === "open" ? k("k.do.open", { name: act.name })
     : k("k.do.site", { url: new URL(act.url).host });
+  const done = (said: HTMLElement) => {
+    box.replaceChildren(said);
+    box.classList.add("done");
+  };
   const press = button(label, async () => {
     if (act.do === "copy") {
       press.textContent = (await copy(act.text)) ? k("k.copied") : k("k.failed");
       return;
     }
     press.disabled = true;
-    const said = act.do === "note" ? await keepNote(act.text, act.date, act.time)
+    done(act.do === "note" ? await keepNote(act.text, act.date, act.time)
       : act.do === "timer" ? await setTimer(act.text, act.ms)
       : act.do === "open" ? await openApp(act.name)
-      : await openSite(act.url);
-    box.replaceChildren(said);
-    box.classList.add("done");
+      : await openSite(act.url));
   });
   if (act.do === "site") press.title = act.url;
+  const video = act.do === "site" ? videoIn(act.url) : null;
+  if (video) box.append(button(k("k.do.watch"), async () => done(await watchView(video))));
   box.append(press);
   return box;
 }

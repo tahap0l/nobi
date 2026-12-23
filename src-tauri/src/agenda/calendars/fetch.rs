@@ -45,7 +45,7 @@ const PATIENCE: Duration = Duration::from_secs(10);
 /// For all of it: a large calendar on a slow line takes its time.
 const IN_ALL: Duration = Duration::from_secs(60);
 /// Twenty years of meetings are some 7 MB.
-const LARGEST: usize = 10 << 20;
+pub const LARGEST: usize = 10 << 20;
 const MOST_TURNS: usize = 5;
 /// Windows keeps no longer a secret.
 const LONGEST: usize = 1_200;

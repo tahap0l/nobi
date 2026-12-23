@@ -353,6 +353,7 @@ fn build(app: &AppHandle) -> tauri::Result<WebviewWindow> {
     #[cfg(windows)]
     crate::live::keep_no_answer(&win);
     crate::given::watch(&win);
+    crate::island::keep_from_view(&win, &crate::current(app));
     let handle = app.clone();
     win.on_window_event(move |event| {
         if let tauri::WindowEvent::CloseRequested { api, .. } = event {

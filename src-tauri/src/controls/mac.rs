@@ -48,6 +48,14 @@ const VOLUME: u32 = four(b"volm");
 const MAIN_VOLUME: u32 = four(b"vmvc");
 const MUTE: u32 = four(b"mute");
 
+/// `kAudioHardwarePropertyProcessObjectList`, since macOS 14.2: the programs that have to do with sound.
+const PROGRAMS: u32 = four(b"prs#");
+/// `kAudioProcessPropertyIsRunningInput`
+const LISTENS: u32 = four(b"piri");
+const PID: u32 = four(b"ppid");
+/// What waits for "Hey Siri".
+const SIRI: &str = "/corespeechd";
+
 #[link(name = "CoreAudio", kind = "framework")]
 extern "C" {
     fn AudioObjectHasProperty(id: Id, what: *const Address) -> u8;
@@ -177,6 +185,20 @@ pub fn set_sound(to: u8) -> bool {
 
 pub fn set_silent(on: bool) -> bool {
     default(DEFAULT_OUTPUT).is_some_and(|id| set(id, &at(MUTE, OUTPUT), &u32::from(on)))
+}
+
+pub fn listeners() -> Option<Vec<String>> {
+    let listens = |id: &Id| get::<u32>(*id, &at(LISTENS, GLOBAL)) == Some(1);
+    let pid = |id: Id| get::<u32>(id, &at(PID, GLOBAL));
+    let all = tells_listeners().then(|| list(SYSTEM, &at(PROGRAMS, GLOBAL)))?;
+    let mut names = super::programs(all.into_iter().filter(listens).filter_map(pid));
+    names.retain(|name| !name.contains(SIRI));
+    Some(names)
+}
+
+pub fn tells_listeners() -> bool {
+    // SAFETY: it only says whether there is such a list.
+    unsafe { AudioObjectHasProperty(SYSTEM, &at(PROGRAMS, GLOBAL)) == 1 }
 }
 
 fn by_uid(scope: u32, uid: &str) -> Option<Id> {

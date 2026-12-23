@@ -21,6 +21,7 @@ import { pathKey, requestFileKey } from "../core/file-overlap";
 import { Focus } from "../core/focus";
 import { asksFor, reaches, saysOf, waitsForLeave, type Screen } from "../core/hands";
 import { headlineOf } from "../core/headline";
+import { sourcesOf, withMessage, withSources } from "../core/heard-from";
 import { LongDay } from "../core/long-day";
 import { hasWork, startTurn, summariseTurn } from "../core/session-summary";
 import { Sound, type SoundName } from "../core/sound";
@@ -732,6 +733,7 @@ function handle(island: Island, p: HookPayload) {
       beginTurn(s);
       s.promptId = p.prompt_id ?? "";
       s.prompt = said;
+      s.sources = withMessage(s.sources);
       State.setState(s, "thinking");
       if (said) State.step(s, `» ${said}`);
       if (released) island.afterApprovalChange();
@@ -787,6 +789,7 @@ function handle(island: Island, p: HookPayload) {
     case "PostToolUse":
     case "PostToolUseFailure": {
       releaseApprovals(s.id, p);
+      if (event === "PostToolUse") s.sources = withSources(s.sources, sourcesOf(p.tool_name ?? "", p.tool_input, [p.cwd ?? s.cwd, s.root]));
       if (s.activity) s.activity.doneAt ??= Date.now();
       if (p.is_interrupt && !p.agent_id) {
         endedByHand(island, s);
