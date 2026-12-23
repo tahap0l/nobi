@@ -23,6 +23,22 @@ const now = () => ({ folded: State.mode !== "expanded", view: State.view, typing
 /** The agents that work, the one heard from last first. */
 const atWork = (): Session[] => State.sessions.filter((s) => canStopNow(s) && !s.stopping).sort(newest);
 
+/**
+ * Why nothing is left to stop: it is stopping already, or can't be told (it hasn't
+ * taken a step since it was asked, or its hooks take no word), or nobody works.
+ */
+function unstoppable(): string {
+  const busy = State.sessions.filter((s) => s.state === "working" || s.state === "thinking").sort(newest);
+  const stopping = busy.filter((s) => s.stopping).map((s) => s.name);
+  const deaf = busy.filter((s) => !s.stopping).slice(0, MOST);
+  const lines = deaf.map((s) => t("vo.does", { name: s.name, what: t("stop.cannot") }));
+  if (stopping.length) lines.unshift(goesOut(stopping));
+  return lines.join("\n") || t("stop.none");
+}
+
+/** The pill's line for agents that stop, without the sign it begins with. */
+const goesOut = (names: string[]) => t("fl.stopping", { names: names.join(", ") }).replace(/^\W+/, "");
+
 /** What a session is at, in the words the mascot's caption has for it. */
 function doing(s: Session): string {
   if (s.state === "idle" || s.state === "ratelimit") return t(`state.${s.state}`);
@@ -54,7 +70,11 @@ export class Listening {
   /** The first phrase of every command, in the language they are said in. */
   private phrases = new Map<VoiceCommand, string>();
 
-  constructor(private readonly island: Island) {}
+  private readonly island: Island;
+
+  constructor(island: Island) {
+    this.island = island;
+  }
 
   /** The microphone button: listen, or, while it does, that was all there is to say. */
   ask() {
@@ -191,7 +211,7 @@ export class Listening {
         const work = atWork();
         // The one whose card is up is the one that is meant.
         const meant = work.length === 1 ? work[0] : work.find((s) => s.id === card?.sessionId);
-        if (!work.length) return this.say(label, t("stop.none"));
+        if (!work.length) return this.say(label, unstoppable());
         if (meant) return this.stop(label, meant.id);
         return this.offer(label, t("vo.stopWhich"), [
           ...work.slice(0, MOST).map((s) => ({ label: s.name, go: () => this.stop(label, s.id) })),
@@ -199,7 +219,7 @@ export class Listening {
         ]);
       }
       case "stopAll":
-        return atWork().length ? this.stop(label, null) : this.say(label, t("stop.none"));
+        return atWork().length ? this.stop(label, null) : this.say(label, unstoppable());
       case "deny":
         if (!card) return this.say(label, t("vo.noRequest"));
         island.onHotkey("deny");
@@ -272,7 +292,6 @@ export class Listening {
   private stop(said: string, id: string | null) {
     const names = id ? [State.session(id)?.name ?? ""] : atWork().map((s) => s.name);
     this.island.stop(id, true);
-    // The pill's line for it, without the sign it begins with.
-    this.say(said, t("fl.stopping", { names: names.join(", ") }).replace(/^\W+/, ""), "ok");
+    this.say(said, goesOut(names), "ok");
   }
 }
