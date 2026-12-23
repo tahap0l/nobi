@@ -78,7 +78,10 @@ const SIZES: [u32; 4] = [75, 100, 140, 200];
 fn entries(s: &Settings, out: bool, astray: bool) -> Vec<Entry> {
     let item = |id: &str, text| Entry::Item(format!("{OURS}{id}"), text);
     let check = |id: &str, text, on| Entry::Check(format!("{OURS}{id}"), text, on);
-    let mut menu = vec![item("open", pick("Open Nobi", "Nobi'yi aç"))];
+    let mut menu = vec![
+        item("talk", pick("Ask me something…", "Bana bir şey sor…")),
+        item("open", pick("Open Nobi", "Nobi'yi aç")),
+    ];
     if s.listen {
         menu.push(item("listen", pick("Say a command…", "Sesli komut ver…")));
     }
@@ -186,6 +189,7 @@ pub fn chosen(app: &AppHandle, id: &str) -> bool {
         Some(("size", percent)) => change(&|s| s.buddy_size = percent.parse().unwrap_or(s.buddy_size)),
         Some(("roam", roam)) => change(&|s| s.buddy_roam = roam.into()),
         _ => match what {
+            "talk" => crate::talk::toggle(app),
             "open" => buddy::buddy_open_island(app.clone()),
             "listen" => crate::listen::tap(app),
             "back" => presence::call(app),

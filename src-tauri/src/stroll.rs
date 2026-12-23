@@ -164,7 +164,7 @@ pub fn buddy_stroll(app: AppHandle) -> Option<Stroll> {
     let s = crate::current(&app);
     // A film, a presentation or a quiet hour: nothing hops about in it. Behind
     // the edge it stays where it hides.
-    if crate::quiet::reason(&s).is_some() || !s.buddy_edge.is_empty() {
+    if crate::quiet::reason(&s).is_some() || !s.buddy_edge.is_empty() || crate::talk::is_open() {
         return None;
     }
     let far = match s.buddy_roam.as_str() {
@@ -207,7 +207,7 @@ fn aside(island: Rect, home: (f64, f64), size: (f64, f64), room: Rect, peeks: bo
 }
 
 /// Where the island is on the screen while it shows, in the unit places are kept in.
-fn island(app: &AppHandle) -> Option<Rect> {
+pub fn island(app: &AppHandle) -> Option<Rect> {
     let shape = app.state::<crate::Shared>().gate.shown()?;
     let win = crate::island::window(app)?;
     let (at, scale) = (win.outer_position().ok()?, win.scale_factor().unwrap_or(1.0));

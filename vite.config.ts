@@ -2,7 +2,7 @@ import { build as viteBuild, defineConfig } from "vite";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-// Two pages: the island and the settings window. Sounds are synthesised at
+// Four pages: the island, the settings window, the desktop mascot and its bubble. Sounds are synthesised at
 // runtime (src/core/sound.ts), so there are no audio assets to ship.
 const root = import.meta.dirname;
 const websiteRoot = resolve(root, "website");
@@ -110,6 +110,7 @@ export default defineConfig(process.env.CF_PAGES === "1" ? {
         island: resolve(root, "index.html"),
         settings: resolve(root, "settings.html"),
         buddy: resolve(root, "buddy.html"),
+        talk: resolve(root, "talk.html"),
       },
     },
   },

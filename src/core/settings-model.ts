@@ -52,6 +52,10 @@ export type Brake = (typeof BRAKE)[number];
 
 /** How far the desktop mascot may go on its own (stroll.rs ROAM). */
 export const BUDDY_ROAM = ["still", "near", "far"] as const;
+/** Who may answer what the mascot can't tell by itself: whoever is there, one of them, or nobody (mind.rs). */
+export const MINDS = ["auto", "claude", "codex", "ollama", "openai", "off"] as const;
+export const MIND_THOUGHTS = ["quick", "balanced", "thorough"] as const;
+export const SEARCHES = ["google", "duckduckgo", "bing", "yandex", "ecosia", "startpage"] as const;
 
 /** The pages of the island's dashboard, in its order (widgets.rs PAGES): any of them can be hidden. */
 export const ISLAND_PAGES = ["media", "day", "weather", "focus", "system"] as const;
@@ -105,6 +109,8 @@ export interface Settings {
   buddyRoam: (typeof BUDDY_ROAM)[number];
   /** Always there, or only while something is needed of the user and when something ends (presence.rs). */
   buddyWhen: "always" | "needed";
+  /** What a click on it does: open its bubble, or only poke it. */
+  buddyClick: "talk" | "poke";
   /** Sent away for now: 0 = no, -1 = until it is called, or the Unix second it comes back at. Kept by Rust. */
   buddyAway: number;
   /** The side of the screen it hides behind. Kept by Rust. */
@@ -125,6 +131,13 @@ export interface Settings {
   focusHush: boolean;
   /** Size of the mascot inside the island, in percent (80–130). */
   islandMascotSize: number;
+  // The mascot as an assistant
+  /** Who answers what the mascot can't tell by itself (mind.rs MINDS). */
+  mind: (typeof MINDS)[number];
+  /** How much thought goes into it. */
+  mindThought: (typeof MIND_THOUGHTS)[number];
+  /** Where the web is searched (open.rs SEARCHES). */
+  search: (typeof SEARCHES)[number];
   // Prompt review
   promptProvider: "ollama" | "openai";
   ollamaModel: string;
@@ -273,6 +286,7 @@ export const DEFAULT_SETTINGS: Settings = {
   buddySize: 100,
   buddyRoam: "near",
   buddyWhen: "always",
+  buddyClick: "talk",
   buddyAway: 0,
   buddyEdge: "",
   islandHidden: [],
@@ -283,6 +297,9 @@ export const DEFAULT_SETTINGS: Settings = {
   focusMinutes: 25,
   focusHush: true,
   islandMascotSize: 100,
+  mind: "auto",
+  mindThought: "balanced",
+  search: "google",
   promptProvider: "ollama",
   ollamaModel: "gemma4",
   openaiModel: "gpt-6-luna",

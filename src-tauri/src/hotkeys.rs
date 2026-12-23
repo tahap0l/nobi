@@ -52,6 +52,7 @@ fn pressed(app: &AppHandle, action: &'static str) {
     match action {
         "dnd" => crate::toggle_dnd(app),
         "mascot" => crate::presence::toggle(app),
+        "assistant" => crate::talk::toggle(app),
         "listen" => crate::listen::press(app),
         _ => {
             crate::revive::wanted(app, WINDOW_LABEL);

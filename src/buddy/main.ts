@@ -244,7 +244,7 @@ function calls(mood: OwlMood): boolean {
 function tuckedTo(): number {
   if (!edge) return 0;
   if (scene?.kind === "go" || gone) return 2;
-  if (dragging || carried || stroll || calls(islandMood) || performance.now() < outUntil) return 0;
+  if (dragging || carried || stroll || talks || calls(islandMood) || performance.now() < outUntil) return 0;
   return hovered ? 0.6 : 1;
 }
 
@@ -446,8 +446,14 @@ function stir(loud = false) {
   napping = false;
   lastStir = performance.now();
   asleep = false;
-  owl.setMood(islandMood === "sleeping" ? "idle" : islandMood);
+  owl.setMood(moodNow());
   wake();
+}
+
+/** What is going on; while nothing is, its own thoughts. */
+function moodNow(): OwlMood {
+  const mood = islandMood === "sleeping" ? "idle" : islandMood;
+  return talks === "thinks" && mood === "idle" ? "thinking" : mood;
 }
 
 /** Until then it nods to a new song (performance.now()). */
@@ -464,7 +470,7 @@ function dance() {
   lastStir = Math.max(lastStir, now + DANCE_MS + AFTER_SONG_MS - DOZE_MS);
   if (asleep) {
     asleep = false;
-    owl.setMood(islandMood === "sleeping" ? "idle" : islandMood);
+    owl.setMood(moodNow());
   }
   wake();
 }
@@ -605,6 +611,11 @@ let moved = false;
 let rest: number | null = null;
 const stroke = new Stroke();
 
+/** What a click does (`Settings.buddyClick`). */
+let click: Settings["buddyClick"] = "talk";
+/** Its bubble (src/talk/): not there, there, or waiting for an answer in it. */
+let talks: "" | "open" | "thinks" = "";
+
 /** Its voice, and then the sound of this page rests again. */
 function says(cue: SoundName) {
   Sound.play(cue);
@@ -629,7 +640,10 @@ function dragOver() {
 }
 
 canvas.addEventListener("pointermove", (e) => {
-  if (!hovered) owl.blink();
+  if (!hovered) {
+    owl.blink();
+    if (click === "talk") void Bridge.talkSoon();
+  }
   hovered = true;
   const box = canvas.getBoundingClientRect();
   const cx = box.left + WIDE / 2;
@@ -689,8 +703,9 @@ canvas.addEventListener("contextmenu", (e) => {
   void Bridge.buddyMenu();
 });
 
-// A click that was not a drag pokes the mascot, unless it was half of a double
-// click: the poke waits a moment and a second click cancels it.
+// A click that was not a drag opens its bubble at once; a double click takes that back and
+// opens the island. Where the user would rather have it so, a click only pokes it: that waits
+// a moment, and a second click cancels it.
 let pokeTimer: number | null = null;
 /** When the last poke played (performance.now()), to take its frown back. */
 let pokedAt = -Infinity;
@@ -703,6 +718,14 @@ canvas.addEventListener("click", (e) => {
   if (dragged || e.button !== 0) return;
   cancelPoke();
   if (e.detail > 1) return; // the second (or third) press of a double click
+  if (click === "talk") {
+    // Behind the edge it comes out to hear.
+    outUntil = performance.now() + OUT_MS;
+    window.setTimeout(wake, OUT_MS + 20);
+    stir(true);
+    void Bridge.talkToggle();
+    return;
+  }
   pokeTimer = window.setTimeout(() => {
     pokeTimer = null;
     pokedAt = performance.now();
@@ -743,6 +766,7 @@ canvas.addEventListener("dblclick", () => {
   }
   owl.wave();
   stir();
+  if (click === "talk") void Bridge.talkClose();
   void Bridge.buddyOpenIsland();
 });
 
@@ -792,6 +816,7 @@ function applySettings(s: Settings) {
   theme = s.mascotTheme;
   if (newLook) owl.setSkin(s.mascotTheme as MascotTheme);
   wardrobe.choose(s.mascotOutfit);
+  click = s.buddyClick;
   // Poked, it answers in the voice it has on the island. All other news is the island's to tell.
   Sound.setEnabled(s.soundEnabled);
   Sound.setVolume(s.soundVolume);
@@ -883,6 +908,11 @@ async function main() {
   await onEvent<null>("buddy-come", come);
   await onEvent<null>("buddy-go", go);
   await onEvent<string>("buddy-do", told);
+  await onEvent<typeof talks>("buddy-talks", (now) => {
+    if (talks === "thinks" && now === "open") owl.triggerEmote("happy");
+    talks = now;
+    stir(true);
+  });
   await onEvent<Stand>("buddy-stand", standsSo);
   await onEvent<null>("buddy-there", () => {
     changed = true;

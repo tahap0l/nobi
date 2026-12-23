@@ -10,6 +10,7 @@ import { asRecap } from "./recap";
 import type { CustomSounds } from "./sound";
 import type { Sayable } from "./listen";
 import type { SpeechVoice } from "./speech";
+import type { Timer } from "./timers";
 
 export const IS_TAURI =
   typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -379,6 +380,17 @@ export interface IslandMedia {
 
 export type MediaAction = "previous" | "toggle" | "next" | "seek";
 
+/** Who can answer (mind.rs `Who`). */
+export type Mind = "claude" | "codex" | "ollama" | "openai";
+
+/** What is known of an answer (mind.rs `News`). */
+export interface MindNews {
+  id: string;
+  /** The answer so far; why there is none when it failed. */
+  text: string;
+  state: "thinks" | "searches" | "done" | "failed" | "stopped";
+}
+
 /** A place on the map, with what tells it from another of the same name (widgets.rs `Found`). */
 export interface FoundPlace {
   name: string;
@@ -562,6 +574,31 @@ export const Bridge = {
   /** On its own to behind the nearer edge, or home; at once with `still`. Says what to draw on the way. */
   buddyTravel: (place: "edge" | "home" | "aside", still: boolean) =>
     call<{ side: number; ms: number; flies: boolean }>("buddy_travel", { place, still }),
+  // ── The mascot's bubble (src-tauri/src/talk.rs, mind.rs, timers.rs) ──────
+  /** A click on the mascot: the bubble opens, or goes. */
+  talkToggle: () => call<void>("talk_toggle"),
+  /** The mouse is on the mascot: its bubble is made ready, out of sight. */
+  talkSoon: () => call<void>("talk_soon"),
+  /** The bubble's page is up and hears what it is told. */
+  talkReady: () => call<void>("talk_ready"),
+  /** How tall it is now, the free margin round it included. */
+  talkFit: (height: number) => call<void>("talk_fit", { height }),
+  talkClose: () => call<void>("talk_close"),
+  /** It only said something, and the user wants to answer: now it needs the keyboard. */
+  talkType: () => call<void>("talk_type"),
+  /** Who answers what the mascot can't tell by itself; null: nobody. */
+  mindWho: () => call<Mind>("mind_who"),
+  /** Asks. The answer comes as `mind` events with this id (`MindNews`). `web`: it may look things up; never beside the user's own text. */
+  mindAsk: (id: string, text: string, web: boolean) => call<void>("mind_ask", { id, text, web }),
+  mindStop: (id: string) => call<void>("mind_stop", { id }),
+  /** Starts the program the user means; its own name, or null when there is none like it. */
+  openApp: (name: string) => call<string>("open_app", { name }),
+  openSite: (url: string) => call<boolean>("open_site", { url }),
+  /** Looks for it on the web, where the user looks for things (Settings). */
+  openSearch: (text: string) => call<boolean>("open_search", { text }),
+  timers: () => call<Timer[]>("timers"),
+  timerSet: (text: string, ms: number) => callOrThrow<Timer[]>("timer_set", { text, ms }),
+  timerStop: (id: string) => call<Timer[]>("timer_stop", { id }),
   // ── Assistant ─────────────────────────────────────────────────────────────
   /**
    * Opens an AI app with the prompt; `prefilled` says it went in the address,

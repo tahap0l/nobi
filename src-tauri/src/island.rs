@@ -414,12 +414,16 @@ fn stay_put(win: &WebviewWindow, to: tauri::PhysicalPosition<i32>, scale: f64) {
 // ── Never taking focus ───────────────────────────────────────────────────────
 
 /// Which floating window: the island takes the keyboard while the user types
-/// into it; the desktop mascot never does.
+/// into it, and so does the mascot's bubble; the desktop mascot never does.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Floating {
     Island,
     Mascot,
+    Talk,
 }
+
+/// The user types into the mascot's bubble (it may also only say something).
+static TALK_TYPES: AtomicBool = AtomicBool::new(false);
 
 /// The island holds the keyboard because the user is typing into it.
 static TYPING: AtomicBool = AtomicBool::new(false);
@@ -451,7 +455,11 @@ fn ex_style(ex: isize, typing: bool) -> isize {
 #[cfg(windows)]
 fn keep_out_of_the_way(w: &WebviewWindow) {
     if let Ok(hwnd) = w.hwnd() {
-        let typing = w.label() == WINDOW_LABEL && TYPING.load(Ordering::Relaxed);
+        let typing = match w.label() {
+            WINDOW_LABEL => TYPING.load(Ordering::Relaxed),
+            crate::talk::LABEL => TALK_TYPES.load(Ordering::Relaxed),
+            _ => false,
+        };
         win::restyle(hwnd.0, typing);
     }
 }
@@ -491,7 +499,7 @@ pub fn make_non_activating(win: &WebviewWindow, _kind: Floating) {
 #[cfg(target_os = "macos")]
 pub fn make_non_activating(win: &WebviewWindow, kind: Floating) {
     let _ = win.set_visible_on_all_workspaces(true);
-    crate::mac_panel::make_panel(win, kind == Floating::Island);
+    crate::mac_panel::make_panel(win, kind != Floating::Mascot);
 }
 
 /// GNOME: "Show desktop" (Super+D) puts every ordinary window away, those that stay on top
@@ -662,6 +670,82 @@ pub fn set_typing(win: &WebviewWindow, on: bool) {
             crate::x11::give_focus(before, island);
         }
     }
+}
+
+/// The window that had the keyboard before the mascot's bubble took it (Windows: an HWND, Linux: an X window).
+#[cfg(not(target_os = "macos"))]
+static BEFORE_TALK: AtomicU64 = AtomicU64::new(0);
+
+/// Shows the mascot's bubble, which only says something: whoever is typing somewhere goes on typing there.
+pub fn show_bubble(win: &WebviewWindow) {
+    TALK_TYPES.store(false, Ordering::Relaxed);
+    #[cfg(not(target_os = "macos"))]
+    let _ = win.set_focusable(false);
+    show(win);
+}
+
+/// Shows the mascot's bubble and gives it the keyboard. On the main thread.
+pub fn take_keys(win: &WebviewWindow) {
+    TALK_TYPES.store(true, Ordering::Relaxed);
+    #[cfg(target_os = "macos")]
+    {
+        crate::mac_panel::order_front(win);
+        crate::mac_panel::make_key(win);
+    }
+    #[cfg(windows)]
+    {
+        let (own, front) = (win.hwnd().map(|h| h.0 as isize).unwrap_or(0), win::foreground());
+        if front != own {
+            BEFORE_TALK.store(front as u64, Ordering::Relaxed);
+        }
+        change_flags(win, |w| {
+            let _ = w.set_focusable(true);
+            let _ = w.show();
+            // The user has just clicked the mascot or pressed the shortcut, so Windows lets it come forward.
+            let _ = w.set_focus();
+        });
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let own = win.title().ok().and_then(|title| crate::x11::own_window(&title));
+        if let Some(active) = crate::x11::active_window().filter(|&w| Some(w) != own) {
+            BEFORE_TALK.store(active as u64, Ordering::Relaxed);
+        }
+        let _ = win.set_focusable(true);
+        let _ = win.show();
+        // Shown for the first time it is there a moment later, and only a window that is there can be
+        // given the keyboard: asked again until it has it, or is gone again.
+        fn ask(win: WebviewWindow, own: Option<std::os::raw::c_ulong>, left: u32) {
+            gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(30), move || {
+                if left == 0 || !TALK_TYPES.load(Ordering::Relaxed) || own.is_some_and(crate::x11::focus_within) {
+                    return;
+                }
+                let _ = win.set_focus();
+                let webview: &tauri::Webview = win.as_ref();
+                let _ = webview.set_focus();
+                ask(win, own, left - 1);
+            });
+        }
+        ask(win.clone(), own, 6);
+    }
+}
+
+/// Puts the bubble away and gives the keyboard back to the window that had it, if it is still the bubble's.
+pub fn return_keys(win: &WebviewWindow) {
+    TALK_TYPES.store(false, Ordering::Relaxed);
+    #[cfg(windows)]
+    win::give_back(BEFORE_TALK.swap(0, Ordering::Relaxed) as isize, win.hwnd().map(|h| h.0 as isize).unwrap_or(0));
+    #[cfg(target_os = "linux")]
+    {
+        let before = BEFORE_TALK.swap(0, Ordering::Relaxed);
+        let own = win.title().ok().and_then(|title| crate::x11::own_window(&title));
+        if let Some(own) = own.filter(|&own| crate::x11::focus_within(own)) {
+            crate::x11::give_focus((before != 0).then_some(before as std::os::raw::c_ulong), own);
+        }
+    }
+    change_flags(win, |w| {
+        let _ = w.hide();
+    });
 }
 
 /// Linux: the island's own X window, found once.

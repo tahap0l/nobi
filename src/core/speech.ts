@@ -86,7 +86,8 @@ export function pickVoice<V extends SpeechVoice>(voices: readonly V[], lang: str
 export function spoken(line: string): string {
   return line
     .replace(/^[^\p{L}\p{N}]+/u, "")
-    .replace(/(?<=[\p{L}\p{N}])[-_/\\]+(?=[\p{L}\p{N}])/gu, " ")
+    // No look-behind: the web views of macOS 11 to 13.2 have none, and throw.
+    .replace(/([\p{L}\p{N}])[-_/\\]+(?=[\p{L}\p{N}])/gu, "$1 ")
     .replace(/[\p{C}\s]+/gu, " ")
     .trim()
     .slice(0, 160);

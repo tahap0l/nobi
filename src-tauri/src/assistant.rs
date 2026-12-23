@@ -232,7 +232,7 @@ const MAX_URL_PROMPT: usize = 6_000;
 const MAX_PROMPT_CHARS: usize = 30_000;
 
 /// Percent-encodes everything but the unreserved characters (RFC 3986).
-fn encode(text: &str) -> String {
+pub fn encode(text: &str) -> String {
     let mut out = String::with_capacity(text.len() * 3);
     for b in text.bytes() {
         if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~') {

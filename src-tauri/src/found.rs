@@ -47,6 +47,17 @@ fn node_versions(home: &Path) -> Vec<PathBuf> {
     versions.into_iter().flat_map(of).collect()
 }
 
+/// Where a program that can be started without a shell is: on Windows an .exe or a .cmd, never the .ps1
+/// that npm puts beside it, which Windows doesn't run as it comes.
+pub fn program(name: &str) -> Option<PathBuf> {
+    program_in(&folders(), name)
+}
+
+fn program_in(folders: &[PathBuf], name: &str) -> Option<PathBuf> {
+    let ends: &[&str] = if cfg!(windows) { &[".exe", ".cmd"] } else { &[""] };
+    folders.iter().find_map(|dir| ends.iter().map(|end| dir.join(format!("{name}{end}"))).find(|path| path.is_file()))
+}
+
 fn has_program(folders: &[PathBuf], name: &str) -> bool {
     let ends: &[&str] = if cfg!(windows) { &[".exe", ".cmd", ".bat", ".ps1"] } else { &[""] };
     folders.iter().any(|dir| ends.iter().any(|end| dir.join(format!("{name}{end}")).is_file()))

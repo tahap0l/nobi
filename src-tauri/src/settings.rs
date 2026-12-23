@@ -248,6 +248,8 @@ pub struct Settings {
     /// When the desktop mascot is there (`presence::WHEN`): "always", or only when
     /// something is "needed" of the user, or has just finished.
     pub buddy_when: String,
+    /// What a click on it does: "talk" opens its bubble (`talk`), "poke" only pokes it.
+    pub buddy_click: String,
     /// Sent away for now: 0 = no, `presence::UNTIL_CALLED`, or the Unix second it
     /// comes back at. Kept by Rust, like its place.
     pub buddy_away: i64,
@@ -275,6 +277,14 @@ pub struct Settings {
     pub focus_hush: bool,
     /// Size of the mascot inside the island, in percent.
     pub island_mascot_size: u32,
+
+    // ── The mascot as an assistant ───────────────────────────────────────────
+    /// Who answers what the mascot can't tell by itself (`mind::MINDS`).
+    pub mind: String,
+    /// How much thought goes into it (`mind::THOUGHTS`).
+    pub mind_thought: String,
+    /// Where the web is searched (`open::SEARCHES`).
+    pub search: String,
 
     // ── Prompt review ────────────────────────────────────────────────────────
     /// "ollama" (local) or "openai" (only used after an explicit review click).
@@ -406,6 +416,7 @@ impl Default for Settings {
             buddy_size: 100,
             buddy_roam: "near".into(),
             buddy_when: "always".into(),
+            buddy_click: "talk".into(),
             buddy_away: 0,
             buddy_edge: String::new(),
             island_hidden: Vec::new(),
@@ -418,6 +429,10 @@ impl Default for Settings {
             focus_minutes: 25,
             focus_hush: true,
             island_mascot_size: 100,
+
+            mind: "auto".into(),
+            mind_thought: "balanced".into(),
+            search: "google".into(),
 
             prompt_provider: "ollama".into(),
             ollama_model: "gemma4".into(),
@@ -488,6 +503,9 @@ impl Settings {
         }
         if !crate::presence::WHEN.contains(&self.buddy_when.as_str()) {
             self.buddy_when = "always".into();
+        }
+        if !["talk", "poke"].contains(&self.buddy_click.as_str()) {
+            self.buddy_click = "talk".into();
         }
         self.buddy_away = self.buddy_away.max(crate::presence::UNTIL_CALLED);
         self.dnd_until = if self.dnd { self.dnd_until.max(0) } else { 0 };
@@ -570,6 +588,15 @@ impl Settings {
         self.stale_minutes = self.stale_minutes.clamp(5, 24 * 60);
         self.sound_volume = self.sound_volume.clamp(0.0, 1.0);
         self.audit_max_mb = self.audit_max_mb.clamp(1, 200);
+        if !crate::mind::MINDS.contains(&self.mind.as_str()) {
+            self.mind = d.mind;
+        }
+        if !crate::mind::THOUGHTS.contains(&self.mind_thought.as_str()) {
+            self.mind_thought = d.mind_thought;
+        }
+        if !crate::open::SEARCHES.iter().any(|(id, _)| *id == self.search) {
+            self.search = d.search;
+        }
         if !["ollama", "openai"].contains(&self.prompt_provider.as_str()) {
             self.prompt_provider = d.prompt_provider;
         }

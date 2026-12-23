@@ -232,7 +232,10 @@ pub fn settle(app: &AppHandle, win: &WebviewWindow, s: &Settings) {
 
     let handle = app.clone();
     win.on_window_event(move |event| match event {
-        tauri::WindowEvent::Moved(_) => stand::moved(&handle),
+        tauri::WindowEvent::Moved(_) => {
+            stand::moved(&handle);
+            crate::talk::follow(&handle);
+        }
         // Only ever hidden, like the settings window: it is switched off in Settings.
         tauri::WindowEvent::CloseRequested { api, .. } => api.prevent_close(),
         _ => {}

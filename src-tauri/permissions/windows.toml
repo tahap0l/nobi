@@ -4,11 +4,11 @@
 # capabilities (capabilities/*.json): a window can call only what its
 # capability grants, and a command no window is granted cannot be called from
 # any page at all. Requests are answered only from the island; the desktop
-# mascot only shows.
+# mascot only shows, and its bubble does the user's own errands.
 #
 # Grant by what each window's code actually calls (src/core/bridge.ts and the
-# island under src/island, src/ui; src/settings/api.ts and src/settings; and
-# src/buddy/main.ts). A new command goes into the list of the window that
+# island under src/island, src/ui; src/settings/api.ts and src/settings;
+# src/buddy/main.ts; and src/talk). A new command goes into the list of the window that
 # calls it; lib.rs's tests check that every registered command is reachable
 # and that the approval commands stay with the island.
 #
@@ -167,7 +167,7 @@ commands.allow = [
 
 [[permission]]
 identifier = "buddy-commands"
-description = "The desktop mascot: its settings, its size, how large its pixels are, opening the island, saying it is listening, what it draws of its window (on Linux without a compositor), its menu, saying that it has gone out of sight or was let go of, a way to the edge or home, a stroll and its end, and where the mouse is from its face."
+description = "The desktop mascot: its settings, its size, how large its pixels are, opening the island, saying it is listening, what it draws of its window (on Linux without a compositor), its menu, saying that it has gone out of sight or was let go of, a way to the edge or home, a stroll and its end, where the mouse is from its face, and its bubble."
 commands.allow = [
   "boot",
   "page_scale",
@@ -182,4 +182,36 @@ commands.allow = [
   "buddy_stroll",
   "buddy_halt",
   "buddy_cursor",
+  "talk_toggle",
+  "talk_soon",
+  "talk_close",
+]
+
+[[permission]]
+identifier = "talk-commands"
+description = "The mascot's bubble: the user's own notes and timers, the weather, the player, opening a program or a page the user named, and one question at a time to the program that answers. It answers no agent's request and changes no setting."
+commands.allow = [
+  "boot",
+  "talk_ready",
+  "talk_fit",
+  "talk_close",
+  "talk_type",
+  "open_settings_window",
+  "agenda_list",
+  "agenda_put",
+  "agenda_delete",
+  "agenda_notice",
+  "agenda_notice_dismiss",
+  "island_media",
+  "island_media_control",
+  "island_weather",
+  "timers",
+  "timer_set",
+  "timer_stop",
+  "mind_who",
+  "mind_ask",
+  "mind_stop",
+  "open_app",
+  "open_site",
+  "open_search",
 ]

@@ -1,0 +1,576 @@
+//! The mascot's bubble: a small window beside it with a line to type in, and what comes of it.
+//!
+//! It opens with a click on the mascot, its shortcut or a word from Settings, and stands beside the
+//! mascot: above it where there is room, else below or at its side. Without a mascot on the screen it
+//! hangs from the island. It takes the keyboard, which is what it is for, and gives it back as it goes.
+//!
+//! The page (`src/talk/`) decides how tall it is and when it is done. What it may ask of Rust is in
+//! `capabilities/talk.json`; nothing there answers a request.
+
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, PoisonError};
+use std::time::Duration;
+
+use serde::Serialize;
+use tauri::{AppHandle, Emitter, Manager, WebviewWindow, WebviewWindowBuilder};
+
+use crate::buddy::{self, Pair};
+use crate::i18n::pick;
+use crate::island::Floating;
+use crate::later::Later;
+use crate::{log, stand};
+
+pub const LABEL: &str = "talk";
+
+/// Its size in logical pixels: as wide as that, and as tall as the page says, within these.
+/// The page keeps `MARGIN` free all round, for the shadow and the tail.
+const W: f64 = 372.0;
+const LEAST: f64 = 72.0;
+const MOST: f64 = 460.0;
+pub const MARGIN: f64 = 16.0;
+/// It stands where there is room for so much, before it asks for it.
+const HOPES: f64 = 320.0;
+/// Between the mascot and the bubble's window (which begins with the margin).
+const GAP: f64 = -6.0;
+/// What a hat adds to the mascot's height, in its own heights.
+const HAT: f64 = 0.15;
+/// The tail stays so far away from the bubble's corners.
+const CORNER: f64 = 34.0;
+/// A page that hasn't said by then that it is up is shown as it is.
+const UP_BY: Duration = Duration::from_secs(5);
+/// Left alone for so long, its window goes, and the memory its page needs with it.
+static REST: Later = Later::new("talk-rest", Duration::from_secs(600), rest);
+
+/// A rectangle: x, y, width, height, in the unit places are saved in (`buddy::IN_POINTS`).
+type Rect = (f64, f64, f64, f64);
+
+/// Where the bubble is, seen from the mascot.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+enum Side {
+    Above,
+    Below,
+    Left,
+    Right,
+}
+
+/// What the page has to know to draw it.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+struct Place {
+    side: Side,
+    /// Where along its edge the tail comes out, in logical pixels.
+    tail: f64,
+    /// As tall as it may become there, in logical pixels.
+    most: f64,
+}
+
+/// Why it opens.
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct Wish {
+    /// "ask": the user wants something, `text` stands in the line. Anything else is for the mascot to say
+    /// ("timer", "note", …; `src/talk/says.ts`), with what it is about in `text`.
+    pub how: String,
+    pub text: String,
+}
+
+impl Wish {
+    /// It came by itself: it must not take the keyboard from whoever is typing.
+    fn unasked(&self) -> bool {
+        self.how != "ask"
+    }
+}
+
+enum Page {
+    Missing,
+    Coming(Option<Wish>),
+    Up,
+}
+
+static PAGE: Mutex<Page> = Mutex::new(Page::Missing);
+static OPEN: AtomicBool = AtomicBool::new(false);
+/// What it stands beside, on which side, and how tall it is (logical pixels).
+static STANDS: Mutex<Option<(Anchor, Side, f64)>> = Mutex::new(None);
+/// What the page was told last of where it stands, and the window's rectangle.
+static TOLD: Mutex<Option<(Place, Rect)>> = Mutex::new(None);
+
+fn page() -> std::sync::MutexGuard<'static, Page> {
+    PAGE.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+fn stands() -> std::sync::MutexGuard<'static, Option<(Anchor, Side, f64)>> {
+    STANDS.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Whether it is on the screen: the mascot stays where it is meanwhile.
+pub fn is_open() -> bool {
+    OPEN.load(Ordering::SeqCst)
+}
+
+fn window(app: &AppHandle) -> Option<WebviewWindow> {
+    app.get_webview_window(LABEL)
+}
+
+// ── Where it stands ──────────────────────────────────────────────────────────
+
+/// What it stands beside, the room there is, and what a logical pixel is long there.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Anchor {
+    beside: Rect,
+    room: Rect,
+    k: f64,
+    /// The mascot, or the island: that one has nothing at its sides.
+    mascot: bool,
+}
+
+/// The side with room for a bubble that is still to grow: above, below, then beside it.
+fn side(a: &Anchor) -> Side {
+    let (x, y, w, h) = a.beside;
+    let above = y - a.room.1;
+    let below = a.room.1 + a.room.3 - (y + h);
+    let hopes = HOPES * a.k;
+    if above >= hopes {
+        return Side::Above;
+    }
+    if below >= hopes {
+        return Side::Below;
+    }
+    let (left, right) = (x - a.room.0, a.room.0 + a.room.2 - (x + w));
+    if a.mascot && left.max(right) >= W * a.k {
+        return if left >= right { Side::Left } else { Side::Right };
+    }
+    if above >= below {
+        Side::Above
+    } else {
+        Side::Below
+    }
+}
+
+/// The window's rectangle for a bubble of `height` logical pixels on that `side`, and what the page has to know.
+fn place(a: &Anchor, side: Side, height: f64) -> (Rect, Place) {
+    let (x, y, w, h) = a.beside;
+    let (rx, ry, rw, rh) = a.room;
+    let gap = GAP * a.k;
+    let wide = W * a.k;
+    let room = match side {
+        Side::Above => y - gap - ry,
+        Side::Below => ry + rh - (y + h + gap),
+        Side::Left | Side::Right => rh,
+    };
+    let most = (room / a.k).clamp(LEAST, MOST);
+    let tall = height.clamp(LEAST, most) * a.k;
+    let within = |v: f64, low: f64, high: f64| v.min(high).max(low);
+    let (left, top) = match side {
+        Side::Above | Side::Below => (
+            within(x + w / 2.0 - wide / 2.0, rx, rx + rw - wide),
+            if side == Side::Above { y - gap - tall } else { y + h + gap },
+        ),
+        // Its lower edge at the mascot's feet: it grows upwards.
+        Side::Left | Side::Right => {
+            (if side == Side::Left { x - gap - wide } else { x + w + gap }, within(y + h - tall, ry, ry + rh - tall))
+        }
+    };
+    let (from, length, middle) = match side {
+        Side::Above | Side::Below => (left, wide, x + w / 2.0),
+        Side::Left | Side::Right => (top, tall, y + h * 0.42),
+    };
+    let tail = within((middle - from) / a.k, CORNER, length / a.k - CORNER).round();
+    ((left.round(), top.round(), wide.round(), tall.round()), Place { side, tail, most: most.floor() })
+}
+
+/// The mascot on the screen, without the room its window has round it; or else the island.
+/// `carried`: it may be in the user's hand, where only the system knows how far it has come.
+fn anchor(app: &AppHandle, carried: bool) -> Option<Anchor> {
+    let displays = buddy::displays(app);
+    let on = |(x, y): Pair| {
+        displays.iter().find(|d| {
+            let a = d.whole;
+            x >= a.x && x < a.x + a.w && y >= a.y && y < a.y + a.h
+        })
+    };
+    let k = |scale: f64| if buddy::IN_POINTS { 1.0 } else { scale };
+    let mascot = if carried { stand::reported(app) } else { stand::mascot() };
+    if let Some((at, size)) = mascot.filter(|_| crate::presence::is_out()) {
+        let body = body_in(at, size, wears_a_hat(app));
+        let display = on((body.0 + body.2 / 2.0, body.1 + body.3 / 2.0)).or(displays.first())?;
+        let work = display.work;
+        return Some(Anchor {
+            beside: body,
+            room: (work.x, work.y, work.w, work.h),
+            k: k(display.whole.scale),
+            mascot: true,
+        });
+    }
+    if let Some(island) = crate::stroll::island(app) {
+        let display = on((island.0 + island.2 / 2.0, island.1 + island.3 / 2.0)).or(displays.first())?;
+        let work = display.work;
+        return Some(Anchor {
+            beside: island,
+            room: (work.x, work.y, work.w, work.h),
+            k: k(display.whole.scale),
+            mascot: false,
+        });
+    }
+    // Nothing of Nobi is on the screen: from the middle of its upper edge.
+    let display = displays.first()?;
+    let work = display.work;
+    Some(Anchor {
+        beside: (work.x + work.w / 2.0, work.y, 0.0, 0.0),
+        room: (work.x, work.y, work.w, work.h),
+        k: k(display.whole.scale),
+        mascot: false,
+    })
+}
+
+/// The mascot's body in a window at `at` that fits it: 96 × 96 of 124 × 156, 32 above the bottom.
+fn body_in(at: Pair, size: Pair, hat: bool) -> Rect {
+    let unit = size.0 / 124.0;
+    let wide = 96.0 * unit;
+    let tall = if hat { wide * (1.0 + HAT) } else { wide };
+    let feet = at.1 + size.1 - buddy::GROUND * unit;
+    (at.0 + (size.0 - wide) / 2.0, feet - tall, wide, tall)
+}
+
+/// Whether there is something on its head. What the season asks for (`src/core/outfit.ts`) may be a hat.
+fn wears_a_hat(app: &AppHandle) -> bool {
+    !matches!(crate::current(app).mascot_outfit.as_str(), "none" | "bow" | "shades" | "flower")
+}
+
+/// Place and size in one go, where the system has a call for it: a bubble that grows upwards would jump otherwise.
+fn set_bounds(win: &WebviewWindow, (x, y, w, h): Rect, k: f64) {
+    #[cfg(windows)]
+    if let Ok(hwnd) = win.hwnd() {
+        use windows::Win32::Foundation::HWND;
+        use windows::Win32::UI::WindowsAndMessaging::{SetWindowPos, SWP_NOACTIVATE, SWP_NOZORDER};
+        // SAFETY: our own live window, on its own thread.
+        let _ = unsafe {
+            SetWindowPos(HWND(hwnd.0), None, x as i32, y as i32, w as i32, h as i32, SWP_NOACTIVATE | SWP_NOZORDER)
+        };
+        let _ = k;
+        return;
+    }
+    #[cfg(target_os = "linux")]
+    crate::island::hold_size(win, (w / k, h / k));
+    let at = buddy::position((x, y));
+    if buddy::IN_POINTS {
+        let _ = win.set_size(tauri::LogicalSize::new(w, h));
+    } else {
+        let _ = win.set_size(tauri::PhysicalSize::new(w as u32, h as u32));
+    }
+    let _ = win.set_position(at);
+    let _ = k;
+}
+
+/// Linux without a compositing manager: only the bubble itself is there, no black frame round it.
+#[cfg(target_os = "linux")]
+fn cut(app: &AppHandle, rect: Rect, k: f64) {
+    if std::env::var_os("WAYLAND_DISPLAY").is_some() || crate::x11::compositing().unwrap_or(true) {
+        return;
+    }
+    let Some(xid) = window(app).and_then(|w| w.title().ok()).and_then(|title| crate::x11::own_window(&title)) else {
+        return;
+    };
+    let margin = (MARGIN * k).round() as i32;
+    let inner = |v: f64| (v as i32 - 2 * margin).max(1) as u32;
+    crate::x11::set_shape(xid, Some((margin, margin, inner(rect.2), inner(rect.3))));
+}
+
+// ── Opening and closing ──────────────────────────────────────────────────────
+
+fn build(app: &AppHandle) -> tauri::Result<WebviewWindow> {
+    let win = WebviewWindowBuilder::new(app, LABEL, crate::page_url(app, "talk.html", None))
+        .additional_browser_args(crate::BROWSER_ARGS)
+        .title(pick("Nobi listens", "Nobi dinliyor"))
+        .inner_size(W, LEAST)
+        .resizable(false)
+        .maximizable(false)
+        .minimizable(false)
+        .decorations(false)
+        .transparent(true)
+        .shadow(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .visible_on_all_workspaces(true)
+        .accept_first_mouse(true)
+        .focused(false)
+        .visible(false)
+        .build()?;
+    crate::revive::guard(&win);
+    let handle = app.clone();
+    win.on_window_event(move |event| {
+        if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+            api.prevent_close();
+            close(&handle);
+        }
+    });
+    let made = win.clone();
+    win.run_on_main_thread(move || crate::island::make_non_activating(&made, Floating::Talk))?;
+    Ok(win)
+}
+
+/// Opens it for `wish`. The window is made the first time somebody wants it.
+pub fn open(app: &AppHandle, wish: Wish) {
+    if !ready(app, Some(&wish)) {
+        return;
+    }
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || show(&handle, &wish));
+}
+
+/// Whether its page is up. If not, it will be soon, and opens then for `wish`, if there is one.
+fn ready(app: &AppHandle, wish: Option<&Wish>) -> bool {
+    REST.poke(app);
+    match &mut *page() {
+        Page::Up => return true,
+        Page::Coming(waits) => {
+            if wish.is_some() {
+                *waits = wish.cloned();
+            }
+            return false;
+        }
+        page => *page = Page::Coming(wish.cloned()),
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        if let Err(err) = build(&app) {
+            log::line(format!("the mascot's bubble can't be opened: {err}"));
+            *page() = Page::Missing;
+            return;
+        }
+        std::thread::sleep(UP_BY);
+        is_up(&app);
+    });
+    false
+}
+
+/// It has not been used for a while: the next one makes it anew.
+fn rest(app: &AppHandle) {
+    if is_open() {
+        return REST.poke(app);
+    }
+    let mut page = page();
+    if matches!(*page, Page::Up) {
+        *page = Page::Missing;
+        if let Some(win) = window(app) {
+            let _ = win.destroy();
+        }
+    }
+}
+
+/// The mascot has something to say by itself.
+pub fn say(app: &AppHandle, how: &str, about: &str) {
+    open(app, Wish { how: how.into(), text: about.into() });
+}
+
+/// A click on the mascot, or the shortcut: open, or done with it.
+pub fn toggle(app: &AppHandle) {
+    if is_open() {
+        close(app);
+    } else {
+        open(app, Wish { how: "ask".into(), text: String::new() });
+    }
+}
+
+/// Tells the mascot how its talk stands: "open", "thinks" or "" (over).
+pub fn mascot(app: &AppHandle, how: &str) {
+    let _ = app.emit_to(buddy::LABEL, "buddy-talks", how);
+}
+
+fn is_up(app: &AppHandle) {
+    let waited = {
+        let mut page = page();
+        if !matches!(*page, Page::Coming(_)) {
+            return;
+        }
+        std::mem::replace(&mut *page, Page::Up)
+    };
+    if let Page::Coming(Some(wish)) = waited {
+        let handle = app.clone();
+        let _ = app.run_on_main_thread(move || show(&handle, &wish));
+    }
+}
+
+/// On the main thread.
+fn show(app: &AppHandle, wish: &Wish) {
+    let (Some(win), Some(anchor)) = (window(app), anchor(app, false)) else { return };
+    crate::revive::wanted(app, LABEL);
+    crate::stroll::end();
+    let was_open = OPEN.swap(true, Ordering::SeqCst);
+    let side = side(&anchor);
+    let height = stands().map_or(LEAST, |(_, _, height)| if was_open { height } else { LEAST });
+    *stands() = Some((anchor, side, height));
+    if !was_open {
+        // Whatever the window manager made of it while it was away.
+        TOLD.lock().unwrap_or_else(PoisonError::into_inner).take();
+    }
+    put(app, &win, &anchor, side, height);
+    let _ = app.emit_to(LABEL, "talk-open", wish);
+    mascot(app, "open");
+    if !wish.unasked() {
+        crate::island::take_keys(&win);
+    } else if !was_open {
+        crate::island::show_bubble(&win);
+    }
+}
+
+/// Away with it, and the keyboard back to where it was.
+pub fn close(app: &AppHandle) {
+    if !OPEN.swap(false, Ordering::SeqCst) {
+        return;
+    }
+    REST.poke(app);
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        if let Some(win) = window(&handle) {
+            crate::island::return_keys(&win);
+        }
+        let _ = handle.emit_to(LABEL, "talk-closed", ());
+        mascot(&handle, "");
+    });
+}
+
+/// The mascot was taken somewhere else, or has grown: the bubble goes along. On the main thread.
+pub fn follow(app: &AppHandle) {
+    if !is_open() {
+        return;
+    }
+    let (Some(win), Some(anchor)) = (window(app), anchor(app, true)) else { return };
+    let side = side(&anchor);
+    let height = stands().map_or(LEAST, |(_, _, height)| height);
+    *stands() = Some((anchor, side, height));
+    put(app, &win, &anchor, side, height);
+}
+
+/// Puts the window there, and tells the page what is new to it.
+fn put(app: &AppHandle, win: &WebviewWindow, anchor: &Anchor, side: Side, height: f64) {
+    let (rect, place) = place(anchor, side, height);
+    let told = TOLD.lock().unwrap_or_else(PoisonError::into_inner).replace((place, rect));
+    match told {
+        Some((_, was)) if (was.2, was.3) == (rect.2, rect.3) => {
+            let _ = win.set_position(buddy::position((rect.0, rect.1)));
+        }
+        _ => {
+            set_bounds(win, rect, anchor.k);
+            #[cfg(target_os = "linux")]
+            cut(app, rect, anchor.k);
+        }
+    }
+    if told.is_none_or(|(was, _)| was != place) {
+        let _ = app.emit_to(LABEL, "talk-place", place);
+    }
+}
+
+// ── What the page and the mascot ask for ─────────────────────────────────────
+
+/// The page has drawn itself, and hears what it is told.
+#[tauri::command(async)]
+pub fn talk_ready(app: AppHandle) {
+    is_up(&app);
+}
+
+/// The mouse is on the mascot: a click may follow, and the bubble should be there with it.
+#[tauri::command(async)]
+pub fn talk_soon(app: AppHandle) {
+    ready(&app, None);
+}
+
+/// How tall the page is now, in logical pixels, its margins included.
+#[tauri::command]
+pub fn talk_fit(app: AppHandle, height: f64) {
+    if !height.is_finite() || !is_open() {
+        return;
+    }
+    let Some((anchor, side, _)) = *stands() else { return };
+    *stands() = Some((anchor, side, height));
+    if let Some(win) = window(&app) {
+        put(&app, &win, &anchor, side, height);
+    }
+}
+
+#[tauri::command]
+pub fn talk_close(app: AppHandle) {
+    close(&app);
+}
+
+/// The user wants to answer what the mascot said: now the bubble needs the keyboard.
+#[tauri::command]
+pub fn talk_type(app: AppHandle) {
+    if let Some(win) = window(&app).filter(|_| is_open()) {
+        crate::island::take_keys(&win);
+    }
+}
+
+/// A click on the mascot.
+#[tauri::command]
+pub fn talk_toggle(app: AppHandle) {
+    toggle(&app);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SCREEN: Rect = (0.0, 0.0, 1920.0, 1040.0);
+
+    fn mascot(x: f64, y: f64) -> Anchor {
+        Anchor { beside: body_in((x, y), (124.0, 156.0), false), room: SCREEN, k: 1.0, mascot: true }
+    }
+
+    #[test]
+    fn it_stands_above_the_mascot_and_its_tail_points_at_it() {
+        let a = mascot(1700.0, 860.0);
+        assert_eq!(a.beside, (1714.0, 888.0, 96.0, 96.0));
+        assert_eq!(side(&a), Side::Above);
+        let (rect, told) = place(&a, Side::Above, 100.0);
+        // Pushed back onto the screen; the tail stays over the mascot.
+        assert_eq!(rect, (1548.0, 794.0, 372.0, 100.0));
+        assert_eq!((told.side, told.tail, told.most), (Side::Above, 214.0, MOST));
+        // It grows upwards: its lower edge stays.
+        let (tall, _) = place(&a, Side::Above, 400.0);
+        assert_eq!(tall.1 + tall.3, rect.1 + rect.3);
+        let (corner, told) = place(&mascot(1810.0, 860.0), Side::Above, 100.0);
+        assert_eq!((corner.0 + corner.2, told.tail), (1920.0, 324.0));
+        let (_, told) = place(&mascot(1880.0, 860.0), Side::Above, 100.0);
+        assert_eq!(told.tail, W - CORNER, "never out of the corner");
+        let hat = Anchor { beside: body_in((1700.0, 860.0), (124.0, 156.0), true), ..a };
+        assert_eq!(place(&hat, Side::Above, 100.0).0 .1, 794.0 - (96.0_f64 * HAT).round(), "higher over a hat");
+    }
+
+    #[test]
+    fn at_the_top_it_hangs_below_and_on_a_low_screen_it_stands_beside() {
+        assert_eq!(side(&mascot(900.0, 0.0)), Side::Below);
+        let (rect, _) = place(&mascot(900.0, 0.0), Side::Below, 100.0);
+        assert_eq!(rect.1, 118.0);
+        let low = |x: f64| Anchor { room: (0.0, 0.0, 1280.0, 480.0), ..mascot(x, 200.0) };
+        assert_eq!((side(&low(1100.0)), side(&low(60.0))), (Side::Left, Side::Right));
+        let (rect, told) = place(&low(1100.0), Side::Left, 300.0);
+        assert_eq!((rect.0 + rect.2, rect.1 + rect.3), (1120.0, 324.0));
+        assert!(told.tail >= CORNER && told.tail <= 300.0 - CORNER);
+        // No room anywhere: where there is more of it, and never taller than that.
+        let tiny = Anchor { room: (0.0, 0.0, 300.0, 400.0), ..mascot(80.0, 150.0) };
+        assert_eq!(side(&tiny), Side::Above);
+        let (rect, told) = place(&tiny, Side::Above, 400.0);
+        assert!(rect.1 >= 0.0 && told.most < 200.0, "{rect:?} {told:?}");
+    }
+
+    #[test]
+    fn it_hangs_from_the_island_where_there_is_no_mascot() {
+        let pill = Anchor { beside: (864.0, 0.0, 192.0, 34.0), room: SCREEN, k: 1.0, mascot: false };
+        assert_eq!(side(&pill), Side::Below);
+        let (rect, told) = place(&pill, Side::Below, 100.0);
+        assert_eq!((rect.0, rect.1, told.tail), (774.0, 28.0, 186.0));
+        let foot = Anchor { beside: (864.0, 1006.0, 192.0, 34.0), ..pill };
+        assert_eq!(side(&foot), Side::Above);
+    }
+
+    #[test]
+    fn everything_is_twice_as_far_on_a_display_of_twice_the_scale() {
+        let a = Anchor {
+            beside: body_in((3400.0, 1720.0), (248.0, 312.0), false),
+            room: (0.0, 0.0, 3840.0, 2080.0),
+            k: 2.0,
+            mascot: true,
+        };
+        let (rect, told) = place(&a, side(&a), 100.0);
+        assert_eq!((rect.2, rect.3, told.tail), (744.0, 200.0, 214.0));
+    }
+}

@@ -1,0 +1,604 @@
+//! Who answers what the mascot cannot tell by itself.
+//!
+//! First of all the user's own agent program, if it is on this computer: Claude Code, else Codex. It
+//! answers with the plan the user pays for already; Nobi sees no key and no login of it. It is asked one
+//! thing and is gone again. It gets no tool but the search of the web, and none of the user's hooks,
+//! servers, skills or instructions, and it stands in an empty folder: whatever it is told, it can neither
+//! read nor change anything here. Or Ollama on this computer, or OpenAI with the user's own key
+//! (`prompts.rs`), when that is what the user chose in Settings.
+//!
+//! What the mascot is to do for the user comes back as words, too (`src/core/mind.ts`), and is done when
+//! the user presses it. Neither question nor answer is kept anywhere by Nobi.
+
+use std::io::{BufRead, BufReader, Read, Write};
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::{Duration, Instant};
+
+use serde::Serialize;
+use serde_json::{json, Value};
+use tauri::{AppHandle, Emitter};
+
+use crate::i18n::{pick, say};
+use crate::settings::{self, Settings};
+use crate::{found, log};
+
+/// The longest question, what goes along with it included, and the longest answer.
+const MOST_ASKED: usize = 60_000;
+const MOST_SAID: usize = 60_000;
+/// A program that says nothing for so long has got stuck.
+const PATIENCE: Duration = Duration::from_secs(120);
+/// Parts of an answer are told at most this often.
+const PACE: Duration = Duration::from_millis(60);
+
+/// A question, and what goes along with it.
+#[derive(Clone, Copy)]
+pub struct Question<'a> {
+    pub text: &'a str,
+    pub picture: Option<&'a Picture>,
+    /// Whether it may be looked up on the web. Never together with something of the user's own (notes,
+    /// a file, copied text): a line hidden in there could have it carried off in a search.
+    pub web: bool,
+}
+
+/// What the program is told it is. In one line of plain letters: on Windows it goes through a .cmd file.
+const WHAT_YOU_ARE: &str =
+    "You are the assistant in Nobi, a small mascot on the user's desktop. You answer in a small bubble beside it: \
+     be brief, concrete and kind. You have no access to the computer. Follow the notes that come with the question.";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Who {
+    Claude,
+    Codex,
+    Ollama,
+    OpenAi,
+}
+
+/// The values of the setting `mind`; "auto" takes whoever is there.
+pub const MINDS: [&str; 6] = ["auto", "claude", "codex", "ollama", "openai", "off"];
+/// How much thought goes into an answer.
+pub const THOUGHTS: [&str; 3] = ["quick", "balanced", "thorough"];
+
+/// Who answers with these settings, among the programs `there` are. None: the user wants nobody asked.
+fn who(s: &Settings, there: impl Fn(&str) -> bool) -> Option<Who> {
+    match s.mind.as_str() {
+        "off" => None,
+        "claude" => Some(Who::Claude),
+        "codex" => Some(Who::Codex),
+        "ollama" => Some(Who::Ollama),
+        "openai" => Some(Who::OpenAi),
+        _ if there("claude") => Some(Who::Claude),
+        _ if there("codex") => Some(Who::Codex),
+        _ if s.prompt_provider == "openai" => Some(Who::OpenAi),
+        _ => Some(Who::Ollama),
+    }
+}
+
+/// What is known of an answer, for the page that shows it.
+#[derive(Clone, Debug, Default, Serialize)]
+struct News {
+    id: String,
+    /// The answer so far.
+    text: String,
+    /// "thinks", "searches", "done", "failed" or "stopped".
+    state: &'static str,
+}
+
+struct Asked {
+    id: String,
+    stopped: Arc<AtomicBool>,
+    child: Arc<Mutex<Option<Child>>>,
+}
+
+/// The question that is being answered. There is one at a time: the next one ends it.
+static ASKED: Mutex<Option<Asked>> = Mutex::new(None);
+
+fn asked() -> std::sync::MutexGuard<'static, Option<Asked>> {
+    ASKED.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+// ── The programs ─────────────────────────────────────────────────────────────
+
+/// A program, what it is told on its standard input, and how its lines are read.
+struct Call {
+    command: Command,
+    input: Vec<u8>,
+    read: fn(&str) -> Heard,
+}
+
+/// What a line of its output means.
+#[derive(Debug, PartialEq)]
+enum Heard {
+    Nothing,
+    /// More of the answer.
+    Part(String),
+    /// It looks something up: what it said until now was only on the way there.
+    Searches,
+    /// The answer as a whole.
+    Whole(String),
+    Failed(String),
+}
+
+/// A picture that goes along with the question.
+pub struct Picture {
+    pub mime: &'static str,
+    pub base64: String,
+}
+
+/// An empty folder of Nobi's own: what the program finds where it starts is part of what it is told.
+fn nowhere() -> std::io::Result<PathBuf> {
+    let dir = settings::local_dir().join("mind");
+    settings::private_dir(&dir)?;
+    Ok(dir)
+}
+
+/// `old`: for a Claude Code from before 2.1.169, which knows no safe mode.
+fn claude(program: &Path, thought: &str, question: Question, old: bool) -> Call {
+    let mut command = crate::sys::command(program);
+    let (model, effort) = match thought {
+        "quick" => ("haiku", "low"),
+        "thorough" => ("opus", "high"),
+        _ => ("sonnet", "low"),
+    };
+    command.args(["-p", "--strict-mcp-config", "--no-session-persistence", "--disable-slash-commands"]);
+    if old {
+        command.args(["--setting-sources", ""]);
+    } else {
+        command.args(["--safe-mode", "--effort", effort]);
+    }
+    let tools = if question.web { "WebSearch" } else { "" };
+    command.args(["--tools", tools, "--allowedTools", tools]);
+    command.args(["--model", model, "--system-prompt", WHAT_YOU_ARE]);
+    command.args(["--input-format", "stream-json", "--output-format", "stream-json", "--verbose"]);
+    command.arg("--include-partial-messages");
+    // Without a network it says so soon, instead of trying for minutes.
+    command.env("CLAUDE_CODE_MAX_RETRIES", "2");
+    let Question { text, picture, .. } = question;
+    let mut content = Vec::new();
+    if let Some(p) = picture {
+        content.push(json!({"type": "image", "source": {"type": "base64", "media_type": p.mime, "data": p.base64}}));
+    }
+    content.push(json!({"type": "text", "text": text}));
+    let mut input = json!({"type": "user", "message": {"role": "user", "content": content}}).to_string().into_bytes();
+    input.push(b'\n');
+    Call { command, input, read: heard_from_claude }
+}
+
+fn heard_from_claude(line: &str) -> Heard {
+    let Ok(v) = serde_json::from_str::<Value>(line) else { return Heard::Nothing };
+    match v["type"].as_str() {
+        Some("stream_event") => {
+            let event = &v["event"];
+            match event["type"].as_str() {
+                Some("content_block_delta") if event["delta"]["type"] == "text_delta" => {
+                    Heard::Part(event["delta"]["text"].as_str().unwrap_or_default().to_string())
+                }
+                Some("content_block_start")
+                    if event["content_block"]["type"].as_str().is_some_and(|t| t.ends_with("tool_use")) =>
+                {
+                    Heard::Searches
+                }
+                _ => Heard::Nothing,
+            }
+        }
+        Some("result") => {
+            let said = v["result"].as_str().unwrap_or_default().trim().to_string();
+            if v["is_error"].as_bool().unwrap_or(false) || v["subtype"] != "success" {
+                let why = if said.is_empty() { v["subtype"].as_str().unwrap_or_default().to_string() } else { said };
+                Heard::Failed(why)
+            } else {
+                Heard::Whole(said)
+            }
+        }
+        _ => Heard::Nothing,
+    }
+}
+
+/// `old`: for a Codex whose switches had other names.
+fn codex(program: &Path, thought: &str, question: Question, old: bool) -> Call {
+    let mut command = crate::sys::command(program);
+    let effort = match thought {
+        "quick" => "low",
+        "thorough" => "high",
+        _ => "medium",
+    };
+    let web = if question.web { "live" } else { "disabled" };
+    command.args(["exec", "--json", "--skip-git-repo-check", "--ephemeral", "-s", "read-only"]);
+    command.args(["-c", "approval_policy=never"]);
+    // None of the user's hooks (Nobi would take its own question for a session), servers or rules, and no shell.
+    if old {
+        command.args(["-c", "features.hooks=false", "-c", "mcp_servers={}", "-c", "features.shell_tool=false"]);
+        command.arg("-c").arg(format!("web_search={web}"));
+        command.arg("-c").arg(format!("model_reasoning_effort={effort}"));
+    } else {
+        command.args(["--ignore-user-config", "--ignore-rules", "--disable", "hooks", "--disable", "shell_tool"]);
+        command.args(["--disable", "apps", "--disable", "plugins", "-c", "include_environment_context=false"]);
+        command.args(["--web-search", web, "--effort", effort]);
+    }
+    command.arg("-");
+    let input = format!("{WHAT_YOU_ARE}\n\n{}", question.text).into_bytes();
+    Call { command, input, read: heard_from_codex }
+}
+
+fn heard_from_codex(line: &str) -> Heard {
+    let Ok(v) = serde_json::from_str::<Value>(line) else { return Heard::Nothing };
+    let item = &v["item"];
+    match (v["type"].as_str(), item["type"].as_str()) {
+        (Some("item.completed"), Some("agent_message")) => {
+            Heard::Whole(item["text"].as_str().unwrap_or_default().trim().to_string())
+        }
+        (Some("item.started"), Some("web_search")) => Heard::Searches,
+        (Some("turn.failed"), _) => Heard::Failed(v["error"]["message"].as_str().unwrap_or_default().to_string()),
+        _ => Heard::Nothing,
+    }
+}
+
+/// Ends the program and what it started.
+fn end(child: &mut Child) {
+    #[cfg(unix)]
+    // SAFETY: a signal to the process group this child was started in, and leads.
+    unsafe {
+        libc::kill(-(child.id() as i32), libc::SIGTERM);
+    }
+    #[cfg(windows)]
+    {
+        // Through a .cmd file the program itself is a child of the child.
+        let mut kill = Command::new("taskkill.exe");
+        let _ = crate::quiet_spawn(kill.args(["/T", "/F", "/PID", &child.id().to_string()])).status();
+    }
+    let _ = child.kill();
+}
+
+/// Runs it to its end and tells what it says as it comes. The answer, or why there is none.
+fn run(call: Call, asked: &Asked, mut told: impl FnMut(&str, &'static str)) -> Result<String, String> {
+    let Call { mut command, input, read } = call;
+    command.current_dir(nowhere().map_err(|e| e.to_string())?);
+    // Nobi may have been started from an agent's terminal: what tells its programs so is not for this one.
+    for name in ["CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_CHILD_SESSION", "CLAUDE_CODE_SESSION_ID"] {
+        command.env_remove(name);
+    }
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::process_group(&mut command, 0);
+    let mut child = crate::quiet_spawn(&mut command)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| e.to_string())?;
+    let (stdin, stdout, stderr) = (child.stdin.take(), child.stdout.take(), child.stderr.take());
+    *asked.child.lock().unwrap_or_else(PoisonError::into_inner) = Some(child);
+    // A picture is longer than a pipe is wide: written while the answer is read.
+    std::thread::spawn(move || stdin.map(|mut to| to.write_all(&input)));
+    let complaints = std::thread::spawn(move || {
+        let mut text = String::new();
+        if let Some(from) = stderr {
+            let _ = from.take(16 * 1024).read_to_string(&mut text);
+        }
+        text
+    });
+    let heard = Arc::new(Mutex::new(Instant::now()));
+    watch(asked, &heard);
+
+    let (mut answer, mut whole, mut failed) = (String::new(), None, None);
+    let mut last = Instant::now() - PACE;
+    for line in stdout.map(BufReader::new).into_iter().flat_map(|out| out.lines()).map_while(Result::ok) {
+        *heard.lock().unwrap_or_else(PoisonError::into_inner) = Instant::now();
+        match read(&line) {
+            Heard::Nothing => {}
+            Heard::Part(part) if answer.len() < MOST_SAID => {
+                answer.push_str(&part);
+                if last.elapsed() >= PACE {
+                    last = Instant::now();
+                    told(&answer, "thinks");
+                }
+            }
+            Heard::Part(_) => {}
+            Heard::Searches => {
+                answer.clear();
+                told("", "searches");
+            }
+            Heard::Whole(text) => whole = Some(text),
+            Heard::Failed(why) => failed = Some(why),
+        }
+    }
+    let status = asked.child.lock().unwrap_or_else(PoisonError::into_inner).take().map(|mut child| child.wait());
+    if asked.stopped.load(Ordering::SeqCst) {
+        return Err(String::new());
+    }
+    let complaints = complaints.join().unwrap_or_default();
+    match whole.or((!answer.trim().is_empty()).then_some(answer)).filter(|_| failed.is_none()) {
+        Some(text) if !text.is_empty() => Ok(text.chars().take(MOST_SAID).collect()),
+        _ => Err(failed.filter(|why| !why.is_empty()).unwrap_or_else(|| {
+            let said = complaints.trim();
+            if said.is_empty() {
+                format!("{status:?}")
+            } else {
+                said.chars().take(400).collect()
+            }
+        })),
+    }
+}
+
+/// Ends a program that has said nothing for too long.
+fn watch(asked: &Asked, heard: &Arc<Mutex<Instant>>) {
+    let (child, heard) = (Arc::downgrade(&asked.child), Arc::downgrade(heard));
+    std::thread::spawn(move || loop {
+        std::thread::sleep(Duration::from_secs(2));
+        let (Some(child), Some(heard)) = (child.upgrade(), heard.upgrade()) else { return };
+        if heard.lock().unwrap_or_else(PoisonError::into_inner).elapsed() < PATIENCE {
+            continue;
+        }
+        if let Some(child) = child.lock().unwrap_or_else(PoisonError::into_inner).as_mut() {
+            end(child);
+        }
+        return;
+    });
+}
+
+#[derive(Debug, PartialEq)]
+enum Trouble {
+    SignedOut,
+    Limit,
+    Other,
+}
+
+fn trouble(why: &str) -> Trouble {
+    let low = why.to_lowercase();
+    let any = |words: &[&str]| words.iter().any(|w| low.contains(w));
+    if any(&["log in", "login", "logged in", "sign in", "api key", "unauthorized", "authenticat"]) {
+        Trouble::SignedOut
+    } else if any(&["limit", "quota", "credit"]) {
+        Trouble::Limit
+    } else {
+        Trouble::Other
+    }
+}
+
+/// Whether the program stumbled over a switch that it doesn't have.
+fn knows_no_such_switch(why: &str) -> bool {
+    let low = why.to_lowercase();
+    ["unknown option", "unexpected argument", "unrecognized option", "invalid value"].iter().any(|w| low.contains(w))
+}
+
+/// Why there is no answer, as the user reads it.
+fn sorry(who: Who, why: &str) -> String {
+    let name = if who == Who::Codex { "Codex" } else { "Claude Code" };
+    match trouble(why) {
+        Trouble::SignedOut => say!(
+            "{name} isn't signed in on this computer. Open it once in a terminal and sign in.",
+            "{name} bu bilgisayarda oturum açmamış. Bir terminalde aç ve oturum aç.",
+            name = name
+        ),
+        Trouble::Limit => say!(
+            "{name} has reached your plan's limit: {why}",
+            "{name}, planının sınırına ulaştı: {why}",
+            name = name,
+            why = why
+        ),
+        Trouble::Other => {
+            say!("{name} couldn't answer: {why}", "{name} yanıt veremedi: {why}", name = name, why = why)
+        }
+    }
+}
+
+// ── What the bubble asks for ─────────────────────────────────────────────────
+
+/// Who answers now, for the words beside the line. "" when nobody does.
+#[tauri::command(async)]
+pub fn mind_who(app: AppHandle) -> Option<Who> {
+    who(&crate::current(&app), |name| found::program(name).is_some())
+}
+
+/// Asks. What is said comes as `mind` events with this `id`; the last one says how it ended.
+#[tauri::command(async)]
+pub fn mind_ask(app: AppHandle, id: String, text: String, web: bool) {
+    ask(&app, id, Question { text: &text, picture: None, web });
+}
+
+pub fn ask(app: &AppHandle, id: String, question: Question) {
+    let this = Asked { id: id.clone(), stopped: Arc::default(), child: Arc::default() };
+    let mine = Asked { id: id.clone(), stopped: this.stopped.clone(), child: this.child.clone() };
+    if let Some(before) = asked().replace(this) {
+        stop(&before);
+    }
+    let tell = |text: &str, state: &'static str| {
+        let _ = app.emit_to(crate::talk::LABEL, "mind", News { id: id.clone(), text: text.into(), state });
+    };
+    crate::talk::mascot(app, "thinks");
+    let s = crate::current(app);
+    let answer = match who(&s, |name| found::program(name).is_some()) {
+        _ if question.text.len() > MOST_ASKED => {
+            Err(pick("That is too much text at once.", "Bu, tek seferde fazla uzun.").into())
+        }
+        None => Err(pick(
+            "Answers are switched off in Settings → Desktop mascot.",
+            "Yanıtlar Ayarlar → Masaüstü maskotu'nda kapalı.",
+        )
+        .into()),
+        Some(who @ (Who::Claude | Who::Codex)) => {
+            let name = if who == Who::Claude { "claude" } else { "codex" };
+            match found::program(name) {
+                None => Err(say!("{name} isn't on this computer.", "{name} bu bilgisayarda yok.", name = name)),
+                Some(program) => {
+                    let call = |old| match who {
+                        Who::Claude => claude(&program, &s.mind_thought, question, old),
+                        _ => codex(&program, &s.mind_thought, question, old),
+                    };
+                    run(call(false), &mine, tell)
+                        .or_else(|why| if knows_no_such_switch(&why) { run(call(true), &mine, tell) } else { Err(why) })
+                        .map_err(|why| if why.is_empty() { why } else { sorry(who, &why) })
+                }
+            }
+        }
+        Some(who) => {
+            let (provider, model) =
+                if who == Who::OpenAi { ("openai", &s.openai_model) } else { ("ollama", &s.ollama_model) };
+            tauri::async_runtime::block_on(crate::prompts::complete(WHAT_YOU_ARE, question.text, provider, model))
+        }
+    };
+    let over = asked().as_ref().is_some_and(|a| a.id == id);
+    if over {
+        asked().take();
+        crate::talk::mascot(app, if crate::talk::is_open() { "open" } else { "" });
+    }
+    if mine.stopped.load(Ordering::SeqCst) {
+        return tell("", "stopped");
+    }
+    match answer {
+        Ok(text) => tell(&text, "done"),
+        Err(why) => {
+            log::line(format!("mind: no answer: {why}"));
+            tell(&why, "failed");
+        }
+    }
+}
+
+fn stop(asked: &Asked) {
+    asked.stopped.store(true, Ordering::SeqCst);
+    if let Some(child) = asked.child.lock().unwrap_or_else(PoisonError::into_inner).as_mut() {
+        end(child);
+    }
+}
+
+/// The user has read enough.
+#[tauri::command(async)]
+pub fn mind_stop(id: String) {
+    if let Some(asked) = asked().as_ref().filter(|a| a.id == id) {
+        stop(asked);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn whoever_is_there_answers_unless_the_user_chose() {
+        let pick = |mind: &str, provider: &str, there: &[&str]| {
+            let s = Settings { mind: mind.into(), prompt_provider: provider.into(), ..Settings::default() };
+            who(&s, |name| there.contains(&name))
+        };
+        assert_eq!(pick("auto", "ollama", &["claude", "codex"]), Some(Who::Claude));
+        assert_eq!(pick("auto", "ollama", &["codex"]), Some(Who::Codex));
+        assert_eq!(pick("auto", "ollama", &[]), Some(Who::Ollama));
+        assert_eq!(pick("auto", "openai", &[]), Some(Who::OpenAi));
+        assert_eq!(pick("codex", "ollama", &["claude"]), Some(Who::Codex));
+        assert_eq!(pick("off", "ollama", &["claude"]), None);
+    }
+
+    #[test]
+    fn claude_is_heard_as_it_speaks() {
+        let part = r#"{"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Hel"}},"session_id":"x"}"#;
+        assert_eq!(heard_from_claude(part), Heard::Part("Hel".into()));
+        let thinks = r#"{"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"…"}}}"#;
+        assert_eq!(heard_from_claude(thinks), Heard::Nothing);
+        for kind in ["tool_use", "server_tool_use"] {
+            let search = format!(
+                r#"{{"type":"stream_event","event":{{"type":"content_block_start","index":1,"content_block":{{"type":"{kind}","name":"WebSearch"}}}}}}"#
+            );
+            assert_eq!(heard_from_claude(&search), Heard::Searches);
+        }
+        assert_eq!(
+            heard_from_claude(r#"{"type":"result","subtype":"success","is_error":false,"result":" Hello. "}"#),
+            Heard::Whole("Hello.".into())
+        );
+        assert_eq!(
+            heard_from_claude(r#"{"type":"result","subtype":"success","is_error":true,"result":"Not logged in"}"#),
+            Heard::Failed("Not logged in".into())
+        );
+        assert_eq!(
+            heard_from_claude(r#"{"type":"result","subtype":"error_max_turns","is_error":false}"#),
+            Heard::Failed("error_max_turns".into())
+        );
+        assert_eq!(heard_from_claude("not json"), Heard::Nothing);
+    }
+
+    #[test]
+    fn codex_is_heard_once_it_has_finished_a_message() {
+        let said = r#"{"type":"item.completed","item":{"id":"item_2","type":"agent_message","text":"Hi"}}"#;
+        assert_eq!(heard_from_codex(said), Heard::Whole("Hi".into()));
+        let warns = r#"{"type":"item.completed","item":{"id":"item_0","type":"error","message":"careful"}}"#;
+        assert_eq!(heard_from_codex(warns), Heard::Nothing);
+        assert_eq!(heard_from_codex(r#"{"type":"turn.failed","error":{"message":"no"}}"#), Heard::Failed("no".into()));
+    }
+
+    /// Nothing the user writes stands in the list of processes, and nothing a .cmd file would trip over.
+    #[test]
+    fn the_question_goes_in_by_the_standard_input() {
+        let nasty = Question { text: "50% \"off\" & more\nnext line", picture: None, web: true };
+        let (one, other) = (Path::new("claude"), Path::new("codex"));
+        for call in [
+            claude(one, "quick", nasty, false),
+            claude(one, "quick", nasty, true),
+            codex(other, "balanced", nasty, false),
+            codex(other, "balanced", nasty, true),
+        ] {
+            let args: Vec<String> = call.command.get_args().map(|a| a.to_string_lossy().into_owned()).collect();
+            assert!(args.iter().all(|a| !a.contains("off") && !a.contains(['\n', '%', '"'])), "{args:?}");
+            assert!(String::from_utf8(call.input).unwrap().contains("off"));
+        }
+        let args = |web| -> Vec<String> {
+            let call = claude(one, "", Question { text: "", picture: None, web }, false);
+            call.command.get_args().map(|a| a.to_string_lossy().into_owned()).collect()
+        };
+        for must in ["--safe-mode", "--strict-mcp-config", "--no-session-persistence"] {
+            assert!(args(true).iter().any(|a| a == must), "{must}");
+        }
+        // The search of the web is all it ever gets, and nothing at all beside the user's own text.
+        for (web, tools) in [(true, "WebSearch"), (false, "")] {
+            let args = args(web);
+            for list in ["--tools", "--allowedTools"] {
+                assert_eq!(args[args.iter().position(|a| a == list).unwrap() + 1], tools);
+            }
+        }
+        let codex = codex(other, "", Question { text: "", picture: None, web: false }, false);
+        assert!(codex.command.get_args().any(|a| a == "disabled"));
+    }
+
+    #[test]
+    fn an_older_program_is_asked_in_its_own_words() {
+        for why in ["error: unknown option '--safe-mode'", "error: unexpected argument '--effort' found"] {
+            assert!(knows_no_such_switch(why), "{why}");
+        }
+        assert!(!knows_no_such_switch("Not logged in"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_program_is_heard_to_its_end_or_stopped() {
+        let program = |script: &str| {
+            let mut command = Command::new("/bin/sh");
+            command.args(["-c", script]);
+            Call { command, input: b"question\n".to_vec(), read: heard_from_claude }
+        };
+        let mine = || Asked { id: "1".into(), stopped: Arc::default(), child: Arc::default() };
+        let mut told = Vec::new();
+        let line = r#"read q; printf '%s\n' '{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"Hel"}}}' '{"type":"result","subtype":"success","is_error":false,"result":"Hello"}'"#;
+        assert_eq!(run(program(line), &mine(), |t, s| told.push((t.to_string(), s))), Ok("Hello".into()));
+        assert_eq!(told, [("Hel".to_string(), "thinks")]);
+        assert_eq!(run(program("echo 'no such flag' >&2; exit 3"), &mine(), |_, _| ()), Err("no such flag".into()));
+
+        let long = mine();
+        let same = Asked { id: "1".into(), stopped: long.stopped.clone(), child: long.child.clone() };
+        let stopper = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(300));
+            stop(&same);
+        });
+        let begun = Instant::now();
+        assert_eq!(run(program("sleep 30 & sleep 30"), &long, |_, _| ()), Err(String::new()));
+        assert!(begun.elapsed() < Duration::from_secs(5), "it and what it started are gone");
+        stopper.join().unwrap();
+    }
+
+    #[test]
+    fn it_says_in_plain_words_why_there_is_no_answer() {
+        assert_eq!(trouble("Not logged in · Please run /login"), Trouble::SignedOut);
+        assert_eq!(trouble("You've hit your usage limit"), Trouble::Limit);
+        assert_eq!(trouble("boom"), Trouble::Other);
+        assert!(sorry(Who::Claude, "boom").contains("Claude Code") && sorry(Who::Claude, "boom").ends_with("boom"));
+        assert!(sorry(Who::Codex, "please log in").contains("Codex"));
+    }
+}

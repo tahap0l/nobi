@@ -248,6 +248,10 @@ const ON_THE_MAIN_THREAD: &[&str] = &[
     "set_island_rect",
     "settings_visible",
     "show_island",
+    "talk_close",
+    "talk_fit",
+    "talk_toggle",
+    "talk_type",
     "try_mascot_size",
 ];
 
@@ -473,7 +477,8 @@ fn a_wrapper_is_read_as_it_runs() {
 
 /// The windows and the page each one loads (tauri.conf.json for the island,
 /// lib.rs `page_url` for the others).
-const PAGES: [(&str, &str); 3] = [("island", "index.html"), ("settings", "settings.html"), ("buddy", "buddy.html")];
+const PAGES: [(&str, &str); 4] =
+    [("island", "index.html"), ("settings", "settings.html"), ("buddy", "buddy.html"), ("talk", "talk.html")];
 
 /// Modules that only run in a plain browser, against made-up data: the
 /// island's demo and the settings window's mock api.
@@ -831,6 +836,12 @@ fn the_lists_both_sides_keep_are_the_same() {
     // Day and night, and how far the desktop mascot goes.
     let tones = strings(&ts_value(&read("src/ui/tone.ts"), "TONES", &none));
     assert_eq!(tones, settings::TONES, "ui/tone.ts TONES");
+    let model = read("src/core/settings-model.ts");
+    assert_eq!(strings(&ts_value(&model, "MINDS", &none)), crate::mind::MINDS, "settings-model.ts MINDS");
+    let searches: Vec<_> = crate::open::SEARCHES.iter().map(|(id, _)| *id).collect();
+    assert_eq!(strings(&ts_value(&model, "SEARCHES", &none)), searches, "settings-model.ts SEARCHES");
+    let thoughts = strings(&ts_value(&model, "MIND_THOUGHTS", &none));
+    assert_eq!(thoughts, crate::mind::THOUGHTS, "settings-model.ts MIND_THOUGHTS");
     let roam = strings(&ts_value(&read("src/core/settings-model.ts"), "BUDDY_ROAM", &none));
     assert_eq!(roam, crate::stroll::ROAM, "settings-model.ts BUDDY_ROAM");
     // The island's pages, any of which can be hidden.

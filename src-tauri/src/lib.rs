@@ -39,7 +39,9 @@ mod mac_panel;
 mod mascot_menu;
 mod mcp;
 mod migrate;
+mod mind;
 mod noted;
+mod open;
 mod packages;
 mod phone;
 mod pipe;
@@ -62,7 +64,9 @@ mod stroll;
 mod suggest;
 mod surroundings;
 mod sys;
+mod talk;
 mod tell;
+mod timers;
 mod trap;
 mod tray;
 mod typing;
@@ -2161,6 +2165,21 @@ pub fn run() {
             undo::undo_list,
             undo::undo_restore,
             undo::undo_forget,
+            talk::talk_ready,
+            talk::talk_fit,
+            talk::talk_close,
+            talk::talk_type,
+            talk::talk_toggle,
+            talk::talk_soon,
+            timers::timers,
+            timers::timer_set,
+            timers::timer_stop,
+            mind::mind_who,
+            mind::mind_ask,
+            mind::mind_stop,
+            open::open_app,
+            open::open_site,
+            open::open_search,
         ]))
         .setup(move |app| {
             // macOS: a menu-bar app — no Dock icon, not in Cmd-Tab.
@@ -2230,6 +2249,7 @@ pub fn run() {
             inputguard::start(&handle);
             pipe::start(handle.clone());
             agenda::spawn_reminders(handle.clone());
+            timers::spawn(handle.clone());
             update::start(&handle);
             undo::start(&handle);
             let reconcile = handle.clone();
@@ -2371,7 +2391,7 @@ mod tests {
             .collect()
     }
 
-    const WINDOWS: [&str; 3] = ["island", "settings", "buddy"];
+    const WINDOWS: [&str; 4] = ["island", "settings", "buddy", "talk"];
 
     /// Who may call each registered command. Every command must be
     /// listed here: a new one fails this test until it is given a window.
@@ -2381,7 +2401,9 @@ mod tests {
         const BUDDY: &[&str] = &["buddy"];
         const ISLAND_AND_SETTINGS: &[&str] = &["island", "settings"];
         const ISLAND_AND_BUDDY: &[&str] = &["island", "buddy"];
-        const ALL: &[&str] = &["island", "settings", "buddy"];
+        const TALK: &[&str] = &["talk"];
+        const ISLAND_AND_TALK: &[&str] = &["island", "talk"];
+        const ALL: &[&str] = &["island", "settings", "buddy", "talk"];
         const NOBODY: &[&str] = &[];
         Some(match command {
             "boot" => ALL,
@@ -2413,7 +2435,6 @@ mod tests {
             | "session_untell"
             | "session_stop"
             | "text_fine"
-            | "open_settings_window"
             | "approval_ack"
             | "approval_shown"
             | "approval_pending"
@@ -2423,10 +2444,7 @@ mod tests {
             | "approval_allow_low"
             | "approval_decline"
             | "island_keyboard"
-            | "island_media"
-            | "island_media_control"
             | "island_stats"
-            | "island_weather"
             | "island_recap"
             | "island_recap_save"
             | "assistant_open"
@@ -2434,12 +2452,20 @@ mod tests {
             | "assistant_apps"
             | "assistant_dictate"
             | "set_assistant_target"
+            | "update_put_away" => ISLAND,
+            "open_settings_window"
+            | "island_media"
+            | "island_media_control"
+            | "island_weather"
             | "agenda_list"
             | "agenda_put"
             | "agenda_delete"
             | "agenda_notice"
-            | "agenda_notice_dismiss"
-            | "update_put_away" => ISLAND,
+            | "agenda_notice_dismiss" => ISLAND_AND_TALK,
+            "talk_close" => &["buddy", "talk"],
+            "talk_ready" | "talk_fit" | "talk_type" | "mind_who" | "mind_ask" | "mind_stop" | "open_app"
+            | "open_site" | "open_search" | "timers" | "timer_set" | "timer_stop" => TALK,
+            "talk_toggle" | "talk_soon" => BUDDY,
             "hotkeys_status"
             | "open_location"
             | "undo_list"
@@ -2609,12 +2635,12 @@ mod tests {
         // Answering a request is the island's alone (and no page can claim a
         // hotkey press: that is checked in Rust).
         for command in ["approval_decision", "approval_respond", "approval_allow_low", "approval_shown"] {
-            assert!(!can("buddy", command) && !can("settings", command), "{command}");
+            assert!(!can("buddy", command) && !can("settings", command) && !can("talk", command), "{command}");
         }
         // A window that is not one of ours gets nothing.
         assert!(!can("intruder", "boot"));
 
-        // Tauri's own commands: events for all three, sending events only from
+        // Tauri's own commands: events for all of them, sending events only from
         // the island (the mascot's mood; the mascot says it is ready through
         // buddy_ready, so a script in its page cannot forge a card or any other
         // event), dragging only for the mascot, and nothing that builds windows,
@@ -2650,9 +2676,11 @@ mod tests {
         // The island shows text an agent controls: a script there must not
         // rewrite the safety settings (click guard, ceiling, rules).
         assert!(!can("island", "save_settings") && !can("island", "settings_import"));
-        assert!(!can("buddy", "save_settings"));
+        assert!(!can("buddy", "save_settings") && !can("talk", "save_settings"));
         assert!(can("buddy", "plugin:window|start_dragging"));
-        assert!(!can("island", "plugin:window|start_dragging") && !can("settings", "plugin:window|start_dragging"));
+        for w in ["island", "settings", "talk"] {
+            assert!(!can(w, "plugin:window|start_dragging"), "{w}");
+        }
         // Plugins are driven from Rust only.
         for w in WINDOWS {
             for command in ["plugin:dialog|open", "plugin:notification|notify", "plugin:autostart|enable"] {
