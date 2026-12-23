@@ -1419,15 +1419,17 @@ async fn settings_export(app: AppHandle) -> Result<Option<String>, String> {
     Ok(Some(path.to_string_lossy().to_string()))
 }
 
-/// Loads preferences from a file. Only Nobi's own settings are accepted
-/// (`not_nobi_settings` for Claude Code's settings.json and any other JSON),
-/// and everything is re-validated — except that a rule keeps an action or a
-/// match Nobi doesn't know, which then matches nothing (`rules::known_rule`)
-/// and is flagged in Settings until fixed. Whether hooks are installed always comes
-/// from ~/.claude/settings.json, never from the file, and an import never brings
-/// the welcome wizard back. The settings it replaces are kept in a dated copy.
+/// Loads preferences from a file the user picks. Only Nobi's own settings are accepted
+/// (`not_nobi_settings` for Claude Code's settings.json and any other JSON), and everything
+/// is re-validated, except that a rule keeps an action or a match Nobi doesn't know, which
+/// then matches nothing (`rules::known_rule`) and is flagged in Settings until fixed.
+/// Whether hooks are installed always comes from ~/.claude/settings.json, never from the
+/// file, and an import never brings the welcome wizard back.
+///
+/// What the file guards less than the present settings do is named first
+/// (`settings::looser`), and nothing is changed until the user has said how.
 #[tauri::command]
-async fn settings_import(app: AppHandle) -> Result<Option<Settings>, String> {
+async fn settings_import(app: AppHandle) -> Result<Option<Imported>, String> {
     let mut dialog =
         app.dialog().file().set_title(pick("Import settings", "Ayarları içe aktar")).add_filter("JSON", &["json"]);
     if let Some(win) = settings_window(&app) {
@@ -1435,17 +1437,65 @@ async fn settings_import(app: AppHandle) -> Result<Option<Settings>, String> {
     }
     let Some(path) = dialog.blocking_pick_file().and_then(|p| p.into_path().ok()) else { return Ok(None) };
     let bytes = std::fs::read(&path).map_err(|e| e.to_string())?;
-    let mut imported = settings::parse_import(&bytes)?;
-    imported.hooks_installed = hooks_installed_now(&hooks::status(), current(&app).hooks_installed);
-    imported.onboarded |= current(&app).onboarded;
-    if let Some(copy) = settings::keep_copy() {
-        log::line(format!(
-            "settings imported from {}; the previous ones are kept as {}",
-            path.display(),
-            copy.display()
-        ));
+    let imported = settings::parse_import(&bytes)?;
+    let (looser, _) = settings::looser(&current(&app), &imported);
+    log::line(format!("settings read from {}: {} looser", path.display(), looser.len()));
+    if !looser.is_empty() {
+        *IMPORT.lock().unwrap() = Some(imported);
+        return Ok(Some(Imported::Asks { looser }));
     }
-    try_store(&app, imported).map(Some)
+    replace(&app, imported).map(|done| Some(Imported::Done(done)))
+}
+
+/// The file that was read last and waits for the user's word.
+static IMPORT: Mutex<Option<Settings>> = Mutex::new(None);
+
+/// The user's word on it: all of it, or without what guards less.
+#[tauri::command(async)]
+fn settings_import_go(app: AppHandle, all: bool) -> Result<Replaced, String> {
+    let imported = IMPORT.lock().unwrap().take().ok_or("stale_preview")?;
+    let kept = if all { imported } else { settings::looser(&current(&app), &imported).1 };
+    replace(&app, kept)
+}
+
+/// What became of a file that was picked.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+enum Imported {
+    Asks { looser: Vec<settings::Looser> },
+    Done(Replaced),
+}
+
+/// Other settings are in force, and what they were before lies in `copy` (its name).
+#[derive(Serialize)]
+struct Replaced {
+    settings: Settings,
+    copy: Option<String>,
+}
+
+/// The copy made last: what "Undo" brings back.
+static LAST_COPY: Mutex<Option<std::path::PathBuf>> = Mutex::new(None);
+
+/// Puts `next` in force and keeps what was there as a copy. What is so on this computer
+/// (the hooks, the welcome) stays.
+fn replace(app: &AppHandle, mut next: Settings) -> Result<Replaced, String> {
+    next.hooks_installed = hooks_installed_now(&hooks::status(), current(app).hooks_installed);
+    next.onboarded |= current(app).onboarded;
+    let copy = settings::keep_copy();
+    if let Some(copy) = &copy {
+        log::line(format!("other settings; the previous ones are kept as {}", copy.display()));
+    }
+    let name = copy.as_deref().and_then(std::path::Path::file_name).map(|name| name.to_string_lossy().into_owned());
+    *LAST_COPY.lock().unwrap() = copy;
+    Ok(Replaced { settings: try_store(app, next)?, copy: name })
+}
+
+/// Back to the settings before the last import or reset; those of now are kept in turn.
+#[tauri::command(async)]
+fn settings_back(app: AppHandle) -> Result<Replaced, String> {
+    let copy = LAST_COPY.lock().unwrap().clone().ok_or("undo_gone")?;
+    let bytes = std::fs::read(&copy).map_err(|e| e.to_string())?;
+    replace(&app, settings::parse_import(&bytes)?)
 }
 
 /// Saves the rules as a file of their own (no ids, no folders): something to
@@ -1492,16 +1542,13 @@ async fn rules_import_read(app: AppHandle) -> Result<Option<Vec<settings::UserRu
 /// reset must not bring the first-run wizard back). The settings it replaces
 /// are kept in a dated copy.
 #[tauri::command(async)]
-fn settings_reset(app: AppHandle) -> Result<Settings, String> {
+fn settings_reset(app: AppHandle) -> Result<Replaced, String> {
     let fresh = reset_settings(
         current(&app).onboarded,
         hooks_installed_now(&hooks::status(), current(&app).hooks_installed),
         i18n::system_lang(),
     );
-    if let Some(copy) = settings::keep_copy() {
-        log::line(format!("settings reset; the previous ones are kept as {}", copy.display()));
-    }
-    try_store(&app, fresh)
+    replace(&app, fresh)
 }
 
 /// What a reset leaves: the defaults, `onboarded` kept (a reset never brings
@@ -1935,6 +1982,8 @@ pub fn run() {
             pick_folder,
             settings_export,
             settings_import,
+            settings_import_go,
+            settings_back,
             rules_export,
             rules_import_read,
             settings_reset,
@@ -2289,6 +2338,8 @@ mod tests {
             | "audit_export"
             | "settings_export"
             | "settings_import"
+            | "settings_import_go"
+            | "settings_back"
             | "rules_export"
             | "rules_import_read"
             | "settings_reset"

@@ -56,6 +56,7 @@ import type {
   DeletedFiles,
   Evaluation,
   HotkeyStatus,
+  Looser,
   PhoneStatus,
   RiskAssessment,
   RiskFinding,
@@ -1296,6 +1297,7 @@ function makeHistory(s: Settings, lang: Lang): MockEntry[] {
       ts,
       id: `req-${(i + 1).toString().padStart(4, "0")}`,
       session: pick(sessions),
+      agent: ["Claude Code", "Claude Code", "Codex", "Claude Code", "Cursor"][i % 5],
       project: cwd.split("\\").pop() ?? "",
       cwd,
       tool,
@@ -1459,7 +1461,8 @@ function effectiveRank(e: HistoryEntry): number {
 function fold(s: string): string {
   return s
     .toLowerCase()
-    .replace(/\u0307/g, "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/\u0131/g, "i");
 }
 
@@ -1475,6 +1478,12 @@ function query(all: HistoryEntry[], f: AuditFilter): HistoryEntry[] {
   const project = (f.project ?? "").trim().toLowerCase();
   // A finding is found by its name in the UI language too (audit.rs).
   const named = new Map(categories().map((c) => [c.id, fold(c.label)] as const));
+  const words = text.split(/\s+/).filter(Boolean);
+  const saysAll = (e: HistoryEntry) => {
+    const own = [e.target, e.project, e.tool, e.rule, e.agent ?? "", e.message, ...e.labels].map(fold);
+    const fields = [...own, ...(e.categories ?? []).map((id) => named.get(id) ?? "")];
+    return words.every((word) => fields.some((field) => field.includes(word)));
+  };
   return all
     .filter(
       (e) =>
@@ -1484,13 +1493,8 @@ function query(all: HistoryEntry[], f: AuditFilter): HistoryEntry[] {
         (!f.decision || e.decision === f.decision) &&
         (!f.by || e.by === f.by) &&
         (!project || e.project.toLowerCase() === project) &&
-        (!text ||
-          fold(e.target).includes(text) ||
-          fold(e.project).includes(text) ||
-          fold(e.tool).includes(text) ||
-          fold(e.rule).includes(text) ||
-          e.labels.some((l) => fold(l).includes(text)) ||
-          (e.categories ?? []).some((id) => named.get(id)?.includes(text))),
+        (!f.agent || e.agent === f.agent) &&
+        saysAll(e),
     )
     .reverse();
 }
@@ -1541,6 +1545,7 @@ function stats(all: HistoryEntry[], days: number, dayStarts?: number[]): AuditSt
   const projects = new Map<string, number>();
   const tools = new Map<string, number>();
   const labels = new Map<string, number>();
+  const agents = new Map<string, number>();
   const waits: number[] = [];
   for (const e of all) {
     const idx = bucket(e.ts);
@@ -1565,6 +1570,7 @@ function stats(all: HistoryEntry[], days: number, dayStarts?: number[]): AuditSt
     if (["rule", "trusted", "session"].includes(e.by)) s.automatic++;
     if (["user", "hotkey", "batch"].includes(e.by)) waits.push(e.ms);
     projects.set(e.project, (projects.get(e.project) ?? 0) + 1);
+    if (e.agent) agents.set(e.agent, (agents.get(e.agent) ?? 0) + 1);
     tools.set(e.tool, (tools.get(e.tool) ?? 0) + 1);
     // Each finding once per entry, by id only when there is one per label (audit.rs findings_now).
     const ids = e.categories && e.categories.length === e.labels.length ? e.categories : null;
@@ -1584,6 +1590,7 @@ function stats(all: HistoryEntry[], days: number, dayStarts?: number[]): AuditSt
   s.topProjects = top(projects);
   s.topTools = top(tools);
   s.topLabels = top(labels);
+  s.agents = top(agents);
   waits.sort((a, b) => a - b);
   s.medianMs = waits[Math.floor(waits.length / 2)] ?? 0;
   return s;
@@ -2552,11 +2559,23 @@ export async function createMockApi(): Promise<Api> {
       if (ioError) throw ioRefused();
       // Rust refuses JSON that isn't a Nobi settings file (Claude's own settings.json, say).
       if (importBad) throw new Error("not_nobi_settings");
+      if (q.get("import") === "loose") {
+        const looser: Looser[] = [
+          { what: "brake", names: [] },
+          { what: "ceiling", names: ["medium"] },
+          { what: "categories", names: [L(["Zorla push", "Force push"])] },
+          { what: "rules", names: ["npm test", "Bash docker compose"] },
+          { what: "trusted", names: [`${HOME}\\projects`] },
+        ];
+        return { asks: { looser } };
+      }
       emit("settings-changed", settings);
       // In effect even when the write then fails (lib.rs try_store).
       throwSaveError();
-      return clone(settings);
+      return { done: { settings: clone(settings), copy: "settings.bak-20261223-151210.json" } };
     },
+    settingsImportGo: async () => ({ settings: clone(settings), copy: "settings.bak-20261223-151210.json" }),
+    settingsBack: async () => ({ settings: clone(settings), copy: "settings.bak-20261223-151255.json" }),
     // Rust writes a "nobiRules": 1 marker, and no ids or folders.
     rulesExport: async () => {
       if (ioError) throw ioRefused();
@@ -2598,7 +2617,7 @@ export async function createMockApi(): Promise<Api> {
       emit("settings-changed", settings);
       // In effect even when the write then fails (lib.rs try_store).
       throwSaveError();
-      return clone(settings);
+      return { settings: clone(settings), copy: "settings.bak-20261223-151210.json" };
     },
     rulePatternCheck: async (mode: RuleMode, pattern: string) => {
       await delay(20);

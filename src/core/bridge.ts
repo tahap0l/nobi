@@ -272,6 +272,8 @@ export interface AuditEntry {
   rule: string;
   message: string;
   ms: number;
+  /** Whose request it was, by its own name; absent in entries from before 4.6. */
+  agent?: string;
 }
 
 export interface AuditFilter {
@@ -281,6 +283,7 @@ export interface AuditFilter {
   decision?: "" | "allow" | "deny" | "none" | "ran";
   by?: string;
   project?: string;
+  agent?: string;
   since?: number;
   until?: number;
   limit?: number;
@@ -305,6 +308,8 @@ export interface AuditStats {
   topProjects: [string, number][];
   topTools: [string, number][];
   topLabels: [string, number][];
+  /** Every agent that asked, by how often. */
+  agents?: [string, number][];
   days: { date: string; allow: number; deny: number; none: number }[];
   medianMs: number;
   /** Requests that came only because the brake or a rule asked for them. */
@@ -465,6 +470,18 @@ export interface KeptNote {
   changes: number;
   /** git decides which files go: the number is only about right. */
   about: boolean;
+}
+
+/** Other settings are in force; `copy`: the name of the file with what they were before. */
+export interface Replaced {
+  settings: Settings;
+  copy: string | null;
+}
+
+/** Something a settings file guards less than the present settings do (settings.rs `looser`). */
+export interface Looser {
+  what: "brake" | "bypass" | "guard" | "hold" | "ceiling" | "categories" | "rules" | "trusted" | "history";
+  names: string[];
 }
 
 /** What came of putting it back; `left`: something else is there by that name now. */
@@ -770,11 +787,16 @@ export const Bridge = {
 
   // ── Settings file ─────────────────────────────────────────────────────────
   settingsExport: () => callOrThrow<string | null>("settings_export"),
-  settingsImport: () => callOrThrow<Settings | null>("settings_import"),
+  /** Null: no file was picked. `asks`: it guards less in these ways, and waits for `settingsImportGo`. */
+  settingsImport: () => callOrThrow<{ done: Replaced } | { asks: { looser: Looser[] } } | null>("settings_import"),
+  /** The file that waits is taken over: `all` of it, or without what guards less. */
+  settingsImportGo: (all: boolean) => callOrThrow<Replaced>("settings_import_go", { all }),
+  /** Back to the settings before the last import or reset. */
+  settingsBack: () => callOrThrow<Replaced>("settings_back"),
   rulesExport: () => callOrThrow<string | null>("rules_export"),
   /** The rules of a picked file, not added yet: ids empty, the ones that loosen switched off. */
   rulesImportRead: () => callOrThrow<UserRule[] | null>("rules_import_read"),
-  settingsReset: () => call<Settings>("settings_reset"),
+  settingsReset: () => call<Replaced>("settings_reset"),
 
   // ── Notifications & hotkeys ───────────────────────────────────────────────
   /**

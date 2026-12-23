@@ -2,15 +2,16 @@
 // reset, licence.
 
 import { h } from "../../ui/dom";
-import { NO_UPDATE, type UpdateCheck, type UpdateState } from "../../core/bridge";
+import { NO_UPDATE, type Looser, type Replaced, type UpdateCheck, type UpdateState } from "../../core/bridge";
 import { compareVersions } from "../../core/version";
 import { api, errCode, errText } from "../api";
 import { fmtPercent, getPlatform } from "../../i18n/core";
-import { t, type MsgKey } from "../i18n";
+import { t, tn, type MsgKey } from "../i18n";
 import { appIcon, icon, type IconName } from "../icons";
 import { announce, app, refreshBadges, rerender, rerenderSoon, type Tab } from "../nav";
+import { revealed } from "../revealed";
 import { flush, replaceAll, settings, update as change } from "../store";
-import { button, card, inlineConfirm, notice, row, toggle } from "../ui";
+import { button, card, inlineConfirm, modal, notice, row, toggle } from "../ui";
 import { openWizard } from "../wizard";
 
 /**
@@ -18,7 +19,7 @@ import { openWizard } from "../wizard";
  * isn't Nobi's settings, say); Rust's own wording is shown as it came. With
  * both a key and an error, the key's sentence carries the error's text as {why}.
  */
-let message: { kind: "ok" | "error" | "info" | "warn"; key?: MsgKey; path?: string; err?: unknown } | null = null;
+let message: { kind: "ok" | "error" | "info" | "warn"; key?: MsgKey; path?: string; err?: unknown; back?: boolean } | null = null;
 
 /**
  * A reset or an import whose save failed is still in effect: Rust applies the
@@ -241,7 +242,90 @@ function messageText(m: NonNullable<typeof message>): string {
 
 function messageView(): HTMLElement | null {
   if (!message) return null;
-  return notice(message.kind, h("span", { class: "verbatim", text: messageText(message) }));
+  return notice(
+    message.kind,
+    h("span", { class: "verbatim", text: messageText(message) }),
+    message.back
+      ? button(t("about.back"), {
+          small: true,
+          icon: "undo",
+          fk: "about:back",
+          onClick: () => void others("about.backDone", "about.importUnsaved", "about.importFailed", api.settingsBack),
+        })
+      : null,
+  );
+}
+
+/** Puts other settings in force with `bring`, and says what came of it and where the old ones are. */
+async function others(done: MsgKey, unsaved: MsgKey, failed: MsgKey, bring: () => Promise<Replaced>) {
+  try {
+    const { settings: next, copy } = await bring();
+    replaceAll(next);
+    refreshBadges();
+    message = { kind: "ok", key: done, path: copy ?? "", back: !!copy };
+  } catch (err) {
+    // In effect but not saved: Rust applies first, and the settings-changed it sent has
+    // already put them on screen. Anything else changed nothing.
+    message = appliedButUnsaved(err) ? { kind: "warn", key: unsaved, err } : { kind: "error", key: failed, err };
+  }
+  showMessage();
+}
+
+async function importSettings() {
+  const take = (bring: () => Promise<Replaced>) => others("about.imported", "about.importUnsaved", "about.importFailed", bring);
+  await flush();
+  let read: Awaited<ReturnType<typeof api.settingsImport>>;
+  try {
+    read = await api.settingsImport();
+  } catch (err) {
+    return take(() => Promise.reject(err));
+  }
+  if (!read) {
+    message = { kind: "info", key: "about.importCancelled" };
+    return showMessage();
+  }
+  if ("done" in read) {
+    const { done } = read;
+    return take(async () => done);
+  }
+  const { looser } = read.asks;
+  const go = (all: boolean) => {
+    m.close();
+    void take(() => api.settingsImportGo(all));
+  };
+  const m = modal({
+    title: t("about.looserTitle"),
+    subtitle: t("about.looserText"),
+    body: [h("ul", { class: "looser" }, ...looser.map(looserLine))],
+    foot: [
+      button(t("common.cancel"), { kind: "subtle", onClick: () => m.close(), fk: "looser:cancel" }),
+      h("span", { class: "spacer" }),
+      button(t("about.looserAll"), { kind: "ghost", onClick: () => go(true), fk: "looser:all" }),
+      button(t("about.looserWithout"), { kind: "primary", icon: "guvenlik", onClick: () => go(false), fk: "looser:without" }),
+    ],
+  });
+}
+
+/** One thing the file guards less, in the words of the page it stands on. */
+function looserLine({ what, names }: Looser): HTMLElement {
+  const words: Record<Looser["what"], string> = {
+    brake: t("about.looser.brake"),
+    bypass: t("about.looser.bypass"),
+    guard: t("about.looser.guard"),
+    hold: t("about.looser.hold"),
+    ceiling: t("about.looser.ceiling", { level: names[0] === "medium" ? t("lvl.medium") : t("lvl.low") }),
+    categories: tn(names.length, "about.looser.catOne", "about.looser.catOther"),
+    rules: tn(names.length, "about.looser.ruleOne", "about.looser.ruleOther"),
+    trusted: tn(names.length, "about.looser.trustOne", "about.looser.trustOther"),
+    history: t("about.looser.history"),
+  };
+  const listed = what === "categories" || what === "rules" || what === "trusted";
+  return h(
+    "li",
+    {},
+    h("strong", { text: words[what] }),
+    listed ? revealed(h("span", { class: "muted looser-names" }), names.slice(0, 8).join(", ") + (names.length > 8 ? " …" : "")) : null,
+  );
 }
 
 /** Redraws the tab with `message`, said aloud unless it is an error (an alert already). */
@@ -351,24 +435,7 @@ function render(): HTMLElement {
           kind: "ghost",
           fk: "about:import",
           icon: "upload",
-          onClick: async () => {
-            try {
-              await flush();
-              const s = await api.settingsImport();
-              if (s) {
-                replaceAll(s);
-                refreshBadges();
-                message = { kind: "ok", key: "about.imported" };
-              } else message = { kind: "info", key: "about.importCancelled" };
-            } catch (err) {
-              // In effect but not saved: the settings-changed Rust sent first has
-              // already put them on screen.
-              message = appliedButUnsaved(err)
-                ? { kind: "warn", key: "about.importUnsaved", err }
-                : { kind: "error", key: "about.importFailed", err };
-            }
-            showMessage();
-          },
+          onClick: () => void importSettings(),
         }),
         h("span", { class: "spacer" }),
         inlineConfirm({
@@ -379,18 +446,7 @@ function render(): HTMLElement {
           fk: "about:reset",
           onConfirm: async () => {
             await flush();
-            try {
-              replaceAll(await api.settingsReset());
-              refreshBadges();
-              message = { kind: "ok", key: "about.resetDone" };
-            } catch (err) {
-              // A failed save still leaves the defaults in effect (Rust applies
-              // first); anything else reset nothing.
-              message = appliedButUnsaved(err)
-                ? { kind: "warn", key: "about.resetUnsaved", err }
-                : { kind: "error", key: "about.resetFailed", err };
-            }
-            showMessage();
+            await others("about.resetDone", "about.resetUnsaved", "about.resetFailed", api.settingsReset);
           },
         }),
       ),

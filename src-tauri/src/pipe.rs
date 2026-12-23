@@ -603,7 +603,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     let kind = interactive.unwrap_or("permission");
     let id = next_id();
     let started = audit::now_ms();
-    let mut entry = entry_of(&id, started, &session, &cwd, &tool, &eval);
+    let mut entry = entry_of(&id, started, (&agent, &session), &cwd, &tool, &eval);
     entry.stopped_in = stopped.map(|mode| mode.word().to_string()).unwrap_or_default();
     let a = &eval.assessment;
     log::line(format!("PermissionRequest id={id} tool={tool} risk={:?} outcome={:?}", a.level, eval.outcome));
@@ -800,7 +800,14 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
 }
 
 /// What the history starts from for a request, or a call, `eval` judged.
-fn entry_of(id: &str, ts: u64, session: &str, cwd: &str, tool: &str, eval: &rules::Evaluation) -> Entry {
+fn entry_of(
+    id: &str,
+    ts: u64,
+    (agent, session): (&str, &str),
+    cwd: &str,
+    tool: &str,
+    eval: &rules::Evaluation,
+) -> Entry {
     let a = &eval.assessment;
     Entry {
         ts,
@@ -816,6 +823,7 @@ fn entry_of(id: &str, ts: u64, session: &str, cwd: &str, tool: &str, eval: &rule
         labels: a.findings.iter().map(|f| f.label.to_string()).collect(),
         categories: a.findings.iter().map(|f| f.category.to_string()).collect(),
         rule: eval.rule.clone().unwrap_or_default(),
+        agent: audit::agent_named(agent),
         ..Entry::default()
     }
 }
@@ -989,7 +997,7 @@ async fn check<C: Conn>(
     brake::starts(&call, &agent, &req, &eval, mode, (serious, stopped));
     to_island(payload, serious.then_some(level));
     if word == brake::Word::Deny {
-        let entry = entry_of(&next_id(), audit::now_ms(), &session, &cwd, &tool, &eval);
+        let entry = entry_of(&next_id(), audit::now_ms(), (&agent, &session), &cwd, &tool, &eval);
         decided(app, settings, pipe, &eval, entry, &agent).await;
         // Nothing will come of it.
         let _ = brake::over(&brake::About { session: &session, id: &call, tool: &tool, input: &input });
@@ -1146,7 +1154,7 @@ async fn stop_before<C: Conn>(
     let truncated = payload.get("nobi_truncated").and_then(Value::as_bool).unwrap_or(false);
     let req = rules::Request { tool: &tool, input: &input, cwd: &cwd, session: &session, truncated };
     let eval = rules::evaluate(&req, settings, &app.state::<SessionGrants>());
-    let mut entry = entry_of(&next_id(), audit::now_ms(), &session, &cwd, &tool, &eval);
+    let mut entry = entry_of(&next_id(), audit::now_ms(), (&agent, &session), &cwd, &tool, &eval);
     (entry.decision, entry.by, entry.message) = ("deny".into(), "user".into(), tell::stop_note().into());
     record(app, settings, entry);
     if inner {
@@ -1363,6 +1371,7 @@ fn entry_of_call(call: brake::Call, cwd: &str) -> Entry {
         engine_level: audit::engine_level(call.engine_level, call.level),
         labels: call.labels.iter().map(|l| (*l).to_string()).collect(),
         categories: call.categories.iter().map(|c| (*c).to_string()).collect(),
+        agent: audit::agent_named(&call.agent),
         ..Entry::default()
     }
 }
@@ -1444,6 +1453,7 @@ fn left_to_agent(app: &AppHandle, settings: &crate::settings::Settings, mut payl
         categories: a.findings.iter().map(|f| f.category.to_string()).collect(),
         decision: "none".into(),
         by: "agent".into(),
+        agent: audit::agent_named(agent),
         message: agents::left_to_agent(agent),
         ..Entry::default()
     };
@@ -1546,6 +1556,7 @@ fn unseen_entry(field: &dyn Fn(&str) -> String, why: Both) -> Entry {
         decision: "none".into(),
         by: by.into(),
         message,
+        agent: audit::agent_named(&agent),
         ..Entry::default()
     }
 }
@@ -1630,6 +1641,7 @@ pub fn left_behind(app: &AppHandle) {
             level: level(w.level).unwrap_or_default(),
             decision: "none".into(),
             by: "quit".into(),
+            agent: audit::agent_named(str_of(&w.payload, "agent_name")),
             ..Entry::default()
         };
         record(app, &settings, entry);

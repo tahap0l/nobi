@@ -1211,8 +1211,96 @@ fn save_to(path: &Path, settings: &Settings) -> std::io::Result<()> {
 pub fn keep_copy() -> Option<PathBuf> {
     let path = settings_path();
     let bytes = std::fs::read(&path).ok()?;
-    write_new_private(&path.with_file_name(format!("settings.json.bak-{}", crate::sys::local_time().compact())), &bytes)
+    // Ending in ".json", it is one of the files the import offers.
+    write_new_private(&path.with_file_name(format!("settings.bak-{}.json", crate::sys::local_time().compact())), &bytes)
         .ok()
+}
+
+// ── What an import would let through ──────────────────────────────────────────
+
+/// Something other settings guard less than the present ones do.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Looser {
+    /// "brake", "bypass", "guard", "hold", "ceiling", "categories", "rules", "trusted" or "history".
+    pub what: &'static str,
+    /// Which ones: the categories, the rules as they are written, the folders; the new
+    /// ceiling. Nothing where the word says it all.
+    pub names: Vec<String>,
+}
+
+/// The settings `next` where they guard less than `now`, and as they are with that left
+/// out: switches stay, rules that allow come switched off, folders untrusted.
+pub fn looser(now: &Settings, next: &Settings) -> (Vec<Looser>, Settings) {
+    let mut kept = next.clone();
+    let mut found = Vec::new();
+    let mut say = |what: &'static str, names: Vec<String>| found.push(Looser { what, names });
+    let strictness = |word: &str| BRAKE.iter().position(|b| *b == word).unwrap_or(BRAKE.len());
+    if strictness(&next.brake) > strictness(&now.brake) {
+        say("brake", Vec::new());
+        kept.brake.clone_from(&now.brake);
+    }
+    if strictness(&next.brake_bypass) > strictness(&now.brake_bypass) {
+        say("bypass", Vec::new());
+        kept.brake_bypass.clone_from(&now.brake_bypass);
+    }
+    if now.input_guard && !next.input_guard {
+        say("guard", Vec::new());
+        kept.input_guard = true;
+    }
+    if next.hold_ms < now.hold_ms || next.hold_critical_ms < now.hold_critical_ms {
+        say("hold", Vec::new());
+        kept.hold_ms = next.hold_ms.max(now.hold_ms);
+        kept.hold_critical_ms = next.hold_critical_ms.max(now.hold_critical_ms);
+    }
+    let height = |word: &str| ["none", "low", "medium"].iter().position(|c| *c == word).unwrap_or(0);
+    if height(&next.auto_allow_max) > height(&now.auto_allow_max) {
+        say("ceiling", vec![next.auto_allow_max.clone()]);
+        kept.auto_allow_max.clone_from(&now.auto_allow_max);
+    }
+    let off: Vec<String> =
+        next.disabled_categories.iter().filter(|c| !now.disabled_categories.contains(c)).cloned().collect();
+    if !off.is_empty() {
+        let label = |id: &String| {
+            let known = crate::risk::categories().into_iter().find(|c| c.id == id);
+            known.map_or_else(|| id.clone(), |c| c.label.to_string())
+        };
+        say("categories", off.iter().map(label).collect());
+        kept.disabled_categories.retain(|c| !off.contains(c));
+    }
+    let same = |a: &UserRule, b: &UserRule| {
+        a.enabled
+            && (&a.tool, &a.pattern, &a.mode, &a.project, &a.action)
+                == (&b.tool, &b.pattern, &b.mode, &b.project, &b.action)
+    };
+    let mut allows = Vec::new();
+    for rule in kept.rules.iter_mut().filter(|rule| rule.enabled && loosens(&rule.action)) {
+        if !now.rules.iter().any(|had| same(had, rule)) {
+            allows.push(if rule.name.is_empty() {
+                format!("{} {}", rule.tool, rule.pattern)
+            } else {
+                rule.name.clone()
+            });
+            rule.enabled = false;
+        }
+    }
+    if !allows.is_empty() {
+        say("rules", allows);
+    }
+    let mut trusted = Vec::new();
+    for project in kept.projects.iter_mut().filter(|p| p.mode == "trusted") {
+        if !now.projects.iter().any(|had| had.mode == "trusted" && had.path == project.path) {
+            trusted.push(project.path.clone());
+            project.mode = "normal".into();
+        }
+    }
+    if !trusted.is_empty() {
+        say("trusted", trusted);
+    }
+    if now.audit_enabled && !next.audit_enabled {
+        say("history", Vec::new());
+        kept.audit_enabled = true;
+    }
+    (found, kept)
 }
 
 // ── Import and export ─────────────────────────────────────────────────────────
@@ -2237,6 +2325,43 @@ mod tests {
         // A whole settings export gives its rules too.
         let whole = export_json(&Settings { rules, ..Settings::default() }).unwrap();
         assert_eq!(parse_rules_import(whole.as_bytes()).unwrap().len(), 2);
+    }
+
+    #[test]
+    fn what_another_state_lets_through_is_named_and_can_be_left_out() {
+        let now = Settings::default();
+        assert_eq!(looser(&now, &now).0, []);
+        let rule = |pattern: &str, action: &str| UserRule {
+            tool: "Bash".into(),
+            pattern: pattern.into(),
+            action: action.into(),
+            ..UserRule::default()
+        };
+        let folder =
+            |path: &str, mode: &str| ProjectPolicy { path: path.into(), mode: mode.into(), note: String::new() };
+        let next = Settings {
+            brake: "off".into(),
+            brake_bypass: "off".into(),
+            input_guard: false,
+            hold_ms: HOLD_MS.0,
+            auto_allow_max: "medium".into(),
+            disabled_categories: vec!["force_push".into()],
+            rules: vec![rule("", "allow"), rule("git push", "deny")],
+            projects: vec![folder("/home/ada", "trusted"), folder("/srv", "strict")],
+            audit_enabled: false,
+            tone: "day".into(),
+            ..now.clone()
+        };
+        let (found, kept) = looser(&now, &next);
+        let whats: Vec<&str> = found.iter().map(|l| l.what).collect();
+        assert_eq!(whats, ["brake", "bypass", "guard", "hold", "ceiling", "categories", "rules", "trusted", "history"]);
+        assert_eq!((found[4].names[0].as_str(), found[7].names[0].as_str()), ("medium", "/home/ada"));
+        assert_eq!(looser(&now, &kept).0, [], "nothing is left of it");
+        assert_eq!((kept.tone.as_str(), kept.rules.len(), kept.projects.len()), ("day", 2, 2), "the rest comes along");
+        assert!(!kept.rules[0].enabled && kept.rules[1].enabled);
+        // Its own copy, or a stricter state, asks nothing.
+        assert_eq!(looser(&next, &now).0, []);
+        assert_eq!(looser(&next, &next).0, []);
     }
 
     #[test]

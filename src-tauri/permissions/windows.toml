@@ -142,6 +142,8 @@ commands.allow = [
   "audit_export",
   "settings_export",
   "settings_import",
+  "settings_import_go",
+  "settings_back",
   "rules_export",
   "rules_import_read",
   "settings_reset",

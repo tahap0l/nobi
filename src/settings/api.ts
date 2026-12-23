@@ -21,6 +21,7 @@ import {
   type HealthReport as CoreHealthReport,
   type HookPreview as CoreHookPreview,
   type HookStatus as CoreHookStatus,
+  type Replaced,
   type RiskLevel,
 } from "../core/bridge";
 import type { Sayable } from "../core/listen";
@@ -151,7 +152,7 @@ const settingsCommands = {
    * `settings-changed`) before it saves them, so a failed save rejects with
    * `save_failed: …` or `settings_unreadable` while the defaults already apply.
    */
-  settingsReset: () => invokeOrThrow<Settings>("settings_reset"),
+  settingsReset: () => invokeOrThrow<Replaced>("settings_reset"),
   /**
    * Totals for the last `days` days in per-day buckets: `dayStarts` are
    * the local midnights, days + 1 of them, oldest first (days.ts). Rust buckets
@@ -224,6 +225,8 @@ type BridgeUsed = Pick<
   | "pickFolder"
   | "auditProjects"
   | "settingsImport"
+  | "settingsImportGo"
+  | "settingsBack"
   | "settingsExport"
   | "rulesExport"
   | "rulesImportRead"

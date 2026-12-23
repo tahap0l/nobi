@@ -73,6 +73,7 @@ const st = {
     decision: "" as "" | "allow" | "deny" | "none" | "ran",
     by: "",
     project: "",
+    agent: "",
   },
   offset: 0,
   showTable: false,
@@ -112,12 +113,12 @@ function rangeBounds(): { starts: number[]; since: number } {
 
 function filterActive(): boolean {
   const f = st.filter;
-  return !!(f.text.trim() || f.level || f.decision || f.by || f.project);
+  return !!(f.text.trim() || f.level || f.decision || f.by || f.project || f.agent);
 }
 
 function currentFilter(since = rangeBounds().since): AuditFilter {
   const f = st.filter;
-  return { text: f.text.trim(), level: f.level, decision: f.decision, by: f.by, project: f.project, since };
+  return { text: f.text.trim(), level: f.level, decision: f.decision, by: f.by, project: f.project, agent: f.agent, since };
 }
 
 /** An empty page with no filter: is the history empty, or only this range? */
@@ -343,6 +344,7 @@ function openDetail(index: number) {
     );
   };
   fact(t("hist.f.time"), fullWhen(e.ts));
+  fact(t("hist.f.agent"), e.agent);
   fact(t("hist.f.project"), e.project);
   fact(t("hist.f.folder"), e.cwd, true);
   fact(t("hist.f.tool"), e.tool, true);
@@ -585,7 +587,10 @@ function filterBar(): HTMLElement {
     ? allProjects.map(([p, n]) => [p, `${p} (${fmtNum(n)})`] as const)
     : [...knownProjects].sort((a, b) => a.localeCompare(b, locale())).map((p) => [p, p] as const);
   if (f.project && !projects.some(([p]) => p === f.project)) projects.unshift([f.project, f.project]);
-  const active = !!(f.text || f.level || f.decision || f.by || f.project);
+  // Which agent asked is a question only where more than one did.
+  const agents: (readonly [string, string])[] = (st.stats?.agents ?? []).map(([name, n]) => [name, `${name} (${fmtNum(n)})`] as const);
+  if (f.agent && !agents.some(([name]) => name === f.agent)) agents.unshift([f.agent, f.agent]);
+  const active = !!(f.text || f.level || f.decision || f.by || f.project || f.agent);
   return h(
     "div",
     { class: "filter-bar" },
@@ -630,13 +635,19 @@ function filterBar(): HTMLElement {
         fk: "fProject",
         label: t("hist.projectAria"),
       }),
+      agents.length > 1 || f.agent
+        ? select([["", t("hist.anyAgent")] as const, ...agents], f.agent, (v) => ((f.agent = v), refilter()), {
+            fk: "fAgent",
+            label: t("hist.f.agent"),
+          })
+        : null,
       active
         ? button(t("hist.reset"), {
             kind: "subtle",
             small: true,
             icon: "reset",
             onClick: () => {
-              st.filter = { text: "", level: "", decision: "", by: "", project: "" };
+              st.filter = { text: "", level: "", decision: "", by: "", project: "", agent: "" };
               refilter();
             },
           })
@@ -724,6 +735,7 @@ function table(): HTMLElement {
           { class: "t-line t-under" },
           e.tool ? toolChip(e.tool) : null,
           e.project ? h("span", { class: "t-proj", title: e.cwd, text: e.project }) : null,
+          e.agent && e.agent !== "Claude Code" ? h("span", { class: "t-proj t-agent", text: e.agent }) : null,
         ),
       ),
       // A rule moved the level: an arrow says which way, the title from what.
