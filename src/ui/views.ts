@@ -41,6 +41,7 @@ import { findingMarks, prettyJson, type Shown } from "./target-box";
 import { alertLine, buildAlerts } from "./alerts";
 import { buildListen, hearingLine } from "./listen-view";
 import { agentName, buildTell, canStopNow, canTell } from "./tell";
+import { fateOf, headlineOf } from "../core/headline";
 import { summariseTurn } from "../core/session-summary";
 import { turnLine, turnParts } from "./turn-line";
 
@@ -1141,13 +1142,6 @@ function mcpParts(tool: string): { server: string; name: string } | null {
   const rest = tool.slice(5);
   const cut = rest.indexOf("__");
   return cut < 0 ? { server: rest, name: "" } : { server: rest.slice(0, cut), name: rest.slice(cut + 2) };
-}
-
-/** What becomes of the file a Write names, in a sentence; null where that isn't known. */
-function fateOf({ writes }: Approval): string | null {
-  if (!writes) return null;
-  if (!writes.was) return t(writes.was === null ? "ap.writesNew" : "ap.writesEmpty", { n: writes.lines });
-  return t("ap.writesOver", { was: writes.was, n: writes.lines });
 }
 
 /**
@@ -2509,7 +2503,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     paintWhy(a, session);
     // The worst of them is the headline; the others, and what more it has to say, are listed.
     const worst = r.findings[0];
-    headline.textContent = worst ? worst.label : (fateOf(a) ?? t(`ap.wants.${r.kind}`));
+    headline.textContent = headlineOf(a);
     headline.onmouseenter = worst ? () => pointAt(0) : null;
     headline.onmouseleave = worst ? () => pointAt(null) : null;
     findings.replaceChildren(

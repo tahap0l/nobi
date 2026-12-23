@@ -8,7 +8,9 @@ import assert from "node:assert/strict";
 await import("./fake-dom.mjs");
 const { State, MAX_QUEUE } = await import("../src/core/state.ts");
 const { Bridge } = await import("../src/core/bridge.ts");
-const { injectHook } = await import("../src/island/hooks.ts");
+const { injectHook, lastCall } = await import("../src/island/hooks.ts");
+const { pillSays } = await import("../src/ui/pill.ts");
+const { setLang } = await import("../src/i18n/core.ts");
 
 const declined = [];
 Bridge.approvalDecline = async (requestId, reason) => {
@@ -54,4 +56,28 @@ test("a full queue declines a new request, never one it already shows", () => {
   injectHook(island, request("r-new"));
   assert.deepEqual(declined, [["r-new", "busy"]]);
   assert.equal(State.approvals.length, MAX_QUEUE);
+});
+
+test("before the time runs out it calls once more, unless somebody is at it", () => {
+  setLang("en");
+  const told = [];
+  Bridge.notify = async (...args) => void told.push(args);
+  const at = { isUnderPointer: false, react() {} };
+  injectHook(island, request("r1"));
+  injectHook(island, { ...request("r2"), session_id: "s2", cwd: "/home/dev/shop" });
+  told.length = 0;
+  const [first, second] = State.approvals;
+  const end = first.expiresAt;
+  second.expiresAt = end + 60_000;
+  assert.equal(lastCall(at, end - 30_000), false);
+  assert.equal(lastCall(at, end - 20_000), true);
+  // With a notification even while the card is up: that alone has reached nobody.
+  assert.deepEqual(told, [["approval", "app: 20 seconds left to answer", "Wants to run a command: npm test", false]]);
+  assert.deepEqual([pillSays(Date.now(), () => "").text, pillSays(Date.now(), () => "").tone], ["app: time is running out", "warn"]);
+  assert.equal(lastCall(at, end - 5_000), false, "once");
+  // The pointer is on the open card: whoever it is sees the ring.
+  State.mode = "expanded";
+  assert.equal(lastCall({ ...at, isUnderPointer: true }, second.expiresAt - 10_000), true);
+  assert.equal(told.length, 1);
+  State.mode = "compact";
 });

@@ -19,6 +19,7 @@ import {
 } from "../core/limits";
 import { pathKey, requestFileKey } from "../core/file-overlap";
 import { Focus } from "../core/focus";
+import { headlineOf } from "../core/headline";
 import { hasWork, startTurn, summariseTurn } from "../core/session-summary";
 import { Sound, type SoundName } from "../core/sound";
 import { Speech } from "../core/speech";
@@ -511,6 +512,30 @@ function announceDone(line: string, s: Session) {
   else announce("finish", line, s);
 }
 
+/** So long (ms) before a request's time is up, the user is called once more. */
+const LAST_CALL_MS = 20_000;
+
+/**
+ * Nobody has answered, and soon the island no longer takes one: it calls once more, and
+ * with a notification even while the card is up, since that alone has reached nobody.
+ * Not whoever has the pointer on it.
+ */
+export function lastCall(island: Pick<Island, "isUnderPointer" | "react">, now: number): boolean {
+  const due = State.approvals.filter((a) => !a.lastCall && a.expiresAt - now <= LAST_CALL_MS);
+  if (!due.length) return false;
+  for (const a of due) a.lastCall = true;
+  if (island.isUnderPointer && State.mode === "expanded") return true;
+  const [a] = due;
+  const s = State.session(a.sessionId) ?? null;
+  const left = Math.max(1, Math.round((a.expiresAt - now) / 1000));
+  const line = due.length > 1 ? t("lc.many", { n: due.length, s: left }) : t("lc.one", { name: s?.name ?? t("session.generic"), s: left });
+  announce("approval", line, due.length > 1 ? null : s, true);
+  island.react("hoot");
+  if (a.kind === "permission") toast("approval", line, `${headlineOf(a)}: ${notifyText(a.risk.target)}`, false);
+  else toast("waiting", line, a.kind === "question" ? firstQuestion(a.input) : t("toast.planBody"), false);
+  return true;
+}
+
 export function registerHookHandlers(island: Island) {
   void onEvent<HookPayload>("hook", (payload) => {
     handle(island, payload);
@@ -567,6 +592,7 @@ export function registerHookHandlers(island: Island) {
         changed = true;
       }
     }
+    if (lastCall(island, now)) State.notify();
     if (State.pruneStale()) changed = true;
     if (giveUp(island, now)) changed = true;
     if (changed) {
@@ -1227,7 +1253,7 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
       toast(
         "approval",
         `${risky ? "⚠ " : ""}${t("toast.approval", { name: s.name })}`,
-        `${toolLabel(p.tool_name ?? "")}: ${notifyText(p.risk.target)}`,
+        `${headlineOf({ risk: p.risk, writes: p.nobi_writes })}: ${notifyText(p.risk.target)}`,
       );
     } else {
       const title = t(kind === "question" ? "toast.question" : "toast.plan", { name: s.name });

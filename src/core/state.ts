@@ -289,6 +289,8 @@ export interface Approval {
   receivedAt: number;
   /** When the relay gives up and the terminal takes over. */
   expiresAt: number;
+  /** Its time is nearly up, and the user has been called once more. */
+  lastCall?: boolean;
   /**
    * The file a write asks for, as one comparable absolute path from the
    * request's own cwd (file-overlap.ts `requestFileKey`); absent or null when

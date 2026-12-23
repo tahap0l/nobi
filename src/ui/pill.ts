@@ -49,6 +49,11 @@ export function pillSays(now: number, calm: () => string | undefined): Said {
     // not just the card at its front: a critical request behind a low one is said here.
     const front = State.session(approvals[0].sessionId) ?? null;
     const queue = queueSummary(approvals, null);
+    const late = approvals.find((a) => a.lastCall);
+    if (late) {
+      const who = State.session(late.sessionId) ?? null;
+      return say(t("cp.lastCall", { name: who?.name ?? t("session.generic") }), queue.level ? "error" : "warn", who);
+    }
     if (queue.level) {
       const [all, some] = queue.level === "critical" ? (["cp.critical", "cp.queueCritical"] as const) : (["cp.high", "cp.queueHigh"] as const);
       const rest = queue.total - queue.count;
