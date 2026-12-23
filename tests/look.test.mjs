@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-const { between, closer, grown, inside, isWhole, lies, screenPart, WHOLE } = await import("../src/core/look.ts");
+const { between, closer, grown, inside, isWhole, lies, screenPart, WHOLE, fitting } = await import("../src/core/look.ts");
 const { errandsFor, errandText } = await import("../src/core/given.ts");
 const { mayLookUp, question, readAnswer } = await import("../src/core/mind.ts");
 const { understand } = await import("../src/core/wish.ts");
@@ -108,4 +108,15 @@ test("\"look at my screen\" and \"what is this\" mean the screen", () => {
     for (const line of lines) assert.equal(understand(line, new Date(), lang)[0].do, "look", line);
   }
   assert.notEqual(understand("bu ne kadar eder", new Date(), "tr")[0].do, "look");
+});
+
+test("a picture goes along as large as everybody looks at it unchanged", () => {
+  assert.deepEqual([fitting(1920, 1080), fitting(640, 400), fitting(2560, 1440)], [[1920, 1080], [640, 400], [2000, 1125]]);
+  for (const [w, h] of [[2560, 1600], [3840, 2160], [2360, 1800], [1280, 1024], [2880, 1864], [1080, 1920], [5120, 1440], [4096, 4096], [3000, 40]]) {
+    const [a, b] = fitting(w, h);
+    const squares = Math.ceil(a / 32) * Math.ceil(b / 32);
+    assert.ok(Math.max(a, b) <= 2000 && squares <= 2500, `${w} ${h}: ${a} ${b}`);
+    assert.ok(Math.abs(a / b / (w / h) - 1) < 0.013, "the same shape");
+    assert.ok(a === w || Math.max(a, b) > 1990 || squares > 2350, `no smaller than it has to be: ${a} ${b}`);
+  }
 });

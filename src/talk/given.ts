@@ -10,6 +10,7 @@ import {
 import { targetFor } from "../core/language";
 import type { Look } from "../core/look";
 import type { Along } from "../core/mind";
+import { inWhole, type Spot } from "../core/steps";
 import { getLang, getPlatform, LANGS, numberFormat, type Lang } from "../i18n/core";
 import { k, type TalkKey } from "../i18n/talk";
 import { h, icon } from "../ui/dom";
@@ -17,6 +18,7 @@ import { copy, type Row } from "./does";
 import { ICONS } from "./icons";
 import { lookView, type LookView } from "./look";
 import { base64, shrink } from "./shrink";
+import type { Pointing } from "./steps";
 
 /** What the page does for it. */
 export interface Host {
@@ -42,6 +44,8 @@ export interface Enclosed {
   writes: boolean;
   /** Puts back what stayed here. */
   restore(answer: string): string;
+  /** Shows on the screen itself what the answer says of a place in it. */
+  point?: (spot: Spot) => Promise<Pointing>;
 }
 
 interface Thing {
@@ -62,6 +66,7 @@ interface Thing {
   /** The user's screen: why it isn't seen, or how it is shown. */
   screen?: Look;
   view?: LookView;
+  point?: Enclosed["point"];
   /** It has been read, or it is known why not. */
   ready: Promise<void>;
 }
@@ -116,9 +121,9 @@ export function givenPlace(host: Host) {
 
   // ── What came ──────────────────────────────────────────────────────────────
 
-  function put(next: Thing, read: (it: Thing) => Promise<void>): void {
+  function put(next: Thing, read: (it: Thing) => Promise<void>, open = true): void {
     thing?.view?.end();
-    [thing, unfolded, done] = [next, true, ""];
+    [thing, unfolded, done] = [next, open || !!next.trouble, ""];
     if (!next.trouble) readyWith(next, read(next));
     draw();
     el.firstElementChild!.classList.add("lands");
@@ -185,31 +190,36 @@ export function givenPlace(host: Host) {
     });
   }
 
-  /** The user's screen, as Rust has taken it. */
-  function screen(news: Look): void {
+  /** The user's screen, as Rust has taken it. `after`: the steps it is looked at again after, and asked about at once. */
+  function screen(news: Look, after?: readonly string[]): void {
     const next = bare(k("k.screen.name"), "", [], errandsFor("screen"));
     [next.along, next.mark, next.screen] = [{}, ICONS.look, news];
     if (news.trouble) next.trouble = k(`k.screen.${news.trouble}`);
     else {
       next.view = lookView(news, {
         // One after the other: what was marked last is what goes along.
-        changed: () => readyWith(next, next.ready.then(() => seen(next))),
+        changed: () => readyWith(next, next.ready.then(() => seen(next, news))),
         again: (display) => void Bridge.lookNow(display),
         away,
       });
     }
     put(next, async (it) => {
       await it.view!.load(new Blob([await Bridge.lookPicture(news.id)]));
-      await seen(it);
-    });
+      await seen(it, news, after);
+    }, !after);
   }
 
-  /** What is seen of it now is what goes along. */
-  async function seen(it: Thing): Promise<void> {
-    const screen = it.view!.screen();
+  /** What is seen of it now is what goes along, and what a place in the answer is a place in. */
+  async function seen(it: Thing, news: Look, done?: readonly string[]): Promise<void> {
+    const [screen, part] = [it.view!.screen(), it.view!.part()];
     const small = await it.view!.small();
     if (!small) throw new Error("unreadable");
-    [it.thumb, it.how.attached, it.along] = [small.thumb, small.attached, { attached: true, screen }];
+    const places = news.points ? ([small.width, small.height] as const) : null;
+    [it.thumb, it.how.attached, it.along] = [small.thumb, small.attached, { attached: true, screen: { ...screen, places, done } }];
+    it.point = async (spot) => {
+      const { at, off, name } = inWhole(spot, part);
+      return Bridge.pointAt({ id: news.id, at: [...at], off: [...off], name: name || k("k.step.here") }).then(() => "" as const, (why: unknown) => (String(why) === "changed" ? "changed" : "not"));
+    };
   }
 
   /** Whether `text` is something to work on, and lies there now; if not, it belongs into the line. */
@@ -287,7 +297,7 @@ export function givenPlace(host: Host) {
   /** What goes along with a question now; null: nothing was given. */
   function enclosed(errand: Errand | null, now = new Date()): Enclosed | null {
     if (!thing || thing.trouble) return null;
-    const { along, how, kept } = thing;
+    const { along, how, kept, point } = thing;
     const lang = getLang();
     const into = target(thing) ?? { to: lang, other: "en" as Lang };
     const writes = !!errand && isWriting(errand);
@@ -296,6 +306,7 @@ export function givenPlace(host: Host) {
       how: writes ? { ...how, thought: "quick" } : how,
       text: errand && errandText(errand, along, now, { own: LANGS[lang], to: languageName(into.to, "en"), other: languageName(into.other, "en") }),
       writes,
+      point,
       restore: (answer) => restore(answer, kept) + (errand && takesPart(errand, along) ? "\n\n[…]" : ""),
     };
   }
@@ -342,6 +353,8 @@ export function givenPlace(host: Host) {
 
   return {
     el, view, file, screen, paste, pasteNow, rows, enclosed, finished, away,
+    /** Looks at the screen once more, at the same display. */
+    again: () => void Bridge.lookNow(thing?.screen?.display),
     /** Out of the part that was marked; false when there is nothing to go back from. */
     back: () => !view.hidden && !!thing?.view?.back(),
     /** Something is asked: it steps back, and still goes along. What can't be read goes. */

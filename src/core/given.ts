@@ -77,7 +77,7 @@ export const restore = (text: string, kept: readonly string[]): string => text.r
 /** What each of them asks for. The language it answers in is said beside it. */
 const WANTED: Record<Errand, string> = {
   what: "Say what this is and what the user may want to know about it, in at most five short sentences. An error: what went wrong and what to do now. A letter, a bill or a form: who it is from, what it wants of the user, until when and how much. A table: what is in it and what stands out.",
-  how: "Say what the user can do here now: the next step, or at most four short steps, each by the button, the menu or the field it takes. An error: what went wrong, in one sentence, and what to try first. If nothing has to be done, say so.",
+  how: "Say what the user can do here now: the next step, or at most four short steps as a numbered list, each by the button, the menu or the field it takes. An error: what went wrong, in one sentence, and what to try first. If nothing has to be done, say so.",
   wants:
     "Say in at most five short sentences what this is and who it is from, and what it wants of the user, until when and how much, if it wants anything. Quote the few words that give the day and the amount as they stand there.",
   points: "Sum it up: what matters in it, in at most six short points, the weightiest first.",
@@ -110,7 +110,9 @@ export function errandText(errand: Errand, along: Along, now: Date, names: { own
         ...(errand === "points" || errand === "explain" ? [] : [FRAUD]),
         ...(errand === "what" || errand === "wants" ? [reminder] : []),
       ];
-  const text = along.copied != null && WRITES.has(errand) ? { ...along, copied: cutTo(along.copied, MOST_WRITTEN).text } : along;
+  const text = along.copied != null && WRITES.has(errand) ? { ...along, copied: cutTo(along.copied, MOST_WRITTEN).text } : { ...along };
+  // Only what to do has a place on the screen.
+  if (text.screen && errand !== "how") text.screen = { ...text.screen, places: null };
   return [`Notes for you:\n${whole.map((n) => `- ${n}`).join("\n")}`, givenPart(text), `What the user wants:\n${wanted}`].filter(Boolean).join("\n\n");
 }
 
