@@ -10,10 +10,12 @@ and commands too.
 
 ## [Unreleased]
 
-Nobi says who is waiting for you, and what for. The list begins with whoever needs you, also when an agent asks in its
-own terminal; a request says in one line what will happen, why the agent wants it, and what changes in the file.
-Questions are answered with a key or by voice. The island takes about half the processor time it took. And eight new
-mascots are no animals at all, with something to wear for all twenty-two.
+The mascot is an assistant now. Click it and type: it sets reminders and timers, opens programs, changes the song and
+the volume, and has your own ChatGPT, Claude Code or Codex answer the rest. An agent that clicks and types on your
+computer is judged step by step, and the island says so while it does. Notes come again, reminders stay until you answer
+them, and the System card has your computer's own controls, with a cup that keeps it awake while an agent works. Whoever
+needs you stands first, and a request says in one line what will happen and why. Eight new mascots are no animals at
+all, all twenty-two have something to wear, and in the settings each thing has one place.
 
 **What was tested where.** By hand on Linux only: the real app on a virtual screen and in a real GNOME 46 session on
 Wayland, with the real Claude Code 2.1.357, Codex 0.180.0 and OpenCode 1.0.224, 1.2.27, 1.19.6 and a preview of 2. The
@@ -22,84 +24,160 @@ model behind each was a stand-in that asked for the commands.
 {{TESTED}}
 
 **Not tried:** anything here by hand on Windows or macOS, where CI builds it, runs the tests and has Nobi update itself;
-KDE; Cursor's own app; a real person's voice and a real microphone; what a real graphics card makes of the island on
-Linux, which now paints itself there; two displays.
+KDE; Cursor's own app; an agent that really works a computer, which Claude Code does on macOS and the Claude app on
+macOS and Windows (its calls came through the real relay, in the shape Claude's tools have); a real ChatGPT account
+(OpenAI was a stand-in, built after its own documents); a real person's voice, a real microphone and real loudspeakers;
+a screen whose brightness can be set; what a real graphics card makes of the island on Linux, which now paints itself
+there; two displays.
 
 ### Added
-- **Eight mascots that are no animals:** a robot, a ghost, an astronaut, a cloud, a lantern, a bead against the evil eye, a
-  cactus and a mushroom. Each has a face, a voice, a way to walk (or float) and one habit of its own: the cloud
-  drizzles when something went wrong, the lantern's flame takes the colour of the risk, the mushroom's cap slips over
-  its eyes. The fourteen animals are still there, and take real steps now when they stroll over the desktop.
+
+*Your mascot*
+
+- **Ask the mascot.** Click it on your desktop, or press `Ctrl+Alt+Space`, and type: `tea 4 min`,
+  `call mum on Friday at 3`, `what's on tomorrow?`, `open spotify`, `next song`, `10 miles in km`. It understands these
+  by itself, on your computer and in all seventeen languages, and shows what Enter will do before you press it.
+- **Your own ChatGPT, Claude Code or Codex answers the rest.** **Continue with ChatGPT** signs you in at OpenAI, in your
+  browser, and uses your plan (Plus or Pro), without an API key. Claude Code and Codex answer on the plan you have
+  there, Ollama and OpenAI as you set them up in Prompt Studio. You are asked once who it should be, and nothing is sent
+  before that. What an answer offers to do, a reminder or a page to open, is a button. [The
+  guide](docs/install.md#asking-the-mascot) has it all.
+- **Eight mascots that are no animals:** a robot, a ghost, an astronaut, a cloud, a lantern, a bead against the evil
+  eye, a cactus and a mushroom, each with a face, a voice, a walk and a habit of its own. The cloud drizzles when
+  something went wrong, and the lantern's flame takes the colour of the risk.
 - {{CLOTHES}}
-- **Mascots with more of a life.** Stroke one with the mouse, to and fro, and it is glad. When a new song begins it puts
-  its headphones on for a few bars, on the desktop too, if you have the music card on. After two hours of agents at work
-  without a break, it yawns.
-- **What a request will do, in one line.** “Deletes a folder and everything in it”, “Publishes a package”, “Makes a new file:
-  12 lines” stands above the command; under it, in the agent's words or yours, what it is for. An edit shows what goes
-  and what comes; a file that is written over says so. Notifications begin with the same line.
-- **Look at this first.** When a turn is over, its page points out what is worth a look before you trust it: tests that are
-  gone, checks that were silenced, new packages, keys in a file.
-- **Questions by number and by voice.** The keys `1` to `9` choose an answer, and the next open question comes by itself. With
-  voice commands on, say the answer, look at what was chosen, and say “send it”. No voice allows a request or approves a
-  plan.
-- **A plan with its edits.** Approve a plan and tick **Don't ask again for file edits in this project**: from then on that
-  session changes the project's files without asking, where the risk is low. Anything else is asked about as before,
-  and Settings → Rules takes it back.
-- **A last call.** Twenty seconds before a request runs out, the island, a sound and a notification say so.
-- **This project starts a program by itself.** When you open a project with an agent and something in it runs unasked (a
-  session hook, a task on opening the folder, a server of its own), as this month's worm did, Nobi says it once and names it.
-  Files that make something start by itself later are no ordinary files any more when an agent writes them.
-- **A first request to practise with.** The welcome sends you one, harmless or dangerous, the way an agent's would come. Nothing
-  runs, whatever you answer. After an update, the island says once what is new.
-- **Plan limits, also with a status line of your own.** Nobi reads along in front of your own line for Claude Code (not on
+- **More of a life.** Stroke one with the mouse, to and fro, and it is glad. When a new song begins it puts its
+  headphones on for a few bars, and after two hours of agents at work without a break it yawns. On the desktop they take
+  real steps.
+
+*What agents ask and do*
+
+- **What a request will do, in one line.** “Deletes a folder and everything in it”, “Publishes a package or release
+  (public)”, “Makes a new file: 12 lines” stands above the command; under it, in the agent's words or yours, what it is
+  for. An edit shows what goes and what comes, and a file that is written over says so. Notifications begin with the
+  same line.
+- **When an agent uses your computer.** Claude's computer use, Claude in Chrome, Codex and Copilot CLI click and type
+  like you do, dozens of times a minute. While one of them does, the folded island says so, with **Stop** beside it. A
+  step that sends, pays, deletes or signs something, by the sentence the agent writes with it, or that has to do with a
+  password or a card, is HIGH, and the brake asks about it in auto mode. Looking, clicking and typing are not asked
+  about.
+- **Questions by number and by voice.** Open the island with its shortcut, and the keys `1` to `9` choose an answer; the
+  next open question comes by itself. With voice commands on, say the answer, look at what was chosen, and say “send
+  it”. No voice allows a request or approves a plan.
+- **A plan with its edits.** Approve a plan and tick **Don't ask again for file edits in this project**: from then on
+  that session changes the project's files without asking, where the risk is LOW. Anything else is asked about as
+  before, and **Settings → Rules** takes it back.
+- **A project that starts a program by itself** is named as you open it with an agent: a hook when a session starts, a
+  task when the folder is opened. In a project Nobi knows already it names whatever is new, an MCP server too. A file of
+  that kind counts at least MEDIUM when an agent writes it.
+- **Look at this first.** When a turn is over, its page points out what is worth a look before you trust it: tests that
+  are gone, checks that were silenced, new packages, keys in a file.
+- **A last call** twenty seconds before a request runs out: on the island, with a sound and in a notification.
+- **Plan limits, also with a status line of your own.** Nobi reads along in front of yours for Claude Code (not on
   Windows), and knows Codex's limits too. A word comes when one runs low.
 - **OpenCode 2** works with the same plugin as 1, brake and messages included.
-- **The island your way:** its size (80 to 160 %), what it shows while nothing goes on (the time, the weather, the next note, a
-  limit, or a thin line at the edge), whether it opens under the mouse. The weather takes any town, in °C or °F.
+
+*Your day and your computer*
+
+- **Notes in your own words, and notes that come again.** The Day card's line takes `Call mum tomorrow at 3` or
+  `every Monday 9:30 team sync`, in all seventeen languages. What it understood stands under the line before you press
+  Enter, and an × gives a piece of it back. A note can remind you up to a day early, and a star puts it first.
+- **A reminder stays until you answer it:** done, in 10 minutes, in an hour, tomorrow. You find it on the folded island,
+  on the Day card, in the mascot's bubble and, on Linux and Windows, on the notification itself. What came due while
+  Nobi was closed waits there, without a sound.
+- **Your computer's own controls** on the System card: the volume and which loudspeaker, all microphones off with one
+  press, brightness, dark or light, lock, screenshot. Type them to the mascot, too: `volume 40`, `mute my microphone`.
+- **Keep awake,** the cup beside them: for half an hour, one or two, without an end, or [while an agent
+  works](docs/install.md#keeping-the-computer-awake-while-an-agent-works).
+- **The island your way:** its size (80 to 160 %), what it shows while nothing goes on (the time, the weather, the next
+  note, a limit, or a thin line at the edge), whether it opens under the mouse. The weather takes any town, in °C or °F.
 - **Do not disturb for an hour or until the morning,** from Settings and the tray; “be quiet” by voice lasts an hour.
-- **Keys on Wayland.** `nobi toggle`, `deny`, `stop`, `assistant`, `listen` and `mascot` can be bound to keys in your desktop's own
-  settings, where global shortcuts of X11 don't reach.
-- **Where a download was built.** Every file of a release has a signed record in a public log that names the workflow and the
-  commit it came from: `gh attestation verify <file> --repo tahap0l/nobi`.
+- **Keys on Wayland.** `nobi toggle`, `deny`, `stop`, `assistant`, `listen` and `mascot` can be bound to keys in your
+  desktop's own settings, where global shortcuts of X11 don't reach.
+
+*Nobi itself*
+
+- **A first request to practise with.** The setup sends you one, harmless or dangerous, the way an agent's would come.
+  Nothing runs, whatever you answer.
+- **Nobi starts itself again** when it ended by accident, a few times an hour at most, and says so. After an update it
+  says once what is new.
+- **Where a download was built.** Every file of a release but `SHA256SUMS.txt` has a signed record in a public log that
+  names the workflow and the commit it came from: `gh attestation verify <file> --repo tahap0l/nobi`.
 
 ### Changed
-- **About half the processor time.** {{CPU}}
-- **The list of sessions** puts whoever needs you on top and keeps still otherwise; a session that rests takes one line, so eight
-  fit where five did. It is there again after a restart, with the sessions that ran before Nobi did. One that is done and
-  not looked at has a dot.
-- **The cards** (music, the day, weather, focus, system) share one row under the list and open with a press. Agenda and calendar are one
-  card with one line to type in; the focus timer has a card of its own, offers a break and keeps finished work quiet;
-  the system card says which agent uses the computer.
-- **Risk scores that fit better.** Opening something to everybody, reading keys and keystores by command, and the known ways past an
-  agent's own hooks score higher; what the next install or build makes again (`node_modules`, `dist`, caches) scores lower, as does
-  your own machine as an address.
-- **Voice commands** understand many more ways to say them. “Don't stop” no longer stops. The island says that it listens once the
-  microphone is open, and Nobi itself is still until it is closed.
-- **Quiet while you look.** A turn that ends in the window in front of you makes no sound. A full-screen terminal with an agent in it
-  no longer counts as a film.
+
+- **After this update, Codex and OpenCode show as out of date, once.** Review the change in **Settings → Agents** and
+  update it there. Codex then asks you to trust its hooks again, and open sessions want a restart.
+- {{CPU}}
+- **Settings, tidied up.** Every setting has one place and one name, and far fewer words stand around it. All agents are
+  on one page, with a card of the same shape for each, which says whether it is on this computer. The cards under the
+  sessions have a page of their own, **Cards**; all there is about quiet and sound is in **Notifications**, and every
+  shortcut in **Shortcuts**. What few people need is folded away. The search finds a single row by the words people
+  type, unfolds it and lights it up.
+- **An import lays a file over your settings:** what the file doesn't speak of stays, and what it would loosen is named
+  first. An import and a reset can be undone; the settings they replace are kept as `settings.bak-<date>.json`.
+- **The list of sessions** puts whoever needs you on top and keeps still otherwise. A session that rests takes one line,
+  so eight fit where five did; one that is done and not looked at has a dot. The list is there again after a restart,
+  with the sessions that ran before Nobi did.
+- **The cards** share one row under the list and open with a press. Agenda and calendar are one card, the focus timer
+  has one of its own, offers a break and keeps finished work quiet, and the System card says which agent keeps the
+  computer busy.
+- **Risk scores that fit better.** Opening something to everybody, reading keys and keystores by command, and the known
+  ways past an agent's own hooks score higher; what the next install or build makes again (`node_modules`, `dist`,
+  caches) scores lower, as does your own machine as an address.
+- **In the Claude desktop app, a step on the screen no longer waits.** With computer use on, every picture and every
+  click waited for a press on the island. Now only what is MEDIUM or more does.
+- **Card numbers are masked** in the history, in notifications and on the phone, and so is what an agent types while its
+  own sentence names a password.
+- **Voice commands** understand many more ways to say them. “Don't stop” no longer stops. The island says that it
+  listens once the microphone is open, and Nobi itself is still until it is closed.
+- **Quiet while you look.** A turn that ends in the window in front of you makes no sound. A full-screen terminal with
+  an agent in it no longer counts as a film.
 - **The desktop mascot makes room** for the open island and comes back when its place is free.
-- **Settings:** found by the words people type, down to the single row; the shortcuts can be recorded over Nobi's own; the page of
-  each agent says whether it is on this computer; importing settings names what it loosens, and import and reset can be
-  undone. The window is made when you first open the island, which leaves memory and time at the start to others.
-- Cursor's agent is called Grok Build now, and so it is here.
+- **Comments in an agent's settings file stay.** Nobi used to leave such a file alone, for you to edit by hand.
+- The agenda holds 1,000 notes (300 before). The setup wizard has four steps instead of five. Cursor's agent is called
+  Grok Build now, and so it is here.
 
 ### Fixed
-- **Linux on Wayland:** clicks went through the island to the window below it, unless an X11 window was there. On GNOME, “Show
-  desktop” hid it together with a request.
-- **Larger text in the system's settings** cut the island off on the right, with *Allow* on the wrong side of the edge.
-- **A window whose page had died** (out of memory, a graphics driver) stood there with buttons that did nothing, and requests went by
-  unseen. Nobi notices, brings it back and shows what is waiting. One odd value no longer ends all drawing either.
-- **“Working” while the agent stood still:** after a request was handed over or ran out, when it was answered in the terminal, after
-  Escape, and when an agent had only helpers left at work. A failed turn says why.
-- **AltGr:** the default shortcuts took letters away from Polish, Czech, Hungarian and other keyboards on Windows.
-- **Windows:** the pipe to the agents stopped listening for good after one failure; a fix for a crash in the library below it.
+
+*Agents and requests*
+
+- **Closing or pausing Nobi refuses nothing:** a request that waits goes on as if Nobi weren't there.
+- **“Working” while the agent stood still:** after a request was handed over or ran out, when it was answered in the
+  terminal, after Escape, and when an agent had only helpers left at work. A failed turn says why.
+- **Stop is heard in the Claude desktop app before the next call.** Until now it took effect only after one more.
+- **Trusting the system's drive** (`C:\`) was trusting the whole computer: every LOW request of every project on it
+  passed. It can't be trusted any more, as `/` never could.
+- **Cursor's calls to MCP servers** that nobody had allowed went through in its Auto-review mode. They are refused.
+- **The card promised files back** that Nobi couldn't keep, as those deleted on another computer (`ssh`).
+- **The shortcuts that deny and allow** took a card that had only just come up.
 - **Codex** in two terminals: a message typed for one session could have landed in the other.
 - A suspicion about something a session had read ended with a restart, or in a branch of it.
-- The limits jumped back when an idle session reported old numbers.
 - The seventh request at once was turned away without a word.
-- A delete of thousands of files by name took seconds to judge.
+
+*The island and the mascots*
+
+- **Larger text in the system's settings** cut the island off on the right, with *Allow* on the wrong side of the edge.
+- **A window whose page had died** (out of memory, a graphics driver) stood there with buttons that did nothing, and
+  requests went by unseen. Nobi notices, brings it back and shows what is waiting.
+- **Rain was told an hour late.** “Rain from 15:00” means now that it begins at three, and what begins sooner says “Rain
+  within the hour”.
+- **After a search in Settings** a press of Space could flip the first switch of the page instead of the one that was
+  found.
+- The limits jumped back when an idle session reported old numbers.
 - The alarms of the lion, the panda and the dragon sounded like “done”.
-- A mascot made much bigger stood with its ears in the heading while Nobi listened to a voice command.
+
+*Windows, macOS and Linux*
+
+- **Windows and AltGr:** the default shortcuts took letters away from Polish, Czech, Hungarian and other keyboards. A
+  default that is a letter on yours moves to another key, one you recorded yourself isn't taken, and Nobi says so.
+- **Windows:** the pipe to the agents stopped listening for good after one failure. The graphics load is the busiest
+  engine's, as in the Task Manager; a model that computes, or a film, read 0 %.
+- **macOS:** the graphics load is read in the app. Before, a program was started every two seconds.
+- **Linux on Wayland:** clicks went through the island to the window below it, unless an X11 window was there. On GNOME,
+  “Show desktop” hid it together with a request.
+- **Linux:** in a long list the scroll bar lay on the buttons at the end of a row. Nobi ended on a session without any X
+  display.
 
 ## [4.5.0] - 2026-12-23
 
