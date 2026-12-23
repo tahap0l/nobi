@@ -101,7 +101,7 @@ export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: H
   let large = false;
   /** Closed by hand where a card would otherwise always show. */
   let closed = false;
-  /** The island was opened while a reminder waited: that is what whoever opened it finds, till it is folded or another card is pressed. */
+  /** The island was opened while a reminder was news: that is what whoever opened it finds, till it is folded or another card is pressed. */
   let called = false;
   let wasShown = false;
   let fitKey = "";
@@ -233,7 +233,7 @@ export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: H
     if (shown !== wasShown) {
       wasShown = shown;
       // Also where the card was put away: nowhere else on the island can it be answered.
-      called = shown && Agenda.waiting().length + Events.waiting().length > 0;
+      called = shown && Agenda.calling().length + Events.waiting().length > 0;
     }
     const next = openCard();
     const card = next ? (cards[next] ??= make[next]()) : null;

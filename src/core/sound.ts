@@ -33,6 +33,7 @@ export type SoundName =
   | "dizzy"
   | "blip"
   | "focus"
+  | "timer"
   | "reminder";
 
 /** A file of the user's for one cue, as `sounds.rs` reads it. */
@@ -139,6 +140,14 @@ const SOUNDS: Record<SoundName, Note[]> = {
     { at: 0.15, freq: 1175, dur: 0.16, wave: "sine", gain: 0.4 },
     { at: 0.3, freq: 1568, dur: 0.42, wave: "sine", gain: 0.32 },
   ],
+  // A timer the user set has run out: a trill, as a kitchen's has it.
+  timer: [
+    { at: 0, freq: 1319, dur: 0.1, wave: "triangle", gain: 0.5 },
+    { at: 0.11, freq: 1047, dur: 0.1, wave: "triangle", gain: 0.5 },
+    { at: 0.22, freq: 1319, dur: 0.1, wave: "triangle", gain: 0.5 },
+    { at: 0.33, freq: 1047, dur: 0.1, wave: "triangle", gain: 0.5 },
+    { at: 0.44, freq: 1319, dur: 0.34, wave: "triangle", gain: 0.45 },
+  ],
   // An agenda item's time: a soft double ping.
   reminder: [
     { at: 0, freq: 988, dur: 0.09, wave: "sine", gain: 0.38 },
@@ -159,6 +168,9 @@ const SAID: Partial<Record<SoundName, VoiceMood>> = {
   poke: "poke",
   dizzy: "ask",
 };
+
+/** The user has asked for this one, to the minute: it is heard while it is quiet, too. */
+const ANYWAY: SoundName = "timer";
 
 class SoundEngine {
   enabled = true;
@@ -268,10 +280,10 @@ class SoundEngine {
 
   /** Plays a cue; the mascot may say it its own way (`mood`), a tone stays the cue's. */
   play(name: SoundName, mood?: VoiceMood) {
-    if (!this.enabled || this.quiet || this.volume <= 0 || this.muted.has(name)) return;
+    if (!this.enabled || (this.quiet && name !== ANYWAY) || this.volume <= 0 || this.muted.has(name)) return;
     if (this.held) {
       // Only news is worth telling late: a call of the mascot's, the last one, or one that warns.
-      if (SAID[name] && (this.waiting?.[0] !== "danger" || name === "danger")) this.waiting = [name, mood];
+      if ((SAID[name] || name === ANYWAY) && (this.waiting?.[0] !== "danger" || name === "danger")) this.waiting = [name, mood];
       return;
     }
     if (SAID[name] || name === "reminder") this.onNews(this.length(name, mood) + 0.6);

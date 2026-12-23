@@ -289,6 +289,11 @@ export class Island {
       State.notify();
       void this.refreshQuiet().then(() => Sound.play("reminder"));
     });
+    // A timer has run out: again and again, until somebody answers it (timers.rs).
+    void onEvent<unknown>("timer-rings", () => {
+      this.react("surprised");
+      Sound.play("timer");
+    });
     // It stands on the pill until it is answered, wherever that is done; an event, as long as it begins.
     Agenda.subscribe(() => State.notify());
     Events.subscribe(() => State.notify());
@@ -793,6 +798,7 @@ export class Island {
     // Music keeps it out, but doesn't fetch it: it may play all day.
     const music = State.music && State.mode !== "hidden";
     if (State.approvals.length || State.hearing || State.talk || State.tick || (State.flash && State.flash.until > now) || music) return true;
+    // Also a reminder that has stepped back: its bell is nowhere else to be seen.
     if (!State.isQuiet && Agenda.waiting().length + Events.waiting().length) return true;
     return State.sessions.some((s) => s.fresh || (s.state !== "idle" && s.state !== "finished" && s.state !== "error" && !isStale(s, now)));
   }

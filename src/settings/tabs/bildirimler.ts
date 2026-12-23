@@ -21,6 +21,7 @@ const SOUNDS: SoundName[] = [
   "finish",
   "error",
   "focus",
+  "timer",
   "reminder",
   "hoot",
   "allow",

@@ -38,15 +38,15 @@ export interface TimeWords {
 // Words of one kind stand side by side with "|"; a space is any space.
 export const TIME_WORDS: Record<Lang, TimeWords> = {
   en: {
-    at: "at|@", oclock: "o'clock", from: "in|after|from now", one: "an|a|one", half: "half an|half a", every: "every|each|once every",
-    daily: "daily|once a day", weekly: "weekly|once a week|once every week", monthly: "monthly|once a month|once every month", yearly: "yearly|annually|once a year|once every year", workdays: "weekdays|workdays|on weekdays|every weekday",
+    at: "at|@", oclock: "o'clock", from: "in|after|from now", one: "an|a|one", half: "half an|half a", every: "every|each|once every|once in",
+    daily: "daily|once a day|once per day", weekly: "weekly|once a week|once per week|once every week", monthly: "monthly|once a month|once per month|once every month", yearly: "yearly|annually|once a year|once per year|once every year", workdays: "weekdays|workdays|on weekdays|every weekday",
     morning: "in the morning|morning", noon: "at noon|noon|midday", afternoon: "in the afternoon|afternoon", evening: "in the evening|evening", night: "at night|night",
     tonight: "tonight|this evening", loose: "on|by|the|this|for|from|starting",
     and: "and|&",
   },
   tr: {
     at: "saat|@", oclock: "'?[dt][ae]|'?y?[ae]|'?[dt][ae] ", from: "sonra|sonraya|içinde|sonrasına", one: "bir", half: "yarım", every: "her",
-    daily: "her gün|günlük|günde bir kez|günde bir kere|günde bir defa", weekly: "her hafta|haftalık|haftada bir kez|haftada bir kere|haftada bir defa", monthly: "her ay|aylık|ayda bir kez|ayda bir kere|ayda bir defa", yearly: "her yıl|her sene|yıllık|yılda bir kez|yılda bir kere|yılda bir defa|yılda bir", workdays: "hafta içi her gün|hafta içi|iş günleri|her iş günü",
+    daily: "her gün|günlük|günde bir kez|günde bir kere|günde bir defa", weekly: "her hafta|haftalık|haftada bir kez|haftada bir kere|haftada bir defa", monthly: "her ay|aylık|ayda bir kez|ayda bir kere|ayda bir defa", yearly: "her yıl|her sene|yıllık|yılda bir kez|yılda bir kere|yılda bir defa", workdays: "hafta içi her gün|hafta içi|iş günleri|her iş günü",
     morning: "sabahleyin|sabaha|sabah", noon: "öğleyin|öğlene|öğlen|öğle", afternoon: "öğleden sonra|ikindi", evening: "akşamleyin|akşama|akşam", night: "geceleyin|geceye|gece",
     tonight: "bu akşam|bu gece", loose: "için|gelecek|önümüzdeki|bu|itibaren",
     and: "ve|ile|&",
@@ -74,7 +74,7 @@ export const TIME_WORDS: Record<Lang, TimeWords> = {
   },
   id: {
     at: "jam|pukul|@", oclock: "tepat", from: "dalam|lagi|setelah", one: "satu|se", half: "setengah", every: "setiap|tiap",
-    daily: "setiap hari|tiap hari|harian|sehari sekali", weekly: "setiap minggu|tiap minggu|seminggu sekali", monthly: "setiap bulan|tiap bulan|sebulan sekali", yearly: "setiap tahun|tiap tahun|setahun sekali", workdays: "hari kerja|setiap hari kerja",
+    daily: "setiap hari|tiap hari|harian|sehari sekali|sekali sehari", weekly: "setiap minggu|tiap minggu|seminggu sekali|sekali seminggu", monthly: "setiap bulan|tiap bulan|sebulan sekali|sekali sebulan", yearly: "setiap tahun|tiap tahun|setahun sekali|sekali setahun", workdays: "hari kerja|setiap hari kerja",
     morning: "pagi", noon: "tengah hari|siang", afternoon: "sore", evening: "petang", night: "malam",
     tonight: "nanti malam|malam ini", loose: "pada|hari|untuk|depan|ini",
     and: "dan|&",
@@ -88,20 +88,20 @@ export const TIME_WORDS: Record<Lang, TimeWords> = {
   },
   ja: {
     at: "@", oclock: "時", from: "後に|後|以内に", one: "一", half: "半", every: "毎週|毎",
-    daily: "毎日|一日一回|1日1回|日に1回", weekly: "毎週|週に一回|週に1回|週一回|週1回|毎週一回|毎週1回", monthly: "毎月|月に一回|月に1回|月一回|月1回", yearly: "毎年|年に一回|年に1回|年一回|年1回", workdays: "平日毎日|平日",
+    daily: "毎日|一日一回|1日1回|日に1回|日に一度|日に1度", weekly: "毎週|週に一回|週に1回|週一回|週1回|毎週一回|毎週1回|週に一度|週に1度", monthly: "毎月|月に一回|月に1回|月一回|月1回|月に一度|月に1度", yearly: "毎年|年に一回|年に1回|年一回|年1回|年に一度|年に1度", workdays: "平日毎日|平日",
     morning: "午前|朝", noon: "正午|昼", afternoon: "午後", evening: "夕方", night: "夜",
     tonight: "今夜|今晩", loose: "に|の|は|次の|今週の",
     and: "と|・|、",
   },
   ko: {
     at: "@", oclock: "시", from: "후에|후|뒤에|뒤", one: "한", half: "반", every: "매주|매",
-    daily: "매일|하루에 한 번|하루에 한번|하루 한 번|하루 한번", weekly: "매주|일주일에 한 번|일주일에 한번|주 1회|매주 한 번", monthly: "매월|매달|한 달에 한 번|한 달에 한번|월 1회", yearly: "매년|일 년에 한 번|일 년에 한번|연 1회", workdays: "평일마다|평일",
+    daily: "매일|하루에 한 번|하루에 한번|하루 한 번|하루 한번", weekly: "매주|일주일에 한 번|일주일에 한번|주에 한 번|주에 한번|주 1회|매주 한 번", monthly: "매월|매달|한 달에 한 번|한 달에 한번|한달에 한 번|한달에 한번|월 1회", yearly: "매년|일 년에 한 번|일 년에 한번|연 1회", workdays: "평일마다|평일",
     morning: "오전|아침", noon: "정오|점심", afternoon: "오후", evening: "저녁", night: "밤",
     tonight: "오늘 밤|오늘 저녁", loose: "에|까지|다음|이번",
     and: "와|과|하고|랑",
   },
   nl: {
-    at: "om|rond|@", oclock: "uur|u", from: "over|na|binnen", one: "een", half: "een half|half", every: "elke|elk|iedere|ieder",
+    at: "om|rond|@", oclock: "uur|u", from: "over|na|binnen", one: "een", half: "een half|half", every: "elke|elk|iedere|ieder|om de|eens per|eens in de|een keer per|een keer in de",
     daily: "dagelijks|elke dag|iedere dag|één keer per dag|een keer per dag|eens per dag", weekly: "wekelijks|elke week|iedere week|één keer per week|een keer per week|eens per week", monthly: "maandelijks|elke maand|één keer per maand|een keer per maand|eens per maand", yearly: "jaarlijks|elk jaar|één keer per jaar|een keer per jaar|eens per jaar", workdays: "op werkdagen|werkdagen|doordeweeks|elke werkdag",
     morning: "'s ochtends|'s morgens|ochtend", noon: "tussen de middag", afternoon: "'s middags|middag", evening: "'s avonds|avond", night: "'s nachts|nacht",
     tonight: "vanavond|vannacht", loose: "op|de|het|voor|volgende|aanstaande|deze",
@@ -115,7 +115,7 @@ export const TIME_WORDS: Record<Lang, TimeWords> = {
     and: "i|oraz|&",
   },
   "pt-BR": {
-    at: "às|as|à|lá pelas|@", oclock: "horas|hora|h", from: "em|daqui a|dentro de|após", one: "uma|um", half: "meia", every: "todo|toda|todos os|todas as|cada",
+    at: "às|as|à|lá pelas|@", oclock: "horas|hora|h", from: "em|daqui a|dentro de|após", one: "uma|um", half: "meia", every: "todo|toda|todos os|todas as|a cada|cada",
     daily: "diariamente|todo dia|todos os dias|uma vez por dia|uma vez ao dia", weekly: "toda semana|semanalmente|uma vez por semana", monthly: "todo mês|mensalmente|uma vez por mês|uma vez ao mês", yearly: "todo ano|anualmente|uma vez por ano|uma vez ao ano", workdays: "em dias úteis|dias úteis|de segunda a sexta",
     morning: "de manhã|da manhã|pela manhã", noon: "ao meio-dia|meio-dia", afternoon: "à tarde|da tarde|de tarde", evening: "no fim da tarde", night: "à noite|da noite|de noite",
     tonight: "hoje à noite|esta noite", loose: "na|no|em|para|próxima|próximo|esta|este",
@@ -137,7 +137,7 @@ export const TIME_WORDS: Record<Lang, TimeWords> = {
   },
   vi: {
     at: "lúc|vào lúc|khoảng|@", oclock: "giờ|h|g", from: "sau|trong|nữa", one: "một", half: "nửa", every: "mỗi|hằng|hàng|mọi",
-    daily: "hằng ngày|hàng ngày|mỗi ngày|mỗi ngày một lần|ngày một lần", weekly: "hằng tuần|hàng tuần|mỗi tuần|mỗi tuần một lần|tuần một lần", monthly: "hằng tháng|hàng tháng|mỗi tháng|mỗi tháng một lần|tháng một lần", yearly: "hằng năm|hàng năm|mỗi năm|mỗi năm một lần|năm một lần", workdays: "ngày làm việc|các ngày trong tuần",
+    daily: "hằng ngày|hàng ngày|mỗi ngày|mỗi ngày một lần|một lần mỗi ngày|ngày một lần", weekly: "hằng tuần|hàng tuần|mỗi tuần|mỗi tuần một lần|một lần mỗi tuần|tuần một lần", monthly: "hằng tháng|hàng tháng|mỗi tháng|mỗi tháng một lần|một lần mỗi tháng|tháng một lần", yearly: "hằng năm|hàng năm|mỗi năm|mỗi năm một lần|một lần mỗi năm|năm một lần", workdays: "ngày làm việc|các ngày trong tuần",
     morning: "buổi sáng|sáng", noon: "buổi trưa|trưa", afternoon: "buổi chiều|chiều", evening: "buổi tối|tối", night: "ban đêm|đêm",
     tonight: "tối nay|đêm nay", loose: "vào|ngày|tới|này",
     and: "và",
@@ -172,31 +172,36 @@ export interface MoreWords {
   onEach?: string;
   /** Every second one: "#" is a weekday ("every other #"); a phrase for a unit stands behind that unit ("day gün aşırı"). */
   other?: string;
+  /** "Once", as the phrases of `TIME_WORDS` have it, then what stands for it in them just as well: "1x", "1 fois". */
+  once?: string;
+  /** What a number of them follows after "a day there is one": "günde bir *bardak* su" is a glass of water each day. */
+  measures?: string;
 }
 
 export const MORE_WORDS: Partial<Record<Lang, MoreWords>> = {
   en: {
-    nextWeek: "next", near: "2 the day after tomorrow|2 day after tomorrow", units: "second secs|minute mins|hour hrs", halfHour: "0 half past",
+    once: "once|1x|one time", nextWeek: "next", near: "2 the day after tomorrow|2 day after tomorrow", units: "second secs|minute mins|hour hrs", halfHour: "0 half past",
     other: "every other #|every second #|every 2nd #|day every second day|week every second week|week every fortnight|week fortnightly|week biweekly|month every second month|year every second year",
   },
   tr: {
-    near: "7 haftaya|7 öbür hafta", units: "minute dakka|minute dakikalık|hour saatlik|second saniyelik",
+    once: "bir kez|1 kez|1 kere|1 defa", near: "7 haftaya|7 öbür hafta", units: "minute dakka|minute dakikalık|hour saatlik|second saniyelik|year sene",
+    measures: "saat|dakika|dk|buçuk|yarım|bardak|fincan|kupa|şişe|kaşık|tane|adet|hap|tablet|kapsül|doz|damla|sayfa|bölüm|litre|kilo|paket|dilim|porsiyon|avuç|tur|set|veya|ya da",
     other: "day gün aşırı|day günaşırı|week hafta aşırı",
   },
   de: {
-    nextWeek: "nächster Woche", halfHour: "1 halb",
+    once: "einmal|1x|1 mal|1mal", nextWeek: "nächster Woche", halfHour: "1 halb",
     other: "jeden zweiten #|jeden 2. #|day jeden zweiten Tag|day jeden 2. Tag|week jede zweite Woche|week jede 2. Woche|week zweiwöchentlich|month jeden zweiten Monat|year jedes zweite Jahr",
   },
   es: {
-    near: "7 la semana que viene", onEach: "los",
+    once: "una vez|1 vez", near: "7 la semana que viene", onEach: "los",
     other: "cada dos #|un # sí y otro no|un # sí, un # no|# por medio|day un día sí y otro no|day un día sí, un día no|day día por medio|day cada tercer día|week una semana sí y otra no|week semana por medio",
   },
   fr: {
-    nextWeek: "en huit",
+    once: "une fois|1 fois", nextWeek: "en huit",
     other: "un # sur deux|tous les deux #|chaque deuxième #|day un jour sur deux|week une semaine sur deux|month un mois sur deux|year un an sur deux|year une année sur deux",
   },
   it: {
-    near: "7 la prossima settimana|7 prossima settimana",
+    once: "una volta|1 volta", near: "7 la prossima settimana|7 prossima settimana",
     other: "un # sì e uno no|una # sì e una no|un # sì e un # no|ogni due #|ogni secondo #|day a giorni alterni|day un giorno sì e uno no|day un giorno sì e un giorno no|week a settimane alterne|week una settimana sì e una no|month a mesi alterni",
   },
   ja: {
@@ -204,37 +209,39 @@ export const MORE_WORDS: Partial<Record<Lang, MoreWords>> = {
     other: "day 隔日|day 1日おき|day 一日おき|week 隔週|week 1週間おき|week 一週間おき|month 隔月|month 1か月おき|year 隔年|year 1年おき",
   },
   ko: {
-    near: "7 다음주",
+    once: "한 번|1번|1회", near: "7 다음주", units: "month 달",
     other: "day 격일|day 하루 걸러|day 이틀에 한 번|day 이틀에 한번|day 이틀마다|week 격주|week 한 주 걸러|month 격월|month 두 달에 한 번|month 두 달에 한번|year 격년",
   },
   nl: {
-    halfHour: "1 half",
+    once: "een keer|1 keer|1x", halfHour: "1 half",
     other: "elke tweede #|iedere tweede #|om de #|om de andere #|day om de dag|day om de andere dag|week om de week|week om de andere week|week tweewekelijks|month om de maand|year om het jaar",
   },
   pl: {
-    onEach: "w|we",
+    once: "raz|1 raz|1x", onEach: "w|we",
     other: "co drugi #|co drugą #|co drugie #|co druga #|day co drugi dzień|week co drugi tydzień|month co drugi miesiąc|year co drugi rok",
   },
   "pt-BR": {
-    near: "7 a semana que vem|7 semana que vem", onEach: "às|nas|aos|nos",
-    other: "# sim, # não|# sim # não|uma # sim e outra não|um # sim e outro não|a cada duas #|a cada dois #|cada duas #|day dia sim, dia não|day dia sim dia não|day um dia sim e outro não|week semana sim, semana não|week semana sim semana não|week quinzenalmente",
+    once: "uma vez|1 vez", near: "7 a semana que vem|7 semana que vem", onEach: "às|nas|aos|nos",
+    other: "# sim, # não|# sim # não|uma # sim e outra não|um # sim e outro não|a cada duas #|a cada dois #|cada duas #|day dia sim, dia não|day dia sim dia não|day um dia sim e outro não|week semana sim, semana não|week semana sim semana não|week quinzenalmente|day de dois em dois dias|day de 2 em 2 dias|week de duas em duas semanas|week de quinze em quinze dias|week de 15 em 15 dias|month de dois em dois meses",
   },
   ru: {
+    once: "раз|1 раз|один раз",
     other: "каждый второй #|каждую вторую #|каждое второе #|day каждый второй день|week каждую вторую неделю|month каждый второй месяц|year каждый второй год",
   },
   uk: {
+    once: "раз|1 раз|один раз",
     other: "кожен другий #|кожну другу #|кожної другої #|кожного другого #|day кожен другий день|day кожного другого дня|week кожен другий тиждень|week кожного другого тижня|month кожен другий місяць",
   },
   vi: {
-    near: "7 tuần tới", units: "hour tiếng",
+    once: "một lần|1 lần", near: "7 tuần tới", units: "hour tiếng",
     other: "day cách ngày|week cách tuần|month cách tháng",
   },
   "zh-Hans": {
-    nextWeek: "下个|下", units: "hour 钟头",
+    once: "一次|1次", nextWeek: "下个|下", units: "hour 钟头",
     other: "隔#|day 隔天|day 隔日|day 每隔一天|week 隔周|week 每隔一周|week 每隔一个星期|month 隔月|month 每隔一个月|year 隔年",
   },
   "zh-Hant": {
-    nextWeek: "下個|下", units: "hour 鐘頭",
+    once: "一次|1次", nextWeek: "下個|下", units: "hour 鐘頭",
     other: "隔#|day 隔天|day 隔日|day 每隔一天|week 隔週|week 每隔一週|week 每隔一個星期|month 隔月|month 每隔一個月|year 隔年",
   },
 };
