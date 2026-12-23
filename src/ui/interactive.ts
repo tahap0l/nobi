@@ -6,14 +6,15 @@
 // innerHTML.
 
 import { IslandBridge } from "../core/bridge";
-import { PILL_FROM, current, nearest, tone, type PlanLimits, type WindowKey } from "../core/limits";
+import { current, tone, type PlanLimits, type WindowKey } from "../core/limits";
 import type { ReviewNote } from "../core/review";
 import type { Edit, FileChange, SessionUsage } from "../core/state";
-import { dateFormat, fmtNum, fmtPercent, getLang } from "../i18n/core";
+import { fmtNum, fmtPercent } from "../i18n/core";
 import { t } from "../i18n/island";
 import { lastPathComponent } from "../island/hooks";
 import { h, icon } from "./dom";
 import { revealed } from "./island-reveal";
+import { hm, resetNote } from "./limit-text";
 
 // ── Changed files ─────────────────────────────────────────────────────────────
 
@@ -120,27 +121,6 @@ const FLAG = "M5 21V4M5 4h11l-2 4 2 4H5";
 
 // ── Usage ─────────────────────────────────────────────────────────────────────
 
-function hm(ms: number): string {
-  const d = new Date(ms);
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-}
-
-/**
- * When a plan window resets: the clock time today, "tomorrow 17:14", the
- * weekday within a week ("Tue 17:14"), else the date — a weekly window can be
- * days away.
- */
-function resetNote(ms: number, now = new Date()): string {
-  const at = hm(ms);
-  const d = new Date(ms);
-  const midnight = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
-  const days = Math.round((midnight(d) - midnight(now)) / 86_400_000);
-  if (days <= 0) return t("use.resets", { at });
-  if (days === 1) return t("use.resetsOn", { day: t("use.tomorrow"), at });
-  const day = dateFormat(days < 7 ? { weekday: "long" } : { day: "numeric", month: "short" }, getLang()).format(d);
-  return t("use.resetsOn", { day, at });
-}
-
 function meter(label: string, pct: number, note: string): HTMLElement {
   const p = Math.max(0, Math.min(100, pct));
   const fill = h("span", { class: `meter-fill ${tone(p)}` });
@@ -181,32 +161,4 @@ export function usageView(usage: SessionUsage | null, limits: PlanLimits | null,
     );
   }
   return h("div", { class: "usage" }, ...rows);
-}
-
-/**
- * The header's short form: the running window nearest its cap, named — a week
- * at 92 % says more than a fresh 5-hour window at 10 %.
- */
-export function limitSummary(limits: PlanLimits | null, now = Date.now()): string {
-  const near = nearest(limits, now);
-  if (!near) return "";
-  const pct = Math.round(near.window.used);
-  return t(near.key === "fiveHour" ? "use.shortFive" : "use.shortWeek", { pct });
-}
-
-/**
- * The compact island's chip: the window nearest its cap once it is
- * `PILL_FROM` % used, with when it resets on hover. Null below that.
- */
-export function limitChip(limits: PlanLimits | null, now = Date.now()): { text: string; title: string; tone: string } | null {
-  const near = nearest(limits, now);
-  if (!near || near.window.used < PILL_FROM) return null;
-  const pct = Math.round(near.window.used);
-  const reset = near.window.resetsAt ? resetNote(near.window.resetsAt) : "";
-  const named = t(near.key === "fiveHour" ? "use.shortFive" : "use.shortWeek", { pct });
-  return {
-    text: t(near.key === "fiveHour" ? "use.chipFive" : "use.chipWeek", { pct }),
-    title: reset ? `${named} · ${reset}` : named,
-    tone: tone(pct),
-  };
 }

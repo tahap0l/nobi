@@ -13,6 +13,7 @@ mod audit;
 mod brake;
 mod buddy;
 mod busy;
+mod codex;
 #[cfg(test)]
 mod contract;
 mod focus;
@@ -768,8 +769,8 @@ struct Told {
 
 /// Hands the user's message to a session's agent: typed where they would type it,
 /// if Claude Code's terminal lets Nobi do that (`typing`), else with the next thing
-/// the agent's hooks are asked (`tell`). Beside the main thread: a terminal takes a
-/// moment to answer.
+/// the agent's hooks are asked (`tell`), or, to a Codex that waits, by its own command
+/// (`codex::queue`). Beside the main thread: a terminal takes a moment to answer.
 #[tauri::command(async)]
 fn session_tell(session: String, text: String) -> Result<Told, String> {
     let text = tell::clean(&text);
@@ -779,8 +780,15 @@ fn session_tell(session: String, text: String) -> Result<Told, String> {
     if tell::agent_of(&session).is_some_and(|agent| agent.is_empty()) && typing::send(&session, &text) {
         return Ok(Told { way: "typed", id: None });
     }
-    let note = tell::tell(&session, &text)?;
-    Ok(Told { way: "queued", id: Some(note.id) })
+    match tell::tell(&session, &text) {
+        Ok(note) => Ok(Told { way: "queued", id: Some(note.id) }),
+        Err("not_listening")
+            if tell::agent_of(&session).is_some_and(|agent| agent == "Codex") && codex::queue(&session, &text) =>
+        {
+            Ok(Told { way: "typed", id: None })
+        }
+        Err(why) => Err(why.into()),
+    }
 }
 
 /// Takes a message back that its agent hasn't read; false when it has.

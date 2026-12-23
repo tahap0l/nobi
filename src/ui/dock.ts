@@ -19,7 +19,7 @@ import { LINE_ICONS, put, toggle, type Card } from "./cards/shared";
 import { buildSystem } from "./cards/system";
 import { buildWeather, units, weatherSentence } from "./cards/weather";
 import { h, icon } from "./dom";
-import { limitSummary } from "./interactive";
+import { limitSummary } from "./limit-text";
 import { weatherIcon } from "./weather-icon";
 
 export type CardName = (typeof ISLAND_PAGES)[number];
@@ -271,7 +271,7 @@ export function calmLine(redraw: () => void): () => string {
       return track?.playing ? `♪ ${track.title}` : "";
     };
     if (chosen === "time") return dateFormat({ hour: "2-digit", minute: "2-digit" }, getLang()).format(now);
-    if (chosen === "limits") return limitSummary(State.limits, now) || dateLine(now);
+    if (chosen === "limits") return limitSummary(State.plans, now) || dateLine(now);
     const lines = [turns ? dateLine(now) : "", weather(), next(), music()].filter(Boolean);
     return lines[Math.floor(now / TURN_MS) % lines.length] ?? dateLine(now);
   };

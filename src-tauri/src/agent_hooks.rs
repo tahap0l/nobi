@@ -93,6 +93,11 @@ impl Provider {
                 ("Stop", 10),
                 ("SubagentStart", 10),
                 ("SubagentStop", 10),
+                // Escape (since 0.150), and a model that refuses (since 0.180): nothing else
+                // tells of them. A Codex that doesn't know a name passes over that entry.
+                ("Interrupt", 3),
+                ("PreModelRequest", 3),
+                ("PostModelRequest", 3),
             ],
             Self::Cursor => &[
                 ("sessionStart", 10),

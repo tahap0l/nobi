@@ -1,8 +1,9 @@
-// claude.ai plan limits as Claude Code's status line reports them (the relay's
-// StatusLine event): which window has reset, which one a single line names, and
-// what is kept for the next start. Pure: no DOM, no storage of its own.
+// Plan limits as the agents report them (Claude Code by its status line, Codex by
+// what it writes down of each answer): which window has reset, which one a single
+// line names, when one is worth a word, and what is kept for the next start. Pure:
+// no DOM, no storage of its own.
 
-/** A claude.ai plan window: percent used, when it resets and when it was read (ms). */
+/** A plan's window: percent used, when it resets and when it was read (ms). */
 export interface LimitWindow {
   used: number;
   resetsAt: number | null;
@@ -14,14 +15,26 @@ export interface LimitWindow {
 export interface PlanLimits {
   fiveHour: LimitWindow | null;
   sevenDay: LimitWindow | null;
-  /** When Claude Code last reported any of them (ms). */
+  /** When any of them was last reported (ms). */
   at: number;
 }
 
 export type WindowKey = "fiveHour" | "sevenDay";
 
+/** Whose plan: a claude.ai one, or the one Codex runs on. */
+export type PlanName = "claude" | "codex";
+export type Plans = Partial<Record<PlanName, PlanLimits | null>>;
+
+/** The plan an agent's session uses up, by its name on the island ("" is Claude Code). */
+export function planOf(agent: string): PlanName | null {
+  return agent === "" ? "claude" : agent === "Codex" ? "codex" : null;
+}
+
 /** How long each window runs: a reading without a reset time is trusted this long. */
 const SPAN: Record<WindowKey, number> = { fiveHour: 5 * 3_600_000, sevenDay: 7 * 86_400_000 };
+
+/** Two reports of one window name its end a few seconds apart. */
+const SAME_RESET = 90_000;
 
 /** From this much use on, the compact island names the window too. */
 export const PILL_FROM = 80;
@@ -48,13 +61,35 @@ export function nearest(limits: PlanLimits | null, now: number): { key: WindowKe
   return five ? { key: "fiveHour", window: five } : null;
 }
 
+/** The same over every plan: the window that runs out first, and whose it is. */
+export function nearestOf(plans: Plans, now: number): { plan: PlanName; key: WindowKey; window: LimitWindow } | null {
+  let first: { plan: PlanName; key: WindowKey; window: LimitWindow } | null = null;
+  for (const plan of ["claude", "codex"] as const) {
+    const near = nearest(plans[plan] ?? null, now);
+    if (near && (!first || near.window.used > first.window.used)) first = { plan, ...near };
+  }
+  return first;
+}
+
+/** Use that is worth a word of its own, once per window. */
+export const WORTH_A_WORD = [80, 95] as const;
+
+/** The windows that `next` takes over one of those lines, `prev` being what was known before. */
+export function crossed(prev: PlanLimits | null, next: PlanLimits | null, now: number): { key: WindowKey; window: LimitWindow }[] {
+  return (["fiveHour", "sevenDay"] as const).flatMap((key) => {
+    const window = current(next, key, now);
+    if (!window) return [];
+    const was = current(prev, key, now);
+    // Another window than the one before starts at nothing.
+    const same = was && (was.resetsAt == null || window.resetsAt == null || Math.abs(window.resetsAt - was.resetsAt) <= SAME_RESET);
+    return WORTH_A_WORD.some((line) => window.used >= line && (same ? was.used : 0) < line) ? [{ key, window }] : [];
+  });
+}
+
 /** Meter colours: green, then amber from 70 %, red from 90 %. */
 export function tone(pct: number): "ok" | "warm" | "hot" {
   return pct >= 90 ? "hot" : pct >= 70 ? "warm" : "ok";
 }
-
-/** Two reports of one window name its end a few seconds apart. */
-const SAME_RESET = 90_000;
 
 /**
  * Which of two readings of a window holds. Every session reports what *it* was told
@@ -107,13 +142,22 @@ export function fromEvent(w: { used?: unknown; resets_at?: unknown } | undefined
  * Limits kept from the last run (localStorage), if they still say something:
  * anything malformed is dropped, and so is a window that has reset since.
  */
-export function restore(text: string | null, now: number): PlanLimits | null {
+export function restore(text: string | null, now: number): Plans {
   let raw: unknown;
   try {
     raw = text ? JSON.parse(text) : null;
   } catch {
-    return null;
+    return {};
   }
+  if (!raw || typeof raw !== "object") return {};
+  // Before 4.6 there was Claude's plan alone.
+  const kept = raw as Record<string, unknown>;
+  return "claude" in kept || "codex" in kept
+    ? { claude: restorePlan(kept.claude, now), codex: restorePlan(kept.codex, now) }
+    : { claude: restorePlan(kept, now) };
+}
+
+function restorePlan(raw: unknown, now: number): PlanLimits | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
   const window = (v: unknown): LimitWindow | null => {

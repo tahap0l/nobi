@@ -987,6 +987,36 @@ fn first_message(transcript: &Transcript) -> Option<String> {
     })
 }
 
+/// How much of its context a Codex session has used, and of the plan it runs on: Codex
+/// writes that into its transcript after every answer (`token_count`). The same fields as
+/// Claude Code's status line gives (`status_payload`).
+fn codex_usage(transcript: &Transcript) -> Option<serde_json::Value> {
+    let marker = b"\"token_count\"";
+    let lines = transcript.tail.split(|b| *b == b'\n').skip(usize::from(transcript.tail_cut));
+    let lines: Vec<&[u8]> = lines.filter(|line| line.windows(marker.len()).any(|w| w == marker)).collect();
+    let said = lines.into_iter().rev().find_map(|line| {
+        let mut record = serde_json::from_slice::<serde_json::Value>(line).ok()?;
+        let said = record.get_mut("payload")?.take();
+        (said["type"] == "token_count").then_some(said)
+    })?;
+    let window = said["info"]["model_context_window"].as_f64().filter(|size| *size > 0.0);
+    let held = said["info"]["last_token_usage"]["total_tokens"].as_f64();
+    let mut usage = serde_json::json!({
+        "context_used": window.zip(held).map(|(size, held)| (held / size * 100.0).min(100.0)),
+    });
+    let limits = &said["rate_limits"];
+    // Some models have a limit of their own beside the plan's.
+    if matches!(limits["limit_id"].as_str(), None | Some("codex")) {
+        for name in ["primary", "secondary"] {
+            let Some(minutes) = limits[name]["window_minutes"].as_f64() else { continue };
+            let key = if minutes <= 24.0 * 60.0 { "five_hour" } else { "seven_day" };
+            usage[key] =
+                serde_json::json!({ "used": limits[name]["used_percent"], "resets_at": limits[name]["resets_at"] });
+        }
+    }
+    Some(usage)
+}
+
 /// The longest answer passed on, in bytes: a long one is read in the terminal.
 const MAX_ANSWER: usize = 16 * 1024;
 
@@ -1256,6 +1286,14 @@ fn prepare(
             if let Some(first) = first_message(&transcript) {
                 map.insert("nobi_first".into(), serde_json::Value::String(first));
             }
+        }
+    }
+
+    if provider == "codex" && matches!(event.as_str(), "Stop" | "PostToolUse" | "SessionStart") {
+        let path = map.get("transcript_path").and_then(|v| v.as_str()).filter(|p| !p.is_empty());
+        let transcript = context.transcript.zip(path).and_then(|(read, path)| read(path));
+        if let Some(usage) = transcript.and_then(|transcript| codex_usage(&transcript)) {
+            map.insert("nobi_usage".into(), usage);
         }
     }
 
@@ -3420,6 +3458,36 @@ mod tests {
         let read = from_input.replace("\"Write\"", "\"Read\"");
         let Ready { line, .. } = prepare(read.as_bytes(), "claude", String::new(), None, &Context::default()).unwrap();
         assert!(!line.contains("nobi_change"));
+    }
+
+    #[test]
+    fn a_codex_session_says_what_it_has_used() {
+        let line = |total: u64, used: f64, id: &str| {
+            format!(
+                r#"{{"type":"event_msg","payload":{{"type":"token_count","info":{{"last_token_usage":{{"total_tokens":{total}}},"model_context_window":200000}},"rate_limits":{{"limit_id":"{id}","primary":{{"used_percent":{used},"window_minutes":300,"resets_at":1766500000}},"secondary":{{"used_percent":41.0,"window_minutes":10080,"resets_at":1766900000}}}}}}}}"#
+            )
+        };
+        let usage = |tail: String, tail_cut: bool| {
+            codex_usage(&Transcript { head: Vec::new(), tail: tail.into_bytes(), tail_cut })
+        };
+        // The newest one counts, and one that only quotes the word doesn't.
+        let quoted = r#"{"type":"response_item","payload":{"type":"message","content":"\"token_count\" says it"}}"#;
+        let said = usage(format!("{}\n{}\n{quoted}\n", line(1000, 3.0, "codex"), line(50_000, 12.5, "codex")), false);
+        assert_eq!(
+            said,
+            Some(serde_json::json!({
+                "context_used": 25.0,
+                "five_hour": { "used": 12.5, "resets_at": 1766500000 },
+                "seven_day": { "used": 41.0, "resets_at": 1766900000 },
+            }))
+        );
+        // Another model's own limit is not the plan's.
+        assert!(usage(line(50_000, 12.5, "codex_other"), false).unwrap().get("five_hour").is_none());
+        // Without a plan there is the context alone; a line the tail begins in is none.
+        let bare = r#"{"type":"event_msg","payload":{"type":"token_count","info":null,"rate_limits":{"limit_id":"codex","primary":null}}}"#;
+        assert_eq!(usage(bare.into(), false), Some(serde_json::json!({ "context_used": null })));
+        assert_eq!(usage(line(1000, 3.0, "codex"), true), None);
+        assert_eq!(usage(String::new(), false), None);
     }
 
     #[test]

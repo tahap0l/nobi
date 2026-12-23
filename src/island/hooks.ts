@@ -14,7 +14,8 @@ import {
   type RiskLevel,
 } from "../core/bridge";
 import {
-  fromEvent as limitFromEvent, restore as restoreSavedLimits, update as updateLimits, type PlanLimits,
+  WORTH_A_WORD, crossed, fromEvent as limitFromEvent, restore as restoreSavedLimits, update as updateLimits, type LimitWindow,
+  type PlanName, type WindowKey,
 } from "../core/limits";
 import { pathKey, requestFileKey } from "../core/file-overlap";
 import { Focus } from "../core/focus";
@@ -29,6 +30,7 @@ import { dateFormat, getLang } from "../i18n/core";
 import { placed, t } from "../i18n/island";
 import { circleText } from "../ui/circle-text";
 import { LEVEL_LABEL } from "../ui/labels";
+import { limitText, resetNote } from "../ui/limit-text";
 import { turnLine } from "../ui/turn-line";
 import type { Island } from "./island";
 
@@ -151,6 +153,8 @@ interface HookPayload {
   cost_usd?: number | null;
   five_hour?: { used: number | null; resets_at: number | null };
   seven_day?: { used: number | null; resets_at: number | null };
+  /** The same of a Codex session, as its transcript has it. */
+  nobi_usage?: Pick<HookPayload, "context_used" | "five_hour" | "seven_day">;
 }
 
 /** Sent by Rust when a rule, a trusted project or a session grant decided. */
@@ -584,7 +588,7 @@ function handle(island: Island, p: HookPayload) {
     return;
   }
   if (event === "StatusLine") {
-    onStatusLine(p);
+    onUsage(island, p.session_id ?? "", "claude", p);
     return;
   }
   const id = idOf(p);
@@ -600,6 +604,7 @@ function handle(island: Island, p: HookPayload) {
   const s = sessionFor(p);
   const quiet = State.isQuiet;
   if (p.nobi_check) s.hears = true;
+  if (p.nobi_usage) onUsage(island, id, "codex", { ...p.nobi_usage, model: p.model });
   if (event === "UserPromptSubmit" || event === "PreToolUse") s.stopped = false;
   for (const id of p.nobi_told ?? []) {
     const at = s.told.findIndex((x) => x.id === id);
@@ -1207,25 +1212,39 @@ function firstQuestion(input: Record<string, unknown> | undefined): string {
   return typeof qs[0]?.question === "string" ? notifyText(qs[0].question) : "";
 }
 
-/** Claude Code's status line: context use and cost per session, plan limits for all. */
-function onStatusLine(p: HookPayload) {
-  const s = State.session(p.session_id ?? "");
+type Usage = Pick<HookPayload, "model" | "context_used" | "cost_usd" | "five_hour" | "seven_day">;
+
+/**
+ * What an agent says it has used: of its context, for one session, and of the plan, for all
+ * that run on it. Claude Code says it with its status line, Codex with a turn's events.
+ */
+function onUsage(island: Island, sessionId: string, plan: PlanName, u: Usage) {
+  const now = Date.now();
+  const s = State.session(sessionId);
   if (s) {
     s.usage = {
-      model: p.model ?? "",
-      context: typeof p.context_used === "number" ? p.context_used : null,
-      costUsd: typeof p.cost_usd === "number" ? p.cost_usd : null,
-      at: Date.now(),
+      model: u.model ?? "",
+      context: typeof u.context_used === "number" ? u.context_used : null,
+      costUsd: typeof u.cost_usd === "number" ? u.cost_usd : null,
+      at: now,
     };
   }
-  const now = Date.now();
-  const said = (window: typeof p.five_hour) => limitFromEvent(window, now, p.session_id);
-  const limits = updateLimits(State.limits, said(p.five_hour), said(p.seven_day), now);
-  if (limits !== State.limits) {
-    State.limits = limits;
-    keepLimits(limits, now);
+  const said = (window: Usage["five_hour"]) => limitFromEvent(window, now, sessionId);
+  const before = State.plans[plan] ?? null;
+  const limits = updateLimits(before, said(u.five_hour), said(u.seven_day), now);
+  if (limits !== before) {
+    State.plans = { ...State.plans, [plan]: limits };
+    keepLimits(now);
+    for (const { key, window } of crossed(before, limits, now)) runsOut(island, plan, key, window);
   }
   State.notify();
+}
+
+/** A plan's window is nearly used up: said once at each of `WORTH_A_WORD`, the last with a notification. */
+function runsOut(island: Island, plan: PlanName, key: WindowKey, window: LimitWindow) {
+  const line = [limitText({ plan, key, window }), window.resetsAt ? resetNote(window.resetsAt) : ""].filter(Boolean).join(" · ");
+  if (!State.isQuiet) island.flash(line, "warn", 8_000);
+  if (window.used >= WORTH_A_WORD[1]) toast("error", t("toast.limit"), line);
 }
 
 /** Where the island keeps the last plan limits for its next start (not secret: two percentages). */
@@ -1238,14 +1257,15 @@ let keptAt = 0;
  * without a reset time is dated right. Storage that is off or full only means
  * the next start waits for Claude Code's next status line.
  */
-function keepLimits(limits: PlanLimits | null, now: number) {
-  if (!limits) return;
-  const key = [limits.fiveHour, limits.sevenDay].map((w) => `${w?.used}:${w?.resetsAt}`).join("|");
+function keepLimits(now: number) {
+  const { plans } = State;
+  const windows = [plans.claude, plans.codex].flatMap((plan) => [plan?.fiveHour, plan?.sevenDay]);
+  const key = windows.map((w) => `${w?.used}:${w?.resetsAt}`).join("|");
   if (key === keptKey && now - keptAt < 600_000) return;
   keptKey = key;
   keptAt = now;
   try {
-    localStorage.setItem(LIMITS_KEY, JSON.stringify(limits));
+    localStorage.setItem(LIMITS_KEY, JSON.stringify(plans));
   } catch {
     /* off or full */
   }
@@ -1259,7 +1279,7 @@ export function restoreLimits(): void {
   } catch {
     /* off: start without them */
   }
-  State.limits = restoreSavedLimits(text, Date.now());
+  State.plans = restoreSavedLimits(text, Date.now());
 }
 
 export function onRuleSuggested(island: Island, r: RuleSuggested) {

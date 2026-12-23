@@ -13,7 +13,7 @@ import type { HandBackPlace } from "../i18n/island";
 import type { DeletedFiles, HookConnections, KeptNote, QuietReason, RiskAssessment, RiskLevel } from "./bridge";
 import { DEFAULT_SETTINGS, type Settings } from "./settings-model";
 import type { Tick } from "./edit-ticker";
-import type { PlanLimits } from "./limits";
+import { planOf, type PlanLimits, type Plans } from "./limits";
 import type { Hearing } from "./listen";
 import type { Recap } from "./recap";
 import { noteChange, startTurn, type Turn, type TurnSummary } from "./session-summary";
@@ -422,8 +422,13 @@ class AppState {
 
   sessions: Session[] = [];
   approvals: Approval[] = [];
-  /** claude.ai plan limits from the newest status line, when Claude Code sent them. */
-  limits: PlanLimits | null = null;
+  /** What is left of the plans the agents run on, as they last said. */
+  plans: Plans = {};
+  /** The plan of one session's agent. */
+  limitsOf(s: Session): PlanLimits | null {
+    const plan = planOf(s.agent);
+    return plan ? (this.plans[plan] ?? null) : null;
+  }
   /** The weekly recap on screen: its week (`starts`: the eight local midnights) and numbers. */
   recap: { week: string; starts: number[]; data: Recap } | null = null;
   /** A voice command being said, or what has just come of one (listening.ts). */

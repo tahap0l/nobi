@@ -32,7 +32,8 @@ import { reveal as appendRevealed } from "./island-reveal";
 import { accelText } from "./keys";
 import { LEVEL_LABEL, levelWord } from "./labels";
 import { MIC_ICON, SPARK_ICON, buildAssistant } from "./assistant";
-import { changeList, diffView, limitSummary, reviewList, reviewText, usageView } from "./interactive";
+import { changeList, diffView, reviewList, reviewText, usageView } from "./interactive";
+import { limitSummary } from "./limit-text";
 import { isStale, mini } from "./minis";
 import { planView } from "./plan";
 import { questionForm, type QuestionForm } from "./questions";
@@ -241,7 +242,7 @@ function buildHeader(actions: ViewActions): ViewHost {
       const held = State.cardHeld ? State.approvals[0] : undefined;
       const heldFor = held ? (State.session(held.sessionId)?.name ?? "") : "";
       const quiet = State.settings.dnd ? "dnd" : State.quiet;
-      const limit = limitSummary(State.limits);
+      const limit = limitSummary(State.plans);
       // A passing message (a session finished, failed or waits, a rate limit, a
       // rule's deny) is the pill's to show: while the island is open, the header
       // says it in place of the counts until it passes (the flash timer's
@@ -917,7 +918,7 @@ function buildSession(actions: ViewActions): ViewHost {
 
       // Every step's text is in the key: an earlier one can change too (an answer
       // that turned out undelivered).
-      const next = `${s.steps.length}:${s.steps.map((st) => st.text).join("\u0001")}:${s.tools}:${s.approved}:${s.denied}:${s.unasked}:${s.subagents.size}:${s.running}:${s.usage?.at ?? 0}:${State.limits?.at ?? 0}:${s.changes[0]?.t ?? 0}:${[...openDiffs].join("|")}:${s.lastTurn ? turnLine(s.lastTurn) : ""}:${s.branch}:${s.deletes.map((d) => d.id + d.state + d.left).join("|")}`;
+      const next = `${s.steps.length}:${s.steps.map((st) => st.text).join("\u0001")}:${s.tools}:${s.approved}:${s.denied}:${s.unasked}:${s.subagents.size}:${s.running}:${s.usage?.at ?? 0}:${State.limitsOf(s)?.at ?? 0}:${s.changes[0]?.t ?? 0}:${[...openDiffs].join("|")}:${s.lastTurn ? turnLine(s.lastTurn) : ""}:${s.branch}:${s.deletes.map((d) => d.id + d.state + d.left).join("|")}`;
       if (next === key) return;
       key = next;
       turnSlot.replaceChildren(
@@ -930,7 +931,7 @@ function buildSession(actions: ViewActions): ViewHost {
       );
       const notes = reviewOf(s.changes);
       reviewSlot.replaceChildren(...(notes.length ? [reviewList(notes.slice(0, REVIEW_ROWS), (file) => showEdits(file))] : []));
-      const usage = usageView(s.usage, State.limits);
+      const usage = usageView(s.usage, State.limitsOf(s));
       usageSlot.replaceChildren(...(usage ? [usage] : []));
       changesSlot.replaceChildren(
         ...(s.changes.length

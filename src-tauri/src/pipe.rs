@@ -355,6 +355,12 @@ fn top_level_strings(data: &[u8], wanted: &[&str]) -> HashMap<String, String> {
     found
 }
 
+/// The processes above the session, nearest first, as the relay found them.
+fn parents_of(payload: &Value) -> Vec<(u32, String)> {
+    let above = payload.get("nobi_parents").and_then(Value::as_array).into_iter().flatten();
+    above.filter_map(|p| Some((u32::try_from(p["pid"].as_u64()?).ok()?, str_of(p, "name").to_string()))).collect()
+}
+
 fn accept<C: Conn>(app: AppHandle, pipe: C) {
     let Ok(line) = IN_LINE.try_acquire() else { return turned_away() };
     tauri::async_runtime::spawn(async move {
@@ -413,6 +419,15 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
             Some(AgentActivity { event: event.clone(), at: audit::now_ms() });
     }
 
+    if payload.get("nobi_parents").is_some() && str_of(&payload, "agent_name") == "Codex" {
+        let above = parents_of(&payload);
+        let (session, cwd) = (str_of(&payload, "session_id").to_string(), str_of(&payload, "cwd").to_string());
+        let says =
+            tauri::async_runtime::spawn_blocking(move || crate::codex::whereabouts(&above, &session, &cwd)).await;
+        if let Ok(Some(says)) = says {
+            crate::codex::correct(&mut payload, says);
+        }
+    }
     // The page has no use for where in its terminal a session runs.
     let place = payload.as_object_mut().and_then(|fields| fields.remove("nobi_place"));
     crate::jump::note(str_of(&payload, "session_id"), place.as_ref());
@@ -435,8 +450,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         payload["nobi_unread"] = json!(unread);
     }
     if settings.quiet_when_seen && matches!(event.as_str(), "Stop" | "StopFailure" | "PostModelRequest") {
-        let above = payload.get("nobi_parents").and_then(Value::as_array).cloned().unwrap_or_default();
-        let pids: Vec<u32> = above.iter().filter_map(|p| p["pid"].as_u64()).map(|pid| pid as u32).collect();
+        let pids: Vec<u32> = parents_of(&payload).into_iter().map(|(pid, _)| pid).collect();
         // A window list to go through: not on this thread, which others' events wait for.
         let seen = tauri::async_runtime::spawn_blocking(move || crate::focus::in_front(&pids)).await;
         if seen.unwrap_or(false) {
@@ -459,6 +473,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         }
         brake::forget_session(str_of(&payload, "session_id"));
         crate::jump::forget(str_of(&payload, "session_id"));
+        crate::codex::forget(str_of(&payload, "session_id"));
         crate::pulse::forget(str_of(&payload, "session_id"));
         crate::trap::closed(str_of(&payload, "session_id"));
     }

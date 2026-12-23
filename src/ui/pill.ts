@@ -12,7 +12,7 @@ import { placed, t } from "../i18n/island";
 import { PILL_MAX, PILL_MIN } from "../island/layout";
 import { calmLine } from "./dock";
 import { h, icon } from "./dom";
-import { limitChip } from "./interactive";
+import { limitChip } from "./limit-text";
 import { isStale, mini } from "./minis";
 
 /** Small mascots on the pill; the rest of the sessions are a "+3". */
@@ -132,7 +132,7 @@ export function buildPill(open: () => void): Pill {
       if (el.getAttribute("aria-label") !== whole) el.setAttribute("aria-label", whole);
       risk.hidden = !(State.approvals.length && said.tone === "error");
       quiet.style.display = State.isQuiet ? "" : "none";
-      const chip = limitChip(State.limits, now);
+      const chip = limitChip(State.plans, now);
       limit.hidden = !chip;
       if (chip) {
         put(limit, chip.text);
