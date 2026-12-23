@@ -38,6 +38,7 @@ const FACTS = {
   drop: "M12 3.500c3.600 4.300 5.500 7.200 5.500 10a5.500 5.500 0 0 1-11 0c0-2.800 1.900-5.700 5.500-10z",
   up: "M4 18h16M7 14.500a5 5 0 0 1 10 0M12 3.500v4.500M9.500 5.800 12 3.300l2.500 2.500",
   down: "M4 18h16M7 14.500a5 5 0 0 1 10 0M12 3.500v4.500M9.500 5.800 12 8.300l2.500-2.500",
+  pin: "M12 21.500c-4.300-4.700-6.500-8-6.500-11a6.500 6.500 0 0 1 13 0c0 3-2.200 6.300-6.500 11zM12 7.500v6M9 10.500h6",
   falls: "M7 14a4 4 0 0 1 .4-8 5.500 5.500 0 0 1 10.500 1.500A3.300 3.300 0 0 1 17.500 14zM8.500 17.500l-1 3M12.500 17.500l-1 3M16.500 17.500l-1 3",
 } as const;
 
@@ -68,12 +69,14 @@ export function buildLargeWeather(): Card {
     drawHead();
   });
   const places = h("div", { class: "wx-pills wx-places" });
+  /** To the first other place; beside one there is a + of its own. */
+  const pin = h("button", { type: "button", class: "card-size wx-pin", onclick: () => seek() }, icon(FACTS.pin, 14));
   const facts = h("div", { class: "wx-facts" });
   const week = h("div", { class: "wx-days" });
   const side = h("div", { class: "wx-side" });
   const below = h("div", { class: "wx-below" }, week, side);
   const panel = h("div", { class: "wx-panel", hidden: true });
-  const el = h("div", { class: "wx-large" }, h("div", { class: "wx-top" }, head.el, weatherSource()), places, chart.el, facts, below, panel);
+  const el = h("div", { class: "wx-large" }, h("div", { class: "wx-top" }, head.el, weatherSource()), pin, places, chart.el, facts, below, panel);
 
   const others = () => State.settings.weatherPlaces;
   const shownPlace = (): WeatherPlace | undefined => others().find((p) => placeId(p) === place);
@@ -106,15 +109,12 @@ export function buildLargeWeather(): Card {
     const o = weatherTimes[at] ? copyOf(weatherTimes[at]) : freshTime();
     seeks = false;
     sets = { o, at };
-    panel.replaceChildren(timeEditor(o, redraw, () => {
-      const times = mine();
-      shut();
+    const keep = (times: Outing[]) => {
+      sets = null;
       keepTimes(times);
-    }, weatherTimes[at] ? () => {
-      const times = weatherTimes.filter((_, i) => i !== at);
       shut();
-      keepTimes(times);
-    } : undefined));
+    };
+    panel.replaceChildren(timeEditor(o, redraw, () => keep(mine()), weatherTimes[at] ? () => keep(weatherTimes.filter((_, i) => i !== at)) : undefined));
     redraw();
   }
   function seek() {
@@ -161,7 +161,11 @@ export function buildLargeWeather(): Card {
   // ── Places ──
   function drawPlaces() {
     const all = others();
-    places.hidden = !all.length && !seeks;
+    places.hidden = !all.length;
+    pin.hidden = !!all.length;
+    pin.title = t("w.wx.addPlace");
+    pin.setAttribute("aria-label", pin.title);
+    pin.setAttribute("aria-expanded", String(seeks));
     const pill = (id: string, name: string, w: IslandWeather | null) => {
       const chosen = id === place;
       const button = h("button", { type: "button", class: "wx-pill", "aria-pressed": String(chosen), onclick: () => {

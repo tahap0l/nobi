@@ -261,6 +261,18 @@ struct Daily {
     wind_gusts_10m_max: Column,
 }
 
+/// The service's addresses.
+const FORECAST: &str = "https://api.open-meteo.com";
+const AIR: &str = "https://air-quality-api.open-meteo.com";
+const PLACES: &str = "https://geocoding-api.open-meteo.com";
+
+/// One of them. A developer's build can be pointed at a stand-in (`NOBI_WEATHER=http://127.0.0.1:…`); a build
+/// that people get can't.
+fn host(own: &str) -> String {
+    let stand_in = || std::env::var("NOBI_WEATHER").ok().filter(|at| at.starts_with("http://127.0.0.1:"));
+    cfg!(debug_assertions).then(stand_in).flatten().unwrap_or_else(|| own.into())
+}
+
 const CURRENT: &str =
     "temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,wind_gusts_10m,relative_humidity_2m";
 const HOURLY: &str = "temperature_2m,apparent_temperature,weather_code,is_day,precipitation,\
@@ -270,8 +282,9 @@ const DAILY: &str = "weather_code,temperature_2m_max,temperature_2m_min,sunrise,
 
 /// Yesterday too: whether it is colder than it was, and what may have frozen since.
 fn address((latitude, longitude): (f64, f64)) -> String {
+    let host = host(FORECAST);
     format!(
-        "https://api.open-meteo.com/v1/forecast?latitude={latitude}&longitude={longitude}&timezone=auto\
+        "{host}/v1/forecast?latitude={latitude}&longitude={longitude}&timezone=auto\
          &past_days=1&forecast_days=7&current={CURRENT}&hourly={HOURLY}&daily={DAILY}"
     )
 }
@@ -499,8 +512,9 @@ impl AirAnswer {
 
 fn air_address((latitude, longitude): (f64, f64)) -> String {
     let plants = PLANTS.map(|plant| format!("{plant}_pollen")).join(",");
+    let host = host(AIR);
     format!(
-        "https://air-quality-api.open-meteo.com/v1/air-quality?latitude={latitude}&longitude={longitude}\
+        "{host}/v1/air-quality?latitude={latitude}&longitude={longitude}\
          &timezone=auto&forecast_days=2&hourly=european_aqi,us_aqi,{plants}"
     )
 }
@@ -571,7 +585,7 @@ pub async fn weather_find(name: String) -> Option<Vec<Found>> {
     // `zh-Hans` is `zh` there; a language it hasn't got falls back to English.
     let language = crate::i18n::current().split('-').next().unwrap_or("en");
     let asked = asking()?
-        .get("https://geocoding-api.open-meteo.com/v1/search")
+        .get(format!("{}/v1/search", host(PLACES)))
         .query(&[("name", name.as_str()), ("count", "6"), ("language", language), ("format", "json")])
         .send()
         .await

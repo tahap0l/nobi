@@ -77,8 +77,10 @@ function weatherTile(does: Does): HTMLElement | null {
   Weather.want();
   const w = Weather.now();
   if (!w) return null;
-  return tile(weatherIcon(w.code, w.isDay ?? true, 36), `${degrees(w.temperature, units())}°`, weatherSentence(w, true) || weatherLabel(w.code),
+  const el = tile(weatherIcon(w.code, w.isDay, 36), `${degrees(w.temperature, units())}°`, weatherSentence(w, true, true) || weatherLabel(w.code),
     () => does({ do: "weather", date: null }, k("k.chip.weather")));
+  el.classList.add("sky");
+  return el;
 }
 
 const ROUND = 2 * Math.PI * 14;

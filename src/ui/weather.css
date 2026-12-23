@@ -66,6 +66,7 @@
 .news .wx-awaits { color: var(--text-2); }
 
 /* ── Large ── */
+.card.large .wx-pin { right: 32px; }
 .wx-large { position: relative; display: flex; flex-direction: column; height: 100%; padding: 8px 16px 10px; }
 .wx-pills { display: flex; gap: 5px; }
 .wx-pill {
