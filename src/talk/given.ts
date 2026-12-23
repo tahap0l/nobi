@@ -8,12 +8,14 @@ import {
   asksItself, canRead, cutTo, errandText, errandsFor, isMaterial, isWriting, MOST_FILE, MOST_PDF, MOST_TEXT, restore, takesPart, wordsMeant, type Errand, type GivenFile,
 } from "../core/given";
 import { targetFor } from "../core/language";
+import type { Look } from "../core/look";
 import type { Along } from "../core/mind";
 import { getLang, getPlatform, LANGS, numberFormat, type Lang } from "../i18n/core";
 import { k, type TalkKey } from "../i18n/talk";
 import { h, icon } from "../ui/dom";
 import { copy, type Row } from "./does";
 import { ICONS } from "./icons";
+import { lookView, type LookView } from "./look";
 import { base64, shrink } from "./shrink";
 
 /** What the page does for it. */
@@ -57,6 +59,9 @@ interface Thing {
   asked: string;
   /** Why nothing can be done with it. */
   trouble: string;
+  /** The user's screen: why it isn't seen, or how it is shown. */
+  screen?: Look;
+  view?: LookView;
   /** It has been read, or it is known why not. */
   ready: Promise<void>;
 }
@@ -70,6 +75,7 @@ const TROUBLE: Record<string, TalkKey> = {
 const MARKS: Record<Errand | "copy" | "folder", string> = {
   folder: "M3.5 6h6l2 2.5h9V19h-17z",
   what: ICONS.look,
+  how: "M5 3.5l14 7.2-6 1.8-2.4 6zM13 12.5l5.5 5.5",
   wants: "M4 6h16v12H4zM4 7l8 6 8-6",
   points: "M9 7h10M9 12h10M9 17h10M5 7h.01M5 12h.01M5 17h.01",
   watch: "M6 21V4M6 5h12l-3 4 3 4H6",
@@ -100,6 +106,8 @@ const bare = (name: string, sheet: string, about: string[], errands: Errand[]): 
 
 export function givenPlace(host: Host) {
   const el = h("div", { class: "given", hidden: true });
+  /** The user's screen, for as long as something can be marked in it. */
+  const view = h("div", { class: "look-place", hidden: true });
   let thing: Thing | null = null;
   /** What can be done with it is offered: nothing has been asked about it yet, or the user wants that again. */
   let unfolded = false;
@@ -109,13 +117,19 @@ export function givenPlace(host: Host) {
   // ── What came ──────────────────────────────────────────────────────────────
 
   function put(next: Thing, read: (it: Thing) => Promise<void>): void {
+    thing?.view?.end();
     [thing, unfolded, done] = [next, true, ""];
-    next.ready = (next.trouble ? Promise.resolve() : read(next)).catch((err: unknown) => {
-      const code = (err instanceof Error ? err.message : String(err)).replace(/^Error:\s*/, "").trim();
-      next.trouble = k(TROUBLE[code] ?? "k.given.unreadable", { size: sizeName(MOST_FILE) });
-    }).then(() => { if (thing === next) draw(); });
+    if (!next.trouble) readyWith(next, read(next));
     draw();
     el.firstElementChild!.classList.add("lands");
+  }
+
+  /** It is ready when `work` is done, or when it is known why nothing comes of that. */
+  function readyWith(it: Thing, work: Promise<void>): void {
+    it.ready = work.catch((err: unknown) => {
+      const code = (err instanceof Error ? err.message : String(err)).replace(/^Error:\s*/, "").trim();
+      it.trouble = it.screen ? k("k.screen.failed") : k(TROUBLE[code] ?? "k.given.unreadable", { size: sizeName(MOST_FILE) });
+    }).then(() => { if (thing === it) draw(); });
   }
 
   /** Words to work on. What looks like a password in them stays here. */
@@ -171,6 +185,33 @@ export function givenPlace(host: Host) {
     });
   }
 
+  /** The user's screen, as Rust has taken it. */
+  function screen(news: Look, picture = Bridge.lookPicture): void {
+    const next = bare(k("k.screen.name"), "", [], errandsFor("screen"));
+    [next.along, next.mark, next.screen] = [{}, ICONS.look, news];
+    if (news.trouble) next.trouble = k(`k.screen.${news.trouble}`);
+    else {
+      next.view = lookView(news, {
+        // One after the other: what was marked last is what goes along.
+        changed: () => readyWith(next, next.ready.then(() => seen(next))),
+        again: (display) => void Bridge.lookNow(display),
+        away,
+      });
+    }
+    put(next, async (it) => {
+      await it.view!.load(new Blob([await picture(news.id)]));
+      await seen(it);
+    });
+  }
+
+  /** What is seen of it now is what goes along. */
+  async function seen(it: Thing): Promise<void> {
+    const screen = it.view!.screen();
+    const small = await it.view!.small();
+    if (!small) throw new Error("unreadable");
+    [it.thumb, it.how.attached, it.along] = [small.thumb, small.attached, { attached: true, screen }];
+  }
+
   /** Whether `text` is something to work on, and lies there now; if not, it belongs into the line. */
   function material(text: string): boolean {
     if (!isMaterial(text)) return false;
@@ -219,6 +260,7 @@ export function givenPlace(host: Host) {
 
   function rows(): Row[] {
     const it = thing;
+    if (it?.screen && it.trouble) return otherWays(it.screen);
     if (!it || it.trouble) return [];
     if (done) return [{ icon: MARKS.copy, text: k("k.given.copyClose"), press: () => void copy(done).then((ok) => { if (ok) host.close(); }) }];
     if (!unfolded) return [];
@@ -228,6 +270,13 @@ export function givenPlace(host: Host) {
       return { icon: MARKS[errand], text, press: () => void press(it, errand, text) };
     });
     return it.asked ? [{ icon: ICONS.ask, text: k("k.given.own"), press: () => { away(); host.own(it.asked); } }, ...all] : all;
+  }
+
+  /** The screen isn't to be seen: what the user can do about that. */
+  function otherWays({ trouble, display }: Look): Row[] {
+    const again = { icon: ICONS.again, text: k("k.screen.again"), press: () => void Bridge.lookNow(display) };
+    if (trouble === "permission") return [{ icon: ICONS.go, text: k("k.screen.allow"), press: () => void Bridge.lookAllow() }, again];
+    return trouble === "refused" ? [{ icon: ICONS.paste, text: k("k.plus.paste"), press: () => void pasteNow() }, again] : [again];
   }
 
   async function press(it: Thing, errand: Errand, said: string): Promise<void> {
@@ -255,6 +304,9 @@ export function givenPlace(host: Host) {
 
   function draw(): void {
     el.hidden = !thing;
+    const open = unfolded && !thing?.trouble ? thing?.view?.el : undefined;
+    view.hidden = !open;
+    if (view.firstElementChild !== (open ?? null)) view.replaceChildren(...(open ? [open] : []));
     host.changed();
     if (!thing) return void el.replaceChildren();
     const { name, sheet, mark, thumb, about, trouble } = thing;
@@ -276,6 +328,7 @@ export function givenPlace(host: Host) {
 
   function away(): void {
     if (!thing) return;
+    thing.view?.end();
     [thing, done] = [null, ""];
     void Bridge.givenForget();
     draw();
@@ -288,7 +341,9 @@ export function givenPlace(host: Host) {
   }
 
   return {
-    el, file, paste, pasteNow, rows, enclosed, finished, away,
+    el, view, file, screen, paste, pasteNow, rows, enclosed, finished, away,
+    /** Out of the part that was marked; false when there is nothing to go back from. */
+    back: () => !view.hidden && !!thing?.view?.back(),
     /** Something is asked: it steps back, and still goes along. What can't be read goes. */
     fold() {
       if (thing?.trouble) away();
