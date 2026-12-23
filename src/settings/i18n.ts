@@ -538,6 +538,11 @@ const M = {
   "listen.do.settings": ["Bu pencereyi açar.", "Opens this window."],
   "listen.do.trick": ["Maskot numarasını yapar.", "The mascot does its trick."],
   "listen.do.focus": ["Odak sayacını başlatır.", "Starts the focus timer."],
+  "listen.do.option": [
+    "Karttaki soruda bir cevap seçer. Cevabın kendi sözleriyle de olur.",
+    "Chooses an answer to the question on the card. The answer's own words do, too.",
+  ],
+  "listen.do.send": ["Seçtiğin cevabı gönderir. Hepsi cevaplanınca söylenir.", "Sends the answer you have chosen, once every question has one."],
   "keys.title": ["Nobi'nin içinde", "Inside Nobi"],
   "keys.desc": ["Bunlar yalnızca Nobi'nin kendi pencerelerinde çalışır ve değişmez.", "These work only in Nobi's own windows, and stay as they are."],
   "keys.click": ["Tık", "Click"],

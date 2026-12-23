@@ -71,6 +71,58 @@ test("“allow” shows the card and says how it is done", () => {
   assert.equal(State.hearing.tone, "warn");
 });
 
+const question = { requestId: "q1", sessionId: "shop", kind: "question", risk: { level: "low" } };
+const option = (n, label) => ears.news({ state: "heard", offer: { command: "option", option: n, label } });
+
+/** A question on the card in front, as island.ts and its card would have it. */
+function asked(asks) {
+  State.approvals = [{ ...question }];
+  State.view = "approval";
+  island.asks = () => asks;
+  island.pickSaid = (n, label) => {
+    done.push(["pickSaid", n, label]);
+    return asks.options[n] === label;
+  };
+  island.sendSaid = () => asks.ready && !!done.push(["sendSaid"]);
+}
+
+test("an answer that is said is chosen on the card, and goes out when that is said, too", async () => {
+  Bridge.listenPhrases ??= async () => [];
+  const asks = { options: ["Left", "Right"], ready: false };
+  asked(asks);
+  ears.news({ state: "opening", held: true });
+  option(1, "Right");
+  assert.deepEqual([did("pickSaid"), did("sendSaid")], [[[1, "Right"]], []], "chosen, not sent");
+  assert.equal(State.hearing.answer, "Chosen. Now for the other question.");
+  asks.ready = true;
+  option(0, "Left");
+  assert.match(State.hearing.answer, /^Chosen\. Say “.+” or press the button\.$/);
+  assert.deepEqual(did("sendSaid"), []);
+  hear("send");
+  assert.equal(did("sendSaid").length, 1);
+  assert.equal(State.hearing, null, "the card says what became of it");
+});
+
+test("what was said to one question answers no other", () => {
+  const asks = { options: ["Left", "Right"], ready: true };
+  asked(asks);
+  ears.news({ state: "opening", held: true });
+  // Answered in the terminal meanwhile, and another one has moved up.
+  State.approvals = [{ ...question, requestId: "q2" }];
+  option(1, "Right");
+  hear("send");
+  assert.deepEqual([did("pickSaid"), did("sendSaid")], [[], []]);
+  assert.equal(State.hearing.tone, "warn");
+  // The same request, but its next question.
+  ears.news({ state: "opening", held: true });
+  option(1, "Down");
+  assert.equal(State.hearing.tone, "warn");
+  // Nothing chosen yet.
+  asks.ready = false;
+  hear("send");
+  assert.equal(State.hearing.answer, "Answer every question first");
+});
+
 test("“pause” waits for a click", () => {
   hear("pause");
   assert.deepEqual(did("togglePause"), []);

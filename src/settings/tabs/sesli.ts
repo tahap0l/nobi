@@ -3,7 +3,7 @@
 // try them where nothing happens, and what can be said.
 
 import { mountMascot, type EmbeddedMascot } from "../../baykus/embed";
-import { COMMANDS, WAVE, type ListenFault, type ListenNews, type Sayable } from "../../core/listen";
+import { ANSWERS, COMMANDS, WAVE, type ListenFault, type ListenNews, type Sayable } from "../../core/listen";
 import type { Settings } from "../../core/settings-model";
 import { fmtPercent, getLang, getPlatform, LANGS, type Lang } from "../../i18n/core";
 import { h } from "../../ui/dom";
@@ -284,7 +284,7 @@ function sayCard(): HTMLElement | null {
     h(
       "dl",
       { class: "say-list" },
-      ...COMMANDS.map((command) =>
+      ...[...COMMANDS, ...ANSWERS].map((command) =>
         h(
           "div",
           { class: "say-row" },

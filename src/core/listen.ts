@@ -10,15 +10,21 @@ export const COMMANDS = [
 ] as const;
 export type VoiceCommand = (typeof COMMANDS)[number];
 
+/** What answers the question on a card: one of its options, and that the answer goes out. */
+export const ANSWERS = ["option", "send"] as const;
+export type Said = VoiceCommand | (typeof ANSWERS)[number];
+
 /** A command, and the words to show for it. */
 export interface Offer {
-  command: VoiceCommand;
+  command: Said;
   label: string;
+  /** Which option of the question, from 0. */
+  option?: number;
 }
 
 /** A command with its phrases, the one to show first. */
 export interface Sayable {
-  command: VoiceCommand;
+  command: Said;
   phrases: string[];
 }
 

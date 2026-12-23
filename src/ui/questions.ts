@@ -61,8 +61,8 @@ export interface QuestionForm {
   progress(): { answered: number; total: number; open: HTMLElement | null };
   /** The `n`th option of the question at hand, by key or by voice; false when there is none. */
   pick(n: number): boolean;
-  /** The question at hand and its options, as they are shown; null when it has none. */
-  atHand(): { question: string; options: string[]; multi: boolean } | null;
+  /** The options of the question at hand, as they are shown. */
+  options(): string[];
 }
 
 export interface QuestionFormHooks {
@@ -90,6 +90,8 @@ export function questionForm(input: Record<string, unknown>, hooks: QuestionForm
   const others: HTMLInputElement[] = [];
   const blocks: HTMLElement[] = [];
   const syncs: (() => void)[] = [];
+  /** For each question, takes one of its options by label, or takes it back where several may be chosen. */
+  const choose: ((label: string) => void)[] = [];
   const el = h("div", { class: "q-form" });
   /** The question the keys and the voice speak to: the first that is open, or the one touched last. */
   let hand = 0;
@@ -171,28 +173,29 @@ export function questionForm(input: Record<string, unknown>, hooks: QuestionForm
         h("span", { class: "q-opt-label" }, revealed(o.label, "prose")),
         o.description ? h("span", { class: "q-opt-desc" }, revealed(o.description, "prose")) : null,
       ) as HTMLButtonElement;
-      b.addEventListener("click", () => {
-        const answered = !!answerOf(i);
-        turnTo(i);
-        if (q.multi) {
-          if (picks[i].has(o.label)) picks[i].delete(o.label);
-          else picks[i].add(o.label);
-        } else {
-          picks[i].clear();
-          picks[i].add(o.label);
-          other.value = "";
-        }
-        sync();
-        hooks.changed();
-        // One answer is all this question takes: on to the next. Somebody who changes an
-        // answer is looking at this one.
-        const next = q.multi || answered ? -1 : openAfter(i);
-        if (next < 0) return;
-        turnTo(next);
-        hooks.reveal?.(blocks[next]);
-      });
+      b.addEventListener("click", () => choose[i](o.label));
       buttons.push(b);
     }
+    choose.push((label) => {
+      const answered = !!answerOf(i);
+      turnTo(i);
+      if (q.multi) {
+        if (picks[i].has(label)) picks[i].delete(label);
+        else picks[i].add(label);
+      } else {
+        picks[i].clear();
+        picks[i].add(label);
+        other.value = "";
+      }
+      sync();
+      hooks.changed();
+      // One answer is all this question takes: on to the next. Somebody who changes an
+      // answer is looking at this one.
+      const next = q.multi || answered ? -1 : openAfter(i);
+      if (next < 0) return;
+      turnTo(next);
+      hooks.reveal?.(blocks[next]);
+    });
 
     block.append(
       h(
@@ -214,18 +217,16 @@ export function questionForm(input: Record<string, unknown>, hooks: QuestionForm
   });
 
   if (blocks.length) turnTo(0);
-  const options = () => [...(blocks[hand]?.querySelectorAll<HTMLButtonElement>(".q-opt") ?? [])];
+  const options = () => (questions[hand]?.options ?? []).map((o) => o.label);
 
   return {
     el,
+    options,
     pick(n) {
-      const option = options()[n - 1];
-      option?.click();
-      return !!option;
-    },
-    atHand() {
-      const q = questions[hand];
-      return q?.options.length ? { question: q.text, options: q.options.map((o) => o.label), multi: q.multi } : null;
+      const label = options()[n - 1];
+      if (label == null) return false;
+      choose[hand](label);
+      return true;
     },
     answers() {
       if (!questions.length) return null;

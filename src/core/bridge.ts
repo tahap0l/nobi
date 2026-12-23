@@ -744,9 +744,9 @@ export const Bridge = {
         anchor: opts.anchor ?? null,
       },
     }),
-  /** Answers a question or a plan; `anchor` is the button pressed. */
-  approvalRespond: (requestId: string, response: InteractiveResponse, anchor?: Anchor) =>
-    callOrThrow<void>("approval_respond", { requestId, response, anchor: anchor ?? null }),
+  /** Answers a question or a plan; `anchor` is the button pressed. `said`: "send it" was said, and nothing pressed. */
+  approvalRespond: (requestId: string, response: InteractiveResponse, anchor?: Anchor, said = false) =>
+    callOrThrow<void>("approval_respond", { requestId, response, anchor: anchor ?? null, said }),
   /**
    * Allows, with one click, the waiting requests the batch row listed (`ids`);
    * Rust skips any that are no longer pending or not low by both levels.
@@ -837,6 +837,8 @@ export const IslandBridge = {
   listenStart: () => call<void>("listen_start"),
   /** Closes the microphone, and nothing is made of what it heard. */
   listenDrop: () => call<void>("listen_drop"),
+  /** The question on the card that is up: what it may be answered with, and whether the answer can go out. */
+  listenOptions: (options: string[], ready: boolean) => call<void>("listen_options", { options, ready }),
   listenPhrases: () => call<Sayable[]>("listen_phrases"),
   /** Opens a file a session changed in the editor (or shows it in the file manager). */
   openChangedFile: (path: string) => invoke<boolean>("open_changed_file", { path }).catch(() => false),

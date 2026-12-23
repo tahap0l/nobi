@@ -35,6 +35,10 @@ pub const PHRASES: &str = include_str!("../phrases.json");
 /// no command and sounds like one: "don't stop". By language and command, too.
 pub const ALSO: &str = include_str!("../also.json");
 
+/// For a question on the island, by language: how the first four of a list are called
+/// ("nth"), and how the answer is sent off ("send").
+pub const ANSWERS: &str = include_str!("../answers.json");
+
 /// What each of those phrases is worth to the model with nothing said at all, by
 /// language: worked out once, by examples/silence.rs, and the same everywhere.
 const SILENCE: &str = include_str!("../silence.json");
@@ -262,11 +266,15 @@ impl Ears {
             Some((two[0].as_f64()? as f32, two[1].as_f64()? as f32))
         };
         let Some(mut phrases) = self.spelled(language, list) else { return Ok(None) };
-        phrases.silent = match list.iter().map(|(_, phrase)| worth(phrase)).collect() {
-            Some(all) => all,
-            // A phrase of somebody's own.
-            None => self.in_silence(&phrases)?,
+        let all: Vec<Option<(f32, f32)>> = list.iter().map(|(_, phrase)| worth(phrase)).collect();
+        // The words of a question's options are nobody's to know beforehand: they are looked at here.
+        let new: Vec<(usize, String)> =
+            list.iter().zip(&all).filter(|(_, worth)| worth.is_none()).map(|(phrase, _)| phrase.clone()).collect();
+        let mut looked = match self.spelled(language, &new).filter(|_| !new.is_empty()) {
+            Some(new) => self.in_silence(&new)?.into_iter(),
+            None => Vec::new().into_iter(),
         };
+        phrases.silent = all.into_iter().map(|worth| worth.or_else(|| looked.next()).unwrap_or_default()).collect();
         Ok(Some(phrases))
     }
 

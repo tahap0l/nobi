@@ -44,9 +44,11 @@ function critical(): RiskAssessment {
 
 /** What can be said in the page's language, as listen.rs would answer. */
 async function sayable(): Promise<Map<VoiceCommand, string>> {
+  const answering = (await import("../ears/answers.json")).default;
   const all = (await import("../ears/phrases.json")).default as Record<string, Record<VoiceCommand, string[]>>;
   const said = all[getLang()] ?? all.en;
-  IslandBridge.listenPhrases = async () => COMMANDS.map((command) => ({ command, phrases: said[command] }));
+  const { send } = answering[getLang() as keyof typeof answering] ?? answering.en;
+  IslandBridge.listenPhrases = async () => [...COMMANDS.map((command) => ({ command, phrases: said[command] })), { command: "send", phrases: send }];
   words = new Map(COMMANDS.map((command) => [command, said[command][0]]));
   return words;
 }
@@ -67,6 +69,11 @@ function sayIt(island: Island, then: string): void {
       if (then === "unsure") listening.news({ state: "unsure", offers: [say("stop"), say("pause"), say("resume")] });
       else if (then === "unknown" || then === "nothing") listening.news({ state: then });
       else if (then === "failed") listening.news({ state: "failed", why: "refused" });
+      else if (then === "send") listening.news({ state: "heard", offer: { command: "send", label: "Send" } });
+      else if (then.startsWith("option")) {
+        const option = Number(then.slice(6)) || 0;
+        listening.news({ state: "heard", offer: { command: "option", option, label: island.asks()?.options[option] ?? "" } });
+      }
       else listening.news({ state: "heard", offer: say(then as VoiceCommand) });
     }, 500);
   };
@@ -988,8 +995,14 @@ export async function runDemo(island: Island, name: string) {
       void import("./baykus/installer-art").then((m) => m.renderInstallerArt());
       break;
     case "question":
+      // &at=option1|send: answered by voice.
       sessions(island);
       question(island);
+      if (params.has("at")) {
+        State.settings.listen = true;
+        await sayable();
+        window.setTimeout(() => sayIt(island, params.get("at") ?? ""), 600);
+      }
       break;
     case "plan":
       sessions(island);

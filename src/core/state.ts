@@ -174,7 +174,9 @@ const STEP_TARGET = 90;
 
 /** What became of a request, for the timeline: with what it wanted, not only with which tool. */
 export function outcomeStep(note: string, a: Approval): [text: string, level: undefined, whole: string] {
-  const target = a.kind === "permission" ? a.risk.target.replace(/\s+/g, " ").trim() : "";
+  // A question's or a plan's own words say what it was; the name of the tool that asks says nothing.
+  if (a.kind !== "permission") return [note, undefined, note];
+  const target = a.risk.target.replace(/\s+/g, " ").trim();
   const short = target.length > STEP_TARGET ? `${target.slice(0, STEP_TARGET)}…` : target;
   return [`${note} · ${short || a.tool}`, undefined, `${note} · ${target || a.tool}`];
 }

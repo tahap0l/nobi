@@ -52,10 +52,19 @@ export interface ViewHost {
   tick?(now: number): void;
   /** A key while the island has the keyboard and no text field does; true: it was for this view. */
   key?(key: string): boolean;
-  /** What may be said to this view besides the commands: the options of a question, in order. */
-  options?(): { question: string; options: string[]; multi: boolean } | null;
-  /** Takes one of them, as a press on it does. */
+  /** What may be said to this view besides the commands: the options of a question. */
+  asks?(): Asks | null;
+  /** Takes the option `n` (from 1) that was said, as a press on it does. */
   pick?(n: number): boolean;
+  /** "Send it" was said: the answers go out. False while a question is still open. */
+  sendSaid?(): boolean;
+}
+
+/** The question in front on a card. */
+export interface Asks {
+  options: string[];
+  /** Everything is answered, and the answer can go out. */
+  ready: boolean;
 }
 
 export interface ViewActions {
@@ -64,8 +73,8 @@ export interface ViewActions {
   handToTerminal(requestId: string): void;
   /** Brings up the card that waits for the user to pause in what they write. */
   showCard(): void;
-  /** Answers a question or a plan (`anchor`: the button pressed). */
-  respond(requestId: string, response: InteractiveResponse, anchor: Anchor): void;
+  /** Answers a question or a plan. `anchor`: the button pressed; null: it was said, and nothing pressed. */
+  respond(requestId: string, response: InteractiveResponse, anchor: Anchor | null): void;
   /** Allows, with one click, exactly the low-risk requests the batch tray listed. */
   allowLow(anchor: Anchor, ids: string[]): void;
   openFolder(cwd: string): void;
@@ -1915,6 +1924,14 @@ function buildApproval(actions: ViewActions): ViewHost {
     syncSpecial();
     State.notify();
   });
+  /** Sends what is chosen; false while a question is still open. */
+  const sendAnswers = (anchor: Anchor | null): boolean => {
+    const answers = shown?.kind === "question" && form?.answers();
+    if (!shown || !answers) return false;
+    const id = shown.requestId;
+    send(id, () => actions.respond(id, { kind: "answers", answers }, anchor));
+    return true;
+  };
   sendBtn.addEventListener("click", (e) => {
     const v = verdict(e, sendBtn);
     if (v === "keys") {
@@ -1922,21 +1939,15 @@ function buildApproval(actions: ViewActions): ViewHost {
       return;
     }
     if (v !== "act" || !shown) return;
-    const answers = form?.answers();
-    if (!answers) {
-      setNote(t("q.sendTitle"), "warn", 4000);
-      // Shows the first question still open and marks it; the focus stays
-      // put (its answer box would take the keyboard from the terminal).
-      const open = form?.progress().open;
-      if (open) {
-        open.classList.add("missing");
-        revealInBody(open);
-      }
-      return;
+    if (sendAnswers(rect(sendBtn))) return;
+    setNote(t("q.sendTitle"), "warn", 4000);
+    // Shows the first question still open and marks it; the focus stays
+    // put (its answer box would take the keyboard from the terminal).
+    const open = form?.progress().open;
+    if (open) {
+      open.classList.add("missing");
+      revealInBody(open);
     }
-    const id = shown.requestId;
-    const anchor = rect(sendBtn);
-    send(id, () => actions.respond(id, { kind: "answers", answers }, anchor));
   });
   approvePlanBtn.addEventListener("click", (e) => {
     const v = verdict(e, approvePlanBtn);
@@ -2617,10 +2628,13 @@ function buildApproval(actions: ViewActions): ViewHost {
     // the buttons stay in view.
     height: () => Math.max(200, HEADER_H + el.offsetHeight + VIEW_GAP),
     key: (key) => shown?.kind === "question" && /^[1-9]$/.test(key) && !!form?.pick(Number(key)),
-    options: () => (shown?.kind === "question" ? (form?.atHand() ?? null) : null),
+    asks: () => (shown?.kind === "question" && form ? { options: form.options(), ready: !!form.answers() } : null),
     pick: (n) => shown?.kind === "question" && !!form?.pick(n),
+    sendSaid: () => sendAnswers(null),
     sync() {
       const a = State.currentApproval;
+      // "The second one": the options of a question show their numbers to whoever may say them.
+      el.classList.toggle("by-number", State.settings.listen);
       if (!a) {
         // Answered: nothing here can act any more while the island moves on.
         shown = null;

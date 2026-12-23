@@ -4,13 +4,14 @@
 // video: allowing a request takes a press on its card, pausing a click.
 
 import { Bridge, IslandBridge } from "../core/bridge";
-import { staysFor, WAVE, worthSaying, type Choice, type Hearing, type ListenNews, type Offer, type VoiceCommand } from "../core/listen";
+import { staysFor, WAVE, worthSaying, type Choice, type Hearing, type ListenNews, type Offer, type Said } from "../core/listen";
 import { Focus } from "../core/focus";
 import { Sound } from "../core/sound";
 import { Speech } from "../core/speech";
 import { byNeed } from "../core/attention";
 import { State, handBackTo, type Session } from "../core/state";
 import { placed, t, type MsgKey } from "../i18n/island";
+import { plainly } from "../ui/island-reveal";
 import { canStopNow, canTell } from "../ui/tell";
 import type { Island } from "./island";
 
@@ -74,7 +75,7 @@ export class Listening {
   private about: string | null = null;
   private stillTimer: number | null = null;
   /** The first phrase of every command, in the language they are said in. */
-  private phrases = new Map<VoiceCommand, string>();
+  private phrases = new Map<Said, string>();
 
   private readonly island: Island;
 
@@ -122,7 +123,7 @@ export class Listening {
       case "heard":
         return this.obey(n.offer);
       case "unsure":
-        return this.offer("", t("vo.which"), n.offers.map((o) => ({ label: o.label, go: () => this.obey(o) })));
+        return this.offer("", t("vo.which"), n.offers.map((o) => ({ label: o.command === "option" ? plainly(o.label) : o.label, go: () => this.obey(o) })));
       case "unknown":
         return this.answer("", t("vo.unknown"), "warn", this.hints());
       case "nothing":
@@ -224,10 +225,30 @@ export class Listening {
     Speech.say(answer);
   }
 
-  private obey({ command, label }: Offer) {
+  /** Said to the question on the card; which one it was, or that it goes out, may have been picked from a list. */
+  private toQuestion({ command, label, option }: Offer) {
     const { island } = this;
+    if (State.view === "listen") this.leave();
+    // Another card has come in front since the user began to speak.
+    const same = !!this.about && this.about === State.currentApproval?.requestId;
+    if (command === "send") {
+      if (same && island.sendSaid()) return this.forget();
+      return this.answer("", t(same ? "q.sendTitle" : "vo.noQuestion"), "warn");
+    }
+    // Which one it was, the card shows.
+    if (!same || !island.pickSaid(option ?? -1, label)) return this.answer("", t("vo.noQuestion"), "warn");
+    if (!island.asks()?.ready) return this.answer("", t("vo.picked"), "ok");
+    this.answer("", t("vo.pickedAll", { send: this.phrases.get("send") ?? t("q.send") }), "ok");
+  }
+
+  private obey(offer: Offer) {
+    const { island } = this;
+    const { command, label } = offer;
     const card = State.currentApproval;
     switch (command) {
+      case "option":
+      case "send":
+        return this.toQuestion(offer);
       case "stop": {
         const work = atWork();
         // The one whose card is up is the one that is meant.

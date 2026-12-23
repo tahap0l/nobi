@@ -2389,7 +2389,7 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 /* The island has the keyboard: 1 to 9 choose, and these are the numbers. */
 .q-opts { counter-reset: option; }
 .q-opt { counter-increment: option; }
-#island[data-keys] .at-hand .q-opt-label::before { content: counter(option) "  "; color: var(--blue-ink); }
+:is(#island[data-keys], .by-number) .at-hand .q-opt-label::before { content: counter(option) "  "; color: var(--blue-ink); }
 .q-opt.on::before {
   content: "";
   position: absolute;

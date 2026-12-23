@@ -154,6 +154,8 @@ export class Island {
   private collapsed = true;
   private collapseTimer: number | null = null;
   private wasInIsland = false;
+  /** The question Rust was last told of (`tellAsked`). */
+  private toldAsked = "[[],false]";
   private pushedRect = { x: -1, y: -1, w: -1, h: -1 };
   /** The window is cut to the island (Linux without a compositing manager): it has to hear of every step. */
   private cut = false;
@@ -1013,6 +1015,30 @@ export class Island {
     State.notify();
   }
 
+  /** The question on the card that is up. */
+  asks() {
+    return State.view === "approval" ? (this.views.get("approval")?.asks?.() ?? null) : null;
+  }
+
+  /** The option `n` (from 0) of that question was said, which was then called `label`: chosen as by a press on it. */
+  pickSaid(n: number, label: string): boolean {
+    return this.asks()?.options[n] === label && !!this.views.get("approval")?.pick?.(n + 1);
+  }
+
+  /** "Send it" was said; false when there is nothing to send. */
+  sendSaid(): boolean {
+    return !!this.asks() && !!this.views.get("approval")?.sendSaid?.();
+  }
+
+  /** Rust listens for the question's options along with the commands. */
+  private tellAsked() {
+    const { options, ready } = (State.settings.listen && this.asks()) || { options: [], ready: false };
+    const told = JSON.stringify([options, ready]);
+    if (told === this.toldAsked) return;
+    this.toldAsked = told;
+    void IslandBridge.listenOptions(options, ready);
+  }
+
   /** The pointer is on the island. */
   get isUnderPointer(): boolean {
     return this.wasInIsland;
@@ -1295,12 +1321,12 @@ export class Island {
   }
 
   /** A question answered or a plan approved / sent back from its card. */
-  private respond(requestId: string, response: InteractiveResponse, anchor: Anchor) {
+  private respond(requestId: string, response: InteractiveResponse, anchor: Anchor | null) {
     const a = State.approvals.find((x) => x.requestId === requestId);
     if (!a) return;
     void Bridge.log(`respond ${response.kind} req=${requestId}`);
     if (response.kind !== "revise") expectResult(a);
-    Bridge.approvalRespond(requestId, response, anchor)
+    Bridge.approvalRespond(requestId, response, anchor ?? undefined, !anchor)
       .then(() => {
         const back = response.kind === "revise";
         Sound.play(back ? "blip" : "allow");
@@ -2219,6 +2245,7 @@ export class Island {
       view.el.inert = !on;
       if (on) this.attempt(name, () => view.sync());
     }
+    this.tellAsked();
     this.attempt("pill", () => {
       this.compact.sync();
       this.fitPill();

@@ -840,6 +840,7 @@ fn the_lists_both_sides_keep_are_the_same() {
 
     let listen = read("src/core/listen.ts");
     assert_eq!(strings(&ts_value(&listen, "COMMANDS", &none)), crate::listen::COMMANDS, "listen.ts COMMANDS");
+    assert_eq!(strings(&ts_value(&listen, "ANSWERS", &none)), crate::listen::ANSWERS, "listen.ts ANSWERS");
     // What each way of not hearing is called, on both sides.
     let faults = listen.split("export type ListenFault =").nth(1).expect("ListenFault").split(';').next().unwrap();
     for why in crate::listen::FAULTS {

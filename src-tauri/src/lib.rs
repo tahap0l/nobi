@@ -1211,13 +1211,14 @@ fn approval_respond(
     request_id: String,
     response: ResponseIn,
     anchor: Option<pipe::Anchor>,
+    said: Option<bool>,
 ) -> Result<(), String> {
     let response = match response {
         ResponseIn::Answers { answers } => pipe::Response::Answers(answers),
         ResponseIn::ApprovePlan => pipe::Response::ApprovePlan,
         ResponseIn::Revise { feedback } => pipe::Response::Revise(feedback),
     };
-    pipe::respond(&app, &request_id, response, anchor)
+    pipe::respond(&app, &request_id, response, anchor, said == Some(true))
 }
 
 /// Allows, with one click, the low-risk requests the island listed in its batch
@@ -1979,6 +1980,7 @@ pub fn run() {
             listen::listen_forget,
             listen::listen_start,
             listen::listen_drop,
+            listen::listen_options,
             quit_app,
             hooks_status,
             hooks_preview,
@@ -2289,6 +2291,7 @@ mod tests {
             "quiet_state" | "notify" | "custom_sounds" => ISLAND_AND_SETTINGS,
             "speech_voices" | "speech_say" => ISLAND_AND_SETTINGS,
             "listen_phrases" | "listen_start" | "listen_drop" => ISLAND_AND_SETTINGS,
+            "listen_options" => ISLAND,
             "listen_standing" | "listen_fetch" | "listen_fetch_stop" | "listen_forget" => SETTINGS,
             "weather_find" => SETTINGS,
             "buddy_do" => ISLAND_AND_SETTINGS,
