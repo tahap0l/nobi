@@ -14,6 +14,7 @@ import type { Sayable } from "./listen";
 import type { Way } from "./live";
 import type { SpeechVoice } from "./speech";
 import type { Timer } from "./timers";
+import type { Video } from "./video";
 
 export const IS_TAURI =
   typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -907,6 +908,8 @@ export const Bridge = {
     call<MediaTold>("island_media_control", { source, action, value: value ?? null, explicit }),
   /** The music stops in so many minutes, after this song (0), or not (null). */
   islandMediaStop: (minutes: number | null) => call<IslandMedia>("island_media_stop", { minutes }),
+  /** Plays it in Nobi's own window (src-tauri/src/cinema.rs), a player like the others from then on. False: it can't. */
+  watchVideo: (video: Video) => call<boolean>("cinema_open", { video }),
   /** `cityId`: the city that is chosen, or another place on the card by where it is ("50.06,19.94"). */
   islandWeather: (cityId: string) => call<import("./forecast").IslandForecast>("island_weather", { cityId }),
   weatherAir: (cityId: string) => call<import("./air").IslandAir>("weather_air", { cityId }),
