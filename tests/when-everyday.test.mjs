@@ -88,6 +88,12 @@ const LINES = {
     ["every other Friday movie", "2 week on 5", "movie"],
     ["around 3pm call", "12-23 15:00", "call"],
     ["5pm tomorrow haircut", "12-24 17:00", "haircut"],
+    ["Tuesdays and Thursdays yoga", "week on 2,4", "yoga"],
+    ["movie night Friday", "12-25", "movie night"],
+    ["game night Saturday at 7", "12-26 19:00", "game night"],
+    ["parents' evening Friday at 4pm", "12-25 16:00", "parents' evening"],
+    ["Friday night poker", "12-25 21:00", "poker"],
+    ["check back a week from today", "12-30", "check back"],
   ],
   tr: [
     ["cuma öğleden sonra 3'te toplantı", "12-25 15:00", "toplantı"],
@@ -156,6 +162,11 @@ const LINES = {
     ["annemi ara 15:00", "12-23 15:00", "annemi ara"],
     ["yarın bu dosyayı gönder", "12-24", "bu dosyayı gönder"],
     ["ocak 5 dk sonra kapat", "5 min", "ocak kapat"],
+    ["salı ve perşembe günleri 19:00 spor", "week on 2,4 19:00", "spor"],
+    ["pazar günleri annemi ara", "week on 0", "annemi ara"],
+    ["hafta içi her sabah 9'da stand-up", `${WORKDAYS} 09:00`, "stand-up"],
+    ["cuma 5'e kadar PR'ı bitir", "12-25 17:00", "PR'ı bitir"],
+    ["önümüzdeki hafta salı 11'de doktor", "12-29 11:00", "doktor"],
   ],
   de: [
     ["Freitagnachmittag um 3 Besprechung", "12-25 15:00", "Besprechung"],
@@ -218,6 +229,8 @@ const LINES = {
     ["um Viertel nach drei Zahnarzt", "12-23 15:15", "Zahnarzt"],
     ["Mittwoch 14.30-15.30 Demo", "12-23 14:30", "Demo"],
     ["Mittwochs um 18 Uhr Training", "week on 3 18:00", "Training"],
+    ["dienstags und donnerstags um 19 Uhr Yoga", "week on 2,4 19:00", "Yoga"],
+    ["werktags jeden Morgen um 9 Stand-up", `${WORKDAYS} 09:00`, "Stand-up"],
   ],
   es: [
     ["viernes a las 3 de la tarde reunión", "12-25 15:00", "reunión"],
@@ -274,6 +287,8 @@ const LINES = {
     ["a las 5 menos cuarto bus", "12-23 16:45", "bus"],
     ["los miércoles a las 18 entrenamiento", "week on 3 18:00", "entrenamiento"],
     ["mar 14:00 demo", "12-29 14:00", "demo"],
+    ["los martes y los jueves yoga", "week on 2,4", "yoga"],
+    ["de lunes a viernes cada mañana a las 9 reunión", `${WORKDAYS} 09:00`, "reunión"],
   ],
   fr: [
     ["vendredi après-midi à 15h réunion", "12-25 15:00", "réunion"],
@@ -329,6 +344,9 @@ const LINES = {
     ["à 3h et quart appeler", "12-23 15:15", "appeler"],
     ["à 5h moins le quart bus", "12-23 16:45", "bus"],
     ["le 2 janvier à 6h45 vol", "01-02 06:45", "vol"],
+    ["le mardi et le jeudi yoga", "week on 2,4", "yoga"],
+    ["les mardis et jeudis à 19h yoga", "week on 2,4 19:00", "yoga"],
+    ["en semaine tous les matins à 9h réunion", `${WORKDAYS} 09:00`, "réunion"],
   ],
   it: [
     ["venerdì pomeriggio alle 3 riunione", "12-25 15:00", "riunione"],
@@ -385,6 +403,7 @@ const LINES = {
     ["alle 5 meno un quarto bus", "12-23 16:45", "bus"],
     ["mercoledì 14.30 dentista", "12-23 14:30", "dentista"],
     ["mar 14:00 demo", "12-29 14:00", "demo"],
+    ["il martedì e il giovedì yoga", "week on 2,4", "yoga"],
   ],
   "pt-BR": [
     ["sexta às 3 da tarde reunião", "12-25 15:00", "reunião"],
@@ -439,6 +458,7 @@ const LINES = {
     ["por volta das 15h ligar", "12-23 15:00", "ligar"],
     ["a cada duas sextas lixo", "2 week on 5", "lixo"],
     ["segunda que vem às 10 dentista", "12-28 10:00", "dentista"],
+    ["às terças e às quintas às 19h ioga", "week on 2,4 19:00", "ioga"],
   ],
   nl: [
     ["vrijdagmiddag om 3 uur vergadering", "12-25 15:00", "vergadering"],
@@ -497,6 +517,8 @@ const LINES = {
     ["om kwart voor vijf bus", "12-23 16:45", "bus"],
     ["woensdags om 18 uur training", "week on 3 18:00", "training"],
     ["'s maandags yoga", "week on 1", "yoga"],
+    ["dinsdags en donderdags yoga", "week on 2,4", "yoga"],
+    ["op werkdagen elke ochtend om 9 stand-up", `${WORKDAYS} 09:00`, "stand-up"],
   ],
   pl: [
     ["w piątek po południu o 3 spotkanie", "12-25 15:00", "spotkanie"],
@@ -556,6 +578,8 @@ const LINES = {
     ["do jutra wieczorem raport", "12-24 19:00", "raport"],
     ["jutro 14.30 dentysta", "12-24 14:30", "dentysta"],
     ["co drugi piątek śmieci", "2 week on 5", "śmieci"],
+    ["we wtorki i w czwartki o 19 joga", "week on 2,4 19:00", "joga"],
+    ["w dni robocze co rano o 9 spotkanie", `${WORKDAYS} 09:00`, "spotkanie"],
   ],
   ru: [
     ["в пятницу в 3 часа дня встреча", "12-25 15:00", "встреча"],
@@ -619,6 +643,8 @@ const LINES = {
     ["через 3 дня встреча", "12-26", "встреча"],
     ["завтра 14.30 врач", "12-24 14:30", "врач"],
     ["каждую вторую пятницу мусор", "2 week on 5", "мусор"],
+    ["по вторникам и по четвергам в 19 йога", "week on 2,4 19:00", "йога"],
+    ["по будням каждое утро в 9 встреча", `${WORKDAYS} 09:00`, "встреча"],
   ],
   uk: [
     ["у п'ятницю о 3 годині дня зустріч", "12-25 15:00", "зустріч"],
@@ -674,6 +700,8 @@ const LINES = {
     ["подарунки 24.12", "12-24", "подарунки"],
     ["о 3 дня зустріч", "12-23 15:00", "зустріч"],
     ["кожної другої п'ятниці сміття", "2 week on 5", "сміття"],
+    ["по вівторках і четвергах йога", "week on 2,4", "йога"],
+    ["у будні щоранку о 9 зустріч", `${WORKDAYS} 09:00`, "зустріч"],
   ],
   vi: [
     ["3 giờ chiều thứ Sáu họp", "12-25 15:00", "họp"],
@@ -738,6 +766,7 @@ const LINES = {
     ["8 giờ tối thứ Sáu xem phim", "12-25 20:00", "xem phim"],
     ["thứ Tư hàng tuần 18h tập", "week on 3 18:00", "tập"],
     ["mai từ nhà đi thẳng", "12-24", "từ nhà đi thẳng"],
+    ["tối thứ Ba và thứ Năm hàng tuần yoga", "week on 2,4 19:00", "yoga"],
   ],
   id: [
     ["Jumat jam 3 sore rapat", "12-25 15:00", "rapat"],
@@ -791,6 +820,7 @@ const LINES = {
     ["sekitar jam 3 telepon", "12-23 15:00", "telepon"],
     ["lusa jam 9 sekolah", "12-25 09:00", "sekolah"],
     ["besok dari kantor ke bank", "12-24", "dari kantor ke bank"],
+    ["hari kerja setiap pagi jam 9 rapat", `${WORKDAYS} 09:00`, "rapat"],
   ],
   ja: [
     ["金曜の午後3時に会議", "12-25 15:00", "会議"],
@@ -849,6 +879,7 @@ const LINES = {
     ["明日の夜までにレポート", "12-24 21:00", "レポート"],
     ["1月2日 朝6時45分 フライト", "01-02 06:45", "フライト"],
     ["金曜日の午後3時から会議", "12-25 15:00", "会議"],
+    ["平日毎朝9時 朝会", `${WORKDAYS} 09:00`, "朝会"],
   ],
   ko: [
     ["금요일 오후 3시 회의", "12-25 15:00", "회의"],
@@ -906,6 +937,8 @@ const LINES = {
     ["오늘 19시 저녁 식사", "12-23 19:00", "저녁 식사"],
     ["내일 저녁 약속", "12-24 19:00", "약속"],
     ["월요일 다음 회의 준비", "12-28", "다음 회의 준비"],
+    ["화요일과 목요일마다 요가", "week on 2,4", "요가"],
+    ["평일 매일 아침 9시 회의", `${WORKDAYS} 09:00`, "회의"],
   ],
   "zh-Hans": [
     ["周五下午3点开会", "12-25 15:00", "开会"],
@@ -970,6 +1003,7 @@ const LINES = {
     ["周六10点到12点市场", "12-26 10:00", "市场"],
     ["周日在家做饭", "12-27", "在家做饭"],
     ["周一前往上海", "12-28", "前往上海"],
+    ["工作日每天早上9点开会", `${WORKDAYS} 09:00`, "开会"],
   ],
   "zh-Hant": [
     ["週五下午3點開會", "12-25 15:00", "開會"],
@@ -1033,6 +1067,7 @@ const LINES = {
     ["週六10點到12點市場", "12-26 10:00", "市場"],
     ["週日在家做飯", "12-27", "在家做飯"],
     ["週一前往上海", "12-28", "前往上海"],
+    ["平日每天早上9點開會", `${WORKDAYS} 09:00`, "開會"],
   ],
 };
 

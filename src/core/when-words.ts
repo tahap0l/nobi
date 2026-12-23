@@ -200,13 +200,13 @@ export interface MoreWords {
 
 export const MORE_WORDS: Partial<Record<Lang, MoreWords>> = {
   en: {
-    once: "once|1x|one time", nextWeek: "next", near: "2 the day after tomorrow|2 day after tomorrow|1 tmrw|1 tmr", units: "second secs|minute mins|hour hrs", halfHour: "0 half past",
+    once: "once|1x|one time", nextWeek: "next", near: "2 the day after tomorrow|2 day after tomorrow|1 tmrw|1 tmr|7 a week from today|7 a week from now|8 a week from tomorrow", units: "second secs|minute mins|hour hrs", halfHour: "0 half past",
     quarters: "15 quarter past|15 a quarter past|-15 quarter to|-15 a quarter to",
     other: "every other #|every second #|every 2nd #|day every second day|week every second week|week every fortnight|week fortnightly|week biweekly|month every second month|year every second year",
   },
   tr: {
-    once: "bir kez|1 kez|1 kere|1 defa", near: "7 haftaya|7 öbür hafta", units: "minute dakka|minute dakikalık|hour saatlik|second saniyelik|year sene",
-    trail: "için|itibaren", quarters: "15 çeyrek geçe|15 çeyrek geçiyor|-15 çeyrek kala|-15 çeyrek var",
+    once: "bir kez|1 kez|1 kere|1 defa", near: "7 haftaya|7 haftaya bugün|7 önümüzdeki hafta|7 öbür hafta", units: "minute dakka|minute dakikalık|hour saatlik|second saniyelik|year sene",
+    trail: "için|itibaren|kadar", quarters: "15 çeyrek geçe|15 çeyrek geçiyor|-15 çeyrek kala|-15 çeyrek var",
     measures: "saat|dakika|dk|buçuk|yarım|bardak|fincan|kupa|şişe|kaşık|tane|adet|hap|tablet|kapsül|doz|damla|sayfa|bölüm|litre|kilo|paket|dilim|porsiyon|avuç|tur|set|veya|ya da",
     other: "day gün aşırı|day günaşırı|week hafta aşırı",
   },
@@ -219,7 +219,7 @@ export const MORE_WORDS: Partial<Record<Lang, MoreWords>> = {
     other: "cada dos #|un # sí y otro no|un # sí, un # no|# por medio|day un día sí y otro no|day un día sí, un día no|day día por medio|day cada tercer día|week una semana sí y otra no|week semana por medio",
   },
   fr: {
-    once: "une fois|1 fois", nextWeek: "en huit", onEach: "le", coming: "prochain|prochaine", quarters: "15 et quart|-15 moins le quart|-15 moins quart",
+    once: "une fois|1 fois", nextWeek: "en huit", onEach: "le|les", coming: "prochain|prochaine", quarters: "15 et quart|-15 moins le quart|-15 moins quart",
     other: "un # sur deux|tous les deux #|chaque deuxième #|day un jour sur deux|week une semaine sur deux|month un mois sur deux|year un an sur deux|year une année sur deux",
   },
   id: { halfHour: "1 setengah", dayWord: "hari", trail: "ini|depan" },
