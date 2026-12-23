@@ -2,7 +2,8 @@
 //!
 //! Each is read by the secret address its provider gives out. Whoever has that address reads the calendar, so it
 //! is kept like a password: in the system's credential store and in nothing else of Nobi's, neither in
-//! `calendars.json` (the name, the colour, the server's host) nor in the log or an error.
+//! `calendars.json` (the name, the colour, the server's host) nor in the log or an error. Two kinds need none: those
+//! that GNOME keeps on this computer (`desktop.rs`), and a country's public holidays (`holidays.rs`).
 //!
 //! Nothing here asks the network until a calendar is added. Then each is asked for at the start, every half hour,
 //! after a sleep, and when somebody looks at the day. The reminder thread says when; the asking itself is the
@@ -29,13 +30,36 @@ use super::reminders::Rings;
 use crate::hooks::fingerprint;
 use crate::settings;
 
+#[cfg(target_os = "linux")]
+mod desktop;
 mod fetch;
+mod holidays;
 mod ics;
 mod meeting;
 mod rules;
 mod zones;
 
 use fetch::{Got, Since, Trouble};
+
+/// Only GNOME's are known.
+#[cfg(not(target_os = "linux"))]
+mod desktop {
+    use super::{DateTime, Trouble};
+
+    pub struct There {
+        pub uid: String,
+        pub name: String,
+        pub owner: String,
+    }
+
+    pub fn calendars(_: &str) -> Vec<There> {
+        Vec::new()
+    }
+
+    pub fn read(_: &str, _: (DateTime, DateTime)) -> Result<Vec<u8>, Trouble> {
+        Err(Trouble::Gone)
+    }
+}
 
 /// A calendar, as `calendars.json` has it.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -52,6 +76,9 @@ struct Calendar {
     /// Whose it is, as a mail address, if its address says so: what they declined is not shown.
     #[serde(skip_serializing_if = "String::is_empty")]
     owner: String,
+    /// Where it comes from when that is no secret: "gnome:" and its name there, "holidays:" and a country.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    from: String,
 }
 
 impl Default for Calendar {
@@ -63,6 +90,7 @@ impl Default for Calendar {
             host: String::new(),
             early: Some(EARLY),
             owner: String::new(),
+            from: String::new(),
         }
     }
 }
@@ -239,8 +267,12 @@ fn ms(at: SystemTime) -> u64 {
 
 /// The midnights the days at hand begin and end with.
 fn at_hand(today: Date) -> (DateTime, DateTime) {
+    around(today, BEFORE, AFTER)
+}
+
+fn around(today: Date, before: i64, after: i64) -> (DateTime, DateTime) {
     let day = |by: i64| today.saturating_add(by.days()).to_datetime(Time::midnight());
-    (day(-BEFORE), day(AFTER))
+    (day(-before), day(after))
 }
 
 /// What tells a calendar's file from the one before. Google writes the moment it was asked beside every event:
@@ -451,24 +483,30 @@ struct Came {
 }
 
 async fn ask(id: &str) -> Result<Came, Trouble> {
-    let (address, since, print) = {
+    let (calendar, address, since, print) = {
         let all = kept();
+        let calendar = all.calendars.iter().find(|c| c.id == id).cloned().ok_or(Trouble::Gone)?;
         let reading = all.readings.get(id).ok_or(Trouble::Gone)?;
-        (reading.address.clone(), reading.since.clone(), reading.print.clone())
+        (calendar, reading.address.clone(), reading.since.clone(), reading.print.clone())
     };
     let id = id.to_string();
-    let address = match address {
-        Some(address) => address,
-        None => {
-            let its = id.clone();
-            let address = off_the_runtime(move || stored(&its)).await.flatten().ok_or(Trouble::Store)?;
-            if let Some(reading) = kept().readings.get_mut(&id) {
-                reading.address = Some(address.clone());
+    let got = if calendar.from.is_empty() {
+        let address = match address {
+            Some(address) => address,
+            None => {
+                let its = id.clone();
+                let address = off_the_runtime(move || stored(&its)).await.flatten().ok_or(Trouble::Store)?;
+                if let Some(reading) = kept().readings.get_mut(&id) {
+                    reading.address = Some(address.clone());
+                }
+                address
             }
-            address
-        }
+        };
+        fetch::get(&address, &since).await?
+    } else {
+        without_address(calendar.from).await?
     };
-    let (bytes, since) = match fetch::get(&address, &since).await? {
+    let (bytes, since) = match got {
         Got::Same => return Ok(Came { since, new: None }),
         Got::New(bytes, since) => (bytes, since),
     };
@@ -484,6 +522,18 @@ async fn ask(id: &str) -> Result<Came, Trouble> {
         Ok(Came { since, new: Some((events, now)) })
     };
     off_the_runtime(read).await.unwrap_or(Err(Trouble::Away))
+}
+
+/// What this computer has itself.
+async fn without_address(from: String) -> Result<Got, Trouble> {
+    let read = move || match from.split_once(':') {
+        // Two months back and a year ahead: the copy has to do for whoever leafs on.
+        Some((GNOME, uid)) => desktop::read(uid, around(today(), AFTER, 400)),
+        Some((HOLIDAYS, country)) => holidays::file(country).ok_or(Trouble::Gone),
+        _ => Err(Trouble::Gone),
+    };
+    let bytes = off_the_runtime(read).await.unwrap_or(Err(Trouble::Away))?;
+    Ok(Got::New(bytes, Since::default()))
 }
 
 /// For what waits for a disk, or for the user before a locked credential store. None: Nobi is closing.
@@ -535,12 +585,63 @@ pub fn calendars() -> Vec<Standing> {
     kept().standing(&super::now())
 }
 
+const GNOME: &str = "gnome";
+const HOLIDAYS: &str = "holidays";
+
+/// A calendar that needs no secret address, and what it is added by instead.
+#[derive(Serialize)]
+pub struct Offer {
+    address: String,
+    name: String,
+}
+
+/// Those of the desktop, and the countries whose holidays are known, but for what is here already.
+#[tauri::command]
+pub async fn calendars_offered() -> Vec<Offer> {
+    let there = off_the_runtime(|| desktop::calendars(crate::i18n::current())).await.unwrap_or_default();
+    let gnome = there.into_iter().map(|one| Offer { address: format!("{GNOME}:{}", one.uid), name: one.name });
+    let country = |(code, name)| Offer { address: format!("{HOLIDAYS}:{code}"), name: String::from(name) };
+    let all = kept();
+    let new = |offer: &Offer| all.calendars.iter().all(|c| c.from != offer.address);
+    gnome.chain(holidays::countries().map(country)).filter(new).collect()
+}
+
 /// Adds the calendar at an address: it is read once, and stays if that went well.
 #[tauri::command]
 pub async fn calendar_add(app: AppHandle, address: String) -> Result<Vec<Standing>, String> {
-    add(&address).await.map_err(|trouble| trouble.code().to_string())?;
+    let added = match address.split_once(':') {
+        Some((GNOME | HOLIDAYS, _)) => add_without_address(address).await,
+        _ => add(&address).await,
+    };
+    added.map_err(|trouble| trouble.code().to_string())?;
     changed(&app);
     Ok(calendars())
+}
+
+async fn add_without_address(from: String) -> Result<(), Trouble> {
+    {
+        let all = kept();
+        if all.calendars.iter().any(|c| c.from == from) {
+            return Err(Trouble::Known);
+        }
+        if all.calendars.len() >= MOST {
+            return Err(Trouble::Many);
+        }
+    }
+    let Got::New(bytes, since) = without_address(from.clone()).await? else { return Err(Trouble::Away) };
+    let keep = move || {
+        let mut calendar = Calendar { from: from.clone(), ..Calendar::default() };
+        if let Some((GNOME, uid)) = from.split_once(':') {
+            let there = desktop::calendars(crate::i18n::current()).into_iter().find(|one| one.uid == uid);
+            let one = there.ok_or(Trouble::Gone)?;
+            calendar = Calendar { name: one.name, host: "GNOME".into(), owner: one.owner, ..calendar };
+        } else {
+            // Nobody has to be reminded of a holiday.
+            (calendar.host, calendar.early) = (HOLIDAYS.into(), None);
+        }
+        take_in(calendar, None, &bytes, since)
+    };
+    off_the_runtime(keep).await.unwrap_or(Err(Trouble::Away))
 }
 
 async fn add(typed: &str) -> Result<(), Trouble> {
@@ -558,34 +659,33 @@ async fn add(typed: &str) -> Result<(), Trouble> {
     if off_the_runtime(known).await == Some(true) {
         return Err(Trouble::Known);
     }
-    let now = SystemTime::now();
     let Got::New(bytes, since) = fetch::get(&address, &Since::default()).await? else { return Err(Trouble::Away) };
-    let owner = fetch::owner(&address);
-    let calendar = Calendar { id: format!("{:x}", ms(now)), host, owner, ..Calendar::default() };
-    let keep = move || {
-        let (name, events) = events_in(&calendar, &bytes, at_hand(today()), &here()).ok_or(Trouble::Page)?;
-        if !entry(&calendar.id).is_some_and(|entry| entry.set_password(&address).is_ok()) {
+    let calendar = Calendar { host, owner: fetch::owner(&address), ..Calendar::default() };
+    off_the_runtime(move || take_in(calendar, Some(address), &bytes, since)).await.unwrap_or(Err(Trouble::Away))
+}
+
+/// A calendar that was read for the first time gets an id, a colour and its place in the list.
+fn take_in(calendar: Calendar, address: Option<String>, bytes: &[u8], since: Since) -> Result<(), Trouble> {
+    let now = SystemTime::now();
+    let calendar = Calendar { id: format!("{:x}", ms(now)), ..calendar };
+    let (name, events) = events_in(&calendar, bytes, at_hand(today()), &here()).ok_or(Trouble::Page)?;
+    if let Some(address) = &address {
+        if !entry(&calendar.id).is_some_and(|entry| entry.set_password(address).is_ok()) {
             return Err(Trouble::Store);
         }
-        keep_copy(&calendar.id, &bytes);
-        let reading = Reading {
-            events,
-            read: Some(ms(now)),
-            print: print_of(&bytes),
-            since,
-            address: Some(address),
-            asked: Some(now),
-            ..Reading::default()
-        };
-        let mut all = kept();
-        let color = all.color();
-        let name = named(&name).unwrap_or_else(|| calendar.host.clone());
-        all.readings.insert(calendar.id.clone(), reading);
-        all.calendars.push(Calendar { name, color, ..calendar });
-        save(&all.calendars);
-        Ok(())
-    };
-    off_the_runtime(keep).await.unwrap_or(Err(Trouble::Away))
+    }
+    keep_copy(&calendar.id, bytes);
+    let print = print_of(bytes);
+    let reading =
+        Reading { events, read: Some(ms(now)), print, since, address, asked: Some(now), ..Reading::default() };
+    let mut all = kept();
+    let color = all.color();
+    // Its file says what it is called, unless the desktop did.
+    let name = named(&calendar.name).or_else(|| named(&name)).unwrap_or_else(|| calendar.host.clone());
+    all.readings.insert(calendar.id.clone(), reading);
+    all.calendars.push(Calendar { name, color, ..calendar });
+    save(&all.calendars);
+    Ok(())
 }
 
 /// A name as it is kept: none when nothing is left of it.
@@ -613,21 +713,22 @@ pub fn calendar_change(app: AppHandle, id: String, name: String, color: u8, earl
 #[tauri::command(async)]
 pub fn calendar_remove(app: AppHandle, id: String) -> Vec<Standing> {
     let mut all = kept();
-    let there = all.calendars.len();
-    all.calendars.retain(|c| c.id != id);
-    if all.calendars.len() < there {
-        all.readings.remove(&id);
-        save(&all.calendars);
+    let Some(at) = all.calendars.iter().position(|c| c.id == id) else {
         drop(all);
-        let _ = std::fs::remove_file(copy_path(&id));
-        let forgotten = entry(&id).map_or(Ok(()), |entry| entry.delete_credential());
-        if !matches!(forgotten, Ok(()) | Err(keyring::Error::NoEntry)) {
-            crate::log::line(format!("calendars: the credential store still has the address of {id}"));
-        }
-        changed(&app);
-    } else {
-        drop(all);
+        return calendars();
+    };
+    let gone = all.calendars.remove(at);
+    all.readings.remove(&id);
+    save(&all.calendars);
+    drop(all);
+    let _ = std::fs::remove_file(copy_path(&id));
+    // Only a secret address is kept there.
+    let entry = entry(&id).filter(|_| gone.from.is_empty());
+    let forgotten = entry.map_or(Ok(()), |entry| entry.delete_credential());
+    if !matches!(forgotten, Ok(()) | Err(keyring::Error::NoEntry)) {
+        crate::log::line(format!("calendars: the credential store still has the address of {id}"));
     }
+    changed(&app);
     calendars()
 }
 

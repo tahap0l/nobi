@@ -900,6 +900,8 @@ export const Bridge = {
   /** Its reminder was read. */
   eventOver: (id: string) => call<void>("event_over", { id }),
   calendars: () => call<CalendarStanding[]>("calendars"),
+  /** Those the desktop has itself (GNOME) and that are not here yet; each is added by its `address` like any other. */
+  calendarsOffered: () => call<{ address: string; name: string }[]>("calendars_offered"),
   /** Reads the calendar at a secret address and keeps it. Rejects with a word for what went wrong. */
   calendarAdd: (address: string) => callOrThrow<CalendarStanding[]>("calendar_add", { address }),
   calendarChange: (id: string, name: string, color: number, early: number | null) =>

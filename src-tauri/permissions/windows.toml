@@ -186,6 +186,7 @@ commands.allow = [
   "phone_disconnect",
   "phone_test",
   "calendars",
+  "calendars_offered",
   "calendar_add",
   "calendar_change",
   "calendar_remove",

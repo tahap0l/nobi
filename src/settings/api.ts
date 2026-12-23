@@ -253,6 +253,7 @@ type BridgeUsed = Pick<
   | "phoneDisconnect"
   | "phoneTest"
   | "calendars"
+  | "calendarsOffered"
   | "calendarAdd"
   | "calendarChange"
   | "calendarRemove"
