@@ -14,7 +14,7 @@ import { dayOutlook, headline } from "../../core/weather-words";
 import { capital, dayName } from "../../core/when-said";
 import { fmtPercent, getLang } from "../../i18n/core";
 import { t } from "../../i18n/island";
-import { h, icon } from "../dom";
+import { h, icon, refocus, rovingIndex } from "../dom";
 import { weatherIcon, weatherLabel } from "../weather-icon";
 import { LINE_ICONS, type Card } from "./shared";
 import { weatherChart, type Mark } from "./weather-chart";
@@ -52,6 +52,14 @@ function airOf(id: string): Reading<IslandAir> {
   return there;
 }
 
+/** The time the user pressed on the small card: the large one opens with it in hand. */
+let wanted: Outing | null = null;
+export function openTime(o: Outing) {
+  wanted = o;
+  State.cardLarge = true;
+  State.notify();
+}
+
 export function buildLargeWeather(): Card {
   /** Another place than the city, by its id. */
   let place = "";
@@ -76,7 +84,7 @@ export function buildLargeWeather(): Card {
   const side = h("div", { class: "wx-side" });
   const below = h("div", { class: "wx-below" }, week, side);
   const panel = h("div", { class: "wx-panel", hidden: true });
-  const el = h("div", { class: "wx-large" }, h("div", { class: "wx-top" }, head.el, weatherSource()), pin, places, chart.el, facts, below, panel);
+  const el = h("div", { class: "wx-large" }, head.el, weatherSource(), pin, places, chart.el, facts, below, panel);
 
   const others = () => State.settings.weatherPlaces;
   const shownPlace = (): WeatherPlace | undefined => others().find((p) => placeId(p) === place);
@@ -223,9 +231,9 @@ export function buildLargeWeather(): Card {
   function drawWeek(w: IslandWeather) {
     const [least, most] = [Math.min(...w.days.map((d) => d.low)), Math.max(...w.days.map((d) => d.high))];
     const part = (celsius: number) => ((celsius - least) / Math.max(1, most - least)) * 100;
-    const row = (d: WeatherDay) => {
+    const row = (d: WeatherDay, i: number) => {
       const name = d.date === w.clock.slice(0, 10) ? t("w.today") : capital(weekday(d.date));
-      return h("button", { type: "button", class: "wx-day", "aria-pressed": String(d.date === day), title: weatherLabel(d.code), onclick: () => {
+      return h("button", { type: "button", class: "wx-day", "aria-pressed": String(d.date === day), "data-key": d.date, tabindex: (day ? d.date === day : !i) ? 0 : -1, title: weatherLabel(d.code), onclick: () => {
         day = d.date === day ? "" : d.date;
         on = null;
         redraw();
@@ -236,38 +244,40 @@ export function buildLargeWeather(): Card {
       h("span", { class: "wx-span" }, h("i", { style: `left:${part(d.low).toFixed(1)}%;right:${(100 - part(d.high)).toFixed(1)}%;background:linear-gradient(90deg,${warmth(d.low)},${warmth(d.high)})` })),
       h("span", { class: "wx-high", text: deg(d.high) }));
     };
-    week.replaceChildren(...w.days.map(row));
+    refocus(week, w.days.map(row));
   }
 
   // ── The user's own times, the best one, the air ──
   function drawSide(w: IslandWeather) {
     const times = mine();
     const next = outings(w, times);
-    const line = (name: string, ...value: (Node | string)[]) => h("div", { class: "wx-side-line" }, h("span", { text: name }), h("b", {}, ...value));
     const rows: HTMLElement[] = times.map((o, i) => {
       const its = day ? outingOn(w, o, day) : next.find((n) => n.kind === o.kind && n.time === o.from) ?? null;
-      return h("button", { type: "button", class: `wx-time${isNews(its) ? " news" : ""}`, title: its ? awaits(its) : "", "aria-expanded": String(sets?.at === i), onclick: () => setTime(i) }, ...timeWords(o, its));
+      return h("button", { type: "button", class: `wx-time${isNews(its) ? " news" : ""}`, title: its ? awaits(its) : "", "data-key": `time${i}`, onclick: () => setTime(i) }, ...timeWords(o, its));
     });
     if (!place && roomForTimes() && !sets) {
       rows.push(h("button", { type: "button", class: "wx-time wx-ask", onclick: () => setTime(times.length) }, icon(LINE_ICONS.plus, 13), h("span", { text: t("w.wx.when") })));
     }
-    const air = day ? [] : airLines(line);
+    const air = day ? [] : airLines();
     const best = bestTime(w, day || w.clock.slice(0, 10));
     // With all four times and the air there is no room for it.
-    if (best && rows.length * TIME + (air.length + 1) * LINE <= ROOM) rows.push(line(t("w.wx.best"), !day && w.ahead[0].at.endsWith(best) ? t("w.wx.now") : best));
-    side.replaceChildren(...rows, ...air);
+    if (best && rows.length * TIME + (air.length + 1) * LINE <= ROOM) rows.push(line([t("w.wx.best")], !day && w.ahead[0].at.endsWith(best) ? t("w.wx.now") : best));
+    refocus(side, [...rows, ...air]);
   }
-  function airLines(line: (name: string, ...value: (Node | string)[]) => HTMLElement): HTMLElement[] {
+  const line = (name: (Node | string)[], ...value: (Node | string)[]) => h("div", { class: "wx-side-line" }, h("span", {}, ...name), h("b", {}, ...value));
+  function airLines(): HTMLElement[] {
     if (!State.settings.weatherAir) {
-      return [h("div", { class: "wx-side-line" }, h("span", { text: t("w.wx.airAndPollen") }), h("button", { type: "button", class: "wx-show", text: t("start.show"), onclick: () => airOn(true) }))];
+      return [line([t("w.wx.airAndPollen")], h("button", { type: "button", class: "wx-show", "data-key": "air", text: t("start.show"), onclick: () => airOn(true) }))];
     }
+    const away = `${t("w.wx.airAndPollen")}: ${t("hdr.close")}`;
+    const name = [t("w.wx.air"), h("button", { type: "button", class: "wx-away", "data-key": "air", title: away, "aria-label": away, onclick: () => airOn(false) }, icon(LINE_ICONS.close, 10))];
     const reading = airOf(here().id);
     const air = reading.value && airAt(reading.value, Date.now(), units() === "imperial");
-    if (!air) return [line(t("w.wx.air"), t(reading.failed ? "w.wx.failed" : "w.wx.loading"))];
     const steps = (n: number) => h("i", { class: `wx-steps s${n}`, "aria-hidden": "true" });
+    if (!air) return [line(name, t(reading.failed ? "w.wx.failed" : "w.wx.loading"))];
     return [
-      ...(air.index != null ? [line(t("w.wx.air"), h("i", { class: `wx-air a${air.step}`, "aria-hidden": "true" }), String(air.index))] : []),
-      ...(air.pollen ? [line(t("w.wx.pollen"), ...(air.pollen.length ? air.pollen.slice(0, 2).flatMap(({ plant, step }) => [t(`w.wx.plant.${plant}`), steps(step)]) : [t("w.wx.noPollen")]))] : []),
+      line(name, ...(air.index == null ? ["—"] : [h("i", { class: `wx-air a${air.step}`, "aria-hidden": "true" }), String(air.index)])),
+      ...(air.pollen ? [line([t("w.wx.pollen")], ...(air.pollen.length ? air.pollen.slice(0, 2).flatMap(({ plant, step }) => [t(`w.wx.plant.${plant}`), steps(step)]) : [t("w.wx.noPollen")]))] : []),
     ];
   }
 
@@ -282,6 +292,11 @@ export function buildLargeWeather(): Card {
       key = "";
       return;
     }
+    if (wanted) {
+      const at = State.settings.weatherTimes.indexOf(wanted);
+      wanted = null;
+      if (at >= 0) return setTime(at);
+    }
     const { id, now: w, failed } = here();
     if (w && day && !w.days.some((d) => d.date === day)) day = "";
     const air = State.settings.weatherAir ? airOf(id) : null;
@@ -293,17 +308,26 @@ export function buildLargeWeather(): Card {
     drawPlaces();
     const busy = !!sets || seeks;
     panel.hidden = !busy;
-    below.hidden = busy;
+    below.hidden = busy || !w;
     for (const part of [chart.el, facts]) part.hidden = !w;
-    week.replaceChildren();
-    side.replaceChildren();
     if (!w) return;
     drawChart(w);
     drawFacts(w);
+    // A time that is dragged draws only what is seen of it.
+    if (busy) return;
     drawWeek(w);
     drawSide(w);
-    if (!on) drawHead();
   }
+
+  // One stop for Tab in the week; the arrow keys go along it.
+  week.addEventListener("keydown", (e) => {
+    const days = [...week.children] as HTMLElement[];
+    const to = rovingIndex(e.key, days.indexOf(document.activeElement as HTMLElement), days.length);
+    if (to < 0) return;
+    e.preventDefault();
+    days.forEach((d, i) => { d.tabIndex = i === to ? 0 : -1; });
+    days[to].focus();
+  });
 
   el.addEventListener("keydown", (e) => {
     if (e.key !== "Escape" || !(sets || seeks || day)) return;

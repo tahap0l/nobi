@@ -8,6 +8,7 @@ import { fire } from "./fake-dom.mjs";
 
 process.env.TZ = "Europe/Istanbul";
 globalThis.location ??= { search: "" };
+globalThis.HTMLElement ??= class {};
 mock.timers.enable({ apis: ["Date", "setTimeout"], now: Date.parse("2026-12-23T11:20:00Z") });
 const { Bridge } = await import("../src/core/bridge.ts");
 const { State } = await import("../src/core/state.ts");
@@ -168,6 +169,17 @@ test("a time of my own is set where one sees what it means", async () => {
   assert.deepEqual(all(card.el, "wx-time"), ["When do you go out?"]);
 });
 
+test("a press on one of them on the small card opens the large one with it in hand", async () => {
+  State.settings.weatherTimes = [HOME, WORK];
+  const small = await open();
+  press(small.el.byClass("wx-time").find((el) => words(el).startsWith("Work")));
+  assert.equal(State.cardLarge, true);
+  const card = await open(small.large);
+  assert.equal(words(card.el.byClass("wx-from")[0]), "08:15");
+  assert.deepEqual(card.el.byClass("wx-panel")[0].byClass("wx-pill").filter((b) => b.getAttribute("aria-pressed") === "true").map(words)[0], "Work");
+  State.cardLarge = false;
+});
+
 test("a time that is begun and left again leaves nothing behind", async () => {
   const card = await large();
   press(card.el.byClass("wx-ask")[0]);
@@ -217,6 +229,8 @@ test("the air comes when it is asked for, and not before", async () => {
   card.draw();
   assert.deepEqual(all(card.el, "wx-side-line"), ["Best time outsideNow", "Air quality44", "PollenAlder"]);
   assert.equal(airs, 1);
+  press(card.el.byClass("wx-away")[0]);
+  assert.deepEqual([kept.at(-1), all(card.el, "wx-side-line")], [{ air: false }, ["Best time outsideNow", "Air and pollenShow it"]]);
 });
 
 test("in the bubble: now, a day to come, and a day too far", async () => {

@@ -64,16 +64,16 @@ const HOW_LONG = [20, 40, 60, 120] as const;
 export function timeEditor(o: Outing, changed: () => void, done: () => void, drop?: () => void): HTMLElement {
   const lang = getLang();
   /** Pills of which one is chosen, or several. */
-  const pills = <T,>(cls: string, label: string, all: readonly T[], of: (one: T) => (Node | string)[], name: (one: T) => string, on: (one: T) => boolean, press: (one: T) => void) => {
+  const pills = <T,>(label: string, all: readonly T[], of: (one: T) => (Node | string)[], name: (one: T) => string, on: (one: T) => boolean, press: (one: T) => void) => {
     const buttons = all.map((one) => h("button", { type: "button", class: "wx-pill", title: name(one), "aria-pressed": String(on(one)), onclick: () => {
       press(one);
       all.forEach((other, i) => buttons[i].setAttribute("aria-pressed", String(on(other))));
       changed();
     } }, ...of(one)));
-    return h("div", { class: `wx-pills ${cls}`, role: "group", "aria-label": label }, ...buttons);
+    return h("div", { class: "wx-pills", role: "group", "aria-label": label }, ...buttons);
   };
 
-  const kinds = pills("wx-kinds", t("w.wx.when"), OUTINGS, (kind) => [icon(OUTING_ICONS[kind], 14), h("span", { text: t(`w.wx.go.${kind}`) })],
+  const kinds = pills(t("w.wx.when"), OUTINGS, (kind) => [icon(OUTING_ICONS[kind], 14), h("span", { text: t(`w.wx.go.${kind}`) })],
     (kind) => t(`w.wx.go.${kind}`), (kind) => o.kind === kind, (kind) => { o.kind = kind; });
 
   const marks = [6, 12, 18].map((hour) => ({ hour, el: h("i", { style: `left:${(hour / 24) * 100}%`, text: String(hour).padStart(2, "0") }) }));
@@ -97,14 +97,14 @@ export function timeEditor(o: Outing, changed: () => void, done: () => void, dro
   show();
   const day = h("div", { class: "wx-day-long" }, ...marks.map(({ el }) => el), fill, range);
 
-  const long = pills("wx-long", t("w.wx.howLong"), HOW_LONG, (minutes) => [spanName(minutes * 60_000)], (minutes) => spanName(minutes * 60_000),
+  const long = pills(t("w.wx.howLong"), HOW_LONG, (minutes) => [spanName(minutes * 60_000)], (minutes) => spanName(minutes * 60_000),
     (minutes) => o.minutes === minutes, (minutes) => { o.minutes = minutes; show(); });
 
   // The week as this language begins it; 2024-01-01 was a Monday.
   const first = firstWeekday(lang, navigator.language);
   const week = [...Array(7).keys()].map((i) => ((first + 6 + i) % 7) + 1);
   const nameOf = (day: number, weekday: "short" | "long") => dateFormat({ weekday }, lang).format(new Date(2024, 0, day));
-  const days = pills("wx-week", t("w.wx.onDays"), week, (one) => [nameOf(one, "short")], (one) => nameOf(one, "long"), (one) => o.days.includes(one), (one) => {
+  const days = pills(t("w.wx.onDays"), week, (one) => [nameOf(one, "short")], (one) => nameOf(one, "long"), (one) => o.days.includes(one), (one) => {
     const next = o.days.includes(one) ? o.days.filter((day) => day !== one) : [...o.days, one].sort();
     // A time on no day is none: the last one stays.
     if (next.length) o.days = next;

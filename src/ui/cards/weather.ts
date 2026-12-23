@@ -10,7 +10,7 @@ import { getLang } from "../../i18n/core";
 import { t } from "../../i18n/island";
 import { h } from "../dom";
 import type { Card } from "./shared";
-import { buildLargeWeather } from "./weather-large";
+import { buildLargeWeather, openTime } from "./weather-large";
 import { hourBox, units, weatherHead, weatherSentence, weatherSource } from "./weather-parts";
 import { firstOffer } from "./weather-place";
 import { isNews, timeWords } from "./weather-times";
@@ -72,8 +72,15 @@ export function buildWeather(openSettings: () => void, putAway: () => void): Car
       if (now === key) return;
       key = now;
       hours.replaceChildren(...(w?.ahead ?? []).slice(0, HOURS).map((hour) => hourBox(hour, over)));
-      times.replaceChildren(...next.map((o) => h("div", { class: `wx-time${isNews(o) ? " news" : ""}` }, ...timeWords({ kind: o.kind, from: o.time }, o))));
+      const chips = next.map((o) => h("button", { type: "button", class: `wx-time${isNews(o) ? " news" : ""}`, onclick: () => {
+        const mine = weatherTimes.find((m) => m.kind === o.kind && m.from === o.time);
+        if (mine) openTime(mine);
+      } }, ...timeWords({ kind: o.kind, from: o.time }, o)));
+      times.replaceChildren(...chips);
       times.hidden = !next.length;
+      // One row of them: what falls into a second one isn't there, for the keys neither.
+      const second = chips.filter((chip) => chip.offsetTop > chips[0].offsetTop);
+      for (const chip of second) chip.hidden = true;
       // The frame is the row's (dock.ts): it grows with the times.
       el.closest(".card")?.classList.toggle("wx-tall", next.length > 0);
     },

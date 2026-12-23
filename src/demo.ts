@@ -818,10 +818,11 @@ export async function runDemo(island: Island, name: string) {
       agents: agents.map(({ id }, i) => ({ id, cpu: (load * 0.7) / (i + 1), memory: (2.1 * 1024 ** 3) / (i * 2 + 1), busiest: ["vitest", "", "python"][i] ?? "" })),
     };
   };
-  // &page=<media|day|weather|focus|system>: open that card.
+  // &page=<media|day|weather|focus|system>[&large]: open that card, or with all the room there is.
   const page = params.get("page");
   if (page) {
     window.setTimeout(() => {
+      State.cardLarge = params.has("large");
       showCard(page);
     }, 400);
   }

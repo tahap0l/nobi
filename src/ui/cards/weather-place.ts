@@ -81,5 +81,5 @@ export function placeFinder(done: (place: WeatherPlace | null) => void) {
     e.preventDefault();
     e.stopPropagation();
   });
-  return { el: h("div", { class: "wx-find" }, h("div", { class: "wx-row" }, field, find), found), focus: () => field.focus() };
+  return { el: h("div", {}, h("div", { class: "wx-row" }, field, find), found), focus: () => field.focus() };
 }
