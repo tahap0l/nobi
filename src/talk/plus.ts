@@ -7,7 +7,7 @@ import type { Row } from "./does";
 import { ICONS } from "./icons";
 
 /** `changed`: its rows are wanted above the line, or not any more. */
-export function plusButton(changed: () => void, all: readonly { icon: string; text: TalkKey; press(): void }[]) {
+export function plusButton(changed: () => void, all: readonly { icon: string; text: TalkKey; by?(): string; press(): void }[]) {
   const el = h("button", { type: "button", class: "tool plus", "aria-expanded": "false" }, icon(ICONS.plus, 19));
   let open = false;
   const turn = (to: boolean) => {
@@ -20,7 +20,7 @@ export function plusButton(changed: () => void, all: readonly { icon: string; te
     el,
     get open() { return open; },
     close: () => turn(false),
-    rows: (): Row[] => all.map(({ icon, text, press }) => ({ icon, text: k(text), press: () => { turn(false); changed(); press(); } })),
+    rows: (): Row[] => all.map(({ icon, text, by, press }) => ({ icon, text: k(text), by: by?.(), press: () => { turn(false); changed(); press(); } })),
     /** What it is called, in the language of now. */
     name() {
       el.title = k("k.plus");

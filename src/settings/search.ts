@@ -15,6 +15,7 @@ import { OUTFITS } from "../core/outfit";
 import { ALL_EVENTS } from "../core/settings-model";
 import { getPlatform, type Platform } from "../i18n/core";
 import { mascotName } from "../ui/labels";
+import { EVERYBODY, nameOf, type Who } from "../ui/who";
 import { t, type MsgKey } from "./i18n";
 import { AGENT_PROVIDERS } from "./agent-state";
 import type { TabId } from "./nav";
@@ -40,6 +41,8 @@ export interface Named {
 /** A card on a tab: its title (the jump target), its description, its rows. */
 export interface IndexCard {
   tab: TabId;
+  /** The systems that have it, where not all do. */
+  on?: readonly Platform[];
   /** None: it has no title, or one that says how things stand; its rows are found without it. */
   title?: MsgKey;
   desc?: MsgKey;
@@ -77,9 +80,11 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "cards.city": "town; place; il; yer",
   "cards.focus": "pomodoro; timer; sayaç",
   "cards.system": "cpu; memory; processor; işlemci; bellek",
-  "asst.mascot": "assistant; ask; asistan",
-  "asst.mind": "claude; codex; ollama; chatgpt; openai; anthropic; gemini; openrouter; ai; yapay zekâ; model",
-  "mind.address": "server; sunucu; lm studio; groq; mistral",
+  "asst.mind": "ai; yapay zekâ; artificial intelligence; assistant; ask; asistan",
+  "mind.key": "api; key; token; anahtar",
+  "mind.address": "server; sunucu; lm studio; groq; mistral; openai compatible; openai uyumlu; localhost",
+  "asst.thought": "reasoning; effort; thinking; düşünme",
+  "gpt.manage": "usage; limit; kullanım",
   "asst.search": "google; duckduckgo; search engine; arama motoru",
   "genel.stale": "session; oturum",
   "ada.notShared": "screen share; screenshot; hide; ekran görüntüsü; gizle",
@@ -117,6 +122,7 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "sounds.title": "sound; mute; ses; sesi kapat; sustur",
   "toasts.title": "notifications; turn off notifications; bildirim; bildirimleri kapat",
   "hk.cardTitle": "shortcut; hotkey; keyboard; kısayol; tuş; klavye",
+  "live.card": "chatgpt; codex; voice chat; call; conversation; sign in; sesli sohbet; görüşme; konuş; giriş",
   "hk.look": "screenshot; show me; ekran görüntüsü; göster",
   "about.help.privacy": "telemetry; network; internet; proxy; telemetri; internet bağlantısı",
   "about.update": "update; version; güncelleme; güncelle; sürüm",
@@ -133,7 +139,24 @@ const WORDS: Partial<Record<MsgKey, string>> = {
 const SOUNDS = ["approval", "danger", "finish", "error", "focus", "timer", "reminder", "hoot", "allow", "deny", "peek", "open", "close", "blip", "tick", "poke", "dizzy"] as const;
 const TOASTS = ["approval", "finished", "error", "waiting"] as const;
 
-const HOTKEY_ROWS: readonly IndexRow[] = (["toggle", "assistant", "look", "deny", "allow", "stop", "dnd", "mascot", "listen"] as const).map((n) => ({ label: `hk.${n}`, fk: `hk:${n}` }));
+/** What else is typed by whoever looks for one of those who can answer. */
+const WHO_WORDS: Partial<Record<Who, string>> = {
+  chatgpt: "gpt; chat gpt; openai; sign in; giriş yap; hesap",
+  claude: "claude; anthropic",
+  codex: "openai",
+  ollama: "local; yerel; llama; gemma; qwen",
+  openai: "gpt; api; key; anahtar",
+  anthropic: "claude; sonnet; api; key; anahtar",
+  gemini: "gemini; google; api; key; anahtar",
+  openrouter: "api; key; anahtar",
+  own: "lm studio; groq; mistral; openai compatible; openai uyumlu",
+  off: "turn off ai; yapay zekâyı kapat",
+};
+
+/** Where the web view can hold a call. */
+const CALLS: readonly Platform[] = ["windows", "macos"];
+
+const HOTKEY_ROWS: readonly IndexRow[] = (["toggle", "assistant", "look", "talk", "deny", "allow", "stop", "dnd", "mascot", "listen"] as const).map((n) => ({ label: `hk.${n}`, fk: `hk:${n}`, on: n === "talk" ? CALLS : undefined }));
 
 export const SEARCH_INDEX: readonly IndexCard[] = [
   // General
@@ -173,24 +196,19 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   // Who answers
   {
     tab: "yapayzeka",
-    title: "gpt.title",
-    desc: "gpt.desc",
-    rows: [{ label: "gpt.usage", hint: "gpt.usageHint" }],
-  },
-  {
-    tab: "yapayzeka",
-    title: "asst.mascot",
-    desc: "asst.mascotDesc",
     rows: [
-      { label: "asst.mind" },
-      { label: "mind.address" },
-      { label: "mind.key" },
-      { label: "mind.model" },
-      { label: "asst.thought", hint: "asst.thoughtHint" },
+      { label: "asst.mind", fk: "mind" },
+      { label: "mind.key", fk: "mind-key" },
+      { label: "mind.address", fk: "mind-address" },
+      { label: "mind.model", fk: "mind-model" },
+      { label: "asst.thought", fk: "mindThought" },
+      { label: "gpt.manage", fk: "gpt-usage" },
     ],
+    names: () => EVERYBODY.map((who) => ({ label: nameOf(who, { own: t("mind.own"), off: t("mind.off") }), fk: `mind-${who}`, words: WHO_WORDS[who] })),
   },
 
   // Voice
+  { tab: "sesli", on: CALLS, title: "live.card", rows: [{ label: "live.account" }, { label: "live.voice" }, { label: "live.silence" }, { label: "live.program" }] },
   { tab: "sesli", title: "listen.card", rows: [{ label: "listen.key" }, { label: "listen.forget" }] },
   { tab: "sesli", title: "listen.say", fk: "fold:say" },
   { tab: "sesli", title: "listen.voices", rows: [{ label: "speech.voice" }, { label: "listen.lang" }] },
@@ -465,7 +483,7 @@ export function searchSettings(query: string, tabs: readonly TabText[], index: r
   }
   for (const c of index) {
     const where = tabTitle.get(c.tab);
-    if (where == null) continue;
+    if (where == null || (c.on && !c.on.includes(getPlatform()))) continue;
     const title = c.title && t(c.title);
     const titleF = title ? fold(title) : "";
     const score = c.title ? rank(titleF, c.desc ? fold(t(c.desc)) : "", otherWords(WORDS[c.title]), fold(where), words, phrase) : null;

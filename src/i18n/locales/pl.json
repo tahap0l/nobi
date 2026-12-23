@@ -24,7 +24,10 @@
   "Asks in Cursor": "Pyta w Cursorze",
   "Asks in the Claude app": "Pyta w aplikacji Claude",
   "Waiting for you": "Czeka na ciebie",
-  "Done": "Gotowe",
+  "Done": {
+    "@k.note.done": "Zrobione",
+    "other": "Gotowe"
+  },
   "Error": "Błąd",
   "Rate-limited": "Limit osiągnięty",
   "do not disturb": "nie przeszkadzać",
@@ -1022,7 +1025,10 @@
   "Move up": "Przesuń w górę",
   "Move down": "Przesuń w dół",
   "Save": "Zapisz",
-  "Saved": "Zapisano",
+  "Saved": {
+    "@mind.keyThere": "Zapisany",
+    "other": "Zapisano"
+  },
   "Saving…": "Zapisywanie…",
   "Couldn't save": "Nie zapisano",
   "Saved: {path}": "Zapisano: {path}",
@@ -1299,7 +1305,10 @@
   "Ctrl + wheel": "Ctrl + kółko",
   "On the desktop mascot": "Na maskotce na pulpicie",
   "Poke it": "Szturchnąć ją",
-  "Open the island": "Otworzyć wyspę",
+  "Open the island": {
+    "@now.island": "Otwórz wyspę",
+    "other": "Otworzyć wyspę"
+  },
   "Open its menu": "Otworzyć jej menu",
   "Move it; let go past a side of the screen and it hides there": "Przenieść ją; puszczona poza bokiem ekranu schowa się tam",
   "Make it bigger or smaller": "Powiększyć lub zmniejszyć ją",
@@ -2529,7 +2538,10 @@
   "Make a [number]-day study plan for [exam / topic]. I have [hours] hours a day. Put it in a table and include review days.": "Ułóż plan nauki na [liczba] dni do [egzamin / temat]. Mam [godziny] godz. dziennie. Przedstaw go w tabeli i uwzględnij dni powtórek.",
   "Language practice": "Ćwiczenie języka",
   "Have a simple conversation with me in [language]. My level: [beginner / intermediate]. Gently correct my mistakes in each reply, then ask the next question.": "Porozmawiaj ze mną prosto w języku [język]. Mój poziom: [początkujący / średni]. W każdej odpowiedzi delikatnie poprawiaj moje błędy, a potem zadaj następne pytanie.",
-  "Work": "Praca",
+  "Work": {
+    "@w.wx.go.work": "Do pracy",
+    "other": "Praca"
+  },
   "Tasks from meeting notes": "Zadania z notatek ze spotkania",
   "Pull the decisions and tasks out of the meeting notes below. Put the tasks in a \"who · what · by when\" table.\n\n[notes]": "Wyciągnij decyzje i zadania z notatek ze spotkania poniżej. Zadania umieść w tabeli \"kto · co · na kiedy\".\n\n[notatki]",
   "Project plan": "Plan projektu",
@@ -2683,7 +2695,7 @@
   "Ice is possible": "Możliwa gołoledź",
   "Dry, {deg}°": "Sucho, {deg}°",
   "Home": "Do domu",
-  "School": "Szkoła",
+  "School": "Do szkoły",
   "Walk": "Spacer",
   "Dog": "Pies",
   "Bike": "Rower",

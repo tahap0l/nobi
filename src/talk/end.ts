@@ -28,5 +28,6 @@ export function endInSight(log: HTMLElement) {
   });
   new ResizeObserver(settle).observe(log);
 
-  return { atEnd, toEnd };
+  /** `grown`: something has come to what was said a moment after it. */
+  return { atEnd, toEnd, grown: settle };
 }

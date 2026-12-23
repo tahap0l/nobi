@@ -1,45 +1,21 @@
 // Yapay zekâ: who answers when an AI is asked: in the mascot's bubble, on the island and in Prompt Studio.
 
-import { MIND_THOUGHTS } from "../../core/settings-model";
 import { h } from "../../ui/dom";
-import { chatgptCard, loadChatgpt } from "../chatgpt";
 import { t } from "../i18n";
-import { loadMind, mindRows } from "../mind";
+import { leaveMind, mindRows, restMind, showMind } from "../mind";
 import type { Tab } from "../nav";
-import { settings, update } from "../store";
-import { card, row, segmented } from "../ui";
-
-function render(): HTMLElement {
-  const s = settings();
-  return h(
-    "div",
-    { class: "tab-body" },
-    chatgptCard(),
-    card(
-      { title: t("asst.mascot"), icon: "assistant", desc: t("asst.mascotDesc") },
-      ...mindRows(),
-      row(
-        t("asst.thought"),
-        t("asst.thoughtHint"),
-        segmented(
-          MIND_THOUGHTS.map((id) => [id, t(`asst.thought.${id}`)] as const),
-          s.mindThought,
-          (v) => update((x) => (x.mindThought = v)),
-          { fk: "mindThought", label: t("asst.thought") },
-        ),
-      ),
-    ),
-  );
-}
 
 export const yapayzekaTab: Tab = {
   id: "yapayzeka",
   title: () => t("ai.title"),
   subtitle: () => t("ai.subtitle"),
   icon: "assistant",
-  render,
-  onShow: () => {
-    void loadChatgpt();
-    void loadMind();
+  instead: {
+    "mind-key": "mind-change", "mind-change": "mind-others", "mind-others": "mind",
+    "mind-address": "mind-own", "mind-model": "mind", mindThought: "mind", "gpt-usage": "mind-chatgpt",
   },
+  render: () => h("div", { class: "tab-body" }, h("section", { class: "card mind-card" }, h("h2", { class: "card-title sr-only", text: t("asst.mind") }), ...mindRows())),
+  onShow: showMind,
+  onHide: leaveMind,
+  onAway: () => (restMind(), false),
 };

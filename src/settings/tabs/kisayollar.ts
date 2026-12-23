@@ -4,6 +4,7 @@
 import type { HotkeyStatus } from "../../core/bridge";
 import type { Hotkeys } from "../../core/settings-model";
 import { getPlatform, type Platform } from "../../i18n/core";
+import { canTalk } from "../../talk/live-line";
 import { h } from "../../ui/dom";
 import { api } from "../api";
 import { t, type MsgKey } from "../i18n";
@@ -12,7 +13,7 @@ import { rerender, rerenderSoon, type Tab } from "../nav";
 import { onSaveState, onSaved, same, settings, update } from "../store";
 import { button, card, fold, kbd } from "../ui";
 
-const HOTKEYS: (keyof Hotkeys)[] = ["toggle", "assistant", "look", "deny", "allow", "stop", "dnd", "mascot", "listen"];
+const HOTKEYS: (keyof Hotkeys)[] = ["toggle", "assistant", "look", "talk", "deny", "allow", "stop", "dnd", "mascot", "listen"];
 
 // ── Hotkey status after saves ─────────────────────────────────────────────────
 
@@ -339,7 +340,7 @@ function hotkeyControl(action: keyof Hotkeys): HTMLElement {
 }
 
 function hotkeysCard(): HTMLElement {
-  const rows = HOTKEYS.map((action) =>
+  const rows = HOTKEYS.filter((action) => action !== "talk" || canTalk()).map((action) =>
     h("div", { class: "hk-row" }, h("div", { class: "row-text" }, h("div", { class: "row-label", text: hotkeyLabel(action) })), hotkeyControl(action)));
   // On Wayland no program hears keys pressed in another's window: the desktop has to pass them on.
   const desc = getPlatform() === "linux" ? t("hk.wayland") : null;
