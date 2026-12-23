@@ -7,9 +7,11 @@
 // ones it was installed with (System.Speech); a language without a voice is left
 // out, and said so. Other sentences come along that are no command.
 
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { availableParallelism } from "node:os";
 import { join, resolve } from "node:path";
+import { promisify } from "node:util";
 
 const dir = resolve(process.argv[2] ?? "clips");
 mkdirSync(dir, { recursive: true });
@@ -31,6 +33,8 @@ const OTHER = {
 const LOCALES = { en: "en_US", "pt-BR": "pt_BR", "zh-Hans": "zh_CN", "zh-Hant": "zh_TW" };
 const VOICES = { en: "Samantha" };
 
+const run = promisify(execFile);
+
 /** One speaker for each language that has one: a function that writes a sentence to a file. */
 function speakers() {
   if (process.platform === "darwin") {
@@ -48,15 +52,15 @@ function speakers() {
         if (!voice) return [];
         console.log(`${lang}: ${voice.name}`);
         const say = (text, file) =>
-          execFileSync("say", ["-v", voice.name, "-o", file, "--file-format=WAVE", "--data-format=LEI16@16000", text]);
+          run("say", ["-v", voice.name, "-o", file, "--file-format=WAVE", "--data-format=LEI16@16000", text]);
         return [[lang, say]];
       }),
     );
   }
   if (process.platform === "win32") {
-    const powershell = (script) => execFileSync("powershell", ["-NoProfile", "-Command", script], { encoding: "utf8" });
+    const command = (script) => ["powershell", ["-NoProfile", "-Command", script], { encoding: "utf8" }];
     const start = "Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer;";
-    const voices = powershell(`${start} $s.GetInstalledVoices() | % { $_.VoiceInfo.Culture.Name + '|' + $_.VoiceInfo.Name }`)
+    const voices = execFileSync(...command(`${start} $s.GetInstalledVoices() | % { $_.VoiceInfo.Culture.Name + '|' + $_.VoiceInfo.Name }`))
       .split(/\r?\n/)
       .filter(Boolean)
       .map((line) => line.split("|"));
@@ -67,11 +71,11 @@ function speakers() {
         if (!voice) return [];
         console.log(`${lang}: ${voice[1]}`);
         const say = (text, file) =>
-          powershell(
+          run(...command(
             `${start} $s.SelectVoice(${quoted(voice[1])});` +
               " $f = New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo(16000, [System.Speech.AudioFormat.AudioBitsPerSample]::Sixteen, [System.Speech.AudioFormat.AudioChannel]::Mono);" +
               ` $s.SetOutputToWaveFile(${quoted(file)}, $f); $s.Speak(${quoted(text)}); $s.Dispose()`,
-          );
+          ));
         return [[lang, say]];
       }),
     );
@@ -80,6 +84,7 @@ function speakers() {
 }
 
 const clips = [];
+const work = [];
 const all = speakers();
 console.log(`no voice for: ${Object.keys(phrases).filter((lang) => !all[lang]).join(", ") || "none"}`);
 for (const [lang, say] of Object.entries(all)) {
@@ -89,9 +94,14 @@ for (const [lang, say] of Object.entries(all)) {
   ];
   said.forEach(([text, command], i) => {
     const file = join(dir, `${lang}-${i}.wav`);
-    say(text, file);
+    work.push(() => say(text, file));
     clips.push([file, lang, command]);
   });
 }
+// A voice takes a few seconds to clear its throat: as many at once as there are cores.
+const speak = async () => {
+  while (work.length) await work.shift()();
+};
+await Promise.all(Array.from({ length: availableParallelism() }, speak));
 writeFileSync(join(dir, "clips.json"), JSON.stringify(clips));
 console.log(`${clips.length} clips`);
