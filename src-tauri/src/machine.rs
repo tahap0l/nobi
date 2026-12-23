@@ -219,8 +219,8 @@ struct Watch {
 }
 
 impl Watch {
-    /// `quiet`: nothing is news now. It is once that is over, if it is still so.
-    fn look(&mut self, battery: Option<Battery>, works: bool, disk: Option<u64>, quiet: bool) -> Low {
+    /// `quiet` is asked only when there is something to say. That is news once it is over, if it is still so.
+    fn look(&mut self, battery: Option<Battery>, works: bool, disk: Option<u64>, quiet: impl FnOnce() -> bool) -> Low {
         let level = battery.filter(|battery| !battery.plugged).map(|battery| battery.level);
         self.told_battery &= level.is_some_and(|level| level < BATTERY_FINE);
         self.told_disk &= disk.is_none_or(|free| free < DISK_FINE);
@@ -229,12 +229,16 @@ impl Watch {
             disk: disk.filter(|free| *free < DISK_LOW),
             news: None,
         };
-        let is_news = |short: bool, told: bool| short && !told && !quiet;
         // One thing at a time: the battery can't wait.
-        if is_news(low.battery.is_some(), self.told_battery) {
-            (self.told_battery, low.news) = (true, Some("battery"));
-        } else if is_news(low.disk.is_some(), self.told_disk) {
-            (self.told_disk, low.news) = (true, Some("disk"));
+        let (told, news) = if low.battery.is_some() && !self.told_battery {
+            (&mut self.told_battery, "battery")
+        } else if low.disk.is_some() && !self.told_disk {
+            (&mut self.told_disk, "disk")
+        } else {
+            return low;
+        };
+        if !quiet() {
+            (*told, low.news) = (true, Some(news));
         }
         low
     }
@@ -262,7 +266,7 @@ pub fn spawn(app: AppHandle) {
             // Not while Nobi starts, when everything else does.
             std::thread::sleep(EVERY);
             let disk = here::home_disk().map(|disk| disk.free);
-            let quiet = crate::quiet::reason(&crate::current(&app)).is_some();
+            let quiet = || crate::quiet::reason(&crate::current(&app)).is_some();
             let low = watch.look(here::battery(), crate::awake::somebody_works(), disk, quiet);
             let noted = disk.is_some_and(|free| note(&mut kept, today(), free));
             if noted || kept.told_disk != watch.told_disk {
@@ -319,7 +323,7 @@ mod tests {
     #[test]
     fn each_is_said_once_until_it_was_better_in_between() {
         let mut watch = Watch::default();
-        let look = |watch: &mut Watch, battery, works, disk| watch.look(battery, works, disk, false);
+        let look = |watch: &mut Watch, battery, works, disk| watch.look(battery, works, disk, || false);
         let on = |level: u8| Some(Battery { level, plugged: false, minutes: None });
         let cable = Some(Battery { level: 9, plugged: true, minutes: None });
         let plenty = Some(90 * GB);
@@ -344,8 +348,11 @@ mod tests {
         assert_eq!(look(&mut watch, on(9), true, Some(GB)).news, None);
         // In a call, a film or a quiet hour it waits, and is news after that if it is still so.
         let mut watch = Watch::default();
-        assert_eq!(watch.look(on(9), true, plenty, true), Low { battery: Some(9), disk: None, news: None });
-        assert_eq!(watch.look(on(8), true, plenty, false).news, Some("battery"));
+        assert_eq!(watch.look(on(9), true, plenty, || true), Low { battery: Some(9), disk: None, news: None });
+        assert_eq!(watch.look(on(8), true, plenty, || false).news, Some("battery"));
+        let asked = || panic!("nobody is asked whether it is quiet with nothing to say");
+        assert_eq!(watch.look(on(8), true, plenty, asked).news, None, "it has been said");
+        assert_eq!(watch.look(cable, true, plenty, asked), Low::default());
     }
 
     #[test]
