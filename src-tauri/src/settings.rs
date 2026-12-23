@@ -275,6 +275,9 @@ pub struct Settings {
     pub focus_minutes: u32,
     /// While it runs, only what needs the user is told: no word of what is finished.
     pub focus_hush: bool,
+    /// The computer stays awake while an agent works (`awake`). Kept as it is pressed, on the
+    /// system card or in the mascot's bubble.
+    pub awake_agents: bool,
     /// Size of the mascot inside the island, in percent.
     pub island_mascot_size: u32,
 
@@ -428,6 +431,7 @@ impl Default for Settings {
             assistant_use_apps: true,
             focus_minutes: 25,
             focus_hush: true,
+            awake_agents: false,
             island_mascot_size: 100,
 
             mind: "auto".into(),

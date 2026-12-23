@@ -12,12 +12,14 @@ mod agent_hooks;
 mod agents;
 mod assistant;
 mod audit;
+mod awake;
 mod brake;
 mod buddy;
 mod busy;
 mod codex;
 #[cfg(test)]
 mod contract;
+mod controls;
 mod focus;
 mod found;
 mod hooks;
@@ -379,6 +381,9 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
     if prev.undo_days != next.undo_days {
         let days = next.undo_days;
         std::thread::spawn(move || undo::tidy(days));
+    }
+    if prev.awake_agents != next.awake_agents {
+        awake::look_again();
     }
     tell_settings(app);
     // After the page has heard: it comes in the look and the voice just chosen.
@@ -2181,6 +2186,9 @@ pub fn run() {
             open::open_app,
             open::open_site,
             open::open_search,
+            controls::controls,
+            controls::control,
+            awake::awake,
         ]))
         .setup(move |app| {
             // macOS: a menu-bar app — no Dock icon, not in Cmd-Tab.
@@ -2251,6 +2259,7 @@ pub fn run() {
             pipe::start(handle.clone());
             agenda::spawn_reminders(handle.clone());
             timers::spawn(handle.clone());
+            awake::spawn(handle.clone());
             update::start(&handle);
             undo::start(&handle);
             let reconcile = handle.clone();
@@ -2464,6 +2473,7 @@ mod tests {
             | "agenda_delete"
             | "agenda_notice"
             | "agenda_notice_dismiss" => ISLAND_AND_TALK,
+            "controls" | "control" | "awake" => ISLAND,
             "talk_close" => &["buddy", "talk"],
             "talk_ready" | "talk_fit" | "talk_type" | "mind_who" | "mind_ask" | "mind_stop" | "open_app"
             | "open_site" | "open_search" | "timers" | "timer_set" | "timer_stop" => TALK,

@@ -16,7 +16,7 @@
 
 [[permission]]
 identifier = "island-commands"
-description = "The island: requests and their answers, the dashboard, its widgets, the assistant and new sessions. It changes only its own small preferences (do not disturb, the focus length, its cards, the assistant's target), never the safety settings, its word to the mascot goes through buddy_tell, and it opens the microphone only for a voice command."
+description = "The island: requests and their answers, the dashboard, its widgets, the computer's own controls, the assistant and new sessions. It changes only its own small preferences (do not disturb, the focus length, its cards, the assistant's target, staying awake for agents), never the safety settings, its word to the mascot goes through buddy_tell, and it opens the microphone only for a voice command."
 commands.allow = [
   "boot",
   "set_dnd",
@@ -83,6 +83,10 @@ commands.allow = [
   "update_put_away",
   "update_state",
   "undo_restore",
+  # The computer's own controls, and staying awake.
+  "controls",
+  "control",
+  "awake",
 ]
 
 [[permission]]

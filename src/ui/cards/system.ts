@@ -1,12 +1,14 @@
 // The system card: how hard the computer works, and which agent it is that has it
-// work. Read only while the card is open.
+// work; under that the computer's own controls. Read only while the card is open.
 
 import { Bridge, type IslandStats } from "../../core/bridge";
+import { Computer } from "../../core/controls";
 import { State } from "../../core/state";
 import { fmtNum, fmtPercent } from "../../i18n/core";
 import { t } from "../../i18n/island";
 import { h } from "../dom";
 import { mini } from "../minis";
+import { buildControls } from "./controls";
 import { put, type Card } from "./shared";
 
 /** Readings further apart than this have a gap between them (they come every 2 s). */
@@ -37,7 +39,9 @@ export function buildSystem(show: (sessionId: string) => void): Card {
   const ram = meter("RAM", "sys-ram");
   const gpu = meter("GPU", "sys-gpu");
   const list = h("div", { class: "sys-agents" });
-  const el = h("div", { class: "island-system" }, h("div", { class: "sys-meters" }, cpu.el, ram.el, gpu.el), list);
+  const readings = h("div", { class: "sys-top" }, h("div", { class: "sys-meters" }, cpu.el, ram.el, gpu.el), list);
+  const controls = buildControls(() => State.notify());
+  const el = h("div", { class: "island-system" }, readings, controls.choice, controls.el);
   let stats: IslandStats | null = null;
   let lastAt = 0;
   let due = 0;
@@ -88,8 +92,12 @@ export function buildSystem(show: (sessionId: string) => void): Card {
   drawAgents();
   return {
     el,
-    draw: (now) => { if (now) drawAgents(); },
+    draw(now) {
+      if (now) drawAgents();
+      readings.hidden = controls.draw(now);
+    },
     want() {
+      Computer.want();
       if (open || performance.now() < due) return;
       open = true;
       const agents = State.sessions.flatMap((s) => (s.agentPid ? [{ id: s.id, pid: s.agentPid }] : []));

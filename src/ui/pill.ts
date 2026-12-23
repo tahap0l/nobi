@@ -5,11 +5,13 @@
 // short, because it stands where other programs have their tabs and titles.
 
 import { askingElsewhere, byNeed } from "../core/attention";
+import { Computer } from "../core/controls";
 import { tickLine } from "../core/edit-ticker";
 import { queueSummary } from "../core/queue-summary";
 import { State, handBackTo, type FlashTone, type Session } from "../core/state";
 import { placed, t } from "../i18n/island";
 import { PILL_MAX, PILL_MIN } from "../island/layout";
+import { awakeSays, CONTROL_ICONS } from "./cards/controls";
 import { calmLine } from "./dock";
 import { h, icon } from "./dom";
 import { limitChip } from "./limit-text";
@@ -99,6 +101,8 @@ export function buildPill(open: () => void, refit: () => void): Pill {
   // A HIGH or CRITICAL request waits: a sign next to the words, not colour alone.
   const risk = h("span", { class: "compact-risk", "aria-hidden": "true", hidden: true }, icon(ALERT, 12));
   const quiet = h("span", { class: "compact-quiet", title: t("cp.quiet") }, icon(MOON, 12));
+  // The computer is kept awake: somebody may have forgotten.
+  const cup = h("span", { class: "compact-awake", hidden: true }, icon(CONTROL_ICONS.cup, 12));
   const row = h("span", { class: "compact-minis" });
   const more = h("span", { class: "compact-more", hidden: true });
   // A plan window close to its cap (limits.ts PILL_FROM): seen without opening.
@@ -107,7 +111,7 @@ export function buildPill(open: () => void, refit: () => void): Pill {
   const added = h("span", { class: "compact-added" });
   const removed = h("span", { class: "compact-removed" });
   const delta = h("span", { class: "compact-delta", hidden: true }, added, removed);
-  const el = h("div", { id: "compact", role: "button", tabindex: "-1", "aria-expanded": "false" }, risk, box, delta, limit, quiet, row, more);
+  const el = h("div", { id: "compact", role: "button", tabindex: "-1", "aria-expanded": "false" }, risk, box, delta, limit, quiet, cup, row, more);
   // The mouse opens it on the press (island.ts); whatever comes without one, a screen reader's say, comes here.
   el.addEventListener("click", (e) => {
     if ((e as MouseEvent).detail === 0) open();
@@ -141,6 +145,9 @@ export function buildPill(open: () => void, refit: () => void): Pill {
       if (el.getAttribute("aria-label") !== whole) el.setAttribute("aria-label", whole);
       risk.hidden = !(State.approvals.length && said.tone === "error");
       quiet.style.display = State.isQuiet ? "" : "none";
+      const awake = Computer.awake(now);
+      cup.hidden = !awake;
+      if (awake) cup.title = awakeSays(awake);
       const chip = limitChip(State.plans, now);
       limit.hidden = !chip;
       if (chip) {

@@ -435,6 +435,46 @@ export interface IslandStats {
   agents?: { id: string; cpu: number; memory: number; busiest: string }[];
 }
 
+/** How loud the loudspeakers are, in percent, and whether they are silent all the same. */
+export interface Sound {
+  level: number;
+  silent: boolean;
+}
+
+/** What keeps the computer awake (awake.rs): until then (ms), or without such an end; `agents`: for as long as one works. */
+export interface Awake {
+  until: number | null;
+  agents: boolean;
+}
+
+/** The computer's own controls (controls.rs): what it hasn't got is null, false or empty, and has no button. */
+export interface Controls {
+  sound: Sound | null;
+  /** Where the sound can come out. */
+  outputs: { id: string; name: string; chosen: boolean }[];
+  /** Every microphone is off. */
+  micOff: boolean | null;
+  /** The built-in screen's, in percent. */
+  brightness: number | null;
+  dark: boolean | null;
+  lock: boolean;
+  shot: boolean;
+  awake: Awake | null;
+}
+
+/** What can be done about them (controls.rs `Deed`). */
+export type ControlDeed =
+  | { do: "sound"; to: number }
+  | { do: "silent"; on: boolean }
+  | { do: "output"; id: string }
+  | { do: "mic"; off: boolean }
+  | { do: "brightness"; to: number }
+  | { do: "dark"; on: boolean }
+  | { do: "lock" }
+  | { do: "shot" }
+  /** `for`: so many minutes; `agents`: while one works, now and from now on; `off`: none of it. */
+  | { do: "awake"; wish: "off" | "agents" | "always" | { for: number } };
+
 /**
  * agenda.json was read but not whole (agenda.rs `Notice`): how many entries
  * were left out (null: the whole file) and where the file as it was is kept
@@ -599,6 +639,12 @@ export const Bridge = {
   timers: () => call<Timer[]>("timers"),
   timerSet: (text: string, ms: number) => callOrThrow<Timer[]>("timer_set", { text, ms }),
   timerStop: (id: string) => call<Timer[]>("timer_stop", { id }),
+  // ── The computer's own controls (src-tauri/src/controls.rs, awake.rs) ─────
+  controls: () => call<Controls>("controls"),
+  /** Does one thing; false when this computer didn't. */
+  control: (deed: ControlDeed) => call<boolean>("control", { deed }),
+  /** What keeps the computer awake now; `awake-changed` brings it again. */
+  awake: () => call<Awake | null>("awake"),
   // ── Assistant ─────────────────────────────────────────────────────────────
   /**
    * Opens an AI app with the prompt; `prefilled` says it went in the address,
