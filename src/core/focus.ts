@@ -5,6 +5,7 @@
 import type { OwlEmote } from "../baykus/owl";
 import { t } from "../i18n/island";
 import { Bridge } from "./bridge";
+import { Murmur } from "./murmur";
 import { nextYarn, type Piece } from "./pastime";
 import { Sound } from "./sound";
 import { State } from "./state";
@@ -73,6 +74,7 @@ interface FocusTimer {
 /** Wakes up when a run is due to end, whatever the island is doing: folded and asleep it draws nothing. */
 function arm() {
   clearTimeout(timer);
+  Murmur.follow(!!run?.until && run.kind === "focus");
   timer = run?.until ? setTimeout(check, Math.max(0, run.until - Date.now()) + 30) : undefined;
 }
 
