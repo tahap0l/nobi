@@ -120,14 +120,21 @@ fn current(app: &AppHandle) -> Settings {
 
 fn apply_geometry(app: &AppHandle, s: &Settings, collapsed: bool) {
     island::apply_geometry(app, s, collapsed);
+    // GTK is for the main thread alone, and settings are saved on another.
     #[cfg(target_os = "linux")]
-    fit_to_island(app, &app.state::<Shared>().gate);
+    {
+        let handle = app.clone();
+        let _ = app.run_on_main_thread(move || {
+            fit_to_island(&handle, &handle.state::<Shared>().gate);
+        });
+    }
 }
 
-/// Linux: which part of the island's window is drawn, and which takes the mouse.
+/// Linux: which part of the island's window is drawn, and which takes the mouse. On the main thread.
 /// Whether the window is cut to the island, and has to hear of every step it makes.
 #[cfg(target_os = "linux")]
 pub(crate) fn fit_to_island(app: &AppHandle, gate: &island::PollGate) -> bool {
+    debug_assert!(gtk::is_initialized_main_thread());
     let cut = island::fit_shape(app, gate);
     island::fit_input(app, gate);
     cut

@@ -265,6 +265,13 @@ fn read(file: &Path, pid: u32, session: &str) -> Option<Says> {
 /// Whether there is a process with that number. When in doubt there is.
 #[cfg(unix)]
 pub(crate) fn alive(pid: u32) -> bool {
+    // One that has ended keeps its number until whoever started it has asked how.
+    #[cfg(target_os = "linux")]
+    if std::fs::read_to_string(format!("/proc/{pid}/stat"))
+        .is_ok_and(|stat| stat.rsplit_once(')').is_some_and(|(_, state)| state.trim_start().starts_with('Z')))
+    {
+        return false;
+    }
     let Ok(pid) = libc::pid_t::try_from(pid) else { return true };
     // SAFETY: signal 0 only asks.
     unsafe { libc::kill(pid, 0) == 0 || std::io::Error::last_os_error().raw_os_error() != Some(libc::ESRCH) }
@@ -394,7 +401,12 @@ mod tests {
             .spawn()
             .unwrap();
         let pid = child.id();
-        assert!(alive(pid));
+        assert!(alive(std::process::id()));
+        // Ended, and nobody has asked how yet.
+        #[cfg(target_os = "linux")]
+        while alive(pid) {
+            std::thread::sleep(Duration::from_millis(5));
+        }
         child.wait().unwrap();
         assert_eq!(read(&file, pid, "s"), Some(Says::Gone));
     }
