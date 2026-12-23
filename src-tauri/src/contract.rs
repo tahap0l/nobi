@@ -222,6 +222,7 @@ const ON_THE_MAIN_THREAD: &[&str] = &[
     "update_state",
     "watch_pause",
     "watch_paused",
+    "weather_keep",
     // The windows, and the mascot's.
     "buddy_away",
     "buddy_cursor",
@@ -816,8 +817,14 @@ fn the_lists_both_sides_keep_are_the_same() {
     assert_eq!(strings(&reasons["en"]), settings::default_deny_reasons("en"), "DEFAULT_DENY_REASONS.en");
     // The weather card's cities: Rust has where they are, the page their names.
     let cities = object_keys(&ts_value(&read("src/core/island-widgets.ts"), "WEATHER_CITIES", &none));
-    let rust_cities: BTreeSet<String> = crate::widgets::CITIES.iter().map(|(id, ..)| id.to_string()).collect();
+    let rust_cities: BTreeSet<String> = crate::widgets::weather::CITIES.iter().map(|(id, ..)| id.to_string()).collect();
     assert_eq!(cities, rust_cities, "island-widgets.ts WEATHER_CITIES");
+    // What one goes out for, whose pollen is counted, and how many places and times the card takes.
+    use crate::widgets::weather;
+    let outside = read("src/core/outside.ts");
+    assert_eq!(strings(&ts_value(&outside, "OUTINGS", &none)), weather::OUTINGS, "outside.ts OUTINGS");
+    assert_eq!(number(&ts_value(&outside, "MOST", &none)), weather::MOST as f64, "outside.ts MOST");
+    assert_eq!(strings(&ts_value(&read("src/core/air.ts"), "PLANTS", &none)), weather::PLANTS, "air.ts PLANTS");
     // The sound cues a file of the user's may replace.
     let sound = read("src/core/sound.ts");
     let union = Regex::new(r"(?s)export type SoundName =(.*?);").unwrap().captures(&sound).expect("SoundName is there");
@@ -923,6 +930,8 @@ fn settings_and_the_boot_info_have_the_same_fields_and_defaults_on_both_sides() 
     ] {
         assert_eq!(rust, ts_fields(&model, ts), "settings-model.ts `{ts}`");
     }
+    let knitted = ts_fields(&read("src/core/pastime.ts"), "export interface Knitted");
+    assert_eq!(rust_fields(&crate::knitted::Knitted::default()), knitted, "pastime.ts `Knitted`");
 
     // A fresh install's settings, as the browser preview shows them.
     let reasons = ts_value(&model, "DEFAULT_DENY_REASONS", &none);
@@ -954,6 +963,7 @@ fn settings_and_the_boot_info_have_the_same_fields_and_defaults_on_both_sides() 
         hook_path: String::new(),
         platform: crate::sys::PLATFORM,
         fullscreen_supported: false,
+        call_supported: false,
         settings_load_error: Some(String::new()),
         hold_approvals: false,
         accident: None,

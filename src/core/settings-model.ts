@@ -54,8 +54,8 @@ export type Brake = (typeof BRAKE)[number];
 
 /** How far the desktop mascot may go on its own (stroll.rs ROAM). */
 export const BUDDY_ROAM = ["still", "near", "far"] as const;
-/** Who may answer what the mascot can't tell by itself: whoever is there, one of them, or nobody (mind.rs). */
-export const MINDS = ["auto", "chatgpt", "claude", "codex", "ollama", "openai", "off"] as const;
+/** Who answers when an AI is asked: whoever is there, one of them, or nobody (mind.rs). */
+export const MINDS = ["auto", "chatgpt", "claude", "codex", "openai", "anthropic", "gemini", "openrouter", "own", "ollama", "off"] as const;
 export const MIND_THOUGHTS = ["quick", "balanced", "thorough"] as const;
 export const SEARCHES = ["google", "duckduckgo", "bing", "yandex", "ecosia", "startpage"] as const;
 
@@ -75,6 +75,8 @@ export interface Settings {
   mascotTheme: import("./mascot-theme").MascotTheme;
   /** What it wears: nothing, what the season asks for, or one piece (settings.rs OUTFITS). */
   mascotOutfit: import("./outfit").OutfitPref;
+  /** What it knitted while the user focused, which it wears for the day (knitted.rs). */
+  knitted: import("./pastime").Knitted;
   /** Light by day and dark by night: as the system says, by the clock, or always one of them (ui/tone.ts). */
   tone: "system" | "clock" | "day" | "night";
   /** With nothing going on, the folded island steps back into the screen's edge, or shows this. */
@@ -89,6 +91,8 @@ export interface Settings {
   islandWeatherPlace: import("./island-widgets").WeatherPlace | null;
   /** The first-run welcome has been completed or skipped. */
   onboarded: boolean;
+  /** Reminders stay until they are answered; false only until Rust has caught up on an older agenda. */
+  agendaStays: boolean;
   autostart: boolean;
   screen: "primary" | "cursor";
   position: "center" | "left" | "right";
@@ -96,6 +100,8 @@ export interface Settings {
   edge: "top" | "bottom";
   autoCloseInterval: number;
   staleMinutes: number;
+  /** The island, the mascot and its bubble are left out of a shared screen, and of pictures of it. Windows and macOS. */
+  notShared: boolean;
   /** A turn that ended in the window in front makes no sound and sends no notification. */
   quietWhenSeen: boolean;
   expandOnFinish: boolean;
@@ -123,6 +129,11 @@ export interface Settings {
   islandPage: string;
   /** What the weather is told in: "auto" (the region's), "metric" or "imperial". */
   weatherUnits: "auto" | "metric" | "imperial";
+  /** When the user is outside, up to four times, and other places than the city: both kept by the weather card. */
+  weatherTimes: import("./outside").Outing[];
+  weatherPlaces: import("./island-widgets").WeatherPlace[];
+  /** The air and its pollen as well, on the large weather card. Kept by the card. */
+  weatherAir: boolean;
   /** Where the assistant sends a prompt: "here" or an AI app. */
   assistantTarget: string;
   /** Open an AI app installed on this computer instead of its website. */
@@ -136,20 +147,18 @@ export interface Settings {
   /** Size of the mascot inside the island, in percent (80–130). */
   islandMascotSize: number;
   // The mascot as an assistant
-  /** Who answers what the mascot can't tell by itself (mind.rs MINDS). */
+  /** Who answers when an AI is asked, whoever asks (mind.rs MINDS). */
   mind: (typeof MINDS)[number];
-  /** Those the user has agreed to have asked, after reading where a question goes. Kept by Rust. */
+  /** Those the user has said yes to. Kept by Rust. */
   mindTold: string[];
-  /** Which of ChatGPT's models answers; "": the one it lists first. */
-  chatgptModel: string;
+  /** The model that answers, by who has it; the first that suits where none stands. */
+  mindModels: Partial<Record<(typeof MINDS)[number], string>>;
+  /** Where the user's own server is. Kept by Rust with the key that goes there. */
+  mindAddress: string;
   /** How much thought goes into it. */
   mindThought: (typeof MIND_THOUGHTS)[number];
   /** Where the web is searched (open.rs SEARCHES). */
   search: (typeof SEARCHES)[number];
-  // Prompt review
-  promptProvider: "ollama" | "openai";
-  ollamaModel: string;
-  openaiModel: string;
   // Claude Code
   hooksInstalled: boolean;
   hookEvents: string[];
@@ -210,6 +219,8 @@ export interface Settings {
   quietFrom: string;
   quietTo: string;
   quietFullscreen: boolean;
+  /** Quiet while a program listens to the microphone. */
+  quietCall: boolean;
   hotkeys: Hotkeys;
   // History
   auditEnabled: boolean;
@@ -272,6 +283,7 @@ export const DEFAULT_SETTINGS: Settings = {
   language: "auto",
   mascotTheme: "owl",
   mascotOutfit: "season",
+  knitted: { hats: 0, month: 0, yarn: 0, day: 0 },
   tone: "system",
   islandIdle: "edge",
   islandHover: false,
@@ -280,6 +292,7 @@ export const DEFAULT_SETTINGS: Settings = {
   islandWeatherCity: "",
   islandWeatherPlace: null,
   onboarded: false,
+  agendaStays: true,
   autostart: false,
   screen: "primary",
   position: "center",
@@ -287,6 +300,7 @@ export const DEFAULT_SETTINGS: Settings = {
   quietWhenSeen: true,
   autoCloseInterval: 15,
   staleMinutes: 45,
+  notShared: false,
   expandOnFinish: false,
   editTicker: true,
   buddy: true,
@@ -300,6 +314,9 @@ export const DEFAULT_SETTINGS: Settings = {
   islandHidden: [],
   islandPage: "",
   weatherUnits: "auto",
+  weatherTimes: [],
+  weatherPlaces: [],
+  weatherAir: false,
   assistantTarget: "chatgpt",
   assistantUseApps: true,
   focusMinutes: 25,
@@ -308,12 +325,10 @@ export const DEFAULT_SETTINGS: Settings = {
   islandMascotSize: 100,
   mind: "auto",
   mindTold: [],
-  chatgptModel: "",
+  mindModels: {},
+  mindAddress: "",
   mindThought: "balanced",
   search: "google",
-  promptProvider: "ollama",
-  ollamaModel: "gemma4",
-  openaiModel: "gpt-6-luna",
   hooksInstalled: false,
   hookEvents: [...DEFAULT_EVENTS],
   islandQuestions: true,
@@ -349,6 +364,7 @@ export const DEFAULT_SETTINGS: Settings = {
   quietFrom: "23:00",
   quietTo: "08:00",
   quietFullscreen: true,
+  quietCall: true,
   hotkeys: { toggle: "Ctrl+Alt+N", deny: "Ctrl+Alt+D", allow: "", dnd: "", assistant: "Ctrl+Alt+Space", look: "", stop: "", mascot: "", listen: "Ctrl+Alt+V" },
   auditEnabled: true,
   auditMaxMb: 10,

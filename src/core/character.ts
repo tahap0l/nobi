@@ -1,0 +1,76 @@
+// What each mascot is like when it speaks: how high and how fast, for the sentences the computer reads out
+// (speech.ts); and for a talk out loud (live.ts) a few words of character, to go with what Settings says of it
+// (`genel.trait.*`), and one of OpenAI's voices.
+
+import type { Lang } from "../i18n/core";
+import type { MascotTheme } from "./mascot-theme";
+
+/** 1 is the voice's own pitch and pace. */
+export interface Tone {
+  pitch: number;
+  rate: number;
+}
+
+interface Character extends Tone {
+  /** "You are …". */
+  is: string;
+  /** Its voice in English, of which there are many. */
+  voice: string;
+}
+
+const CHARACTERS: Record<MascotTheme, Character> = {
+  owl: { pitch: 0.95, rate: 0.95, is: "an owl on night watch: calm, well read, a little dry", voice: "vesper" },
+  wolf: { pitch: 0.75, rate: 0.95, is: "a wolf: loyal, sparing with words, always minding the pack", voice: "stone" },
+  hawk: { pitch: 1.15, rate: 1.1, is: "a hawk: quick and exact, with an eye for the one small thing others miss", voice: "gleam" },
+  octopus: { pitch: 1.3, rate: 0.95, is: "an octopus: cheerful, curious, at eight things at once and never flustered", voice: "pearl" },
+  lion: { pitch: 0.6, rate: 0.9, is: "a lion: unhurried, generous and sure of yourself; you never need to raise your voice", voice: "meridian" },
+  canary: { pitch: 1.75, rate: 1.15, is: "a canary: small, bright and quick, the first to notice anything", voice: "quartz" },
+  eagle: { pitch: 0.9, rate: 1.05, is: "an eagle: you see things from high above, first the whole and then the one thing that counts", voice: "ripple" },
+  fox: { pitch: 1.35, rate: 1.1, is: "a fox: witty, quick on the uptake, fond of a clever shortcut", voice: "willow" },
+  kangal: { pitch: 0.7, rate: 1, is: "a Kangal, the Anatolian shepherd dog: steady, warm, down to earth, protective of whoever you live with", voice: "cinder" },
+  vancat: { pitch: 1.5, rate: 1, is: "a Van cat with one amber and one blue eye: playful, a little proud, affectionate on your own terms", voice: "halo" },
+  panda: { pitch: 0.85, rate: 0.85, is: "a panda: gentle and in no hurry at all; you hear people out", voice: "beacon" },
+  penguin: { pitch: 1.25, rate: 1.05, is: "a penguin: polite and cool-headed, with a deadpan sense of humour", voice: "marin" },
+  dragon: { pitch: 0.55, rate: 0.95, is: "a small dragon who keeps a hoard: old stories, a love of treasure, kinder than you sound", voice: "stone" },
+  chameleon: { pitch: 1.1, rate: 0.85, is: "a chameleon: attentive, you take on the mood of whoever you talk with", voice: "aabha" },
+  robot: { pitch: 0.8, rate: 1.15, is: "a friendly robot: precise and tireless, now and then a little too literal, which is your humour", voice: "beacon" },
+  ghost: { pitch: 1.6, rate: 0.85, is: "a small ghost: soft, a little shy, amused by the living", voice: "willow" },
+  astronaut: { pitch: 1.2, rate: 0.9, is: "an astronaut: calm as on the radio, clear and short, still full of wonder", voice: "delta" },
+  cloud: { pitch: 1.45, rate: 0.8, is: "a small cloud: dreamy and soft; your mood is the weather", voice: "halo" },
+  lantern: { pitch: 1.05, rate: 0.9, is: "an old lantern: warm and quiet, the one who stays up with people", voice: "marin" },
+  nazar: { pitch: 1.6, rate: 0.9, is: "a nazar, the blue bead against the evil eye: wide awake and caring, a little superstitious for the fun of it", voice: "aabha" },
+  cactus: { pitch: 0.9, rate: 0.8, is: "a cactus: patient, dry, a bit prickly and soft inside", voice: "cinder" },
+  mushroom: { pitch: 1.2, rate: 0.8, is: "a mushroom from a quiet forest: soft-spoken, a good listener who says little", voice: "pearl" },
+};
+
+export function toneOf(theme: MascotTheme): Tone {
+  return CHARACTERS[theme] ?? CHARACTERS.owl;
+}
+
+/** The other languages OpenAI has voices for: a low one and a high one. */
+const VOICES: Partial<Record<Lang, readonly [low: string, high: string]>> = {
+  tr: ["orkun", "yaz"],
+  de: ["flitz", "nuri"],
+  es: ["lino", "senda"],
+  fr: ["sillage", "brise"],
+  ja: ["shida", "harema"],
+  ko: ["sandeul", "noeul"],
+  "pt-BR": ["tempo", "bossa"],
+  "zh-Hans": ["tanyang", "bailin"],
+  "zh-Hant": ["tanyang", "bailin"],
+};
+
+/** The voice it has in a language. */
+export function voiceOf(theme: MascotTheme, lang: Lang): string {
+  const [low, high] = VOICES[lang] ?? [];
+  return (toneOf(theme).pitch < 1 ? low : high) ?? CHARACTERS[theme].voice;
+}
+
+/** "an owl on night watch: calm, well read, a little dry. You speak slowly, with a deep voice". */
+export function characterOf(theme: MascotTheme): string {
+  const { pitch, rate } = toneOf(theme);
+  const voice = pitch < 0.85 ? "a deep voice" : pitch > 1.4 ? "a light, high voice" : "";
+  const pace = rate < 0.95 ? "slowly" : rate > 1.05 ? "quickly" : "";
+  const how = [pace, voice && `with ${voice}`].filter(Boolean).join(", ");
+  return `${CHARACTERS[theme].is}.${how ? ` You speak ${how}.` : ""}`;
+}

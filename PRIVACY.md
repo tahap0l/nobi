@@ -2,17 +2,18 @@
 
 **English** · [Türkçe](#nobi-gizlilik-politikası)
 
-**Last updated: December 23, 2026**
+**Last updated: December 24, 2026**
 
-Nobi is a desktop application that helps you review AI coding-agent permission requests and
-prepare messages for AI agents. It runs on your computer and does not require an account.
+Nobi is a desktop application that helps you review AI coding-agent permission requests and prepare messages
+for AI agents, with a mascot that lends a hand with the rest of the day. It runs on your computer and does
+not require an account.
 
 ## Information and local storage
 
-Nobi does not send telemetry, analytics or crash reports, and looks for updates by itself only if you
-switch that on. Prompt drafts and rewritten messages are not saved to history. Before request text is
-written to history or shown in a notification, Nobi masks recognized secrets such as API tokens,
-passwords, and private keys. The approval card shows the request in full so you can review what you are
+Nobi does not send telemetry, analytics or crash reports, and looks for updates by itself only if you switch
+that on. Prompt drafts and rewritten messages are not saved to history. Before request text is written to
+history or shown in a notification, Nobi masks recognized secrets such as API tokens, passwords, private
+keys and bank card numbers. The approval card shows the request in full so you can review what you are
 approving. The weekly recap is counted from that history on your computer, and its image is drawn there and
 saved only where you choose. Sound files you put in Nobi's sounds folder are read from there and sent
 nowhere.
@@ -20,12 +21,11 @@ nowhere.
 What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-things-live)):
 
 - **The request history** (`audit.jsonl`): what was asked, how risky it was, what became of it and when, in
-  which project's folder and by which agent. It stays until you clear it; past the size you set, the oldest
-  part goes.
-- **Your settings** (`settings.json`), among them a town you looked up for the weather, and your
-  **agenda notes** (`agenda.json`); a note you ticked off goes 30 days after its date. Copies made of
-  the settings before an import or a reset, and of an agent's settings before Nobi changes them, stay
-  until you delete them.
+  which project's folder and by which agent. It stays until you clear it; past 10 MB, the oldest part goes.
+- **Your settings** (`settings.json`), among them a town you looked up for the weather, and your **agenda
+  notes** (`agenda.json`); a note you ticked off goes 30 days after its date, a tick of one that comes again
+  after 7. **Timers** (`timers.json`) go when they are over. Copies made of the settings before an import or
+  a reset, and of an agent's settings before Nobi changes them, stay until you delete them.
 - **Files an agent deleted** (`undo`), for the days you choose, as described below.
 - **Fingerprints**, from which nobody can read what they were made of: of the MCP servers your agents
   use, with their command or address, secrets masked, so that Nobi can tell you when one is not the one
@@ -51,6 +51,11 @@ folder's `.git`. Which agents are on this computer Nobi tells by their programs 
 sessions still run, and in which terminal, by the list of running programs. When a turn ends, or
 something fills the screen, it asks the system which window is in front, to stay quiet if it is the
 agent's own; that is never kept.
+
+So that the mascot on your desktop can go when something fills its screen, Nobi asks the system where the
+windows are and which program each belongs to, never for their titles or for what is in them. So that it
+keeps still while you type, it asks how long ago the keyboard or the mouse was last touched, never which
+key, nor in which program. Neither is written down or sent.
 
 About a request Nobi may look at your files too: how many lines a file has that is to be written over,
 whether a `.gitignore` names a folder that is to be deleted, which MCP servers are in the configuration
@@ -85,21 +90,71 @@ there, deletes one of them or all, and switches this off. Uninstalling Nobi leav
 have it delete the application's data; empty it first, or delete it yourself
 ([where it is](docs/install.md#10-where-things-live)).
 
-## Optional AI message review
+## What you ask the mascot
 
-Prompt Studio sends a draft only after you choose a provider and select **Improve message**:
+What you type into the mascot's bubble is read on your computer first: a note, a timer, a sum, the volume, a
+program to open go to nobody. The rest is a question, and it goes to the one you chose to answer. You choose
+by signing in, by saving a key, or by pressing a name, when you first ask or in **Settings → AI**; before that
+nothing is sent. With the question go a few lines that tell the model how to answer, the date, the time and
+your time zone, and what was said before in the same talk. Your notes of the days to come go along only with a
+question about them.
 
-- **Ollama:** The draft is sent to the Ollama service on your computer. If you choose an Ollama
-  model marked as cloud, that provider may forward the draft outside your computer. Nobi sends it
-  to Ollama's address (`127.0.0.1:11434`) without checking which program listens there; on a
-  computer other people also sign in to, start Ollama before you ask (see
-  [SECURITY.md](SECURITY.md)).
-- **OpenAI:** If you select OpenAI and choose **Improve message**, the current draft is sent to the
-  OpenAI API. The optional API key is kept in your operating system's credential store. Nobi does
-  not save the draft to its history or forward the result to an AI agent. OpenAI handles API
-  requests under its own terms and data policies.
+- **ChatGPT:** You sign in at OpenAI, in your browser (auth.openai.com), and allow Nobi to use your plan.
+  Nobi sees neither your password nor your chats. It learns your account's number and your email address,
+  which it shows in Settings, and keeps them in `chatgpt.json` with a made-up number that stands for this
+  computer at OpenAI. What keeps you signed in is in your operating system's credential store. Questions go
+  to OpenAI's API (api.openai.com), and Nobi asks it not to keep them; it also asks there which models your
+  plan allows. **Sign out** deletes the access on your computer and ends it at OpenAI.
+- **Claude Code or Codex on your computer:** The question goes to that program, which sends it to its own
+  maker on the plan you have there.
+- **OpenAI, Anthropic, Google Gemini or OpenRouter, with an API key of your own:** Straight from your computer
+  to the one you chose. Nobi asks OpenAI and Google not to keep question and answer; OpenRouter passes both on
+  to whoever runs the model. With the key Nobi also asks there which models you may use.
+- **A server of your own choosing** that speaks the same way as OpenAI (LM Studio, Groq, Mistral, your
+  company's): To the address you typed, and to no other.
+- **Ollama:** To Ollama on your computer. If you choose a model marked **cloud**, Ollama sends it on. Nobi
+  writes to Ollama's address (`127.0.0.1:11434`) without checking which program listens there; on a computer
+  other people also sign in to, start Ollama before you ask (see [SECURITY.md](SECURITY.md)).
 
-The rewritten message is shown for your review. You decide whether to copy it to another app.
+An API key goes into your operating system's credential store and from there only to the one it belongs to. It
+stands in no file of Nobi's, in no log and in no error message, and no window of Nobi gets it back. **Remove**
+in **Settings → AI** deletes it.
+
+Whoever answers may look something up on the web with a search of its own. Once something of yours went
+along, your notes, a file or a text, nothing is looked up in that talk any more. Each service handles what
+it receives under its own terms. Nobi keeps neither question nor answer: they are forgotten once the bubble
+has been closed for five minutes, and the log says at most why there was no answer.
+
+**Search the web** in the bubble opens your browser with your words in the address of the search engine you
+chose.
+
+**A file or a text you give the mascot,** dropped, chosen with **+** or pasted, goes along with your
+question, with its name, to the one who answers and to nobody else. Nobi remembers where the file lies until
+you give it another one, put it away, or the bubble has been closed for five minutes, and makes no copy.
+
+- **A PDF** goes as it is, up to 7 MB. Codex, Ollama and a server of your own get no PDFs; with them it stays
+  where it is.
+- **A picture** is drawn anew on your computer, at most 2,000 pixels long, and only that goes. What a camera
+  writes into a photo, such as where and when it was taken, is not in it any more. Codex takes a picture
+  only as a file: it lies in a folder only your account can open for as long as Codex answers, and is
+  deleted then.
+- **Of a document, a table, a web page or a text** the words go, 90 KB of them at most. What Nobi recognizes
+  as a password, a key or a card number is taken out first and put back into the answer on your computer; an
+  unusual one can slip through, and in a PDF or a picture Nobi can't see any.
+
+Nothing of it is written to history or to the log.
+
+**What money is worth.** When you ask something like `100 $ in ₺` and press Enter, Nobi gets the rates of
+the day from api.frankfurter.dev, which gathers what central banks publish. It asks for all of them at once
+and does the sum itself, so nobody learns which currency you wanted or how much of it; the service sees your
+connection's IP address. The rates stay in memory and are not written down.
+
+## Ask here and Prompt Studio
+
+**Ask here** on the island and **Improve message** in Prompt Studio go to the same one as a question to the
+mascot, when you press them and not before, and nothing is looked up on the web for them. With a draft go the
+agent it is meant for and a few lines that say how to improve it. You see the result and decide whether to
+copy it; nothing is sent to that agent. Neither question, draft nor result is saved.
 
 ## Optional package check
 
@@ -126,26 +181,64 @@ The bot and the chat stay in Telegram until you delete them.
 
 ## Optional voice commands
 
-Off until you switch them on in **Settings → Voice commands**. Your click there downloads the file that
+Off until you switch them on in **Settings → Voice**. Your click there downloads the file that
 understands them (about 80 MB) from Nobi's releases on GitHub, once; GitHub receives your connection's IP
 address, as with any download. After that, nothing of it goes online.
 
-Nobi opens the microphone when you press the shortcut, click a microphone button or run `nobi listen`,
-and closes it when you have said the command, after 12 seconds at the latest. The island shows that it
-is open the whole time. The sound stays in Nobi's memory for the moment it takes to compare it with the
-phrases Nobi knows, and with the options of a question an agent is asking, on your computer. It is never
-saved or sent, and no text is made of it: Nobi's log says which command was understood, that it was an
-answer, or that nothing was understood. **Delete the file**, on the same page, takes it off your
+Nobi opens the microphone when you press the shortcut, click a microphone button or run `nobi listen`, and
+closes it when you have said the command, after 12 seconds at the latest. The island shows that it is open
+the whole time. The sound stays in Nobi's memory for the moment it takes to compare it with the phrases Nobi
+knows, and with the options of a question an agent is asking, on your computer. It is never saved or sent,
+and no text is made of it: Nobi's log says which command was understood, that it was an answer, or that
+nothing was understood. **Delete**, beside *The downloaded file* on the same page, takes it off your
 computer again.
 
-## Optional island widgets
+## Talking with the mascot
+
+On Windows and macOS you can talk with the mascot. The microphone opens when you press the wave in its
+bubble or choose **Talk to me…** in its menu, and not before. It stays open until the talk is over, and what
+it hears goes straight from your computer to OpenAI, whose voice model answers. The bubble and the island
+show the whole time that it is open, and each has a button that ends the talk. Muting closes the microphone
+itself.
+
+OpenAI receives the sound of your microphone and a short text that says who the mascot is, which language
+Nobi speaks and what day and time it is. Nothing of your files, your projects or your agents goes along.
+With the call goes what such a connection needs, the addresses your computer has in its own networks, and as
+the sound travels directly between your computer and OpenAI's servers, they see your connection's IP
+address.
+
+Nobi calls OpenAI in one of two ways:
+
+- **Through your own Codex,** if it is on this computer and signed in with ChatGPT. Nobi starts it for the
+  talk and ends it afterwards. The sign-in stays with Codex: Nobi asks it whether somebody is signed in with
+  ChatGPT and on which plan, and reads neither its files nor its tokens. The talk counts towards your
+  ChatGPT plan, under the terms and data settings of your ChatGPT account.
+- **With your own OpenAI API key,** if there is one in your operating system's credential store and no such
+  Codex. The talk is billed to that key, under OpenAI's terms for its API, and Nobi asks OpenAI not to store
+  it.
+
+Nobi makes no recording. What was said stands in the bubble until that has been closed for five minutes, and
+is written down nowhere. Nobi's log has one line for a talk: which way it went, how many seconds it took and
+why it ended, with the message of OpenAI or Codex if they refused it.
+
+A talk ends when you hang up, with the same button, with Escape or with a goodbye. It ends by itself after a
+minute in which nobody said anything, when the screen is locked, the computer sleeps or the connection
+breaks, and after an hour.
+
+## Optional cards on the island
 
 Weather is off by default. If you select a city, Open-Meteo receives that city's coordinates and your
-connection's IP address. If you look for a town that is not on the list, Open-Meteo also receives the
-name you typed and the language Nobi speaks, when you press **Find** or Enter and not before. Device
-location and agent data are not sent. The media card reads track details from the operating system on
-your device without sending or storing them. The system card reads processor, memory and graphics load
-on your device, and how much of it each session's agent takes, only while it is on screen.
+connection's IP address. If you look for a town that is not on the list, Open-Meteo also receives the name
+you typed and the language Nobi speaks, when you press **Find** or Enter and not before. Device location and
+agent data are not sent. The media card reads what plays, and in which player, from the operating system on
+your device, without sending or storing it. A song you keep with its bookmark becomes a note in your agenda,
+like any other. While Nobi listens for a voice command it asks the system which player is playing and turns
+it down; the volume it had stands in a file in Nobi's own folder (`hushed.json`) until it is back. The
+system card reads processor, memory and graphics load on your device, and how much of it each session's
+agent takes, only while it is on screen. The controls below that (sound, microphones, brightness, dark or
+light, the lock, a screenshot, staying awake) are your computer's own, on the card as in the mascot's
+bubble. Nobi hears and records nothing for them, and takes no picture itself: the screenshot is your
+system's own program.
 
 ## The island assistant
 
@@ -153,19 +246,18 @@ When you send a message to an AI app from the assistant, Nobi sends nothing to t
 itself: it opens the app or your browser and copies the message to the clipboard. Where the message
 goes from there depends on what you picked:
 
-- **ChatGPT, Claude, Perplexity, Copilot or Grok on the web:** the message travels inside the page's
-  address. It reaches that service as soon as your browser opens the page, and it is written to your
-  browser history. The service may answer it right away: Perplexity runs the search at once, and the
-  chat services may send what they are handed.
-- **The ChatGPT and Perplexity desktop apps:** the message travels inside the link that opens the
-  app, and the app may send it as soon as it opens.
-- **The Claude desktop app:** the message goes into the app's text box; sending is up to you.
-- **Gemini, DeepSeek, Mistral and the Copilot app:** the page or app opens without the message; you
-  paste it from the clipboard and send it yourself. The same goes for a message too long for an
-  address.
+- **ChatGPT, Claude, Perplexity, Copilot or Grok on the web:** The message travels inside the page's
+  address. It reaches that service as soon as your browser opens the page, and it is written to your browser
+  history. The service may answer it right away: Perplexity runs the search at once, and the chat services
+  may send what they are handed.
+- **The ChatGPT and Perplexity desktop apps:** The message travels inside the link that opens the app, and
+  the app may send it as soon as it opens.
+- **The Claude desktop app:** The message goes into the app's text box; sending is up to you.
+- **Gemini, DeepSeek, Mistral and the Copilot app:** The page or app opens without the message; you paste it
+  from the clipboard and send it yourself. The same goes for a message too long for an address.
 
-**Ask here** sends the message to the provider you chose in Prompt Studio (Ollama or OpenAI). Dictation
-into a text box (Windows and macOS) is your operating system's own; Nobi hears nothing of it.
+**Ask here** is answered by the one you chose in **Settings → AI**. Dictation into a text box (Windows and
+macOS) is your operating system's own; Nobi hears nothing of it.
 
 ## Updates
 
@@ -188,10 +280,11 @@ your computer (see the [code signing policy](CODE_SIGNING_POLICY.md)).
 
 ## Your choices
 
-You can use Nobi without Prompt Studio, choose local Ollama, or choose OpenAI with your own API
-key. You can remove the saved OpenAI key in Prompt Studio, switch the package check off and disconnect
-your phone in **Settings → Safety**, and switch voice commands off on their own page. You control the
-local history, what is kept of deleted files and the settings from the app.
+You can use Nobi with nobody to answer you, have a model on your own computer answer, or choose somebody else
+with your account or your own key. In **Settings → AI** you can sign out of ChatGPT and remove a saved key.
+You can switch the package check off and disconnect your phone in **Settings → Safety**, and switch voice
+commands off on their own page. You control the local history, what is kept of deleted files and the settings
+from the app.
 
 ## This website
 
@@ -212,30 +305,30 @@ open an issue at <https://github.com/tahap0l/nobi/issues>.
 
 [English](#nobi-privacy-policy) · **Türkçe**
 
-**Son güncelleme: 23 Aralık 2026**
+**Son güncelleme: 24 Aralık 2026**
 
-Nobi, yapay zekâ kodlama ajanlarının izin isteklerini incelemene ve ajanlara göndereceğin
-mesajları hazırlamana yardımcı olan bir masaüstü uygulamasıdır. Bilgisayarında çalışır ve hesap
-açmanı gerektirmez.
+Nobi, yapay zekâ kodlama ajanlarının izin isteklerini incelemene ve ajanlara göndereceğin mesajları
+hazırlamana yardımcı olan bir masaüstü uygulamasıdır; maskotu da günün geri kalanında el uzatır.
+Bilgisayarında çalışır ve hesap açmanı gerektirmez.
 
 ## Bilgiler ve yerel kayıtlar
 
-Nobi telemetri, analiz ya da çökme raporu göndermez; sen açmadıkça kendiliğinden güncelleme de aramaz.
-Mesaj taslakları ve düzeltilmiş metinler geçmişe kaydedilmez. İstek geçmişe yazılmadan veya bildirimde
-gösterilmeden önce API anahtarı, parola ve özel anahtar gibi tanınan sırlar maskelenir. Onay kartı, neye
-izin verdiğini inceleyebilmen için isteği eksiksiz gösterir. Haftalık özet bilgisayarındaki bu geçmişten
-sayılır; görseli de orada çizilir ve yalnızca senin seçtiğin yere kaydedilir. Nobi'nin sesler klasörüne
-koyduğun ses dosyaları oradan okunur ve hiçbir yere gönderilmez.
+Nobi telemetri, analiz ya da çökme raporu göndermez; sen açmadıkça kendiliğinden güncelleme de aramaz. Mesaj
+taslakları ve düzeltilmiş metinler geçmişe kaydedilmez. İstek geçmişe yazılmadan veya bildirimde
+gösterilmeden önce API anahtarı, parola, özel anahtar ve banka kartı numarası gibi tanınan sırlar
+maskelenir. Onay kartı, neye izin verdiğini inceleyebilmen için isteği eksiksiz gösterir. Haftalık özet
+bilgisayarındaki bu geçmişten sayılır; görseli de orada çizilir ve yalnızca senin seçtiğin yere kaydedilir.
+Nobi'nin sesler klasörüne koyduğun ses dosyaları oradan okunur ve hiçbir yere gönderilmez.
 
 Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulum.md#10-dosyalar-nerede)):
 
 - **İstek geçmişi** (`audit.jsonl`): ne istendiği, ne kadar riskli olduğu, ne zaman ne karar verildiği,
-  hangi projenin klasöründe ve hangi ajandan geldiği. Sen silene kadar durur; seçtiğin boyutu aşınca en
-  eski bölümü gider.
-- **Ayarların** (`settings.json`), hava durumu için arayıp bulduğun yer de içinde, ve **ajanda
-  notların** (`agenda.json`); işaretlediğin bir not, tarihinden 30 gün sonra silinir. İçe aktarmadan ya
-  da sıfırlamadan önce bu ayarlardan, değiştirmeden önce de bir ajanın ayarlarından alınan kopyalar sen
-  silene kadar kalır.
+  hangi projenin klasöründe ve hangi ajandan geldiği. Sen silene kadar durur; 10 MB'ı aşınca en eski bölümü
+  gider.
+- **Ayarların** (`settings.json`), hava durumu için arayıp bulduğun yer de içinde, ve **ajanda notların**
+  (`agenda.json`); işaretlediğin bir not tarihinden 30 gün, tekrar eden bir notun tiki 7 gün sonra silinir.
+  **Sayaçlar** (`timers.json`) süreleri dolunca gider. İçe aktarmadan ya da sıfırlamadan önce bu ayarlardan,
+  değiştirmeden önce de bir ajanın ayarlarından alınan kopyalar sen silene kadar kalır.
 - **Ajanların sildiği dosyalar** (`undo`), seçtiğin gün kadar; aşağıda anlatılıyor.
 - **Parmak izleri.** Kimse bunlardan neyin izi olduklarını okuyamaz: ajanlarının kullandığı MCP
   sunucularınınki, sırları maskelenmiş komutları ya da adresleriyle, biri daha önce izin verdiğin
@@ -261,6 +354,11 @@ okunur. Nobi hangi ajanların bilgisayarında olduğunu programlarından ve klas
 oturumların sürdüğünü ve hangi terminalde olduklarını çalışan programların listesinden bilir. Bir tur
 bitince ya da bir şey ekranı kaplayınca önde hangi pencerenin olduğunu sisteme sorar, ajanınkiyse sessiz
 kalmak için; bu hiçbir zaman saklanmaz.
+
+Masaüstündeki maskot, bir şey ekranını kaplayınca gidebilsin diye Nobi sisteme pencerelerin nerede durduğunu
+ve hangi programın olduklarını sorar; başlıklarını ve içlerinde ne olduğunu hiç sormaz. Sen yazarken maskot
+kıpırdamasın diye klavyeye ya da fareye en son ne kadar önce dokunulduğunu sorar; hangi tuşa ya da hangi
+programda basıldığını hiç sormaz. İkisi de ne yazılır ne gönderilir.
 
 Bir istek için dosyalarına da bakabilir: üzerine yazılacak dosyanın kaç satır olduğuna, silinecek
 klasörün bir `.gitignore`'da geçip geçmediğine, Claude Code'un, Codex'in ve Cursor'un ayar dosyalarında
@@ -294,21 +392,71 @@ içlerinde ne varsa, bir sır da olsa, maskelenmeden durur. 1 ya da 30 günü se
 hepsini siler ve bunu kapatır. Nobi'yi kaldırmak, uygulama verilerini de sildirmedikçe klasörü bırakır; önce
 boşalt ya da kendin sil ([nerede olduğu](docs/kurulum.md#10-dosyalar-nerede)).
 
-## İsteğe bağlı yapay zekâ ile mesaj inceleme
+## Maskota sordukların
 
-Mesaj Atölyesi taslağı yalnızca bir sağlayıcı seçip **Mesajı iyileştir** dediğinde gönderir:
+Maskotun balonuna yazdığın önce bilgisayarında okunur: bir not, bir sayaç, bir hesap, ses düzeyi, açılacak bir
+program kimseye gitmez. Kalanı bir sorudur ve yanıtlaması için seçtiğine gider. Seçim, giriş yaparak, bir
+anahtar kaydederek ya da ilk sorunda veya **Ayarlar → Yapay zekâ**'da bir ada basarak olur; ondan önce hiçbir
+şey gönderilmez. Soruyla birlikte modele nasıl yanıt vereceğini söyleyen birkaç satır, tarih, saat, saat
+dilimin ve aynı konuşmada daha önce söylenenler gider. Önündeki günlerin notları yalnızca onlarla ilgili bir
+soruyla gider.
 
-- **Ollama:** Taslak, bilgisayarındaki Ollama servisine gönderilir. **Cloud** olarak işaretlenmiş
-  bir Ollama modeli seçersen sağlayıcı taslağı bilgisayarının dışına iletebilir. Nobi taslağı
-  Ollama'nın adresine (`127.0.0.1:11434`) orada hangi programın dinlediğine bakmadan gönderir; başka
-  kişilerin de oturum açtığı bir bilgisayarda sormadan önce Ollama'yı başlat (bkz.
+- **ChatGPT:** OpenAI'de, tarayıcında (auth.openai.com) giriş yapar ve Nobi'nin planını kullanmasına izin
+  verirsin. Nobi parolanı da sohbetlerini de görmez. Hesabının numarasını ve Ayarlar'da gösterdiği e-posta
+  adresini öğrenir; bunları, OpenAI'de bu bilgisayarın yerine geçen uydurma bir numarayla birlikte
+  `chatgpt.json`'da tutar. Oturumunu açık tutan bilgi işletim sisteminin parola kasasındadır. Sorular
+  OpenAI'nin API'sine (api.openai.com) gider ve Nobi onları saklamamasını ister; planının hangi modellere
+  izin verdiğini de oraya sorar. **Çıkış yap** erişimi bilgisayarından siler ve OpenAI'de bitirir.
+- **Bilgisayarındaki Claude Code ya da Codex:** Soru o programa gider; program onu, oradaki planınla, kendi
+  üreticisine gönderir.
+- **Kendi API anahtarınla OpenAI, Anthropic, Google Gemini ya da OpenRouter:** Bilgisayarından doğrudan
+  seçtiğine gider. Nobi, OpenAI ve Google'dan soruyu ve yanıtı saklamamalarını ister; OpenRouter ikisini de
+  modeli çalıştırana iletir. Bu anahtarla hangi modelleri kullanabildiğin de oraya sorulur.
+- **Senin seçtiğin bir sunucu,** OpenAI ile aynı dili konuşan (LM Studio, Groq, Mistral, şirketininki):
+  Yazdığın adrese gider, başka hiçbir yere gitmez.
+- **Ollama:** Bilgisayarındaki Ollama'ya gider. **Cloud** etiketli bir model seçersen Ollama onu dışarı
+  gönderir. Nobi, Ollama'nın adresine (`127.0.0.1:11434`) orada hangi programın dinlediğine bakmadan yazar;
+  başka kişilerin de oturum açtığı bir bilgisayarda sormadan önce Ollama'yı başlat (bkz.
   [SECURITY.md](SECURITY.md)).
-- **OpenAI:** OpenAI'yi seçip **Mesajı iyileştir** dediğinde o anki taslak OpenAI API'sine gönderilir.
-  İsteğe bağlı API anahtarı işletim sisteminin parola kasasında tutulur. Nobi taslağı geçmişine
-  kaydetmez ve sonucu bir yapay zekâ ajanına iletmez. API isteklerinin işlenmesi OpenAI'nin kendi
-  koşullarına ve veri politikalarına tabidir.
 
-Düzenlenmiş mesajı önce sen incelersin. Başka bir uygulamaya kopyalamaya sen karar verirsin.
+API anahtarı işletim sisteminin parola kasasına, oradan da yalnızca ait olduğu yere gider. Nobi'nin hiçbir
+dosyasında, kaydında ya da hata metninde durmaz; Nobi'nin hiçbir penceresi onu geri alamaz. **Ayarlar → Yapay
+zekâ**'daki **Kaldır** onu siler.
+
+Yanıtlayan, kendi aramasıyla web'de bir şey arayabilir. Sana ait bir şey, notların, bir dosya ya da bir
+metin bir kez gittiyse o konuşmada artık hiçbir şey aranmaz. Her servis aldığını kendi koşullarına göre
+işler. Nobi soruyu da yanıtı da saklamaz: balon kapanalı beş dakika olunca unutulurlar; günlüğe en fazla
+neden yanıt gelmediği yazılır.
+
+Balondaki **Web'de ara**, seçtiğin arama motorunun adresinde sözlerinle tarayıcını açar.
+
+**Maskota verdiğin dosya ya da metin,** bıraktığın, **+** ile seçtiğin ya da yapıştırdığın, sorunla
+birlikte, adıyla, yanıtlayana gider, başka kimseye gitmez. Nobi dosyanın yerini, sen başka bir dosya verene,
+onu kaldırana ya da balon kapanalı beş dakika olana kadar aklında tutar; kopyasını çıkarmaz.
+
+- **PDF** olduğu gibi gider, en çok 7 MB. Codex'e, Ollama'ya ve kendi sunucuna PDF gitmez; yanıtı onlar
+  veriyorsa dosya yerinden ayrılmaz.
+- **Resim** bilgisayarında, uzun kenarı en çok 2.000 piksel olacak şekilde yeniden çizilir ve yalnızca bu
+  gider. Fotoğraf makinesinin içine yazdıkları, örneğin nerede ve ne zaman çekildiği, artık içinde değildir.
+  Codex resmi ancak dosya olarak alır: yanıt verdiği sürece yalnız senin hesabının açabildiği bir klasörde
+  durur, sonra silinir.
+- **Belgenin, tablonun, web sayfasının ya da metnin** sözleri gider, en çok 90 KB. Nobi'nin parola, anahtar
+  ya da kart numarası olarak tanıdıkları önce çıkarılır, yanıtta bilgisayarında yerine konur; alışılmadık
+  biri gözden kaçabilir, bir PDF'in ya da resmin içindekini ise Nobi göremez.
+
+Bunların hiçbiri geçmişe ya da günlüğe yazılmaz.
+
+**Bir paranın kaç ettiği.** `100 $ kaç ₺` gibi bir şey sorup Enter'a bastığında Nobi günün kurlarını, merkez
+bankalarının yayımladıklarını toplayan api.frankfurter.dev'den alır. Hepsini birden ister, hesabı kendisi
+yapar; hangi parayı ve ne kadarını sorduğunu kimse öğrenmez. Servis bağlantının IP adresini görür. Kurlar
+bellekte durur, bir yere yazılmaz.
+
+## Burada sor ve Mesaj Atölyesi
+
+Adadaki **Burada sor** ve Mesaj Atölyesi'ndeki **Mesajı iyileştir**, maskota sorduklarınla aynı yapay zekâya
+gider; sen basınca, öncesinde değil. Bunlar için web'de bir şey aranmaz. Taslakla birlikte hangi ajan için
+olduğu ve nasıl düzeltileceğini söyleyen birkaç satır gider. Sonucu görür, kopyalayıp kopyalamamaya sen karar
+verirsin; o ajana hiçbir şey gönderilmez. Soru da taslak da sonuç da kaydedilmez.
 
 ## İsteğe bağlı paket denetimi
 
@@ -334,7 +482,7 @@ Botun anahtarı ve adı, sohbetinin numarası ve adın işletim sisteminin parol
 
 ## İsteğe bağlı sesli komut
 
-**Ayarlar → Sesli komut**'tan sen açana kadar kapalıdır. Oradaki düğmeye bastığında, söylediklerini anlayan
+**Ayarlar → Konuşma**'dan sen açana kadar kapalıdır. Oradaki düğmeye bastığında, söylediklerini anlayan
 dosya (yaklaşık 80 MB) Nobi'nin GitHub'daki sürümlerinden bir kez iner; her indirmede olduğu gibi GitHub
 bağlantının IP adresini görür. Ondan sonra bunun hiçbir parçası internete çıkmaz.
 
@@ -343,16 +491,52 @@ açar, komutu söyleyince, en geç 12 saniye sonra kapatır. Açık olduğunu ad
 bildiği sözlerle ve o an bir ajanın sorduğu sorunun seçenekleriyle bilgisayarında karşılaştırıldığı o
 kısa an boyunca Nobi'nin belleğinde durur. Hiçbir zaman kaydedilmez, gönderilmez ve yazıya dökülmez:
 Nobi'nin günlüğüne yalnızca hangi komutun anlaşıldığı, söylenenin bir cevap olduğu ya da hiçbir şeyin
-anlaşılmadığı yazılır. Aynı sayfadaki **Dosyayı sil** onu bilgisayarından kaldırır.
+anlaşılmadığı yazılır. Aynı sayfada *İndirilen dosya*'nın yanındaki **Sil** onu bilgisayarından kaldırır.
 
-## İsteğe bağlı ada bileşenleri
+## Maskotla konuşmak
+
+Windows'ta ve macOS'ta maskotla konuşabilirsin. Mikrofon, sen balonundaki dalgaya basınca ya da menüsünden
+**Konuşalım…**'ı seçince açılır, daha önce değil. Konuşma bitene kadar açık kalır ve duyduğu ses
+bilgisayarından doğrudan OpenAI'ye gider; yanıtı OpenAI'nin ses modeli verir. Balon da ada da mikrofonun
+açık olduğunu hep gösterir, ikisinde de konuşmayı bitiren bir düğme vardır. Sesini kapatınca mikrofonun
+kendisi kapanır.
+
+OpenAI, mikrofonunun sesini ve maskotun kim olduğunu, Nobi'nin hangi dili konuştuğunu, günü ve saati
+söyleyen kısa bir metni alır. Dosyalarından, projelerinden ya da ajanlarından hiçbir şey gitmez. Aramayla
+birlikte böyle bir bağlantının gerektirdiği de gider: bilgisayarının kendi ağlarındaki adresleri. Ses,
+bilgisayarınla OpenAI'nin sunucuları arasında doğrudan taşındığı için onlar bağlantının IP adresini de
+görür.
+
+Nobi OpenAI'yi iki yoldan biriyle arar:
+
+- **Kendi Codex'inle,** bu bilgisayardaysa ve ChatGPT ile oturum açılmışsa. Nobi onu konuşma için başlatır,
+  bitince kapatır. Oturum Codex'te kalır: Nobi ona yalnızca ChatGPT ile oturum açılıp açılmadığını ve hangi
+  planda olduğunu sorar; dosyalarını da anahtarlarını da okumaz. Konuşma ChatGPT planından sayılır ve
+  ChatGPT hesabının koşullarıyla veri ayarları geçerlidir.
+- **Kendi OpenAI API anahtarınla,** işletim sisteminin parola kasasında bir anahtar varsa ve böyle bir Codex
+  yoksa. Ücret o anahtara yazılır, OpenAI'nin API koşulları geçerlidir ve Nobi OpenAI'den konuşmayı
+  saklamamasını ister.
+
+Nobi ses kaydı yapmaz. Konuşulanlar, balon kapanalı beş dakika olana kadar balonda durur ve hiçbir yere
+yazılmaz. Nobi'nin günlüğünde bir konuşma için tek satır bulunur: hangi yoldan gittiği, kaç saniye sürdüğü
+ve neden bittiği; OpenAI ya da Codex reddettiyse onların iletisi de.
+
+Konuşma sen kapatınca biter: aynı düğmeyle, Escape ile ya da vedalaşarak. Bir dakika kimse konuşmazsa, ekran
+kilitlenirse, bilgisayar uyursa, bağlantı koparsa ve bir saat dolunca kendiliğinden de biter.
+
+## Adadaki isteğe bağlı kartlar
 
 Hava durumu varsayılan olarak kapalıdır. Bir şehir seçersen Open-Meteo o şehrin koordinatlarını ve
-bağlantının IP adresini alır. Listede olmayan bir yeri ararsan yazdığın adı ve Nobi'nin konuştuğu dili
-de alır; bunlar sen **Ara**'ya ya da Enter'a basınca gider, daha önce değil. Cihaz konumu veya ajan
-verisi gönderilmez. Medya kartı parça bilgilerini işletim sisteminden cihazda okur; göndermez ve
-saklamaz. Sistem kartı işlemci, bellek ve ekran kartı kullanımını, bunun ne kadarının hangi oturumun
-ajanına gittiğiyle birlikte, yalnızca kart ekrandayken cihazda okur.
+bağlantının IP adresini alır. Listede olmayan bir yeri ararsan yazdığın adı ve Nobi'nin konuştuğu dili de
+alır; bunlar sen **Ara**'ya ya da Enter'a basınca gider, daha önce değil. Cihaz konumu veya ajan verisi
+gönderilmez. Medya kartı neyin, hangi oynatıcıda çaldığını işletim sisteminden cihazda okur; göndermez ve
+saklamaz. Yer imiyle eklediğin şarkı ajandanda sıradan bir nottur. Nobi sesli komutu dinlerken hangi
+oynatıcının çaldığını sisteme sorar ve onu kısar; eski sesi, geri gelene kadar Nobi'nin kendi klasöründe bir
+dosyada (`hushed.json`) durur. Sistem kartı işlemci, bellek ve ekran kartı kullanımını, bunun ne kadarının
+hangi oturumun ajanına gittiğiyle birlikte, yalnızca kart ekrandayken cihazda okur. Altındaki düğmeler (ses,
+mikrofonlar, parlaklık, koyu ya da açık görünüm, kilit, ekran görüntüsü, uyanık tutma) kartta da maskotun
+balonunda da bilgisayarının kendi düğmeleridir. Nobi bunlar için hiçbir şey dinlemez ve kaydetmez, ekranın
+resmini de kendisi çekmez: ekran görüntüsünü sisteminin kendi programı alır.
 
 ## Ada asistanı
 
@@ -371,9 +555,8 @@ yere bağlıdır:
 - **Gemini, DeepSeek, Mistral ve Copilot uygulaması:** Sayfa ya da uygulama mesajsız açılır; mesajı
   panodan sen yapıştırır ve gönderirsin. Bir adrese sığmayacak kadar uzun bir mesaj için de böyledir.
 
-**Burada sor** seçeneği mesajı Mesaj Atölyesi'nde seçtiğin sağlayıcıya (Ollama ya da OpenAI)
-gönderir. Bir yazı kutusuna sesle yazma (Windows ve macOS) işletim sisteminin kendi dikte
-özelliğidir; Nobi ondan hiçbir şey duymaz.
+**Burada sor**'u, **Ayarlar → Yapay zekâ**'da seçtiğin yapay zekâ yanıtlar. Bir yazı kutusuna sesle yazma
+(Windows ve macOS) işletim sisteminin kendi dikte özelliğidir; Nobi ondan hiçbir şey duymaz.
 
 ## Güncellemeler
 
@@ -395,10 +578,10 @@ Kurulum dosyası bilgi toplamaz ve göndermez. Windows sürümleri henüz kod im
 
 ## Seçimlerin
 
-Nobi'yi Mesaj Atölyesi olmadan kullanabilir, yerel Ollama'yı seçebilir veya kendi API anahtarınla
-OpenAI'yi seçebilirsin. Kayıtlı OpenAI anahtarını Mesaj Atölyesi'nden silebilir, paket denetimini
-kapatabilir, telefonunun bağlantısını **Ayarlar → Güvenlik**'ten kaldırabilir, sesli komutu kendi
-sayfasından kapatabilirsin. Yerel geçmişini,
+Nobi'yi yapay zekâya hiç sormadan kullanabilir, soruları kendi bilgisayarındaki bir modele yanıtlatabilir ya
+da hesabınla veya kendi anahtarınla başkasını seçebilirsin. **Ayarlar → Yapay zekâ**'da ChatGPT'den çıkış
+yapabilir, kayıtlı bir anahtarı kaldırabilirsin. Paket denetimini kapatabilir, telefonunun bağlantısını
+**Ayarlar → Güvenlik**'ten kaldırabilir, sesli komutu kendi sayfasından kapatabilirsin. Yerel geçmişini,
 silinen dosyalardan saklananları ve ayarlarını uygulama içinden yönetirsin.
 
 ## Bu web sitesi

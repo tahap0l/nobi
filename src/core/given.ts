@@ -43,7 +43,7 @@ export function errandsFor(what: Pick<GivenFile, "kind" | "name"> | "pasted" | "
 }
 
 /** Whether `mind` can look at such a file (mind.rs `Who::reads`). Words and pictures can be read by all of them. */
-export const canRead = (mind: Mind, kind: GivenFile["kind"]): boolean => kind !== "pdf" || (mind !== "codex" && mind !== "ollama");
+export const canRead = (mind: Mind, kind: GivenFile["kind"]): boolean => kind !== "pdf" || (mind !== "codex" && mind !== "own" && mind !== "ollama");
 
 /** Whether a text that is pasted is something to work on, and not a word or an address that belongs into the line. */
 export function isMaterial(text: string): boolean {

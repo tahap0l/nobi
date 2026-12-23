@@ -50,6 +50,9 @@ export type Wish =
   | { do: "ask"; text: string }
   | { do: "search"; text: string };
 
+/** What is done here, without anybody thinking about it. */
+export type PlainWish = Exclude<Wish, { do: "ask" | "look" }>;
+
 const SIGNS = /[\s.!…。！]+$/u;
 /** A line this long isn't "the weather" any more, nor one that says so many words besides. */
 const SHORT = 7;
@@ -144,12 +147,22 @@ function besides(text: string, phrase: string, lang: Lang): string | null {
   return `${before} ${after.slice(end.length)}`.trim();
 }
 
+const lineOf = (raw: string) => raw.replace(/\s+/g, " ").trim().replace(SIGNS, "");
+/** English is typed in every language: "volume 40", "remind me at 3 to …". */
+const said = (raw: string, line: string, now: Date, lang: Lang) =>
+  byWords(raw.trim(), line, now, lang) ?? (lang === "en" ? null : byWords(raw.trim(), line, now, "en"));
+
+/** What `raw` asks for by its words, and not only because there is a time in it: that much is certain. Null: nothing, or something for the head. */
+export function plainWish(raw: string, now: Date, lang: Lang): PlainWish | null {
+  const wish = said(raw, lineOf(raw), now, lang)?.[0];
+  return wish && wish.do !== "ask" && wish.do !== "look" ? wish : null;
+}
+
 /** Everything `raw` may ask for, what it most likely means first. Never empty for a line with something in it. */
 export function understand(raw: string, now: Date, lang: Lang): Wish[] {
-  const line = raw.replace(/\s+/g, " ").trim().replace(SIGNS, "");
+  const line = lineOf(raw);
   if (!line) return [];
-  // English is typed in every language: "volume 40", "remind me at 3 to …".
-  const found = byWords(raw.trim(), line, now, lang) ?? (lang === "en" ? null : byWords(raw.trim(), line, now, "en")) ?? byTime(raw.trim(), line, now, lang);
+  const found = said(raw, line, now, lang) ?? byTime(raw.trim(), line, now, lang);
   // The other ways to take it, each once.
   const rest: Wish[] = [{ do: "ask", text: raw.trim() }, { do: "note", text: line, when: null }, { do: "search", text: line }];
   return [...found, ...rest.filter((w) => !found.some((f) => f.do === w.do))];

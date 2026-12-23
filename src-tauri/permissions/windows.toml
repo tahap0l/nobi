@@ -25,6 +25,7 @@ commands.allow = [
   "sessions_standing",
   "island_paused",
   "buddy_tell",
+  "hat_done",
   "buddy_menu",
   "quiet_state",
   "notify",
@@ -67,11 +68,15 @@ commands.allow = [
   "island_media_stop",
   "island_stats",
   "island_weather",
+  "weather_air",
+  "weather_find",
+  "weather_keep",
   "weather_source",
   "island_recap",
   "island_recap_save",
   "assistant_open",
   "assistant_ask",
+  "mind_who",
   "assistant_apps",
   "assistant_dictate",
   "set_assistant_target",
@@ -83,6 +88,10 @@ commands.allow = [
   "agenda_answer",
   "agenda_carry",
   "agenda_undo",
+  # What the calendars kept elsewhere have, and joining a meeting of theirs.
+  "calendar_days",
+  "event_join",
+  "event_over",
   "timers",
   "timer_set",
   "timer_stop",
@@ -99,7 +108,7 @@ commands.allow = [
 
 [[permission]]
 identifier = "settings-commands"
-description = "The settings window: preferences, hooks behind a reviewed diff, rules, what sessions may do unasked, history, Prompt Studio, and the model for voice commands."
+description = "The settings window: preferences, hooks behind a reviewed diff, rules, what sessions may do unasked, history, Prompt Studio, who answers and the keys for it, and the model for voice commands."
 commands.allow = [
   "boot",
   "save_settings",
@@ -170,17 +179,24 @@ commands.allow = [
   "chatgpt_sign_in",
   "chatgpt_cancel",
   "chatgpt_sign_out",
-  "chatgpt_models",
   "chatgpt_usage",
+  "mind_who",
+  "mind_choose",
+  "mind_models",
+  "key_save",
+  "key_forget",
+  "key_there",
   "rewrite_prompt",
-  "openai_api_key_status",
-  "set_openai_api_key",
-  "delete_openai_api_key",
   "phone_status",
   "phone_connect",
   "phone_cancel",
   "phone_disconnect",
   "phone_test",
+  "calendars",
+  "calendars_offered",
+  "calendar_add",
+  "calendar_change",
+  "calendar_remove",
 ]
 
 [[permission]]
@@ -209,7 +225,7 @@ commands.allow = [
 
 [[permission]]
 identifier = "talk-commands"
-description = "The mascot's bubble: the user's own notes and timers, the weather, the player, the computer's own controls, opening a program or a page the user named, one question at a time to the program that answers, a talk out loud, for which it has the microphone while it is on, reading the one file the user gave it, the exchange rates of the day, and what the mascot is told in the line: go away, come, a trick, be quiet, open the island. It answers no agent's request and changes no setting but do not disturb, and keeps that the user has agreed to ask, and whether the computer stays awake for agents."
+description = "The mascot's bubble: the user's own notes and timers, the weather, the player, the computer's own controls, opening a program or a page the user named, one question at a time to whoever answers, a talk out loud, for which it has the microphone while it is on, reading the one file the user gave it, the exchange rates of the day, and what the mascot is told in the line: go away, come, a trick, be quiet, open the island. It answers no agent's request and changes no setting but four: who answers, do not disturb, whether the computer stays awake for agents, and the weather's city."
 commands.allow = [
   "boot",
   "talk_ready",
@@ -227,9 +243,15 @@ commands.allow = [
   "agenda_answer",
   "agenda_carry",
   "agenda_undo",
+  # What the calendars kept elsewhere have, and joining a meeting of theirs.
+  "calendar_days",
+  "event_join",
+  "event_over",
   "island_media",
   "island_media_control",
   "island_weather",
+  "weather_find",
+  "weather_keep",
   "weather_source",
   "timers",
   "timer_set",
@@ -238,12 +260,13 @@ commands.allow = [
   "chatgpt_cancel",
   "chatgpt_usage",
   "mind_who",
-  "mind_agree",
+  "mind_choose",
   "mind_ask",
   "mind_stop",
   "live_open",
   "live_call",
   "live_stands",
+  "live_loud",
   "live_end",
   "open_location",
   "open_app",

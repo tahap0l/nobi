@@ -28,6 +28,7 @@ import { placed, t, type HandBackPlace } from "../i18n/island";
 import { fitRows, HEADER_H, PANEL_H, VIEW_GAP } from "../island/layout";
 import { buildDock } from "./dock";
 import { clear, h, icon, refocus } from "./dom";
+import { heardRow } from "./heard-row";
 import { reveal as appendRevealed } from "./island-reveal";
 import { accelText } from "./keys";
 import { LEVEL_LABEL, levelWord } from "./labels";
@@ -133,7 +134,7 @@ function stateLabel(s: Session): string {
 }
 
 function quietLabel(why: string): string {
-  return why === "dnd" || why === "hours" || why === "fullscreen" ? t(`quiet.${why}`) : why;
+  return why === "dnd" || why === "hours" || why === "fullscreen" || why === "call" ? t(`quiet.${why}`) : why;
 }
 
 function ago(ms: number): string {
@@ -1290,6 +1291,7 @@ function buildApproval(actions: ViewActions): ViewHost {
   const headline = h("h2", { class: "appr-title" });
   /** What for, in the agent's words, or what the user last asked it: somebody's word, never Nobi's. */
   const why = h("p", { class: "appr-why", hidden: true });
+  const heard = heardRow();
   const ruleNote = h("div", { class: "appr-rule" });
   /** What a delete can be taken back from, or that it can't (undo.rs). */
   const undoNote = h("div", { class: "appr-undo", hidden: true });
@@ -1341,6 +1343,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     { class: "appr-standard" },
     headline,
     why,
+    heard.el,
     ruleNote,
     h("div", { class: "appr-box appr-cmd" }, h("div", { class: "appr-cmd-head" }, kind, project, counts), target, targetCue.el),
     overlapNote,
@@ -2541,6 +2544,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     }
 
     paintWhy(a, session);
+    heard.paint((needsHold(r.level) && session?.sources) || []);
     // The worst of them is the headline; the others, and what more it has to say, are listed.
     const worst = r.findings[0];
     headline.textContent = headlineOf(a);

@@ -2,14 +2,17 @@
 
 import { Agenda } from "../core/agenda";
 import { momentOf, ownMoment } from "../core/agenda-rules";
-import { sinceName } from "../core/agenda-said";
-import type { AgendaItem } from "../core/bridge";
+import { sinceName, spanTo } from "../core/agenda-said";
+import type { AgendaItem, CalendarEvent } from "../core/bridge";
+import { isEvent, type Entry } from "../core/coming";
+import { Events } from "../core/events";
 import { Timers, type Timer } from "../core/timers";
 import { capital } from "../core/when-said";
 import type { Wish } from "../core/wish";
 import { dateFormat, getLang } from "../i18n/core";
 import { t } from "../i18n/island";
 import { k } from "../i18n/talk";
+import { joinName } from "../ui/cards/day-event";
 import { h } from "../ui/dom";
 import { button, say, trouble } from "./does";
 
@@ -36,7 +39,7 @@ export function sayingOf(how: string, about: string, hands: Hands): HTMLElement 
   }
   switch (how) {
     case "timer": return timerOver(what as Timer, hands);
-    case "note": return Array.isArray(what) && what.length ? notesDue(what as AgendaItem[], hands) : null;
+    case "note": return Array.isArray(what) && what.length ? allDue(what as Entry[], hands) : null;
     default: return null;
   }
 }
@@ -53,19 +56,30 @@ function timerOver(timer: Timer, hands: Hands): HTMLElement {
       button(k("k.timer.more"), async () => { await Timers.set(timer.text, 5 * 60_000).catch(() => null); hands.close(); })));
 }
 
-/** Notes whose time has come. Each stays until it is answered, here or anywhere else. */
-export const notesDue = (items: AgendaItem[], hands: Hands): HTMLElement => h("div", { class: "dues" }, ...items.map((item) => noteDue(item, hands)));
+/** Notes whose time has come, and what is about to begin. Each stays until it is answered, here or anywhere else. */
+export const allDue = (entries: Entry[], hands: Hands): HTMLElement =>
+  h("div", { class: "dues" }, ...entries.map((entry) => (isEvent(entry) ? eventDue(entry, hands) : noteDue(entry, hands))));
 
-function noteDue(item: AgendaItem, hands: Hands): HTMLElement {
+interface Due {
+  /** What stands over its words: its time, and how long that is ago. */
+  when(): string;
+  words: string;
+  /** What it is answered with; `over` ends it. */
+  buttons(answer: (does: () => Promise<unknown>) => () => Promise<void>): HTMLElement[];
+  waits(): boolean;
+  subscribe(fn: () => void): () => void;
+  /** Closed by hand, it has been read. */
+  read(): void;
+}
+
+function due(one: Due, hands: Hands): HTMLElement {
   const when = say("", "note");
   const sayWhen = () => {
-    // On the minute its time says it all.
-    const since = ownMoment(item) === momentOf(new Date()) ? "" : sinceName(item);
-    when.textContent = [item.time, since].filter(Boolean).join(" · ");
+    when.textContent = one.when();
     when.hidden = !when.textContent;
   };
   sayWhen();
-  const answer = (does: () => Promise<void>) => async () => {
+  const answer = (does: () => Promise<unknown>) => async () => {
     try {
       await does();
       over();
@@ -73,14 +87,10 @@ function noteDue(item: AgendaItem, hands: Hands): HTMLElement {
       el.append(trouble(err));
     }
   };
-  const later = (text: string, minutes: number | "tomorrow") => button(text, answer(() => Agenda.later(item, minutes)));
-  const el = h("div", { class: "turn-body due" }, when, say(capital(item.text), "answer big"), h("div", { class: "acts" },
-    button(k("k.note.done"), answer(() => Agenda.tick(item)), true),
-    later(`+${t("time.min", { n: 10 })}`, 10), later(`+${t("time.h", { n: 1 })}`, 60), later(k("k.tomorrow"), "tomorrow")));
-
+  const el = h("div", { class: "turn-body due" }, when, say(one.words, "answer big"), h("div", { class: "acts" }, ...one.buttons(answer)));
   // Answered on the island or by the notification, it has nothing to ask here any more.
-  const stop = Agenda.subscribe(() => {
-    if (!el.isConnected || !Agenda.waiting().some((i) => i.id === item.id)) over();
+  const stop = one.subscribe(() => {
+    if (!el.isConnected || !one.waits()) over();
   });
   const minutes = window.setInterval(() => (el.isConnected ? sayWhen() : over()), 30_000);
   let gone = false;
@@ -91,6 +101,36 @@ function noteDue(item: AgendaItem, hands: Hands): HTMLElement {
     window.clearInterval(minutes);
     hands.over(el);
   }
-  hands.onShut(el, () => void Agenda.seen(item).catch(() => {}));
+  hands.onShut(el, one.read);
   return el;
+}
+
+function noteDue(item: AgendaItem, hands: Hands): HTMLElement {
+  const later = (minutes: number | "tomorrow") => () => Agenda.later(item, minutes);
+  return due({
+    // On the minute its time says it all.
+    when: () => [item.time, ownMoment(item) === momentOf(new Date()) ? "" : sinceName(item)].filter(Boolean).join(" · "),
+    words: capital(item.text),
+    buttons: (answer) => [
+      button(k("k.note.done"), answer(() => Agenda.tick(item)), true),
+      button(`+${t("time.min", { n: 10 })}`, answer(later(10))), button(`+${t("time.h", { n: 1 })}`, answer(later(60))), button(k("k.tomorrow"), answer(later("tomorrow"))),
+    ],
+    waits: () => Agenda.waiting().some((i) => i.id === item.id),
+    subscribe: Agenda.subscribe,
+    read: () => void Agenda.seen(item).catch(() => {}),
+  }, hands);
+}
+
+function eventDue(event: CalendarEvent, hands: Hands): HTMLElement {
+  const join = async () => {
+    if (!(await Events.join(event))) throw new Error(t("w.event.failed"));
+  };
+  return due({
+    when: () => [event.start.slice(11), spanTo(event.start), event.meet?.includes(".") ? "" : event.meet ?? event.place].filter(Boolean).join(" · "),
+    words: Events.title(event),
+    buttons: (answer) => [event.meet ? button(joinName(event), answer(join), true) : button(k("k.thanks"), answer(async () => Events.over(event)), true)],
+    waits: () => Events.waiting().some((e) => e.id === event.id),
+    subscribe: Events.subscribe,
+    read: () => Events.over(event),
+  }, hands);
 }

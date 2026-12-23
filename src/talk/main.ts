@@ -10,12 +10,14 @@
 import "../tones.css";
 import "../ui/plan.css";
 import "../ui/weather-icon.css";
+import "../ui/weather.css";
 import "./talk.css";
 import "./song.css";
 import "./live.css";
 import { Agenda, dayKey } from "../core/agenda";
 import { pointerIsBeside } from "../core/beside";
 import { Bridge, IS_TAURI, onEvent, type Answerer, type MindNews } from "../core/bridge";
+import { Events } from "../core/events";
 import type { Errand, GivenFile } from "../core/given";
 import type { LiveNews } from "../core/live";
 import type { Look } from "../core/look";
@@ -26,22 +28,23 @@ import { capital, dayName } from "../core/when-said";
 import { guardWebview } from "../core/webview";
 import { understand, type Own, type Wish } from "../core/wish";
 import { getLang, isLang, resolveLang, setLang, setPlatform, setSystemLang } from "../i18n/core";
-import { t } from "../i18n/island";
 import { k } from "../i18n/talk";
 import { h, icon } from "../ui/dom";
 import { planView } from "../ui/plan";
 import { dress } from "../ui/tone";
-import { actButton, button, copy, dayForMind, fulfil, offerOf, say, type Row } from "./does";
+import { actButton, button, calendarsForMind, copy, dayForMind, fulfil, offerOf, ownDeed, say, type Row } from "./does";
 import { endInSight } from "./end";
 import { givenPlace, type Enclosed } from "./given";
 import { ICONS } from "./icons";
 import { talking } from "./live";
+import { Doer, hearAnswers } from "./live-does";
 import { canTalk, connect } from "./live-line";
 import { plusButton } from "./plus";
-import { notesDue, sayingOf, type Hands } from "./says";
+import { allDue, sayingOf, type Hands } from "./says";
 import { listen as hearPlayers } from "./song";
+import { sourcesRow } from "./sources";
 import { refresh, welcome } from "./welcome";
-import { chooser, NAMES, signIn } from "./who";
+import { chooser, signIn } from "./who";
 
 /** What the window keeps free round the bubble (talk.rs MARGIN). */
 const MARGIN = 16;
@@ -107,7 +110,9 @@ const live = canTalk() ? talking({
     typed();
     if (!on && open) box.focus();
   },
-  does: async () => "You can't do that yet. Say so.",
+  before: () => turns,
+  over: (said) => void turns.push(...said),
+  doer: (place) => new Doer({ ...place, leave: aside, mind: () => mind, settled: () => void settled() }),
 }, (tells) => opens(tells)) : null;
 if (live) box.after(live.bar, live.button);
 
@@ -215,21 +220,28 @@ const dots = () => h("span", { class: "dots", role: "img", "aria-label": k("k.as
 function ask(asked: string, el = turn(asked), errand: Errand | null = null): void {
   gift.fold();
   if (mind && !mind.agreed) {
-    const words = chooser(mind, () => { words.remove(); void settled().then(() => ask(asked, el, errand)); }, () => { void Bridge.openSettingsWindow("asistan"); close(); });
+    const words = chooser(mind, () => { words.remove(); void settled().then(() => ask(asked, el, errand)); }, toSettings);
     el.append(words);
     return toEnd();
   }
   if (asking) void Bridge.mindStop(asking.id);
   const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-  // The user's notes go along only with a question about them, and what he gave for as long as it lies there.
+  // The user's notes, and what their calendars have, go along only with a question about them, and what he gave
+  // for as long as it lies there.
   const enclosed = gift.enclosed(errand);
-  const along: Along = enclosed?.along ?? (aboutTheDay(asked) ? { day: dayForMind() } : {});
-  asking = { id, turn: el, asked, errand, enclosed, own: !!enclosed || !!along.day, strange: isStrange(turns, along) };
+  const along: Along = enclosed?.along ?? (aboutTheDay(asked) ? { day: dayForMind(), calendars: calendarsForMind() } : {});
+  asking = { id, turn: el, asked, errand, enclosed, own: !!enclosed || !!along.day || !!along.calendars, strange: isStrange(turns, along) };
   el.append(h("div", { class: "answers" }, dots()));
   toEnd();
   buttons();
   if (!IS_TAURI) return void preview(id, asked, errand);
   void Bridge.mindAsk(id, enclosed?.text ?? question(asked, turns, new Date(), getLang(), along), { web: mayLookUp(turns, along), ...enclosed?.how });
+}
+
+/** Who answers, and with what, is seen to there; the talk is still here when the bubble opens again. */
+function toSettings(): void {
+  void Bridge.openSettingsWindow("yapayzeka");
+  close();
 }
 
 const aboutTheDay = (asked: string) => understand(asked, new Date(), getLang()).some((w) => w.do === "day");
@@ -253,16 +265,20 @@ function heard(news: MindNews): void {
       const { text, acts } = readAnswer(heardText, false, strange);
       turns.push({ asked, answer: news.text, own, strange });
       if (enclosed?.writes) gift.finished(text);
-      answers.replaceChildren(...(text ? [words(text)] : []), h("div", { class: "acts" }, ...acts.map(actButton), acts.some((a) => a.do === "copy") || !text ? null : copies(text)));
+      const pages = strange ? null : sourcesRow(news.sources);
+      answers.replaceChildren(...[text ? words(text) : null, pages].filter((el) => el !== null), h("div", { class: "acts" }, ...acts.map(actButton), acts.some((a) => a.do === "copy") || !text ? null : copies(text)));
     } else if (news.state === "stopped") {
       answers.replaceChildren(say(k("k.ask.stopped"), "answer dim"));
     } else {
       const again = () => { answers.remove(); void settled().then(() => ask(asked, el, errand)); };
+      // A key, an address or a model is seen to first of all.
+      const settings = button(k("k.settings"), toSettings, news.help === "key");
       answers.replaceChildren(say(news.text || k("k.failed"), "answer failed"), h("div", { class: "acts" },
+        news.help === "key" ? settings : null,
         news.help === "signin" ? button(k("k.gpt.continue"), () => signIn(answers, again), true) : null,
         news.help === "usage" ? button(k("k.gpt.usage"), () => void Bridge.chatgptUsage(), true) : null,
         news.help === "signin" ? null : button(k("k.again"), again),
-        button(k("k.settings"), () => void Bridge.openSettingsWindow("asistan"))));
+        news.help === "key" ? null : settings));
     }
     buttons();
   }
@@ -316,7 +332,7 @@ function wishesIn(text: string): Row[] {
   if (text.includes("\n")) wishes = [...wishes].sort((a, b) => Number(b.do === "ask") - Number(a.do === "ask"));
   return wishes.slice(0, OFFERS).map((wish) => ({
     ...offerOf(wish),
-    by: wish.do === "ask" && mind?.agreed ? NAMES[mind.who] : "",
+    by: wish.do === "ask" && mind?.agreed ? mind.name : "",
     press: () => go(wish),
   }));
 }
@@ -379,40 +395,16 @@ async function does(wish: Wish, asked: string): Promise<void> {
 
 /** What the mascot is told to do itself. Where it goes, or something else opens, the bubble goes as well. */
 function own(what: Own, asked: string): void {
-  switch (what) {
-    case "come":
-      void Bridge.buddyDo("come");
-      turn(asked).append(say(t("vo.here"), "answer dim"));
-      return;
-    case "trick":
-      void Bridge.buddyDo("trick");
-      turn(asked);
-      return;
-    case "quiet":
-      // For an hour, as the voice does it: nobody wonders tomorrow why it is so still.
-      void Bridge.setDnd(true, "60");
-      turn(asked).append(say(t("vo.quietHour"), "answer dim"));
-      return;
-    case "sound":
-      void Bridge.setDnd(false);
-      turn(asked).append(say(t("fl.dndOff"), "answer dim"));
-      return;
-    case "hide":
-      close();
-      void Bridge.buddyDo("hide");
-      return;
-    case "settings":
-      close();
-      void Bridge.openSettingsWindow();
-      return;
-    case "open":
-    case "waiting":
-      close();
-      void Bridge.buddyOpenIsland();
-      return;
-    case "close":
-      close();
-  }
+  const { says, leaves } = ownDeed(what);
+  if (leaves) return aside(leaves);
+  const el = turn(asked);
+  if (says) el.append(says);
+}
+
+/** The bubble goes, and then that happens. */
+function aside(then: () => void): void {
+  close();
+  then();
 }
 
 box.addEventListener("input", () => { plus.close(); typed(); });
@@ -519,7 +511,7 @@ function show(how: string, text: string): void {
   log.hidden = !log.childElementCount;
   root.classList.toggle("quiet", quiet);
   hint();
-  if (!quiet) welcome(greets, (wish, asked) => void does(wish, asked), (notes) => turn("").append(notesDue(notes, hands)));
+  if (!quiet) welcome(greets, (wish, asked) => void does(wish, asked), (due) => turn("").append(allDue(due, hands)));
   arrange();
   line.hidden = quiet;
   shut.hidden = !quiet;
@@ -603,8 +595,9 @@ async function main(): Promise<void> {
   const forced = asks.get("lang");
   await setLang(isLang(forced) ? forced : resolveLang(State.settings.language));
   Agenda.load();
+  Events.load();
   Timers.load();
-  for (const news of [State, Agenda, Timers]) news.subscribe(refresh);
+  for (const news of [State, Agenda, Events, Timers]) news.subscribe(refresh);
   hearPlayers(refresh);
   await onEvent<Settings>("settings-changed", (s) => {
     settle(s);
@@ -615,13 +608,16 @@ async function main(): Promise<void> {
   await onEvent("talk-closed", closed);
   await onEvent<MindNews>("mind", heard);
   await onEvent<LiveNews>("live", (news) => live?.news(news));
+  await hearAnswers();
   await onEvent<boolean>("file-near", (near) => { root.classList.toggle("near", near); hint(); });
   await onEvent("chatgpt-changed", () => void settled());
   await Bridge.talkReady();
   if (!IS_TAURI) {
     if (import.meta.env.DEV) {
+      if (asks.has("full") && !asks.has("weather")) asks.set("weather", "3");
       (await import("../demo-controls")).pretendControls(asks);
       (await import("../demo-media")).fakePlayers(Bridge, asks.get("media") ?? (asks.has("full") ? "1" : "none"));
+      (await import("../demo-weather")).pretendWeather(asks);
     }
     demo(asks);
   }
@@ -631,28 +627,26 @@ async function main(): Promise<void> {
 
 /**
  * `?side=&tail=&text=<typed>&do=<said and done>&say=<timer|note>&about=<its JSON>`: how it looks, without the app.
- * `&full` a full day (weather, a timer, music: `&media=`, demo-media.ts), `&first=<1|all>` nobody was asked before, `&fails=<help>` no answer.
- * `&live=<on|opens|muted|why it ended>`: a talk out loud (live-demo.ts).
+ * `&full` a full day (weather, a timer, music: `&media=`, demo-media.ts), `&first=<1|all>` nobody was asked before, `&fails=<help>` no answer,
+ * `&web` the answer comes from the web, `&live=<on|opens|muted|why it ended>` a talk out loud (live-demo.ts).
  */
 function demo(asks: URLSearchParams): void {
   if (asks.has("full")) {
-    State.settings.islandWeatherCity = "istanbul";
     State.settings.islandMedia = true;
-    Bridge.islandWeather = async () => ({ temperature: 7.4, code: 61, feelsLike: 4.8, isDay: false, wind: 21, high: 9.1, low: 5.2, hours: [], ahead: [], tomorrow: null });
     void Timers.set("çay", 4 * 60_000 - 21_000);
   }
   State.settings.tone = (asks.get("tone") as Settings["tone"]) ?? State.settings.tone;
   State.settings.mascotTheme = (asks.get("theme") as Settings["mascotTheme"]) ?? State.settings.mascotTheme;
   dress(State.settings);
   const first = asks.get("first");
-  mind = { who: "chatgpt", agreed: first === null, choice: first === "all" ? ["chatgpt", "claude", "codex"] : [] };
+  mind = { who: "chatgpt", name: "ChatGPT", agreed: first === null, choice: first === "all" ? ["chatgpt", "claude", "codex"] : [] };
   document.body.style.background = "linear-gradient(135deg, #38507a, #7a5a86)";
   place({ side: (asks.get("side") as Place["side"]) ?? "above", tail: Number(asks.get("tail") ?? 196), most: Math.max(460, window.innerHeight) });
   show(asks.get("say") ?? "ask", asks.get("about") ?? asks.get("text") ?? "");
   const wish = asks.get("do");
   if (wish) void does(understand(wish, new Date(), getLang())[0], wish);
   const talks = asks.get("live");
-  if (talks) void import("./live-demo").then(({ pretend }) => { opens = pretend(talks); live?.begin(); });
+  if (talks) void import("./live-demo").then(({ pretend }) => { opens = pretend(talks, asks.get("wishes")); live?.begin(); });
   const given = asks.get("give");
   if (given) void import("./given-demo").then(({ give }) => give(gift, given));
   const looks = asks.get("look");
@@ -660,14 +654,16 @@ function demo(asks: URLSearchParams): void {
 }
 
 async function preview(id: string, asked: string, errand: Errand | null): Promise<void> {
-  const failed = new URLSearchParams(location.search).get("fails");
-  if (failed) return void window.setTimeout(() => heard({ id, text: "…", state: "failed", help: failed as MindNews["help"] }), 400);
+  const asks = new URLSearchParams(location.search);
+  const failed = asks.get("fails");
+  if (failed) return void window.setTimeout(() => heard({ id, text: "…", state: "failed", help: failed as MindNews["help"], sources: [] }), 400);
+  const sources = asks.has("web") ? ["https://www.trthaber.com/a", "https://en.wikipedia.org/wiki/Owl", "https://www.mgm.gov.tr/"].map((url) => ({ title: "", url })) : [];
   const demo = () => (asking?.enclosed?.along.screen ? import("./look-demo") : import("./given-demo"));
   const said = errand ? (await demo()).answerTo(errand) : `**${capital(asked)}**\n\nThat depends on what you want:\n\n- something quick: \`npm run dev\`\n- something thorough: read the guide first\n\n::do {"note":"read the guide","date":"${dayKey(new Date())}","time":"21:00"}\n::do {"site":"https://example.com/guide"}`;
   let n = 0;
   const step = () => {
     n += 12;
-    heard({ id, text: said.slice(0, n), state: n < said.length ? "thinks" : "done", help: "" });
+    heard({ id, text: said.slice(0, n), state: n < said.length ? "thinks" : "done", help: "", sources });
     if (n < said.length) window.setTimeout(step, 40);
   };
   window.setTimeout(step, 500);

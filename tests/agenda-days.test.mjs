@@ -8,7 +8,7 @@ process.env.TZ = "Europe/Berlin";
 const { afterEach, test } = await import("node:test");
 const assert = (await import("node:assert/strict")).default;
 const { Agenda, addDays, dayAfterRollover, dayKey, parseDay } = await import("../src/core/agenda.ts");
-const { firstWeekday, weekCaption, weekDays, weeksTo } = await import("../src/core/week.ts");
+const { firstWeekday, monthDays, weekCaption, weekDays, weeksTo } = await import("../src/core/week.ts");
 
 const ZONES = ["Europe/Berlin", "America/Santiago", "Australia/Lord_Howe"];
 
@@ -115,6 +115,12 @@ test("the week holds today and starts on its first day", () => {
   assert.deepEqual(keys(weekDays(wed, 1, 1)), utcDates("2026-12-07", 7), "next week");
   assert.deepEqual(keys(weekDays(wed, 1, -5)), utcDates("2026-10-26", 7), "five weeks back");
   assert.ok(weekDays(wed, 1).every((d) => d.getHours() === 12));
+});
+
+test("a month stands on six weeks that hold all of it", () => {
+  for (const [year, month, first, from] of [[2026, 12, 1, "2026-11-30"], [2026, 12, 7, "2026-11-29"], [2027, 2, 1, "2027-02-01"], [2027, 8, 7, "2027-08-01"], [2028, 1, 6, "2028-01-01"]]) {
+    assert.deepEqual(monthDays(new Date(year, month - 1, 15, 23, 59), first).map(dayKey), utcDates(from, 42), `${year}-${month}`);
+  }
 });
 
 test("a week across a clock change still has seven dates, one each", () => {

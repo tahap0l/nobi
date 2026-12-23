@@ -77,13 +77,13 @@ other installer behavior before switching packaging formats.
 **Short description:** Review what Claude Code, Codex, Cursor and other coding agents ask to do, write to
 them or stop them, and prepare clearer messages for AI agents.
 
-**Long description:** Nobi keeps your AI coding agents' permission requests visible while you work.
-It shows why a request may be risky and lets you decide whether to allow or deny it; risky requests
-need a deliberate press-and-hold, and nothing high-risk is ever approved automatically. Prompt
-Studio can help improve a message for Claude Code, Codex, Cursor, ChatGPT, Gemini, or another agent.
-Drafts stay local with Ollama, unless you choose a cloud model. If you select OpenAI, the draft is
-sent only when you choose Improve message. Nobi never sends the rewritten message to an agent
-automatically; review and copy it yourself. To a session you can also write from the island, and stop it there.
+**Long description:** Nobi keeps your AI coding agents' permission requests visible while you work. It shows
+why a request may be risky and lets you decide whether to allow or deny it; risky requests need a deliberate
+press-and-hold, and nothing high-risk is ever approved automatically. Prompt Studio can help improve a message
+for Claude Code, Codex, Cursor, ChatGPT, Gemini, or another agent. Drafts and questions go to the AI you
+chose, and only when you ask: a model on your computer, your ChatGPT account, or a maker whose API key you
+saved. Nobi never sends the rewritten message to an agent automatically; review and copy it yourself. To a
+session you can also write from the island, and stop it there.
 
 **Category:** Developer tools
 

@@ -334,3 +334,95 @@ test("a piece never paints with a gradient of the mascot's own", () => {
     for (const piece of OUTFITS) for (const id of ids(piece)) assert.ok(bare.has(id) || id.startsWith("on/"), `${theme}, ${piece}: ${id}`);
   }
 });
+
+// What it does with its own hands (src/baykus/pastimes.ts) stands under the same rules.
+
+const HOUR = 3_600_000;
+const piece = (share) => ({ from: Date.now() - share * HOUR, until: Date.now() + (1 - share) * HOUR, yarn: Math.round(share * 10) });
+const busyWith = (theme, pastime, outfit = null) => {
+  const engine = dressed(theme, outfit);
+  engine.setPastime(pastime);
+  run(engine, 1.5);
+  return engine;
+};
+
+test("every mascot knits, and holds an umbrella, inside of its window, at every size", () => {
+  for (const theme of THEMES) {
+    const bare = dressed(theme, null);
+    run(bare, 1.5);
+    for (const pastime of [piece(0), piece(0.5), piece(1), "umbrella"]) {
+      const engine = busyWith(theme, pastime);
+      for (const w of [24, 60, 100]) assert.ok(drawn(engine, w).painted > drawn(bare, w).painted, `${theme}, ${w} px`);
+      let [top, side] = [0, 0];
+      run(engine, 6, () => {
+        const { points, top: high } = drawn(engine, 100);
+        top = Math.min(top, high);
+        for (let i = 0; i < points.length; i += 2) side = Math.max(side, Math.abs(points[i]));
+      }, 20);
+      // The window of the mascot on the desktop, and the island's canvas (ROOM in buddy/main.ts, drawOwl in island.ts).
+      const width = Math.max(64, ...drawn(bare, 100).points.map((v, i) => (i % 2 ? 0 : Math.abs(v))));
+      assert.ok(top > -83 && side < width + 1, `${theme}: ${top.toFixed(1)} high, ${side.toFixed(1)} to the side`);
+      engine.walk = 1;
+      run(engine, 0.4, () => drawn(engine, 60), 6);
+    }
+  }
+});
+
+test("its hands are empty as soon as they are needed, and nothing is put away for nothing", () => {
+  const has = (engine) => (run(engine, 1.2), engine.prop);
+  const engine = busyWith("owl", piece(0.4));
+  assert.equal(engine.prop, "knit");
+  for (const [mood, prop] of [["danger", null], ["idle", "knit"], ["question", null], ["listening", null], ["sleeping", null], ["idle", "knit"]]) {
+    engine.setMood(mood);
+    assert.equal(has(engine), prop, mood);
+  }
+  engine.setActivity("write");
+  engine.setMood("working");
+  assert.equal(has(engine), "write");
+  engine.setPastime("umbrella");
+  engine.setMood("sleeping");
+  assert.equal(has(engine), "umbrella", "it sleeps in the dry");
+  engine.setMood("idle");
+  engine.flight = 1;
+  assert.equal(has(engine), null, "carried");
+});
+
+test("at its knitting it plays no tricks and doesn't look after the mouse", () => {
+  const engine = busyWith("fox", piece(0.4));
+  engine.play("own");
+  assert.equal(engine.playing, false);
+  engine.lookX = 1;
+  run(engine, 1);
+  assert.ok(Math.abs(engine.yaw.value) < 0.05, "it minds its needles");
+  engine.setPastime(null);
+  run(engine, 1);
+  assert.ok(engine.yaw.value > 0.3);
+});
+
+test("a run or a wet day long, it asks for hardly more drawings than breathing does", () => {
+  const drawings = (pastime, w) => {
+    const engine = dressed("owl", null);
+    engine.ambientIdle = true;
+    engine.setPastime(pastime);
+    let [n, due] = [0, 0];
+    for (let ms = 0; ms < 60_000; ms += 1000 / 60) {
+      engine.update(1 / 60);
+      if (ms < due - 4) continue;
+      engine.draw(blank, w, w * 1.7);
+      n++;
+      due = ms + engine.pause(w);
+    }
+    return n;
+  };
+  for (const w of [26, 96]) {
+    const bare = drawings(null, w);
+    for (const pastime of [piece(0.4), "umbrella"]) {
+      const n = drawings(pastime, w);
+      assert.ok(n < bare * 1.12, `${w} px: ${n} drawings a minute, ${bare} without`);
+    }
+  }
+  const asleep = busyWith("owl", "umbrella");
+  asleep.setMood("sleeping");
+  run(asleep, 9);
+  assert.equal(asleep.busy, false, "asleep it draws nothing, umbrella or not");
+});

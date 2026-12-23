@@ -10,10 +10,14 @@ import { Stroke } from "../baykus/stroke";
 import { Agenda } from "../core/agenda";
 import { Spring, Tracked, clamp } from "../core/anim";
 import { Bridge, IS_TAURI, IslandBridge, onEvent, type Anchor, type DecisionOptions, type InteractiveResponse } from "../core/bridge";
+import { Events } from "../core/events";
 import type { LiveNews } from "../core/live";
 import { watchScale } from "../core/page-scale";
 import { markNewsSeen, newsDue, seenNews } from "../core/news";
+import { Focus } from "../core/focus";
 import { Wardrobe, wornNow } from "../core/outfit";
+import { asWord, knits, type Pastime } from "../core/pastime";
+import { rains, watchRain } from "../core/rain";
 import { lastWeek, recapDue, weekId } from "../core/recap";
 import { cardFileName, type CardModel } from "../core/recap-card";
 import { Sound } from "../core/sound";
@@ -37,7 +41,7 @@ import { IslandStateMachine } from "./fsm";
 import { expectResult, leaveToAgent, unexpectResult } from "./hooks";
 import {
   COMPACT_CORNER, COMPACT_H, EXPANDED_CORNER, EXPANDED_W, GREETING_H, HEADER_H, HIDDEN_W, HIT_MARGIN,
-  OWL_OVERHANG, PANEL_H, PANEL_W, PILL_MIN, VIEW_MIDDLE, islandSize, owlPlacement, setMascotScale, toTell,
+  OWL_OVERHANG, PANEL_H, PANEL_W, PILL_MIN, TALL, VIEW_MIDDLE, islandSize, owlPlacement, setMascotScale, toTell,
 } from "./layout";
 
 const modeOrder = (m: IslandMode) => (m === "hidden" ? 0 : m === "compact" ? 1 : 2);
@@ -103,8 +107,8 @@ const OWL_DAMPING = 0.72;
 export class Island {
   readonly fsm = new IslandStateMachine();
   readonly owl = new OwlEngine();
-  private readonly wardrobe = new Wardrobe((outfit) => {
-    this.owl.setOutfit(outfit);
+  private readonly wardrobe = new Wardrobe((outfit, yarn) => {
+    this.owl.setOutfit(outfit, yarn);
     this.ensureRunning();
   });
 
@@ -188,6 +192,11 @@ export class Island {
   /** What the desktop mascot was last told: it shows all sessions, whatever page is open here. */
   private toldMood = "";
   private toldDoing: Activity | null = null;
+  private toldPastime: string | null = null;
+  private readonly lookForRain = watchRain(
+    () => State.mode !== "hidden" || State.settings.buddy,
+    () => asWord(this.pastime) !== this.toldPastime && State.notify(),
+  );
   private lastAccent: string | null = null;
   /** A mood the assistant holds on the mascot while it waits for an answer. */
   private moodOverride: OwlMood | null = null;
@@ -275,8 +284,9 @@ export class Island {
       State.notify();
       void this.refreshQuiet().then(() => Sound.play("reminder"));
     });
-    // It stands on the pill until it is answered, wherever that is done.
+    // It stands on the pill until it is answered, wherever that is done; an event, as long as it begins.
     Agenda.subscribe(() => State.notify());
+    Events.subscribe(() => State.notify());
     // The user's own sound files: read now, and again when the settings window
     // says the folder was read again.
     const loadSounds = () => void Bridge.customSounds().then((found) => Sound.setCustom(found?.sounds ?? []));
@@ -306,6 +316,7 @@ export class Island {
       void Bridge.toBuddy("buddy-mood", this.toldMood || State.mood);
       void Bridge.toBuddy("buddy-accent", this.lastAccent);
       void Bridge.toBuddy("buddy-activity", this.toldDoing);
+      void Bridge.toBuddy("buddy-pastime", this.toldPastime);
     });
     // An answer sent from here never reached the agent: the request was over
     // already (answered in the terminal, or the agent stopped waiting).
@@ -777,7 +788,7 @@ export class Island {
     // Music keeps it out, but doesn't fetch it: it may play all day.
     const music = State.music && State.mode !== "hidden";
     if (State.approvals.length || State.hearing || State.talk || State.tick || (State.flash && State.flash.until > now) || music) return true;
-    if (!State.isQuiet && Agenda.waiting().length) return true;
+    if (!State.isQuiet && Agenda.waiting().length + Events.waiting().length) return true;
     return State.sessions.some((s) => s.fresh || (s.state !== "idle" && s.state !== "finished" && s.state !== "error" && !isStale(s, now)));
   }
 
@@ -1084,11 +1095,26 @@ export class Island {
     State.notify();
   }
 
+  /** How loud the user is in a talk. The mascot's own voice is the engine's to know. */
+  private talkHears = 0;
+
+  /** So loud are the two in a talk: told to the island only while there is no mascot on the desktop to talk with. */
+  talkLoud([user, own]: [number, number]) {
+    if (!State.talk) return;
+    this.talkHears = user;
+    this.owl.voice = own;
+    // Only the mascot has changed.
+    this.ensureRunning();
+  }
+
   /** Somebody talks with the mascot (src/talk/live.ts): seen here for as long as it lasts. Its voice isn't talked into. */
-  talks({ id, state }: LiveNews) {
+  talks({ id, state, works }: LiveNews) {
+    const { talk } = State;
     // The end of the one before may arrive after the beginning of the next.
-    if (state === "over" ? State.talk?.id !== id : State.talk?.id === id && State.talk?.state === state) return;
-    State.talk = state === "over" ? null : { id, state };
+    if (state === "over" ? talk?.id !== id : talk?.id === id && talk.state === state && talk.works === works) return;
+    State.talk = state === "over" ? null : { id, state, works };
+    this.talkHears = 0;
+    this.owl.voice = State.talk ? (this.owl.voice ?? 0) : null;
     Speech.hold(!!State.talk);
     if (State.talk && State.mode === "hidden") this.reveal();
     // A paused Nobi had stepped aside, and only came for this.
@@ -1710,6 +1736,7 @@ export class Island {
       st.top = `${this.islandY(hh)}px`;
       st.width = `${w}px`;
       st.height = `${hh}px`;
+      this.islandEl.toggleAttribute("data-tall", Math.max(hh, this.height.target) > TALL);
       st.borderRadius = State.settings.edge === "bottom" ? `${r}px ${r}px 0 0` : `0 0 ${r}px ${r}px`;
       // It flares where it meets the screen's edge, as if it grew out of it.
       const flare = `${Math.min(r * 0.6, hh).toFixed(1)}px`;
@@ -1873,8 +1900,8 @@ export class Island {
       // Only the main button opens the pill or pokes the mascot.
       if (e.button !== 0) return;
       if (State.mode !== "expanded") {
-        // The pill's own button is no way in.
-        if (!(e.target as Element | null)?.closest?.(".compact-stop")) this.fsm.click();
+        // The pill's own buttons are no way in.
+        if (!(e.target as Element | null)?.closest?.("#compact button")) this.fsm.click();
         return;
       }
       if (this.isOwlHit(e.clientX, e.clientY)) {
@@ -1917,7 +1944,10 @@ export class Island {
       if (this.views.get(State.view)?.key?.(e.key)) e.preventDefault();
     });
     // Somebody writes in one of the island's own boxes: the mascot writes along.
-    this.islandEl.addEventListener("input", () => this.writeAlong());
+    this.islandEl.addEventListener("input", (e) => {
+      // Not to a slider.
+      if (!(e.target as Element).matches('[type="range"]')) this.writeAlong();
+    });
 
     if (!IS_TAURI) {
       window.addEventListener("mousemove", (e) => this.onCursor(e.clientX, e.clientY));
@@ -2197,6 +2227,17 @@ export class Island {
     return this.pageSession ? State.activityOf([this.pageSession]) : State.activity;
   }
 
+  /** What it does with its own hands: it knits while a focus run goes on, and keeps dry while it rains at the user's place. */
+  private get pastime(): Pastime | null {
+    if (State.paused) return null;
+    return Focus.piece ?? (rains() ? "umbrella" : null);
+  }
+
+  /** What is going on, as the mascot sees it: from its knitting it looks up only for what needs the user. */
+  private get moodOfAll(): OwlMood {
+    return Focus.piece && !State.paused ? knits(State.mood, Focus.hushes) : State.mood;
+  }
+
   /** The session whose page is open: the mascot on it is that session's, not everybody's. */
   private get pageSession(): Session | undefined {
     if (State.mode !== "expanded" || State.view !== "session" || !State.detailId) return undefined;
@@ -2223,8 +2264,9 @@ export class Island {
     if (State.trying) return "listening";
     if (this.moodOverride) return this.moodOverride;
     const page = this.pageSession;
-    const mood = page ? sessionMood(page, Date.now()) : State.mood;
+    const mood = page ? sessionMood(page, Date.now()) : this.moodOfAll;
     const calm = mood === "idle" || mood === "sleeping" || mood === "finished" || mood === "thinking" || mood === "working";
+    if (calm && State.talk?.works) return "thinking";
     if (calm && State.talk && State.talk.state !== "muted") return "listening";
     return this.along != null && calm ? "working" : mood;
   }
@@ -2274,7 +2316,7 @@ export class Island {
     this.owl.lookX = Math.tanh((State.mouse.x - (rect.x + this.owlX.value)) / 260);
     this.owl.lookY = -Math.tanh((State.mouse.y - (rect.y + this.owlY.value)) / 200);
     const levels = State.hearing?.levels ?? [];
-    this.owl.loud = levels[levels.length - 1] ?? 0;
+    this.owl.loud = levels[levels.length - 1] ?? this.talkHears;
     // The engine takes no more than a twentieth of a second at once.
     for (let left = dt; left > 1e-6; left -= 0.05) this.owl.update(Math.min(left, 0.05));
     this.owl.setSkin(State.settings.mascotTheme);
@@ -2357,6 +2399,7 @@ export class Island {
     if (State.view !== "overview" && State.view !== "session") return "";
     if (mood === "working") return t(this.along != null && !this.activityOverride ? "cap.along" : `cap.${this.lastDoing ?? "work"}`);
     if (mood === "idle" && State.view === "overview" && State.music) return t("cap.music");
+    if (mood === "idle" && Focus.piece) return t("cap.knit");
     return t(`cap.${mood}`);
   }
 
@@ -2421,7 +2464,7 @@ export class Island {
       this.lastDoing = doing;
       this.owl.setActivity(doing);
     }
-    const shared = this.pageSession ? State.mood : mood;
+    const shared = this.pageSession ? this.moodOfAll : mood;
     if (shared !== this.toldMood) {
       this.toldMood = shared;
       void Bridge.toBuddy("buddy-mood", shared);
@@ -2430,6 +2473,13 @@ export class Island {
     if (all !== this.toldDoing) {
       this.toldDoing = all;
       void Bridge.toBuddy("buddy-activity", all);
+    }
+    const { pastime } = this;
+    const word = asWord(pastime);
+    if (word !== this.toldPastime) {
+      this.toldPastime = word;
+      this.owl.setPastime(pastime);
+      void Bridge.toBuddy("buddy-pastime", word);
     }
     const caption = expanded ? this.caption(mood) : "";
     if (caption && this.stageCaption.textContent !== caption) this.stageCaption.textContent = caption;
@@ -2491,7 +2541,8 @@ export class Island {
   /** Applies settings from Rust (boot, or the settings window). */
   applySettings() {
     dress(State.settings);
-    this.wardrobe.choose(State.settings.mascotOutfit);
+    this.wardrobe.choose(State.settings.mascotOutfit, State.settings.knitted);
+    this.lookForRain();
     Sound.setEnabled(State.settings.soundEnabled);
     Sound.setVolume(State.settings.soundVolume);
     Sound.setMuted(State.settings.mutedSounds);

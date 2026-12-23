@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { BSD_3, MIT, choices, licenceFiles, normalise, render, standardText } from "../scripts/third-party-notices.mjs";
+import { BSD_3, MIT, choices, dataEntries, licenceFiles, normalise, render, standardText } from "../scripts/third-party-notices.mjs";
 
 test("texts are evened out: BOM, line endings, trailing spaces, blank edges", () => {
   assert.equal(normalise("\uFEFF\r\n\r\nMIT License  \r\nline\r\n\r\n"), "MIT License\nline");
@@ -48,6 +48,18 @@ test("licence files are read from the package's top folder, its license-file too
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("Unicode's table of time zones comes with Unicode's licence", () => {
+  const crates = [{ license: "MIT", texts: ["mit"] }, { license: "Unicode-3.0", texts: [] }, { license: "Unicode-3.0", texts: ["UNICODE LICENSE V3"] }];
+  assert.deepEqual(dataEntries(crates)[0].texts, ["UNICODE LICENSE V3"]);
+  assert.match(render(dataEntries(crates), "").text, /Unicode CLDR windowsZones \(a table\) — Unicode-3\.0 — https:\/\/cldr\.unicode\.org {2}\[\d\]/);
+  assert.equal(render(dataEntries([]), "").missing.length, 1, "without it a release build stops");
+});
+
+test("the holidays come with the licence of the package that knows them", () => {
+  const holidays = dataEntries([]).find((entry) => entry.name === "holidays");
+  assert.ok(holidays.texts[0].startsWith("Copyright (c) Vacanza Team") && holidays.texts[0].endsWith(MIT));
 });
 
 test("each text is printed once, after every package it covers", () => {
