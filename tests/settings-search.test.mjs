@@ -73,6 +73,15 @@ const tabs = () =>
 
 const settingsTable = messageTables().find((x) => "genel.title" in x.tr);
 const indexKeys = (c) => [c.title, c.desc, ...(c.rows ?? []).flatMap((r) => [r.label, r.hint])].filter(Boolean);
+/** Two of the risk categories, as main.ts names them. */
+const MORE = {
+  "guv.catTitle": [
+    { label: "SSH", fk: "cat:ssh", words: "ssh" },
+    { label: "Recursive delete", fk: "cat:recursive_delete", words: "recursive delete; rm -rf" },
+    { label: "Docker", fk: "cat:docker", words: "docker" },
+    { label: "Force push", fk: "cat:force_push", words: "force push" },
+  ],
+};
 
 test("every key the index names is a settings string in both languages", () => {
   assert.ok(settingsTable, "the settings messages are registered");
@@ -219,4 +228,34 @@ test("the wording of this platform is what is searched", () => {
   setPlatform("windows");
   assert.ok(!searchSettings("login", tabs()).some((h) => h.row === "Start at login"));
   assert.ok(searchSettings("start with windows", tabs()).some((h) => h.row === "Start with Windows"));
+});
+
+test("the words people type lead to the place they mean, among the first few", () => {
+  setPlatform("windows");
+  const all = JSON.parse(readFileSync(new URL("./fixtures/settings-words.json", import.meta.url), "utf8"));
+  const lost = [];
+  for (const [lang, words] of Object.entries(all)) {
+    setLang(lang);
+    for (const [word, places] of Object.entries(words)) {
+      const hits = searchSettings(word, tabs(), SEARCH_INDEX, MORE).slice(0, 5);
+      const meant = (hit) =>
+        places.some((place) => {
+          if (place.startsWith("tab:")) return hit.tab === place.slice(4);
+          if (place.startsWith("category:")) return hit.fk === `cat:${place.slice(9)}`;
+          if (place.startsWith("claude.ev.")) return hit.row === place.slice(10);
+          return hit.row === t(place) || (!hit.row && hit.card === t(place)) || (hit.kind === "tab" && hit.tabTitle === t(place));
+        });
+      if (!hits.some(meant)) lost.push(`${lang} “${word}” → ${hits.map((h) => h.row ?? h.card ?? h.tabTitle).join(" | ") || "nothing"} (meant: ${places})`);
+    }
+  }
+  assert.deepEqual(lost, []);
+});
+
+test("a piece in the middle of a word counts only where nothing else does", () => {
+  setPlatform("windows");
+  setLang("tr");
+  const rows = searchSettings("dil", tabs()).map((h) => h.row);
+  assert.ok(rows.includes(t("genel.langTitle")) && !rows.includes(t("genel.buddy.hide")), JSON.stringify(rows));
+  setLang("en");
+  assert.ok(searchSettings("otkey", tabs()).length || searchSettings("ortcut", tabs()).length, "still found when it is all there is");
 });

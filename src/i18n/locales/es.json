@@ -930,7 +930,10 @@
   "Not connected": "Sin conectar",
   "Hooks not installed": "Hooks sin instalar",
   "Hooks went missing": "Los hooks han desaparecido",
-  "Auto-allow": "Auto-permitir",
+  "Auto-allow": {
+    "other": "Auto-permitir",
+    "@rules.act.allow": "Permitir automáticamente"
+  },
   "HIGH+: always you": "ALTO o más: siempre tú",
   "Rules": "Reglas",
   "{n} active rule": "{n} regla activa",

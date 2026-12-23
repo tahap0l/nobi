@@ -971,7 +971,7 @@
   "The phrases beside each other do the same. None of them allows a request.": "Zdania obok siebie robią to samo. Żadne nie zezwala na prośbę.",
   "Stops the agent that is working; asks which one if there are several.": "Zatrzymuje pracującego agenta; jeśli jest ich kilka, pyta którego.",
   "Stops every agent that is working.": "Zatrzymuje każdego agenta, który pracuje.",
-  "Denies the request on the card.": "Odmawia prośbie na karcie.",
+  "Denies the request on the card.": "Odrzuca prośbę z karty.",
   "Opens the card. Allowing it still takes your press on the button.": "Otwiera kartę. Żeby zezwolić, nadal musisz nacisnąć przycisk.",
   "Says what the agents are doing.": "Mówi, co robią agenci.",
   "Opens the request or question that waits for you.": "Otwiera prośbę lub pytanie, które na ciebie czeka.",
@@ -983,7 +983,7 @@
   "Puts a paused Nobi back on watch.": "Po pauzie znów stawia Nobi na straży.",
   "Hides the desktop mascot.": "Ukrywa maskotkę na pulpicie.",
   "Calls the desktop mascot.": "Przywołuje maskotkę na pulpit.",
-  "Opens the message box of the agent that worked last. On Windows and macOS the system's dictation starts as well.": "Otwiera pole wiadomości agenta, który pracował ostatnio. W Windows i macOS rusza też dyktowanie systemowe.",
+  "Opens the message box of the agent that worked last. On Windows and macOS the system's dictation starts as well.": "Otwiera pole wiadomości agenta, który pracował ostatnio. W Windows i macOS włącza się też dyktowanie systemowe.",
   "Opens the assistant.": "Otwiera asystenta.",
   "Opens this window.": "Otwiera to okno.",
   "The mascot does its trick.": "Maskotka pokazuje swoją sztuczkę.",
@@ -1050,7 +1050,10 @@
   "Not connected": "Nie połączono",
   "Hooks not installed": "Hooki niezainstalowane",
   "Hooks went missing": "Hooki zniknęły",
-  "Auto-allow": "Autozgoda",
+  "Auto-allow": {
+    "other": "Autozgoda",
+    "@rules.act.allow": "Zezwalaj automatycznie"
+  },
   "HIGH+: always you": "WYSOKIE i wyżej: zawsze ty",
   "Rules": "Reguły",
   "{n} active rules": {

@@ -724,6 +724,7 @@ const M = {
     "{agent} wasn't found on this computer. If it is installed somewhere else, the connection works all the same.",
   ],
   "agents.pill.nowhere": ["Bu bilgisayarda bulunamadı", "Not found here"],
+  "agents.codexCard": ["Codex", "Codex"],
   "agents.codexHere": [
     "ChatGPT masaüstüyle aynı bağlantıyı kullanır; ayarları ChatGPT sayfasında.",
     "It shares its connection with ChatGPT's desktop app; the ChatGPT page has both.",

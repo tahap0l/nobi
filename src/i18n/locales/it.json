@@ -929,7 +929,10 @@
   "Not connected": "Non collegato",
   "Hooks not installed": "Hook non installati",
   "Hooks went missing": "Gli hook sono spariti",
-  "Auto-allow": "Consenso auto",
+  "Auto-allow": {
+    "other": "Consenso auto",
+    "@rules.act.allow": "Consenti in automatico"
+  },
   "HIGH+: always you": "Da ALTO in su: sempre tu",
   "Rules": "Regole",
   "{n} active rule": "{n} regola attiva",

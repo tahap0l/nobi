@@ -1048,7 +1048,10 @@
   "Not connected": "Не подключён",
   "Hooks not installed": "Хуки не установлены",
   "Hooks went missing": "Хуки пропали",
-  "Auto-allow": "Без вопросов",
+  "Auto-allow": {
+    "other": "Без вопросов",
+    "@rules.act.allow": "Разрешать автоматически"
+  },
   "HIGH+: always you": "От ВЫСОКОГО: всегда вы",
   "Rules": "Правила",
   "{n} active rules": {

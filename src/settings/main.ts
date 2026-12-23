@@ -18,7 +18,7 @@ import { t, tn } from "./i18n";
 import { appIcon, icon } from "./icons";
 import { applyLanguage, initLanguage } from "./lang";
 import { TAB_GROUPS, TAB_IDS, WIZARD_ID, app, rerenderSoon, setNav, type Tab, type TabId } from "./nav";
-import { searchSettings, type Hit, type TabText } from "./search";
+import { SEARCH_INDEX, searchSettings, type Hit, type Named, type TabText } from "./search";
 import {
   applyIncoming,
   flush,
@@ -445,6 +445,15 @@ function tabTexts(): TabText[] {
   return TAB_IDS.map((id) => ({ id, title: TABS[id].title(), subtitle: TABS[id].subtitle() }));
 }
 
+/** The risk categories, each with its id for another word: "docker", "force push". */
+function categoryNames(): Named[] {
+  return (cache.categories ?? []).map(({ id, label }) => ({
+    label,
+    fk: `cat:${id}`,
+    words: `${id.replace(/_/g, " ")}${id === "recursive_delete" ? "; rm -rf" : ""}`,
+  }));
+}
+
 function paintSearch() {
   const query = searchIn.value;
   const on = query.trim().length > 0;
@@ -454,7 +463,7 @@ function paintSearch() {
   resultsEl.hidden = !on;
   searchIn.setAttribute("aria-expanded", String(on));
   searchIn.removeAttribute("aria-activedescendant");
-  hits = on ? searchSettings(query, tabTexts()) : [];
+  hits = on ? searchSettings(query, tabTexts(), SEARCH_INDEX, { "guv.catTitle": categoryNames() }) : [];
   picked = Math.min(picked, Math.max(0, hits.length - 1));
   if (!on) {
     resultsEl.replaceChildren();
@@ -468,7 +477,7 @@ function paintSearch() {
     ...hits.map((hit, i) => {
       const main = hit.row ?? hit.card ?? hit.tabTitle;
       const path =
-        hit.kind === "tab" ? TABS[hit.tab].subtitle() : hit.kind === "card" ? hit.tabTitle : `${hit.tabTitle} › ${hit.card}`;
+        hit.kind === "tab" ? TABS[hit.tab].subtitle() : hit.kind === "card" || !hit.card ? hit.tabTitle : `${hit.tabTitle} › ${hit.card}`;
       const b = h(
         "button",
         { type: "button", class: "search-hit", role: "option", id: `search-hit-${i}`, tabindex: "-1", title: `${main} — ${path}` },
@@ -517,10 +526,15 @@ function onSearchKey(e: KeyboardEvent) {
 }
 
 /** The card or row a result names, on the tab now drawn; null while it isn't there (yet). */
+/** The row around a control or a label. */
+const ROWS = ".row, .cat-row, .hk-row, .sound-row, .check, .field, .promise, .mascot-kind, button";
+
 function findTarget(hit: Hit): HTMLElement | null {
+  const named = hit.fk ? inner.querySelector<HTMLElement>(`[data-fk="${CSS.escape(hit.fk)}"]`) : null;
+  if (named) return named.closest<HTMLElement>(ROWS) ?? named;
   if (!hit.card) return null;
   const card = [...inner.querySelectorAll<HTMLElement>("section.card")].find(
-    (c) => c.querySelector(".card-title")?.textContent?.trim() === hit.card,
+    (c) => (c.dataset.title ?? c.querySelector(".card-title")?.textContent)?.trim() === hit.card,
   );
   if (!card || !hit.row) return card ?? null;
   // A picture to choose, a mascot, says its name to screen readers only.
@@ -529,7 +543,7 @@ function findTarget(hit: Hit): HTMLElement | null {
   // The innermost element that says exactly the row's label, and the row around it.
   const says = (el: Element) => el.textContent?.trim() === hit.row;
   const label = [...card.querySelectorAll<HTMLElement>("*")].find((el) => says(el) && ![...el.children].some(says));
-  return label?.closest<HTMLElement>(".row, .hk-row, .sound-row, .check, .field, .promise, .mascot-kind, button") ?? label ?? card;
+  return label?.closest<HTMLElement>(ROWS) ?? label ?? card;
 }
 
 /** How long a result's card or row stays lit (`.search-glow`). */
@@ -581,14 +595,18 @@ function pointAt(hit: Hit, attempt = 0) {
     if (next != null) window.setTimeout(() => pointAt(hit, attempt + 1), next);
     return;
   }
+  // A risk category stands in a group that is folded until somebody opens it.
+  target.closest(".cat-group")?.querySelector<HTMLElement>('[aria-expanded="false"]')?.click();
   // At once, not smoothly: a tab that redraws once its data is in would stop a
   // smooth scroll half way (relight puts it back in the middle instead).
   centre(target);
   glow = { hit, at: performance.now() };
   light(target, 0);
   // A row's own control takes the keyboard (in half a gallery whose Tab stop is in the other half, its first picture); for a card, its title does.
+  const own = hit.fk ? inner.querySelector<HTMLElement>(`[data-fk="${CSS.escape(hit.fk)}"]`) : null;
   const control =
-    hit.kind === "row"
+    own ? own
+    : hit.kind === "row"
       ? target.matches("button") ? target : (focusables(target)[0] ?? target.querySelector<HTMLElement>('[role="radio"]'))
       : null;
   const focus = control ?? target.querySelector<HTMLElement>(".card-title") ?? target;

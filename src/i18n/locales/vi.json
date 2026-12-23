@@ -895,7 +895,10 @@
   "Not connected": "Chưa kết nối",
   "Hooks not installed": "Chưa cài hook",
   "Hooks went missing": "Hook đã biến mất",
-  "Auto-allow": "Tự cho phép",
+  "Auto-allow": {
+    "other": "Tự cho phép",
+    "@rules.act.allow": "Tự động cho phép"
+  },
   "HIGH+: always you": "CAO trở lên: luôn là bạn",
   "Rules": "Quy tắc",
   "{n} active rules": "{n} quy tắc bật",

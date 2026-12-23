@@ -488,7 +488,7 @@ function agentCard(state: ProviderState): HTMLElement {
 function codexCard(): HTMLElement {
   const { status } = desktop;
   const el = card(
-    { title: "Codex", icon: providerIcon("codex"), desc: t("agents.codexHere") },
+    { title: t("agents.codexCard"), icon: providerIcon("codex"), desc: t("agents.codexHere") },
     h(
       "div",
       { class: "pill-row" },

@@ -317,7 +317,8 @@ export function card(opts: CardOpts, ...children: Child[]): HTMLElement {
           opts.actions ? h("div", { class: "card-actions" }, ...opts.actions) : null,
         )
       : null;
-  return h("section", { class: `card${opts.cls ? ` ${opts.cls}` : ""}` }, head, ...children);
+  // What a search result finds it by, whatever else stands in its heading.
+  return h("section", { class: `card${opts.cls ? ` ${opts.cls}` : ""}`, "data-title": opts.title }, head, ...children);
 }
 
 export function row(label: Child, hint: Child, control: Child, cls = ""): HTMLElement {

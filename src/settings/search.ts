@@ -11,6 +11,7 @@
 // accents, so "guvenlik" finds "Güvenlik" and "SIFIRLA" finds "sıfırla".
 
 import { MASCOT_THEMES, type MascotTheme } from "../core/mascot-theme";
+import { ALL_EVENTS } from "../core/settings-model";
 import { mascotName } from "../ui/labels";
 import { t, type MsgKey } from "./i18n";
 import type { TabId } from "./nav";
@@ -19,17 +20,95 @@ import type { TabId } from "./nav";
 interface IndexRow {
   label: MsgKey;
   hint?: MsgKey;
+  /** The control that takes the keyboard (`data-fk`), where that isn't the row's first. */
+  fk?: string | (() => string);
+}
+
+/** Something on a card that has a name of its own, the same in every language or made up as Nobi runs. */
+export interface Named {
+  label: string;
+  fk?: string;
+  /** Other words for it, as in `WORDS`. */
+  words?: string;
 }
 
 /** A card on a tab: its title (the jump target), its description, its rows. */
 export interface IndexCard {
   tab: TabId;
-  title: MsgKey;
+  /** None: its title says how things stand, and its rows are found without it. */
+  title?: MsgKey;
   desc?: MsgKey;
   rows?: readonly IndexRow[];
-  /** What can be chosen on it and has a name of its own: the mascots. */
-  names?: () => readonly string[];
+  /** What can be chosen on it and has a name of its own: the mascots, the events. */
+  names?: () => readonly Named[];
 }
+
+/**
+ * Other words for a place, in English and Turkish, both looked for whatever the window's
+ * language: "csv", "dark mode" and "log" are typed by everybody. By its label or title;
+ * a word matches from its beginning, never in the middle.
+ */
+const WORDS: Partial<Record<MsgKey, string>> = {
+  "now.pause": "pause; duraklat; quit; exit; close nobi; çıkış; kapat",
+  "genel.langTitle": "language; english; turkish; dil; türkçe; ingilizce",
+  "genel.tone": "theme; dark mode; dark; light; night mode; light mode; tema; karanlık mod; koyu; açık tema; gece modu; koyu tema",
+  "genel.autostart": "start at login; startup; autostart; launch; başlangıçta aç; otomatik başlat; windows ile başlat",
+  "genel.mascotTheme": "mascot; owl; pet; color; colour; maskot; baykuş; renk",
+  "genel.buddy.hide": "hide mascot; maskotu gizle",
+  "genel.buddy.show": "turn off mascot; maskotu kapat",
+  "genel.buddy.size": "size; boyut; büyüt",
+  "genel.buddy.roam": "animation; reduce motion; animasyon",
+  "speech.title": "speak; konuşsun",
+  "genel.screen": "screen; monitor; ekran; monitör",
+  "genel.position": "position; corner; konum; sağ",
+  "genel.edge": "taskbar; üst",
+  "ada.pages": "calendar; agenda; takvim; ajanda",
+  "genel.widgets.media": "music; spotify; müzik",
+  "genel.widgets.weather": "weather; city; hava; hava durumu; şehir",
+  "genel.widgets.focus": "pomodoro; focus; timer; odak",
+  "genel.stale": "session; oturum",
+  "listen.on": "microphone; mic; voice; dictation; mikrofon; sesli; dikte",
+  "claude.connection": "claude; connect; hooks; bağla; hook",
+  "agents.codex": "codex",
+  "agents.cursor": "cursor",
+  "agents.gemini": "gemini",
+  "agents.qwen": "qwen",
+  "agents.copilot": "copilot",
+  "agents.antigravity": "antigravity",
+  "agents.amp": "amp",
+  "agents.opencode": "opencode",
+  "prompts.key": "api key; api anahtarı",
+  "prompts.provider": "openai; ollama; model",
+  "guv.brakeTitle": "brake; auto mode; fren",
+  "guv.brake.never": "bypass; yolo",
+  "guv.ceilingTitle": "permission; auto approve; auto-approve; allow; izin; onay; otomatik onay; otomatik izin",
+  "guv.holdTitle": "hold; timeout; basılı tut",
+  "guv.guardRow": "click guard; tıklama koruması",
+  "phone.title": "phone; telegram; remote; telefon; uzak",
+  "tester.title": "risk",
+  "rules.title": "rules; whitelist; allowlist; block; kural; beyaz liste; engelle; yasakla",
+  "proj.title": "trusted; trust; project; güvenilen klasör; proje",
+  "reasons.title": "deny reason; message; ret gerekçesi; mesaj",
+  "del.title": "undo; deleted files; trash; restore; geri al; silinen dosya; çöp kutusu",
+  "hist.keep": "history; log; logs; audit; geçmiş; günlük",
+  "hist.recap": "weekly recap; haftalık özet",
+  "hist.clear": "clear history; geçmişi temizle",
+  "hist.exportCsv": "export; csv; dışa aktar; excel",
+  "quiet.dnd": "do not disturb; dnd; silent; quiet; sessiz; rahatsız etme",
+  "quiet.fullscreen": "full screen; tam ekran",
+  "sounds.title": "sound; mute; ses; sesi kapat; sustur",
+  "toasts.title": "notifications; turn off notifications; bildirim; bildirimleri kapat",
+  "hk.cardTitle": "shortcut; hotkey; keyboard; kısayol; tuş; klavye",
+  "about.privacy": "privacy; telemetry; network; internet; proxy; gizlilik; telemetri",
+  "about.update": "update; version; güncelleme; güncelle; sürüm",
+  "about.reopenWizard": "wizard; setup; sihirbaz; kurulum",
+  "about.help.issue": "bug; report; contact; feedback; hata bildir; sorun; iletişim",
+  "about.help.guide": "help; manual; yardım; kılavuz",
+  "about.backup": "backup; yedek; yedekle",
+  "about.reset": "reset; factory; sıfırla; fabrika ayarları",
+  "about.license": "license; lisans",
+  "about.help.remove": "uninstall; remove nobi; delete nobi; kaldır; nobi'yi kaldır; sil",
+};
 
 const SOUND_ROWS: readonly IndexRow[] = (
   ["approval", "danger", "finish", "error", "focus", "reminder", "hoot", "allow", "deny", "peek", "open", "close", "blip", "tick", "poke", "dizzy"] as const
@@ -45,6 +124,7 @@ const TOAST_ROWS: readonly IndexRow[] = (["approval", "finished", "error", "wait
 
 export const SEARCH_INDEX: readonly IndexCard[] = [
   // General
+  { tab: "genel", rows: [{ label: "now.pause", fk: () => `now:${t("now.pause")}` }, { label: "now.island", fk: () => `now:${t("now.island")}` }] },
   {
     tab: "genel",
     title: "genel.appearance",
@@ -61,7 +141,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
     title: "genel.mascotTheme",
     desc: "genel.mascotThemeHint",
     rows: [{ label: "genel.mascots.animals" }, { label: "genel.mascots.others" }],
-    names: () => (Object.keys(MASCOT_THEMES) as MascotTheme[]).map(mascotName),
+    names: () => (Object.keys(MASCOT_THEMES) as MascotTheme[]).map((theme) => ({ label: mascotName(theme) })),
   },
   {
     tab: "maskot",
@@ -118,7 +198,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
     rows: [
       { label: "ada.pages", hint: "ada.pagesHint" },
       { label: "genel.widgets.media", hint: "genel.widgets.mediaHint" },
-      { label: "genel.widgets.weather", hint: "genel.widgets.weatherHint" },
+      { label: "genel.widgets.weather", hint: "genel.widgets.weatherHint", fk: "islandWeatherCity" },
       { label: "ada.units", hint: "ada.unitsHint" },
       { label: "genel.widgets.focus", hint: "genel.widgets.focusHint" },
       { label: "ada.focusHush", hint: "ada.focusHushHint" },
@@ -151,7 +231,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
 
   // Claude Code
   { tab: "claude", title: "claude.connection", desc: "claude.connectionDesc" },
-  { tab: "claude", title: "claude.eventsTitle", desc: "claude.eventsDesc" },
+  { tab: "claude", title: "claude.eventsTitle", desc: "claude.eventsDesc", names: () => ALL_EVENTS.map((label) => ({ label, fk: `ev:${label}`, words: label === "StatusLine" ? "limit; usage; status line; durum satırı" : undefined })) },
   { tab: "claude", title: "claude.interactive", rows: [{ label: "claude.questions", hint: "claude.questionsHint" }] },
 
   // ChatGPT (the desktop app's Work and Codex sessions, and ChatGPT Web)
@@ -159,6 +239,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   { tab: "chatgpt", title: "agents.web.title", desc: "agents.web.desc" },
 
   // Cursor, the other agents, and any other tool
+  { tab: "ajanlar", title: "agents.codexCard", desc: "agents.codexHere" },
   { tab: "ajanlar", title: "agents.cursor", desc: "agents.intro" },
   { tab: "ajanlar", title: "agents.gemini", desc: "agents.geminiDesc" },
   { tab: "ajanlar", title: "agents.qwen", desc: "agents.qwenDesc" },
@@ -179,7 +260,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   { tab: "prompts", title: "prompts.privacyTitle" },
 
   // Safety
-  { tab: "guvenlik", title: "guv.brakeTitle", desc: "guv.brakeDesc" },
+  { tab: "guvenlik", title: "guv.brakeTitle", desc: "guv.brakeDesc", rows: [{ label: "guv.brake.auto", hint: "guv.brake.autoHint" }, { label: "guv.brake.never", hint: "guv.brake.neverHint" }] },
   { tab: "guvenlik", title: "guv.ceilingTitle", desc: "guv.ceilingDesc" },
   {
     tab: "guvenlik",
@@ -231,7 +312,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
       { label: "hist.recap", hint: "hist.recapHint" },
       { label: "hist.maxSize", hint: "hist.maxSizeHint" },
       { label: "hist.range", hint: "hist.rangeNote" },
-      { label: "hist.clear", hint: "hist.clearHint" },
+      { label: "hist.clear", hint: "hist.clearHint", fk: "hist:clear" },
     ],
   },
   { tab: "gecmis", title: "hist.daily" },
@@ -239,7 +320,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   { tab: "gecmis", title: "hist.projects" },
   { tab: "gecmis", title: "hist.topFindings" },
   { tab: "gecmis", title: "hist.tools" },
-  { tab: "gecmis", title: "hist.entries", desc: "hist.entriesDesc" },
+  { tab: "gecmis", title: "hist.entries", desc: "hist.entriesDesc", rows: [{ label: "hist.exportCsv", hint: "hist.exportCsvTitle", fk: "hist-export:csv" }] },
 
   // Notifications
   {
@@ -291,6 +372,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
       { label: "about.help.issue" },
       { label: "about.help.site" },
       { label: "about.help.source" },
+      { label: "about.help.remove" },
     ],
   },
   {
@@ -352,6 +434,8 @@ export interface Hit {
   card?: string;
   /** The row's label as shown, for row hits. */
   row?: string;
+  /** The control to go to (`data-fk`), where it isn't simply the row's. */
+  fk?: string;
   /** Lower is better. */
   score: number;
 }
@@ -359,36 +443,60 @@ export interface Hit {
 /** At most this many results. */
 export const MAX_HITS = 30;
 
-const has = (haystack: string, words: readonly string[]) => words.every((w) => haystack.includes(w));
-const any = (haystack: string, words: readonly string[]) => words.some((w) => haystack.includes(w));
+/** Whether every one of `words` begins a word of `text`; what isn't written with spaces is looked for anywhere. */
+const begins = (text: string, words: readonly string[]) => words.every((w) => beginsOne(text, w));
+
+function beginsOne(text: string, word: string): boolean {
+  if (/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(word)) return text.includes(word);
+  for (let at = text.indexOf(word); at >= 0; at = text.indexOf(word, at + 1)) {
+    if (at === 0 || !/[\p{L}\p{N}]/u.test(text[at - 1])) return true;
+  }
+  return false;
+}
+
+/** Results that match only in the middle of a word are shown where there are no others: "dil" is no "şimdilik". */
+const MIDDLE = 5;
 
 /**
- * How well `words` match a name: 0 when the name starts with the query, 1 when
- * it holds every word, 2 when its extra text (a hint, a description) does, 3
- * when they match only together with what surrounds it (`context`: the card
- * and the tab) — but even then one word must hit the name or its extra text,
- * so a card's rows are not all listed because the card's title matched — and
- * null when they don't match.
+ * How well `words` match a place, best first: its name begins with the query (0) or has
+ * every word (1); another word for it does (2); its extra text, a hint or a description,
+ * helps (3); so does what surrounds it (4: `context`, the card and the tab), but even then
+ * one word must stand in the name or its extra text, so a card's rows are not all listed
+ * because the card's title matched. The same three once more for pieces of words
+ * (`MIDDLE` and up). Null when they don't match.
  */
-function rank(name: string, extra: string, context: string, words: readonly string[], phrase: string): number | null {
+function rank(name: string, extra: string, others: string, context: string, words: readonly string[], phrase: string): number | null {
   if (name.startsWith(phrase)) return 0;
-  if (has(name, words)) return 1;
-  if (has(`${name} ${extra}`, words)) return 2;
-  if (any(`${name} ${extra}`, words) && has(`${name} ${extra} ${context}`, words)) return 3;
+  if (begins(name, words)) return 1;
+  if (others && others.split(";").some((other) => begins(other, words))) return 2;
+  const own = `${name} ${extra}`;
+  if (begins(own, words)) return 3;
+  if (words.some((w) => beginsOne(own, w)) && begins(`${own} ${context}`, words)) return 4;
+  const has = (text: string) => words.every((w) => text.includes(w));
+  if (has(name)) return MIDDLE;
+  if (has(own)) return MIDDLE + 1;
+  if (words.some((w) => own.includes(w)) && has(`${own} ${context}`)) return MIDDLE + 2;
   return null;
 }
 
 /** Among results that match equally well: a tab, then a card, then a row; a name to choose comes last. */
 const KIND_ORDER: Record<HitKind, number> = { tab: 0, card: 1, row: 2 };
 const NAME_ORDER = 3;
+/** The risk categories come after everything that has another word for what was typed. */
+const EXTRA_ORDER = 15;
+
+/** Other words for a place, folded: a phrase each, with ";" between them. */
+const otherWords = (words: string | undefined) => (words ?? "").split(";").map((other) => queryWords(other).join(" ")).join(";");
+
+/** Names that are known only while Nobi runs, on the card they stand on: the risk categories. */
+export type Extra = Partial<Record<MsgKey, readonly Named[]>>;
 
 /**
- * The tabs, cards and rows that match `query`: every word must appear (as a
- * piece of a word) in what the result shows or what surrounds it. The best
- * matches come first (a name that starts with the query, then one that holds
- * every word…), a tab before a card before a row among equals; at most MAX_HITS.
+ * The tabs, cards and rows that match `query`: every word must stand in what the result
+ * shows, in another word for it, or in what surrounds it. The best matches come first, a
+ * tab before a card before a row among equals; at most MAX_HITS.
  */
-export function searchSettings(query: string, tabs: readonly TabText[], index: readonly IndexCard[] = SEARCH_INDEX): Hit[] {
+export function searchSettings(query: string, tabs: readonly TabText[], index: readonly IndexCard[] = SEARCH_INDEX, more: Extra = {}): Hit[] {
   const words = queryWords(query);
   if (!words.length) return [];
   const phrase = words.join(" ");
@@ -396,25 +504,30 @@ export function searchSettings(query: string, tabs: readonly TabText[], index: r
   const tabTitle = new Map(tabs.map((x) => [x.id, x.title]));
 
   for (const tab of tabs) {
-    const score = rank(fold(tab.title), fold(tab.subtitle), "", words, phrase);
+    const score = rank(fold(tab.title), fold(tab.subtitle), "", "", words, phrase);
     if (score != null) hits.push({ kind: "tab", tab: tab.id, tabTitle: tab.title, score: score * 10 + KIND_ORDER.tab });
   }
   for (const c of index) {
     const where = tabTitle.get(c.tab);
     if (where == null) continue;
-    const title = t(c.title);
-    const titleF = fold(title);
-    const score = rank(titleF, c.desc ? fold(t(c.desc)) : "", fold(where), words, phrase);
+    const title = c.title && t(c.title);
+    const titleF = title ? fold(title) : "";
+    const score = c.title ? rank(titleF, c.desc ? fold(t(c.desc)) : "", otherWords(WORDS[c.title]), fold(where), words, phrase) : null;
     if (score != null) hits.push({ kind: "card", tab: c.tab, tabTitle: where, card: title, score: score * 10 + KIND_ORDER.card });
-    const addRow = (label: string, hint: string, order: number) => {
-      const rowScore = rank(fold(label), fold(hint), `${titleF} ${fold(where)}`, words, phrase);
+    const addRow = (label: string, hint: string, others: string | undefined, fk: string | undefined, order: number) => {
+      const rowScore = rank(fold(label), fold(hint), otherWords(others), `${titleF} ${fold(where)}`, words, phrase);
       if (rowScore != null) {
-        hits.push({ kind: "row", tab: c.tab, tabTitle: where, card: title, row: label, score: rowScore * 10 + order });
+        hits.push({ kind: "row", tab: c.tab, tabTitle: where, card: title, row: label, score: rowScore * 10 + order, ...(fk ? { fk } : {}) });
       }
     };
-    for (const r of c.rows ?? []) addRow(t(r.label), r.hint ? t(r.hint) : "", KIND_ORDER.row);
-    for (const name of c.names?.() ?? []) addRow(name, "", NAME_ORDER);
+    for (const r of c.rows ?? []) {
+      addRow(t(r.label), r.hint ? t(r.hint) : "", WORDS[r.label], typeof r.fk === "function" ? r.fk() : r.fk, KIND_ORDER.row);
+    }
+    for (const { label, fk, words: others } of c.names?.() ?? []) addRow(label, "", others, fk, NAME_ORDER);
+    for (const { label, fk, words: others } of (c.title && more[c.title]) || []) addRow(label, "", others, fk, EXTRA_ORDER);
   }
   // A stable sort keeps the window's own order among equals.
-  return hits.sort((a, b) => a.score - b.score).slice(0, MAX_HITS);
+  hits.sort((a, b) => a.score - b.score);
+  const whole = hits.filter((hit) => hit.score < MIDDLE * 10);
+  return (whole.length ? whole : hits).slice(0, MAX_HITS);
 }

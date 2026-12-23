@@ -1179,7 +1179,7 @@
   "In auto mode, for commands on its allow list, and for edits it accepts on its own.": "适用于自动模式、允许列表中的命令，以及它自行接受的编辑。",
   "When you told it never to ask": "当你让它从不询问时",
   "In sessions with its permission prompts switched off (bypass permissions).": "适用于关闭了权限询问的会话（bypass permissions）。",
-  "Deleting installed packages, build output and temporary files isn't asked about: they are made again. Your “deny” and “always ask” rules hold in every mode. While Nobi is closed or paused there is no brake.": "删除已安装的包、构建产物和临时文件时不会询问：它们会重新生成。你的“拒绝”和“始终询问”规则在所有模式下都有效。Nobi 关闭或暂停时没有刹车。",
+  "Deleting installed packages, build output and temporary files isn't asked about: they are made again. Your “deny” and “always ask” rules hold in every mode. While Nobi is closed or paused there is no brake.": "删除已安装的软件包、构建产物和临时文件时不会询问：它们会重新生成。你的“拒绝”和“始终询问”规则在所有模式下都有效。Nobi 关闭或暂停时没有刹车。",
   "The brake doesn't work without these events: {events}. Switch them on in Settings → Claude Code.": "没有这些事件，刹车不起作用：{events}。请在“设置 → Claude Code”中打开它们。",
   "Auto-allow ceiling": "自动允许上限",
   "The highest risk a rule or a “don't ask again this session” grant may approve on its own (a trusted project approves LOW only). For a file path, such a grant covers that one file, where the path really leads.": "规则或“本次会话不再询问”的许可可以自行批准的最高风险（受信任的项目只批准“低”）。对于文件路径，这种许可只适用于路径实际指向的那一个文件。",

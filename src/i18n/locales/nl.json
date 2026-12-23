@@ -922,7 +922,10 @@
   "Not connected": "Niet verbonden",
   "Hooks not installed": "Hooks niet geïnstalleerd",
   "Hooks went missing": "Hooks zijn verdwenen",
-  "Auto-allow": "Auto-toestaan",
+  "Auto-allow": {
+    "other": "Auto-toestaan",
+    "@rules.act.allow": "Automatisch toestaan"
+  },
   "HIGH+: always you": "HOOG en hoger: altijd jij",
   "Rules": "Regels",
   "{n} active rule": "{n} regel actief",
