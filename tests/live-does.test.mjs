@@ -58,6 +58,15 @@ const does = (text, said = "", before = []) => doer.does({ text, said, before })
 const buttons = () => shown.flatMap(({ el }) => el.byTag("button").map((b) => b.textContent));
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
+test("what runs on the computer and what its network is called stand in the bubble, and the voice isn't told", async () => {
+  const disks = [{ name: "", free: 84e9, total: 512e9 }];
+  Bridge.machine = async () => ({ disks, fullIn: null, battery: null, network: { name: "Ev 5G", wifi: true, online: true, down: null, up: null, air: "Ev 5G" } });
+  const told = await does("wifi name", "what's my wifi called?");
+  assert.match(told, /^The answer stands in the bubble/);
+  assert.ok(!told.includes("Ev 5G"));
+  assert.match(shown[0].el.textContent, /Ev 5G/);
+});
+
 test("what the computer does by itself is done at once, shown, and told in words", async () => {
   assert.equal(await does("timer 10 minutes tea"), "Done: Timer, 10 min: tea. Tea; 10:00");
   assert.match(await does("timers"), /^These run.*Tea; 10:00$/);
