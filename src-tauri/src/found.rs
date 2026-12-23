@@ -29,6 +29,7 @@ fn folders() -> Vec<PathBuf> {
         ".antigravity/bin",
         "AppData/Roaming/npm",
         "AppData/Local/pnpm",
+        "AppData/Local/Programs/Ollama",
         "scoop/shims",
     ];
     all.extend(own.iter().map(|dir| home.join(dir)));

@@ -3,8 +3,10 @@
 // through (1 is playing), where it came to, and the site's error number where it has one.
 //
 // It fails when YouTube says 152 or 153, which means that it wasn't told who frames its player, or when a page
-// says nothing at all. Anything else is a warning: YouTube may ask a computer of a data centre to sign in, and a
-// channel on Twitch is off the air most of the time.
+// says nothing at all. Anything else is a warning: YouTube may ask a computer of a data centre to sign in. Whether
+// it is that, or Nobi, three things tell: all that the player says of its error, what the browser of this computer
+// gets for the same video in a page of its own, and the words on the picture (tesseract, where there is one). And a
+// video may stand still because the computer has no sound device: videos of our own tell that, in the same window.
 //
 //   node scripts/cinema-test.mjs [--no-build]
 //
@@ -13,8 +15,10 @@
 
 import { execFileSync, spawn } from "node:child_process";
 import * as fs from "node:fs";
+import { createServer } from "node:http";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { findBrowser, kill } from "./browser.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const work = join(root, "target", "cinema-test");
@@ -25,7 +29,9 @@ const VIDEOS = [
   { name: "YouTube, its first video", video: { site: "youtube", id: "jNQXAC9IVRw" } },
   { name: "YouTube, a film from its second minute on", video: { site: "youtube", id: "aqz-KE-bpKQ", at: 60 } },
   { name: "Vimeo", video: { site: "vimeo", id: "76979871", key: "8272103f6e" } },
-  { name: "Twitch, a channel", video: { site: "twitch", id: "twitch", channel: true } },
+  { name: "Vimeo, silent from the start", video: { site: "vimeo", id: "76979871", key: "8272103f6e" }, muted: true },
+  // On the air round the clock, all three; the first that really is counts.
+  { name: "Twitch, a channel", video: ["mst3k", "rifftrax", "monstercat"].map((id) => ({ site: "twitch", id, channel: true })) },
 ];
 
 if (!process.argv.includes("--no-build")) {
@@ -55,29 +61,104 @@ function picture(file) {
 
 const app = spawn(join(root, "target", "debug", win ? "nobi.exe" : "nobi"), [], {
   stdio: "inherit",
-  env: { ...process.env, ...at, NOBI_CINEMA_TRY: JSON.stringify(VIDEOS.map((v) => v.video)), NOBI_CINEMA_SAID: said },
+  env: { ...process.env, ...at, NOBI_CINEMA_TRY: JSON.stringify(VIDEOS.map(({ video, muted }) => ({ videos: [video].flat(), muted }))), NOBI_CINEMA_SAID: said },
 });
 let over = false;
 app.on("exit", () => { over = true; });
 const answers = () => (fs.existsSync(said) ? fs.readFileSync(said, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line)) : []);
-const until = Date.now() + (VIDEOS.length * 70 + 60) * 1000;
+const until = Date.now() + (VIDEOS.length * 90 + 120) * 1000;
 for (let shot = 0; !over && Date.now() < until; await sleep(400)) {
   if (answers().length > shot) picture(join(work, `${++shot}.png`));
 }
 if (!over) app.kill();
 
+// ── The same without Nobi ───────────────────────────────────────────────────
+
+/** What stands on a picture; "" where nobody can read. */
+function words(file) {
+  if (win || !fs.existsSync(file)) return "";
+  try {
+    const large = file.replace(".png", "-large.png");
+    execFileSync("convert", [file, "-resize", "250%", "-colorspace", "Gray", large], { stdio: "ignore" });
+    const read = execFileSync("tesseract", [large, "-", "--psm", "11"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+    fs.rmSync(large);
+    return read.split("\n").map((line) => line.trim()).filter((line) => /[a-z]{3}/i.test(line)).join(" / ");
+  } catch {
+    return "";
+  }
+}
+
+/** A page of this computer's own frames a video of YouTube's, in its browser: does it play there? */
+async function without({ id, at }) {
+  const browser = findBrowser();
+  if (!browser) return { says: "no browser here" };
+  const page = `<!doctype html><title>The same video, framed by a page of its own</title><div id="player"></div>
+    <script src="https://www.youtube.com/iframe_api"></script><script>
+    const say = (what) => fetch("/said", { method: "POST", body: JSON.stringify(what) });
+    function onYouTubeIframeAPIReady() {
+      const p = new YT.Player("player", { host: "https://www.youtube-nocookie.com", width: 640, height: 360, videoId: ${JSON.stringify(id)},
+        playerVars: { autoplay: 1, playsinline: 1, origin: location.origin, start: ${at ?? 0} },
+        events: { onError: (e) => say({ says: "error " + e.data, more: p.getVideoData?.() }), onStateChange: (e) => { if (e.data === 1) say({ says: "plays" }); } } });
+    }</script>`;
+  let hear;
+  const heard = new Promise((done) => { hear = done; });
+  const server = createServer((req, res) => {
+    if (req.method !== "POST") return res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(page);
+    let body = "";
+    req.on("data", (some) => { body += some; }).on("end", () => { res.end(); hear(JSON.parse(body)); });
+  });
+  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  const flags = [`--user-data-dir=${join(work, "browser")}`, "--no-first-run", "--no-default-browser-check", "--autoplay-policy=no-user-gesture-required", "--window-position=0,0", "--do-not-de-elevate"];
+  if (process.getuid?.() === 0) flags.push("--no-sandbox");
+  const child = spawn(browser, [...flags, `http://localhost:${server.address().port}/`], { stdio: "ignore" });
+  const answer = await Promise.race([heard, sleep(45_000).then(() => ({ says: "nothing" }))]);
+  await sleep(2_000);
+  picture(join(work, "without.png"));
+  kill(child);
+  server.close();
+  server.closeAllConnections();
+  return answer;
+}
+
 // ── What came of it ─────────────────────────────────────────────────────────
+
+const refused = VIDEOS.findIndex(({ video }, i) => video.site === "youtube" && answers()[i]?.last.error === "150");
+if (refused >= 0) {
+  const { more } = answers()[refused].page ?? {};
+  console.log(`\nYouTube's 150, all that its player says of it: ${JSON.stringify(more, null, 1)}`);
+  console.log(`What stands on the picture: ${words(join(work, `${refused + 1}.png`)) || "nobody could read it here"}`);
+  const other = await without(VIDEOS[refused].video);
+  const same = other.says === "error 150";
+  console.log(`The same video in this computer's own browser, without Nobi: ${JSON.stringify(other, null, 1)}`);
+  console.log(`What stands on that picture: ${words(join(work, "without.png")) || "nobody could read it here"}`);
+  console.log(`::${same ? "notice" : "warning"}::${process.platform}: YouTube's 150 ${same ? "is for this computer: its browser gets the same without Nobi" : `doesn't come without Nobi (${other.says})`}`);
+}
+
+// Videos of our own, in the same window.
+const own = answers()[VIDEOS.length]?.own;
+console.log(`\nIn the same window, and of our own: ${JSON.stringify(own, null, 1)}`);
+if (mac) console.log(execFileSync("system_profiler", ["SPAudioDataType"], { encoding: "utf8" }).trim() || "macOS names no sound device.");
+const [loud, still] = ["in pieces, with sound", "in pieces, without sound"].map((name) => parseFloat(own?.[name]) || 0);
+const deaf = still > 1 && loud < 1;
+if (deaf) console.log(`::notice::${process.platform}: what has sound stands still here and what has none moves, of our own videos too: it is this computer, which has no sound device`);
 
 let bad = 0;
 const rows = VIDEOS.map(({ name }, i) => {
   const answer = answers()[i];
-  const { plays = false, states = [], seconds = 0, last = {} } = answer ?? {};
+  const { plays = false, pressed = false, off = false, states = [], seconds = 0, last = {}, page } = answer ?? {};
+  if (!plays || pressed) {
+    console.log(`\n${name}: the web view takes ${page?.takes?.join(", ") || "nothing"}`);
+    if (page?.more) console.log(`its player complains: ${JSON.stringify(page.more, null, 1)}`);
+    if (!last.error) console.log(`on the picture: ${words(join(work, `${i + 1}.png`)) || "nobody could read it here"}`);
+  }
   // -1 alone is what the page says before it has a player.
   const mute = !answer?.opened || (states.every((s) => s === -1) && !last.error);
+  const stood = states.includes(5) && !last.error;
+  const still = states.includes(1) && !plays && !last.error;
   const unannounced = /^15[23]$/.test(last.error ?? "");
   const failed = unannounced || mute || /^(?:net|codec)$/.test(last.error ?? "");
   if (failed) bad++;
-  const verdict = plays ? "plays" : unannounced ? `error ${last.error}: it wasn't told who frames its player` : last.error ? `error ${last.error}` : mute ? "said nothing" : "doesn't play";
+  const verdict = plays ? `plays${pressed ? ", but only once it was told to" : ""}` : unannounced ? `error ${last.error}: it wasn't told who frames its player` : last.error ? `error ${last.error}` : mute ? "said nothing" : off ? "off the air" : still ? "says that it plays, and stands still" : stood ? "there, but it never began" : "doesn't play";
   if (!plays) console.log(`::${failed ? "error" : "warning"}::${process.platform}: ${name}: ${verdict}`);
   return [name, verdict, states.join(" → "), `${last.at ?? 0} of ${last.long ?? 0} s`, last.name || "", `${seconds} s`];
 });

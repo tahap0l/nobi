@@ -682,7 +682,10 @@
   "Play something in Spotify or Music and it shows up here": "Putar sesuatu di Spotify atau Musik dan akan muncul di sini",
   "Island cards": "Kartu pulau",
   "Media": "Media",
-  "Day": "Hari",
+  "Day": {
+    "@genel.tone.day": "Siang",
+    "other": "Hari"
+  },
   "Weather": "Cuaca",
   "System": "Sistem",
   "Island widgets": "Widget pulau",
@@ -783,7 +786,10 @@
   "Move up": "Pindah ke atas",
   "Move down": "Pindah ke bawah",
   "Save": "Simpan",
-  "Saved": "Disimpan",
+  "Saved": {
+    "@mind.keyThere": "Tersimpan",
+    "other": "Disimpan"
+  },
   "Saving…": "Menyimpan…",
   "Couldn't save": "Gagal menyimpan",
   "Saved: {path}": "Disimpan: {path}",
@@ -1022,7 +1028,10 @@
   "Ctrl + wheel": "Ctrl + roda",
   "On the desktop mascot": "Pada maskot desktop",
   "Poke it": "Mencoleknya",
-  "Open the island": "Membuka pulau",
+  "Open the island": {
+    "@now.island": "Buka pulau",
+    "other": "Membuka pulau"
+  },
   "Open its menu": "Membuka menunya",
   "Move it; let go past a side of the screen and it hides there": "Memindahkannya; lepaskan melewati sisi layar dan ia bersembunyi di sana",
   "Make it bigger or smaller": "Memperbesar atau memperkecil",
@@ -1772,7 +1781,10 @@
   "{mascot} makes its own sound when something needs you, is done or looks dangerous. Off, short tones play.": "{mascot} mengeluarkan suaranya sendiri saat sesuatu membutuhkanmu, selesai, atau tampak berbahaya. Kalau dimatikan, nada pendek yang berbunyi.",
   "Say it in words too": "Ucapkan juga dengan kata-kata",
   "Reads short sentences like “{example}” with your computer's own voice. It never reads commands out, and nothing goes to the internet.": "Membacakan kalimat pendek seperti “{example}” dengan suara komputermu sendiri. Perintah tidak pernah dibacakan, dan tidak ada yang dikirim ke internet.",
-  "Voice": "Suara",
+  "Voice": {
+    "@listen.title": "Bicara",
+    "other": "Suara"
+  },
   "Let the computer choose": "Biarkan komputer memilih",
   "Listen": "Dengarkan",
   "This computer has no voice that speaks {language}. To add one in Windows: Settings → Time & language → Speech → Add voices.": "Komputer ini tidak punya suara yang berbicara {language}. Untuk menambahkannya di Windows: Pengaturan → Waktu & bahasa → Ucapan → Tambahkan suara.",
@@ -2649,5 +2661,5 @@
   "Connect an agent first.": "Hubungkan agen dulu.",
   "It comes to the corner when you finish; a right click opens its menu.": "Ia datang ke pojok setelah kamu selesai; klik kanan membuka menunya.",
   "To get going:": "Untuk memulai:",
-  "You can say it, too: “stop”, “what's it doing?”. Turn it on in Settings → Voice.": "Kamu juga bisa mengucapkannya: “hentikan”, “sedang apa?”. Nyalakan di Pengaturan → Suara."
+  "You can say it, too: “stop”, “what's it doing?”. Turn it on in Settings → Voice.": "Kamu juga bisa mengucapkannya: “hentikan”, “sedang apa?”. Nyalakan di Pengaturan → Bicara."
 }

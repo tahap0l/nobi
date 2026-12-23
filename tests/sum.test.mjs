@@ -123,6 +123,7 @@ test("what only looks like a sum has no answer", () => {
     "532-123-4567", "+90 532 123 45 67", "10:30-11:30", "192.168.1.1", "4.6.0", "2026-12-24", "3 eggs and 2 cups of flour", "call me in 5 min", "fix issue 42",
     "16:00 call the bank", "write 5 tests for cart.ts",
   ]) assert.equal(plain(line), null, line);
+  assert.equal(workOut("5 rendez-vous d'ici deux semaines", "fr"), null);
 });
 
 /**
@@ -132,15 +133,13 @@ test("what only looks like a sum has no answer", () => {
 test("an ordinary sentence gets no answer it didn't ask for", () => {
   const all = [];
   const texts = (v) => (typeof v === "string" ? [v] : v && typeof v === "object" ? Object.values(v).flatMap(texts) : []);
+  const filled = (line) => line.replace(/\{\w+\}/g, "5");
   const dir = new URL("../src/i18n/locales/", import.meta.url);
   for (const file of readdirSync(dir)) {
     const said = JSON.parse(readFileSync(new URL(file, dir), "utf8"));
-    // But for the examples of a sum, which are there to be answered: "18% of 340".
-    const ordinary = Object.entries(said).filter(([english]) => !workOut(english, "en")).map(([, line]) => line);
-    for (const line of texts(ordinary).join("\n").split("\n")) {
-      // "{name}：{what}" is no sentence, and with a 5 for each it would be a division.
-      if (/\p{L}/u.test(line.replace(/\{\w+\}/g, ""))) all.push([line.replace(/\{\w+\}/g, "5"), file.replace(".json", "")]);
-    }
+    // But for the sums among them, which are examples of what one can type.
+    const lines = Object.entries(said).filter(([en]) => !workOut(filled(en), "en")).flatMap(([, v]) => texts(v));
+    for (const line of lines.join("\n").split("\n")) all.push([filled(line), file.replace(".json", "")]);
   }
   for (const [file, lang] of [["CHANGELOG.md", "en"], ["README.md", "en"], ["CONTRIBUTING.md", "en"], ["README.tr.md", "tr"], ["docs/using.md", "en"], ["docs/kullanim.md", "tr"]]) {
     for (const line of readFileSync(new URL(`../${file}`, import.meta.url), "utf8").split("\n")) all.push([line, lang]);

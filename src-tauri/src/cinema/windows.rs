@@ -16,8 +16,9 @@ use windows::Win32::UI::WindowsAndMessaging::{SetWindowPos, HWND_TOPMOST, SWP_NO
 
 static PAGE: Mutex<String> = Mutex::new(String::new());
 
-pub fn package() -> &'static str {
-    ""
+/// The system brings along all that these sites need.
+pub fn packages() -> Option<&'static str> {
+    None
 }
 
 pub fn look() -> &'static str {

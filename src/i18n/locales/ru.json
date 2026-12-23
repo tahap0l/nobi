@@ -1011,7 +1011,10 @@
   "Move up": "Переместить вверх",
   "Move down": "Переместить вниз",
   "Save": "Сохранить",
-  "Saved": "Сохранено",
+  "Saved": {
+    "@mind.keyThere": "Сохранён",
+    "other": "Сохранено"
+  },
   "Saving…": "Сохранение…",
   "Couldn't save": "Не сохранено",
   "Saved: {path}": "Сохранено: {path}",
@@ -2015,7 +2018,10 @@
   "The island's focus timer runs out": "Таймер фокуса на островке истёк",
   "Agenda reminder": "Напоминание о деле",
   "An agenda item's time comes": "Наступает время дела из списка",
-  "Hello": "Привет",
+  "Hello": {
+    "@k.hi.day": "Добрый день",
+    "other": "Привет"
+  },
   "When Nobi starts and says hello": "Когда Nobi запускается и здоровается",
   "You approve a request": "Вы разрешаете запрос",
   "You deny a request": "Вы отклоняете запрос",
@@ -2081,7 +2087,10 @@
   "On — you can also turn it off from the island or the tray menu.": "Включено; выключить можно и на островке или в меню в трее.",
   "On — you can also turn it off from the island or the menu bar icon.": "Включено; выключить можно и на островке или через значок в строке меню.",
   "Ends by itself at {at}.": "Выключится само в {at}.",
-  "How long": "На какое время",
+  "How long": {
+    "@w.wx.howLong": "Как долго",
+    "other": "На какое время"
+  },
   "Until I turn it off": "Пока не выключу",
   "For an hour": "На час",
   "Silence everything with one click. Also available on the island or through a shortcut.": "Заглушить всё одним кликом. Можно и на островке или сочетанием клавиш.",
@@ -2536,7 +2545,10 @@
   "Make a [number]-day study plan for [exam / topic]. I have [hours] hours a day. Put it in a table and include review days.": "Составь план подготовки на [число] дней к [экзамен / тема]. У меня [часы] ч в день. Оформи таблицей и добавь дни повторения.",
   "Language practice": "Языковая практика",
   "Have a simple conversation with me in [language]. My level: [beginner / intermediate]. Gently correct my mistakes in each reply, then ask the next question.": "Веди со мной простой разговор на языке [язык]. Мой уровень: [начальный / средний]. В каждом ответе мягко исправляй мои ошибки, затем задавай следующий вопрос.",
-  "Work": "Работа",
+  "Work": {
+    "@w.wx.go.work": "На работу",
+    "other": "Работа"
+  },
   "Tasks from meeting notes": "Задачи из заметок встречи",
   "Pull the decisions and tasks out of the meeting notes below. Put the tasks in a \"who · what · by when\" table.\n\n[notes]": "Выпиши решения и задачи из заметок встречи ниже. Задачи оформи таблицей \"кто · что · к какому сроку\".\n\n[заметки]",
   "Project plan": "План проекта",
@@ -2690,7 +2702,7 @@
   "Ice is possible": "Возможен гололёд",
   "Dry, {deg}°": "Сухо, {deg}°",
   "Home": "Домой",
-  "School": "Школа",
+  "School": "В школу",
   "Walk": "Прогулка",
   "Dog": "Собака",
   "Bike": "Велосипед",

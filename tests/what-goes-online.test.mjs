@@ -21,6 +21,13 @@ const OPENS = ["assistant.rs", "open.rs", "agenda/calendars.rs", "lib.rs"];
 const OPENED = {
   "www.google.com": "mind/makers.rs: the search an answer of Google's rests on",
   "chatgpt.com": "chatgpt.rs: what is left of the plan",
+  // mind/makers.rs `page`: where a key is come by, or the program ("Get a key", "Install").
+  "platform.openai.com": "mind/makers.rs: a key for OpenAI",
+  "platform.claude.com": "mind/makers.rs: a key for Anthropic",
+  "aistudio.google.com": "mind/makers.rs: a key for Google Gemini",
+  "code.claude.com": "mind/makers.rs: how Claude Code is installed",
+  "developers.openai.com": "mind/makers.rs: how Codex is installed",
+  "ollama.com": "mind/makers.rs: the download of Ollama",
   "vimeo.com": "cinema.rs: a video's own page",
   "www.twitch.tv": "cinema.rs: a video's own page",
 };

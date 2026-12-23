@@ -10,8 +10,9 @@ use tauri::{AppHandle, Manager, TitleBarStyle, WebviewWindow, WebviewWindowBuild
 /// island needs no bringing to the front.
 const LEVEL: isize = 2;
 
-pub fn package() -> &'static str {
-    ""
+/// The system brings along all that these sites need.
+pub fn packages() -> Option<&'static str> {
+    None
 }
 
 /// Its own three buttons stand in the strip.
