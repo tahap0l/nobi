@@ -66,13 +66,21 @@ const CONE = 310;
 /** How bright every pixel of it is, whatever its colour. */
 let lit: Uint8ClampedArray | null = null;
 
+/**
+ * Up to half a level more or less, never the same beside it. A light so faint goes in steps of
+ * one whole level, of its strength and, as a canvas keeps them, of each of its colours: stretched
+ * they are stripes, each of another tint.
+ */
+const grain = (x: number, y: number) => ((52.9829189 * ((0.06711056 * x + 0.00583715 * y) % 1)) % 1) - 0.5;
+
 function light(): Uint8ClampedArray {
   const out = new Uint8ClampedArray(CONE * CONE);
   const mid = (CONE - 1) / 2;
   for (let y = 0; y < CONE; y++) {
     for (let x = 0; x < CONE; x++) {
       const aside = Math.abs((Math.atan2(x - mid, mid - y) * 180) / Math.PI);
-      if (aside < 40) out[y * CONE + x] = 255 * between(FAR, Math.hypot(x - mid, y - mid) / (CONE / 2)) * between(ASIDE, aside);
+      const seen = aside < 40 ? between(FAR, Math.hypot(x - mid, y - mid) / (CONE / 2)) * between(ASIDE, aside) : 0;
+      if (seen > 0) out[y * CONE + x] = 255 * seen + grain(x, y);
     }
   }
   return out;
@@ -93,9 +101,10 @@ export function cone(canvas: HTMLCanvasElement, rgb: string): void {
   const picture = ctx.createImageData(CONE, CONE);
   for (let i = 0, k = 0; i < lit.length; i++, k += 4) {
     if (lit[i] === 0) continue;
-    picture.data[k] = r;
-    picture.data[k + 1] = g;
-    picture.data[k + 2] = b;
+    const [x, y, level] = [i % CONE, Math.floor(i / CONE), 255 / lit[i]];
+    picture.data[k] = r + level * grain(x + 41, y);
+    picture.data[k + 1] = g + level * grain(x, y + 67);
+    picture.data[k + 2] = b + level * grain(x + 23, y + 97);
     picture.data[k + 3] = lit[i];
   }
   ctx.putImageData(picture, 0, 0);
