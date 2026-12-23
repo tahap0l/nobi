@@ -480,6 +480,29 @@ pub fn make_non_activating(win: &WebviewWindow, kind: Floating) {
     let _ = win.set_skip_taskbar(true);
     let w = win.clone();
     let _ = win.run_on_main_thread(move || let_go_of_the_pointer(&w));
+    paint_what_changes(win);
+}
+
+/// Linux: the page paints itself instead of going through the graphics card. Through
+/// it WebKitGTK hands GTK the whole window for every change, 760 × 500 px for each breath
+/// of the mascot in the pill; without it only what has changed. An island at twice the
+/// size has four times as much to paint while it opens: there a card, where there is
+/// one, does it faster.
+#[cfg(target_os = "linux")]
+fn paint_what_changes(win: &WebviewWindow) {
+    use webkit2gtk::{HardwareAccelerationPolicy, SettingsExt, WebViewExt};
+    let card = || {
+        std::fs::read_dir("/dev/dri")
+            .is_ok_and(|all| all.flatten().any(|f| f.file_name().to_string_lossy().starts_with("renderD")))
+    };
+    if win.label() == WINDOW_LABEL && win.scale_factor().is_ok_and(|scale| scale >= 1.75) && card() {
+        return;
+    }
+    let _ = win.with_webview(|view| {
+        if let Some(settings) = view.inner().settings() {
+            settings.set_hardware_acceleration_policy(HardwareAccelerationPolicy::Never);
+        }
+    });
 }
 
 /// Linux: tells the page that the pointer has left. When the window begins to let

@@ -687,11 +687,15 @@ export const Bridge = {
   quit: () => call<void>("quit_app"),
   /** Opens the settings window, optionally on a tab (genel, claude, prompts, guvenlik, kurallar, bildirimler, gecmis, hakkinda). */
   openSettingsWindow: (tab?: string) => call<void>("open_settings_window", { tab: tab ?? null }),
+  /** The island has been opened: the settings window is made ready, out of sight. */
+  settingsSoon: () => call<void>("settings_soon"),
   /** Native folder picker; null when cancelled. */
   pickFolder: (start?: string) => call<string | null>("pick_folder", { start: start ?? null }),
   closeSettingsWindow: () => call<void>("close_settings_window"),
   /** Whether the settings window is on screen (null outside the app). */
   settingsVisible: () => call<boolean>("settings_visible"),
+  /** The settings page has drawn itself: whoever has been waiting for the window sees it now. */
+  settingsReady: () => call<void>("settings_ready"),
 
   /** Writes to nobi.log in Nobi's data folder, next to the Rust lines. */
   log: (message: string) => call<void>("log_line", { message }),

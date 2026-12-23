@@ -79,7 +79,7 @@ use std::io::Write;
 use std::os::windows::process::CommandExt;
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant, SystemTime};
 
 use serde::Serialize;
@@ -1715,11 +1715,10 @@ fn page_url(app: &AppHandle, page: &str, query: Option<&str>) -> WebviewUrl {
     WebviewUrl::App(query.map_or_else(|| page.into(), |query| format!("{page}?{query}").into()))
 }
 
-/// The settings window is created hidden at launch and only ever shown and
-/// hidden afterwards. It comes after the island's webview, which Tauri creates
-/// first from tauri.conf.json; what keeps it from coming up blank on Windows
-/// is asking for the island's exact browser arguments (`BROWSER_ARGS`), not
-/// the order.
+/// The settings window is created hidden once somebody wants it or may soon, and only
+/// ever shown and hidden afterwards. What keeps it from coming up blank on Windows
+/// is asking for the island's exact browser arguments (`BROWSER_ARGS`), whenever it
+/// is made.
 fn create_settings_window(app: &AppHandle, tab: Option<&str>) -> tauri::Result<()> {
     let tab = tab.filter(|tab| tab.chars().all(|c| c.is_ascii_alphanumeric())).map(|tab| format!("tab={tab}"));
     let win = WebviewWindowBuilder::new(app, "settings", page_url(app, "settings.html", tab.as_deref()))
@@ -1757,38 +1756,92 @@ fn create_settings_window(app: &AppHandle, tab: Option<&str>) -> tauri::Result<(
     Ok(())
 }
 
-/// It could not be made at launch (WebView2 on a busy machine now and then): once more, now
-/// that somebody wants it. Not on this thread: the main one has to go on while a window is made.
-fn settings_window_again(app: &AppHandle, tab: Option<&str>) {
-    static AT_IT: AtomicBool = AtomicBool::new(false);
-    if AT_IT.swap(true, Ordering::Relaxed) {
-        return;
-    }
-    let (app, tab) = (app.clone(), tab.map(String::from));
-    std::thread::spawn(move || {
-        let made = create_settings_window(&app, tab.as_deref());
-        AT_IT.store(false, Ordering::Relaxed);
-        match (made, settings_window(&app)) {
-            (Ok(()), Some(win)) => bring_up(&app, &win),
-            (made, _) => {
-                let why = made.err().map(|err| err.to_string()).unwrap_or_default();
-                let says = pick("The settings window can't be opened: {why}", "Ayarlar penceresi açılamıyor: {why}");
-                app.dialog().message(says.replace("{why}", &why)).title("Nobi").show(|_| {});
+/// The settings window's page.
+enum SettingsPage {
+    /// Never made, or that failed (WebView2 on a busy machine now and then): the next wish tries again.
+    Missing,
+    /// On its way, and whether somebody waits to see it, on which tab.
+    Coming(Option<Option<String>>),
+    Up,
+}
+
+static SETTINGS_PAGE: Mutex<SettingsPage> = Mutex::new(SettingsPage::Missing);
+/// A page that hasn't said by then that it is up is shown as it is.
+const SETTINGS_BY: Duration = Duration::from_secs(5);
+
+fn settings_page() -> std::sync::MutexGuard<'static, SettingsPage> {
+    SETTINGS_PAGE.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Makes the settings window, hidden, if there is none; `wish`: somebody wants to see it, on this
+/// tab. Not on this thread: the main one has to go on while a window is made.
+fn make_settings_window(app: &AppHandle, wish: Option<Option<String>>) {
+    let tab = wish.clone().flatten();
+    match &mut *settings_page() {
+        SettingsPage::Up => return,
+        SettingsPage::Coming(waits) => {
+            if wish.is_some() {
+                *waits = wish;
             }
+            return;
         }
+        page => *page = SettingsPage::Coming(wish),
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        if let Err(err) = create_settings_window(&app, tab.as_deref()) {
+            let waited = std::mem::replace(&mut *settings_page(), SettingsPage::Missing);
+            if matches!(waited, SettingsPage::Coming(Some(_))) {
+                let says = pick("The settings window can't be opened: {why}", "Ayarlar penceresi açılamıyor: {why}");
+                app.dialog().message(says.replace("{why}", &err.to_string())).title("Nobi").show(|_| {});
+            }
+            return;
+        }
+        std::thread::sleep(SETTINGS_BY);
+        settings_page_is_up(&app);
     });
 }
 
-/// The mascot's window, for the same reason.
+/// There is something to see in the settings window now, for whoever has been waiting.
+fn settings_page_is_up(app: &AppHandle) {
+    let waited = {
+        let mut page = settings_page();
+        if !matches!(*page, SettingsPage::Coming(_)) {
+            return;
+        }
+        std::mem::replace(&mut *page, SettingsPage::Up)
+    };
+    if let SettingsPage::Coming(Some(tab)) = waited {
+        let handle = app.clone();
+        let _ = app.run_on_main_thread(move || show_settings_window(&handle, tab.as_deref()));
+    }
+}
+
+/// The settings page has drawn itself, and hears what it is told.
+#[tauri::command(async)]
+fn settings_ready(app: AppHandle) {
+    settings_page_is_up(&app);
+}
+
+/// The island has been opened: whoever goes on to Settings finds them there. A page that nobody
+/// has wanted yet takes no memory, and no time from the start.
+#[tauri::command(async)]
+fn settings_soon(app: AppHandle) {
+    make_settings_window(&app, None);
+}
+
+/// The mascot's window: switched on now, or it could not be made at launch.
 pub fn buddy_window_again(app: &AppHandle) {
-    static TRIED: AtomicBool = AtomicBool::new(false);
-    if TRIED.swap(true, Ordering::Relaxed) {
+    static AT_IT: AtomicBool = AtomicBool::new(false);
+    if AT_IT.swap(true, Ordering::Relaxed) {
         return;
     }
     let app = app.clone();
     std::thread::spawn(move || {
         let url = page_url(&app, "buddy.html", None);
-        if let Some(win) = buddy::build(&app, url, BROWSER_ARGS, crate::current(&app).buddy_size) {
+        let built = buddy::build(&app, url, BROWSER_ARGS, crate::current(&app).buddy_size);
+        AT_IT.store(false, Ordering::Relaxed);
+        if let Some(win) = built {
             let handle = app.clone();
             let _ = app.run_on_main_thread(move || {
                 buddy::settle(&handle, &win, &crate::current(&handle));
@@ -1801,7 +1854,10 @@ pub fn buddy_window_again(app: &AppHandle) {
 /// Shows the settings window, optionally on a given tab (genel, claude, guvenlik,
 /// kurallar, bildirimler, gecmis, hakkinda).
 pub fn show_settings_window(app: &AppHandle, tab: Option<&str>) {
-    let Some(win) = settings_window(app) else { return settings_window_again(app, tab) };
+    let up = matches!(*settings_page(), SettingsPage::Up);
+    let Some(win) = settings_window(app).filter(|_| up) else {
+        return make_settings_window(app, Some(tab.map(String::from)));
+    };
     if let Some(tab) = tab {
         let _ = app.emit_to("settings", "settings-tab", tab.to_string());
     }
@@ -2055,6 +2111,8 @@ pub fn run() {
             open_settings_window,
             close_settings_window,
             settings_visible,
+            settings_ready,
+            settings_soon,
             buddy::buddy_reset_position,
             buddy::buddy_resize_by,
             buddy::try_mascot_size,
@@ -2113,17 +2171,22 @@ pub fn run() {
 
             let handle = app.handle().clone();
             busy::watch(&handle);
+            std::thread::spawn(risk::warm_up);
             app.manage(phone::Phone::new(handle.clone()));
             tray::build(&handle)?;
-            // The island's webview exists already (tauri.conf.json); these two
-            // ask for its browser arguments: see create_settings_window.
-            let _ = create_settings_window(&handle, None);
+            // The island's webview exists already (tauri.conf.json). The settings window comes when
+            // somebody wants it or has opened the island (make_settings_window), and the mascot's,
+            // where it is switched off, with the switch (buddy::show): a page each, that would only
+            // take memory till then.
             if !loaded.onboarded && settings::load_problem().is_none() {
                 presence::welcome(&handle, true);
             }
-            let mascot = buddy::build(&handle, page_url(&handle, "buddy.html", None), BROWSER_ARGS, loaded.buddy_size);
-            if let Some(win) = mascot {
-                buddy::settle(&handle, &win, &loaded);
+            if loaded.buddy {
+                let mascot =
+                    buddy::build(&handle, page_url(&handle, "buddy.html", None), BROWSER_ARGS, loaded.buddy_size);
+                if let Some(win) = mascot {
+                    buddy::settle(&handle, &win, &loaded);
+                }
             }
 
             gate.collapsed.store(false, Ordering::Relaxed);
@@ -2312,7 +2375,7 @@ mod tests {
             "quiet_state" | "notify" | "custom_sounds" => ISLAND_AND_SETTINGS,
             "speech_voices" | "speech_say" => ISLAND_AND_SETTINGS,
             "listen_phrases" | "listen_start" | "listen_drop" => ISLAND_AND_SETTINGS,
-            "listen_options" => ISLAND,
+            "listen_options" | "settings_soon" => ISLAND,
             "listen_standing" | "listen_fetch" | "listen_fetch_stop" | "listen_forget" => SETTINGS,
             "weather_find" | "practice" => SETTINGS,
             "buddy_do" | "set_dnd" => ISLAND_AND_SETTINGS,
@@ -2371,6 +2434,7 @@ mod tests {
             | "update_check"
             | "pick_folder"
             | "close_settings_window"
+            | "settings_ready"
             | "settings_visible"
             | "buddy_reset_position"
             | "buddy_away"

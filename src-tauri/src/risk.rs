@@ -4595,6 +4595,18 @@ pub fn leaves_codex_sandbox(input: &Value) -> bool {
     matches!(str_field(input, "sandbox_permissions"), Some("require_escalated" | "with_additional_permissions"))
 }
 
+/// Has the rules compiled, which takes the first call some 50 ms: at the start, on a thread of
+/// its own, and not while an agent waits.
+pub fn warm_up() {
+    let bash = serde_json::json!({ "command": "node -e 'let a = 1' && cat ./a.txt > b.txt # hello" });
+    let write = serde_json::json!({ "file_path": "/srv/a/b.sh", "content": "echo hello" });
+    let read = serde_json::json!({ "file_path": "/srv/a/b.sh" });
+    let fetch = serde_json::json!({ "url": "https://example.com/a" });
+    for (tool, input) in [("Bash", &bash), ("Write", &write), ("Read", &read), ("WebFetch", &fetch)] {
+        let _ = assess_at(tool, input, "/srv/a", false, &Disabled::new(), ("/home/a", None));
+    }
+}
+
 /// Scores one permission request with every category on.
 #[cfg(test)]
 pub fn assess(tool: &str, input: &Value, cwd: &str, truncated: bool) -> Assessment {

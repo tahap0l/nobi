@@ -72,6 +72,8 @@ const REST_AGAIN_MS = 3_000;
 const FLASH_MS = 6_000;
 /** The mouse rests on the folded island for this long and it opens, if the user wants that. */
 const HOVER_OPENS_MS = 250;
+/** The settings window is made after the first opening has had the machine to itself. */
+const SETTINGS_SOON_MS = 1_500;
 /** The open island says for so many seconds that it is about to fold. */
 const FOLDS_IN_S = 4;
 /** Nowhere near the island. */
@@ -138,6 +140,8 @@ export class Island {
   /** How long the next frame may wait (ms), and what brings it while the loop sleeps until then. */
   private pause = 0;
   private hurry = () => {};
+  /** It was open when the page was last brought up to date. */
+  private wasOpen = false;
   /** Frames in a row that ended in an exception, and the parts of the island that cannot be shown right now. */
   private failed = 0;
   private odd = new Set<string>();
@@ -160,6 +164,8 @@ export class Island {
   private collapsed = true;
   private collapseTimer: number | null = null;
   private wasInIsland = false;
+  /** Whether the settings window has been asked for ahead: whoever opens the island may go on to it. */
+  private settingsSoon = false;
   private onMascot = false;
   private readonly stroke = new Stroke();
   /** The song it nods to, or nodded to last (`State.media.since`). */
@@ -483,6 +489,10 @@ export class Island {
           this.requestedView = null;
           this.expand(view);
           if (!this.wasInIsland) this.fsm.mouseLeft();
+          if (view !== "approval" && !this.settingsSoon) {
+            this.settingsSoon = true;
+            window.setTimeout(() => void Bridge.settingsSoon(), SETTINGS_SOON_MS);
+          }
           break;
         }
         case "selam":
@@ -510,6 +520,9 @@ export class Island {
       this.resumeAssistant = false;
     }
     this.updateWindowCollapsed();
+    // How tall it gets is measured now: what the view missed while the island was folded comes first.
+    // (A request's card misses nothing, and Rust hears of it once it is drawn.)
+    if (mode === "expanded" && !this.wasOpen && State.view !== "approval") this.syncView(false);
     this.animateGeometry(modeOrder(mode) < modeOrder(prev));
     this.syncKeyboard();
     this.syncQuietPoll();
@@ -2287,6 +2300,17 @@ export class Island {
 
   // ── DOM sync ────────────────────────────────────────────────────────────────
 
+  /**
+   * Brings the view up to date. A request's card is, folded too (`folded`): which one
+   * is in front, and what may be said to it, hang on it.
+   */
+  private syncView(folded: boolean) {
+    const name = State.view;
+    if (folded && name !== "approval") return;
+    const view = this.views.get(name);
+    if (view) this.attempt(name, () => view.sync());
+  }
+
   private syncDom() {
     setMascotScale(State.settings.islandMascotSize);
     const expanded = State.mode === "expanded";
@@ -2299,13 +2323,16 @@ export class Island {
     this.greetingCanvas.style.display = greetingOn ? "block" : "none";
     this.compact.el.classList.toggle("on", State.mode === "compact");
 
-    this.attempt("header", () => this.header.sync());
     for (const [name, view] of this.views) {
-      const on = name === State.view;
-      view.el.classList.toggle("on", on);
-      view.el.inert = !on;
-      if (on) this.attempt(name, () => view.sync());
+      view.el.classList.toggle("on", name === State.view);
+      view.el.inert = name !== State.view;
     }
+    // Folded, nobody sees them, and every event of every agent would lay them out
+    // anew: once more as it folds, and then as it opens.
+    const seen = expanded || this.wasOpen;
+    this.wasOpen = expanded;
+    if (seen) this.attempt("header", () => this.header.sync());
+    this.syncView(!seen);
     this.tellAsked();
     this.attempt("pill", () => {
       this.compact.sync();

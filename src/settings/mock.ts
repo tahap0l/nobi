@@ -2384,6 +2384,7 @@ export async function createMockApi(): Promise<Api> {
       return picks[Math.floor(Math.random() * picks.length)];
     },
     closeSettingsWindow: async () => {},
+    settingsReady: async () => {},
     settingsVisible: async () => true,
     hooksStatus: async () =>
       clone({ ...hookStatus, readError: previewError ? unparseable(hookStatus.settingsPath) : null }),

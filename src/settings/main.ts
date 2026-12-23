@@ -896,8 +896,8 @@ async function agentsRead() {
 
 async function start() {
   await initApi();
-  // Created hidden at launch, and possibly shown before this page listened:
-  // ask, before anything animates.
+  // Made hidden, and possibly shown before this page listened: ask, before
+  // anything animates.
   let told = false;
   await api.onEvent<boolean>("settings-visible", (visible) => {
     told = true;
@@ -998,7 +998,9 @@ async function start() {
   void followUpdate();
   // Rust sends a plain id whenever the (already created, hidden) window is opened
   // for something specific: a tab, or "hosgeldin" for the wizard. Unknown ids are ignored.
-  void api.onEvent<string>("settings-tab", (target) => openTarget(target));
+  await api.onEvent<string>("settings-tab", (target) => openTarget(target));
+  // A window that was made because somebody wants to see it is shown now.
+  void api.settingsReady();
 
   document.addEventListener("visibilitychange", () => setShown(document.visibilityState === "visible"));
   window.setInterval(() => {

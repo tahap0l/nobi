@@ -253,6 +253,7 @@ type BridgeUsed = Pick<
   | "phoneDisconnect"
   | "phoneTest"
   | "closeSettingsWindow"
+  | "settingsReady"
   | "settingsVisible"
   | "buddyResetPosition"
   | "buddyAway"
