@@ -18,7 +18,7 @@ import { Ease, Spring, clamp, lerp, seg } from "../core/anim";
 import type { MascotTheme } from "../core/mascot-theme";
 import { CAST, type Character, type Palette } from "./cast";
 import { signColors } from "./ground";
-import { book, glasses, globe, headphones, helpers, laptop, magnifier, type Activity } from "./props";
+import { book, glasses, globe, headphones, helpers, laptop, magnifier, monocle, type Activity } from "./props";
 import { Stage, type Glow } from "./stage";
 import { EVERYONE, OWN, type Kicks, type Moves, type Trick } from "./tricks";
 
@@ -160,6 +160,10 @@ function envelope(t: number, dur: number, attack: number, release: number): numb
 function bump(t: number, a: number, b: number): number {
   return t <= a || t >= b ? 0 : Math.sin((Math.PI * (t - a)) / (b - a));
 }
+
+/** Where eyes are: to the left and to the right, or one in the middle. */
+const TWO_EYES = [-1, 1] as const;
+const ONE_EYE = [0] as const;
 
 /** What a reaction does with the head, at `u` seconds into it. */
 interface HeadMotion {
@@ -1142,7 +1146,8 @@ export class OwlEngine {
   }
 
   private blinkClose(side: number): number {
-    if (this.blinkT < 0 || (this.blinkSide !== 0 && this.blinkSide !== side)) return 0;
+    // One eye in the middle has nothing to wink with: it blinks.
+    if (this.blinkT < 0 || (side !== 0 && this.blinkSide !== 0 && this.blinkSide !== side)) return 0;
     const p = this.blinkT;
     return p < 0.4 ? Ease.inOut(p / 0.4) : 1 - Ease.inOut((p - 0.4) / 0.6);
   }
@@ -1287,6 +1292,7 @@ export class OwlEngine {
     g.open = clamp(sp[P.open].value, 0, 1) + this.wide;
     g.slant = sp[P.slant].value;
     g.surprise = clamp((sp[P.eye].value - 1) / 0.3, 0, 1);
+    g.pupil = sp[P.pupil].value;
     // A yawn opens the beak too, slowly and wide.
     g.mouth = Math.max(head.beak, own.mouth * ow, this.yawnT >= 0 ? 0.95 * bump(this.yawnT, 0.2, YAWN_DUR - 0.1) : 0);
     g.blush = Math.max(sp[P.blush].value, who.blush ?? 0);
@@ -1468,7 +1474,7 @@ export class OwlEngine {
     who.face?.(g, C);
     const { eye } = who;
     const ey = eye.y + g.py;
-    if (g.blush > 0.02) {
+    if (g.blush > 0.02 && !who.single) {
       ctx.globalAlpha = 0.6 * Math.min(1, g.blush);
       for (const side of [-1, 1]) {
         const f = g.facing(side * (eye.x + 7));
@@ -1478,7 +1484,7 @@ export class OwlEngine {
     }
     const r = eye.r * clamp(sp[P.eye].value, 0.6, 1.5);
     const squint = clamp(sp[P.squint].value, 0, 1);
-    for (const side of [-1, 1]) {
+    for (const side of who.single ? ONE_EYE : TWO_EYES) {
       const f = g.facing(side * eye.x);
       if (f <= 0.02) continue;
       ctx.save();
@@ -1487,7 +1493,7 @@ export class OwlEngine {
       ctx.save();
       ctx.rotate(-side * (eye.tilt ?? 0));
       ctx.scale(1, eye.tall ?? 1);
-      const lid = (side < 0 ? 1 - squint : 1) * (1 - this.blinkClose(side));
+      const lid = (side < 0 ? 1 - squint : side > 0 ? 1 : 1 - 0.5 * squint) * (1 - this.blinkClose(side));
       if (who.eyeball) who.eyeball(g, C, side, r, g.open * lid);
       else this.drawEye(g, side, r, g.open * lid);
       ctx.restore();
@@ -1526,11 +1532,12 @@ export class OwlEngine {
     if (mw > 0.02) headphones(g, mw, who.head.a, who.head.top, eye.y + 4);
     who.cap?.(g, C, who.head);
     if (g.c0 < 0.3) return;
-    const wide = who.eyeball ? r * 1.62 : r;
-    if (this.prop === "read") glasses(g, this.propW.value, eye.x, ey, wide);
+    const wide = who.single ? r * 0.6 : who.eyeball ? r * 1.62 : r;
+    if (this.prop === "read" && who.single) monocle(g, this.propW.value, ey, r);
+    else if (this.prop === "read") glasses(g, this.propW.value, eye.x, ey, wide);
     else if (this.prop === "search") {
       magnifier(g, this.propW.value, eye.x, ey, wide, () => {
-        if (who.eyeball) who.eyeball(g, C, 1, r, g.open);
+        if (who.eyeball) who.eyeball(g, C, who.single ? 0 : 1, r, g.open);
         else this.drawEye(g, 1, r, g.open);
       });
     }

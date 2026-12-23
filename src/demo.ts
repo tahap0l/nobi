@@ -568,6 +568,7 @@ function mascotLineup() {
     dragon: { mood: "idle" },
     chameleon: { mood: "approval" },
     lantern: { mood: "idle" },
+    nazar: { mood: "danger" },
   };
   const all = (Object.keys(MASCOT_THEMES) as MascotTheme[]).map((theme) => ({ theme, ...poses[theme], caption: mascotName(theme) }));
   // Three rows of them, however many there are.

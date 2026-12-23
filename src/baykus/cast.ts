@@ -11,7 +11,7 @@ import { hawk, canary, eagle, owl, penguin } from "./birds";
 import { fox, kangal, lion, panda, vancat, wolf } from "./beasts";
 import { chameleon, dragon, octopus } from "./others";
 import type { Outline, Stage } from "./stage";
-import { lantern } from "./things";
+import { lantern, nazar } from "./things";
 
 export interface Palette {
   headTop: string;
@@ -81,7 +81,7 @@ export interface Character {
   changes?: number;
   /** Only its head does: a lantern's glass, not its brass. */
   headChanges?: boolean;
-  /** One great eye in the middle (`eye.x` is 0) instead of two. */
+  /** One great eye in the middle (`eye.x` is 0) instead of two: an `eyeball` of its own, and cheeks where it draws them. */
   single?: boolean;
   /** Resting cheek blush, 0..1. */
   blush?: number;
@@ -121,5 +121,5 @@ export interface Character {
 
 export const CAST: Record<MascotTheme, Character> = {
   owl, wolf, hawk, octopus, lion, canary, eagle, fox, kangal, vancat, panda, penguin, dragon, chameleon,
-  lantern,
+  lantern, nazar,
 };

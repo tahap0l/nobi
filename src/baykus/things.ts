@@ -1,13 +1,25 @@
-// Those that are not animals: lantern (see cast.ts).
+// Those that are not animals: lantern and nazar (see cast.ts).
 
 import type { Character } from "./cast";
 import { COMMON } from "./parts";
-import { Outline, shape, sym, type Stage } from "./stage";
+import { Outline, shape, sym, type Shape, type Stage } from "./stage";
 
 const TAU = Math.PI * 2;
 const DOWN = Math.PI / 2;
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+
+/** A ball with the light on it, in a frame of its own: its gradients are the same wherever it hangs. */
+function ball(s: Stage, id: string, x: number, y: number, r: number, color: string, shade: string, more?: () => void): void {
+  const { ctx } = s;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(r / 10, r / 10);
+  s.dot(0, 0, 10, 10, color);
+  s.solid(id, 0, 0, 11, shade, 0.55, 0.9);
+  more?.();
+  ctx.restore();
+}
 
 // ── The lantern ─────────────────────────────────────────────────────────────
 // Nobi's own sign. Its face is the glass, and behind the glass burns a flame:
@@ -137,9 +149,7 @@ export const lantern: Character = {
     s.solid("limb", -3, 10, 16, C.shadow, 0.6, 0.4);
     s.dot(0, -0.4, 5, 5, C.wingTip);
     s.model("joint", 0, -0.4, 5.4, C.shadow, 0.6, 0.8);
-    const [x, y] = [s.spine[32], s.spine[33]];
-    s.dot(x, y, 5.8, 5.6, C.light);
-    s.solid("hand", x, y, 6, C.shadow, 0.5, 0.8);
+    ball(s, "hand", s.spine[32], s.spine[33], 5.7, C.light, C.shadow);
   },
   face(s) {
     // Smoky glass: darkest at the top and round the edge, where the light doesn't reach.
@@ -239,5 +249,308 @@ export const lantern: Character = {
       c.quadraticCurveTo(0, -24.2, 38.4, -28.6);
     }));
     ctx.restore();
+  },
+};
+
+// ── The nazar ───────────────────────────────────────────────────────────────
+// The bead against the evil eye, poured glass in four rings: it is one great
+// eye. It hangs on a cord and is strung together out of smaller beads. When
+// something is dangerous it doesn't blink any more: it stares.
+
+/** A round bead, as uneven as glass that was poured by hand. */
+function bead(cx: number, cy: number, rx: number, ry: number, uneven = 0): Shape {
+  return shape(...Array.from({ length: 18 }, (_, i): [number, number] => {
+    const a = (i / 18) * TAU;
+    const k = 1.015 + uneven * Math.sin(i * 2.3 + 1);
+    return [cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k];
+  }));
+}
+
+const DISC = new Outline(bead(0, -14.4, 37.4, 37, 0.006));
+const MELON = new Outline(bead(0, 33, 20.6, 14));
+
+const goldBead = (s: Stage, x: number, y: number, r: number) => ball(s, "gold", x, y, r, "#F4C660", "#8A5214");
+/** One loop and one end of the ribbon round its neck, on the left. */
+const BOW = shape([1, 0], [-5, -5.4], [-13, -7.6], [-15.4, -1], [-13, 5.4], [-5, 3.6]);
+const BOW_END = shape([-1, 0], [-4.4, 5], [-10, 11.6, 1], [-4.6, 11], [-2.4, 14, 1], [0.6, 7], [2, 1]);
+
+/** The path of an arc across the eye that is `k` of its radius high, up (−) or down (+). */
+const lidArc = (r: number, y: number, k: number) => (c: CanvasRenderingContext2D) => {
+  c.moveTo(-0.76 * r, y);
+  c.quadraticCurveTo(0, y + 2 * k * r, 0.76 * r, y);
+};
+
+/** Lashes along such an arc: an eye that is shut could be taken for a mouth without them. */
+function lashes(s: Stage, color: string, r: number, y: number, k: number, long: number): void {
+  s.fade(s.d1, () =>
+    s.strokes(color, 2.2, (c) => {
+      for (const u of [0.1, 0.34, 0.66, 0.9]) {
+        const x = (2 * u - 1) * 0.76 * r;
+        const at = y + 4 * k * r * u * (1 - u);
+        // Square to the arc, and a little outwards.
+        const slope = (k * r * 4 * (1 - 2 * u)) / (1.52 * r);
+        const n = Math.hypot(slope, 1);
+        const way = Math.sign(k);
+        c.moveTo(x, at);
+        c.lineTo(x + ((-slope * way) / n + (2 * u - 1) * 0.5) * long, at + (way / n) * long);
+      }
+    }),
+  );
+}
+
+export const nazar: Character = {
+  colors: {
+    ...COMMON,
+    headTop: "#2F63F0", headBottom: "#1237B8", bodyTop: "#3CCBE0", bodyBottom: "#1A93BC",
+    belly: "#CFF7FC", bellyMark: "#0F6E96", wing: "#2550E0", wingTip: "#1E49D6", wingEdge: "#9CC4FF",
+    shadow: "#050F4A", line: "#0A1748", lash: "#EAF3FF", lid: "#3E72F5", irisRim: "#0A1748", iris: "#5CC8F7", pupil: "#070B22",
+    beak: "#EAF3FF", beakDark: "#0A1748", nose: "#0A1748", mouth: "#0A1040", feet: "#2AAFCB", crease: "#0F6E96",
+    blush: "#FF9DB4", mark: "#D9B26A", light: "#FBFDFF", inner: "#0E2C9C",
+  },
+  head: DISC,
+  body: MELON,
+  eye: { x: 0, y: -18.6, r: 21 },
+  shoulder: { x: 27, y: 10 },
+  bust: [39, -63, 24],
+  limbsInFront: true,
+  single: true,
+  plainBack: true,
+  fluff: 0,
+  neck: 0.45,
+  blush: 0.4,
+  behind(s, C) {
+    // The cord it hangs by: a loop, upright whichever way the bead is turned.
+    const { ctx } = s;
+    ctx.save();
+    ctx.translate(0, -50.6);
+    ctx.rotate(-s.roll + s.lag * 0.5 + s.quiver + s.flick * 0.7 + 1.1 * s.down);
+    ctx.scale(1, 1 + 0.12 * s.up);
+    s.strokes(C.mark, 2.8 + 0.8 * s.small, (c) => {
+      c.moveTo(-0.8, 0);
+      c.bezierCurveTo(-8.6, -8, -5.4, -16, 0, -16);
+      c.bezierCurveTo(5.4, -16, 8.6, -8, 0.8, 0);
+    });
+    ctx.restore();
+  },
+  torso(s, C) {
+    // A melon bead: flutes from pole to pole.
+    s.fade(s.d1 * 0.5, () => {
+      for (const k of [0.34, 0.72]) s.strokes(C.belly, 1.5, (c) => c.ellipse(0, 33, 20 * k, 13.2, 0, 0, TAU));
+    });
+    for (const side of [-1, 1]) ball(s, "foot", side * 10, 45.8, 6.2, C.wing, C.shadow);
+  },
+  limb(s, C) {
+    // Beads on a string: they trail what the body does.
+    s.ctx.rotate(-0.1 * s.hold);
+    s.taper(0, 0, 28, DOWN + 0.1, 2, 2, (u) => (0.35 + 0.9 * s.live * Math.sin(s.t * 1.9)) * u * 0.4 + s.lag * 1.4);
+    const { ctx, spine } = s;
+    ctx.fillStyle = C.mark;
+    ctx.fill();
+    goldBead(s, spine[4], spine[5], 2.6);
+    ball(s, "turquoise", spine[14], spine[15], 5, C.bodyTop, C.shadow);
+    goldBead(s, spine[22], spine[23], 2.8);
+    ball(s, "hand", spine[32], spine[33], 7, C.wing, C.shadow, () =>
+      s.fade(s.d1, () => {
+        s.dot(0, 0, 5.6, 5.6, C.light);
+        s.dot(0, 0, 3.2, 3.2, C.iris);
+      }),
+    );
+  },
+  neckwear(s, _C, accent, y) {
+    if (accent === null) return;
+    // A ribbon, as one ties it round a charm.
+    const { ctx } = s;
+    ctx.save();
+    ctx.translate(0, y);
+    const big = 1 + 0.3 * s.small;
+    ctx.scale(big, big);
+    s.fade(s.d1, () => {
+      for (const side of [-1, 1]) {
+        ctx.save();
+        ctx.scale(side, 1);
+        ctx.rotate(s.lag * 0.3);
+        s.fill(BOW_END, accent);
+        s.model("ribbon/end", 0, 0, 14, "#1A1020", 0.9, 0);
+        ctx.restore();
+      }
+    });
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.scale(side, 1 - 0.12 * s.lag);
+      s.fill(BOW, accent);
+      s.model("ribbon", -9, -2, 11, "#1A1020", 0.55, 0.9);
+      ctx.restore();
+    }
+    s.dot(0, -0.6, 4, 4.2, accent);
+    s.model("ribbon/knot", 0, -0.6, 5, "#1A1020", 0.7, 0.9);
+    ctx.restore();
+  },
+  face(s, C) {
+    const { ctx } = s;
+    // Light goes through glass and gathers on the far side.
+    ctx.fillStyle = s.grad("bead/through", (c) => {
+      const g = c.createRadialGradient(13, 6, 2, 10, 2, 32);
+      g.addColorStop(0, "#5FA0FFb0");
+      g.addColorStop(0.5, "#3F7BFF55");
+      g.addColorStop(1, "#3F7BFF00");
+      return g;
+    });
+    ctx.fillRect(-40, -54, 80, 80);
+    // The white ring stands, whatever the lids inside it do.
+    const f = s.facing(0);
+    if (f > 0.02) {
+      const [x, y] = [s.at(0), -18.6 + s.py];
+      const big = 1 + 0.14 * s.surprise;
+      s.dot(x, y, 25.6 * f * big, 25.6 * big, C.inner);
+      s.dot(x, y, 24.4 * f * big, 24.4 * big, C.light);
+      s.fade(s.d1, () => {
+        ctx.beginPath();
+        ctx.ellipse(x, y, 24.4 * f * big, 24.4 * big, 0, 0, TAU);
+        ctx.fillStyle = s.down2("nazar/white", -44, 8, "#A9C6F255", "#FFFFFF00");
+        ctx.fill();
+      });
+    }
+    if (s.blush > 0.02) {
+      s.fade(0.62 * Math.min(1, s.blush), () => {
+        for (const side of [-1, 1]) {
+          const k = s.facing(side * 24);
+          if (k > 0.1) s.dot(s.at(side * 24), 6.4 + s.py, 5 * k, 3, C.blush);
+        }
+      });
+    }
+  },
+  eyeball(s, C, _side, r, open) {
+    const { ctx } = s;
+    const lash = C.lash ?? C.line;
+    // The stare: wide open under a frown, whatever the lids were going to do. A lid
+    // that hardly shows is out of the way altogether: on one eye it is a slot.
+    const lids = Math.min(1, open * 1.08);
+    const o = lids + (0.8 - lids) * Math.min(1, s.danger);
+    const gx = s.gazeX;
+    const { happy } = s;
+    // Pleased, it looks over its own cheek.
+    const gy = -s.gazeY - 0.4 * happy;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, TAU);
+    ctx.clip();
+    s.dot(0, 0, r, r, C.light);
+    // Each ring lies deeper than the one round it.
+    const [ix, iy, ir] = [gx * r * 0.2, gy * r * 0.18, r * 0.77];
+    s.dot(ix, iy, ir + 1, ir + 1, "#1B4FC0");
+    s.dot(ix, iy, ir, ir, s.iris(1));
+    s.fade(s.d1, () => {
+      ctx.save();
+      ctx.translate(ix, iy);
+      ctx.scale(ir / 16, ir / 16);
+      ctx.beginPath();
+      ctx.arc(0, 0, 16, 0, TAU);
+      ctx.fillStyle = s.grad("nazar/iris", (c) => {
+        const g = c.createRadialGradient(2, 6, 2, 0, 0, 17);
+        g.addColorStop(0, "#ffffff88");
+        g.addColorStop(0.55, "#ffffff10");
+        g.addColorStop(1, "#04104a55");
+        return g;
+      });
+      ctx.fill();
+      ctx.restore();
+    });
+    const pr = r * 0.41 * Math.max(0.42, Math.min(1.4, s.pupil)) * (1 - s.love) * (1 - s.dizzy);
+    s.dot(gx * r * 0.31, gy * r * 0.28, pr, pr, C.pupil);
+    if (s.love > 0.02) {
+      ctx.save();
+      ctx.translate(ix, iy);
+      s.heartEye(r * 0.74);
+      ctx.restore();
+    }
+    if (s.dizzy > 0.02) {
+      s.fade(s.dizzy, () => {
+        const turn = s.still ? 0 : s.t * 7;
+        s.strokes(C.pupil, 2.6, (c) => {
+          for (let i = 0; i <= 44; i++) {
+            const u = i / 44;
+            const a = u * 2.6 * TAU + turn;
+            const rr = (0.08 + 0.84 * u) * r;
+            if (i === 0) c.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+            else c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+          }
+        });
+      });
+    }
+    s.dot(gx * r * 0.12 - r * 0.28, gy * r * 0.12 - r * 0.34, r * 0.17, r * 0.2, "#FFFFFF", 0.5);
+    s.fade(s.d2 * 0.85, () => s.dot(gx * r * 0.16 + r * 0.2, gy * r * 0.16 + r * 0.24, r * 0.08, r * 0.08, "#FFFFFF"));
+    // The upper lid. A frown bends its middle down, worry bends it up.
+    const y0 = -r + (1 - o) * 2 * r;
+    const bend = s.slant * r * 0.36;
+    const ends = y0 - bend * 0.5;
+    const middle = y0 + bend + r * 0.5 * (1 - o) * (1 - Math.min(1, Math.abs(s.slant)));
+    if (Math.max(ends, middle) > -r + 0.4) {
+      const edge = (c: CanvasRenderingContext2D) => {
+        c.moveTo(-r - 1, ends);
+        c.bezierCurveTo(-r * 0.5, ends + bend * 0.5, -r * 0.22, middle, 0, middle);
+        c.bezierCurveTo(r * 0.22, middle, r * 0.5, ends + bend * 0.5, r + 1, ends);
+      };
+      ctx.beginPath();
+      edge(ctx);
+      ctx.lineTo(r + 1, -r - 1);
+      ctx.lineTo(-r - 1, -r - 1);
+      ctx.closePath();
+      ctx.fillStyle = s.down2("nazar/lid", -21, 18, "#2A5BEA", "#4E82FA");
+      ctx.fill();
+      if (o > 0.05) s.strokes(C.line, Math.max(2.2, 0.7 * s.px), edge);
+    }
+    if (o < 0.16) {
+      s.fade(1 - o / 0.16, () => {
+        s.strokes(lash, Math.max(3, s.px), lidArc(r, 0.04 * r, 0.26));
+        lashes(s, lash, r, 0.04 * r, 0.26, 5);
+      });
+    }
+    // Joy pushes the lower lid up in an arch, and the eye goes on looking over it. The ^
+    // that two eyes smile with would be a mouth turned down on a face with one.
+    if (happy > 0.02) {
+      const edge = (c: CanvasRenderingContext2D) => {
+        const [ends, top] = [r * (1.1 - 0.46 * happy), r * (1.3 - 1.2 * happy)];
+        c.moveTo(-r - 1, ends);
+        c.quadraticCurveTo(0, 2 * top - ends, r + 1, ends);
+      };
+      ctx.beginPath();
+      edge(ctx);
+      ctx.lineTo(r + 1, r + 1);
+      ctx.lineTo(-r - 1, r + 1);
+      ctx.closePath();
+      ctx.fillStyle = s.down2("nazar/lid", -21, 18, "#2A5BEA", "#4E82FA");
+      ctx.fill();
+      s.fade(happy * 4, () => s.strokes(C.line, Math.max(2.2, 0.7 * s.px), edge));
+    }
+    ctx.restore();
+  },
+  muzzle(s, C) {
+    const o = s.mouth;
+    if (o > 0.02) {
+      s.dot(0, 14, 4.2 + 1.4 * o, 2 + 3.4 * o, C.beak);
+      s.dot(0, 14, 3 + 1.4 * o, 0.9 + 3.3 * o, C.mouth);
+      s.dot(0, 14.4 + 1.6 * o, 1.9 + 0.8 * o, 1.5 * o, C.tongue);
+      return;
+    }
+    const curl = 4 + 4.6 * s.happy - 7 * Math.min(1, Math.max(0, -s.slant)) - 4.6 * Math.max(0, s.slant);
+    const wide = 5.4 + 3 * s.happy;
+    const y = 11.8 - 0.6 * s.happy;
+    s.strokes(C.beak, 2.1 + 0.4 * s.happy, (c) => {
+      c.moveTo(-wide, y);
+      c.quadraticCurveTo(0, y + 1.6 * curl - 2.4, wide, y);
+    });
+  },
+  cap(s) {
+    const { ctx } = s;
+    // The room in the glass, and the gold the cord goes through.
+    s.fade(s.d1, () => {
+      ctx.beginPath();
+      ctx.ellipse(-1, -15, 31.6, 31.6, 0, Math.PI * 1.04, Math.PI * 1.36);
+      ctx.strokeStyle = "#FFFFFF80";
+      ctx.lineWidth = 3.2;
+      ctx.stroke();
+      s.dot(-6.6, -46.2, 1.8, 1.5, "#FFFFFF99");
+    });
+    goldBead(s, 0, -51.4, 4);
   },
 };

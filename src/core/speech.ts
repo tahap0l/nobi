@@ -40,6 +40,7 @@ const TONES: Record<MascotTheme, Tone> = {
   dragon: { pitch: 0.55, rate: 0.95 },
   chameleon: { pitch: 1.1, rate: 0.85 },
   lantern: { pitch: 1.05, rate: 0.9 },
+  nazar: { pitch: 1.6, rate: 0.9 },
 };
 
 export function toneOf(theme: MascotTheme): Tone {

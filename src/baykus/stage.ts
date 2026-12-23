@@ -187,6 +187,8 @@ export class Stage {
   open = 1;
   slant = 0;
   surprise = 0;
+  /** How wide the pupils are, 1 at rest. */
+  pupil = 1;
   mouth = 0;
   blush = 0;
   /** Tail: its angle this frame. */

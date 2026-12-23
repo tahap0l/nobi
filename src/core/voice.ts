@@ -96,6 +96,16 @@ function flare(at: number, len: number, from: number, to: number, amp = 0.5): Sy
   return { at, len, amp, breath: 1, hiss: [from, to], growl: [19, 0.5], rise: len * 0.22, fall: len * 0.7 };
 }
 
+/** Glass against glass: a high note, the overtones of a small bowl over it, and hardly any time to ring. */
+function clink(at: number, hz: number, amp = 1, ring = 0.05): Syllable[] {
+  const len = ring * 3.6;
+  return [
+    { at, len, hz: [hz], amp, round: 4.5, rise: 0.0015, fall: len * 0.6, ring },
+    { at, len: len * 0.7, hz: [hz * 2.32], amp: amp * 0.5, round: 5, rise: 0.001, fall: len * 0.4, ring: ring * 0.55 },
+    { at, len: 0.012, amp: amp * 0.5, breath: 1, hiss: [hz * 2.6, hz * 2], rise: 0.0015, fall: 0.009 },
+  ];
+}
+
 const VOICES: Record<MascotTheme, Voice> = {
   owl: {
     ask: [
@@ -462,10 +472,29 @@ const VOICES: Record<MascotTheme, Voice> = {
     ],
     alarm: [
       flare(0, 0.62, 500, 1700, 0.55),
-      ...[0, 1, 2, 3, 4, 5].flatMap((i) => bell(i * 0.105, i % 2 ? 1175 : 988, 0.86 + 0.03 * i, 0.075)),
+      ...[0, 1, 2, 3, 4, 5].flatMap((i) => bell(i * 0.105, (i % 2 ? 1175 : 988) * 1.04 ** i, 0.8 + 0.05 * i, 0.075)),
     ],
     sad: [...bell(0, 523, 0.8, 0.17), ...bell(0.25, 392, 1, 0.26), flare(0.3, 0.5, 520, 210, 0.3)],
     poke: [...bell(0, 1109, 1, 0.06), flare(0.015, 0.16, 800, 420, 0.3)],
+  },
+  // Beads on a string that touch. When something is dangerous the glass itself sings, as one does under a wet finger.
+  nazar: {
+    level: 0.8,
+    ask: [...clink(0, 1976, 0.6, 0.03), ...clink(0.075, 2093, 0.7, 0.035), ...clink(0.2, 2960, 1, 0.1)],
+    done: [
+      ...clink(0, 1976, 0.7), ...clink(0.075, 2349, 0.75), ...clink(0.15, 2794, 0.8), ...clink(0.235, 3520, 1, 0.15),
+      ...clink(0.31, 2349, 0.35, 0.04),
+    ],
+    alarm: [
+      { at: 0, len: 0.74, hz: [1245, 1319, 1568, 1865, 2093], round: 3.4, breath: 0.05, hiss: [3200, 5200], waver: [13, 0.55],
+        rise: 0.1, fall: 0.14 },
+      ...[0, 1, 2, 3, 4, 5, 6, 7].flatMap((i) => clink(0.04 + i * 0.082, 2489 * 1.045 ** i, 0.5 + 0.05 * i, 0.03)),
+    ],
+    sad: [
+      ...clink(0, 1976, 0.8, 0.07),
+      { at: 0.1, len: 0.62, hz: [1319, 1245, 1047, 831], amp: 0.8, round: 3.6, waver: [5.5, 0.4], rise: 0.07, fall: 0.34 },
+    ],
+    poke: [...clink(0, 2637, 1, 0.03), ...clink(0.06, 3136, 0.8, 0.035)],
   },
 };
 

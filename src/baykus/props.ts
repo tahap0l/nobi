@@ -139,6 +139,37 @@ export function glasses(s: Stage, w: number, x: number, y: number, r: number): v
   });
 }
 
+/** For one great eye: a single glass with a golden rim, on the chain it would hang by. */
+export function monocle(s: Stage, w: number, y: number, r: number): void {
+  const { ctx } = s;
+  if (w <= 0.02 || s.d1 <= 0.01) return;
+  const [x, f] = [s.at(0), s.facing(0)];
+  const top = y + (1 - w) * -8;
+  const rim = r + 2.4;
+  s.fade(Math.min(1, w * 1.6) * s.d1, () => {
+    s.strokes("#E0AE4C", 1.4, (c) => {
+      c.moveTo(x + rim * 0.86 * f, top + rim * 0.5);
+      c.bezierCurveTo(x + rim * 1.5, top + rim * 0.9, x + rim * 1.02, top + rim * 1.2, x + rim * 1.12, top + rim * 1.62);
+    });
+    ctx.beginPath();
+    ctx.ellipse(x, top, rim * f, rim, 0, 0, TAU);
+    ctx.fillStyle = "#E4F2FF1f";
+    ctx.fill();
+    ctx.strokeStyle = s.grad("monocle", (c) => {
+      const g = c.createLinearGradient(-24, -44, 24, 8);
+      g.addColorStop(0, "#FFE9B0");
+      g.addColorStop(1, "#B97A2A");
+      return g;
+    });
+    ctx.lineWidth = Math.max(3, 1.1 * s.px);
+    ctx.stroke();
+    s.strokes("#FFFFFFcc", 1.8, (c) => {
+      c.moveTo(x - rim * 0.74 * f, top - rim * 0.26);
+      c.quadraticCurveTo(x - rim * 0.58 * f, top - rim * 0.62, x - rim * 0.24 * f, top - rim * 0.76);
+    });
+  });
+}
+
 // ── The magnifying glass ────────────────────────────────────────────────────
 
 /** Over the right eye, which it shows bigger (`eye` draws it again at that size). */

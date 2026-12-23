@@ -845,6 +845,61 @@ const moth: Trick = {
   },
 };
 
+// ── The nazar's: a swing ────────────────────────────────────────────────────
+
+/** The point its cord hangs from, and how far below it the feet are. */
+const HOOK_Y = -84;
+const REACH = 48 - HOOK_Y;
+/** How far it is lifted off the ground. */
+const HOIST = 7;
+
+/** The angle it hangs at: it is pushed off, and swings itself out. */
+function swingAt(sec: number): number {
+  const u = clamp((sec - 1) / 3.3, 0, 1);
+  return 0.235 * Math.sin((sec - 1) * 5.3) * Math.sin(Math.PI * Math.min(1, u * 1.35 + 0.02) ** 0.8) * (sec > 1 && sec < 4.3 ? 1 : 0);
+}
+
+/** Somebody hangs the bead up where it belongs, and it makes the most of it. */
+const swing: Trick = {
+  dur: 5.2,
+  look(to, sec) {
+    const w = hump(sec, 0.9, 1.3, 3.9, 4.3);
+    const a = swingAt(sec);
+    // Up along the cord first, then to where it is going.
+    to("gazeY", 0.9 * hump(sec, 0.1, 0.4, 0.9, 1.2));
+    to("gazeX", clamp(-a * 5, -1, 1) * w);
+    to("eye", 1 + 0.12 * hump(sec, 0.4, 0.7, 1, 1.3));
+    to("happy", hump(sec, 1.9, 2.2, 3.5, 3.9));
+    to("blush", hump(sec, 1.7, 2.2, 3.7, 4.3));
+    // The beads fly out behind it.
+    to("wingL", w * clamp(0.34 + 2.2 * a, 0, 1));
+    to("wingR", w * clamp(0.34 - 2.2 * a, 0, 1));
+  },
+  move(m, sec) {
+    const a = swingAt(sec);
+    const up = hump(sec, 0.55, 0.95, 4.35, 4.75);
+    // Round the hook, not round its own feet.
+    m.lean = a;
+    m.x = -REACH * Math.sin(a);
+    m.lift = REACH * (1 - Math.cos(a)) + HOIST * up;
+  },
+  beats: [[0.55, (k) => k.squash(-2)], [4.75, (k) => (k.squash(6), k.ruffle(3))], [4.95, (k) => k.blink()]],
+  back(s, sec, w) {
+    // A cord comes down for it, and goes up again without it.
+    const down = hump(sec, 0, 0.5, 4.75, 5.15);
+    const a = swingAt(sec);
+    const up = hump(sec, 0.55, 0.95, 4.35, 4.75);
+    const top = 48 - HOIST * up - REACH + (REACH - 113) * Math.cos(a);
+    s.fade(w, () => {
+      s.strokes("#D9B26A", 2, (c) => {
+        c.moveTo(0, HOOK_Y - 12);
+        c.lineTo(-(REACH - 113) * Math.sin(a), lerp(HOOK_Y - 12, top, down));
+      });
+      s.dot(-(REACH - 113) * Math.sin(a), lerp(HOOK_Y - 12, top, down), 2.3, 2.3, "#F4C660");
+    });
+  },
+};
+
 /** What every mascot does now and then. */
 export const EVERYONE: readonly Trick[] = [stretch, sneeze, firefly];
 
@@ -865,4 +920,5 @@ export const OWN: Record<MascotTheme, Trick> = {
   dragon: smoke,
   chameleon: tongue,
   lantern: moth,
+  nazar: swing,
 };
