@@ -23,6 +23,9 @@ test("a sum is worked out by the rules of arithmetic", () => {
 test("a share is of the number beside it", () => {
   for (const [line, lang, want] of [
     ["18% of 340", "en", "61.2"], ["%18 340", "tr", "61,2"], ["340'ın %18'i", "tr", "61,2"], ["18 % von 340", "de", "61,2"],
+    ["what's 15% of 89.90", "en", "13.485"], ["How much is 15% of 89.90?", "en", "13.485"], ["89,90'ın yüzde 15'i", "tr", "13,485"], ["340'ın %18'i kaç eder", "tr", "61,2"], ["15 percent of 340", "de", "51"],
+    ["15 Prozent von 340", "de", "51"], ["15 pour cent de 340", "fr", "51"], ["15 процентов от 340", "ru", "51"], ["340の15パーセント", "ja", "51"], ["340的百分之15", "zh-Hans", "51"],
+    ["250 + 20 percent", "en", "300"], ["250 artı yüzde", "tr", null], ["15 percentage points", "en", null], ["is 20% of 500 people a lot", "en", null],
     ["250 + 20%", "en", "300"], ["250 - 20%", "en", "200"], ["20% 50", "en", "10"], ["100*5%", "en", "5"],
   ]) assert.equal(plain(line, lang), want, line);
 });
@@ -32,6 +35,9 @@ test("numbers are read as the language writes them", () => {
   assert.deepEqual(["1,234.5", "1,234", "1,5", "1.234"].map((n) => readNumber(n, "en")), [1234.5, 1234, 1.5, 1.234]);
   assert.equal(text("1.500*3", "tr"), "4.500");
   assert.equal(text("1,500*3", "en"), "4,500");
+  assert.equal(text("1 250,50 + 749,50", "fr"), "2 000", "a space between the thousands");
+  assert.equal(plain("12 345 678 / 2", "ru"), "6172839");
+  assert.equal(plain("1 25 + 3", "fr"), null, "but between any two numbers it is none");
 });
 
 test("a measure is turned into the other one, by name or by sign", () => {
