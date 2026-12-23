@@ -14,8 +14,7 @@
 //! says "allow": whatever it lets go on still meets the mode's own checks.
 //!
 //! It goes by what can't be taken back. A delete of what the next install or
-//! build writes anew is HIGH on a card, where a person is looking anyway, and no
-//! reason to stop an agent for (`risk::only_remade`).
+//! build writes anew is no reason to stop an agent for (`risk::assess_here`).
 //!
 //! What ran unasked is worth knowing too, so each call is remembered from its
 //! `PreToolUse` to its result: one that no request came for in between ran
@@ -30,7 +29,7 @@ use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 use serde_json::{json, Value};
 
 use crate::i18n::{pick, say};
-use crate::risk::{self, Assessment, Kind, Level};
+use crate::risk::{Assessment, Kind, Level};
 use crate::rules::{self, Evaluation, Outcome};
 use crate::settings::Settings;
 
@@ -112,10 +111,9 @@ pub enum Word {
     Deny,
 }
 
-/// Whether a call is one a person should know of: HIGH or CRITICAL, and not
-/// only for a delete of what is made again.
-pub fn serious(req: &rules::Request, eval: &Evaluation, settings: &Settings) -> bool {
-    !STARTS_OTHERS.contains(&req.tool) && eval.assessment.level >= Level::High && !made_again(req, eval, settings)
+/// Whether a call is one a person should know of: HIGH or CRITICAL.
+pub fn serious(req: &rules::Request, eval: &Evaluation) -> bool {
+    !STARTS_OTHERS.contains(&req.tool) && eval.assessment.level >= Level::High
 }
 
 /// The word on a call `eval` judged. The level goes by the brake's setting; the
@@ -139,19 +137,6 @@ pub fn word(req: &rules::Request, eval: &Evaluation, serious: bool, settings: &S
     } else {
         Word::Go
     }
-}
-
-/// Whether all that makes this one HIGH is a delete of what is made again. In a
-/// strict project everything counts one level higher, this too.
-fn made_again(req: &rules::Request, eval: &Evaluation, settings: &Settings) -> bool {
-    let a = &eval.assessment;
-    let high = |level: Level| level >= Level::High;
-    let mut serious = a.findings.iter().filter(|f| high(f.level)).peekable();
-    a.level == Level::High
-        && eval.policy != "strict"
-        && serious.peek().is_some()
-        && serious.all(|f| f.category == "recursive_delete")
-        && risk::only_remade(req.tool, req.input, req.cwd, &settings.disabled_categories)
 }
 
 /// What the agent shows with its prompt: "Nobi: HIGH · Recursive delete".
@@ -456,7 +441,7 @@ mod tests {
     fn judge(settings: &Settings, tool: &str, input: Value, mode: Mode) -> Word {
         let req = Request { tool, input: &input, cwd: CWD, session: "s1", truncated: false };
         let eval = evaluate(&req, settings, &SessionGrants::default());
-        word(&req, &eval, serious(&req, &eval, settings), settings, mode)
+        word(&req, &eval, serious(&req, &eval), settings, mode)
     }
 
     fn bash(settings: &Settings, cmd: &str, mode: Mode) -> Word {
@@ -620,7 +605,7 @@ mod tests {
         let req = Request { tool: "Bash", input: &input, cwd: CWD, session, truncated: false };
         let settings = Settings::default();
         let eval = evaluate(&req, &settings, &SessionGrants::default());
-        starts(id, "", &req, &eval, Mode::Auto, (serious(&req, &eval, &settings), stopped));
+        starts(id, "", &req, &eval, Mode::Auto, (serious(&req, &eval), stopped));
     }
 
     fn over_id(session: &str, id: &str) -> Option<Call> {
@@ -643,7 +628,7 @@ mod tests {
         // Made again: it counts as unasked, and is no news.
         start(session, "t0", "rm -rf node_modules", Stopped::No);
         let call = over_id(session, "t0").unwrap();
-        assert!(!call.serious && call.level == Level::High && told(&call)["level"] == "medium");
+        assert!(!call.serious && call.level == Level::Medium && told(&call)["level"] == "medium");
         // A request in between: somebody was asked, whatever they said.
         start(session, "t2", "git push --force", Stopped::Asked);
         assert_eq!(asked_for(session, "git push --force"), Some((Mode::Auto, Stopped::Asked)), "stopped by the brake");

@@ -56,6 +56,8 @@ const MOST_OPEN: usize = 8;
 /// The most of a request a message shows, in UTF-16 units: Telegram takes 4096
 /// for all of it, and the rest needs room.
 const LONGEST_REQUEST: usize = 3000;
+/// A tool's name.
+const LONGEST_NAME: usize = 200;
 const LONGEST_FINDINGS: usize = 600;
 
 const KEYRING_SERVICE: &str = "Nobi";
@@ -219,7 +221,9 @@ fn whole(tool: &str, input: &Value) -> String {
 fn compose(a: &Asked) -> Message {
     let agent = if a.agent.is_empty() { "Claude Code" } else { a.agent };
     let project = cut(a.project, 60).0;
-    let about = format!("{} · {project}", cut(a.tool, 60).0);
+    // An MCP tool's name ends in what it does (`…__share_with_anyone`): whole, or no Allow.
+    let (tool, named) = cut(a.tool, LONGEST_NAME);
+    let about = format!("{tool} · {project}");
     let mut text = Text::default();
     if a.kind != "permission" {
         let what = if a.kind == "plan" {
@@ -237,12 +241,13 @@ fn compose(a: &Asked) -> Message {
     // still seen whole and taken out.
     let (head, fits) = cut(&full, 4 * LONGEST_REQUEST);
     let safe = redact(head);
-    let (shown, all) = cut(&safe, LONGEST_REQUEST);
-    let all = all && fits;
+    let (shown, shows_it) = cut(&safe, LONGEST_REQUEST);
+    let shows_it = shows_it && fits;
+    let all = shows_it && named;
     text.mark("bold", &format!("{} · {project}", level_name(a.risk.level)));
-    text.put(&format!("\n{agent} · {}\n\n", cut(a.tool, 60).0));
+    text.put(&format!("\n{agent} · {tool}{}\n\n", if named { "" } else { "…" }));
     text.mark("pre", shown);
-    if !all {
+    if !shows_it {
         text.put("…");
     }
     text.put("\n\n");
@@ -1152,6 +1157,16 @@ mod tests {
         async fn sent(&self) {
             until("a message is sent", || !self.telegram.of("sendMessage").is_empty()).await;
         }
+    }
+
+    #[test]
+    fn a_long_tool_name_is_shown_whole_or_not_allowed() {
+        let tool = "mcp__plugin_company-tools_google-workspace-connector__docs_share_with_anyone";
+        let m = message(tool, json!({ "id": "1" }), Level::Medium, Level::Medium);
+        assert!(m.allow && m.text.text.contains(tool), "{}", m.text.text);
+        let longer = format!("mcp__{}__share_with_anyone", "x".repeat(300));
+        let m = message(&longer, json!({ "id": "1" }), Level::Medium, Level::Medium);
+        assert!(!m.allow, "{}", m.text.text);
     }
 
     #[test]
