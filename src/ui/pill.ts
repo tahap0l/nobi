@@ -80,7 +80,7 @@ export function pillSays(now: number, calm: () => string | undefined): Said {
   const asking = askingElsewhere(sessions);
   if (asking.length === 1) return say(placed("fl.asksThere", handBackTo(asking[0]), { name: asking[0].name }), "warn", asking[0]);
   if (asking.length) return say(t("hdr.elsewhere", { n: asking.length }), "warn");
-  // Who sees the pointer move wants to know who moves it, whatever else waits.
+  // Somebody else has the mouse, for as long as that takes: before a reminder, which waits its whole day.
   const last = (a: Session, b: Session) => (b.hands?.at ?? 0) - (a.hands?.at ?? 0);
   const [mover] = sessions.filter((s) => handsOn(s, now)).sort(last);
   if (mover) {
