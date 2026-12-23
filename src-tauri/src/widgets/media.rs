@@ -1,8 +1,8 @@
 //! What plays on this computer, and the players' own buttons.
 //!
-//! Every system has its own source: the media controls on Windows, every MPRIS player on Linux,
-//! Spotify and Music on macOS. It is read only while the music card is on, or when the user asks
-//! for it in words (`explicit`). A player that isn't running is never started.
+//! Every system has its own source: the media controls on Windows, every MPRIS player on Linux, on macOS
+//! the player Control Centre shows, with Spotify and Music beside it. It is read only while the music card
+//! is on, or when the user asks for it in words (`explicit`). A player that isn't running is never started.
 //!
 //! Which of them is meant is decided here, once for the island and for the mascot's bubble: the one
 //! the user picked, for as long as it runs; else the one that began to play last.
@@ -623,11 +623,9 @@ fn is_own(id: &str, title: &str, watched: Option<&str>) -> bool {
 // ── Pictures ─────────────────────────────────────────────────────────────────
 
 /// A cover larger than this isn't shown: the card is as wide as a hand.
-#[cfg(any(target_os = "linux", windows, test))]
 const COVER_MOST: u64 = 2 * 1024 * 1024;
 
 /// A picture as a data URL; None for what isn't one, or is too large.
-#[cfg(any(target_os = "linux", windows, test))]
 fn data_url(bytes: &[u8]) -> Option<String> {
     use base64::{engine::general_purpose::STANDARD, Engine};
     if bytes.is_empty() || bytes.len() as u64 > COVER_MOST {
