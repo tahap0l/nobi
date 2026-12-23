@@ -758,12 +758,12 @@ class AppState {
     return a && (a.doneAt === null || Date.now() - a.doneAt < ACTIVITY_LINGERS_MS) ? a.kind : null;
   }
 
-  /** What the media card last read: whether something is playing, since when that song is on, and when it looked. */
-  media = { playing: false, since: 0, at: 0 };
+  /** What was last heard of a player: whether something is playing, since when that song is on, and until when that is to be believed. */
+  media = { playing: false, since: 0, until: 0 };
 
-  /** Music is on, as far as the card on screen can tell. */
+  /** Music is on, as far as anybody has told. */
   get music(): boolean {
-    return this.media.playing && Date.now() - this.media.at < 10_000;
+    return this.media.playing && Date.now() < this.media.until;
   }
 
   /** A song has just begun: the mascot nods along for a while, wherever it is. */

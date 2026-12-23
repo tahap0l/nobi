@@ -5,7 +5,7 @@ import { Bridge } from "../src/core/bridge.ts";
 import { Music, Reading, Weather } from "../src/core/readings.ts";
 import { State } from "../src/core/state.ts";
 
-mock.timers.enable({ apis: ["Date"], now: 1_000_000 });
+mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1_000_000 });
 const settle = async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); };
 
 test("it asks when the answer is old, never twice at once, and sooner after none", async () => {
@@ -55,55 +55,140 @@ test("the weather is the chosen city's", async () => {
   assert.deepEqual([cities, Weather.now().temperature], [["ankara", "izmir"], 5]);
 });
 
+test("what is known to be old already is asked for again as soon as it comes", async () => {
+  const asked = [];
+  const r = new Reading(() => new Promise((resolve) => asked.push(resolve)), 10_000, () => 2_000, () => {});
+  r.want();
+  r.soon();
+  asked[0]("before the change");
+  await settle();
+  assert.equal(asked.length, 2);
+  asked[1]("after it");
+  await settle();
+  assert.deepEqual([r.value, asked.length], ["after it", 2]);
+  // Known without asking: what is still on its way doesn't count any more.
+  r.soon();
+  r.want();
+  r.take("just heard");
+  asked[2]("older than that");
+  await settle();
+  assert.equal(r.value, "just heard");
+});
+
+/** A player that plays: `asks` and `told` are what it was asked and told. */
+const plays = (more = {}) => ({
+  title: "One", artist: "x", source: "s", player: "S", playing: true, artwork: null, canPrevious: true, canToggle: true, canNext: true,
+  positionMs: 1_000, durationMs: 60_000, canSeek: true, watched: false, ...more,
+});
+let there = plays();
+let asks = [];
+Bridge.islandMedia = async (art) => (asks.push(art), there && { ...there, artwork: art ? `cover of ${there.title}` : null });
+const look = async (card = false) => {
+  Music.want(card);
+  await settle();
+};
+
 test("music: off asks nobody, and a cover outlives the readings without one", async () => {
-  const asks = [];
-  let title = "One";
-  Bridge.islandMedia = async (art) => (asks.push(art), {
-    title, artist: "x", source: "s", playing: true, artwork: art ? `cover of ${title}` : null, canPrevious: true, canToggle: true, canNext: true, positionMs: 1_000, durationMs: 5_000, canSeek: true,
-  });
   State.settings.islandMedia = false;
-  Music.want(true);
+  await look(true);
   assert.deepEqual([asks, Music.track()], [[], null]);
   State.settings.islandMedia = true;
-  Music.want(true);
+  await look(true);
+  mock.timers.tick(1_200);
   await settle();
+  assert.deepEqual(asks, [true, true], "a new song's cover can come a moment after its name");
   mock.timers.tick(5_000);
-  Music.want(false);
-  await settle();
-  assert.deepEqual([asks, Music.track().artwork], [[true, false], "cover of One"]);
+  await look(true);
+  assert.deepEqual([asks, Music.track().artwork], [[true, true, false], "cover of One"]);
   mock.timers.tick(1_500);
   assert.equal(Music.position(Music.track()), 2_500, "it moves on between two readings");
-  mock.timers.tick(60_000);
-  assert.equal(Music.position(Music.track()), 5_000, "and not past its end");
-  title = "Two";
-  Music.want(false);
-  await settle();
+  mock.timers.tick(90_000);
+  assert.equal(Music.position(Music.track()), 60_000, "and not past its end");
+  there = plays({ title: "Two" });
+  await look();
   assert.equal(Music.track().artwork, null, "another track's cover isn't its own");
-  Bridge.islandMedia = async () => ({ title: "", artist: "", source: "Spotify", playing: false, denied: true });
+  there = plays({ title: "", playing: false, denied: true });
   mock.timers.tick(5_000);
-  Music.want(false);
-  await settle();
+  await look();
   assert.deepEqual([Music.track(), Music.now().denied], [null, true]);
 });
 
+test("a player that tells of changes is asked only for the place of a song on the open card", async () => {
+  there = plays({ watched: true, title: "Watched" });
+  mock.timers.tick(5_000);
+  await look();
+  asks = [];
+  const over = async (ms, card) => {
+    mock.timers.tick(ms);
+    await look(card);
+    return asks.length;
+  };
+  assert.deepEqual([await over(5_000, false), await over(30_000, false)], [0, 0], "folded, or another card is open");
+  assert.equal(await over(100, true), 1, "opened, it shows how things stand now");
+  await over(1_200, true);
+  assert.deepEqual([await over(4_900, true), await over(100, true)], [2, 3]);
+  assert.deepEqual(asks, [true, true, false]);
+  there = { ...there, playing: false };
+  assert.deepEqual([await over(5_000, true), await over(5_000, true), await over(20_000, true)], [4, 4, 4], "a song that waits stays where it is");
+  assert.equal(await over(60_000, true), 5, "once in a while, in case a word got lost");
+});
+
+test("a press shows at once, and what the player says of it then", async () => {
+  there = plays({ watched: true, title: "Pressed", shuffle: false });
+  Music.want(false);
+  mock.timers.tick(60_000);
+  await look(true);
+  const answers = [];
+  const calls = [];
+  Bridge.islandMediaControl = (...call) => (calls.push(call), new Promise((done) => answers.push(done)));
+  const pause = Music.toggle();
+  assert.equal(Music.track().playing, false, "before it has answered");
+  const shuffle = Music.send("shuffle-on");
+  assert.equal(Music.track().shuffle, true);
+  assert.deepEqual(calls.map((c) => c.slice(0, 3)), [["s", "pause", undefined], ["s", "shuffle-on", undefined]], "never “the other way round”");
+  answers[0]({ ok: true, now: { ...there, playing: false } });
+  assert.equal(await pause, true);
+  assert.equal(Music.track().shuffle, true, "an answer to the press before the last changes nothing");
+  // It said yes and did nothing (Spotify on Windows): the switch is gone from what it offers.
+  answers[1]({ ok: false, now: { ...there, playing: false, shuffle: undefined } });
+  assert.equal(await shuffle, false);
+  assert.deepEqual([Music.track().shuffle, Music.track().artwork], [undefined, "cover of Pressed"]);
+});
+
+test("a jump stays where the hand has put it while the player still tells the old place", async () => {
+  Bridge.islandMediaControl = async () => ({ ok: true, now: { ...there, positionMs: 1_300 } });
+  Music.take({ ...there, playing: true });
+  await Music.send("seek", 40_000);
+  assert.equal(Music.position(Music.track()), 40_000);
+  there = plays({ watched: true, title: "Pressed", positionMs: 45_200 });
+  mock.timers.tick(5_000);
+  await look(true);
+  assert.equal(Music.position(Music.track()), 45_200);
+});
+
 test("a song that has just begun is one to dance to, for some seconds; so is one that goes on after a rest", async () => {
-  let playing = true;
-  let title = "Three";
-  Bridge.islandMedia = async () => ({ title, artist: "x", source: "s", playing, canPrevious: true, canToggle: true, canNext: true });
+  there = plays({ title: "Three", durationMs: null });
   const read = async (ms) => {
     mock.timers.tick(ms);
-    Music.want(false);
-    await settle();
+    await look();
     return State.newSong;
   };
-  assert.deepEqual([await read(5_000), await read(5_000), await read(5_000), await read(5_000)], [true, true, true, false]);
-  title = "Four";
+  mock.timers.tick(60_000);
+  await look();
+  assert.deepEqual([await read(5_000), await read(5_000), await read(5_000)], [true, true, false]);
+  there = { ...there, title: "Four" };
   assert.equal(await read(5_000), true);
-  playing = false;
+  there = { ...there, playing: false };
   assert.equal(await read(5_000), false);
   assert.equal(await read(60_000), false);
-  playing = true;
+  there = { ...there, playing: true };
   assert.equal(await read(5_000), true);
   mock.timers.tick(11_000);
-  assert.equal(State.newSong, false, "nobody has looked for a while: it may be over");
+  assert.deepEqual([State.newSong, State.music], [false, false], "nobody has looked for a while: it may be over");
+  there = { ...there, watched: true };
+  await read(5_000);
+  mock.timers.tick(3_600_000);
+  assert.equal(State.music, true, "who tells of changes would have told");
+  State.settings.islandMedia = false;
+  assert.deepEqual([Music.track(), State.music], [null, false], "switched off, nobody hears of music any more");
 });

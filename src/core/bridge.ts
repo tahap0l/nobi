@@ -362,10 +362,15 @@ export type QuietReason = "dnd" | "hours" | "fullscreen" | null;
 
 // ── Commands ──────────────────────────────────────────────────────────────────
 
+/** The player that is meant, and what it plays (media.rs `Playing`). What it doesn't have isn't there. */
 export interface IslandMedia {
   title: string;
   artist: string;
+  album?: string;
   source: string;
+  /** What people call it, and its picture. */
+  player: string;
+  icon?: string;
   playing: boolean;
   artwork: string | null;
   canPrevious: boolean;
@@ -375,12 +380,42 @@ export interface IslandMedia {
   positionMs: number | null;
   durationMs: number | null;
   canSeek: boolean;
+  /** Only where they can be changed. */
+  shuffle?: boolean;
+  repeat?: "off" | "one" | "all";
+  /** How fast it plays, as far as it says. */
+  rate?: number;
+  canRate?: boolean;
+  /** It has a picture that moves. */
+  video?: boolean;
   /** macOS: the user refused Nobi the Automation permission for this player
    * (`source`): no track, and the card says where to allow it. */
   denied?: boolean;
+  /** Everybody there, when there are several. */
+  players?: MediaFace[];
+  /** `media-changed` tells of what is new: nobody has to ask again and again. */
+  watched: boolean;
+  /** The music stops by itself: so many minutes after it was asked for, which is at this time; with 0, after this song. */
+  stops?: { minutes: number; at?: number };
 }
 
-export type MediaAction = "previous" | "toggle" | "next" | "seek";
+/** A player to choose from. */
+export interface MediaFace {
+  source: string;
+  player: string;
+  icon?: string;
+  playing: boolean;
+}
+
+/** What a player can be told (media.rs `act`). "show" brings its window forward, "pick" makes it the one on the card. */
+export type MediaAction = "previous" | "next" | "play" | "pause" | "seek" | "shuffle-on" | "shuffle-off"
+  | "repeat-off" | "repeat-one" | "repeat-all" | "rate" | "show" | "pick";
+
+/** What came of a command, and how things stand after it. */
+export interface MediaTold {
+  ok: boolean;
+  now: IslandMedia | null;
+}
 
 /** Who can answer (mind.rs `Who`). */
 export type Mind = "chatgpt" | "claude" | "codex" | "ollama" | "openai";
@@ -763,18 +798,11 @@ export const Bridge = {
    */
   islandMedia: (includeArtwork = false, explicit = false) =>
     call<IslandMedia>("island_media", { includeArtwork, explicit }),
-  /**
-   * `positionMs` goes as whole milliseconds. Rust also takes a fraction and
-   * rounds it; a value that is not a number, is negative or is past any track
-   * makes it refuse the call (widgets.rs `seek_position`).
-   */
-  islandMediaControl: (source: string, action: MediaAction, positionMs?: number, explicit = false) =>
-    call<boolean>("island_media_control", {
-      source,
-      action,
-      positionMs: positionMs == null || !Number.isFinite(positionMs) ? null : Math.max(0, Math.round(positionMs)),
-      explicit,
-    }),
+  /** `source`: which player; null leaves it to Rust who is meant. `value`: a place in ms, or a speed. */
+  islandMediaControl: (source: string | null, action: MediaAction, value?: number, explicit = false) =>
+    call<MediaTold>("island_media_control", { source, action, value: value ?? null, explicit }),
+  /** The music stops in so many minutes, after this song (0), or not (null). */
+  islandMediaStop: (minutes: number | null) => call<IslandMedia>("island_media_stop", { minutes }),
   islandWeather: (cityId: string) => call<IslandWeather>("island_weather", { cityId }),
   /** Open-Meteo's page, in the browser: the credit its licence asks for is a link. */
   weatherSource: () => call<boolean>("weather_source"),
