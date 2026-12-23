@@ -1,6 +1,7 @@
-# Can one talk with the mascot in the web views of Windows and macOS? Starts the app there and has it hold a talk with a
-# far end of its own (scripts/call-test.mjs): the microphone, the offer, the line, the sound both ways. Nobody is called,
-# and no key is needed.
+# Does what it takes to talk with the mascot work on Windows and macOS? Starts the app there and has it try two things
+# (scripts/call-test.mjs): fetching OpenAI's Codex from npm's registry, starting it and deleting it again; and a talk in
+# the system's web view with a far end of its own, the microphone, the offer, the line, the sound both ways. Nobody signs
+# in, nobody is called, and no key is needed.
 #
 # Runs on pull requests that touch a talk, and by hand before a release (CONTRIBUTING.md, "Releases"). The pictures of
 # the screens are kept with the run.
@@ -13,7 +14,7 @@ on:
     paths:
       - src-tauri/src/live.rs
       - src-tauri/src/live/**
-      - src/core/live.ts
+      - src/core/live*.ts
       - src/talk/live*
       - scripts/call-test.mjs
       - .github/workflows/call-test.yml
@@ -31,7 +32,7 @@ env:
 
 jobs:
   call:
-    name: Hold a talk (${{ matrix.name }})
+    name: Fetch Codex, hold a talk (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     strategy:
@@ -65,7 +66,7 @@ jobs:
       - name: Install npm dependencies
         run: npm ci --ignore-scripts
 
-      - name: Hold a talk
+      - name: Fetch Codex, and hold a talk
         run: node scripts/call-test.mjs
 
       - name: Keep the pictures
@@ -75,6 +76,6 @@ jobs:
           name: call-${{ runner.os }}
           path: |
             target/call-test/*.png
-            target/call-test/said.json
+            target/call-test/said.jsonl
           if-no-files-found: warn
           retention-days: 14

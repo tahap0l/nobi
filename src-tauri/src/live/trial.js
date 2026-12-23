@@ -1,8 +1,22 @@
 // The far end of a talk, for the CI job alone (trial.rs): a second connection in the bubble's own web view. It takes
 // the page's offer, sends a tone, and says what OpenAI's voice model would say of a talk.
 (() => {
-  /** `heard` and `loud`: what has arrived here of the page's microphone, in packets and in energy. */
-  const trial = (window.__trial = { answer: "", error: "", heard: 0, loud: 0, messages: [] });
+  /** `microphone`: which one the web view gave, or why none. `heard`: how many packets of it have arrived here. */
+  const trial = (window.__trial = { answer: "", error: "", microphone: "", heard: 0, messages: [] });
+  const devices = navigator.mediaDevices;
+  const asks = devices?.getUserMedia?.bind(devices);
+  if (asks) {
+    devices.getUserMedia = async (what) => {
+      try {
+        const stream = await asks(what);
+        trial.microphone = stream.getAudioTracks()[0]?.label || "one without a name";
+        return stream;
+      } catch (err) {
+        trial.microphone = `none, ${err.name}`;
+        throw err;
+      }
+    };
+  }
 
   const tone = async (pitch) => {
     const sound = new AudioContext();
@@ -16,7 +30,7 @@
 
   /** Where there is no microphone: the page gets a tone instead, and its first try is forgotten. */
   trial.pretend = () => {
-    navigator.mediaDevices.getUserMedia = () => tone(330);
+    devices.getUserMedia = () => tone(330);
     for (const el of document.querySelectorAll(".turn")) el.remove();
     return "";
   };
@@ -38,25 +52,18 @@
     const sound = await tone(440);
     far.addTrack(sound.getAudioTracks()[0], sound);
     far.addEventListener("datachannel", ({ channel }) => talks(channel));
-    // Sound that nobody plays is not even unpacked.
-    const ear = new Audio();
-    ear.volume = 0.01;
-    far.addEventListener("track", ({ streams }) => {
-      ear.srcObject = streams[0];
-      ear.play().catch(() => {});
-    });
     await far.setRemoteDescription({ type: "offer", sdp: offer });
     await far.setLocalDescription(await far.createAnswer());
     for (let i = 0; i < 25 && far.iceGatheringState !== "complete"; i++) await new Promise((done) => setTimeout(done, 100));
     trial.answer = far.localDescription.sdp;
     setInterval(async () => {
       for (const one of (await far.getStats()).values()) {
-        if (one.type === "inbound-rtp") Object.assign(trial, { heard: one.packetsReceived, loud: one.totalAudioEnergy ?? 0 });
+        if (one.type === "inbound-rtp") trial.heard = one.packetsReceived;
       }
     }, 300);
   };
   trial.call = (offer) => {
-    Object.assign(trial, { answer: "", error: "", heard: 0, loud: 0, messages: [] });
+    Object.assign(trial, { answer: "", error: "", heard: 0, messages: [] });
     call(offer).catch((err) => (trial.error = String(err)));
     return "";
   };
@@ -64,14 +71,14 @@
   /** What the bubble shows, and what has come here. */
   trial.now = () => {
     const bar = document.querySelector(".live-bar");
-    const { heard, loud, error, messages } = trial;
+    const { microphone, heard, error, messages } = trial;
     return JSON.stringify({
-      can: typeof RTCPeerConnection === "function" && typeof navigator.mediaDevices?.getUserMedia === "function",
+      can: typeof RTCPeerConnection === "function" && typeof devices?.getUserMedia === "function",
       agent: navigator.userAgent,
       state: bar && !bar.hidden ? bar.dataset.state : "",
       said: [...document.querySelectorAll(".live-said > *")].map((el) => el.textContent),
       code: [...document.querySelectorAll(".live-why code")].at(-1)?.textContent ?? "",
-      heard, loud, error, messages,
+      microphone, heard, error, messages,
     });
   };
   return "";
