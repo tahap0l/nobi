@@ -5,6 +5,8 @@ import "./ui/plan.css";
 import "./ui/weather-icon.css";
 import "./ui/talk-sign.css";
 import "./style.css";
+import "./ui/cards/controls.css";
+import "./ui/day.css";
 import { Bridge, IslandBridge, IS_TAURI, onEvent, type HookConnections } from "./core/bridge";
 import type { ListenNews } from "./core/listen";
 import type { LiveNews } from "./core/live";
@@ -104,6 +106,10 @@ async function main() {
         break;
     }
   });
+
+  // A file is held over Nobi, or has come: the bubble has it now (given.rs).
+  await onEvent<boolean>("file-near", (near) => island.reach(near));
+  await onEvent<null>("file-taken", () => island.collapse());
 
   await onEvent<null>("screen-changed", () => void Bridge.reposition());
 

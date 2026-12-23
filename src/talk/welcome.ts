@@ -1,8 +1,8 @@
 // What the bubble shows before anything is typed: how the day stands, at a glance. A tile does what it shows
 // when it is pressed.
 
-import { Agenda, dayKey } from "../core/agenda";
-import { Bridge, type IslandMedia } from "../core/bridge";
+import { Agenda, dayKey, parseDay } from "../core/agenda";
+import { Bridge, type AgendaItem, type IslandMedia } from "../core/bridge";
 import { degrees } from "../core/weather-words";
 import { Weather } from "../core/readings";
 import { State } from "../core/state";
@@ -16,6 +16,7 @@ import { weatherIcon, weatherLabel } from "../ui/weather-icon";
 import { ICONS } from "./icons";
 
 type Does = (wish: Wish, asked: string) => void;
+type Asks = (notes: AgendaItem[]) => void;
 
 const HOURS = [5, 12, 18, 23] as const;
 function hello(hour: number): string {
@@ -51,11 +52,24 @@ function glyph(path: string, value: string, label: string, press: () => void): H
   return el;
 }
 
-function dayTile(does: Does): HTMLElement {
-  const next = Agenda.next();
-  const today = capital(dayName(dayKey(new Date())));
-  const leaf = h("span", { class: "leaf" }, h("b", { text: String(new Date().getDate()) }));
-  return tile(leaf, next?.time ?? today, next ? capital(next.text) : k("k.tile.free"), () => does({ do: "day", date: null }, today));
+/** The day: what has reminded and waits for an answer, else what comes next, today or tomorrow. */
+function dayTile(does: Does, asks: Asks): HTMLElement {
+  const now = new Date();
+  const today = dayKey(now);
+  const leaf = (day: string) => h("span", { class: "leaf" }, h("b", { text: String(parseDay(day).getDate()) }));
+  const waiting = Agenda.waiting(now);
+  if (waiting.length) {
+    const [first, ...more] = waiting;
+    const el = tile(leaf(today), first.time ?? capital(dayName(today, now)), capital(first.text) + (more.length ? ` +${more.length}` : ""), () => asks(waiting));
+    el.classList.add("waits");
+    return el;
+  }
+  const next = Agenda.next(now) ?? Agenda.on(today).find((i) => !i.done && !i.time);
+  const ahead = next ? undefined : Agenda.ahead(now, 1);
+  const day = ahead?.date ?? today;
+  const name = capital(dayName(day, now));
+  const what = next ? capital(next.text) : ahead ? [ahead.time, capital(ahead.text)].filter(Boolean).join(" ") : k("k.tile.free");
+  return tile(leaf(day), next?.time ?? name, what, () => does({ do: "day", date: ahead?.date ?? null }, name));
 }
 
 function weatherTile(does: Does): HTMLElement | null {
@@ -98,14 +112,17 @@ function songTile(track: IslandMedia | null, does: Does): HTMLElement | null {
   return tile(img, track.title, track.artist || track.source, go);
 }
 
-/** Draws the welcome into `into`, and again when what it shows has changed, for as long as it stands there. */
-export function welcome(into: HTMLElement, does: Does): void {
+/**
+ * Draws the welcome into `into`, and again when what it shows has changed, for as long as it stands there.
+ * `asks`: the notes that wait for an answer, to be shown with their buttons.
+ */
+export function welcome(into: HTMLElement, does: Does, asks: Asks): void {
   const tiles = h("div", { class: "tiles" });
   let track: IslandMedia | null = null;
   const draw = () => {
     if (into.firstElementChild?.nextElementSibling !== tiles) return;
     const running = Timers.all();
-    const all = [weatherTile(does), dayTile(does), ...(running.length ? running.slice(0, 2).map((t) => timerTile(t, does)) : [timerTile(undefined, does)]), songTile(track, does)];
+    const all = [weatherTile(does), dayTile(does, asks), ...(running.length ? running.slice(0, 2).map((t) => timerTile(t, does)) : [timerTile(undefined, does)]), songTile(track, does)];
     tiles.replaceChildren(...all.filter((el): el is HTMLElement => !!el));
   };
   into.replaceChildren(h("div", { class: "hello", text: hello(new Date().getHours()) }), tiles);

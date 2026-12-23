@@ -200,7 +200,7 @@ pub fn chosen(app: &AppHandle, id: &str) -> bool {
         Some(("roam", roam)) => change(&|s| s.buddy_roam = roam.into()),
         _ => match what {
             "talk" => crate::talk::toggle(app),
-            "live" => crate::talk::open(app, crate::talk::Wish { how: "talk".into(), text: String::new() }),
+            "live" => crate::talk::say(app, "talk", ""),
             "hang-up" => crate::live::end(app, "user"),
             "open" => buddy::buddy_open_island(app.clone()),
             "listen" => crate::listen::tap(app),

@@ -12,6 +12,7 @@ import { MASCOT_THEMES, type MascotTheme } from "./core/mascot-theme";
 import { OUTFITS, type Outfit } from "./core/outfit";
 import { dress, onTone, tone, TONES, type Tone, type ToneChoice } from "./ui/tone";
 import { lastWeek, weekId } from "./core/recap";
+import { pretendControls } from "./demo-controls";
 import { State } from "./core/state";
 import { getLang, type Lang } from "./i18n/core";
 import { ofRust as L, readRustTexts } from "./i18n/of-rust";
@@ -198,6 +199,33 @@ function write(): RiskAssessment {
       finding("claude_settings", "critical", "Claude Code izin/hook ayarlarını değiştiriyor", "Changes Claude Code permission/hook settings", ".claude\\settings.json"),
     ],
   };
+}
+
+/** A click that sends something, by the agent's own words (src-tauri/src/risk/screen.rs). */
+function sends(): RiskAssessment {
+  // Agents write it in English, whatever language the user speaks.
+  const says = "Sends the drafted reply to pat@example.com";
+  return {
+    level: "high",
+    kind: "mcp",
+    target: `{"action":"left_click","action_summary":"${says}","coordinate":[1184,702],"tabId":7}`,
+    preview: null,
+    truncated: false,
+    findings: [
+      finding("screen_act", "high", "Bir şey gönderiyor ya da yayınlıyor", "Sends or publishes something", says, `“${says}”`),
+      finding("mcp_info", "low", "Tarayıcıda tıklıyor ya da yazıyor", "Clicks or types in the browser"),
+    ],
+  };
+}
+
+/** The first session works the user's computer, or with `browser` their browser. */
+function hands(island: Island, on: "computer" | "browser") {
+  const [tool, input] = on === "computer"
+    ? ["mcp__computer-use__left_click", { coordinate: [812, 440], action_summary: "Opens the Filters menu" }] as const
+    : ["mcp__claude-in-chrome__computer", { action: "left_click", coordinate: [812, 440], action_summary: "Opens the Filters menu" }] as const;
+  const call = { session_id: "a", cwd: P.app, tool_name: tool, tool_input: input, tool_use_id: "h1", nobi_check: true, nobi_screen: on };
+  injectHook(island, { ...call, hook_event_name: "PreToolUse" });
+  injectHook(island, { ...call, hook_event_name: "PostToolUse" });
 }
 
 /** Five more sessions, so that the list has one in every state a day brings. */
@@ -798,6 +826,7 @@ export async function runDemo(island: Island, name: string) {
       tomorrow: { date: `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, "0")}-${String(tomorrow.getDate()).padStart(2, "0")}`, code: 1, high: 21.3, low: 12.2 },
     });
   }
+  pretendControls(params);
   // The system card wanders a little so its history line has a shape.
   let load = 38;
   Bridge.islandStats = async (agents = []) => {
@@ -815,6 +844,10 @@ export async function runDemo(island: Island, name: string) {
       showCard(page);
     }, 400);
   }
+  // &hands=<computer|browser>, with `overview`, `compact` or `session`: an agent clicks and types there.
+  const handsOn = () => {
+    if (params.has("hands")) hands(island, params.get("hands") === "browser" ? "browser" : "computer");
+  };
   switch (name) {
     case "mascots":
       mascotLineup();
@@ -843,6 +876,7 @@ export async function runDemo(island: Island, name: string) {
       // `&many`: eight of them, one of each kind.
       sessions(island);
       if (params.has("many")) crowd(island);
+      handsOn();
       island.setView("overview");
       break;
     case "news":
@@ -928,6 +962,7 @@ export async function runDemo(island: Island, name: string) {
           seven_day: { used: Number(params.get("limit")), resets_at: Math.floor(Date.now() / 1000) + 2 * 86400 },
         });
       }
+      handsOn();
       island.fsm.forcePetit();
       break;
     case "empty":
@@ -1008,6 +1043,7 @@ export async function runDemo(island: Island, name: string) {
       if (params.has("turn")) {
         injectHook(island, { session_id: "a", cwd: P.app, hook_event_name: "Stop", nobi_branch: "settings-tabs", nobi_answer: { text: answer(), cut: false } });
       }
+      handsOn();
       island.showSession("a");
       if (params.has("diff")) {
         window.setTimeout(() => document.querySelector<HTMLButtonElement>(".change-row")?.click(), 300);
@@ -1072,6 +1108,12 @@ export async function runDemo(island: Island, name: string) {
     case "mcp":
       sessions(island);
       approval(island, "r1", "b", "mcp__github__create_issue", mcpChanged());
+      break;
+    case "click":
+      // A click of an agent's that sends something, in its own words.
+      sessions(island);
+      hands(island, "browser");
+      approval(island, "r1", "a", "mcp__claude-in-chrome__computer", sends(), brakeNote());
       break;
     case "phone":
       // Answered on the phone a moment later: the card goes, the timeline says so.

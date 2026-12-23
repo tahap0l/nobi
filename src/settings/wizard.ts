@@ -1,9 +1,10 @@
-// First-run wizard ("hosgeldin"): five calm steps with a progress rail and a way
+// First-run wizard ("hosgeldin"): four calm steps with a progress rail and a way
 // out at every step. Finishing or skipping sets `onboarded` (auto-saved), so it
 // does not come back on its own; Hakkında can reopen it.
 //
-// It reuses the real controls: the reviewed-diff hook install from the Claude
-// Code tab and the ceiling / hold / click-guard controls from Güvenlik.
+// It asks only what nobody can answer for the user: the language, who keeps watch,
+// and which agents to connect (the same reviewed diff as on the page Ajanlar). What
+// else there is to set has a default that fits, and its place in Settings.
 
 import { mountMascot, type EmbeddedMascot } from "../baykus/embed";
 import { wornNow } from "../core/outfit";
@@ -28,17 +29,15 @@ import {
   openPreview,
 } from "./tabs/claude";
 import { agentHealth, agentMessage, agentsHere, connectAgent, providerTitle, readAgents, tryAgent } from "./tabs/ajanlar";
-import { brakeControls, ceilingControl, guardControls, holdControls } from "./tabs/guvenlik";
 import { button, holdKeyboard, kbd, notice, pill, pushLayer, row, stateNotice, toggle } from "./ui";
 
-const STEPS = ["welcome", "connect", "health", "safety", "done"] as const;
+const STEPS = ["welcome", "connect", "health", "done"] as const;
 type Step = (typeof STEPS)[number];
 
 const STEP_LABEL: Record<Step, MsgKey> = {
   welcome: "wz.s.welcome",
   connect: "wz.s.connect",
   health: "wz.s.health",
-  safety: "wz.s.safety",
   done: "wz.s.done",
 };
 
@@ -287,7 +286,7 @@ function connectStatus(): HTMLElement {
           "div",
           {},
           h("strong", { text: tn(hs.events.length, "wz.connect.okOne", "wz.connect.okOther") }),
-          h("span", { text: t("wz.connect.okSub", { path: hs.settingsPath }) }),
+          h("code", { class: "mono path", text: hs.settingsPath }),
         ),
       ),
       relay,
@@ -299,7 +298,7 @@ function connectStatus(): HTMLElement {
     return h(
       "div",
       { class: "wz-connect-box" },
-      stateNotice("error", t("claude.unreadable"), " ", h("span", { class: "verbatim", text: hs.readError })),
+      stateNotice("error", t("agents.unreadable"), " ", h("span", { class: "verbatim", text: hs.readError })),
       button(t("claude.btn.recheck"), { kind: "primary", icon: "reset", fk: "wz:recheck", onClick: reload }),
       relay,
       gitBash,
@@ -309,7 +308,7 @@ function connectStatus(): HTMLElement {
       "div",
       { class: "wz-connect-box" },
       notice("warn", t("wz.connect.stale")),
-      button(t("claude.btn.reinstall"), {
+      button(t("agents.update"), {
         kind: "primary",
         icon: "reset",
         fk: "wz:reinstall",
@@ -326,9 +325,9 @@ function connectStatus(): HTMLElement {
     hooksLost()
       ? stateNotice("error", t("claude.lost", { path: claudeSettingsPath() }))
       : h("div", { class: "wz-status" }, icon("claude", 18), h("span", { text: t("wz.connect.none") })),
-    button(hooksLost() ? t("claude.btn.reinstall") : t("claude.btn.install"), {
+    button(t("agents.install"), {
       kind: "primary",
-      icon: hooksLost() ? "reset" : "download",
+      icon: "download",
       fk: "wz:install",
       disabled: !hs.hookReady,
       onClick: preview,
@@ -380,8 +379,7 @@ function connect(): HTMLElement {
     "div",
     { class: "wz-step" },
     h("h2", { class: "wz-title", tabindex: "-1", text: t("wz.connect.title") }),
-    h("p", { class: "wz-text", text: t("wz.connect.p1") }),
-    h("p", { class: "wz-text", text: t("wz.connect.p2") }),
+    h("p", { class: "wz-text", text: t("wz.connect.p") }),
     h("h3", { class: "wz-h3" }, icon("claude", 15), "Claude Code"),
     connectStatus(),
     otherAgents(),
@@ -440,7 +438,6 @@ function health(): HTMLElement {
     "div",
     { class: "wz-step" },
     h("h2", { class: "wz-title", tabindex: "-1", text: t("wz.health.title") }),
-    h("p", { class: "wz-text", text: t("wz.health.p") }),
     ...body,
   );
 }
@@ -472,51 +469,6 @@ function practiceView(): HTMLElement {
       button(t("wz.try.high"), { kind: "ghost", icon: "warn", fk: "wz:try-high", disabled: waits, onClick: () => void ask(true) }),
     ),
     p ? h("p", { class: `wz-tried ${p.answer}`, text: t(p.risky && p.answer === "allow" ? "wz.try.allowHigh" : `wz.try.${p.answer}`) }) : null,
-  );
-}
-
-function safety(): HTMLElement {
-  const ceilingText = h("p", { class: "wz-hint" });
-  const paintCeiling = () => {
-    const c = settings().autoAllowMax;
-    ceilingText.textContent = t(
-      c === "none" ? "wz.safety.ceilingNone" : c === "low" ? "wz.safety.ceilingLow" : "wz.safety.ceilingMedium",
-    );
-  };
-  paintCeiling();
-  return h(
-    "div",
-    { class: "wz-step" },
-    h("h2", { class: "wz-title", tabindex: "-1", text: t("wz.safety.title") }),
-    h("p", { class: "wz-text", text: t("wz.safety.p") }),
-    h(
-      "section",
-      { class: "wz-section" },
-      h("h3", { class: "wz-h3" }, icon("hand", 15), t("guv.brakeTitle")),
-      h("p", { class: "wz-hint", text: t("guv.brakeDesc") }),
-      brakeControls(() => paint(), false),
-    ),
-    h(
-      "section",
-      { class: "wz-section" },
-      h("h3", { class: "wz-h3" }, icon("guvenlik", 15), t("guv.ceilingTitle")),
-      ceilingControl(() => paintCeiling()),
-      ceilingText,
-      h("p", { class: "fine" }, icon("lock", 13), h("span", { text: t("wz.safety.never") })),
-    ),
-    h(
-      "section",
-      { class: "wz-section" },
-      h("h3", { class: "wz-h3" }, icon("lock", 15), t("guv.holdTitle")),
-      holdControls(),
-    ),
-    h(
-      "section",
-      { class: "wz-section" },
-      h("h3", { class: "wz-h3" }, icon("cursor", 15), t("guv.guardTitle")),
-      h("p", { class: "wz-hint", text: t("guv.guardDesc") }),
-      guardControls(() => paint()),
-    ),
   );
 }
 
@@ -557,9 +509,7 @@ function done(): HTMLElement {
       toggleKey
         ? tip("keyboard", t("wz.tip.keyBefore"), kbd(toggleKey), t("wz.tip.keyAfter"))
         : tip("keyboard", t("wz.tip.tray")),
-      tip("eye", t("wz.tip.row")),
       tip("hand", t("wz.tip.hold")),
-      tip("kurallar", t("wz.tip.rules")),
       tip("mic", t("wz.tip.voice")),
     ),
     // Asked, never assumed: off unless the user turns it on.
@@ -573,7 +523,7 @@ function done(): HTMLElement {
       ),
       row(
         t("about.updateNotify"),
-        t("about.updateNotifyHint"),
+        null,
         toggle(settings().updateNotify, (on) => update((s) => (s.updateNotify = on)), { label: t("about.updateNotify"), fk: "wz:updateNotify" }),
       ),
     ),
@@ -593,8 +543,6 @@ function completed(s: Step): boolean {
     case "health":
       // Ticked only when the step itself says "All good" (the same test).
       return !!w.health && healthPasses(w.health);
-    case "safety":
-      return w.seen.has("safety");
     case "done":
       return false;
   }
@@ -669,9 +617,7 @@ function paint() {
         ? connect()
         : step === "health"
           ? health()
-          : step === "safety"
-            ? safety()
-            : done();
+          : done();
   const bar = h("span", { class: "wz-bar-fill" });
   bar.style.width = `${((w.step + 1) / STEPS.length) * 100}%`;
 
@@ -684,9 +630,6 @@ function paint() {
     h("span", { class: "spacer" }),
     w.step > 0
       ? button(t("wz.back"), { kind: "ghost", icon: "left", fk: "wz:back", onClick: () => goStep(w.step - 1) })
-      : null,
-    last
-      ? button(t("wz.done.rules"), { kind: "ghost", icon: "kurallar", fk: "wz:rules", onClick: () => close("kurallar") })
       : null,
     last
       ? button(t("wz.finish"), { kind: "primary", icon: "check", fk: "wz:finish", onClick: () => close(null) })

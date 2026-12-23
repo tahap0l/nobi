@@ -100,6 +100,22 @@ test("JSON arguments: found as sent or as JSON escapes them, and marked in the b
   );
 });
 
+test("a place on the screen stays on one line, every digit as it was sent", () => {
+  const target = '{"action":"left_click","action_summary":"Sends the reply","coordinate":[1184, 702.50],"region":[0,0,1e3,-4],"list":[],"one":[1],"names":["a","b"]}';
+  const box = prettyJson(target);
+  assert.equal(
+    box.text,
+    [
+      "{", '  "action": "left_click",', '  "action_summary": "Sends the reply",', '  "coordinate": [1184, 702.50],', '  "region": [0, 0, 1e3, -4],',
+      '  "list": [],', '  "one": [', "    1", "  ],", '  "names": [', '    "a",', '    "b"', "  ]", "}",
+    ].join("\n"),
+  );
+  // What was marked after such a line is still where it was.
+  const [mark] = findingMarks(target, [f('"names"')], box.map);
+  assert.equal(box.text.slice(mark.start, mark.end), '"names"');
+  assert.equal(findingMarks(target, [f("702.50")], box.map).length, 1);
+});
+
 test("an excerpt shorter than two characters marks nothing", () => {
   assert.deepEqual(findingMarks("a b c", [f("a"), f(" b "), f("…")], null), []);
 });

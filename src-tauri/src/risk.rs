@@ -33,9 +33,11 @@ mod reach;
 #[cfg(test)]
 mod regression;
 mod remade;
+mod screen;
 mod shell;
 
 pub use deletes::Deletes;
+pub use screen::{hands_on, works as works_the_screen};
 pub use shell::Thrown;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -140,6 +142,13 @@ impl Assessment {
     /// The path the target resolves to, "" when it is not a path.
     pub fn resolved_path(&self) -> &str {
         self.resolved.first().map_or("", String::as_str)
+    }
+
+    /// A step on the screen as its agent says it, where it does (`screen`): its arguments
+    /// are a place on the screen, or what is typed.
+    pub fn in_words(&self) -> Option<&str> {
+        let of_a_step = |f: &&Finding| f.category.starts_with("screen_") || f.category == "mcp_info";
+        self.findings.iter().find(of_a_step).map(|f| f.detail.as_str()).filter(|says| !says.is_empty())
     }
 
     /// Takes in what was learned about the request from somewhere else than its
@@ -420,6 +429,18 @@ const SYNTHETIC: &[(&str, Level, &str, &str)] = &[
         "İstek çok uzun ve kesildi — gördüğün, isteğin tamamı değil",
     ),
     ("mcp", High, "External MCP tool (delete/change)", "Harici MCP aracı (silme/değişiklik)"),
+    (
+        "screen_act",
+        High,
+        "Computer use: a step that sends, pays, deletes or signs something",
+        "Bilgisayar kullanımı: bir şey gönderen, ödeyen, silen ya da imzalayan adım",
+    ),
+    (
+        "screen_secret",
+        High,
+        "Computer use: a step with a password, a code or a card",
+        "Bilgisayar kullanımı: parola, kod ya da kart bilgisi geçen adım",
+    ),
     (
         crate::mcp::CHANGED,
         High,
@@ -4011,6 +4032,18 @@ fn mcp_level(tool: &str) -> Level {
     level
 }
 
+/// `mcp_level`, as the card says it.
+fn name_finding(tool: &str) -> Finding {
+    let (category, level, label) = match mcp_level(tool) {
+        Low => ("mcp_info", Low, i18n::pick("Uses an external MCP tool", "Harici bir MCP aracı kullanıyor")),
+        High => ("mcp", High, i18n::pick("Deletes something in an external service", "Dış serviste silme işlemi")),
+        level => {
+            ("mcp", level, i18n::pick("Changes something in an external service", "Dış serviste değişiklik yapıyor"))
+        }
+    };
+    Finding::new(category, level, label, String::new())
+}
+
 /// Verbs of a tool named for looking that still save a file where it is
 /// told: what it downloads, exports or captures lands at the path it is handed.
 const MCP_SAVES: &[&str] = &[
@@ -4774,21 +4807,14 @@ pub(crate) fn assess_at(
         // Checked first: an MCP tool is an MCP tool whatever its arguments are
         // called. One that takes a `url` or a `command` used to be scored as a
         // plain web request or shell command, and "delete" in its name went
-        // unnoticed.
+        // unnoticed. But a click is the same tool whatever it does: what stands
+        // beside it is read first (`screen`).
+        let on_screen = screen::read(tool, input, at, off, &mut found);
         let level = mcp_level(tool);
-        match level {
-            Low => {
-                let label = i18n::pick("Uses an external MCP tool", "Harici bir MCP aracı kullanıyor");
-                found.findings.push(Finding::new("mcp_info", level, label, String::new()));
-            }
-            High => {
-                let label = i18n::pick("Deletes something in an external service", "Dış serviste silme işlemi");
-                found.add(Finding::new("mcp", level, label, String::new()), Tag::None, off);
-            }
-            _ => {
-                let label = i18n::pick("Changes something in an external service", "Dış serviste değişiklik yapıyor");
-                found.add(Finding::new("mcp", level, label, String::new()), Tag::None, off);
-            }
+        match name_finding(tool) {
+            _ if on_screen => {}
+            f if level == Low => found.findings.push(f),
+            f => found.add(f, Tag::None, off),
         }
         // What it is handed still counts.
         let words = action_words(tool);
@@ -4796,7 +4822,9 @@ pub(crate) fn assess_at(
         let sql_tool = words.iter().any(|w| matches!(w.as_str(), "query" | "queries" | "sql"));
         let types = !reads && words.iter().any(|w| MCP_TYPES_WORDS.contains(&w.as_str()));
         let runs_code = words.iter().any(|w| matches!(w.as_str(), "run" | "execute" | "exec" | "eval" | "cell"));
-        let cx = McpContext { paths: path_use(tool, level), reads, sql_tool, types, runs_code, at };
+        // On the screen a path is a file to hand over, never one to write.
+        let paths = if on_screen { PathUse::Read } else { path_use(tool, level) };
+        let cx = McpContext { paths, reads, sql_tool, types, runs_code, at };
         mcp_arguments(input, "", &cx, off, &mut found, 0);
         // Every argument, whole: Allow authorises all of them, and a session
         // grant must match all of them.

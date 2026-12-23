@@ -1,6 +1,6 @@
 // Nobi — app wiring and the commands the two windows call.
 //
-// Network access is limited to what Settings → About lists: the prompt-review provider call
+// Network access is limited to what PRIVACY.md lists: the prompt-review provider call
 // (prompts.rs), the opt-in weather card (widgets.rs), the update check (update.rs), the file for
 // voice commands (listen.rs), the opt-in package check (packages.rs) and the opt-in phone (phone.rs).
 // Optional API credentials use the OS vault.
@@ -12,6 +12,7 @@ mod agent_hooks;
 mod agents;
 mod assistant;
 mod audit;
+mod awake;
 mod brake;
 mod buddy;
 mod busy;
@@ -19,8 +20,10 @@ mod chatgpt;
 mod codex;
 #[cfg(test)]
 mod contract;
+mod controls;
 mod focus;
 mod found;
+mod given;
 mod hooks;
 mod hotkeys;
 mod i18n;
@@ -52,6 +55,7 @@ mod presence;
 mod prompts;
 mod pulse;
 mod quiet;
+mod rates;
 mod redact;
 mod revive;
 mod risk;
@@ -383,6 +387,9 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
     if prev.undo_days != next.undo_days {
         let days = next.undo_days;
         std::thread::spawn(move || undo::tidy(days));
+    }
+    if prev.awake_agents != next.awake_agents {
+        awake::look_again();
     }
     tell_settings(app);
     // After the page has heard: it comes in the look and the voice just chosen.
@@ -916,6 +923,7 @@ fn open_location(what: String) -> bool {
         "site" => return sys::open_url(SITE),
         "guide" => return sys::open_url(guide(is_tr())),
         "source" => return sys::open_url(SOURCE),
+        "privacy" => return sys::open_url(&format!("{SOURCE}/blob/main/PRIVACY.md")),
         "microphone" => return sys::microphone_settings(),
         "notifications" => return sys::notification_settings(),
         // How Nobi is taken off again: on macOS and Linux that begins with its hooks.
@@ -1734,12 +1742,17 @@ fn page_url(app: &AppHandle, page: &str, query: Option<&str>) -> WebviewUrl {
     WebviewUrl::App(query.map_or_else(|| page.into(), |query| format!("{page}?{query}").into()))
 }
 
+/// A page of the settings, or one thing on it: "ada", "kartlar/islandWeatherCity" (nav.ts `placeOf`).
+fn is_address(tab: &str) -> bool {
+    tab.bytes().all(|b| b.is_ascii_alphanumeric() || b"/:-".contains(&b))
+}
+
 /// The settings window is created hidden once somebody wants it or may soon, and only
 /// ever shown and hidden afterwards. What keeps it from coming up blank on Windows
 /// is asking for the island's exact browser arguments (`BROWSER_ARGS`), whenever it
 /// is made.
 fn create_settings_window(app: &AppHandle, tab: Option<&str>) -> tauri::Result<()> {
-    let tab = tab.filter(|tab| tab.chars().all(|c| c.is_ascii_alphanumeric())).map(|tab| format!("tab={tab}"));
+    let tab = tab.filter(|tab| is_address(tab)).map(|tab| format!("tab={tab}"));
     let win = WebviewWindowBuilder::new(app, "settings", page_url(app, "settings.html", tab.as_deref()))
         .additional_browser_args(BROWSER_ARGS)
         .title(pick("Nobi — Settings", "Nobi — Ayarlar"))
@@ -1870,8 +1883,7 @@ pub fn buddy_window_again(app: &AppHandle) {
     });
 }
 
-/// Shows the settings window, optionally on a given tab (genel, claude, guvenlik,
-/// kurallar, bildirimler, gecmis, hakkinda).
+/// Shows the settings window, optionally on a page or at one thing on it (`is_address`).
 pub fn show_settings_window(app: &AppHandle, tab: Option<&str>) {
     revive::wanted(app, "settings");
     let up = matches!(*settings_page(), SettingsPage::Up);
@@ -1992,6 +2004,9 @@ pub fn run() {
     // starts keep the desktop's own choice (`sys::command`).
     #[cfg(target_os = "linux")]
     sys::use_x11();
+    // Before the window toolkit does: from here on several threads may talk to the display.
+    #[cfg(target_os = "linux")]
+    x11::xlib();
     accident::watch();
 
     // Language first: default settings (deny reasons) depend on it.
@@ -2087,6 +2102,7 @@ pub fn run() {
             agent_hooks_status,
             widgets::island_weather,
             widgets::weather_find,
+            widgets::weather_source,
             widgets::stats::island_stats,
             widgets::island_media,
             widgets::island_media_control,
@@ -2162,6 +2178,9 @@ pub fn run() {
             agenda::agenda_delete,
             agenda::agenda_notice,
             agenda::agenda_notice_dismiss,
+            agenda::agenda_answer,
+            agenda::agenda_carry,
+            agenda::agenda_undo,
             assistant::assistant_dictate,
             assistant::island_keyboard,
             assistant::set_assistant_target,
@@ -2196,6 +2215,17 @@ pub fn run() {
             open::open_app,
             open::open_site,
             open::open_search,
+            controls::controls,
+            controls::control,
+            awake::awake,
+            rates::rates,
+            given::given_pick,
+            given::given_paste,
+            given::given_text,
+            given::given_words,
+            given::given_picture,
+            given::given_masked,
+            given::given_forget,
         ]))
         .setup(move |app| {
             // macOS: a menu-bar app — no Dock icon, not in Cmd-Tab.
@@ -2239,6 +2269,7 @@ pub fn run() {
             gate.collapsed.store(false, Ordering::Relaxed);
             if let Some(win) = island::window(&handle) {
                 revive::guard(&win);
+                given::watch(&win);
                 island::make_non_activating(&win, island::Floating::Island);
                 apply_geometry(&handle, &loaded, false);
                 island::show(&win);
@@ -2266,6 +2297,7 @@ pub fn run() {
             pipe::start(handle.clone());
             agenda::spawn_reminders(handle.clone());
             timers::spawn(handle.clone());
+            awake::spawn(handle.clone());
             update::start(&handle);
             undo::start(&handle);
             let reconcile = handle.clone();
@@ -2288,13 +2320,13 @@ pub fn run() {
             let unreadable = settings::load_problem().is_some();
             if migrated && loaded.onboarded && !unreadable {
                 // Moved from 2.x: its hooks still run the old relay and show
-                // as out of date on the Claude tab, one reviewed click away (or,
-                // moved by 3.0.0 on Windows, the tab says they were taken out).
+                // as out of date on Claude Code's card, one reviewed click away (or,
+                // moved by 3.0.0 on Windows, the card says they were taken out).
                 let tab = handle.clone();
                 std::thread::spawn(move || {
                     std::thread::sleep(Duration::from_millis(4500));
                     let app = tab.clone();
-                    let _ = tab.run_on_main_thread(move || show_settings_window(&app, Some("claude")));
+                    let _ = tab.run_on_main_thread(move || show_settings_window(&app, Some("ajanlar/claude")));
                 });
             }
             if !loaded.onboarded || unreadable {
@@ -2351,6 +2383,16 @@ fn context() -> tauri::Context<tauri::Wry> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_page_of_the_settings_and_a_row_on_it_have_an_address() {
+        for address in ["ada", "ajanlar/claude", "kartlar/islandWeatherCity", "guvenlik/cat:rm-rf"] {
+            assert!(is_address(address), "{address}");
+        }
+        for other in ["ada&lang=de", "ada?x", "a b", "a%20b", "a#b", "ayarlar/şehir"] {
+            assert!(!is_address(other), "{other}");
+        }
+    }
 
     #[test]
     fn a_reset_speaks_the_language_it_switches_to() {
@@ -2430,7 +2472,8 @@ mod tests {
             "listen_options" | "settings_soon" => ISLAND,
             "listen_standing" | "listen_fetch" | "listen_fetch_stop" | "listen_forget" => SETTINGS,
             "weather_find" | "practice" => SETTINGS,
-            "buddy_do" | "set_dnd" => ISLAND_AND_SETTINGS,
+            "buddy_do" => ISLAND,
+            "set_dnd" => ISLAND_AND_SETTINGS,
             "page_scale" => ISLAND_AND_BUDDY,
             "update_install" | "update_open" | "update_state" => ISLAND_AND_SETTINGS,
             "undo_restore" => ISLAND_AND_SETTINGS,
@@ -2474,14 +2517,27 @@ mod tests {
             | "island_media"
             | "island_media_control"
             | "island_weather"
+            | "weather_source"
             | "agenda_list"
             | "agenda_put"
             | "agenda_delete"
             | "agenda_notice"
-            | "agenda_notice_dismiss" => ISLAND_AND_TALK,
+            | "agenda_notice_dismiss"
+            | "agenda_answer"
+            | "agenda_carry"
+            | "agenda_undo"
+            | "timers"
+            | "timer_set"
+            | "timer_stop"
+            | "controls"
+            | "control"
+            | "awake" => ISLAND_AND_TALK,
             "talk_close" => &["buddy", "talk"],
             "talk_ready" | "talk_fit" | "talk_type" | "mind_agree" | "mind_who" | "mind_ask" | "mind_stop"
-            | "open_app" | "open_site" | "open_search" | "timers" | "timer_set" | "timer_stop" => TALK,
+            | "open_app" | "open_site" | "open_search" => TALK,
+            // What the user gives the mascot, and what money is worth.
+            "given_pick" | "given_paste" | "given_text" | "given_words" | "given_picture" | "given_masked"
+            | "given_forget" | "rates" => TALK,
             "chatgpt_sign_in" | "chatgpt_cancel" | "chatgpt_usage" => SETTINGS_AND_TALK,
             "chatgpt_account" | "chatgpt_sign_out" | "chatgpt_models" => SETTINGS,
             // Only the bubble can begin a talk; the island, which says that one is on, can end it.

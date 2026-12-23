@@ -12,6 +12,7 @@ import type { OwlMood } from "../baykus/owl";
 import type { Activity } from "../baykus/props";
 import type { HandBackPlace } from "../i18n/island";
 import type { DeletedFiles, HookConnections, KeptNote, QuietReason, RiskAssessment, RiskLevel } from "./bridge";
+import type { Hands } from "./hands";
 import { DEFAULT_SETTINGS, type Settings } from "./settings-model";
 import type { Tick } from "./edit-ticker";
 import { planOf, type PlanLimits, type Plans } from "./limits";
@@ -167,6 +168,8 @@ export interface Session {
   inView: boolean;
   /** It goes around in circles, until it finds a way out or the user has seen it. */
   circle: Circle | null;
+  /** It clicks and types on the user's computer or in their browser this turn (hands.ts). */
+  hands: Hands | null;
   /** What each of its agents did this turn: "" is its own, the others its subagents. */
   rounds: Map<string, Rounds>;
 }
@@ -178,7 +181,8 @@ const STEP_TARGET = 90;
 export function outcomeStep(note: string, a: Approval): [text: string, level: undefined, whole: string] {
   // A question's or a plan's own words say what it was; the name of the tool that asks says nothing.
   if (a.kind !== "permission") return [note, undefined, note];
-  const target = a.risk.target.replace(/\s+/g, " ").trim();
+  // A click is told in the agent's own words: its arguments are a place on the screen, or what is typed.
+  const target = (a.said || a.risk.target).replace(/\s+/g, " ").trim();
   const short = target.length > STEP_TARGET ? `${target.slice(0, STEP_TARGET)}…` : target;
   return [`${note} · ${short || a.tool}`, undefined, `${note} · ${target || a.tool}`];
 }
@@ -269,6 +273,8 @@ export interface Approval {
   requestId: string;
   sessionId: string;
   tool: string;
+  /** What its agent says the call does, where it says so (hands.ts `asksFor`). */
+  said?: string;
   risk: RiskAssessment;
   /** Why the rules sent it to a person (a rule wanting to allow, a strict project…). */
   note: string | null;
@@ -588,6 +594,7 @@ class AppState {
         starts: null,
         inView: false,
         circle: null,
+        hands: null,
         rounds: new Map(),
       };
       this.sessions.push(s);

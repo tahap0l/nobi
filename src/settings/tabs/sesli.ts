@@ -1,19 +1,21 @@
-// Sesli komut: say it and it is done. Getting the model that understands commands
-// (once, on a click), the shortcut and the language they are said in, a place to
-// try them where nothing happens, and what can be said.
+// Konuşma: say it and it is done. Getting the model that understands commands (once,
+// on a click), a place to try them where nothing happens, what can be said, and the
+// voice and the language Nobi and its user speak.
 
 import { mountMascot, type EmbeddedMascot } from "../../baykus/embed";
 import { ANSWERS, COMMANDS, WAVE, type ListenFault, type ListenNews, type Sayable } from "../../core/listen";
 import { wornNow } from "../../core/outfit";
 import type { Settings } from "../../core/settings-model";
+import { Speech } from "../../core/speech";
 import { fmtPercent, getLang, getPlatform, LANGS, type Lang } from "../../i18n/core";
+import { t as islandText } from "../../i18n/island";
 import { h } from "../../ui/dom";
 import { api, type ListenStanding } from "../api";
 import { t, type MsgKey } from "../i18n";
-import { rerender, rerenderSoon, type Tab } from "../nav";
+import { go, rerender, rerenderSoon, type Tab } from "../nav";
 import { same, settings, update } from "../store";
-import { button, card, fmtNum, inlineConfirm, notice, row, select, toggle } from "../ui";
-import { endRecording, hotkeyControl, loadHotkeyStatuses, withRecorders } from "./kisayollar";
+import { button, card, fmtNum, fold, inlineConfirm, kbd, notice, row, select, toggle } from "../ui";
+import { voicesHere } from "../voices";
 
 let standing: ListenStanding | null = null;
 /** What can be said, in the language it is said in. */
@@ -188,7 +190,6 @@ function getting(now: ListenStanding): HTMLElement {
       { class: "btn-row" },
       button(t("listen.get", { n: fmtNum(now.megabytes) }), { kind: "primary", icon: "download", fk: "listen:get", onClick: () => void api.listenFetch() }),
     ),
-    h("p", { class: "row-hint", text: t("listen.getHint") }),
   );
 }
 
@@ -233,16 +234,86 @@ function heroCard(s: Settings): HTMLElement {
   );
 }
 
-function settingsCard(s: Settings): HTMLElement {
+/** The commands themselves: on or off. */
+function commandsCard(s: Settings): HTMLElement {
+  const flip = toggle(
+    s.listen,
+    (on) => {
+      update((x) => (x.listen = on));
+      rerender("sesli");
+    },
+    { label: t("listen.card"), fk: "listen" },
+  );
+  const keys = s.hotkeys.listen.trim();
+  const rows = () => [
+    row(
+      t("listen.key"),
+      null,
+      h(
+        "div",
+        { class: "btn-row" },
+        keys ? kbd(keys) : h("span", { class: "muted", text: t("hk.notSet") }),
+        button(t("common.change"), { kind: "subtle", small: true, fk: "listen:key", onClick: () => go("kisayollar/hk:listen") }),
+      ),
+    ),
+    row(
+      t("listen.forget"),
+      null,
+      inlineConfirm({
+        label: t("listen.forgetDo", { n: fmtNum(standing?.megabytes ?? 0) }),
+        icon: "trash",
+        kind: "subtle",
+        small: true,
+        question: t("listen.forgetAsk"),
+        confirmLabel: t("common.delete"),
+        fk: "listen:forget",
+        onConfirm: async () => {
+          trial = null;
+          update((x) => (x.listen = false));
+          await api.listenForget();
+        },
+      }),
+    ),
+  ];
+  return card({ title: t("listen.card"), icon: "mic", actions: [flip], cls: "switched" }, ...(s.listen ? rows() : []));
+}
+
+/** Which of the computer's voices is Nobi's, wherever it says something in words; or how to get one. */
+function voiceRow(s: Settings): HTMLElement {
+  const lang = getLang();
+  const voices = voicesHere();
+  if (!voices?.length) return row(t("speech.voice"), voices ? t("speech.none", { language: LANGS[lang] }) : null, null);
+  return row(
+    t("speech.voice"),
+    null,
+    h(
+      "div",
+      { class: "btn-row" },
+      select(
+        [["", t("speech.auto")] as const, ...voices.map((v) => [v.name, v.name] as const)],
+        voices.some((v) => v.name === s.speakVoice) ? s.speakVoice : "",
+        (v) => update((x) => (x.speakVoice = v)),
+        { fk: "speakVoice", label: t("speech.voice") },
+      ),
+      button(t("speech.try"), {
+        kind: "ghost",
+        icon: "play",
+        small: true,
+        fk: "speakTry",
+        onClick: () => {
+          Speech.apply(settings(), lang);
+          Speech.preview(islandText("toast.approval", { name: "shop-web" }));
+        },
+      }),
+    ),
+  );
+}
+
+function languageCard(s: Settings): HTMLElement {
   const names = Object.entries(LANGS) as [Lang, string][];
   return card(
-    { title: t("listen.card"), icon: "mic", desc: t("listen.cardDesc") },
-    row(
-      t("listen.on"),
-      t("listen.onHint"),
-      toggle(s.listen, (on) => update((x) => (x.listen = on)), { label: t("listen.on"), fk: "listen" }),
-    ),
-    row(t("listen.key"), t("listen.keyHint"), hotkeyControl("listen"), s.listen ? "" : "off"),
+    { title: t("listen.voices"), icon: "speaker" },
+    voiceRow(s),
     row(
       t("listen.lang"),
       null,
@@ -256,24 +327,6 @@ function settingsCard(s: Settings): HTMLElement {
         { fk: "listenLang", label: t("listen.lang"), cls: "select-lang" },
       ),
     ),
-    row(
-      t("listen.forget"),
-      t("listen.forgetHint", { n: fmtNum(standing?.megabytes ?? 0) }),
-      inlineConfirm({
-        label: t("listen.forgetDo"),
-        icon: "trash",
-        kind: "subtle",
-        small: true,
-        question: t("listen.forgetAsk"),
-        confirmLabel: t("listen.forgetDo"),
-        fk: "listen:forget",
-        onConfirm: async () => {
-          trial = null;
-          update((x) => (x.listen = false));
-          await api.listenForget();
-        },
-      }),
-    ),
   );
 }
 
@@ -282,17 +335,22 @@ function sayCard(): HTMLElement | null {
   const by = new Map(phrases.all.map((s) => [s.command, s.phrases]));
   const { lang } = phrases;
   return card(
-    { title: t("listen.say"), icon: "speaker", desc: t("listen.sayDesc") },
-    h(
-      "dl",
-      { class: "say-list" },
-      ...[...COMMANDS, ...ANSWERS].map((command) =>
-        h(
-          "div",
-          { class: "say-row" },
-          h("dt", { lang }, ...(by.get(command) ?? []).map((phrase, i) => h("span", { class: i ? "say-also" : "say-first", text: phrase }))),
-          h("dd", { text: t(`listen.do.${command}`) }),
-        )),
+    { cls: "folds" },
+    fold(
+      "say",
+      t("listen.say"),
+      null,
+      h(
+        "dl",
+        { class: "say-list" },
+        ...[...COMMANDS, ...ANSWERS].map((command) =>
+          h(
+            "div",
+            { class: "say-row" },
+            h("dt", { lang }, ...(by.get(command) ?? []).map((phrase, i) => h("span", { class: i ? "say-also" : "say-first", text: phrase }))),
+            h("dd", { text: t(`listen.do.${command}`) }),
+          )),
+      ),
     ),
   );
 }
@@ -300,7 +358,7 @@ function sayCard(): HTMLElement | null {
 function render(): HTMLElement {
   const s = settings();
   queueMicrotask(paintWave);
-  return withRecorders(() => h("div", { class: "tab-body" }, heroCard(s), standing?.ready ? settingsCard(s) : null, sayCard()));
+  return h("div", { class: "tab-body" }, heroCard(s), standing?.ready ? commandsCard(s) : null, sayCard(), languageCard(s));
 }
 
 export const sesliTab: Tab = {
@@ -309,12 +367,8 @@ export const sesliTab: Tab = {
   subtitle: () => t("listen.subtitle"),
   icon: "mic",
   render,
-  onShow: () => {
-    void load();
-    loadHotkeyStatuses();
-  },
+  onShow: () => void load(),
   onHide: () => {
-    endRecording();
     if (trial?.news.state === "opening" || trial?.news.state === "listening") void api.listenDrop();
     trial = null;
     ear?.mascot?.destroy();

@@ -1,7 +1,7 @@
 // The weather card: one sentence worth a look, then the numbers, the hours to come
 // and tomorrow.
 
-import type { IslandWeather } from "../../core/bridge";
+import { Bridge, type IslandWeather } from "../../core/bridge";
 import { cityName } from "../../core/island-widgets";
 import { Weather } from "../../core/readings";
 import { State } from "../../core/state";
@@ -22,6 +22,10 @@ export function weatherSentence(w: IslandWeather, newsOnly = false): string {
   return !to || (newsOnly && !to.news) ? "" : t(`w.wx.${to.key}`, { time: to.time ?? "" });
 }
 
+/** Whose forecast it is: a link, as its licence asks for. */
+export const weatherSource = () =>
+  h("button", { type: "button", class: "wx-source", text: "Open-Meteo", title: "open-meteo.com", onclick: () => void Bridge.weatherSource() });
+
 export function buildWeather(openSettings: () => void, putAway: () => void): Card {
   const art = h("div", { class: "wx-art" });
   const temp = h("strong", { class: "wx-temp" });
@@ -34,7 +38,7 @@ export function buildWeather(openSettings: () => void, putAway: () => void): Car
     art,
     h("div", { class: "wx-main" }, h("div", { class: "wx-head" }, temp, says), place, extra),
     h("div", { class: "wx-ahead" }, hours, next),
-    h("small", { class: "wx-source", text: "Open-Meteo" }));
+    weatherSource());
   const setup = h("div", { class: "island-weather-setup" },
     h("span", { text: t("w.wx.pick") }),
     h("div", { class: "media-ways" },

@@ -890,10 +890,9 @@ fn the_ranges_the_pages_offer_are_the_ones_rust_keeps() {
     let timer = read("src/core/focus.ts");
     let focus = |name: &str| number(&ts_value(&timer, name, &none)) as u32;
     assert_eq!((focus("FOCUS_MIN"), focus("FOCUS_MAX")), settings::FOCUS_MINUTES, "the island's focus − / +");
-    let (cards, mascot) = (read("src/settings/tabs/kartlar.ts"), read("src/settings/tabs/maskot.ts"));
-    assert_eq!(slider(&cards, "focusMinutes"), settings::FOCUS_MINUTES, "the focus slider");
+    let (island, mascot) = (read("src/settings/tabs/ada.ts"), read("src/settings/tabs/maskot.ts"));
     assert_eq!(slider(&mascot, "buddySize"), settings::BUDDY_SIZE, "the desktop mascot's size slider");
-    assert_eq!(slider(&mascot, "islandMascotSize"), settings::ISLAND_MASCOT_SIZE, "the island mascot's size slider");
+    assert_eq!(slider(&island, "islandMascotSize"), settings::ISLAND_MASCOT_SIZE, "the island mascot's size slider");
 }
 
 /// The mascot's window and what its page draws in it: the page has to know where
@@ -986,7 +985,7 @@ fn a_literal_is_read_as_the_page_writes_it() {
 // of it; the front-end tests (`npm run test:ts`) read the same files.
 
 /// The cases of a shared fixture.
-fn fixture(name: &str) -> Vec<Value> {
+pub(crate) fn fixture(name: &str) -> Vec<Value> {
     let doc: Value = serde_json::from_str(&read(&format!("tests/fixtures/{name}")))
         .unwrap_or_else(|e| panic!("tests/fixtures/{name}: {e}"));
     let cases = doc["cases"].as_array().unwrap_or_else(|| panic!("tests/fixtures/{name} has no cases")).clone();

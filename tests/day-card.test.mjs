@@ -1,0 +1,164 @@
+// The day card as somebody uses it (src/ui/cards/day.ts, day-line.ts), and a note whose time has come in the
+// mascot's bubble (src/talk/says.ts). The clock stands at twenty past two on Wednesday, 23 December 2026.
+
+import { beforeEach, mock, test } from "node:test";
+import assert from "node:assert/strict";
+import { fire } from "./fake-dom.mjs";
+
+process.env.TZ = "Europe/Istanbul";
+globalThis.location ??= { search: "" };
+mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"], now: new Date(2026, 11, 23, 14, 20) });
+const { Agenda } = await import("../src/core/agenda.ts");
+const { buildDay, dayInShort } = await import("../src/ui/cards/day.ts");
+const { notesDue } = await import("../src/talk/says.ts");
+const { setLang } = await import("../src/i18n/core.ts");
+await setLang("en");
+// The preview's own notes come with the first card; `only` takes them away.
+Agenda.load();
+
+const TODAY = "2026-12-23";
+const note = (id, more = {}) => ({ id, text: id, date: TODAY, time: null, done: false, ...more });
+const soon = () => new Promise((done) => setImmediate(done));
+const only = async (...items) => {
+  for (const { id } of [...Agenda.all()]) await Agenda.remove(id);
+  for (const item of items) await Agenda.put(item);
+};
+const words = (el) => el.textContent.replace(/\s+/g, " ").trim();
+
+let card, input, form;
+beforeEach(async () => {
+  await only();
+  card = buildDay().el;
+  [input] = card.byClass("day-input");
+  [form] = card.byClass("day-form");
+  input.blur = () => {};
+  input.setSelectionRange = () => {};
+});
+const type = (line) => {
+  input.value = line;
+  fire(input, "input");
+};
+const enter = async () => {
+  fire(form, "submit");
+  await soon();
+};
+const pieces = () => card.byClass("day-chip").map(words);
+const press = async (el) => {
+  assert.ok(el, "there is something to press");
+  fire(el, "click");
+  await soon();
+};
+const piece = (name) => card.byClass("day-chip").find((el) => words(el) === name);
+const rows = () => card.byClass("agenda-item");
+const act = (row, name) => [...row.descendants()].find((el) => el.tagName === "BUTTON" && (words(el) === name || el.getAttribute("title") === name));
+const says = () => words(card.byClass("day-says")[0]);
+const kept = () => Agenda.all().map(({ id, ...item }) => item);
+
+test("a note is understood while it is typed, and a press gives its words back", async () => {
+  type("call the bank tomorrow at 3");
+  assert.deepEqual(pieces(), ["Tomorrow", "15:00", "on time"]);
+  await press(piece("Tomorrow"));
+  assert.deepEqual(pieces(), ["15:00", "on time"]);
+  await enter();
+  assert.deepEqual(kept(), [{ text: "call the bank tomorrow", date: TODAY, time: "15:00", done: false }]);
+  assert.equal(input.value, "");
+});
+
+test("the bell says how early it reminds, a press at a time", async () => {
+  type("team sync 16:00");
+  for (const next of ["on time", "5 min before", "10 min before"]) {
+    assert.equal(pieces().at(-1), next);
+    await press(card.byClass("day-early")[0]);
+  }
+  await enter();
+  assert.equal(Agenda.all()[0].early, 30);
+});
+
+test("a note for another day says when it will remind, and can be taken back", async () => {
+  type("every monday 9:30 team sync");
+  await enter();
+  assert.equal(says(), "I'll remind you: every Monday, 09:30");
+  assert.deepEqual(kept(), [{ text: "team sync", date: "2026-12-28", time: "09:30", done: false, repeat: { every: "week", on: [1], since: "2026-12-28" } }]);
+  await press(act(card, "Undo"));
+  assert.deepEqual(Agenda.all(), []);
+  assert.equal(says(), "");
+});
+
+test("a day and nothing else is where somebody wants to go", async () => {
+  await only(note("dentist", { date: "2026-12-25" }));
+  type("friday");
+  await enter();
+  assert.deepEqual([rows().length, words(rows()[0]), Agenda.all().length], [1, "dentist", 1]);
+  type("rent every month");
+  await enter();
+  assert.equal(Agenda.all().at(-1).repeat.since, "2026-12-25", "what is typed there is about that day");
+});
+
+test("what waits for an answer stands first and carries its answers", async () => {
+  await only(note("gym", { time: "19:00" }), note("bank", { time: "14:00" }));
+  const [first, second] = rows();
+  assert.deepEqual([first.classList.contains("waits"), words(second)], [true, "19:00gymin 4h 40min"]);
+  assert.match(words(first), /^14:00bank20 min\. ago/);
+  assert.deepEqual(dayInShort(), { text: "14:00", tip: "bank · 20 min. ago", warn: true });
+  await press(act(first, "+10 min"));
+  assert.equal(says(), "I'll remind you: 14:30");
+  assert.equal(Agenda.all().find((i) => i.id === "bank").later, "2026-12-23 14:30");
+  assert.equal(rows()[0].classList.contains("waits"), false);
+  assert.match(words(rows()[0]), /^14:00bankin 10 min/, "and it is the next thing by its new time");
+  await press(act(card, "Undo"));
+  await press(act(rows()[0], "Got it"));
+  assert.deepEqual([Agenda.waiting().length, Agenda.all()[0].done], [0, false], "read, and still to be done");
+});
+
+test("one that comes again says when, and stands in the days it will come", async () => {
+  await only(note("vitamins", { time: "09:00", repeat: { every: "day", since: "2026-12-01" }, seen: "2026-12-23 09:00" }));
+  await press(card.byClass("agenda-check")[0]);
+  assert.equal(says(), "Done. Next: tomorrow, 09:00");
+  assert.deepEqual(Agenda.all().map((i) => [i.date, i.done]), [[TODAY, true], ["2026-12-24", false]]);
+  type("friday");
+  await enter();
+  assert.equal(card.byClass("agenda-comes").length, 1, "a sign in the place of the tick: what can be ticked is tomorrow's");
+});
+
+test("a note that is there already is shown while it is typed", async () => {
+  await only(note("a", { text: "Call the bank", date: "2026-12-29" }), note("b", { text: "Buy bread" }));
+  type("bank");
+  assert.deepEqual([says(), rows().length], ["Similar notes:", 1]);
+  assert.match(words(rows()[0]), /Tuesday.*Call the bank/);
+  type("ban a");
+  assert.equal(rows().length, 1, "it is only a part of a word, and more follows");
+  type("");
+  assert.match(words(rows()[0]), /Buy bread/);
+});
+
+test("a note that is changed keeps its words, its rule and what nobody touched", async () => {
+  const sync = note("a", { text: "Friday report by 5pm", date: TODAY, time: "16:00", star: true, repeat: { every: "week", on: [3], since: "2026-12-02" } });
+  await only(sync);
+  await press(card.byClass("agenda-text")[0]);
+  assert.deepEqual(pieces(), ["every Wednesday", "16:00", "on time"], "Friday and 5pm are words of it");
+  type("Friday report by 5pm 17:30");
+  await enter();
+  assert.deepEqual(Agenda.all(), [{ ...sync, time: "17:30" }]);
+});
+
+test("the mascot's note is answered in its bubble, or leaves when it is answered elsewhere", async () => {
+  const bank = note("bank", { time: "14:00" });
+  const laundry = note("laundry", { time: "14:10" });
+  await only(bank, laundry);
+  const over = [];
+  const shut = [];
+  const hands = { close() {}, ask() {}, over: (el) => over.push(el), onShut: (_, then) => shut.push(then) };
+  const el = notesDue([bank, laundry], hands);
+  const [first, second] = el.byClass("due");
+  for (const one of [first, second]) one.isConnected = true;
+  assert.deepEqual([...first.descendants()].filter((b) => b.tagName === "BUTTON").map(words), ["Done", "+10 min", "+1h", "Tomorrow"]);
+  await press(act(first, "Tomorrow"));
+  assert.deepEqual([Agenda.all().find((i) => i.id === "bank").date, over.length, over[0] === first], ["2026-12-24", 1, true]);
+  await Agenda.tick(laundry);
+  assert.deepEqual([over.length, over[1] === second], [2, true], "ticked on the island");
+  // Closed by hand, it has been read.
+  await only(bank);
+  shut[0]();
+  await soon();
+  assert.deepEqual([Agenda.waiting().length, Agenda.all()[0].done], [0, false]);
+});

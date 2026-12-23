@@ -7,7 +7,9 @@ import { listen } from "@tauri-apps/api/event";
 import { defineMessages, type Lang } from "../i18n/core";
 import type { Settings, UserRule } from "./settings-model";
 import { asRecap } from "./recap";
+import type { Rule } from "./repeat";
 import type { CustomSounds } from "./sound";
+import type { Rates } from "./rates";
 import type { Sayable } from "./listen";
 import type { Way } from "./live";
 import type { SpeechVoice } from "./speech";
@@ -412,6 +414,18 @@ export interface MindNews {
   help: "" | "signin" | "usage";
 }
 
+/** What else there is to say about a question (mind.rs `How`). */
+export interface AskHow {
+  /** It may look things up on the web; never beside the user's own text, or somebody else's. */
+  web: boolean;
+  /** A picture that goes along, made small. */
+  attached?: { mime: string; base64: string };
+  /** A PDF the user gave the mascot, by its number: Rust reads it now. */
+  given?: string;
+  /** Instead of how much thought the user wants spent. */
+  thought?: "quick";
+}
+
 /** A place on the map, with what tells it from another of the same name (widgets.rs `Found`). */
 export interface FoundPlace {
   name: string;
@@ -432,12 +446,12 @@ export interface IslandWeather {
   low?: number | null;
   /** Every third hour from now. */
   hours?: WeatherHour[];
-  /** Every hour of the next half day (weather-words.ts). */
+  /** The hours of the next half day, the running one first (weather-words.ts). */
   ahead?: WeatherHour[];
   tomorrow?: { date: string; code: number; high: number; low: number } | null;
 }
 
-/** `isDay`: the sun is up then, at that city (missing from an older answer). */
+/** An hour from its `time` on. `isDay`: the sun is up then, at that city (missing from an older answer). */
 export interface WeatherHour {
   time: string;
   temperature: number;
@@ -455,6 +469,46 @@ export interface IslandStats {
   /** What each session's agent and everything it started use (widgets/stats.rs `Share`): `cpu` of the whole machine. */
   agents?: { id: string; cpu: number; memory: number; busiest: string }[];
 }
+
+/** How loud the loudspeakers are, in percent, and whether they are silent all the same. */
+export interface Sound {
+  level: number;
+  silent: boolean;
+}
+
+/** What keeps the computer awake (awake.rs): until then (ms), or without such an end; `agents`: for as long as one works. */
+export interface Awake {
+  until: number | null;
+  agents: boolean;
+}
+
+/** The computer's own controls (controls.rs): what it hasn't got is null, false or empty, and has no button. */
+export interface Controls {
+  sound: Sound | null;
+  /** Where the sound can come out. */
+  outputs: { id: string; name: string; chosen: boolean }[];
+  /** Every microphone is off. */
+  micOff: boolean | null;
+  /** The built-in screen's, in percent. */
+  brightness: number | null;
+  dark: boolean | null;
+  lock: boolean;
+  shot: boolean;
+  awake: Awake | null;
+}
+
+/** What can be done about them (controls.rs `Deed`). */
+export type ControlDeed =
+  | { do: "sound"; to: number }
+  | { do: "silent"; on: boolean }
+  | { do: "output"; id: string }
+  | { do: "mic"; off: boolean }
+  | { do: "brightness"; to: number }
+  | { do: "dark"; on: boolean }
+  | { do: "lock" }
+  | { do: "shot" }
+  /** `for`: so many minutes; `agents`: while one works, now and from now on; `off`: none of it. */
+  | { do: "awake"; wish: "off" | "agents" | "always" | { for: number } };
 
 /**
  * agenda.json was read but not whole (agenda.rs `Notice`): how many entries
@@ -474,6 +528,20 @@ export interface AgendaItem {
   /** HH:MM, or null for the whole day. */
   time: string | null;
   done: boolean;
+  // Only where there is something to say (agenda.rs `Item`). What stands beside these is another
+  // version's and stays: a note goes back to Rust with everything it came with.
+  /** It comes again: `date` is the next time. */
+  repeat?: Rule;
+  /** So many minutes before its time it reminds. */
+  early?: number;
+  /** Put off: it reminds then instead, "YYYY-MM-DD HH:MM". */
+  later?: string;
+  /** The reminder of that moment was read. */
+  seen?: string;
+  /** Important: first in its day. */
+  star?: boolean;
+  /** The tick of a series: whose. */
+  of?: string;
 }
 
 /** What the update check found (`update.rs`). `latest` is a version like `4.1.0`. */
@@ -611,8 +679,8 @@ export const Bridge = {
   mindWho: () => call<Answerer>("mind_who"),
   /** The user has read where a question goes, and wants it asked. */
   mindAgree: (who: Mind) => call<void>("mind_agree", { who }),
-  /** Asks. The answer comes as `mind` events with this id (`MindNews`). `web`: it may look things up; never beside the user's own text. */
-  mindAsk: (id: string, text: string, web: boolean) => call<void>("mind_ask", { id, text, web }),
+  /** Asks. The answer comes as `mind` events with this id (`MindNews`). */
+  mindAsk: (id: string, text: string, how: AskHow) => call<void>("mind_ask", { id, text, how }),
   mindStop: (id: string) => call<void>("mind_stop", { id }),
   // Talking with it (live.rs). Each rejects with a word for why (`endOf` in live.ts).
   /** The wave was pressed: the bubble may have the microphone from now on, and somebody is there to be called. */
@@ -627,9 +695,31 @@ export const Bridge = {
   openSite: (url: string) => call<boolean>("open_site", { url }),
   /** Looks for it on the web, where the user looks for things (Settings). */
   openSearch: (text: string) => call<boolean>("open_search", { text }),
+  // What the user gives the mascot (src-tauri/src/given.rs). A file that comes opens the bubble ("talk-open").
+  /** A dialog to choose a file, instead of dropping one. */
+  givenPick: () => call<void>("given_pick"),
+  /** What was copied, on Linux, where a page isn't told of it: words, or a picture in base64. A file comes as one that was dropped. */
+  givenPaste: () => call<{ text?: string; png?: string }>("given_paste"),
+  /** The words in it. Rejects with "gone", "too_big", "unreadable" or "empty". */
+  givenText: (id: string) => callOrThrow<{ text: string; cut: boolean }>("given_text", { id }),
+  /** The same for a file that was pasted. Rejects with "other", too: it has no words. */
+  givenWords: (name: string, base64: string) => callOrThrow<{ text: string; cut: boolean }>("given_words", { name, base64 }),
+  /** The picture itself. Rejects as `givenText` does. */
+  givenPicture: (id: string) => callOrThrow<ArrayBuffer>("given_picture", { id }),
+  /** The text with "{{key-1}}" where a password or a key stood, and those; null when there are none. */
+  givenMasked: (text: string) => call<{ text: string; kept: string[] }>("given_masked", { text }),
+  givenForget: () => call<void>("given_forget"),
+  /** What a euro is worth in each currency; null when it doesn't come. */
+  rates: () => call<Rates>("rates"),
   timers: () => call<Timer[]>("timers"),
   timerSet: (text: string, ms: number) => callOrThrow<Timer[]>("timer_set", { text, ms }),
   timerStop: (id: string) => call<Timer[]>("timer_stop", { id }),
+  // ── The computer's own controls (src-tauri/src/controls.rs, awake.rs) ─────
+  controls: () => call<Controls>("controls"),
+  /** Does one thing; false when this computer didn't. */
+  control: (deed: ControlDeed) => call<boolean>("control", { deed }),
+  /** What keeps the computer awake now; `awake-changed` brings it again. */
+  awake: () => call<Awake | null>("awake"),
   // ── The user's ChatGPT account (src-tauri/src/chatgpt.rs) ─────────────────
   chatgptAccount: () => call<ChatGptAccount>("chatgpt_account"),
   /**
@@ -695,6 +785,8 @@ export const Bridge = {
       explicit,
     }),
   islandWeather: (cityId: string) => call<IslandWeather>("island_weather", { cityId }),
+  /** Open-Meteo's page, in the browser: the credit its licence asks for is a link. */
+  weatherSource: () => call<boolean>("weather_source"),
   /** Places Open-Meteo knows by a name, for the weather card; null: it didn't answer. */
   weatherFind: (name: string) => call<FoundPlace[]>("weather_find", { name }),
   /** `agents`: the sessions to tell apart, with the process each one's agent is. */
@@ -711,6 +803,12 @@ export const Bridge = {
   agendaDelete: (id: string) => callOrThrow<AgendaItem[]>("agenda_delete", { id }),
   agendaNotice: () => call<AgendaNotice | null>("agenda_notice"),
   agendaNoticeDismiss: () => call<void>("agenda_notice_dismiss"),
+  /** An answer to a note as it is now, whatever the page holds: "done", "open", "seen", "tomorrow", or so many minutes. */
+  agendaAnswer: (id: string, answer: string) => callOrThrow<AgendaItem[]>("agenda_answer", { id, answer }),
+  /** Everything earlier days left undone, moved to today. */
+  agendaCarry: () => callOrThrow<AgendaItem[]>("agenda_carry"),
+  /** Takes the last change back, if it was about that note. */
+  agendaUndo: (id: string) => callOrThrow<AgendaItem[]>("agenda_undo", { id }),
   boot: () => call<BootInfo>("boot"),
 
   /** `long`: for so many minutes, or until the "morning"; without it, until it is switched off. */

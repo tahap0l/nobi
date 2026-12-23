@@ -647,6 +647,19 @@ const SYNTHETIC: [string, RiskLevel, Pair][] = [
   ],
   ["mcp", "high", ["Harici MCP aracı (silme/değişiklik)", "External MCP tool (delete/change)"]],
   [
+    "screen_act",
+    "high",
+    [
+      "Bilgisayar kullanımı: bir şey gönderen, ödeyen, silen ya da imzalayan adım",
+      "Computer use: a step that sends, pays, deletes or signs something",
+    ],
+  ],
+  [
+    "screen_secret",
+    "high",
+    ["Bilgisayar kullanımı: parola, kod ya da kart bilgisi geçen adım", "Computer use: a step with a password, a code or a card"],
+  ],
+  [
     "mcp_changed",
     "high",
     ["Bu MCP sunucusu daha önce izin verdiğinle aynı değil", "This MCP server is not the one you allowed before"],
@@ -2040,7 +2053,8 @@ export async function createMockApi(): Promise<Api> {
     hookReady: !relayMissing,
     events: noneThere
       ? []
-      : ALL_EVENTS.filter((e) => !["StopFailure", "SubagentStart", "SubagentStop", "StatusLine"].includes(e)),
+      : // ?eventsDiffer=1: other events were chosen here than settings.json has.
+        ALL_EVENTS.filter((e) => e !== "StatusLine" && !(q.get("eventsDiffer") === "1" && e.startsWith("Subagent"))),
     stale: q.get("stale") === "1" && !previewError,
     foreignStatusLine: foreignStatus,
     // ?gitBash=1: a Windows profile path no hook command runs in both shells.
@@ -2060,8 +2074,8 @@ export async function createMockApi(): Promise<Api> {
         ok: !taken,
         error: taken
           ? L([
-              "kaydedilemedi (başka bir uygulama kullanıyor olabilir): HotKey already registered",
-              "couldn't register (another app may be using it): HotKey already registered",
+              "başka bir uygulama kullanıyor olabilir",
+              "another app may be using it",
             ])
           : null,
       };
@@ -2264,11 +2278,6 @@ export async function createMockApi(): Promise<Api> {
       const until = !on || !long ? 0 : long === "morning" ? new Date().setHours(31, 0, 0, 0) / 1000 : Date.now() / 1000 + Number(long) * 60;
       settings = { ...settings, dnd: on, dndUntil: Math.floor(until) };
       emit("settings-changed", settings);
-    },
-    buddyDo: async (what) => {
-      if (what !== "nap") settings = { ...settings, buddyEdge: what === "edge" ? "right" : "" };
-      emit("settings-changed", settings);
-      return null;
     },
     sessionGrants: async () => clone(grants),
     practice: (risky) => new Promise((resolve) => window.setTimeout(() => resolve(risky ? "deny" : "allow"), 1500)),

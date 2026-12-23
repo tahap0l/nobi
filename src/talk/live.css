@@ -9,8 +9,8 @@
 .tool.wave.end { background: rgba(var(--critical-rgb), 0.16); color: var(--red-ink); }
 .tool.wave.end:hover { background: rgba(var(--critical-rgb), 0.26); }
 
-#root.talks .composer > :is(textarea, .plus, .go) { display: none; }
-.live-bar { position: relative; z-index: 1; flex: 1 1 auto; display: flex; align-items: center; gap: 6px; min-width: 0; height: 36px; }
+#root.talks .composer > :is(textarea, .plus, .go, .given) { display: none; }
+.live-bar { position: relative; z-index: 1; flex: 1 1 0; display: flex; align-items: center; gap: 6px; min-width: 0; height: 36px; }
 .live-bar .tool { background: rgba(var(--hear-rgb), 0.18); color: var(--hear-ink); }
 .live-bar .tool:hover { background: rgba(var(--hear-rgb), 0.28); }
 .live-bar[data-state="opens"] .tool { opacity: 0.55; cursor: default; }

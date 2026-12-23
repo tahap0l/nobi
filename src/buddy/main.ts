@@ -913,6 +913,19 @@ async function main() {
     talks = now;
     stir(true);
   });
+  // A file is held over Nobi: whatever it was doing, that is more interesting. Then it is gone, or eaten (given.rs).
+  await onEvent<boolean>("file-near", (near) => {
+    if (near) {
+      halt();
+      outUntil = performance.now() + OUT_MS;
+    }
+    owl.gape = near;
+    stir(true);
+  });
+  await onEvent<null>("file-taken", () => {
+    owl.swallow();
+    stir(true);
+  });
   await onEvent<Stand>("buddy-stand", standsSo);
   await onEvent<null>("buddy-there", () => {
     changed = true;
@@ -957,6 +970,7 @@ async function main() {
       },
       grow: (percent: number) => standsSo({ percent, x: footX.target, y: footY.target, width: 0, height: 0, was: [footX.target, footY.target], hush: false }),
       mood: islandSays,
+      gape: (on: boolean) => { owl.gape = on; stir(true); },
       dance,
       emote: (e: OwlEmote) => {
         stir();

@@ -2,37 +2,54 @@
 // things come in: it never throws, and says so when something didn't work.
 
 import { Agenda, addDays, dayKey, parseDay } from "../core/agenda";
+import { fresh, momentOf } from "../core/agenda-rules";
+import { ruleName, whenName } from "../core/agenda-said";
 import { Bridge, IS_TAURI, type AgendaItem } from "../core/bridge";
 import { cityName } from "../core/island-widgets";
 import type { Act } from "../core/mind";
 import { Weather } from "../core/readings";
+import { ruleOf } from "../core/repeat";
 import { State } from "../core/state";
 import { Timers, countdown, type Timer } from "../core/timers";
+import type { Repeat } from "../core/when";
 import { capital, dayName, momentName, spanName } from "../core/when-said";
-import type { Deed, Wish } from "../core/wish";
+import { forPlayer, type PlayerDeed, type Wish } from "../core/wish";
 import { t } from "../i18n/island";
 import { k } from "../i18n/talk";
-import { units, weatherSentence } from "../ui/cards/weather";
+import { units, weatherSentence, weatherSource } from "../ui/cards/weather";
 import { mediaIcon } from "../ui/cards/shared";
 import { h } from "../ui/dom";
 import { weatherIcon, weatherLabel } from "../ui/weather-icon";
 import { degrees } from "../core/weather-words";
+import { control, offerControl } from "./controls";
 import { ICONS } from "./icons";
+import { tradeText, tradeView } from "./money";
+
+/** A row above the line. Enter takes the one that is marked. */
+export interface Row {
+  icon: string;
+  text: string;
+  /** Who does it, where that isn't Nobi. */
+  by?: string;
+  press(): void;
+}
 
 /** One line for a wish, as it stands before Enter does it. */
 export function offerOf(wish: Wish): { icon: string; text: string } {
   switch (wish.do) {
-    case "sum": return { icon: ICONS.sum, text: `${wish.worked.text}` };
+    case "sum": return { icon: ICONS.sum, text: tradeText(wish.worked) };
     case "timer": return { icon: ICONS.timer, text: wish.text ? k("k.do.timerFor", { time: spanName(wish.ms), text: wish.text }) : k("k.do.timer", { time: spanName(wish.ms) }) };
     case "note": {
       if (!wish.when) return { icon: ICONS.note, text: k("k.do.note", { text: wish.text }) };
-      const when = capital(momentName(wish.when.date, wish.when.time));
+      const { date, time, repeat } = wish.when;
+      const when = capital(whenName({ date, time, repeat: repeat && ruleOf(repeat, date) }));
       return { icon: ICONS.note, text: wish.text ? k("k.do.noteAt", { when, text: wish.text }) : k("k.do.noteEmpty", { when }) };
     }
     case "day": return { icon: ICONS.day, text: isToday(wish.date) ? k("k.do.day") : k("k.do.dayOn", { day: dayName(wish.date!) }) };
     case "weather": return { icon: ICONS.weather, text: isToday(wish.date) ? k("k.do.weather") : k("k.do.weatherOn", { day: dayName(wish.date!) }) };
     case "song": return { icon: ICONS.music, text: k("k.do.song") };
-    case "deed": return { icon: ICONS.go, text: wish.deed };
+    case "level": return offerControl(wish);
+    case "deed": return forPlayer(wish.deed) ? { icon: ICONS.music, text: t(`w.media.${wish.deed}`) } : offerControl({ do: "deed", deed: wish.deed, ms: wish.ms });
     case "look": return { icon: ICONS.look, text: k("k.do.look") };
     case "site": return { icon: ICONS.site, text: k("k.do.site", { url: wish.url.replace(/^https?:\/\//, "") }) };
     case "open": return { icon: ICONS.go, text: k("k.do.open", { name: wish.name }) };
@@ -65,7 +82,7 @@ export async function copy(text: string): Promise<boolean> {
 }
 
 /** A button that copies and says so on itself. */
-function copyButton(text: string): HTMLButtonElement {
+export function copyButton(text: string): HTMLButtonElement {
   const el = button(k("k.copy"), async () => {
     el.textContent = (await copy(text)) ? k("k.copied") : k("k.failed");
     window.setTimeout(() => (el.textContent = k("k.copy")), 1600);
@@ -74,7 +91,7 @@ function copyButton(text: string): HTMLButtonElement {
 }
 
 /** What went wrong, in Rust's words where it has some for the user. */
-function trouble(err: unknown): HTMLElement {
+export function trouble(err: unknown): HTMLElement {
   const code = (err instanceof Error ? err.message : String(err ?? "")).replace(/^Error:\s*/, "").trim();
   if (code === "timers_full") return say(k("k.timer.full"), "answer failed");
   if (code === "agenda_full") return say(t("w.agenda.full"), "answer failed");
@@ -114,16 +131,18 @@ async function setTimer(text: string, ms: number): Promise<HTMLElement> {
 
 // ── Notes ────────────────────────────────────────────────────────────────────
 
-export async function keepNote(text: string, date: string, time: string | null): Promise<HTMLElement> {
-  const item: AgendaItem = { id: Agenda.newId(), text, date, time, done: false };
+export async function keepNote(text: string, date: string, time: string | null, repeat: Repeat | null = null): Promise<HTMLElement> {
+  const note: AgendaItem = { id: Agenda.newId(), text, date, time, done: false };
+  const item = fresh(repeat ? { ...note, repeat: ruleOf(repeat, date) } : note, momentOf(new Date()));
   try {
     await Agenda.put(item);
   } catch (err) {
     return trouble(err);
   }
-  const now = new Date();
-  const gone = !!time && (date < dayKey(now) || (date === dayKey(now) && time < `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`));
-  const said = gone ? k("k.note.gone") : time ? k("k.note.keptAt", { when: momentName(date, time) }) : isToday(date) ? k("k.note.kept") : k("k.note.keptOn", { day: dayName(date) });
+  const said = item.seen ? k("k.note.gone")
+    : time ? k("k.note.keptAt", { when: whenName(item) })
+    : item.repeat ? k("k.note.keptOn", { day: ruleName(item.repeat) })
+    : isToday(date) ? k("k.note.kept") : k("k.note.keptOn", { day: dayName(date) });
   const box = h("div", { class: "turn-body" });
   const undo = button(k("k.undo"), async () => {
     try {
@@ -133,7 +152,8 @@ export async function keepNote(text: string, date: string, time: string | null):
       box.append(trouble(err));
     }
   });
-  box.append(say(said), acts(undo));
+  // "yarın, 15:00 hatırlatırım" begins with the day.
+  box.append(say(capital(said)), acts(undo));
   return box;
 }
 
@@ -141,7 +161,7 @@ export async function keepNote(text: string, date: string, time: string | null):
 
 export function dayView(date: string | null): HTMLElement {
   const day = date ?? dayKey(new Date());
-  const items = Agenda.on(day);
+  const items = [...Agenda.on(day), ...Agenda.comingOn(day)].sort((a, b) => (a.time ?? "").localeCompare(b.time ?? ""));
   const name = capital(dayName(day));
   if (!items.length) return say(k("k.day.nothing", { day: name }));
   return h("div", { class: "turn-body" },
@@ -160,12 +180,12 @@ async function weatherView(date: string | null): Promise<HTMLElement> {
   if (isToday(date)) {
     return h("div", { class: "wx-now" }, weatherIcon(w.code, w.isDay ?? true, 46),
       h("div", {}, h("div", { class: "answer big", text: deg(w.temperature) }), say(weatherSentence(w) || weatherLabel(w.code)),
-        say([place, w.high != null && w.low != null ? `↑${deg(w.high)} ↓${deg(w.low)}` : ""].filter(Boolean).join(" · "), "note")));
+        h("div", { class: "note" }, [place, w.high != null && w.low != null ? `↑${deg(w.high)} ↓${deg(w.low)}` : ""].filter(Boolean).join(" · "), weatherSource())));
   }
   if (w.tomorrow && day === addDays(dayKey(new Date()), 1)) {
     return h("div", { class: "wx-now" }, weatherIcon(w.tomorrow.code, true, 46),
       h("div", {}, h("div", { class: "answer big", text: `${deg(w.tomorrow.low)} – ${deg(w.tomorrow.high)}` }), say(weatherLabel(w.tomorrow.code)),
-        say([capital(dayName(day)), place].join(" · "), "note")));
+        h("div", { class: "note" }, [capital(dayName(day)), place].join(" · "), weatherSource())));
   }
   return say(k("k.weather.far"));
 }
@@ -209,17 +229,14 @@ async function openApp(name: string): Promise<HTMLElement> {
   return h("div", { class: "turn-body" }, say(k("k.open.unknown", { name })), acts(button(k("k.do.search"), () => void Bridge.openSearch(name))));
 }
 
-/** The words for a deed that was done; "" when what it does is seen by itself. */
-async function deed(name: Deed): Promise<HTMLElement> {
-  if (name === "play" || name === "pause" || name === "next" || name === "previous") {
-    const track = await Bridge.islandMedia(false, true);
-    if (track?.denied) return say(t("as.mediaDenied", { app: track.source }), "answer failed");
-    if (!track) return say(t("as.noPlayer"), "answer failed");
-    const does = name === "next" || name === "previous" ? name : track.playing === (name === "play") ? null : "toggle";
-    const ok = !does || (await Bridge.islandMediaControl(track.source, does, undefined, true));
-    return say(ok ? k("k.ok") : t("as.mediaFailed"), ok ? "answer dim" : "answer failed");
-  }
-  return say(k("k.act.failed"), "answer failed");
+/** Tells the player that runs. */
+async function player(deed: PlayerDeed): Promise<HTMLElement> {
+  const track = await Bridge.islandMedia(false, true);
+  if (track?.denied) return say(t("as.mediaDenied", { app: track.source }), "answer failed");
+  if (!track) return say(t("as.noPlayer"), "answer failed");
+  const does = deed === "next" || deed === "previous" ? deed : track.playing === (deed === "play") ? null : "toggle";
+  const ok = !does || (await Bridge.islandMediaControl(track.source, does, undefined, true));
+  return say(ok ? k("k.ok") : t("as.mediaFailed"), ok ? "answer dim" : "answer failed");
 }
 
 // ── All of them ──────────────────────────────────────────────────────────────
@@ -227,13 +244,14 @@ async function deed(name: Deed): Promise<HTMLElement> {
 /** Does it, and gives what the bubble shows. "ask" and "look" are the page's own (main.ts). */
 export async function fulfil(wish: Exclude<Wish, { do: "ask" | "look" }>): Promise<HTMLElement> {
   switch (wish.do) {
-    case "sum": return h("div", { class: "turn-body" }, say(wish.worked.text, "answer big"), acts(copyButton(wish.worked.plain)));
+    case "sum": return wish.worked.trade ? tradeView(wish.worked.trade) : h("div", { class: "turn-body" }, say(wish.worked.text, "answer big"), acts(copyButton(wish.worked.plain)));
     case "timer": return setTimer(wish.text, wish.ms);
-    case "note": return keepNote(wish.text, wish.when?.date ?? dayKey(new Date()), wish.when?.time ?? null);
+    case "note": return keepNote(wish.text, wish.when?.date ?? dayKey(new Date()), wish.when?.time ?? null, wish.when?.repeat);
     case "day": return dayView(wish.date);
     case "weather": return weatherView(wish.date);
     case "song": return songView();
-    case "deed": return deed(wish.deed);
+    case "level": return control(wish);
+    case "deed": return forPlayer(wish.deed) ? player(wish.deed) : control({ do: "deed", deed: wish.deed, ms: wish.ms });
     case "site": return openSite(wish.url);
     case "open": return openApp(wish.name);
     case "search": {
@@ -262,6 +280,7 @@ export function actButton(act: Act): HTMLElement {
       : act.do === "open" ? await openApp(act.name)
       : await openSite(act.url);
     box.replaceChildren(said);
+    box.classList.add("done");
   });
   if (act.do === "site") press.title = act.url;
   box.append(press);
@@ -274,6 +293,6 @@ export function dayForMind(now = new Date()): string {
   return Agenda.all()
     .filter((i) => i.date >= today && !i.done)
     .slice(0, 40)
-    .map((i) => `${new Intl.DateTimeFormat("en-GB", { weekday: "short" }).format(parseDay(i.date))} ${i.date}${i.time ? ` ${i.time}` : ""}: ${i.text}`)
+    .map((i) => `${new Intl.DateTimeFormat("en-GB", { weekday: "short" }).format(parseDay(i.date))} ${i.date}${i.time ? ` ${i.time}` : ""}: ${i.text}${i.repeat ? ` (${ruleName(i.repeat)})` : ""}`)
     .join("\n");
 }

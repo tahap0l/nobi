@@ -1,19 +1,24 @@
-// The day card: the week, the chosen day's notes, and one line to type in. A time
-// typed with a note makes it a reminder; what an earlier day left undone is said first.
+// The day card: the week, the chosen day's notes, and one line to type in, in the
+// user's own words (day-line.ts). A time makes a note a reminder. Two notes are seen
+// without scrolling, and they are the next two: what waits for an answer comes first.
 
 import { Agenda, dayAfterRollover, dayKey, parseDay } from "../../core/agenda";
+import { comes, inOrder, momentOf } from "../../core/agenda-rules";
+import { ruleName, sinceName } from "../../core/agenda-said";
 import type { AgendaItem } from "../../core/bridge";
-import { readClockTime } from "../../core/clock-time";
+import { similar } from "../../core/note-line";
 import { Focus } from "../../core/focus";
-import { leadingTime, readNote } from "../../core/quick-note";
-import { State } from "../../core/state";
-import { firstWeekday, weekCaption, weekDays } from "../../core/week";
+import { capital, dayName, momentName } from "../../core/when-said";
+import { firstWeekday, weekCaption, weekDays, weeksTo } from "../../core/week";
 import { dateFormat, getLang } from "../../i18n/core";
 import { t } from "../../i18n/island";
 import { h, icon } from "../dom";
+import { AGAIN, BELL, buildDayLine } from "./day-line";
 import { LINE_ICONS, put, step, type Card } from "./shared";
 
-const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+const STAR = "M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.2-4.1 5.8-.8z";
+/** What came of the last thing done here can be taken back for so long. */
+const UNDO_MS = 8_000;
 
 /** What Rust said when it refused a change, in the island's language. */
 function refusal(err: unknown): string {
@@ -22,6 +27,9 @@ function refusal(err: unknown): string {
   // Rust's own sentences already come in the app's language.
   return !raw || raw.startsWith("save_failed") ? t("w.agenda.saveFailed") : raw;
 }
+
+/** When a note is, on the day the list is about: a moment of today needs no day. */
+const whenOf = (moment: string, now: Date) => (moment.startsWith(dayKey(now)) ? moment.slice(11) : momentName(moment.slice(0, 10), moment.slice(11) || null, now));
 
 /** "in 25 min", for the note that comes next. */
 function ahead(time: string, now: Date): string {
@@ -58,7 +66,7 @@ export function buildDay(): Card {
     const today = new Date();
     const firstDay = firstWeekday(getLang(), navigator.language);
     const days = weekDays(today, firstDay, offset);
-    const notes = days.map((date) => Agenda.on(dayKey(date)));
+    const notes = days.map((date) => [...Agenda.on(dayKey(date)), ...Agenda.comingOn(dayKey(date))]);
     const key = `${getLang()}/${today.toDateString()}/${offset}/${day}/${notes.map((n) => n.map((i) => (i.done ? "x" : "o")).join("")).join()}`;
     if (key === weekKey && !focusAfter) return;
     weekKey = key;
@@ -113,25 +121,12 @@ export function buildDay(): Card {
   });
 
   // ── The line to type in ──
-  /** The note being changed; null while a new one is typed. */
-  let editing: AgendaItem | null = null;
-  let time: string | null = null;
-  let busy = false;
   /** A refusal, until something else is typed or some time has passed. */
   let trouble = "";
   let troubleTimer: number | undefined;
-  const chipText = h("span");
-  const chip = h("button", { type: "button", class: "day-chip", hidden: true, "data-typing": "", title: t("w.day.noTime"), "aria-label": t("w.day.noTime"), onclick: () => {
-    time = null;
-    input.focus();
-    draw();
-  } }, chipText, icon(LINE_ICONS.close, 9));
-  const input = h("input", {
-    type: "text", class: "day-input", maxlength: 200, "data-typing": "", enterkeyhint: "done", autocomplete: "off",
-    placeholder: t("w.day.type"), "aria-label": t("w.agenda.placeholder"),
-  });
-  const save = h("button", { type: "submit", class: "day-save", title: t("w.agenda.saveTitle"), text: "Enter", "data-typing": "" });
-  const form = h("form", { class: "day-form", "data-typing": "" }, chip, input, save);
+  /** What was just done to the note `id`, while it can be taken back. */
+  let told: { text: string; id: string } | null = null;
+  let toldTimer: number | undefined;
 
   const complain = (message: string) => {
     trouble = message;
@@ -139,106 +134,124 @@ export function buildDay(): Card {
     troubleTimer = window.setTimeout(() => { trouble = ""; draw(); }, 8_000);
     draw();
   };
-  const settle = (keep = false) => {
-    if (!keep || editing) {
-      input.value = "";
-      time = null;
-    }
-    editing = null;
-    trouble = "";
+  const refused = (err: unknown) => complain(refusal(err));
+  const tell = (text: string, id: string) => {
+    told = { text, id };
+    window.clearTimeout(toldTimer);
+    toldTimer = window.setTimeout(untell, UNDO_MS);
     draw();
   };
-  input.addEventListener("input", (event) => {
-    trouble = "";
-    // "16:00 " at the start becomes a chip, and the caret stays where it was in the words.
-    const lead = (event as InputEvent).isComposing || time ? null : leadingTime(input.value);
-    if (lead) {
-      const caret = Math.max(0, (input.selectionStart ?? input.value.length) - (input.value.length - lead.rest.length));
-      time = lead.time;
-      input.value = lead.rest;
-      input.setSelectionRange(caret, caret);
-    }
-    draw();
-  });
-  input.addEventListener("keydown", (event) => {
-    if (event.isComposing) return;
-    if (event.key === "Backspace" && time && !input.selectionStart && !input.selectionEnd) {
-      event.preventDefault();
-      time = null;
+  /** Not under the pointer: the first note would move up to where it is about to press. */
+  const untell = () => {
+    if (head.matches(":hover")) toldTimer = window.setTimeout(untell, 1_000);
+    else {
+      told = null;
       draw();
-    } else if (event.key === "Escape") {
-      event.preventDefault();
-      event.stopPropagation();
-      settle(!editing);
-      input.blur();
-    } else if (event.key !== "Tab") {
-      // The letters are the field's, not the row's below.
-      event.stopPropagation();
     }
+  };
+  /** Does it; `then` says what came of it, if that isn't plain to see. */
+  const attempt = (work: Promise<void>, id = "", then?: () => string) => {
+    trouble = "";
+    void work.then(() => { if (then) tell(then(), id); }, refused);
+  };
+  /** The note as it stands now, after Rust has done something to it. */
+  const standing = (id: string) => Agenda.all().find((i) => i.id === id);
+  const remindsAt = (id: string) => () => {
+    const item = standing(id);
+    return t("w.day.remind", { when: item ? whenOf(item.later ?? `${item.date} ${item.time ?? ""}`.trim(), new Date()) : "" });
+  };
+
+  const line = buildDayLine({
+    day: () => day,
+    changed: () => { trouble = ""; draw(); },
+    complain,
+    refused,
+    go,
+    saved(note) {
+      // Seen on the card, it needs no words.
+      if (note.date === day && !note.repeat) return;
+      const when = note.repeat ? [ruleName(note.repeat), note.time].filter(Boolean).join(", ") : momentName(note.date, note.time);
+      tell(t(note.time && !note.seen ? "w.day.remind" : "w.day.saved", { when }), note.id);
+    },
   });
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    void submit();
-  });
-  async function submit() {
-    if (busy) return;
-    const note = time ? { text: input.value.replace(/\s+/g, " ").trim(), time } : readNote(input.value);
-    // "14:30" and nothing else is a time without a note.
-    if (!note.text || readClockTime(note.text)) return complain(t("w.agenda.typeFirst"));
-    busy = true;
-    form.setAttribute("aria-busy", "true");
-    try {
-      await Agenda.put(editing
-        ? { ...editing, text: note.text, time: note.time }
-        : { id: Agenda.newId(), text: note.text, date: day, time: note.time, done: false });
-      settle();
-    } catch (err) {
-      // Nothing is lost: what was typed stays.
-      complain(refusal(err));
-    } finally {
-      busy = false;
-      form.removeAttribute("aria-busy");
-    }
-  }
 
   // ── The day ──
   const says = h("span", { class: "day-says", role: "status" });
+  const undo = h("button", { type: "button", class: "day-act", text: t("w.day.undo"), onclick: () => {
+    const { id } = told!;
+    told = null;
+    attempt(Agenda.undo(id));
+  } });
   const move = h("button", { type: "button", class: "day-act", text: t("w.day.move"), onclick: () => {
-    void Agenda.carryOver().catch((err: unknown) => complain(refusal(err)));
+    const [first] = Agenda.leftOver();
+    if (first) attempt(Agenda.carryOver(), first.id, () => t("w.day.moved"));
   } });
   const back = h("button", { type: "button", class: "day-act", text: t("w.today"), onclick: () => go(dayKey(new Date())) });
-  const head = h("div", { class: "day-head" }, says, move, back);
+  const head = h("div", { class: "day-head" }, line.pieces, says, undo, move, back);
   const list = h("ul", { class: "agenda-list" });
-  const el = h("div", { class: "day" }, h("div", { class: "day-top" }, strip, form), head, list);
+  const el = h("div", { class: "day" }, h("div", { class: "day-top" }, strip, line.form), head, list);
 
   function go(to: string) {
     day = to;
-    editing = null;
-    if (to === dayKey(new Date())) offset = 0;
-    draw();
+    offset = weeksTo(new Date(), parseDay(to), firstWeekday(getLang(), navigator.language));
+    if (line.editing) line.clear();
+    else draw();
   }
 
-  function row(item: AgendaItem, next: boolean, now: Date) {
-    const attempt = (what: Promise<void>) => void what.catch((err: unknown) => complain(refusal(err)));
-    const check = h("button", {
+  /**
+   * `next`: when it is due, if it is the next thing today. `found`: it stands among notes of other days. Whatever
+   * is not of the day on the card says which is its own.
+   */
+  function row(item: AgendaItem, now: Date, { next = "", found = false } = {}) {
+    // One of the times a series will come: what can be ticked is the next.
+    const later = !found && comes(item, day);
+    const waits = !found && !later && Agenda.waiting(now).includes(item);
+    const check = later ? h("span", { class: "agenda-comes" }, icon(AGAIN, 13)) : h("button", {
       type: "button", class: "agenda-check", role: "checkbox", "aria-checked": String(item.done),
-      "aria-label": item.done ? t("w.agenda.undone") : t("w.agenda.done"), onclick: () => attempt(Agenda.put({ ...item, done: !item.done })),
+      "aria-label": item.done ? t("w.agenda.undone") : t("w.agenda.done"),
+      onclick: () => attempt(Agenda.tick(item, !item.done), item.id, item.repeat && !item.done ? () => {
+        const on = standing(item.id);
+        return on ? t("w.day.again", { when: momentName(on.date, on.time) }) : "";
+      } : undefined),
     });
-    const text = h("button", { type: "button", class: "agenda-text", "data-typing": "", title: `${item.text}\n${t("w.agenda.clickToEdit")}`, onclick: () => {
-      editing = item;
-      time = item.time;
-      input.value = item.text;
+    const elsewhere = found || (item.date !== day && !later);
+    const at = elsewhere ? [capital(dayName(item.date, now)), item.time].filter(Boolean).join(" ") : item.time;
+    const tip = [item.text, item.repeat ? ruleName(item.repeat) : "", t("w.agenda.clickToEdit")].filter(Boolean).join("\n");
+    const text = h("button", { type: "button", class: "agenda-text", "data-typing": "", title: tip, onclick: () => {
+      if (found) go(item.date);
       trouble = "";
-      draw();
-      // The press may still hand the focus to what was pressed; the field gets it last.
-      const take = () => { input.focus(); input.setSelectionRange(input.value.length, input.value.length); };
-      take();
-      window.setTimeout(() => { if (editing === item && document.activeElement !== input) take(); }, 90);
-    } }, item.time ? h("time", { class: "agenda-at", text: item.time }) : null, h("span", { class: "agenda-label", text: item.text }),
-    next && item.time ? h("span", { class: "agenda-in", text: ahead(item.time, now) }) : null);
-    return h("li", { class: `agenda-item${item.done ? " done" : ""}${editing?.id === item.id ? " editing" : ""}` }, check, text,
+      line.edit(item);
+    } }, at ? h("time", { class: "agenda-at", text: at }) : null, h("span", { class: "agenda-label", text: item.text }),
+    item.repeat && !later ? icon(AGAIN, 11) : null,
+    waits ? h("span", { class: "agenda-in", text: sinceName(item, now) })
+      : next ? h("span", { class: "agenda-in", text: ahead(next, now) })
+      // Put off: its place among the others is that of its reminder.
+      : !later && item.later && item.later > momentOf(now) ? h("span", { class: "agenda-in agenda-off" }, icon(BELL, 10), whenOf(item.later, now)) : null);
+    const cls = ["agenda-item", item.done && "done", waits && "waits", line.editing?.id === item.id && "editing"].filter(Boolean).join(" ");
+    return h("li", { class: cls }, check, text, ...(waits ? answers(item) : steps(item)));
+  }
+
+  /** What can be done with a reminder that waits, besides its tick. */
+  function answers(item: AgendaItem): HTMLElement[] {
+    const later = (text: string, when: number | "tomorrow", tip?: string) => h("button", {
+      type: "button", class: "agenda-later", text, title: tip, onclick: () => attempt(Agenda.later(item, when), item.id, remindsAt(item.id)),
+    });
+    const [ten, hour] = [t("time.min", { n: 10 }), t("time.h", { n: 1 })];
+    return [
+      later(`+${ten}`, 10, t("w.day.in", { time: ten })), later(`+${hour}`, 60, t("w.day.in", { time: hour })), later(t("w.agenda.tomorrow"), "tomorrow"),
+      step(LINE_ICONS.close, t("w.day.seen"), () => attempt(Agenda.seen(item)), 11),
+    ];
+  }
+
+  function steps(item: AgendaItem): (HTMLElement | null)[] {
+    const star = step(STAR, t("w.day.star"), () => attempt(Agenda.put({ ...item, star: !item.star })), 13);
+    star.classList.add("agenda-star");
+    star.setAttribute("aria-pressed", String(!!item.star));
+    return [
+      item.done ? null : star,
       item.done ? null : step(LINE_ICONS.timer, t("w.day.focus", { n: Focus.minutes() }), () => Focus.start(undefined, item.text), 13),
-      step(LINE_ICONS.trash, t("w.agenda.delete"), () => attempt(Agenda.remove(item.id))));
+      step(LINE_ICONS.trash, t("w.agenda.delete"), () => attempt(Agenda.remove(item.id), item.id, () => t("w.day.deleted"))),
+    ];
   }
 
   /** agenda.json was read but not whole: how much was left out and where the file as it was is kept, until dismissed. */
@@ -258,53 +271,55 @@ export function buildDay(): Card {
     const now = new Date();
     const today = dayKey(now);
     if (today !== seenToday) {
-      day = dayAfterRollover(day, seenToday, today, !!editing || !!input.value);
+      day = dayAfterRollover(day, seenToday, today, !!line.read());
       seenToday = today;
     }
-    // What is still to be done first.
-    const items = [...Agenda.on(day)].sort((a, b) => Number(a.done) - Number(b.done));
     // The note was deleted elsewhere while it was being changed here.
-    if (editing && !Agenda.all().some((i) => i.id === editing!.id)) {
-      editing = null;
-      input.value = "";
-      time = null;
-    }
+    if (line.editing && !standing(line.editing.id)) return line.clear();
     drawWeek();
 
-    chip.hidden = !time;
-    put(chipText, time ?? "");
-    const typed = !!input.value.trim() || !!time;
-    save.hidden = !typed;
-    form.classList.toggle("editing", !!editing);
+    const typed = line.read();
+    line.draw(typed);
+    // What reminds a day ahead, or was put off over midnight, waits on today's page.
+    const elsewhere = day === today ? Agenda.waiting(now).filter((i) => i.date !== day) : [];
+    const items = inOrder([...Agenda.on(day), ...Agenda.comingOn(day), ...elsewhere], day, momentOf(now));
+    // While somebody writes a note, those that say the same are shown: it may be there already.
+    const alike = typed && !line.editing ? similar(Agenda.all(), typed.text, getLang()) : [];
 
-    // One line above the notes: what went wrong, what comes of what is typed, or what is to know of the day.
-    const at = time ?? (typed ? readNote(input.value).time : null);
+    // One line above the notes: what went wrong, what was understood, what was just done, or what is to know of the day.
     const left = day === today ? Agenda.leftOver(today).length : 0;
-    const past = !!at && (day < today || (day === today && at < hhmm(now)));
     const open = items.filter((i) => !i.done).length;
-    const line = trouble
-      || (typed ? (!at ? "" : `${at} · ${t(past ? "w.agenda.past" : State.settings.toastEnabled === false ? "w.agenda.noToasts" : "w.agenda.willRemind")}`)
+    const said = trouble
+      || (typed ? (alike.length ? t("w.day.similar") : "")
+        : told ? told.text
         : left ? t("w.day.left", { n: left })
         : day === today ? ""
         : [dateFormat({ weekday: "long", day: "numeric", month: "long" }, getLang()).format(parseDay(day)), items.length ? t("w.agenda.count", { open, done: items.length - open }) : ""].filter(Boolean).join(" · "));
-    put(says, line);
-    says.title = line;
+    put(says, said);
+    says.title = said;
     says.classList.toggle("error", !!trouble);
-    says.classList.toggle("warn", !trouble && (typed ? past : left > 0));
-    move.hidden = !left || typed || !!trouble;
-    back.hidden = day === today && !offset;
-    head.hidden = !line && back.hidden;
+    says.classList.toggle("warn", !trouble && !typed && !told && left > 0);
+    undo.hidden = !told || !!typed || !!trouble;
+    move.hidden = !left || !!typed || !!told || !!trouble;
+    back.hidden = (day === today && !offset) || !!typed;
+    // It stays while somebody types: the notes below would jump with every word that is understood.
+    head.hidden = !said && !typed && back.hidden;
+    head.classList.toggle("typing", !!typed);
 
     // agenda.json is there but cannot be read: not an empty day.
     const unreadable = Agenda.unreadable();
-    const next = day === today ? Agenda.next(now)?.id : undefined;
-    const key = JSON.stringify([getLang(), day, items, next && hhmm(now), next, editing?.id, unreadable, Agenda.notice(), Focus.minutes()]);
+    const next = day === today ? Agenda.next(now) : undefined;
+    const waiting = day === today && Agenda.waiting(now).length > 0;
+    const first = !items.length && day === today ? Agenda.ahead(now) : undefined;
+    const key = JSON.stringify([getLang(), day, items, alike, (next || waiting) && momentOf(now), next, line.editing?.id, unreadable, first, Agenda.notice(), Focus.minutes()]);
     if (key === listKey) return;
     listKey = key;
     const notice = damaged();
-    list.replaceChildren(...(notice ? [notice] : []), ...(items.length
-      ? items.map((item) => row(item, item.id === next, now))
-      : [h("li", { class: `agenda-empty${unreadable ? " agenda-unreadable" : ""}`, role: unreadable ? "alert" : undefined, text: t(unreadable ? "w.agenda.unreadable" : "w.day.empty") })]));
+    list.replaceChildren(...(notice ? [notice] : []), ...(alike.length ? alike.map((item) => row(item, now, { found: true }))
+      : items.length ? items.map((item) => row(item, now, { next: item.id === next?.id ? next.time : "" }))
+      : [h("li", { class: `agenda-empty${unreadable ? " agenda-unreadable" : ""}`, role: unreadable ? "alert" : undefined },
+        h("span", { text: t(unreadable ? "w.agenda.unreadable" : "w.day.empty") }),
+        first ? h("span", { class: "agenda-first", text: t("w.day.first", { what: `${momentName(first.date, first.time, now)} · ${first.text}` }) }) : null)]));
   }
 
   Agenda.load();
@@ -312,18 +327,23 @@ export function buildDay(): Card {
   draw();
   return {
     el,
-    draw,
+    draw(shown) {
+      if (!shown) line.rest();
+      draw();
+    },
     // A file that could not be read is asked for again while the card shows.
     want: () => Agenda.recheck(),
   };
 }
 
-/** What the row under the sessions says of the day: the next note's time, else how many are open. */
+/** What the row under the sessions says of the day: the reminder that waits, the next note's time, else how many are open. */
 export function dayInShort(): { text: string; tip: string; warn: boolean } {
   const now = new Date();
   const today = dayKey(now);
+  const [waits] = Agenda.waiting(now);
+  if (waits) return { text: waits.time ?? "", tip: `${waits.text} · ${sinceName(waits, now)}`, warn: true };
   const next = Agenda.next(now);
   const open = Agenda.on(today).filter((i) => !i.done).length + Agenda.leftOver(today).length;
-  if (next) return { text: next.time!, tip: `${next.time} · ${next.text}`, warn: false };
+  if (next) return { text: next.time, tip: `${next.time} · ${next.text}`, warn: false };
   return { text: open ? t("w.day.open", { n: open }) : "", tip: "", warn: false };
 }

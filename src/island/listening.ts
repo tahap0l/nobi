@@ -9,6 +9,7 @@ import { Focus } from "../core/focus";
 import { Sound } from "../core/sound";
 import { Speech } from "../core/speech";
 import { byNeed } from "../core/attention";
+import { handsOn } from "../core/hands";
 import { State, aloud, handBackTo, type Session } from "../core/state";
 import { placed, t, type MsgKey } from "../i18n/island";
 import { plainly } from "../ui/island-reveal";
@@ -50,6 +51,8 @@ const goesOut = (names: string[]) => t("fl.stopping", { names: names.join(", ") 
 function doing(s: Session): string {
   if (s.state === "idle" || s.state === "ratelimit") return t(`state.${s.state}`);
   if (s.state === "elsewhere") return placed("state.elsewhere", handBackTo(s));
+  const on = handsOn(s, Date.now());
+  if (on) return t(`state.hands.${on}`);
   if (s.state === "working") return t(s.activity ? `cap.${s.activity.kind}` : "cap.work");
   return t(`cap.${s.state}`);
 }

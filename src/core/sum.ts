@@ -1,8 +1,9 @@
 // Sums and measures typed in one line: "12*7+3", "18% of 340", "%18 340", "250 + 20%",
-// "10 km mi", "72 °F in °C", "5 pounds kg". Worked out here; what a measure is called in
-// every language comes from Intl.
+// "10 km mi", "5 ft 11 in cm", "72 °F in °C", "$240 + 18%". Worked out here; what a measure is
+// called in every language comes from Intl. "100 $ in ₺" is only read here (money.ts).
 
 import { getLang, type Lang } from "../i18n/core";
+import { bareMoney, homeCurrency, inOneCurrency, moneySign, moneyText, tradeIn, type Trade } from "./money";
 
 /** Commas are for the part after the point. */
 const COMMA: Record<Lang, boolean> = {
@@ -91,14 +92,6 @@ export function sum(text: string, lang: Lang): number {
   return at === s.length ? n : NaN;
 }
 
-/** "18% of 340", "%18 340", "340'ın %18'i": a share of a number, whatever stands between the two. */
-function share(text: string, lang: Lang): number {
-  const a = /^\s*(?:%\s*(\d[\d.,]*)|(\d[\d.,]*)\s*%)\s*(?:\p{L}{1,4}['’]?\s+)?(\d[\d.,]*)\s*[?=]*\s*$/u.exec(text);
-  if (a) return (readNumber(a[1] ?? a[2], lang) / 100) * readNumber(a[3], lang);
-  const b = /^\s*(\d[\d.,]*?)\s*(?:['’]?\p{L}{1,4})?\s+(?:%\s*(\d[\d.,]*)|(\d[\d.,]*)\s*%)(?:['’]?\p{L}{1,3})?\s*[?=]*\s*$/u.exec(text);
-  return b ? (readNumber(b[2] ?? b[3], lang) / 100) * readNumber(b[1], lang) : NaN;
-}
-
 // ── Measures ─────────────────────────────────────────────────────────────────
 
 type Kind = "length" | "mass" | "volume" | "speed" | "data" | "area" | "heat" | "time";
@@ -149,25 +142,39 @@ const TWIN: Record<string, string> = {
   celsius: "fahrenheit", fahrenheit: "celsius", hectare: "acre", acre: "hectare",
 };
 
-const names = new Map<Lang, Map<string, string>>();
+/** What a language calls the measures. */
+interface Named {
+  /** Every name, folded, with the measure it stands for. */
+  all: Map<string, string>;
+  /** Beginnings of the longer ones, longest first: "милю", "kilometreyi", "метрах" are known by them. */
+  stems: [string, string][];
+  /** "degrees", "derece", "度": what both kinds of heat are called says nothing about which. */
+  degree: Set<string>;
+  longest: number;
+}
+const names = new Map<Lang, Named>();
+
+const LETTER = /[\p{L}\p{M}]/u;
+/** Written without spaces between the words. */
+const TOGETHER = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/;
+/** Small letters, and the wide signs of East Asia as plain ones. */
+const fold = (text: string) => text.normalize("NFKC").replace(/İ/g, "i").toLowerCase().replace(/\u0307/g, "");
 
 /** Every name of every measure in a language, and in English. */
-function named(lang: Lang): Map<string, string> {
+function named(lang: Lang): Named {
   const known = names.get(lang);
   if (known) return known;
   const all = new Map<string, string>();
-  const put = (name: string, unit: string) => {
-    const plain = name.toLocaleLowerCase(lang).replace(/\.$/, "").trim();
-    if (plain && !all.has(plain)) all.set(plain, unit);
-  };
-  for (const [unit, , , signs] of MEASURES) for (const sign of signs.split("|")) put(sign, unit);
+  const forms = new Map<string, Set<string>>(MEASURES.map(([unit]) => [unit, new Set<string>()]));
   for (const tongue of new Set<Lang>([lang, "en"])) {
-    for (const [unit] of MEASURES) {
+    for (const [unit, kind] of MEASURES) {
       for (const unitDisplay of ["long", "short"] as const) {
-        for (const n of [1, 2, 5]) {
+        for (const n of [0, 1, 2, 5, 1.5]) {
           try {
             const parts = new Intl.NumberFormat(tongue, { style: "unit", unit, unitDisplay }).formatToParts(n);
-            put(parts.filter((p) => p.type === "unit").map((p) => p.value).join(""), unit);
+            const name = parts.filter((p) => p.type === "unit").map((p) => fold(p.value).replace(/\.$/, "").trim()).filter(Boolean);
+            // "degrees Fahrenheit": each word by itself, as people leave one of them out.
+            for (const word of kind === "heat" ? name.flatMap((x) => x.split(" ")) : [name.join(" ")]) if (word) forms.get(unit)!.add(word);
           } catch {
             // An engine without this measure: its sign does.
           }
@@ -175,9 +182,82 @@ function named(lang: Lang): Map<string, string> {
       }
     }
   }
-  names.set(lang, all);
-  return all;
+  const degree = new Set([...forms.get("celsius")!].filter((x) => LETTER.test(x) && x.length > 1 && forms.get("fahrenheit")!.has(x)));
+  for (const [unit, , , signs] of MEASURES) for (const sign of signs.split("|")) if (!all.has(fold(sign))) all.set(fold(sign), unit);
+  const stems: [string, string][] = [];
+  for (const [unit, list] of forms) {
+    for (const name of list) {
+      if (degree.has(name)) continue;
+      if (!all.has(name)) all.set(name, unit);
+      if (name.length >= 4 && /^\p{L}+$/u.test(name)) stems.push([name.slice(0, Math.max(4, name.length - 2)), unit]);
+    }
+  }
+  stems.sort((a, b) => b[0].length - a[0].length);
+  const found = { all, stems, degree, longest: Math.max(...[...all.keys()].map((x) => x.length)) };
+  names.set(lang, found);
+  return found;
 }
+
+type Token = { is: "num" | "pct"; n: number } | { is: "unit"; unit: string } | { is: "degree" } | { is: "word"; word: string };
+/** A number, its thousands apart by a space too. */
+const AMOUNT = /^-?(?:\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:[.,]\d+)?|\d[\d.,]*\d|\d)/;
+
+/** The line as numbers, shares, measures and other words; null when there is a sign in it that none of them has. */
+function tokens(line: string, lang: Lang): Token[] | null {
+  const { all, stems, degree, longest } = named(lang);
+  const out: Token[] = [];
+  let s = line;
+  while ((s = s.trimStart())) {
+    const last = out[out.length - 1] as Token | undefined;
+    // Turkish puts the sign first: %18.
+    const before = /^%\s?(?=\d)/.exec(s);
+    if (before) s = s.slice(before[0].length);
+    // "%18 340" are two numbers, "18 340" is one.
+    const number = (before ? /^\d[\d.,]*\d|^\d/ : AMOUNT).exec(s);
+    if (number) {
+      const n = readNumber(number[0].replace("-", ""), lang) * (number[0].startsWith("-") ? -1 : 1);
+      if (Number.isNaN(n)) return null;
+      s = s.slice(number[0].length);
+      const after = /^\s?%/.exec(s);
+      if (after) s = s.slice(after[0].length);
+      out.push({ is: before || after ? "pct" : "num", n });
+      continue;
+    }
+    if (before) return null;
+    const counted = last?.is === "num";
+    let name = "";
+    for (let n = Math.min(longest, s.length); n > 0 && !name; n--) {
+      const head = s.slice(0, n);
+      const [end, next] = [head[n - 1], s[n] ?? " "];
+      // A name ends where its letters do, but where words are written together.
+      if (LETTER.test(end) && LETTER.test(next) && !TOGETHER.test(end)) continue;
+      // "in" is a word unless a number stands before it, and in "340'ın" the sign is no foot.
+      if ((head === "in" || /^[a-z]$/.test(head)) && !counted && last?.is !== "word" && last?.is !== "unit") continue;
+      if (head === "in" && !counted) continue;
+      if (/^['"\u2033]$/.test(head) && (!counted || LETTER.test(next))) continue;
+      if (all.has(head) || degree.has(head)) name = head;
+    }
+    if (name) {
+      out.push(degree.has(name) ? { is: "degree" } : { is: "unit", unit: all.get(name)! });
+      s = s.slice(name.length);
+    } else if (TOGETHER.test(s[0])) {
+      if (last?.is === "word") last.word += s[0];
+      else out.push({ is: "word", word: s[0] });
+      s = s.slice(1);
+    } else if (LETTER.test(s[0])) {
+      const word = /^[\p{L}\p{M}]+/u.exec(s)![0];
+      const stem = stems.find(([x]) => word.startsWith(x) && word.length - x.length <= 6);
+      out.push(stem ? { is: "unit", unit: stem[1] } : { is: "word", word });
+      s = s.slice(word.length);
+    } else if (/^['’=?!:;,.…。、¿]/.test(s)) s = s.slice(1);
+    else return null;
+  }
+  return out;
+}
+
+/** A question has a few short words in it; a sentence has more. */
+const few = (words: { word: string }[], most: number) =>
+  words.length <= most && words.every(({ word }) => word.length <= (TOGETHER.test(word) ? 8 : 14));
 
 const measure = (unit: string) => MEASURES.find(([name]) => name === unit)!;
 
@@ -193,9 +273,17 @@ export interface Worked {
   text: string;
   /** The bare number, to copy. */
   plain: string;
+  /** Money wanted in another currency: what it comes to depends on the day (rates.ts), and `text` only says what is asked. */
+  trade?: Trade;
 }
 
-function shown(n: number, lang: Lang, unit?: string): Worked | null {
+/** What a line comes to, and of what. */
+interface Result {
+  n: number;
+  unit?: string;
+}
+
+function shown({ n, unit }: Result, lang: Lang): Worked | null {
   if (!Number.isFinite(n)) return null;
   // Rounded where a computer's sums end in crumbs.
   const size = Math.abs(n);
@@ -213,39 +301,72 @@ function shown(n: number, lang: Lang, unit?: string): Worked | null {
   }
 }
 
-/** "10 km mi", "10 km kaç mil", "72°F in °C", "5 lb": how much that is in the other one. */
-function converted(text: string, lang: Lang): Worked | null {
-  const all = named(lang);
-  const m = /^\s*(-?\d[\d.,]*)\s*(.+?)\s*[?=]*\s*$/u.exec(text);
-  if (!m) return null;
-  const n = readNumber(m[1].replace("-", ""), lang) * (m[1].startsWith("-") ? -1 : 1);
-  const rest = m[2].toLocaleLowerCase(lang).replace(/\s+/g, " ");
-  // The longest name that the rest begins with, and then the longest it ends with.
-  const list = [...all.keys()].sort((a, b) => b.length - a.length);
-  const letter = (c: string | undefined) => !!c && /\p{L}/u.test(c);
-  const first = list.find((name) => rest.startsWith(name) && !letter(rest[name.length]));
-  if (!first || Number.isNaN(n)) return null;
-  const from = all.get(first)!;
-  const behind = rest.slice(first.length).trim();
-  if (!behind) return TWIN[from] ? shown(turn(n, from, TWIN[from]), lang, TWIN[from]) : null;
-  const last = list.find((name) => behind.endsWith(name) && !letter(behind[behind.length - name.length - 1]));
-  const to = last && all.get(last);
-  // At most two words between them: "10 km kaç mil eder" is a question, a sentence isn't.
-  if (!to || behind.slice(0, behind.length - last.length).trim().split(" ").length > 2) return null;
-  if (measure(from)[1] !== measure(to)[1]) return null;
-  return shown(turn(n, from, to), lang, to);
+/** "10 km mi", "5 ft 11 in cm", "72°F", "5 miles in km", "18% of 340", in whatever words stand between. */
+function converted(text: string, lang: Lang): Result | null {
+  const list = tokens(fold(text).replace(/[−–]/g, "-").replace(/\s+/g, " "), lang);
+  if (!list) return null;
+  const words = list.filter((t) => t.is === "word");
+  const heat = list.some((t) => t.is === "degree");
+  const parts = list.filter((t) => t.is !== "word" && t.is !== "degree");
+  // A share of the number beside it: "18% of 340", "340'ın %18'i", "340の18%".
+  if (parts.length === 2 && parts.some((t) => t.is === "pct") && parts.some((t) => t.is === "num")) {
+    const [a, b] = parts as { n: number }[];
+    return few(words, 3) ? { n: (a.n * b.n) / 100 } : null;
+  }
+  // "華氏 72 度": the name stands before the number.
+  if (parts[0]?.is === "unit" && measure(parts[0].unit)[1] === "heat" && parts[1]?.is === "num") parts.splice(0, 2, parts[1], parts[0]);
+  const amounts: [n: number, unit: string][] = [];
+  let to = "";
+  for (let i = 0; i < parts.length; i++) {
+    const [t, next] = [parts[i], parts[i + 1]];
+    if (t.is === "num" && next?.is === "unit" && !to) {
+      amounts.push([t.n, next.unit]);
+      i++;
+    } else if (t.is === "unit" && amounts.length) to = t.unit;
+    else return null;
+  }
+  if (!amounts.length) return null;
+  const from = amounts[0][1];
+  const kind = measure(from)[1];
+  // "5 ft 11 in" is one length; degrees are never added up.
+  if (amounts.some(([, unit]) => measure(unit)[1] !== kind) || (amounts.length > 1 && kind === "heat")) return null;
+  if (!to) {
+    // Words without a measure to turn it into: "10 km run with the dog". "72 °F in degrees" is one.
+    if (words.length && !(heat && kind === "heat" && few(words, 1))) return null;
+    // Two of them, "5 h 5 min", are what they are; a height is wanted in the other land's measure.
+    to = amounts.length > 1 ? (kind === "length" && from === "foot" ? "centimeter" : "") : TWIN[from] ?? "";
+  } else if (!few(words, 4)) return null;
+  if (!to || measure(to)[1] !== kind || (to === from && amounts.length === 1)) return null;
+  const n = amounts.reduce((all, [k, unit]) => all + turn(k, unit, to), 0);
+  // Five seconds are no weeks: whoever gets a nought for an answer hadn't asked for that.
+  return Math.abs(n) < 0.0001 && amounts[0][0] ? null : { n, unit: to };
 }
 
-/** What `line` comes to, when it is a sum or a measure; null for anything else. */
+/** A number alone, a time ("12:30", "10:30-11:30"), a date or a telephone number is no sum. */
+const NO_SUM = /\d{1,2}:\d{2}(?!\d)|^\d{1,4}([/.-])\d{1,2}\1\d{2,4}$|^\+?\d{2,4}(?:[- ]\d{2,4}){2,}$/;
+const HAS_SIGN = /[-+*×x·÷/:^%()√−–]/i;
+
+function result(text: string, lang: Lang): Result | null {
+  const measured = converted(text, lang);
+  if (measured) return measured;
+  if (!HAS_SIGN.test(text.slice(1)) || (NO_SUM.test(text) && !/\s[-+]\s/.test(text))) return null;
+  const n = sum(text, lang);
+  return Number.isNaN(n) ? null : { n };
+}
+
+/** What `line` comes to, when it is a sum, a measure or money; null for anything else. */
 export function workOut(line: string, lang: Lang = getLang()): Worked | null {
   const text = line.trim();
   if (text.length > 200 || !/\d/.test(text)) return null;
-  const measured = converted(text, lang);
-  if (measured) return measured;
-  const part = share(text, lang);
-  if (!Number.isNaN(part)) return shown(part, lang);
-  // A number alone, a time ("12:30") or a date is no sum.
-  if (!/[-+*×x·÷/:^%()√−–]/i.test(text.slice(1)) || /^\d{1,2}:\d{2}$|^\d{1,4}([/.-])\d{1,2}\1\d{2,4}$/.test(text)) return null;
-  const n = sum(text, lang);
-  return Number.isNaN(n) ? null : shown(n, lang);
+  // "$240 + 18%", "3 x 19,90 €": a sum, in that money.
+  const home = homeCurrency(lang);
+  const paid = inOneCurrency(text, home);
+  const bill = paid && result(paid.rest.trim(), lang);
+  if (paid && bill && !bill.unit && Number.isFinite(bill.n)) {
+    return { text: moneyText(bill.n, paid.code, lang), plain: bareMoney(bill.n, paid.code, lang) };
+  }
+  const found = result(text, lang);
+  if (found) return shown(found, lang);
+  const trade = tradeIn(text, home, (amount) => readNumber(amount, lang));
+  return trade && { text: `${moneyText(trade.n, trade.from, lang)} → ${moneySign(trade.to, lang)}`, plain: "", trade };
 }

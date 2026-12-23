@@ -330,11 +330,6 @@ function render(): HTMLElement {
       rewritePanel,
     ),
     outputCard,
-    card(
-      { title: t("prompts.privacyTitle"), icon: "lock", cls: "prompt-privacy-card" },
-      notice("info", t("prompts.manual")),
-      notice("warn", t(provider === "openai" ? "prompts.openaiPrivacy" : "prompts.localPrivacy")),
-    ),
   );
   if (revealResult && revisedText) {
     revealResult = false;

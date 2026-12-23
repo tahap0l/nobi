@@ -70,16 +70,21 @@ struct Place {
 /// Why it opens.
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct Wish {
-    /// "ask": the user wants something, `text` stands in the line. "talk": out loud (live.rs). Anything else is
-    /// for the mascot to say ("timer", "note", …; `src/talk/says.ts`), with what it is about in `text`.
+    /// "ask": the user wants something, `text` stands in the line. "talk": out loud (live.rs). "file": they gave
+    /// the mascot one, `text` says which (`given`). Anything else is for the mascot to say ("timer", "note", …;
+    /// `src/talk/says.ts`), with what it is about in `text`.
     pub how: String,
     pub text: String,
+    /// Where the user's hand is: at the island and not at the mascot, or the other way round. None: an open
+    /// bubble stays where it is.
+    #[serde(skip)]
+    pub by_island: Option<bool>,
 }
 
 impl Wish {
     /// It came by itself: it must not take the keyboard from whoever is typing.
     fn unasked(&self) -> bool {
-        self.how != "ask" && self.how != "talk"
+        !["ask", "talk", "file"].contains(&self.how.as_str())
     }
 }
 
@@ -91,6 +96,8 @@ enum Page {
 
 static PAGE: Mutex<Page> = Mutex::new(Page::Missing);
 static OPEN: AtomicBool = AtomicBool::new(false);
+/// It hangs from the island though there is a mascot (`Wish::by_island`).
+static BY_ISLAND: AtomicBool = AtomicBool::new(false);
 /// What it stands beside, on which side, and how tall it is (logical pixels).
 static STANDS: Mutex<Option<(Anchor, Side, f64)>> = Mutex::new(None);
 /// What the page was told last of where it stands, and the window's rectangle.
@@ -180,8 +187,9 @@ fn place(a: &Anchor, side: Side, height: f64) -> (Rect, Place) {
     ((left.round(), top.round(), wide.round(), tall.round()), Place { side, tail, most: most.floor(), square: false })
 }
 
-/// The mascot on the screen, without the room its window has round it; or else the island.
-/// `carried`: it may be in the user's hand, where only the system knows how far it has come.
+/// The mascot on the screen, without the room its window has round it; or else the island, or that one
+/// first (`BY_ISLAND`). `carried`: the mascot may be in the user's hand, where only the system knows how far
+/// it has come.
 fn anchor(app: &AppHandle, carried: bool) -> Option<Anchor> {
     let displays = buddy::displays(app);
     let on = |(x, y): Pair| {
@@ -192,7 +200,8 @@ fn anchor(app: &AppHandle, carried: bool) -> Option<Anchor> {
     };
     let k = |scale: f64| if buddy::IN_POINTS { 1.0 } else { scale };
     let mascot = if carried { stand::reported(app) } else { stand::mascot() };
-    if let Some((at, size)) = mascot.filter(|_| crate::presence::is_out()) {
+    let first = !BY_ISLAND.load(Ordering::SeqCst);
+    if let Some((at, size)) = mascot.filter(|_| first && crate::presence::is_out()) {
         let body = body_in(at, size, wears_a_hat(app));
         let display = on((body.0 + body.2 / 2.0, body.1 + body.3 / 2.0)).or(displays.first())?;
         let work = display.work;
@@ -203,7 +212,7 @@ fn anchor(app: &AppHandle, carried: bool) -> Option<Anchor> {
             mascot: true,
         });
     }
-    if let Some(island) = crate::stroll::island(app) {
+    if let Some(island) = crate::stroll::island(app).map(|island| if first { island } else { folded(app, island) }) {
         let display = on((island.0 + island.2 / 2.0, island.1 + island.3 / 2.0)).or(displays.first())?;
         let work = display.work;
         return Some(Anchor {
@@ -222,6 +231,17 @@ fn anchor(app: &AppHandle, carried: bool) -> Option<Anchor> {
         k: k(display.whole.scale),
         mascot: false,
     })
+}
+
+/// The pill that an open island folds into once a file was dropped on it: the bubble hangs from that. With a
+/// request on it the island stays open, and the bubble goes below it.
+fn folded(app: &AppHandle, (x, y, w, h): Rect) -> Rect {
+    // A pill is 34 high and 192 wide at the least; an open island is 680 wide, and higher than a fifth of that.
+    if h < w / 5.0 || !crate::pipe::pending(app).is_empty() {
+        return (x, y, w, h);
+    }
+    let pill = w * 34.0 / 680.0;
+    (x, if crate::current(app).edge == "bottom" { y + h - pill } else { y }, w, pill)
 }
 
 /// The mascot's body in a window at `at` that fits it: 96 × 96 of 124 × 156, 32 above the bottom.
@@ -303,12 +323,15 @@ fn build(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         .skip_taskbar(true)
         .visible_on_all_workspaces(true)
         .accept_first_mouse(true)
+        // What the user has copied may be read by "Paste" in its "+".
+        .enable_clipboard_access()
         .focused(false)
         .visible(false)
         .build()?;
     crate::revive::guard(&win);
     #[cfg(windows)]
     crate::live::keep_no_answer(&win);
+    crate::given::watch(&win);
     let handle = app.clone();
     win.on_window_event(move |event| {
         if let tauri::WindowEvent::CloseRequested { api, .. } = event {
@@ -376,9 +399,9 @@ pub fn renew(app: &AppHandle) {
     rest(app);
 }
 
-/// The mascot has something to say by itself.
+/// The mascot has something to say by itself, or it is talked with (`Wish::how`).
 pub fn say(app: &AppHandle, how: &str, about: &str) {
-    open(app, Wish { how: how.into(), text: about.into() });
+    open(app, Wish { how: how.into(), text: about.into(), ..Wish::default() });
 }
 
 /// A click on the mascot, or the shortcut: open, or done with it.
@@ -386,7 +409,7 @@ pub fn toggle(app: &AppHandle) {
     if is_open() {
         close(app);
     } else {
-        open(app, Wish { how: "ask".into(), text: String::new() });
+        open(app, Wish { how: "ask".into(), ..Wish::default() });
     }
 }
 
@@ -411,6 +434,9 @@ fn is_up(app: &AppHandle) {
 
 /// On the main thread.
 fn show(app: &AppHandle, wish: &Wish) {
+    if let Some(by_island) = wish.by_island.or((!is_open()).then_some(false)) {
+        BY_ISLAND.store(by_island, Ordering::SeqCst);
+    }
     let (Some(win), Some(anchor)) = (window(app), anchor(app, false)) else { return };
     crate::revive::wanted(app, LABEL);
     crate::stroll::end();
@@ -453,7 +479,7 @@ pub fn close(app: &AppHandle) {
 
 /// The mascot was taken somewhere else, or has grown: the bubble goes along. On the main thread.
 pub fn follow(app: &AppHandle) {
-    if !is_open() {
+    if !is_open() || BY_ISLAND.load(Ordering::SeqCst) {
         return;
     }
     let (Some(win), Some(anchor)) = (window(app), anchor(app, true)) else { return };
