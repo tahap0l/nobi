@@ -4,11 +4,13 @@ import "./tones.css";
 import "./ui/plan.css";
 import "./ui/media.css";
 import "./ui/weather-icon.css";
+import "./ui/talk-sign.css";
 import "./style.css";
 import "./ui/cards/controls.css";
 import "./ui/day.css";
 import { Bridge, IslandBridge, IS_TAURI, onEvent, type HookConnections } from "./core/bridge";
 import type { ListenNews } from "./core/listen";
+import type { LiveNews } from "./core/live";
 import { tellScale } from "./core/page-scale";
 import { DEFAULT_DENY_REASONS } from "./core/settings-model";
 import { Sound } from "./core/sound";
@@ -139,6 +141,9 @@ async function main() {
   await onEvent<ListenNews>("listen", (news) => island.listening.news(news));
   // "Try it" in Settings: what it understood is shown there, that the microphone is open here as well.
   await onEvent<ListenNews>("listen-trial", ({ state }) => island.tries(state === "opening" || state === "listening"));
+
+  // Somebody talks with the mascot out loud: its microphone is open (live.rs).
+  await onEvent<LiveNews>("live", (news) => island.talks(news));
 
   // The plan limits Claude Code last reported, until it reports again: a restart
   // of Nobi does not blank them for the hours they still hold.
