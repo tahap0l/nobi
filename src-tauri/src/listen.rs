@@ -255,7 +255,7 @@ fn folder() -> PathBuf {
 }
 
 /// For trying it out, a build of one's own takes the file and its address from here.
-fn tried(name: &str) -> Option<String> {
+pub(crate) fn tried(name: &str) -> Option<String> {
     if cfg!(debug_assertions) {
         std::env::var(name).ok()
     } else {
@@ -630,6 +630,10 @@ fn with_session(then: impl FnOnce(&Session)) -> bool {
 /// over, that there is something else to say, which counts instead.
 /// `meant`: what is said is to be done, by the island. Otherwise it is only shown.
 fn asked(app: &AppHandle, held: bool, meant: bool) {
+    // The microphone is open for a talk: what is said now is said to the mascot.
+    if crate::live::is_on() {
+        return;
+    }
     let mut listens = false;
     with_session(|s| {
         let let_go = Duration::from_millis(s.let_go.load(Ordering::Acquire));

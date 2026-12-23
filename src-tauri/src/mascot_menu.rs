@@ -95,6 +95,16 @@ fn entries(s: &Settings, out: bool, astray: bool) -> Vec<Entry> {
         item("today", pick("What's on today", "Bugün ne var")),
         Entry::Line,
     ];
+    // Talking with it out loud (live.rs), where the web view can: Linux' can't.
+    if cfg!(not(target_os = "linux")) {
+        let on = crate::live::is_on();
+        let (id, text) = if on {
+            ("hang-up", pick("End the talk", "Konuşmayı bitir"))
+        } else {
+            ("live", pick("Talk to me…", "Konuşalım…"))
+        };
+        menu.insert(1, item(id, text));
+    }
     if out {
         let hidden = !s.buddy_edge.is_empty();
         menu.push(Entry::More(
@@ -204,6 +214,8 @@ pub fn chosen(app: &AppHandle, id: &str) -> bool {
         _ => match what {
             "talk" => crate::talk::toggle(app),
             "today" => crate::talk::open(app, crate::talk::Wish { how: "today".into(), ..Default::default() }),
+            "live" => crate::talk::say(app, "talk", ""),
+            "hang-up" => crate::live::end(app, "user"),
             "open" => buddy::buddy_open_island(app.clone()),
             "back" => presence::call(app),
             "settings" => crate::show_settings_window(app, Some("maskot")),
@@ -473,7 +485,9 @@ mod tests {
             let all = entries(&Settings::default(), out, astray);
             all.iter().filter(|entry| !matches!(entry, Entry::Line)).count()
         };
-        assert_eq!((lines(true, false), lines(true, true), lines(false, false)), (9, 10, 8));
+        // Talking out loud is one line more, where that can be done.
+        let more = usize::from(cfg!(not(target_os = "linux")));
+        assert_eq!((lines(true, false), lines(true, true), lines(false, false)), (9 + more, 10 + more, 8 + more));
     }
 
     #[test]

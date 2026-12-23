@@ -8,4 +8,4 @@
 "NSDesktopFolderUsageDescription" = "Nobi 会保留代理在这里删除的文件，方便你恢复。";
 "NSDocumentsFolderUsageDescription" = "Nobi 会保留代理在这里删除的文件，方便你恢复。";
 "NSDownloadsFolderUsageDescription" = "Nobi 会保留代理在这里删除的文件，方便你恢复。";
-"NSMicrophoneUsageDescription" = "只有在你说语音命令时，Nobi 才会在这里收听。声音只留在这台 Mac 上，不会被录音。";
+"NSMicrophoneUsageDescription" = "只有在你说语音命令或与 Nobi 交谈时，Nobi 才会在这里收听。";
