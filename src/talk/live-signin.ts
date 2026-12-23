@@ -37,7 +37,7 @@ export function signInView(end: End, host: SignInHost): HTMLElement {
     }, true);
     go.disabled = size === null;
     view.replaceChildren(say(text, "answer failed"), h("div", { class: "acts" }, go,
-      button(k("k.live.withKey"), () => void Bridge.openSettingsWindow("yapayzeka"))),
+      button(k("k.live.withKey"), () => void Bridge.openSettingsWindow("yapayzeka/mind-openai"))),
       ...(code ? [h("code", { text: code })] : []));
   };
 
