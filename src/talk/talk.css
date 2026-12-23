@@ -125,6 +125,9 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 .wx-now { display: flex; align-items: center; gap: 14px; }
 .wx-now > svg { flex: none; }
 .wx-now .answer:not(.big) { margin-top: 1px; }
+.wx-source { color: var(--muted); font-size: 12px; }
+.wx-source::before { content: "\00b7"; margin: 0 4px; }
+.wx-source:hover { color: var(--text); text-decoration: underline; }
 
 .song { display: flex; align-items: center; gap: 13px; }
 .cover { flex: none; width: 68px; height: 68px; border-radius: 13px; object-fit: cover; }

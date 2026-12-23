@@ -2082,6 +2082,7 @@ pub fn run() {
             agent_hooks_status,
             widgets::island_weather,
             widgets::weather_find,
+            widgets::weather_source,
             widgets::stats::island_stats,
             widgets::island_media,
             widgets::island_media_control,
@@ -2457,6 +2458,7 @@ mod tests {
             | "island_media"
             | "island_media_control"
             | "island_weather"
+            | "weather_source"
             | "agenda_list"
             | "agenda_put"
             | "agenda_delete"

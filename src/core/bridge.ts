@@ -651,6 +651,8 @@ export const Bridge = {
       explicit,
     }),
   islandWeather: (cityId: string) => call<IslandWeather>("island_weather", { cityId }),
+  /** Open-Meteo's page, in the browser: the credit its licence asks for is a link. */
+  weatherSource: () => call<boolean>("weather_source"),
   /** Places Open-Meteo knows by a name, for the weather card; null: it didn't answer. */
   weatherFind: (name: string) => call<FoundPlace[]>("weather_find", { name }),
   /** `agents`: the sessions to tell apart, with the process each one's agent is. */

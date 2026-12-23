@@ -258,6 +258,12 @@ pub async fn island_weather(app: AppHandle, city_id: String) -> Option<Weather> 
     Some(weather)
 }
 
+/// Where the forecast comes from, in the browser: its licence (CC BY 4.0) wants a link beside the data.
+#[tauri::command(async)]
+pub fn weather_source() -> bool {
+    crate::sys::open_url("https://open-meteo.com/")
+}
+
 fn asking() -> Option<reqwest::Client> {
     let patience = std::time::Duration::from_secs(8);
     reqwest::Client::builder().timeout(patience).redirect(reqwest::redirect::Policy::none()).build().ok()

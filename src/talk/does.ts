@@ -12,7 +12,7 @@ import { capital, dayName, momentName, spanName } from "../core/when-said";
 import type { Deed, Wish } from "../core/wish";
 import { t } from "../i18n/island";
 import { k } from "../i18n/talk";
-import { units, weatherSentence } from "../ui/cards/weather";
+import { units, weatherSentence, weatherSource } from "../ui/cards/weather";
 import { mediaIcon } from "../ui/cards/shared";
 import { h } from "../ui/dom";
 import { weatherIcon, weatherLabel } from "../ui/weather-icon";
@@ -162,12 +162,12 @@ async function weatherView(date: string | null): Promise<HTMLElement> {
   if (isToday(date)) {
     return h("div", { class: "wx-now" }, weatherIcon(w.code, w.isDay ?? true, 46),
       h("div", {}, h("div", { class: "answer big", text: deg(w.temperature) }), say(weatherSentence(w) || weatherLabel(w.code)),
-        say([place, w.high != null && w.low != null ? `↑${deg(w.high)} ↓${deg(w.low)}` : ""].filter(Boolean).join(" · "), "note")));
+        h("div", { class: "note" }, [place, w.high != null && w.low != null ? `↑${deg(w.high)} ↓${deg(w.low)}` : ""].filter(Boolean).join(" · "), weatherSource())));
   }
   if (w.tomorrow && day === addDays(dayKey(new Date()), 1)) {
     return h("div", { class: "wx-now" }, weatherIcon(w.tomorrow.code, true, 46),
       h("div", {}, h("div", { class: "answer big", text: `${deg(w.tomorrow.low)} – ${deg(w.tomorrow.high)}` }), say(weatherLabel(w.tomorrow.code)),
-        say([capital(dayName(day)), place].join(" · "), "note")));
+        h("div", { class: "note" }, [capital(dayName(day)), place].join(" · "), weatherSource())));
   }
   return say(k("k.weather.far"));
 }
