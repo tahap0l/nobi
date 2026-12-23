@@ -52,7 +52,7 @@ model behind each was a stand-in that asked for the commands.
   The same one answers **Ask here** and improves your drafts in Prompt Studio. What an answer offers to do, a reminder
   or a page to open, is a button. [The guide](docs/install.md#asking-the-mascot) has it all.
 - **Or an AI you have a key for:** OpenAI, Anthropic, Google Gemini, OpenRouter, or any server that speaks the OpenAI way
-  (LM Studio, Groq, Mistral, your company's). Whoever used Prompt Studio with a key or with Ollama keeps both.
+  (LM Studio, Groq, Mistral, your company's). Whoever had a key or a model of Ollama's in Prompt Studio keeps it.
 - **Talk with it,** on Windows and macOS. Press the wave in its bubble and speak: it answers out loud and in character,
   and lets itself be interrupted. Timers, notes, your day, the weather, the music and programs are done as you say them;
   a page to open waits for your press. The microphone is open only during the talk. It runs on OpenAI's voice model,
