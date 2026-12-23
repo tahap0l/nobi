@@ -286,7 +286,7 @@ test("a path in the documents leads to a page, and each further step to a name t
   for (const file of DOCUMENTS) {
     const words = text(file);
     // A path may go on in the next line; it ends with its bold letters, a bracket or a table's cell.
-    for (const m of words.matchAll(/(?<!System |Sistem )\b(Settings|Ayarlar)\s+→\s+([^*<\n()|;]+(?:\n\s*[^*<\n()|;]+)?)/g)) {
+    for (const m of words.matchAll(/(?<!(?:System|Sistem)\s+)\b(Settings|Ayarlar)\s+→\s+([^*<\n()|;]+(?:\n\s*[^*<\n()|;]+)?)/g)) {
       const lang = m[1] === "Settings" ? "en" : "tr";
       const [page, ...steps] = m[2].replace(/\s+/g, " ").split(" → ");
       if (THEIRS.test(page)) continue;
