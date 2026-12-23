@@ -31,8 +31,9 @@
       ["assistant", "demo=assistant&lib=1&text=", "", "Asistan", "The assistant"],
     ]],
     [["Bekleyen yokken", "Nothing waiting"], [
-      ["media", "demo=overview&media=art&page=media", "", "Müzik ve odak", "Music and focus"],
-      ["agenda", "demo=overview&media=art&page=agenda", "", "Ajanda", "Agenda"],
+      ["media", "demo=overview&media=art&page=media", "", "Müzik", "Music"],
+      ["day", "demo=overview&media=art&page=day", "", "Günün", "Your day"],
+      ["focus", "demo=overview&media=art&page=focus", "", "Odak sayacı", "Focus timer"],
       ["weather", "demo=overview&media=art&weather=61&page=weather", "", "Hava durumu", "Weather"],
       ["system", "demo=overview&media=art&page=system", "", "Sistem", "System"],
       ["compact", "demo=compact", "", "Küçülmüş ada", "The island folded"],

@@ -10,37 +10,70 @@ prepare messages for AI agents. It runs on your computer and does not require an
 ## Information and local storage
 
 Nobi does not send telemetry, analytics or crash reports, and looks for updates by itself only if you
-switch that on. Settings, request history, and logs are stored locally on your computer. Prompt drafts and rewritten
-messages are not saved to history. Before request text is written to history or shown in a
-notification, Nobi masks recognized secrets such as API tokens, passwords, and private keys. The
-approval card shows the request in full so you can review what you are approving. The weekly recap
-is counted from that history on your computer, and the island keeps only the last plan-limit
-percentages Claude Code reported and which week's recap it last showed. The recap's image is drawn
-on your computer and saved only where you choose. Sound files you put in Nobi's sounds folder are
-read from there and sent nowhere. To name a Claude Code session, Nobi's relay reads the session's
-title (the one you gave it with `/rename`, or the one Claude Code made) and the folder it started in
-from the start and end of that session's transcript on your computer; nothing else from the
-transcript is kept or passed on, and the title is not written to history. When you start a new
-Claude Code session from the island, the island remembers the last eight folders you started one in,
-on your computer, to offer them again; the first message you typed goes to Claude Code only and is
-neither kept nor logged (on a Mac it passes through a private file that removes itself). To tell you
-when an MCP server is not the one you allowed before, Nobi reads the MCP servers from Claude Code's,
-Codex's and Cursor's own configuration files on your computer and keeps a fingerprint of each, and its
-command or address with secrets masked, in a `mcp-servers.json` file there. What an agent said last in a
-session is shown on its page and, in short, in the notification that it finished; Nobi keeps it in memory
-until it closes and writes it nowhere. The branch beside a session is read from its folder's `.git`.
+switch that on. Prompt drafts and rewritten messages are not saved to history. Before request text is
+written to history or shown in a notification, Nobi masks recognized secrets such as API tokens,
+passwords, and private keys. The approval card shows the request in full so you can review what you are
+approving. The weekly recap is counted from that history on your computer, and its image is drawn there and
+saved only where you choose. Sound files you put in Nobi's sounds folder are read from there and sent
+nowhere.
+
+What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-things-live)):
+
+- **The request history** (`audit.jsonl`): what was asked, how risky it was, what became of it and when, in
+  which project's folder and by which agent. It stays until you clear it; past the size you set, the oldest
+  part goes.
+- **Your settings** (`settings.json`), among them a town you looked up for the weather, and your
+  **agenda notes** (`agenda.json`); a note you ticked off goes 30 days after its date. Copies made of
+  the settings before an import or a reset, and of an agent's settings before Nobi changes them, stay
+  until you delete them.
+- **Files an agent deleted** (`undo`), for the days you choose, as described below.
+- **Fingerprints**, from which nobody can read what they were made of: of the MCP servers your agents
+  use, with their command or address, secrets masked, so that Nobi can tell you when one is not the one
+  you allowed before (`mcp-servers.json`); of the lines you called fine and the suggested rules you
+  turned down, the last 500 of each, so that you aren't told again (`fine-texts.json`,
+  `unwanted-rules.json`); of sessions that read orders meant for an agent, and of those orders, for 90
+  days (`wary-sessions.json`); and of what a project has run by itself, for the last 400 project folders
+  (`self-starts.json`).
+- **What the island shows again when it starts:** the folder, name, branch, terminal and process numbers
+  of up to 24 sessions on its list, of the agents that don't keep that themselves, as Claude Code does;
+  the last plan limits Claude Code and Codex reported; the last eight folders you started a session in;
+  and which week's recap and which version's news you have seen.
+- **A log** of what happened, without the requests themselves (`nobi.log`), when Nobi last looked for a new
+  version (`update.json`), and when it last ended by accident (`accident.txt`).
+
+To show your sessions, Nobi reads a little of what the agents write down on your computer. Of a Claude
+Code session: its title (the one you gave it with `/rename`, or the one Claude Code made), the folder it
+started in and the id of its first message, all from the start and end of its transcript, and the small
+file Claude Code keeps on each running session (its folder, name, state and times). Of a Codex session:
+the last line that says how full its context and your plan are. Nothing else from a transcript is kept
+or passed on, and a title is not written to history. The branch beside a session is read from its
+folder's `.git`. Which agents are on this computer Nobi tells by their programs and folders, and which
+sessions still run, and in which terminal, by the list of running programs. When a turn ends, or
+something fills the screen, it asks the system which window is in front, to stay quiet if it is the
+agent's own; that is never kept.
+
+About a request Nobi may look at your files too: how many lines a file has that is to be written over,
+whether a `.gitignore` names a folder that is to be deleted, which MCP servers are in the configuration
+files of Claude Code, Codex and Cursor, and, as a session starts, with your prompts and when commits come
+in, which programs a project has an agent or an editor run by itself (`.claude/settings.json`,
+`.vscode/tasks.json` and files like them).
+
+What an agent said last in a session is shown on its page and, in short, in the notification that it
+finished; Nobi keeps it in memory until it closes and writes it nowhere. When you start a new Claude Code
+session from the island, the first message you typed goes to Claude Code only and is neither kept nor logged
+(on a Mac it passes through a private file that removes itself).
 
 What a tool gave an agent (a file's text, a page, a command's output) is read by Nobi's relay on your
-computer, in the process the agent starts for it, to see whether the call failed, whether the same came of it
-as before, and whether it holds orders for the agent. The text itself goes no further: the app gets a yes or no,
-a number that says nothing about the text, and the one line that gives orders, where there is one, to show it to
-you. When you call such a line fine, or turn down a suggested rule, Nobi keeps a fingerprint of it in
-`fine-texts.json` or `unwanted-rules.json` on your computer, so that you aren't told again. Suggested rules are
-worked out from your history, on your computer.
+computer, in the process the agent starts for it, to see whether the call failed, whether the same came
+of it as before, and whether it holds orders for the agent. The text itself goes no further: the app
+gets a yes or no, a number that says nothing about the text, and the one line that gives orders, where
+there is one, to show it to you. Suggested rules are worked out from your history, on your computer.
 
-A message you write to an agent on the island goes to that agent and nowhere else: through its hook, typed into
-its terminal, or by your clipboard. Nobi keeps it in memory until it is delivered. The agent sends it to its own
-model's provider, as it does with everything you type there.
+A message you write to an agent on the island goes to that agent and nowhere else: through its hook,
+typed into its terminal, by Codex's own command, or by your clipboard. Nobi keeps it in memory until it
+is delivered. While Codex's command runs, for a moment, the message stands in the list of running
+programs, where on macOS and Linux other accounts of the computer can read it. The agent sends it to its
+own model's provider, as it does with everything you type there.
 
 ## What an agent deletes
 
@@ -97,19 +130,22 @@ Off until you switch them on in **Settings → Voice commands**. Your click ther
 understands them (about 80 MB) from Nobi's releases on GitHub, once; GitHub receives your connection's IP
 address, as with any download. After that, nothing of it goes online.
 
-Nobi opens the microphone when you press the shortcut or click a microphone button, and closes it when you
-have said the command, after 12 seconds at the latest. The island shows that it is open the whole time. The
-sound stays in Nobi's memory for the moment it takes to compare it with the phrases Nobi knows, on your
-computer. It is never saved or sent, and no text is made of it: Nobi's log says which command was
-understood, or that none was. **Delete the file**, on the same page, takes it off your computer again.
+Nobi opens the microphone when you press the shortcut, click a microphone button or run `nobi listen`,
+and closes it when you have said the command, after 12 seconds at the latest. The island shows that it
+is open the whole time. The sound stays in Nobi's memory for the moment it takes to compare it with the
+phrases Nobi knows, and with the options of a question an agent is asking, on your computer. It is never
+saved or sent, and no text is made of it: Nobi's log says which command was understood, that it was an
+answer, or that nothing was understood. **Delete the file**, on the same page, takes it off your
+computer again.
 
 ## Optional island widgets
 
 Weather is off by default. If you select a city, Open-Meteo receives that city's coordinates and your
-connection's IP address. Device location and agent data are not sent. The media card reads track details
-from the operating system on your device without sending or storing them. The system card reads
-processor, memory and graphics load on your device, only while it is on screen. Agenda notes stay in an
-`agenda.json` file on your computer.
+connection's IP address. If you look for a town that is not on the list, Open-Meteo also receives the
+name you typed and the language Nobi speaks, when you press **Find** or Enter and not before. Device
+location and agent data are not sent. The media card reads track details from the operating system on
+your device without sending or storing them. The system card reads processor, memory and graphics load
+on your device, and how much of it each session's agent takes, only while it is on screen.
 
 ## The island assistant
 
@@ -133,11 +169,11 @@ into a text box (Windows and macOS) is your operating system's own; Nobi hears n
 
 ## Updates
 
-When you click **Check for updates** in **Settings → About**, one request goes to GitHub's API asking
-for the latest Nobi release. **Tell me about new versions**, there and at the end of the welcome
-wizard, does the same once a day; it is off until you turn it on. GitHub receives your connection's IP
-address, as with any request; nothing about your computer, your install or your agents is sent, not
-even the version you run.
+When you click **Check for updates** in **Settings → About**, Nobi asks GitHub's API for its latest
+release, and, when that refuses to answer, GitHub's page of the latest release. **Tell me about new
+versions**, there and at the end of the welcome wizard, does the same once a day; it is off until you
+turn it on. GitHub receives your connection's IP address, as with any request; nothing about your
+computer, your install or your agents is sent, not even the version you run.
 
 Nothing is downloaded until you click **Update now** (or **Update** on the island). Nobi then fetches
 the list of that release's files and the one for your system from GitHub, checks its signature and
@@ -154,15 +190,16 @@ your computer (see the [code signing policy](CODE_SIGNING_POLICY.md)).
 
 You can use Nobi without Prompt Studio, choose local Ollama, or choose OpenAI with your own API
 key. You can remove the saved OpenAI key in Prompt Studio, switch the package check off and disconnect
-your phone in **Settings → Safety**, and switch voice commands off on their own page. You control the local history, what is kept of deleted files and the
-settings from the app.
+your phone in **Settings → Safety**, and switch voice commands off on their own page. You control the
+local history, what is kept of deleted files and the settings from the app.
 
 ## This website
 
 The website (<https://tahap0l.github.io/nobi/>) is published on GitHub Pages: GitHub serves the
 pages and keeps its own record of visits (IP addresses included) under GitHub's privacy statement.
 The site has no cookies, analytics or ads. It remembers the language, the mascot and the day or
-night look you pick in your browser only. The live demo runs entirely in your browser and sends nothing anywhere.
+night look you pick in your browser only. The live demo runs entirely in your browser and sends
+nothing anywhere.
 
 ## Changes and contact
 
@@ -184,35 +221,68 @@ açmanı gerektirmez.
 ## Bilgiler ve yerel kayıtlar
 
 Nobi telemetri, analiz ya da çökme raporu göndermez; sen açmadıkça kendiliğinden güncelleme de aramaz.
-Ayarlar, istek geçmişi ve kayıtlar bilgisayarında tutulur. Mesaj taslakları ve düzeltilmiş metinler geçmişe
-kaydedilmez. İstek geçmişe yazılmadan veya bildirimde gösterilmeden önce API anahtarı, parola ve
-özel anahtar gibi tanınan sırlar maskelenir. Onay kartı, neye izin verdiğini inceleyebilmen için
-isteği eksiksiz gösterir. Haftalık özet bilgisayarındaki bu geçmişten sayılır; ada yalnızca Claude
-Code'un bildirdiği son plan limiti yüzdelerini ve en son hangi haftanın özetini gösterdiğini saklar.
-Özetin görseli bilgisayarında çizilir ve yalnızca senin seçtiğin yere kaydedilir. Nobi'nin sesler
-klasörüne koyduğun ses dosyaları oradan okunur ve hiçbir yere gönderilmez. Bir Claude Code oturumuna
-ad vermek için Nobi'nin aktarıcısı, oturumun başlığını (`/rename` ile verdiğin ya da Claude Code'un
-verdiği) ve başladığı klasörü bilgisayarındaki oturum kaydının (transcript) başından ve sonundan
-okur; kayıttan başka hiçbir şey saklanmaz ya da aktarılmaz, başlık da geçmişe yazılmaz. Adadan yeni
-bir Claude Code oturumu başlattığında ada, yeniden sunmak için oturum başlattığın son sekiz klasörü
-bilgisayarında hatırlar; yazdığın ilk mesaj yalnızca Claude Code'a gider, saklanmaz ve kayda geçmez
-(Mac'te kendini silen, yalnızca sana açık bir dosyadan geçer). Bir MCP sunucusu daha önce izin
-verdiğin değilse sana söyleyebilmek için Nobi, MCP sunucularını Claude Code'un, Codex'in ve Cursor'un
-bilgisayarındaki kendi ayar dosyalarından okur; her birinin parmak izini ve sırları maskelenmiş
-komutunu ya da adresini yine bilgisayarındaki `mcp-servers.json` dosyasında tutar. Ajanın bir oturumda
-son söylediği, o oturumun sayfasında ve kısaca "bitti" bildiriminde gösterilir; Nobi onu kapanana kadar
-bellekte tutar, hiçbir yere yazmaz. Oturumun yanındaki dal, klasörünün `.git`'inden okunur.
+Mesaj taslakları ve düzeltilmiş metinler geçmişe kaydedilmez. İstek geçmişe yazılmadan veya bildirimde
+gösterilmeden önce API anahtarı, parola ve özel anahtar gibi tanınan sırlar maskelenir. Onay kartı, neye
+izin verdiğini inceleyebilmen için isteği eksiksiz gösterir. Haftalık özet bilgisayarındaki bu geçmişten
+sayılır; görseli de orada çizilir ve yalnızca senin seçtiğin yere kaydedilir. Nobi'nin sesler klasörüne
+koyduğun ses dosyaları oradan okunur ve hiçbir yere gönderilmez.
+
+Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulum.md#10-dosyalar-nerede)):
+
+- **İstek geçmişi** (`audit.jsonl`): ne istendiği, ne kadar riskli olduğu, ne zaman ne karar verildiği,
+  hangi projenin klasöründe ve hangi ajandan geldiği. Sen silene kadar durur; seçtiğin boyutu aşınca en
+  eski bölümü gider.
+- **Ayarların** (`settings.json`), hava durumu için arayıp bulduğun yer de içinde, ve **ajanda
+  notların** (`agenda.json`); işaretlediğin bir not, tarihinden 30 gün sonra silinir. İçe aktarmadan ya
+  da sıfırlamadan önce bu ayarlardan, değiştirmeden önce de bir ajanın ayarlarından alınan kopyalar sen
+  silene kadar kalır.
+- **Ajanların sildiği dosyalar** (`undo`), seçtiğin gün kadar; aşağıda anlatılıyor.
+- **Parmak izleri.** Kimse bunlardan neyin izi olduklarını okuyamaz: ajanlarının kullandığı MCP
+  sunucularınınki, sırları maskelenmiş komutları ya da adresleriyle, biri daha önce izin verdiğin
+  değilse sana söyleyebilmek için (`mcp-servers.json`); sorun yok dediğin satırlarınki ve istemediğin
+  kural önerilerininki, her birinin son 500'ü, sana yeniden söylenmesin diye (`fine-texts.json`,
+  `unwanted-rules.json`); ajana verilmiş emir okuyan oturumlarınki ve o emirlerinki, 90 gün
+  (`wary-sessions.json`); bir projenin kendiliğinden çalıştırdıklarınınki, son 400 proje klasörü için
+  (`self-starts.json`).
+- **Adanın açılınca yeniden gösterdikleri:** listesindeki en çok 24 oturumun klasörü, adı, dalı,
+  terminali ve işlem numaraları, bunu Claude Code gibi kendisi tutmayan ajanlar için; Claude Code'un ve
+  Codex'in bildirdiği son plan limitleri; oturum başlattığın son sekiz klasör; hangi haftanın özetini ve
+  hangi sürümün yeniliklerini gördüğün.
+- **Bir günlük:** isteklerin kendisi olmadan, neler olduğu (`nobi.log`); Nobi'nin yeni sürüme en son ne
+  zaman baktığı (`update.json`) ve en son ne zaman kazayla kapandığı (`accident.txt`).
+
+Oturumlarını gösterebilmek için Nobi, ajanların bilgisayarına yazdıklarından birazını okur. Bir Claude
+Code oturumundan: başlığını (`/rename` ile verdiğin ya da Claude Code'un verdiği), başladığı klasörü ve
+ilk mesajının kimliğini, hepsini oturum kaydının (transcript) başından ve sonundan, bir de Claude
+Code'un çalışan her oturum için tuttuğu küçük dosyayı (klasörü, adı, durumu ve saatleri). Bir Codex
+oturumundan: bağlamının ve planının ne kadar dolduğunu söyleyen son satırı. Kayıttaki başka hiçbir şey
+saklanmaz ya da aktarılmaz, başlık da geçmişe yazılmaz. Oturumun yanındaki dal, klasörünün `.git`'inden
+okunur. Nobi hangi ajanların bilgisayarında olduğunu programlarından ve klasörlerinden, hangi
+oturumların sürdüğünü ve hangi terminalde olduklarını çalışan programların listesinden bilir. Bir tur
+bitince ya da bir şey ekranı kaplayınca önde hangi pencerenin olduğunu sisteme sorar, ajanınkiyse sessiz
+kalmak için; bu hiçbir zaman saklanmaz.
+
+Bir istek için dosyalarına da bakabilir: üzerine yazılacak dosyanın kaç satır olduğuna, silinecek
+klasörün bir `.gitignore`'da geçip geçmediğine, Claude Code'un, Codex'in ve Cursor'un ayar dosyalarında
+hangi MCP sunucularının olduğuna ve, oturum başlarken, sen mesaj yazınca ya da commit geldiğinde, bir
+projenin ajana ya da düzenleyiciye kendiliğinden hangi programları çalıştırttığına
+(`.claude/settings.json`, `.vscode/tasks.json` ve benzerleri).
+
+Ajanın bir oturumda son söylediği, o oturumun sayfasında ve kısaca "bitti" bildiriminde gösterilir; Nobi
+onu kapanana kadar bellekte tutar, hiçbir yere yazmaz. Adadan yeni bir Claude Code oturumu başlattığında
+yazdığın ilk mesaj yalnızca Claude Code'a gider, saklanmaz ve kayda geçmez (Mac'te kendini silen,
+yalnızca sana açık bir dosyadan geçer).
 
 Bir aracın ajana verdiğini (bir dosyanın metni, bir sayfa, bir komutun çıktısı) Nobi'nin aktarıcısı
-bilgisayarında, ajanın bunun için başlattığı işlemde okur: çağrı başarısız mı oldu, sonuç öncekiyle aynı mı,
-içinde ajana verilmiş emir var mı diye bakar. Metnin kendisi oradan öteye gitmez: uygulamaya bir evet ya da
-hayır, metin hakkında hiçbir şey söylemeyen bir sayı ve varsa sana göstermek için emir veren tek satır ulaşır.
-Böyle bir satıra sorun yok dediğinde ya da önerilen bir kuralı istemediğinde Nobi, sana yeniden söylememek için
-onun parmak izini bilgisayarındaki `fine-texts.json` ya da `unwanted-rules.json` dosyasında tutar. Önerilen
-kurallar bilgisayarında, kendi geçmişinden çıkarılır.
+bilgisayarında, ajanın bunun için başlattığı işlemde okur: çağrı başarısız mı oldu, sonuç öncekiyle aynı
+mı, içinde ajana verilmiş emir var mı diye bakar. Metnin kendisi oradan öteye gitmez: uygulamaya bir
+evet ya da hayır, metin hakkında hiçbir şey söylemeyen bir sayı ve varsa sana göstermek için emir veren
+tek satır ulaşır. Önerilen kurallar bilgisayarında, kendi geçmişinden çıkarılır.
 
-Adada bir ajana yazdığın mesaj yalnızca o ajana gider: hook'uyla, terminaline yazılarak ya da panonla. Nobi onu
-ulaşana kadar bellekte tutar. Ajan, oraya yazdığın her şeyde olduğu gibi, mesajı kendi modelinin sağlayıcısına
+Adada bir ajana yazdığın mesaj yalnızca o ajana gider: hook'uyla, terminaline yazılarak, Codex'in kendi
+komutuyla ya da panonla. Nobi onu ulaşana kadar bellekte tutar. Codex'in komutu çalıştığı o kısa an
+mesaj, çalışan programların listesinde durur; macOS'ta ve Linux'ta bilgisayardaki başka hesaplar onu
+orada okuyabilir. Ajan, oraya yazdığın her şeyde olduğu gibi, mesajı kendi modelinin sağlayıcısına
 gönderir.
 
 ## Ajanın sildikleri
@@ -268,19 +338,21 @@ Botun anahtarı ve adı, sohbetinin numarası ve adın işletim sisteminin parol
 dosya (yaklaşık 80 MB) Nobi'nin GitHub'daki sürümlerinden bir kez iner; her indirmede olduğu gibi GitHub
 bağlantının IP adresini görür. Ondan sonra bunun hiçbir parçası internete çıkmaz.
 
-Nobi mikrofonu sen kısayola ya da bir mikrofon düğmesine bastığında açar, komutu söyleyince, en geç 12
-saniye sonra kapatır. Açık olduğunu ada hep gösterir. Ses, Nobi'nin bildiği sözlerle bilgisayarında
-karşılaştırıldığı o kısa an boyunca Nobi'nin belleğinde durur. Hiçbir zaman kaydedilmez, gönderilmez ve
-yazıya dökülmez: Nobi'nin günlüğüne yalnızca hangi komutun anlaşıldığı ya da hiçbirinin anlaşılmadığı
-yazılır. Aynı sayfadaki **Dosyayı sil** onu bilgisayarından kaldırır.
+Nobi mikrofonu sen kısayola ya da bir mikrofon düğmesine bastığında veya `nobi listen`'ı çalıştırdığında
+açar, komutu söyleyince, en geç 12 saniye sonra kapatır. Açık olduğunu ada hep gösterir. Ses, Nobi'nin
+bildiği sözlerle ve o an bir ajanın sorduğu sorunun seçenekleriyle bilgisayarında karşılaştırıldığı o
+kısa an boyunca Nobi'nin belleğinde durur. Hiçbir zaman kaydedilmez, gönderilmez ve yazıya dökülmez:
+Nobi'nin günlüğüne yalnızca hangi komutun anlaşıldığı, söylenenin bir cevap olduğu ya da hiçbir şeyin
+anlaşılmadığı yazılır. Aynı sayfadaki **Dosyayı sil** onu bilgisayarından kaldırır.
 
 ## İsteğe bağlı ada bileşenleri
 
 Hava durumu varsayılan olarak kapalıdır. Bir şehir seçersen Open-Meteo o şehrin koordinatlarını ve
-bağlantının IP adresini alır. Cihaz konumu veya ajan verisi gönderilmez. Medya kartı parça bilgilerini
-işletim sisteminden cihazda okur; göndermez ve saklamaz. Sistem kartı işlemci, bellek ve ekran kartı
-kullanımını yalnızca kart ekrandayken cihazda okur. Ajanda notların bilgisayarındaki `agenda.json`
-dosyasında kalır.
+bağlantının IP adresini alır. Listede olmayan bir yeri ararsan yazdığın adı ve Nobi'nin konuştuğu dili
+de alır; bunlar sen **Ara**'ya ya da Enter'a basınca gider, daha önce değil. Cihaz konumu veya ajan
+verisi gönderilmez. Medya kartı parça bilgilerini işletim sisteminden cihazda okur; göndermez ve
+saklamaz. Sistem kartı işlemci, bellek ve ekran kartı kullanımını, bunun ne kadarının hangi oturumun
+ajanına gittiğiyle birlikte, yalnızca kart ekrandayken cihazda okur.
 
 ## Ada asistanı
 
@@ -305,11 +377,11 @@ gönderir. Bir yazı kutusuna sesle yazma (Windows ve macOS) işletim sisteminin
 
 ## Güncellemeler
 
-**Ayarlar → Hakkında**'da **Güncellemeleri denetle**'ye bastığında GitHub'ın API'sine tek bir istek gider
-ve Nobi'nin son sürümü sorulur. Aynı yerdeki ve karşılama sihirbazının sonundaki **Yeni sürüm çıkınca
-haber ver** bunu günde bir kez yapar; sen açana kadar kapalıdır. Her istekte olduğu gibi GitHub
-bağlantının IP adresini görür; bilgisayarın, kurulumun ya da ajanların hakkında hiçbir şey, kullandığın
-sürüm bile gönderilmez.
+**Ayarlar → Hakkında**'da **Güncellemeleri denetle**'ye bastığında Nobi son sürümünü GitHub'ın API'sine,
+o cevap vermezse GitHub'daki son sürüm sayfasına sorar. Aynı yerdeki ve karşılama sihirbazının sonundaki
+**Yeni sürüm çıkınca haber ver** bunu günde bir kez yapar; sen açana kadar kapalıdır. Her istekte olduğu
+gibi GitHub bağlantının IP adresini görür; bilgisayarın, kurulumun ya da ajanların hakkında hiçbir şey,
+kullandığın sürüm bile gönderilmez.
 
 **Şimdi güncelle** (adada **Güncelle**) demeden hiçbir şey indirilmez. Dediğinde Nobi o sürümün dosya
 listesini ve sistemine uygun dosyayı GitHub'dan alır, imzasını doğrular ve kurar. En son ne zaman
