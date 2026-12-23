@@ -8,6 +8,7 @@ import { ruleName, sinceName } from "../../core/agenda-said";
 import type { AgendaItem } from "../../core/bridge";
 import { similar } from "../../core/note-line";
 import { Focus } from "../../core/focus";
+import { isSong } from "../../core/player";
 import { capital, dayName, momentName } from "../../core/when-said";
 import { firstWeekday, weekCaption, weekDays, weeksTo } from "../../core/week";
 import { dateFormat, getLang } from "../../i18n/core";
@@ -227,7 +228,7 @@ export function buildDay(): Card {
       : next ? h("span", { class: "agenda-in", text: ahead(next, now) })
       // Put off: its place among the others is that of its reminder.
       : !later && item.later && item.later > momentOf(now) ? h("span", { class: "agenda-in agenda-off" }, icon(BELL, 10), whenOf(item.later, now)) : null);
-    const cls = ["agenda-item", item.done && "done", waits && "waits", line.editing?.id === item.id && "editing"].filter(Boolean).join(" ");
+    const cls = ["agenda-item", item.done && "done", isSong(item.text) && "song", waits && "waits", line.editing?.id === item.id && "editing"].filter(Boolean).join(" ");
     return h("li", { class: cls }, check, text, ...(waits ? answers(item) : steps(item)));
   }
 

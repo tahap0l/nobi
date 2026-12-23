@@ -2,6 +2,7 @@
 
 import "./tones.css";
 import "./ui/plan.css";
+import "./ui/media.css";
 import "./ui/weather-icon.css";
 import "./style.css";
 import "./ui/cards/controls.css";

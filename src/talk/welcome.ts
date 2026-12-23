@@ -2,7 +2,7 @@
 // when it is pressed.
 
 import { Agenda, dayKey, parseDay } from "../core/agenda";
-import { Bridge, type AgendaItem, type IslandMedia } from "../core/bridge";
+import type { AgendaItem } from "../core/bridge";
 import { degrees } from "../core/weather-words";
 import { Weather } from "../core/readings";
 import { State } from "../core/state";
@@ -11,9 +11,10 @@ import { capital, dayName, spanName } from "../core/when-said";
 import type { Wish } from "../core/wish";
 import { k } from "../i18n/talk";
 import { units, weatherSentence } from "../ui/cards/weather";
-import { h, icon } from "../ui/dom";
+import { h, icon, refocus } from "../ui/dom";
 import { weatherIcon, weatherLabel } from "../ui/weather-icon";
 import { ICONS } from "./icons";
+import * as song from "./song";
 
 type Does = (wish: Wish, asked: string) => void;
 type Asks = (notes: AgendaItem[]) => void;
@@ -104,36 +105,22 @@ function timerTile(timer: Timer | undefined, does: Does): HTMLElement {
   return el;
 }
 
-function songTile(track: IslandMedia | null, does: Does): HTMLElement | null {
-  if (!track || track.denied || !track.title) return null;
-  const go = () => does({ do: "song" }, k("k.do.song"));
-  if (!track.artwork) return glyph(ICONS.music, track.title, track.artist || track.source, go);
-  const img = h("img", { src: track.artwork, alt: "" });
-  return tile(img, track.title, track.artist || track.source, go);
-}
-
 /**
  * Draws the welcome into `into`, and again when what it shows has changed, for as long as it stands there.
  * `asks`: the notes that wait for an answer, to be shown with their buttons.
  */
 export function welcome(into: HTMLElement, does: Does, asks: Asks): void {
   const tiles = h("div", { class: "tiles" });
-  let track: IslandMedia | null = null;
   const draw = () => {
     if (into.firstElementChild?.nextElementSibling !== tiles) return;
     const running = Timers.all();
-    const all = [weatherTile(does), dayTile(does, asks), ...(running.length ? running.slice(0, 2).map((t) => timerTile(t, does)) : [timerTile(undefined, does)]), songTile(track, does)];
-    tiles.replaceChildren(...all.filter((el): el is HTMLElement => !!el));
+    const all = [weatherTile(does), dayTile(does, asks), ...(running.length ? running.slice(0, 2).map((t) => timerTile(t, does)) : [timerTile(undefined, does)]), song.songTile(does)];
+    refocus(tiles, all.filter((el): el is HTMLElement => !!el));
   };
   into.replaceChildren(h("div", { class: "hello", text: hello(new Date().getHours()) }), tiles);
   redraw = draw;
   draw();
-  if (State.settings.islandMedia) {
-    void Bridge.islandMedia(true, true).then((now) => {
-      track = now;
-      draw();
-    });
-  }
+  if (State.settings.islandMedia) void song.ask();
 }
 let redraw = () => {};
 

@@ -253,6 +253,8 @@ const ON_THE_MAIN_THREAD: &[&str] = &[
     "talk_toggle",
     "talk_type",
     "try_mascot_size",
+    "window_beside",
+    "window_parts",
 ];
 
 /// A new command runs beside the main thread (`#[tauri::command(async)]`, or an
