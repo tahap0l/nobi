@@ -443,6 +443,8 @@ class AppState {
   }
   /** The weekly recap on screen: its week (`starts`: the eight local midnights) and numbers. */
   recap: { week: string; starts: number[]; data: Recap } | null = null;
+  /** The microphone is open for a trial in Settings, which shows what comes of it: the island says that it is open. */
+  trying = false;
   /** A voice command being said, or what has just come of one (listening.ts). */
   hearing: Hearing | null = null;
   flash: Flash | null = null;

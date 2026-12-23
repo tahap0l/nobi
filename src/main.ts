@@ -121,6 +121,8 @@ async function main() {
 
   // Voice commands: the microphone is open, and what was said (listen.rs).
   await onEvent<ListenNews>("listen", (news) => island.listening.news(news));
+  // "Try it" in Settings: what it understood is shown there, that the microphone is open here as well.
+  await onEvent<ListenNews>("listen-trial", ({ state }) => island.tries(state === "opening" || state === "listening"));
 
   // The plan limits Claude Code last reported, until it reports again: a restart
   // of Nobi does not blank them for the hours they still hold.

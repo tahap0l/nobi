@@ -43,6 +43,13 @@ export async function followListening(): Promise<void> {
     if (moved && paintBar()) return;
     rerenderSoon("sesli");
   });
+  // Closed by its title bar or minimised, the window says nothing any more: the microphone closes with it.
+  const leave = () => {
+    const state = trial?.news.state;
+    if (state === "opening" || state === "listening") void api.listenDrop();
+  };
+  await api.onEvent<boolean>("settings-visible", (visible) => visible || leave());
+  document.addEventListener("visibilitychange", () => document.hidden && leave());
   await api.onEvent<ListenNews>("listen-trial", (news) => {
     const live = news.state === "listening";
     const levels = live ? [...(trial?.news.state === "listening" ? trial.levels : []), news.level].slice(-WAVE) : [];
@@ -112,6 +119,7 @@ const FAULTS: Record<ListenFault, MsgKey> = {
   asked: "listen.fault.asked",
   noRecorder: "listen.fault.noRecorder",
   silent: "listen.fault.silent",
+  late: "listen.fault.late",
   broken: "listen.fault.broken",
 };
 
@@ -124,6 +132,8 @@ const quoted = (what: string) => t("listen.quoted", { what });
 function tried(): { title: string; text: string; bad?: ListenFault } | null {
   const news = trial?.news;
   switch (news?.state) {
+    case "opening":
+      return { title: t("listen.opening"), text: "" };
     case "listening":
       return { title: t("listen.listening"), text: t("listen.listeningText") };
     case "thinking":
@@ -182,7 +192,7 @@ function getting(now: ListenStanding): HTMLElement {
 
 function heroCard(s: Settings): HTMLElement {
   const now = standing;
-  const busy = trial?.news.state === "listening" || trial?.news.state === "thinking";
+  const busy = trial?.news.state === "opening" || trial?.news.state === "listening" || trial?.news.state === "thinking";
   const live = trial?.news.state === "listening";
   const came = now?.ready ? tried() : null;
   const wave = h("div", { class: "listen-wave", "aria-hidden": "true" }, ...bars);
@@ -303,7 +313,7 @@ export const sesliTab: Tab = {
   },
   onHide: () => {
     endRecording();
-    if (trial?.news.state === "listening") void api.listenDrop();
+    if (trial?.news.state === "opening" || trial?.news.state === "listening") void api.listenDrop();
     trial = null;
     ear?.mascot?.destroy();
     ear = null;

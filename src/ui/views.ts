@@ -252,8 +252,8 @@ function buildHeader(actions: ViewActions): ViewHost {
       const flash = f && f.until > Date.now() && State.view !== "approval" && State.view !== "greeting" ? f : null;
       // The microphone is open: said here wherever the view does not say it itself.
       const hearing = State.view === "listen" ? null : State.hearing;
-      const heard = hearing ? hearingLine(hearing) : "";
-      const said = hearing ? `${hearing.phase}|${hearing.tone}|${heard}` : flash ? `${flash.until}|${flash.tone}|${flash.text}` : "";
+      const heard = hearing ? hearingLine(hearing) : State.trying ? t("vo.listening") : "";
+      const said = hearing ? `${hearing.phase}|${hearing.tone}|${heard}` : heard ? heard : flash ? `${flash.until}|${flash.tone}|${flash.text}` : "";
       const u = Update.state();
       const chip = updateChip(u, State.view === "approval" || State.view === "greeting");
       const mic = `${State.settings.listen}|${State.hearing?.phase === "listening"}`;
@@ -283,7 +283,7 @@ function buildHeader(actions: ViewActions): ViewHost {
       if (State.paused) parts.push(t("hdr.paused"));
       if (quiet) parts.push(t("hdr.quiet", { why: quietLabel(quiet) }));
       const line = heard || flash?.text || "";
-      const tone = hearing ? (hearing.phase === "done" ? hearing.tone : "hear") : flash?.tone;
+      const tone = hearing ? (hearing.phase === "done" ? hearing.tone : "hear") : State.trying ? "hear" : flash?.tone;
       status.replaceChildren(...(line ? [line] : parts.flatMap((part, i) => [i ? " · " : "", i < wants ? h("strong", { text: part }) : part])));
       status.title = line;
       if (tone) status.dataset.tone = tone;

@@ -11,6 +11,8 @@ const { State } = await import("../src/core/state.ts");
 const { Bridge, IslandBridge } = await import("../src/core/bridge.ts");
 const { COMMANDS } = await import("../src/core/listen.ts");
 const { Listening } = await import("../src/island/listening.ts");
+const { Sound } = await import("../src/core/sound.ts");
+const { Speech } = await import("../src/core/speech.ts");
 const { setLang } = await import("../src/i18n/core.ts");
 
 // The focus timer and the answers' own time on the island: no test waits for them.
@@ -101,4 +103,51 @@ test("what can't be stopped is not said to be idle", () => {
     assert.equal(State.hearing.answer, "Stopping: shop\npipeline: This agent can't be stopped from here");
   }
   assert.deepEqual(did("stop"), []);
+});
+
+test("“deny” means the card that was there when it was said", () => {
+  const [first, second] = [{ ...card, requestId: "r1" }, { ...card, requestId: "r2", sessionId: "bank" }];
+  State.sessions = [session("shop", "approval"), session("bank", "approval")];
+  State.approvals = [first, second];
+  ears.news({ state: "opening", held: true });
+  ears.news({ state: "listening", level: 0.4, held: true });
+  // It was answered in its terminal meanwhile: the next one has moved up.
+  State.approvals = [second];
+  ears.news({ state: "thinking" });
+  hear("deny");
+  assert.deepEqual(did("onHotkey"), [], "nobody has looked at that one yet");
+  assert.match(State.hearing.answer, /bank/);
+  State.hearing.choices[0].go();
+  assert.deepEqual(did("onHotkey"), [["deny"]]);
+});
+
+test("while the microphone is open Nobi is still, and tells the news right after", () => {
+  const [played, said] = [[], []];
+  const was = [Sound.force, Speech.later];
+  Sound.force = (name) => void played.push(name);
+  Speech.later = (line) => void said.push(line);
+  Speech.apply({ ...State.settings, speak: true, soundEnabled: true, soundVolume: 0.35, speakVoice: "", mascotTheme: "owl" }, "en");
+  try {
+    ears.news({ state: "opening", held: false });
+    for (const name of ["open", "approval", "blip"]) Sound.play(name);
+    Speech.say("shop needs approval", 0.5, true);
+    Speech.say("bank finished");
+    assert.deepEqual([played, said], [[], []]);
+    ears.news({ state: "listening", level: 0.2, held: false });
+    ears.news({ state: "thinking" });
+    assert.deepEqual([played, said], [["approval"], ["shop needs approval"]]);
+    Sound.play("blip");
+    assert.equal(played.length, 2);
+  } finally {
+    [Sound.force, Speech.later] = was;
+  }
+});
+
+test("that it listens is said once it does", () => {
+  ears.news({ state: "opening", held: true });
+  assert.equal(State.hearing.phase, "opening");
+  ears.news({ state: "listening", level: 0, held: true });
+  assert.equal(State.hearing.phase, "listening");
+  ears.news({ state: "failed", why: "late" });
+  assert.equal(State.hearing.answer, "The microphone wasn't open yet: say it once more");
 });

@@ -6,6 +6,7 @@
 import { Bridge, IslandBridge } from "../core/bridge";
 import { staysFor, WAVE, worthSaying, type Choice, type Hearing, type ListenNews, type Offer, type VoiceCommand } from "../core/listen";
 import { Focus } from "../core/focus";
+import { Sound } from "../core/sound";
 import { Speech } from "../core/speech";
 import { byNeed } from "../core/attention";
 import { State, handBackTo, type Session } from "../core/state";
@@ -61,6 +62,7 @@ const FAULTS: Record<Extract<ListenNews, { state: "failed" }>["why"], MsgKey> = 
   asked: "vo.fault.asked",
   noRecorder: "vo.fault.noRecorder",
   silent: "vo.fault.silent",
+  late: "vo.fault.late",
   broken: "vo.fault.broken",
 };
 
@@ -68,6 +70,9 @@ export class Listening {
   /** What the island was showing: it goes back to that. */
   private before: ReturnType<typeof now> | null = null;
   private timer: number | null = null;
+  /** The request whose card was in front when the user began to speak: the one "deny" means. */
+  private about: string | null = null;
+  private stillTimer: number | null = null;
   /** The first phrase of every command, in the language they are said in. */
   private phrases = new Map<VoiceCommand, string>();
 
@@ -91,6 +96,7 @@ export class Listening {
 
   /** Something else took the island over; what was said is done with. */
   forget() {
+    this.still(false);
     this.stopTimer();
     this.before = null;
     State.hearing = null;
@@ -101,13 +107,17 @@ export class Listening {
   news(n: ListenNews) {
     const { hearing } = State;
     switch (n.state) {
+      case "opening":
+        return this.open(n.held);
       case "listening":
-        if (hearing?.phase !== "listening") return this.open(n.held);
+        if (hearing?.phase !== "opening" && hearing?.phase !== "listening") return this.open(n.held, "listening");
+        hearing.phase = "listening";
         hearing.held = n.held;
         hearing.levels = [...hearing.levels, n.level].slice(-WAVE);
         break;
       case "thinking":
         if (hearing) hearing.phase = "thinking";
+        this.still(false);
         break;
       case "heard":
         return this.obey(n.offer);
@@ -125,17 +135,26 @@ export class Listening {
     State.notify();
   }
 
-  private open(held: boolean) {
-    // It would hear itself.
-    Speech.hush();
+  /** Nobi neither calls nor speaks into its own open microphone; what is news then is told right after. */
+  private still(on: boolean) {
+    if (this.stillTimer != null) window.clearTimeout(this.stillTimer);
+    // Rust closes the microphone after 12 s and says so; should that word get lost, Nobi is not mute for good.
+    this.stillTimer = on ? window.setTimeout(() => this.still(false), 15_000) : null;
+    Sound.hold(on);
+    Speech.hold(on);
+  }
+
+  private open(held: boolean, phase: "opening" | "listening" = "opening") {
+    this.still(true);
     this.stopTimer();
+    this.about = State.currentApproval?.requestId ?? null;
     if (!State.hearing) this.before = now();
-    State.hearing = { phase: "listening", held, levels: [], said: "", answer: "", tone: "info", choices: [], hints: this.hints() };
+    State.hearing = { phase, held, levels: [], said: "", answer: "", tone: "info", choices: [], hints: this.hints() };
     // A card stays where it is: the header says that the microphone is open.
     if (State.mode !== "expanded" || State.view !== "approval") this.show();
     void IslandBridge.listenPhrases().then((all) => {
       this.phrases = new Map((all ?? []).map((s) => [s.command, s.phrases[0] ?? ""]));
-      if (State.hearing?.phase === "listening") State.hearing.hints = this.hints();
+      if (State.hearing?.phase === "listening" || State.hearing?.phase === "opening") State.hearing.hints = this.hints();
       State.notify();
     });
     State.notify();
@@ -158,6 +177,7 @@ export class Listening {
 
   /** What came of it, for as long as it takes to read. */
   private answer(said: string, answer: string, tone: Hearing["tone"] = "info", hints: string[] = [], choices: Choice[] = [], least = 0) {
+    this.still(false);
     // A window that has only just loaded may hear of the end first.
     this.before ??= now();
     State.hearing = { phase: "done", held: false, levels: [], said, answer, tone, choices, hints };
@@ -223,6 +243,12 @@ export class Listening {
         return atWork().length ? this.stop(label, null) : this.say(label, unstoppable());
       case "deny":
         if (!card) return this.say(label, t("vo.noRequest"));
+        // The one it was said about went away meanwhile: this one has hardly been looked at.
+        if (this.about && this.about !== card.requestId) {
+          this.about = card.requestId;
+          const name = State.session(card.sessionId)?.name ?? "";
+          return this.offer(label, t("vo.otherCard", { name }), [{ label: t("ap.deny"), go: () => this.obey({ command, label }) }]);
+        }
         island.onHotkey("deny");
         return this.answer(label, t("out.denied"), "ok");
       case "allow":

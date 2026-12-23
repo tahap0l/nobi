@@ -165,6 +165,9 @@ class SoundEngine {
   private muted = new Set<string>();
   /** Do-not-disturb, quiet hours or a full-screen app: stay silent. */
   quiet = false;
+  /** The microphone is open: a call that comes now waits until it is closed. */
+  private held = false;
+  private waiting: [SoundName, VoiceMood | undefined] | null = null;
   /** The user's own files, by cue. */
   private custom = new Map<SoundName, CustomCue>();
   /** The mascot the news is said by; null: short tones. */
@@ -261,7 +264,21 @@ class SoundEngine {
   /** Plays a cue; the mascot may say it its own way (`mood`), a tone stays the cue's. */
   play(name: SoundName, mood?: VoiceMood) {
     if (!this.enabled || this.quiet || this.volume <= 0 || this.muted.has(name)) return;
+    if (this.held) {
+      // Only news is worth telling late: a call of the mascot's, the last one, or one that warns.
+      if (SAID[name] && (this.waiting?.[0] !== "danger" || name === "danger")) this.waiting = [name, mood];
+      return;
+    }
     this.preview(name, mood);
+  }
+
+  /** Nothing is played while Nobi listens; the news of that time comes after it. */
+  hold(on: boolean) {
+    if (on === this.held) return;
+    this.held = on;
+    const late = this.waiting;
+    this.waiting = null;
+    if (!on && late) this.play(...late);
   }
 
   /**

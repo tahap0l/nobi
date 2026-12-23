@@ -29,7 +29,7 @@ const MOON = "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z";
 
 export interface Said {
   text: string;
-  tone: FlashTone | "";
+  tone: FlashTone | "hear" | "";
   /** Whose news it is; null when it is about nobody, or about many. */
   who: Session | null;
   /** It speaks of something that waits or has just happened, not of the ordinary state of things. */
@@ -42,6 +42,8 @@ export function pillSays(now: number, calm: () => string | undefined): Said {
   const { approvals, sessions } = State;
   const flash = State.flash && State.flash.until > now ? State.flash : null;
   const say = (text: string, tone: Said["tone"] = "", who: Session | null = null): Said => ({ text, tone, who, news: true });
+  // The microphone is open for a trial in Settings: that is said whatever else there is.
+  if (State.trying) return say(t("vo.listening"), "hear");
   if (approvals.length) {
     // A waiting request outranks any passing message, and the whole queue speaks,
     // not just the card at its front: a critical request behind a low one is said here.

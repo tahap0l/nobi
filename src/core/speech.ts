@@ -161,9 +161,26 @@ class Speaker {
     if (quiet) this.hush();
   }
 
+  /** The microphone is open: what is to be said waits until it is closed. */
+  private held = false;
+  private kept: { line: string; wait: number; urgent: boolean } | null = null;
+
+  hold(on: boolean) {
+    if (on === this.held) return;
+    this.held = on;
+    if (on) return this.hush();
+    const late = this.kept;
+    this.kept = null;
+    if (late) this.say(late.line, late.wait, late.urgent);
+  }
+
   /** Says a line of the island after `wait` seconds: once the mascot's call is over. */
   say(line: string, wait = 0, urgent = false) {
     if (!this.enabled || this.quiet || this.volume <= 0) return;
+    if (this.held) {
+      if (urgent || !this.kept?.urgent) this.kept = { line, wait, urgent };
+      return;
+    }
     if (this.urgent && !urgent && (this.timer != null || this.reading)) return;
     this.later(line, wait, urgent);
   }

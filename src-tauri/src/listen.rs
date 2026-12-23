@@ -59,6 +59,13 @@ pub const COMMANDS: [&str; 19] = [
 static SAID: LazyLock<HashMap<String, HashMap<String, Vec<String>>>> =
     LazyLock::new(|| serde_json::from_str(nobi_ears::PHRASES).unwrap_or_default());
 
+/// The same for the other ways people say it, which Settings doesn't list, and under
+/// "none" for what sounds like a command and is none: "don't stop".
+static ALSO: LazyLock<HashMap<String, HashMap<String, Vec<String>>>> =
+    LazyLock::new(|| serde_json::from_str(nobi_ears::ALSO).unwrap_or_default());
+/// The place after the commands: what is none of them.
+const NONE: usize = COMMANDS.len();
+
 /// The language commands are said in: the one picked for it, or Nobi's own.
 fn tongue(s: &Settings) -> &'static str {
     i18n::codes().find(|code| *code == s.listen_lang).unwrap_or_else(i18n::current)
@@ -67,6 +74,14 @@ fn tongue(s: &Settings) -> &'static str {
 /// A command's phrases in `language`, the one to show first.
 fn phrases(language: &str, command: usize) -> &'static [String] {
     SAID.get(language).and_then(|all| all.get(COMMANDS[command])).map_or(&[], Vec::as_slice)
+}
+
+/// All that is listened for in `language`.
+fn listened_for(language: &str) -> Vec<(usize, String)> {
+    let also = |name: &str| ALSO.get(language).and_then(|all| all.get(name)).map_or(&[][..], Vec::as_slice);
+    let commands =
+        (0..NONE).flat_map(|i| phrases(language, i).iter().chain(also(COMMANDS[i])).map(move |p| (i, p.clone())));
+    commands.chain(also("none").iter().map(|p| (NONE, p.clone()))).collect()
 }
 
 #[derive(Serialize)]
@@ -280,10 +295,7 @@ fn with_ears<T>(
             Some((ears, ..)) => ears,
             None => Ears::open(&model())?,
         };
-        let list: Vec<(usize, String)> = (0..COMMANDS.len())
-            .flat_map(|i| phrases(language, i).iter().map(move |phrase| (i, phrase.clone())))
-            .collect();
-        let taught = ears.learn(language, &list)?.ok_or("no such language")?;
+        let taught = ears.learn(language, &listened_for(language))?.ok_or("no such language")?;
         *held = Some((ears, language, taught));
     }
     let done = held.as_ref().map_or(Err("no model".into()), |(ears, _, taught)| then(ears, taught));
@@ -302,14 +314,17 @@ enum Verdict {
     Unknown,
 }
 
-/// Found with 1700 said commands and 470 other sentences in 15 languages: taken
-/// at once are 94 in 100 commands, with one in 200 of those another than was
-/// meant, and one in 90 of the other sentences.
+/// Found with some 2000 clips in 17 languages, all of them synthetic voices: taken at
+/// once are 88 in 100 of the phrases Settings lists and 89 of the other wordings, with
+/// one in 80 another command than was meant, and 2 in 100 ordinary sentences.
 fn verdict(ranking: &[(usize, f32)]) -> Verdict {
     const SURE: f32 = 0.0;
     const AHEAD: f32 = 1.5;
     const MAYBE: f32 = -2.0;
     let Some((best, score)) = ranking.first().copied() else { return Verdict::Unknown };
+    if best == NONE {
+        return Verdict::Unknown;
+    }
     let second = ranking.get(1).map_or(f32::NEG_INFINITY, |r| r.1);
     if score >= SURE && score - second >= AHEAD {
         return Verdict::Heard(best);
@@ -318,7 +333,8 @@ fn verdict(ranking: &[(usize, f32)]) -> Verdict {
         return Verdict::Unknown;
     }
     let close = |(_, other): &&(usize, f32)| score - other < 2.0 * AHEAD;
-    Verdict::Unsure(ranking.iter().take_while(close).take(3).map(|(what, _)| *what).collect())
+    let some = ranking.iter().take_while(close).map(|(what, _)| *what).filter(|what| *what != NONE);
+    Verdict::Unsure(some.take(3).collect())
 }
 
 // ── Listening ─────────────────────────────────────────────────────────────────
@@ -342,7 +358,7 @@ struct Offer {
 
 /// Why nothing could be heard, as the pages know it (`ListenFault` in src/core/listen.ts).
 #[cfg(test)]
-pub const FAULTS: [&str; 7] = ["noModel", "noMicrophone", "refused", "asked", "noRecorder", "silent", "broken"];
+pub const FAULTS: [&str; 8] = ["noModel", "noMicrophone", "refused", "asked", "noRecorder", "silent", "late", "broken"];
 
 fn why(fault: &Fault) -> &'static str {
     match fault {
@@ -358,6 +374,10 @@ fn why(fault: &Fault) -> &'static str {
 #[derive(Clone, Debug, Serialize)]
 #[serde(tag = "state", rename_all = "camelCase")]
 enum News {
+    /// The microphone is being opened: nothing said now is heard.
+    Opening {
+        held: bool,
+    },
     /// The microphone is open. `level`: how loud it is, 0 to 1. `held`: the
     /// shortcut is still down.
     Listening {
@@ -379,7 +399,8 @@ enum News {
     /// The user thought better of it.
     Dropped,
     /// `why`: "noModel", "noMicrophone", "refused", "asked", "noRecorder",
-    /// "silent" (it gives nothing but zeros) or "broken".
+    /// "silent" (it gives nothing but zeros), "late" (the shortcut was let go of
+    /// before the microphone gave anything) or "broken".
     Failed {
         why: &'static str,
     },
@@ -495,14 +516,16 @@ fn listen(app: &AppHandle, stop: &Stop, held: &AtomicBool, tell: &dyn Fn(News)) 
     let mut turn = Turn::default();
     let mut told: Option<Instant> = None;
     let program = |name: &str| crate::sys::command(name);
-    tell(News::Listening { level: 0.0, held: held.load(Ordering::Acquire) });
+    // A headset may take a second to open, and a microphone that wakes gives zeros
+    // first: that it listens is said when it does.
+    tell(News::Opening { held: held.load(Ordering::Acquire) });
     let ended = mic::listen(&program, stop, |samples| {
         let over = turn.hear(samples);
         let held = held.load(Ordering::Acquire);
         if over && (!held || turn.is_full()) {
             stop.now();
         }
-        if told.is_none_or(|at| at.elapsed() >= BEAT) {
+        if !turn.is_dead() && told.is_none_or(|at| at.elapsed() >= BEAT) {
             told = Some(Instant::now());
             tell(News::Listening { level: turn.level(), held });
         }
@@ -511,12 +534,15 @@ fn listen(app: &AppHandle, stop: &Stop, held: &AtomicBool, tell: &dyn Fn(News)) 
         log::line(format!("listen: no microphone: {fault:?}"));
         return News::Failed { why: why(&fault) };
     }
-    let Some(said) = turn.said() else {
+    if turn.is_empty() {
+        return News::Failed { why: "late" };
+    }
+    let Some(said) = turn.said(held.load(Ordering::Acquire)) else {
         return if turn.is_dead() { News::Failed { why: "silent" } } else { News::Nothing };
     };
     tell(News::Thinking);
     let began = Instant::now();
-    let ranking = match with_ears(app, language, |ears, phrases| ears.hear(&said, phrases)) {
+    let ranking = match with_ears(app, language, |ears, phrases| ears.hear(&said.sound, phrases)) {
         Ok(ranking) => ranking,
         Err(err) => {
             log::line(format!("listen: {err}"));
@@ -540,6 +566,8 @@ fn listen(app: &AppHandle, stop: &Stop, held: &AtomicBool, tell: &dyn Fn(News)) 
     match verdict {
         Verdict::Heard(what) => News::Heard { offer: offer(what) },
         Verdict::Unsure(some) => News::Unsure { offers: some.into_iter().map(offer).collect() },
+        // Held in a loud room, and nothing like a command in it: as if nobody had spoken.
+        Verdict::Unknown if !said.clear => News::Nothing,
         Verdict::Unknown => News::Unknown,
     }
 }
@@ -547,6 +575,45 @@ fn listen(app: &AppHandle, stop: &Stop, held: &AtomicBool, tell: &dyn Fn(News)) 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// All the way from a sound to an answer, for whoever has a voice file and clips:
+    /// `NOBI_EARS` names the one, `NOBI_CLIPS` a list `[file, language, kind, what is said,
+    /// the command it means or ""]` of the others (16 bits, 16 000 a second, one channel).
+    #[test]
+    #[ignore = "needs the voice file and sounds to listen to"]
+    fn with_a_voice() {
+        type Clip = (String, String, String, String, String);
+        let read = |name: &str| std::env::var(name).unwrap();
+        let ears = Ears::open(read("NOBI_EARS").as_ref()).unwrap();
+        let clips: Vec<Clip> = serde_json::from_str(&std::fs::read_to_string(read("NOBI_CLIPS")).unwrap()).unwrap();
+        let mut known: HashMap<String, Phrases> = HashMap::new();
+        let mut tally = std::collections::BTreeMap::<(String, String), [usize; 4]>::new();
+        for (file, language, kind, text, want) in clips {
+            let phrases = known
+                .entry(language.clone())
+                .or_insert_with(|| ears.learn(&language, &listened_for(&language)).unwrap().unwrap());
+            let wav = std::fs::read(&file).unwrap();
+            let at = wav.windows(4).position(|w| w == b"data").unwrap() + 8;
+            let samples: Vec<i16> = wav[at..].as_chunks().0.iter().map(|b| i16::from_le_bytes(*b)).collect();
+            let mut turn = Turn::default();
+            samples.chunks(480).any(|some| turn.hear(some));
+            let verdict = turn.said(false).map(|said| verdict(&ears.hear(&said.sound, phrases).unwrap()));
+            let of = |what: &usize| COMMANDS[*what];
+            // As meant, asked about, taken for (another) command, nothing done.
+            let came = match &verdict {
+                Some(Verdict::Heard(what)) if of(what) == want => 0,
+                Some(Verdict::Heard(_)) => 2,
+                Some(Verdict::Unsure(_)) => 1,
+                Some(Verdict::Unknown) | None => 3,
+            };
+            if came == 2 {
+                println!("{language} {kind}: “{text}” ({want}) -> {verdict:?}");
+            }
+            tally.entry((language, kind)).or_default()[came] += 1;
+        }
+        println!("language, kind: right, asked, another command, nothing");
+        tally.iter().for_each(|((language, kind), n)| println!("{language} {kind}: {n:?}"));
+    }
 
     #[test]
     fn every_command_can_be_said_in_every_language() {
@@ -563,6 +630,18 @@ mod tests {
                     assert_eq!(other, None, "{language}: “{phrase}” is two commands");
                 }
             }
+            // Nor is one of the others two, or one that is shown; and "don't stop" is known everywhere.
+            assert!(
+                ALSO[language].keys().all(|name| name == "none" || COMMANDS.contains(&name.as_str())),
+                "{language}"
+            );
+            assert!(ALSO[language]["none"].len() >= 8, "{language}: what is no command");
+            for (what, phrase) in listened_for(language) {
+                assert_eq!(phrase.trim(), phrase);
+                let command = COMMANDS.get(what).copied().unwrap_or("none");
+                let other = whose.insert(phrase.to_lowercase(), command);
+                assert!(other.is_none() || other == Some(command), "{language}: “{phrase}” is {other:?} and {command}");
+            }
         }
     }
 
@@ -578,6 +657,10 @@ mod tests {
         assert_eq!(verdict(&[(4, 1.0), (0, 0.9), (1, 0.8), (2, 0.7)]), Unsure(vec![4, 0, 1]), "three at most");
         assert_eq!(verdict(&[(4, -2.1), (0, -2.2)]), Unknown);
         assert_eq!(verdict(&[]), Unknown);
+        // "Don't stop" is nearest, then it is no command; close behind one, that one is asked about.
+        assert_eq!(verdict(&[(NONE, 5.0), (0, 2.0)]), Unknown);
+        assert_eq!(verdict(&[(0, 5.0), (NONE, 4.2), (1, 3.0)]), Unsure(vec![0, 1]));
+        assert_eq!(verdict(&[(0, 5.0), (NONE, 1.0)]), Heard(0));
     }
 
     #[test]

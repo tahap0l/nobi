@@ -749,6 +749,9 @@ export class Island {
   /** Another Nobi window needs the top of the screen; a waiting card stays. */
   yieldToSettings() {
     if (State.approvals.length || State.mode !== "expanded") return;
+    // A command is being said, perhaps to try it from that very window: X11 gives the window
+    // in front the focus anew as a shortcut is let go of, which is no reason to stop listening.
+    if (State.hearing) return;
     this.collapse();
   }
 
@@ -996,6 +999,16 @@ export class Island {
   awaits(on: boolean) {
     this.fsm.pinned = on || this.keyboardOn || State.approvals.length > 0;
     if (!this.fsm.pinned && this.fsm.state === "home" && !this.wasInIsland) this.fsm.mouseLeft();
+  }
+
+  /** The microphone is open for Settings, or no longer: seen on the pill and the mascot, whatever covers that window. */
+  tries(on: boolean) {
+    if (on === State.trying) return;
+    State.trying = on;
+    if (on && State.mode === "hidden") this.reveal();
+    this.dirty = true;
+    this.ensureRunning();
+    State.notify();
   }
 
   /** The pointer is on the island. */
@@ -2039,6 +2052,7 @@ export class Island {
     if (this.playTimer != null) return "idle";
     const hears = State.hearing?.phase;
     if (hears === "listening" || hears === "thinking") return hears;
+    if (State.trying) return "listening";
     if (this.moodOverride) return this.moodOverride;
     const page = this.pageSession;
     const mood = page ? sessionMood(page, Date.now()) : State.mood;

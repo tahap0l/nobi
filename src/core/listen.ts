@@ -23,10 +23,12 @@ export interface Sayable {
 }
 
 /** Why nothing could be heard. */
-export type ListenFault = "noModel" | "noMicrophone" | "refused" | "asked" | "noRecorder" | "silent" | "broken";
+export type ListenFault = "noModel" | "noMicrophone" | "refused" | "asked" | "noRecorder" | "silent" | "late" | "broken";
 
 /** The `listen` event, and `listen-trial` in Settings. */
 export type ListenNews =
+  /** The microphone is being opened: nothing said now is heard. */
+  | { state: "opening"; held: boolean }
   /** The microphone is open. `level`: how loud it is, 0 to 1. `held`: the shortcut is still down. */
   | { state: "listening"; level: number; held: boolean }
   | { state: "thinking" }
@@ -42,7 +44,7 @@ export type ListenNews =
 
 /** What the island shows of it. */
 export interface Hearing {
-  phase: "listening" | "thinking" | "done";
+  phase: "opening" | "listening" | "thinking" | "done";
   held: boolean;
   /** How loud it was lately, the newest last. */
   levels: number[];

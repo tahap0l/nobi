@@ -2628,6 +2628,7 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
   white-space: nowrap;
 }
 .compact-text[data-tone="ok"] { color: var(--green-ink); }
+.compact-text[data-tone="hear"] { color: var(--hear-ink); }
 .compact-text[data-tone="warn"] { color: var(--amber-ink); }
 .compact-text[data-tone="error"] { color: var(--red-ink); }
 

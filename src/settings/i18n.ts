@@ -438,6 +438,7 @@ const M = {
   "listen.tryAgain": ["Yeniden dene", "Try again"],
   "listen.said": ["Söyledim", "That's it"],
   "listen.system": ["Mikrofon ayarları", "Microphone settings"],
+  "listen.opening": ["Mikrofonu açıyorum…", "Opening the microphone…"],
   "listen.listening": ["Dinliyorum…", "Listening…"],
   "listen.listeningText": [
     "Aşağıdakilerden birini söyle. Burada yalnızca ne anladığımı gösteririm.",
@@ -475,6 +476,7 @@ const M = {
     "Mikrofondan hiç ses gelmiyor. Kapatılmış ya da kısılmış olabilir.",
     "The microphone gives no sound at all. It may be off or muted.",
   ],
+  "listen.fault.late": ["Mikrofon daha açılmamıştı. Bir daha söyle.", "The microphone wasn't open yet. Say it once more."],
   "listen.fault.broken": ["Beklenmeyen bir hata oldu; ayrıntısı günlükte.", "Something unexpected went wrong; the log has the details."],
   "listen.card": ["Nasıl çalışsın?", "How it works"],
   "listen.cardDesc": [

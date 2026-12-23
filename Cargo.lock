@@ -2597,6 +2597,7 @@ dependencies = [
 name = "nobi-ears"
 version = "4.5.0"
 dependencies = [
+ "libc",
  "rayon",
  "rten",
  "rten-gemm",
