@@ -528,7 +528,8 @@ once one is connected and only while a request waits. The assistant's other targ
 address from `assistant.rs`. Nothing listens on a port, but for `127.0.0.1` while the user signs in to ChatGPT.
 Keep drafts, questions and answers out of logs, settings and history; keep API keys, what renews the ChatGPT
 access and the bot's token in the OS credential store, and a calendar's address with them. Whatever is new here
-gets its line in the privacy policy, in both languages: the exact host, when it is asked and what goes along.
+gets its line in the privacy policy, in both languages: the exact host, when it is asked and what goes along
+(`tests/what-goes-online.test.mjs` looks for the hosts).
 
 ### 9. Idle means idle
 

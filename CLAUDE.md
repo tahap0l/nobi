@@ -36,7 +36,7 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
 - **No innerHTML.** The approval card shows attacker-controllable text in a window that can approve commands. Build DOM with `h()` / text nodes only. `npm run check:dom` (CI) fails on the usual sinks.
 - What the card shows must be what runs: never truncate approval payloads silently (`nobi_truncated` flag → high risk). The assessment's `target` is the whole command, path, URL or argument object — rules and session grants match on it.
 - **No telemetry, and the network only for what the user asks for or switches on.** A new address goes into PRIVACY.md (both halves) and
-  SECURITY.md, with its host, when it is asked and what goes along.
+  SECURITY.md, with its host, when it is asked and what goes along; `tests/what-goes-online.test.mjs` looks for the hosts.
   - What the user asks an AI, whoever asks (the mascot's bubble, the island's **Here**, Prompt Studio), goes through `mind.rs` to the one the
     user chose and to nobody before (`chatgpt.rs`; `mind/makers.rs`: OpenAI, Anthropic, Google, OpenRouter, a server at the user's own
     address, Ollama on loopback, whose cloud-tagged models may forward it). A talk with the mascot (`live/key.rs`) is one request to
