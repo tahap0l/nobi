@@ -2415,8 +2415,16 @@ fn on_run_event(app: &AppHandle, event: tauri::RunEvent) {
 /// The app's configuration, assets and ACL. Expanded in this one place: on
 /// macOS the macro embeds Info.plist under a fixed symbol, so a second
 /// expansion (the ACL test) would not link.
+#[cfg_attr(not(target_os = "linux"), allow(unused_mut))]
 fn context() -> tauri::Context<tauri::Wry> {
-    tauri::generate_context!()
+    let mut context = tauri::generate_context!();
+    // On the screen before it has its place and before anything can be drawn in it, the island's window is
+    // a black bar for a moment. `setup` shows it.
+    #[cfg(target_os = "linux")]
+    for window in &mut context.config_mut().app.windows {
+        window.visible = false;
+    }
+    context
 }
 
 #[cfg(test)]
@@ -2786,6 +2794,8 @@ mod tests {
                 "plugin:window|set_ignore_cursor_events",
                 "plugin:window|set_focus",
                 "plugin:window|set_position",
+                // The mascot is carried by `buddy_lift`.
+                "plugin:window|start_dragging",
                 "plugin:window|close",
                 "plugin:image|from_path",
                 "plugin:tray|new",
@@ -2809,10 +2819,6 @@ mod tests {
         // rewrite the safety settings (click guard, ceiling, rules).
         assert!(!can("island", "save_settings") && !can("island", "settings_import"));
         assert!(!can("buddy", "save_settings") && !can("talk", "save_settings"));
-        assert!(can("buddy", "plugin:window|start_dragging"));
-        for w in ["island", "settings", "talk"] {
-            assert!(!can(w, "plugin:window|start_dragging"), "{w}");
-        }
         // Plugins are driven from Rust only.
         for w in WINDOWS {
             for command in ["plugin:dialog|open", "plugin:notification|notify", "plugin:autostart|enable"] {
