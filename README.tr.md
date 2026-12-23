@@ -1237,8 +1237,9 @@ politikası](PRIVACY.md) sayar.
 <summary><b>Nobi kapalıysa, duraklatılmışsa ya da çökerse ne olur?</b></summary>
 
 Ajanların, Nobi hiç kurulmamış gibi devam eder: dinleyen kimse yoksa (ya da ada duraklatılmışsa) relay
-çıktı vermeden çıkar ve her biri eskisi gibi kendi penceresinde sorar. Engelleyen tek durum, relay'i hiç
-çalışamayan bir Cursor hook'udur — bkz. [Kaldırma](#kaldırma).
+çıktı vermeden çıkar ve her biri eskisi gibi kendi penceresinde sorar. O sırada adada bekleyen bir istek de
+böyle devam eder. Engelleyen tek durum, relay'i hiç çalışamayan bir Cursor hook'udur — bkz.
+[Kaldırma](#kaldırma).
 
 </details>
 

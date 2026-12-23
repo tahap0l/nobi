@@ -1224,8 +1224,9 @@ requests through Telegram, with secrets taken out. The [privacy policy](PRIVACY.
 <summary><b>What happens if Nobi is closed, paused or crashes?</b></summary>
 
 Your agents carry on as if Nobi weren't installed: with nobody listening (or the island paused), the
-relay exits without output, and each asks in its own window as it did before. The one case that blocks is
-a Cursor hook whose relay can't run at all — see [Uninstall](#uninstall).
+relay exits without output, and each asks in its own window as it did before. A request that waits on the
+island at that moment goes on the same way. The one case that blocks is a Cursor hook whose relay can't run
+at all — see [Uninstall](#uninstall).
 
 </details>
 

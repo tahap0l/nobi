@@ -436,9 +436,10 @@ restore; nothing an agent sends can.
 **Failing safe, never failing open.** If Nobi is closed, paused, busy or slow, the request falls back to
 the agent's own prompt: Claude Code and Codex ask in the terminal, and Cursor asks you itself. A call to
 an MCP server is the exception: in its Auto-review mode Cursor makes it although it is told to ask, so
-one that waited on the island and wasn't allowed is refused. A Nobi that ends by accident starts itself
-again, a few times an hour at most, and says so. The relay never prints a decision it doesn't fully
-recognise: unknown or malformed answers produce no output, which leaves the decision to the terminal.
+one that waited on the island and wasn't allowed is refused, unless Nobi was paused or quit meanwhile. A
+Nobi that ends by accident starts itself again, a few times an hour at most, and says so. The relay never
+prints a decision it doesn't fully recognise: unknown or malformed answers produce no output, which
+leaves the decision to the terminal.
 Before a call an agent makes, the relay waits for the brake's word at most 3 seconds (8 when the app
 asked for more time), and after one, or as a turn ends, 1.5 seconds for a message of yours; without a
 word the agent goes on as it would have, so a frozen Nobi brakes nothing. Copilot CLI takes a hook that
