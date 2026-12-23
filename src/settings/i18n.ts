@@ -276,6 +276,7 @@ const M = {
     "Varsayılanlarla ya da dosyadan okuyabildiği her değerle açıldı (ayrıntılar aşağıda). Dosyanın üzerine yazmamak için Nobi yeniden başlayana kadar değişiklikler kaydedilmez.",
     "It started with the defaults, or with every value it could read (details below). To leave the file alone, changes aren't saved until Nobi restarts.",
   ],
+  "shell.loadErrorOpen": ["Klasörünü aç", "Open its folder"],
   "shell.saveErrorTitle": ["Son değişiklik kaydedilemedi.", "The last change wasn't saved."],
   "shell.warn.autostart": [
     "Oturum açılışında başlatma ayarı değiştirilemedi",
@@ -312,6 +313,7 @@ const M = {
     "Nobi shows the sessions of the agents you connect on the island, and brings you their requests with the risk of each.",
   ],
   "now.connect": ["Claude Code'u bağla", "Connect Claude Code"],
+  "now.off": ["Kapalı: {what}", "Switched off: {what}"],
   "now.island": ["Adayı göster", "Show the island"],
   "now.pause": ["Duraklat", "Pause"],
   "now.resume": ["Devam et", "Resume"],
@@ -493,6 +495,10 @@ const M = {
     "Basılı tutup söyle ya da bir kez bas: sustuğunda anlar.",
     "Hold it while you speak, or tap it: it knows when you're done.",
   ],
+  "listen.keyHint@linux": [
+    "Basılı tutup söyle ya da bir kez bas: sustuğunda anlar. Wayland oturumunda yalnızca bir X11 penceresi öndeyken çalışır; orada adadaki mikrofon düğmesine bas.",
+    "Hold it while you speak, or tap it: it knows when you're done. On a Wayland session it works only while an X11 window has the focus; press the microphone on the island there.",
+  ],
   "listen.lang": ["Konuştuğun dil", "The language you speak"],
   "listen.langAuto": ["Nobi'nin dili ({lang})", "Nobi's language ({lang})"],
   "listen.forget": ["İndirilen dosya", "The downloaded file"],
@@ -563,6 +569,7 @@ const M = {
   "about.help.issue": ["Sorun bildir", "Report a problem"],
   "about.help.site": ["Site", "Website"],
   "about.help.source": ["Kaynak kod", "Source code"],
+  "about.help.remove": ["Nobi'yi kaldırmak", "Removing Nobi"],
   "genel.buddy.edge": ["Kenara saklansın", "Hide behind the edge"],
   "genel.buddy.edgeHint": [
     "Ekranın yakın kenarının arkasına geçer, yalnızca yüzü görünür. Bir şey olunca ya da fareyi götürünce çıkar.",
@@ -1238,13 +1245,13 @@ const M = {
   "guv.rung.you": ["Her zaman sen karar verirsin", "Always your call"],
   "guv.brakeTitle": ["Otomatik mod freni", "Auto mode brake"],
   "guv.brakeDesc": [
-    "Claude Code artık çoğu komutu sormadan çalıştırıyor. Fren, geri alınamayacak olanları önce sana sordurur: Nobi'nin kartı açılır, cevap vermezsen soru terminalde bekler.",
-    "Claude Code now runs most commands without asking. The brake has it ask you first about what can't be undone: Nobi's card opens, and without your answer the question waits in the terminal.",
+    "Ajanlar artık çoğu komutu sormadan çalıştırıyor. Fren, geri alınamayacak olanları önce sana sordurur: Nobi'nin kartı açılır, cevap vermezsen soru ajanın kendi penceresinde bekler.",
+    "Agents now run most commands without asking. The brake has them ask you first about what can't be undone: Nobi's card opens, and without your answer the question waits in the agent's own window.",
   ],
   "guv.brake.high": ["YÜKSEK ve KRİTİK", "HIGH and CRITICAL"],
   "guv.brake.critical": ["Yalnız KRİTİK", "Only CRITICAL"],
   "guv.brake.off": ["Kapalı", "Off"],
-  "guv.brake.auto": ["Claude Code kendisi karar verirken", "When Claude Code decides by itself"],
+  "guv.brake.auto": ["Ajan kendisi karar verirken", "When the agent decides by itself"],
   "guv.brake.autoHint": [
     "Otomatik modda, izin listendeki komutlarda ve kendiliğinden kabul ettiği düzenlemelerde.",
     "In auto mode, for commands on its allow list, and for edits it accepts on its own.",
@@ -1268,8 +1275,8 @@ const M = {
     "The highest risk a rule or a “don't ask again this session” grant may approve on its own (a trusted project approves LOW only). For a file path, such a grant covers that one file, where the path really leads.",
   ],
   "guv.ceilingFine": [
-    "YÜKSEK ve KRİTİK istekler hiçbir ayarla kendiliğinden onaylanmaz; bu sınır Rust tarafında uygulanır. Kurallar ise her seviyede reddedebilir.",
-    "HIGH and CRITICAL requests are never approved automatically, whatever the settings — Rust enforces this. Rules can still deny at any level.",
+    "YÜKSEK ve KRİTİK istekler hiçbir ayarla, hiçbir kuralla kendiliğinden onaylanmaz. Kurallar ise her seviyede reddedebilir.",
+    "HIGH and CRITICAL requests are never approved automatically, by no setting and no rule. Rules can still deny at any level.",
   ],
   "guv.try": ["Dene: {level}", "Try: {level}"],
   "guv.tryDone": ["Onaylanırdı ✓", "Approved ✓"],
@@ -1420,6 +1427,10 @@ const M = {
     "Bağlantı işletim sisteminin parola kasasına kaydedilemedi.",
     "The connection couldn't be saved in the system credential store.",
   ],
+  "phone.errStore@linux": [
+    "Bağlantı kaydedilemedi: bunun için GNOME Keyring ya da KWallet kurulu ve açık olmalı.",
+    "The connection couldn't be saved: that needs GNOME Keyring or KWallet, installed and unlocked.",
+  ],
   "guv.catTitle": ["Risk kategorileri", "Risk categories"],
   "guv.catDesc": [
     "Kapalı bir kategori hiçbir araçta bulgu üretmez. Gürültü yapanı kapat; gizlemek istediğini gösterenler kilitli.",
@@ -1510,11 +1521,11 @@ const M = {
   "rules.mode.exact": ["Tam eşit", "Equals"],
   "rules.mode.glob": ["Glob", "Glob"],
   "rules.mode.regex": ["Regex", "Regex"],
-  "rules.sum.contains": ["içerir", "contains"],
-  "rules.sum.prefix": ["ile başlar", "starts with"],
-  "rules.sum.exact": ["tam eşit", "equals"],
-  "rules.sum.glob": ["glob", "glob"],
-  "rules.sum.regex": ["regex", "regex"],
+  "rules.says.contains": ["{p} içerir", "contains {p}"],
+  "rules.says.prefix": ["{p} ile başlar", "starts with {p}"],
+  "rules.says.exact": ["{p} ile aynı", "equals {p}"],
+  "rules.says.glob": ["glob {p}", "glob {p}"],
+  "rules.says.regex": ["regex {p}", "regex {p}"],
   "rules.act.allow": ["Otomatik izin", "Auto-allow"],
   "rules.act.deny": ["Otomatik reddet", "Auto-deny"],
   "rules.act.ask": ["Her zaman sor", "Always ask"],
@@ -1540,6 +1551,7 @@ const M = {
   "sug.add": ["Kuralı ekle", "Add the rule"],
   "sug.added": ["“{name}” kuralı eklendi.", "Added the rule “{name}”."],
   "sug.drop": ["İstemiyorum", "No, thanks"],
+  "sug.dropped": ["Bu kural bir daha önerilmeyecek.", "This rule won't be suggested again."],
   "sug.dropTitle": ["Bu kuralı bir daha önerme", "Don't suggest this rule again"],
   "sug.badgeOne": ["{n} önerilen kural var", "{n} suggested rule"],
   "sug.badgeOther": ["{n} önerilen kural var", "{n} suggested rules"],
@@ -1591,9 +1603,9 @@ const M = {
     "Allow the harmless commands you approve all the time, deny the ones you never want. Templates make it easy to start.",
   ],
   "tpl.npm.title": ["npm test'e izin ver", "Allow npm test"],
-  "tpl.npm.hint": ["Bash · ile başlar “npm test” → Otomatik izin", "Bash · starts with “npm test” → Auto-allow"],
+  "tpl.npm.hint": ["Bash · “npm test” ile başlar → Otomatik izin", "Bash · starts with “npm test” → Auto-allow"],
   "tpl.cargo.title": ["cargo test'e izin ver", "Allow cargo test"],
-  "tpl.cargo.hint": ["Bash · ile başlar “cargo test” → Otomatik izin", "Bash · starts with “cargo test” → Auto-allow"],
+  "tpl.cargo.hint": ["Bash · “cargo test” ile başlar → Otomatik izin", "Bash · starts with “cargo test” → Auto-allow"],
   "tpl.git.title": ["Git okuma komutları serbest", "Allow read-only git commands"],
   "tpl.git.hint": [
     "status / diff / log / show, yalnız düz seçeneklerle (çıktı dosyası ya da yönlendirme yok) → Otomatik izin",
@@ -1875,6 +1887,10 @@ const M = {
     "Tam bir klasör yolu değil; hiçbir oturumla eşleşmez. Klasörü seç ya da tam yolu yaz (~/ ile başlayabilir).",
     "Not a full folder path, so it never matches a session. Pick the folder or type the full path (~/ works).",
   ],
+  "proj.notAll": [
+    "Bütün bilgisayara güvenilemez: “Güvenilir” burada bir işe yaramaz. “Sıkı” ise her klasörde geçerli olur.",
+    "The whole computer can't be trusted: “Trusted” does nothing here. “Strict” does hold in every folder.",
+  ],
   "proj.addFolder": ["Klasör ekle…", "Add folder…"],
   "proj.trustedText": [
     "DÜŞÜK riskli istekler sormadan geçer — otomatik izin tavanı izin veriyorsa.",
@@ -1933,6 +1949,7 @@ const M = {
   ],
   "reasons.aria": ["Gerekçe {n}", "Reason {n}"],
   "reasons.full": ["En fazla 12 gerekçe", "12 reasons at most"],
+  "reasons.removed": ["Silindi: {reason}", "Deleted: {reason}"],
   "reasons.newPh": ["Yeni gerekçe yaz, Enter'a bas…", "Type a new reason and press Enter…"],
   "reasons.newAria": ["Yeni gerekçe", "New reason"],
 
@@ -2035,6 +2052,10 @@ const M = {
   ],
   "hk.clear": ["Kısayolu kaldır", "Remove shortcut"],
   "hk.same": ["“{name}” ile aynı", "Same as “{name}”"],
+  "hk.everywhere": [
+    "Bütün programlar bunu kendi işinde kullanır; orada çalışmaz olur.",
+    "Every program uses this one itself; there it would stop working.",
+  ],
   "hk.registered": ["Kayıtlı", "Registered"],
   "hk.failed": ["Kaydedilemedi", "Couldn't register"],
   "hk.allowWarnLead": ["Dikkat: ", "Heads-up: "],
@@ -2141,6 +2162,10 @@ const M = {
   "sounds.ownReload": ["Yeniden oku", "Read again"],
   "sounds.ownTag": ["Bu ses için senin dosyan", "Your file for this sound"],
   "sounds.ownFound": ["Klasör okundu: {n} ses senin dosyandan.", "Folder read: {n} of the sounds come from your files."],
+  "sounds.ownUnknown": [
+    "Kullanılmadı: {files} (bu adda bir ses yok)",
+    "Not used: {files} (no sound has that name)",
+  ],
   "sounds.ownTooLarge": [
     "1 MB'tan büyük olduğu için okunmadı: {files}",
     "Not read, because it is over 1 MB: {files}",
@@ -2182,7 +2207,15 @@ const M = {
   ],
   "toasts.test": ["Deneme bildirimi", "Send a test"],
   "toasts.testBody": ["Deneme bildirimi — böyle görünecek.", "Test notification — this is how it looks."],
-  "toasts.sent": ["Bildirim gönderildi.", "Notification sent."],
+  "toasts.sent": [
+    "Sisteme iletildi. Bir şey görmediysen, Nobi'nin bildirim gösterebildiğine bak.",
+    "Handed to the system. Nothing to see? Check that Nobi may show notifications.",
+  ],
+  "toasts.sent@linux": [
+    "Masaüstüne iletildi. Bir şey görmediysen, bu masaüstünde bildirim gösteren bir program çalışmıyor olabilir.",
+    "Handed to the desktop. Nothing to see? Perhaps no program that shows notifications runs on it.",
+  ],
+  "toasts.system": ["Bildirim ayarları", "Notification settings"],
   "toasts.notShown": [
     "Gösterilmedi: bildirimler kapalı, “Onay isteği” seçili değil ya da şu an sessizsin.",
     "Not shown: notifications are off, “Approval request” isn't selected, or you're in quiet mode.",

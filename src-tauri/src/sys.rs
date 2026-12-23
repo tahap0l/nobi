@@ -676,6 +676,20 @@ pub fn microphone_settings() -> bool {
     false
 }
 
+/// Opens the system's page of what may show notifications.
+pub fn notification_settings() -> bool {
+    #[cfg(windows)]
+    return Command::new("explorer.exe").arg("ms-settings:notifications").spawn().is_ok();
+    #[cfg(target_os = "macos")]
+    return spawn_detached(
+        Command::new("/usr/bin/open").arg("x-apple.systempreferences:com.apple.Notifications-Settings.extension"),
+    )
+    .is_ok();
+    // Every desktop has its own, and no common way to it.
+    #[cfg(target_os = "linux")]
+    false
+}
+
 /// Opens a web page in the default browser. Anything but http(s) is refused.
 pub fn open_url(url: &str) -> bool {
     if !(url.starts_with("https://") || url.starts_with("http://")) {

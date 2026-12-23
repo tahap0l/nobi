@@ -48,6 +48,8 @@ export interface CustomSounds {
   sounds: CustomSoundFile[];
   /** Files named after a cue that are over the size limit. */
   tooLarge: string[];
+  /** Files no sound is played from: no sound has their name. */
+  unknown?: string[];
 }
 
 /** A cue is short; a longer file is cut here. */

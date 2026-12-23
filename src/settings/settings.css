@@ -724,6 +724,8 @@ code.path,
 .now-text { position: relative; min-width: 0; padding: 20px 0; }
 .now-title { font: 500 31px/1.16 var(--display); letter-spacing: -0.9px; overflow-wrap: anywhere; }
 .now-sub { max-width: 54ch; margin: 7px 0 0; color: var(--text-2); font-size: 15px; }
+.now-off { display: flex; align-items: center; gap: 8px; grid-column: 1 / -1; position: relative; margin: 0 0 14px; font-size: 13px; color: var(--text-2); }
+.now-off .ico { flex-shrink: 0; }
 .now-needs { position: relative; display: flex; flex-direction: column; grid-column: 1 / -1; gap: 6px; margin: 0 -8px 18px 0; padding: 0; list-style: none; }
 .now-needs li { display: flex; align-items: center; gap: 13px; padding: 9px 9px 9px 16px; border-radius: 17px; background: rgba(var(--accent-rgb), 0.13); }
 .now-needs li.bad { background: rgba(var(--medium-rgb), 0.15); }

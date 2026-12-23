@@ -123,6 +123,33 @@ pub fn apply(app: &AppHandle, s: &Settings) -> Vec<HotkeyStatus> {
     out
 }
 
+/// A shortcut is being recorded (`rest`). Counts up, so that the last rest's own end is told from the next one's.
+static RESTS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+/// However the recording ends, the shortcuts are back after this.
+const LONGEST_REST: std::time::Duration = std::time::Duration::from_secs(20);
+
+/// Lets go of every shortcut while one is recorded, and takes them again.
+pub fn rest(app: &AppHandle, on: bool) {
+    use std::sync::atomic::Ordering::SeqCst;
+    // Odd: they rest.
+    let was = RESTS.load(SeqCst);
+    if (was % 2 == 1) == on || RESTS.compare_exchange(was, was + 1, SeqCst, SeqCst).is_err() {
+        return;
+    }
+    if !on {
+        apply(app, &crate::current(app));
+        return;
+    }
+    backend::clear(app);
+    let app = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(LONGEST_REST);
+        if RESTS.load(SeqCst) == was + 1 {
+            rest(&app, false);
+        }
+    });
+}
+
 /// Windows and macOS: Tauri's global-shortcut plugin.
 #[cfg(not(target_os = "linux"))]
 mod backend {

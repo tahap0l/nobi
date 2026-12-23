@@ -2,7 +2,7 @@
 // system's notifications.
 
 import { Sound, SOUND_NAMES, type CustomSounds, type SoundName } from "../../core/sound";
-import { dateFormat } from "../../i18n/core";
+import { dateFormat, getPlatform } from "../../i18n/core";
 import { h } from "../../ui/dom";
 import { api } from "../api";
 import { t, type MsgKey } from "../i18n";
@@ -416,6 +416,7 @@ function render(): HTMLElement {
       ),
       customReread ? notice("info", t("sounds.ownFound", { n: custom?.sounds.length ?? 0 })) : null,
       custom?.tooLarge.length ? notice("warn", t("sounds.ownTooLarge", { files: custom.tooLarge.join(", ") })) : null,
+      customReread && custom?.unknown?.length ? notice("warn", t("sounds.ownUnknown", { files: custom.unknown.join(", ") })) : null,
     ),
     card(
       {
@@ -458,7 +459,15 @@ function render(): HTMLElement {
           fk: "toastOnlyWhenHidden",
         }),
       ),
-      testResult ? notice("info", t(testResult)) : null,
+      testResult
+        ? notice(
+            "info",
+            t(testResult),
+            testResult === "toasts.sent" && getPlatform() !== "linux"
+              ? button(t("toasts.system"), { small: true, icon: "external", fk: "toasts:system", onClick: () => void api.openLocation("notifications") })
+              : null,
+          )
+        : null,
     ),
   );
 }
@@ -470,4 +479,10 @@ export const bildirimlerTab: Tab = {
   icon: "bildirimler",
   render,
   onShow: () => void loadCustom(),
+  onAway: () => {
+    const had = !!testResult || customReread;
+    testResult = null;
+    customReread = false;
+    return had;
+  },
 };

@@ -391,6 +391,7 @@ function render(): HTMLElement {
             ["about.help.issue", "edit", () => api.openLocation("issues")],
             ["about.help.site", "globe", () => api.openLocation("site")],
             ["about.help.source", "claude", () => api.openLocation("source")],
+            ["about.help.remove", "trash", () => api.openLocation("remove")],
           ] as const
         ).map(([label, ic, open]) => button(t(label), { kind: "ghost", icon: ic, fk: label, onClick: () => void open() })),
       ),
@@ -475,4 +476,9 @@ export const hakkindaTab: Tab = {
   subtitle: () => t("about.subtitle"),
   icon: "hakkinda",
   render,
+  onAway: () => {
+    const had = !!message;
+    message = null;
+    return had;
+  },
 };

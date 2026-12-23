@@ -44,6 +44,8 @@ export interface Tab {
   /** The tab became visible (or the window was shown again). */
   onShow?: () => void;
   onHide?: () => void;
+  /** The window was hidden: what came of a button is no news when it comes back. True: something was forgotten. */
+  onAway?: () => boolean;
   /** The UI language changed: drop anything Rust localised (it is refetched on show). */
   onLang?: () => void;
 }

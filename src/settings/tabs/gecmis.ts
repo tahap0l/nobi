@@ -12,7 +12,7 @@ import { api, errText, type CsvSeparator, type HistoryEntry, type HistoryPage } 
 import { SERIES, dailyChart, dailyTable, legend, rankList, riskBar } from "../charts";
 import { BY_KEYS, byLabel, cache, decisionLabel, findingLabel, findingLabels, loadCategories } from "../data";
 import { countedFrom, localDayStarts } from "../days";
-import { deletesCard, loadDeletes } from "../deletes";
+import { deletesCard, forgetOutcome, loadDeletes } from "../deletes";
 import { t, tn, type MsgKey } from "../i18n";
 import { icon } from "../icons";
 import { announce, currentTab, devParam, go, rerender, type Tab } from "../nav";
@@ -1042,6 +1042,11 @@ export const gecmisTab: Tab = {
     void loadDeletes();
   },
   onHide: () => closeDrawer?.(),
+  onAway: () => {
+    const had = forgetOutcome() || !!st.exportMsg || !!st.clearMsg;
+    st.exportMsg = st.clearMsg = null;
+    return had;
+  },
   onLang: () => {
     st.stale = true;
     closeDrawer?.();

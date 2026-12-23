@@ -212,7 +212,10 @@ function recorder(action: keyof Hotkeys, label: string): HTMLElement {
   };
   let onKey: ((e: KeyboardEvent) => void) | null = null;
   const stop = () => {
-    if (onKey) window.removeEventListener("keydown", onKey, true);
+    if (onKey) {
+      window.removeEventListener("keydown", onKey, true);
+      void api.hotkeysRest(false);
+    }
     onKey = null;
     window.removeEventListener("mousedown", outside, true);
     if (stopRecording === stop) {
@@ -236,6 +239,8 @@ function recorder(action: keyof Hotkeys, label: string): HTMLElement {
     // One recorder at a time.
     stopRecording?.();
     err.textContent = "";
+    // One of Nobi's own shortcuts would never get here: the system hands it to Nobi.
+    void api.hotkeysRest(true);
     // The layout may have changed since the last recording.
     void loadLayoutMap();
     btn.classList.add("recording");
@@ -306,6 +311,11 @@ function recorder(action: keyof Hotkeys, label: string): HTMLElement {
 
 const hotkeyLabel = (a: keyof Hotkeys) => t(`hk.${a}`);
 
+/** Ctrl or ⌘ and one letter or digit, F1 to F12 by itself: what every other program uses, and would lose. */
+export function usedEverywhere(accel: string): boolean {
+  return /^(?:(?:Ctrl|Cmd|Super|CmdOrCtrl)\+[A-Z0-9]|F(?:[1-9]|1[0-2]))$/i.test(accel.trim());
+}
+
 /** What records a shortcut, and what became of it (also on the voice commands' page). */
 export function hotkeyControl(action: keyof Hotkeys): HTMLElement {
   const { hotkeys: hk, listen } = settings();
@@ -327,7 +337,8 @@ export function hotkeyControl(action: keyof Hotkeys): HTMLElement {
   } else if (accel && hotkeysDirty) status = h("span", { class: "hk-status muted" }, t("common.saving"));
   else if (accel && hotkeysSaveFailed)
     status = h("span", { class: "hk-status bad" }, icon("warn", 13), t("common.saveFailed"));
-  return h("div", { class: "hk-ctl" }, recorder(action, hotkeyLabel(action)), status);
+  const everywhere = accel && !dup && usedEverywhere(accel) ? h("span", { class: "hk-status bad" }, icon("warn", 13), t("hk.everywhere")) : null;
+  return h("div", { class: "hk-ctl" }, recorder(action, hotkeyLabel(action)), status, everywhere);
 }
 
 /** What became of the shortcuts when they were registered: read again for a page that has just been opened. */

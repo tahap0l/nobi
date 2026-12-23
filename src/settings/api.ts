@@ -186,6 +186,10 @@ const settingsCommands = {
   ruleSuggestions: () => invokeOrNull<RuleSuggestion[]>("rule_suggestions"),
   /** A suggested rule isn't wanted, now or later. */
   ruleSuggestionDrop: (id: string) => invokeOrNull<void>("rule_suggestion_drop", { id }),
+  /** …and taken back. */
+  ruleSuggestionKeep: (id: string) => invokeOrNull<void>("rule_suggestion_keep", { id }),
+  /** While a shortcut is recorded, Nobi lets go of its own; Rust takes them again after a while, whatever becomes of the page. */
+  hotkeysRest: (on: boolean) => invokeOrNull<void>("hotkeys_rest", { on }),
   /** What "don't ask again in this session" allows now, the newest first. */
   sessionGrants: () => invokeOrNull<SessionGrant[]>("session_grants"),
   /** Takes one of them back; resolves to what is left. */

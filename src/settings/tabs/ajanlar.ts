@@ -601,6 +601,13 @@ function otherToolCard(): HTMLElement {
   );
 }
 
+/** What a button came to, an hour ago or yesterday. */
+function forget(states: ProviderState[]): boolean {
+  const had = states.filter((s) => s.message || s.health || s.healthFailed);
+  for (const s of had) [s.message, s.health, s.healthFailed] = [null, null, false];
+  return had.length > 0;
+}
+
 function clearRustText(state: ProviderState) {
   // The checklist is drawn from the report in the current language; only Rust's
   // own words (a report's error line, an error message) stay in the old one.
@@ -617,6 +624,7 @@ export const chatgptTab: Tab = {
   onShow: () => {
     void reread([desktop], "chatgpt");
   },
+  onAway: () => forget([desktop]),
   onLang: () => clearRustText(desktop),
 };
 
@@ -629,5 +637,6 @@ export const ajanlarTab: Tab = {
   onShow: () => {
     void reread([desktop, ...others], "ajanlar");
   },
+  onAway: () => forget(others),
   onLang: () => others.forEach(clearRustText),
 };

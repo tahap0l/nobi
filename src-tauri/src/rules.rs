@@ -240,6 +240,10 @@ fn ceiling(settings: &Settings) -> Option<Level> {
 }
 
 fn within(path: &str, folder: &str, home: &str) -> bool {
+    // Strict "everywhere" on macOS and Linux; `norm` leaves nothing of it.
+    if folder.trim() == "/" {
+        return path.starts_with('/');
+    }
     let (p, f) = (risk::norm(path), risk::norm(&expand_home(folder, home)));
     !f.is_empty() && (p == f || p.starts_with(&format!("{f}/")))
 }
@@ -269,6 +273,10 @@ fn norm_cased(path: &str) -> String {
 /// What tightens (strictness, a deny, ask or raise) keeps `within`, which
 /// catches every spelling.
 fn within_exact(path: &str, folder: &str, home: &str) -> bool {
+    // Nobody trusts a whole computer.
+    if folder.trim() == "/" {
+        return false;
+    }
     if FOLDERS_FOLD_CASE {
         return within(path, folder, home);
     }
@@ -1630,6 +1638,10 @@ mod tests {
         }
         // Nesting still decides first: the deeper folder wins over a tighter parent.
         assert_eq!(mode_at(vec![policy("strict", "/w"), policy("trusted", "/w/app")], "/w/app/x"), "trusted");
+        // "/" is every folder for what tightens, and none for trust.
+        assert_eq!(mode_at(vec![policy("strict", "/")], "/srv/app"), "strict");
+        assert_eq!(mode_at(vec![policy("strict", "/"), policy("trusted", "/w/app")], "/w/app/x"), "trusted");
+        assert_ne!(mode_at(vec![policy("trusted", "/")], "/srv/app"), "trusted");
     }
 
     #[test]

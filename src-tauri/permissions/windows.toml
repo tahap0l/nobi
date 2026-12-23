@@ -134,6 +134,8 @@ commands.allow = [
   "rule_pattern_check",
   "rule_suggestions",
   "rule_suggestion_drop",
+  "rule_suggestion_keep",
+  "hotkeys_rest",
   "risk_categories",
   "audit_query",
   "audit_stats",

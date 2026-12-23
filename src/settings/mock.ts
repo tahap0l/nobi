@@ -2244,6 +2244,8 @@ export async function createMockApi(): Promise<Api> {
     buddyResetPosition: async () => null,
     tryMascotSize: async () => null,
     welcoming: async () => {},
+    ruleSuggestionKeep: async () => {},
+    hotkeysRest: async () => {},
     buddyDo: async (what) => {
       if (what !== "nap") settings = { ...settings, buddyEdge: what === "edge" ? "right" : "" };
       emit("settings-changed", settings);
@@ -2327,6 +2329,7 @@ export async function createMockApi(): Promise<Api> {
             ]
           : [],
         tooLarge: mode === "large" ? ["error.wav"] : [],
+        unknown: mode === "large" ? ["onay.wav", "notes.txt"] : [],
       };
     },
     // ?update=<newer|page|current|unreachable>: what the update check answers

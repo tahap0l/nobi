@@ -25,6 +25,13 @@ let busy = "";
 /** What came of the last one, in the language of the moment; `left`: whose files something else stands in for. */
 let said: { kind: "ok" | "warn" | "error"; text: () => string; left?: string } | null = null;
 
+/** What came of the last one is no news any more. */
+export function forgetOutcome(): boolean {
+  const had = !!said;
+  said = null;
+  return had;
+}
+
 export async function loadDeletes(): Promise<void> {
   const now = (await api.undoList()) ?? [];
   if (list && same(list, now)) return;

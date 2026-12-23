@@ -321,6 +321,13 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
         next.buddy_edge = cur.buddy_edge.clone();
         // Nor may it call it back; switching it on does.
         next.buddy_away = if next.buddy && !cur.buddy { 0 } else { cur.buddy_away };
+        // The ready-made reasons are Nobi's words, as long as nobody has changed them.
+        if next.language != cur.language {
+            let ready = |pref: &str| settings::default_deny_reasons(i18n::of(pref));
+            if next.deny_reasons == ready(&cur.language) {
+                next.deny_reasons = ready(&next.language);
+            }
+        }
         std::mem::replace(&mut *cur, next.clone())
     };
     keeper::changed(app);
@@ -854,6 +861,18 @@ fn guide(turkish: bool) -> &'static str {
     }
 }
 
+/// The heading of the guide's part on this system about taking Nobi off again.
+fn uninstall_part(turkish: bool) -> &'static str {
+    match (cfg!(windows), cfg!(target_os = "macos"), turkish) {
+        (true, _, false) => "9-uninstall",
+        (true, _, true) => "9-kaldırma",
+        (_, true, false) => "uninstall",
+        (_, true, true) => "kaldırma",
+        (_, _, false) => "uninstall-1",
+        (_, _, true) => "kaldırma-1",
+    }
+}
+
 fn chatgpt_web_guide(turkish: bool) -> &'static str {
     if turkish {
         "https://github.com/tahap0l/nobi/blob/main/integrations/chatgpt-web/README.tr.md"
@@ -872,6 +891,9 @@ fn open_location(what: String) -> bool {
         "guide" => return sys::open_url(guide(is_tr())),
         "source" => return sys::open_url(SOURCE),
         "microphone" => return sys::microphone_settings(),
+        "notifications" => return sys::notification_settings(),
+        // How Nobi is taken off again: on macOS and Linux that begins with its hooks.
+        "remove" => return sys::open_url(&format!("{}#{}", guide(is_tr()), uninstall_part(is_tr()))),
         // Where a wrong translation is put right.
         "issues" => return sys::open_url(&format!("{SOURCE}/issues")),
         _ => {}
@@ -1268,6 +1290,19 @@ fn rule_suggestions(app: AppHandle, log: State<'_, audit::Log>) -> Vec<suggest::
 #[tauri::command(async)]
 fn rule_suggestion_drop(id: String) {
     noted::add(&noted::file(noted::UNWANTED_RULES), &id);
+}
+
+/// …and taken back: it may be suggested again.
+#[tauri::command(async)]
+fn rule_suggestion_keep(id: String) {
+    noted::remove(&noted::file(noted::UNWANTED_RULES), &id);
+}
+
+/// While a shortcut is recorded Nobi lets go of its own, or the one that is pressed would
+/// never reach the page: the system hands it to Nobi instead.
+#[tauri::command(async)]
+fn hotkeys_rest(app: AppHandle, on: bool) {
+    hotkeys::rest(&app, on);
 }
 
 #[tauri::command]
@@ -1690,6 +1725,7 @@ fn create_settings_window(app: &AppHandle, tab: Option<&str>) -> tauri::Result<(
             let _ = hidden.hide();
             let _ = handle.emit_to("settings", "settings-visible", false);
             presence::welcome(&handle, false);
+            hotkeys::rest(&handle, false);
             handle.state::<audit::Log>().forget();
         }
         // The island is always on top and, open, covers the top-centre of
@@ -1786,6 +1822,7 @@ fn close_settings_window(app: AppHandle) {
     }
     let _ = app.emit_to("settings", "settings-visible", false);
     presence::welcome(&app, false);
+    hotkeys::rest(&app, false);
     // The History tab is the only reader of the parsed history.
     app.state::<audit::Log>().forget();
 }
@@ -1971,6 +2008,8 @@ pub fn run() {
             rule_pattern_check,
             rule_suggestions,
             rule_suggestion_drop,
+            rule_suggestion_keep,
+            hotkeys_rest,
             risk_categories,
             audit_query,
             audit_stats,
@@ -2330,6 +2369,8 @@ mod tests {
             | "rule_pattern_check"
             | "rule_suggestions"
             | "rule_suggestion_drop"
+            | "rule_suggestion_keep"
+            | "hotkeys_rest"
             | "risk_categories"
             | "audit_query"
             | "audit_stats"

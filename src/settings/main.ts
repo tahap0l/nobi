@@ -46,7 +46,7 @@ import { maskotTab } from "./tabs/maskot";
 import { promptsTab } from "./tabs/prompts";
 import { followListening, sesliTab } from "./tabs/sesli";
 import { dress } from "../ui/tone";
-import { closeTopLayer, focusables, hasLayers, installKeyboardTraps, notice, toast, toggle } from "./ui";
+import { button, closeTopLayer, focusables, hasLayers, installKeyboardTraps, notice, toast, toggle } from "./ui";
 import { openWizard, wizardIsBack, wizardOpen } from "./wizard";
 
 const TABS: Record<TabId, Tab> = {
@@ -408,6 +408,7 @@ function paintAlerts() {
         " ",
         t("shell.loadErrorText"),
         h("span", { class: "verbatim alert-detail", text: loadError }),
+        button(t("shell.loadErrorOpen"), { small: true, icon: "folder", fk: "alert:folder", onClick: () => void api.openLocation("settings") }),
       ),
     );
   }
@@ -854,6 +855,8 @@ function setShown(next: boolean) {
     // minimising to look up the rest of the path must not trust "C:\Users\".
     // Esc and the Close button (closeWindow) do settle it.
     void flush();
+    const forgotten = TAB_IDS.filter((id) => TABS[id].onAway?.());
+    if (forgotten.includes(active)) rerenderActive();
     return;
   }
   // The window is hidden, not closed: refresh what may have changed meanwhile.

@@ -7,7 +7,7 @@ import type { Settings } from "../../core/settings-model";
 import { h } from "../../ui/dom";
 import { dress, TONES } from "../../ui/tone";
 import { api } from "../api";
-import { AGENT_PROVIDERS, agentNeedsAttention, cache, ceilingLabel, loadHookStatus } from "../data";
+import { AGENT_PROVIDERS, agentNeedsAttention, cache, ceilingLabel, loadCategories, loadHookStatus } from "../data";
 import { localDayStarts } from "../days";
 import { t, tn } from "../i18n";
 import { icon, type IconName } from "../icons";
@@ -28,7 +28,7 @@ async function load() {
   if (loading) return;
   loading = true;
   // The same local-midnight boundaries as History's 7-day range.
-  const [, stats, still] = await Promise.all([loadHookStatus(), api.auditStats(7, localDayStarts(7)), api.watchPaused()]);
+  const [, stats, still] = await Promise.all([loadHookStatus(), api.auditStats(7, localDayStarts(7)), api.watchPaused(), loadCategories()]);
   week = stats;
   paused = still ?? false;
   loading = false;
@@ -122,12 +122,37 @@ function stopWatch() {
   watch = null;
 }
 
+/** The protections that are switched off, in a line; null while all of them are on. */
+function switchedOff(s: Settings): string | null {
+  const serious = (id: string) => cache.categories?.some((c) => c.id === id && (c.level === "high" || c.level === "critical")) ?? false;
+  const categories = s.disabledCategories.filter(serious).length;
+  const what = [
+    s.brake === "off" ? t("guv.brakeTitle") : null,
+    s.inputGuard ? null : t("guv.guardTitle"),
+    categories ? tn(categories, "guv.catCountOne", "guv.catCountOther") : null,
+  ].filter(Boolean);
+  return what.length ? t("now.off", { what: what.join(", ") }) : null;
+}
+
 /** Nothing is connected yet: the way to Claude Code and to the others, first the one that is on this computer. */
 function firstSteps(act: (label: string, opts: BtnOpts) => HTMLElement): HTMLElement[] {
   const elsewhere = cache.hookStatus?.found === false && AGENT_PROVIDERS.some((p) => cache.agentStatus[p]?.found);
   const claude = act(t("now.connect"), { kind: elsewhere ? "ghost" : "primary", icon: "claude", onClick: () => go("claude") });
   const others = act(t("agents.title"), { kind: elsewhere ? "primary" : "ghost", icon: "agents", onClick: () => go("ajanlar") });
   return elsewhere ? [others, claude] : [claude, others];
+}
+
+/** Told, not warned of: it is the user's own choice, or was once. */
+function offLine(s: Settings): HTMLElement | null {
+  const off = switchedOff(s);
+  if (!off) return null;
+  return h(
+    "p",
+    { class: "now-off" },
+    icon("guvenlik", 14),
+    h("span", { text: off }),
+    button(t("now.show"), { kind: "subtle", small: true, fk: "now:off", onClick: () => go("guvenlik") }),
+  );
 }
 
 function nowCard(s: Settings): HTMLElement {
@@ -174,6 +199,7 @@ function nowCard(s: Settings): HTMLElement {
         !first && !paused ? act(t("now.pause"), { kind: "subtle", icon: "pause", onClick: () => void api.watchPause(true) }) : null,
       ),
     ),
+    offLine(s),
     list.length
       ? h(
           "ul",

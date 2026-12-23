@@ -69,10 +69,17 @@ pub fn set_openai_api_key(api_key: String) -> Result<(), String> {
         );
     }
     entry()?.set_password(api_key).map_err(|_| {
-        crate::i18n::pick(
-            "Couldn't save the key in the system credential store.",
-            "Anahtar işletim sisteminin parola kasasına kaydedilemedi.",
-        )
+        if cfg!(target_os = "linux") {
+            crate::i18n::pick(
+                "Couldn't save the key: that needs GNOME Keyring or KWallet, installed and unlocked.",
+                "Anahtar kaydedilemedi: bunun için GNOME Keyring ya da KWallet kurulu ve açık olmalı.",
+            )
+        } else {
+            crate::i18n::pick(
+                "Couldn't save the key in the system credential store.",
+                "Anahtar işletim sisteminin parola kasasına kaydedilemedi.",
+            )
+        }
         .to_string()
     })
 }

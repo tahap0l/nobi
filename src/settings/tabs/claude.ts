@@ -586,6 +586,12 @@ export const claudeTab: Tab = {
       if (devParam("health")) void runHealth();
     }
   },
+  onAway: () => {
+    const had = !!health || !!message;
+    health = null;
+    message = null;
+    return had;
+  },
   // The report's error line and Rust-worded messages are in the old language:
   // drop them (run the check again when wanted); our own messages re-translate.
   onLang: () => {
