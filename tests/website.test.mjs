@@ -68,3 +68,20 @@ test("a page asks for no file that is not there", () => {
     }
   }
 });
+
+test("the site tells of the version it is released with", () => {
+  const { version } = JSON.parse(readFileSync(`${site}../package.json`, "utf8"));
+  const index = read("index.html");
+  const told = {
+    "at the top": /<a href="#new"><b>([^<]+)<\/b>/,
+    "first in the news": /id="new"[\s\S]*?<h3>([^<]+)<\/h3>/,
+    "by the downloads": /class="download-latest">[\s\S]*?<b>([^<]+)<\/b>/,
+  };
+  for (const [where, pattern] of Object.entries(told)) assert.equal(index.match(pattern)?.[1], version, where);
+  // A browser keeps the old styles and scripts as long as their address stays the same.
+  for (const page of PAGES) {
+    const kept = [...read(page).matchAll(/\?v=([\d.]+)/g)].map((m) => m[1]);
+    assert.ok(kept.length > 2, page);
+    assert.deepEqual([...new Set(kept)], [version], page);
+  }
+});

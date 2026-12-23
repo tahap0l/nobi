@@ -38,7 +38,7 @@ kenara çekilir.
 > [!NOTE]
 > **4.5 ile gelenler** — “durdur” ya da “ne yapıyor” de, olsun; söylediğin bilgisayarında anlaşılıyor.
 > Maskotların kendi sesi var, masaüstünde geziniyor, isteyince saklanıyorlar. Gündüz açık, gece koyu yeni bir
-> görünüm, aradığını kolay bulduğun ayarlar; donmalar da giderildi.
+> görünüm; aradığını kolay bulduğun, artık donmayan ayarlar.
 > [Neler değişti](CHANGELOG.md)
 
 | Ajan | Adada görünen | Adadan cevaplanan |
