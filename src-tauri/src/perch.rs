@@ -157,7 +157,7 @@ pub fn put(app: &AppHandle) -> bool {
     let Some(edge) = ledge::meant(&ledges(app, foot, body), foot, body.tall) else { return false };
     let Some(on) = edge.on else { return false };
     presence::in_the_open(app);
-    let to = (foot.0, edge.y);
+    let to = (foot.0.clamp(edge.x0, edge.x1), edge.y);
     if hold::is_still() {
         sit(app, on, to, false);
     } else if edge.y > foot.1 + 2.0 {

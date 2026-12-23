@@ -137,6 +137,9 @@ fn course(from: Pair, v: Pair, all: &[Ledge], room: Rect, body: Body, build: Bui
                     vx = if holds_on { 0.0 } else { vx };
                 }
             }
+        } else if let Some(aside) = on.map(|edge: Ledge| x.clamp(edge.x0, edge.x1) - x).filter(|by| *by != 0.0) {
+            // Over the buttons of a title bar nobody stays.
+            x += if aside.abs() < 1.0 { aside } else { aside * (1.0 - (-STEP / 0.06).exp()) };
         } else {
             vx *= build.slide.powf(STEP);
             x += vx * STEP;
@@ -146,7 +149,7 @@ fn course(from: Pair, v: Pair, all: &[Ledge], room: Rect, body: Body, build: Bui
             }
         }
         feet.push((x, y));
-        if on.is_some() && vx.abs() < STOPS * wide {
+        if on.is_some_and(|edge| x >= edge.x0 && x <= edge.x1) && vx.abs() < STOPS * wide {
             break;
         }
     }
@@ -220,7 +223,7 @@ fn goes_on(app: &AppHandle) {
     let left = *LEFT.lock().unwrap_or_else(PoisonError::into_inner);
     let (Some((foot, what)), Some((is, _))) = (left, stand::body()) else { return };
     let has_moved = (is.0 - foot.0).abs() > 3.0 || (is.1 - foot.1).abs() > 3.0;
-    if has_moved || !presence::is_out() || stroll::is_on() || perch::is_seated() {
+    if has_moved || !presence::is_out() || stroll::is_on() || perch::is_seated() || hold::has_it() {
         return;
     }
     if talk::is_open() {
@@ -286,6 +289,15 @@ mod tests {
         assert_eq!(course.on.on, Some(2));
         assert_eq!(course.flight.turns, 2.min((course.flight.hits[0].0 / TURN_MS) as i32), "over it goes");
         assert!(flies("owl", (760.0, 1040.0), (-420.0, -1900.0)).flight.turns < 0, "to the left the other way round");
+    }
+
+    #[test]
+    fn over_the_buttons_of_a_window_it_moves_aside() {
+        let course = flies("owl", (1180.0, 250.0), (0.0, 0.0));
+        let end = course.feet[course.feet.len() - 1];
+        assert_eq!((course.on.on, end), (Some(1), (course.on.x1, 300.0)), "it does not fall through them");
+        assert!(end.0 < 1200.0 - 115.0 && course.flight.ms < 1300, "{end:?} {:?}", course.flight);
+        assert!(course.feet.windows(2).all(|p| (p[0].0 - p[1].0).abs() < 30.0), "and does not jump there");
     }
 
     #[test]

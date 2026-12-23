@@ -225,6 +225,18 @@ fn beside_the_notch(at: Area, screens: &[Area], bars: &[Area]) -> Option<Area> {
 mod tests {
     use super::*;
 
+    /// The mascot sits on a window: this is asked once a second, and 30 times while a button is down.
+    #[test]
+    fn a_look_at_one_window_is_cheap() {
+        let Some((number, ..)) = windows().into_iter().next() else { return };
+        let start = std::time::Instant::now();
+        for _ in 0..100 {
+            window(number);
+        }
+        let each = start.elapsed() / 100;
+        assert!(each < std::time::Duration::from_millis(5), "{each:?} for one look");
+    }
+
     #[test]
     fn full_screen_under_a_notch_is_the_whole_display() {
         let screens = [(0.0, 0.0, 1512.0, 982.0), (1512.0, 0.0, 1920.0, 1080.0)];

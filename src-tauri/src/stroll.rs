@@ -405,7 +405,8 @@ fn travel(
     let started = std::thread::Builder::new().name("mascot-stroll".into()).spawn(move || {
         let (from, mut t) = (Instant::now(), 0.0);
         while t < 1.0 {
-            t = (from.elapsed().as_secs_f64() / length.as_secs_f64().max(0.001)).min(1.0);
+            // A step ahead: it sets out at once.
+            t = ((from.elapsed() + step).as_secs_f64() / length.as_secs_f64().max(0.001)).min(1.0);
             if TURN.load(Ordering::SeqCst) != turn {
                 return then(t.min(0.999));
             }

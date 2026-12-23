@@ -353,7 +353,7 @@ fn found(app: &AppHandle) {
     /// How often it was asked again to be as big as it should.
     static AGAIN: AtomicU32 = AtomicU32::new(0);
     on_main(app, |app, win| {
-        if crate::stroll::is_on() || !crate::presence::is_out() {
+        if crate::stroll::is_on() || !crate::presence::is_out() || crate::hold::has_it() {
             return;
         }
         let (Some(now), Some(at)) = (now(), buddy::reported(win)) else { return };

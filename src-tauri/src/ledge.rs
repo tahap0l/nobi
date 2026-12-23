@@ -18,6 +18,9 @@ pub struct Ledge {
     pub x1: f64,
     pub y: f64,
     pub on: Option<u64>,
+    /// Whoever comes down between these is caught by it, and moves up: over its buttons nobody stays, but
+    /// nobody falls through them either.
+    pub reach: Pair,
 }
 
 /// It wants so much of an edge, in its own widths, and so much air over it, in its own heights: nobody
@@ -35,7 +38,7 @@ const UNDER: f64 = 0.22;
 
 impl Ledge {
     fn holds(&self, x: f64) -> bool {
-        x >= self.x0 && x <= self.x1
+        x >= self.reach.0 && x <= self.reach.1
     }
 }
 
@@ -56,14 +59,14 @@ pub fn free_of_buttons(at: Rect, wide: f64, left: bool) -> (f64, f64) {
 /// The edges `body` can stand on in `room`, a display without its taskbar. `panes`: the front one first.
 pub fn ledges(panes: &[Pane], room: Rect, body: Body, buttons_left: bool) -> Vec<Ledge> {
     let (left, right, floor) = (room.0, room.0 + room.2, room.1 + room.3);
-    let mut all = vec![Ledge { x0: left, x1: right, y: floor, on: None }];
+    let mut all = vec![Ledge { x0: left, x1: right, y: floor, on: None, reach: (left, right) }];
     for (i, pane) in panes.iter().enumerate().filter(|(_, pane)| pane.framed) {
         let y = pane.at.1;
         if pane.at.3 < 0.5 * body.tall || y < room.1 + AIR * body.tall || y > floor - 0.3 * body.tall {
             continue;
         }
         let (from, to) = free_of_buttons(pane.at, body.wide, buttons_left);
-        let mut spans = vec![(from.max(left), to.min(right))];
+        let mut spans = vec![(pane.at.0.max(left), (pane.at.0 + pane.at.2).min(right))];
         // What stands in front of the edge, or where its feet and knees would be.
         for front in &panes[..i] {
             let (fx, fy, fw, fh) = front.at;
@@ -71,8 +74,12 @@ pub fn ledges(panes: &[Pane], room: Rect, body: Body, buttons_left: bool) -> Vec
                 spans = without(spans, (fx - 0.25 * body.wide, fx + fw + 0.25 * body.wide));
             }
         }
-        let wide_enough = spans.into_iter().filter(|(a, b)| b - a >= WIDE * body.wide);
-        all.extend(wide_enough.map(|(x0, x1)| Ledge { x0, x1, y, on: Some(pane.id) }));
+        for reach in spans {
+            let (x0, x1) = (reach.0.max(from), reach.1.min(to));
+            if x1 - x0 >= WIDE * body.wide {
+                all.push(Ledge { x0, x1, y, on: Some(pane.id), reach });
+            }
+        }
     }
     all
 }
@@ -119,7 +126,11 @@ pub mod tests {
         let all = ledges(&window, ROOM, OWL, false);
         assert_eq!(on(&all, 1), [(400.0, 1200.0 - 115.2)]);
         assert_eq!(on(&ledges(&window, ROOM, OWL, true), 1), [(515.2, 1200.0)], "a Mac has them on the left");
-        assert_eq!(all[0], Ledge { x0: 0.0, x1: 1920.0, y: 1040.0, on: None }, "and there is always the floor");
+        assert_eq!(
+            (all[0].x0, all[0].x1, all[0].y, all[0].on),
+            (0.0, 1920.0, 1040.0, None),
+            "and there is always the floor"
+        );
         let menu = [Pane { framed: false, ..window[0] }];
         assert!(on(&ledges(&menu, ROOM, OWL, false), 1).is_empty(), "a menu or a note of the system's is no window");
     }
@@ -160,6 +171,7 @@ pub mod tests {
         assert_eq!(meant(600.0, 340.0), None, "well inside the window: that is where it was put");
         assert_eq!(meant(350.0, 300.0), None, "beside the first one");
         assert_eq!(meant(600.0, 1040.0), None, "the floor needs no meaning");
+        assert_eq!(meant(1190.0, 300.0), Some(1), "over its buttons, from where it moves up");
     }
 
     #[test]

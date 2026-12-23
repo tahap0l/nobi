@@ -141,6 +141,23 @@ mod tests {
         Pane { id: 0, owner, at: (x, y, w, h), maximised: false, framed: true }
     }
 
+    /// Wherever this runs with windows on a screen, the system itself is asked.
+    #[test]
+    fn whoever_rides_on_a_window_hears_where_the_list_says_it_is() {
+        for pane in panes().into_iter().take(5) {
+            let (mut heard, mut times) = (None, 0);
+            ride(pane.id, pane.owner, |at| {
+                (heard, times) = (at, times + 1);
+                false
+            });
+            assert_eq!(times, 1, "it is told at once, and no more once it has heard enough");
+            // One that moves just now, or closes, says nothing.
+            if panes().contains(&pane) {
+                assert_eq!(heard, Some(pane.at), "{pane:?}");
+            }
+        }
+    }
+
     #[test]
     fn a_film_fills_its_display_and_no_other() {
         let film = pane(7, 0.0, 0.0, 1920.0, 1080.0);

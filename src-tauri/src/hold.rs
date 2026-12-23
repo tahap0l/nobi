@@ -1,6 +1,6 @@
 //! A hand has the mascot. The system moves the window with the pointer, takes the pointer for that and
 //! tells nobody when the button comes up. So for as long as it is carried somebody looks at the button and
-//! at the pointer, 60 times a second, and knows when it was let go of, and how fast it went. Nothing is
+//! at the pointer, 100 times a second, and knows when it was let go of, and how fast it went. Nothing is
 //! looked at before or after, and nothing is kept.
 //!
 //! A Wayland session doesn't say: there the page takes it for let go of once its window has not moved for
@@ -15,14 +15,14 @@ use tauri::{AppHandle, Emitter, WebviewWindow};
 use crate::buddy::{Pair, LABEL};
 use crate::{fling, perch, presence, stand, stroll};
 
-/// The left button and the pointer, a look a frame.
-const LOOK: Duration = Duration::from_millis(16);
+/// The left button and the pointer. Thrown it stands still until somebody has seen that it is in no hand any more.
+const LOOK: Duration = Duration::from_millis(10);
 /// Its speed is that of the last moment: a hand that has stopped lets go of it still.
 const LATELY: Duration = Duration::from_millis(90);
 /// Faster than this, in logical pixels a second, it is thrown.
 const THROWN: f64 = 600.0;
 /// The window manager puts its hands off the window a moment after the user.
-const SETTLES: Duration = Duration::from_millis(40);
+const SETTLES: Duration = Duration::from_millis(15);
 /// Nobody carries it for longer; whoever looks doesn't stay for ever.
 const LONGEST: Duration = Duration::from_secs(600);
 
@@ -160,6 +160,13 @@ pub fn is_still() -> bool {
     STILL.load(Ordering::Relaxed)
 }
 
+/// It is in a hand just now: wherever its window is, that is not yet its place.
+static HELD: AtomicBool = AtomicBool::new(false);
+
+pub fn has_it() -> bool {
+    HELD.load(Ordering::SeqCst)
+}
+
 /// The user has begun to carry it: the system takes over the window. Answers whether the page will hear of
 /// the end (`buddy-dropped`, `buddy-flies`), or has to find out by itself.
 #[tauri::command(async)]
@@ -171,6 +178,7 @@ pub fn buddy_lift(app: AppHandle, window: WebviewWindow, still: bool) -> bool {
     let (says, hears) = mpsc::channel();
     let started = std::thread::Builder::new().name("mascot-hand".into()).spawn(move || {
         let asks = system::Asks::new();
+        HELD.store(asks.is_some(), Ordering::SeqCst);
         let _ = says.send(asks.is_some());
         let Some(asks) = asks else { return };
         let v = carried(&asks).unwrap_or_default();
@@ -183,6 +191,7 @@ pub fn buddy_lift(app: AppHandle, window: WebviewWindow, still: bool) -> bool {
 
 /// Thrown, or put down. `put`: from a window it had been put on. On the main thread.
 fn let_go(app: &AppHandle, v: Pair, put: bool) {
+    HELD.store(false, Ordering::SeqCst);
     let thrown = v.0.hypot(v.1) >= THROWN * stand::scale() && !is_still() && presence::is_out();
     if thrown && presence::thrown(app, put) {
         return fling::fling(app, v, true);
@@ -199,6 +208,14 @@ mod tests {
     fn trail(xs: &[f64]) -> Vec<(Instant, Pair)> {
         let start = Instant::now();
         xs.iter().enumerate().map(|(i, &x)| (start + Duration::from_millis(16 * i as u64), (x, 100.0))).collect()
+    }
+
+    /// Wherever this runs with a mouse, the system itself is asked.
+    #[test]
+    fn the_system_says_where_the_hand_is() {
+        if let Some(((x, y), _)) = system::Asks::new().and_then(|asks| asks.hand()) {
+            assert!(x.is_finite() && y.is_finite());
+        }
     }
 
     #[test]
