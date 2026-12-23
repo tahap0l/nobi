@@ -99,6 +99,10 @@ const ICONS = {
   ],
   /** Island widgets: four tiles. */
   widgets: [{ r: [4, 4, 7, 7, 2] }, { r: [13, 4, 7, 7, 2] }, { r: [4, 13, 7, 7, 2] }, { r: [13, 13, 7, 7, 2] }],
+  /** The cards, one by one. */
+  music: [{ d: "M9 17.5V5.5l11-2v12" }, { c: [6.5, 17.5, 2.5] }, { c: [17.5, 15.5, 2.5] }],
+  sun: [{ c: [12, 12, 4] }, { d: "M12 3v2M12 19v2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M3 12h2M19 12h2M5.6 18.4 7 17M17 7l1.4-1.4" }],
+  timer: [{ c: [12, 13.5, 7.5] }, { d: "M12 9.5v4l2.5 1.5M9.5 3h5" }],
   /** The assistant: a speech bubble. */
   assistant: [
     {

@@ -13,7 +13,9 @@ import { MAX_HITS, SEARCH_INDEX, fold, queryWords, searchSettings } from "../src
 const SOURCE = {
   genel: "genel.ts",
   maskot: ["maskot.ts", "../mascot-picker.ts", "../outfit-picker.ts"],
+  asistan: "asistan.ts",
   ada: "ada.ts",
+  kartlar: "kartlar.ts",
   sesli: "sesli.ts",
   claude: "claude.ts",
   chatgpt: "ajanlar.ts",
@@ -35,7 +37,9 @@ const source = (tab) =>
 const TITLE_KEYS = {
   genel: "genel.title",
   maskot: "maskot.title",
+  asistan: "genel.assistant.title",
   ada: "ada.title",
+  kartlar: "cards.title",
   sesli: "listen.title",
   claude: "claude.title",
   ajanlar: "agents.title",
@@ -50,7 +54,9 @@ const TITLE_KEYS = {
 const SUBTITLE_KEYS = {
   genel: "genel.subtitle",
   maskot: "maskot.subtitle",
+  asistan: "asst.subtitle",
   ada: "ada.subtitle",
+  kartlar: "cards.subtitle",
   sesli: "listen.subtitle",
   claude: "claude.subtitle",
   chatgpt: "agents.chatgptSubtitle",

@@ -414,8 +414,8 @@ pub fn ask(app: &AppHandle, id: String, question: Question) {
             Err(pick("That is too much text at once.", "Bu, tek seferde fazla uzun.").into())
         }
         None => Err(pick(
-            "Answers are switched off in Settings → Desktop mascot.",
-            "Yanıtlar Ayarlar → Masaüstü maskotu'nda kapalı.",
+            "Answers are switched off in Settings → Assistant.",
+            "Yanıtlar Ayarlar → Asistan'da kapalı.",
         )
         .into()),
         Some(who @ (Who::Claude | Who::Codex)) => {

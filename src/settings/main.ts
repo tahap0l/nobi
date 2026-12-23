@@ -35,12 +35,14 @@ import {
 } from "./store";
 import { adaTab } from "./tabs/ada";
 import { AGENT_TAB, ajanlarTab, chatgptTab } from "./tabs/ajanlar";
+import { asistanTab } from "./tabs/asistan";
 import { bildirimlerTab } from "./tabs/bildirimler";
 import { claudeTab } from "./tabs/claude";
 import { gecmisTab, historyChanged } from "./tabs/gecmis";
 import { genelTab, watchChanged } from "./tabs/genel";
 import { guvenlikTab } from "./tabs/guvenlik";
 import { followUpdate, hakkindaTab } from "./tabs/hakkinda";
+import { kartlarTab } from "./tabs/kartlar";
 import { kisayollarTab } from "./tabs/kisayollar";
 import { kurallarTab, loadGrants } from "./tabs/kurallar";
 import { maskotTab } from "./tabs/maskot";
@@ -53,7 +55,9 @@ import { openWizard, wizardIsBack, wizardOpen } from "./wizard";
 const TABS: Record<TabId, Tab> = {
   genel: genelTab,
   maskot: maskotTab,
+  asistan: asistanTab,
   ada: adaTab,
+  kartlar: kartlarTab,
   claude: claudeTab,
   chatgpt: chatgptTab,
   ajanlar: ajanlarTab,

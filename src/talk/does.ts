@@ -152,7 +152,7 @@ export function dayView(date: string | null): HTMLElement {
 }
 
 async function weatherView(date: string | null): Promise<HTMLElement> {
-  if (!Weather.city) return h("div", { class: "turn-body" }, say(k("k.weather.no")), acts(button(k("k.settings"), () => void Bridge.openSettingsWindow("ada"))));
+  if (!Weather.city) return h("div", { class: "turn-body" }, say(k("k.weather.no")), acts(button(k("k.settings"), () => void Bridge.openSettingsWindow("kartlar"))));
   const day = date ?? dayKey(new Date());
   const w = await within(() => Weather.now(), () => Weather.want());
   if (!w) return say(t("w.wx.failed"), "answer failed");

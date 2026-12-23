@@ -8,7 +8,9 @@ import type { IconName } from "./icons";
 export type TabId =
   | "genel"
   | "maskot"
+  | "asistan"
   | "ada"
+  | "kartlar"
   | "sesli"
   | "claude"
   | "chatgpt"
@@ -23,7 +25,7 @@ export type TabId =
 
 /** The side menu, top to bottom; a space between one group and the next. */
 export const TAB_GROUPS: readonly (readonly TabId[])[] = [
-  ["genel", "maskot", "ada", "sesli"],
+  ["genel", "maskot", "asistan", "ada", "kartlar", "sesli"],
   ["claude", "chatgpt", "ajanlar", "prompts"],
   ["guvenlik", "kurallar", "gecmis"],
   ["bildirimler", "kisayollar", "hakkinda"],

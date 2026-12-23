@@ -148,7 +148,7 @@ function heard(news: MindNews): void {
       answers.replaceChildren(say(k("k.ask.stopped"), "answer dim"));
     } else {
       answers.replaceChildren(say(news.text || k("k.failed"), "answer failed"),
-        h("div", { class: "acts" }, button(k("k.again"), () => { answers.remove(); ask(asked, el); }), button(k("k.settings"), () => void Bridge.openSettingsWindow("maskot"))));
+        h("div", { class: "acts" }, button(k("k.again"), () => { answers.remove(); ask(asked, el); }), button(k("k.settings"), () => void Bridge.openSettingsWindow("asistan"))));
     }
     buttons();
   }

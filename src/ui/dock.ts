@@ -55,7 +55,7 @@ export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: H
   const cards: Partial<Record<CardName, Card>> = {};
   /** The ones that have been opened large. */
   const larges: Partial<Record<CardName, Card>> = {};
-  const settingsPage = () => hooks.openSettings("ada");
+  const settingsPage = () => hooks.openSettings("kartlar");
   const make: Record<CardName, () => Card> = {
     media: () => buildMedia(settingsPage, () => putAway("media")),
     day: buildDay,

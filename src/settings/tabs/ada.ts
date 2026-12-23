@@ -1,16 +1,9 @@
-// Ada: where the island lives, how large it is and how it behaves, its cards, the
-// assistant, and the list of sessions.
+// Ada: where the island lives, how large it is and how it behaves, and the list of sessions.
 
-import type { FoundPlace } from "../../core/bridge";
-import { cityName, OWN_PLACE, WEATHER_CITIES } from "../../core/island-widgets";
-import { ISLAND_IDLE, ISLAND_PAGES, ISLAND_SIZE, type Settings } from "../../core/settings-model";
-import { t as islandText } from "../../i18n/island";
+import { ISLAND_IDLE, ISLAND_SIZE, type Settings } from "../../core/settings-model";
 import { h } from "../../ui/dom";
-import { ASSISTANT_TARGETS } from "../../ui/assistant-targets";
-import { api } from "../api";
 import { t } from "../i18n";
-import { icon } from "../icons";
-import { rerender, type Tab } from "../nav";
+import type { Tab } from "../nav";
 import { settings, update } from "../store";
 import { card, fmtMinutes, fmtPct, row, segmented, select, slider, toggle } from "../ui";
 
@@ -27,129 +20,9 @@ function screenPreview(pos: Settings["position"], edge: Settings["edge"]): HTMLE
   );
 }
 
-/** Looks for a place of the user's own: the word goes to Open-Meteo when they ask for it, not as they type. */
-let looking: { for: string; found: FoundPlace[] | null; state: "asked" | "answered" } | null = null;
-/** The field is open though a city of the list, or none, is chosen. */
-let elsewhere = false;
-
-function placeRow(s: Settings): HTMLElement | null {
-  if (!elsewhere) return null;
-  const field = h("input", {
-    type: "text",
-    class: "input",
-    maxlength: 80,
-    placeholder: t("ada.placeAsk"),
-    "aria-label": t("ada.placeAsk"),
-    "data-fk": "weatherPlace",
-    value: looking?.for ?? s.islandWeatherPlace?.name ?? "",
-  });
-  const find = async () => {
-    const name = field.value.trim();
-    if (name.length < 2) return;
-    const mine = (looking = { for: name, found: null, state: "asked" as const });
-    rerender("ada");
-    const found = await api.weatherFind(name);
-    if (looking !== mine) return;
-    looking = { for: name, found, state: "answered" };
-    rerender("ada");
-  };
-  field.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") void find();
-  });
-  const choose = (p: FoundPlace) => {
-    update((x) => {
-      x.islandWeatherCity = OWN_PLACE;
-      x.islandWeatherPlace = { name: p.name, latitude: p.latitude, longitude: p.longitude };
-    });
-    looking = null;
-    elsewhere = false;
-    rerender("ada");
-  };
-  const asked = looking?.state === "asked";
-  const said = !looking || asked ? null : looking.found == null ? t("ada.placeNoAnswer") : looking.found.length ? null : t("ada.placeNone", { name: looking.for });
-  return h(
-    "div",
-    { class: "row row-stack" },
-    h("div", { class: "row-text" }, h("div", { class: "row-hint", text: t("ada.placeHint") })),
-    h(
-      "div",
-      { class: "field-row" },
-      field,
-      h("button", { type: "button", class: "btn", disabled: asked, onclick: () => void find() }, t(asked ? "ada.placeLooking" : "ada.placeFind")),
-    ),
-    said ? h("div", { class: "row-hint", role: "status", text: said }) : null,
-    looking?.found?.length
-      ? h(
-          "div",
-          { class: "place-list", role: "group", "aria-label": t("ada.placeWhich") },
-          ...looking.found.map((p) =>
-            h(
-              "button",
-              { type: "button", class: "place", onclick: () => choose(p) },
-              h("span", { class: "place-name", text: p.name }),
-              h("span", { class: "place-in", text: [p.admin1, p.country].filter((part) => part && part !== p.name).join(", ") }),
-            ),
-          ),
-        )
-      : null,
-  );
-}
-
-/** The island's cards: each there to be opened, or not. */
-function pagesRow(s: Settings): HTMLElement {
-  const label = t("ada.pages");
-  return h(
-    "div",
-    { class: "row row-stack" },
-    h("div", { class: "row-text" }, h("div", { class: "row-label", text: label }), h("div", { class: "row-hint", text: t("ada.pagesHint") })),
-    h(
-      "div",
-      { class: "pick-row", role: "group", "aria-label": label },
-      ...ISLAND_PAGES.map((page) => {
-        const on = !s.islandHidden.includes(page);
-        return h(
-          "button",
-          {
-            type: "button",
-            class: `pick${on ? " on" : ""}`,
-            role: "switch",
-            "aria-checked": String(on),
-            "data-fk": `page:${page}`,
-            onclick: () => {
-              update((x) => (x.islandHidden = on ? [...x.islandHidden, page] : x.islandHidden.filter((p) => p !== page)));
-              rerender("ada");
-            },
-          },
-          h("span", { class: "pick-mark" }, icon("check", 13)),
-          islandText(`w.tab.${page}`),
-        );
-      }),
-    ),
-  );
-}
-
-/** Among the cities: the one that isn't. */
-const ELSEWHERE = "?";
-
 function render(): HTMLElement {
   const s = settings();
   const preview = screenPreview(s.position, s.edge);
-  const weather = select<string>(
-    [
-      ["", t("genel.widgets.off")],
-      ...(s.islandWeatherPlace ? [[OWN_PLACE, s.islandWeatherPlace.name] as [string, string]] : []),
-      ...Object.keys(WEATHER_CITIES).map((id): [string, string] => [id, cityName(id)]),
-      [ELSEWHERE, t("ada.placeOther")],
-    ],
-    elsewhere ? ELSEWHERE : s.islandWeatherCity,
-    (v) => {
-      elsewhere = v === ELSEWHERE;
-      looking = null;
-      if (!elsewhere) update((x) => (x.islandWeatherCity = v));
-      rerender("ada");
-    },
-    { label: t("genel.widgets.weather"), fk: "islandWeatherCity", cls: "select-weather" },
-  );
   const sizes = { value: s.islandSize, ...ISLAND_SIZE, step: 5 };
 
   return h(
@@ -269,76 +142,6 @@ function render(): HTMLElement {
         toggle(s.editTicker, (v) => update((x) => (x.editTicker = v)), {
           label: t("genel.editTicker"),
           fk: "editTicker",
-        }),
-      ),
-    ),
-    card(
-      { title: t("genel.widgets.title"), icon: "widgets" },
-      pagesRow(s),
-      row(
-        t("genel.widgets.media"),
-        t("genel.widgets.mediaHint"),
-        toggle(s.islandMedia, (v) => update((x) => (x.islandMedia = v)), {
-          label: t("genel.widgets.media"),
-          fk: "islandMedia",
-        }),
-      ),
-      row(t("genel.widgets.weather"), t("genel.widgets.weatherHint"), weather),
-      placeRow(s),
-      row(
-        t("ada.units"),
-        t("ada.unitsHint"),
-        segmented(
-          [
-            ["auto", t("ada.units.auto")],
-            ["metric", "°C"],
-            ["imperial", "°F"],
-          ] as const,
-          s.weatherUnits,
-          (v) => update((x) => (x.weatherUnits = v)),
-          { fk: "weatherUnits", label: t("ada.units") },
-        ),
-      ),
-      row(
-        t("genel.widgets.focus"),
-        t("genel.widgets.focusHint"),
-        slider({
-          value: s.focusMinutes,
-          // The island's − / + go up to 180 and Rust keeps 5–180: the same range here.
-          min: 5,
-          max: 180,
-          step: 5,
-          format: (v) => fmtMinutes(v),
-          onChange: (v) => update((x) => (x.focusMinutes = v)),
-          fk: "focusMinutes",
-          label: t("genel.widgets.focus"),
-          ends: true,
-        }),
-      ),
-      row(
-        t("ada.focusHush"),
-        t("ada.focusHushHint"),
-        toggle(s.focusHush, (v) => update((x) => (x.focusHush = v)), { label: t("ada.focusHush"), fk: "focusHush" }),
-      ),
-    ),
-    card(
-      { title: t("genel.assistant.title"), icon: "assistant", desc: t("ada.assistantDesc") },
-      row(
-        t("ada.assistantTo"),
-        t("ada.assistantToHint"),
-        select<string>(
-          ASSISTANT_TARGETS.map(({ id, label }) => [id, label || islandText("as.here")] as const),
-          s.assistantTarget,
-          (v) => update((x) => (x.assistantTarget = v)),
-          { label: t("ada.assistantTo"), fk: "assistantTarget", cls: "select-weather" },
-        ),
-      ),
-      row(
-        t("genel.assistant.apps"),
-        t("genel.assistant.appsHint"),
-        toggle(s.assistantUseApps, (v) => update((x) => (x.assistantUseApps = v)), {
-          label: t("genel.assistant.apps"),
-          fk: "assistantUseApps",
         }),
       ),
     ),

@@ -67,6 +67,9 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "genel.widgets.media": "music; spotify; müzik",
   "genel.widgets.weather": "weather; city; hava; hava durumu; şehir",
   "genel.widgets.focus": "pomodoro; focus; timer; odak",
+  "asst.mascot": "assistant; ask; chat; asistan; sor; sohbet",
+  "asst.mind": "claude; codex; ollama; chatgpt; ai; yapay zekâ; model",
+  "asst.search": "google; duckduckgo; search engine; arama motoru",
   "genel.stale": "session; oturum",
   "listen.on": "microphone; mic; voice; dictation; mikrofon; sesli; dikte",
   "claude.connection": "claude; connect; hooks; bağla; hook",
@@ -196,28 +199,50 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
       { label: "genel.editTicker", hint: "genel.editTickerHint" },
     ],
   },
+  { tab: "ada", title: "genel.sessions", rows: [{ label: "genel.stale", hint: "genel.staleHint" }] },
+
+  // The cards
+  { tab: "kartlar", title: "genel.widgets.title", rows: [{ label: "ada.pages", hint: "ada.pagesHint" }] },
+  { tab: "kartlar", title: "cards.media", rows: [{ label: "genel.widgets.media", hint: "genel.widgets.mediaHint" }] },
   {
-    tab: "ada",
-    title: "genel.widgets.title",
+    tab: "kartlar",
+    title: "cards.weather",
     rows: [
-      { label: "ada.pages", hint: "ada.pagesHint" },
-      { label: "genel.widgets.media", hint: "genel.widgets.mediaHint" },
       { label: "genel.widgets.weather", hint: "genel.widgets.weatherHint", fk: "islandWeatherCity" },
       { label: "ada.units", hint: "ada.unitsHint" },
+    ],
+  },
+  {
+    tab: "kartlar",
+    title: "cards.focus",
+    rows: [
       { label: "genel.widgets.focus", hint: "genel.widgets.focusHint" },
       { label: "ada.focusHush", hint: "ada.focusHushHint" },
     ],
   },
+
+  // The assistant
   {
-    tab: "ada",
-    title: "genel.assistant.title",
+    tab: "asistan",
+    title: "asst.mascot",
+    desc: "asst.mascotDesc",
+    rows: [
+      { label: "asst.click", hint: "asst.clickHint" },
+      { label: "asst.mind", hint: "asst.mindHint" },
+      { label: "asst.thought", hint: "asst.thoughtHint" },
+      { label: "asst.search", hint: "asst.searchHint" },
+      { label: "asst.models", hint: "asst.modelsHint" },
+    ],
+  },
+  {
+    tab: "asistan",
+    title: "asst.box",
     desc: "ada.assistantDesc",
     rows: [
       { label: "ada.assistantTo", hint: "ada.assistantToHint" },
       { label: "genel.assistant.apps", hint: "genel.assistant.appsHint" },
     ],
   },
-  { tab: "ada", title: "genel.sessions", rows: [{ label: "genel.stale", hint: "genel.staleHint" }] },
 
   // Voice commands
   {
