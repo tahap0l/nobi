@@ -493,20 +493,18 @@ function kpis(s: AuditStats | null): HTMLElement {
 /** What the brake did, and what ran with nobody asked; nothing when there is neither. */
 function brakeLine(s: AuditStats | null): HTMLElement | null {
   if (!s || !(s.stopped || s.ran)) return null;
-  return notice(
-    s.ran ? "warn" : "info",
-    h("span", {
-      text: [
-        s.stopped ? tn(s.stopped, "hist.brake.stoppedOne", "hist.brake.stoppedOther") : "",
-        s.ran ? tn(s.ran, "hist.brake.ranOne", "hist.brake.ranOther") : "",
-      ]
-        .filter(Boolean)
-        .join(" "),
-    }),
+  const said = [
+    s.stopped ? tn(s.stopped, "hist.brake.stoppedOne", "hist.brake.stoppedOther") : "",
+    s.ran ? tn(s.ran, "hist.brake.ranOne", "hist.brake.ranOther") : "",
+  ];
+  return h(
+    "div",
+    { class: "brake-line" },
+    h("span", { text: said.filter(Boolean).join(" ") }),
     s.ran
       ? h(
-          "span",
-          { class: "notice-actions" },
+          "div",
+          { class: "btn-row" },
           button(t("hist.brake.show"), {
             kind: "subtle",
             small: true,
@@ -628,7 +626,7 @@ function filterBar(): HTMLElement {
       Object.assign(
         select(
           [
-            ["", t("hist.anyLevel")],
+            ["", t("hist.col.risk")],
             ["medium", t("hist.minMedium")],
             ["high", t("hist.minHigh")],
             ["critical", t("hist.onlyCritical")],
@@ -641,7 +639,7 @@ function filterBar(): HTMLElement {
       ),
       select(
         [
-          ["", t("hist.anyDecision")],
+          ["", t("hist.col.decision")],
           ["allow", decisionLabel("allow")],
           ["deny", decisionLabel("deny")],
           ["none", decisionLabel("none")],
@@ -657,12 +655,12 @@ function filterBar(): HTMLElement {
         (v) => ((f.by = v), refilter()),
         { fk: "fBy", label: t("hist.byAria") },
       ),
-      select([["", t("hist.anyProject")] as const, ...projects], f.project, (v) => ((f.project = v), refilter()), {
+      select([["", t("hist.projectAria")] as const, ...projects], f.project, (v) => ((f.project = v), refilter()), {
         fk: "fProject",
         label: t("hist.projectAria"),
       }),
       agents.length > 1 || f.agent
-        ? select([["", t("hist.anyAgent")] as const, ...agents], f.agent, (v) => ((f.agent = v), refilter()), {
+        ? select([["", t("hist.f.agent")] as const, ...agents], f.agent, (v) => ((f.agent = v), refilter()), {
             fk: "fAgent",
             label: t("hist.f.agent"),
           })

@@ -1092,10 +1092,11 @@ code.path,
 .me-strict { --at: var(--high-rgb); }
 .me-trusted strong::before,
 .me-strict strong::before { background: rgb(var(--at)); }
-.proj-row { --at: var(--ink); display: grid; grid-template-columns: minmax(0, 2fr) auto minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; }
+/* The folder on a line of its own; below it how far it is trusted, and the note. */
+.proj-row { --at: var(--ink); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; }
 .proj-row.mode-trusted { --at: var(--low-rgb); }
 .proj-row.mode-strict { --at: var(--high-rgb); }
-.proj-path { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.proj-path { display: flex; grid-column: 1 / -1; align-items: center; gap: 5px; min-width: 0; }
 .proj-path::before { content: ""; flex: none; width: 8px; height: 8px; margin-right: 4px; border-radius: 50%; background: rgba(var(--at), 0.4); }
 .mode-trusted .proj-path::before,
 .mode-strict .proj-path::before { background: rgb(var(--at)); }
@@ -1217,6 +1218,9 @@ code.path,
 .rank-fill { display: block; height: 100%; border-radius: 999px; background: rgb(var(--blue-rgb)); }
 
 .filter-bar { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.brake-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; margin: -6px 14px 14px; color: var(--text-2); }
+/* The buttons' words begin where the line above does, when they go below it. */
+.brake-line .btn-row { gap: 2px; margin: 0 0 0 -13px; }
 .filter-line { display: flex; align-items: center; gap: 8px; }
 .filter-line .search { flex: 1; min-width: 0; }
 .filter-line .btn { flex-shrink: 0; }
@@ -1375,7 +1379,6 @@ code.path,
 .prompt-key-controls .btn { height: 40px; }
 .key-feedback .notice,
 .prompt-feedback .notice { margin-top: 0; }
-.prompt-privacy-card .notice + .notice,
 .copy-feedback { color: var(--green-ink); font-size: 13px; }
 .copy-feedback.bad { color: var(--red-ink); }
 .prompt-skeleton { display: flex; flex-direction: column; gap: 11px; padding: 6px 2px 4px; }
@@ -1536,8 +1539,6 @@ code.path,
   .rule-editor { grid-template-columns: minmax(0, 1fr); }
   .rule-test { position: static; }
   .filter-selects:has(> :nth-child(5)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .proj-row { grid-template-columns: minmax(0, 1fr) auto auto; }
-  .proj-row .proj-path { grid-column: 1 / -1; }
   .row { flex-wrap: wrap; }
   .now-card { grid-template-columns: 158px minmax(0, 1fr); column-gap: 16px; padding: 0 20px 0 12px; }
   .now-light { left: 91px; }

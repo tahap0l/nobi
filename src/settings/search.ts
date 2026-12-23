@@ -272,7 +272,6 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   },
   { tab: "prompts", title: "prompts.draft", desc: "prompts.draftHint" },
   { tab: "prompts", title: "prompts.result" },
-  { tab: "prompts", title: "prompts.privacyTitle" },
 
   // Safety
   { tab: "guvenlik", title: "guv.ceilingTitle", desc: "guv.ceilingDesc" },
