@@ -1337,27 +1337,13 @@ svg.filled { fill: currentColor; }
 
 /* Animated weather icons. Their loops, like the equaliser's, run only on the open
    card: in the row they stand still. */
-.wi { --cloud: #e6ebf5; --cloud-2: #c3cadb; --cloud-3: #aab4c6; --flake: #fff; overflow: visible; }
-:root[data-tone="day"] .wi { --cloud: #b9c5da; --cloud-2: #cdd6e6; --cloud-3: #8f9db6; --flake: #7f9ccb; }
-.wi-sun-disc { fill: #ffc23d; }
-.wi-rays line { stroke: #ffc23d; stroke-width: 3; stroke-linecap: round; }
 #island[data-mode="expanded"] .view.on .card .wi-rays { animation: wi-spin 14s linear infinite; }
-.wi-moon-disc { fill: #c9c1ff; }
-.wi-star { fill: #c9c1ff; }
 #island[data-mode="expanded"] .view.on .card .wi-star { animation: wi-twinkle 2.4s ease-in-out infinite; }
-.wi-cloud path { fill: var(--cloud); }
-.wi-cloud-dark path { fill: var(--cloud-3); }
-.wi-cloud-back path { fill: var(--cloud-2); }
 #island[data-mode="expanded"] .view.on .card .wi-cloud { animation: wi-drift 5s ease-in-out infinite alternate; }
 #island[data-mode="expanded"] .view.on .card .wi-cloud-back { animation-duration: 7s; animation-direction: alternate-reverse; }
-.wi-rain line { stroke: #4ba3f5; stroke-width: 2.6; stroke-linecap: round; }
-.wi-drizzle line { stroke-width: 2; }
 #island[data-mode="expanded"] .view.on .card .wi-rain line { animation: wi-fall 0.9s linear infinite; }
-.wi-snow circle { fill: var(--flake); }
 #island[data-mode="expanded"] .view.on .card .wi-snow circle { animation: wi-flake 2.2s ease-in-out infinite; }
-.wi-bolt { fill: #ffc23d; }
 #island[data-mode="expanded"] .view.on .card .wi-bolt { animation: wi-flash 2.6s ease-in-out infinite; }
-.wi-fog line { stroke: var(--cloud-2); stroke-width: 3; stroke-linecap: round; }
 #island[data-mode="expanded"] .view.on .card .wi-fog line { animation: wi-slide 3s ease-in-out infinite alternate; }
 @keyframes wi-spin { to { transform: rotate(360deg); } }
 @keyframes wi-twinkle { 50% { opacity: 0.2; } }
