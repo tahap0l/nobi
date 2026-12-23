@@ -660,7 +660,8 @@ Nobi has no telemetry, no crash reports and no accounts of its own. What goes ou
 switch on:
 
 - a question, with what you gave along, to the one you chose to answer, and nowhere before you chose; your
-  voice to OpenAI while you talk with the mascot;
+  voice to OpenAI while you talk with the mascot (on your ChatGPT plan that goes through OpenAI's Codex, which
+  comes from npm's registry once if you have none);
 - the places of your weather card to Open-Meteo, a calendar's address to whoever keeps that calendar, a video
   from YouTube, Vimeo or Twitch in Nobi's own window, and the day's exchange rates from frankfurter.dev;
 - the names of packages to their registries and OSV, once you switch the package check on, and requests you

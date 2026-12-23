@@ -660,7 +660,8 @@ koruyan yine aynı şey: geri alınamayacak olan seni bekler.
 Nobi'nin telemetrisi, hata raporu ya da kendi hesabı yok. Dışarı çıkan, senin istediğin ya da açtığındır:
 
 - bir soru, yanında verdiklerinle, yanıtlasın diye seçtiğine gider, sen seçmeden hiçbir yere; maskotla
-  konuşurken sesin OpenAI'ye;
+  konuşurken sesin OpenAI'ye (ChatGPT planınla bu, OpenAI'nin Codex'i üzerinden olur; sende yoksa bir kez
+  npm'in kaydından iner);
 - hava kartının yerleri Open-Meteo'ya, bir takvimin adresi o takvimi tutana sorulur; Nobi'nin kendi
   penceresindeki video YouTube'dan, Vimeo'dan ya da Twitch'ten, günün kurları frankfurter.dev'den gelir;
 - paket denetimini açarsan paketlerin adları kayıtlarına ve OSV'ye, telefon bağlarsan cevaplanmayan istekler,
