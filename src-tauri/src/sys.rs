@@ -630,6 +630,18 @@ pub use crate::mac_fullscreen::fullscreen;
 /// Whether `fullscreen()` can tell anything on this OS.
 pub const FULLSCREEN_SUPPORTED: bool = true;
 
+/// All that is in a plain file; None when it isn't one, or has more than `most` bytes. The size a
+/// file gives is not believed: `/proc/self/pagemap` has none, and never ends.
+pub fn read_at_most(path: &std::path::Path, most: u64) -> Option<Vec<u8>> {
+    use std::io::Read;
+    if !std::fs::metadata(path).is_ok_and(|meta| meta.is_file() && meta.len() <= most) {
+        return None;
+    }
+    let mut bytes = Vec::new();
+    std::fs::File::open(path).ok()?.take(most + 1).read_to_end(&mut bytes).ok()?;
+    (bytes.len() as u64 <= most).then_some(bytes)
+}
+
 /// The user's home folder, as Claude Code sees it.
 pub fn home() -> std::path::PathBuf {
     let var = if cfg!(windows) { "USERPROFILE" } else { "HOME" };

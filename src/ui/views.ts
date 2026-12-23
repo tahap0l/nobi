@@ -2509,17 +2509,19 @@ function buildApproval(actions: ViewActions): ViewHost {
     undoNote.hidden = !a.keeps;
     undoNote.replaceChildren();
     if (a.keeps) {
-      const { files, changes, about } = a.keeps;
+      const { files, changes, about, more } = a.keeps;
       const none = !files && !changes;
       const text = none
         ? t("ap.keepsNot")
-        : about || (files && changes)
-          ? t("ap.keepsAll")
-          : files
-            ? t("ap.keeps", { n: files })
-            : t("ap.keepsWork", { n: changes });
-      undoNote.classList.toggle("no-way-back", none);
-      undoNote.append(icon(none ? ICON.alert : ICON.undo, 13), h("span", { text }));
+        : more
+          ? t("ap.keepsPart")
+          : about || (files && changes)
+            ? t("ap.keepsAll")
+            : files
+              ? t("ap.keeps", { n: files })
+              : t("ap.keepsWork", { n: changes });
+      undoNote.classList.toggle("no-way-back", none || more);
+      undoNote.append(icon(none || more ? ICON.alert : ICON.undo, 13), h("span", { text }));
     }
 
     paintWhy(a, session);

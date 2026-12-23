@@ -469,8 +469,10 @@ export interface DeletedFiles {
 export interface KeptNote {
   files: number;
   changes: number;
-  /** git decides which files go: the number is only about right. */
+  /** git or a `find` decides which files go: the number is only about right. */
   about: boolean;
+  /** Something else may go that isn't kept. */
+  more: boolean;
 }
 
 /** Other settings are in force; `copy`: the name of the file with what they were before. */

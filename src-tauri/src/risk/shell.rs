@@ -54,6 +54,9 @@ pub struct Pipeline {
     scope: Vec<u32>,
     /// Its stages run in shells of their own: the `|` of a POSIX shell or cmd.
     apart: bool,
+    /// It runs on another computer (`ssh host '…'`): what it names lies there, whatever
+    /// has the same name here.
+    pub elsewhere: bool,
 }
 
 /// Deepest nesting followed (`$( )` in a `-c` string in an `eval`…). Real
@@ -126,6 +129,7 @@ fn read_as(text: &str, dialect: Dialect, bash: bool) -> (Reading, bool) {
         budget: text.len().saturating_mul(4).saturating_add(64 * 1024),
         partial: false,
         grouped: false,
+        elsewhere: false,
         bash,
         diverged: false,
     };
@@ -140,10 +144,10 @@ pub fn parse(text: &str, dialect: Dialect) -> Vec<Pipeline> {
 }
 
 struct ReadState {
-    /// Texts handed over and read, how they run, and the `epoch` they were
-    /// read in. The same text handed over again in the same epoch is not read
-    /// again: nothing it could depend on changed in between.
-    seen: std::collections::HashMap<(String, Dialect, Runs), u32>,
+    /// Texts handed over and read, how they run and whether on another computer, and
+    /// the `epoch` they were read in. The same text handed over again in the same epoch
+    /// is not read again: nothing it could depend on changed in between.
+    seen: std::collections::HashMap<(String, Dialect, Runs, bool), u32>,
     /// Moves on whenever a command may change what `walk` follows (`cd`, a
     /// variable), and when a shell in which one did ends.
     epoch: u32,
@@ -158,6 +162,8 @@ struct ReadState {
     partial: bool,
     /// `Reading::grouped`.
     grouped: bool,
+    /// What is read now runs on another computer.
+    elsewhere: bool,
     /// A backslash outside quotes escapes whatever follows it, as in bash.
     bash: bool,
     /// A backslash was kept that bash would have taken off.
@@ -170,6 +176,8 @@ enum Runs {
     /// In a shell of its own (`bash -c`, `ssh`, `| sh`, `xargs`, `find -exec`):
     /// its `cd` and its variables stay there.
     Apart,
+    /// The same, on another computer (`Pipeline::elsewhere`).
+    Elsewhere,
     /// The same in cmd (`cmd /c`), whose `( … )` and `&` only group and
     /// separate commands.
     Cmd,
@@ -276,14 +284,16 @@ fn parse_into(
 
 /// Reads a text handed over by a command that runs in the shells `at`.
 fn read_handed(h: Handed, at: &[u32], cmd: bool, depth: usize, out: &mut Vec<Pipeline>, st: &mut ReadState) {
-    let key = (h.text, h.dialect, h.runs);
+    let before = st.elsewhere;
+    let elsewhere = before || h.runs == Runs::Elsewhere;
+    let key = (h.text, h.dialect, h.runs, elsewhere);
     if st.seen.get(&key) == Some(&st.epoch) {
         return;
     }
     st.seen.insert(key.clone(), st.epoch);
-    let (text, dialect, runs) = key;
+    let (text, dialect, runs, _) = key;
     let mut scope = at.to_vec();
-    if matches!(runs, Runs::Apart | Runs::Cmd) {
+    if matches!(runs, Runs::Apart | Runs::Elsewhere | Runs::Cmd) {
         if scope.len() < MAX_SCOPES {
             st.ids += 1;
             scope.push(st.ids);
@@ -292,17 +302,20 @@ fn read_handed(h: Handed, at: &[u32], cmd: bool, depth: usize, out: &mut Vec<Pip
         }
     }
     let cmd = match runs {
-        Runs::Apart => false,
+        Runs::Apart | Runs::Elsewhere => false,
         Runs::Cmd => true,
         Runs::Here | Runs::Later => cmd,
     };
+    st.elsewhere = elsewhere;
     parse_into(&text, dialect, cmd, &scope, depth + 1, out, st);
+    st.elsewhere = before;
 }
 
 /// Puts a pipeline out, keeping `ReadState::epoch`: it moves on when the
 /// pipeline may change what `walk` follows, and when the pipeline is out of a
 /// shell in which a command that may have changed it ran.
-fn put(out: &mut Vec<Pipeline>, st: &mut ReadState, pipe: Pipeline) {
+fn put(out: &mut Vec<Pipeline>, st: &mut ReadState, mut pipe: Pipeline) {
+    pipe.elsewhere = st.elsewhere;
     let common = st.path.iter().zip(&pipe.scope).take_while(|(a, b)| a == b).count();
     if st.dirty[common..].contains(&true) {
         st.epoch += 1;
@@ -708,7 +721,7 @@ impl Parser<'_> {
     fn end(&self, stages: &mut Vec<Simple>, out: &mut Vec<Pipeline>) {
         if !stages.is_empty() {
             let apart = stages.len() > 1 && self.dialect == Dialect::Posix;
-            out.push(Pipeline { stages: std::mem::take(stages), scope: self.scope.clone(), apart });
+            out.push(Pipeline { stages: std::mem::take(stages), scope: self.scope.clone(), apart, elsewhere: false });
         }
     }
 
@@ -5283,30 +5296,45 @@ pub fn upheavals(pipes: &[Pipeline], cwd: &str) -> Vec<(String, std::rc::Rc<str>
     out
 }
 
-/// Everything the commands delete by name, made absolute: `wipes`, and what
-/// `rm`, `del` or `Remove-Item` delete without going into a folder. True for
-/// what a command destroys on purpose, so that nothing can be read from the
-/// disk afterwards (`shred`).
-pub fn deletes(pipes: &[Pipeline], cwd: &str) -> Vec<(String, bool)> {
+/// Something a command deletes by name.
+pub struct Taken {
+    /// Made absolute; None where it takes what another command says, and nobody here has
+    /// read that (`ls docs | xargs rm`; `echo a | xargs rm` is read as `rm a`).
+    pub target: Option<String>,
+    /// Destroyed on purpose, so that nothing can be read from the disk afterwards (`shred`).
+    pub destroys: bool,
+    /// As it runs: with its variables put in, as far as they are known (`walk`).
+    pub runs: bool,
+}
+
+/// Everything the commands delete by name: `wipes`, and what `rm`, `del` or
+/// `Remove-Item` delete without going into a folder.
+pub fn deletes(pipes: &[Pipeline], cwd: &str) -> Vec<Taken> {
     let mut out = Vec::new();
-    walk(pipes, cwd, |dir, _, cmd, prev, _| {
+    walk(pipes, cwd, |dir, _, cmd, prev, runs| {
         let Some(cmd) = cmd else { return };
         let n = cmd.name.as_str();
         let destroys = matches!(n, "shred" | "srm" | "wipe" | "sdelete" | "sdelete64");
+        let deletes = destroys
+            || matches!(n, "rm" | "unlink" | "del" | "erase" | "rmdir" | "rd" | "remove-item" | "ri" | "rimraf");
         let mut targets = wiped(&cmd, prev);
-        if targets.is_empty()
-            && (destroys || matches!(n, "rm" | "unlink" | "del" | "erase" | "rmdir" | "rd" | "remove-item" | "ri"))
-        {
+        if targets.is_empty() && deletes {
             targets = positional(cmd.args, DOS.contains(&n)).into_iter().map(String::from).collect();
         }
-        out.extend(targets.iter().map(|t| (resolve(dir, t), destroys)));
+        out.extend(targets.iter().map(|t| Taken { target: Some(resolve(dir, t)), destroys, runs }));
+        let told = cmd.wrappers.iter().any(|w| matches!(w.as_str(), "xargs" | "parallel"))
+            || targets.is_empty() && matches!(n, "remove-item" | "ri");
+        if deletes && told && prev.is_none_or(|prev| emitted(prev).is_empty()) {
+            out.push(Taken { target: None, destroys, runs });
+        }
     });
     out
 }
 
 /// A git command that throws work away without naming the files.
 pub struct Discard {
-    /// The folder it runs in.
+    /// The folder it runs in; "" where it is told of a repository somewhere else, which
+    /// nobody follows.
     pub dir: String,
     pub what: Thrown,
     /// It throws something away only if one of these is a file or a folder:
@@ -5330,10 +5358,7 @@ pub fn discards(pipes: &[Pipeline], cwd: &str) -> Vec<Discard> {
         let Some(cmd) = cmd.filter(|c| c.name == "git") else { return };
         let Some((sub, rest)) = git_sub(cmd.args) else { return };
         let own = &cmd.args[..cmd.args.len() - rest.len() - 1];
-        // Another repository than the one the folder is in: not followed.
-        if own.iter().any(|a| a.starts_with("--git-dir") || a.starts_with("--work-tree")) {
-            return;
-        }
+        let apart = own.iter().any(|a| a.starts_with("--git-dir") || a.starts_with("--work-tree"));
         let mut dir = dir.to_string();
         for pair in own.windows(2).filter(|pair| pair[0] == "-C") {
             dir = resolve(&dir, &pair[1]);
@@ -5366,7 +5391,7 @@ pub fn discards(pipes: &[Pipeline], cwd: &str) -> Vec<Discard> {
             }
             _ => return,
         };
-        out.push(Discard { dir, what, names });
+        out.push(Discard { dir: if apart { String::new() } else { dir }, what, names });
     });
     out
 }
@@ -5398,6 +5423,8 @@ pub struct Sweep {
     pub writes: bool,
     pub meta: bool,
     pub words: Vec<String>,
+    /// As `Taken::runs`.
+    pub runs: bool,
 }
 
 /// What an `-exec` command does to the file find hands it as `{}`: nothing
@@ -5480,7 +5507,7 @@ fn exec_touches(words: &[String]) -> Option<bool> {
 pub fn sweeps(pipes: &[Pipeline], cwd: &str) -> Vec<Sweep> {
     const REMOVERS: &[&str] = &["rm", "shred", "unlink", "srm", "trash", "trash-put"];
     let mut out = Vec::new();
-    walk(pipes, cwd, |dir, s, cmd, _, _| {
+    walk(pipes, cwd, |dir, s, cmd, _, runs| {
         let Some(cmd) = cmd.filter(|c| c.name == "find") else { return };
         let args = cmd.args;
         let mut removes = args.iter().any(|a| a == "-delete");
@@ -5526,6 +5553,7 @@ pub fn sweeps(pipes: &[Pipeline], cwd: &str) -> Vec<Sweep> {
             writes: !removes,
             meta: !removes && touches == Some(true),
             words: s.words.clone(),
+            runs,
         });
     });
     out
@@ -6567,7 +6595,7 @@ fn handed_over(s: &Simple, dialect: Dialect) -> Vec<Handed> {
             i += if a.len() == 2 && SSH_VALUE.contains(&a[1..]) { 2 } else { 1 };
         }
         if args.len() > i + 1 {
-            v.push(Handed::new(args[i + 1..].join(" "), Dialect::Posix, Runs::Apart));
+            v.push(Handed::new(args[i + 1..].join(" "), Dialect::Posix, Runs::Elsewhere));
         }
     } else if n == "watch" {
         let mut i = 0;

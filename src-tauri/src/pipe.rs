@@ -840,15 +840,12 @@ async fn fate_of(tool: &str, input: &Value, cwd: &str) -> Option<Value> {
 
 /// How many lines the file has now, `Some(None)` where there is none; None when that can't be told.
 fn written_over(path: &std::path::Path) -> Option<(Option<usize>,)> {
-    match std::fs::metadata(path) {
-        Err(err) if err.kind() == std::io::ErrorKind::NotFound => Some((None,)),
-        Ok(meta) if meta.is_file() && meta.len() <= FATE_MOST => {
-            let bytes = std::fs::read(path).ok()?;
-            let ends = bytes.iter().filter(|b| **b == b'\n').count();
-            Some((Some(ends + usize::from(bytes.last().is_some_and(|b| *b != b'\n'))),))
-        }
-        _ => None,
+    if std::fs::metadata(path).is_err_and(|err| err.kind() == std::io::ErrorKind::NotFound) {
+        return Some((None,));
     }
+    let bytes = crate::sys::read_at_most(path, FATE_MOST)?;
+    let ends = bytes.iter().filter(|b| **b == b'\n').count();
+    Some((Some(ends + usize::from(bytes.last().is_some_and(|b| *b != b'\n'))),))
 }
 
 /// What the history starts from for a request, or a call, `eval` judged.
@@ -2863,6 +2860,22 @@ mod tests {
         let off = Area { x: 800.0, y: 0.0, w: 10.0, h: 10.0 };
         assert_eq!(button_area(None, off, window), None);
         assert_eq!(button_area(anchor(520.0, 230.0, 112.0, 32.0), off, window), None);
+    }
+
+    #[test]
+    fn a_write_says_how_much_stands_there_now() {
+        let file = std::env::temp_dir().join(format!("nobi-fate-{}", std::process::id()));
+        let _ = std::fs::remove_file(&file);
+        assert_eq!(written_over(&file), Some((None,)));
+        for (text, lines) in [("", 0), ("a", 1), ("a\n", 1), ("a\nb", 2)] {
+            std::fs::write(&file, text).unwrap();
+            assert_eq!(written_over(&file), Some((Some(lines),)), "{text:?}");
+        }
+        std::fs::remove_file(&file).unwrap();
+        assert_eq!(written_over(&std::env::temp_dir()), None);
+        // It says it is empty, and never ends.
+        #[cfg(target_os = "linux")]
+        assert_eq!(written_over(std::path::Path::new("/proc/self/pagemap")), None);
     }
 
     /// What the brake asked and nobody answered isn't run by an agent that has no

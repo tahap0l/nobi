@@ -4681,7 +4681,7 @@ pub fn may_delete(tool: &str, input: &Value) -> bool {
 }
 
 /// What a request is about to delete, or git to throw away; None when it is no
-/// command, or deletes nothing that is there. Looks at the disk.
+/// command, or deletes nothing that is there or could be. Looks at the disk.
 pub fn deletes_of(tool: &str, input: &Value, cwd: &str) -> Option<Deletes> {
     let dialect = match tool.to_ascii_lowercase().as_str() {
         "bash" => shell::Dialect::Posix,
@@ -4689,7 +4689,7 @@ pub fn deletes_of(tool: &str, input: &Value, cwd: &str) -> Option<Deletes> {
         _ => return None,
     };
     let found = deletes::deletes(str_field(input, "command")?, dialect, cwd, &user_folders().0);
-    (!found.paths.is_empty() || !found.discards.is_empty()).then_some(found)
+    (!found.paths.is_empty() || !found.discards.is_empty() || found.more).then_some(found)
 }
 
 /// Whether this is what an install or a build makes again (`remade`), in the

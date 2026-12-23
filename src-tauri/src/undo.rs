@@ -191,21 +191,24 @@ pub enum Way {
         files: usize,
         /// In so many more, changes are.
         changes: usize,
-        /// `files` is only about right: git decides which of them go.
+        /// `files` is only about right: git decides which of them go, or a `find` does.
         about: bool,
+        /// Something else may go that isn't kept.
+        more: bool,
     },
-    /// Too much of it, or not to be kept in the time there is.
+    /// Too much of it, or not to be kept in the time there is, or nothing here that
+    /// anybody could tell.
     None,
 }
 
 impl Way {
     /// For the card (`KeptNote` in bridge.ts).
     pub fn told(self) -> serde_json::Value {
-        let (files, changes, about) = match self {
-            Self::Back { files, changes, about } => (files, changes, about),
-            Self::None => (0, 0, false),
+        let (files, changes, about, more) = match self {
+            Self::Back { files, changes, about, more } => (files, changes, about, more),
+            Self::None => (0, 0, false, true),
         };
-        serde_json::json!({ "files": files, "changes": changes, "about": about })
+        serde_json::json!({ "files": files, "changes": changes, "about": about, "more": more })
     }
 }
 
@@ -322,7 +325,10 @@ impl Undo {
 /// The same command may come twice: before it runs, and once more as the user
 /// allows it, maybe long after. Then the files are kept as they are now.
 pub fn keep(about: &About) -> Option<Way> {
-    UNDO.keep(about, Limits::REAL)
+    let known = !about.deletes.paths.is_empty() || !about.deletes.discards.is_empty();
+    let way = if known { UNDO.keep(about, Limits::REAL) } else { None };
+    // None of it is there to be kept, as far as anybody can tell: that is said.
+    way.or(about.deletes.more.then_some(Way::None))
 }
 
 /// Whether a session has a delete open: a look without the disk.
@@ -453,6 +459,7 @@ impl Store {
             trees: found.trees,
             waiting: true,
         };
+        let mut more = about.deletes.more;
         // The list first: a crash half way leaves a folder that says what it is.
         let done = self.write(&kept).and_then(|()| {
             let mut copied = 0;
@@ -480,6 +487,7 @@ impl Store {
                 }
             }
             if !lost.is_empty() {
+                more = true;
                 kept.items.retain(|i| !matches!(i.what, What::File(n) if lost.contains(&n)));
                 self.write(&kept)?;
             }
@@ -494,7 +502,7 @@ impl Store {
         }
         let changes = kept.items.iter().filter(|i| i.work.as_ref().is_some_and(|w| w.sure)).count();
         let files = kept.files() - kept.changes();
-        let way = (files + changes > 0).then_some(Way::Back { files, changes, about: found.guessed });
+        let way = (files + changes > 0).then_some(Way::Back { files, changes, about: found.guessed, more });
         Ok(Some((id, way)))
     }
 
@@ -715,7 +723,7 @@ fn gather(about: &About, limits: &Limits, late: &dyn Fn() -> bool, own: &Path) -
     let mut paths = about.deletes.paths.clone();
     let mut listed: HashSet<PathBuf> = paths.iter().cloned().collect();
     let mut trees: Vec<Tree> = Vec::new();
-    let mut guessed = false;
+    let mut guessed = about.deletes.about;
     for (folder, what) in &about.deletes.discards {
         let Some(tree) = Tree::around(folder) else { continue };
         match what {
@@ -1042,7 +1050,7 @@ mod tests {
     use crate::worktree::testing::Repo;
 
     fn files(files: usize) -> Option<Way> {
-        Some(Way::Back { files, changes: 0, about: false })
+        Some(Way::Back { files, changes: 0, about: false, more: false })
     }
 
     /// A store and a project on this disk, gone with the test.
@@ -1412,7 +1420,7 @@ mod tests {
         let Some(w) = Work::new("changes") else { return };
         let way = w.undo.keep(&w.about(Thrown::Changes), Limits::REAL);
         // What was staged a while ago is kept without a promise on the card.
-        assert!(matches!(way, Some(Way::Back { files: 0, changes: 1.., about: false })), "{way:?}");
+        assert!(matches!(way, Some(Way::Back { files: 0, changes: 1.., about: false, more: false })), "{way:?}");
         w.as_committed();
         let thrown = w.settle();
         assert_eq!((thrown.len(), thrown[0].files, thrown[0].changes), (1, 3, 3), "{thrown:?}");
@@ -1501,7 +1509,10 @@ mod tests {
         w.repo.write("ignored", "secret", 10);
         w.repo.write("node_modules/x/index.js", "x", 10);
         let about = w.about(Thrown::Unknown { ignored: false });
-        assert_eq!(w.undo.keep(&about, Limits::REAL), Some(Way::Back { files: 3, changes: 0, about: true }));
+        assert_eq!(
+            w.undo.keep(&about, Limits::REAL),
+            Some(Way::Back { files: 3, changes: 0, about: true, more: false })
+        );
         std::fs::remove_file(w.repo.at("notes.md")).unwrap();
         std::fs::remove_dir_all(w.repo.at("drafts")).unwrap();
         let gone = w.settle();
@@ -1512,7 +1523,10 @@ mod tests {
         assert_eq!(w.repo.text("drafts/deep/two.md").as_deref(), Some("2"));
         // With `-x` what git ignores goes as well, and is kept.
         let about = w.about(Thrown::Unknown { ignored: true });
-        assert_eq!(w.undo.keep(&about, Limits::REAL), Some(Way::Back { files: 4, changes: 0, about: true }));
+        assert_eq!(
+            w.undo.keep(&about, Limits::REAL),
+            Some(Way::Back { files: 4, changes: 0, about: true, more: false })
+        );
         w.settle();
         assert_eq!(w.repo.text("ignored").as_deref(), Some("secret"));
     }

@@ -142,6 +142,11 @@ pub(crate) fn only_remade(
     // Each with all its words, and whether what it takes is made again.
     let mut deletes: Vec<(Vec<String>, bool)> = Vec::new();
     for reading in &readings {
+        // What git leaves out here says nothing of another computer's folder of that name.
+        let there: Vec<_> = reading.pipes.iter().filter(|p| p.elsewhere).cloned().collect();
+        if !shell::removals(&there, cwd).is_empty() || !shell::sweeps(&there, cwd).is_empty() {
+            return false;
+        }
         for (words, targets) in shell::removals(&reading.pipes, cwd) {
             // `find … -exec rm -rf {} +`: `{}` is what it found, which is read below.
             if words.iter().skip(1).filter(|w| !w.starts_with('-')).eq(["{}"]) {
@@ -178,30 +183,37 @@ pub(crate) fn only_remade(
 }
 
 /// Whether a `find` takes nothing but what it found under a name of `ALWAYS` or `FILES`.
+fn by_name(words: &[String]) -> bool {
+    taken_by_name(words, |name| ALWAYS.contains(&name) || FILES.contains(&name)).is_some()
+}
+
+/// Whether a `find` takes nothing but what it found under names that are `known`: None when it
+/// may take more, false when it may take less, as it asks for something else besides.
 ///
 /// It goes through its words from left to right: `find . -delete -name '*.pyc'` has deleted everything
 /// before it asks for a name. So every word has to be one that is known here, and in its place.
-fn by_name(words: &[String]) -> bool {
-    let made = |name: &str| ALWAYS.contains(&name) || FILES.contains(&name);
+pub(super) fn taken_by_name(words: &[String], known: impl Fn(&str) -> bool) -> Option<bool> {
     let mut words = words.iter().skip(1).map(String::as_str).skip_while(|w| !w.starts_with(['-', '(', '!'])).peekable();
-    let mut named = false;
+    let (mut named, mut all) = (false, true);
     while let Some(word) = words.next() {
         match word {
-            "-name" | "-iname" if words.next().is_some_and(made) => named = true,
-            "-type" | "-maxdepth" | "-mindepth" | "-mtime" | "-mmin" if words.next().is_some() => {}
-            "-prune" | "-depth" | "-xdev" | "-mount" | "-empty" | "-print" => {}
+            "-name" | "-iname" if words.next().is_some_and(&known) => named = true,
+            "-type" if words.next().is_some() => {}
+            "-maxdepth" | "-mindepth" | "-mtime" | "-mmin" if words.next().is_some() => all = false,
+            "-prune" | "-xdev" | "-mount" | "-empty" => all = false,
+            "-depth" | "-print" => {}
             "-delete" if named => {}
             // `rm`, its switches, and what was found: nothing else.
             "-exec" | "-execdir" if named && words.next() == Some("rm") => {
                 while words.next_if(|w| w.starts_with('-')).is_some() {}
                 if words.next() != Some("{}") || !matches!(words.next(), Some(";" | "+")) {
-                    return false;
+                    return None;
                 }
             }
-            _ => return false,
+            _ => return None,
         }
     }
-    named
+    named.then_some(all)
 }
 
 /// A word that means nothing but itself to any shell.
@@ -391,8 +403,8 @@ pub(super) fn in_temp(path: &str) -> bool {
 /// Whether a build tool tagged the folder as a cache of its own
 /// (<https://bford.info/cachedir/>; Cargo does).
 fn tagged(folder: &Path) -> bool {
-    std::fs::read(folder.join("CACHEDIR.TAG"))
-        .is_ok_and(|tag| tag.starts_with(b"Signature: 8a477f597d28d172789f06886806bc55"))
+    small(&folder.join("CACHEDIR.TAG"))
+        .is_some_and(|tag| tag.starts_with("Signature: 8a477f597d28d172789f06886806bc55"))
 }
 
 /// Whether a `.gitignore` between `path` and the top of its repository names it:
@@ -427,8 +439,7 @@ fn ignored(path: &str, cwd: &str) -> bool {
 }
 
 fn small(path: &Path) -> Option<String> {
-    let few = std::fs::metadata(path).is_ok_and(|m| m.is_file() && m.len() <= 256 * 1024);
-    few.then(|| std::fs::read_to_string(path).ok()).flatten()
+    String::from_utf8(crate::sys::read_at_most(path, 256 * 1024)?).ok()
 }
 
 #[cfg(test)]
@@ -464,6 +475,22 @@ mod tests {
         fn drop(&mut self) {
             let _ = std::fs::remove_dir_all(&self.0);
         }
+    }
+
+    #[test]
+    fn what_goes_on_another_computer_is_not_known_to_be_made_again() {
+        let p = Project::new("elsewhere", "dist\n");
+        assert!(p.passes("rm -rf dist"));
+        for cmd in [
+            "ssh me@example.com 'rm -rf dist'",
+            "ssh me@example.com 'rm -rf dist/*'",
+            "rm -rf dist && ssh me@example.com 'rm -rf dist'",
+            "ssh me@example.com \"find . -name '*.pyc' -delete\"",
+        ] {
+            assert!(!p.passes(cmd), "{cmd}");
+        }
+        // What it does besides is not in the way.
+        assert!(p.passes("rm -rf dist && npm run build && ssh me@example.com 'ls dist'"));
     }
 
     #[test]

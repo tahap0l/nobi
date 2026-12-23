@@ -1056,11 +1056,11 @@ export async function runDemo(island: Island, name: string) {
     case "delete":
       // In auto mode, so the brake asked. `&much`: more than Nobi can keep.
       sessions(island);
-      approval(island, "r1", "a", "Bash", wipe(), brakeNote(), { files: params.has("much") ? 0 : 14, changes: 0, about: false });
+      approval(island, "r1", "a", "Bash", wipe(), brakeNote(), { files: params.has("much") ? 0 : 14, changes: 0, about: false, more: params.has("part") });
       break;
     case "reset":
       sessions(island);
-      approval(island, "r1", "a", "Bash", reset(), brakeNote(), { files: 0, changes: 5, about: false });
+      approval(island, "r1", "a", "Bash", reset(), brakeNote(), { files: 0, changes: 5, about: false, more: false });
       break;
     case "package":
       sessions(island);
