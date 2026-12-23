@@ -9,7 +9,7 @@
 import type { MascotTheme } from "../core/mascot-theme";
 import { hawk, canary, eagle, owl, penguin } from "./birds";
 import { fox, kangal, lion, panda, vancat, wolf } from "./beasts";
-import { astronaut, ghost, robot } from "./figures";
+import { astronaut, cloud, ghost, robot } from "./figures";
 import { chameleon, dragon, octopus } from "./others";
 import type { Outline, Stage } from "./stage";
 
@@ -67,6 +67,8 @@ export interface SignPlaces {
   voice: readonly [x: number, y: number];
   /** How high the badge of a decision stands. */
   badge: number;
+  /** How far to either side the rings of a call begin; without it, a little inside of what its head reaches. */
+  ring?: number;
 }
 
 /** How a character goes on foot. */
@@ -154,6 +156,10 @@ export interface Character {
   eyeball?(s: Stage, C: Palette, side: number, r: number, open: number): void;
   /** A collar of its own, in the session's colour when there is one; `y` is its lowest point. */
   neckwear?(s: Stage, C: Palette, accent: string | null, y: number): void;
+  /** It wears that round the whole of itself, under its arms. */
+  belted?: boolean;
+  /** The colour of its lids, for a face that changes its own. */
+  lid?(s: Stage): string;
   /** In the eye's frame, over the eye. */
   brow?(s: Stage, C: Palette, side: number, r: number): void;
   /** The back of the head, while it turns right round: `x` is its middle, `k` (0..1) how squarely we see it. */
@@ -168,5 +174,5 @@ export interface Character {
 
 export const CAST: Record<MascotTheme, Character> = {
   owl, wolf, hawk, octopus, lion, canary, eagle, fox, kangal, vancat, panda, penguin, dragon, chameleon,
-  robot, ghost, astronaut,
+  robot, ghost, astronaut, cloud,
 };

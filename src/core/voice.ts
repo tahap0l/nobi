@@ -103,6 +103,15 @@ function hum(at: number, len: number, hz: readonly number[], mouth = "mo", more:
   return { at, len, hz, round: 1.5, mouth: [mouth, 1.24], breath: 0.12, waver: [5, 0.12], rise: 0.02, fall: 0.05, ...more };
 }
 
+/** A drop on something hollow: struck, on one pitch, and gone. */
+function plink(at: number, hz: number, amp = 1, ring = 0.06): Syllable {
+  return { at, len: Math.min(0.5, ring * 4.6), amp, hz: [hz * 1.035, hz, hz], round: 3.1, breath: 0.05, hiss: [hz * 3, hz * 2], rise: 0.002, fall: ring * 1.6, ring };
+}
+/** Air that moves: nothing but breath, from one pitch to another. */
+function gust(at: number, len: number, from: number, to: number, amp = 0.4, more: Partial<Syllable> = {}): Syllable {
+  return { at, len, amp, breath: 1, hiss: [from, to], growl: [7, 0.35], rise: len * 0.4, fall: len * 0.5, ...more };
+}
+
 const VOICES: Record<MascotTheme, Voice> = {
   owl: {
     ask: [
@@ -528,6 +537,23 @@ const VOICES: Record<MascotTheme, Voice> = {
       crackle(0, 0.9, 0.3), hum(0.06, 0.2, [349, 330], "mm", { amp: 0.8 }), hum(0.3, 0.46, [311, 294, 247, 196], "mooum", { fall: 0.22, waver: [4.6, 0.3] }),
     ],
     poke: [hum(0, 0.16, [294, 440, 415], "mam", { rise: 0.01, fall: 0.05 }), blip(0.17, 2000)],
+  },
+  cloud: {
+    level: 0.95,
+    ask: [plink(0, 784), plink(0.15, 1175), gust(0.14, 0.42, 500, 1700, 0.34)],
+    done: [plink(0, 784, 0.8), plink(0.09, 988, 0.85), plink(0.18, 1175, 0.9), plink(0.28, 1568, 1, 0.13), gust(0.1, 0.6, 900, 1500, 0.14)],
+    // Sparks, each higher than the one before, and the crack they were leading up to.
+    alarm: [
+      ...again(3, 0.14, { at: 0, len: 0.1, amp: 0.9, hz: [233, 277], round: 0.85, breath: 0.35, hiss: [2600, 3600], growl: [68, 0.6],
+        rise: 0.003, fall: 0.03 }, 1.25, 1.06),
+      { at: 0.43, len: 0.2, amp: 0.85, breath: 1, hiss: [3400, 1500], growl: [37, 0.4], rise: 0.004, fall: 0.14 },
+      { at: 0.52, len: 0.42, amp: 0.6, breath: 1, hiss: [1100, 520], growl: [19, 0.6], rise: 0.05, fall: 0.32 },
+    ],
+    // It drizzles, every drop a little lower.
+    sad: [
+      plink(0, 988, 0.9), plink(0.17, 831, 0.9), plink(0.36, 698, 0.9), plink(0.58, 523, 1, 0.09), gust(0, 0.95, 2600, 1900, 0.13),
+    ],
+    poke: [plink(0, 1319, 1, 0.045), gust(0.02, 0.12, 900, 2000, 0.25)],
   },
 };
 

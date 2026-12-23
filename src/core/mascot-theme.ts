@@ -14,9 +14,10 @@ export const MASCOT_THEMES = {
   penguin: { tr: "Penguen", en: "Penguin", bg: "#111a26", accent: "#ffc36b" },
   dragon: { tr: "Ejderha", en: "Dragon", bg: "#0f1f1c", accent: "#7be8b6" },
   chameleon: { tr: "Bukalemun", en: "Chameleon", bg: "#16200f", accent: "#c3ea6c" },
-  robot: { tr: "Robot", en: "Robot", bg: "#0f1d23", accent: "#6fd3e6" },
-  ghost: { tr: "Hayalet", en: "Ghost", bg: "#141d1c", accent: "#c4f5e2" },
-  astronaut: { tr: "Astronot", en: "Astronaut", bg: "#201618", accent: "#ff9b8a" },
+  robot: { tr: "Robot", en: "Robot", bg: "#0b2830", accent: "#6fd3e6" },
+  ghost: { tr: "Hayalet", en: "Ghost", bg: "#1b2a27", accent: "#c4f5e2" },
+  astronaut: { tr: "Astronot", en: "Astronaut", bg: "#331519", accent: "#ff9b8a" },
+  cloud: { tr: "Bulut", en: "Cloud", bg: "#0d2647", accent: "#7fb6ff" },
 } as const;
 
 export type MascotTheme = keyof typeof MASCOT_THEMES;

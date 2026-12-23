@@ -1,5 +1,6 @@
 // The ones that are no animals: robot, ghost, astronaut and cloud (see cast.ts).
 
+import { lerp } from "../core/anim";
 import { roundRect } from "../core/round-rect";
 import type { Character, Palette } from "./cast";
 import { COMMON, onCrown, spiral, tone } from "./parts";
@@ -116,6 +117,7 @@ export const robot: Character = {
   eye: { x: 14.4, y: -16.4, r: 9, socket: 1.34 },
   shoulder: { x: 28.4, y: 22 },
   bust: [45, -54],
+  signs: { bang: [48, -45], drop: [46, -34], voice: [39, -36] },
   limbsInFront: true,
   fluff: 0,
   neck: 0.3,
@@ -565,7 +567,7 @@ export const ghost: Character = {
   eye: { x: 13.8, y: -13.4, r: 9, tall: 1.14 },
   shoulder: { x: 27.4, y: 9 },
   bust: [38, -55, 23],
-  signs: { badge: -62 },
+  signs: { voice: [39, -22], badge: -62 },
   limbsInFront: true,
   fluff: 0,
   blush: 0.6,
@@ -786,6 +788,7 @@ export const astronaut: Character = {
   eye: { x: 14.2, y: -16, r: 9, star: true },
   shoulder: { x: 26, y: 15.4 },
   bust: [43, -51],
+  signs: { bang: [48, -45], z: [32, -45], drop: [48, -31], voice: [39, -33], badge: -59 },
   limbsInFront: true,
   fluff: 0,
   neck: 0.42,
@@ -1039,5 +1042,412 @@ export const astronaut: Character = {
       ctx.lineWidth = 0.9;
       ctx.stroke();
     });
+  },
+};
+
+// ── The cloud ───────────────────────────────────────────────────────────────
+// A heap of puffs on two small ones for feet. Its weather is its mood: the sun
+// looks out from behind it when it is glad and the moon when it sleeps, it rains
+// when something went wrong, and gathers to a storm when there is danger.
+
+/**
+ * Its puffs, back to front: where, how big, and when each of them breathes. A
+ * heap as they stand over a plain: high to one side, wide and flat below.
+ */
+const PUFFS = [
+  [17, -14.6, 17.6, 1.9], [-10.6, -21.4, 21.4, 0], [35.4, 4.4, 14, 4.4], [-32.6, 1.6, 16.4, 3.1],
+  [36.4, 20.6, 12.4, 0.9], [-36, 19.8, 13, 5.6], [21.6, 23.4, 13.4, 3.8], [-20.6, 23, 14, 2.4], [0.6, 24.6, 13.2, 5], [0, 5, 29, 0.4],
+] as const;
+/** The last one has the face, and holds still. */
+const FACE_PUFF = PUFFS.length - 1;
+
+/** The outline of all of them together. */
+class Heap extends Outline {
+  /** x, y and radius of every puff in the frame it is drawn in. */
+  readonly at = new Float32Array(3 * PUFFS.length);
+  private ready = false;
+
+  pose(s: Stage): void {
+    this.ready = true;
+    // On its own, as a head, it moves closer together.
+    const near = s.alone ? 0.88 : 1;
+    const swell = 1 + 0.05 * s.puff;
+    PUFFS.forEach(([x, y, r, when], i) => {
+      const free = i === FACE_PUFF ? 0 : 1;
+      const breath = free * s.live * Math.sin(s.t * (1.1 + 0.9 * s.thinking) + when);
+      const high = free * Math.max(0, (22 - y) / 44);
+      this.at[3 * i] = x * near * swell + 0.7 * breath - 4 * s.pace * high;
+      this.at[3 * i + 1] = y * near + 0.6 * breath + high * (3.4 * s.lag - 2.2 * s.up + 3 * s.down);
+      this.at[3 * i + 2] = r * (near + 0.02) * swell * (1 + 0.028 * breath) + (i < 2 ? 1.6 * Math.abs(s.flick) : 0);
+    });
+  }
+
+  /** Adds every puff to the path, `more` units bigger. */
+  round(ctx: CanvasRenderingContext2D, more: number, dx = 0, dy = 0): void {
+    const { at } = this;
+    ctx.beginPath();
+    for (let i = 0; i < at.length; i += 3) {
+      ctx.moveTo(at[i] + dx + at[i + 2] + more, at[i + 1] + dy);
+      ctx.arc(at[i] + dx, at[i + 1] + dy, at[i + 2] + more, 0, TAU);
+    }
+  }
+
+  override path(ctx: CanvasRenderingContext2D, amp = 0): void {
+    if (this.ready) this.round(ctx, 0);
+    else super.path(ctx, amp);
+  }
+}
+
+const HEAP = new Heap(sym([0, -44], [22, -40], [44, -14], [49, 8], [47, 30], [30, 38], [0, 38]));
+
+/** How much of a storm it is: all of one in danger, half of one over a "no", grey when it rains. */
+const storm = (s: Stage): number => Math.min(1, Math.max(s.red, 0.5 * s.error));
+
+/** What it is made of, from the top to the bottom: white going blue, and what a storm makes of that. */
+const FAIR = [[0, "#FFFFFF"], [0.42, "#F9FCFF"], [0.7, "#DFECFC"], [1, "#A6CAF4"]] as const;
+const FOUL = [[0, "#8B98B8"], [0.42, "#66738F"], [0.7, "#4C5872"], [1, "#323C56"]] as const;
+
+/** Fills the path on the canvas with cloud that reaches from `top` to `bottom`, as dark as the storm is. */
+function mist(s: Stage, id: string, top: number, bottom: number, dark: number): void {
+  const { ctx } = s;
+  const made = (kind: string, stops: typeof FAIR | typeof FOUL) =>
+    s.grad(`mist/${id}/${kind}`, (c) => {
+      const g = c.createLinearGradient(0, top, 0, bottom);
+      for (const [at, color] of stops) g.addColorStop(at, color);
+      return g;
+    });
+  if (dark < 0.99) {
+    ctx.fillStyle = made("fair", FAIR);
+    ctx.fill();
+  }
+  if (dark > 0.01) {
+    s.fade(dark, () => {
+      ctx.fillStyle = made("foul", FOUL);
+      ctx.fill();
+    });
+  }
+}
+
+/** The shade on the far side of one puff, which tells it from the next. */
+function shade(s: Stage, x: number, y: number, r: number, dark: number): void {
+  const { ctx } = s;
+  s.fade(s.d1, () => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(r, r);
+    ctx.beginPath();
+    ctx.arc(0, 0, 1, 0, TAU);
+    ctx.fillStyle = s.grad(dark > 0.5 ? "shade/foul" : "shade/fair", (c) => {
+      const color = dark > 0.5 ? "#151C30" : "#6FA6E8";
+      const g = c.createRadialGradient(-0.26, -0.34, 0.6, -0.26, -0.34, 1.42);
+      g.addColorStop(0, `${color}00`);
+      g.addColorStop(0.45, `${color}1c`);
+      g.addColorStop(1, `${color}90`);
+      return g;
+    });
+    ctx.fill();
+    ctx.restore();
+  });
+}
+
+const LIDS = ["#E3EEFB", "#CAD6E8", "#B1BED4", "#98A5BF", "#7F8CAA", "#667393"];
+const PUFF_ARM = shape([0.6, -5], [-5, -3.6], [-7, 3.4], [-11.4, 8], [-13.4, 14.4], [-10.6, 20.6], [-5, 23.6], [1.4, 22.4], [5, 17.4], [3.4, 10.6], [4.2, 3]);
+const PUFF_FOOT = sym([0, 37.4], [6, 37.6], [10.6, 41.4], [11.4, 46.4], [8.4, 51], [0, 51.4]);
+const BOLT = shape([2, -13, 1], [-6, 1.4, 1], [-0.8, 1, 1], [-4.6, 13, 1], [6.6, -3.2, 1], [1.2, -2.8, 1], [7, -13, 1]);
+/** The moon's circle, the one that bites into it, and where the two meet, seen from the middle of each. */
+const MOON = (() => {
+  const [r, bite, off] = [14, 11.8, 7];
+  const outer = Math.acos((off * off + r * r - bite * bite) / (2 * off * r));
+  return { r, bite, off, turn: -0.5, outer, inner: Math.atan2(r * Math.sin(outer), r * Math.cos(outer) - off) };
+})();
+const RAINBOW = ["#FF7C8E", "#FFB057", "#FFE066", "#7FE0A4", "#79B8FF"];
+
+/** The edge round the path on the canvas, which is filled after it. */
+function edge(s: Stage, dark: number): void {
+  s.ctx.strokeStyle = dark > 0.5 ? "#232B42" : "#8FBAEB";
+  s.ctx.lineWidth = Math.max(2, 1.6 * s.px);
+  s.ctx.stroke();
+}
+
+/** A drop with its point up. */
+function drop(s: Stage, x: number, y: number, r: number, color: string): void {
+  const { ctx } = s;
+  ctx.beginPath();
+  ctx.moveTo(x, y - r * 1.9);
+  ctx.bezierCurveTo(x + r * 0.3, y - r, x + r, y - r * 0.4, x + r, y + r * 0.1);
+  ctx.arc(x, y + r * 0.1, r, 0, Math.PI);
+  ctx.bezierCurveTo(x - r, y - r * 0.4, x - r * 0.3, y - r, x, y - r * 1.9);
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+
+export const cloud: Character = {
+  colors: {
+    ...COMMON,
+    headTop: "#FFFFFF", headBottom: "#C6DDF7", bodyTop: "#EAF3FE", bodyBottom: "#C6DDF7",
+    belly: "#FFFFFF", bellyMark: "#A9C9EE", wing: "#FFFFFF", wingTip: "#D8E8FB", wingEdge: "#FFFFFF",
+    shadow: "#3E6CAE", line: "#26345E", lid: LIDS[0], irisRim: "#1A2750", iris: "#3E68C4", pupil: "#0A1434",
+    beak: "#26345E", beakDark: "#26345E", nose: "#26345E", mouth: "#3A2C5C", tongue: "#F58FA6", feet: "#EAF3FE", crease: "#A9C9EE",
+    blush: "#FF9DB2", mark: "#8DB9EA", light: "#FFFFFF", inner: "#7EACE2",
+  },
+  head: HEAP,
+  eye: { x: 14.8, y: -1.4, r: 9.4 },
+  shoulder: { x: 39, y: 11 },
+  bust: [44, -40, 35],
+  signs: { drop: [44, -32], ring: 48 },
+  limbsInFront: true,
+  belted: true,
+  fluff: 0,
+  blush: 0.75,
+  lid: (s) => LIDS[Math.round(storm(s) * (LIDS.length - 1))],
+  // When it rains it hangs a little higher, so that there is room for it.
+  floats: (s) => 10 * s.error,
+  under(s) {
+    const { ctx } = s;
+    floor(s, "cloud/floor", s.aside, 34 * Math.max(0.4, 1 - s.lift / 40), "#3A5688", 0.4 * Math.min(1, s.lift / 5));
+    s.fade(0.75 * s.error, () => {
+      // What has come down so far.
+      s.dot(s.aside, 50, 29, 3, "#5FA8F0");
+      s.dot(s.aside - 7, 49.4, 12, 1, "#CFE6FFb0");
+    });
+    if (s.danger > 0.05) {
+      // The lightning, on one side and then on the other.
+      const side = s.still || Math.floor(s.t / 1.5) % 2 ? 1 : -1;
+      s.fade(s.still ? s.danger : Math.min(1, s.shock * 1.7), () => {
+        ctx.save();
+        ctx.translate(side * 41, 37 - s.lift);
+        ctx.scale(side * 1.06, 1.06);
+        s.path(BOLT);
+        ctx.strokeStyle = "#FFF3B0";
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+        s.fill(BOLT, "#FFC928");
+        ctx.restore();
+      });
+    }
+  },
+  over(s) {
+    if (s.error < 0.05 || s.d1 < 0.05) return;
+    // Drizzle, out of the bottom of it and off its sides.
+    s.fade(s.error * s.d1, () => {
+      for (let i = 0; i < 10; i++) {
+        const x = s.aside + ((i * 37) % 86) - 43;
+        const from = 30 - s.lift + (Math.abs(x) > 30 ? -4 : 5);
+        const u = s.still ? (i * 0.37) % 1 : (s.t * (0.95 + 0.07 * (i % 3)) + i * 0.29) % 1;
+        const y = from + (49 - from) * u * u;
+        s.fade(Math.min(1, u * 6), () => drop(s, x, y, 1.9, "#4F9BEA"));
+        if (u > 0.9 && !s.still) {
+          s.fade((1 - u) * 8, () =>
+            s.strokes("#4F9BEA", 0.9, (c) => {
+              c.moveTo(x - 2.6, 48);
+              c.lineTo(x - 3.8, 46.4);
+              c.moveTo(x + 2.6, 48);
+              c.lineTo(x + 3.8, 46.4);
+            }),
+          );
+        }
+      }
+    });
+  },
+  tail(s) {
+    const { ctx } = s;
+    // What looks out from behind it: the sun, or by night the moon; a rainbow for love.
+    const sun = Math.max(s.happy, s.finished) * (1 - s.love);
+    if (sun > 0.02) {
+      ctx.save();
+      ctx.translate(lerp(16, 33, sun), lerp(-4, -28, sun));
+      s.fade(0.75 * sun * s.d1, () => {
+        ctx.fillStyle = s.grad("sun/glow", (c) => {
+          const g = c.createRadialGradient(0, 0, 8, 0, 0, 29);
+          g.addColorStop(0, "#FFC83Dbb");
+          g.addColorStop(1, "#FFC83D00");
+          return g;
+        });
+        ctx.fillRect(-29, -29, 58, 58);
+      });
+      ctx.rotate(s.still ? 0.2 : s.t * 0.35);
+      s.strokes("#FFB52B", Math.max(3, 0.9 * s.px), (c) => {
+        for (let i = 0; i < 10; i++) {
+          const a = (i / 10) * TAU;
+          c.moveTo(Math.cos(a) * 17.4, Math.sin(a) * 17.4);
+          c.lineTo(Math.cos(a) * 21.6, Math.sin(a) * 21.6);
+        }
+      });
+      s.dot(0, 0, 14, 14, s.down2("sun", -14, 14, "#FFE06B", "#FFB52B"));
+      ctx.restore();
+    }
+    if (s.asleep > 0.02) {
+      s.fade(s.asleep, () => {
+        ctx.save();
+        ctx.translate(lerp(-20, -35.6, s.asleep), lerp(-6, -29, s.asleep));
+        // A crescent: a circle, less the part another one covers.
+        const [from, to] = [MOON.turn + MOON.outer, MOON.turn - MOON.outer];
+        ctx.beginPath();
+        ctx.arc(0, 0, MOON.r, from, to);
+        ctx.arc(MOON.off * Math.cos(MOON.turn), MOON.off * Math.sin(MOON.turn), MOON.bite, MOON.turn - MOON.inner, MOON.turn + MOON.inner, true);
+        ctx.closePath();
+        ctx.fillStyle = "#FFE08A";
+        ctx.fill();
+        ctx.strokeStyle = "#E9B84C";
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+        ctx.restore();
+        for (const [x, y, r] of [[-55, -46, 1.6], [-33, -53, 1.2], [-57, -18, 1.1]] as const) s.dot(x, y, r, r, "#F2C65C");
+      });
+    }
+    if (s.love > 0.02) {
+      s.fade(s.love * 0.9, () => {
+        RAINBOW.forEach((color, i) => {
+          ctx.beginPath();
+          ctx.arc(0, 8, 57 - i * 3.6, Math.PI * 1.02, Math.PI * 1.98);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 3.8;
+          ctx.stroke();
+        });
+      });
+    }
+  },
+  torso(s) {
+    const dark = storm(s);
+    for (const side of [-1, 1]) {
+      s.foot(side * 14, () => {
+        s.path(PUFF_FOOT);
+        edge(s, dark);
+        mist(s, "foot", 30, 53, dark);
+        s.solid(dark > 0.5 ? "footFoul" : "foot", -1, 45, 11, dark > 0.5 ? "#151C30" : "#5E98E0", 0.5, 0.4);
+      });
+    }
+  },
+  behind(s) {
+    HEAP.pose(s);
+    // Its edge: a little more of itself behind itself, in blue, and in the light of what goes on.
+    const { ctx } = s;
+    HEAP.round(ctx, Math.max(1, 0.8 * s.px));
+    ctx.fillStyle = storm(s) > 0.5 ? "#232B42" : "#8FBAEB";
+    ctx.fill();
+    if (s.glow.a > 0.4) {
+      s.fade(Math.min(1, s.glow.a * 1.1), () => {
+        HEAP.round(ctx, 1.1, 1.1, 0.9);
+        ctx.fillStyle = s.glow.color;
+        ctx.fill();
+      });
+    }
+  },
+  skin(s) {
+    const { ctx } = s;
+    const { at } = HEAP;
+    const dark = storm(s);
+    // The middle first, where no puff but the last one reaches.
+    mist(s, "heap", -44, 40, dark);
+    for (let i = 0; i < FACE_PUFF; i++) {
+      ctx.beginPath();
+      ctx.arc(at[3 * i], at[3 * i + 1], at[3 * i + 2], 0, TAU);
+      mist(s, "heap", -44, 40, dark);
+      shade(s, at[3 * i], at[3 * i + 1], at[3 * i + 2], dark);
+    }
+    // The puff with the face lies over the others without an edge.
+    ctx.save();
+    ctx.translate(at[3 * FACE_PUFF], at[3 * FACE_PUFF + 1]);
+    ctx.scale(at[3 * FACE_PUFF + 2] / 10, at[3 * FACE_PUFF + 2] / 10);
+    ctx.beginPath();
+    ctx.arc(0, 0, 10, 0, TAU);
+    for (const [kind, color, a] of [["fair", "#FAFCFF", 1 - dark], ["foul", "#5F6C8A", dark]] as const) {
+      s.fade(a, () => {
+        ctx.fillStyle = s.grad(`face/${kind}`, (c) => {
+          const g = c.createRadialGradient(0, -1, 4.6, 0, 0, 10);
+          g.addColorStop(0, color);
+          g.addColorStop(0.5, `${color}d8`);
+          g.addColorStop(1, `${color}00`);
+          return g;
+        });
+        ctx.fill();
+      });
+    }
+    ctx.restore();
+    if (s.shock > 0.02) {
+      HEAP.round(ctx, 0);
+      s.fade(0.6 * s.shock * s.shock, () => {
+        ctx.fillStyle = "#F4F7FF";
+        ctx.fill();
+      });
+    }
+  },
+  limb(s, _C, raise) {
+    const dark = storm(s);
+    s.ctx.rotate(0.06 - s.lag * 0.3 + 0.05 * s.live * Math.sin(s.t * 1.5) - 0.12 * raise);
+    s.path(PUFF_ARM);
+    // It grows out of the heap: no edge up at the shoulder.
+    const color = dark > 0.5 ? "#232B42" : "#8FBAEB";
+    s.ctx.strokeStyle = s.grad(`arm/edge/${color}`, (c) => {
+      const g = c.createLinearGradient(0, -5, 0, 9);
+      g.addColorStop(0, `${color}00`);
+      g.addColorStop(1, color);
+      return g;
+    });
+    s.ctx.lineWidth = Math.max(2, 1.6 * s.px);
+    s.ctx.stroke();
+    mist(s, "arm", -14, 32, dark);
+    s.solid(dark > 0.5 ? "armFoul" : "arm", -4, 10, 16, dark > 0.5 ? "#151C30" : "#5E98E0", 0.5, 0.4);
+  },
+  out: 2,
+  muzzle(s, C) {
+    const o = s.mouth;
+    const y = 13.8;
+    if (o > 0.02) {
+      s.dot(0, y + 1.6 * o, 3 + 1.8 * o, 1.2 + 3.8 * o, C.mouth);
+      s.dot(0, y + 2.4 + 3 * o, 2 + 1.1 * o, 1.6 * o, C.tongue);
+      return;
+    }
+    const curl = 3.4 + 2 * s.happy - 6 * Math.min(1, Math.max(0, -s.slant)) - 4 * Math.max(0, s.slant);
+    s.strokes(storm(s) > 0.55 ? "#E6EDFB" : C.line, 1.9, (c) => {
+      c.moveTo(-4.4, y);
+      c.quadraticCurveTo(0, y + curl, 4.4, y);
+    });
+  },
+  nape() {},
+  neckwear(s, _C, accent) {
+    if (accent === null) return;
+    // A scarf round the lower half of it, knotted at one side, its ends in the wind.
+    const { ctx } = s;
+    ctx.save();
+    ctx.translate(0, 8 + s.headDy);
+    ctx.rotate(s.roll);
+    ctx.translate(0, -8);
+    const wind = 0.07 * s.live * Math.sin(s.t * 2.3) + 0.5 * s.pace - 0.3 * s.lag;
+    for (const [turn, long, sway] of [[0.34, 15, 1.2], [-0.16, 19, 0.8]] as const) {
+      ctx.save();
+      ctx.translate(19, 25.4);
+      ctx.rotate(wind * sway - turn);
+      ctx.beginPath();
+      ctx.moveTo(-2, -1);
+      ctx.quadraticCurveTo(-4.6, long * 0.5, -4.4, long);
+      ctx.lineTo(3.4, long + 0.8);
+      ctx.quadraticCurveTo(2.6, long * 0.5, 2.2, -1);
+      ctx.closePath();
+      ctx.fillStyle = accent;
+      ctx.fill();
+      s.model("scarf/end", 0, 8, 12, "#101426", 0.7, 0.9);
+      ctx.restore();
+    }
+    // It goes round, so it ends where the heap does.
+    ctx.save();
+    HEAP.round(ctx, 1);
+    ctx.clip();
+    ctx.beginPath();
+    ctx.ellipse(0, 17.6, 51, 10, 0, 0, Math.PI);
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = Math.max(7, 2 * s.px);
+    ctx.stroke();
+    s.fade(0.45 * s.d1, () => {
+      ctx.beginPath();
+      ctx.ellipse(0, 15.6, 51, 10, 0, 0.2 * Math.PI, 0.86 * Math.PI);
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+    });
+    ctx.restore();
+    s.dot(19, 26, 4.6, 4.4, accent);
+    s.model("scarf/knot", 19, 26, 5.4, "#101426", 0.7, 1);
+    ctx.restore();
   },
 };

@@ -54,6 +54,7 @@ const M = {
   "genel.trait.robot": ["Yorulmaz; bir tek merceğini silmek için durur.", "Never tires; it only stops to wipe a lens."],
   "genel.trait.ghost": ["Kimseye görünmeden her şeyi görür.", "Sees everything, mostly unseen."],
   "genel.trait.astronaut": ["Ayağı yere basmaz, aklı hep başında.", "Feet off the ground, head on its shoulders."],
+  "genel.trait.cloud": ["İşin havası yüzünden okunur.", "Its face is the weather report."],
   "genel.buddy.title": ["Masaüstü maskotu", "Desktop mascot"],
   "genel.buddy.desc": [
     "Maskotun ekranda serbest dolaşan bir kopyası: fareyle istediğin yere sürükle; ekranın kenarından dışarı bırakırsan arkasına saklanır, yalnızca yüzü görünür. Adanın ruh hâlini taşır, onay ve retlere tepki verir; kararlar yine adadaki kartta verilir.",

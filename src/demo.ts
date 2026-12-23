@@ -570,6 +570,7 @@ function mascotLineup() {
     robot: { mood: "working", activity: "run" },
     ghost: { mood: "finished" },
     astronaut: { mood: "thinking" },
+    cloud: { emote: "happy" },
   };
   lineup(
     // Three rows, however many they are.

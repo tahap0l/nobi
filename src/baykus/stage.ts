@@ -229,6 +229,8 @@ export class Stage {
   iris = (_side: number): string => "#000000";
   /** How strongly each of these moods shows. */
   danger = 0;
+  /** The shiver of danger, 0–1: it comes and goes (0 with reduced motion). */
+  shock = 0;
   approval = 0;
   asleep = 0;
   working = 0;

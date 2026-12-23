@@ -799,6 +799,72 @@ const adrift: Trick = {
   },
 };
 
+const DRIP = 1.75;
+/** One drop gets away from it. It looks at that, looks elsewhere, and goes pink. */
+const drip: Trick = {
+  dur: 6,
+  look(to, sec) {
+    const held = hump(sec, 0.3, 0.8, 1.2, 1.35);
+    const seen = hump(sec, DRIP - 0.1, DRIP + 0.1, 2.9, 3.1);
+    const elsewhere = hump(sec, 3.05, 3.25, 4.2, 4.5);
+    const shy = hump(sec, 3.1, 3.8, 5.3, 5.8);
+    // Something is on its way, and it knows.
+    to("open", lerp(1, 0.4, held) * lerp(1, 0.82, elsewhere));
+    to("slant", -0.35 * held - 0.4 * shy);
+    to("eye", 1 + 0.16 * hump(sec, DRIP - 0.05, DRIP + 0.05, 2.1, 2.4));
+    to("pupil", lerp(1, 0.78, seen));
+    to("gazeX", -0.85 * seen + 0.95 * elsewhere * (1 - 0.5 * hump(sec, 3.6, 3.7, 3.8, 3.9)));
+    to("gazeY", -0.9 * seen + 0.5 * elsewhere);
+    to("tilt", -0.1 * seen + 0.1 * elsewhere);
+    to("blush", shy);
+    to("wingL", 0.34 * hump(sec, 4.2, 4.5, 5.3, 5.8));
+    to("wingR", 0.34 * hump(sec, 4.2, 4.5, 5.3, 5.8));
+    to("happy", hump(sec, 4.5, 4.75, 5.4, 5.8));
+  },
+  move(m, sec) {
+    m.x = 0.8 * hump(sec, 0.7, 0.9, 1.2, 1.3) * Math.sin(sec * 28);
+    m.tall = 0.04 * hump(sec, 0.3, 1, 1.25, 1.4) - 0.03 * hump(sec, 1.3, 1.4, 1.5, 1.7);
+    m.mouth = 0.3 * hump(sec, DRIP, DRIP + 0.08, 2.2, 2.5);
+  },
+  beats: [[1.36, (k) => k.squash(3)], [2.55, (k) => k.blink()], [3.68, (k) => k.blink()]],
+  front(s, sec, w) {
+    const { ctx } = s;
+    const [x, from, floor] = [-41, 30, 48.6];
+    const grown = clamp((sec - 0.9) / 0.45, 0, 1);
+    const fall = clamp((sec - 1.36) / (DRIP - 1.36), 0, 1);
+    s.fade(w, () => {
+      if (sec > 0.9 && sec < DRIP) {
+        const r = 3.1 * (0.3 + 0.7 * grown);
+        const y = lerp(from + 1.5 * grown, floor - r, fall * fall);
+        ctx.beginPath();
+        ctx.moveTo(x, y - r * 2);
+        ctx.bezierCurveTo(x + r * 0.3, y - r, x + r, y - r * 0.4, x + r, y + r * 0.1);
+        ctx.arc(x, y + r * 0.1, r, 0, Math.PI);
+        ctx.bezierCurveTo(x - r, y - r * 0.4, x - r * 0.3, y - r, x, y - r * 2);
+        ctx.fillStyle = "#4F9BEA";
+        ctx.fill();
+        s.dot(x - r * 0.32, y - r * 0.1, r * 0.26, r * 0.4, "#FFFFFFcc", 0.4);
+      }
+      const after = sec - DRIP;
+      if (after <= 0) return;
+      // The puddle is small, but it is there.
+      s.fade(1 - seg(sec, 5, 5.8), () => {
+        const wide = 9.5 * (1 - (1 - clamp(after / 0.5, 0, 1)) ** 3);
+        s.dot(x, 49.8, wide, 1.7, "#4F9BEA");
+        s.dot(x - 2, 49.4, wide * 0.42, 0.6, "#D6EAFFcc");
+      });
+      if (after < 0.45) {
+        s.fade(1 - after / 0.45, () => {
+          for (const [k, up] of [[-1, 1], [-0.4, 1.5], [0.4, 1.5], [1, 1]] as const) {
+            const u = after / 0.45;
+            s.dot(x + k * 11 * u, 48 - 13 * up * u * (1 - u) * 1.6, 1.1, 1.1, "#4F9BEA");
+          }
+        });
+      }
+    });
+  },
+};
+
 const LICK = 1.75;
 /** A fly's opinion of chameleons is short. */
 const tongue: Trick = {
@@ -874,4 +940,5 @@ export const OWN: Record<MascotTheme, Trick> = {
   robot: polish,
   ghost: vanish,
   astronaut: adrift,
+  cloud: drip,
 };

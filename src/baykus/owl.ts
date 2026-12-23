@@ -1293,10 +1293,12 @@ export class OwlEngine {
     let shakeX = still ? 0 : Math.sin(t * 3.1) * 1.4 * dz;
     const dW = W[M_DANGER];
     let quiver = 0;
+    g.shock = 0;
     if (dW > 0.01 && !still) {
       const c = (t - this.dangerT) % 1.5;
       if (c < 0.36) {
         const a = Math.sin((c / 0.36) * Math.PI) * dW;
+        g.shock = a;
         shakeX += Math.sin(t * 64) * 1.8 * a;
         quiver = Math.sin(t * 51) * 0.1 * a;
       }
@@ -1488,11 +1490,14 @@ export class OwlEngine {
     ctx.translate(0, -NECK_Y);
     this.drawHead(g);
     ctx.restore();
+    const neckwear = () => {
+      if (who.neckwear) who.neckwear(g, C, this._accent, who.head.bottom + 1.6 + headDy * 0.6);
+      else if (this._accent !== null) this.drawCollar(ctx, d1, 1 / s, headDy);
+    };
+    if (who.belted) neckwear();
     if (who.limbsInFront) limbs();
     if (prop === "agents") helpers(g, pw);
-
-    if (who.neckwear) who.neckwear(g, C, this._accent, who.head.bottom + 1.6 + headDy * 0.6);
-    else if (this._accent !== null) this.drawCollar(ctx, d1, 1 / s, headDy);
+    if (!who.belted) neckwear();
     ctx.restore();
     who.over?.(g, C);
     if (d1 > 0.01) trick?.front?.(g, trickT, trickW);
@@ -1764,7 +1769,7 @@ export class OwlEngine {
         ctx.lineTo(xin, yin);
         ctx.quadraticCurveTo(0, cy, xout, yout);
         ctx.closePath();
-        ctx.fillStyle = C.lid;
+        ctx.fillStyle = this.who.lid?.(g) ?? C.lid;
         ctx.fill();
         if (o > 0.03) {
           ctx.beginPath();
@@ -2035,6 +2040,11 @@ export class OwlEngine {
     return lerp(this.signs.badge, SIGN_AT.badge, this.fSmall);
   }
 
+  /** Where the air begins on both sides of the head, whatever stands out there. */
+  private get beside(): number {
+    return this.signs.ring ?? Math.max(36, this.who.bust[0] - 3);
+  }
+
   private drawEmoteFx(
     ctx: CanvasRenderingContext2D, e: OwlEmote, u: number, alpha: number, k: number, lw: number, d1: number,
   ): void {
@@ -2057,7 +2067,7 @@ export class OwlEngine {
       this.drawDenyFx(ctx, u, alpha, k, lw, d1);
     } else if (e === "hoot") {
       // Rings off both sides of the head, whatever stands out there.
-      const near = Math.max(36, this.who.bust[0] - 3);
+      const near = this.beside;
       for (let p = 0; p < 2; p++) {
         const q = (u - (p === 0 ? 0.12 : 0.6)) / 0.6;
         if (q <= 0 || q >= 1) continue;
@@ -2172,7 +2182,7 @@ export class OwlEngine {
       for (let j = 0; j < 3; j++) {
         const q = seg(u, 0.25 + j * 0.12, 0.95 + j * 0.12);
         if (q <= 0 || q >= 1) continue;
-        const px = side * (Math.max(40, this.who.bust[0] - 5) + 16 * Ease.out(q) + j * 2);
+        const px = side * (Math.max(40, this.beside - 2) + 16 * Ease.out(q) + j * 2);
         const py = -12 - 10 * q - j * 3;
         ctx.globalAlpha = fade * d1 * 0.7 * (1 - q);
         ctx.beginPath();

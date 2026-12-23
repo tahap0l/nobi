@@ -307,6 +307,10 @@ test("on a stroll the foot on the ground stays where it is, and the other one st
 test("every sign stands where the smallest window still shows it", () => {
   for (const theme of THEMES) {
     for (const [sign, at] of Object.entries(CAST[theme].signs ?? {})) {
+      if (sign === "ring") {
+        assert.ok(at >= 36 && at <= 50, `${theme}: rings from ${at}`);
+        continue;
+      }
       const [x, y] = sign === "badge" ? [0, at] : at;
       assert.ok(Math.abs(x) <= 56 && y >= -66 && y <= -8, `${theme}: ${sign} at ${x}, ${y}`);
       assert.equal(Math.sign(x), sign === "badge" ? 0 : sign === "question" ? -1 : 1, `${theme}: the side of ${sign}`);
