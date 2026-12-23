@@ -103,8 +103,8 @@ Cursor, Antigravity ve Amp dışında hepsi, çalışırken adada ona yazdığı
     </td>
     <td width="33%" valign="top">
       <b>✍️ Yaz ya da durdur</b><br>
-      Yanlış yola mı girdi? Adadan yaz, ajan bir sonraki adımında okusun. Oradan durdur ya da terminalde
-      tam onun sekmesine git.
+      Yanlış yola mı girdi? Adadan yaz, ajan bir sonraki adımında okusun. Oradan ya da
+      “durdur” diyerek durdur, istersen terminalde tam onun sekmesine git.
     </td>
     <td width="33%" valign="top">
       <b>🔁 Dönüp duruyorsa haberin olur</b><br>
@@ -138,7 +138,7 @@ Cursor, Antigravity ve Amp dışında hepsi, çalışırken adada ona yazdığı
     <td width="33%" valign="top">
       <b>🦉 On dört maskot</b><br>
       Baykuştan Kangal'a, Van kedisinden ejderhaya. Ajanın ne yaptığını ve isteğin ne kadar riskli
-      olduğunu gösterirler; adada ya da masaüstünde.
+      olduğunu adada ya da masaüstünde gösterirler, her biri kendi sesiyle.
     </td>
     <td width="33%" valign="top">
       <b>🔒 Verin sende kalır</b><br>
@@ -192,7 +192,7 @@ olmadığında adanın durduğu kenara çekilir.
 - **Tarayıcıdaki ChatGPT.** Windows'ta Chrome ya da Edge'deki yanıt durumunu da görebilirsin (köprü yalnız
   Windows'ta kurulabiliyor): [ChatGPT Web kurulumu](integrations/chatgpt-web/README.tr.md).
 - **Düzenlemeler olurken.** Claude Code bir dosyayı düzenlerken kompakt ada dosyanın adını ve
-  eklenen, silinen satırları gösterir; Ayarlar → Genel'den kapatılır.
+  eklenen, silinen satırları gösterir; Ayarlar → Ada'dan kapatılır.
 - **Her oturum ayrı satırda.** Paralel Claude Code oturumları — Windows Terminal'de,
   Terminal.app'te, iTerm2'de, VS Code'da, Cursor'da ya da başka bir yerde — kendi satırında görünür:
   ne yapıyor, ne zamandır, bitti mi, hata mı verdi, seni mi bekliyor. Satır, oturumun başlığıyla
@@ -250,7 +250,7 @@ olmadığında adanın durduğu kenara çekilir.
   **Haftalık özet** onu her gün açar; Ayarlar → Geçmiş'ten kapatılır. Bilgisayarında sayılır,
   hiçbir yere gitmez. **Resim olarak kaydet** onu 1080 × 1920 bir PNG olarak çizer ve nereye
   kaydedeceğini sorar; en yoğun projenin adı, sen işaretlemedikçe resme girmez.
-- **Üstte ya da altta, ortada ya da köşede.** Ayarlar → Genel → Kenar adayı alt kenara, görev
+- **Üstte ya da altta, ortada ya da köşede.** Ayarlar → Ada → Kenar adayı alt kenara, görev
   çubuğunun ya da Dock'un üstüne koyar; sol ya da sağ ile birlikte köşede durur.
 
 ### ✋ Karar ver
@@ -385,7 +385,9 @@ olmadığında adanın durduğu kenara çekilir.
 ### 🎧 Adada
 
 Nobi ekranın üstünde küçük bir ada olarak durur. Adaya tıklayarak ajan oturumlarını ve kartları
-açabilirsin; izin isteği geldiğinde onay kartı öne çıkar.
+açabilirsin; izin isteği geldiğinde onay kartı öne çıkar. Maskot bir fener tutar: ışığı önemli olana
+düşer ve riskin rengini alır. Ada gündüz açık, gece koyu renktir; bilgisayarının ayarına ya da istersen
+saate uyar (**Ayarlar → Genel → Gündüz ve gece**).
 
 <p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/idle-island-day.webp"><img src="docs/media/tr/idle-island.webp" width="760" alt="Kurt maskotlu açık ada: oturum listesinin üzerinde beş kart sekmesi (Medya, Ajanda, Takvim, Hava ve Sistem), çalan bir parça ve odak sayacı"></picture></p>
 
@@ -395,7 +397,7 @@ açabilirsin; izin isteği geldiğinde onay kartı öne çıkar.
   ileri sarabileceğin canlı bir süre çubuğuyla ve oynat, duraklat, sonraki, önceki düğmeleriyle
   gösterir. Windows'ta sistem medya kontrollerini (Spotify, tarayıcılar…), macOS'ta Spotify ve
   Müzik'i, Linux'ta MPRIS destekleyen her oynatıcıyı (Spotify, VLC, tarayıcılar…) izler.
-  25 dakikalık odak sayacı duraklatılabilir ve sıfırlanabilir. **Ayarlar → Genel → Ada
+  25 dakikalık odak sayacı duraklatılabilir ve sıfırlanabilir. **Ayarlar → Ada → Ada
   bileşenleri** bölümünden hava durumu için şehir seçebilir ve medya kartını açabilirsin.
 - **Ajanda, takvim, hava ve sistem.** Bir güne yapılacak not al, istersen saat ver hatırlatsın;
   takvimde dolu günleri gör; önümüzdeki 12 saatin animasyonlu tahmini; canlı CPU, RAM ve GPU
@@ -417,11 +419,17 @@ açabilirsin; izin isteği geldiğinde onay kartı öne çıkar.
   **+**'ya, hiç oturum yokken **Oturum başlat**'a bas), proje klasörünü seç ve **Başlat**'a bas:
   terminalin orada `claude` ile açılır, bir şey yazdıysan o da ilk mesajı olur. Oturum sonra her
   oturum gibi adada görünür.
-- **Ses ve hazır promptlar.** 🎙 düğmesi sistemin dikte özelliğini başlatır (Windows'ta sesle
-  yazma, macOS'ta Dikte; Linux'ta sistem dikte özelliği olmadığı için orada düğme yok); **Hazır
-  promptlar** yapay zekâyı yeni kullananlara yirmiye yakın doldur-gönder kalıbı sunar. Claude,
-  ChatGPT, Perplexity ya da Copilot uygulaması yüklüyse asistan tarayıcı yerine onu açar
-  (**Ayarlar → Genel → Asistan → Yüklü uygulamaları kullan**).
+- **Dikte ve hazır promptlar.** Asistanın kutusundaki 🎙 düğmesi sistemin dikte özelliğini başlatır
+  (Windows'ta sesle yazma, macOS'ta Dikte; Linux'ta sistem dikte özelliği olmadığı için orada düğme
+  yok); **Hazır promptlar** yapay zekâyı yeni kullananlara yirmiye yakın doldur-gönder kalıbı sunar.
+  Claude, ChatGPT, Perplexity ya da Copilot uygulaması yüklüyse asistan tarayıcı yerine onu açar
+  (**Ayarlar → Ada → Asistan → Yüklü uygulamaları kullan**).
+- **Söyle, yapsın.** `Ctrl+Alt+V`'ye basılı tut ve “durdur”, “ne yapıyor” ya da “reddet” de: Nobi'nin on
+  yedi dilinin her birinde on dokuz komut. Söylediğin, bilgisayarında Whisper'ın küçük bir kopyasıyla
+  anlaşılır; ses hiçbir zaman kaydedilmez, yazıya dökülmez, gönderilmez. Hiçbir komut bir isteğe izin
+  vermez, çünkü ses bir videodan da gelebilir; Nobi'yi duraklatmak da bir tık ister. **Ayarlar → Sesli
+  komut**'tan sen açana kadar kapalıdır; açınca gereken 80 MB'lık dosya bir kez iner
+  ([neler söyleyebilirsin](docs/kurulum.md#sesli-komut)).
 
 <details>
 <summary><b>Asistanın mesajı nereye gider</b></summary>
@@ -457,8 +465,12 @@ foot ve xterm'den ilk bulunan; Mac'te Terminal.
   kedisi, panda, penguen, ejderha ve bukalemun. İzin isteğinde el sallar, riskli istekte kabarır,
   oturum bitince zıplar, çalışan bir şey yokken esneyip uykuya dalar. Kenarları o an olan bitenin
   rengiyle aydınlanır; bukalemun tümden o renge bürünür. Birini hoş geldin sihirbazında ya da
-  **Ayarlar → Genel → Görünüm** bölümünde seç; orada maskota tıklarsan hareketlerini oynatır. Kart
-  renkleri de ona göre değişir.
+  **Ayarlar → Maskot**'ta seç; orada maskota tıklarsan hareketlerini oynatır. Pencerelerin renkleri de
+  ona göre değişir.
+- **Her birinin kendi sesi var.** Baykuş öter, kurt ulur, ahtapot baloncuk çıkarır: bir şey sana
+  sorulunca, iş bitince ya da tehlikeli görününce maskot bunu kendi sesiyle söyler. Hepsini Nobi çalarken
+  kendisi üretir, içinde hiçbir kayıt yoktur. İstersen bir cümleyle de söyler, bilgisayarının kendi
+  sesiyle.
 
 <p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/mascots-day.webp"><img src="docs/media/tr/mascots.webp" width="760" alt="İki sırada on dört maskot, her biri başka bir ruh hâlinde: izin isteğine el sallayan kurt, alarmdaki şahin ve Kangal, üç küçük yardımcıyı havada çeviren ahtapot, büyüteçli tilki, kulaklıklı Van kedisi, kitap okuyan panda ve kehribar rengine bürünmüş bukalemun aralarında"></picture></p>
 
@@ -470,9 +482,12 @@ foot ve xterm'den ilk bulunan; Mac'te Terminal.
 <p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/activities-day.webp"><img src="docs/media/tr/activities.webp" width="760" alt="İş başında altı maskot: kitap okuyan panda, dizüstünde kod yazan baykuş, komut çalıştıran kurt, büyüteçle arayan tilki, küreli penguen ve üç yardımcıyı çeviren ahtapot"></picture></p>
 
 - **Masaüstünde bir maskot.** Maskotu fareyle ekranın istediğin yerine sürükle; bıraktığın yerde
-  kalır, taşırken kanatlarını açar, bırakınca zıplayarak konar. Adanın ruh hâlini taşır, tıklayınca
-  dürtülür, çift tıklayınca adayı açar. **Ayarlar → Genel → Masaüstü maskotu** bölümünden ya da
-  tepsi menüsünden açıp kapatabilirsin. Yalnızca gösterir; kararlar yine adadaki kartta verilir.
+  kalır, taşırken kanatlarını açar, bırakınca zıplayarak konar. Ekranın kenarından dışarı bırakırsan
+  oraya saklanır, yalnızca yüzü görünür. Boş kalınca gezinir, sonra yerine döner. Onu 15 dakika, bir
+  saat ya da sabaha kadar gizleyebilir ya da yalnızca gerekince gelmesini isteyebilirsin; tepsi menüsünden
+  ya da bir kısayolla geri çağırırsın. Tek tık dürter, çift tık adayı açar, sağ tık menüsünü getirir,
+  `Ctrl` ile fare tekerleği boyutunu değiştirir. Hepsi **Ayarlar → Maskot**'ta. Yalnızca gösterir;
+  kararlar yine adadaki kartta verilir.
 - **Her karar yüzüne yansır.** Onaylayınca maskot gülümser, iki kez başını sallar, kanatlarını
   kaldırıp zıplar; parıltılar içinde yeşil bir tik kendini çizer. Reddedince kaşlarını çatar,
   kulaklarını geri yatırır, başını iki yana sallar ve kırmızı bir çarpı belirirken burnundan
@@ -484,7 +499,8 @@ foot ve xterm'den ilk bulunan; Mac'te Terminal.
 
 - **Telemetri yok, hesap yok.** Açıkça istediğin mesaj incelemesi, **Burada sor** ile sorduğun asistan
   sorusu, şehir seçtiğinde hava durumu kartı, bastığında (ya da açarsan günde bir kez) **Güncellemeleri
-  denetle** ve sen açınca paket denetimi ile telefonun dışında Nobi ağ isteği yapmaz. Paket denetimi yalnızca paketin adını ve
+  denetle**, istediğinde inen sesli komut dosyası ve sen açınca paket denetimi ile telefonun dışında Nobi
+  ağ isteği yapmaz. Paket denetimi yalnızca paketin adını ve
   sürümünü gönderir; komut ya da proje hakkında hiçbir şey gitmez. Telefonuna giden mesaj Telegram'dan
   geçer ve Telegram onu okuyabilir; gizli değerler önce çıkarılır. Bir yapay zekâ
   uygulamasına mesaj göndermek o uygulamayı ya da tarayıcını açar; Nobi kendisi bir şey
@@ -497,7 +513,8 @@ foot ve xterm'den ilk bulunan; Mac'te Terminal.
   düzenlenmiş mesajlar geçmişe kaydedilmez, ajana yazdıkların da. Bir ajanın komutunun sildikleri,
   seçtiğin süre boyunca yalnız senin hesabının açabildiği bir klasörde durur; **Ayarlar → Geçmiş**'ten
   boşaltır ya da kapatırsın. Ajanın okuduğunda emir olup olmadığına, geldiği yerde, bilgisayarında
-  bakılır; oradan öteye gitmez.
+  bakılır; oradan öteye gitmez. Mikrofon yalnızca sen bir sesli komut söylerken açıktır ve ada bunu
+  gösterir; ses anlaşılır anlaşılmaz atılır.
 - **Sırlar kayda geçmez.** API anahtarları, token'lar, parolalar ve özel anahtarlar, istek geçmişe
   yazılmadan ya da bildirimde gösterilmeden önce maskelenir. Onay kartı ise isteği her
   zaman eksiksiz gösterir.
@@ -1027,13 +1044,15 @@ Nobi klasörü olduğu gibi kullanır ve bunu kayıt dosyasına yazar.
 | Rahatsız etmeyi aç / kapat | Atanmamış |
 | Asistanı aç | `Ctrl+Alt+Space` |
 | Çalışan bütün ajanları durdur | Atanmamış |
+| Masaüstü maskotunu gizle ya da geri çağır | Atanmamış |
+| Sesli komut ver: basılı tut ya da bir kez bas | `Ctrl+Alt+V`, sesli komut açıkken |
 
 Mac'te Ctrl, ⌃ Control; Alt, ⌥ Option tuşudur. Kısayollar her pencerede çalışır (Linux'ta bir
 Wayland oturumunda yalnız bir X11 penceresi odaktayken). Her program klavye vuruşu taklit edebilir;
 bu yüzden izin kısayolu varsayılan olarak kapalıdır ve — Rust tarafından zorlanarak — risk motorunun
 kendisinin DÜŞÜK'ün üstünde bulduğu hiçbir şeyi, bir kural onu ne yapmış olursa olsun, ve önünde
 olmayan bir kartı onaylamaz: ada küçükken, sessizken ya da başka bir görünümdeyken ilk basış kartı
-açar, ikincisi izin verir. **Ayarlar → Bildirimler**'den değiştirebilirsin. Windows'ta ve Linux'ta
+açar, ikincisi izin verir. **Ayarlar → Kısayollar**'dan değiştirebilirsin. Windows'ta ve Linux'ta
 bir harf, klavye düzeninin tuşun üstüne yazdığı harftir; macOS ise kısayolu tuşun yerine bağlar, bu
 yüzden orada harfler ABD klavyesindeki adlarıyla görünür.
 

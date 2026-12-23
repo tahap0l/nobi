@@ -176,7 +176,7 @@ everywhere.
   `~/.gemini/config/hooks.json`, and a plugin for Amp, `amp/plugins/nobi.ts` under `$XDG_CONFIG_HOME` or
   `~/.config`. These two follow each tool's documentation and have not been run against a live install yet,
   so an event may be missing or named differently. They report no end of a session; like any quiet session,
-  their rows leave the island after the time set in **Settings → General → Drop quiet sessions from the
+  their rows leave the island after the time set in **Settings → Island → Drop quiet sessions from the
   list** (45 minutes unless you change it).
 
 When the brake held a call and you don't answer within 108 seconds, Codex, Copilot CLI and OpenCode are
@@ -232,7 +232,8 @@ yourself; Nobi does not read or send messages in other apps automatically.
 | Package check | Settings → Safety | Off until you switch it on, as it asks npm, PyPI, crates.io and OSV about a package by name. Worth it if your agents install things: the card then says how new a package is, whether it runs a script and whether it is known malware. |
 | Approvals on your phone | Settings → Safety | Off until you connect one. For when you leave the computer while an agent works; [how to](#approvals-on-your-phone). |
 | Restore | Settings → History | **7 days** (the default). What agents' commands delete can be put back for that long; [what it covers](#getting-back-what-an-agent-deleted). |
-| Shortcuts | Settings → Notifications | Ctrl+Alt+N opens the island, Ctrl+Alt+D denies the request on the card. |
+| Voice commands | Settings → Voice commands | Off until you switch them on. Say “stop” or “what's it doing?” instead of reaching for the mouse; [how to](#voice-commands). |
+| Shortcuts | Settings → Shortcuts | Ctrl+Alt+N opens the island, Ctrl+Alt+D denies the request on the card. |
 | Do not disturb | The button in the island's header, or the tray menu | During a presentation or a game. Full screen goes quiet by itself. |
 
 **Settings → About** exports your settings to a file and imports them again, on this computer or
@@ -302,7 +303,7 @@ at the top of the page.
   you to paste.
 - **Stop** lets the step the agent is at finish, and ends its turn there. Claude Code in tmux or kitty stops at
   once, in the middle of a command too, as when you press Esc. The button above the list stops
-  every agent that is working, after a second click; **Settings → Notifications → Shortcuts** has a shortcut
+  every agent that is working, after a second click; **Settings → Shortcuts** has a shortcut
   for that, not set until you choose one. A stopped agent waits for your next message. Codex and Copilot CLI
   can only be told to stop, and are refused every further step until they do.
 - **Cursor, Antigravity, Amp** and tools of your own don't listen while they work: there a message always goes on
@@ -359,6 +360,43 @@ card on the island stays, and whichever is answered first counts.
 - **Nothing arrives?** The computer has to be awake with Nobi running, and do not disturb and quiet
   hours hold for the phone too. The bot has to be Nobi's alone, as Telegram hands each message to one
   reader. **Send a test message** on the card says what is wrong.
+
+### Voice commands
+
+Hold a shortcut, say “stop”, let go: Nobi understands a few phrases, on your computer.
+
+1. Open **Settings → Voice commands** and click **Download and turn on**. The file that understands you
+   (80 MB) comes from Nobi's releases on GitHub, once; after that, none of this needs a connection.
+2. Click **Try it** and say one of the phrases on that page. There Nobi only shows what it understood.
+3. From then on, hold `Ctrl+Alt+V` anywhere on your computer and speak, or tap it and speak: it knows when
+   you are done. The microphone button on the island and **Say a command…** in the mascot's menu do the
+   same.
+
+| Say | What it does |
+| --- | --- |
+| “Stop”, “Stop everything” | Stops the agent that is working; with several at work, “stop” asks which one |
+| “Deny” | Denies the request on the card |
+| “What's it doing”, “Who's waiting” | Says what the agents are at; opens what waits for you |
+| “Write to Claude” | Opens the message box of the agent that worked last; on Windows and macOS the system's dictation starts, too |
+| “Be quiet”, “Sound on” | Do not disturb on and off |
+| “Pause”, “Resume” | Pauses Nobi, once you have clicked to confirm it; puts it back on watch |
+| “Go away”, “Come back”, “Dance” | For the mascot on your desktop |
+| “Open the island”, “Close”, “Open the assistant”, “Open the settings”, “Start the timer” | What they say |
+
+Each has other ways to say it, and all of Nobi's languages have phrases of their own: the page lists them.
+
+- **No phrase allows a request.** A voice may as well come out of a video. “Allow” opens the card and
+  leaves the press to you.
+- **It listens only then.** The microphone is open from your press to the end of the phrase, 12 seconds at
+  most, and the island shows it all the while. The sound is kept in memory until it is understood, about a
+  second later. It is never written down or sent; the log says which command it was, and no more.
+- **It doesn't hear you?** On Windows, look under **Settings → Privacy & security → Microphone**; on a Mac,
+  under **System Settings → Privacy & Security → Microphone**. On Linux Nobi records with `parec`
+  (`pulseaudio-utils`), `pw-record` (`pipewire`) or `arecord` (`alsa-utils`), whichever is there.
+- **It takes one phrase for another?** So far it has been tried with synthetic voices, in fifteen of the
+  seventeen languages. [Tell us](https://github.com/tahap0l/nobi/issues) what you said and in which
+  language.
+- **Delete the file**, on the same page, frees the 80 MB and switches voice commands off.
 
 ## 8. Update
 
@@ -462,6 +500,7 @@ If you set up the ChatGPT Web bridge, remove its extension in `chrome://extensio
 | Your own sounds | `%APPDATA%\Nobi\sounds` |
 | History | `%LOCALAPPDATA%\Nobi\audit.jsonl` (+ `audit.1.jsonl`) |
 | What agents deleted, kept to be restored | `%LOCALAPPDATA%\Nobi\undo` |
+| The file for voice commands, once downloaded | `%LOCALAPPDATA%\Nobi\voice` |
 | MCP servers as you allowed them | `%LOCALAPPDATA%\Nobi\mcp-servers.json` |
 | Fingerprints of texts you called fine, and of rules you turned down | `%LOCALAPPDATA%\Nobi\fine-texts.json`, `unwanted-rules.json` |
 | Log | `%LOCALAPPDATA%\Nobi\nobi.log` |
@@ -539,7 +578,7 @@ mouse buttons (left-handed), the guard follows the primary button you chose.
 
 ### Shortcuts don't work
 
-**Settings → Notifications → Shortcuts** shows the state of each one. "Couldn't register" means another
+**Settings → Shortcuts** shows the state of each one. "Couldn't register" means another
 app already uses those keys; pick a different combination.
 
 ### No sounds or notifications
@@ -552,7 +591,7 @@ island isn't open (**Settings → Notifications**).
 ### The island is on the wrong screen or covers something
 
 Change **Position** (left / centre / right) and **Display** (main display / display with the
-pointer) in **Settings → General**. **Edge**, on the same page, stands the island on the bottom
+pointer) in **Settings → Island**. **Edge**, on the same page, stands the island on the bottom
 of the screen instead of hanging it from the top.
 
 ### Cursor asks about every command, or blocks every command
@@ -816,6 +855,7 @@ fail-closed — blocks every shell and MCP command.
 | Your own sounds | `~/Library/Application Support/Nobi/sounds` |
 | History | `~/Library/Application Support/Nobi/audit.jsonl` (+ `audit.1.jsonl`) |
 | What agents deleted, kept to be restored | `~/Library/Application Support/Nobi/undo` |
+| The file for voice commands, once downloaded | `~/Library/Application Support/Nobi/voice` |
 | MCP servers as you allowed them | `~/Library/Application Support/Nobi/mcp-servers.json` |
 | Fingerprints of texts you called fine, and of rules you turned down | `fine-texts.json` and `unwanted-rules.json` in the same folder |
 | Log | `~/Library/Application Support/Nobi/nobi.log` |
@@ -844,9 +884,9 @@ buttons on **Settings → About**.
   them too.
 - **The media card shows nothing, or can't control the player.** Allow Nobi under **System
   Settings → Privacy & Security → Automation**.
-- **Shortcuts don't work.** **Settings → Notifications → Shortcuts** shows whether another app
+- **Shortcuts don't work.** **Settings → Shortcuts** shows whether another app
   already owns a combination.
-- **The island is on the wrong display.** Change **Display** in **Settings → General**.
+- **The island is on the wrong display.** Change **Display** in **Settings → Island**.
 - **Start at login turned itself off.** Nobi checks its login entry at every start; if
   something outside Nobi removed it, the switch in **Settings → General** turns off to match.
   Switch it on again there.
@@ -987,7 +1027,7 @@ command.
 | | |
 | --- | --- |
 | Settings, agenda and your own sounds (`sounds`) | `~/.config/nobi` (`$XDG_CONFIG_HOME/nobi` when that is set) |
-| History, log, the relay, the MCP servers as you allowed them (`mcp-servers.json`), fingerprints of texts you called fine (`fine-texts.json`) and of rules you turned down (`unwanted-rules.json`), and what agents deleted, kept to be restored (`undo`) | `~/.local/share/nobi` (`$XDG_DATA_HOME/nobi` when that is set) |
+| History, log, the relay, the MCP servers as you allowed them (`mcp-servers.json`), fingerprints of texts you called fine (`fine-texts.json`) and of rules you turned down (`unwanted-rules.json`), what agents deleted, kept to be restored (`undo`), and the file for voice commands, once downloaded (`voice`) | `~/.local/share/nobi` (`$XDG_DATA_HOME/nobi` when that is set) |
 | The relay's socket | `~/.local/state/nobi/nobi.sock` (`/tmp/nobi-<uid>/` as a fallback) |
 | The window's WebView data and cache | `~/.local/share/io.github.tahap0l.nobi` |
 | Start at login | `~/.config/autostart/Nobi.desktop` |

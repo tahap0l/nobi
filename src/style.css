@@ -4,6 +4,9 @@
   box-sizing: border-box;
 }
 
+/* Whatever its class says about display. */
+[hidden] { display: none !important; }
+
 html,
 body {
   margin: 0;
@@ -308,8 +311,6 @@ button {
   font: inherit;
   white-space: nowrap;
 }
-.hdr-update[hidden],
-.hdr-update [hidden] { display: none; }
 .hdr-update-go { padding: 0 4px 0 10px; }
 .hdr-update[data-kind="busy"] .hdr-update-go { padding-right: 12px; }
 .hdr-update-go:disabled { opacity: 1; cursor: default; }
@@ -459,7 +460,6 @@ button {
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
-.session-context[hidden] { display: none; }
 .session-context::before {
   content: "";
   width: 13px;
@@ -510,7 +510,6 @@ button {
   color: var(--muted);
   font-size: 12px;
 }
-.branch[hidden] { display: none; }
 .branch svg { flex: none; opacity: 0.8; }
 .branch-name {
   overflow: hidden;
@@ -526,7 +525,6 @@ button {
   flex: none;
   height: 28px;
 }
-.sessions-more-row[hidden] { display: none; }
 .sessions-more {
   display: inline-flex;
   align-items: center;
@@ -560,7 +558,6 @@ button {
   color: var(--amber-ink);
   font-size: 12.5px;
 }
-.paused-note[hidden] { display: none; }
 .paused-note svg { flex: none; }
 .paused-text { flex: 1; min-width: 0; }
 .paused-note .btn { flex: none; }
@@ -619,7 +616,6 @@ button {
   gap: 7px;
   margin-bottom: 6px;
 }
-.island-widgets[hidden] { display: none; }
 
 .dash-bar {
   display: flex;
@@ -631,8 +627,6 @@ button {
 
 /* No page left to show (Settings → Island): what stands beside the tabs stays where it was. */
 .island-widget-tabs[hidden] + * { margin-left: auto; }
-.island-widget-tabs[hidden],
-.island-widget-tab[hidden] { display: none !important; }
 
 /* Icons; the chosen one says its name. */
 .island-widget-tabs {
@@ -716,7 +710,6 @@ button {
   color: var(--muted);
 }
 .dash-step:hover { background: var(--raised-hover); color: var(--text); }
-.dash-step[hidden] { display: none; }
 
 /* A small button with words. */
 .dash-btn {
@@ -786,8 +779,6 @@ button {
   height: 100%;
   object-fit: cover;
 }
-.media-artwork[hidden],
-.media-backdrop[hidden] { display: none; }
 /* Nothing playing (or the card switched off): a note instead of still bars,
    which looked like something loading. */
 .media.has-track .media-note,
@@ -838,7 +829,8 @@ button {
 }
 .media-title { font-size: 14.5px; font-weight: 600; line-height: 1.3; }
 .media-by { color: var(--muted); font-size: 12.5px; line-height: 1.35; }
-/* A player macOS won't let Nobi see: where to allow it, on two lines if needed. */
+/* No track, but words of Nobi's own (the card is off, macOS has to allow it): on two lines if needed. */
+.media:not(.has-track) .media-title,
 .media:not(.has-track) .media-by {
   display: -webkit-box;
   white-space: normal;
@@ -851,7 +843,6 @@ button {
   gap: 10px;
   margin: 3px 0 0 -7px;
 }
-.media-line[hidden] { display: none; }
 .media-buttons { display: flex; align-items: center; flex: none; gap: 1px; }
 .media-button {
   display: grid;
@@ -871,7 +862,6 @@ button {
 .media-toggle:hover:not(:disabled) { background: var(--key-hover); }
 .media-toggle:active:not(:disabled) { transform: scale(0.92); }
 .media-progress { display: flex; align-items: center; flex: 1; gap: 9px; min-width: 0; }
-.media-progress[hidden] { display: none; }
 .media-time { color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
 .media-progress-bar {
   position: relative;
@@ -984,8 +974,8 @@ button {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.agenda-count { max-width: 100%; margin-bottom: 4px; overflow: hidden; color: var(--muted); font-size: 12px; line-height: 1.25; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
-.agenda-count.error { color: var(--red-ink); font-size: 11.5px; white-space: normal; }
+.agenda-count { max-width: 100%; margin-bottom: 4px; overflow: hidden; color: var(--muted); font-size: 12px; line-height: 1.25; text-align: center; }
+.agenda-count.error { color: var(--red-ink); font-size: 11.5px; }
 .agenda-list {
   display: flex;
   flex-direction: column;
@@ -1086,7 +1076,6 @@ button {
   border-radius: 20px;
   background: var(--over);
 }
-.agenda-editor[hidden] { display: none; }
 #island[data-mode="expanded"] .agenda-editor:not([hidden]) { animation: page-in 0.18s ease-out both; }
 .agenda-editor-head { display: flex; align-items: center; gap: 6px; height: 18px; color: var(--muted); font-size: 12px; }
 .agenda-editor-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1154,7 +1143,6 @@ button {
 
 /* Weather: an animated icon, the temperature, and the next hours. */
 .island-weather { position: relative; height: 100%; padding: 0 12px 0 10px; }
-.island-weather [hidden] { display: none; }
 .island-weather-setup { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 100%; padding-left: 8px; color: var(--text-2); }
 .wx {
   display: grid;
@@ -1258,7 +1246,6 @@ button {
   border-radius: 50%;
   background: rgb(var(--blue-rgb));
 }
-.sys-spark-now[hidden] { display: none; }
 .sys-model { overflow: hidden; color: var(--muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 
 @keyframes rise {
@@ -1306,7 +1293,6 @@ button {
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 45%);
   mask-image: linear-gradient(90deg, transparent, #000 45%);
 }
-.vo-wave[hidden] { display: none; }
 .vo-wave i {
   flex: 1;
   height: 100%;
@@ -1323,9 +1309,6 @@ button {
 .vo-hints { display: flex; flex-wrap: wrap; gap: 5px 12px; margin-top: 8px; font-size: 13px; }
 .vo-hints-lead { color: var(--faint); }
 .vo-hint { color: var(--hear-ink); }
-.vo-answer[hidden],
-.vo-choices[hidden],
-.vo-hints[hidden] { display: none; }
 
 @keyframes vo-pulse {
   50% { opacity: 0.35; }
@@ -1396,7 +1379,6 @@ button {
   background: rgba(var(--critical-rgb), 0.15);
   color: var(--red-ink);
 }
-.btn-stop[hidden] { display: none; }
 .btn-stop path { fill: currentColor; stroke-width: 4; }
 .btn-stop:hover:not(:disabled) { background: rgba(var(--critical-rgb), 0.26); }
 .btn-stop:disabled { opacity: 0.65; cursor: default; }
@@ -1448,9 +1430,6 @@ button {
 }
 
 /* Inside the card, `hidden` always hides, whatever display a rule gives. */
-.view-approval [hidden] {
-  display: none !important;
-}
 
 .view-approval { --lvl-rgb: var(--low-rgb); --lvl-ink: var(--green-ink); }
 .view-approval[data-level="medium"] { --lvl-rgb: var(--yellow-rgb); --lvl-ink: var(--amber-ink); }
@@ -2472,7 +2451,6 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 
 /* The live edit ticker: the lines an edit added and removed. */
 .compact-delta { display: flex; flex: none; gap: 5px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.compact-delta[hidden] { display: none; }
 .compact-added { color: var(--green-ink); }
 .compact-removed { color: var(--red-ink); }
 
@@ -2495,12 +2473,9 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 }
 .compact-limit[data-tone="warm"] { color: var(--amber-ink); }
 .compact-limit[data-tone="hot"] { color: var(--red-ink); }
-.compact-more[hidden],
-.compact-limit[hidden] { display: none; }
 
 .compact-quiet { display: inline-flex; color: var(--muted); }
 .compact-risk { display: inline-flex; flex: none; margin-right: -3px; color: var(--red-ink); }
-.compact-risk[hidden] { display: none; }
 
 /* ── A session's page ─────────────────────────────────────────────────────── */
 
@@ -2580,9 +2555,7 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 .detail-usage:empty,
 .detail-changes:empty,
 .detail-deletes:empty,
-.detail-alerts:empty,
-.detail-answer[hidden],
-.detail-tell[hidden] { display: none; }
+.detail-alerts:empty { display: none; }
 
 /* What the agent said last, as it wrote it. */
 .detail-answer { margin: 0 0 12px; overflow: hidden; border-radius: 18px; background: var(--sunk); }
@@ -2793,7 +2766,6 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
   scrollbar-width: thin;
 }
 .view-assistant.on > * { flex: none; }
-.view-assistant [hidden] { display: none; }
 
 .asst-head { display: flex; align-items: center; gap: 9px; height: 36px; margin-left: -8px; }
 .asst-title { display: inline-flex; align-items: center; gap: 7px; flex: none; color: var(--strong); font: 500 19px/1.3 var(--display); letter-spacing: -0.2px; }
@@ -2971,7 +2943,6 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 .recap-tile.ok .recap-n { color: var(--green-ink); }
 .recap-tile.bad .recap-n { color: var(--red-ink); }
 .recap-bars { display: flex; align-items: flex-end; gap: 8px; height: 78px; margin: 16px 0 10px; }
-.recap-bars[hidden] { display: none; }
 .recap-day { display: flex; flex-direction: column; align-items: center; flex: 1; gap: 6px; height: 100%; }
 .recap-bar { display: flex; align-items: flex-end; flex: 1; width: 100%; overflow: hidden; border-radius: 9px; background: var(--sunk); }
 .recap-fill { display: block; width: 100%; min-height: 3px; border-radius: 9px; background: rgba(var(--ink), 0.26); }
@@ -2979,12 +2950,11 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
 .recap-dow { color: var(--muted); font-size: 12px; line-height: 1; }
 .recap-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 20px; margin: 12px 0 0; padding: 0; list-style: none; color: var(--text-2); font-size: 13px; }
 .recap-facts li:only-child { grid-column: 1 / -1; }
-.recap-facts li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recap-facts li { overflow-wrap: anywhere; }
 .recap-share,
 .recap-foot { display: flex; align-items: center; gap: 10px; margin-top: 11px; }
 .recap-share { justify-content: flex-end; }
 .recap-option { display: flex; align-items: center; gap: 9px; margin-right: auto; color: var(--muted); font-size: 13px; cursor: pointer; }
-.recap-option[hidden] { display: none; }
 .recap-note { flex: 1; min-width: 0; margin: 0; color: var(--muted); font-size: 12px; }
 
 /* ── Motion ───────────────────────────────────────────────────────────────
