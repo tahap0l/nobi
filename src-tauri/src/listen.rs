@@ -126,6 +126,34 @@ fn is_here() -> bool {
     std::fs::metadata(model()).is_ok_and(|m| m.is_file() && m.len() == SIZE)
 }
 
+/// When the file that was last found to be the right one was written.
+static SOUND: Mutex<Option<std::time::SystemTime>> = Mutex::new(None);
+
+/// Whether the file is still what was fetched: looked at once, and again when it changes.
+/// A damaged one understands one command for another, or none, and says nothing of it.
+fn is_whole(model: &Path) -> Result<bool, String> {
+    let said = |e: std::io::Error| e.to_string();
+    let written = std::fs::metadata(model).and_then(|m| m.modified()).map_err(said)?;
+    let mut sound = SOUND.lock().unwrap_or_else(PoisonError::into_inner);
+    if *sound == Some(written) {
+        return Ok(true);
+    }
+    let mut sum = Sha256::new();
+    std::io::copy(&mut std::fs::File::open(model).map_err(said)?, &mut sum).map_err(said)?;
+    let whole = hex(&sum.finalize()) == SHA256;
+    *sound = whole.then_some(written);
+    Ok(whole)
+}
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// What a fetch that Nobi did not live to see the end of left behind.
+pub fn tidy() {
+    let _ = std::fs::remove_file(folder().join(format!("{FILE}.part")));
+}
+
 /// Where the model stands, as Settings shows it (`listen-standing`).
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct Standing {
@@ -240,8 +268,7 @@ async fn fetch(app: &AppHandle, from: &str) -> Result<(), Unfetched> {
             stands(app, Some(percent), None);
         }
     }
-    let sum: String = sum.finalize().iter().map(|b| format!("{b:02x}")).collect();
-    if here != SIZE || sum != SHA256 {
+    if here != SIZE || hex(&sum.finalize()) != SHA256 {
         return Err(Unfetched::Broken);
     }
     file.whole(&model()).map_err(disk)
@@ -293,7 +320,13 @@ fn with_ears<T>(
     if held.as_ref().is_none_or(|(_, taught, _)| *taught != language) {
         let ears = match held.take() {
             Some((ears, ..)) => ears,
-            None => Ears::open(&model())?,
+            None if is_whole(&model())? => Ears::open(&model())?,
+            None => {
+                // Fetched again it is right again, and Settings says so.
+                let _ = std::fs::remove_file(model());
+                stands(app, None, Some("broken"));
+                return Err("the model's file is damaged".into());
+            }
         };
         let taught = ears.learn(language, &listened_for(language))?.ok_or("no such language")?;
         *held = Some((ears, language, taught));
@@ -406,11 +439,16 @@ enum News {
     },
 }
 
+#[derive(Clone)]
 struct Session {
     stop: Stop,
     began: Instant,
     held: Arc<AtomicBool>,
     dropped: Arc<AtomicBool>,
+    /// The microphone is closed: what was said is being understood.
+    thinks: Arc<AtomicBool>,
+    /// The user has something else to say by now: nobody waits for what comes of this one.
+    past: Arc<AtomicBool>,
 }
 
 /// The one that is on, until what came of it has been told.
@@ -420,10 +458,20 @@ fn with_session(then: impl FnOnce(&Session)) -> bool {
     NOW.lock().unwrap_or_else(PoisonError::into_inner).as_ref().map(then).is_some()
 }
 
-/// While it listens already, being asked again says that that was all.
+/// While it listens already, being asked again says that that was all; while it still
+/// thinks, that there is something else to say, which counts instead.
 /// `meant`: what is said is to be done, by the island. Otherwise it is only shown.
 fn asked(app: &AppHandle, held: bool, meant: bool) {
-    if !with_session(|s| s.stop.now()) {
+    let mut listens = false;
+    with_session(|s| {
+        if s.thinks.load(Ordering::Acquire) {
+            s.past.store(true, Ordering::Release);
+        } else {
+            listens = true;
+            s.stop.now();
+        }
+    });
+    if !listens {
         begin(app, held, meant);
     }
 }
@@ -472,11 +520,13 @@ fn begin(app: &AppHandle, held: bool, meant: bool) {
         began: Instant::now(),
         held: Arc::new(AtomicBool::new(held)),
         dropped: Arc::new(AtomicBool::new(false)),
+        thinks: Arc::new(AtomicBool::new(false)),
+        past: Arc::new(AtomicBool::new(false)),
     };
-    let (stop, held, dropped) = (session.stop.clone(), session.held.clone(), session.dropped.clone());
+    let mine = session.clone();
     {
         let mut now = NOW.lock().unwrap_or_else(PoisonError::into_inner);
-        if now.is_some() {
+        if now.as_ref().is_some_and(|s| !s.past.load(Ordering::Acquire)) {
             return;
         }
         *now = Some(session);
@@ -484,7 +534,12 @@ fn begin(app: &AppHandle, held: bool, meant: bool) {
     let (page, event) = if meant { (WINDOW_LABEL, "listen") } else { ("settings", "listen-trial") };
     let app2 = app.clone();
     let thread = std::thread::Builder::new().name("nobi-listen".into()).spawn(move || {
+        let Session { stop, held, dropped, thinks, past, .. } = mine;
         let tell = |news: News| {
+            if past.load(Ordering::Acquire) {
+                return;
+            }
+            thinks.store(matches!(news, News::Thinking), Ordering::Release);
             // The desktop mascot listens along.
             if let (News::Listening { level, .. }, true) = (&news, meant) {
                 let _ = app2.emit_to(crate::buddy::LABEL, "buddy-loud", level);
@@ -492,7 +547,11 @@ fn begin(app: &AppHandle, held: bool, meant: bool) {
             let _ = app2.emit_to(page, event, news);
         };
         let came = listen(&app2, &stop, &held, &tell);
-        *NOW.lock().unwrap_or_else(PoisonError::into_inner) = None;
+        {
+            // The place may be the next one's by now.
+            let mut now = NOW.lock().unwrap_or_else(PoisonError::into_inner);
+            now.take_if(|s| Arc::ptr_eq(&s.past, &past));
+        }
         tell(if dropped.load(Ordering::Acquire) { News::Dropped } else { came });
     });
     if let Err(err) = thread {
@@ -546,7 +605,7 @@ fn listen(app: &AppHandle, stop: &Stop, held: &AtomicBool, tell: &dyn Fn(News)) 
         Ok(ranking) => ranking,
         Err(err) => {
             log::line(format!("listen: {err}"));
-            return News::Failed { why: "broken" };
+            return News::Failed { why: if is_here() { "broken" } else { "noModel" } };
         }
     };
     let offer = |what: usize| Offer {

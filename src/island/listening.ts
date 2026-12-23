@@ -214,9 +214,9 @@ export class Listening {
     }
   }
 
-  private toSettings() {
+  private toSettings(page = "sesli") {
     this.leave();
-    this.island.openSettings("sesli");
+    this.island.openSettings(page);
   }
 
   private say(said: string, answer: string, tone: Hearing["tone"] = "info") {
@@ -280,6 +280,10 @@ export class Listening {
         return this.answer(label, t("fl.dndOn"), "ok");
       case "sound":
         if (State.settings.dnd) void Bridge.setDnd(false);
+        // Switched off for good, they stay off: that is Settings' to say.
+        if (!State.settings.soundEnabled || State.settings.soundVolume <= 0) {
+          return this.offer(label, t("vo.soundsOff"), [{ label: t("hdr.settings"), go: () => this.toSettings("bildirimler") }], "warn");
+        }
         return this.answer(label, t("fl.dndOff"), "ok");
       case "pause":
         if (State.paused) return this.say(label, t("vo.paused"));

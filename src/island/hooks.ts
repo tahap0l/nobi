@@ -23,7 +23,7 @@ import { hasWork, startTurn, summariseTurn } from "../core/session-summary";
 import { Sound, type SoundName } from "../core/sound";
 import { Speech } from "../core/speech";
 import {
-  DECISION_WINDOW_MS, LEVEL_ORDER, MAX_QUEUE, MOST_HERE_ONLY, State, handBackTo, outcomeStep, lastPathComponent, needsHold, sessionName, showsSession,
+  DECISION_WINDOW_MS, LEVEL_ORDER, MAX_QUEUE, MOST_HERE_ONLY, State, handBackTo, outcomeStep, aloud, lastPathComponent, needsHold, sessionName, showsSession,
   type Approval, type CallSignature, type SelfStarts, type Session,
 } from "../core/state";
 import { dateFormat, getLang } from "../i18n/core";
@@ -487,10 +487,26 @@ function applyQuiet(p: HookPayload) {
   Speech.setQuiet(State.isQuiet);
 }
 
-/** News: the mascot's call, and then in words where the user wants them. A request goes before other news. */
-function announce(cue: SoundName, line: string, urgent = false) {
+/**
+ * News of `s`: the mascot's call, and then in words where the user wants them. A request goes
+ * before other news. Others may hear it: a session is called by its folder then, never by the
+ * title, which is made from what the user wrote.
+ */
+function announce(cue: SoundName, line: string, s: Session | null, urgent = false) {
   Sound.play(cue);
-  Speech.say(line, Sound.length(cue) + 0.15, urgent);
+  Speech.say(s ? line.replace(s.name, () => aloud(s)) : line, Sound.length(cue) + 0.15, urgent);
+}
+
+/** Sessions that finished within this long (ms) are told in one sentence. */
+const TOGETHER_MS = 2_500;
+/** Those that did so lately, and when. */
+let done: { id: string; at: number }[] = [];
+
+function announceDone(line: string, s: Session) {
+  const now = Date.now();
+  done = [...done.filter((d) => now - d.at < TOGETHER_MS && d.id !== s.id), { id: s.id, at: now }];
+  if (done.length > 1) announce("finish", t("cp.done", { n: done.length }), null);
+  else announce("finish", line, s);
 }
 
 export function registerHookHandlers(island: Island) {
@@ -712,7 +728,7 @@ function handle(island: Island, p: HookPayload) {
         s.asked = callSignature(p);
         State.step(s, question || line);
         if (!quiet) island.flash(line, "warn");
-        announce("hoot", line);
+        announce("hoot", line, s);
         toast("waiting", line, question || t("toast.waitingBody"), showsSession(State, s.id));
         break;
       }
@@ -769,7 +785,7 @@ function handle(island: Island, p: HookPayload) {
         State.setState(s, "elsewhere");
         const line = placed("fl.asksThere", handBackTo(s), { name: s.name });
         if (!quiet) island.flash(line, "warn");
-        announce("hoot", line);
+        announce("hoot", line, s);
         toast("waiting", line, msg || t("toast.waitingBody"), showsSession(State, s.id));
         if (msg) State.step(s, msg);
         break;
@@ -780,7 +796,7 @@ function handle(island: Island, p: HookPayload) {
       } else if (type.startsWith("quota") || lower.includes("rate limit") || lower.includes("usage limit")) {
         State.setState(s, "ratelimit");
         if (!quiet) island.flash(t("fl.rateLimit", { name: s.name }), "warn");
-        announce("error", t("fl.rateLimit", { name: s.name }));
+        announce("error", t("fl.rateLimit", { name: s.name }), s);
       } else if (type === "idle_prompt" && (s.knowsIdle || (s.over && s.state !== "idle" && Date.now() - s.stateSince < IDLE_NEWS_MS))) {
         // Qwen Code says so the moment a turn ends, which has just been said. And who
         // stopped the agent or compacted the context at its prompt needs no word of it.
@@ -800,7 +816,7 @@ function handle(island: Island, p: HookPayload) {
         // Done stays done; this only reminds of it. Anything else is a question.
         if (!(type === "idle_prompt" && s.over && s.state !== "idle")) State.setState(s, "question");
         if (!quiet) island.flash(t("fl.waiting", { name: s.name }), "warn");
-        announce("hoot", t("fl.waiting", { name: s.name }));
+        announce("hoot", t("fl.waiting", { name: s.name }), s);
         toast("waiting", t("fl.waiting", { name: s.name }), msg || t("toast.waitingBody"), showsSession(State, s.id));
       }
       if (msg) State.step(s, msg);
@@ -947,7 +963,7 @@ function finish(island: Island, s: Session) {
   island.react("happy");
   const line = t("fl.finished", { name: s.name });
   if (!known(s)) {
-    announce("finish", line);
+    announceDone(line, s);
     // What it said is the news; without it, what it did.
     toast("finished", line, notifyText(s.answer?.line ?? State.lastStep(s)), showsSession(State, s.id));
   }
@@ -991,7 +1007,7 @@ function fail(island: Island, s: Session, why: string | null, limit = false) {
   if (!State.isQuiet) island.flash(line, "error");
   // A focus timer doesn't hold this back: work has stopped.
   if (!s.inView) {
-    announce("error", line);
+    announce("error", line, s);
     toast("error", line, why ? notifyText(why) : t("toast.errorBody"), showsSession(State, s.id));
   }
   island.afterApprovalChange();
@@ -1195,6 +1211,7 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
       t(risky ? "say.danger" : kind === "permission" ? "toast.approval" : kind === "plan" ? "toast.plan" : "toast.question", {
         name: s.name,
       }),
+      s,
       true,
     );
     island.react(risky ? "surprised" : "hoot");
@@ -1373,7 +1390,7 @@ function onTrap(island: Island, s: Session, p: HookPayload, found: NonNullable<H
 /** News that wants a look, though nobody has to decide anything. */
 function trouble(island: Island, s: Session, title: string, body: string) {
   if (!State.isQuiet) island.flash(title, "warn");
-  announce("error", title);
+  announce("error", title, null);
   toast("error", title, notifyText(body), showsSession(State, s.id));
 }
 

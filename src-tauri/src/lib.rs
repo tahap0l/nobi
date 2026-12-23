@@ -2029,7 +2029,10 @@ pub fn run() {
             *handle.state::<Shared>().hotkeys.lock().unwrap() = hotkeys::apply(&handle, &loaded);
             // A copy of a few megabytes: the windows don't wait for it.
             let relay = handle.clone();
-            std::thread::spawn(move || hooks::ensure_hook_exe(&relay));
+            std::thread::spawn(move || {
+                hooks::ensure_hook_exe(&relay);
+                listen::tidy();
+            });
             inputguard::start(&handle);
             pipe::start(handle.clone());
             agenda::spawn_reminders(handle.clone());

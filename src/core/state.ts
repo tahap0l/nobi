@@ -409,6 +409,15 @@ export function sessionName(from: NameSource, generic: string): string {
   return from.agent ? `${from.agent} · ${folder}` : folder;
 }
 
+/** So long may a name be when it is said: what happened comes after it. */
+const SAID_NAME = 60;
+
+/** What a session is called in the hearing of others: by its folder, never by a title. */
+export function aloud(s: Pick<Session, "title" | "cwd" | "name">): string {
+  const name = (s.title && lastPathComponent(s.cwd)) || s.name;
+  return Array.from(name).slice(0, SAID_NAME).join("");
+}
+
 /**
  * Whether the island shows session `id`'s news right now, so that a desktop
  * notification about it would only say it twice. Only the open island counts
