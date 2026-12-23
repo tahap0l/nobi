@@ -60,6 +60,8 @@ const ANSWERED_KEPT = 40;
 const PAUSE_MS = 1_400;
 /** The longest a card waits for one. */
 const HOLD_CARD_MS = 20_000;
+/** Folded for longer than this (ms), the island opens on the list, not on the session page it was on. */
+const PAGE_KEPT_MS = 180_000;
 /** With nothing going on the pill steps back into the edge after this long, and sooner when only the mouse called it. */
 const REST_MS = 45_000;
 const REST_AGAIN_MS = 3_000;
@@ -151,6 +153,8 @@ export class Island {
   // Rust starts the window at full size so the launch greeting has room, but a
   // reload (the webview's process died) may find it still the wake strip:
   // the first shown mode asks for full size either way, harmless when it is.
+  /** When it was last folded into the pill. */
+  private foldedAt = Date.now();
   private collapsed = true;
   private collapseTimer: number | null = null;
   private wasInIsland = false;
@@ -448,12 +452,15 @@ export class Island {
             window.setTimeout(() => void this.showRecap(false), 1200);
           } else if (from === "hidden") Sound.play("peek");
           this.requestedView = null;
+          this.foldedAt = Date.now();
           this.setMode("compact");
           if (!this.wasInIsland) this.fsm.mouseLeft();
           break;
         case "home": {
           // A card or a view asked for during the greeting ends it.
           if (from === "selam") this.greeting.interrupt();
+          // The session page left open is where one was, for a while; hours later it is the list.
+          if (Date.now() - this.foldedAt > PAGE_KEPT_MS) State.detailId = null;
           const view = this.requestedView ?? State.defaultView();
           this.requestedView = null;
           this.expand(view);
@@ -1292,7 +1299,7 @@ export class Island {
       .then(() => {
         const denied = decision === "deny";
         Sound.play(denied ? "deny" : "allow");
-        this.react(denied ? "deny" : "approve");
+        this.answers(denied ? "deny" : "approve");
         // "Denied and stopped" only where the agent can be stopped: Codex and
         // Cursor take a plain deny, and the card does not offer it there.
         const note = denied
@@ -1309,12 +1316,17 @@ export class Island {
       .catch((err: unknown) => this.decisionFailed(requestId, err));
   }
 
+  /** What the mascot makes of an answer: not beside the next card, as if it were about that one. */
+  private answers(emote: OwlEmote) {
+    if (State.approvals.length < 2) this.react(emote);
+  }
+
   /** Its card goes, and the timeline says where the answer came from. */
   answeredOnPhone(requestId: string, denied: boolean) {
     const a = State.approvals.find((x) => x.requestId === requestId);
     if (!a) return;
     if (!denied) expectResult(a);
-    this.react(denied ? "deny" : "approve");
+    this.answers(denied ? "deny" : "approve");
     this.finishApproval(requestId, t(denied ? "out.deniedPhone" : "out.allowedPhone"), {
       counted: denied ? "denied" : "approved",
     });
@@ -1330,7 +1342,7 @@ export class Island {
       .then(() => {
         const back = response.kind === "revise";
         Sound.play(back ? "blip" : "allow");
-        this.react(back ? "hoot" : "approve");
+        this.answers(back ? "hoot" : "approve");
         const note =
           response.kind === "answers"
             ? t("out.answered", { answer: Object.values(response.answers).join(" · ").slice(0, 80) })

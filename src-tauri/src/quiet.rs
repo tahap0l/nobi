@@ -2,6 +2,11 @@
 //
 // Quiet does not drop anything: requests still queue and wait. It only stops the
 // island from popping open, sounds from playing and notifications from showing.
+//
+// Full screen means a film, a game or a presentation. A terminal or an editor that
+// fills the screen is where the agents work, and whoever sits there waits to hear.
+
+use std::sync::{Mutex, PoisonError};
 
 use crate::settings::Settings;
 use crate::sys::fullscreen;
@@ -44,7 +49,40 @@ fn now_minutes() -> u32 {
 
 /// Why it is quiet right now, if it is: "dnd", "hours" or "fullscreen".
 pub fn reason(s: &Settings) -> Option<&'static str> {
-    asked_for(s).or_else(|| (s.quiet_fullscreen && fullscreen()).then_some("fullscreen"))
+    let film = || s.quiet_fullscreen && fullscreen() && !WORK.is_in_front(crate::focus::in_front);
+    asked_for(s).or_else(|| film().then_some("fullscreen"))
+}
+
+/// Where the sessions heard from lately run: for each terminal or editor the processes from
+/// the agent up to it, the latest last.
+struct Work(Mutex<Vec<Vec<u32>>>);
+
+static WORK: Work = Work(Mutex::new(Vec::new()));
+
+impl Work {
+    const MOST: usize = 12;
+
+    fn note(&self, chain: Vec<u32>) {
+        let mut all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        // Another session in the same shell or window begins differently and ends the same: only
+        // the same chain twice is once too many.
+        all.retain(|other| *other != chain);
+        all.push(chain);
+        let over = all.len().saturating_sub(Self::MOST);
+        all.drain(..over);
+    }
+
+    fn is_in_front(&self, in_front: impl Fn(&[u32]) -> bool) -> bool {
+        let all = self.0.lock().unwrap_or_else(PoisonError::into_inner).clone();
+        all.iter().rev().any(|chain| in_front(chain))
+    }
+}
+
+/// A session was heard from that runs in `chain`, its nearest process first.
+pub fn works_in(chain: Vec<u32>) {
+    if !chain.is_empty() {
+        WORK.note(chain);
+    }
 }
 
 /// The quiet the user asked for: do-not-disturb and quiet hours. This much holds
@@ -66,6 +104,20 @@ fn asked_at(s: &Settings, now: u32) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_full_screen_terminal_with_an_agent_in_it_is_no_film() {
+        let work = Work(Mutex::new(Vec::new()));
+        assert!(!work.is_in_front(|_| true), "no agent has been heard from");
+        for pid in 0..20 {
+            work.note(vec![100 + pid, 7]);
+            work.note(vec![100 + pid, 7]);
+        }
+        assert_eq!(work.0.lock().unwrap().len(), Work::MOST);
+        assert!(work.is_in_front(|chain| chain.contains(&119)));
+        assert!(!work.is_in_front(|chain| chain.contains(&100)), "that one is long gone");
+        assert!(!work.is_in_front(|chain| chain.contains(&55)), "the player");
+    }
 
     #[test]
     fn parses_times() {

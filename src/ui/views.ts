@@ -310,10 +310,10 @@ function buildHeader(actions: ViewActions): ViewHost {
       micBtn.hidden = !State.settings.listen;
       micBtn.classList.toggle("live", State.hearing?.phase === "listening");
       dndBtn.classList.toggle("on", State.settings.dnd);
-      dndBtn.title = State.settings.dnd ? t("hdr.dndOn") : t("hdr.dnd");
+      dndBtn.title = t(State.settings.dnd ? "hdr.dndOn" : "hdr.dndHint");
       clear(pauseBtn);
       pauseBtn.append(icon(State.paused ? ICON.play : ICON.pause));
-      pauseBtn.title = State.paused ? t("hdr.resume") : t("hdr.pause");
+      pauseBtn.title = t(State.paused ? "hdr.resume" : "hdr.pauseHint");
       // While a request waits the assistant waits its turn, and ✕ only sets the
       // card aside: the two buttons say so.
       const busy = waiting > 0;
@@ -2479,6 +2479,7 @@ function buildApproval(actions: ViewActions): ViewHost {
       ? t("ap.rescored", { engine: LEVEL_LABEL[r.engineLevel], level: LEVEL_LABEL[r.level] })
       : "";
     const ruleText = [policyNote, a.note, engine].filter(Boolean).join(" · ");
+    ruleNote.title = a.policy === "strict" ? t("ap.strictHint") : "";
     ruleNote.replaceChildren();
     if (ruleText) ruleNote.append(icon(ICON.rule, 12), document.createTextNode(` ${ruleText}`));
     ruleNote.hidden = !ruleText;

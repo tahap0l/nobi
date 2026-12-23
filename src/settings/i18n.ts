@@ -2143,16 +2143,16 @@ const M = {
   ],
   "quiet.fullscreen": ["Tam ekranda sessiz", "Quiet in full screen"],
   "quiet.fullscreenHint": [
-    "Oyun, sunum ya da tam ekran video öndeyken.",
-    "While a game, presentation or full-screen video is in front.",
+    "Oyun, sunum ya da tam ekran video öndeyken. Bir ajanın çalıştığı terminal ya da editör sayılmaz.",
+    "While a game, presentation or full-screen video is in front. A terminal or editor with an agent at work in it doesn't count.",
   ],
   "quiet.fullscreenHint@mac": [
-    "Öndeki uygulama tam ekrana geçtiğinde: oyun, sunum ya da tam ekran video.",
-    "When the app in front goes full screen: a game, a presentation or a full-screen video.",
+    "Öndeki uygulama tam ekrana geçtiğinde: oyun, sunum ya da tam ekran video. Bir ajanın çalıştığı terminal ya da editör sayılmaz.",
+    "When the app in front goes full screen: a game, a presentation or a full-screen video. A terminal or editor with an agent at work in it doesn't count.",
   ],
   "quiet.fullscreenHint@linux": [
-    "Oyun, sunum ya da tam ekran video öndeyken. Wayland oturumunda yerel Wayland uygulamaları fark edilmez; sunumlar için Rahatsız etme'yi aç.",
-    "While a game, presentation or full-screen video is in front. On a Wayland session native Wayland apps aren't noticed — use Do not disturb for presentations.",
+    "Oyun, sunum ya da tam ekran video öndeyken. Bir ajanın çalıştığı terminal ya da editör sayılmaz. Wayland oturumunda yerel Wayland uygulamaları fark edilmez; sunumlar için Rahatsız etme'yi aç.",
+    "While a game, presentation or full-screen video is in front. A terminal or editor with an agent at work in it doesn't count. On a Wayland session native Wayland apps aren't noticed: use Do not disturb for presentations.",
   ],
   "sounds.title": ["Sesler", "Sounds"],
   "sounds.desc": [

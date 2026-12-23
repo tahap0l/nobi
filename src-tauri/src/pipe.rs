@@ -448,6 +448,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         }
         crate::trap::remind(&mut payload);
     }
+    crate::quiet::works_in(parents_of(&payload).into_iter().map(|(pid, _)| pid).collect());
     payload["nobi_quiet"] = json!(crate::quiet::reason(&settings));
 
     // The relay waits for a word on this one (`words.rs` there).
