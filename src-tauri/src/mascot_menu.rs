@@ -54,6 +54,22 @@ fn names() -> Vec<(&'static str, &'static str)> {
     ]
 }
 
+/// What it can wear, by the names in `settings::OUTFITS`.
+fn clothes() -> [(&'static str, &'static str); 10] {
+    [
+        ("none", pick("Nothing", "Hiçbiri")),
+        ("season", pick("By the season", "Mevsime göre")),
+        ("beanie", pick("Knitted hat", "Yün bere")),
+        ("party", pick("Party hat", "Parti şapkası")),
+        ("crown", pick("Crown", "Taç")),
+        ("cap", pick("Cap", "Kasket")),
+        ("beret", pick("Beret", "Ressam beresi")),
+        ("flower", pick("Flower", "Çiçek")),
+        ("bow", pick("Bow", "Fiyonk")),
+        ("shades", pick("Sunglasses", "Güneş gözlüğü")),
+    ]
+}
+
 /// The sizes offered by name; the slider in Settings has all of them.
 const SIZES: [u32; 4] = [75, 100, 140, 200];
 
@@ -97,6 +113,13 @@ fn entries(s: &Settings, out: bool, astray: bool) -> Vec<Entry> {
         names()
             .into_iter()
             .map(|(theme, name)| check(&format!("theme:{theme}"), name, s.mascot_theme == theme))
+            .collect(),
+    ));
+    menu.push(Entry::More(
+        pick("Clothes", "Kıyafet"),
+        clothes()
+            .into_iter()
+            .map(|(outfit, name)| check(&format!("outfit:{outfit}"), name, s.mascot_outfit == outfit))
             .collect(),
     ));
     let sizes = [pick("Small", "Küçük"), pick("Medium", "Orta"), pick("Large", "Büyük"), pick("Huge", "Kocaman")];
@@ -159,6 +182,7 @@ pub fn chosen(app: &AppHandle, id: &str) -> bool {
             let _ = app.emit_to(buddy::LABEL, "buddy-do", what);
         }
         Some(("theme", theme)) => change(&|s| s.mascot_theme = theme.into()),
+        Some(("outfit", outfit)) => change(&|s| s.mascot_outfit = outfit.into()),
         Some(("size", percent)) => change(&|s| s.buddy_size = percent.parse().unwrap_or(s.buddy_size)),
         Some(("roam", roam)) => change(&|s| s.buddy_roam = roam.into()),
         _ => match what {
@@ -404,6 +428,7 @@ mod tests {
     fn the_marks_are_where_the_settings_are() {
         let s = Settings {
             mascot_theme: "fox".into(),
+            mascot_outfit: "crown".into(),
             buddy_size: 140,
             buddy_roam: "far".into(),
             buddy_when: "needed".into(),
@@ -412,7 +437,10 @@ mod tests {
         };
         let on: Vec<String> =
             ids(&entries(&s, true, false)).into_iter().filter(|(_, on)| *on == Some(true)).map(|(id, _)| id).collect();
-        assert_eq!(on, ["mascot:needed", "mascot:theme:fox", "mascot:size:140", "mascot:roam:far"]);
+        assert_eq!(
+            on,
+            ["mascot:needed", "mascot:theme:fox", "mascot:outfit:crown", "mascot:size:140", "mascot:roam:far"]
+        );
     }
 
     #[test]
@@ -422,6 +450,7 @@ mod tests {
             all.iter().filter_map(|(id, _)| id.strip_prefix(&format!("{OURS}{kind}:")).map(String::from)).collect()
         };
         assert_eq!(of("theme"), crate::settings::MASCOT_THEMES, "every mascot can be chosen");
+        assert_eq!(of("outfit"), crate::settings::OUTFITS, "and everything it can wear");
         assert_eq!(of("roam"), crate::stroll::ROAM);
         let (least, most) = crate::settings::BUDDY_SIZE;
         assert!(SIZES.iter().all(|percent| (least..=most).contains(percent)));

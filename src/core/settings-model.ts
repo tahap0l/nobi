@@ -67,6 +67,8 @@ export interface Settings {
   /** "auto" follows the system's language, as far as Nobi speaks it. */
   language: LangPref;
   mascotTheme: import("./mascot-theme").MascotTheme;
+  /** What it wears: nothing, what the season asks for, or one piece (settings.rs OUTFITS). */
+  mascotOutfit: import("./outfit").OutfitPref;
   /** Light by day and dark by night: as the system says, by the clock, or always one of them (ui/tone.ts). */
   tone: "system" | "clock" | "day" | "night";
   /** With nothing going on, the folded island steps back into the screen's edge, or shows this. */
@@ -248,6 +250,7 @@ export const DEFAULT_DENY_REASONS: Record<"tr" | "en", string[]> = {
 export const DEFAULT_SETTINGS: Settings = {
   language: "auto",
   mascotTheme: "owl",
+  mascotOutfit: "season",
   tone: "system",
   islandIdle: "edge",
   islandHover: false,

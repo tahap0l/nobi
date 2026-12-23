@@ -3,9 +3,11 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 const { Stroke } = await import("../src/baykus/stroke.ts");
 const { LongDay } = await import("../src/core/long-day.ts");
+const { OUTFIT_PREFS } = await import("../src/core/outfit.ts");
 
 /** The pointer goes through these places, one every `step` ms; how often that was a stroke. */
 function over(stroke, places, { from = 0, step = 60, width = 100, mood } = {}) {
@@ -78,4 +80,10 @@ test("one long turn counts like many", () => {
   const day = new LongDay();
   for (let m = 0; m < 130; m += 2) day.works(m * MIN);
   assert.equal(day.rests(131 * MIN), true);
+});
+
+test("the clothes to choose from are the ones settings.rs keeps", () => {
+  const rust = readFileSync(new URL("../src-tauri/src/settings.rs", import.meta.url), "utf8");
+  const [, list] = /pub const OUTFITS[^=]*=\s*&\[([^\]]*)\]/.exec(rust);
+  assert.deepEqual([...list.matchAll(/"(\w+)"/g)].map((m) => m[1]), [...OUTFIT_PREFS]);
 });
