@@ -76,7 +76,6 @@ button:disabled { cursor: default; }
   margin: -3px -4px;
   padding: 3px 4px;
   overflow-y: auto;
-  scrollbar-width: thin;
 }
 /* Every tab in sight at once, whatever the window's height: they share what there is. */
 .nav-item {
