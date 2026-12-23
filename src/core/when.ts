@@ -124,6 +124,8 @@ interface Reader {
   words: TimeWords;
   /** What only leads to a day where no space parts the words: "这|周五". */
   led: RegExp;
+  /** What hangs behind a day or a time: "cuma|için", "明日|の". */
+  trail: RegExp;
   /** What leads to the first of two hours: "dalle 14 alle 15". */
   since: RegExp;
   /** Any unit of time. */
@@ -239,6 +241,7 @@ function reader(lang: Lang): Reader {
   /** Nothing of the word may be left; but a part of the day may hang on it: "vrijdagmiddag". */
   const ends = behind.size ? `(?:${right}|(?=${any(behind.keys())}${right}))` : right;
   const dayEnd = lang === "ko" ? "" : `${extra.coming ? `(?:\\s+${any(of(extra.coming))})?` : ""}${ends}`;
+  // The last is for "12月25日(五)".
   const dayOf = (name: string) => [...forms, ...shortForms].find(([x]) => new RegExp(`^(?:${x})$`, "u").test(name))?.[1] ?? Math.max(0, "日一二三四五六".indexOf(name));
   const and = spaced && lang !== "ko" ? `(?:\\s*,\\s*(?:${any(of(w.and))}\\s+)?|\\s+${any(of(w.and))}\\s+)`
     // "매주 월요일 목요일" needs no word between them.
@@ -298,6 +301,8 @@ function reader(lang: Lang): Reader {
   /** "a las 3 y media", "saat 3 buçukta", "3時半". */
   const half = `(?<half>${any(of(["半", "반", lang === "tr" ? said.halfBefore : said.halfAfter].filter(Boolean).join("|")))})`;
   const re = (source: string) => new RegExp(source, "gu");
+  /** "December 25": not in Turkish, where "annemi ara 5'te" is a call at five, and "mar 14:00" is a Tuesday in Spanish. */
+  const monthsFirst = lang === "tr" ? [] : [...months.keys()].filter((x) => !shortDays.has(x));
   const second = extra.other?.split("|") ?? [];
   const others = new Map(second.filter((x) => !x.includes("#")).map((x): [string, Unit] => [f(x.slice(x.indexOf(" "))), x.split(" ")[0] as Unit]));
   // "Every second Friday of the month" is another thing.
@@ -321,17 +326,20 @@ function reader(lang: Lang): Reader {
   const made: Reader = {
     spaced, days, shortDays, dayOf, months, near, nextMonth, units, words: w, unit, count, named,
     led: extra.this ? new RegExp(`(${any(of(extra.this))})$`, "u") : /(?!)/u,
+    // 周一前往上海 goes to Shanghai, and is no "before Monday".
+    trail: extra.trail ? new RegExp(spaced ? `^\\s*${any(of(extra.trail))}(?=\\s|$)` : `^(?!前[往台面])${any(of(extra.trail))}`, "u") : /(?!)/u,
     since: extra.since ? new RegExp(`(?:^|\\s)${before(extra.since)}$`, "u") : /(?!)/u,
     others, dayParts, behind, alone, quarters,
     clockish: new Set(of(w.oclock)),
     re: {
-      // 每周一次 is once a week, and no Monday.
+      // "14–15 Uhr", "from 2 to 3pm", "24–26 December", "10-15 dk": see `withoutEnd`.
       range: re(
         `(?<a>\\d{1,2})(?<am>[:.]\\d{2}|\\.)?(?<aw>\\s*${mark})?(?:\\s*[-–—~〜～]\\s*|${spaced && lang !== "ko" ? `\\s+${any(of(w.until))}\\s+` : `\\s*${any(of(w.until))}\\s*`})`
         + `(?:${before(w.at)})?(?<b>\\d{1,2})(?<bm>[:.]\\d{2}|\\.)?(?<bw>\\s*(?:${mark}|(?:de\\s+|of\\s+)?${any(months.keys())}${right}|${unit}${syllables(lang) ? "" : "\\p{L}{0,3}"}${right}))?(?<rest>${{ ja: "(?:まで)?", ko: "(?:까지)?", tr: "(?:\\s+aras(?:i|inda)(?!\\p{L}))?" }[lang as string] ?? ""})(?![\\d:/-]|\\.\\d)`,
       ),
       // "24.12 prezenty", "05.01 врач", "24-12 cadeaus": these languages write their dates so, with or without a last dot.
-      dayMonth: re({ tr: "(\\d{1,2})\\.(\\d{2})(?!['\\d.:])", de: "(\\d{1,2})\\.(\\d{2})(?![\\d.:])", pl: "(\\d{1,2})\\.(\\d{2})(?![\\d.:])", ru: "(\\d{1,2})\\.(\\d{2})(?![\\d.:])", uk: "(\\d{1,2})\\.(\\d{2})(?![\\d.:])", nl: "(\\d{1,2})-(\\d{2})(?![\\d.:-])", id: "(\\d{1,2})-(\\d{2})(?![\\d.:-])" }[lang as string] ?? "(?!)"),
+      dayMonth: re(/^(tr|de|pl|ru|uk)$/.test(lang) ? "(\\d{1,2})\\.(\\d{2})(?!['\\d.:])" : /^(nl|id)$/.test(lang) ? "(\\d{1,2})-(\\d{2})(?![\\d.:-])" : "(?!)"),
+      // 每周一次 is once a week, and no Monday.
       everyDay: re(`(?:${before(w.every)}${lang === "uk" ? "|що" : ""})${extra.dayWord ? `(?:${before(extra.dayWord)})?` : ""}${anyDay}${dayEnd}${lang.startsWith("zh") ? "(?!次)" : ""}`),
       otherDay: re(`(?:${longest(second.filter((x) => x.includes("#")).map(f)).map((x) => esc(x).replace(/#/g, anyDay)).join("|") || "(?!)"})${dayEnd}${ofMonth}`),
       otherUnit: re(`(${any(others.keys())})${{ ja: "[にでの]?", ko: "(?:으?로|마다)?", "zh-Hans": "的?", "zh-Hant": "的?" }[lang as string] ?? ""}${right}`),
@@ -373,7 +381,7 @@ function reader(lang: Lang): Reader {
       itsNumber: new RegExp(/^(tr|ru|uk|vi)$/.test(lang) || syllables(lang) ? "(?!)" : `^\\s+(\\d{1,2})${lang === "de" ? "\\." : ""}(?=\\s|$)(?!\\s+(?:${any([...units.keys()].filter((x) => x.length > 1))}|${clockWord}|[ap]\\.?m)${right}(?!\\s+\\d))`, "u"),
       shortDay: re(`(${any([...shortDays.keys()].filter((name) => name.length > 2 || /^(ru|uk)$/.test(lang)))})\\.?${right}`),
       date: syllables(lang) ? /(\d{1,2})\s*[月월]\s*(\d{1,2})\s*[日일号號]/gu : re(
-        `(?:(\\d{1,2})(?:\\.|er|º|ª|-?(?:st|nd|rd|th))?\\s*(?:de\\s+|of\\s+)?(${any(months.keys())})|(${any(months.keys())})\\s+(\\d{1,2})(?:st|nd|rd|th)?)\\.?${lang === "tr" ? "(?:'?(?:y?[ae]|[dt][ae]n?))?(?:\\s+gunu)?" : ""}(?:,?\\s*(?:de\\s+)?(\\d{4}))?${right}`,
+        `(?:(\\d{1,2})(?:\\.|er|º|ª|-?(?:st|nd|rd|th))?\\s*(?:de\\s+|of\\s+)?(${any(months.keys())})|(${any(monthsFirst)})\\s+(\\d{1,2})(?!:\\d)(?:st|nd|rd|th)?)\\.?${lang === "tr" ? "(?:'?(?:y?[ae]|[dt][ae]n?))?(?:\\s+gunu)?" : ""}(?:,?\\s*(?:de\\s+)?(\\d{4}))?${right}`,
       ),
       tonight: re(word(w.tonight)),
       part: re(`(?:${(Object.keys(PARTS) as Part[]).map((p) => `(${any(of(w[p]))})`).join("|")})${{ ko: "(?:에는|에|까지|부터)?", tr: "(?:\\s+kadar)?" }[lang as string] ?? ""}${right}`),
@@ -407,7 +415,7 @@ function hourOf(h: number, part: Part | null): number {
 }
 
 /** `line` with `parts` of it cut out, and the small words that only led to them. */
-function besides(line: string, folded: string, taken: [number, number][], loose: RegExp[]): string {
+function besides(line: string, folded: string, taken: [number, number][], loose: [RegExp, RegExp]): string {
   const gone = new Array<boolean>(folded.length).fill(false);
   for (const [a, b] of taken) gone.fill(true, a, b);
   for (const [a, b] of taken) {
@@ -465,8 +473,8 @@ function withoutEnd(folded: string, r: Reader): [string, number, number] {
     const blank = " ".repeat(until - start);
     const bare = !aw && !isTime(am) && until === end && (since || !led);
     // "11-1pm" begins in the morning.
-    const other = from % 12 > to % 12 ? folded.slice(until).replace(/^\s*[ap](?=\.?\s?m(?!\p{L}))/u, (x) => x.replace(/[ap]/, (half) => (half === "a" ? "p" : "a"))) : folded.slice(until);
-    return [folded.slice(0, start) + (bare ? `:00${blank.slice(3)}` : blank) + other, start, until];
+    const tail = from % 12 > to % 12 ? folded.slice(until).replace(/^\s*[ap](?=\.?\s?m(?!\p{L}))/u, (x) => x.replace(/[ap]/, (half) => (half === "a" ? "p" : "a"))) : folded.slice(until);
+    return [folded.slice(0, start) + (bare ? `:00${blank.slice(3)}` : blank) + tail, start, until];
   }
   return [folded, -1, -1];
 }
@@ -474,7 +482,7 @@ function withoutEnd(folded: string, r: Reader): [string, number, number] {
 function readIn(line: string, now: Date, lang: Lang): When | null {
   const text = line.replace(/\s/g, " ");
   const r = reader(lang);
-  const [folded, start, until] = withoutEnd(fold(text, lang), r);
+  const [folded, endFrom, endTo] = withoutEnd(fold(text, lang), r);
   const taken: [number, number][] = [];
   const free = (a: number, b: number) => taken.every(([x, y]) => b <= x || a >= y);
   /** The first match that lies in what nobody has taken yet, and passes. */
@@ -731,7 +739,7 @@ function readIn(line: string, now: Date, lang: Lang): When | null {
       date = today;
       part = "evening";
       take(m);
-    // "3 Ara" is the third of December, "3 ara" a verb.
+    // "3 Ara" is the third of December, "3 ara" three breaks.
     } else if ((m = find(r.re.date, (x) => lang !== "tr" || x[2] !== "ara" || /\d\s*A/.test(text.slice(x.index, x.index + x[0].length))))) {
       const month = syllables(lang) ? Number(m[1]) - 1 : r.months.get(m[2] ?? m[3]) ?? 0;
       const day = Number(syllables(lang) ? m[2] : m[1] ?? m[4]);
@@ -810,6 +818,11 @@ function readIn(line: string, now: Date, lang: Lang): When | null {
     const itsPart = !!its && !behind.slice(0, its.index).trim() && (lang !== "en" || its[0].includes(" "));
     return /^(tr|es|id)$/.test(lang) || ((atEdge(x) || itsPart) && (lang !== "pt-BR" || /^à/i.test(text.slice(x.index))));
   };
+  /** "15.30 toplantı", "Rabu 14.00", "встреча 15.30": a time with a dot begins the line, or stands beside its day. */
+  const dotted = (x: RegExpExecArray) => {
+    const [ahead, behind] = [folded.slice(0, x.index), folded.slice(x.index + x[0].length)];
+    return !AMOUNT.test(behind) && (ahead.trim() ? beside(x) || (isPlain(ahead) && !behind.trim()) : /^\s/.test(behind));
+  };
   if (from == null) {
     const clock = find(/(\d{1,2}):(\d{2})(?:\s*([ap])\.?\s?m\.?(?!\p{L}))?(?![\d:])(?:'?[dt][ae]n?(?!\p{L})|'y?[ae](?!\p{L}))?/gu, undefined, /[\d.,:]/);
     const twelve = clock ? null : find(/(\d{1,2})(?:[.:](\d{2}))?\s*([ap])\.?\s?m\.?(?!\p{L})/gu, undefined, /[\p{L}\d.,:]/u);
@@ -825,10 +838,7 @@ function readIn(line: string, now: Date, lang: Lang): When | null {
       // "half past 3"; but "halb 4" is on the way to it.
       const hour = r.count(m[1]) - Number(MORE_WORDS[lang]?.halfHour?.[0]);
       if (set(hour || 12, 30, false)) take(m);
-    } else if ((m = find(r.re.oclock, hourly)) || (m = find(r.re.suffix, (x) => Number(x[1]) <= 24)) || (m = find(r.re.at, (x) => (/^\d/.test(x[1]) ? Number(x[1]) <= 24 : inWords(x)))) || (m = find(/^\s*(?<h>\d{1,2})\.(?<m>\d{2})(?=\s)/gu, (x) => !AMOUNT.test(folded.slice(x[0].length)))
-      || (m = find(/(?<h>\d{1,2})\.(?<m>\d{2})\s*$/gu, (x) => isPlain(folded.slice(0, x.index))))
-      // "Rabu 14.00", "mer 14.00": right beside its day.
-      || (m = find(/(?<h>\d{1,2})\.(?<m>\d{2})(?![\d.])/gu, (x) => beside(x) && !AMOUNT.test(folded.slice(x.index + x[0].length)), PART_OF_A_NUMBER)))) {
+    } else if ((m = find(r.re.oclock, hourly)) || (m = find(r.re.suffix, (x) => Number(x[1]) <= 24)) || (m = find(r.re.at, (x) => (/^\d/.test(x[1]) ? Number(x[1]) <= 24 : inWords(x)))) || (m = find(/(?<h>\d{1,2})\.(?<m>\d{2})(?![\d.])/gu, dotted, PART_OF_A_NUMBER))) {
       const { h = "", m: min, m2, half } = m.groups ?? {};
       if (set(r.count(h), Number(min ?? m2 ?? (half ? 30 : 0)), false)) take(m);
     }
@@ -884,11 +894,11 @@ function readIn(line: string, now: Date, lang: Lang): When | null {
     take(m);
   }
   if (!taken.length) return null;
-  const loose = r.spaced
-    ? [new RegExp(`(?:^|[^\\p{L}\\p{N}])(${signs})$`, "u"), /^(tr|ko|vi|id)$/.test(lang) ? new RegExp(`^\\s*(?:${signs})(?![\\p{L}\\p{N}])(?=\\s|$)`, "u") : /(?!)/u]
-    : [r.led, new RegExp(`^(?:${signs})`, "u")];
+  const loose: [RegExp, RegExp] = r.spaced
+    ? [new RegExp(`(?:^|[^\\p{L}\\p{N}])(${signs})$`, "u"), r.trail]
+    : [r.led, r.trail];
   // With the beginning goes its end.
-  for (const x of taken) if (x[0] <= start && x[1] >= start) x[1] = Math.max(x[1], until);
+  for (const x of taken) if (x[0] <= endFrom && x[1] >= endFrom) x[1] = Math.max(x[1], endTo);
   const about = besides(text, folded, taken, loose);
   const kind = (i: number): Said["kind"] => (i < often || i >= again ? "repeat" : i === late || (i < daily && from == null) ? "day" : "time");
   const said = taken.map(([a, b], i): Said => ({ kind: kind(i), from: a, to: b }));

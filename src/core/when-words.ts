@@ -178,6 +178,8 @@ export interface MoreWords {
   coming?: string;
   /** Before one, where no space parts the words: "*这*周五", "*今週の*金曜". */
   this?: string;
+  /** Behind a day or a time, and of no use without it: "cuma *için*", "금요일*까지*", "明日*の*". */
+  trail?: string;
   /** Before the first of two hours, and nothing else: "*dalle* 14 alle 15". */
   since?: string;
   /** One to twelve o'clock, where the hour is the fifth of them and not five: "o *piątej*", "о *п'ятій*". */
@@ -204,7 +206,7 @@ export const MORE_WORDS: Partial<Record<Lang, MoreWords>> = {
   },
   tr: {
     once: "bir kez|1 kez|1 kere|1 defa", near: "7 haftaya|7 öbür hafta", units: "minute dakka|minute dakikalık|hour saatlik|second saniyelik|year sene",
-    quarters: "15 çeyrek geçe|15 çeyrek geçiyor|-15 çeyrek kala|-15 çeyrek var",
+    trail: "için|itibaren", quarters: "15 çeyrek geçe|15 çeyrek geçiyor|-15 çeyrek kala|-15 çeyrek var",
     measures: "saat|dakika|dk|buçuk|yarım|bardak|fincan|kupa|şişe|kaşık|tane|adet|hap|tablet|kapsül|doz|damla|sayfa|bölüm|litre|kilo|paket|dilim|porsiyon|avuç|tur|set|veya|ya da",
     other: "day gün aşırı|day günaşırı|week hafta aşırı",
   },
@@ -220,17 +222,17 @@ export const MORE_WORDS: Partial<Record<Lang, MoreWords>> = {
     once: "une fois|1 fois", nextWeek: "en huit", onEach: "le", coming: "prochain|prochaine", quarters: "15 et quart|-15 moins le quart|-15 moins quart",
     other: "un # sur deux|tous les deux #|chaque deuxième #|day un jour sur deux|week une semaine sur deux|month un mois sur deux|year un an sur deux|year une année sur deux",
   },
-  id: { halfHour: "1 setengah", dayWord: "hari" },
+  id: { halfHour: "1 setengah", dayWord: "hari", trail: "ini|depan" },
   it: {
     once: "una volta|1 volta", onEach: "il|la", since: "dalle ore|dalle", coming: "prossimo|prossima", near: "7 la prossima settimana|7 prossima settimana", quarters: "15 e un quarto|15 e quarto|-15 meno un quarto",
     other: "un # sì e uno no|una # sì e una no|un # sì e un # no|ogni due #|ogni secondo #|day a giorni alterni|day un giorno sì e uno no|day un giorno sì e un giorno no|week a settimane alterne|week una settimana sì e una no|month a mesi alterni",
   },
   ja: {
-    this: "今週の|今度の", near: "0 きょう|1 あした|1 あす|2 あさって",
+    this: "今週の|今度の", trail: "から|までに|まで|ごろに|ごろ|頃に|頃|に|の|は", near: "0 きょう|1 あした|1 あす|2 あさって",
     other: "day 隔日|day 1日おき|day 一日おき|week 隔週|week 1週間おき|week 一週間おき|month 隔月|month 1か月おき|year 隔年|year 1年おき",
   },
   ko: {
-    once: "한 번|1번|1회", near: "7 다음주|2 내일모레|2 내일 모레", units: "month 달",
+    once: "한 번|1번|1회", trail: "에|까지", near: "7 다음주|2 내일모레|2 내일 모레", units: "month 달",
     other: "day 격일|day 하루 걸러|day 이틀에 한 번|day 이틀에 한번|day 이틀마다|week 격주|week 한 주 걸러|month 격월|month 두 달에 한 번|month 두 달에 한번|year 격년",
   },
   nl: {
@@ -256,18 +258,18 @@ export const MORE_WORDS: Partial<Record<Lang, MoreWords>> = {
     other: "кожен другий #|кожну другу #|кожної другої #|кожного другого #|day кожен другий день|day кожного другого дня|week кожен другий тиждень|week кожного другого тижня|month кожен другий місяць",
   },
   vi: {
-    once: "một lần|1 lần", near: "7 tuần tới|1 mai|2 ngày mốt|2 ngày kia", units: "hour tiếng", quarters: "30 rưỡi",
+    once: "một lần|1 lần", near: "7 tuần tới|1 mai|2 ngày mốt|2 ngày kia", units: "hour tiếng", quarters: "30 rưỡi", trail: "tới|tuần này|này",
     days: "1 thứ 2|2 thứ 3|3 thứ 4|4 thứ 5|5 thứ 6|6 thứ 7", short: "1 t2|2 t3|3 t4|4 t5|5 t6|6 t7|0 cn",
     other: "day cách ngày|week cách tuần|month cách tháng",
   },
   "zh-Hans": {
     once: "一次|1次", nextWeek: "下下个|下下|下个|下", near: "7 下礼拜|7 下个礼拜", units: "hour 钟头",
-    this: "这个|这|本|从", days: "1 礼拜一|2 礼拜二|3 礼拜三|4 礼拜四|5 礼拜五|6 礼拜六|0 礼拜天|0 礼拜日|0 周天|0 星期天",
+    this: "这个|这|本|从", trail: "的|左右|之前|前", days: "1 礼拜一|2 礼拜二|3 礼拜三|4 礼拜四|5 礼拜五|6 礼拜六|0 礼拜天|0 礼拜日|0 周天|0 星期天",
     other: "隔#|day 隔天|day 隔日|day 每隔一天|week 隔周|week 每隔一周|week 每隔一个星期|month 隔月|month 每隔一个月|year 隔年",
   },
   "zh-Hant": {
     once: "一次|1次", nextWeek: "下下個|下下|下個|下", near: "7 下禮拜|7 下個禮拜", units: "hour 鐘頭",
-    this: "這個|這|本|從", days: "1 禮拜一|2 禮拜二|3 禮拜三|4 禮拜四|5 禮拜五|6 禮拜六|0 禮拜天|0 禮拜日|0 週天|0 星期天",
+    this: "這個|這|本|從", trail: "的|左右|之前|前", days: "1 禮拜一|2 禮拜二|3 禮拜三|4 禮拜四|5 禮拜五|6 禮拜六|0 禮拜天|0 禮拜日|0 週天|0 星期天",
     other: "隔#|day 隔天|day 隔日|day 每隔一天|week 隔週|week 每隔一週|week 每隔一個星期|month 隔月|month 每隔一個月|year 隔年",
   },
 };

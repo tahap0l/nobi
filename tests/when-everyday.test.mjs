@@ -152,6 +152,10 @@ const LINES = {
     ["saat 5 ara ver", "12-23 17:00", "ara ver"],
     ["cuma 14.30 toplantı", "12-25 14:30", "toplantı"],
     ["2 Ocak sabah 6:45 uçuş", "01-02 06:45", "uçuş"],
+    ["annemi ara 5'te", "12-23 17:00", "annemi ara"],
+    ["annemi ara 15:00", "12-23 15:00", "annemi ara"],
+    ["yarın bu dosyayı gönder", "12-24", "bu dosyayı gönder"],
+    ["ocak 5 dk sonra kapat", "5 min", "ocak kapat"],
   ],
   de: [
     ["Freitagnachmittag um 3 Besprechung", "12-25 15:00", "Besprechung"],
@@ -269,6 +273,7 @@ const LINES = {
     ["a las tres y cuarto llamar", "12-23 15:15", "llamar"],
     ["a las 5 menos cuarto bus", "12-23 16:45", "bus"],
     ["los miércoles a las 18 entrenamiento", "week on 3 18:00", "entrenamiento"],
+    ["mar 14:00 demo", "12-29 14:00", "demo"],
   ],
   fr: [
     ["vendredi après-midi à 15h réunion", "12-25 15:00", "réunion"],
@@ -379,6 +384,7 @@ const LINES = {
     ["alle tre e un quarto chiamare", "12-23 15:15", "chiamare"],
     ["alle 5 meno un quarto bus", "12-23 16:45", "bus"],
     ["mercoledì 14.30 dentista", "12-23 14:30", "dentista"],
+    ["mar 14:00 demo", "12-29 14:00", "demo"],
   ],
   "pt-BR": [
     ["sexta às 3 da tarde reunião", "12-25 15:00", "reunião"],
@@ -731,6 +737,7 @@ const LINES = {
     ["7h rưỡi tối nay ăn tối", "12-23 19:30", "ăn tối"],
     ["8 giờ tối thứ Sáu xem phim", "12-25 20:00", "xem phim"],
     ["thứ Tư hàng tuần 18h tập", "week on 3 18:00", "tập"],
+    ["mai từ nhà đi thẳng", "12-24", "từ nhà đi thẳng"],
   ],
   id: [
     ["Jumat jam 3 sore rapat", "12-25 15:00", "rapat"],
@@ -783,6 +790,7 @@ const LINES = {
     ["Sabtu 10.00-12.00 pasar", "12-26 10:00", "pasar"],
     ["sekitar jam 3 telepon", "12-23 15:00", "telepon"],
     ["lusa jam 9 sekolah", "12-25 09:00", "sekolah"],
+    ["besok dari kantor ke bank", "12-24", "dari kantor ke bank"],
   ],
   ja: [
     ["金曜の午後3時に会議", "12-25 15:00", "会議"],
@@ -897,6 +905,7 @@ const LINES = {
     ["내일 밤까지 보고서", "12-24 21:00", "보고서"],
     ["오늘 19시 저녁 식사", "12-23 19:00", "저녁 식사"],
     ["내일 저녁 약속", "12-24 19:00", "약속"],
+    ["월요일 다음 회의 준비", "12-28", "다음 회의 준비"],
   ],
   "zh-Hans": [
     ["周五下午3点开会", "12-25 15:00", "开会"],
@@ -959,6 +968,8 @@ const LINES = {
     ["明晚前交报告", "12-24 19:00", "交报告"],
     ["1月2日早上6点45航班", "01-02 06:45", "航班"],
     ["周六10点到12点市场", "12-26 10:00", "市场"],
+    ["周日在家做饭", "12-27", "在家做饭"],
+    ["周一前往上海", "12-28", "前往上海"],
   ],
   "zh-Hant": [
     ["週五下午3點開會", "12-25 15:00", "開會"],
@@ -1020,6 +1031,8 @@ const LINES = {
     ["明晚前交報告", "12-24 19:00", "交報告"],
     ["1月2日早上6點45航班", "01-02 06:45", "航班"],
     ["週六10點到12點市場", "12-26 10:00", "市場"],
+    ["週日在家做飯", "12-27", "在家做飯"],
+    ["週一前往上海", "12-28", "前往上海"],
   ],
 };
 
