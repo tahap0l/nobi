@@ -291,8 +291,8 @@ needs you, it folds away into the top edge of the screen (or the bottom one, if 
 - **A project that starts programs by itself says so.** A folder can hold files that run a program without a
   question: a hook as a session starts, a task as the folder is opened, a plugin. In a project you trusted
   long ago, one may come with the next pull. When you open a project with an agent, Nobi names what runs as
-  something is opened, once, and later whatever is new; **Show it** opens the file. It tells you, and stops
-  nothing.
+  something is opened, once, and later whatever is new, an MCP server too; **Show it** opens the file. It
+  tells you, and stops nothing.
 - **Press and hold for the dangerous ones.** HIGH and CRITICAL requests need the Allow button held
   down (1.2 s and 2.4 s by default). The rule is enforced in Rust, not just in the UI. On Linux,
   where a program's fake click can't be told from a real one, they are approved in the terminal

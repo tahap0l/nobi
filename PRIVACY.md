@@ -32,7 +32,7 @@ What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-t
   you allowed before (`mcp-servers.json`); of the lines you called fine and the suggested rules you
   turned down, the last 500 of each, so that you aren't told again (`fine-texts.json`,
   `unwanted-rules.json`); of sessions that read orders meant for an agent, and of those orders, for 90
-  days (`wary-sessions.json`); and of what a project has run by itself, for the last 400 projects
+  days (`wary-sessions.json`); and of what a project has run by itself, for the last 400 project folders
   (`self-starts.json`).
 - **What the island shows again when it starts:** the folder, name, branch, terminal and process numbers
   of up to 24 sessions on its list, of the agents that don't keep that themselves, as Claude Code does;
@@ -54,9 +54,9 @@ agent's own; that is never kept.
 
 About a request Nobi may look at your files too: how many lines a file has that is to be written over,
 whether a `.gitignore` names a folder that is to be deleted, which MCP servers are in the configuration
-files of Claude Code, Codex and Cursor, and, as a session starts or commits come in, which programs a
-project has an agent or an editor run by itself (`.claude/settings.json`, `.vscode/tasks.json` and files
-like them).
+files of Claude Code, Codex and Cursor, and, as a session starts, with your prompts and when commits come
+in, which programs a project has an agent or an editor run by itself (`.claude/settings.json`,
+`.vscode/tasks.json` and files like them).
 
 What an agent said last in a session is shown on its page and, in short, in the notification that it
 finished; Nobi keeps it in memory until it closes and writes it nowhere. When you start a new Claude Code
@@ -242,7 +242,7 @@ Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulu
   değilse sana söyleyebilmek için (`mcp-servers.json`); sorun yok dediğin satırlarınki ve istemediğin
   kural önerilerininki, her birinin son 500'ü, sana yeniden söylenmesin diye (`fine-texts.json`,
   `unwanted-rules.json`); ajana verilmiş emir okuyan oturumlarınki ve o emirlerinki, 90 gün
-  (`wary-sessions.json`); bir projenin kendiliğinden çalıştırdıklarınınki, son 400 proje için
+  (`wary-sessions.json`); bir projenin kendiliğinden çalıştırdıklarınınki, son 400 proje klasörü için
   (`self-starts.json`).
 - **Adanın açılınca yeniden gösterdikleri:** listesindeki en çok 24 oturumun klasörü, adı, dalı,
   terminali ve işlem numaraları, bunu Claude Code gibi kendisi tutmayan ajanlar için; Claude Code'un ve
@@ -264,9 +264,9 @@ kalmak için; bu hiçbir zaman saklanmaz.
 
 Bir istek için dosyalarına da bakabilir: üzerine yazılacak dosyanın kaç satır olduğuna, silinecek
 klasörün bir `.gitignore`'da geçip geçmediğine, Claude Code'un, Codex'in ve Cursor'un ayar dosyalarında
-hangi MCP sunucularının olduğuna ve, oturum başlarken ya da commit geldiğinde, bir projenin ajana ya da
-düzenleyiciye kendiliğinden hangi programları çalıştırttığına (`.claude/settings.json`,
-`.vscode/tasks.json` ve benzerleri).
+hangi MCP sunucularının olduğuna ve, oturum başlarken, sen mesaj yazınca ya da commit geldiğinde, bir
+projenin ajana ya da düzenleyiciye kendiliğinden hangi programları çalıştırttığına
+(`.claude/settings.json`, `.vscode/tasks.json` ve benzerleri).
 
 Ajanın bir oturumda son söylediği, o oturumun sayfasında ve kısaca "bitti" bildiriminde gösterilir; Nobi
 onu kapanana kadar bellekte tutar, hiçbir yere yazmaz. Adadan yeni bir Claude Code oturumu başlattığında

@@ -288,8 +288,8 @@ olmadığında adanın durduğu kenara çekilir.
 - **Kendiliğinden program çalıştıran proje belli olur.** Bir klasörde kimseye sormadan program çalıştıran
   dosyalar olabilir: oturum başlarken çalışan bir hook, klasör açılınca çalışan bir görev, bir eklenti.
   Çoktan güvendiğin bir projeye böylesi bir sonraki pull ile de gelebilir. Bir projeyi ajanla açtığında
-  Nobi, açılışta çalışanın ne olduğunu bir kez söyler, sonra da yeni eklenen her birini; **Göster** dosyayı
-  açar. Yalnızca haber verir, hiçbir şeyi durdurmaz.
+  Nobi, açılışta çalışanın ne olduğunu bir kez söyler, sonra da yeni eklenen her birini, MCP sunucularını
+  da; **Göster** dosyayı açar. Yalnızca haber verir, hiçbir şeyi durdurmaz.
 - **Tehlikeliye basılı tutarak izin.** YÜKSEK ve KRİTİK isteklerde "İzin ver" butonunu basılı
   tutman gerekir (varsayılan 1,2 sn ve 2,4 sn). Bu kural sadece arayüzde değil, Rust tarafında
   uygulanır. Linux'ta bir programın sahte tıklaması gerçeğinden ayırt edilemediği için bunlar

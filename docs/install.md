@@ -370,12 +370,15 @@ trusted, one may come with somebody's commit. Nobi looks at those files as a ses
 prompts, and after a command that brings commits, and the island says once what runs, when, and which file
 says so; **Show it** opens that file.
 
-- The first time you open a project, only what runs as something is opened is worth a word: a formatter after
-  each edit is what hooks are for. After that, whatever is new is.
+- The first time you open a project, Nobi names only what runs as something is opened, not a formatter after
+  each edit (that is what hooks are for) and not an MCP server. After that, it names whatever is new.
 - It tells you and stops nothing: a hook of a session that has started has run already.
-- It looks at the settings and hook files of Claude Code, Gemini CLI, Qwen Code, Codex, Cursor and Copilot, at
-  VS Code's tasks that run on opening the folder, and at a project's OpenCode and Amp plugins. Not at your own
-  files in the home folder, and not at MCP servers.
+- It looks at the settings, hook and MCP files of Claude Code, Codex, Cursor, Gemini CLI, Qwen Code and
+  OpenCode, at the hooks of Copilot and Antigravity, at VS Code's MCP servers and its tasks that run on opening
+  the folder, and at a project's OpenCode and Amp plugins, in the repository and in the folder the session
+  began in. Not at your own files in the home folder.
+- What it knows is the command. A script behind it, or a plugin, that changes later under the same name is not
+  new to it.
 - **Settings → Safety → Risk categories** switches it off.
 
 ### Rules Nobi suggests

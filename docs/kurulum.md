@@ -372,12 +372,16 @@ güvendiğin klasöre böylesi bir başkasının commit'iyle de gelebilir. Nobi 
 her mesajında ve commit getiren bir komuttan sonra bakar; neyin, ne zaman çalıştığını ve bunu hangi
 dosyanın yazdığını ada bir kez söyler. **Göster** o dosyayı açar.
 
-- Bir projeyi ilk açtığında yalnızca bir şey açılınca çalışanlar söylenir: her düzenlemeden sonra çalışan bir
-  biçimlendirici, hook'ların zaten işidir. Sonrasında yeni gelen her şey söylenir.
+- Bir projeyi ilk açtığında Nobi yalnızca bir şey açılınca çalışanları söyler; her düzenlemeden sonra çalışan
+  bir biçimlendiriciyi (hook'ların işi zaten budur) ve MCP sunucularını söylemez. Sonrasında yeni gelen her
+  şeyi söyler.
 - Yalnızca haber verir, hiçbir şeyi durdurmaz: başlamış bir oturumun hook'u çoktan çalışmıştır.
-- Claude Code'un, Gemini CLI'nin, Qwen Code'un, Codex'in, Cursor'un ve Copilot'un ayar ve hook
-  dosyalarına, VS Code'un klasör açılınca çalışan görevlerine, projenin OpenCode ve Amp eklentilerine
-  bakar. Ev klasöründeki kendi dosyalarına ve MCP sunucularına bakmaz.
+- Claude Code'un, Codex'in, Cursor'un, Gemini CLI'nin, Qwen Code'un ve OpenCode'un ayar, hook ve MCP
+  dosyalarına, Copilot'un ve Antigravity'nin hook'larına, VS Code'un MCP sunucularına ve klasör açılınca
+  çalışan görevlerine, projenin OpenCode ve Amp eklentilerine bakar; hem depoda hem de oturumun başladığı
+  klasörde. Ev klasöründeki kendi dosyalarına bakmaz.
+- Tanıdığı, komutun kendisidir. Arkasındaki betik ya da bir eklenti sonradan aynı adla değişirse bunu yeni
+  saymaz.
 - **Ayarlar → Güvenlik → Risk kategorileri** bunu kapatır.
 
 ### Nobi'nin önerdiği kurallar

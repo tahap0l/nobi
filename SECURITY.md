@@ -387,11 +387,13 @@ never keeps the text.
 
 **A project that starts programs by itself is pointed out.** A repository can bring a file that has an
 agent, or an editor, run a program without a question: a hook, a status line, a plugin, a task for when
-the folder is opened. As a session starts, with a prompt, and after a command that brings somebody's
-commits, Nobi reads those files (`src-tauri/src/selfstart.rs`) and says which program it is, when it runs
-and where that is written: the first time what runs as a session or the folder is opened, from then on
-whatever is new. It runs none of them and stops none: what comes with the start of a session is running by
-then. Nobi keeps a fingerprint of what each project was seen to start, not the commands.
+the folder is opened, an MCP server whose name was allowed before. As a session starts, with a prompt, and
+after a command that brings somebody's commits, Nobi reads those files (`src-tauri/src/selfstart.rs`), in
+the repository and in the folder the session began in, and says which program it is, when it runs and
+where that is written: the first time what runs as a session or the folder is opened, from then on whatever
+is new, an MCP server or another word in a known command too. When a file is too large to look through, it
+says that. It runs none of them and stops none: what comes with the start of a session is running by then.
+Nobi keeps a fingerprint of what each project was seen to start, not the commands.
 
 **What an agent hears from you comes from you.** A message or a stop can only be sent from the island's
 window, by a command that no other window, no hook event and no agent can call. It waits in memory until the
@@ -589,10 +591,13 @@ other languages. A new one, a picture, or a page that is simply wrong gets past 
 a word to the agent, not a wall: a model can still do what it read. So nothing is ever allowed because
 nothing was found, and what can't be undone is asked about either way.
 
-**Programs that start by themselves in ways it doesn't know.** Nobi reads the hook, status line and plugin
-files of the agents it shows, and VS Code's tasks. An MCP server a project brings, a build script, a
-`.envrc` that is already there, or what another editor runs isn't among them, nor are your own settings in
-your home folder. And what it does name, it names beside a session that is already running.
+**Programs that start by themselves in ways it doesn't know.** Nobi reads a list of files: the hooks, MCP
+servers, status lines and plugins of the agents it shows, and VS Code's MCP servers and tasks. A build
+script, a `.envrc` that is already there, or what another editor runs isn't among them, nor are your own
+settings in your home folder. Of a project it sees for the first time it names neither the MCP servers nor
+the hooks that run along with the work. It knows a program by its command: a script that does something else
+tomorrow under the same name is not new to it. And what it does name, it names beside a session that is
+already running.
 
 **Heuristics can be evaded.** Quoting and escaping tricks, variables and aliases, a harmless-looking
 script written now and run later, package scripts (`npm run …`), payloads hidden in files —
