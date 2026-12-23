@@ -178,14 +178,17 @@ test("a thing's own name finds it first", () => {
 /** Lists of things of one kind may be longer: the agents, the shortcuts, the ways to get help. */
 const LISTS = ["ajanlar"];
 const MOST_CARDS = 7;
-const MOST_ROWS = 10;
+const MOST_ROWS = 9;
+const MOST_ON_A_PAGE = 18;
 
 test("a page holds no more than a person takes in", () => {
   const full = [];
   for (const page of PAGES) {
     const cards = SEARCH_INDEX.filter((c) => c.tab === page);
     if (cards.length > MOST_CARDS && !LISTS.includes(page)) full.push(`${page} has ${cards.length} cards: fold what few need (ui.ts \`fold\`), or find it another place`);
-    for (const c of cards) if ((c.rows?.length ?? 0) > MOST_ROWS) full.push(`${page}, ${c.title}: ${c.rows.length} rows`);
+    for (const c of cards) if ((c.rows?.length ?? 0) > MOST_ROWS) full.push(`${page}, ${c.title}: ${c.rows.length} rows on one card`);
+    const rows = cards.reduce((n, c) => n + (c.rows?.length ?? 0), 0);
+    if (rows > MOST_ON_A_PAGE) full.push(`${page} has ${rows} rows`);
   }
   assert.deepEqual(full, []);
 });
