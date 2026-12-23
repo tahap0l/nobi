@@ -414,12 +414,14 @@ export interface MediaFace {
 /** What a player can be told (media.rs `act`). "show" brings its window forward, "pick" makes it the one on the card;
  *  "out" is for Nobi's own window to watch in: the browser opens the page instead. */
 export type MediaAction = "previous" | "next" | "play" | "pause" | "seek" | "shuffle-on" | "shuffle-off"
-  | "repeat-off" | "repeat-one" | "repeat-all" | "rate" | "show" | "pick" | "out";
+  | "repeat-off" | "repeat-one" | "repeat-all" | "rate" | "louder" | "show" | "pick" | "out";
 
 /** What came of a command, and how things stand after it. */
 export interface MediaTold {
   ok: boolean;
   now: IslandMedia | null;
+  /** How loud its program is now, in percent, after "louder". */
+  level?: number;
 }
 
 /** Who can answer when an AI is asked (mind.rs `Who`). */
@@ -910,7 +912,7 @@ export const Bridge = {
    */
   islandMedia: (includeArtwork = false, explicit = false) =>
     call<IslandMedia>("island_media", { includeArtwork, explicit }),
-  /** `source`: which player; null leaves it to Rust who is meant. `value`: a place in ms, or a speed. */
+  /** `source`: which player; null leaves it to Rust who is meant. `value`: a place in ms, a speed, or percent louder. */
   islandMediaControl: (source: string | null, action: MediaAction, value?: number, explicit = false) =>
     call<MediaTold>("island_media_control", { source, action, value: value ?? null, explicit }),
   /** The music stops in so many minutes, after this song (0), or not (null). */

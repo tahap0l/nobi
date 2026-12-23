@@ -126,10 +126,13 @@ struct Face {
 }
 
 /// What came of a command, and how things stand after it.
-#[derive(Serialize, Debug, Clone)]
+#[derive(Serialize, Debug, Clone, Default)]
 pub struct Told {
     ok: bool,
     now: Option<Playing>,
+    /// How loud its program is now, in percent, when that was asked for.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    level: Option<u32>,
 }
 
 // ── What a player can be told ────────────────────────────────────────────────
@@ -145,6 +148,8 @@ pub enum Act {
     Shuffle(bool),
     Repeat(Repeat),
     Rate(f64),
+    /// By so many percent of all its program can be, or quieter: in the system's mixer (`volume`).
+    Louder(f64),
     /// Its window comes to the front.
     Show,
     /// Nobi's own window gives way to the browser, where the same page opens.
@@ -180,6 +185,7 @@ fn act(name: &str, value: Option<f64>) -> Option<Act> {
         "repeat-one" => Act::Repeat(Repeat::One),
         "repeat-all" => Act::Repeat(Repeat::All),
         "rate" => Act::Rate(value.filter(|rate| RATES.contains(rate))?),
+        "louder" => Act::Louder(value.filter(|by| (-100.0..=100.0).contains(by))?),
         "show" => Act::Show,
         "out" => Act::Out,
         "pick" => Act::Pick,
@@ -492,22 +498,32 @@ fn tell(source: Option<&str>, act: Act, others: bool) -> Told {
         Some(source) => all.iter().position(|p| p.source == source),
         None => room().meant_for(act, &all),
     };
-    let Some(player) = at.map(|at| &all[at]) else { return Told { ok: false, now: shown(&all, None, false) } };
+    let Some(player) = at.map(|at| &all[at]) else {
+        return Told { now: shown(&all, None, false), ..Told::default() };
+    };
     // A word that named nobody is answered by the player it went to; the card goes on with its own.
     let who = source.is_none().then_some(player.source.as_str());
     match act {
         Act::Pick => {
             room().pick(&player.source);
-            return Told { ok: true, now: shown(&all, None, true) };
+            return Told { ok: true, now: shown(&all, None, true), level: None };
+        }
+        // On a Mac there is no mixer for it, and Nobi's own window has the site's.
+        Act::Louder(by) => {
+            let mixed = !cfg!(target_os = "macos") && player.source != cinema::SOURCE;
+            let level = mixed.then(|| volume::louder(player, by)).flatten();
+            return Told { ok: level.is_some(), now: shown(&all, who, false), level };
         }
         // It does that already. (A page may think otherwise: what it shows can be old.)
-        Act::Play if player.playing => return Told { ok: true, now: shown(&all, who, false) },
-        Act::Pause if !player.playing => return Told { ok: source.is_some(), now: shown(&all, who, false) },
+        Act::Play if player.playing => return Told { ok: true, now: shown(&all, who, false), level: None },
+        Act::Pause if !player.playing => {
+            return Told { ok: source.is_some(), now: shown(&all, who, false), level: None };
+        }
         _ => {}
     }
     let mut ok = order(player, act);
     if !ok || act == Act::Show {
-        return Told { ok, now: shown(&all, who, false) };
+        return Told { ok, now: shown(&all, who, false), level: None };
     }
     std::thread::sleep(SETTLES);
     let mut now = look();
@@ -523,7 +539,7 @@ fn tell(source: Option<&str>, act: Act, others: bool) -> Told {
             room().deaf.insert((player.source.clone(), switch));
         }
     }
-    Told { ok, now: shown(&now, who, matches!(act, Act::Next | Act::Previous)) }
+    Told { ok, now: shown(&now, who, matches!(act, Act::Next | Act::Previous)), level: None }
 }
 
 // ── Being told ───────────────────────────────────────────────────────────────

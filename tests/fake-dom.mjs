@@ -195,6 +195,10 @@ class FakeElement extends FakeNode {
   byTag(tag) {
     return [...this.descendants()].filter((e) => e.tagName === tag.toUpperCase());
   }
+  /** By the name of a tag, and by nothing else. */
+  querySelectorAll(tag) {
+    return this.byTag(tag);
+  }
 }
 
 globalThis.document = {
