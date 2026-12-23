@@ -916,8 +916,17 @@ fn find_on_path(stem: &str) -> Option<std::path::PathBuf> {
 const SITE: &str = "https://tahap0l.github.io/nobi/";
 const SOURCE: &str = "https://github.com/tahap0l/nobi";
 
-/// How Nobi is installed and used, written out.
+/// How Nobi is used, written out.
 fn guide(turkish: bool) -> &'static str {
+    if turkish {
+        "https://github.com/tahap0l/nobi/blob/main/docs/kullanim.md"
+    } else {
+        "https://github.com/tahap0l/nobi/blob/main/docs/using.md"
+    }
+}
+
+/// How it is installed, and taken off again.
+fn install_guide(turkish: bool) -> &'static str {
     if turkish {
         "https://github.com/tahap0l/nobi/blob/main/docs/kurulum.md"
     } else {
@@ -925,7 +934,7 @@ fn guide(turkish: bool) -> &'static str {
     }
 }
 
-/// The heading of the guide's part on this system about taking Nobi off again.
+/// The heading of that one's part on this system about taking Nobi off again.
 fn uninstall_part(turkish: bool) -> &'static str {
     match (cfg!(windows), cfg!(target_os = "macos"), turkish) {
         (true, _, false) => "9-uninstall",
@@ -958,7 +967,7 @@ fn open_location(what: String) -> bool {
         "microphone" => return sys::microphone_settings(),
         "notifications" => return sys::notification_settings(),
         // How Nobi is taken off again: on macOS and Linux that begins with its hooks.
-        "remove" => return sys::open_url(&format!("{}#{}", guide(is_tr()), uninstall_part(is_tr()))),
+        "remove" => return sys::open_url(&format!("{}#{}", install_guide(is_tr()), uninstall_part(is_tr()))),
         // Where a wrong translation is put right.
         "issues" => return sys::open_url(&format!("{SOURCE}/issues")),
         _ => {}
@@ -2937,6 +2946,15 @@ mod tests {
         // The pages they show are in the tree.
         assert!(repo.join("integrations/chatgpt-web/README.tr.md").is_file());
         assert!(repo.join("integrations/chatgpt-web/README.md").is_file());
+    }
+
+    #[test]
+    fn the_guides_that_open_in_the_browser_are_in_the_tree() {
+        let repo = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        for url in [guide(true), guide(false), install_guide(true), install_guide(false)] {
+            let file = url.strip_prefix(SOURCE).and_then(|rest| rest.strip_prefix("/blob/main/")).unwrap();
+            assert!(repo.join(file).is_file(), "{url}");
+        }
     }
 
     #[test]
