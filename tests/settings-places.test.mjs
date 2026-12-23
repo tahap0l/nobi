@@ -45,6 +45,7 @@ const KEPT = {
   islandPage: "the island: the card that was open last",
   assistantTarget: "the island: whoever was asked last",
   focusMinutes: "the − and + on the card",
+  awakeAgents: "the cup on the System card, or a word to the mascot",
   mindTold: "Rust: who has been asked before",
   hooksInstalled: "Rust: what stands in Claude Code's file",
 };
