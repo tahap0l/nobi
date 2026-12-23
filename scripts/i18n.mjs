@@ -47,7 +47,7 @@ const add = (texts, en, tr, where, extra = {}) => {
 async function uiTexts() {
   const texts = new Map();
   const core = await src("i18n/core.ts");
-  for (const path of ["i18n/island.ts", "i18n/talk.ts", "settings/i18n.ts", "core/bridge.ts", "ui/keys.ts"]) await src(path);
+  for (const path of ["i18n/island.ts", "i18n/talk.ts", "i18n/drill.ts", "settings/i18n.ts", "core/bridge.ts", "ui/keys.ts"]) await src(path);
   // tn(n, "…One", "…Other"): two keys that are one text in a language's file.
   const pairs = new Map();
   const code = readdirSync(join(root, "src"), { recursive: true }).filter((f) => f.endsWith(".ts"));

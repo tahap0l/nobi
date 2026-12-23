@@ -4,6 +4,7 @@
 
 import "../tones.css";
 import "../ui/who.css";
+import "../ui/drill.css";
 import "./settings.css";
 import { mountMascot, setPageShown, type EmbeddedMascot } from "../baykus/embed";
 import { IS_TAURI, type QuietReason } from "../core/bridge";
@@ -15,6 +16,7 @@ import { h } from "../ui/dom";
 import { api, initApi, type SettingsWarning } from "./api";
 import { agentsNeedAttention, cache, loadAgentStatuses, loadHookStatus, loadSuggestions, watchesNobody } from "./data";
 import { loadDeletes } from "./deletes";
+import { drillWaits } from "./drill";
 import { loadCalendars } from "./calendars";
 import { loadPhone } from "./phone";
 import { t, tn } from "./i18n";
@@ -1029,6 +1031,8 @@ async function start() {
   void api.onEvent<null>("history-changed", () => historyChanged());
   void api.onEvent<null>("undo-changed", () => void loadDeletes());
   void api.onEvent<null>("grants-changed", () => void loadGrants());
+  // A real request waits on the island: the drill steps aside for it.
+  void api.onEvent<boolean>("request-waits", drillWaits);
   void api.onEvent<boolean>("paused", watchChanged);
   void followListening();
   void api.onEvent<null>("phone-changed", () => void loadPhone());

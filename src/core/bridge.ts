@@ -12,6 +12,7 @@ import type { CustomSounds } from "./sound";
 import type { Rates } from "./rates";
 import type { Sayable } from "./listen";
 import type { LiveSigning, LiveStanding, Way } from "./live";
+import type { Tile } from "./shelf";
 import type { SpeechVoice } from "./speech";
 import type { Timer } from "./timers";
 import type { Video } from "./video";
@@ -414,12 +415,14 @@ export interface MediaFace {
 /** What a player can be told (media.rs `act`). "show" brings its window forward, "pick" makes it the one on the card;
  *  "out" is for Nobi's own window to watch in: the browser opens the page instead. */
 export type MediaAction = "previous" | "next" | "play" | "pause" | "seek" | "shuffle-on" | "shuffle-off"
-  | "repeat-off" | "repeat-one" | "repeat-all" | "rate" | "show" | "pick" | "out";
+  | "repeat-off" | "repeat-one" | "repeat-all" | "rate" | "louder" | "show" | "pick" | "out";
 
 /** What came of a command, and how things stand after it. */
 export interface MediaTold {
   ok: boolean;
   now: IslandMedia | null;
+  /** How loud its program is now, in percent, after "louder". */
+  level?: number;
 }
 
 /** Who can answer when an AI is asked (mind.rs `Who`). */
@@ -925,7 +928,7 @@ export const Bridge = {
    */
   islandMedia: (includeArtwork = false, explicit = false) =>
     call<IslandMedia>("island_media", { includeArtwork, explicit }),
-  /** `source`: which player; null leaves it to Rust who is meant. `value`: a place in ms, or a speed. */
+  /** `source`: which player; null leaves it to Rust who is meant. `value`: a place in ms, a speed, or percent louder. */
   islandMediaControl: (source: string | null, action: MediaAction, value?: number, explicit = false) =>
     call<MediaTold>("island_media_control", { source, action, value: value ?? null, explicit }),
   /** The music stops in so many minutes, after this song (0), or not (null). */
@@ -1192,6 +1195,15 @@ export const IslandBridge = {
   /** The question on the card that is up: what it may be answered with, and whether the answer can go out. */
   listenOptions: (options: string[], ready: boolean) => call<void>("listen_options", { options, ready }),
   listenPhrases: () => call<Sayable[]>("listen_phrases"),
+  // The shelf (src-tauri/src/shelf.rs), whose things have a number each.
+  shelfTiles: () => call<Tile[]>("shelf_tiles"),
+  /** Those that aren't there any more. */
+  shelfGone: () => call<string[]>("shelf_gone"),
+  shelfPutAway: (ids: string[]) => call<void>("shelf_put_away", { ids }),
+  /** The mascot's bubble opens with it. */
+  shelfAsk: (id: string) => call<void>("shelf_ask", { id }),
+  /** The mouse takes these out of the island. True once another program has taken them. */
+  shelfDrag: (ids: string[]) => call<boolean>("shelf_drag", { ids }),
   /** Opens a file a session changed in the editor (or shows it in the file manager). */
   openChangedFile: (path: string) => invoke<boolean>("open_changed_file", { path }).catch(() => false),
   /**

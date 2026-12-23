@@ -76,6 +76,7 @@ mod risk;
 mod rules;
 mod selfstart;
 mod settings;
+mod shelf;
 mod sounds;
 mod speech;
 mod stand;
@@ -1888,6 +1889,7 @@ fn settings_page_is_up(app: &AppHandle) {
 #[tauri::command(async)]
 fn settings_ready(app: AppHandle) {
     settings_page_is_up(&app);
+    pipe::tell_waits(&app);
 }
 
 /// The island has been opened: whoever goes on to Settings finds them there. A page that nobody
@@ -2290,6 +2292,11 @@ pub fn run() {
             given::given_picture,
             given::given_masked,
             given::given_forget,
+            shelf::shelf_tiles,
+            shelf::shelf_gone,
+            shelf::shelf_put_away,
+            shelf::shelf_ask,
+            shelf::shelf_drag,
             look::look_now,
             look::look_picture,
             look::look_allow,
@@ -2601,6 +2608,11 @@ mod tests {
             | "assistant_dictate"
             | "set_assistant_target"
             | "island_media_stop"
+            | "shelf_tiles"
+            | "shelf_gone"
+            | "shelf_put_away"
+            | "shelf_ask"
+            | "shelf_drag"
             | "update_put_away" => ISLAND,
             "open_settings_window"
             | "island_media"

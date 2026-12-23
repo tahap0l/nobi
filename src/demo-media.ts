@@ -62,6 +62,7 @@ export function fakePlayers(bridge: typeof Bridge, kind: string): void {
   let shown = all[0]?.source;
   let since = Date.now();
   let stops: IslandMedia["stops"];
+  let loud = 62;
   const settle = () => {
     const now = Date.now();
     all = all.map((m) => (m.positionMs == null ? m : { ...m, positionMs: placeNow(m, since, now) }));
@@ -78,6 +79,10 @@ export function fakePlayers(bridge: typeof Bridge, kind: string): void {
     settle();
     const which = source ?? (action === "pause" ? all.find((p) => p.playing)?.source : undefined) ?? shown;
     if (action === "pick") shown = which;
+    if (action === "louder") {
+      loud = Math.max(0, Math.min(100, loud + (value ?? 0)));
+      return { ok: which !== CINEMA, now: now(), ...(which !== CINEMA && { level: loud }) };
+    }
     if (action === "out") {
       all = all.filter((m) => m.source !== CINEMA);
       return { ok: which === CINEMA, now: now() };

@@ -1,5 +1,6 @@
 //! How loud one program is, in the system's own mixer: PulseAudio's or PipeWire's on Linux, the
-//! sessions of Windows, the two players' own volume on macOS. For now only `hush` asks for it.
+//! sessions of Windows, the two players' own volume on macOS. `hush` asks for it, and the wheel over the card's
+//! cover.
 //!
 //! What can't be read or set stays as it is.
 
@@ -24,6 +25,31 @@ pub struct Stream {
 }
 
 pub use system::{streams, QUIET};
+
+/// Makes the program of `player` louder by so many percent, or quieter, and says how loud it is then. None: it has
+/// no sound now that could be told, or the mixer can't be asked.
+pub fn louder(player: &Media, by: f64) -> Option<u32> {
+    let full = system::FULL;
+    let its = of(player, &streams(), crate::jump::parents);
+    let levels = its.iter().map(|stream| {
+        let level = turned(&stream.level, by / 100.0 * full, full);
+        system::set(stream, &level);
+        loudest(&level)
+    });
+    levels.reduce(f64::max).map(|level| (level / full * 100.0).round() as u32)
+}
+
+fn loudest(level: &[f64]) -> f64 {
+    level.iter().copied().fold(0.0, f64::max)
+}
+
+/// `level` by so much louder, each channel as it stands to the others. Above `full` nothing gets by this, and what is
+/// there already comes down only when it is told to.
+fn turned(level: &[f64], by: f64, full: f64) -> Vec<f64> {
+    let now = loudest(level);
+    let to = (now + by).clamp(0.0, full.max(now));
+    level.iter().map(|channel| if now > 0.0 { channel * to / now } else { to }).collect()
+}
 
 /// The sounds of `player`: those of its process and of the ones it started. A player that lives in a
 /// box of its own (Flatpak, Snap) doesn't know its real number: it is found by its name.
@@ -85,6 +111,8 @@ mod system {
 
     /// 20 dB less, which is a quarter as loud to the ear. The mixer counts in cube roots.
     pub const QUIET: f64 = 0.464;
+    /// What it calls 100 %.
+    pub const FULL: f64 = 65_536.0;
     const PATIENCE: Duration = Duration::from_millis(800);
 
     #[derive(Deserialize)]
@@ -160,6 +188,8 @@ mod system {
 
     /// 20 dB less, which is a quarter as loud to the ear. The mixer counts what comes out.
     pub const QUIET: f64 = 0.1;
+    /// What it calls 100 %.
+    pub const FULL: f64 = 1.0;
 
     /// Every sound of every program, on every loudspeaker. One that has just ended is passed over.
     fn each(then: &mut dyn FnMut(Stream, &ISimpleAudioVolume)) -> Result<()> {
@@ -251,6 +281,7 @@ mod system {
 
     /// The players' own sliders count much as the ear does.
     pub const QUIET: f64 = 0.45;
+    pub const FULL: f64 = 100.0;
 
     /// Only of the two that can be told.
     pub fn streams() -> Vec<Stream> {
@@ -274,6 +305,17 @@ mod system {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_wheel_turns_all_channels_alike() {
+        let near = |a: Vec<f64>, b: &[f64]| a.iter().zip(b).all(|(a, b)| (a - b).abs() < 1e-9) && a.len() == b.len();
+        assert!(near(turned(&[0.5, 0.25], 0.1, 1.0), &[0.6, 0.3]), "the left one stays twice as loud");
+        assert!(near(turned(&[0.95, 0.95], 0.1, 1.0), &[1.0, 1.0]));
+        assert!(near(turned(&[0.05], -0.1, 1.0), &[0.0]));
+        assert!(near(turned(&[0.0, 0.0], 0.1, 1.0), &[0.1, 0.1]), "out of silence");
+        assert!(near(turned(&[1.4], 0.1, 1.0), &[1.4]), "somebody has set it above, and it goes no further");
+        assert!(near(turned(&[1.4], -0.1, 1.0), &[1.3]));
+    }
 
     #[test]
     fn a_program_is_known_by_what_people_call_it() {
