@@ -143,7 +143,7 @@ everywhere.
   and trust the hooks in the ChatGPT desktop app under **Settings → Hooks** (if the list is empty,
   add a local project in the Codex view and refresh it), or with `/hooks` in the Codex CLI. Send a
   message in a new local chat and run **Health check** to see it arrive. If the tab says later that
-  the entries are out of date, as it does when you come to 4.4 from an earlier version, choose **Update
+  the entries are out of date, as it does when you come from a version before 4.4, choose **Update
   connection…** and trust the changed hooks again: Codex doesn't run a changed hook before that. Work
   Cloud doesn't run local hooks.
 - **Cursor:** **Settings → Other agents → Connect…** writes `~/.cursor/hooks.json`. When Nobi
@@ -393,7 +393,7 @@ Each has other ways to say it, and all of Nobi's languages have phrases of their
 - **It doesn't hear you?** On Windows, look under **Settings → Privacy & security → Microphone**; on a Mac,
   under **System Settings → Privacy & Security → Microphone**. On Linux Nobi records with `parec`
   (`pulseaudio-utils`), `pw-record` (`pipewire`) or `arecord` (`alsa-utils`), whichever is there.
-- **It takes one phrase for another?** So far it has been tried with synthetic voices, in fifteen of the
+- **It takes one phrase for another?** So far it has been tried with synthetic voices only, in all
   seventeen languages. [Tell us](https://github.com/tahap0l/nobi/issues) what you said and in which
   language.
 - **Delete the file**, on the same page, frees the 80 MB and switches voice commands off.
@@ -401,7 +401,7 @@ Each has other ways to say it, and all of Nobi's languages have phrases of their
 ## 8. Update
 
 From 4.4 on, Nobi can update itself with one click. An older version can't: there the button opens the
-releases page, and you install 4.4 by hand once, as described below the pictures. After that it goes like
+releases page, and you install the latest by hand once, as described below the pictures. After that it goes like
 this:
 
 1. Open **Settings → About** and click **Check for updates**. Or switch on **Tell me about new
@@ -428,8 +428,8 @@ settings, agenda and history, your Claude Code, Codex, Cursor, Gemini CLI and Qw
 uninstall, on the page the installer shows when you run the version you already have, removes them.
 
 If a new version changes what the hooks need, **Settings → Claude Code** (or **ChatGPT**, **Other
-agents**) says the connection is out of date; review the diff and update it there. When you come to 4.4 from
-an earlier version, that is so for Codex, Qwen Code, Copilot CLI and OpenCode: until you update them, the
+agents**) says the connection is out of date; review the diff and update it there. When you come from a
+version before 4.4, that is so for Codex, Qwen Code, Copilot CLI and OpenCode: until you update them, the
 island can't ask about their calls. Restart the sessions that were open.
 
 ### Coming from 2.x

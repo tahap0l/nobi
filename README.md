@@ -35,9 +35,9 @@ to. The card on the island at the top of your screen shows what would run, how r
 why, so you can decide without hunting for the right terminal. When nothing needs you, it folds away.
 
 > [!NOTE]
-> **New in 4.4** — write to an agent from the island or stop it, get back what it deleted, and hear of it
-> when it goes in circles or reads text that gives it orders. What can't be undone is asked about in every
-> mode, more agents are answered from the island, and from now on an update takes one click.
+> **New in 4.5** — say “stop” or “what's it doing?” and it's done, understood on your computer. The mascots
+> have voices of their own, wander about your desktop and hide when you like. A new look, light by day and
+> dark by night, settings that are easier to find your way in and no longer freeze.
 > [What changed](CHANGELOG.md)
 
 | Agent | Shown on the island | Answered from the island |
@@ -375,8 +375,8 @@ needs you, it folds away into the top edge of the screen (or the bottom one, if 
 - **Updates in one click, never by themselves.** **Settings → About** looks for a new version when you
   ask, or once a day if you switch that on, and shows it on the island. One click downloads it, checks
   that it carries Nobi's own signature, installs it and opens Nobi again; a request waiting on the
-  island is answered first. This works from 4.4 on: 4.4 itself you install by hand, once
-  ([details](docs/install.md#8-update)).
+  island is answered first. This works from 4.4 on; from an older version you install the latest by hand,
+  once ([details](docs/install.md#8-update)).
 - **Search the settings.** The field over the settings tabs (`Ctrl+K`, `⌘K` on a Mac) finds a tab,
   a card or a single setting by the words the window shows, with or without their accents
   (`guvenlik` finds Güvenlik); Enter or a click opens it and lights it up.
@@ -429,6 +429,8 @@ computer is or by the clock (**Settings → General → Day and night**).
   request, as a voice may as well come out of a video, and pausing Nobi takes a click. Off until you
   switch it on in **Settings → Voice commands**, which downloads the 80 MB file it needs, once
   ([what you can say](docs/install.md#voice-commands)).
+
+<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/listen-day.webp"><img src="docs/media/en/listen.webp" width="760" alt="A voice command being said: the island shows the wave of the voice and three phrases to say; below it the desktop mascot, a lion, listens with a paw at its ear"></picture></p>
 
 <details>
 <summary><b>Where the assistant's message goes</b></summary>
@@ -488,6 +490,9 @@ foot and xterm; on a Mac, Terminal.
   double click opens the island, a right click brings up its menu, and `Ctrl` with the wheel makes it
   bigger or smaller. All of that is under **Settings → Mascot**. It only shows: decisions are still made
   on the island's card.
+
+<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/settings-mascot-day.webp"><img src="docs/media/en/settings-mascot.webp" width="760" alt="The Mascot page in Settings: the owl in the light of a lamp, the row of fourteen mascots to choose from, and below it the desktop mascot, switched on"></picture></p>
+
 - **Every decision shows on its face.** Approve, and the mascot beams, nods twice, hops with its
   wings up and a green tick draws itself in a burst of sparkles. Deny, and it frowns, pins its ears
   back, shakes its head and huffs while a red cross pops up.

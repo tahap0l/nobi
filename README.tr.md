@@ -36,9 +36,9 @@ göründüğünü ve nedenini gösterir; doğru terminali aramadan karar verirsi
 kenara çekilir.
 
 > [!NOTE]
-> **4.4 ile gelenler** — adadan ajana yaz ya da onu durdur, sildiğini geri al; dönüp duruyorsa ya da okuduğu
-> bir metin ona emir veriyorsa haberin olsun. Geri alınamayacak olan her modda sana soruluyor, daha çok ajan
-> adadan cevaplanıyor ve bundan sonra güncelleme tek tık.
+> **4.5 ile gelenler** — “durdur” ya da “ne yapıyor” de, olsun; söylediğin bilgisayarında anlaşılıyor.
+> Maskotların kendi sesi var, masaüstünde geziniyor, isteyince saklanıyorlar. Gündüz açık, gece koyu yeni bir
+> görünüm, aradığını kolay bulduğun ayarlar; donmalar da giderildi.
 > [Neler değişti](CHANGELOG.md)
 
 | Ajan | Adada görünen | Adadan cevaplanan |
@@ -376,8 +376,8 @@ olmadığında adanın durduğu kenara çekilir.
 - **Tek tıkla güncelleme, ama asla kendiliğinden değil.** **Ayarlar → Hakkında** yeni sürümü sen
   isteyince, ya da açarsan günde bir kez arar ve adada gösterir. Tek tık onu indirir, Nobi'nin kendi
   imzasını taşıdığını doğrular, kurar ve Nobi'yi yeniden açar; adada bekleyen bir istek varsa önce
-  onu yanıtlarsın. Bu 4.4'ten itibaren çalışır: 4.4'ün kendisini bir kez elle kurarsın
-  ([ayrıntılar](docs/kurulum.md#8-güncelleme)).
+  onu yanıtlarsın. Bu 4.4'ten itibaren çalışır; daha eski bir sürümden son sürümü bir kez elle
+  kurarsın ([ayrıntılar](docs/kurulum.md#8-güncelleme)).
 - **Ayarlarda arama.** Ayar sekmelerinin üstündeki alan (`Ctrl+K`, Mac'te `⌘K`) bir sekmeyi, bir
   kartı ya da tek bir ayarı pencerenin gösterdiği sözcüklerle bulur; Türkçe harflerle ya da onlarsız
   (`guvenlik`, Güvenlik'i bulur). Enter ya da tıklama onu açar ve bir an parlatır.
@@ -430,6 +430,8 @@ saate uyar (**Ayarlar → Genel → Gündüz ve gece**).
   vermez, çünkü ses bir videodan da gelebilir; Nobi'yi duraklatmak da bir tık ister. **Ayarlar → Sesli
   komut**'tan sen açana kadar kapalıdır; açınca gereken 80 MB'lık dosya bir kez iner
   ([neler söyleyebilirsin](docs/kurulum.md#sesli-komut)).
+
+<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/listen-day.webp"><img src="docs/media/tr/listen.webp" width="760" alt="Bir sesli komut söylenirken: ada sesin dalgasını ve söylenebilecek üç sözü gösteriyor; altında masaüstü maskotu, bir aslan, patisi kulağında dinliyor"></picture></p>
 
 <details>
 <summary><b>Asistanın mesajı nereye gider</b></summary>
@@ -488,6 +490,9 @@ foot ve xterm'den ilk bulunan; Mac'te Terminal.
   ya da bir kısayolla geri çağırırsın. Tek tık dürter, çift tık adayı açar, sağ tık menüsünü getirir,
   `Ctrl` ile fare tekerleği boyutunu değiştirir. Hepsi **Ayarlar → Maskot**'ta. Yalnızca gösterir;
   kararlar yine adadaki kartta verilir.
+
+<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/settings-mascot-day.webp"><img src="docs/media/tr/settings-mascot.webp" width="760" alt="Ayarlar'da Maskot sayfası: bir lambanın ışığında baykuş, seçilebilecek on dört maskotun sırası ve altında açık olan masaüstü maskotu"></picture></p>
+
 - **Her karar yüzüne yansır.** Onaylayınca maskot gülümser, iki kez başını sallar, kanatlarını
   kaldırıp zıplar; parıltılar içinde yeşil bir tik kendini çizer. Reddedince kaşlarını çatar,
   kulaklarını geri yatırır, başını iki yana sallar ve kırmızı bir çarpı belirirken burnundan

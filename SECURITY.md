@@ -41,8 +41,8 @@ There is no bug bounty.
 Report privately anything that breaks one of the promises below, for example:
 
 - something other than you approving a request: synthetic input getting past the click guard, the
-  hold being bypassed, a HIGH or CRITICAL request approved automatically, through the allow hotkey,
-  a batch or the phone, a press by anyone but the person who paired the phone, or an approval on the
+  hold being bypassed, anything approved by voice, a HIGH or CRITICAL request approved automatically,
+  through the allow hotkey, a batch or the phone, a press by anyone but the person who paired the phone, or an approval on the
   island at all on Linux (a program clicking LOW or MEDIUM through the real
   mouse on Linux is the known limit [described below](#what-it-does-not-protect-against));
 - the card showing something different from what will run (rendering tricks, truncation,
@@ -97,8 +97,9 @@ Network access is limited to what you switch on: Prompt Studio's model request (
 whose cloud-tagged models may forward the draft, or the OpenAI API after you select it and click
 **Improve message**), the island assistant's **Ask here** (the same provider), the weather card,
 which asks Open-Meteo for the forecast of the city you pick, the package check, which asks the npm,
-PyPI and crates.io registries and OSV about packages by name, and approvals on your phone, which go
-through `api.telegram.org`. Nobi only ever calls out: it opens no port. Sending a message to an AI app from the
+PyPI and crates.io registries and OSV about packages by name, approvals on your phone, which go
+through `api.telegram.org`, and, from this repository's releases on GitHub, a newer version and the file
+that voice commands need. Nobi only ever calls out: it opens no port. Sending a message to an AI app from the
 assistant opens that app through a fixed link, or your browser at a fixed `https://` address; for
 most targets the message travels in that link or address, and the service may answer it as soon as
 it opens (the [privacy policy](PRIVACY.md) says which).
@@ -112,6 +113,7 @@ It assumes the following can be hostile:
   agent that may have been steered by prompt injection;
 - **what an agent reads** — a page, an issue, a package, an MCP server's answer — written to steer it;
 - **other programs on your desktop** that try to approve a request on your behalf by faking input;
+- **what a microphone picks up**: a video, a call, somebody else in the room;
 - **other accounts on the same machine**, and remote machines, that try to talk to your pipe or
   socket, or pose as Nobi;
 - **files that leave Nobi**, such as a CSV export opened in a spreadsheet program.
@@ -294,6 +296,15 @@ nothing inside a window can claim one. Batch approval (the row's **Allow all** b
 the requests the batch row lists, only those still LOW by both the engine's and the current level,
 never a file write or edit (the row would show its path, not what goes into the file, so each one
 is approved on its own card), and takes one physical click.
+
+**A voice allows nothing.** Voice commands are off until you switch them on, and Nobi can't tell whose
+voice it hears. So no phrase approves a request, whatever its level: “allow” is understood and answered
+with why it can't be done that way, and pausing Nobi takes a click on the island. What a voice can do is
+stop an agent, deny a request, and show, hide or open something. The microphone opens on a press of the
+shortcut or of a button, closes with the phrase (after 12 seconds at most), and the island shows it the
+whole time. The sound is held in memory while it is understood on this computer, then dropped, and neither
+a recording nor a text of it is made. The file that understands it is fetched once, on your click, and is
+used only if its SHA-256 is the one built into Nobi (`src-tauri/src/listen.rs`).
 
 **The phone can do less than the island.** No press on this computer stands behind an answer from the
 phone; what does is that Telegram names the account that pressed. That is the weaker proof, as a program
@@ -548,7 +559,8 @@ approved automatically.
 
 **Fake keystrokes.** Any program can trigger a global hotkey. That's why the allow hotkey is off by
 default and limited to LOW risk; the deny hotkey can be triggered too, but denying is the safe
-direction.
+direction. The voice shortcut can be triggered as well: that opens the microphone, for all to see on the
+island, and leads to nothing but a command.
 
 **The limits of the click guard.** It proves that a real press landed on the Allow button a moment
 before the approval, and each press backs one approval — not that you read the card before

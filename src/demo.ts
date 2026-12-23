@@ -486,17 +486,44 @@ interface Pose {
 }
 
 /**
+ * A mascot as it stands now. The drawing is wider and taller than the mascot,
+ * so that nothing it spreads (a tail, wings, sparks) ends in a straight edge.
+ */
+function drawn(engine: OwlEngine, size: number, style: string): HTMLCanvasElement {
+  const dpr = window.devicePixelRatio || 1;
+  const width = Math.round(size * 1.8);
+  const height = Math.round(size * 1.7);
+  const canvas = h("canvas", {
+    width: Math.round(width * dpr),
+    height: Math.round(height * dpr),
+    style: `width:${width}px;height:${height}px;${style}`,
+  });
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    ctx.scale(dpr, dpr);
+    ctx.translate((width - size) / 2, 0);
+    engine.draw(ctx, size, height);
+  }
+  return canvas;
+}
+
+/** The desktop mascot below the island: it listens too. */
+function deskMascot(theme: MascotTheme) {
+  const engine = new OwlEngine(11);
+  engine.setSkin(theme);
+  engine.setMood("listening");
+  engine.loud = 0.8;
+  for (let i = 0; i < 150; i++) engine.update(1 / 60);
+  document.body.append(drawn(engine, 190, "position:fixed;right:-24px;bottom:-6px"));
+}
+
+/**
  * Rows of mascots for the README. A fixed seed and a fixed number of steps:
  * the pictures are the same on every run.
  */
 function lineup(columns: number, poses: readonly Pose[]) {
-  const dpr = window.devicePixelRatio || 1;
   const column = Math.floor(740 / columns);
   const size = Math.round(column / 1.16);
-  // Drawn wider than its column and taller than its row, so that nothing a
-  // mascot spreads (a tail, wings, sparks) ends in a straight edge.
-  const width = Math.round(size * 1.8);
-  const height = Math.round(size * 1.7);
   const grid = h("div", {
     style:
       `position:fixed;inset:0;z-index:9999;display:grid;grid-template-columns:repeat(${columns},${column}px);` +
@@ -517,17 +544,7 @@ function lineup(columns: number, poses: readonly Pose[]) {
       engine.triggerEmote(pose.emote);
       steps(pose.after ?? 0.6);
     }
-    const canvas = h("canvas", {
-      width: Math.round(width * dpr),
-      height: Math.round(height * dpr),
-      style: `width:${width}px;height:${height}px;margin:${-Math.round(size * 0.36)}px ${(column - width) / 2}px ${-Math.round(size * 0.2)}px`,
-    });
-    const ctx = canvas.getContext("2d");
-    if (ctx) {
-      ctx.scale(dpr, dpr);
-      ctx.translate((width - size) / 2, 0);
-      engine.draw(ctx, size, height);
-    }
+    const canvas = drawn(engine, size, `margin:${-Math.round(size * 0.36)}px ${(column - Math.round(size * 1.8)) / 2}px ${-Math.round(size * 0.2)}px`);
     grid.append(h("div", { style: "display:grid;justify-items:center" }, canvas, pose.caption));
   }
   document.body.append(grid);
@@ -840,13 +857,15 @@ export async function runDemo(island: Island, name: string) {
       break;
     }
     case "listen": {
-      // A voice command. &at=listening|thinking|status|stop|unsure|unknown|failed, &card=1 over a card.
+      // A voice command. &at=listening|thinking|status|stop|unsure|unknown|failed, &card=1 over a card,
+      // &desk=1 with the desktop mascot.
       State.settings.listen = true;
       await sayable();
       sessions(island);
       if (params.has("card")) approval(island, "r1", "a", "Bash", medium(), pushRuleNote());
       else island.setView("overview");
       sayIt(island, params.get("at") ?? "listening");
+      if (params.has("desk")) deskMascot(State.settings.mascotTheme);
       break;
     }
     case "launch": {

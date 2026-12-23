@@ -148,7 +148,7 @@ geçerlidir.
   bölümünde inceleyip güvenilir olarak işaretle (liste boşsa Codex görünümünde yerel bir proje ekleyip
   listeyi yenile) ya da Codex CLI'da `/hooks` komutunu kullan. Yeni bir yerel sohbette mesaj gönder
   ve geldiğini görmek için **Sağlık testi**'ni çalıştır. Sekme sonradan girdilerin güncel olmadığını
-  söylerse (eski bir sürümden 4.4'e geçince söyler) **Bağlantıyı güncelle…**'yi seç ve değişen hook'ları
+  söylerse (4.4'ten eski bir sürümden geliyorsan söyler) **Bağlantıyı güncelle…**'yi seç ve değişen hook'ları
   yeniden güvenilir olarak işaretle: Codex değişen bir hook'u o zamana kadar çalıştırmaz. Work Cloud yerel
   hook'ları çalıştırmaz.
 - **Cursor:** **Ayarlar → Diğer ajanlar → Bağla…** `~/.cursor/hooks.json` dosyasını yazar. Nobi
@@ -397,14 +397,14 @@ Her birinin başka söyleniş biçimleri de var ve Nobi'nin her dilinin kendi s�
 - **Seni duymuyor mu?** Windows'ta **Ayarlar → Gizlilik ve güvenlik → Mikrofon**'a, Mac'te **Sistem
   Ayarları → Gizlilik ve Güvenlik → Mikrofon**'a bak. Linux'ta Nobi, hangisi varsa `parec`
   (`pulseaudio-utils`), `pw-record` (`pipewire`) ya da `arecord` (`alsa-utils`) ile dinler.
-- **Bir sözü başkasıyla mı karıştırıyor?** Şimdiye kadar yapay seslerle, on yedi dilin on beşinde denendi.
+- **Bir sözü başkasıyla mı karıştırıyor?** Şimdiye kadar yalnızca yapay seslerle denendi, on yedi dilin hepsinde.
   Ne söylediğini ve hangi dilde olduğunu [bize yaz](https://github.com/tahap0l/nobi/issues).
 - Aynı sayfadaki **Dosyayı sil** 80 MB yer açar ve sesli komutu kapatır.
 
 ## 8. Güncelleme
 
 Nobi 4.4'ten itibaren kendini tek tıkla güncelleyebilir. Daha eski bir sürüm bunu yapamaz: orada düğme
-sürümler sayfasını açar, 4.4'ü resimlerin altında anlatıldığı gibi bir kez elle kurarsın. Sonrasında şöyle
+sürümler sayfasını açar, son sürümü resimlerin altında anlatıldığı gibi bir kez elle kurarsın. Sonrasında şöyle
 olur:
 
 1. **Ayarlar → Hakkında**'yı aç ve **Güncellemeleri denetle**'ye bas. Ya da orada **Yeni sürüm çıkınca
@@ -430,8 +430,8 @@ ayarların, ajandan ve geçmişin, Claude Code, Codex, Cursor, Gemini CLI ve Qwe
 olan sürümü yeniden çalıştırdığında kurulum programının gösterdiği sayfada kaldırmayı seçmek siler.
 
 Yeni bir sürüm hook'ların ihtiyacını değiştirirse **Ayarlar → Claude Code** (ya da **ChatGPT**,
-**Diğer ajanlar**) bağlantının güncel olmadığını söyler; farkı inceleyip orada güncelle. Eski bir sürümden
-4.4'e geçince Codex, Qwen Code, Copilot CLI ve OpenCode için böyle olur: sen güncelleyene kadar ada onların
+**Diğer ajanlar**) bağlantının güncel olmadığını söyler; farkı inceleyip orada güncelle. 4.4'ten eski bir
+sürümden geliyorsan Codex, Qwen Code, Copilot CLI ve OpenCode için böyle olur: sen güncelleyene kadar ada onların
 çağrılarını soramaz. Açık olan oturumları yeniden başlat.
 
 ### 2.x'ten geçiş

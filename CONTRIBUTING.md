@@ -283,23 +283,33 @@ src-tauri/src/
   contract.rs          tests only: the pages against Rust (commands, arguments, windows, copied values, tests/fixtures/)
   i18n.rs              the language of the texts Rust writes (locales/ has all but Turkish and English)
   widgets.rs · widgets/  media (SMTC, MPRIS, AppleScript), system load, weather
-  agenda.rs · assistant.rs · prompts.rs · buddy.rs · sounds.rs
+  listen.rs            voice commands: the shortcut, the model's file, what was heard; no command allows a request
+  buddy.rs             the desktop mascot's window; stand.rs its size, stroll.rs its walks, presence.rs where it hides
+  mascot_menu.rs       the right click on a mascot
+  keeper.rs · log.rs   settings.json and the log, written by threads of their own
+  busy.rs              what holds up the thread that draws every window (NOBI_BUSY=1 prints it)
+  agenda.rs · assistant.rs · prompts.rs · sounds.rs · speech.rs
   island.rs · quiet.rs · focus.rs · hotkeys.rs · tray.rs · x11.rs · mac_panel.rs · lib.rs
+ears/                  what understands a voice command on this computer: the microphone, Whisper, the phrases
 src/
   ui/views.ts          island views, including the approval card
   ui/interactive.ts    the question and plan cards
   ui/tell.ts · ui/alerts.ts  the message box and Stop; what is wrong with a session, on its page
-  island/              state machine, hook event handling, geometry
+  tones.css            every colour, by day and by night; ui/tone.ts puts one of the two on
+  island/              state machine, hook event handling, geometry; listening.ts does what a voice command says
   baykus/              the mascots (Canvas 2D): owl.ts moves them all, cast.ts says what a character is,
-                       birds.ts · beasts.ts · others.ts draw them, props.ts what they hold
+                       birds.ts · beasts.ts · others.ts draw them, props.ts what they hold, tricks.ts what
+                       each does when left alone; lantern.ts draws their light
   buddy/               the desktop mascot
-  core/                app state, the bridge to Rust, synthesised sounds, circles.ts (an agent going in circles)
+  core/                app state, the bridge to Rust, synthesised sounds, voice.ts (each mascot's calls),
+                       circles.ts (an agent going in circles)
   i18n/                i18n core and the island's strings
   settings/            the settings window, its tabs, strings and mock data
 website/               the website (GitHub Pages): plain pages, styles and scripts; its colours, letters
                        and mascots come from src/ when it is built (vite.config.ts)
 dev/                   a page for drawing mascots (see below)
-scripts/               packaging, icons, screenshots, the license list, the invisible-character check
+scripts/               packaging, icons, screenshots, the license list, the invisible-character check;
+                       voice/ makes the file for voice commands and has the systems' voices try it
 ```
 
 ### Adding a mascot
@@ -602,6 +612,16 @@ If the tag or the release already exists, the run stops rather than publish file
 another commit. To rebuild a published version without a new number, run it again with
 **replace**: the tag moves to the commit just built and the release's files and notes are
 replaced (or the release is created, if only the tag was there).
+
+### The file for voice commands
+
+Voice commands are understood with a file of 80 MB that no installer holds: the app downloads it when the
+user switches them on, from the [`voice-1`](https://github.com/tahap0l/nobi/releases/tag/voice-1) release,
+and uses it only if its size and SHA-256 are the ones in `listen.rs`. **Actions → Voice model** puts it
+together from the published model, checks it against those two, has the voices of Windows and macOS say every
+phrase to it, and, run on `main` with **publish**, makes that release. A changed file needs a new name and
+release (`voice-2`), as older versions of Nobi go on fetching theirs, and has to be up before the version
+that asks for it.
 
 ### The update key
 
