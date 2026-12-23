@@ -440,30 +440,9 @@ fn merged(provider: Provider, existing: &Value, install: bool) -> Result<Value, 
     Ok(Value::Object(root))
 }
 
-fn parse(bytes: &[u8], path: &str) -> Result<Value, String> {
-    let text = settings::strip_bom(bytes);
-    if text.iter().all(u8::is_ascii_whitespace) {
-        return Ok(json!({}));
-    }
-    match serde_json::from_slice::<Value>(text) {
-        Ok(v) if v.is_object() => Ok(v),
-        Ok(_) => Err(say!(
-            "{path} isn't a JSON object — Nobi won't touch it.",
-            "{path} bir JSON nesnesi değil — Nobi dokunmayacak.",
-            path = path
-        )),
-        Err(err) => Err(say!(
-            "{path} isn't valid JSON ({err}) — Nobi won't overwrite it.",
-            "{path} geçerli JSON değil ({err}) — Nobi üzerine yazmayacak.",
-            path = path,
-            err = err
-        )),
-    }
-}
-
 fn snapshot(path: &Path) -> Result<(Value, Option<Vec<u8>>), String> {
     let bytes = hooks::settings_bytes(path)?;
-    let value = parse(bytes.as_deref().unwrap_or_default(), &path.display().to_string())?;
+    let value = hooks::parse_settings(bytes.as_deref().unwrap_or_default(), &path.display().to_string())?;
     Ok((value, bytes))
 }
 
@@ -798,7 +777,7 @@ pub fn lost_in_move(provider: Provider, moved_at: SystemTime) -> bool {
     backups.iter().take(MOVE_BACKUPS_READ).any(|(_, backup)| {
         std::fs::read(backup)
             .ok()
-            .and_then(|bytes| parse(&bytes, &backup.display().to_string()).ok())
+            .and_then(|bytes| hooks::parse_settings(&bytes, &backup.display().to_string()).ok())
             .is_some_and(|value| !installed_events(provider, &value).0.is_empty())
     })
 }
@@ -1467,11 +1446,20 @@ mod tests {
         assert_eq!(left, json!({ "ui": { "theme": "GitHub" } }));
         assert!(!status(Provider::Gemini).installed);
 
-        // Settings with comments (Gemini CLI reads them) are refused, never rewritten.
+        // Settings with comments, as Gemini CLI reads them, keep them, and are what they were without ours.
         let commented = b"{\n  // mine\n  \"ui\": {}\n}\n".to_vec();
         std::fs::write(&path, &commented).unwrap();
-        assert!(preview(Provider::Gemini, true).is_err());
+        let plan = preview(Provider::Gemini, true).unwrap();
+        apply(Provider::Gemini, true, &plan.fingerprint).unwrap();
+        let with = std::fs::read_to_string(&path).unwrap();
+        assert!(with.contains("  // mine\n") && with.contains("\"SessionStart\""), "{with}");
+        assert!(status(Provider::Gemini).installed);
+        let plan = preview(Provider::Gemini, false).unwrap();
+        apply(Provider::Gemini, false, &plan.fingerprint).unwrap();
         assert_eq!(std::fs::read(&path).unwrap(), commented);
+        // One where nobody could say what it means is left alone.
+        std::fs::write(&path, "{ \"ui\": ").unwrap();
+        assert!(preview(Provider::Gemini, true).is_err());
         drop(home);
     }
 

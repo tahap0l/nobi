@@ -1,7 +1,7 @@
 # Nobi — guide for AI coding agents
 
-Tray / menu bar app for Windows, macOS and Linux (Tauri 2: Rust + TypeScript, no frontend framework). An owl on a
-black island at the top of the screen shows Claude Code sessions and lets the user
+Tray / menu bar app for Windows, macOS and Linux (Tauri 2: Rust + TypeScript, no frontend framework). A mascot on an
+island at the top of the screen shows the sessions of AI coding agents and lets the user
 approve permission requests, each scored by a risk engine.
 
 ## Build & test
@@ -24,7 +24,7 @@ approve permission requests, each scored by a risk engine.
 - **Before a command deletes, the files are kept** (`undo.rs`: hard links in the `undo` folder of the data folder, copies where those won't do; what git would throw away is found by `worktree.rs`, which reads the index itself and never starts git). Keeping may never hold the command up (`KEEP` in `pipe.rs`), nor fail it. Restoring never writes over a file that came there since; what was not deleted after all is let go at once. What can't be kept is said on the card, never passed over. Which files a command deletes is read in `risk/deletes.rs`; what is meant to leave nothing (`shred`) is never kept. The word on the buttons is **Restore** / **Geri al**.
 - **Batch approval covers LOW only** (`pipe::allow_low`): never medium or above, never a question or plan, one physical click for the lot.
 - **The session launcher (`launch.rs`) never lets the first message become code**: Windows starts `claude.exe`/`claude.cmd` itself (never through PowerShell or `cmd /k`), macOS and Linux pass it in `NOBI_PROMPT` to constant shell scripts, and a message that starts with `-` gets a space so it can't be one of `claude`'s options. The island only starts it; it never answers anything for the new session.
-- The status line (`nobi-hook statusline`) is opt-in (the `StatusLine` pseudo-event), never waits on the app, and never replaces a `statusLine` that isn't ours.
+- The status line (`nobi-hook statusline`) is opt-in (the `StatusLine` pseudo-event), never waits on the app, and never replaces a `statusLine` that isn't ours: with the user's yes it reads along in front of it (not on Windows) and hands on every byte.
 - **Never write `~/.claude/settings.json` without a reviewed diff**: dated backup, merge, show the diff, write only after an explicit click, refuse if the file changed since the preview.
 - **High/critical approvals need a hold** — enforced in `pipe.rs::resolve`, not just the UI. Never add an "always allow".
 - **Nothing high or critical is ever auto-approved** — rules, trusted projects and session grants are capped in `rules.rs` (`auto_allow_max` ≤ medium, sanitised in `settings.rs`). The cap looks at the engine's own level too: a rule that re-scores a high request to low makes it a plain click, never an automatic pass. Rules may always deny.

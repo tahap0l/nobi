@@ -1,7 +1,9 @@
 // Nobi — app wiring and the commands the two windows call.
 //
-// Network access is limited to the explicit prompt-review provider call, the
-// opt-in weather card (widgets.rs) and the update check the user clicks (update.rs). Optional API credentials use the OS vault.
+// Network access is limited to what Settings → About lists: the prompt-review provider call
+// (prompts.rs), the opt-in weather card (widgets.rs), the update check (update.rs), the file for
+// voice commands (listen.rs), the opt-in package check (packages.rs) and the opt-in phone (phone.rs).
+// Optional API credentials use the OS vault.
 // Safety decisions (risk, rules, hold) stay in Rust; the windows only ask.
 
 mod accident;

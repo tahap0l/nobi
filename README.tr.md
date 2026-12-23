@@ -435,8 +435,8 @@ saate uyar (**Ayarlar → Genel → Gündüz ve gece**).
   yükünü ve bunları hangi ajanın kullandığını gösterir.
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/card-agenda-day.webp"><img src="docs/media/tr/card-agenda.webp" width="49%" alt="Gün kartı: notu olan günlerin altında noktalarla bir hafta, yeni not yazılan bir satır, saatleriyle bugünün notları ve “Bugüne taşı” yazısıyla önceki günden kalan bir iş"></picture>
-  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/card-calendar-day.webp"><img src="docs/media/tr/card-calendar.webp" width="49%" alt="Odak kartı: içinde 25:00 yazan bir halka, sürenin ne için olduğunun yazıldığı kutu, süreyi kısaltıp uzatan düğmeler ve Başlat"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/card-day-day.webp"><img src="docs/media/tr/card-day.webp" width="49%" alt="Gün kartı: notu olan günlerin altında noktalarla bir hafta, yeni not yazılan bir satır, saatleriyle bugünün notları ve “Bugüne taşı” yazısıyla önceki günden kalan bir iş"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/card-focus-day.webp"><img src="docs/media/tr/card-focus.webp" width="49%" alt="Odak kartı: içinde 25:00 yazan bir halka, sürenin ne için olduğunun yazıldığı kutu, süreyi kısaltıp uzatan düğmeler ve Başlat"></picture>
   <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/card-weather-day.webp"><img src="docs/media/tr/card-weather.webp" width="49%" alt="Hava kartı: 18° ve “15:00 sonrası yağmur”, hissedilen sıcaklık ve rüzgâr, önümüzdeki on iki saatten dört an ve yarın"></picture>
   <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/card-system-day.webp"><img src="docs/media/tr/card-system.webp" width="49%" alt="Sistem kartı: işlemci, bellek ve ekran kartı için çubuklar, yanında bunları en çok kullanan ajan ve çalıştırdığı program"></picture>
 </p>

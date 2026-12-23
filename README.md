@@ -439,8 +439,8 @@ as your computer is or by the clock (**Settings → General → Day and night**)
   load, and which agent uses them.
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/card-agenda-day.webp"><img src="docs/media/en/card-agenda.webp" width="49%" alt="The Day card: a week with dots under the days that have notes, a line to type a new one in, today's notes with their times, and one left over from before with “Move to today”"></picture>
-  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/card-calendar-day.webp"><img src="docs/media/en/card-calendar.webp" width="49%" alt="The Focus card: a ring with 25:00 in it, a box for what the time is for, buttons for a shorter or longer run, and Start"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/card-day-day.webp"><img src="docs/media/en/card-day.webp" width="49%" alt="The Day card: a week with dots under the days that have notes, a line to type a new one in, today's notes with their times, and one left over from before with “Move to today”"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/card-focus-day.webp"><img src="docs/media/en/card-focus.webp" width="49%" alt="The Focus card: a ring with 25:00 in it, a box for what the time is for, buttons for a shorter or longer run, and Start"></picture>
   <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/card-weather-day.webp"><img src="docs/media/en/card-weather.webp" width="49%" alt="The Weather card: 18° and “Rain from 15:00”, what it feels like and the wind, four points of the next twelve hours, and tomorrow"></picture>
   <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/card-system-day.webp"><img src="docs/media/en/card-system.webp" width="49%" alt="The System card: bars for processor, memory and graphics, and the agent that uses most of them, with the program it runs"></picture>
 </p>

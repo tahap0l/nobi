@@ -805,7 +805,7 @@ export async function runDemo(island: Island, name: string) {
       agents: agents.map(({ id }, i) => ({ id, cpu: (load * 0.7) / (i + 1), memory: (2.1 * 1024 ** 3) / (i * 2 + 1), busiest: ["vitest", "", "python"][i] ?? "" })),
     };
   };
-  // &page=<media|agenda|calendar|weather|system>: open that card.
+  // &page=<media|day|weather|focus|system>: open that card.
   const page = params.get("page");
   if (page) {
     window.setTimeout(() => {
@@ -1150,8 +1150,8 @@ function tour(island: Island) {
   const steps: [number, () => void][] = [
     [4200, () => approval(island, "tour", "b", "Bash", critical())],
     [5600, () => { back(); later(() => showCard("weather")); }],
-    [3400, () => showCard("agenda")],
-    [3400, () => showCard("calendar")],
+    [3400, () => showCard("day")],
+    [3400, () => showCard("focus")],
     [3400, () => showCard("system")],
     [3600, () => {
       island.openAssistant();

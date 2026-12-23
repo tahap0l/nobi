@@ -96,8 +96,8 @@ const SHOTS = [
   // The assistant with its prompt library open, and each card of the dashboard.
   { name: "assistant", path: "?demo=assistant&lib=1&text=", size: ISLAND, site: true },
   { name: "card-weather", path: "?demo=overview&media=art&weather=2&page=weather", size: ISLAND, site: true },
-  { name: "card-agenda", path: "?demo=overview&media=art&page=agenda", size: ISLAND, site: true },
-  { name: "card-calendar", path: "?demo=overview&media=art&page=calendar", size: ISLAND, site: true },
+  { name: "card-day", path: "?demo=overview&media=art&page=day", size: ISLAND, site: true },
+  { name: "card-focus", path: "?demo=overview&media=art&page=focus", size: ISLAND, site: true },
   { name: "card-system", path: "?demo=overview&media=art&page=system", size: ISLAND, site: true },
   // Made only when named: the README does not show the compact pill.
   { name: "compact", path: "?demo=compact", size: ISLAND, onRequest: true },

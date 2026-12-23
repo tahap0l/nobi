@@ -147,8 +147,8 @@ or `"high"`, is off. A settings file that can be read only in part can't widen a
 a rule that was switched on, or a project that wasn't trusted, can't be read, allow rules and rules
 that lower a risk to LOW are off and trusted projects count as normal until the file is fixed, and a
 ceiling that can't be read is off. An imported file changes only what it speaks of, and whatever it would
-loosen (switch a protection off, allow more, or take away a rule that denies or asks, or a strict folder) is
-named first and can be left out. On Linux, whose folder names tell letter case apart, a trusted
+loosen (switch a protection off, allow more, take away a rule that denies or asks or put a milder one before
+it, or take away a strict folder) is named first and can be left out. On Linux, whose folder names tell letter case apart, a trusted
 project and a folder-scoped rule that allows or lowers a risk hold only for the folder in the case
 it is written in; strictness and denials match every spelling. A rule may re-score a false alarm,
 but a CRITICAL finding never drops below HIGH, and the cap also looks at the engine's own level: a
@@ -465,10 +465,9 @@ over the file it points to, so the link stays a link — and a file that can't b
 overwritten. Comments stay as they are, and where one stands inside an entry Nobi would have to change
 it changes nothing and says so. A status line of your own stays the one you see: on macOS and Linux the
 relay can read along in front of it and hands on every byte, and taking Nobi out puts the line back as
-it was. The files of the other agents are handled the same way, but one with comments in it is left
-alone. When Claude Code keeps its settings elsewhere with an absolute `CLAUDE_CONFIG_DIR`, Nobi writes
-`$CLAUDE_CONFIG_DIR/settings.json` instead, provided Nobi itself sees that variable; Settings → Claude
-Code shows which file it uses.
+it was. The files of the other agents are handled the same way. When Claude Code keeps its settings
+elsewhere with an absolute `CLAUDE_CONFIG_DIR`, Nobi writes `$CLAUDE_CONFIG_DIR/settings.json` instead,
+provided Nobi itself sees that variable; Settings → Claude Code shows which file it uses.
 
 `nobi --remove-hooks` is the one path without a preview. The Windows uninstaller runs it, and on
 macOS and Linux you run it by hand before deleting the app. Installing Nobi over 2.x is not such a

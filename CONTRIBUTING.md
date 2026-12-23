@@ -398,7 +398,7 @@ without touching anything that isn't Nobi's, shows the diff, happens only after 
 exactly what the preview showed, and is refused if the file changed since the preview. A file that can't
 be read or parsed is never overwritten, and one with comments keeps them (`jsonc.rs`). A status line of
 the user's own stays the one that shows. The files of the other agents get the same treatment
-(`agent_hooks.rs`); one of theirs with comments is left alone. The only write without all that is
+(`agent_hooks.rs`). The only write without all that is
 `nobi --remove-hooks` — the Windows uninstaller runs it, and people run it by hand on macOS and Linux —
 which removes nothing but Nobi's own hook commands (never a foreign hook that shares a matcher group),
 keeps the file's key order, writes through a symlink, still keeps a dated backup, and exits non-zero if

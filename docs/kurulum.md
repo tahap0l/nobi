@@ -176,17 +176,15 @@ kural her yerde geçerlidir.
   [Kaldırma](#9-kaldırma)).
 - **Gemini CLI:** **Ayarlar → Diğer ajanlar → Bağla…** aynı türden incelenmiş bir farktan sonra
   Gemini CLI'nin kendi `settings.json` dosyasına (`~/.gemini` içinde ya da `$GEMINI_CLI_HOME`
-  içindeki `.gemini` klasöründe) `nobi` adlı bir hook ekler, diğer ayarları olduğu gibi bırakır.
-  İçinde yorum satırı olan bir dosyaya dokunmaz; o zaman girdileri elle eklersin. Gemini CLI
-  hook'ları açılışta okur; `/hooks` komutu onları listeler. Hook'ları bir isteğe cevap kabul etmez, bu
-  yüzden cevabı Gemini'nin kendi penceresinde verirsin; orada bir soru beklediğinde ada söyler, istek
-  geçmişe Gemini'ye bırakılmış olarak yazılır. Frenin durdurduğunu da Gemini sorar, hiç sormadığı bir
-  modda (`--yolo`) bile.
+  içindeki `.gemini` klasöründe) `nobi` adlı bir hook ekler, diğer ayarları ve yorumlarını olduğu gibi
+  bırakır. Gemini CLI hook'ları açılışta okur; `/hooks` komutu onları listeler. Hook'ları bir isteğe cevap
+  kabul etmez, bu yüzden cevabı Gemini'nin kendi penceresinde verirsin; orada bir soru beklediğinde ada
+  söyler, istek geçmişe Gemini'ye bırakılmış olarak yazılır. Frenin durdurduğunu da Gemini sorar, hiç
+  sormadığı bir modda (`--yolo`) bile.
 - **Qwen Code:** aynı yoldan, kendi `settings.json` dosyası üzerinden bağlanır (`~/.qwen` içinde ya da
   mutlak bir yola ayarlıysa `QWEN_HOME`'un gösterdiği klasörde). İstekleri karta gelir. Qwen bir hook'u en
-  çok bir dakika bekler; bu yüzden 55 saniye sonra kart gider ve Qwen kendi penceresinde sorar. İçinde
-  yorum satırı olan bir dosyaya burada da dokunmaz; Qwen Code'da hook'lar kapalıysa (`disableAllHooks`
-  ayarı) adaya hiçbir şey ulaşmaz.
+  çok bir dakika bekler; bu yüzden 55 saniye sonra kart gider ve Qwen kendi penceresinde sorar. Qwen
+  Code'da hook'lar kapalıysa (`disableAllHooks` ayarı) adaya hiçbir şey ulaşmaz.
 - **Copilot CLI:** aynı sekmeden; Nobi kendi dosyasını yazar: `~/.copilot/hooks/nobi.json`. Copilot hangi
   çağrıyı soracağını önceden söylemez; bu yüzden bir oturumun ilk sorusunu onun kendi penceresinde
   cevaplarsın. Nobi bundan sonra sorduğunu bilir: dosya değişiklikleri ve ORTA'dan itibaren her şey önce

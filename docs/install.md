@@ -172,16 +172,15 @@ denies holds everywhere.
   [Uninstall](#9-uninstall)).
 - **Gemini CLI:** **Settings → Other agents → Connect…** adds a hook named `nobi` to Gemini CLI's
   own `settings.json` (in `~/.gemini`, or in the `.gemini` folder inside `$GEMINI_CLI_HOME`) after
-  the same kind of reviewed diff, and leaves every other setting as it is. A file with comments in
-  it is left alone: add the entries by hand then. Gemini CLI reads its hooks when it starts, and
-  `/hooks` lists them. Its hooks take no answer to a request, so you answer in Gemini's own window; the
-  island says when one waits there, and the history records it as left to Gemini. What the brake stops,
-  Gemini asks about as well, even in a mode that never asks (`--yolo`).
+  the same kind of reviewed diff, and leaves every other setting and your comments as they are. Gemini
+  CLI reads its hooks when it starts, and `/hooks` lists them. Its hooks take no answer to a request, so
+  you answer in Gemini's own window; the island says when one waits there, and the history records it as
+  left to Gemini. What the brake stops, Gemini asks about as well, even in a mode that never asks
+  (`--yolo`).
 - **Qwen Code:** connects the same way, through its own `settings.json` (in `~/.qwen`, or in the
   folder `QWEN_HOME` names when it is set to an absolute path). Its requests come to the card. Qwen waits
-  a minute for a hook and no longer, so after 55 seconds the card goes and Qwen asks in its own window. A
-  file with comments in it is left alone here too, and if hooks are switched off in Qwen Code (its
-  `disableAllHooks` setting), nothing reaches the island.
+  a minute for a hook and no longer, so after 55 seconds the card goes and Qwen asks in its own window. If
+  hooks are switched off in Qwen Code (its `disableAllHooks` setting), nothing reaches the island.
 - **Copilot CLI:** from the same tab; Nobi writes a file of its own, `~/.copilot/hooks/nobi.json`. Copilot
   doesn't say in advance which calls it would ask about, so you answer a session's first question in its
   own window. From then on Nobi knows that it asks, and its file changes and everything from MEDIUM up come
