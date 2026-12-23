@@ -471,7 +471,7 @@ class AppState {
   /** The microphone is open for a trial in Settings, which shows what comes of it: the island says that it is open. */
   trying = false;
   /** A talk with the mascot out loud (live.rs), and how it stands; null while there is none. */
-  talk: { id: number; state: "opens" | "on" | "muted" } | null = null;
+  talk: { id: number; state: "opens" | "on" | "muted"; works: boolean } | null = null;
   /** A voice command being said, or what has just come of one (listening.ts). */
   hearing: Hearing | null = null;
   flash: Flash | null = null;

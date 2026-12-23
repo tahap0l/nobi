@@ -442,7 +442,9 @@ function wander(now: number) {
 
 /** Its eyes follow the mouse over the whole screen, while the mouse has something to do. */
 function follow(now: number) {
-  if (!IS_TAURI || hovered || scene || prefersReducedMotion() || now - lookedAt < LOOK_EVERY_MS) return;
+  // Talked with, it looks at the user.
+  if (owl.voice !== null && !hovered) owl.lookX = owl.lookY = 0;
+  if (!IS_TAURI || hovered || scene || owl.voice !== null || prefersReducedMotion() || now - lookedAt < LOOK_EVERY_MS) return;
   lookedAt = now;
   void Bridge.buddyCursor().then((at) => {
     typing = !!at?.[2];
@@ -470,7 +472,7 @@ function stir(loud = false) {
 /** What is going on; while nothing is, its own thoughts. */
 function moodNow(): OwlMood {
   const mood = islandMood === "sleeping" ? "idle" : islandMood;
-  return talks === "thinks" && mood === "idle" ? "thinking" : mood;
+  return talks === "thinks" && (mood === "idle" || mood === "listening") ? "thinking" : mood;
 }
 
 /** Until then it nods to a new song (performance.now()). */
@@ -933,9 +935,10 @@ async function main() {
   }
   await onEvent<Settings>("settings-changed", applySettings);
   await onEvent<OwlMood>("buddy-mood", islandSays);
-  // A voice command is being said, and this loudly.
-  await onEvent<number>("buddy-loud", (level) => {
-    owl.loud = level;
+  // A voice command is being said, and this loudly. Or it is talked with: so loud are the user and its own voice, until that is over (null).
+  await onEvent<number | [number, number] | null>("buddy-loud", (level) => {
+    if (typeof level === "number") owl.loud = level;
+    else [owl.loud, owl.voice] = level ?? [0, null];
     wake();
   });
   await onEvent<boolean>("buddy-cut", (on) => {
@@ -1010,6 +1013,8 @@ async function main() {
       mood: islandSays,
       gape: (on: boolean) => { owl.gape = on; stir(true); },
       dance,
+      /** `nobiBuddy.talk(0, 0.8)`: how loud the user is and how loud it is itself; without, the talk is over. */
+      talk: (user = 0, own: number | null = null) => { [owl.loud, owl.voice] = [user, own]; wake(); },
       emote: (e: OwlEmote) => {
         stir();
         owl.triggerEmote(e);

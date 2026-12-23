@@ -27,11 +27,11 @@ test("the microphone is said to be open on the pill and in the header, for as lo
   const sync = () => signs.forEach((sign) => sign.sync());
   sync();
   assert.deepEqual([onPill.el.hidden, inHeader.el.hidden], [true, true]);
-  State.talk = { id: 7, state: "on" };
+  State.talk = { id: 7, state: "on", works: false };
   sync();
   assert.deepEqual([onPill.el.hidden, onPill.el.title, inHeader.el.hidden, inHeader.el.textContent], [false, "Microphone on", false, "Microphone on"]);
   assert.deepEqual([pill().text, pill().tone], ["Microphone on", "hear"]);
-  State.talk = { id: 7, state: "muted" };
+  State.talk = { id: 7, state: "muted", works: false };
   sync();
   assert.deepEqual([onPill.el.dataset.mic, inHeader.el.textContent, pill().tone], ["muted", "Microphone off", ""]);
   State.talk = null;
@@ -41,14 +41,14 @@ test("the microphone is said to be open on the pill and in the header, for as lo
 
 test("a press in the header ends the talk", () => {
   const sign = headerSign();
-  State.talk = { id: 7, state: "on" };
+  State.talk = { id: 7, state: "on", works: false };
   sign.sync();
   fire(sign.el, "click");
   assert.deepEqual(ended, ["7 user"]);
 });
 
 test("what waits for the user goes first in the pill's line; the sign stays beside it", () => {
-  State.talk = { id: 7, state: "on" };
+  State.talk = { id: 7, state: "on", works: false };
   State.approvals = [{ requestId: "r", sessionId: "s", risk: { level: "low" } }];
   assert.equal(pill().tone, "warn");
   State.approvals = [];

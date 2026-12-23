@@ -156,6 +156,11 @@ const DENY_DUR = 1.7;
 const YAWN_DUR = 1.7;
 /** Two bites and it is down, seconds. */
 const CHEW_DUR = 0.86;
+/** Quieter than this nobody says anything. */
+const AUDIBLE = 0.06;
+/** A gap between two words is no longer than this, and one between two sentences no longer than that, seconds. */
+const WORD_GAP = 0.7;
+const SENTENCE_GAP = 1.4;
 /** The "no" head shake inside a deny, seconds. */
 const SHAKE_DUR = 1.05;
 /** How long a reaction takes to hand over to the one that replaces it, seconds. */
@@ -523,6 +528,18 @@ export class OwlEngine {
   /** While it is `listening`: how loud the voice is, 0 to 1, and how much of that has reached its ears. */
   loud = 0;
   private heard = 0;
+  /**
+   * In a talk out loud: how loud its own voice is, 0 to 1; null outside of one. Its mouth goes with every
+   * syllable. For as long as it speaks it turns to whoever it talks with, and its hands talk along.
+   */
+  voice: number | null = null;
+  private mouth = 0;
+  /** Seconds since it last said something, and since it last heard something. */
+  private silent = Infinity;
+  private unheard = 0;
+  /** How much of its speaking shows, and in a talk, how much of its listening. */
+  private readonly speaks = new Spring(0, 0.34, 0.9);
+  private readonly attends = new Spring(1, 0.4, 0.8);
   private readonly musicW = new Spring(0, 0.4, 0.7);
   /** Seconds into the yawn before it falls asleep, −1 otherwise. */
   private yawnT = -1;
@@ -875,6 +892,7 @@ export class OwlEngine {
       return false;
     }
     if (this.moodW[this.moodI] < 0.995 || this.yawnT >= 0 || this.chewT >= 0 || !this.gapeW.settled) return false;
+    if (this.mouth > 0.002 || !this.speaks.settled || !this.attends.settled) return false;
     if (this.holds !== this.prop || !this.propW.settled || !this.musicW.settled) return false;
     if (Math.abs(this.live - (this.ambient && !this.fStill ? 1 : 0)) > 0.002 || !this.clothes.calm) return false;
     for (let i = 0; i < NP; i++) if (!this.springs[i].settled) return false;
@@ -932,7 +950,7 @@ export class OwlEngine {
       v(this.propW, 30), v(this.musicW, 30), of("open", 24), of("happy", 20), of("eye", 14), of("pupil", 8), of("tuft", 14),
       of("puff", 6), of("tilt", 45), of("nod", 1), of("wingL", 55), of("wingR", 55),
     );
-    if (this.yawnT >= 0 || this.heard > 0.02 || this.chewT >= 0 || !this.gapeW.settled) fast = DRIFT.hands;
+    if (this.yawnT >= 0 || this.heard > 0.02 || this.mouth > 0.02 || this.chewT >= 0 || !this.gapeW.settled) fast = DRIFT.hands;
     if (this.musicW.value > 0.02 || this.mood === "approval") fast = Math.max(fast, DRIFT.eyes);
     // A tail wags for joy.
     if (this.springs[P.happy].value > 0.1 || this.springs[P.blush].value > 0.1) fast = DRIFT.hands;
@@ -1035,6 +1053,7 @@ export class OwlEngine {
         if (v === v) tg[i] = lerp(tg[i], v, env);
       }
     }
+    this.talk(tg, dt);
     const ep = this.dizzyT >= 0 ? envelope(this.dizzyT, DIZZY_EP, 0.08, 0.45) : 0;
     if (ep > 0) {
       tg[P.spiral] = lerp(tg[P.spiral], 1, ep);
@@ -1109,6 +1128,35 @@ export class OwlEngine {
     // It sets off with the foot on the side it goes to.
     if (Math.abs(this.walkW.value) > 0.004) this.walkPh = (this.walkPh + (dt * TAU) / (this.who.gait ?? STEPS).stride) % TAU;
     else this.walkPh = this.walk > 0 ? Math.PI : 0;
+  }
+
+  /** A talk out loud: how it listens to the other one, and how it speaks. */
+  private talk(tg: Float32Array, dt: number): void {
+    const says = clamp(this.voice ?? 0, 0, 1);
+    this.silent = says > AUDIBLE ? 0 : this.silent + dt;
+    this.unheard = this.voice === null || this.loud > AUDIBLE ? 0 : this.unheard + dt;
+    this.speaks.target = this.silent < WORD_GAP ? 1 : 0;
+    this.speaks.step(dt);
+    // It may listen for minutes: the wing is behind its ear only while there is something to hear.
+    this.attends.target = this.unheard < SENTENCE_GAP ? 1 : 0;
+    this.attends.step(dt);
+    // A mouth opens faster than it closes.
+    if (this.fStill) this.mouth = 0;
+    else this.mouth += (says - this.mouth) * (1 - Math.exp(-dt * (says > this.mouth ? 42 : 20)));
+    const calm = 1 - clamp(this.attends.value, 0, 1);
+    if (calm > 0.001 && this.mood === "listening") {
+      for (const [part, value] of [[P.wingR, 0], [P.tilt, 0.09], [P.tuft, 0.4], [P.gazeX, 0]] as const) tg[part] = lerp(tg[part], value, calm);
+    }
+    const w = clamp(this.speaks.value, 0, 1);
+    if (w <= 0.001) return;
+    const t = this.fStill ? 0 : this.t;
+    // Now one hand goes up for a word, now the other.
+    const hand = (when: number) => 0.44 * Math.max(0, Math.sin(t * 1.9 + when)) ** 2;
+    const speaking = [
+      [P.open, 1], [P.squint, 0], [P.eye, 1.04], [P.pupil, 1.06], [P.gazeX, 0], [P.gazeY, 0.05], [P.tuft, 0.3],
+      [P.tilt, 0.075 * Math.sin(t * 1.3)], [P.nod, 1.6 * this.mouth], [P.wingL, hand(0)], [P.wingR, hand(2.5)],
+    ] as const;
+    for (const [part, value] of speaking) tg[part] = lerp(tg[part], value, w);
   }
 
   /** How it stands and where it looks with a prop in its hands, by weight `w`. */
@@ -1500,7 +1548,10 @@ export class OwlEngine {
     g.surprise = clamp((sp[P.eye].value - 1) / 0.3, 0, 1);
     // A yawn opens the beak too, slowly and wide.
     const chew = this.chewT >= 0 ? 0.6 * (bump(this.chewT, 0.04, 0.4) + bump(this.chewT, 0.46, CHEW_DUR)) : 0;
-    g.mouth = Math.max(head.beak, own.mouth * ow, chew, 0.92 * clamp(this.gapeW.value, 0, 1.08), this.yawnT >= 0 ? 0.95 * bump(this.yawnT, 0.2, YAWN_DUR - 0.1) : 0);
+    // With reduced motion a mouth that speaks stands open.
+    g.speaks = clamp(this.speaks.value, 0, 1);
+    const speech = still ? 0.42 * g.speaks : 0.95 * this.mouth;
+    g.mouth = Math.max(head.beak, own.mouth * ow, chew, speech, 0.92 * clamp(this.gapeW.value, 0, 1.08), this.yawnT >= 0 ? 0.95 * bump(this.yawnT, 0.2, YAWN_DUR - 0.1) : 0);
     g.blush = Math.max(sp[P.blush].value, who.blush ?? 0);
     g.danger = dW;
     g.approval = W[M_APPROVAL];
@@ -2131,8 +2182,8 @@ export class OwlEngine {
       }
     }
 
-    // Listening: the voice comes in from the side of the raised wing, louder with more of it.
-    const hw = W[M_LISTEN];
+    // Listening: the voice comes in from the side of the raised wing, louder with more of it. None does while it speaks.
+    const hw = W[M_LISTEN] * (1 - this.stage.speaks);
     if (hw > 0.02) {
       for (let i = 0; i < 3; i++) {
         const on = still ? 0.5 : clamp(this.heard * 3.4 - i * 0.8, 0, 1);

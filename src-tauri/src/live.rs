@@ -21,7 +21,7 @@ use serde_json::Value;
 use tauri::webview::{PermissionKind, PermissionResponse};
 use tauri::{AppHandle, Emitter};
 
-use crate::{found, log, talk};
+use crate::{buddy, found, island, log, presence, talk};
 
 mod codex;
 mod key;
@@ -78,6 +78,8 @@ struct Call {
     began: Instant,
     /// When its page was last heard of.
     seen: Instant,
+    /// Something the user asked for is being seen to.
+    works: bool,
 }
 
 static CALL: Mutex<Option<Call>> = Mutex::new(None);
@@ -102,13 +104,19 @@ struct News<'a> {
     id: u64,
     /// "opens", "on", "muted" or "over".
     state: &'a str,
+    works: bool,
     /// Why it is over (`Why::code`), else "".
     why: &'a str,
 }
 
 fn tell(app: &AppHandle, news: News) {
-    let _ = app.emit_to(crate::island::WINDOW_LABEL, "live", &news);
+    let _ = app.emit_to(island::WINDOW_LABEL, "live", &news);
     let _ = app.emit_to(talk::LABEL, "live", &news);
+}
+
+/// Tells the mascot on the desktop how loud the two are, or that the talk is over.
+fn mascot(app: &AppHandle, loud: Option<[f32; 2]>) {
+    let _ = app.emit_to(buddy::LABEL, "buddy-loud", loud);
 }
 
 // ── The microphone ───────────────────────────────────────────────────────────
@@ -256,7 +264,8 @@ fn over(app: &AppHandle, id: u64, why: &Why) {
     let said: String = crate::redact::redact(&why.said).chars().filter(|c| !c.is_control()).take(300).collect();
     let more = if said.is_empty() { String::new() } else { format!(" ({said})") };
     log::line(format!("live: {}, {} s: {}{more}", ended.about, ended.began.elapsed().as_secs(), why.code));
-    tell(app, News { id, state: "over", why: &why.code });
+    tell(app, News { id, state: "over", works: false, why: &why.code });
+    mascot(app, None);
     if let Some(server) = ended.server {
         std::thread::spawn(move || server.end());
     }
@@ -326,7 +335,8 @@ pub async fn live_open(app: AppHandle) -> Result<Opened, String> {
     crate::listen::listen_drop();
     let id = COUNT.fetch_add(1, Ordering::Relaxed) + 1;
     let now = Instant::now();
-    *call() = Some(Call { id, server: None, about: "nobody yet".into(), began: now, seen: now });
+    *call() = Some(Call { id, server: None, about: "nobody yet".into(), began: now, seen: now, works: false });
+    mascot(&app, Some([0.0; 2]));
     match beside(move || who(id)).await {
         Ok(way) => {
             with(id, |call| call.seen = Instant::now());
@@ -340,9 +350,16 @@ pub async fn live_open(app: AppHandle) -> Result<Opened, String> {
     }
 }
 
-/// Has the page's offer answered.
+/// Has the page's offer answered. `voice`: which of OpenAI's it would like; through Codex it is the one the user
+/// has chosen in ChatGPT.
 #[tauri::command]
-pub async fn live_call(app: AppHandle, id: u64, offer: String, prompt: String) -> Result<String, String> {
+pub async fn live_call(
+    app: AppHandle,
+    id: u64,
+    offer: String,
+    prompt: String,
+    voice: String,
+) -> Result<String, String> {
     let answer = match with(id, |call| call.server.clone()) {
         None => return Err("over".into()),
         Some(_) if offer.len() > MOST_OFFER || prompt.len() > MOST_PROMPT => Err(Why::new("broken", "too long")),
@@ -355,10 +372,14 @@ pub async fn live_call(app: AppHandle, id: u64, offer: String, prompt: String) -
             .await
         }
         Some(None) => match beside(|| key::stored().ok_or_else(|| Why::new("nobody", "no key"))).await {
-            Ok(key) => key::call(&key, &offer, &prompt).await.map(|(answer, model)| {
-                with(id, |call| call.about = format!("key, {model}"));
-                answer
-            }),
+            Ok(key) => {
+                let plain = voice.len() <= 40 && voice.chars().all(|c| c.is_ascii_alphanumeric());
+                let wants = key::Wants { offer: &offer, prompt: &prompt, voice: if plain { &voice } else { "" } };
+                key::call(&key, wants).await.map(|(answer, model)| {
+                    with(id, |call| call.about = format!("key, {model}"));
+                    answer
+                })
+            }
             Err(why) => Err(why),
         },
     };
@@ -373,15 +394,37 @@ pub async fn live_call(app: AppHandle, id: u64, offer: String, prompt: String) -
     }
 }
 
-/// The page is there, and this is how the talk stands: "opens", "on" or "muted".
+/// The page is there, and this is how the talk stands: "opens", "on" or "muted", and whether something is being
+/// seen to (`works`).
 #[tauri::command(async)]
-pub fn live_stands(app: AppHandle, id: u64, state: String) {
+pub fn live_stands(app: AppHandle, id: u64, state: String, works: bool) {
     let state = match state.as_str() {
         "opens" | "on" | "muted" => state,
         _ => return,
     };
-    if with(id, |call| call.seen = Instant::now()).is_some() {
-        tell(&app, News { id, state: &state, why: "" });
+    let worked = with(id, |call| {
+        call.seen = Instant::now();
+        std::mem::replace(&mut call.works, works)
+    });
+    let Some(worked) = worked else { return };
+    tell(&app, News { id, state: &state, works, why: "" });
+    if worked != works {
+        talk::mascot(&app, if works { "thinks" } else { "open" });
+    }
+}
+
+/// How loud the user is and how loud the voice, 0 to 1: up to 16 times a second, as long as somebody is heard.
+/// The mascot that is looked at moves its ears and its mouth with it: the one on the desktop, else the island's.
+#[tauri::command(async)]
+pub fn live_loud(app: AppHandle, id: u64, user: f32, voice: f32) {
+    if with(id, |_| ()).is_none() {
+        return;
+    }
+    let loud = [user, voice].map(|loud| if loud.is_finite() { loud.clamp(0.0, 1.0) } else { 0.0 });
+    if presence::is_out() {
+        mascot(&app, Some(loud));
+    } else {
+        let _ = app.emit_to(island::WINDOW_LABEL, "live-loud", loud);
     }
 }
 
@@ -415,7 +458,7 @@ mod tests {
         let mic = |window: &str| matches!(may(window, PermissionKind::Microphone), PermissionResponse::Allow);
         assert!(!mic("talk") && !mic("island"), "nobody has pressed anything");
         let now = Instant::now();
-        *call() = Some(Call { id: 1, server: None, about: String::new(), began: now, seen: now });
+        *call() = Some(Call { id: 1, server: None, about: String::new(), began: now, seen: now, works: false });
         assert!(mic("talk"));
         assert!(!mic("island") && !mic("settings") && !mic("buddy"));
         assert!(matches!(may("talk", PermissionKind::Camera), PermissionResponse::Deny));

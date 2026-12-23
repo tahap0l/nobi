@@ -3,7 +3,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { MASCOT_THEMES } from "../src/core/mascot-theme.ts";
-import { pickVoice, spoken, toneOf, voicesFor } from "../src/core/speech.ts";
+import { toneOf } from "../src/core/character.ts";
+import { pickVoice, spoken, voicesFor } from "../src/core/speech.ts";
 import { VOICE_MOODS, VOICE_RATE, loudness, renderVoice } from "../src/core/voice.ts";
 
 const THEMES = Object.keys(MASCOT_THEMES);
