@@ -45,6 +45,15 @@ pub fn type_now(mouse: (f64, f64)) -> bool {
     HANDS.lock().unwrap_or_else(PoisonError::into_inner).look(mouse, touched, Instant::now())
 }
 
+/// How long nobody has touched anything. None where the system doesn't say, and in a Wayland session: there
+/// it tells only of what Nobi's own kind of windows got.
+pub fn idle() -> Option<Duration> {
+    if cfg!(target_os = "linux") && std::env::var_os("WAYLAND_DISPLAY").is_some() {
+        return None;
+    }
+    touched()
+}
+
 /// How long ago the keyboard or the mouse was touched last, in any program.
 #[cfg(windows)]
 fn touched() -> Option<Duration> {

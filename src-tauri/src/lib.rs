@@ -56,9 +56,11 @@ mod mac_panel;
 mod mac_track;
 mod mascot_menu;
 mod mcp;
+mod me;
 mod migrate;
 mod mind;
 mod noted;
+mod nudge;
 mod open;
 mod packages;
 mod perch;
@@ -2235,6 +2237,12 @@ pub fn run() {
             beside::window_beside,
             buddy::buddy_tell,
             knitted::hat_done,
+            me::me_read,
+            me::me_tell,
+            me::me_forget,
+            nudge::nudge_say,
+            nudge::nudge_heard,
+            nudge::nudge_set,
             undo::undo_list,
             undo::undo_restore,
             undo::undo_forget,
@@ -2536,7 +2544,7 @@ mod tests {
         const ALL: &[&str] = &["island", "settings", "buddy", "talk"];
         const NOBODY: &[&str] = &[];
         Some(match command {
-            "boot" => ALL,
+            "boot" | "me_read" => ALL,
             "quiet_state" | "notify" | "custom_sounds" => ISLAND_AND_SETTINGS,
             "speech_voices" | "speech_say" => ISLAND_AND_SETTINGS,
             "listen_phrases" | "listen_start" | "listen_drop" => ISLAND_AND_SETTINGS,
@@ -2557,6 +2565,7 @@ mod tests {
             | "island_paused"
             | "buddy_tell"
             | "hat_done"
+            | "nudge_say"
             | "log_line"
             | "set_collapsed"
             | "set_island_rect"
@@ -2619,6 +2628,8 @@ mod tests {
             // What the user gives the mascot, and what money is worth.
             "given_pick" | "given_paste" | "given_text" | "given_words" | "given_picture" | "given_masked"
             | "given_forget" | "rates" => TALK,
+            // What became of a word of the mascot's own, and "Not this again".
+            "nudge_heard" | "nudge_set" => TALK,
             "look_now" | "look_picture" | "look_allow" => TALK,
             // Whoever asks for an answer shows who will give it.
             "mind_who" => &["island", "settings", "talk"],
@@ -2629,7 +2640,7 @@ mod tests {
             // Only the bubble can begin a talk; the island, which says that one is on, can end it.
             "live_open" | "live_call" | "live_stands" | "live_loud" => TALK,
             "live_end" => ISLAND_AND_TALK,
-            "open_location" => SETTINGS_AND_TALK,
+            "open_location" | "me_tell" => SETTINGS_AND_TALK,
             "talk_toggle" | "talk_soon" => BUDDY,
             "hotkeys_status"
             | "undo_list"
@@ -2685,6 +2696,7 @@ mod tests {
             | "calendar_add"
             | "calendar_change"
             | "calendar_remove"
+            | "me_forget"
             | "save_settings" => SETTINGS,
             "buddy_resize_by" | "buddy_ready" | "buddy_shape" => BUDDY,
             "buddy_open_island" | "window_parts" | "window_beside" => &["buddy", "talk"],

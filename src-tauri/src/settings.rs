@@ -268,6 +268,12 @@ pub struct Settings {
     pub buddy_away: i64,
     /// The side of the screen it hides behind (`presence::EDGES`), or "". Kept by Rust.
     pub buddy_edge: String,
+    /// What the mascot says by itself (`nudge.rs`): the day, every morning (`nudge::MORNING`: "ask", it asks whether
+    /// it should), what happened while nobody was there, who waits, and the rain when they go out.
+    pub says_morning: String,
+    pub says_back: bool,
+    pub says_waits: bool,
+    pub says_rain: bool,
     /// The cards of the island the user does not want to see (`widgets::PAGES`).
     pub island_hidden: Vec<String>,
     /// The card that is open under the sessions, or "". Kept by the island as it is pressed.
@@ -447,6 +453,10 @@ impl Default for Settings {
             buddy_click: "talk".into(),
             buddy_away: 0,
             buddy_edge: String::new(),
+            says_morning: "ask".into(),
+            says_back: true,
+            says_waits: true,
+            says_rain: true,
             island_hidden: Vec::new(),
             island_page: String::new(),
             island_idle: "edge".into(),
@@ -538,6 +548,9 @@ impl Settings {
         }
         if !["talk", "poke"].contains(&self.buddy_click.as_str()) {
             self.buddy_click = "talk".into();
+        }
+        if !crate::nudge::MORNING.contains(&self.says_morning.as_str()) {
+            self.says_morning = "ask".into();
         }
         self.buddy_away = self.buddy_away.max(crate::presence::UNTIL_CALLED);
         self.dnd_until = if self.dnd { self.dnd_until.max(0) } else { 0 };
@@ -934,11 +947,14 @@ impl LoadProblem {
     }
 }
 
-/// A new habit of the island's is a new install's: whoever has a file from before it
-/// keeps what they are used to until they choose otherwise.
+/// A new habit of the island's or the mascot's is a new install's: whoever has a file from before it
+/// keeps what they are used to until they choose otherwise. The mornings ask anybody.
 fn as_it_was(mut settings: Settings, file: &Map<String, Value>) -> Settings {
     if !file.contains_key("islandIdle") {
         settings.island_idle = "turns".into();
+    }
+    if !file.contains_key("saysBack") {
+        (settings.says_back, settings.says_waits, settings.says_rain) = (false, false, false);
     }
     if file.contains_key("promptProvider") {
         one_who_answers(&mut settings, file);
@@ -2492,6 +2508,12 @@ mod tests {
         ] {
             std::fs::write(&file, text).unwrap();
             assert_eq!(load_from(&file).settings.island_idle, idle, "{text}");
+        }
+        // Nor does the mascot begin to speak up by itself, but for the question whether it should.
+        for (text, says) in [(r#"{"language":"en"}"#, false), (r#"{"saysBack":true}"#, true), ("", true)] {
+            std::fs::write(&file, text).unwrap();
+            let s = load_from(&file).settings;
+            assert_eq!((s.says_morning.as_str(), s.says_back, s.says_waits), ("ask", says, says), "{text}");
         }
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(load_from(&file).settings.island_idle, "edge", "a new install");

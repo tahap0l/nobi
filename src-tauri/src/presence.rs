@@ -44,6 +44,8 @@ struct Stage {
     out: bool,
     /// What the island last said of it (`buddy-mood`).
     mood: String,
+    /// Since when something has been waiting for an answer.
+    waits: Option<Instant>,
     /// In "needed": there at least until then.
     until: Option<Instant>,
     /// The welcome is on the screen, whose last step introduces it: it would stand on the
@@ -55,8 +57,15 @@ struct Stage {
     called: Option<Instant>,
 }
 
-static STAGE: Mutex<Stage> =
-    Mutex::new(Stage { out: false, mood: String::new(), until: None, welcome: false, filled: false, called: None });
+static STAGE: Mutex<Stage> = Mutex::new(Stage {
+    out: false,
+    mood: String::new(),
+    waits: None,
+    until: None,
+    welcome: false,
+    filled: false,
+    called: None,
+});
 
 fn stage() -> std::sync::MutexGuard<'static, Stage> {
     STAGE.lock().unwrap_or_else(PoisonError::into_inner)
@@ -179,6 +188,7 @@ pub fn mood(app: &AppHandle, mood: &str) {
     let stay = {
         let mut stage = stage();
         let stay = if news(mood) { Some(NEWS_FOR) } else { (waits(&stage.mood) && !waits(mood)).then_some(AFTER) };
+        stage.waits = if waits(mood) { stage.waits.or_else(|| Some(Instant::now())) } else { None };
         stage.mood = mood.to_string();
         if let Some(stay) = stay {
             stage.until = Some(Instant::now() + stay);
@@ -214,6 +224,7 @@ pub fn tick(app: &AppHandle) {
         keep(app, |s| s.buddy_away = 0);
         settle(app);
     }
+    crate::nudge::tick(app);
 }
 
 /// Changes what only Rust keeps: in memory, on disk, in every window.
@@ -270,6 +281,11 @@ pub fn until(choice: &str, unix: i64, at: LocalTime) -> Option<i64> {
 /// Whether it is out on the screen, or on its way there.
 pub fn is_out() -> bool {
     stage().out
+}
+
+/// How long the island has been waiting for an answer, if it is.
+pub fn waits_for() -> Option<Duration> {
+    stage().waits.map(|since| since.elapsed())
 }
 
 /// Sends it away: for so many minutes, until the "morning", or until it is "called".

@@ -13,7 +13,7 @@ use crate::settings::Settings;
 use crate::sys::fullscreen;
 
 /// "HH:MM" → minutes after midnight.
-fn minutes(hhmm: &str) -> Option<u32> {
+pub(crate) fn minutes(hhmm: &str) -> Option<u32> {
     let (h, m) = hhmm.trim().split_once(':')?;
     let (h, m): (u32, u32) = (h.parse().ok()?, m.parse().ok()?);
     (h < 24 && m < 60).then_some(h * 60 + m)

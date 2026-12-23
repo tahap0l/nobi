@@ -26,6 +26,8 @@ commands.allow = [
   "island_paused",
   "buddy_tell",
   "hat_done",
+  "nudge_say",
+  "me_read",
   "buddy_menu",
   "quiet_state",
   "notify",
@@ -198,6 +200,10 @@ commands.allow = [
   "calendar_add",
   "calendar_change",
   "calendar_remove",
+  # What the mascot knows about the user.
+  "me_read",
+  "me_tell",
+  "me_forget",
 ]
 
 [[permission]]
@@ -224,11 +230,12 @@ commands.allow = [
   "talk_toggle",
   "talk_soon",
   "talk_close",
+  "me_read",
 ]
 
 [[permission]]
 identifier = "talk-commands"
-description = "The mascot's bubble: the user's own notes and timers, the weather, the player, the computer's own controls, opening a program or a page the user named, one question at a time to whoever answers, a talk out loud, for which it has the microphone while it is on, reading the one file the user gave it, the exchange rates of the day, and what the mascot is told in the line: go away, come, a trick, be quiet, open the island. It answers no agent's request and changes no setting but four: who answers, do not disturb, whether the computer stays awake for agents, and the weather's city."
+description = "The mascot's bubble: the user's own notes and timers, the weather, the player, the computer's own controls, opening a program or a page the user named, one question at a time to whoever answers, a talk out loud, for which it has the microphone while it is on, reading the one file the user gave it, the exchange rates of the day, and what the mascot is told in the line: go away, come, a trick, be quiet, open the island, and what to call the user. It answers no agent's request and changes no setting but five: who answers, do not disturb, whether the computer stays awake for agents, the weather's city, and what the mascot says by itself."
 commands.allow = [
   "boot",
   "talk_ready",
@@ -296,4 +303,9 @@ commands.allow = [
   "look_now",
   "look_picture",
   "look_allow",
+  # What the user tells it of themselves, and what became of a word of its own.
+  "me_read",
+  "me_tell",
+  "nudge_heard",
+  "nudge_set",
 ]

@@ -442,6 +442,18 @@ export interface ModelChoice {
   first: string;
 }
 
+/** What the mascot knows about the user, because they told it (me.rs `Me`). */
+export interface Known {
+  name: string;
+  /** Month and day: "05-29". */
+  birthday: string;
+  /** What they call it, and the program that is. */
+  words: Record<string, string>;
+}
+
+/** What the mascot says by itself, and why (nudge.rs `Reason`). */
+export type Nudge = "birthday" | "morning" | "back" | "waits" | "rain";
+
 /** A page that an answer rests on (mind/heard.rs `Source`). */
 export interface Source {
   title: string;
@@ -747,6 +759,17 @@ export const Bridge = {
     call<void>("buddy_tell", { event, payload }),
   /** A focus run is over, and the mascot has knitted a hat of this yarn meanwhile. */
   hatDone: (yarn: number) => call<void>("hat_done", { yarn }),
+  // ── What the mascot knows about the user, and says by itself (me.rs, nudge.rs) ──
+  meRead: () => call<Known>("me_read"),
+  /** What to call them, their birthday ("05-29"), or which program a `word` of theirs is; "" forgets it. */
+  meTell: (what: "name" | "birthday" | "word", value: string, word?: string) => call<Known>("me_tell", { what, value, word: word ?? null }),
+  meForget: () => call<Known>("me_forget"),
+  /** The island has found the words for what Rust has a moment for ("nudge"): `about` goes to the bubble. */
+  nudgeSay: (reason: Nudge, about: string) => call<void>("nudge_say", { reason, about }),
+  /** Whether the user has read it, or it ran out. */
+  nudgeHeard: (reason: Nudge, read: boolean) => call<void>("nudge_heard", { reason, read }),
+  /** "Not this again", or yes and no to the mornings. */
+  nudgeSet: (reason: Nudge, on: boolean) => call<void>("nudge_set", { reason, on }),
   buddyOpenIsland: () => call<void>("buddy_open_island"),
   /**
    * The mascot's page is listening: Rust asks the island ("buddy-ready") to
