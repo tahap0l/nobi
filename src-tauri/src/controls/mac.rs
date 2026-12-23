@@ -337,7 +337,8 @@ impl Text {
         let text = CString::new(text).ok()?;
         // SAFETY: the text ends with a zero and is copied.
         let made = unsafe { CFStringCreateWithCString(null(), text.as_ptr(), UTF8) };
-        (!made.is_null()).then_some(Text(made))
+        // Made only then: what is dropped is let go of, and nothing can't be.
+        (!made.is_null()).then(|| Text(made))
     }
 }
 
@@ -358,7 +359,8 @@ impl Hold {
         let (kind, name) = (Text::new(kind)?, Text::new(why)?);
         let mut id = 0;
         // SAFETY: both texts live as long as the call.
-        (unsafe { IOPMAssertionCreateWithName(kind.0, ON, name.0, &mut id) } == 0).then_some(Hold(id))
+        let held = unsafe { IOPMAssertionCreateWithName(kind.0, ON, name.0, &mut id) } == 0;
+        held.then(|| Hold(id))
     }
 }
 
