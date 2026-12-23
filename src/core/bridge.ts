@@ -559,6 +559,13 @@ export const Bridge = {
   buddyReady: () => call<void>("buddy_ready"),
   /** Linux without a compositor: the parts of its window the mascot is drawn in, as `[x, y, width, height]` in physical pixels. */
   buddyShape: (rects: number[][]) => call<void>("buddy_shape", { rects }),
+  /**
+   * Which parts of its window a page draws, as `[x, y, width, height]` in its own pixels: beside them the mouse
+   * goes to what lies under the window (beside.rs). Null: all of it takes the mouse.
+   */
+  windowParts: (parts: [number, number, number, number][] | null) => call<void>("window_parts", { parts, wide: window.innerWidth }),
+  /** The pointer is where the page draws nothing. */
+  windowBeside: () => call<void>("window_beside"),
   /** The desktop mascot feels like moving: Rust picks where to, moves its window, and says what to draw meanwhile. Null: it stays. */
   buddyStroll: () => call<{ side: number; ms: number; flies: boolean }>("buddy_stroll"),
   /** A hand is on it, or something happened: the stroll is over. */

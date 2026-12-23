@@ -167,7 +167,7 @@ commands.allow = [
 
 [[permission]]
 identifier = "buddy-commands"
-description = "The desktop mascot: its settings, its size, how large its pixels are, opening the island, saying it is listening, what it draws of its window (on Linux without a compositor), its menu, saying that it has gone out of sight or was let go of, a way to the edge or home, a stroll and its end, where the mouse is from its face, and its bubble."
+description = "The desktop mascot: its settings, its size, how large its pixels are, opening the island, saying it is listening, what it draws of its window, so that a click beside it goes to what lies under it, its menu, saying that it has gone out of sight or was let go of, a way to the edge or home, a stroll and its end, where the mouse is from its face, and its bubble."
 commands.allow = [
   "boot",
   "page_scale",
@@ -175,6 +175,8 @@ commands.allow = [
   "buddy_open_island",
   "buddy_ready",
   "buddy_shape",
+  "window_parts",
+  "window_beside",
   "buddy_gone",
   "buddy_menu",
   "buddy_dropped",

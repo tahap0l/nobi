@@ -269,6 +269,14 @@ fn pointer_in(o: Origin, (cx, cy): (f64, f64)) -> (f64, f64) {
     ((cx - o.x) / o.per_css, (cy - o.y) / o.per_css)
 }
 
+/// Where the pointer is in `win`, in logical pixels from its top-left corner.
+pub fn pointer_over(app: &AppHandle, win: &WebviewWindow) -> Option<(f64, f64)> {
+    let (at, scale) = (win.outer_position().ok()?, win.scale_factor().unwrap_or(1.0));
+    let (x, y) = pointer(app, if PIXEL_POINTER { 1.0 } else { main_scale(app) })?;
+    let k = if PIXEL_POINTER { scale } else { 1.0 };
+    Some(((x - units(at.x as f64, scale)) / k, (y - units(at.y as f64, scale)) / k))
+}
+
 /// The display the island lives on: the primary one, or the one under the cursor.
 fn target_monitor(app: &AppHandle, pref: &str) -> Option<Monitor> {
     let monitors = app.available_monitors().ok()?;

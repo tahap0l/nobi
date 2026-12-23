@@ -574,6 +574,9 @@ export class OwlEngine {
   private trickDropped = false;
   /** Idle seconds until the next one, and whether the last one was its own. */
   private nextTrick = 14;
+  private rests = 16;
+  /** Somebody types beside it: no trick now. */
+  hushed = false;
   private lastOwn = false;
   private readonly moves: Moves = { mouth: 0, roll: 0, turn: 0, lift: 0, x: 0, lean: 0, tall: 0, flight: 0, wag: 0, hold: 0, touch: 0, gone: 0, spin: 0, own: 0 };
   private readonly aim = (part: Param, value: number) => {
@@ -824,6 +827,13 @@ export class OwlEngine {
     this.trick = n === "own" ? OWN[this.theme] : EVERYONE[n % EVERYONE.length];
     this.trickT = this.trickW = 0;
     this.trickDropped = false;
+  }
+
+  /** How long it rests at least between two tricks of its own accord, in seconds; Infinity: it plays none. */
+  setRests(seconds: number): void {
+    if (seconds === this.rests) return;
+    this.rests = seconds;
+    this.nextTrick = seconds * (0.6 + 0.9 * this.rndIdle());
   }
 
   /** What is being played, for whoever draws it: null most of the time. */
@@ -1243,9 +1253,9 @@ export class OwlEngine {
     }
     this.idleWait += dt;
     this.nextTrick -= dt;
-    if (this.nextTrick <= 0 && this.drawn >= TRICK_SIZE) {
+    if (this.nextTrick <= 0 && this.drawn >= TRICK_SIZE && !this.hushed) {
       // Its own trick every other time, and in between one that all of them know.
-      this.nextTrick = 16 + this.rndIdle() * 14;
+      this.nextTrick = this.rests * (1 + 0.9 * this.rndIdle());
       this.idleWait = 0;
       this.play(this.lastOwn ? Math.floor(this.rndIdle() * EVERYONE.length) : "own");
       this.lastOwn = !this.lastOwn;

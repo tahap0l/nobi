@@ -12,6 +12,7 @@ mod agent_hooks;
 mod agents;
 mod assistant;
 mod audit;
+mod beside;
 mod brake;
 mod buddy;
 mod busy;
@@ -2168,6 +2169,8 @@ pub fn run() {
             assistant::island_keyboard,
             assistant::set_assistant_target,
             buddy::buddy_open_island,
+            beside::window_parts,
+            beside::window_beside,
             buddy::buddy_tell,
             undo::undo_list,
             undo::undo_restore,
@@ -2533,6 +2536,7 @@ mod tests {
             | "save_settings" => SETTINGS,
             "buddy_resize_by" | "buddy_ready" | "buddy_shape" => BUDDY,
             "buddy_open_island" => &["buddy", "talk"],
+            "window_parts" | "window_beside" => BUDDY,
             "buddy_stroll" | "buddy_halt" | "buddy_cursor" => BUDDY,
             "buddy_gone" | "buddy_dropped" | "buddy_travel" => BUDDY,
             // The island's mascot has the same menu, for one that is away.
