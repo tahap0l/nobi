@@ -157,8 +157,8 @@ pass, never something the allow hotkey or a batch approval can take. Rules may a
 
 **A plan can bring its edits along, the harmless ones.** Where Claude Code shows a plan, the card can let
 that session edit files of the project without asking again. This covers changes to files and nothing
-else, only those that count LOW, and only in the folder the session works in, wherever a path really
-leads: a command, `.env`, a git hook or a file beside the project is asked about as before
+else, only those that count LOW, and only in the folder the session works in, with every link on the way
+to the file followed: a command, `.env`, a git hook or a file beside the project is asked about as before
 (`src-tauri/src/rules.rs`, `may_edit`). It takes the same physical click as the plan, and ends with the
 session, with Nobi, or when you press **Ask again** in **Settings → Rules**. The card doesn't offer it
 where automatic approvals are off, in a strict project, for the home folder as a whole, or to a session
