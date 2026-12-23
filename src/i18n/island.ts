@@ -373,6 +373,7 @@ const tr = {
   "ap.sameLines": "değişmeyen {n} satır",
   "ap.sameLines#one": "değişmeyen {n} satır",
   "ap.youAsked": "İstediğin",
+  "ap.heard": "Az önce okudu",
 
   // Compact
   "cp.quiet": "Sessiz",
@@ -1303,6 +1304,7 @@ const en: { [K in keyof typeof tr]: string } = {
   "ap.sameLines": "{n} unchanged lines",
   "ap.sameLines#one": "{n} unchanged line",
   "ap.youAsked": "You asked",
+  "ap.heard": "Just read",
 
   "cp.quiet": "Quiet",
   "cp.waitingMany": "{n} requests need approval",

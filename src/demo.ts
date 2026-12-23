@@ -300,6 +300,15 @@ function sessions(island: Island) {
   State.flash = null;
 }
 
+/** What the agent in the second session has read from outside its project, the last of it last. */
+function reads(island: Island) {
+  const read = (tool_name: string, tool_input: Record<string, unknown>) =>
+    injectHook(island, { hook_event_name: "PostToolUse", session_id: "b", cwd: P.web, tool_name, tool_input });
+  read("WebFetch", { url: "https://example.com/setup" });
+  read("Read", { file_path: `${HOME}\\Downloads\\notes.txt` });
+  read("Bash", { command: "gh issue view 812 --comments" });
+}
+
 /**
  * What rules.rs says when an allow rule meets a request above the auto-allow
  * cap (LOW by default): only a MEDIUM request carries it.
@@ -1054,8 +1063,9 @@ export async function runDemo(island: Island, name: string) {
       approval(island, "r1", "a", "Bash", medium(), pushRuleNote());
       break;
     case "critical":
-      // The next request in the queue is the MEDIUM one a rule could not allow.
+      // The next request in the queue is the MEDIUM one a rule could not allow. `&heard`: its agent has read things.
       sessions(island);
+      if (params.has("heard")) reads(island);
       approval(island, "r1", "b", "Bash", critical());
       approval(island, "r2", "a", "Bash", medium(), pushRuleNote());
       break;

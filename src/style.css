@@ -1677,6 +1677,9 @@ svg.filled { fill: currentColor; }
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.appr-heard { gap: 5px; margin-top: -3px; }
+.appr-heard .why-who:first-child { margin-inline-end: 2px; }
+.appr-heard .short { flex: none; }
 
 /* The bottom of a box with more below fades out under its cue. */
 .fade-end {
