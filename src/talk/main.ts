@@ -375,7 +375,10 @@ async function main(): Promise<void> {
   await onEvent("talk-closed", closed);
   await onEvent<MindNews>("mind", heard);
   await Bridge.talkReady();
-  if (!IS_TAURI) demo(asks);
+  if (!IS_TAURI) {
+    if (import.meta.env.DEV) (await import("../demo-controls")).pretendControls(asks);
+    demo(asks);
+  }
 }
 
 // ── In a plain browser ───────────────────────────────────────────────────────

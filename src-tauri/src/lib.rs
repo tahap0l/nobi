@@ -2473,7 +2473,7 @@ mod tests {
             | "agenda_delete"
             | "agenda_notice"
             | "agenda_notice_dismiss" => ISLAND_AND_TALK,
-            "controls" | "control" | "awake" => ISLAND,
+            "controls" | "control" | "awake" => ISLAND_AND_TALK,
             "talk_close" => &["buddy", "talk"],
             "talk_ready" | "talk_fit" | "talk_type" | "mind_who" | "mind_ask" | "mind_stop" | "open_app"
             | "open_site" | "open_search" | "timers" | "timer_set" | "timer_stop" => TALK,
