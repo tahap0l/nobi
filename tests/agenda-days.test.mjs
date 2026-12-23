@@ -8,7 +8,7 @@ process.env.TZ = "Europe/Berlin";
 const { afterEach, test } = await import("node:test");
 const assert = (await import("node:assert/strict")).default;
 const { Agenda, addDays, dayAfterRollover, dayKey, parseDay } = await import("../src/core/agenda.ts");
-const { firstWeekday, weekCaption, weekDays } = await import("../src/core/week.ts");
+const { firstWeekday, weekCaption, weekDays, weeksTo } = await import("../src/core/week.ts");
 
 const ZONES = ["Europe/Berlin", "America/Santiago", "Australia/Lord_Howe"];
 
@@ -159,4 +159,13 @@ test("what is left over is said, and moves to today with a time that is still to
   assert.deepEqual(Agenda.leftOver(today), []);
   assert.deepEqual(Object.fromEntries(Agenda.on(today).map((i) => [i.id, i.time])), { late: null, tonight: "19:00", own: "14:00" });
   assert.equal(Agenda.next(now)?.id, "own");
+});
+
+test("a day is found in its week, however far, and across a clock change", () => {
+  process.env.TZ = "Europe/Berlin";
+  const wednesday = new Date(2026, 2, 25, 14, 20);
+  for (const [to, monday, sunday] of [["2026-03-25", 0, 0], ["2026-03-29", 0, 1], ["2026-03-30", 1, 1], ["2026-03-22", -1, 0], ["2027-03-24", 52, 52]]) {
+    assert.equal(weeksTo(wednesday, parseDay(to), 1), monday, `${to}, weeks from Monday`);
+    assert.equal(weeksTo(wednesday, parseDay(to), 7), sunday, `${to}, weeks from Sunday`);
+  }
 });

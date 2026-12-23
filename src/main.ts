@@ -3,6 +3,7 @@
 import "./tones.css";
 import "./ui/plan.css";
 import "./style.css";
+import "./ui/day.css";
 import { Bridge, IslandBridge, IS_TAURI, onEvent, type HookConnections } from "./core/bridge";
 import type { ListenNews } from "./core/listen";
 import { tellScale } from "./core/page-scale";
