@@ -1399,6 +1399,8 @@ const M = {
   "snd.errorDesc": ["Araç ya da yanıt hatayla bittiğinde", "A tool or reply ends with an error"],
   "snd.focus": ["Odak bitti", "Focus over"],
   "snd.focusDesc": ["Adadaki odak sayacı sona erdiğinde", "The island's focus timer runs out"],
+  "snd.timer": ["Süre doldu", "Time's up"],
+  "snd.timerDesc": ["Kurduğun bir sayaç bittiğinde, sessizde de", "A timer you set runs out, also while it is quiet"],
   "snd.reminder": ["Hatırlatma", "Reminder"],
   "snd.reminderDesc": ["Bir notun saati geldiğinde", "A note's time comes"],
   "snd.hoot": ["Selam", "Hello"],

@@ -117,6 +117,10 @@
 .compact-join[hidden] { display: none; }
 .compact-join:hover { filter: brightness(1.08); }
 
+/* A reminder that has stepped back. */
+.compact-bell { display: inline-flex; flex: none; color: var(--amber-ink); }
+#island[data-quiet="1"] .compact-bell { color: var(--muted); }
+
 /* The timers that run: at the right of the focus card, above its buttons. */
 .focus.with-timers { position: relative; }
 .focus.with-timers .focus-name { width: auto; }
