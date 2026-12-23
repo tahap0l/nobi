@@ -483,6 +483,24 @@ whole. The card on the island stays, and whichever is answered first counts.
   hours hold for the phone too. The bot has to be Nobi's alone, as Telegram hands each message to one
   reader. **Send a test message** on the card says what is wrong.
 
+### The mascot on your desktop
+
+Put it where you like; it stays there, and steps aside while the island is open at its place. Let go of it
+past a side of the screen, and it hides there with only its face peeking out. `Ctrl` (`⌘` on a Mac) and the
+wheel make it larger or smaller.
+
+- **A click** opens its bubble, **a double click** the island. **A right click** opens its menu: what is on
+  today, how lively it is, what it wears, and away with it for 15 minutes, for an hour, until the morning or
+  until you call it.
+- **Throw it,** and it turns over in the air, bounces off the side of the screen and gets up a little dizzy;
+  you can catch it on the way. Each falls as it is built: the robot like a stone, the ghost like a feather,
+  and the penguin slides on.
+- **Put it on the upper edge of a window,** and it sits there, rides along when you move that, and drops when
+  the window goes. Set to *Lively*, it visits windows by itself and goes home again.
+- **“Come here”**, said or typed, brings it to the pointer. “Dance” is a dance of some seven seconds, to a
+  beat of its own; “do your trick” is for what only its kind can do.
+- **How lively** it is says **Settings → Mascot**, from *Only when needed* to *Lively*.
+
 ### Asking the mascot
 
 Click the mascot on your desktop, or press `Ctrl+Alt+Space`, and type. While you type, the bubble shows what
@@ -491,7 +509,7 @@ bubble. What the mascot understands by itself it does at once, and asks no AI fo
 
 | Type | What happens |
 | --- | --- |
-| `tea 4 min`, `set a timer for 5 minutes` | A timer, up to a week long, twenty at a time. It is still there after a restart, and the mascot says when it is over, in quiet hours too. |
+| `tea 4 min`, `set a timer for 5 minutes` | A timer, up to a week long, twenty at a time. It is still there after a restart. When it is over the mascot says so and it rings, in quiet hours and in a call too: three times within twenty seconds, or until you answer it or close the bubble. **Settings → Notifications** switches its sound off. |
 | `call mum on Friday at 3`, `every day at 8 vitamins` | A note on the Day card, with a reminder |
 | `what's on tomorrow?`, `will it rain tomorrow?` | Shows your notes of that day; the weather in the town on the Weather card |
 | `pause`, `next song`, `what's playing` | Goes to your player, and shows it with its buttons. With several open that is the one you chose on the Media card, or else the one that began to play last; `pause` goes to the one you hear and never starts any. |
@@ -600,7 +618,7 @@ Hold a shortcut, say “stop”, let go: Nobi understands a few phrases, on your
 | “One”, “The second one”, or an answer's own words | Chooses that answer to the question on the card, among the first four |
 | “Send it” | Sends the answer you have chosen, once every question has one |
 | “Pause”, “Resume” | Pauses Nobi, once you have clicked to confirm it; puts it back on watch |
-| “Go away”, “Come back”, “Dance” | For the mascot on your desktop |
+| “Go away”, “Come here”, “Dance”, “Do your trick” | For the mascot on your desktop |
 | “Open the island”, “Close”, “Open the assistant”, “Open the settings”, “Start the timer” | What they say |
 
 Each has other ways to say it, and all of Nobi's languages have phrases of their own: the page lists them.
@@ -636,8 +654,9 @@ which ones are there.
   move it, pull at its edges to make it larger. The button with the arrow goes on in your browser, at the same
   second. Its buttons are on the Media card, too, and a request always comes up above it.
 - **Day** takes notes in your own words and shows under the line what it understood; an × gives a piece of it
-  back. What an earlier day left undone moves to today with one press. The arrows beside the week open the
-  card large: a month with dots, the day, and what comes after it, with how far off it is.
+  back. A reminder nobody answers steps back to a small bell on the folded island after an hour, and waits at
+  the top of the card. What an earlier day left undone moves to today with one press. The arrows beside the
+  week open the card large: a month with dots, the day, and what comes after it, with how far off it is.
 - **Weather** is for any town you name, in °C or °F. Opened large, it takes up to four times you go out, to
   work, with the dog, by bike, and says what awaits you at each; up to four other places; and, with **Show
   it**, the air and its pollen. While it rains in your town, the mascot holds an umbrella.
@@ -683,7 +702,8 @@ What is in a calendar stands between your notes, in a colour of its own; Nobi on
 - **Join** opens the meeting's page in your browser, exactly as the invitation has it. Nobi knows the links of
   Zoom, Google Meet, Teams, Webex, Jitsi, Whereby, GoTo, Slack, Discord, FaceTime and others. A server of a
   firm's own whose name begins with `meet.` or `jitsi.`, or a BigBlueButton, gets the button with the server's
-  name on it. No other link in an invitation becomes a button.
+  name on it. No other link in an invitation becomes a button. What you joined, or closed with ×, isn't said
+  again, after a restart either.
 - **When it can't be read,** its line in the settings says why, and the last copy stays on the Day card.
   *There is a web page at this address*: take the other link. *The calendar isn't shared at this address*: a
   new address was made, or sharing was switched off; remove the line and add it again.
@@ -845,9 +865,10 @@ If you set up the ChatGPT Web bridge, remove its extension in `chrome://extensio
 The buttons on **Settings → About** show these files in File Explorer.
 
 **Your own sounds.** A file in the sounds folder plays in the place of the sound it is named after:
-`finish.wav`, say. The names are `approval`, `danger`, `finish`, `error`, `focus`, `reminder`, `hoot`,
-`allow`, `deny`, `peek`, `open`, `close`, `blip`, `tick`, `poke` and `dizzy`. It takes wav, mp3, m4a, ogg and
-flac of 1 MB at most and plays the first ten seconds; where a file can't be played, Nobi's own sound does.
+`finish.wav`, say. The names are `approval`, `danger`, `finish`, `error`, `focus`, `timer`, `reminder`,
+`hoot`, `allow`, `deny`, `peek`, `open`, `close`, `blip`, `tick`, `poke` and `dizzy`. It takes wav, mp3, m4a,
+ogg and flac of 1 MB at most and plays the first ten seconds; where a file can't be played, Nobi's own sound
+does.
 
 ## 11. Troubleshooting
 
@@ -1022,6 +1043,13 @@ needed*.
 It strolls when it is *Normal* or *Lively* (**Settings → Mascot → How lively**) and there is nothing to do. It
 doesn't while you type, while its bubble is open, in quiet hours, behind the edge of the screen, or when your
 system is told to reduce motion. After two calm minutes it dozes off.
+
+### The mascot doesn't stay on a window
+
+It needs a title bar with room for it, a little wider than itself, and as much air over it as it is tall: not
+on a maximised window, not on one close to the upper side of the screen, and not over the buttons that close
+it. Another window in front of its place takes that away, too. When your system is told to reduce motion, it
+is put there and taken away without flying. Start Nobi again, and it stands where it last stood on the screen.
 
 ### The mascot won't take my file
 
@@ -1387,6 +1415,8 @@ on XWayland and sees only what X11 shows it:
 - **Quiet in full screen** doesn't notice native Wayland apps in full screen, and the mascot stays on the
   screen with them. For a presentation, switch Do not disturb on and hide the mascot for a while. That you
   type it knows only as far as the desktop tells X11 programs.
+- **The mascot** can't be thrown or sit on windows: in such a session no program is told where the others'
+  windows are, or when the button is let go. You can carry it, hide it behind the edge and call it as ever.
 - **Look at my screen** goes through the desktop, which asks you once whether Nobi may. Say no, and GNOME
   remembers it and asks no more: take a screenshot yourself then and paste it into the bubble, or have GNOME
   ask every program anew with `busctl --user call org.freedesktop.impl.portal.PermissionStore

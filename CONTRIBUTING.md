@@ -320,6 +320,8 @@ src-tauri/src/
   cinema.rs · cinema/  the window a video plays in: its page, and what each system needs for it
   listen.rs            voice commands: the shortcut, the model's file, what was heard; no command allows a request
   buddy.rs             the desktop mascot's window; stand.rs its size, stroll.rs its walks, presence.rs where it hides
+  hold.rs · fling.rs   whether a hand has it, and how it flies when it is let go of; perch.rs it sits on a window,
+                       ledge.rs what there is to stand on
   desk.rs · desk/      whether something fills its screen; hands.rs whether somebody types; beside.rs clicks beside it
   mascot_menu.rs       the right click on a mascot
   talk.rs              the mascot's bubble: its window, where it stands, who has the keyboard
@@ -361,7 +363,7 @@ src/
   baykus/              the mascots (Canvas 2D): owl.ts moves them all, cast.ts says what a character is,
                        birds.ts · beasts.ts · others.ts draw the animals, figures.ts · things.ts the rest,
                        clothes.ts what they wear, props.ts what they hold, tricks.ts what each does when
-                       left alone, pastimes.ts the knitting and the umbrella, stroke.ts tells when one is
+                       left alone, dance.ts how each dances, pastimes.ts the knitting and the umbrella, stroke.ts tells when one is
                        stroked; lantern.ts draws their light
   buddy/               the desktop mascot
   talk/                its bubble: the line, what is said, who should answer; live*.ts a talk out loud

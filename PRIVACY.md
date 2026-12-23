@@ -30,7 +30,8 @@ What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-t
 - **Your other calendars,** if you add any: their names, colors and reminders and the mail address they
   belong to, where the calendar's address or GNOME says so, by which Nobi knows the invitations you declined
   (`calendars.json`), and the last copy of each (`calendars`), so that the day is there without a
-  connection. **Remove** deletes all of it.
+  connection. Beside the copies stands which events you joined or closed, until each is over, so that a
+  restart doesn't announce them again (`calendars/over.json`). **Remove** deletes all of it.
 - **Files an agent deleted** (`undo`), for the days you choose, as described below.
 - **Fingerprints**, from which nobody can read what they were made of: of the MCP servers your agents
   use, with their command or address, secrets masked, so that Nobi can tell you when one is not the one
@@ -57,10 +58,15 @@ sessions still run, and in which terminal, by the list of running programs. When
 something fills the screen, it asks the system which window is in front, to stay quiet if it is the
 agent's own; that is never kept.
 
-So that the mascot on your desktop can go when something fills its screen, Nobi asks the system where the
-windows are and which program each belongs to, never for their titles or for what is in them. So that it
-keeps still while you type, it asks how long ago the keyboard or the mouse was last touched, never which
-key, nor in which program. Neither is written down or sent.
+So that the mascot on your desktop can go when something fills its screen, and can sit on a window and ride
+along, Nobi asks the system where the windows are and which program each belongs to, never for their titles
+or for what is in them. On a Mac, from the first time it sits on one until Nobi ends, the system also tells
+Nobi that a mouse button went down in another program, and Nobi takes nothing from that but that it did.
+Where the pointer is Nobi looks up while the island or the mascot is on the screen, so that a click lands
+where it should and the mascot can look at it, and while you carry the mascot also whether the button is
+still down, to know how fast you let go. So that it keeps still while you type, it asks how long ago the
+keyboard or the mouse was last touched, never which key, nor in which program. None of this is written down
+or sent.
 
 About a request Nobi may look at your files too: how many lines a file has that is to be written over,
 whether a `.gitignore` names a folder that is to be deleted, which MCP servers are in the configuration
@@ -407,7 +413,9 @@ Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulu
   önce bu ayarlardan, değiştirmeden önce de bir ajanın ayarlarından alınan kopyalar sen silene kadar kalır.
 - **Öteki takvimlerin,** eklersen: adları, renkleri, hatırlatmaları ve, takvimin adresi ya da GNOME
   söylüyorsa, ait oldukları e-posta adresi; Nobi reddettiğin davetleri ondan tanır (`calendars.json`). Bir
-  de gün bağlantı yokken de görünsün diye her birinin son kopyası (`calendars`). **Kaldır** hepsini siler.
+  de gün bağlantı yokken de görünsün diye her birinin son kopyası (`calendars`). Kopyaların yanında, yeniden
+  başlayınca bir daha söylenmesin diye, hangi etkinliğe katıldığın ya da hangisini kapattığın etkinlik
+  bitene kadar durur (`calendars/over.json`). **Kaldır** hepsini siler.
 - **Ajanların sildiği dosyalar** (`undo`), seçtiğin gün kadar; aşağıda anlatılıyor.
 - **Parmak izleri.** Kimse bunlardan neyin izi olduklarını okuyamaz: ajanlarının kullandığı MCP
   sunucularınınki, sırları maskelenmiş komutları ya da adresleriyle, biri daha önce izin verdiğin
@@ -434,10 +442,14 @@ oturumların sürdüğünü ve hangi terminalde olduklarını çalışan program
 bitince ya da bir şey ekranı kaplayınca önde hangi pencerenin olduğunu sisteme sorar, ajanınkiyse sessiz
 kalmak için; bu hiçbir zaman saklanmaz.
 
-Masaüstündeki maskot, bir şey ekranını kaplayınca gidebilsin diye Nobi sisteme pencerelerin nerede durduğunu
-ve hangi programın olduklarını sorar; başlıklarını ve içlerinde ne olduğunu hiç sormaz. Sen yazarken maskot
-kıpırdamasın diye klavyeye ya da fareye en son ne kadar önce dokunulduğunu sorar; hangi tuşa ya da hangi
-programda basıldığını hiç sormaz. İkisi de ne yazılır ne gönderilir.
+Masaüstündeki maskot bir şey ekranını kaplayınca gidebilsin, bir pencereye oturup onunla gezebilsin diye
+Nobi sisteme pencerelerin nerede durduğunu ve hangi programın olduklarını sorar; başlıklarını ve içlerinde
+ne olduğunu hiç sormaz. Mac'te, maskot ilk kez bir pencereye oturduktan sonra Nobi kapanana kadar, sistem
+Nobi'ye başka bir programda fare düğmesine basıldığını da haber verir; Nobi bundan yalnızca basıldığını
+alır. İmlecin yerine, ada ya da maskot ekrandayken, tıklaman yerini bulsun ve maskot ona bakabilsin diye
+bakar; maskotu taşırken, ne hızla bıraktığını bilmek için düğmenin hâlâ basılı olup olmadığına da. Sen
+yazarken maskot kıpırdamasın diye klavyeye ya da fareye en son ne kadar önce dokunulduğunu sorar; hangi tuşa
+ya da hangi programda basıldığını hiç sormaz. Bunların hiçbiri ne yazılır ne gönderilir.
 
 Bir istek için dosyalarına da bakabilir: üzerine yazılacak dosyanın kaç satır olduğuna, silinecek
 klasörün bir `.gitignore`'da geçip geçmediğine, Claude Code'un, Codex'in ve Cursor'un ayar dosyalarında

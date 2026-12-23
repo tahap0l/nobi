@@ -482,6 +482,22 @@ bütünüyle gösterdiğine izin verir. Adadaki kart yerinde kalır; hangisi ön
   sessiz saatler telefon için de geçerlidir. Botu yalnızca Nobi kullanmalı, çünkü Telegram her mesajı
   tek bir okuyucuya verir. Karttaki **Deneme mesajı gönder** neyin yanlış olduğunu söyler.
 
+### Masaüstündeki maskot
+
+İstediğin yere koy; orada kalır, ada onun yerinde açılırsa kenara çekilir. Ekranın kenarından dışarı
+bırakırsan yalnızca yüzü görünecek biçimde saklanır. `Ctrl` (Mac'te `⌘`) ile tekerlek onu büyütür, küçültür.
+
+- **Tek tık** balonunu, **çift tık** adayı açar. **Sağ tık** menüsünü açar: bugün ne var, ne kadar hareketli
+  olsun, ne giysin; bir de 15 dakika, bir saat, sabaha kadar ya da sen çağırana kadar gizlenmesi.
+- **Fırlat onu:** havada takla atar, ekranın kenarından seker, başı dönerek doğrulur; yoldayken
+  yakalayabilirsin. Her biri kendi yapısına göre düşer: robot taş gibi, hayalet tüy gibi, penguen de kayar
+  gider.
+- **Bir pencerenin üst kenarına koy:** orada oturur, pencereyi taşıyınca onunla gider, pencere gidince düşer.
+  *Hareketli* iken pencerelere kendiliğinden uğrar, sonra yerine döner.
+- **“Buraya gel”**, söylesen de yazsan da, onu imlecin yanına getirir. “Dans et” yedi saniye kadar süren bir
+  danstır, her birinin ritmi kendine; “numaranı yap” yalnızca onun türünün yapabildiği içindir.
+- **Ne kadar hareketli** olacağını **Ayarlar → Maskot** belirler, *Yalnızca gerekince*'den *Hareketli*'ye.
+
 ### Maskota sorma
 
 Masaüstündeki maskota tıkla ya da `Ctrl+Alt+Space`'e bas ve yaz. Sen yazarken balon, Enter'ın ne yapacağını ve
@@ -490,7 +506,7 @@ Maskot kendi anladığını hemen yapar ve bunun için hiçbir yapay zekâya sor
 
 | Yaz | Ne olur |
 | --- | --- |
-| `çay 4 dk`, `5 dakika zamanlayıcı kur` | En çok bir haftalık bir sayaç, aynı anda yirmi taneye kadar. Nobi yeniden başlasa da sürer; süre dolunca maskot söyler, sessiz saatlerde de. |
+| `çay 4 dk`, `5 dakika zamanlayıcı kur` | En çok bir haftalık bir sayaç, aynı anda yirmi taneye kadar. Nobi yeniden başlasa da sürer. Süre dolunca maskot söyler ve sayaç çalar, sessiz saatlerde ve görüşmede de: yirmi saniye içinde üç kez ya da sen yanıtlayana, balonu kapatana kadar. Sesini **Ayarlar → Bildirimler** kapatır. |
 | `cuma 15'te annemi ara`, `her gün 8'de vitamin` | Gün kartında bir not ve hatırlatması |
 | `yarın ne var?`, `yarın yağmur var mı?` | O günün notlarını, Hava kartındaki yerin havasını gösterir |
 | `duraklat`, `sonraki şarkı`, `ne çalıyor` | Oynatıcına gider ve onu düğmeleriyle gösterir. Birden çoğu açıksa bu, Medya kartında seçtiğin, seçmediysen en son çalmaya başlayandır; `duraklat` sesi gelene gider ve hiçbirini başlatmaz. |
@@ -599,7 +615,7 @@ Bir kısayola basılı tut, “durdur” de, bırak: Nobi birkaç sözü bilgisa
 | “Bir”, “İkincisi” ya da cevabın kendi sözleri | Karttaki soruda, ilk dört cevaptan o cevabı seçer |
 | “Gönder” | Her soru cevaplanınca seçtiğin cevabı gönderir |
 | “Duraklat”, “Devam et” | Bir tıkla onayladıktan sonra Nobi'yi duraklatır; yeniden nöbete koyar |
-| “Saklan”, “Geri gel”, “Dans et” | Masaüstündeki maskot için |
+| “Saklan”, “Buraya gel”, “Dans et”, “Numaranı yap” | Masaüstündeki maskot için |
 | “Adayı aç”, “Kapat”, “Asistanı aç”, “Ayarları aç”, “Sayacı başlat” | Adı üstünde |
 
 Her birinin başka söyleniş biçimleri de var ve Nobi'nin her dilinin kendi sözleri var: hepsi o sayfada.
@@ -634,7 +650,8 @@ Kartlar** söyler.
   tutup taşı, kenarından çekip büyüt. Oklu düğme aynı saniyeden tarayıcında sürdürür. Düğmeleri Medya kartında
   da vardır; bir istek her zaman onun üstünde açılır.
 - **Gün** kendi sözlerinle yazdığın notları alır, ne anladığını satırın altında gösterir; × bir parçasını geri
-  verir. Önceki günden açık kalanı tek basışla bugüne taşırsın. Haftanın yanındaki oklar kartı büyütür:
+  verir. Yanıtlamadığın bir hatırlatma bir saat sonra kapalı adada küçük bir zile çekilir ve kartın en üstünde
+  bekler. Önceki günden açık kalanı tek basışla bugüne taşırsın. Haftanın yanındaki oklar kartı büyütür:
   noktalarıyla bir ay, gün ve ardından gelenler, ne kadar kaldığıyla.
 - **Hava** adını yazdığın her yer için çalışır, °C ya da °F ile. Büyütülünce dışarı çıktığın dört saate kadar
   alır, işe, köpekle, bisikletle, ve her birinde seni neyin beklediğini söyler; dört başka yere kadar da;
@@ -681,7 +698,8 @@ Takvimdekiler notlarının arasında, kendi rengiyle durur; Nobi yalnızca okur.
 - **Katıl** toplantının sayfasını tarayıcında, davette nasılsa öyle açar. Nobi Zoom, Google Meet, Teams,
   Webex, Jitsi, Whereby, GoTo, Slack, Discord, FaceTime ve başkalarının bağlantılarını tanır. Bir şirketin adı
   `meet.` ya da `jitsi.` ile başlayan kendi sunucusunda ya da bir BigBlueButton'da düğmenin üstünde sunucunun
-  adı yazar. Davetteki başka hiçbir bağlantı düğme olmaz.
+  adı yazar. Davetteki başka hiçbir bağlantı düğme olmaz. Katıldığın ya da × ile kapattığın, Nobi yeniden
+  başlasa da bir daha söylenmez.
 - **Okunamazsa** nedenini ayarlardaki satırı söyler, son kopya Gün kartında kalır. *Bu adreste takvim yok, bir
   web sayfası var*: öteki bağlantıyı al. *Takvim bu adreste paylaşılmıyor*: yeni bir adres üretilmiş ya da
   paylaşım kapatılmış; satırı kaldırıp yeniden ekle.
@@ -845,9 +863,9 @@ sayfasından kaldır.
 **Ayarlar → Hakkında** sayfasındaki butonlar bu dosyaları Dosya Gezgini'nde gösterir.
 
 **Kendi seslerin.** Sesler klasöründeki bir dosya, adını taşıdığı sesin yerine çalar: örneğin `finish.wav`.
-Adlar: `approval`, `danger`, `finish`, `error`, `focus`, `reminder`, `hoot`, `allow`, `deny`, `peek`, `open`,
-`close`, `blip`, `tick`, `poke` ve `dizzy`. 1 MB'ı geçmeyen wav, mp3, m4a, ogg ve flac olur ve ilk on saniyesi
-çalar; çalınamayan bir dosyanın yerine Nobi'nin kendi sesi çalar.
+Adlar: `approval`, `danger`, `finish`, `error`, `focus`, `timer`, `reminder`, `hoot`, `allow`, `deny`, `peek`,
+`open`, `close`, `blip`, `tick`, `poke` ve `dizzy`. 1 MB'ı geçmeyen wav, mp3, m4a, ogg ve flac olur ve ilk on
+saniyesi çalar; çalınamayan bir dosyanın yerine Nobi'nin kendi sesi çalar.
 
 ## 11. Sorun giderme
 
@@ -1027,6 +1045,13 @@ masaüstünde** geri getirir) ya da **Ayarlar → Maskot**'taki **Ne kadar harek
 *Normal* ya da *Hareketli* iken (**Ayarlar → Maskot → Ne kadar hareketli**) ve yapacak bir şey yokken gezinir.
 Sen yazarken, balonu açıkken, sessiz saatlerde, ekranın kenarında saklanırken ve sistemin hareketi azaltacak
 biçimde ayarlıyken gezinmez. İki dakika sakin geçince uyuklar.
+
+### Maskot pencerenin üstünde durmuyor
+
+Kendisinden biraz geniş bir başlık çubuğu, üstünde de boyu kadar boşluk ister: büyütülmüş bir pencerede,
+ekranın üst kenarına çok yakın bir pencerede ve pencereyi kapatan düğmelerin üstünde durmaz. Yerinin önüne
+başka bir pencere gelirse düşer. Sistemin hareketi azaltacak biçimde ayarlıyken uçmadan konur ve kalkar. Nobi
+yeniden başlayınca ekranda en son nerede durduysa oradadır.
 
 ### Maskot dosyamı almıyor
 
@@ -1390,6 +1415,9 @@ XWayland'de çalışır ve yalnızca X11'in ona gösterdiğini görür:
 - **Tam ekranda sessizlik**, tam ekrandaki yerel Wayland uygulamalarını fark etmez; maskot da onlar varken
   ekranda kalır. Sunumda Rahatsız etme'yi aç ve maskotu bir süreliğine gizle. Senin yazdığını da, masaüstü X11
   programlarına ne kadarını söylüyorsa o kadar bilir.
+- **Maskot** fırlatılamaz, pencerelere oturamaz: böyle bir oturumda hiçbir programa ötekilerin pencerelerinin
+  nerede olduğu ve düğmenin ne zaman bırakıldığı söylenmez. Taşımak, kenara gizlemek ve çağırmak her zamanki
+  gibidir.
 - **Ekranıma bak** masaüstünden geçer; o da Nobi'ye izin verip vermediğini bir kez sorar. Hayır dersen GNOME
   bunu hatırlar ve bir daha sormaz: o zaman ekran görüntüsünü kendin alıp balona yapıştır ya da şu komutla
   GNOME'un bütün programlara yeniden sormasını sağla: `busctl --user call

@@ -120,7 +120,7 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
 - **What keeps the computer awake (`awake.rs`) always has an end**: silence, a dead process and a question nobody answers all let
   go. Not `SetThreadExecutionState` on Windows: it belongs to a thread.
 - The agenda (`agenda.rs`) lives in `agenda.json` next to the settings; reminders respect quiet
-  hours and go through `redact::redact`. A timer (`timers.rs`, `timers.json`) is the user's own alarm and is told in quiet hours too.
+  hours and go through `redact::redact`. A timer (`timers.rs`, `timers.json`) is the user's own alarm: it rings in quiet hours and in a call too, three times at most until somebody answers it (`timer-rings`; `ANYWAY` in `src/core/sound.ts`).
 - **Quiet has one door** (`quiet.rs`): whoever makes a noise, opens or speaks unasked asks `quiet::reason` first (`reason_at_once` on the main
   thread); only the timer above goes past it. Whether somebody is in a call (`call.rs`) is looked up in that moment and watched for by
   nobody: each system's `controls::listeners` says who listens, `Listeners` decides, and what can't be told is no call. Whatever opens the
@@ -145,6 +145,10 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   window of ours that lets the mouse past (`beside.rs`) takes it again by itself: solid is how it rests.
 - **What a mascot does with its own hands** (`src/core/pastime.ts`, `src/baykus/pastimes.ts`: knitting, the umbrella) shows only while it is calm,
   never over a request, and moves as little as breathing: a run lasts for hours.
+- **Thrown, or on a window** (`fling.rs`, `perch.rs`, `ledge.rs`, `hold.rs`): where the windows are and whose comes from `desk.rs` alone; the
+  button is looked at only while a hand has the mascot, and what a window does only while the mascot sits on it. The whole way of a throw is
+  worked out as it begins (`fling.rs`), and each of the 22 is built in its own way there (`build`). It moves no window but its own. In a
+  Wayland session it does neither: on some windows and not on others would look broken.
 - 0 % CPU while hidden: the frame loop stops and the cursor poll parks.
 - **Nothing may freeze under the hand.** A `#[tauri::command]` that isn't `async` runs on the main thread, which every window, the tray and the menus hang on: one that reads or writes a file, starts a program or waits is `#[tauri::command(async)]` (`contract.rs` keeps the list of the few that may stay). Settings and the log are written by threads of their own (`keeper.rs`, `log.rs`), no lock is held while waiting for the main thread, and a page never redraws a control that is being dragged. `NOBI_BUSY=1` prints how long the main thread stayed away, whenever that was long (`busy.rs`).
 - The owl, icons and sounds are original. Do not import another project's characters, icons or sounds. Nobi ships no audio file: a user's own file in the `sounds` folder next to the settings (`sounds.rs`: a cue's name, a regular file, 1 MB at most) plays in a cue's place, read locally and never downloaded.

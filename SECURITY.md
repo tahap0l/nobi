@@ -295,7 +295,8 @@ and a click beside the drawing goes to the window that lies there; it is the sys
 Nobi makes, moves and passes on no click. On Linux the window has the shape of the drawing. Windows and
 macOS only know a window that takes the mouse and one that doesn't: there it takes it as a rule and steps
 aside for a quarter of a second at a time, only while the pointer is beside the drawing. If whatever looks
-after that stops, it takes the mouse again by itself (`src-tauri/src/beside.rs`).
+after that stops, it takes the mouse again by itself (`src-tauri/src/beside.rs`). Sitting on a window it
+moves nothing but itself: Nobi never moves, closes or changes a window of another program.
 
 **Physical-click guard.** While a request is waiting, Nobi records every press of the primary
 mouse button and whether it came from a real device:

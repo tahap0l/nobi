@@ -337,6 +337,9 @@ gösteren ve içine yazabileceğin bir balon açılır; masaüstünde maskot yok
 - **Masaüstünde de.** İstediğin yere sürükle ya da ekranın kenarından dışarı bırak, yalnızca yüzü görünsün;
   `Ctrl` ve tekerlek onu büyütür. Tek tık balonunu, çift tık adayı, sağ tık menüsünü açar: bugün ne var, ne
   kadar hareketli olsun, bir süre gizlensin mi.
+- **Fırlat onu.** Havada takla atar, ekranın kenarından seker, başı dönerek doğrulur. Bir pencerenin üst
+  kenarına koyarsan orada oturur, pencereyle birlikte gezer. “Buraya gel” deyince imlecin yanına gelir, “dans
+  et” deyince dans eder.
 - **Görgüsü var.** Sen yazarken kıpırdamaz, açılan adaya yer verir, ekranını bir film, oyun ya da sunum
   kaplayınca ortadan kaybolur. Yanına yaptığın tıklama, orada duran pencereye gider.
 - **Boş durmaz.** Sen odaklanırken bere örer ve onu gece yarısına kadar takar. Şehrinde yağmur yağarken
@@ -1002,7 +1005,7 @@ sessizlik** (varsayılan olarak açık; bir uygulama mikrofonunu kullanırken; [
 anlar](docs/kurulum.md#görüşmede-sessizlik-ve-paylaşılan-ekran)). Sessizken ses çalmaz, bildirim gelmez, ada
 kendiliğinden açılmaz — ama istekler yine sıraya girer ve kapalı ada bekleyen bir istek olduğunu söyler.
 Başlangıcı ve bitişi aynı olan sessiz saatler hiç sessizlik demektir; bütün gün sessizlik için Rahatsız
-etme'yi kullan. Kendi kurduğun bir sayaç yine de haber verir; bağladığın telefon da yalnızca ilk ikisine uyar.
+etme'yi kullan. Kendi kurduğun bir sayaç yine de çalar; bağladığın telefon da yalnızca ilk ikisine uyar.
 
 Bunların hiçbiri açık değilken de, tam önünde duran pencerede biten bir tur ses çıkarmaz; odak sayacı
 işlerken biten işler de. İkisini de **Ayarlar → Bildirimler**'den kapatabilirsin.

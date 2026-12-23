@@ -69,6 +69,10 @@ model behind each was a stand-in that asked for the commands.
 - **Eight mascots that are no animals:** a robot, a ghost, an astronaut, a cloud, a lantern, a bead against the evil
   eye, a cactus and a mushroom, each with a face, a voice, a walk and a habit of its own.
 - {{CLOTHES}}
+- **Throw it, or set it on a window.** It turns over in the air, bounces off the side of the screen and gets up a little
+  dizzy; on the upper edge of a window it sits, rides along, and drops when that goes. “Come here” brings it to the
+  pointer, and “dance” is a dance of seven seconds, to a beat of its own for each of them. On Wayland it can neither be
+  thrown nor sit on a window.
 - **It has things to do.** While you focus it knits a hat, and wears it until midnight; while it rains in your town it
   opens an umbrella. It is glad when you stroke it with the mouse, puts its headphones on when a new song begins, and
   yawns after two hours of agents at work without a break.
@@ -90,8 +94,8 @@ model behind each was a stand-in that asked for the commands.
   other Friday 9am water the plants`. What Nobi understood stands under the line before you press Enter. A note can
   remind you up to a day early, and a star puts it first. The agenda holds 1,000 of them (300 before).
 - **A reminder stays until you answer it:** done, in 10 minutes, in an hour, tomorrow. You find it on the folded island,
-  on the Day card, in the bubble and, on Linux and Windows, on the notification itself. What came due while Nobi was
-  closed waits there, without a sound.
+  on the Day card, in the bubble and, on Linux and Windows, on the notification itself. After an hour it steps back to a
+  small bell. What came due while Nobi was closed waits there, without a sound.
 - **The Day card, large:** the month, the chosen day, and what comes after it. What you deleted or put off can be undone.
 - **Weather that speaks of your day.** Tell the card when you go out, up to four times, and it says what awaits you:
   *Rain at 18:00, take an umbrella*, *Ice is possible at 08:15*. It takes any town, in °C or °F, and shows the next twelve
@@ -108,7 +112,7 @@ model behind each was a stand-in that asked for the commands.
   press, brightness, dark or light, lock, screenshot. The cup beside them keeps the computer awake, for a time or [while
   an agent works](docs/install.md#keeping-the-computer-awake-while-an-agent-works).
 - **Quiet in a call.** While an app uses your microphone, nothing pops up, makes a sound or speaks; only a timer you set
-  is told all the same. Do not disturb can end after an hour or in the morning, and a turn that ends in the window in
+  rings all the same. Do not disturb can end after an hour or in the morning, and a turn that ends in the window in
   front of you makes no sound.
 - **The island your way:** its size (80 to 160 %), what it shows while nothing goes on (the time, the weather, the next
   note, a limit, or a thin line at the edge), whether it opens under the mouse, and, on Windows and macOS, whether it is
@@ -190,6 +194,8 @@ model behind each was a stand-in that asked for the commands.
   found.
 - **A mascot behind the edge of a display that was unplugged** was nowhere to be seen. It hides behind the same edge of
   the display that is left, and goes back when the other one is there again.
+- **A mascot at the foot of the screen** stood higher after the next start, and one that the mouse had woken never took
+  a step again.
 - **The limits** jumped back when an idle session reported old numbers. The alarms of the lion, the panda and the dragon
   sounded like “done”.
 - **Windows and AltGr:** the default shortcuts took letters away from Polish, Czech, Hungarian and other keyboards. A
@@ -200,7 +206,8 @@ model behind each was a stand-in that asked for the commands.
 - **Linux on Wayland:** clicks went through the island to the window below it, unless an X11 window was there. On GNOME,
   “Show desktop” hid it together with a request.
 - **Linux:** called by its shortcut over the settings window, the island closed again at once. In a long list the scroll
-  bar lay on the buttons at the end of a row. Nobi ended on a session without any X display.
+  bar lay on the buttons at the end of a row. A black bar stood at the top of the screen for a moment as Nobi started.
+  Nobi ended on a session without any X display.
 
 ## [4.5.0] - 2026-12-23
 

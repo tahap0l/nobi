@@ -341,6 +341,9 @@ at a glance and a line to type in; with no mascot on the desktop, it opens at th
 - **On your desktop, too.** Drag it anywhere, or past the side of the screen, where only its face peeks out;
   `Ctrl` and the wheel make it larger. A click opens its bubble, a double click the island, a right click its
   menu: what is on today, how lively it is, or away with it for a while.
+- **Throw it.** It turns over in the air, bounces off the side of the screen and gets up a little dizzy. Put
+  on the upper edge of a window, it sits there and rides along. “Come here” brings it to the pointer, and
+  “dance” has it dance.
 - **It has manners.** It keeps still while you type, makes room for the open island, and is gone while a film,
   a game or a presentation fills its screen. A click beside it goes to the window that lies there.
 - **It keeps busy.** It knits a hat while you focus, and wears it until midnight. It opens an umbrella while
@@ -991,8 +994,8 @@ in a call** (on by default, while an app uses your microphone; [how Nobi can
 tell](docs/install.md#quiet-in-a-call-and-screens-you-share)). While it's quiet there are no sounds and no
 notifications, and the island doesn't pop open — but requests still queue, and the folded island tells you one
 is waiting. Quiet hours with the same start and end time mean no quiet hours at all; for a whole quiet day,
-use Do not disturb. A timer you set yourself is told all the same, and a phone you connected keeps to the
-first two.
+use Do not disturb. A timer you set yourself rings all the same, and a phone you connected keeps to the first
+two.
 
 Without any of these, a turn that ends in the window in front of you makes no noise, and neither does what
 finishes while a focus timer runs. Both can be switched off in **Settings → Notifications**.
