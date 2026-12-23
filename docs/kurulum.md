@@ -18,8 +18,8 @@ adımı anlatır. Sonda bir sorun giderme bölümü var.
 5. [Claude Code'a bağlama](#5-claude-codea-bağlama) ve [diğer ajanlar](#diğer-ajanlar-isteğe-bağlı)
 6. [Çalıştığını deneme](#6-çalıştığını-deneme)
 7. [Önerilen ilk ayarlar](#7-önerilen-ilk-ayarlar), ardından [otomatik mod](#claude-code-otomatik-moddayken),
-   [ajanın sildikleri](#ajanın-sildiğini-geri-alma), [maskot](#maskota-sorma), [telefonun](#telefondan-onay)
-   ve [sesli komut](#sesli-komut)
+   [ajanın sildikleri](#ajanın-sildiğini-geri-alma), [telefonun](#telefondan-onay), [maskota
+   sormak](#maskota-sorma), [onunla konuşmak](#maskotla-konuşma) ve [sesli komut](#sesli-komut)
 8. [Güncelleme](#8-güncelleme)
 9. [Kaldırma](#9-kaldırma)
 10. [Dosyalar nerede?](#10-dosyalar-nerede)
@@ -481,6 +481,30 @@ parola ya da anahtar gibi görünen bilgisayarında kalır, sonuçta yerine konu
 **Kimse** yanıtları kapatır. Sana ait bir şey de gidiyorsa, bir dosya, bir metin ya da gününle ilgili bir
 soruda önündeki günlerin notları, web'de hiçbir şey aranmaz. Soru da yanıt da saklanmaz: balon kapanalı beş
 dakika olunca konuşma unutulur.
+
+### Maskotla konuşma
+
+Windows'ta ve macOS'ta. Maskotun balonundaki dalgaya bas ya da menüsünden **Konuşalım…**'ı seç, *Dinliyorum*
+yazısını bekle ve konuş. Sesli, kendi dilinde yanıt verir, sözünü kesebilirsin; konuştuklarınız balonda yazılı
+durur. Şimdilik yalnızca konuşur: sayacı, notu ya da gününle ilgili soruyu yazarsın.
+
+İki şeyden biri gerekir; ikisi de varsa Codex kullanılır:
+
+- **Codex** 0.160 ya da daha yenisi, bu bilgisayarda, ChatGPT ile oturum açılmış (`codex login`), Plus ya da
+  daha büyük bir planda. Konuşma o plandan sayılır.
+- **Bir OpenAI API anahtarı,** **Ayarlar → Mesaj Atölyesi**'nde kaydettiğin gibi. Ücret o anahtara yazılır.
+
+Sistem ilk seferinde Nobi'nin mikrofonu kullanıp kullanamayacağını sorar. Mikrofon konuşma bitene kadar
+açıktır, balon da ada da bunu hep söyler; balondaki mikrofon düğmesi onu kapatır ve yeniden açar.
+
+- **Kapatmak için** aynı düğmeye ya da Esc'ye bas veya vedalaş. Bir dakika ses çıkmazsa, ekran kilitlenirse,
+  bilgisayar uyursa ve bir saat dolunca maskot kendisi kapatır.
+- **Konuşmada söylenen hiçbir şey bir isteğe izin vermez,** bir ajana cevap olmaz, onu durdurmaz, Nobi'yi
+  duraklatmaz.
+- **Olmuyor mu?** Balon nedenini söyler ve altına `codex refused:404` gibi kısa bir kod yazar. Yardım
+  edebilmemiz için bize o kod ile Nobi'nin kayıt dosyasındaki (**Ayarlar → Hakkında**) `live:` ile başlayan
+  son satır yeter. İkisinde de konuştuklarından tek söz yoktur.
+- **Balonda dalga yok mu?** Linux'ta Nobi'nin kullandığı web görünümü böyle bir görüşme yapamıyor.
 
 ### Sesli komut
 

@@ -41,7 +41,8 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   the island's weather card, which asks Open-Meteo for the chosen city's forecast (off until a
   city is picked), the package check (`packages.rs`, off until switched on), which asks npm, PyPI or
   crates.io and OSV about the packages a request installs, by name and version and nothing else, the
-  model for voice commands (`listen.rs`), downloaded once on a click, the phone (`phone.rs`, off until one is connected), which reaches `api.telegram.org` only while a request
+  model for voice commands (`listen.rs`), downloaded once on a click, a talk with the mascot (`live/key.rs`: one request to `api.openai.com`, only after the wave was pressed; the sound goes to the servers its
+  answer names, and through Codex it is Codex that calls), the phone (`phone.rs`, off until one is connected), which reaches `api.telegram.org` only while a request
   waits, and updates (`update.rs`): the latest release's number, asked of GitHub's API when the user
   clicks the button in Settings → About or once a day after switching that on (`update_notify`, off by
   default), sending nothing about the install. The assistant's other targets only open a fixed `https://` address from
@@ -78,6 +79,14 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   (`nobi-ears-1.bin`, put together by `scripts/voice/model.py`, published by the **Voice model** workflow)
   comes from this repository's `voice-1` release, only on a click, and only with the checksum in
   `listen.rs`. A new or changed phrase needs all 17 languages, and `ears/examples/silence.rs` run again.
+- **…and while the user talks with the mascot** (`live.rs`, `src/talk/live.ts`): from the press of the wave to the end of the talk; the
+  bubble and the island say so all the while, each with a way to end it, and muted the microphone is closed. There the sound does go out,
+  straight from the bubble's web view to OpenAI. What is said stands in the bubble and nowhere else: never in a log, a file or an event to
+  another window. `live::may` gives the microphone to the bubble alone, and only while a talk is on. A talk ends by itself after a minute
+  of silence, an hour, a locked screen, a sleep or a page that says nothing any more. Nothing in it answers an agent, stops one, writes to
+  one or pauses Nobi, and the page never sees the key. The Codex started for it (`live/codex.rs`) runs without the user's
+  servers, hooks and tools, and its own turns are interrupted before they ask a model; its methods are experimental, so try a change with
+  the real `codex app-server`. The voice model speaks two dialects (`src/core/live.ts`): never send the one's words to the other.
 - The system card (`widgets/stats.rs`) is polled only while it is on screen. Players tell of changes
   (`media-changed`, from `widgets/media/{windows,linux}.rs`), and only the open card asks where the song is; on macOS nobody tells, and
   they are asked now and then while something shows them. Looping CSS animations are scoped to `#island[data-mode="expanded"]`.

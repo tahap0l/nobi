@@ -2,7 +2,7 @@
 
 **English** · [Türkçe](#nobi-gizlilik-politikası)
 
-**Last updated: December 23, 2026**
+**Last updated: December 24, 2026**
 
 Nobi is a desktop application that helps you review AI coding-agent permission requests and prepare messages
 for AI agents, with a mascot that lends a hand with the rest of the day. It runs on your computer and does
@@ -189,6 +189,38 @@ and no text is made of it: Nobi's log says which command was understood, that it
 nothing was understood. **Delete**, beside *The downloaded file* on the same page, takes it off your
 computer again.
 
+## Talking with the mascot
+
+On Windows and macOS you can talk with the mascot. The microphone opens when you press the wave in its
+bubble or choose **Talk to me…** in its menu, and not before. It stays open until the talk is over, and what
+it hears goes straight from your computer to OpenAI, whose voice model answers. The bubble and the island
+show the whole time that it is open, and each has a button that ends the talk. Muting closes the microphone
+itself.
+
+OpenAI receives the sound of your microphone and a short text that says who the mascot is, which language
+Nobi speaks and what day and time it is. Nothing of your files, your projects or your agents goes along.
+With the call goes what such a connection needs, the addresses your computer has in its own networks, and as
+the sound travels directly between your computer and OpenAI's servers, they see your connection's IP
+address.
+
+Nobi calls OpenAI in one of two ways:
+
+- **Through your own Codex,** if it is on this computer and signed in with ChatGPT. Nobi starts it for the
+  talk and ends it afterwards. The sign-in stays with Codex: Nobi asks it whether somebody is signed in with
+  ChatGPT and on which plan, and reads neither its files nor its tokens. The talk counts towards your
+  ChatGPT plan, under the terms and data settings of your ChatGPT account.
+- **With your own OpenAI API key,** if there is one in your operating system's credential store and no such
+  Codex. The talk is billed to that key, under OpenAI's terms for its API, and Nobi asks OpenAI not to store
+  it.
+
+Nobi makes no recording. What was said stands in the bubble until that has been closed for five minutes, and
+is written down nowhere. Nobi's log has one line for a talk: which way it went, how many seconds it took and
+why it ended, with the message of OpenAI or Codex if they refused it.
+
+A talk ends when you hang up, with the same button, with Escape or with a goodbye. It ends by itself after a
+minute in which nobody said anything, when the screen is locked, the computer sleeps or the connection
+breaks, and after an hour.
+
 ## Optional cards on the island
 
 Weather is off by default. If you select a city, Open-Meteo receives that city's coordinates and your
@@ -269,7 +301,7 @@ open an issue at <https://github.com/tahap0l/nobi/issues>.
 
 [English](#nobi-privacy-policy) · **Türkçe**
 
-**Son güncelleme: 23 Aralık 2026**
+**Son güncelleme: 24 Aralık 2026**
 
 Nobi, yapay zekâ kodlama ajanlarının izin isteklerini incelemene ve ajanlara göndereceğin mesajları
 hazırlamana yardımcı olan bir masaüstü uygulamasıdır; maskotu da günün geri kalanında el uzatır.
@@ -452,6 +484,37 @@ bildiği sözlerle ve o an bir ajanın sorduğu sorunun seçenekleriyle bilgisay
 kısa an boyunca Nobi'nin belleğinde durur. Hiçbir zaman kaydedilmez, gönderilmez ve yazıya dökülmez:
 Nobi'nin günlüğüne yalnızca hangi komutun anlaşıldığı, söylenenin bir cevap olduğu ya da hiçbir şeyin
 anlaşılmadığı yazılır. Aynı sayfada *İndirilen dosya*'nın yanındaki **Sil** onu bilgisayarından kaldırır.
+
+## Maskotla konuşmak
+
+Windows'ta ve macOS'ta maskotla konuşabilirsin. Mikrofon, sen balonundaki dalgaya basınca ya da menüsünden
+**Konuşalım…**'ı seçince açılır, daha önce değil. Konuşma bitene kadar açık kalır ve duyduğu ses
+bilgisayarından doğrudan OpenAI'ye gider; yanıtı OpenAI'nin ses modeli verir. Balon da ada da mikrofonun
+açık olduğunu hep gösterir, ikisinde de konuşmayı bitiren bir düğme vardır. Sesini kapatınca mikrofonun
+kendisi kapanır.
+
+OpenAI, mikrofonunun sesini ve maskotun kim olduğunu, Nobi'nin hangi dili konuştuğunu, günü ve saati
+söyleyen kısa bir metni alır. Dosyalarından, projelerinden ya da ajanlarından hiçbir şey gitmez. Aramayla
+birlikte böyle bir bağlantının gerektirdiği de gider: bilgisayarının kendi ağlarındaki adresleri. Ses,
+bilgisayarınla OpenAI'nin sunucuları arasında doğrudan taşındığı için onlar bağlantının IP adresini de
+görür.
+
+Nobi OpenAI'yi iki yoldan biriyle arar:
+
+- **Kendi Codex'inle,** bu bilgisayardaysa ve ChatGPT ile oturum açılmışsa. Nobi onu konuşma için başlatır,
+  bitince kapatır. Oturum Codex'te kalır: Nobi ona yalnızca ChatGPT ile oturum açılıp açılmadığını ve hangi
+  planda olduğunu sorar; dosyalarını da anahtarlarını da okumaz. Konuşma ChatGPT planından sayılır ve
+  ChatGPT hesabının koşullarıyla veri ayarları geçerlidir.
+- **Kendi OpenAI API anahtarınla,** işletim sisteminin parola kasasında bir anahtar varsa ve böyle bir Codex
+  yoksa. Ücret o anahtara yazılır, OpenAI'nin API koşulları geçerlidir ve Nobi OpenAI'den konuşmayı
+  saklamamasını ister.
+
+Nobi ses kaydı yapmaz. Konuşulanlar, balon kapanalı beş dakika olana kadar balonda durur ve hiçbir yere
+yazılmaz. Nobi'nin günlüğünde bir konuşma için tek satır bulunur: hangi yoldan gittiği, kaç saniye sürdüğü
+ve neden bittiği; OpenAI ya da Codex reddettiyse onların iletisi de.
+
+Konuşma sen kapatınca biter: aynı düğmeyle, Escape ile ya da vedalaşarak. Bir dakika kimse konuşmazsa, ekran
+kilitlenirse, bilgisayar uyursa, bağlantı koparsa ve bir saat dolunca kendiliğinden de biter.
 
 ## Adadaki isteğe bağlı kartlar
 

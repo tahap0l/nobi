@@ -468,11 +468,11 @@ saate uyar (**Ayarlar → Genel → Gündüz ve gece**).
   (Windows'ta sesle yazma, macOS'ta Dikte; Linux'ta sistem dikte özelliği olmadığı için orada düğme
   yok); **Hazır promptlar** yapay zekâyı yeni kullananlara yirmiye yakın doldur-gönder kalıbı sunar.
   Claude, ChatGPT, Perplexity ya da Copilot uygulaması yüklüyse asistan tarayıcı yerine onu açar.
-- **Söyle, yapsın.** `Ctrl+Alt+V`'ye basılı tut ve “durdur”, “ne yapıyor” ya da “reddet” de: Nobi'nin on
-  yedi dilinin her birinde on dokuz komut, bir de ajanın sorusuna vereceğin cevap. Söylediğin,
-  bilgisayarında Whisper'ın küçük bir kopyasıyla anlaşılır; ses hiçbir zaman kaydedilmez, yazıya dökülmez,
-  gönderilmez. Hiçbir ses bir isteğe izin vermez, bir planı onaylamaz, çünkü bir videodan da gelebilir;
-  Nobi'yi duraklatmak da bir tık ister. **Ayarlar → Konuşma**'dan sen açana kadar kapalıdır; açınca
+- **Söyle, yapsın.** `Ctrl+Alt+V`'ye basılı tut ve “durdur”, “ne yapıyor” ya da “reddet” de: Nobi'nin on yedi
+  dilinin her birinde on dokuz komut, bir de ajanın sorusuna vereceğin cevap. Söylediğin, bilgisayarında
+  Whisper'ın küçük bir kopyasıyla anlaşılır; ses hiçbir zaman kaydedilmez, yazıya dökülmez, gönderilmez.
+  Dinlerken çalan şey kısılır. Hiçbir ses bir isteğe izin vermez, bir planı onaylamaz, çünkü bir videodan da
+  gelebilir; Nobi'yi duraklatmak da bir tık ister. **Ayarlar → Konuşma**'dan sen açana kadar kapalıdır; açınca
   gereken 80 MB'lık dosya bir kez iner ([neler söyleyebilirsin](docs/kurulum.md#sesli-komut)).
 
 <p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/listen-day.webp"><img src="docs/media/tr/listen.webp" width="760" alt="Bir sesli komut söylenirken: ada sesin dalgasını ve söylenebilecek üç sözü gösteriyor; altında masaüstü maskotu, bir aslan, patisi kulağında dinliyor"></picture></p>
@@ -525,6 +525,10 @@ gösteren ve içine yazabileceğin bir balon açılır; masaüstünde maskot yok
 - **Yapıştır, bir söze bas:** yazımını düzelt, çevir, kısalt, açıkla. Enter sonucu kopyalar ve balonu kapatır.
 - **Yanıtın önerdiği, düğme olarak gelir:** hatırlatma, sayaç, açılacak bir sayfa. Sen basınca olur. Bir
   ajanın isteği hiçbir zaman balonda cevaplanmaz, yalnızca kartında.
+- **Onunla konuş,** Windows'ta ve macOS'ta. Balondaki dalgaya bas ve yanındaki biriyle konuşur gibi konuş:
+  sesli, kendi dilinde yanıt verir, sözünü kesebilirsin; konuştuklarınız balonda yazılı durur. OpenAI'nin ses
+  modeliyle çalışır, ChatGPT planındaki kendi Codex'inle ya da kendi OpenAI anahtarınla. Şimdilik yalnızca
+  konuşur: yapacağı işi yazarsın.
 - **Kendiliğinden de konuşur:** süre dolunca ya da bir notun vakti gelince. O zaman klavyene dokunmaz.
 
 ### 🦉 Maskotlar
@@ -596,8 +600,8 @@ gösteren ve içine yazabileceğin bir balon açılır; masaüstünde maskot yok
   gitmez. Ne zaman susacağını bilmek için Nobi, bir tur biterken önde hangi pencerenin olduğuna ve birinin
   ekranı kaplayıp kaplamadığına bakar; sen yazarken maskot kıpırdamasın diye de klavyeye ya da fareye en son
   ne kadar önce dokunulduğuna, hangi tuşa basıldığına hiç bakmadan. Bunların hiçbirini yazmaz. Mikrofon
-  yalnızca sen bir sesli komut söylerken açıktır ve ada bunu gösterir; o sırada çalan kısılır, sesin de
-  anlaşılır anlaşılmaz atılır.
+  yalnızca sen bir sesli komut söylerken ya da maskotla konuşurken açıktır ve ada bunu gösterir. Komut
+  bilgisayarında anlaşılır, sesi hemen atılır; konuşmada ses, sana yanıt veren OpenAI'ye gider.
 - **Sırlar kayda geçmez.** API anahtarları, token'lar, parolalar, özel anahtarlar ve banka kartı numaraları,
   istek geçmişe yazılmadan ya da bildirimde gösterilmeden önce maskelenir. Onay kartı ise isteği her zaman
   eksiksiz gösterir.
@@ -1274,15 +1278,15 @@ koruyan yine aynı şey: geri alınamayacak olan seni bekler.
 
 Nobi'nin telemetrisi, hata raporu ya da kendi hesabı yok. Maskota sorduğun, verdiğin dosya ya da metinle
 birlikte, yanıtlasın diye seçtiğine gider; sen seçmeden hiçbir yere gitmez. Bir paranın kaç ettiğini
-frankfurter.dev'e sorar. **Ayarlar → Mesaj Atölyesi**'nde bir taslak, **Mesajı iyileştir** dediğinde
-bilgisayarındaki Ollama'ya (**cloud** etiketli bir modelde Ollama onu dışarı iletir) ya da onu seçtiysen
-OpenAI API'sine gider; kaydedilmez, hedefindeki ajana da gönderilmez. Adadaki **Burada sor** aynı sağlayıcıyı
-kullanır. Hava durumu kartı seçtiğin yeri Open-Meteo'ya sorar; **Ayarlar → Hakkında**'daki **Güncellemeleri
-denetle** de bastığında, ya da açarsan günde bir kez, GitHub'a son sürümü sorar; yeni sürüm yalnızca **Şimdi
-güncelle** dediğinde iner. Sesli komutun dosyası, sen isteyince Nobi'nin GitHub'daki sürümlerinden gelir.
-Paket denetimini açarsan paketler adlarıyla paket kayıtlarına ve OSV'ye sorulur. Bir telefon bağlarsan
-cevaplanmayan istekler, gizli değerler çıkarılarak, Telegram üzerinden ona gider. Hepsini [gizlilik
-politikası](PRIVACY.md) sayar.
+frankfurter.dev'e sorar. Maskotla konuşurken mikrofonunun sesi OpenAI'ye gider. **Ayarlar → Mesaj
+Atölyesi**'nde bir taslak, **Mesajı iyileştir** dediğinde bilgisayarındaki Ollama'ya (**cloud** etiketli bir
+modelde Ollama onu dışarı iletir) ya da onu seçtiysen OpenAI API'sine gider; kaydedilmez, hedefindeki ajana da
+gönderilmez. Adadaki **Burada sor** aynı sağlayıcıyı kullanır. Hava durumu kartı seçtiğin yeri Open-Meteo'ya
+sorar; **Ayarlar → Hakkında**'daki **Güncellemeleri denetle** de bastığında, ya da açarsan günde bir kez,
+GitHub'a son sürümü sorar; yeni sürüm yalnızca **Şimdi güncelle** dediğinde iner. Sesli komutun dosyası, sen
+isteyince Nobi'nin GitHub'daki sürümlerinden gelir. Paket denetimini açarsan paketler adlarıyla paket
+kayıtlarına ve OSV'ye sorulur. Bir telefon bağlarsan cevaplanmayan istekler, gizli değerler çıkarılarak,
+Telegram üzerinden ona gider. Hepsini [gizlilik politikası](PRIVACY.md) sayar.
 
 </details>
 

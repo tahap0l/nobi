@@ -10,13 +10,14 @@ and commands too.
 
 ## [Unreleased]
 
-The mascot is an assistant now. Click it and type, or drop a letter on it: it sets reminders and timers, opens programs,
-changes the song and the volume, says what a file wants from you, and has your own ChatGPT, Claude Code or Codex answer
-the rest. An agent that clicks and types on your computer is judged step by step, and the island says so while it does.
-Notes come again, reminders stay until you answer them, the Media card has each player's own buttons and can stop the
-music by itself, and the System card has your computer's own controls, with a cup that keeps it awake while an agent
-works. Whoever needs you stands first, and a request says in one line what will happen and why. Eight new mascots are no
-animals at all, all twenty-two have something to wear and better manners, and in the settings each thing has one place.
+The mascot is an assistant now, and on Windows and macOS you can talk with it. Click it and type, or drop a letter on
+it: it sets reminders and timers, opens programs, changes the song and the volume, says what a file wants from you, and
+has your own ChatGPT, Claude Code or Codex answer the rest. An agent that clicks and types on your computer is judged
+step by step, and the island says so while it does. Notes come again, reminders stay until you answer them, the Media
+card has each player's own buttons and can stop the music by itself, and the System card has your computer's own
+controls, with a cup that keeps it awake while an agent works. Whoever needs you stands first, and a request says in one
+line what will happen and why. Eight new mascots are no animals at all, all twenty-two have something to wear and better
+manners, and in the settings each thing has one place.
 
 **What was tested where.** By hand on Linux only: the real app on a virtual screen and in a real GNOME 46 session on
 Wayland, with the real Claude Code 2.1.357, Codex 0.180.0 and OpenCode 1.0.224, 1.2.27, 1.19.6 and a preview of 2. The
@@ -27,10 +28,12 @@ model behind each was a stand-in that asked for the commands.
 **Not tried:** anything here by hand on Windows or macOS, where CI builds it, runs the tests and has Nobi update itself;
 KDE; Cursor's own app; an agent that really works a computer, which Claude Code does on macOS and the Claude app on
 macOS and Windows (its calls came through the real relay, in the shape Claude's tools have); a real ChatGPT account
-(OpenAI was a stand-in, built after its own documents), and with it what a real model says about a file; the exchange
-rates from their real address; a file dropped on Windows, on macOS and on Wayland; any player but Chrome, VLC and mpv; a
-real person's voice, a real microphone and real loudspeakers; a screen whose brightness can be set; what a real graphics
-card makes of the island on Linux, which now paints itself there; two displays.
+(OpenAI was a stand-in, built after its own documents), and with it what a real model says about a file; a talk with
+OpenAI's real voice model, and one in the web views of Windows and macOS (it was tried in Chrome with a pretend
+microphone, through the real Codex 0.160.0 and 0.180.0 and with a key, against a stand-in that heard it and answered
+with sound); the exchange rates from their real address; a file dropped on Windows, on macOS and on Wayland; any player
+but Chrome, VLC and mpv; a real person's voice, a real microphone and real loudspeakers; a screen whose brightness can
+be set; what a real graphics card makes of the island on Linux, which now paints itself there; two displays.
 
 ### Added
 
@@ -52,6 +55,12 @@ card makes of the island on Linux, which now paints itself there; two displays.
   stands in the file is never taken for a wish of yours: an answer about it opens nothing and looks nothing up.
 - **Paste a text, press a word:** fix the writing, translate, shorter, explain. Enter copies the result and closes the
   bubble. Passwords and keys in the text stay on your computer and are back in their places in the result.
+- **Talk with the mascot,** on Windows and macOS. Press the wave in its bubble and speak: it answers out loud, lets
+  itself be interrupted, and what you both said stands in the bubble. It runs on OpenAI's voice model, through your own
+  Codex on your ChatGPT plan or with your own OpenAI key. The microphone is open only during the talk, and the bubble
+  and the island say so; after a minute of silence, when the screen is locked or when you say goodbye the mascot hangs
+  up. For now it only talks: what it is to do, you type. [The guide](docs/install.md#talking-with-the-mascot) says what
+  it needs.
 - **Eight mascots that are no animals:** a robot, a ghost, an astronaut, a cloud, a lantern, a bead against the evil
   eye, a cactus and a mushroom, each with a face, a voice, a walk and a habit of its own. The cloud drizzles when
   something went wrong, and the lantern's flame takes the colour of the risk.

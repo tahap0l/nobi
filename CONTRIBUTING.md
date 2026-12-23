@@ -168,8 +168,9 @@ yanked.
   `?loadError=1`, `?phone=on|pairing|blocked`, `?deletes=none|there`, `?suggest=0`…); look for `devParam()`
   calls and the list at the top of that file.
 - `/talk.html?do=tea 4 min` opens the mascot's bubble with that line said; `&text=` leaves it in the box,
-  `&full` has a full day, `&give=` a file on the line, `&first=all` asks who should answer. The others are
-  listed at `demo` in `src/talk/main.ts`.
+  `&full` has a full day, `&give=` a file on the line, `&first=all` asks who should answer, `&live=on` (`opens`,
+  `muted`, `silence`, `refused:404`…) talks with nobody at the other end. The others are listed at `demo` in
+  `src/talk/main.ts`.
 - Add `&lang=en`, `&lang=tr` or another language's code to any of them. In Settings, `&platform=macos` or
   `&platform=linux` shows the Mac or Linux wording; the island follows the browser's own system.
 - In the console, `nobi.inject({ … })` feeds the island a fake hook event.
@@ -304,6 +305,7 @@ src-tauri/src/
   talk.rs              the mascot's bubble: its window, where it stands, who has the keyboard
   mind.rs              who answers a question to the mascot, and with what: nobody before the user's yes
   chatgpt.rs           the user's own ChatGPT account: signing in at OpenAI, asking on the plan
+  live.rs · live/      a talk with the mascot: who takes the call (codex.rs, key.rs), the microphone, when it ends
   given.rs · given/    a file or a text given to the mascot: what it is, and the words in it
   rates.rs             what money is worth today
   open.rs              a program, a page or a search the user named

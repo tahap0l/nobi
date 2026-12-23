@@ -18,8 +18,9 @@ updating and uninstalling. A troubleshooting section is at the end.
 5. [Connect Claude Code](#5-connect-claude-code) and [other agents](#other-agents-optional)
 6. [Try it](#6-try-it)
 7. [Suggested first settings](#7-suggested-first-settings), then [auto mode](#claude-code-in-auto-mode), [what
-   an agent deleted](#getting-back-what-an-agent-deleted), [the mascot](#asking-the-mascot), [your
-   phone](#approvals-on-your-phone) and [voice commands](#voice-commands)
+   an agent deleted](#getting-back-what-an-agent-deleted), [your phone](#approvals-on-your-phone), [asking the
+   mascot](#asking-the-mascot), [talking with it](#talking-with-the-mascot) and [voice
+   commands](#voice-commands)
 8. [Update](#8-update)
 9. [Uninstall](#9-uninstall)
 10. [Where things live](#10-where-things-live)
@@ -479,6 +480,30 @@ your computer and is back in its place in the result.
 switches the answers off. When something of yours goes along, a file, a text or, with a question about your
 day, your notes of the days to come, nothing is looked up on the web. Neither question nor answer is kept: the
 talk is forgotten five minutes after the bubble was closed.
+
+### Talking with the mascot
+
+On Windows and macOS. Press the wave in the mascot's bubble, or choose **Talk to me…** in its menu, wait for
+*Listening*, and speak. It answers out loud, in your language, and lets itself be interrupted; what you both
+said stands in the bubble. It only talks for now: a timer, a note or a question about your day you type.
+
+It needs one of two things. If there are both, it is Codex:
+
+- **Codex** 0.160 or newer on this computer, signed in with ChatGPT (`codex login`), on Plus or a larger plan.
+  The talk counts towards that plan.
+- **An OpenAI API key,** as you save it in **Settings → Prompt Studio**. The talk is billed to it.
+
+The first time, the system asks whether Nobi may use the microphone. It is open until the talk is over, and
+the bubble and the island say so all the while; the microphone button in the bubble closes it and opens it
+again.
+
+- **Hang up** with the same button, with Esc or by saying goodbye. After a minute of silence, when the screen
+  is locked or the computer sleeps, and after an hour, the mascot hangs up by itself.
+- **Nothing said in a talk allows a request,** answers or stops an agent, or pauses Nobi.
+- **It doesn't work?** The bubble says why, with a short code below it, such as `codex refused:404`. That code
+  and the last line in Nobi's log that begins with `live:` (**Settings → About**) are what we need to help.
+  Neither holds a word of what was said.
+- **No wave in the bubble?** On Linux the web view Nobi uses can't hold such a call.
 
 ### Voice commands
 

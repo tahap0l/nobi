@@ -476,10 +476,10 @@ is or by the clock (**Settings → General → Day and night**).
   Perplexity or Copilot app is installed, the assistant opens it instead of the browser.
 - **Say it, and it's done.** Hold `Ctrl+Alt+V` and say “stop”, “what's it doing?” or “deny”: nineteen
   commands, in each of Nobi's seventeen languages, and the answers to an agent's question. What you say is
-  understood on your computer, by a small copy of Whisper; the sound is never recorded, written down or
-  sent. No voice allows a request or approves a plan, as it may as well come out of a video, and pausing
-  Nobi takes a click. Off until you switch it on in **Settings → Voice**, which downloads the 80 MB
-  file it needs, once ([what you can say](docs/install.md#voice-commands)).
+  understood on your computer, by a small copy of Whisper; the sound is never recorded, written down or sent.
+  While it listens, what plays gets quieter. No voice allows a request or approves a plan, as it may as well
+  come out of a video, and pausing Nobi takes a click. Off until you switch it on in **Settings → Voice**,
+  which downloads the 80 MB file it needs, once ([what you can say](docs/install.md#voice-commands)).
 
 <p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/listen-day.webp"><img src="docs/media/en/listen.webp" width="760" alt="A voice command being said: the island shows the wave of the voice and three phrases to say; below it the desktop mascot, a lion, listens with a paw at its ear"></picture></p>
 
@@ -532,6 +532,10 @@ at a glance and a line to type in; with no mascot on the desktop, it opens at th
   result and closes the bubble.
 - **What an answer offers is a button:** a reminder, a timer, a page to open. It happens when you press it. An
   agent's request is never answered in the bubble, only on its card.
+- **Talk with it,** on Windows and macOS. Press the wave in the bubble and speak, as you would with somebody
+  beside you: it answers out loud, in your language, and lets itself be interrupted; what you both said stands
+  in the bubble. It runs on OpenAI's voice model, through your own Codex on your ChatGPT plan or with your own
+  OpenAI key. For now it only talks: what it is to do, you type.
 - **It speaks up** when a timer is over or a note's time has come, and leaves your keyboard alone then.
 
 ### 🦉 Mascots
@@ -605,8 +609,8 @@ at a glance and a line to type in; with no mascot on the desktop, it opens at th
   To know when to keep quiet, Nobi looks which window is in front as a turn ends and whether one fills the
   screen, and so that the mascot keeps still while you type, how long ago the keyboard or the mouse was
   touched, never which key. None of it is written down. The microphone is open only while you say a voice
-  command, and the island shows it; what plays gets quieter meanwhile, and the sound of your voice is dropped
-  as soon as it is understood.
+  command or talk with the mascot, and the island shows it. A command is understood on your computer and its
+  sound dropped at once; in a talk the sound goes to OpenAI, whose voice answers you.
 - **Secrets stay out of the record.** API keys, tokens, passwords, private keys and bank card numbers are
   masked before a request is written to the history or shown in a notification. The approval card itself
   always shows the request in full.
@@ -1266,15 +1270,16 @@ be wrong. What protects you in the end is the same as ever: what can't be undone
 
 Nobi has no telemetry, no crash reports and no accounts of its own. A question to the mascot, with the file or
 the text you gave it, goes to the one you chose to answer, and nowhere before you chose; what money is worth
-it asks of frankfurter.dev. In **Settings → Prompt Studio** a draft goes to Ollama on your computer, which
-passes it on for a model marked **cloud**, or to the OpenAI API if you select that, when you click **Improve
-message**; it is neither saved nor sent to the agent it is meant for. The island's **Ask here** uses the same
-provider. The weather card asks Open-Meteo for the place you pick, and **Check for updates** in **Settings →
-About** asks GitHub for the latest release when you click it, or once a day if you switch that on; a new
-version is downloaded only when you click **Update now**. The file for voice commands comes from Nobi's
-releases on GitHub when you ask for it. The package check, once you switch it on, asks the package registries
-and OSV about packages by name. A phone, once you connect one, gets unanswered requests through Telegram, with
-secrets taken out. The [privacy policy](PRIVACY.md) lists everything.
+it asks of frankfurter.dev. While you talk with the mascot, the sound of your microphone goes to OpenAI. In
+**Settings → Prompt Studio** a draft goes to Ollama on your computer, which passes it on for a model marked
+**cloud**, or to the OpenAI API if you select that, when you click **Improve message**; it is neither saved
+nor sent to the agent it is meant for. The island's **Ask here** uses the same provider. The weather card asks
+Open-Meteo for the place you pick, and **Check for updates** in **Settings → About** asks GitHub for the
+latest release when you click it, or once a day if you switch that on; a new version is downloaded only when
+you click **Update now**. The file for voice commands comes from Nobi's releases on GitHub when you ask for
+it. The package check, once you switch it on, asks the package registries and OSV about packages by name. A
+phone, once you connect one, gets unanswered requests through Telegram, with secrets taken out. The [privacy
+policy](PRIVACY.md) lists everything.
 
 </details>
 

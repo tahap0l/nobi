@@ -95,21 +95,23 @@ risk.
 
 Network access is limited to what you ask for or switch on: a question to the mascot, which goes to the one
 you chose to answer and to nobody before you chose (your ChatGPT account at `auth.openai.com` and
-`api.openai.com`, the Claude Code or Codex on this computer, or Prompt Studio's provider), the exchange
-rates, asked of `api.frankfurter.dev` when you ask the mascot what money is worth, Prompt Studio's model
-request (Ollama on loopback, whose cloud-tagged models may forward the draft, or the OpenAI API after you
-select it and click **Improve message**), the island assistant's **Ask here** (the same provider), the
-weather card, which asks Open-Meteo for the forecast of the place you pick, and for towns of the name you
-typed when you press **Find**, the package check, which asks the npm, PyPI and crates.io registries and OSV
-about packages by name, approvals on your phone, which go through `api.telegram.org`, and GitHub, for a
-newer version of Nobi (its API, or this repository's releases page when that refuses) and for the file that
-voice commands need. The [privacy policy](PRIVACY.md) lists them all. Nobi only ever calls out and opens no
-port to the network. While you sign in to ChatGPT, ten minutes at most, it listens at `127.0.0.1`, which
-only this computer can reach, for your browser to come back, and takes nothing but the answer to the sign-in
-it began (`src-tauri/src/chatgpt.rs`, `visit`). Sending a message to an AI app from the assistant opens that
-app through a fixed link, or your browser at a fixed `https://` address; for most targets the message
-travels in that link or address, and the service may answer it as soon as it opens (the [privacy
-policy](PRIVACY.md) says which).
+`api.openai.com`, the Claude Code or Codex on this computer, or Prompt Studio's provider), a talk with the
+mascot, which goes to OpenAI once you press the wave (`api.openai.com` with your key, or through your own
+Codex; the sound then travels to the servers OpenAI names), the exchange rates, asked of
+`api.frankfurter.dev` when you ask the mascot what money is worth, Prompt Studio's model request (Ollama on
+loopback, whose cloud-tagged models may forward the draft, or the OpenAI API after you select it and click
+**Improve message**), the island assistant's **Ask here** (the same provider), the weather card, which asks
+Open-Meteo for the forecast of the place you pick, and for towns of the name you typed when you press
+**Find**, the package check, which asks the npm, PyPI and crates.io registries and OSV about packages by
+name, approvals on your phone, which go through `api.telegram.org`, and GitHub, for a newer version of Nobi
+(its API, or this repository's releases page when that refuses) and for the file that voice commands need.
+The [privacy policy](PRIVACY.md) lists them all. Nobi only ever calls out and opens no port to the network.
+While you sign in to ChatGPT, ten minutes at most, it listens at `127.0.0.1`, which only this computer can
+reach, for your browser to come back, and takes nothing but the answer to the sign-in it began
+(`src-tauri/src/chatgpt.rs`, `visit`). Sending a message to an AI app from the assistant opens that app
+through a fixed link, or your browser at a fixed `https://` address; for most targets the message travels in
+that link or address, and the service may answer it as soon as it opens (the [privacy policy](PRIVACY.md)
+says which).
 
 Nobi runs on Windows, on macOS (since 0.2.0) and on Linux (since 2.3.0). Where they differ, this
 page says so.
@@ -253,7 +255,8 @@ stop it, answer the island alone; previewing and writing hooks, testing rules an
 history answer the settings window alone; the desktop mascot only shows and moves itself and opens its menu,
 its bubble or the island, and can't send the island events. The bubble does what you type to it: notes,
 timers, the player, the computer's own controls, a program from the system's own list or a page to open, a
-question to the one you chose. It can't answer a request, nor write to an agent or stop one. A script
+question to the one you chose, the mascot's coming and going, do not disturb for an hour. On Windows and
+macOS it can also talk with you. It can't answer a request, nor write to an agent or stop one. A script
 running in the settings window, the mascot or its bubble can't approve a request. The computer's own
 controls (sound, microphones, brightness, the lock, a screenshot, staying awake) answer the island and the
 bubble alone; no agent, rule or event reaches them (`src-tauri/src/controls.rs`). The island, which shows
@@ -347,6 +350,29 @@ memory while it is understood on this computer, then dropped, and neither a reco
 made. The file that understands it is fetched once, on your click, and is used only if its SHA-256 is the
 one built into Nobi (`src-tauri/src/listen.rs`): that is looked at as it arrives, and again before it is
 used.
+
+**A talk with the mascot allows nothing either.** Whoever is in the room, or a video, can be heard there,
+too, and what the voice model makes of it can be wrong or somebody else's idea. So nothing said in a talk
+can answer an agent's request or question, stop an agent, write to one or pause Nobi: the bubble's window
+has no command for any of these (`src-tauri/permissions/windows.toml`, held by a test).
+
+**Only the bubble gets the microphone, and only during a talk.** Nobi answers a page's question for the
+microphone or the camera itself: yes to the bubble, from the press that begins a talk to its end, and no to
+everything else (`src-tauri/src/live.rs`, `may`). On Windows the web view is told not to remember the
+answer. The bubble has to show a sign of life every few seconds: after 15 without one Nobi ends the talk and
+takes the page away, so that no microphone stays open behind a window that hangs.
+
+**No page sees the key or the sign-in.** The page only makes the offer for the connection. Rust has it
+answered, with the key from the credential store in one request (`src-tauri/src/live/key.rs`) or by
+`codex app-server`, which keeps its own sign-in (`src-tauri/src/live/codex.rs`). When the other side
+refuses, the page gets the status and OpenAI's one word for it, and nothing else. The connection for the
+sound is the web view's own (WebRTC, which is always encrypted).
+
+**The Codex that is started for a talk can do nothing.** Codex begins a turn of its own each time the voice
+asks for some work, and Nobi ends that turn as it begins. Should one get through, it finds an empty folder,
+a sandbox that may only read, and none of your MCP servers, hooks, apps, plugins or the shell; whatever it
+asks of the program in front of it, a permission above all, is refused. API keys from the environment are
+not handed to it.
 
 **The phone can do less than the island.** No press on this computer stands behind an answer from the
 phone; what does is that Telegram names the account that pressed. That is the weaker proof, as a program
@@ -635,6 +661,9 @@ dropped stash or a deleted branch, more than 50,000 files or 512 MB at once, wha
 again (`node_modules`, caches), and what is shredded aren't kept; nor is what Cursor deletes without
 asking Nobi, or Antigravity and Amp at all. The card says so when it knows of a delete it couldn't keep,
 whole or in part. It is no backup.
+
+**What the voice says.** In a talk it is a model that speaks: it can be wrong, and somebody else in the room
+can talk with it while the microphone is open.
 
 **Clicks that say nothing.** Nobi doesn't see the screen. A click on *Pay* or *Send* that comes without a
 sentence, or with one in another language than English, is LOW like any other click, and inside the code
