@@ -44,6 +44,9 @@ export type OwlMood =
  */
 export type OwlEmote = "happy" | "love" | "annoyed" | "surprised" | "hoot" | "approve" | "deny";
 
+/** What the island has its desktop twin do once: a reaction, a yawn, or some bars of a new song. */
+export type OwlNews = OwlEmote | "yawn" | "dance";
+
 const TAU = Math.PI * 2;
 
 /** The light each mood throws on the mascot's edges, and how strong it is. */
@@ -678,12 +681,17 @@ export class OwlEngine {
         this.spinT = 0;
         break;
       case "sleeping":
-        if (!this.fStill && this.ambient) this.yawnT = 0;
+        this.yawn();
         break;
       default:
         break;
     }
     if (m !== "sleeping") this.yawnT = -1;
+  }
+
+  /** A long, wide yawn: as it falls asleep, and after hours of work (core/long-day.ts). */
+  yawn(): void {
+    if (!this.fStill && this.ambient && this.yawnT < 0) this.yawnT = 0;
   }
 
   /** What belongs in its hands now: only while it works, and never in the middle of a reaction. */
@@ -968,7 +976,11 @@ export class OwlEngine {
     const tg = this.target;
     tg.set(MOOD_POSE[this.mood]);
     if (this.prop !== null) this.workPose(tg, clamp(this.propW.value, 0, 1));
-    if (this.yawnT >= 0) tg[P.nod] = lerp(tg[P.nod], -4, bump(this.yawnT, 0.1, YAWN_DUR));
+    if (this.yawnT >= 0) {
+      const wide = bump(this.yawnT, 0.1, YAWN_DUR);
+      tg[P.nod] = lerp(tg[P.nod], -4, wide);
+      tg[P.open] = lerp(tg[P.open], Math.min(tg[P.open], 0.08), wide);
+    }
     this.trick?.look?.(this.aim, this.trickT);
     if (this.emote !== null) {
       const def = EMOTES[this.emote];

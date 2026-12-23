@@ -5,6 +5,7 @@
 // Permission requests queue up instead of bouncing to the terminal.
 
 import { ACTIVITY_LINGERS_MS } from "./activity";
+import { DANCE_MS } from "./anim";
 import type { Answer } from "./answer";
 import type { Circle, Rounds } from "./circles";
 import type { OwlMood } from "../baykus/owl";
@@ -747,12 +748,17 @@ class AppState {
     return a && (a.doneAt === null || Date.now() - a.doneAt < ACTIVITY_LINGERS_MS) ? a.kind : null;
   }
 
-  /** What the media card last read: whether something is playing, and when it looked. */
-  media = { playing: false, at: 0 };
+  /** What the media card last read: whether something is playing, since when that song is on, and when it looked. */
+  media = { playing: false, since: 0, at: 0 };
 
   /** Music is on, as far as the card on screen can tell. */
   get music(): boolean {
     return this.media.playing && Date.now() - this.media.at < 10_000;
+  }
+
+  /** A song has just begun: the mascot nods along for a while, wherever it is. */
+  get newSong(): boolean {
+    return this.music && Date.now() - this.media.since < DANCE_MS;
   }
 
   /**

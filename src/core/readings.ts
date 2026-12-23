@@ -104,11 +104,16 @@ const player = new Reading<IslandMedia>(
   4_500,
   () => {
     readAt = Date.now();
-    State.media = { playing: Music.track()?.playing ?? false, at: readAt };
+    const track = Music.track();
+    const now = track?.playing ? trackOf(track) : "";
+    if (now !== song.of) song = { of: now, since: readAt };
+    State.media = { playing: !!now, since: song.since, at: readAt };
     State.notify();
   },
 );
 let readAt = 0;
+/** What is playing, and since when we have heard it. */
+let song = { of: "", since: 0 };
 let on: boolean | undefined;
 let sending = false;
 

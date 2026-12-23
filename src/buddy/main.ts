@@ -18,14 +18,15 @@
 // hides its window, and a hidden WebView2 page still gets frames.
 
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { GROUND, OwlEngine, nextFrame, prefersReducedMotion, type Activity, type OwlEmote, type OwlMood } from "../baykus/owl";
+import { GROUND, OwlEngine, nextFrame, prefersReducedMotion, type Activity, type OwlEmote, type OwlMood, type OwlNews } from "../baykus/owl";
+import { Stroke } from "../baykus/stroke";
 import { Bridge, IS_TAURI, onEvent } from "../core/bridge";
 import type { MascotTheme } from "../core/mascot-theme";
 import { tellScale, watchScale } from "../core/page-scale";
 import type { Settings } from "../core/settings-model";
-import { Sound } from "../core/sound";
+import { Sound, type SoundName } from "../core/sound";
 import { guardWebview } from "../core/webview";
-import { Spring } from "../core/anim";
+import { DANCE_MS, Spring } from "../core/anim";
 import { covers, outlineOf, rectsOf, type Outline } from "./outline";
 import { COMES, GOES, behind, ducking, glancing, rising, tuckFor } from "./scenes";
 
@@ -448,6 +449,25 @@ function stir(loud = false) {
   wake();
 }
 
+/** Until then it nods to a new song (performance.now()). */
+let danceUntil = 0;
+/** Woken by a song, it looks round for so long before it sleeps on. */
+const AFTER_SONG_MS = 8_000;
+
+/** A new song: headphones on, for some bars. Out of its sleep too, but only for them; one told to nap sleeps through it. */
+function dance() {
+  if (napping || gone) return;
+  const now = performance.now();
+  danceUntil = now + DANCE_MS;
+  owl.setMusic(true);
+  lastStir = Math.max(lastStir, now + DANCE_MS + AFTER_SONG_MS - DOZE_MS);
+  if (asleep) {
+    asleep = false;
+    owl.setMood(islandMood === "sleeping" ? "idle" : islandMood);
+  }
+  wake();
+}
+
 /**
  * Nods off now: the loop draws it closing its eyes, then stops. (The margin
  * covers a frame whose time stamp is a little older than this call.)
@@ -514,6 +534,10 @@ function frame(now: number) {
   }
   const dt = last ? Math.min(Math.max(50, pause + 30), Math.max(0, now - last)) / 1000 : 1 / 60;
   last = now;
+  if (danceUntil && now >= danceUntil) {
+    danceUntil = 0;
+    owl.setMusic(false);
+  }
   if (!asleep && (napping || mayDoze()) && !carried && now - lastStir > DOZE_MS) {
     asleep = true;
     owl.setMood("sleeping");
@@ -578,6 +602,13 @@ let dragged = false;
 let dragging = false;
 let moved = false;
 let rest: number | null = null;
+const stroke = new Stroke();
+
+/** Its voice, and then the sound of this page rests again. */
+function says(cue: SoundName) {
+  Sound.play(cue);
+  if (Sound.enabled) Sound.idle(Sound.length(cue));
+}
 
 /** Ends the drag when nothing moves for a while. */
 function untilRest() {
@@ -597,12 +628,18 @@ function dragOver() {
 }
 
 canvas.addEventListener("pointermove", (e) => {
+  if (!hovered) owl.blink();
   hovered = true;
   const box = canvas.getBoundingClientRect();
   const cx = box.left + WIDE / 2;
   const cy = box.top + FLOOR - body * 0.4;
   owl.lookX = Math.tanh((e.clientX - cx) / 50);
   owl.lookY = -Math.tanh((e.clientY - cy) / 50);
+  if (down || carried) stroke.leave();
+  else if (stroke.move(e.clientX, body, performance.now(), islandMood)) {
+    owl.triggerEmote("love");
+    says("hoot");
+  }
   // The page sees the pointer again with no button: a drag ended.
   if (moved && (e.buttons & 1) === 0) dragOver();
   if (down && !dragged && Math.hypot(e.clientX - down.x, e.clientY - down.y) > DRAG_SLOP) {
@@ -617,6 +654,7 @@ canvas.addEventListener("pointermove", (e) => {
 // The eyes come back to the front without waking a sleeping mascot.
 canvas.addEventListener("pointerleave", () => {
   hovered = false;
+  stroke.leave();
   owl.lookX = 0;
   owl.lookY = 0;
   wake();
@@ -671,8 +709,7 @@ canvas.addEventListener("click", (e) => {
     outUntil = pokedAt + OUT_MS;
     window.setTimeout(wake, OUT_MS + 20);
     owl.poke();
-    Sound.play("poke");
-    if (Sound.enabled) Sound.idle(Sound.length("poke"));
+    says("poke");
     stir(true);
   }, POKE_DELAY_MS);
 });
@@ -845,9 +882,11 @@ async function main() {
     changed = true;
     lookAround();
   });
-  await onEvent<OwlEmote>("buddy-emote", (emote) => {
+  await onEvent<OwlNews>("buddy-emote", (news) => {
+    if (news === "dance") return dance();
     stir();
-    owl.triggerEmote(emote);
+    if (news === "yawn") owl.yawn();
+    else owl.triggerEmote(news);
   });
   await onEvent<Activity | null>("buddy-activity", (activity) => {
     owl.setActivity(activity);
@@ -882,6 +921,7 @@ async function main() {
       },
       grow: (percent: number) => standsSo({ percent, x: footX.target, y: footY.target, width: 0, height: 0, was: [footX.target, footY.target], hush: false }),
       mood: islandSays,
+      dance,
       emote: (e: OwlEmote) => {
         stir();
         owl.triggerEmote(e);

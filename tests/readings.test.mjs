@@ -85,3 +85,25 @@ test("music: off asks nobody, and a cover outlives the readings without one", as
   await settle();
   assert.deepEqual([Music.track(), Music.now().denied], [null, true]);
 });
+
+test("a song that has just begun is one to dance to, for some seconds; so is one that goes on after a rest", async () => {
+  let playing = true;
+  let title = "Three";
+  Bridge.islandMedia = async () => ({ title, artist: "x", source: "s", playing, canPrevious: true, canToggle: true, canNext: true });
+  const read = async (ms) => {
+    mock.timers.tick(ms);
+    Music.want(false);
+    await settle();
+    return State.newSong;
+  };
+  assert.deepEqual([await read(5_000), await read(5_000), await read(5_000), await read(5_000)], [true, true, true, false]);
+  title = "Four";
+  assert.equal(await read(5_000), true);
+  playing = false;
+  assert.equal(await read(5_000), false);
+  assert.equal(await read(60_000), false);
+  playing = true;
+  assert.equal(await read(5_000), true);
+  mock.timers.tick(11_000);
+  assert.equal(State.newSong, false, "nobody has looked for a while: it may be over");
+});

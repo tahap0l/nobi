@@ -21,6 +21,7 @@ const island = {
   flash: (text, tone) => void flashed.push([text, tone]),
   react() {}, showApprovals() {}, dropApproval() {}, afterApprovalChange() {}, tick() {}, showSession() {},
   showRecap: async () => {},
+  showNews: () => false,
 };
 
 const send = (event, extra = {}) =>

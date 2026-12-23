@@ -24,6 +24,7 @@ const island = {
   showApprovals() {},
   dropApproval() {},
   showRecap: async () => {},
+  showNews: () => false,
 };
 
 const request = (id) => ({

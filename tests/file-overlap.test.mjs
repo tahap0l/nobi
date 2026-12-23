@@ -21,6 +21,7 @@ const island = {
   afterApprovalChange() {},
   tick() {},
   showRecap: async () => {},
+  showNews: () => false,
 };
 
 afterEach(() => {

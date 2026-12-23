@@ -58,7 +58,7 @@ test("another agent's session comes back idle, and its next event finds it", () 
   showKept(kept());
   const [s] = State.sessions;
   assert.deepEqual([s.agent, s.state, s.terminal, s.branch, s.parents, s.agentPid], ["Codex", "idle", "Ghostty", "main", [5, 4], 5]);
-  const island = { flash() {}, react() {}, showApprovals() {}, dropApproval() {}, afterApprovalChange() {}, tick() {}, showSession() {}, showRecap: async () => {} };
+  const island = { flash() {}, react() {}, showApprovals() {}, dropApproval() {}, afterApprovalChange() {}, tick() {}, showSession() {}, showRecap: async () => {}, showNews: () => false };
   injectHook(island, { hook_event_name: "UserPromptSubmit", session_id: "c1", cwd: "/w/api", agent_name: "Codex", prompt: "go" });
   assert.deepEqual([State.sessions.length, s.state], [1, "thinking"]);
 });

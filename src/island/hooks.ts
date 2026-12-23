@@ -20,6 +20,7 @@ import {
 import { pathKey, requestFileKey } from "../core/file-overlap";
 import { Focus } from "../core/focus";
 import { headlineOf } from "../core/headline";
+import { LongDay } from "../core/long-day";
 import { hasWork, startTurn, summariseTurn } from "../core/session-summary";
 import { Sound, type SoundName } from "../core/sound";
 import { Speech } from "../core/speech";
@@ -631,9 +632,16 @@ export function injectHook(island: Island, payload: HookPayload) {
   State.notify();
 }
 
+/** Agents at work today, for the mascot that gets tired of it. */
+const day = new LongDay();
+/** The yawn waits until the joy about a finished turn is over. */
+const AFTER_JOY_MS = 7_500;
+
 function handle(island: Island, p: HookPayload) {
   const event = p.hook_event_name ?? "";
   applyQuiet(p);
+  if (event === "PreToolUse" || event === "UserPromptSubmit") day.works(Date.now());
+  if (event === "Stop" && day.rests(Date.now())) window.setTimeout(() => State.mood === "idle" && island.yawn(), AFTER_JOY_MS);
 
   // A Monday's recap waits for the first moment of work (island.ts showRecap).
   if (event === "SessionStart" || event === "UserPromptSubmit") island.showNews() || void island.showRecap(false);

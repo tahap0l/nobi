@@ -16,6 +16,9 @@ export const Ease = {
 
 type EaseFn = (t: number) => number;
 
+/** A song that has just begun is nodded to for so long, by the mascots on the island and on the desktop. */
+export const DANCE_MS = 12_000;
+
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 export const seg = (t: number, a: number, b: number) => clamp((t - a) / (b - a), 0, 1);

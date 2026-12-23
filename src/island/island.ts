@@ -2,10 +2,11 @@
 // frame loop. The loop only runs while something is moving, and never while the
 // island is hidden — a sleeping Nobi costs no CPU.
 
-import { OwlEngine, nextFrame, prefersReducedMotion, type Activity, type OwlEmote, type OwlMood } from "../baykus/owl";
+import { OwlEngine, nextFrame, prefersReducedMotion, type Activity, type OwlEmote, type OwlMood, type OwlNews } from "../baykus/owl";
 import { OwlGreeting } from "../baykus/greeting";
 import { cone } from "../baykus/lantern";
 import { safely } from "../baykus/safely";
+import { Stroke } from "../baykus/stroke";
 import { Spring, Tracked, clamp } from "../core/anim";
 import { Bridge, IS_TAURI, IslandBridge, onEvent, type Anchor, type DecisionOptions, type InteractiveResponse } from "../core/bridge";
 import { watchScale } from "../core/page-scale";
@@ -159,6 +160,10 @@ export class Island {
   private collapsed = true;
   private collapseTimer: number | null = null;
   private wasInIsland = false;
+  private onMascot = false;
+  private readonly stroke = new Stroke();
+  /** The song it nods to, or nodded to last (`State.media.since`). */
+  private nodsTo = 0;
   /** The question Rust was last told of (`tellAsked`). */
   private toldAsked = "[[],false]";
   private pushedRect = { x: -1, y: -1, w: -1, h: -1 };
@@ -333,8 +338,20 @@ export class Island {
   /** A one-shot reaction, played by the island's mascot and the desktop one alike. */
   react(emote: OwlEmote) {
     this.owl.triggerEmote(emote);
-    void Bridge.toBuddy("buddy-emote", emote);
+    this.tellTwin(emote);
     this.ensureRunning();
+  }
+
+  /** Hours of work without a break: both of them yawn. */
+  yawn() {
+    this.owl.yawn();
+    this.tellTwin("yawn");
+    this.ensureRunning();
+  }
+
+  /** What the mascot on the desktop does too. */
+  private tellTwin(news: OwlNews) {
+    void Bridge.toBuddy("buddy-emote", news);
   }
 
   // ── DOM ─────────────────────────────────────────────────────────────────────
@@ -1790,6 +1807,7 @@ export class Island {
         return;
       }
       if (this.isOwlHit(e.clientX, e.clientY)) {
+        this.stroke.leave();
         this.owl.poke();
         this.ensureRunning();
         Sound.play("poke");
@@ -1875,6 +1893,17 @@ export class Island {
       y >= rect.y - HIT_MARGIN && y <= rect.y + rect.h + HIT_MARGIN;
 
     if (inIsland) this.noteActivity();
+    if (State.mode === "expanded" && this.isOwlHit(x, y)) {
+      if (!this.onMascot) this.owl.blink();
+      this.onMascot = true;
+      if (this.stroke.move(x, this.owlSize.value, performance.now(), this.lastMood)) {
+        this.owl.triggerEmote("love");
+        Sound.play("hoot");
+      }
+    } else if (this.onMascot) {
+      this.onMascot = false;
+      this.stroke.leave();
+    }
     if (inIsland && !this.wasInIsland) {
       if (this.fsm.state === "selam") this.greeting.hover();
       this.fsm.mouseEntered();
@@ -1887,6 +1916,11 @@ export class Island {
     // Awake, the mascot follows the cursor. Asleep its eyes are shut, so a cursor
     // moving elsewhere on the screen changes nothing: no frame for it.
     if (inIsland || this.lastMood !== "sleeping") this.ensureRunning();
+  }
+
+  /** The list of sessions is open, or what stands in its place while there is none: the row of cards is under both. */
+  private get withCards(): boolean {
+    return State.view === "overview" || State.view === "empty";
   }
 
   private isOwlHit(x: number, y: number): boolean {
@@ -2039,7 +2073,11 @@ export class Island {
       // A deadline passed with no event (a finish fading, calm turning into sleep).
       const mood = this.moodNow;
       if (mood !== this.lastMood || this.doing(mood) !== this.lastDoing) this.dirty = true;
-      this.owl.setMusic(State.mode === "expanded" && State.view === "overview" && State.music);
+      this.owl.setMusic(State.newSong || (State.mode === "expanded" && this.withCards && State.music));
+      if (State.newSong && this.nodsTo !== State.media.since) {
+        this.nodsTo = State.media.since;
+        this.tellTwin("dance");
+      }
     }
 
     const { settling } = this;
