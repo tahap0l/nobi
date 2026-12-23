@@ -41,22 +41,12 @@ test("every key the index names is one its tab shows", () => {
   assert.deepEqual(problems, []);
 });
 
-test("the sound, notification and shortcut rows are the ones their tabs list", () => {
-  const text = source("bildirimler") + source("kisayollar");
-  const list = (name) => [...text.match(new RegExp(`const ${name}[^=]*= \\[([^\\]]*)\\]`))[1].matchAll(/"(\w+)"/g)].map((m) => m[1]);
-  const rows = (title) => SEARCH_INDEX.find((c) => c.title === title).rows.map((r) => r.label);
-  assert.deepEqual(
-    rows("sounds.title").filter((k) => k.startsWith("snd.")),
-    list("SOUNDS").map((n) => `snd.${n}`),
-  );
-  assert.deepEqual(
-    rows("toasts.title").filter((k) => k.startsWith("toastEv.")),
-    list("TOAST_EVENTS").map((n) => `toastEv.${n}`),
-  );
-  assert.deepEqual(
-    rows("hk.cardTitle"),
-    list("HOTKEYS").map((n) => `hk.${n}`),
-  );
+test("the sounds, notifications and shortcuts are the ones their pages list, in their order", () => {
+  const list = (page, name) => [...source(page).match(new RegExp(`const ${name}[^=]*= \\[([^\\]]*)\\]`))[1].matchAll(/"(\w+)"/g)].map((m) => m[1]);
+  const card = (title) => SEARCH_INDEX.find((c) => c.title === title);
+  assert.deepEqual(card("sounds.title").names().map((n) => n.fk), list("bildirimler", "SOUNDS").map((n) => `mute:${n}`));
+  assert.deepEqual(card("toasts.title").names().map((n) => n.fk), list("bildirimler", "TOAST_EVENTS").map((n) => `toast:${n}`));
+  assert.deepEqual(card("hk.cardTitle").rows.map((r) => r.fk), list("kisayollar", "HOTKEYS").map((n) => `hk:${n}`));
 });
 
 test("every card a tab draws with a fixed title can be found", () => {

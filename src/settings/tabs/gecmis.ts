@@ -17,7 +17,7 @@ import { t, tn, type MsgKey } from "../i18n";
 import { icon } from "../icons";
 import { announce, currentTab, devParam, go, rerender, type Tab } from "../nav";
 import { REVEAL_WORDS, revealed } from "../revealed";
-import { settings, update } from "../store";
+import { ifChanged, settings, update } from "../store";
 import { kindLabel } from "../tester";
 import {
   button,
@@ -29,6 +29,7 @@ import {
   fmtClock,
   fmtDay,
   fmtWhen,
+  fold,
   iconButton,
   inlineConfirm,
   levelChip,
@@ -518,11 +519,13 @@ function brakeLine(s: AuditStats | null): HTMLElement | null {
               void loadPage();
             },
           }),
-          button(t("hist.brake.set"), { kind: "subtle", small: true, fk: "hist:brake", onClick: () => go("guvenlik") }),
+          button(t("hist.brake.set"), { kind: "subtle", small: true, fk: "hist:brake", onClick: () => go("guvenlik/brake") }),
         )
       : null,
   );
 }
+
+const ranked = (title: string, list: HTMLElement) => h("div", {}, h("h3", { class: "stat-title", text: title }), list);
 
 function statsSection(): HTMLElement {
   const s = st.stats;
@@ -555,16 +558,21 @@ function statsSection(): HTMLElement {
             ? dailyTable(s.days)
             : chartHost,
     ),
-    h(
-      "div",
-      { class: "stat-grid" },
-      card(
-        { title: t("hist.riskMix"), icon: "guvenlik", cls: "span-all" },
-        s ? riskBar(s) : h("p", { class: "muted", text: "…" }),
+    card(
+      { title: t("hist.riskMix"), icon: "guvenlik" },
+      s ? riskBar(s) : h("p", { class: "muted", text: "…" }),
+      fold(
+        "ranks",
+        t("hist.ranks"),
+        null,
+        h(
+          "div",
+          { class: "stat-grid" },
+          ranked(t("hist.projects"), rankList(s?.topProjects ?? [], t("hist.noRecords"))),
+          ranked(t("hist.topFindings"), rankList(topFindings(s), t("hist.noFindings"))),
+          ranked(t("hist.tools"), rankList(s?.topTools ?? [], t("hist.noRecords"), true)),
+        ),
       ),
-      card({ title: t("hist.projects"), icon: "folder" }, rankList(s?.topProjects ?? [], t("hist.noRecords"))),
-      card({ title: t("hist.topFindings"), icon: "warn" }, rankList(topFindings(s), t("hist.noFindings"))),
-      card({ title: t("hist.tools"), icon: "claude" }, rankList(s?.topTools ?? [], t("hist.noRecords"), true)),
     ),
   );
 }
@@ -863,7 +871,6 @@ function entriesCard(): HTMLElement {
     {
       title: t("hist.entries"),
       icon: "gecmis",
-      desc: t("hist.entriesDesc"),
       actions: [
         sep,
         button(t("hist.exportCsv"), {
@@ -913,51 +920,58 @@ function sayMsg(m: Msg | null) {
   if (m && m.kind !== "error" && m.key) announce(t(m.key, m.vars));
 }
 
-function render(): HTMLElement {
-  const s = settings();
-  return h(
+const rangeBar = () =>
+  h(
     "div",
-    { class: "tab-body" },
-    // First: whoever looks for a lost file is in a hurry.
-    deletesCard(),
-    card(
-      {
-        title: t("hist.recording"),
-        icon: "file",
-        desc: t("hist.recordingDesc"),
-        actions: [
-          button(t("hist.showFile"), {
-            kind: "subtle",
-            small: true,
-            icon: "folder",
-            onClick: () => void api.openLocation("audit"),
-          }),
-        ],
+    { class: "range-bar" },
+    h("span", { class: "range-label", text: t("hist.range") }),
+    segmented(
+      [
+        ["7", t("hist.range7")],
+        ["30", t("hist.range30")],
+        ["90", t("hist.range90")],
+        ["365", t("hist.range365")],
+      ] as const,
+      st.range,
+      (v) => {
+        st.range = v;
+        st.offset = 0;
+        void loadAll();
       },
-      row(
-        t("hist.keep"),
-        s.auditEnabled ? null : t("hist.keepOff"),
-        toggle(
-          s.auditEnabled,
-          (v) => {
-            update((x) => (x.auditEnabled = v));
-            rerender("gecmis");
-          },
-          { label: t("hist.keep"), fk: "auditEnabled" },
-        ),
+      { fk: "range", label: t("hist.range") },
+    ),
+  );
+
+/** Whether any of this is written down, and the way to be rid of what is. */
+function keptCard(): HTMLElement {
+  const s = settings();
+  return card(
+    {
+      title: t("hist.kept"),
+      icon: "file",
+      actions: [button(t("hist.showFile"), { kind: "subtle", small: true, icon: "folder", fk: "hist:file", onClick: () => void api.openLocation("audit") })],
+    },
+    row(
+      t("hist.keep"),
+      s.auditEnabled ? null : t("hist.keepOff"),
+      toggle(
+        s.auditEnabled,
+        (v) => {
+          update((x) => (x.auditEnabled = v));
+          rerender("gecmis");
+        },
+        { label: t("hist.keep"), fk: "auditEnabled" },
       ),
-      row(
-        t("hist.recap"),
-        t(s.auditEnabled ? "hist.recapHint" : "hist.recapNeedsHistory"),
-        toggle(s.recapEnabled, (v) => update((x) => (x.recapEnabled = v)), {
-          label: t("hist.recap"),
-          fk: "recapEnabled",
-          disabled: !s.auditEnabled,
-        }),
-      ),
+    ),
+    row(
+      t("hist.recap"),
+      s.auditEnabled ? null : t("hist.recapNeedsHistory"),
+      toggle(s.recapEnabled, (v) => update((x) => (x.recapEnabled = v)), { label: t("hist.recap"), fk: "recapEnabled", disabled: !s.auditEnabled }),
+    ),
+    ifChanged("auditMaxMb", () =>
       row(
         t("hist.maxSize"),
-        t("hist.maxSizeHint"),
+        null,
         slider({
           value: s.auditMaxMb,
           min: 1,
@@ -971,41 +985,13 @@ function render(): HTMLElement {
         }),
       ),
     ),
-    h(
-      "div",
-      { class: "range-bar" },
-      h("span", { class: "range-label", text: t("hist.range") }),
-      segmented(
-        [
-          ["7", t("hist.range7")],
-          ["30", t("hist.range30")],
-          ["90", t("hist.range90")],
-          ["365", t("hist.range365")],
-        ] as const,
-        st.range,
-        (v) => {
-          st.range = v;
-          st.offset = 0;
-          void loadAll();
-        },
-        { fk: "range", label: t("hist.range") },
-      ),
-      h("span", { class: "range-note muted", text: t("hist.rangeNote") }),
-    ),
-    statsSection(),
-    entriesCard(),
-    h(
-      "div",
-      { class: "danger-zone" },
-      h(
-        "div",
-        { class: "row-text" },
-        h("div", { class: "row-label", text: t("hist.clear") }),
-        h("div", { class: "row-hint", text: t("hist.clearHint") }),
-      ),
+    row(
+      t("hist.clear"),
+      null,
       inlineConfirm({
         label: t("hist.clearBtn"),
         icon: "trash",
+        small: true,
         disabled: st.historyEmpty === true,
         question: t("hist.clearQ"),
         confirmLabel: t("hist.clearYes"),
@@ -1029,6 +1015,11 @@ function render(): HTMLElement {
     ),
     st.clearMsg ? h("div", { "data-clear-msg": "" }, msgView(st.clearMsg)) : null,
   );
+}
+
+function render(): HTMLElement {
+  // Deleted files first: whoever looks for one is in a hurry.
+  return h("div", { class: "tab-body" }, deletesCard(), rangeBar(), statsSection(), entriesCard(), keptCard());
 }
 
 export function historyChanged() {

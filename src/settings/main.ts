@@ -31,7 +31,6 @@ import {
   onSaveState,
   saveError,
   settings,
-  update,
   type SaveState,
 } from "./store";
 import { adaTab } from "./tabs/ada";
@@ -49,7 +48,7 @@ import { maskotTab } from "./tabs/maskot";
 import { promptsTab } from "./tabs/prompts";
 import { followListening, sesliTab } from "./tabs/sesli";
 import { dress } from "../ui/tone";
-import { button, closeTopLayer, focusables, hasLayers, installKeyboardTraps, notice, toast, toggle } from "./ui";
+import { button, closeTopLayer, focusables, hasLayers, installKeyboardTraps, notice, toast } from "./ui";
 import { openWizard, wizardIsBack, wizardOpen } from "./wizard";
 
 const TABS: Record<TabId, Tab> = {
@@ -247,35 +246,23 @@ function paintShellTexts() {
   document.title = t("shell.windowTitle", { tab: tab.title() });
 }
 
-// ── Sidebar footer: quick DND + quiet state ───────────────────────────────────
+// ── Sidebar footer: the mascot, and whether Nobi keeps quiet now ──────────────
 
 /** What Rust last said about quiet (hours / full screen); DND itself is read from the settings. */
 let quiet: QuietReason = null;
 
 function quietNow(): QuietReason {
   // DND is a setting, so it is known here at once — wherever it was switched
-  // (this footer, the Notifications tab, the island, the tray, a hotkey).
+  // (the Notifications page, the island, the tray, a hotkey).
   if (settings().dnd) return "dnd";
   return quiet === "dnd" ? null : quiet;
 }
 
-/**
- * The sidebar's do-not-disturb row, built once and painted in place: a switch
- * built anew on every paint (each save, every 30 s) sent the keyboard on it to
- * the top of the page. The onLocalChange listener in start() paints it.
- */
-const dndSwitch = toggle(
-  false,
-  (v) => {
-    update((x) => (x.dnd = v));
-    if (active === "bildirimler" || active === "genel") rerenderActive();
-  },
-  { fk: "side-dnd" },
-);
-const dndText = h("span", { class: "dnd-text" });
-const dndRow = h("div", { class: "dnd-quick" }, h("span", { class: "dnd-ic" }, icon("moon", 16)), dndText, dndSwitch);
+/** Why it is quiet, while it is, and the way to the page that says when. */
+const quietLine = h("button", { type: "button", class: "side-quiet", "data-fk": "side-quiet", hidden: true });
+quietLine.addEventListener("click", () => go("bildirimler"));
 const sideMeta = h("div", { class: "side-meta" });
-/** The mascot sits on the do-not-disturb row, and sleeps while it is on. */
+/** The mascot sleeps while Nobi keeps quiet. */
 const sideMascot = h("div", { class: "side-mascot", "aria-hidden": "true" });
 let companion: EmbeddedMascot | null = null;
 
@@ -295,19 +282,12 @@ function paintCompanion() {
 sideMascot.addEventListener("click", () => companion?.poke());
 
 function paintSideFoot() {
-  const s = settings();
-  if (!sideFoot.firstChild) sideFoot.append(sideMascot, dndRow, sideMeta);
+  if (!sideFoot.firstChild) sideFoot.append(sideMascot, quietLine, sideMeta);
   paintCompanion();
-  dndRow.classList.toggle("on", s.dnd);
-  dndSwitch.classList.toggle("on", s.dnd);
-  dndSwitch.setAttribute("aria-checked", String(s.dnd));
-  dndSwitch.setAttribute("aria-label", t("shell.dnd"));
-  dndText.textContent = t("shell.dnd");
   const now = quietNow();
-  const meta: HTMLElement[] = [];
-  if (now) meta.push(h("span", { class: "quiet-now", text: t(`shell.quiet.${now}`) }));
-  if (app.version) meta.push(h("span", { text: `v${app.version}` }));
-  sideMeta.replaceChildren(...meta);
+  quietLine.hidden = !now;
+  if (now) quietLine.replaceChildren(icon("moon", 16), h("span", { text: t(`shell.quiet.${now}`) }));
+  sideMeta.textContent = app.version ? `v${app.version}` : "";
 }
 
 /** The quiet-related settings Rust last answered for. */

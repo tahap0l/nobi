@@ -1,6 +1,6 @@
 // Nobi — app wiring and the commands the two windows call.
 //
-// Network access is limited to what Settings → About lists: the prompt-review provider call
+// Network access is limited to what PRIVACY.md lists: the prompt-review provider call
 // (prompts.rs), the opt-in weather card (widgets.rs), the update check (update.rs), the file for
 // voice commands (listen.rs), the opt-in package check (packages.rs) and the opt-in phone (phone.rs).
 // Optional API credentials use the OS vault.
@@ -915,6 +915,7 @@ fn open_location(what: String) -> bool {
         "site" => return sys::open_url(SITE),
         "guide" => return sys::open_url(guide(is_tr())),
         "source" => return sys::open_url(SOURCE),
+        "privacy" => return sys::open_url(&format!("{SOURCE}/blob/main/PRIVACY.md")),
         "microphone" => return sys::microphone_settings(),
         "notifications" => return sys::notification_settings(),
         // How Nobi is taken off again: on macOS and Linux that begins with its hooks.
@@ -2439,7 +2440,8 @@ mod tests {
             "listen_options" | "settings_soon" => ISLAND,
             "listen_standing" | "listen_fetch" | "listen_fetch_stop" | "listen_forget" => SETTINGS,
             "weather_find" | "practice" => SETTINGS,
-            "buddy_do" | "set_dnd" => ISLAND_AND_SETTINGS,
+            "buddy_do" => ISLAND,
+            "set_dnd" => ISLAND_AND_SETTINGS,
             "page_scale" => ISLAND_AND_BUDDY,
             "update_install" | "update_open" | "update_state" => ISLAND_AND_SETTINGS,
             "undo_restore" => ISLAND_AND_SETTINGS,

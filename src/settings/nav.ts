@@ -9,24 +9,24 @@ export type TabId =
   | "genel"
   | "maskot"
   | "asistan"
+  | "sesli"
   | "ada"
   | "kartlar"
-  | "sesli"
+  | "bildirimler"
+  | "kisayollar"
   | "ajanlar"
-  | "prompts"
   | "guvenlik"
   | "kurallar"
   | "gecmis"
-  | "bildirimler"
-  | "kisayollar"
+  | "prompts"
   | "hakkinda";
 
-/** The side menu, top to bottom; a space between one group and the next. */
+/** The side menu, top to bottom: Nobi itself, what it shows, the agents; a space between one group and the next. */
 export const TAB_GROUPS: readonly (readonly TabId[])[] = [
-  ["genel", "maskot", "asistan", "ada", "kartlar", "sesli"],
-  ["ajanlar", "prompts"],
-  ["guvenlik", "kurallar", "gecmis"],
-  ["bildirimler", "kisayollar", "hakkinda"],
+  ["genel", "maskot", "asistan", "sesli"],
+  ["ada", "kartlar", "bildirimler", "kisayollar"],
+  ["ajanlar", "guvenlik", "kurallar", "gecmis", "prompts"],
+  ["hakkinda"],
 ];
 
 export const TAB_IDS: readonly TabId[] = TAB_GROUPS.flat();

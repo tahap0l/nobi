@@ -8,14 +8,11 @@ import { h } from "../../ui/dom";
 import { api } from "../api";
 import { t, type MsgKey } from "../i18n";
 import { icon } from "../icons";
-import { rerender, rerenderSoon, type Tab, type TabId } from "../nav";
+import { rerender, rerenderSoon, type Tab } from "../nav";
 import { onSaveState, onSaved, same, settings, update } from "../store";
-import { button, card, kbd, notice } from "../ui";
+import { button, card, fold, kbd } from "../ui";
 
 const HOTKEYS: (keyof Hotkeys)[] = ["toggle", "assistant", "deny", "allow", "stop", "dnd", "mascot", "listen"];
-
-/** The pages with a recorder on them: this one, and the voice commands'. */
-const SHOWN_ON: readonly TabId[] = ["kisayollar", "sesli"];
 
 // ── Hotkey status after saves ─────────────────────────────────────────────────
 
@@ -29,7 +26,7 @@ let hotkeysAsked = false;
 async function loadStatuses() {
   const was = statuses;
   statuses = await api.hotkeysStatus();
-  if (hotkeysAsked || !same(was, statuses)) SHOWN_ON.forEach(rerenderSoon);
+  if (hotkeysAsked || !same(was, statuses)) rerenderSoon("kisayollar");
   hotkeysAsked = false;
 }
 
@@ -238,7 +235,7 @@ function recorder(action: keyof Hotkeys, label: string): HTMLElement {
     hotkeysDirty = true;
     update((x) => (x.hotkeys = { ...x.hotkeys, [action]: accel }));
     stop();
-    SHOWN_ON.forEach(rerender);
+    rerender("kisayollar");
   };
   const start = () => {
     if (onKey) return;
@@ -322,8 +319,8 @@ export function usedEverywhere(accel: string): boolean {
   return /^(?:(?:Ctrl|Cmd|Super|CmdOrCtrl)\+[A-Z0-9]|F(?:[1-9]|1[0-2]))$/i.test(accel.trim());
 }
 
-/** What records a shortcut, and what became of it (also on the voice commands' page). */
-export function hotkeyControl(action: keyof Hotkeys): HTMLElement {
+/** What records a shortcut, and, where something is wrong with it, what. */
+function hotkeyControl(action: keyof Hotkeys): HTMLElement {
   const { hotkeys: hk, listen } = settings();
   const accel = hk[action].trim();
   const st = statuses?.find((s) => s.action === action);
@@ -332,14 +329,8 @@ export function hotkeyControl(action: keyof Hotkeys): HTMLElement {
   if (dup) status = h("span", { class: "hk-status bad" }, icon("warn", 13), t("hk.same", { name: hotkeyLabel(dup) }));
   else if (action === "listen" && !listen) status = accel ? h("span", { class: "hk-status muted" }, t("hk.listenOff")) : null;
   else if (st && st.accel.toLowerCase() === accel.toLowerCase() && accel) {
-    status = st.ok
-      ? h("span", { class: "hk-status ok" }, icon("check", 13), t("hk.registered"))
-      : h(
-          "span",
-          { class: "hk-status bad", title: st.error ?? "" },
-          icon("warn", 13),
-          h("span", { class: "verbatim", text: st.error ?? t("hk.failed") }),
-        );
+    const why = st.ok ? null : (st.error ?? t("hk.failed"));
+    if (why) status = h("span", { class: "hk-status bad", title: why }, icon("warn", 13), h("span", { class: "verbatim", text: why }));
   } else if (accel && hotkeysDirty) status = h("span", { class: "hk-status muted" }, t("common.saving"));
   else if (accel && hotkeysSaveFailed)
     status = h("span", { class: "hk-status bad" }, icon("warn", 13), t("common.saveFailed"));
@@ -347,26 +338,12 @@ export function hotkeyControl(action: keyof Hotkeys): HTMLElement {
   return h("div", { class: "hk-ctl" }, recorder(action, hotkeyLabel(action)), status, everywhere);
 }
 
-/** What became of the shortcuts when they were registered: read again for a page that has just been opened. */
-export function loadHotkeyStatuses() {
-  void loadStatuses();
-}
-
 function hotkeysCard(): HTMLElement {
   const rows = HOTKEYS.map((action) =>
-    h(
-      "div",
-      { class: `hk-row${action === "allow" ? " hk-allow" : ""}` },
-      h(
-        "div",
-        { class: "row-text" },
-        h("div", { class: "row-label", text: hotkeyLabel(action) }),
-        h("div", { class: "row-hint", text: t(`hk.${action}Desc`) }),
-      ),
-      hotkeyControl(action),
-      action === "allow" ? notice("warn", h("strong", { text: t("hk.allowWarnLead") }), t("hk.allowWarn")) : null,
-    ));
-  return card({ title: t("hk.cardTitle"), icon: "keyboard", desc: t("hk.desc") }, h("div", { class: "hk-list" }, ...rows));
+    h("div", { class: "hk-row" }, h("div", { class: "row-text" }, h("div", { class: "row-label", text: hotkeyLabel(action) })), hotkeyControl(action)));
+  // On Wayland no program hears keys pressed in another's window: the desktop has to pass them on.
+  const desc = getPlatform() === "linux" ? t("hk.wayland") : null;
+  return card({ title: t("hk.cardTitle"), icon: "keyboard", desc }, h("div", { class: "hk-list" }, ...rows));
 }
 
 // ── Inside Nobi ───────────────────────────────────────────────────────────────
@@ -409,48 +386,25 @@ const INSIDE: readonly (readonly [where: MsgKey, rows: readonly (readonly [what:
 
 function insideCard(): HTMLElement {
   const mac = getPlatform() === "macos";
+  const said = (keys: string) =>
+    keys.startsWith("keys.") ? h("span", { class: "keys-word", text: t(keys as MsgKey) }) : kbd(mac && keys === "Ctrl+K" ? "Cmd+K" : keys);
   return card(
-    { title: t("keys.title"), icon: "cursor", desc: t("keys.desc") },
+    { title: t("keys.title"), icon: "cursor" },
     ...INSIDE.map(([where, rows]) =>
-      h(
-        "div",
-        { class: "keys-group" },
-        h("h3", { class: "keys-where", text: t(where) }),
-        h(
-          "dl",
-          { class: "keys-list" },
-          ...rows.map(([what, keys]) =>
-            h(
-              "div",
-              { class: "keys-row" },
-              h("dt", { text: t(what) }),
-              h("dd", {}, keys.startsWith("keys.") ? h("span", { class: "keys-word", text: t(keys as MsgKey) }) : kbd(mac && keys === "Ctrl+K" ? "Cmd+K" : keys)),
-            )),
-        ),
-      )),
+      fold(where, t(where), null, h("dl", { class: "keys-list" }, ...rows.map(([what, keys]) => h("div", { class: "keys-row" }, h("dt", { text: t(what) }), h("dd", {}, said(keys))))))),
   );
 }
 
 /**
- * Draws a page with recorders on it. The recorder being drawn over is gone, and
- * its key listener with it; the recording itself goes on in the button drawn in
- * its place, and in no later one.
+ * The recorder being drawn over is gone, and its key listener with it; the recording
+ * itself goes on in the button drawn in its place, and in no later one.
  */
-export function withRecorders(draw: () => HTMLElement): HTMLElement {
+function render(): HTMLElement {
   resumeRecording = recording;
   stopRecording?.();
-  const view = draw();
+  const view = h("div", { class: "tab-body" }, hotkeysCard(), insideCard());
   resumeRecording = null;
   return view;
-}
-
-/** The page is left: nothing is recorded on it any more. */
-export function endRecording() {
-  stopRecording?.();
-}
-
-function render(): HTMLElement {
-  return withRecorders(() => h("div", { class: "tab-body" }, hotkeysCard(), insideCard()));
 }
 
 export const kisayollarTab: Tab = {
@@ -459,8 +413,8 @@ export const kisayollarTab: Tab = {
   subtitle: () => t("hk.subtitle"),
   icon: "keyboard",
   render,
-  onShow: loadHotkeyStatuses,
-  onHide: endRecording,
+  onShow: () => void loadStatuses(),
+  onHide: () => stopRecording?.(),
   // Registration errors are Rust's text: fetch them again in the new language.
   onLang: () => {
     statuses = null;

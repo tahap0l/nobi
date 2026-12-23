@@ -393,6 +393,7 @@ export function claudeCard(): HTMLElement {
     change: (install) => void openPreview(install),
     test: () => void runHealth(),
     reread: () => void refresh(),
+    show: () => void api.openLocation("claude"),
     rows: there ? [questionsRow(), limitsRow(), gitBashNote(hs)] : [gitBashNote(hs)],
     details: [...(there ? [] : [questionsRow(), limitsRow()]), eventPicker()],
     news: [

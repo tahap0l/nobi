@@ -170,13 +170,10 @@ button:disabled { cursor: default; }
 /* It sits on the do-not-disturb row, in its own light; a short window has no room for it. */
 .side-mascot { height: 112px; margin: 0 0 -12px; background: radial-gradient(closest-side at 50% 62%, rgba(var(--accent-rgb), 0.24), transparent); cursor: pointer; }
 .side-foot { display: flex; flex-direction: column; flex-shrink: 0; gap: 9px; margin-top: auto; }
-.dnd-quick { display: flex; align-items: center; gap: 11px; padding: 9px 10px 9px 12px; border-radius: 14px; background: var(--raised); font-size: 13.5px; }
-.dnd-quick.on { background: rgba(var(--accent-rgb), 0.2); }
-.dnd-ic { display: inline-flex; color: var(--muted); }
-.dnd-quick.on .dnd-ic { color: var(--accent); }
-.dnd-text { flex: 1; min-width: 0; line-height: 1.25; }
-.side-meta { display: flex; justify-content: space-between; gap: 8px; padding: 0 12px; color: var(--faint); font-size: 12px; }
-.quiet-now { color: var(--accent); }
+/* Nobi keeps quiet now: why, and the way to the page that says when. */
+.side-quiet { display: flex; align-items: center; gap: 11px; min-height: 40px; padding: 8px 12px; border: 0; border-radius: 14px; background: rgba(var(--accent-rgb), 0.2); color: var(--text); font: 500 13.5px/1.25 var(--sans); text-align: left; cursor: pointer; }
+.side-quiet .ico { flex: none; color: var(--accent); }
+.side-meta { padding: 0 12px; color: var(--faint); font-size: 12px; }
 
 /* The page's own light falls from its upper right corner. */
 .main {
@@ -242,6 +239,9 @@ button:disabled { cursor: default; }
 /* The title and the card's buttons share a line, unless there is no room for both; the
    description has the whole width under them. */
 .card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 14px; margin-bottom: 13px; }
+/* A card with its own switch is no more than its name while that is off. */
+.card.switched > .card-head { min-height: 26px; }
+.card > .card-head:only-child { margin-bottom: 0; }
 .card-title-wrap { display: contents; }
 .card-title { display: flex; flex: 1 1 0; align-items: center; gap: 11px; min-width: min-content; margin: 0; color: var(--strong); font: 600 17px/1.3 var(--display); letter-spacing: -0.1px; }
 .card-title[tabindex="-1"]:focus { outline: none; }
@@ -538,6 +538,7 @@ kbd {
 .fold > summary:hover { background: var(--sunk); }
 .fold > summary .ico { flex: none; color: var(--muted); transition: transform 0.18s; }
 .fold[open] > summary .ico { transform: rotate(180deg); }
+.row + .fold { padding-top: 6px; border-top: 1px solid var(--line); }
 .fold-label { flex: 1; min-width: 0; }
 .fold-now { color: var(--muted); font-size: 13.5px; font-weight: 400; text-align: right; }
 .fold-body { padding: 6px 0 4px; }
@@ -620,7 +621,6 @@ code.path,
 .modal-sub { margin: 3px 0 0; color: var(--muted); font-size: 13.5px; overflow-wrap: anywhere; }
 .modal-body { flex: 1; min-height: 0; padding: 4px 26px 22px; overflow: auto; }
 .modal-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 22px 22px 26px; }
-.modal-text { margin: 0 0 12px; color: var(--text-2); }
 /* What went wrong in a dialog stays in view: between the scrolling body and the
    buttons, never below the fold. */
 .modal-status { flex: none; padding: 0 26px; }
@@ -850,31 +850,22 @@ code.path,
 .glance.tone-muted .glance-value::before { display: none; }
 .glance-sub { display: -webkit-box; overflow: hidden; color: var(--muted); font-size: 12.5px; line-height: 1.38; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 
-.lang-note { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 10px 0 0; }
 
 /* ── The island ───────────────────────────────────────────────────────────── */
 
 /* A row whose control has the line under the words to itself. */
 .row-stack { flex-direction: column; align-items: stretch; gap: 11px; }
-.pick-row { display: flex; flex-wrap: wrap; gap: 7px; }
-.pick { display: inline-flex; align-items: center; gap: 9px; height: 36px; padding: 0 14px 0 9px; border: 0; border-radius: 12px; background: var(--sunk); color: var(--muted); font-weight: 500; transition: background-color 0.12s, color 0.12s; }
-.pick:hover { background: var(--raised); color: var(--text); }
-.pick.on { background: var(--raised); color: var(--text); }
-.pick.on:hover { background: var(--raised-hover); }
-.pick-mark { display: grid; place-items: center; width: 19px; height: 19px; border-radius: 7px; box-shadow: inset 0 0 0 1.6px rgba(var(--ink), 0.38); }
-.pick-mark svg { visibility: hidden; }
-.pick.on .pick-mark { background: rgb(var(--accent-rgb)); box-shadow: none; color: var(--on-accent); }
-.pick.on .pick-mark svg { visibility: visible; }
 
-/* Where on the screen: a small screen with the island on it. */
-.pos-ctl { display: flex; align-items: center; gap: 16px; }
-.screen-preview { position: relative; width: 78px; height: 48px; overflow: hidden; border-radius: 9px; background: var(--raised-hover); }
-.sp-island { position: absolute; top: 0; width: 24px; height: 8px; border-radius: 0 0 5px 5px; background: rgb(var(--accent-rgb)); transition: left 0.2s, transform 0.2s; }
-.pos-center .sp-island { left: 50%; transform: translateX(-50%); }
-.pos-left .sp-island { left: 5px; }
-.pos-right .sp-island { left: calc(100% - 29px); }
-.edge-bottom .sp-island { top: auto; bottom: 5px; border-radius: 5px 5px 0 0; }
-.sp-bar { position: absolute; right: 0; bottom: 0; left: 0; height: 5px; background: rgba(var(--ink), 0.16); }
+/* Where on the screen: a small one, with the six places the island can have. */
+.spots { position: relative; display: grid; grid-template: repeat(2, 1fr) / repeat(3, 1fr); width: 214px; height: 118px; padding: 0; border-radius: 16px; background: var(--sunk); box-shadow: inset 0 0 0 1.5px var(--line); }
+.spot { display: flex; justify-content: center; align-items: flex-start; padding: 0 9px; border: 0; border-radius: 16px; background: none; cursor: pointer; }
+.spot.bottom { align-items: flex-end; }
+.spot.left { justify-content: flex-start; }
+.spot.right { justify-content: flex-end; }
+.spot span { width: 46px; height: 13px; border-radius: 0 0 8px 8px; background: rgba(var(--ink), 0.12); transition: background-color 0.15s, height 0.15s; }
+.spot.bottom span { border-radius: 8px 8px 0 0; }
+.spot:hover span { background: rgba(var(--ink), 0.26); }
+.spot[aria-checked="true"] span { height: 17px; background: rgb(var(--accent-rgb)); }
 
 /* ── Claude Code and the other agents ─────────────────────────────────────── */
 
@@ -902,8 +893,6 @@ code.path,
 .agent-card.there .agent-mark { background: rgba(var(--accent-rgb), 0.22); color: var(--accent); }
 .modal .notice + .diff-stats { margin-top: 14px; }
 
-.event-chips { display: flex; flex-wrap: wrap; gap: 5px; }
-.ev-chip { padding: 2px 10px; border-radius: 999px; background: var(--raised); color: var(--text-2); font-size: 12.5px; }
 .health { margin-top: 16px; padding: 16px 18px; border-radius: 18px; background: var(--sunk); }
 .health.running { display: flex; align-items: center; gap: 11px; color: var(--muted); }
 .health-head { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; font-weight: 600; }
@@ -922,10 +911,6 @@ code.path,
 .toast-grid,
 .promise-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .event-grid { margin-top: 14px; }
-.update-prompt { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 10px 10px 10px 16px; border-radius: 16px; background: rgba(var(--medium-rgb), 0.14); }
-.update-prompt .ico { flex-shrink: 0; color: var(--amber-ink); }
-.update-prompt span { flex: 1; }
-.update-prompt .btn span { flex: none; }
 .lost { margin-bottom: 16px; }
 .lost .notice { margin-top: 0; }
 .lost .btn-row { margin-top: 12px; }
@@ -945,14 +930,6 @@ code.path,
 
 /* ── Safety ───────────────────────────────────────────────────────────────── */
 
-/* The brake: what it is about on the left, where it stands on the right. */
-.brake { display: flex; flex-direction: column; gap: 8px; }
-.brake-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; padding: 14px 14px 14px 18px; border-radius: 18px; background: var(--sunk); }
-.brake-text { display: flex; flex: 1 1 250px; flex-direction: column; gap: 1px; min-width: 0; }
-.brake-text strong { font-size: 14.5px; font-weight: 600; }
-.brake-text .muted { font-size: 13px; line-height: 1.45; }
-.brake-row .seg { flex: 0 1 auto; }
-
 /* The four levels, and who answers each. */
 .ladder { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
 .rung { display: flex; flex-direction: column; align-items: flex-start; gap: 9px; padding: 14px 16px; border-radius: 18px; background: var(--sunk); }
@@ -965,7 +942,7 @@ code.path,
 .hold-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .hold-row { display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; border-radius: 18px; background: var(--sunk); }
 .hold-row .slider { width: 100%; }
-.hold-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+.hold-grid + .row { margin-top: 6px; border-top: 0; }
 /* The island's own hold button, to try. */
 .hold-demo {
   position: relative;
@@ -984,7 +961,6 @@ code.path,
 .hold-fill { position: absolute; inset: 0 auto 0 0; width: 0; background: rgba(var(--at), 0.42); }
 .hold-demo:not(.holding) .hold-fill { transition: width 0.25s ease-out; }
 .hold-label { position: relative; }
-.guard .notice { margin-top: 8px; }
 
 .cat-groups { margin: 6px -10px 0; }
 .cat-group + .cat-group { border-top: 1px solid var(--line); }
@@ -1065,7 +1041,6 @@ code.path,
 .rule-btns { display: flex; gap: 0; }
 
 .sug-row { display: flex; align-items: center; gap: 16px; padding: 13px 12px 13px 18px; }
-.sug-none { margin: 0; color: var(--muted); }
 .sug-main { display: flex; flex: 1; flex-direction: column; gap: 6px; min-width: 0; }
 .sug-why { color: var(--muted); font-size: 13px; }
 .sug-examples { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -1140,18 +1115,10 @@ code.path,
 
 /* ── Notifications ────────────────────────────────────────────────────────── */
 
-.dnd-label { display: inline-flex; align-items: center; gap: 9px; }
-.dnd-label .ico,
 .row-dnd.on .row-label { color: var(--accent); }
 .quiet-box { padding: 2px 0 14px; }
 /* A list whose switch is off. It stays editable, so it stays readable: the
    colour goes (grey toggles, checks and strip), the text keeps its contrast. */
-.quiet-box,
-.sound-list,
-.toast-grid { transition: filter 0.15s; }
-.quiet-box.dim,
-.sound-list.dim,
-.toast-grid.dim { filter: grayscale(1); }
 .quiet-times { display: flex; align-items: flex-end; gap: 11px; }
 .time-field { display: flex; flex-direction: column; gap: 5px; color: var(--muted); font-size: 13px; }
 .qt-arrow { padding-bottom: 9px; color: var(--faint); }
@@ -1161,7 +1128,6 @@ code.path,
 .quiet-vis { margin-top: 16px; }
 .quiet-strip { position: relative; height: 12px; border-radius: 999px; background: var(--raised); }
 .qs-seg { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: rgb(var(--accent-rgb)); }
-.quiet-strip.off .qs-seg { background: rgba(var(--ink), 0.24); }
 .qs-now { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--strong); }
 .qs-ticks { display: flex; justify-content: space-between; margin-top: 6px; color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; }
 .quiet-box .fine { margin-top: 10px; }
@@ -1177,7 +1143,6 @@ code.path,
 .hk-list { display: flex; flex-direction: column; }
 .hk-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 18px; padding: 14px 0; border-top: 1px solid var(--line); }
 .hk-row:first-child { padding-top: 4px; border-top: 0; }
-.hk-row .notice { grid-column: 1 / -1; margin-top: 4px; }
 .hk-ctl { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .rec-wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; max-width: 340px; }
 .recorder { display: inline-flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 206px; height: 40px; padding: 0 13px; border: 0; border-radius: 13px; background: var(--raised); transition: background-color 0.12s, box-shadow 0.12s; }
@@ -1190,8 +1155,6 @@ code.path,
 .rec-err { flex-basis: 100%; color: var(--red-ink); font-size: 12.5px; text-align: right; }
 .rec-err:empty { display: none; }
 /* The keys inside Nobi, a group for each window. */
-.keys-group + .keys-group { margin-top: 18px; }
-.keys-where { margin: 0 0 4px; color: var(--muted); font: 600 13px/1.4 var(--sans); }
 .keys-list { margin: 0; }
 .keys-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 40px; padding: 5px 0; border-top: 1px solid var(--line); }
 .keys-row dd { flex: none; margin: 0; }
@@ -1208,7 +1171,6 @@ code.path,
 
 .range-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .range-label { color: var(--muted); font-size: 13.5px; font-weight: 500; }
-.range-note { font-size: 13px; }
 .hist-live { display: flex; flex-direction: column; gap: 16px; transition: opacity 0.15s; }
 .hist-live.loading { opacity: 0.55; }
 .kpi-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 18px; padding: 4px 6px 6px; }
@@ -1235,7 +1197,7 @@ code.path,
 .mini-table .num { text-align: right; font-variant-numeric: tabular-nums; }
 
 .stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.stat-grid .span-all { grid-column: 1 / -1; }
+.stat-title { margin: 0 0 12px; font: 600 13.5px/1.4 var(--sans); }
 .risk-bar { display: flex; gap: 3px; height: 14px; overflow: hidden; border-radius: 999px; background: var(--raised); }
 .rb-seg { flex-basis: 0; min-width: 5px; transition: opacity 0.12s; }
 .rb-seg:hover { opacity: 0.8; }
@@ -1326,7 +1288,6 @@ code.path,
 .del-sub::first-letter { text-transform: uppercase; }
 .del-row .btn { flex: none; }
 .pager { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; }
-.danger-zone { display: flex; align-items: center; gap: 18px; padding: 18px 20px 18px 24px; border-radius: 24px; background: rgba(var(--critical-rgb), 0.08); }
 .confirm { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .confirm-q { display: inline-flex; align-items: center; gap: 7px; color: var(--amber-ink); }
 
@@ -1430,7 +1391,6 @@ code.path,
 .key-feedback .notice,
 .prompt-feedback .notice { margin-top: 0; }
 .prompt-privacy-card .notice + .notice,
-.card-phone .notice + .notice { margin-top: 8px; }
 .copy-feedback { color: var(--green-ink); font-size: 13px; }
 .copy-feedback.bad { color: var(--red-ink); }
 .prompt-skeleton { display: flex; flex-direction: column; gap: 11px; padding: 6px 2px 4px; }
@@ -1440,7 +1400,7 @@ code.path,
 @media (prefers-reduced-motion: reduce) { .prompt-skeleton span { animation: none; } }
 .phone-steps { display: grid; gap: 6px; margin: 0 0 14px; padding-inline-start: 20px; }
 .phone-pairing { display: grid; justify-items: start; gap: 9px; }
-.phone-who { display: flex; align-items: center; gap: 9px; padding-bottom: 12px; }
+.phone-who { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; }
 .phone-code { font-size: 30px; letter-spacing: 0.08em; user-select: all; }
 
 /* ── First-run wizard ─────────────────────────────────────────────────────── */
@@ -1543,7 +1503,7 @@ code.path,
   .brand { padding: 0; }
   .brand-text,
   .nav-label,
-  .dnd-text,
+  .side-quiet span,
   .side-meta,
   .side-mascot { display: none; }
   .nav { width: 100%; }
@@ -1575,7 +1535,7 @@ code.path,
   .nav-badge.count,
   .nav-badge.warn { position: absolute; top: 5px; right: 6px; min-width: 0; font-size: 11px; line-height: 14px; }
   .nav-badge.warn { width: 7px; height: 7px; }
-  .dnd-quick { flex-direction: column; gap: 7px; padding: 9px 3px; }
+  .side-quiet { justify-content: center; width: 44px; padding: 0; }
   .head { padding: 20px 18px 12px 24px; }
   .head-title { font-size: 26px; }
   .content-inner { padding: 12px 24px 48px; }
@@ -1645,11 +1605,11 @@ code.path,
    strip, the hold demo's fill — vanishes. System colours are kept: a chosen
    item is Highlight with HighlightText, as everywhere else in the system. */
 @media (forced-colors: active) {
-  .btn, .close-btn, .input, .select, .check, .recorder, .ap-btn, .play-btn, .seg, .pick { outline: 1px solid ButtonText; outline-offset: -1px; }
+  .btn, .close-btn, .input, .select, .check, .recorder, .ap-btn, .play-btn, .seg, .spots { outline: 1px solid ButtonText; outline-offset: -1px; }
   .btn[aria-disabled="true"] { outline-color: GrayText; color: GrayText; }
   .check-box,
-  .pick-mark { outline: 1.5px solid ButtonText; outline-offset: -1.5px; }
-  .pick.on .pick-mark { background: Highlight; color: HighlightText; }
+  .spot span { background: GrayText; }
+  .spot[aria-checked="true"] span { background: Highlight; }
   .modal, .drawer, .menu, .toast, .tip, .wz { outline: 1px solid CanvasText; }
   .switch { outline: 1px solid ButtonText; outline-offset: -1px; }
   .switch-knob { background: ButtonText; }
@@ -1666,7 +1626,6 @@ code.path,
   .search-hit.on,
   .seg-btn.on,
   .ap-btn.on,
-  .dnd-quick.on,
   .mascot-choice.on,
   .wz-step-item.now .wz-dot {
     forced-color-adjust: none;
@@ -1678,7 +1637,6 @@ code.path,
   .search-hit.on *,
   .seg-btn.on *,
   .ap-btn.on *,
-  .dnd-quick.on *,
   .mascot-choice.on * { background: transparent; color: HighlightText; box-shadow: none; }
   .check input:checked + .check-box { background: Highlight; color: HighlightText; }
 
@@ -1692,7 +1650,6 @@ code.path,
 
   .quiet-strip { outline: 1px solid GrayText; }
   .qs-seg { background: Highlight; }
-  .quiet-strip.off .qs-seg { background: GrayText; }
   .qs-now { background: CanvasText; }
 
   /* The fill becomes a bar under the label, so the label stays readable. */

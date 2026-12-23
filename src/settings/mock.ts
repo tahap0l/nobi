@@ -2266,11 +2266,6 @@ export async function createMockApi(): Promise<Api> {
       settings = { ...settings, dnd: on, dndUntil: Math.floor(until) };
       emit("settings-changed", settings);
     },
-    buddyDo: async (what) => {
-      if (what !== "nap") settings = { ...settings, buddyEdge: what === "edge" ? "right" : "" };
-      emit("settings-changed", settings);
-      return null;
-    },
     sessionGrants: async () => clone(grants),
     practice: (risky) => new Promise((resolve) => window.setTimeout(() => resolve(risky ? "deny" : "allow"), 1500)),
     sessionGrantTakeBack: async (id: string) => {

@@ -16,6 +16,8 @@ let status: PhoneStatus | null = null;
 let problem: string | null = null;
 /** The token as typed, for as long as it is not taken: a slip can be corrected. */
 let typed = "";
+/** Somebody wants to connect one: the steps are out. */
+let wanted = false;
 
 const TROUBLES: Record<string, MsgKey> = {
   shape: "phone.errShape",
@@ -119,15 +121,36 @@ function connectedView(bot: string, name: string | null): HTMLElement[] {
   const after = [5, 10, 20, 30, 45, 60];
   if (!after.includes(s.phoneAfterSecs)) after.push(s.phoneAfterSecs);
   return [
-    h("div", { class: "phone-who" }, pill("ok", t("phone.connected")), `@${bot}${name ? ` → ${name}` : ""}`),
     row(
-      t("phone.on"),
-      t("phone.onHint"),
-      toggle(s.phoneApprovals, (v) => update((x) => (x.phoneApprovals = v)), { label: t("phone.on"), fk: "phoneApprovals" }),
+      h("span", { class: "phone-who" }, pill("ok", t("phone.connected")), `@${bot}${name ? ` → ${name}` : ""}`),
+      null,
+      h(
+        "div",
+        { class: "btn-row" },
+        button(t("phone.test"), {
+          kind: "subtle",
+          small: true,
+          fk: "phone-test",
+          onClick: () =>
+            void run(async () => {
+              await api.phoneTest();
+              return api.phoneStatus();
+            }, "phone.testSent"),
+        }),
+        inlineConfirm({
+          label: t("phone.remove"),
+          kind: "subtle",
+          small: true,
+          fk: "phone-remove",
+          question: t("phone.removeQ"),
+          confirmLabel: t("phone.removeYes"),
+          onConfirm: () => void run(() => api.phoneDisconnect(), "phone.removed"),
+        }),
+      ),
     ),
     row(
       t("phone.after"),
-      t("phone.afterHint"),
+      null,
       select(
         after.sort((a, b) => a - b).map((n) => [String(n), t("phone.afterN", { n })] as const),
         String(s.phoneAfterSecs),
@@ -135,39 +158,31 @@ function connectedView(bot: string, name: string | null): HTMLElement[] {
         { label: t("phone.after"), fk: "phoneAfterSecs" },
       ),
     ),
-    h(
-      "div",
-      { class: "btn-row" },
-      button(t("phone.test"), {
-        kind: "ghost",
-        fk: "phone-test",
-        onClick: () =>
-          void run(async () => {
-            await api.phoneTest();
-            return api.phoneStatus();
-          }, "phone.testSent"),
-      }),
-      inlineConfirm({
-        label: t("phone.remove"),
-        kind: "subtle",
-        icon: "trash",
-        fk: "phone-remove",
-        question: t("phone.removeQ"),
-        confirmLabel: t("phone.removeYes"),
-        onConfirm: () => void run(() => api.phoneDisconnect(), "phone.removed"),
-      }),
-    ),
   ];
 }
 
+/** Not connected: a button, and the steps once it was pressed. Connected: a switch, and to whom. */
 export function phoneCard(): HTMLElement {
+  const { phoneApprovals } = settings();
+  const bot = status && !status.pairing ? status.bot : null;
+  const open = button(t("agents.install"), {
+    small: true,
+    fk: "phone-open",
+    onClick: () => {
+      wanted = true;
+      rerender("guvenlik");
+    },
+  });
+  const flip = toggle(phoneApprovals, (v) => update((x) => (x.phoneApprovals = v)), { label: t("phone.title"), fk: "phoneApprovals" });
   const view = !status
-    ? [notice("info", t("common.loading"))]
+    ? []
     : status.pairing
       ? pairingView(status.pairing)
       : status.bot
         ? connectedView(status.bot, status.name)
-        : connectView();
+        : wanted
+          ? connectView()
+          : [];
   // What just went wrong is read out; how things stand is a note.
   const wrong = problem
     ? notice("error", problem)
@@ -175,10 +190,8 @@ export function phoneCard(): HTMLElement {
       ? stateNotice("warn", troubleText(status.trouble))
       : null;
   return card(
-    { title: t("phone.title"), icon: "bildirimler", desc: t("phone.desc"), cls: "card-phone" },
+    { title: t("phone.title"), icon: "bildirimler", desc: t("phone.desc"), cls: "switched", actions: [bot ? flip : status && !status.pairing && !wanted ? open : null] },
     ...view,
     wrong,
-    notice("info", t("phone.sends")),
-    notice("info", t("phone.limits")),
   );
 }

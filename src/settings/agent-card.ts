@@ -45,6 +45,8 @@ export interface AgentFace {
   change: (install: boolean) => void;
   test: () => void;
   reread: () => void;
+  /** Shows its file in Explorer or Finder, where Nobi can. */
+  show?: () => void;
   /** A setting that stands on the card, opened or not. */
   rows?: (HTMLElement | null)[];
   /** Under "Details", after the file. */
@@ -112,7 +114,7 @@ export function agentCard(a: AgentFace): HTMLElement {
   const more = h(
     "div",
     { class: "agent-more" },
-    s ? h("dl", { class: "kv" }, h("dt", { text: t("agents.path") }), h("dd", {}, h("code", { class: "mono path", text: s.settingsPath }))) : null,
+    s ? h("dl", { class: "kv" }, h("dt", { text: t("agents.path") }), h("dd", {}, h("code", { class: "mono path", text: s.settingsPath }), a.show ? button(t("now.show"), { kind: "subtle", small: true, fk: `agent:${id}:show`, onClick: a.show }) : null)) : null,
     ...(a.details ?? []),
     s?.installed
       ? h(
