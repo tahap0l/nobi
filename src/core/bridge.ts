@@ -551,6 +551,8 @@ export interface Controls {
   /** It lets itself be kept awake, or hasn't been asked yet. */
   cup: boolean;
   awake: Awake | null;
+  /** An agent at work keeps it awake; on a battery only where that was pressed there. */
+  whileAgents: boolean;
 }
 
 /** What can be done about them (controls.rs `Deed`). */

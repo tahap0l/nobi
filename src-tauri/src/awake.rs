@@ -3,7 +3,7 @@
 //! What the user asks for by the clock keeps the screen lit as well: they are reading, or showing
 //! something. For an agent only the computer stays awake, and the screen may go dark. That one stays
 //! as it was chosen (`awake_agents`): whenever an agent works, until the user ends it. On a battery
-//! it takes another press: nobody wants to find it empty.
+//! it takes another press, good until there is a cable again: nobody wants to find it empty.
 //!
 //! Whether an agent works is told from the events of its hooks and, for Claude Code, by its own word
 //! (`pulse.rs`). Silence has an end there: an agent that was killed tells nobody, and a question
@@ -58,6 +58,8 @@ const REST: u64 = 60_000;
 /// How often it is looked at whether somebody still works, or whether the time is over: a computer
 /// that slept, or whose clock was set, must not hold on for longer than it was told.
 const LOOK: Duration = Duration::from_secs(20);
+/// And while nobody works, whether there is a cable again.
+const CABLE: Duration = Duration::from_secs(300);
 /// More sessions than anybody runs at once.
 const MOST: usize = 64;
 
@@ -178,8 +180,6 @@ fn agent_among(above: &[(u32, String)]) -> Option<u32> {
 enum Asked {
     /// ms since 1970
     Until(u64),
-    /// Until those that work now have come to rest, on a battery as well.
-    Agents,
     Always,
 }
 
@@ -187,30 +187,38 @@ enum Asked {
 #[derive(Default)]
 struct Watch {
     asked: Option<Asked>,
+    /// For an agent on the battery as well, until there is a cable again.
+    battery_too: bool,
     /// An agent works, or has rested for less than `REST`.
     at_work: bool,
     rests_since: Option<u64>,
 }
 
 impl Watch {
-    /// What is to hold the computer awake from now (ms since 1970) on. `works`: an agent is at work;
-    /// `itself`: that is enough, as the user has chosen it and there is a cable.
-    fn step(&mut self, now: u64, works: bool, itself: bool) -> Option<Awake> {
+    /// Whether an agent at work is reason enough. `chosen`: the user wants that; `battery`: there is
+    /// no cable.
+    fn for_agents(&self, chosen: bool, battery: bool) -> bool {
+        chosen && (self.battery_too || !battery)
+    }
+
+    /// What is to hold the computer awake from now (ms since 1970) on. `works`: an agent is at work.
+    fn step(&mut self, now: u64, works: bool, chosen: bool, battery: bool) -> Option<Awake> {
         if works {
             (self.at_work, self.rests_since) = (true, None);
         } else if self.at_work && now.saturating_sub(*self.rests_since.get_or_insert(now)) >= REST {
             (self.at_work, self.rests_since) = (false, None);
         }
-        match self.asked {
-            Some(Asked::Until(end)) if now >= end => self.asked = None,
-            Some(Asked::Agents) if !self.at_work => self.asked = None,
-            _ => {}
+        self.battery_too &= chosen && battery;
+        if matches!(self.asked, Some(Asked::Until(end)) if now >= end) {
+            self.asked = None;
         }
         match self.asked {
             Some(Asked::Until(end)) => Some(Awake { until: Some(end), agents: false }),
             Some(Asked::Always) => Some(Awake { until: None, agents: false }),
-            Some(Asked::Agents) => Some(Awake { until: None, agents: true }),
-            None => (itself && self.at_work).then_some(Awake { until: None, agents: true }),
+            None => {
+                let holds = self.at_work && self.for_agents(chosen, battery);
+                holds.then_some(Awake { until: None, agents: true })
+            }
         }
     }
 
@@ -218,7 +226,8 @@ impl Watch {
     fn next_look(&self, now: u64) -> Option<Duration> {
         match self.asked {
             Some(Asked::Until(end)) => Some(Duration::from_millis(end.saturating_sub(now) + 50).min(LOOK)),
-            _ => self.at_work.then_some(LOOK),
+            _ if self.at_work => Some(LOOK),
+            _ => self.battery_too.then_some(CABLE),
         }
     }
 }
@@ -231,8 +240,8 @@ struct All {
     sessions: HashMap<String, Session>,
     /// What the pages were told last.
     shown: Option<Awake>,
-    /// Somebody wants to know when an agent begins.
-    listens: bool,
+    /// An agent's work is to keep it awake (`awake_agents`): somebody wants to know when one begins.
+    chosen: bool,
     /// The thread has something to look at.
     news: bool,
 }
@@ -290,7 +299,7 @@ pub fn heard(event: &str, payload: &Value, above: &[(u32, String)]) {
         _ => Agent { pid, since: now, seen: false },
     });
     all.sessions.insert(id.to_string(), Session { doing, heard: now, agent });
-    if begins && all.listens {
+    if begins && all.chosen {
         all.wake();
     }
 }
@@ -305,20 +314,27 @@ pub fn can() -> bool {
     !REFUSED.load(Ordering::Relaxed)
 }
 
+/// Whether an agent at work keeps it awake, as things are.
+pub fn while_agents() -> bool {
+    let battery = on_battery();
+    let all = all();
+    all.watch.for_agents(all.chosen, battery)
+}
+
 /// Does what the user wants; false when the system won't.
 pub fn ask(app: &AppHandle, wish: Wish) -> bool {
     {
         let mut all = all();
-        let works = all.works();
         all.watch.asked = match wish {
-            Wish::Off => None,
+            Wish::Off | Wish::Agents => None,
             Wish::For(minutes) if minutes.is_finite() => {
                 Some(Asked::Until(unix_ms() + (minutes.clamp(1.0, LONGEST) * 60_000.0) as u64))
             }
             Wish::For(_) => return false,
-            Wish::Agents => works.then_some(Asked::Agents),
             Wish::Always => Some(Asked::Always),
         };
+        // With a cable the next look takes it back.
+        all.watch.battery_too |= wish == Wish::Agents;
     }
     // Chosen where it is used, and kept like the card that is open.
     let mut s = crate::current(app);
@@ -332,7 +348,7 @@ pub fn ask(app: &AppHandle, wish: Wish) -> bool {
     match wish {
         Wish::Off => held.is_none(),
         // Nobody may be at work just now.
-        Wish::Agents => held.is_some() || all().watch.asked.is_none(),
+        Wish::Agents => can(),
         Wish::For(_) | Wish::Always => held.is_some(),
     }
 }
@@ -347,13 +363,13 @@ fn settle(app: &AppHandle) -> Option<Awake> {
     let mut hold = HOLD.lock().unwrap_or_else(PoisonError::into_inner);
     // As they are once it is this one's turn: the last word is the user's.
     let s = crate::current(app);
-    let itself = s.awake_agents && !on_battery();
+    let battery = s.awake_agents && on_battery();
     let mut held = {
         let mut all = all();
-        all.listens = s.awake_agents;
+        all.chosen = s.awake_agents;
         // Nobody wants to know who works: then nothing has to be looked at either.
-        let works = (all.listens || all.watch.asked.is_some()) && all.works();
-        all.watch.step(unix_ms(), works, itself)
+        let works = all.chosen && all.works();
+        all.watch.step(unix_ms(), works, s.awake_agents, battery)
     };
     let screen = held.map(|held| !held.agents);
     if hold.as_ref().map(|(screen, _)| *screen) != screen {
@@ -429,43 +445,54 @@ mod tests {
     #[test]
     fn for_an_hour_is_for_an_hour() {
         let mut watch = asked(Asked::Until(60 * MIN));
-        assert_eq!(watch.step(0, false, false), Some(Awake { until: Some(60 * MIN), agents: false }));
+        assert_eq!(watch.step(0, false, false, false), Some(Awake { until: Some(60 * MIN), agents: false }));
         assert_eq!(watch.next_look(0), Some(LOOK), "a clock may be set meanwhile");
         assert_eq!(watch.next_look(60 * MIN - 5_000), Some(Duration::from_millis(5_050)));
-        assert!(watch.step(60 * MIN - 1, false, false).is_some());
-        assert_eq!(watch.step(60 * MIN, false, false), None);
+        assert!(watch.step(60 * MIN - 1, false, false, false).is_some());
+        assert_eq!(watch.step(60 * MIN, false, false, false), None);
         assert_eq!(watch.next_look(60 * MIN), None, "nothing to wait for any more");
         let mut watch = asked(Asked::Always);
-        assert_eq!(watch.step(0, false, false), BY_HAND);
-        assert_eq!(watch.step(9_999 * MIN, false, false), BY_HAND);
+        assert_eq!(watch.step(0, false, false, false), BY_HAND);
+        assert_eq!(watch.step(9_999 * MIN, false, false, true), BY_HAND);
     }
 
     #[test]
     fn while_an_agent_works_bridges_the_pause_between_two_turns() {
-        let mut watch = asked(Asked::Agents);
-        assert_eq!(watch.step(0, true, false), FOR_AGENTS);
-        assert_eq!(watch.step(MIN, false, false), FOR_AGENTS, "the turn is over: another may follow");
-        assert_eq!(watch.step(MIN + 40_000, true, false), FOR_AGENTS);
-        assert_eq!(watch.step(5 * MIN, false, false), FOR_AGENTS);
-        assert_eq!(watch.step(6 * MIN, false, false), None);
-        assert_eq!(watch.step(7 * MIN, true, false), None, "on a battery each time is asked for");
+        let mut watch = Watch::default();
+        let mut at = |now, works| watch.step(now, works, true, false);
+        assert_eq!(at(0, true), FOR_AGENTS);
+        assert_eq!(at(MIN, false), FOR_AGENTS, "the turn is over: another may follow");
+        assert_eq!(at(MIN + 40_000, true), FOR_AGENTS);
+        assert_eq!(at(5 * MIN, false), FOR_AGENTS);
+        assert_eq!(at(6 * MIN, false), None);
+        assert_eq!(at(9 * MIN, true), FOR_AGENTS, "another day");
+        assert_eq!(watch.step(10 * MIN, true, false, false), None, "chosen no more");
     }
 
     #[test]
-    fn once_chosen_it_holds_whenever_an_agent_works_and_there_is_a_cable() {
+    fn on_a_battery_it_takes_another_press_which_is_good_until_the_cable_is_back() {
         let mut watch = Watch::default();
-        assert_eq!(watch.step(0, true, false), None);
-        assert_eq!(watch.step(1, true, true), FOR_AGENTS);
-        assert_eq!(watch.step(2 * MIN, false, true), FOR_AGENTS);
-        assert_eq!(watch.step(3 * MIN, false, true), None);
-        assert_eq!(watch.step(9 * MIN, true, true), FOR_AGENTS, "another day");
+        assert_eq!(watch.step(0, true, true, false), FOR_AGENTS);
         // The cable was pulled.
-        assert_eq!(watch.step(10 * MIN, true, false), None);
-        assert_eq!(watch.next_look(10 * MIN), Some(LOOK), "it may be put back");
-        // What is asked for by the clock counts for more, and an agent's work goes on after it.
-        watch.asked = Some(Asked::Until(20 * MIN));
-        assert_eq!(watch.step(11 * MIN, true, true), Some(Awake { until: Some(20 * MIN), agents: false }));
-        assert_eq!(watch.step(20 * MIN, true, true), FOR_AGENTS);
+        assert_eq!(watch.step(MIN, true, true, true), None);
+        assert_eq!(watch.next_look(MIN), Some(LOOK), "it may be put back");
+        assert!(!watch.for_agents(true, true), "chosen, and not in force: the page shows it so");
+        watch.battery_too = true;
+        assert!(watch.for_agents(true, true));
+        assert_eq!(watch.step(2 * MIN, true, true, true), FOR_AGENTS);
+        assert_eq!(watch.step(3 * MIN, false, true, true), FOR_AGENTS);
+        assert_eq!(watch.step(4 * MIN, false, true, true), None, "nobody works");
+        assert_eq!(watch.next_look(4 * MIN), Some(CABLE));
+        assert_eq!(watch.step(60 * MIN, true, true, true), FOR_AGENTS, "the next one needs no other press");
+        assert_eq!(watch.step(61 * MIN, true, true, false), FOR_AGENTS);
+        assert_eq!(watch.step(62 * MIN, true, true, true), None, "there was a cable in between");
+    }
+
+    #[test]
+    fn what_is_asked_for_by_the_clock_counts_for_more() {
+        let mut watch = Watch { asked: Some(Asked::Until(20 * MIN)), battery_too: true, ..Watch::default() };
+        assert_eq!(watch.step(11 * MIN, true, true, true), Some(Awake { until: Some(20 * MIN), agents: false }));
+        assert_eq!(watch.step(20 * MIN, true, true, true), FOR_AGENTS, "and the agent's work goes on after it");
     }
 
     #[test]
