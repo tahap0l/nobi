@@ -110,7 +110,7 @@ The `pack` scripts build the app the same way before they bundle it.
 | `npm run pack:mac` | macOS: builds the universal disk image into `release/Nobi-<version>-macos-universal.dmg`. |
 | `npm run pack:linux` | Linux: builds the `.deb` and the AppImage into `release/`. |
 | `npm run icons` | Draws the app's icons (`src/baykus/app-icon.ts`) with a headless browser from a running dev server and packs them into `src-tauri/icons`, and the browser extension's. |
-| `npm run screenshots` | Renders the README images into `docs/media/<lang>/` (see below). |
+| `npm run screenshots` | Renders the pictures of the documents into `docs/media/<lang>/` (see below). |
 
 Before you open a pull request, run what CI runs:
 
@@ -161,10 +161,11 @@ yanked.
   `&outfit=beanie` (or another piece) what it wears, `&media=art` fills the media card with a song (`1` without
   a cover, `film`, `two` players, `watch` a video in Nobi's own window, `none`, `denied`), `&weather=61` (a WMO
   code; from 80 on it is summer) the weather card, with `&times` your times to go out, `&places` two other
-  places, `&air` the air and `&old` numbers of this morning, `&large` opens a card with all the room there is,
-  `&tone=day` or `night` picks the tone (otherwise the browser's own light or dark does), `&holdApprovals=0`
-  shows the cards as on Linux (HIGH and CRITICAL handed to the terminal instead of held), and `&still=1` holds
-  the scene still for screenshots.
+  places, `&air` the air and `&old` numbers of this morning, `&calendar=day` puts a day's events on the day card
+  (`soon`, `on`, `own`, `nearly`, `full`), `&large` opens a card with all the room there is, `&tone=day` or
+  `night` picks the tone (otherwise the browser's own light or dark does), `&holdApprovals=0` shows the cards as
+  on Linux (HIGH and CRITICAL handed to the terminal instead of held), and `&still=1` holds the scene still for
+  screenshots.
 - `/settings.html?tab=kurallar` opens Settings with mock data. Pages: `genel`, `maskot`, `yapayzeka`, `sesli`,
   `ada`, `kartlar`, `bildirimler`, `kisayollar`, `ajanlar`, `guvenlik`, `kurallar`, `gecmis`, `prompts`,
   `hakkinda`, plus `hosgeldin` for the welcome wizard; `?tab=kartlar/weatherUnits` goes to one row by its key.
@@ -175,7 +176,9 @@ yanked.
   `&full` has a full day, `&give=` a file on the line, `&look=whole` (`part`, `mouse`, `two`, `permission`…) a
   screen that nobody has, `&first=all` asks who should answer, `&live=on` (`opens`, `muted`, `silence`,
   `refused:404`…) talks with nobody at the other end, and `&wishes=weather|timer 10 minutes tea` is what the
-  voice hands on there. The others are listed at `demo` in `src/talk/main.ts`.
+  voice hands on there. `&press=1` presses the first of the offers above the line, so that `&give=` and `&look=`
+  have their answer, and `&under=fox` stands that mascot below the bubble. The others are listed at `demo` in
+  `src/talk/main.ts`.
 - `/buddy.html` is the desktop mascot. In its console `nobiBuddy.mood("danger")` and `.emote("approve")` stand
   in for the island, and `nobiBuddy.talk(0, 0.8)` makes it speak.
 - `/tests/murmurs.html` plays the sounds to concentrate by.
@@ -230,12 +233,12 @@ socket (the relay's same-user check refuses it there), so run these from a norma
 
 ### Screenshots
 
-`npm run screenshots` drives headless Microsoft Edge against a running dev server and writes every
-README image, in English and Turkish, by night and by day, into `docs/media/en/` and
+`npm run screenshots` drives headless Microsoft Edge against a running dev server and writes every picture of
+the README and the guides, in English and Turkish, by night and by day, into `docs/media/en/` and
 `docs/media/tr/` (`critical.webp` and `critical-day.webp`), and those the website shows into
-`website/public/shots/` too. The README and the website show the one that fits the reader's own
-light or dark. On macOS and Linux, point `NOBI_EDGE` at Edge, Chrome or Chromium. They come out 1520
-pixels wide, twice what the README shows them at.
+`website/public/shots/` too. The README and the website show the one that fits the reader's own light or dark.
+On macOS and Linux, point `NOBI_EDGE` at Edge, Chrome or Chromium. They come out 1520 pixels wide, twice what
+the README shows them at.
 
 Each image is taken once its page is ready, not after a fixed time: the script talks to the browser
 through its DevTools pipe (`--remote-debugging-pipe`, no extra packages), waits for the load event,
@@ -247,7 +250,7 @@ loaded and stops 3.5 s later, `Math.random` is seeded, and the text caret is hid
 
 ```powershell
 npm run dev                                  # terminal 1
-npm run screenshots                          # terminal 2: every README image
+npm run screenshots                          # terminal 2: every picture
 node scripts/screenshots.mjs tr day critical # just some languages, tones and images
 node scripts/screenshots.mjs social          # the website's link preview, website/public/social.jpg
 ```
@@ -649,8 +652,10 @@ To send a pull request instead:
   would notice. Leave version numbers alone; they change at release time.
 - CI must be green on Windows, macOS and Linux: invisible characters, typecheck, rustfmt, clippy
   with warnings as errors, tests and the package builds.
-- If you change what a user does or sees, update the user guide (`docs/using.md`), the README, the installation
-  guide and, where it applies, `SECURITY.md` and `PRIVACY.md` — in both languages where the document has both.
+- If you change what a user does or sees, the documents follow, in both languages where they have both. Each
+  thing stands in one of them: what Nobi is in the README, how it gets on and off a computer in
+  `docs/install.md`, how it is used in `docs/using.md`, what it keeps and sends in `PRIVACY.md`, what it guards
+  against in `SECURITY.md`.
 
 By contributing, you agree that your contribution is licensed under the [MIT License](LICENSE),
 like the rest of the project.

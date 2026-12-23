@@ -628,7 +628,8 @@ async function main(): Promise<void> {
 /**
  * `?side=&tail=&text=<typed>&do=<said and done>&say=<timer|note>&about=<its JSON>`: how it looks, without the app.
  * `&full` a full day (weather, a timer, music: `&media=`, demo-media.ts), `&first=<1|all>` nobody was asked before, `&fails=<help>` no answer,
- * `&web` the answer comes from the web, `&live=<on|opens|muted|why it ended>` a talk out loud (live-demo.ts).
+ * `&web` the answer comes from the web, `&live=<on|opens|muted|why it ended>` a talk out loud (live-demo.ts),
+ * `&press=2` presses the second of the offers above the line, for the answer to what `&give=` or `&look=` brings, `&under=fox` that mascot below.
  */
 function demo(asks: URLSearchParams): void {
   if (asks.has("full")) {
@@ -651,6 +652,11 @@ function demo(asks: URLSearchParams): void {
   if (given) void import("./given-demo").then(({ give }) => give(gift, given));
   const looks = asks.get("look");
   if (looks) void import("./look-demo").then(({ look }) => look(show, looks));
+  const below = asks.get("under");
+  if (below) void import("./under-demo").then(({ under }) => under(below, root));
+  // What was given, or marked on the screen, has come by then.
+  const press = Number(asks.get("press"));
+  if (press) window.setTimeout(() => document.getElementById(`offer-${press - 1}`)?.click(), 1200);
 }
 
 async function preview(id: string, asked: string, errand: Errand | null): Promise<void> {
