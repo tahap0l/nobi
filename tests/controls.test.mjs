@@ -15,7 +15,7 @@ setLang("en");
 const LAPTOP = {
   sound: { level: 40, silent: false },
   outputs: [{ id: "a", name: "Hoparlör", chosen: true }, { id: "b", name: "Kulaklık", chosen: false }],
-  micOff: false, brightness: 70, dark: false, lock: true, shot: true, awake: null,
+  micOff: false, brightness: 70, dark: false, lock: true, shot: true, cup: true, awake: null,
 };
 const settle = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
 
@@ -158,6 +158,22 @@ test("the cup asks for how long, and pressed again it lets the computer sleep", 
   fire(cup, "click");
   row.draw(false);
   assert.equal(row.draw(true), false, "a card that was closed asks nothing when it is opened again");
+});
+
+test("a system that won't be kept awake: the cup goes with its first no", async () => {
+  let now = LAPTOP;
+  Bridge.controls = async () => now;
+  Bridge.control = async () => { now = { ...LAPTOP, cup: false }; return false; };
+  await Computer.read();
+  const row = buildControls(() => {});
+  row.draw(true);
+  const cup = row.el.childNodes[3];
+  fire(cup, "click");
+  row.draw(true);
+  fire(row.choice.childNodes[1].childNodes[0], "click");
+  await settle();
+  assert.equal(row.draw(true), false);
+  assert.deepEqual([cup.hidden, Computer.awake()], [true, null]);
 });
 
 test("in words", () => {

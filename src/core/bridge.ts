@@ -482,6 +482,8 @@ export interface Controls {
   dark: boolean | null;
   lock: boolean;
   shot: boolean;
+  /** It lets itself be kept awake, or hasn't been asked yet. */
+  cup: boolean;
   awake: Awake | null;
 }
 
