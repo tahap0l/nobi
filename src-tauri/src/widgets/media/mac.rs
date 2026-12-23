@@ -132,7 +132,7 @@ fn tell_script(app: &str, act: Act) -> Option<String> {
         Act::Repeat(Repeat::One) => return None,
         Act::Repeat(which) => format!("set {repeat} to {}", which == Repeat::All),
         Act::Show => "activate".to_string(),
-        Act::Rate(_) | Act::Pick => return None,
+        Act::Rate(_) | Act::Pick | Act::Out => return None,
     };
     Some(script_for(app, &format!("{command}\nreturn \"ok\"")))
 }

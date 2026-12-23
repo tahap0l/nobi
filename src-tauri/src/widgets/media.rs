@@ -147,6 +147,8 @@ pub enum Act {
     Rate(f64),
     /// Its window comes to the front.
     Show,
+    /// Nobi's own window gives way to the browser, where the same page opens.
+    Out,
     /// The card is this one's from now on. Nothing is said to the player.
     Pick,
 }
@@ -179,6 +181,7 @@ fn act(name: &str, value: Option<f64>) -> Option<Act> {
         "repeat-all" => Act::Repeat(Repeat::All),
         "rate" => Act::Rate(value.filter(|rate| RATES.contains(rate))?),
         "show" => Act::Show,
+        "out" => Act::Out,
         "pick" => Act::Pick,
         _ => return None,
     })

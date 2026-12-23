@@ -200,7 +200,7 @@ export async function fulfil(wish: Exclude<PlainWish, { do: "own" }>): Promise<H
     case "song": return songView();
     case "level": return control(wish);
     case "deed": return forPlayer(wish.deed) ? deed(wish.deed) : control({ do: "deed", deed: wish.deed, ms: wish.ms });
-    case "watch": return watchView(wish.video);
+    case "watch": return watchView(wish.video, wish.url);
     case "site": return openSite(wish.url);
     case "open": return openApp(wish.name);
     case "search": {
@@ -259,9 +259,11 @@ export function actButton(act: Act): HTMLElement {
       : act.do === "open" ? await openApp(act.name)
       : await openSite(act.url));
   });
-  if (act.do === "site") press.title = act.url;
-  const video = act.do === "site" ? videoIn(act.url) : null;
-  if (video) box.append(button(k("k.do.watch"), async () => done(await watchView(video))));
+  if (act.do === "site") {
+    press.title = act.url;
+    const video = videoIn(act.url);
+    if (video) box.append(button(k("k.do.watch"), async () => done(await watchView(video, act.url))));
+  }
   box.append(press);
   return box;
 }

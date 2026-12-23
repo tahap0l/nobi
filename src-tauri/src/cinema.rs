@@ -386,12 +386,7 @@ fn heard(win: &WebviewWindow, title: &str) {
     std::thread::spawn(move || {
         match press.as_str() {
             "end" if pressed => return close(&app),
-            "out" if pressed => {
-                let there = now().as_ref().map(|w| w.video.address(w.at() as u32));
-                if there.is_some_and(|there| sys::open_url(&there)) {
-                    return close(&app);
-                }
-            }
+            "out" if pressed && out(&app) => return,
             "again" if pressed => {
                 let video = now().as_ref().map(|w| w.video.clone());
                 if let Some(video) = video {
@@ -403,6 +398,16 @@ fn heard(win: &WebviewWindow, title: &str) {
         }
         media::changed(&app);
     });
+}
+
+/// Its page in the browser instead, where one has got to; one that never began, where its link says.
+fn out(app: &AppHandle) -> bool {
+    let there = now().as_ref().map(|w| w.video.address(Some(w.at() as u32).filter(|at| *at > 0).unwrap_or(w.video.at)));
+    let opened = there.is_some_and(|there| sys::open_url(&there));
+    if opened {
+        close(app);
+    }
+    opened
 }
 
 /// A link in the player, or an advertisement that was clicked: the browser is where that opens.
@@ -444,6 +449,7 @@ pub fn tell(act: Act) -> bool {
         Act::Seek(ms) => call(&format!("to({})", ms as f64 / 1000.0)),
         Act::Rate(rate) if rate.is_finite() => call(&format!("rate({rate})")),
         Act::Show => APP.get().and_then(window).is_some_and(|win| win.show().and_then(|()| win.set_focus()).is_ok()),
+        Act::Out => APP.get().is_some_and(out),
         Act::Pick => true,
         Act::Rate(_) | Act::Shuffle(_) | Act::Repeat(_) => false,
     }
