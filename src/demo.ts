@@ -567,9 +567,11 @@ function mascotLineup() {
     penguin: { mood: "approval" },
     dragon: { mood: "idle" },
     chameleon: { mood: "approval" },
+    robot: { mood: "working", activity: "run" },
   };
   lineup(
-    7,
+    // Three rows, however many they are.
+    Math.max(7, Math.ceil(Object.keys(poses).length / 3)),
     (Object.keys(MASCOT_THEMES) as MascotTheme[]).map((theme) => ({ theme, ...poses[theme], caption: mascotName(theme) })),
   );
 }

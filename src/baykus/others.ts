@@ -305,7 +305,7 @@ export const chameleon: Character = {
   },
   head: CHAM_HEAD,
   body: CHAM_BODY,
-  eye: { x: 20.6, y: -14, r: 7.4 },
+  eye: { x: 20.6, y: -14, r: 7.4, socket: 1.62 },
   shoulder: { x: 21.5, y: 12 },
   bust: [40, -57],
   signs: { badge: -66 },

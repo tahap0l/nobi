@@ -81,6 +81,16 @@ function bubble(at: number, hz: number, amp = 1, len = 0.11): Syllable {
   };
 }
 
+/** A contact that closes: the click before a machine says something. */
+function click(at: number, hz = 3100, amp = 0.55): Syllable {
+  return { at, len: 0.016, amp, breath: 1, hiss: [hz, hz * 0.8], rise: 0.002, fall: 0.012 };
+}
+
+/** One note of a machine: a held pitch with a second one a fifth above it, on and off like a switch. */
+function beep(at: number, hz: number, len: number, more: Partial<Syllable> = {}): Syllable {
+  return { at, len, hz: [hz], second: hz * 0.5, round: 1.5, growl: [88, 0.3], rise: 0.004, fall: 0.022, ...more };
+}
+
 const VOICES: Record<MascotTheme, Voice> = {
   owl: {
     ask: [
@@ -437,6 +447,24 @@ const VOICES: Record<MascotTheme, Voice> = {
         fall: 0.02 },
       bubble(0.085, 620, 1, 0.08),
     ],
+  },
+  robot: {
+    level: 0.92,
+    ask: [click(0), beep(0.02, 523, 0.11, { amp: 0.8 }), beep(0.17, 784, 0.19, { hz: [784, 784, 790, 880], fall: 0.05 })],
+    done: [
+      click(0), beep(0.02, 523, 0.065, { amp: 0.75 }), beep(0.105, 659, 0.065, { amp: 0.8 }), beep(0.19, 784, 0.065, { amp: 0.85 }),
+      beep(0.275, 1047, 0.34, { round: 1.9, ring: 0.16, fall: 0.12 }),
+    ],
+    alarm: [
+      ...again(3, 0.25, beep(0, 988, 0.11, { second: 58, round: 0.75, growl: [46, 0.75], fall: 0.012 })),
+      ...again(3, 0.25, beep(0.125, 740, 0.11, { second: 44, round: 0.75, growl: [46, 0.75], fall: 0.012 })),
+    ],
+    // The power goes: every note a step lower and slower than the one before.
+    sad: [
+      beep(0, 494, 0.13, { amp: 0.9 }), beep(0.16, 392, 0.15, { amp: 0.85 }),
+      beep(0.35, 311, 0.42, { hz: [311, 300, 262, 175], waver: [7, 0.4], growl: [31, 0.5], fall: 0.24 }),
+    ],
+    poke: [click(0, 2600, 0.8), beep(0.018, 660, 0.085, { hz: [620, 1320, 990], fall: 0.03 })],
   },
 };
 

@@ -250,15 +250,26 @@ export function helpers(s: Stage, w: number): void {
 
 // ── The headphones ──────────────────────────────────────────────────────────
 
-/** On the head while music plays; `top` and `a` are the head's own measures. */
-export function headphones(s: Stage, w: number, a: number, top: number, y: number): void {
+/**
+ * On the head while music plays; `top` and `a` are the head's own measures, and
+ * `corner` how round the band goes over it: a half circle, unless the head is a box.
+ */
+export function headphones(s: Stage, w: number, a: number, top: number, y: number, corner?: number): void {
   if (w <= 0.02 || s.d1 <= 0.01) return;
   const { ctx } = s;
   const k = Math.max(0.55, s.c0);
   s.fade(Math.min(1, w * 1.6) * s.d1, () => {
     const lift = (1 - w) * -12;
     ctx.beginPath();
-    ctx.ellipse(0, y + lift, (a + 1.6) * k, y - top + 3.4, 0, Math.PI, TAU);
+    if (corner === undefined) {
+      ctx.ellipse(0, y + lift, (a + 1.6) * k, y - top + 3.4, 0, Math.PI, TAU);
+    } else {
+      const [wide, up] = [(a + 1.6) * k, top - 2.6 + lift];
+      ctx.moveTo(-wide, y + lift);
+      ctx.bezierCurveTo(-wide, up + corner * 0.4, -wide + corner * 0.4, up, -wide + corner, up);
+      ctx.lineTo(wide - corner, up);
+      ctx.bezierCurveTo(wide - corner * 0.4, up, wide, up + corner * 0.4, wide, y + lift);
+    }
     ctx.strokeStyle = "#2A2F45";
     ctx.lineWidth = 5;
     ctx.stroke();

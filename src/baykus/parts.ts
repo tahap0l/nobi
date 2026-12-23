@@ -159,6 +159,21 @@ export function nose(s: Stage, C: Palette, y: number, k = 1): void {
   ctx.restore();
 }
 
+/** What a dizzy eye of radius `r` shows, turning its own way on each side. */
+export function spiral(s: Stage, r: number, side: number, color: string): void {
+  const turns = 1.6 + 0.8 * s.d1;
+  const rot = s.still ? 0 : s.t * 7 * side;
+  s.strokes(color, Math.max(1.6, 0.7 * s.px), (c) => {
+    for (let i = 0; i <= 36; i++) {
+      const u = i / 36;
+      const a = u * turns * Math.PI * 2 + rot;
+      const far = (0.12 + 0.76 * u) * r;
+      if (i === 0) c.moveTo(Math.cos(a) * far, Math.sin(a) * far);
+      else c.lineTo(Math.cos(a) * far, Math.sin(a) * far);
+    }
+  });
+}
+
 /** The line from the nose and a small smile, or the mouth when it opens. */
 export function mouth(s: Stage, C: Palette, y: number, w = 4.6, line = C.line): void {
   const o = s.mouth;

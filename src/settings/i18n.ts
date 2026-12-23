@@ -51,6 +51,7 @@ const M = {
   "genel.trait.penguin": ["Soğukkanlıdır, paniklemez.", "Always keeps its cool."],
   "genel.trait.dragon": ["Hazinenin başında uyumaz.", "Never sleeps on the hoard."],
   "genel.trait.chameleon": ["Riskin rengine bürünür.", "Turns the colour of the risk."],
+  "genel.trait.robot": ["Yorulmaz; bir tek merceğini silmek için durur.", "Never tires; it only stops to wipe a lens."],
   "genel.buddy.title": ["Masaüstü maskotu", "Desktop mascot"],
   "genel.buddy.desc": [
     "Maskotun ekranda serbest dolaşan bir kopyası: fareyle istediğin yere sürükle; ekranın kenarından dışarı bırakırsan arkasına saklanır, yalnızca yüzü görünür. Adanın ruh hâlini taşır, onay ve retlere tepki verir; kararlar yine adadaki kartta verilir.",

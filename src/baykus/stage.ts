@@ -217,11 +217,31 @@ export class Stage {
   /** Where it looks, −1..1 (right and up are +), and the colour of each eye this frame. */
   gazeX = 0;
   gazeY = 0;
+  /** How wide its pupils are, 1 at rest, and how far its eyes have turned amber and red. */
+  pupil = 1;
+  amber = 0;
+  red = 0;
+  /** The right hand brought up to its face, 0–1 (a trick). */
+  touch = 0;
   iris = (_side: number): string => "#000000";
   /** How strongly each of these moods shows. */
   danger = 0;
   approval = 0;
   asleep = 0;
+  working = 0;
+  thinking = 0;
+  question = 0;
+  error = 0;
+  finished = 0;
+  listening = 0;
+  /** Only the head is drawn (`drawBust`): one that is all of a piece ends below its face. */
+  alone = false;
+  /** The head against the body: lower (+), and rolled (rad). */
+  headDy = 0;
+  roll = 0;
+  /** How far the body is off the ground, and moved to the side: what lies on the floor stays there. */
+  lift = 0;
+  aside = 0;
   /** Hearts for eyes, and eyes that swim. */
   love = 0;
   dizzy = 0;
@@ -304,15 +324,15 @@ export class Stage {
   }
   private readonly fall: Foot = { x: 0, y: 0, turn: 0 };
 
-  /** Draws a foot that stands at `x`, wherever its step has it; `draw` has it at 0. */
-  foot(x: number, draw: () => void, after = x < 0 ? 0.5 : 0): void {
+  /** Draws a foot that stands at `x`, wherever its step has it; `draw` has it at 0. A `stiff` one is put down flat (0..1). */
+  foot(x: number, draw: () => void, stiff = 0): void {
     const { ctx } = this;
-    const { x: dx, y: dy, turn } = this.footfall(x, after);
+    const { x: dx, y: dy, turn } = this.footfall(x, x < 0 ? 0.5 : 0);
     ctx.save();
     ctx.translate(x + dx, dy);
     if (turn !== 0) {
       ctx.translate(0, SOLE);
-      ctx.rotate(turn);
+      ctx.rotate(turn + stiff * (-this.sway - turn));
       ctx.translate(0, -SOLE);
     }
     draw();

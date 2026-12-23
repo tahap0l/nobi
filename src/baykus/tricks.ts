@@ -35,6 +35,8 @@ export interface Moves {
   wag: number;
   /** Both hands brought together in front, 0–1. */
   hold: number;
+  /** The right hand brought up to its face, 0–1. */
+  touch: number;
 }
 
 /** A sudden thing: it swings on by itself, whatever the trick does next. */
@@ -690,6 +692,47 @@ const smoke: Trick = {
   },
 };
 
+/** Every so often a lens wants a wipe. It has a cloth for that. */
+const polish: Trick = {
+  dur: 4.8,
+  look(to, sec) {
+    const at = hump(sec, 0.5, 1, 3, 3.4);
+    to("squint", 0);
+    to("gazeX", 0.5 * hump(sec, 0.1, 0.4, 3, 3.3));
+    to("gazeY", 0.2 * hump(sec, 0.1, 0.4, 3, 3.3));
+    to("tilt", 0.13 * at);
+    to("tuft", 0.5 * hump(sec, 0.1, 0.4, 0.8, 1.2) + 0.8 * hump(sec, 3.4, 3.6, 4.2, 4.6));
+    // The gleam first, then the smile.
+    to("eye", 1 + 0.1 * hump(sec, 3.4, 3.55, 3.8, 4));
+    to("happy", hump(sec, 3.85, 4.05, 4.5, 4.8));
+  },
+  move(m, sec) {
+    const rub = hump(sec, 1, 1.15, 2.8, 3);
+    m.touch = hump(sec, 0.45, 1, 3, 3.4) * (1 + 0.035 * rub * Math.sin(sec * 11));
+    m.roll = 0.02 * rub * Math.sin(sec * 11 + 1);
+  },
+  beats: [[0.3, (k) => k.blink()], [3.45, (k) => k.squash(-2)]],
+  front(s, sec, w) {
+    const age = sec - 3.45;
+    if (age <= 0 || age > 0.7) return;
+    // The gleam: a star that opens on the glass and is gone.
+    const u = age / 0.7;
+    const { ctx } = s;
+    ctx.save();
+    ctx.translate(s.at(19, 2), -22 + s.py);
+    ctx.rotate(0.5 * u);
+    const size = 13 * Math.sin(Math.PI * Math.min(1, u * 1.15));
+    s.fade(w, () => {
+      ctx.beginPath();
+      ctx.moveTo(size, 0);
+      for (let i = 1; i <= 4; i++) ctx.quadraticCurveTo(0, 0, Math.cos((i / 4) * TAU) * size, Math.sin((i / 4) * TAU) * size);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fill();
+    });
+    ctx.restore();
+  },
+};
+
 const LICK = 1.75;
 /** A fly's opinion of chameleons is short. */
 const tongue: Trick = {
@@ -762,4 +805,5 @@ export const OWN: Record<MascotTheme, Trick> = {
   penguin: fish,
   dragon: smoke,
   chameleon: tongue,
+  robot: polish,
 };

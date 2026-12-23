@@ -27,7 +27,7 @@ enum Entry {
 }
 
 /// The mascots, by the names their files have (`MASCOT_THEMES`), as the menu calls them.
-fn names() -> [(&'static str, &'static str); 14] {
+fn names() -> [(&'static str, &'static str); 15] {
     [
         ("owl", pick("Owl", "Baykuş")),
         ("wolf", pick("Wolf", "Kurt")),
@@ -43,6 +43,7 @@ fn names() -> [(&'static str, &'static str); 14] {
         ("penguin", pick("Penguin", "Penguen")),
         ("dragon", pick("Dragon", "Ejderha")),
         ("chameleon", pick("Chameleon", "Bukalemun")),
+        ("robot", pick("Robot", "Robot")),
     ]
 }
 

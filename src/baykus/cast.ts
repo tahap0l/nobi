@@ -9,6 +9,7 @@
 import type { MascotTheme } from "../core/mascot-theme";
 import { hawk, canary, eagle, owl, penguin } from "./birds";
 import { fox, kangal, lion, panda, vancat, wolf } from "./beasts";
+import { robot } from "./figures";
 import { chameleon, dragon, octopus } from "./others";
 import type { Outline, Stage } from "./stage";
 
@@ -83,6 +84,8 @@ export interface Character {
     right?: string;
     /** How much of a slit the pupil is, 0..1. */
     slit?: number;
+    /** How far what is round the eye reaches, against the eye: a turret, a ring. Glasses go round that. */
+    socket?: number;
   };
   shoulder: { x: number; y: number };
   /** How far the head reaches with its ears, horns or mane: half its width, its top, and below its chin. */
@@ -117,6 +120,8 @@ export interface Character {
   out?: number;
   /** In front of everything on the head. */
   front?(s: Stage, C: Palette, head: Outline): void;
+  /** A head with corners: how round headphones go over them. */
+  corner?: number;
   /** Stretches the head above its middle, for a character without ears to raise. */
   crown?(s: Stage): number;
   /** An eye of another make than the others': in its own frame, `open` 0..1. */
@@ -125,8 +130,17 @@ export interface Character {
   neckwear?(s: Stage, C: Palette, accent: string | null, y: number): void;
   /** In the eye's frame, over the eye. */
   brow?(s: Stage, C: Palette, side: number, r: number): void;
+  /** The back of the head, while it turns right round: `x` is its middle, `k` (0..1) how squarely we see it. */
+  nape?(s: Stage, C: Palette, x: number, k: number): void;
+  /**
+   * Behind and in front of everything, where the mascot stands and not where it
+   * hops or leans to: a shadow or a puddle on the floor, weather in the air.
+   */
+  under?(s: Stage, C: Palette): void;
+  over?(s: Stage, C: Palette): void;
 }
 
 export const CAST: Record<MascotTheme, Character> = {
   owl, wolf, hawk, octopus, lion, canary, eagle, fox, kangal, vancat, panda, penguin, dragon, chameleon,
+  robot,
 };

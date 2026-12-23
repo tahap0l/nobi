@@ -527,7 +527,7 @@ export class OwlEngine {
   /** Idle seconds until the next one, and whether the last one was its own. */
   private nextTrick = 14;
   private lastOwn = false;
-  private readonly moves: Moves = { mouth: 0, roll: 0, turn: 0, lift: 0, x: 0, lean: 0, tall: 0, flight: 0, wag: 0, hold: 0 };
+  private readonly moves: Moves = { mouth: 0, roll: 0, turn: 0, lift: 0, x: 0, lean: 0, tall: 0, flight: 0, wag: 0, hold: 0, touch: 0 };
   private readonly aim = (part: Param, value: number) => {
     const k = P[part];
     this.target[k] = lerp(this.target[k], value, this.trickW);
@@ -1176,7 +1176,7 @@ export class OwlEngine {
     this.trickT += dt;
     this.trickW = clamp(this.trickW + (this.trickDropped ? -dt / TRICK_DROP : dt / 0.15), 0, 1);
     const m = this.moves;
-    m.mouth = m.roll = m.turn = m.lift = m.x = m.lean = m.tall = m.flight = m.wag = m.hold = 0;
+    m.mouth = m.roll = m.turn = m.lift = m.x = m.lean = m.tall = m.flight = m.wag = m.hold = m.touch = 0;
     if (this.trickT >= trick.dur || (this.trickDropped && this.trickW === 0)) {
       this.trick = null;
       this.trickW = 0;
@@ -1344,6 +1344,13 @@ export class OwlEngine {
     g.danger = dW;
     g.approval = W[M_APPROVAL];
     g.asleep = W[M_SLEEP];
+    g.working = W[M_WORK];
+    g.thinking = W[M_THINK];
+    g.question = W[M_QUESTION];
+    g.error = W[M_ERROR];
+    g.finished = W[M_FINISHED];
+    g.listening = W[M_LISTEN];
+    g.alone = false;
     g.dizzy = dz;
     g.love = Math.max(
       this.emote === "love" ? envelope(this.emoteT, EMOTES.love.dur, 0.2, 0.25) : 0,
@@ -1359,6 +1366,10 @@ export class OwlEngine {
     g.tint = who.changes ? who.changes * g.tint : 0;
     g.gazeX = this.pupilX.value;
     g.gazeY = this.pupilY.value;
+    g.pupil = clamp(sp[P.pupil].value, 0.4, 1.5);
+    g.amber = clamp(sp[P.amber].value, 0, 1);
+    g.red = clamp(sp[P.red].value, 0, 1);
+    g.touch = own.touch * ow;
 
     // Head: it bobs on the neck a beat behind the body.
     const workBob = still ? 0 : -Math.abs(Math.sin(t * 3.6)) * 1.2 * W[M_WORK];
@@ -1368,6 +1379,10 @@ export class OwlEngine {
       // On a stroll the head stays level over the waddle.
       head.roll + sp[P.tilt].value + this.jolt.value * 0.12 + this.yaw.value * 0.12 + own.roll * ow - 0.7 * SWAY * over +
       (still ? 0 : Math.sin(t * 5.2) * 0.13 * dz + Math.sin(t * 2) * 0.04 * W[M_FINISHED]);
+    g.headDy = headDy;
+    g.roll = roll;
+    g.lift = lift;
+    g.aside = shakeX;
     return { headDy, roll, shakeX, sx, sy, puff, lag, lift, lean };
   }
 
@@ -1401,6 +1416,7 @@ export class OwlEngine {
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
 
+    who.under?.(g, C);
     if (d1 > 0.01) trick?.back?.(g, trickT, trickW);
     ctx.save();
     ctx.translate(shakeX, -lift);
@@ -1430,7 +1446,7 @@ export class OwlEngine {
       if (prop === "read") book(g, pw);
       else if (prop === "web") globe(g, pw);
       this.drawLimb(g, -1, wingL, swing - hold + tap * Math.sin(t * 21));
-      this.drawLimb(g, 1, wingR, waveWiggle + wiggleR - swing - hold + tap * Math.sin(t * 21 + 2.4));
+      this.drawLimb(g, 1, wingR, waveWiggle + wiggleR - swing - hold - 3.16 * g.touch + tap * Math.sin(t * 21 + 2.4));
       if (typing) laptop(g, pw, prop === "run");
     };
     if (!who.limbsInFront) limbs();
@@ -1452,6 +1468,7 @@ export class OwlEngine {
     if (who.neckwear) who.neckwear(g, C, this._accent, who.head.bottom + 1.6 + headDy * 0.6);
     else if (this._accent !== null) this.drawCollar(ctx, d1, 1 / s, headDy);
     ctx.restore();
+    who.over?.(g, C);
     if (d1 > 0.01) trick?.front?.(g, trickT, trickW);
 
     this.drawParticles(ctx, s, h / s, d1);
@@ -1473,6 +1490,7 @@ export class OwlEngine {
     g.d1 = smooth(size, 15, 24);
     g.d2 = smooth(size, 40, 56);
     g.small = this.fSmall = clamp((34 - size) / 14, 0, 1);
+    g.alone = true;
     ctx.save();
     ctx.translate(cx, cy);
     ctx.scale(s, s);
@@ -1544,7 +1562,9 @@ export class OwlEngine {
       who.brow?.(g, C, side, r);
       ctx.restore();
     }
-    if (g.c0 < -0.25 && d1 > 0.01) {
+    if (g.c0 < -0.25 && d1 > 0.01 && who.nape) {
+      g.fade(d1, () => who.nape?.(g, C, -g.a * Math.sin(g.yaw), -g.c0));
+    } else if (g.c0 < -0.25 && d1 > 0.01) {
       // The back of the head: two small creases of fur or feathers.
       const xb = -g.a * Math.sin(g.yaw);
       const k = -g.c0;
@@ -1571,11 +1591,11 @@ export class OwlEngine {
     }
     if (g.c0 > 0.2) who.front?.(g, C, who.head);
 
-    // What it wears for the job. Turrets are wider than the eyes in them.
+    // What it wears for the job.
     const mw = this.musicW.value;
-    if (mw > 0.02) headphones(g, mw, who.head.a, who.head.top, eye.y + 4);
+    if (mw > 0.02) headphones(g, mw, who.head.a, who.head.top, eye.y + 4, who.corner);
     if (g.c0 < 0.3) return;
-    const wide = who.eyeball ? r * 1.62 : r;
+    const wide = r * (eye.socket ?? 1);
     if (this.prop === "read") glasses(g, this.propW.value, eye.x, ey, wide);
     else if (this.prop === "search") {
       magnifier(g, this.propW.value, eye.x, ey, wide, () => {
