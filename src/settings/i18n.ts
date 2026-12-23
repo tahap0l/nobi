@@ -2085,8 +2085,8 @@ const M = {
     "Global shortcuts that work in any app. Click one and press the new keys. macOS ties a shortcut to the key's position, so letters are named as on a US keyboard.",
   ],
   "hk.desc@linux": [
-    "Her pencerede çalışan genel kısayollar; Wayland oturumunda yalnızca bir X11 penceresi öndeyken çalışır. Değiştirmek için tıkla ve tuşlara bas.",
-    "Global shortcuts that work in any window — on a Wayland session, only while an X11 window has the focus. Click one and press the new keys.",
+    "Her pencerede çalışan genel kısayollar. Değiştirmek için tıkla ve tuşlara bas. Wayland oturumunda yalnızca bir X11 penceresi öndeyken çalışırlar; orada masaüstünün kendi kısayol ayarında bir tuşa şu komutlardan birini ver: nobi toggle, nobi deny, nobi stop, nobi assistant, nobi listen, nobi mascot.",
+    "Global shortcuts that work in any window. Click one and press the new keys. On a Wayland session they work only while an X11 window has the focus; there, bind a key to one of these commands in your desktop's own keyboard settings: nobi toggle, nobi deny, nobi stop, nobi assistant, nobi listen, nobi mascot.",
   ],
   "quiet.now": ["Şu an", "Now"],
   "quiet.same": [

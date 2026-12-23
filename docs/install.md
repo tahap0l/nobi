@@ -968,7 +968,13 @@ On a Wayland session (the default on current Ubuntu, Fedora and KDE Plasma), Nob
 on XWayland and sees only what X11 shows it:
 
 - **Global shortcuts** work only while an X11 (XWayland) window has the focus. Use the tray menu,
-  or click the island, when a native Wayland window is in front.
+  or click the island, when a native Wayland window is in front. Or bind a key to a command in your
+  desktop's own keyboard settings (GNOME: *Settings → Keyboard → View and Customize Shortcuts →
+  Custom Shortcuts*; KDE: *System Settings → Shortcuts → Add New → Command*), which works
+  everywhere: `nobi toggle` opens and folds the island, `nobi deny` denies the request on its card,
+  `nobi stop` stops the agents that work, `nobi assistant` opens the assistant, `nobi listen` listens
+  for a voice command and `nobi mascot` calls the desktop mascot or sends it away. (With the AppImage,
+  write its path for `nobi`.) No command allows a request: any program could run it.
 - **Go to window** can't find terminals and editors that run natively on Wayland (GNOME Terminal,
   Konsole and many more); it opens the session's folder instead. In tmux, WezTerm and kitty the session's
   pane is still the one you find when you go there yourself.

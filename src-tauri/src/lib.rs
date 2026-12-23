@@ -1922,7 +1922,11 @@ pub fn run() {
     let gate = Arc::new(PollGate::new());
 
     let builder = tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| open_island(app)))
+        .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
+            if !hotkeys::asked_by_command(app, &argv) {
+                open_island(app);
+            }
+        }))
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_dialog::init())

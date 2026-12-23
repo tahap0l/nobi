@@ -66,6 +66,25 @@ fn released(action: &'static str) {
     }
 }
 
+/// What starting Nobi once more may ask of the one that runs, named like the shortcut that
+/// does it: `nobi listen`. For keys bound in the desktop's own settings, as on Wayland, where
+/// Nobi's shortcuts are heard in X11 windows only. Nothing here lets a request through, quiets
+/// Nobi or lowers the watch: any program can start this one.
+const BY_COMMAND: [&str; 6] = ["toggle", "deny", "stop", "assistant", "listen", "mascot"];
+
+fn command(argv: &[String]) -> Option<&'static str> {
+    BY_COMMAND.into_iter().find(|word| argv.get(1).is_some_and(|arg| arg == word))
+}
+
+/// Does what a second start asks for; false when it asked for nothing.
+pub fn asked_by_command(app: &AppHandle, argv: &[String]) -> bool {
+    let Some(action) = command(argv).filter(|a| *a != "listen" || crate::current(app).listen) else { return false };
+    pressed(app, action);
+    // Tapped, not held: listening goes on until the user is done.
+    released(action);
+    true
+}
+
 /// The message for a shortcut the OS would not register, with the reason it
 /// gave, if any.
 fn taken(detail: Option<&str>) -> String {
@@ -220,6 +239,20 @@ mod backend {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_second_start_can_ask_for_what_lets_nothing_through() {
+        let asks = |words: &[&str]| command(&words.iter().map(|w| w.to_string()).collect::<Vec<_>>());
+        assert_eq!(asks(&["nobi", "listen"]), Some("listen"));
+        assert_eq!(asks(&["/usr/bin/nobi", "toggle", "x"]), Some("toggle"));
+        for none in
+            [&["nobi"][..], &[], &["nobi", "allow"], &["nobi", "dnd"], &["nobi", "pause"], &["nobi", "--listen"]]
+        {
+            assert_eq!(asks(none), None, "{none:?}");
+        }
+        let shortcuts = serde_json::to_value(crate::settings::Hotkeys::default()).unwrap();
+        assert!(BY_COMMAND.iter().all(|word| shortcuts.get(word).is_some()));
+    }
 
     #[test]
     fn an_allow_press_backs_one_approval_shortly_after() {
