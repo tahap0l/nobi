@@ -2061,8 +2061,8 @@ export async function createMockApi(): Promise<Api> {
         ok: !taken,
         error: taken
           ? L([
-              "kaydedilemedi (başka bir uygulama kullanıyor olabilir): HotKey already registered",
-              "couldn't register (another app may be using it): HotKey already registered",
+              "başka bir uygulama kullanıyor olabilir",
+              "another app may be using it",
             ])
           : null,
       };

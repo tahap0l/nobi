@@ -190,7 +190,7 @@ export function phoneCard(): HTMLElement {
       ? stateNotice("warn", troubleText(status.trouble))
       : null;
   return card(
-    { title: t("phone.title"), icon: "bildirimler", desc: t("phone.desc"), cls: "switched", actions: [bot ? flip : status && !status.pairing && !wanted ? open : null] },
+    { title: t("phone.title"), icon: "phone", desc: t("phone.desc"), cls: "switched", actions: [bot ? flip : status && !status.pairing && !wanted ? open : null] },
     ...view,
     wrong,
   );

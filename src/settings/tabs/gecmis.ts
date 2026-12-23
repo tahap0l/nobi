@@ -44,7 +44,7 @@ import {
   toggle,
 } from "../ui";
 
-const PAGE = 25;
+const PAGE = 15;
 
 type Range = "7" | "30" | "90" | "365";
 /** The widest range: as far back as the stats can count (audit.rs keeps 366 days). */
@@ -606,10 +606,21 @@ function filterBar(): HTMLElement {
   const agents: (readonly [string, string])[] = (st.stats?.agents ?? []).map(([name, n]) => [name, `${name} (${fmtNum(n)})`] as const);
   if (f.agent && !agents.some(([name]) => name === f.agent)) agents.unshift([f.agent, f.agent]);
   const active = !!(f.text || f.level || f.decision || f.by || f.project || f.agent);
+  const reset = active
+    ? button(t("hist.reset"), {
+        kind: "subtle",
+        small: true,
+        icon: "reset",
+        onClick: () => {
+          st.filter = { text: "", level: "", decision: "", by: "", project: "", agent: "" };
+          refilter();
+        },
+      })
+    : null;
   return h(
     "div",
     { class: "filter-bar" },
-    search,
+    h("div", { class: "filter-line" }, search, reset),
     h(
       "div",
       { class: "filter-selects" },
@@ -654,17 +665,6 @@ function filterBar(): HTMLElement {
         ? select([["", t("hist.anyAgent")] as const, ...agents], f.agent, (v) => ((f.agent = v), refilter()), {
             fk: "fAgent",
             label: t("hist.f.agent"),
-          })
-        : null,
-      active
-        ? button(t("hist.reset"), {
-            kind: "subtle",
-            small: true,
-            icon: "reset",
-            onClick: () => {
-              st.filter = { text: "", level: "", decision: "", by: "", project: "", agent: "" };
-              refilter();
-            },
           })
         : null,
     ),

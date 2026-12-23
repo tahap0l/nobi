@@ -505,7 +505,7 @@ function onSearchKey(e: KeyboardEvent) {
 type Spot = Pick<Hit, "kind" | "tab" | "card" | "row" | "fk">;
 
 /** The row around a control or a label. */
-const ROWS = ".row, .cat-row, .hk-row, .sound-row, .check, .field, .promise, .mascot-kind, button";
+const ROWS = ".row, .cat-row, .hk-row, .sound-row, .check, .field, .mascot-kind, button";
 
 /** The card or row a result names, on the tab now drawn; null while it isn't there (yet). */
 function findTarget(hit: Spot): HTMLElement | null {

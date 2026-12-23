@@ -1492,6 +1492,10 @@ function projectsCard(): HTMLElement {
       }, 0);
     pathIn.addEventListener("change", leave);
     pathIn.addEventListener("blur", leave);
+    // The end of a long path tells one project from another: shown while nobody types in it.
+    const toEnd = () => document.activeElement !== pathIn && (pathIn.scrollLeft = pathIn.scrollWidth);
+    new ResizeObserver(toEnd).observe(pathIn);
+    pathIn.addEventListener("blur", () => requestAnimationFrame(toEnd));
     if (focusNewProject && i === projects.length - 1) {
       focusNewProject = false;
       window.setTimeout(() => pathIn.focus(), 0);

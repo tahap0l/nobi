@@ -64,7 +64,7 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "genel.buddy.size": "size; boyut; büyüt",
   "genel.buddy.roam": "animation; reduce motion; animasyon",
   "speech.voice": "speak; reads out; konuşsun; seslendirme",
-  "sounds.news": "speak; tones; mascot's voice; konuşsun; maskotun sesi; ton",
+  "sounds.news": "news; haber; speak; tones; mascot's voice; konuşsun; maskotun sesi; ton",
   "genel.screen": "screen; monitor; ekran; monitör",
   "genel.position": "corner; edge; taskbar; top; bottom; right; köşe; kenar; üst; alt; sağ; sol",
   "cards.media": "music; video; spotify; youtube; müzik",
