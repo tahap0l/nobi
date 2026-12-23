@@ -300,6 +300,11 @@ pub fn now() -> Option<Awake> {
     all().shown
 }
 
+/// Whether the system lets itself be kept awake, as far as it has been asked: the cup goes with its first no.
+pub fn can() -> bool {
+    !REFUSED.load(Ordering::Relaxed)
+}
+
 /// Does what the user wants; false when the system won't.
 pub fn ask(app: &AppHandle, wish: Wish) -> bool {
     {
@@ -360,10 +365,13 @@ fn settle(app: &AppHandle) -> Option<Awake> {
             }
         };
         let next = screen.and_then(|screen| Some((screen, Hold::new(why(screen), screen)?)));
-        if screen.is_some() && next.is_none() {
-            held = None;
-            all().watch.asked = None;
-            if !REFUSED.swap(true, Ordering::Relaxed) {
+        if screen.is_some() {
+            let refused = next.is_none();
+            if refused {
+                held = None;
+                all().watch.asked = None;
+            }
+            if REFUSED.swap(refused, Ordering::Relaxed) != refused && refused {
                 log::line("awake: this system doesn't let a program keep it awake");
             }
         }

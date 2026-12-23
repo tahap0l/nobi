@@ -70,7 +70,8 @@ test("each thing has its errands, and each errand says what it wants", () => {
   }
   assert.ok(errandText("translate", { attached: true }, NOW, NAMES).includes("into Turkish, all of it"));
   assert.ok(errandText("wants", { attached: true, name: "Rechnung.pdf" }, NOW, NAMES).includes("It is called “Rechnung.pdf”"));
-  assert.ok(canRead("claude", "pdf") && canRead("chatgpt", "pdf") && !canRead("codex", "pdf") && canRead("codex", "picture") && canRead("ollama", "text"));
+  for (const who of ["chatgpt", "claude", "openai", "anthropic", "gemini", "openrouter"]) assert.ok(canRead(who, "pdf"), who);
+  for (const who of ["codex", "own", "ollama"]) assert.ok(!canRead(who, "pdf") && canRead(who, "picture") && canRead(who, "text"), who);
 });
 
 test("what is pasted is a word for the line or something to work on", () => {

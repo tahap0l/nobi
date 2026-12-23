@@ -20,6 +20,7 @@ export function pretendControls(params: URLSearchParams): void {
     dark: true,
     lock: true,
     shot: true,
+    cup: true,
     awake: awake ? { until: Number(awake) ? Date.now() + Number(awake) * 60_000 : null, agents: awake === "agents" } : null,
   };
   State.settings.awakeAgents = awake === "agents";

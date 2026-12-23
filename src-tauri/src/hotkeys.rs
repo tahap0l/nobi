@@ -53,6 +53,7 @@ fn pressed(app: &AppHandle, action: &'static str) {
         "dnd" => crate::toggle_dnd(app),
         "mascot" => crate::presence::toggle(app),
         "assistant" => crate::talk::toggle(app),
+        "look" => crate::look::now(app, crate::look::Door::Key),
         "listen" => crate::listen::press(app),
         _ => {
             crate::revive::wanted(app, WINDOW_LABEL);
@@ -72,7 +73,7 @@ fn released(action: &'static str) {
 /// does it: `nobi listen`. For keys bound in the desktop's own settings, as on Wayland, where
 /// Nobi's shortcuts are heard in X11 windows only. Nothing here lets a request through, quiets
 /// Nobi or lowers the watch: any program can start this one.
-const BY_COMMAND: [&str; 6] = ["toggle", "deny", "stop", "assistant", "listen", "mascot"];
+const BY_COMMAND: [&str; 7] = ["toggle", "deny", "stop", "assistant", "look", "listen", "mascot"];
 
 fn command(argv: &[String]) -> Option<&'static str> {
     BY_COMMAND.into_iter().find(|word| argv.get(1).is_some_and(|arg| arg == word))
@@ -117,6 +118,7 @@ fn register(app: &AppHandle, s: &Settings) -> Vec<HotkeyStatus> {
         ("allow", &hotkeys.allow),
         ("dnd", &hotkeys.dnd),
         ("assistant", &hotkeys.assistant),
+        ("look", &hotkeys.look),
         ("stop", &hotkeys.stop),
         ("mascot", &hotkeys.mascot),
         ("listen", if s.listen { &hotkeys.listen } else { &off }),

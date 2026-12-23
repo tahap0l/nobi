@@ -25,7 +25,7 @@ export const MOST_FILE = 50_000_000;
 const MOST_WRITTEN = 16_000;
 
 /** What can be done with it at a press. */
-export type Errand = "what" | "wants" | "points" | "watch" | "words" | "translate" | "fix" | "shorter" | "explain";
+export type Errand = "what" | "how" | "wants" | "points" | "watch" | "words" | "translate" | "fix" | "shorter" | "explain";
 
 /** These give back a finished text, to be copied as it is. They take little thought. */
 const WRITES: ReadonlySet<Errand> = new Set(["words", "translate", "fix", "shorter"]);
@@ -33,16 +33,17 @@ export const isWriting = (errand: Errand): boolean => WRITES.has(errand);
 
 const LETTERS = /\.(?:pdf|docx|docm|dotx|odt)$/i;
 
-/** What is offered for it, the likeliest first. `what`: a file by its kind and name, or a text that was pasted. */
-export function errandsFor(what: Pick<GivenFile, "kind" | "name"> | "pasted"): Errand[] {
+/** What is offered for it, the likeliest first. `what`: a file by its kind and name, a text that was pasted, or the screen. */
+export function errandsFor(what: Pick<GivenFile, "kind" | "name"> | "pasted" | "screen"): Errand[] {
   if (what === "pasted") return ["fix", "translate", "shorter", "explain"];
+  if (what === "screen") return ["what", "how", "words", "translate"];
   if (what.kind === "picture") return ["what", "words", "translate", "watch"];
   if (what.kind === "pdf" || LETTERS.test(what.name)) return ["wants", "points", "watch", "translate"];
   return what.kind === "text" ? ["what", "points", "translate", "watch"] : [];
 }
 
 /** Whether `mind` can look at such a file (mind.rs `Who::reads`). Words and pictures can be read by all of them. */
-export const canRead = (mind: Mind, kind: GivenFile["kind"]): boolean => kind !== "pdf" || (mind !== "codex" && mind !== "ollama");
+export const canRead = (mind: Mind, kind: GivenFile["kind"]): boolean => kind !== "pdf" || (mind !== "codex" && mind !== "own" && mind !== "ollama");
 
 /** Whether a text that is pasted is something to work on, and not a word or an address that belongs into the line. */
 export function isMaterial(text: string): boolean {
@@ -76,6 +77,7 @@ export const restore = (text: string, kept: readonly string[]): string => text.r
 /** What each of them asks for. The language it answers in is said beside it. */
 const WANTED: Record<Errand, string> = {
   what: "Say what this is and what the user may want to know about it, in at most five short sentences. An error: what went wrong and what to do now. A letter, a bill or a form: who it is from, what it wants of the user, until when and how much. A table: what is in it and what stands out.",
+  how: "Say what the user can do here now: the next step, or at most four short steps, each by the button, the menu or the field it takes. An error: what went wrong, in one sentence, and what to try first. If nothing has to be done, say so.",
   wants:
     "Say in at most five short sentences what this is and who it is from, and what it wants of the user, until when and how much, if it wants anything. Quote the few words that give the day and the amount as they stand there.",
   points: "Sum it up: what matters in it, in at most six short points, the weightiest first.",

@@ -222,6 +222,11 @@ fn pointer(app: &AppHandle, _main_scale: f64) -> Option<(f64, f64)> {
     Some((p.x, p.y))
 }
 
+/// Where the pointer is now, in those units.
+pub fn pointer_now(app: &AppHandle) -> Option<(f64, f64)> {
+    pointer(app, main_scale(app))
+}
+
 /// Pointer units are physical pixels everywhere but on macOS.
 const PIXEL_POINTER: bool = cfg!(not(target_os = "macos"));
 

@@ -10,6 +10,7 @@
 import "../tones.css";
 import "../ui/plan.css";
 import "../ui/weather-icon.css";
+import "../ui/weather.css";
 import "./talk.css";
 import "./song.css";
 import "./live.css";
@@ -19,6 +20,7 @@ import { Bridge, IS_TAURI, onEvent, type Answerer, type MindNews } from "../core
 import { Events } from "../core/events";
 import type { Errand, GivenFile } from "../core/given";
 import type { LiveNews } from "../core/live";
+import type { Look } from "../core/look";
 import { isStrange, mayLookUp, question, readAnswer, type Along, type Turn } from "../core/mind";
 import { State, type Settings } from "../core/state";
 import { Timers } from "../core/timers";
@@ -32,6 +34,7 @@ import { h, icon } from "../ui/dom";
 import { planView } from "../ui/plan";
 import { dress } from "../ui/tone";
 import { actButton, button, calendarsForMind, copy, dayForMind, fulfil, offerOf, say, type Row } from "./does";
+import { endInSight } from "./end";
 import { givenPlace, type Enclosed } from "./given";
 import { ICONS } from "./icons";
 import { talking } from "./live";
@@ -39,8 +42,9 @@ import { canTalk, connect } from "./live-line";
 import { plusButton } from "./plus";
 import { allDue, sayingOf, type Hands } from "./says";
 import { listen as hearPlayers } from "./song";
+import { sourcesRow } from "./sources";
 import { refresh, welcome } from "./welcome";
-import { chooser, NAMES, signIn } from "./who";
+import { chooser, signIn } from "./who";
 
 /** What the window keeps free round the bubble (talk.rs MARGIN). */
 const MARGIN = 16;
@@ -77,12 +81,13 @@ const gift = givenPlace({
   mind: () => mind,
 });
 const plus = plusButton(() => { typed(); box.focus(); }, [
+  { icon: ICONS.look, text: "k.do.look", press: () => void Bridge.lookNow() },
   { icon: ICONS.file, text: "k.plus.file", press: () => void Bridge.givenPick() },
   { icon: ICONS.paste, text: "k.plus.paste", press: () => void gift.pasteNow() },
 ]);
 const line = h("div", { class: "composer" }, gift.el, plus.el, box, send);
 const shut = h("button", { type: "button", class: "tool shut" }, icon(ICONS.close, 14));
-const sheet = h("div", { class: "sheet" }, greets, log, offers, shut);
+const sheet = h("div", { class: "sheet" }, greets, log, gift.view, offers, shut);
 const bubble = h("div", { class: "bubble", role: "dialog" }, h("div", { class: "holds" }, sheet, point()), line);
 offers.id = "offers";
 root.append(bubble);
@@ -99,6 +104,8 @@ const live = canTalk() ? talking({
   },
   talks(on) {
     root.classList.toggle("talks", on);
+    // What is said, and why it ended, stands where the picture is.
+    if (on && !gift.view.hidden) gift.fold();
     plus.close();
     typed();
     if (!on && open) box.focus();
@@ -141,21 +148,26 @@ function arrange(): void {
   // Whatever was typed or given waits until they have done talking.
   if (live?.on()) offers.hidden = true;
   greets.hidden = quiet || !log.hidden || !offers.hidden || !!box.value || !gift.el.hidden;
-  sheet.parentElement!.hidden = greets.hidden && log.hidden && offers.hidden;
+  sheet.parentElement!.hidden = greets.hidden && log.hidden && offers.hidden && gift.view.hidden;
+  const wide = !gift.view.hidden;
+  if (root.classList.contains("wide") === wide) return;
+  root.classList.toggle("wide", wide);
+  fit();
 }
 
 // ── Its size ─────────────────────────────────────────────────────────────────
 
-let told = 0;
-/** Tells the window how tall the bubble wants to be. */
+let told = "";
+/** Tells the window how tall the bubble wants to be, and whether it is the wide one. */
 function fit(): void {
   if (!open) return;
   // The log gives way when there is no more room; everything else is as tall as it is.
   const height = Math.ceil(bubble.getBoundingClientRect().height / scale()) + 2 * MARGIN;
   fill();
-  if (height === told) return;
-  told = height;
-  void Bridge.talkFit(height);
+  const wide = !gift.view.hidden;
+  if (`${height} ${wide}` === told) return;
+  told = `${height} ${wide}`;
+  void Bridge.talkFit(height, wide);
 }
 /** While it grows out of the mascot it is drawn a little smaller than it is. */
 const scale = () => {
@@ -185,17 +197,8 @@ function place(p: Place): void {
 
 // ── What is said ─────────────────────────────────────────────────────────────
 
-const atEnd = () => log.scrollHeight - log.scrollTop - log.clientHeight < 40;
-function toEnd(): void {
-  log.scrollTop = log.scrollHeight;
-}
-/** What is offered, or lies on the line, takes its room from what was said: the last of it stays in sight. */
-let sticks = true;
-log.addEventListener("scroll", () => {
-  log.classList.toggle("more", log.scrollTop > 4);
-  sticks = atEnd();
-});
-new ResizeObserver(() => { if (sticks) toEnd(); }).observe(log);
+const { atEnd, toEnd } = endInSight(log);
+log.addEventListener("scroll", () => log.classList.toggle("more", log.scrollTop > 4));
 
 function turn(asked: string): HTMLElement {
   const el = h("div", { class: "turn" }, asked ? h("div", { class: "asked", text: asked }) : null);
@@ -215,7 +218,7 @@ const dots = () => h("span", { class: "dots", role: "img", "aria-label": k("k.as
 function ask(asked: string, el = turn(asked), errand: Errand | null = null): void {
   gift.fold();
   if (mind && !mind.agreed) {
-    const words = chooser(mind, () => { words.remove(); void settled().then(() => ask(asked, el, errand)); }, () => { void Bridge.openSettingsWindow("asistan"); close(); });
+    const words = chooser(mind, () => { words.remove(); void settled().then(() => ask(asked, el, errand)); }, toSettings);
     el.append(words);
     return toEnd();
   }
@@ -231,6 +234,12 @@ function ask(asked: string, el = turn(asked), errand: Errand | null = null): voi
   buttons();
   if (!IS_TAURI) return void preview(id, asked, errand);
   void Bridge.mindAsk(id, enclosed?.text ?? question(asked, turns, new Date(), getLang(), along), { web: mayLookUp(turns, along), ...enclosed?.how });
+}
+
+/** Who answers, and with what, is seen to there; the talk is still here when the bubble opens again. */
+function toSettings(): void {
+  void Bridge.openSettingsWindow("yapayzeka");
+  close();
 }
 
 const aboutTheDay = (asked: string) => understand(asked, new Date(), getLang()).some((w) => w.do === "day");
@@ -254,16 +263,20 @@ function heard(news: MindNews): void {
       const { text, acts } = readAnswer(heardText, false, strange);
       turns.push({ asked, answer: news.text, own, strange });
       if (enclosed?.writes) gift.finished(text);
-      answers.replaceChildren(...(text ? [words(text)] : []), h("div", { class: "acts" }, ...acts.map(actButton), acts.some((a) => a.do === "copy") || !text ? null : copies(text)));
+      const pages = strange ? null : sourcesRow(news.sources);
+      answers.replaceChildren(...[text ? words(text) : null, pages].filter((el) => el !== null), h("div", { class: "acts" }, ...acts.map(actButton), acts.some((a) => a.do === "copy") || !text ? null : copies(text)));
     } else if (news.state === "stopped") {
       answers.replaceChildren(say(k("k.ask.stopped"), "answer dim"));
     } else {
       const again = () => { answers.remove(); void settled().then(() => ask(asked, el, errand)); };
+      // A key, an address or a model is seen to first of all.
+      const settings = button(k("k.settings"), toSettings, news.help === "key");
       answers.replaceChildren(say(news.text || k("k.failed"), "answer failed"), h("div", { class: "acts" },
+        news.help === "key" ? settings : null,
         news.help === "signin" ? button(k("k.gpt.continue"), () => signIn(answers, again), true) : null,
         news.help === "usage" ? button(k("k.gpt.usage"), () => void Bridge.chatgptUsage(), true) : null,
         news.help === "signin" ? null : button(k("k.again"), again),
-        button(k("k.settings"), () => void Bridge.openSettingsWindow("asistan"))));
+        news.help === "key" ? null : settings));
     }
     buttons();
   }
@@ -305,7 +318,9 @@ async function lookFor(name: string): Promise<void> {
 
 /** What the line may ask for. "Open the jar" is nothing to be done where no program has such a name. */
 function wishesIn(text: string): Row[] {
-  let wishes = understand(text, new Date(), getLang()).filter((w) => w.do !== "ask" || mind).flatMap((wish): Wish[] => {
+  // With something given, "what is this" means that, and not the screen.
+  const may = (w: Wish) => (w.do !== "ask" || mind) && (w.do !== "look" || !gift.there);
+  let wishes = understand(text, new Date(), getLang()).filter(may).flatMap((wish): Wish[] => {
     if (wish.do !== "open") return [wish];
     const app = programs.get(wish.name);
     if (app === undefined) looking = lookFor(wish.name);
@@ -315,7 +330,7 @@ function wishesIn(text: string): Row[] {
   if (text.includes("\n")) wishes = [...wishes].sort((a, b) => Number(b.do === "ask") - Number(a.do === "ask"));
   return wishes.slice(0, OFFERS).map((wish) => ({
     ...offerOf(wish),
-    by: wish.do === "ask" && mind?.agreed ? NAMES[mind.who] : "",
+    by: wish.do === "ask" && mind?.agreed ? mind.name : "",
     press: () => go(wish),
   }));
 }
@@ -359,12 +374,12 @@ function go(wish: Wish): void {
 }
 
 async function does(wish: Wish, asked: string): Promise<void> {
+  if (wish.do === "look") return void Bridge.lookNow();
   if (wish.do === "ask") {
     // What was given may still be on its way from the disk.
     await gift.ready;
     return ask(wish.text);
   }
-  if (wish.do === "look") return ask(wish.text);
   if (wish.do === "own") return own(wish.what, asked);
   const el = turn(asked);
   const wait = dots();
@@ -423,9 +438,9 @@ box.addEventListener("keydown", (e) => {
     if (rows.length || box.value.trim()) void enter();
     // Nothing typed, nothing offered: Enter is for the one button that stands out in what was said last.
     else log.lastElementChild?.querySelector<HTMLButtonElement>(".act.main")?.click();
-  } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && rows.length > 1 && !box.value.includes("\n")) {
+  } else if ((e.key === "ArrowDown" || e.key === "ArrowUp" || (/^Arrow/.test(e.key) && !box.value)) && rows.length > 1 && !box.value.includes("\n")) {
     e.preventDefault();
-    at = (at + (e.key === "ArrowDown" ? 1 : rows.length - 1)) % rows.length;
+    at = (at + (e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : rows.length - 1)) % rows.length;
     drawOffers();
   }
 });
@@ -443,6 +458,7 @@ document.addEventListener("keydown", (e) => {
   e.preventDefault();
   if (live?.on()) return live.end();
   if (plus.open) plus.close();
+  else if (gift.back()) return;
   else if (box.value) box.value = "";
   else return shutIt();
   typed();
@@ -492,6 +508,11 @@ function show(how: string, text: string): void {
   if (how === "file") {
     type();
     gift.file(JSON.parse(text) as GivenFile);
+  } else if (how === "look") {
+    // The voice has no eyes: what is to be looked at now is asked about here.
+    live?.end();
+    type();
+    gift.screen(JSON.parse(text) as Look);
   } else if (how === "ask" || how === "today" || how === "talk") {
     type();
     if (text) box.value = text;
@@ -519,7 +540,7 @@ function show(how: string, text: string): void {
   shut.setAttribute("aria-label", k("k.close"));
   plus.name();
   root.classList.add("up");
-  told = 0;
+  told = "";
   fit();
   if (quiet) goes = window.setTimeout(leave, stays - Date.now());
 }
@@ -554,7 +575,7 @@ function close(): void {
 function closed(): void {
   open = false;
   closedAt = Date.now();
-  told = 0;
+  told = "";
   stays = 0;
   shutting.clear();
   window.clearTimeout(goes);
@@ -614,8 +635,10 @@ async function main(): Promise<void> {
   await Bridge.talkReady();
   if (!IS_TAURI) {
     if (import.meta.env.DEV) {
+      if (asks.has("full") && !asks.has("weather")) asks.set("weather", "3");
       (await import("../demo-controls")).pretendControls(asks);
       (await import("../demo-media")).fakePlayers(Bridge, asks.get("media") ?? (asks.has("full") ? "1" : "none"));
+      (await import("../demo-weather")).pretendWeather(asks);
     }
     demo(asks);
   }
@@ -625,23 +648,21 @@ async function main(): Promise<void> {
 
 /**
  * `?side=&tail=&text=<typed>&do=<said and done>&say=<timer|note>&about=<its JSON>`: how it looks, without the app.
- * `&full` a full day (weather, a timer, music: `&media=`, demo-media.ts), `&first=<1|all>` nobody was asked before, `&fails=<help>` no answer.
- * `&live=<on|opens|muted|why it ended>`: a talk out loud (live-demo.ts).
+ * `&full` a full day (weather, a timer, music: `&media=`, demo-media.ts), `&first=<1|all>` nobody was asked before, `&fails=<help>` no answer,
+ * `&web` the answer comes from the web, `&live=<on|opens|muted|why it ended>` a talk out loud (live-demo.ts).
  */
 function demo(asks: URLSearchParams): void {
   if (asks.has("full")) {
-    State.settings.islandWeatherCity = "istanbul";
     State.settings.islandMedia = true;
-    Bridge.islandWeather = async () => ({ temperature: 7.4, code: 61, feelsLike: 4.8, isDay: false, wind: 21, high: 9.1, low: 5.2, hours: [], ahead: [], tomorrow: null });
     void Timers.set("çay", 4 * 60_000 - 21_000);
   }
   State.settings.tone = (asks.get("tone") as Settings["tone"]) ?? State.settings.tone;
   State.settings.mascotTheme = (asks.get("theme") as Settings["mascotTheme"]) ?? State.settings.mascotTheme;
   dress(State.settings);
   const first = asks.get("first");
-  mind = { who: "chatgpt", agreed: first === null, choice: first === "all" ? ["chatgpt", "claude", "codex"] : [] };
+  mind = { who: "chatgpt", name: "ChatGPT", agreed: first === null, choice: first === "all" ? ["chatgpt", "claude", "codex"] : [] };
   document.body.style.background = "linear-gradient(135deg, #38507a, #7a5a86)";
-  place({ side: (asks.get("side") as Place["side"]) ?? "above", tail: Number(asks.get("tail") ?? 196), most: 460 });
+  place({ side: (asks.get("side") as Place["side"]) ?? "above", tail: Number(asks.get("tail") ?? 196), most: Math.max(460, window.innerHeight) });
   show(asks.get("say") ?? "ask", asks.get("about") ?? asks.get("text") ?? "");
   const wish = asks.get("do");
   if (wish) void does(understand(wish, new Date(), getLang())[0], wish);
@@ -649,16 +670,21 @@ function demo(asks: URLSearchParams): void {
   if (talks) void import("./live-demo").then(({ pretend }) => { opens = pretend(talks); live?.begin(); });
   const given = asks.get("give");
   if (given) void import("./given-demo").then(({ give }) => give(gift, given));
+  const looks = asks.get("look");
+  if (looks) void import("./look-demo").then(({ look }) => look(show, looks));
 }
 
 async function preview(id: string, asked: string, errand: Errand | null): Promise<void> {
-  const failed = new URLSearchParams(location.search).get("fails");
-  if (failed) return void window.setTimeout(() => heard({ id, text: "…", state: "failed", help: failed as MindNews["help"] }), 400);
-  const said = errand ? (await import("./given-demo")).answerTo(errand) : `**${capital(asked)}**\n\nThat depends on what you want:\n\n- something quick: \`npm run dev\`\n- something thorough: read the guide first\n\n::do {"note":"read the guide","date":"${dayKey(new Date())}","time":"21:00"}\n::do {"site":"https://example.com/guide"}`;
+  const asks = new URLSearchParams(location.search);
+  const failed = asks.get("fails");
+  if (failed) return void window.setTimeout(() => heard({ id, text: "…", state: "failed", help: failed as MindNews["help"], sources: [] }), 400);
+  const sources = asks.has("web") ? ["https://www.trthaber.com/a", "https://en.wikipedia.org/wiki/Owl", "https://www.mgm.gov.tr/"].map((url) => ({ title: "", url })) : [];
+  const demo = () => (asking?.enclosed?.along.screen ? import("./look-demo") : import("./given-demo"));
+  const said = errand ? (await demo()).answerTo(errand) : `**${capital(asked)}**\n\nThat depends on what you want:\n\n- something quick: \`npm run dev\`\n- something thorough: read the guide first\n\n::do {"note":"read the guide","date":"${dayKey(new Date())}","time":"21:00"}\n::do {"site":"https://example.com/guide"}`;
   let n = 0;
   const step = () => {
     n += 12;
-    heard({ id, text: said.slice(0, n), state: n < said.length ? "thinks" : "done", help: "" });
+    heard({ id, text: said.slice(0, n), state: n < said.length ? "thinks" : "done", help: "", sources });
     if (n < said.length) window.setTimeout(step, 40);
   };
   window.setTimeout(step, 500);

@@ -11,7 +11,7 @@ import { Timers, countdown, type Timer } from "../core/timers";
 import { capital, dayName, spanName } from "../core/when-said";
 import type { Wish } from "../core/wish";
 import { k } from "../i18n/talk";
-import { units, weatherSentence } from "../ui/cards/weather";
+import { units, weatherSentence } from "../ui/cards/weather-parts";
 import { h, icon, refocus } from "../ui/dom";
 import { weatherIcon, weatherLabel } from "../ui/weather-icon";
 import { ICONS } from "./icons";
@@ -80,8 +80,10 @@ function weatherTile(does: Does): HTMLElement | null {
   Weather.want();
   const w = Weather.now();
   if (!w) return null;
-  return tile(weatherIcon(w.code, w.isDay ?? true, 36), `${degrees(w.temperature, units())}°`, weatherSentence(w, true) || weatherLabel(w.code),
+  const el = tile(weatherIcon(w.code, w.isDay, 36), `${degrees(w.temperature, units())}°`, weatherSentence(w, true, true) || weatherLabel(w.code),
     () => does({ do: "weather", date: null }, k("k.chip.weather")));
+  el.classList.add("sky");
+  return el;
 }
 
 const ROUND = 2 * Math.PI * 14;

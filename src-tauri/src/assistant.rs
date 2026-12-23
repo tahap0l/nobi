@@ -13,14 +13,14 @@
 // documents that the link only fills the text box. The island words its
 // "it's open" message by that flag.
 //
-// "Ask here" answers in the island itself through the Prompt Studio provider
-// (Ollama on this computer, or OpenAI once the user chose it and saved a key).
-// Neither the prompt nor the answer is stored.
+// "Ask here" answers in the island itself, by whoever answers everywhere
+// (mind.rs). Neither the prompt nor the answer is stored.
 
 use serde::Serialize;
 use tauri::AppHandle;
 
 use crate::i18n::pick;
+use crate::mind::{self, Question, Sorry};
 
 struct Target {
     id: &'static str,
@@ -359,27 +359,26 @@ pub fn assistant_dictate(app: AppHandle) -> Result<(), String> {
     }
 }
 
-fn assistant_instructions() -> &'static str {
+pub(crate) fn assistant_instructions() -> &'static str {
     "You are the personal assistant in Nobi, a small panel at the top of the user's screen. \
      Answer in the language the user writes in. Be brief and practical: a few sentences or a short \
      list, plain text without Markdown tables or headings. If the question needs more room, say so \
      in one line and suggest opening it in a full AI app."
 }
 
-/// Answers in the island with the Prompt Studio provider and model.
+/// Answers in the island. Nothing is looked up on the web for it: the island has no
+/// place for the pages such an answer rests on.
 #[tauri::command]
-pub async fn assistant_ask(app: AppHandle, text: String) -> Result<String, String> {
-    let s = crate::current(&app);
-    let text = text.trim().to_string();
+pub async fn assistant_ask(app: AppHandle, text: String) -> Result<String, Sorry> {
+    let text = text.trim();
     if text.is_empty() {
-        return Err(pick("Write something first.", "Önce bir şey yaz.").to_string());
+        return Err(Sorry::new(pick("Write something first.", "Önce bir şey yaz."), ""));
     }
     if text.chars().count() > MAX_PROMPT_CHARS {
-        return Err(pick("The prompt is too long.", "Mesaj çok uzun.").to_string());
+        return Err(Sorry::new(pick("The prompt is too long.", "Mesaj çok uzun."), ""));
     }
-    let model = if s.prompt_provider == "openai" { s.openai_model } else { s.ollama_model };
-    let answer = crate::prompts::complete(assistant_instructions(), &text, None, &s.prompt_provider, &model).await?;
-    Ok(crate::prompts::cut_answer(answer))
+    let question = Question { text, attached: None, web: false };
+    Ok(crate::prompts::cut_answer(mind::whole(&app, assistant_instructions(), question).await?))
 }
 
 /// Lets the island take the keyboard while the assistant's text box is in use,

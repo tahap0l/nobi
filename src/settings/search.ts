@@ -75,7 +75,8 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "cards.focus": "pomodoro; timer; sayaç",
   "cards.system": "cpu; memory; processor; işlemci; bellek",
   "asst.mascot": "assistant; ask; asistan",
-  "asst.mind": "claude; codex; ollama; chatgpt; ai; yapay zekâ; model",
+  "asst.mind": "claude; codex; ollama; chatgpt; openai; anthropic; gemini; openrouter; ai; yapay zekâ; model",
+  "mind.address": "server; sunucu; lm studio; groq; mistral",
   "asst.search": "google; duckduckgo; search engine; arama motoru",
   "genel.stale": "session; oturum",
   "listen.card": "microphone; mic; dictation; mikrofon; sesli; dikte",
@@ -89,8 +90,6 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "agents.antigravity": "antigravity",
   "agents.amp": "amp",
   "agents.opencode": "opencode",
-  "prompts.key": "api key; api anahtarı",
-  "prompts.provider": "openai; ollama; model",
   "guv.brakeTitle": "brake; auto mode; fren",
   "guv.brake.never": "bypass; yolo",
   "guv.ceilingTitle": "permission; auto approve; auto-approve; allow; izin; onay; otomatik onay; otomatik izin",
@@ -113,6 +112,7 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "sounds.title": "sound; mute; ses; sesi kapat; sustur",
   "toasts.title": "notifications; turn off notifications; bildirim; bildirimleri kapat",
   "hk.cardTitle": "shortcut; hotkey; keyboard; kısayol; tuş; klavye",
+  "hk.look": "screenshot; show me; ekran görüntüsü; göster",
   "about.help.privacy": "telemetry; network; internet; proxy; telemetri; internet bağlantısı",
   "about.update": "update; version; güncelleme; güncelle; sürüm",
   "about.reopenWizard": "wizard; setup; sihirbaz; kurulum",
@@ -128,7 +128,7 @@ const WORDS: Partial<Record<MsgKey, string>> = {
 const SOUNDS = ["approval", "danger", "finish", "error", "focus", "reminder", "hoot", "allow", "deny", "peek", "open", "close", "blip", "tick", "poke", "dizzy"] as const;
 const TOASTS = ["approval", "finished", "error", "waiting"] as const;
 
-const HOTKEY_ROWS: readonly IndexRow[] = (["toggle", "assistant", "deny", "allow", "stop", "dnd", "mascot", "listen"] as const).map((n) => ({ label: `hk.${n}`, fk: `hk:${n}` }));
+const HOTKEY_ROWS: readonly IndexRow[] = (["toggle", "assistant", "look", "deny", "allow", "stop", "dnd", "mascot", "listen"] as const).map((n) => ({ label: `hk.${n}`, fk: `hk:${n}` }));
 
 export const SEARCH_INDEX: readonly IndexCard[] = [
   // General
@@ -167,19 +167,21 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
 
   // Who answers
   {
-    tab: "asistan",
+    tab: "yapayzeka",
     title: "gpt.title",
     desc: "gpt.desc",
-    rows: [{ label: "gpt.model", hint: "gpt.modelHint" }, { label: "gpt.usage", hint: "gpt.usageHint" }],
+    rows: [{ label: "gpt.usage", hint: "gpt.usageHint" }],
   },
   {
-    tab: "asistan",
+    tab: "yapayzeka",
     title: "asst.mascot",
     desc: "asst.mascotDesc",
     rows: [
-      { label: "asst.mind", hint: "asst.mindHint" },
+      { label: "asst.mind" },
+      { label: "mind.address" },
+      { label: "mind.key" },
+      { label: "mind.model" },
       { label: "asst.thought", hint: "asst.thoughtHint" },
-      { label: "asst.models", hint: "asst.modelsHint" },
     ],
   },
 
@@ -265,11 +267,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   { tab: "ajanlar", title: "agents.other.title", desc: "agents.other.desc", fk: "fold:other-tool" },
 
   // Prompt Studio
-  {
-    tab: "prompts",
-    title: "prompts.setupTitle",
-    rows: [{ label: "prompts.agent" }, { label: "prompts.provider" }, { label: "prompts.model" }, { label: "prompts.key" }],
-  },
+  { tab: "prompts", rows: [{ label: "prompts.agent" }] },
   { tab: "prompts", title: "prompts.draft", desc: "prompts.draftHint" },
   { tab: "prompts", title: "prompts.result" },
 

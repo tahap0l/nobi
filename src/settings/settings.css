@@ -1384,16 +1384,16 @@ code.path,
 /* ── Prompt Studio, and answers from the phone ────────────────────────────── */
 
 .prompt-studio { display: flex; flex-direction: column; gap: 16px; }
-.prompt-top-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+.prompt-by { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; color: var(--muted); font-size: 13px; }
 .prompt-textarea { width: 100%; min-height: 180px; user-select: text; }
 .prompt-result-card .prompt-textarea { min-height: 200px; }
 .prompt-actions { display: flex; justify-content: flex-end; margin-top: 14px; }
 .prompt-feedback { margin-top: 10px; }
 .prompt-feedback:empty { display: none; }
-.prompt-key-block { display: flex; flex-direction: column; gap: 11px; padding-top: 16px; border-top: 1px solid var(--line); }
 .prompt-key-controls { display: flex; gap: 8px; }
 .prompt-key-controls .input { flex: 1; }
 .prompt-key-controls .btn { height: 40px; }
+.key-feedback:empty { display: none; }
 .key-feedback .notice,
 .prompt-feedback .notice { margin-top: 0; }
 .copy-feedback { color: var(--green-ink); font-size: 13px; }
@@ -1574,8 +1574,7 @@ code.path,
   .form-grid,
   .mode-explain,
   .stat-grid,
-  .sound-list,
-  .prompt-top-grid { grid-template-columns: minmax(0, 1fr); }
+  .sound-list { grid-template-columns: minmax(0, 1fr); }
   .prompt-key-controls { flex-direction: column; }
   .head-sub { display: none; }
 }

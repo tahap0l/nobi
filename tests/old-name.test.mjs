@@ -17,7 +17,7 @@ const NEEDS_IT = [
   "src-tauri/src/agent_hooks.rs",
   "src-tauri/src/hooks.rs",
   "src-tauri/src/migrate.rs",
-  "src-tauri/src/prompts.rs",
+  "src-tauri/src/mind/keys.rs",
   "src-tauri/src/risk.rs",
   "src-tauri/src/risk/regression.rs",
   "src-tauri/src/risk/shell.rs",
