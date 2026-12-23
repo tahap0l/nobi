@@ -63,6 +63,7 @@ commands.allow = [
   "island_keyboard",
   "island_media",
   "island_media_control",
+  "island_media_stop",
   "island_stats",
   "island_weather",
   "weather_source",

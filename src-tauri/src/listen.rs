@@ -759,6 +759,7 @@ fn listen(app: &AppHandle, meant: bool, stop: &Stop, held: &AtomicBool, tell: &d
     // A headset may take a second to open, and a microphone that wakes gives zeros
     // first: that it listens is said when it does.
     tell(News::Opening { held: held.load(Ordering::Acquire) });
+    let quiet = crate::widgets::media::hush::while_listening(app);
     let ended = mic::listen(&program, stop, |samples| {
         let over = turn.hear(samples);
         let held = held.load(Ordering::Acquire);
@@ -770,6 +771,7 @@ fn listen(app: &AppHandle, meant: bool, stop: &Stop, held: &AtomicBool, tell: &d
             tell(News::Listening { level: turn.level(), held });
         }
     });
+    drop(quiet);
     if let Err(fault) = ended {
         log::line(format!("listen: no microphone: {fault:?}"));
         return News::Failed { why: why(&fault) };
