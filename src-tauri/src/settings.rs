@@ -210,6 +210,8 @@ pub struct Settings {
     pub mascot_theme: String,
     /// What it wears (`OUTFITS`).
     pub mascot_outfit: String,
+    /// What it knitted, which it wears for the day.
+    pub knitted: crate::knitted::Knitted,
     /// Light by day, dark by night: "system", "clock", or always "day" or "night" (`TONES`).
     pub tone: String,
     pub island_media: bool,
@@ -419,6 +421,7 @@ impl Default for Settings {
             language: "auto".into(),
             mascot_theme: "owl".into(),
             mascot_outfit: "season".into(),
+            knitted: Default::default(),
             tone: "system".into(),
             island_media: false,
             island_weather_city: String::new(),

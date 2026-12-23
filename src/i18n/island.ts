@@ -16,6 +16,7 @@ const tr = {
   "cap.web": "İnternette",
   "cap.agents": "Alt ajanlarla",
   "cap.music": "Müzik dinliyor",
+  "cap.knit": "Bere örüyor",
   "cap.approval": "Senden izin bekliyor",
   "cap.danger": "Dikkat kesildi",
   "cap.question": "Cevabını bekliyor",
@@ -722,6 +723,8 @@ const tr = {
   "w.focus.break": "{n} dk mola",
   "w.focus.breakName": "Mola",
   "w.focus.doneN": "{n} dakika doldu",
+  "w.focus.hats": "Bu ayın {n}. beresi",
+  "w.focus.hats#one": "Bu ayın ilk beresi",
   "w.focus.until": "{time} saatine kadar",
   "w.focus.hushed": "yalnız seni bekleyenler duyulur",
   // Agenda
@@ -957,6 +960,7 @@ const en: { [K in keyof typeof tr]: string } = {
   "cap.web": "On the web",
   "cap.agents": "With subagents",
   "cap.music": "Listening along",
+  "cap.knit": "Knitting a hat",
   "cap.approval": "Waiting for your say",
   "cap.danger": "On its guard",
   "cap.question": "Waiting for an answer",
@@ -1641,6 +1645,8 @@ const en: { [K in keyof typeof tr]: string } = {
   "w.focus.break": "{n} min break",
   "w.focus.breakName": "Break",
   "w.focus.doneN": "{n} minutes done",
+  "w.focus.hats": "Hat no. {n} this month",
+  "w.focus.hats#one": "The first hat this month",
   "w.focus.until": "until {time}",
   "w.focus.hushed": "only what needs you is heard",
   // Agenda

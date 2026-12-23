@@ -739,11 +739,13 @@ export const NO_UPDATE: UpdateState = {
 export const Bridge = {
   // ── Desktop mascot ────────────────────────────────────────────────────────
   /**
-   * The island tells the desktop mascot its mood, reactions and colour. No page
-   * may emit events: Rust passes these three on (buddy.rs `buddy_tell`).
+   * The island tells the desktop mascot its mood, its reactions, its colour and what is
+   * in its hands. No page may emit events: Rust passes these on (buddy.rs `buddy_tell`).
    */
-  toBuddy: (event: "buddy-mood" | "buddy-emote" | "buddy-accent" | "buddy-activity", payload: string | null) =>
+  toBuddy: (event: "buddy-mood" | "buddy-emote" | "buddy-accent" | "buddy-activity" | "buddy-pastime", payload: string | null) =>
     call<void>("buddy_tell", { event, payload }),
+  /** A focus run is over, and the mascot has knitted a hat of this yarn meanwhile. */
+  hatDone: (yarn: number) => call<void>("hat_done", { yarn }),
   buddyOpenIsland: () => call<void>("buddy_open_island"),
   /**
    * The mascot's page is listening: Rust asks the island ("buddy-ready") to

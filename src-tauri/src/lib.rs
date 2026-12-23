@@ -37,6 +37,7 @@ mod island;
 mod jsonc;
 mod jump;
 mod keeper;
+mod knitted;
 mod later;
 mod launch;
 mod listen;
@@ -354,6 +355,9 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
         next.buddy_edge = cur.buddy_edge.clone();
         // Nor may it call it back; switching it on does.
         next.buddy_away = if next.buddy && !cur.buddy { 0 } else { cur.buddy_away };
+        // The hat it knitted it wears until the user chooses clothes, or the same ones once more.
+        let still_on = next.knitted.day != 0 && next.mascot_outfit == cur.mascot_outfit;
+        next.knitted = if still_on { cur.knitted } else { cur.knitted.taken_off() };
         // A yes to asking somebody is given by a press of its own, and so is the way to the user's server.
         next.mind_told = cur.mind_told.clone();
         next.mind_address = cur.mind_address.clone();
@@ -2221,6 +2225,7 @@ pub fn run() {
             beside::window_parts,
             beside::window_beside,
             buddy::buddy_tell,
+            knitted::hat_done,
             undo::undo_list,
             undo::undo_restore,
             undo::undo_forget,
@@ -2531,6 +2536,7 @@ mod tests {
             | "set_island_card"
             | "island_paused"
             | "buddy_tell"
+            | "hat_done"
             | "log_line"
             | "set_collapsed"
             | "set_island_rect"
@@ -2809,7 +2815,7 @@ mod tests {
             }
         }
         // No page sends events: the island's word to the mascot goes through
-        // `buddy_tell`, which passes on its four events and nothing else.
+        // `buddy_tell`, which passes on its five events and nothing else.
         for w in WINDOWS {
             assert!(!can(w, "plugin:event|emit"), "{w} must not emit events");
         }

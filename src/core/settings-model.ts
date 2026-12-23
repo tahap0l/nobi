@@ -75,6 +75,8 @@ export interface Settings {
   mascotTheme: import("./mascot-theme").MascotTheme;
   /** What it wears: nothing, what the season asks for, or one piece (settings.rs OUTFITS). */
   mascotOutfit: import("./outfit").OutfitPref;
+  /** What it knitted while the user focused, which it wears for the day (knitted.rs). */
+  knitted: import("./pastime").Knitted;
   /** Light by day and dark by night: as the system says, by the clock, or always one of them (ui/tone.ts). */
   tone: "system" | "clock" | "day" | "night";
   /** With nothing going on, the folded island steps back into the screen's edge, or shows this. */
@@ -281,6 +283,7 @@ export const DEFAULT_SETTINGS: Settings = {
   language: "auto",
   mascotTheme: "owl",
   mascotOutfit: "season",
+  knitted: { hats: 0, month: 0, yarn: 0, day: 0 },
   tone: "system",
   islandIdle: "edge",
   islandHover: false,

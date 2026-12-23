@@ -25,6 +25,7 @@ import { Bridge, IS_TAURI, onEvent } from "../core/bridge";
 import { livelyOf, RESTS } from "../core/lively";
 import type { MascotTheme } from "../core/mascot-theme";
 import { Wardrobe } from "../core/outfit";
+import { ofWord, type Pastime } from "../core/pastime";
 import { tellScale, watchScale } from "../core/page-scale";
 import type { Settings } from "../core/settings-model";
 import { Sound, type SoundName } from "../core/sound";
@@ -427,7 +428,7 @@ function wander(now: number) {
   planStroll();
   if (edge || scene) return;
   const near = mouse !== null && Math.hypot(mouse[0], mouse[1]) < MOUSE_NEAR;
-  if (roam === "still" || islandMood !== "idle" || carried || down || hovered || near || typing || owl.playing || prefersReducedMotion()) return;
+  if (roam === "still" || islandMood !== "idle" || knits() || carried || down || hovered || near || typing || owl.playing || prefersReducedMotion()) return;
   void Bridge.buddyStroll().then((way) => {
     if (!way) return;
     if (carried || down || islandMood !== "idle") {
@@ -528,8 +529,24 @@ function due(): number {
   return carried || moving() ? 0 : owl.pause(body);
 }
 
-/** Waiting requests and work keep it awake; plain idling does not. */
+/** What it does with its own hands while it is calm, as the island tells it. */
+let pastime: Pastime | null = null;
+const knits = () => pastime !== null && pastime !== "umbrella";
+
+/** While its bubble is open it keeps no umbrella over it: that is where the bubble hangs. */
+function occupy() {
+  owl.setPastime(pastime === "umbrella" && talks ? null : pastime);
+}
+
+function atHand(word: string | null) {
+  pastime = ofWord(word);
+  occupy();
+  stir();
+}
+
+/** Waiting requests, work and a hat on the needles keep it awake; plain idling does not. */
 function mayDoze(): boolean {
+  if (knits()) return false;
   return islandMood === "idle" || islandMood === "finished" || islandMood === "sleeping";
 }
 
@@ -838,8 +855,8 @@ function landed() {
 
 /** The theme last applied, to tell a new look from any other save. */
 let theme: string | null = null;
-const wardrobe = new Wardrobe((outfit) => {
-  owl.setOutfit(outfit);
+const wardrobe = new Wardrobe((outfit, yarn) => {
+  owl.setOutfit(outfit, yarn);
   wake();
 });
 
@@ -852,7 +869,7 @@ function applySettings(s: Settings) {
   const newLook = s.mascotTheme !== theme;
   theme = s.mascotTheme;
   if (newLook) owl.setSkin(s.mascotTheme as MascotTheme);
-  wardrobe.choose(s.mascotOutfit);
+  wardrobe.choose(s.mascotOutfit, s.knitted);
   click = s.buddyClick;
   // Poked, it answers in the voice it has on the island. All other news is the island's to tell.
   Sound.setEnabled(s.soundEnabled);
@@ -949,6 +966,7 @@ async function main() {
   await onEvent<typeof talks>("buddy-talks", (now) => {
     if (talks === "thinks" && now === "open") owl.triggerEmote("happy");
     talks = now;
+    occupy();
     stir(true);
   });
   // A file is held over Nobi: whatever it was doing, that is more interesting. Then it is gone, or eaten (given.rs).
@@ -979,6 +997,7 @@ async function main() {
     owl.setActivity(activity);
     stir();
   });
+  await onEvent<string | null>("buddy-pastime", atHand);
   await onEvent<string | null>("buddy-accent", (accent) => {
     owl.accent = accent;
     stir();
@@ -1008,6 +1027,7 @@ async function main() {
       },
       grow: (percent: number) => standsSo({ percent, x: footX.target, y: footY.target, width: 0, height: 0, was: [footX.target, footY.target], hush: false }),
       mood: islandSays,
+      pastime: atHand,
       gape: (on: boolean) => { owl.gape = on; stir(true); },
       dance,
       emote: (e: OwlEmote) => {
