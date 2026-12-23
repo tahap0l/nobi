@@ -167,6 +167,7 @@ function traced(engine, w) {
     translate: (x, y) => by(1, 0, 0, 1, x, y),
     scale: (x, y) => by(x, 0, 0, y, 0, 0),
     rotate: (a) => by(Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a), 0, 0),
+    transform: by,
     moveTo: at,
     lineTo: at,
     quadraticCurveTo: (_a, _b, x, y) => at(x, y),
@@ -199,6 +200,8 @@ test("it waits between two drawings as long as nobody can tell, and is never lat
     ["owl", 108, 17, 24], ["fox", 108, 17, 24], ["octopus", 108, 26, 31], ["owl", 24, 8, 13],
     // The hem of the ghost flows, and the astronaut's heart beats now and then.
     ["robot", 108, 17, 24], ["ghost", 108, 26, 31], ["astronaut", 108, 20, 28], ["cloud", 108, 17, 24], ["robot", 24, 8, 13], ["ghost", 24, 8, 13],
+    // The flame of the lantern never stands; the bead, the cactus and the mushroom only breathe.
+    ["lantern", 108, 26, 31], ["nazar", 108, 17, 24], ["cactus", 108, 17, 24], ["mushroom", 108, 17, 24], ["lantern", 24, 8, 13],
   ]) {
     const engine = new OwlEngine(3);
     engine.reducedMotion = false;

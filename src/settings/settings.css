@@ -774,7 +774,11 @@ code.path,
 .mascot-stage-trait { color: var(--text-2); font-size: 16px; }
 .mascot-stage-act { margin-top: 13px; }
 
-.mascot-gallery { position: relative; display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 2px; }
+.mascot-gallery { position: relative; display: flex; flex-direction: column; gap: 12px; }
+/* Room for the frame that a search result draws round it (.search-glow). */
+.mascot-kind { margin: -6px -10px; padding: 6px 10px; }
+.mascot-kind-name { margin: 0 0 3px; color: var(--muted); font: 600 13px/1.4 var(--sans); }
+.mascot-row { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 2px; }
 .mascot-choice {
   position: relative;
   display: grid;
@@ -786,7 +790,7 @@ code.path,
   background: transparent;
   transition: background-color 0.15s;
 }
-.mascot-choice canvas { width: 52px; height: 52px; max-width: 100%; object-fit: contain; opacity: 0.52; transition: transform 0.18s cubic-bezier(0.3, 1.4, 0.5, 1), opacity 0.18s; }
+.mascot-choice canvas { width: 52px; max-width: 100%; height: auto; opacity: 0.52; transition: transform 0.18s cubic-bezier(0.3, 1.4, 0.5, 1), opacity 0.18s; }
 .mascot-choice:hover canvas,
 .mascot-choice:focus-visible canvas { opacity: 1; transform: translateY(-3px); }
 .mascot-choice.on { background: rgba(var(--accent-rgb), 0.2); }
@@ -1457,7 +1461,7 @@ code.path,
 .wz-extra { margin-top: 6px; padding: 4px 18px; border-radius: 20px; background: var(--sunk); }
 .wz-lang { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-top: 2px; padding: 12px 12px 12px 18px; border-radius: 20px; background: var(--sunk); }
 .wz-mascots { padding: 14px 16px; }
-.wz-mascots .mascot-gallery { flex: 1 0 100%; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.wz-mascots .mascot-gallery { flex: 1 0 100%; }
 .wz-label { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13.5px; font-weight: 500; }
 .wz-ok { display: flex; align-items: center; gap: 16px; padding: 18px; border-radius: 20px; background: rgba(var(--low-rgb), 0.12); }
 .wz-ok > div { display: flex; flex-direction: column; gap: 2px; }
@@ -1546,7 +1550,7 @@ code.path,
   .mascot-stage { grid-template-columns: 220px minmax(0, 1fr); }
   .mascot-stage-light { left: 110px; }
   .mascot-stage-name { font-size: 36px; }
-  .mascot-gallery { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .mascot-row { grid-template-columns: repeat(8, minmax(0, 1fr)); }
   .wz { grid-template-columns: minmax(0, 1fr); height: min(720px, 100%); }
   .wz-rail { display: none; }
 }

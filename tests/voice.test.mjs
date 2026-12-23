@@ -50,6 +50,66 @@ test("a call always sounds like itself, and like nobody else's", () => {
   }
 });
 
+/** What an ear gets of a sound: how loud it is in 26 bands from 120 Hz to 8 kHz, a hundred times a second. */
+function heard(sound) {
+  const [size, hop, bands] = [1024, 320, 26];
+  const frames = [];
+  for (let at = 0; at < sound.length - size / 2; at += hop) {
+    const re = new Float64Array(size);
+    const im = new Float64Array(size);
+    for (let i = 0; i < size; i++) re[i] = (sound[at + i] ?? 0) * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / size));
+    for (let i = 1, j = 0; i < size; i++) {
+      let b = size >> 1;
+      for (; j & b; b >>= 1) j ^= b;
+      j ^= b;
+      if (i < j) [re[i], re[j]] = [re[j], re[i]];
+    }
+    for (let len = 2; len <= size; len *= 2) {
+      for (let k = 0; k < len / 2; k++) {
+        const [c, s] = [Math.cos((-2 * Math.PI * k) / len), Math.sin((-2 * Math.PI * k) / len)];
+        for (let p = k; p < size; p += len) {
+          const q = p + len / 2;
+          const [x, y] = [re[q] * c - im[q] * s, re[q] * s + im[q] * c];
+          [re[q], im[q], re[p], im[p]] = [re[p] - x, im[p] - y, re[p] + x, im[p] + y];
+        }
+      }
+    }
+    const loud = new Float64Array(bands).fill(1e-7);
+    for (let k = 1; k < size / 2; k++) {
+      const band = Math.floor((bands * Math.log((k * VOICE_RATE) / size / 120)) / Math.log(8000 / 120));
+      if (band >= 0 && band < bands) loud[band] += re[k] ** 2 + im[k] ** 2;
+    }
+    frames.push(loud.map(Math.log));
+  }
+  return frames;
+}
+
+/** How far two sounds are apart, however fast each of them goes: 0 is the same. */
+function apart(a, b) {
+  const step = (x, y) => Math.sqrt(x.reduce((sum, v, i) => sum + (v - y[i]) ** 2, 0) / x.length);
+  let row = [[0, 0], ...b.map(() => [Infinity, 0])];
+  for (const x of a) {
+    const next = [[Infinity, 0]];
+    b.forEach((y, j) => {
+      const [sum, n] = [row[j], row[j + 1], next[j]].reduce((best, way) => (way[0] < best[0] ? way : best));
+      next.push([sum + step(x, y), n + 1]);
+    });
+    row = next;
+  }
+  const [sum, n] = row[b.length];
+  return sum / n;
+}
+
+test("an alarm cannot be taken for a question, nor for something that is done", () => {
+  for (const theme of THEMES) {
+    const alarm = heard(renderVoice(theme, "alarm"));
+    for (const mood of ["ask", "done"]) {
+      const far = apart(alarm, heard(renderVoice(theme, mood)));
+      assert.ok(far > 1.8, `${theme}: alarm and ${mood} are ${far.toFixed(2)} apart`);
+    }
+  }
+});
+
 test("a line of the island is read as somebody would say it", () => {
   assert.equal(spoken("✓ shop-web finished"), "shop web finished");
   assert.equal(spoken("⚠ my_app/api: something"), "my app api: something");

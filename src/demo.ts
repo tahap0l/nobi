@@ -603,6 +603,10 @@ function mascotLineup() {
     ghost: { mood: "finished" },
     astronaut: { mood: "thinking" },
     cloud: { emote: "happy" },
+    lantern: { mood: "idle" },
+    nazar: { mood: "danger" },
+    cactus: { mood: "finished" },
+    mushroom: { mood: "working", activity: "read" },
   };
   lineup(
     // Three rows, however many they are.

@@ -1,12 +1,13 @@
-// The mascots to choose from: a radio group of still portraits, on the General
-// tab and on the wizard's first step.
+// The mascots to choose from: a radio group of still portraits, animals first
+// and the others under them, on the Mascot tab and on the wizard's first step.
 
 import { OwlEngine } from "../baykus/owl";
 import { safely } from "../baykus/safely";
-import { MASCOT_THEMES, type MascotTheme } from "../core/mascot-theme";
+import { MASCOT_KINDS, MASCOT_THEMES, type MascotKind, type MascotTheme } from "../core/mascot-theme";
 import { Sound } from "../core/sound";
 import { mascotName } from "../ui/labels";
 import { h, rovingKeys } from "../ui/dom";
+import { t, type MsgKey } from "./i18n";
 import { settings, update } from "./store";
 import { dress } from "../ui/tone";
 
@@ -52,6 +53,9 @@ function greet(theme: MascotTheme) {
   Sound.preview("poke");
 }
 
+/** What stands over each half of the gallery. */
+const KIND_NAMES: Record<MascotKind, MsgKey> = { animals: "genel.mascots.animals", others: "genel.mascots.others" };
+
 export interface MascotPickerOptions {
   /** Prefix of the tiles' focus keys, one per place the picker is shown in. */
   fk: string;
@@ -82,7 +86,8 @@ export function mascotPicker(opts: MascotPickerOptions): HTMLElement {
     if (changed) opts.onChoose(theme);
     greet(theme);
   };
-  for (const theme of Object.keys(MASCOT_THEMES) as MascotTheme[]) {
+  const count = Object.keys(MASCOT_THEMES).length;
+  const tile = (theme: MascotTheme) => {
     const on = theme === now;
     const b = h(
       "button",
@@ -91,6 +96,9 @@ export function mascotPicker(opts: MascotPickerOptions): HTMLElement {
         class: `mascot-choice${on ? " on" : ""}`,
         role: "radio",
         "aria-checked": String(on),
+        // One choice out of all of them, whichever heading it stands under.
+        "aria-posinset": String(choices.length + 1),
+        "aria-setsize": String(count),
         "aria-label": mascotName(theme),
         title: mascotName(theme),
         tabindex: on ? "0" : "-1",
@@ -105,9 +113,20 @@ export function mascotPicker(opts: MascotPickerOptions): HTMLElement {
     b.addEventListener("pointerleave", () => opts.onPreview(settings().mascotTheme));
     b.addEventListener("focus", () => opts.onPreview(theme));
     choices.push(b);
-    picker.append(b);
+    return b;
+  };
+  for (const [kind, themes] of MASCOT_KINDS) {
+    const id = `${opts.fk}-${kind}`;
+    picker.append(
+      h(
+        "div",
+        { class: "mascot-kind", role: "group", "aria-labelledby": id },
+        h("h3", { class: "mascot-kind-name", id, text: t(KIND_NAMES[kind]) }),
+        h("div", { class: "mascot-row" }, ...themes.map(tile)),
+      ),
+    );
   }
-  // One Tab stop; the arrow keys walk the themes, like any radio group.
+  // One Tab stop; the arrow keys walk through both halves, like any radio group.
   rovingKeys(picker, ".mascot-choice", (b) => choose(b.dataset.theme as MascotTheme));
   return picker;
 }

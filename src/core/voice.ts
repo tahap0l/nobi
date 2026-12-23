@@ -112,6 +112,50 @@ function gust(at: number, len: number, from: number, to: number, amp = 0.4, more
   return { at, len, amp, breath: 1, hiss: [from, to], growl: [7, 0.35], rise: len * 0.4, fall: len * 0.5, ...more };
 }
 
+/** A small brass bell: its note, and two of the overtones that make it metal, which are gone sooner. */
+function bell(at: number, hz: number, amp = 1, ring = 0.2): Syllable[] {
+  const len = ring * 3.4;
+  return [
+    { at, len, hz: [hz], amp, round: 3.2, rise: 0.003, fall: len * 0.6, ring },
+    { at, len: len * 0.6, hz: [hz * 2.76], amp: amp * 0.4, round: 4, rise: 0.002, fall: len * 0.3, ring: ring * 0.45 },
+    { at, len: len * 0.3, hz: [hz * 5.4], amp: amp * 0.15, round: 5, rise: 0.002, fall: len * 0.15, ring: ring * 0.2 },
+  ];
+}
+
+/** A flame that flares up: breath alone, with a flutter in it. */
+function flare(at: number, len: number, from: number, to: number, amp = 0.5): Syllable {
+  return { at, len, amp, breath: 1, hiss: [from, to], growl: [19, 0.5], rise: len * 0.22, fall: len * 0.7 };
+}
+
+/** Glass against glass: a high note, the overtones of a small bowl over it, and hardly any time to ring. */
+function clink(at: number, hz: number, amp = 1, ring = 0.05): Syllable[] {
+  const len = ring * 3.6;
+  return [
+    { at, len, hz: [hz], amp, round: 4.5, rise: 0.0015, fall: len * 0.6, ring },
+    { at, len: len * 0.7, hz: [hz * 2.32], amp: amp * 0.5, round: 5, rise: 0.001, fall: len * 0.4, ring: ring * 0.55 },
+    { at, len: 0.012, amp: amp * 0.5, breath: 1, hiss: [hz * 2.6, hz * 2], rise: 0.0015, fall: 0.009 },
+  ];
+}
+
+/** A thorn that is plucked: a dry click, and a short twang that slides from one pitch to the other. */
+function pluck(at: number, hz: number, to = hz * 0.97, amp = 1, ring = 0.06): Syllable[] {
+  const len = ring * 3.6;
+  return [
+    { at, len, hz: [hz * 1.06, hz, (hz + to) / 2, to], amp, round: 1.25, rise: 0.0018, fall: len * 0.55, ring },
+    { at, len: 0.009, amp: amp * 0.8, breath: 1, hiss: [2600, 1500], rise: 0.0015, fall: 0.007 },
+  ];
+}
+
+/** A puff of spores, or of breath out of a small round body: soft, low, and gone. */
+function poff(at: number, amp = 0.5, len = 0.11): Syllable {
+  return { at, len, amp, breath: 1, hiss: [980, 300], rise: 0.012, fall: len * 0.75 };
+}
+
+/** A hum with the mouth shut: "mm". Points are the way its pitch goes. */
+function murmur(at: number, len: number, hz: readonly number[], amp = 1, more: Partial<Syllable> = {}): Syllable {
+  return { at, len, hz, amp, round: 1.5, mouth: ["mmum", 0.86], breath: 0.05, waver: [5.5, 0.12], rise: len * 0.24, fall: len * 0.42, ...more };
+}
+
 const VOICES: Record<MascotTheme, Voice> = {
   owl: {
     ask: [
@@ -222,11 +266,16 @@ const VOICES: Record<MascotTheme, Voice> = {
       { at: 0.17, len: 0.62, hz: [135, 268, 239, 120], round: 1.1, mouth: ["raaou", 0.9], breath: 1.6,
         growl: [37, 0.92], rise: 0.12, fall: 0.15 },
     ],
+    // A growl that snaps into a bark, twice: the second higher, and cut off at its height.
     alarm: [
-      { at: 0, len: 0.28, hz: [121, 153], amp: 0.7, round: 1.1, mouth: ["mr", 0.9], breath: 1.6, growl: [32, 0.92],
-        rise: 0.099, fall: 0.03 },
-      { at: 0.24, len: 0.87, hz: [124, 247, 220, 110], round: 1.1, mouth: ["raaou", 0.9], breath: 1.6,
-        growl: [37, 0.92], rise: 0.12, fall: 0.15 },
+      { at: 0, len: 0.12, hz: [105, 140], amp: 0.7, round: 0.8, mouth: ["mr", 0.86], breath: 1.3, growl: [28, 0.95],
+        rise: 0.01, fall: 0.06 },
+      { at: 0.11, len: 0.18, hz: [170, 268, 210], round: 0.8, mouth: ["rao", 0.96], breath: 1.7, growl: [33, 0.92],
+        rise: 0.01, fall: 0.06 },
+      { at: 0.38, len: 0.12, hz: [118, 158], amp: 0.75, round: 0.8, mouth: ["mr", 0.86], breath: 1.3, growl: [28, 0.95],
+        rise: 0.01, fall: 0.06 },
+      { at: 0.49, len: 0.38, hz: [196, 300, 345, 352], amp: 1.1, round: 0.8, mouth: ["raaa", 0.94], breath: 1.7,
+        growl: [35, 0.92], rise: 0.01, fall: 0.06 },
     ],
     sad: [
       { at: 0, len: 0.75, hz: [218, 247, 177, 82.8], round: 1.3, mouth: ["raoum", 1.01], breath: 1.6,
@@ -376,10 +425,11 @@ const VOICES: Record<MascotTheme, Voice> = {
       { at: 0.25, len: 0.49, hz: [370, 498, 464, 355], round: 0.39, mouth: ["meeea", 1.43], breath: 1,
         growl: [8.9, 0.92], waver: [6.1, 1.4], rise: 0.037, fall: 0.1 },
     ],
-    alarm: [
-      { at: 0, len: 0.75, hz: [362, 443, 455, 503], round: 0.57, mouth: ["meee", 1.43], breath: 0.45,
-        growl: [11, 0.92], waver: [12, 0.86], rise: 0.041, fall: 0.16 },
-    ],
+    // Bleats that come faster and faster, each higher than the last.
+    alarm: [[0, 0.16], [0.21, 0.13], [0.38, 0.1], [0.52, 0.08], [0.63, 0.17]].map(([at, len], i) => ({
+      at, len, hz: [390, 520, 540, 505].map((f) => f * 1.1 ** i), amp: 0.78 + 0.07 * i, round: 0.62 - 0.12 * i,
+      mouth: ["mee", 1.34 + 0.06 * i], breath: 0.6, growl: [19, 0.92], waver: [19, 0.9], rise: 0.008, fall: 0.045,
+    })),
     sad: [
       { at: 0, len: 0.69, hz: [413, 407, 375, 335], round: 0.28, mouth: ["meeem", 1.43], breath: 0.31,
         growl: [8.1, 0.92], waver: [7.1, 0.9], rise: 0.12, fall: 0.15 },
@@ -427,10 +477,13 @@ const VOICES: Record<MascotTheme, Voice> = {
         growl: [44, 0.92], rise: 0.22, fall: 0.13 },
       { at: 0.45, len: 0.5, amp: 0.45, breath: 1, hiss: [700, 1900], growl: [24, 0.6], rise: 0.09, fall: 0.34 },
     ],
+    // Three snorts, and then the fire comes up its throat: a hiss and a growl that climb together.
     alarm: [
-      { at: 0, len: 0.96, hz: [269, 269, 229, 167], round: 1.3, mouth: ["raoum", 1.16], breath: 0.88,
-        growl: [44, 0.92], rise: 0.22, fall: 0.13 },
-      { at: 0.45, len: 0.5, amp: 0.45, breath: 1, hiss: [700, 1900], growl: [24, 0.6], rise: 0.09, fall: 0.34 },
+      ...again(3, 0.15, { at: 0, len: 0.1, hz: [160, 240, 200], amp: 0.8, round: 0.7, mouth: ["ree", 1.05], breath: 2.6,
+        growl: [48, 0.6], rise: 0.006, fall: 0.05 }, 1.16, 1.1),
+      { at: 0.45, len: 0.46, amp: 0.95, breath: 1, hiss: [700, 3600], growl: [26, 0.45], rise: 0.12, fall: 0.05 },
+      { at: 0.45, len: 0.46, hz: [190, 260, 330, 380], amp: 0.5, round: 1, mouth: ["raae", 1.1], breath: 1,
+        growl: [44, 0.92], rise: 0.14, fall: 0.05 },
     ],
     sad: [
       { at: 0, len: 0.77, hz: [234, 234, 199, 145], round: 1.3, mouth: ["raoum", 1.16], breath: 0.88,
@@ -554,6 +607,66 @@ const VOICES: Record<MascotTheme, Voice> = {
       plink(0, 988, 0.9), plink(0.17, 831, 0.9), plink(0.36, 698, 0.9), plink(0.58, 523, 1, 0.09), gust(0, 0.95, 2600, 1900, 0.13),
     ],
     poke: [plink(0, 1319, 1, 0.045), gust(0.02, 0.12, 900, 2000, 0.25)],
+  },
+  // A watchman's bell on a ring, and the flame that breathes under it.
+  lantern: {
+    ask: [flare(0, 0.3, 420, 900, 0.32), ...bell(0.05, 622, 0.8, 0.13), ...bell(0.24, 932, 1, 0.2)],
+    done: [
+      ...bell(0, 622, 0.75, 0.13), ...bell(0.14, 784, 0.8, 0.14), ...bell(0.29, 1245, 1, 0.26),
+      flare(0.42, 0.55, 700, 260, 0.26),
+    ],
+    alarm: [
+      flare(0, 0.62, 500, 1700, 0.55),
+      ...[0, 1, 2, 3, 4, 5].flatMap((i) => bell(i * 0.105, (i % 2 ? 1175 : 988) * 1.04 ** i, 0.8 + 0.05 * i, 0.075)),
+    ],
+    sad: [...bell(0, 523, 0.8, 0.17), ...bell(0.25, 392, 1, 0.26), flare(0.3, 0.5, 520, 210, 0.3)],
+    poke: [...bell(0, 1109, 1, 0.06), flare(0.015, 0.16, 800, 420, 0.3)],
+  },
+  // Beads on a string that touch. When something is dangerous the glass itself sings, as one does under a wet finger.
+  nazar: {
+    level: 0.8,
+    ask: [...clink(0, 1976, 0.6, 0.03), ...clink(0.075, 2093, 0.7, 0.035), ...clink(0.2, 2960, 1, 0.1)],
+    done: [
+      ...clink(0, 1976, 0.7), ...clink(0.075, 2349, 0.75), ...clink(0.15, 2794, 0.8), ...clink(0.235, 3520, 1, 0.15),
+      ...clink(0.31, 2349, 0.35, 0.04),
+    ],
+    alarm: [
+      { at: 0, len: 0.74, hz: [1245, 1319, 1568, 1865, 2093], round: 3.4, breath: 0.05, hiss: [3200, 5200], waver: [13, 0.55],
+        rise: 0.1, fall: 0.14 },
+      ...[0, 1, 2, 3, 4, 5, 6, 7].flatMap((i) => clink(0.04 + i * 0.082, 2489 * 1.045 ** i, 0.5 + 0.05 * i, 0.03)),
+    ],
+    sad: [
+      ...clink(0, 1976, 0.8, 0.07),
+      { at: 0.1, len: 0.62, hz: [1319, 1245, 1047, 831], amp: 0.8, round: 3.6, waver: [5.5, 0.4], rise: 0.07, fall: 0.34 },
+    ],
+    poke: [...clink(0, 2637, 1, 0.03), ...clink(0.06, 3136, 0.8, 0.035)],
+  },
+  // Its own thorns, plucked like the tongues of a thumb piano; for danger all of them rattle.
+  cactus: {
+    ask: [...pluck(0, 392, 392, 0.8), ...pluck(0.13, 494, 494, 0.85), ...pluck(0.29, 587, 740, 1, 0.09)],
+    done: [
+      ...pluck(0, 392, 392, 0.75, 0.05), ...pluck(0.09, 494, 494, 0.8, 0.05), ...pluck(0.18, 587, 587, 0.85, 0.05),
+      ...pluck(0.29, 784, 784, 1, 0.12), ...pluck(0.43, 392, 392, 0.5, 0.1),
+    ],
+    alarm: [
+      { at: 0, len: 0.68, amp: 0.62, breath: 1, hiss: [2400, 6200], growl: [31, 0.95], rise: 0.12, fall: 0.09 },
+      ...[0, 1, 2, 3, 4, 5].flatMap((i) => pluck(0.02 + i * 0.1, 294 * 1.12 ** i, 294 * 1.2 ** i, 0.7 + 0.06 * i, 0.045)),
+    ],
+    sad: [...pluck(0, 330, 311, 0.85, 0.09), ...pluck(0.2, 294, 262, 0.9, 0.1), ...pluck(0.44, 247, 185, 1, 0.15)],
+    poke: [...pluck(0, 659, 523, 1, 0.045), ...pluck(0.055, 880, 831, 0.5, 0.03)],
+  },
+  // Under a cap, with its mouth shut: it hums what it has to say, and puffs.
+  mushroom: {
+    ask: [poff(0, 0.35, 0.08), murmur(0.06, 0.42, [233, 220, 262, 349, 415])],
+    done: [murmur(0, 0.17, [262, 294, 277], 0.8), murmur(0.2, 0.5, [349, 440, 415, 392, 349]), poff(0.62, 0.4, 0.16)],
+    alarm: [
+      ...[0, 1, 2, 3].flatMap((i) => [
+        poff(i * 0.17, 0.75, 0.05),
+        murmur(0.012 + i * 0.17, 0.13, [330 * 1.13 ** i, 415 * 1.13 ** i, 392 * 1.13 ** i], 0.85 + 0.06 * i, { mouth: ["mom", 1.05], growl: [38, 0.4], round: 1 }),
+      ]),
+    ],
+    sad: [murmur(0, 0.86, [311, 294, 262, 220, 175], 1, { waver: [4.6, 0.34], fall: 0.42 }), poff(0.7, 0.3, 0.2)],
+    poke: [murmur(0, 0.14, [294, 440, 370], 1, { mouth: ["mom", 1], rise: 0.012, fall: 0.06 }), poff(0.1, 0.45, 0.08)],
   },
 };
 

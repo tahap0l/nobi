@@ -10,6 +10,8 @@
 // Matching folds case the Turkish way too (İ, I and ı all match i) and drops
 // accents, so "guvenlik" finds "Güvenlik" and "SIFIRLA" finds "sıfırla".
 
+import { MASCOT_THEMES, type MascotTheme } from "../core/mascot-theme";
+import { mascotName } from "../ui/labels";
 import { t, type MsgKey } from "./i18n";
 import type { TabId } from "./nav";
 
@@ -25,6 +27,8 @@ export interface IndexCard {
   title: MsgKey;
   desc?: MsgKey;
   rows?: readonly IndexRow[];
+  /** What can be chosen on it and has a name of its own: the mascots. */
+  names?: () => readonly string[];
 }
 
 const SOUND_ROWS: readonly IndexRow[] = (
@@ -52,7 +56,13 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
   { tab: "genel", title: "genel.startup", rows: [{ label: "genel.autostart", hint: "genel.autostartHint" }] },
 
   // Mascot
-  { tab: "maskot", title: "genel.mascotTheme", desc: "genel.mascotThemeHint" },
+  {
+    tab: "maskot",
+    title: "genel.mascotTheme",
+    desc: "genel.mascotThemeHint",
+    rows: [{ label: "genel.mascots.animals" }, { label: "genel.mascots.others" }],
+    names: () => (Object.keys(MASCOT_THEMES) as MascotTheme[]).map(mascotName),
+  },
   {
     tab: "maskot",
     title: "genel.buddy.title",
@@ -368,8 +378,9 @@ function rank(name: string, extra: string, context: string, words: readonly stri
   return null;
 }
 
-/** Among results that match equally well: a tab, then a card, then a row. */
+/** Among results that match equally well: a tab, then a card, then a row; a name to choose comes last. */
 const KIND_ORDER: Record<HitKind, number> = { tab: 0, card: 1, row: 2 };
+const NAME_ORDER = 3;
 
 /**
  * The tabs, cards and rows that match `query`: every word must appear (as a
@@ -395,13 +406,14 @@ export function searchSettings(query: string, tabs: readonly TabText[], index: r
     const titleF = fold(title);
     const score = rank(titleF, c.desc ? fold(t(c.desc)) : "", fold(where), words, phrase);
     if (score != null) hits.push({ kind: "card", tab: c.tab, tabTitle: where, card: title, score: score * 10 + KIND_ORDER.card });
-    for (const r of c.rows ?? []) {
-      const label = t(r.label);
-      const rowScore = rank(fold(label), r.hint ? fold(t(r.hint)) : "", `${titleF} ${fold(where)}`, words, phrase);
+    const addRow = (label: string, hint: string, order: number) => {
+      const rowScore = rank(fold(label), fold(hint), `${titleF} ${fold(where)}`, words, phrase);
       if (rowScore != null) {
-        hits.push({ kind: "row", tab: c.tab, tabTitle: where, card: title, row: label, score: rowScore * 10 + KIND_ORDER.row });
+        hits.push({ kind: "row", tab: c.tab, tabTitle: where, card: title, row: label, score: rowScore * 10 + order });
       }
-    }
+    };
+    for (const r of c.rows ?? []) addRow(t(r.label), r.hint ? t(r.hint) : "", KIND_ORDER.row);
+    for (const name of c.names?.() ?? []) addRow(name, "", NAME_ORDER);
   }
   // A stable sort keeps the window's own order among equals.
   return hits.sort((a, b) => a.score - b.score).slice(0, MAX_HITS);

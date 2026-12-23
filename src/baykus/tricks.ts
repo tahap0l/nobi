@@ -41,6 +41,8 @@ export interface Moves {
   gone: number;
   /** All of it turned about its own middle (rad), as one does that has let go of the ground. */
   spin: number;
+  /** The part only this one has (a flame, a flower, a cap), turned down or out of its place: −1–1. */
+  own: number;
 }
 
 /** A sudden thing: it swings on by itself, whatever the trick does next. */
@@ -99,6 +101,19 @@ function puffs(s: Stage, x: number, y: number, age: number, life: number, color:
       s.dot(x + Math.cos(a) * far, y + Math.sin(a) * far, r, r, color);
     }
   });
+}
+
+/** A star of four points. */
+function glint(s: Stage, x: number, y: number, r: number, color: string): void {
+  const { ctx } = s;
+  ctx.beginPath();
+  ctx.moveTo(x, y - r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.quadraticCurveTo(x, y, x, y + r);
+  ctx.quadraticCurveTo(x, y, x - r, y);
+  ctx.quadraticCurveTo(x, y, x, y - r);
+  ctx.fillStyle = color;
+  ctx.fill();
 }
 
 /** A quaver, its head at x, y. */
@@ -918,6 +933,300 @@ function gnat(sec: number): [x: number, y: number] {
   return [38 + 15 * wild * Math.sin(sec * 4.3) + 3 * Math.sin(sec * 11), -24 + 13 * wild * Math.cos(sec * 5.6) + 3 * Math.sin(sec * 13)];
 }
 
+// ── The lantern's: a moth ───────────────────────────────────────────────────
+
+/** When it bumps into the glass, when it has settled on the hood, and when it leaves. */
+const BUMPS = [1.05, 1.75] as const;
+const SETTLED = 3.1;
+const OFF = 5;
+const PERCH = [17, -45.6] as const;
+
+const smoothly = (u: number) => u * u * (3 - 2 * u);
+
+/** Where the moth is: twice against the glass, up onto the hood once the flame is low, and away. */
+function mothAt(sec: number): [x: number, y: number] {
+  const flutter = (k: number) => 1.5 * Math.sin(sec * 13 * k) + 1.1 * Math.sin(sec * 21 * k + 1);
+  if (sec < BUMPS[0]) {
+    const u = smoothly(sec / BUMPS[0]);
+    return [lerp(70, 41, u), lerp(-52, -14, u) + 9 * Math.sin(u * 4.4) + flutter(1) * (1 - u)];
+  }
+  if (sec < BUMPS[1]) {
+    // Bounced off, and at it again.
+    const u = seg(sec, BUMPS[0], BUMPS[1]);
+    return [41 + 13 * Math.sin(u * Math.PI), lerp(-14, -5, u) - 7 * Math.sin(u * Math.PI) + flutter(1) * Math.sin(u * Math.PI)];
+  }
+  if (sec < SETTLED) {
+    const u = seg(sec, BUMPS[1], SETTLED);
+    const k = smoothly(u);
+    return [lerp(41, PERCH[0], k) + 15 * Math.sin(u * Math.PI), lerp(-5, PERCH[1], k) - 13 * Math.sin(u * Math.PI) * u + flutter(0.9) * Math.sin(u * Math.PI)];
+  }
+  if (sec < OFF) return [...PERCH];
+  const u = (sec - OFF) / 1.3;
+  return [PERCH[0] - 84 * u * u + flutter(1) * u, PERCH[1] - 26 * u + 8 * Math.sin(u * 6) + flutter(1.2) * u];
+}
+
+const MOTH_WING = shape([0, -0.6], [2.6, -4.6], [7.4, -6], [8.6, -2.4], [6, 0.8], [7, 3.6], [4, 5.6], [1, 2.6]);
+
+/** A tired moth: the lantern turns itself down, so that it can sit there without burning its wings. */
+const moth: Trick = {
+  dur: 6.3,
+  look(to, sec) {
+    const [x, y] = mothAt(sec);
+    const w = hump(sec, 0.15, 0.5, 5.4, 6);
+    to("gazeX", clamp(x / 34, -1, 1) * w);
+    to("gazeY", clamp((-4 - y) / 24, -1, 1) * w);
+    to("eye", 1 + 0.08 * hump(sec, 0.3, 0.7, 2, 2.6));
+    to("tilt", 0.1 * hump(sec, 2.4, 3.1, 4.8, 5.2));
+    to("happy", hump(sec, 3.5, 3.8, 4.5, 4.9));
+    to("blush", hump(sec, 3.3, 3.8, 5, 5.6));
+    // It waves the moth goodbye.
+    to("wingL", 0.95 * hump(sec, 5.1, 5.35, 5.8, 6.1) * (0.9 + 0.12 * Math.sin(sec * 17)));
+  },
+  move(m, sec) {
+    m.own = -0.5 * hump(sec, 1.95, 2.7, 5, 5.6) + 0.12 * hump(sec, 5.5, 5.7, 5.8, 6.2);
+  },
+  beats: [
+    [BUMPS[0], (k) => (k.blink(), k.jolt(-0.7))],
+    [BUMPS[1], (k) => (k.blink(), k.jolt(-0.9))],
+    [SETTLED, (k) => k.squash(1.4)],
+  ],
+  front(s, sec, w) {
+    const { ctx } = s;
+    // What a bump against the glass sounds like, for the eye.
+    for (const [i, at] of BUMPS.entries()) {
+      const u = (sec - at) / 0.35;
+      if (u <= 0 || u >= 1) continue;
+      s.fade(w * (1 - u), () =>
+        s.strokes("#FFE9A6", 1.5, (c) => {
+          const [x, y] = [37, i ? -5 : -14];
+          for (const a of [-0.9, 0, 0.9]) {
+            c.moveTo(x + Math.cos(a) * (4 + 6 * u), y + Math.sin(a) * (4 + 6 * u));
+            c.lineTo(x + Math.cos(a) * (7 + 8 * u), y + Math.sin(a) * (7 + 8 * u));
+          }
+        }),
+      );
+    }
+    let [x, y] = mothAt(sec);
+    const sits = sec > SETTLED && sec < OFF;
+    // It sits on a head that tilts: it goes round with it, about the neck.
+    const on = s.roll * hump(sec, 2.3, SETTLED, OFF, OFF + 0.4);
+    [x, y] = [x * Math.cos(on) - (y - 8) * Math.sin(on), 8 + x * Math.sin(on) + (y - 8) * Math.cos(on)];
+    // Sitting, it opens and folds its wings slowly.
+    const flap = sits ? 0.62 + 0.3 * Math.sin((sec - SETTLED) * 3.6) : 0.3 + 0.7 * Math.abs(Math.sin(sec * 27));
+    s.fade(w * clamp(sec * 5, 0, 1) * (1 - seg(sec, 6, 6.3)), () => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(sits ? 0.34 : 0.3 * Math.sin(sec * 7));
+      for (const k of [-1, 1]) {
+        ctx.save();
+        ctx.scale(k * flap, 1);
+        s.fill(MOTH_WING, "#EBD3AE");
+        s.model("moth", 4, 0, 8, "#7A4A3A", 0.8, 0.5);
+        s.dot(5.6, -2.8, 1.3, 1.3, "#A8683F");
+        s.dot(4.2, 2.8, 0.9, 0.9, "#A8683F");
+        ctx.restore();
+      }
+      s.dot(0, 0.2, 1.3, 3.6, "#8A5A42");
+      s.strokes("#8A5A42", 0.7, (c) => {
+        for (const k of [-1, 1]) {
+          c.moveTo(k * 0.5, -3);
+          c.quadraticCurveTo(k * 1.4, -5.6, k * 3, -6.4);
+        }
+      });
+      ctx.restore();
+    });
+  },
+};
+
+// ── The nazar's: a swing ────────────────────────────────────────────────────
+
+/** The point its cord hangs from, and how far below it the feet are; how far above those the loop is. */
+const HOOK_Y = -84;
+const REACH = 48 - HOOK_Y;
+const LOOP = 110.6;
+/** How far it is lifted off the ground. */
+const HOIST = 7;
+
+/** The angle it hangs at: it is pushed off, and swings itself out. */
+function swingAt(sec: number): number {
+  const u = clamp((sec - 1) / 3.3, 0, 1);
+  return 0.235 * Math.sin((sec - 1) * 5.3) * Math.sin(Math.PI * Math.min(1, u * 1.35 + 0.02) ** 0.8) * (sec > 1 && sec < 4.3 ? 1 : 0);
+}
+
+/** Somebody hangs the bead up where it belongs, and it makes the most of it. */
+const swing: Trick = {
+  dur: 5.2,
+  look(to, sec) {
+    const w = hump(sec, 0.9, 1.3, 3.9, 4.3);
+    const a = swingAt(sec);
+    // Up along the cord first, then to where it is going.
+    to("gazeY", 0.9 * hump(sec, 0.1, 0.4, 0.9, 1.2));
+    to("gazeX", clamp(-a * 5, -1, 1) * w);
+    to("eye", 1 + 0.12 * hump(sec, 0.4, 0.7, 1, 1.3));
+    to("happy", hump(sec, 1.9, 2.2, 3.5, 3.9));
+    to("blush", hump(sec, 1.7, 2.2, 3.7, 4.3));
+    // The beads fly out behind it.
+    to("wingL", w * clamp(0.34 + 2.2 * a, 0, 1));
+    to("wingR", w * clamp(0.34 - 2.2 * a, 0, 1));
+  },
+  move(m, sec) {
+    const a = swingAt(sec);
+    const up = hump(sec, 0.55, 0.95, 4.35, 4.75);
+    // Round the hook, not round its own feet.
+    m.lean = a;
+    m.x = -REACH * Math.sin(a);
+    m.lift = REACH * (1 - Math.cos(a)) + HOIST * up;
+  },
+  beats: [[0.55, (k) => k.squash(-2)], [4.75, (k) => (k.squash(6), k.ruffle(3))], [4.95, (k) => k.blink()]],
+  back(s, sec, w) {
+    // A cord comes down for it, and goes up again without it.
+    const down = hump(sec, 0, 0.5, 4.75, 5.15);
+    const a = swingAt(sec);
+    const up = hump(sec, 0.55, 0.95, 4.35, 4.75);
+    const top = 48 - HOIST * up - REACH + (REACH - LOOP) * Math.cos(a);
+    s.fade(w, () => {
+      s.strokes("#D9B26A", 2, (c) => {
+        c.moveTo(0, HOOK_Y - 12);
+        c.lineTo(-(REACH - LOOP) * Math.sin(a), lerp(HOOK_Y - 12, top, down));
+      });
+      s.dot(-(REACH - LOOP) * Math.sin(a), lerp(HOOK_Y - 12, top, down), 2.3, 2.3, "#F4C660");
+    });
+  },
+};
+
+// ── The cactus's: rain, twice ───────────────────────────────────────────────
+
+/** When the first drop lands on its head, and when the second is swallowed. */
+const PLOP = 0.72;
+const GULP = 2.72;
+
+/** A drop of water, its middle at x, y, `r` wide. */
+function drop(s: Stage, x: number, y: number, r: number): void {
+  const { ctx } = s;
+  ctx.beginPath();
+  ctx.moveTo(x, y - r * 1.9);
+  ctx.bezierCurveTo(x + r * 0.3, y - r * 0.9, x + r, y - r * 0.4, x + r, y + r * 0.25);
+  ctx.arc(x, y + r * 0.25, r, 0, Math.PI);
+  ctx.bezierCurveTo(x - r, y - r * 0.4, x - r * 0.3, y - r * 0.9, x, y - r * 1.9);
+  ctx.fillStyle = "#58B4F4";
+  ctx.fill();
+  s.dot(x - r * 0.36, y + r * 0.1, r * 0.24, r * 0.4, "#FFFFFFcc", 0.3);
+}
+
+/** It has waited a long time for this: a drop on the head, one down the throat, and it blooms. */
+const drink: Trick = {
+  dur: 5.4,
+  look(to, sec) {
+    const waits = hump(sec, 1.15, 1.6, GULP - 0.12, GULP);
+    to("eye", 1 + 0.16 * hump(sec, PLOP, PLOP + 0.08, 1.1, 1.4) + 0.08 * waits);
+    to("gazeY", 0.95 * hump(sec, PLOP + 0.25, PLOP + 0.55, GULP - 0.1, GULP + 0.1));
+    to("nod", 3 * hump(sec, PLOP - 0.02, PLOP + 0.06, PLOP + 0.14, PLOP + 0.4) - 5 * waits);
+    to("open", lerp(1, 0.05, hump(sec, GULP - 0.02, GULP + 0.06, GULP + 0.3, GULP + 0.5)));
+    to("happy", hump(sec, 3.25, 3.5, 4.8, 5.3));
+    to("blush", hump(sec, 3.2, 3.6, 4.8, 5.3));
+    to("wingL", 0.75 * hump(sec, 3.3, 3.55, 4.5, 5));
+    to("wingR", 0.75 * hump(sec, 3.3, 3.55, 4.5, 5));
+    to("puff", 0.6 * hump(sec, PLOP, PLOP + 0.05, PLOP + 0.2, PLOP + 0.6));
+  },
+  move(m, sec) {
+    m.mouth = 0.85 * hump(sec, 1.5, 1.9, GULP - 0.02, GULP + 0.06);
+    // It drinks itself round, and the flower opens as far as it goes.
+    m.tall = -0.05 * hump(sec, GULP + 0.05, GULP + 0.4, 3.6, 4.6) + 0.02 * hump(sec, 1.5, 1.9, GULP - 0.1, GULP);
+    m.own = 0.5 * hump(sec, GULP + 0.45, 3.5, 4.9, 5.4);
+    m.lean = 0.05 * hump(sec, 3.3, 3.6, 4.6, 5) * Math.sin(sec * 7);
+  },
+  beats: [[PLOP, (k) => (k.squash(4), k.blink())], [GULP + 0.12, (k) => k.squash(5)], [3.35, (k) => k.hop(5, 0.32)]],
+  front(s, sec, w) {
+    const falls = (from: number, at: number, x: number, y: number) => {
+      const u = (sec - from) / (at - from);
+      if (u > 0 && u < 1) s.fade(w * Math.min(1, u * 5), () => drop(s, x, lerp(-92, y, u * u), 3.2));
+    };
+    falls(PLOP - 0.55, PLOP, -9, -46);
+    falls(GULP - 0.6, GULP, 0, 0);
+    puffs(s, -9, -46, sec - PLOP, 0.5, "#58B4F4", -Math.PI / 2, 2.6);
+    // What the flower thinks of it.
+    const joy = sec - 3.3;
+    if (joy > 0 && joy < 1.4) {
+      s.fade(w * Math.sin((joy / 1.4) * Math.PI), () => {
+        for (let i = 0; i < 5; i++) {
+          const a = -2.7 + i * 0.56;
+          const far = 17 + 9 * joy;
+          const [x, y] = [9 + Math.cos(a) * far, -48 + Math.sin(a) * far * 0.8];
+          const r = 2.2 + 0.7 * Math.sin(sec * 9 + i * 2);
+          glint(s, x, y, r * 1.5, "#F2B62E");
+        }
+      });
+    }
+  },
+};
+
+// ── The mushroom's: lights out ──────────────────────────────────────────────
+
+/** When the cap slips, and when it is pushed up again. */
+const SLIP = 0.72;
+const PUSH = 2.5;
+
+/** The cap comes down over its eyes. Once it has found the brim, the light comes back, and a cloud of spores with it. */
+const slip: Trick = {
+  dur: 4.9,
+  look(to, sec) {
+    const dark = hump(sec, SLIP, SLIP + 0.12, PUSH - 0.05, PUSH + 0.05);
+    const back = hump(sec, PUSH, PUSH + 0.15, 4.4, 4.8);
+    // Something is moving up there.
+    to("gazeY", 0.9 * hump(sec, 0.1, 0.35, SLIP, SLIP + 0.05) - 0.35 * hump(sec, 3.6, 3.9, 4.4, 4.7));
+    // First one hand looks for the brim, then the other; both of them push.
+    const grope = hump(sec, 1, 1.25, 1.95, 2.1);
+    const push = hump(sec, 2.05, 2.3, PUSH + 0.35, PUSH + 0.7);
+    to("wingL", grope * (0.5 + 0.34 * Math.sin(sec * 8)) + 1.16 * push);
+    to("wingR", grope * (0.5 - 0.34 * Math.sin(sec * 8)) + 1.16 * push);
+    to("open", lerp(1, 0.1, dark));
+    to("eye", 1 + 0.15 * hump(sec, PUSH, PUSH + 0.12, 3.3, 3.6));
+    if (sec > PUSH) to("gazeX", 0.8 * Math.sin((sec - PUSH) * 5) * hump(sec, PUSH + 0.1, PUSH + 0.3, 3.4, 3.7));
+    to("blush", back * hump(sec, 3.4, 3.7, 4.4, 4.8));
+    to("tilt", 0.1 * hump(sec, 3.5, 3.8, 4.4, 4.8));
+    to("happy", 0.9 * hump(sec, 3.75, 3.95, 4.4, 4.7));
+  },
+  move(m, sec) {
+    const fell = seg(sec, SLIP - 0.14, SLIP);
+    const rose = seg(sec, PUSH - 0.16, PUSH + 0.06);
+    // Down all at once; up past its place, and settled.
+    m.own = fell * fell * (1 - rose) - 0.24 * hump(sec, PUSH - 0.04, PUSH + 0.06, PUSH + 0.16, PUSH + 0.6);
+    // Who turned off the light?
+    m.turn = 0.55 * Math.sin((sec - 0.95) * 4.6) * hump(sec, 0.95, 1.15, 1.8, 2);
+    m.mouth = 0.34 * hump(sec, SLIP + 0.06, SLIP + 0.16, 1.9, 2.1);
+    m.tall = 0.03 * hump(sec, 2.2, PUSH, PUSH + 0.1, PUSH + 0.4);
+  },
+  beats: [[SLIP, (k) => (k.squash(3), k.ruffle(4))], [PUSH + 0.02, (k) => k.squash(-2.6)], [3.55, (k) => k.blink()]],
+  front(s, sec, w) {
+    const age = sec - PUSH;
+    if (age <= 0 || age > 2.3) return;
+    const u = age / 2.3;
+    const out = 1 - (1 - u) ** 3;
+    // Out from under the brim, to both sides: a puff first, then every spore for itself.
+    const cloud = clamp(age / 0.8, 0, 1);
+    s.fade(0.5 * w * Math.min(1, age * 14) * (1 - cloud), () => {
+      for (let i = 0; i < 10; i++) {
+        const side = i % 2 ? 1 : -1;
+        const a = 0.5 - 0.26 * i;
+        const far = (7 + 17 * ((i * 0.43) % 1)) * (1 - (1 - cloud) ** 3);
+        const r = 3.4 + 4.4 * cloud;
+        s.dot(side * (34 + Math.cos(a) * far), -11 + Math.sin(a) * far, r, r * 0.9, "#F3CF7E");
+      }
+    });
+    s.fade(w * Math.min(1, age * 9) * (1 - u) ** 0.7, () => {
+      for (let i = 0; i < 28; i++) {
+        const side = i % 2 ? 1 : -1;
+        const a = 0.6 - 1.6 * ((i * 0.618) % 1);
+        const far = (6 + 29 * ((i * 0.37) % 1)) * out;
+        const x = side * (32 + Math.cos(a) * far * 0.8) + 2.6 * Math.sin(age * 3 + i);
+        const y = -11 + Math.sin(a) * far - 17 * u * u;
+        const r = 1.3 + 1.2 * ((i * 0.71) % 1);
+        s.dot(x, y, r, r, i % 3 ? "#F2BE4A" : "#DE8A2C");
+      }
+    });
+  },
+};
+
 /** What every mascot does now and then. */
 export const EVERYONE: readonly Trick[] = [stretch, sneeze, firefly];
 
@@ -941,4 +1250,8 @@ export const OWN: Record<MascotTheme, Trick> = {
   ghost: vanish,
   astronaut: adrift,
   cloud: drip,
+  lantern: moth,
+  nazar: swing,
+  cactus: drink,
+  mushroom: slip,
 };
