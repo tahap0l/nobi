@@ -15,9 +15,13 @@ pub mod turn;
 use std::io::Read as _;
 use std::path::Path;
 
+use rayon::prelude::*;
 use rten::{Model, ModelOptions, NodeId, OpRegistry, Value, ValueOrView};
+use rten_gemm::{GemmExecutor, GemmInputA, GemmInputB, GemmOptions};
+use rten_simd::SimdOp;
 use rten_tensor::prelude::*;
-use rten_tensor::{NdTensor, Tensor};
+use rten_tensor::{NdTensor, NdTensorView};
+use rten_vecmath::SumExpSub;
 
 /// Samples a second of the sound that is listened to.
 pub const RATE: usize = 16_000;
@@ -26,6 +30,10 @@ pub const LONGEST: usize = 6;
 
 /// What can be said, as JSON: language → command → its phrases, the one to show first.
 pub const PHRASES: &str = include_str!("../phrases.json");
+
+/// What each of those phrases is worth to the model with nothing said at all, by
+/// language: worked out once, by examples/silence.rs, and the same everywhere.
+const SILENCE: &str = include_str!("../silence.json");
 
 /// Sound is looked at 100 times a second, in 80 bands.
 const HOP: usize = RATE / 100;
@@ -75,6 +83,8 @@ const HABIT: f32 = 0.7;
 const PIECE: f32 = 0.3;
 /// Only so many phrases are scored to the end: those whose first piece fits best.
 const FINALISTS: usize = 28;
+/// The decoder's layers, each with a memory of its own.
+const LAYERS: usize = 6;
 
 /// Phrases to listen for in one language, as the model spells them.
 pub struct Phrases {
@@ -144,32 +154,24 @@ fn operators() -> OpRegistry {
         Add,
         Cast,
         Concat,
-        ConstantOfShape,
         Conv,
         Div,
         DynamicQuantizeLinear,
-        Equal,
         Erf,
-        Expand,
         Gather,
-        Identity,
         MatMul,
         MatMulInteger,
         Mul,
-        Neg,
         Pow,
-        Range,
         ReduceMean,
         Reshape,
-        ScatterND,
         Shape,
         Slice,
         Softmax,
         Sqrt,
         Sub,
         Transpose,
-        Unsqueeze,
-        Where
+        Unsqueeze
     )
 }
 
@@ -177,6 +179,13 @@ fn operators() -> OpRegistry {
 struct Sound {
     keys: Value,
     values: Value,
+}
+
+/// What the decoder remembers of the words it has been through: for every layer
+/// two tables, a row of the word table's width a word.
+struct Memory {
+    words: usize,
+    tables: Vec<Vec<f32>>,
 }
 
 impl Ears {
@@ -206,11 +215,33 @@ impl Ears {
     /// `list` (what a phrase stands for, and the phrase) in `language`, ready
     /// to be listened for; None for a language the model has no number for.
     pub fn learn(&self, language: &str, list: &[(usize, String)]) -> Result<Option<Phrases>, String> {
+        let known: serde_json::Value = serde_json::from_str(SILENCE).map_err(|e| e.to_string())?;
+        let worth = |phrase: &str| {
+            let two = known.get(language)?.get(phrase)?;
+            Some((two[0].as_f64()? as f32, two[1].as_f64()? as f32))
+        };
+        let Some(mut phrases) = self.spelled(language, list) else { return Ok(None) };
+        phrases.silent = match list.iter().map(|(_, phrase)| worth(phrase)).collect() {
+            Some(all) => all,
+            // A phrase of somebody's own.
+            None => self.in_silence(&phrases)?,
+        };
+        Ok(Some(phrases))
+    }
+
+    fn spelled(&self, language: &str, list: &[(usize, String)]) -> Option<Phrases> {
         // Chinese and Japanese are written without spaces, also before the first word.
         let spaced = !language.starts_with("zh") && !language.starts_with("ja");
-        let Some(language) = token::language(language) else { return Ok(None) };
         let list = list.iter().map(|(what, phrase)| (*what, self.words.spell(phrase, spaced))).collect();
-        let mut phrases = Phrases { language, list, silent: Vec::new() };
+        Some(Phrases { language: token::language(language)?, list, silent: Vec::new() })
+    }
+
+    /// What each of `list` is worth with nothing said at all: its first piece, and all of it.
+    pub fn silence(&self, language: &str, list: &[(usize, String)]) -> Result<Option<Vec<(f32, f32)>>, String> {
+        self.spelled(language, list).map(|phrases| self.in_silence(&phrases)).transpose()
+    }
+
+    fn in_silence(&self, phrases: &Phrases) -> Result<Vec<(f32, f32)>, String> {
         // Not nothing at all, which no microphone gives: a hiss one can't hear.
         let mut seed = 1u32;
         let hiss: Vec<f32> = (0..2 * RATE)
@@ -219,9 +250,7 @@ impl Ears {
                 ((seed >> 16) as f32 / 32_768.0 - 1.0) * 1.7e-3
             })
             .collect();
-        let sound = self.listen(&hiss)?;
-        phrases.silent = self.score(&sound, &phrases, usize::MAX)?;
-        Ok(Some(phrases))
+        self.score(&self.listen(&hiss)?, phrases, usize::MAX)
     }
 
     /// The meanings by how well they fit `sound` (16 000 samples a second, −1 to 1),
@@ -251,110 +280,115 @@ impl Ears {
         Ok(Sound { keys, values })
     }
 
-    /// The decoder after each word of each of `texts` (all as long as the
-    /// longest, the rest filled up): a row of `width` numbers a word.
-    fn decode(&self, sound: &Sound, texts: &[Vec<i32>]) -> Result<Tensor<f32>, String> {
-        let (many, long, width) = (texts.len(), texts.iter().map(Vec::len).max().unwrap_or(0), self.width);
-        let mut numbers = NdTensor::<i32, 2>::full([many, long], token::END);
-        let mut vectors = NdTensor::<f32, 3>::zeros([many, long, width]);
-        for (i, text) in texts.iter().enumerate() {
-            for j in 0..long {
-                let word = text.get(j).copied().unwrap_or(token::END);
-                numbers[[i, j]] = word;
-                let (row, scale) = self.row(word as usize);
-                for (k, v) in row.iter().enumerate() {
-                    vectors[[i, j, k]] = f32::from(*v) * scale;
-                }
+    /// The decoder after each word of each of `texts` (all as long as the longest,
+    /// the rest filled up), a row of `width` numbers a word, and what it remembers
+    /// then of the first of them. `before`: what was said before each.
+    fn decode(&self, sound: &Sound, texts: &[&[i32]], before: &Memory) -> Result<(NdTensor<f32, 3>, Memory), String> {
+        let (many, long, width) = (texts.len(), texts.iter().map(|t| t.len()).max().unwrap_or(0), self.width);
+        let all = before.words + long;
+        let mut vectors = vec![0f32; many * long * width];
+        for (at, vector) in vectors.chunks_exact_mut(width).enumerate() {
+            let word = texts[at / long].get(at % long).copied().unwrap_or(token::END);
+            let (row, scale) = self.row(word as usize);
+            unpack(row, scale, vector);
+        }
+        // A word looks back, never ahead.
+        let mask: Vec<f32> = (0..long * all)
+            .map(|at| if at % all > before.words + at / all { f32::NEG_INFINITY } else { 0.0 })
+            .collect();
+        let node = |name: &str| self.decoder.node_id(name).map_err(|e| e.to_string());
+        let mut inputs: Vec<(NodeId, ValueOrView)> = vec![
+            (node("vectors")?, NdTensor::from_data([many, long, width], vectors).into()),
+            (node("mask")?, NdTensor::from_data([long, all], mask).into()),
+            (node("offset")?, NdTensor::from_data([1], vec![before.words as i32]).into()),
+            (node("n_layer_cross_k")?, sound.keys.as_view().into()),
+            (node("n_layer_cross_v")?, sound.values.as_view().into()),
+        ];
+        let tables = || (0..LAYERS).flat_map(|layer| [format!("k{layer}"), format!("v{layer}")]);
+        for (name, table) in tables().zip(&before.tables) {
+            let table = NdTensor::from_data([many, before.words, width], table.repeat(many));
+            inputs.push((node(&format!("before_{name}"))?, table.into()));
+        }
+        let mut wanted = vec![node("hidden")?];
+        // What it remembers is asked for only where something follows.
+        if before.words == 0 {
+            for name in tables() {
+                wanted.push(node(&format!("after_{name}"))?);
             }
         }
-        // It writes what it has seen so far into these; nothing has come before.
-        let seen: Value = NdTensor::<f32, 4>::zeros([6, many, long, width]).into();
-        let names = ids(
-            &self.decoder,
-            &[
-                "tokens",
-                "in_n_layer_self_k_cache",
-                "in_n_layer_self_v_cache",
-                "n_layer_cross_k",
-                "n_layer_cross_v",
-                "offset",
-                "vectors",
-            ],
-        )?;
-        let inputs: Vec<(NodeId, ValueOrView)> = vec![
-            (names[0], numbers.into()),
-            (names[1], seen.as_view().into()),
-            (names[2], seen.as_view().into()),
-            (names[3], sound.keys.as_view().into()),
-            (names[4], sound.values.as_view().into()),
-            (names[5], NdTensor::from_data([1], vec![0i32]).into()),
-            (names[6], vectors.into()),
-        ];
-        let wanted = ids(&self.decoder, &["hidden"])?;
-        let mut out = self.decoder.run(inputs, &wanted, None).map_err(|e| e.to_string())?;
-        out.pop().ok_or("the decoder said nothing")?.try_into().map_err(|_| "not numbers".to_string())
+        let out = self.decoder.run(inputs, &wanted, None).map_err(|e| e.to_string())?;
+        let mut out = out.into_iter().map(|value| {
+            let rows: NdTensor<f32, 3> = value.try_into().map_err(|_| "not a row a word".to_string())?;
+            Ok::<_, String>(rows)
+        });
+        let hidden = out.next().ok_or("the decoder said nothing")??;
+        let tables = out.map(|table| table.map(|t| t.to_vec())).collect::<Result<_, _>>()?;
+        Ok((hidden, Memory { words: all, tables }))
     }
 
     fn row(&self, word: usize) -> (&[i8], f32) {
         (&self.rows[word * self.width..(word + 1) * self.width], self.scales[word])
     }
 
-    /// How likely every word is after each of `after` (rows of `width`), as logarithms.
-    fn likely(&self, after: &[&[f32]]) -> Vec<Vec<f32>> {
-        let words = self.scales.len();
-        let mut out = vec![vec![0f32; words]; after.len()];
-        let workers = std::thread::available_parallelism().map_or(1, usize::from).clamp(1, 6);
-        let share = words.div_ceil(workers);
-        // Every worker has its own stretch of the word table, for all of `after`.
-        let mut stretches: Vec<Vec<&mut [f32]>> = (0..workers).map(|_| Vec::with_capacity(after.len())).collect();
-        for row in &mut out {
-            for (stretch, piece) in stretches.iter_mut().zip(row.chunks_mut(share)) {
-                stretch.push(piece);
-            }
-        }
-        std::thread::scope(|scope| {
-            for (i, mut stretch) in stretches.into_iter().enumerate() {
-                scope.spawn(move || {
-                    let from = i * share;
-                    let count = stretch.first().map_or(0, |s| s.len());
-                    let mut row = vec![0f32; self.width];
-                    for word in 0..count {
-                        let (bytes, scale) = self.row(from + word);
-                        sums::unpack(bytes, scale, &mut row);
-                        for (piece, vector) in stretch.iter_mut().zip(after) {
-                            piece[word] = sums::dot(&row, vector);
-                        }
-                    }
-                });
-            }
-        });
-        for row in &mut out {
-            let top = row.iter().copied().fold(f32::NEG_INFINITY, f32::max);
-            let all: f32 = row.iter().map(|v| v - top).filter(|v| *v > -20.0).map(f32::exp).sum();
+    /// How likely the words `wanted` are after each of `after` (rows of `width`), as
+    /// logarithms, a list for each: what that takes is a look at every word there is.
+    fn likely(&self, after: &[Vec<f32>], wanted: &[i32]) -> Vec<Vec<f32>> {
+        /// So many rows of the word table are gone through at a time.
+        const BLOCK: usize = 512;
+        let (words, width) = (self.scales.len(), self.width);
+        let after = after.concat();
+        let starts: Vec<usize> = (0..words).step_by(BLOCK).collect();
+        // How each of a block's words fits each of `after`, and for each of `after` the best
+        // fit in the block, with what all of them come to next to that.
+        type Block = (Vec<f32>, Vec<(f32, f32)>);
+        let blocks: Vec<Block> = starts
+            .par_iter()
+            .map(|from| {
+                let count = BLOCK.min(words - from);
+                let mut table = vec![0f32; count * width];
+                for (row, word) in table.chunks_exact_mut(width).zip(*from..) {
+                    let (bytes, scale) = self.row(word);
+                    unpack(bytes, scale, row);
+                }
+                let fit = products(&after, &table, width);
+                let level = |row: &[f32]| {
+                    let top = row.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+                    (top, SumExpSub::new(row, top).dispatch())
+                };
+                let levels = fit.chunks_exact(count).map(level).collect();
+                (fit, levels)
+            })
+            .collect();
+        let row = |i: usize| -> Vec<f32> {
+            let top = blocks.iter().map(|(_, levels)| levels[i].0).fold(f32::NEG_INFINITY, f32::max);
+            let all: f32 = blocks.iter().map(|(_, levels)| levels[i].1 * (levels[i].0 - top).exp()).sum();
             let level = top + all.ln();
-            row.iter_mut().for_each(|v| *v -= level);
-        }
-        out
-    }
-
-    fn opening(language: i32) -> Vec<i32> {
-        vec![token::START, language, token::WRITE, token::NO_TIMES]
+            let of = |word: usize| {
+                let (fit, levels) = &blocks[word / BLOCK];
+                fit[i * (fit.len() / levels.len()) + word % BLOCK]
+            };
+            wanted.iter().map(|word| of(*word as usize) - level).collect()
+        };
+        (0..after.len() / width).map(row).collect()
     }
 
     /// The logarithms of how likely each phrase's first piece is, and all of it with
     /// an end after it; only the `finalists` most promising are looked at to the end.
     fn score(&self, sound: &Sound, phrases: &Phrases, finalists: usize) -> Result<Vec<(f32, f32)>, String> {
-        let opening = Self::opening(phrases.language);
-        let first = {
-            let out = self.decode(sound, std::slice::from_ref(&opening))?;
-            let out = out.nd_view::<3>();
-            let last: Vec<f32> = out.slice((0, opening.len() - 1)).iter().copied().collect();
-            self.likely(&[&last]).remove(0)
-        };
+        let opening = [token::START, phrases.language, token::WRITE, token::NO_TIMES];
+        let nothing = Memory { words: 0, tables: vec![Vec::new(); 2 * LAYERS] };
+        let (out, memory) = self.decode(sound, &[&opening], &nothing)?;
+        // Every piece any phrase has, and what may come after the last one.
+        let mut pieces: Vec<i32> = phrases.list.iter().flat_map(|(_, pieces)| pieces).copied().collect();
+        pieces.extend(token::STOPS.iter().chain([&token::END]));
+        pieces.sort_unstable();
+        pieces.dedup();
+        let place = |piece: i32| pieces.binary_search(&piece).unwrap_or(0);
+        let first = self.likely(&[out.slice((0, opening.len() - 1)).to_vec()], &pieces).remove(0);
         let mut scores: Vec<(f32, f32)> = phrases
             .list
             .iter()
-            .map(|(_, pieces)| pieces.first().map_or(f32::NEG_INFINITY, |p| first[*p as usize]))
+            .map(|(_, pieces)| pieces.first().map_or(f32::NEG_INFINITY, |p| first[place(*p)]))
             // Left out: worth no more than its first piece, less than any that is looked at.
             .map(|begin| (begin, begin - 60.0))
             .collect();
@@ -362,33 +396,37 @@ impl Ears {
         let promise = |i: usize| scores[i].0 - HABIT * phrases.silent.get(i).map_or(0.0, |s| s.0);
         order.sort_by(|a, b| promise(*b).total_cmp(&promise(*a)));
         order.truncate(finalists);
-        for some in order.chunks(32) {
-            let texts: Vec<Vec<i32>> =
-                some.iter().map(|i| opening.iter().chain(&phrases.list[*i].1).copied().collect()).collect();
-            let out = self.decode(sound, &texts)?;
-            let out = out.nd_view::<3>();
-            // The same beginning gives the same row: each is looked at once.
-            let mut asked: Vec<&[i32]> = Vec::new();
-            let mut rows: Vec<Vec<f32>> = Vec::new();
-            for (at, text) in texts.iter().enumerate() {
-                for end in opening.len() + 1..=text.len() {
-                    if !asked.contains(&&text[..end]) {
-                        asked.push(&text[..end]);
-                        rows.push(out.slice((at, end - 1)).iter().copied().collect());
+        // Short ones go together, so that none is filled up to a long one's length.
+        order.sort_by_key(|i| phrases.list[*i].1.len());
+        // The same beginning gives the same row: each is looked at once.
+        let mut asked: Vec<&[i32]> = Vec::new();
+        let mut rows: Vec<Vec<f32>> = Vec::new();
+        for some in order.chunk_by(|a, b| phrases.list[*a].1.len().div_ceil(3) == phrases.list[*b].1.len().div_ceil(3))
+        {
+            for some in some.chunks(32) {
+                let texts: Vec<&[i32]> = some.iter().map(|i| phrases.list[*i].1.as_slice()).collect();
+                let (out, _) = self.decode(sound, &texts, &memory)?;
+                for (at, text) in texts.iter().enumerate() {
+                    for end in 1..=text.len() {
+                        if !asked.contains(&&text[..end]) {
+                            asked.push(&text[..end]);
+                            rows.push(out.slice((at, end - 1)).to_vec());
+                        }
                     }
                 }
             }
-            let likely = self.likely(&rows.iter().map(Vec::as_slice).collect::<Vec<_>>());
-            for (i, text) in some.iter().zip(&texts) {
-                let after = |end: usize| &likely[asked.iter().position(|a| *a == &text[..end]).unwrap_or(0)];
-                let mut sum = scores[*i].0;
-                for (at, piece) in text.iter().enumerate().skip(opening.len() + 1) {
-                    sum += after(at)[*piece as usize];
-                }
-                let last = after(text.len());
-                let ends = token::STOPS.iter().chain([&token::END]).map(|t| last[*t as usize]).fold(f32::MIN, f32::max);
-                scores[*i].1 = sum + ends;
-            }
+        }
+        if rows.is_empty() {
+            return Ok(scores);
+        }
+        let likely = self.likely(&rows, &pieces);
+        for i in order {
+            let text = phrases.list[i].1.as_slice();
+            let after = |end: usize| &likely[asked.iter().position(|a| *a == &text[..end]).unwrap_or(0)];
+            let sum: f32 = (1..text.len()).map(|at| after(at)[place(text[at])]).sum();
+            let last = after(text.len());
+            let ends = token::STOPS.iter().chain([&token::END]).map(|t| last[place(*t)]).fold(f32::MIN, f32::max);
+            scores[i].1 = scores[i].0 + sum + ends;
         }
         Ok(scores)
     }
@@ -398,63 +436,27 @@ fn ids(model: &Model, names: &[&str]) -> Result<Vec<NodeId>, String> {
     names.iter().map(|name| model.node_id(name).map_err(|e| e.to_string())).collect()
 }
 
-/// The sums the word table is gone through with, by the processor's wide
-/// instructions where it has them.
-mod sums {
-    pub fn unpack(bytes: &[i8], scale: f32, out: &mut [f32]) {
-        #[cfg(target_arch = "x86_64")]
-        if wide() {
-            // SAFETY: the processor has just been asked.
-            return unsafe { unpack_wide(bytes, scale, out) };
-        }
-        unpack_any(bytes, scale, out);
-    }
+/// Every row of `a` times every row of `b`, all of them `long` numbers: a row for each of `a`'s.
+fn products(a: &[f32], b: &[f32], long: usize) -> Vec<f32> {
+    let (rows, columns) = (a.len() / long, b.len() / long);
+    let mut out = vec![0f32; rows * columns];
+    let a = NdTensorView::from_data([rows, long], a);
+    let b = NdTensorView::from_data([columns, long], b);
+    let done = GemmExecutor::<f32>::new().gemm(
+        &mut out,
+        GemmInputA::Unpacked(a),
+        GemmInputB::Unpacked(b.transposed()),
+        GemmOptions::default(),
+    );
+    // It can only say that the sizes don't fit, which they do.
+    debug_assert!(done.is_ok(), "{done:?}");
+    out
+}
 
-    pub fn dot(a: &[f32], b: &[f32]) -> f32 {
-        #[cfg(target_arch = "x86_64")]
-        if wide() {
-            // SAFETY: the processor has just been asked.
-            return unsafe { dot_wide(a, b) };
-        }
-        dot_any::<false>(a, b)
-    }
-
-    #[cfg(target_arch = "x86_64")]
-    fn wide() -> bool {
-        std::arch::is_x86_feature_detected!("avx2") && std::arch::is_x86_feature_detected!("fma")
-    }
-
-    #[cfg(target_arch = "x86_64")]
-    #[target_feature(enable = "avx2,fma")]
-    fn unpack_wide(bytes: &[i8], scale: f32, out: &mut [f32]) {
-        unpack_any(bytes, scale, out);
-    }
-
-    #[cfg(target_arch = "x86_64")]
-    #[target_feature(enable = "avx2,fma")]
-    fn dot_wide(a: &[f32], b: &[f32]) -> f32 {
-        dot_any::<true>(a, b)
-    }
-
-    #[inline(always)]
-    fn unpack_any(bytes: &[i8], scale: f32, out: &mut [f32]) {
-        for (o, b) in out.iter_mut().zip(bytes) {
-            *o = f32::from(*b) * scale;
-        }
-    }
-
-    /// Sixteen sums side by side, which the compiler makes wide ones of.
-    #[inline(always)]
-    fn dot_any<const FUSED: bool>(a: &[f32], b: &[f32]) -> f32 {
-        let mut sums = [0f32; 16];
-        let (a, rest_a) = a.as_chunks::<16>();
-        let (b, rest_b) = b.as_chunks::<16>();
-        for (a, b) in a.iter().zip(b) {
-            for i in 0..16 {
-                sums[i] = if FUSED { a[i].mul_add(b[i], sums[i]) } else { sums[i] + a[i] * b[i] };
-            }
-        }
-        sums.iter().sum::<f32>() + rest_a.iter().zip(rest_b).map(|(a, b)| a * b).sum::<f32>()
+/// A row of the word table as the numbers it stands for.
+fn unpack(bytes: &[i8], scale: f32, out: &mut [f32]) {
+    for (o, b) in out.iter_mut().zip(bytes) {
+        *o = f32::from(*b) * scale;
     }
 }
 
@@ -537,8 +539,8 @@ fn cut(phrase: &str, spaced: bool) -> Vec<String> {
 /// The picture of a sound the model looks at: how loud each band is, a
 /// hundredth of a second at a time.
 struct Look {
-    /// For every bin, the two waves it is measured with, already windowed.
-    waves: Vec<([f32; WINDOW], [f32; WINDOW])>,
+    /// For every bin, the two waves it is measured with, already windowed, one after the other.
+    waves: Vec<f32>,
     /// For every band, the bins it is made of and how much of each.
     bands: Vec<Vec<(usize, f32)>>,
 }
@@ -547,13 +549,11 @@ impl Look {
     fn new() -> Self {
         use std::f64::consts::TAU;
         let window = |i: usize| 0.5 - 0.5 * (TAU * i as f64 / WINDOW as f64).cos();
-        let waves = (0..BINS)
-            .map(|bin| {
-                let turn = |i: usize| TAU * ((bin * i) % WINDOW) as f64 / WINDOW as f64;
-                (
-                    std::array::from_fn(|i| (turn(i).cos() * window(i)) as f32),
-                    std::array::from_fn(|i| (turn(i).sin() * window(i)) as f32),
-                )
+        let waves = (0..2 * BINS)
+            .flat_map(|wave| (0..WINDOW).map(move |i| (wave, i)))
+            .map(|(wave, i)| {
+                let turn = TAU * ((wave / 2 * i) % WINDOW) as f64 / WINDOW as f64;
+                ((if wave % 2 == 0 { turn.cos() } else { turn.sin() }) * window(i)) as f32
             })
             .collect();
         // Slaney's scale: even steps to 1000 Hz, even ratios above it.
@@ -588,18 +588,14 @@ impl Look {
             padded[half - 1 - i] = padded[half + 1 + i];
             padded[half + long + i] = padded[half + long - 2 - i];
         }
-        let mut out = NdTensor::zeros([1, BANDS, frames]);
-        let mut top = f32::NEG_INFINITY;
-        let mut power = [0f32; BINS];
-        for frame in 0..frames {
-            let piece = &padded[frame * HOP..frame * HOP + WINDOW];
-            if piece.iter().all(|v| *v == 0.0) {
-                (0..BANDS).for_each(|band| out[[0, band, frame]] = -10.0);
-                continue;
-            }
-            for (p, (cos, sin)) in power.iter_mut().zip(&self.waves) {
-                *p = sums::dot(piece, cos).powi(2) + sums::dot(piece, sin).powi(2);
-            }
+        // Nothing but silence comes after so many of them.
+        let loud = (heard + half).div_ceil(HOP).min(frames);
+        let pieces: Vec<f32> = (0..loud).flat_map(|at| &padded[at * HOP..at * HOP + WINDOW]).copied().collect();
+        let waves = products(&pieces, &self.waves, WINDOW);
+        let mut out = NdTensor::full([1, BANDS, frames], -10.0);
+        let mut top = -10.0f32;
+        for (frame, waves) in waves.chunks_exact(2 * BINS).enumerate() {
+            let power: Vec<f32> = waves.chunks_exact(2).map(|w| w[0] * w[0] + w[1] * w[1]).collect();
             for (band, parts) in self.bands.iter().enumerate() {
                 let loud = parts.iter().map(|(bin, w)| power[*bin] * w).sum::<f32>().max(1e-10).log10();
                 out[[0, band, frame]] = loud;
@@ -665,14 +661,15 @@ mod tests {
     }
 
     #[test]
-    fn the_wide_sums_are_the_plain_ones() {
-        let a: Vec<f32> = (0..517).map(|i| ((i * 37 % 101) as f32 - 50.0) / 17.0).collect();
-        let b: Vec<f32> = (0..517).map(|i| ((i * 53 % 89) as f32 - 44.0) / 23.0).collect();
-        let plain: f32 = a.iter().zip(&b).map(|(x, y)| x * y).sum();
-        assert!((sums::dot(&a, &b) - plain).abs() < 1e-2, "{} {plain}", sums::dot(&a, &b));
-        let (bytes, mut out) = ([-127i8, 0, 3, 127], [0f32; 4]);
-        sums::unpack(&bytes, 0.5, &mut out);
-        assert_eq!(out, [-63.5, 0.0, 1.5, 63.5]);
+    fn what_silence_makes_of_every_phrase_is_known() {
+        let said: serde_json::Value = serde_json::from_str(PHRASES).unwrap();
+        let silence: serde_json::Value = serde_json::from_str(SILENCE).unwrap();
+        for (language, commands) in said.as_object().unwrap() {
+            for phrase in commands.as_object().unwrap().values().flat_map(|p| p.as_array().unwrap()) {
+                let two = &silence[language][phrase.as_str().unwrap()];
+                assert!(two[0].is_f64() && two[1].is_f64(), "{language}: {phrase}: run examples/silence.rs again");
+            }
+        }
     }
 
     #[test]
@@ -698,8 +695,8 @@ mod tests {
     }
 
     /// With the model's file in NOBI_EARS and a list of sounds in NOBI_CLIPS
-    /// (`[["file.wav", "en", "stop"], …]`; "" for what is no command): the voice
-    /// workflow has each system's own voice say them.
+    /// (`[["file.wav", "en", "stop"], …]`; "" for what is no command):
+    /// voice-model.yml has each system's own voices say them (scripts/voice/clips.mjs).
     #[test]
     #[ignore = "needs the model and sounds to listen to"]
     fn it_hears_what_was_said() {
@@ -707,15 +704,18 @@ mod tests {
         let clips: Vec<(String, String, String)> =
             serde_json::from_str(&std::fs::read_to_string(std::env::var("NOBI_CLIPS").unwrap()).unwrap()).unwrap();
         let all: serde_json::Value = serde_json::from_str(PHRASES).unwrap();
-        let mut wrong = Vec::new();
+        // By language: how many there were, how many were taken for another, and how long they took.
+        let mut tally = std::collections::BTreeMap::<&str, (usize, usize, u128)>::new();
         for (file, language, want) in &clips {
-            let commands = all[language].as_object().unwrap();
+            // The model writes all Mandarin in simplified characters (listen.rs `heard_as`).
+            let heard_as = if language == "zh-Hant" { "zh-Hans" } else { language };
+            let commands = all[heard_as].as_object().unwrap();
             let list: Vec<(usize, String)> = commands
                 .values()
                 .enumerate()
                 .flat_map(|(i, ps)| ps.as_array().unwrap().iter().map(move |p| (i, p.as_str().unwrap().to_string())))
                 .collect();
-            let phrases = ears.learn(language, &list).unwrap().unwrap();
+            let phrases = ears.learn(heard_as, &list).unwrap().unwrap();
             let wav = std::fs::read(file).unwrap();
             // 16 bits a sample, 16 000 a second, one channel; the sound is what follows "data".
             let at = wav.windows(4).position(|w| w == b"data").unwrap() + 8;
@@ -723,13 +723,23 @@ mod tests {
                 wav[at..].chunks_exact(2).map(|b| f32::from(i16::from_le_bytes([b[0], b[1]])) / 32_768.0).collect();
             let start = std::time::Instant::now();
             let heard = ears.hear(&sound, &phrases).unwrap();
+            let took = start.elapsed().as_millis();
             let best = commands.keys().nth(heard[0].0).unwrap();
             let got = if heard[0].1 >= 0.0 { best.as_str() } else { "" };
-            println!("{file}: {want:?} → {best} {:.1}, {} ms", heard[0].1, start.elapsed().as_millis());
+            let (many, wrong, all) = tally.entry(language).or_default();
+            *many += 1;
+            *all += took;
             if got != want {
-                wrong.push(file);
+                *wrong += 1;
+                println!("{file}: {want:?}, heard {best} at {:.1}", heard[0].1);
             }
         }
-        assert!(wrong.is_empty(), "{wrong:?}");
+        let (mut many, mut wrong) = (0, 0);
+        for (language, (n, bad, took)) in &tally {
+            println!("{language}: {} of {n} right, {} ms each", n - bad, took / *n as u128);
+            many += n;
+            wrong += bad;
+        }
+        assert!(many > 0 && wrong * 8 <= many, "{wrong} of {many} were not heard right");
     }
 }

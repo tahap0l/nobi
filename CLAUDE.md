@@ -9,7 +9,7 @@ approve permission requests, each scored by a risk engine.
 - `npx tsc --noEmit` — typecheck the front end.
 - `npm run check:invisible` and `npm run check:dom` — the repository scans CI runs: no invisible or bidi characters in any tracked file, no markup written into a page.
 - `npm run test:ts` — front-end tests (`tests/*.test.mjs`, Node's own test runner on the TypeScript sources, no build; Node 22.18 or newer). Pure modules only: anything that reads `import.meta.env` at load time can't be imported. Includes the Turkish/English parity check of every `defineMessages` table, and reads the same `tests/fixtures/` cases `contract.rs` checks Rust's side of.
-- `npm run dev` (or `npx vite`, which skips building the relay) then `http://127.0.0.1:1420/?demo=<critical|medium|low|package|mcp|phone|delete|reset|write|hidden|deny-menu|batch|review|question|plan|overview|agent|recap|session|assistant|launch|compact|empty|tour|mascots|activities|reactions|languages|social|app-icon|installer-art>` (`&theme=<mascot>` picks the mascot, `&lang=<tr|en|de|…>` the language, `&edge=bottom` and `&position=<left|right>` where it sits; `session&turn` ends the turn so the detail shows its summary, `session&deleted` has it list what can be restored, `session&told` leaves a message waiting, `session&trap` and `session&circle` show what can be wrong with it, `delete&much` is a delete too large to keep, `compact&edit` runs the live edit ticker) — island without the Rust app; `settings.html?tab=<id>` — settings with mock data.
+- `npm run dev` (or `npx vite`, which skips building the relay) then `http://127.0.0.1:1420/?demo=<critical|medium|low|package|mcp|phone|delete|reset|write|hidden|deny-menu|batch|review|question|plan|overview|agent|recap|session|assistant|launch|compact|empty|tour|mascots|activities|reactions|languages|social|app-icon|installer-art|listen>` (`&theme=<mascot>` picks the mascot, `&lang=<tr|en|de|…>` the language, `&edge=bottom` and `&position=<left|right>` where it sits; `session&turn` ends the turn so the detail shows its summary, `session&deleted` has it list what can be restored, `session&told` leaves a message waiting, `session&trap` and `session&circle` show what can be wrong with it, `delete&much` is a delete too large to keep, `compact&edit` runs the live edit ticker, `listen&at=<a command|thinking|unsure|unknown|failed>` says a voice command) — island without the Rust app; `settings.html?tab=<id>` — settings with mock data.
 - Claude's own Bash tool is sandboxed: the relay's same-user check refuses the pipe there. Feed fake hook events from PowerShell.
 - `npm run pack` — Windows installer into `release/`; `npm run pack:mac` — universal macOS disk image (on a Mac); `npm run pack:linux` — .deb and AppImage. CI builds and tests all three OSes.
 
@@ -38,7 +38,7 @@ approve permission requests, each scored by a risk engine.
   the island's weather card, which asks Open-Meteo for the chosen city's forecast (off until a
   city is picked), the package check (`packages.rs`, off until switched on), which asks npm, PyPI or
   crates.io and OSV about the packages a request installs, by name and version and nothing else, the
-  phone (`phone.rs`, off until one is connected), which reaches `api.telegram.org` only while a request
+  model for voice commands (`listen.rs`), downloaded once on a click, the phone (`phone.rs`, off until one is connected), which reaches `api.telegram.org` only while a request
   waits, and updates (`update.rs`): the latest release's number, asked of GitHub's API when the user
   clicks the button in Settings → About or once a day after switching that on (`update_notify`, off by
   default), sending nothing about the install. The assistant's other targets only open a fixed `https://` address from
@@ -50,7 +50,16 @@ approve permission requests, each scored by a risk engine.
   `scripts/update-test.mjs` (CI's **Update test** does it on all three systems).
 - The assistant may open a desktop AI app only through the fixed links in `assistant.rs`'s `APPS`
   table (`sys::open_app_link`, never http/file schemes), and only when the scheme's handler name
-  matches. Dictation is the OS's own (Win+H, `startDictation:`); Nobi never records audio.
+  matches. Dictation is the OS's own (Win+H, `startDictation:`).
+- **The microphone is open only while a voice command is said** (`listen.rs`, the `ears` crate): from the
+  press of its shortcut, or of a microphone button, to the end of the phrase, 12 s at most, and the island
+  says so all the while. The sound stays in memory and is dropped once it is understood: never written,
+  logged or sent, and no text is made of it. It is matched with the phrases of `ears/phrases.json` on
+  this computer. No phrase allows a request, and what lowers Nobi's guard (pausing) takes a click
+  (`src/island/listening.ts`): a voice can come out of a video. Off by default. The model
+  (`nobi-ears-1.bin`, put together by `scripts/voice/model.py`, published by the **Voice model** workflow)
+  comes from this repository's `voice-1` release, only on a click, and only with the checksum in
+  `listen.rs`. A new or changed phrase needs all 17 languages, and `ears/examples/silence.rs` run again.
 - The system card (`widgets/stats.rs`) and media are polled only while their card is on screen;
   looping CSS animations are scoped to `#island[data-mode="expanded"]`.
 - The agenda (`agenda.rs`) lives in `agenda.json` next to the settings; reminders respect quiet
@@ -59,6 +68,7 @@ approve permission requests, each scored by a risk engine.
   running) and never download artwork: only local files or data the player hands over. Optional API keys stay in
   the OS credential store, never settings JSON, logs or audit. Drafts and rewrites are not persisted.
 - 0 % CPU while hidden: the frame loop stops and the cursor poll parks.
+- **Nothing may freeze under the hand.** A `#[tauri::command]` that isn't `async` runs on the main thread, which every window, the tray and the menus hang on: one that reads or writes a file, starts a program or waits is `#[tauri::command(async)]` (`contract.rs` keeps the list of the few that may stay). Settings and the log are written by threads of their own (`keeper.rs`, `log.rs`), no lock is held while waiting for the main thread, and a page never redraws a control that is being dragged. `NOBI_BUSY=1` prints how long the main thread stayed away, whenever that was long (`busy.rs`).
 - The owl, icons and sounds are original. Do not import another project's characters, icons or sounds. Nobi ships no audio file: a user's own file in the `sounds` folder next to the settings (`sounds.rs`: a cue's name, a regular file, 1 MB at most) plays in a cue's place, read locally and never downloaded.
 - **Every user-visible string exists in Turkish and English.** Front end: `defineMessages(tr, en)` from `src/i18n/core.ts` (island strings in `src/i18n/island.ts`, settings strings under `src/settings/`); Rust: `i18n::pick(en, tr)`, `say!(en, tr, name = value)` with something to fill in, `i18n::count(n, one, en, tr)` with a number. The language follows the `language` setting ("auto" = the system language). Wording that differs on a Mac or on Linux goes in a `key@mac` / `key@linux` entry next to the key. Code comments are English.
 - **The other fifteen languages are files** (`src/i18n/locales/<lang>.json`, `src-tauri/locales/<lang>.json`) that find a translation by the exact English text, so a text you add or reword shows in English there until somebody translates it: no reason to hold a change back, and never something a text no longer says. `node scripts/i18n.mjs` says how complete each one is, `node scripts/i18n.mjs <lang>` what it lacks, `--prune` drops what no text needs any more. A new way of writing texts in Rust has to be one that script reads (`tests/languages.test.mjs` checks). Don't build a sentence out of pieces: word order differs.

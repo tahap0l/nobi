@@ -8,3 +8,4 @@
 "NSDesktopFolderUsageDescription" = "Nobi зберігає файли, які агент видаляє тут, щоб ви могли їх відновити.";
 "NSDocumentsFolderUsageDescription" = "Nobi зберігає файли, які агент видаляє тут, щоб ви могли їх відновити.";
 "NSDownloadsFolderUsageDescription" = "Nobi зберігає файли, які агент видаляє тут, щоб ви могли їх відновити.";
+"NSMicrophoneUsageDescription" = "Nobi слухає тут, лише поки ви промовляєте голосову команду. Звук залишається на цьому Mac і не записується.";

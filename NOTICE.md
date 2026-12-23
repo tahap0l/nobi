@@ -31,6 +31,17 @@ and finds each key as Tauri's `global-hotkey` 0.8 does (Copyright 2022 Tauri
 Programme within The Commons Conservancy, Apache-2.0 OR MIT): its key table
 follows that crate's, so that a recorded shortcut fires on the same key.
 
+## The model for voice commands
+
+What understands a voice command is OpenAI's Whisper "base"
+(<https://github.com/openai/whisper>), Copyright (c) 2022 OpenAI, released under
+the MIT License, in the ONNX form with 8-bit weights that the k2-fsa project
+publishes with sherpa-onnx (<https://github.com/k2-fsa/sherpa-onnx>, Apache
+License 2.0). `scripts/voice/model.py` puts it into one smaller file; nothing in
+it is trained further. It does not come with Nobi: it is downloaded from this
+repository's `voice-1` release when voice commands are switched on, where its
+licence stands beside it.
+
 ## Third-party packages
 
 Nobi's programs are built from open-source Rust crates and npm packages, each

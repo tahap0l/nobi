@@ -1,6 +1,6 @@
 //! Voice commands: the user holds a shortcut, or taps it, and says one of a few
 //! phrases ("stop", "what's it doing", "deny"). Off until it is switched on in
-//! Settings → Shortcuts, which fetches the model that understands them once, on a
+//! Settings → Voice commands, which fetches the model that understands them once, on a
 //! click; from then on nothing of it needs a connection.
 //!
 //! The microphone is open from the press to the end of the phrase, and the
@@ -97,8 +97,8 @@ pub fn listen_phrases(app: AppHandle) -> Vec<Sayable> {
 /// Made by scripts/voice/model.py and published once, by voice-model.yml.
 const FILE: &str = "nobi-ears-1.bin";
 const FROM: &str = "https://github.com/tahap0l/nobi/releases/download/voice-1/nobi-ears-1.bin";
-const SIZE: u64 = 80_531_138;
-const SHA256: &str = "c70eb02719e6037bb9ebc79ea3675e43ab35906aa60e6e609343ea75fd9d9068";
+const SIZE: u64 = 79_540_802;
+const SHA256: &str = "6600fb9675e6ad5043713903f7d1f8768681a617746b2dec61fce98c1f5e4ecc";
 
 fn folder() -> PathBuf {
     settings::local_dir().join("voice")
@@ -140,7 +140,7 @@ static CALLED_OFF: AtomicBool = AtomicBool::new(false);
 
 fn standing() -> Standing {
     let (percent, failed) = *FETCH.lock().unwrap_or_else(PoisonError::into_inner);
-    Standing { ready: is_here(), percent, failed, megabytes: SIZE / 1_000_000 }
+    Standing { ready: is_here(), percent, failed, megabytes: (SIZE + 500_000) / 1_000_000 }
 }
 
 fn stands(app: &AppHandle, percent: Option<u8>, failed: Option<&'static str>) {

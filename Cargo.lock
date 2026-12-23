@@ -2595,8 +2595,12 @@ dependencies = [
 name = "nobi-ears"
 version = "4.4.0"
 dependencies = [
+ "rayon",
  "rten",
+ "rten-gemm",
+ "rten-simd",
  "rten-tensor",
+ "rten-vecmath",
  "serde_json",
  "windows",
 ]

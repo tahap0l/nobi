@@ -6,7 +6,7 @@
 import { Bridge, IslandBridge } from "../core/bridge";
 import { staysFor, WAVE, worthSaying, type Choice, type Hearing, type ListenNews, type Offer, type VoiceCommand } from "../core/listen";
 import { Speech } from "../core/speech";
-import { State, type IslandView, type Session } from "../core/state";
+import { State, type Session } from "../core/state";
 import { t, type MsgKey } from "../i18n/island";
 import { canStopNow, canTell } from "../ui/tell";
 import { startFocusTimer } from "../ui/widgets";
@@ -16,6 +16,9 @@ import type { Island } from "./island";
 const MOST = 3;
 
 const newest = (a: Session, b: Session) => b.lastEventAt - a.lastEventAt;
+
+/** What the island shows, and whether the user is in it with the keyboard. */
+const now = () => ({ folded: State.mode !== "expanded", view: State.view, typing: document.hasFocus() });
 
 /** The agents that work, the one heard from last first. */
 const atWork = (): Session[] => State.sessions.filter((s) => canStopNow(s) && !s.stopping).sort(newest);
@@ -46,7 +49,7 @@ const FAULTS: Record<Extract<ListenNews, { state: "failed" }>["why"], MsgKey> = 
 
 export class Listening {
   /** What the island was showing: it goes back to that. */
-  private before: { folded: boolean; view: IslandView } | null = null;
+  private before: ReturnType<typeof now> | null = null;
   private timer: number | null = null;
   /** The first phrase of every command, in the language they are said in. */
   private phrases = new Map<VoiceCommand, string>();
@@ -75,15 +78,15 @@ export class Listening {
   }
 
   news(n: ListenNews) {
-    const now = State.hearing;
+    const { hearing } = State;
     switch (n.state) {
       case "listening":
-        if (now?.phase !== "listening") return this.open(n.held);
-        now.held = n.held;
-        now.levels = [...now.levels, n.level].slice(-WAVE);
+        if (hearing?.phase !== "listening") return this.open(n.held);
+        hearing.held = n.held;
+        hearing.levels = [...hearing.levels, n.level].slice(-WAVE);
         break;
       case "thinking":
-        if (now) now.phase = "thinking";
+        if (hearing) hearing.phase = "thinking";
         break;
       case "heard":
         return this.obey(n.offer);
@@ -105,7 +108,7 @@ export class Listening {
     // It would hear itself.
     Speech.hush();
     this.stopTimer();
-    if (!State.hearing) this.before = { folded: State.mode !== "expanded", view: State.view };
+    if (!State.hearing) this.before = now();
     State.hearing = { phase: "listening", held, levels: [], said: "", answer: "", tone: "info", choices: [], hints: this.hints() };
     // A card stays where it is: the header says that the microphone is open.
     if (State.mode !== "expanded" || State.view !== "approval") this.show();
@@ -123,8 +126,8 @@ export class Listening {
   }
 
   private hints(): string[] {
-    const now = { waiting: State.approvals.length, working: atWork().length, sessions: State.sessions.length, paused: State.paused };
-    return worthSaying(now).map((c) => this.phrases.get(c) ?? "").filter(Boolean);
+    const at = { waiting: State.approvals.length, working: atWork().length, sessions: State.sessions.length, paused: State.paused };
+    return worthSaying(at).map((c) => this.phrases.get(c) ?? "").filter(Boolean);
   }
 
   private stopTimer() {
@@ -135,7 +138,7 @@ export class Listening {
   /** What came of it, for as long as it takes to read. */
   private answer(said: string, answer: string, tone: Hearing["tone"] = "info", hints: string[] = [], choices: Choice[] = [], least = 0) {
     // A window that has only just loaded may hear of the end first.
-    this.before ??= { folded: State.mode !== "expanded", view: State.view };
+    this.before ??= now();
     State.hearing = { phase: "done", held: false, levels: [], said, answer, tone, choices, hints };
     if (choices.length && State.view !== "listen") this.show();
     this.stopTimer();
@@ -162,6 +165,8 @@ export class Listening {
     if (!here) return;
     if (State.approvals.length) this.island.showApprovals(true);
     else if (!before || before.folded) this.island.collapse();
+    // It takes the keyboard: only from somebody who was typing in it.
+    else if (before.view === "assistant") before.typing ? this.island.openAssistant() : this.island.collapse();
     else {
       const gone = before.view === "listen" || before.view === "greeting" || before.view === "approval";
       this.island.setView(gone ? State.defaultView() : before.view);
@@ -170,7 +175,7 @@ export class Listening {
 
   private toSettings() {
     this.leave();
-    this.island.openSettings("kisayollar");
+    this.island.openSettings("sesli");
   }
 
   private say(said: string, answer: string, tone: Hearing["tone"] = "info") {

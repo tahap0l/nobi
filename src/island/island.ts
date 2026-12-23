@@ -837,10 +837,6 @@ export class Island {
     return this.wasInIsland;
   }
 
-  get hasKeyboard(): boolean {
-    return this.keyboardOn;
-  }
-
   /** The mascot does the trick only its kind does. For how long it minds nothing else, in milliseconds. */
   trick(): number {
     if (this.playTimer != null) window.clearTimeout(this.playTimer);

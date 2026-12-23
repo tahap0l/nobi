@@ -12,11 +12,14 @@ what it knows; the file is put together so that a small download does:
 * the word table, four fifths of the decoder, goes from 32-bit floats to 8 bits
   a number with one scale a row, and out of the decoder: Nobi looks the words up
   and scores them itself (ears/src/lib.rs);
-* what only a transcript needs (its caches handed back) is left out;
+* the decoder is handed what it remembers of the words before, and hands it back,
+  layer by layer: the export writes it into one block as long as a transcript,
+  which takes longer than the thinking, and can look back only from a text's
+  first word. So a beginning that many phrases share is gone through once;
 * one file, one checksum: a header, the two networks, the table, the words.
 
 The same input gives the same bytes. The app downloads the result only when the
-user asks for voice commands, and checks its SHA-256 (src-tauri/src/voice.rs).
+user asks for voice commands, and checks its SHA-256 (src-tauri/src/listen.rs).
 Needs: onnx, numpy.
 """
 
@@ -36,7 +39,7 @@ EMBEDDING = "textDecoder.token_embedding.weight"
 
 
 def decoder(path: Path) -> tuple[bytes, np.ndarray]:
-    """The decoder without its word table: vectors in, vectors out."""
+    """The decoder without its word table: vectors in, vectors and what it remembers out."""
     model = onnx.load(str(path))
     graph = model.graph
     table = next(numpy_helper.to_array(t) for t in graph.initializer if t.name == EMBEDDING)
@@ -48,16 +51,38 @@ def decoder(path: Path) -> tuple[bytes, np.ndarray]:
         node = made_by[node.input[0]]
     last = made_by[node.input[1]].input[0]
 
-    vectors = helper.make_tensor_value_info("vectors", TensorProto.FLOAT, ["phrases", "words", table.shape[1]])
-    hidden = helper.make_tensor_value_info("hidden", TensorProto.FLOAT, ["phrases", "words", table.shape[1]])
+    wide = table.shape[1]
+    number = lambda name, *shape: helper.make_tensor_value_info(name, TensorProto.FLOAT, shape)  # noqa: E731
+    replaced = {lookup.output[0]: "vectors", last: "hidden"}
     for n in graph.node:
-        n.input[:] = ["vectors" if i == lookup.output[0] else i for i in n.input]
         n.output[:] = ["hidden" if o == last else o for o in n.output]
-        n.input[:] = ["hidden" if i == last else i for i in n.input]
-
-    # Only what "hidden" is made of stays.
+        n.input[:] = [replaced.get(i, i) for i in n.input]
     made_by = {out: n for n in graph.node for out in n.output}
-    kept, wanted, seen = set(), ["hidden"], set()
+
+    # A word looks back at what has been said: every layer adds a mask that is cut
+    # to the words of this run alone, which fits only when nothing came before.
+    scores = [made_by[made_by[n.input[0]].input[0]] for n in graph.node if n.op_type == "Softmax"]
+    masked = [n for n in scores if n.op_type == "Add" and made_by[n.input[1]].op_type == "Slice"]
+    for n in masked:
+        n.input[1] = "mask"
+
+    # The keys and values of each layer, in turn: what is new goes after what is
+    # remembered, in place of being scattered into a copy of it.
+    written = [n for n in graph.node if n.op_type == "ScatterND" and made_by.get(n.input[0], n).op_type == "Slice"]
+    assert (len(masked), len(written)) == (6, 12), (len(masked), len(written))
+    memories, joins = [f"{what}{layer}" for layer in range(6) for what in "kv"], {}
+    for memory, n in zip(memories, written):
+        new = n.input[2]
+        while made_by[new].op_type in ("Reshape", "Expand"):
+            new = made_by[new].input[0]
+        joins[id(n)] = helper.make_node("Concat", [f"before_{memory}", new], [f"after_{memory}"], axis=1)
+        for other in graph.node:
+            other.input[:] = [f"after_{memory}" if i == n.output[0] else i for i in other.input]
+    all_nodes = [joins.get(id(n), n) for n in graph.node]
+
+    # Only what is asked for stays, and what that is made of.
+    made_by = {out: n for n in all_nodes for out in n.output}
+    kept, wanted, seen = set(), ["hidden", *(f"after_{m}" for m in memories)], set()
     while wanted:
         name = wanted.pop()
         if name in seen:
@@ -66,20 +91,22 @@ def decoder(path: Path) -> tuple[bytes, np.ndarray]:
         if name in made_by:
             kept.add(id(made_by[name]))
             wanted.extend(made_by[name].input)
-    nodes = [n for n in graph.node if id(n) in kept]
+    nodes = [n for n in all_nodes if id(n) in kept]
     initializers = [t for t in graph.initializer if t.name in seen]
-    inputs = [i for i in graph.input if i.name in seen] + [vectors]
-    # Many phrases are gone through at once, over the one sound; and the memory of
-    # what has been said is as long as a phrase, not as a whole transcript.
-    names = {"tokens": ["phrases", "words"], "in_n_layer_self": [None, "phrases", "words"], "n_layer_cross": [None, 1]}
-    for i in inputs:
-        dims = next((d for start, d in names.items() if i.name.startswith(start)), [])
-        for dim, name in zip(i.type.tensor_type.shape.dim, dims):
-            if isinstance(name, str):
-                dim.dim_param = name
-            elif name:
-                dim.dim_value = name
-    slim = helper.make_graph(nodes, "words", inputs, [hidden], initializers)
+    # Many phrases are gone through at once, over the one sound.
+    inputs = [
+        helper.make_tensor_value_info("offset", TensorProto.INT64, [1]),
+        number("vectors", "phrases", "words", wide),
+        number("mask", "words", "memory"),
+        number("n_layer_cross_k", 6, 1, "T", wide),
+        number("n_layer_cross_v", 6, 1, "T", wide),
+        *(number(f"before_{m}", "phrases", "before", wide) for m in memories),
+    ]
+    left = {i.name for i in graph.input if i.name in seen} - {i.name for i in inputs}
+    assert left <= {"tokens"}, left
+    inputs += [helper.make_tensor_value_info(name, TensorProto.INT64, ["phrases", "words"]) for name in left]
+    outputs = [number("hidden", "phrases", "words", wide), *(number(f"after_{m}", "phrases", "memory", wide) for m in memories)]
+    slim = helper.make_graph(nodes, "words", inputs, outputs, initializers)
     out = helper.make_model(slim, opset_imports=list(model.opset_import), producer_name="nobi")
     out.ir_version = model.ir_version
     onnx.checker.check_model(out)
