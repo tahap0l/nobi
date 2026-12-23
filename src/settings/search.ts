@@ -65,6 +65,9 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "genel.buddy.reset": "lost; where is; nerede; kayıp",
   "asst.click": "bubble; ask; chat; balon; sor",
   "genel.buddy.size": "size; boyut; büyüt",
+  "says.title": "speaks up; bubble; konuşma; balon; sessiz",
+  "says.morning": "morning; briefing; sabah; özet",
+  "me.title": "memory; remember; privacy; hafıza; hatırla; gizlilik",
   "genel.buddy.lively": "animation; reduce motion; moving about; when it is there; animasyon; gezinme; hareket; ne zaman",
   "speech.voice": "speak; reads out; konuşsun; seslendirme",
   "sounds.news": "news; haber; speak; tones; mascot's voice; konuşsun; maskotun sesi; ton",
@@ -169,6 +172,8 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
       { label: "genel.buddy.reset" },
     ],
   },
+  { tab: "maskot", title: "says.title", rows: [{ label: "says.morning" }, { label: "says.back" }, { label: "says.waits" }, { label: "says.rain" }] },
+  { tab: "maskot", title: "me.title", rows: [{ label: "me.name" }, { label: "me.birthday" }] },
 
   // Who answers
   {

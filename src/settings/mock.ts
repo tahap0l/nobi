@@ -2303,6 +2303,7 @@ export async function createMockApi(): Promise<Api> {
     },
     showIsland: async () => null,
     // What Rust does (presence.rs), without a mascot to show for it.
+    meForget: async () => ({ name: "", birthday: "", words: {} }),
     buddyAway: async (choice) => {
       const now = Math.floor(Date.now() / 1000);
       settings = { ...settings, buddyAway: choice === "back" ? 0 : choice === "called" ? -1 : now + (choice === "morning" ? 8 * 60 : Number(choice)) * 60 };
