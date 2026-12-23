@@ -18,7 +18,7 @@ const CYRILLIC: &str = "ЂЃ‚ѓ„…†‡€‰Љ‹ЊЌЋЏђ‘’“”�
 /// it was made where the user is, whose language `lang` is.
 pub fn decode(bytes: &[u8], lang: &str) -> String {
     let wide = |bytes: &[u8], of: fn([u8; 2]) -> u16| {
-        String::from_utf16_lossy(&bytes.chunks_exact(2).map(|two| of([two[0], two[1]])).collect::<Vec<_>>())
+        String::from_utf16_lossy(&bytes.as_chunks::<2>().0.iter().map(|two| of(*two)).collect::<Vec<_>>())
     };
     match bytes {
         [0xef, 0xbb, 0xbf, text @ ..] => String::from_utf8_lossy(text).into_owned(),

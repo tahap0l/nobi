@@ -573,8 +573,8 @@ fn data_url(bytes: &[u8]) -> Option<String> {
 #[cfg(any(windows, test))]
 fn bmp_file(wide: i32, high: i32, mut pixels: Vec<u8>) -> Vec<u8> {
     // An old picture says of no pixel how solid it is: all of them are.
-    let old = pixels.chunks_exact(4).all(|p| p[3] == 0);
-    for p in pixels.chunks_exact_mut(4) {
+    let old = pixels.as_chunks::<4>().0.iter().all(|p| p[3] == 0);
+    for p in pixels.as_chunks_mut::<4>().0 {
         match u32::from(p[3]) {
             0 if old => p[3] = 255,
             0 => {}
