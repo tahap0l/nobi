@@ -41,6 +41,8 @@ let theme: MascotTheme = "owl";
 let current: Tone | null = null;
 let timer: number | null = null;
 let system: MediaQueryList | null = null;
+/** Windows' contrast themes: they have a ground of their own, light or dark. */
+let contrast: MediaQueryList | null = null;
 const listeners = new Set<(tone: Tone) => void>();
 
 /** The tone on screen. */
@@ -59,9 +61,12 @@ export function dress(next: { tone: ToneChoice; mascotTheme: MascotTheme }): voi
   theme = next.mascotTheme;
   if (!system) {
     system = window.matchMedia("(prefers-color-scheme: light)");
-    // Safari before 14 has only the older name for this.
-    if (system.addEventListener) system.addEventListener("change", put);
-    else system.addListener(put);
+    contrast = window.matchMedia("(forced-colors: active)");
+    for (const query of [system, contrast]) {
+      // Safari before 14 has only the older name for this.
+      if (query.addEventListener) query.addEventListener("change", put);
+      else query.addListener(put);
+    }
     // A computer that slept through the turn, or a timer that was held back.
     document.addEventListener("visibilitychange", put);
   }
@@ -70,7 +75,7 @@ export function dress(next: { tone: ToneChoice; mascotTheme: MascotTheme }): voi
 
 function put(): void {
   const now = new Date();
-  const next = toneAt(choice, now, system?.matches ?? false);
+  const next = toneAt(contrast?.matches ? "system" : choice, now, system?.matches ?? false);
   if (timer != null) window.clearTimeout(timer);
   timer = choice === "clock" ? window.setTimeout(put, Math.min(untilTurn(now), 3_600_000)) : null;
   document.documentElement.dataset.tone = next;

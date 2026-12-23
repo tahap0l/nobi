@@ -3088,13 +3088,28 @@ mark.lvl-critical { --at: var(--critical-rgb); background: rgba(var(--at), 0.3);
   #compact::before,
   .timer-ring,
   .session-context::before { display: none; }
-  .risk-lamps i,
-  .lamp,
   .timeline li::before,
-  .timeline li::after { background: CanvasText; }
-  mark { background: none; color: inherit; text-decoration: underline 2px; }
-
+  .timeline li::after,
   .vo-wave i { background: CanvasText; }
+  /* As many as the level has. */
+  .risk-lamps i { background: GrayText; }
+  .risk-lamps i:nth-child(1),
+  .lvl-medium .risk-lamps i:nth-child(-n + 2),
+  .lvl-high .risk-lamps i:nth-child(-n + 3),
+  .lvl-critical .risk-lamps i,
+  [class*="lvl-"] > .lamp { background: CanvasText; }
+  /* What set a finding off, in the theme's own ink: left to the theme it would be
+     black letters on a veil of its yellow, or on nothing. */
+  mark,
+  mark[class],
+  .appr-target.pointing mark {
+    forced-color-adjust: none;
+    background: Canvas;
+    color: CanvasText;
+    opacity: 1;
+    text-decoration: underline 2px;
+  }
+  .appr-target.pointing mark.on { background: Highlight; color: HighlightText; }
 
   .meter-bar { outline: 1px solid GrayText; }
   .meter-fill,

@@ -2665,6 +2665,10 @@ const M = {
     "Sık onayladığın komutlar için Ayarlar → Kurallar'da kural yaz.",
     "Write rules for the commands you approve often in Settings → Rules.",
   ],
+  "wz.tip.voice": [
+    "Sesle de söyleyebilirsin: “durdur”, “ne yapıyor?”. Ayarlar → Sesli komut'tan aç.",
+    "You can say it, too: “stop”, “what's it doing?”. Turn it on in Settings → Voice commands.",
+  ],
   "wz.done.rules": ["Kurallara git", "Open Rules"],
 } as const satisfies Record<string, Pair>;
 

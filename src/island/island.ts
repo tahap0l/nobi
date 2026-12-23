@@ -985,7 +985,7 @@ export class Island {
    */
   private async saveRecap(model: CardModel, week: string) {
     const name = cardFileName(week);
-    const canvas = name ? paintRecap(model, State.settings.mascotTheme) : null;
+    const canvas = name ? await paintRecap(model, State.settings.mascotTheme) : null;
     const png = canvas ? pngBase64(canvas) : null;
     if (!name || !png) {
       this.flash(t("recap.saveFailed"), "error");

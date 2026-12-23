@@ -1,63 +1,75 @@
 // Paints the weekly recap's card (core/recap-card.ts) and hands it over as a
-// PNG: the week's numbers under Nobi's night sky, with the user's mascot before
-// the moon. Drawn here, on this computer, from numbers the island already shows:
-// nothing is fetched and nothing leaves until the user saves the file.
+// PNG: the week's numbers beside the user's mascot, which stands in the light of
+// its lantern, by day or by night as Nobi is. Drawn here, on this computer, from
+// numbers the island already shows: nothing is fetched and nothing leaves until
+// the user saves the file.
 
-import { linear, moon, moonlit, sky, stars } from "../baykus/night";
+import { beam, pageLantern, pageValue, pool } from "../baykus/lantern";
 import { OwlEngine } from "../baykus/owl";
 import type { MascotTheme } from "../core/mascot-theme";
-import { CARD_H, CARD_MASCOT, CARD_MOON, CARD_W, recapCard, type CardModel, type CardRect, type CardText, type CardTone } from "../core/recap-card";
+import { CARD_H, CARD_MASCOT, CARD_W, recapCard, type CardModel, type CardOp, type CardText, type CardTone } from "../core/recap-card";
 import { roundRect } from "../core/round-rect";
 
-/** Light enough to read on the night, its brightest corner included. */
-const TONE: Record<Exclude<CardTone, "accent">, string> = {
-  text: "#ffffff",
-  muted: "rgba(236, 231, 255, 0.78)",
-  ok: "#6ff0bd",
-  bad: "#ffa0a8",
-  bar: "rgba(214, 203, 255, 0.5)",
-  panel: "rgba(255, 255, 255, 0.1)",
-  track: "rgba(255, 255, 255, 0.07)",
-};
-const FONT = '"Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif';
-const STARS = [
-  [420, 96, 3, 0.8], [986, 150, 3.6, 0.95], [860, 70, 2, 0.6], [640, 210, 2.2, 0.6], [1032, 420, 2.4, 0.7], [470, 470, 2.4, 0.6], [506, 880, 2.6, 0.7],
-  [44, 560, 2.6, 0.6], [58, 900, 2, 0.5], [1040, 900, 2.6, 0.7], [250, 520, 1.8, 0.45], [44, 1300, 2.2, 0.4], [1036, 1420, 2.2, 0.4], [540, 1884, 2, 0.35],
-] as const;
+/** What the card is painted with: the page's own values (tones.css), the mascot's light among them. */
+const colours = (): Record<CardTone, string> => ({
+  text: pageValue("--strong"),
+  muted: pageValue("--muted"),
+  ok: pageValue("--green-ink"),
+  bad: pageValue("--red-ink"),
+  accent: `rgb(${pageValue("--accent-rgb")})`,
+  bar: `rgba(${pageValue("--ink")}, 0.24)`,
+  panel: pageValue("--sheet"),
+  track: pageValue("--sunk"),
+});
+
+const face = (op: CardText, size: number) =>
+  `${op.weight} ${size}px ${op.display ? '"Geologica Variable", ' : ""}"Onest Variable", "Segoe UI", -apple-system, system-ui, sans-serif`;
 
 /** The card as a canvas, or null where there is no 2D canvas. */
-export function paintRecap(model: CardModel, theme: MascotTheme): HTMLCanvasElement | null {
+export async function paintRecap(model: CardModel, theme: MascotTheme): Promise<HTMLCanvasElement | null> {
   const canvas = document.createElement("canvas");
   canvas.width = CARD_W;
   canvas.height = CARD_H;
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
+  const ops = recapCard(model);
+  // A canvas draws with the letters that are there, and asks for none.
+  await Promise.all(ops.map((op) => op.kind === "text" && document.fonts.load(face(op, op.size), op.text))).catch(() => {});
 
-  sky(ctx, CARD_W, CARD_H);
-  stars(ctx, STARS);
-  moon(ctx, CARD_MOON.x, CARD_MOON.y, CARD_MOON.r);
-  const mascot = settled(theme);
-  moonlit(ctx, CARD_MOON.r, (c) => {
-    const { x, y, size } = CARD_MASCOT;
-    // The engine draws a body `size` wide about the middle of its box, feet 0.48 of that below it.
-    c.translate(x - size / 2, y - 1.3 * size);
-    mascot.draw(c, size, 1.64 * size);
-  });
-
-  for (const op of recapCard(model)) {
-    if (op.kind === "rect") {
-      ctx.fillStyle = op.tone === "accent" ? brightest(ctx, op) : TONE[op.tone];
-      ctx.beginPath();
-      roundRect(ctx, op.x, op.y, op.w, op.h, Math.min(op.r, op.w / 2, op.h / 2));
-      ctx.fill();
-    } else {
-      ctx.fillStyle = op.tone === "accent" ? TONE.text : TONE[op.tone];
-      ctx.textAlign = op.align;
-      ctx.textBaseline = "alphabetic";
-      ctx.fillText(fitted(ctx, op), op.x, op.y);
-    }
+  ctx.fillStyle = pageValue("--page");
+  ctx.fillRect(0, 0, CARD_W, CARD_H);
+  // The mascot stands in the light that falls from above.
+  const { x, y, size } = CARD_MASCOT;
+  const [lantern, floor] = [pageLantern(), y - 6];
+  ctx.save();
+  ctx.translate(x, 0);
+  ctx.rotate(Math.PI / 2);
+  ctx.drawImage(beam(lantern, { long: floor, near: 230, far: 1.8 * size, left: 0.2 }), 0, -0.9 * size);
+  ctx.restore();
+  pool(ctx, lantern, x, floor, 0.8 * size);
+  ctx.save();
+  // The engine draws a body `size` wide about the middle of its box, feet 0.48 of that below it.
+  ctx.translate(x - size / 2, y - 1.3 * size);
+  settled(theme).draw(ctx, size, 1.64 * size);
+  ctx.restore();
+  const tones = colours();
+  for (const op of ops) {
+    ctx.fillStyle = tones[op.tone];
+    draw(ctx, op);
   }
   return canvas;
+}
+
+function draw(ctx: CanvasRenderingContext2D, op: CardOp) {
+  if (op.kind === "rect") {
+    ctx.beginPath();
+    roundRect(ctx, op.x, op.y, op.w, op.h, Math.min(op.r, op.w / 2, op.h / 2));
+    ctx.fill();
+    return;
+  }
+  ctx.textAlign = op.align;
+  ctx.textBaseline = "alphabetic";
+  ctx.fillText(fitted(ctx, op), op.x, op.y);
 }
 
 /** The mascot at rest, whatever the system says about motion: this is a still picture. */
@@ -71,17 +83,12 @@ function settled(theme: MascotTheme): OwlEngine {
   return engine;
 }
 
-/** The busiest day's bar: moonlight, from the top down. */
-function brightest(ctx: CanvasRenderingContext2D, bar: CardRect): CanvasGradient {
-  return linear(ctx, 0, bar.y, 0, bar.y + bar.h, [[0, "#ffffff"], [0.35, "#d9ccff"], [1, "#9a82f5"]]);
-}
-
 /**
  * Sets the type for `op` and returns its text: smaller letters where it is wider
  * than its place, and an ellipsis only where they would get too small.
  */
 function fitted(ctx: CanvasRenderingContext2D, op: CardText): string {
-  const type = (size: number) => (ctx.font = `${op.weight} ${size}px ${FONT}`);
+  const type = (size: number) => (ctx.font = face(op, size));
   type(op.size);
   const wide = ctx.measureText(op.text).width;
   if (wide <= op.maxWidth) return op.text;

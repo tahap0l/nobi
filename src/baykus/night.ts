@@ -1,7 +1,6 @@
 // The night Nobi keeps watch in: a violet sky, stars and a full moon. Its
 // pictures share it: the app's icon (app-icon.ts), the installers'
-// (installer-art.ts), the website's link preview (social.ts) and the weekly
-// recap people save (ui/recap-image.ts).
+// (installer-art.ts) and the website's link preview (social.ts).
 
 const TAU = Math.PI * 2;
 
