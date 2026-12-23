@@ -13,7 +13,7 @@ import { firstWeekday, weekCaption, weekDays, weeksTo } from "../../core/week";
 import { dateFormat, getLang } from "../../i18n/core";
 import { t } from "../../i18n/island";
 import { h, icon } from "../dom";
-import { AGAIN, buildDayLine } from "./day-line";
+import { AGAIN, BELL, buildDayLine } from "./day-line";
 import { LINE_ICONS, put, step, type Card } from "./shared";
 
 const STAR = "M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.2-4.1 5.8-.8z";
@@ -138,8 +138,16 @@ export function buildDay(): Card {
   const tell = (text: string, id: string) => {
     told = { text, id };
     window.clearTimeout(toldTimer);
-    toldTimer = window.setTimeout(() => { told = null; draw(); }, UNDO_MS);
+    toldTimer = window.setTimeout(untell, UNDO_MS);
     draw();
+  };
+  /** Not under the pointer: the first note would move up to where it is about to press. */
+  const untell = () => {
+    if (head.matches(":hover")) toldTimer = window.setTimeout(untell, 1_000);
+    else {
+      told = null;
+      draw();
+    }
   };
   /** Does it; `then` says what came of it, if that isn't plain to see. */
   const attempt = (work: Promise<void>, id = "", then?: () => string) => {
@@ -190,8 +198,11 @@ export function buildDay(): Card {
     else draw();
   }
 
-  /** `found`: it stands among notes of other days. Whatever is not of the day on the card says which is its own. */
-  function row(item: AgendaItem, now: Date, { next = false, found = false } = {}) {
+  /**
+   * `next`: when it is due, if it is the next thing today. `found`: it stands among notes of other days. Whatever
+   * is not of the day on the card says which is its own.
+   */
+  function row(item: AgendaItem, now: Date, { next = "", found = false } = {}) {
     // One of the times a series will come: what can be ticked is the next.
     const later = !found && comes(item, day);
     const waits = !found && !later && Agenda.waiting(now).includes(item);
@@ -213,7 +224,9 @@ export function buildDay(): Card {
     } }, at ? h("time", { class: "agenda-at", text: at }) : null, h("span", { class: "agenda-label", text: item.text }),
     item.repeat && !later ? icon(AGAIN, 11) : null,
     waits ? h("span", { class: "agenda-in", text: sinceName(item, now) })
-      : next && item.time ? h("span", { class: "agenda-in", text: ahead(item.time, now) }) : null);
+      : next ? h("span", { class: "agenda-in", text: ahead(next, now) })
+      // Put off: its place among the others is that of its reminder.
+      : !later && item.later && item.later > momentOf(now) ? h("span", { class: "agenda-in agenda-off" }, icon(BELL, 10), whenOf(item.later, now)) : null);
     const cls = ["agenda-item", item.done && "done", waits && "waits", line.editing?.id === item.id && "editing"].filter(Boolean).join(" ");
     return h("li", { class: cls }, check, text, ...(waits ? answers(item) : steps(item)));
   }
@@ -295,7 +308,7 @@ export function buildDay(): Card {
 
     // agenda.json is there but cannot be read: not an empty day.
     const unreadable = Agenda.unreadable();
-    const next = day === today ? Agenda.next(now)?.id : undefined;
+    const next = day === today ? Agenda.next(now) : undefined;
     const waiting = day === today && Agenda.waiting(now).length > 0;
     const first = !items.length && day === today ? Agenda.ahead(now) : undefined;
     const key = JSON.stringify([getLang(), day, items, alike, (next || waiting) && momentOf(now), next, line.editing?.id, unreadable, first, Agenda.notice(), Focus.minutes()]);
@@ -303,7 +316,7 @@ export function buildDay(): Card {
     listKey = key;
     const notice = damaged();
     list.replaceChildren(...(notice ? [notice] : []), ...(alike.length ? alike.map((item) => row(item, now, { found: true }))
-      : items.length ? items.map((item) => row(item, now, { next: item.id === next }))
+      : items.length ? items.map((item) => row(item, now, { next: item.id === next?.id ? next.time : "" }))
       : [h("li", { class: `agenda-empty${unreadable ? " agenda-unreadable" : ""}`, role: unreadable ? "alert" : undefined },
         h("span", { text: t(unreadable ? "w.agenda.unreadable" : "w.day.empty") }),
         first ? h("span", { class: "agenda-first", text: t("w.day.first", { what: `${momentName(first.date, first.time, now)} · ${first.text}` }) }) : null)]));
@@ -314,7 +327,10 @@ export function buildDay(): Card {
   draw();
   return {
     el,
-    draw,
+    draw(shown) {
+      if (!shown) line.rest();
+      draw();
+    },
     // A file that could not be read is asked for again while the card shows.
     want: () => Agenda.recheck(),
   };
@@ -328,6 +344,6 @@ export function dayInShort(): { text: string; tip: string; warn: boolean } {
   if (waits) return { text: waits.time ?? "", tip: `${waits.text} · ${sinceName(waits, now)}`, warn: true };
   const next = Agenda.next(now);
   const open = Agenda.on(today).filter((i) => !i.done).length + Agenda.leftOver(today).length;
-  if (next) return { text: next.time!, tip: `${next.time} · ${next.text}`, warn: false };
+  if (next) return { text: next.time, tip: `${next.time} · ${next.text}`, warn: false };
   return { text: open ? t("w.day.open", { n: open }) : "", tip: "", warn: false };
 }

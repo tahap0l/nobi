@@ -28,6 +28,9 @@ const day = (at: string) => at.slice(0, 10);
 /** When the thing itself is. */
 export const ownMoment = (item: AgendaItem): string | null => (item.time ? `${item.date} ${item.time}` : null);
 
+/** When it is due next: the moment it was put off to, while that is still to come, or its own. */
+export const dueAt = (item: AgendaItem, now: string): string | null => (item.later && item.later > now ? item.later : ownMoment(item));
+
 /** The moment it reminds at: the one it was put off to, or its own, less what it is to come early by. */
 export function rings(item: AgendaItem): string | null {
   if (item.done) return null;
@@ -50,10 +53,11 @@ export const comes = (item: AgendaItem, day: string): boolean => !!item.repeat &
  */
 export function inOrder(items: readonly AgendaItem[], day: string, now: string): AgendaItem[] {
   const waiting = (i: AgendaItem) => waits(i, now) && !comes(i, day);
-  const gone = (i: AgendaItem) => `${day} ${i.time}` < now && now.startsWith(day);
+  const due = (i: AgendaItem) => dueAt(i, now)?.slice(11) ?? "";
+  const gone = (i: AgendaItem) => now.startsWith(day) && `${day} ${due(i)}` < now;
   const place = (i: AgendaItem) => (i.done ? 6 : waiting(i) ? 1 : i.star ? 2 : !i.time ? 4 : gone(i) ? 5 : 3);
   return [...items].sort((a, b) => place(a) - place(b)
-    || (place(a) === 1 ? rings(b)!.localeCompare(rings(a)!) : (a.time ?? "").localeCompare(b.time ?? "")));
+    || (place(a) === 1 ? rings(b)!.localeCompare(rings(a)!) : due(a).localeCompare(due(b))));
 }
 
 /** A copy without the fields that are named: what is not said is not written. */

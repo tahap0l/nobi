@@ -1,7 +1,7 @@
 // The timers that run ("tea, 4 minutes": core/timers.ts), beside the focus timer's dial, each with its stop.
 // They are set in the mascot's bubble; here they are seen, and on the pill.
 
-import { spanName } from "../../core/when-said";
+import { capital, spanName } from "../../core/when-said";
 import { Timers, countdown, type Timer } from "../../core/timers";
 import { getLang } from "../../i18n/core";
 import { t } from "../../i18n/island";
@@ -36,7 +36,7 @@ export function buildTimers(): { el: HTMLElement; draw(): boolean } {
         shown = key;
         clocks = all.map(() => h("strong", { class: "timer-left", role: "timer" }));
         el.replaceChildren(...all.map((timer, i) => {
-          const name = timer.text || t("w.timer.one");
+          const name = timer.text ? capital(timer.text) : t("w.timer.one");
           return h("li", {}, clocks[i], h("span", { class: "timer-name", title: name, text: name }),
             more && i === MOST - 1 ? h("span", { class: "timer-more", text: `+${more}` }) : null,
             step(LINE_ICONS.close, `${t("w.timer.stop")}: ${name}`, () => void Timers.stop(timer.id), 10));

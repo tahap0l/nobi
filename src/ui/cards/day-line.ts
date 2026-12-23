@@ -13,7 +13,7 @@ import { t } from "../../i18n/island";
 import { h, icon } from "../dom";
 import { LINE_ICONS } from "./shared";
 
-const BELL = "M6 16.5V11a6 6 0 1 1 12 0v5.5l1.6 2H4.4zM10 21.3h4";
+export const BELL = "M6 16.5V11a6 6 0 1 1 12 0v5.5l1.6 2H4.4zM10 21.3h4";
 /** It comes again. */
 export const AGAIN = "M4 11a8 8 0 0 1 14.2-4.2L20 9M20 4v5h-5M20 13a8 8 0 0 1-14.2 4.2L4 15M4 20v-5h5";
 /** How many minutes early a note can remind: a press goes on to the next one. */
@@ -42,6 +42,8 @@ export interface DayLine {
   readonly editing: AgendaItem | null;
   edit(item: AgendaItem): void;
   clear(): void;
+  /** Nobody sees it any more: a note that was opened and not changed is let go. What was typed stays. */
+  rest(): void;
   draw(line: NoteLine | null): void;
 }
 
@@ -80,6 +82,11 @@ export function buildDayLine(hooks: LineHooks): DayLine {
     kept = [];
     here = false;
     hooks.changed();
+  }
+
+  function rest() {
+    const was = editing;
+    if (was && input.value === was.text && time === was.time && early === (was.early ?? 0) && repeat === (was.repeat ?? null)) clear();
   }
 
   /** One thing that was understood. `press`: what taking it off does. */
@@ -207,6 +214,7 @@ export function buildDayLine(hooks: LineHooks): DayLine {
       window.setTimeout(() => { if (editing === item && document.activeElement !== input) take(); }, 90);
     },
     clear,
+    rest,
     draw,
   };
 }

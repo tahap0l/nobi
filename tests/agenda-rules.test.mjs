@@ -70,6 +70,8 @@ test("the two rows that are seen are the next two things", () => {
     note("night train", "00:10", { date: "2026-12-24", early: 595 }),
   ];
   assert.deepEqual(ids(today, "2026-12-23", "2026-12-23 14:20"), ["night train", "rang last", "rang first", "starred", "call", "gym", "bread", "gone", "done"]);
+  const off = note("put off", "14:00", { later: "2026-12-23 14:30" });
+  assert.deepEqual(ids([note("gone", "13:00", { seen: "2026-12-23 13:00" }), note("call", "15:00"), off], "2026-12-23", "2026-12-23 14:20"), ["put off", "call", "gone"], "by the moment it was put off to");
   assert.deepEqual(ids([note("b", null), note("a", "09:00")], "2026-12-22", "2026-12-23 14:20"), ["a", "b"], "on another day the clock says nothing");
   const daily = note("vitamins", "09:00", { repeat: { every: "day", since: "2026-12-01" } });
   assert.deepEqual(ids([note("early", "08:00", { date: "2026-12-25" }), daily], "2026-12-25", "2026-12-23 14:20"), ["early", "vitamins"], "it waits today, not on Friday");

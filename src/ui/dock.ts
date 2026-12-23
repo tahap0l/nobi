@@ -182,7 +182,7 @@ export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: H
     const { running, paused, ended } = Focus;
     // A timer that counts has more to say than a run nobody has started.
     const [timer] = running || paused || ended ? [] : Timers.all();
-    say("focus", timer ? timerLine(timer) : ended ? t("w.focus.done") : focusClock(Focus.left()), timer ? timer.text : running || paused ? Focus.name : "");
+    say("focus", timer ? timerLine(timer) : ended ? t("w.focus.done") : focusClock(Focus.left()), timer ? capital(timer.text) : running || paused ? Focus.name : "");
     items.focus.button.classList.toggle("on", running || !!timer);
     items.focus.button.classList.toggle("done", !!ended);
     run.el.hidden = !!ended || hidden("focus");
@@ -300,7 +300,7 @@ export function calmLine(redraw: () => void): () => string {
     Focus.tick(false);
     if (Focus.running) return `⏱ ${[focusClock(Focus.left()), Focus.name].filter(Boolean).join(" · ")}`;
     const [counts] = Timers.all();
-    if (counts) return `⏱ ${[timerLine(counts), counts.text].filter(Boolean).join(" · ")}`;
+    if (counts) return `⏱ ${[timerLine(counts), capital(counts.text)].filter(Boolean).join(" · ")}`;
     const { islandHidden: away, islandIdle: chosen } = State.settings;
     const now = Date.now();
     const turns = chosen === "turns" || chosen === "edge";

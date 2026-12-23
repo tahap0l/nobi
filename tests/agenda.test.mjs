@@ -60,6 +60,13 @@ test("a series is seen on the days it will come, and what is next is looked for 
   assert.equal(Agenda.ahead(NOW, 1), undefined, "nothing tomorrow");
 });
 
+test("a note that was put off is next at the time it was put off to", async () => {
+  await only(note("bank", { time: "15:00", later: "2026-12-23 15:30" }), note("gym", { time: "19:00" }));
+  assert.deepEqual([Agenda.next(NOW).id, Agenda.next(NOW).time], ["bank", "15:30"]);
+  assert.equal(Agenda.next(new Date(2026, 11, 23, 15, 31)).id, "gym");
+  assert.equal(Agenda.all()[0].time, "15:00", "the note itself keeps its time");
+});
+
 test("the pill holds a reminder, in plain colour while it is quiet, and a request comes before it", async () => {
   const says = () => pillSays(NOW.getTime(), () => "Wed, Dec 23");
   await only(note("call the bank", { time: "15:00" }));

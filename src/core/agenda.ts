@@ -7,7 +7,7 @@
 // another date or a tick of its own: that would move or end a whole series.
 
 import { getLang } from "../i18n/core";
-import { answered, carried, fresh, momentOf, ownMoment, rings, waits, type Answer } from "./agenda-rules";
+import { answered, carried, dueAt, fresh, momentOf, rings, waits, type Answer } from "./agenda-rules";
 import { Bridge, IS_TAURI, onEvent, type AgendaItem, type AgendaNotice } from "./bridge";
 import { fallsOn } from "./repeat";
 
@@ -147,10 +147,14 @@ export const Agenda = {
     if (still?.now !== at) still = { now: at, items: items.filter((i) => waits(i, at)).sort((a, b) => rings(b)!.localeCompare(rings(a)!)) };
     return still.items;
   },
-  /** The next unfinished item today that has a time still ahead. */
-  next(now = new Date()): AgendaItem | undefined {
+  /** The next unfinished thing today that has a time still ahead, and that time: its own, or the one it was put off to. */
+  next(now = new Date()): (AgendaItem & { time: string }) | undefined {
     const at = momentOf(now);
-    return items.find((i) => i.date === at.slice(0, 10) && !i.done && i.time && ownMoment(i)! >= at);
+    const ahead = items.flatMap((i) => {
+      const due = i.done ? null : dueAt(i, at);
+      return due && due >= at && due.startsWith(at.slice(0, 10)) ? [{ ...i, time: due.slice(11) }] : [];
+    });
+    return ahead.sort((a, b) => a.time.localeCompare(b.time))[0];
   },
   /** The first thing on one of the `days` after today. */
   ahead(now = new Date(), days = 14): AgendaItem | undefined {

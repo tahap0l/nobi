@@ -9,6 +9,11 @@
 .day-pieces .day-early { background: var(--raised); color: var(--text-2); font-weight: 500; }
 .day-pieces .day-early:hover { background: var(--raised-hover); color: var(--text); }
 
+/* No scroll bar: WebKitGTK's floats over the list and takes every press within 20 px of its edge, where the bin
+   and a reminder's × are. The row that is cut at the card's edge says that there is more. */
+.agenda-list { scrollbar-width: none; }
+.agenda-list::-webkit-scrollbar { display: none; }
+
 /* It has reminded and waits: its row carries the answers. */
 .agenda-item.waits .agenda-at,
 .agenda-item.waits .agenda-in { color: var(--amber-ink); }
@@ -35,6 +40,7 @@
 .agenda-comes { display: grid; flex: none; place-items: center; width: 17px; height: 17px; color: var(--faint); }
 .agenda-item .agenda-star[aria-pressed="true"] { opacity: 1; color: var(--amber-ink); }
 .agenda-item .agenda-star[aria-pressed="true"] svg path { fill: currentColor; }
+.agenda-off { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
 .agenda-first { display: block; margin-top: 3px; color: var(--text-2); }
 
 .dock-item.waits .dock-text,
