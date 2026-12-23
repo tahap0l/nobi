@@ -300,7 +300,7 @@ needs you, it folds away into the top edge of the screen (or the bottom one, if 
 - **A brake for what runs without asking.** In auto mode, with its prompts switched off, or for a
   command on its allow list, Claude Code asks nobody. Nobi reads those calls too, and has Claude Code
   ask about the ones that can't be undone: HIGH and CRITICAL when Claude Code decides by itself,
-  CRITICAL when you told it never to ask (**Settings → Safety → Auto mode brake**). The card opens as
+  CRITICAL when you told it never to ask (**Settings → Safety → Brake**). The card opens as
   for any other request, and without your answer the question waits in the terminal. Deleting
   `node_modules`, a cache, or a build folder that git ignores doesn't count, as the next install or build
   makes them again. Your own *deny* and *always ask* rules hold in every mode. The brake only ever adds a
@@ -405,10 +405,10 @@ needs you, it folds away into the top edge of the screen (or the bottom one, if 
   that it carries Nobi's own signature, installs it and opens Nobi again; a request waiting on the
   island is answered first. Then the island says once what is new. This works from 4.4 on; from an older
   version you install the latest by hand, once ([details](docs/install.md#8-update)).
-- **Search the settings.** The field over the settings tabs (`Ctrl+K`, `⌘K` on a Mac) finds a tab,
-  a card or a single setting by the words the window shows and by those people type: `dark mode`,
-  `pomodoro`, `telegram`, in English or Turkish whatever the window speaks, with or without accents
-  (`guvenlik` finds Güvenlik). Enter or a click opens it and lights it up.
+- **Search the settings.** The field over the pages (`Ctrl+K`, `⌘K` on a Mac) finds a page, a card or a single
+  setting by the words the window shows and by those people type: `dark mode`, `pomodoro`, `telegram`, in
+  English or Turkish whatever the window speaks, with or without accents (`guvenlik` finds Güvenlik). Enter or
+  a click opens it and lights it up.
 
 ### 🎧 On the island
 
@@ -425,7 +425,7 @@ as your computer is or by the clock (**Settings → General → Day and night**)
   is (**Settings → Island**).
 - **One row of cards.** Under the sessions, **Media**, **Day**, **Weather**, **Focus** and **System** each
   say in a word what they have to say. A press opens one, a second press closes it, and the ones you don't
-  need can be put away (**Settings → Island → Island widgets**).
+  need can be put away (**Settings → Cards**).
 - **Media.** What is playing, with the artwork blurred behind the card, a live time bar you can click to
   seek, and play, pause, next and previous. It follows the system media controls on Windows (Spotify,
   browsers…), Spotify and Music on macOS, and every MPRIS player on Linux (Spotify, VLC, browsers…). Off
@@ -457,13 +457,12 @@ as your computer is or by the clock (**Settings → General → Day and night**)
 - **Dictation and ready-made prompts.** The 🎙 button in the assistant's box starts your system's
   dictation (Windows voice typing, macOS Dictation; Linux has none, so there is no button there);
   **Prompt ideas** gives beginners about twenty fill-in-the-blanks prompts. If the Claude, ChatGPT,
-  Perplexity or Copilot app is installed, the assistant opens it instead of the browser (**Settings →
-  Island → Assistant → Use installed apps**).
+  Perplexity or Copilot app is installed, the assistant opens it instead of the browser.
 - **Say it, and it's done.** Hold `Ctrl+Alt+V` and say “stop”, “what's it doing?” or “deny”: nineteen
   commands, in each of Nobi's seventeen languages, and the answers to an agent's question. What you say is
   understood on your computer, by a small copy of Whisper; the sound is never recorded, written down or
   sent. No voice allows a request or approves a plan, as it may as well come out of a video, and pausing
-  Nobi takes a click. Off until you switch it on in **Settings → Voice commands**, which downloads the 80 MB
+  Nobi takes a click. Off until you switch it on in **Settings → Voice**, which downloads the 80 MB
   file it needs, once ([what you can say](docs/install.md#voice-commands)).
 
 <p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/listen-day.webp"><img src="docs/media/en/listen.webp" width="760" alt="A voice command being said: the island shows the wave of the voice and three phrases to say; below it the desktop mascot, a lion, listens with a paw at its ear"></picture></p>
@@ -543,18 +542,18 @@ foot and xterm; on a Mac, Terminal.
 
 ### 🔒 Privacy
 
-- **No telemetry or accounts.** Outside an explicit prompt review, an assistant question you send with
-  **Ask here**, the weather card once you pick a place (and the search for a town, when you press
-  **Find**), **Check for updates** when you click it (or once a day, if you switch that on), the file for
-  voice commands when you ask for it, and the package check and your phone once you switch them on, Nobi
-  makes no network requests; **Settings → About** lists them all, and which of them are on. The package
-  check sends a package's name and version, nothing about the command or the project. What goes to your
-  phone passes through Telegram, which can read it; secrets are taken out first. Sending a message to an
-  AI app opens that app or your browser; Nobi itself sends nothing — but for ChatGPT, Claude, Perplexity,
-  Copilot and Grok on the web the message is in the page address, so the service gets it as the page opens
-  and your browser history keeps it. Ollama uses its local service by default; Ollama models marked
-  **cloud** may forward the draft. OpenAI receives it only after you select it and click **Improve
-  message**. Optional API keys and your bot's token stay in the operating system credential vault.
+- **No telemetry or accounts.** Outside an explicit prompt review, an assistant question you send with **Ask
+  here**, the weather card once you pick a place (and the search for a town, when you press **Find**), **Check
+  for updates** when you click it (or once a day, if you switch that on), the file for voice commands when you
+  ask for it, and the package check and your phone once you switch them on, Nobi makes no network requests;
+  the [privacy policy](PRIVACY.md) lists them all. The package check sends a package's name and version,
+  nothing about the command or the project. What goes to your phone passes through Telegram, which can read
+  it; secrets are taken out first. Sending a message to an AI app opens that app or your browser; Nobi itself
+  sends nothing — but for ChatGPT, Claude, Perplexity, Copilot and Grok on the web the message is in the page
+  address, so the service gets it as the page opens and your browser history keeps it. Ollama uses its local
+  service by default; Ollama models marked **cloud** may forward the draft. OpenAI receives it only after you
+  select it and click **Improve message**. Optional API keys and your bot's token stay in the operating system
+  credential vault.
 - **Local data.** Settings, history and log are JSON, JSON Lines and text. Drafts and rewrites are
   not saved to history, and neither are the messages you write to an agent. What an agent's command deleted
   stays in a folder only your account can open, for as long as you chose; **Settings → History** empties it
@@ -673,27 +672,27 @@ uninstalling, troubleshooting and [building from source](docs/install.md#12-buil
 The owl says hello at the top of the screen, then the island folds away and Nobi keeps watch from
 the notification area (the menu bar on a Mac, the system tray on Linux). On the very first launch a
 short welcome wizard opens as well: pick a mascot and a language, connect your agents, run a health
-check, set the safety basics, done. Once the check is through, it can send you a request to practice with,
+check, done. Once the check is through, it can send you a request to practice with,
 a harmless one or a dangerous one; nothing runs, whatever you answer. As you finish, the mascot comes to
 the corner of your desktop as well, unless you switch that off on the last page. You can skip the wizard:
 its choices are all in Settings too, and **Settings → About** opens it again.
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/wizard-day.webp"><img src="docs/media/en/wizard.webp" width="760" alt="The welcome wizard that opens on first launch: five steps (Welcome, Connect, Health check, Safety, Done), the language choice and the mascots to pick from"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/wizard-day.webp"><img src="docs/media/en/wizard.webp" width="760" alt="The welcome wizard that opens on first launch: four steps (Welcome, Connect, Health check, Done), the language choice and the mascots to pick from"></picture>
 </p>
 
 Nobi sees Claude Code through hooks in `~/.claude/settings.json`. The wizard's **Connect** step — or
-**Settings → Claude Code → Install hooks…** at any time — adds them the careful way: you see the exact
+**Settings → Agents → Claude Code → Connect…** at any time — adds them the careful way: you see the exact
 change as a diff, a dated backup is saved first, your other settings, your comments and every other tool's
 hooks stay exactly as they were, and nothing is written until you click. Then press **Health check**,
 which runs the relay the way Claude Code would, and restart any session that was already running: Claude
 Code reads hooks when a session starts.
 
-The same step lists the other agents it finds on your computer. Later, ChatGPT Work and Codex connect in
-**Settings → ChatGPT**, and Cursor / Grok Build, Gemini CLI, Qwen Code, Copilot CLI, Antigravity, Amp and
-OpenCode in **Settings → Other agents**, each after the same reviewed diff. The guide says [what to expect
-of each](docs/install.md#other-agents-optional) and how [any other tool](docs/install.md#any-other-tool)
-can show its sessions.
+The same step lists the other agents it finds on your computer. Later, ChatGPT Work and Codex, Cursor / Grok
+Build, Gemini CLI, Qwen Code, Copilot CLI, Antigravity, Amp and OpenCode connect in **Settings → Agents**,
+each after the same reviewed diff. The guide says [what to expect of
+each](docs/install.md#other-agents-optional) and how [any other tool](docs/install.md#any-other-tool) can show
+its sessions.
 
 ## Using it
 
@@ -733,7 +732,7 @@ keyboard: open the island with `Ctrl+Alt+N`, and the arrows walk through the ses
 `Ctrl+F` searches, `1` to `9` answer a question, and Esc folds the island again. On a session the arrows
 brought you to, `G` goes to its window, `S` stops it and `/` searches. None of these allows a request.
 
-The tray icon (the menu bar icon on a Mac) has **Open Nobi**, **Weekly recap**, **Stop every agent**,
+The tray icon (the menu bar icon on a Mac) has **Open the island**, **Weekly recap**, **Stop every agent**,
 **Settings…**, **Pause / resume**, **Do not disturb**, **Do not disturb for an hour**, **Desktop mascot** and
 **Quit**. Pausing hands every waiting request back to the terminal and notes it on the session's
 timeline. A hidden island costs next to nothing: the animation loop stops and the cursor poll parks.
@@ -817,12 +816,12 @@ timeline. A hidden island costs next to nothing: the animation loop stops and th
   `1` to `9` choose too, once the island has the keyboard: its shortcut folds a card that came by itself, and
   pressed again opens it with the keyboard. With voice commands on, say the option or “the second one”, then
   “send it”: that counts only when Nobi itself has just heard it. Only you answer these; no rule does.
-- **Plans.** When Claude finishes a plan, read it on the card and **Approve plan**, or write what to
-  change and **Send back with note**: Claude reads the note and keeps planning. **Don't ask again for file
-  edits in this project** lets the session change the project's files from then on without asking, where
-  the risk is LOW; commands and riskier files still ask. It isn't offered where automatic approvals are
-  off, in a strict project, in a home folder, or in a session that has read orders. Turn questions and
-  plans off under **Settings → Claude Code → Questions and plans**.
+- **Plans.** When Claude finishes a plan, read it on the card and **Approve plan**, or write what to change
+  and **Send back with note**: Claude reads the note and keeps planning. **Don't ask again for file edits in
+  this project** lets the session change the project's files from then on without asking, where the risk is
+  LOW; commands and riskier files still ask. It isn't offered where automatic approvals are off, in a strict
+  project, in a home folder, or in a session that has read orders. Turn questions and plans off in **Settings
+  → Agents**, on Claude Code's card.
 - **Batches.** With two or more LOW requests waiting, a line on the card opens into a list of them and offers
   **Allow all**: one real click allows exactly the requests it lists. Questions, plans, file writes and edits
   (their content is on their own card) and anything above LOW are never part of it. The history
@@ -1061,14 +1060,14 @@ Linux, where `/srv/App` and `/srv/app` are two folders, trust — and a rule tha
 risk in a folder — holds only for the folder spelled exactly as written; strictness and a rule that
 denies, asks or raises a risk cover every spelling.
 
-**Auto-allow ceiling** (Settings → Safety) — *Off*, *LOW only* (the default) or *LOW + MEDIUM*.
+**Auto-allow** (Settings → Safety) — *Off*, *LOW only* (the default) or *LOW + MEDIUM*.
 It caps what rules, trusted projects and session grants may approve without you. HIGH and CRITICAL are never
 approved automatically: the cap lives in Rust, and a hand-edited settings file can't lift it.
 
 ### History
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/settings-history-day.webp"><img src="docs/media/en/settings-history.webp" width="760" alt="The History page in Settings: the Restore card with how long deleted files are kept and four deletes, each with a Restore button, above the switch that records requests"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/settings-history-day.webp"><img src="docs/media/en/settings-history.webp" width="760" alt="The History page in Settings: the deleted files, with how long they are kept and four deletes, each with a Restore button"></picture>
 </p>
 
 At the top is what agents' commands deleted, or had git throw away, each with **Restore** beside it, how
@@ -1088,7 +1087,7 @@ or JSON. The CSV uses a comma, or a semicolon for spreadsheets in languages that
 Excel, for example), and is safe to open: cells that would be read as formulas are defused.
 
 The history lives in `audit.jsonl` in [Nobi's data folder](docs/install.md#10-where-things-live),
-rolls over to `audit.1.jsonl` at 10 MB (adjustable), and can be switched off or cleared in
+rolls over to `audit.1.jsonl` at 10 MB, and can be switched off or cleared in
 **Settings → History**. A damaged line is skipped, never the whole file, and on macOS and Linux
 only your account can read it — except on a file system without Unix permissions (FAT, exFAT, some
 network shares), where Nobi uses the folder as it is and says so in its log.
@@ -1097,13 +1096,13 @@ network shares), where Nobi uses the folder as it is and says so in its log.
 
 | Action | Default |
 | --- | --- |
-| Open or fold the island | `Ctrl+Alt+N` |
-| Deny the request on the card | `Ctrl+Alt+D` |
-| Allow the request on the card | Not set — LOW-risk requests only |
-| Do not disturb on / off | Not set |
-| Open the assistant | `Ctrl+Alt+Space` |
-| Stop every agent that is working | Not set |
-| Hide the desktop mascot, or call it back | Not set |
+| Open/close the island | `Ctrl+Alt+N` |
+| Deny the request | `Ctrl+Alt+D` |
+| Allow a LOW request | Not set |
+| Do not disturb on/off | Not set |
+| Ask the mascot | `Ctrl+Alt+Space` |
+| Stop the agents | Not set |
+| Hide/call the mascot | Not set |
 | Say a command: hold it, or tap it | `Ctrl+Alt+V`, once voice commands are on |
 
 On a Mac, Ctrl is ⌃ Control and Alt is ⌥ Option. Hotkeys work from any window. On a Linux Wayland session
@@ -1128,8 +1127,7 @@ requests still queue, and the compact island tells you one is waiting. Quiet hou
 end time mean no quiet hours at all; for a whole quiet day, use Do not disturb.
 
 Without any of these, a turn that ends in the window in front of you makes no noise, and neither does what
-finishes while a focus timer runs. Both can be switched off, under **Settings → Notifications** and
-**Settings → Island**.
+finishes while a focus timer runs. Both can be switched off in **Settings → Notifications**.
 
 ## Security model
 
@@ -1181,7 +1179,7 @@ What you'd want a second pair of eyes for. Claude Code decides by itself there a
 requests, so Nobi reads each call as it is about to run. `git push --force`, `rm -rf src` or
 `curl … | bash` still make Claude Code ask, and the card opens on the island; `ls`, an edit or
 `rm -rf node_modules` pass without a word. In a script (`claude -p`) there is nobody to ask, so what the
-brake stops doesn't run, and Claude is told why. Set it under **Settings → Safety → Auto mode brake**.
+brake stops doesn't run, and Claude is told why. Set it under **Settings → Safety → Brake**.
 
 </details>
 

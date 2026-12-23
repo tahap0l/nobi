@@ -274,16 +274,33 @@ test("a page named in one of Nobi's texts is a page there is", () => {
   assert.deepEqual(wrong, []);
 });
 
-test("a page named in the documents is a page there is", { todo: "they follow with the release" }, () => {
+/** What reads "Settings → …" in the documents and is another program's: Windows', the ChatGPT app's, GNOME's and GitHub's. */
+const THEIRS = /^(Apps|Uygulamalar|Privacy & [Ss]ecurity|Gizlilik ve güvenlik|Hooks|Keyboard|Secrets and variables|Environments)\b/;
+const DOCUMENTS = ["README.md", "README.tr.md", "PRIVACY.md", "SECURITY.md", "CONTRIBUTING.md", "NOTICE.md", "CODE_SIGNING_POLICY.md", "docs/install.md", "docs/kurulum.md", "website/privacy.html", ".github/workflows/voice-model.yml"];
+
+test("a path in the documents leads to a page, and each further step to a name there is", () => {
+  const plain = (words) => words.replace(/\s+/g, " ").replace(/[….:,]+$/, "").trim().toLowerCase();
+  const names = Object.fromEntries(LANGS.map((lang) => [lang, new Set(messageTables().flatMap((table) => Object.values(table[lang])).map(plain))]));
   const wrong = [];
-  setLang("en");
-  const files = ["README.md", "PRIVACY.md", "SECURITY.md", "CONTRIBUTING.md", "NOTICE.md", "docs/install.md", "README.tr.md", "docs/kurulum.md"];
-  for (const file of files) {
-    const lang = /\.tr\.md$|kurulum/.test(file) ? "tr" : "en";
-    setLang(lang);
-    text(file).split("\n").forEach((line, i) => {
-      for (const [, page] of line.matchAll(lang === "tr" ? /(?<!Sistem )Ayarlar → ([^→.,;:()*|]+)/g : /(?<!System )Settings → ([^→.,;:()*|]+)/g)) if (!PAGES.some((id) => page.startsWith(titleOf(id)))) wrong.push(`${file}:${i + 1}: ${page.trim()}`);
-    });
+  let paths = 0;
+  for (const file of DOCUMENTS) {
+    const words = text(file);
+    // A path may go on in the next line; it ends with its bold letters, a bracket or a table's cell.
+    for (const m of words.matchAll(/(?<!System |Sistem )\b(Settings|Ayarlar)\s+→\s+([^*<\n()|;]+(?:\n\s*[^*<\n()|;]+)?)/g)) {
+      const lang = m[1] === "Settings" ? "en" : "tr";
+      const [page, ...steps] = m[2].replace(/\s+/g, " ").split(" → ");
+      if (THEIRS.test(page)) continue;
+      paths++;
+      setLang(lang);
+      const at = `${file}:${words.slice(0, m.index).split("\n").length}`;
+      if (!PAGES.some((id) => page.startsWith(titleOf(id)))) wrong.push(`${at}: no page is called “${page.trim()}”`);
+      for (const step of steps) {
+        // What follows the name in its sentence isn't part of it: "Kısayollar'dan", "Agents, on Claude Code's card".
+        const name = step.replace(/['’][a-zçğıöşü]{1,4}\b.*$/, "").split(/, |\. /)[0];
+        if (!names[lang].has(plain(name))) wrong.push(`${at}: nothing in the app is called “${name.trim()}”`);
+      }
+    }
   }
+  assert.ok(paths > 200, `${paths} paths are read`);
   assert.deepEqual(wrong, []);
 });

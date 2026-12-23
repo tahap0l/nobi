@@ -20,8 +20,7 @@ nowhere.
 What Nobi keeps stays on your computer ([where it is](docs/install.md#10-where-things-live)):
 
 - **The request history** (`audit.jsonl`): what was asked, how risky it was, what became of it and when, in
-  which project's folder and by which agent. It stays until you clear it; past the size you set, the oldest
-  part goes.
+  which project's folder and by which agent. It stays until you clear it; past 10 MB, the oldest part goes.
 - **Your settings** (`settings.json`), among them a town you looked up for the weather, and your
   **agenda notes** (`agenda.json`); a note you ticked off goes 30 days after its date. Copies made of
   the settings before an import or a reset, and of an agent's settings before Nobi changes them, stay
@@ -126,19 +125,19 @@ The bot and the chat stay in Telegram until you delete them.
 
 ## Optional voice commands
 
-Off until you switch them on in **Settings → Voice commands**. Your click there downloads the file that
+Off until you switch them on in **Settings → Voice**. Your click there downloads the file that
 understands them (about 80 MB) from Nobi's releases on GitHub, once; GitHub receives your connection's IP
 address, as with any download. After that, nothing of it goes online.
 
-Nobi opens the microphone when you press the shortcut, click a microphone button or run `nobi listen`,
-and closes it when you have said the command, after 12 seconds at the latest. The island shows that it
-is open the whole time. The sound stays in Nobi's memory for the moment it takes to compare it with the
-phrases Nobi knows, and with the options of a question an agent is asking, on your computer. It is never
-saved or sent, and no text is made of it: Nobi's log says which command was understood, that it was an
-answer, or that nothing was understood. **Delete the file**, on the same page, takes it off your
+Nobi opens the microphone when you press the shortcut, click a microphone button or run `nobi listen`, and
+closes it when you have said the command, after 12 seconds at the latest. The island shows that it is open
+the whole time. The sound stays in Nobi's memory for the moment it takes to compare it with the phrases Nobi
+knows, and with the options of a question an agent is asking, on your computer. It is never saved or sent,
+and no text is made of it: Nobi's log says which command was understood, that it was an answer, or that
+nothing was understood. **Delete**, beside *The downloaded file* on the same page, takes it off your
 computer again.
 
-## Optional island widgets
+## Optional cards on the island
 
 Weather is off by default. If you select a city, Open-Meteo receives that city's coordinates and your
 connection's IP address. If you look for a town that is not on the list, Open-Meteo also receives the
@@ -230,8 +229,8 @@ koyduğun ses dosyaları oradan okunur ve hiçbir yere gönderilmez.
 Nobi'nin sakladıkları bilgisayarında kalır ([nerede durdukları](docs/kurulum.md#10-dosyalar-nerede)):
 
 - **İstek geçmişi** (`audit.jsonl`): ne istendiği, ne kadar riskli olduğu, ne zaman ne karar verildiği,
-  hangi projenin klasöründe ve hangi ajandan geldiği. Sen silene kadar durur; seçtiğin boyutu aşınca en
-  eski bölümü gider.
+  hangi projenin klasöründe ve hangi ajandan geldiği. Sen silene kadar durur; 10 MB'ı aşınca en eski bölümü
+  gider.
 - **Ayarların** (`settings.json`), hava durumu için arayıp bulduğun yer de içinde, ve **ajanda
   notların** (`agenda.json`); işaretlediğin bir not, tarihinden 30 gün sonra silinir. İçe aktarmadan ya
   da sıfırlamadan önce bu ayarlardan, değiştirmeden önce de bir ajanın ayarlarından alınan kopyalar sen
@@ -334,7 +333,7 @@ Botun anahtarı ve adı, sohbetinin numarası ve adın işletim sisteminin parol
 
 ## İsteğe bağlı sesli komut
 
-**Ayarlar → Sesli komut**'tan sen açana kadar kapalıdır. Oradaki düğmeye bastığında, söylediklerini anlayan
+**Ayarlar → Konuşma**'dan sen açana kadar kapalıdır. Oradaki düğmeye bastığında, söylediklerini anlayan
 dosya (yaklaşık 80 MB) Nobi'nin GitHub'daki sürümlerinden bir kez iner; her indirmede olduğu gibi GitHub
 bağlantının IP adresini görür. Ondan sonra bunun hiçbir parçası internete çıkmaz.
 
@@ -343,9 +342,9 @@ açar, komutu söyleyince, en geç 12 saniye sonra kapatır. Açık olduğunu ad
 bildiği sözlerle ve o an bir ajanın sorduğu sorunun seçenekleriyle bilgisayarında karşılaştırıldığı o
 kısa an boyunca Nobi'nin belleğinde durur. Hiçbir zaman kaydedilmez, gönderilmez ve yazıya dökülmez:
 Nobi'nin günlüğüne yalnızca hangi komutun anlaşıldığı, söylenenin bir cevap olduğu ya da hiçbir şeyin
-anlaşılmadığı yazılır. Aynı sayfadaki **Dosyayı sil** onu bilgisayarından kaldırır.
+anlaşılmadığı yazılır. Aynı sayfada *İndirilen dosya*'nın yanındaki **Sil** onu bilgisayarından kaldırır.
 
-## İsteğe bağlı ada bileşenleri
+## Adadaki isteğe bağlı kartlar
 
 Hava durumu varsayılan olarak kapalıdır. Bir şehir seçersen Open-Meteo o şehrin koordinatlarını ve
 bağlantının IP adresini alır. Listede olmayan bir yeri ararsan yazdığın adı ve Nobi'nin konuştuğu dili

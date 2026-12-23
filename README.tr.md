@@ -297,7 +297,7 @@ olmadığında adanın durduğu kenara çekilir.
 - **Sormadan çalışana fren.** Otomatik modda, izin soruları kapalıyken ya da izin listesindeki bir komutta
   Claude Code kimseye sormaz. Nobi bu çağrıları da okur ve geri alınamayacak olanları Claude Code'a
   sordurur: Claude Code kendi karar verirken YÜKSEK ve KRİTİK'i, ona hiç sorma dediğinde KRİTİK'i
-  (**Ayarlar → Güvenlik → Otomatik mod freni**). Kart her istekte olduğu gibi açılır, cevap vermezsen soru
+  (**Ayarlar → Güvenlik → Fren**). Kart her istekte olduğu gibi açılır, cevap vermezsen soru
   terminalde bekler. `node_modules`'ı, bir önbelleği ya da git'in yok saydığı bir derleme klasörünü silmek
   sayılmaz; bir sonraki kurulum ya da derleme onları yeniden yapar. Kendi *reddet* ve *her zaman sor*
   kuralların her modda geçerlidir. Fren yalnızca soru ekler, hiçbir şeyi onaylamaz. Yine de sorulmadan
@@ -402,10 +402,10 @@ olmadığında adanın durduğu kenara çekilir.
   imzasını taşıdığını doğrular, kurar ve Nobi'yi yeniden açar; adada bekleyen bir istek varsa önce onu
   yanıtlarsın. Sonra ada neyin yeni olduğunu bir kez söyler. Bu 4.4'ten itibaren çalışır; daha eski bir
   sürümden son sürümü bir kez elle kurarsın ([ayrıntılar](docs/kurulum.md#8-güncelleme)).
-- **Ayarlarda arama.** Ayar sekmelerinin üstündeki alan (`Ctrl+K`, Mac'te `⌘K`) bir sekmeyi, bir
-  kartı ya da tek bir ayarı hem pencerenin gösterdiği hem de insanın aklına gelen sözcüklerle bulur:
-  `karanlık mod`, `pomodoro`, `telegram`; pencerenin dili ne olursa olsun Türkçe ya da İngilizce, Türkçe
-  harflerle ya da onlarsız (`guvenlik`, Güvenlik'i bulur). Enter ya da tıklama onu açar ve bir an parlatır.
+- **Ayarlarda arama.** Ayar sayfalarının üstündeki alan (`Ctrl+K`, Mac'te `⌘K`) bir sayfayı, bir kartı ya da
+  tek bir ayarı hem pencerenin gösterdiği hem de insanın aklına gelen sözcüklerle bulur: `karanlık mod`,
+  `pomodoro`, `telegram`; pencerenin dili ne olursa olsun Türkçe ya da İngilizce, Türkçe harflerle ya da
+  onlarsız (`guvenlik`, Güvenlik'i bulur). Enter ya da tıklama onu açar ve bir an parlatır.
 
 ### 🎧 Adada
 
@@ -421,7 +421,7 @@ saate uyar (**Ayarlar → Genel → Gündüz ve gece**).
   tarihi, havayı, sıradaki notunu veya planının ne kadar dolduğunu gösterir (**Ayarlar → Ada**).
 - **Tek sıra kart.** Oturumların altında **Medya**, **Gün**, **Hava**, **Odak** ve **Sistem**, her biri
   söyleyeceğini bir iki sözcükle söyler. Bir basış kartı açar, ikincisi kapatır; işine yaramayanı
-  kaldırabilirsin (**Ayarlar → Ada → Ada bileşenleri**).
+  kaldırabilirsin (**Ayarlar → Kartlar**).
 - **Medya.** Çalan parça, arkasında bulanık kapak görseli, tıklayıp ileri sarabileceğin canlı bir süre
   çubuğu ve oynat, duraklat, sonraki, önceki düğmeleri. Windows'ta sistem medya kontrollerini (Spotify,
   tarayıcılar…), macOS'ta Spotify ve Müzik'i, Linux'ta MPRIS destekleyen her oynatıcıyı (Spotify, VLC,
@@ -453,13 +453,12 @@ saate uyar (**Ayarlar → Genel → Gündüz ve gece**).
 - **Dikte ve hazır promptlar.** Asistanın kutusundaki 🎙 düğmesi sistemin dikte özelliğini başlatır
   (Windows'ta sesle yazma, macOS'ta Dikte; Linux'ta sistem dikte özelliği olmadığı için orada düğme
   yok); **Hazır promptlar** yapay zekâyı yeni kullananlara yirmiye yakın doldur-gönder kalıbı sunar.
-  Claude, ChatGPT, Perplexity ya da Copilot uygulaması yüklüyse asistan tarayıcı yerine onu açar
-  (**Ayarlar → Ada → Asistan → Yüklü uygulamaları kullan**).
+  Claude, ChatGPT, Perplexity ya da Copilot uygulaması yüklüyse asistan tarayıcı yerine onu açar.
 - **Söyle, yapsın.** `Ctrl+Alt+V`'ye basılı tut ve “durdur”, “ne yapıyor” ya da “reddet” de: Nobi'nin on
   yedi dilinin her birinde on dokuz komut, bir de ajanın sorusuna vereceğin cevap. Söylediğin,
   bilgisayarında Whisper'ın küçük bir kopyasıyla anlaşılır; ses hiçbir zaman kaydedilmez, yazıya dökülmez,
   gönderilmez. Hiçbir ses bir isteğe izin vermez, bir planı onaylamaz, çünkü bir videodan da gelebilir;
-  Nobi'yi duraklatmak da bir tık ister. **Ayarlar → Sesli komut**'tan sen açana kadar kapalıdır; açınca
+  Nobi'yi duraklatmak da bir tık ister. **Ayarlar → Konuşma**'dan sen açana kadar kapalıdır; açınca
   gereken 80 MB'lık dosya bir kez iner ([neler söyleyebilirsin](docs/kurulum.md#sesli-komut)).
 
 <p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/listen-day.webp"><img src="docs/media/tr/listen.webp" width="760" alt="Bir sesli komut söylenirken: ada sesin dalgasını ve söylenebilecek üç sözü gösteriyor; altında masaüstü maskotu, bir aslan, patisi kulağında dinliyor"></picture></p>
@@ -537,18 +536,18 @@ foot ve xterm'den ilk bulunan; Mac'te Terminal.
 
 ### 🔒 Gizlilik
 
-- **Telemetri yok, hesap yok.** Açıkça istediğin mesaj incelemesi, **Burada sor** ile sorduğun asistan
-  sorusu, bir yer seçtiğinde hava durumu kartı (ve **Ara**'ya bastığında o yerin aranması), bastığında (ya
-  da açarsan günde bir kez) **Güncellemeleri denetle**, istediğinde inen sesli komut dosyası ve sen açınca
-  paket denetimi ile telefonun dışında Nobi ağ isteği yapmaz; **Ayarlar → Hakkında** hepsini, hangisinin
-  açık olduğuyla birlikte sıralar. Paket denetimi yalnızca paketin adını ve sürümünü gönderir; komut ya da
-  proje hakkında hiçbir şey gitmez. Telefonuna giden mesaj Telegram'dan geçer ve Telegram onu okuyabilir;
-  gizli değerler önce çıkarılır. Bir yapay zekâ uygulamasına mesaj göndermek o uygulamayı ya da tarayıcını
-  açar; Nobi kendisi bir şey göndermez — ama web'deki ChatGPT, Claude, Perplexity, Copilot ve Grok için
-  mesaj sayfa adresinin içindedir: servis onu sayfa açılırken alır, tarayıcı geçmişin de saklar. Ollama
-  varsayılan olarak yerel servisini kullanır; **cloud** etiketli Ollama modelleri taslağı dışarı
-  iletebilir. OpenAI yalnızca onu seçip **Mesajı iyileştir** dediğinde taslağı alır. İsteğe bağlı API
-  anahtarı ve botunun anahtarı işletim sisteminin güvenli parola kasasında durur.
+- **Telemetri yok, hesap yok.** Açıkça istediğin mesaj incelemesi, **Burada sor** ile sorduğun asistan sorusu,
+  bir yer seçtiğinde hava durumu kartı (ve **Ara**'ya bastığında o yerin aranması), bastığında (ya da açarsan
+  günde bir kez) **Güncellemeleri denetle**, istediğinde inen sesli komut dosyası ve sen açınca paket denetimi
+  ile telefonun dışında Nobi ağ isteği yapmaz; [gizlilik politikası](PRIVACY.md) hepsini sıralar. Paket
+  denetimi yalnızca paketin adını ve sürümünü gönderir; komut ya da proje hakkında hiçbir şey gitmez.
+  Telefonuna giden mesaj Telegram'dan geçer ve Telegram onu okuyabilir; gizli değerler önce çıkarılır. Bir
+  yapay zekâ uygulamasına mesaj göndermek o uygulamayı ya da tarayıcını açar; Nobi kendisi bir şey göndermez —
+  ama web'deki ChatGPT, Claude, Perplexity, Copilot ve Grok için mesaj sayfa adresinin içindedir: servis onu
+  sayfa açılırken alır, tarayıcı geçmişin de saklar. Ollama varsayılan olarak yerel servisini kullanır;
+  **cloud** etiketli Ollama modelleri taslağı dışarı iletebilir. OpenAI yalnızca onu seçip **Mesajı
+  iyileştir** dediğinde taslağı alır. İsteğe bağlı API anahtarı ve botunun anahtarı işletim sisteminin güvenli
+  parola kasasında durur.
 - **Veriler yerel.** Ayarlar, geçmiş ve kayıt dosyası JSON, JSON Lines ve düz metindir. Taslaklar ve
   düzenlenmiş mesajlar geçmişe kaydedilmez, ajana yazdıkların da. Bir ajanın komutunun sildikleri,
   seçtiğin süre boyunca yalnız senin hesabının açabildiği bir klasörde durur; **Ayarlar → Geçmiş**'ten
@@ -667,28 +666,27 @@ Wayland dahil) anlatır; güncelleme, kaldırma, sorun giderme ve
 
 ## Nobi'yi ilk açtığında
 
-Baykuş ekranın üstünde selam verir, ardından ada kenara çekilir ve Nobi bildirim alanından (Mac'te
-menü çubuğundan, Linux'ta sistem tepsisinden) nöbetini sürdürür. İlk açılışta ayrıca kısa bir hoş
-geldin sihirbazı açılır: maskotunu ve dilini seç, ajanlarını bağla, sağlık testini çalıştır, güvenlik
-temellerini ayarla, bitti. Test geçince denemen için bir istek de gönderebilir, zararsız ya da tehlikeli;
-ne cevap verirsen ver hiçbir şey çalışmaz. Bitirince maskot masaüstünün köşesine de gelir; istemezsen son
-sayfada kapatırsın. Sihirbazı atlayabilirsin: oradaki seçimlerin hepsi Ayarlar'da da var, **Ayarlar →
-Hakkında** da onu yeniden açar.
+Baykuş ekranın üstünde selam verir, ardından ada kenara çekilir ve Nobi bildirim alanından (Mac'te menü
+çubuğundan, Linux'ta sistem tepsisinden) nöbetini sürdürür. İlk açılışta ayrıca kısa bir hoş geldin sihirbazı
+açılır: maskotunu ve dilini seç, ajanlarını bağla, sağlık testini çalıştır, bitti. Test geçince denemen için
+bir istek de gönderebilir, zararsız ya da tehlikeli; ne cevap verirsen ver hiçbir şey çalışmaz. Bitirince
+maskot masaüstünün köşesine de gelir; istemezsen son sayfada kapatırsın. Sihirbazı atlayabilirsin: oradaki
+seçimlerin hepsi Ayarlar'da da var, **Ayarlar → Hakkında** da onu yeniden açar.
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/wizard-day.webp"><img src="docs/media/tr/wizard.webp" width="760" alt="İlk açılışta gelen hoş geldin sihirbazı: beş adım (Hoş geldin, Bağlantı, Sağlık testi, Güvenlik, Hazır), dil seçimi ve seçilecek maskotlar"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/wizard-day.webp"><img src="docs/media/tr/wizard.webp" width="760" alt="İlk açılışta gelen hoş geldin sihirbazı: dört adım (Hoş geldin, Bağlantı, Sağlık testi, Hazır), dil seçimi ve seçilecek maskotlar"></picture>
 </p>
 
 Nobi, Claude Code'u `~/.claude/settings.json` dosyasındaki hook'larla görür. Sihirbazın **Bağlantı**
-adımı — ya da istediğin zaman **Ayarlar → Claude Code → Hook'ları kur…** — onları dikkatle ekler:
+adımı — ya da istediğin zaman **Ayarlar → Ajanlar → Claude Code → Bağla…** — onları dikkatle ekler:
 yapılacak değişikliği fark (diff) olarak görürsün, önce tarihli bir yedek alınır, diğer ayarların,
 yorumların ve başka araçların hook'ları olduğu gibi kalır, sen tıklamadan hiçbir şey yazılmaz. Sonra **Sağlık
 testi**'ne bas; relay'i Claude Code'un çalıştırdığı gibi çalıştırır. O sırada açık olan oturumları
 yeniden başlat: Claude Code hook'ları oturum başlarken okur.
 
-Aynı adım bilgisayarında bulduğu diğer ajanları da listeler. Sonradan ChatGPT Work ve Codex **Ayarlar →
-ChatGPT**'den; Cursor / Grok Build, Gemini CLI, Qwen Code, Copilot CLI, Antigravity, Amp ve OpenCode
-**Ayarlar → Diğer ajanlar**'dan, her biri aynı incelenen farktan sonra bağlanır. [Hangisinden ne
+Aynı adım bilgisayarında bulduğu diğer ajanları da listeler. Sonradan ChatGPT Work ve Codex, Cursor / Grok
+Build, Gemini CLI, Qwen Code, Copilot CLI, Antigravity, Amp ve OpenCode **Ayarlar → Ajanlar**'dan, her biri
+aynı incelenen farktan sonra bağlanır. [Hangisinden ne
 bekleyeceğini](docs/kurulum.md#diğer-ajanlar-isteğe-bağlı) ve [başka bir
 aracın](docs/kurulum.md#başka-bir-araç) oturumlarını nasıl göstereceğini kılavuz anlatır.
 
@@ -730,11 +728,10 @@ oturumlar arasında gezer, Enter birini açar, `Ctrl+F` arar, `1`–`9` bir soru
 küçültür. Oklarla geldiğin oturumda `G` penceresine gider, `S` onu durdurur, `/` arar. Bunların hiçbiri bir
 isteğe izin vermez.
 
-Tepsi simgesinde (Mac'te menü çubuğu simgesinde) **Nobi'yi aç**, **Haftalık özet**, **Bütün ajanları
-durdur**, **Ayarlar…**, **Duraklat / devam et**, **Rahatsız etme**, **Bir saat rahatsız etme**, **Masaüstü
-maskotu** ve **Çıkış** var. Duraklatmak bekleyen her isteği terminale geri verir ve bunu oturumun zaman
-çizelgesine yazar. Gizli bir ada neredeyse hiç kaynak harcamaz: animasyon döngüsü durur, imleç
-takibi uykuya geçer.
+Tepsi simgesinde (Mac'te menü çubuğu simgesinde) **Adayı aç**, **Haftalık özet**, **Bütün ajanları durdur**,
+**Ayarlar…**, **Duraklat / devam et**, **Rahatsız etme**, **Bir saat rahatsız etme**, **Maskot masaüstünde**
+ve **Çıkış** var. Duraklatmak bekleyen her isteği terminale geri verir ve bunu oturumun zaman çizelgesine
+yazar. Gizli bir ada neredeyse hiç kaynak harcamaz: animasyon döngüsü durur, imleç takibi uykuya geçer.
 
 ### Onay kartı
 
@@ -816,12 +813,12 @@ takibi uykuya geçer.
   basınca klavyeyle açar. Sesli komut açıksa seçeneği ya da “ikincisi” gibi yerini söyle, sonra “gönder”;
   bu yalnızca Nobi onu az önce kendisi duyduysa geçerlidir. Bunları yalnız sen cevaplarsın; hiçbir kural
   cevaplamaz.
-- **Planlar.** Claude bir planı bitirdiğinde onu kartta oku ve **Planı onayla**'ya bas ya da neyin
-  değişmesi gerektiğini yazıp **Notla geri gönder**: Claude notu okur ve planlamaya devam eder. **Bu projede
-  dosya düzenlerken bir daha sorma**, oturumun o andan sonra projenin dosyalarını, riskin DÜŞÜK olduğu
-  yerlerde, sormadan değiştirmesine izin verir; komutlar ve daha riskli dosyalar yine sorulur. Otomatik izin
-  kapalıyken, sıkı bir projede, ev klasöründe ve emir okumuş bir oturumda sunulmaz. Soruları ve planları
-  **Ayarlar → Claude Code → Sorular ve planlar**'dan kapatabilirsin.
+- **Planlar.** Claude bir planı bitirdiğinde onu kartta oku ve **Planı onayla**'ya bas ya da neyin değişmesi
+  gerektiğini yazıp **Notla geri gönder**: Claude notu okur ve planlamaya devam eder. **Bu projede dosya
+  düzenlerken bir daha sorma**, oturumun o andan sonra projenin dosyalarını, riskin DÜŞÜK olduğu yerlerde,
+  sormadan değiştirmesine izin verir; komutlar ve daha riskli dosyalar yine sorulur. Otomatik izin kapalıyken,
+  sıkı bir projede, ev klasöründe ve emir okumuş bir oturumda sunulmaz. Soruları ve planları **Ayarlar →
+  Ajanlar**'da, Claude Code'un kartından kapatabilirsin.
 - **Toplu onay.** İki ya da daha fazla DÜŞÜK istek beklerken karttaki bir satır onların listesini açar ve
   **Hepsine izin ver** seçeneğini sunar: tek bir gerçek tıklama tam olarak listelenen isteklere
   izin verir. Sorular, planlar, dosya yazma ve düzenlemeleri (içerikleri kendi kartlarında) ve
@@ -1071,7 +1068,7 @@ boşluklarla yapıştırılan veya içe aktarılan bir klasör (`"C:\src\app"`) 
 da riski düşüren bir kural — yalnızca tam yazıldığı gibi büyük/küçük harfli klasör için geçerlidir;
 sıkılık ve reddeden, soran ya da riski yükselten bir kural her yazılışı kapsar.
 
-**Otomatik izin tavanı** (Ayarlar → Güvenlik) — *Kapalı*, *Sadece DÜŞÜK* (varsayılan) ya da
+**Otomatik izin** (Ayarlar → Güvenlik) — *Kapalı*, *Sadece DÜŞÜK* (varsayılan) ya da
 *DÜŞÜK + ORTA*. Kuralların, güvenilir projelerin ve oturum izinlerinin sensiz onaylayabileceği en yüksek riski
 belirler. YÜKSEK ve KRİTİK asla otomatik onaylanmaz: sınır Rust'ta durur ve elle düzenlenmiş bir
 ayar dosyası onu kaldıramaz.
@@ -1079,7 +1076,7 @@ ayar dosyası onu kaldıramaz.
 ### Geçmiş
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/settings-history-day.webp"><img src="docs/media/tr/settings-history.webp" width="760" alt="Ayarlar'daki Geçmiş sayfası: silinenlerin ne kadar saklandığını ve her birinin yanında Geri al düğmesi olan dört silmeyi gösteren Geri alma kartı, altında istekleri kaydeden anahtar"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/settings-history-day.webp"><img src="docs/media/tr/settings-history.webp" width="760" alt="Ayarlar'daki Geçmiş sayfası: silinen dosyalar, ne kadar saklandıkları ve her birinin yanında Geri al düğmesi olan dört silme"></picture>
 </p>
 
 En üstte, ajanların komutlarının sildikleri ya da git'e attırdıkları durur; her birinin yanında **Geri
@@ -1100,7 +1097,7 @@ programları için (örneğin Türkçe Excel) — noktalı virgülle ayrılır v
 okunacak hücreler etkisiz hâle getirilir.
 
 Geçmiş, [Nobi'nin veri klasöründeki](docs/kurulum.md#10-dosyalar-nerede) `audit.jsonl` dosyasında durur;
-dosya 10 MB'a ulaşınca (ayarlanabilir) eski kayıtlar `audit.1.jsonl`'e taşınır. **Ayarlar → Geçmiş**'ten
+dosya 10 MB'a ulaşınca eski kayıtlar `audit.1.jsonl`'e taşınır. **Ayarlar → Geçmiş**'ten
 kapatılabilir ya da temizlenebilir. Bozuk bir satır dosyanın tamamını değil yalnız kendini kaybettirir;
 macOS ve Linux'ta dosyayı yalnız senin hesabın okuyabilir. Unix izinleri olmayan bir dosya sistemi (FAT,
 exFAT, bazı ağ paylaşımları) bunun dışındadır: orada Nobi klasörü olduğu gibi kullanır ve bunu kayıt
@@ -1110,13 +1107,13 @@ dosyasına yazar.
 
 | Eylem | Varsayılan |
 | --- | --- |
-| Adayı aç ya da kapat | `Ctrl+Alt+N` |
-| Karttaki isteği reddet | `Ctrl+Alt+D` |
-| Karttaki isteğe izin ver | Atanmamış — sadece DÜŞÜK riskli istekler |
-| Rahatsız etmeyi aç / kapat | Atanmamış |
-| Asistanı aç | `Ctrl+Alt+Space` |
-| Çalışan bütün ajanları durdur | Atanmamış |
-| Masaüstü maskotunu gizle ya da geri çağır | Atanmamış |
+| Adayı aç/kapat | `Ctrl+Alt+N` |
+| İsteği reddet | `Ctrl+Alt+D` |
+| DÜŞÜK isteğe izin ver | Atanmamış |
+| Rahatsız etmeyi aç/kapat | Atanmamış |
+| Maskota sor | `Ctrl+Alt+Space` |
+| Ajanları durdur | Atanmamış |
+| Maskotu gizle/çağır | Atanmamış |
 | Sesli komut ver: basılı tut ya da bir kez bas | `Ctrl+Alt+V`, sesli komut açıkken |
 
 Mac'te Ctrl, ⌃ Control; Alt, ⌥ Option tuşudur. Kısayollar her pencerede çalışır. Linux'ta bir Wayland
@@ -1141,7 +1138,7 @@ bir istek olduğunu söyler. Başlangıcı ve bitişi aynı olan sessiz saatler 
 sessizlik için Rahatsız etme'yi kullan.
 
 Bunların hiçbiri açık değilken de, tam önünde duran pencerede biten bir tur ses çıkarmaz; odak sayacı
-işlerken biten işler de. İkisi de kapatılabilir: **Ayarlar → Bildirimler** ve **Ayarlar → Ada**.
+işlerken biten işler de. İkisini de **Ayarlar → Bildirimler**'den kapatabilirsin.
 
 ## Güvenlik modeli
 
@@ -1195,7 +1192,7 @@ sunucularını bekleyerek geçirir.
 göndermez; Nobi her çağrıyı çalışmak üzereyken okur. `git push --force`, `rm -rf src` ya da
 `curl … | bash` için Claude Code yine sorar ve kart adada açılır; `ls`, bir düzenleme ya da
 `rm -rf node_modules` sessizce geçer. Betikte (`claude -p`) soracak kimse yoktur; frenin durdurduğu
-çalışmaz ve Claude nedenini öğrenir. Ayarı **Ayarlar → Güvenlik → Otomatik mod freni**'nde.
+çalışmaz ve Claude nedenini öğrenir. Ayarı **Ayarlar → Güvenlik → Fren**'de.
 
 </details>
 

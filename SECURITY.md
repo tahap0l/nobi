@@ -93,18 +93,17 @@ be undone, again as far as that agent lets a hook go. It runs as you, on your ma
 own only where you told it to — a rule, a trusted project or a session grant — and never above MEDIUM
 risk.
 
-Network access is limited to what you switch on: Prompt Studio's model request (Ollama on loopback,
-whose cloud-tagged models may forward the draft, or the OpenAI API after you select it and click
-**Improve message**), the island assistant's **Ask here** (the same provider), the weather card, which
-asks Open-Meteo for the forecast of the place you pick, and for towns of the name you typed when you
-press **Find**, the package check, which asks the npm, PyPI and crates.io registries and OSV about
-packages by name, approvals on your phone, which go through `api.telegram.org`, and GitHub, for a newer
-version of Nobi (its API, or this repository's releases page when that refuses) and for the file that
-voice commands need. **Settings → About** lists them all, and which of them are on. Nobi only ever calls
-out: it opens no port. Sending a message to an AI app from the assistant opens that app through a fixed
-link, or your browser at a fixed `https://` address; for most targets the message travels in that link
-or address, and the service may answer it as soon as it opens (the [privacy policy](PRIVACY.md) says
-which).
+Network access is limited to what you switch on: Prompt Studio's model request (Ollama on loopback, whose
+cloud-tagged models may forward the draft, or the OpenAI API after you select it and click **Improve
+message**), the island assistant's **Ask here** (the same provider), the weather card, which asks Open-Meteo
+for the forecast of the place you pick, and for towns of the name you typed when you press **Find**, the
+package check, which asks the npm, PyPI and crates.io registries and OSV about packages by name, approvals
+on your phone, which go through `api.telegram.org`, and GitHub, for a newer version of Nobi (its API, or
+this repository's releases page when that refuses) and for the file that voice commands need. The [privacy
+policy](PRIVACY.md) lists them all. Nobi only ever calls out: it opens no port. Sending a message to an AI
+app from the assistant opens that app through a fixed link, or your browser at a fixed `https://` address;
+for most targets the message travels in that link or address, and the service may answer it as soon as it
+opens (the [privacy policy](PRIVACY.md) says which).
 
 Nobi runs on Windows, on macOS (since 0.2.0) and on Linux (since 2.3.0). Where they differ, this
 page says so.
@@ -454,20 +453,20 @@ agent waits for the answer and nothing runs, whatever it is. No rule answers it,
 history and to no phone. What makes it practice is the name of its session, drawn at random for that one
 time, so an agent can't pass a request of its own off as one (`src-tauri/src/practice.rs`).
 
-**Careful with `~/.claude/settings.json`.** Installing or removing hooks from the app always shows a
-diff first, saves a dated backup, merges without touching other settings or other tools' hooks, writes
-only after an explicit click, and refuses if the file changed since the preview. What is written is
-exactly what the preview showed: the diff is computed on the file's own text, so any other reformatting
-would show in it too — a change of line endings is named at the top of the diff, which then shows each
-carriage return as `␍` — the file keeps its key order, and a backup is announced only when there is a
-file to back up. Writes go to a temporary file that is renamed over the original — for a symbolic link,
-over the file it points to, so the link stays a link — and a file that can't be read or parsed is never
-overwritten. Comments stay as they are, and where one stands inside an entry Nobi would have to change
-it changes nothing and says so. A status line of your own stays the one you see: on macOS and Linux the
-relay can read along in front of it and hands on every byte, and taking Nobi out puts the line back as
-it was. The files of the other agents are handled the same way. When Claude Code keeps its settings
-elsewhere with an absolute `CLAUDE_CONFIG_DIR`, Nobi writes `$CLAUDE_CONFIG_DIR/settings.json` instead,
-provided Nobi itself sees that variable; Settings → Claude Code shows which file it uses.
+**Careful with `~/.claude/settings.json`.** Installing or removing hooks from the app always shows a diff
+first, saves a dated backup, merges without touching other settings or other tools' hooks, writes only after
+an explicit click, and refuses if the file changed since the preview. What is written is exactly what the
+preview showed: the diff is computed on the file's own text, so any other reformatting would show in it too
+— a change of line endings is named at the top of the diff, which then shows each carriage return as `␍` —
+the file keeps its key order, and a backup is announced only when there is a file to back up. Writes go to a
+temporary file that is renamed over the original — for a symbolic link, over the file it points to, so the
+link stays a link — and a file that can't be read or parsed is never overwritten. Comments stay as they are,
+and where one stands inside an entry Nobi would have to change it changes nothing and says so. A status line
+of your own stays the one you see: on macOS and Linux the relay can read along in front of it and hands on
+every byte, and taking Nobi out puts the line back as it was. The files of the other agents are handled the
+same way. When Claude Code keeps its settings elsewhere with an absolute `CLAUDE_CONFIG_DIR`, Nobi writes
+`$CLAUDE_CONFIG_DIR/settings.json` instead, provided Nobi itself sees that variable; Settings → Agents shows
+which file it uses, under Details on Claude Code's card.
 
 `nobi --remove-hooks` is the one path without a preview. The Windows uninstaller runs it, and on
 macOS and Linux you run it by hand before deleting the app. Installing Nobi over 2.x is not such a
