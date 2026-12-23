@@ -42,7 +42,9 @@ function speakers() {
     return Object.fromEntries(
       Object.keys(phrases).flatMap((lang) => {
         const mine = voices.filter((v) => v.locale.startsWith(LOCALES[lang] ?? `${lang}_`));
-        const voice = mine.find((v) => v.name === VOICES[lang]) ?? mine[0];
+        // "Eddy (Japanese (Japan))" and its like are the old robots' voices; nobody sounds like that.
+        const natural = mine.filter((v) => !v.name.includes("("));
+        const voice = mine.find((v) => v.name === VOICES[lang]) ?? natural[0] ?? mine[0];
         if (!voice) return [];
         console.log(`${lang}: ${voice.name}`);
         const say = (text, file) =>

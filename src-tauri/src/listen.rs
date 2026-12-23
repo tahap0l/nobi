@@ -69,16 +69,6 @@ fn phrases(language: &str, command: usize) -> &'static [String] {
     SAID.get(language).and_then(|all| all.get(COMMANDS[command])).map_or(&[], Vec::as_slice)
 }
 
-/// The words `language` is listened for in: the model writes all Mandarin in
-/// simplified characters.
-fn heard_as(language: &str) -> &str {
-    if language == "zh-Hant" {
-        "zh-Hans"
-    } else {
-        language
-    }
-}
-
 #[derive(Serialize)]
 pub struct Sayable {
     command: &'static str,
@@ -291,9 +281,9 @@ fn with_ears<T>(
             None => Ears::open(&model())?,
         };
         let list: Vec<(usize, String)> = (0..COMMANDS.len())
-            .flat_map(|i| phrases(heard_as(language), i).iter().map(move |phrase| (i, phrase.clone())))
+            .flat_map(|i| phrases(language, i).iter().map(move |phrase| (i, phrase.clone())))
             .collect();
-        let taught = ears.learn(heard_as(language), &list)?.ok_or("no such language")?;
+        let taught = ears.learn(language, &list)?.ok_or("no such language")?;
         *held = Some((ears, language, taught));
     }
     let done = held.as_ref().map_or(Err("no model".into()), |(ears, _, taught)| then(ears, taught));

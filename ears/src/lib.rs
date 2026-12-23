@@ -86,6 +86,20 @@ const FINALISTS: usize = 28;
 /// The decoder's layers, each with a memory of its own.
 const LAYERS: usize = 6;
 
+/// A phrase the way the model writes it: Mandarin in simplified characters, wherever
+/// it is spoken. Knows the characters that phrases.json has.
+fn written(language: &str, phrase: &str) -> String {
+    const SIMPLER: &str = "來来絕绝許许麼么樣样現现況况誰谁嗎吗開开啟启島岛諾诺關关閉闭靜静點点擾扰聲声說说話话暫暂繼继續续裡里過过寫写給给訴诉訊讯個个問问題题設设計计時时專专";
+    if language != "zh-Hant" {
+        return phrase.to_string();
+    }
+    let simpler = |c: char| {
+        let mut pairs = SIMPLER.chars();
+        std::iter::from_fn(|| pairs.next().zip(pairs.next())).find(|(from, _)| *from == c).map_or(c, |(_, to)| to)
+    };
+    phrase.chars().map(simpler).collect()
+}
+
 /// Phrases to listen for in one language, as the model spells them.
 pub struct Phrases {
     language: i32,
@@ -231,7 +245,8 @@ impl Ears {
     fn spelled(&self, language: &str, list: &[(usize, String)]) -> Option<Phrases> {
         // Chinese and Japanese are written without spaces, also before the first word.
         let spaced = !language.starts_with("zh") && !language.starts_with("ja");
-        let list = list.iter().map(|(what, phrase)| (*what, self.words.spell(phrase, spaced))).collect();
+        let list =
+            list.iter().map(|(what, phrase)| (*what, self.words.spell(&written(language, phrase), spaced))).collect();
         Some(Phrases { language: token::language(language)?, list, silent: Vec::new() })
     }
 
@@ -672,6 +687,24 @@ mod tests {
     }
 
     #[test]
+    fn mandarin_is_spelled_in_the_characters_the_model_writes() {
+        assert_eq!(written("zh-Hant", "開啟設定"), "开启设定");
+        assert_eq!(written("ja", "設定を開いて"), "設定を開いて", "Japanese has characters of its own");
+        let all: serde_json::Value = serde_json::from_str(PHRASES).unwrap();
+        let phrases = |language: &str| -> Vec<String> {
+            let commands = all[language].as_object().unwrap().values();
+            commands.flat_map(|p| p.as_array().unwrap()).map(|p| p.as_str().unwrap().to_string()).collect()
+        };
+        // A character the mainland's phrases don't have has another form there, or is one of these.
+        let known: String = phrases("zh-Hans").concat() + "定";
+        for phrase in phrases("zh-Hant") {
+            let changed = |c: char| written("zh-Hant", &c.to_string()) != c.to_string();
+            let strange = phrase.chars().find(|c| !c.is_ascii() && !known.contains(*c) && !changed(*c));
+            assert_eq!(strange, None, "{phrase}: how does the model write this one?");
+        }
+    }
+
+    #[test]
     fn a_file_that_is_not_whole_is_refused() {
         let path = std::env::temp_dir().join(format!("nobi-ears-{}", std::process::id()));
         for bytes in [&b""[..], b"something else", b"NOBIEAR1\xff\xff\xff\xff{}", b"NOBIEAR1\x02\0\0\0{}"] {
@@ -706,15 +739,13 @@ mod tests {
         // By language: how many there were, how many were taken for another, and how long they took.
         let mut tally = std::collections::BTreeMap::<&str, (usize, usize, u128)>::new();
         for (file, language, want) in &clips {
-            // The model writes all Mandarin in simplified characters (listen.rs `heard_as`).
-            let heard_as = if language == "zh-Hant" { "zh-Hans" } else { language };
-            let commands = all[heard_as].as_object().unwrap();
+            let commands = all[language].as_object().unwrap();
             let list: Vec<(usize, String)> = commands
                 .values()
                 .enumerate()
                 .flat_map(|(i, ps)| ps.as_array().unwrap().iter().map(move |p| (i, p.as_str().unwrap().to_string())))
                 .collect();
-            let phrases = ears.learn(heard_as, &list).unwrap().unwrap();
+            let phrases = ears.learn(language, &list).unwrap().unwrap();
             let wav = std::fs::read(file).unwrap();
             // 16 bits a sample, 16 000 a second, one channel; the sound is what follows "data".
             let at = wav.windows(4).position(|w| w == b"data").unwrap() + 8;
