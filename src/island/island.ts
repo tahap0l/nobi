@@ -29,7 +29,7 @@ import { dress } from "../ui/tone";
 import { canStopNow } from "../ui/tell";
 import { Listening } from "./listening";
 import { isStale, sessionMood, syncMinis } from "../ui/minis";
-import { SHRINK_AFTER_MS, buildPill, type Pill } from "../ui/pill";
+import { SHRINK_AFTER_MS, buildPill, type Pill, type PillActions } from "../ui/pill";
 import { buildViews, canStop, type ViewActions, type ViewHost } from "../ui/views";
 import { IslandStateMachine } from "./fsm";
 import { expectResult, leaveToAgent, unexpectResult } from "./hooks";
@@ -209,8 +209,13 @@ export class Island {
   private restTimer: number | null = null;
   /** The mouse called the pill out of the edge: nobody else needs it there. */
   private woken = false;
-  /** A press on the pill. */
-  private unfold = () => this.fsm.click();
+  /** What comes of a press on the pill, and of what it says. */
+  private pillActions: PillActions = {
+    open: () => this.fsm.click(),
+    refit: () => this.fitPill(),
+    stop: (sessionId) => this.stop(sessionId),
+    stay: () => this.fsm.cancelTimers(),
+  };
   /** Ends the mascot's writing along, a moment after the user's last letter. */
   private along: number | null = null;
   /** The field that asked for the keyboard, focused again once the window has it. */
@@ -426,7 +431,7 @@ export class Island {
     );
     this.owlCanvas = h("canvas", { id: "owl-canvas" });
     this.greetingCanvas = h("canvas", { id: "greeting-canvas" });
-    this.compact = buildPill(this.unfold, () => this.fitPill());
+    this.compact = buildPill(this.pillActions);
 
     this.viewsEl = h("div", { id: "views" });
     for (const v of this.views.values()) this.viewsEl.append(v.el);
@@ -1837,7 +1842,8 @@ export class Island {
       // Only the main button opens the pill or pokes the mascot.
       if (e.button !== 0) return;
       if (State.mode !== "expanded") {
-        this.fsm.click();
+        // The pill's own button is no way in.
+        if (!(e.target as Element | null)?.closest?.(".compact-stop")) this.fsm.click();
         return;
       }
       if (this.isOwlHit(e.clientX, e.clientY)) {
@@ -2443,7 +2449,7 @@ export class Island {
     for (const [name, view] of this.views) views.get(name) && view.el.replaceWith(views.get(name)!.el);
     this.header = header;
     this.views = views;
-    const compact = buildPill(this.unfold, () => this.fitPill());
+    const compact = buildPill(this.pillActions);
     this.compact.el.replaceWith(compact.el);
     this.compact = compact;
     this.dirty = true;

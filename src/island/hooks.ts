@@ -19,6 +19,7 @@ import {
 } from "../core/limits";
 import { pathKey, requestFileKey } from "../core/file-overlap";
 import { Focus } from "../core/focus";
+import { asksFor, reaches, saysOf, waitsForLeave, type Screen } from "../core/hands";
 import { headlineOf } from "../core/headline";
 import { LongDay } from "../core/long-day";
 import { hasWork, startTurn, summariseTurn } from "../core/session-summary";
@@ -76,6 +77,8 @@ interface HookPayload {
   nobi_wary?: { at?: number; texts?: { id?: string; kind?: string }[] };
   /** The window its session runs in is in front. */
   nobi_seen?: boolean;
+  /** On a call that clicks or types: whose screen it works (risk/screen.rs `hands_on`). */
+  nobi_screen?: Screen;
   /** The user stopped the call. */
   is_interrupt?: boolean;
   agent_id?: string;
@@ -271,6 +274,8 @@ function toolLabel(tool: string): string {
 }
 
 function stepLabel(tool: string, input: Record<string, unknown>): string {
+  const says = saysOf(input);
+  if (says) return says;
   const label = toolLabel(tool);
   const str = (k: string) => (typeof input[k] === "string" ? (input[k] as string) : null);
   const cmd = str("command");
@@ -534,7 +539,7 @@ export function lastCall(island: Pick<Island, "isUnderPointer" | "react">, now: 
   const line = due.length > 1 ? t("lc.many", { n: due.length, s: left }) : t("lc.one", { name: s?.name ?? t("session.generic"), s: left });
   announce("approval", line, due.length > 1 ? null : s, true);
   island.react("hoot");
-  if (a.kind === "permission") toast("approval", line, `${headlineOf(a)}: ${notifyText(a.risk.target)}`, false);
+  if (a.kind === "permission") toast("approval", line, `${headlineOf(a)}: ${notifyText(a.said || a.risk.target)}`, false);
   else toast("waiting", line, a.kind === "question" ? firstQuestion(a.input) : t("toast.planBody"), false);
   return true;
 }
@@ -775,6 +780,7 @@ function handle(island: Island, p: HookPayload) {
       const kind = activityOf(tool, p.tool_input ?? {});
       if (kind) s.activity = { kind, doneAt: null };
       else if (s.activity) s.activity.doneAt ??= Date.now();
+      reaches(s, p.nobi_screen, false, Date.now());
       break;
     }
 
@@ -805,6 +811,7 @@ function handle(island: Island, p: HookPayload) {
       if (!s.stopped && !late) {
         if (!hasCard(s) && !stillAsks(s, p)) State.setState(s, "working");
         if (event === "PostToolUseFailure") State.step(s, t("step.toolFailed"));
+        else reaches(s, p.nobi_screen, true, Date.now());
         lookForCircles(island, s, p);
       }
       island.afterApprovalChange();
@@ -821,6 +828,7 @@ function handle(island: Island, p: HookPayload) {
         // unless it was handed over from here.
         if (hasCard(s) || s.state === "elsewhere") break;
         State.setState(s, "elsewhere");
+        waitsForLeave(s);
         const line = placed("fl.asksThere", handBackTo(s), { name: s.name });
         if (!quiet) island.flash(line, "warn");
         announce("hoot", line, s);
@@ -982,6 +990,7 @@ function beginTurn(s: Session) {
   s.stopping = s.fresh = s.knowsIdle = false;
   s.over = false;
   s.helpers = 0;
+  s.hands = null;
   startOver(s);
   s.turn = startTurn(s, Date.now());
   s.lastTurn = null;
@@ -1076,6 +1085,7 @@ const CODEX_ASKS = "request_user_input";
 
 function turnIsOver(s: Session) {
   s.failing = null;
+  s.hands = null;
   s.over = true;
   s.helpers = 0;
 }
@@ -1208,6 +1218,7 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
   const s = sessionFor(p);
   const now = Date.now();
   const kind = p.nobi_kind ?? "permission";
+  const said = asksFor(p.risk, p.tool_input ?? {});
   const before = restored ? p.nobi_waited_ms : p.nobi_spent_ms;
   const waited = typeof before === "number" && before > 0 ? before : 0;
   State.approvals.push({
@@ -1216,6 +1227,7 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
     requestId,
     sessionId: s.id,
     tool: p.tool_name ?? t("tool.generic"),
+    said,
     risk: p.risk,
     note: p.rule_note ?? null,
     keeps: p.nobi_undo ?? null,
@@ -1247,6 +1259,7 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
   });
 
   State.setState(s, "approval");
+  waitsForLeave(s);
   const first = State.approvals.length === 1;
   const risky = needsHold(p.risk.level);
   if (first) {
@@ -1268,7 +1281,7 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
       toast(
         "approval",
         `${risky ? "⚠ " : ""}${t("toast.approval", { name: s.name })}`,
-        `${headlineOf({ risk: p.risk, writes: p.nobi_writes })}: ${notifyText(p.risk.target)}`,
+        `${headlineOf({ risk: p.risk, writes: p.nobi_writes })}: ${notifyText(said || p.risk.target)}`,
       );
     } else {
       const title = t(kind === "question" ? "toast.question" : "toast.plan", { name: s.name });
