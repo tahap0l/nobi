@@ -158,11 +158,14 @@ fn dice() -> (f64, f64) {
     (n(0), n(4))
 }
 
+/// Year, month, day.
+type Date = (u32, u32, u32);
+
 /// Where it had gone by itself and was carried away from, with the day that was: it leaves those
 /// places alone until tomorrow. Kept in memory only.
-static SHOOED: Mutex<Vec<((u32, u32, u32), (f64, f64))>> = Mutex::new(Vec::new());
+static SHOOED: Mutex<Vec<(Date, buddy::Pair)>> = Mutex::new(Vec::new());
 
-fn today() -> (u32, u32, u32) {
+fn today() -> Date {
     let t = crate::sys::local_time();
     (t.year, t.month, t.day)
 }
