@@ -64,6 +64,8 @@ export const octopus: Character = {
   shoulder: { x: 23, y: 15 },
   bust: [41, -50],
   signs: { drop: [42, -33], badge: -60 },
+  // It is tall as it is.
+  wears: { beanie: { y: -40.5, size: 0.9 }, party: { y: -44.6, size: 0.84 } },
   neck: 0.55,
   fluff: 0,
   blush: 0.8,
@@ -139,6 +141,7 @@ export const dragon: Character = {
   shoulder: { x: 20, y: 4 },
   bust: [47, -58],
   signs: { bang: [51, -45], question: [-46, -49], z: [40, -42], drop: [42, -37], voice: [39, -38], badge: -61 },
+  wears: { cap: { dye: 1 }, flower: { x: 30, y: -36 } },
   hasTail: true,
   fluff: 0.35,
   tail(s, C) {
@@ -310,6 +313,11 @@ export const chameleon: Character = {
   shoulder: { x: 21.5, y: 12 },
   bust: [40, -57],
   signs: { badge: -66 },
+  // Its head runs to a point: a crown and a cap go round that, a paper cone sits beside it.
+  wears: {
+    party: { x: -14, y: -42, tilt: -0.6, size: 0.86 }, crown: { x: 1, y: -44.5, tilt: 0.08, size: 1.08 },
+    cap: { y: -38, size: 1.08, dye: 1 }, beret: { y: -42.6, size: 1.06 }, flower: { x: 19, y: -42 }, bow: { x: 12, y: -48, tilt: 0.5 }, shades: { size: 1.12 },
+  },
   limbsInFront: true,
   hasTail: true,
   fluff: 0.2,

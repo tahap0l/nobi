@@ -1,5 +1,6 @@
 // The birds: owl, hawk, eagle, canary and penguin (see cast.ts).
 
+import { lerp } from "../core/anim";
 import { roundRect } from "../core/round-rect";
 import type { Character, Palette } from "./cast";
 import { beak, COMMON, ear, feathers, onCrown, scaled, talons, tone, wing } from "./parts";
@@ -182,6 +183,7 @@ export const hawk: Character = {
   eye: { x: 13.4, y: -15.8, r: 8.8, tilt: 0.12 },
   shoulder: { x: 25.5, y: 9 },
   bust: [37, -46],
+  wears: { bow: { neck: true, size: 0.8 } },
   hasTail: true,
   tail: (s, C) => fan(s, C.wingTip, C.mark, 7, 20, 2),
   torso(s, C) {
@@ -230,6 +232,7 @@ export const eagle: Character = {
   eye: { x: 14.4, y: -16, r: 9, tilt: 0.12 },
   shoulder: { x: 29.5, y: 8 },
   bust: [38, -50, 23],
+  wears: { beanie: { size: 0.95 }, party: { size: 0.95 }, flower: { dye: 1 }, bow: { neck: true, size: 0.8 } },
   neck: 0.2,
   hasTail: true,
   tail: (s, C) => fan(s, C.headBottom, C.headBottom, 7.6, 19, 0),
@@ -279,6 +282,8 @@ export const canary: Character = {
   shoulder: { x: 27.5, y: 13 },
   bust: [37, -56],
   signs: { badge: -62 },
+  // Its crest stands beside a paper cone, and comes up through a crown.
+  wears: { party: { x: -14, tilt: -0.3 }, crown: { x: 1, tilt: 0.06 } },
   neck: 0.16,
   blush: 0.85,
   hasTail: true,
@@ -306,13 +311,14 @@ export const canary: Character = {
     s.fade(s.d1 * 0.9, () => s.fill(CANARY_BAR, C.light));
   },
   behind(s, C, head) {
-    // Three plumes on the crown: they stand up when it is alert and flatten when it is low.
+    // Three plumes on the crown: they stand up when it is alert and flatten when it is low, or under a hat.
     const { ctx } = s;
+    const [up, down] = [s.up * (1 - s.hat), lerp(s.down, 1, s.hat)];
     for (let k = -1; k <= 1; k++) {
       onCrown(s, head, 1, 0.04, 4, () => {
         ctx.translate(k * 2.2, 0);
-        ctx.rotate(k * (0.5 - 0.2 * s.up + 0.34 * s.down) + 0.24 + 0.6 * s.down + s.quiver + s.lag * 0.5 + s.flick * (k === 0 ? 1 : 0.6));
-        const long = (1 + 0.36 * s.up - 0.26 * s.down) * (k === 0 ? 1.2 : 1) * (1 + 0.22 * s.small);
+        ctx.rotate(k * (0.5 - 0.2 * up + 0.34 * down) + 0.24 + 0.6 * down + s.quiver + s.lag * 0.5 + s.flick * (k === 0 ? 1 : 0.6));
+        const long = (1 + 0.36 * up - 0.26 * down) * (k === 0 ? 1.2 : 1) * (1 + 0.22 * s.small);
         s.fill(scaled(PLUME, long), k === 0 ? C.headTop : C.wingTip);
       });
     }
@@ -350,6 +356,7 @@ export const penguin: Character = {
   eye: { x: 13.8, y: -14, r: 8.8 },
   shoulder: { x: 28, y: 10 },
   bust: [37, -45],
+  wears: { bow: { neck: true, size: 0.8 } },
   neck: 0.34,
   blush: 0.5,
   fluff: 0.3,

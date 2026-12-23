@@ -121,6 +121,8 @@ export const robot: Character = {
   shoulder: { x: 28.4, y: 22 },
   bust: [45, -54],
   signs: { bang: [48, -45], drop: [46, -34], voice: [39, -36] },
+  // Beside the antenna; a bow is tied to that.
+  wears: { hat: { x: 6 }, beanie: { size: 0.95 }, crown: { x: 8 }, cap: { x: 6, dye: 1 }, bow: { x: -19, y: -45, tilt: 0 } },
   // Its lamps: quick in danger; and as small as in the pill, the three that run while it works.
   flows: (s) => s.danger * (14 + 46 * s.small) + 56 * s.working * s.small,
   limbsInFront: true,
@@ -578,6 +580,11 @@ export const ghost: Character = {
   shoulder: { x: 27.4, y: 9 },
   bust: [38, -55, 23],
   signs: { voice: [39, -22], badge: -62 },
+  // The curl comes up through a crown, stands beside a paper cone, and has a bow round it.
+  wears: {
+    beanie: { y: -36, size: 0.95 }, party: { x: -11, y: -39, tilt: -0.34, size: 0.9 }, crown: { x: 1, y: -40, tilt: 0.06 }, cap: { y: -37, size: 1.06 },
+    flower: { x: 24, y: -36, dye: 1 }, bow: { x: 0, y: -43.4, tilt: 0.1 },
+  },
   // The hem, and all of it as it floats.
   flows: 10,
   limbsInFront: true,
@@ -804,6 +811,11 @@ export const astronaut: Character = {
   shoulder: { x: 26, y: 15.4 },
   bust: [43, -51],
   signs: { bang: [48, -45], z: [32, -45], drop: [48, -31], voice: [39, -33], badge: -59 },
+  // On the outside of the helmet, and as low as leaves the glass free.
+  wears: {
+    beanie: { y: -43, size: 0.84 }, party: { y: -45, size: 0.8 }, crown: { y: -45 }, cap: { y: -44, size: 0.96 }, beret: { y: -44 },
+    flower: { dye: 1 },
+  },
   // The heart on its chest, while it beats.
   flows: (s) => (pulse(s) > 0.4 ? 14 * s.d1 : 0),
   limbsInFront: true,
@@ -1216,6 +1228,17 @@ export const cloud: Character = {
   shoulder: { x: 39, y: 11 },
   bust: [44, -40, 35],
   signs: { drop: [44, -32], ring: 48 },
+  // On the highest puff, wherever that is just now.
+  wears: {
+    hat: { x: -10.6, y: -37, stays: true }, beanie: { size: 0.86 }, party: { size: 0.94 }, cap: { size: 0.88 }, beret: { size: 0.92 },
+    flower: { x: 24, y: -27, dye: 1 }, bow: { x: -2, y: -41, tilt: 0.3, stays: true }, shades: { x: -10.6, y: -31, far: 21 }, arms: 34,
+    on(s, draw) {
+      s.ctx.save();
+      s.ctx.translate(HEAP.at[3] + 10.6, HEAP.at[4] + 21.4);
+      draw();
+      s.ctx.restore();
+    },
+  },
   limbsInFront: true,
   belted: true,
   fluff: 0,

@@ -98,6 +98,17 @@ export const lantern: Character = {
   shoulder: { x: 27.6, y: 23 },
   bust: [41.5, -65.6, 20.5],
   signs: { bang: [49.6, -46], z: [33, -45], drop: [48, -30], voice: [41.6, -22], badge: -66 },
+  // On the hood: a crown goes round the chimney, a paper cone stands beside the ring.
+  wears: {
+    beanie: { y: -36, size: 0.96 }, party: { x: -18, y: -45, tilt: -0.42, size: 0.85 }, crown: { x: 0, y: -46.5, tilt: 0.06, size: 0.96 },
+    cap: { y: -37, dye: 1 }, beret: { y: -38 }, bow: { x: 15, y: -45, tilt: 0.36 },
+    on(s, draw) {
+      s.ctx.save();
+      s.ctx.translate(0, -2.4 * s.up);
+      draw();
+      s.ctx.restore();
+    },
+  },
   limbsInFront: true,
   hasTail: true,
   flows: 12,
@@ -315,6 +326,11 @@ export const nazar: Character = {
   shoulder: { x: 27, y: 10 },
   bust: [39, -64.6, 24],
   signs: { z: [31, -43], drop: [43, -31], badge: -66 },
+  // Its eye goes almost up to its crown: hats are small and sit high, and a bow is tied to the loop.
+  wears: {
+    hat: { y: -47.4, size: 0.82, sag: 2.6 }, beanie: { size: 0.77, dye: 1 }, party: { size: 0.84, dye: 1 }, crown: { x: 0, y: -48.6, tilt: 0.05 },
+    flower: { x: 27, y: -46 }, bow: { x: 0, y: -52.6, tilt: 0, size: 0.9 },
+  },
   limbsInFront: true,
   single: true,
   nape: () => {},
@@ -671,6 +687,12 @@ export const cactus: Character = {
   shoulder: { x: 32, y: 3 },
   bust: [41, -58, 14],
   signs: { bang: [47, -46], drop: [43, -35], voice: [37, -46], badge: -66 },
+  // Beside its own flower.
+  wears: {
+    under: true,
+    hat: { x: -8, y: -40.4, tilt: -0.14, size: 0.92, side: -1 }, party: { x: -13, tilt: -0.28 }, crown: { x: -11, tilt: -0.2 },
+    flower: { x: 26, y: -37 }, bow: { x: -16, y: -43, tilt: -0.34, dye: 1 },
+  },
   limbsInFront: "holding",
   nape: () => {},
   fluff: 0,
@@ -883,6 +905,12 @@ export const mushroom: Character = {
   blush: 0.75,
   neck: 0.4,
   signs: { bang: [49, -49], question: [-44, -44], z: [30, -44], dots: [36, -49], drop: [50, -35], voice: [41, -44], badge: -66 },
+  // High on its own cap, small and at an angle; across from the leaf.
+  wears: {
+    hat: { x: -13, y: -50, tilt: -0.24, size: 0.68, sag: 4, side: -1 }, beanie: { y: -48.8, size: 0.64, dye: 1 }, cap: { dye: 1 }, beret: { dye: 1 },
+    flower: { x: -27, y: -41 }, bow: { x: -22, y: -51, tilt: -0.5, dye: 1 },
+    on: inCap,
+  },
   // What is under the cap stays under it when that slips.
   crown: (s) => 1 - 0.52 * Math.max(0, s.own),
   torso(s, C) {

@@ -16,7 +16,9 @@
 
 import { Ease, Spring, clamp, lerp, seg } from "../core/anim";
 import type { MascotTheme } from "../core/mascot-theme";
+import type { Outfit } from "../core/outfit";
 import { CAST, type Character, type Gait, type Palette, type SignPlaces } from "./cast";
+import { Clothes } from "./clothes";
 import { signColors } from "./ground";
 import { book, glasses, globe, headphones, helpers, laptop, magnifier, monocle, type Activity } from "./props";
 import { Stage, type Glow } from "./stage";
@@ -513,6 +515,7 @@ export class OwlEngine {
   private prop: Activity | null = null;
   private wanted: Activity | null = null;
   private readonly propW = new Spring(0, 0.32, 0.72);
+  private readonly clothes = new Clothes();
   /** Headphones on while music plays. */
   private music = false;
   /** While it is `listening`: how loud the voice is, 0 to 1, and how much of that has reached its ears. */
@@ -709,6 +712,16 @@ export class OwlEngine {
     this.music = on;
   }
 
+  /** What it wears; null for nothing. It hops on and off again; on a mascot that has not moved yet it simply is on. */
+  setOutfit(outfit: Outfit | null): void {
+    this.clothes.put(outfit, this.t === 0);
+  }
+
+  /** Whether the eyes have something to say, or need to be seen for another reason: dark glasses go up for that. */
+  private get telling(): boolean {
+    return (this.mood !== "idle" && this.mood !== "sleeping") || this.emote !== null || this.dizzyT >= 0;
+  }
+
   /**
    * Holds an expression for a picture: call it after the last update and before
    * drawing. An `open` above 1 lifts the lids right out of sight.
@@ -838,7 +851,7 @@ export class OwlEngine {
     }
     if (this.moodW[this.moodI] < 0.995 || this.yawnT >= 0) return false;
     if (this.holds !== this.prop || !this.propW.settled || !this.musicW.settled) return false;
-    if (Math.abs(this.live - (this.ambient && !this.fStill ? 1 : 0)) > 0.002) return false;
+    if (Math.abs(this.live - (this.ambient && !this.fStill ? 1 : 0)) > 0.002 || !this.clothes.calm) return false;
     for (let i = 0; i < NP; i++) if (!this.springs[i].settled) return false;
     return (
       this.yaw.settled && this.pitch.settled && this.pupilX.settled && this.pupilY.settled &&
@@ -889,7 +902,7 @@ export class OwlEngine {
     const { flows = 0 } = this.who;
     const own = (typeof flows === "number" ? flows : flows(this.stage)) * this.live;
     let fast = Math.max(
-      DRIFT.breath, own, v(this.yaw, 38), v(this.pitch, 4), v(this.pupilX, 4), v(this.pupilY, 4),
+      DRIFT.breath, own, this.clothes.speed, v(this.yaw, 38), v(this.pitch, 4), v(this.pupilX, 4), v(this.pupilY, 4),
       v(this.squash, 9), v(this.ruffle, 5), v(this.jolt, 6), v(this.lag, 6), v(this.flick, 14), v(this.tailFlick, 40),
       v(this.propW, 30), v(this.musicW, 30), of("open", 24), of("happy", 20), of("eye", 14), of("pupil", 8), of("tuft", 14),
       of("puff", 6), of("tilt", 45), of("nod", 1), of("wingL", 55), of("wingR", 55),
@@ -1056,6 +1069,8 @@ export class OwlEngine {
     this.tailFlick.step(dt);
     this.waveAmp.target = this.waveT >= 0 && this.waveT < WAVE_DUR - 0.28 ? 1 : 0;
     this.waveAmp.step(dt);
+    const turned = still ? 0 : this.yaw.velocity + 2 * this.springs[P.tilt].velocity;
+    if (this.clothes.step(dt, turned, this.telling)) this.kick(this.squash, 3);
     if (this.waveAmp.value > 0.001) this.wavePh += slow * 17;
     this.walkW.target = still ? 0 : clamp(this.walk, -1, 1);
     this.walkW.step(dt);
@@ -1493,12 +1508,13 @@ export class OwlEngine {
       // On a stroll the head stays level over the waddle.
       head.roll + sp[P.tilt].value + this.jolt.value * 0.12 + this.yaw.value * 0.12 + own.roll * ow - 0.7 * SWAY * over +
       (still ? 0 : Math.sin(t * 5.2) * 0.13 * dz + Math.sin(t * 2) * 0.04 * W[M_FINISHED]);
-    const lift = this.lift + own.lift * ow + g.bob + (who.floats?.(g) ?? 0);
+    const lift = this.clothes.under(who, this.lift + own.lift * ow + g.bob + (who.floats?.(g) ?? 0), own.spin);
     g.headDy = headDy;
     g.roll = roll;
     g.own = own.own * ow;
     g.lift = lift;
     g.aside = shakeX;
+    g.spin = own.spin;
     return { headDy, roll, shakeX, sx, sy, puff, lag, lift, lean };
   }
 
@@ -1596,6 +1612,7 @@ export class OwlEngine {
     if (inFront) limbs();
     if (prop === "agents") helpers(g, pw);
     if (!who.belted) neckwear();
+    this.clothes.neck(g, who, who.head.bottom + 1.6 + headDy * 0.6, this._accent, this.accentDark);
     ctx.restore();
     who.over?.(g, C);
     if (d1 > 0.01) trick?.front?.(g, trickT, trickW);
@@ -1651,7 +1668,9 @@ export class OwlEngine {
     const who = this.who;
     const C = who.colors;
     const sp = this.springs;
+    g.hat = this.clothes.over(g);
     who.behind?.(g, C, who.head);
+    this.clothes.back(g, who);
 
     const outline = () => who.head.path(ctx, 0.045 * g.puff * (who.fluff ?? 1), who.crown?.(g) ?? 1);
     outline();
@@ -1729,7 +1748,9 @@ export class OwlEngine {
     // What it wears for the job.
     const mw = this.musicW.value;
     if (mw > 0.02) headphones(g, mw, who.head.a, who.head.top, eye.y + 4, who.corner);
+    this.clothes.draw(g, who, mw, false);
     who.cap?.(g, C, who.head);
+    this.clothes.draw(g, who, mw, true);
     if (g.c0 < 0.3) return;
     const wide = who.single ? r * 0.6 : r * (eye.socket ?? 1);
     if (this.prop === "read" && who.single) monocle(g, this.propW.value, ey, r);

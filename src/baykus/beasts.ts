@@ -194,6 +194,7 @@ export const lion: Character = {
   shoulder: { x: 22, y: 11 },
   bust: [52, -58],
   signs: { bang: [46, -52], z: [39, -48], drop: [50, -30], voice: [38, -35], badge: -65 },
+  wears: { cap: { y: -36.2 }, flower: { x: 28, y: -35.4 } },
   limbsInFront: true,
   hasTail: true,
   tail(s, C) {
@@ -381,6 +382,7 @@ export const vancat: Character = {
   shoulder: { x: 20.5, y: 11 },
   bust: [41, -61],
   signs: { z: [42, -43], drop: [43, -28] },
+  wears: { flower: { dye: 1 }, bow: { neck: true, size: 0.8, dye: 1 } },
   limbsInFront: true,
   hasTail: true,
   neck: 0.34,
@@ -455,6 +457,7 @@ export const panda: Character = {
   shoulder: { x: 25, y: 10 },
   bust: [43, -51],
   signs: { bang: [50, -44], z: [32, -46], dots: [37, -50], drop: [46, -30], voice: [39, -11] },
+  wears: { flower: { dye: 1 } },
   limbsInFront: true,
   neck: 0.36,
   blush: 0.45,

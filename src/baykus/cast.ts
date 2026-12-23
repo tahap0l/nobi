@@ -11,6 +11,7 @@ import { hawk, canary, eagle, owl, penguin } from "./birds";
 import { fox, kangal, lion, panda, vancat, wolf } from "./beasts";
 import { astronaut, cloud, ghost, robot } from "./figures";
 import { chameleon, dragon, octopus } from "./others";
+import type { Wears } from "./clothes";
 import type { Outline, Stage } from "./stage";
 import { cactus, lantern, mushroom, nazar } from "./things";
 
@@ -157,6 +158,8 @@ export interface Character {
   out?: number;
   /** In front of everything on the head. */
   front?(s: Stage, C: Palette, head: Outline): void;
+  /** Where clothes (`clothes.ts`) suit it, where the places worked out from its head don't. */
+  wears?: Wears;
   /** The frame of its reading glasses, where a dark one would not show on its face. */
   frames?: string;
   /** A head with corners: how round headphones go over them. */

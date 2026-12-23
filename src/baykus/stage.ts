@@ -245,9 +245,10 @@ export class Stage {
   /** The head against the body: lower (+), and rolled (rad). */
   headDy = 0;
   roll = 0;
-  /** How far the body is off the ground, and moved to the side: what lies on the floor stays there. */
+  /** How far the body is off the ground, and moved to the side: what lies on the floor stays there; and turned head over heels (rad). */
   lift = 0;
   aside = 0;
+  spin = 0;
   /** Hearts for eyes, and eyes that swim. */
   love = 0;
   dizzy = 0;
@@ -259,6 +260,8 @@ export class Stage {
   holding = 0;
   /** What a trick does with the part only this character has, −1..1: a flame that is turned down, a cap that slips. */
   own = 0;
+  /** How far a hat is pulled over the top of its head, 0..1: a crest lies down under it. */
+  hat = 0;
   /** The middle line of the last `taper`, from its root to its tip. */
   readonly spine = new Float32Array(2 * 17);
 
