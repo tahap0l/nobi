@@ -261,14 +261,12 @@ mod tests {
 
     #[test]
     fn after_a_nap_it_reminds_of_today_and_leaves_yesterday_alone() {
-        let items = vec![
+        let items = [
             item("last night", "2026-12-22", Some("23:00"), false),
             item("this morning", "2026-12-23", Some("08:00"), false),
-            item("read", "2026-12-23", Some("08:15"), false),
+            Item { seen: Some("2026-12-23 08:15".into()), ..item("read", "2026-12-23", Some("08:15"), false) },
             item("later", "2026-12-23", Some("12:00"), false),
         ];
-        let read = Item { seen: Some("2026-12-23 08:15".into()), ..items[2].clone() };
-        let items = [items[0].clone(), items[1].clone(), read, items[3].clone()];
         let mut r = Reminders::new("2026-12-22 22:00");
         assert_eq!(reminded(&mut r, &items, "2026-12-23 08:30"), ["this morning"]);
     }
