@@ -139,38 +139,46 @@ yanked.
 
 **In the browser** (`npm run dev`, or `npx vite` without Rust):
 
-- `/?demo=critical` shows the island with fake sessions and requests. The other demos are `low`, `medium` (a
-  MEDIUM card that a rule wanted to allow), `package` (what the package check says), `mcp` (a server that is not
-  the one it was), `phone` (answered from the phone after a moment), `delete` (a delete whose files are kept;
-  `&much` one too large for that, `&part` one of which only a part is), `reset` (changes git throws away),
-  `click` (a step on the screen; `&hands=computer` or `browser` with `overview`, `compact` or `session` has an
-  agent at work there), `write`, `edit` (`&tray` with small requests under it), `hidden` (whitespace
-  obfuscation), `deny-menu`, `batch`, `review` (a CRITICAL request behind a LOW one, and an edit to a file
-  another session just changed: the one to try by hand), `question` and `plan`, `listen` (a voice command;
-  `&at=` says how far it is, on `question` too: `&at=option1`), `overview` (`&many`: eight sessions, one of each
-  kind; `&page=media`, `day`, `weather`, `focus` or `system` opens that card), `agent`, `recap`, `news` (the
-  card after an update), `session` (`&turn` ends the turn, so the detail shows its summary; `&deleted` has it
-  list what can be restored; `&told` leaves a message waiting, `&trap` has it read text that gives orders,
-  `&circle` has it going in circles, `&starts` its project run something by itself, `&asks` it ask in its
-  terminal, `&failed` end with an error), `assistant`, `launch`, `compact` (`&edit` runs the live edit ticker),
-  `empty`, `tour`, `mascots` (every mascot side by side), `activities` (what the agent does, in their hands),
-  `reactions`, `languages`, `social` (the website's link preview), and `app-icon` and `installer-art` (the icons
-  and the installers' pictures, which `scripts/gen-icons.mjs` and `scripts/installer-art.mjs` read from the
-  page). `&theme=wolf` (or any other mascot) picks the mascot, `&outfit=beanie` (or another piece) what it
-  wears, `&media=art` fills the media card with a song (`1` without a cover, `film`, `two` players, `none`,
-  `denied`), `&weather=61` (a WMO code) the weather card, `&tone=day` or `night` picks the tone (otherwise the
-  browser's own light or dark does), `&holdApprovals=0` shows the cards as on Linux (HIGH and CRITICAL handed to
-  the terminal instead of held), and `&still=1` holds the scene still for screenshots.
-- `/settings.html?tab=kurallar` opens Settings with mock data. Pages: `genel`, `maskot`, `asistan`, `sesli`,
+- `/?demo=critical` shows the island with fake sessions and requests (`&heard`: its agent has read things, which
+  the card names). The other demos are `low`, `medium` (a MEDIUM card that a rule wanted to allow), `package`
+  (what the package check says), `mcp` (a server that is not the one it was), `phone` (answered from the phone
+  after a moment), `delete` (a delete whose files are kept; `&much` one too large for that, `&part` one of which
+  only a part is), `reset` (changes git throws away), `click` (a step on the screen; `&hands=computer` or
+  `browser` with `overview`, `compact` or `session` has an agent at work there), `write`, `edit` (`&tray` with
+  small requests under it), `hidden` (whitespace obfuscation), `deny-menu`, `batch`, `review` (a CRITICAL
+  request behind a LOW one, and an edit to a file another session just changed: the one to try by hand),
+  `question` and `plan`, `listen` (a voice command; `&at=` says how far it is, on `question` too:
+  `&at=option1`), `overview` (`&many`: eight sessions, one of each kind; `&page=media`, `day`, `weather`,
+  `focus` or `system` opens that card), `agent`, `recap`, `news` (the card after an update), `session` (`&turn`
+  ends the turn, so the detail shows its summary; `&deleted` has it list what can be restored; `&told` leaves a
+  message waiting, `&trap` has it read text that gives orders, `&circle` has it going in circles, `&starts` its
+  project run something by itself, `&asks` it ask in its terminal, `&failed` end with an error), `assistant`,
+  `launch`, `compact` (`&edit` runs the live edit ticker), `empty`, `tour`, `mascots` (every mascot side by
+  side), `activities` (what the agent does, in their hands), `pastimes` (what they knit; `&rain` with their
+  umbrellas up, `&asleep`), `reactions`, `languages`, `social` (the website's link preview), and `app-icon` and
+  `installer-art` (the icons and the installers' pictures, which `scripts/gen-icons.mjs` and
+  `scripts/installer-art.mjs` read from the page). `&theme=wolf` (or any other mascot) picks the mascot,
+  `&outfit=beanie` (or another piece) what it wears, `&media=art` fills the media card with a song (`1` without
+  a cover, `film`, `two` players, `watch` a video in Nobi's own window, `none`, `denied`), `&weather=61` (a WMO
+  code; from 80 on it is summer) the weather card, with `&times` your times to go out, `&places` two other
+  places, `&air` the air and `&old` numbers of this morning, `&large` opens a card with all the room there is,
+  `&tone=day` or `night` picks the tone (otherwise the browser's own light or dark does), `&holdApprovals=0`
+  shows the cards as on Linux (HIGH and CRITICAL handed to the terminal instead of held), and `&still=1` holds
+  the scene still for screenshots.
+- `/settings.html?tab=kurallar` opens Settings with mock data. Pages: `genel`, `maskot`, `yapayzeka`, `sesli`,
   `ada`, `kartlar`, `bildirimler`, `kisayollar`, `ajanlar`, `guvenlik`, `kurallar`, `gecmis`, `prompts`,
   `hakkinda`, plus `hosgeldin` for the welcome wizard; `?tab=kartlar/weatherUnits` goes to one row by its key.
   The mock in `src/settings/mock.ts` takes extra switches to show error and edge states (`?relay=missing`,
-  `?loadError=1`, `?phone=on|pairing|blocked`, `?deletes=none|there`, `?suggest=0`…); look for `devParam()`
-  calls and the list at the top of that file.
+  `?loadError=1`, `?phone=on|pairing|blocked`, `?deletes=none|there`, `?suggest=0`, `?calendars=1`, `?call`…);
+  look for `devParam()` calls and the list at the top of that file.
 - `/talk.html?do=tea 4 min` opens the mascot's bubble with that line said; `&text=` leaves it in the box,
-  `&full` has a full day, `&give=` a file on the line, `&first=all` asks who should answer, `&live=on` (`opens`,
-  `muted`, `silence`, `refused:404`…) talks with nobody at the other end. The others are listed at `demo` in
-  `src/talk/main.ts`.
+  `&full` has a full day, `&give=` a file on the line, `&look=whole` (`part`, `mouse`, `two`, `permission`…) a
+  screen that nobody has, `&first=all` asks who should answer, `&live=on` (`opens`, `muted`, `silence`,
+  `refused:404`…) talks with nobody at the other end, and `&wishes=weather|timer 10 minutes tea` is what the
+  voice hands on there. The others are listed at `demo` in `src/talk/main.ts`.
+- `/buddy.html` is the desktop mascot. In its console `nobiBuddy.mood("danger")` and `.emote("approve")` stand
+  in for the island, and `nobiBuddy.talk(0, 0.8)` makes it speak.
+- `/tests/murmurs.html` plays the sounds to concentrate by.
 - Add `&lang=en`, `&lang=tr` or another language's code to any of them. In Settings, `&platform=macos` or
   `&platform=linux` shows the Mac or Linux wording; the island follows the browser's own system.
 - In the console, `nobi.inject({ … })` feeds the island a fake hook event.
@@ -206,6 +214,16 @@ the same way for Codex):
 echo '{"conversation_id":"demo","command":"git push --force origin main","workspace_roots":["/home/you/src/demo"]}' \
   | ~/.local/share/nobi/bin/nobi-hook cursor beforeShellExecution
 ```
+
+**Without the services.** A debug build can be told to ask a stand-in on your own computer,
+`http://127.0.0.1:<port>`, in place of the real thing; what is released doesn't know these names:
+
+| Set before Nobi starts | Stands in for |
+| --- | --- |
+| `NOBI_OPENAI` | OpenAI's sign-in and its API on a ChatGPT plan |
+| `NOBI_MAKERS` | Everybody who answers with a key (`…/openai/responses`, `…/anthropic/messages`…); keys then lie in memory |
+| `NOBI_WEATHER` | Open-Meteo |
+| `NOBI_CINEMA_AT` | YouTube, Vimeo and Twitch, for the window a video plays in: `node tests/cinema-sites.mjs` stands in for all three on port 8790 |
 
 If you use Claude Code to work on Nobi: its sandboxed Bash tool may not reach the pipe or
 socket (the relay's same-user check refuses it there), so run these from a normal terminal.
@@ -282,6 +300,7 @@ src-tauri/src/
   inputguard/          raw_input.rs (Windows Raw Input) · appkit.rs (macOS event source) · x11.rs (XInput2)
   sys.rs               small per-OS helpers: clock, language, full screen, home folder
   redact.rs            secret masking for the history and notifications
+  quiet.rs · call.rs   when nothing may pop up, sound or speak: do not disturb, quiet hours, a full screen, a call
   audit.rs             history: append, query, statistics, CSV/JSON export
   hooks.rs             ~/.claude/settings.json: preview, backup, install, removal
   agent_hooks.rs       the same for Codex, Cursor, Gemini CLI, Qwen Code, Copilot CLI, Antigravity, Amp and OpenCode
@@ -298,15 +317,20 @@ src-tauri/src/
   contract.rs          tests only: the pages against Rust (commands, arguments, windows, copied values, tests/fixtures/)
   i18n.rs              the language of the texts Rust writes (locales/ has all but Turkish and English)
   widgets.rs · widgets/  system load, weather; media.rs which player is meant, media/ (SMTC, MPRIS, AppleScript, the mixer)
+  cinema.rs · cinema/  the window a video plays in: its page, and what each system needs for it
   listen.rs            voice commands: the shortcut, the model's file, what was heard; no command allows a request
   buddy.rs             the desktop mascot's window; stand.rs its size, stroll.rs its walks, presence.rs where it hides
   desk.rs · desk/      whether something fills its screen; hands.rs whether somebody types; beside.rs clicks beside it
   mascot_menu.rs       the right click on a mascot
   talk.rs              the mascot's bubble: its window, where it stands, who has the keyboard
-  mind.rs              who answers a question to the mascot, and with what: nobody before the user's yes
+  mind.rs · mind/      who answers when the user asks an AI, and with what: nobody before a yes. makers.rs those with a
+                       key and Ollama, keys.rs the credential store, models.rs, responses.rs · heard.rs what is sent
+                       and what comes back
   chatgpt.rs           the user's own ChatGPT account: signing in at OpenAI, asking on the plan
   live.rs · live/      a talk with the mascot: who takes the call (codex.rs, key.rs), the microphone, when it ends
-  given.rs · given/    a file or a text given to the mascot: what it is, and the words in it
+  given.rs · given/    a file or a text given to the mascot: what it is, and the words in it; words.rs finds what
+                       people write a password behind (passwords.txt, a line for each language's words)
+  look.rs · look/      "Look at my screen": a picture of one display, taken on a press
   rates.rs             what money is worth today
   open.rs              a program, a page or a search the user named
   timers.rs            the timers set in the bubble
@@ -317,9 +341,12 @@ src-tauri/src/
   keeper.rs · log.rs   settings.json and the log, written by threads of their own
   accident.rs · revive.rs  Nobi starts again after an accident; a window whose page died gets it back
   busy.rs              what holds up the thread that draws every window (NOBI_BUSY=1 prints it)
-  agenda.rs · agenda/  notes: those that come again, reminders and their answers
+  agenda.rs · agenda/  notes: those that come again, reminders and their answers; calendars.rs · calendars/ those kept
+                       elsewhere: fetch.rs asks for them, ics.rs · rules.rs · zones.rs read them, meeting.rs says what
+                       may be joined, holidays.txt the public holidays
+  knitted.rs           what the mascot has knitted this month
   assistant.rs · prompts.rs · sounds.rs · speech.rs
-  island.rs · zoom.rs · quiet.rs · focus.rs · tray.rs · x11.rs · mac_panel.rs · lib.rs
+  island.rs · zoom.rs · focus.rs · tray.rs · x11.rs · mac_panel.rs · lib.rs
 ears/                  what understands a voice command on this computer: the microphone, Whisper, the phrases
                        (phrases.json, also.json and answers.json, each with every language)
 src/
@@ -334,15 +361,19 @@ src/
   baykus/              the mascots (Canvas 2D): owl.ts moves them all, cast.ts says what a character is,
                        birds.ts · beasts.ts · others.ts draw the animals, figures.ts · things.ts the rest,
                        clothes.ts what they wear, props.ts what they hold, tricks.ts what each does when
-                       left alone, stroke.ts tells when one is stroked; lantern.ts draws their light
+                       left alone, pastimes.ts the knitting and the umbrella, stroke.ts tells when one is
+                       stroked; lantern.ts draws their light
   buddy/               the desktop mascot
-  talk/                its bubble: the line, what is said, who should answer
+  talk/                its bubble: the line, what is said, who should answer; live*.ts a talk out loud
   core/                app state, the bridge to Rust, synthesised sounds, voice.ts (each mascot's calls),
                        attention.ts (who needs the user first), headline.ts (what a request comes to),
                        review.ts (what to look at first in a change), circles.ts (an agent going in circles),
-                       limits.ts, focus.ts, outfit.ts (clothes by the season), news.ts (the card after an update),
-                       wish.ts · when.ts · sum.ts (what a line typed to the mascot asks for), mind.ts (what goes along
-                       with a question, and what an answer may offer)
+                       heard-from.ts (what one read from outside its project), limits.ts, focus.ts, murmur.ts
+                       (sounds to concentrate by), outfit.ts (clothes by the season), pastime.ts · rain.ts (when it
+                       knits, when it opens its umbrella), forecast.ts (the weather hour by hour), video.ts (a video by
+                       its link), news.ts (the card after an update), wish.ts · when.ts · sum.ts (what a line typed to
+                       the mascot asks for), aloud.ts (what of that may be had out loud), character.ts (how each
+                       speaks), mind.ts (what goes along with a question, and what an answer may offer)
   i18n/                i18n core and the island's strings
   settings/            the settings window, its tabs, strings and mock data
 website/               the website (GitHub Pages): plain pages, styles and scripts; its colours, letters
@@ -363,10 +394,10 @@ same springs, moods, reactions and things to hold.
 2. Give it a name and its panel and accent colors in `src/core/mascot-theme.ts`, its id in
    `MASCOT_THEMES` in `src-tauri/src/settings.rs`, and its name again in `src-tauri/src/mascot_menu.rs`.
    `npm run test:ts` checks that text stays readable on its colors.
-3. Give it a line about it (`genel.trait.…` in `src/settings/i18n.ts`), a voice (`src/core/voice.ts`, and
-   `src/core/speech.ts` for when it speaks), tricks of its own (`src/baykus/tricks.ts`) and a pose for
-   `?demo=mascots` (`src/demo.ts`). The colours of the island, the settings and the website follow from
-   its accent, by day and by night.
+3. Give it a line about it (`genel.trait.…` in `src/settings/i18n.ts`), a voice (`src/core/voice.ts` for its
+   calls, `src/core/character.ts` for when it speaks; its mouth moves by `Stage.mouth`), tricks of its own
+   (`src/baykus/tricks.ts`) and a pose for `?demo=mascots` (`src/demo.ts`). The colours of the island, the
+   settings and the website follow from its accent, by day and by night.
 4. Dress it: every piece of `src/core/outfit.ts` has to sit on its head without hiding what is its own.
    Where one doesn't, say where it would rather have it (`wears`; `src/baykus/clothes.ts` explains).
 5. Look at it from 16 px in a session row up to the stage in Settings, turned away (three quick clicks
@@ -483,18 +514,21 @@ and carries on; **Deny and stop Claude** is `true` with `stop: true`.
 
 ### 8. No telemetry; network only when the user switches it on
 
-No analytics or crash reporters. Nobi looks for a new version when the user asks, or once a day after
-switching that on, and installs one only on a click. What the user asks an AI, in the bubble, with **Ask
-here** or in Prompt Studio, goes to the one the user chose, and to nobody before a yes (`mind.rs`, `agreed`);
-the exchange rates are fetched when it is asked what money is worth (`rates.rs`), all of them at once. The
-weather card asks Open-Meteo only once a city is picked, and for a town by name only when the user presses
-**Find**; the file for voice commands is fetched once, on the click that switches them on; the package check
-(`packages.rs`) asks the registries and OSV only when it is on, by package name and nothing else; the phone
-(`phone.rs`) reaches `api.telegram.org` only once one is connected and only while a request waits. The
-assistant's other targets only open a fixed `https://` address from `assistant.rs`. Nothing listens on a port,
-but for `127.0.0.1` while the user signs in to ChatGPT. Keep drafts, questions and answers out of logs,
-settings and history; keep API keys, what renews the ChatGPT access and the bot's token in the OS credential
-store. Whatever is new here gets its line in the privacy policy, in both languages.
+No analytics or crash reporters. Nobi looks for a new version when the user asks, or once a day after switching
+that on, and installs one only on a click. What the user asks an AI, in the bubble, with **Ask here** or in
+Prompt Studio, goes to the one the user chose, and to nobody before a yes (`mind.rs`, `agreed`); a talk with the
+mascot goes to OpenAI, from the press of the wave to its end (`live.rs`); the exchange rates are fetched when it
+is asked what money is worth (`rates.rs`), all of them at once. The weather card asks Open-Meteo only once a
+place is picked, for the air there only once the user has asked to see it, and for a town by name only when the
+user presses **Find**; other calendars are read from the addresses the user gave (`agenda/calendars/fetch.rs`),
+a video comes from its site in the window the user opened for it (`cinema.rs`); the file for voice commands is
+fetched once, on the click that switches them on; the package check (`packages.rs`) asks the registries and OSV
+only when it is on, by package name and nothing else; the phone (`phone.rs`) reaches `api.telegram.org` only
+once one is connected and only while a request waits. The assistant's other targets only open a fixed `https://`
+address from `assistant.rs`. Nothing listens on a port, but for `127.0.0.1` while the user signs in to ChatGPT.
+Keep drafts, questions and answers out of logs, settings and history; keep API keys, what renews the ChatGPT
+access and the bot's token in the OS credential store, and a calendar's address with them. Whatever is new here
+gets its line in the privacy policy, in both languages: the exact host, when it is asked and what goes along.
 
 ### 9. Idle means idle
 
@@ -668,6 +702,11 @@ replaces there. Those two are for Nobi itself; people download the other files.
 Before a release that changes anything an update passes through (`update.rs`, the installer, the
 bundler's settings), run **Actions → Update test**: on Windows, macOS and Linux it installs a test
 build, lets it update itself and checks what is installed afterwards.
+
+Before a release that changes the window a video plays in, run **Actions → Cinema test**: on Windows, macOS and
+Linux it opens a few public videos and prints what their players said. It fails when YouTube says 152 or 153,
+which means that nobody told it who frames its player, and when a page says nothing at all; anything else is a
+warning. The pictures of the screens are kept with the run.
 
 If the tag or the release already exists, the run stops rather than publish files built from
 another commit. To rebuild a published version without a new number, run it again with
