@@ -145,6 +145,7 @@ pub async fn get(address: &str, since: &Since) -> Result<Got, Trouble> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::io::Write;
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
     const FILE: &str = "BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n";
@@ -242,8 +243,9 @@ mod tests {
     #[tokio::test]
     async fn no_more_is_taken_than_a_calendar_can_hold() {
         // Eleven megabytes of blanks, eleven kilobytes on the way.
-        let small = include_bytes!("../../../../tests/fixtures/calendars/large.ics.gz");
-        let (address, _) = server(says("200 OK", "content-encoding: gzip\r\n", small)).await;
+        let mut small = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+        small.write_all(&vec![b' '; LARGEST + 1_000_000]).unwrap();
+        let (address, _) = server(says("200 OK", "content-encoding: gzip\r\n", &small.finish().unwrap())).await;
         assert_eq!(get(&address, &Since::default()).await, Err(Trouble::Large));
     }
 }

@@ -518,6 +518,32 @@ mod tests {
         );
     }
 
+    /// What is wrong or rare in a file costs its own event a little, and no other anything. (No service writes a
+    /// change for "this and all that follow" into one series, they begin a second one: here it moves the one day.)
+    #[test]
+    fn the_odd_ones_are_read_as_well_as_they_can_be() {
+        let file = include_bytes!("../../../../tests/fixtures/calendars/quirks.ics");
+        assert_eq!(
+            shown(file, date(2026, 12, 24), date(2026, 12, 26), None),
+            [
+                "2026-12-24 08:00 Every day for twenty-two years",
+                "2026-12-24 12:00 Floating time",
+                "2026-12-24 12:00 INTERVAL=0",
+                "2026-12-24 12:30 A rule nobody knows",
+                "2026-12-24 14:00 A zone nobody knows",
+                "2026-12-24 16:00 UNTIL is a day, DTSTART a time",
+                "2026-12-24 18:00 Series",
+                "2026-12-24 20:00 An exception without its series",
+                "2026-12-25 08:00 Every day for twenty-two years",
+                "2026-12-25 10:00 EXDATE in UTC, two in a line",
+                "2026-12-25 11:30 EXDATE as a day on an event with a time",
+                "2026-12-25 12:00 INTERVAL=0",
+                "2026-12-25 16:00 UNTIL is a day, DTSTART a time",
+                "2026-12-25 19:00 Series, later from here on",
+            ]
+        );
+    }
+
     #[test]
     fn a_moved_day_of_a_series_shows_once_whatever_its_sequence() {
         let got = found(
