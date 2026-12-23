@@ -204,6 +204,12 @@ Var nobi.Legacy
     Delete "$LOCALAPPDATA\Nobi\chatgpt-native-host-Edge.json"
     ClearErrors
 
+    ; The Codex that Nobi fetched to talk through (live/fetch.rs): 400 MB that
+    ; nobody else uses. Its sign-in stays with the rest of the data.
+    !insertmacro nobi.EmptyFolderBut "$LOCALAPPDATA\Nobi\codex" "home" "home"
+    RMDir "$LOCALAPPDATA\Nobi\codex"
+    ClearErrors
+
     ; "Delete the application data": the template removes only the WebView's
     ; folders, named after the bundle id. Nobi's settings, agenda, history
     ; and log are in %APPDATA%\Nobi and %LOCALAPPDATA%\Nobi.

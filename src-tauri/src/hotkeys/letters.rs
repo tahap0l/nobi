@@ -29,8 +29,8 @@ fn field<'h>(hotkeys: &'h mut Hotkeys, action: &str) -> Option<&'h mut String> {
     }
 }
 
-fn all(h: &Hotkeys) -> [&String; 8] {
-    [&h.toggle, &h.deny, &h.allow, &h.dnd, &h.assistant, &h.stop, &h.mascot, &h.listen]
+fn all(h: &Hotkeys) -> [&String; 10] {
+    [&h.toggle, &h.deny, &h.allow, &h.dnd, &h.assistant, &h.look, &h.talk, &h.stop, &h.mascot, &h.listen]
 }
 
 /// Moves the shortcuts nobody has chosen, and that are letters here, to keys that type

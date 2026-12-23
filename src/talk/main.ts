@@ -21,7 +21,7 @@ import { pointerIsBeside } from "../core/beside";
 import { Bridge, IS_TAURI, onEvent, type Answerer, type Mind, type MindNews } from "../core/bridge";
 import { Events } from "../core/events";
 import { canRead, type Errand, type GivenFile } from "../core/given";
-import type { LiveNews } from "../core/live";
+import type { LiveNews, LiveSigning } from "../core/live";
 import type { Look } from "../core/look";
 import { isStrange, mayLookUp, question, readAnswer, type Along, type Turn } from "../core/mind";
 import { State, type Settings } from "../core/state";
@@ -41,6 +41,7 @@ import { ICONS } from "./icons";
 import { talking } from "./live";
 import { Doer, hearAnswers } from "./live-does";
 import { canTalk, connect } from "./live-line";
+import { signingNews } from "./live-signin";
 import { plusButton } from "./plus";
 import { allDue, sayingOf, type Hands } from "./says";
 import { listen as hearPlayers } from "./song";
@@ -104,6 +105,7 @@ const live = canTalk() ? talking({
   draw(what) {
     const stays = atEnd();
     what();
+    if (!log.childElementCount) arrange();
     if (stays) toEnd();
   },
   talks(on) {
@@ -114,6 +116,7 @@ const live = canTalk() ? talking({
     typed();
     if (!on && open) box.focus();
   },
+  there: () => open && !quiet,
   before: () => turns,
   over: (said) => void turns.push(...said),
   doer: (place) => new Doer({ ...place, leave: aside, mind: () => mind, settled: () => void settled() }),
@@ -154,6 +157,7 @@ function point(): SVGSVGElement {
 function arrange(): void {
   // Whatever was typed or given waits until they have done talking.
   if (live?.on()) offers.hidden = true;
+  if (!log.childElementCount) log.hidden = true;
   greets.hidden = quiet || !log.hidden || !offers.hidden || !!box.value || !gift.el.hidden;
   sheet.parentElement!.hidden = greets.hidden && log.hidden && offers.hidden && gift.view.hidden;
   const wide = !gift.view.hidden;
@@ -604,10 +608,11 @@ function forgetLater(): void {
   forgets = window.setTimeout(look, FORGET_MS + 50);
 }
 
-/** Work goes on elsewhere: an empty bubble has nothing to wait for. */
-window.addEventListener("blur", () => {
+/** Work goes on elsewhere: an empty bubble has nothing to wait for. On X11 a shortcut takes the keyboard for a moment, too. */
+window.addEventListener("blur", () => window.setTimeout(() => {
+  if (document.hasFocus()) return;
   if (open && !quiet && log.hidden && gift.el.hidden && !box.value.trim() && !live?.on()) close();
-});
+}, 80));
 
 // ── Start ────────────────────────────────────────────────────────────────────
 
@@ -649,6 +654,7 @@ async function main(): Promise<void> {
   await onEvent<MindNews>("mind", heard);
   await onEvent<LiveNews>("live", (news) => live?.news(news));
   await hearAnswers();
+  await onEvent<LiveSigning>("live-signing", signingNews);
   await onEvent<boolean>("file-near", (near) => { root.classList.toggle("near", near); hint(); });
   await onEvent("chatgpt-changed", () => void settled());
   await Bridge.talkReady();

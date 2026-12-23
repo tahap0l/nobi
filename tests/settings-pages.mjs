@@ -10,7 +10,7 @@ export const FILES = {
   yapayzeka: ["tabs/yapayzeka.ts", "chatgpt.ts", "mind.ts", "../ui/who.ts"],
   ada: ["tabs/ada.ts"],
   kartlar: ["tabs/kartlar.ts", "calendars.ts"],
-  sesli: ["tabs/sesli.ts"],
+  sesli: ["tabs/sesli.ts", "live.ts"],
   ajanlar: ["tabs/ajanlar.ts", "tabs/claude.ts", "agent-card.ts"],
   prompts: ["tabs/prompts.ts"],
   guvenlik: ["tabs/guvenlik.ts", "phone.ts"],
