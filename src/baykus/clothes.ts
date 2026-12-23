@@ -890,13 +890,13 @@ export class Clothes {
    * How far off the ground it goes, of the `lift` it would have without: with something tall on its head
    * it leaps as high as the window has room for both. Head over heels (`spin`) the hat is not in the way.
    */
-  under(who: Character, lift: number, spin: number, small: number): number {
+  under(s: Stage, who: Character, lift: number, spin: number): number {
     const { piece } = this;
-    if (piece === null || lift < 4 || !HIGH[piece]) return lift;
+    if (piece === null || lift < 2 || !HIGH[piece]) return lift;
     const seat = this.at(who, piece);
-    const knee = Math.max(2, seat.y - 0.9 * seat.high * grown(small) * Math.cos(seat.tilt) - ceiling(small) - 6);
+    const knee = Math.max(2, seat.y - 0.9 * seat.high * grown(s.small) * Math.cos(seat.tilt) - ceiling(s.small) - 6);
     if (lift <= knee) return lift;
-    return lerp(lift, knee + 6 * (1 - Math.exp((knee - lift) / 6)), clamp(this.on.value, 0, 1) * seg(Math.cos(spin), 0, 0.9));
+    return lerp(lift, knee + 6 * (1 - Math.exp((knee - lift) / 6)), this.seen(s) * seg(Math.cos(spin), 0, 0.9));
   }
 
   /** How far a hat covers the top of the head: what grows there lies down under it (`Stage.hat`). */
