@@ -74,6 +74,18 @@ const OUT = 9999;
 /** The mascot goes on writing along for this long after the user's last letter. */
 const WRITES_ALONG_MS = 1700;
 
+/**
+ * Where something is on its way: on the display's own pixels, which is where the
+ * edge of a box is painted in any case, so that a movement that slows down lays
+ * nothing out anew for a hundredth of one. Arrived, it is where it should be.
+ * `both`: it grows to both sides alike.
+ */
+function onTheWay(v: number, moving: boolean, both = 1): number {
+  if (!moving) return v;
+  const ratio = (window.devicePixelRatio || 1) / both;
+  return Math.round(v * ratio) / ratio;
+}
+
 /** The mascot's position and size springs (Spring's defaults). */
 const OWL_RESPONSE = 0.5;
 const OWL_DAMPING = 0.72;
@@ -1522,9 +1534,9 @@ export class Island {
   }
 
   private applyGeometry() {
-    const w = this.width.value;
-    const hh = this.height.value;
-    const r = this.radius.value;
+    const w = onTheWay(this.width.value, this.width.animating, 2);
+    const hh = onTheWay(this.height.value, this.height.animating);
+    const r = onTheWay(this.radius.value, this.radius.animating);
     const shape = `${this.islandX(w)}|${this.islandY(hh)}|${w}|${hh}|${r}|${State.settings.edge}`;
     if (shape !== this.shape) {
       this.shape = shape;
@@ -1843,9 +1855,10 @@ export class Island {
     if (this.owlX.zeta !== damping) {
       for (const s of [this.owlX, this.owlY, this.owlSize]) s.configure(OWL_RESPONSE, damping);
     }
-    this.owlX.step(dt);
-    this.owlY.step(dt);
-    this.owlSize.step(dt);
+    for (const s of [this.owlX, this.owlY, this.owlSize]) {
+      s.step(dt);
+      if (s.arrived) s.set(s.target);
+    }
 
     const greetingOn = State.mode === "expanded" && State.view === "greeting";
     if (greetingOn) {
@@ -1994,7 +2007,7 @@ export class Island {
       this.owlCanvas.style.width = `${cw}px`;
       this.owlCanvas.style.height = `${hCss}px`;
     }
-    const perch = `${this.owlX.value - cw / 2}px|${this.owlY.value - hCss / 2}px`;
+    const perch = `${onTheWay(this.owlX.value - cw / 2, !this.owlX.settled)}px|${onTheWay(this.owlY.value - hCss / 2, !this.owlY.settled)}px`;
     if (perch !== this.perch) {
       this.perch = perch;
       [this.owlCanvas.style.left, this.owlCanvas.style.top] = perch.split("|");
@@ -2041,15 +2054,16 @@ export class Island {
     // The pill's own glow: only while something is going on.
     const pill = calm ? "" : lamp;
     if (this.compact.el.dataset.lamp !== pill) this.compact.el.dataset.lamp = pill;
-    const at = `translate(${this.owlX.value.toFixed(1)}px, ${this.owlY.value.toFixed(1)}px)`;
+    const at = `translate(${onTheWay(this.owlX.value, !this.owlX.settled)}px, ${onTheWay(this.owlY.value, !this.owlY.settled)}px)`;
+    const size = `${onTheWay(this.owlSize.value, !this.owlSize.settled)}px`;
     // Aimed at the middle of what the view shows, right of the mascot.
     const down = HEADER_H + (this.height.value - HEADER_H) / 2 - this.owlY.value;
     const aim = `${Math.round(90 + (Math.atan2(down, VIEW_MIDDLE - this.owlX.value) * 180) / Math.PI)}deg`;
-    const place = `${at}|${this.owlSize.value.toFixed(1)}|${light}|${lamp}|${aim}`;
+    const place = `${at}|${size}|${light}|${lamp}|${aim}`;
     if (place === this.place) return;
     this.place = place;
     this.stage.style.transform = at;
-    this.stage.style.setProperty("--size", `${this.owlSize.value.toFixed(1)}px`);
+    this.stage.style.setProperty("--size", size);
     this.stage.dataset.light = light;
     if (!on) return;
     this.stage.dataset.lamp = lamp;

@@ -74,6 +74,15 @@ export class Spring {
     return Math.abs(this.target - this.value) < 0.01 && Math.abs(this.velocity) < 0.05;
   }
 
+  /**
+   * For something measured in pixels: what is left of the way nobody could see.
+   * (`settled` is for poses, where a hundredth still counts; in pixels it kept a
+   * finished movement going for another half a second.)
+   */
+  get arrived(): boolean {
+    return Math.abs(this.target - this.value) < 0.2 && Math.abs(this.velocity) < 5;
+  }
+
   step(dt: number) {
     const steps = Math.max(1, Math.ceil(dt / (1 / 240)));
     const h = dt / steps;
@@ -142,7 +151,7 @@ export class Tracked {
   step(dt: number, now = performance.now()) {
     if (this.mode === "spring") {
       this.spring.step(dt);
-      if (this.spring.settled) {
+      if (this.spring.arrived) {
         this.spring.value = this.spring.target;
         this.spring.velocity = 0;
         this.mode = "idle";
