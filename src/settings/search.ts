@@ -63,7 +63,8 @@ const WORDS: Partial<Record<MsgKey, string>> = {
   "genel.screen": "screen; monitor; ekran; monitör",
   "genel.position": "position; corner; konum; sağ",
   "genel.edge": "taskbar; üst",
-  "ada.pages": "calendar; agenda; takvim; ajanda",
+  "ada.pages": "agenda; ajanda",
+  "cal.title": "calendar; meeting; event; ics; ical; google calendar; outlook; icloud; takvim; toplantı; etkinlik",
   "genel.widgets.media": "music; spotify; müzik",
   "genel.widgets.weather": "weather; city; hava; hava durumu; şehir",
   "genel.widgets.focus": "pomodoro; focus; timer; odak",
@@ -203,6 +204,7 @@ export const SEARCH_INDEX: readonly IndexCard[] = [
 
   // The cards
   { tab: "kartlar", title: "genel.widgets.title", rows: [{ label: "ada.pages", hint: "ada.pagesHint" }] },
+  { tab: "kartlar", title: "cal.title", rows: [{ label: "cal.address", fk: "cal:address" }] },
   { tab: "kartlar", title: "cards.media", rows: [{ label: "genel.widgets.media", hint: "genel.widgets.mediaHint" }] },
   {
     tab: "kartlar",

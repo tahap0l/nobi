@@ -81,6 +81,10 @@ commands.allow = [
   "agenda_answer",
   "agenda_carry",
   "agenda_undo",
+  # What the calendars kept elsewhere have, and joining a meeting of theirs.
+  "calendar_days",
+  "event_join",
+  "event_over",
   "timers",
   "timer_set",
   "timer_stop",
@@ -180,6 +184,10 @@ commands.allow = [
   "phone_cancel",
   "phone_disconnect",
   "phone_test",
+  "calendars",
+  "calendar_add",
+  "calendar_change",
+  "calendar_remove",
 ]
 
 [[permission]]
@@ -222,6 +230,10 @@ commands.allow = [
   "agenda_answer",
   "agenda_carry",
   "agenda_undo",
+  # What the calendars kept elsewhere have, and joining a meeting of theirs.
+  "calendar_days",
+  "event_join",
+  "event_over",
   "island_media",
   "island_media_control",
   "island_weather",

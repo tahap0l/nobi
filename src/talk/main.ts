@@ -13,6 +13,7 @@ import "../ui/weather-icon.css";
 import "./talk.css";
 import { Agenda, dayKey } from "../core/agenda";
 import { Bridge, IS_TAURI, onEvent, type Answerer, type MindNews } from "../core/bridge";
+import { Events } from "../core/events";
 import { mayLookUp, question, readAnswer, type Along, type Turn } from "../core/mind";
 import { State, type Settings } from "../core/state";
 import { Timers } from "../core/timers";
@@ -24,9 +25,9 @@ import { k } from "../i18n/talk";
 import { h, icon } from "../ui/dom";
 import { planView } from "../ui/plan";
 import { dress } from "../ui/tone";
-import { actButton, button, copy, dayForMind, fulfil, offerOf, say } from "./does";
+import { actButton, button, calendarsForMind, copy, dayForMind, fulfil, offerOf, say } from "./does";
 import { ICONS } from "./icons";
-import { notesDue, sayingOf, type Hands } from "./says";
+import { allDue, sayingOf, type Hands } from "./says";
 import { refresh, welcome } from "./welcome";
 import { chooser, NAMES, signIn } from "./who";
 
@@ -153,9 +154,9 @@ function ask(asked: string, el = turn(asked)): void {
   }
   if (asking) void Bridge.mindStop(asking.id);
   const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-  // The user's notes go along only with a question about them.
-  const along: Along = aboutTheDay(asked) ? { day: dayForMind() } : {};
-  asking = { id, turn: el, asked, own: !!along.day };
+  // The user's notes, and what their calendars have, go along only with a question about them.
+  const along: Along = aboutTheDay(asked) ? { day: dayForMind(), calendars: calendarsForMind() } : {};
+  asking = { id, turn: el, asked, own: !!along.day || !!along.calendars };
   el.append(h("div", { class: "answers" }, dots()));
   toEnd();
   buttons();
@@ -350,7 +351,7 @@ function show(how: string, text: string): void {
   log.hidden = !log.childElementCount;
   root.classList.toggle("quiet", quiet);
   box.placeholder = hint();
-  if (!quiet) welcome(greets, (wish, asked) => void does(wish, asked), (notes) => turn("").append(notesDue(notes, hands)));
+  if (!quiet) welcome(greets, (wish, asked) => void does(wish, asked), (due) => turn("").append(allDue(due, hands)));
   arrange();
   line.hidden = quiet;
   shut.hidden = !quiet;
@@ -429,8 +430,9 @@ async function main(): Promise<void> {
   const forced = asks.get("lang");
   await setLang(isLang(forced) ? forced : resolveLang(State.settings.language));
   Agenda.load();
+  Events.load();
   Timers.load();
-  for (const news of [State, Agenda, Timers]) news.subscribe(refresh);
+  for (const news of [State, Agenda, Events, Timers]) news.subscribe(refresh);
   await onEvent<Settings>("settings-changed", (s) => {
     settle(s);
     void setLang(resolveLang(s.language));

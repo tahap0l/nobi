@@ -4,8 +4,11 @@
 
 import type { OwlEmote } from "../baykus/owl";
 import { Agenda } from "../core/agenda";
+import { spanTo } from "../core/agenda-said";
 import { Bridge } from "../core/bridge";
+import { comingAhead, comingNext } from "../core/coming";
 import { Computer } from "../core/controls";
+import { Events } from "../core/events";
 import { Focus, focusClock } from "../core/focus";
 import { Music, Weather } from "../core/readings";
 import { ISLAND_PAGES, type IslandPage } from "../core/settings-model";
@@ -226,7 +229,7 @@ export function buildDock(view: "overview" | "empty", hooks: DockHooks, tools: H
     if (shown !== wasShown) {
       wasShown = shown;
       // Also where the card was put away: nowhere else on the island can it be answered.
-      called = shown && Agenda.waiting().length > 0;
+      called = shown && Agenda.waiting().length + Events.waiting().length > 0;
     }
     const next = openCard();
     const card = next ? (cards[next] ??= make[next]()) : null;
@@ -286,12 +289,13 @@ function standsFor(now: number): number {
 const TURN_MS = 5_000;
 
 /**
- * The pill's line while nothing goes on: a timer that runs, else what the user chose
- * (`islandIdle`), or all of it in turn. What there is nothing to say of gives way to the date.
+ * The pill's line while nothing goes on: a timer that runs, an event that is minutes away, else what the
+ * user chose (`islandIdle`), or all of it in turn. What there is nothing to say of gives way to the date.
  */
 export function calmLine(redraw: () => void): () => string {
   let timer: number | undefined;
   Agenda.load();
+  Events.load();
   Timers.load();
   // One that has just been set counts at once, however long the line was to stand.
   Timers.subscribe(() => {
@@ -311,6 +315,8 @@ export function calmLine(redraw: () => void): () => string {
     if (Focus.running) return `⏱ ${[focusClock(Focus.left()), Focus.name].filter(Boolean).join(" · ")}`;
     const [counts] = Timers.all();
     if (counts) return `⏱ ${[timerLine(counts), capital(counts.text)].filter(Boolean).join(" · ")}`;
+    const nearly = Events.nearly();
+    if (nearly) return `${Events.title(nearly)} · ${spanTo(nearly.start)}`;
     const { islandHidden: away, islandIdle: chosen } = State.settings;
     const now = Date.now();
     const turns = chosen === "turns" || chosen === "edge";
@@ -324,10 +330,10 @@ export function calmLine(redraw: () => void): () => string {
     };
     const next = () => {
       if (!wants("next", "day")) return "";
-      const today = Agenda.next();
+      const today = comingNext();
       // With nothing more today, what tomorrow begins with.
-      const note = today ?? (chosen === "next" ? Agenda.ahead(new Date(now), 1) : undefined);
-      return note ? `${today ? note.time : capital(momentName(note.date, note.time))} · ${note.text}` : "";
+      const thing = today ?? (chosen === "next" ? comingAhead(new Date(now), 1) : undefined);
+      return thing ? `${today ? thing.time : capital(momentName(thing.date, thing.time))} · ${thing.text}` : "";
     };
     const music = () => {
       if (!turns || away.includes("media")) return "";

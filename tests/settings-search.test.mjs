@@ -15,7 +15,7 @@ const SOURCE = {
   maskot: ["maskot.ts", "../mascot-picker.ts", "../outfit-picker.ts"],
   asistan: ["asistan.ts", "../chatgpt.ts"],
   ada: "ada.ts",
-  kartlar: "kartlar.ts",
+  kartlar: ["kartlar.ts", "../calendars.ts"],
   sesli: "sesli.ts",
   claude: "claude.ts",
   chatgpt: "ajanlar.ts",

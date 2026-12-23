@@ -5,6 +5,7 @@ import { Agenda, addDays, dayKey, parseDay } from "../core/agenda";
 import { fresh, momentOf } from "../core/agenda-rules";
 import { ruleName, whenName } from "../core/agenda-said";
 import { Bridge, IS_TAURI, type AgendaItem } from "../core/bridge";
+import { Events } from "../core/events";
 import { cityName } from "../core/island-widgets";
 import type { Act } from "../core/mind";
 import { Weather } from "../core/readings";
@@ -17,6 +18,7 @@ import { forPlayer, type PlayerDeed, type Wish } from "../core/wish";
 import { t } from "../i18n/island";
 import { k } from "../i18n/talk";
 import { units, weatherSentence, weatherSource } from "../ui/cards/weather";
+import { colorOf } from "../ui/cards/day-event";
 import { mediaIcon } from "../ui/cards/shared";
 import { h } from "../ui/dom";
 import { weatherIcon, weatherLabel } from "../ui/weather-icon";
@@ -151,12 +153,16 @@ export async function keepNote(text: string, date: string, time: string | null, 
 
 export function dayView(date: string | null): HTMLElement {
   const day = date ?? dayKey(new Date());
-  const items = [...Agenda.on(day), ...Agenda.comingOn(day)].sort((a, b) => (a.time ?? "").localeCompare(b.time ?? ""));
+  const row = (time: string, text: string, cls = "row", mark: Node | null = null) =>
+    ({ time, el: h("li", { class: cls }, time ? h("time", { text: time }) : mark ? null : h("i", { class: "dot" }), mark, h("span", { text })) });
+  const notes = [...Agenda.on(day), ...Agenda.comingOn(day)].map((item) => row(item.time ?? "", item.text, item.done ? "row done" : "row"));
+  // What another calendar has: a bar in its colour, as on the day card; in the dot's place where it lasts all day.
+  const events = Events.on(day).map((event) =>
+    row(event.allDay || !event.start.startsWith(day) ? "" : event.start.slice(11), Events.title(event), "row", h("i", { class: "event-bar", style: colorOf(event) })));
+  const rows = [...events, ...notes].sort((a, b) => a.time.localeCompare(b.time));
   const name = capital(dayName(day));
-  if (!items.length) return say(k("k.day.nothing", { day: name }));
-  return h("div", { class: "turn-body" },
-    say(name, "note"),
-    h("ul", { class: "rows" }, ...items.map((item) => h("li", { class: item.done ? "row done" : "row" }, item.time ? h("time", { text: item.time }) : h("i", { class: "dot" }), h("span", { text: item.text })))));
+  if (!rows.length) return say(k("k.day.nothing", { day: name }));
+  return h("div", { class: "turn-body" }, say(name, "note"), h("ul", { class: "rows" }, ...rows.map(({ el }) => el)));
 }
 
 async function weatherView(date: string | null): Promise<HTMLElement> {
@@ -276,12 +282,28 @@ export function actButton(act: Act): HTMLElement {
   return box;
 }
 
+/** So many notes, and so many events, go along with a question. */
+const MOST_TOLD = 40;
+/** "Thu 2026-12-24 15:00". */
+const toldAt = (date: string, time: string | null) =>
+  `${new Intl.DateTimeFormat("en-GB", { weekday: "short" }).format(parseDay(date))} ${date}${time ? ` ${time}` : ""}`;
+
 /** The notes of today and the days to come, as a question carries them. */
 export function dayForMind(now = new Date()): string {
   const today = dayKey(now);
   return Agenda.all()
     .filter((i) => i.date >= today && !i.done)
-    .slice(0, 40)
-    .map((i) => `${new Intl.DateTimeFormat("en-GB", { weekday: "short" }).format(parseDay(i.date))} ${i.date}${i.time ? ` ${i.time}` : ""}: ${i.text}${i.repeat ? ` (${ruleName(i.repeat)})` : ""}`)
+    .slice(0, MOST_TOLD)
+    .map((i) => `${toldAt(i.date, i.time)}: ${i.text}${i.repeat ? ` (${ruleName(i.repeat)})` : ""}`)
+    .join("\n");
+}
+
+/** What the calendars have from now on, for the next two weeks. Apart from the notes: others wrote it. */
+export function calendarsForMind(now = new Date()): string {
+  const [at, last] = [momentOf(now), `${addDays(dayKey(now), 14)} 00:00`];
+  return Events.all()
+    .filter((e) => e.end > at && e.start < last)
+    .slice(0, MOST_TOLD)
+    .map((e) => `${toldAt(e.start.slice(0, 10), e.allDay ? null : `${e.start.slice(11)}-${e.end.slice(11)}`)}: ${Events.title(e)}${e.place ? ` (${e.place})` : ""}`)
     .join("\n");
 }

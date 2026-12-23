@@ -2,7 +2,9 @@
 // when it is pressed.
 
 import { Agenda, dayKey, parseDay } from "../core/agenda";
-import { Bridge, type AgendaItem, type IslandMedia } from "../core/bridge";
+import { Bridge, type IslandMedia } from "../core/bridge";
+import { comingAhead, comingNext, isEvent, type Entry } from "../core/coming";
+import { Events } from "../core/events";
 import { degrees } from "../core/weather-words";
 import { Weather } from "../core/readings";
 import { State } from "../core/state";
@@ -16,7 +18,7 @@ import { weatherIcon, weatherLabel } from "../ui/weather-icon";
 import { ICONS } from "./icons";
 
 type Does = (wish: Wish, asked: string) => void;
-type Asks = (notes: AgendaItem[]) => void;
+type Asks = (due: Entry[]) => void;
 
 const HOURS = [5, 12, 18, 23] as const;
 function hello(hour: number): string {
@@ -52,20 +54,21 @@ function glyph(path: string, value: string, label: string, press: () => void): H
   return el;
 }
 
-/** The day: what has reminded and waits for an answer, else what comes next, today or tomorrow. */
+/** The day: what is about to begin, what has reminded and waits for an answer, else what comes next, today or tomorrow. */
 function dayTile(does: Does, asks: Asks): HTMLElement {
   const now = new Date();
   const today = dayKey(now);
   const leaf = (day: string) => h("span", { class: "leaf" }, h("b", { text: String(parseDay(day).getDate()) }));
-  const waiting = Agenda.waiting(now);
+  const waiting: Entry[] = [...Events.waiting(now), ...Agenda.waiting(now)];
   if (waiting.length) {
     const [first, ...more] = waiting;
-    const el = tile(leaf(today), first.time ?? capital(dayName(today, now)), capital(first.text) + (more.length ? ` +${more.length}` : ""), () => asks(waiting));
+    const [time, text] = isEvent(first) ? [first.start.slice(11), Events.title(first)] : [first.time, capital(first.text)];
+    const el = tile(leaf(today), time ?? capital(dayName(today, now)), text + (more.length ? ` +${more.length}` : ""), () => asks(waiting));
     el.classList.add("waits");
     return el;
   }
-  const next = Agenda.next(now) ?? Agenda.on(today).find((i) => !i.done && !i.time);
-  const ahead = next ? undefined : Agenda.ahead(now, 1);
+  const next = comingNext(now) ?? Agenda.on(today).find((i) => !i.done && !i.time);
+  const ahead = next ? undefined : comingAhead(now, 1);
   const day = ahead?.date ?? today;
   const name = capital(dayName(day, now));
   const what = next ? capital(next.text) : ahead ? [ahead.time, capital(ahead.text)].filter(Boolean).join(" ") : k("k.tile.free");
@@ -114,7 +117,7 @@ function songTile(track: IslandMedia | null, does: Does): HTMLElement | null {
 
 /**
  * Draws the welcome into `into`, and again when what it shows has changed, for as long as it stands there.
- * `asks`: the notes that wait for an answer, to be shown with their buttons.
+ * `asks`: what is about to begin or waits for an answer, to be shown with its buttons.
  */
 export function welcome(into: HTMLElement, does: Does, asks: Asks): void {
   const tiles = h("div", { class: "tiles" });

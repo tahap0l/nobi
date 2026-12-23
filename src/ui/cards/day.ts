@@ -1,11 +1,14 @@
 // The day card: the week, the chosen day's notes, and one line to type in, in the
-// user's own words (day-line.ts). A time makes a note a reminder. Two notes are seen
+// user's own words (day-line.ts). A time makes a note a reminder. Two rows are seen
 // without scrolling, and they are the next two: what waits for an answer comes first.
+// Among the notes stand the events of the user's other calendars (day-event.ts).
 
 import { Agenda, dayAfterRollover, dayKey, parseDay } from "../../core/agenda";
-import { comes, inOrder, momentOf } from "../../core/agenda-rules";
-import { ruleName, sinceName } from "../../core/agenda-said";
+import { comes, momentOf } from "../../core/agenda-rules";
+import { ruleName, sinceName, spanTo } from "../../core/agenda-said";
 import type { AgendaItem } from "../../core/bridge";
+import { comingAhead, comingNext, inOrder, isEvent } from "../../core/coming";
+import { Events } from "../../core/events";
 import { similar } from "../../core/note-line";
 import { Focus } from "../../core/focus";
 import { capital, dayName, momentName } from "../../core/when-said";
@@ -13,6 +16,7 @@ import { firstWeekday, weekCaption, weekDays, weeksTo } from "../../core/week";
 import { dateFormat, getLang } from "../../i18n/core";
 import { t } from "../../i18n/island";
 import { h, icon } from "../dom";
+import { colorOf, eventRow } from "./day-event";
 import { AGAIN, BELL, buildDayLine } from "./day-line";
 import { LINE_ICONS, put, step, type Card } from "./shared";
 
@@ -31,7 +35,7 @@ function refusal(err: unknown): string {
 /** When a note is, on the day the list is about: a moment of today needs no day. */
 const whenOf = (moment: string, now: Date) => (moment.startsWith(dayKey(now)) ? moment.slice(11) : momentName(moment.slice(0, 10), moment.slice(11) || null, now));
 
-/** "in 25 min", for the note that comes next. */
+/** "in 25 min", for what comes next. */
 function ahead(time: string, now: Date): string {
   const [hours, minutes] = time.split(":").map(Number);
   const m = hours * 60 + minutes - now.getHours() * 60 - now.getMinutes();
@@ -67,7 +71,9 @@ export function buildDay(): Card {
     const firstDay = firstWeekday(getLang(), navigator.language);
     const days = weekDays(today, firstDay, offset);
     const notes = days.map((date) => [...Agenda.on(dayKey(date)), ...Agenda.comingOn(dayKey(date))]);
-    const key = `${getLang()}/${today.toDateString()}/${offset}/${day}/${notes.map((n) => n.map((i) => (i.done ? "x" : "o")).join("")).join()}`;
+    const events = days.map((date) => Events.on(dayKey(date)));
+    const dots = days.map((_, i) => [...events[i].map(colorOf), ...notes[i].map((x) => (x.done ? "done" : ""))]);
+    const key = `${getLang()}/${today.toDateString()}/${offset}/${day}/${JSON.stringify(dots)}`;
     if (key === weekKey && !focusAfter) return;
     weekKey = key;
     const weekday = dateFormat({ weekday: "short" }, getLang());
@@ -79,7 +85,7 @@ export function buildDay(): Card {
     const buttons = days.map((date, i) => {
       const k = dayKey(date);
       const open = notes[i].filter((x) => !x.done).length;
-      const label = `${full.format(date)}${notes[i].length ? t("w.cal.open", { open }) : ""}`;
+      const label = `${full.format(date)}${notes[i].length ? t("w.cal.open", { open }) : ""}${events[i].length ? t("w.cal.events", { n: events[i].length }) : ""}`;
       const cls = [i === todayIndex && "today", i === chosen && "chosen", date.getDay() % 6 === 0 && "weekend"].filter(Boolean).join(" ");
       // One day in the Tab order; the arrow keys move between them.
       return h("button", {
@@ -87,7 +93,7 @@ export function buildDay(): Card {
         "aria-current": i === todayIndex ? "date" : undefined, "aria-selected": String(i === chosen), tabindex: i === tabStop ? 0 : -1,
         onclick: () => go(k),
       }, h("span", { class: "cal-weekday", text: weekday.format(date) }), h("strong", { text: String(date.getDate()) }),
-      h("span", { class: "cal-dots", "aria-hidden": "true" }, ...notes[i].slice(0, 3).map((x) => h("i", { class: x.done ? "done" : "" }))));
+      h("span", { class: "cal-dots", "aria-hidden": "true" }, ...dots[i].slice(0, 3).map((dot) => (dot.startsWith("--") ? h("i", { class: "event", style: dot }) : h("i", { class: dot })))));
     });
     week.replaceChildren(...buttons);
     if (focusAfter) {
@@ -282,7 +288,9 @@ export function buildDay(): Card {
     line.draw(typed);
     // What reminds a day ahead, or was put off over midnight, waits on today's page.
     const elsewhere = day === today ? Agenda.waiting(now).filter((i) => i.date !== day) : [];
-    const items = inOrder([...Agenda.on(day), ...Agenda.comingOn(day), ...elsewhere], day, momentOf(now));
+    const items = [...Agenda.on(day), ...Agenda.comingOn(day), ...elsewhere];
+    const events = Events.on(day);
+    const rows = inOrder([...events, ...items], day, momentOf(now));
     // While somebody writes a note, those that say the same are shown: it may be there already.
     const alike = typed && !line.editing ? similar(Agenda.all(), typed.text, getLang()) : [];
 
@@ -308,22 +316,29 @@ export function buildDay(): Card {
 
     // agenda.json is there but cannot be read: not an empty day.
     const unreadable = Agenda.unreadable();
-    const next = day === today ? Agenda.next(now) : undefined;
-    const waiting = day === today && Agenda.waiting(now).length > 0;
-    const first = !items.length && day === today ? Agenda.ahead(now) : undefined;
-    const key = JSON.stringify([getLang(), day, items, alike, (next || waiting) && momentOf(now), next, line.editing?.id, unreadable, first, Agenda.notice(), Focus.minutes()]);
+    const next = day === today ? comingNext(now) : undefined;
+    // What is said of a row, and its place, go with the minute.
+    const moves = day === today && (!!next || !!events.length || Agenda.waiting(now).length > 0);
+    const first = !rows.length && day === today ? comingAhead(now) : undefined;
+    const key = JSON.stringify([getLang(), day, rows, alike, moves && momentOf(now), next, line.editing?.id, unreadable, first, Agenda.notice(), Focus.minutes(), events.map(colorOf)]);
     if (key === listKey) return;
     listKey = key;
     const notice = damaged();
+    const coming = (id: string) => (id === next?.id ? next.time : "");
+    const draws = (one: (typeof rows)[number]) => (isEvent(one)
+      ? eventRow(one, day, now, coming(one.id) && ahead(one.start.slice(11), now), () => complain(t("w.event.failed")))
+      : row(one, now, { next: coming(one.id) }));
     list.replaceChildren(...(notice ? [notice] : []), ...(alike.length ? alike.map((item) => row(item, now, { found: true }))
-      : items.length ? items.map((item) => row(item, now, { next: item.id === next?.id ? next.time : "" }))
+      : rows.length ? rows.map(draws)
       : [h("li", { class: `agenda-empty${unreadable ? " agenda-unreadable" : ""}`, role: unreadable ? "alert" : undefined },
         h("span", { text: t(unreadable ? "w.agenda.unreadable" : "w.day.empty") }),
         first ? h("span", { class: "agenda-first", text: t("w.day.first", { what: `${momentName(first.date, first.time, now)} · ${first.text}` }) }) : null)]));
   }
 
   Agenda.load();
+  Events.load();
   Agenda.subscribe(draw);
+  Events.subscribe(draw);
   draw();
   return {
     el,
@@ -331,18 +346,23 @@ export function buildDay(): Card {
       if (!shown) line.rest();
       draw();
     },
-    // A file that could not be read is asked for again while the card shows.
-    want: () => Agenda.recheck(),
+    want() {
+      // A file that could not be read is asked for again while the card shows.
+      Agenda.recheck();
+      Events.want();
+    },
   };
 }
 
-/** What the row under the sessions says of the day: the reminder that waits, the next note's time, else how many are open. */
+/** What the row under the sessions says of the day: what is about to begin or waits, the time of what comes next, else how many notes are open. */
 export function dayInShort(): { text: string; tip: string; warn: boolean } {
   const now = new Date();
   const today = dayKey(now);
+  const [begins] = Events.waiting(now);
+  if (begins) return { text: begins.start.slice(11), tip: `${Events.title(begins)} · ${spanTo(begins.start, now)}`, warn: true };
   const [waits] = Agenda.waiting(now);
   if (waits) return { text: waits.time ?? "", tip: `${waits.text} · ${sinceName(waits, now)}`, warn: true };
-  const next = Agenda.next(now);
+  const next = comingNext(now);
   const open = Agenda.on(today).filter((i) => !i.done).length + Agenda.leftOver(today).length;
   if (next) return { text: next.time, tip: `${next.time} · ${next.text}`, warn: false };
   return { text: open ? t("w.day.open", { n: open }) : "", tip: "", warn: false };

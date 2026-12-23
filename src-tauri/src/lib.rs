@@ -928,6 +928,9 @@ fn open_location(what: String) -> bool {
         "issues" => return sys::open_url(&format!("{SOURCE}/issues")),
         _ => {}
     }
+    if let Some(page) = agenda::calendars::help_page(&what) {
+        return sys::open_url(page);
+    }
     let (path, select) = match what.as_str() {
         "log" => (settings::local_dir().join("nobi.log"), true),
         "audit" => (settings::local_dir().join("audit.jsonl"), true),
@@ -2172,6 +2175,14 @@ pub fn run() {
             agenda::agenda_answer,
             agenda::agenda_carry,
             agenda::agenda_undo,
+            // The calendars the user keeps elsewhere.
+            agenda::calendars::calendars,
+            agenda::calendars::calendar_add,
+            agenda::calendars::calendar_change,
+            agenda::calendars::calendar_remove,
+            agenda::calendars::calendar_days,
+            agenda::calendars::event_join,
+            agenda::calendars::event_over,
             assistant::assistant_dictate,
             assistant::island_keyboard,
             assistant::set_assistant_target,
@@ -2493,6 +2504,9 @@ mod tests {
             | "agenda_answer"
             | "agenda_carry"
             | "agenda_undo"
+            | "calendar_days"
+            | "event_join"
+            | "event_over"
             | "timers"
             | "timer_set"
             | "timer_stop"
@@ -2558,6 +2572,10 @@ mod tests {
             | "phone_cancel"
             | "phone_disconnect"
             | "phone_test"
+            | "calendars"
+            | "calendar_add"
+            | "calendar_change"
+            | "calendar_remove"
             | "save_settings" => SETTINGS,
             "buddy_resize_by" | "buddy_open_island" | "buddy_ready" | "buddy_shape" => BUDDY,
             "buddy_stroll" | "buddy_halt" | "buddy_cursor" => BUDDY,

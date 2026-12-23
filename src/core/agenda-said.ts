@@ -40,10 +40,14 @@ export function whenName(note: { date: string; time: string | null; repeat?: Rul
 
 const relative = new Map<string, Intl.RelativeTimeFormat>();
 
-/** How long ago the note's time was, or how long it is to it: "now", "20 min. ago", "in 5 min.". */
+/** How long ago the note's time was, or how long it is to it. */
 export function sinceName(item: AgendaItem, now = new Date()): string {
   const at = ownMoment(item) ?? rings(item);
-  if (!at) return "";
+  return at ? spanTo(at, now) : "";
+}
+
+/** How long it is to a moment, or how long ago it was: "now", "20 min. ago", "in 5 min.". */
+export function spanTo(at: string, now = new Date()): string {
   const lang = getLang();
   let format = relative.get(lang);
   if (!format) relative.set(lang, (format = new Intl.RelativeTimeFormat(lang, { numeric: "auto", style: "short" })));

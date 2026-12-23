@@ -6,6 +6,7 @@ import { ISLAND_PAGES, type Settings } from "../../core/settings-model";
 import { t as islandText } from "../../i18n/island";
 import { h } from "../../ui/dom";
 import { api } from "../api";
+import { calendarsCard, loadCalendars } from "../calendars";
 import { t } from "../i18n";
 import { icon } from "../icons";
 import { rerender, type Tab } from "../nav";
@@ -139,6 +140,7 @@ function render(): HTMLElement {
     "div",
     { class: "tab-body" },
     card({ title: t("genel.widgets.title"), icon: "widgets" }, pagesRow(s)),
+    calendarsCard(),
     card(
       { title: t("cards.media"), icon: "music" },
       row(
@@ -202,4 +204,5 @@ export const kartlarTab: Tab = {
   subtitle: () => t("cards.subtitle"),
   icon: "widgets",
   render,
+  onShow: () => void loadCalendars(),
 };
