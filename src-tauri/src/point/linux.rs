@@ -1,10 +1,11 @@
 //! The ring on X11. On Wayland nothing is pointed at: nobody may look there whether the screen still is the one in the
 //! picture (`look::look` keeps none).
 
-use std::os::raw::{c_char, c_uint};
+use std::os::raw::{c_char, c_int};
 
 use gtk::prelude::WidgetExt;
 use tauri::WebviewWindow;
+use x11_dl::xinput2::{self, XInput2};
 use x11_dl::{keysym, xlib};
 
 use crate::look::Rect;
@@ -43,54 +44,90 @@ pub fn cut(win: &WebviewWindow, to: Option<(Rect, f64, Option<Rect>)>) {
     x11::set_shape_rects(own, rects.as_deref());
 }
 
-/// Whether somebody presses a button of the mouse, wherever that is, or Escape.
+/// Hears a button of the mouse, wherever that is pressed, and sees Escape.
 pub struct Hand {
     c: Conn,
+    /// The connection calls it as it is closed: it goes after that one.
+    _xi: XInput2,
+    /// What the server calls the events of the mouse.
+    opcode: c_int,
     escape: usize,
-    /// Nothing was down at the last look: what was pressed before the ring came says nothing.
+    /// Escape was up at the last look: held since before the ring came, it says nothing.
     free: bool,
 }
 
-const BUTTONS: c_uint =
-    xlib::Button1Mask | xlib::Button2Mask | xlib::Button3Mask | xlib::Button4Mask | xlib::Button5Mask;
+/// The wheel is made of buttons, too. Whoever scrolls in the bubble reads on; if it is the thing that is scrolled away,
+/// the look at the screen finds that out.
+const WHEEL: std::ops::RangeInclusive<c_int> = 4..=7;
 
 impl Hand {
+    /// A click is over sooner than anybody would look again: so it is listened for, from now on.
     pub fn new() -> Option<Hand> {
         let c = Conn::open()?;
-        // SAFETY: a question without pointers but the connection, which is this one's own.
-        let escape = unsafe { (c.x.XKeysymToKeycode)(c.dpy, keysym::XK_Escape.into()) };
-        Some(Hand { c, escape: escape.into(), free: false })
+        let xi = XInput2::open().ok()?;
+        let (mut opcode, mut event, mut error, mut major, mut minor) = (0, 0, 0, 2, 2);
+        let mut bits = [0u8; 4];
+        xinput2::XISetMask(&mut bits, xinput2::XI_RawButtonPress);
+        let mut mask = xinput2::XIEventMask {
+            deviceid: xinput2::XIAllMasterDevices,
+            mask_len: bits.len() as c_int,
+            mask: bits.as_mut_ptr(),
+        };
+        // SAFETY: questions to the server on a connection of our own; it writes to the places above and reads the mask
+        // before this returns.
+        let escape = unsafe {
+            let name = c"XInputExtension";
+            if (c.x.XQueryExtension)(c.dpy, name.as_ptr(), &mut opcode, &mut event, &mut error) == 0
+                || (xi.XIQueryVersion)(c.dpy, &mut major, &mut minor) != c_int::from(xlib::Success)
+            {
+                return None;
+            }
+            (xi.XISelectEvents)(c.dpy, c.root(), &mut mask, 1);
+            (c.x.XSync)(c.dpy, xlib::False);
+            (c.x.XKeysymToKeycode)(c.dpy, keysym::XK_Escape.into())
+        };
+        Some(Hand { c, _xi: xi, opcode, escape: escape.into(), free: false })
     }
 
     /// Whether something was pressed since the last look.
     pub fn presses(&mut self) -> bool {
-        let down = self.is_down();
-        let presses = down && self.free;
+        let down = self.escape_is_down();
+        let escapes = down && self.free;
         self.free = !down;
-        presses
+        self.clicked() || escapes
     }
 
-    fn is_down(&self) -> bool {
-        let c = &self.c;
-        let (mut root, mut child, mut held) = (0, 0, 0);
-        let (mut x, mut y, mut in_x, mut in_y) = (0, 0, 0, 0);
-        let mut keys: [c_char; 32] = [0; 32];
-        // SAFETY: two questions, whose answers are written to the places above.
+    /// Takes all that has come by now.
+    fn clicked(&mut self) -> bool {
+        let (c, mut clicked) = (&self.c, false);
+        // SAFETY: events are plain memory that the library fills in; what one of them points at is read between asking
+        // for it and giving it back.
         unsafe {
-            (c.x.XQueryPointer)(
-                c.dpy,
-                c.root(),
-                &mut root,
-                &mut child,
-                &mut x,
-                &mut y,
-                &mut in_x,
-                &mut in_y,
-                &mut held,
-            );
-            (c.x.XQueryKeymap)(c.dpy, keys.as_mut_ptr());
+            while (c.x.XPending)(c.dpy) > 0 {
+                let mut event: xlib::XEvent = std::mem::zeroed();
+                (c.x.XNextEvent)(c.dpy, &mut event);
+                let cookie = &mut event.generic_event_cookie;
+                if cookie.type_ != xlib::GenericEvent
+                    || cookie.extension != self.opcode
+                    || (c.x.XGetEventData)(c.dpy, cookie) == 0
+                {
+                    continue;
+                }
+                if cookie.evtype == xinput2::XI_RawButtonPress {
+                    let button = (*(cookie.data as *const xinput2::XIRawEvent)).detail;
+                    clicked |= !WHEEL.contains(&button);
+                }
+                (c.x.XFreeEventData)(c.dpy, cookie);
+            }
         }
-        let escape = keys.get(self.escape / 8).is_some_and(|byte| *byte as u8 >> (self.escape % 8) & 1 == 1);
-        held & BUTTONS != 0 || (self.escape != 0 && escape)
+        clicked
+    }
+
+    fn escape_is_down(&self) -> bool {
+        let mut keys: [c_char; 32] = [0; 32];
+        // SAFETY: a question whose answer is written to the 32 bytes above.
+        unsafe { (self.c.x.XQueryKeymap)(self.c.dpy, keys.as_mut_ptr()) };
+        let held = keys.get(self.escape / 8).is_some_and(|byte| *byte as u8 >> (self.escape % 8) & 1 == 1);
+        self.escape != 0 && held
     }
 }
