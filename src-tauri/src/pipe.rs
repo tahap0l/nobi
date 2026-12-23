@@ -473,6 +473,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     let hears = payload.get(CHECK).and_then(Value::as_bool) == Some(true);
     let unread = tell::heard(str_of(&payload, "session_id"), str_of(&payload, "agent_name"), &event, hears);
     crate::awake::heard(&event, &payload, &parents_of(&payload));
+    crate::programs::works_for(str_of(&payload, "session_id"), &parents_of(&payload));
     if !unread.is_empty() {
         payload["nobi_unread"] = json!(unread);
     }
@@ -503,6 +504,7 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
         crate::jump::forget(str_of(&payload, "session_id"));
         crate::codex::forget(str_of(&payload, "session_id"));
         crate::pulse::forget(str_of(&payload, "session_id"));
+        crate::programs::left(str_of(&payload, "session_id"));
         crate::trap::closed(str_of(&payload, "session_id"));
     }
     // The island asks on this connection, for so long, about a call that is about

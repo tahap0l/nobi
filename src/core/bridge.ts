@@ -520,8 +520,70 @@ export interface IslandStats {
   memUsed: number;
   memTotal: number;
   gpu: number | null;
-  /** What each session's agent and everything it started use (widgets/stats.rs `Share`): `cpu` of the whole machine. */
-  agents?: { id: string; cpu: number; memory: number; busiest: string }[];
+}
+
+/** A program, however many processes it is made of (programs.rs `Program`). */
+export interface Program {
+  id: number;
+  name: string;
+  /** What works most in it, where that goes by another name; else "". */
+  busiest: string;
+  /** Percent of the whole machine's processors. */
+  cpu: number;
+  memory: number;
+  /** It has a window that can be brought to the front. */
+  show: boolean;
+  /** It can be asked to end. */
+  quit: boolean;
+}
+
+/** Who took how much of the computer, over the last half minute somebody looked (programs.rs `Load`). */
+export interface Load {
+  /** How long it has been looked at. 0: this was the first look. */
+  seconds: number;
+  cores: number;
+  cpu: number;
+  /** All there is of it. */
+  memory: number;
+  programs: Program[];
+  /** What each session's agent and everything it started use. */
+  agents: { id: string; cpu: number; memory: number; busiest: string }[];
+  /** What the system itself takes. */
+  system: number;
+  /** There is too little memory for what is open. */
+  short: boolean;
+  /** The computer holds itself back because it is hot, or to save its battery. */
+  hot: boolean;
+  saving: boolean;
+}
+
+/** What came of asking a program to end (programs.rs `End`): it is gone, its window still stands there, only its window went, or it can't be asked. */
+export type End = "gone" | "asks" | "stays" | "no";
+
+export interface Disk {
+  /** "" for the one the user lives on. */
+  name: string;
+  free: number;
+  total: number;
+}
+
+/** What the computer has left (machine.rs). */
+export interface Machine {
+  /** The one the user lives on first. */
+  disks: Disk[];
+  /** Going on like this, that one is full in so many days. */
+  fullIn: number | null;
+  battery: { level: number; plugged: boolean; minutes: number | null } | null;
+  /** The network most goes through; null: there is no way out. What the system doesn't tell is null. */
+  network: { name: string | null; wifi: boolean | null; online: boolean | null; down: number | null; up: number | null; air: string | null } | null;
+}
+
+/** What there is too little of just now (`machine-low`): the battery in percent while an agent works, the disk in bytes. */
+export interface Low {
+  battery: number | null;
+  disk: number | null;
+  /** Which of them is news. */
+  news: "battery" | "disk" | null;
 }
 
 /** How loud the loudspeakers are, in percent, and whether they are silent all the same. */
@@ -846,6 +908,13 @@ export const Bridge = {
   controls: () => call<Controls>("controls"),
   /** Does one thing; false when this computer didn't. */
   control: (deed: ControlDeed) => call<boolean>("control", { deed }),
+  // ── What slows it down, and what it has left (src-tauri/src/programs.rs, machine.rs) ──
+  programs: () => call<Load>("programs"),
+  programShow: (id: number) => call<boolean>("program_show", { id }),
+  /** Asks it to end, as its own ✕ would, and waits for a few seconds. */
+  programQuit: (id: number) => call<End>("program_quit", { id }),
+  machine: () => call<Machine>("machine"),
+
   /** What keeps the computer awake now; `awake-changed` brings it again. */
   awake: () => call<Awake | null>("awake"),
   // ── The user's ChatGPT account (src-tauri/src/chatgpt.rs) ─────────────────
@@ -911,8 +980,8 @@ export const Bridge = {
   weatherSource: () => call<boolean>("weather_source"),
   /** Places Open-Meteo knows by a name, for the weather card; null: it didn't answer. */
   weatherFind: (name: string) => call<FoundPlace[]>("weather_find", { name }),
-  /** `agents`: the sessions to tell apart, with the process each one's agent is. */
-  islandStats: (agents: { id: string; pid: number }[] = []) => call<IslandStats>("island_stats", { agents }),
+  islandStats: () => call<IslandStats>("island_stats"),
+  machineLow: () => call<Low>("machine_low"),
   /** Which card is open ("" for none), one to put away, and the music card's own switch. */
   setIslandCard: ({ open, hide, media }: { open?: string; hide?: string; media?: boolean }) =>
     call<void>("set_island_card", { open, hide, media }),

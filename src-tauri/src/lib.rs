@@ -48,6 +48,7 @@ mod mac_fullscreen;
 mod mac_panel;
 #[cfg(target_os = "macos")]
 mod mac_track;
+mod machine;
 mod mascot_menu;
 mod mcp;
 mod migrate;
@@ -59,6 +60,7 @@ mod phone;
 mod pipe;
 mod practice;
 mod presence;
+mod programs;
 mod prompts;
 mod pulse;
 mod quiet;
@@ -2246,6 +2248,11 @@ pub fn run() {
             controls::controls,
             controls::control,
             awake::awake,
+            programs::programs,
+            programs::program_show,
+            programs::program_quit,
+            machine::machine,
+            machine::machine_low,
             rates::rates,
             given::given_pick,
             given::given_paste,
@@ -2331,6 +2338,7 @@ pub fn run() {
             timers::spawn(handle.clone());
             desk::watch(&handle);
             awake::spawn(handle.clone());
+            machine::spawn(handle.clone());
             update::start(&handle);
             undo::start(&handle);
             let reconcile = handle.clone();
@@ -2502,7 +2510,7 @@ mod tests {
             "quiet_state" | "notify" | "custom_sounds" => ISLAND_AND_SETTINGS,
             "speech_voices" | "speech_say" => ISLAND_AND_SETTINGS,
             "listen_phrases" | "listen_start" | "listen_drop" => ISLAND_AND_SETTINGS,
-            "listen_options" | "settings_soon" => ISLAND,
+            "listen_options" | "settings_soon" | "machine_low" => ISLAND,
             "listen_standing" | "listen_fetch" | "listen_fetch_stop" | "listen_forget" => SETTINGS,
             "practice" => SETTINGS,
             "weather_find" => &["island", "settings", "talk"],
@@ -2572,7 +2580,11 @@ mod tests {
             | "timer_stop"
             | "controls"
             | "control"
-            | "awake" => ISLAND_AND_TALK,
+            | "awake"
+            | "programs"
+            | "program_show"
+            | "program_quit"
+            | "machine" => ISLAND_AND_TALK,
             "talk_close" => &["buddy", "talk"],
             "talk_ready" | "talk_fit" | "talk_type" | "mind_ask" | "mind_stop" | "open_app" | "app_there"
             | "open_site" | "open_search" => TALK,

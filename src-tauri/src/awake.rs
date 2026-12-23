@@ -167,7 +167,7 @@ impl Session {
 }
 
 /// The agent's own process among those above its hook: the nearest that is no shell.
-fn agent_among(above: &[(u32, String)]) -> Option<u32> {
+pub(crate) fn agent_among(above: &[(u32, String)]) -> Option<u32> {
     const SHELLS: [&str; 11] =
         ["sh", "bash", "zsh", "dash", "fish", "cmd", "powershell", "pwsh", "env", "nice", "conhost"];
     let shell = |name: &str| SHELLS.contains(&name.to_ascii_lowercase().trim_end_matches(".exe"));
@@ -312,6 +312,11 @@ pub fn now() -> Option<Awake> {
 /// Whether the system lets itself be kept awake, as far as it has been asked: the cup goes with its first no.
 pub fn can() -> bool {
     !REFUSED.load(Ordering::Relaxed)
+}
+
+/// Whether an agent is at work.
+pub fn somebody_works() -> bool {
+    all().works()
 }
 
 /// Whether an agent at work keeps it awake, as things are.
