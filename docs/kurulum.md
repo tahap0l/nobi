@@ -752,6 +752,9 @@ Baykuş menü çubuğunun hemen altında selam verir ve kurulum sihirbazı açı
 - **Medya kartı** Spotify ya da Müzik açıkken onları gösterir. İlk seferde macOS, Nobi'nin o
   uygulamayı yönetip yönetemeyeceğini sorar (**Sistem Ayarları → Gizlilik ve Güvenlik →
   Otomasyon**). Kapalı bir oynatıcı asla başlatılmaz.
+- **Başka ne çalıyorsa,** tarayıcıdaki bir video ya da bir podcast, Denetim Merkezi'nde göründüğü gibi Medya
+  kartında da görünür. Bunun için izin gerekmez. macOS'ta sözü geçen tek bir oynatıcı vardır; iki tarayıcıdan
+  yalnızca son çalan görünür. macOS yanıt vermezse kart yalnızca Spotify ile Müzik'i bilir.
 - **Ekranıma bak** için ayrı bir izin gerekir. macOS onu ilk seferinde sorar (**Sistem Ayarları → Gizlilik ve
   Güvenlik → Ekran ve Sistem Sesi Kaydı**), ardından Nobi'nin yeniden açılmasını ister. Nobi henüz bir Apple
   sertifikasıyla imzalanmadığı için macOS her güncellemeyi başka bir program sayar: anahtar hâlâ açık görünür
@@ -810,6 +813,7 @@ kabuk ve MCP komutunu engeller.
 | Adanın rafındaki dosyaların yerleri | aynı klasörde `shelf.json` |
 | Öteki takvimlerin ve her birinin son kopyası | aynı klasörde `calendars.json` ve `calendars` |
 | Video penceresinin durduğu yer | aynı klasörde `cinema.json` |
+| Bu macOS'un neyin çaldığını Nobi'ye söyleyip söylemediği | aynı klasörde `mediaremote.json` |
 | ChatGPT'de kimin oturum açtığı (erişimin kendisi anahtar zincirinde) | `~/Library/Application Support/Nobi/chatgpt.json` |
 | Kendi seslerin | `~/Library/Application Support/Nobi/sounds` |
 | Geçmiş | `~/Library/Application Support/Nobi/audit.jsonl` (+ `audit.1.jsonl`) |

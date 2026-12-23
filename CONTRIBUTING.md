@@ -74,9 +74,14 @@ its license text. The file is generated, not checked in. A build stops when a cr
 the script can find; `npm run dev` only warns, and writes a stub when cargo can't list the crates.
 
 A custom `CARGO_TARGET_DIR` (or a `target-dir` in a cargo config) works: the relay still goes to
-`<repo>/target/release`, where the bundle configs look for it, and `scripts/pack.mjs` finds the
-bundles wherever cargo put them. On a Mac, every bundle — not just `npm run pack:mac` — makes the
-disk image's background first, so a fresh clone can run `npm run tauri build` directly.
+`<repo>/target/release`, where the bundle configs look for it, and `scripts/pack.mjs` finds the bundles wherever
+cargo put them. On a Mac, every bundle — not just `npm run pack:mac` — makes the disk image's background first,
+so a fresh clone can run `npm run tauri build` directly.
+
+On a Mac every bundle also builds the framework that asks macOS what plays (`scripts/mediaremote.mjs`, one line
+for clang); `cargo build` alone makes an app without it, which knows Spotify and Music only.
+`node scripts/mediaremote-test.mjs <Nobi.app>` starts a small player and checks that Nobi sees it and is heard
+by it, as the macOS job of CI does.
 
 `cargo build --release` on its own makes a *development* build of the app: without Tauri's
 `custom-protocol` feature the app loads its pages from the dev server at `http://localhost:1420`,
@@ -322,6 +327,7 @@ src-tauri/src/
   contract.rs          tests only: the pages against Rust (commands, arguments, windows, copied values, tests/fixtures/)
   i18n.rs              the language of the texts Rust writes (locales/ has all but Turkish and English)
   widgets.rs · widgets/  system load, weather; media.rs which player is meant, media/ (SMTC, MPRIS, AppleScript, the mixer)
+  widgets/media/mac/remote.rs  what plays on a Mac, whoever plays it, through macos/mediaremote (Jonas van den Berg's)
   cinema.rs · cinema/  the window a video plays in: its page, and what each system needs for it
   listen.rs            voice commands: the shortcut, the model's file, what was heard; no command allows a request
   buddy.rs             the desktop mascot's window; stand.rs its size, stroll.rs its walks, presence.rs where it hides

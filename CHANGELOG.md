@@ -107,9 +107,10 @@ model behind each was a stand-in that asked for the commands.
   hours one by one. Large, it has two days as a curve, the week, four other places, and the air and its pollen, if you
   ask for them. The forecast is fetched a third as often, and stands through a night without a network.
 - **The Media card has the buttons each player obeys:** shuffle, repeat, ten seconds back and forth, the speed, and a
-  time bar to drag. With several players open, choose one by its icon; on a Mac it knows Spotify and Music. The moon
-  stops the music after this song or in 15, 30 or 60 minutes, and the bookmark keeps a song among the day's notes. On
-  Windows and Linux the wheel over the cover turns that player alone up and down.
+  time bar to drag. With several players open, choose one by its icon; on a Mac it knows Spotify and Music. There it
+  also shows whatever Control Centre shows, a video in Safari or a podcast, without a permission. The moon stops the
+  music after this song or in 15, 30 or 60 minutes, and the bookmark keeps a song among the day's notes. On Windows and
+  Linux the wheel over the cover turns that player alone up and down.
 - **Watch while you work.** Paste a YouTube, Vimeo or Twitch link on the Media card or into the bubble, and it plays in a
   small window above the others. A request always comes up above it.
 - **The focus timer has a card of its own,** keeps finished work quiet and offers a break. Rain, wind, the sea or brown

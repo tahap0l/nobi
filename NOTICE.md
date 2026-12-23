@@ -42,6 +42,14 @@ it is trained further. It does not come with Nobi: it is downloaded from this
 repository's `voice-1` release when voice commands are switched on, where its
 licence stands beside it.
 
+## mediaremote-adapter
+
+`src-tauri/macos/mediaremote` holds sources of mediaremote-adapter 0.9.1
+(<https://github.com/ungive/mediaremote-adapter>), unchanged, Copyright (c) 2025,
+Jonas van den Berg and contributors, released under the BSD 3-Clause License
+(`LICENSE` in that folder). With them the macOS app asks the system what plays.
+`ORIGIN.md` there says which files, from which commit, and what was left out.
+
 ## OpenAI's Codex
 
 A talk with the mascot on somebody's ChatGPT plan goes through OpenAI's Codex

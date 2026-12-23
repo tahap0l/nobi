@@ -318,14 +318,15 @@ too: Nobi asks the desktop's service on your computer for them. Public holidays 
 app.
 
 **Media and System** ask nobody online. The media card reads what plays, and in which player, from the
-operating system on your device, without sending or storing it. A song you keep with its bookmark becomes a
-note in your agenda, like any other. While Nobi listens for a voice command it asks the system which player
-is playing and turns it down; the volume it had stands in a file in Nobi's own folder (`hushed.json`) until
-it is back. The system card reads processor, memory and graphics load on your device, and how much of it
-each session's agent takes, only while it is on screen. The controls below that (sound, microphones,
-brightness, dark or light, the lock, a screenshot, staying awake) are your computer's own, on the card as in
-the mascot's bubble. Nobi hears and records nothing for them, and takes no picture itself: the screenshot is
-your system's own program.
+operating system on your device, without sending or storing it. On a Mac a small helper that comes with Nobi
+asks the system: it runs for a moment, prints the answer and ends; whether this macOS answers it stands in
+`mediaremote.json`. A song you keep with its bookmark becomes a note in your agenda, like any other. While
+Nobi listens for a voice command it asks the system which player is playing and turns it down; the volume it
+had stands in a file in Nobi's own folder (`hushed.json`) until it is back. The system card reads processor,
+memory and graphics load on your device, and how much of it each session's agent takes, only while it is on
+screen. The controls below that (sound, microphones, brightness, dark or light, the lock, a screenshot,
+staying awake) are your computer's own, on the card as in the mascot's bubble. Nobi hears and records
+nothing for them, and takes no picture itself: the screenshot is your system's own program.
 
 ## Watching a video
 
@@ -717,14 +718,15 @@ tarayıcında açar. GNOME'da masaüstünün kendi takvimlerini de ekleyebilirsi
 masaüstü hizmetinden ister. Resmî tatiller uygulamanın içindeki bir tablodan gelir.
 
 **Medya ve Sistem** internete hiç sormaz. Medya kartı neyin, hangi oynatıcıda çaldığını işletim sisteminden
-cihazda okur; göndermez ve saklamaz. Yer imiyle eklediğin şarkı ajandanda sıradan bir nottur. Nobi sesli
-komutu dinlerken hangi oynatıcının çaldığını sisteme sorar ve onu kısar; eski sesi, geri gelene kadar
-Nobi'nin kendi klasöründe bir dosyada (`hushed.json`) durur. Sistem kartı işlemci, bellek ve ekran kartı
-kullanımını, bunun ne kadarının hangi oturumun ajanına gittiğiyle birlikte, yalnızca kart ekrandayken
-cihazda okur. Altındaki düğmeler (ses, mikrofonlar, parlaklık, koyu ya da açık görünüm, kilit, ekran
-görüntüsü, uyanık tutma) kartta da maskotun balonunda da bilgisayarının kendi düğmeleridir. Nobi bunlar için
-hiçbir şey dinlemez ve kaydetmez, ekranın resmini de kendisi çekmez: ekran görüntüsünü sisteminin kendi
-programı alır.
+cihazda okur; göndermez ve saklamaz. Mac'te bunu sisteme Nobi ile gelen küçük bir yardımcı sorar: bir
+anlığına çalışır, yanıtı yazar ve biter; bu macOS'un ona yanıt verip vermediği `mediaremote.json`'da durur.
+Yer imiyle eklediğin şarkı ajandanda sıradan bir nottur. Nobi sesli komutu dinlerken hangi oynatıcının
+çaldığını sisteme sorar ve onu kısar; eski sesi, geri gelene kadar Nobi'nin kendi klasöründe bir dosyada
+(`hushed.json`) durur. Sistem kartı işlemci, bellek ve ekran kartı kullanımını, bunun ne kadarının hangi
+oturumun ajanına gittiğiyle birlikte, yalnızca kart ekrandayken cihazda okur. Altındaki düğmeler (ses,
+mikrofonlar, parlaklık, koyu ya da açık görünüm, kilit, ekran görüntüsü, uyanık tutma) kartta da maskotun
+balonunda da bilgisayarının kendi düğmeleridir. Nobi bunlar için hiçbir şey dinlemez ve kaydetmez, ekranın
+resmini de kendisi çekmez: ekran görüntüsünü sisteminin kendi programı alır.
 
 ## Video izlemek
 

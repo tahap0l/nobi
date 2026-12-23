@@ -148,6 +148,10 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   running) and never download artwork: only local files or data the player hands over. `widgets/media.rs` decides which player is
   meant, once for the island and the bubble, and believes a switch only when it reads it back; "pause" is never a toggle. `lull.rs`
   stops the music later, `hush.rs` turns it down while Nobi listens and writes down what it was until it is back.
+- **What plays on a Mac** comes from `src-tauri/macos/mediaremote`: somebody else's sources, byte for byte (`tests/mediaremote.test.mjs` compares the
+  hashes), built by `scripts/mediaremote.mjs` before every bundle and run by `/usr/bin/perl` from `widgets/media/mac/remote.rs`. Only `get` and the
+  commands, never `stream`, never its `test`, and nothing built elsewhere is fetched. It must be able to fail silently: the scripts of
+  `mac.rs` are what is left then.
 - **The window to watch in** (`cinema.rs`, label `cinema`) stands in no capability file and must stay that way: a site's script runs in its page
   (`cinema/page.html`, `cinema/page.js`, no build step, no import). Out of it comes only its title, read by `read()`; into it go only calls of
   `window.nobi` with numbers of ours; every address is made in Rust from checked parts. No ad blocker, no account, no cover over the player,

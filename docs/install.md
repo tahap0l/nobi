@@ -741,9 +741,12 @@ The owl says hello just below the menu bar, and the setup wizard opens — carry
   question and plan cards), or when you open it with its own shortcut.
 - **Quiet in full screen** works as on Windows: a full-screen video, game or presentation in
   front keeps Nobi silent.
-- **The media card** shows Spotify and Music while one of them is open. The first time macOS asks
-  whether Nobi may control that app (**System Settings → Privacy & Security → Automation**).
-  A closed player is never started.
+- **The media card** shows Spotify and Music while one of them is open. The first time macOS asks whether Nobi
+  may control that app (**System Settings → Privacy & Security → Automation**). A closed player is never
+  started.
+- **Whatever else plays,** a video in the browser or a podcast, is on the Media card as Control Centre shows
+  it. That takes no permission. macOS has one player that counts, so of two browsers only the one that played
+  last is seen. Where macOS gives no answer, the card knows Spotify and Music only.
 - **Look at my screen** needs a permission of its own. macOS asks for it the first time (**System Settings →
   Privacy & Security → Screen & System Audio Recording**) and wants Nobi to be started again after that.
   Nobi's builds are not signed with an Apple certificate yet, so macOS takes each update for another program:
@@ -801,6 +804,7 @@ fail-closed — blocks every shell and MCP command.
 | Where the files on the island's shelf lie | `shelf.json` in the same folder |
 | Your other calendars and the last copy of each | `calendars.json` and `calendars` in the same folder |
 | Where the window for videos stood | `cinema.json` in the same folder |
+| Whether this macOS tells Nobi what plays | `mediaremote.json` in the same folder |
 | Who is signed in to ChatGPT (the access itself is in the keychain) | `~/Library/Application Support/Nobi/chatgpt.json` |
 | Your own sounds | `~/Library/Application Support/Nobi/sounds` |
 | History | `~/Library/Application Support/Nobi/audit.jsonl` (+ `audit.1.jsonl`) |
