@@ -561,6 +561,8 @@ pub fn changed(app: &AppHandle) {
     for page in [crate::island::WINDOW_LABEL, crate::talk::LABEL] {
         let _ = app.emit_to(page, CHANGED, cinema::is_open());
     }
+    // Whoever watches something with the mascot has it awake.
+    let _ = app.emit_to(crate::buddy::LABEL, "buddy-watches", cinema::plays());
 }
 
 // ── What a player says of itself ─────────────────────────────────────────────

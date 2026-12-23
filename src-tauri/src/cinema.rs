@@ -302,6 +302,11 @@ pub fn is_open() -> bool {
     now().is_some()
 }
 
+/// Whether it plays just now.
+pub fn plays() -> bool {
+    now().as_ref().is_some_and(Watched::plays)
+}
+
 impl Watched {
     fn plays(&self) -> bool {
         self.report.error.is_empty() && matches!(self.report.state, 1 | 3)

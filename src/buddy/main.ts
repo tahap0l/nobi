@@ -581,7 +581,7 @@ function dance() {
  * covers a frame whose time stamp is a little older than this call.)
  */
 function doze() {
-  if (asleep || carried) return;
+  if (asleep || carried || (inUse() && !napping)) return;
   lastStir = Math.min(lastStir, performance.now() - DOZE_MS - 1_000);
   wake();
 }
@@ -627,9 +627,14 @@ function atHand(word: string | null) {
   stir();
 }
 
-/** Waiting requests, work and a hat on the needles keep it awake; plain idling does not. */
+/** A video plays in Nobi's own window. */
+let watches = false;
+/** Somebody has it in use: its bubble is open or thinks, it is talked with, or they watch something with it. */
+const inUse = () => !!talks || owl.voice !== null || watches;
+
+/** Waiting requests, work, a hat on the needles and whoever uses it keep it awake; plain idling does not. */
 function mayDoze(): boolean {
-  if (knits()) return false;
+  if (knits() || inUse()) return false;
   return islandMood === "idle" || islandMood === "finished" || islandMood === "sleeping";
 }
 
@@ -838,7 +843,8 @@ function press(e: MouseEvent) {
     stopsShort();
     owl.triggerEmote("happy");
   }
-  stir(caught);
+  // Whatever it was told before, a hand on it wakes it.
+  stir(true);
 }
 canvas.addEventListener("pointerdown", press);
 // After a drag WebKitGTK never saw the button go up (the window manager had the
@@ -1076,6 +1082,11 @@ async function main() {
   await onEvent<Flight>("buddy-flies", flies);
   await onEvent<[number, number]>("buddy-ride", rides);
   await onEvent<boolean>("buddy-air", halfway);
+  await onEvent<boolean>("buddy-watches", (on) => {
+    if (on === watches) return;
+    watches = on;
+    stir();
+  });
   await onEvent<typeof talks>("buddy-talks", (now) => {
     if (talks === "thinks" && now === "open") owl.triggerEmote("happy");
     talks = now;
