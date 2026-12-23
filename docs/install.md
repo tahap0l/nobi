@@ -308,10 +308,10 @@ and yours stays on the list; **Put a copy beside it** brings it back under a nam
 - **Whose:** every command of Claude Code, Codex, Qwen Code, Gemini CLI, Copilot CLI and OpenCode, and those
   of Cursor that Nobi is asked about. Nobi has to be running; paused is fine.
 - **Not kept:** what is installed or built again (`node_modules`) and what lies in a temporary folder; what a
-  script deletes on its own; a file the command names through a variable or another command's output; a
-  dropped stash, a deleted branch, another repository inside the one `git clean` runs in; more than 50,000
-  files or 512 MB at once; and what is shredded, as that is meant to leave nothing. When a command deletes
-  something that Nobi couldn't keep, its card says so.
+  script deletes on its own; a file the command names through a variable or another command's output; what
+  goes on another computer (`ssh`); a dropped stash, a deleted branch, another repository inside the one
+  `git clean` runs in; more than 50,000 files or 512 MB at once; and what is shredded, as that is meant to
+  leave nothing. When Nobi knows that it couldn't keep something, the card says so.
 - **A secret deleted for good reason?** It stays in Nobi's folder as well, where only your account can open
   it. **Delete for good**, beside it on the list, removes that one, and **Empty…** all of them.
 

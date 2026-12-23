@@ -1074,9 +1074,9 @@ approved automatically: the cap lives in Rust, and a hand-edited settings file c
 At the top is what agents' commands deleted, or had git throw away, each with **Restore** beside it, how
 long it is kept, and a way to empty it. Where something else has taken a file's place, **Put a copy beside
 it** brings the old one back under another name. What can't be kept: what is installed or built again
-(`node_modules`), what a script deletes on its own, a file the command names through a variable, a
-dropped stash or a deleted branch, anything above 50,000 files or 512 MB at once, and what is shredded,
-as that is meant to leave nothing.
+(`node_modules`), what a script deletes on its own, a file the command names through a variable, what goes
+on another computer (`ssh`), a dropped stash or a deleted branch, anything above 50,000 files or 512 MB at
+once, and what is shredded, as that is meant to leave nothing.
 
 Every permission request is recorded: when, which agent asked, the project and tool, the target (up to
 4,000 characters, secrets masked), the risk and findings, the decision, who made it and how long it took —

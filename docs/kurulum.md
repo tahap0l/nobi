@@ -314,10 +314,10 @@ değişiklik olarak döner, commit'e hazır (staged) olarak değil.
   OpenCode'un her komutu; Cursor'un da Nobi'ye sorulan komutları. Nobi'nin çalışıyor olması gerekir;
   duraklatılmış olması fark etmez.
 - **Saklanmayanlar:** yeniden kurulanlar ve derlenenler (`node_modules`), geçici klasördekiler; bir betiğin
-  kendi sildikleri; komutun bir değişkenle ya da başka bir komutun çıktısıyla adlandırdığı dosya; atılan
-  bir stash, silinen bir dal, `git clean`'in çalıştığı deponun içindeki başka bir depo; tek seferde 50.000
-  dosyayı ya da 512 MB'ı aşanlar ve `shred` gibi iz bırakmamak için silinenler. Komut, Nobi'nin
-  saklayamadığı bir şeyi siliyorsa kartında yazar.
+  kendi sildikleri; komutun bir değişkenle ya da başka bir komutun çıktısıyla adlandırdığı dosya; başka bir
+  bilgisayarda silinenler (`ssh`); atılan bir stash, silinen bir dal, `git clean`'in çalıştığı deponun
+  içindeki başka bir depo; tek seferde 50.000 dosyayı ya da 512 MB'ı aşanlar ve `shred` gibi iz bırakmamak
+  için silinenler. Nobi bir şeyi saklayamadığını biliyorsa bunu kartta söyler.
 - **İyi bir nedenle silinmiş bir sır mı?** O da Nobi'nin klasöründe, yalnız senin hesabının açabildiği
   yerde durur. Listede yanındaki **Kalıcı olarak sil** onu, **Boşalt…** hepsini kaldırır.
 

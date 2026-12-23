@@ -1083,9 +1083,9 @@ ayar dosyası onu kaldıramaz.
 En üstte, ajanların komutlarının sildikleri ya da git'e attırdıkları durur; her birinin yanında **Geri
 al**, ayrıca saklama süresi ve hepsini boşaltma. Bir dosyanın yerine başka bir şey gelmişse **Yanına
 kopyasını koy**, eskisini başka bir adla geri getirir. Saklanamayanlar: yeniden kurulanlar ve derlenenler
-(`node_modules`), bir betiğin kendi sildikleri, komutun bir değişkenle adlandırdığı dosya, atılan bir
-stash ya da silinen bir dal, tek seferde 50.000 dosyayı ya da 512 MB'ı aşanlar ve `shred` ile silinenler;
-bunların amacı zaten iz bırakmamaktır.
+(`node_modules`), bir betiğin kendi sildikleri, komutun bir değişkenle adlandırdığı dosya, başka bir
+bilgisayarda silinenler (`ssh`), atılan bir stash ya da silinen bir dal, tek seferde 50.000 dosyayı ya da
+512 MB'ı aşanlar ve `shred` ile silinenler; bunların amacı zaten iz bırakmamaktır.
 
 Her izin isteği kayda geçer: ne zaman, hangi ajan, hangi proje ve araç, hedef (en fazla 4.000 karakter,
 sırlar maskeli), risk ve bulgular, karar, kararı kimin verdiği ve ne kadar sürdüğü — süresi dolan,
