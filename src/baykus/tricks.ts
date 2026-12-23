@@ -865,9 +865,10 @@ const moth: Trick = {
 
 // ── The nazar's: a swing ────────────────────────────────────────────────────
 
-/** The point its cord hangs from, and how far below it the feet are. */
+/** The point its cord hangs from, and how far below it the feet are; how far above those the loop is. */
 const HOOK_Y = -84;
 const REACH = 48 - HOOK_Y;
+const LOOP = 110.6;
 /** How far it is lifted off the ground. */
 const HOIST = 7;
 
@@ -907,13 +908,13 @@ const swing: Trick = {
     const down = hump(sec, 0, 0.5, 4.75, 5.15);
     const a = swingAt(sec);
     const up = hump(sec, 0.55, 0.95, 4.35, 4.75);
-    const top = 48 - HOIST * up - REACH + (REACH - 113) * Math.cos(a);
+    const top = 48 - HOIST * up - REACH + (REACH - LOOP) * Math.cos(a);
     s.fade(w, () => {
       s.strokes("#D9B26A", 2, (c) => {
         c.moveTo(0, HOOK_Y - 12);
-        c.lineTo(-(REACH - 113) * Math.sin(a), lerp(HOOK_Y - 12, top, down));
+        c.lineTo(-(REACH - LOOP) * Math.sin(a), lerp(HOOK_Y - 12, top, down));
       });
-      s.dot(-(REACH - 113) * Math.sin(a), lerp(HOOK_Y - 12, top, down), 2.3, 2.3, "#F4C660");
+      s.dot(-(REACH - LOOP) * Math.sin(a), lerp(HOOK_Y - 12, top, down), 2.3, 2.3, "#F4C660");
     });
   },
 };

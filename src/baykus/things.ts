@@ -31,7 +31,7 @@ const GLASS = new Outline(sym([0, -39], [20, -39], [31.4, -35], [37, -21], [37.6
 const TANK = new Outline(sym([0, 12], [17, 12], [23, 16], [25, 20.6], [31.6, 24.6], [33.8, 32], [32.8, 41], [26.6, 47], [14, 48], [0, 48]));
 /** The hood: a dome with a lip, and on it a chimney the light gets out of. */
 const HOOD = sym([0, -49], [11, -48.6], [23, -46], [34, -39], [38.6, -32], [41, -27.6, 1], [24, -25.6], [0, -25]);
-const CHIMNEY = sym([0, -57], [7, -56.6], [13, -53.4], [10.6, -49.8], [11.4, -45], [0, -44]);
+const CHIMNEY = sym([0, -55.2], [7, -54.8], [13, -51.9], [10.6, -48.8], [11.4, -45], [0, -44]);
 /** A big flame, wide enough to have a face in front of it, with a lick on each side. */
 const BLAZE = shape(
   [3, -49, 1], [6.4, -38], [12.6, -31], [17, -39, 1], [22, -28], [30, -18], [29.6, -4], [18, 2.4], [0, 3.4],
@@ -96,7 +96,7 @@ export const lantern: Character = {
   body: TANK,
   eye: { x: 14.4, y: -3.6, r: 9.8 },
   shoulder: { x: 27.6, y: 23 },
-  bust: [41.5, -68, 20.5],
+  bust: [41.5, -65.6, 20.5],
   signs: { bang: [49.6, -46], z: [33, -45], drop: [48, -30], voice: [41.6, -22], badge: -66 },
   limbsInFront: true,
   hasTail: true,
@@ -223,18 +223,18 @@ export const lantern: Character = {
     s.solid("gallery", 0, 8, 34, C.shadow, 0.5, 0.4);
     // The ring it is carried by.
     ctx.save();
-    ctx.translate(0, -55);
+    ctx.translate(0, -53);
     ctx.rotate(s.lag * 0.5 + s.quiver + s.flick * 0.6 + 1.2 * s.down);
-    s.strokes(C.wing, 3.4 + 1.2 * s.small, (c) => c.ellipse(0, -6, 6.2, 6.2, 0, 0, TAU));
-    s.fade(s.d1, () => s.strokes(C.belly, 1.2, (c) => c.arc(-0.4, -6.4, 6.4, Math.PI * 1.02, Math.PI * 1.6)));
+    s.strokes(C.wing, 3.3 + 1.2 * s.small, (c) => c.ellipse(0, -5.4, 5.9, 5.9, 0, 0, TAU));
+    s.fade(s.d1, () => s.strokes(C.belly, 1.2, (c) => c.arc(-0.4, -5.8, 6.1, Math.PI * 1.02, Math.PI * 1.6)));
     ctx.restore();
     ctx.save();
     ctx.translate(0, -2.4 * s.up);
-    s.fill(CHIMNEY, s.down2("chimney", -57, -44, C.light, C.mark));
-    s.solid("chimney", 0, -50, 12, C.shadow, 0.6, 0.6);
+    s.fill(CHIMNEY, s.down2("chimney", -55, -44, C.light, C.mark));
+    s.solid("chimney", 0, -49, 12, C.shadow, 0.6, 0.6);
     s.fade(s.d1 * s.d2, () => {
       for (const x of [-5.4, 0, 5.4]) {
-        s.dot(x, -50.6, 1.2, 1.7, "#FFE28A");
+        s.dot(x, -49.8, 1.2, 1.6, "#FFE28A");
         s.wash();
       }
     });
@@ -312,7 +312,7 @@ export const nazar: Character = {
   body: MELON,
   eye: { x: 0, y: -18.6, r: 21 },
   shoulder: { x: 27, y: 10 },
-  bust: [39, -66, 24],
+  bust: [39, -64.6, 24],
   signs: { z: [31, -43], drop: [43, -31], badge: -66 },
   limbsInFront: true,
   single: true,
@@ -329,8 +329,8 @@ export const nazar: Character = {
     ctx.scale(1, 1 + 0.12 * s.up);
     s.strokes(C.mark, 2.8 + 0.8 * s.small, (c) => {
       c.moveTo(-0.8, 0);
-      c.bezierCurveTo(-8.6, -8, -5.4, -16, 0, -16);
-      c.bezierCurveTo(5.4, -16, 8.6, -8, 0.8, 0);
+      c.bezierCurveTo(-8.2, -7, -5.2, -13.6, 0, -13.6);
+      c.bezierCurveTo(5.2, -13.6, 8.2, -7, 0.8, 0);
     });
     ctx.restore();
   },
