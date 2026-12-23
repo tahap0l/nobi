@@ -13,10 +13,10 @@ and commands too.
 The mascot is an assistant now. Click it and type, or drop a letter on it: it sets reminders and timers, opens programs,
 changes the song and the volume, says what a file wants from you, and has your own ChatGPT, Claude Code or Codex answer
 the rest. An agent that clicks and types on your computer is judged step by step, and the island says so while it does.
-Notes come again, reminders stay until you answer them, and the System card has your computer's own controls, with a cup
-that keeps it awake while an agent works. Whoever needs you stands first, and a request says in one line what will
-happen and why. Eight new mascots are no animals at all, all twenty-two have something to wear, and in the settings each
-thing has one place.
+Notes come again, reminders stay until you answer them, the Media card has each player's own buttons and can stop the
+music by itself, and the System card has your computer's own controls, with a cup that keeps it awake while an agent
+works. Whoever needs you stands first, and a request says in one line what will happen and why. Eight new mascots are no
+animals at all, all twenty-two have something to wear and better manners, and in the settings each thing has one place.
 
 **What was tested where.** By hand on Linux only: the real app on a virtual screen and in a real GNOME 46 session on
 Wayland, with the real Claude Code 2.1.357, Codex 0.180.0 and OpenCode 1.0.224, 1.2.27, 1.19.6 and a preview of 2. The
@@ -28,9 +28,9 @@ model behind each was a stand-in that asked for the commands.
 KDE; Cursor's own app; an agent that really works a computer, which Claude Code does on macOS and the Claude app on
 macOS and Windows (its calls came through the real relay, in the shape Claude's tools have); a real ChatGPT account
 (OpenAI was a stand-in, built after its own documents), and with it what a real model says about a file; the exchange
-rates from their real address; a file dropped on Windows, on macOS and on Wayland; a real person's voice, a real
-microphone and real loudspeakers; a screen whose brightness can be set; what a real graphics card makes of the island on
-Linux, which now paints itself there; two displays.
+rates from their real address; a file dropped on Windows, on macOS and on Wayland; any player but Chrome, VLC and mpv; a
+real person's voice, a real microphone and real loudspeakers; a screen whose brightness can be set; what a real graphics
+card makes of the island on Linux, which now paints itself there; two displays.
 
 ### Added
 
@@ -39,7 +39,8 @@ Linux, which now paints itself there; two displays.
 - **Ask the mascot.** Click it on your desktop, or press `Ctrl+Alt+Space`, and type: `tea 4 min`,
   `call mum on Friday at 3`, `what's on tomorrow?`, `open spotify`, `next song`, `18% of 340`, `10 miles in km`,
   `100 $ in ₺`. It understands these by itself, on your computer and in all seventeen languages, and shows what Enter
-  will do before you press it. For money it fetches the rates of the day.
+  will do before you press it. For money it fetches the rates of the day. What you say to Nobi by voice can be typed
+  here too, “be quiet” or “who's waiting”, but nothing that answers a request or stops an agent.
 - **Your own ChatGPT, Claude Code or Codex answers the rest.** **Continue with ChatGPT** signs you in at OpenAI, in your
   browser, and uses your plan (Plus or Pro), without an API key. Claude Code and Codex answer on the plan you have
   there, Ollama and OpenAI as you set them up in Prompt Studio. You are asked once who it should be, and nothing is sent
@@ -88,12 +89,19 @@ Linux, which now paints itself there; two displays.
 
 *Your day and your computer*
 
-- **Notes in your own words, and notes that come again.** The Day card's line takes `Call mum tomorrow at 3` or
-  `every Monday 9:30 team sync`, in all seventeen languages. What it understood stands under the line before you press
-  Enter, and an × gives a piece of it back. A note can remind you up to a day early, and a star puts it first.
+- **Notes in your own words, and notes that come again.** The Day card's line takes `Call mum tomorrow at 3`,
+  `every Monday 9:30 team sync` or `every other Friday 9am water the plants`, in all seventeen languages. What it
+  understood stands under the line before you press Enter, and an × gives a piece of it back. A note can remind you up
+  to a day early, and a star puts it first.
 - **A reminder stays until you answer it:** done, in 10 minutes, in an hour, tomorrow. You find it on the folded island,
   on the Day card, in the mascot's bubble and, on Linux and Windows, on the notification itself. What came due while
   Nobi was closed waits there, without a sound.
+- **The Media card has the buttons each player obeys:** shuffle and repeat for a song, ten seconds back and forth and
+  the speed for a film or a lecture, and a time bar to drag. With several players open, choose one by its icon; on a Mac
+  it knows Spotify and Music. The moon stops the music after this song or in 15, 30 or 60 minutes, and the bookmark
+  keeps a song among the day's notes. Type `pause`, `next song` or `what's playing` to the mascot, and it is the same
+  player.
+- **What plays gets quieter while Nobi listens** for a voice command, and is as loud as before afterwards.
 - **Your computer's own controls** on the System card: the volume and which loudspeaker, all microphones off with one
   press, brightness, dark or light, lock, screenshot. Type them to the mascot, too: `volume 40`, `mute my microphone`.
 - **Keep awake,** the cup beside them: for half an hour, one or two, without an end, or [while an agent
@@ -142,7 +150,12 @@ Linux, which now paints itself there; two displays.
   listens once the microphone is open, and Nobi itself is still until it is closed.
 - **Quiet while you look.** A turn that ends in the window in front of you makes no sound. A full-screen terminal with
   an agent in it no longer counts as a film.
-- **The desktop mascot makes room** for the open island and comes back when its place is free.
+- **The desktop mascot has manners.** It makes room for the open island, keeps still while you type, is gone while a
+  film, a game or a presentation fills its screen, and lets a click beside it through to the window there. Carry it off
+  from where it has strolled to, and it doesn't go there again that day.
+- **How lively it is** is one choice, from *Only when needed* to *Lively*, in the place of *Moving about* and *When it
+  is there*; what you had chosen stays. Its menu is shorter and says what is on today. **Say a command…** is gone from
+  it: the shortcut and the island's microphone are there for that.
 - **Comments in an agent's settings file stay.** Nobi used to leave such a file alone, for you to edit by hand.
 - The agenda holds 1,000 notes (300 before). The setup wizard has four steps instead of five. Cursor's agent is called
   Grok Build now, and so it is here.
@@ -173,6 +186,9 @@ Linux, which now paints itself there; two displays.
   within the hour”.
 - **After a search in Settings** a press of Space could flip the first switch of the page instead of the one that was
   found.
+- **A mascot behind the edge of a display that was unplugged** was nowhere to be seen. It hides behind the same edge of
+  the display that is left, and goes back when the other one is there again.
+- **The Media card's “Pause”** only switched over: pressed a moment too late, it started the music again.
 - The limits jumped back when an idle session reported old numbers.
 - The alarms of the lion, the panda and the dragon sounded like “done”.
 

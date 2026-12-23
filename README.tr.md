@@ -428,10 +428,13 @@ saate uyar (**Ayarlar → Genel → Gündüz ve gece**).
 - **Tek sıra kart.** Oturumların altında **Medya**, **Gün**, **Hava**, **Odak** ve **Sistem**, her biri
   söyleyeceğini bir iki sözcükle söyler. Bir basış kartı açar, ikincisi kapatır; işine yaramayanı
   kaldırabilirsin (**Ayarlar → Kartlar**).
-- **Medya.** Çalan parça, arkasında bulanık kapak görseli, tıklayıp ileri sarabileceğin canlı bir süre
-  çubuğu ve oynat, duraklat, sonraki, önceki düğmeleri. Windows'ta sistem medya kontrollerini (Spotify,
-  tarayıcılar…), macOS'ta Spotify ve Müzik'i, Linux'ta MPRIS destekleyen her oynatıcıyı (Spotify, VLC,
-  tarayıcılar…) izler. Sen kartın üstünden açana kadar kapalıdır.
+- **Medya.** Çalan şey, kapağı, sürükleyebildiğin bir süre çubuğu ve oynatıcının kendi düğmeleri: şarkıda
+  karıştırma ve tekrar; filmde, derste on saniye geri, on saniye ileri ve hız. Birden çok oynatıcı açıksa
+  simgeleri yan yana durur: birine basınca kart onun olur, bir daha basınca penceresi öne gelir. Ay düğmesi
+  müziği bu şarkı bitince ya da 15, 30, 60 dakika sonra durdurur, yer imi şarkıyı günün notlarına ekler.
+  Windows'ta sistemin kendi medya denetimlerinin gördüğü her oynatıcıyı (Spotify, tarayıcılar…), Linux'ta
+  MPRIS destekleyen her oynatıcıyı (Spotify, VLC, tarayıcılar…), macOS'ta Spotify ve Müzik'i görür. Sen kartın
+  üstünden açana kadar kapalıdır.
 - **Gün.** Hafta, notları ve kendi sözlerinle yazacağın tek bir satır: `Yarın 15'te annemi ara`,
   `her pazartesi 9:30 ekip toplantısı`. Ne anladığı satırın altında durur; × bir parçasını geri verir.
   Hatırlatma sen yanıtlayana kadar kalır: yapıldı, 10 dakika sonra, bir saat sonra, yarın. Maskot da söyler,
@@ -552,11 +555,14 @@ gösteren ve içine yazabileceğin bir balon açılır; masaüstünde maskot yok
 
 - **Masaüstünde bir maskot.** Maskotu fareyle ekranın istediğin yerine sürükle; bıraktığın yerde kalır,
   taşırken kanatlarını açar, bırakınca zıplayarak konar. Ekranın kenarından dışarı bırakırsan oraya saklanır,
-  yalnızca yüzü görünür. Boş kalınca birkaç adım gezinir, sonra yerine döner; ada açılınca ona yer verir. Onu
-  15 dakika, bir saat ya da sabaha kadar gizleyebilir ya da yalnızca gerekince gelmesini isteyebilirsin; tepsi
-  menüsünden ya da bir kısayolla geri çağırırsın. Fareyle bir sağa bir sola okşarsan sevinir. Tek tık
-  balonunu, çift tık adayı, sağ tık menüsünü açar; `Ctrl` ile fare tekerleği boyutunu değiştirir. Hepsi
-  **Ayarlar → Maskot**'ta. Yalnızca gösterir; kararlar yine adadaki kartta verilir.
+  yalnızca yüzü görünür. Fareyle bir sağa bir sola okşarsan sevinir. Tek tık balonunu, çift tık adayı açar;
+  `Ctrl` ile fare tekerleği boyutunu değiştirir. Sağ tıkla açılan menüsü bugün ne olduğunu söyler, onu 15
+  dakika, bir saat ya da sabaha kadar gizler (tepsi menüsünden ya da bir kısayolla geri çağırırsın) ve
+  **Ayarlar → Maskot** gibi, ne kadar hareketli olacağını belirler: *Yalnızca gerekince*'den *Hareketli*'ye.
+  Yalnızca gösterir; kararlar yine adadaki kartta verilir.
+- **Görgüsü de var.** Boş kalınca birkaç adım gezinir, sonra yerine döner. Sen yazarken kıpırdamaz, ada
+  açılınca ona yer verir, ekranını bir film, oyun ya da sunum kaplayınca ortadan kaybolur. Yanına yaptığın
+  tıklama, orada duran pencereye gider. Gezindiği bir yerden onu alıp götürürsen o gün oraya bir daha uğramaz.
 
 <p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/tr/settings-mascot-day.webp"><img src="docs/media/tr/settings-mascot.webp" width="760" alt="Ayarlar'da Maskot sayfası: bir lambanın ışığında baykuş ve seçilebilecek maskotlar, önce hayvanlar, altlarında diğerleri"></picture></p>
 
@@ -584,12 +590,14 @@ gösteren ve içine yazabileceğin bir balon açılır; masaüstünde maskot yok
   içindedir: servis onu sayfa açılırken alır, tarayıcı geçmişin de saklar. Oturumunu açık tutan bilgi, API
   anahtarları ve botunun anahtarı işletim sisteminin parola kasasında durur.
 - **Veriler yerel.** Ayarlar, geçmiş ve kayıt dosyası JSON, JSON Lines ve düz metindir. Taslaklar ve
-  düzenlenmiş mesajlar geçmişe kaydedilmez, ajana yazdıkların da. Bir ajanın komutunun sildikleri,
-  seçtiğin süre boyunca yalnız senin hesabının açabildiği bir klasörde durur; **Ayarlar → Geçmiş**'ten
-  boşaltır ya da kapatırsın. Ajanın okuduğunda emir olup olmadığına, geldiği yerde, bilgisayarında
-  bakılır; oradan öteye gitmez. Ne zaman susacağını bilmek için Nobi, bir tur biterken ya da bir şey ekranı
-  kapladığında önde hangi pencerenin olduğuna bakar; bunu hiçbir yere yazmaz. Mikrofon yalnızca sen bir
-  sesli komut söylerken açıktır ve ada bunu gösterir; ses anlaşılır anlaşılmaz atılır.
+  düzenlenmiş mesajlar geçmişe kaydedilmez, ajana yazdıkların da. Bir ajanın komutunun sildikleri, seçtiğin
+  süre boyunca yalnız senin hesabının açabildiği bir klasörde durur; **Ayarlar → Geçmiş**'ten boşaltır ya da
+  kapatırsın. Ajanın okuduğunda emir olup olmadığına, geldiği yerde, bilgisayarında bakılır; oradan öteye
+  gitmez. Ne zaman susacağını bilmek için Nobi, bir tur biterken önde hangi pencerenin olduğuna ve birinin
+  ekranı kaplayıp kaplamadığına bakar; sen yazarken maskot kıpırdamasın diye de klavyeye ya da fareye en son
+  ne kadar önce dokunulduğuna, hangi tuşa basıldığına hiç bakmadan. Bunların hiçbirini yazmaz. Mikrofon
+  yalnızca sen bir sesli komut söylerken açıktır ve ada bunu gösterir; o sırada çalan kısılır, sesin de
+  anlaşılır anlaşılmaz atılır.
 - **Sırlar kayda geçmez.** API anahtarları, token'lar, parolalar, özel anahtarlar ve banka kartı numaraları,
   istek geçmişe yazılmadan ya da bildirimde gösterilmeden önce maskelenir. Onay kartı ise isteği her zaman
   eksiksiz gösterir.

@@ -157,10 +157,10 @@ yanked.
   `reactions`, `languages`, `social` (the website's link preview), and `app-icon` and `installer-art` (the icons
   and the installers' pictures, which `scripts/gen-icons.mjs` and `scripts/installer-art.mjs` read from the
   page). `&theme=wolf` (or any other mascot) picks the mascot, `&outfit=beanie` (or another piece) what it
-  wears, `&media=1` fills the media card (`&media=art` with artwork), `&weather=61` (a WMO code) the weather
-  card, `&tone=day` or `night` picks the tone (otherwise the browser's own light or dark does),
-  `&holdApprovals=0` shows the cards as on Linux (HIGH and CRITICAL handed to the terminal instead of held), and
-  `&still=1` holds the scene still for screenshots.
+  wears, `&media=art` fills the media card with a song (`1` without a cover, `film`, `two` players, `none`,
+  `denied`), `&weather=61` (a WMO code) the weather card, `&tone=day` or `night` picks the tone (otherwise the
+  browser's own light or dark does), `&holdApprovals=0` shows the cards as on Linux (HIGH and CRITICAL handed to
+  the terminal instead of held), and `&still=1` holds the scene still for screenshots.
 - `/settings.html?tab=kurallar` opens Settings with mock data. Pages: `genel`, `maskot`, `asistan`, `sesli`,
   `ada`, `kartlar`, `bildirimler`, `kisayollar`, `ajanlar`, `guvenlik`, `kurallar`, `gecmis`, `prompts`,
   `hakkinda`, plus `hosgeldin` for the welcome wizard; `?tab=kartlar/weatherUnits` goes to one row by its key.
@@ -296,9 +296,10 @@ src-tauri/src/
   migrate.rs           what an install from before 3.0 left, brought over once
   contract.rs          tests only: the pages against Rust (commands, arguments, windows, copied values, tests/fixtures/)
   i18n.rs              the language of the texts Rust writes (locales/ has all but Turkish and English)
-  widgets.rs · widgets/  media (SMTC, MPRIS, AppleScript), system load, weather
+  widgets.rs · widgets/  system load, weather; media.rs which player is meant, media/ (SMTC, MPRIS, AppleScript, the mixer)
   listen.rs            voice commands: the shortcut, the model's file, what was heard; no command allows a request
   buddy.rs             the desktop mascot's window; stand.rs its size, stroll.rs its walks, presence.rs where it hides
+  desk.rs · desk/      whether something fills its screen; hands.rs whether somebody types; beside.rs clicks beside it
   mascot_menu.rs       the right click on a mascot
   talk.rs              the mascot's bubble: its window, where it stands, who has the keyboard
   mind.rs              who answers a question to the mascot, and with what: nobody before the user's yes

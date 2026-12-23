@@ -52,6 +52,11 @@ sessions still run, and in which terminal, by the list of running programs. When
 something fills the screen, it asks the system which window is in front, to stay quiet if it is the
 agent's own; that is never kept.
 
+So that the mascot on your desktop can go when something fills its screen, Nobi asks the system where the
+windows are and which program each belongs to, never for their titles or for what is in them. So that it
+keeps still while you type, it asks how long ago the keyboard or the mouse was last touched, never which
+key, nor in which program. Neither is written down or sent.
+
 About a request Nobi may look at your files too: how many lines a file has that is to be written over,
 whether a `.gitignore` names a folder that is to be deleted, which MCP servers are in the configuration
 files of Claude Code, Codex and Cursor, and, as a session starts, with your prompts and when commits come
@@ -189,12 +194,15 @@ computer again.
 Weather is off by default. If you select a city, Open-Meteo receives that city's coordinates and your
 connection's IP address. If you look for a town that is not on the list, Open-Meteo also receives the name
 you typed and the language Nobi speaks, when you press **Find** or Enter and not before. Device location and
-agent data are not sent. The media card reads track details from the operating system on your device without
-sending or storing them. The system card reads processor, memory and graphics load on your device, and how
-much of it each session's agent takes, only while it is on screen. The controls below that (sound,
-microphones, brightness, dark or light, the lock, a screenshot, staying awake) are your computer's own, on
-the card as in the mascot's bubble. Nobi hears and records nothing for them, and takes no picture itself:
-the screenshot is your system's own program.
+agent data are not sent. The media card reads what plays, and in which player, from the operating system on
+your device, without sending or storing it. A song you keep with its bookmark becomes a note in your agenda,
+like any other. While Nobi listens for a voice command it asks the system which player is playing and turns
+it down; the volume it had stands in a file in Nobi's own folder (`hushed.json`) until it is back. The
+system card reads processor, memory and graphics load on your device, and how much of it each session's
+agent takes, only while it is on screen. The controls below that (sound, microphones, brightness, dark or
+light, the lock, a screenshot, staying awake) are your computer's own, on the card as in the mascot's
+bubble. Nobi hears and records nothing for them, and takes no picture itself: the screenshot is your
+system's own program.
 
 ## The island assistant
 
@@ -310,6 +318,11 @@ okunur. Nobi hangi ajanların bilgisayarında olduğunu programlarından ve klas
 oturumların sürdüğünü ve hangi terminalde olduklarını çalışan programların listesinden bilir. Bir tur
 bitince ya da bir şey ekranı kaplayınca önde hangi pencerenin olduğunu sisteme sorar, ajanınkiyse sessiz
 kalmak için; bu hiçbir zaman saklanmaz.
+
+Masaüstündeki maskot, bir şey ekranını kaplayınca gidebilsin diye Nobi sisteme pencerelerin nerede durduğunu
+ve hangi programın olduklarını sorar; başlıklarını ve içlerinde ne olduğunu hiç sormaz. Sen yazarken maskot
+kıpırdamasın diye klavyeye ya da fareye en son ne kadar önce dokunulduğunu sorar; hangi tuşa ya da hangi
+programda basıldığını hiç sormaz. İkisi de ne yazılır ne gönderilir.
 
 Bir istek için dosyalarına da bakabilir: üzerine yazılacak dosyanın kaç satır olduğuna, silinecek
 klasörün bir `.gitignore`'da geçip geçmediğine, Claude Code'un, Codex'in ve Cursor'un ayar dosyalarında
@@ -445,12 +458,14 @@ anlaşılmadığı yazılır. Aynı sayfada *İndirilen dosya*'nın yanındaki *
 Hava durumu varsayılan olarak kapalıdır. Bir şehir seçersen Open-Meteo o şehrin koordinatlarını ve
 bağlantının IP adresini alır. Listede olmayan bir yeri ararsan yazdığın adı ve Nobi'nin konuştuğu dili de
 alır; bunlar sen **Ara**'ya ya da Enter'a basınca gider, daha önce değil. Cihaz konumu veya ajan verisi
-gönderilmez. Medya kartı parça bilgilerini işletim sisteminden cihazda okur; göndermez ve saklamaz. Sistem
-kartı işlemci, bellek ve ekran kartı kullanımını, bunun ne kadarının hangi oturumun ajanına gittiğiyle
-birlikte, yalnızca kart ekrandayken cihazda okur. Altındaki düğmeler (ses, mikrofonlar, parlaklık, koyu ya
-da açık görünüm, kilit, ekran görüntüsü, uyanık tutma) kartta da maskotun balonunda da bilgisayarının kendi
-düğmeleridir. Nobi bunlar için hiçbir şey dinlemez ve kaydetmez, ekranın resmini de kendisi çekmez: ekran
-görüntüsünü sisteminin kendi programı alır.
+gönderilmez. Medya kartı neyin, hangi oynatıcıda çaldığını işletim sisteminden cihazda okur; göndermez ve
+saklamaz. Yer imiyle eklediğin şarkı ajandanda sıradan bir nottur. Nobi sesli komutu dinlerken hangi
+oynatıcının çaldığını sisteme sorar ve onu kısar; eski sesi, geri gelene kadar Nobi'nin kendi klasöründe bir
+dosyada (`hushed.json`) durur. Sistem kartı işlemci, bellek ve ekran kartı kullanımını, bunun ne kadarının
+hangi oturumun ajanına gittiğiyle birlikte, yalnızca kart ekrandayken cihazda okur. Altındaki düğmeler (ses,
+mikrofonlar, parlaklık, koyu ya da açık görünüm, kilit, ekran görüntüsü, uyanık tutma) kartta da maskotun
+balonunda da bilgisayarının kendi düğmeleridir. Nobi bunlar için hiçbir şey dinlemez ve kaydetmez, ekranın
+resmini de kendisi çekmez: ekran görüntüsünü sisteminin kendi programı alır.
 
 ## Ada asistanı
 

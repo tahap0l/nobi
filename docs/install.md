@@ -440,8 +440,10 @@ bubble. What the mascot understands by itself it does at once, and asks no AI fo
 | `tea 4 min`, `set a timer for 5 minutes` | A timer, up to a week long, twenty at a time. It is still there after a restart, and the mascot says when it is over, in quiet hours too. |
 | `call mum on Friday at 3`, `every day at 8 vitamins` | A note on the Day card, with a reminder |
 | `what's on tomorrow?`, `will it rain tomorrow?` | Shows your notes of that day; the weather in the town on the Weather card |
-| `next song`, `volume 40`, `mute my microphone`, `dark mode`, `screenshot`, `lock the screen`, `keep awake for 2 hours` | Just that, with the player that runs and with your computer's own controls |
+| `pause`, `next song`, `what's playing` | Goes to your player, and shows it with its buttons. With several open that is the one you chose on the Media card, or else the one that began to play last; `pause` goes to the one you hear and never starts any. |
+| `volume 40`, `mute my microphone`, `dark mode`, `screenshot`, `lock the screen`, `keep awake for 2 hours` | Just that, with your computer's own controls |
 | `open spotify`, `example.com` | Opens the program, the page |
+| `be quiet`, `who's waiting`, `go away`, `dance`, `open the settings` | What the [voice commands](#voice-commands) of that name do. A request can't be answered and an agent can't be stopped by typing here. |
 | `18% of 340`, `10 miles in km` | Shows the result as you type |
 | `100 $ in ₺` | The same with money: Enter fetches the rates of the day, and for some hours after that the result shows as you type |
 
@@ -485,11 +487,10 @@ Hold a shortcut, say “stop”, let go: Nobi understands a few phrases, on your
 1. Open **Settings → Voice** and click **Download and turn on**. The file that understands you
    (80 MB) comes from Nobi's releases on GitHub, once; after that, none of this needs a connection.
 2. Click **Try it** and say one of the phrases on that page. There Nobi only shows what it understood.
-3. From then on, hold `Ctrl+Alt+V` in any window and speak, or tap it and speak: it knows when you are
-   done. Wait for the island to say that it listens; it does so once the microphone is open. The
-   microphone button on the island and **Say a command…** in the mascot's menu do the same. On a Wayland
-   session the shortcut reaches Nobi only while an X11 window has the focus: use that button there, or
-   bind a key to `nobi listen` ([Wayland](#wayland)).
+3. From then on, hold `Ctrl+Alt+V` in any window and speak, or tap it and speak: it knows when you are done.
+   Wait for the island to say that it listens; it does so once the microphone is open. The microphone button
+   on the island does the same. On a Wayland session the shortcut reaches Nobi only while an X11 window has
+   the focus: use that button there, or bind a key to `nobi listen` ([Wayland](#wayland)).
 
 | Say | What it does |
 | --- | --- |
@@ -513,6 +514,8 @@ Each has other ways to say it, and all of Nobi's languages have phrases of their
 - **It listens only then.** The microphone is open from your press to the end of the phrase, 12 seconds at
   most, and the island shows it all the while. The sound is kept in memory until it is understood, about a
   second later. It is never written down or sent; the log says which command it was, and no more.
+- **What plays gets quieter while Nobi listens,** and is as loud as before afterwards: on a Mac while the
+  media card is on, on Linux with `pactl` (package `pulseaudio-utils`, or `libpulse` on Arch).
 - **It doesn't hear you?** On Windows, look under **Settings → Privacy & security → Microphone**; on a Mac,
   under **System Settings → Privacy & Security → Microphone**. On Linux Nobi records with `parec`
   (`pulseaudio-utils`), `pw-record` (`pipewire`) or `arecord` (`alsa-utils`), whichever is there.
@@ -794,6 +797,20 @@ Nobi checks Windows' own entry at every start. If you switched Nobi off in Task 
 **Startup apps** (**Startup** on Windows 10), or something else removed the entry, **Settings →
 General → Start with Windows** turns off to match instead of overriding your choice. Switch it on
 again there if you want it back.
+
+### The mascot has gone from the desktop
+
+It goes while something fills the screen it stands on, and is back about a second after that. A window that is
+only maximised doesn't count, and neither does a terminal in full screen with an agent in it. **In full
+screen**, in **Settings → Notifications** under *Quiet*, switches this off. Otherwise it was hidden (**Desktop
+mascot** in the tray menu brings it back), or **How lively** in **Settings → Mascot** is set to *Only when
+needed*.
+
+### The mascot stays where it stands
+
+It strolls when it is *Normal* or *Lively* (**Settings → Mascot → How lively**) and there is nothing to do. It
+doesn't while you type, while its bubble is open, in quiet hours, behind the edge of the screen, or when your
+system is told to reduce motion. After two calm minutes it dozes off.
 
 ### The mascot won't take my file
 
@@ -1114,8 +1131,9 @@ chmod +x Nobi-x.y.z-linux-amd64.AppImage
 - **Go to window** asks the window manager to raise the window that belongs to the session's
   process chain. In tmux, WezTerm and kitty (with its remote control on) it opens the session's own pane
   there first.
-- **The media card** works with every MPRIS player — Spotify, VLC, Firefox, Chromium, mpv with
-  its MPRIS plugin. It only talks to a player that is already running; it never starts one.
+- **The media card** works with every MPRIS player: Spotify, VLC, Firefox, Chromium, mpv with its MPRIS
+  plugin. It only talks to a player that is already running; it never starts one. A button that a player
+  offers and doesn't obey goes away until you start that player again.
 - **Your computer's own controls** on the System card go by what the desktop has. The volume, the loudspeaker
   and the microphones need PipeWire or PulseAudio with `pactl` (package `pulseaudio-utils`, or `libpulse` on
   Arch); with WirePlumber's `wpctl` alone there is no choice of loudspeaker. Dark and light work on GNOME, KDE
@@ -1145,8 +1163,9 @@ on XWayland and sees only what X11 shows it:
 - **Go to window** can't find terminals and editors that run natively on Wayland (GNOME Terminal,
   Konsole and many more); it opens the session's folder instead. In tmux, WezTerm and kitty the session's
   pane is still the one you find when you go there yourself.
-- **Quiet in full screen** doesn't notice native Wayland apps in full screen. Use Do not disturb
-  for presentations.
+- **Quiet in full screen** doesn't notice native Wayland apps in full screen, and the mascot stays on the
+  screen with them. For a presentation, switch Do not disturb on and hide the mascot for a while. That you
+  type it knows only as far as the desktop tells X11 programs.
 - **The click guard** still refuses XTEST clicks from X11 programs. Input the compositor itself
   injects reaches XWayland as ordinary pointer input, though. GNOME and KDE inject only after a
   remote-desktop prompt; wlroots compositors (sway, Hyprland, river…) let any program inject

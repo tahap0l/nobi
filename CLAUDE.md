@@ -78,8 +78,9 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
   (`nobi-ears-1.bin`, put together by `scripts/voice/model.py`, published by the **Voice model** workflow)
   comes from this repository's `voice-1` release, only on a click, and only with the checksum in
   `listen.rs`. A new or changed phrase needs all 17 languages, and `ears/examples/silence.rs` run again.
-- The system card (`widgets/stats.rs`) and media are polled only while their card is on screen;
-  looping CSS animations are scoped to `#island[data-mode="expanded"]`.
+- The system card (`widgets/stats.rs`) is polled only while it is on screen. Players tell of changes
+  (`media-changed`, from `widgets/media/{windows,linux}.rs`), and only the open card asks where the song is; on macOS nobody tells, and
+  they are asked now and then while something shows them. Looping CSS animations are scoped to `#island[data-mode="expanded"]`.
 - **The computer's own controls (`controls.rs`, `controls/{linux,mac,win}.rs`) answer the user's hand alone**: commands of the
   island's card and the mascot's bubble; no agent, rule or event can reach them. None may need a permission: a Mac forgets one with
   every update while the app is signed ad hoc, so no AppleScript, no pressed keys, no picture of our own. What a computer hasn't got is
@@ -90,8 +91,13 @@ approve permission requests, each scored by a risk engine. On the desktop it is 
 - The agenda (`agenda.rs`) lives in `agenda.json` next to the settings; reminders respect quiet
   hours and go through `redact::redact`. A timer (`timers.rs`, `timers.json`) is the user's own alarm and rings in quiet hours too.
 - Media cards read the OS's own sources (SMTC, MPRIS, AppleScript to an app that is already
-  running) and never download artwork: only local files or data the player hands over. Optional API keys stay in
-  the OS credential store, never settings JSON, logs or audit. Drafts and rewrites are not persisted.
+  running) and never download artwork: only local files or data the player hands over. `widgets/media.rs` decides which player is
+  meant, once for the island and the bubble, and believes a switch only when it reads it back; "pause" is never a toggle. `lull.rs`
+  stops the music later, `hush.rs` turns it down while Nobi listens and writes down what it was until it is back.
+- Optional API keys stay in the OS credential store, never settings JSON, logs or audit. Drafts and rewrites are not persisted.
+- **The mascot's manners ask for as little as they need**: `desk.rs` where the windows are and whose, never their titles or a picture;
+  `hands.rs` how long ago something was touched, never what. Nothing of it is written down, and no system asks the user a permission for it. A
+  window of ours that lets the mouse past (`beside.rs`) takes it again by itself: solid is how it rests.
 - 0 % CPU while hidden: the frame loop stops and the cursor poll parks.
 - **Nothing may freeze under the hand.** A `#[tauri::command]` that isn't `async` runs on the main thread, which every window, the tray and the menus hang on: one that reads or writes a file, starts a program or waits is `#[tauri::command(async)]` (`contract.rs` keeps the list of the few that may stay). Settings and the log are written by threads of their own (`keeper.rs`, `log.rs`), no lock is held while waiting for the main thread, and a page never redraws a control that is being dragged. `NOBI_BUSY=1` prints how long the main thread stayed away, whenever that was long (`busy.rs`).
 - The owl, icons and sounds are original. Do not import another project's characters, icons or sounds. Nobi ships no audio file: a user's own file in the `sounds` folder next to the settings (`sounds.rs`: a cue's name, a regular file, 1 MB at most) plays in a cue's place, read locally and never downloaded.

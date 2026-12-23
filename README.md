@@ -434,10 +434,13 @@ is or by the clock (**Settings → General → Day and night**).
 - **One row of cards.** Under the sessions, **Media**, **Day**, **Weather**, **Focus** and **System** each
   say in a word what they have to say. A press opens one, a second press closes it, and the ones you don't
   need can be put away (**Settings → Cards**).
-- **Media.** What is playing, with the artwork blurred behind the card, a live time bar you can click to
-  seek, and play, pause, next and previous. It follows the system media controls on Windows (Spotify,
-  browsers…), Spotify and Music on macOS, and every MPRIS player on Linux (Spotify, VLC, browsers…). Off
-  until you turn it on, right on the card.
+- **Media.** What is playing, with its cover, a time bar you can drag and the player's own buttons: shuffle
+  and repeat for a song, ten seconds back and forth and the speed for a film or a lecture. With several
+  players open, their icons stand side by side: a press gives one the card, a second brings its window to the
+  front. The moon stops the music after this song or in 15, 30 or 60 minutes, and the bookmark keeps a song
+  among the day's notes. It sees every player the system's own media controls see on Windows (Spotify,
+  browsers…), every MPRIS player on Linux (Spotify, VLC, browsers…), and Spotify and Music on macOS. Off until
+  you turn it on, right on the card.
 - **Your day.** The week, its notes, and one line to type in, in your own words: `Call mom tomorrow at 3`,
   `every Monday 9:30 team sync`. What it understood stands under the line, and an × gives a piece of it back.
   A reminder stays until you answer it: done, in 10 minutes, in an hour, tomorrow. The mascot says it too, and
@@ -560,12 +563,15 @@ at a glance and a line to type in; with no mascot on the desktop, it opens at th
 
 - **A mascot on your desktop.** Drag the mascot anywhere on the screen with the mouse; it stays where you
   leave it, spreads its wings while you carry it and lands with a bounce. Let go of it past a side of the
-  screen and it hides there, with only its face peeking out. Left alone, it takes a few steps about and comes
-  back to its place, and it makes room for the open island. Send it away for 15 minutes, for an hour or until
-  the morning, or have it come only when something is asked of you; the tray menu or a shortcut calls it back.
-  Stroke it with the mouse, to and fro, and it is glad. A click opens its bubble, a double click the island, a
-  right click its menu, and `Ctrl` with the wheel makes it bigger or smaller. All of that is under **Settings
-  → Mascot**. It only shows: decisions are still made on the island's card.
+  screen and it hides there, with only its face peeking out. Stroke it with the mouse, to and fro, and it is
+  glad. A click opens its bubble, a double click the island, and `Ctrl` with the wheel makes it bigger or
+  smaller. Its menu, on a right click, says what is on today, hides it for 15 minutes, for an hour or until
+  the morning (the tray menu or a shortcut calls it back), and sets how lively it is, from *Only when needed*
+  to *Lively*, as **Settings → Mascot** does. It only shows: decisions are still made on the island's card.
+- **It has manners.** Left alone, it takes a few steps about and comes back to its place. It keeps still while
+  you type, makes room for the open island, and is gone while a film, a game or a presentation fills its
+  screen. A click beside it goes to the window that lies there. Carry it off from where it has strolled to,
+  and it doesn't go there again that day.
 
 <p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/media/en/settings-mascot-day.webp"><img src="docs/media/en/settings-mascot.webp" width="760" alt="The Mascot page in Settings: the owl in the light of a lamp, and the gallery of mascots to choose from, the animals first and the others below them"></picture></p>
 
@@ -592,13 +598,15 @@ at a glance and a line to type in; with no mascot on the desktop, it opens at th
   sends nothing — but for ChatGPT, Claude, Perplexity, Copilot and Grok on the web the message is in the page
   address, so the service gets it as the page opens and your browser history keeps it. What keeps you signed
   in, API keys and your bot's token are in the operating system's credential store.
-- **Local data.** Settings, history and log are JSON, JSON Lines and text. Drafts and rewrites are
-  not saved to history, and neither are the messages you write to an agent. What an agent's command deleted
-  stays in a folder only your account can open, for as long as you chose; **Settings → History** empties it
-  or switches it off. What an agent reads is looked at for orders where it arrives, on your computer, and
-  goes no further. To know when to keep quiet, Nobi looks which window is in front as a turn ends or as
-  something fills the screen; that is written down nowhere. The microphone is open only while you say a
-  voice command, and the island shows it; the sound is dropped as soon as it is understood.
+- **Local data.** Settings, history and log are JSON, JSON Lines and text. Drafts and rewrites are not saved
+  to history, and neither are the messages you write to an agent. What an agent's command deleted stays in a
+  folder only your account can open, for as long as you chose; **Settings → History** empties it or switches
+  it off. What an agent reads is looked at for orders where it arrives, on your computer, and goes no further.
+  To know when to keep quiet, Nobi looks which window is in front as a turn ends and whether one fills the
+  screen, and so that the mascot keeps still while you type, how long ago the keyboard or the mouse was
+  touched, never which key. None of it is written down. The microphone is open only while you say a voice
+  command, and the island shows it; what plays gets quieter meanwhile, and the sound of your voice is dropped
+  as soon as it is understood.
 - **Secrets stay out of the record.** API keys, tokens, passwords, private keys and bank card numbers are
   masked before a request is written to the history or shown in a notification. The approval card itself
   always shows the request in full.

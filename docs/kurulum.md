@@ -442,8 +442,10 @@ Maskot kendi anladığını hemen yapar ve bunun için hiçbir yapay zekâya sor
 | `çay 4 dk`, `5 dakika zamanlayıcı kur` | En çok bir haftalık bir sayaç, aynı anda yirmi taneye kadar. Nobi yeniden başlasa da sürer; süre dolunca maskot söyler, sessiz saatlerde de. |
 | `cuma 15'te annemi ara`, `her gün 8'de vitamin` | Gün kartında bir not ve hatırlatması |
 | `yarın ne var?`, `yarın yağmur var mı?` | O günün notlarını, Hava kartındaki yerin havasını gösterir |
-| `sonraki şarkı`, `ses 40`, `mikrofonu kapat`, `koyu mod`, `ekran görüntüsü`, `ekranı kilitle`, `2 saat uyanık tut` | Tam olarak bunu: çalan oynatıcıyla, bilgisayarının kendi düğmeleriyle |
+| `duraklat`, `sonraki şarkı`, `ne çalıyor` | Oynatıcına gider ve onu düğmeleriyle gösterir. Birden çoğu açıksa bu, Medya kartında seçtiğin, seçmediysen en son çalmaya başlayandır; `duraklat` sesi gelene gider ve hiçbirini başlatmaz. |
+| `ses 40`, `mikrofonu kapat`, `koyu mod`, `ekran görüntüsü`, `ekranı kilitle`, `2 saat uyanık tut` | Tam olarak bunu, bilgisayarının kendi düğmeleriyle |
 | `spotify'ı aç`, `example.com` | Programı ya da sayfayı açar |
+| `sessiz ol`, `kim bekliyor`, `saklan`, `dans et`, `ayarları aç` | Aynı adlı [sesli komut](#sesli-komut) ne yapıyorsa onu. Buraya yazarak bir istek cevaplanmaz, bir ajan durdurulmaz. |
 | `%18 340`, `10 mil kaç km` | Sonucu, sen yazarken gösterir |
 | `100 $ kaç ₺` | Parayla da aynı: Enter günün kurlarını getirir, sonraki birkaç saat sonucu sen yazarken gösterir |
 
@@ -488,10 +490,9 @@ Bir kısayola basılı tut, “durdur” de, bırak: Nobi birkaç sözü bilgisa
    GitHub'daki sürümlerinden bir kez iner; ondan sonra bunun hiçbiri bağlantı istemez.
 2. **Bir dene**'ye bas ve o sayfadaki sözlerden birini söyle. Nobi orada yalnızca ne anladığını gösterir.
 3. Artık her pencerede `Ctrl+Alt+V`'ye basılı tutup konuş ya da bir kez basıp konuş: sustuğunda anlar. Adanın
-   dinlediğini söylemesini bekle; bunu mikrofon açılınca söyler. Adadaki mikrofon düğmesi ve maskotun
-   menüsündeki **Sesli komut ver…** de aynı işi görür. Bir Wayland oturumunda kısayol Nobi'ye yalnızca bir X11
-   penceresi odaktayken ulaşır: orada o düğmeye bas ya da `nobi listen` komutuna bir tuş ver
-   ([Wayland](#wayland)).
+   dinlediğini söylemesini bekle; bunu mikrofon açılınca söyler. Adadaki mikrofon düğmesi de aynı işi görür.
+   Bir Wayland oturumunda kısayol Nobi'ye yalnızca bir X11 penceresi odaktayken ulaşır: orada o düğmeye bas ya
+   da `nobi listen` komutuna bir tuş ver ([Wayland](#wayland)).
 
 | Söyle | Ne yapar |
 | --- | --- |
@@ -515,6 +516,8 @@ Her birinin başka söyleniş biçimleri de var ve Nobi'nin her dilinin kendi s�
 - **Yalnızca o sırada dinler.** Mikrofon, basmandan sözün sonuna kadar, en çok 12 saniye açıktır ve ada
   bunu hep gösterir. Ses, yaklaşık bir saniye sonra anlaşılana kadar bellekte durur. Hiçbir zaman yazılmaz
   ya da gönderilmez; kayıt dosyasına yalnızca hangi komut olduğu yazılır.
+- **Nobi dinlerken çalan şey kısılır,** sonra eski sesine döner: Mac'te medya kartı açıkken, Linux'ta `pactl`
+  varsa (`pulseaudio-utils` paketi, Arch'ta `libpulse`).
 - **Seni duymuyor mu?** Windows'ta **Ayarlar → Gizlilik ve güvenlik → Mikrofon**'a, Mac'te **Sistem
   Ayarları → Gizlilik ve Güvenlik → Mikrofon**'a bak. Linux'ta Nobi, hangisi varsa `parec`
   (`pulseaudio-utils`), `pw-record` (`pipewire`) ya da `arecord` (`alsa-utils`) ile dinler.
@@ -803,6 +806,19 @@ Nobi her açılışta Windows'un kendi kaydına bakar. Nobi'yi Görev Yöneticis
 uygulamaları** sekmesinden (Windows 10'da **Başlangıç**) kapattıysan ya da başka bir şey kaydı
 sildiyse **Ayarlar → Genel → Windows açılınca başlat** senin seçimini ezmek yerine ona uyar ve
 kapanır. İstersen oradan yeniden aç.
+
+### Maskot masaüstünden kayboldu
+
+Durduğu ekranı bir şey kaplayınca gider, o bitince bir saniye kadar sonra döner. Yalnızca büyütülmüş bir
+pencere de, içinde ajan çalışan tam ekran bir terminal de bundan sayılmaz. **Ayarlar → Bildirimler**'de,
+*Sessizlik* altındaki **Tam ekranda** bunu kapatır. Bu değilse ya gizlenmiştir (tepsi menüsündeki **Maskot
+masaüstünde** geri getirir) ya da **Ayarlar → Maskot**'taki **Ne kadar hareketli** *Yalnızca gerekince*'dedir.
+
+### Maskot yerinden kıpırdamıyor
+
+*Normal* ya da *Hareketli* iken (**Ayarlar → Maskot → Ne kadar hareketli**) ve yapacak bir şey yokken gezinir.
+Sen yazarken, balonu açıkken, sessiz saatlerde, ekranın kenarında saklanırken ve sistemin hareketi azaltacak
+biçimde ayarlıyken gezinmez. İki dakika sakin geçince uyuklar.
 
 ### Maskot dosyamı almıyor
 
@@ -1122,8 +1138,9 @@ chmod +x Nobi-x.y.z-linux-amd64.AppImage
   yakalayamaz; bu yüzden burada yalnızca DÜŞÜK ve ORTA onayları korur.
 - **Pencereye git**, pencere yöneticisinden oturumun süreç zincirine ait pencereyi öne getirmesini
   ister. tmux'ta, WezTerm'de ve kitty'de (uzaktan kumandası açıksa) önce oturumun kendi bölmesini açar.
-- **Medya kartı** MPRIS destekleyen her oynatıcıyla çalışır — Spotify, VLC, Firefox, Chromium,
-  MPRIS eklentili mpv. Yalnızca zaten çalışan bir oynatıcıyla konuşur; hiçbirini kendisi başlatmaz.
+- **Medya kartı** MPRIS destekleyen her oynatıcıyla çalışır: Spotify, VLC, Firefox, Chromium, MPRIS eklentili
+  mpv. Yalnızca zaten çalışan bir oynatıcıyla konuşur; hiçbirini kendisi başlatmaz. Oynatıcının gösterip de
+  yapmadığı bir düğme, sen o oynatıcıyı yeniden açana kadar kaybolur.
 - **Bilgisayarının kendi düğmeleri** Sistem kartında, masaüstünün sunduğu kadardır. Ses düzeyi, hoparlör ve
   mikrofonlar için PipeWire ya da PulseAudio ile `pactl` gerekir (`pulseaudio-utils` paketi, Arch'ta
   `libpulse`); yalnız WirePlumber'ın `wpctl`'i varsa hoparlör seçilemez. Koyu ve açık görünüm GNOME'da, KDE
@@ -1152,8 +1169,9 @@ XWayland'de çalışır ve yalnızca X11'in ona gösterdiğini görür:
 - **Pencereye git**, doğrudan Wayland'de çalışan terminalleri ve editörleri (GNOME Terminal,
   Konsole ve daha birçoğu) bulamaz; onun yerine oturumun klasörünü açar. tmux'ta, WezTerm'de ve kitty'de
   terminale kendin geçtiğinde yine oturumun bölmesini açık bulursun.
-- **Tam ekranda sessizlik**, tam ekrandaki yerel Wayland uygulamalarını fark etmez. Sunumlar için
-  Rahatsız etme'yi kullan.
+- **Tam ekranda sessizlik**, tam ekrandaki yerel Wayland uygulamalarını fark etmez; maskot da onlar varken
+  ekranda kalır. Sunumda Rahatsız etme'yi aç ve maskotu bir süreliğine gizle. Senin yazdığını da, masaüstü X11
+  programlarına ne kadarını söylüyorsa o kadar bilir.
 - **Tıklama koruması** X11 programlarının XTEST tıklamalarını yine reddeder. Ama bileşikleştiricinin
   kendisinin ürettiği girdi XWayland'e sıradan işaretçi girdisi olarak ulaşır. GNOME ve KDE bunu
   ancak bir uzak masaüstü onayından sonra yapar; wlroots tabanlı bileşikleştiriciler (sway, Hyprland,
