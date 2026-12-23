@@ -116,7 +116,7 @@ async function main() {
   await onEvent<null>("screen-changed", () => void Bridge.reposition());
 
   // The settings window is in use: fold away so its title bar is reachable.
-  await onEvent<null>("settings-focused", () => island.yieldToSettings());
+  await onEvent<null>("settings-focused", () => island.settingsFocused());
 
   // The settings window writes preferences; apply them here without a restart.
   await onEvent<Settings>("settings-changed", (s) => {
