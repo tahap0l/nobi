@@ -399,10 +399,18 @@ function mulberry32(seed: number): () => number {
 
 /** The shortest pause between two drawings that is not every frame: every other one of a usual display. */
 export const HALF_RATE_MS = 25;
+/** Every frame, but no more than a hundred a second: a display may show 144 or 240, and each of them a whole drawing. */
+const EVERY_FRAME_MS = 14;
 /** The longest, for a mascot that only breathes: a big one, and one as small as the pill's. */
 const LONG_PAUSE_MS = [50, 110] as const;
 /** So far (px) may the quickest part of it go between two drawings: nobody sees that much, and in the pill less. */
 const UNSEEN = [0.25, 0.66] as const;
+/**
+ * A head that turns faster than this (rad a second) wants every frame. Slower, as
+ * when it looks after a mouse that is busy elsewhere, every other one will do: its
+ * face moves by some two pixels from one to the next.
+ */
+const QUICK_TURN = 1.3;
 /** What goes on by itself, in hundredths of its width a second: breathing and a swaying tail, eyes that wander, hands at work. */
 const DRIFT = { breath: 5, eyes: 12, hands: 60 } as const;
 
@@ -854,20 +862,20 @@ export class OwlEngine {
     ) {
       return true;
     }
-    if (this.moodW[this.moodI] < 0.98 || Math.abs(this.yaw.velocity) > 0.5) return true;
+    if (this.moodW[this.moodI] < 0.98 || Math.abs(this.yaw.velocity) > QUICK_TURN) return true;
     if (this.fStill) return false;
     return this.mood === "dizzy" || (this.mood === "danger" && (this.t - this.dangerT) % 1.5 < 0.4);
   }
 
   /**
-   * How long its next drawing may wait (ms) when it is `w` px wide: no time while it
+   * How long its next drawing may wait (ms) when it is `w` px wide: a frame while it
    * is `brisk`, else until its quickest part has gone so little a way that nobody
    * could tell. Breathing, nothing on a mascot of 108 px moves by more than some 5 px
    * a second, and in the pill by 1; hands at work, a blink or a look want more.
    */
   pause(w: number): number {
     const small = w < TRICK_SIZE ? 1 : 0;
-    if (this.brisk) return small ? HALF_RATE_MS : 0;
+    if (this.brisk) return small ? HALF_RATE_MS : EVERY_FRAME_MS;
     const v = (spring: Spring, reach: number) => Math.abs(spring.velocity) * reach;
     const of = (part: Param, reach: number) => v(this.springs[P[part]], reach);
     const { flows = 0 } = this.who;

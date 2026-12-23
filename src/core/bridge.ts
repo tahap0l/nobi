@@ -625,7 +625,8 @@ export const Bridge = {
   setCollapsed: (collapsed: boolean) => call<void>("set_collapsed", { collapsed }),
   /** Pushes the island shape in window coordinates; Rust decides click-through. */
   setIslandRect: (x: number, y: number, width: number, height: number) =>
-    call<void>("set_island_rect", { x, y, width, height }),
+    /** True: the window is cut to it (Linux without a compositing manager). */
+    call<boolean>("set_island_rect", { x, y, width, height }),
   /** How many of the display's pixels one of the page's takes (devicePixelRatio): zoom.rs. */
   pageScale: (ratio: number) => call<void>("page_scale", { ratio }),
   reposition: () => call<void>("reposition"),

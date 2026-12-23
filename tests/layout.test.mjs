@@ -43,3 +43,34 @@ test("a list shows whole rows, and keeps room for the line that counts the rest"
     }
   }
 });
+
+test("Rust hears twice of an opening, not of every step, and no click on the island is lost on the way", async () => {
+  const { toTell, HIT_MARGIN, PANEL_W } = await import("../src/island/layout.ts");
+  const { Tracked } = await import("../src/core/anim.ts");
+  const place = (w, h) => ({ x: (PANEL_W - w) / 2, y: 0, w, h });
+  /** Moves from one size to another as island.ts does; every rect Rust is told on the way. */
+  const move = (from, to, told, start) => {
+    const [width, height] = [new Tracked(from[0]), new Tracked(from[1])];
+    start(width, height);
+    const heard = [];
+    for (let now = 0, last = false; !last; now += 1000 / 60) {
+      width.step(1 / 60, now);
+      height.step(1 / 60, now);
+      last = !width.animating && !height.animating;
+      const is = place(width.value, height.value);
+      const rect = toTell(told, is, last ? null : place(Math.max(width.value, to[0]), Math.max(height.value, to[1])));
+      if (rect) heard.push((told = rect));
+      // Whoever clicks on it clicks on something Rust takes for the island.
+      const m = HIT_MARGIN;
+      assert.ok(is.x >= told.x - m && is.x + is.w <= told.x + told.w + m && is.h <= told.h + m, `${JSON.stringify(is)} is beside ${JSON.stringify(told)}`);
+      assert.ok(now < 5000);
+    }
+    for (const [k, v] of Object.entries(place(...to))) assert.ok(Math.abs(told[k] - v) <= 0.5, `at the end ${k} is ${v}, and Rust knows ${told[k]}`);
+    return heard.length;
+  };
+  const [pill, open] = [[300, 34], [680, 442]];
+  const opened = move(pill, open, place(...pill), (w, h) => (w.springTo(680, 0.4, 0.7), h.springTo(442, 0.52, 0.8)));
+  assert.ok(opened <= 2, `${opened} messages for an opening`);
+  const closed = move(open, pill, place(...open), (w, h) => (w.curveTowards(300, 360, 0), h.curveTowards(34, 270, 0)));
+  assert.equal(closed, 1, "closing: when it is done");
+});

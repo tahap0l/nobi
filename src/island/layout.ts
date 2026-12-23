@@ -55,6 +55,30 @@ export function fitRows(heights: readonly number[], room: number, gap: number, m
   return { height: until(n) + more, rows: n, more: true };
 }
 
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/**
+ * What Rust has to hear of the island's place, or null for nothing new: it lets the
+ * mouse through everywhere else. At rest (`way` null) that is where it is `now`. While
+ * it moves it is the room the whole `way` takes, told once, so that no click on it is
+ * lost; an overshoot is within the margin round it that counts as on it. A message for
+ * every step of the way cost more than some of the steps.
+ */
+export function toTell(told: Rect, now: Rect, way: Rect | null): Rect | null {
+  if (!way) {
+    const far = Math.max(Math.abs(told.x - now.x), Math.abs(told.y - now.y), Math.abs(told.w - now.w), Math.abs(told.h - now.h));
+    return far > 0.5 ? now : null;
+  }
+  const by = HIT_MARGIN - 2;
+  const within = now.x >= told.x - by && now.y >= told.y - by && now.x + now.w <= told.x + told.w + by && now.y + now.h <= told.y + told.h + by;
+  return within ? null : way;
+}
+
 export interface OwlPlacement {
   cx: number;
   cy: number;

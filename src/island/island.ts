@@ -4,6 +4,7 @@
 
 import { OwlEngine, nextFrame, prefersReducedMotion, type Activity, type OwlEmote, type OwlMood } from "../baykus/owl";
 import { OwlGreeting } from "../baykus/greeting";
+import { cone } from "../baykus/lantern";
 import { safely } from "../baykus/safely";
 import { Spring, Tracked, clamp } from "../core/anim";
 import { Bridge, IS_TAURI, IslandBridge, onEvent, type Anchor, type DecisionOptions, type InteractiveResponse } from "../core/bridge";
@@ -31,7 +32,7 @@ import { IslandStateMachine } from "./fsm";
 import { expectResult, leaveToAgent, unexpectResult } from "./hooks";
 import {
   COMPACT_CORNER, COMPACT_H, EXPANDED_CORNER, EXPANDED_W, GREETING_H, HEADER_H, HIDDEN_W, HIT_MARGIN,
-  OWL_OVERHANG, PANEL_H, PANEL_W, PILL_MIN, VIEW_MIDDLE, islandSize, owlPlacement, setMascotScale,
+  OWL_OVERHANG, PANEL_H, PANEL_W, PILL_MIN, VIEW_MIDDLE, islandSize, owlPlacement, setMascotScale, toTell,
 } from "./layout";
 
 const modeOrder = (m: IslandMode) => (m === "hidden" ? 0 : m === "compact" ? 1 : 2);
@@ -105,6 +106,9 @@ export class Island {
   /** Where the mascot stands: the light round it, the floor, and what it is up to. */
   private stage!: HTMLElement;
   private stageCaption!: HTMLElement;
+  /** Its beam, and the colour that was last painted in. */
+  private beam = h("canvas", { class: "stage-beam" });
+  private beamIn = "";
   private greetingCanvas!: HTMLCanvasElement;
   private wakeStrip!: HTMLElement;
   private compact!: Pill;
@@ -130,6 +134,9 @@ export class Island {
   /** How long the next frame may wait (ms), and what brings it while the loop sleeps until then. */
   private pause = 0;
   private hurry = () => {};
+  /** Frames in a row that ended in an exception, and the parts of the island that cannot be shown right now. */
+  private failed = 0;
+  private odd = new Set<string>();
   /** Where the island, the mascot and its place were last put: styles are written only when they change. */
   private shape = "";
   private perch = "";
@@ -148,6 +155,8 @@ export class Island {
   private collapseTimer: number | null = null;
   private wasInIsland = false;
   private pushedRect = { x: -1, y: -1, w: -1, h: -1 };
+  /** The window is cut to the island (Linux without a compositing manager): it has to hear of every step. */
+  private cut = false;
   private flashTimer: number | null = null;
   private tickTimer: number | null = null;
   private lastMood = "";
@@ -375,7 +384,7 @@ export class Island {
     this.stage = h(
       "div",
       { id: "owl-stage" },
-      h("div", { class: "stage-beam" }),
+      this.beam,
       h("div", { class: "stage-halo" }),
       h("div", { class: "stage-floor" }),
       this.stageCaption,
@@ -1560,15 +1569,12 @@ export class Island {
       this.greetingCanvas.style.left = `${(w - EXPANDED_W) / 2}px`;
     }
 
-    const rect = { x: this.islandX(w), y: this.islandY(hh), w, h: hh };
-    const p = this.pushedRect;
-    if (
-      Math.abs(p.x - rect.x) > 0.5 || Math.abs(p.y - rect.y) > 0.5 ||
-      Math.abs(p.w - rect.w) > 0.5 || Math.abs(p.h - rect.h) > 0.5
-    ) {
-      this.pushedRect = rect;
-      void Bridge.setIslandRect(rect.x, rect.y, rect.w, rect.h);
-    }
+    const placed = (width: number, height: number) => ({ x: this.islandX(width), y: this.islandY(height), w: width, h: height });
+    const moves = (this.width.animating || this.height.animating) && !this.cut;
+    const rect = toTell(this.pushedRect, placed(w, hh), moves ? placed(Math.max(w, this.width.target), Math.max(hh, this.height.target)) : null);
+    if (!rect) return;
+    this.pushedRect = rect;
+    void Bridge.setIslandRect(rect.x, rect.y, rect.w, rect.h).then((cut) => (this.cut = cut === true));
   }
 
   private islandRect() {
@@ -1831,7 +1837,7 @@ export class Island {
       if (due >= this.pause) return;
       this.pause = due;
       // What starts to move now has not moved all the while.
-      if (due === 0) this.lastFrame = Math.max(this.lastFrame, performance.now() - 17);
+      if (due < 17) this.lastFrame = Math.max(this.lastFrame, performance.now() - 17);
       this.hurry();
       return;
     }
@@ -1859,7 +1865,38 @@ export class Island {
     return this.width.animating || this.height.animating || this.radius.animating;
   }
 
+  /**
+   * One odd value in one frame must not be the island's last: a request still has
+   * to come up. The frame is made up for, less and less often while it keeps failing.
+   */
   private frame = (nowMs: number) => {
+    try {
+      this.step(nowMs);
+      this.failed = 0;
+    } catch (err) {
+      this.dirty = true;
+      if (this.failed++ === 0) this.stumble("a frame", err);
+      window.setTimeout(() => requestAnimationFrame(this.frame), Math.min(4_000, 50 * 2 ** this.failed));
+    }
+  };
+
+  /** Shows one part of the island; what is wrong with it keeps nothing from the others. */
+  private attempt(part: string, show: () => void) {
+    try {
+      show();
+      this.odd.delete(part);
+    } catch (err) {
+      if (!this.odd.has(part)) this.stumble(part, err);
+      this.odd.add(part);
+    }
+  }
+
+  private stumble(what: string, err: unknown) {
+    console.error(`[nobi] ${what} failed`, err);
+    void Bridge.log(`island: ${what} failed: ${String(err).slice(0, 300)}`);
+  }
+
+  private step(nowMs: number) {
     const since = nowMs - this.lastFrame;
     // A display that draws more often than anybody can tell: this frame shows nothing new.
     if (since < this.pause - 4 && !this.dirty) {
@@ -1955,7 +1992,7 @@ export class Island {
       Sound.idle();
       this.scheduleSlowTick();
     }
-  };
+  }
 
   /**
    * The loop has stopped (the mascot sleeps) but the island is open: its clocks
@@ -2095,7 +2132,9 @@ export class Island {
     // Aimed at the middle of what the view shows, right of the mascot.
     const down = HEADER_H + (this.height.value - HEADER_H) / 2 - this.owlY.value;
     const aim = `${Math.round(90 + (Math.atan2(down, VIEW_MIDDLE - this.owlX.value) * 180) / Math.PI)}deg`;
-    const place = `${at}|${size}|${light}|${lamp}|${aim}`;
+    // The colour of a lamp goes by the tone, and by the mascot.
+    const colour = `${lamp}|${document.documentElement.dataset.tone}|${State.settings.mascotTheme}`;
+    const place = `${at}|${size}|${light}|${colour}|${aim}`;
     if (place === this.place) return;
     this.place = place;
     this.stage.style.transform = at;
@@ -2104,6 +2143,9 @@ export class Island {
     if (!on) return;
     this.stage.dataset.lamp = lamp;
     this.stage.style.setProperty("--aim", aim);
+    if (light === "calm" || this.beamIn === colour) return;
+    this.beamIn = colour;
+    cone(this.beam, getComputedStyle(this.stage).getPropertyValue("--lamp"));
   }
 
   /** The colour of the lantern: the open card's own level, or what the mascot is up to. */
@@ -2149,15 +2191,17 @@ export class Island {
     this.greetingCanvas.style.display = greetingOn ? "block" : "none";
     this.compact.el.classList.toggle("on", State.mode === "compact");
 
-    this.header.sync();
+    this.attempt("header", () => this.header.sync());
     for (const [name, view] of this.views) {
       const on = name === State.view;
       view.el.classList.toggle("on", on);
       view.el.inert = !on;
-      if (on) view.sync();
+      if (on) this.attempt(name, () => view.sync());
     }
-    this.compact.sync();
-    this.fitPill();
+    this.attempt("pill", () => {
+      this.compact.sync();
+      this.fitPill();
+    });
     this.syncRest();
     // What isn't on screen is nobody's to find, by key or by a screen reader.
     this.contentEl.inert = !expanded || greetingOn;

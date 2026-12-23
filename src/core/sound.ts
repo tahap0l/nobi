@@ -9,8 +9,10 @@
 // cue (`finish.wav`): Rust reads it (`sounds.rs`) and it plays in the cue's
 // place. A file the browser can't decode leaves the synthesised cue playing.
 //
-// The AudioContext is suspended whenever the island goes quiet, and after each
-// preview in Settings — a running one keeps an audio thread busy even when silent.
+// The AudioContext is suspended after every cue, a moment after its last note: a
+// running one keeps an audio thread busy, and at first the sound device open, even
+// when it is silent. (Waiting for the island to go quiet is not enough: its mascot
+// is awake for as long as an agent works.)
 
 import type { MascotTheme } from "./mascot-theme";
 import { VOICE_RATE, renderVoice, type VoiceMood } from "./voice";
@@ -173,8 +175,8 @@ class SoundEngine {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private idleTimer: number | null = null;
-  /** When the user's file that is playing ends (`performance.now()`), 0 for none. */
-  private fileEnds = 0;
+  /** When the last of what is playing ends (`performance.now()`). */
+  private ends = 0;
 
   private ensure(): AudioContext | null {
     if (this.ctx) return this.ctx;
@@ -192,8 +194,9 @@ class SoundEngine {
 
   /** WebView2 can hand us a suspended context; call after any user input. */
   resume() {
-    this.cancelIdle();
-    void this.ctx?.resume();
+    if (!this.ctx) return;
+    void this.ctx.resume();
+    this.suspendAfter(0);
   }
 
   /**
@@ -207,7 +210,7 @@ class SoundEngine {
     this.suspendAfter(after * 1000);
   }
 
-  /** Suspends once `ms` and the file that is playing have passed, plus the tail. */
+  /** Suspends once `ms` and whatever is playing have passed, plus the tail. */
   private suspendAfter(ms: number) {
     this.cancelIdle();
     this.idleTimer = window.setTimeout(
@@ -215,7 +218,7 @@ class SoundEngine {
         this.idleTimer = null;
         void this.ctx?.suspend();
       },
-      Math.max(ms, this.fileEnds - performance.now()) + 1500,
+      Math.max(ms, this.ends - performance.now()) + 1500,
     );
   }
 
@@ -258,27 +261,26 @@ class SoundEngine {
   /** Plays a cue; the mascot may say it its own way (`mood`), a tone stays the cue's. */
   play(name: SoundName, mood?: VoiceMood) {
     if (!this.enabled || this.quiet || this.volume <= 0 || this.muted.has(name)) return;
-    this.force(name, mood);
+    this.preview(name, mood);
   }
 
   /**
-   * A preview button in Settings: plays regardless of mute and quiet, then
-   * suspends the context once the cue has finished. No frame loop there calls
-   * idle(), and the settings window is only hidden when closed, so the context
-   * would otherwise run until Nobi quits. A later cue cancels the suspend.
+   * A preview button in Settings: plays regardless of mute and quiet. Like every
+   * cue it suspends the context once it has finished; a later one puts that off.
    */
-  preview(name: SoundName) {
-    this.force(name);
+  preview(name: SoundName, mood?: VoiceMood) {
+    this.force(name, mood);
     if (!this.ctx) return;
+    this.ends = Math.max(this.ends, performance.now() + this.length(name, mood) * 1000);
     // Armed whatever the state: a resume() just asked for may not have happened yet.
-    this.suspendAfter(this.length(name) * 1000);
+    this.suspendAfter(0);
   }
 
   /** How long a cue takes, in seconds. */
-  length(name: SoundName): number {
+  length(name: SoundName, said: VoiceMood | undefined = SAID[name]): number {
     const own = this.custom.get(name);
     if (own && !own.failed) return Math.min(own.buffer?.duration ?? CUSTOM_MAX_SECONDS, CUSTOM_MAX_SECONDS);
-    const mood = this.speaker ? SAID[name] : undefined;
+    const mood = this.speaker ? said : undefined;
     const call = mood && this.calls.get(mood);
     return call ? call.duration : Math.max(...SOUNDS[name].map((n) => n.at + n.dur));
   }
@@ -363,7 +365,7 @@ class SoundEngine {
     src.start(t0);
     src.stop(t0 + CUSTOM_MAX_SECONDS);
     const ends = performance.now() + Math.min(buffer.duration, CUSTOM_MAX_SECONDS) * 1000;
-    this.fileEnds = Math.max(this.fileEnds, ends);
+    this.ends = Math.max(this.ends, ends);
     // Decoding can finish after the island asked to go quiet: ask again, with the file's length.
     if (this.idleTimer != null) this.suspendAfter(0);
   }

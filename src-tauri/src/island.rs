@@ -729,7 +729,9 @@ pub fn spawn_cursor_poll(app: AppHandle, gate: Arc<PollGate>) {
                     #[cfg(target_os = "linux")]
                     {
                         let (handle, g) = (app.clone(), gate.clone());
-                        let _ = app.run_on_main_thread(move || fit_shape(&handle, &g));
+                        let _ = app.run_on_main_thread(move || {
+                            fit_shape(&handle, &g);
+                        });
                     }
                 }
 
@@ -844,8 +846,8 @@ const COMPOSITOR_CHECK: Duration = Duration::from_secs(3);
 /// stopped later is noticed. Under Wayland, XWayland's windows are always
 /// composited.
 #[cfg(target_os = "linux")]
-pub fn fit_shape(app: &AppHandle, gate: &PollGate) {
-    let Some(win) = window(app) else { return };
+pub fn fit_shape(app: &AppHandle, gate: &PollGate) -> bool {
+    let Some(win) = window(app) else { return false };
     // Asked before taking the lock: window getters go through the main thread.
     let scale = win.scale_factor().unwrap_or(1.0);
     let title = win.title().unwrap_or_default();
@@ -872,15 +874,16 @@ pub fn fit_shape(app: &AppHandle, gate: &PollGate) {
     let (rect, _) = gate.rect();
     let want = cut_to(composited, gate.collapsed.load(Ordering::Relaxed), rect, scale * crate::zoom::island());
     if shape.applied == want {
-        return;
+        return !composited;
     }
     if shape.xid.is_none() {
         shape.xid = crate::x11::own_window(&title);
     }
-    let Some(xid) = shape.xid else { return };
+    let Some(xid) = shape.xid else { return !composited };
     if crate::x11::set_shape(xid, want) {
         shape.applied = want;
     }
+    !composited
 }
 
 #[cfg(test)]

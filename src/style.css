@@ -171,25 +171,14 @@ button {
 #island [data-lamp="hear"] { --lamp: var(--hear-rgb); }
 
 /* The beam: a cone out of the lantern, bright at the mascot and gone at the far
-   side. The words begin 80 px from its middle (13%): no brighter than this
+   side, painted once for each colour (`cone` in baykus/lantern.ts) and stretched to
+   this size. The words begin 80 px from its middle (13%): no brighter than it is
    there, or the quieter ones would not read on it. */
 .stage-beam {
   position: absolute;
   width: 1240px;
   height: 1240px;
   margin: -620px 0 0 -620px;
-  background: radial-gradient(
-    closest-side,
-    rgba(var(--lamp), 0.8),
-    rgba(var(--lamp), 0.56) 7%,
-    rgba(var(--lamp), 0.28) 13%,
-    rgba(var(--lamp), 0.2) 28%,
-    rgba(var(--lamp), 0.12) 52%,
-    rgba(var(--lamp), 0.04) 76%,
-    transparent 95%
-  );
-  -webkit-mask-image: conic-gradient(from -40deg, transparent 0, #000 13deg, #000 67deg, transparent 80deg);
-  mask-image: conic-gradient(from -40deg, transparent 0, #000 13deg, #000 67deg, transparent 80deg);
   /* Turned as a whole: aiming it draws nothing anew. */
   transform: rotate(var(--aim));
   opacity: var(--beam);

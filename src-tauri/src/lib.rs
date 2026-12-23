@@ -123,10 +123,12 @@ fn apply_geometry(app: &AppHandle, s: &Settings, collapsed: bool) {
 }
 
 /// Linux: which part of the island's window is drawn, and which takes the mouse.
+/// Whether the window is cut to the island, and has to hear of every step it makes.
 #[cfg(target_os = "linux")]
-pub(crate) fn fit_to_island(app: &AppHandle, gate: &island::PollGate) {
-    island::fit_shape(app, gate);
+pub(crate) fn fit_to_island(app: &AppHandle, gate: &island::PollGate) -> bool {
+    let cut = island::fit_shape(app, gate);
     island::fit_input(app, gate);
+    cut
 }
 
 /// A page says how large its pixels are: the system's text size is in it (zoom.rs).
@@ -618,12 +620,15 @@ fn set_collapsed(app: AppHandle, shared: State<Shared>, collapsed: bool) {
 
 /// The front end pushes the island shape; Rust decides click-through from it.
 #[tauri::command]
-fn set_island_rect(app: AppHandle, shared: State<Shared>, x: f64, y: f64, width: f64, height: f64) {
+fn set_island_rect(app: AppHandle, shared: State<Shared>, x: f64, y: f64, width: f64, height: f64) -> bool {
     shared.gate.set_rect(island::IslandRect { x, y, w: width, h: height });
     #[cfg(target_os = "linux")]
-    fit_to_island(&app, &shared.gate);
+    return fit_to_island(&app, &shared.gate);
     #[cfg(not(target_os = "linux"))]
-    let _ = app;
+    {
+        let _ = app;
+        false
+    }
 }
 
 #[tauri::command]

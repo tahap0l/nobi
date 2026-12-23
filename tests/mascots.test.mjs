@@ -237,7 +237,8 @@ test("it waits between two drawings as long as nobody can tell, and is never lat
   // What moves fast is drawn as often as the display can, but not in the pill.
   const engine = new OwlEngine(5);
   engine.triggerEmote("approve");
-  assert.equal(engine.pause(108), 0);
+  assert.ok(engine.pause(108) - 4 <= 1000 / 100, "at 60, 75 and 100 a second it draws every frame");
+  assert.ok(engine.pause(108) - 4 > 1000 / 120, "at 120, 144 or 240 not");
   assert.ok(engine.pause(24) >= 25);
 });
 
