@@ -420,8 +420,8 @@ fn signed_out(app: &AppHandle) {
     if known.on {
         known.on = false;
         remember(&known);
-        changed(app);
     }
+    changed(app);
 }
 
 fn changed(app: &AppHandle) {
