@@ -55,6 +55,8 @@ test("no command allows a request or pauses Nobi", () => {
     State.approvals = [{ ...card }];
     State.sessions = [session("shop", "approval")];
     State.paused = false;
+    // It was there as the user began to speak.
+    ears.news({ state: "opening", held: true });
     done.length = 0;
     hear(command);
     const names = done.map(([name]) => name);
@@ -140,9 +142,47 @@ test("“stop” asks which, unless it is plain which one is meant", () => {
   assert.deepEqual(did("stop"), [["shop", true]]);
 
   done.length = 0;
+  ears.news({ state: "opening", held: true });
+  // A card that comes while it is said is not the one that is meant.
   State.approvals = [{ ...card }];
   hear("stop");
+  assert.deepEqual([did("stop"), State.hearing.choices.length], [[], 3]);
+  ears.news({ state: "opening", held: true });
+  hear("stop");
   assert.deepEqual(did("stop"), [["shop", true]], "the one whose card is up");
+});
+
+test("others in the room hear a session's folder, never what the user wrote", () => {
+  const said = [];
+  const was = Speech.say;
+  Speech.say = (line) => void said.push(line);
+  try {
+    const title = "Tell Ayse about the layoffs";
+    State.sessions = [session("a", "working", { name: title, title, cwd: "/w/clinic" })];
+    hear("status");
+    assert.match(State.hearing.answer, /^Tell Ayse about the layoffs: /);
+    hear("stop");
+    assert.equal(State.hearing.answer, `Stopping: ${title}`);
+    State.sessions[0].stopping = true;
+    hear("stop");
+    assert.equal(State.hearing.answer, `Stopping: ${title}`);
+    assert.equal(said.length, 3);
+    for (const line of said) assert.ok(line.includes("clinic") && !line.includes("Ayse"), line);
+  } finally {
+    Speech.say = was;
+  }
+});
+
+test("what stops is said with its verb in every script", async () => {
+  State.sessions = [session("shop", "working")];
+  for (const lang of ["ru", "ja", "zh-Hans", "vi"]) {
+    await setLang(lang);
+    hear("stop");
+    const { answer } = State.hearing;
+    assert.match(answer, /^\p{L}/u, "without the pill's sign");
+    assert.ok(answer.length > "shop".length + 3 && answer.includes("shop"), `${lang}: ${answer}`);
+  }
+  assert.match(State.hearing.answer, /^Đang/);
 });
 
 test("what can't be stopped is not said to be idle", () => {
@@ -169,6 +209,18 @@ test("“deny” means the card that was there when it was said", () => {
   hear("deny");
   assert.deepEqual(did("onHotkey"), [], "nobody has looked at that one yet");
   assert.match(State.hearing.answer, /bank/);
+  State.hearing.choices[0].go();
+  assert.deepEqual(did("onHotkey"), [["deny"]]);
+});
+
+test("“deny” means no card that came while it was said", () => {
+  State.sessions = [session("shop", "approval")];
+  ears.news({ state: "opening", held: true });
+  State.approvals = [{ ...card }];
+  ears.news({ state: "thinking" });
+  hear("deny");
+  assert.deepEqual(did("onHotkey"), [], "nobody has seen it");
+  assert.match(State.hearing.answer, /only just come, from shop/);
   State.hearing.choices[0].go();
   assert.deepEqual(did("onHotkey"), [["deny"]]);
 });

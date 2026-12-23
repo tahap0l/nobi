@@ -9,7 +9,7 @@ import { Focus } from "../core/focus";
 import { Sound } from "../core/sound";
 import { Speech } from "../core/speech";
 import { byNeed } from "../core/attention";
-import { State, handBackTo, type Session } from "../core/state";
+import { State, aloud, handBackTo, type Session } from "../core/state";
 import { placed, t, type MsgKey } from "../i18n/island";
 import { plainly } from "../ui/island-reveal";
 import { canStopNow, canTell } from "../ui/tell";
@@ -19,6 +19,10 @@ import type { Island } from "./island";
 const MOST = 3;
 
 const newest = (a: Session, b: Session) => b.lastEventAt - a.lastEventAt;
+
+/** What a session is called: on the screen by its name, in the hearing of others by its folder (`aloud`). */
+type Called = (s: Session) => string;
+const named: Called = (s) => s.name;
 
 /** What the island shows, and whether the user is in it with the keyboard. */
 const now = () => ({ folded: State.mode !== "expanded", view: State.view, typing: document.hasFocus() });
@@ -30,17 +34,17 @@ const atWork = (): Session[] => State.sessions.filter((s) => canStopNow(s) && !s
  * Why nothing is left to stop: it is stopping already, or can't be told (it hasn't
  * taken a step since it was asked, or its hooks take no word), or nobody works.
  */
-function unstoppable(): string {
+function unstoppable(called: Called): string {
   const busy = State.sessions.filter((s) => s.state === "working" || s.state === "thinking").sort(newest);
-  const stopping = busy.filter((s) => s.stopping).map((s) => s.name);
+  const stopping = busy.filter((s) => s.stopping).map(called);
   const deaf = busy.filter((s) => !s.stopping).slice(0, MOST);
-  const lines = deaf.map((s) => t("vo.does", { name: s.name, what: t("stop.cannot") }));
+  const lines = deaf.map((s) => t("vo.does", { name: called(s), what: t("stop.cannot") }));
   if (stopping.length) lines.unshift(goesOut(stopping));
   return lines.join("\n") || t("stop.none");
 }
 
 /** The pill's line for agents that stop, without the sign it begins with. */
-const goesOut = (names: string[]) => t("fl.stopping", { names: names.join(", ") }).replace(/^\W+/, "");
+const goesOut = (names: string[]) => t("fl.stopping", { names: names.join(", ") }).replace(/^[^\p{L}\p{N}]+/u, "");
 
 /** What a session is at, in the words the mascot's caption has for it. */
 function doing(s: Session): string {
@@ -50,10 +54,10 @@ function doing(s: Session): string {
   return t(`cap.${s.state}`);
 }
 
-function standing(): string {
+function standing(called: Called): string {
   if (State.paused) return t("vo.paused");
   const some = [...State.sessions].sort(byNeed).slice(0, MOST);
-  return some.map((s) => t("vo.does", { name: s.name, what: doing(s) })).join("\n") || t("stop.none");
+  return some.map((s) => t("vo.does", { name: called(s), what: doing(s) })).join("\n") || t("stop.none");
 }
 
 const FAULTS: Record<Extract<ListenNews, { state: "failed" }>["why"], MsgKey> = {
@@ -221,8 +225,13 @@ export class Listening {
   }
 
   private say(said: string, answer: string, tone: Hearing["tone"] = "info") {
-    this.answer(said, answer, tone);
-    Speech.say(answer);
+    this.tell(said, () => answer, tone);
+  }
+
+  /** An answer that names sessions. */
+  private tell(said: string, answer: (called: Called) => string, tone: Hearing["tone"] = "info") {
+    this.answer(said, answer(named), tone);
+    Speech.say(answer(aloud));
   }
 
   /** Said to the question on the card; which one it was, or that it goes out, may have been picked from a list. */
@@ -245,6 +254,8 @@ export class Listening {
     const { island } = this;
     const { command, label } = offer;
     const card = State.currentApproval;
+    // One that came up since the user began to speak can't be the one that is meant.
+    const seen = !!card && card.requestId === this.about;
     switch (command) {
       case "option":
       case "send":
@@ -252,8 +263,8 @@ export class Listening {
       case "stop": {
         const work = atWork();
         // The one whose card is up is the one that is meant.
-        const meant = work.length === 1 ? work[0] : work.find((s) => s.id === card?.sessionId);
-        if (!work.length) return this.say(label, unstoppable());
+        const meant = work.length === 1 ? work[0] : work.find((s) => seen && s.id === card.sessionId);
+        if (!work.length) return this.tell(label, unstoppable);
         if (meant) return this.stop(label, meant.id);
         return this.offer(label, t("vo.stopWhich"), [
           ...work.slice(0, MOST).map((s) => ({ label: s.name, go: () => this.stop(label, s.id) })),
@@ -261,14 +272,14 @@ export class Listening {
         ]);
       }
       case "stopAll":
-        return atWork().length ? this.stop(label, null) : this.say(label, unstoppable());
+        return atWork().length ? this.stop(label, null) : this.tell(label, unstoppable);
       case "deny":
         if (!card) return this.say(label, t("vo.noRequest"));
-        // The one it was said about went away meanwhile: this one has hardly been looked at.
-        if (this.about && this.about !== card.requestId) {
+        if (!seen) {
+          const text = this.about ? "vo.otherCard" : "vo.newCard";
           this.about = card.requestId;
           const name = State.session(card.sessionId)?.name ?? "";
-          return this.offer(label, t("vo.otherCard", { name }), [{ label: t("ap.deny"), go: () => this.obey({ command, label }) }]);
+          return this.offer(label, t(text, { name }), [{ label: t("ap.deny"), go: () => this.obey({ command, label }) }]);
         }
         island.onHotkey("deny");
         return this.answer(label, t("out.denied"), "ok");
@@ -278,7 +289,7 @@ export class Listening {
         island.showApprovals(true);
         return this.say(label, t("vo.allowClick"), "warn");
       case "status":
-        return this.say(label, standing());
+        return this.tell(label, standing);
       case "waiting": {
         if (card) {
           this.forget();
@@ -344,8 +355,8 @@ export class Listening {
   }
 
   private stop(said: string, id: string | null) {
-    const names = id ? [State.session(id)?.name ?? ""] : atWork().map((s) => s.name);
+    const some = id ? State.sessions.filter((s) => s.id === id) : atWork();
     this.island.stop(id, true);
-    this.say(said, goesOut(names), "ok");
+    this.tell(said, (called) => goesOut(some.map(called)), "ok");
   }
 }

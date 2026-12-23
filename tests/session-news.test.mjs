@@ -11,6 +11,7 @@ const { injectHook, onRuleSuggested } = await import("../src/island/hooks.ts");
 const { alertLine, buildAlerts } = await import("../src/ui/alerts.ts");
 const { canStopNow, canTell } = await import("../src/ui/tell.ts");
 const { setLang } = await import("../src/i18n/core.ts");
+const { Speech } = await import("../src/core/speech.ts");
 
 await setLang("en");
 const notified = [];
@@ -247,4 +248,23 @@ test("a habit is told on the session it formed in", () => {
   State.quiet = "dnd";
   onRuleSuggested(island, { sessionId: "s1", cwd: "/w/app", what: "npm test" });
   assert.equal(flashed.length, 1);
+});
+
+test("no news of a session is told the room by its title", () => {
+  const said = [];
+  const was = Speech.say;
+  Speech.say = (line) => void said.push(line);
+  try {
+    const title = "Tell Ayse about the layoffs";
+    const cwd = "/w/clinic";
+    send("SessionStart", { cwd, nobi_title: title });
+    send("PostToolUse", { cwd, tool_name: "Read", tool_input: { file_path: "/w/a.md" }, nobi_trap: { id: "a", kind: "orders", excerpt: "x" } });
+    for (let i = 0; i < 12; i++) ran("npm test", { failed: true, same: "same", on: { cwd } });
+    send("Stop", { cwd });
+    assert.ok(flashed.some(([text]) => text.includes(title)), "the island shows it");
+    assert.ok(said.length >= 3, said.join("|"));
+    for (const line of said) assert.ok(line.includes("clinic") && !line.includes("Ayse"), line);
+  } finally {
+    Speech.say = was;
+  }
 });

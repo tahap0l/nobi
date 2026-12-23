@@ -1430,7 +1430,7 @@ function onTrap(island: Island, s: Session, p: HookPayload, found: NonNullable<H
 /** News that wants a look, though nobody has to decide anything. */
 function trouble(island: Island, s: Session, title: string, body: string) {
   if (!State.isQuiet) island.flash(title, "warn");
-  announce("error", title, null);
+  announce("error", title, s);
   toast("error", title, notifyText(body), showsSession(State, s.id));
 }
 
