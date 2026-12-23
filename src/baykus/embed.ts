@@ -3,6 +3,7 @@
 // (website/mascot-engine.ts); the island has its own loop.
 
 import type { MascotTheme } from "../core/mascot-theme";
+import type { Outfit } from "../core/outfit";
 import { OwlEngine, nextFrame, type Activity, type OwlEmote, type OwlMood } from "./owl";
 
 export interface EmbeddedMascot {
@@ -12,6 +13,8 @@ export interface EmbeddedMascot {
   setActivity(activity: Activity | null): void;
   /** Music plays: idle, it puts its headphones on. */
   setMusic(on: boolean): void;
+  /** What it wears, null for nothing. It hops on and off; called right after `mountMascot` it is on from the start. */
+  setOutfit(outfit: Outfit | null): void;
   /** While its mood is "listening": how loud the voice is, 0 to 1. */
   loud(level: number): void;
   emote(emote: OwlEmote): void;
@@ -146,6 +149,10 @@ export function mountMascot(host: HTMLElement, theme: MascotTheme = "owl"): Embe
     },
     setMusic(on) {
       engine.setMusic(on);
+      refresh();
+    },
+    setOutfit(outfit) {
+      engine.setOutfit(outfit);
       refresh();
     },
     loud(level) {

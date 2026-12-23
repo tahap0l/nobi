@@ -1,7 +1,7 @@
 // Browser-only demo scenarios for `npm run dev` and the website's live demo: open
-// /?demo=<name> (optionally with &lang=en|tr, &theme=<mascot> and &media=1 for a
-// playing media card, &media=denied for a player macOS won't let Nobi see) to see
-// a view without Claude Code or Rust. Only reachable
+// /?demo=<name> (optionally with &lang=en|tr, &theme=<mascot>, &outfit=<piece> and
+// &media=1 for a playing media card, &media=denied for a player macOS won't let
+// Nobi see) to see a view without Claude Code or Rust. Only reachable
 // behind import.meta.env.DEV or VITE_WEB_DEMO, so the app's build drops this file.
 // The data is made up — neutral paths and project names, fit for screenshots.
 
@@ -9,6 +9,7 @@ import { OwlEngine, type Activity, type OwlEmote, type OwlMood } from "./baykus/
 import { Bridge, IslandBridge, type KeptNote, type RiskAssessment, type RiskFinding } from "./core/bridge";
 import { COMMANDS, type VoiceCommand } from "./core/listen";
 import { MASCOT_THEMES, type MascotTheme } from "./core/mascot-theme";
+import { OUTFITS, type Outfit } from "./core/outfit";
 import { dress, onTone, tone, TONES, type Tone, type ToneChoice } from "./ui/tone";
 import { lastWeek, weekId } from "./core/recap";
 import { State } from "./core/state";
@@ -529,6 +530,16 @@ function workDone(island: Island) {
   });
 }
 
+/**
+ * What the mascots of a picture wear, with `&outfit=<piece>`: the island's, the one
+ * on the desk and those of a line-up. `&outfit=all` goes through the wardrobe there,
+ * the `i`th mascot in the next piece.
+ */
+function outfitOnShow(i = 0): Outfit | null {
+  const name = new URLSearchParams(location.search).get("outfit");
+  return name === "all" ? OUTFITS[i % OUTFITS.length] : OUTFITS.find((piece) => piece === name) ?? null;
+}
+
 /** One mascot of a line-up, and how it got into its pose. */
 interface Pose {
   theme: MascotTheme;
@@ -568,6 +579,7 @@ function drawn(engine: OwlEngine, size: number, style: string): HTMLCanvasElemen
 function deskMascot(theme: MascotTheme) {
   const engine = new OwlEngine(11);
   engine.setSkin(theme);
+  engine.setOutfit(outfitOnShow());
   engine.setMood("listening");
   engine.loud = 0.8;
   for (let i = 0; i < 150; i++) engine.update(1 / 60);
@@ -587,9 +599,10 @@ function lineup(columns: number, poses: readonly Pose[]) {
       "justify-content:center;align-content:space-evenly;background:var(--panel);" +
       "font:500 12.5px/1.2 var(--sans);color:var(--muted)",
   });
-  for (const pose of poses) {
+  for (const [i, pose] of poses.entries()) {
     const engine = new OwlEngine(11);
     engine.setSkin(pose.theme);
+    engine.setOutfit(outfitOnShow(i));
     engine.setMood(pose.mood ?? "idle");
     engine.setActivity(pose.activity ?? null);
     engine.setMusic(pose.music ?? false);
@@ -678,7 +691,7 @@ function languageSheet() {
     ["de", "fox", "night"], ["ja", "vancat", "day"], ["pt-BR", "octopus", "day"], ["uk", "penguin", "night"],
   ];
   for (const [lang, theme, tone] of cast) {
-    const src = `/?demo=critical&still=1&lang=${lang}&theme=${theme}&tone=${tone}`;
+    const src = `/?demo=critical&still=1&lang=${lang}&theme=${theme}&tone=${tone}&outfit=${outfitOnShow() ?? ""}`;
     sheet.append(h("iframe", { src, style: "width:760px;height:460px;border:0" }));
   }
   document.body.append(sheet);
@@ -736,6 +749,7 @@ export async function runDemo(island: Island, name: string) {
   if (theme && Object.prototype.hasOwnProperty.call(MASCOT_THEMES, theme)) {
     State.settings.mascotTheme = theme as MascotTheme;
   }
+  island.owl.setOutfit(outfitOnShow());
   // &tone=day|night (or clock): otherwise the browser's own light or dark.
   const tone = params.get("tone") as ToneChoice | null;
   if (tone && TONES.includes(tone)) State.settings.tone = tone;
