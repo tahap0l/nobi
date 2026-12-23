@@ -659,6 +659,9 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     if let Some(way) = way_back {
         payload["nobi_undo"] = way.told();
     }
+    if let Some(fate) = fate_of(&tool, &input, &cwd).await {
+        payload["nobi_writes"] = fate;
+    }
     // Nobody asks when it is handed back: the card has no such button.
     let unasked = agents::passes_over_ask(&agent, &tool);
     if unasked || held.is_some() && !agents::asks_when_left(&agent) && !brake::is_known_to_ask(&session) {
@@ -796,6 +799,39 @@ async fn handle<C: Conn>(app: AppHandle, mut pipe: C) {
     if ended {
         tell::stopped(&session);
         ended_by_us(&app, &settings, payload).await;
+    }
+}
+
+/// How long a look at the file a Write names may take: it may be on a drive far away.
+const FATE_WITHIN: Duration = Duration::from_millis(300);
+/// The lines of a larger one aren't counted.
+const FATE_MOST: u64 = 4 * 1024 * 1024;
+
+/// What a Write does to the file it names, which its text alone doesn't say: makes it, or
+/// puts something else in the place of all of it. `{lines, was}`: how many it writes and how
+/// many there were; `was` null: no such file yet. None for anything else.
+async fn fate_of(tool: &str, input: &Value, cwd: &str) -> Option<Value> {
+    if tool != "Write" {
+        return None;
+    }
+    let path = input.get("file_path").and_then(Value::as_str).filter(|p| !p.is_empty())?;
+    let path = std::path::Path::new(cwd).join(path);
+    let lines = input.get("content").and_then(Value::as_str)?.lines().count();
+    let look = tauri::async_runtime::spawn_blocking(move || written_over(&path));
+    let was = tokio::time::timeout(FATE_WITHIN, look).await.ok()?.ok()??;
+    Some(json!({ "lines": lines, "was": was.0 }))
+}
+
+/// How many lines the file has now, `Some(None)` where there is none; None when that can't be told.
+fn written_over(path: &std::path::Path) -> Option<(Option<usize>,)> {
+    match std::fs::metadata(path) {
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => Some((None,)),
+        Ok(meta) if meta.is_file() && meta.len() <= FATE_MOST => {
+            let bytes = std::fs::read(path).ok()?;
+            let ends = bytes.iter().filter(|b| **b == b'\n').count();
+            Some((Some(ends + usize::from(bytes.last().is_some_and(|b| *b != b'\n'))),))
+        }
+        _ => None,
     }
 }
 
@@ -2433,6 +2469,24 @@ mod tests {
             { "question": "Which framework?", "header": "Framework", "options": [{ "label": "React" }, { "label": "Vue" }] },
             { "question": "Tests?", "header": "Tests", "options": [{ "label": "Yes" }, { "label": "No" }], "multiSelect": true },
         ] })
+    }
+
+    #[test]
+    fn a_write_says_what_becomes_of_the_file() {
+        let dir = std::env::temp_dir().join(format!("nobi-fate-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("old.ts"), "one\ntwo\nthree").unwrap();
+        std::fs::write(dir.join("empty.ts"), "").unwrap();
+        let of = |tool: &str, file: &str| {
+            let input = json!({ "file_path": file, "content": "a\nb\n" });
+            tauri::async_runtime::block_on(fate_of(tool, &input, &dir.to_string_lossy()))
+        };
+        assert_eq!(of("Write", "old.ts"), Some(json!({ "lines": 2, "was": 3 })));
+        assert_eq!(of("Write", "new.ts"), Some(json!({ "lines": 2, "was": null })));
+        assert_eq!(of("Write", "empty.ts"), Some(json!({ "lines": 2, "was": 0 })));
+        assert_eq!(of("Edit", "old.ts"), None, "an edit shows what it changes");
+        assert_eq!(of("Write", "."), None, "a folder is no file to write");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

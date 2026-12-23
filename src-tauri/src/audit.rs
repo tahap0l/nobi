@@ -985,7 +985,7 @@ mod tests {
             decision: decision.into(),
             by: by.into(),
             target: target.into(),
-            labels: vec!["Özyinelemeli silme".into()],
+            labels: vec!["Bir klasörü içindekilerle birlikte siliyor".into()],
             ms: ts % 1000,
             ..Entry::default()
         }

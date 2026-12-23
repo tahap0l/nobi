@@ -1128,6 +1128,13 @@ function mcpParts(tool: string): { server: string; name: string } | null {
   return cut < 0 ? { server: rest, name: "" } : { server: rest.slice(0, cut), name: rest.slice(cut + 2) };
 }
 
+/** What becomes of the file a Write names, in a sentence; null where that isn't known. */
+function fateOf({ writes }: Approval): string | null {
+  if (!writes) return null;
+  if (!writes.was) return t(writes.was === null ? "ap.writesNew" : "ap.writesEmpty", { n: writes.lines });
+  return t("ap.writesOver", { was: writes.was, n: writes.lines });
+}
+
 /**
  * A MultiEdit's edits one by one, when Rust sends them apart (`risk.edits`);
  * otherwise the card shows `preview` / `previewBefore`. An entry that is not a
@@ -2485,7 +2492,7 @@ function buildApproval(actions: ViewActions): ViewHost {
     paintWhy(a, session);
     // The worst of them is the headline; the others, and what more it has to say, are listed.
     const worst = r.findings[0];
-    headline.textContent = worst ? worst.label : t(`ap.wants.${r.kind}`);
+    headline.textContent = worst ? worst.label : (fateOf(a) ?? t(`ap.wants.${r.kind}`));
     headline.onmouseenter = worst ? () => pointAt(0) : null;
     headline.onmouseleave = worst ? () => pointAt(null) : null;
     findings.replaceChildren(
@@ -2504,7 +2511,12 @@ function buildApproval(actions: ViewActions): ViewHost {
             ],
       ),
     );
-    if (!r.findings.length) {
+    const fate = worst ? fateOf(a) : null;
+    const loses = !!a.writes?.was && a.writes.lines * 2 < a.writes.was;
+    if (fate) findings.append(h("li", { class: loses ? "lvl-medium" : "lvl-low" }, h("span", { class: "lamp", "aria-hidden": "true" }), h("span", { text: fate })));
+    if (!r.findings.length && loses) {
+      findings.append(h("li", { class: "lvl-medium" }, h("span", { class: "lamp", "aria-hidden": "true" }), h("span", { text: t("ap.writesLess") })));
+    } else if (!r.findings.length) {
       findings.append(h("li", { class: "lvl-low" }, h("span", { class: "lamp", "aria-hidden": "true" }), h("span", { text: t("ap.noRisk") })));
     }
 

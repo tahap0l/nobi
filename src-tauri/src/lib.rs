@@ -865,11 +865,11 @@ fn guide(turkish: bool) -> &'static str {
 fn uninstall_part(turkish: bool) -> &'static str {
     match (cfg!(windows), cfg!(target_os = "macos"), turkish) {
         (true, _, false) => "9-uninstall",
-        (true, _, true) => "9-kaldırma",
+        (true, _, true) => "9-kald%C4%B1rma",
         (_, true, false) => "uninstall",
-        (_, true, true) => "kaldırma",
+        (_, true, true) => "kald%C4%B1rma",
         (_, _, false) => "uninstall-1",
-        (_, _, true) => "kaldırma-1",
+        (_, _, true) => "kald%C4%B1rma-1",
     }
 }
 

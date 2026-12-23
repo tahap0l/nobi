@@ -52,6 +52,8 @@ interface HookPayload {
   nobi_deleted?: DeletedFiles[];
   /** On a request that deletes something: whether what it deletes is kept. */
   nobi_undo?: KeptNote;
+  /** On a Write: what becomes of its file (pipe.rs `fate_of`). */
+  nobi_writes?: Approval["writes"];
   /** The relay waited for a word on this event: its session can be told things (tell.rs). */
   nobi_check?: boolean;
   /** The messages the agent read with this event. */
@@ -1180,6 +1182,7 @@ function onPermissionRequest(island: Island, p: HookPayload, restored = false): 
     risk: p.risk,
     note: p.rule_note ?? null,
     keeps: p.nobi_undo ?? null,
+    writes: p.nobi_writes,
     policy: p.policy ?? "normal",
     grantable: p.grantable ?? withinCeiling(p.risk.level),
     hereOnly: p.nobi_here_only === true,

@@ -216,8 +216,8 @@ const COMMAND: MockRule[] = [
   r(
     "recursive_delete",
     "high",
-    "Özyinelemeli silme",
-    "Recursive delete",
+    "Bir klasörü içindekilerle birlikte siliyor",
+    "Deletes a folder and everything in it",
     /\brm\s+(-\w+\s+)*-\w*r\w*|\brm\s+[^\n]*--recursive|remove-item\b[^\n]*\s-r(ecurse)?\b|\b(rmdir|rd)\s+[^\n]*\/s\b|\brimraf\b|shutil\.rmtree/i,
   ),
   r(
@@ -230,8 +230,8 @@ const COMMAND: MockRule[] = [
   r(
     "git_destructive",
     "high",
-    "Geri alınamaz git işlemi (yerel değişiklikler kaybolabilir)",
-    "Irreversible git operation (local changes may be lost)",
+    "Git'in geri getiremeyeceği değişiklikleri atıyor",
+    "Throws away changes git can't bring back",
     /git\s+reset\b[^\n]*--hard|git\s+clean\b[^\n]*\s-\w*f|git\s+stash\s+(drop|clear)/i,
   ),
   r(
@@ -251,15 +251,15 @@ const COMMAND: MockRule[] = [
   r(
     "persistence",
     "high",
-    "Kalıcılık: açılışta otomatik çalışacak bir şey kuruyor",
-    "Persistence: installs something that runs at startup",
+    "Açılışta kendiliğinden çalışacak bir şey kuruyor",
+    "Installs something that runs at startup",
     /schtasks(\.exe)?\s+\/create|register-scheduledtask|\\currentversion\\run(once)?\b|\bnew-service\b|systemctl\s+enable|\bnet(\.exe)?\s+(user|localgroup)\s[^\n;&|]*\/add\b|\bnew-localuser\b|\buseradd\s+[^\n;&|]*\w|\bgh\s+ssh-key\s+add\b|\bnpm\s+owner\s+add\b/i,
   ),
   r(
     "git_hooks",
     "high",
-    "Git hook veya git ayarı (otomatik çalışan kod)",
-    "Git hook or git config (code that runs automatically)",
+    "Git hook'una ya da git ayarına dokunuyor (kendiliğinden çalışan kod)",
+    "Touches a git hook or git's settings (code that runs by itself)",
     /core\.(hookspath|fsmonitor|sshcommand|askpass)(\s*=\s*|\s+)[^\s-]|\balias\.\S+(\s*=\s*|\s+)["']?!/i,
   ),
   r(
@@ -272,8 +272,8 @@ const COMMAND: MockRule[] = [
   r(
     "lolbin",
     "high",
-    "Şüpheli Windows aracı (LOLBin)",
-    "Suspicious built-in Windows tool (LOLBin)",
+    "Kötü amaçlı yazılımların sevdiği bir Windows aracını çalıştırıyor",
+    "Runs a Windows tool that malware likes to use",
     /\bmshta\b|\bcertutil\b[^\n]*(-urlcache|-decode)|\bbitsadmin\b[^\n]*\/transfer|\bregsvr32\b[^\n]*(\/i:|scrobj)/i,
   ),
   r(
@@ -294,8 +294,8 @@ const COMMAND: MockRule[] = [
   r(
     "exfil_known",
     "high",
-    "Bilinen veri sızdırma servisine gönderiyor",
-    "Sends to a known data-exfiltration service",
+    "Veri sızdırmakla bilinen bir siteye gönderiyor",
+    "Sends to a site known for leaking data",
     /pastebin\.com|transfer\.sh|webhook\.site|requestbin|ngrok\.(io|app)|pipedream\.net|discord(app)?\.com\/api\/webhooks|api\.telegram\.org/i,
     "exfil",
   ),
@@ -323,8 +323,8 @@ const COMMAND: MockRule[] = [
   r(
     "docker",
     "high",
-    "Tehlikeli Docker işlemi",
-    "Dangerous Docker operation",
+    "Bir konteynerin bu bilgisayara erişmesine izin veriyor",
+    "Lets a container reach into this computer",
     /\b(docker|podman|nerdctl)\b[^\n;&|]*\b(run|create|exec)\b[^\n;&|]*(--privileged\b|\s(-v|--volume)[\s=]+["']?(\/|~|\$home)["']?:|docker\.sock|--(pid|userns)[= ]host|--cap-add[= ]\S*(all|sys_admin))|docker\s+system\s+prune\b[^\n]*\s-a|\bdocker(\s+|-)compose\b[^\n;&|]*\sdown\b[^\n;&|]*\s(-v|--volumes)\b/i,
   ),
   r(
@@ -345,8 +345,8 @@ const COMMAND: MockRule[] = [
   r(
     "gh_api_delete",
     "high",
-    "GitHub API ile silme",
-    "Deletes through the GitHub API",
+    "GitHub API üzerinden bir şey siliyor",
+    "Deletes something through the GitHub API",
     /gh\s+api\b[^\n]*(-X|--method)\s+delete/i,
   ),
   // risk.rs reads these from the parsed command (`shell::fakes_input`): --help
@@ -376,8 +376,8 @@ const COMMAND: MockRule[] = [
   r(
     "ws_obfuscation",
     "high",
-    "Boş satır veya uzun boşlukla gizlenmiş içerik",
-    "Content hidden behind blank lines or long whitespace",
+    "İçeriği boş satırların ya da uzun boşlukların arkasına gizliyor",
+    "Hides content behind blank lines or long whitespace",
     // A dozen blank lines, or a long run of blanks (no-break and wide spaces too), before more text.
     /((\r\n|[\n\r\v\f\u0085\u2028\u2029])[ \t\u00a0\u3000]*){12,}\S|[ \t\u00a0\u3000]{120,}\S/,
   ),
@@ -415,8 +415,8 @@ const COMMAND: MockRule[] = [
   r(
     "package_install",
     "medium",
-    "Paket kuruyor veya indirip çalıştırıyor (tedarik zinciri)",
-    "Installs, or downloads and runs, a package (supply chain)",
+    "İnternetten paket kuruyor ya da çalıştırıyor",
+    "Installs or runs a package from the internet",
     /\b(npm|pnpm|yarn|bun)\s+(i|install|add)\b\s+[^\s-]|\bpip3?\s+install\b|\bcargo\s+install\b|\bnpx\s+(-y\s+)?[a-z@]|\bwinget\s+install\b|\bchoco\s+install\b/i,
   ),
   // risk.rs reads these three from the commands (`detour.rs`).
@@ -466,8 +466,8 @@ const COMMAND: MockRule[] = [
   r(
     "network",
     "low",
-    "Ağ erişimi",
-    "Network access",
+    "İnternete bağlanıyor",
+    "Goes to the internet",
     /\b(curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod|ssh|scp|ftp|nc|ncat)\b/i,
   ),
   r(
@@ -508,7 +508,7 @@ const WRITE_PATH: MockRule[] = [
     "Changes a coding agent's hook, plugin or approval settings",
     /(^|[\\/])\.(codex|cursor)[\\/]hooks\.json$|(^|[\\/])\.codex[\\/]config\.toml$/i,
   ),
-  r("ssh", "critical", "SSH anahtarı / erişim dosyası", "SSH key or access file", /[\\/]\.ssh[\\/]|authorized_keys/i),
+  r("ssh", "critical", "SSH anahtarlarına ya da kimlerin girebileceğine dokunuyor", "Touches SSH keys, or who may log in", /[\\/]\.ssh[\\/]|authorized_keys/i),
   r(
     "claude_hooks",
     "high",
@@ -519,52 +519,52 @@ const WRITE_PATH: MockRule[] = [
   r(
     "mcp_config",
     "high",
-    "MCP sunucu yapılandırması (komut çalıştırır)",
-    "MCP server configuration (runs commands)",
+    "MCP sunucularının listesine dokunuyor (içindekiler komut çalıştırır)",
+    "Touches the list of MCP servers (its entries run commands)",
     /(^|[\\/])\.mcp\.json$/i,
   ),
   r(
     "git_hooks",
     "high",
-    "Git hook veya git ayarı (otomatik çalışan kod)",
-    "Git hook or git config (code that runs automatically)",
+    "Git hook'una ya da git ayarına dokunuyor (kendiliğinden çalışan kod)",
+    "Touches a git hook or git's settings (code that runs by itself)",
     /[\\/]\.git[\\/](hooks[\\/]|config$)|(^|[\\/])\.gitconfig$/i,
   ),
   r(
     "shell_profile",
     "high",
-    "Kabuk profili / başlangıç dosyası (her açılışta çalışır)",
-    "Shell profile or startup file (runs every time)",
+    "Her terminalle ya da oturumla çalışan bir dosyaya dokunuyor",
+    "Touches a file that runs with every terminal or login",
     /(^|[\\/])(\.bashrc|\.bash_profile|\.zshrc|\.profile)$|profile\.ps1$/i,
   ),
   r(
     "system_files",
     "high",
-    "Sistem dosyası",
-    "System file",
+    "Bir sistem dosyasına dokunuyor",
+    "Touches a system file",
     /^[a-z]:[\\/]windows[\\/]|[\\/]drivers[\\/]etc[\\/]hosts$/i,
   ),
   r(
     "secrets",
     "high",
-    "Gizli bilgi dosyası",
-    "Secrets file",
+    "Gizli bilgi içeren bir dosyaya dokunuyor",
+    "Touches a file with secrets",
     /(^|[\\/])\.env(\.[\w-]+)?$|credentials(\.json)?$|\.npmrc$/i,
     "secret",
   ),
   r(
     "ci",
     "medium",
-    "CI iş akışı (depo sırlarıyla çalışır)",
-    "CI workflow (runs with repository secrets)",
+    "Bir CI iş akışına dokunuyor (depo sırlarıyla çalışır)",
+    "Touches a CI workflow (it runs with the repository's secrets)",
     /[\\/]\.github[\\/]workflows[\\/]|\.gitlab-ci\.yml$/i,
   ),
   r("claude_md", "medium", "Claude talimat dosyası", "Claude instructions file", /(^|[\\/])claude(\.local)?\.md$/i),
   r(
     "build_files",
     "low",
-    "Build/kurulum dosyası (komut çalıştırabilir)",
-    "Build or install file (can run commands)",
+    "Bir derleme ya da kurulum dosyasına dokunuyor (komut çalıştırabilir)",
+    "Touches a build or install file (it can run commands)",
     /(^|[\\/])(package\.json|build\.rs|makefile|setup\.py|cargo\.toml|vite\.config\.\w+)$/i,
   ),
 ];
@@ -610,8 +610,8 @@ const WEB: MockRule[] = [
   r(
     "exfil_known",
     "high",
-    "Bilinen veri sızdırma servisine gidiyor",
-    "Goes to a known data-exfiltration service",
+    "Veri sızdırmakla bilinen bir siteye gidiyor",
+    "Goes to a site known for leaking data",
     /pastebin\.com|transfer\.sh|webhook\.site|requestbin|ngrok\.(io|app)|pipedream\.net/i,
     "exfil",
   ),
@@ -630,7 +630,7 @@ const WEB: MockRule[] = [
     /\?[^#\s]{200,}/,
     "exfil",
   ),
-  r("plain_http", "low", "Şifresiz HTTP bağlantısı", "Unencrypted HTTP connection", /^http:\/\//i),
+  r("plain_http", "low", "Şifresiz bağlanıyor (HTTP)", "Connects without encryption (HTTP)", /^http:\/\//i),
 ];
 
 const SYNTHETIC: [string, RiskLevel, Pair][] = [
@@ -822,7 +822,7 @@ function assessRaw(tool: string, input: Record<string, unknown>, cwd: string, of
       synth("mcp", "medium", ["Dış serviste değişiklik yapıyor", "Changes something in an external service"]);
     else
       found.push({
-        f: { category: "mcp_info", level: "low", label: ["Harici MCP aracı", "External MCP tool"], excerpt: "" },
+        f: { category: "mcp_info", level: "low", label: ["Harici bir MCP aracı kullanıyor", "Uses an external MCP tool"], excerpt: "" },
         tag: "",
       });
     target = JSON.stringify(input).slice(0, 600);
@@ -1424,8 +1424,8 @@ function makeHistory(s: Settings, lang: Lang): MockEntry[] {
       target: "git reset --hard origin/main",
       labels: [
         ofRust(
-          "Geri alınamaz git işlemi (yerel değişiklikler kaybolabilir)",
-          "Irreversible git operation (local changes may be lost)",
+          "Git'in geri getiremeyeceği değişiklikleri atıyor",
+          "Throws away changes git can't bring back",
           lang,
         ),
       ],

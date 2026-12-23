@@ -270,6 +270,8 @@ export interface Approval {
   note: string | null;
   /** Whether what it deletes is kept; null when it deletes nothing Nobi can name. */
   keeps: KeptNote | null;
+  /** What a Write does to its file (pipe.rs `fate_of`): so many lines, in the place of `was`; null, it makes the file. */
+  writes?: { lines: number; was: number | null };
   policy: "trusted" | "normal" | "strict";
   /** Whether "don't ask again in this session" can take effect, as Rust decided. */
   grantable: boolean;

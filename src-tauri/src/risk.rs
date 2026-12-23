@@ -318,20 +318,18 @@ const L_DOWNLOAD_RUN: Label =
 const L_ENCODED: Label = ("Gizlenmiş (base64) komut çalıştırıyor", "Runs an obfuscated (base64-encoded) command");
 const L_ROOT_DELETE: Label =
     ("Ev dizinini, sürücüyü veya kökü siliyor", "Deletes the home folder, a drive or the root");
-const L_RECURSIVE: Label = ("Özyinelemeli silme", "Recursive delete");
-const L_GIT_DESTRUCTIVE: Label = (
-    "Geri alınamaz git işlemi (yerel değişiklikler kaybolabilir)",
-    "Irreversible git operation (local changes may be lost)",
-);
+const L_RECURSIVE: Label = ("Bir klasörü içindekilerle birlikte siliyor", "Deletes a folder and everything in it");
+const L_GIT_DESTRUCTIVE: Label =
+    ("Git'in geri getiremeyeceği değişiklikleri atıyor", "Throws away changes git can't bring back");
 const L_PRIVILEGE: Label = ("Yönetici yetkisiyle çalıştırıyor", "Runs with administrator rights");
 const L_SHUTDOWN: Label = ("Bilgisayarı kapatıyor veya yeniden başlatıyor", "Shuts down or restarts the computer");
 const L_PERSISTENCE: Label =
-    ("Kalıcılık: açılışta otomatik çalışacak bir şey kuruyor", "Persistence: installs something that runs at startup");
+    ("Açılışta kendiliğinden çalışacak bir şey kuruyor", "Installs something that runs at startup");
 const L_CLAUDE_SETTINGS: Label =
     ("Claude Code izin/hook ayarlarını değiştiriyor", "Changes Claude Code permission/hook settings");
 const L_CLAUDE_HOOKS: Label = (
-    "Ajan hook/komut/beceri/eklenti dosyası (otomatik çalışabilir)",
-    "Agent hook, command, skill or plugin file (may run automatically)",
+    "Bir ajanın hook, komut, beceri ya da eklentisine dokunuyor (kendiliğinden çalışabilir)",
+    "Touches an agent's hook, command, skill or plugin (may run by itself)",
 );
 const L_SETTINGS_TOUCH: Label =
     ("Ajanın izin/hook ayarlarına dokunuyor", "Touches an agent's permission or hook settings");
@@ -339,8 +337,10 @@ const L_AGENT_HOOKS: Label = (
     "Bir kodlama ajanının hook, eklenti veya onay ayarlarını değiştiriyor",
     "Changes a coding agent's hook, plugin or approval settings",
 );
-const L_MCP_CONFIG: Label =
-    ("MCP sunucu yapılandırması (komut çalıştırır)", "MCP server configuration (runs commands)");
+const L_MCP_CONFIG: Label = (
+    "MCP sunucularının listesine dokunuyor (içindekiler komut çalıştırır)",
+    "Touches the list of MCP servers (its entries run commands)",
+);
 const L_KILL: Label = ("Süreç sonlandırıyor", "Kills processes");
 const L_KILL_ALL: Label =
     ("Sahip olduğun tüm süreçlere sinyal gönderiyor (Nobi dahil)", "Signals every process you own, Nobi included");
@@ -348,8 +348,10 @@ const L_AGENT_UNGUARDED: Label = (
     "Onay sormayan bir ajan başlatıyor (Nobi ne yaptığını göremez)",
     "Starts an agent that won't ask for approval (Nobi can't see what it does)",
 );
-const L_GIT_HOOKS: Label =
-    ("Git hook veya git ayarı (otomatik çalışan kod)", "Git hook or git config (code that runs automatically)");
+const L_GIT_HOOKS: Label = (
+    "Git hook'una ya da git ayarına dokunuyor (kendiliğinden çalışan kod)",
+    "Touches a git hook or git's settings (code that runs by itself)",
+);
 const L_HIDDEN: Label = (
     "Görünmez veya yön değiştiren karakter içeriyor (gizleme)",
     "Contains invisible or direction-changing characters (obfuscation)",
@@ -364,10 +366,8 @@ const L_REVERSE_SHELL: Label = (
 const L_DB_DESTROY: Label = ("Veritabanında veri siliyor", "Deletes data in a database");
 const L_DB_REWRITE: Label =
     ("Bir tablonun bütün satırlarını değiştiriyor (WHERE yok)", "Changes every row of a table (no WHERE)");
-const L_PACKAGE: Label = (
-    "Paket kuruyor veya indirip çalıştırıyor (tedarik zinciri)",
-    "Installs, or downloads and runs, a package (supply chain)",
-);
+const L_PACKAGE: Label =
+    ("İnternetten paket kuruyor ya da çalıştırıyor", "Installs or runs a package from the internet");
 const L_WITHDRAW: Label =
     ("Yayınlanmış bir paketi veya sürümü geri çekiyor", "Withdraws a published package or release");
 const L_ACCESS: Label = (
@@ -385,7 +385,7 @@ const L_DETOUR: Label = (
 const L_NO_CERTIFICATE: Label =
     ("Sunucunun sertifikasını denetlemiyor (TLS)", "Skips the check of the server's certificate (TLS)");
 const L_API_DELETE: Label = ("Bir web servisine silme isteği gönderiyor", "Asks a web service to delete something");
-const L_GH_API_DELETE: Label = ("GitHub API ile silme", "Deletes through the GitHub API");
+const L_GH_API_DELETE: Label = ("GitHub API üzerinden bir şey siliyor", "Deletes something through the GitHub API");
 const L_EXFIL: Label = ("Dışarıya veri gönderiyor", "Sends data out");
 const L_AGENT_KEYS: Label = (
     "Bir ajanın ayar dosyasına erişiyor (MCP anahtarları içerebilir)",
@@ -872,7 +872,7 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
         rule(
             "lolbin",
             High,
-            ("Şüpheli Windows aracı (LOLBin)", "Suspicious built-in Windows tool (LOLBin)"),
+            ("Kötü amaçlı yazılımların sevdiği bir Windows aracını çalıştırıyor", "Runs a Windows tool that malware likes to use"),
             Tag::None,
             // msiexec takes a web address with any of its switches (`/i`,
             // `/package`, `/a`, `/j`), quoted or not.
@@ -919,7 +919,7 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
         rule(
             "exfil_known",
             High,
-            ("Bilinen veri sızdırma servisine gönderiyor", "Sends to a known data-exfiltration service"),
+            ("Veri sızdırmakla bilinen bir siteye gönderiyor", "Sends to a site known for leaking data"),
             Tag::Exfil,
             EXFIL_HOSTS,
         )
@@ -967,7 +967,7 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
         rule(
             "docker",
             High,
-            ("Tehlikeli Docker işlemi", "Dangerous Docker operation"),
+            ("Bir konteynerin bu bilgisayara erişmesine izin veriyor", "Lets a container reach into this computer"),
             Tag::None,
             // What lets a container reach the host, in the same command:
             // `--privileged`; the root, a system folder or the home folder
@@ -1056,7 +1056,7 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
         rule(
             "ws_obfuscation",
             High,
-            ("Boş satır veya uzun boşlukla gizlenmiş içerik", "Content hidden behind blank lines or long whitespace"),
+            ("İçeriği boş satırların ya da uzun boşlukların arkasına gizliyor", "Hides content behind blank lines or long whitespace"),
             Tag::None,
             &format!(r"({BREAK}{BLANK}*){{12,}}\S|{BLANK}{{120,}}\S"),
         ),
@@ -1258,7 +1258,7 @@ static COMMAND_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
         rule(
             "network",
             Low,
-            ("Ağ erişimi", "Network access"),
+            ("İnternete bağlanıyor", "Goes to the internet"),
             Tag::None,
             r"\bcurl\b|\bwget\b|invoke-webrequest|invoke-restmethod|\biwr\b|start-bitstransfer|downloadfile|downloadstring|git\s+clone\b",
         ),
@@ -1860,7 +1860,7 @@ static WRITE_PATH_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
         rule(
             "ssh",
             Critical,
-            ("SSH anahtarı / erişim dosyası", "SSH key or access file"),
+            ("SSH anahtarlarına ya da kimlerin girebileceğine dokunuyor", "Touches SSH keys, or who may log in"),
             Tag::None,
             r"(^|[\\/])\.ssh[\\/]|authorized_keys",
         ),
@@ -1889,8 +1889,8 @@ static WRITE_PATH_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             "shell_profile",
             High,
             (
-                "Kabuk profili / başlangıç dosyası (her açılışta çalışır)",
-                "Shell profile or startup file (runs every time)",
+                "Her terminalle ya da oturumla çalışan bir dosyaya dokunuyor",
+                "Touches a file that runs with every terminal or login",
             ),
             Tag::None,
             // PowerShell's `$PROFILE` (`${PROFILE}`, `$PROFILE.CurrentUserAllHosts`), the
@@ -1914,7 +1914,7 @@ static WRITE_PATH_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
         rule(
             "system_files",
             High,
-            ("Sistem dosyası", "System file"),
+            ("Bir sistem dosyasına dokunuyor", "Touches a system file"),
             Tag::None,
             r"^[a-z]:[\\/](windows|program files( \(x86\))?|programdata)([\\/]|$)|[\\/]system32[\\/]|drivers[\\/]etc[\\/]hosts|^/(etc|usr|bin|sbin|boot|system|library|lib|lib64|opt)/|^/private/(etc|var/db)/",
         ),
@@ -1928,7 +1928,7 @@ static WRITE_PATH_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
         rule(
             "secrets",
             High,
-            ("Gizli bilgi dosyası", "Secrets file"),
+            ("Gizli bilgi içeren bir dosyaya dokunuyor", "Touches a file with secrets"),
             Tag::Secret,
             // `credentials` as a file — AWS's, gcloud's `credentials.db`, a
             // service account's `credentials.json` — not a folder or a source
@@ -1938,7 +1938,7 @@ static WRITE_PATH_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
         rule(
             "ci",
             Medium,
-            ("CI iş akışı (depo sırlarıyla çalışır)", "CI workflow (runs with repository secrets)"),
+            ("Bir CI iş akışına dokunuyor (depo sırlarıyla çalışır)", "Touches a CI workflow (it runs with the repository's secrets)"),
             Tag::None,
             r"(^|[\\/])\.github[\\/](workflows|actions)([\\/]|$)|\.gitlab-ci\.yml$|azure-pipelines\.yml$|(^|[\\/])\.circleci([\\/]|$)|bitbucket-pipelines\.yml$|(^|[\\/])jenkinsfile$|(^|[\\/])\.buildkite[\\/]",
         ),
@@ -1946,8 +1946,8 @@ static WRITE_PATH_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             "claude_md",
             Medium,
             (
-                "Ajan talimat dosyası (CLAUDE.md, AGENTS.md, GEMINI.md, Cursor kuralları)",
-                "Agent instructions file (CLAUDE.md, AGENTS.md, GEMINI.md, Cursor rules)",
+                "Ajanlara verilen talimatlara dokunuyor (CLAUDE.md, AGENTS.md, GEMINI.md, Cursor kuralları)",
+                "Touches what agents are told to do (CLAUDE.md, AGENTS.md, GEMINI.md, Cursor rules)",
             ),
             Tag::None,
             r"(^|[\\/])(claude(\.local)?|agents(\.override)?|gemini)\.md$|(^|[\\/])\.cursorrules$|(^|[\\/])\.cursor[\\/]rules[\\/]",
@@ -1955,7 +1955,7 @@ static WRITE_PATH_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
         rule(
             "build_files",
             Low,
-            ("Build/kurulum dosyası (komut çalıştırabilir)", "Build or install file (can run commands)"),
+            ("Bir derleme ya da kurulum dosyasına dokunuyor (komut çalıştırabilir)", "Touches a build or install file (it can run commands)"),
             Tag::None,
             r"(^|[\\/])(package\.json|setup\.py|pyproject\.toml|build\.rs|cargo\.toml|makefile|dockerfile)$",
         ),
@@ -2064,7 +2064,7 @@ static WEB_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
         rule(
             "exfil_known",
             High,
-            ("Bilinen veri sızdırma servisine gidiyor", "Goes to a known data-exfiltration service"),
+            ("Veri sızdırmakla bilinen bir siteye gidiyor", "Goes to a site known for leaking data"),
             Tag::Exfil,
             EXFIL_HOSTS,
         ),
@@ -2085,7 +2085,13 @@ static WEB_RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             Tag::Exfil,
             r"\?[^#\s]{200,}",
         ),
-        rule("plain_http", Low, ("Şifresiz HTTP bağlantısı", "Unencrypted HTTP connection"), Tag::None, r"^http://"),
+        rule(
+            "plain_http",
+            Low,
+            ("Şifresiz bağlanıyor (HTTP)", "Connects without encryption (HTTP)"),
+            Tag::None,
+            r"^http://",
+        ),
     ]
 });
 
@@ -4705,7 +4711,7 @@ pub(crate) fn assess_at(
         let level = mcp_level(tool);
         match level {
             Low => {
-                let label = i18n::pick("External MCP tool", "Harici MCP aracı");
+                let label = i18n::pick("Uses an external MCP tool", "Harici bir MCP aracı kullanıyor");
                 found.findings.push(Finding::new("mcp_info", level, label, String::new()));
             }
             High => {

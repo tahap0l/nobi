@@ -77,7 +77,7 @@ const indexKeys = (c) => [c.title, c.desc, ...(c.rows ?? []).flatMap((r) => [r.l
 const MORE = {
   "guv.catTitle": [
     { label: "SSH", fk: "cat:ssh", words: "ssh" },
-    { label: "Recursive delete", fk: "cat:recursive_delete", words: "recursive delete; rm -rf" },
+    { label: "Deletes a folder and everything in it", fk: "cat:recursive_delete", words: "recursive delete; rm -rf" },
     { label: "Docker", fk: "cat:docker", words: "docker" },
     { label: "Force push", fk: "cat:force_push", words: "force push" },
   ],
