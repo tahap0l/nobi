@@ -584,8 +584,8 @@ missing. Voice commands take their phrases from `ears/` (`phrases.json`, `also.j
 Languages written from right to left need more than that, as the windows are laid out from
 left to right.
 
-The documentation follows the same rule where people read it to use the app: the README, the
-installation guide, the privacy and code signing policies exist in both languages.
+The documentation follows the same rule where people read it to use the app: the README, the installation guide,
+the user guide, the privacy and code signing policies exist in both languages.
 
 If you don't speak Turkish, write the English and say so in the pull request; a maintainer will
 help with the Turkish.
@@ -649,8 +649,8 @@ To send a pull request instead:
   would notice. Leave version numbers alone; they change at release time.
 - CI must be green on Windows, macOS and Linux: invisible characters, typecheck, rustfmt, clippy
   with warnings as errors, tests and the package builds.
-- If you change what a user does or sees, update the README, the installation guide and, where it
-  applies, `SECURITY.md` and `PRIVACY.md` — in both languages where the document has both.
+- If you change what a user does or sees, update the user guide (`docs/using.md`), the README, the installation
+  guide and, where it applies, `SECURITY.md` and `PRIVACY.md` — in both languages where the document has both.
 
 By contributing, you agree that your contribution is licensed under the [MIT License](LICENSE),
 like the rest of the project.

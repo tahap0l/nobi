@@ -142,7 +142,7 @@ test("an ordinary sentence gets no answer it didn't ask for", () => {
       if (/\p{L}/u.test(line.replace(/\{\w+\}/g, ""))) all.push([line.replace(/\{\w+\}/g, "5"), file.replace(".json", "")]);
     }
   }
-  for (const [file, lang] of [["CHANGELOG.md", "en"], ["README.md", "en"], ["CONTRIBUTING.md", "en"], ["README.tr.md", "tr"]]) {
+  for (const [file, lang] of [["CHANGELOG.md", "en"], ["README.md", "en"], ["CONTRIBUTING.md", "en"], ["README.tr.md", "tr"], ["docs/using.md", "en"], ["docs/kullanim.md", "tr"]]) {
     for (const line of readFileSync(new URL(`../${file}`, import.meta.url), "utf8").split("\n")) all.push([line, lang]);
   }
   assert.ok(all.length > 20_000, "a pile worth the name");

@@ -1,6 +1,6 @@
 # Installing Nobi
 
-**English** · [Türkçe](kurulum.md) · [Back to the README](../README.md)
+**English** · [Türkçe](kurulum.md) · [Back to the README](../README.md) · [Using Nobi](using.md)
 
 This guide walks through every step, from downloading Nobi to connecting it to Claude Code,
 updating and uninstalling. A troubleshooting section is at the end.

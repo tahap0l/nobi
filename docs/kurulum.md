@@ -1,6 +1,6 @@
 # Nobi kurulum kılavuzu
 
-[English](install.md) · **Türkçe** · [README'ye dön](../README.tr.md)
+[English](install.md) · **Türkçe** · [README'ye dön](../README.tr.md) · [Nobi'yi kullanmak](kullanim.md)
 
 Bu kılavuz Nobi'yi indirmekten Claude Code'a bağlamaya, güncellemekten kaldırmaya kadar her
 adımı anlatır. Sonda bir sorun giderme bölümü var.
