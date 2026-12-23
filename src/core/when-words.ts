@@ -38,120 +38,120 @@ export interface TimeWords {
 // Words of one kind stand side by side with "|"; a space is any space.
 export const TIME_WORDS: Record<Lang, TimeWords> = {
   en: {
-    at: "at|@", oclock: "o'clock", from: "in|after|from now", one: "an|a|one", half: "half an|half a", every: "every|each",
-    daily: "daily", weekly: "weekly", monthly: "monthly", yearly: "yearly|annually", workdays: "weekdays|workdays|on weekdays|every weekday",
+    at: "at|@", oclock: "o'clock", from: "in|after|from now", one: "an|a|one", half: "half an|half a", every: "every|each|once every",
+    daily: "daily|once a day", weekly: "weekly|once a week|once every week", monthly: "monthly|once a month|once every month", yearly: "yearly|annually|once a year|once every year", workdays: "weekdays|workdays|on weekdays|every weekday",
     morning: "in the morning|morning", noon: "at noon|noon|midday", afternoon: "in the afternoon|afternoon", evening: "in the evening|evening", night: "at night|night",
     tonight: "tonight|this evening", loose: "on|by|the|this|for|from|starting",
     and: "and|&",
   },
   tr: {
     at: "saat|@", oclock: "'?[dt][ae]|'?y?[ae]|'?[dt][ae] ", from: "sonra|sonraya|içinde|sonrasına", one: "bir", half: "yarım", every: "her",
-    daily: "her gün|günlük", weekly: "her hafta|haftalık", monthly: "her ay|aylık", yearly: "her yıl|her sene|yıllık", workdays: "hafta içi her gün|hafta içi|iş günleri|her iş günü",
+    daily: "her gün|günlük|günde bir kez|günde bir kere|günde bir defa", weekly: "her hafta|haftalık|haftada bir kez|haftada bir kere|haftada bir defa", monthly: "her ay|aylık|ayda bir kez|ayda bir kere|ayda bir defa", yearly: "her yıl|her sene|yıllık|yılda bir kez|yılda bir kere|yılda bir defa|yılda bir", workdays: "hafta içi her gün|hafta içi|iş günleri|her iş günü",
     morning: "sabahleyin|sabaha|sabah", noon: "öğleyin|öğlene|öğlen|öğle", afternoon: "öğleden sonra|ikindi", evening: "akşamleyin|akşama|akşam", night: "geceleyin|geceye|gece",
     tonight: "bu akşam|bu gece", loose: "için|gelecek|önümüzdeki|bu|itibaren",
     and: "ve|ile|&",
   },
   de: {
     at: "um|gegen|ab|@", oclock: "uhr|h", from: "in|nach", one: "einer|einem|eine|ein", half: "einer halben|einer halbe|halben|halbe", every: "jeden|jede|jedes|alle",
-    daily: "täglich|jeden Tag", weekly: "wöchentlich|jede Woche", monthly: "monatlich|jeden Monat", yearly: "jährlich|jedes Jahr", workdays: "werktags|an Werktagen|unter der Woche|jeden Werktag",
+    daily: "täglich|jeden Tag|einmal am Tag|einmal pro Tag", weekly: "wöchentlich|jede Woche|einmal die Woche|einmal pro Woche|einmal in der Woche", monthly: "monatlich|jeden Monat|einmal im Monat|einmal pro Monat", yearly: "jährlich|jedes Jahr|einmal im Jahr|einmal pro Jahr", workdays: "werktags|an Werktagen|unter der Woche|jeden Werktag",
     morning: "am Morgen|morgens|früh|vormittags|am Vormittag", noon: "mittags|am Mittag|mittag", afternoon: "nachmittags|am Nachmittag|nachmittag", evening: "abends|am Abend|abend", night: "nachts|in der Nacht",
     tonight: "heute Abend|heute Nacht", loose: "am|den|der|bis|nächsten|nächste|kommenden|kommende|diesen",
     and: "und|&",
   },
   es: {
     at: "a las|a la|sobre las|@", oclock: "en punto|h", from: "en|dentro de|después de", one: "una|un", half: "media", every: "cada|todos los|todas las",
-    daily: "a diario|diariamente|todos los días|cada día", weekly: "semanalmente|cada semana|todas las semanas", monthly: "mensualmente|cada mes|todos los meses", yearly: "anualmente|cada año|todos los años", workdays: "entre semana|días laborables|de lunes a viernes",
+    daily: "a diario|diariamente|todos los días|cada día|una vez al día|una vez por día", weekly: "semanalmente|cada semana|todas las semanas|una vez a la semana|una vez por semana", monthly: "mensualmente|cada mes|todos los meses|una vez al mes|una vez por mes", yearly: "anualmente|cada año|todos los años|una vez al año|una vez por año", workdays: "entre semana|días laborables|de lunes a viernes",
     morning: "por la mañana|de la mañana", noon: "al mediodía|a mediodía|mediodía", afternoon: "por la tarde|de la tarde|tarde", evening: "al anochecer", night: "por la noche|de la noche|noche",
     tonight: "esta noche", loose: "el|la|para|próximo|próxima|este|esta",
     and: "y|e|&",
   },
   fr: {
     at: "à|vers|@", oclock: "heures|heure|h", from: "dans|après|d'ici", one: "une|un", half: "une demi-|une demi |demi-", every: "chaque|tous les|toutes les",
-    daily: "tous les jours|chaque jour|quotidiennement", weekly: "chaque semaine|toutes les semaines", monthly: "chaque mois|tous les mois", yearly: "chaque année|tous les ans", workdays: "en semaine|les jours ouvrés|du lundi au vendredi",
+    daily: "tous les jours|chaque jour|quotidiennement|une fois par jour", weekly: "chaque semaine|toutes les semaines|une fois par semaine", monthly: "chaque mois|tous les mois|une fois par mois", yearly: "chaque année|tous les ans|une fois par an", workdays: "en semaine|les jours ouvrés|du lundi au vendredi",
     morning: "du matin|le matin|matin", noon: "à midi|midi", afternoon: "de l'après-midi|l'après-midi|après-midi", evening: "du soir|le soir|soir", night: "la nuit|de la nuit",
     tonight: "ce soir|cette nuit", loose: "le|la|pour|prochain|prochaine|ce|cette",
     and: "et|&",
   },
   id: {
     at: "jam|pukul|@", oclock: "tepat", from: "dalam|lagi|setelah", one: "satu|se", half: "setengah", every: "setiap|tiap",
-    daily: "setiap hari|tiap hari|harian", weekly: "setiap minggu|tiap minggu", monthly: "setiap bulan|tiap bulan", yearly: "setiap tahun|tiap tahun", workdays: "hari kerja|setiap hari kerja",
+    daily: "setiap hari|tiap hari|harian|sehari sekali", weekly: "setiap minggu|tiap minggu|seminggu sekali", monthly: "setiap bulan|tiap bulan|sebulan sekali", yearly: "setiap tahun|tiap tahun|setahun sekali", workdays: "hari kerja|setiap hari kerja",
     morning: "pagi", noon: "tengah hari|siang", afternoon: "sore", evening: "petang", night: "malam",
     tonight: "nanti malam|malam ini", loose: "pada|hari|untuk|depan|ini",
     and: "dan|&",
   },
   it: {
     at: "alle ore|alle|all'|verso le|ore|@", oclock: "in punto|h", from: "tra|fra|dopo", one: "un'|una|un", half: "mezz'|mezza|mezzo", every: "ogni|tutti i|tutte le",
-    daily: "ogni giorno|tutti i giorni|quotidianamente", weekly: "ogni settimana|tutte le settimane", monthly: "ogni mese|tutti i mesi", yearly: "ogni anno|tutti gli anni", workdays: "nei giorni feriali|giorni feriali|dal lunedì al venerdì",
+    daily: "ogni giorno|tutti i giorni|quotidianamente|una volta al giorno", weekly: "ogni settimana|tutte le settimane|una volta alla settimana|una volta a settimana", monthly: "ogni mese|tutti i mesi|una volta al mese", yearly: "ogni anno|tutti gli anni|una volta all'anno", workdays: "nei giorni feriali|giorni feriali|dal lunedì al venerdì",
     morning: "di mattina|del mattino|mattina|stamattina", noon: "a mezzogiorno|mezzogiorno", afternoon: "di pomeriggio|del pomeriggio|pomeriggio", evening: "di sera|sera", night: "di notte|notte",
     tonight: "stasera|stanotte", loose: "il|la|per|prossimo|prossima|questo|questa",
     and: "e|ed|&",
   },
   ja: {
     at: "@", oclock: "時", from: "後に|後|以内に", one: "一", half: "半", every: "毎週|毎",
-    daily: "毎日", weekly: "毎週", monthly: "毎月", yearly: "毎年", workdays: "平日毎日|平日",
+    daily: "毎日|一日一回|1日1回|日に1回", weekly: "毎週|週に一回|週に1回|週一回|週1回|毎週一回|毎週1回", monthly: "毎月|月に一回|月に1回|月一回|月1回", yearly: "毎年|年に一回|年に1回|年一回|年1回", workdays: "平日毎日|平日",
     morning: "午前|朝", noon: "正午|昼", afternoon: "午後", evening: "夕方", night: "夜",
     tonight: "今夜|今晩", loose: "に|の|は|次の|今週の",
     and: "と|・|、",
   },
   ko: {
     at: "@", oclock: "시", from: "후에|후|뒤에|뒤", one: "한", half: "반", every: "매주|매",
-    daily: "매일", weekly: "매주", monthly: "매월|매달", yearly: "매년", workdays: "평일마다|평일",
+    daily: "매일|하루에 한 번|하루에 한번|하루 한 번|하루 한번", weekly: "매주|일주일에 한 번|일주일에 한번|주 1회|매주 한 번", monthly: "매월|매달|한 달에 한 번|한 달에 한번|월 1회", yearly: "매년|일 년에 한 번|일 년에 한번|연 1회", workdays: "평일마다|평일",
     morning: "오전|아침", noon: "정오|점심", afternoon: "오후", evening: "저녁", night: "밤",
     tonight: "오늘 밤|오늘 저녁", loose: "에|까지|다음|이번",
     and: "와|과|하고|랑",
   },
   nl: {
     at: "om|rond|@", oclock: "uur|u", from: "over|na|binnen", one: "een", half: "een half|half", every: "elke|elk|iedere|ieder",
-    daily: "dagelijks|elke dag|iedere dag", weekly: "wekelijks|elke week|iedere week", monthly: "maandelijks|elke maand", yearly: "jaarlijks|elk jaar", workdays: "op werkdagen|werkdagen|doordeweeks|elke werkdag",
+    daily: "dagelijks|elke dag|iedere dag|één keer per dag|een keer per dag|eens per dag", weekly: "wekelijks|elke week|iedere week|één keer per week|een keer per week|eens per week", monthly: "maandelijks|elke maand|één keer per maand|een keer per maand|eens per maand", yearly: "jaarlijks|elk jaar|één keer per jaar|een keer per jaar|eens per jaar", workdays: "op werkdagen|werkdagen|doordeweeks|elke werkdag",
     morning: "'s ochtends|'s morgens|ochtend", noon: "tussen de middag", afternoon: "'s middags|middag", evening: "'s avonds|avond", night: "'s nachts|nacht",
     tonight: "vanavond|vannacht", loose: "op|de|het|voor|volgende|aanstaande|deze",
     and: "en|&",
   },
   pl: {
-    at: "o godzinie|o godz.|o|około|@", oclock: "h", from: "za|po", one: "jedną|jeden", half: "pół", every: "w każdy|w każdą|każdy|każdą|każde|co",
-    daily: "codziennie|każdego dnia|co dzień", weekly: "co tydzień|każdego tygodnia", monthly: "co miesiąc|każdego miesiąca|w każdym miesiącu", yearly: "co rok|co roku|każdego roku", workdays: "w dni robocze|dni robocze",
+    at: "o godzinie|o godz.|o|około|@", oclock: "h", from: "za|po", one: "jedną|jeden", half: "pół", every: "w każdy|w każdą|każdy|każdą|każde|co|raz na",
+    daily: "codziennie|każdego dnia|co dzień|raz dziennie|raz na dzień", weekly: "co tydzień|każdego tygodnia|raz w tygodniu|raz na tydzień", monthly: "co miesiąc|każdego miesiąca|w każdym miesiącu|raz w miesiącu|raz na miesiąc", yearly: "co rok|co roku|każdego roku|raz w roku|raz na rok", workdays: "w dni robocze|dni robocze",
     morning: "rano", noon: "w południe|południe", afternoon: "po południu", evening: "wieczorem", night: "w nocy",
     tonight: "dziś wieczorem|dzisiaj wieczorem", loose: "w|we|na|do|w przyszły|w przyszłą|najbliższy|najbliższą",
     and: "i|oraz|&",
   },
   "pt-BR": {
     at: "às|as|à|lá pelas|@", oclock: "horas|hora|h", from: "em|daqui a|dentro de|após", one: "uma|um", half: "meia", every: "todo|toda|todos os|todas as|cada",
-    daily: "diariamente|todo dia|todos os dias", weekly: "toda semana|semanalmente", monthly: "todo mês|mensalmente", yearly: "todo ano|anualmente", workdays: "em dias úteis|dias úteis|de segunda a sexta",
+    daily: "diariamente|todo dia|todos os dias|uma vez por dia|uma vez ao dia", weekly: "toda semana|semanalmente|uma vez por semana", monthly: "todo mês|mensalmente|uma vez por mês|uma vez ao mês", yearly: "todo ano|anualmente|uma vez por ano|uma vez ao ano", workdays: "em dias úteis|dias úteis|de segunda a sexta",
     morning: "de manhã|da manhã|pela manhã", noon: "ao meio-dia|meio-dia", afternoon: "à tarde|da tarde|de tarde", evening: "no fim da tarde", night: "à noite|da noite|de noite",
     tonight: "hoje à noite|esta noite", loose: "na|no|em|para|próxima|próximo|esta|este",
     and: "e|&",
   },
   ru: {
-    at: "в|к|около|@", oclock: "часов|часа|час|ч", from: "через|спустя", one: "один|одну", half: "пол", every: "каждый|каждую|каждое|каждые|по",
-    daily: "ежедневно|каждый день", weekly: "еженедельно|каждую неделю", monthly: "ежемесячно|каждый месяц|каждого месяца", yearly: "ежегодно|каждый год", workdays: "по будням|по рабочим дням|в будни",
+    at: "в|к|около|@", oclock: "часов|часа|час|ч", from: "через|спустя", one: "один|одну", half: "пол", every: "каждый|каждую|каждое|каждые|по|раз в",
+    daily: "ежедневно|каждый день|раз в день|один раз в день", weekly: "еженедельно|каждую неделю|раз в неделю|один раз в неделю", monthly: "ежемесячно|каждый месяц|каждого месяца|раз в месяц|один раз в месяц", yearly: "ежегодно|каждый год|раз в год|один раз в год", workdays: "по будням|по рабочим дням|в будни",
     morning: "утром|утра", noon: "в полдень|днём|днем", afternoon: "дня|после обеда", evening: "вечером|вечера", night: "ночью|ночи",
     tonight: "сегодня вечером|сегодня ночью", loose: "в|во|на|к|следующий|следующую|следующее|этот|эту",
     and: "и",
   },
   uk: {
-    at: "о|об|на|близько|@", oclock: "годині|годин|год|г", from: "через|за", one: "одну|один", half: "пів", every: "кожен|кожну|кожного|кожної|кожні|по|що",
-    daily: "щодня|кожного дня|кожен день", weekly: "щотижня|кожного тижня", monthly: "щомісяця|кожного місяця", yearly: "щороку|кожного року", workdays: "по буднях|у будні|в будні|у робочі дні",
+    at: "о|об|на|близько|@", oclock: "годині|годин|год|г", from: "через|за", one: "одну|один", half: "пів", every: "кожен|кожну|кожного|кожної|кожні|по|що|раз на|раз у",
+    daily: "щодня|кожного дня|кожен день|раз на день|раз у день|один раз на день", weekly: "щотижня|кожного тижня|раз на тиждень|раз у тиждень|один раз на тиждень", monthly: "щомісяця|кожного місяця|раз на місяць|раз у місяць|один раз на місяць", yearly: "щороку|кожного року|раз на рік|раз у рік|один раз на рік", workdays: "по буднях|у будні|в будні|у робочі дні",
     morning: "вранці|зранку|ранку", noon: "опівдні", afternoon: "дня|після обіду|вдень", evening: "ввечері|увечері|вечора", night: "вночі|ночі",
     tonight: "сьогодні ввечері|сьогодні вночі", loose: "в|у|на|до|наступний|наступну|наступної|цей|цю",
     and: "і|й|та",
   },
   vi: {
     at: "lúc|vào lúc|khoảng|@", oclock: "giờ|h|g", from: "sau|trong|nữa", one: "một", half: "nửa", every: "mỗi|hằng|hàng|mọi",
-    daily: "hằng ngày|hàng ngày|mỗi ngày", weekly: "hằng tuần|hàng tuần|mỗi tuần", monthly: "hằng tháng|hàng tháng|mỗi tháng", yearly: "hằng năm|hàng năm|mỗi năm", workdays: "ngày làm việc|các ngày trong tuần",
+    daily: "hằng ngày|hàng ngày|mỗi ngày|mỗi ngày một lần|ngày một lần", weekly: "hằng tuần|hàng tuần|mỗi tuần|mỗi tuần một lần|tuần một lần", monthly: "hằng tháng|hàng tháng|mỗi tháng|mỗi tháng một lần|tháng một lần", yearly: "hằng năm|hàng năm|mỗi năm|mỗi năm một lần|năm một lần", workdays: "ngày làm việc|các ngày trong tuần",
     morning: "buổi sáng|sáng", noon: "buổi trưa|trưa", afternoon: "buổi chiều|chiều", evening: "buổi tối|tối", night: "ban đêm|đêm",
     tonight: "tối nay|đêm nay", loose: "vào|ngày|tới|này",
     and: "và",
   },
   "zh-Hans": {
     at: "@", oclock: "点钟|点", from: "之后|以后|后", one: "一个|一", half: "半个|半", every: "每个|每",
-    daily: "每天|每日", weekly: "每周|每星期", monthly: "每个月|每月", yearly: "每年", workdays: "每个工作日|工作日",
+    daily: "每天|每日|每天一次|一天一次", weekly: "每周|每星期|每周一次|一周一次", monthly: "每个月|每月|每月一次|每个月一次|一个月一次", yearly: "每年|每年一次|一年一次", workdays: "每个工作日|工作日",
     morning: "早上|上午|早晨", noon: "中午", afternoon: "下午", evening: "傍晚|晚上", night: "夜里|半夜",
     tonight: "今晚|今天晚上", loose: "在|于|的|下个|这个",
     and: "和|跟|、",
   },
   "zh-Hant": {
     at: "@", oclock: "點鐘|點", from: "之後|以後|後", one: "一個|一", half: "半個|半", every: "每個|每",
-    daily: "每天|每日", weekly: "每週|每星期", monthly: "每個月|每月", yearly: "每年", workdays: "每個工作日|工作日|平日",
+    daily: "每天|每日|每天一次|一天一次", weekly: "每週|每星期|每週一次|一週一次", monthly: "每個月|每月|每月一次|每個月一次|一個月一次", yearly: "每年|每年一次|一年一次", workdays: "每個工作日|工作日|平日",
     morning: "早上|上午|早晨", noon: "中午", afternoon: "下午", evening: "傍晚|晚上", night: "夜裡|半夜",
     tonight: "今晚|今天晚上", loose: "在|於|的|下個|這個",
     and: "和|跟|、",
@@ -170,23 +170,73 @@ export interface MoreWords {
   halfHour?: string;
   /** Before a weekday: every one of them ("los lunes", "w piątki"). English, German and Turkish say it at its end. */
   onEach?: string;
+  /** Every second one: "#" is a weekday ("every other #"); a phrase for a unit stands behind that unit ("day gün aşırı"). */
+  other?: string;
 }
 
 export const MORE_WORDS: Partial<Record<Lang, MoreWords>> = {
-  en: { nextWeek: "next", near: "2 the day after tomorrow|2 day after tomorrow", units: "second secs|minute mins|hour hrs", halfHour: "0 half past" },
-  tr: { near: "7 haftaya|7 öbür hafta", units: "minute dakka" },
-  de: { nextWeek: "nächster Woche", halfHour: "1 halb" },
-  es: { near: "7 la semana que viene", onEach: "los" },
-  fr: { nextWeek: "en huit" },
-  it: { near: "7 la prossima settimana|7 prossima settimana" },
-  ja: { near: "0 きょう|1 あした|1 あす|2 あさって" },
-  ko: { near: "7 다음주" },
-  nl: { halfHour: "1 half" },
-  pl: { onEach: "w|we" },
-  "pt-BR": { near: "7 a semana que vem|7 semana que vem", onEach: "às|nas|aos|nos" },
-  vi: { near: "7 tuần tới", units: "hour tiếng" },
-  "zh-Hans": { nextWeek: "下个|下", units: "hour 钟头" },
-  "zh-Hant": { nextWeek: "下個|下", units: "hour 鐘頭" },
+  en: {
+    nextWeek: "next", near: "2 the day after tomorrow|2 day after tomorrow", units: "second secs|minute mins|hour hrs", halfHour: "0 half past",
+    other: "every other #|every second #|every 2nd #|day every second day|week every second week|week every fortnight|week fortnightly|week biweekly|month every second month|year every second year",
+  },
+  tr: {
+    near: "7 haftaya|7 öbür hafta", units: "minute dakka",
+    other: "day gün aşırı|day günaşırı|week hafta aşırı",
+  },
+  de: {
+    nextWeek: "nächster Woche", halfHour: "1 halb",
+    other: "jeden zweiten #|jeden 2. #|day jeden zweiten Tag|day jeden 2. Tag|week jede zweite Woche|week jede 2. Woche|week zweiwöchentlich|month jeden zweiten Monat|year jedes zweite Jahr",
+  },
+  es: {
+    near: "7 la semana que viene", onEach: "los",
+    other: "cada dos #|un # sí y otro no|un # sí, un # no|# por medio|day un día sí y otro no|day un día sí, un día no|day día por medio|day cada tercer día|week una semana sí y otra no|week semana por medio",
+  },
+  fr: {
+    nextWeek: "en huit",
+    other: "un # sur deux|tous les deux #|chaque deuxième #|day un jour sur deux|week une semaine sur deux|month un mois sur deux|year un an sur deux|year une année sur deux",
+  },
+  it: {
+    near: "7 la prossima settimana|7 prossima settimana",
+    other: "un # sì e uno no|una # sì e una no|un # sì e un # no|ogni due #|ogni secondo #|day a giorni alterni|day un giorno sì e uno no|day un giorno sì e un giorno no|week a settimane alterne|week una settimana sì e una no|month a mesi alterni",
+  },
+  ja: {
+    near: "0 きょう|1 あした|1 あす|2 あさって",
+    other: "day 隔日|day 1日おき|day 一日おき|week 隔週|week 1週間おき|week 一週間おき|month 隔月|month 1か月おき|year 隔年|year 1年おき",
+  },
+  ko: {
+    near: "7 다음주",
+    other: "day 격일|day 하루 걸러|day 이틀에 한 번|day 이틀에 한번|day 이틀마다|week 격주|week 한 주 걸러|month 격월|month 두 달에 한 번|month 두 달에 한번|year 격년",
+  },
+  nl: {
+    halfHour: "1 half",
+    other: "elke tweede #|iedere tweede #|om de #|om de andere #|day om de dag|day om de andere dag|week om de week|week om de andere week|week tweewekelijks|month om de maand|year om het jaar",
+  },
+  pl: {
+    onEach: "w|we",
+    other: "co drugi #|co drugą #|co drugie #|co druga #|day co drugi dzień|week co drugi tydzień|month co drugi miesiąc|year co drugi rok",
+  },
+  "pt-BR": {
+    near: "7 a semana que vem|7 semana que vem", onEach: "às|nas|aos|nos",
+    other: "# sim, # não|# sim # não|uma # sim e outra não|um # sim e outro não|a cada duas #|a cada dois #|cada duas #|day dia sim, dia não|day dia sim dia não|day um dia sim e outro não|week semana sim, semana não|week semana sim semana não|week quinzenalmente",
+  },
+  ru: {
+    other: "каждый второй #|каждую вторую #|каждое второе #|day каждый второй день|week каждую вторую неделю|month каждый второй месяц|year каждый второй год",
+  },
+  uk: {
+    other: "кожен другий #|кожну другу #|кожної другої #|кожного другого #|day кожен другий день|day кожного другого дня|week кожен другий тиждень|week кожного другого тижня|month кожен другий місяць",
+  },
+  vi: {
+    near: "7 tuần tới", units: "hour tiếng",
+    other: "day cách ngày|week cách tuần|month cách tháng",
+  },
+  "zh-Hans": {
+    nextWeek: "下个|下", units: "hour 钟头",
+    other: "隔#|day 隔天|day 隔日|day 每隔一天|week 隔周|week 每隔一周|week 每隔一个星期|month 隔月|month 每隔一个月|year 隔年",
+  },
+  "zh-Hant": {
+    nextWeek: "下個|下", units: "hour 鐘頭",
+    other: "隔#|day 隔天|day 隔日|day 每隔一天|week 隔週|week 每隔一週|week 每隔一個星期|month 隔月|month 每隔一個月|year 隔年",
+  },
 };
 
 /** The numbers somebody says a length with, in the order `LengthWords.numbers` has them. */

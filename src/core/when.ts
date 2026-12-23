@@ -96,8 +96,10 @@ interface Reader {
   count(said: string): number;
   /** Lengths with a name of their own, in minutes. */
   named: Map<string, number>;
+  /** "Gün aşırı", "om de week": every second one of a unit. */
+  others: Map<string, Unit>;
   re: Record<
-    "everyDay" | "moreDays" | "monthDay" | "onDays" | "nextDay" | "workdays" | "single" | "everyUnit" | "spanFrom" | "fromSpan" | "bare" | "near" | "nextMonth" | "day" | "shortDay" | "date" | "tonight" | "part" | "oclock" | "clockWord" | "led" | "halfHour" | "at" | "suffix",
+    "everyDay" | "otherDay" | "otherUnit" | "moreDays" | "monthDay" | "onDays" | "nextDay" | "workdays" | "single" | "everyUnit" | "spanFrom" | "fromSpan" | "bare" | "near" | "nextMonth" | "day" | "shortDay" | "date" | "tonight" | "part" | "oclock" | "clockWord" | "led" | "counted" | "halfHour" | "at" | "suffix",
     RegExp
   >;
   words: TimeWords;
@@ -192,7 +194,7 @@ function reader(lang: Lang): Reader {
   const form = (name: string): string => {
     const n = esc(name);
     if (lang === "ru") return `${n.replace(/[аяе]$/, "")}(?:[аяуюеыи]|ам|ям)?`;
-    if (lang === "uk") return `${n.replace(/ок$/, "о?к").replace(/[ая]$/, "")}(?:[аяуюіи]|ам|ям|га)?`;
+    if (lang === "uk") return `${n.replace(/ок$/, "о?к").replace(/[ая]$/, "")}(?:[аяуюіи]|[ая][мх]|га)?`;
     if (lang === "pl") return `${n.replace(/ek$/, "e?k").replace(/a$/, "")}[aeyiu]?`;
     if (lang === "pt-BR") return `${n}s?`;
     return n + ending;
@@ -251,12 +253,22 @@ function reader(lang: Lang): Reader {
   /** "a las 3 y media", "saat 3 buçukta", "3時半". */
   const half = `(?<half>${any(of(["半", "반", lang === "tr" ? said.halfBefore : said.halfAfter].filter(Boolean).join("|")))})`;
   const re = (source: string) => new RegExp(source, "gu");
+  const second = extra.other?.split("|") ?? [];
+  const others = new Map(second.filter((x) => !x.includes("#")).map((x): [string, Unit] => [f(x.slice(x.indexOf(" "))), x.split(" ")[0] as Unit]));
+  // "Every second Friday of the month" is another thing.
+  const ofMonth = spaced ? `(?!\\s+(?:\\p{L}{1,3}\\s+){0,2}${any([...units].filter(([, to]) => to === "month").map(([x]) => x))})` : "";
+  /** Once in so many of them: "3 günde bir", "2週間ごと", "2주마다", "dua minggu sekali". */
+  const onceIn = { tr: "[dt][ae]\\s+bir(?:\\s+(?:kez|kere|defa))?", id: "\\s+sekali", vi: "\\s+mot\\s+lan", ja: "(?:ごとに?|に一回|に1回)", ko: "(?:\\s*마다|에\\s*한\\s*번)", "zh-Hans": "\\s*一次", "zh-Hant": "\\s*一次" }[lang as string];
   const word = (words: string) => `${any(of(words))}${right}`;
   const made: Reader = {
     spaced, days, shortDays, dayOf, months, near, nextMonth, units, words: w, unit, count, named,
+    others,
     clockish: new Set(of(w.oclock)),
     re: {
-      everyDay: re(`(?:${before(w.every)}${lang === "uk" ? "|що" : ""})${anyDay}${dayEnd}`),
+      // 每周一次 is once a week, and no Monday.
+      everyDay: re(`(?:${before(w.every)}${lang === "uk" ? "|що" : ""})${anyDay}${dayEnd}${lang.startsWith("zh") ? "(?!次)" : ""}`),
+      otherDay: re(`(?:${longest(second.filter((x) => x.includes("#")).map(f)).map((x) => esc(x).replace(/#/g, anyDay)).join("|") || "(?!)"})${dayEnd}${ofMonth}`),
+      otherUnit: re(`(${any(others.keys())})${{ ja: "[にでの]?", ko: "(?:으?로|마다)?", "zh-Hans": "的?", "zh-Hant": "的?" }[lang as string] ?? ""}${right}`),
       moreDays: re(`^${and}(?:${before(w.every)})?${anyDay}${dayEnd}`),
       monthDay: re(`(?:${MONTH_DAY[lang].replace(/ /g, dense(lang) || lang === "ko" ? "\\s*" : "\\s+").replace("#", "(\\d{1,2})")})(?![\\d:]|\\.\\d)${lang === "ko" ? "" : right}`),
       onDays: re(
@@ -268,7 +280,7 @@ function reader(lang: Lang): Reader {
       workdays: re(word(w.workdays)),
       single: re(`(?:(${any(of(w.daily))})|(${any(of(w.weekly))})|(${any(of(w.monthly))})|(${any(of(w.yearly))}))${right}`),
       // "every 2 weeks", "her iki haftada bir"; the other way round "3 günde bir", "2週間ごと", "3일마다".
-      everyUnit: re(`(?:${before(w.every)}(${few}${lang === "en" ? "|other(?=\\s)" : ""})?\\s*(${unit})${lang === "tr" ? "(?:[dt][ae](?:\\s+bir)?)?" : ""}|(${few})\\s*(${unit})${{ tr: "[dt][ae]\\s+bir", ja: "ごとに?", ko: "\\s*마다" }[lang as string] ?? "(?!)"})${right}`),
+      everyUnit: re(`(?:${before(w.every)}(${few}${lang === "en" ? "|other(?=\\s)" : ""})?\\s*(${unit})${lang === "tr" ? "(?:[dt][ae](?:\\s+bir(?:\\s+(?:kez|kere|defa))?)?)?" : onceIn ? `(?:${onceIn})?` : ""}|(${few})\\s*(${unit})${onceIn ?? "(?!)"})${right}`),
       spanFrom: re(`${length(true)}\\s*(?:'?\\p{L}{0,3}\\s+)?${from}${right}`),
       fromSpan: re(`${from}${gap}${length(true)}${right}`),
       bare: re(`${length(false)}${right}`),
@@ -285,6 +297,8 @@ function reader(lang: Lang): Reader {
       oclock: re(`(?<h>\\d{1,2}|${dense(lang) ? `${HAN}{1,3}` : hourWord})(?:[:.](?<m>\\d{2}))?\\s*${clockWord}(?![間간])(?:\\s*(?<m2>\\d{2})(?:\\s*[分분])?(?!\\d)|\\s*${half})?${lang === "ko" ? "(?:에|까지|부터)?" : ""}${right}`),
       clockWord: re(`^\\s*${clockWord}${right}`),
       led: new RegExp(`(?:^|[^\\p{L}\\p{N}])${before(w.at)}$`, "u"),
+      // Only where "once a week" begins with the week: "3 haftada bir kez", "hai tuần một lần", "2日に1回".
+      counted: /^(tr|vi|ja)$/.test(lang) ? new RegExp(`(?:^|[^${spaced ? "\\p{L}" : ""}\\p{N}:.])(?:${few})\\s*$`, "u") : /(?!)/,
       halfHour: re(extra.halfHour ? `(?:${before(w.at)})?${before(extra.halfHour.slice(2))}(\\d{1,2}|${hourWord})(?!\\s*${unit}|[\\d:.%/])${right}` : "(?!)"),
       at: re(`${before(w.at)}(?<h>\\d{1,2}${/^(tr|es|id)$/.test(lang) ? `|${hourWord}` : ""})(?:[:.](?<m>\\d{2})|\\s+${half})?(?![\\d:%/]|\\s*(?:${unit})${right})(?:'?[dt][ae]|'y?[ae])?${right}`),
       suffix: re(lang === "tr" ? `(?<h>\\d{1,2})(?:[:.](?<m>\\d{2})|\\s+${half})?'?(?:[dt][ae]n?|y?[ae])${right}` : "(?!)"),
@@ -393,9 +407,23 @@ function readIn(line: string, now: Date, lang: Lang): When | null {
   const inMonth = (x: RegExpExecArray) => Number(x[2]) >= 1 && Number(x[2]) <= 31;
   /** "The weekly report" and "haftalık raporu hazırla" name a thing; "weekly report" is one that comes again. */
   const describes = (x: RegExpExecArray) => {
+    // "Hai tuần một lần" is once in two weeks, "3 haftalık" is three weeks long.
+    if (r.re.counted.test(folded.slice(0, x.index))) return true;
     if (lang === "en") return /(?:^|[^\p{L}])(?:the|my|our|your|this|a)\s+$/u.test(folded.slice(0, x.index));
     const then = lang === "tr" && /l[iu]k$/.test(x[0]) ? /^\s+\p{L}+[iu]\s+(\p{L}+)/u.exec(folded.slice(x.index + x[0].length)) : null;
     return !!then && !r.days.has(then[1]);
+  };
+  /** Every so many days, weeks, months or years. */
+  const every = (): Repeat | null => {
+    const other = find(r.re.otherUnit);
+    if (other) {
+      take(other);
+      return { every: r.others.get(other[1].replace(/\s+/g, " ")) as Every, n: 2 };
+    }
+    const m = find(r.re.everyUnit, (x) => ["day", "week", "month", "year"].includes(r.units.get(x[2] ?? x[4]) ?? ""));
+    if (!m) return null;
+    take(m);
+    return { every: r.units.get(m[2] ?? m[4]) as Every, n: m[1] === "other" ? 2 : Math.max(1, r.count(m[1] ?? m[3] ?? "1")) };
   };
   let date: Date | null = null;
   // Before "todo dia", which is every day: "todo dia 10" is the tenth of every month.
@@ -404,22 +432,22 @@ function readIn(line: string, now: Date, lang: Lang): When | null {
     repeat = { every: "month", n: 1 };
     date = nextOn(Number(m[2]));
     take(m);
+  } else if ((m = find(r.re.otherDay))) {
+    take(m);
+    repeat = { every: "week", n: 2, on: more([dayOf(m.slice(1).find(Boolean) ?? "")]) };
   } else if ((m = find(r.re.everyDay) ?? find(r.re.onDays))) {
     take(m);
     repeat = { every: "week", n: 1, on: more([dayOf(m[1])]) };
+    // "alle zwei Wochen freitags", "каждые две недели по пятницам"
+    const weeks = every();
+    if (weeks?.every === "week") repeat.n = weeks.n;
   } else if ((m = find(r.re.workdays))) {
     repeat = { every: "week", n: 1, on: [1, 2, 3, 4, 5] };
     take(m);
   } else if ((m = find(r.re.single, (x) => !describes(x)))) {
     repeat = { every: m[1] ? "day" : m[2] ? "week" : m[3] ? "month" : "year", n: 1 };
     take(m);
-  } else {
-    m = find(r.re.everyUnit, (x) => ["day", "week", "month", "year"].includes(r.units.get(x[2] ?? x[4]) ?? ""));
-    if (m) {
-      repeat = { every: r.units.get(m[2] ?? m[4]) as Every, n: m[1] === "other" ? 2 : Math.max(1, r.count(m[1] ?? m[3] ?? "1")) };
-      take(m);
-    }
-  }
+  } else repeat = every();
   // "every 2 weeks on Monday", "weekly on Tuesday"
   const weekday = () => {
     if (repeat?.every !== "week" || repeat.on) return;
