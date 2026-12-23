@@ -3,8 +3,9 @@
 //! The user can send it away for a while and call it back (its own menu, the
 //! tray, a shortcut, Settings), have it come only when something needs them, or
 //! let it peek from behind a side of the screen: dropped against one, it slips
-//! behind it. None of this keeps a request from the user: the island shows
-//! those either way.
+//! behind it. It goes by itself while a film, a game or a talk fills the display
+//! it lives on (`desk.rs`). None of this keeps a request from the user: the
+//! island shows those either way.
 //!
 //! The page draws the coming and the going (`src/buddy/main.ts`); the window is
 //! shown before it comes and hidden once it has gone. How long it stays away,
@@ -48,9 +49,14 @@ struct Stage {
     /// The welcome is on the screen, whose last step introduces it: it would stand on the
     /// button to press, and nobody has said yet who that is.
     welcome: bool,
+    /// A film, a game or a talk fills the display it lives on.
+    filled: bool,
+    /// The user called it: there until then, film or not.
+    called: Option<Instant>,
 }
 
-static STAGE: Mutex<Stage> = Mutex::new(Stage { out: false, mood: String::new(), until: None, welcome: false });
+static STAGE: Mutex<Stage> =
+    Mutex::new(Stage { out: false, mood: String::new(), until: None, welcome: false, filled: false, called: None });
 
 fn stage() -> std::sync::MutexGuard<'static, Stage> {
     STAGE.lock().unwrap_or_else(PoisonError::into_inner)
@@ -80,10 +86,29 @@ pub fn is_away_now(s: &Settings) -> bool {
 }
 
 fn wanted(s: &Settings, stage: &Stage, unix: i64, now: Instant) -> bool {
+    let still = |until: Option<Instant>| until.is_some_and(|until| until > now);
     s.buddy
         && !stage.welcome
         && !is_away(s, unix)
-        && (s.buddy_when != "needed" || waits(&stage.mood) || stage.until.is_some_and(|until| until > now))
+        && (!stage.filled || still(stage.called))
+        && (s.buddy_when != "needed" || waits(&stage.mood) || still(stage.until))
+}
+
+/// What fills the display it lives on came, or went (`desk.rs`).
+pub fn filled(app: &AppHandle, on: bool) {
+    let was = std::mem::replace(&mut stage().filled, on);
+    if was != on {
+        settle(app);
+    }
+}
+
+/// Whether it would be out if nothing filled its display.
+#[cfg(target_os = "macos")]
+pub fn would_be_out(app: &AppHandle) -> bool {
+    let s = crate::current(app);
+    let stage = stage();
+    let free = Stage { mood: stage.mood.clone(), filled: false, ..*stage };
+    wanted(&s, &free, unix(), Instant::now())
 }
 
 /// The welcome opens, or is over.
@@ -210,6 +235,8 @@ pub fn lives_at(app: &AppHandle, corner: (f64, f64), edge: &str) {
         s.buddy_pos = Some(buddy::whole(corner));
         s.buddy_edge = edge.into();
     });
+    // That may be another display.
+    crate::desk::changed(app);
 }
 
 /// Seconds to the next seven in the morning that a night's sleep comes before.
@@ -241,7 +268,10 @@ pub fn is_out() -> bool {
 /// Sends it away: for so many minutes, until the "morning", or until it is "called".
 pub fn send_away(app: &AppHandle, choice: &str) {
     let Some(until) = until(choice, unix(), crate::sys::local_time()) else { return };
-    stage().until = None;
+    {
+        let mut stage = stage();
+        (stage.until, stage.called) = (None, None);
+    }
     keep(app, |s| s.buddy_away = until);
     settle(app);
 }
@@ -249,7 +279,12 @@ pub fn send_away(app: &AppHandle, choice: &str) {
 /// Calls it back, or onto the desktop in the first place.
 pub fn call(app: &AppHandle) {
     crate::revive::wanted(app, crate::buddy::LABEL);
-    stage().until = Some(Instant::now() + CALLED_FOR);
+    let for_a_while = {
+        let mut stage = stage();
+        let until = Some(Instant::now() + CALLED_FOR);
+        (stage.until, stage.called) = (until, until);
+        stage.filled
+    };
     if crate::current(app).buddy {
         keep(app, |s| s.buddy_away = 0);
     } else {
@@ -259,7 +294,7 @@ pub fn call(app: &AppHandle) {
         crate::store(app, s);
     }
     settle(app);
-    if crate::current(app).buddy_when == "needed" {
+    if for_a_while || crate::current(app).buddy_when == "needed" {
         settle_in(app, CALLED_FOR);
     }
 }
@@ -455,15 +490,20 @@ mod tests {
     #[test]
     fn it_is_there_when_it_should_be() {
         let now = Instant::now();
-        let calm = Stage { out: false, mood: "working".into(), until: None, welcome: false };
-        let asked = Stage { out: false, mood: "danger".into(), until: None, welcome: false };
-        let lately =
-            Stage { out: true, mood: "idle".into(), until: Some(now + Duration::from_secs(2)), welcome: false };
+        let calm = Stage { mood: "working".into(), ..Stage::default() };
+        let asked = Stage { mood: "danger".into(), ..Stage::default() };
+        let soon = Some(now + Duration::from_secs(2));
+        let lately = Stage { out: true, mood: "idle".into(), until: soon, ..Stage::default() };
         let always = Settings::default();
         assert!(wanted(&always, &calm, 1000, now));
         assert!(!wanted(&Settings { buddy: false, ..always.clone() }, &asked, 1000, now), "switched off");
         let greeted = Stage { mood: "danger".into(), welcome: true, ..Stage::default() };
         assert!(!wanted(&always, &greeted, 1000, now), "the welcome has a button where it stands");
+        for mood in ["idle", "danger", "finished"] {
+            let film = Stage { mood: mood.into(), until: soon, filled: true, ..Stage::default() };
+            assert!(!wanted(&always, &film, 1000, now), "{mood}: nobody wants an owl in a film; the island asks");
+            assert!(wanted(&always, &Stage { called: soon, ..film }, 1000, now), "called, it comes");
+        }
         let needed = Settings { buddy_when: "needed".into(), ..always.clone() };
         assert!(!wanted(&needed, &calm, 1000, now), "nobody needs to see it work");
         assert!(wanted(&needed, &asked, 1000, now));

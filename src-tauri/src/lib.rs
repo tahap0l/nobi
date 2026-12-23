@@ -18,6 +18,7 @@ mod busy;
 mod codex;
 #[cfg(test)]
 mod contract;
+mod desk;
 mod focus;
 mod found;
 mod hooks;
@@ -383,6 +384,9 @@ fn apply_settings(app: &AppHandle, next: Settings, autostart_is_the_os_state: bo
         std::thread::spawn(move || undo::tidy(days));
     }
     tell_settings(app);
+    if prev.quiet_fullscreen != next.quiet_fullscreen {
+        desk::changed(app);
+    }
     // After the page has heard: it comes in the look and the voice just chosen.
     if prev.buddy != next.buddy || prev.buddy_when != next.buddy_when {
         presence::settle(app);
@@ -2254,6 +2258,7 @@ pub fn run() {
             pipe::start(handle.clone());
             agenda::spawn_reminders(handle.clone());
             timers::spawn(handle.clone());
+            desk::watch(&handle);
             update::start(&handle);
             undo::start(&handle);
             let reconcile = handle.clone();
